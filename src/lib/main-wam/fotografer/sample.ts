@@ -38,9 +38,10 @@ export function samplePhotos(album: AlbumSummary, n: number, from = 0): Photogra
     const landscape = at % 3 !== 2;
     const picture = demoPicture(at + Number(album.id.slice(-2)));
     const minutes = 59 - (at % 60), hour = 18 - Math.floor(at / 60);
+    const takenAt = `${album.day ?? D2}T${String(Math.max(6, hour)).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String((at * 7) % 60).padStart(2, "0")}+07:00`;
     return {
-      id, urls: { tile: picture, medium: picture, view: picture, download: picture }, fileName: downloadName(id, album.key).replace(/\.jpg$/, ".svg"),
-      width: landscape ? 2560 : 1707, height: landscape ? 1707 : 2560, takenAt: `${album.day ?? D2}T${String(Math.max(6, hour)).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00+07:00`,
+      id, urls: { tile: picture, medium: picture, view: picture, download: picture }, fileName: downloadName(takenAt, id).replace(/\.jpg$/, ".svg"),
+      width: landscape ? 2560 : 1707, height: landscape ? 1707 : 2560, takenAt,
       album: { id: album.id, title: album.title, key: album.key, day: album.day }, photographer: album.photographer,
     } satisfies PhotographerPhotoItem;
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildExifSegment, DEFAULT_OFFSET, exifTimeOfInstant, exifTimeToIso, insertExifTime, readExifTime } from "./exif";
+import { buildExifSegment, DEFAULT_OFFSET, exifTimeOfInstant, exifTimeToIso, insertExifTime, readExifOrientation, readExifTime } from "./exif";
 
 /*
  * The capture time of a photographer's photo: read from the original (JPEG EXIF, big or little endian; a HEIC's Exif item) and written
@@ -137,3 +137,26 @@ describe("the time as an instant", () => {
     expect(exifTimeOfInstant(Date.parse("2027-01-05T20:00:00Z"))).toEqual({ text: "2027:01:06 03:00:00", offset: "+07:00" });
   });
 });
+
+describe("the orientation of a photo (kept when the time is added, keputusan 46)", () => {
+  const time = { text: "2027-01-06 10:02:15".replace(/-/g, ":"), offset: "+07:00" };
+
+  it("is written as 1 (upright) unless a photo says otherwise, and reads back from what was written", () => {
+    expect(readExifOrientation(insertExifTime(canvasJpeg(), time))).toBe(1);
+    for (const orientation of [1, 3, 6, 8]) expect(readExifOrientation(insertExifTime(canvasJpeg(), time, orientation))).toBe(orientation);
+    expect(readExifTime(insertExifTime(canvasJpeg(), time, 6))).toEqual(time);
+  });
+
+  it("refuses an orientation that is not 1 to 8", () => {
+    for (const bad of [0, 9, 1.5, -1, Number.NaN]) expect(() => buildExifSegment(time, bad)).toThrow();
+  });
+
+  it("is null for a photo with no EXIF, a camera EXIF without the tag, garbage and a cut-off block", () => {
+    expect(readExifOrientation(canvasJpeg())).toBeNull();
+    expect(readExifOrientation(cameraExif("2027:01:05 09:12:33"))).toBeNull();
+    expect(readExifOrientation(bytes(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12))).toBeNull();
+    expect(readExifOrientation(insertExifTime(canvasJpeg(), time, 6).subarray(0, 24))).toBeNull();
+    expect(readExifOrientation(bytes())).toBeNull();
+  });
+});
+

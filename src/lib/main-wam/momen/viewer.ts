@@ -1,4 +1,5 @@
 import { mainWamApi } from "@/lib/routes";
+import { photoFileName } from "../unduh/names";
 import { samplePhotos, sampleSessions } from "../sample";
 import type { MosaicTile, PhotoDetail } from "./types";
 
@@ -17,11 +18,14 @@ export const isDemoFile = (src: string | null | undefined): src is string => !!s
 
 export type ViewerFile = { /** Shown big. */ view: string; /** The "Simpan foto" address. */ download: string; /** The file's name on the phone. */ name: string };
 
-/** Where a photo's large copy is shown and saved: the sample's local file, or the file route (with ?unduh=1 for saving). */
-export function viewerFile(id: string, demoFile?: string | null): ViewerFile {
-  const short = id.replace(/[^0-9a-z]/gi, "").slice(0, 8).toLowerCase() || "foto";
-  if (isDemoFile(demoFile)) return { view: demoFile, download: demoFile, name: `wam-2026-${short}.svg` };
-  return { view: mainWamApi.photoFile(id, "besar"), download: mainWamApi.photoDownload(id), name: `wam-2026-${short}.jpg` };
+/**
+ * Where a photo's large copy is shown and saved: the sample's local file, or the file route (with ?unduh=1 for saving). The saved file is
+ * named by when the photo was taken (WIB): `wam-2026_20270106-100215.jpg`, so a phone's file list sorts by time (keputusan 46); a photo
+ * whose time is not known (a Mozaik tile whose details have not come yet) keeps a short id instead.
+ */
+export function viewerFile(id: string, demoFile?: string | null, takenAt?: string | null): ViewerFile {
+  if (isDemoFile(demoFile)) return { view: demoFile, download: demoFile, name: photoFileName(takenAt, { fallback: id, extension: "svg" }) };
+  return { view: mainWamApi.photoFile(id, "besar"), download: mainWamApi.photoDownload(id), name: photoFileName(takenAt, { fallback: id }) };
 }
 
 /** The detail of a sample tile (Mode demo, previews): made-up name, session and time, from the sample photos in turn. */

@@ -23,7 +23,7 @@ export async function photoItems(
     const [tile, medium] = await Promise.all([fileAddress(photo.thumbKey, "kecil", undefined, now), fileAddress(photo.mediumKey, "sedang", undefined, now)]);
     return {
       id: photo.id, urls: { tile, medium, view: routes.view(photo.id), download: routes.download(photo.id) },
-      fileName: downloadName(photo.id, album.key), width: photo.width, height: photo.height, takenAt: photo.takenAt,
+      fileName: downloadName(photo.takenAt, photo.id), width: photo.width, height: photo.height, takenAt: photo.takenAt,
       album: { id: album.id, title: album.title, key: album.key, day: album.day },
       photographer: { id: photographer.id, name: photographer.name, label: photographer.studio },
     } satisfies PhotographerPhotoItem;

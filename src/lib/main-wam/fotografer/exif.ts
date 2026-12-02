@@ -119,6 +119,25 @@ export function readExifTime(bytes: Uint8Array): ExifTime | null {
   }
 }
 
+/**
+ * The orientation (EXIF tag 0x0112, 1 to 8) a JPEG's EXIF segment records, or null when it has none. A photo whose pixels still
+ * need turning keeps its number when the time is added (insertExifTime), so it does not suddenly show sideways.
+ */
+export function readExifOrientation(bytes: Uint8Array): number | null {
+  try {
+    const found = jpegTiff(bytes);
+    if (!found || found.end - found.start < 12) return null;
+    const little = bytes[found.start] === 0x49;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const tiff: Tiff = { view, little, start: found.start, end: found.end };
+    const entry = entries(tiff, view.getUint32(found.start + 4, little)).find(item => item.tag === 0x0112 && item.type === 3 && item.count === 1);
+    const value = entry ? view.getUint16(entry.valueAt, little) : 0;
+    return value >= 1 && value <= 8 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 /** "2027:01:05 09:12:33" + "+07:00" → "2027-01-05T09:12:33+07:00" (the zone defaults to WIB); null when it is not a real time. */
 export function exifTimeToIso(time: ExifTime, fallback = DEFAULT_OFFSET): string | null {
   const [date, clock] = time.text.split(" ");
@@ -145,8 +164,9 @@ const withNul = (value: string) => { const out = new Uint8Array(value.length + 1
  * The EXIF segment (APP1, with its marker) for a time: little-endian TIFF, IFD0 {Orientation 1, DateTime, pointer to
  * the Exif IFD}, Exif IFD {DateTimeOriginal, DateTimeDigitized, OffsetTimeOriginal}. About 130 bytes.
  */
-export function buildExifSegment(time: ExifTime): Uint8Array {
+export function buildExifSegment(time: ExifTime, orientation = 1): Uint8Array {
   if (!TIME.test(time.text)) throw new Error("Waktu EXIF tidak valid.");
+  if (!Number.isInteger(orientation) || orientation < 1 || orientation > 8) throw new Error("Orientasi EXIF tidak valid.");
   const stamp = withNul(time.text); // 20 bytes
   const zone = time.offset && OFFSET.test(time.offset) ? withNul(time.offset) : null; // 7 bytes
   const rootCount = 3, exifCount = zone ? 3 : 2;
@@ -166,7 +186,7 @@ export function buildExifSegment(time: ExifTime): Uint8Array {
     if (type === 3) view.setUint16(at + 8, value, true); else view.setUint32(at + 8, value, true);
   };
   view.setUint16(rootAt, rootCount, true);
-  entry(rootAt + 2, 0x0112, 3, 1, 1); // Orientation: upright
+  entry(rootAt + 2, 0x0112, 3, 1, orientation); // Orientation (1 = upright, the canvas's pixels already are)
   entry(rootAt + 14, 0x0132, 2, stamp.length, rootData);
   entry(rootAt + 26, 0x8769, 4, 1, exifAt);
   tiff.set(stamp, rootData);
@@ -188,9 +208,9 @@ export function buildExifSegment(time: ExifTime): Uint8Array {
  * A JPEG with its EXIF time set: any EXIF segment it had is dropped and the new one goes after the JFIF segment (or straight
  * after the start marker). The rest of the file is untouched, byte for byte. A file that is not a JPEG is refused.
  */
-export function insertExifTime(jpeg: Uint8Array, time: ExifTime): Uint8Array {
+export function insertExifTime(jpeg: Uint8Array, time: ExifTime, orientation = 1): Uint8Array {
   if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error("Bukan berkas JPEG.");
-  const segment = buildExifSegment(time);
+  const segment = buildExifSegment(time, orientation);
   const kept: Uint8Array[] = [];
   let at = 2;
   let jfif: Uint8Array | null = null;

@@ -428,7 +428,7 @@ describe("deleting, reporting, opening one photo", () => {
 
   it("answers a download (Simpan foto) with the large file under a plain name, for whoever sees the photo only", async () => {
     records.set(record().id, record({ thumbKey: "main-wam/momen/33333333-3333-4333-8333-333333333333-kecil.jpg" }));
-    expect(await files.photoFileAddress(context(), record().id, "besar", { download: true })).toEqual({ address: expect.stringMatching(/33333333-3333-4333-8333-333333333333\.jpg\?get&size=besar&unduh=wam-2026-33333333\.jpg$/), cacheSeconds: 300 });
+    expect(await files.photoFileAddress(context(), record().id, "besar", { download: true })).toEqual({ address: expect.stringMatching(/33333333-3333-4333-8333-333333333333\.jpg\?get&size=besar&unduh=wam-2026_20260105-100000\.jpg$/), cacheSeconds: 300 });
     // The access rule is the view's: a hidden photo is a 404 to someone who may not see it, a download does not loosen it.
     const hidden = record({ id: "44444444-4444-4444-8444-444444444444", status: "ditinjau" });
     records.set(hidden.id, hidden);

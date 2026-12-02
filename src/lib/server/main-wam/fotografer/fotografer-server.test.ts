@@ -71,8 +71,10 @@ vi.mock("./store", () => {
     },
     hardDeletePhoto: async (id: string) => { calls.push(`delete:${id}`); db.photos = db.photos.filter(photo => photo.id !== id); },
     touchUpload: async () => undefined,
-    listPhotoRows: async (query: { photographerId?: string; albumId?: string; includeHidden?: boolean; limit: number }) => ({
-      data: db.photos.filter(photo => !photo.deletedAt && (!query.photographerId || photo.photographerId === query.photographerId) && (!query.albumId || photo.albumId === query.albumId) && (query.includeHidden || !photo.hiddenAt)).slice(0, query.limit + 1), migrated: !missing(),
+    listPhotoRows: async (query: { photographerId?: string; albumId?: string; includeHidden?: boolean; cursor?: { at: string; id: string } | null; limit: number }) => ({
+      // The list is newest capture first when it is paged by a cursor (the store's own order; the other tests keep their insertion order).
+      data: db.photos.filter(photo => !photo.deletedAt && (!query.photographerId || photo.photographerId === query.photographerId) && (!query.albumId || photo.albumId === query.albumId) && (query.includeHidden || !photo.hiddenAt)
+        && (!query.cursor || photo.takenAt < query.cursor.at || (photo.takenAt === query.cursor.at && photo.id < query.cursor.id))).slice(0, query.limit + 1), migrated: !missing(),
     }),
     replaceLink: async (id: string, link: string, expiresAt?: string | null) => { const row = db.photographers.find(item => item.id === id); if (!row) return false; for (const [key, value] of db.links) if (value === id) db.links.delete(key); db.links.set(link, id); row.revokedAt = null; if (expiresAt !== undefined) row.expiresAt = expiresAt; calls.push(`replace:${expiresAt === undefined ? "keep" : expiresAt}`); return true; },
     revokeLink: async (id: string) => { const row = db.photographers.find(item => item.id === id); if (!row) return false; row.revokedAt = "2027-01-05T00:00:00.000Z"; return true; },
@@ -330,11 +332,46 @@ describe("what a participant may see", () => {
     const shown = await gallery.appAlbumPage(db.albums[0].id, null);
     expect(shown.items.map(item => item.id)).toEqual(["33333333-3333-4333-8333-333333333333"]);
     expect(shown.items[0]).toMatchObject({
-      fileName: "wam-2026-2027-01-05-33333333.jpg", width: 2560, height: 1707, takenAt: "2027-01-05T02:12:33.000Z",
+      fileName: "wam-2026_20270105-091233.jpg", width: 2560, height: 1707, takenAt: "2027-01-05T02:12:33.000Z",
       album: { title: "Seluruh hari" }, photographer: { name: "Rina Lensa", label: "Studio Aksara" },
       urls: { view: "/api/wam/acara/fotografer/foto/33333333-3333-4333-8333-333333333333/berkas?ukuran=besar", download: "/api/wam/acara/fotografer/foto/33333333-3333-4333-8333-333333333333/berkas?ukuran=besar&unduh=1" },
     });
     expect(shown.total).toBe(1);
+  });
+
+  it("lists the ids of a shown album for Pilih semua and Unduh semua: id, capture time and size only, never an address, hidden photos left out", async () => {
+    const albumId = "00000000-0000-4000-8000-000000000001";
+    db.albums[0].id = albumId;
+    for (const row of db.photos) if (row.albumId === "album-1") row.albumId = albumId;
+    db.stats[0].albumId = albumId;
+    const list = await gallery.appAlbumIds(albumId, null);
+    expect(list).toEqual({ items: [{ id: "33333333-3333-4333-8333-333333333333", takenAt: "2027-01-05T02:12:33.000Z", bytes: 1_500_000 }], next: null, total: 1, migrated: true });
+    expect(JSON.stringify(list)).not.toContain("k/");
+  });
+
+  it("pages that id list by the album's own cursor (500 a page) and carries the total on the first page only", async () => {
+    const albumId = "00000000-0000-4000-8000-000000000001";
+    db.albums[0].id = albumId;
+    db.photos.length = 0;
+    for (let n = 0; n < 503; n++) db.photos.push(photo({ id: `00000000-0000-4000-8f02-${String(n).padStart(12, "0")}`, albumId, takenAt: new Date(Date.UTC(2027, 0, 5, 3, 0, 0) - n * 1000).toISOString() }));
+    db.stats = [{ albumId, photos: 503, hidden: 0, coverId: null }];
+    const first = await gallery.appAlbumIds(albumId, null);
+    expect(first.items).toHaveLength(500);
+    expect(first.total).toBe(503);
+    expect(first.next).toMatch(/^f~/);
+    const second = await gallery.appAlbumIds(albumId, first.next);
+    expect(second.items).toHaveLength(3);
+    expect(second.next).toBeNull();
+    expect(second.total).toBeNull();
+    expect(new Set([...first.items, ...second.items].map(item => item.id)).size).toBe(503);
+    await expect(gallery.appAlbumIds(albumId, "x~y~z")).rejects.toMatchObject({ status: 422 });
+  });
+
+  it("answers 404 for the id list of a hidden album, an unknown one and a malformed id, like the grid does", async () => {
+    db.albums[2].id = "00000000-0000-4000-8000-000000000003";
+    await expect(gallery.appAlbumIds("00000000-0000-4000-8000-000000000003", null)).rejects.toMatchObject({ status: 404 });
+    await expect(gallery.appAlbumIds("00000000-0000-4000-8000-0000000000ff", null)).rejects.toMatchObject({ status: 404 });
+    await expect(gallery.appAlbumIds("zzz", null)).rejects.toMatchObject({ status: 404 });
   });
 
   it("answers 404 for a hidden album, an unknown one and a malformed id", async () => {
@@ -349,7 +386,7 @@ describe("what a participant may see", () => {
     expect(shown.address).toContain("thumb.jpg");
     const download = await gallery.appPhotoAddress("33333333-3333-4333-8333-333333333333", "kecil", { download: true });
     expect(download.address).toContain("big.jpg");
-    expect(download.address).toContain("attachment=wam-2026-2027-01-05-33333333.jpg");
+    expect(download.address).toContain("attachment=wam-2026_20270105-091233.jpg");
     await expect(gallery.appPhotoAddress("44444444-4444-4444-8444-444444444444", "besar")).rejects.toMatchObject({ status: 404 }); // hidden photo
     await expect(gallery.appPhotoAddress("55555555-5555-4555-8555-555555555555", "besar")).rejects.toMatchObject({ status: 404 }); // hidden album
     await expect(gallery.appPhotoAddress("66666666-6666-4666-8666-666666666666", "besar")).rejects.toMatchObject({ status: 404 }); // unknown

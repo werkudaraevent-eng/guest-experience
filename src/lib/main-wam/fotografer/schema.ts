@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { photoFileName } from "@/lib/main-wam/unduh/names";
 import { ALBUM_KEY_PATTERN } from "./album";
 import { MAX_BESAR_BYTES, MAX_BESAR_SIDE, MAX_KECIL_BYTES, MAX_SEDANG_BYTES } from "./limits";
 import type { PhotographerStatus } from "./types";
@@ -78,8 +79,8 @@ export function decodePhotoCursor(raw: string | null | undefined): PhotoCursor |
   return { at: new Date(at).toISOString(), id: id.toLowerCase() };
 }
 
-/** A photo's file name when it is saved: wam-2026-<album>-<8 of its id>.jpg (plain letters, digits and dashes). */
-export function downloadName(id: string, albumKey: string): string {
-  const album = albumKey.startsWith("sesi:") ? "sesi" : albumKey.startsWith("hari:") ? albumKey.slice(5) : "umum";
-  return `wam-2026-${album}-${id.replace(/[^0-9a-z]/gi, "").slice(0, 8).toLowerCase()}.jpg`;
-}
+/**
+ * A photo's file name when it is saved by a plain download: `wam-2026_YYYYMMDD-HHMMSS.jpg`, the capture time in WIB, so a phone's file
+ * list sorts by time (keputusan 46). A photo without a believable time falls back to a short id.
+ */
+export const downloadName = (takenAt: string, id: string): string => photoFileName(takenAt, { fallback: id });

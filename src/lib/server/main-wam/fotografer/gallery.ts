@@ -2,6 +2,7 @@ import "server-only";
 import { PHOTO_PAGE } from "@/lib/main-wam/fotografer/limits";
 import { decodePhotoCursor, downloadName, encodePhotoCursor } from "@/lib/main-wam/fotografer/schema";
 import type { AlbumSummary, AlbumsAnswer, PhotoPage, PhotoVariant } from "@/lib/main-wam/fotografer/types";
+import { ID_PAGE, noIds, type IdPage } from "@/lib/main-wam/unduh/ids";
 import { mainWamApi } from "@/lib/routes";
 import { ServiceError } from "../../config";
 import { redirectSeconds } from "../momen/storage";
@@ -69,6 +70,27 @@ export async function appAlbumPage(id: string, before: string | null, now = Date
 }
 
 /**
+ * Every shown photo of one shown album as a light list for "Pilih semua" and "Unduh semua" (keputusan 46): ids, capture times and the
+ * 2560 px file's size, 500 a page, newest capture first (the album's own cursor). The same rules as the grid: a hidden or deleted
+ * album is 404, a hidden or deleted photo is not in it. No addresses: each file is asked for, with the access check, when it is fetched.
+ */
+export async function appAlbumIds(id: string, before: string | null): Promise<IdPage> {
+  const cursor = decodePhotoCursor(before);
+  if (cursor === false) throw new ServiceError(422, "Daftar foto tidak dikenali. Muat ulang halaman.");
+  const { album } = await shownAlbum(id);
+  const [page, stats] = await Promise.all([listPhotoRows({ albumId: album.id, cursor, limit: ID_PAGE }), cursor ? Promise.resolve([]) : albumStats()]);
+  if (!page.migrated) return noIds(false);
+  const rows = page.data.slice(0, ID_PAGE);
+  const last = rows.at(-1);
+  return {
+    items: rows.map(row => ({ id: row.id, takenAt: row.takenAt, bytes: row.size > 0 ? row.size : null })),
+    next: page.data.length > ID_PAGE && last ? encodePhotoCursor(last) : null,
+    total: cursor ? null : stats.find(stat => stat.albumId === album.id)?.photos ?? rows.length,
+    migrated: true,
+  };
+}
+
+/**
  * A short-lived storage address of one shown photo's file: a redirect target of mainWamApi.photographerFile. The photo
  * and its album must both be shown, else 404. A download is always the 2560 copy under a plain name.
  */
@@ -79,7 +101,7 @@ export async function appPhotoAddress(id: string, variant: PhotoVariant, options
   if (!album || album.hiddenAt || album.deletedAt) throw notFound();
   const served: PhotoVariant = options.download ? "besar" : variant;
   const key = served === "besar" ? photo.bigKey : served === "sedang" ? photo.mediumKey : photo.thumbKey;
-  const address = await fileAddress(key, served, options.download ? downloadName(photo.id, album.key) : undefined, now);
+  const address = await fileAddress(key, served, options.download ? downloadName(photo.takenAt, photo.id) : undefined, now);
   if (!address) throw notFound();
   return { address, cacheSeconds: redirectSeconds(served === "besar" ? "besar" : "kecil") };
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceError } from "@/lib/server/config";
 
 /*
@@ -29,6 +29,7 @@ const file = await import("./foto/[id]/berkas/route");
 
 const url = (path: string) => new Request(`https://wam.example/api/wam/acara/fotografer${path}`);
 beforeEach(() => { gate = "ok"; calls.length = 0; });
+afterEach(() => vi.unstubAllGlobals());
 
 describe("Galeri → Fotografer's APIs", () => {
   it("refuse without a session (401) and for someone Main WAM is not for (404), before reading anything", async () => {
@@ -67,5 +68,19 @@ describe("Galeri → Fotografer's APIs", () => {
     const other = "44444444-4444-4444-8444-444444444444";
     expect((await file.GET(url(`/foto/${other}/berkas`), { params: Promise.resolve({ id: other }) })).status).toBe(404);
     expect((await file.GET(url("/foto/x/berkas"), { params: Promise.resolve({ id: "x" }) })).status).toBe(422);
+  });
+
+  it("with &salin=1 answers the 2560 px copy's bytes through the app (no redirect, never cached), for the same shown photo only", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([0xff, 0xd8, 9, 0xff, 0xd9]), { headers: { "content-type": "image/jpeg" } })));
+    const copy = await file.GET(url(`/foto/${ID}/berkas?ukuran=besar&unduh=1&salin=1`), { params: Promise.resolve({ id: ID }) });
+    expect(copy.status).toBe(200);
+    expect(copy.headers.get("content-type")).toBe("image/jpeg");
+    expect(copy.headers.get("cache-control")).toBe("private, no-store");
+    expect(copy.headers.get("location")).toBeNull();
+    expect((await copy.arrayBuffer()).byteLength).toBe(5);
+    const other = "44444444-4444-4444-8444-444444444444";
+    expect((await file.GET(url(`/foto/${other}/berkas?unduh=1&salin=1`), { params: Promise.resolve({ id: other }) })).status).toBe(404);
+    gate = 401;
+    expect((await file.GET(url(`/foto/${ID}/berkas?unduh=1&salin=1`), { params: Promise.resolve({ id: ID }) })).status).toBe(401);
   });
 });

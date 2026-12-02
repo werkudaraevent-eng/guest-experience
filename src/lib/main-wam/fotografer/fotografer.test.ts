@@ -159,10 +159,12 @@ describe("what the APIs accept", () => {
     for (const bad of ["x~1~2", "f~nonsense~33333333-3333-4333-8333-333333333333", "f~2027-01-05T02:12:33.000Z~nope", `f~${"x".repeat(200)}`]) expect(decodePhotoCursor(bad), bad).toBe(false);
   });
 
-  it("names a saved file from its album and id, in plain characters", () => {
-    expect(downloadName("33333333-3333-4333-8333-333333333333", "hari:2027-01-05")).toBe("wam-2026-2027-01-05-33333333.jpg");
-    expect(downloadName("33333333-3333-4333-8333-333333333333", sessionKey(SESSION))).toBe("wam-2026-sesi-33333333.jpg");
-    expect(downloadName("33333333-3333-4333-8333-333333333333", "umum")).toBe("wam-2026-umum-33333333.jpg");
+  it("names a saved file by when it was taken (WIB), in plain characters, so a file list sorts by time", () => {
+    const id = "33333333-3333-4333-8333-333333333333";
+    expect(downloadName("2027-01-05T02:12:33.000Z", id)).toBe("wam-2026_20270105-091233.jpg");
+    expect(downloadName("2027-01-05T20:00:00.000Z", id)).toBe("wam-2026_20270106-030000.jpg");
+    // A time that cannot be read falls back to a short id: still a plain name.
+    expect(downloadName("nonsense", id)).toBe("wam-2026_33333333.jpg");
   });
 
   it("has a link shape of 256 bits of base64url after fg_", () => {

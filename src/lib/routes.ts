@@ -634,6 +634,8 @@ export const mainWamApi = {
   photoFile: (id: string, size: "kecil" | "besar" | "ubin" = "besar") => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: size })}`,
   /** GET: the large file as a download (Content-Disposition: attachment on the storage address), the same access as photoFile. */
   photoDownload: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1" })}`,
+  /** GET: the same large file but its bytes through the server (same-origin), for a browser whose storage does not allow reading it (ZIP and capture time). Used only when the direct address fails. */
+  photoCopy: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1", salin: "1" })}`,
   /* Galeri, tab Fotografer (keputusan 43): the photographers' albums; the same access as Momen. */
   /** GET: the albums that have shown photos (with their photographer and a small cover). */
   photographerAlbums: `${MAIN_WAM_API}/fotografer`,
@@ -643,6 +645,15 @@ export const mainWamApi = {
   photographerFile: (id: string, size: "kecil" | "sedang" | "besar" = "besar") => `${MAIN_WAM_API}/fotografer/foto/${enc(id)}/berkas${mwQuery({ ukuran: size })}`,
   /** GET: the 2560 px file as a download (Content-Disposition: attachment), the same access as photographerFile. What a later "Simpan banyak" calls once per photo. */
   photographerDownload: (id: string) => `${MAIN_WAM_API}/fotografer/foto/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1" })}`,
+  /** GET: the 2560 px file's bytes through the server, only when the direct address cannot be read by the browser. */
+  photographerCopy: (id: string) => `${MAIN_WAM_API}/fotografer/foto/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1", salin: "1" })}`,
+  /* Pilih semua dan Unduh semua (keputusan 46): only the ids, capture times and sizes, many to a page, never the addresses. */
+  /** GET ?sebelum=<cursor>: the ids of all of the person's own photos (Fotoku), 500 a page, newest first. */
+  ownPhotoIds: (before?: string) => `${MAIN_WAM_API}/momen/daftar-id${mwQuery({ sebelum: before })}`,
+  /** GET ?sebelum=<cursor>: the ids of all the photos that tag the person (Ditandai), the same rules as the tab. */
+  taggedPhotoIds: (before?: string) => `${MAIN_WAM_API}/momen/ditandai/daftar-id${mwQuery({ sebelum: before })}`,
+  /** GET ?sebelum=<cursor>: the ids of all shown photos of one photographer album, 500 a page, newest capture first. */
+  photographerAlbumIds: (id: string, before?: string) => `${MAIN_WAM_API}/fotografer/album/${enc(id)}/daftar-id${mwQuery({ sebelum: before })}`,
   /** GET: siapa bereaksi apa (daftar); PUT: bereaksi; DELETE: batal bereaksi. */
   photoReaction: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/reaksi`,
   /** POST {reason, note}: Laporkan foto (M04); DELETE: Tampilkan lagi (for the reporter). */

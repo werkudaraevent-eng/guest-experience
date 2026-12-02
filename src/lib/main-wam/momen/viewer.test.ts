@@ -20,14 +20,17 @@ describe("the sample pictures and the viewer's files", () => {
 
   it("show and save a real photo through the file route (?unduh=1 for saving) under a plain .jpg name", () => {
     const id = "33333333-3333-4333-8333-333333333333";
-    expect(viewerFile(id)).toEqual({ view: mainWamApi.photoFile(id, "besar"), download: mainWamApi.photoDownload(id), name: "wam-2026-33333333.jpg" });
+    expect(viewerFile(id)).toEqual({ view: mainWamApi.photoFile(id, "besar"), download: mainWamApi.photoDownload(id), name: "wam-2026_33333333.jpg" });
+    // Named by when it was taken once that is known (WIB), so the saved files sort by time.
+    expect(viewerFile(id, null, "2027-01-06T03:02:15Z").name).toBe("wam-2026_20270106-100215.jpg");
     expect(mainWamApi.photoDownload(id)).toBe(`/api/wam/acara/momen/${id}/berkas?ukuran=besar&unduh=1`);
     // A storage address that came with the list is never what is saved: the route checks access again.
     expect(viewerFile(id, "https://r2.example/x.jpg").download).toBe(mainWamApi.photoDownload(id));
   });
 
   it("show and save a sample photo from its local file as .svg", () => {
-    expect(viewerFile("00000000-0000-4000-8800-000000000012", demoPicture(3))).toEqual({ view: "/wam/demo/foto-04.svg", download: "/wam/demo/foto-04.svg", name: "wam-2026-00000000.svg" });
+    expect(viewerFile("00000000-0000-4000-8800-000000000012", demoPicture(3))).toEqual({ view: "/wam/demo/foto-04.svg", download: "/wam/demo/foto-04.svg", name: "wam-2026_00000000.svg" });
+    expect(viewerFile("00000000-0000-4000-8800-000000000012", demoPicture(3), "2027-01-06T03:02:15Z").name).toBe("wam-2026_20270106-100215.svg");
   });
 
   it("give every sample photo of the previews a picture (stack, gallery, Fotoku), and the Mozaik's tiles too", () => {

@@ -106,3 +106,37 @@ describe("listTagged", () => {
     expect(second.total).toBeNull();
   });
 });
+
+describe("listTaggedIds (Pilih semua and Unduh semua in Ditandai)", () => {
+  it("lists the very photos the tab shows, newest first, as ids and capture times only: no addresses, no names", async () => {
+    const { listTaggedIds } = await import("./tagged");
+    const list = await listTaggedIds(context, { now: NOW });
+    expect(list).toEqual({ items: [{ id: uid(1), takenAt: "2027-01-05T07:00:00Z", bytes: null }, { id: uid(3), takenAt: "2027-01-05T07:00:00Z", bytes: null }], next: null, total: 2, migrated: true });
+    expect(Object.keys(list.items[0]).sort()).toEqual(["bytes", "id", "takenAt"]);
+    // The same rules as the tab: not hidden, not the person's own, not one that is not yet shown, nothing the person reported.
+    state.tables.mw_photo_reports = { data: [{ photo_id: uid(1) }] };
+    expect((await listTaggedIds(context, { now: NOW })).items.map(item => item.id)).toEqual([uid(3)]);
+  });
+
+  it("is empty and not migrated before the tags table exists (no error), and empty for a person nobody tagged", async () => {
+    const { listTaggedIds } = await import("./tagged");
+    state.tables.mw_photo_tags = { error: { code: "42P01", message: 'relation "public.mw_photo_tags" does not exist' } };
+    expect(await listTaggedIds(context, { now: NOW })).toEqual({ items: [], next: null, total: null, migrated: false });
+    state.tables.mw_photo_tags = { data: [] };
+    expect(await listTaggedIds(context, { now: NOW })).toEqual({ items: [], next: null, total: 0, migrated: true });
+  });
+
+  it("pages at 500: the first page, a cursor, the rest, the total on the first only", async () => {
+    const { listTaggedIds } = await import("./tagged");
+    const { decodeTaggedCursor } = await import("@/lib/main-wam/momen/tagged");
+    state.tables.mw_photo_tags = { data: Array.from({ length: 503 }, (_, index) => ({ photo_id: uid(index + 1), created_at: "x" })) };
+    state.tables.mw_photos = { data: Array.from({ length: 503 }, (_, index) => photo(index + 1)) };
+    const first = await listTaggedIds(context, { now: NOW });
+    expect(first.items).toHaveLength(500);
+    expect(first.total).toBe(503);
+    const second = await listTaggedIds(context, { now: NOW, cursor: decodeTaggedCursor(first.next) as never });
+    expect(second.items).toHaveLength(3);
+    expect(second.next).toBeNull();
+    expect(second.total).toBeNull();
+  });
+});
