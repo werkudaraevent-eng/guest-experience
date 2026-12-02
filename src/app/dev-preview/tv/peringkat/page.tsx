@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { fontVars } from "@/components/wellbeing/font";
 import { sampleRank } from "../sample-rank";
 import { RankPreview } from "./Preview";
 
@@ -14,5 +15,6 @@ export default async function DevTvRankPage({ searchParams }: { searchParams: Pr
   if (process.env.NODE_ENV === "production") notFound();
   const { n, tema, mode } = await searchParams;
   const count = Number.isFinite(Number(n)) && n !== undefined ? Math.min(300, Math.max(0, Math.round(Number(n)))) : 40;
-  return <RankPreview rank={sampleRank(count)} look={tema === "werkudara" ? "werkudara" : "dream"} mode={mode === "terang" ? "light" : "dark"} />;
+  // WLM's own type (Plus Jakarta Sans, Barlow Condensed), as the Wellbeing app gives it.
+  return <div className={fontVars} style={{ display: "contents" }}><RankPreview rank={sampleRank(count)} look={tema === "werkudara" ? "werkudara" : "dream"} mode={mode === "terang" ? "light" : "dark"} /></div>;
 }

@@ -1,30 +1,53 @@
-import { Crown, Trophy } from "lucide-react";
+import { useState } from "react";
+import { Crown, Flag, Gift, Timer } from "lucide-react";
 import { initialsOf, podiumOf, pointsLabel, rankPassSeconds, rankScrolls, type TvRank, type TvRankRow } from "@/lib/pra-wam/tv-rank";
-import css from "./tv.module.css";
+import tv from "./tv.module.css";
+import css from "./tv-rank.module.css";
 
 /**
- * The ranking of WAM as a slide (2 Dec 2026): the podium of the first three on the left, three
- * fifths of the screen, and everyone on the right as a list that scrolls by itself, slowly. On a TV
- * standing up the podium is on top and the list under it. The podium comes in once, calmly: the
- * bases rise in turn from the third to the first and the crown floats a few pixels; nothing else moves
- * but the list. A row shows the nama panggilan, the department's short form and the points.
+ * The race of WLM as a slide (2 Dec 2026), in WLM's own look: ink, volt and gold, the condensed
+ * scoreboard numbers. The podium of the first three stands on the left, three fifths of the screen,
+ * under a gold light; at the head of it the race, the days it has left, the prize and last month's
+ * champion who defends the title. Everyone is on the right as a list that scrolls by itself, slowly.
+ * On a TV standing up the podium is on top and the list under it. Each person has their profile
+ * photo, or their initials. The podium comes in once, calmly: the bases rise in turn from the third
+ * to the first and the crown floats a few pixels; nothing else moves but the list.
  */
 export function RankSlide({ rank }: { rank: TvRank }) {
   const podium = podiumOf(rank.rows);
   const scrolls = rankScrolls(rank.rows);
-  return <section className={`${css.slide} ${css.rank}`} aria-label={rank.title}>
-    <div className={css.rankStage}>
-      <header className={css.rankHead}>
-        <p className={css.rankKicker}><Trophy aria-hidden="true" />{rank.kicker}</p>
-        <h1 className={css.rankTitle}>{rank.title}</h1>
-        <p className={css.rankMeta}>{rank.rows.length} peserta</p>
+  return <section className={`${tv.slide} ${css.rank}`} aria-label={rank.title}>
+    <div className={css.stage}>
+      <header className={css.rkHead}>
+        <div className={css.rkHeadText}>
+          <p className={css.top}>
+            <span className={css.wlm}>WLM</span>
+            <span className={css.race}><Flag aria-hidden="true" />{rank.race}</span>
+            {rank.left && <span className={css.rkChip}><Timer aria-hidden="true" />{rank.left}</span>}
+          </p>
+          <h1 className={css.rkTitle}>{rank.title}</h1>
+          <p className={css.rkMeta}>
+            <span className={css.count}>{rank.rows.length} peserta</span>
+            {rank.prize && <span className={css.prize}><Gift aria-hidden="true" /><span>Hadiah: <b>{rank.prize}</b></span></span>}
+          </p>
+        </div>
+        {rank.champion && <aside className={css.champion} aria-label="Juara bertahan">
+          <span className={css.championMark}><Crown aria-hidden="true" /></span>
+          <Avatar name={rank.champion.name} photo={rank.champion.photo} className={css.championAvatar} />
+          <span className={css.championText}>
+            <small>Juara bertahan · {rank.champion.month}</small>
+            <b>{rank.champion.name}</b>
+            <span>{[rank.champion.department, `${pointsLabel(rank.champion.points)} poin`].filter(Boolean).join(" · ")}</span>
+          </span>
+        </aside>}
       </header>
-      {podium.length === 0 ? <p className={css.rankEmpty}>Belum ada yang punya poin.</p>
+
+      {podium.length === 0 ? <p className={css.empty}>Belum ada yang mendapat poin bulan ini.</p>
         : <ol className={css.podium} aria-label="Tiga teratas" data-count={podium.length}>
           {podium.map(place => <li key={`${place.slot}-${place.row.rank}-${place.row.name}`} className={css.pod} data-medal={place.medal} data-slot={place.slot}>
-            <span className={css.podAvatar}>
+            <span className={css.podRing}>
               {place.slot === "tengah" && place.row.rank === 1 && <Crown className={css.podCrown} aria-hidden="true" />}
-              <span aria-hidden="true">{initialsOf(place.row.name)}</span>
+              <Avatar name={place.row.name} photo={place.row.photo} className={css.podAvatar} />
             </span>
             <span className="sr-only">Peringkat {place.row.rank}: </span>
             <b className={css.podName}>{place.row.name}</b>
@@ -36,10 +59,10 @@ export function RankSlide({ rank }: { rank: TvRank }) {
         </ol>}
     </div>
 
-    <aside className={css.rankPanel} aria-label="Semua peringkat">
-      <h2 className={css.rankPanelTitle}>Semua peringkat</h2>
-      <div className={css.rankView} data-scroll={scrolls || undefined}>
-        <div className={css.rankTrack} style={scrolls ? { animationDuration: `${rankPassSeconds(rank.rows.length)}s` } : undefined}>
+    <aside className={css.panel} aria-label="Semua peringkat">
+      <h2 className={css.panelTitle}>Semua peringkat</h2>
+      <div className={css.view} data-scroll={scrolls || undefined}>
+        <div className={css.rkTrack} style={scrolls ? { animationDuration: `${rankPassSeconds(rank.rows.length)}s` } : undefined}>
           <RankList rows={rank.rows} />
           {/* The list twice, so its end meets its start and nothing jumps; the copy is for the eyes only. */}
           {scrolls && <RankList rows={rank.rows} copy />}
@@ -49,12 +72,25 @@ export function RankSlide({ rank }: { rank: TvRank }) {
   </section>;
 }
 
+/** A person's photo, or their initials when there is none or it cannot be loaded. */
+function Avatar({ name, photo, className }: { name: string; photo?: string | null; className: string }) {
+  const [failed, setFailed] = useState(false);
+  const shown = !!photo && !failed;
+  return <span className={`${css.rkAvatar} ${className}`} data-photo={shown || undefined}>
+    {shown
+      // eslint-disable-next-line @next/next/no-img-element
+      ? <img src={photo!} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />
+      : <span aria-hidden="true">{initialsOf(name)}</span>}
+  </span>;
+}
+
 function RankList({ rows, copy = false }: { rows: readonly TvRankRow[]; copy?: boolean }) {
-  return <ol className={css.rankList} aria-hidden={copy || undefined} start={1}>
-    {rows.map((row, index) => <li key={index} className={css.rankRow} data-top={row.rank <= 3 ? row.rank : undefined}>
-      <span className={css.rankNo}>{row.rank}</span>
-      <span className={css.rankWho}><b>{row.name}</b>{row.department && <small>{row.department}</small>}</span>
-      <span className={css.rankPts}>{pointsLabel(row.points)}</span>
+  return <ol className={css.rkList} aria-hidden={copy || undefined}>
+    {rows.map((row, index) => <li key={index} className={css.rkRow} data-top={row.rank <= 3 ? row.rank : undefined}>
+      <span className={css.no}>{row.rank}</span>
+      <Avatar name={row.name} photo={row.photo} className={css.rowAvatar} />
+      <span className={css.who}><b>{row.name}</b>{row.department && <small>{row.department}</small>}</span>
+      <span className={css.pts}>{pointsLabel(row.points)}</span>
     </li>)}
   </ol>;
 }

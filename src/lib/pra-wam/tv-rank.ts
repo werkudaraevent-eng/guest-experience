@@ -1,16 +1,22 @@
 /*
- * Peringkat on the TV (2 Dec 2026, asked by the owner): the ranking of WAM as a board of two
- * columns on a TV lying down: the podium of the first three on the left (three fifths), and all the
- * rest on the right (two fifths) as a list that scrolls by itself, slowly. This file is the pure part:
- * the shapes, who stands on the podium and how long the list takes to pass. What the TV may show of a
- * person is what the app already shows everyone: the nama panggilan, the department's short form and
- * the points, never an id or a photo (the TV address is open).
+ * Peringkat on the TV (2 Dec 2026, asked by the owner): the race of WLM (Werkudara Life Mode) as a
+ * board of two columns on a TV lying down: the podium of the first three on the left (three fifths),
+ * and all the rest on the right (two fifths) as a list that scrolls by itself, slowly; last month's
+ * champion, the one defending the title, stands at the head of the board. It wears WLM's own look
+ * (ink, volt, gold, the condensed scoreboard numbers). This file is the pure part: the shapes, who
+ * stands on the podium and how long the list takes to pass. What the TV shows of a person is what
+ * the app shows everyone: the nama panggilan, the department, the points and the profile photo (a
+ * deliberate choice of the admin who adds the board to a list: the TV address is open).
  */
 
-export type TvRankRow = { rank: number; name: string; department: string; points: number };
+/** `photo`: the profile photo's address on this site, or null/absent for the person's initials. */
+export type TvRankRow = { rank: number; name: string; department: string; points: number; photo?: string | null };
+/** Last month's champion, who defends the title: `month` is that month's name ("November"). */
+export type TvRankChampion = { name: string; department: string; points: number; photo?: string | null; month: string };
 export type TvRank = {
-  /** What the board is called, and the kicker over it ("Peringkat"). */
-  title: string; kicker: string;
+  /** The board's name ("Peringkat"), the race ("Balapan Desember"), the time it has left ("Sisa 12 hari") and this month's prize. */
+  title: string; race: string; left: string; prize: string | null;
+  champion: TvRankChampion | null;
   /** Everyone ranked, best first; equal points share a place (1, 2, 2, 4). */
   rows: TvRankRow[];
 };

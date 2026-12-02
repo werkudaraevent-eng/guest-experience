@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { sampleRank } from "@/app/dev-preview/tv/sample-rank";
 import base from "@/components/pra-wam/pra-wam.module.css";
 import { RankSlide } from "./TvRank";
@@ -16,9 +16,9 @@ const board = (rank: ReturnType<typeof sampleRank>, orientation: "mendatar" | "t
 function keep(name: string, container: HTMLElement) {
   const folder = process.env.TV_PLAYLIST_HTML;
   if (!folder) return;
-  const sheets = ["src/components/pra-wam/pra-wam.module.css", "src/components/tv/tv.module.css"].map(file => readFileSync(file, "utf8")).join("\n");
+  const sheets = ["src/components/pra-wam/pra-wam.module.css", "src/components/tv/tv.module.css", "src/components/tv/tv-rank.module.css"].map(file => readFileSync(file, "utf8")).join("\n");
   const html = container.innerHTML.replace(/_([A-Za-z][A-Za-z0-9]*)_[0-9a-f]{6}(?=[ "])/g, "$1");
-  writeFileSync(`${folder}/${name}.html`, `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title><style>${sheets}\n.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}</style></head><body style="margin:0">${html}`
+  writeFileSync(`${folder}/${name}.html`, `<!doctype html><html lang="id"><head><meta charset="utf-8"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title><style>${sheets}\n.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}</style></head><body style="margin:0">${html}`
     + `<script>const b=document.querySelector("main");const o=()=>{b.style.setProperty("--u",Math.min(innerWidth,innerHeight)/100+"px");b.dataset.orientation=innerWidth>=innerHeight?"mendatar":"tegak"};o();addEventListener("resize",o)</script></body></html>`);
 }
 
@@ -29,7 +29,7 @@ describe("the ranking slide", () => {
     expect(podium.getAllByRole("listitem")).toHaveLength(3);
     expect(podium.getAllByRole("listitem").map(item => item.getAttribute("data-slot"))).toEqual(["tengah", "kiri", "kanan"]);
     expect(podium.getByText(/^Peringkat 1:/)).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "Peringkat peserta" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Peringkat" })).toBeTruthy();
     expect(screen.getByText("40 peserta")).toBeTruthy();
     // A crown over the first only.
     expect(container.querySelectorAll("[class*=podCrown]")).toHaveLength(1);
@@ -37,9 +37,51 @@ describe("the ranking slide", () => {
     keep("peringkat", container);
   });
 
+  it("says the race, the time it has left and the prize, as WLM does", () => {
+    board(sampleRank(40));
+    expect(screen.getByText("Balapan Desember")).toBeTruthy();
+    expect(screen.getByText("Sisa 29 hari")).toBeTruthy();
+    expect(screen.getByText("Voucher belanja Rp1.000.000")).toBeTruthy();
+    expect(screen.getByText("WLM")).toBeTruthy();
+  });
+
+  it("shows last month's champion, who defends the title, with their photo", () => {
+    const { container } = board(sampleRank(40));
+    const champion = within(screen.getByRole("complementary", { name: "Juara bertahan" }));
+    expect(champion.getByText("Juara bertahan · November")).toBeTruthy();
+    expect(champion.getByText("Wulan R.")).toBeTruthy();
+    expect(champion.getByText("SM · 7.480 poin")).toBeTruthy();
+    expect(container.querySelector("aside[aria-label='Juara bertahan'] img")?.getAttribute("src")).toContain("data:image/svg+xml");
+  });
+
+  it("leaves the champion out when nobody won last month", () => {
+    board({ ...sampleRank(40), champion: null });
+    expect(screen.queryByRole("complementary", { name: "Juara bertahan" })).toBeNull();
+  });
+
+  it("gives everyone their photo, and the initials to whoever has none or whose photo cannot load", () => {
+    const rank = sampleRank(40);
+    const { container } = board(rank);
+    const firstList = container.querySelector("[class*=_rkList_]") as HTMLElement;
+    const rows = [...firstList.querySelectorAll("li")];
+    expect(rows).toHaveLength(40);
+    // The fourth person of the sample has no photo: their initials stand in.
+    const without = rank.rows.findIndex(row => !row.photo);
+    expect(rows[without].querySelector("img")).toBeNull();
+    expect(rows[without].textContent).toContain(rank.rows[without].name.split(" ").map(word => word[0]).join("").toUpperCase());
+    expect(rows[0].querySelector("img")?.getAttribute("src")).toBe(rank.rows[0].photo);
+    // The podium's own: the first's photo is in the middle, ringed.
+    expect(container.querySelector("[data-slot=tengah] img")?.getAttribute("src")).toBe(rank.rows[0].photo);
+    // A photo that cannot load is replaced by the initials.
+    const broken = container.querySelector("[data-slot=kiri] img") as HTMLImageElement;
+    fireEvent.error(broken);
+    expect(container.querySelector("[data-slot=kiri] img")).toBeNull();
+    expect(container.querySelector("[data-slot=kiri]")?.textContent).toContain("KM");
+  });
+
   it("scrolls a long list by itself, slowly, drawn twice so its end meets its start, the copy hidden from readers", () => {
     const { container } = board(sampleRank(40));
-    const view = container.querySelector("[class*=rankView]") as HTMLElement;
+    const view = container.querySelector("[class*=_view_]") as HTMLElement;
     expect(view.hasAttribute("data-scroll")).toBe(true);
     const lists = view.querySelectorAll("ol");
     expect(lists).toHaveLength(2);
@@ -50,7 +92,7 @@ describe("the ranking slide", () => {
 
   it("keeps a short list still and once", () => {
     const { container } = board(sampleRank(8));
-    const view = container.querySelector("[class*=rankView]") as HTMLElement;
+    const view = container.querySelector("[class*=_view_]") as HTMLElement;
     expect(view.hasAttribute("data-scroll")).toBe(false);
     expect(view.querySelectorAll("ol")).toHaveLength(1);
     expect((view.firstElementChild as HTMLElement).style.animationDuration).toBe("");
@@ -58,7 +100,7 @@ describe("the ranking slide", () => {
 
   it("says so when nobody has points yet", () => {
     board(sampleRank(0));
-    expect(screen.getByText("Belum ada yang punya poin.")).toBeTruthy();
+    expect(screen.getByText("Belum ada yang mendapat poin bulan ini.")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Tiga teratas" })).toBeNull();
   });
 
