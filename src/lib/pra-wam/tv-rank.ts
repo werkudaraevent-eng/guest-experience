@@ -91,3 +91,9 @@ export function buildRank(input: {
     : null;
   return { title: "Peringkat", race: `Balapan ${monthName(input.today)}`, left: daysLeftText(input.today), champion, rows: input.items.slice(0, TV_RANK_MOST).map(row) };
 }
+
+/**
+ * How long a name is, for the size it is set in: a name is never cut, so a long one is set smaller
+ * ("m": over 20 letters, "l": over 30) and wraps; undefined is the normal size.
+ */
+export const nameLength = (name: string): "m" | "l" | undefined => { const letters = Array.from(name.trim()).length; return letters > 30 ? "l" : letters > 20 ? "m" : undefined; };

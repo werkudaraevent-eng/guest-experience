@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleRank } from "@/app/dev-preview/tv/sample-rank";
-import { initialsOf, podiumOf, pointsLabel, rankPassSeconds, rankScrolls, TV_RANK, type TvRankRow } from "./tv-rank";
+import { initialsOf, nameLength, podiumOf, pointsLabel, rankPassSeconds, rankScrolls, TV_RANK, type TvRankRow } from "./tv-rank";
 
 const row = (rank: number, name: string, points: number): TvRankRow => ({ rank, name, department: "SM", points });
 
@@ -79,5 +79,12 @@ describe("from WLM's board to the TV's", () => {
     expect(buildRank(input(many)).rows).toHaveLength(TV_RANK_MOST);
     expect(buildRank({ ...input(many), champion: null }).champion).toBeNull();
     expect(buildRank(input(many, source(1, "Juara", 0))).champion).toBeNull();
+  });
+});
+
+describe("the size a name is set in", () => {
+  it("sets a long name smaller instead of cutting it: normal up to 20 letters, medium to 30, small over", () => {
+    expect([nameLength("Ayu K."), nameLength("x".repeat(20)), nameLength("x".repeat(21)), nameLength("x".repeat(30)), nameLength("x".repeat(31))]).toEqual([undefined, undefined, "m", "m", "l"]);
+    expect(nameLength("  Kusumawardhani Prasetyaningrum Wibisono  ")).toBe("l");
   });
 });

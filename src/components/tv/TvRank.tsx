@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Crown, Flag, Timer } from "lucide-react";
-import { initialsOf, podiumOf, pointsLabel, rankPassSeconds, rankScrolls, type TvRank, type TvRankRow } from "@/lib/pra-wam/tv-rank";
+import { initialsOf, nameLength, podiumOf, pointsLabel, rankPassSeconds, rankScrolls, type TvRank, type TvRankRow } from "@/lib/pra-wam/tv-rank";
 import tv from "./tv.module.css";
 import css from "./tv-rank.module.css";
 
@@ -35,7 +35,7 @@ export function RankSlide({ rank }: { rank: TvRank }) {
               <Avatar name={place.row.name} photo={place.row.photo} className={css.podAvatar} />
             </span>
             <span className="sr-only">Peringkat {place.row.rank}: </span>
-            <b className={css.podName}>{place.row.name}</b>
+            <b className={css.podName} data-len={nameLength(place.row.name)}>{place.row.name}</b>
             {place.row.department && <small className={css.podDept}>{place.row.department}</small>}
             <span className={css.podPoints}>{pointsLabel(place.row.points)}<small> poin</small></span>
             {place.lead != null && <span className={css.podLead}>Unggul {pointsLabel(place.lead)}</span>}
@@ -50,10 +50,10 @@ export function RankSlide({ rank }: { rank: TvRank }) {
         <Avatar name={rank.champion.name} photo={rank.champion.photo} className={css.championAvatar} />
         <span className={css.championText}>
           <small>Juara bertahan</small>
-          <b>{rank.champion.name}</b>
+          <b data-len={nameLength(rank.champion.name)}>{rank.champion.name}</b>
           <span>{[rank.champion.department, `Juara ${rank.champion.month}`].filter(Boolean).join(" · ")}</span>
+          <span className={css.championPts}>{pointsLabel(rank.champion.points)}<small> poin</small></span>
         </span>
-        <span className={css.championPts}>{pointsLabel(rank.champion.points)}<small> poin</small></span>
       </aside>}
 
       <aside className={css.panel} aria-label="Semua peringkat">
@@ -87,7 +87,7 @@ function RankList({ rows, copy = false }: { rows: readonly TvRankRow[]; copy?: b
     {rows.map((row, index) => <li key={index} className={css.rkRow} data-top={row.rank <= 3 ? row.rank : undefined}>
       <span className={css.rkNo}>{row.rank}</span>
       <Avatar name={row.name} photo={row.photo} className={css.rowAvatar} />
-      <span className={css.rkWho}><b>{row.name}</b>{row.department && <small>{row.department}</small>}</span>
+      <span className={css.rkWho}><b data-len={nameLength(row.name)}>{row.name}</b>{row.department && <small>{row.department}</small>}</span>
       <span className={css.pts}>{pointsLabel(row.points)}</span>
     </li>)}
   </ol>;

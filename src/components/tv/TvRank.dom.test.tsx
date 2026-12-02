@@ -156,3 +156,28 @@ describe("the ranking in the playlist", () => {
     keep("peringkat-hp", container);
   });
 });
+
+describe("the ranking with the longest words it may hold", () => {
+  /** What a long board really has: a name of forty letters with no spaces, big points, a long race and department. */
+  const long = () => {
+    const rank = sampleRank(40);
+    const words = ["Kusumawardhani Prasetyaningrum Wibisono", "Muhammad Abdurrahman Al-Fatihkusumawardhana", "Maria Magdalena Anastasia Dwiputri", "Siti Nurhaliza Binti Abdullah Rahman"];
+    return {
+      ...rank, race: "Balapan Desember Spesial Akhir Tahun", left: "Sisa 29 hari",
+      champion: { name: "Raden Mas Hadiwidjojo Kusumodiningrat", department: "BAS", points: 1234567, photo: null, month: "November" },
+      rows: rank.rows.map((row, index) => ({ ...row, name: index % 3 === 0 ? words[index % words.length] : row.name, points: index === 0 ? 987654 : row.points })),
+    };
+  };
+
+  it("writes every name in full: nothing is cut with an ellipsis or a line limit", () => {
+    const { container } = board(long());
+    keep("peringkat-panjang", container);
+    expect(container.textContent).toContain("Kusumawardhani Prasetyaningrum Wibisono");
+    expect(container.textContent).toContain("Raden Mas Hadiwidjojo Kusumodiningrat");
+    const sheet = readFileSync("src/components/tv/tv-rank.module.css", "utf8");
+    expect(sheet).not.toMatch(/text-overflow:\s*ellipsis/);
+    expect(sheet).not.toMatch(/line-clamp/);
+    cleanup();
+    keep("peringkat-panjang-tegak", board(long(), "tegak").container);
+  });
+});
