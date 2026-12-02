@@ -350,7 +350,7 @@ const pictureHtml = (slide: TvSlide) =>
  * hand; one that does shows its own play button). The meta refresh moves on after its length.
  */
 const videoHtml = (src: string, title: string, sound: boolean, alone: boolean, titleShow: string) =>
-  `<div class="slide picture" data-item="video" data-sound="${sound}"><video src="${esc(src)}" autoplay${sound ? "" : " muted"}${alone ? " loop" : ""} playsinline preload="auto" title="${esc(title || "Video")}"></video>${title.trim() && titleShow !== "tidak" ? `<p class="chip" data-mode="${titleShow === "terus" ? "terus" : "awal"}">${esc(title)}</p>` : ""}</div>`;
+  `<div class="slide picture" data-item="video" data-sound="${sound}"><video src="${esc(src)}" autoplay${sound ? "" : " muted"}${alone ? " loop" : ""} playsinline preload="auto" title="${esc(title || "Video")}"></video>${title.trim() && titleShow !== "tidak" ? `<p class="vtitle" data-mode="${titleShow === "terus" ? "terus" : "awal"}">${esc(title)}</p>` : ""}</div>`;
 
 /* ---- The page ------------------------------------------------------------------------------------- */
 
@@ -487,8 +487,8 @@ function styles(p: Palette, stars: string): string {
     + ".picture{background-color:#000000}"
     + ".picture img,.picture video{display:block;width:100%;height:100%;object-fit:contain}"
     // A video's name in a corner, in the page's own units; "awal" goes after six seconds (no script: a CSS animation, which these TVs have).
-    + ".chip{position:absolute;top:3vmin;left:3vmin;max-width:46%;margin:0;padding:1.2vmin 2.4vmin;border-radius:1.6vmin;background-color:rgba(0,0,0,.68);color:#ffffff;font-size:3.2vmin;font-weight:700;line-height:1.25;overflow:hidden}"
-    + ".chip[data-mode=awal]{-webkit-animation:chipaway .6s ease 6s forwards;animation:chipaway .6s ease 6s forwards}"
+    + ".vtitle{position:absolute;top:3vmin;left:3vmin;max-width:46%;margin:0;padding:1.2vmin 2.4vmin;border-radius:1.6vmin;background-color:rgba(0,0,0,.68);color:#ffffff;font-size:3.2vmin;font-weight:700;line-height:1.25;word-wrap:break-word}"
+    + ".vtitle[data-mode=awal]{-webkit-animation:chipaway .6s ease 6s forwards;animation:chipaway .6s ease 6s forwards}"
     + "@-webkit-keyframes chipaway{to{opacity:0;visibility:hidden}}@keyframes chipaway{to{opacity:0;visibility:hidden}}";
 }
 

@@ -218,11 +218,11 @@ describe("a video's name on the board for old TVs", () => {
 
   it("writes it in a corner, going by itself after a few seconds unless the row says all through", () => {
     const first = tvLiteHtml(feed({ playlist: [video()] }), { ask: {}, path });
-    expect(first).toContain('<p class="chip" data-mode="awal">Profil</p>');
+    expect(first).toContain('<p class="vtitle" data-mode="awal">Profil</p>');
     expect(first).toContain("chipaway .6s ease 6s");
     expect(tvLiteHtml(feed({ playlist: [video({ titleShow: "terus" })] }), { ask: {}, path })).toContain('data-mode="terus">Profil</p>');
-    expect(tvLiteHtml(feed({ playlist: [video({ titleShow: "tidak" })] }), { ask: {}, path })).not.toContain('class="chip"');
-    expect(tvLiteHtml(feed({ playlist: [video({ title: "" })] }), { ask: {}, path })).not.toContain('class="chip"');
+    expect(tvLiteHtml(feed({ playlist: [video({ titleShow: "tidak" })] }), { ask: {}, path })).not.toContain('class="vtitle"');
+    expect(tvLiteHtml(feed({ playlist: [video({ title: "" })] }), { ask: {}, path })).not.toContain('class="vtitle"');
   });
 
   it("leaves out anything a name could use to run a script", () => {
