@@ -49,9 +49,17 @@ function makeItems(n: number, kind: "momen" | "fotografer"): DownloadItem[] {
   });
 }
 
+/** The words the steps press, in English too (?lang=en), so one list of steps serves both languages. */
+const ENGLISH: Record<string, string> = {
+  "Pilih": "Select", "Batal": "Cancel", "Menu pilihan": "Selection menu", "Tentang unduhan": "About downloads", "Unduh semua": "Download all", "Batalkan": "Stop download",
+  "Unduh semua foto di Pemaparan departemen": "Download all photos in Pemaparan departemen",
+};
+
 function click(text: string) {
   const targets = Array.from(document.querySelectorAll<HTMLElement>("button, a, [role=button], [role=radio]"));
-  const found = targets.find(element => (element.getAttribute("aria-label") ?? element.textContent ?? "").trim() === text) ?? targets.find(element => (element.getAttribute("aria-label") ?? element.textContent ?? "").trim().startsWith(text));
+  const nameOf = (element: HTMLElement) => (element.getAttribute("aria-label") ?? element.textContent ?? "").trim();
+  const wanted = [text, ENGLISH[text]].filter(Boolean);
+  const found = targets.find(element => wanted.includes(nameOf(element))) ?? targets.find(element => wanted.some(name => nameOf(element).startsWith(name)));
   found?.click();
 }
 function tile(index: number) {
