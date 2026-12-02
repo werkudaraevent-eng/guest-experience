@@ -99,3 +99,21 @@ describe("Admin TV → Layar TV, the two addresses", () => {
     keep("layar", container);
   });
 });
+
+describe("Admin TV with the longest words it may hold", () => {
+  const longScreen = { id: "lobi", name: "Pantry Lantai Dua Gedung Sebelah Timur Dekat Ruang Rapat Besar", slug: "pantry-lantai-dua-gedung-sebelah-timur-ruang-rapat", keyHint: "", lastSeenAt: "2026-11-10T02:59:55Z", width: 1920, height: 1080, createdAt: "2026-11-10T00:00:00Z", lastItem: "Rapat bulanan pindah ke lantai dua mulai pekan depan", playsVideo: true };
+  const longVisit = visit("z", { name: "TV Samsung · Samsung Internet 2 dengan nama browser yang sangat panjang sekali", address: "/tv/pantry-lantai-dua-gedung-sebelah-timur-ruang-rapat/lite", version: "lite" });
+
+  it("writes every address and name in full on Layar TV and Pantauan", () => {
+    const data = admin({ screens: [longScreen], visits: [longVisit, ...visits] });
+    const layar = render(<PraWamTv initial={data} crumbs={["Admin TV", "Layar TV"]} title="Layar TV" origin="https://journey.werkudara.group" view="layar" standalone />);
+    keep("layar-panjang", layar.container);
+    expect(layar.container.textContent).toContain("https://journey.werkudara.group/tv/pantry-lantai-dua-gedung-sebelah-timur-ruang-rapat/lite");
+    cleanup();
+    const pantauan = render(<TvMonitor initial={data} crumbs={["Admin TV", "Pantauan"]} title="Pantauan" origin="https://journey.werkudara.group" />);
+    keep("pantauan-panjang", pantauan.container);
+    expect(pantauan.container.textContent).toContain("dengan nama browser yang sangat panjang sekali");
+    const sheet = readFileSync("src/components/admin/wam/tv-admin.module.css", "utf8");
+    expect(sheet).not.toMatch(/text-overflow:\s*ellipsis/);
+  });
+});

@@ -270,3 +270,24 @@ describe("WLM's race in the playlist", () => {
     expect([...time.options].map(option => option.value).slice(-2)).toEqual(["90", "120"]);
   });
 });
+
+describe("the playlist with the longest words it may hold", () => {
+  it("writes a name, a note, a schedule and the TVs in full, and never cuts them with an ellipsis", () => {
+    const long = "Poster Penerimaan Karyawan Baru Angkatan Pertama Tahun Dua Ribu Dua Puluh Enam Werkudara Group";
+    const data = admin({ screens: [{ id: "lobi", name: "Pantry Lantai Dua Gedung Sebelah Timur Dekat Ruang Rapat Besar", slug: "pantry", keyHint: "", lastSeenAt: null, width: null, height: null, createdAt: "2026-11-10T00:00:00Z", lastItem: null, playsVideo: true }] });
+    const items = [
+      row("g", "gambar", { title: long, slideId: "s1" }),
+      row("t", "teks", { title: long, body: "Mohon perhatikan papan ruang karena jadwal rapat bulanan pindah ke lantai dua mulai pekan depan sampai ada pemberitahuan berikutnya dari panitia.", showFrom: "2026-12-01", showUntil: "2026-12-10", timeFrom: "08:00", timeUntil: "17:00", screenIds: ["lobi"] }),
+      row("v", "video", { title: long, body: "FWN1B1B7Gu8" }),
+    ];
+    const { container } = show({ ...data, items });
+    keep("daftar-panjang", container);
+    const rows = within(screen.getByRole("list", { name: "Tayangan, urut tayang" })).getAllByRole("listitem");
+    expect(rows[0].textContent).toContain(long);
+    expect(rows[1].textContent).toContain("Pantry Lantai Dua Gedung Sebelah Timur Dekat Ruang Rapat Besar");
+    expect(rows[1].textContent).toContain("sampai ada pemberitahuan berikutnya dari panitia.");
+    const sheet = readFileSync("src/components/admin/tv/tv-playlist.module.css", "utf8");
+    expect(sheet).not.toMatch(/text-overflow:\s*ellipsis/);
+    expect(sheet).not.toMatch(/line-clamp/);
+  });
+});
