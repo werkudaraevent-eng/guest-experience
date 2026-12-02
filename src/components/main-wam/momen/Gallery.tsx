@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Camera, Hourglass, Images, Tag, Trash2, UserRoundX } from "lucide-react";
-import { Button, ConfirmDialog, EmptyState, List, ListRow, Pill, PhotoFill, Pressable, Segmented, useToast } from "@/components/main-wam/ui";
+import { Camera, Download, Hourglass, Images, Tag, Trash2, UserRoundX } from "lucide-react";
+import { Button, ConfirmDialog, EmptyState, List, ListRow, Pill, PhotoFill, Segmented, useToast } from "@/components/main-wam/ui";
 import { useKnown, useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent, Stack } from "@/components/main-wam/shell";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
@@ -15,6 +15,14 @@ import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { DeletePhotoDialog, refusedForGood } from "./MomenSheets";
 import { QueuedSheet } from "./OwnPhotos";
 import { PhotographerTab, type PhotographerDemo } from "@/components/main-wam/fotografer/PhotographerTab";
+import { useDownloadHost } from "@/components/main-wam/unduh/DownloadSheet";
+import { loadAllIds } from "@/components/main-wam/unduh/idList";
+import { demoList, momenItem, ownIds, taggedIds } from "@/components/main-wam/unduh/photoItems";
+import { SelectLayer } from "@/components/main-wam/unduh/SelectLayer";
+import { SelectTile } from "@/components/main-wam/unduh/SelectTile";
+import type { DownloadDemo } from "@/components/main-wam/unduh/types";
+import { useSelection } from "@/components/main-wam/unduh/useSelection";
+import select from "@/components/main-wam/unduh/unduh.module.css";
 import { PhotoViewerSheet } from "./PhotoViewer";
 import { MomenQueueRunner, useMomenQueue } from "./upload/QueueRunner";
 import { useFreshAddress } from "./useFreshAddress";
@@ -39,6 +47,8 @@ export type GalleryProps = {
   album?: string | null;
   /** Previews of tab Fotografer: sample albums and photos instead of the requests. */
   photographers?: PhotographerDemo;
+  /** Previews and tests of selecting and downloading: a fake fetch and a sample "select all" list. */
+  download?: DownloadDemo;
 };
 
 const tone = (id: string) => ((parseInt(id.replace(/[^0-9a-f]/gi, "").slice(-4) || "0", 16) % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6;
@@ -52,12 +62,12 @@ function GridImg({ photo }: { photo: FeedPhoto }) {
 }
 
 /** A queued photo's small copy, shown from this phone while it waits (object URL, freed after). */
-function QueuedTile({ item, onOpen }: { item: QueueItem; onOpen: () => void }) {
+function QueuedTile({ item, onOpen, disabled }: { item: QueueItem; onOpen: () => void; disabled?: boolean }) {
   const t = useT();
   const url = useMemo(() => URL.createObjectURL(new Blob([item.kecil], { type: "image/jpeg" })), [item.kecil]);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
   const label = item.state === "gagal" ? t("momen.own.failed") : t("momen.own.queued");
-  return <button type="button" className={css.tile} onClick={onOpen} aria-label={item.state === "gagal" ? t("momen.own.notSent") : t("momen.own.waitingSend")}>
+  return <button type="button" className={css.tile} onClick={onOpen} disabled={disabled} aria-label={item.state === "gagal" ? t("momen.own.notSent") : t("momen.own.waitingSend")}>
     {/* eslint-disable-next-line @next/next/no-img-element -- a photo on this phone */}
     <img className={css.img} src={url} alt="" />
     <span className={css.state} aria-hidden>{label}</span>
@@ -99,7 +109,7 @@ function usePaged<T extends { id: string }>(first: Page<T>, ask: (cursor: string
  * Fotoku: my own photos (any status: Ditinjau, Disembunyikan), those still waiting on this phone first (Antre, Gagal). A tap opens
  * the viewer "Fotomu" with Simpan foto and Hapus foto (or the queue's sheet for a waiting one).
  */
-function OwnTab({ page, sessions, mozaik, now, demo }: { page: Page<FeedPhoto>; sessions: GalleryProps["sessions"]; mozaik: boolean; now: Date; demo?: boolean }) {
+function OwnTab({ page, sessions, mozaik, now, demo, download }: { page: Page<FeedPhoto>; sessions: GalleryProps["sessions"]; mozaik: boolean; now: Date; demo?: boolean; download?: DownloadDemo }) {
   const t = useT();
   const known = useKnown();
   const toast = useToast();
@@ -112,6 +122,10 @@ function OwnTab({ page, sessions, mozaik, now, demo }: { page: Page<FeedPhoto>; 
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const waiting = demo ? [] : queue.items;
+  const picked = useSelection();
+  const host = useDownloadHost(download);
+  const shown = useMemo(() => list.items.map(momenItem), [list.items]);
+  const loadAll = useCallback((signal: AbortSignal) => (demo ? demoList(download, "fotoku", shown) : loadAllIds(ownIds, signal)), [demo, download, shown]);
 
   async function removeMine() {
     if (!open) return;
@@ -133,21 +147,28 @@ function OwnTab({ page, sessions, mozaik, now, demo }: { page: Page<FeedPhoto>; 
     return <EmptyState icon={Images} title={t("momen.gal.emptyMine")} action={<Button variant="tonal" size="m" icon={Camera} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button>}>{t("momen.gal.emptyMineBody")}</EmptyState>;
   }
   return <div className={css.panel}>
-    <p className={css.caption}>{t("momen.photosN", { n: count })}</p>
+    <div className={select.head}>
+      <p className={css.caption}>{t("momen.photosN", { n: count })}</p>
+      {!picked.active && list.total > 0 && <Button variant="tonal" size="m" icon={Download} className={select.all} onClick={() => host.start({ label: "Fotoku", load: loadAll })}>{t("unduh.all", { n: list.total })}</Button>}
+    </div>
     <ul className={css.grid} aria-label={t("momen.gal.listMine")}>
-      {waiting.map(item => <li key={item.clientId}><QueuedTile item={item} onOpen={() => setQueued(item)} /></li>)}
-      {list.items.map(photo => {
+      {waiting.map(item => <li key={item.clientId}><QueuedTile item={item} onOpen={() => setQueued(item)} disabled={picked.active} /></li>)}
+      {list.items.map((photo, index) => {
         const label = `${t("momen.altMine")}${photo.status !== "tampil" ? t("momen.own.hiding") : ""}`;
+        const item = shown[index];
         return <li key={photo.id}>
-          <Pressable className={css.tile} onClick={() => setOpen(photo)} aria-label={label} title={photoAlt(photo, now, lang)}>
+          <SelectTile className={css.tile} label={label} title={photoAlt(photo, now, lang)} selecting={picked.active} selected={picked.has(photo.id)}
+            onOpen={() => setOpen(photo)} onToggle={shift => (shift ? picked.range(shown, item) : picked.toggle(item))} onEnter={() => picked.enter(item)}>
             <PhotoFill tone={tone(photo.id)} className={css.fill} />
             <GridImg photo={photo} />
             {photo.status !== "tampil" && <span className={css.state} aria-hidden>{photo.status === "ditinjau" ? t("momen.own.reviewing") : t("momen.own.hidden")}</span>}
-          </Pressable>
+          </SelectTile>
         </li>;
       })}
     </ul>
     <More next={list.next} loading={list.loading} failed={list.failed} onMore={() => void list.more()} />
+    <SelectLayer select={picked} shown={shown} host={host} scope={{ allKey: "unduh.menu.allMine", total: list.total, loadAll, zipLabel: "Fotoku" }} />
+    {host.node}
 
     <PhotoViewerSheet open={!!open && !confirm} onClose={() => setOpen(null)}
       target={open ? { id: open.id, file: isDemoFile(open.src.besar) ? open.src.besar : null, detail: { id: open.id, owner: { name: open.owner.name }, mine: true, sessionTitle: titleOf(sessions, open.sessionId, t("momen.general")), takenAt: open.takenAt } } : null}
@@ -171,7 +192,7 @@ function titleOf(sessions: GalleryProps["sessions"], sessionId: string | null, g
  * Ditandai: photos of others that tag me (only shown ones, the same access as everywhere in Momen). A tap opens the viewer with the
  * name of who took it, "Bersama …", Simpan foto and Lepas tag (after a question).
  */
-function TaggedTab({ page, sessions, now, demo }: { page: TaggedAnswer; sessions: GalleryProps["sessions"]; now: Date; demo?: boolean }) {
+function TaggedTab({ page, sessions, now, demo, download }: { page: TaggedAnswer; sessions: GalleryProps["sessions"]; now: Date; demo?: boolean; download?: DownloadDemo }) {
   const t = useT();
   const known = useKnown();
   const toast = useToast();
@@ -181,6 +202,10 @@ function TaggedTab({ page, sessions, now, demo }: { page: TaggedAnswer; sessions
   const [open, setOpen] = useState<TaggedPhoto | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const picked = useSelection();
+  const host = useDownloadHost(download);
+  const shown = useMemo(() => list.items.map(momenItem), [list.items]);
+  const loadAll = useCallback((signal: AbortSignal) => (demo ? demoList(download, "ditandai", shown) : loadAllIds(taggedIds, signal)), [demo, download, shown]);
 
   async function lift() {
     if (!open) return;
@@ -198,17 +223,26 @@ function TaggedTab({ page, sessions, now, demo }: { page: TaggedAnswer; sessions
   if (!page.migrated) return <EmptyState icon={Hourglass} title={t("peserta.waiting.title")}>{t("momen.gal.taggedWaiting")}</EmptyState>;
   if (!list.items.length) return <EmptyState icon={Tag} title={t("momen.gal.emptyTagged")}>{t("momen.gal.emptyTaggedBody")}</EmptyState>;
   return <div className={css.panel}>
-    <p className={css.caption}>{t("momen.photosN", { n: list.total })}</p>
+    <div className={select.head}>
+      <p className={css.caption}>{t("momen.photosN", { n: list.total })}</p>
+      {!picked.active && list.total > 0 && <Button variant="tonal" size="m" icon={Download} className={select.all} onClick={() => host.start({ label: "Ditandai", load: loadAll })}>{t("unduh.all", { n: list.total })}</Button>}
+    </div>
     <ul className={css.grid} aria-label={t("momen.gal.listTagged")}>
-      {list.items.map(photo => <li key={photo.id}>
-        <Pressable className={css.tile} onClick={() => setOpen(photo)} aria-label={t("momen.altBy", { name: photo.owner.name })} title={photoAlt(photo, now, lang)}>
-          <PhotoFill tone={tone(photo.id)} className={css.fill} />
-          <GridImg photo={photo} />
-          <span className={css.by} aria-hidden>{photo.owner.name}</span>
-        </Pressable>
-      </li>)}
+      {list.items.map((photo, index) => {
+        const item = shown[index];
+        return <li key={photo.id}>
+          <SelectTile className={css.tile} label={t("momen.altBy", { name: photo.owner.name })} title={photoAlt(photo, now, lang)} selecting={picked.active} selected={picked.has(photo.id)}
+            onOpen={() => setOpen(photo)} onToggle={shift => (shift ? picked.range(shown, item) : picked.toggle(item))} onEnter={() => picked.enter(item)}>
+            <PhotoFill tone={tone(photo.id)} className={css.fill} />
+            <GridImg photo={photo} />
+            <span className={css.by} aria-hidden>{photo.owner.name}</span>
+          </SelectTile>
+        </li>;
+      })}
     </ul>
     <More next={list.next} loading={list.loading} failed={list.failed} onMore={() => void list.more()} />
+    <SelectLayer select={picked} shown={shown} host={host} scope={{ allKey: "unduh.menu.allTagged", total: list.total, loadAll, zipLabel: "Ditandai" }} />
+    {host.node}
 
     <PhotoViewerSheet open={!!open && !confirm} onClose={() => setOpen(null)}
       target={open ? { id: open.id, file: isDemoFile(open.src.besar) ? open.src.besar : null, detail: { id: open.id, owner: { name: open.owner.name }, mine: false, sessionTitle: titleOf(sessions, open.sessionId, t("momen.general")), takenAt: open.takenAt } } : null}
@@ -242,14 +276,14 @@ export function Gallery(props: GalleryProps) {
   let body: ReactNode;
   if (!props.migrated) body = <EmptyState icon={Hourglass} title={t("peserta.waiting.title")}>{t("momen.gal.waitingBody")}</EmptyState>;
   else body = tab === "fotoku"
-    ? <OwnTab page={props.own} sessions={props.sessions} mozaik={props.mozaik} now={now} demo={props.demo} />
+    ? <OwnTab page={props.own} sessions={props.sessions} mozaik={props.mozaik} now={now} demo={props.demo} download={props.download} />
     : tab === "ditandai"
-      ? <TaggedTab page={props.tagged} sessions={props.sessions} now={now} demo={props.demo} />
-      : <PhotographerTab demo={props.demo ? props.photographers ?? { status: "ok", albums: [] } : undefined} initialAlbum={props.album} />;
+      ? <TaggedTab page={props.tagged} sessions={props.sessions} now={now} demo={props.demo} download={props.download} />
+      : <PhotographerTab demo={props.demo ? props.photographers ?? { status: "ok", albums: [] } : undefined} initialAlbum={props.album} download={props.download} />;
 
-  return <ScreenContent>
+  return <ScreenContent className={css.screen}>
     {!props.demo && <MomenQueueRunner />}
-    <Stack>
+    <Stack className={css.stack}>
       <Segmented className={css.tabs} label={t("momen.gal.tabsLabel")} value={tab} onChange={choose}
         options={[{ value: "fotoku", label: t("momen.gal.tabMine") }, { value: "ditandai", label: t("momen.gal.tabTagged") }, { value: "fotografer", label: t("fotografer.gal.tab") }]} />
       {body}

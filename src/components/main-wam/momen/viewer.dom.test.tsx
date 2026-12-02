@@ -4,6 +4,8 @@ import { gridGeometry } from "@/lib/main-wam/momen/mosaic";
 import { sampleGalleryMine, sampleMosaic } from "@/lib/main-wam/momen/sample";
 import type { MosaicManifest, PhotoDetail } from "@/lib/main-wam/momen/types";
 import { mainWamApi } from "@/lib/routes";
+import { readExifTime } from "@/lib/main-wam/fotografer/exif";
+import { resetFetchMemory } from "@/components/main-wam/unduh/browser";
 import { ToastProvider } from "@/components/main-wam/ui";
 
 /* The photo viewer: a tap on a Mozaik cell (not a pan, a pinch or a double tap) opens the photo large with who, when and Simpan foto. */
@@ -31,7 +33,10 @@ beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 245 });
 });
 beforeEach(() => { request.mockClear(); detailAnswer = { id: "x", owner: { name: "Sari" }, mine: false, sessionTitle: "Pemaparan departemen", takenAt: "2027-01-05T03:00:00Z" }; window.history.replaceState(null, "", "/wam2026/momen/mozaik"); });
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); resetFetchMemory(); });
+
+/** What a canvas writes: start marker, a JFIF segment, a table stand-in, start of scan, a little data, end marker. */
+const JPEG_NO_EXIF = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xdb, 0x00, 0x04, 0x01, 0x02, 0xff, 0xda, 0x00, 0x04, 0x00, 0x00, 0x11, 0x22, 0x33, 0xff, 0xd9]);
 
 const manifest = sampleMosaic();
 const withPhoto = (m: MosaicManifest) => m.tiles.filter(tile => m.cells[tile.cell] !== ".");
@@ -146,7 +151,7 @@ describe("the viewer in the Mozaik", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("Simpan foto downloads the sample's own file under a plain name (wam-2026-….svg)", () => {
+  it("Simpan foto downloads the sample's own file under a name that sorts by time (wam-2026_YYYYMMDD-HHMMSS.svg)", () => {
     vi.useFakeTimers();
     const clicked: { href: string; download: string }[] = [];
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { clicked.push({ href: this.getAttribute("href")!, download: this.download }); });
@@ -156,16 +161,23 @@ describe("the viewer in the Mozaik", () => {
     fireEvent.click(screen.getByRole("button", { name: "Simpan foto" }));
     expect(clicked).toHaveLength(1);
     expect(clicked[0].href).toMatch(/^\/wam\/demo\/foto-\d\d\.svg$/);
-    expect(clicked[0].download).toMatch(/^wam-2026-[0-9a-z]+\.svg$/);
+    expect(clicked[0].download).toMatch(/^wam-2026_\d{8}-\d{6}\.svg$/);
     click.mockRestore();
   });
 
-  it("a real tile asks the server for the details, shows the large photo from the file route, and saves through ?unduh=1 as a .jpg", async () => {
+  it("a real tile asks the server for the details, shows the large photo from the file route, and saves the photo with its capture time in the file and in its name", async () => {
     const real = { ...manifest, tiles: manifest.tiles.map(tile => ({ ...tile, src: `https://r2.example/${tile.id}-ubin.jpg` })) };
     const tile = withPhoto(real)[10];
     detailAnswer = { id: tile.id, owner: { name: "Sari" }, mine: false, sessionTitle: "Pemaparan departemen", takenAt: "2027-01-05T03:00:00Z" };
     const clicked: { href: string; download: string }[] = [];
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { clicked.push({ href: this.getAttribute("href")!, download: this.download }); });
+    // The photo's bytes come through fetch (a plain JPEG, as a canvas writes it); the file saved is a blob.
+    const blobs: Blob[] = [];
+    // jsdom has no object URLs: stand-ins that keep what was saved.
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: (blob: Blob) => { blobs.push(blob); return "blob:viewer-test"; } });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: () => undefined });
+    const fetched: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => { fetched.push(url); return new Response(JPEG_NO_EXIF); }));
     vi.useFakeTimers();
     mosaic(real, false);
     tapAt(centre(real, tile.cell));
@@ -179,9 +191,40 @@ describe("the viewer in the Mozaik", () => {
     expect(request).toHaveBeenCalledWith(mainWamApi.photo(tile.id));
     expect(sheet.textContent).toContain("Pemaparan departemen");
     fireEvent.click(within(sheet).getByRole("button", { name: "Simpan foto" }));
+    await waitFor(() => expect(clicked).toHaveLength(1));
+    // The large file is fetched through the route that checks access, the 2560/1600 px copy (?unduh=1), and saved as a file named by when it was taken (WIB).
+    expect(fetched).toEqual([mainWamApi.photoDownload(tile.id)]);
+    expect(fetched[0]).toContain("unduh=1");
+    expect(clicked[0].href).toBe("blob:viewer-test");
+    expect(clicked[0].download).toBe("wam-2026_20270105-100000.jpg");
+    // The picture had no EXIF; the saved file now says when it was taken, so a phone's gallery sorts it by that time.
+    const saved = await new Promise<Uint8Array>(resolve => { const reader = new FileReader(); reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer)); reader.readAsArrayBuffer(blobs[0]); });
+    expect(readExifTime(saved)).toEqual({ text: "2027:01:05 10:00:00", offset: "+07:00" });
+    click.mockRestore();
+  });
+
+  it("falls back to the file route's own download link when the photo's bytes cannot be read here (no storage CORS, no connection)", async () => {
+    const real = { ...manifest, tiles: manifest.tiles.map(tile => ({ ...tile, src: `https://r2.example/${tile.id}-ubin.jpg` })) };
+    const tile = withPhoto(real)[10];
+    detailAnswer = { id: tile.id, owner: { name: "Sari" }, mine: false, sessionTitle: "Pemaparan departemen", takenAt: "2027-01-05T03:00:00Z" };
+    const clicked: { href: string; download: string }[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { clicked.push({ href: this.getAttribute("href")!, download: this.download }); });
+    const fetched: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => { fetched.push(url); throw new TypeError("Failed to fetch"); }));
+    vi.useFakeTimers();
+    mosaic(real, false);
+    tapAt(centre(real, tile.cell));
+    act(() => { vi.advanceTimersByTime(TAP_WAIT_MS + 5); });
+    vi.useRealTimers();
+    const sheet = screen.getByRole("dialog");
+    await waitFor(() => expect(within(sheet).getByRole("heading", { name: "Sari" })).toBeTruthy());
+    fireEvent.click(within(sheet).getByRole("button", { name: "Simpan foto" }));
+    await waitFor(() => expect(clicked).toHaveLength(1));
+    // Direct, then through our own address (&salin=1), then the plain link: the person still gets the photo, named by its time.
+    expect(fetched[0]).toBe(mainWamApi.photoDownload(tile.id));
+    expect(fetched[1]).toBe(`${mainWamApi.photoDownload(tile.id)}&salin=1`);
     expect(clicked[0].href).toBe(mainWamApi.photoDownload(tile.id));
-    expect(clicked[0].href).toContain("unduh=1");
-    expect(clicked[0].download).toMatch(/^wam-2026-[0-9a-z]+\.jpg$/);
+    expect(clicked[0].download).toBe("wam-2026_20270105-100000.jpg");
     click.mockRestore();
   });
 

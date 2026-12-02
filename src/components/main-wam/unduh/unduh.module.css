@@ -1,0 +1,57 @@
+/* Galeri: select mode, the bar under it, and the download sheets (keputusan 46). Tokens only (colors.test.ts); text wraps, never cut (KIT 15). */
+
+/* A tile in select mode (the grid and the tile itself are gallery.module.css). */
+.tile { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.tile[data-selecting="true"] .img { transition: filter var(--mw-motion-fast, 120ms); }
+/* The ring is drawn over the photo (an inset shadow on the button would sit under the picture). */
+.tile[data-selected="true"]::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--mw-gold); pointer-events: none; }
+.tile[data-selected="true"] > img { filter: brightness(0.82); }
+.tile:disabled { cursor: default; opacity: 0.55; }
+/* The circle is a drawing; the tile itself says "pressed" (aria-pressed) and the bar says how many. */
+.check {
+  position: absolute; top: var(--mw-space-4); right: var(--mw-space-4); z-index: 3; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: var(--mw-radius-full); border: 2px solid var(--mw-media-on); background: var(--mw-media-scrim); color: var(--mw-on-gold); pointer-events: none;
+}
+.check[data-on="true"] { background: var(--mw-gold); border-color: var(--mw-gold); }
+.check svg { width: 14px; height: 14px; }
+
+/* The row above a grid: how many photos, and Unduh semua. Wraps when narrow. */
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-8) var(--mw-space-12); min-width: 0; }
+.head > p { flex: 1 1 120px; margin: 0; min-width: 0; }
+.all { flex: 0 1 auto; max-width: 100%; }
+
+/* The bar under the grid while selecting (ActionBar's frame: sticky, safe area under it), full width inside the screen's side padding. */
+.bar { margin-left: calc(-1 * var(--mw-space-16)); margin-right: calc(-1 * var(--mw-space-16)); margin-bottom: calc(-1 * var(--mw-space-24)); }
+.barRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-8) var(--mw-space-12); }
+.count { flex: 1 1 72px; margin: 0; min-width: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.count[data-empty="true"] { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.barButton { flex: 0 1 auto; max-width: 100%; }
+.note { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+/* The menu sheet. */
+.menuError { margin: var(--mw-space-8) var(--mw-space-16); font: var(--mw-type-body-small); color: var(--mw-error); }
+.menuNote { margin: var(--mw-space-8) var(--mw-space-16) 0; font: var(--mw-type-caption); color: var(--mw-text-2); }
+
+/* The download sheet. */
+.sheet { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; padding: 0 var(--mw-space-16) var(--mw-space-8); }
+.activity { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.lead { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.skeletons { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.parts { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); overflow: hidden; }
+.parts > li + li { border-top: 1px solid var(--mw-outline); }
+.part { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-4) var(--mw-space-12); padding: var(--mw-space-12) var(--mw-space-16); min-width: 0; }
+.partName { flex: 1 1 120px; min-width: 0; font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.actions { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.done { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-8); text-align: center; padding: var(--mw-space-8) 0; }
+.doneTitle { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.doneBody { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+/* Tentang unduhan. */
+.about { display: flex; flex-direction: column; gap: var(--mw-space-16); margin: 0; padding: 0 var(--mw-space-16) var(--mw-space-16); list-style: none; }
+.aboutItem { display: flex; gap: var(--mw-space-12); align-items: flex-start; min-width: 0; }
+.aboutText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.aboutTitle { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.aboutBody { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }

@@ -42,7 +42,7 @@ describe("the albums", () => {
     ui(demo());
     const headings = screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent);
     expect(headings).toEqual(["Rab, 6 Jan", "Sel, 5 Jan", "Umum"]);
-    const albums = screen.getAllByRole("button").map(button => button.getAttribute("aria-label"));
+    const albums = screen.getAllByRole("button").map(button => button.getAttribute("aria-label")).filter(label => !label?.startsWith("Unduh semua"));
     expect(albums[0]).toBe("Gala Dinner & Awarding, oleh Rina Lensa, 212 foto");
     expect(albums).toContain("Seluruh hari, oleh Bimo Kamera, 48 foto");
     expect(albums.at(-1)).toBe("Umum, oleh Rina Lensa, 12 foto");

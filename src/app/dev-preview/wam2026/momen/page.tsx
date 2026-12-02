@@ -22,6 +22,8 @@ import { samplePeople, sampleSessionIds, sampleSessions, sampleTime } from "@/li
 import { mainWamPath } from "@/lib/routes";
 import { DemoToast } from "./DemoToast";
 import { FOTOGRAFER_LAYAR, fotograferPreview } from "./fotografer-preview";
+import { DemoGallery } from "./unduh-demo";
+import { UNDUH_STATES, unduhLook, type UnduhState } from "./unduh-states";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +35,7 @@ export const dynamic = "force-dynamic";
 const LAYAR = [
   "M01", "M01-sesi", "M01-reaksi-saya", "M01-reaksi-banyak", "M01-daftar-reaksi", "M01-daftar-reaksi-banyak", "M01-daftar-reaksi-memuat", "M01-daftar-reaksi-gagal", "M01-memuat", "M01-kosong", "M01-offline", "M01-aksi-orang", "M01-aksi-sendiri", "M01-hapus", "M01-disembunyikan", "M01-disembunyikan-panitia", "M01-fotomu", "M01-fotomu-kosong", "M01-belum-dilihat", "M01-sebagian", "M01-semua-dilihat",
   "M02-dari-galeri", "M03", "M04",
-  "M05", "M05-status", "M05-kosong", "M05-ditandai", "M05-ditandai-kosong", "M05-ditandai-banyak", "M05-memuat",
+  "M05", "M05-status", "M05-kosong", "M05-ditandai", "M05-ditandai-kosong", "M05-ditandai-banyak", "M05-memuat", ...UNDUH_STATES.map(state => `M05-${state}`), "M05-ditandai-pilih", "M05-ditandai-unduh",
   "M06", "M06-fotoku", "M06-fotoku-status", "M06-tandai", "M06-tandai-kosong", "M06-memuat", "M06-lengkap",
   "U01", "U01-umum", "U02", "U02-dibatalkan", "U03", "U03-online", "U04", "U04-ditolak", "U05", "O04", "U-hp", "U-editor", "U-editor-memuat", "U-editor-filter", "U-editor-banyak", "U-editor-banyak-filter", "U-editor-poster", "U-editor-film", "U-editor-sejuk", "U-editor-tag", "U-editor-sheet", "U-editor-cari", "U-editor-mati", "U-editor-galeri", "U-lokasi", "U-diajukan", "U-saran",
   "P01-kartu", "P04-baris", "M01-memuat-halaman",
@@ -68,7 +70,7 @@ function stack(over: Partial<MomenStackProps> & { demo?: StackDemo } = {}): Mome
     anyPhotos: true, own: null, eventName: "WAM 2026", nowIso: pemaparanNow.toISOString(), ...over,
   };
 }
-export default async function DevMomen({ searchParams }: { searchParams: Promise<{ layar?: string; lang?: string; lokasi?: string; mode?: string }> }) {
+export default async function DevMomen({ searchParams }: { searchParams: Promise<{ layar?: string; lang?: string; lokasi?: string; mode?: string; simpan?: string; lambat?: string; gagal?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
   const { layar: asked } = params;
@@ -77,7 +79,7 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
   const at = (path: string, children: ReactNode, waktu = "pemaparan") => <DevFrame path={path} waktu={waktu} lang={lang}>{children}</DevFrame>;
 
   /* Galeri → Fotografer (F01…) and the photographers' portal (F02…). */
-  if (layar.startsWith("F0")) return fotograferPreview(layar, lang, params.mode);
+  if (layar.startsWith("F0")) return fotograferPreview(layar, lang, params.mode, params);
 
   /* M01–M04: the stack. */
   const momen = mainWamPath.moments();
@@ -117,8 +119,9 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
   /* M05: Galeri (the icon in Momen's bar): Fotoku and Ditandai. */
   const galeri = mainWamPath.gallery();
   const empty = { items: [], next: null, total: 0, migrated: true };
-  const gallery = (over: Partial<ComponentProps<typeof Gallery>> = {}) => <Gallery tab="fotoku" own={{ items: sampleGalleryMine, next: null, total: sampleGalleryMine.length, migrated: true }}
-    tagged={{ items: sampleTagged, next: null, total: sampleTagged.length, migrated: true }} sessions={sessions.map(session => ({ id: session.id, title: session.title }))} mozaik migrated nowIso={pemaparanNow.toISOString()} demo {...over} />;
+  const galleryProps = (over: Partial<ComponentProps<typeof Gallery>> = {}): ComponentProps<typeof Gallery> => ({ tab: "fotoku", own: { items: sampleGalleryMine, next: null, total: sampleGalleryMine.length, migrated: true },
+    tagged: { items: sampleTagged, next: null, total: sampleTagged.length, migrated: true }, sessions: sessions.map(session => ({ id: session.id, title: session.title })), mozaik: true, migrated: true, nowIso: pemaparanNow.toISOString(), demo: true, ...over });
+  const gallery = (over: Partial<ComponentProps<typeof Gallery>> = {}) => <Gallery {...galleryProps(over)} />;
   switch (layar) {
     case "M05": return at(galeri, gallery());
     case "M05-status": return at(galeri, gallery({ own: { items: sampleGalleryMine.map((photo, index) => (index === 0 ? { ...photo, status: "ditinjau" as const } : index === 1 ? { ...photo, status: "disembunyikan" as const } : photo)), next: null, total: sampleGalleryMine.length, migrated: true } }));
@@ -127,6 +130,15 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
     case "M05-ditandai-kosong": return at(mainWamPath.gallery("ditandai"), gallery({ tab: "ditandai", tagged: empty }));
     case "M05-ditandai-banyak": return at(mainWamPath.gallery("ditandai"), gallery({ tab: "ditandai", tagged: { items: Array.from({ length: 30 }, (_, index) => ({ ...sampleTagged[index % sampleTagged.length], id: `00000000-0000-4000-8c00-${String(index).padStart(12, "0")}` })), next: "t~2027-01-05T08:00:00+07:00~00000000-0000-4000-8c00-000000000029", total: 41, migrated: true } }));
     case "M05-memuat": return at(galeri, <GallerySkeleton />);
+    case "M05-ditandai-pilih": return at(mainWamPath.gallery("ditandai"), <DemoGallery gallery={galleryProps({ tab: "ditandai" })} look={unduhLook("pilih", "fotoku", params)} />);
+    case "M05-ditandai-unduh": return at(mainWamPath.gallery("ditandai"), <DemoGallery gallery={galleryProps({ tab: "ditandai", tagged: { items: sampleTagged, next: null, total: 52, migrated: true } })} look={unduhLook("unduh", "fotoku", params)} />);
+  }
+  if (layar.startsWith("M05-") && (UNDUH_STATES as readonly string[]).includes(layar.slice(4))) {
+    // Select mode and the download sheet: the sample list is 247 photos where the sheet is the point, so "Unduh semua (247 foto)" says so.
+    const state = layar.slice(4) as UnduhState;
+    const big = state.startsWith("unduh") || state === "menu";
+    const own = big ? { items: sampleGalleryMine, next: null, total: state === "unduh-selesai" || state === "unduh-gagal" || state === "unduh-ketuk" ? 100 : 247, migrated: true } : { items: sampleGalleryMine, next: null, total: sampleGalleryMine.length, migrated: true };
+    return at(galeri, <DemoGallery gallery={galleryProps({ own })} look={unduhLook(state, "fotoku", params)} />);
   }
 
   /* M06: Mozaik, with Fotoku (own photos; a small row under the mosaic). */

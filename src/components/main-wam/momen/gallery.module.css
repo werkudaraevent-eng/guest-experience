@@ -1,6 +1,8 @@
 /* M05 Galeri (prototype .wam-photogrid, .wam-photo): two tabs, a grid of three each. Tokens only. */
 .tabs { min-width: 0; }
-.panel { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
+.panel { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; flex: 1 1 auto; }
+/* The screen and its stack fill the height, so the bar of select mode (margin-top: auto) rests at the bottom even under a short grid. */
+.screen, .stack { flex: 1 1 auto; }
 .caption { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mw-space-4); margin: 0; padding: 0; list-style: none; }
 .tile {

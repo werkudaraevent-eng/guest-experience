@@ -7,9 +7,9 @@ import { Button, PhotoFill, Sheet, Skeleton } from "@/components/main-wam/ui";
 import { praWamRequest } from "@/components/pra-wam/api";
 import { photoTime } from "@/lib/main-wam/momen/stack";
 import type { PhotoDetail } from "@/lib/main-wam/momen/types";
-import { viewerFile, type ViewerFile } from "@/lib/main-wam/momen/viewer";
 import { mainWamApi } from "@/lib/routes";
-import { saveFile } from "./saveFile";
+import { useSingleSave } from "@/components/main-wam/unduh/useSingleSave";
+import { isDemoFile, viewerFile, type ViewerFile } from "@/lib/main-wam/momen/viewer";
 import css from "./viewer.module.css";
 
 /**
@@ -55,7 +55,11 @@ export function PhotoViewerSheet({ open, onClose, target, actions }: { open: boo
   const detail = known ?? (loaded?.id === id ? loaded.detail : null);
   const detailFailed = !known && loaded?.id === id && loaded.failed;
   const source = target?.source ?? null;
-  const file = useMemo(() => (source ?? (id ? viewerFile(id, target?.file) : null)), [source, id, target?.file]);
+  const takenAt = detail?.takenAt ?? null;
+  const file = useMemo(() => (source ?? (id ? viewerFile(id, target?.file, takenAt) : null)), [source, id, target?.file, takenAt]);
+  const single = useSingleSave();
+  const { reset } = single;
+  useEffect(() => { reset(); }, [id, reset]);
   const ratio = target?.aspect && target.aspect > 0 ? Math.min(3, Math.max(0.4, target.aspect)) : null;
   const [now] = useState(() => new Date());
   const image = imageState && imageState.id === id && imageState.attempt === attempt ? imageState.state : "loading";
@@ -82,7 +86,11 @@ export function PhotoViewerSheet({ open, onClose, target, actions }: { open: boo
           : <Skeleton className={css.skel} />}
       </div>}
       <div className={css.actions}>
-        <Button block icon={Download} onClick={() => saveFile(file.download, file.name)}>{t("momen.view.save")}</Button>
+        <Button block icon={Download} loading={single.state === "busy"} loadingLabel={t("unduh.single.preparing")}
+          onClick={() => void single.save({ url: file.download, takenAt, id: target.id, name: file.name, plain: isDemoFile(file.download) })}>
+          {single.state === "ready" ? t("unduh.single.shareAgain") : t("momen.view.save")}
+        </Button>
+        {single.state === "ready" && <p className={css.note} role="status">{t("unduh.single.shareAgainNote")}</p>}
         {actions}
       </div>
     </div>}
