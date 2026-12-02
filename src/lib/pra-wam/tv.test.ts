@@ -639,3 +639,31 @@ describe("a video's name on the screen", () => {
     expect(tvItemPatchSchema.safeParse({ titleShow: "selalu" }).success).toBe(false);
   });
 });
+
+describe("WLM's race as a row of the playlist", () => {
+  const base = { settings: TV_DEFAULT_SETTINGS, slides: [] };
+  const row = { id: "p", kind: "peringkat" as const, title: "", body: "", seconds: 30 };
+  const rank = { title: "Peringkat", race: "Balapan Desember", left: "Sisa 29 hari", champion: null, rows: [{ rank: 1, name: "Contoh Satu", department: "SM", points: 900, photo: null }] };
+
+  it("is a slide of its own, with the race the server sent, and its own time", async () => {
+    const { playlistOf, itemLabel } = await import("./tv");
+    const [item] = playlistOf({ ...base, playlist: [row], rank });
+    expect(item).toEqual({ key: "item-p", kind: "peringkat", rank, seconds: 30 });
+    expect(itemLabel(item)).toBe("Peringkat WLM");
+  });
+
+  it("is passed over when nobody has points yet or the server sent no race", async () => {
+    const { playlistOf } = await import("./tv");
+    expect(playlistOf({ ...base, playlist: [row] })).toEqual([]);
+    expect(playlistOf({ ...base, playlist: [row], rank: { ...rank, rows: [] } })).toEqual([]);
+  });
+
+  it("is a template, once at most, that the admin may add, takes the whole screen, and is not played by old TVs", async () => {
+    const { isTemplateKind, tvItemCreateSchema, stripHidden, liteNote, tvItemKindLabels } = await import("./tv");
+    expect(isTemplateKind("peringkat")).toBe(true);
+    expect(tvItemCreateSchema.safeParse({ kind: "peringkat" }).success).toBe(true);
+    expect(stripHidden("peringkat")).toBe(true);
+    expect(liteNote({ kind: "peringkat" })).toMatchObject({ plays: false, why: expect.stringContaining("peringkat") });
+    expect(tvItemKindLabels.peringkat).toBe("Peringkat WLM");
+  });
+});

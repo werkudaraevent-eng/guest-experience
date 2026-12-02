@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { TvBoard } from "@/components/tv/TvBoard";
+import { fontVars } from "@/components/wellbeing/font";
 import { tvHomeApi } from "@/lib/routes";
 import { isSupabaseConfigured } from "@/lib/server/config";
 import { tvFeed } from "@/lib/server/pra-wam/tv";
@@ -19,5 +20,6 @@ export default async function TvHomePage() {
   if (!isSupabaseConfigured()) notFound();
   const feed = await tvFeed(tvHomeApi.image).catch(() => null);
   if (!feed) notFound();
-  return <TvBoard initial={feed} feedUrl={tvHomeApi.feed} />;
+  // WLM's type (Plus Jakarta Sans, Barlow Condensed) for the ranking slide: only fonts a glyph asks for are fetched.
+  return <div className={fontVars} style={{ display: "contents" }}><TvBoard initial={feed} feedUrl={tvHomeApi.feed} /></div>;
 }

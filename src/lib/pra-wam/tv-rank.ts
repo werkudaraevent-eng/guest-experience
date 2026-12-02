@@ -57,3 +57,37 @@ export function initialsOf(name: string): string {
 
 /** Points as the apps write them: thousands set apart with a dot (6.200). */
 export const pointsLabel = (points: number) => new Intl.NumberFormat("id-ID").format(Math.max(0, Math.round(points)));
+
+/* ---- From WLM's board to the TV's ----------------------------------------------------------------- */
+
+/** A person as WLM's board knows them (its row without "me"): `photo` is the app's address, which the server swaps for the TV's. */
+export type TvRankSource = { rank: number; employeeId: string; name: string; department: string; points: number; photo?: string | null };
+/** Most people the list carries: more would be a long wait for photos on a TV, and nobody reads past it. */
+export const TV_RANK_MOST = 100;
+
+/** The name of the month a day is in ("2026-12-02" → "Desember"). */
+export const monthName = (day: string) => new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: "UTC" }).format(new Date(`${day.slice(0, 7)}-15T12:00:00Z`));
+/** Days left in the month a day is in, that day counted (the last day: 1), as WLM says it. */
+export function daysLeftIn(day: string): number {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month, 0)).getUTCDate() - date + 1;
+}
+export const daysLeftText = (day: string) => { const left = daysLeftIn(day); return left <= 1 ? "Hari terakhir" : `Sisa ${left} hari`; };
+
+/**
+ * The race of this month as the TV draws it: the first TV_RANK_MOST people with points, the race's
+ * name and the days it has left, and last month's champion. `lastMonthDay` is a day of last month
+ * (for its name); `photoOf` gives a person's picture address on this site (null: initials) and
+ * `abbreviate` a department's short form. No id leaves here: a person is a name, a department,
+ * points and a picture address.
+ */
+export function buildRank(input: {
+  today: string; lastMonthDay: string; items: readonly TvRankSource[]; champion: TvRankSource | null;
+  photoOf: (person: TvRankSource) => string | null; abbreviate: (department: string) => string;
+}): TvRank {
+  const row = (person: TvRankSource): TvRankRow => ({ rank: person.rank, name: person.name, department: input.abbreviate(person.department), points: person.points, photo: input.photoOf(person) });
+  const champion = input.champion && input.champion.points > 0
+    ? { name: input.champion.name, department: input.abbreviate(input.champion.department), points: input.champion.points, photo: input.photoOf(input.champion), month: monthName(input.lastMonthDay) }
+    : null;
+  return { title: "Peringkat", race: `Balapan ${monthName(input.today)}`, left: daysLeftText(input.today), champion, rows: input.items.slice(0, TV_RANK_MOST).map(row) };
+}

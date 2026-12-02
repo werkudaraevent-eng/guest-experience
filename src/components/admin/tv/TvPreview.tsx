@@ -104,6 +104,26 @@ function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItem
     </>;
   }
   // A video: its own still from YouTube (`body` is the video's id), with the play mark over it.
+  // WLM's race: the podium of three on the left with its crown, and the list on the right, in WLM's ink and gold.
+  if (kind === "peringkat") return <>
+    <rect width="160" height="90" fill="#0E1525" />
+    <circle cx="44" cy="40" r="7" fill="#1A2234" stroke="#F4C542" strokeWidth="1.4" />
+    <path d="M40 29l2 2.4 2-2.4 2 2.4 2-2.4 .8 4h-9.6z" fill="#F4C542" />
+    <circle cx="22" cy="48" r="5.5" fill="#1A2234" stroke="#CDD5E0" strokeWidth="1.2" />
+    <circle cx="66" cy="52" r="5" fill="#1A2234" stroke="#E39A62" strokeWidth="1.2" />
+    <rect x="35" y="58" width="18" height="24" rx="2" fill="#1A2234" /><rect x="35" y="58" width="18" height="1.4" fill="#F4C542" />
+    <rect x="13" y="62" width="18" height="20" rx="2" fill="#1A2234" /><rect x="13" y="62" width="18" height="1.4" fill="#CDD5E0" />
+    <rect x="57" y="66" width="18" height="16" rx="2" fill="#1A2234" /><rect x="57" y="66" width="18" height="1.4" fill="#E39A62" />
+    <rect x="12" y="9" width="12" height="5" rx="1.5" fill="#C5F23A" /><rect x="12" y="17" width="34" height="6" rx="2" fill="#F4F6FA" />
+    <rect x="88" y="8" width="64" height="12" rx="3" fill="#2a2412" stroke="#F4C542" strokeOpacity=".5" strokeWidth=".6" />
+    <rect x="88" y="24" width="64" height="60" rx="3" fill="#1A2234" />
+    {[0, 1, 2, 3, 4].map(row => <g key={row}>
+      <circle cx="96" cy={32 + row * 11} r="3.4" fill={["#F4C542", "#CDD5E0", "#E39A62", "#2b3550", "#2b3550"][row]} />
+      <rect x="103" y={29.5 + row * 11} width="26" height="2.6" rx="1.3" fill="#F4F6FA" opacity=".85" />
+      <rect x="103" y={33.5 + row * 11} width="14" height="1.8" rx=".9" fill="#8691A5" />
+      <rect x="138" y={30 + row * 11} width="10" height="3" rx="1.5" fill="#F4F6FA" opacity=".9" />
+    </g>)}
+  </>;
   if (kind === "video") return <>
     {body && <image href={youtubeThumb(body)} width="160" height="90" preserveAspectRatio="xMidYMid slice" />}
     <rect width="160" height="90" fill="#050a18" opacity=".3" />

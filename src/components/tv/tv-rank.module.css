@@ -7,13 +7,15 @@
  * itself; a TV standing up: the podium on top, the list under it. The podium comes in once and calmly;
  * the list is the only thing that moves for ever.
  */
-.rank {
+.rank, .phoneRank {
   --font: var(--wb-sans, "Plus Jakarta Sans"), Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-num: var(--wb-num, "Barlow Condensed"), var(--font);
   --ink: #0E1525; --ink-2: #1A2234; --ink-line: rgba(255, 255, 255, .1);
   --on-ink: #F4F6FA; --on-ink-2: #AFB8C8; --on-ink-3: #8691A5;
   --volt: #C5F23A; --on-volt: #0E1525; --volt-soft: rgba(197, 242, 58, .16);
   --gold-ink: #F4C542; --silver-ink: #CDD5E0; --bronze-ink: #E39A62;
+}
+.rank {
   display: grid; grid-template-columns: 3fr 2fr; gap: calc(4 * var(--u)); box-sizing: border-box; padding: calc(3.4 * var(--u)) calc(4 * var(--u)) calc(3.4 * var(--u)) calc(5 * var(--u));
   background: var(--ink); color: var(--on-ink); font-family: var(--font);
 }
@@ -94,14 +96,14 @@
 .view[data-scroll] .rkTrack { animation: rankPass 120s linear infinite; }
 .rkList { margin: 0; padding: 0; list-style: none; }
 .rkRow { display: grid; grid-template-columns: calc(4.4 * var(--u)) calc(6 * var(--u)) minmax(0, 1fr) auto; align-items: center; gap: calc(1.4 * var(--u)); box-sizing: border-box; height: calc(8.6 * var(--u)); padding: 0 calc(2.4 * var(--u)) 0 calc(2 * var(--u)); border-bottom: 1px solid var(--ink-line); }
-.no { display: grid; width: calc(4 * var(--u)); height: calc(4 * var(--u)); place-items: center; border-radius: 999px; color: var(--on-ink-3); font-family: var(--font-num); font-size: calc(3 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; }
-.rkRow[data-top="1"] .no { background: var(--gold-ink); color: var(--on-volt); }
-.rkRow[data-top="2"] .no { background: var(--silver-ink); color: var(--on-volt); }
-.rkRow[data-top="3"] .no { background: var(--bronze-ink); color: var(--on-volt); }
+.rkNo { display: grid; width: calc(4 * var(--u)); height: calc(4 * var(--u)); place-items: center; border-radius: 999px; color: var(--on-ink-3); font-family: var(--font-num); font-size: calc(3 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rkRow[data-top="1"] .rkNo { background: var(--gold-ink); color: var(--on-volt); }
+.rkRow[data-top="2"] .rkNo { background: var(--silver-ink); color: var(--on-volt); }
+.rkRow[data-top="3"] .rkNo { background: var(--bronze-ink); color: var(--on-volt); }
 .rowAvatar { width: calc(6 * var(--u)); height: calc(6 * var(--u)); font-size: calc(2.2 * var(--u)); }
-.who { display: grid; min-width: 0; }
-.who b { overflow: hidden; color: var(--on-ink); font-size: calc(2.7 * var(--u)); font-weight: 700; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.who small { color: var(--on-ink-3); font-size: calc(1.9 * var(--u)); font-weight: 600; line-height: 1.2; }
+.rkWho { display: grid; min-width: 0; }
+.rkWho b { overflow: hidden; color: var(--on-ink); font-size: calc(2.7 * var(--u)); font-weight: 700; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.rkWho small { color: var(--on-ink-3); font-size: calc(1.9 * var(--u)); font-weight: 600; line-height: 1.2; }
 .pts { color: var(--on-ink); font-family: var(--font-num); font-size: calc(3.6 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; }
 @keyframes rankPass { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 
@@ -112,3 +114,27 @@
 [data-orientation="tegak"] .podAvatar { width: calc(14 * var(--u)); height: calc(14 * var(--u)); font-size: calc(5 * var(--u)); }
 [data-orientation="tegak"] .pod[data-slot="tengah"] .podAvatar { width: calc(18 * var(--u)); height: calc(18 * var(--u)); font-size: calc(6.4 * var(--u)); }
 [data-orientation="tegak"] .rkRow { height: calc(9 * var(--u)); }
+
+/* The race on a phone: WLM's ink card that scrolls with the page, in px (a phone is not drawn in --u). */
+.phoneRank { display: grid; gap: 12px; padding: 14px; border-radius: 20px; background: var(--ink); color: var(--on-ink); font-family: var(--font); font-size: 15px; line-height: 1.35; }
+.phoneRace { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--on-ink-2); font-size: 13px; font-weight: 700; }
+.phoneRace .wlm { font-size: 14px; padding: 2px 8px; border-radius: 6px; }
+.phoneRace .rkChip { font-size: 12px; padding: 3px 10px; }
+.phoneRace .rkChip svg { width: 14px; height: 14px; }
+.phoneChampion { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid rgba(244, 197, 66, .4); border-radius: 16px; background: rgba(244, 197, 66, .1); }
+.phoneChampion > svg { position: absolute; top: -9px; left: 12px; width: 22px; height: 22px; padding: 3px; box-sizing: border-box; border-radius: 7px; background: var(--gold-ink); color: var(--on-volt); }
+.phoneChampion > span { display: grid; min-width: 0; }
+.phoneChampion small { color: var(--gold-ink); font-size: 12px; font-weight: 700; }
+.phoneChampion b { overflow-wrap: anywhere; font-size: 16px; font-weight: 800; }
+.phoneChampion > span > span { color: var(--on-ink-2); font-size: 13px; font-weight: 600; }
+.phoneAvatar { width: 44px; height: 44px; font-size: 15px; }
+.phoneList { display: grid; margin: 0; padding: 0; list-style: none; }
+.phoneItem { display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ink-line); }
+.phoneItem:last-child { border-bottom: 0; }
+.phoneItem .rkNo { width: 26px; height: 26px; font-size: 16px; }
+.phoneItem[data-top="1"] .rkNo { background: var(--gold-ink); color: var(--on-volt); }
+.phoneItem[data-top="2"] .rkNo { background: var(--silver-ink); color: var(--on-volt); }
+.phoneItem[data-top="3"] .rkNo { background: var(--bronze-ink); color: var(--on-volt); }
+.phoneItem .rkWho b { font-size: 15px; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.phoneItem .rkWho small { font-size: 12px; }
+.phonePts { font-family: var(--font-num); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }

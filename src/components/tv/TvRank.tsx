@@ -85,10 +85,34 @@ function Avatar({ name, photo, className }: { name: string; photo?: string | nul
 function RankList({ rows, copy = false }: { rows: readonly TvRankRow[]; copy?: boolean }) {
   return <ol className={css.rkList} aria-hidden={copy || undefined}>
     {rows.map((row, index) => <li key={index} className={css.rkRow} data-top={row.rank <= 3 ? row.rank : undefined}>
-      <span className={css.no}>{row.rank}</span>
+      <span className={css.rkNo}>{row.rank}</span>
       <Avatar name={row.name} photo={row.photo} className={css.rowAvatar} />
-      <span className={css.who}><b>{row.name}</b>{row.department && <small>{row.department}</small>}</span>
+      <span className={css.rkWho}><b>{row.name}</b>{row.department && <small>{row.department}</small>}</span>
       <span className={css.pts}>{pointsLabel(row.points)}</span>
     </li>)}
   </ol>;
+}
+
+/**
+ * The race on a phone (someone scanned the QR code on a TV): the same board as a list that scrolls
+ * with the page, in WLM's ink: the race and its days left, last month's champion, then everyone with
+ * their photo. The podium is the first three rows, marked by their medals.
+ */
+export function PhoneRank({ rank }: { rank: TvRank }) {
+  return <section className={css.phoneRank} aria-label={rank.title}>
+    <p className={css.phoneRace}><span className={css.wlm}>WLM</span><span className={css.rkChip}><Timer aria-hidden="true" />{rank.left}</span></p>
+    {rank.champion && <div className={css.phoneChampion} aria-label="Juara bertahan">
+      <Crown aria-hidden="true" />
+      <Avatar name={rank.champion.name} photo={rank.champion.photo} className={css.phoneAvatar} />
+      <span><small>Juara bertahan · {rank.champion.month}</small><b>{rank.champion.name}</b><span>{[rank.champion.department, `${pointsLabel(rank.champion.points)} poin`].filter(Boolean).join(" · ")}</span></span>
+    </div>}
+    <ol className={css.phoneList} aria-label="Semua peringkat">
+      {rank.rows.map((row, index) => <li key={index} className={css.phoneItem} data-top={row.rank <= 3 ? row.rank : undefined}>
+        <span className={css.rkNo}>{row.rank}</span>
+        <Avatar name={row.name} photo={row.photo} className={css.phoneAvatar} />
+        <span className={css.rkWho}><b>{row.name}</b>{row.department && <small>{row.department}</small>}</span>
+        <span className={css.phonePts}>{pointsLabel(row.points)}</span>
+      </li>)}
+    </ol>
+  </section>;
 }

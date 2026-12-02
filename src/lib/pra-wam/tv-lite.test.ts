@@ -231,3 +231,12 @@ describe("a video's name on the board for old TVs", () => {
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
   });
 });
+
+describe("the ranking on the board for old TVs", () => {
+  it("is passed over: its podium and its scrolling list need a newer browser", () => {
+    const rank = { title: "Peringkat", race: "Balapan Desember", left: "Sisa 29 hari", champion: null, rows: [{ rank: 1, name: "Contoh Satu", department: "SM", points: 900, photo: null }] };
+    const text = { id: "t1", kind: "teks" as const, title: "Info", body: "Halo", seconds: 10 };
+    const items = liteItems(feed({ playlist: [{ id: "p", kind: "peringkat" as const, title: "", body: "", seconds: 30 }, text], rank }));
+    expect(items.map(item => item.kind)).toEqual(["teks"]);
+  });
+});

@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { sampleRank } from "@/app/dev-preview/tv/sample-rank";
 import base from "@/components/pra-wam/pra-wam.module.css";
+import { sampleTvFeed } from "@/app/dev-preview/tv/sample";
 import { RankSlide } from "./TvRank";
+import { TvBoard } from "./TvBoard";
 import css from "./tv.module.css";
 
 afterEach(cleanup);
@@ -119,5 +121,38 @@ describe("the ranking slide", () => {
     const { container } = board(sampleRank(40), "tegak");
     expect(container.querySelector("main")?.getAttribute("data-orientation")).toBe("tegak");
     keep("peringkat-tegak", container);
+  });
+});
+
+/** The window a board is drawn for. */
+function size(width: number, height: number, touch = 0) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
+  Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: touch });
+}
+
+describe("the ranking in the playlist", () => {
+  const feed = () => ({ ...sampleTvFeed({ isi: "dua" }), playlist: [{ id: "p1", kind: "peringkat" as const, title: "", body: "", seconds: 30 }], rank: sampleRank(20) });
+
+  it("is played by the board with the whole screen, the photo row of a TV in two rows stepping aside", () => {
+    size(1920, 1080);
+    const { container } = render(<TvBoard initial={feed()} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Peringkat" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Tiga teratas" })).toBeTruthy();
+    expect(container.querySelector("main")?.getAttribute("data-rows")).toBeNull();
+    expect(container.querySelector("aside[aria-label='Foto kegiatan']")?.getAttribute("data-hidden")).toBe("true");
+  });
+
+  it("is a list with photos on a phone, with the champion above everyone", () => {
+    size(375, 812, 5);
+    Element.prototype.scrollTo = () => undefined;
+    const { container } = render(<TvBoard initial={feed()} />);
+    expect(screen.queryByRole("list", { name: "Tiga teratas" })).toBeNull();
+    const everyone = screen.getByRole("list", { name: "Semua peringkat" });
+    expect(everyone.querySelectorAll("li")).toHaveLength(20);
+    expect(everyone.querySelector("li img")).toBeTruthy();
+    expect(container.textContent).toContain("Juara bertahan");
+    expect(container.textContent).toContain("Balapan Desember");
+    keep("peringkat-hp", container);
   });
 });

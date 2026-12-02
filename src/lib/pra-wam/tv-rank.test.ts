@@ -47,3 +47,37 @@ describe("the list beside the podium", () => {
     expect(sampleRank(12).rows.map(row => row.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 12]);
   });
 });
+
+describe("from WLM's board to the TV's", () => {
+  const source = (rank: number, name: string, points: number, photo: string | null = `/api/wam/photo/${name}?v=1`) => ({ rank, employeeId: `id-${name}`, name, department: "Business Analyst & Strategy", points, photo });
+  const input = (items: ReturnType<typeof source>[], champion = source(1, "Juara", 7480)) => ({
+    today: "2026-12-02", lastMonthDay: "2026-11-30", items, champion, photoOf: (person: { photo?: string | null }) => (person.photo ? `/tv-foto/${person.photo.length}` : null), abbreviate: (department: string) => department.slice(0, 3),
+  });
+
+  it("names the race by the month, says the days left as WLM does, and names last month for the champion", async () => {
+    const { buildRank, daysLeftText, monthName } = await import("./tv-rank");
+    const rank = buildRank(input([source(1, "Contoh Satu", 900)]));
+    expect(rank).toMatchObject({ title: "Peringkat", race: "Balapan Desember", left: "Sisa 30 hari", champion: { name: "Juara", month: "November", points: 7480 } });
+    expect([monthName("2026-11-30"), monthName("2027-01-05")]).toEqual(["November", "Januari"]);
+    expect([daysLeftText("2026-12-31"), daysLeftText("2026-12-30"), daysLeftText("2026-02-28"), daysLeftText("2026-02-01")]).toEqual(["Hari terakhir", "Sisa 2 hari", "Hari terakhir", "Sisa 28 hari"]);
+  });
+
+  it("carries only what a TV may show: no id, the department short, the picture address of the TV", async () => {
+    const { buildRank } = await import("./tv-rank");
+    const rank = buildRank(input([source(1, "Contoh Satu", 900), source(2, "Contoh Dua", 800, null)]));
+    expect(rank.rows).toEqual([
+      { rank: 1, name: "Contoh Satu", department: "Bus", points: 900, photo: expect.stringContaining("/tv-foto/") },
+      { rank: 2, name: "Contoh Dua", department: "Bus", points: 800, photo: null },
+    ]);
+    expect(JSON.stringify(rank)).not.toContain("id-Contoh");
+    expect(JSON.stringify(rank)).not.toContain("/api/wam/photo");
+  });
+
+  it("carries the first hundred, and no champion when nobody won last month", async () => {
+    const { buildRank, TV_RANK_MOST } = await import("./tv-rank");
+    const many = Array.from({ length: 150 }, (_, index) => source(index + 1, `Contoh ${index + 1}`, 1000 - index));
+    expect(buildRank(input(many)).rows).toHaveLength(TV_RANK_MOST);
+    expect(buildRank({ ...input(many), champion: null }).champion).toBeNull();
+    expect(buildRank(input(many, source(1, "Juara", 0))).champion).toBeNull();
+  });
+});

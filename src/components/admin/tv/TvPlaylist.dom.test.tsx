@@ -236,3 +236,37 @@ describe("a picture on a TV laid out in two rows", () => {
     expect(screen.queryByLabelText("Di TV dua baris")).toBeNull();
   });
 });
+
+describe("WLM's race in the playlist", () => {
+  const withRace = (more: Partial<TvAdmin> = {}) => { const data = admin(more); return { ...data, items: [...data.items!, row("r", "peringkat", { seconds: 30 })] }; };
+
+  it("says where it comes from and that old TVs do not play it", () => {
+    const { container } = show(withRace());
+    const race = screen.getByRole("button", { name: "Atur Peringkat WLM" }).closest("li") as HTMLElement;
+    keep("daftar-peringkat", container);
+    expect(race.textContent).toContain("Dari WLM · 30 detik");
+    expect(within(race).getByText("Tidak di lite").getAttribute("title")).toContain("peringkat");
+  });
+
+  it("can be added once, and the add pane warns that the TV address is open to anyone", () => {
+    const { container } = show();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Jadwal dan info otomatis/ }));
+    expect(screen.getByRole("button", { name: "Tambah Peringkat WLM" })).toBeTruthy();
+    keep("tambah-peringkat", container);
+    expect(screen.getByText(/Peringkat WLM menampilkan nama, departemen, poin, dan foto profil/)).toBeTruthy();
+    cleanup();
+    show(withRace());
+    fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Jadwal dan info otomatis/ }));
+    expect(screen.queryByRole("button", { name: "Tambah Peringkat WLM" })).toBeNull();
+  });
+
+  it("is given a long time to go by, up to two minutes, in its sheet", () => {
+    show(withRace());
+    fireEvent.click(screen.getByRole("button", { name: "Atur Peringkat WLM" }));
+    const time = screen.getByLabelText("Lama tayang") as HTMLSelectElement;
+    expect(time.value).toBe("30");
+    expect([...time.options].map(option => option.value).slice(-2)).toEqual(["90", "120"]);
+  });
+});
