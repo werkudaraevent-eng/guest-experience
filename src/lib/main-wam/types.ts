@@ -283,7 +283,9 @@ export type NoteTone = (typeof NOTE_TONES)[number];
 export type AnnouncementAudience =
   | { type: "semua" }
   | { type: "departemen"; departments: string[] }
-  | { type: "panitia" };
+  | { type: "panitia" }
+  /** Chosen people (KONTRAK §9 #45): "Pilih orang"; only those Main WAM is on for receive it. */
+  | { type: "orang"; ids: string[] };
 export type MwNotification = {
   id: string;
   kind: NoteKind;

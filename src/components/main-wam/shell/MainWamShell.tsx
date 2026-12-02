@@ -13,6 +13,7 @@ import { TopBar } from "../ui/TopBar";
 import { BottomNav, type TabBadges } from "./BottomNav";
 import { ActionsSlotContext, IndicatorSlotContext } from "./ShellSlots";
 import { setTrailDepth } from "./trail";
+import { useAppBadge, useNotificationOpen } from "./useNativeBridge";
 import css from "./shell.module.css";
 
 /** Back in the app after this long away (another app, a locked phone): fetch the frame's counts again. */
@@ -76,6 +77,9 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
   // The in-app trail, so ‹ goes back like a phone app and falls back to the parent screen when the
   // screen was opened from outside (a notification, a QR).
   const trail = useRef<string[]>([]);
+  // Notifications as a native app does them: the icon's badge, and a tapped one opens its screen without a reload.
+  useAppBadge(unread);
+  useNotificationOpen();
 
   useEffect(() => {
     const here = pathname ?? "";

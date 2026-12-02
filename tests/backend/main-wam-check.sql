@@ -97,6 +97,16 @@ begin
   insert into public.mw_notes (announcement_id, kind, link, pinned_until, audience) values (ann, 'pengumuman', '/wam/acara', '2027-01-05 15:00+07', '{"type": "semua"}');
   begin update public.mw_notes set link = '/wam/book' where announcement_id = ann; raise exception 'UNEXPECTED: a link outside Main WAM';
   exception when check_violation then null; end;
+  -- Migration 202612060002: the app's own address (/wam2026) is accepted as well as the old one, and nothing that only looks like them.
+  update public.mw_notes set link = '/wam2026/agenda/00000000-0000-4000-8000-000000000001' where announcement_id = ann;
+  update public.mw_notes set link = '/wam2026?x=1' where announcement_id = ann;
+  update public.mw_notes set link = '/wam/acara/agenda/x' where announcement_id = ann;
+  update public.mw_notes set link = '' where announcement_id = ann;
+  begin update public.mw_notes set link = '/wam2026x' where announcement_id = ann; raise exception 'UNEXPECTED: an address that only starts like the app';
+  exception when check_violation then null; end;
+  begin update public.mw_notes set link = '/wamxyz' where announcement_id = ann; raise exception 'UNEXPECTED: a link outside Main WAM (wamxyz)';
+  exception when check_violation then null; end;
+  update public.mw_notes set link = '/wam/acara' where announcement_id = ann;
   begin update public.mw_notes set audience = '{"semua": true}' where announcement_id = ann; raise exception 'UNEXPECTED: an audience without its type';
   exception when check_violation then null; end;
   delete from public.pw_announcements where id = ann;

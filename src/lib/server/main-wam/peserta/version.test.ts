@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceError } from "../../config";
+import { linkToStore } from "@/lib/main-wam/note-link";
 import { mainWamPath } from "@/lib/routes";
 
 /*
@@ -85,25 +86,35 @@ describe("GET /api/wam/acara/agenda/versi", () => {
 });
 
 /*
- * A note's link is checked by the database (mw_notes.link, migration 202611200001): it must start with the address the check
- * names. The app's addresses start with /wam2026 since 21 Nov 2026. While the check still says /wam/acara, EVERY note with a link
- * (Jadwal berubah, Absen, Kuis…) is refused by the database and never reaches a bell or a phone. `it.fails` records the gap and
- * turns red the day a migration relaxes the check: then remove `.fails`.
+ * A note's link is checked by the database (mw_notes.link, migration 202611200001, relaxed by 202612060002): the original check
+ * accepts only /wam/acara, the address before 21 Nov 2026, while the app's own addresses start with /wam2026. A database that
+ * still has the ORIGINAL check refused every note with a link (Jadwal berubah, Absen, Kuis…): no bell, no phone. So the app writes
+ * the link in the form EVERY version of the check accepts (note-link.ts) and reads it back as /wam2026; the relaxed check also
+ * accepts the new form. Both checks are read from the migrations themselves, so neither can drift from what the test says.
  */
 describe("mw_notes.link check vs the app's addresses (audit jadwal berubah, risk 1)", () => {
   const folder = join(process.cwd(), "supabase/migrations/wam-2026");
-  const pattern = () => {
-    let found: string | null = null;
+  /** Every version of the check in the folder, oldest first: the SQL's own pattern as a RegExp. */
+  const checks = () => {
+    const found: { file: string; pattern: RegExp }[] = [];
     for (const name of readdirSync(folder).sort()) {
       const sql = readFileSync(join(folder, name), "utf8");
-      const match = /check \(link = '' or link ~ '([^']+)'\)/.exec(sql);
-      if (match) found = match[1];
+      const match = /check\s*\(\s*link = '' or link ~ '([^']+)'\s*\)/.exec(sql);
+      if (match) found.push({ file: name, pattern: new RegExp(match[1]) });
     }
-    return found ? new RegExp(found) : null;
+    return found;
   };
-  it.fails("accepts the link of a session (/wam2026/agenda/<id>)", () => {
-    const check = pattern();
-    expect(check).not.toBeNull();
-    expect(check!.test(mainWamPath.session("11111111-1111-4111-8111-111111111111"))).toBe(true);
+  const links = [mainWamPath.session("11111111-1111-4111-8111-111111111111"), mainWamPath.notifications, mainWamPath.missions, mainWamPath.home, `${mainWamPath.notifications}#kabar-1`];
+
+  it("every address the app writes passes EVERY version of the check, the original one included", () => {
+    const all = checks();
+    expect(all.map(item => item.file)).toEqual(["202611200001_main_wam_settings_rundown.sql", "202612060002_main_wam_note_link.sql"]);
+    for (const { file, pattern } of all) for (const link of links) expect(pattern.test(linkToStore(link)), `${file}: ${link}`).toBe(true);
+  });
+
+  it("the relaxed check accepts the app's own address as it is, and still refuses what is not Main WAM", () => {
+    const relaxed = checks().at(-1)!.pattern;
+    for (const link of links) expect(relaxed.test(link), link).toBe(true);
+    for (const link of ["/wam/book", "/wam2026x", "/wamxyz", "https://example.com/wam2026"]) expect(relaxed.test(link), link).toBe(false);
   });
 });

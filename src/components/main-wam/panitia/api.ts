@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
+import type { DeliveryResult } from "@/lib/main-wam/panitia/recipients";
 import type { AnnounceInput, ModerateRequest, PresentInput, RundownChangeInput } from "@/lib/main-wam/panitia/schemas";
 import { mainWamApi } from "@/lib/routes";
 
@@ -40,13 +41,19 @@ export async function panitiaRequest<T>(url: string, init: { method?: string; js
 
 export type RundownChangeAnswer = { changed: number; notified: boolean; recipients: number; versions: Record<string, string> };
 
+/** What Kirim answers: the new announcement, how many got it in the bell, and what reached the phones (null when the server did not count). */
+export type AnnounceAnswer = { id: string; count: number; audience: string; delivery: DeliveryResult | null };
+/** What "Kirim tes ke saya" answers: how many of the panitia's own phones got it. */
+export type AnnounceTestAnswer = { sent: number; failed: number; phones: number };
+
 export type PanitiaApi = {
   changeSession: (id: string, input: RundownChangeInput) => Promise<RundownChangeAnswer>;
   /** Area D's control: open or close a Silent Meeting by hand. */
   silent: (questionId: string, action: "buka" | "tutup") => Promise<void>;
   attendance: (sessionId: string) => Promise<{ rows: AttendeeRow[] }>;
   setPresent: (sessionId: string, input: PresentInput) => Promise<{ rows: AttendeeRow[] }>;
-  announce: (input: AnnounceInput) => Promise<{ count: number }>;
+  announce: (input: AnnounceInput) => Promise<AnnounceAnswer>;
+  announceTest: (input: { title: string; body: string }) => Promise<AnnounceTestAnswer>;
   unpin: (id: string) => Promise<void>;
   removeAnnouncement: (id: string) => Promise<void>;
   moderate: (id: string, input: ModerateRequest) => Promise<void>;
@@ -62,6 +69,7 @@ export function httpApi(router: { refresh: () => void; push: (href: string) => v
     attendance: sessionId => panitiaRequest(mainWamApi.attendance(sessionId)),
     setPresent: (sessionId, input) => panitiaRequest(mainWamApi.attendance(sessionId), { method: "POST", json: input }),
     announce: input => panitiaRequest(mainWamApi.announcements, { method: "POST", json: input }),
+    announceTest: input => panitiaRequest(mainWamApi.announcementTest, { method: "POST", json: input }),
     unpin: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "PATCH", json: { pinnedUntil: null } }); },
     removeAnnouncement: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "DELETE" }); },
     moderate: async (id, input) => { await panitiaRequest(mainWamApi.moderatePhoto(id), { method: "POST", json: input }); },

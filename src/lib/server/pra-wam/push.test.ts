@@ -41,7 +41,7 @@ function query(table: string) {
 }
 vi.mock("../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: query }) }));
 
-const { sendPush, schedulePush, pushPublicKey, readPushPrefs, savePushPrefs } = await import("./push");
+const { sendPush, schedulePush, scheduleDelayedPush, peopleWithPhone, pushPublicKey, readPushPrefs, savePushPrefs } = await import("./push");
 
 // 10.00 WIB and 22.00 WIB (quiet hours) on 9 Nov 2026.
 const day = new Date("2026-11-09T03:00:00Z");
@@ -59,7 +59,7 @@ describe("sendPush", () => {
   it("sends nothing until the server has its VAPID keys", async () => {
     delete process.env.WAM_VAPID_PRIVATE_KEY;
     expect(pushPublicKey()).toBeNull();
-    expect(await sendPush(["a"], { title: "T", body: "B", url: "/wam/notifications" }, "pengumuman", day)).toEqual({ sent: 0, failed: 0, removed: 0, phones: 0 });
+    expect(await sendPush(["a"], { title: "T", body: "B", url: "/wam/notifications" }, "pengumuman", day)).toEqual({ sent: 0, failed: 0, removed: 0, phones: 0, people: 0, withoutPhone: [], skipped: 0, ready: false });
     expect(sendNotification).not.toHaveBeenCalled();
   });
 
@@ -69,11 +69,53 @@ describe("sendPush", () => {
       return { statusCode: 201 };
     });
     const result = await sendPush(["a", "b", "a"], { title: "Pengumuman", body: "Isi", url: "/wam/notifications", tag: "x" }, "pengumuman", day);
-    expect(result).toEqual({ sent: 2, failed: 1, removed: 1, phones: 3 });
+    expect(result).toEqual({ sent: 2, failed: 1, removed: 1, phones: 3, people: 2, withoutPhone: [], skipped: 0, ready: true });
     expect(JSON.parse(sendNotification.mock.calls[0][1])).toEqual({ title: "Pengumuman", body: "Isi", url: "/wam/notifications", tag: "x" });
     expect(sendNotification.mock.calls[0][2]).toMatchObject({ vapidDetails: { publicKey: "public-key", privateKey: "private-key" } });
     expect(deleted).toEqual([["s2"]]);
     expect(updated).toEqual([["s1", "s3"]]);
+  });
+
+  it("drops a phone on 404 as well as 410, and the push service's other answers keep it", async () => {
+    sendNotification.mockImplementation(async (subscription: { endpoint: string }) => {
+      if (subscription.endpoint.endsWith("/1")) throw Object.assign(new Error("not found"), { statusCode: 404 });
+      return { statusCode: 201 };
+    });
+    expect((await sendPush(["a"], { title: "T", body: "B", url: "/wam" }, "pengumuman", day)).removed).toBe(1);
+    expect(deleted).toEqual([["s1"]]);
+  });
+
+  it("says who has no phone at all (only the bell) and counts people, not only phones", async () => {
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+    const result = await sendPush(["a", "nobody", "b", "also-nobody"], { title: "T", body: "B", url: "/wam" }, "pengumuman", day);
+    expect(result).toMatchObject({ sent: 3, phones: 3, people: 2, withoutPhone: ["nobody", "also-nobody"] });
+  });
+
+  it("with nobody having a phone, sends nothing and says everyone is bell only", async () => {
+    const result = await sendPush(["nobody"], { title: "T", body: "B", url: "/wam" }, "pengumuman", day);
+    expect(result).toMatchObject({ phones: 0, people: 0, withoutPhone: ["nobody"], ready: true });
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("counts the people a quiet hour or their own choice kept off the phone", async () => {
+    prefs = [{ employee_id: "a", push: { forum: false } }];
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+    expect(await sendPush(["a", "b"], { title: "Sesi", body: "B", url: "/wam" }, "forum", day)).toMatchObject({ phones: 1, skipped: 1 });
+    expect(await sendPush(["a", "b"], { title: "Sesi", body: "B", url: "/wam" }, "forum", night)).toMatchObject({ phones: 0, skipped: 2 });
+  });
+
+  it("sends the push service's headers per call: 12 hours and high by default, the caller's time to live and urgency when given", async () => {
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+    await sendPush(["b"], { title: "T", body: "B", url: "/wam" }, "pengumuman", day);
+    expect(sendNotification.mock.calls[0][2]).toMatchObject({ TTL: 43_200, urgency: "high" });
+    await sendPush(["b"], { title: "T", body: "B", url: "/wam" }, "pengumuman", day, { ttl: 6 * 3600, urgency: "normal" });
+    expect(sendNotification.mock.calls[1][2]).toMatchObject({ TTL: 21_600, urgency: "normal" });
+  });
+
+  it("carries the tag and the kind in the payload the worker reads", async () => {
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+    await sendPush(["b"], { title: "Jam berubah", body: "B", url: "/wam2026/agenda/x", tag: "sesi-x", kind: "jadwal" }, "pengumuman", day);
+    expect(JSON.parse(sendNotification.mock.calls[0][1])).toEqual({ title: "Jam berubah", body: "B", url: "/wam2026/agenda/x", tag: "sesi-x", kind: "jadwal" });
   });
 
   it("keeps a phone that failed for another reason", async () => {
@@ -86,6 +128,34 @@ describe("sendPush", () => {
     sendNotification.mockResolvedValue({ statusCode: 201 });
     await schedulePush(["b"], { title: "T", body: "B", url: "/wam" }, "pengumuman");
     expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("scheduleDelayedPush and peopleWithPhone", () => {
+  it("waits the delay, then sends (here there is no request to send after, so it waits in place)", async () => {
+    vi.useFakeTimers();
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+    const done = scheduleDelayedPush(["b"], { title: "Tes", body: "B", url: "/wam", tag: "tes-tutup", kind: "tes" }, "pengumuman", 15_000, { ttl: 300 });
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(sendNotification).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(sendNotification.mock.calls[0][2]).toMatchObject({ TTL: 300 });
+    vi.useRealTimers();
+  });
+
+  it("sends nothing, and waits for nothing, without keys or people", async () => {
+    delete process.env.WAM_VAPID_PRIVATE_KEY;
+    await scheduleDelayedPush(["b"], { title: "T", body: "B", url: "/wam" }, "pengumuman", 15_000);
+    process.env.WAM_VAPID_PRIVATE_KEY = "private-key";
+    await scheduleDelayedPush([], { title: "T", body: "B", url: "/wam" }, "pengumuman", 15_000);
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("says which of the people have a phone on", async () => {
+    expect([...await peopleWithPhone(["a", "b", "nobody"])].sort()).toEqual(["a", "b"]);
+    expect((await peopleWithPhone([])).size).toBe(0);
   });
 });
 

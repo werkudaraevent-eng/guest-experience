@@ -1,5 +1,8 @@
 import "server-only";
 import type { AnnounceInput } from "@/lib/main-wam/panitia/schemas";
+import type { DeliveryResult, Recipient } from "@/lib/main-wam/panitia/recipients";
+import { mainWamPath } from "@/lib/routes";
+import { peopleWithPhone, pushPublicKey, sendPush } from "../../pra-wam/push";
 import { sampleOnlyFor } from "@/lib/main-wam/demo";
 import type { AnnouncementAudience, MainWamViewer } from "@/lib/main-wam/types";
 import { ServiceError } from "../../config";
@@ -8,7 +11,7 @@ import { demoOn } from "../demo";
 import { demoSent } from "../demo-panitia";
 import { mwMissing } from "../errors";
 import type { MainWamContext } from "../gate";
-import { mainWamAudience, sendMainWamNote } from "../notes";
+import { mainWamAudience, sendMainWamNoteDetailed } from "../notes";
 import { mainWamEventPeople, mainWamPeople } from "../people";
 import { db } from "./common";
 import { waitingUpdate } from "./rundown";
@@ -25,8 +28,18 @@ export type AudienceCounts = {
   panitia: number;
   departments: { name: string; count: number }[];
 };
-export type SentAnnouncement = { id: string; title: string; body: string; at: string; by: string | null; audience: string; pinnedUntil: string | null };
-export type AnnounceData = { migrated: boolean; counts: AudienceCounts; sent: SentAnnouncement[] };
+export type SentAnnouncement = {
+  id: string; title: string; body: string; at: string; by: string | null; audience: string; pinnedUntil: string | null;
+  /** What it reached when it went out: only on an announcement sent in this session (nothing is stored). */
+  delivery?: DeliveryResult;
+};
+export type AnnounceData = {
+  migrated: boolean; counts: AudienceCounts; sent: SentAnnouncement[];
+  /** Everyone Main WAM is on for, with who has a phone on: the list "Pilih orang" and the reach line read. */
+  people: Recipient[];
+  /** The panitia's own call name ("dikirim Dimas") for what they send now. */
+  me: string;
+};
 
 /** How many each choice reaches now (within the people Main WAM is on for). */
 async function audienceCounts(context: MainWamContext): Promise<AudienceCounts> {
@@ -64,9 +77,19 @@ async function sentAnnouncements(limit = 20): Promise<{ migrated: boolean; sent:
   };
 }
 
+/** Everyone the announcement can reach (the same set as mainWamAudience), with their phones. Demo: the sample's made-up people. */
+async function recipients(context: MainWamContext): Promise<Recipient[]> {
+  const [within, people, roles] = await Promise.all([mainWamAudience(context.settings), mainWamPeople(), mainWamEventPeople()]);
+  const phones = await peopleWithPhone(within);
+  return within.flatMap(id => {
+    const person = people.get(id);
+    return person ? [{ id, name: person.name, department: person.department.trim(), bod: roles.bod.has(id), panitia: roles.panitia.has(id), photo: person.photo ?? null, phone: phones.has(id) }] : [];
+  });
+}
+
 export async function announceData(context: MainWamContext): Promise<AnnounceData> {
-  const [counts, sent] = await Promise.all([audienceCounts(context), sentOrSample(context.viewer)]);
-  return { migrated: sent.migrated && context.settings.migrated, counts, sent: sent.sent };
+  const [counts, sent, people] = await Promise.all([audienceCounts(context), sentOrSample(context.viewer), recipients(context)]);
+  return { migrated: sent.migrated && context.settings.migrated, counts, sent: sent.sent, people, me: context.viewer.name };
 }
 
 export async function listSent(viewer?: Pick<MainWamViewer, "demo">): Promise<{ migrated: boolean; sent: SentAnnouncement[] }> {
@@ -88,12 +111,15 @@ function checkPin(pinnedUntil: string | null, now: Date) {
   if (until - now.getTime() > 48 * 3_600_000) throw new ServiceError(422, "Sematkan paling lama 2 hari.", { pinnedUntil: ["Sematkan paling lama 2 hari."] });
 }
 
-/** Sends it now; how many received it. */
-export async function sendAnnouncement(context: MainWamContext, input: AnnounceInput, now = new Date()): Promise<number> {
+/**
+ * Sends it now: how many got it in the bell, and what reached the phones (counted while sending,
+ * nothing stored). The panitia's own announcement always goes to the phone, also in quiet hours.
+ */
+export async function sendAnnouncement(context: MainWamContext, input: AnnounceInput, now = new Date()): Promise<{ id: string; audience: string; count: number; delivery: DeliveryResult | null }> {
   checkPin(input.pinnedUntil, now);
   const audience: AnnouncementAudience = input.audience;
   try {
-    return await sendMainWamNote({ kind: "pengumuman", title: input.title, body: input.body, to: { audience }, pinnedUntil: input.pinnedUntil, by: context.viewer.id });
+    return await sendMainWamNoteDetailed({ kind: "pengumuman", title: input.title, body: input.body, to: { audience }, pinnedUntil: input.pinnedUntil, by: context.viewer.id, awaitPush: true });
   } catch (error) {
     if (error instanceof ServiceError) {
       if (error.status === 503 && /migrasi/.test(error.message)) throw waitingUpdate();
@@ -101,6 +127,17 @@ export async function sendAnnouncement(context: MainWamContext, input: AnnounceI
     }
     throw error;
   }
+}
+
+/**
+ * "Kirim tes ke saya": the typed title and text as a push to the panitia's own phones only (no bell
+ * note, nobody else). Says how many phones it reached; 404 when there is none yet.
+ */
+export async function sendAnnouncementTest(context: MainWamContext, input: { title: string; body: string }): Promise<{ sent: number; failed: number; phones: number }> {
+  if (!pushPublicKey()) throw new ServiceError(503, "Notifikasi HP belum disiapkan di server.");
+  const result = await sendPush([context.viewer.id], { title: input.title, body: input.body, url: mainWamPath.notifications, tag: "tes-pengumuman", kind: "tes" }, "pengumuman", new Date(), { ttl: 600, urgency: "high" });
+  if (!result.phones) throw new ServiceError(404, "Belum ada HP yang aktif untuk akunmu. Aktifkan dulu di Saya → Pengaturan → Notifikasi.");
+  return { sent: result.sent, failed: result.failed, phones: result.phones };
 }
 
 async function ownAnnouncement(id: string): Promise<void> {

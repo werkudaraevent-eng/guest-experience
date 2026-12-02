@@ -318,7 +318,7 @@ export const enPeserta: Record<keyof typeof idPeserta, string> = {
   "peserta.settings.sendTest": "Send a test",
   "peserta.settings.blocked": "Notifications are blocked on this phone",
   "peserta.settings.installFirst": "Add WAM to your home screen first",
-  "peserta.settings.iosOnly": "On iPhone, notifications only arrive through the installed WAM.",
+  "peserta.settings.iosOnly": "On iPhone (iOS 16.4 or later), notifications only arrive through WAM installed on your home screen, not from Safari.",
   "peserta.settings.unsupported": "This browser does not support notifications. Use Chrome on Android, or WAM from the iPhone home screen.",
   "peserta.settings.notReady": "Notifications are not set up yet. Contact the committee.",
   "peserta.settings.quiet": "From 21:00 to 06:00 only committee announcements and schedule changes are sent to your phone.",

@@ -13,34 +13,122 @@ self.addEventListener("fetch", event => {
   event.respondWith(fetch(event.request).catch(() => new Response(OFFLINE, { headers: { "Content-Type": "text/html; charset=utf-8" } })));
 });
 
-// Notifikasi di HP: the server sends {title, body, url, tag}; tapping opens that page in WAM.
-self.addEventListener("push", event => {
-  let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : "" }; }
-  // A note with the same tag replaces the older one on the phone; renotify makes it ring and show
-  // again (9 Nov 2026: a second "Kirim notifikasi tes" used to replace the first in silence).
-  event.waitUntil(self.registration.showNotification(data.title || "WAM", {
+// Notifikasi di HP (Web Push, the same transport FCM uses on the web; KONTRAK §9 #45). The server
+// sends {title, body, url, tag, kind}; tapping opens `url` in WAM.
+//  - tag: a notification with the same tag REPLACES the older one on the phone and rings again
+//    (renotify), so "Jam berubah" for one session never stacks; announcements carry their own id.
+//  - kind: how it feels. The vibration pattern and the one action button only exist where the
+//    platform supports them; Android and desktop Chrome do, an iPhone ignores both (no actions are
+//    even offered there: Notification.maxActions is missing in WebKit).
+//  - The app icon's badge follows the unread count (navigator.setAppBadge, installed apps).
+const VIBRATE = { pengumuman: [220, 110, 220], jadwal: [320, 120, 320, 120, 320], kuis: [160, 80, 160], tes: [120] };
+const ACTION = { jadwal: { idn: "Lihat jadwal", en: "View schedule" }, pengumuman: { idn: "Baca", en: "Read" } };
+
+const english = () => /^en/i.test((self.navigator && self.navigator.language) || "");
+
+/** The unread count from the server, onto the app icon; nothing happens where badges are not supported or the person is signed out. */
+async function updateBadge() {
+  const nav = self.navigator;
+  if (!nav || typeof nav.setAppBadge !== "function") return;
+  try {
+    const response = await fetch("/api/wam/acara/notifikasi/hitung", { credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) return;
+    const unread = (await response.json()).data?.unread;
+    if (typeof unread !== "number") return;
+    if (unread > 0) await nav.setAppBadge(unread); else await nav.clearAppBadge();
+  } catch { /* offline or signed out: the app sets it when opened */ }
+}
+
+/** The notification's options for a payload (a function of the payload and the platform, so it can be tested). */
+function notificationOptions(data) {
+  const kind = data.kind || "";
+  const options = {
     body: data.body || "",
     icon: "/wam/icon-192.png",
     badge: "/wam/badge-96.png",
     tag: data.tag || undefined,
+    // Chrome throws for renotify without a tag.
     renotify: Boolean(data.tag),
-    data: { url: data.url || "/wam/notifications" },
-  }));
+    timestamp: Date.now(),
+    data: { url: data.url || "/wam/notifications", kind },
+  };
+  if (VIBRATE[kind]) options.vibrate = VIBRATE[kind];
+  const action = ACTION[kind];
+  if (action && typeof Notification !== "undefined" && Number(Notification.maxActions) > 0) {
+    options.actions = [{ action: "open", title: english() ? action.en : action.idn }];
+  }
+  return options;
+}
+
+/** The payload as an object, whatever arrives (JSON, plain text, nothing, a null). */
+function payloadOf(event) {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { try { data = { body: event.data.text() }; } catch { data = {}; } }
+  return data && typeof data === "object" ? data : {};
+}
+
+// A push ALWAYS ends in a notification, whether or not WAM is open and whatever the payload says:
+// the subscription is userVisibleOnly, and a browser that gets a push without a visible notification
+// may revoke it. If the full options are refused, a plain one is shown instead.
+self.addEventListener("push", event => {
+  const data = payloadOf(event);
+  const title = String(data.title || "WAM");
+  const show = self.registration.showNotification(title, notificationOptions(data))
+    .catch(() => self.registration.showNotification(title, { body: String(data.body || ""), icon: "/wam/icon-192.png", data: { url: data.url || "/wam/notifications" } }));
+  event.waitUntil(Promise.all([show, updateBadge()]));
 });
+
+// The push service may give a phone a new address (or let the old one expire): subscribe again with
+// the same key and tell the server, so the person keeps getting notifications without opening WAM.
+function keyBytes(base64url) {
+  const padded = (base64url + "=".repeat((4 - (base64url.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(padded);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+async function renewSubscription(event) {
+  try {
+    const old = event.oldSubscription || null;
+    let key = old && old.options && old.options.applicationServerKey;
+    if (!key) {
+      const response = await fetch("/api/wam/push", { credentials: "same-origin", cache: "no-store" });
+      const publicKey = (await response.json()).data?.publicKey;
+      if (!publicKey) return;
+      key = keyBytes(publicKey);
+    }
+    const fresh = event.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const headers = { "Content-Type": "application/json" };
+    await fetch("/api/wam/push", { method: "POST", credentials: "same-origin", headers, body: JSON.stringify({ subscription: fresh.toJSON(), device: "" }) });
+    if (old && old.endpoint !== fresh.endpoint) await fetch("/api/wam/push", { method: "DELETE", credentials: "same-origin", headers, body: JSON.stringify({ endpoint: old.endpoint }) }).catch(() => undefined);
+  } catch { /* signed out, offline: WAM renews it the next time it is opened (usePushDevice) */ }
+}
+self.addEventListener("pushsubscriptionchange", event => event.waitUntil(renewSubscription(event)));
+
+/** Asks an open WAM window to go to `url` itself (no reload); false when it does not answer in time (an older page). */
+function handOver(client, url) {
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), 600);
+    channel.port1.onmessage = () => { clearTimeout(timer); resolve(true); };
+    try { client.postMessage({ type: "wam-open", url }, [channel.port2]); } catch { clearTimeout(timer); resolve(false); }
+  });
+}
+
+/** Focuses an open WAM window at the exact screen, or opens the app there. */
+async function openAt(target) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const client = windows.find(item => item.url.startsWith(self.location.origin + "/wam") && "focus" in item);
+  if (client) {
+    try { await client.focus(); } catch { /* the window may be gone */ }
+    if (await handOver(client, target)) return;
+    if ("navigate" in client) { try { await client.navigate(target); return; } catch { /* open a new one */ } }
+  }
+  await self.clients.openWindow(target);
+}
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const url = new URL((event.notification.data && event.notification.data.url) || "/wam/notifications", self.location.origin).href;
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of windows) {
-      if (client.url.startsWith(self.location.origin + "/wam") && "focus" in client) {
-        await client.focus();
-        if ("navigate" in client) await client.navigate(url);
-        return;
-      }
-    }
-    await self.clients.openWindow(url);
-  })());
+  event.waitUntil(openAt(url));
 });

@@ -60,7 +60,7 @@ const answerOf = (faces: TabletFaceAnswer[], present = 1): TabletAnswer => ({ fa
 
 function fakeApi(over: Partial<PanitiaApi> = {}): PanitiaApi {
   return {
-    changeSession: vi.fn(), silent: vi.fn(), announce: vi.fn(), unpin: vi.fn(), removeAnnouncement: vi.fn(), moderate: vi.fn(), refresh: vi.fn(), navigate: vi.fn(),
+    changeSession: vi.fn(), silent: vi.fn(), announce: vi.fn(), announceTest: vi.fn(), unpin: vi.fn(), removeAnnouncement: vi.fn(), moderate: vi.fn(), refresh: vi.fn(), navigate: vi.fn(),
     attendance: vi.fn(async () => ({ rows: ROWS })),
     setPresent: vi.fn(async () => ({ rows: [row("a", "Sari", "2027-01-05T02:01:00.000Z"), ROWS[1], ROWS[2]] })),
     ...over,

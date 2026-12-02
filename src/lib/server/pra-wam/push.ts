@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import webpush from "web-push";
-import { PUSH_TOPICS, pushTopicInfo, resolvePrefs, shouldPush, type PushPayload, type PushPrefs, type PushTopic } from "@/lib/pra-wam/push";
+import { DEFAULT_PUSH_DELIVERY, PUSH_TOPICS, pushTopicInfo, resolvePrefs, shouldPush, type PushDelivery, type PushPayload, type PushPrefs, type PushTopic } from "@/lib/pra-wam/push";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -112,31 +112,59 @@ export async function removeSubscription(member: Member, endpoint: string): Prom
   if (error && !missing(error)) databaseError(error);
 }
 
-type Row = { id: string; endpoint: string; p256dh: string; auth: string };
+type Row = { id: string; employee_id: string; endpoint: string; p256dh: string; auth: string };
+
+/** Which of these people have at least one phone with notifications on; empty before the migration or on a database error. */
+export async function peopleWithPhone(ids: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (!ids.length) return out;
+  const client = createPrivilegedClient();
+  for (let at = 0; at < ids.length; at += 500) {
+    const { data, error } = await client.from("pw_push_subscriptions").select("employee_id").in("employee_id", ids.slice(at, at + 500));
+    if (error) return out;
+    for (const row of (data ?? []) as { employee_id: string }[]) out.add(row.employee_id);
+  }
+  return out;
+}
+
+/**
+ * What a send did. `phones` are devices (a person may have several), `people` the people who had at
+ * least one; `withoutPhone` the people who should have got it on the phone but have none (the bell
+ * only); `skipped` the people whose own choices or the quiet hours kept it off the phone; `ready` is
+ * false while the server has no VAPID keys.
+ */
+export type PushResult = { sent: number; failed: number; removed: number; phones: number; people: number; withoutPhone: string[]; skipped: number; ready: boolean };
+const nothing = (ready: boolean): PushResult => ({ sent: 0, failed: 0, removed: 0, phones: 0, people: 0, withoutPhone: [], skipped: 0, ready });
 
 /**
  * Sends one notification of this topic to every phone of those of these people whose choices allow
- * it now (see wanting). Never throws; says what happened.
+ * it now (see wanting). Never throws; says what happened. A phone the push service no longer knows
+ * (404 or 410) is removed from the list at once.
  */
-export async function sendPush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null, now = new Date()): Promise<{ sent: number; failed: number; removed: number; phones: number }> {
+export async function sendPush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null, now = new Date(), delivery: PushDelivery = {}): Promise<PushResult> {
   const keys = vapid();
-  const none = { sent: 0, failed: 0, removed: 0, phones: 0 };
-  if (!keys || !employeeIds.length || !topic) return none;
+  if (!keys) return nothing(false);
+  const unique = [...new Set(employeeIds)];
+  if (!unique.length || !topic) return nothing(true);
   const client = createPrivilegedClient();
-  const ids = await wanting(client, [...new Set(employeeIds)], topic, now);
-  if (!ids.length) return none;
+  const ids = await wanting(client, unique, topic, now);
+  const skipped = unique.length - ids.length;
+  if (!ids.length) return { ...nothing(true), skipped };
   const rows: Row[] = [];
   for (let at = 0; at < ids.length; at += 500) {
-    const { data, error } = await client.from("pw_push_subscriptions").select("id,endpoint,p256dh,auth").in("employee_id", ids.slice(at, at + 500));
-    if (error) return none;
+    const { data, error } = await client.from("pw_push_subscriptions").select("id,employee_id,endpoint,p256dh,auth").in("employee_id", ids.slice(at, at + 500));
+    if (error) return { ...nothing(true), skipped };
     rows.push(...((data ?? []) as Row[]));
   }
-  if (!rows.length) return none;
+  const holders = new Set(rows.map(row => row.employee_id));
+  const withoutPhone = ids.filter(id => !holders.has(id));
+  if (!rows.length) return { ...nothing(true), withoutPhone, skipped };
   const body = JSON.stringify(payload);
+  const options = { ...DEFAULT_PUSH_DELIVERY, ...delivery };
   const results = await Promise.allSettled(rows.map(row => webpush.sendNotification(
     { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
     body,
-    { vapidDetails: keys, TTL: 12 * 60 * 60, urgency: "high", timeout: 8_000 },
+    { vapidDetails: keys, TTL: options.ttl, urgency: options.urgency, timeout: 8_000 },
   )));
   const gone: string[] = [];
   const delivered: string[] = [];
@@ -147,18 +175,36 @@ export async function sendPush(employeeIds: string[], payload: PushPayload, topi
   });
   if (gone.length) await client.from("pw_push_subscriptions").delete().in("id", gone);
   if (delivered.length) await client.from("pw_push_subscriptions").update({ last_sent_at: new Date().toISOString() }).in("id", delivered);
-  return { sent: delivered.length, failed: rows.length - delivered.length, removed: gone.length, phones: rows.length };
+  return { sent: delivered.length, failed: rows.length - delivered.length, removed: gone.length, phones: rows.length, people: holders.size, withoutPhone, skipped, ready: true };
 }
 
 /**
  * Sends after the response has gone (the person who sent it does not wait for the phones). Where
  * there is no request to wait after, it sends right away.
  */
-export async function schedulePush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null): Promise<void> {
+export async function schedulePush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null, delivery: PushDelivery = {}): Promise<void> {
   if (!vapid() || !employeeIds.length || !topic) return;
   try {
-    after(async () => { await sendPush(employeeIds, payload, topic); });
+    after(async () => { await sendPush(employeeIds, payload, topic, new Date(), delivery); });
   } catch {
-    await sendPush(employeeIds, payload, topic);
+    await sendPush(employeeIds, payload, topic, new Date(), delivery);
+  }
+}
+
+/**
+ * Sends after `delayMs`, without holding the request: the answer goes out first, the wait and the
+ * send happen after it (`after`), so the person can close the app meanwhile ("Tes dengan aplikasi
+ * ditutup"). Where there is no request to wait after, it waits and sends here.
+ */
+export async function scheduleDelayedPush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null, delayMs: number, delivery: PushDelivery = {}): Promise<void> {
+  if (!vapid() || !employeeIds.length || !topic) return;
+  const run = async () => {
+    await new Promise<void>(resolve => { setTimeout(resolve, delayMs); });
+    await sendPush(employeeIds, payload, topic, new Date(), delivery);
+  };
+  try {
+    after(run);
+  } catch {
+    await run();
   }
 }

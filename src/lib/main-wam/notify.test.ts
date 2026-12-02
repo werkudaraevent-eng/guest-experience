@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noteTone } from "./notify";
+import { notePushDelivery, noteTone } from "./notify";
 
 /* A note's tone: Beranda's pinned banner and N01 (P02__status: "Jam kumpul berubah" is a warning). */
 
@@ -23,5 +23,17 @@ describe("noteTone", () => {
     expect(noteTone({ kind: "pengumuman", title: "Bawa jaket", tone: "warning" })).toBe("warning");
     expect(noteTone({ kind: "pengumuman", title: "Jam kumpul berubah", tone: "info" })).toBe("info");
     expect(noteTone({ kind: "pengumuman", title: "Bawa jaket", tone: "rusak" })).toBe("info");
+  });
+});
+
+describe("notePushDelivery: how long and how urgently the push service tries", () => {
+  it("an announcement waits 24 hours, a schedule change 6, 'Kuis dimulai' 15 minutes, all waking a sleeping phone", () => {
+    expect(notePushDelivery("pengumuman")).toEqual({ ttl: 24 * 3600, urgency: "high" });
+    expect(notePushDelivery("jadwal")).toEqual({ ttl: 6 * 3600, urgency: "high" });
+    expect(notePushDelivery("kuis")).toEqual({ ttl: 15 * 60, urgency: "high" });
+  });
+
+  it("the other kinds may wait for the phone to wake", () => {
+    for (const kind of ["absen", "silent", "voting", "survei", "kamar", "momen", "lain"] as const) expect(notePushDelivery(kind)).toEqual({ ttl: 12 * 3600, urgency: "normal" });
   });
 });

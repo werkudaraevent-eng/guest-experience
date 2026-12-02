@@ -1,0 +1,13 @@
+/*
+ * Pra WAM's install drawings (src/components/pra-wam/InstallArt.tsx) read the --pw-* tokens; here they
+ * take Main WAM's own, so the same pictures follow the app's theme (light, dark, the event's colours).
+ */
+.art {
+  flex: none; width: 88px; display: grid; place-items: center;
+  --pw-app: var(--mw-bg); --pw-surface: var(--mw-surface); --pw-line: var(--mw-outline); --pw-text: var(--mw-text-1); --pw-muted: var(--mw-text-2);
+  --pw-primary: var(--mw-primary); --pw-primary-soft: var(--mw-primary-container); --pw-brass-soft: var(--mw-gold-soft); --pw-body: var(--mw-font-sans);
+}
+
+/* The step's number beside its title (the picture takes the left column). */
+.head { display: flex; align-items: flex-start; gap: var(--mw-space-8); }
+.head > strong { min-width: 0; padding-top: 3px; overflow-wrap: anywhere; }

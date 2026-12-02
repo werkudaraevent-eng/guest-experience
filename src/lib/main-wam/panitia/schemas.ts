@@ -34,6 +34,8 @@ export type PresentInput = z.infer<typeof presentSchema>;
 
 export const ANNOUNCE_TITLE_MAX = 60;
 export const ANNOUNCE_BODY_MAX = 300;
+/** "Pilih orang": far above the event's ±120 people; it only bounds what one request can carry. */
+export const ANNOUNCE_PEOPLE_MAX = 2000;
 /** POST mainWamApi.announcements: Kirim pengumuman (K06). */
 export const announceSchema = z.object({
   title: z.string().trim().min(1, "Judul wajib diisi.").min(2, "Judul terlalu pendek.").max(ANNOUNCE_TITLE_MAX, `Judul paling panjang ${ANNOUNCE_TITLE_MAX} karakter.`),
@@ -42,6 +44,11 @@ export const announceSchema = z.object({
     z.object({ type: z.literal("semua") }),
     z.object({ type: z.literal("departemen"), departments: z.array(z.string().trim().min(1).max(120)).min(1, "Pilih departemennya.").max(50) }),
     z.object({ type: z.literal("panitia") }),
+    // "Pilih orang" (KONTRAK §9 #45): any number up to everyone; each person once.
+    z.object({
+      type: z.literal("orang"),
+      ids: z.array(id).min(1, "Pilih minimal satu orang.").max(ANNOUNCE_PEOPLE_MAX, `Paling banyak ${ANNOUNCE_PEOPLE_MAX} orang.`).transform(ids => [...new Set(ids)]),
+    }),
   ], { message: "Pilih penerima." }),
   /** Sematkan di Beranda until then; null = not pinned. */
   pinnedUntil: instant.nullable().default(null),

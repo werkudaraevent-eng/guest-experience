@@ -318,7 +318,7 @@ export const idPeserta = {
   "peserta.settings.sendTest": "Kirim tes",
   "peserta.settings.blocked": "Notifikasi diblokir di HP ini",
   "peserta.settings.installFirst": "Pasang WAM ke layar utama dulu",
-  "peserta.settings.iosOnly": "Di iPhone, notifikasi hanya bisa masuk lewat WAM yang dipasang.",
+  "peserta.settings.iosOnly": "Di iPhone (iOS 16.4 ke atas), notifikasi hanya bisa masuk lewat WAM yang dipasang di layar utama, bukan dari Safari.",
   "peserta.settings.unsupported": "Browser ini belum mendukung notifikasi. Pakai Chrome di Android, atau WAM dari layar utama iPhone.",
   "peserta.settings.notReady": "Notifikasi belum disiapkan. Hubungi panitia.",
   "peserta.settings.quiet": "Pukul 21.00–06.00 hanya pengumuman panitia dan perubahan jadwal yang dikirim ke HP.",

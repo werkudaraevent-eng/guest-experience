@@ -1,4 +1,4 @@
-import type { PushTopic } from "@/lib/pra-wam/push";
+import type { PushDelivery, PushTopic } from "@/lib/pra-wam/push";
 import type { NoteKind, NoteTone } from "./types";
 
 /*
@@ -22,6 +22,21 @@ export function notePushTopic(kind: NoteKind, opts: { photoHidden?: boolean } = 
     case "absen": case "silent": case "voting": case "survei": case "kamar": return "forum";
     case "momen": return opts.photoHidden ? "forum" : null;
     case "lain": return null;
+  }
+}
+
+/**
+ * How long and how urgently the push service should try for a kind (KONTRAK §9 #45): a panitia's
+ * announcement waits up to 24 hours for a phone that is off, a schedule change 6 (after that the
+ * Agenda is the truth), "Kuis dimulai" 15 minutes (a call to join now is useless later). The three
+ * wake a sleeping phone (high). The quiet kinds may wait for the phone to wake (normal).
+ */
+export function notePushDelivery(kind: NoteKind): Required<PushDelivery> {
+  switch (kind) {
+    case "pengumuman": return { ttl: 24 * 3600, urgency: "high" };
+    case "jadwal": return { ttl: 6 * 3600, urgency: "high" };
+    case "kuis": return { ttl: 15 * 60, urgency: "high" };
+    default: return { ttl: 12 * 3600, urgency: "normal" };
   }
 }
 

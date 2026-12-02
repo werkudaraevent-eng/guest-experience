@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, KeyRound, LifeBuoy, MessageCircle, Send, Sun, SquarePlus, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, KeyRound, LifeBuoy, MessageCircle, Sun, SquarePlus, type LucideIcon } from "lucide-react";
 import { passwordRules } from "@/lib/pra-wam/password";
 import type { MessageKey } from "@/lib/main-wam/i18n";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
@@ -10,10 +10,11 @@ import type { MainWamMode } from "@/lib/main-wam/appearance";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { AutoSwitch } from "@/components/main-wam/misi/AutoSwitch";
 import { MainWamModeSetting, MainWamMotionSwitch } from "@/components/main-wam/theme";
-import { Banner, Button, EyebrowLabel, KitIcon, List, Pill, Sheet, Spinner, SwitchRow, TextField, useToast } from "@/components/main-wam/ui";
+import { Banner, Button, EyebrowLabel, KitIcon, List, Pill, Sheet, TextField, useToast } from "@/components/main-wam/ui";
 import { LanguageSetting, useKnown, useT } from "@/components/main-wam/i18n";
 import { ContactSheet } from "../ContactSheet";
 import { InstallSteps } from "../InstallSteps";
+import { NotificationPanel, type ClosedPhase } from "./NotificationPanel";
 import { MwRequestError, failText, mwRequest } from "../request";
 import { isStandalone, pushWords, usePushDevice, type PushState } from "../usePushDevice";
 import { Row, RowGroup } from "./Rows";
@@ -42,10 +43,10 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
   mcp?: boolean;
   /** My switch "Deteksi misi otomatis" (KONTRAK §13); null = no Misi for this person (a BOD, or the module is off): no such row. */
   missionDetect?: { on: boolean; saved: boolean } | null;
-  preview?: { push?: PushState; open?: Panel; installed?: boolean };
+  preview?: { push?: PushState; open?: Panel; installed?: boolean; /** The device it pretends to be (a user agent), and the closed-app test in a given step. */ ua?: string; closed?: ClosedPhase };
 }) {
   const t = useT();
-  const push = usePushDevice({ preview: preview?.push });
+  const push = usePushDevice({ preview: preview?.push, previewUserAgent: preview?.ua, previewStandalone: preview?.installed });
   const [open, setOpen] = useState<Panel | null>(preview?.open ?? null);
   const [installed, setInstalled] = useState(preview?.installed ?? false);
   // Opened from its icon or from a browser tab: only the phone knows, after the first paint.
@@ -99,7 +100,7 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
     </div>
 
     <Sheet open={open === "notifikasi"} onClose={close} title={t("peserta.settings.notifications")} subtitle={t("peserta.settings.permission")} locked={push.busy}>
-      <NotificationPanel push={push} />
+      <NotificationPanel push={push} onHow={() => setOpen("pasang")} closed={preview?.closed} />
     </Sheet>
     <Sheet open={open === "pasang"} onClose={close} title={t("peserta.settings.install")} subtitle={installed ? t("peserta.settings.installedNote") : undefined}>
       <InstallSteps />
@@ -120,31 +121,6 @@ function SettingRow({ icon, title, children }: { icon: LucideIcon; title: string
     <KitIcon icon={icon} className={css2.icon} />
     <span id={`${id}-t`} className={css2.text}><span className={css2.title}>{title}</span></span>
     <span className={css2.control}>{typeof children === "function" ? children(`${id}-t`) : children}</span>
-  </div>;
-}
-
-function NotificationPanel({ push }: { push: ReturnType<typeof usePushDevice> }) {
-  const { state, busy, message } = push;
-  const t = useT();
-  return <div className={css.sheetStack}>
-    {state === "checking" && <Spinner label={t("peserta.settings.checkingPhone")} />}
-    {(state === "on" || state === "off") && <List plain bleed>
-      <SwitchRow inList title={t("peserta.settings.phoneSwitch")} sub={state === "on" ? t("peserta.settings.activeHere") : t("peserta.settings.turnOnHint")} checked={state === "on"}
-        onChange={() => (state === "on" ? push.disable() : push.enable())} />
-    </List>}
-    {state === "on" && <Button variant="secondary" icon={<Send />} loading={busy} loadingLabel={t("peserta.login.sending")} onClick={() => push.test()}>{t("peserta.settings.sendTest")}</Button>}
-    {state === "denied" && <>
-      <Banner tone="warning" title={t("peserta.settings.blocked")} />
-      <InstallSteps part="izin" />
-    </>}
-    {state === "ios-install" && <>
-      <Banner tone="info" title={t("peserta.settings.installFirst")}>{t("peserta.settings.iosOnly")}</Banner>
-      <InstallSteps />
-    </>}
-    {state === "unsupported" && <p className={css.textMuted}>{t("peserta.settings.unsupported")}</p>}
-    {state === "not-ready" && <p className={css.textMuted}>{t("peserta.settings.notReady")}</p>}
-    {message && <p className={`${css.status} ${message.tone === "error" ? css.statusError : ""}`} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p>}
-    {(state === "on" || state === "off") && <p className={css.textMuted}>{t("peserta.settings.quiet")}</p>}
   </div>;
 }
 

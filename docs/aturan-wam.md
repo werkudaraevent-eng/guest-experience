@@ -225,6 +225,29 @@ Rancangan lengkapnya ada di `docs/rancangan-mom-telegram.md`. Migrasi: `20261112
   Pengaturan → Notifikasi (tabel `pw_notification_prefs`, migrasi 202611080002). Topik ditampilkan
   per peran: "Notifikasi yang muncul di HP" untuk semua, lalu **Khusus HOD** (Meeting HOD) hanya untuk HOD.
   Peserta dan panitia tidak melihat topik Meeting HOD (`pushTopicInfo[...].only`).
+- **Pengumuman ke orang pilihan, hasil kirim, dan push seperti native (2 Des 2026, KONTRAK 45).**
+  - Penerima pengumuman: Semua, Departemen tertentu, Panitia saja, atau **Pilih orang** (cari nama atau
+    departemen, chip terpilih, "Pilih semua di departemen…", "Pilih yang tampil", "Kosongkan"; sampai 2000
+    orang). Garis jangkauan: "Menjangkau N orang · M dengan notifikasi HP aktif · K hanya di lonceng" dan
+    **Lihat siapa** (daftar yang hanya di lonceng, supaya dikabari lewat jalan lain). Mereka tetap menerima di
+    lonceng.
+  - Setelah Kirim, layar menyebut "Terkirim ke N perangkat · gagal M · tanpa perangkat K" (dihitung saat
+    mengirim, tidak disimpan; tanpa kolom dan tanpa migrasi). Langganan yang dikenal mati (404/410) dihapus
+    otomatis. **Kirim tes ke saya** di formulir mengirim ke HP panitia itu saja.
+  - Muatan: `tag` stabil per sesi (kabar baru menggantikan yang lama dan berbunyi lagi), `url` ke layar yang
+    tepat, getar dan satu tombol aksi hanya di platform yang punya. TTL: pengumuman 24 jam, perubahan jadwal 6
+    jam, Kuis dimulai 15 menit (urgensi tinggi); jenis lain 12 jam. Lencana angka di ikon aplikasi mengikuti
+    jumlah belum dibaca (aplikasi yang dipasang). Jam tenang tetap: pengumuman panitia dan perubahan jadwal
+    selalu keluar.
+  - **Tetap Web Push (VAPID), bukan FCM/Firebase.** Web Push adalah jalur yang sama yang dipakai FCM di web.
+    iPhone: hanya iOS/iPadOS 16.4 ke atas dan hanya WAM yang dipasang ke Layar Utama (bukan tab Safari; di bawah
+    iOS 17 hanya Safari yang bisa memasang); browser di dalam aplikasi lain tidak bisa. Pengaturan → Notifikasi
+    menampilkan perangkatnya ("iPhone · iOS 17.2 · Safari") dan **satu pesan hanya bila perangkat tidak
+    mampu**; yang mampu tidak diberi peringatan. Ada **Kirim tes** (paling banyak 5 per 10 menit) dan **Tes
+    dengan aplikasi ditutup** (satu push ±15 detik kemudian; lalu "Sudah muncul?" dan penyebab per platform).
+  - Service worker selalu menampilkan notifikasi untuk tiap push, memperbarui langganan yang kedaluwarsa
+    sendiri, dan membuka jendela WAM yang sudah terbuka di layar tujuan tanpa memuat ulang. Pengiriman nyata ke
+    HP tidak bisa dites di server pengembangan: periksa dengan tes aplikasi ditutup di HP asli.
 - Diaktifkan per HP di **Pengaturan → Notifikasi di HP** (Aktifkan, Kirim tes, Matikan). Satu orang
   boleh beberapa HP; HP yang dimatikan atau sudah tidak dikenal layanan push dihapus otomatis.
 - Android (Chrome) dan browser desktop didukung. iPhone hanya iOS 16.4 ke atas dan hanya saat WAM

@@ -1,17 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Building2, Clock, Megaphone, Send, ShieldCheck, Trash2, Users } from "lucide-react";
+import { BellOff, Building2, Clock, Megaphone, Send, ShieldCheck, Smartphone, Trash2, UserCheck, Users } from "lucide-react";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
+import { useT } from "@/components/main-wam/i18n";
 import { ActionBar, Banner, Button, ConfirmDialog, IconBox, List, ListRow, Pill, SectionHeader, Sheet, SwitchRow, Text, TextField, useToast, type IconProp } from "@/components/main-wam/ui";
-import { clockMinutes, count, dayClock, formatMinutes, parseClock } from "@/lib/main-wam/panitia/format";
+import { clockMinutes, dayClock, formatMinutes, parseClock } from "@/lib/main-wam/panitia/format";
+import { audiencePeople, reachOf, sortPeople, type DeliveryResult } from "@/lib/main-wam/panitia/recipients";
 import { ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, announceSchema, type AnnounceInput } from "@/lib/main-wam/panitia/schemas";
 import { wibDate, wibInstant } from "@/lib/main-wam/rundown";
 import { mainWamPath } from "@/lib/routes";
 import type { AnnounceData, SentAnnouncement } from "@/lib/server/main-wam/panitia/announce";
 import { errorText, PanitiaError, usePanitiaApi } from "./api";
 import { CheckboxRow } from "./parts";
+import { RecipientPicker, asCandidate } from "./RecipientPicker";
+import { Person } from "@/components/main-wam/momen/EditorTagSheet";
 import css from "./panitia.module.css";
+import own from "./announce.module.css";
 
 type AudienceType = AnnounceInput["audience"]["type"];
 const DAY = 86_400_000;
@@ -30,45 +35,67 @@ export function pinInstant(typed: string, now: Date): { iso: string; tomorrow: b
   return { iso: new Date(today.getTime() + (tomorrow ? DAY : 0)).toISOString(), tomorrow };
 }
 
+/** Dev-preview only: the screen in a given state (a type of audience, chosen people, a sheet open, a result shown). */
+export type AnnouncePreview = {
+  type?: AudienceType;
+  chosen?: string[];
+  open?: "pilih" | "siapa" | "hasil";
+  query?: string;
+  title?: string;
+  body?: string;
+  result?: { count: number; delivery: DeliveryResult | null };
+};
+
 /**
- * K06 Kirim pengumuman: Judul (60), Isi (300), Penerima (Semua · N orang,
- * Departemen tertentu, Panitia saja), "Sematkan di Beranda" until a time, and Kirim, which asks
- * "Kirim ke N orang?" first (it cannot be taken back). Under it, what panitia sent lately and by
- * whom ("dikirim Dimas · 10.28"): a sent one can be taken off Beranda or removed.
+ * K06 Kirim pengumuman: Judul (60), Isi (300), Penerima (Semua · N orang, Departemen tertentu,
+ * Panitia saja, Pilih orang), a reach line ("Menjangkau N orang · M dengan notifikasi HP aktif · K
+ * hanya di lonceng", with "Lihat siapa"), "Sematkan di Beranda" until a time, "Kirim tes ke saya" (a
+ * push to the panitia's own phones only), and Kirim, which asks "Kirim ke N orang?" first (it cannot
+ * be taken back) and then says what reached the phones: "Terkirim ke N perangkat · gagal M · tanpa
+ * perangkat K". Under it, what panitia sent lately and by whom ("dikirim Dimas · 10.28"): a sent one
+ * can be taken off Beranda or removed. KONTRAK §9 #45.
  */
-export function AnnounceForm({ migrated, counts, sent: initialSent, now: nowIso }: AnnounceData & { now: string }) {
+export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, now: nowIso, preview }: AnnounceData & { now: string; preview?: AnnouncePreview }) {
   const api = usePanitiaApi();
   const toast = useToast();
+  const t = useT();
   const now = useMemo(() => new Date(nowIso), [nowIso]);
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [type, setType] = useState<AudienceType>("semua");
+  const [title, setTitle] = useState(preview?.title ?? "");
+  const [body, setBody] = useState(preview?.body ?? "");
+  const [type, setType] = useState<AudienceType>(preview?.type ?? "semua");
   const [departments, setDepartments] = useState<Set<string>>(new Set());
-  const [picker, setPicker] = useState<"departemen" | null>(null);
+  const [chosen, setChosen] = useState<string[]>(preview?.chosen ?? []);
+  const [picker, setPicker] = useState<"departemen" | "orang" | null>(preview?.open === "pilih" ? "orang" : null);
+  const [who, setWho] = useState<string[] | null>(preview?.open === "siapa" ? people.filter(person => !person.phone).map(person => person.id) : null);
+  const [result, setResult] = useState<{ count: number; delivery: DeliveryResult | null } | null>(preview?.open === "hasil" ? preview.result ?? null : null);
   const [pin, setPin] = useState(false);
   const [until, setUntil] = useState(() => defaultPinTime(now));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [sent, setSent] = useState(initialSent);
   const [opened, setOpened] = useState<SentAnnouncement | null>(null);
   const [removing, setRemoving] = useState(false);
   const [working, setWorking] = useState(false);
 
-  const reach = type === "semua" ? counts.semua : type === "panitia" ? counts.panitia
-    : counts.departments.filter(item => departments.has(item.name)).reduce((sum, item) => sum + item.count, 0);
+  const byId = useMemo(() => new Map(people.map(person => [person.id, person])), [people]);
+  const choice = type === "departemen" ? { type, departments } as const : type === "orang" ? { type, ids: chosen } as const : { type } as const;
+  const audience = useMemo(() => audiencePeople(people, choice), [people, type, departments, chosen]); // eslint-disable-line react-hooks/exhaustive-deps -- `choice` is built from these three
+  const reach = reachOf(audience);
   const pinAt = pin ? pinInstant(until, now) : null;
+  const names = (ids: readonly string[]) => sortPeople(ids.flatMap(id => byId.get(id) ?? []));
 
   function input(): AnnounceInput | null {
-    const audience = type === "departemen" ? { type, departments: [...departments] } : { type };
+    const audienceInput = type === "departemen" ? { type, departments: [...departments] } : type === "orang" ? { type, ids: chosen } : { type };
     const found: Record<string, string> = {};
-    if (pin && !pinAt) found.until = "Tulis jam seperti 15.00.";
-    const parsed = announceSchema.safeParse({ title, body, audience, pinnedUntil: pinAt?.iso ?? null });
+    if (pin && !pinAt) found.until = t("announce.untilError");
+    const parsed = announceSchema.safeParse({ title, body, audience: audienceInput, pinnedUntil: pinAt?.iso ?? null });
     if (!parsed.success) for (const issue of parsed.error.issues) {
       const key = issue.path[0] === "audience" ? "audience" : String(issue.path[0]);
       found[key] ??= issue.message;
     }
-    if (!found.audience && type !== "semua" && reach === 0) found.audience = "Belum ada penerima untuk pilihan ini.";
+    if (!found.audience && type !== "semua" && reach.total === 0) found.audience = t("announce.noRecipients");
     setErrors(found);
     if (Object.keys(found).length) {
       if (found.title) document.getElementById("mw-judul")?.focus();
@@ -84,13 +111,27 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, now: nowIso 
     try {
       const answer = await api.announce(value);
       setConfirming(false);
-      toast.show({ text: `Terkirim ke ${count(answer.count)} orang`, tone: "success" });
-      api.navigate(mainWamPath.committee);
+      // What it just reached stays on the line of the sent list for this session (no column stores it).
+      setSent(current => [{ id: answer.id, title: value.title, body: value.body, at: new Date().toISOString(), by: me ?? null, audience: answer.audience, pinnedUntil: value.pinnedUntil, ...(answer.delivery ? { delivery: answer.delivery } : {}) }, ...current]);
+      setResult({ count: answer.count, delivery: answer.delivery });
+      setTitle(""); setBody(""); setPin(false); setType("semua"); setChosen([]); setDepartments(new Set()); setErrors({});
     } catch (error) {
       setConfirming(false);
       if (error instanceof PanitiaError && error.fieldErrors?.pinnedUntil) setErrors({ until: error.fieldErrors.pinnedUntil[0] });
       else toast.show({ text: errorText(error), tone: "error" });
     } finally { setSending(false); }
+  }
+
+  async function sendTest() {
+    if (testing) return;
+    if (title.trim().length < 2) { setErrors(current => ({ ...current, title: announceSchema.shape.title.safeParse(title).error?.issues[0]?.message ?? "" })); document.getElementById("mw-judul")?.focus(); return; }
+    setTesting(true);
+    try {
+      const answer = await api.announceTest({ title: title.trim(), body: body.trim() });
+      toast.show(answer.sent ? { text: t("announce.test.ok", { n: answer.sent }), tone: "success" } : { text: t("announce.test.fail"), tone: "error" });
+    } catch (error) {
+      toast.show({ text: errorText(error), tone: "error" });
+    } finally { setTesting(false); }
   }
 
   async function act(kind: "unpin" | "remove") {
@@ -100,11 +141,11 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, now: nowIso 
       if (kind === "unpin") {
         await api.unpin(opened.id);
         setSent(current => current.map(item => item.id === opened.id ? { ...item, pinnedUntil: null } : item));
-        toast.show({ text: "Dilepas dari Beranda", tone: "success" });
+        toast.show({ text: t("announce.unpinned"), tone: "success" });
       } else {
         await api.removeAnnouncement(opened.id);
         setSent(current => current.filter(item => item.id !== opened.id));
-        toast.show({ text: "Pengumuman dihapus", tone: "success" });
+        toast.show({ text: t("announce.deleted"), tone: "success" });
       }
       setOpened(null);
       setRemoving(false);
@@ -115,73 +156,120 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, now: nowIso 
   }
 
   const options: { value: AudienceType; icon: IconProp; title: string; sub?: string }[] = [
-    { value: "semua", icon: Users, title: `Semua · ${count(counts.semua)} orang` },
-    { value: "departemen", icon: Building2, title: "Departemen tertentu", sub: type === "departemen" && departments.size ? `${[...departments].join(", ")} · ${count(reach)} orang` : undefined },
-    { value: "panitia", icon: ShieldCheck, title: "Panitia saja", sub: type === "panitia" ? `${count(counts.panitia)} orang` : undefined },
+    { value: "semua", icon: Users, title: t("announce.opt.all", { n: counts.semua }) },
+    { value: "departemen", icon: Building2, title: t("announce.opt.departments"), sub: type === "departemen" && departments.size ? `${[...departments].join(", ")} · ${t("announce.people", { n: reach.total })}` : undefined },
+    { value: "panitia", icon: ShieldCheck, title: t("announce.opt.panitia"), sub: type === "panitia" ? t("announce.people", { n: counts.panitia }) : undefined },
+    { value: "orang", icon: UserCheck, title: t("announce.opt.pick"), sub: type === "orang" && chosen.length ? t("announce.opt.pickSub", { n: chosen.length }) : undefined },
   ];
   const choose = (value: AudienceType) => {
     setType(value);
     setErrors(current => ({ ...current, audience: "" }));
-    if (value === "departemen") setPicker(value);
+    if (value === "departemen" || value === "orang") setPicker(value);
   };
   const pinned = (item: SentAnnouncement) => !!item.pinnedUntil && Date.parse(item.pinnedUntil) > now.getTime();
+  const line = (delivery: DeliveryResult) => t("announce.result.line", { sent: delivery.sent, failed: delivery.failed, none: delivery.withoutPhone.length });
+  const delivery = result?.delivery ?? null;
 
   return <>
     <ScreenContent>
-      {!migrated && <Banner tone="info" title="Menunggu pembaruan sistem">Pengumuman bisa dikirim setelah pembaruan sistem dijalankan.</Banner>}
-      <TextField id="mw-judul" label="Judul" value={title} onChange={event => { setTitle(event.target.value); setErrors(current => ({ ...current, title: "" })); }}
+      {!migrated && <Banner tone="info" title={t("announce.waiting.title")}>{t("announce.waiting.body")}</Banner>}
+      <TextField id="mw-judul" label={t("announce.title")} value={title} onChange={event => { setTitle(event.target.value); setErrors(current => ({ ...current, title: "" })); }}
         showCount countMax={ANNOUNCE_TITLE_MAX} maxLength={ANNOUNCE_TITLE_MAX} error={errors.title || undefined} autoComplete="off" enterKeyHint="next" />
-      <TextField multiline rows={4} label="Isi" value={body} onChange={event => setBody(event.target.value)} showCount countMax={ANNOUNCE_BODY_MAX} maxLength={ANNOUNCE_BODY_MAX} error={errors.body || undefined} />
+      <TextField multiline rows={4} label={t("announce.body")} value={body} onChange={event => setBody(event.target.value)} showCount countMax={ANNOUNCE_BODY_MAX} maxLength={ANNOUNCE_BODY_MAX} error={errors.body || undefined} />
       <fieldset className={css.radios} aria-describedby={errors.audience ? "mw-penerima-galat" : undefined}>
-        <legend>Penerima</legend>
+        <legend>{t("announce.audience")}</legend>
         {options.map(option => <label key={option.value} className={css.radio}>
           <input className={css.radioInput} type="radio" name="penerima" value={option.value} checked={type === option.value} onChange={() => choose(option.value)}
-            onClick={() => { if (type === option.value && option.value === "departemen") setPicker(option.value); }} />
+            onClick={() => { if (type === option.value && (option.value === "departemen" || option.value === "orang")) setPicker(option.value); }} />
           <IconBox icon={option.icon} />
           <span className={css.radioText}><span className={css.radioTitle}>{option.title}</span>{option.sub && <span className={css.radioSub}>{option.sub}</span>}</span>
           <span className={css.radioMark} aria-hidden />
         </label>)}
         {errors.audience && <p id="mw-penerima-galat" className={css.errorText} role="alert">{errors.audience}</p>}
       </fieldset>
+      {reach.total > 0 && <p className={own.reach} role="status">
+        <Smartphone aria-hidden />
+        <span className={own.reachText}>{t("announce.reach", { n: reach.total, m: reach.withPhone, k: reach.bellOnly })}</span>
+        {reach.bellOnly > 0 && <button type="button" className={own.look} onClick={() => setWho(audience.filter(person => !person.phone).map(person => person.id))}>{t("announce.reach.look")}</button>}
+      </p>}
+      {type === "orang" && chosen.length > 0 && <Button variant="secondary" icon={<UserCheck />} onClick={() => setPicker("orang")}>{t("announce.pick.title")} · {t("announce.pick.count", { n: chosen.length })}</Button>}
       <div className={css.pin}>
-        <SwitchRow title="Sematkan di Beranda" checked={pin} onChange={setPin} />
-        {pin && <TextField className={css.half} label="Sampai" icon={<Clock />} inputMode="decimal" autoComplete="off" value={until}
+        <SwitchRow title={t("announce.pin")} checked={pin} onChange={setPin} />
+        {pin && <TextField className={css.half} label={t("announce.until")} icon={<Clock />} inputMode="decimal" autoComplete="off" value={until}
           onChange={event => { setUntil(event.target.value); setErrors(current => ({ ...current, until: "" })); }}
           onBlur={() => { const minutes = parseClock(until); if (minutes !== null) setUntil(formatMinutes(minutes)); }}
-          error={errors.until || undefined} help={!errors.until && pinAt?.tomorrow ? "Besok" : undefined} />}
+          error={errors.until || undefined} help={!errors.until && pinAt?.tomorrow ? t("announce.tomorrow") : undefined} />}
+      </div>
+      <div className={own.testRow}>
+        <Button variant="secondary" icon={<Smartphone />} loading={testing} loadingLabel={t("announce.test.busy")} onClick={sendTest}>{t("announce.test")}</Button>
+        <p className={own.hint}>{t("announce.test.hint")}</p>
       </div>
 
-      {sent.length > 0 && <ScreenSection label="Terkirim">
-        <SectionHeader title="Terkirim" />
+      {sent.length > 0 && <ScreenSection label={t("announce.sent")}>
+        <SectionHeader title={t("announce.sent")} />
         <List>
           {sent.map(item => <ListRow key={item.id} icon={<Megaphone />} title={item.title} onClick={() => setOpened(item)}
-            sub={[item.by ? `dikirim ${item.by}` : "dikirim", dayClock(item.at, now)].join(" · ")} trailing={pinned(item) ? <Pill tone="primary">Tersemat</Pill> : undefined} />)}
+            sub={<>{[item.by ? t("announce.by", { name: item.by }) : t("announce.byNone"), dayClock(item.at, now)].join(" · ")}{item.delivery && <span className={own.deliveryLine}>{item.delivery.ready ? line(item.delivery) : t("announce.result.notReady")}</span>}</>}
+            trailing={pinned(item) ? <Pill tone="primary">{t("announce.pinned")}</Pill> : undefined} />)}
         </List>
       </ScreenSection>}
     </ScreenContent>
 
-    <ActionBar><Button block icon={<Send />} onClick={() => { if (input()) setConfirming(true); }} disabled={!migrated}>Kirim</Button></ActionBar>
+    <ActionBar><Button block icon={<Send />} onClick={() => { if (input()) setConfirming(true); }} disabled={!migrated}>{t("announce.send")}</Button></ActionBar>
 
-    <ConfirmDialog open={confirming} onCancel={() => setConfirming(false)} onConfirm={send} busy={sending} busyLabel="Mengirim…"
-      title={`Kirim ke ${count(reach)} orang?`} body="Tidak bisa ditarik setelah terkirim." confirmLabel="Kirim" />
+    <ConfirmDialog open={confirming} onCancel={() => setConfirming(false)} onConfirm={send} busy={sending} busyLabel={t("announce.sending")}
+      title={t("announce.confirm.title", { n: reach.total })}
+      body={<>{t("announce.confirm.body")}{reach.total > 0 && <> {t("announce.confirm.reach", { m: reach.withPhone, k: reach.bellOnly })}</>}</>} confirmLabel={t("announce.send")} />
 
-    <Sheet open={picker !== null} onClose={() => setPicker(null)} title="Pilih departemen" flush
-      footer={<Button block onClick={() => setPicker(null)}>Selesai</Button>}>
-      {picker === "departemen" && <List plain inset={16} label="Departemen">
-        {counts.departments.map(item => <CheckboxRow key={item.name} title={item.name} sub={`${count(item.count)} orang`} checked={departments.has(item.name)}
+    <Sheet open={picker === "departemen"} onClose={() => setPicker(null)} title={t("announce.deptTitle")} flush
+      footer={<Button block onClick={() => setPicker(null)}>{t("announce.done")}</Button>}>
+      {picker === "departemen" && <List plain inset={16} label={t("announce.deptList")}>
+        {counts.departments.map(item => <CheckboxRow key={item.name} title={item.name} sub={t("announce.people", { n: item.count })} checked={departments.has(item.name)}
           onToggle={() => setDepartments(current => { const next = new Set(current); if (next.has(item.name)) next.delete(item.name); else next.add(item.name); return next; })} />)}
       </List>}
     </Sheet>
 
-    <Sheet open={opened !== null && !removing} onClose={() => setOpened(null)} title={opened?.title ?? "Pengumuman"}
-      subtitle={opened ? [opened.by ? `dikirim ${opened.by}` : "dikirim", dayClock(opened.at, now), opened.audience].filter(Boolean).join(" · ") : undefined}
-      footer={opened && <>
-        {pinned(opened) && <Button block variant="secondary" loading={working} loadingLabel="Menyimpan…" onClick={() => act("unpin")}>Lepas dari Beranda</Button>}
-        <Button block variant="danger-outline" icon={<Trash2 />} disabled={working} onClick={() => setRemoving(true)}>Hapus</Button>
-      </>}>
-      {opened?.body ? <Text variant="body-long">{opened.body}</Text> : <Text variant="body" color="2">Tanpa isi.</Text>}
+    <RecipientPicker open={picker === "orang"} onClose={() => setPicker(null)} people={people} chosen={chosen} onChange={next => { setChosen(next); setErrors(current => ({ ...current, audience: "" })); }} initialQuery={preview?.query} />
+
+    <Sheet open={who !== null} onClose={() => setWho(null)} title={t("announce.who.title")} subtitle={t("announce.who.sub")}
+      footer={<Button block onClick={() => setWho(null)}>{t("announce.done")}</Button>}>
+      {who && (who.length > 0
+        ? <ul className={own.names} aria-label={t("announce.who.list")}>
+          {names(who).map(person => <li key={person.id}>
+            <Person person={asCandidate(person)} size={40} />
+            <span className={own.personText}><b>{person.name}</b><small>{person.department || "–"}</small></span>
+            {person.bod && <span className={own.bod}>{t("announce.pick.bod")}</span>}
+          </li>)}
+        </ul>
+        : <p className={own.none} role="status">{t("announce.who.none")}</p>)}
     </Sheet>
-    <ConfirmDialog open={removing} onCancel={() => { setRemoving(false); setOpened(null); }} onConfirm={() => act("remove")} busy={working} busyLabel="Menghapus…" tone="danger"
-      title="Hapus pengumuman ini?" body="Hilang dari lonceng semua orang. Notifikasi yang sudah muncul di HP tetap ada." confirmLabel="Hapus pengumuman" />
+
+    <Sheet open={result !== null && who === null} onClose={() => setResult(null)} title={t("announce.result.title")}
+      footer={<>
+        <Button block onClick={() => { setResult(null); api.navigate(mainWamPath.committee); }}>{t("announce.result.close")}</Button>
+      </>}>
+      {result && <div className={own.stack}>
+        <ul className={own.facts}>
+          <li className={own.fact}><b>{result.count}</b><span>{t("announce.result.bell", { n: result.count })}</span></li>
+          {delivery?.ready && <li className={own.fact}><b>{delivery.sent}</b><span>{line(delivery)}</span></li>}
+        </ul>
+        {delivery && !delivery.ready && <Banner tone="warning" icon={<BellOff />} title={t("announce.result.notReady")} />}
+        {delivery && delivery.ready && delivery.failed > 0 && <p className={own.hint}>{t("announce.result.failedNote")}</p>}
+        {delivery && delivery.dropped > 0 && <p className={own.hint}>{t("announce.result.dropped", { n: delivery.dropped })}</p>}
+        {delivery && delivery.withoutPhone.length > 0 && <Button variant="secondary" icon={<BellOff />} onClick={() => setWho(delivery.withoutPhone)}>{t("announce.result.who")}</Button>}
+      </div>}
+    </Sheet>
+
+    <Sheet open={opened !== null && !removing} onClose={() => setOpened(null)} title={opened?.title ?? t("announce.fallbackTitle")}
+      subtitle={opened ? [opened.by ? t("announce.by", { name: opened.by }) : t("announce.byNone"), dayClock(opened.at, now), opened.audience].filter(Boolean).join(" · ") : undefined}
+      footer={opened && <>
+        {pinned(opened) && <Button block variant="secondary" loading={working} loadingLabel={t("announce.saving")} onClick={() => act("unpin")}>{t("announce.unpin")}</Button>}
+        <Button block variant="danger-outline" icon={<Trash2 />} disabled={working} onClick={() => setRemoving(true)}>{t("announce.delete")}</Button>
+      </>}>
+      {opened?.body ? <Text variant="body-long">{opened.body}</Text> : <Text variant="body" color="2">{t("announce.noBody")}</Text>}
+      {opened?.delivery && <p className={own.hint}>{opened.delivery.ready ? line(opened.delivery) : t("announce.result.notReady")}</p>}
+    </Sheet>
+    <ConfirmDialog open={removing} onCancel={() => { setRemoving(false); setOpened(null); }} onConfirm={() => act("remove")} busy={working} busyLabel={t("announce.del.busy")} tone="danger"
+      title={t("announce.del.title")} body={t("announce.del.body")} confirmLabel={t("announce.del.confirm")} />
   </>;
 }

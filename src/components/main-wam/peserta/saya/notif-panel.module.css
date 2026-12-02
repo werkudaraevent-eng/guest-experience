@@ -1,0 +1,23 @@
+/* Pengaturan → Notifikasi: "Detail notifikasi" (KONTRAK §9 #45). Tokens only; every word wraps; every target is at least 44 tall. */
+
+.device { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.deviceLabel { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
+.deviceText { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+
+.group { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.groupTitle { margin: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
+.hint { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+/* "Tes dengan aplikasi ditutup": the countdown, the question, and the causes when it did not appear. */
+.closed { display: flex; flex-direction: column; gap: var(--mw-space-12); padding: var(--mw-space-12); border-radius: var(--mw-radius-12); border: 1px solid var(--mw-outline); background: var(--mw-surface); }
+.closed[data-idle] { padding: 0; border: 0; background: none; }
+.count { display: flex; align-items: center; gap: var(--mw-space-12); }
+.countNumber { flex: none; min-width: 56px; padding: var(--mw-space-8); border-radius: var(--mw-radius-12); background: var(--mw-primary-container); color: var(--mw-on-primary-container); font: var(--mw-type-stat-m); text-align: center; }
+.countText { flex: 1 1 0; min-width: 0; margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.ask { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.answers { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
+.answers > * { flex: 1 1 140px; }
+.causes { display: flex; flex-direction: column; gap: var(--mw-space-8); margin: 0; padding: 0 0 0 var(--mw-space-16); list-style: disc outside; color: var(--mw-text-1); font: var(--mw-type-body-small); }
+.causes li { overflow-wrap: anywhere; }
+.ok { display: flex; align-items: flex-start; gap: var(--mw-space-8); margin: 0; color: var(--mw-success); font: var(--mw-type-body-strong); }
+.ok > svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }

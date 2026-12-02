@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { DevFrame } from "@/components/main-wam/dev/DevFrame";
 import { BerandaScreen } from "@/components/main-wam/peserta/beranda/BerandaScreen";
 import { AbsenManual } from "@/components/main-wam/panitia/AbsenManual";
-import { AnnounceForm } from "@/components/main-wam/panitia/AnnounceForm";
+import { AnnounceForm, type AnnouncePreview } from "@/components/main-wam/panitia/AnnounceForm";
 import { Moderation } from "@/components/main-wam/panitia/Moderation";
 import { PanitiaHub } from "@/components/main-wam/panitia/PanitiaHub";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
@@ -16,7 +16,7 @@ import { AbsenStandIn, MomenStandIn } from "../peserta/standins";
 import { PreviewApi } from "./PreviewApi";
 import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
-  announceSample, attendanceData, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays, tabletSample,
+  announcePeople, announceSample, attendanceData, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
 
 export const dynamic = "force-dynamic";
@@ -69,11 +69,31 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       const data = tabletSample(varian === "belum-dibuka" ? "belum" : varian === "ditutup" ? "tutup" : "buka", varian === "tanpa-sesi");
       return { path: mainWamPath.attendanceTablet(), peran: "panitia", body: <TabletPreview data={data} rows={data.rows} variant={varian as TabletVariant} /> };
     },
-    k06: () => varian === "memuat"
-      ? { path: mainWamPath.announce, peran: "panitia", body: <AnnounceSkeleton /> }
-      : { path: mainWamPath.announce, peran: "panitia", body: <PreviewApi toast={varian === "terkirim" ? { text: "Terkirim ke 122 orang", tone: "success" } : undefined}>
-        <AnnounceForm {...announceSample} sent={varian === "terkirim" || varian === "riwayat" ? announceSample.sent : []} now={at("10:28")} />
-      </PreviewApi> },
+    // K06 Kirim pengumuman. ?varian=memuat, terkirim (toast), riwayat (the sent list), pilih (Pilih orang, the picker open with a few chosen),
+    // banyak (40 chosen, picker open), cari (picker searching), tanpa-hp (nobody has a phone on), siapa (who is bell only), hasil (what a send reached),
+    // hasil-gagal (some phones failed), hasil-tanpa-kunci (the server has no push keys).
+    k06: () => {
+      if (varian === "memuat") return { path: mainWamPath.announce, peran: "panitia", body: <AnnounceSkeleton /> };
+      const everyone = announcePeople.map(person => person.id);
+      const noPhones = varian === "tanpa-hp" || varian === "hasil-tanpa-kunci";
+      const data = noPhones ? { ...announceSample, people: announcePeople.map(person => ({ ...person, phone: false })) } : announceSample;
+      const bell = data.people.filter(person => !person.phone).length;
+      const reached = (sent: number, failed: number) => ({ sent, failed, removed: 0, people: 122, withoutPhone: data.people.filter(person => !person.phone).map(person => person.id), ready: varian !== "hasil-tanpa-kunci", dropped: 0 });
+      const preview: AnnouncePreview | undefined = {
+        pilih: { type: "orang" as const, open: "pilih" as const, chosen: everyone.slice(2, 5) },
+        banyak: { type: "orang" as const, open: "pilih" as const, chosen: everyone.slice(0, 40) },
+        cari: { type: "orang" as const, open: "pilih" as const, chosen: everyone.slice(30, 33), query: "coe" },
+        "tanpa-hp": { type: "orang" as const, chosen: everyone.slice(0, 12), title: "Kumpul di pos", body: "Bawa kartu nama dan botol minum." },
+        siapa: { type: "orang" as const, chosen: everyone.slice(0, 20), open: "siapa" as const },
+        hasil: { open: "hasil" as const, result: { count: 122, delivery: reached(Math.round((122 - bell) * 1.3), 3) } },
+        "hasil-gagal": { open: "hasil" as const, result: { count: 122, delivery: reached(80, 11) } },
+        "hasil-tanpa-kunci": { open: "hasil" as const, result: { count: 122, delivery: reached(0, 0) } },
+      }[varian];
+      const sentWith = varian.startsWith("hasil") ? announceSample.sent.map((item, index) => index === 0 && preview?.result?.delivery ? { ...item, delivery: preview.result.delivery } : item) : announceSample.sent;
+      return { path: mainWamPath.announce, peran: "panitia", body: <PreviewApi toast={varian === "terkirim" ? { text: "Terkirim ke 122 orang", tone: "success" } : undefined}>
+        <AnnounceForm {...data} sent={["terkirim", "riwayat", "siapa"].includes(varian) || varian.startsWith("hasil") ? sentWith : []} now={at("10:28")} preview={preview} />
+      </PreviewApi> };
+    },
     k08: () => varian === "memuat"
       ? { path: mainWamPath.moderation(), peran: "panitia", body: <ModerationSkeleton /> }
       : { path: mainWamPath.moderation(), peran: "panitia", body: <PreviewApi>

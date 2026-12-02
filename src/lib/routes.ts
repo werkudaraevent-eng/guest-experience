@@ -297,6 +297,8 @@ export const praWamApi = {
   push: `${WAM_API}/push`,
   /** POST: a test notification to the person's own phones. */
   pushTest: `${WAM_API}/push/test`,
+  /** POST: one test notification to the person's own phones after ±15 seconds, so the app can be closed meanwhile; answers {delay}. */
+  pushTestLater: `${WAM_API}/push/test/nanti`,
   /** GET: which topics reach the person's phones (resolved with the defaults); PUT {prefs}: change them. */
   pushPrefs: `${WAM_API}/push/prefs`,
   /** GET: sent announcements with read counts; POST: send one (panitia). */
@@ -609,6 +611,8 @@ export const mainWamApi = {
   roommate: (id: string) => `${MAIN_WAM_API}/kamar/${enc(id)}`,
   /** GET: my notifications; POST {id?}: mark one, or all, read. */
   notifications: `${MAIN_WAM_API}/notifikasi`,
+  /** GET: just the unread count ({unread}); the service worker's badge reads it (public/wam/sw.js). */
+  unreadCount: `${MAIN_WAM_API}/notifikasi/hitung`,
   /** GET: a guide's file (Denah, PDF), a redirect to storage. */
   guideFile: (id: string) => `${MAIN_WAM_API}/panduan/${enc(id)}/berkas`,
 
@@ -648,6 +652,8 @@ export const mainWamApi = {
   attendanceFace: `${MAIN_WAM_API}/kelola/absen/wajah`,
   /** GET: sent announcements; POST: send one (K06). */
   announcements: `${MAIN_WAM_API}/kelola/pengumuman`,
+  /** POST {title, body}: the announcement as a test push to the panitia's own phones only ("Kirim tes ke saya"). */
+  announcementTest: `${MAIN_WAM_API}/kelola/pengumuman/tes`,
   /** PATCH {pinnedUntil}: unpin; DELETE: remove. */
   announcement: (id: string) => `${MAIN_WAM_API}/kelola/pengumuman/${enc(id)}`,
   /** GET: reported and hidden photos (K08). */

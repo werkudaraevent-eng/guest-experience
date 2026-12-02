@@ -11,7 +11,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("react", async original => (await import("./fake-db.test-helper")).reactMock(original as () => Promise<typeof import("react")>));
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 vi.mock("../pra-wam/events", () => ({ listEvents: async () => ({ events: [{ id: "ev-wam", kind: "wam", startDate: "2027-01-04", endDate: "2027-01-07" }], migrated: true }) }));
-vi.mock("../pra-wam/push", () => ({ schedulePush: vi.fn(async () => undefined) }));
+vi.mock("../pra-wam/push", () => ({
+  schedulePush: vi.fn(async () => undefined),
+  sendPush: vi.fn(async (ids: string[]) => ({ sent: 2, failed: 1, removed: 1, phones: 3, people: 2, withoutPhone: ids.slice(2), skipped: 0, ready: true })),
+}));
 vi.mock("../pra-wam/appraisal", () => ({ listPeople: async () => [] }));
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "x");
@@ -47,6 +50,7 @@ function answer(q: Query) {
 
 const people = await import("./people");
 const notes = await import("./notes");
+const push = await import("../pra-wam/push");
 const read = await import("./read");
 const errors = await import("./errors");
 
@@ -239,6 +243,88 @@ describe("while Main WAM is hidden from Journey (until the super admin shows it)
     };
     expect(await notes.sendMainWamNote({ kind: "pengumuman", title: "Bawa jaket", body: "Dingin.", to: { audience: { type: "semua" } }, by: id(2) })).toBe(5);
     expect(inserts).toContainEqual(["pw_announcements", expect.objectContaining({ kind: "pengumuman", audience_label: "Semua peserta" })]);
+  });
+});
+
+describe("a note's link and the database's check (KONTRAK 45, audit jadwal berubah #1)", () => {
+  it("writes the link in the form the original check accepts, and the push keeps the app's own address", async () => {
+    const inserts: [string, Record<string, unknown>][] = [];
+    fake.answer = q => {
+      const insert = callsOf(q, "insert")[0];
+      if (insert) inserts.push([q.table, insert[0] as Record<string, unknown>]);
+      if (q.table === "pw_announcements") return { data: [{ id: id(74) }] };
+      return answer(q);
+    };
+    vi.mocked(push.schedulePush).mockClear();
+    await notes.sendMainWamNote({ kind: "jadwal", title: "Jam berubah", body: "x", to: { people: [ME], label: "Rani" }, link: "/wam2026/agenda/s1", tag: "sesi-s1", by: null });
+    expect(inserts.find(([table]) => table === "mw_notes")![1].link).toBe("/wam/acara/agenda/s1");
+    expect(vi.mocked(push.schedulePush).mock.calls[0][1]).toMatchObject({ url: "/wam2026/agenda/s1" });
+  });
+
+  it("reads a link back as /wam2026 whichever form the row holds", async () => {
+    fake.answer = q => (q.table === "pw_announcements"
+      ? { data: [
+        announcement({ id: id(93), title: "Lama", created_at: "2027-01-05T03:20:00Z", note: { kind: "jadwal", link: "/wam/acara/agenda/s1" } }),
+        announcement({ id: id(94), title: "Baru", created_at: "2027-01-05T03:10:00Z", note: { kind: "jadwal", link: "/wam2026/agenda/s2" } }),
+        announcement({ id: id(95), title: "Tanpa", created_at: "2027-01-05T03:00:00Z", note: { kind: "pengumuman" } }),
+      ] }
+      : q.table === "pw_notification_receipts" ? { data: [], count: 0 } : answer(q));
+    const inbox = await notes.myMainWamNotifications(ME);
+    expect(inbox.items.map(item => item.link)).toEqual(["/wam2026/agenda/s1", "/wam2026/agenda/s2", null]);
+  });
+});
+
+describe("Pilih orang: an announcement to chosen people (KONTRAK 45)", () => {
+  const inserts: [string, unknown][] = [];
+  beforeEach(() => {
+    inserts.length = 0;
+    vi.mocked(push.schedulePush).mockClear();
+    vi.mocked(push.sendPush).mockClear();
+    fake.answer = q => {
+      const insert = callsOf(q, "insert")[0];
+      if (insert) inserts.push([q.table, insert[0]]);
+      if (q.table === "pw_announcements") return { data: [{ id: id(73) }] };
+      return answer(q);
+    };
+  });
+
+  it("sends to exactly the chosen people, each once, and leaves out whoever Main WAM is not on for", async () => {
+    const stranger = id(99);
+    const sent = await notes.sendMainWamNoteDetailed({ kind: "pengumuman", title: "Kumpul", body: "", to: { audience: { type: "orang", ids: [id(3), id(4), id(3), stranger] } }, by: id(2) });
+    expect(sent.count).toBe(2);
+    expect(inserts).toContainEqual(["pw_notification_receipts", [{ announcement_id: id(73), employee_id: id(3) }, { announcement_id: id(73), employee_id: id(4) }]]);
+    expect(inserts).toContainEqual(["pw_announcements", expect.objectContaining({ kind: "pengumuman", audience_label: "2 orang pilihan" })]);
+    // The ids are not stored on the note, only how many.
+    expect(inserts).toContainEqual(["mw_notes", expect.objectContaining({ audience: { type: "orang", count: 2 } })]);
+  });
+
+  it("says how many chosen people were left out, and refuses when nobody is left", async () => {
+    const answerOf = await notes.sendMainWamNoteDetailed({ kind: "pengumuman", title: "Kumpul", body: "", to: { audience: { type: "orang", ids: [id(3), id(98), id(99)] } }, by: id(2), awaitPush: true });
+    expect(answerOf.count).toBe(1);
+    expect(answerOf.delivery?.dropped).toBe(2);
+    await expect(notes.sendMainWamNote({ kind: "pengumuman", title: "Kumpul", body: "", to: { audience: { type: "orang", ids: [id(98)] } }, by: id(2) })).rejects.toMatchObject({ status: 422 });
+  });
+
+  it("waits for the phones when asked and says what reached them: phones, failed, and the people with none", async () => {
+    const result = await notes.sendMainWamNoteDetailed({ kind: "pengumuman", title: "Kumpul", body: "", to: { audience: { type: "semua" } }, by: id(2), awaitPush: true });
+    expect(push.schedulePush).not.toHaveBeenCalled();
+    expect(vi.mocked(push.sendPush).mock.calls[0][3]).toBeInstanceOf(Date);
+    expect(result.count).toBe(5);
+    expect(result.delivery).toMatchObject({ sent: 2, failed: 1, removed: 1, people: 5, ready: true, withoutPhone: [id(3), id(4), id(5)] });
+  });
+
+  it("without keys on the server every recipient is bell only, and it says so", async () => {
+    vi.mocked(push.sendPush).mockResolvedValueOnce({ sent: 0, failed: 0, removed: 0, phones: 0, people: 0, withoutPhone: [], skipped: 0, ready: false });
+    const result = await notes.sendMainWamNoteDetailed({ kind: "pengumuman", title: "Kumpul", body: "", to: { audience: { type: "panitia" } }, by: id(2), awaitPush: true });
+    expect(result.delivery).toMatchObject({ ready: false, withoutPhone: [ME] });
+  });
+
+  it("the push carries a tag, its kind and where a tap goes (the note's own sheet), and the kind's time to live", async () => {
+    await notes.sendMainWamNote({ kind: "pengumuman", title: "Kumpul", body: "B", to: { audience: { type: "semua" } }, by: id(2) });
+    expect(push.schedulePush).toHaveBeenCalledWith(expect.any(Array), { title: "Kumpul", body: "B", url: `/wam2026/notifikasi#kabar-${id(73)}`, tag: id(73), kind: "pengumuman" }, "pengumuman", { ttl: 86_400, urgency: "high" });
+    vi.mocked(push.schedulePush).mockClear();
+    await notes.sendMainWamNote({ kind: "jadwal", title: "Jam berubah", body: "B", to: { people: [ME], label: "x" }, link: "/wam2026/agenda/s1", tag: "sesi-s1", by: null });
+    expect(push.schedulePush).toHaveBeenCalledWith([ME], { title: "Jam berubah", body: "B", url: "/wam2026/agenda/s1", tag: "sesi-s1", kind: "jadwal" }, "pengumuman", { ttl: 21_600, urgency: "high" });
   });
 });
 

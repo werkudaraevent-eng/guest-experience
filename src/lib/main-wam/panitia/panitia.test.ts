@@ -5,7 +5,7 @@ import { attentionItems, kelolaTiles, requiredOpen, runningSessions, silentWaiti
 import { attendeeLine, mayRecord, mayUndo, pickAttendanceSession, presentLine, searchAttendees, splitAttendance, windowCaption, type AttendeeRow } from "./attendance";
 import { clock, dayClock, editedLabel, parseClock, signedDuration } from "./format";
 import { allowedActions, hiddenLine, moderationReason, ownerLine, reasonLines, reportNotes, waitingPhotos, type ModerationReport } from "./moderation";
-import { announceSchema, moderateSchema, presentSchema, rundownChangeSchema } from "./schemas";
+import { ANNOUNCE_PEOPLE_MAX, announceSchema, moderateSchema, presentSchema, rundownChangeSchema } from "./schemas";
 
 const at = (time: string, date = "2027-01-05") => new Date(`${date}T${time}:00+07:00`);
 const modules = sampleSettings().modules;
@@ -158,5 +158,20 @@ describe("API input", () => {
     expect(announceSchema.safeParse({ title: "Kumpul", audience: { type: "departemen", departments: [] } }).success).toBe(false);
     expect(announceSchema.safeParse({ title: "Kumpul", audience: { type: "kelompok", groupIds: ["a"] } }).success).toBe(false);
     expect(announceSchema.parse({ title: "Kumpul", audience: { type: "panitia" } })).toEqual({ title: "Kumpul", body: "", audience: { type: "panitia" }, pinnedUntil: null });
+  });
+
+  it("Pilih orang: chosen people, each once, at least one, none of them a made-up id, up to the cap", () => {
+    const ids = [1, 2, 3].map(n => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`);
+    expect(announceSchema.parse({ title: "Kumpul", audience: { type: "orang", ids: [ids[0], ids[1], ids[0]] } }).audience).toEqual({ type: "orang", ids: [ids[0], ids[1]] });
+    const none = announceSchema.safeParse({ title: "Kumpul", audience: { type: "orang", ids: [] } });
+    expect(none.success).toBe(false);
+    expect(none.error?.issues[0].message).toBe("Pilih minimal satu orang.");
+    expect(announceSchema.safeParse({ title: "Kumpul", audience: { type: "orang", ids: ["bukan-id"] } }).success).toBe(false);
+    expect(announceSchema.safeParse({ title: "Kumpul", audience: { type: "orang" } }).success).toBe(false);
+    const many = Array.from({ length: ANNOUNCE_PEOPLE_MAX }, (_, n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`);
+    expect(announceSchema.safeParse({ title: "Kumpul", audience: { type: "orang", ids: many } }).success).toBe(true);
+    expect(announceSchema.safeParse({ title: "Kumpul", audience: { type: "orang", ids: [...many, ids[2]] } }).success).toBe(false);
+    // One request carries up to the cap within the route's 100 KB.
+    expect(JSON.stringify({ title: "Kumpul", body: "", audience: { type: "orang", ids: many }, pinnedUntil: null }).length).toBeLessThan(100_000);
   });
 });

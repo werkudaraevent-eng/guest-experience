@@ -1,4 +1,5 @@
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
+import type { Recipient } from "@/lib/main-wam/panitia/recipients";
 import type { TabletData } from "@/lib/main-wam/panitia/face-tablet";
 import { attentionItems, kelolaTiles, runningSessions } from "@/lib/main-wam/panitia/attention";
 import type { ModerationCard } from "@/lib/main-wam/panitia/moderation";
@@ -102,11 +103,29 @@ export function tabletSample(clock: "buka" | "belum" | "tutup" = "buka", none = 
 
 /* ── K06 Pengumuman ───────────────────────────────────────────────────────────────────────────── */
 
+const DEPARTMENTS: [string, number][] = [["Art & Creative Support", 18], ["BOD", 2], ["CoE", 30], ["Corporate", 8], ["Finance", 16], ["HRGA", 14], ["Sales & Marketing", 34]];
+const FIRST = ["Adit", "Bima", "Citra", "Dewi", "Eka", "Farah", "Gilang", "Hana", "Indra", "Joko", "Kirana", "Laras", "Maya", "Nina", "Okta", "Putri", "Qori", "Rani", "Sinta", "Tegar", "Ulfa", "Vina", "Wawan", "Yoga", "Zahra", "Arga", "Bella", "Candra", "Dian", "Elok", "Fikri", "Gita"];
+const LAST = ["Pratama", "Wijaya", "Santoso", "Lestari", "Hidayat", "Saputra", "Kusuma", "Permana", "Nugroho", "Rahma", "Utami", "Firmansyah"];
+
+/** 122 made-up people in the sample's departments; most have a phone on, 8 are panitia, the two BOD lead their department. */
+export const announcePeople: Recipient[] = DEPARTMENTS.flatMap(([department, n], d) => Array.from({ length: n }, (_, k) => {
+  const index = DEPARTMENTS.slice(0, d).reduce((sum, [, count]) => sum + count, 0) + k;
+  return {
+    id: `00000000-0000-4000-8040-${String(index + 1).padStart(12, "0")}`,
+    name: department === "BOD" ? ["Pak Hendra", "Bu Ratna"][k] : `${FIRST[index % FIRST.length]} ${LAST[Math.floor(index / FIRST.length)]}`,
+    department, bod: department === "BOD", panitia: (["Art & Creative Support", "CoE", "Finance"].includes(department) && k < 2) || (["Corporate", "HRGA"].includes(department) && k < 1), photo: null,
+    // About one in four has not turned notifications on.
+    phone: index % 4 !== 3 && department !== "BOD",
+  };
+}));
+
 export const announceSample: AnnounceData = {
   migrated: true,
+  me: "Dimas",
+  people: announcePeople,
   counts: {
-    semua: 122, panitia: 8,
-    departments: [["Art & Creative Support", 18], ["BOD", 2], ["CoE", 30], ["Corporate", 8], ["Finance", 16], ["HRGA", 14], ["Sales & Marketing", 34]].map(([name, count]) => ({ name: name as string, count: count as number })),
+    semua: 122, panitia: announcePeople.filter(person => person.panitia).length,
+    departments: DEPARTMENTS.map(([name, count]) => ({ name, count })),
   },
   sent: sampleNotifications.filter(note => note.kind === "pengumuman").map(note => ({ id: note.id, title: note.title, body: note.body, at: note.createdAt, by: "Dimas", audience: "Semua peserta", pinnedUntil: note.pinnedUntil })),
 };

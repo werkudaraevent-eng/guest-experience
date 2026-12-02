@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { ToastProvider } from "@/components/main-wam/ui";
 import { mainWamPath } from "@/lib/routes";
 import { sampleSessionIds } from "@/lib/main-wam/sample";
-import { announceSample, attendanceData, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays } from "@/app/dev-preview/wam2026/panitia/sample";
+import { announcePeople, announceSample, attendanceData, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays } from "@/app/dev-preview/wam2026/panitia/sample";
 import { ActionsSlotContext } from "@/components/main-wam/shell/ShellSlots";
 import { PanitiaApiContext, PanitiaError, type PanitiaApi } from "./api";
 import { AbsenManual } from "./AbsenManual";
@@ -33,7 +33,8 @@ function fakeApi(overrides: Partial<PanitiaApi> = {}): PanitiaApi {
     silent: vi.fn(async () => undefined),
     attendance: vi.fn(async () => ({ rows: [] })),
     setPresent: vi.fn(async () => ({ rows: attendanceData().rows.map(row => row.name === "Bima" ? { ...row, checkedInAt: "2027-01-05T03:16:00Z", method: "manual" as const } : row) })),
-    announce: vi.fn(async () => ({ count: 122 })),
+    announce: vi.fn(async () => ({ id: "00000000-0000-4000-8050-000000000001", count: 122, audience: "Semua peserta", delivery: { sent: 118, failed: 2, removed: 1, people: 122, withoutPhone: announcePeople.filter(person => !person.phone).slice(0, 4).map(person => person.id), ready: true, dropped: 0 } })),
+    announceTest: vi.fn(async () => ({ sent: 1, failed: 0, phones: 1 })),
     unpin: vi.fn(async () => undefined),
     removeAnnouncement: vi.fn(async () => undefined),
     moderate: vi.fn(async () => undefined),
@@ -293,8 +294,14 @@ describe("Kirim pengumuman (K06)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
     const dialog = screen.getByRole("alertdialog", { name: "Kirim ke 122 orang?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Kirim" }));
-    await waitFor(() => expect(screen.getByText("Terkirim ke 122 orang")).toBeTruthy());
+    // What it reached, said at once: phones that took it, those that failed, the people with no phone.
+    const result = await screen.findByRole("dialog", { name: "Pengumuman terkirim" });
+    expect(within(result).getByText("Terkirim ke 118 perangkat · gagal 2 · tanpa perangkat 4")).toBeTruthy();
+    expect(within(result).getByText("Masuk ke lonceng 122 orang.")).toBeTruthy();
     expect(api.announce).toHaveBeenCalledWith({ title: "Team building mulai 15.00 di Lawn", body: "Pakai kaos kelompok dan sepatu olahraga.", audience: { type: "semua" }, pinnedUntil: null });
+    // The same line stays on the sent list for this session, and the form starts over.
+    expect((screen.getByLabelText("Judul") as HTMLInputElement).value).toBe("");
+    fireEvent.click(within(result).getByRole("button", { name: "Selesai" }));
     expect(api.navigate).toHaveBeenCalledWith(mainWamPath.committee);
   });
 
@@ -331,6 +338,100 @@ describe("Kirim pengumuman (K06)", () => {
     fireEvent.click(within(screen.getByRole("alertdialog", { name: "Kirim ke 30 orang?" })).getByRole("button", { name: "Kirim" }));
     await waitFor(() => expect(api.announce).toHaveBeenCalled());
     expect(api.announce).toHaveBeenCalledWith(expect.objectContaining({ audience: { type: "departemen", departments: ["CoE"] }, pinnedUntil: new Date("2027-01-05T15:00:00+07:00").toISOString() }));
+  });
+});
+
+describe("Kirim pengumuman: Pilih orang (K06, KONTRAK 45)", () => {
+  const form = (api: PanitiaApi) => withApi(api, <AnnounceForm {...announceSample} sent={[]} now="2027-01-05T10:28:00+07:00" />);
+  const first = announcePeople[2];
+  const second = announcePeople[3];
+
+  it("tells how many it reaches, how many have a phone on, and who only has the bell", () => {
+    form(fakeApi());
+    const noPhone = announcePeople.filter(person => !person.phone).length;
+    expect(screen.getByText(`Menjangkau 122 orang · ${122 - noPhone} dengan notifikasi HP aktif · ${noPhone} hanya di lonceng`)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Lihat siapa" }));
+    const who = screen.getByRole("dialog", { name: "Hanya di lonceng" });
+    expect(within(who).getAllByRole("listitem")).toHaveLength(noPhone);
+    expect(within(who).getByText(/kabari lewat cara lain/)).toBeTruthy();
+  });
+
+  it("chooses people one by one or by department, shows them as chips, and sends exactly them", async () => {
+    const api = fakeApi();
+    form(api);
+    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: "Kumpul di pos" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Pilih orang/ }));
+    const picker = screen.getByRole("dialog", { name: "Pilih penerima" });
+    expect(within(picker).getByText("0 dipilih")).toBeTruthy();
+    fireEvent.click(within(picker).getByRole("checkbox", { name: new RegExp(first.name) }));
+    fireEvent.click(within(picker).getByRole("checkbox", { name: new RegExp(second.name) }));
+    expect(within(picker).getByText("2 dipilih")).toBeTruthy();
+    // A chip above the list takes one off again.
+    fireEvent.click(within(picker).getByRole("button", { name: `Lepas ${second.name} dari pilihan` }));
+    expect(within(picker).getByText("1 dipilih")).toBeTruthy();
+    // "Pilih semua di departemen": Finance has 16 people, added to the one already chosen.
+    fireEvent.change(within(picker).getByLabelText("Pilih semua di satu departemen"), { target: { value: "Finance" } });
+    const finance = announcePeople.filter(person => person.department === "Finance").length;
+    expect(within(picker).getByText(`${new Set([first.id, ...announcePeople.filter(person => person.department === "Finance").map(person => person.id)]).size} dipilih`)).toBeTruthy();
+    expect(finance).toBe(16);
+    fireEvent.click(within(picker).getByRole("button", { name: "Kosongkan" }));
+    expect(within(picker).getByText("0 dipilih")).toBeTruthy();
+    fireEvent.click(within(picker).getByRole("checkbox", { name: new RegExp(first.name) }));
+    fireEvent.click(within(picker).getByRole("button", { name: /Selesai/ }));
+    await settle();
+    expect(screen.getByText("1 dipilih")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
+    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Kirim ke 1 orang?" })).getByRole("button", { name: "Kirim" }));
+    await waitFor(() => expect(api.announce).toHaveBeenCalled());
+    expect(api.announce).toHaveBeenCalledWith({ title: "Kumpul di pos", body: "", audience: { type: "orang", ids: [first.id] }, pinnedUntil: null });
+  });
+
+  it("searches by name or department, and chooses everyone that shows", () => {
+    form(fakeApi());
+    fireEvent.click(screen.getByRole("radio", { name: /Pilih orang/ }));
+    const picker = screen.getByRole("dialog", { name: "Pilih penerima" });
+    fireEvent.change(within(picker).getByLabelText("Cari orang"), { target: { value: "corporate" } });
+    expect(within(picker).getAllByRole("checkbox")).toHaveLength(8);
+    fireEvent.click(within(picker).getByRole("button", { name: "Pilih yang tampil (8)" }));
+    expect(within(picker).getByText("8 dipilih")).toBeTruthy();
+    fireEvent.change(within(picker).getByLabelText("Cari orang"), { target: { value: "tidak-ada-nama-ini" } });
+    expect(within(picker).getByText("Tidak ada yang cocok dengan pencarianmu.")).toBeTruthy();
+  });
+
+  it("will not send to nobody", () => {
+    const api = fakeApi();
+    form(api);
+    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: "Kumpul" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Pilih orang/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Pilih penerima" })).getByRole("button", { name: /Selesai/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
+    expect(screen.getByText("Pilih minimal satu orang.")).toBeTruthy();
+    expect(api.announce).not.toHaveBeenCalled();
+  });
+
+  it("lists who has no device from the result, and says so honestly when the server has no push keys", async () => {
+    const api = fakeApi({ announce: vi.fn(async () => ({ id: "00000000-0000-4000-8050-000000000002", count: 122, audience: "Semua peserta", delivery: { sent: 0, failed: 0, removed: 0, people: 122, withoutPhone: announcePeople.map(person => person.id), ready: false, dropped: 0 } })) });
+    form(api);
+    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: "Kumpul" } });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Kirim" }));
+    const result = await screen.findByRole("dialog", { name: "Pengumuman terkirim" });
+    expect(within(result).getAllByText(/belum disiapkan di server/).length).toBeGreaterThan(0);
+    fireEvent.click(within(result).getByRole("button", { name: "Lihat siapa yang tanpa perangkat" }));
+    expect(screen.getByRole("dialog", { name: "Hanya di lonceng" })).toBeTruthy();
+  });
+
+  it("sends a test to the panitia's own phones only, after asking for a title", async () => {
+    const api = fakeApi();
+    form(api);
+    fireEvent.click(screen.getByRole("button", { name: "Kirim tes ke saya" }));
+    expect(api.announceTest).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Judul"), { target: { value: "Kumpul di pos" } });
+    fireEvent.change(screen.getByLabelText("Isi"), { target: { value: "Bawa botol." } });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim tes ke saya" }));
+    await waitFor(() => expect(api.announceTest).toHaveBeenCalledWith({ title: "Kumpul di pos", body: "Bawa botol." }));
+    expect(await screen.findByText("Tes terkirim ke 1 perangkat")).toBeTruthy();
+    expect(api.announce).not.toHaveBeenCalled();
   });
 });
 

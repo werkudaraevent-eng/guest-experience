@@ -1,7 +1,10 @@
 import "server-only";
 import { demoSample } from "@/lib/main-wam/demo-sample";
 import { sampleNotifications } from "@/lib/main-wam/sample";
-import { announcementKind, notePushTopic, noteTone } from "@/lib/main-wam/notify";
+import { announcementKind, notePushDelivery, notePushTopic, noteTone } from "@/lib/main-wam/notify";
+import { linkFromStore, linkToStore } from "@/lib/main-wam/note-link";
+import { noteHash } from "@/lib/main-wam/peserta/notifications";
+import { chosenLabel, type DeliveryResult } from "@/lib/main-wam/panitia/recipients";
 import { NOTE_KIND } from "@/lib/main-wam/rows";
 import type { AnnouncementAudience, MainWamSettings, MwNotification, NoteKind, NoteTone, PinnedNote } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
@@ -9,7 +12,7 @@ import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
 import { listEvents } from "../pra-wam/events";
-import { schedulePush } from "../pra-wam/push";
+import { schedulePush, sendPush } from "../pra-wam/push";
 import { HIDDEN_AUDIENCE_LABEL } from "@/lib/main-wam-visibility";
 import { mainWamHidden } from "../main-wam-visibility";
 import { demoOn } from "./demo";
@@ -47,7 +50,7 @@ export async function mainWamAudience(settings?: MainWamSettings): Promise<strin
 }
 
 /** Who an announcement's audience means now, within Main WAM's audience. */
-export async function resolveAudience(audience: AnnouncementAudience, settings?: MainWamSettings): Promise<{ ids: string[]; label: string }> {
+export async function resolveAudience(audience: AnnouncementAudience, settings?: MainWamSettings): Promise<{ ids: string[]; label: string; dropped?: number }> {
   const within = new Set(await mainWamAudience(settings));
   const keep = (ids: string[]) => [...new Set(ids)].filter(id => within.has(id));
   switch (audience.type) {
@@ -57,6 +60,11 @@ export async function resolveAudience(audience: AnnouncementAudience, settings?:
     case "departemen": {
       const { data } = await db().from("employees").select("id").in("department", audience.departments).eq("active", true);
       return { ids: keep((data ?? []).map(row => row.id as string)), label: audience.departments.join(", ") };
+    }
+    // Chosen people: each once, only those Main WAM is on for; the others are counted, not sent to.
+    case "orang": {
+      const ids = keep(audience.ids);
+      return { ids, label: chosenLabel(ids.length), dropped: new Set(audience.ids).size - ids.length };
     }
   }
 }
@@ -77,6 +85,8 @@ export type NoteInput = {
   tag?: string;
   /** Leave one person out (who made the change). */
   except?: string;
+  /** Wait for the phones (the panitia's send says what reached them) instead of pushing after the response. */
+  awaitPush?: boolean;
   /** For kind momen: a photo hidden by panitia (pushed; likes are not). */
   photoHidden?: boolean;
   /** Beranda's banner: warning for a change to act on; none = the app decides (noteTone). */
@@ -85,9 +95,17 @@ export type NoteInput = {
 
 /** Writes the note to every recipient's bell and pushes it; how many got it. Throws (503 before the migration). */
 export async function sendMainWamNote(input: NoteInput): Promise<number> {
+  return (await sendMainWamNoteDetailed(input)).count;
+}
+
+/**
+ * The same, and what reached the phones when `awaitPush` is set (else `delivery` is null: the push
+ * goes after the response). `delivery.sent` and friends count phones, `withoutPhone` the people with none.
+ */
+export async function sendMainWamNoteDetailed(input: NoteInput): Promise<{ id: string; audience: string; count: number; delivery: DeliveryResult | null }> {
   const settings = await readMainWamSettings();
   const [resolved, within, eventId, hidden] = await Promise.all([
-    "audience" in input.to ? resolveAudience(input.to.audience, settings) : { ids: input.to.people, label: input.to.label },
+    "audience" in input.to ? resolveAudience(input.to.audience, settings) : { ids: input.to.people, label: input.to.label, dropped: 0 },
     "audience" in input.to ? null : mainWamAudience(settings).then(ids => new Set(ids)),
     // No recipients is said first (422); the missing event only matters when there are some.
     wamEventId().catch((error: unknown) => ({ error })),
@@ -103,16 +121,32 @@ export async function sendMainWamNote(input: NoteInput): Promise<number> {
   if (error) databaseError(error);
   const link = input.link ?? "";
   const { error: noteError } = await db().from("mw_notes").insert({
-    announcement_id: data.id, kind: input.kind, link, pinned_until: input.pinnedUntil ?? null, tone: input.tone ?? null,
-    audience: "audience" in input.to ? input.to.audience : { type: "orang" }, updated_by: input.by,
+    announcement_id: data.id, kind: input.kind, link: linkToStore(link), pinned_until: input.pinnedUntil ?? null, tone: input.tone ?? null,
+    // Chosen people are stored as a count, never as the ids (the receipts say who).
+    audience: "audience" in input.to ? (input.to.audience.type === "orang" ? { type: "orang", count: ids.length } : input.to.audience) : { type: "orang" }, updated_by: input.by,
   });
   if (noteError) { await db().from("pw_announcements").delete().eq("id", data.id); mwFail(noteError); }
   for (let at = 0; at < ids.length; at += 500) {
     const { error: receiptError } = await db().from("pw_notification_receipts").insert(ids.slice(at, at + 500).map(employee_id => ({ announcement_id: data.id, employee_id })));
     if (receiptError) databaseError(receiptError);
   }
-  await schedulePush(ids, { title: input.title, body: input.body, url: link || mainWamPath.notifications, tag: input.tag ?? data.id }, notePushTopic(input.kind, { photoHidden: input.photoHidden })).catch(() => undefined);
-  return ids.length;
+  // The tap opens the note's own sheet in Notifikasi (a note without a link), or where it points.
+  const payload = { title: input.title, body: input.body, url: link || `${mainWamPath.notifications}#${noteHash(data.id)}`, tag: input.tag ?? data.id, kind: input.kind };
+  const topic = notePushTopic(input.kind, { photoHidden: input.photoHidden });
+  const how = notePushDelivery(input.kind);
+  if (!input.awaitPush) {
+    await schedulePush(ids, payload, topic, how).catch(() => undefined);
+    return { id: data.id, audience: resolved.label, count: ids.length, delivery: null };
+  }
+  const pushed = await sendPush(ids, payload, topic, new Date(), how).catch(() => null);
+  return {
+    id: data.id, audience: resolved.label, count: ids.length,
+    delivery: pushed && {
+      sent: pushed.sent, failed: pushed.failed, removed: pushed.removed, people: ids.length, ready: pushed.ready, dropped: resolved.dropped ?? 0,
+      // Everyone with no phone: those the push found without, and all of them while the server has no keys.
+      withoutPhone: pushed.ready ? pushed.withoutPhone : ids,
+    },
+  };
 }
 
 /** The same, but never throws (a note about a change never stops the change). */
@@ -134,7 +168,7 @@ function itemOf(row: NoteRow): MwNotification {
   const kind = note ? NOTE_KIND(note.kind) : "lain";
   return {
     id: row.id, kind, title: row.title, body: row.body, createdAt: row.created_at, readAt: one(row.pw_notification_receipts)?.read_at ?? null,
-    link: note?.link || null, pinnedUntil: note?.pinned_until ?? null, fromPraWam: !note, tone: noteTone({ kind, title: row.title, tone: note?.tone }),
+    link: linkFromStore(note?.link ?? "") || null, pinnedUntil: note?.pinned_until ?? null, fromPraWam: !note, tone: noteTone({ kind, title: row.title, tone: note?.tone }),
   };
 }
 

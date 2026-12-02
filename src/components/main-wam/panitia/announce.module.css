@@ -1,0 +1,76 @@
+/* Kirim pengumuman: "Pilih orang" and what a send reached (KONTRAK §9 #45). Tokens only; every word wraps (none is cut); every target is at least 44 tall. */
+
+/* The reach line under Penerima: how many, how many with a phone, how many only in the bell. */
+.reach { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-4) var(--mw-space-8); margin: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); color: var(--mw-text-1); font: var(--mw-type-body-small); }
+.reach > svg { flex: none; width: 18px; height: 18px; color: var(--mw-text-2); }
+.reachText { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.look { flex: none; min-height: 44px; padding: 0 var(--mw-space-12); border: 0; border-radius: var(--mw-radius-full); background: none; color: var(--mw-primary); font: var(--mw-type-label); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.look:hover { background: var(--mw-primary-container); }
+.look:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+
+.hint { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.testRow { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+
+/* The picker sheet: the search, the count and the chosen chips stay in view while the list scrolls under them. */
+.sheet { height: min(85dvh, calc(var(--mw-vvh, 100dvh) - 24px)); }
+.sheet > :first-child { height: 100%; }
+.body { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.sticky { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: var(--mw-space-8); padding: var(--mw-space-4) 0 var(--mw-space-8); background: var(--mw-surface-raised); }
+.search { display: flex; align-items: center; gap: var(--mw-space-8); min-height: 48px; padding: 0 var(--mw-space-12); border-radius: var(--mw-radius-full); background: var(--mw-surface-2); color: var(--mw-text-2); }
+.search:focus-within { box-shadow: inset 0 0 0 2px var(--mw-focus); }
+.search > svg { flex: none; width: 18px; height: 18px; }
+.search input { flex: 1 1 0; min-width: 0; min-height: 44px; border: 0; outline: 0; background: none; color: var(--mw-text-1); font: var(--mw-type-body); }
+.search input::placeholder { color: var(--mw-text-2); }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-8); }
+.count { flex: 1 1 auto; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
+.tool, .select { min-height: 44px; padding: 0 var(--mw-space-12); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-full); background: var(--mw-surface); color: var(--mw-text-1); font: var(--mw-type-label); cursor: pointer; -webkit-tap-highlight-color: transparent; max-width: 100%; }
+.tool:disabled { opacity: 0.45; cursor: default; }
+.tool:focus-visible, .select:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+.select { appearance: auto; min-width: 0; }
+
+.chosen { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); max-height: 92px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: var(--mw-space-8); max-width: 100%; min-height: 36px; padding: 4px var(--mw-space-12) 4px 4px; border-radius: 18px; cursor: pointer; text-align: left;
+  border: 1px solid var(--mw-primary); background: var(--mw-primary-container); color: var(--mw-on-primary-container); font: 600 13px/16px var(--mw-font-sans); -webkit-tap-highlight-color: transparent;
+}
+.chip::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+.chip:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+.chip > span { min-width: 0; overflow-wrap: anywhere; }
+.chip > svg { flex: none; width: 12px; height: 12px; }
+.empty { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }
+
+.people { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-radius: var(--mw-radius-16); border: 1px solid var(--mw-outline); background: var(--mw-surface); overflow: hidden; }
+.people > li + li { border-top: 1px solid var(--mw-outline); }
+.person { width: 100%; display: flex; align-items: center; gap: var(--mw-space-12); min-height: 56px; padding: var(--mw-space-8) var(--mw-space-12); border: 0; background: none; color: var(--mw-text-1); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.person[aria-checked="true"] { background: color-mix(in srgb, var(--mw-primary) 9%, var(--mw-surface)); }
+.person:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
+.personText { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.personText b { font: 700 14px/18px var(--mw-font-sans); overflow-wrap: anywhere; }
+.personText small { font: 400 12px/16px var(--mw-font-sans); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.bell { display: inline-flex; align-items: center; gap: var(--mw-space-4); }
+.bell > svg { flex: none; width: 12px; height: 12px; }
+.bod { flex: none; padding: 2px var(--mw-space-8); border-radius: var(--mw-radius-full); background: var(--mw-gold-soft); box-shadow: inset 0 0 0 1px var(--mw-gold-line); color: var(--mw-gold-ink); font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); }
+.mark { flex: none; width: 24px; height: 24px; border-radius: var(--mw-radius-full); border: 2px solid var(--mw-outline-strong); display: inline-flex; align-items: center; justify-content: center; }
+.person[aria-checked="true"] .mark { background: var(--mw-primary); border-color: var(--mw-primary); color: var(--mw-on-primary); }
+.mark > svg { width: 14px; height: 14px; }
+.none { margin: 0; padding: var(--mw-space-12) var(--mw-space-4); font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+/* "Lihat siapa" and the result: a plain list of names with their department. */
+.names { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-radius: var(--mw-radius-16); border: 1px solid var(--mw-outline); background: var(--mw-surface); overflow: hidden; }
+.names > li { display: flex; align-items: center; gap: var(--mw-space-12); min-height: 56px; padding: var(--mw-space-8) var(--mw-space-12); }
+.names > li + li { border-top: 1px solid var(--mw-outline); }
+.stack { display: flex; flex-direction: column; gap: var(--mw-space-12); }
+.facts { display: flex; flex-direction: column; gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.fact { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--mw-space-4) var(--mw-space-12); padding: var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.fact b { font: var(--mw-type-stat-m); color: var(--mw-text-1); }
+.fact span { flex: 1 1 140px; min-width: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.fact[data-tone="warn"] b { color: var(--mw-warning); }
+.deliveryLine { display: block; margin-top: 2px; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+/* Short phones: the search, the quick actions and the chips scroll away with the list, so the list has the whole sheet to itself. */
+@media (max-height: 700px) {
+  .sheet { height: min(92dvh, calc(var(--mw-vvh, 100dvh) - 24px)); }
+  .sticky { position: static; }
+  .chosen { max-height: 88px; }
+}
