@@ -418,6 +418,10 @@ ada dilewati. Tanda "sudah dilihat" di `localStorage` (`tour-state.ts`, cadangan
 `SegmentDots` + "Bagian n dari m", Sebelumnya/Berikutnya, `Sheet` "Semua bagian", daftar tanya-jawab dan cek pemahaman sebagai tombol `aria-expanded`. Angka di panduan
 tidak pernah diketik di teks: dihitung dari fungsi hitung yang sama dan masuk sebagai `{variabel}`.
 
+### Pilih banyak foto dan unduhan (Galeri, 2 Des 2026, KONTRAK 46)
+
+Bukan komponen kit baru, tetapi pola yang dipakai tiga grid Galeri (`src/components/main-wam/unduh/`), disusun dari kit dan token: **`SelectTile`** (ubin `<button>` dengan lingkaran centang `--mw-gold`, cincin emas yang digambar di atas foto, `aria-pressed`, tekan lama, Shift+klik; tidak mengganti `Pressable` karena butuh peristiwa pointer), **`SelectLayer`** (tombol Pilih dan Batal serta ikon info lewat `ShellActions`, bilah bawah `ActionBar` "N dipilih" + `IconButton` menu + `Button` Unduh, `Sheet` menu dengan `List`/`ListRow`, wilayah `role="status"` yang membacakan jumlah, Esc keluar), **`DownloadSheet`** (`Sheet` terkunci selama bekerja, `ProgressBar`, daftar bagian dengan `Pill` status: Tersimpan hijau, Menyiapkan biru, Siap disimpan emas, Belum selesai merah, Menunggu netral; `Banner` untuk kegagalan; `Skeleton` selagi daftar id dibaca) dan **`AboutSheet`**. Aturan yang berlaku seperti biasa: tanpa warna literal (`colors.test.ts`), teks membungkus dan tidak dipotong (label "Unduh semua (247 foto)" membungkus di 320 px, bilah bawah membungkus tombolnya ke baris kedua), target sentuh 44, status selalu kata dan ikon. Bilah bawah dan layar mengisi tinggi (`gallery.module.css` `.screen`, `.stack`, `.panel`) supaya bilah tetap di dasar layar walau grid pendek. Hook: `useSelection` (pilihan sebagai `DownloadItem`, bukan hanya id), `useDownloadHost` (satu lembar per layar; `start` dipanggil dari ketukan), `useSingleSave` (Simpan foto satu). Pratinjau memakai `DownloadDemo` (pengambilan dan penyimpanan pura-pura) dan langkah-langkah yang menekan tombolnya: `dev-preview/wam2026/momen/unduh-demo.tsx`.
+
 ## 5. Tes
 
 - `colors.test.ts`: tanpa warna literal, blok Gelap = blok Sistem, kontras teks di kedua mode.
