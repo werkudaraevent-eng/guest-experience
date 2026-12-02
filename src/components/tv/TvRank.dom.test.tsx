@@ -1,0 +1,70 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { sampleRank } from "@/app/dev-preview/tv/sample-rank";
+import base from "@/components/pra-wam/pra-wam.module.css";
+import { RankSlide } from "./TvRank";
+import css from "./tv.module.css";
+
+afterEach(cleanup);
+
+/** The slide on a board of its own, in the app's theme, as a TV plays it. */
+const board = (rank: ReturnType<typeof sampleRank>, orientation: "mendatar" | "tegak" = "mendatar") =>
+  render(<div data-wam-look="dream" data-wam-theme="dark" style={{ display: "contents" }}><div className={base.app}><main className={css.board} data-orientation={orientation}><RankSlide rank={rank} /></main></div></div>);
+
+/** With TV_PLAYLIST_HTML set to a folder, the board is also written there as plain HTML with its stylesheets, to look at in a browser. */
+function keep(name: string, container: HTMLElement) {
+  const folder = process.env.TV_PLAYLIST_HTML;
+  if (!folder) return;
+  const sheets = ["src/components/pra-wam/pra-wam.module.css", "src/components/tv/tv.module.css"].map(file => readFileSync(file, "utf8")).join("\n");
+  const html = container.innerHTML.replace(/_([A-Za-z][A-Za-z0-9]*)_[0-9a-f]{6}(?=[ "])/g, "$1");
+  writeFileSync(`${folder}/${name}.html`, `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title><style>${sheets}\n.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}</style></head><body style="margin:0">${html}`
+    + `<script>const b=document.querySelector("main");const o=()=>{b.style.setProperty("--u",Math.min(innerWidth,innerHeight)/100+"px");b.dataset.orientation=innerWidth>=innerHeight?"mendatar":"tegak"};o();addEventListener("resize",o)</script></body></html>`);
+}
+
+describe("the ranking slide", () => {
+  it("stands the first three on a podium and lists everyone beside it", () => {
+    const { container } = board(sampleRank(40));
+    const podium = within(screen.getByRole("list", { name: "Tiga teratas" }));
+    expect(podium.getAllByRole("listitem")).toHaveLength(3);
+    expect(podium.getAllByRole("listitem").map(item => item.getAttribute("data-slot"))).toEqual(["tengah", "kiri", "kanan"]);
+    expect(podium.getByText(/^Peringkat 1:/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Peringkat peserta" })).toBeTruthy();
+    expect(screen.getByText("40 peserta")).toBeTruthy();
+    // A crown over the first only.
+    expect(container.querySelectorAll("[class*=podCrown]")).toHaveLength(1);
+    expect(screen.getByRole("complementary", { name: "Semua peringkat" })).toBeTruthy();
+    keep("peringkat", container);
+  });
+
+  it("scrolls a long list by itself, slowly, drawn twice so its end meets its start, the copy hidden from readers", () => {
+    const { container } = board(sampleRank(40));
+    const view = container.querySelector("[class*=rankView]") as HTMLElement;
+    expect(view.hasAttribute("data-scroll")).toBe(true);
+    const lists = view.querySelectorAll("ol");
+    expect(lists).toHaveLength(2);
+    expect(lists[0].querySelectorAll("li")).toHaveLength(40);
+    expect(lists[1].getAttribute("aria-hidden")).toBe("true");
+    expect((view.firstElementChild as HTMLElement).style.animationDuration).toBe("104s");
+  });
+
+  it("keeps a short list still and once", () => {
+    const { container } = board(sampleRank(8));
+    const view = container.querySelector("[class*=rankView]") as HTMLElement;
+    expect(view.hasAttribute("data-scroll")).toBe(false);
+    expect(view.querySelectorAll("ol")).toHaveLength(1);
+    expect((view.firstElementChild as HTMLElement).style.animationDuration).toBe("");
+  });
+
+  it("says so when nobody has points yet", () => {
+    board(sampleRank(0));
+    expect(screen.getByText("Belum ada yang punya poin.")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Tiga teratas" })).toBeNull();
+  });
+
+  it("writes the same board for a TV standing up", () => {
+    const { container } = board(sampleRank(40), "tegak");
+    expect(container.querySelector("main")?.getAttribute("data-orientation")).toBe("tegak");
+    keep("peringkat-tegak", container);
+  });
+});
