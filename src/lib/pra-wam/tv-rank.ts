@@ -1,8 +1,8 @@
 /*
  * Peringkat on the TV (2 Dec 2026, asked by the owner): the race of WLM (Werkudara Life Mode) as a
  * board of two columns on a TV lying down: the podium of the first three on the left (three fifths),
- * and all the rest on the right (two fifths) as a list that scrolls by itself, slowly; last month's
- * champion, the one defending the title, stands at the head of the board. It wears WLM's own look
+ * and all the rest on the right (two fifths) as a list that scrolls by itself, slowly, under the card of
+ * last month's champion, the one defending the title. The head says only what it is. It wears WLM's own look
  * (ink, volt, gold, the condensed scoreboard numbers). This file is the pure part: the shapes, who
  * stands on the podium and how long the list takes to pass. What the TV shows of a person is what
  * the app shows everyone: the nama panggilan, the department, the points and the profile photo (a
@@ -14,8 +14,8 @@ export type TvRankRow = { rank: number; name: string; department: string; points
 /** Last month's champion, who defends the title: `month` is that month's name ("November"). */
 export type TvRankChampion = { name: string; department: string; points: number; photo?: string | null; month: string };
 export type TvRank = {
-  /** The board's name ("Peringkat"), the race ("Balapan Desember"), the time it has left ("Sisa 12 hari") and this month's prize. */
-  title: string; race: string; left: string; prize: string | null;
+  /** The board's name ("Peringkat"), the race ("Balapan Desember") and the time it has left ("Sisa 12 hari"): all the head says. */
+  title: string; race: string; left: string;
   champion: TvRankChampion | null;
   /** Everyone ranked, best first; equal points share a place (1, 2, 2, 4). */
   rows: TvRankRow[];
@@ -43,7 +43,7 @@ export function podiumOf(rows: readonly TvRankRow[]): TvPodiumPlace[] {
 }
 
 /** The list beside the podium: how many rows fit before it must scroll, and how long a row takes to pass. */
-export const TV_RANK = { fit: 9, secondsPerRow: 2.6, leastSeconds: 30 } as const;
+export const TV_RANK = { fit: 7, secondsPerRow: 2.6, leastSeconds: 30 } as const;
 /** Whether the list has more rows than the panel holds, and so scrolls. */
 export const rankScrolls = (rows: readonly unknown[]) => rows.length > TV_RANK.fit;
 /** How long the whole list takes to go by once, in seconds: slow enough to read each row. */

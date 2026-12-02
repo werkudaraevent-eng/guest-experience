@@ -29,7 +29,7 @@ export function sampleRank(count = 40): TvRank {
     };
   });
   return {
-    title: "Peringkat", race: "Balapan Desember", left: "Sisa 29 hari", prize: "Voucher belanja Rp1.000.000", rows,
+    title: "Peringkat", race: "Balapan Desember", left: "Sisa 29 hari", rows,
     champion: { name: "Wulan R.", department: "SM", points: 7480, photo: samplePortrait(41), month: "November" },
   };
 }

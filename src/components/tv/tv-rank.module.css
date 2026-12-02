@@ -26,31 +26,28 @@
 .stage::before { content: ""; position: absolute; z-index: -1; inset: calc(-3.4 * var(--u)) calc(-2 * var(--u)) calc(-3.4 * var(--u)) calc(-5 * var(--u));
   background: radial-gradient(46% 34% at 50% 58%, rgba(244, 197, 66, .24), transparent 72%), repeating-conic-gradient(from 0deg at 50% 58%, rgba(255, 255, 255, .045) 0 4deg, transparent 4deg 14deg);
   -webkit-mask-image: radial-gradient(64% 56% at 50% 58%, #000 25%, transparent 78%); mask-image: radial-gradient(64% 56% at 50% 58%, #000 25%, transparent 78%); }
-.rkHead { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(3 * var(--u)); }
-.rkHeadText { display: grid; gap: calc(.9 * var(--u)); min-width: 0; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1.2 * var(--u)); margin: 0; }
+.rkHead { display: grid; gap: calc(.9 * var(--u)); min-width: 0; }
+.rkTop { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1.8 * var(--u)); margin: 0; }
 .wlm { padding: calc(.3 * var(--u)) calc(1.2 * var(--u)); border-radius: calc(.8 * var(--u)); background: var(--volt); color: var(--on-volt); font-family: var(--font-num); font-size: calc(2.6 * var(--u)); font-weight: 700; letter-spacing: .08em; line-height: 1.2; }
 .race { display: inline-flex; align-items: center; gap: calc(.8 * var(--u)); color: var(--on-ink-2); font-size: calc(2.2 * var(--u)); font-weight: 700; }
-.race svg, .prize svg, .rkChip svg { flex: none; width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); }
+.race svg, .rkChip svg { flex: none; width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); }
 .race svg { color: var(--volt); }
 .rkChip { display: inline-flex; align-items: center; gap: calc(.6 * var(--u)); padding: calc(.5 * var(--u)) calc(1.4 * var(--u)); border-radius: 999px; background: var(--ink-2); color: var(--on-ink); font-size: calc(2 * var(--u)); font-weight: 600; white-space: nowrap; }
 .rkTitle { margin: 0; color: var(--on-ink); font-size: calc(6.4 * var(--u)); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; }
-.rkMeta { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1.2 * var(--u)); margin: 0; }
-.count { color: var(--on-ink-3); font-size: calc(2.2 * var(--u)); font-weight: 600; }
-.prize { display: inline-flex; align-items: center; gap: calc(.8 * var(--u)); padding: calc(.5 * var(--u)) calc(1.4 * var(--u)); border-radius: calc(1.2 * var(--u)); background: var(--ink-2); color: var(--on-ink-2); font-size: calc(2.1 * var(--u)); }
-.prize svg { color: var(--gold-ink); }
-.prize b { color: var(--on-ink); }
 .empty { margin: auto; color: var(--on-ink-3); font-size: calc(3 * var(--u)); }
 
-/* The champion who defends the title: last month's, with the crown, their photo, their points. */
-.champion { position: relative; display: flex; flex: none; align-items: center; gap: calc(1.6 * var(--u)); max-width: 52%; margin-top: calc(1 * var(--u)); padding: calc(1.4 * var(--u)) calc(2.2 * var(--u)) calc(1.4 * var(--u)) calc(1.6 * var(--u)); border: 1px solid rgba(244, 197, 66, .4); border-radius: calc(2 * var(--u)); background: rgba(244, 197, 66, .1); }
-.championMark { position: absolute; top: calc(-1.8 * var(--u)); left: calc(1.6 * var(--u)); display: grid; width: calc(3.6 * var(--u)); height: calc(3.6 * var(--u)); place-items: center; border-radius: calc(1.1 * var(--u)); background: var(--gold-ink); color: var(--on-volt); }
+/* The right column: last month's champion who defends the title, over the list of everyone. */
+.rkSide { display: flex; flex-direction: column; gap: calc(3 * var(--u)); min-width: 0; min-height: 0; }
+.champion { position: relative; display: flex; flex: none; align-items: center; gap: calc(1.8 * var(--u)); padding: calc(1.6 * var(--u)) calc(2.4 * var(--u)) calc(1.6 * var(--u)) calc(2 * var(--u)); border: 1px solid rgba(244, 197, 66, .4); border-radius: calc(2.4 * var(--u)); background: rgba(244, 197, 66, .1); }
+.championMark { position: absolute; top: calc(-1.8 * var(--u)); left: calc(2 * var(--u)); display: grid; width: calc(3.6 * var(--u)); height: calc(3.6 * var(--u)); place-items: center; border-radius: calc(1.1 * var(--u)); background: var(--gold-ink); color: var(--on-volt); }
 .championMark svg { width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); }
 .championAvatar { width: calc(9 * var(--u)); height: calc(9 * var(--u)); font-size: calc(3.2 * var(--u)); box-shadow: 0 0 0 calc(.3 * var(--u)) var(--ink), 0 0 0 calc(.6 * var(--u)) var(--gold-ink); }
-.championText { display: grid; min-width: 0; gap: calc(.2 * var(--u)); }
+.championText { display: grid; flex: 1; min-width: 0; gap: calc(.2 * var(--u)); }
 .championText small { color: var(--gold-ink); font-size: calc(1.8 * var(--u)); font-weight: 700; letter-spacing: .02em; }
 .championText b { overflow: hidden; color: var(--on-ink); font-size: calc(3.2 * var(--u)); font-weight: 800; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
 .championText span { color: var(--on-ink-2); font-size: calc(2 * var(--u)); font-weight: 600; }
+.championPts { flex: none; color: var(--gold-ink); font-family: var(--font-num); font-size: calc(5 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.championPts small { color: var(--on-ink-2); font-family: var(--font); font-size: calc(1.9 * var(--u)); font-weight: 600; }
 
 /* A round photo, or the initials when there is none. */
 .rkAvatar { display: grid; flex: none; place-items: center; overflow: hidden; border-radius: 999px; background: var(--ink-2); color: var(--on-ink); font-weight: 700; }
@@ -88,8 +85,9 @@
 @media (prefers-reduced-motion: reduce) { .pod, .podBase, .podCrown { animation: none; } }
 
 /* Everyone: a panel with a list that goes by from bottom to top, slowly, its top and bottom fading out; the list is there twice so its end meets its start. */
-.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--ink-line); border-radius: calc(2.4 * var(--u)); background: var(--ink-2); }
-.panelTitle { margin: 0; padding: calc(2 * var(--u)) calc(2.6 * var(--u)) calc(1.4 * var(--u)); border-bottom: 1px solid var(--ink-line); color: var(--on-ink); font-size: calc(2.6 * var(--u)); font-weight: 700; }
+.panel { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--ink-line); border-radius: calc(2.4 * var(--u)); background: var(--ink-2); }
+.panelTitle { display: flex; align-items: baseline; justify-content: space-between; gap: calc(1.4 * var(--u)); margin: 0; padding: calc(2 * var(--u)) calc(2.6 * var(--u)) calc(1.4 * var(--u)); border-bottom: 1px solid var(--ink-line); color: var(--on-ink); font-size: calc(2.6 * var(--u)); font-weight: 700; }
+.panelTitle span { color: var(--on-ink-3); font-size: calc(2 * var(--u)); font-weight: 600; }
 .view { flex: 1; min-height: 0; overflow: hidden; }
 .view[data-scroll] { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%); }
 .rkTrack { will-change: transform; }
@@ -107,11 +105,9 @@
 .pts { color: var(--on-ink); font-family: var(--font-num); font-size: calc(3.6 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; }
 @keyframes rankPass { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 
-/* A TV standing up: the head and the podium on top, the list under them. */
+/* A TV standing up: the head and the podium on top, the champion and the list under them. */
 [data-orientation="tegak"] .rank { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: calc(3 * var(--u)); padding: calc(4 * var(--u)); }
-[data-orientation="tegak"] .stage::before { inset: calc(-4 * var(--u)); background-position: 0 0; }
-[data-orientation="tegak"] .rkHead { flex-direction: column; gap: calc(1.6 * var(--u)); }
-[data-orientation="tegak"] .champion { max-width: none; width: 100%; box-sizing: border-box; margin-top: calc(1.4 * var(--u)); }
+[data-orientation="tegak"] .stage::before { inset: calc(-4 * var(--u)); }
 [data-orientation="tegak"] .podium { flex: none; padding-top: calc(7 * var(--u)); margin-top: calc(2 * var(--u)); }
 [data-orientation="tegak"] .podAvatar { width: calc(14 * var(--u)); height: calc(14 * var(--u)); font-size: calc(5 * var(--u)); }
 [data-orientation="tegak"] .pod[data-slot="tengah"] .podAvatar { width: calc(18 * var(--u)); height: calc(18 * var(--u)); font-size: calc(6.4 * var(--u)); }

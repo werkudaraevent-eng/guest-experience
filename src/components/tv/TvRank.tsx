@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Crown, Flag, Gift, Timer } from "lucide-react";
+import { Crown, Flag, Timer } from "lucide-react";
 import { initialsOf, podiumOf, pointsLabel, rankPassSeconds, rankScrolls, type TvRank, type TvRankRow } from "@/lib/pra-wam/tv-rank";
 import tv from "./tv.module.css";
 import css from "./tv-rank.module.css";
@@ -7,8 +7,8 @@ import css from "./tv-rank.module.css";
 /**
  * The race of WLM as a slide (2 Dec 2026), in WLM's own look: ink, volt and gold, the condensed
  * scoreboard numbers. The podium of the first three stands on the left, three fifths of the screen,
- * under a gold light; at the head of it the race, the days it has left, the prize and last month's
- * champion who defends the title. Everyone is on the right as a list that scrolls by itself, slowly.
+ * under a gold light, with only a short head: the race and the days it has left. On the right,
+ * last month's champion who defends the title, and under them everyone as a list that scrolls by itself, slowly.
  * On a TV standing up the podium is on top and the list under it. Each person has their profile
  * photo, or their initials. The podium comes in once, calmly: the bases rise in turn from the third
  * to the first and the crown floats a few pixels; nothing else moves but the list.
@@ -19,27 +19,12 @@ export function RankSlide({ rank }: { rank: TvRank }) {
   return <section className={`${tv.slide} ${css.rank}`} aria-label={rank.title}>
     <div className={css.stage}>
       <header className={css.rkHead}>
-        <div className={css.rkHeadText}>
-          <p className={css.top}>
-            <span className={css.wlm}>WLM</span>
-            <span className={css.race}><Flag aria-hidden="true" />{rank.race}</span>
-            {rank.left && <span className={css.rkChip}><Timer aria-hidden="true" />{rank.left}</span>}
-          </p>
-          <h1 className={css.rkTitle}>{rank.title}</h1>
-          <p className={css.rkMeta}>
-            <span className={css.count}>{rank.rows.length} peserta</span>
-            {rank.prize && <span className={css.prize}><Gift aria-hidden="true" /><span>Hadiah: <b>{rank.prize}</b></span></span>}
-          </p>
-        </div>
-        {rank.champion && <aside className={css.champion} aria-label="Juara bertahan">
-          <span className={css.championMark}><Crown aria-hidden="true" /></span>
-          <Avatar name={rank.champion.name} photo={rank.champion.photo} className={css.championAvatar} />
-          <span className={css.championText}>
-            <small>Juara bertahan · {rank.champion.month}</small>
-            <b>{rank.champion.name}</b>
-            <span>{[rank.champion.department, `${pointsLabel(rank.champion.points)} poin`].filter(Boolean).join(" · ")}</span>
-          </span>
-        </aside>}
+        <p className={css.rkTop}>
+          <span className={css.wlm}>WLM</span>
+          <span className={css.race}><Flag aria-hidden="true" />{rank.race}</span>
+          {rank.left && <span className={css.rkChip}><Timer aria-hidden="true" />{rank.left}</span>}
+        </p>
+        <h1 className={css.rkTitle}>{rank.title}</h1>
       </header>
 
       {podium.length === 0 ? <p className={css.empty}>Belum ada yang mendapat poin bulan ini.</p>
@@ -59,16 +44,29 @@ export function RankSlide({ rank }: { rank: TvRank }) {
         </ol>}
     </div>
 
-    <aside className={css.panel} aria-label="Semua peringkat">
-      <h2 className={css.panelTitle}>Semua peringkat</h2>
-      <div className={css.view} data-scroll={scrolls || undefined}>
-        <div className={css.rkTrack} style={scrolls ? { animationDuration: `${rankPassSeconds(rank.rows.length)}s` } : undefined}>
-          <RankList rows={rank.rows} />
-          {/* The list twice, so its end meets its start and nothing jumps; the copy is for the eyes only. */}
-          {scrolls && <RankList rows={rank.rows} copy />}
+    <div className={css.rkSide}>
+      {rank.champion && <aside className={css.champion} aria-label="Juara bertahan">
+        <span className={css.championMark}><Crown aria-hidden="true" /></span>
+        <Avatar name={rank.champion.name} photo={rank.champion.photo} className={css.championAvatar} />
+        <span className={css.championText}>
+          <small>Juara bertahan</small>
+          <b>{rank.champion.name}</b>
+          <span>{[rank.champion.department, `Juara ${rank.champion.month}`].filter(Boolean).join(" · ")}</span>
+        </span>
+        <span className={css.championPts}>{pointsLabel(rank.champion.points)}<small> poin</small></span>
+      </aside>}
+
+      <aside className={css.panel} aria-label="Semua peringkat">
+        <h2 className={css.panelTitle}>Semua peringkat<span>{rank.rows.length} peserta</span></h2>
+        <div className={css.view} data-scroll={scrolls || undefined}>
+          <div className={css.rkTrack} style={scrolls ? { animationDuration: `${rankPassSeconds(rank.rows.length)}s` } : undefined}>
+            <RankList rows={rank.rows} />
+            {/* The list twice, so its end meets its start and nothing jumps; the copy is for the eyes only. */}
+            {scrolls && <RankList rows={rank.rows} copy />}
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </div>
   </section>;
 }
 

@@ -30,28 +30,39 @@ describe("the ranking slide", () => {
     expect(podium.getAllByRole("listitem").map(item => item.getAttribute("data-slot"))).toEqual(["tengah", "kiri", "kanan"]);
     expect(podium.getByText(/^Peringkat 1:/)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Peringkat" })).toBeTruthy();
-    expect(screen.getByText("40 peserta")).toBeTruthy();
     // A crown over the first only.
     expect(container.querySelectorAll("[class*=podCrown]")).toHaveLength(1);
     expect(screen.getByRole("complementary", { name: "Semua peringkat" })).toBeTruthy();
     keep("peringkat", container);
   });
 
-  it("says the race, the time it has left and the prize, as WLM does", () => {
-    board(sampleRank(40));
+  it("keeps the head short: WLM, the race and the days left, and the title; no prize, no count", () => {
+    const { container } = board(sampleRank(40));
+    expect(screen.getByText("WLM")).toBeTruthy();
     expect(screen.getByText("Balapan Desember")).toBeTruthy();
     expect(screen.getByText("Sisa 29 hari")).toBeTruthy();
-    expect(screen.getByText("Voucher belanja Rp1.000.000")).toBeTruthy();
-    expect(screen.getByText("WLM")).toBeTruthy();
+    expect(container.textContent).not.toContain("Hadiah");
+    // How many people there are is said once, on the list's own title.
+    expect(within(screen.getByRole("complementary", { name: "Semua peringkat" })).getByText("40 peserta")).toBeTruthy();
+    expect(screen.getAllByText("40 peserta")).toHaveLength(1);
   });
 
   it("shows last month's champion, who defends the title, with their photo", () => {
     const { container } = board(sampleRank(40));
     const champion = within(screen.getByRole("complementary", { name: "Juara bertahan" }));
-    expect(champion.getByText("Juara bertahan · November")).toBeTruthy();
+    expect(champion.getByText("Juara bertahan")).toBeTruthy();
     expect(champion.getByText("Wulan R.")).toBeTruthy();
-    expect(champion.getByText("SM · 7.480 poin")).toBeTruthy();
+    expect(champion.getByText("SM · Juara November")).toBeTruthy();
+    expect(champion.getByText("7.480")).toBeTruthy();
     expect(container.querySelector("aside[aria-label='Juara bertahan'] img")?.getAttribute("src")).toContain("data:image/svg+xml");
+  });
+
+  it("stands the champion in the right column, over the list of everyone", () => {
+    board(sampleRank(40));
+    const champion = screen.getByRole("complementary", { name: "Juara bertahan" });
+    const list = screen.getByRole("complementary", { name: "Semua peringkat" });
+    expect(champion.parentElement).toBe(list.parentElement);
+    expect(champion.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("leaves the champion out when nobody won last month", () => {
@@ -91,7 +102,7 @@ describe("the ranking slide", () => {
   });
 
   it("keeps a short list still and once", () => {
-    const { container } = board(sampleRank(8));
+    const { container } = board(sampleRank(7));
     const view = container.querySelector("[class*=_view_]") as HTMLElement;
     expect(view.hasAttribute("data-scroll")).toBe(false);
     expect(view.querySelectorAll("ol")).toHaveLength(1);
