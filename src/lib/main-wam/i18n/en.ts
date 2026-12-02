@@ -1,6 +1,7 @@
 import { enCeklis } from "./en/ceklis";
 import { enCommon } from "./en/common";
 import { enDemo } from "./en/demo";
+import { enKarbonPanduan } from "./en/karbon-panduan";
 import { enKuis } from "./en/kuis";
 import { enModul } from "./en/modul";
 import { enMisi } from "./en/misi";
@@ -19,4 +20,4 @@ import type { MessageKey } from "./id";
  * Group; Check in; Mosaic; Silent Meeting; Awarding. Texts that admins write (session titles,
  * announcements, guides) are never in here.
  */
-export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet };
+export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enKarbonPanduan };

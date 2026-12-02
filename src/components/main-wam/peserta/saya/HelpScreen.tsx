@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, House, Images, MessageCircle } from "lucide-react";
+import { CalendarDays, House, Images, Leaf, MessageCircle } from "lucide-react";
 import type { MessageKey } from "@/lib/main-wam/i18n";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
 import { useT } from "@/components/main-wam/i18n";
+import { CARBON_GUIDE_SLUG } from "@/lib/main-wam/peserta/carbon-training";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
 import { mainWamPath } from "@/lib/routes";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
@@ -24,7 +25,7 @@ const questions = [
  * Bantuan (a page of its own under Saya, not a sheet): a short how-to, a few common questions and
  * the panitia contact. The contact opens "Hubungi panitia" in a sheet, as elsewhere in the app.
  */
-export function HelpScreen({ help }: { help: Contact | null }) {
+export function HelpScreen({ help, karbon = false }: { help: Contact | null; /** Module Jejak karbon is on: one line points to its training in Panduan (KONTRAK 44). */ karbon?: boolean }) {
   const t = useT();
   const [calling, setCalling] = useState(false);
   return <ScreenContent>
@@ -35,6 +36,7 @@ export function HelpScreen({ help }: { help: Contact | null }) {
           <li><IconBox icon={<House />} />{t("peserta.help.howHome")}</li>
           <li><IconBox icon={<CalendarDays />} />{t("peserta.help.howAgenda")}</li>
           <li><IconBox icon={<Images />} />{t("peserta.help.howMoments")}</li>
+          {karbon && <li><IconBox icon={<Leaf />} tone="emisi" /><span>{t("karbonGuide.help.line")} <TextLink href={mainWamPath.guide(CARBON_GUIDE_SLUG)} chevron>{t("karbonGuide.help.open")}</TextLink></span></li>}
         </ul>
       </Card>
     </ScreenSection>

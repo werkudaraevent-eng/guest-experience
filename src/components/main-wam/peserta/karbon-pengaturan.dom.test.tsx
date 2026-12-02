@@ -162,7 +162,11 @@ describe("Jejak karbon: halaman", () => {
     const { container } = render(<CarbonScreen model={model()} howOpen />);
     expect(container.querySelectorAll("form").length).toBe(1);
     expect(container.textContent).not.toMatch(/bayar|donasi/i);
-    for (const link of container.querySelectorAll("a[href]")) { expect(link.getAttribute("href")).toMatch(/^https:/); expect(link.getAttribute("rel")).toContain("noopener"); }
+    // The one internal link is the small "Panduan Jejak karbon" (KONTRAK 44); every other link is a source, outside, opened safely.
+    for (const link of container.querySelectorAll("a[href]")) {
+      if (link.getAttribute("href") === mainWamPath.guide("jejak-karbon")) continue;
+      expect(link.getAttribute("href")).toMatch(/^https:/); expect(link.getAttribute("rel")).toContain("noopener");
+    }
     expect(container.textContent).toMatch(/tanpa penebusan, pohon, atau kontribusi/);
     expect((container.textContent?.match(/penebusan|pohon|kontribusi/gi) ?? []).length).toBe(3);
   });

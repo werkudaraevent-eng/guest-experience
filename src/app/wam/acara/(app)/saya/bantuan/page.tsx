@@ -10,5 +10,5 @@ export const metadata = { title: "Bantuan · WAM", robots: { index: false } };
 export default async function HelpPage() {
   const context = await requireMainWamPage(mainWamPath.help);
   const { help } = await loadMe(context);
-  return <HelpScreen help={help} />;
+  return <HelpScreen help={help} karbon={context.settings.modules.karbon} />;
 }

@@ -129,3 +129,6 @@
 .sheetLabel { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
 .refs { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .refs a { color: var(--mw-primary); text-decoration: underline; }
+
+/* The small "Panduan" link under the green card (KONTRAK 44), tucked close to it. */
+.guideLink { display: flex; justify-content: flex-start; margin-top: calc(var(--mw-space-12) * -1); }

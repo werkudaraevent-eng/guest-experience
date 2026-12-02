@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import { CarbonGuideScreen } from "@/components/main-wam/peserta/panduan/CarbonGuide";
 import { GuideScreen } from "@/components/main-wam/peserta/panduan/GuideScreen";
+import { CARBON_GUIDE_SLUG } from "@/lib/main-wam/peserta/carbon-training";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { loadGuide } from "@/lib/server/main-wam/peserta/saya";
@@ -11,6 +13,8 @@ export const metadata = { title: "Panduan · WAM", robots: { index: false } };
 export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { settings } = await requireMainWamPage(mainWamPath.guide(slug));
+  // The built-in training topic (KONTRAK 44) while Jejak karbon is on; otherwise the slug is an ordinary guide's.
+  if (slug === CARBON_GUIDE_SLUG && settings.modules.karbon) return <CarbonGuideScreen />;
   const guide = await loadGuide(slug);
   if (!guide) notFound();
   const hotel = guide.kind === "hotel" ? { name: settings.event.hotel.trim(), address: settings.event.address.trim() } : null;

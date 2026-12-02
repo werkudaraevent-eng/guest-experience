@@ -1,0 +1,69 @@
+/* Pelatihan Jejak karbon (KONTRAK 44): the guide's screens. Tokens only; text wraps and is never cut; the green card and the catalogue rows reuse karbon.module.css. */
+
+.head { scroll-margin-top: var(--mw-space-8); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-8); }
+.progress { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
+.part { margin: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+.step { display: flex; flex-direction: column; gap: var(--mw-space-16); min-width: 0; scroll-margin-top: var(--mw-space-16); }
+.title { margin: 0; font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.title:focus { outline: none; }
+.text { margin: 0; font: var(--mw-type-body-long); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.muted { color: var(--mw-text-2); }
+.small { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.block { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
+.subhead { margin: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+/* A list of short lines, each with a small icon in a round box. */
+.points { display: flex; flex-direction: column; gap: var(--mw-space-12); margin: 0; padding: 0; list-style: none; }
+.point { display: flex; align-items: flex-start; gap: var(--mw-space-12); font: var(--mw-type-body); color: var(--mw-text-1); }
+.point > span:last-child { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.point strong { display: block; font: var(--mw-type-body-strong); }
+.pointIcon { flex: none; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: var(--mw-radius-full); background: var(--mw-emisi-container); color: var(--mw-on-emisi-container); }
+.pointIcon > svg { width: 18px; height: 18px; }
+
+/* Numbered steps. */
+.steps { display: flex; flex-direction: column; gap: var(--mw-space-12); margin: 0; padding: 0; list-style: none; counter-reset: karbonStep; }
+.steps > li { display: flex; align-items: flex-start; gap: var(--mw-space-12); counter-increment: karbonStep; font: var(--mw-type-body); color: var(--mw-text-1); }
+.steps > li::before { content: counter(karbonStep); flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: var(--mw-radius-full); background: var(--mw-primary-container); color: var(--mw-on-primary-container); font: var(--mw-type-caption-strong); }
+.steps > li > span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* One calculation: icon, name and its line on the left, the kilograms on the right (below the text when narrow). */
+.calcs { display: flex; flex-direction: column; margin: 0; padding: 0 var(--mw-space-16); list-style: none; border-radius: var(--mw-radius-20); background: var(--mw-surface); border: 1px solid var(--mw-outline); box-shadow: var(--mw-elev-card); }
+.calc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-8) var(--mw-space-12); padding: var(--mw-space-12) 0; }
+.calc + .calc { border-top: 1px solid var(--mw-outline); }
+.calcIcon { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--mw-radius-full); background: var(--mw-primary-container); color: var(--mw-primary); }
+.calcIcon > svg { width: 16px; height: 16px; }
+.calcText { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.calcName { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--mw-space-8); font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.calcLine { font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.calcKg { flex: none; margin-left: auto; font: 800 20px/24px var(--mw-font-condensed); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: var(--mw-emisi-accent); }
+.lock { display: inline-flex; align-items: center; gap: 4px; font: var(--mw-type-caption); color: var(--mw-text-2); }
+.lock > svg { flex: none; width: 12px; height: 12px; }
+
+/* The example card (a picture of the green card). */
+.sample { position: relative; }
+.sampleTag { align-self: flex-start; }
+.legendRows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font: var(--mw-type-caption); }
+.legendRows li { overflow-wrap: anywhere; }
+
+.callout { display: flex; flex-direction: column; gap: var(--mw-space-8); padding: var(--mw-space-16); border-radius: var(--mw-radius-20); background: var(--mw-emisi-container); color: var(--mw-on-emisi-container); }
+.callout h3 { margin: 0; font: var(--mw-type-body-strong); }
+.callout p { margin: 0; font: var(--mw-type-body); overflow-wrap: anywhere; }
+
+/* Disclosure (questions and the check): the button is the whole row. */
+.reveals { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-radius: var(--mw-radius-20); background: var(--mw-surface); border: 1px solid var(--mw-outline); box-shadow: var(--mw-elev-card); overflow: hidden; }
+.reveal + .reveal { border-top: 1px solid var(--mw-outline); }
+.revealRow { display: flex; align-items: center; gap: var(--mw-space-12); width: 100%; min-height: 56px; padding: var(--mw-space-12) var(--mw-space-16); border: 0; background: none; color: var(--mw-text-1); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.revealText { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.revealQ { font: var(--mw-type-body-strong); overflow-wrap: anywhere; }
+.revealHint { font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.revealChevron { flex: none; width: 20px; height: 20px; color: var(--mw-text-3); transition: transform var(--mw-motion-base); }
+.revealChevron[data-open] { transform: rotate(180deg); }
+.revealA { margin: 0; padding: 0 var(--mw-space-16) var(--mw-space-16); font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.revealA[hidden] { display: none; }
+
+/* Previous / next. */
+.nav { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
+.nav > * { flex: 1 1 140px; }
+
+@media (prefers-reduced-motion: reduce) { .revealChevron { transition: none; } }

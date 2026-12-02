@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
  * ?kecil=1 (a small event, kilograms), ?tagihan=1 (the hotel's bills are in), ?cara=1 (Katalog emisi open, which opens
  * Detail keseluruhan), ?detail=1 (Detail keseluruhan open), ?saya=belum (nothing to count for the person yet, the
  * event's numbers there), ?tiket=belum (the person's ticket and room not listed: counted as assumed), ?tanpa=1 (a person
- * with no room, as the average). Always marked "Contoh"; nothing is saved.
+ * with no room, as the average), ?tur=1..4 (the first-time tour at that stop, KONTRAK 44; the stops whose part is not on the screen are
+ * left out, so with ?saya=belum only "Panduan lengkap di sini" is left). Always marked "Contoh"; nothing is saved.
  */
 export default async function PreviewCarbon({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -37,6 +38,6 @@ export default async function PreviewCarbon({ searchParams }: { searchParams: Pr
   const answer = params.isi === "sendiri" ? sampleCarbonOwnAnswer : params.isi === "1" ? sampleCarbonAnswer : null;
   const model = sampleCarbonModel({ data, overall, answer, open: params.tutup !== "1", storage: params.simpan === "menunggu" ? "waiting" : "ok", now: now.toISOString() });
   return <Frame path={path} now={now} lang={lang}>
-    <CarbonScreen model={model} howOpen={params.cara === "1"} overallOpen={params.detail === "1"} initialSheet={params.sendiri === "1"} sample />
+    <CarbonScreen model={model} howOpen={params.cara === "1"} overallOpen={params.detail === "1"} initialSheet={params.sendiri === "1"} sample tour={params.tur ? Math.max(0, (Number(params.tur) || 1) - 1) : "off"} />
   </Frame>;
 }

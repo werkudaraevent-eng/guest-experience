@@ -1,0 +1,19 @@
+/* Tur Jejak karbon (KONTRAK 44): a coach card stuck to the bottom of the screen (it never covers the form for good: it sits in the
+   page's own flow at the end and the page scrolls under it), and a ring round the part it talks about. Tokens only. */
+
+.target { border-radius: var(--mw-radius-28); scroll-margin-top: calc(var(--mw-topbar-h) + var(--mw-safe-top) + var(--mw-space-12)); }
+.target[data-tour-on] { box-shadow: 0 0 0 3px var(--mw-bg), 0 0 0 5px var(--mw-primary); transition: box-shadow var(--mw-motion-base); }
+
+.card {
+  position: sticky; bottom: calc(var(--mw-space-8) + var(--mw-safe-bottom)); z-index: 6; display: flex; flex-direction: column; gap: var(--mw-space-8);
+  margin: 0 var(--mw-space-16); padding: var(--mw-space-16); border-radius: var(--mw-radius-22);
+  background: var(--mw-surface-raised, var(--mw-surface)); color: var(--mw-text-1); border: 1px solid var(--mw-outline-strong, var(--mw-outline)); box-shadow: var(--mw-elev-3, var(--mw-elev-2));
+}
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-8); }
+.count { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-emisi-accent); overflow-wrap: anywhere; }
+.title { margin: 0; font: var(--mw-type-card); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.title:focus { outline: none; }
+.text { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--mw-space-8); margin-top: var(--mw-space-4); }
+
+@media (prefers-reduced-motion: reduce) { .target[data-tour-on] { transition: none; } }

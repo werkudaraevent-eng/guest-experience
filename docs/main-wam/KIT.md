@@ -408,6 +408,16 @@ Sheet pilih sesi (contoh di galeri):
   `face-tablet-css.test.ts` (tata letak), `lib/main-wam/panitia/face-tablet.test.ts` (aturan pencocokan), `lib/server/main-wam/panitia/face-tablet.test.ts`
   (server) dan `access.test.ts` (gate). Pratinjau dengan kamera dan wajah palsu: `/dev-preview/wam2026/panitia?layar=k05t` (`&varian=…`, lihat KONTRAK §9 #39).
 
+### Tur pertama (kartu pelatih) dan topik pelatihan
+
+Pola dari Jejak karbon (KONTRAK 44), untuk layar lain yang butuh pengenalan singkat: **kartu pelatih** (`karbon/CarbonTour.tsx`, `tour.module.css`) menempel
+di bawah isi layar (`position: sticky`, seperti ActionBar, di aliran halaman sehingga tidak menutupi bagian akhir), bukan tirai atau dialog: layar tetap bisa dipakai.
+Bagian yang dibahas diberi `data-tour="..."` dan kelas `tourTarget`; cincinnya dua lapis token (`--mw-bg` lalu `--mw-primary`), tanpa warna literal.
+Satu pemberhentian = judul (h2, menerima fokus), satu kalimat, `Lewati tur` dan `Berikutnya`/`Selesai`; Esc di kartu melewati; pemberhentian yang bagiannya tidak
+ada dilewati. Tanda "sudah dilihat" di `localStorage` (`tour-state.ts`, cadangan di memori). Panduan bertahap (`panduan/CarbonGuide.tsx`): satu gagasan per layar,
+`SegmentDots` + "Bagian n dari m", Sebelumnya/Berikutnya, `Sheet` "Semua bagian", daftar tanya-jawab dan cek pemahaman sebagai tombol `aria-expanded`. Angka di panduan
+tidak pernah diketik di teks: dihitung dari fungsi hitung yang sama dan masuk sebagai `{variabel}`.
+
 ## 5. Tes
 
 - `colors.test.ts`: tanpa warna literal, blok Gelap = blok Sistem, kontras teks di kedua mode.

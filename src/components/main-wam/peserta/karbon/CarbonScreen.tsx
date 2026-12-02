@@ -1,17 +1,19 @@
 "use client";
 
 import { useId, useState } from "react";
-import { BedDouble, Bus, Car, ChevronDown, Droplet, Flame, Footprints, Globe2, Info, Laptop, Leaf, Lightbulb, Smartphone, TrainFront, Trash2, Utensils, Zap, Bike, CupSoda, type LucideIcon } from "lucide-react";
+import { BedDouble, BookOpen, Bus, Car, ChevronDown, Droplet, Flame, Footprints, Globe2, Info, Laptop, Leaf, Lightbulb, Smartphone, TrainFront, Trash2, Utensils, Zap, Bike, CupSoda, type LucideIcon } from "lucide-react";
 import { carbonCatalog, type CarbonSourceView, type CatalogKey } from "@/lib/main-wam/peserta/carbon";
 import { answerOfDraft, carbonPageFromModel, draftOf, draftProblems, sameDraft, type CarbonDraft, type CarbonPageModel, type CarbonPageView } from "@/lib/main-wam/peserta/carbon-saya";
+import { CARBON_GUIDE_SLUG } from "@/lib/main-wam/peserta/carbon-training";
 import { CARBON_REFERENCES, type CarbonTravel } from "@/lib/pra-wam/carbon";
-import { mainWamApi } from "@/lib/routes";
+import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
-import { Card, EmptyState, EyebrowLabel, IconBox, Pill, useToast } from "@/components/main-wam/ui";
+import { Card, EmptyState, EyebrowLabel, IconBox, Pill, TextLink, useToast } from "@/components/main-wam/ui";
 import { CarbonBar, swatchClass } from "./CarbonBar";
 import { CarbonForm } from "./CarbonForm";
+import { CarbonTour, tourTarget } from "./CarbonTour";
 import css from "./karbon.module.css";
 
 const CATALOG_ICON: Record<CatalogKey, LucideIcon> = {
@@ -28,7 +30,7 @@ const CATALOG_ICON: Record<CatalogKey, LucideIcon> = {
  * numbers and the totals: no other name. No payment, no trees. The bar never stands on colour alone: every
  * segment is a row with its name and percentage. `sample` (previews, demo): "Contoh", and nothing is saved.
  */
-export function CarbonScreen({ model, howOpen = false, overallOpen = false, sample = false, initialSheet = false }: {
+export function CarbonScreen({ model, howOpen = false, overallOpen = false, sample = false, initialSheet = false, tour = "off" }: {
   model: CarbonPageModel;
   /** Previews: "Katalog emisi" already open (which opens "Detail keseluruhan" too). */
   howOpen?: boolean;
@@ -37,6 +39,11 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
   sample?: boolean;
   /** Previews: the "Berangkat sendiri" sheet open from the start. */
   initialSheet?: boolean;
+  /**
+   * The first-time tour (KONTRAK 44): "auto" starts it when this phone has not seen it (the page uses this), a number starts at that
+   * stop without remembering anything (previews), "off" (default: tests of the calculator) never shows it.
+   */
+  tour?: "auto" | "off" | number;
 }) {
   const t = useT();
   const { lang } = useLang();
@@ -66,9 +73,13 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
     } catch (problem) { setError(failText(problem)); } finally { setSaving(false); }
   }
 
-  return <ScreenContent>
+  const guideLink = <div className={css.guideLink} data-tour="panduan"><TextLink href={mainWamPath.guide(CARBON_GUIDE_SLUG)} icon={<BookOpen />} chevron>{t("karbonGuide.link")}</TextLink></div>;
+
+  return <>
+  <ScreenContent>
     {mine.kind === "ada" && result
       ? <>
+        <div data-tour="angka" className={tourTarget}>
         <Card as="article" variant="eco" className={css.main} aria-label={t("peserta.carbon.me.eyebrow")}>
           <Leaf aria-hidden className={css.mainLeaf} />
           <div className={css.mainHead}>
@@ -81,16 +92,22 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
           <span className={css.updated}>{mine.complete ? t("peserta.carbon.me.complete") : t("peserta.carbon.me.assumed")}</span>
           <span className={css.updated}>{t("peserta.carbon.updated", { when: mine.updated })}</span>
         </Card>
+        </div>
+        {guideLink}
 
-        <ScreenSection>
-          <EyebrowLabel as="h2">{t("peserta.carbon.form.title")}</EyebrowLabel>
-          <CarbonForm result={result} draft={draft} onDraft={setDraft} open={model.open} storage={model.storage} saving={saving} error={error} onSave={save} sample={sample} initialSheet={initialSheet} />
-        </ScreenSection>
+        <div data-tour="ubin" className={tourTarget}>
+          <ScreenSection>
+            <EyebrowLabel as="h2">{t("peserta.carbon.form.title")}</EyebrowLabel>
+            <CarbonForm result={result} draft={draft} onDraft={setDraft} open={model.open} storage={model.storage} saving={saving} error={error} onSave={save} sample={sample} initialSheet={initialSheet} />
+          </ScreenSection>
+        </div>
 
-        <ScreenSection>
-          <EyebrowLabel as="h2">{t("peserta.carbon.fromWhere")}</EyebrowLabel>
-          <SourceRows sources={mine.sources} bar />
-        </ScreenSection>
+        <div data-tour="rincian" className={tourTarget}>
+          <ScreenSection>
+            <EyebrowLabel as="h2">{t("peserta.carbon.fromWhere")}</EyebrowLabel>
+            <SourceRows sources={mine.sources} bar />
+          </ScreenSection>
+        </div>
 
         <ScreenSection>
           <EyebrowLabel as="h2">{t("peserta.carbon.tips")}</EyebrowLabel>
@@ -101,13 +118,18 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
           </Card>
         </ScreenSection>
       </>
-      : <Card><EmptyState size="s" icon={<Footprints />} title={t("peserta.carbon.me.empty.title")}>{t("peserta.carbon.me.empty.text")}</EmptyState></Card>}
+      : <>
+        <Card><EmptyState size="s" icon={<Footprints />} title={t("peserta.carbon.me.empty.title")}>{t("peserta.carbon.me.empty.text")}</EmptyState></Card>
+        {guideLink}
+      </>}
 
     {overall.kind === "ada"
       ? <OverallDetail overall={overall} mine={mine} open={overallOpen || howOpen} howOpen={howOpen} />
       : mine.kind === "belum" && <Card><EmptyState size="s" icon={<Globe2 />} title={t("peserta.carbon.empty.title")}>{t("peserta.carbon.empty.text")}</EmptyState></Card>}
     <p className={css.auto}><Info aria-hidden />{t("peserta.carbon.auto")}</p>
-  </ScreenContent>;
+  </ScreenContent>
+  {tour !== "off" && <CarbonTour mode={tour} />}
+  </>;
 }
 
 /** A bar and a card of rows, one per source: its name, amount, share and what was counted. */

@@ -17,5 +17,5 @@ export default async function PreviewHelp({ searchParams }: { searchParams: Prom
   const now = previewTime({ waktu: "pemaparan" });
   if (params.status === "memuat") return <Frame path={mainWamPath.help} now={now}><ListSkeleton label="Memuat bantuan" groups={[3, 1]} /></Frame>;
   const help = params.status === "tanpa-kontak" ? null : { id: samplePeople.dimas.id, name: "Dimas", role: "Panitia", photo: null, ...contactLinks("0800-0000-0001") };
-  return <Frame path={mainWamPath.help} now={now}><HelpScreen help={help} /></Frame>;
+  return <Frame path={mainWamPath.help} now={now}><HelpScreen help={help} karbon /></Frame>;
 }
