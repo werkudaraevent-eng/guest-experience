@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { MomenQueueRunner } from "@/components/main-wam/momen/upload/QueueRunner";
 import { AbsenQueue } from "@/components/main-wam/modul/absen/AbsenQueue";
 import { SessionSheetPending } from "@/components/main-wam/peserta/agenda/SessionSheet";
+import { ScheduleWatch } from "@/components/main-wam/peserta/Live";
 import { MainWamShell, SignInFirst } from "@/components/main-wam/shell";
 import { mainWamGate, mainWamRole, showsCommitteeTab } from "@/lib/main-wam/access";
 import { homeGreeting } from "@/lib/main-wam/greeting";
 import { QR_ABSEN_VISIBLE, moduleOn } from "@/lib/main-wam/modules";
 import { unreadCount } from "@/lib/server/pra-wam/announcements";
 import { readLang } from "@/lib/server/main-wam/lang";
+import { scheduleVersion } from "@/lib/server/main-wam/peserta/version";
 import { readMainWamSettings } from "@/lib/server/main-wam/settings";
 import { mainWamViewer } from "@/lib/server/main-wam/viewer";
 
@@ -30,7 +32,8 @@ export default async function MainWamAppLayout({ children, sheet }: { children: 
   const gate = mainWamGate(settings.mode, viewer);
   if (gate.kind === "tutup") notFound();
   if (gate.kind === "login" || !viewer) return gate.kind === "login" && gate.page === "main" ? children : <SignInFirst />;
-  const [unread, lang] = await Promise.all([unreadCount(viewer.id).catch(() => 0), readLang()]);
+  // The schedule's version word as this screen is drawn: ScheduleWatch reloads the screen when it moves (a change by panitia or the admin).
+  const [unread, lang, version] = await Promise.all([unreadCount(viewer.id).catch(() => 0), readLang(), scheduleVersion().catch(() => null)]);
   return <MainWamShell greeting={homeGreeting(new Date(), viewer.name, settings.event, mainWamRole(viewer), lang)} unread={unread} committee={showsCommitteeTab(viewer)} demo={settings.moduleConfig.demo}>
     {children}
     {sheet}
@@ -39,5 +42,6 @@ export default async function MainWamAppLayout({ children, sheet }: { children: 
     {moduleOn(settings.modules, "absen") && QR_ABSEN_VISIBLE && <AbsenQueue />}
     {/* Photos taken offline go out (and say "2 foto terkirim") from any screen (agen B, U03). */}
     <MomenQueueRunner />
+    <ScheduleWatch initial={version} />
   </MainWamShell>;
 }

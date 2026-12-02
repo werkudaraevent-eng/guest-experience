@@ -599,6 +599,8 @@ export const mainWamApi = {
   agenda: `${MAIN_WAM_API}/agenda`,
   /** GET: one session's detail (P04). */
   session: (id: string) => `${MAIN_WAM_API}/agenda/${enc(id)}`,
+  /** GET: one word that changes when a published session or travel step changes (an open app reloads its screen then). */
+  scheduleVersion: `${MAIN_WAM_API}/agenda/versi`,
   /** POST {itemId, checked} or {all: true}: tick an item of an agenda's checklist, or all of them (module ceklis). */
   checklist: (sessionId: string) => `${MAIN_WAM_API}/ceklis/${enc(sessionId)}`,
   /** GET: an item's photo, a redirect to storage (module ceklis). */

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { firstSentence } from "../peserta/notifications";
 import { sampleSession, sampleSessionIds, sampleSessions } from "../sample";
 import type { MwSession, RundownChange } from "../types";
-import { describeChange, laterSessions, liveOfDay, planShift, rowState, scheduleNotice, silentAction, silentLabel, typedTimes, type LiveSilent } from "./rundown";
+import { describeChange, laterSessions, liveOfDay, noticeRange, placeNotice, planShift, rowState, scheduleNotice, silentAction, silentLabel, typedTimes, type LiveSilent } from "./rundown";
 
 const day2 = liveOfDay(sampleSessions, "2027-01-05");
 const pemaparan = sampleSession("pemaparan");
@@ -126,9 +127,36 @@ describe("Ubah jam (K03)", () => {
     expect(planShift(pemaparan, day2, { start: "08.00", end: "12.30" }, null)).toMatchObject({ nextDay: null, confirmNextDay: false });
   });
 
-  it("writes the notice as the new times", () => {
-    expect(scheduleNotice([{ title: "Pemaparan departemen", startsAt: at("08:00").toISOString(), endsAt: at("12:30").toISOString() }, { title: "Makan siang", startsAt: at("12:30").toISOString(), endsAt: at("13:30").toISOString() }]))
-      .toBe("Pemaparan departemen 08.00–12.30. Makan siang 12.30–13.30.");
+  it("writes the notice as the new times and the old ones", () => {
+    const span = (from: string, to: string | null) => ({ startsAt: at(from).toISOString(), endsAt: to ? at(to).toISOString() : null });
+    expect(scheduleNotice([
+      { title: "Pemaparan departemen", was: span("08:00", "12:00"), now: span("08:00", "12:30") },
+      { title: "Makan siang", was: span("12:00", "13:00"), now: span("12:30", "13:30") },
+    ])).toBe("Pemaparan departemen kini 08.00–12.30, tadinya 08.00–12.00. Makan siang kini 12.30–13.30, tadinya 12.00–13.00.");
+    // The first sentence (the bell's line) already says the news.
+    expect(firstSentence(scheduleNotice([{ title: "Pemaparan departemen", was: span("08:00", "12:00"), now: span("08:30", "12:30") }]))).toBe("Pemaparan departemen kini 08.30–12.30, tadinya 08.00–12.00");
+  });
+
+  it("names at most three sessions and counts the rest (a long shift is not a wall of text)", () => {
+    const span = (from: string, to: string) => ({ startsAt: at(from).toISOString(), endsAt: at(to).toISOString() });
+    const items = ["A", "B", "C", "D", "E"].map((title, index) => ({ title, was: span(`0${index + 1}:00`, `0${index + 1}:30`), now: span(`0${index + 1}:30`, `0${index + 2}:00`) }));
+    const text = scheduleNotice(items);
+    expect(text).toContain("C kini");
+    expect(text).not.toContain("D kini");
+    expect(text.endsWith("Dan 2 sesi lain ikut bergeser.")).toBe(true);
+  });
+
+  it("says when a session now ends the next day (00.30 alone would be a puzzle)", () => {
+    const overnight = { startsAt: at("21:00").toISOString(), endsAt: new Date(at("21:00").getTime() + 3.5 * 3_600_000).toISOString() };
+    expect(noticeRange(overnight)).toBe("21.00–00.30, selesai besok");
+    expect(noticeRange({ startsAt: at("21:00").toISOString(), endsAt: at("23:00").toISOString() })).toBe("21.00–23.00");
+    expect(noticeRange({ startsAt: at("14:30").toISOString(), endsAt: null })).toBe("14.30");
+  });
+
+  it("writes Pindah tempat with the hours, the new place and the old one", () => {
+    const session = { title: "Pemaparan departemen", ...{ startsAt: at("08:00").toISOString(), endsAt: at("12:00").toISOString() }, place: "Aula Utama" };
+    expect(placeNotice(session, " Lawn ")).toBe("Pemaparan departemen (08.00–12.00) pindah ke Lawn, tadinya Aula Utama.");
+    expect(placeNotice({ ...session, place: "" }, "Lawn")).toBe("Pemaparan departemen (08.00–12.00) pindah ke Lawn.");
   });
 });
 

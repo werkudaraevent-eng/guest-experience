@@ -96,6 +96,18 @@ export function timeChange(session: Pick<MwSession, "id" | "startsAt" | "endsAt"
   return { from, text };
 }
 
+/**
+ * The place change of a session: "Pindah ke Lawn, tadinya Aula Utama", comparing the place now with the one before its first
+ * logged change. Null when it never moved (or moved back), or when the place it left was empty or it is now empty (nothing to compare).
+ */
+export function placeChange(session: Pick<MwSession, "id" | "place">, log: readonly RundownChange[], lang: Lang = "id"): string | null {
+  const first = log.filter(entry => entry.sessionId === session.id).sort((a, b) => Date.parse(a.changedAt) - Date.parse(b.changedAt))
+    .flatMap(entry => entry.changes).find(change => change.field === "place");
+  const now = session.place.trim(), was = (first?.from ?? "").trim();
+  if (!first || !now || !was || now === was) return null;
+  return t(lang, "peserta.change.place", { place: now, from: was });
+}
+
 /* ── Rows ─────────────────────────────────────────────────────────────────────────────────────── */
 
 export type AgendaRow = {

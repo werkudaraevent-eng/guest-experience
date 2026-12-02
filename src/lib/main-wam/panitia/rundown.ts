@@ -171,9 +171,35 @@ export function planShift<T extends Timed>(session: T, sameDay: readonly T[], ty
   };
 }
 
-/** What the change notice says: "Pemaparan departemen 08.00–12.30. Makan siang 12.30–13.30." */
-export function scheduleNotice(items: { title: string; startsAt: string; endsAt: string | null }[]): string {
-  return items.map(item => `${item.title} ${timeRange(item)}.`).join(" ").slice(0, 300);
+/** A session's times as the notices say them. */
+export type NoticeTimes = { startsAt: string; endsAt: string | null };
+/** One session of a Ubah jam notice: what it was and what it is now. */
+export type ScheduleNoticeItem = { title: string; was: NoticeTimes; now: NoticeTimes };
+
+/** The most sessions a notice names; the rest are counted ("Dan 2 sesi lain ikut bergeser."). */
+export const NOTICE_MAX_SESSIONS = 3;
+
+/** "08.30–12.30", and "21.00–00.30, selesai besok" when it ends on the next WIB day (nobody should wonder about 00.30). */
+export function noticeRange(times: NoticeTimes): string {
+  const range = timeRange(times);
+  return times.endsAt && wibDate(times.endsAt) !== wibDate(times.startsAt) ? `${range}, selesai besok` : range;
+}
+
+/**
+ * What the Ubah jam notice says, old time and new: "Pemaparan departemen kini 08.30–12.30, tadinya
+ * 08.00–12.00. Makan siang kini 12.30–13.30, tadinya 12.00–13.00." The first sentence is the one the
+ * bell shows as the line, so the news is in it. At most NOTICE_MAX_SESSIONS are named, the rest counted.
+ */
+export function scheduleNotice(items: readonly ScheduleNoticeItem[]): string {
+  const named = items.slice(0, NOTICE_MAX_SESSIONS).map(item => `${item.title} kini ${noticeRange(item.now)}, tadinya ${noticeRange(item.was)}.`);
+  const rest = items.length - named.length;
+  return [...named, ...(rest > 0 ? [`Dan ${rest} sesi lain ikut bergeser.`] : [])].join(" ");
+}
+
+/** The Pindah tempat notice: the session by its hours (two sessions may share a title), the new place and the old one. */
+export function placeNotice(session: Pick<MwSession, "title" | "startsAt" | "endsAt" | "place">, place: string): string {
+  const was = session.place.trim();
+  return `${session.title} (${noticeRange(session)}) pindah ke ${place.trim()}${was ? `, tadinya ${was}` : ""}.`;
 }
 
 /* ── Riwayat perubahan ────────────────────────────────────────────────────────────────────────── */

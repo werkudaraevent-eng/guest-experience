@@ -3,7 +3,7 @@ import { demoSample } from "@/lib/main-wam/demo-sample";
 import { sampleSessions } from "@/lib/main-wam/sample";
 import { silentShownCount, silentState, type SilentResult } from "@/lib/main-wam/module-state";
 import { clock, shortDate } from "@/lib/main-wam/panitia/format";
-import { describeChange, liveOfDay, planShift, scheduleNotice, type LiveSession } from "@/lib/main-wam/panitia/rundown";
+import { describeChange, liveOfDay, placeNotice, planShift, scheduleNotice, type LiveSession, type ScheduleNoticeItem } from "@/lib/main-wam/panitia/rundown";
 import type { RundownChangeInput } from "@/lib/main-wam/panitia/schemas";
 import { agendaDay, eventDates, timeRange, wibDate } from "@/lib/main-wam/rundown";
 import { SESSION_COLUMNS, sessionFromRow } from "@/lib/main-wam/rows";
@@ -98,6 +98,29 @@ export async function rundownLiveData(context: MainWamContext, asked: string | n
 
 const NOTICE_TITLE: Record<RundownChangeInput["action"], string> = { jam: "Jadwal berubah", tempat: "Tempat berubah", batal: "Sesi dibatalkan", kembali: "Sesi dijadwalkan lagi" };
 
+type TripMove = { id: string; start: number; end: number };
+
+/**
+ * A travel step tied to a rundown session (Admin WAM → Perjalanan → "Sesi rundown": the gathering with absen, the train)
+ * moves with it: the Berangkat card, its countdown and Perjalanan read mw_trips, so without this a changed "Kumpul 05.30"
+ * would stay 05.30 there. Each step moves by the same minutes as its session. Best effort: the session is saved already.
+ */
+async function moveLinkedTrips(moves: readonly TripMove[]): Promise<void> {
+  const wanted = moves.filter(move => move.start || move.end);
+  if (!wanted.length) return;
+  try {
+    const { data, error } = await db().from("mw_trips").select("id,session_id,starts_at,ends_at").in("session_id", wanted.map(move => move.id));
+    if (error || !data?.length) return;
+    const by = new Map(wanted.map(move => [move.id, move]));
+    const plus = (iso: string | null, ms: number) => (iso && ms ? new Date(Date.parse(iso) + ms).toISOString() : iso);
+    await Promise.all((data as { id: string; session_id: string; starts_at: string | null; ends_at: string | null }[]).map(async row => {
+      const move = by.get(row.session_id);
+      if (!move) return;
+      await db().from("mw_trips").update({ starts_at: plus(row.starts_at, move.start), ends_at: plus(row.ends_at, move.end), updated_at: new Date().toISOString() }).eq("id", row.id);
+    }));
+  } catch { /* the session is saved; the step can be set in Admin WAM → Perjalanan */ }
+}
+
 /** Why a save was refused, in words, from the database's answer. */
 async function refusal(error: { message?: string; code?: string; details?: string }, sessionId: string): Promise<never> {
   if (mwMissing(error)) throw waitingUpdate();
@@ -128,7 +151,9 @@ export async function changeSession(context: MainWamContext, id: string, input: 
 
   type Item = { id: string; version: string; startsAt?: string; endsAt?: string | null; place?: string; status?: "terbit" | "batal" };
   let items: Item[];
-  let notice: { title: string; startsAt: string; endsAt: string | null }[] = [];
+  // How far each moved session's start and end went (ms), for the travel steps tied to it.
+  let moves: TripMove[] = [];
+  let notice: ScheduleNoticeItem[] = [];
   switch (input.action) {
     case "jam": {
       if (session.status !== "terbit") throw new ServiceError(409, "Sesi yang dibatalkan tidak bisa diubah jamnya.");
@@ -141,7 +166,11 @@ export async function changeSession(context: MainWamContext, id: string, input: 
       if (!plan.changed || !plan.startsAt) return { changed: 0, notified: false, recipients: 0, versions: {} };
       items = [{ id, version: input.version, startsAt: plan.startsAt, endsAt: plan.endsAt },
         ...plan.moved.map(move => ({ id: move.id, version: versions.get(move.id)!, startsAt: move.startsAt, endsAt: move.endsAt }))];
-      notice = [{ title: session.title, startsAt: plan.startsAt, endsAt: plan.endsAt }, ...plan.moved.map(move => ({ title: all.find(item => item.id === move.id)!.title, startsAt: move.startsAt, endsAt: move.endsAt }))];
+      // Old and new time of each, so the note reads "kini 08.30–12.30, tadinya 08.00–12.00".
+      moves = [{ id, start: Date.parse(plan.startsAt) - Date.parse(session.startsAt), end: plan.endsAt && session.endsAt ? Date.parse(plan.endsAt) - Date.parse(session.endsAt) : 0 },
+        ...plan.moved.map(move => { const before = all.find(item => item.id === move.id)!; return { id: move.id, start: Date.parse(move.startsAt) - Date.parse(before.startsAt), end: move.endsAt && before.endsAt ? Date.parse(move.endsAt) - Date.parse(before.endsAt) : 0 }; })];
+      notice = [{ title: session.title, was: session, now: { startsAt: plan.startsAt, endsAt: plan.endsAt } },
+        ...plan.moved.map(move => { const before = all.find(item => item.id === move.id)!; return { title: before.title, was: before, now: { startsAt: move.startsAt, endsAt: move.endsAt } }; })];
       break;
     }
     case "tempat": items = [{ id, version: input.version, place: input.place }]; break;
@@ -153,11 +182,12 @@ export async function changeSession(context: MainWamContext, id: string, input: 
   if (error) return refusal(error, id);
   const saved = (data ?? []) as { out_session: string; out_log: string; out_version: string }[];
   const versions = Object.fromEntries(saved.map(row => [row.out_session, row.out_version]));
+  await moveLinkedTrips(moves.filter(move => saved.some(row => row.out_session === move.id)));
   if (!saved.length || !input.notify) return { changed: saved.length, notified: false, recipients: 0, versions };
 
   const range = `${shortDate(wibDate(session.startsAt))} ${timeRange(session)}`;
   const body = input.action === "jam" ? scheduleNotice(notice)
-    : input.action === "tempat" ? `${session.title} pindah ke ${input.place}.`
+    : input.action === "tempat" ? placeNotice(session, input.place)
       : input.action === "batal" ? `${session.title} (${range}) dibatalkan.`
         : `${session.title} kembali dijadwalkan ${range}.`;
   let recipients = 0;
@@ -166,7 +196,9 @@ export async function changeSession(context: MainWamContext, id: string, input: 
       kind: "jadwal", title: NOTICE_TITLE[input.action], body, to: { audience: { type: "semua" } }, link: mainWamPath.session(id), by: context.viewer.id, tag: `sesi-${id}`,
     });
   } catch { /* the change is saved; the note is not (the toast says so) */ }
-  if (recipients) await db().from("mw_rundown_log").update({ recipients }).in("id", saved.map(row => row.out_log));
+  // The database wrote the log as "notified" before the note went out: when nobody got it, the log must not say so
+  // (the toast says "Kabar belum terkirim"; Riwayat would say "dikabari 0 orang").
+  await db().from("mw_rundown_log").update(recipients ? { recipients } : { notified: false, recipients: 0 }).in("id", saved.map(row => row.out_log));
   return { changed: saved.length, notified: recipients > 0, recipients, versions };
 }
 

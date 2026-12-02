@@ -1,0 +1,109 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ServiceError } from "../../config";
+import { mainWamPath } from "@/lib/routes";
+
+/*
+ * The schedule's version word (what an open app asks every 30 seconds): it moves when a published session or a travel step is
+ * saved, a published one is added or taken away; not for a draft. Behind the gate like every Main WAM API.
+ */
+
+type Answer = { data: { updated_at: string }[] | null; count: number | null; error: { message?: string; code?: string } | null };
+let sessions: Answer, trips: Answer;
+const seen: { table: string; ops: [string, unknown[]][] }[] = [];
+function from(table: string) {
+  const call = { table, ops: [] as [string, unknown[]][] };
+  seen.push(call);
+  const chain: Record<string | symbol, unknown> = new Proxy({}, {
+    get(_t, prop) {
+      if (prop === "then") return (resolve: (value: unknown) => void) => resolve(table === "mw_sessions" ? sessions : trips);
+      return (...args: unknown[]) => { call.ops.push([String(prop), args]); return chain; };
+    },
+  });
+  return chain;
+}
+vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from }) }));
+vi.mock("../../config", async importOriginal => ({ ...(await importOriginal<typeof import("../../config")>()), isSupabaseConfigured: () => true }));
+let gate: "masuk" | "login" | "tutup" = "masuk";
+vi.mock("@/lib/server/main-wam/gate", () => ({
+  requireMainWamApi: async () => {
+    if (gate === "login") throw new ServiceError(401, "Sesi berakhir. Masuk kembali sebelum melanjutkan.");
+    if (gate === "tutup") throw new ServiceError(404, "Halaman tidak ditemukan.");
+    return {};
+  },
+}));
+
+const { scheduleVersion } = await import("./version");
+const route = await import("@/app/api/wam/acara/agenda/versi/route");
+
+const ok = (count: number, at: string): Answer => ({ data: [{ updated_at: at }], count, error: null });
+beforeEach(() => { seen.length = 0; gate = "masuk"; sessions = ok(40, "2027-01-05T01:00:00+00:00"); trips = ok(6, "2026-12-01T00:00:00+00:00"); });
+
+describe("scheduleVersion", () => {
+  it("changes when a session is saved, added or taken away, or a travel step is saved", async () => {
+    const base = await scheduleVersion();
+    sessions = ok(40, "2027-01-05T03:00:00+00:00");
+    const saved = await scheduleVersion();
+    expect(saved).not.toBe(base);
+    sessions = ok(41, "2027-01-05T03:00:00+00:00");
+    expect(await scheduleVersion()).not.toBe(saved);
+    sessions = ok(40, "2027-01-05T01:00:00+00:00");
+    trips = ok(6, "2027-01-04T09:00:00+00:00");
+    expect(await scheduleVersion()).not.toBe(base);
+    trips = ok(6, "2026-12-01T00:00:00+00:00");
+    expect(await scheduleVersion()).toBe(base); // nothing changed: the same word
+  });
+
+  it("leaves drafts out (the admin's draft is not the participants' news) and reads only the newest row", async () => {
+    await scheduleVersion();
+    const call = seen.find(item => item.table === "mw_sessions")!;
+    expect(call.ops).toContainEqual(["neq", ["status", "draf"]]);
+    expect(call.ops).toContainEqual(["limit", [1]]);
+  });
+
+  it("a table that does not exist yet is just 'nothing'; any other failure is an error (the phone ignores it)", async () => {
+    trips = { data: null, count: null, error: { message: "relation \"public.mw_trips\" does not exist", code: "42P01" } };
+    expect(await scheduleVersion()).toMatch(/\|-$/);
+    sessions = { data: null, count: null, error: { message: "boom", code: "XX000" } };
+    await expect(scheduleVersion()).rejects.toBeTruthy();
+  });
+});
+
+describe("GET /api/wam/acara/agenda/versi", () => {
+  it("answers the word to someone signed in, 401 without a session and 404 when Main WAM is not on for them", async () => {
+    const response = await route.GET();
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.version).toMatch(/^s40@.*\|t6@/);
+    for (const [state, status] of [["login", 401], ["tutup", 404]] as const) {
+      gate = state;
+      seen.length = 0;
+      expect((await route.GET()).status).toBe(status);
+      expect(seen).toHaveLength(0); // nothing read before the gate says yes
+    }
+  });
+});
+
+/*
+ * A note's link is checked by the database (mw_notes.link, migration 202611200001): it must start with the address the check
+ * names. The app's addresses start with /wam2026 since 21 Nov 2026. While the check still says /wam/acara, EVERY note with a link
+ * (Jadwal berubah, Absen, Kuis…) is refused by the database and never reaches a bell or a phone. `it.fails` records the gap and
+ * turns red the day a migration relaxes the check: then remove `.fails`.
+ */
+describe("mw_notes.link check vs the app's addresses (audit jadwal berubah, risk 1)", () => {
+  const folder = join(process.cwd(), "supabase/migrations/wam-2026");
+  const pattern = () => {
+    let found: string | null = null;
+    for (const name of readdirSync(folder).sort()) {
+      const sql = readFileSync(join(folder, name), "utf8");
+      const match = /check \(link = '' or link ~ '([^']+)'\)/.exec(sql);
+      if (match) found = match[1];
+    }
+    return found ? new RegExp(found) : null;
+  };
+  it.fails("accepts the link of a session (/wam2026/agenda/<id>)", () => {
+    const check = pattern();
+    expect(check).not.toBeNull();
+    expect(check!.test(mainWamPath.session("11111111-1111-4111-8111-111111111111"))).toBe(true);
+  });
+});

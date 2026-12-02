@@ -182,6 +182,11 @@ export function FaceTablet({ data, backHref, client = serverFaceClient, loadEngi
     api.attendance(sessionId).then(answer => { setRows(answer.rows); setCounts({ present: answer.rows.filter(row => row.checkedInAt).length, total: answer.rows.length }); }, () => undefined);
   }, [api, sessionId]);
   useLiveRefresh(poll, 20_000, !running || manual);
+  // The sessions and their absen windows are the page's: when panitia move a session (Rundown live) or the admin edits
+  // it, the tablet must open and close with the NEW hours, not the ones it was loaded with (the server always decides, but a
+  // stale "belum dibuka" here would stop the camera from sending faces). Read again every 30 seconds while in front.
+  const reload = useCallback(() => api.refresh(), [api]);
+  useLiveRefresh(reload, 30_000, false);
 
   const markPresent = (id: string, at: string) => setRows(list => list.map(row => (row.id === id && !row.checkedInAt ? { ...row, checkedInAt: at, method: "manual" } : row)));
 

@@ -2,7 +2,7 @@ import { t, type Lang } from "../i18n";
 import { hasEnded, isRunning, timeRange } from "../rundown";
 import type { LineupItem, MwSession, RundownChange } from "../types";
 import { dayOf, hhmm } from "./format";
-import { agendaKind, movedInRundown, timeChange, type AgendaKind } from "./agenda";
+import { agendaKind, movedInRundown, placeChange, timeChange, type AgendaKind } from "./agenda";
 
 /*
  * Detail sesi (P04, revisi 16 Nov malam): the pill, title, day and hours, place (+ Denah),
@@ -23,7 +23,7 @@ export type SessionView = {
   dresscode: string;
   bring: string;
   description: string;
-  /** Banner over the title: "Selesai 12.30, tadinya 12.00" (or "Jadwal diubah 10.20" when the log has no detail). */
+  /** Banner over the title: "Selesai 12.30, tadinya 12.00" (or "Jadwal diubah 10.20" when the log has no detail), and "Pindah ke Lawn, tadinya Aula Utama" for the place. */
   change: string | null;
   lineup: LineupItem[];
   meal: string;
@@ -44,6 +44,7 @@ export function sessionView(session: MwSession, now: Date, log: readonly Rundown
   const cancelled = session.status === "batal";
   const moved = !cancelled && movedInRundown(session, log);
   const exact = moved ? timeChange(session, log, lang) : null;
+  const place = cancelled ? null : placeChange(session, log, lang);
   const lineup = session.lineup.filter(item => item.label.trim());
   const meal = session.meal.trim();
   const parts = [lineup.length ? t(lang, "peserta.session.infoOrder") : "", meal ? t(lang, "peserta.session.infoMeal") : "", hasContact ? t(lang, "peserta.session.infoCommittee") : ""].filter(Boolean);
@@ -59,7 +60,8 @@ export function sessionView(session: MwSession, now: Date, log: readonly Rundown
     dresscode: session.dresscode.trim(),
     bring: session.bring.trim(),
     description: session.description.trim(),
-    change: !moved ? null : exact ? exact.text : session.changedAt ? t(lang, "peserta.session.changedAt", { time: hhmm(session.changedAt, lang) }) : null,
+    // The hours first, then the place ("Selesai 12.30, tadinya 12.00 · Pindah ke Lawn, tadinya Aula Utama"); a place alone is told too.
+    change: [!moved ? null : exact ? exact.text : session.changedAt ? t(lang, "peserta.session.changedAt", { time: hhmm(session.changedAt, lang) }) : null, place].filter(Boolean).join(" · ") || null,
     lineup,
     meal,
     infoSub: infoSub ? infoSub.charAt(0).toUpperCase() + infoSub.slice(1) : "",

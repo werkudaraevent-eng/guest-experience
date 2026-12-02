@@ -153,6 +153,7 @@ export const idPeserta = {
   "peserta.change.both": "Jadi {range}, tadinya {from}",
   "peserta.change.start": "Mulai {to}, tadinya {from}",
   "peserta.change.end": "Selesai {to}, tadinya {from}",
+  "peserta.change.place": "Pindah ke {place}, tadinya {from}",
   "peserta.contact.call": "Telepon",
   "peserta.contact.noNumber": "Nomornya belum tercatat. Temui di meja panitia.",
   "peserta.install.device": "Perangkat",

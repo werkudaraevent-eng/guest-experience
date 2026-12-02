@@ -153,6 +153,7 @@ export const enPeserta: Record<keyof typeof idPeserta, string> = {
   "peserta.change.both": "Now {range}, was {from}",
   "peserta.change.start": "Starts {to}, was {from}",
   "peserta.change.end": "Ends {to}, was {from}",
+  "peserta.change.place": "Moved to {place}, was {from}",
   "peserta.contact.call": "Call",
   "peserta.contact.noNumber": "The number is not on file. Find them at the committee desk.",
   "peserta.install.device": "Device",

@@ -280,7 +280,9 @@ export function travelCandidate(trips: readonly MwTrip[], seats: readonly MwTrip
       const trip = legs.find(leg => leg.kind === kind);
       if (!trip) continue;
       const seat = seatOf.get(trip.id);
-      return { kind: "berangkat", direction, tripId: trip.id, title: tripTitle(trip, lang), startsAt: trip.startsAt, seat: seat?.seat || seat?.vehicle || trip.detail, trip: tripCardInfo(trip, seat, ofToday, now, lang) };
+      const info = tripCardInfo(trip, seat, ofToday, now, lang);
+      // `until`: the instant the countdown counts to, so an open Beranda reloads then and counts to the departure after the gathering (nextChangeAt).
+      return { kind: "berangkat", direction, tripId: trip.id, title: tripTitle(trip, lang), startsAt: trip.startsAt, seat: seat?.seat || seat?.vehicle || trip.detail, trip: info, until: info?.countAt ?? null };
     }
   }
   return null;

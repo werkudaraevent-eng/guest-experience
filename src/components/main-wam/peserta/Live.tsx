@@ -1,11 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CloudOff, RotateCw } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { untilLabel } from "@/lib/main-wam/peserta/format";
 import { REFRESH_JITTER_MS, refreshDelay } from "@/lib/main-wam/peserta/refresh";
+import { WATCH_INTERVAL_MS, WATCH_JITTER_MS, watchPaused, watchStep } from "@/lib/main-wam/peserta/watch";
+import { mainWamScreen } from "@/lib/main-wam/screen";
+import { mainWamApi } from "@/lib/routes";
+import { mwRequest } from "./request";
 import { Banner, Button, EmptyState } from "@/components/main-wam/ui";
 
 /*
@@ -65,6 +69,41 @@ export function RefreshAt({ at, serverNow }: { at: string | null; serverNow: str
     const timer = window.setTimeout(() => router.refresh(), wait);
     return () => window.clearTimeout(timer);
   }, [at, serverNow, router]);
+  return null;
+}
+
+/**
+ * Keeps an open app current when the schedule changes (panitia in Rundown live, the admin in Admin WAM): every
+ * 30 seconds, while the app is in front and online, it asks for the schedule's version word (one short read, no
+ * data) and reloads the screen when it differs from the one the screen was drawn with (`initial`, read by the
+ * layout together with the screen; each reload brings a new one). Coming back to the front asks at once. A failed
+ * read says nothing (the offline banner and "Coba lagi" are other parts' job). A push does not wake an open page
+ * (the service worker only shows it), so this is how an open app learns of it: within 30 seconds, at the worst.
+ */
+export function ScheduleWatch({ initial, every = WATCH_INTERVAL_MS }: { initial: string | null; every?: number }) {
+  const router = useRouter();
+  const pathname = usePathname() ?? "";
+  const paused = watchPaused(pathname, !!mainWamScreen(pathname, "id")?.camera);
+  useEffect(() => {
+    if (paused) return;
+    let seen = initial;
+    let busy = false;
+    let later = 0;
+    const check = async () => {
+      if (busy || document.visibilityState !== "visible" || navigator.onLine === false) return;
+      busy = true;
+      try {
+        const { data } = await mwRequest<{ version: string }>(mainWamApi.scheduleVersion);
+        const step = watchStep(seen, data.version);
+        seen = step.seen;
+        if (step.reload) { window.clearTimeout(later); later = window.setTimeout(() => router.refresh(), Math.random() * WATCH_JITTER_MS); }
+      } catch { /* the next time */ } finally { busy = false; }
+    };
+    const timer = window.setInterval(() => void check(), every);
+    const onShow = () => { if (document.visibilityState === "visible") void check(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { window.clearInterval(timer); window.clearTimeout(later); document.removeEventListener("visibilitychange", onShow); };
+  }, [initial, paused, every, router]);
   return null;
 }
 
