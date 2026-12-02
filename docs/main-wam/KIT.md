@@ -476,3 +476,16 @@ Aturan lengkap dan keputusan: `KONTRAK.md` §11. Ringkasnya untuk yang membuat l
 ## 8. Mode demo (banner dan pengalih peran)
 
 `<MainWamShell demo>` menggambar strip "Mode demo · data contoh" (token `--mw-warning-container`) di atas bilah atas; layout nyata mengisinya dari `settings.moduleConfig.demo`, `DevFrame` dari propnya. Kartu "Lihat sebagai" (`components/main-wam/demo/DemoSwitch`, di Saya lewat prop `demo` pada `SayaScreen`) hanya muncul untuk penguji. Pratinjau: `/dev-preview/wam2026/demo?layar=saya|beranda|panitia&peran=peserta|panitia|bod`. Aturan lengkap: KONTRAK §12.
+
+---
+
+## 9. Halaman publik di luar kerangka (portal fotografer, keputusan 43)
+
+`src/components/main-wam/fotografer/` menunjukkan cara membuat halaman **publik** dari kit tanpa kerangka Main WAM:
+
+- Bungkus dengan `MainWamTheme` sendiri (`theme` dari `mainWamThemeInput()` **tanpa gambar**: `{ ...input, images: null }`, karena halaman publik; `mode="system"`) dan `LangProvider` (bahasa dari cookie `mw_lang`, pengalih `LanguageSetting inline`). Tanpa `MainWamShell`, tanpa gerbang, tanpa `BottomNav`.
+- Komponen berstatus butuh penyedia sendiri: `ToastProvider` untuk `useToast` (halaman memasangnya), `Sheet` dan `ConfirmDialog` memakai `<dialog>` seperti biasa.
+- Satu halaman, dua kolom dari 1024 px (kiri: album, unggah, antrean; kanan: foto terkirim), satu kolom di bawahnya; diperiksa di 390, 320, dan 1280 px. Tombol yang berdampingan memakai `flex: 0 1 auto; max-width: 100%` supaya labelnya membungkus, bukan melewati kartu (aturan 15).
+- Berkas CSS halaman memakai token `--mw-*` saja (tes warna `colors.test.ts` berlaku); batang progres per berkas memakai `--mw-gold` seperti `ProgressBar`.
+- Tab **Fotografer** di Galeri memakai grid dan ubin Galeri yang ada (`gallery.module.css`) dan `PhotoViewerSheet`; penampil menerima `source` (alamat lihat, simpan, nama berkas) dan `aspect` bila fotonya bukan foto Momen 4:5.
+- Pratinjau semua keadaan: `/dev-preview/wam2026/momen?layar=F01…` dan `F02…` (KONTRAK 43 butir k).
