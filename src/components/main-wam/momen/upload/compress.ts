@@ -125,10 +125,10 @@ function canvasOf(width: number, height: number): { canvas: HTMLCanvasElement; c
   context.imageSmoothingQuality = "high";
   return { canvas, context };
 }
-const release = (canvas: HTMLCanvasElement) => { canvas.width = 0; canvas.height = 0; };
+export const release = (canvas: HTMLCanvasElement) => { canvas.width = 0; canvas.height = 0; };
 
 /** Draws a part of a picture at a size, at most halving per step (sharp from a large photo). */
-function drawScaled(source: CanvasImageSource, from: Rect, to: { width: number; height: number }): HTMLCanvasElement {
+export function drawScaled(source: CanvasImageSource, from: Rect, to: { width: number; height: number }): HTMLCanvasElement {
   let current: { image: CanvasImageSource; rect: Rect } = { image: source, rect: from };
   let last: HTMLCanvasElement | null = null;
   for (const step of halvingSteps(from, to)) {
@@ -143,7 +143,7 @@ function drawScaled(source: CanvasImageSource, from: Rect, to: { width: number; 
   return last!;
 }
 
-async function jpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+export async function jpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
   // A browser that cannot write JPEG answers another type (PNG): never send that.
   if (!blob || blob.type !== "image/jpeg") throw new PhotoProblem(t(activeLang(), "srv.momen.cannotJpeg"));

@@ -21,6 +21,7 @@ import type { TagCandidate } from "@/lib/main-wam/misi/rules";
 import { samplePeople, sampleSessionIds, sampleSessions, sampleTime } from "@/lib/main-wam/sample";
 import { mainWamPath } from "@/lib/routes";
 import { DemoToast } from "./DemoToast";
+import { FOTOGRAFER_LAYAR, fotograferPreview } from "./fotografer-preview";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ const LAYAR = [
   "M06", "M06-fotoku", "M06-fotoku-status", "M06-tandai", "M06-tandai-kosong", "M06-memuat", "M06-lengkap",
   "U01", "U01-umum", "U02", "U02-dibatalkan", "U03", "U03-online", "U04", "U04-ditolak", "U05", "O04", "U-hp", "U-editor", "U-editor-memuat", "U-editor-filter", "U-editor-banyak", "U-editor-banyak-filter", "U-editor-poster", "U-editor-film", "U-editor-sejuk", "U-editor-tag", "U-editor-sheet", "U-editor-cari", "U-editor-mati", "U-editor-galeri", "U-lokasi", "U-diajukan", "U-saran",
   "P01-kartu", "P04-baris", "M01-memuat-halaman",
+  ...FOTOGRAFER_LAYAR,
 ] as const;
 
 const pemaparanNow = sampleTime("pemaparan");
@@ -66,13 +68,16 @@ function stack(over: Partial<MomenStackProps> & { demo?: StackDemo } = {}): Mome
     anyPhotos: true, own: null, eventName: "WAM 2026", nowIso: pemaparanNow.toISOString(), ...over,
   };
 }
-export default async function DevMomen({ searchParams }: { searchParams: Promise<{ layar?: string; lang?: string; lokasi?: string }> }) {
+export default async function DevMomen({ searchParams }: { searchParams: Promise<{ layar?: string; lang?: string; lokasi?: string; mode?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
   const { layar: asked } = params;
   const lang = previewLang(params);
   const layar = (LAYAR as readonly string[]).includes(asked ?? "") ? asked! : "M01";
   const at = (path: string, children: ReactNode, waktu = "pemaparan") => <DevFrame path={path} waktu={waktu} lang={lang}>{children}</DevFrame>;
+
+  /* Galeri → Fotografer (F01…) and the photographers' portal (F02…). */
+  if (layar.startsWith("F0")) return fotograferPreview(layar, lang, params.mode);
 
   /* M01–M04: the stack. */
   const momen = mainWamPath.moments();

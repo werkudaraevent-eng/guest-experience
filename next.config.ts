@@ -24,7 +24,9 @@ const config: NextConfig = {
     // sheet over the screen) as beforeFiles rewrites whose source is the folder's address (/wam/acara/agenda/:id). The address
     // /wam2026/agenda/x must already be /wam/acara/agenda/x when they are tried, else the sheet is never intercepted: a tap on a
     // session went to the full Agenda page (its skeleton behind the sheet, and Beranda left behind).
-    return { beforeFiles: [{ source: "/wam2026", destination: "/wam/acara" }, { source: "/wam2026/:path*", destination: "/wam/acara/:path*" }] };
+    // The photographers' upload page (keputusan 43) is not part of Main WAM: it has no sign-in, no frame and no gate, so it is served from
+    // its own page (src/app/fotografer) before the general rule below sends /wam2026/* into the app.
+    return { beforeFiles: [{ source: "/wam2026/fotografer/:link", destination: "/fotografer/:link" }, { source: "/wam2026", destination: "/wam/acara" }, { source: "/wam2026/:path*", destination: "/wam/acara/:path*" }] };
   },
   async redirects() {
     return [
@@ -82,6 +84,9 @@ const config: NextConfig = {
       // page is /coffee itself, so the worker is allowed that one address above its folder (26 Nov 2026, audit F2-04).
       { source: "/coffee/sw.js", headers: [{ key: "Service-Worker-Allowed", value: "/coffee" }, { key: "Cache-Control", value: "no-cache, max-age=0" }] },
       { source: "/e/:slug/i/:token", headers: personalHeaders },
+      // The photographers' upload link (keputusan 43) carries a secret in the address: no referrer, no cache, no index.
+      { source: "/wam2026/fotografer/:link", headers: personalHeaders },
+      { source: "/fotografer/:link", headers: personalHeaders },
       { source: "/e/:slug/i/:token/tiket", headers: personalHeaders },
       { source: "/:code([A-Za-z2-9]{6})/:token([a-z2-9]{8})", headers: personalHeaders },
       { source: "/:code([A-Za-z2-9]{6})/:token([a-z2-9]{8})/tiket", headers: personalHeaders },

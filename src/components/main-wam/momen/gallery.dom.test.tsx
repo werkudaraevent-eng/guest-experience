@@ -6,7 +6,7 @@ import { mainWamApi } from "@/lib/routes";
 import { ToastProvider } from "@/components/main-wam/ui";
 
 /*
- * M05 Galeri (the icon in Momen's bar): two tabs. Fotoku (my photos with their status; a tap opens "Fotomu" with Simpan foto and
+ * M05 Galeri (the icon in Momen's bar): three tabs (Fotografer: see fotografer/photographer-tab.dom.test.tsx). Fotoku (my photos with their status; a tap opens "Fotomu" with Simpan foto and
  * Hapus foto) and Ditandai (photos of others that tag me; a tap opens the viewer with who took it, "Bersama …", Simpan foto and
  * Lepas tag). Friendly empty states, "Muat lagi" past 30, nothing breaks before the migration of the tags.
  */
@@ -38,10 +38,10 @@ const ui = (over: Partial<Parameters<typeof Gallery>[0]> = {}) => render(<ToastP
 const grid = (name: string) => within(screen.getByRole("list", { name }));
 
 describe("the two tabs", () => {
-  it("are Fotoku and Ditandai in one radio group, Fotoku first, and switching shows the other list (and keeps it in the address)", () => {
+  it("are Fotoku, Ditandai and Fotografer in one radio group, Fotoku first, and switching shows the other list (and keeps it in the address)", () => {
     ui();
     const tabs = screen.getByRole("radiogroup", { name: "Isi Galeri" });
-    expect(within(tabs).getAllByRole("radio").map(radio => radio.textContent)).toEqual(["Fotoku", "Ditandai"]);
+    expect(within(tabs).getAllByRole("radio").map(radio => radio.textContent)).toEqual(["Fotoku", "Ditandai", "Fotografer"]);
     expect((within(tabs).getByRole("radio", { name: "Fotoku" }) as HTMLInputElement).getAttribute("aria-checked")).toBe("true");
     expect(grid("Fotomu").getAllByRole("button")).toHaveLength(sampleGalleryMine.length);
     expect(screen.queryByRole("list", { name: "Foto yang menandaimu" })).toBeNull();

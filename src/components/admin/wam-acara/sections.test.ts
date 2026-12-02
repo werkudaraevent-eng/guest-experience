@@ -17,10 +17,10 @@ describe("Admin WAM 2026 sections", () => {
   });
 
   it("hold every page Main WAM had in Admin WAM, plus Panitia WAM", () => {
-    expect(wamAcaraSections.map(section => section.key)).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kamar", "perjalanan", "panduan", "info", "modul", "silent", "kuis", "misi"]);
+    expect(wamAcaraSections.map(section => section.key)).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kamar", "perjalanan", "panduan", "info", "modul", "silent", "kuis", "misi", "fotografer"]);
     const groups = wamAcaraGroups();
     expect(groups.map(group => group.label)).toEqual(["Ikhtisar", "Persiapan", "Untuk peserta"]);
-    expect(groups.flatMap(group => group.sections.map(section => section.key))).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "modul", "misi"]);
+    expect(groups.flatMap(group => group.sections.map(section => section.key))).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "modul", "misi", "fotografer"]);
     expect(wamAcaraMenuKey("kamar")).toBe("isi");
     expect(wamAcaraMenuKey("kuis")).toBe("modul");
     for (const section of wamAcaraSections) if (section.owner) expect(wamAcaraSection(section.owner).owner).toBeUndefined();

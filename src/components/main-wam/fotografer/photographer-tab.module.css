@@ -1,0 +1,27 @@
+/* Galeri, tab Fotografer: albums by day, one album as a grid of three (the grid itself is gallery.module.css). Tokens only. */
+.days { display: flex; flex-direction: column; gap: var(--mw-space-16); min-width: 0; }
+.day { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
+.dayHeading { margin: 0; font: var(--mw-type-label-lg); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.albums { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); overflow: hidden; }
+.albums > li + li { border-top: 1px solid var(--mw-outline); }
+.album {
+  display: flex; align-items: center; gap: var(--mw-space-12); width: 100%; min-height: var(--mw-touch); padding: var(--mw-space-12) var(--mw-space-16); box-sizing: border-box;
+  border: 0; background: transparent; color: var(--mw-text-1); text-align: left; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent;
+}
+.album:active { background: var(--mw-press); }
+.cover { flex: 0 0 auto; position: relative; width: 64px; height: 64px; overflow: hidden; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.coverSkeleton { width: 64px !important; height: 64px !important; border-radius: var(--mw-radius-12); flex: 0 0 auto; }
+.albumText { display: flex; flex-direction: column; gap: 2px; flex: 1 1 120px; min-width: 0; }
+.albumTitle { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.albumSub { font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.albumCount { font: var(--mw-type-caption-strong); color: var(--mw-text-2); }
+
+.open { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
+.back { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--mw-space-4); min-height: var(--mw-touch); padding: 0 var(--mw-space-8) 0 0; border: 0; background: transparent; color: var(--mw-primary); font: var(--mw-type-label); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.back svg { width: 20px; height: 20px; }
+.openHead { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.openTitle { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.openSub { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.openCount { margin: 0; font: var(--mw-type-caption-strong); color: var(--mw-text-2); }
+.tileSkeleton { aspect-ratio: 1; height: auto !important; width: 100% !important; border-radius: var(--mw-radius-8); }

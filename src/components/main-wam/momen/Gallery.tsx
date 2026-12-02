@@ -14,12 +14,13 @@ import { isDemoFile } from "@/lib/main-wam/momen/viewer";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { DeletePhotoDialog, refusedForGood } from "./MomenSheets";
 import { QueuedSheet } from "./OwnPhotos";
+import { PhotographerTab, type PhotographerDemo } from "@/components/main-wam/fotografer/PhotographerTab";
 import { PhotoViewerSheet } from "./PhotoViewer";
 import { MomenQueueRunner, useMomenQueue } from "./upload/QueueRunner";
 import { useFreshAddress } from "./useFreshAddress";
 import css from "./gallery.module.css";
 
-type Tab = "fotoku" | "ditandai";
+type Tab = "fotoku" | "ditandai" | "fotografer";
 type Page<T> = { items: T[]; next: string | null; total: number; migrated: boolean };
 
 export type GalleryProps = {
@@ -34,6 +35,10 @@ export type GalleryProps = {
   nowIso: string;
   /** Previews: no requests, no phone queue. */
   demo?: boolean;
+  /** Tab Fotografer: the album open in the address (?album=). */
+  album?: string | null;
+  /** Previews of tab Fotografer: sample albums and photos instead of the requests. */
+  photographers?: PhotographerDemo;
 };
 
 const tone = (id: string) => ((parseInt(id.replace(/[^0-9a-f]/gi, "").slice(-4) || "0", 16) % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6;
@@ -219,8 +224,9 @@ function TaggedTab({ page, sessions, now, demo }: { page: TaggedAnswer; sessions
 }
 
 /**
- * M05 Galeri (the icon in Momen's bar): two tabs, Fotoku (my photos, with their status) and Ditandai (photos of others that tag me),
- * each a grid of three with "Muat lagi" past 30 and a friendly empty state. The Mozaik keeps its own small Fotoku section.
+ * M05 Galeri (the icon in Momen's bar): three tabs, Fotoku (my photos, with their status), Ditandai (photos of others that tag me) and
+ * Fotografer (the albums of photographers from outside, keputusan 43), each a grid of three with "Muat lagi" and a friendly empty state.
+ * The Mozaik keeps its own small Fotoku section.
  */
 export function Gallery(props: GalleryProps) {
   const t = useT();
@@ -230,20 +236,22 @@ export function Gallery(props: GalleryProps) {
   function choose(next: Tab) {
     setTab(next);
     // Keep it in the address (Back, a shared link), without a navigation.
-    window.history.replaceState(window.history.state, "", mainWamPath.gallery(next === "ditandai" ? "ditandai" : undefined));
+    window.history.replaceState(window.history.state, "", mainWamPath.gallery(next === "fotoku" ? undefined : next));
   }
 
   let body: ReactNode;
   if (!props.migrated) body = <EmptyState icon={Hourglass} title={t("peserta.waiting.title")}>{t("momen.gal.waitingBody")}</EmptyState>;
   else body = tab === "fotoku"
     ? <OwnTab page={props.own} sessions={props.sessions} mozaik={props.mozaik} now={now} demo={props.demo} />
-    : <TaggedTab page={props.tagged} sessions={props.sessions} now={now} demo={props.demo} />;
+    : tab === "ditandai"
+      ? <TaggedTab page={props.tagged} sessions={props.sessions} now={now} demo={props.demo} />
+      : <PhotographerTab demo={props.demo ? props.photographers ?? { status: "ok", albums: [] } : undefined} initialAlbum={props.album} />;
 
   return <ScreenContent>
     {!props.demo && <MomenQueueRunner />}
     <Stack>
       <Segmented className={css.tabs} label={t("momen.gal.tabsLabel")} value={tab} onChange={choose}
-        options={[{ value: "fotoku", label: t("momen.gal.tabMine") }, { value: "ditandai", label: t("momen.gal.tabTagged") }]} />
+        options={[{ value: "fotoku", label: t("momen.gal.tabMine") }, { value: "ditandai", label: t("momen.gal.tabTagged") }, { value: "fotografer", label: t("fotografer.gal.tab") }]} />
       {body}
     </Stack>
   </ScreenContent>;

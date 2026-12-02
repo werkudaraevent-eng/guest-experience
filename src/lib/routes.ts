@@ -547,8 +547,8 @@ export const mainWamPath = {
   moments: (filter: MainWamMomentsFilter = {}) => `${MAIN_WAM_PATH}/momen${mwQuery(filter)}`,
   /** U01–U05 Kamera: `sesi` overrides the automatic tag ("umum" = no tag). */
   camera: (filter: { sesi?: string } = {}) => `${MAIN_WAM_PATH}/momen/kamera${mwQuery(filter)}`,
-  /** M05 Galeri (the icon in Momen's bar): the tabs Fotoku (default) and Ditandai (the photos others tagged me in). */
-  gallery: (tab?: "ditandai") => `${MAIN_WAM_PATH}/momen/galeri${mwQuery({ tab: tab === "ditandai" ? tab : undefined })}`,
+  /** M05 Galeri (the icon in Momen's bar): the tabs Fotoku (default), Ditandai (the photos others tagged me in) and Fotografer (the photographers' albums); `album` opens one album of Fotografer. */
+  gallery: (tab?: "ditandai" | "fotografer", album?: string) => `${MAIN_WAM_PATH}/momen/galeri${mwQuery({ tab: tab === "ditandai" || tab === "fotografer" ? tab : undefined, album: tab === "fotografer" ? album : undefined })}`,
   /** M06 Mozaik; `mark` turns "Tandai fotoku" on. */
   mosaic: (mark = false) => `${MAIN_WAM_PATH}/momen/mozaik${mwQuery({ tandai: mark ? "1" : undefined })}`,
 
@@ -634,6 +634,15 @@ export const mainWamApi = {
   photoFile: (id: string, size: "kecil" | "besar" | "ubin" = "besar") => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: size })}`,
   /** GET: the large file as a download (Content-Disposition: attachment on the storage address), the same access as photoFile. */
   photoDownload: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1" })}`,
+  /* Galeri, tab Fotografer (keputusan 43): the photographers' albums; the same access as Momen. */
+  /** GET: the albums that have shown photos (with their photographer and a small cover). */
+  photographerAlbums: `${MAIN_WAM_API}/fotografer`,
+  /** GET ?sebelum=<cursor "f~…">: one page (60) of a shown album, newest capture first; the first page carries the total. */
+  photographerAlbum: (id: string, before?: string) => `${MAIN_WAM_API}/fotografer/album/${enc(id)}${mwQuery({ sebelum: before })}`,
+  /** GET: a photo's file, a redirect to storage: sedang = 640 px, kecil = 320 px, besar = 2560 px. */
+  photographerFile: (id: string, size: "kecil" | "sedang" | "besar" = "besar") => `${MAIN_WAM_API}/fotografer/foto/${enc(id)}/berkas${mwQuery({ ukuran: size })}`,
+  /** GET: the 2560 px file as a download (Content-Disposition: attachment), the same access as photographerFile. What a later "Simpan banyak" calls once per photo. */
+  photographerDownload: (id: string) => `${MAIN_WAM_API}/fotografer/foto/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1" })}`,
   /** GET: siapa bereaksi apa (daftar); PUT: bereaksi; DELETE: batal bereaksi. */
   photoReaction: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/reaksi`,
   /** POST {reason, note}: Laporkan foto (M04); DELETE: Tampilkan lagi (for the reporter). */
@@ -733,6 +742,10 @@ export const mainWamAdminPath = {
   quiz: (id: string) => `${MAIN_WAM_ADMIN}/kuis/${enc(id)}`,
   /** Misi: missions, completions and their proofs, manual points, the Peringkat. */
   missions: `${MAIN_WAM_ADMIN}/misi`,
+  /** Fotografer: outside photographers, their upload links, albums and photos. */
+  photographers: `${MAIN_WAM_ADMIN}/fotografer`,
+  /** One photographer: link, albums, a grid of their photos to hide or delete. */
+  photographer: (id: string) => `${MAIN_WAM_ADMIN}/fotografer/${enc(id)}`,
 };
 const MAIN_WAM_ADMIN_API = "/api/admin/wam2026";
 export const mainWamAdminApi = {
@@ -829,6 +842,21 @@ export const mainWamAdminApi = {
   missionPoints: `${MAIN_WAM_ADMIN_API}/misi/poin`,
   /** DELETE: take a manual entry back. */
   missionPoint: (id: string) => `${MAIN_WAM_ADMIN_API}/misi/poin/${enc(id)}`,
+  /* Fotografer */
+  /** GET: the photographers with their albums and counts; POST {name, studio?, expiresAt?}: a new one (the link comes back once). */
+  photographers: `${MAIN_WAM_ADMIN_API}/fotografer`,
+  /** PATCH {name, studio?, expiresAt?}: change one; DELETE: remove one with no photo left. */
+  photographer: (id: string) => `${MAIN_WAM_ADMIN_API}/fotografer/${enc(id)}`,
+  /** POST {expiresAt?}: a new link (the old one stops; the new one comes back once); DELETE: revoke the link. */
+  photographerLink: (id: string) => `${MAIN_WAM_ADMIN_API}/fotografer/${enc(id)}/tautan`,
+  /** GET ?album=<album id>&sebelum=<cursor>: a page of the photographer's photos, hidden ones marked. */
+  photographerPhotos: (id: string, filter: { album?: string; before?: string } = {}) => `${MAIN_WAM_ADMIN_API}/fotografer/${enc(id)}/foto${mwQuery({ album: filter.album, sebelum: filter.before })}`,
+  /** PATCH {hidden}: hide or show one photo; DELETE: delete it (its files go too). */
+  photographerPhoto: (photoId: string) => `${MAIN_WAM_ADMIN_API}/fotografer/foto/${enc(photoId)}`,
+  /** GET: a photo's file (redirect to storage) for the admin. */
+  photographerPhotoFile: (photoId: string, size: "kecil" | "sedang" | "besar" = "sedang") => `${MAIN_WAM_ADMIN_API}/fotografer/foto/${enc(photoId)}/berkas${mwQuery({ ukuran: size })}`,
+  /** PATCH {hidden}: hide or show an album; DELETE: delete the album with its photos. */
+  photographerAlbum: (albumId: string) => `${MAIN_WAM_ADMIN_API}/fotografer/album/${enc(albumId)}`,
 };
 
 /**
@@ -838,6 +866,24 @@ export const mainWamAdminApi = {
  */
 export const kuisScreenPath = (key: string) => `/kuis/${enc(key)}`;
 export const kuisScreenApi = (key: string) => `/api/kuis/${enc(key)}`;
+
+/**
+ * The photographer portal (keputusan 43): /wam2026/fotografer/{link}, no sign-in, for photographers from outside. The link
+ * (fg_ + 43 random characters) is the secret; only its sha256 is kept. A rewrite in next.config.ts serves it from the
+ * page at /fotografer/{link}, outside the Main WAM gate and its frame; its own API is under /api/fotografer/{link}.
+ */
+export const photographerPortalPath = (link: string) => `/wam2026/fotografer/${enc(link)}`;
+const PORTAL_API = (link: string) => `/api/fotografer/${enc(link)}`;
+export const photographerPortalApi = {
+  /** GET ?album=<key>&sebelum=<cursor>: the photographer's own photos (newest capture first), with their total. */
+  photos: (link: string, filter: { album?: string; before?: string } = {}) => `${PORTAL_API(link)}/foto${mwQuery({ album: filter.album, sebelum: filter.before })}`,
+  /** DELETE: one of their own photos. */
+  photo: (link: string, id: string) => `${PORTAL_API(link)}/foto/${enc(id)}`,
+  /** POST {clientId, albumKey, takenAt, width, height, size, midSize, thumbSize}: three upload addresses and a token, or the photo already kept. */
+  start: (link: string) => `${PORTAL_API(link)}/unggah`,
+  /** POST {…the same, token}: the three files arrived; check and keep them. */
+  confirm: (link: string) => `${PORTAL_API(link)}/simpan`,
+};
 
 /*
  * Booking Kantor (10 Nov 2026): the office's own booking app, outside WAM, replacing

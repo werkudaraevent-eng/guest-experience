@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Download, ImageOff } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { Button, PhotoFill, Sheet, Skeleton } from "@/components/main-wam/ui";
 import { praWamRequest } from "@/components/pra-wam/api";
 import { photoTime } from "@/lib/main-wam/momen/stack";
 import type { PhotoDetail } from "@/lib/main-wam/momen/types";
-import { viewerFile } from "@/lib/main-wam/momen/viewer";
+import { viewerFile, type ViewerFile } from "@/lib/main-wam/momen/viewer";
 import { mainWamApi } from "@/lib/routes";
 import { saveFile } from "./saveFile";
 import css from "./viewer.module.css";
@@ -16,7 +16,14 @@ import css from "./viewer.module.css";
  * What the viewer opens: the photo's id, and what is already known of it (the Gallery has the whole photo; a Mozaik tile
  * only has its id). `file` is a sample photo's local picture (Mode demo, previews): then nothing is asked of the server.
  */
-export type ViewerTarget = { id: string; detail?: PhotoDetail | null; file?: string | null };
+export type ViewerTarget = {
+  id: string; detail?: PhotoDetail | null; file?: string | null;
+  /**
+   * A photo that is not a participant's (a photographer's, in Galeri → Fotografer): the addresses to show and save it, and its
+   * proportions (the frame follows them instead of 4:5). Then nothing is asked of the Momen routes.
+   */
+  source?: ViewerFile; aspect?: number | null;
+};
 
 type Loaded = { id: string; detail: PhotoDetail | null; failed: boolean };
 
@@ -47,7 +54,9 @@ export function PhotoViewerSheet({ open, onClose, target, actions }: { open: boo
 
   const detail = known ?? (loaded?.id === id ? loaded.detail : null);
   const detailFailed = !known && loaded?.id === id && loaded.failed;
-  const file = useMemo(() => (id ? viewerFile(id, target?.file) : null), [id, target?.file]);
+  const source = target?.source ?? null;
+  const file = useMemo(() => (source ?? (id ? viewerFile(id, target?.file) : null)), [source, id, target?.file]);
+  const ratio = target?.aspect && target.aspect > 0 ? Math.min(3, Math.max(0.4, target.aspect)) : null;
   const [now] = useState(() => new Date());
   const image = imageState && imageState.id === id && imageState.attempt === attempt ? imageState.state : "loading";
   const who = detail ? (detail.mine ? t("momen.altMine") : detail.owner.name) : null;
@@ -56,7 +65,7 @@ export function PhotoViewerSheet({ open, onClose, target, actions }: { open: boo
 
   return <Sheet open={open && !!target} onClose={onClose} title={who ?? t("momen.view.title")} subtitle={when ?? undefined} flush>
     {target && file && <div className={css.body}>
-      <div className={css.frame} data-testid="viewer-frame">
+      <div className={css.frame} data-testid="viewer-frame" data-ratio={ratio ? "own" : undefined} style={ratio ? { "--ratio": String(ratio) } as CSSProperties : undefined}>
         <PhotoFill tone={2} className={css.fill} />
         {/* eslint-disable-next-line @next/next/no-img-element -- the large photo through the file route (a redirect to a short-lived storage address) */}
         <img key={`${file.view}:${attempt}`} className={css.photo} src={file.view} alt={who ? (detail?.mine ? t("momen.altMine") : t("momen.altBy", { name: who })) : t("momen.view.photoAlt")} draggable={false} decoding="async"

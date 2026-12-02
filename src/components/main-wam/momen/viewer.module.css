@@ -4,6 +4,8 @@
   position: relative; width: min(100%, calc(58dvh * 0.8)); aspect-ratio: 4 / 5; border-radius: var(--mw-radius-16); overflow: hidden; background: var(--mw-surface-2);
   box-shadow: var(--mw-elev-1);
 }
+/* A photo with its own proportions (a photographer's, landscape or portrait): the frame follows them. */
+.frame[data-ratio] { aspect-ratio: var(--ratio); width: min(100%, calc(58dvh * var(--ratio))); }
 .fill { position: absolute; inset: 0; }
 .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity var(--mw-motion-base); }
 .photo[data-loaded="true"] { opacity: 1; }

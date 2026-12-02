@@ -99,8 +99,10 @@ export async function stackScreen(context: MainWamContext, search: Search, now =
 }
 
 export type GalleryScreenData = {
-  /** The tab it opens on (?tab=ditandai). */
-  tab: "fotoku" | "ditandai";
+  /** The tab it opens on (?tab=ditandai, ?tab=fotografer). */
+  tab: "fotoku" | "ditandai" | "fotografer";
+  /** Tab Fotografer: the album open in the address (?album=<id>). */
+  album: string | null;
   /** Fotoku: the person's own photos (any status), the first page. */
   own: { items: FeedPhoto[]; next: string | null; total: number; migrated: boolean };
   /** Ditandai: photos of others that tag the person, the first page (empty before migration 202611300001). */
@@ -115,7 +117,9 @@ export type GalleryScreenData = {
 /** M05 Galeri (the icon in Momen's bar): Fotoku and Ditandai, each a grid of three with "Muat lagi" past 30. */
 export async function galleryScreen(context: MainWamContext, search: Search, now = new Date()): Promise<GalleryScreenData> {
   const { settings } = context;
-  const tab = (Array.isArray(search.tab) ? search.tab[0] : search.tab) === "ditandai" ? "ditandai" : "fotoku";
+  const rawTab = Array.isArray(search.tab) ? search.tab[0] : search.tab;
+  const tab = rawTab === "ditandai" || rawTab === "fotografer" ? rawTab : "fotoku";
+  const album = tab === "fotografer" ? parsePhotoId(search.album) : null;
   const [own, tagged, sessions] = await Promise.all([
     listFeed(context, { view: "saya", session: null, mode: "semua", limit: GALLERY_PAGE }),
     // Never a reason to lose the Galeri: a trouble reading the tags is an empty Ditandai.
@@ -123,7 +127,7 @@ export async function galleryScreen(context: MainWamContext, search: Search, now
     publishedSessions(context),
   ]);
   return {
-    tab, own, tagged, sessions: sessions.map(session => ({ id: session.id, title: session.title })),
+    tab, album, own, tagged, sessions: sessions.map(session => ({ id: session.id, title: session.title })),
     mozaik: settings.modules.mozaik, migrated: settings.migrated && own.migrated, nowIso: now.toISOString(),
   };
 }

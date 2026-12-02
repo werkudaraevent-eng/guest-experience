@@ -76,10 +76,11 @@ export async function uploadedStart(key: string, length: number): Promise<Uint8A
 }
 
 /** A copy of an object under another key, made inside storage (a meeting photo becoming a TV picture). */
-export async function copyObject(from: string, to: string, contentType: string): Promise<void> {
+export async function copyObject(from: string, to: string, contentType: string, cacheControl?: string): Promise<void> {
   const { client, bucket } = connect();
   await client.send(new CopyObjectCommand({
     Bucket: bucket, Key: to, CopySource: `${bucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: contentType, MetadataDirective: "REPLACE",
+    ...(cacheControl ? { CacheControl: cacheControl } : {}),
   }));
 }
 

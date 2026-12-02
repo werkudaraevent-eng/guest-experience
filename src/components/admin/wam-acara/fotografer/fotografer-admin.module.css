@@ -1,0 +1,30 @@
+/* Admin WAM 2026 → Fotografer. Console tokens only (--cs-*), laptop first, one column on a phone. */
+.list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); align-items: start; }
+.facts { display: grid; gap: 4px; margin: 0; }
+.facts > div { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; }
+.facts dt { margin: 0; color: var(--cs-muted); }
+.facts dd { margin: 0; color: var(--cs-text); overflow-wrap: anywhere; }
+.albumChips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.albumChips li { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px; border: 1px solid var(--cs-line); border-radius: 999px; background: var(--cs-surface-2); font-size: 13px; color: var(--cs-text); overflow-wrap: anywhere; }
+.albumChips strong { font-size: 13px; color: var(--cs-muted); }
+.footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.linkActions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* The photographer's page: albums, then a grid of photos. */
+.albums { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.album { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 16px; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); }
+.albumHidden { border-style: dashed; background: var(--cs-surface-2); }
+.albumText { flex: 1 1 14rem; min-width: 0; display: grid; gap: 2px; }
+.albumTitle { margin: 0; font-size: 15px; font-weight: 800; color: var(--cs-text); overflow-wrap: anywhere; }
+.albumMeta { margin: 0; font-size: 13px; color: var(--cs-muted); overflow-wrap: anywhere; }
+.albumActions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.photos { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+.photo { display: grid; gap: 6px; min-width: 0; }
+.photoFrame { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-surface-2); }
+.photoFrame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.photoHidden img { opacity: .35; }
+.badge { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 999px; background: var(--cs-warn-bg, var(--cs-surface)); color: var(--cs-warn-fg); border: 1px solid var(--cs-line); font-size: 12px; font-weight: 700; }
+.photoMeta { margin: 0; font-size: 12px; color: var(--cs-muted); overflow-wrap: anywhere; }
+.photoActions { display: flex; flex-wrap: wrap; gap: 4px; }
+.more { display: flex; justify-content: center; }
+.skeleton { aspect-ratio: 1; border-radius: 12px; background: var(--cs-surface-2); }
