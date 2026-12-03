@@ -36,14 +36,38 @@ it("counts and filters guests by sending, opening, and answer", () => {
   expect(within(chips).getByRole("button", { name: /Belum dikirim/ }).textContent).toContain("1");
   fireEvent.click(within(chips).getByRole("button", { name: /Belum menjawab/ }));
   expect(within(screen.getByRole("list", { name: "Daftar tamu" })).getAllByRole("listitem").map(item => item.querySelector("strong")?.textContent)).toEqual(["Tamu 1", "Tamu 3"]);
-  fireEvent.click(within(chips).getByRole("button", { name: /^Hadir/ }));
-  expect(screen.getByText(/Dibuka 3×/)).toBeTruthy();
+  fireEvent.click(within(chips).getByRole("button", { name: /Hadir$/ }));
+  expect(within(screen.getByRole("list", { name: "Daftar tamu" })).getAllByRole("listitem")).toHaveLength(1);
+});
+
+it("shows one status per guest, and the steps and details in the guest's own sheet", () => {
+  render(<InvitationManager event={event} initial={guests} migrated />);
+  const rows = within(screen.getByRole("list", { name: "Daftar tamu" })).getAllByRole("listitem");
+  expect(rows.map(row => row.querySelector("[data-wide]")?.textContent)).toEqual(["Belum dikirim", "Hadir", "Terkirim"]);
+  fireEvent.click(screen.getByRole("button", { name: "Lihat Tamu 2" }));
+  const sheet = screen.getByRole("dialog", { name: "Tamu 2" });
+  expect(sheet.textContent).toContain("Dibuka 3×");
+  expect(within(sheet).getByRole("link", { name: /Kirim undangan via WhatsApp/ })).toBeTruthy();
+  fireEvent.click(within(sheet).getByRole("button", { name: "Ubah data" }));
+  expect(screen.getByRole("dialog", { name: "Ubah Tamu 2" })).toBeTruthy();
+});
+
+it("acts on several picked guests from the bar at the bottom", () => {
+  render(<InvitationManager event={event} initial={guests} migrated />);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Pilih Tamu 1" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Pilih Tamu 3" }));
+  const bar = screen.getByRole("region", { name: "Aksi untuk tamu terpilih" });
+  expect(bar.textContent).toContain("2 dipilih");
+  fireEvent.click(within(bar).getByRole("button", { name: /Kirim pengingat/ }));
+  expect(screen.getByRole("region", { name: "Kirim WhatsApp berurutan" }).textContent).toContain("1 dari 2");
+  fireEvent.click(screen.getByRole("button", { name: "Batalkan pilihan" }));
+  expect(screen.queryByRole("region", { name: "Aksi untuk tamu terpilih" })).toBeNull();
 });
 
 it("previews a pasted list, flags problems, and imports only the good rows", async () => {
   render(<InvitationManager event={event} initial={guests} migrated />);
   fireEvent.click(screen.getByRole("button", { name: "Tambah tamu" }));
-  fireEvent.click(screen.getByText(/Impor dari Excel/));
+  fireEvent.click(screen.getByRole("tab", { name: /Banyak dari Excel/ }));
   fireEvent.change(screen.getByLabelText("Tempel daftar tamu"), { target: { value: "Nama\tNomor WA\tPendamping\nIbu Sari\t0812 0000 1111\t1\nPak Budi\t123\t\nDuplikat\t0812 3456 7890\t" } });
   expect(screen.getByRole("status").textContent).toContain("1 siap diimpor · 1 baris perlu diperbaiki · 1 kemungkinan duplikat");
   fireEvent.click(screen.getByRole("button", { name: "Impor 1 tamu" }));
@@ -54,6 +78,7 @@ it("previews a pasted list, flags problems, and imports only the good rows", asy
 
 it("sends WhatsApp invitations one guest at a time and records each send", async () => {
   render(<InvitationManager event={event} initial={guests} migrated />);
+  fireEvent.click(screen.getByText("Kirim ke banyak"));
   fireEvent.click(screen.getByRole("button", { name: /Kirim pengingat \(2 belum menjawab\)/ }));
   const queue = screen.getByRole("region", { name: "Kirim WhatsApp berurutan" });
   expect(queue.textContent).toContain("1 dari 2");
@@ -68,7 +93,7 @@ it("keeps single adds and links working before the migration", () => {
   render(<InvitationManager event={event} initial={guests.map(g => ({ ...g, last_sent_at: null, first_opened_at: null }))} migrated={false} />);
   expect(screen.getByText(/menunggu migrasi/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Tambah tamu" }));
-  expect(screen.queryByText(/Impor dari Excel/)).toBeNull();
+  expect(screen.queryByRole("tab", { name: /Banyak dari Excel/ })).toBeNull();
   expect(screen.queryByLabelText("Nomor WA (opsional)")).toBeNull();
   expect(screen.queryByRole("button", { name: /Belum dibuka/ })).toBeNull();
   expect(screen.getByLabelText("Nama sapaan")).toBeTruthy();
@@ -78,7 +103,7 @@ it("finds a guest by name, and edits one in a sheet that Escape closes", () => {
   render(<InvitationManager event={event} initial={guests} migrated />);
   fireEvent.change(screen.getByRole("searchbox", { name: "Cari tamu" }), { target: { value: "tamu 3" } });
   expect(within(screen.getByRole("list", { name: "Daftar tamu" })).getAllByRole("listitem").map(item => item.querySelector("strong")?.textContent)).toEqual(["Tamu 3"]);
-  fireEvent.click(screen.getAllByRole("button", { name: "Ubah Tamu 3" })[0]);
+  fireEvent.click(screen.getByRole("button", { name: "Ubah data Tamu 3" }));
   expect(screen.getByRole("dialog", { name: "Ubah Tamu 3" })).toBeTruthy();
   expect((screen.getByLabelText("Nama sapaan") as HTMLInputElement).value).toBe("Tamu 3");
   fireEvent.keyDown(window, { key: "Escape" });

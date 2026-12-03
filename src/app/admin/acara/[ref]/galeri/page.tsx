@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { GalleryManager } from "@/components/admin/gallery/GalleryManager";
 import { galleryReadiness, listAdminPhotos } from "@/lib/server/gallery";
 import { getAdminEvent, resolveEventRef } from "@/lib/server/events";
@@ -18,8 +19,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ ref: s
   if (!event) notFound();
   const readiness = await galleryReadiness(id);
   const photos = readiness.configured && readiness.migrated ? await listAdminPhotos(id) : [];
-  return <AdminShell>
-    <EventNavigation event={event} current="gallery" />
+  return <EventFrame event={event} current="gallery">
     <GalleryManager event={event} initial={photos} configured={readiness.configured} migrated={readiness.migrated} />
-  </AdminShell>;
+  </EventFrame>;
 }

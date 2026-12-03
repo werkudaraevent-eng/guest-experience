@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Crown, FileSpreadsheet, LayoutGrid, Network, Users } from "lucide-react";
+import { Crown, FileSpreadsheet, Network, Users } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
 import admin from "@/components/admin/admin.module.css";
 import { currentAdmin } from "@/lib/server/admin-session";
@@ -26,9 +26,8 @@ export async function KaryawanAdminFrame({ current, wide = false, children }: { 
   const groups: ConsoleNavGroup[] = [{ label: "Data karyawan", items: sections.map(({ key, label, href, icon }) => ({ key, label, href, icon })) }];
   const footerLinks: ConsoleLink[] = [
     ...(superAdmin ? [{ key: "super", label: "Super admin", href: SUPER_ADMIN_HOME, icon: <Crown size={20} /> }] : []),
-    { key: "events", label: "Beranda Journey", href: ADMIN_HOME, icon: <LayoutGrid size={20} /> },
   ];
-  return <ConsoleShell theme="admin" area="Data karyawan" storageKey="admin-karyawan" className={admin.shell} wide={wide}
+  return <ConsoleShell theme="admin" back={{ label: "Menu utama", href: ADMIN_HOME }} area="Data karyawan" storageKey="admin-karyawan" className={admin.shell} wide={wide}
     person={{ name: actor?.name ?? "Admin", sub: "Werkudara" }} groups={groups} current={current} pageTitle={karyawanSectionLabel(current)}
     footerLinks={footerLinks} footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>
     {children}

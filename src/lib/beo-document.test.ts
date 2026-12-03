@@ -14,7 +14,7 @@ const rsvps: RsvpRecord[] = [
 const state = { ...emptyBeo, status: "set" as const, version: 2, prepared_count: 24, notes: "Prasmanan\nTanpa babi" };
 const revisions = [{ id: "v2", version: 2, status: "set" as const, prepared_count: 24, attending: 2, reason: "", device_id: null, at: "2026-10-20T01:00:00Z" }];
 const summary = beoSummary(event, rsvps);
-const brief = { ...emptyBrief(), guest_name: "Budi Hartono", guest_preferred: "Pak Budi", relation: "vendor" as const, first_visit: false, meals: ["snack" as const] };
+const brief = { ...emptyBrief(), guests: [{ name: "Budi Hartono", preferred: "Pak Budi", position: "Direktur, PT Sinar", phone: "" }, { name: "Sari Dewi", preferred: "", position: "", phone: "" }], relation: "vendor" as const, first_visit: false, meals: ["snack" as const, "dinner" as const], meal_place: "pantry" as const };
 
 describe("BEO document", () => {
   it("gives the supplier first names only, no access, RSVP counts, brief or history", () => {
@@ -33,9 +33,12 @@ describe("BEO document", () => {
     const doc = beoDocument(event, summary, state, revisions, "internal", brief);
     expect(doc.banner).toBe("");
     expect(doc.brief?.map(group => group.title)).toEqual(["Tamu", "Hubungan & tujuan", "Untuk hospitality"]);
-    expect(doc.brief?.[0].rows).toContainEqual(["Tamu utama", "Budi Hartono (panggil “Pak Budi”)"]);
+    expect(doc.brief?.[0].rows).toContainEqual(["Tamu 1", "Budi Hartono (panggil “Pak Budi”) · Direktur, PT Sinar"]);
+    expect(doc.brief?.[0].rows).toContainEqual(["Tamu 2", "Sari Dewi"]);
+    expect(doc.brief?.[2].rows).toContainEqual(["Konsumsi", "Minuman & snack, Makan malam"]);
+    expect(doc.brief?.[2].rows).toContainEqual(["Lokasi makan", "Pantry"]);
     expect(doc.brief?.[0].rows).toContainEqual(["Rombongan", "2 orang (dari konfirmasi)"]);
-    expect(doc.brief?.[1].rows).toContainEqual(["Hubungan", "Vendor · bukan kunjungan pertama"]);
+    expect(doc.brief?.[1].rows).toContainEqual(["Hubungan", "Vendor · pernah berkunjung"]);
     expect(beoDocument(event, summary, state, revisions, "internal", emptyBrief()).brief).toBeNull();
     expect(doc.numbers.map(item => item.value)).toEqual(["24", "2", "20"]);
     expect(JSON.stringify(doc.tables)).toContain("Ayu Lestari");
@@ -68,5 +71,12 @@ describe("BEO PDF", () => {
       // The full sheet puts the brief on a page of its own.
       expect((await PDFDocument.load(bytes)).getPageCount()).toBe(version === "internal" ? 2 : 1);
     }
+  });
+
+  it("a party of 10 with long positions still fits, spilling onto another page instead of off the page", async () => {
+    const long = "Kepala Divisi Perencanaan Strategis dan Pengembangan Usaha Regional Jawa Bagian Tengah, PT Contoh Sejahtera Abadi";
+    const big = { ...brief, guests: Array.from({ length: 10 }, (_, index) => ({ name: `Tamu Contoh Nomor ${index + 1}`, preferred: `Pak Contoh ${index + 1}`, position: long, phone: "" })), food_likes: long, interests: long };
+    const bytes = await beoPdf(beoDocument(event, summary, state, revisions, "internal", big));
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThanOrEqual(2);
   });
 });

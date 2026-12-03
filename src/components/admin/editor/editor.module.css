@@ -198,22 +198,28 @@
 @media (max-width: 71.99rem) { .layout[data-card] { grid-template-columns: minmax(0, 1fr); } }
 
 /*
- * The CMS layout (22 Nov 2026, docs/standar-admin.md), for every kind but Kartu and E-Guide: a clear
- * side menu whose open item holds its form, and a big preview. On a phone or tablet the menu is a list
- * and a part opens as a full sheet (Lihat pratinjau, Selesai).
+ * The CMS layout (22 Nov 2026, docs/standar-admin.md), for every kind but Kartu and E-Guide: a list of
+ * parts and a big preview. A part opens in place of the list on a wide screen ("Semua bagian" goes
+ * back, 3 Dec 2026), and as a full sheet on a phone or tablet (Lihat pratinjau, Selesai). Before
+ * 3 Dec the form opened inside the menu: it pushed every other part down and took the menu's
+ * button look (its suggestion chips became 48px rows).
  */
-.inlineForm { flex: 1 1 100%; min-width: 0; margin: 6px 0 10px; }
-.inlineForm .formPane { gap: var(--space-3); padding: var(--space-4); border-radius: 14px; box-shadow: 0 1px 0 rgba(15, 25, 50, .04); }
-.inlineForm .formHeader, .sheetBody .formHeader { padding-bottom: var(--space-2); }
-/* The menu row already names the part: its title stays for screen readers only. */
-.inlineForm .formHeader h2, .sheetBody .formHeader h2, .inlineForm .formIcon, .inlineForm .formHeader > span:first-child, .sheetBody .formHeader > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.inlineForm .formHeader:not(:has(label)):not(:has(.field-hint)) { display: none; }
+.sheetBody .formHeader { padding-bottom: var(--space-2); }
+/* The sheet's head already names the part: its title stays for screen readers only. */
+.sheetBody .formHeader h2, .sheetBody .formHeader > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.layout[data-cms] .menu[hidden] { display: none; }
 .layout[data-cms] .menuRow { flex-wrap: wrap; }
 .layout[data-cms] .menu ul { gap: 4px; }
 .layout[data-cms] .menu button { min-height: 48px; padding: 8px 10px; font-size: .9375rem; }
 .layout[data-cms] .menuStage { padding-top: var(--space-2); letter-spacing: .04em; }
-.layout[data-cms] .menu li:has(> .inlineForm) { padding: 4px; border-radius: 14px; background: #f3f6fd; box-shadow: inset 0 0 0 1px #d6e2fb; }
-.layout[data-cms] .menu li:has(> .inlineForm) > button[aria-current="true"], .layout[data-cms] .menu .menuRow:has(> .inlineForm) > button[aria-current="true"] { background: transparent; color: var(--blue); font-weight: 800; }
+.layout[data-cms] .menu button[aria-current="true"] { background: transparent; color: var(--color-text); }
+.layout[data-cms] .menu button::after { content: "›"; margin-left: auto; padding-left: 6px; color: #8a93a3; font-size: 1.25rem; line-height: 1; }
+.layout[data-cms] .menuRow > button::after { content: none; }
+/* The open part on a wide screen, and the way back to the list in the sticky bar above it. */
+.panel { display: grid; align-content: start; min-width: 0; }
+.panelBack { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 40px; padding: 0 var(--space-3) 0 var(--space-2); border: 0; border-radius: 10px; background: transparent; color: var(--blue); font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer; }
+.panelBack:hover { background: #eef3fd; }
+.panelBack:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 @media (min-width: 72rem) {
   .layout[data-cms], .layout[data-cms][data-device="web"] { grid-template-columns: minmax(24rem, 31rem) minmax(0, 1fr); gap: var(--space-5); }
   .layout[data-cms] .menu { position: static; max-height: none; overflow: visible; padding: var(--space-3); }
@@ -223,9 +229,6 @@
   /* A grid item keeps its z-index even when static: the drawer's 60 would cover the sticky toolbar. */
   .layout[data-cms] .menu { position: static; z-index: auto; width: auto; overflow: visible; transform: none; visibility: visible; border-radius: 16px; box-shadow: none; transition: none; }
   .layout[data-cms] .menuHead { display: none; }
-  .layout[data-cms] .menu button[aria-current="true"] { background: transparent; color: var(--color-text); }
-  .layout[data-cms] .menu button::after { content: "›"; margin-left: auto; padding-left: 6px; color: #8a93a3; font-size: 1.25rem; line-height: 1; }
-  .layout[data-cms] .menuRow > button::after { content: none; }
 }
 @media (max-width: 47.99rem) {
   .layout[data-cms][data-view="preview"] .menu { display: none; }

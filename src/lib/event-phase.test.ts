@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventPhase, localDay } from "./event-phase";
+import { eventPhase, localDay, needsFollowUp } from "./event-phase";
 
 const base = { starts_at: "2026-11-09T10:00:00+07:00", ends_at: "2026-11-09T14:00:00+07:00", timezone: "Asia/Jakarta", phase_override: "auto" as const };
 const at = (iso: string) => Date.parse(iso);
@@ -40,5 +40,19 @@ describe("eventPhase", () => {
   });
   it("formats local days in sortable order", () => {
     expect(localDay("2026-11-09T00:10:00+07:00")).toBe("2026-11-09");
+  });
+});
+
+describe("needsFollowUp", () => {
+  const visit = { event_kind: "kunjungan" as const, status: "published" as const, starts_at: "2026-12-01T03:00:00Z", ends_at: "2026-12-01T06:00:00Z", timezone: "Asia/Jakarta", phase_override: "auto" as const };
+  it("asks for thanks and photos after a visit, for 14 days", () => {
+    expect(needsFollowUp(visit, Date.parse("2026-12-01T08:00:00Z"))).toBe(false);
+    expect(needsFollowUp(visit, Date.parse("2026-12-02T03:00:00Z"))).toBe(true);
+    expect(needsFollowUp(visit, Date.parse("2026-12-16T03:00:00Z"))).toBe(false);
+  });
+  it("only for visits on air", () => {
+    const later = Date.parse("2026-12-02T03:00:00Z");
+    expect(needsFollowUp({ ...visit, status: "draft" }, later)).toBe(false);
+    expect(needsFollowUp({ ...visit, event_kind: "acara" }, later)).toBe(false);
   });
 });

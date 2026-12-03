@@ -154,3 +154,16 @@ it("heads the page with the apps and the Your Visit guide under Aplikasi: the ca
   expect(apps.getByRole("link", { name: "Kelola Your Visit to Werkudara" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Your Visit to Werkudara" })).toBeNull();
 });
+
+it("lists visits that just ended under Setelah kunjungan, with photos and sending to guests", () => {
+  render(<EventList events={[first, second]} featuredId={null} followUps={[second.id]} />);
+  const section = screen.getByRole("heading", { name: /Setelah kunjungan/ }).closest("section")!;
+  expect(within(section).getByText("Acara B")).toBeTruthy();
+  expect(within(section).queryByText("Acara A")).toBeNull();
+  expect(within(section).getByRole("link", { name: "Unggah foto" }).getAttribute("href")).toBe(`/admin/acara/${second.id}/galeri`);
+});
+
+it("shows no Setelah kunjungan block when nothing is left to do", () => {
+  render(<EventList events={[first]} featuredId={null} />);
+  expect(screen.queryByRole("heading", { name: /Setelah kunjungan/ })).toBeNull();
+});

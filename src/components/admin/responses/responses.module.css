@@ -1,6 +1,6 @@
 /* RSVP (27 Nov 2026, docs/standar-admin.md): chips, search, Unduh CSV; a table on a wide screen, cards on a phone. */
 .page { --r-line: var(--line, #e4e7ec); --r-card: #fff; --r-ink: var(--color-text, #0f172a); --r-soft: #5b6472; --r-accent: var(--blue, #1f4fd1);
-  display: grid; gap: 14px; }
+  display: grid; gap: 14px; container-type: inline-size; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips button { height: 36px; padding: 0 14px; border: 1px solid var(--r-line); border-radius: 999px; background: var(--r-card); color: var(--r-soft); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
@@ -11,6 +11,13 @@
 .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--r-ink); font: inherit; font-size: 16px; outline: none; }
 .export { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 1px solid var(--r-line); border-radius: 12px; background: var(--r-card); color: var(--r-ink); font-weight: 700; text-decoration: none; }
 .export:hover { border-color: var(--r-accent); color: var(--r-accent); }
+.add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--r-accent); color: #fff; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.add:hover { filter: brightness(1.08); }
+.saved { margin: 0; padding: 10px 14px; border-radius: 12px; background: #dcfce7; color: #14532d; font-size: .875rem; font-weight: 600; }
+.kind[data-admin] { color: #9a3412; font-weight: 700; }
+/* "Ubah" beside an answer the committee entered; a real button, 32px tall, plain as a link. */
+.edit { min-height: 32px; margin-left: 8px; padding: 0 8px; border: 1px solid var(--r-line); border-radius: 8px; background: var(--r-card); color: var(--r-accent); font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.edit:hover { border-color: var(--r-accent); }
 .note { display: flex; align-items: flex-start; line-height: 1.5; gap: 6px; margin: 0; color: var(--r-soft); font-size: .8125rem; }
 .note svg { flex: none; margin-top: 3px; }
 .empty { padding: 20px; border: 1px dashed var(--r-line); border-radius: 16px; color: var(--r-soft); }
@@ -28,23 +35,38 @@
 .pill[data-tone="no"] { background: #ffe4e6; color: #be123c; }
 .line { display: block; }
 .muted { color: #8a93a3; }
-.when { color: var(--r-soft); white-space: nowrap; }
+.when { width: 10rem; color: var(--r-soft); }
+.table td:first-child { min-width: 12rem; }
+.count { margin: 12px 0 0; color: var(--r-soft); font-size: .875rem; }
 
 /* A phone: each answer is a card, its fields labelled. */
-@media (max-width: 48rem) {
-  .tools, .search { width: 100%; }
-  .search { flex: 1; }
+/* Cards whenever the page itself is narrow (a phone, or a tablet with the menu open), not only by screen width. */
+@container (max-width: 52rem) {
+  .tools { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .search { grid-column: 1 / -1; width: 100%; }
+  .export, .add { justify-content: center; padding: 0 10px; }
   .wrap { overflow: visible; border: 0; background: none; }
   .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
   .table tbody { display: grid; gap: 10px; }
-  .table tr { padding: 12px 14px; border: 1px solid var(--r-line); border-radius: 14px; background: var(--r-card); }
-  .table td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid var(--r-line); }
-  .table td::before { content: attr(data-label); color: var(--r-soft); font-size: .75rem; font-weight: 700; }
-  .table td:first-child { display: block; padding-top: 0; border-top: 0; }
-  .table td:first-child::before { content: none; }
-  .table tbody tr:first-child td:not(:first-child) { border-top: 1px solid var(--r-line); }
+  /* A short card per answer (2 Dec 2026): name and answer on one line, then only what was filled in, one line each. */
+  .table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 14px; border: 1px solid var(--r-line); border-radius: 14px; background: var(--r-card); }
+  .table td { grid-column: 1 / -1; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 8px; padding: 0; border: 0; font-size: .8125rem; }
+  .table td::before { content: attr(data-label); color: var(--r-soft); font-size: .75rem; font-weight: 700; line-height: 1.6; }
+  .table td:first-child { grid-column: 1; display: block; margin-bottom: 4px; font-size: inherit; }
+  .table td:first-child::before, .table td[data-label="Kehadiran"]::before { content: none; }
+  .table td[data-label="Kehadiran"] { grid-column: 2; grid-row: 1; display: block; }
+  .table td:has(> .muted:only-child) { display: none; }
   .table tbody tr:hover { background: var(--r-card); }
   .pill { justify-self: start; }
+  .table td:first-child small { display: inline; font-size: .8125rem; }
+  .table td:first-child small + .kind::before { content: " · "; }
+  .table td:first-child .kind { display: inline; margin: 0; font-size: .8125rem; }
+  .table td:first-child strong { display: block; }
+  .table td.when { display: block; margin-top: 4px; font-size: .75rem; }
+  .table td.when::before { content: "Dijawab "; font-weight: 400; font-size: inherit; }
   .when { white-space: normal; }
+  .pages { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pages [role="status"] { grid-column: 1 / -1; grid-row: 1; text-align: center; color: var(--r-soft); font-size: .875rem; }
+  .pages button { width: 100%; }
 }

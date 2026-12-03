@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { getAdminEvent, resolveEventRef } from "@/lib/server/events";
 import { listFeedback } from "@/lib/server/responses";
 import { isSupabaseConfigured } from "@/lib/server/config";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { FeedbackView } from "@/components/admin/responses/ResponseViews";
 import { requireAdminPage, requireEventPage } from "@/lib/server/admin-session";
 
@@ -19,8 +20,7 @@ export default async function FeedbackPage({ params, searchParams }: { params: P
   const page = await searchParams;
   const raw = Array.isArray(page.page) ? page.page[0] : page.page;
   const feedback = await listFeedback(id, Number(raw) || 1);
-  return <AdminShell>
-    <EventNavigation event={event} current="feedback" />
+  return <EventFrame event={event} current="feedback">
     <FeedbackView eventId={id} initial={feedback} />
-  </AdminShell>;
+  </EventFrame>;
 }

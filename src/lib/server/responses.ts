@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { FeedbackRecord, PageResult, RsvpRecord } from "@/lib/types";
+import type { AdminRsvpEdit, AdminRsvpInput } from "@/lib/validation";
 import { createPrivilegedClient } from "./supabase/admin";
 import { databaseError } from "./http";
 import { ServiceError } from "./config";
@@ -39,7 +40,21 @@ export async function openPartyMax(): Promise<number> {
   return max;
 }
 
-export async function rsvpFields() { return (await rsvpNeedsReady()) ? `${baseRsvpFields},${needsFields}` : baseRsvpFields; }
+export const SOURCE_MIGRATION = "202612080001_rsvp_admin_entry.sql";
+let sourceCheck: { ready: boolean; at: number } | null = null;
+/** Whether 202612080001 (answers entered by the committee) is applied. Cached like rsvpNeedsReady. */
+export async function rsvpSourceReady(): Promise<boolean> {
+  if (sourceCheck && (sourceCheck.ready || Date.now() - sourceCheck.at < 60_000)) return sourceCheck.ready;
+  let ready = false;
+  try { ready = !(await createPrivilegedClient().from("rsvps").select("source").limit(0)).error; } catch { ready = false; }
+  sourceCheck = { ready, at: Date.now() };
+  return ready;
+}
+
+export async function rsvpFields() {
+  const [needs, source] = await Promise.all([rsvpNeedsReady(), rsvpSourceReady()]);
+  return `${baseRsvpFields}${needs ? `,${needsFields}` : ""}${source ? ",source" : ""}`;
+}
 
 /** Binds an idempotency key to one exact payload, so a replayed key with different content is rejected. */
 export function payloadHash(payload: unknown) {
@@ -64,6 +79,79 @@ async function eventExists(client: Awaited<ReturnType<typeof createPrivilegedCli
   const { data, error } = await client.from("events").select("id").eq("id", eventId).maybeSingle();
   if (error) databaseError(error);
   if (!data) throw new ServiceError(404, "Acara tidak ditemukan.");
+}
+
+/**
+ * "Tambah jawaban": an answer the committee records for a guest (source "admin"). Tied to a guest on
+ * the invitation list when `invitation_id` is given, so that guest shows as answered there. The same
+ * key sent twice (a double tap) returns the answer already saved.
+ */
+export async function addAdminRsvp(eventId: string, input: AdminRsvpInput): Promise<RsvpRecord> {
+  const client = createPrivilegedClient();
+  await eventExists(client, eventId);
+  if (!(await rsvpNeedsReady())) throw new ServiceError(503, "Tambah jawaban menunggu migrasi 202610200004_rsvp_needs.sql.");
+  if (!(await rsvpSourceReady())) throw new ServiceError(503, `Tambah jawaban menunggu migrasi ${SOURCE_MIGRATION}. Terapkan di Supabase, lalu muat ulang halaman.`);
+  const fields = await rsvpFields();
+  const saved = async () => {
+    const { data, error } = await client.from("rsvps").select(fields).eq("event_id", eventId).eq("idempotency_key", input.idempotency_key).maybeSingle();
+    if (error) databaseError(error);
+    return data as unknown as RsvpRecord | null;
+  };
+  if (input.invitation_id) {
+    const { data, error } = await client.from("event_invitations").select("id,active").eq("event_id", eventId).eq("id", input.invitation_id).maybeSingle();
+    if (error) databaseError(error);
+    if (!data) throw new ServiceError(404, "Tamu tidak ditemukan di daftar undangan. Muat ulang halaman.");
+    if (!data.active) throw new ServiceError(409, "Tautan tamu ini sudah dicabut. Pilih Bukan dari daftar, atau terbitkan tautan baru di Daftar tamu.");
+  }
+  const { idempotency_key, invitation_id, ...answer } = input;
+  const { data, error } = await client.from("rsvps").insert({
+    ...answer, event_id: eventId, invitation_id, email: "", companion_names: [], photo_opt_out: false, whatsapp_consent: false,
+    source: "admin", idempotency_key, request_hash: payloadHash(input),
+  }).select(fields).single();
+  if (error) {
+    if (error.code === "23505") {
+      const again = await saved();
+      if (again) return again;
+      throw new ServiceError(409, "Tamu ini sudah menjawab. Cari namanya di daftar RSVP.");
+    }
+    databaseError(error);
+  }
+  return data as unknown as RsvpRecord;
+}
+
+const notCommittee = () => new ServiceError(409, "Jawaban ini sekarang diisi tamu sendiri lewat tautannya, jadi tidak bisa diubah atau dihapus panitia. Muat ulang halaman.");
+
+/** The committee's own answer, or why it cannot be changed: missing, or the guest's own. */
+async function committeeAnswer(client: ReturnType<typeof createPrivilegedClient>, eventId: string, rsvpId: string) {
+  if (!(await rsvpSourceReady())) throw new ServiceError(503, `Ubah jawaban menunggu migrasi ${SOURCE_MIGRATION}.`);
+  const { data, error } = await client.from("rsvps").select("id,source").eq("event_id", eventId).eq("id", rsvpId).maybeSingle();
+  if (error) databaseError(error);
+  if (!data) throw new ServiceError(404, "Jawaban tidak ditemukan. Mungkin sudah dihapus; muat ulang halaman.");
+  if (data.source !== "admin") throw notCommittee();
+}
+
+/**
+ * "Ubah jawaban": only an answer the committee entered. Its key, hash and link to the invitation
+ * list stay, so the trigger of 202612080001 keeps it marked as the committee's. Refused when the
+ * guest has answered through their own link in the meantime.
+ */
+export async function updateAdminRsvp(eventId: string, rsvpId: string, input: AdminRsvpEdit): Promise<RsvpRecord> {
+  const client = createPrivilegedClient();
+  await committeeAnswer(client, eventId, rsvpId);
+  const { data, error } = await client.from("rsvps").update({ ...input, updated_at: new Date().toISOString() })
+    .eq("event_id", eventId).eq("id", rsvpId).eq("source", "admin").select(await rsvpFields()).maybeSingle();
+  if (error) databaseError(error);
+  if (!data) throw notCommittee();
+  return data as unknown as RsvpRecord;
+}
+
+/** "Hapus jawaban": only an answer the committee entered. Its entry ticket goes with it. */
+export async function deleteAdminRsvp(eventId: string, rsvpId: string): Promise<void> {
+  const client = createPrivilegedClient();
+  await committeeAnswer(client, eventId, rsvpId);
+  const { data, error } = await client.from("rsvps").delete().eq("event_id", eventId).eq("id", rsvpId).eq("source", "admin").select("id");
+  if (error) databaseError(error);
+  if (!data?.length) throw notCommittee();
 }
 
 export async function listRsvps(eventId: string, options: { page: number; attendance?: "yes" | "no"; q?: string }): Promise<PageResult<RsvpRecord>> {
@@ -120,6 +208,6 @@ export function rsvpCsv(rows: RsvpRecord[]) {
   const lines = rows.map(row => [row.created_at, row.name, row.organization, row.attendance === "yes" ? "Hadir" : "Tidak hadir",
     row.attendance === "yes" ? String(row.party_size ?? 1) : "0", (row.companion_names ?? []).join(", "), row.phone, yesNo(row.whatsapp_consent), row.email,
     row.has_allergy ? "Ada" : "Tidak ada", row.allergy_details, foodText(row), accessText(row), yesNo(row.photo_opt_out),
-    row.invitation_id ? "Personal" : "Umum", row.updated_at ?? row.created_at].map(csvCell).join(","));
+    `${row.invitation_id ? "Personal" : "Umum"}${row.source === "admin" ? " (diisi panitia)" : ""}`, row.updated_at ?? row.created_at].map(csvCell).join(","));
   return `﻿${[header.map(csvCell).join(","), ...lines].join("\r\n")}\r\n`;
 }

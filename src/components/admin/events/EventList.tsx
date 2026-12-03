@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Copy, EyeOff, MoreHorizontal, Pencil, Plus, Search, Settings2, Star, StarOff, Trash2, X } from "lucide-react";
+import { ArrowUpRight, BellRing, Copy, EyeOff, MoreHorizontal, Pencil, Plus, Search, Settings2, Star, StarOff, Trash2, X } from "lucide-react";
 import { Notice } from "@/components/ui";
-import type { EventKind, EventPhase, EventRecord, StaffMember } from "@/lib/types";
+import type { EventPhase, EventRecord, StaffMember } from "@/lib/types";
 import { formatDate, formatTime } from "@/lib/format";
 import { tzLabel } from "@/lib/timezones";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
@@ -14,7 +14,8 @@ import type { AdminModule } from "@/lib/admin-modules";
 import type { TemplateKey } from "@/lib/event-templates";
 import styles from "@/components/admin/admin.module.css";
 import css from "./event-home.module.css";
-import { adminEventPath, adminEventsApi, coffeePath, eventPath, PLACE_GUIDE_PATH } from "@/lib/routes";
+import { adminEventPath, adminEventsApi, eventPath, PLACE_GUIDE_PATH } from "@/lib/routes";
+import { appLooks, eventInitials as initials, eventKinds as kinds, eventPhoto, eventStage as stage, kindTones } from "@/components/admin/shared/event-look";
 import type { StandaloneApp } from "@/lib/server/standalone-apps";
 
 /*
@@ -23,38 +24,13 @@ import type { StandaloneApp } from "@/lib/server/standalone-apps";
  * photo: the row opens the editor, "Buka" the guest page, "⋯" the rarer actions.
  */
 
-/** Each app's own logo (its launcher icon) when it has one; else its mark on its colour. */
-const appLooks: Record<StandaloneApp["key"], { logo?: string; mark: string; tone: string }> = {
-  wam: { logo: "/wam/icon-192.png", mark: "W", tone: "#1f4fd1" },
-  wam_acara: { logo: "/wam/pegasus-jaringan-terang.svg", mark: "26", tone: "#0b1f4d" },
-  hr: { logo: "/people/icon-192.png", mark: "P", tone: "#2f6feb" },
-  coffee: { logo: coffeePath.icon("icon-192.png"), mark: "C", tone: "#2f6b5a" },
-  booking: { mark: "B", tone: "#0d9488" },
-  tv: { mark: "TV", tone: "#ea580c" },
-  wellbeing: { logo: "/wlm/icon-192.png", mark: "WLM", tone: "#e0457b" },
-  karyawan: { logo: "/data-karyawan/icon.svg", mark: "K", tone: "#4338ca" },
-};
-const kinds: Record<EventKind, string> = { kunjungan: "Welcome", acara: "Acara", program: "Program", handbook: "Handbook", kartu: "Kartu", eguide: "E-Guide", csr: "Friday Sharing", panduan: "Panduan lokasi" };
-/** A colour per kind, behind an event that has no photo yet. */
-const kindTones: Record<EventKind, string> = { kunjungan: "#0d9488", acara: "#1f4fd1", program: "#0369a1", handbook: "#0284c7", kartu: "#b45309", eguide: "#15803d", csr: "#e0457b", panduan: "#475569" };
-
 type Filter = "all" | "live" | "draft" | "archived";
-/** Where an event stands, in one word, and the tone of its pill. */
-function stage(event: EventRecord, phase: EventPhase | undefined): { label: string; tone: "ok" | "day" | "done" | "draft" | "muted" } {
-  if (event.status === "draft") return { label: "Draf", tone: "draft" };
-  if (event.status === "archived") return { label: "Arsip", tone: "muted" };
-  if (event.event_kind === "panduan") return { label: "Tayang", tone: "ok" };
-  if (phase === "day") return { label: "Hari H", tone: "day" };
-  if (phase === "after") return { label: "Selesai", tone: "done" };
-  return { label: "Akan datang", tone: "ok" };
-}
 const guestLabel = (event: EventRecord) => event.event_kind === "eguide" ? "E-Guide" : event.event_kind === "panduan" ? "panduan" : event.event_kind === "kunjungan" ? "halaman tamu" : "undangan";
-const initials = (title: string) => title.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase();
 
 /** An event's main photo, small; its kind's colour and initials when it has none. */
 function Thumb({ event, className }: { event: EventRecord; className: string }) {
   const kind = event.event_kind ?? "acara";
-  const small = event.hero?.srcset?.length ? [...event.hero.srcset].sort((a, b) => a.width - b.width).find(source => source.width >= 160)?.url ?? event.hero.url : event.hero?.url;
+  const small = eventPhoto(event);
   return <span className={className} style={{ "--tone": kindTones[kind] } as CSSProperties} aria-hidden="true">
     {small ? <img src={small} alt="" loading="lazy" decoding="async" /> : <b>{initials(event.title)}</b>}
   </span>;
@@ -64,8 +40,9 @@ function Thumb({ event, className }: { event: EventRecord; className: string }) 
  * The admin's home: apps, then events. `superAdmin` is set only for a super admin session: hidden
  * events then carry a label.
  */
-export function EventList({ events, featuredId, phases = {}, superAdmin, disabledModules = [], templates, staff = [], apps = [], canCreate = true, account }: { account?: ReactNode; canCreate?: boolean; events: EventRecord[]; featuredId: string | null; phases?: Record<string, EventPhase>; superAdmin?: { hiddenIds: string[]; migrated: boolean }; disabledModules?: AdminModule[]; templates?: TemplateKey[]; staff?: StaffMember[]; apps?: StandaloneApp[] }) {
+export function EventList({ events, featuredId, phases = {}, superAdmin, disabledModules = [], templates, staff = [], apps = [], canCreate = true, previewHref, followUps = [] }: { /** Dev previews only: where every event opens instead of the real admin. */ previewHref?: string; /** Visits that ended in the last 14 days: what is left after the visit. */ followUps?: string[]; canCreate?: boolean; events: EventRecord[]; featuredId: string | null; phases?: Record<string, EventPhase>; superAdmin?: { hiddenIds: string[]; migrated: boolean }; disabledModules?: AdminModule[]; templates?: TemplateKey[]; staff?: StaffMember[]; apps?: StandaloneApp[] }) {
   const router = useRouter();
+  const eventHref = (event: EventRecord) => previewHref ?? adminEventPath(event);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -155,7 +132,7 @@ export function EventList({ events, featuredId, phases = {}, superAdmin, disable
   const guideChip = (guide: EventRecord) => <li key={guide.id} className={css.app}>
     <Thumb event={guide} className={css.appPhoto} />
     <span className={css.appText}>
-      <a href={adminEventPath(guide)} className={css.appMain} aria-label={`Kelola ${guide.title}`}>{guide.title}</a>
+      <a href={eventHref(guide)} className={css.appMain} aria-label={`Kelola ${guide.title}`}>{guide.title}</a>
       <small>{guide.status === "published" ? PLACE_GUIDE_PATH : "Draf"}</small>
     </span>
     {guide.status === "published" && <a href={eventPath(guide)} target="_blank" rel="noopener noreferrer" className={css.open} aria-label={`Lihat panduan ${guide.title} (tab baru)`} title="Lihat panduan"><ArrowUpRight size={16} aria-hidden="true" /></a>}
@@ -167,7 +144,7 @@ export function EventList({ events, featuredId, phases = {}, superAdmin, disable
     return <li key={event.id} className={css.row}>
       <Thumb event={event} className={css.thumb} />
       <span className={css.rowText}>
-        <a href={adminEventPath(event)} className={css.rowLink}>{event.title}</a>
+        <a href={eventHref(event)} className={css.rowLink}>{event.title}</a>
         <small>
           {kinds[event.event_kind ?? "acara"]}
           <span className={css.stageInline}>· {where.label}</span>
@@ -180,7 +157,7 @@ export function EventList({ events, featuredId, phases = {}, superAdmin, disable
       <span className={css.actions}>
         {event.status === "published"
           ? <a href={eventPath(event)} target="_blank" rel="noopener noreferrer" className={css.pageBtn} aria-label={`Buka ${guestLabel(event)} ${event.title} (tab baru)`}><ArrowUpRight size={15} aria-hidden="true" /><span>Buka</span></a>
-          : <a href={adminEventPath(event)} className={css.pageBtn} aria-label={`Edit dan pratinjau ${event.title}`}><Pencil size={14} aria-hidden="true" /><span>Edit</span></a>}
+          : <a href={eventHref(event)} className={css.pageBtn} aria-label={`Edit dan pratinjau ${event.title}`}><Pencil size={14} aria-hidden="true" /><span>Edit</span></a>}
         <details className={css.menu} data-card-menu>
           <summary aria-label={`Aksi lain untuk ${event.title}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
           <div className={`${styles.cardMenuList} ${css.menuList}`} role="group" aria-label={`Aksi lain untuk ${event.title}`}>
@@ -200,7 +177,6 @@ export function EventList({ events, featuredId, phases = {}, superAdmin, disable
       <h1>Beranda</h1>
       <div className={css.topTools}>
         <label className={css.search}><Search size={16} aria-hidden="true" /><input type="search" value={query} onChange={change => setQuery(change.target.value)} placeholder="Cari acara atau aplikasi" aria-label="Cari acara atau aplikasi" /></label>
-        {account}
       </div>
     </header>
 
@@ -224,6 +200,16 @@ export function EventList({ events, featuredId, phases = {}, superAdmin, disable
       {shownApps.length + shownGuides.length > 0
         ? <ul className={css.apps}>{shownApps.map(appChip)}{shownGuides.map(guideChip)}</ul>
         : <p className={css.none}>Tidak ada aplikasi yang cocok.</p>}
+    </section>}
+
+    {followUps.length > 0 && <section className={css.block} aria-labelledby="follow-title">
+      <h2 id="follow-title" className={css.h2}>Setelah kunjungan <span>{followUps.length}</span></h2>
+      <ul className={css.follow}>{events.filter(event => followUps.includes(event.id)).map(event => <li key={event.id}>
+        <BellRing size={18} aria-hidden="true" />
+        <p><strong>{event.title}</strong><span>Kirim terima kasih, foto kunjungan, dan survei ke tamu.</span></p>
+        <a href={previewHref ?? adminEventPath(event, "gallery")}>Unggah foto</a>
+        <a href={previewHref ?? adminEventPath(event, "invitations")}>Kirim ke tamu</a>
+      </li>)}</ul>
     </section>}
 
     <section className={css.block} aria-labelledby="events-title">

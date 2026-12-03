@@ -18,5 +18,8 @@ export type ConsoleSearchItem = { key: string; label: string; href: string; sub?
 
 export type ConsolePerson = { name: string; sub?: string; photo?: string };
 
+/** What a menu belongs to (2 Dec 2026), shown as a small card under the way back: an event's photo and name. */
+export type ConsoleContext = { media?: ReactNode; title: string; sub?: string };
+
 /** A breadcrumb step; the last one is the current page. */
 export type Crumb = string | { label: string; href?: string };

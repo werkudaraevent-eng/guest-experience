@@ -417,4 +417,39 @@ export const rsvpSchema = z.object({
   if (v.dietary.includes("other") && !v.dietary_other) ctx.addIssue({ code: "custom", path: ["dietary_other"], message: "Jelaskan kebutuhan makanan lainnya." });
   if (v.access.includes("other") && !v.access_other) ctx.addIssue({ code: "custom", path: ["access_other"], message: "Jelaskan kebutuhan akses lainnya." });
 });
+/**
+ * "Tambah jawaban" (2 Dec 2026): an answer the committee records for a guest who answered by phone,
+ * chat or in person. The same rules as a guest's answer, without the guest's own consents; it may be
+ * tied to a guest on the invitation list so their status there follows. "Ubah jawaban" sends the
+ * same answer without the key and the link, which stay as they were.
+ */
+const adminRsvpFields = z.object({
+  name: text(150).min(2, "Isi nama tamu."), organization: text(200).min(1, "Isi instansi atau keluarga."),
+  attendance: z.enum(["yes", "no"]), phone: text(30).default("").refine(v => !v || /^[+\d\s().-]{6,30}$/.test(v), "Periksa nomor telepon."),
+  party_size: z.number().int().min(1).max(10).default(1),
+  dietary: uniqueList(dietaryOptions).default([]), dietary_other: text(300).default(""), allergy_details: text(1000).default(""),
+  access: uniqueList(accessOptions).default([]), access_other: text(300).default(""),
+  invitation_id: z.uuid().nullable().default(null), idempotency_key: z.uuid(),
+});
+type AdminAnswer = Omit<z.output<typeof adminRsvpFields>, "invitation_id" | "idempotency_key">;
+/** Who does not come brings no party and no needs; has_allergy follows the allergy choice. */
+function shapeAdminAnswer<T extends AdminAnswer>(v: T) {
+  const attending = v.attendance === "yes";
+  const dietary = attending ? v.dietary : [];
+  const access = attending ? v.access : [];
+  return {
+    ...v, party_size: attending ? v.party_size : 1, dietary, access,
+    has_allergy: dietary.includes("allergy"), allergy_details: dietary.includes("allergy") ? v.allergy_details : "",
+    dietary_other: dietary.includes("other") ? v.dietary_other : "", access_other: access.includes("other") ? v.access_other : "",
+  };
+}
+function checkAdminAnswer(v: ReturnType<typeof shapeAdminAnswer>, ctx: z.RefinementCtx) {
+  if (v.has_allergy && !v.allergy_details) ctx.addIssue({ code: "custom", path: ["allergy_details"], message: "Tulis alergi apa." });
+  if (v.dietary.includes("other") && !v.dietary_other) ctx.addIssue({ code: "custom", path: ["dietary_other"], message: "Tulis kebutuhan makanannya." });
+  if (v.access.includes("other") && !v.access_other) ctx.addIssue({ code: "custom", path: ["access_other"], message: "Tulis kebutuhan aksesnya." });
+}
+export const adminRsvpSchema = adminRsvpFields.transform(shapeAdminAnswer).superRefine(checkAdminAnswer);
+export const adminRsvpEditSchema = adminRsvpFields.omit({ invitation_id: true, idempotency_key: true }).transform(shapeAdminAnswer).superRefine(checkAdminAnswer);
+export type AdminRsvpInput = z.infer<typeof adminRsvpSchema>;
+export type AdminRsvpEdit = z.infer<typeof adminRsvpEditSchema>;
 export const feedbackSchema = z.object({ idempotency_key: z.uuid(), website: z.string().max(0), answers: z.array(z.object({ question_id: z.uuid(), value: text(3000) })).max(30) }).refine(v => new Set(v.answers.map(a => a.question_id)).size === v.answers.length, "Pertanyaan tidak boleh dijawab dua kali.");

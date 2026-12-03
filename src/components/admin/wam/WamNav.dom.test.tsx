@@ -35,13 +35,13 @@ it("marks Akun dan peran while its reset tab is open", () => {
   expect(screen.getByRole("button", { name: "Menu Admin Pra WAM" }).parentElement!.textContent).toContain("Akun dan peran");
 });
 
-it("ends the sidebar with the app (new tab), all events, super admin only for the super admin, and Keluar", () => {
+it("opens the sidebar with the way back to Menu utama and ends it with the app (new tab), super admin only for the super admin, and Keluar", () => {
   const { rerender } = render(<WamNav current="ringkasan"><p /></WamNav>);
   const app = screen.getByRole("link", { name: /Buka aplikasi WAM/ });
   expect(app.getAttribute("href")).toBe("/wam");
   expect(app.getAttribute("target")).toBe("_blank");
   expect(app.textContent).toContain("(tab baru)");
-  expect(screen.getByRole("link", { name: "Beranda Journey" }).getAttribute("href")).toBe("/admin");
+  expect(screen.getByRole("link", { name: "Menu utama" }).getAttribute("href")).toBe("/admin");
   expect(screen.queryByRole("link", { name: "Super admin" })).toBeNull();
   expect(screen.getByRole("button", { name: "Keluar" })).toBeTruthy();
   rerender(<WamNav current="ringkasan" superAdmin><p /></WamNav>);

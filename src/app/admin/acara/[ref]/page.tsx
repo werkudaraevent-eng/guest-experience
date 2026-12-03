@@ -3,7 +3,8 @@ import { adminEventPath } from "@/lib/routes";
 import { isEventId as isId } from "@/lib/short-code";
 import { getAdminEvent, getFeaturedEventId, resolveEventRef } from "@/lib/server/events";
 import { isSupabaseConfigured } from "@/lib/server/config";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { EventEditor } from "@/components/admin/editor/EventEditor";
 import { shareUrl } from "@/lib/site-url";
 import { listStaff } from "@/lib/server/staff";
@@ -38,8 +39,7 @@ export default async function EventEditorPage({ params }: { params: Promise<{ re
   if (!event) notFound();
   if ((event.event_kind === "csr" || event.event_kind === "panduan") && !isId(ref)) redirect(adminEventPath(event, "edit"));
   const featuredId = await getFeaturedEventId();
-  return <AdminShell wide>
-    <EventNavigation event={event} current="edit" />
+  return <EventFrame event={event} current="edit" wide>
     <EventEditor key={event.id} event={event} disabledModules={await disabledModulesFor(role)} superAdmin={role === "super"} origin={shareUrl().origin} staff={(await listStaff()).staff} posterDesigns={(await listPosterDesigns()).designs} dangerZone={<DeleteEvent event={event} isFeatured={featuredId === event.id} bare />} {...await visitExtras(event)} />
-  </AdminShell>;
+  </EventFrame>;
 }

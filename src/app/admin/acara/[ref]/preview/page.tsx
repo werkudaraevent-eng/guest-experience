@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { getAdminEvent, resolveEventRef } from "@/lib/server/events";
 import { isSupabaseConfigured } from "@/lib/server/config";
 import { EventExperience } from "@/components/guest/EventExperience";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { Notice } from "@/components/ui";
 import { currentPhase, isPhase, phaseLabels } from "@/lib/event-phase";
 import type { EventPhase } from "@/lib/types";
@@ -21,7 +22,8 @@ export default async function PreviewPage({ params, searchParams }: { params: Pr
   const requested = (await searchParams).fase;
   const auto = currentPhase(event);
   const phase: EventPhase = isPhase(requested) ? requested : auto;
-  return <><AdminShell><EventNavigation event={event} current="preview" /><Notice>Preview admin — versi terakhir tersimpan, bukan perubahan editor yang belum disimpan. Pengiriman RSVP dan feedback dinonaktifkan.</Notice>
+  return <EventFrame event={event} current="preview" wide><Notice>Preview admin — versi terakhir tersimpan, bukan perubahan editor yang belum disimpan. Pengiriman RSVP dan feedback dinonaktifkan.</Notice>
     <nav aria-label="Lihat fase acara" className="row">{(["before", "day", "after"] as const).map(key => <a key={key} className={`button ${key === phase ? "button--primary" : "button--secondary"}`} href={`?fase=${key}`} aria-current={key === phase ? "page" : undefined}>{phaseLabels[key]}{key === auto ? " (sekarang)" : ""}</a>)}</nav>
-  </AdminShell><EventExperience event={event} preview phase={phase} rsvpNeeds={await rsvpNeedsReady()} /></>;
+    <div style={{ marginTop: 16, overflow: "hidden", border: "1px solid var(--cs-line)", borderRadius: 16 }}><EventExperience event={event} preview phase={phase} rsvpNeeds={await rsvpNeedsReady()} /></div>
+  </EventFrame>;
 }

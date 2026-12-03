@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Crown, LayoutGrid, ShieldCheck } from "lucide-react";
+import { Crown, ShieldCheck } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
 import { PRA_WAM_ADMIN_LABEL, WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, SUPER_ADMIN_HOME, wamAdminPath } from "@/lib/routes";
@@ -30,13 +30,12 @@ export function WamAcaraNav({ current, superAdmin = false, opensPraWam = false, 
   const footerLinks: ConsoleLink[] = [
     ...(opensPraWam ? [{ key: "pra-wam", label: PRA_WAM_ADMIN_LABEL, href: wamAdminPath.home, icon: <ShieldCheck size={20} /> }] : []),
     ...(superAdmin ? [{ key: "super", label: "Super admin", href: SUPER_ADMIN_HOME, icon: <Crown size={20} /> }] : []),
-    { key: "events", label: "Beranda Journey", href: ADMIN_HOME, icon: <LayoutGrid size={20} /> },
   ];
   const tabs = wamAcaraSections.filter(section => section.owner).map(section => {
     const Icon = section.icon;
     return { key: section.key, label: section.label, href: section.href, sub: wamAcaraSection(section.owner!).label, icon: <Icon size={20} /> };
   });
-  return <ConsoleShell theme="admin" area={WAM_EVENT_ADMIN_LABEL} storageKey="admin-wam-acara" className={className} wide={wide}
+  return <ConsoleShell theme="admin" back={{ label: "Menu utama", href: ADMIN_HOME }} area={WAM_EVENT_ADMIN_LABEL} storageKey="admin-wam-acara" className={className} wide={wide}
     person={{ name: personName ?? (superAdmin ? "Super admin" : "Admin"), sub: "Werkudara" }}
     groups={wamAcaraNavGroups()} current={wamAcaraMenuKey(current)} pageTitle={wamAcaraSection(wamAcaraMenuKey(current)).label}
     footerLinks={footerLinks} searchItems={tabs}

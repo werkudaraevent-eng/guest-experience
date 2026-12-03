@@ -4,7 +4,7 @@ import { isProgramLike } from "@/lib/program";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Field, Notice } from "@/components/ui";
-import { ArrowRight, BedDouble, BookOpen, CalendarCheck, CalendarClock, CircleCheck, CircleDot, ClipboardCheck, Eye, FileText, Frame, HandHeart, Handshake, HeartHandshake, Image as ImageIcon, Images, Landmark, Languages, LayoutList, ListChecks, ListOrdered, MapPin, Menu, MessageSquare, Palette, Pencil, Phone, PhoneCall, Rocket, Save, Send, Share2, Shirt, Smartphone, Sparkles, Star, ThumbsUp, TrainFront, Trash2, Users, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, BedDouble, BookOpen, CalendarCheck, CalendarClock, CircleCheck, CircleDot, ClipboardCheck, Eye, FileText, Frame, HandHeart, Handshake, HeartHandshake, Image as ImageIcon, Images, Landmark, Languages, LayoutList, ListChecks, ListOrdered, MapPin, Menu, MessageSquare, Palette, Pencil, Phone, PhoneCall, Rocket, Save, Send, Share2, Shirt, Smartphone, Sparkles, Star, ThumbsUp, TrainFront, Trash2, Users, X, type LucideIcon } from "lucide-react";
 import { Check, SuggestionChips } from "@/components/admin/editor/controls";
 import { chipLabel, fieldExamples, fieldPattern, fieldSuggestions, fillSuggestion } from "@/components/admin/editor/suggestions";
 import { fromZoneInput, toZoneInput } from "@/lib/format";
@@ -131,8 +131,10 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
   // The block menu: a drawer behind ☰ on phone and tablet, a sidebar that ☰ hides on a wide screen.
   const screen = useScreen();
   const wide = screen === "wide";
-  // The CMS layout (22 Nov 2026, docs/standar-admin.md): a clear side menu whose open item holds its
-  // form, and a big preview. On a phone or tablet the menu is a list and an item opens as a full sheet.
+  // The CMS layout (22 Nov 2026, docs/standar-admin.md): a list of parts and a big preview. Picking a
+  // part opens its form: on a wide screen in place of the list, with "Semua bagian" to go back (3 Dec
+  // 2026, it used to open inside the menu and pushed every other part down); on a phone or tablet as
+  // a full sheet. `sheet` is whether a part is open, on either screen.
   // Kartu (a card studio with no page to preview) and E-Guide (a wide chapter editor) keep their own.
   const cms = !card && !guide && screen !== null;
   const [sheet, setSheet] = useState(false);
@@ -146,11 +148,12 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
   useEffect(() => {
-    if (!sheet) return;
+    // Esc closes the full sheet on a phone; on a wide screen it is left to the fields themselves.
+    if (!sheet || wide) return;
     const onKey = (key: KeyboardEvent) => { if (key.key === "Escape") setSheet(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sheet]);
+  }, [sheet, wide]);
   // CMS layout, wide screen: the preview is always as tall as the room it has on screen, so the whole
   // phone shows at any scroll and grows to its full size once it sticks (no part left below the fold).
   const previewPane = useRef<HTMLElement>(null);
@@ -178,8 +181,19 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
   useEffect(() => {
     if (!dirty) return;
     const prevent = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    // The side menu (2 Dec 2026) moves between pages without reloading, so beforeunload never fires:
+    // a link that leaves this page asks first, before the menu's own click handler runs.
+    const leave = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!link || link.target || link.hasAttribute("download")) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin || (url.pathname === window.location.pathname && url.search === window.location.search)) return;
+      if (!window.confirm("Ada perubahan yang belum disimpan. Tinggalkan halaman ini?")) { e.preventDefault(); e.stopPropagation(); }
+    };
     window.addEventListener("beforeunload", prevent);
-    return () => window.removeEventListener("beforeunload", prevent);
+    document.addEventListener("click", leave, true);
+    return () => { window.removeEventListener("beforeunload", prevent); document.removeEventListener("click", leave, true); };
   }, [dirty]);
   useEffect(() => { if (error) errorSummary.current?.focus(); }, [error, errors]);
   function update<K extends keyof EventRecord>(key: K, value: EventRecord[K]) {
@@ -191,7 +205,8 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
   /** Switch the form to another block; the preview follows with the matching part and phase. */
   function openBlock(id: string) {
     setOpen(id); setPhase(phaseOfBlock(id)); setView("form"); setDrawerOpen(false);
-    if (cms && !wide) { setSheet(true); return; }
+    if (cms) setSheet(true);
+    if (cms && !wide) return;
     requestAnimationFrame(() => {
       const title = blockTitle.current;
       if (!title) return;
@@ -202,10 +217,19 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
       if (top < below || top > window.innerHeight - 120) window.scrollTo({ top: Math.max(0, window.scrollY + top - below), behavior: "smooth" });
     });
   }
+  /** Back to the list of parts (wide screen), on the part that was open. */
+  function closePart() {
+    setSheet(false);
+    requestAnimationFrame(() => {
+      const current = document.querySelector<HTMLElement>("#editor-menu button[aria-current='true']");
+      current?.focus({ preventScroll: true });
+      current?.scrollIntoView?.({ block: "nearest" });
+    });
+  }
   /** Open the block that owns a field, then focus the field once it is visible. */
   function openField(key: string) {
     setOpen(blockOfPath(key, kind)); setView("form");
-    if (cms && !wide) setSheet(true);
+    if (cms) setSheet(true);
     requestAnimationFrame(() => { const field = document.getElementById(key); field?.focus(); field?.scrollIntoView?.({ block: "center" }); });
   }
   // Whatever publishing would still reject marks a card "Perlu dilengkapi".
@@ -230,7 +254,7 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
     const props = { id: name, value, placeholder, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value), "aria-describedby": described(name, options.hint), "aria-invalid": !!errors[name], maxLength: options.maxLength };
     return <Field name={name} label={label} hint={options.hint} error={errors[name]?.join(" ")}>
       {options.multiline ? <textarea {...props} className="textarea" rows={4} /> : <input {...props} className="input" type={options.type || "text"} />}
-      {suggestions.length > 0 && <SuggestionChips field={label} value={value} onPick={onChange} options={suggestions.map(text => ({ label: chipLabel(text), value: text }))} />}
+      {suggestions.length > 0 && <SuggestionChips field={label} value={value} onPick={onChange} folded={options.multiline && suggestions.length > 3} options={suggestions.map(text => ({ label: chipLabel(text), value: text }))} />}
     </Field>;
   }
   function text(key: TextKey, label: string, maxLength: number, multiline = false, hint?: string) {
@@ -356,7 +380,7 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
   const openTitle = open === "delete" ? "Hapus acara" : openMeta?.title ?? "";
   const visitHint = (place ? placeMenu : visitMenu).find(item => item.id === open)?.hint;
   // "Lanjut" walks the visit menu in the guest's order.
-  const nextBlock = flow ? mainBlocks[mainBlocks.findIndex(item => item.id === open) + 1] : undefined;
+  const nextBlock = flow || cms ? mainBlocks[mainBlocks.findIndex(item => item.id === open) + 1] : undefined;
   function menuItem(item: (typeof editorBlocks)[number]) {
     const Icon = blockIcons[item.id] ?? FileText;
     const status = statuses[item.id];
@@ -372,7 +396,6 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
         : (todo || status === "dirty") && <span className={`${e.dot} ${e[`dot_${status}`]}`} title={blockStatusLabels[status]} />}
     </button>
     {visit && toggle && <input type="checkbox" role="switch" className={e.menuSwitch} checked={toggle.on} disabled={pending || (!toggle.on && restrictedBlock(item.id))} onChange={change => toggle.set(change.target.checked)} aria-label={`Tampilkan ${item.title} ke tamu`} />}
-    {cms && wide && open === item.id && <div className={e.inlineForm}>{formPane}</div>}
     </li>;
   }
   // "Bagikan tautan" waits until publishing would accept the page (board 12).
@@ -399,7 +422,7 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
     setHighlight(area ? { area, label: label || openTitle, field: id || undefined } : null);
   }
   const kit: EditorKit = { event, update, errors, control, text, time, toggle, choices, tz, unavailable, sectionUnavailable, origin, staff, posterDesigns, superAdmin };
-  // The open block's form: beside the menu (old layout), inside the menu (CMS, wide), or in a sheet (CMS, phone).
+  // The open block's form: beside the menu (old layout), in place of the list (CMS, wide), or in a sheet (CMS, phone).
   const formPane = <>
       <section className={e.formPane} aria-labelledby="block-title">
         <header className={`${e.formHeader} ${n.header}`}>
@@ -482,8 +505,8 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
       {block("language", "Bahasa & terjemahan", <TranslationBlock event={event} update={update} control={control} />)}
       {block("sections", "Urutan & tampilan bagian", <SectionsBlock kit={kit} />)}
       {block("publication", flow ? "Terbitkan" : "Status & penyimpanan", <PublicationBlock kit={kit} />)}
-      {flow && <div className={e.visitNext}>
-        <p className="field-hint">Kolom kosong tidak ditampilkan ke tamu.</p>
+      {(flow || (cms && nextBlock)) && <div className={e.visitNext}>
+        {flow && <p className="field-hint">Kolom kosong tidak ditampilkan ke tamu.</p>}
         {nextBlock && <Button type="button" variant="secondary" onClick={() => openBlock(nextBlock.id)}>Lanjut: {nextBlock.title} <ArrowRight size={16} aria-hidden="true" /></Button>}
       </div>}
     </fieldset>}
@@ -497,6 +520,8 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
       preview (phone), and Simpan. It sticks under the header and covers nothing.
     */}
     <div ref={toolbar} className={`${e.toolbar} ${n.toolbar}`} role="region" aria-label="Simpan perubahan">
+      {/* CMS layout, wide screen: the way back to the list sits in the bar, so it stays in reach while a long part scrolls. */}
+      {cms && wide && sheet && <button type="button" className={e.panelBack} onClick={closePart}><ArrowLeft size={18} aria-hidden="true" /> Semua bagian</button>}
       {/* The usual ☰: a square icon button, with the open part named beside it as plain text. */}
       {!cms && <button type="button" className={e.menuToggle} aria-controls="editor-menu" aria-expanded={menuShown} aria-label={wide ? (sidebarHidden ? "Tampilkan menu bagian" : "Sembunyikan menu bagian") : "Buka menu bagian"} title={wide ? (sidebarHidden ? "Tampilkan menu" : "Sembunyikan menu") : "Menu bagian"} onClick={() => wide ? setSidebarHidden(hidden => !hidden) : setDrawerOpen(true)}>
         <Menu size={20} aria-hidden="true" />
@@ -521,7 +546,7 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
     {/* A card has no invitation to preview: its block shows the card itself. */}
     <div className={e.layout} data-view={card ? "form" : view} data-device={device} data-card={card || undefined} data-menu={!cms && sidebarHidden ? "hidden" : undefined} data-cms={cms || undefined}>
       {drawerOpen && <button type="button" className={e.menuBackdrop} aria-label="Tutup menu" onClick={() => setDrawerOpen(false)} />}
-      <nav id="editor-menu" className={e.menu} aria-label="Bagian acara" data-open={drawerOpen || undefined}>
+      <nav id="editor-menu" className={e.menu} aria-label="Bagian acara" data-open={drawerOpen || undefined} hidden={cms && wide && sheet ? true : undefined}>
         <div className={e.menuHead}>
           <strong>Bagian acara</strong>
           <button type="button" aria-label="Tutup menu" onClick={() => setDrawerOpen(false)}><X size={18} aria-hidden="true" /></button>
@@ -538,9 +563,11 @@ export function EventEditor({ event: initialEvent, disabledModules = [], superAd
           <p className="field-hint">Belum dipakai acara ini. Buka untuk menambahkannya.</p>
           <ul>{extraBlocks.map(menuItem)}</ul>
         </details>}
-        {dangerZone && <ul className={e.menuDanger}><li><button type="button" onClick={() => openBlock("delete")} aria-current={open === "delete" ? "true" : undefined}><Trash2 size={16} aria-hidden="true" /><span>Hapus acara</span></button>{cms && wide && open === "delete" && <div className={e.inlineForm}>{formPane}</div>}</li></ul>}
+        {dangerZone && <ul className={e.menuDanger}><li><button type="button" onClick={() => openBlock("delete")} aria-current={open === "delete" ? "true" : undefined}><Trash2 size={16} aria-hidden="true" /><span>Hapus acara</span></button></li></ul>}
       </nav>
       {!cms && formPane}
+      {/* CMS layout on a wide screen: the picked part takes the list's place, the preview stays. */}
+      {cms && wide && sheet && <div className={e.panel}>{formPane}</div>}
       {/* CMS layout on a phone or tablet: the picked part opens as a full sheet over the list. */}
       {cms && !wide && sheet && <div className={e.sheet} role="dialog" aria-modal="true" aria-label={openTitle}>
         <div className={e.sheetHead}>

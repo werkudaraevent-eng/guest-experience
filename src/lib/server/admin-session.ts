@@ -59,6 +59,13 @@ async function opensEvent(eventId: string): Promise<boolean> {
   const event = await eventForAccess(eventId);
   return !event || actorOpensEvent(actor, event);
 }
+/** Whether this admin may open another event that exists (unknown ids: no). For lookups across events. */
+export async function canOpenExistingEvent(eventId: string): Promise<boolean> {
+  const actor = await currentAdmin();
+  if (!actor) return false;
+  const event = await eventForAccess(eventId);
+  return !!event && (actor.kind === "super" || actorOpensEvent(actor, event));
+}
 export async function requireEventAccess(eventId: string): Promise<AdminRole> {
   const role = await requireApiAdmin();
   if (!(await opensEvent(eventId))) throw new ServiceError(404, "Acara tidak ditemukan.");

@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { getAdminEvent, resolveEventRef } from "@/lib/server/events";
-import { listRsvps } from "@/lib/server/responses";
+import { listRsvps, rsvpSourceReady } from "@/lib/server/responses";
+import { listInvitations } from "@/lib/server/invitations";
 import { isSupabaseConfigured } from "@/lib/server/config";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { ResponsesView } from "@/components/admin/responses/ResponseViews";
 import { requireAdminPage, requireEventPage } from "@/lib/server/admin-session";
 
@@ -20,9 +22,14 @@ export default async function ResponsesPage({ params, searchParams }: { params: 
   const single = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
   const attendance = single(search.attendance) === "yes" || single(search.attendance) === "no" ? single(search.attendance) as "yes" | "no" : undefined;
   const q = single(search.q).trim().slice(0, 100);
-  const responses = await listRsvps(id, { page: Number(single(search.page)) || 1, attendance, q: q || undefined });
-  return <AdminShell>
-    <EventNavigation event={event} current="responses" />
-    <ResponsesView eventId={id} initial={responses} initialFilters={{ attendance: attendance ?? "", q }} />
-  </AdminShell>;
+  // "Tambah jawaban" may tie an answer to a guest on the invitation list who has not answered yet.
+  const [responses, canAdd, invited] = await Promise.all([
+    listRsvps(id, { page: Number(single(search.page)) || 1, attendance, q: q || undefined }),
+    rsvpSourceReady(),
+    event.invitation_mode === "personal" ? listInvitations(id).then(list => list.invitations) : Promise.resolve([]),
+  ]);
+  const guests = invited.filter(guest => guest.active && !guest.rsvp).map(guest => ({ id: guest.id, name: guest.name })).sort((a, b) => a.name.localeCompare(b.name, "id"));
+  return <EventFrame event={event} current="responses">
+    <ResponsesView eventId={id} initial={responses} initialFilters={{ attendance: attendance ?? "", q }} guests={guests} canAdd={canAdd} openAdd={single(search.tambah) === "1"} />
+  </EventFrame>;
 }

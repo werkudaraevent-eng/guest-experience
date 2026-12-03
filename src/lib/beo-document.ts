@@ -1,6 +1,6 @@
 import { beoStatusLabels, type BeoRevision, type BeoState, type BeoSummary } from "./beo";
 import { formatDate, formatDateTime, formatTime } from "./format";
-import { briefFilled, briefGroups, type BriefGroup, type HostingBrief } from "./hosting-brief";
+import { briefFilled, briefGroups, namedGuests, type BriefGroup, type HostingBrief } from "./hosting-brief";
 import { tzLabel } from "./timezones";
 import type { EventRecord } from "./types";
 
@@ -66,6 +66,10 @@ export function beoDocument(event: EventRecord, summary: BeoSummary, state: BeoS
   if (summary.otherFood.length) tables.push({ title: "Permintaan makanan lain", columns: ["Tamu", "Keterangan"], rows: summary.otherFood.map(item => [vendor ? firstName(item.name) : item.name, item.details || "—"]), empty: "" });
   if (!vendor) tables.push({ title: "Akses khusus", columns: ["Tamu", "Kebutuhan"], rows: summary.access.map(item => [item.name, [...item.needs, item.other].filter(Boolean).join(", ")]), empty: "Tidak ada kebutuhan akses." });
   tables.push({ title: `Jadwal layanan (${tzLabel(event.timezone)})`, columns: ["Waktu", "Kegiatan"], rows: summary.schedule.map(item => [`${time(item.starts_at)}–${time(item.ends_at)}`, item.title]), empty: "Rundown belum diisi." });
+  if (!vendor && summary.declined.length) tables.push({
+    title: "Tidak hadir / batal", note: "Tidak dihitung di jumlah hadir; tetap dicatat supaya perubahannya bisa ditelusuri.",
+    columns: ["Tamu", "Keterangan"], rows: summary.declined.map(item => [item.name, item.changed ? "Batal setelah angka ditetapkan" : "Tidak hadir"]), empty: "",
+  });
   if (!vendor && revisions.length) tables.push({
     title: "Riwayat", columns: ["Versi", "Status", "Waktu", "Disiapkan", "RSVP hadir", "Alasan"],
     rows: revisions.map(rev => [String(rev.version), beoStatusLabels[rev.status], formatDateTime(rev.at, event.timezone), rev.prepared_count === null ? "—" : String(rev.prepared_count), String(rev.attending), rev.reason || "—"]),
@@ -77,8 +81,15 @@ export function beoDocument(event: EventRecord, summary: BeoSummary, state: BeoS
     status: `${beoStatusLabels[state.status]}${state.version ? ` · versi ${state.version}` : ""}`,
     generated: formatDateTime(new Date(now).toISOString(), event.timezone),
     numbers, notes: state.notes.trim(), tables,
-    brief: !vendor && brief && briefFilled(brief) ? briefGroups(brief, summary.attending ? `${summary.attending} orang (dari konfirmasi)` : "Belum ada konfirmasi") : null,
+    brief: !vendor && brief && briefFilled(brief) ? briefGroups(brief, party(summary, brief)) : null,
   };
+}
+
+/** The party size: from the confirmations once there are any, else the guests named in the brief. */
+function party(summary: BeoSummary, brief: HostingBrief) {
+  if (summary.attending) return `${summary.attending} orang (dari konfirmasi)`;
+  const named = namedGuests(brief).length;
+  return named ? `${named} orang (dari brief, belum ada konfirmasi)` : "Belum ada konfirmasi";
 }
 
 export function beoFileName(slug: string, version: BeoVersion, state: BeoState) {

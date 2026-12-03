@@ -1,0 +1,7 @@
+/* An event's photo or an app's logo as a small square (2 Dec 2026): side menu, menu card. */
+.mark { --size: 40px; --tone: #1f4fd1; display: grid; place-items: center; flex: none; width: var(--size); height: var(--size); overflow: hidden; border-radius: calc(var(--size) * .26); background: color-mix(in srgb, var(--tone) 85%, #000); color: rgba(255, 255, 255, .95); line-height: 1; }
+.mark img { width: 100%; height: 100%; object-fit: cover; }
+.mark b { font-size: calc(var(--size) * .4); font-weight: 800; letter-spacing: -.02em; }
+.mark b[data-long] { font-size: calc(var(--size) * .3); }
+.mark[data-app] { background: var(--tone); }
+.mark[data-app] img { object-fit: contain; background: #fff; }

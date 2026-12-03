@@ -14,4 +14,4 @@ export { Pill, RolePills, Avatar, initials, toneFor, type RoleItem } from "./Pil
 export { CardGrid, PersonCard, StatRow, StatCard, Card, RowList, ListRow, type PersonCardProps } from "./Cards";
 export { DayTimeline, hourLabel, type TimelineBlock, type TimelineRow, type TimelineRange } from "./DayTimeline";
 export { useStoredValue, useViewPreference } from "./storage";
-export type { ConsoleThemeName, ConsoleTone, ConsoleNavItem, ConsoleNavGroup, ConsoleLink, ConsoleSearchItem, ConsolePerson, Crumb } from "./types";
+export type { ConsoleThemeName, ConsoleTone, ConsoleNavItem, ConsoleNavGroup, ConsoleLink, ConsoleSearchItem, ConsolePerson, ConsoleContext, Crumb } from "./types";

@@ -47,6 +47,8 @@ export type BeoSummary = {
   schedule: AgendaItem[];
   /** Answers created or changed after the numbers were set. */
   changedSinceLock: number;
+  /** Guests who answered "tidak hadir" or cancelled: kept on the sheet, struck through, so the change can be traced. */
+  declined: { name: string; changed: boolean }[];
 };
 
 /**
@@ -72,5 +74,6 @@ export function beoSummary(event: EventRecord, rsvps: RsvpRecord[], lockedAt: st
     })),
     schedule: [...event.agenda].sort((a, b) => a.sort_order - b.sort_order),
     changedSinceLock: locked === null ? 0 : rsvps.filter(rsvp => Date.parse(rsvp.updated_at ?? rsvp.created_at) > locked).length,
+    declined: rsvps.filter(rsvp => rsvp.attendance === "no").map(rsvp => ({ name: rsvp.name, changed: locked !== null && Date.parse(rsvp.updated_at ?? rsvp.created_at) > locked })),
   };
 }

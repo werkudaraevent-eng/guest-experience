@@ -1,0 +1,212 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, History, Mail, Plus, Save, Trash2 } from "lucide-react";
+import { Button, Field, Notice } from "@/components/ui";
+import {
+  briefMealLabels, briefMeals, briefPlaceLabels, briefPlaces, briefRelationLabels, briefRelations, emptyGuest, invitationName,
+  MAX_BRIEF_GUESTS, namedGuests, withGuestCount, type BriefGuest, type BriefState, type HostingBrief,
+} from "@/lib/hosting-brief";
+import { parseContactPhone } from "@/lib/contact-phone";
+import { formatDate } from "@/lib/format";
+import type { EventRecord } from "@/lib/types";
+import type { PastVisit } from "@/lib/server/beo";
+import { adminRequest, errorMessage } from "@/components/admin/shared/api";
+import { adminApi, adminEventPath } from "@/lib/routes";
+import styles from "@/components/admin/admin.module.css";
+
+type Invitation = { id: string; name: string; phone: string | null };
+const QUICK_COUNTS = [1, 2, 3, 4, 5];
+const phoneOf = (guest: BriefGuest) => parseContactPhone(guest.phone)?.international ?? "";
+
+/**
+ * The hosting brief: written by whoever invited the guests, read by hospitality and GA.
+ * Since 3 Dec 2026: every guest of the party (1 to 10) with name, how to address them, position
+ * and WhatsApp; meals through dinner, where they eat and what they like. An earlier visit of a
+ * number is offered back, and the guests become personal invitations in one tap.
+ */
+export function BriefForm({ event, initial, brief, onChange }: { event: EventRecord; initial: BriefState; brief: HostingBrief; onChange: (brief: HostingBrief) => void }) {
+  const [version, setVersion] = useState(initial.version);
+  const [saved, setSaved] = useState(initial.brief);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [past, setPast] = useState<Record<string, PastVisit>>({});
+  const [inviteNote, setInviteNote] = useState("");
+  const [savedOnce, setSavedOnce] = useState(false);
+  const off = !initial.migrated || busy;
+  const dirty = JSON.stringify(saved) !== JSON.stringify(brief);
+  const set = <K extends keyof HostingBrief>(key: K, value: HostingBrief[K]) => { onChange({ ...brief, [key]: value }); setMessage(""); };
+  const setGuest = (index: number, patch: Partial<BriefGuest>) => set("guests", brief.guests.map((guest, at) => at === index ? { ...guest, ...patch } : guest));
+  const input = (key: "host_name" | "host_role" | "relation_other" | "meal_notes" | "meal_place_other" | "food_likes", label: string, placeholder = "", max = 150) =>
+    <Field label={label} name={`brief-${key}`}><input id={`brief-${key}`} maxLength={max} placeholder={placeholder} value={brief[key]} disabled={off} onChange={e => set(key, e.target.value)} /></Field>;
+  const area = (key: "history" | "purpose" | "outcome" | "interests" | "comfort", label: string, placeholder = "") =>
+    <Field label={label} name={`brief-${key}`}><textarea id={`brief-${key}`} rows={2} maxLength={1000} placeholder={placeholder} value={brief[key]} disabled={off} onChange={e => set(key, e.target.value)} /></Field>;
+  const named = namedGuests(brief);
+
+  /** Looks up earlier visits of the numbers typed so far; quiet when nothing is found or it fails. */
+  async function lookUp() {
+    const phones = [...new Set(brief.guests.map(phoneOf).filter(Boolean))].filter(phone => !(phone in past));
+    if (!phones.length || !initial.migrated) return;
+    try {
+      const result = await adminRequest<PastVisit[]>(adminApi(event.id, "beo/brief"), { method: "POST", body: JSON.stringify({ phones }) });
+      if (result.data?.length) setPast(current => ({ ...current, ...Object.fromEntries(result.data!.map(visit => [visit.phone, visit])) }));
+    } catch { /* A lookup is a convenience: the brief is still filled by hand. */ }
+  }
+
+  function applyEarlier(index: number, visit: PastVisit) {
+    const guests = brief.guests.map((guest, at) => at === index ? { ...guest, ...visit.guest } : guest);
+    const fill = (mine: string, theirs: string) => mine.trim() ? mine : theirs;
+    onChange({
+      ...brief, guests, first_visit: false, relation: brief.relation || visit.relation,
+      history: fill(brief.history, visit.history), food_likes: fill(brief.food_likes, visit.food_likes),
+      interests: fill(brief.interests, visit.interests), comfort: fill(brief.comfort, visit.comfort),
+    });
+    setPast(current => { const next = { ...current }; delete next[visit.phone]; return next; });
+    setMessage("");
+  }
+
+  async function save() {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const result = await adminRequest<BriefState>(adminApi(event.id, "beo/brief"), { method: "PUT", body: JSON.stringify({ brief, version }) });
+      if (result.data) { setVersion(result.data.version); setSaved(result.data.brief); onChange(result.data.brief); }
+      setMessage(result.message); setSavedOnce(true);
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+
+  /** Personal invitations for the guests named here, skipping those already on the list (same number or name). */
+  async function invite() {
+    setBusy(true); setError(""); setInviteNote("");
+    try {
+      const list = await adminRequest<{ invitations: Invitation[] }>(adminApi(event.id, "invitations"));
+      const have = list.data?.invitations ?? [];
+      const names = new Set(have.map(item => item.name.trim().toLowerCase()));
+      const phones = new Set(have.map(item => item.phone).filter(Boolean));
+      const fresh = named.filter(guest => {
+        const phone = phoneOf(guest);
+        return !(phone && phones.has(phone)) && !names.has(invitationName(guest).toLowerCase());
+      });
+      if (!fresh.length) { setInviteNote("Semua tamu di brief sudah ada di Daftar tamu."); return; }
+      await adminRequest(adminApi(event.id, "invitations"), {
+        method: "POST", body: JSON.stringify({ rows: fresh.map(guest => ({ name: invitationName(guest), phone: phoneOf(guest) || null, party_size_max: 1 })) }),
+      });
+      setInviteNote(`${fresh.length} undangan pribadi dibuat${fresh.length < named.length ? `; ${named.length - fresh.length} tamu sudah punya` : ""}.`);
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+
+  return <section className={styles.guestCard} aria-labelledby="brief-title">
+    <div>
+      <h2 id="brief-title" className={styles.guestCardTitle}>Brief tamu</h2>
+      <p className="field-hint">Diisi oleh yang mengundang, dibaca hospitality dan GA. Makanan khusus dan kebutuhan akses tiap tamu diambil otomatis dari konfirmasi.</p>
+    </div>
+    {!initial.migrated && <Notice tone="warning">Brief tamu menunggu migrasi <code>202610270001_hosting_brief.sql</code>.</Notice>}
+
+    <fieldset className={styles.beoFieldset}>
+      <legend>Tamu</legend>
+      <div>
+        <p className={styles.beoLabel} id="brief-count">Jumlah tamu</p>
+        <div className={styles.chips} role="group" aria-labelledby="brief-count">
+          {QUICK_COUNTS.map(count => <button key={count} type="button" className={styles.chip} aria-pressed={brief.guests.length === count} disabled={off} onClick={() => onChange(withGuestCount(brief, count))}>{count}</button>)}
+        </div>
+        {brief.guests.length > 5 && <p className="field-hint">{brief.guests.length} tamu.</p>}
+      </div>
+      <ol className={styles.briefGuests}>
+        {brief.guests.map((guest, index) => {
+          const typed = guest.phone.trim();
+          const phone = phoneOf(guest);
+          const visit = phone ? past[phone] : undefined;
+          const id = `brief-guest-${index}`;
+          return <li key={index} className={styles.briefGuest} aria-labelledby={`${id}-title`}>
+            <div className={styles.briefGuestHead}>
+              <strong id={`${id}-title`}>Tamu {index + 1}{index === 0 && brief.guests.length > 1 ? " (utama)" : ""}</strong>
+              {brief.guests.length > 1 && <button type="button" className={styles.briefRemove} disabled={off} onClick={() => set("guests", brief.guests.filter((_, at) => at !== index))}>
+                <Trash2 size={15} aria-hidden="true" /> Hapus<span className="sr-only"> tamu {index + 1}</span>
+              </button>}
+            </div>
+            <div className={styles.beoPair}>
+              <Field label="Nama lengkap" name={`${id}-name`}><input id={`${id}-name`} maxLength={150} placeholder="Budi Hartono" value={guest.name} disabled={off} onChange={e => setGuest(index, { name: e.target.value })} /></Field>
+              <Field label="Dipanggil" name={`${id}-preferred`} hint="Dipakai sebagai sapaan di undangan."><input id={`${id}-preferred`} maxLength={100} placeholder="Pak Budi" value={guest.preferred} disabled={off} onChange={e => setGuest(index, { preferred: e.target.value })} /></Field>
+            </div>
+            <div className={`${styles.beoPair} ${styles.briefWide}`}>
+              <Field label="Jabatan & perusahaan" name={`${id}-position`}><input id={`${id}-position`} maxLength={250} placeholder="Direktur, PT Sinar Abadi" value={guest.position} disabled={off} onChange={e => setGuest(index, { position: e.target.value })} /></Field>
+              <Field label="Nomor WhatsApp (opsional)" name={`${id}-phone`} error={typed && !phone ? "Gunakan nomor HP Indonesia, misalnya 0812 3456 7890." : undefined}>
+                <input id={`${id}-phone`} inputMode="tel" autoComplete="off" maxLength={30} placeholder="0812 3456 7890" value={guest.phone} disabled={off}
+                  onChange={e => setGuest(index, { phone: e.target.value })} onBlur={() => void lookUp()} />
+              </Field>
+            </div>
+            {visit && <div className={styles.briefPast} role="status">
+              <History size={16} aria-hidden="true" />
+              <p>Pernah berkunjung: <strong>{visit.title}</strong>{visit.starts_at ? `, ${formatDate(visit.starts_at, event.timezone)}` : ""}.</p>
+              <button type="button" disabled={off} onClick={() => applyEarlier(index, visit)}>Pakai data lama</button>
+            </div>}
+          </li>;
+        })}
+      </ol>
+      {brief.guests.length < MAX_BRIEF_GUESTS && <button type="button" className={styles.briefAdd} disabled={off} onClick={() => set("guests", [...brief.guests, emptyGuest()])}>
+        <Plus size={16} aria-hidden="true" /> Tambah tamu
+      </button>}
+      <div className={styles.beoPair}>{input("host_name", "Diundang oleh (PIC)", "Nama tim Werkudara")}{input("host_role", "Divisi PIC", "Misalnya Business Development")}</div>
+    </fieldset>
+
+    <fieldset className={styles.beoFieldset}>
+      <legend>Hubungan &amp; tujuan</legend>
+      <div>
+        <p className={styles.beoLabel} id="brief-relation">Hubungan dengan Werkudara</p>
+        <div className={styles.chips} role="group" aria-labelledby="brief-relation">
+          {briefRelations.map(key => <button key={key} type="button" className={styles.chip} aria-pressed={brief.relation === key} disabled={off} onClick={() => set("relation", brief.relation === key ? "" : key)}>{briefRelationLabels[key]}</button>)}
+        </div>
+      </div>
+      {brief.relation === "other" && input("relation_other", "Hubungan lainnya")}
+      <div>
+        <p className={styles.beoLabel} id="brief-first">Kunjungan pertama?</p>
+        <div className={styles.chips} role="group" aria-labelledby="brief-first">
+          {([[true, "Ya"], [false, "Tidak"]] as const).map(([value, label]) => <button key={label} type="button" className={styles.chip} aria-pressed={brief.first_visit === value} disabled={off} onClick={() => set("first_visit", brief.first_visit === value ? null : value)}>{label}</button>)}
+        </div>
+      </div>
+      {area("history", "Riwayat kerja sama", "Misalnya event tahunan 2025, presentasi bulan lalu")}
+      {area("purpose", "Tujuan & agenda")}
+      {area("outcome", "Hasil yang diharapkan")}
+    </fieldset>
+
+    <fieldset className={styles.beoFieldset}>
+      <legend>Untuk hospitality</legend>
+      <div>
+        <p className={styles.beoLabel} id="brief-meals">Konsumsi</p>
+        <div className={styles.chips} role="group" aria-labelledby="brief-meals">
+          {briefMeals.map(key => { const on = brief.meals.includes(key); return <button key={key} type="button" className={styles.chip} aria-pressed={on} disabled={off} onClick={() => set("meals", on ? brief.meals.filter(meal => meal !== key) : briefMeals.filter(meal => meal === key || brief.meals.includes(meal)))}>{briefMealLabels[key]}</button>; })}
+        </div>
+      </div>
+      <div>
+        <p className={styles.beoLabel} id="brief-place">Lokasi makan</p>
+        <div className={styles.chips} role="group" aria-labelledby="brief-place">
+          {briefPlaces.map(key => <button key={key} type="button" className={styles.chip} aria-pressed={brief.meal_place === key} disabled={off} onClick={() => set("meal_place", brief.meal_place === key ? "" : key)}>{briefPlaceLabels[key]}</button>)}
+        </div>
+      </div>
+      {(brief.meal_place === "other" || brief.meal_place === "outside") && input("meal_place_other", brief.meal_place === "outside" ? "Nama restoran" : "Lokasi lainnya", "Tulis tempatnya")}
+      {input("meal_notes", "Catatan konsumsi (opsional)", "Rapat sampai malam", 500)}
+      {input("food_likes", "Makanan kesukaan (opsional)", "Kerupuk udang, kopi tanpa gula", 500)}
+      {area("interests", "Minat & topik obrolan", "Misalnya suka kopi lokal, tertarik budaya Jawa")}
+      {area("comfort", "Kebutuhan kenyamanan", "Misalnya tempat salat, ruang menyusui")}
+    </fieldset>
+
+    {error && <Notice tone="error" role="alert">{error}</Notice>}
+    {message && <p role="status" className={styles.guestMessage}>{message}</p>}
+    <div className={styles.qrActions}>
+      <Button type="button" disabled={off || !dirty} onClick={() => void save()}><Save size={16} aria-hidden="true" /> Simpan brief</Button>
+      {dirty && <span className="field-hint">Ada perubahan yang belum disimpan.</span>}
+    </div>
+
+    {initial.migrated && !dirty && (savedOnce || version > 0) && <div className={styles.briefNext}>
+      <p className={styles.beoLabel}>Langkah berikutnya</p>
+      {named.length > 0 && <div className={styles.briefNextRow}>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => void invite()}><Mail size={16} aria-hidden="true" /> Buat undangan untuk {named.length} tamu</Button>
+        {inviteNote && <p role="status" className="field-hint">{inviteNote} <Link href={adminEventPath(event, "invitations")}>Buka Daftar tamu</Link></p>}
+      </div>}
+      <Link className={styles.briefNextLink} href={adminEventPath(event)}>Lanjut: isi halaman kunjungan <ArrowRight size={16} aria-hidden="true" /></Link>
+    </div>}
+  </section>;
+}

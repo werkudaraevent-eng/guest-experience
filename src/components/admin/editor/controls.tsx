@@ -30,18 +30,25 @@ export function OrderButtons({ label, index, length, onMove }: { label: string; 
 
 /**
  * Known answers for a field as chips: one click replaces the field's text. When that click
- * overwrote something the admin had typed, a link brings the typed text back.
+ * overwrote something the admin had typed, a link brings the typed text back. `folded` (long
+ * example sentences, 3 Dec 2026) keeps the chips behind "Pakai contoh kalimat" so the form stays short.
  */
-export function SuggestionChips({ field, options, value, onPick }: { field: string; options: { label: string; value: string }[]; value: string; onPick: (value: string) => void }) {
+export function SuggestionChips({ field, options, value, onPick, folded = false }: { field: string; options: { label: string; value: string }[]; value: string; onPick: (value: string) => void; folded?: boolean }) {
   const [previous, setPrevious] = useState<{ text: string; replacedBy: string } | null>(null);
   const known = options.some(option => option.value === value);
-  return <div className={styles.chips} role="group" aria-label={`Pilihan cepat: ${field}`}>
+  const undo = previous && previous.replacedBy === value && <button type="button" className={styles.chipUndo} onClick={() => { onPick(previous.text); setPrevious(null); }}>
+    <Undo2 size={14} aria-hidden="true" /> Kembalikan teks sebelumnya
+  </button>;
+  const chips = <div className={styles.chips} role="group" aria-label={`Pilihan cepat: ${field}`}>
     {options.map(option => <button key={option.value} type="button" className={styles.chip} title={option.value} aria-pressed={option.value === value}
       onClick={() => { setPrevious(value.trim() && !known ? { text: value, replacedBy: option.value } : null); onPick(option.value); }}>
       {option.label}
     </button>)}
-    {previous && previous.replacedBy === value && <button type="button" className={styles.chipUndo} onClick={() => { onPick(previous.text); setPrevious(null); }}>
-      <Undo2 size={14} aria-hidden="true" /> Kembalikan teks sebelumnya
-    </button>}
+    {undo}
   </div>;
+  if (!folded) return chips;
+  return <details className={styles.chipFold}>
+    <summary>Pakai contoh kalimat ({options.length})</summary>
+    {chips}
+  </details>;
 }

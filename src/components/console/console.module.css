@@ -100,12 +100,12 @@
 .searchText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kbd { flex: none; padding: 1px 6px; border: 1px solid var(--cs-line); border-radius: 6px; background: var(--cs-surface); color: var(--cs-muted); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.5; }
 
-.groups { display: grid; gap: 14px; }
+.groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .groupHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 28px; padding: 0 8px 0 12px; border: 0; border-radius: 8px; background: none; color: var(--cs-subtle); font: inherit; font-size: 12px; font-weight: 700; text-align: left; cursor: pointer; }
 .groupHead:hover { color: var(--cs-text); }
 .groupHead > svg { flex: none; transition: transform var(--motion-fast, 160ms) ease; }
 .groupHead[aria-expanded="false"] > svg { transform: rotate(-90deg); }
-.groupList, .footer { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
+.groupList, .footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
 /* A folded group: its display: grid above would beat the hidden attribute, so hide it outright. */
 .groupList[hidden] { display: none; }
 .footer { margin: 0; padding-top: 12px; border-top: 1px solid var(--cs-line); }
@@ -328,3 +328,16 @@ a.block:hover { border-color: var(--tone-fg); }
 .table th { height: 40px; padding: 0 16px; background: var(--cs-surface-2); color: var(--cs-muted); font-size: 12px; font-weight: 700; text-align: left; white-space: nowrap; }
 .table td { height: 60px; padding: 8px 16px; border-top: 1px solid var(--cs-line); vertical-align: middle; }
 .table td.tableMuted { color: var(--cs-muted); }
+
+/* ---------- Option B (2 Dec 2026): the way back and what the menu belongs to ---------- */
+.back { color: var(--cs-muted); }
+.back .itemIcon { transition: translate var(--motion-fast, 160ms) ease; }
+.back:hover .itemIcon { translate: -2px 0; }
+.context { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--cs-line); border-radius: 14px; background: var(--cs-surface); box-shadow: var(--cs-raise); }
+.contextMedia { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 11px; }
+.contextText { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
+.contextText strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--cs-text); font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+.contextText small { overflow: hidden; color: var(--cs-muted); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.rail .context { justify-content: center; padding: 6px; }
+.rail .contextText { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { .back .itemIcon { transition: none; } }

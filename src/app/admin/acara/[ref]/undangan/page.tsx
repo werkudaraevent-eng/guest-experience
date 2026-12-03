@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { InvitationManager } from "@/components/admin/invitations/InvitationManager";
 import { PublicLinkCard } from "@/components/admin/invitations/PublicLinkCard";
 import { shareUrl } from "@/lib/site-url";
@@ -19,9 +20,7 @@ export default async function InvitationsPage({ params }: { params: Promise<{ re
   const event = await getAdminEvent(id);
   if (!event) notFound();
   const { invitations, migrated } = await listInvitations(id);
-  return <AdminShell>
-    <EventNavigation event={event} current="invitations" />
-    <PublicLinkCard event={event} origin={shareUrl().origin} />
-    <InvitationManager event={event} initial={invitations} migrated={migrated} origin={shareUrl().origin} />
-  </AdminShell>;
+  return <EventFrame event={event} current="invitations">
+    <InvitationManager event={event} initial={invitations} migrated={migrated} origin={shareUrl().origin} publicLink={<PublicLinkCard event={event} origin={shareUrl().origin} />} />
+  </EventFrame>;
 }

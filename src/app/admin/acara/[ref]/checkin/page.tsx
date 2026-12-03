@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { CheckinBoard } from "@/components/admin/checkin/CheckinBoard";
 import { getAdminEvent, resolveEventRef } from "@/lib/server/events";
 import { listCheckins } from "@/lib/server/tickets";
@@ -17,8 +18,7 @@ export default async function CheckinPage({ params }: { params: Promise<{ ref: s
   const event = await getAdminEvent(id);
   if (!event) notFound();
   const { guests, migrated } = await listCheckins(id);
-  return <AdminShell>
-    <EventNavigation event={event} current="checkin" />
+  return <EventFrame event={event} current="checkin">
     <CheckinBoard event={event} initial={guests} migrated={migrated} />
-  </AdminShell>;
+  </EventFrame>;
 }
