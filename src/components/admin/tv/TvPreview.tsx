@@ -1,5 +1,6 @@
 import { birthdayDate, youtubeThumb, type TvItemKind, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
 import { TV_BIRTHDAY_CARD, TV_WELCOME_ART } from "@/lib/routes";
+import { signLayout, TV_SIGN, TV_WELCOME_NAME, welcomeLayout } from "@/lib/pra-wam/tv-sign";
 
 /*
  * What a kind of playlist row looks like on a TV, at a glance: a small drawing of the slide
@@ -12,6 +13,16 @@ const ink = { bg: "#0b1430", panel: "#16224a", line: "#263565", text: "#ffffff",
 const tones = ["#f0a43a", "#5aa9ff", "#53d28c", "#e879a6"] as const;
 /** Words that fit the drawing: cut with an ellipsis, never shrunk. */
 const short = (text: string, most: number) => { const clean = text.trim().replace(/\s+/g, " "); return clean.length > most ? `${clean.slice(0, most - 1).trimEnd()}…` : clean; };
+
+/** Words in lines of about `per` letters, each word whole; at most `most` lines (the last then ends with an ellipsis: this is a drawing, the full words are on the row). */
+function wrapWords(text: string, per: number, most = 4): string[] {
+  const lines: string[] = [];
+  for (const word of text.trim().split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && last.length + 1 + word.length <= per) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word);
+  }
+  return lines.length > most ? [...lines.slice(0, most - 1), `${lines[most - 1]}…`] : lines;
+}
 
 /** The head every calendar and list slide has: a kicker and a title on the left, the clock on the right. */
 function Head({ wide = 44 }: { wide?: number }) {
@@ -61,13 +72,23 @@ function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItem
       <rect x="14" y={43 + card * 28} width={[96, 110][card]} height="2.5" rx="1.25" fill={ink.muted} />
     </g>)}
   </>;
-  // The Werkudara sign: its own picture, with the name where the TV writes it.
-  if ((kind === "sambutan" || kind === "tamu") && design === "werkudara") return <>
-    <image href={TV_WELCOME_ART} width="160" height="90" preserveAspectRatio="xMidYMid slice" />
-    <text x="80" y={body && kind === "tamu" ? 54 : 58} textAnchor="middle" fontSize={title.length > 22 ? 7 : 9} fontWeight="600" fill={ink.text}>{title ? short(title, 30) : "Nama tamu"}</text>
-    {kind === "tamu" && body ? <text x="80" y="63" textAnchor="middle" fontSize="4.5" fill="#cfe6fb">{short(body, 48)}</text>
-      : kind === "sambutan" ? <><rect x="56" y="63" width="20" height="2.4" rx="1.2" fill="#8fd0f5" /><rect x="82" y="63" width="24" height="2.4" rx="1.2" fill="#8fd0f5" /></> : null}
-  </>;
+  // The Werkudara sign: its own picture, with the name where the TV writes it: broken into the same lines, in the same sizes (the drawing is 1.6 times the sign's width in hundredths).
+  if ((kind === "sambutan" || kind === "tamu") && design === "werkudara") {
+    const note = kind === "tamu" ? body : "";
+    const layout = signLayout({ name: title || "Nama tamu", note, facts: false });
+    const nameSize = TV_SIGN.name[layout.name.key].size * 1.6, noteSize = TV_SIGN.note[layout.note].size * 1.6;
+    const noteLines = note ? wrapWords(note, TV_SIGN.note[layout.note].cap) : [];
+    const nameHeight = layout.name.lines.length * nameSize * 1.15;
+    const under = noteLines.length ? 2.6 + noteLines.length * noteSize * 1.3 : kind === "sambutan" ? 2.6 + 2.4 : 0;
+    // The middle of the sign is 44 % to 77 % of its height; the words are centred in it.
+    const top = 90 * 0.605 - (nameHeight + under) / 2;
+    return <>
+      <image href={TV_WELCOME_ART} width="160" height="90" preserveAspectRatio="xMidYMid slice" />
+      {layout.name.lines.map((line, index) => <text key={index} x="80" y={top + (index + 0.8) * nameSize * 1.15} textAnchor="middle" fontSize={nameSize} fontWeight="600" fill={ink.text}>{line}</text>)}
+      {noteLines.map((line, index) => <text key={`n${index}`} x="80" y={top + nameHeight + 2.6 + (index + 0.8) * noteSize * 1.3} textAnchor="middle" fontSize={noteSize} fill="#cfe6fb">{line}</text>)}
+      {kind === "sambutan" && <><rect x="56" y={top + nameHeight + 2.6} width="20" height="2.4" rx="1.2" fill="#8fd0f5" /><rect x="82" y={top + nameHeight + 2.6} width="24" height="2.4" rx="1.2" fill="#8fd0f5" /></>}
+    </>;
+  }
   if (kind === "sambutan" || kind === "tamu") return <>
     {kind === "sambutan" && design === "foto" && <>
       {/* A visit's cover photo, darkened, behind the words. */}
@@ -77,7 +98,12 @@ function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItem
       <rect width="160" height="90" fill="#050a18" opacity=".45" />
     </>}
     <text x="80" y="32" textAnchor="middle" fontSize="6.5" fontWeight="700" letterSpacing=".6" fill={ink.accent}>SELAMAT DATANG</text>
-    <text x="80" y="50" textAnchor="middle" fontSize={title ? 12 : 13} fontWeight="700" fill={ink.text}>{title ? short(title, 20) : "Nama tamu"}</text>
+    {(() => {
+      // The name in the same lines as the board writes it, in its sizes (the drawing is 0.9 of a unit to the unit).
+      const name = welcomeLayout(title || "Nama tamu");
+      const size = TV_WELCOME_NAME[name.key].size * 0.9;
+      return name.lines.map((line, index) => <text key={index} x="80" y={50 - (name.lines.length - 1) * size * 0.575 + index * size * 1.15} textAnchor="middle" fontSize={size} fontWeight="700" fill={ink.text}>{line}</text>);
+    })()}
     {kind === "sambutan"
       ? <><rect x="46" y="60" width="28" height="3.5" rx="1.75" fill={ink.text} opacity=".85" /><rect x="82" y="60" width="34" height="3.5" rx="1.75" fill={ink.text} opacity=".85" /></>
       : body ? <text x="80" y="63" textAnchor="middle" fontSize="6" fill={ink.muted}>{short(body, 40)}</text>

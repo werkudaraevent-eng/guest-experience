@@ -1,11 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TV_DEFAULT_SETTINGS } from "@/lib/pra-wam/tv";
 import type { TvAdmin, TvAdminItem } from "@/lib/server/pra-wam/tv";
 import { TvPlaylist } from "./TvPlaylist";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 // jsdom has no modal dialogs: a sheet is open when it has the attribute.
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
 HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
@@ -271,6 +271,23 @@ describe("WLM's race in the playlist", () => {
   });
 });
 
+describe("the drawing of a welcome with a long name", () => {
+  it("writes the name whole in the lines the TV breaks it into, and the company under it, never cut with an ellipsis", () => {
+    const data = admin();
+    const long = row("l", "tamu", { title: "Bapak Ryo Panintama Yuniar Putra", body: "BCA Insurance" });
+    const { container } = show({ ...data, items: [long] });
+    const drawing = container.querySelector("svg[viewBox='0 0 160 90']")!;
+    const lines = [...drawing.querySelectorAll("text")].map(line => line.textContent);
+    expect(lines).toEqual(["Bapak Ryo Panintama", "Yuniar Putra", "BCA Insurance"]);
+    expect(drawing.textContent).not.toContain("…");
+    cleanup();
+    // The other design: the name in its own lines too.
+    const plainRow = show({ ...data, items: [{ ...long, design: "polos" }] }).container.querySelector("svg[viewBox='0 0 160 90']")!;
+    expect([...plainRow.querySelectorAll("text")].map(line => line.textContent).join(" ")).toContain("Bapak Ryo Panintama Yuniar Putra");
+    expect(plainRow.textContent).not.toContain("Pu…");
+  });
+});
+
 describe("the playlist with the longest words it may hold", () => {
   it("writes a name, a note, a schedule and the TVs in full, and never cuts them with an ellipsis", () => {
     const long = "Poster Penerimaan Karyawan Baru Angkatan Pertama Tahun Dua Ribu Dua Puluh Enam Werkudara Group";
@@ -289,5 +306,75 @@ describe("the playlist with the longest words it may hold", () => {
     const sheet = readFileSync("src/components/admin/tv/tv-playlist.module.css", "utf8");
     expect(sheet).not.toMatch(/text-overflow:\s*ellipsis/);
     expect(sheet).not.toMatch(/line-clamp/);
+  });
+});
+
+describe("a welcome set by hand (Edit lanjutan)", () => {
+  const reply = (data: unknown) => new Response(JSON.stringify({ ok: true, data, message: "Tersimpan." }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const sent = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls.map(([url, init]) => [url as string, (init as RequestInit).method, JSON.parse((init as RequestInit).body as string)] as const);
+
+  it("shows the two previews while a guest is typed, and sends the setting with the new welcome", async () => {
+    const fetch = vi.fn(async () => reply(admin()));
+    vi.stubGlobal("fetch", fetch);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Sambutan tamu/ }));
+    fireEvent.change(screen.getByLabelText("Nama tamu"), { target: { value: "Bu Elita Dwi W" } });
+    const pane = within(screen.getByRole("dialog"));
+    expect(pane.getByText("Edit lanjutan: letak dan ukuran tulisan")).toBeTruthy();
+    // What is typed is drawn at once, on a TV lying down and on one standing up.
+    for (const name of ["Tampilan Mendatar 16:9", "Tampilan Tegak 9:16"]) expect(pane.getByRole("img", { name }).querySelector("h1")?.textContent).toBe("Bu Elita Dwi W");
+    fireEvent.change(pane.getByLabelText("Naik / turun"), { target: { value: "-5" } });
+    fireEvent.change(pane.getByLabelText("Ukuran tulisan"), { target: { value: "110" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tambah sambutan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent(fetch)[0][1]).toBe("POST");
+    expect(sent(fetch)[0][2]).toMatchObject({ kind: "tamu", title: "Bu Elita Dwi W", shift: -5, scale: 110 });
+  });
+
+  it("sends nothing of it for a new welcome left at the layout's own setting", async () => {
+    const fetch = vi.fn(async () => reply(admin()));
+    vi.stubGlobal("fetch", fetch);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Sambutan tamu/ }));
+    fireEvent.change(screen.getByLabelText("Nama tamu"), { target: { value: "Contoh Tiga" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tambah sambutan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const body = sent(fetch)[0][2] as Record<string, unknown>;
+    expect(body).not.toHaveProperty("shift");
+    expect(body).not.toHaveProperty("scale");
+  });
+
+  it("opens in a row's sheet with what it has, and saves only what was changed", async () => {
+    const data = admin();
+    const items = data.items!.map(item => (item.id === "d" ? { ...item, shift: -4, scale: 100 } : item));
+    const fetch = vi.fn(async () => reply({ ...data, items }));
+    vi.stubGlobal("fetch", fetch);
+    show({ ...data, items });
+    fireEvent.click(screen.getByRole("button", { name: "Atur Contoh Satu" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Contoh Satu" }));
+    expect((sheet.getByLabelText("Naik / turun") as HTMLInputElement).value).toBe("-4");
+    expect(sheet.getByRole("img", { name: "Tampilan Tegak 9:16" }).querySelector("h1")?.textContent).toBe("Contoh Satu");
+    fireEvent.change(sheet.getByLabelText("Ukuran tulisan"), { target: { value: "120" } });
+    fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const [url, method, body] = sent(fetch)[0];
+    expect(method).toBe("PATCH");
+    expect(url).toContain("/d");
+    expect(body).toMatchObject({ scale: 120 });
+    // The up/down was not touched, so it is not sent again.
+    expect(body).not.toHaveProperty("shift");
+  });
+
+  it("gives a welcome fed by visits an example to draw, and a sheet for a text no such setting", () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Atur Sambutan tamu" }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText("Edit lanjutan: letak dan ukuran tulisan")).toBeTruthy();
+    expect(sheet.getByRole("img", { name: "Tampilan Mendatar 16:9" }).querySelector("h1")?.textContent).toBeTruthy();
+    fireEvent.click(sheet.getByRole("button", { name: "Batal" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Atur Rapat bulanan/ }));
+    expect(screen.queryByText("Edit lanjutan: letak dan ukuran tulisan")).toBeNull();
   });
 });
