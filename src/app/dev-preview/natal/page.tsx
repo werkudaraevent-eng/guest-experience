@@ -10,15 +10,17 @@ import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 import { SAMPLE_CARBON_SETUP } from "@/lib/pra-wam/carbon-sample";
 import base from "@/components/pra-wam/pra-wam.module.css";
 import own from "@/components/pra-wam/desktop/home.module.css";
+import { WheelIcon } from "@/components/pra-wam/tree/WheelIcon";
 
 export const dynamic = "force-dynamic";
 
 /*
  * Layout check for the theme "Natal & Tahun Baru" (3 Des 2026) with made-up data, without signing
  * in: a Beranda in the app's frame, snow falling as it opens. ?tema=terang for the light mode;
- * ?halaman=profil for Profil (the same layout as /wam/account).
+ * ?halaman=profil for Profil (the same layout as /wam/account); ?sesi=pohon for the card of the
+ * Christmas Tree Lighting session (its button opens the wheel page).
  */
-export default async function DevNatalPage({ searchParams }: { searchParams: Promise<{ tema?: string; halaman?: string }> }) {
+export default async function DevNatalPage({ searchParams }: { searchParams: Promise<{ tema?: string; halaman?: string; sesi?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const query = await searchParams;
   const light = query.tema === "terang";
@@ -60,13 +62,19 @@ export default async function DevNatalPage({ searchParams }: { searchParams: Pro
           <span className={`${base.iconButton} ${own.homeBell} ${own.phoneOnly}`}><Bell aria-hidden /><span className={base.iconDot} /></span>
         </header>
         <SeasonGreeting />
-        <section className={base.hero} aria-label="Berikutnya: Forum evaluasi (contoh)">
+        {query.sesi === "pohon" ? <section className={base.hero} aria-label="Berikutnya: Christmas Tree Lighting">
+          <div className={base.heroTop}><span>Berikutnya · Sesi</span><span>45 menit lagi</span></div>
+          <h2>Christmas Tree Lighting</h2>
+          <span className={base.heroLine}><Clock aria-hidden />15.00–17.00 WIB</span>
+          <span className={base.heroLine}><MapPin aria-hidden />Kantor Werkudara</span>
+          <span className={`${base.heroButton} ${own.wide}`}><WheelIcon size={20} />Putar roda</span>
+        </section> : <section className={base.hero} aria-label="Berikutnya: Forum evaluasi (contoh)">
           <div className={base.heroTop}><span>Berikutnya · Forum</span><span>45 menit lagi</span></div>
           <h2>Forum evaluasi departemen (contoh)</h2>
           <span className={base.heroLine}><Clock aria-hidden />09.00–11.00 WIB</span>
           <span className={base.heroLine}><MapPin aria-hidden />Ruang Vasuki</span>
           <span className={`${base.heroButton} ${own.wide}`}><CheckCircle2 size={20} aria-hidden />Saya hadir</span>
-        </section>
+        </section>}
         <CarbonHome setup={SAMPLE_CARBON_SETUP} occupants={2} travel={null} />
       </div></div>}
     </WamFrame>

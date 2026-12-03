@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Bell, CalendarClock, CheckCircle2, Clock, Compass, Info, MapPin, QrCode, Sparkles } from "lucide-react";
+import { Bell, CalendarClock, CheckCircle2, Clock, Compass, Info, MapPin, QrCode } from "lucide-react";
 import { AgendaSheet } from "@/components/pra-wam/AgendaSheet";
 import { Avatar } from "@/components/pra-wam/Avatar";
 import { AboutCard, ColleaguesCard, ManageCard, QuestionnaireCard, RoomCard } from "@/components/pra-wam/BerandaCards";
@@ -35,6 +35,7 @@ import { zoneSpan } from "@/lib/pra-wam/zone";
 import base from "@/components/pra-wam/pra-wam.module.css";
 import own from "@/components/pra-wam/desktop/home.module.css";
 import sc from "@/components/pra-wam/self-check-in.module.css";
+import { WheelIcon } from "@/components/pra-wam/tree/WheelIcon";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Beranda · WAM", robots: { index: false } };
@@ -176,7 +177,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           */}
           {/* Misi Perjalanan's session (24 Nov 2026): no check-in here, only the way into the mission. */}
           {item.kind === "sesi" && missionHref(item) && <a className={`${base.heroButton} ${own.wide}`} href={missionHref(item)!}><Compass size={20} aria-hidden />Misi Perjalanan</a>}
-          {item.kind === "sesi" && treeHref(item) && <a className={`${base.heroButton} ${own.wide}`} href={treeHref(item)!}><Sparkles size={20} aria-hidden />Putar roda</a>}
+          {item.kind === "sesi" && treeHref(item) && <a className={`${base.heroButton} ${own.wide}`} href={treeHref(item)!}><WheelIcon size={20} />Putar roda</a>}
           {item.kind === "sesi" && !missionHref(item) && (heroStatus && item.sessionId
             ? checkInWay(item) === "tombol"
               ? <SelfCheckIn variant="hero" sessionId={item.sessionId} status={heroStatus} now={now.toISOString()} selfReady={!!attendance?.selfReady} autoOpen={absen === "1"} />
@@ -198,7 +199,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </> : missionHref(item)
                 ? <a className={`${base.heroButton} ${own.wide}`} href={missionHref(item)!}><Compass size={20} aria-hidden />Misi Perjalanan</a>
                 : treeHref(item)
-                ? <a className={`${base.heroButton} ${own.wide}`} href={treeHref(item)!}><Sparkles size={20} aria-hidden />Putar roda</a>
+                ? <a className={`${base.heroButton} ${own.wide}`} href={treeHref(item)!}><WheelIcon size={20} />Putar roda</a>
                 : item.checkedInAt
                   ? <span className={`${base.heroButton} ${own.wide}`}><CheckCircle2 size={20} aria-hidden />Hadir {shortTime(item.checkedInAt)}</span>
                   : <a className={`${base.heroButton} ${own.wide}`} href={open(item)} {...opens(item)}><Info size={20} aria-hidden />{item.kind === "appraisal" ? "Lihat booking" : "Lihat detail"}</a>}
