@@ -80,6 +80,11 @@ export const LITE_PALETTES: Record<WamLook, Record<TvMode, Palette>> = {
     dark: { page: "#090b10", app: "#0e1117", surface: "#161a22", soft: "#13242f", line: "#272c36", text: "#f1f4f8", muted: "#9aa3b2", primary: "#5cb8ff", primarySoft: "#0f2a44", accent: "#ffc933", onAccent: "#0e1117", display: POPPINS, body: SANS },
     light: { page: "#eef1f5", app: "#f5f7fa", surface: "#ffffff", soft: "#eef8fd", line: "#e4e8ee", text: "#14171f", muted: "#667085", primary: "#006ec1", primarySoft: "#e5f1fa", accent: "#ffba00", onAccent: "#ffffff", display: POPPINS, body: SANS },
   },
+  // Natal & Tahun Baru (3 Des 2026): the app's natal tokens.
+  natal: {
+    dark: { page: "#050d19", app: "#081526", surface: "#0f2038", soft: "#13294a", line: "#1f3757", text: "#eef4fb", muted: "#9fb3cb", primary: "#86dbb0", primarySoft: "#11352a", accent: "#f2cf6b", onAccent: "#081526", display: POPPINS, body: SANS },
+    light: { page: "#e6eef7", app: "#f3f7fb", surface: "#ffffff", soft: "#eaf3f8", line: "#d9e4ef", text: "#0f1f35", muted: "#51627a", primary: "#17613f", primarySoft: "#e3f2ea", accent: "#d4a72c", onAccent: "#ffffff", display: POPPINS, body: SANS },
+  },
 };
 /*
  * Dream Out Loud's sky behind the board (--pw-stars in pra-wam.module.css): small stars and two gold
@@ -98,6 +103,8 @@ function sky(star: string, strength: readonly number[], sparkle: string, shine: 
 const SKY: Record<WamLook, Record<TvMode, string>> = {
   dream: { dark: sky("#f7f0e1", [0.85, 0.55, 0.35], "#f0d894", 0.9), light: sky("#6e55c2", [0.28, 0.2, 0.14], "#d4af61", 0.55) },
   werkudara: { dark: "none", light: "none" },
+  // Natal: the same dots as snow, white on the night, ice blue on the light page.
+  natal: { dark: sky("#dbe8f7", [0.6, 0.4, 0.25], "#ffffff", 0.7), light: sky("#7fa6cf", [0.4, 0.28, 0.18], "#7fa6cf", 0.45) },
 };
 /** Lucide's hourglass, before Pra WAM's countdown as on the board. */
 const HOURGLASS = "<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"

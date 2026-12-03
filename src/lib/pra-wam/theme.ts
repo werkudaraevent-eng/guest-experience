@@ -15,13 +15,14 @@ export const WAM_THEMES = ["light", "dark", "system"] as const;
 export type WamTheme = (typeof WAM_THEMES)[number];
 
 /** The app's theme, set by an admin for everyone. */
-export const WAM_LOOKS = ["dream", "werkudara"] as const;
+export const WAM_LOOKS = ["dream", "werkudara", "natal"] as const;
 export type WamLook = (typeof WAM_LOOKS)[number];
 export const DEFAULT_WAM_LOOK: WamLook = "dream";
 
 export const WAM_LOOK_INFO: Record<WamLook, { label: string; description: string }> = {
   dream: { label: "Dream Out Loud", description: "Tema Pra WAM 2026: langit malam, lavender, dan emas, judul berhuruf serif." },
   werkudara: { label: "Werkudara", description: "Biru Werkudara dengan aksen kuning, tampilan WAM sebelumnya." },
+  natal: { label: "Natal & Tahun Baru", description: "Desember: salju yang turun saat aplikasi dibuka, biru es, hijau cemara, dan emas, topi Natal di foto profil, dan Santa di Beranda." },
 };
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -29,6 +30,7 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
 export const WAM_THEME_COLORS: Record<WamLook, Record<"light" | "dark", { page: string; bar: string }>> = {
   dream: { light: { page: "#FBF7EE", bar: "#FBF7EE" }, dark: { page: "#0A0F2E", bar: "#0A0F2E" } },
   werkudara: { light: { page: "#F5F7FA", bar: "#F5F7FA" }, dark: { page: "#0E1117", bar: "#0E1117" } },
+  natal: { light: { page: "#F3F7FB", bar: "#F3F7FB" }, dark: { page: "#081526", bar: "#081526" } },
 };
 
 /** Anything unknown or missing is "dark": the app starts at night; light is the person's pick. */

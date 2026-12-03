@@ -20,7 +20,7 @@ export default async function DevTimelinePage({ searchParams }: { searchParams: 
     plan("Internal Dept Meeting", "2026-12-07", "2026-12-09"), plan("ITEM: antar-departemen", "2026-12-10", "2026-12-11"),
     plan("ITAM: BOD x departemen", "2026-12-14", "2026-12-16"), plan("End Year Dinner", "2026-12-29", "2026-12-29", "acara"),
   ], "2026-11-09").flatMap(month => month.entries);
-  return <div data-wam-look={tampilan === "werkudara" ? "werkudara" : "dream"} data-wam-theme={tema === "terang" ? "light" : "dark"}>
+  return <div data-wam-look={(tampilan === "werkudara" || tampilan === "natal" ? tampilan : "dream")} data-wam-theme={tema === "terang" ? "light" : "dark"}>
     <div className={base.app} style={{ minHeight: "100vh", padding: 16 }}><div className={css.layout}><SampleTimeline entries={entries} />
     </div></div>
   </div>;

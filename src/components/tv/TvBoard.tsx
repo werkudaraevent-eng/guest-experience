@@ -15,6 +15,7 @@ import { TvPhone } from "./TvPhone";
 import { TvStrip } from "./TvStrip";
 import { BirthdaySlide, NotesSlide, TextSlide, TimelineSlide, TvLoader, VideoSlide, WelcomeSlide } from "./TvTemplates";
 import css from "./tv.module.css";
+import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 
 /** How often a TV asks for content, and how often it re-reads the clock for "now". */
 const POLL_MS = 10_000;
@@ -254,6 +255,8 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
       <Maximize size={20} aria-hidden="true" />Layar penuh
     </button>}
   </main>
+  {/* Theme Natal (3 Des 2026): snow keeps falling lightly over the board. */}
+  {feed.look === "natal" && <Snowfall tv />}
   </div></div>;
 }
 

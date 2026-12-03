@@ -216,6 +216,11 @@ ul.group { padding: 0; list-style: none; }
 .choiceRow + .choiceRow::before { content: ""; position: absolute; top: 0; left: 68px; right: 0; height: 1px; background: var(--pw-line); }
 .choiceRow:hover { background: var(--pw-app); }
 .choiceRow:has(input:focus-visible) { outline: 2px solid var(--pw-primary); outline-offset: -2px; border-radius: 16px; }
+/* Salju turun (theme Natal, 3 Des 2026): a switch at the row's end. */
+.snowToggle { appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: var(--pw-line); cursor: pointer; transition: background-color 150ms ease; }
+.snowToggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform 150ms ease; }
+.snowToggle:checked { background: var(--pw-primary); }
+.snowToggle:checked::after { transform: translateX(20px); }
 .choiceCheck { flex: none; width: 22px; height: 22px; color: var(--pw-primary); visibility: hidden; }
 .choiceRow:has(input:checked) .choiceCheck { visibility: visible; }
 .choiceRow:has(input:checked) .rowText strong { color: var(--pw-primary); }

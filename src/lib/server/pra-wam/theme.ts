@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { DEFAULT_WAM_LOOK, parseWamLook, parseWamTheme, WAM_THEME_COOKIE, type WamLook, type WamTheme } from "@/lib/pra-wam/theme";
+import { DEFAULT_WAM_LOOK, parseWamLook, parseWamTheme, WAM_LOOKS, WAM_THEME_COOKIE, type WamLook, type WamTheme } from "@/lib/pra-wam/theme";
 import { isSupabaseConfigured, ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -37,6 +37,10 @@ export const wamLookState = cache(readLookState);
 
 /** The theme every WAM page paints with; read once per request, the default on any failure. */
 export const readWamLook = cache(async (): Promise<WamLook> => {
+  // On a laptop only (3 Des 2026): WAM_LOOK_PRATINJAU=natal shows a theme without saving it, since a
+  // local server reads the live database and saving would change the theme for everyone.
+  const preview = process.env.NODE_ENV !== "production" ? process.env.WAM_LOOK_PRATINJAU?.trim() : undefined;
+  if (preview && (WAM_LOOKS as readonly string[]).includes(preview)) return preview as WamLook;
   try { return (await readLookState()).look; } catch { return DEFAULT_WAM_LOOK; }
 });
 

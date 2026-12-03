@@ -1,0 +1,24 @@
+/* Theme Natal (3 Des 2026): the falling snow and the Beranda greeting. --pw-* tokens only, plus Santa's own red. */
+.snow { position: fixed; inset: 0; z-index: 25; overflow: hidden; pointer-events: none; transition: opacity 1.5s ease; }
+.snowLight { opacity: .8; animation: snowIn 1.2s ease both; }
+@keyframes snowIn { from { opacity: 0; } }
+.snow i {
+  position: absolute; top: -12px; display: block; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 3px rgba(18, 48, 90, .35); animation-name: fall; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes fall {
+  0% { transform: translate3d(0, -12px, 0); }
+  50% { transform: translate3d(var(--drift, 0), 50vh, 0); }
+  100% { transform: translate3d(0, 105vh, 0); }
+}
+
+.greeting {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+  border-radius: var(--pw-r-card, 24px); background: var(--pw-surface); border: 1px solid var(--pw-line); box-shadow: var(--pw-shadow-card);
+}
+/* A thin ribbon of Christmas red and pine green along the top edge. */
+.greeting::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: repeating-linear-gradient(90deg, #d7263d 0 14px, #fff 14px 18px, #17613f 18px 32px, #fff 32px 36px); }
+.santa { flex: none; }
+.greetingText { display: grid; gap: 2px; min-width: 0; }
+.greetingText strong { font: 600 16px/22px var(--pw-display); color: var(--pw-text); }
+.greetingText span { font: 400 14px/20px var(--pw-body); color: var(--pw-muted); }

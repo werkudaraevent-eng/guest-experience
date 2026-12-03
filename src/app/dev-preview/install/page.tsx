@@ -12,7 +12,7 @@ const KINDS: InstallArtKind[] = ["ios-more", "ios-share-menu", "ios-share-chrome
 export default async function DevInstallPage({ searchParams }: { searchParams: Promise<{ tema?: string; tampilan?: string; semua?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const { tema, tampilan, semua } = await searchParams;
-  return <div data-wam-look={tampilan === "werkudara" ? "werkudara" : "dream"} data-wam-theme={tema === "terang" ? "light" : "dark"}><div className={base.app} style={{ minHeight: "100vh", padding: 20 }}>
+  return <div data-wam-look={(tampilan === "werkudara" || tampilan === "natal" ? tampilan : "dream")} data-wam-theme={tema === "terang" ? "light" : "dark"}><div className={base.app} style={{ minHeight: "100vh", padding: 20 }}>
     {semua
       ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 16 }}>
         {KINDS.map(kind => <figure key={kind} style={{ margin: 0 }}><InstallArt kind={kind} /><figcaption style={{ fontSize: 11 }}>{kind}</figcaption></figure>)}

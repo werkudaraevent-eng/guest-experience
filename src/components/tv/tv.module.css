@@ -28,6 +28,8 @@
   font-family: var(--pw-body); font-size: calc(2.4 * var(--u)); line-height: 1.2;
 }
 .board[data-idle="true"] { cursor: none; }
+/* Theme Natal (3 Des 2026): the app's snowy ground along the foot of the board, under its snowflakes. */
+:global([data-wam-look="natal"]) .board { background: var(--pw-stars), var(--pw-snow-ground) bottom center / 100% 16% no-repeat, var(--tv-bg); }
 
 /*
  * Two rows (TvBoard, TV_ROWS): the playlist has the top 65 % and a row of photos runs along the
