@@ -115,6 +115,10 @@ export type TreeAdminState = {
   /** Business units and categories seen in Data karyawan, to pick from. */
   units: string[]; categories: string[];
   sessions: SessionChoice[];
+  /** The draw is a trial over a few chosen people. */
+  trial: boolean;
+  /** Everyone who may take part (by name), to pick people for a trial. */
+  people: { id: string; name: string }[];
 };
 
 export async function treeAdminState(): Promise<TreeAdminState> {
@@ -134,6 +138,8 @@ export async function treeAdminState(): Promise<TreeAdminState> {
     units: [...new Set(everyone.flatMap(person => person.units ?? []))].sort(),
     categories: [...new Set(everyone.map(person => person.category ?? "").filter(Boolean))].sort(),
     sessions: sessions.choices,
+    trial: !!draw?.trial,
+    people: pool.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "id")),
   };
 }
 
@@ -143,16 +149,36 @@ export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots
   await write(TREE_SETUP_KEY, { ...input, showCount: input.showCount ?? setup.showCount, revealed: setup.revealed, revealedAt: setup.revealedAt });
 }
 
-/** A new draw over everyone taking part now; the spots close again until the panitia open them. */
-export async function drawTree(): Promise<void> {
+/**
+ * A new draw over everyone taking part now; the spots close again until the panitia open them.
+ * With `only` (a trial before the event): over those people alone, so nobody else sees the wheel
+ * or the session's card.
+ */
+export async function drawTree(only?: string[]): Promise<void> {
   const [{ setup }, everyone] = await Promise.all([readTree(), people()]);
   if (setup.spots.length < 2) throw new ServiceError(409, "Tambah paling sedikit 2 lokasi dulu.");
-  const pool = drawPool(everyone, setup.rules);
-  if (!pool.length) throw new ServiceError(409, "Tidak ada peserta yang bisa diacak.");
+  const chosen = only ? new Set(only) : null;
+  const pool = drawPool(everyone, setup.rules).filter(person => !chosen || chosen.has(person.id));
+  if (!pool.length) throw new ServiceError(409, chosen ? "Pilih orang untuk uji coba dulu." : "Tidak ada peserta yang bisa diacak.");
   const seed = randomInt(1, 2 ** 31 - 1);
   const { spotOf } = drawGroups(pool, setup.spots, seed);
-  await write(TREE_DRAW_KEY, { seed, drawnAt: new Date().toISOString(), spotOf });
+  await write(TREE_DRAW_KEY, { seed, drawnAt: new Date().toISOString(), spotOf, ...(chosen ? { trial: true } : {}) });
   await write(TREE_SETUP_KEY, { ...setup, revealed: false, revealedAt: null });
+}
+
+/**
+ * Empties the results (after a trial): the draw, every spin and the announcement go; the spots,
+ * sessions and who takes part stay. Until the next draw nobody sees the wheel or the session's card.
+ */
+export async function resetTree(): Promise<void> {
+  const { setup } = await readTree();
+  const client = createPrivilegedClient();
+  const [draw, spins] = await Promise.all([
+    client.from("pw_settings").delete().eq("key", TREE_DRAW_KEY),
+    client.from("pw_settings").delete().like("key", "pohon_p_%"),
+  ]);
+  for (const result of [draw, spins]) if (result.error) databaseError(result.error);
+  await write(TREE_SETUP_KEY, { ...setup, showCount: false, revealed: false, revealedAt: null });
 }
 
 /** Opens (or closes) the spots: phones and the TV show them within a few seconds. */

@@ -176,7 +176,8 @@ export const DEFAULT_SPOTS: Spot[] = [
 ];
 export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, showCount: false, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
-export type TreeDraw = { seed: number; drawnAt: string; spotOf: Record<string, string> };
+/** `trial`: a trial draw over a few chosen people (to try it out before the event); nobody else is in it. */
+export type TreeDraw = { seed: number; drawnAt: string; spotOf: Record<string, string>; trial?: boolean };
 
 const spotSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/, "Kode lokasi tidak dikenal."),
@@ -216,7 +217,7 @@ export function asTreeDraw(value: unknown): TreeDraw | null {
   if (typeof raw.seed !== "number" || typeof raw.drawnAt !== "string" || !raw.spotOf || typeof raw.spotOf !== "object") return null;
   const spotOf: Record<string, string> = {};
   for (const [id, spot] of Object.entries(raw.spotOf as Record<string, unknown>)) if (typeof spot === "string") spotOf[id] = spot;
-  return { seed: raw.seed, drawnAt: raw.drawnAt, spotOf };
+  return { seed: raw.seed, drawnAt: raw.drawnAt, spotOf, ...(raw.trial === true ? { trial: true } : {}) };
 }
 
 /** A new spot's code from its name ("Lobi depan" → "lobi-depan"), unique among the others. */

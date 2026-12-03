@@ -16,6 +16,10 @@ vi.mock("../supabase/admin", () => ({
         if (table === "employees") return { eq: () => ({ limit: async () => ({ data: fake.employees, error: null }) }) };
         return { limit: () => Promise.resolve({ data: [], error: null }) };
       },
+      delete: () => ({
+        eq: async (_: string, key: string) => { fake.rows = fake.rows.filter(row => row.key !== key); return { error: null }; },
+        like: async (_: string, pattern: string) => { fake.rows = fake.rows.filter(row => !row.key.startsWith(pattern.replace("%", ""))); return { error: null }; },
+      }),
       upsert: async (row: Row) => { fake.rows = [...fake.rows.filter(item => item.key !== row.key), row]; return { error: null }; },
     }),
   }),
@@ -115,6 +119,31 @@ describe("Christmas Tree Lighting (server)", () => {
     await expect(server.recordSpin({ id: person(30, "L").id })).rejects.toThrow(/tidak ikut/);
     fake.rows = fake.rows.map(row => row.key === "pohon_hasil" ? { ...row, value: { ...(row.value as object), drawnAt: "2026-12-24T00:00:00.000Z" } } : row);
     expect((await server.myTree(me))!.spun).toBe(false);
+  });
+
+  it("draws a trial over the chosen people only, and empties everything afterwards", async () => {
+    const session = "11111111-1111-4111-8111-111111111111";
+    await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    const me = { id: person(0, "L").id }, other = { id: person(1, "L").id };
+    await server.drawTree([me.id, person(10, "P").id, person(30, "L").id]);
+    const state = await server.treeAdminState();
+    expect(state.trial).toBe(true);
+    expect(state.stats.reduce((sum, stat) => sum + stat.size, 0)).toBe(2);
+    expect(state.people).toHaveLength(12);
+    expect(await server.myTree(me)).not.toBeNull();
+    expect(await server.myTree(other)).toBeNull();
+    expect([...await server.treeSessionsFor(other, [session])]).toEqual([]);
+    await server.recordSpin(me);
+    await server.setTreeShowCount(true);
+    await server.revealTree(true);
+    await server.resetTree();
+    expect(fake.rows.map(row => row.key)).toEqual(["pohon_setup"]);
+    const after = await server.treeAdminState();
+    expect([after.drawnAt, after.trial, after.setup.revealed, after.setup.showCount, after.setup.sessionIds]).toEqual([null, false, false, false, [session]]);
+    expect(await server.myTree(me)).toBeNull();
+    expect([...await server.treeSessionsFor(me, [session])]).toEqual([]);
+    expect((await server.treeBoard(id => `/foto/${id}`)).plates.every(item => item.size === 0 && item.members.length === 0)).toBe(true);
+    await expect(server.drawTree([person(30, "L").id])).rejects.toThrow(/Pilih orang/);
   });
 
   it("refuses to draw without two spots, or to open before a draw", async () => {
