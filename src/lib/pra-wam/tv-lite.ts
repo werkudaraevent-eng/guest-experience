@@ -6,6 +6,7 @@ import {
   shownDays, tvDateLabel, tvDayHead, tvLegend, tvLegendUnits, tvWeekLabel, type TvBirthday, type TvDay, type TvDayEntry, type TvEntry, type TvFeed,
   type TvItem, type TvLegendItem, type TvMode, type TvNote, type TvRoom, type TvSlide, type TvTimelineEntry, type TvWelcome, type TvWelcomeDesign,
 } from "./tv";
+import { birthdayName, birthdayWish, TV_BIRTHDAY_CALL_RATIO, TV_BIRTHDAY_WISH_SIZES } from "./tv-birthday";
 import { signLayout, signShift, TV_WELCOME_NAME, welcomeLayout } from "./tv-sign";
 import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_WELCOME_ART } from "@/lib/routes";
 
@@ -273,14 +274,16 @@ function signSizes(unit: "vh" | "vw", k: number, scale = 1): string {
 /**
  * The birthday card's sizes, `k` `unit`s to one hundredth of its height: the screen's height, or on a
  * screen narrower than the card (a portrait TV), its width. The wish is a little smaller than the
- * board's: an old TV has no Cormorant Garamond, and its Georgia is wider.
+ * board's: an old TV has no Cormorant Garamond, and its Georgia is wider. Its size is one of the
+ * steps tv-birthday.ts picks from (w0, w1, ...), so all of it stands above the card's foot.
  */
 function cardSizes(unit: "vh" | "vw", k: number): string {
   const at = (value: number) => sized(value * k, unit);
   return `.bdayCard{width:${at(100 / CARD)};height:${at(100)};margin:${at(-50)} 0 0 ${at(-50 / CARD)}}`
-    + `.bdayName{font-size:${at(6)}}.bdayName.sedang{font-size:${at(4.9)}}.bdayName.kecil{font-size:${at(3.9)}}`
+    + `.bdayName{padding-bottom:calc(${at(1.4)} - .055em)}.bdayName{font-size:${at(6)}}.bdayName.sedang{font-size:${at(4.9)}}.bdayName.kecil{font-size:${at(3.9)}}.bdayName.mini{font-size:${at(3)}}.bdayName.micro{font-size:${at(2.4)}}`
     + `.bdayDate strong{font-size:${at(6)}}.bdayDate span{margin-top:${at(1)};font-size:${at(2.8)}}`
-    + `.bdayWish h2{font-size:${at(1.95)}}.bdayWish p{margin-top:${at(0.4)};font-size:${at(1.8)}}`;
+    + `.bdayWish p{margin-top:${at(0.4)}}`
+    + TV_BIRTHDAY_WISH_SIZES.lite.map((size, index) => `.bdayWish.w${index} h2{font-size:${at(size * TV_BIRTHDAY_CALL_RATIO.lite)}}.bdayWish.w${index} p{font-size:${at(size)}}`).join("");
 }
 
 /** Timeline: what is on and what comes next. Rows share the height, so all of them are on screen. */
@@ -342,13 +345,13 @@ function welcomeHtml(welcome: TvWelcome, design: TvWelcomeDesign, shift = 0, sca
 
 /** A birthday greeting on the team's own card, whole and upright in the middle of the screen (BirthdaySlide). */
 function birthdayHtml(birthday: TvBirthday): string {
-  const size = birthday.name.length > 28 ? "kecil" : birthday.name.length > 18 ? "sedang" : "besar";
+  const name = birthdayName(birthday.name, "lite"), wish = birthdayWish(birthday.call, birthday.wish, "lite");
   return `<div class="slide bday" data-item="ultah"><div class="bdayCard"><img class="bdayArt" src="${esc(TV_BIRTHDAY_CARD)}" alt="">`
-    + `<h1 class="bdayName ${size}">${esc(birthday.name)}</h1>`
+    + `<h1 class="bdayName ${name.key}">${name.lines.map(line => `<span class="bdayLine">${esc(line)}</span>`).join(" ")}</h1>`
     + (birthday.day ? `<p class="bdayDate"><strong>${esc(birthday.day)}</strong><span>${esc(birthday.month)}</span></p>` : "")
     + (birthday.photo ? `<img class="${birthday.cut ? "bdayPerson" : "bdayPhoto"}" src="${esc(birthday.photo)}" alt="">` : "")
     + (birthday.photo && birthday.cut ? `<img class="bdayArt" src="${esc(TV_BIRTHDAY_FLOWERS)}" alt="">` : "")
-    + `<div class="bdayWish"><h2>Happy Birthday ${esc(birthday.call)}</h2><p>${esc(birthday.wish)}</p></div></div></div>`;
+    + `<div class="bdayWish w${wish.index}"><h2>Happy Birthday ${esc(birthday.call)}</h2><p>${esc(birthday.wish)}</p></div></div></div>`;
 }
 
 const pictureHtml = (slide: TvSlide) =>
@@ -486,7 +489,8 @@ function styles(p: Palette, stars: string): string {
     + ".bdayCard{position:absolute;top:50%;left:50%;overflow:hidden}"
     + cardSizes("vh", 1) + `@media (max-aspect-ratio:1131/1600){${cardSizes("vw", CARD)}}`
     + ".bdayArt{position:absolute;top:0;left:0;display:block;width:100%;height:100%}"
-    + ".bdayName{position:absolute;left:21%;bottom:75.9%;display:-webkit-box;width:46%;padding-bottom:.14em;overflow:hidden;font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-weight:800;line-height:.94;letter-spacing:-.02em;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-wrap:break-word}"
+    + ".bdayName{position:absolute;left:21%;bottom:75.9%;width:44%;font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-weight:800;line-height:.94;letter-spacing:-.02em;word-wrap:break-word}"
+    + ".bdayLine{display:block}"
     + ".bdayDate{position:absolute;left:66%;top:12.6%;width:17%;line-height:1;text-align:center}"
     + ".bdayDate strong{display:block;font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-weight:800}"
     + ".bdayDate span{display:block;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:.01em}"
@@ -494,7 +498,7 @@ function styles(p: Palette, stars: string): string {
     + ".bdayPhoto{position:absolute;left:26.3%;top:35.3%;width:47.4%;height:36.9%;object-fit:cover;object-position:center top}"
     + ".bdayWish{position:absolute;left:21.5%;top:81.4%;width:57%;text-align:center;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-style:italic}"
     + ".bdayWish h2{font-weight:700;line-height:1.25;word-wrap:break-word}"
-    + ".bdayWish p{display:-webkit-box;overflow:hidden;font-weight:600;line-height:1.22;white-space:pre-line;-webkit-box-orient:vertical;-webkit-line-clamp:5;word-wrap:break-word}"
+    + ".bdayWish p{font-weight:600;line-height:1.22;white-space:pre-line;word-wrap:break-word}"
     // A picture, whole, on black
     + ".picture{background-color:#000000}"
     + ".picture img,.picture video{display:block;width:100%;height:100%;object-fit:contain}"

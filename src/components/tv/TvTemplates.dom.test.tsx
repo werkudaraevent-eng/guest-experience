@@ -247,6 +247,40 @@ describe("the birthday greeting", () => {
     keep("ultah", container);
   });
 
+  it("never cuts a long name or a long wish: the name is broken into lines and set smaller, the wish is set smaller", () => {
+    const name = "Raden Mas Kusumawardhani Prasetyaningrum Wibisono Hadiningrat Surakarta Yogyakarta Mangkunegaran";
+    const wish = Array.from({ length: 12 }, (_, index) => `Semoga tahun ke-${index + 1} membawa kesehatan, rezeki, dan kebahagiaan yang tidak ada habisnya bagi seluruh keluarga.`).join(" ").slice(0, 600);
+    const { container } = render(<BirthdaySlide birthday={{ ...birthday, name, wish }} />);
+    const heading = screen.getByRole("heading", { level: 1, name });
+    expect(heading.getAttribute("data-size")).not.toBe("besar");
+    expect(heading.querySelectorAll("span").length).toBeGreaterThan(1);
+    expect(container.textContent).toContain(wish);
+    expect(Number((container.querySelector("h2")!.parentElement as HTMLElement).style.getPropertyValue("--wish"))).toBeLessThan(2.1);
+    keep("ultah-panjang", container);
+  });
+
+  it("sets the usual name and wish as before: the name large, the wish at its largest", () => {
+    const { container } = render(<BirthdaySlide birthday={birthday} />);
+    expect(screen.getByRole("heading", { level: 1 }).getAttribute("data-size")).toBe("besar");
+    expect((container.querySelector("h2")!.parentElement as HTMLElement).style.getPropertyValue("--wish")).toBe("2.1");
+  });
+
+  it("fits the card whole on any screen, upright and never stretched: on a screen standing up its width is the screen's", () => {
+    const sheet = readFileSync("src/components/tv/tv.module.css", "utf8");
+    const rule = sheet.split("}").find(one => /\.bdayCard \{/.test(one))!;
+    expect(rule).toMatch(/width: min\(100vw, 100vh \* 1131 \/ 1600\)/);
+    expect(rule).toMatch(/aspect-ratio: 1131 \/ 1600/);
+    // A height of its own would stretch the picture when the screen is narrower than the card.
+    expect(rule).not.toMatch(/(^|[; ])height:/);
+  });
+
+  it("has no rule in the stylesheet that cuts the name or the wish", () => {
+    const sheet = readFileSync("src/components/tv/tv.module.css", "utf8");
+    for (const rule of sheet.split("}").filter(one => /\.bday(Name|Wish|Line)/.test(one))) {
+      expect(rule).not.toMatch(/line-clamp|text-overflow|overflow:\s*hidden/);
+    }
+  });
+
   it("shows the photo in the frame, and leaves the date out when there is none", () => {
     const { container } = render(<BirthdaySlide birthday={{ ...birthday, day: "", month: "", photo: "/foto.webp" }} />);
     expect([...container.querySelectorAll("img")].map(image => image.getAttribute("src"))).toEqual(["/wam/tv-bday-card.webp", "/foto.webp"]);

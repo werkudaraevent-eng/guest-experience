@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { Clock, MapPin } from "lucide-react";
 import { fit, fitText, TV_VIDEO_MOST_MS, TV_VIDEO_START_MS, youtubeEmbed, type TvBirthday, type TvNote, type TvTimelineEntry, type TvTitleShow, type TvWelcome, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
 import { clampShift, signLayout, signShift, TV_WELCOME_NAME, TV_WELCOME_WIDTH, welcomeLayout } from "@/lib/pra-wam/tv-sign";
+import { birthdayName, birthdayWish } from "@/lib/pra-wam/tv-birthday";
 import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_MARK, TV_WELCOME_ART } from "@/lib/routes";
 import "@fontsource/playfair-display/800.css";
 import "@fontsource/cormorant-garamond/600-italic.css";
@@ -243,22 +244,26 @@ export function VideoSlide({ video, file, title, loop, sound = false, titleShow 
  * day and month, the person, "Happy Birthday …" and the wish. A photo that is the person alone
  * (`cut`) stands on the panel's lower edge with the head above the frame, behind the card's own
  * flowers; any other photo fills the blue panel. Everything is sized by the card's height, so it
- * sits the same on every TV.
+ * sits the same on every TV. The name and the wish are never cut: the name is broken into lines
+ * and set smaller as it grows, the wish is set smaller until all of it stands above the card's
+ * foot (tv-birthday.ts).
  */
 export function BirthdaySlide({ birthday }: { birthday: TvBirthday }) {
-  // A long name is set smaller, so it stays on two lines beside the date.
-  const size = birthday.name.length > 28 ? "kecil" : birthday.name.length > 18 ? "sedang" : "besar";
+  const name = birthdayName(birthday.name);
+  const wish = birthdayWish(birthday.call, birthday.wish);
   return <section className={`${css.slide} ${css.bday}`} aria-label={`Ucapan ulang tahun untuk ${birthday.name}`}>
     <div className={css.bdayCard}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={css.bdayArt} src={TV_BIRTHDAY_CARD} alt="" />
-      <h1 className={css.bdayName} data-size={size}>{birthday.name}</h1>
+      <h1 className={css.bdayName} data-size={name.key} data-wrap={name.wrap || undefined}>
+        {name.lines.map((line, index) => <Fragment key={index}>{index > 0 && " "}<span className={css.bdayLine}>{line}</span></Fragment>)}
+      </h1>
       {birthday.day && <p className={css.bdayDate}><strong>{birthday.day}</strong><span>{birthday.month}</span></p>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {birthday.photo && <img className={birthday.cut ? css.bdayPerson : css.bdayPhoto} src={birthday.photo} alt="" referrerPolicy="no-referrer" />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {birthday.photo && birthday.cut && <img className={css.bdayArt} src={TV_BIRTHDAY_FLOWERS} alt="" />}
-      <div className={css.bdayWish}>
+      <div className={css.bdayWish} style={{ "--wish": wish.size } as CSSProperties}>
         <h2>Happy Birthday {birthday.call}</h2>
         <p>{birthday.wish}</p>
       </div>
