@@ -30,6 +30,6 @@ export default async function DevTreeAdminPage({ searchParams }: { searchParams:
       stale: false, units: ["MRP", "NMU", "TEE", "WNN", "WNS"], categories: ["dw", "intern", "karyawan"],
       sessions: [{ id: "00000000-0000-4000-8000-000000000601", title: "Christmas Tree Lighting (contoh)", startsAt: "2026-12-19T09:00:00Z", status: "terbit" }],
       demo: trial ? { startedAt: "2026-12-03T08:30:00Z", names: ["Rani Contoh", "Bima Contoh", "Dewi Contoh"] } : null, people: ["Agus Contoh", "Bima Contoh", "Dewi Contoh", "Maya Contoh", "Rani Contoh", "Sari Contoh"].map((name, index) => ({ id: `p${index}`, name })),
-    }} crumbs={[{ label: "Admin Pra WAM" }, { label: "Untuk peserta" }]} title="Christmas Tree Lighting" />
+    }} crumbs={[{ label: "Admin Pra WAM" }, { label: "Untuk peserta" }]} title="Christmas Tree Lighting" tvSrc="/dev-preview/treelight?layar=tv&buka=1" />
   </ConsoleShell>;
 }

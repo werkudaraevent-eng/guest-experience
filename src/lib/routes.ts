@@ -500,6 +500,10 @@ export const praWamMissionApi = "/api/admin/wam/misi-perjalanan";
 export const praWamMissionSessionsApi = "/api/admin/wam/misi-perjalanan/sesi";
 /** PUT the setup; POST {action: "acak" | "buka" | "tutup"}: draw, open or close the spots. */
 export const praWamTreeApi = "/api/admin/wam/treelight";
+/** The TV board for the panitia (3 Des 2026): the same board the office TV shows, live, behind the admin sign-in (no TV address needed). */
+export const praWamTreeTvApi = `${praWamTreeApi}/tv`;
+export const praWamTreeTvPhoto = (employeeId: string) => `${praWamTreeTvApi}/foto/${employeeId}`;
+export const praWamTreeTvPath = `${wamAdminPath.tree}/tv`;
 
 /*
  * Main WAM (17 Nov 2026, docs/main-wam/KONTRAK.md): the app during WAM itself (5–8 Jan 2027), inside

@@ -9,7 +9,7 @@ import { Sheet } from "@/components/admin/shared/Sheet";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { Cookie } from "@/components/pra-wam/tree/Cookie";
 import { MAX_SPOTS, PLATES, SITE_LABEL, siteOf, spotId, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
-import { praWamPath, praWamTreeApi, wamAdminPath } from "@/lib/routes";
+import { praWamTreeApi, praWamTreeTvPath, wamAdminPath } from "@/lib/routes";
 import type { TreeAdminState } from "@/lib/server/pra-wam/tree-lighting";
 import css from "./tree-admin.module.css";
 
@@ -31,7 +31,7 @@ const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", kar
  * wheel or the card); what was there before is kept aside and Kembalikan puts it all back.
  * Kosongkan hasil: the draw, the spins and the announcement go, the setup stays.
  */
-export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Lighting" }: { initial: TreeAdminState; crumbs?: readonly Crumb[]; title?: string }) {
+export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Lighting", tvSrc = praWamTreeTvPath }: { initial: TreeAdminState; crumbs?: readonly Crumb[]; title?: string; tvSrc?: string }) {
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState<Draft>(draftOf(initial.setup));
   const [tab, setTab] = useState<"pengaturan" | "kelompok">("pengaturan");
@@ -116,7 +116,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     <PageHeader crumbs={crumbs} title={title}
       subtitle="Roda simbol Natal untuk membagi kelompok dekorasi. Lokasi depan diisi sekitar 2/3 cowok."
       actions={<>
-        <ConsoleButtonLink href={praWamPath.tree} target="_blank" rel="noopener" icon={<ExternalLink size={18} aria-hidden />}>Buka halaman roda<span className="sr-only"> (tab baru)</span></ConsoleButtonLink>
+        <ConsoleButtonLink href={tvSrc} target="_blank" rel="noopener" icon={<ExternalLink size={18} aria-hidden />}>Buka layar TV<span className="sr-only"> (tab baru)</span></ConsoleButtonLink>
         {state.demo
           ? <ConsoleButton variant="primary" icon={<RotateCcw size={18} aria-hidden />} disabled={locked} onClick={() => { void endDemo(); }}>Kembalikan</ConsoleButton>
           : <ConsoleButton icon={<FlaskConical size={18} aria-hidden />} disabled={locked || state.setup.spots.length < 2} onClick={() => setPicking(true)}>Demo</ConsoleButton>}
@@ -224,6 +224,11 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
             : <ConsoleButton variant="primary" icon={<Megaphone size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(true); }}>Selesai memutar</ConsoleButton>)}
         </div>
       </div>
+      <div className={css.tvBox}>
+        <h3 className={css.tvTitle}>Layar TV, langsung</h3>
+        <div className={css.tvFrame}><iframe src={tvSrc} title="Layar TV Christmas Tree Lighting, tampil langsung" loading="lazy" /></div>
+        <p className={css.hint}>Ini layar yang sama dengan TV kantor, ikut berubah saat peserta memutar dan saat Selesai memutar ditekan. Untuk menayangkannya di TV, tekan Buka layar TV di atas (perlu login admin di TV itu). Nanti layar ini masuk ke TV Announcement.</p>
+      </div>
       {drawn && <table className={css.table}>
         <thead><tr><th scope="col">Simbol dan lokasi</th><th scope="col">Orang</th><th scope="col">Cowok</th><th scope="col">Cewek</th><th scope="col">Sudah memutar</th></tr></thead>
         <tbody>{state.setup.spots.map((spot, index) => {
@@ -234,7 +239,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
           </tr>;
         })}</tbody>
       </table>}
-      <p className={css.hint}>Untuk TV: buka alamat TV dari <a href={wamAdminPath.tv}>TV Announcement</a> lalu tambahkan <code>/treelight</code>, misalnya <code>/tv/lobi/treelight</code>.</p>
+      <p className={css.hint}>Sudah punya TV terdaftar? Buka alamat TV dari <a href={wamAdminPath.tv}>TV Announcement</a> lalu tambahkan <code>/treelight</code>, yaitu <code>/tv/&lt;alamat&gt;/treelight</code>.</p>
       {drawn && <div className={css.actions}><ConsoleButton className={css.danger} icon={<Eraser size={18} aria-hidden />} disabled={locked || !!state.demo} onClick={() => { void empty(); }}>Kosongkan hasil</ConsoleButton></div>}
     </section>
 

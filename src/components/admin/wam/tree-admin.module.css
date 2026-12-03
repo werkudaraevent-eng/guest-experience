@@ -53,3 +53,7 @@
 
 /* The setup during a demo: locked (a fieldset), without its own frame. */
 .plain { margin: 0; padding: 0; border: 0; min-width: 0; }
+.tvBox { display: grid; gap: 8px; }
+.tvTitle { margin: 0; font-size: 15px; font-weight: 600; color: var(--cs-text); }
+.tvFrame { position: relative; width: 100%; max-width: 880px; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--cs-line); border-radius: 14px; background: #0b1612; }
+.tvFrame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }

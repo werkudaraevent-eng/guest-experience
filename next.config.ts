@@ -116,6 +116,9 @@ const config: NextConfig = {
       { source: "/dev-preview/pratinjau-langsung", headers: sameOriginFrame },
       // The editor options preview frames this sample guest page (404 in production).
       { source: "/dev-preview/welcome", headers: sameOriginFrame },
+      // Christmas Tree Lighting: the TV board is shown live inside Admin → Christmas Tree Lighting (the dev twin is 404 in production).
+      { source: "/admin/wam/treelight/tv", headers: sameOriginFrame },
+      { source: "/dev-preview/treelight", headers: sameOriginFrame },
     ];
   },
 };
