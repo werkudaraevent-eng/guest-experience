@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Eraser, ExternalLink, FlaskConical, Lock, Megaphone, Plus, Search, Shuffle, Trash2, UserRound, X } from "lucide-react";
+import { CalendarDays, Eraser, ExternalLink, FlaskConical, Lock, Megaphone, Plus, RotateCcw, Search, Shuffle, Trash2, UserRound, X } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { ConsoleButton, ConsoleButtonLink, PageHeader, type Crumb } from "@/components/console";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
+import { Sheet } from "@/components/admin/shared/Sheet";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { Cookie } from "@/components/pra-wam/tree/Cookie";
 import { MAX_SPOTS, PLATES, spotId, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
@@ -26,7 +27,8 @@ const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", kar
  * counts them); then "Selesai memutar" announces: the TV shows each spot and the people who spun,
  * one by one, and phones show the spot and group. "Tampilkan jumlah di TV" puts "6 dari 10 sudah
  * memutar" on the TV before that (no names). The TV address is /tv/{address}/pohon-natal.
- * Uji coba: a draw over a few chosen people only (nobody else sees the wheel or the card), and
+ * Demo (button at the top): choose people first, then only they are drawn (nobody else sees the
+ * wheel or the card); what was there before is kept aside and Kembalikan puts it all back.
  * Kosongkan hasil: the draw, the spins and the announcement go, the setup stays.
  */
 export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Lighting" }: { initial: TreeAdminState; crumbs?: readonly Crumb[]; title?: string }) {
@@ -40,13 +42,14 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
   const changed = JSON.stringify(draft) !== JSON.stringify(draftOf(state.setup));
   const locked = !state.migrated || busy;
   const drawn = !!state.drawnAt;
-  const [trialIds, setTrialIds] = useState<string[]>([]);
+  const [demoIds, setDemoIds] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
   const [who, setWho] = useState("");
   const names = useMemo(() => new Map(state.people.map(person => [person.id, person.name])), [state.people]);
   const foundPeople = useMemo(() => {
     const words = who.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return words.length ? state.people.filter(person => !trialIds.includes(person.id) && words.every(word => person.name.toLowerCase().includes(word))).slice(0, 6) : [];
-  }, [who, state.people, trialIds]);
+    return words.length ? state.people.filter(person => !demoIds.includes(person.id) && words.every(word => person.name.toLowerCase().includes(word))).slice(0, 6) : [];
+  }, [who, state.people, demoIds]);
   const found = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return words.length ? state.sessions.filter(item => !draft.sessionIds.includes(item.id) && words.every(word => item.title.toLowerCase().includes(word))).slice(0, 8) : [];
@@ -67,15 +70,19 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
   }
   async function draw() {
     if (changed) { setMessage({ tone: "error", text: "Simpan pengaturan dulu sebelum mengacak." }); return; }
-    if (drawn && !(await confirm(state.trial
-      ? { title: "Acak semua peserta?", body: `Uji coba diganti. Semua ${state.pool.total} peserta ikut diacak dan kartu sesinya muncul untuk mereka.`, confirmLabel: "Acak semua" }
-      : { title: "Acak ulang kelompok?", body: "Kelompok yang sekarang diganti, dan lokasi ditutup lagi. Peserta yang sudah memutar roda akan mendapat simbol baru.", confirmLabel: "Acak ulang" }))) return;
+    if (drawn && !(await confirm({ title: "Acak ulang kelompok?", body: "Kelompok yang sekarang diganti, dan lokasi ditutup lagi. Peserta yang sudah memutar roda akan mendapat simbol baru.", confirmLabel: "Acak ulang" }))) return;
     await send({ method: "POST", body: { action: "acak" } });
   }
-  async function trial() {
-    if (changed) { setMessage({ tone: "error", text: "Simpan pengaturan dulu sebelum mengacak." }); return; }
-    if (drawn && !state.trial && !(await confirm({ title: "Ganti dengan uji coba?", body: "Hasil acak semua peserta diganti uji coba. Peserta lain tidak lagi melihat roda.", confirmLabel: "Ganti" }))) return;
-    await send({ method: "POST", body: { action: "uji", ids: trialIds } });
+  async function startDemo() {
+    if (changed) { setMessage({ tone: "error", text: "Simpan pengaturan dulu sebelum demo." }); setPicking(false); return; }
+    setPicking(false);
+    await send({ method: "POST", body: { action: "demo", ids: demoIds } });
+    setTab("kelompok");
+  }
+  async function endDemo() {
+    if (!(await confirm({ title: "Kembalikan seperti sebelum demo?", body: "Hasil demo dan putaran roda demo dihapus. Hasil acak, pengumuman, dan pengaturan kembali seperti sebelum demo dimulai.", confirmLabel: "Kembalikan" }))) return;
+    await send({ method: "POST", body: { action: "kembalikan" } });
+    setDemoIds([]);
   }
   async function empty() {
     if (!(await confirm({ title: "Kosongkan hasil?", body: "Hasil acak, semua putaran roda, dan pengumuman dihapus. Lokasi, sesi, dan peserta tetap. Tidak ada yang melihat roda sampai diacak lagi.", confirmLabel: "Kosongkan" }))) return;
@@ -103,8 +110,12 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
       subtitle="Roda simbol Natal untuk membagi kelompok dekorasi. Lokasi depan diisi sekitar 2/3 cowok."
       actions={<>
         <ConsoleButtonLink href={praWamPath.tree} target="_blank" rel="noopener" icon={<ExternalLink size={18} aria-hidden />}>Buka halaman roda<span className="sr-only"> (tab baru)</span></ConsoleButtonLink>
-        {tab === "pengaturan" && <ConsoleButton variant="primary" disabled={locked || !changed} onClick={() => { void send({ method: "PUT", body: draft }); }}>{busy ? "Menyimpan…" : "Simpan"}</ConsoleButton>}
+        {state.demo
+          ? <ConsoleButton variant="primary" icon={<RotateCcw size={18} aria-hidden />} disabled={locked} onClick={() => { void endDemo(); }}>Kembalikan</ConsoleButton>
+          : <ConsoleButton icon={<FlaskConical size={18} aria-hidden />} disabled={locked || state.setup.spots.length < 2} onClick={() => setPicking(true)}>Demo</ConsoleButton>}
+        {tab === "pengaturan" && <ConsoleButton variant="primary" disabled={locked || !changed || !!state.demo} onClick={() => { void send({ method: "PUT", body: draft }); }}>{busy ? "Menyimpan…" : "Simpan"}</ConsoleButton>}
       </>} />
+    {state.demo && <Notice tone="info"><strong>Demo sedang berjalan</strong> sejak {when(state.demo.startedAt)} WIB, untuk {state.demo.names.join(", ") || "orang yang dipilih"}. Peserta lain tidak melihat roda atau kartu sesinya. Selesai demo, tekan Kembalikan: semuanya kembali seperti sebelum demo.</Notice>}
     {!state.migrated && <Notice tone="warning">Christmas Tree Lighting menunggu tabel pw_settings (migrasi 202611120001).</Notice>}
     {state.stale && <Notice tone="warning">Ada lokasi yang dihapus setelah diacak. Acak ulang supaya semua orang punya lokasi.</Notice>}
     <div aria-live="polite">{message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</Notice>}</div>
@@ -112,10 +123,10 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
 
     <div className={css.tabs} role="tablist" aria-label="Bagian">
       <button type="button" role="tab" aria-selected={tab === "pengaturan"} onClick={() => setTab("pengaturan")}>Pengaturan</button>
-      <button type="button" role="tab" aria-selected={tab === "kelompok"} onClick={() => setTab("kelompok")}>Kelompok <span>{drawn ? (state.trial ? "uji coba" : state.setup.revealed ? "diumumkan" : "diacak") : "belum"}</span></button>
+      <button type="button" role="tab" aria-selected={tab === "kelompok"} onClick={() => setTab("kelompok")}>Kelompok <span>{state.demo ? "demo" : drawn ? (state.setup.revealed ? "diumumkan" : "diacak") : "belum"}</span></button>
     </div>
 
-    {tab === "pengaturan" && <div className={css.grid}>
+    {tab === "pengaturan" && <fieldset className={`${css.grid} ${css.plain}`} disabled={!!state.demo}>
       <section className={css.panel} aria-labelledby="pohon-lokasi">
         <h2 id="pohon-lokasi" className={css.h}>Lokasi dekorasi <span className={css.count}>{draft.spots.length}/{MAX_SPOTS}</span></h2>
         <p className={css.hint}>Setiap lokasi mendapat satu simbol di roda. Kapasitas menentukan besar kelompoknya.</p>
@@ -163,10 +174,9 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
           </div>
         </section>
       </div>
-    </div>}
+    </fieldset>}
 
     {tab === "kelompok" && <div className="stack"><section className={css.panel} aria-labelledby="pohon-kelompok">
-      {state.trial && <Notice tone="info">Uji coba: hanya {drawnTotal} orang yang dipilih ikut diacak. Peserta lain tidak melihat roda atau kartu sesinya. Setelah selesai, tekan Kosongkan hasil.</Notice>}
       <div className={css.status}>
         <div>
           <h2 id="pohon-kelompok" className={css.h}>{!drawn ? "Belum diacak" : state.setup.revealed ? "Lokasi sudah diumumkan" : `Peserta memutar roda: ${spunTotal} dari ${drawnTotal}`}</h2>
@@ -175,7 +185,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
             onChange={event => { void send({ method: "POST", body: { action: event.target.checked ? "hitung" : "tanpa-hitung" } }); }} />Tampilkan jumlah yang sudah memutar di TV (tanpa nama)</label>}
         </div>
         <div className={css.actions}>
-          <ConsoleButton icon={<Shuffle size={18} aria-hidden />} disabled={locked || state.setup.spots.length < 2} onClick={() => { void draw(); }}>{drawn ? (state.trial ? "Acak semua peserta" : "Acak ulang") : "Acak kelompok"}</ConsoleButton>
+          <ConsoleButton icon={<Shuffle size={18} aria-hidden />} disabled={locked || !!state.demo || state.setup.spots.length < 2} onClick={() => { void draw(); }}>{drawn ? "Acak ulang" : "Acak kelompok"}</ConsoleButton>
           {drawn && (state.setup.revealed
             ? <ConsoleButton icon={<Lock size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(false); }}>Tutup pengumuman</ConsoleButton>
             : <ConsoleButton variant="primary" icon={<Megaphone size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(true); }}>Selesai memutar</ConsoleButton>)}
@@ -192,22 +202,24 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
         })}</tbody>
       </table>}
       <p className={css.hint}>Untuk TV: buka alamat TV dari <a href={wamAdminPath.tv}>TV Announcement</a> lalu tambahkan <code>/pohon-natal</code>, misalnya <code>/tv/lobi/pohon-natal</code>.</p>
-      {drawn && <div className={css.actions}><ConsoleButton className={css.danger} icon={<Eraser size={18} aria-hidden />} disabled={locked} onClick={() => { void empty(); }}>Kosongkan hasil</ConsoleButton></div>}
+      {drawn && <div className={css.actions}><ConsoleButton className={css.danger} icon={<Eraser size={18} aria-hidden />} disabled={locked || !!state.demo} onClick={() => { void empty(); }}>Kosongkan hasil</ConsoleButton></div>}
     </section>
 
-    <section className={css.panel} aria-labelledby="pohon-uji">
-      <h2 id="pohon-uji" className={css.h}>Uji coba sebelum acara</h2>
-      <p className={css.hint}>Acak hanya orang yang dipilih (paling banyak 20), misalnya akunmu dan panitia. Peserta lain tidak melihat roda atau kartu sesinya. Selesai uji coba, tekan Kosongkan hasil.</p>
-      {trialIds.length > 0 && <ul className={css.list}>{trialIds.map(id => <li key={id}><UserRound aria-hidden /><span><strong>{names.get(id) ?? "Tidak ditemukan"}</strong></span>
-        <ConsoleButton className={css.danger} icon={<X size={16} aria-hidden />} disabled={locked} aria-label={`Lepas ${names.get(id) ?? ""}`} onClick={() => setTrialIds(current => current.filter(item => item !== id))}>Lepas</ConsoleButton></li>)}</ul>}
-      <label className={css.search}><span className="sr-only">Cari nama</span><Search aria-hidden />
-        <input className="input" type="search" value={who} placeholder="Cari nama peserta" disabled={locked || trialIds.length >= 20} onChange={event => setWho(event.target.value)} /></label>
-      {foundPeople.length > 0 && <ul className={css.list}>{foundPeople.map(person => <li key={person.id}>
-        <button type="button" className={css.pick} disabled={locked} onClick={() => { setTrialIds(current => [...current, person.id]); setWho(""); }}>
-          <UserRound aria-hidden /><span><strong>{person.name}</strong></span><em>Pilih</em>
-        </button></li>)}</ul>}
-      <div className={css.actions}><ConsoleButton icon={<FlaskConical size={18} aria-hidden />} disabled={locked || !trialIds.length || state.setup.spots.length < 2} onClick={() => { void trial(); }}>Acak uji coba{trialIds.length ? ` (${trialIds.length} orang)` : ""}</ConsoleButton></div>
-    </section></div>}
+    </div>}
+    {picking && <Sheet title="Mulai demo" onClose={() => setPicking(false)}>
+      <div className="stack">
+        <p className={css.hint}>Pilih dulu siapa yang ikut demo (paling banyak 20), misalnya akunmu dan panitia. Hanya mereka yang diacak dan melihat roda; peserta lain tidak melihat apa pun. Hasil yang ada sekarang disimpan dan kembali saat kamu menekan Kembalikan.</p>
+        {demoIds.length > 0 && <ul className={css.list}>{demoIds.map(id => <li key={id}><UserRound aria-hidden /><span><strong>{names.get(id) ?? "Tidak ditemukan"}</strong></span>
+          <ConsoleButton className={css.danger} icon={<X size={16} aria-hidden />} disabled={locked} aria-label={`Lepas ${names.get(id) ?? ""}`} onClick={() => setDemoIds(current => current.filter(item => item !== id))}>Lepas</ConsoleButton></li>)}</ul>}
+        <label className={css.search}><span className="sr-only">Cari nama</span><Search aria-hidden />
+          <input className="input" type="search" value={who} placeholder="Cari nama peserta" autoFocus disabled={locked || demoIds.length >= 20} onChange={event => setWho(event.target.value)} /></label>
+        {foundPeople.length > 0 && <ul className={css.list}>{foundPeople.map(person => <li key={person.id}>
+          <button type="button" className={css.pick} disabled={locked} onClick={() => { setDemoIds(current => [...current, person.id]); setWho(""); }}>
+            <UserRound aria-hidden /><span><strong>{person.name}</strong></span><em>Pilih</em>
+          </button></li>)}</ul>}
+        <div className={css.actions}><ConsoleButton variant="primary" icon={<FlaskConical size={18} aria-hidden />} disabled={locked || !demoIds.length} onClick={() => { void startDemo(); }}>Mulai demo{demoIds.length ? ` (${demoIds.length} orang)` : ""}</ConsoleButton></div>
+      </div>
+    </Sheet>}
     {confirmDialog}
   </div>;
 }

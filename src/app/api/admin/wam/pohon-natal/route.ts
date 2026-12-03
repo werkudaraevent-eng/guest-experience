@@ -2,7 +2,7 @@ import { z } from "zod";
 import { treeSetupSchema } from "@/lib/pra-wam/tree-lighting";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
 import { requireApiAdmin } from "@/lib/server/admin-session";
-import { drawTree, resetTree, revealTree, saveTreeSetup, setTreeShowCount, treeAdminState } from "@/lib/server/pra-wam/tree-lighting";
+import { drawTree, endDemo, resetTree, revealTree, saveTreeSetup, setTreeShowCount, startDemo, treeAdminState } from "@/lib/server/pra-wam/tree-lighting";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +25,8 @@ export async function PUT(request: Request) {
 }
 
 const actionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.enum(["acak", "buka", "tutup", "hitung", "tanpa-hitung", "kosongkan"]) }),
-  z.object({ action: z.literal("uji"), ids: z.array(z.string().min(1).max(64)).min(1, "Pilih orang untuk uji coba dulu.").max(20, "Uji coba paling banyak 20 orang.") }),
+  z.object({ action: z.enum(["acak", "buka", "tutup", "hitung", "tanpa-hitung", "kosongkan", "kembalikan"]) }),
+  z.object({ action: z.literal("demo"), ids: z.array(z.string().min(1).max(64)).min(1, "Pilih orang untuk demo dulu.").max(20, "Demo paling banyak 20 orang.") }),
 ]);
 const said = {
   acak: "Kelompok diacak. Lokasi masih tertutup.",
@@ -34,14 +34,16 @@ const said = {
   tutup: "Pengumuman ditutup lagi.",
   hitung: "TV menampilkan jumlah yang sudah memutar.",
   "tanpa-hitung": "TV tidak menampilkan jumlah.",
-  uji: "Uji coba diacak. Hanya orang yang dipilih yang melihat roda.",
+  demo: "Demo dimulai. Hanya orang yang dipilih yang melihat roda.",
+  kembalikan: "Demo selesai. Semuanya kembali seperti sebelum demo.",
   kosongkan: "Hasil dikosongkan. Tidak ada yang melihat roda sampai diacak lagi.",
 } as const;
 
 /**
  * POST {action}: draw the groups ("acak"), announce ("buka", the "Selesai memutar" button) or close
  * the announcement ("tutup"), show or hide the spin count on the TV ("hitung", "tanpa-hitung"),
- * a trial over a few chosen people ("uji", with `ids`), or empty the results ("kosongkan").
+ * start a demo over a few chosen people ("demo", with `ids`) and put everything back afterwards
+ * ("kembalikan"), or empty the results ("kosongkan").
  */
 export async function POST(request: Request) {
   return handle(async () => {
@@ -49,7 +51,8 @@ export async function POST(request: Request) {
     checkOrigin(request);
     const body = validate(actionSchema, await readJson(request, 4_000));
     const { action } = body;
-    if (body.action === "uji") await drawTree(body.ids);
+    if (body.action === "demo") await startDemo(body.ids);
+    else if (action === "kembalikan") await endDemo();
     else if (action === "kosongkan") await resetTree();
     else if (action === "acak") await drawTree();
     else if (action === "hitung" || action === "tanpa-hitung") await setTreeShowCount(action === "hitung");

@@ -4,7 +4,7 @@ import { createHash, randomInt } from "node:crypto";
 import { callName } from "@/lib/pra-wam/call-name";
 import { photoPath } from "@/lib/pra-wam/photo";
 import {
-  asTreeDraw, asTreeSetup, drawGroups, drawPool, EMPTY_TREE, PLATES, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW,
+  asTreeDemo, asTreeDraw, asTreeSetup, drawGroups, drawPool, EMPTY_TREE, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
   type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeSetup,
 } from "@/lib/pra-wam/tree-lighting";
 import { ServiceError } from "../config";
@@ -27,28 +27,33 @@ const waiting = () => new ServiceError(503, "Christmas Tree Lighting menunggu ta
 
 type Row = { key: string; value: unknown; updated_at: string | null };
 async function readRows(): Promise<Map<string, Row> | null> {
-  const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value,updated_at").in("key", [TREE_SETUP_KEY, TREE_DRAW_KEY]);
+  const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value,updated_at").in("key", [TREE_SETUP_KEY, TREE_DRAW_KEY, TREE_DEMO_KEY]);
   if (error) { if (missing(error)) return null; databaseError(error); }
   return new Map(((data ?? []) as Row[]).map(row => [row.key, row]));
 }
-const readTree = cache(async (): Promise<{ setup: TreeSetup; draw: TreeDraw | null; migrated: boolean }> => {
+const readTree = cache(async (): Promise<{ setup: TreeSetup; draw: TreeDraw | null; demo: TreeDemo | null; migrated: boolean; raw: { setup: unknown; draw: unknown } }> => {
   const rows = await readRows();
-  if (!rows) return { setup: EMPTY_TREE, draw: null, migrated: false };
-  return { setup: asTreeSetup(rows.get(TREE_SETUP_KEY)?.value), draw: asTreeDraw(rows.get(TREE_DRAW_KEY)?.value), migrated: true };
+  if (!rows) return { setup: EMPTY_TREE, draw: null, demo: null, migrated: false, raw: { setup: null, draw: null } };
+  const setup = rows.get(TREE_SETUP_KEY)?.value ?? null, draw = rows.get(TREE_DRAW_KEY)?.value ?? null;
+  return { setup: asTreeSetup(setup), draw: asTreeDraw(draw), demo: asTreeDemo(rows.get(TREE_DEMO_KEY)?.value), migrated: true, raw: { setup, draw } };
 });
 
-/** A person's spin row: "pohon_p_" and the first 32 hex characters of their id's SHA-256 (pw_settings keys are short). */
-export const spinKey = (employeeId: string) => `pohon_p_${createHash("sha256").update(employeeId).digest("hex").slice(0, 32)}`;
+/**
+ * A person's spin row: "pohon_p_" (a demo's: "pohon_d_") and the first 32 hex characters of their
+ * id's SHA-256 (pw_settings keys are short).
+ */
+export const spinKey = (employeeId: string, demo = false) => `pohon_${demo ? "d" : "p"}_${createHash("sha256").update(employeeId).digest("hex").slice(0, 32)}`;
 
 /** Who in this draw has spun the wheel (a spin from an earlier draw does not count). */
 async function spinners(draw: TreeDraw | null): Promise<Set<string>> {
   if (!draw) return new Set();
-  const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value").like("key", "pohon_p_%").limit(3000);
+  const demo = !!draw.trial;
+  const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value").like("key", demo ? "pohon_d_%" : "pohon_p_%").limit(3000);
   if (error) { if (missing(error)) return new Set(); databaseError(error); }
   const rows = new Map(((data ?? []) as { key: string; value: unknown }[]).filter(row => TREE_SPIN_ROW.test(row.key)).map(row => [row.key, row.value]));
   const done = new Set<string>();
   for (const id of Object.keys(draw.spotOf)) {
-    const value = rows.get(spinKey(id)) as { drawnAt?: unknown } | undefined;
+    const value = rows.get(spinKey(id, demo)) as { drawnAt?: unknown } | undefined;
     if (value && value.drawnAt === draw.drawnAt) done.add(id);
   }
   return done;
@@ -58,6 +63,16 @@ async function write(key: string, value: unknown) {
   const { error } = await createPrivilegedClient().from("pw_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
   if (error) { if (missing(error)) throw waiting(); databaseError(error); }
 }
+/** Deletes one row, or every row matching a "%" pattern. */
+async function remove(key: string) {
+  const { error } = await createPrivilegedClient().from("pw_settings").delete().eq("key", key);
+  if (error) databaseError(error);
+}
+async function removeLike(pattern: string) {
+  const { error } = await createPrivilegedClient().from("pw_settings").delete().like("key", pattern);
+  if (error) databaseError(error);
+}
+const demoRunning = () => new ServiceError(409, "Demo sedang berjalan. Tekan Kembalikan dulu.");
 
 /* ---- People: who can take part, their gender, name and picture ---- */
 
@@ -115,14 +130,14 @@ export type TreeAdminState = {
   /** Business units and categories seen in Data karyawan, to pick from. */
   units: string[]; categories: string[];
   sessions: SessionChoice[];
-  /** The draw is a trial over a few chosen people. */
-  trial: boolean;
-  /** Everyone who may take part (by name), to pick people for a trial. */
+  /** A demo is running (since when, who is in it); everything before it comes back with "Kembalikan". */
+  demo: { startedAt: string; names: string[] } | null;
+  /** Everyone who may take part (by name), to pick people for a demo. */
   people: { id: string; name: string }[];
 };
 
 export async function treeAdminState(): Promise<TreeAdminState> {
-  const [{ setup, draw, migrated }, everyone, sessions] = await Promise.all([readTree(), people(), missionSessionsState().catch(() => ({ choices: [] as SessionChoice[] }))]);
+  const [{ setup, draw, demo, migrated }, everyone, sessions] = await Promise.all([readTree(), people(), missionSessionsState().catch(() => ({ choices: [] as SessionChoice[] }))]);
   const spun = await spinners(draw);
   const pool = drawPool(everyone, setup.rules);
   const byId = new Map(everyone.map(person => [person.id, person]));
@@ -138,28 +153,31 @@ export async function treeAdminState(): Promise<TreeAdminState> {
     units: [...new Set(everyone.flatMap(person => person.units ?? []))].sort(),
     categories: [...new Set(everyone.map(person => person.category ?? "").filter(Boolean))].sort(),
     sessions: sessions.choices,
-    trial: !!draw?.trial,
+    demo: demo ? { startedAt: demo.startedAt, names: demo.ids.map(id => byId.get(id)?.name ?? "").filter(Boolean) } : null,
     people: pool.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "id")),
   };
 }
 
 /** The panitia's setup (already checked by treeSetupSchema); whether the spots are open is kept. */
 export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots" | "rules"> & { showCount?: boolean }): Promise<void> {
-  const { setup } = await readTree();
+  const { setup, demo } = await readTree();
+  if (demo) throw demoRunning();
   await write(TREE_SETUP_KEY, { ...input, showCount: input.showCount ?? setup.showCount, revealed: setup.revealed, revealedAt: setup.revealedAt });
 }
 
-/**
- * A new draw over everyone taking part now; the spots close again until the panitia open them.
- * With `only` (a trial before the event): over those people alone, so nobody else sees the wheel
- * or the session's card.
- */
-export async function drawTree(only?: string[]): Promise<void> {
+/** A new draw over everyone taking part now; the spots close again until the panitia open them. */
+export async function drawTree(): Promise<void> {
+  if ((await readTree()).demo) throw demoRunning();
+  await newDraw();
+}
+
+/** The draw itself; with `only` (the demo): over those people alone, so nobody else sees the wheel or the card. */
+async function newDraw(only?: string[]): Promise<void> {
   const [{ setup }, everyone] = await Promise.all([readTree(), people()]);
   if (setup.spots.length < 2) throw new ServiceError(409, "Tambah paling sedikit 2 lokasi dulu.");
   const chosen = only ? new Set(only) : null;
   const pool = drawPool(everyone, setup.rules).filter(person => !chosen || chosen.has(person.id));
-  if (!pool.length) throw new ServiceError(409, chosen ? "Pilih orang untuk uji coba dulu." : "Tidak ada peserta yang bisa diacak.");
+  if (!pool.length) throw new ServiceError(409, chosen ? "Pilih orang untuk demo dulu." : "Tidak ada peserta yang bisa diacak.");
   const seed = randomInt(1, 2 ** 31 - 1);
   const { spotOf } = drawGroups(pool, setup.spots, seed);
   await write(TREE_DRAW_KEY, { seed, drawnAt: new Date().toISOString(), spotOf, ...(chosen ? { trial: true } : {}) });
@@ -171,14 +189,40 @@ export async function drawTree(only?: string[]): Promise<void> {
  * sessions and who takes part stay. Until the next draw nobody sees the wheel or the session's card.
  */
 export async function resetTree(): Promise<void> {
-  const { setup } = await readTree();
-  const client = createPrivilegedClient();
-  const [draw, spins] = await Promise.all([
-    client.from("pw_settings").delete().eq("key", TREE_DRAW_KEY),
-    client.from("pw_settings").delete().like("key", "pohon_p_%"),
-  ]);
-  for (const result of [draw, spins]) if (result.error) databaseError(result.error);
+  const { setup, demo } = await readTree();
+  if (demo) throw demoRunning();
+  await Promise.all([remove(TREE_DRAW_KEY), removeLike("pohon_p_%")]);
   await write(TREE_SETUP_KEY, { ...setup, showCount: false, revealed: false, revealedAt: null });
+}
+
+/**
+ * Starts a demo over the chosen people: what is there now (the draw, the announcement, the setup)
+ * is kept aside first, then only those people are drawn. Nobody else sees the wheel or the card.
+ * Real spins stay untouched (a demo's spins are kept apart).
+ */
+export async function startDemo(ids: string[]): Promise<void> {
+  const { demo, raw, setup } = await readTree();
+  if (demo) throw demoRunning();
+  if (setup.spots.length < 2) throw new ServiceError(409, "Tambah paling sedikit 2 lokasi dulu.");
+  await write(TREE_DEMO_KEY, { startedAt: new Date().toISOString(), ids, before: raw });
+  try {
+    await newDraw(ids);
+  } catch (problem) {
+    await remove(TREE_DEMO_KEY);
+    throw problem;
+  }
+}
+
+/** Ends the demo: its draw and spins go, and the draw, announcement and setup from before it come back. */
+export async function endDemo(): Promise<void> {
+  const { demo } = await readTree();
+  if (!demo) throw new ServiceError(409, "Tidak ada demo yang berjalan.");
+  await Promise.all([
+    demo.before.setup ? write(TREE_SETUP_KEY, demo.before.setup) : remove(TREE_SETUP_KEY),
+    demo.before.draw ? write(TREE_DRAW_KEY, demo.before.draw) : remove(TREE_DRAW_KEY),
+    removeLike("pohon_d_%"),
+  ]);
+  await remove(TREE_DEMO_KEY);
 }
 
 /** Opens (or closes) the spots: phones and the TV show them within a few seconds. */
@@ -239,7 +283,7 @@ export async function recordSpin(member: Pick<Member, "id">): Promise<void> {
   const { draw } = await readTree();
   if (!draw?.spotOf[member.id]) throw new ServiceError(403, "Kamu tidak ikut Christmas Tree Lighting.");
   if ((await spinners(draw)).has(member.id)) return;
-  await write(spinKey(member.id), { drawnAt: draw.drawnAt, at: new Date().toISOString() });
+  await write(spinKey(member.id, !!draw.trial), { drawnAt: draw.drawnAt, at: new Date().toISOString() });
 }
 
 /**

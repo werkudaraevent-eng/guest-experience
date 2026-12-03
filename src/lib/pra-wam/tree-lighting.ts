@@ -157,7 +157,20 @@ export function fitCards(count: number, width: number, height: number, gap: numb
 export const TREE_SETUP_KEY = "pohon_setup";
 export const TREE_DRAW_KEY = "pohon_hasil";
 /** One row per person who spun the wheel: "pohon_p_" and 32 hex characters (see spinKey on the server). */
-export const TREE_SPIN_ROW = /^pohon_p_[0-9a-f]{32}$/;
+export const TREE_SPIN_ROW = /^pohon_[pd]_[0-9a-f]{32}$/;
+/**
+ * A demo before the event (3 Des 2026): what was there before it (to put back with "Kembalikan"),
+ * when it started and who is in it. Its spins are kept apart ("pohon_d_"), so real spins stay.
+ */
+export const TREE_DEMO_KEY = "pohon_demo";
+export type TreeDemo = { startedAt: string; ids: string[]; before: { setup: unknown; draw: unknown } };
+export function asTreeDemo(value: unknown): TreeDemo | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.startedAt !== "string" || !Array.isArray(raw.ids) || !raw.before || typeof raw.before !== "object") return null;
+  const before = raw.before as Record<string, unknown>;
+  return { startedAt: raw.startedAt, ids: raw.ids.filter((id): id is string => typeof id === "string"), before: { setup: before.setup ?? null, draw: before.draw ?? null } };
+}
 
 /** The panitia's setup: the sessions that open the wheel, the spots, who is left out, and whether the spots are open. */
 /** `showCount`: the TV shows "6 dari 10 sudah memutar" on each symbol before the announcement (no names). */
@@ -176,7 +189,7 @@ export const DEFAULT_SPOTS: Spot[] = [
 ];
 export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, showCount: false, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
-/** `trial`: a trial draw over a few chosen people (to try it out before the event); nobody else is in it. */
+/** `trial`: the demo's draw over a few chosen people (before the event); nobody else is in it. */
 export type TreeDraw = { seed: number; drawnAt: string; spotOf: Record<string, string>; trial?: boolean };
 
 const spotSchema = z.object({

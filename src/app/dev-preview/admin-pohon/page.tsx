@@ -6,11 +6,11 @@ import admin from "@/components/admin/admin.module.css";
 
 export const dynamic = "force-dynamic";
 
-/* Layout check for Admin Pra WAM → Christmas Tree Lighting with made-up data, without signing in (?acak=1 after a draw, ?uji=1 after a trial draw of 3 people). Buttons call the real API, which refuses without a session. */
-export default async function DevTreeAdminPage({ searchParams }: { searchParams: Promise<{ acak?: string; uji?: string }> }) {
+/* Layout check for Admin Pra WAM → Christmas Tree Lighting with made-up data, without signing in (?acak=1 after a draw, ?demo=1 during a demo of 3 people). Buttons call the real API, which refuses without a session. */
+export default async function DevTreeAdminPage({ searchParams }: { searchParams: Promise<{ acak?: string; demo?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const query = await searchParams;
-  const trial = !!query.uji, drawn = !!query.acak || trial;
+  const trial = !!query.demo, drawn = !!query.acak || trial;
   const spots = [
     { id: "lobi", name: "Lobi depan", capacity: 8, front: true }, { id: "teras", name: "Teras depan", capacity: 8, front: true },
     { id: "vasuki", name: "Ruang Vasuki", capacity: 7, front: false }, { id: "pantry", name: "Pantry lantai 2", capacity: 7, front: false },
@@ -26,7 +26,7 @@ export default async function DevTreeAdminPage({ searchParams }: { searchParams:
       stats: drawn ? spots.map((spot, index) => ({ spotId: spot.id, size: sizes[index][0], men: sizes[index][1], women: sizes[index][2], unknown: 0, spun: trial ? 0 : Math.round(sizes[index][0] * 0.7) })) : [],
       stale: false, units: ["MRP", "NMU", "TEE", "WNN", "WNS"], categories: ["dw", "intern", "karyawan"],
       sessions: [{ id: "00000000-0000-4000-8000-000000000601", title: "Christmas Tree Lighting (contoh)", startsAt: "2026-12-19T09:00:00Z", status: "terbit" }],
-      trial, people: ["Agus Contoh", "Bima Contoh", "Dewi Contoh", "Maya Contoh", "Rani Contoh", "Sari Contoh"].map((name, index) => ({ id: `p${index}`, name })),
+      demo: trial ? { startedAt: "2026-12-03T08:30:00Z", names: ["Rani Contoh", "Bima Contoh", "Dewi Contoh"] } : null, people: ["Agus Contoh", "Bima Contoh", "Dewi Contoh", "Maya Contoh", "Rani Contoh", "Sari Contoh"].map((name, index) => ({ id: `p${index}`, name })),
     }} crumbs={[{ label: "Admin Pra WAM" }, { label: "Untuk peserta" }]} title="Christmas Tree Lighting" />
   </ConsoleShell>;
 }

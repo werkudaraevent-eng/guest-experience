@@ -121,29 +121,61 @@ describe("Christmas Tree Lighting (server)", () => {
     expect((await server.myTree(me))!.spun).toBe(false);
   });
 
-  it("draws a trial over the chosen people only, and empties everything afterwards", async () => {
+  it("runs a demo over the chosen people only, and puts everything back afterwards", async () => {
     const session = "11111111-1111-4111-8111-111111111111";
     await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
     const me = { id: person(0, "L").id }, other = { id: person(1, "L").id };
-    await server.drawTree([me.id, person(10, "P").id, person(30, "L").id]);
+    // A real draw with a real spin, already announced: the demo must not lose it.
+    await server.drawTree();
+    await server.recordSpin(other);
+    await server.revealTree(true);
+    const before = fake.rows.filter(row => row.key !== "pohon_demo").map(row => [row.key, JSON.stringify(row.value)]).sort();
+
+    await server.startDemo([me.id, person(10, "P").id, person(30, "L").id]);
     const state = await server.treeAdminState();
-    expect(state.trial).toBe(true);
+    expect(state.demo?.names).toHaveLength(3);
     expect(state.stats.reduce((sum, stat) => sum + stat.size, 0)).toBe(2);
-    expect(state.people).toHaveLength(12);
+    expect(state.setup.revealed).toBe(false);
     expect(await server.myTree(me)).not.toBeNull();
     expect(await server.myTree(other)).toBeNull();
     expect([...await server.treeSessionsFor(other, [session])]).toEqual([]);
     await server.recordSpin(me);
-    await server.setTreeShowCount(true);
+    expect(fake.rows.some(row => row.key.startsWith("pohon_d_"))).toBe(true);
+    await server.revealTree(true);
+    // The real draw and the setup cannot change during the demo.
+    await expect(server.drawTree()).rejects.toThrow(/Demo sedang berjalan/);
+    await expect(server.resetTree()).rejects.toThrow(/Demo sedang berjalan/);
+    await expect(server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: [], excludeUnits: [] } })).rejects.toThrow(/Demo sedang berjalan/);
+    await expect(server.startDemo([me.id])).rejects.toThrow(/Demo sedang berjalan/);
+
+    await server.endDemo();
+    expect(fake.rows.map(row => [row.key, JSON.stringify(row.value)]).sort()).toEqual(before);
+    const after = await server.treeAdminState();
+    expect(after.demo).toBeNull();
+    expect(after.setup.revealed).toBe(true);
+    expect((await server.myTree(other))!.spun).toBe(true);
+    await expect(server.endDemo()).rejects.toThrow(/Tidak ada demo/);
+  });
+
+  it("puts back an empty start after a demo, and refuses a demo of nobody who takes part", async () => {
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.startDemo([person(0, "L").id]);
+    await server.endDemo();
+    expect(fake.rows.map(row => row.key)).toEqual(["pohon_setup"]);
+    await expect(server.startDemo([person(30, "L").id])).rejects.toThrow(/Pilih orang/);
+    expect(fake.rows.map(row => row.key)).toEqual(["pohon_setup"]);
+  });
+
+  it("empties the results without touching the setup", async () => {
+    const session = "11111111-1111-4111-8111-111111111111";
+    await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.drawTree();
+    await server.recordSpin({ id: person(0, "L").id });
     await server.revealTree(true);
     await server.resetTree();
     expect(fake.rows.map(row => row.key)).toEqual(["pohon_setup"]);
     const after = await server.treeAdminState();
-    expect([after.drawnAt, after.trial, after.setup.revealed, after.setup.showCount, after.setup.sessionIds]).toEqual([null, false, false, false, [session]]);
-    expect(await server.myTree(me)).toBeNull();
-    expect([...await server.treeSessionsFor(me, [session])]).toEqual([]);
-    expect((await server.treeBoard(id => `/foto/${id}`)).plates.every(item => item.size === 0 && item.members.length === 0)).toBe(true);
-    await expect(server.drawTree([person(30, "L").id])).rejects.toThrow(/Pilih orang/);
+    expect([after.drawnAt, after.setup.revealed, after.setup.sessionIds]).toEqual([null, false, [session]]);
   });
 
   it("refuses to draw without two spots, or to open before a draw", async () => {
