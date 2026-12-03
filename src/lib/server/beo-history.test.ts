@@ -11,6 +11,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("./admin-session", () => ({ canOpenExistingEvent: async (id: string) => id === "open" }));
 vi.mock("./events", () => ({ readAdminEvent: async (id: string) => ({ id, title: "Kunjungan PT Sinar", starts_at: "2026-11-02T03:00:00Z" }) }));
 vi.mock("./responses", () => ({ listAllRsvps: async () => [] }));
+vi.mock("./pra-wam/appraisal", () => ({ listRooms: async () => [{ name: "Vasuki" }, { name: "Ruang Kreatif" }, { name: "Ruang 12" }] }));
 vi.mock("./supabase/admin", () => ({
   createPrivilegedClient: () => ({
     from: () => {
@@ -34,4 +35,12 @@ it("finds the latest earlier visit this admin may open, never the event itself o
     guest: { name: "Budi Hartono", preferred: "Pak Budi", position: "Direktur" }, relation: "client", history: "", food_likes: "Kerupuk udang", interests: "", comfort: "",
   }]);
   expect(filters).toEqual([{ guests: [{ phone: "6281234567890" }] }, "this-event"]);
+});
+
+it("offers the office plan's named places and the WAM rooms once each, without numbered rooms or the mushola", async () => {
+  const { mealPlaceOptions } = await import("./beo");
+  const places = await mealPlaceOptions();
+  for (const place of ["Pantry", "Communal Space", "Vasuki", "Nagapadma", "CFC Ananta Room", "Antareja", "Ruang Kreatif"]) expect(places).toContain(place);
+  expect(places.filter(place => place === "Vasuki")).toHaveLength(1);
+  expect(places.some(place => /^Ruang \d+$/.test(place) || /Mushola/.test(place))).toBe(false);
 });

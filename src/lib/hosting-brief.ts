@@ -21,12 +21,14 @@ export const briefMealLabels: Record<BriefMeal, string> = {
   breakfast: "Sarapan", snack: "Minuman & snack", lunch: "Makan siang", early_dinner: "Early dinner", dinner: "Makan malam", coffee: "Kopi/teh saja",
 };
 
-/** Where the guests eat. "other" takes a place written by hand. */
-export const briefPlaces = ["meeting_room", "pantry", "communal", "outside", "other"] as const;
-export type BriefPlace = (typeof briefPlaces)[number];
-export const briefPlaceLabels: Record<BriefPlace, string> = {
-  meeting_room: "Ruang meeting", pantry: "Pantry", communal: "Area komunal", outside: "Restoran di luar", other: "Lainnya",
-};
+/**
+ * Where the guests eat: places picked from the office plan and the WAM rooms (Pantry, Communal
+ * Space, Vasuki, Nagapadma, CFC Ananta Room, Antareja…), or written in, such as a restaurant.
+ * Kept as their names, so a renamed room never breaks an old brief.
+ */
+export const MAX_MEAL_PLACES = 6;
+/** The first version (3 Dec 2026) kept a fixed key; read as the place's name. */
+const oldPlaceLabels: Record<string, string> = { meeting_room: "Ruang meeting", pantry: "Pantry", communal: "Communal Space", outside: "Restoran di luar" };
 
 export const MAX_BRIEF_GUESTS = 10;
 
@@ -47,7 +49,7 @@ const shape = z.object({
   first_visit: z.boolean().nullable().default(null),
   history: text(1000), purpose: text(1000), outcome: text(1000),
   meals: z.array(z.enum(briefMeals)).max(briefMeals.length).default([]), meal_notes: text(500),
-  meal_place: z.union([z.enum(briefPlaces), z.literal("")]).default(""), meal_place_other: text(150),
+  meal_places: z.array(z.string().trim().min(1).max(150)).max(MAX_MEAL_PLACES).default([]),
   food_likes: text(500),
   interests: text(1000), comfort: text(1000),
 });
@@ -55,11 +57,18 @@ const shape = z.object({
 /** A brief from before 3 Dec 2026 had one guest in guest_name, guest_preferred and guest_position. */
 function upgrade(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  const old = value as Record<string, unknown>;
-  if (Array.isArray(old.guests)) return value;
-  const { guest_name, guest_preferred, guest_position, ...rest } = old;
-  const first = { name: guest_name ?? "", preferred: guest_preferred ?? "", position: guest_position ?? "", phone: "" };
-  return { ...rest, guests: [first] };
+  let brief = value as Record<string, unknown>;
+  if (!Array.isArray(brief.guests)) {
+    const { guest_name, guest_preferred, guest_position, ...rest } = brief;
+    brief = { ...rest, guests: [{ name: guest_name ?? "", preferred: guest_preferred ?? "", position: guest_position ?? "", phone: "" }] };
+  }
+  if (!Array.isArray(brief.meal_places) && ("meal_place" in brief || "meal_place_other" in brief)) {
+    const { meal_place, meal_place_other, ...rest } = brief;
+    const typed = typeof meal_place_other === "string" ? meal_place_other.trim() : "";
+    const place = meal_place === "other" ? typed : meal_place === "outside" ? typed || oldPlaceLabels.outside : oldPlaceLabels[String(meal_place)] ?? "";
+    brief = { ...rest, meal_places: place ? [place] : [] };
+  }
+  return brief;
 }
 
 export const hostingBriefSchema = z.preprocess(upgrade, shape);
@@ -72,13 +81,13 @@ export type BriefState = { brief: HostingBrief; version: number; migrated: boole
 export function readBrief(value: unknown): HostingBrief {
   const parsed = hostingBriefSchema.safeParse(value ?? {});
   if (parsed.success) return parsed.data;
-  // Unknown meal or place keys from a later version must not wipe the whole brief.
+  // Unknown meal keys from a later version must not wipe the whole brief.
   const loose = upgrade(value);
   if (loose && typeof loose === "object") {
     const record = loose as Record<string, unknown>;
     const meals = Array.isArray(record.meals) ? record.meals.filter((meal): meal is BriefMeal => (briefMeals as readonly unknown[]).includes(meal)) : [];
-    const place = (briefPlaces as readonly unknown[]).includes(record.meal_place) ? record.meal_place : "";
-    const retry = hostingBriefSchema.safeParse({ ...record, meals, meal_place: place });
+    const places = Array.isArray(record.meal_places) ? record.meal_places.filter((place): place is string => typeof place === "string" && !!place.trim()).slice(0, MAX_MEAL_PLACES) : [];
+    const retry = hostingBriefSchema.safeParse({ ...record, meals, meal_places: places });
     if (retry.success) return retry.data;
   }
   return emptyBrief();
@@ -106,11 +115,8 @@ export function guestLabel(guest: BriefGuest) {
   return preferred && preferred !== name ? `${name} (panggil “${preferred}”)` : name;
 }
 
-/** The place written out: a listed place, or what was typed under Lainnya. */
-export function mealPlace(brief: HostingBrief) {
-  if (!brief.meal_place) return "";
-  return brief.meal_place === "other" ? brief.meal_place_other.trim() || briefPlaceLabels.other : briefPlaceLabels[brief.meal_place];
-}
+/** The places written out, in the order picked. */
+export const mealPlace = (brief: HostingBrief) => brief.meal_places.join(", ");
 
 export type BriefGroup = { title: string; rows: [string, string][] };
 

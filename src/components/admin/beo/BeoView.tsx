@@ -25,7 +25,7 @@ const actionHints: Partial<Record<BeoAction, string>> = {
   final: "Biasanya H-1, angka terakhir untuk penyedia.",
 };
 
-type Props = { event: EventRecord; summary: BeoSummary; initial: BeoState; revisions: BeoRevision[]; migrated: boolean; brief?: BriefState; startTab?: "sheet" | "brief" };
+type Props = { event: EventRecord; summary: BeoSummary; initial: BeoState; revisions: BeoRevision[]; migrated: boolean; brief?: BriefState; startTab?: "sheet" | "brief"; /** Places to eat to pick from (office plan and WAM rooms). */ places?: string[] };
 
 /**
  * The BEO for hospitality, in two tabs: the preparation sheet (numbers, food and allergies, access
@@ -33,7 +33,7 @@ type Props = { event: EventRecord; summary: BeoSummary; initial: BeoState; revis
  * hosting brief from whoever invited the guest. Beside them, the printed pages as they will come
  * out, following every keystroke; printing and PDF take both pages at once.
  */
-export function BeoView({ event, summary, initial, revisions, migrated, brief: initialBrief = { brief: emptyBrief(), version: 0, migrated: false }, startTab = "sheet" }: Props) {
+export function BeoView({ event, summary, initial, revisions, migrated, brief: initialBrief = { brief: emptyBrief(), version: 0, migrated: false }, startTab = "sheet", places = [] }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<"sheet" | "brief">(startTab);
   const [state, setState] = useState(initial);
@@ -77,7 +77,7 @@ export function BeoView({ event, summary, initial, revisions, migrated, brief: i
       </div>
 
       {/* Both stay mounted, so switching never loses what was typed or the brief's saved version. */}
-      <div hidden={tab !== "brief"}><BriefForm event={event} initial={initialBrief} brief={brief} onChange={setBrief} /></div>
+      <div hidden={tab !== "brief"}><BriefForm event={event} places={places} initial={initialBrief} brief={brief} onChange={setBrief} /></div>
       <div hidden={tab !== "sheet"} className={styles.beo}>
         {!migrated && <Notice tone="warning">Angka persiapan dan status BEO menunggu migrasi <code>202610210001_event_beo.sql</code>. Rekap di bawah sudah bisa dibaca dan dicetak.</Notice>}
 

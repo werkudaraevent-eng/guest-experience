@@ -4,6 +4,8 @@ import { DEVICE_COOKIE, isDeviceId, type AdminRole } from "@/lib/admin-token";
 import { beoSummary, emptyBeo, type BeoAction, type BeoRevision, type BeoState, type BeoStatus } from "@/lib/beo";
 import { emptyBrief, readBrief, type BriefGuest, type BriefRelation, type BriefState, type HostingBrief } from "@/lib/hosting-brief";
 import { canOpenExistingEvent } from "./admin-session";
+import { PLAN_SPOTS } from "@/lib/pra-wam/floor-plan";
+import { listRooms } from "./pra-wam/appraisal";
 import { createPrivilegedClient } from "./supabase/admin";
 import { readAdminEvent } from "./events";
 import { listAllRsvps } from "./responses";
@@ -112,4 +114,24 @@ export async function findPastVisits(eventId: string, phones: string[]): Promise
     }
   }
   return found;
+}
+
+/** Spots on the office plan that are not a place to eat, or have only a number. */
+const notForMeals = (label: string) => /^ruang \d+$/i.test(label) || /mushola/i.test(label);
+
+/**
+ * Places to eat for the brief's picker: the named spots on the office plan (Pra WAM's floor plan)
+ * and the WAM rooms the super admin added, each once. Without the WAM rooms (not migrated or
+ * unreachable) the plan's spots alone.
+ */
+export async function mealPlaceOptions(): Promise<string[]> {
+  const fromPlan = Object.values(PLAN_SPOTS).map(spot => spot.label);
+  let fromRooms: string[] = [];
+  try { fromRooms = (await listRooms()).map(room => room.name); } catch { fromRooms = []; }
+  const seen = new Set<string>();
+  return [...fromPlan, ...fromRooms].map(label => label.trim()).filter(label => {
+    const key = label.toLowerCase();
+    if (!label || notForMeals(label) || seen.has(key)) return false;
+    seen.add(key); return true;
+  });
 }

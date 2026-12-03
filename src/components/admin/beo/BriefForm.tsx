@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ArrowRight, History, Mail, Plus, Save, Trash2 } from "lucide-react";
 import { Button, Field, Notice } from "@/components/ui";
 import {
-  briefMealLabels, briefMeals, briefPlaceLabels, briefPlaces, briefRelationLabels, briefRelations, emptyGuest, invitationName,
-  MAX_BRIEF_GUESTS, namedGuests, withGuestCount, type BriefGuest, type BriefState, type HostingBrief,
+  briefMealLabels, briefMeals, briefRelationLabels, briefRelations, emptyGuest, invitationName,
+  MAX_BRIEF_GUESTS, MAX_MEAL_PLACES, namedGuests, withGuestCount, type BriefGuest, type BriefState, type HostingBrief,
 } from "@/lib/hosting-brief";
 import { parseContactPhone } from "@/lib/contact-phone";
 import { formatDate } from "@/lib/format";
@@ -26,7 +26,7 @@ const phoneOf = (guest: BriefGuest) => parseContactPhone(guest.phone)?.internati
  * and WhatsApp; meals through dinner, where they eat and what they like. An earlier visit of a
  * number is offered back, and the guests become personal invitations in one tap.
  */
-export function BriefForm({ event, initial, brief, onChange }: { event: EventRecord; initial: BriefState; brief: HostingBrief; onChange: (brief: HostingBrief) => void }) {
+export function BriefForm({ event, initial, brief, onChange, places = [] }: { event: EventRecord; places?: string[]; initial: BriefState; brief: HostingBrief; onChange: (brief: HostingBrief) => void }) {
   const [version, setVersion] = useState(initial.version);
   const [saved, setSaved] = useState(initial.brief);
   const [busy, setBusy] = useState(false);
@@ -35,15 +35,26 @@ export function BriefForm({ event, initial, brief, onChange }: { event: EventRec
   const [past, setPast] = useState<Record<string, PastVisit>>({});
   const [inviteNote, setInviteNote] = useState("");
   const [savedOnce, setSavedOnce] = useState(false);
+  const [newPlace, setNewPlace] = useState("");
   const off = !initial.migrated || busy;
   const dirty = JSON.stringify(saved) !== JSON.stringify(brief);
   const set = <K extends keyof HostingBrief>(key: K, value: HostingBrief[K]) => { onChange({ ...brief, [key]: value }); setMessage(""); };
   const setGuest = (index: number, patch: Partial<BriefGuest>) => set("guests", brief.guests.map((guest, at) => at === index ? { ...guest, ...patch } : guest));
-  const input = (key: "host_name" | "host_role" | "relation_other" | "meal_notes" | "meal_place_other" | "food_likes", label: string, placeholder = "", max = 150) =>
+  const input = (key: "host_name" | "host_role" | "relation_other" | "meal_notes" | "food_likes", label: string, placeholder = "", max = 150) =>
     <Field label={label} name={`brief-${key}`}><input id={`brief-${key}`} maxLength={max} placeholder={placeholder} value={brief[key]} disabled={off} onChange={e => set(key, e.target.value)} /></Field>;
   const area = (key: "history" | "purpose" | "outcome" | "interests" | "comfort", label: string, placeholder = "") =>
     <Field label={label} name={`brief-${key}`}><textarea id={`brief-${key}`} rows={2} maxLength={1000} placeholder={placeholder} value={brief[key]} disabled={off} onChange={e => set(key, e.target.value)} /></Field>;
   const named = namedGuests(brief);
+  // The picked places first-class: the list's places, then any written in (a restaurant) so they can be unpicked.
+  const placeChoices = [...places, ...brief.meal_places.filter(place => !places.some(item => item.toLowerCase() === place.toLowerCase()))];
+  const picked = (place: string) => brief.meal_places.some(item => item.toLowerCase() === place.toLowerCase());
+  const togglePlace = (place: string) => set("meal_places", picked(place) ? brief.meal_places.filter(item => item.toLowerCase() !== place.toLowerCase()) : [...brief.meal_places, place].slice(0, MAX_MEAL_PLACES));
+  function addPlace() {
+    const place = newPlace.trim().slice(0, 150);
+    if (!place) return;
+    if (!picked(place)) set("meal_places", [...brief.meal_places, place].slice(0, MAX_MEAL_PLACES));
+    setNewPlace("");
+  }
 
   /** Looks up earlier visits of the numbers typed so far; quiet when nothing is found or it fails. */
   async function lookUp() {
@@ -182,11 +193,18 @@ export function BriefForm({ event, initial, brief, onChange }: { event: EventRec
       </div>
       <div>
         <p className={styles.beoLabel} id="brief-place">Lokasi makan</p>
+        <p className="field-hint">Dari denah kantor dan ruang WAM. Bisa pilih lebih dari satu, misalnya makan siang di Vasuki dan makan malam di luar.</p>
         <div className={styles.chips} role="group" aria-labelledby="brief-place">
-          {briefPlaces.map(key => <button key={key} type="button" className={styles.chip} aria-pressed={brief.meal_place === key} disabled={off} onClick={() => set("meal_place", brief.meal_place === key ? "" : key)}>{briefPlaceLabels[key]}</button>)}
+          {placeChoices.map(place => <button key={place} type="button" className={styles.chip} aria-pressed={picked(place)} disabled={off || (!picked(place) && brief.meal_places.length >= MAX_MEAL_PLACES)} onClick={() => togglePlace(place)}>{place}</button>)}
         </div>
       </div>
-      {(brief.meal_place === "other" || brief.meal_place === "outside") && input("meal_place_other", brief.meal_place === "outside" ? "Nama restoran" : "Lokasi lainnya", "Tulis tempatnya")}
+      <div className={styles.briefAddPlace}>
+        <Field label="Tambah tempat lain" name="brief-new-place">
+          <input id="brief-new-place" maxLength={150} value={newPlace} disabled={off || brief.meal_places.length >= MAX_MEAL_PLACES} placeholder="Misalnya restoran di luar"
+            onChange={e => setNewPlace(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addPlace(); } }} />
+        </Field>
+        <Button type="button" variant="secondary" disabled={off || !newPlace.trim() || brief.meal_places.length >= MAX_MEAL_PLACES} onClick={addPlace}><Plus size={16} aria-hidden="true" /> Tambah</Button>
+      </div>
       {input("meal_notes", "Catatan konsumsi (opsional)", "Rapat sampai malam", 500)}
       {input("food_likes", "Makanan kesukaan (opsional)", "Kerupuk udang, kopi tanpa gula", 500)}
       {area("interests", "Minat & topik obrolan", "Misalnya suka kopi lokal, tertarik budaya Jawa")}

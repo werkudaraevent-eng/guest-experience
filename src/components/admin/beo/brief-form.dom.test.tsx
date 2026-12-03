@@ -10,7 +10,7 @@ const event = { ...createSeedEvent(), event_kind: "kunjungan" as const };
 
 function Harness({ initial }: { initial: BriefState }) {
   const [brief, setBrief] = useState<HostingBrief>(initial.brief);
-  return <BriefForm event={event} initial={initial} brief={brief} onChange={setBrief} />;
+  return <BriefForm event={event} places={["Pantry", "Communal Space", "Vasuki"]} initial={initial} brief={brief} onChange={setBrief} />;
 }
 const json = (data: unknown, message = "ok") => new Response(JSON.stringify({ ok: true, data, message }), { status: 200 });
 
@@ -26,8 +26,13 @@ it("asks how many guests come and gives each a card with name, address, position
   fireEvent.change(screen.getAllByLabelText("Nomor WhatsApp (opsional)")[0], { target: { value: "12" } });
   expect(screen.getByText(/Gunakan nomor HP Indonesia/)).toBeTruthy();
   for (const label of ["Sarapan", "Early dinner", "Makan malam"]) expect(screen.getByRole("button", { name: label })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Restoran di luar" }));
-  expect(screen.getByLabelText("Nama restoran")).toBeTruthy();
+  const places = screen.getByRole("group", { name: "Lokasi makan" });
+  fireEvent.click(within(places).getByRole("button", { name: "Vasuki" }));
+  expect(within(places).getByRole("button", { name: "Vasuki" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.change(screen.getByLabelText("Tambah tempat lain"), { target: { value: "Bale Raos" } });
+  fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
+  expect(within(places).getByRole("button", { name: "Bale Raos" }).getAttribute("aria-pressed")).toBe("true");
+  expect((screen.getByLabelText("Tambah tempat lain") as HTMLInputElement).value).toBe("");
 });
 
 it("offers an earlier visit of the same number, and fills the guest from it", async () => {

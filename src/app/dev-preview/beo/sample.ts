@@ -24,7 +24,7 @@ export function sampleBeo(asked: string | undefined) {
       { name: "Contoh Tamu Satu", preferred: "Pak Contoh", position: "Head of Operations, PT Contoh Sejahtera", phone: "" },
       { name: "Contoh Tamu Dua", preferred: "Bu Contoh", position: "Event Manager, PT Contoh Sejahtera", phone: "" },
     ], relation: "client", first_visit: false, history: "Contoh: event tahunan 2025",
-    purpose: "Contoh: presentasi konsep acara 2027", outcome: "Contoh: konsep dan jadwal disetujui", meals: ["snack", "lunch"], meal_notes: "Sekitar 2–3 jam", meal_place: "meeting_room", food_likes: "Contoh: suka kerupuk udang",
+    purpose: "Contoh: presentasi konsep acara 2027", outcome: "Contoh: konsep dan jadwal disetujui", meals: ["snack", "lunch"], meal_notes: "Sekitar 2–3 jam", meal_places: ["Vasuki"], food_likes: "Contoh: suka kerupuk udang",
   };
   return { event, state, revisions, brief: { brief, version: 1, migrated: true }, summary: beoSummary(event, rsvps, state.locked_at) };
 }

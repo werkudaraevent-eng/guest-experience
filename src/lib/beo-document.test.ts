@@ -14,7 +14,7 @@ const rsvps: RsvpRecord[] = [
 const state = { ...emptyBeo, status: "set" as const, version: 2, prepared_count: 24, notes: "Prasmanan\nTanpa babi" };
 const revisions = [{ id: "v2", version: 2, status: "set" as const, prepared_count: 24, attending: 2, reason: "", device_id: null, at: "2026-10-20T01:00:00Z" }];
 const summary = beoSummary(event, rsvps);
-const brief = { ...emptyBrief(), guests: [{ name: "Budi Hartono", preferred: "Pak Budi", position: "Direktur, PT Sinar", phone: "" }, { name: "Sari Dewi", preferred: "", position: "", phone: "" }], relation: "vendor" as const, first_visit: false, meals: ["snack" as const, "dinner" as const], meal_place: "pantry" as const };
+const brief = { ...emptyBrief(), guests: [{ name: "Budi Hartono", preferred: "Pak Budi", position: "Direktur, PT Sinar", phone: "" }, { name: "Sari Dewi", preferred: "", position: "", phone: "" }], relation: "vendor" as const, first_visit: false, meals: ["snack" as const, "dinner" as const], meal_places: ["Pantry", "Restoran Bale Raos"] };
 
 describe("BEO document", () => {
   it("gives the supplier first names only, no access, RSVP counts, brief or history", () => {
@@ -36,7 +36,7 @@ describe("BEO document", () => {
     expect(doc.brief?.[0].rows).toContainEqual(["Tamu 1", "Budi Hartono (panggil “Pak Budi”) · Direktur, PT Sinar"]);
     expect(doc.brief?.[0].rows).toContainEqual(["Tamu 2", "Sari Dewi"]);
     expect(doc.brief?.[2].rows).toContainEqual(["Konsumsi", "Minuman & snack, Makan malam"]);
-    expect(doc.brief?.[2].rows).toContainEqual(["Lokasi makan", "Pantry"]);
+    expect(doc.brief?.[2].rows).toContainEqual(["Lokasi makan", "Pantry, Restoran Bale Raos"]);
     expect(doc.brief?.[0].rows).toContainEqual(["Rombongan", "2 orang (dari konfirmasi)"]);
     expect(doc.brief?.[1].rows).toContainEqual(["Hubungan", "Vendor · pernah berkunjung"]);
     expect(beoDocument(event, summary, state, revisions, "internal", emptyBrief()).brief).toBeNull();

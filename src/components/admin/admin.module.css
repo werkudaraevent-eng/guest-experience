@@ -635,6 +635,9 @@ details.guestCard > summary { cursor: pointer; list-style: revert; }
 .briefPast { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 10px; background: #eef3fd; color: #1d3a8a; font-size: .875rem; }
 .briefPast p { flex: 1 1 14rem; margin: 0; overflow-wrap: anywhere; }
 .briefPast button { min-height: 36px; padding: 0 12px; border: 1px solid currentColor; border-radius: 999px; background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.briefAddPlace { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); }
+.briefAddPlace > :first-child { flex: 1 1 14rem; min-width: 0; margin: 0; }
+.briefAddPlace > button { flex: none; }
 .briefNext { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .briefNextRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .briefNextRow p { margin: 0; flex: 1 1 14rem; }
