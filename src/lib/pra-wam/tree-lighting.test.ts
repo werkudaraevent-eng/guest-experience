@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asTreeSetup, boardCardSize, drawGroups, fitCards, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
+import { asTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_RULES, fitCards, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
 
 /* Christmas Tree Lighting's draw (made-up people). */
 const people = (men: number, women: number, unknown = 0): DrawPerson[] => [
@@ -69,12 +69,35 @@ describe("Christmas Tree Lighting: the setup", () => {
   it("refuses two spots with one name, and reads a stored setup leniently", () => {
     const spot = (id: string, name: string) => ({ id, name, capacity: 5, front: false });
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: [spot("a", "Lobi"), spot("b", "lobi")], rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(false);
-    expect(asTreeSetup({ spots: [spot("a", "Lobi")], revealed: true })).toMatchObject({ spots: [{ name: "Lobi" }], revealed: true, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
-    // Until the panitia save their own: the six spots, capacity 10, one at the front.
+    expect(asTreeSetup({ spots: [spot("a", "Lobi")], revealed: true })).toMatchObject({ spots: [{ name: "Lobi" }], revealed: true, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [] } });
+    // Until the panitia save their own: the six Yogyakarta spots, capacity 10, one at the front, and two in Bali.
     const start = asTreeSetup(null).spots;
-    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Area depan Lobby yang ada pohon", "Tangga & Limasan"]);
+    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Area depan Lobby yang ada pohon", "Tangga & Limasan", "Depan Kantor Bali", "Dalam Kantor Bali"]);
+    expect(start.filter(spot => spot.site === "bali").map(spot => spot.capacity)).toEqual([3, 3]);
     expect(start.filter(spot => spot.front).map(spot => spot.name)).toEqual(["Area depan Lobby yang ada pohon"]);
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: start, rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(true);
     expect(spotId("Lobi depan", ["lobi-depan"])).toBe("lobi-depan-2");
+  });
+});
+
+describe("Christmas Tree Lighting: two offices", () => {
+  const staff = [
+    ...people(20, 20).map(person => ({ ...person, units: ["WNS"], category: "karyawan" })),
+    { id: "b1", gender: "L" as const, units: ["TEE"], category: "karyawan" }, { id: "b2", gender: "P" as const, units: ["TEE"], category: "karyawan" },
+    { id: "b3", gender: "P" as const, units: ["TEE"], category: "karyawan" }, { id: "b4", gender: "L" as const, units: ["TEE"], category: "karyawan" },
+    { id: "b5", gender: "L" as const, units: ["TEE"], category: "dw" }, { id: "b6", gender: "P" as const, units: ["WNS"], category: "karyawan" },
+  ];
+  const rules = { ...DEFAULT_RULES, baliIds: ["b6"] };
+  const both: Spot[] = [...spots.slice(0, 3), { id: "depan", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" }, { id: "dalam", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" }];
+
+  it("puts Takshaka (DW too) and anyone added by name in Bali, and only there", () => {
+    const pools = sitePools(staff, rules);
+    expect(pools.bali.map(person => person.id).sort()).toEqual(["b1", "b2", "b3", "b4", "b5", "b6"]);
+    expect(pools.jogja.some(person => person.id.startsWith("b"))).toBe(false);
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const spotOf = drawSites(staff, both, rules, seed);
+      for (const [id, spot] of Object.entries(spotOf)) expect(["depan", "dalam"].includes(spot)).toBe(id.startsWith("b"));
+      expect(Object.values(spotOf).filter(spot => spot === "depan")).toHaveLength(3);
+    }
   });
 });

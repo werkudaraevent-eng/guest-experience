@@ -39,14 +39,14 @@ beforeEach(() => {
 
 describe("Christmas Tree Lighting (server)", () => {
   it("counts who takes part, leaving out DW and TEE", async () => {
-    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     const state = await server.treeAdminState();
     expect(state.pool).toEqual({ total: 12, men: 6, women: 6, unknown: 0, excluded: 2 });
     expect(state.units).toEqual(["TEE", "WNS"]);
   });
 
   it("draws everyone taking part, mostly men at the front, and keeps the spots closed", async () => {
-    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     const state = await server.treeAdminState();
     expect(state.stats.map(stat => [stat.spotId, stat.size, stat.men])).toEqual([["lobi", 6, 4], ["pantry", 6, 2]]);
@@ -56,7 +56,7 @@ describe("Christmas Tree Lighting (server)", () => {
   });
 
   it("shows a person their symbol only, then their spot and group once open", async () => {
-    await server.saveTreeSetup({ sessionIds: ["11111111-1111-4111-8111-111111111111"], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: ["11111111-1111-4111-8111-111111111111"], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     const me = { id: person(0, "L").id };
     const closed = await server.myTree(me);
@@ -75,7 +75,7 @@ describe("Christmas Tree Lighting (server)", () => {
 
   it("opens the session's card only for people in the draw", async () => {
     const session = "11111111-1111-4111-8111-111111111111";
-    await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     expect([...await server.treeSessionsFor({ id: person(0, "L").id }, [session])]).toEqual([]);
     await server.drawTree();
     expect([...await server.treeSessionsFor({ id: person(0, "L").id }, [session, null])]).toEqual([session]);
@@ -83,7 +83,7 @@ describe("Christmas Tree Lighting (server)", () => {
   });
 
   it("gives the TV sizes before the announcement and, after it, only the people who spun", async () => {
-    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     const before = await server.treeBoard(id => `/foto/${id}`);
     expect(before.plates.map(item => [item.size, item.members.length, item.spot, item.spun])).toEqual([[6, 0, null, null], [6, 0, null, null]]);
@@ -98,7 +98,7 @@ describe("Christmas Tree Lighting (server)", () => {
   });
 
   it("records a spin once per draw, counts it for the TV when asked, and forgets it after a new draw", async () => {
-    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     const me = { id: person(0, "L").id };
     expect((await server.myTree(me))!.spun).toBe(false);
@@ -114,7 +114,7 @@ describe("Christmas Tree Lighting (server)", () => {
     expect(counted.plates.map(item => item.spun).sort()).toEqual([0, 1]);
     expect(counted.plates.every(item => item.members.length === 0)).toBe(true);
     // Saving the setup keeps the switch.
-    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     expect((await server.treeAdminState()).setup.showCount).toBe(true);
     await expect(server.recordSpin({ id: person(30, "L").id })).rejects.toThrow(/tidak ikut/);
     fake.rows = fake.rows.map(row => row.key === "pohon_hasil" ? { ...row, value: { ...(row.value as object), drawnAt: "2026-12-24T00:00:00.000Z" } } : row);
@@ -123,7 +123,7 @@ describe("Christmas Tree Lighting (server)", () => {
 
   it("runs a demo over the chosen people only, and puts everything back afterwards", async () => {
     const session = "11111111-1111-4111-8111-111111111111";
-    await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     const me = { id: person(0, "L").id }, other = { id: person(1, "L").id };
     // A real draw with a real spin, already announced: the demo must not lose it.
     await server.drawTree();
@@ -145,7 +145,7 @@ describe("Christmas Tree Lighting (server)", () => {
     // The real draw and the setup cannot change during the demo.
     await expect(server.drawTree()).rejects.toThrow(/Demo sedang berjalan/);
     await expect(server.resetTree()).rejects.toThrow(/Demo sedang berjalan/);
-    await expect(server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: [], excludeUnits: [] } })).rejects.toThrow(/Demo sedang berjalan/);
+    await expect(server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: [], excludeUnits: [], baliUnits: [], baliIds: [] } })).rejects.toThrow(/Demo sedang berjalan/);
     await expect(server.startDemo([me.id])).rejects.toThrow(/Demo sedang berjalan/);
 
     await server.endDemo();
@@ -158,7 +158,7 @@ describe("Christmas Tree Lighting (server)", () => {
   });
 
   it("puts back an empty start after a demo, and refuses a demo of nobody who takes part", async () => {
-    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.startDemo([person(0, "L").id]);
     await server.endDemo();
     expect(fake.rows.map(row => row.key)).toEqual(["pohon_setup"]);
@@ -168,7 +168,7 @@ describe("Christmas Tree Lighting (server)", () => {
 
   it("empties the results without touching the setup", async () => {
     const session = "11111111-1111-4111-8111-111111111111";
-    await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.saveTreeSetup({ sessionIds: [session], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     await server.recordSpin({ id: person(0, "L").id });
     await server.revealTree(true);
@@ -178,10 +178,34 @@ describe("Christmas Tree Lighting (server)", () => {
     expect([after.drawnAt, after.setup.revealed, after.setup.sessionIds]).toEqual([null, false, [session]]);
   });
 
+  it("keeps Kantor Bali (Takshaka, DW too, plus anyone added) on the Bali spots only, every draw", async () => {
+    fake.employees.push(person(32, "L", { category: "dw", business_unit: "TEE" }));
+    const bali = [{ id: "depan-bali", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" as const }, { id: "dalam-bali", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" as const }];
+    const added = person(5, "L").id;
+    await server.saveTreeSetup({ sessionIds: [], spots: [...spots, ...bali], rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [added] } });
+    const state = await server.treeAdminState();
+    expect([state.bali.total, state.bali.spots, state.pool.total, state.pool.excluded]).toEqual([3, 2, 11, 1]);
+    const inBali = [person(31, "P").id, person(32, "L").id, added];
+    for (let round = 0; round < 25; round += 1) {
+      await server.drawTree();
+      const { spotOf } = fake.rows.find(row => row.key === "pohon_hasil")!.value as { spotOf: Record<string, string> };
+      for (const [id, spot] of Object.entries(spotOf)) expect(spot.endsWith("-bali")).toBe(inBali.includes(id));
+      expect(Object.keys(spotOf)).toHaveLength(14);
+      expect(spotOf[person(30, "L").id]).toBeUndefined();
+    }
+    // A Bali person's wheel holds the two Bali symbols only; a Yogyakarta one the two Yogyakarta symbols.
+    const theirs = (await server.myTree({ id: inBali[0] }))!;
+    expect(theirs.plates.map(item => item.plate.cookie)).toEqual(["boneka", "salju"]);
+    expect((await server.myTree({ id: person(0, "L").id }))!.plates.map(item => item.plate.cookie)).toEqual(["jahe", "tongkat"]);
+    await server.revealTree(true);
+    const open = (await server.myTree({ id: inBali[0] }))!;
+    expect(open.plates[open.mine].spot).toMatch(/Kantor Bali/);
+  });
+
   it("refuses to draw without two spots, or to open before a draw", async () => {
-    await server.saveTreeSetup({ sessionIds: [], spots: [spots[0]], rules: { excludeCategories: [], excludeUnits: [] } });
+    await server.saveTreeSetup({ sessionIds: [], spots: [spots[0]], rules: { excludeCategories: [], excludeUnits: [], baliUnits: [], baliIds: [] } });
     await expect(server.drawTree()).rejects.toThrow(/2 lokasi/);
-    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: [], excludeUnits: [] } });
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: [], excludeUnits: [], baliUnits: [], baliIds: [] } });
     await expect(server.revealTree(true)).rejects.toThrow(/Acak kelompok dulu/);
   });
 });

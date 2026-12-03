@@ -43,7 +43,10 @@ const point = (angle: number, radius: number) => [round(C + radius * Math.sin((a
 export function TreeLighting({ plates, mine, team, revealed, storageKey, backHref, spun = false, onSpun }: { plates: WheelPlate[]; mine: number; team: BoardMember[]; revealed: boolean; storageKey: string; backHref: string; spun?: boolean; onSpun?: () => void }) {
   const [turn, setTurn] = useState(0);
   const [phase, setPhase] = useState<"idle" | "spinning" | "done">("idle");
-  const slice = 360 / plates.length;
+  // A wheel of few symbols (Kantor Bali: two) shows each one a few times, so it still looks like a wheel.
+  const reps = plates.length >= 4 ? 1 : Math.ceil(6 / Math.max(1, plates.length));
+  const wheel = Array.from({ length: plates.length * reps }, (_, index) => plates[index % plates.length]);
+  const slice = 360 / wheel.length;
   const result = plates[mine];
 
   // Spun before (on the server, or on this device): the wheel rests on the plate, no second spin.
@@ -54,14 +57,14 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
     try { here = localStorage.getItem(storageKey) === "1"; } catch { /* storage blocked: the server decides */ }
     if (!here && !spun) return;
     if (here && !spun) told.current?.();
-    const id = window.setTimeout(() => { setTurn(current => (current ? current : stopAngle(mine, plates.length, 0))); setPhase(current => (current === "spinning" ? current : "done")); }, 0);
+    const id = window.setTimeout(() => { setTurn(current => (current ? current : stopAngle(mine, wheel.length, 0))); setPhase(current => (current === "spinning" ? current : "done")); }, 0);
     return () => window.clearTimeout(id);
-  }, [storageKey, mine, plates.length, spun]);
+  }, [storageKey, mine, wheel.length, spun]);
 
   function spin() {
     if (phase !== "idle") return;
     setPhase("spinning");
-    setTurn(stopAngle(mine, plates.length, 6));
+    setTurn(stopAngle(mine, wheel.length, 6));
   }
   function stopped() {
     if (phase !== "spinning") return;
@@ -87,11 +90,11 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
       <svg className={css.wheel} viewBox="0 0 300 300" role="img" aria-label={phase === "done" ? `Roda berhenti di ${result.plate.name}` : "Roda simbol Natal"}
         style={{ transform: `rotate(${turn}deg)` }} onTransitionEnd={stopped}>
         <circle cx={C} cy={C} r={R + 8} fill="var(--tree-rim)" />
-        {plates.map((item, index) => {
+        {wheel.map((item, index) => {
           const from = index * slice, to = from + slice;
           const [x1, y1] = point(from, R), [x2, y2] = point(to, R);
           const [cx, cy] = point(from + slice / 2, R * 0.62);
-          return <g key={item.plate.cookie}>
+          return <g key={index}>
             <path d={`M${C} ${C}L${x1} ${y1}A${R} ${R} 0 ${slice > 180 ? 1 : 0} 1 ${x2} ${y2}Z`} fill={item.plate.color} stroke="var(--tree-gold)" strokeWidth="1.2" />
             <g className={css.wheelIcon} style={{ color: item.plate.ink, ["--cut" as string]: item.plate.color }} transform={`translate(${cx - 22} ${cy - 22}) rotate(${from + slice / 2} 22 22)`}><foreignObject width="44" height="44"><Cookie kind={item.plate.cookie} size={44} /></foreignObject></g>
           </g>;

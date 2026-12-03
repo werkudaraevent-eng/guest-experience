@@ -8,7 +8,7 @@ import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { Sheet } from "@/components/admin/shared/Sheet";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { Cookie } from "@/components/pra-wam/tree/Cookie";
-import { MAX_SPOTS, PLATES, spotId, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
+import { MAX_SPOTS, PLATES, SITE_LABEL, siteOf, spotId, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
 import { praWamPath, praWamTreeApi, wamAdminPath } from "@/lib/routes";
 import type { TreeAdminState } from "@/lib/server/pra-wam/tree-lighting";
 import css from "./tree-admin.module.css";
@@ -46,6 +46,13 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
   const [picking, setPicking] = useState(false);
   const [who, setWho] = useState("");
   const names = useMemo(() => new Map(state.people.map(person => [person.id, person.name])), [state.people]);
+  const [baliWho, setBaliWho] = useState("");
+  const staffNames = useMemo(() => new Map(state.staff.map(person => [person.id, person.name])), [state.staff]);
+  const foundStaff = useMemo(() => {
+    const words = baliWho.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return words.length ? state.staff.filter(person => !draft.rules.baliIds.includes(person.id) && words.every(word => person.name.toLowerCase().includes(word))).slice(0, 6) : [];
+  }, [baliWho, state.staff, draft.rules.baliIds]);
+  const baliSpots = draft.spots.filter(spot => siteOf(spot) === "bali").length;
   const foundPeople = useMemo(() => {
     const words = who.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return words.length ? state.people.filter(person => !demoIds.includes(person.id) && words.every(word => person.name.toLowerCase().includes(word))).slice(0, 6) : [];
@@ -129,13 +136,18 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     {tab === "pengaturan" && <fieldset className={`${css.grid} ${css.plain}`} disabled={!!state.demo}>
       <section className={css.panel} aria-labelledby="pohon-lokasi">
         <h2 id="pohon-lokasi" className={css.h}>Lokasi dekorasi <span className={css.count}>{draft.spots.length}/{MAX_SPOTS}</span></h2>
-        <p className={css.hint}>Setiap lokasi mendapat satu simbol di roda. Kapasitas menentukan besar kelompoknya.</p>
+        <p className={css.hint}>Setiap lokasi mendapat satu simbol di roda. Kapasitas menentukan besar kelompoknya. Orang Kantor Bali hanya diacak ke lokasi Bali, dan rodanya hanya berisi simbol lokasi Bali.</p>
         <ul className={css.spots}>{draft.spots.map((spot, index) => <li key={spot.id}>
           <span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }} title={PLATES[index].name}><Cookie kind={PLATES[index].cookie} size={30} /></span>
           <label className={css.field}><span>{PLATES[index].name}</span><input className="input" value={spot.name} placeholder="Nama lokasi" disabled={locked} onChange={event => setSpot(index, { name: event.target.value })} /></label>
           <label className={css.small}><span>Kapasitas</span><input className="input" type="number" min={1} max={200} value={spot.capacity || ""} disabled={locked} onChange={event => setSpot(index, { capacity: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
-          <label className={css.front}><input type="checkbox" checked={spot.front} disabled={locked} onChange={event => setSpot(index, { front: event.target.checked })} />Depan</label>
           <ConsoleButton className={css.danger} icon={<Trash2 size={16} aria-hidden />} disabled={locked} aria-label={`Hapus ${spot.name || "lokasi"}`} onClick={() => update(current => ({ ...current, spots: current.spots.filter((_, at) => at !== index) }))}>Hapus</ConsoleButton>
+          <div className={css.siteRow}>
+            <label className={css.small}><span>Kantor</span><select className="input" value={siteOf(spot)} disabled={locked}
+              onChange={event => setSpot(index, event.target.value === "bali" ? { site: "bali", front: false } : { site: undefined })}>
+              <option value="jogja">Yogyakarta</option><option value="bali">Bali</option></select></label>
+            {siteOf(spot) === "bali" ? null : <label className={css.front}><input type="checkbox" checked={spot.front} disabled={locked} onChange={event => setSpot(index, { front: event.target.checked })} />Depan</label>}
+          </div>
         </li>)}</ul>
         <button type="button" className={css.add} disabled={locked || draft.spots.length >= MAX_SPOTS}
           onClick={() => update(current => ({ ...current, spots: [...current.spots, { id: spotId(`lokasi ${current.spots.length + 1}`, current.spots.map(spot => spot.id)), name: "", capacity: 6, front: false }] }))}><Plus aria-hidden />Tambah lokasi</button>
@@ -160,7 +172,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
 
         <section className={css.panel} aria-labelledby="pohon-peserta">
           <h2 id="pohon-peserta" className={css.h}>Peserta</h2>
-          <p className={css.summary}><strong>{state.pool.total} orang ikut</strong> · {state.pool.men} cowok · {state.pool.women} cewek{state.pool.unknown ? ` · ${state.pool.unknown} belum diisi` : ""} · {state.pool.excluded} tidak ikut</p>
+          <p className={css.summary}><strong>Kantor Yogyakarta: {state.pool.total} orang ikut</strong> · {state.pool.men} cowok · {state.pool.women} cewek{state.pool.unknown ? ` · ${state.pool.unknown} belum diisi` : ""} · {state.pool.excluded} tidak ikut</p>
           <p className={css.hint}>Yang dicentang tidak ikut diacak. Jumlah di atas mengikuti pengaturan yang sudah disimpan.</p>
           <div className={css.checks}>
             <span className={css.checkTitle}>Kategori</span>
@@ -172,6 +184,27 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
             {state.units.map(unit => <label key={unit}><input type="checkbox" checked={draft.rules.excludeUnits.includes(unit)} disabled={locked}
               onChange={() => update(current => ({ ...current, rules: { ...current.rules, excludeUnits: toggle(current.rules.excludeUnits, unit) } }))} />{unit}</label>)}
           </div>
+        </section>
+
+        <section className={css.panel} aria-labelledby="pohon-bali">
+          <h2 id="pohon-bali" className={css.h}>Kantor Bali</h2>
+          <p className={css.summary}><strong>{state.bali.total} orang</strong>{state.bali.names.length ? `: ${state.bali.names.join(", ")}` : ""}</p>
+          <p className={css.hint}>Orang di business unit yang dicentang, termasuk DW, ditambah nama di bawah. Mereka hanya diacak ke lokasi Kantor Bali, tanpa aturan depan. Jumlah di atas mengikuti pengaturan yang sudah disimpan.</p>
+          {baliSpots === 0 && (draft.rules.baliUnits.length > 0 || draft.rules.baliIds.length > 0) && <Notice tone="warning">Belum ada lokasi Kantor Bali, jadi orang Kantor Bali tidak ikut diacak. Pilih Bali di kolom Kantor pada lokasinya.</Notice>}
+          <div className={css.checks}>
+            <span className={css.checkTitle}>Business unit</span>
+            {state.units.map(unit => <label key={unit}><input type="checkbox" checked={draft.rules.baliUnits.includes(unit)} disabled={locked}
+              onChange={() => update(current => ({ ...current, rules: { ...current.rules, baliUnits: toggle(current.rules.baliUnits, unit) } }))} />{unit}</label>)}
+          </div>
+          <span className={css.checkTitle}>Tambahan (yang business unit-nya belum tercatat)</span>
+          {draft.rules.baliIds.length > 0 && <ul className={css.list}>{draft.rules.baliIds.map(id => <li key={id}><UserRound aria-hidden /><span><strong>{staffNames.get(id) ?? "Tidak ditemukan"}</strong></span>
+            <ConsoleButton className={css.danger} icon={<X size={16} aria-hidden />} disabled={locked} aria-label={`Lepas ${staffNames.get(id) ?? ""}`} onClick={() => update(current => ({ ...current, rules: { ...current.rules, baliIds: current.rules.baliIds.filter(item => item !== id) } }))}>Lepas</ConsoleButton></li>)}</ul>}
+          <label className={css.search}><span className="sr-only">Cari nama karyawan</span><Search aria-hidden />
+            <input className="input" type="search" value={baliWho} placeholder="Cari nama karyawan" disabled={locked || draft.rules.baliIds.length >= 30} onChange={event => setBaliWho(event.target.value)} /></label>
+          {foundStaff.length > 0 && <ul className={css.list}>{foundStaff.map(person => <li key={person.id}>
+            <button type="button" className={css.pick} disabled={locked} onClick={() => { update(current => ({ ...current, rules: { ...current.rules, baliIds: [...current.rules.baliIds, person.id] } })); setBaliWho(""); }}>
+              <UserRound aria-hidden /><span><strong>{person.name}</strong><small>{person.unit || "Business unit belum diisi"}</small></span><em>Pilih</em>
+            </button></li>)}</ul>}
         </section>
       </div>
     </fieldset>}
@@ -196,7 +229,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
         <tbody>{state.setup.spots.map((spot, index) => {
           const stat = state.stats.find(item => item.spotId === spot.id);
           return <tr key={spot.id}>
-            <td><span className={css.cell}><span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }}><Cookie kind={PLATES[index].cookie} size={26} /></span><span><strong>{spot.name}</strong><small>{PLATES[index].name}{spot.front ? " · depan" : ""}</small></span></span></td>
+            <td><span className={css.cell}><span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }}><Cookie kind={PLATES[index].cookie} size={26} /></span><span><strong>{spot.name}</strong><small>{PLATES[index].name} · {SITE_LABEL[siteOf(spot)]}{spot.front ? " · depan" : ""}</small></span></span></td>
             <td data-label="Orang">{stat?.size ?? 0}</td><td data-label="Cowok">{stat?.men ?? 0}</td><td data-label="Cewek">{stat?.women ?? 0}{stat?.unknown ? ` (+${stat.unknown})` : ""}</td><td data-label="Sudah memutar">{stat?.spun ?? 0} dari {stat?.size ?? 0}</td>
           </tr>;
         })}</tbody>

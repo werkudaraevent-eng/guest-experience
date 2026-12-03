@@ -4,7 +4,7 @@ import { createHash, randomInt } from "node:crypto";
 import { callName } from "@/lib/pra-wam/call-name";
 import { photoPath } from "@/lib/pra-wam/photo";
 import {
-  asTreeDemo, asTreeDraw, asTreeSetup, drawGroups, drawPool, EMPTY_TREE, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
+  asTreeDemo, asTreeDraw, asTreeSetup, drawSites, EMPTY_TREE, siteOf, sitePools, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
   type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeSetup,
 } from "@/lib/pra-wam/tree-lighting";
 import { ServiceError } from "../config";
@@ -125,6 +125,10 @@ export type TreeAdminState = {
   pool: { total: number; men: number; women: number; unknown: number; excluded: number };
   /** Per spot after the draw (people who have since left are not counted). */
   stats: SpotStat[];
+  /** Kantor Bali: who is drawn over the Bali spots only (Takshaka, plus anyone added by name). */
+  bali: { total: number; names: string[]; spots: number };
+  /** Every active employee, to add someone to Kantor Bali by name. */
+  staff: { id: string; name: string; unit: string }[];
   /** People in the draw whose spot was removed afterwards: draw again. */
   stale: boolean;
   /** Business units and categories seen in Data karyawan, to pick from. */
@@ -139,7 +143,8 @@ export type TreeAdminState = {
 export async function treeAdminState(): Promise<TreeAdminState> {
   const [{ setup, draw, demo, migrated }, everyone, sessions] = await Promise.all([readTree(), people(), missionSessionsState().catch(() => ({ choices: [] as SessionChoice[] }))]);
   const spun = await spinners(draw);
-  const pool = drawPool(everyone, setup.rules);
+  const pools = sitePools(everyone, setup.rules);
+  const pool = pools.jogja;
   const byId = new Map(everyone.map(person => [person.id, person]));
   const spotIds = new Set(setup.spots.map(spot => spot.id));
   const stats = setup.spots.map(spot => {
@@ -148,13 +153,15 @@ export async function treeAdminState(): Promise<TreeAdminState> {
   });
   return {
     setup, migrated, drawnAt: draw?.drawnAt ?? null,
-    pool: { total: pool.length, men: pool.filter(person => person.gender === "L").length, women: pool.filter(person => person.gender === "P").length, unknown: pool.filter(person => person.gender === "").length, excluded: everyone.length - pool.length },
+    pool: { total: pool.length, men: pool.filter(person => person.gender === "L").length, women: pool.filter(person => person.gender === "P").length, unknown: pool.filter(person => person.gender === "").length, excluded: everyone.length - pool.length - pools.bali.length },
+    bali: { total: pools.bali.length, names: pools.bali.map(person => person.name).sort((a, b) => a.localeCompare(b, "id")), spots: setup.spots.filter(spot => siteOf(spot) === "bali").length },
+    staff: everyone.map(person => ({ id: person.id, name: person.name, unit: person.units?.[0] ?? "" })).sort((a, b) => a.name.localeCompare(b.name, "id")),
     stats, stale: !!draw && Object.values(draw.spotOf).some(id => !spotIds.has(id)),
     units: [...new Set(everyone.flatMap(person => person.units ?? []))].sort(),
     categories: [...new Set(everyone.map(person => person.category ?? "").filter(Boolean))].sort(),
     sessions: sessions.choices,
     demo: demo ? { startedAt: demo.startedAt, names: demo.ids.map(id => byId.get(id)?.name ?? "").filter(Boolean) } : null,
-    people: pool.map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "id")),
+    people: [...pool, ...pools.bali].map(person => ({ id: person.id, name: person.name })).sort((a, b) => a.name.localeCompare(b.name, "id")),
   };
 }
 
@@ -176,10 +183,10 @@ async function newDraw(only?: string[]): Promise<void> {
   const [{ setup }, everyone] = await Promise.all([readTree(), people()]);
   if (setup.spots.length < 2) throw new ServiceError(409, "Tambah paling sedikit 2 lokasi dulu.");
   const chosen = only ? new Set(only) : null;
-  const pool = drawPool(everyone, setup.rules).filter(person => !chosen || chosen.has(person.id));
-  if (!pool.length) throw new ServiceError(409, chosen ? "Pilih orang untuk demo dulu." : "Tidak ada peserta yang bisa diacak.");
   const seed = randomInt(1, 2 ** 31 - 1);
-  const { spotOf } = drawGroups(pool, setup.spots, seed);
+  // Each office over its own spots: Bali people never land in Yogyakarta, nor the other way round.
+  const spotOf = drawSites(everyone.filter(person => !chosen || chosen.has(person.id)), setup.spots, setup.rules, seed);
+  if (!Object.keys(spotOf).length) throw new ServiceError(409, chosen ? "Pilih orang untuk demo dulu." : "Tidak ada peserta yang bisa diacak.");
   await write(TREE_DRAW_KEY, { seed, drawnAt: new Date().toISOString(), spotOf, ...(chosen ? { trial: true } : {}) });
   await write(TREE_SETUP_KEY, { ...setup, revealed: false, revealedAt: null });
 }
@@ -261,12 +268,21 @@ export type MyTree = { plates: TreePlateView[]; mine: number; revealed: boolean;
 /** The plates in order (the spots' symbols), with the spot names only once open. */
 const platesOf = (setup: TreeSetup) => setup.spots.map((spot, index) => ({ plate: PLATES[index], spot: setup.revealed ? spot.name : null }));
 
+/** The plates a person's wheel holds: only their own office's spots (Bali people spin over the Bali ones). */
+const sitePlates = (setup: TreeSetup, spotId: string) => {
+  const site = siteOf(setup.spots.find(spot => spot.id === spotId) ?? {});
+  const all = platesOf(setup);
+  const ids = setup.spots.map((spot, index) => ({ spot, index })).filter(({ spot }) => siteOf(spot) === site);
+  return { plates: ids.map(({ index }) => all[index]), mine: ids.findIndex(({ spot }) => spot.id === spotId) };
+};
+
 /** This person's wheel: their symbol, and once open, their spot and the others there. Null when they are not in the draw. */
 export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null> {
   const { setup, draw } = await readTree();
   const spotId = draw?.spotOf[member.id];
-  const mine = setup.spots.findIndex(spot => spot.id === spotId);
-  if (!draw || mine < 0) return null;
+  if (!draw || !spotId) return null;
+  const { plates, mine } = sitePlates(setup, spotId);
+  if (mine < 0) return null;
   let team: TreeMemberView[] = [];
   if (setup.revealed) {
     const everyone = new Map((await people()).map(person => [person.id, person]));
@@ -275,7 +291,7 @@ export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null>
       .map(person => ({ name: person.name, image: person.photo ?? person.figure })).sort((a, b) => a.name.localeCompare(b.name, "id"));
   }
   const spun = (await spinners(draw)).has(member.id);
-  return { plates: platesOf(setup), mine, revealed: setup.revealed, team, drawnAt: draw.drawnAt, spun };
+  return { plates, mine, revealed: setup.revealed, team, drawnAt: draw.drawnAt, spun };
 }
 
 /** Records that this person spun the wheel (once per draw); later spins change nothing. */

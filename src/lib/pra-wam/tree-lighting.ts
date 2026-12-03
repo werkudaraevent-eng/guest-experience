@@ -29,11 +29,31 @@ export const PLATES: Plate[] = [
 export const MAX_SPOTS = PLATES.length;
 
 /** A decoration spot, set by the panitia: where it is, how many it holds, whether it is at the front. */
-export type Spot = { id: string; name: string; capacity: number; front: boolean };
+/**
+ * Two offices draw apart (3 Des 2026): Takshaka in Bali has its own spots, and its people only get
+ * those, never one in Yogyakarta (and the other way round).
+ */
+export type Site = "jogja" | "bali";
+export const SITE_LABEL: Record<Site, string> = { jogja: "Kantor Yogyakarta", bali: "Kantor Bali" };
+export type Spot = { id: string; name: string; capacity: number; front: boolean; site?: Site };
+export const siteOf = (spot: Pick<Spot, "site">): Site => spot.site ?? "jogja";
 export type Gender = "L" | "P" | "";
 export type DrawPerson = { id: string; gender: Gender; category?: string; units?: string[] };
-export type DrawRules = { excludeCategories: string[]; excludeUnits: string[] };
-export const DEFAULT_RULES: DrawRules = { excludeCategories: ["dw"], excludeUnits: ["TEE"] };
+/**
+ * Who takes part. Yogyakarta: everyone active but the categories and units left out. Bali: everyone
+ * in `baliUnits` (any category, DW too) and the people in `baliIds` (someone in Bali whose unit is
+ * not set as such); they are never in the Yogyakarta draw.
+ */
+export type DrawRules = { excludeCategories: string[]; excludeUnits: string[]; baliUnits: string[]; baliIds: string[] };
+export const DEFAULT_RULES: DrawRules = { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [] };
+
+/** Everyone taking part, by office. */
+export function sitePools<T extends DrawPerson>(people: T[], rules: DrawRules = DEFAULT_RULES): Record<Site, T[]> {
+  const units = new Set((rules.baliUnits ?? []).map(item => item.toUpperCase()));
+  const ids = new Set(rules.baliIds ?? []);
+  const inBali = (person: T) => ids.has(person.id) || (person.units ?? []).some(unit => units.has(unit.toUpperCase()));
+  return { bali: people.filter(inBali), jogja: drawPool(people.filter(person => !inBali(person)), rules) };
+}
 
 /** Who takes part: everyone active except the categories and business units left out. */
 export function drawPool<T extends DrawPerson>(people: T[], rules: DrawRules = DEFAULT_RULES): T[] {
@@ -113,6 +133,18 @@ export function drawGroups(people: DrawPerson[], spots: Spot[], seed: number): D
   };
 }
 
+/** The draw over both offices: each office's people over its own spots only (anyone whose office has no spot is left out). */
+export function drawSites(people: DrawPerson[], spots: Spot[], rules: DrawRules, seed: number): Record<string, string> {
+  const pools = sitePools(people, rules);
+  const spotOf: Record<string, string> = {};
+  (["jogja", "bali"] as Site[]).forEach((site, index) => {
+    const own = spots.filter(spot => siteOf(spot) === site);
+    if (!own.length || !pools[site].length) return;
+    Object.assign(spotOf, drawGroups(pools[site], own, seed + index).spotOf);
+  });
+  return spotOf;
+}
+
 /**
  * Where the wheel stops for one plate: the turn (degrees, clockwise) that brings the plate's
  * middle under the pointer at the top, after a few full turns.
@@ -186,6 +218,8 @@ export const DEFAULT_SPOTS: Spot[] = [
   { id: "komunal-atas", name: "Komunal atas", capacity: 10, front: false },
   { id: "area-depan-lobby-pohon", name: "Area depan Lobby yang ada pohon", capacity: 10, front: true },
   { id: "tangga-limasan", name: "Tangga & Limasan", capacity: 10, front: false },
+  { id: "depan-kantor-bali", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" },
+  { id: "dalam-kantor-bali", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" },
 ];
 export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, showCount: false, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
@@ -197,6 +231,7 @@ const spotSchema = z.object({
   name: z.string().trim().min(1, "Isi nama lokasi.").max(60, "Nama lokasi paling panjang 60 huruf."),
   capacity: z.number().int("Kapasitas harus bilangan bulat.").min(1, "Kapasitas paling sedikit 1.").max(200, "Kapasitas paling banyak 200."),
   front: z.boolean(),
+  site: z.enum(["jogja", "bali"]).optional(),
 });
 /** What the panitia may save: 2 to 8 spots with distinct names, at most 5 sessions. */
 export const treeSetupSchema = z.object({
@@ -205,6 +240,8 @@ export const treeSetupSchema = z.object({
   rules: z.object({
     excludeCategories: z.array(z.string().trim().min(1).max(20)).max(10),
     excludeUnits: z.array(z.string().trim().min(1).max(20)).max(20),
+    baliUnits: z.array(z.string().trim().min(1).max(20)).max(20).default(["TEE"]),
+    baliIds: z.array(z.string().min(1).max(64)).max(30, "Paling banyak 30 orang tambahan di Bali.").default([]),
   }),
   showCount: z.boolean().optional(),
 }).superRefine((setup, ctx) => {
@@ -218,7 +255,7 @@ export const treeSetupSchema = z.object({
 export function asTreeSetup(value: unknown): TreeSetup {
   if (!value || typeof value !== "object") return EMPTY_TREE;
   const raw = value as Record<string, unknown>;
-  const parsed = treeSetupSchema.safeParse({ sessionIds: raw.sessionIds ?? [], spots: raw.spots ?? [], rules: raw.rules ?? DEFAULT_RULES, showCount: raw.showCount === true });
+  const parsed = treeSetupSchema.safeParse({ sessionIds: raw.sessionIds ?? [], spots: raw.spots ?? [], rules: { ...DEFAULT_RULES, ...(raw.rules ?? {}) }, showCount: raw.showCount === true });
   if (!parsed.success) return EMPTY_TREE;
   return { ...parsed.data, showCount: raw.showCount === true, revealed: raw.revealed === true, revealedAt: typeof raw.revealedAt === "string" ? raw.revealedAt : null };
 }
