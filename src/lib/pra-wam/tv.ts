@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { TvRank } from "./tv-rank";
+import { signSettings, TV_SIGN_SCALE, TV_SIGN_SHIFT } from "./tv-sign";
 import type { WamLook } from "./theme";
 import type { Countdown } from "./timeline";
 
@@ -383,7 +384,9 @@ export type TvItem =
   | { key: string; kind: "timeline"; seconds: number }
   | { key: string; kind: "pengumuman"; seconds: number }
   | { key: string; kind: "teks"; title: string; body: string; seconds: number }
-  | { key: string; kind: "sambutan"; welcome: TvWelcome; design: TvWelcomeDesign; seconds: number }
+  | { key: string; kind: "sambutan"; welcome: TvWelcome; design: TvWelcomeDesign; seconds: number;
+    /** The words moved up (minus) or down, and their size in per cent, as the admin set them (Edit lanjutan); absent: the layout's own. */
+    shift?: number; scale?: number }
   | { key: string; kind: "ultah"; birthday: TvBirthday; seconds: number }
   | { key: string; kind: "peringkat"; rank: TvRank; seconds: number }
   | { key: string; kind: "video"; title: string; video: string; file?: string; seconds: number;
@@ -557,7 +560,9 @@ export function sniffVideo(start: Uint8Array): TvVideoMime | null {
 /** A row as a TV gets it. `src` is a picture's address. */
 export type TvPlayItem = { id: string; kind: TvItemKind; title: string; body: string; seconds: number; src?: string; design?: string; call?: string; date?: string; cut?: boolean;
   /** A video's: played with sound on this TV, and a file's length in seconds when known. */
-  sound?: boolean; length?: number; titleShow?: TvTitleShow };
+  sound?: boolean; length?: number; titleShow?: TvTitleShow;
+  /** A welcome's own setting (Edit lanjutan): the words up or down, and their size in per cent. */
+  shift?: number; scale?: number };
 
 /*
  * A birthday greeting (migration 202611100012), after the team's own card ("WG Bday", a portrait
@@ -616,8 +621,9 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     if (item.kind === "pengumuman") return [{ key, kind: "pengumuman", seconds: item.seconds }];
     if (item.kind === "teks") return [{ key, kind: "teks", title: item.title, body: item.body, seconds: item.seconds }];
     // One slide per visit on today; none today, and the row is passed over.
-    if (item.kind === "sambutan") return (feed.welcomes ?? []).map(welcome => ({ key: `${key}-${welcome.id}`, kind: "sambutan" as const, welcome, design: welcomeDesign(item.design), seconds: item.seconds }));
-    if (item.kind === "tamu") return item.title ? [{ key, kind: "sambutan", seconds: item.seconds, design: welcomeDesign(item.design), welcome: { id: item.id, name: item.title, greeting: TV_WELCOME_GREETING, note: item.body, hours: "", place: "", image: "" } }] : [];
+    const own = signSettings(item);
+    if (item.kind === "sambutan") return (feed.welcomes ?? []).map(welcome => ({ key: `${key}-${welcome.id}`, kind: "sambutan" as const, welcome, design: welcomeDesign(item.design), seconds: item.seconds, ...own }));
+    if (item.kind === "tamu") return item.title ? [{ key, kind: "sambutan", seconds: item.seconds, design: welcomeDesign(item.design), ...own, welcome: { id: item.id, name: item.title, greeting: TV_WELCOME_GREETING, note: item.body, hours: "", place: "", image: "" } }] : [];
     if (item.kind === "ultah") return item.title ? [{ key, kind: "ultah", seconds: item.seconds, birthday: { name: item.title, call: item.call?.trim() || item.title, ...birthdayDate(item.date), wish: item.body || TV_BIRTHDAY_WISH, photo: item.src ?? "", cut: !!item.src && item.cut === true } }] : [];
     // One picture per meeting photo; none, and the row is passed over.
     if (item.kind === "foto_meeting") return (feed.meetingPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src } }));
@@ -654,6 +660,9 @@ export const tvItemCreateSchema = z.object({
   title: itemTitle.default(""), body: itemBody.default(""),
   /** A birthday greeting's: what the greeting calls the person, and their birthday. */
   call: itemCall.default(""), date: day.default(null),
+  /** A typed welcome's own setting, set as it is made (Edit lanjutan). */
+  shift: z.number().int().min(TV_SIGN_SHIFT.min).max(TV_SIGN_SHIFT.max).optional(),
+  scale: z.number().int().min(TV_SIGN_SCALE.min).max(TV_SIGN_SCALE.max).optional(),
 }).refine(value => value.kind !== "teks" || value.title.length > 0 || value.body.length > 0, { message: "Isi judul atau isi teksnya.", path: ["title"] })
   .refine(value => value.kind !== "tamu" || value.title.length > 0, { message: "Isi nama tamunya.", path: ["title"] })
   .refine(value => value.kind !== "ultah" || value.title.length > 0, { message: "Isi nama yang berulang tahun.", path: ["title"] })
@@ -664,6 +673,9 @@ export const tvItemPatchSchema = z.object({
   screenIds: z.array(z.uuid()).max(tvLimits.screens).optional(),
   design: z.enum(tvWelcomeDesigns).optional(),
   call: itemCall.optional(), date: day.optional(),
+  /** A welcome's own setting (Edit lanjutan): the words up or down, and their size in per cent. */
+  shift: z.number().int().min(TV_SIGN_SHIFT.min, "Paling naik 15.").max(TV_SIGN_SHIFT.max, "Paling turun 15.").optional(),
+  scale: z.number().int().min(TV_SIGN_SCALE.min, "Ukuran paling kecil 80%.").max(TV_SIGN_SCALE.max, "Ukuran paling besar 120%.").optional(),
   /** A picture's: whether it runs in the photo row of a TV laid out in two rows. */
   strip: z.boolean().optional(),
   /** A video's: whether it plays with its sound, and its length in seconds for the board for old TVs (null: not known). */

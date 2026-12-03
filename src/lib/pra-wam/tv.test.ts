@@ -146,6 +146,25 @@ describe("welcoming guests and taking the TVs over", () => {
     expect(tvItemCreateSchema.safeParse({ kind: "sambutan" }).success).toBe(true);
   });
 
+  it("carries a welcome's own setting (up/down and size) to the board only when it is not the layout's own", () => {
+    const own = { ...row("tamu", "Contoh Satu", "Senang Anda datang."), extra: undefined };
+    expect(playlistOf({ ...base, playlist: [row("tamu", "Contoh Satu")] })[0]).not.toHaveProperty("shift");
+    expect(playlistOf({ ...base, playlist: [{ ...own, shift: -6, scale: 110 }] })[0]).toMatchObject({ kind: "sambutan", shift: -6, scale: 110 });
+    expect(playlistOf({ ...base, playlist: [{ ...own, shift: 0, scale: 100 }] })[0]).not.toHaveProperty("scale");
+    // A setting out of range is kept inside it, never passed on as it is.
+    expect(playlistOf({ ...base, playlist: [{ ...own, shift: 99, scale: 5 }] })[0]).toMatchObject({ shift: 15, scale: 80 });
+    expect(playlistOf({ ...base, playlist: [{ ...row("sambutan"), shift: 4 }], welcomes: [visit] })[0]).toMatchObject({ shift: 4 });
+  });
+
+  it("accepts the setting within its range when a welcome is made or changed, and refuses it outside", () => {
+    expect(tvItemPatchSchema.safeParse({ shift: -15, scale: 120 }).success).toBe(true);
+    expect(tvItemPatchSchema.safeParse({ shift: 0 }).success).toBe(true);
+    for (const bad of [{ shift: 16 }, { shift: -16 }, { shift: 1.5 }, { scale: 79 }, { scale: 121 }, { scale: "100" }]) expect(tvItemPatchSchema.safeParse(bad).success).toBe(false);
+    expect(tvItemCreateSchema.safeParse({ kind: "tamu", title: "Contoh Satu", shift: -6, scale: 110 }).success).toBe(true);
+    expect(tvItemCreateSchema.safeParse({ kind: "tamu", title: "Contoh Satu", scale: 200 }).success).toBe(false);
+    expect(tvItemCreateSchema.safeParse({ kind: "tamu", title: "Contoh Satu" })).toMatchObject({ success: true, data: { title: "Contoh Satu" } });
+  });
+
   it("takes over until its time is up, on every TV or only on the ones named", () => {
     const now = Date.parse("2026-11-10T03:00:00Z");
     const all = { itemId: "a", until: "2026-11-10T03:15:00Z", screenIds: [] };
