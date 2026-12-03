@@ -1,0 +1,51 @@
+/* Admin Pra WAM → Christmas Tree Lighting (3 Des 2026). Console tokens only, plus the symbols' own colours. */
+.unsaved { margin: 0; font-size: 14px; font-weight: 600; color: var(--cs-primary); }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--cs-line); border-radius: 999px; background: var(--cs-surface); color: var(--cs-text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.tabs button[aria-selected="true"] { border-color: var(--cs-primary); background: var(--cs-primary-soft); color: var(--cs-primary); }
+.tabs button span { padding: 1px 8px; border-radius: 999px; background: var(--cs-surface); font-size: 13px; font-weight: 500; }
+.grid { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1100px) { .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.panel { display: grid; gap: 12px; min-width: 0; padding: 18px; border: 1px solid var(--cs-line); border-radius: 18px; background: var(--cs-surface); }
+.h { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 600; color: var(--cs-text); }
+.count { padding: 2px 8px; border-radius: 999px; background: var(--cs-primary-soft); color: var(--cs-primary); font-size: 13px; }
+.hint { margin: 0; font-size: 14px; line-height: 1.5; color: var(--cs-muted); }
+.hint code { font-size: 13px; }
+.summary { margin: 0; font-size: 15px; color: var(--cs-text); }
+.spots, .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.spots li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: end; padding: 12px; border: 1px solid var(--cs-line); border-radius: 14px; }
+@media (min-width: 720px) { .spots li { grid-template-columns: auto minmax(0, 1fr) 110px auto auto; } }
+.symbol { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; align-self: center; }
+.symbol svg { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.field, .small { display: grid; gap: 4px; min-width: 0; }
+.field > span, .small > span { font-size: 13px; font-weight: 600; color: var(--cs-muted); }
+.front { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--cs-text); }
+.front input, .checks input { width: 20px; height: 20px; accent-color: var(--cs-primary); }
+.danger { color: var(--cs-bad-fg); }
+.add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px dashed var(--cs-line); border-radius: 14px; background: transparent; color: var(--cs-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.add:hover:not(:disabled) { border-color: var(--cs-primary); }
+.add:disabled { opacity: .5; cursor: default; }
+.add svg { width: 16px; height: 16px; }
+.list li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px 6px 12px; border: 1px solid var(--cs-line); border-radius: 14px; }
+.list li > svg, .pick > svg { flex: none; width: 18px; height: 18px; color: var(--cs-muted); }
+.list li > span, .pick > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.list strong, .cell strong { font-size: 15px; font-weight: 600; color: var(--cs-text); overflow-wrap: anywhere; }
+.list small, .cell small { font-size: 13px; color: var(--cs-muted); }
+.pick { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; }
+.pick em { flex: none; font-style: normal; font-size: 14px; font-weight: 600; color: var(--cs-primary); }
+.list li:has(.pick) { padding: 6px 12px; }
+.search { position: relative; display: block; }
+.search > svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--cs-muted); pointer-events: none; }
+.search input { width: 100%; padding-left: 42px; }
+.checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.checks label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; color: var(--cs-text); }
+.checkTitle { width: 100%; font-size: 13px; font-weight: 600; color: var(--cs-muted); }
+.status { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.status > div:first-child { display: grid; gap: 4px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th { padding: 8px 10px; border-bottom: 1px solid var(--cs-line); text-align: left; font-size: 13px; font-weight: 600; color: var(--cs-muted); }
+.table td { padding: 10px; border-bottom: 1px solid var(--cs-line); color: var(--cs-text); }
+.cell { display: flex; align-items: center; gap: 10px; }
+.cell .symbol { width: 38px; height: 38px; border-radius: 10px; }
+.cell > span:last-child { display: grid; gap: 2px; min-width: 0; }

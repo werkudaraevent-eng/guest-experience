@@ -1,0 +1,208 @@
+import "server-only";
+import { cache } from "react";
+import { randomInt } from "node:crypto";
+import { callName } from "@/lib/pra-wam/call-name";
+import { photoPath } from "@/lib/pra-wam/photo";
+import {
+  asTreeDraw, asTreeSetup, drawGroups, drawPool, EMPTY_TREE, PLATES, TREE_DRAW_KEY, TREE_SETUP_KEY,
+  type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeSetup,
+} from "@/lib/pra-wam/tree-lighting";
+import { ServiceError } from "../config";
+import { databaseError } from "../http";
+import { createPrivilegedClient } from "../supabase/admin";
+import { missionSessionsState, type SessionChoice } from "./mission-sessions";
+import { currentForm } from "./questionnaire";
+import type { Member } from "./session";
+
+/*
+ * Christmas Tree Lighting (3 Des 2026): the panitia's setup and the draw, two rows of pw_settings
+ * (migration 202611120001, already there). Everyone active takes part except the categories and
+ * business units left out (DW and TEE to begin with); the draw gives each a spot, about two thirds
+ * men at the front. A person sees their own symbol, and once the spots are open, their spot and
+ * the others there; the TV sees every spot and its people once open.
+ */
+
+const missing = (error: { code?: string; message?: string }) => ["42P01", "PGRST205"].includes(error.code ?? "") || /pw_settings/.test(error.message ?? "");
+const waiting = () => new ServiceError(503, "Christmas Tree Lighting menunggu tabel pw_settings (migrasi 202611120001).");
+
+type Row = { key: string; value: unknown; updated_at: string | null };
+async function readRows(): Promise<Map<string, Row> | null> {
+  const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value,updated_at").in("key", [TREE_SETUP_KEY, TREE_DRAW_KEY]);
+  if (error) { if (missing(error)) return null; databaseError(error); }
+  return new Map(((data ?? []) as Row[]).map(row => [row.key, row]));
+}
+const readTree = cache(async (): Promise<{ setup: TreeSetup; draw: TreeDraw | null; migrated: boolean }> => {
+  const rows = await readRows();
+  if (!rows) return { setup: EMPTY_TREE, draw: null, migrated: false };
+  return { setup: asTreeSetup(rows.get(TREE_SETUP_KEY)?.value), draw: asTreeDraw(rows.get(TREE_DRAW_KEY)?.value), migrated: true };
+});
+
+async function write(key: string, value: unknown) {
+  const { error } = await createPrivilegedClient().from("pw_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+  if (error) { if (missing(error)) throw waiting(); databaseError(error); }
+}
+
+/* ---- People: who can take part, their gender, name and picture ---- */
+
+export type TreePerson = DrawPerson & { name: string; photo: string | null; figure: string | null };
+
+/** Every active employee with what the draw needs, their call name, photo and kartu tokoh figure. */
+async function people(): Promise<TreePerson[]> {
+  const client = createPrivilegedClient();
+  const [employees, accounts, figures] = await Promise.all([
+    client.from("employees").select("id,full_name,nickname,gender,category,business_unit,active").eq("active", true).limit(3000),
+    client.from("pw_accounts").select("employee_id,photo_key,photo_updated_at").limit(3000).then(result => (result.error ? { data: [] } : result)),
+    figureKeys().catch(() => new Map<string, string>()),
+  ]);
+  if (employees.error) databaseError(employees.error);
+  const photos = new Map(((accounts.data ?? []) as { employee_id: string; photo_key: string | null; photo_updated_at: string | null }[])
+    .map(row => [row.employee_id, photoPath({ id: row.employee_id, photoKey: row.photo_key, photoUpdatedAt: row.photo_updated_at })]));
+  return ((employees.data ?? []) as { id: string; full_name: string; nickname: string | null; gender: string; category: string; business_unit: string | null }[]).map(row => ({
+    id: row.id, name: callName({ fullName: row.full_name, nickname: row.nickname }),
+    gender: (row.gender === "L" || row.gender === "P" ? row.gender : "") as Gender,
+    category: row.category, units: row.business_unit ? [row.business_unit] : [],
+    photo: photos.get(row.id) ?? null, figure: figures.get(row.id) ?? null,
+  }));
+}
+
+/** Each person's kartu tokoh figure, as its public picture (/figur/<key>.webp); empty before the cards. */
+async function figureKeys(): Promise<Map<string, string>> {
+  const form = await currentForm();
+  if (!form) return new Map();
+  const client = createPrivilegedClient();
+  const [cards, figures] = await Promise.all([
+    client.from("cq_person_cards").select("employee_id,figure_id").eq("form_id", form.id).limit(3000),
+    client.from("cq_figures").select("id,key").eq("form_id", form.id).limit(500),
+  ]);
+  if (cards.error || figures.error) return new Map();
+  const keyOf = new Map(((figures.data ?? []) as { id: string; key: string }[]).map(row => [row.id, row.key]));
+  const map = new Map<string, string>();
+  for (const row of (cards.data ?? []) as { employee_id: string; figure_id: string | null }[]) {
+    const key = row.figure_id ? keyOf.get(row.figure_id) : undefined;
+    if (key && /^[a-z0-9-]+$/.test(key)) map.set(row.employee_id, `/figur/${key}.webp`);
+  }
+  return map;
+}
+
+/* ---- Admin Pra WAM → Christmas Tree Lighting ---- */
+
+export type SpotStat = { spotId: string; size: number; men: number; women: number; unknown: number };
+export type TreeAdminState = {
+  setup: TreeSetup; migrated: boolean; drawnAt: string | null;
+  /** Who would take part now, and how many are left out. */
+  pool: { total: number; men: number; women: number; unknown: number; excluded: number };
+  /** Per spot after the draw (people who have since left are not counted). */
+  stats: SpotStat[];
+  /** People in the draw whose spot was removed afterwards: draw again. */
+  stale: boolean;
+  /** Business units and categories seen in Data karyawan, to pick from. */
+  units: string[]; categories: string[];
+  sessions: SessionChoice[];
+};
+
+export async function treeAdminState(): Promise<TreeAdminState> {
+  const [{ setup, draw, migrated }, everyone, sessions] = await Promise.all([readTree(), people(), missionSessionsState().catch(() => ({ choices: [] as SessionChoice[] }))]);
+  const pool = drawPool(everyone, setup.rules);
+  const byId = new Map(everyone.map(person => [person.id, person]));
+  const spotIds = new Set(setup.spots.map(spot => spot.id));
+  const stats = setup.spots.map(spot => {
+    const members = Object.entries(draw?.spotOf ?? {}).filter(([, id]) => id === spot.id).map(([id]) => byId.get(id)).filter((person): person is TreePerson => !!person);
+    return { spotId: spot.id, size: members.length, men: members.filter(person => person.gender === "L").length, women: members.filter(person => person.gender === "P").length, unknown: members.filter(person => person.gender === "").length };
+  });
+  return {
+    setup, migrated, drawnAt: draw?.drawnAt ?? null,
+    pool: { total: pool.length, men: pool.filter(person => person.gender === "L").length, women: pool.filter(person => person.gender === "P").length, unknown: pool.filter(person => person.gender === "").length, excluded: everyone.length - pool.length },
+    stats, stale: !!draw && Object.values(draw.spotOf).some(id => !spotIds.has(id)),
+    units: [...new Set(everyone.flatMap(person => person.units ?? []))].sort(),
+    categories: [...new Set(everyone.map(person => person.category ?? "").filter(Boolean))].sort(),
+    sessions: sessions.choices,
+  };
+}
+
+/** The panitia's setup (already checked by treeSetupSchema); whether the spots are open is kept. */
+export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots" | "rules">): Promise<void> {
+  const { setup } = await readTree();
+  await write(TREE_SETUP_KEY, { ...input, revealed: setup.revealed, revealedAt: setup.revealedAt });
+}
+
+/** A new draw over everyone taking part now; the spots close again until the panitia open them. */
+export async function drawTree(): Promise<void> {
+  const [{ setup }, everyone] = await Promise.all([readTree(), people()]);
+  if (setup.spots.length < 2) throw new ServiceError(409, "Tambah paling sedikit 2 lokasi dulu.");
+  const pool = drawPool(everyone, setup.rules);
+  if (!pool.length) throw new ServiceError(409, "Tidak ada peserta yang bisa diacak.");
+  const seed = randomInt(1, 2 ** 31 - 1);
+  const { spotOf } = drawGroups(pool, setup.spots, seed);
+  await write(TREE_DRAW_KEY, { seed, drawnAt: new Date().toISOString(), spotOf });
+  await write(TREE_SETUP_KEY, { ...setup, revealed: false, revealedAt: null });
+}
+
+/** Opens (or closes) the spots: phones and the TV show them within a few seconds. */
+export async function revealTree(open: boolean): Promise<void> {
+  const { setup, draw } = await readTree();
+  if (open && !draw) throw new ServiceError(409, "Acak kelompok dulu sebelum membuka lokasi.");
+  await write(TREE_SETUP_KEY, { ...setup, revealed: open, revealedAt: open ? new Date().toISOString() : null });
+}
+
+/* ---- The sessions that open the wheel ---- */
+
+/** The sessions set to open the wheel. */
+export const treeSessionIds = async (): Promise<string[]> => (await readTree().catch(() => ({ setup: EMPTY_TREE }))).setup.sessionIds;
+
+/** Of these sessions, the ones that open the wheel for this person (someone in the draw). */
+export async function treeSessionsFor(member: Pick<Member, "id">, sessionIds: (string | null | undefined)[]): Promise<Set<string>> {
+  const { setup, draw } = await readTree().catch(() => ({ setup: EMPTY_TREE, draw: null }));
+  const hit = sessionIds.filter((id): id is string => !!id && setup.sessionIds.includes(id));
+  return hit.length && draw?.spotOf[member.id] ? new Set(hit) : new Set();
+}
+
+/* ---- What a person and the TV see ---- */
+
+export type TreePlateView = { plate: Plate; spot: string | null };
+export type TreeMemberView = { name: string; image: string | null };
+export type MyTree = { plates: TreePlateView[]; mine: number; revealed: boolean; team: TreeMemberView[]; drawnAt: string };
+
+/** The plates in order (the spots' symbols), with the spot names only once open. */
+const platesOf = (setup: TreeSetup) => setup.spots.map((spot, index) => ({ plate: PLATES[index], spot: setup.revealed ? spot.name : null }));
+
+/** This person's wheel: their symbol, and once open, their spot and the others there. Null when they are not in the draw. */
+export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null> {
+  const { setup, draw } = await readTree();
+  const spotId = draw?.spotOf[member.id];
+  const mine = setup.spots.findIndex(spot => spot.id === spotId);
+  if (!draw || mine < 0) return null;
+  let team: TreeMemberView[] = [];
+  if (setup.revealed) {
+    const everyone = new Map((await people()).map(person => [person.id, person]));
+    team = Object.entries(draw.spotOf).filter(([id, spot]) => spot === spotId && id !== member.id)
+      .map(([id]) => everyone.get(id)).filter((person): person is TreePerson => !!person)
+      .map(person => ({ name: person.name, image: person.photo ?? person.figure })).sort((a, b) => a.name.localeCompare(b.name, "id"));
+  }
+  return { plates: platesOf(setup), mine, revealed: setup.revealed, team, drawnAt: draw.drawnAt };
+}
+
+export type TreeBoardView = { plates: (TreePlateView & { size: number; members: TreeMemberView[] })[]; revealed: boolean };
+
+/**
+ * The TV (no sign-in, its address): every spot with its size; once open, each spot's name and
+ * people, photos through the TV's own address (`photoUrl`), else the kartu tokoh figure.
+ */
+export async function treeBoard(photoUrl: (employeeId: string) => string): Promise<TreeBoardView> {
+  const { setup, draw } = await readTree();
+  const everyone = setup.revealed ? new Map((await people()).map(person => [person.id, person])) : new Map<string, TreePerson>();
+  return {
+    revealed: setup.revealed,
+    plates: platesOf(setup).map((item, index) => {
+      const ids = Object.entries(draw?.spotOf ?? {}).filter(([, spot]) => spot === setup.spots[index].id).map(([id]) => id);
+      const members = setup.revealed ? ids.map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
+        .map(person => ({ name: person.name.split(" ")[0], image: person.photo ? photoUrl(person.id) : person.figure })).sort((a, b) => a.name.localeCompare(b.name, "id")) : [];
+      return { ...item, size: ids.length, members };
+    }),
+  };
+}
+
+/** Whether a photo may be shown on the TV: only people in the draw, once the spots are open. */
+export async function treePhotoAllowed(employeeId: string): Promise<boolean> {
+  const { setup, draw } = await readTree();
+  return setup.revealed && !!draw?.spotOf[employeeId];
+}

@@ -28,7 +28,7 @@ const LIGHT = flakes(14, 14);
  * It falls with "reduce motion" too (asked for on 3 Des 2026); in the app each person can turn it
  * off in Pengaturan → Tampilan → Salju turun. `tv`: the office board, which nobody operates.
  */
-export function Snowfall({ tv = false }: { tv?: boolean }) {
+export function Snowfall({ tv = false, apples = false }: { tv?: boolean; /** A few small apples among the flakes: a nod to Batu, the apple town where WAM is held. */ apples?: boolean }) {
   const [phase, setPhase] = useState<"off" | "burst" | "light">("off");
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -41,7 +41,7 @@ export function Snowfall({ tv = false }: { tv?: boolean }) {
   }, [tv]);
   if (phase === "off" || hidden) return null;
   return <div className={`${css.snow} ${phase === "light" ? css.snowLight : ""}`} aria-hidden>
-    {(phase === "burst" ? BURST : LIGHT).map((flake, index) => <i key={`${phase}-${index}`} style={{
+    {(phase === "burst" ? BURST : LIGHT).map((flake, index) => <i key={`${phase}-${index}`} className={apples && index % 6 === 3 ? css.apple : undefined} style={{
       left: `${flake.left}%`, width: flake.size, height: flake.size, opacity: flake.opacity,
       animationDuration: `${flake.duration}s`, animationDelay: `${flake.delay}s`, ["--drift" as string]: `${flake.drift}px`,
     }} />)}

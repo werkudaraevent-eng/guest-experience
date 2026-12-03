@@ -1,0 +1,161 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { CalendarDays, ExternalLink, Lock, Plus, Search, Shuffle, Trash2, Unlock } from "lucide-react";
+import { Notice } from "@/components/ui";
+import { ConsoleButton, ConsoleButtonLink, PageHeader, type Crumb } from "@/components/console";
+import { adminRequest, errorMessage } from "@/components/admin/shared/api";
+import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
+import { Cookie } from "@/components/pra-wam/tree/Cookie";
+import { MAX_SPOTS, PLATES, spotId, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
+import { praWamPath, praWamTreeApi, wamAdminPath } from "@/lib/routes";
+import type { TreeAdminState } from "@/lib/server/pra-wam/tree-lighting";
+import css from "./tree-admin.module.css";
+
+type Message = { tone: "success" | "error"; text: string } | null;
+type Draft = Pick<TreeSetup, "sessionIds" | "spots" | "rules">;
+const when = (iso: string | null) => iso ? new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso)) : "Belum ada jam";
+const draftOf = (setup: TreeSetup): Draft => ({ sessionIds: setup.sessionIds, spots: setup.spots, rules: setup.rules });
+const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", karyawan: "Karyawan", ga: "GA" };
+
+/**
+ * Admin Pra WAM → Christmas Tree Lighting (3 Des 2026). Pengaturan: the sessions whose card opens the
+ * wheel, the decoration spots (2 to 8; each gets a symbol of the wheel; "depan" gets about two thirds
+ * men), and who is left out (categories and business units; DW and TEE to begin with). Kelompok:
+ * Acak kelompok (again replaces the groups), then Buka lokasi when the event starts: phones and the
+ * TV show each spot and its people within a few seconds. The TV address is /tv/{address}/pohon-natal.
+ */
+export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Lighting" }: { initial: TreeAdminState; crumbs?: readonly Crumb[]; title?: string }) {
+  const [state, setState] = useState(initial);
+  const [draft, setDraft] = useState<Draft>(draftOf(initial.setup));
+  const [tab, setTab] = useState<"pengaturan" | "kelompok">("pengaturan");
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
+  const [confirm, confirmDialog] = useConfirm();
+  const changed = JSON.stringify(draft) !== JSON.stringify(draftOf(state.setup));
+  const locked = !state.migrated || busy;
+  const drawn = !!state.drawnAt;
+  const found = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return words.length ? state.sessions.filter(item => !draft.sessionIds.includes(item.id) && words.every(word => item.title.toLowerCase().includes(word))).slice(0, 8) : [];
+  }, [query, state.sessions, draft.sessionIds]);
+
+  const update = (change: (current: Draft) => Draft) => { setDraft(current => change(current)); setMessage(null); };
+  const setSpot = (index: number, patch: Partial<Spot>) => update(current => ({ ...current, spots: current.spots.map((spot, at) => at === index ? { ...spot, ...patch } : spot) }));
+  const toggle = (list: string[], value: string) => list.includes(value) ? list.filter(item => item !== value) : [...list, value];
+
+  async function send(init: { method: string; body: unknown }) {
+    setBusy(true); setMessage(null);
+    try {
+      const result = await adminRequest<TreeAdminState>(praWamTreeApi, { method: init.method, body: JSON.stringify(init.body) });
+      if (result.data) { setState(result.data); setDraft(draftOf(result.data.setup)); }
+      setMessage({ tone: "success", text: result.message });
+    } catch (problem) { setMessage({ tone: "error", text: errorMessage(problem) }); }
+    finally { setBusy(false); }
+  }
+  async function draw() {
+    if (changed) { setMessage({ tone: "error", text: "Simpan pengaturan dulu sebelum mengacak." }); return; }
+    if (drawn && !(await confirm({ title: "Acak ulang kelompok?", body: "Kelompok yang sekarang diganti, dan lokasi ditutup lagi. Peserta yang sudah memutar roda akan mendapat simbol baru.", confirmLabel: "Acak ulang" }))) return;
+    await send({ method: "POST", body: { action: "acak" } });
+  }
+  async function reveal(open: boolean) {
+    if (open && !(await confirm({ title: "Buka lokasi sekarang?", body: "HP semua peserta dan TV langsung menampilkan tempat dekorasi dan anggota setiap kelompok.", confirmLabel: "Buka lokasi" }))) return;
+    await send({ method: "POST", body: { action: open ? "buka" : "tutup" } });
+  }
+
+  return <div className="stack">
+    <PageHeader crumbs={crumbs} title={title}
+      subtitle="Roda simbol Natal untuk membagi kelompok dekorasi. Lokasi depan diisi sekitar 2/3 cowok."
+      actions={<>
+        <ConsoleButtonLink href={praWamPath.tree} target="_blank" rel="noopener" icon={<ExternalLink size={18} aria-hidden />}>Buka halaman roda<span className="sr-only"> (tab baru)</span></ConsoleButtonLink>
+        {tab === "pengaturan" && <ConsoleButton variant="primary" disabled={locked || !changed} onClick={() => { void send({ method: "PUT", body: draft }); }}>{busy ? "Menyimpan…" : "Simpan"}</ConsoleButton>}
+      </>} />
+    {!state.migrated && <Notice tone="warning">Christmas Tree Lighting menunggu tabel pw_settings (migrasi 202611120001).</Notice>}
+    {state.stale && <Notice tone="warning">Ada lokasi yang dihapus setelah diacak. Acak ulang supaya semua orang punya lokasi.</Notice>}
+    <div aria-live="polite">{message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</Notice>}</div>
+    {changed && !message && <p className={css.unsaved}>Ada perubahan yang belum disimpan.</p>}
+
+    <div className={css.tabs} role="tablist" aria-label="Bagian">
+      <button type="button" role="tab" aria-selected={tab === "pengaturan"} onClick={() => setTab("pengaturan")}>Pengaturan</button>
+      <button type="button" role="tab" aria-selected={tab === "kelompok"} onClick={() => setTab("kelompok")}>Kelompok <span>{drawn ? (state.setup.revealed ? "dibuka" : "diacak") : "belum"}</span></button>
+    </div>
+
+    {tab === "pengaturan" && <div className={css.grid}>
+      <section className={css.panel} aria-labelledby="pohon-lokasi">
+        <h2 id="pohon-lokasi" className={css.h}>Lokasi dekorasi <span className={css.count}>{draft.spots.length}/{MAX_SPOTS}</span></h2>
+        <p className={css.hint}>Setiap lokasi mendapat satu simbol di roda. Kapasitas menentukan besar kelompoknya.</p>
+        <ul className={css.spots}>{draft.spots.map((spot, index) => <li key={spot.id}>
+          <span className={css.symbol} style={{ background: PLATES[index].color }} title={PLATES[index].name}><Cookie kind={PLATES[index].cookie} size={30} /></span>
+          <label className={css.field}><span>{PLATES[index].name}</span><input className="input" value={spot.name} placeholder="Nama lokasi" disabled={locked} onChange={event => setSpot(index, { name: event.target.value })} /></label>
+          <label className={css.small}><span>Kapasitas</span><input className="input" type="number" min={1} max={200} value={spot.capacity || ""} disabled={locked} onChange={event => setSpot(index, { capacity: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
+          <label className={css.front}><input type="checkbox" checked={spot.front} disabled={locked} onChange={event => setSpot(index, { front: event.target.checked })} />Depan</label>
+          <ConsoleButton className={css.danger} icon={<Trash2 size={16} aria-hidden />} disabled={locked} aria-label={`Hapus ${spot.name || "lokasi"}`} onClick={() => update(current => ({ ...current, spots: current.spots.filter((_, at) => at !== index) }))}>Hapus</ConsoleButton>
+        </li>)}</ul>
+        <button type="button" className={css.add} disabled={locked || draft.spots.length >= MAX_SPOTS}
+          onClick={() => update(current => ({ ...current, spots: [...current.spots, { id: spotId(`lokasi ${current.spots.length + 1}`, current.spots.map(spot => spot.id)), name: "", capacity: 6, front: false }] }))}><Plus aria-hidden />Tambah lokasi</button>
+      </section>
+
+      <div className="stack">
+        <section className={css.panel} aria-labelledby="pohon-sesi">
+          <h2 id="pohon-sesi" className={css.h}>Sesi</h2>
+          <p className={css.hint}>Kartu sesi ini di Beranda dan Agenda membuka halaman roda untuk peserta yang ikut diacak.</p>
+          {draft.sessionIds.length > 0 && <ul className={css.list}>{draft.sessionIds.map(id => {
+            const session = state.sessions.find(item => item.id === id);
+            return <li key={id}><CalendarDays aria-hidden /><span><strong>{session?.title ?? "Sesi tidak ditemukan"}</strong><small>{session ? when(session.startsAt) : "Mungkin sudah dihapus"}</small></span>
+              <ConsoleButton className={css.danger} disabled={locked} onClick={() => update(current => ({ ...current, sessionIds: current.sessionIds.filter(item => item !== id) }))}>Lepas</ConsoleButton></li>;
+          })}</ul>}
+          <label className={css.search}><span className="sr-only">Cari sesi</span><Search aria-hidden />
+            <input className="input" type="search" value={query} placeholder="Cari judul sesi" disabled={locked || draft.sessionIds.length >= 5} onChange={event => setQuery(event.target.value)} /></label>
+          {found.length > 0 && <ul className={css.list}>{found.map(item => <li key={item.id}>
+            <button type="button" className={css.pick} disabled={locked} onClick={() => { update(current => ({ ...current, sessionIds: [...current.sessionIds, item.id] })); setQuery(""); }}>
+              <CalendarDays aria-hidden /><span><strong>{item.title}</strong><small>{when(item.startsAt)}{item.status === "draf" ? " · draf" : ""}</small></span><em>Pilih</em>
+            </button></li>)}</ul>}
+        </section>
+
+        <section className={css.panel} aria-labelledby="pohon-peserta">
+          <h2 id="pohon-peserta" className={css.h}>Peserta</h2>
+          <p className={css.summary}><strong>{state.pool.total} orang ikut</strong> · {state.pool.men} cowok · {state.pool.women} cewek{state.pool.unknown ? ` · ${state.pool.unknown} belum diisi` : ""} · {state.pool.excluded} tidak ikut</p>
+          <p className={css.hint}>Yang dicentang tidak ikut diacak. Jumlah di atas mengikuti pengaturan yang sudah disimpan.</p>
+          <div className={css.checks}>
+            <span className={css.checkTitle}>Kategori</span>
+            {state.categories.map(category => <label key={category}><input type="checkbox" checked={draft.rules.excludeCategories.includes(category)} disabled={locked}
+              onChange={() => update(current => ({ ...current, rules: { ...current.rules, excludeCategories: toggle(current.rules.excludeCategories, category) } }))} />{CATEGORY_LABEL[category] ?? category}</label>)}
+          </div>
+          <div className={css.checks}>
+            <span className={css.checkTitle}>Business unit</span>
+            {state.units.map(unit => <label key={unit}><input type="checkbox" checked={draft.rules.excludeUnits.includes(unit)} disabled={locked}
+              onChange={() => update(current => ({ ...current, rules: { ...current.rules, excludeUnits: toggle(current.rules.excludeUnits, unit) } }))} />{unit}</label>)}
+          </div>
+        </section>
+      </div>
+    </div>}
+
+    {tab === "kelompok" && <section className={css.panel} aria-labelledby="pohon-kelompok">
+      <div className={css.status}>
+        <div>
+          <h2 id="pohon-kelompok" className={css.h}>{!drawn ? "Belum diacak" : state.setup.revealed ? "Lokasi sudah dibuka" : "Sudah diacak, lokasi masih tertutup"}</h2>
+          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak.</p>
+        </div>
+        <div className={css.actions}>
+          <ConsoleButton icon={<Shuffle size={18} aria-hidden />} disabled={locked || state.setup.spots.length < 2} onClick={() => { void draw(); }}>{drawn ? "Acak ulang" : "Acak kelompok"}</ConsoleButton>
+          {drawn && (state.setup.revealed
+            ? <ConsoleButton icon={<Lock size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(false); }}>Tutup lokasi</ConsoleButton>
+            : <ConsoleButton variant="primary" icon={<Unlock size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(true); }}>Buka lokasi</ConsoleButton>)}
+        </div>
+      </div>
+      {drawn && <table className={css.table}>
+        <thead><tr><th scope="col">Simbol dan lokasi</th><th scope="col">Orang</th><th scope="col">Cowok</th><th scope="col">Cewek</th></tr></thead>
+        <tbody>{state.setup.spots.map((spot, index) => {
+          const stat = state.stats.find(item => item.spotId === spot.id);
+          return <tr key={spot.id}>
+            <td><span className={css.cell}><span className={css.symbol} style={{ background: PLATES[index].color }}><Cookie kind={PLATES[index].cookie} size={26} /></span><span><strong>{spot.name}</strong><small>{PLATES[index].name}{spot.front ? " · depan" : ""}</small></span></span></td>
+            <td data-label="Orang">{stat?.size ?? 0}</td><td data-label="Cowok">{stat?.men ?? 0}</td><td data-label="Cewek">{stat?.women ?? 0}{stat?.unknown ? ` (+${stat.unknown})` : ""}</td>
+          </tr>;
+        })}</tbody>
+      </table>}
+      <p className={css.hint}>Untuk TV: buka alamat TV dari <a href={wamAdminPath.tv}>TV Announcement</a> lalu tambahkan <code>/pohon-natal</code>, misalnya <code>/tv/lobi/pohon-natal</code>.</p>
+    </section>}
+    {confirmDialog}
+  </div>;
+}

@@ -1,0 +1,209 @@
+import { z } from "zod";
+/*
+ * Christmas Tree Lighting (prototype, 3 Des 2026): everyone opens the session and spins a wheel of
+ * Christmas symbols (Kue Jahe, Permen Tongkat, Lonceng, Pohon Natal…). The wheel looks like a draw,
+ * but where it stops was decided beforehand: each symbol (and its colour) is a decoration spot, and
+ * the panitia's draw put each person on one. ("Plate" in the code: one symbol with its colour.)
+ * Spots at the front get mostly men (about two thirds), the others a fair mix. DW (category) and
+ * Takshaka (business unit TEE) are left out unless the panitia change that.
+ */
+
+export type CookieKind = "jahe" | "bintang" | "pohon" | "tongkat" | "salju" | "lonceng" | "kaus" | "karangan";
+/** `ink`: the text colour that reads on the plate's colour (white, or near black on gold and orange). */
+export type Plate = { cookie: CookieKind; name: string; color: string; colorName: string; ink: string };
+
+/** The symbols, each with a colour of its own, in the order spots get them. */
+export const PLATES: Plate[] = [
+  { cookie: "jahe", name: "Kue Jahe", color: "#d7263d", colorName: "merah", ink: "#fff" },
+  { cookie: "pohon", name: "Pohon Natal", color: "#1f8a5a", colorName: "hijau", ink: "#fff" },
+  { cookie: "bintang", name: "Bintang", color: "#d4a72c", colorName: "emas", ink: "#2a1d02" },
+  { cookie: "salju", name: "Kepingan Salju", color: "#2f7fc1", colorName: "biru", ink: "#fff" },
+  { cookie: "tongkat", name: "Permen Tongkat", color: "#d9568f", colorName: "merah muda", ink: "#fff" },
+  { cookie: "lonceng", name: "Lonceng", color: "#e07a24", colorName: "oranye", ink: "#2a1602" },
+  { cookie: "kaus", name: "Kaus Kaki", color: "#7c4dbd", colorName: "ungu", ink: "#fff" },
+  { cookie: "karangan", name: "Karangan Bunga", color: "#1a9a9a", colorName: "toska", ink: "#fff" },
+];
+export const MAX_SPOTS = PLATES.length;
+
+/** A decoration spot, set by the panitia: where it is, how many it holds, whether it is at the front. */
+export type Spot = { id: string; name: string; capacity: number; front: boolean };
+export type Gender = "L" | "P" | "";
+export type DrawPerson = { id: string; gender: Gender; category?: string; units?: string[] };
+export type DrawRules = { excludeCategories: string[]; excludeUnits: string[] };
+export const DEFAULT_RULES: DrawRules = { excludeCategories: ["dw"], excludeUnits: ["TEE"] };
+
+/** Who takes part: everyone active except the categories and business units left out. */
+export function drawPool<T extends DrawPerson>(people: T[], rules: DrawRules = DEFAULT_RULES): T[] {
+  const categories = new Set(rules.excludeCategories.map(item => item.toLowerCase()));
+  const units = new Set(rules.excludeUnits.map(item => item.toUpperCase()));
+  return people.filter(person => !categories.has((person.category ?? "").toLowerCase()) && !(person.units ?? []).some(unit => units.has(unit.toUpperCase())));
+}
+
+/** A small seeded generator, so a draw can be repeated exactly from its seed. */
+function random(seed: number) {
+  let state = seed >>> 0 || 1;
+  return () => { state = (state + 0x6d2b79f5) >>> 0; let t = state; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function shuffle<T>(items: T[], next: () => number): T[] {
+  const list = [...items];
+  for (let i = list.length - 1; i > 0; i -= 1) { const j = Math.floor(next() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list;
+}
+
+/** Whole sizes that add up to `total`, in proportion to each spot's capacity (largest remainder). */
+export function spotSizes(spots: Spot[], total: number): number[] {
+  const capacity = spots.reduce((sum, spot) => sum + Math.max(0, spot.capacity), 0);
+  if (!spots.length) return [];
+  if (capacity <= 0) return spots.map((_, index) => Math.floor(total / spots.length) + (index < total % spots.length ? 1 : 0));
+  const exact = spots.map(spot => (Math.max(0, spot.capacity) / capacity) * total);
+  const sizes = exact.map(Math.floor);
+  let left = total - sizes.reduce((sum, size) => sum + size, 0);
+  const order = exact.map((value, index) => ({ index, rest: value - Math.floor(value) })).sort((a, b) => b.rest - a.rest || a.index - b.index);
+  for (const { index } of order) { if (left <= 0) break; sizes[index] += 1; left -= 1; }
+  return sizes;
+}
+
+export const FRONT_MEN_SHARE = 2 / 3;
+export type DrawResult = { spotOf: Record<string, string>; stats: { spotId: string; size: number; men: number; women: number; unknown: number }[] };
+
+/**
+ * The draw: shuffle with the seed, size each spot by its capacity, give each front spot about two
+ * thirds men (as many as there are), then fill the other spots with the rest, men and women dealt
+ * in turn so each gets a fair mix. People whose gender is not set fill whatever is left.
+ */
+export function drawGroups(people: DrawPerson[], spots: Spot[], seed: number): DrawResult {
+  const next = random(seed);
+  const pile = { L: shuffle(people.filter(person => person.gender === "L"), next), P: shuffle(people.filter(person => person.gender === "P"), next), "": shuffle(people.filter(person => person.gender === ""), next) };
+  const sizes = spotSizes(spots, people.length);
+  const members: DrawPerson[][] = spots.map(() => []);
+  const take = (kind: Gender) => pile[kind].shift();
+  // Front spots first: two thirds men, the rest women, then anyone left.
+  spots.forEach((spot, index) => {
+    if (!spot.front) return;
+    const men = Math.min(Math.round(sizes[index] * FRONT_MEN_SHARE), pile.L.length);
+    for (let i = 0; i < men; i += 1) members[index].push(take("L")!);
+  });
+  spots.forEach((spot, index) => {
+    if (!spot.front) return;
+    while (members[index].length < sizes[index]) { const person = take("P") ?? take("") ?? take("L"); if (!person) break; members[index].push(person); }
+  });
+  // The other spots: deal men and women in turn, in proportion to what is left.
+  const back = spots.map((spot, index) => index).filter(index => !spots[index].front);
+  const remaining = () => pile.L.length + pile.P.length + pile[""].length;
+  while (remaining() > 0 && back.some(index => members[index].length < sizes[index])) {
+    for (const index of back) {
+      if (members[index].length >= sizes[index]) continue;
+      const menNow = members[index].filter(person => person.gender === "L").length;
+      const share = pile.L.length / Math.max(1, pile.L.length + pile.P.length);
+      const wantMan = menNow < Math.round((members[index].length + 1) * share);
+      const person = (wantMan ? take("L") ?? take("P") : take("P") ?? take("L")) ?? take("");
+      if (person) members[index].push(person);
+    }
+  }
+  // Anyone still left (spots smaller than the people): the spots with the fewest.
+  for (const kind of ["L", "P", ""] as Gender[]) while (pile[kind].length) { const smallest = members.reduce((best, list, index) => (list.length < members[best].length ? index : best), 0); members[smallest].push(take(kind)!); }
+  const spotOf: Record<string, string> = {};
+  members.forEach((list, index) => list.forEach(person => { spotOf[person.id] = spots[index].id; }));
+  return {
+    spotOf,
+    stats: spots.map((spot, index) => ({ spotId: spot.id, size: members[index].length, men: members[index].filter(person => person.gender === "L").length, women: members[index].filter(person => person.gender === "P").length, unknown: members[index].filter(person => person.gender === "").length })),
+  };
+}
+
+/**
+ * Where the wheel stops for one plate: the turn (degrees, clockwise) that brings the plate's
+ * middle under the pointer at the top, after a few full turns.
+ */
+export function stopAngle(plateIndex: number, plates: number, turns = 6, nudge = 0): number {
+  const slice = 360 / plates;
+  return turns * 360 + (360 - (plateIndex * slice + slice / 2)) + nudge * slice * 0.3;
+}
+
+/**
+ * The TV's card width (in --u, 1 % of the screen's shorter side) so every group fits one landscape
+ * screen without scrolling: the largest group's cards, in rows, under each plate's heading.
+ */
+export function boardCardSize(groups: number, largest: number, wide = 177.8): { cols: number; card: number } {
+  const cols = Math.min(4, Math.max(1, Math.ceil(groups / 2)));
+  const rows = Math.max(1, Math.ceil(groups / cols));
+  const panelWidth = (wide - 10 - (cols - 1) * 2.4) / cols - 4;
+  const panelHeight = (100 - 10 - 12 - (rows - 1) * 2.4) / rows - 10 - 4;
+  for (let card = 10; card >= 3.5; card -= 0.25) {
+    const perRow = Math.max(1, Math.floor((panelWidth + 1.2) / (card + 1.2)));
+    const lines = Math.ceil(Math.max(1, largest) / perRow);
+    if (lines * (card * 4 / 3 + 3 + 1.2) <= panelHeight) return { cols, card };
+  }
+  return { cols, card: 3.5 };
+}
+
+/**
+ * The largest card (px) whose rows hold `count` cards in a box of `width` × `height` px: cards
+ * `ratio` times as tall as wide (a round avatar: 1), a name line under each, `gap` between. Measured on the TV itself, so the cards fill the room.
+ */
+export function fitCards(count: number, width: number, height: number, gap: number, nameLine: number, ratio = 4 / 3): number {
+  for (let card = Math.floor(Math.min(width, height)); card >= 24; card -= 1) {
+    const perRow = Math.max(1, Math.floor((width + gap) / (card + gap)));
+    const lines = Math.ceil(Math.max(1, count) / perRow);
+    if (lines * (card * ratio + nameLine + gap) - gap <= height) return card;
+  }
+  return 24;
+}
+
+/* ---- Storage (Admin Pra WAM → Christmas Tree Lighting): two rows of pw_settings, no migration ---- */
+
+export const TREE_SETUP_KEY = "pohon_setup";
+export const TREE_DRAW_KEY = "pohon_hasil";
+
+/** The panitia's setup: the sessions that open the wheel, the spots, who is left out, and whether the spots are open. */
+export type TreeSetup = { sessionIds: string[]; spots: Spot[]; rules: DrawRules; revealed: boolean; revealedAt: string | null };
+export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: [], rules: DEFAULT_RULES, revealed: false, revealedAt: null };
+/** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
+export type TreeDraw = { seed: number; drawnAt: string; spotOf: Record<string, string> };
+
+const spotSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]{1,40}$/, "Kode lokasi tidak dikenal."),
+  name: z.string().trim().min(1, "Isi nama lokasi.").max(60, "Nama lokasi paling panjang 60 huruf."),
+  capacity: z.number().int("Kapasitas harus bilangan bulat.").min(1, "Kapasitas paling sedikit 1.").max(200, "Kapasitas paling banyak 200."),
+  front: z.boolean(),
+});
+/** What the panitia may save: 2 to 8 spots with distinct names, at most 5 sessions. */
+export const treeSetupSchema = z.object({
+  sessionIds: z.array(z.string().uuid("Sesi tidak dikenal.")).max(5, "Paling banyak 5 sesi."),
+  spots: z.array(spotSchema).max(MAX_SPOTS, `Paling banyak ${MAX_SPOTS} lokasi.`),
+  rules: z.object({
+    excludeCategories: z.array(z.string().trim().min(1).max(20)).max(10),
+    excludeUnits: z.array(z.string().trim().min(1).max(20)).max(20),
+  }),
+}).superRefine((setup, ctx) => {
+  const names = setup.spots.map(spot => spot.name.trim().toLowerCase());
+  if (new Set(names).size !== names.length) ctx.addIssue({ code: "custom", path: ["spots"], message: "Ada nama lokasi yang sama." });
+  const ids = setup.spots.map(spot => spot.id);
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", path: ["spots"], message: "Ada kode lokasi yang sama." });
+});
+
+/** A stored setup, or the empty one when there is none or it cannot be read. */
+export function asTreeSetup(value: unknown): TreeSetup {
+  if (!value || typeof value !== "object") return EMPTY_TREE;
+  const raw = value as Record<string, unknown>;
+  const parsed = treeSetupSchema.safeParse({ sessionIds: raw.sessionIds ?? [], spots: raw.spots ?? [], rules: raw.rules ?? DEFAULT_RULES });
+  if (!parsed.success) return EMPTY_TREE;
+  return { ...parsed.data, revealed: raw.revealed === true, revealedAt: typeof raw.revealedAt === "string" ? raw.revealedAt : null };
+}
+
+/** A stored draw, or null. */
+export function asTreeDraw(value: unknown): TreeDraw | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.seed !== "number" || typeof raw.drawnAt !== "string" || !raw.spotOf || typeof raw.spotOf !== "object") return null;
+  const spotOf: Record<string, string> = {};
+  for (const [id, spot] of Object.entries(raw.spotOf as Record<string, unknown>)) if (typeof spot === "string") spotOf[id] = spot;
+  return { seed: raw.seed, drawnAt: raw.drawnAt, spotOf };
+}
+
+/** A new spot's code from its name ("Lobi depan" → "lobi-depan"), unique among the others. */
+export function spotId(name: string, taken: string[]): string {
+  const base = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "lokasi";
+  let id = base;
+  for (let n = 2; taken.includes(id); n += 1) id = `${base}-${n}`;
+  return id;
+}

@@ -1,0 +1,30 @@
+import { notFound } from "next/navigation";
+import { ConsoleShell } from "@/components/console";
+import { PraWamTree } from "@/components/admin/wam/PraWamTree";
+import { DEFAULT_RULES } from "@/lib/pra-wam/tree-lighting";
+import admin from "@/components/admin/admin.module.css";
+
+export const dynamic = "force-dynamic";
+
+/* Layout check for Admin Pra WAM → Christmas Tree Lighting with made-up data, without signing in (?acak=1 after a draw). Buttons call the real API, which refuses without a session. */
+export default async function DevTreeAdminPage({ searchParams }: { searchParams: Promise<{ acak?: string }> }) {
+  if (process.env.NODE_ENV === "production") notFound();
+  const drawn = !!(await searchParams).acak;
+  const spots = [
+    { id: "lobi", name: "Lobi depan", capacity: 8, front: true }, { id: "teras", name: "Teras depan", capacity: 8, front: true },
+    { id: "vasuki", name: "Ruang Vasuki", capacity: 7, front: false }, { id: "pantry", name: "Pantry lantai 2", capacity: 7, front: false },
+    { id: "tangga", name: "Tangga utama", capacity: 6, front: false }, { id: "antareja", name: "Ruang Antareja", capacity: 6, front: false },
+  ];
+  const sizes = [[7, 5, 2], [7, 5, 2], [6, 3, 3], [6, 3, 3], [6, 3, 3], [6, 2, 4]];
+  return <ConsoleShell theme="admin" area="Admin Pra WAM" storageKey="dev-pohon" className={admin.shell} person={{ name: "Panitia Contoh", sub: "Werkudara" }}
+    groups={[{ label: "Untuk peserta", items: [{ key: "pohon", label: "Christmas Tree Lighting", href: "/dev-preview/admin-pohon" }] }]} current="pohon" pageTitle="Christmas Tree Lighting">
+    <PraWamTree initial={{
+      setup: { sessionIds: ["00000000-0000-4000-8000-000000000601"], spots, rules: DEFAULT_RULES, revealed: false, revealedAt: null },
+      migrated: true, drawnAt: drawn ? "2026-12-03T09:00:00Z" : null,
+      pool: { total: 38, men: 19, women: 19, unknown: 0, excluded: 6 },
+      stats: drawn ? spots.map((spot, index) => ({ spotId: spot.id, size: sizes[index][0], men: sizes[index][1], women: sizes[index][2], unknown: 0 })) : [],
+      stale: false, units: ["MRP", "NMU", "TEE", "WNN", "WNS"], categories: ["dw", "intern", "karyawan"],
+      sessions: [{ id: "00000000-0000-4000-8000-000000000601", title: "Christmas Tree Lighting (contoh)", startsAt: "2026-12-19T09:00:00Z", status: "terbit" }],
+    }} crumbs={[{ label: "Admin Pra WAM" }, { label: "Untuk peserta" }]} title="Christmas Tree Lighting" />
+  </ConsoleShell>;
+}
