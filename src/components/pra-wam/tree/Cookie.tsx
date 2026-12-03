@@ -50,6 +50,19 @@ const SHAPES: Record<CookieKind, React.ReactNode> = {
     <path d="M24 26h16M23.4 33h16" stroke={ICING} strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2 3" />
     <path d="M45 46.5c3 0 5.5 2.6 4.3 5.6" stroke={ICING} strokeWidth="1.8" strokeLinecap="round" fill="none" />
   </g>,
+  boneka: <g>
+    <circle cx="32" cy="45" r="14.5" fill="#fff" stroke="#9db6cc" strokeWidth="1.6" />
+    <circle cx="32" cy="24" r="10.5" fill="#fff" stroke="#9db6cc" strokeWidth="1.6" />
+    <path d="M22.5 31.5c6 3 13 3 19 0l1.5 3.2c-7 3.4-15 3.4-22 0Z" fill="#d7263d" />
+    <path d="M40 33.5l4 9-4.6 1-2.4-8.4Z" fill="#b81d31" />
+    <rect x="23" y="11.5" width="18" height="3.2" rx="1.6" fill="#22304a" />
+    <rect x="26" y="2.5" width="12" height="10" rx="1.5" fill="#22304a" />
+    <rect x="26" y="9" width="12" height="2.2" fill="#d7263d" />
+    <circle cx="28.4" cy="22" r="1.5" fill="#22304a" /><circle cx="35.6" cy="22" r="1.5" fill="#22304a" />
+    <path d="M32 24.6l7.5 2-7.5 1.6Z" fill="#f08a24" />
+    <circle cx="32" cy="41" r="1.6" fill="#22304a" /><circle cx="32" cy="47" r="1.6" fill="#22304a" /><circle cx="32" cy="53" r="1.6" fill="#22304a" />
+    <path d="M18 40l-8-5m2.6 1.6-3-.2m3 .2-1 2.8M46 40l8-5m-2.6 1.6 3-.2m-3 .2 1 2.8" stroke="#6b4226" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+  </g>,
   karangan: <g>
     <circle cx="32" cy="34" r="18" stroke="#2f8f57" strokeWidth="11" fill="none" />
     <circle cx="32" cy="34" r="18" stroke={ICING} strokeWidth="1.4" strokeDasharray="3 5" fill="none" />

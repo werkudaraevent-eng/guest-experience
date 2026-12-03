@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { notFound } from "next/navigation";
 import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 import { TreeBoard, TreeLighting } from "@/components/pra-wam/tree/TreeLighting";
-import { drawGroups, drawPool, PLATES, type DrawPerson, type Spot } from "@/lib/pra-wam/tree-lighting";
+import { DEFAULT_SPOTS, drawGroups, drawPool, PLATES, type DrawPerson, type Spot } from "@/lib/pra-wam/tree-lighting";
 import base from "@/components/pra-wam/pra-wam.module.css";
 
 export const dynamic = "force-dynamic";
@@ -13,14 +13,8 @@ export const dynamic = "force-dynamic";
  * session page on a phone (?layar=hp, the default) and the office TV (?layar=tv); ?buka=1 after the
  * panitia open the spots; ?tema=terang for light. The draw is the real one (tree-lighting.ts).
  */
-const SPOTS: Spot[] = [
-  { id: "lobi", name: "Lobi depan", capacity: 8, front: true },
-  { id: "teras", name: "Teras depan", capacity: 8, front: true },
-  { id: "vasuki", name: "Ruang Vasuki", capacity: 7, front: false },
-  { id: "pantry", name: "Pantry lantai 2", capacity: 7, front: false },
-  { id: "tangga", name: "Tangga utama", capacity: 6, front: false },
-  { id: "antareja", name: "Ruang Antareja", capacity: 6, front: false },
-];
+// The panitia's six spots (the same start as Admin Pra WAM).
+const SPOTS: Spot[] = DEFAULT_SPOTS;
 const NAMES = ["Rani", "Bima", "Dewi", "Fajar", "Sari", "Tono", "Lina", "Agus", "Maya", "Rudi", "Nita", "Hadi", "Wulan", "Eko", "Putri", "Yoga", "Intan", "Dimas", "Ayu", "Bayu", "Citra", "Gilang", "Rina", "Joko", "Tari", "Andi", "Vina", "Reza", "Mega", "Fikri", "Laras", "Ilham", "Dina", "Rizky", "Sinta", "Galih", "Nadia", "Hendra", "Okta", "Bagas"];
 const FEMALE = new Set(["Rani", "Dewi", "Sari", "Lina", "Maya", "Nita", "Wulan", "Putri", "Intan", "Ayu", "Citra", "Rina", "Tari", "Vina", "Mega", "Laras", "Dina", "Sinta", "Nadia", "Okta"]);
 const PEOPLE: (DrawPerson & { name: string })[] = NAMES.map((name, index) => ({

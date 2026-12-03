@@ -8,17 +8,20 @@ import { z } from "zod";
  * Takshaka (business unit TEE) are left out unless the panitia change that.
  */
 
-export type CookieKind = "jahe" | "bintang" | "pohon" | "tongkat" | "salju" | "lonceng" | "kaus" | "karangan";
+export type CookieKind = "jahe" | "bintang" | "pohon" | "tongkat" | "salju" | "lonceng" | "kaus" | "karangan" | "boneka";
 /** `ink`: the text colour that reads on the plate's colour (white, or near black on gold and orange). */
 export type Plate = { cookie: CookieKind; name: string; color: string; colorName: string; ink: string };
 
-/** The symbols, each with a colour of its own, in the order spots get them. */
+/**
+ * The symbols, each with a colour of its own, in the order spots get them (3 Des 2026: Permen Tongkat
+ * second and Pohon Natal fifth, so the spot with the tree, the fifth, gets it; Manusia Salju instead of Bintang).
+ */
 export const PLATES: Plate[] = [
   { cookie: "jahe", name: "Kue Jahe", color: "#d7263d", colorName: "merah", ink: "#fff" },
-  { cookie: "pohon", name: "Pohon Natal", color: "#1f8a5a", colorName: "hijau", ink: "#fff" },
-  { cookie: "bintang", name: "Bintang", color: "#d4a72c", colorName: "emas", ink: "#2a1d02" },
-  { cookie: "salju", name: "Kepingan Salju", color: "#2f7fc1", colorName: "biru", ink: "#fff" },
   { cookie: "tongkat", name: "Permen Tongkat", color: "#d9568f", colorName: "merah muda", ink: "#fff" },
+  { cookie: "boneka", name: "Manusia Salju", color: "#d4a72c", colorName: "emas", ink: "#2a1d02" },
+  { cookie: "salju", name: "Kepingan Salju", color: "#2f7fc1", colorName: "biru", ink: "#fff" },
+  { cookie: "pohon", name: "Pohon Natal", color: "#1f8a5a", colorName: "hijau", ink: "#fff" },
   { cookie: "lonceng", name: "Lonceng", color: "#e07a24", colorName: "oranye", ink: "#2a1602" },
   { cookie: "kaus", name: "Kaus Kaki", color: "#7c4dbd", colorName: "ungu", ink: "#fff" },
   { cookie: "karangan", name: "Karangan Bunga", color: "#1a9a9a", colorName: "toska", ink: "#fff" },
