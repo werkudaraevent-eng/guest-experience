@@ -1,67 +1,72 @@
-/* Christmas Tree Lighting (prototype, 3 Des 2026): the wheel page and the TV board. --pw-* tokens, plus the plates' own colours. */
-.page, .board { --tree-rim: #0e3561; --tree-pointer: #d7263d; --xmas-paper: var(--pw-surface); --xmas-gold: #d4a72c; }
 /*
- * The session as a page of its own (no app menus): a Christmas night, lit. A string of lights
- * along the top, two lit trees at the foot (behind the content), a back button at the top left.
+ * Christmas Tree Lighting: the wheel page and the TV board (3 Des 2026: calmer and warmer). Always a
+ * Christmas night, in the light theme too: deep evergreen and midnight, warm gold lights, symbols as
+ * gold-rimmed ornaments in deep tones. Little moves: the string of lights glows softly, the wheel
+ * spins, the result rises, the people fade in at the announcement.
  */
-.stage { position: relative; isolation: isolate; min-height: 100dvh; overflow: hidden; padding: 64px 16px calc(32px + env(safe-area-inset-bottom, 0px)); background: radial-gradient(90% 60% at 50% 38%, color-mix(in srgb, #f2c94c 14%, transparent), transparent 70%), var(--pw-app) var(--pw-stars); color: var(--pw-text); }
-.back { position: absolute; z-index: 3; top: calc(14px + env(safe-area-inset-top, 0px)); left: 14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--pw-glass-fill); border: 1px solid var(--pw-glass-line); color: var(--pw-text); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.stage, .board {
+  --tree-gold: #c9a25a; --tree-gold-hi: #e9c98a; --tree-rim: #0c1713; --tree-pointer: var(--tree-gold);
+  --xmas-paper: #10201b; --xmas-line: rgba(201, 162, 90, .42);
+  --pw-text: #f4ead6; --pw-muted: #b9b09d; --pw-surface: var(--xmas-paper);
+  --night: radial-gradient(70% 45% at 50% 34%, rgba(233, 201, 138, .09), transparent 70%), radial-gradient(120% 55% at 50% 112%, rgba(242, 179, 91, .14), transparent 62%), linear-gradient(180deg, #0a1424 0%, #07110d 100%);
+}
+/*
+ * The session as a page of its own (no app menus): a string of warm lights along the top, two dark
+ * pines with lights at the foot (behind the content), a back button at the top left.
+ */
+.stage { position: relative; isolation: isolate; min-height: 100dvh; overflow: hidden; padding: 64px 16px calc(32px + env(safe-area-inset-bottom, 0px)); background: var(--night); color: var(--pw-text); }
+.back { position: absolute; z-index: 3; top: calc(14px + env(safe-area-inset-top, 0px)); left: 14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(16, 32, 27, .7); border: 1px solid var(--xmas-line); color: var(--pw-text); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .back svg { width: 22px; height: 22px; }
-.back:focus-visible { outline: 3px solid var(--pw-primary); outline-offset: 2px; }
-.garland { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 56px; pointer-events: none; }
-.bulb { filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor); animation: glow 1.4s ease-in-out infinite alternate; }
-@keyframes glow { from { opacity: .45; } to { opacity: 1; } }
-.treeLeft, .treeRight { position: absolute; z-index: -1; bottom: -6px; width: min(36vw, 170px); height: auto; pointer-events: none; filter: drop-shadow(0 0 18px rgba(242, 201, 76, .25)); }
-.treeLeft { left: -18px; }
-.treeRight { right: -18px; transform: scaleX(-1); }
-.star { filter: drop-shadow(0 0 6px #f2c94c); animation: glow 2s ease-in-out infinite alternate; }
-.wheelIcon { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.back:focus-visible { outline: 3px solid var(--tree-gold-hi); outline-offset: 2px; }
+.garland { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 48px; pointer-events: none; }
+.bulb { fill: var(--tree-gold-hi); filter: drop-shadow(0 0 1.5px #ffd9a0) drop-shadow(0 0 4px rgba(255, 190, 110, .55)); animation: breathe 5s ease-in-out infinite alternate; }
+.bulb[data-warm] { fill: #fff3dc; }
+@keyframes breathe { from { opacity: .62; } to { opacity: 1; } }
+.treeLeft, .treeRight { position: absolute; z-index: -1; bottom: -6px; width: min(34vw, 160px); height: auto; pointer-events: none; filter: drop-shadow(0 0 22px rgba(242, 179, 91, .18)); }
+.treeLeft { left: -20px; }
+.treeRight { right: -20px; transform: scaleX(-1); }
+.treeLight { fill: #ffd9a0; filter: drop-shadow(0 0 2.5px rgba(255, 200, 120, .9)); }
+.treeLight[data-warm] { fill: #fff3dc; }
+.star { filter: drop-shadow(0 0 6px rgba(233, 201, 138, .8)); }
 .page { position: relative; z-index: 2; display: grid; justify-items: center; gap: 18px; max-width: 30rem; margin: 0 auto; text-align: center; }
 .head { display: grid; gap: 6px; justify-items: center; }
-.kicker { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--pw-primary-soft); color: var(--pw-primary); font: 600 13px/18px var(--pw-body); }
+.kicker { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--xmas-line); background: rgba(201, 162, 90, .1); color: var(--tree-gold-hi); font: 600 13px/18px var(--pw-body); letter-spacing: .02em; }
 .kicker svg { width: 16px; height: 16px; }
 .head h1 { margin: 0; font: 600 24px/30px var(--pw-display); color: var(--pw-text); }
 .head p { margin: 0; font: 400 15px/22px var(--pw-body); color: var(--pw-muted); }
 
 .wheelBox { position: relative; width: min(86vw, 340px); aspect-ratio: 1; }
-.wheel { display: block; width: 100%; height: 100%; transition: transform 5.2s cubic-bezier(.12, .67, .1, 1); filter: drop-shadow(0 18px 30px rgba(14, 53, 97, .35)); }
-.pointer { position: absolute; z-index: 2; top: -14px; left: 50%; width: 40px; height: 40px; transform: translateX(-50%); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .3)); }
-.bulbA { fill: #f2c94c; }
-.bulbB { fill: #fff; }
-.wheelBox[data-phase="spinning"] .bulbA { animation: twinkle .5s steps(2) infinite; }
-.wheelBox[data-phase="spinning"] .bulbB { animation: twinkle .5s steps(2) infinite reverse; }
-@keyframes twinkle { 50% { opacity: .35; } }
+.wheel { display: block; width: 100%; height: 100%; transition: transform 5.2s cubic-bezier(.12, .67, .1, 1); filter: drop-shadow(0 18px 36px rgba(0, 0, 0, .5)) drop-shadow(0 0 22px rgba(233, 201, 138, .12)); }
+.pointer { position: absolute; z-index: 2; top: -14px; left: 50%; width: 40px; height: 40px; transform: translateX(-50%); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); }
+.rimBulb { fill: #ffe2ad; filter: drop-shadow(0 0 2px rgba(255, 200, 120, .9)); }
 
-.spin { min-width: 200px; min-height: 56px; padding: 0 32px; border: 0; border-radius: 999px; background: var(--pw-primary); color: var(--pw-on-primary); font: 700 18px/24px var(--pw-body); cursor: pointer; box-shadow: var(--pw-shadow-fab); }
+.spin { min-width: 200px; min-height: 56px; padding: 0 32px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #e4c583, #b88d42); color: #1d1407; font: 700 18px/24px var(--pw-body); cursor: pointer; box-shadow: 0 10px 28px rgba(201, 162, 90, .22), inset 0 1px 0 rgba(255, 255, 255, .35); }
 .spin:disabled { opacity: .75; cursor: progress; }
-.spin:focus-visible { outline: 3px solid var(--pw-primary); outline-offset: 3px; }
+.spin:focus-visible { outline: 3px solid var(--tree-gold-hi); outline-offset: 3px; }
 
 /*
- * A Christmas card (the phone's result and each group on the TV): a band in the plate's colour with
- * a string of lights along its top, a sprig of holly and a snow cap along its foot, a gold rim, then
- * the card's paper. Text on the band uses the plate's own ink (white, or near black on gold and orange).
+ * A card (the phone's result and each group on the TV): the night card with a fine gold rim; at its
+ * top the plate's colour as a deep glow, a string of warm lights, and the symbol as an ornament.
  */
-.xmas { position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; border-radius: 22px; background: var(--xmas-paper); box-shadow: var(--pw-shadow-card), 0 0 0 2px var(--xmas-gold), inset 0 0 0 5px var(--xmas-paper), inset 0 0 0 6px color-mix(in srgb, var(--xmas-gold) 55%, transparent); }
-.band { position: relative; display: flex; align-items: center; gap: 12px; padding: 22px 16px 24px; background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, #fff 18%, transparent), transparent 55%), var(--plate); color: var(--ink); }
-.lights { position: absolute; top: 4px; left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; }
-.lights::before { content: ""; position: absolute; top: 2px; left: 0; right: 0; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 40%, transparent); }
-.lights i { position: relative; width: 7px; height: 10px; margin-top: 3px; border-radius: 50% 50% 45% 45%; background: #f2c94c; box-shadow: 0 0 6px #f2c94c; }
-.lights i:nth-child(3n + 2) { background: #fff; box-shadow: 0 0 6px #fff; }
-.lights i:nth-child(3n) { background: #7fd3ff; box-shadow: 0 0 6px #7fd3ff; }
-.holly { position: absolute; top: 14px; right: 10px; width: 40px; height: 30px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
-.cap { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 14px; }
-.bandPlate { flex: none; display: grid; place-items: center; width: 64px; height: 64px; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 3px 4px rgba(0, 0, 0, .35)); }
+.xmas { position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; border-radius: 20px; background: var(--xmas-paper); box-shadow: 0 0 0 1px var(--xmas-line), inset 0 0 0 4px var(--xmas-paper), inset 0 0 0 5px rgba(201, 162, 90, .14), 0 20px 40px rgba(0, 0, 0, .35); }
+.band { position: relative; display: flex; align-items: center; gap: 14px; padding: 22px 16px 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--plate) 52%, var(--xmas-paper)), color-mix(in srgb, var(--plate) 20%, var(--xmas-paper))); border-bottom: 1px solid rgba(201, 162, 90, .28); color: var(--pw-text); }
+.lights { position: absolute; top: 4px; left: 14px; right: 14px; display: flex; justify-content: space-between; pointer-events: none; }
+.lights::before { content: ""; position: absolute; top: 2px; left: 0; right: 0; height: 1px; background: rgba(233, 201, 138, .35); }
+.lights i { position: relative; width: 5px; height: 8px; margin-top: 2px; border-radius: 50% 50% 45% 45%; background: #ffe2ad; box-shadow: 0 0 6px rgba(255, 200, 120, .85); }
+.lights i:nth-child(3n + 2) { background: #fff3dc; }
+.bandPlate { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, #fff 14%, var(--plate)), var(--plate) 70%); color: var(--ink); --cut: var(--plate); box-shadow: 0 0 0 2px var(--tree-gold), 0 0 0 5px rgba(201, 162, 90, .16), 0 6px 14px rgba(0, 0, 0, .35); }
+.bandPlate svg { width: 64%; height: 64%; }
 .bandText { display: grid; gap: 2px; min-width: 0; text-align: left; }
-.bandText small { font: 600 12px/16px var(--pw-body); opacity: .85; }
+.bandText small { font: 600 12px/16px var(--pw-body); color: var(--tree-gold-hi); }
 .bandText strong { font: 700 20px/24px var(--pw-display); }
-.bandText span { font: 500 14px/18px var(--pw-body); opacity: .9; }
+.bandText span { font: 500 14px/18px var(--pw-body); color: var(--pw-muted); }
 .xmasBody { display: grid; gap: 10px; padding: 16px 18px 20px; text-align: left; }
 
-.result { width: 100%; animation: rise .45s ease both; }
+.result { width: 100%; animation: rise .6s cubic-bezier(.22, .61, .36, 1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 .wait { margin: 0; font: 400 15px/22px var(--pw-body); color: var(--pw-muted); }
-.spot { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--plate) 14%, var(--xmas-paper)); color: var(--pw-text); }
-.spot svg { flex: none; width: 24px; height: 24px; color: var(--plate); }
+.spot { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--plate) 22%, var(--xmas-paper)); border: 1px solid rgba(201, 162, 90, .25); color: var(--pw-text); }
+.spot svg { flex: none; width: 24px; height: 24px; color: var(--tree-gold-hi); }
 .spot span { display: grid; font: 500 13px/18px var(--pw-body); color: var(--pw-muted); }
 .spot strong { font: 700 20px/26px var(--pw-display); color: var(--pw-text); }
 .teamTitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font: 600 15px/20px var(--pw-body); color: var(--pw-text); }
@@ -69,28 +74,26 @@
 .team { --u: 4px; --card: 56px; display: flex; flex-wrap: wrap; gap: 14px 12px; padding-top: 10px; }
 
 /* The TV board: sized to the screen's shorter side (--u), like the rest of the TV. */
-.board { --u: 1vmin; position: fixed; inset: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(2.4 * var(--u)); padding: calc(4 * var(--u)) calc(5 * var(--u)); background: var(--pw-app) var(--pw-stars); color: var(--pw-text); font-family: var(--pw-body); }
+.board { --u: 1vmin; position: fixed; inset: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(2.4 * var(--u)); padding: calc(4 * var(--u)) calc(5 * var(--u)); background: var(--night); color: var(--pw-text); font-family: var(--pw-body); }
 .boardHead { display: flex; align-items: center; gap: calc(2 * var(--u)); }
 .boardHead .kicker { font-size: calc(2.2 * var(--u)); line-height: 1.3; padding: calc(.6 * var(--u)) calc(1.6 * var(--u)); }
 .boardHead .kicker svg { width: calc(2.4 * var(--u)); height: calc(2.4 * var(--u)); }
 .boardHead h1 { margin: 0; font: 600 calc(4.2 * var(--u))/1.15 var(--pw-display); }
 .boardGrid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(2.4 * var(--u)); height: 100%; min-height: 0; margin: 0; padding: 0; list-style: none; }
 .board .xmas { border-radius: calc(2.8 * var(--u)); min-height: 0; }
-.board .band { gap: calc(1.4 * var(--u)); padding: calc(2.4 * var(--u)) calc(1.8 * var(--u)) calc(2.6 * var(--u)); }
+.board .band { gap: calc(1.6 * var(--u)); padding: calc(2.4 * var(--u)) calc(1.8 * var(--u)) calc(2 * var(--u)); }
 .board .lights { top: calc(.5 * var(--u)); left: calc(1.6 * var(--u)); right: calc(1.6 * var(--u)); }
-.board .lights i { width: calc(1 * var(--u)); height: calc(1.4 * var(--u)); }
-.board .holly { top: calc(1.4 * var(--u)); right: calc(1.2 * var(--u)); width: calc(5 * var(--u)); height: calc(3.8 * var(--u)); }
-.board .cap { height: calc(1.8 * var(--u)); }
+.board .lights i { width: calc(.7 * var(--u)); height: calc(1.1 * var(--u)); }
 .board .bandPlate { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
-.board .bandPlate svg { width: 72%; height: 72%; }
-.board .bandText { padding-right: calc(5 * var(--u)); }
+.board .bandPlate svg { width: 62%; height: 62%; }
+.board .bandText { padding-right: calc(1 * var(--u)); }
 .board .bandText strong { font-size: calc(2.8 * var(--u)); line-height: 1.2; }
 .board .bandText span { font-size: calc(1.9 * var(--u)); line-height: 1.3; }
-.bandSpot { justify-self: start; margin-top: calc(.6 * var(--u)); display: inline-flex; align-items: center; gap: calc(.7 * var(--u)); padding: calc(.7 * var(--u)) calc(1.6 * var(--u)); border-radius: 999px; background: color-mix(in srgb, #fff 22%, transparent); color: var(--ink); font: 500 calc(2 * var(--u))/1.25 var(--pw-body); text-align: center; }
-.bandSpot[data-open] { background: #fff; color: #10223a; font-weight: 700; font-size: calc(2.6 * var(--u)); box-shadow: 0 calc(.4 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, .25); }
-.bandSpot svg { flex: none; width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); color: var(--plate); }
+.bandSpot { justify-self: start; margin-top: calc(.6 * var(--u)); display: inline-flex; align-items: center; gap: calc(.7 * var(--u)); padding: calc(.7 * var(--u)) calc(1.6 * var(--u)); border-radius: 999px; border: 1px solid rgba(233, 201, 138, .35); background: rgba(0, 0, 0, .18); color: #e9dcc0; font: 500 calc(2 * var(--u))/1.25 var(--pw-body); text-align: center; }
+.bandSpot[data-open] { border-color: transparent; background: linear-gradient(180deg, #e4c583, #b88d42); color: #1d1407; font-weight: 700; font-size: calc(2.6 * var(--u)); box-shadow: 0 calc(.4 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, .25); }
+.bandSpot svg { flex: none; width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); color: currentColor; }
 .boardMembers { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(1.6 * var(--u)); padding: calc(1.8 * var(--u)); }
-.boardWaiting { flex: 1; display: grid; place-items: center; opacity: .9; }
+.boardWaiting { flex: 1; display: grid; place-items: center; color: var(--tree-gold); --cut: var(--xmas-paper); opacity: .85; }
 .boardWaiting svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
 /* With the count (panitia's choice): a smaller symbol, "6 dari 10" and a bar in the plate's colour. */
 .boardWaiting[data-count] { grid-template-rows: auto auto; align-content: center; gap: calc(1.6 * var(--u)); opacity: 1; }
@@ -99,23 +102,23 @@
 .count p { margin: 0; font: 500 calc(2.4 * var(--u))/1.1 var(--pw-body); color: var(--pw-muted); }
 .count p strong { font: 700 calc(6 * var(--u))/1 var(--pw-display); color: var(--pw-text); font-variant-numeric: tabular-nums; margin-right: calc(.6 * var(--u)); }
 .count small { font: 500 calc(1.9 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); }
-.bar { display: block; width: 100%; height: calc(1.4 * var(--u)); border-radius: 999px; background: color-mix(in srgb, var(--plate) 18%, var(--xmas-paper)); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: inherit; background: var(--plate); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
-.boardTotal { margin: 0 0 0 auto; padding: calc(.8 * var(--u)) calc(2 * var(--u)); border-radius: 999px; background: color-mix(in srgb, var(--pw-text) 8%, transparent); font: 500 calc(2.2 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); white-space: nowrap; }
-.boardTotal strong { font: 700 calc(3 * var(--u))/1 var(--pw-display); color: var(--pw-text); font-variant-numeric: tabular-nums; margin-right: calc(.4 * var(--u)); }
+.bar { display: block; width: 100%; height: calc(1 * var(--u)); border-radius: 999px; background: rgba(201, 162, 90, .16); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b88d42, #e4c583); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.boardTotal { margin: 0 0 0 auto; padding: calc(.8 * var(--u)) calc(2 * var(--u)); border-radius: 999px; border: 1px solid var(--xmas-line); background: rgba(201, 162, 90, .08); font: 500 calc(2.2 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); white-space: nowrap; }
+.boardTotal strong { font: 700 calc(3 * var(--u))/1 var(--pw-display); color: var(--tree-gold-hi); font-variant-numeric: tabular-nums; margin-right: calc(.4 * var(--u)); }
 .boardEmpty { flex: 1; display: grid; place-items: center; margin: 0; padding: calc(2 * var(--u)); font: 500 calc(2.2 * var(--u))/1.3 var(--pw-body); color: var(--pw-muted); text-align: center; }
-/* The announcement: each avatar pops in after the one before (--d), across all cards in turn. */
+/* The announcement: each avatar fades in softly after the one before (--d), across all cards in turn. */
 .pop { display: contents; }
-.boardMembers .xav { animation: pop .7s cubic-bezier(.2, .9, .3, 1.35) both; }
+.boardMembers .xav { animation: pop .9s cubic-bezier(.22, .61, .36, 1) both; }
 .boardMembers[data-intro] .pop .xav { animation-delay: var(--d, 0ms); }
-@keyframes pop { from { opacity: 0; transform: translateY(calc(3 * var(--u))) scale(.3); } 55% { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(calc(1 * var(--u))); } }
 @media (prefers-reduced-motion: reduce) { .boardMembers .xav { animation-name: fade; animation-duration: .5s; } }
 @keyframes fade { from { opacity: 0; } }
 
-/* XmasAvatar: the round avatar as in the app, ringed in the plate's colour, wearing a Santa hat. */
+/* XmasAvatar: the round avatar as in the app, with a fine gold ring and a Santa hat. */
 .xav { display: grid; justify-items: center; gap: calc(.5 * var(--u)); width: var(--card, calc(9 * var(--u))); margin: 0; }
-.xavRing { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(160deg, var(--plate), #0e3561); box-shadow: 0 0 0 calc(.35 * var(--u)) var(--xmas-paper), 0 0 0 calc(.75 * var(--u)) var(--plate), 0 calc(.6 * var(--u)) calc(1.4 * var(--u)) rgba(0, 0, 0, .3); }
+.xavRing { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(160deg, var(--plate), #0b1410); box-shadow: 0 0 0 calc(.3 * var(--u)) var(--xmas-paper), 0 0 0 calc(.55 * var(--u)) var(--tree-gold), 0 calc(.6 * var(--u)) calc(1.4 * var(--u)) rgba(0, 0, 0, .35); }
 .xavRing img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 18%; }
-.xavInitials { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; font: 600 calc(var(--card, 60px) * .34)/1 var(--pw-display); }
+.xavInitials { display: grid; place-items: center; width: 100%; height: 100%; color: var(--pw-text); font: 600 calc(var(--card, 60px) * .34)/1 var(--pw-display); }
 .xavHat { position: absolute; top: -34%; right: -24%; width: 70%; height: 70%; transform: rotate(20deg); pointer-events: none; }
 .xav figcaption { max-width: 100%; color: var(--pw-text); font: 600 max(calc(1.6 * var(--u)), calc(var(--card, 60px) * .17))/1.2 var(--pw-body); text-align: center; overflow-wrap: anywhere; }

@@ -100,7 +100,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
         <h2 id="pohon-lokasi" className={css.h}>Lokasi dekorasi <span className={css.count}>{draft.spots.length}/{MAX_SPOTS}</span></h2>
         <p className={css.hint}>Setiap lokasi mendapat satu simbol di roda. Kapasitas menentukan besar kelompoknya.</p>
         <ul className={css.spots}>{draft.spots.map((spot, index) => <li key={spot.id}>
-          <span className={css.symbol} style={{ background: PLATES[index].color }} title={PLATES[index].name}><Cookie kind={PLATES[index].cookie} size={30} /></span>
+          <span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }} title={PLATES[index].name}><Cookie kind={PLATES[index].cookie} size={30} /></span>
           <label className={css.field}><span>{PLATES[index].name}</span><input className="input" value={spot.name} placeholder="Nama lokasi" disabled={locked} onChange={event => setSpot(index, { name: event.target.value })} /></label>
           <label className={css.small}><span>Kapasitas</span><input className="input" type="number" min={1} max={200} value={spot.capacity || ""} disabled={locked} onChange={event => setSpot(index, { capacity: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
           <label className={css.front}><input type="checkbox" checked={spot.front} disabled={locked} onChange={event => setSpot(index, { front: event.target.checked })} />Depan</label>
@@ -165,7 +165,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
         <tbody>{state.setup.spots.map((spot, index) => {
           const stat = state.stats.find(item => item.spotId === spot.id);
           return <tr key={spot.id}>
-            <td><span className={css.cell}><span className={css.symbol} style={{ background: PLATES[index].color }}><Cookie kind={PLATES[index].cookie} size={26} /></span><span><strong>{spot.name}</strong><small>{PLATES[index].name}{spot.front ? " · depan" : ""}</small></span></span></td>
+            <td><span className={css.cell}><span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }}><Cookie kind={PLATES[index].cookie} size={26} /></span><span><strong>{spot.name}</strong><small>{PLATES[index].name}{spot.front ? " · depan" : ""}</small></span></span></td>
             <td data-label="Orang">{stat?.size ?? 0}</td><td data-label="Cowok">{stat?.men ?? 0}</td><td data-label="Cewek">{stat?.women ?? 0}{stat?.unknown ? ` (+${stat.unknown})` : ""}</td><td data-label="Sudah memutar">{stat?.spun ?? 0} dari {stat?.size ?? 0}</td>
           </tr>;
         })}</tbody>

@@ -10,13 +10,15 @@ import css from "./tree.module.css";
 export type WheelPlate = { plate: Plate; spot: string | null };
 export type BoardMember = { name: string; image: string | null; key?: string };
 
-/** The top of a Christmas card in a plate's colour: a string of lights, a sprig of holly, a snow cap along its foot. */
+/**
+ * The top of a card: the plate's colour as a deep glow over the night card, a string of warm lights
+ * along its top, and the symbol as a gold-rimmed ornament (3 Des 2026: calmer than the bright band
+ * with holly and a snow cap).
+ */
 function Band({ children, top = false }: { children: React.ReactNode; top?: boolean }) {
   return <div className={css.band} data-top={top || undefined}>
-    <span className={css.lights} aria-hidden>{Array.from({ length: 9 }, (_, index) => <i key={index} />)}</span>
+    <span className={css.lights} aria-hidden>{Array.from({ length: 11 }, (_, index) => <i key={index} />)}</span>
     {children}
-    <svg className={css.holly} viewBox="0 0 40 30" aria-hidden><path d="M6 18c4-9 13-12 18-9-3 1-5 4-4 7-4-2-9 0-14 2Zm28 0c-4-9-13-12-18-9 3 1 5 4 4 7 4-2 9 0 14 2Z" fill="#1f8a5a" stroke="#fff" strokeWidth=".8" /><circle cx="17" cy="20" r="3.4" fill="#d7263d" stroke="#fff" strokeWidth=".8" /><circle cx="23" cy="20" r="3.4" fill="#d7263d" stroke="#fff" strokeWidth=".8" /><circle cx="20" cy="15" r="3.4" fill="#e8394f" stroke="#fff" strokeWidth=".8" /></svg>
-    <svg className={css.cap} viewBox="0 0 400 18" preserveAspectRatio="none" aria-hidden><path d="M0 18V8c20 6 34 2 50 6s30-8 52-3 34 9 56 3 32-9 54-3 32 8 54 2 34-7 54-2 30 6 46 1v6Z" fill="var(--xmas-paper)" /></svg>
   </div>;
 }
 const plateStyle = (plate: Plate) => ({ ["--plate" as string]: plate.color, ["--ink" as string]: plate.ink });
@@ -81,7 +83,7 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
     </header>
 
     <div className={css.wheelBox} data-phase={phase}>
-      <svg className={css.pointer} viewBox="0 0 40 40" aria-hidden><path d="M20 38 6 10a16 16 0 1 1 28 0Z" fill="var(--tree-pointer)" /><circle cx="20" cy="15" r="6" fill="#fff" /></svg>
+      <svg className={css.pointer} viewBox="0 0 40 40" aria-hidden><path d="M20 38 6 10a16 16 0 1 1 28 0Z" fill="var(--tree-pointer)" /><circle cx="20" cy="15" r="5.5" fill="var(--tree-rim)" /></svg>
       <svg className={css.wheel} viewBox="0 0 300 300" role="img" aria-label={phase === "done" ? `Roda berhenti di ${result.plate.name}` : "Roda simbol Natal"}
         style={{ transform: `rotate(${turn}deg)` }} onTransitionEnd={stopped}>
         <circle cx={C} cy={C} r={R + 8} fill="var(--tree-rim)" />
@@ -90,13 +92,14 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
           const [x1, y1] = point(from, R), [x2, y2] = point(to, R);
           const [cx, cy] = point(from + slice / 2, R * 0.62);
           return <g key={item.plate.cookie}>
-            <path d={`M${C} ${C}L${x1} ${y1}A${R} ${R} 0 ${slice > 180 ? 1 : 0} 1 ${x2} ${y2}Z`} fill={item.plate.color} stroke="#fff" strokeWidth="2.5" />
-            <g className={css.wheelIcon} transform={`translate(${cx - 24} ${cy - 24}) rotate(${from + slice / 2} 24 24)`}><foreignObject width="48" height="48"><Cookie kind={item.plate.cookie} size={48} /></foreignObject></g>
+            <path d={`M${C} ${C}L${x1} ${y1}A${R} ${R} 0 ${slice > 180 ? 1 : 0} 1 ${x2} ${y2}Z`} fill={item.plate.color} stroke="var(--tree-gold)" strokeWidth="1.2" />
+            <g className={css.wheelIcon} style={{ color: item.plate.ink, ["--cut" as string]: item.plate.color }} transform={`translate(${cx - 22} ${cy - 22}) rotate(${from + slice / 2} 22 22)`}><foreignObject width="44" height="44"><Cookie kind={item.plate.cookie} size={44} /></foreignObject></g>
           </g>;
         })}
-        {Array.from({ length: 24 }, (_, index) => { const [x, y] = point(index * 15, R + 4); return <circle key={index} className={index % 2 ? css.bulbA : css.bulbB} cx={x} cy={y} r="3.4" />; })}
-        <circle cx={C} cy={C} r="22" fill="#fff" stroke="var(--tree-rim)" strokeWidth="5" />
-        <path d="m150 136 3.5 7.4 8 .9-6 5.4 1.7 7.9-7.2-4.1-7.2 4.1 1.7-7.9-6-5.4 8-.9Z" fill="#f2c94c" />
+        <circle cx={C} cy={C} r={R} fill="none" stroke="var(--tree-gold)" strokeWidth="1.5" />
+        {Array.from({ length: 24 }, (_, index) => { const [x, y] = point(index * 15 + 7.5, R + 4); return <circle key={index} className={css.rimBulb} cx={x} cy={y} r="2.4" />; })}
+        <circle cx={C} cy={C} r="21" fill="var(--tree-rim)" stroke="var(--tree-gold)" strokeWidth="2" />
+        <path d="m150 137 3.2 6.8 7.4.8-5.5 5 1.6 7.3-6.7-3.8-6.7 3.8 1.6-7.3-5.5-5 7.4-.8Z" fill="var(--tree-gold)" />
       </svg>
     </div>
 
@@ -121,27 +124,25 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
   </div>;
 }
 
-/** A string of lights across the top of the page, the bulbs twinkling in turn. */
+/** A string of warm lights across the top of the page, glowing softly (no blinking colours). */
 function Garland() {
-  const bulbs = Array.from({ length: 15 }, (_, index) => ({ x: 4 + index * 6.6, y: 14 + Math.sin(index * 0.9) * 5 + (index % 2) * 3 }));
-  const colors = ["#f2c94c", "#d7263d", "#7fd3ff", "#4fd18b", "#ff8ad1"];
+  const bulbs = Array.from({ length: 17 }, (_, index) => ({ x: 3 + index * 5.9, y: 12 + Math.sin(index * 0.8) * 3.5 + (index % 2) * 2 }));
   return <svg className={css.garland} viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden>
-    <path d={`M0 10 ${bulbs.map(bulb => `L${bulb.x} ${bulb.y - 4}`).join(" ")} L100 10`} stroke="#2f4a35" strokeWidth=".6" fill="none" vectorEffect="non-scaling-stroke" />
-    {bulbs.map((bulb, index) => <ellipse key={index} className={css.bulb} style={{ animationDelay: `${(index % 5) * 0.28}s`, fill: colors[index % colors.length], color: colors[index % colors.length] }} cx={bulb.x} cy={bulb.y} rx="1.1" ry="2" />)}
+    <path d={`M0 8 ${bulbs.map(bulb => `L${bulb.x} ${bulb.y - 3}`).join(" ")} L100 8`} stroke="#3a3324" strokeWidth=".6" fill="none" vectorEffect="non-scaling-stroke" />
+    {bulbs.map((bulb, index) => <ellipse key={index} className={css.bulb} style={{ animationDelay: `${(index % 6) * 0.9}s` }} data-warm={index % 3 === 1 || undefined} cx={bulb.x} cy={bulb.y} rx=".9" ry="1.6" />)}
   </svg>;
 }
 
-/** A Christmas tree with twinkling lights and a star, for the foot of the page. */
+/** A dark pine at the foot of the page, wrapped in warm lights and topped with a gold star. */
 function LitTree({ className }: { className: string }) {
-  const lights = [[50, 38], [40, 52], [60, 56], [34, 70], [52, 74], [68, 80], [28, 92], [46, 96], [64, 100], [78, 104], [38, 114], [58, 118]];
-  const colors = ["#f2c94c", "#d7263d", "#7fd3ff", "#ffffff"];
+  const lights = [[50, 36], [42, 50], [58, 54], [36, 68], [50, 72], [64, 78], [30, 90], [44, 94], [58, 98], [72, 102], [36, 112], [52, 116], [66, 118]];
   return <svg className={className} viewBox="0 0 100 140" aria-hidden>
-    <path d="M50 14 26 52h12L18 84h14L8 122h84L68 84h14L62 52h12Z" fill="#1d6b45" />
-    <path d="M50 14 26 52h12L18 84h14L8 122h84L68 84h14L62 52h12Z" fill="none" stroke="#2f8f57" strokeWidth="2" strokeLinejoin="round" />
-    <rect x="44" y="122" width="12" height="14" rx="2" fill="#6b4226" />
-    <path d="M34 60q16 8 32-2M26 92q24 12 50-2" stroke="#f2c94c" strokeWidth="1.4" strokeDasharray="2 3" fill="none" opacity=".7" />
-    {lights.map(([x, y], index) => <circle key={index} className={css.bulb} style={{ animationDelay: `${(index % 4) * 0.35}s`, fill: colors[index % colors.length], color: colors[index % colors.length] }} cx={x} cy={y} r="2.6" />)}
-    <path d="m50 2 3 6.4 7 .8-5.2 4.8 1.5 7-6.3-3.6-6.3 3.6 1.5-7-5.2-4.8 7-.8Z" fill="#f2c94c" className={css.star} />
+    <path d="M50 14 26 52h12L18 84h14L8 122h84L68 84h14L62 52h12Z" fill="#12342a" />
+    <path d="M50 14 26 52h12L18 84h14L8 122h84L68 84h14L62 52h12Z" fill="none" stroke="#1d4a3a" strokeWidth="1.5" strokeLinejoin="round" />
+    <rect x="45" y="122" width="10" height="13" rx="1.5" fill="#3b2a1c" />
+    <path d="M36 56q14 7 28-2M28 88q22 11 46-2M20 116q30 10 60-2" stroke="#e9c27a" strokeWidth=".8" fill="none" opacity=".45" />
+    {lights.map(([x, y], index) => <circle key={index} className={css.treeLight} data-warm={index % 3 === 0 || undefined} cx={x} cy={y} r="1.8" />)}
+    <path d="m50 2 3 6.4 7 .8-5.2 4.8 1.5 7-6.3-3.6-6.3 3.6 1.5-7-5.2-4.8 7-.8Z" fill="#e9c27a" className={css.star} />
   </svg>;
 }
 

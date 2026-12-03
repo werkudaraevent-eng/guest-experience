@@ -16,7 +16,6 @@
 .spots li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: end; padding: 12px; border: 1px solid var(--cs-line); border-radius: 14px; }
 @media (min-width: 720px) { .spots li { grid-template-columns: auto minmax(0, 1fr) 110px auto auto; } }
 .symbol { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; align-self: center; }
-.symbol svg { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 .field, .small { display: grid; gap: 4px; min-width: 0; }
 .field > span, .small > span { font-size: 13px; font-weight: 600; color: var(--cs-muted); }
 .front { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--cs-text); }

@@ -9,7 +9,7 @@ import { z } from "zod";
  */
 
 export type CookieKind = "jahe" | "bintang" | "pohon" | "tongkat" | "salju" | "lonceng" | "kaus" | "karangan" | "boneka";
-/** `ink`: the text colour that reads on the plate's colour (white, or near black on gold and orange). */
+/** Deep ornament tones (3 Des 2026: not candy colours). `ink`: the colour that reads on the plate (ivory, or near black on gold and silver). */
 export type Plate = { cookie: CookieKind; name: string; color: string; colorName: string; ink: string };
 
 /**
@@ -17,14 +17,14 @@ export type Plate = { cookie: CookieKind; name: string; color: string; colorName
  * second and Pohon Natal fifth, so the spot with the tree, the fifth, gets it; Manusia Salju instead of Bintang).
  */
 export const PLATES: Plate[] = [
-  { cookie: "jahe", name: "Kue Jahe", color: "#d7263d", colorName: "merah", ink: "#fff" },
-  { cookie: "tongkat", name: "Permen Tongkat", color: "#d9568f", colorName: "merah muda", ink: "#fff" },
-  { cookie: "boneka", name: "Manusia Salju", color: "#d4a72c", colorName: "emas", ink: "#2a1d02" },
-  { cookie: "salju", name: "Kepingan Salju", color: "#2f7fc1", colorName: "biru", ink: "#fff" },
-  { cookie: "pohon", name: "Pohon Natal", color: "#1f8a5a", colorName: "hijau", ink: "#fff" },
-  { cookie: "lonceng", name: "Lonceng", color: "#e07a24", colorName: "oranye", ink: "#2a1602" },
-  { cookie: "kaus", name: "Kaus Kaki", color: "#7c4dbd", colorName: "ungu", ink: "#fff" },
-  { cookie: "karangan", name: "Karangan Bunga", color: "#1a9a9a", colorName: "toska", ink: "#fff" },
+  { cookie: "jahe", name: "Kue Jahe", color: "#9a5a2e", colorName: "tembaga", ink: "#f6ead2" },
+  { cookie: "tongkat", name: "Permen Tongkat", color: "#8a2233", colorName: "merah marun", ink: "#f6ead2" },
+  { cookie: "boneka", name: "Manusia Salju", color: "#8796a8", colorName: "perak", ink: "#141b24" },
+  { cookie: "salju", name: "Kepingan Salju", color: "#2a4c78", colorName: "biru safir", ink: "#f6ead2" },
+  { cookie: "pohon", name: "Pohon Natal", color: "#245a40", colorName: "hijau pinus", ink: "#f6ead2" },
+  { cookie: "lonceng", name: "Lonceng", color: "#b38b3f", colorName: "emas", ink: "#1d1407" },
+  { cookie: "kaus", name: "Kaus Kaki", color: "#5c3b70", colorName: "ungu plum", ink: "#f6ead2" },
+  { cookie: "karangan", name: "Karangan Bunga", color: "#1f5c58", colorName: "hijau cemara", ink: "#f6ead2" },
 ];
 export const MAX_SPOTS = PLATES.length;
 
