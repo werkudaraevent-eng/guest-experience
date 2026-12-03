@@ -86,7 +86,7 @@ export type TvFeed = {
   takeover?: string;
   /** The latest meeting photos, for the "foto_meeting" template (migration 202611120006): each plays as a picture. */
   meetingPhotos?: TvMeetingPhoto[];
-  /** WLM's race of this month, for the "peringkat" template (migration 202612060001): the podium, everyone, and last month's champion. */
+  /** WLM's race of this month, for the "peringkat" template (migration 202612060003): the podium, everyone, and last month's champion. */
   rank?: TvRank;
   /**
    * The photos that run along the bottom of a TV laid out in two rows (migration 202611120007):

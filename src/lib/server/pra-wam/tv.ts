@@ -357,7 +357,7 @@ export async function startTakeover(input: { itemId: string; minutes: number | n
 }
 
 /** WLM's race is a kind of row with this one; before it none can be added. */
-export const TV_RANK_MIGRATION = "202612060001_pw_tv_rank.sql";
+export const TV_RANK_MIGRATION = "202612060003_pw_tv_rank.sql";
 
 /** A TV can be laid out in two rows (the playlist on top, a row of running photos below) with this one; before it every TV is full screen. */
 export const TV_ROWS_MIGRATION = "202611120007_pw_tv_rows.sql";
