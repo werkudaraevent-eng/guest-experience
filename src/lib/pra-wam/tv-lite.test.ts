@@ -75,10 +75,10 @@ describe("the lite board for old TV browsers", () => {
   it("welcomes a guest on the Werkudara sign, in the board's colours, or on the visit's photo", () => {
     const sign = tvLiteHtml(feed(everything), { ask: { s: keyOf("sambutan") }, path });
     expect(sign).toContain(`src="${TV_WELCOME_ART}"`);
-    expect(sign).toContain(">PT Contoh &amp; Rekan</h1>");
+    expect(sign).toContain('<span class="signLine">PT Contoh &amp; Rekan</span>');
     expect(sign).toContain("10.00–12.00 WIB");
     const typed = tvLiteHtml(feed(everything), { ask: { s: "item-tamu" }, path });
-    expect(typed).toContain(">Pak &lt;Dewa&gt;</h1>");
+    expect(typed).toContain('<span class="signLine">Pak &lt;Dewa&gt;</span>');
     expect(typed).toContain("Selamat datang di kantor");
     const photo = tvLiteHtml(feed({ ...everything, playlist: [row("sambutan", { design: "foto" })] }), { ask: {}, path });
     expect(photo).toContain('src="https://example.test/sampul.jpg"');
@@ -139,7 +139,7 @@ describe("the lite board for old TV browsers", () => {
   it("reloads itself just past each minute when the list has one item, and says so when it has none", () => {
     const one = tvLiteHtml(feed({ playlist: [row("tamu", { title: "Pak Dewa" })] }), { ask: {}, path });
     expect(one).toContain('<meta http-equiv="refresh" content="41">');
-    expect(one).toContain(">Pak Dewa</h1>");
+    expect(one).toContain('<span class="signLine">Pak Dewa</span>');
     const none = tvLiteHtml(feed({ playlist: [row("video", { body: "dQw4w9WgXcQ" })] }), { ask: {}, path });
     expect(none).toContain("Belum ada yang ditayangkan");
     expect(none).toContain('<meta http-equiv="refresh" content="41">');
@@ -238,5 +238,35 @@ describe("the ranking on the board for old TVs", () => {
     const text = { id: "t1", kind: "teks" as const, title: "Info", body: "Halo", seconds: 10 };
     const items = liteItems(feed({ playlist: [{ id: "p", kind: "peringkat" as const, title: "", body: "", seconds: 30 }, text], rank }));
     expect(items.map(item => item.kind)).toEqual(["teks"]);
+  });
+});
+
+describe("the welcome sign on the board for old TVs", () => {
+  const sambutan = (more: Record<string, unknown> = {}) => ({ id: "t", kind: "tamu" as const, title: "Bapak Ryo Panintama Yuniar Putra", body: "BCA Insurance", seconds: 15, design: "werkudara", ...more });
+  const path = (key: string) => `/tv/lite?s=${key}`;
+
+  it("breaks a long name so that no word is left alone below, writes the company larger, and in Optima's kin", () => {
+    const html = tvLiteHtml(feed({ playlist: [sambutan()] }), { ask: {}, path });
+    expect(html).toContain('<span class="signLine">Bapak Ryo Panintama</span> <span class="signLine">Yuniar Putra</span>');
+    expect(html).toContain('<p class="besar">BCA Insurance</p>');
+    expect(html).toMatch(/\.signText p\{margin-top:[0-9.]+vh;font-size:3\.4\*?[0-9.]*vh\}|\.signText p\{margin-top:[0-9.]+vh;font-size:[0-9.]+vh\}/);
+    expect(html).toContain("Optima");
+    expect((html.match(/\.(?:signText|signLine)[^{]*\{[^}]*\}/g) ?? []).join("")).not.toContain("line-clamp");
+  });
+
+  it("moves the words up or down and sets their size as the admin did, and says nothing of it when it is the layout's own", () => {
+    const own = tvLiteHtml(feed({ playlist: [sambutan({ title: "Bu Elita Dwi W", body: "", shift: -6, scale: 110 })] }), { ask: {}, path });
+    expect(own).toContain('style="top:38%;bottom:29%"');
+    expect(own).toMatch(/<style>\.signFrame\{[^<]*\.signText h1\{font-size:/);
+    const plain = tvLiteHtml(feed({ playlist: [sambutan()] }), { ask: {}, path });
+    expect(plain).toContain('style="top:44%;bottom:23%"');
+    expect(plain).not.toMatch(/<style>\.signFrame/);
+  });
+
+  it("holds the words inside the sign's middle: a name that fills it is not moved, whatever was set", () => {
+    const full = tvLiteHtml(feed({ playlist: [sambutan({ shift: -15 })] }), { ask: {}, path });
+    expect(full).toContain('style="top:44%;bottom:23%"');
+    const short = tvLiteHtml(feed({ playlist: [sambutan({ title: "Bu Elita Dwi W", body: "", shift: -15 })] }), { ask: {}, path });
+    expect(short).toContain('style="top:34%;bottom:33%"');
   });
 });

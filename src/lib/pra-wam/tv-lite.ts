@@ -6,6 +6,7 @@ import {
   shownDays, tvDateLabel, tvDayHead, tvLegend, tvLegendUnits, tvWeekLabel, type TvBirthday, type TvDay, type TvDayEntry, type TvEntry, type TvFeed,
   type TvItem, type TvLegendItem, type TvMode, type TvNote, type TvRoom, type TvSlide, type TvTimelineEntry, type TvWelcome, type TvWelcomeDesign,
 } from "./tv";
+import { signLayout, signShift, TV_WELCOME_NAME, welcomeLayout } from "./tv-sign";
 import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_WELCOME_ART } from "@/lib/routes";
 
 /*
@@ -69,6 +70,8 @@ type Palette = {
   primary: string; primarySoft: string; accent: string; onAccent: string; display: string; body: string;
 };
 const SERIF = "Lora, Georgia, 'Times New Roman', serif";
+/** The welcome slide's face (3 Dec 2026, "Font Optima / Marcellus"): Optima's kin from what the TV has. */
+const WELCOME_FACE = "Optima, 'Optima nova', Marcellus, Candara, 'Gill Sans', Georgia, serif";
 const SANS = "Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 const POPPINS = "Poppins, 'Segoe UI', Roboto, Arial, sans-serif";
 /** The four the board can be in: Dream Out Loud or Werkudara, dark or light (Admin TV → Tampilan). */
@@ -260,12 +263,12 @@ const sized = (value: number, unit: "vh" | "vw") => `${round(value)}${unit}`;
  * the sign is the screen's height (vh), on any narrower one, a portrait TV too, its width (vw). The
  * board does this with min() and container units, which old browsers do not have.
  */
-function signSizes(unit: "vh" | "vw", k: number): string {
+function signSizes(unit: "vh" | "vw", k: number, scale = 1): string {
   const at = (value: number) => sized(value * k, unit);
   return `.signFrame{width:${at(100)};height:${at(56.25)};margin:${at(-28.125)} 0 0 ${at(-50)}}`
-    + `.signText h1{font-size:${at(5.6)}}.signText h1.sedang{font-size:${at(4.4)}}.signText h1.kecil{font-size:${at(3.4)}}`
-    + `.signText p{margin-top:${at(1.6)};font-size:${at(2)}}`
-    + `.signText .facts{margin-top:${at(1.6)};font-size:${at(1.9)}}.signText .facts li{margin:0 ${at(1.5)}}`;
+    + `.signText h1{font-size:${at(5.6 * scale)}}.signText h1.sedang{font-size:${at(4.4 * scale)}}.signText h1.kecil{font-size:${at(3.4 * scale)}}`
+    + `.signText p{margin-top:${at(1.6)};font-size:${at(3.4 * scale)}}.signText p.sedang{font-size:${at(2.8 * scale)}}.signText p.kecil{font-size:${at(2.2 * scale)}}`
+    + `.signText .facts{margin-top:${at(1.6)};font-size:${at(2.4 * scale)}}.signText .facts li{margin:0 ${at(1.5)}}`;
 }
 /**
  * The birthday card's sizes, `k` `unit`s to one hundredth of its height: the screen's height, or on a
@@ -316,18 +319,25 @@ const facts = (welcome: TvWelcome) => (welcome.hours || welcome.place
  * its empty middle; "foto", the visit's cover photo, darkened, behind the greeting and the name;
  * "polos", the board's colours.
  */
-function welcomeHtml(welcome: TvWelcome, design: TvWelcomeDesign): string {
+function welcomeHtml(welcome: TvWelcome, design: TvWelcomeDesign, shift = 0, scale = 100): string {
+  /** A name's lines, each on its own line and never wrapped inside. */
+  const lines = (parts: readonly string[]) => parts.map(line => `<span class="signLine">${esc(line)}</span>`).join(" ");
   if (design === "werkudara") {
-    const size = welcome.name.length > 44 ? "kecil" : welcome.name.length > 26 ? "sedang" : "besar";
-    return `<div class="slide sign" data-item="sambutan"><div class="signFrame"><img src="${esc(TV_WELCOME_ART)}" alt="Welcome. Werkudara Group.">`
-      + `<div class="signText"><h1 class="${size}">${esc(welcome.name)}</h1>${welcome.note ? `<p>${esc(welcome.note)}</p>` : ""}${facts(welcome)}</div></div></div>`;
+    const layout = signLayout({ name: welcome.name, note: welcome.note, facts: !!(welcome.hours || welcome.place), scale });
+    // The admin's own setting (Edit lanjutan): the words up or down, and their size; the sizes are the sign's, so they are set again here.
+    // The words move only as far as the sign leaves them room: never over its picture, whatever the name.
+    const moved = signShift(shift, layout.room);
+    const own = moved !== 0 || scale !== 100 ? `<style>${signSizes("vh", SIGN, scale / 100)}@media (max-aspect-ratio:16/9){${signSizes("vw", 1, scale / 100)}}</style>` : "";
+    return `${own}<div class="slide sign" data-item="sambutan"><div class="signFrame"><img src="${esc(TV_WELCOME_ART)}" alt="Welcome. Werkudara Group.">`
+      + `<div class="signText" style="top:${44 + moved}%;bottom:${23 - moved}%"><h1 class="${layout.name.key}${layout.name.wrap ? " wrap" : ""}">${lines(layout.name.lines)}</h1>${welcome.note ? `<p class="${layout.note}">${esc(welcome.note)}</p>` : ""}${facts(welcome)}</div></div></div>`;
   }
   const photo = design === "foto" ? welcome.image : "";
-  const size = welcome.name.length > 36 ? 6.5 : welcome.name.length > 20 ? 8.5 : 11;
+  const layout = welcomeLayout(welcome.name, scale);
+  const size = TV_WELCOME_NAME[layout.key].size * scale / 100;
   return `<div class="slide welcome${photo ? " withPhoto" : ""}" data-item="sambutan">`
     + (photo ? `<img class="welcomePhoto" src="${esc(photo)}" alt=""><div class="shade"></div>` : "")
-    + `<div class="welcomeText"><p class="greeting">${esc(welcome.greeting)}</p><h1 style="font-size:${u(size)}">${esc(welcome.name)}</h1>`
-    + `${welcome.note ? `<p class="welcomeNote">${esc(welcome.note)}</p>` : ""}${facts(welcome)}</div></div>`;
+    + `<div class="welcomeText" style="top:${u(shift)}"><p class="greeting">${esc(welcome.greeting)}</p><h1 class="${layout.wrap ? "wrap" : ""}" style="font-size:${u(size)}">${lines(layout.lines)}</h1>`
+    + `${welcome.note ? `<p class="welcomeNote" style="font-size:${u(3.4 * scale / 100)}">${esc(welcome.note)}</p>` : ""}${facts(welcome)}</div></div>`;
 }
 
 /** A birthday greeting on the team's own card, whole and upright in the middle of the screen (BirthdaySlide). */
@@ -455,9 +465,11 @@ function styles(p: Palette, stars: string): string {
     + ".sign{background-color:#003797}"
     + ".signFrame{position:absolute;top:50%;left:50%}"
     + ".signFrame img{display:block;width:100%;height:100%}"
-    + `.signText{position:absolute;top:44%;left:12%;right:12%;bottom:23%;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;color:#ffffff;font-family:${p.body};text-align:center}`
-    + ".signText h1{display:-webkit-box;max-width:100%;overflow:hidden;font-weight:600;line-height:1.15;letter-spacing:.02em;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-wrap:break-word}"
-    + `.signText p{display:-webkit-box;max-width:100%;overflow:hidden;color:#cfe6fb;line-height:1.35;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-wrap:break-word}`
+    + `.signText{position:absolute;top:44%;left:12%;right:12%;bottom:23%;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;color:#ffffff;font-family:${WELCOME_FACE};text-align:center}`
+    // Optima's kin; this board has no web font, so the TV's own Optima, Candara or Georgia. The name is never cut: lines of its own, wrapped only when nothing else holds it.
+    + ".signText h1{max-width:100%;margin:0;font-weight:400;line-height:1.15;letter-spacing:.02em}"
+    + ".signLine{display:block;white-space:nowrap}.signText h1.wrap .signLine,.welcomeText .signLine{white-space:normal;word-wrap:break-word}"
+    + `.signText p{max-width:100%;margin-bottom:0;color:#e4f1fc;line-height:1.3;letter-spacing:.02em;word-wrap:break-word}`
     + ".signText .facts{color:#8fd0f5}"
     + signSizes("vh", SIGN) + `@media (max-aspect-ratio:16/9){${signSizes("vw", 1)}}`
     + ".welcome{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}"
@@ -467,7 +479,7 @@ function styles(p: Palette, stars: string): string {
     + ".withPhoto .welcomeText{color:#ffffff}"
     + `.greeting{color:${p.accent};font-size:3.4vmin;font-weight:700;letter-spacing:.06em;text-transform:uppercase;word-wrap:break-word}`
     + ".withPhoto .greeting{color:#ffd98a}"
-    + `.welcomeText h1{display:-webkit-box;margin-top:2.4vmin;overflow:hidden;font-family:${p.display};font-weight:600;line-height:1.1;-webkit-box-orient:vertical;-webkit-line-clamp:3;word-wrap:break-word}`
+    + `.welcomeText{font-family:${WELCOME_FACE}}.welcomeText h1{margin-top:2.4vmin;font-weight:400;line-height:1.15;letter-spacing:.01em}`
     + ".welcomeNote{margin-top:2.4vmin;font-size:3.4vmin;line-height:1.4;white-space:pre-line;word-wrap:break-word}"
     // Birthday: the card is 1131 × 1600, the screen's height; its own sizes are in its height (cqh = vmin here)
     + ".bday{background-color:#f0f0f0;color:#0d0d0f}"
@@ -521,7 +533,7 @@ export function tvLiteHtml(feed: TvFeed, options: { ask?: { s?: string | null; v
   const now = Date.parse(feed.now), time = wibTime(feed.now), clock = clockLabel(time);
 
   if (item.kind === "teks") return page(p, stars, refresh, textHtml(item.title, item.body));
-  if (item.kind === "sambutan") return page(p, stars, refresh, welcomeHtml(item.welcome, item.design));
+  if (item.kind === "sambutan") return page(p, stars, refresh, welcomeHtml(item.welcome, item.design, item.shift ?? 0, item.scale ?? 100));
   if (item.kind === "ultah") return page(p, stars, refresh, birthdayHtml(item.birthday));
   if (item.kind === "gambar") return page(p, stars, refresh, pictureHtml(item.slide));
   if (item.kind === "video") return page(p, stars, refresh, videoHtml(item.file ?? "", item.title, item.sound === true, items.length < 2, item.titleShow ?? "awal"));
