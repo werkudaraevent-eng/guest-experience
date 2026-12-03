@@ -21,3 +21,6 @@ playwright-report/
 
 # Card pictures for trying the cards locally (Werkudara-owned; they live in private R2 storage).
 /.card-art/
+
+# Mockup dan gambar desain (termasuk gambar AI): hanya di laptop, tidak masuk git (3 Des 2026).
+docs/desain/
