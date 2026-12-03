@@ -70,7 +70,11 @@ describe("Christmas Tree Lighting: the setup", () => {
     const spot = (id: string, name: string) => ({ id, name, capacity: 5, front: false });
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: [spot("a", "Lobi"), spot("b", "lobi")], rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(false);
     expect(asTreeSetup({ spots: [spot("a", "Lobi")], revealed: true })).toMatchObject({ spots: [{ name: "Lobi" }], revealed: true, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
-    expect(asTreeSetup(null).spots).toEqual([]);
+    // Until the panitia save their own: the six spots, capacity 10, one at the front.
+    const start = asTreeSetup(null).spots;
+    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Area depan Lobby yang ada pohon", "Tangga & Limasan"]);
+    expect(start.filter(spot => spot.front).map(spot => spot.name)).toEqual(["Area depan Lobby yang ada pohon"]);
+    expect(treeSetupSchema.safeParse({ sessionIds: [], spots: start, rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(true);
     expect(spotId("Lobi depan", ["lobi-depan"])).toBe("lobi-depan-2");
   });
 });

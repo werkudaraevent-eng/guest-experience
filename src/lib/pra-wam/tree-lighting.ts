@@ -156,7 +156,19 @@ export const TREE_DRAW_KEY = "pohon_hasil";
 
 /** The panitia's setup: the sessions that open the wheel, the spots, who is left out, and whether the spots are open. */
 export type TreeSetup = { sessionIds: string[]; spots: Spot[]; rules: DrawRules; revealed: boolean; revealedAt: string | null };
-export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: [], rules: DEFAULT_RULES, revealed: false, revealedAt: null };
+/**
+ * The panitia's six spots (3 Des 2026), the start until the admin saves their own: capacity 10 each
+ * (about 61 people take part), "Area depan Lobby yang ada pohon" at the front.
+ */
+export const DEFAULT_SPOTS: Spot[] = [
+  { id: "lobby-main-office", name: "Lobby Main Office", capacity: 10, front: false },
+  { id: "lobby-north-office", name: "Lobby North Office", capacity: 10, front: false },
+  { id: "area-center-main-office", name: "Area Center Main Office", capacity: 10, front: false },
+  { id: "komunal-atas", name: "Komunal atas", capacity: 10, front: false },
+  { id: "area-depan-lobby-pohon", name: "Area depan Lobby yang ada pohon", capacity: 10, front: true },
+  { id: "tangga-limasan", name: "Tangga & Limasan", capacity: 10, front: false },
+];
+export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
 export type TreeDraw = { seed: number; drawnAt: string; spotOf: Record<string, string> };
 

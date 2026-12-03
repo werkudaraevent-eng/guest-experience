@@ -87,6 +87,7 @@ describe("Christmas Tree Lighting (server)", () => {
   });
 
   it("refuses to draw without two spots, or to open before a draw", async () => {
+    await server.saveTreeSetup({ sessionIds: [], spots: [spots[0]], rules: { excludeCategories: [], excludeUnits: [] } });
     await expect(server.drawTree()).rejects.toThrow(/2 lokasi/);
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: [], excludeUnits: [] } });
     await expect(server.revealTree(true)).rejects.toThrow(/Acak kelompok dulu/);
