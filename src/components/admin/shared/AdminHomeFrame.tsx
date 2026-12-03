@@ -14,9 +14,10 @@ export const journeyLogo = <>
 </>;
 
 /**
- * Beranda in the side menu (2 Dec 2026, option B "Menu ikut acara"): the menu holds Beranda, the
- * three events changed last, and every app the admin may open (with what waits on them). Opening an
- * event or an app swaps the menu for that one's own pages, with the way back on top.
+ * Beranda (2 Dec 2026, option B "Menu ikut acara"): the page lists every event and app itself, so
+ * it has no side menu (3 Dec 2026, the owner saw the same list twice); a top bar carries Super admin
+ * and Keluar. The groups still feed the search (Ctrl/⌘+K). Opening an event or an app brings the
+ * menu with that one's own pages and the way back on top.
  */
 export function AdminHomeFrame({ name, role, events, apps, children, preview }: {
   name: string; role: "admin" | "super"; events: EventRecord[]; apps: StandaloneApp[]; children: ReactNode;
@@ -38,7 +39,7 @@ export function AdminHomeFrame({ name, role, events, apps, children, preview }: 
   const searchItems: ConsoleSearchItem[] = events.map(event => ({ key: event.id, label: event.title, href: eventHref(event), sub: eventKinds[event.event_kind ?? "acara"], icon: <EventMark event={event} size={20} /> }));
   const footerLinks: ConsoleLink[] = role === "super" ? [{ key: "super", label: "Super admin", href: preview?.super ?? SUPER_ADMIN_HOME, icon: <Crown size={20} /> }] : [];
   return <ConsoleShell theme="admin" area="Admin Journey" storageKey="admin-journey" className={admin.shell} logo={journeyLogo}
-    person={{ name, sub: role === "super" ? "Super admin" : "Admin" }} groups={groups} current="home" pageTitle="Beranda"
+    person={{ name, sub: role === "super" ? "Super admin" : "Admin" }} groups={groups} current="home" pageTitle="Beranda" menu={false}
     searchItems={searchItems} searchPlaceholder="Cari acara atau halaman"
     footerLinks={footerLinks} footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>
     {children}

@@ -39,6 +39,12 @@ export type ConsoleShellProps = {
   storageKey?: string;
   /** The page uses the panel's full width instead of 80rem. */
   wide?: boolean;
+  /**
+   * Without the side menu (3 Dec 2026, Beranda): the page already lists the events and apps, so a
+   * menu beside it only said the same twice. A top bar carries the name, the footer links and the
+   * footer (Keluar) instead; Ctrl/⌘+K still finds every page.
+   */
+  menu?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -125,7 +131,7 @@ function Side(props: SideProps) {
  * 64 px bar. Ctrl/⌘+K opens the search over the menu.
  */
 export function ConsoleShell(props: ConsoleShellProps) {
-  const { theme = "admin", area, person, groups, current, pageTitle, footerLinks = [], searchItems = [], searchPlaceholder, storageKey, wide = false, className, children } = props;
+  const { theme = "admin", area, person, groups, current, pageTitle, footerLinks = [], footer, searchItems = [], searchPlaceholder, storageKey, wide = false, menu = true, className, children } = props;
   const [collapsedFlag, setCollapsedFlag] = useStoredValue(`console-sidebar:${storageKey ?? area}`, "0", ["0", "1"] as const);
   const collapsed = collapsedFlag === "1";
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
@@ -170,23 +176,29 @@ export function ConsoleShell(props: ConsoleShellProps) {
     onSearch: openPalette,
   };
 
-  return <div className={[css.shell, css.canvas, consoleThemeClass(theme), className ?? ""].filter(Boolean).join(" ")} data-collapsed={collapsed}>
+  return <div className={[css.shell, css.canvas, consoleThemeClass(theme), className ?? ""].filter(Boolean).join(" ")} data-collapsed={collapsed} data-menu={menu ? "on" : "off"}>
     <a href="#main" className={css.skip}>Langsung ke isi</a>
     <header className={css.topbar}>
-      <button ref={opener} type="button" className={css.burger} aria-label={`Menu ${area}`} aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
+      {menu ? <button ref={opener} type="button" className={css.burger} aria-label={`Menu ${area}`} aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
         <Menu size={22} aria-hidden="true" />{waiting && <span className={css.burgerDot} aria-hidden="true" />}
-      </button>
+      </button> : props.logo && <span className={css.logo} aria-hidden="true">{props.logo}</span>}
       <span className={css.topText}><small>{area}</small><strong>{pageTitle ?? here?.label ?? area}</strong></span>
-      {person && <Avatar name={person.name} photo={person.photo} size={36} />}
+      {menu ? person && <Avatar name={person.name} photo={person.photo} size={36} /> : <div className={css.topActions}>
+        {footerLinks.map(link => <Link key={link.key ?? link.href} href={link.href} className={css.item} title={link.label}>
+          {link.icon && <span className={css.itemIcon} aria-hidden="true">{link.icon}</span>}<span className={css.itemLabel}>{link.label}</span>
+        </Link>)}
+        {footer}
+        {person && <Avatar name={person.name} photo={person.photo} size={36} />}
+      </div>}
     </header>
-    <aside className={css.sidebar}>
+    {menu && <aside className={css.sidebar}>
       <Side {...side} variant="column" rail={collapsed} onCollapse={() => setCollapsedFlag(collapsed ? "0" : "1")} />
-    </aside>
-    <dialog ref={drawer} className={css.drawer} aria-label={`Menu ${area}`}
+    </aside>}
+    {menu && <dialog ref={drawer} className={css.drawer} aria-label={`Menu ${area}`}
       onCancel={event => { event.preventDefault(); setDrawerOpen(false); }}
       onClick={event => { if (event.target === drawer.current) setDrawerOpen(false); }}>
       {drawerOpen && <div className={css.drawerInner}><Side {...side} variant="drawer" rail={false} onClose={() => setDrawerOpen(false)} /></div>}
-    </dialog>
+    </dialog>}
     <main id="main" className={css.panel} tabIndex={-1}>
       <div className={`${css.panelBody} ${wide ? css.panelWide : ""}`}>{children}</div>
     </main>

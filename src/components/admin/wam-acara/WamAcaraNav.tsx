@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Crown, ShieldCheck } from "lucide-react";
+import { Crown } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
-import { PRA_WAM_ADMIN_LABEL, WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
-import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, SUPER_ADMIN_HOME, wamAdminPath } from "@/lib/routes";
+import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
+import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, SUPER_ADMIN_HOME } from "@/lib/routes";
 import { wamAcaraGroups, wamAcaraMenuKey, wamAcaraSection, wamAcaraSections, type WamAcaraSectionKey } from "./sections";
 
 /** Admin WAM 2026's menu from wamAcaraSections. */
@@ -17,18 +17,15 @@ export function wamAcaraNavGroups(): ConsoleNavGroup[] {
 }
 
 /**
- * Every Admin WAM 2026 page in the console frame: its sections, the way into Main WAM, Admin Pra WAM only
- * for someone who may open it (the super admin, or a grant), the rest of the admin and Keluar. Ctrl K
+ * Every Admin WAM 2026 page in the console frame: its sections, the way back to Menu utama, Super admin
+ * for the super admin, and Keluar (no links to the Pra WAM admin since 3 Dec 2026). Ctrl K
  * finds the tab-only pages too (Kamar, Kuis live).
  */
-export function WamAcaraNav({ current, superAdmin = false, opensPraWam = false, wide = false, className, children, personName }: {
+export function WamAcaraNav({ current, superAdmin = false, wide = false, className, children, personName }: {
   current: WamAcaraSectionKey; superAdmin?: boolean;
-  /** Show the way to Admin Pra WAM (this admin may open it). */
-  opensPraWam?: boolean;
   wide?: boolean; className?: string; children: ReactNode; personName?: string;
 }) {
   const footerLinks: ConsoleLink[] = [
-    ...(opensPraWam ? [{ key: "pra-wam", label: PRA_WAM_ADMIN_LABEL, href: wamAdminPath.home, icon: <ShieldCheck size={20} /> }] : []),
     ...(superAdmin ? [{ key: "super", label: "Super admin", href: SUPER_ADMIN_HOME, icon: <Crown size={20} /> }] : []),
   ];
   const tabs = wamAcaraSections.filter(section => section.owner).map(section => {

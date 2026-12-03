@@ -82,6 +82,16 @@
   .panel { min-height: calc(100dvh - 24px); margin: 0; padding: 28px 32px; border-radius: 20px; box-sizing: border-box; }
 }
 
+/* Without the side menu (Beranda): the top bar stays at every width and carries Super admin, Keluar and the avatar. */
+.topActions { display: flex; align-items: center; flex: none; gap: 4px; }
+.topActions .item { width: auto; min-height: 40px; padding: 0 12px; }
+@media (max-width: 40rem) { .topActions .itemLabel { display: none; } .topActions .item { padding: 0 10px; } }
+@media (min-width: 64rem) {
+  .shell[data-menu="off"] { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .shell[data-menu="off"] .topbar { display: flex; position: static; height: 60px; padding: 0 12px 0 16px; border: 1px solid var(--cs-line); border-radius: 16px; }
+  .shell[data-menu="off"] .panel { min-height: calc(100dvh - 24px - 72px); }
+}
+
 /* ---------- Sidebar content (the desktop column and the phone's drawer) ---------- */
 .side { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
 .identity { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--cs-line); border-radius: 14px; background: var(--cs-surface); }
