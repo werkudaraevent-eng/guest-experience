@@ -26,7 +26,7 @@ const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", kar
  * Acak kelompok (again replaces the groups); participants spin (each spin is recorded, the table
  * counts them); then "Selesai memutar" announces: the TV shows each spot and the people who spun,
  * one by one, and phones show the spot and group. "Tampilkan jumlah di TV" puts "6 dari 10 sudah
- * memutar" on the TV before that (no names). The TV address is /tv/{address}/pohon-natal.
+ * memutar" on the TV before that (no names). The TV address is /tv/{address}/treelight.
  * Demo (button at the top): choose people first, then only they are drawn (nobody else sees the
  * wheel or the card); what was there before is kept aside and Kembalikan puts it all back.
  * Kosongkan hasil: the draw, the spins and the announcement go, the setup stays.
@@ -234,7 +234,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
           </tr>;
         })}</tbody>
       </table>}
-      <p className={css.hint}>Untuk TV: buka alamat TV dari <a href={wamAdminPath.tv}>TV Announcement</a> lalu tambahkan <code>/pohon-natal</code>, misalnya <code>/tv/lobi/pohon-natal</code>.</p>
+      <p className={css.hint}>Untuk TV: buka alamat TV dari <a href={wamAdminPath.tv}>TV Announcement</a> lalu tambahkan <code>/treelight</code>, misalnya <code>/tv/lobi/treelight</code>.</p>
       {drawn && <div className={css.actions}><ConsoleButton className={css.danger} icon={<Eraser size={18} aria-hidden />} disabled={locked || !!state.demo} onClick={() => { void empty(); }}>Kosongkan hasil</ConsoleButton></div>}
     </section>
 

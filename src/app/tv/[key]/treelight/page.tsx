@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Christmas Tree Lighting", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 /**
- * An office TV during Christmas Tree Lighting (3 Des 2026): /tv/{address}/pohon-natal, no sign-in,
+ * An office TV during Christmas Tree Lighting (3 Des 2026): /tv/{address}/treelight, no sign-in,
  * the same address as its board. Every symbol, and once the panitia open the spots, each spot and
  * its people; it asks again every few seconds. In the app's theme, night mode.
  */
