@@ -156,9 +156,12 @@ export function fitCards(count: number, width: number, height: number, gap: numb
 
 export const TREE_SETUP_KEY = "pohon_setup";
 export const TREE_DRAW_KEY = "pohon_hasil";
+/** One row per person who spun the wheel: "pohon_p_" and 32 hex characters (see spinKey on the server). */
+export const TREE_SPIN_ROW = /^pohon_p_[0-9a-f]{32}$/;
 
 /** The panitia's setup: the sessions that open the wheel, the spots, who is left out, and whether the spots are open. */
-export type TreeSetup = { sessionIds: string[]; spots: Spot[]; rules: DrawRules; revealed: boolean; revealedAt: string | null };
+/** `showCount`: the TV shows "6 dari 10 sudah memutar" on each symbol before the announcement (no names). */
+export type TreeSetup = { sessionIds: string[]; spots: Spot[]; rules: DrawRules; showCount: boolean; revealed: boolean; revealedAt: string | null };
 /**
  * The panitia's six spots (3 Des 2026), the start until the admin saves their own: capacity 10 each
  * (about 61 people take part), "Area depan Lobby yang ada pohon" at the front.
@@ -171,7 +174,7 @@ export const DEFAULT_SPOTS: Spot[] = [
   { id: "area-depan-lobby-pohon", name: "Area depan Lobby yang ada pohon", capacity: 10, front: true },
   { id: "tangga-limasan", name: "Tangga & Limasan", capacity: 10, front: false },
 ];
-export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, revealed: false, revealedAt: null };
+export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, showCount: false, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
 export type TreeDraw = { seed: number; drawnAt: string; spotOf: Record<string, string> };
 
@@ -189,6 +192,7 @@ export const treeSetupSchema = z.object({
     excludeCategories: z.array(z.string().trim().min(1).max(20)).max(10),
     excludeUnits: z.array(z.string().trim().min(1).max(20)).max(20),
   }),
+  showCount: z.boolean().optional(),
 }).superRefine((setup, ctx) => {
   const names = setup.spots.map(spot => spot.name.trim().toLowerCase());
   if (new Set(names).size !== names.length) ctx.addIssue({ code: "custom", path: ["spots"], message: "Ada nama lokasi yang sama." });
@@ -200,9 +204,9 @@ export const treeSetupSchema = z.object({
 export function asTreeSetup(value: unknown): TreeSetup {
   if (!value || typeof value !== "object") return EMPTY_TREE;
   const raw = value as Record<string, unknown>;
-  const parsed = treeSetupSchema.safeParse({ sessionIds: raw.sessionIds ?? [], spots: raw.spots ?? [], rules: raw.rules ?? DEFAULT_RULES });
+  const parsed = treeSetupSchema.safeParse({ sessionIds: raw.sessionIds ?? [], spots: raw.spots ?? [], rules: raw.rules ?? DEFAULT_RULES, showCount: raw.showCount === true });
   if (!parsed.success) return EMPTY_TREE;
-  return { ...parsed.data, revealed: raw.revealed === true, revealedAt: typeof raw.revealedAt === "string" ? raw.revealedAt : null };
+  return { ...parsed.data, showCount: raw.showCount === true, revealed: raw.revealed === true, revealedAt: typeof raw.revealedAt === "string" ? raw.revealedAt : null };
 }
 
 /** A stored draw, or null. */

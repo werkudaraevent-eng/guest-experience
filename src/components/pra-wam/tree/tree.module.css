@@ -92,6 +92,25 @@
 .boardMembers { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(1.6 * var(--u)); padding: calc(1.8 * var(--u)); }
 .boardWaiting { flex: 1; display: grid; place-items: center; opacity: .9; }
 .boardWaiting svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+/* With the count (panitia's choice): a smaller symbol, "6 dari 10" and a bar in the plate's colour. */
+.boardWaiting[data-count] { grid-template-rows: auto auto; align-content: center; gap: calc(1.6 * var(--u)); opacity: 1; }
+.boardWaiting[data-count] > svg { width: calc(8 * var(--u)); height: calc(8 * var(--u)); opacity: .85; }
+.count { display: grid; justify-items: center; gap: calc(.8 * var(--u)); width: min(80%, calc(30 * var(--u))); }
+.count p { margin: 0; font: 500 calc(2.4 * var(--u))/1.1 var(--pw-body); color: var(--pw-muted); }
+.count p strong { font: 700 calc(6 * var(--u))/1 var(--pw-display); color: var(--pw-text); font-variant-numeric: tabular-nums; margin-right: calc(.6 * var(--u)); }
+.count small { font: 500 calc(1.9 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); }
+.bar { display: block; width: 100%; height: calc(1.4 * var(--u)); border-radius: 999px; background: color-mix(in srgb, var(--plate) 18%, var(--xmas-paper)); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--plate); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.boardTotal { margin: 0 0 0 auto; padding: calc(.8 * var(--u)) calc(2 * var(--u)); border-radius: 999px; background: color-mix(in srgb, var(--pw-text) 8%, transparent); font: 500 calc(2.2 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); white-space: nowrap; }
+.boardTotal strong { font: 700 calc(3 * var(--u))/1 var(--pw-display); color: var(--pw-text); font-variant-numeric: tabular-nums; margin-right: calc(.4 * var(--u)); }
+.boardEmpty { flex: 1; display: grid; place-items: center; margin: 0; padding: calc(2 * var(--u)); font: 500 calc(2.2 * var(--u))/1.3 var(--pw-body); color: var(--pw-muted); text-align: center; }
+/* The announcement: each avatar pops in after the one before (--d), across all cards in turn. */
+.pop { display: contents; }
+.boardMembers .xav { animation: pop .7s cubic-bezier(.2, .9, .3, 1.35) both; }
+.boardMembers[data-intro] .pop .xav { animation-delay: var(--d, 0ms); }
+@keyframes pop { from { opacity: 0; transform: translateY(calc(3 * var(--u))) scale(.3); } 55% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .boardMembers .xav { animation-name: fade; animation-duration: .5s; } }
+@keyframes fade { from { opacity: 0; } }
 
 /* XmasAvatar: the round avatar as in the app, ringed in the plate's colour, wearing a Santa hat. */
 .xav { display: grid; justify-items: center; gap: calc(.5 * var(--u)); width: var(--card, calc(9 * var(--u))); margin: 0; }

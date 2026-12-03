@@ -24,12 +24,15 @@ function usePoll<T>(initial: T, load: () => Promise<T>, active: (value: T) => bo
 }
 
 const notOpen = (value: MyTree | null) => !!value && !value.revealed;
+/** Tells the server the wheel stopped; a failure is tried again the next time the page opens (this device remembers the spin). */
+const tellSpun = () => { praWamRequest<null>(praWamApi.tree, { method: "POST", json: { action: "putar" } }).catch(() => undefined); };
 const loadMine = () => praWamRequest<MyTree | null>(praWamApi.tree).then(result => result.data);
 
 /** The wheel page: the person's own state, asked again every few seconds until the panitia open the spots. */
 export function TreeLightingLive({ initial, backHref }: { initial: MyTree; backHref: string }) {
   const tree = usePoll<MyTree | null>(initial, loadMine, notOpen) ?? initial;
-  return <TreeLighting plates={tree.plates} mine={tree.mine} team={tree.team} revealed={tree.revealed} storageKey={`wam-pohon-${tree.drawnAt}`} backHref={backHref} />;
+  return <TreeLighting plates={tree.plates} mine={tree.mine} team={tree.team} revealed={tree.revealed} storageKey={`wam-pohon-${tree.drawnAt}`} backHref={backHref}
+    spun={tree.spun} onSpun={tellSpun} />;
 }
 
 const always = () => true;
@@ -41,5 +44,5 @@ export function TreeBoardLive({ initial, feedUrl }: { initial: TreeBoardView; fe
     return result.data;
   }));
   const board = usePoll(initial, load, always);
-  return <TreeBoard plates={board.plates} revealed={board.revealed} />;
+  return <TreeBoard plates={board.plates} revealed={board.revealed} showCount={board.showCount} />;
 }

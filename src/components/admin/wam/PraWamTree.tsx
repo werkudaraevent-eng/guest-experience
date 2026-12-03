@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CalendarDays, ExternalLink, Lock, Plus, Search, Shuffle, Trash2, Unlock } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, ExternalLink, Lock, Megaphone, Plus, Search, Shuffle, Trash2 } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { ConsoleButton, ConsoleButtonLink, PageHeader, type Crumb } from "@/components/console";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
@@ -22,8 +22,10 @@ const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", kar
  * Admin Pra WAM → Christmas Tree Lighting (3 Des 2026). Pengaturan: the sessions whose card opens the
  * wheel, the decoration spots (2 to 8; each gets a symbol of the wheel; "depan" gets about two thirds
  * men), and who is left out (categories and business units; DW and TEE to begin with). Kelompok:
- * Acak kelompok (again replaces the groups), then Buka lokasi when the event starts: phones and the
- * TV show each spot and its people within a few seconds. The TV address is /tv/{address}/pohon-natal.
+ * Acak kelompok (again replaces the groups); participants spin (each spin is recorded, the table
+ * counts them); then "Selesai memutar" announces: the TV shows each spot and the people who spun,
+ * one by one, and phones show the spot and group. "Tampilkan jumlah di TV" puts "6 dari 10 sudah
+ * memutar" on the TV before that (no names). The TV address is /tv/{address}/pohon-natal.
  */
 export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Lighting" }: { initial: TreeAdminState; crumbs?: readonly Crumb[]; title?: string }) {
   const [state, setState] = useState(initial);
@@ -60,9 +62,21 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     await send({ method: "POST", body: { action: "acak" } });
   }
   async function reveal(open: boolean) {
-    if (open && !(await confirm({ title: "Buka lokasi sekarang?", body: "HP semua peserta dan TV langsung menampilkan tempat dekorasi dan anggota setiap kelompok.", confirmLabel: "Buka lokasi" }))) return;
+    if (open && !(await confirm({ title: "Selesai memutar?", body: "TV langsung menampilkan tempat dekorasi dan orang yang sudah memutar, muncul satu per satu. HP peserta menampilkan tempat dan teman sekelompoknya.", confirmLabel: "Selesai memutar" }))) return;
     await send({ method: "POST", body: { action: open ? "buka" : "tutup" } });
   }
+
+  // During the event the spins come in: the table follows every few seconds.
+  const watching = tab === "kelompok" && drawn;
+  useEffect(() => {
+    if (!watching) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      adminRequest<TreeAdminState>(praWamTreeApi).then(result => { if (result.data) setState(result.data); }).catch(() => undefined);
+    }, 8000);
+    return () => window.clearInterval(id);
+  }, [watching]);
+  const spunTotal = state.stats.reduce((sum, item) => sum + item.spun, 0), drawnTotal = state.stats.reduce((sum, item) => sum + item.size, 0);
 
   return <div className="stack">
     <PageHeader crumbs={crumbs} title={title}
@@ -78,7 +92,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
 
     <div className={css.tabs} role="tablist" aria-label="Bagian">
       <button type="button" role="tab" aria-selected={tab === "pengaturan"} onClick={() => setTab("pengaturan")}>Pengaturan</button>
-      <button type="button" role="tab" aria-selected={tab === "kelompok"} onClick={() => setTab("kelompok")}>Kelompok <span>{drawn ? (state.setup.revealed ? "dibuka" : "diacak") : "belum"}</span></button>
+      <button type="button" role="tab" aria-selected={tab === "kelompok"} onClick={() => setTab("kelompok")}>Kelompok <span>{drawn ? (state.setup.revealed ? "diumumkan" : "diacak") : "belum"}</span></button>
     </div>
 
     {tab === "pengaturan" && <div className={css.grid}>
@@ -134,23 +148,25 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     {tab === "kelompok" && <section className={css.panel} aria-labelledby="pohon-kelompok">
       <div className={css.status}>
         <div>
-          <h2 id="pohon-kelompok" className={css.h}>{!drawn ? "Belum diacak" : state.setup.revealed ? "Lokasi sudah dibuka" : "Sudah diacak, lokasi masih tertutup"}</h2>
-          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak.</p>
+          <h2 id="pohon-kelompok" className={css.h}>{!drawn ? "Belum diacak" : state.setup.revealed ? "Lokasi sudah diumumkan" : `Peserta memutar roda: ${spunTotal} dari ${drawnTotal}`}</h2>
+          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak. Tekan Selesai memutar untuk mengumumkan lokasi di TV.</p>
+          {drawn && <label className={css.front}><input type="checkbox" checked={state.setup.showCount} disabled={locked}
+            onChange={event => { void send({ method: "POST", body: { action: event.target.checked ? "hitung" : "tanpa-hitung" } }); }} />Tampilkan jumlah yang sudah memutar di TV (tanpa nama)</label>}
         </div>
         <div className={css.actions}>
           <ConsoleButton icon={<Shuffle size={18} aria-hidden />} disabled={locked || state.setup.spots.length < 2} onClick={() => { void draw(); }}>{drawn ? "Acak ulang" : "Acak kelompok"}</ConsoleButton>
           {drawn && (state.setup.revealed
-            ? <ConsoleButton icon={<Lock size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(false); }}>Tutup lokasi</ConsoleButton>
-            : <ConsoleButton variant="primary" icon={<Unlock size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(true); }}>Buka lokasi</ConsoleButton>)}
+            ? <ConsoleButton icon={<Lock size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(false); }}>Tutup pengumuman</ConsoleButton>
+            : <ConsoleButton variant="primary" icon={<Megaphone size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(true); }}>Selesai memutar</ConsoleButton>)}
         </div>
       </div>
       {drawn && <table className={css.table}>
-        <thead><tr><th scope="col">Simbol dan lokasi</th><th scope="col">Orang</th><th scope="col">Cowok</th><th scope="col">Cewek</th></tr></thead>
+        <thead><tr><th scope="col">Simbol dan lokasi</th><th scope="col">Orang</th><th scope="col">Cowok</th><th scope="col">Cewek</th><th scope="col">Sudah memutar</th></tr></thead>
         <tbody>{state.setup.spots.map((spot, index) => {
           const stat = state.stats.find(item => item.spotId === spot.id);
           return <tr key={spot.id}>
             <td><span className={css.cell}><span className={css.symbol} style={{ background: PLATES[index].color }}><Cookie kind={PLATES[index].cookie} size={26} /></span><span><strong>{spot.name}</strong><small>{PLATES[index].name}{spot.front ? " · depan" : ""}</small></span></span></td>
-            <td data-label="Orang">{stat?.size ?? 0}</td><td data-label="Cowok">{stat?.men ?? 0}</td><td data-label="Cewek">{stat?.women ?? 0}{stat?.unknown ? ` (+${stat.unknown})` : ""}</td>
+            <td data-label="Orang">{stat?.size ?? 0}</td><td data-label="Cowok">{stat?.men ?? 0}</td><td data-label="Cewek">{stat?.women ?? 0}{stat?.unknown ? ` (+${stat.unknown})` : ""}</td><td data-label="Sudah memutar">{stat?.spun ?? 0} dari {stat?.size ?? 0}</td>
           </tr>;
         })}</tbody>
       </table>}

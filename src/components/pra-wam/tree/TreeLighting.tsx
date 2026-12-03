@@ -8,7 +8,7 @@ import { XmasAvatar } from "./XmasCard";
 import css from "./tree.module.css";
 
 export type WheelPlate = { plate: Plate; spot: string | null };
-export type BoardMember = { name: string; image: string | null };
+export type BoardMember = { name: string; image: string | null; key?: string };
 
 /** The top of a Christmas card in a plate's colour: a string of lights, a sprig of holly, a snow cap along its foot. */
 function Band({ children, top = false }: { children: React.ReactNode; top?: boolean }) {
@@ -33,21 +33,28 @@ const point = (angle: number, radius: number) => [round(C + radius * Math.sin((a
  * "Putar" spins it and it stops on the person's symbol, which the panitia's draw decided
  * beforehand. Then: the symbol. Once the panitia open the spots (on the TV too), the place to
  * decorate and who else has that symbol.
+ *
+ * `spun`: the server already has this person's spin (any device), so the wheel rests on the symbol.
+ * `onSpun` tells the server when the wheel stops (the TV counts and, at the announcement, shows the
+ * people who spun); also sent again when only this device remembers the spin.
  */
-export function TreeLighting({ plates, mine, team, revealed, storageKey, backHref }: { plates: WheelPlate[]; mine: number; team: BoardMember[]; revealed: boolean; storageKey: string; backHref: string }) {
+export function TreeLighting({ plates, mine, team, revealed, storageKey, backHref, spun = false, onSpun }: { plates: WheelPlate[]; mine: number; team: BoardMember[]; revealed: boolean; storageKey: string; backHref: string; spun?: boolean; onSpun?: () => void }) {
   const [turn, setTurn] = useState(0);
   const [phase, setPhase] = useState<"idle" | "spinning" | "done">("idle");
   const slice = 360 / plates.length;
   const result = plates[mine];
 
-  // Spun before on this device: the wheel rests on the plate, no second spin.
+  // Spun before (on the server, or on this device): the wheel rests on the plate, no second spin.
+  const told = useRef(onSpun);
+  useEffect(() => { told.current = onSpun; });
   useEffect(() => {
-    let spun = false;
-    try { spun = localStorage.getItem(storageKey) === "1"; } catch { /* storage blocked: spin again */ }
-    if (!spun) return;
-    const id = window.setTimeout(() => { setTurn(stopAngle(mine, plates.length, 0)); setPhase("done"); }, 0);
+    let here = false;
+    try { here = localStorage.getItem(storageKey) === "1"; } catch { /* storage blocked: the server decides */ }
+    if (!here && !spun) return;
+    if (here && !spun) told.current?.();
+    const id = window.setTimeout(() => { setTurn(current => (current ? current : stopAngle(mine, plates.length, 0))); setPhase(current => (current === "spinning" ? current : "done")); }, 0);
     return () => window.clearTimeout(id);
-  }, [storageKey, mine, plates.length]);
+  }, [storageKey, mine, plates.length, spun]);
 
   function spin() {
     if (phase !== "idle") return;
@@ -58,6 +65,7 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
     if (phase !== "spinning") return;
     setPhase("done");
     try { localStorage.setItem(storageKey, "1"); } catch { /* nothing to keep */ }
+    if (!spun) onSpun?.();
   }
 
   return <div className={css.stage}>
@@ -104,9 +112,9 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
           ? <>
             <p className={css.spot}><MapPin aria-hidden /><span>Tempat dekorasimu<strong>{result.spot}</strong></span></p>
             <p className={css.teamTitle}><UsersRound aria-hidden />Teman sekelompok ({team.length})</p>
-            <div className={css.team}>{team.map(member => <XmasAvatar key={member.name} name={member.name} image={member.image} />)}</div>
+            <div className={css.team}>{team.map((member, index) => <XmasAvatar key={member.key ?? `${member.name}-${index}`} name={member.name} image={member.image} />)}</div>
           </>
-          : <p className={css.wait}>Tempat dekorasi dibuka panitia saat acara dimulai. Sambil menunggu, cari teman yang juga dapat {result.plate.name}.</p>}
+          : <p className={css.wait}>Tempat dekorasi diumumkan panitia setelah semua selesai memutar. Sambil menunggu, cari teman yang juga dapat {result.plate.name}.</p>}
       </div>
     </section>}
     </div>
@@ -137,12 +145,32 @@ function LitTree({ className }: { className: string }) {
   </svg>;
 }
 
+export type BoardPlate = WheelPlate & { size: number; spun: number | null; members: BoardMember[] };
+
+/** The order the avatars pop in at the announcement: one from each card in turn, so all cards fill together. */
+function popOrder(plates: BoardPlate[]): Map<string, number> {
+  const pairs = plates.flatMap((item, plate) => item.members.map((member, at) => ({ id: `${plate}:${member.key ?? at}`, plate, at })));
+  pairs.sort((a, b) => a.at - b.at || a.plate - b.plate);
+  return new Map(pairs.map((pair, rank) => [pair.id, rank]));
+}
+
 /**
- * The office TV during the event: every plate with its cookie. Once the panitia open the spots, each
- * plate's place to decorate and its people, as small Christmas character cards (photo or figure).
- * Before that only the plates, so no group is given away early.
+ * The office TV during the event: every plate with its symbol. Before the announcement only the
+ * plates, so no group is given away early (with `showCount`, how many of each have spun, no names).
+ * When the panitia press "Selesai memutar", each plate's place to decorate and the people who spun,
+ * popping in one by one as round avatars with a Santa hat (photo or figure).
  */
-export function TreeBoard({ plates, revealed }: { plates: (WheelPlate & { size: number; members: BoardMember[] })[]; revealed: boolean }) {
+export function TreeBoard({ plates, revealed, showCount = false }: { plates: BoardPlate[]; revealed: boolean; showCount?: boolean }) {
+  // The pop-in plays for the announcement only: someone who spins later just appears.
+  const [intro, setIntro] = useState(true);
+  useEffect(() => {
+    const id = window.setTimeout(() => setIntro(!revealed), revealed ? 14_000 : 0);
+    return () => window.clearTimeout(id);
+  }, [revealed]);
+  const order = popOrder(plates);
+  const step = Math.min(220, 10_000 / Math.max(1, order.size));
+  const counting = !revealed && showCount && plates.every(item => item.spun !== null);
+  const total = plates.reduce((sum, item) => sum + item.size, 0), done = plates.reduce((sum, item) => sum + (item.spun ?? 0), 0);
   const largest = Math.max(0, ...plates.map(item => item.members.length));
   const size = boardCardSize(plates.length, largest);
   // The room the groups have, measured on the screen: of 2, 3 or 4 columns the one that gives the
@@ -178,19 +206,29 @@ export function TreeBoard({ plates, revealed }: { plates: (WheelPlate & { size: 
     <header className={css.boardHead}>
       <span className={css.kicker}><Sparkles aria-hidden />Christmas Tree Lighting</span>
       <h1>{revealed ? "Temukan kelompok dan tempat dekorasimu" : "Cari teman dengan simbol yang sama"}</h1>
+      {counting && <p className={css.boardTotal} aria-live="polite"><strong>{done}</strong> dari {total} sudah memutar</p>}
     </header>
-    <ul ref={grid} className={css.boardGrid} data-open={revealed || undefined} style={{ ["--cols" as string]: fit?.cols ?? size.cols, ["--card" as string]: fit?.card ? `${fit.card}px` : `calc(${size.card} * var(--u))` }}>{plates.map(item => <li key={item.plate.cookie} className={css.xmas} data-open={revealed || undefined} style={plateStyle(item.plate)}>
+    <ul ref={grid} className={css.boardGrid} data-open={revealed || undefined} style={{ ["--cols" as string]: fit?.cols ?? size.cols, ["--card" as string]: fit?.card ? `${fit.card}px` : `calc(${size.card} * var(--u))` }}>{plates.map((item, plateIndex) => <li key={item.plate.cookie} className={css.xmas} data-open={revealed || undefined} style={plateStyle(item.plate)}>
       <Band top>
         <span className={css.bandPlate}><Cookie kind={item.plate.cookie} size={64} /></span>
         <span className={css.bandText}>
           <strong>{item.plate.name}</strong>
-          {!revealed && <span>{item.size} orang</span>}
+          {!revealed && !counting && <span>{item.size} orang</span>}
           <span className={css.bandSpot} data-open={revealed || undefined}>{revealed && item.spot ? <><MapPin aria-hidden />{item.spot}</> : "Tempat dibuka sebentar lagi"}</span>
         </span>
       </Band>
       {revealed
-        ? <div className={css.boardMembers} data-members>{item.members.map(member => <XmasAvatar key={member.name} name={member.name} image={member.image} />)}</div>
-        : <div className={css.boardWaiting}><Cookie kind={item.plate.cookie} size={120} /></div>}
+        ? item.members.length
+          ? <div className={css.boardMembers} data-members data-intro={intro || undefined}>{item.members.map((member, at) => <span key={member.key ?? `${member.name}-${at}`} className={css.pop} style={{ ["--d" as string]: `${Math.round((order.get(`${plateIndex}:${member.key ?? at}`) ?? 0) * step)}ms` }}><XmasAvatar name={member.name} image={member.image} /></span>)}</div>
+          : <p className={css.boardEmpty}>Belum ada yang memutar</p>
+        : <div className={css.boardWaiting} data-count={counting || undefined}>
+          <Cookie kind={item.plate.cookie} size={120} />
+          {counting && <div className={css.count}>
+            <p><strong>{item.spun}</strong> dari {item.size}</p>
+            <span className={css.bar} role="progressbar" aria-valuemin={0} aria-valuemax={item.size} aria-valuenow={item.spun ?? 0} aria-label={`${item.plate.name}: ${item.spun} dari ${item.size} sudah memutar`}><i style={{ width: `${item.size ? Math.round(((item.spun ?? 0) / item.size) * 100) : 0}%` }} /></span>
+            <small>sudah memutar</small>
+          </div>}
+        </div>}
     </li>)}</ul>
   </div>;
 }

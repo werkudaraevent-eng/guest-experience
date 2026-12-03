@@ -9,7 +9,10 @@ vi.mock("../supabase/admin", () => ({
   createPrivilegedClient: () => ({
     from: (table: string) => ({
       select: () => {
-        if (table === "pw_settings") return { in: async (_: string, keys: string[]) => ({ data: fake.rows.filter(row => keys.includes(row.key)), error: null }) };
+        if (table === "pw_settings") return {
+          in: async (_: string, keys: string[]) => ({ data: fake.rows.filter(row => keys.includes(row.key)), error: null }),
+          like: (_: string, pattern: string) => ({ limit: async () => ({ data: fake.rows.filter(row => row.key.startsWith(pattern.replace("%", ""))), error: null }) }),
+        };
         if (table === "employees") return { eq: () => ({ limit: async () => ({ data: fake.employees, error: null }) }) };
         return { limit: () => Promise.resolve({ data: [], error: null }) };
       },
@@ -75,15 +78,43 @@ describe("Christmas Tree Lighting (server)", () => {
     expect([...await server.treeSessionsFor({ id: person(30, "L").id }, [session])]).toEqual([]);
   });
 
-  it("gives the TV sizes before opening and people (first names) after", async () => {
+  it("gives the TV sizes before the announcement and, after it, only the people who spun", async () => {
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
     await server.drawTree();
     const before = await server.treeBoard(id => `/foto/${id}`);
-    expect(before.plates.map(item => [item.size, item.members.length, item.spot])).toEqual([[6, 0, null], [6, 0, null]]);
+    expect(before.plates.map(item => [item.size, item.members.length, item.spot, item.spun])).toEqual([[6, 0, null, null], [6, 0, null, null]]);
+    await server.recordSpin({ id: person(0, "L").id });
+    await server.recordSpin({ id: person(10, "P").id });
     await server.revealTree(true);
     const after = await server.treeBoard(id => `/foto/${id}`);
-    expect(after.plates.map(item => item.members.length)).toEqual([6, 6]);
+    expect(after.plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(2);
+    expect(after.plates.flatMap(item => item.members.map(member => member.name)).sort()).toEqual(["Orang", "Orang"]);
+    expect(after.plates.every(item => item.members.every(member => member.key && !member.key.includes("0000")))).toBe(true);
     expect(after.plates[0].spot).toBe("Lobi depan");
+  });
+
+  it("records a spin once per draw, counts it for the TV when asked, and forgets it after a new draw", async () => {
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    await server.drawTree();
+    const me = { id: person(0, "L").id };
+    expect((await server.myTree(me))!.spun).toBe(false);
+    await server.recordSpin(me);
+    await server.recordSpin(me);
+    expect(fake.rows.filter(row => row.key.startsWith("pohon_p_"))).toHaveLength(1);
+    expect(fake.rows.find(row => row.key.startsWith("pohon_p_"))!.key).toMatch(/^pohon_p_[0-9a-f]{32}$/);
+    expect((await server.myTree(me))!.spun).toBe(true);
+    expect((await server.treeAdminState()).stats.reduce((sum, stat) => sum + stat.spun, 0)).toBe(1);
+    await server.setTreeShowCount(true);
+    const counted = await server.treeBoard(id => `/foto/${id}`);
+    expect(counted.showCount).toBe(true);
+    expect(counted.plates.map(item => item.spun).sort()).toEqual([0, 1]);
+    expect(counted.plates.every(item => item.members.length === 0)).toBe(true);
+    // Saving the setup keeps the switch.
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"] } });
+    expect((await server.treeAdminState()).setup.showCount).toBe(true);
+    await expect(server.recordSpin({ id: person(30, "L").id })).rejects.toThrow(/tidak ikut/);
+    fake.rows = fake.rows.map(row => row.key === "pohon_hasil" ? { ...row, value: { ...(row.value as object), drawnAt: "2026-12-24T00:00:00.000Z" } } : row);
+    expect((await server.myTree(me))!.spun).toBe(false);
   });
 
   it("refuses to draw without two spots, or to open before a draw", async () => {

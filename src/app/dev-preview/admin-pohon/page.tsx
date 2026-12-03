@@ -19,10 +19,10 @@ export default async function DevTreeAdminPage({ searchParams }: { searchParams:
   return <ConsoleShell theme="admin" area="Admin Pra WAM" storageKey="dev-pohon" className={admin.shell} person={{ name: "Panitia Contoh", sub: "Werkudara" }}
     groups={[{ label: "Untuk peserta", items: [{ key: "pohon", label: "Christmas Tree Lighting", href: "/dev-preview/admin-pohon" }] }]} current="pohon" pageTitle="Christmas Tree Lighting">
     <PraWamTree initial={{
-      setup: { sessionIds: ["00000000-0000-4000-8000-000000000601"], spots, rules: DEFAULT_RULES, revealed: false, revealedAt: null },
+      setup: { sessionIds: ["00000000-0000-4000-8000-000000000601"], spots, rules: DEFAULT_RULES, showCount: false, revealed: false, revealedAt: null },
       migrated: true, drawnAt: drawn ? "2026-12-03T09:00:00Z" : null,
       pool: { total: 38, men: 19, women: 19, unknown: 0, excluded: 6 },
-      stats: drawn ? spots.map((spot, index) => ({ spotId: spot.id, size: sizes[index][0], men: sizes[index][1], women: sizes[index][2], unknown: 0 })) : [],
+      stats: drawn ? spots.map((spot, index) => ({ spotId: spot.id, size: sizes[index][0], men: sizes[index][1], women: sizes[index][2], unknown: 0, spun: Math.round(sizes[index][0] * 0.7) })) : [],
       stale: false, units: ["MRP", "NMU", "TEE", "WNN", "WNS"], categories: ["dw", "intern", "karyawan"],
       sessions: [{ id: "00000000-0000-4000-8000-000000000601", title: "Christmas Tree Lighting (contoh)", startsAt: "2026-12-19T09:00:00Z", status: "terbit" }],
     }} crumbs={[{ label: "Admin Pra WAM" }, { label: "Untuk peserta" }]} title="Christmas Tree Lighting" />

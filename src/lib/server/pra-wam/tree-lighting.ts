@@ -1,10 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { callName } from "@/lib/pra-wam/call-name";
 import { photoPath } from "@/lib/pra-wam/photo";
 import {
-  asTreeDraw, asTreeSetup, drawGroups, drawPool, EMPTY_TREE, PLATES, TREE_DRAW_KEY, TREE_SETUP_KEY,
+  asTreeDraw, asTreeSetup, drawGroups, drawPool, EMPTY_TREE, PLATES, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW,
   type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeSetup,
 } from "@/lib/pra-wam/tree-lighting";
 import { ServiceError } from "../config";
@@ -36,6 +36,23 @@ const readTree = cache(async (): Promise<{ setup: TreeSetup; draw: TreeDraw | nu
   if (!rows) return { setup: EMPTY_TREE, draw: null, migrated: false };
   return { setup: asTreeSetup(rows.get(TREE_SETUP_KEY)?.value), draw: asTreeDraw(rows.get(TREE_DRAW_KEY)?.value), migrated: true };
 });
+
+/** A person's spin row: "pohon_p_" and the first 32 hex characters of their id's SHA-256 (pw_settings keys are short). */
+export const spinKey = (employeeId: string) => `pohon_p_${createHash("sha256").update(employeeId).digest("hex").slice(0, 32)}`;
+
+/** Who in this draw has spun the wheel (a spin from an earlier draw does not count). */
+async function spinners(draw: TreeDraw | null): Promise<Set<string>> {
+  if (!draw) return new Set();
+  const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value").like("key", "pohon_p_%").limit(3000);
+  if (error) { if (missing(error)) return new Set(); databaseError(error); }
+  const rows = new Map(((data ?? []) as { key: string; value: unknown }[]).filter(row => TREE_SPIN_ROW.test(row.key)).map(row => [row.key, row.value]));
+  const done = new Set<string>();
+  for (const id of Object.keys(draw.spotOf)) {
+    const value = rows.get(spinKey(id)) as { drawnAt?: unknown } | undefined;
+    if (value && value.drawnAt === draw.drawnAt) done.add(id);
+  }
+  return done;
+}
 
 async function write(key: string, value: unknown) {
   const { error } = await createPrivilegedClient().from("pw_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
@@ -86,7 +103,7 @@ async function figureKeys(): Promise<Map<string, string>> {
 
 /* ---- Admin Pra WAM → Christmas Tree Lighting ---- */
 
-export type SpotStat = { spotId: string; size: number; men: number; women: number; unknown: number };
+export type SpotStat = { spotId: string; size: number; men: number; women: number; unknown: number; spun: number };
 export type TreeAdminState = {
   setup: TreeSetup; migrated: boolean; drawnAt: string | null;
   /** Who would take part now, and how many are left out. */
@@ -102,12 +119,13 @@ export type TreeAdminState = {
 
 export async function treeAdminState(): Promise<TreeAdminState> {
   const [{ setup, draw, migrated }, everyone, sessions] = await Promise.all([readTree(), people(), missionSessionsState().catch(() => ({ choices: [] as SessionChoice[] }))]);
+  const spun = await spinners(draw);
   const pool = drawPool(everyone, setup.rules);
   const byId = new Map(everyone.map(person => [person.id, person]));
   const spotIds = new Set(setup.spots.map(spot => spot.id));
   const stats = setup.spots.map(spot => {
     const members = Object.entries(draw?.spotOf ?? {}).filter(([, id]) => id === spot.id).map(([id]) => byId.get(id)).filter((person): person is TreePerson => !!person);
-    return { spotId: spot.id, size: members.length, men: members.filter(person => person.gender === "L").length, women: members.filter(person => person.gender === "P").length, unknown: members.filter(person => person.gender === "").length };
+    return { spotId: spot.id, size: members.length, men: members.filter(person => person.gender === "L").length, women: members.filter(person => person.gender === "P").length, unknown: members.filter(person => person.gender === "").length, spun: members.filter(person => spun.has(person.id)).length };
   });
   return {
     setup, migrated, drawnAt: draw?.drawnAt ?? null,
@@ -120,9 +138,9 @@ export async function treeAdminState(): Promise<TreeAdminState> {
 }
 
 /** The panitia's setup (already checked by treeSetupSchema); whether the spots are open is kept. */
-export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots" | "rules">): Promise<void> {
+export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots" | "rules"> & { showCount?: boolean }): Promise<void> {
   const { setup } = await readTree();
-  await write(TREE_SETUP_KEY, { ...input, revealed: setup.revealed, revealedAt: setup.revealedAt });
+  await write(TREE_SETUP_KEY, { ...input, showCount: input.showCount ?? setup.showCount, revealed: setup.revealed, revealedAt: setup.revealedAt });
 }
 
 /** A new draw over everyone taking part now; the spots close again until the panitia open them. */
@@ -144,6 +162,12 @@ export async function revealTree(open: boolean): Promise<void> {
   await write(TREE_SETUP_KEY, { ...setup, revealed: open, revealedAt: open ? new Date().toISOString() : null });
 }
 
+/** Whether the TV shows how many have spun ("6 dari 10 sudah memutar") before the announcement. */
+export async function setTreeShowCount(on: boolean): Promise<void> {
+  const { setup } = await readTree();
+  await write(TREE_SETUP_KEY, { ...setup, showCount: on });
+}
+
 /* ---- The sessions that open the wheel ---- */
 
 /** The sessions set to open the wheel. */
@@ -159,8 +183,10 @@ export async function treeSessionsFor(member: Pick<Member, "id">, sessionIds: (s
 /* ---- What a person and the TV see ---- */
 
 export type TreePlateView = { plate: Plate; spot: string | null };
-export type TreeMemberView = { name: string; image: string | null };
-export type MyTree = { plates: TreePlateView[]; mine: number; revealed: boolean; team: TreeMemberView[]; drawnAt: string };
+/** `key`: a short stable key (not the id) so the TV keeps each avatar in place between refreshes. */
+export type TreeMemberView = { name: string; image: string | null; key?: string };
+/** `spun`: this person already spun the wheel for this draw (on any device): the wheel rests on their symbol. */
+export type MyTree = { plates: TreePlateView[]; mine: number; revealed: boolean; team: TreeMemberView[]; drawnAt: string; spun: boolean };
 
 /** The plates in order (the spots' symbols), with the spot names only once open. */
 const platesOf = (setup: TreeSetup) => setup.spots.map((spot, index) => ({ plate: PLATES[index], spot: setup.revealed ? spot.name : null }));
@@ -178,10 +204,23 @@ export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null>
       .map(([id]) => everyone.get(id)).filter((person): person is TreePerson => !!person)
       .map(person => ({ name: person.name, image: person.photo ?? person.figure })).sort((a, b) => a.name.localeCompare(b.name, "id"));
   }
-  return { plates: platesOf(setup), mine, revealed: setup.revealed, team, drawnAt: draw.drawnAt };
+  const spun = (await spinners(draw)).has(member.id);
+  return { plates: platesOf(setup), mine, revealed: setup.revealed, team, drawnAt: draw.drawnAt, spun };
 }
 
-export type TreeBoardView = { plates: (TreePlateView & { size: number; members: TreeMemberView[] })[]; revealed: boolean };
+/** Records that this person spun the wheel (once per draw); later spins change nothing. */
+export async function recordSpin(member: Pick<Member, "id">): Promise<void> {
+  const { draw } = await readTree();
+  if (!draw?.spotOf[member.id]) throw new ServiceError(403, "Kamu tidak ikut Christmas Tree Lighting.");
+  if ((await spinners(draw)).has(member.id)) return;
+  await write(spinKey(member.id), { drawnAt: draw.drawnAt, at: new Date().toISOString() });
+}
+
+/**
+ * `spun`: how many of the plate's people have spun (sent only when the panitia show the count, or
+ * after the announcement); `members`: after the announcement, the people who spun.
+ */
+export type TreeBoardView = { plates: (TreePlateView & { size: number; spun: number | null; members: TreeMemberView[] })[]; revealed: boolean; showCount: boolean };
 
 /**
  * The TV (no sign-in, its address): every spot with its size; once open, each spot's name and
@@ -189,14 +228,18 @@ export type TreeBoardView = { plates: (TreePlateView & { size: number; members: 
  */
 export async function treeBoard(photoUrl: (employeeId: string) => string): Promise<TreeBoardView> {
   const { setup, draw } = await readTree();
-  const everyone = setup.revealed ? new Map((await people()).map(person => [person.id, person])) : new Map<string, TreePerson>();
+  const [everyone, spun] = await Promise.all([
+    setup.revealed ? people().then(list => new Map(list.map(person => [person.id, person]))) : Promise.resolve(new Map<string, TreePerson>()),
+    setup.revealed || setup.showCount ? spinners(draw) : Promise.resolve(new Set<string>()),
+  ]);
   return {
-    revealed: setup.revealed,
+    revealed: setup.revealed, showCount: setup.showCount,
     plates: platesOf(setup).map((item, index) => {
       const ids = Object.entries(draw?.spotOf ?? {}).filter(([, spot]) => spot === setup.spots[index].id).map(([id]) => id);
-      const members = setup.revealed ? ids.map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
-        .map(person => ({ name: person.name.split(" ")[0], image: person.photo ? photoUrl(person.id) : person.figure })).sort((a, b) => a.name.localeCompare(b.name, "id")) : [];
-      return { ...item, size: ids.length, members };
+      // The announcement shows the people who spun, by name.
+      const members = setup.revealed ? ids.filter(id => spun.has(id)).map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
+        .map(person => ({ name: person.name.split(" ")[0], image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) })).sort((a, b) => a.name.localeCompare(b.name, "id")) : [];
+      return { ...item, size: ids.length, spun: setup.revealed || setup.showCount ? ids.filter(id => spun.has(id)).length : null, members };
     }),
   };
 }
