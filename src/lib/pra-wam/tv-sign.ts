@@ -12,32 +12,35 @@ export type NameStep<K extends string = string> = { key: K; cap: number; lines: 
 const words = (name: string) => name.trim().split(/\s+/).filter(Boolean);
 
 /**
- * The name broken into `count` lines, every line within `cap` letters; no line after the first is a
- * single word. The lines are as even as they can be (the longest as short as it can be), the first
- * one longer when it is a tie. Null when it cannot be done.
+ * The name broken into `count` lines, every line within `cap` (letters, or what `measure` says a line
+ * is worth); no line after the first has fewer than `each` words (two: a word is never left alone
+ * below). The lines are as even as they can be (the longest as short as it can be), the first one
+ * longer when it is a tie. Null when it cannot be done.
  */
-export function breakName(name: string, count: number, cap: number): string[] | null {
+export function breakName(name: string, count: number, cap: number, options: { measure?: (line: string) => number; each?: number } = {}): string[] | null {
+  const measure = options.measure ?? ((line: string) => line.length);
+  const each = Math.max(1, options.each ?? 2);
   const parts = words(name);
   if (count < 1 || !parts.length) return null;
-  if (count === 1) { const line = parts.join(" "); return line.length <= cap ? [line] : null; }
-  // The first line needs a word, each one after it two.
-  if (parts.length < 1 + 2 * (count - 1)) return null;
+  if (count === 1) { const line = parts.join(" "); return measure(line) <= cap ? [line] : null; }
+  // The first line needs a word, each one after it `each`.
+  if (parts.length < 1 + each * (count - 1)) return null;
   let best: { lines: string[]; longest: number; spread: number } | null = null;
   const walk = (from: number, left: number, lines: string[]) => {
     if (left === 1) {
-      if (parts.length - from < 2) return;
+      if (parts.length - from < each) return;
       const line = parts.slice(from).join(" ");
-      if (line.length > cap) return;
+      if (measure(line) > cap) return;
       const all = [...lines, line];
-      const lengths = all.map(item => item.length);
+      const lengths = all.map(measure);
       const longest = Math.max(...lengths), spread = longest - Math.min(...lengths);
       if (!best || longest < best.longest || (longest === best.longest && spread < best.spread)) best = { lines: all, longest, spread };
       return;
     }
-    const least = lines.length === 0 ? 1 : 2;
-    for (let to = from + least; to <= parts.length - 2 * (left - 1); to += 1) {
+    const least = lines.length === 0 ? 1 : each;
+    for (let to = from + least; to <= parts.length - each * (left - 1); to += 1) {
       const line = parts.slice(from, to).join(" ");
-      if (line.length > cap) break;
+      if (measure(line) > cap) break;
       walk(to, left - 1, [...lines, line]);
     }
   };
