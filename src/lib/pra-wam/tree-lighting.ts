@@ -25,7 +25,7 @@ export const PLATES: Plate[] = [
   { cookie: "lonceng", name: "Lonceng", color: "#b38b3f", colorName: "emas", ink: "#1d1407" },
   { cookie: "kaus", name: "Kaus Kaki", color: "#5c3b70", colorName: "ungu plum", ink: "#f6ead2" },
   { cookie: "karangan", name: "Karangan Bunga", color: "#1f5c58", colorName: "hijau cemara", ink: "#f6ead2" },
-  // The ninth, for Ruang BOD (4 Des 2026): the star, in olive so it sits apart from the pines.
+  // The ninth, for Ruang CEO dan MD (4 Des 2026): the star, in olive so it sits apart from the pines.
   { cookie: "bintang", name: "Bintang", color: "#62702f", colorName: "zaitun", ink: "#f6ead2" },
 ];
 export const MAX_SPOTS = PLATES.length;
@@ -161,7 +161,7 @@ export function stopAngle(plateIndex: number, plates: number, turns = 6, nudge =
  * screen without scrolling: the largest group's cards, in rows, under each plate's heading.
  */
 export function boardCardSize(groups: number, largest: number, wide = 177.8): { cols: number; card: number } {
-  // Nine cards (the eight spots and Ruang BOD) sit best as 3 by 3 on a wide screen, not 4 + 4 + 1.
+  // Nine cards (the eight spots and Ruang CEO dan MD) sit best as 3 by 3 on a wide screen, not 4 + 4 + 1.
   const cols = groups === 9 ? 3 : Math.min(4, Math.max(1, Math.ceil(groups / 2)));
   const rows = Math.max(1, Math.ceil(groups / cols));
   const panelWidth = (wide - 10 - (cols - 1) * 2.4) / cols - 4;
@@ -248,9 +248,9 @@ export const DEFAULT_SPOTS: Spot[] = [
   { id: "tangga-limasan", name: "Tangga & Limasan", capacity: 10, front: false },
   { id: "depan-kantor-bali", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" },
   { id: "dalam-kantor-bali", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" },
-  // 4 Des 2026: the rooms of Pak Fadli and Pak Bagus as one spot, shared evenly like the others
-  // (same capacity). Its name is a placeholder: the panitia rename it in Pengaturan.
-  { id: "ruang-bod", name: "Ruang BOD", capacity: 10, front: false },
+  // 4 Des 2026: the rooms of the CEO and the MD as one spot, shared evenly like the others (same
+  // capacity). The panitia can rename it in Pengaturan.
+  { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 10, front: false },
 ];
 export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, guide: DEFAULT_GUIDE, showCount: false, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */

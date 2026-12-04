@@ -77,9 +77,9 @@ describe("Christmas Tree Lighting: the setup", () => {
     const spot = (id: string, name: string) => ({ id, name, capacity: 5, front: false });
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: [spot("a", "Lobi"), spot("b", "lobi")], rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(false);
     expect(asTreeSetup({ spots: [spot("a", "Lobi")], revealed: true })).toMatchObject({ spots: [{ name: "Lobi" }], revealed: true, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [] } });
-    // Until the panitia save their own: the six Yogyakarta spots, capacity 10, one at the front, two in Bali, and Ruang BOD.
+    // Until the panitia save their own: the six Yogyakarta spots, capacity 10, one at the front, two in Bali, and Ruang CEO dan MD.
     const start = asTreeSetup(null).spots;
-    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Area depan Lobby yang ada pohon", "Tangga & Limasan", "Depan Kantor Bali", "Dalam Kantor Bali", "Ruang BOD"]);
+    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Area depan Lobby yang ada pohon", "Tangga & Limasan", "Depan Kantor Bali", "Dalam Kantor Bali", "Ruang CEO dan MD"]);
     expect(start.filter(spot => spot.site === "bali").map(spot => spot.capacity)).toEqual([3, 3]);
     expect(start.filter(spot => spot.front).map(spot => spot.name)).toEqual(["Area depan Lobby yang ada pohon"]);
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: start, rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(true);
@@ -87,16 +87,16 @@ describe("Christmas Tree Lighting: the setup", () => {
   });
 });
 
-describe("Christmas Tree Lighting: Ruang BOD and the guide (4 Des 2026)", () => {
-  it("has a symbol for every spot, Ruang BOD included, each of its own colour", () => {
+describe("Christmas Tree Lighting: Ruang CEO dan MD and the guide (4 Des 2026)", () => {
+  it("has a symbol for every spot, Ruang CEO dan MD included, each of its own colour", () => {
     expect(MAX_SPOTS).toBe(PLATES.length);
     expect(DEFAULT_SPOTS.length).toBeLessThanOrEqual(MAX_SPOTS);
     expect(new Set(PLATES.map(plate => plate.cookie)).size).toBe(PLATES.length);
     expect(new Set(PLATES.map(plate => plate.color)).size).toBe(PLATES.length);
   });
 
-  it("shares Yogyakarta evenly with Ruang BOD, and leaves Bali alone", () => {
-    const bod = DEFAULT_SPOTS.find(spot => spot.id === "ruang-bod")!;
+  it("shares Yogyakarta evenly with Ruang CEO dan MD, and leaves Bali alone", () => {
+    const bod = DEFAULT_SPOTS.find(spot => spot.id === "ruang-ceo-md")!;
     expect(bod).toMatchObject({ capacity: 10, front: false });
     expect(bod.site).toBeUndefined();
     const crowd = people(31, 30);
@@ -104,7 +104,7 @@ describe("Christmas Tree Lighting: Ruang BOD and the guide (4 Des 2026)", () => 
     const sizes = DEFAULT_SPOTS.filter(spot => spot.site !== "bali").map(spot => Object.values(spotOf).filter(id => id === spot.id).length);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(61);
     expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
-    expect(Object.values(spotOf).filter(id => id === "ruang-bod").length).toBeGreaterThanOrEqual(8);
+    expect(Object.values(spotOf).filter(id => id === "ruang-ceo-md").length).toBeGreaterThanOrEqual(8);
   });
 
   it("starts with the panitia's do and don't, and keeps a stored one or falls back when it is broken", () => {

@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * for light; ?penuh=1 everyone has spun, ?penuh=2 with about 65 people (the busiest TV); ?kantor=bali the wheel of a made-up person at Kantor Bali (two symbols). The draw is
  * the real one (tree-lighting.ts).
  */
-// The panitia's six Yogyakarta spots, two in Bali and Ruang BOD (the same start as Admin Pra WAM).
+// The panitia's six Yogyakarta spots, two in Bali and Ruang CEO dan MD (the same start as Admin Pra WAM).
 const SPOTS: Spot[] = DEFAULT_SPOTS;
 const BALI = ["Komang", "Putu", "Ketut", "Made", "Wayan", "Nyoman"];
 const NAMES = ["Rani", "Bima", "Dewi", "Fajar", "Sari", "Tono", "Lina", "Agus", "Maya", "Rudi", "Nita", "Hadi", "Wulan", "Eko", "Putri", "Yoga", "Intan", "Dimas", "Ayu", "Bayu", "Citra", "Gilang", "Rina", "Joko", "Tari", "Andi", "Vina", "Reza", "Mega", "Fikri", "Laras", "Ilham", "Dina", "Rizky", "Sinta", "Galih", "Nadia", "Hendra", "Okta", "Bagas"];

@@ -16,7 +16,7 @@ export default async function DevTreeAdminPage({ searchParams }: { searchParams:
     { id: "vasuki", name: "Ruang Vasuki", capacity: 7, front: false }, { id: "pantry", name: "Pantry lantai 2", capacity: 7, front: false },
     { id: "tangga", name: "Tangga utama", capacity: 6, front: false }, { id: "antareja", name: "Ruang Antareja", capacity: 6, front: false },
     { id: "depan-bali", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" as const }, { id: "dalam-bali", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" as const },
-    { id: "ruang-bod", name: "Ruang BOD", capacity: 7, front: false },
+    { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 7, front: false },
   ];
   const sizes = trial ? [[1, 1, 0], [0, 0, 0], [1, 0, 1], [0, 0, 0], [1, 1, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]] : [[7, 5, 2], [7, 5, 2], [6, 3, 3], [6, 3, 3], [6, 3, 3], [6, 2, 4], [3, 2, 1], [3, 1, 2], [6, 3, 3]];
   return <ConsoleShell theme="admin" area="Admin Pra WAM" storageKey="dev-pohon" className={admin.shell} person={{ name: "Panitia Contoh", sub: "Werkudara" }}
