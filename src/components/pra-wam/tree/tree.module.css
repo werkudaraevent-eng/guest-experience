@@ -84,7 +84,7 @@
 .guideBox[data-tone="dont"] li svg { color: #e3a3a3; }
 .teamTitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font: 600 15px/20px var(--pw-body); color: var(--pw-text); }
 .teamTitle svg { width: 18px; height: 18px; color: var(--pw-muted); }
-.team { --u: 4px; --card: 56px; display: flex; flex-wrap: wrap; gap: 14px 12px; padding-top: 10px; }
+.team { --row: 48px; --fs: 17px; list-style: none; margin: 0; padding: 10px 0 0; display: grid; gap: 8px; }
 
 /* The TV board: sized to the screen's shorter side (--u), like the rest of the TV. */
 .board { --u: 1vmin; position: fixed; inset: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(1.8 * var(--u)); padding: calc(2.6 * var(--u)) calc(4 * var(--u)); background: var(--night); color: var(--pw-text); font-family: var(--pw-body); }
@@ -114,8 +114,8 @@
 .tvFoot[data-open] { background: linear-gradient(180deg, #e4c583, #b88d42); border-top-color: transparent; color: #1d1407; }
 .tvFoot[data-open] span { font-weight: 700; font-size: min(calc(2.3 * var(--u)), calc((100cqi - 8 * var(--u)) / (var(--len, 20) * .58))); }
 .tvFoot svg { flex: none; width: calc(2.3 * var(--u)); height: calc(2.3 * var(--u)); color: currentColor; }
-/* The people in equal columns (--per) with each row centred; every card uses the same number of rows. */
-.boardMembers { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(1.2 * var(--u)); padding: calc(1 * var(--u)) calc(1.4 * var(--u)); }
+/* The people as list tiles: --tcols columns filled top to bottom, --rows rows, --row tall, text --fs (measured on the TV; the same for every card). */
+.boardMembers { --row: var(--row-fit, calc(4.6 * var(--u))); --fs: var(--fs-fit, calc(2 * var(--u))); flex: 1; min-height: 0; list-style: none; margin: 0; display: grid; grid-template-columns: repeat(var(--tcols, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 5), var(--row)); grid-auto-flow: column; align-content: start; gap: calc(.9 * var(--u)); padding: calc(1 * var(--u)) calc(1.4 * var(--u)); }
 .boardWaiting { flex: 1; min-height: 0; display: grid; place-items: center; padding: calc(.8 * var(--u)); color: var(--tree-gold); --cut: var(--xmas-paper); opacity: .85; }
 .boardWaiting svg { width: auto; height: 100%; max-height: calc(12 * var(--u)); aspect-ratio: 1; }
 /* With the count (panitia's choice): a smaller symbol, "6 dari 10" and a bar in the plate's colour. */
@@ -130,18 +130,16 @@
 .boardTotal { margin: 0 0 0 auto; padding: calc(.8 * var(--u)) calc(2 * var(--u)); border-radius: 999px; border: 1px solid var(--xmas-line); background: rgba(201, 162, 90, .08); font: 500 calc(2.2 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); white-space: nowrap; }
 .boardTotal strong { font: 700 calc(3 * var(--u))/1 var(--pw-display); color: var(--tree-gold-hi); font-variant-numeric: tabular-nums; margin-right: calc(.4 * var(--u)); }
 .boardEmpty { flex: 1; display: grid; place-items: center; margin: 0; padding: calc(2 * var(--u)); font: 500 calc(2.2 * var(--u))/1.3 var(--pw-body); color: var(--pw-muted); text-align: center; }
-/* The announcement: each avatar fades in softly after the one before (--d), across all cards in turn. */
-.pop { display: grid; justify-items: center; flex: 0 0 calc((100% - (var(--per, 6) - 1) * 1.2 * var(--u)) / var(--per, 6)); min-width: 0; }
-.boardMembers .xav { animation: pop .9s cubic-bezier(.22, .61, .36, 1) both; }
-.boardMembers[data-intro] .pop .xav { animation-delay: var(--d, 0ms); }
+/* The announcement: each tile fades in softly after the one before (--d), across all cards in turn. */
+.boardMembers .tile { animation: pop .9s cubic-bezier(.22, .61, .36, 1) both; }
+.boardMembers[data-intro] .tile { animation-delay: var(--d, 0ms); }
 @keyframes pop { from { opacity: 0; transform: translateY(calc(1 * var(--u))); } }
-@media (prefers-reduced-motion: reduce) { .boardMembers .xav { animation-name: fade; animation-duration: .5s; } }
+@media (prefers-reduced-motion: reduce) { .boardMembers .tile { animation-name: fade; animation-duration: .5s; } }
 @keyframes fade { from { opacity: 0; } }
 
-/* XmasAvatar: the round avatar as in the app, with a fine gold ring and a Santa hat. */
-.xav { display: grid; justify-items: center; gap: calc(.5 * var(--u)); width: var(--card, calc(9 * var(--u))); margin: 0; }
-.xavRing { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(160deg, var(--plate), #0b1410); box-shadow: 0 0 0 calc(.3 * var(--u)) var(--xmas-paper), 0 0 0 calc(.55 * var(--u)) var(--tree-gold), 0 calc(.6 * var(--u)) calc(1.4 * var(--u)) rgba(0, 0, 0, .35); }
-.xavRing img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 18%; }
-.xavInitials { display: grid; place-items: center; width: 100%; height: 100%; color: var(--pw-text); font: 600 calc(var(--card, 60px) * .34)/1 var(--pw-display); }
-.xavHat { position: absolute; top: -34%; right: -24%; width: 70%; height: 70%; transform: rotate(20deg); pointer-events: none; }
-.xav figcaption { color: var(--pw-text); font: 600 max(calc(1.25 * var(--u)), min(max(calc(1.6 * var(--u)), calc(var(--card, 60px) * .17)), calc(var(--card, 60px) * 1.3 / (var(--len, 6) * .56))))/1.2 var(--pw-body); text-align: center; white-space: nowrap; }
+/* XmasTile: a list tile, a small round avatar with a fine gold ring and the name in full beside it (TV and phone). */
+.tile { container-type: inline-size; display: flex; align-items: center; gap: calc(var(--row) * .22); min-width: 0; padding: 0 calc(var(--row) * .3) 0 calc(var(--row) * .1); border: 1px solid rgba(233, 201, 138, .16); border-radius: 999px; background: rgba(255, 255, 255, .05); }
+.tileAv { position: relative; flex: none; display: block; width: calc(var(--row) * .8); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: linear-gradient(160deg, var(--plate, #345), #0b1410); box-shadow: 0 0 0 1.5px rgba(233, 201, 138, .65); }
+.tileAv img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.tileInitials { display: grid; place-items: center; width: 100%; height: 100%; color: var(--pw-text); font: 600 calc(var(--row) * .3)/1 var(--pw-display); }
+.tileName { min-width: 0; white-space: nowrap; color: var(--pw-text); font: 600 min(var(--fs), calc((100cqi - var(--row) * 1.3) / (var(--len, 10) * .56)))/1.15 var(--pw-body); }

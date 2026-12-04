@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, MapPin, Sparkles, UsersRound, X } from "lucide-react";
-import { boardCardSize, fitCards, stopAngle, type Plate, type TreeGuide } from "@/lib/pra-wam/tree-lighting";
+import { boardCardSize, fitTiles, stopAngle, type Plate, type TreeGuide } from "@/lib/pra-wam/tree-lighting";
 import { Cookie } from "./Cookie";
-import { XmasAvatar } from "./XmasCard";
+import { XmasTile } from "./XmasCard";
 import css from "./tree.module.css";
 
 export type WheelPlate = { plate: Plate; spot: string | null };
@@ -125,7 +125,7 @@ export function TreeLighting({ plates, mine, team, guide = null, revealed, stora
             </div>
             {guide && (guide.dos.length > 0 || guide.donts.length > 0) && <GuideBlock guide={guide} />}
             <p className={css.teamTitle}><UsersRound aria-hidden />Teman sekelompok ({team.length})</p>
-            <div className={css.team}>{team.map((member, index) => <XmasAvatar key={member.key ?? `${member.name}-${index}`} name={member.name} image={member.image} />)}</div>
+            <ul className={css.team}>{team.map((member, index) => <XmasTile key={member.key ?? `${member.name}-${index}`} name={member.name} image={member.image} />)}</ul>
           </>
           : <p className={css.wait}>Tempat dekorasimu sedang dibuka. Kalau belum muncul, tutup lalu buka lagi halaman ini. Sambil menunggu, cari teman yang juga dapat {result.plate.name}.</p>}
       </div>
@@ -176,10 +176,7 @@ function LitTree({ className }: { className: string }) {
 
 export type BoardPlate = WheelPlate & { size: number; spun: number | null; members: BoardMember[] };
 
-/** Columns for `count` avatars when `per` fit in a row: rows of the same length (10 in rows of 6 become 5 and 5). */
-const balanced = (count: number, per: number) => Math.max(1, Math.ceil(count / Math.ceil(count / Math.max(1, per))));
-
-/** The order the avatars pop in at the announcement: one from each card in turn, so all cards fill together. */
+/** The order the tiles pop in at the announcement: one from each card in turn, so all cards fill together. */
 function popOrder(plates: BoardPlate[]): Map<string, number> {
   const pairs = plates.flatMap((item, plate) => item.members.map((member, at) => ({ id: `${plate}:${member.key ?? at}`, plate, at })));
   pairs.sort((a, b) => a.at - b.at || a.plate - b.plate);
@@ -190,7 +187,7 @@ function popOrder(plates: BoardPlate[]): Map<string, number> {
  * The office TV during the event: every plate with its symbol. Before the announcement only the
  * plates, so no group is given away early (with `showCount`, how many of each have spun, no names).
  * When the panitia press "Selesai memutar", each plate's place to decorate and the people who spun,
- * popping in one by one as round avatars with a Santa hat (photo or figure).
+ * popping in one by one as list tiles: a small round avatar (photo or figure) and the name.
  */
 export function TreeBoard({ plates, revealed, showCount = false }: { plates: BoardPlate[]; revealed: boolean; showCount?: boolean }) {
   // The pop-in plays for the announcement only: someone who spins later just appears.
@@ -205,12 +202,11 @@ export function TreeBoard({ plates, revealed, showCount = false }: { plates: Boa
   const total = plates.reduce((sum, item) => sum + item.size, 0), done = plates.reduce((sum, item) => sum + (item.spun ?? 0), 0);
   const largest = Math.max(0, ...plates.map(item => item.members.length));
   const size = boardCardSize(plates.length, largest);
-  // The room the groups have, measured on the screen: of 2, 3 or 4 columns the one that gives the
-  // largest avatars under each card's band, and the avatars as large as fit.
+  // The room the groups have, measured on the screen: of 2, 3 or 4 columns of cards the one that gives
+  // the people the largest text as list tiles, and the tile layout (columns, row height, font) that goes with it.
   const grid = useRef<HTMLUListElement>(null);
-  const [fit, setFit] = useState<{ cols: number; card: number; per: number } | null>(null);
-  // Every card uses the same number of rows: the columns the busiest group needs, fewer for a smaller group.
-  const columns = fit ? Math.ceil(largest / Math.ceil(largest / fit.per)) : 0;
+  const [fit, setFit] = useState<{ cols: number; tiles: number; row: number; font: number } | null>(null);
+  const longest = Math.max(0, ...plates.flatMap(item => item.members.map(member => member.name.length)));
   useEffect(() => {
     const box = grid.current;
     if (!box || !revealed) return;
@@ -218,31 +214,31 @@ export function TreeBoard({ plates, revealed, showCount = false }: { plates: Boa
       const head = box.querySelector<HTMLElement>("[data-head]"), foot = box.querySelector<HTMLElement>("[data-foot]");
       if (!head || !box.clientHeight) return;
       const u = Math.min(window.innerWidth, window.innerHeight) / 100;
-      const gap = 1.8 * u, padX = 2 * 1.4 * u, padY = 2 * 1 * u, between = 1.2 * u;
-      let best = { cols: 3, card: 0, per: 1 };
+      const gap = 1.8 * u, padX = 2 * 1.4 * u, padY = 2 * 1 * u, between = 0.9 * u;
+      let best = { cols: 3, tiles: 1, row: 0, font: 0 };
       for (let cols = 2; cols <= Math.min(4, plates.length); cols += 1) {
         const rows = Math.ceil(plates.length / cols);
         const width = (box.clientWidth - (cols - 1) * gap) / cols - padX;
         const height = (box.clientHeight - (rows - 1) * gap) / rows - head.offsetHeight - (foot?.offsetHeight ?? 0) - padY;
         if (width <= 0 || height <= 0) continue;
-        const cell = 4.6 * u, card = fitCards(largest, width, height, between, 2.4 * u, 1, cell);
-        if (card > best.card) best = { cols, card, per: Math.max(1, Math.floor((width + between) / (Math.max(card, cell) + between))) };
+        const tiles = fitTiles(largest, width, height, between, longest);
+        if (tiles.font > best.font) best = { cols, tiles: tiles.cols, row: tiles.row, font: tiles.font };
       }
-      setFit(current => (current && current.cols === best.cols && current.card === best.card && current.per === best.per ? current : best));
+      setFit(current => (current && current.cols === best.cols && current.tiles === best.tiles && current.row === best.row && current.font === best.font ? current : best));
     };
     const frame = requestAnimationFrame(measure);
     const watch = new ResizeObserver(measure);
     watch.observe(box);
     document.fonts?.ready.then(measure).catch(() => undefined);
     return () => { cancelAnimationFrame(frame); watch.disconnect(); };
-  }, [revealed, largest, plates.length]);
+  }, [revealed, largest, longest, plates.length]);
   return <div className={css.board} data-open={revealed || undefined}>
     <header className={css.boardHead}>
       <span className={css.kicker}><Sparkles aria-hidden />Christmas Tree Lighting</span>
       <h1 style={{ ["--len" as string]: (revealed ? "Temukan kelompok dan tempat dekorasimu" : "Cari teman dengan simbol yang sama").length }}>{revealed ? "Temukan kelompok dan tempat dekorasimu" : "Cari teman dengan simbol yang sama"}</h1>
       {counting && <p className={css.boardTotal} aria-live="polite"><strong>{done}</strong> dari {total} sudah memutar</p>}
     </header>
-    <ul ref={grid} className={css.boardGrid} data-open={revealed || undefined} style={{ ["--cols" as string]: fit?.cols ?? size.cols, ["--card" as string]: fit?.card ? `${fit.card}px` : `calc(${size.card} * var(--u))` }}>{plates.map((item, plateIndex) => <li key={item.plate.cookie} className={css.xmas} data-open={revealed || undefined} style={plateStyle(item.plate)}>
+    <ul ref={grid} className={css.boardGrid} data-open={revealed || undefined} style={{ ["--cols" as string]: fit?.cols ?? size.cols, ...(fit ? { ["--tcols" as string]: fit.tiles, ["--row-fit" as string]: `${fit.row}px`, ["--fs-fit" as string]: `${fit.font}px` } : {}) }}>{plates.map((item, plateIndex) => <li key={item.plate.cookie} className={css.xmas} data-open={revealed || undefined} style={plateStyle(item.plate)}>
       <div className={`${css.band} ${css.tvBand}`} data-head>
         <Lights />
         <span className={css.bandPlate}><Cookie kind={item.plate.cookie} size={64} /></span>
@@ -251,7 +247,7 @@ export function TreeBoard({ plates, revealed, showCount = false }: { plates: Boa
       </div>
       {revealed
         ? item.members.length
-          ? <div className={css.boardMembers} data-members data-intro={intro || undefined} style={fit ? { ["--per" as string]: balanced(item.members.length, columns) } : undefined}>{item.members.map((member, at) => <span key={member.key ?? `${member.name}-${at}`} className={css.pop} style={{ ["--d" as string]: `${Math.round((order.get(`${plateIndex}:${member.key ?? at}`) ?? 0) * step)}ms` }}><XmasAvatar name={member.name} image={member.image} /></span>)}</div>
+          ? <ul className={css.boardMembers} data-members data-intro={intro || undefined} style={fit ? { ["--rows" as string]: Math.ceil(item.members.length / fit.tiles) } : undefined}>{item.members.map((member, at) => <XmasTile key={member.key ?? `${member.name}-${at}`} name={member.name} image={member.image} style={{ ["--d" as string]: `${Math.round((order.get(`${plateIndex}:${member.key ?? at}`) ?? 0) * step)}ms` }} />)}</ul>
           : <p className={css.boardEmpty}>Belum ada yang memutar</p>
         : <div className={css.boardWaiting} data-count={counting || undefined}>
           <Cookie kind={item.plate.cookie} size={120} />

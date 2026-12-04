@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_GUIDE, DEFAULT_RULES, DEFAULT_SPOTS, fitCards, MAX_SPOTS, PLATES, quotaOf, quotaProblems, splitEvenly, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
+import { asTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_GUIDE, DEFAULT_RULES, DEFAULT_SPOTS, fitTiles, MAX_SPOTS, PLATES, quotaOf, quotaProblems, splitEvenly, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
 
 /* Christmas Tree Lighting's draw (made-up people). */
 const people = (men: number, women: number, unknown = 0): DrawPerson[] => [
@@ -63,11 +63,20 @@ describe("Christmas Tree Lighting: the draw", () => {
     expect(boardCardSize(12, 6).cols).toBe(4);
   });
 
-  it("fits cards to the room measured on the TV", () => {
-    const card = fitCards(7, 400, 220, 8, 20);
-    const perRow = Math.floor((400 + 8) / (card + 8));
-    expect(Math.ceil(7 / perRow) * (card * 4 / 3 + 20 + 8) - 8).toBeLessThanOrEqual(220);
-    expect(fitCards(14, 400, 220, 8, 20)).toBeLessThan(card);
+  it("fits the people as list tiles to the room measured on the TV: one column for a few, more for many", () => {
+    const few = fitTiles(4, 420, 300, 8, 12);
+    expect(few.cols).toBe(1);
+    const many = fitTiles(11, 420, 300, 8, 12);
+    expect(many.cols).toBeGreaterThan(1);
+    expect(many.font).toBeGreaterThanOrEqual(8);
+    // A tile is never taller than twice its text, and the rows always fit the box.
+    for (const count of [1, 4, 7, 11]) {
+      const fit = fitTiles(count, 420, 300, 8, 12);
+      expect(fit.row).toBeLessThanOrEqual(fit.font * 2.3 + 0.001);
+      expect(Math.ceil(count / fit.cols) * (fit.row + 8) - 8).toBeLessThanOrEqual(300 + 0.001);
+    }
+    // A long name makes the text smaller, never longer than the column.
+    expect(fitTiles(6, 420, 300, 8, 28).font).toBeLessThan(fitTiles(6, 420, 300, 8, 8).font);
   });
 });
 

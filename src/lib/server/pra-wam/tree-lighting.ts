@@ -331,7 +331,7 @@ export async function treeBoard(photoUrl: (employeeId: string) => string): Promi
       const ids = Object.entries(draw?.spotOf ?? {}).filter(([, spot]) => spot === setup.spots[index].id).map(([id]) => id);
       // The announcement shows the people who spun, by name.
       const members = setup.revealed ? ids.filter(id => spun.has(id)).map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
-        .map(person => ({ name: person.name.split(" ")[0], image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) })).sort((a, b) => a.name.localeCompare(b.name, "id")) : [];
+        .map(person => ({ name: person.name, image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) })).sort((a, b) => a.name.localeCompare(b.name, "id")) : [];
       return { ...item, size: ids.length, spun: setup.revealed || setup.showCount ? ids.filter(id => spun.has(id)).length : null, members };
     }),
   };

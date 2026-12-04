@@ -186,18 +186,23 @@ export function boardCardSize(groups: number, largest: number, wide = 177.8): { 
 }
 
 /**
- * The largest card (px) whose rows hold `count` cards in a box of `width` × `height` px: cards
- * `ratio` times as tall as wide (a round avatar: 1), a name line under each, `gap` between. Measured on the TV itself, so the cards fill the room.
- * `cell`: the least width each card's column keeps (its name needs room too), so a small avatar
- * does not squeeze its name against its neighbours'.
+ * How a group's people sit in a card's box of `width` × `height` px as list tiles (a round avatar and
+ * the name beside it, one tile a row): 1 to 3 columns, filled top to bottom. The layout whose text comes
+ * out largest wins (limited by the row's height and by the room the longest name needs); a tile is
+ * never taller than twice its text. Measured on the TV itself, so every card uses the same layout.
  */
-export function fitCards(count: number, width: number, height: number, gap: number, nameLine: number, ratio = 4 / 3, cell = 0): number {
-  for (let card = Math.floor(Math.min(width, height)); card >= 20; card -= 1) {
-    const perRow = Math.max(1, Math.floor((width + gap) / (Math.max(card, cell) + gap)));
-    const lines = Math.ceil(Math.max(1, count) / perRow);
-    if (lines * (card * ratio + nameLine + gap) - gap <= height) return card;
+export function fitTiles(count: number, width: number, height: number, gap: number, longest: number): { cols: number; row: number; font: number } {
+  let best = { cols: 1, row: 20, font: 8 };
+  for (let cols = 1; cols <= 3; cols += 1) {
+    const rows = Math.ceil(Math.max(1, count) / cols);
+    const rowByHeight = (height - (rows - 1) * gap) / rows;
+    const column = (width - (cols - 1) * gap) / cols;
+    const fontByRow = rowByHeight * 0.44;
+    const fontByWidth = (column - rowByHeight * 0.8 - gap * 3) / (Math.max(4, longest) * 0.56);
+    const font = Math.min(fontByRow, fontByWidth);
+    if (font > best.font + 0.5) best = { cols, row: Math.min(rowByHeight, font * 2.3), font };
   }
-  return 20;
+  return { ...best, font: Math.max(8, best.font) };
 }
 
 /* ---- Storage (Admin Pra WAM → Christmas Tree Lighting): two rows of pw_settings, no migration ---- */
