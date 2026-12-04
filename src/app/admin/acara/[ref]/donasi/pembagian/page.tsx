@@ -4,7 +4,8 @@ import { isEventId as isId } from "@/lib/short-code";
 import { getAdminEvent, resolveEventRef } from "@/lib/server/events";
 import { listDonations } from "@/lib/server/donations";
 import { isSupabaseConfigured } from "@/lib/server/config";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { DonationSplit } from "@/components/admin/donations/DonationSplit";
 import { requireAdminPage, requireEventPage } from "@/lib/server/admin-session";
 
@@ -22,8 +23,7 @@ export default async function DonationSplitPage({ params }: { params: Promise<{ 
   if (!event || event.event_kind !== "csr") notFound();
   if (!isId(ref)) redirect(adminEventPath(event, "donations-split"));
   const { donations, migrated, split } = await listDonations(id);
-  return <AdminShell>
-    <EventNavigation event={event} current="donations-split" />
+  return <EventFrame event={event} current="donations-split">
     <DonationSplit event={{ id: event.id, timezone: event.timezone, donation: event.donation }} initial={donations} ready={migrated && split} />
-  </AdminShell>;
+  </EventFrame>;
 }

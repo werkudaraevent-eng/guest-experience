@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, Crown, FileSpreadsheet, Gift, House, Settings2, Users } from "lucide-react";
+import { ClipboardCheck, FileSpreadsheet, Gift, House, Settings2, Users } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, ConsoleTheme, type ConsoleNavGroup } from "@/components/console";
 import admin from "@/components/admin/admin.module.css";
 import { prefetch, useResource } from "@/components/app-shell/resource";
@@ -88,9 +88,10 @@ export function WellbeingAdmin({ person, basePath = WELLBEING_ADMIN }: { person:
       const target = anchor ? sectionOf(new URL(anchor.href, window.location.href).pathname, basePath) : null;
       if (target) warm[target]();
     }
-    document.addEventListener("click", onClick);
+    // Capture: before the side menu's links (next/link since 2 Dec 2026) start a page navigation of their own.
+    document.addEventListener("click", onClick, true);
     document.addEventListener("pointerover", onPointer);
-    return () => { document.removeEventListener("click", onClick); document.removeEventListener("pointerover", onPointer); };
+    return () => { document.removeEventListener("click", onClick, true); document.removeEventListener("pointerover", onPointer); };
   }, [go, basePath]);
 
   useEffect(() => { document.title = `${labels[section]} · Admin Wellbeing`; }, [section]);
@@ -123,9 +124,8 @@ export function WellbeingAdmin({ person, basePath = WELLBEING_ADMIN }: { person:
 
   return <ToastProvider>
     <ActionsContext.Provider value={actions}>
-      <ConsoleShell theme="admin" area="Admin Wellbeing" storageKey="wellbeing-admin" className={admin.shell}
+      <ConsoleShell theme="admin" back={{ label: "Menu utama", href: ADMIN_HOME }} area="Admin Wellbeing" storageKey="wellbeing-admin" className={admin.shell}
         person={{ name: person.name, sub: person.sub }} groups={nav} current={section} pageTitle={labels[section]}
-        footerLinks={[{ key: "events", label: "Semua aplikasi Journey", href: ADMIN_HOME, icon: <Crown size={20} /> }]}
         footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>
         <div key={section} className={css.view}>{view}</div>
       </ConsoleShell>

@@ -57,3 +57,11 @@ describe("BEO status", () => {
     expect(nextBeoStatus("draft", "final")).toBeNull();
   });
 });
+
+it("keeps guests who declined or cancelled on the sheet, marked when it happened after the numbers were set", () => {
+  const event = createSeedEvent();
+  const answer = (name: string, attendance: "yes" | "no", at: string): RsvpRecord => ({ id: name, event_id: event.id, name, organization: "", attendance, phone: "", email: "", has_allergy: false, allergy_details: "", created_at: at });
+  const summary = beoSummary(event, [answer("Ayu", "yes", "2026-10-01T00:00:00Z"), answer("Budi", "no", "2026-10-01T00:00:00Z"), answer("Citra", "no", "2026-10-05T00:00:00Z")], "2026-10-03T00:00:00Z");
+  expect(summary.attending).toBe(1);
+  expect(summary.declined).toEqual([{ name: "Budi", changed: false }, { name: "Citra", changed: true }]);
+});

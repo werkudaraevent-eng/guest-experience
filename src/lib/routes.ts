@@ -243,6 +243,8 @@ export const praWamPath = {
   colleagues: `${PRA_WAM_PATH}/rekan`,
   /** Jejak karbon (24 Nov 2026): the calculator on a page of its own, from Beranda or Ringkasan BoD. */
   carbon: `${PRA_WAM_PATH}/jejak-karbon`,
+  /** Christmas Tree Lighting (3 Des 2026): the wheel, a page of its own without the app's menus. */
+  tree: `${PRA_WAM_PATH}/treelight`,
   /** Meeting HOD: meetings between department heads, for HODs only; a view of Book (the old address redirects there). */
   hod: `${PRA_WAM_PATH}/hod`,
   /** One colleague's card and what they share with colleagues. */
@@ -257,6 +259,8 @@ export const praWamApi = {
   sessions: (id?: string) => `${WAM_API}/sessions${id ? `/${id}` : ""}`,
   /** PUT: the participant's own part of Jejak karbon (24 Nov 2026). */
   carbon: `${WAM_API}/carbon`,
+  /** GET: this person's Christmas Tree Lighting (asked every few seconds until the spots open). */
+  tree: `${WAM_API}/treelight`,
   sessionStatus: (id: string) => `${WAM_API}/sessions/${id}/status`,
   /** GET (panitia): Linimasa's week or day as PDF, Excel, or the WhatsApp text. */
   sessionsExport: (format: "pdf" | "xlsx" | "text", rentang: string, tanggal: string) => `${WAM_API}/sessions/export?${new URLSearchParams({ format, rentang, tanggal })}`,
@@ -356,6 +360,8 @@ export const wamAdminPath = {
   testAccounts: `${WAM_ADMIN}/akun-uji`,
   /** Misi Perjalanan (24 Nov 2026): the rooms, the HoD in them with quiz hints, and the BoD. */
   mission: `${WAM_ADMIN}/misi-perjalanan`,
+  /** Christmas Tree Lighting: sessions, spots, who takes part, the draw, opening the spots. */
+  tree: `${WAM_ADMIN}/treelight`,
   /** TV Announcement: the office TVs, their pictures, and how long each stays. */
   tv: `${WAM_ADMIN}/tv`,
   /** The board as a TV plays it, for the signed-in admin (no TV key). */
@@ -492,6 +498,12 @@ export const praWamTestAccountsApi = "/api/admin/wam/akun-uji";
 export const praWamMissionApi = "/api/admin/wam/misi-perjalanan";
 /** PUT: the sessions that open Misi Perjalanan. */
 export const praWamMissionSessionsApi = "/api/admin/wam/misi-perjalanan/sesi";
+/** PUT the setup; POST {action: "acak" | "buka" | "tutup"}: draw, open or close the spots. */
+export const praWamTreeApi = "/api/admin/wam/treelight";
+/** The TV board for the panitia (3 Des 2026): the same board the office TV shows, live, behind the admin sign-in (no TV address needed). */
+export const praWamTreeTvApi = `${praWamTreeApi}/tv`;
+export const praWamTreeTvPhoto = (employeeId: string) => `${praWamTreeTvApi}/foto/${employeeId}`;
+export const praWamTreeTvPath = `${wamAdminPath.tree}/tv`;
 
 /*
  * Main WAM (17 Nov 2026, docs/main-wam/KONTRAK.md): the app during WAM itself (5–8 Jan 2027), inside
@@ -1173,6 +1185,8 @@ export const JUMPSTART_URL = "https://jumpstart.id/outlet/menu";
  * Outside /wam and /admin on purpose: no login, no app frame.
  */
 export const tvPath = (key: string) => `/tv/${enc(key)}`;
+/** The TV during Christmas Tree Lighting (3 Des 2026): every symbol, and once open, its spot and people. */
+export const tvTreePath = (key: string) => `/tv/${enc(key)}/treelight`;
 /** The one address for every TV: the same board, without naming a TV (so Admin WAM cannot tell which TV is on). */
 export const TV_HOME_PATH = "/tv";
 /**
@@ -1193,6 +1207,9 @@ export const tvApi = {
   feed: (key: string) => `/api/tv/${enc(key)}`,
   /** GET: one picture, through this site (storage stays private). */
   image: (key: string, slideId: string) => `/api/tv/${enc(key)}/image/${slideId}`,
+  /** GET: Christmas Tree Lighting for the TV; and a person's photo for it, only while the spots are open. */
+  tree: (key: string) => `/api/tv/${enc(key)}/treelight`,
+  treePhoto: (key: string, employeeId: string) => `/api/tv/${enc(key)}/treelight/foto/${employeeId}`,
 };
 /** Admin WAM → Telegram (any admin, 12 Nov 2026): GET the bot and groups; POST {action} webhook, install, sample, topic, remove. */
 export const praWamTelegramApi = "/api/admin/wam/telegram";
@@ -1226,6 +1243,8 @@ export const TV_BIRTHDAY_FLOWERS = "/wam/tv-bday-flowers.webp";
 export const TV_MARK = "/werkudara-mark.png";
 /** GET: a meeting photo of the "Foto meeting" template, for a TV, through this site (12 Nov 2026). */
 export const tvMeetingPhotoApi = (photoId: string) => `/api/tv/foto-meeting/${photoId}`;
+/** A person's photo on WLM's ranking, for every TV: by a mark of the person (never their id), `version` the photo's own. */
+export const tvRankPhotoApi = (token: string, version?: string) => `/api/tv/foto-peringkat/${token}${version ? `?v=${enc(version)}` : ""}`;
 /** GET: a video file of the playlist, for a TV; answers with a short-lived address in storage. */
 export const tvVideoApi = (itemId: string) => `/api/tv/video/${itemId}`;
 export const praWamTvApi = {

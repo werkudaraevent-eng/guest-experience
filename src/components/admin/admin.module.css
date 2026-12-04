@@ -370,6 +370,15 @@
 .chip { max-width: 100%; min-height: 32px; padding: 4px var(--space-3); border: 1px solid #c4cad6; border-radius: 999px; background: #fff; color: var(--color-text); font: inherit; font-size: .8125rem; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .chip:hover { border-color: var(--blue); color: var(--blue); }
 .chip[aria-pressed="true"] { border-color: var(--blue); background: var(--st-guest-bg); color: var(--blue); font-weight: 600; }
+/* Long example sentences, folded under the field until asked for. */
+.chipFold { margin-top: var(--space-2); }
+.chipFold > summary { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--space-2); border-radius: 8px; color: var(--blue); font-size: .875rem; font-weight: 700; cursor: pointer; list-style: none; }
+.chipFold > summary::-webkit-details-marker { display: none; }
+.chipFold > summary::before { content: "›"; display: inline-block; width: 1em; font-size: 1.15rem; line-height: 1; transition: transform .15s ease; }
+.chipFold[open] > summary::before { transform: rotate(90deg); }
+.chipFold > summary:hover { background: #eef3fd; }
+.chipFold > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .chipFold > summary::before { transition: none; } }
 .chipUndo { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px var(--space-2); border: 0; background: transparent; color: var(--st-day); font: inherit; font-size: .8125rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
 
 /* "Buat acara" survey (board 11): dialog on desktop, full screen on a phone. */
@@ -608,6 +617,33 @@ details.guestCard > summary { cursor: pointer; list-style: revert; }
 .beoPair { display: grid; gap: var(--space-3); }
 @media (min-width: 40rem) { .beoPair { grid-template-columns: 1fr 1fr; } }
 .beoLabel { margin: 0; font-weight: 700; font-size: .9375rem; }
+/* Brief tamu (3 Dec 2026): one card per guest of the party, then the next steps. */
+.briefGuests { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.briefGuest { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3) var(--space-4) var(--space-4); border: 1px solid var(--line); border-radius: 12px; background: #fafbfc; }
+.briefWide { min-width: 0; }
+/* A phone gives the guest cards the room the nested borders would take. */
+@media (max-width: 40rem) { .beoFieldset:has(.briefGuests) { padding: var(--space-3); } .briefGuest { padding: var(--space-3); } }
+@media (min-width: 40rem) { .beoPair.briefWide { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.briefGuestHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 36px; }
+.briefRemove, .briefAdd { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer; }
+.briefRemove { color: #b42318; }
+.briefRemove:hover:not(:disabled) { background: #fef3f2; }
+.briefAdd { justify-self: start; color: var(--blue, #1f4fd1); }
+.briefAdd:hover:not(:disabled) { background: #eef3fd; }
+.briefRemove:disabled, .briefAdd:disabled { opacity: .5; cursor: default; }
+.briefRemove:focus-visible, .briefAdd:focus-visible, .briefPast button:focus-visible { outline: 2px solid var(--blue, #1f4fd1); outline-offset: 2px; }
+.briefPast { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 10px; background: #eef3fd; color: #1d3a8a; font-size: .875rem; }
+.briefPast p { flex: 1 1 14rem; margin: 0; overflow-wrap: anywhere; }
+.briefPast button { min-height: 36px; padding: 0 12px; border: 1px solid currentColor; border-radius: 999px; background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.briefAddPlace { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); }
+.briefAddPlace > :first-child { flex: 1 1 14rem; min-width: 0; margin: 0; }
+.briefAddPlace > button { flex: none; }
+.briefNext { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.briefNextRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.briefNextRow p { margin: 0; flex: 1 1 14rem; }
+.briefNextLink { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--blue, #1f4fd1); color: #fff; font-weight: 700; text-decoration: none; }
+.briefNextLink:hover { filter: brightness(1.08); }
+.briefNextLink:focus-visible { outline: 2px solid var(--blue, #1f4fd1); outline-offset: 3px; }
 .beoSteps { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .beoSteps li { padding: var(--space-1) var(--space-3); border: 1px solid var(--line); border-radius: 999px; font-size: .875rem; color: #5b6476; background: #fff; }
 .beoSteps li[aria-current="step"] { border-color: var(--blue); background: var(--blue); color: #fff; font-weight: 600; }
@@ -616,6 +652,8 @@ details.guestCard > summary { cursor: pointer; list-style: revert; }
 .beoNumbers span { font-size: .8125rem; color: #5b6476; }
 .beoNumbers strong { font-size: 2rem; line-height: 1.1; }
 .beoNumbers small { font-size: .75rem; color: #5b6476; }
+/* From the BEO to RSVP's "Tambah jawaban" (2 Dec 2026), for guests who answered by phone or chat. */
+.beoAdd { margin-top: 6px; color: var(--blue, #1f4fd1); font-size: .8125rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .beoPrepared { border-color: var(--blue) !important; }
 .beoSection { display: grid; gap: var(--space-3); }
 .beoSection h2 { margin: 0; font-size: 1.125rem; }

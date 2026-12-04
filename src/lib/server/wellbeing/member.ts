@@ -4,7 +4,7 @@ import { kindFromMime } from "@/lib/image-signature";
 import { photoPath } from "@/lib/pra-wam/photo";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import type {
-  WbAppCatalog, WbBoard, WbCatalogDaily, WbCatalogSport, WbHome, WbLedger, WbLogResult, WbMe, WbMyActivity, WbMyActivityFilter, WbMyActivityPage, WbRules, WbUploadStart,
+  WbAppCatalog, WbBoard, WbBoardRow, WbCatalogDaily, WbCatalogSport, WbHome, WbLedger, WbLogResult, WbMe, WbMyActivity, WbMyActivityFilter, WbMyActivityPage, WbRules, WbUploadStart,
 } from "@/lib/wellbeing/app-types";
 import {
   DIMENSIONS, MAX_PHOTOS, addDays, claimedPoints, controlsForApp, countedPoints, dateProblem, defaultAppControls, earliestDate, limitReached, logValues, monthRange, previousMonth, wibToday,
@@ -418,6 +418,28 @@ export async function leaderboard(member: Member, period: "month" | "all", dim: 
   // Last month's champion stays the champion after leaving, as in Admin Wellbeing.
   const champion = board(everyone.map(person => row(person, before)), member.id, 1).items[0] ?? null;
   return { migrated: true, period, dim, items, me, of: active.length, lastMonthChampion: champion, near, ahead, unranked: unrankedOf(rows, member.id) };
+}
+
+/**
+ * The race of this month for a TV (2 Dec 2026): everyone with points, best first, and last month's
+ * champion (who stays the champion after leaving), as the app ranks them (all dimensions); no row is
+ * anyone's own. `lastMonthDay` is a day of last month, for its name.
+ */
+export async function tvLeaderboard(now = new Date()): Promise<{ migrated: boolean; today: string; lastMonthDay: string; items: WbBoardRow[]; lastMonthChampion: WbBoardRow | null }> {
+  const today = wibToday(now);
+  const range = monthRange(today), last = previousMonth(today);
+  const [everyone, sums, lastSums, photoOf] = await Promise.all([people(), readTotals(range.from, range.to), readTotals(last.from, last.to), photos()]);
+  if (!sums.migrated || !lastSums.migrated) return { migrated: false, today, lastMonthDay: last.from, items: [], lastMonthChampion: null };
+  const sum = (rows: Totals[]) => {
+    const out = new Map<string, number>();
+    for (const row of rows) out.set(row.employee_id, (out.get(row.employee_id) ?? 0) + row.points);
+    return out;
+  };
+  const current = sum(sums.rows), before = sum(lastSums.rows);
+  const row = (person: Person, points: Map<string, number>) => ({ id: person.id, name: boardName(person), department: person.department ?? "", points: points.get(person.id) ?? 0, photo: photoOf.get(person.id) ?? null });
+  const { items } = board(everyone.filter(person => person.active).map(person => row(person, current)), "");
+  const champion = board(everyone.map(person => row(person, before)), "", 1).items[0] ?? null;
+  return { migrated: true, today, lastMonthDay: last.from, items, lastMonthChampion: champion };
 }
 
 /* ---------- Riwayat poin ---------- */

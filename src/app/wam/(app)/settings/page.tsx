@@ -13,7 +13,8 @@ import { praWamPath } from "@/lib/routes";
 import { hodStanding } from "@/lib/server/pra-wam/hod";
 import { mcpAccessOf, myMcpCalls } from "@/lib/server/pra-wam/mcp";
 import { requireMemberPage } from "@/lib/server/pra-wam/session";
-import { readWamTheme } from "@/lib/server/pra-wam/theme";
+import { readWamLook, readWamTheme } from "@/lib/server/pra-wam/theme";
+import { SnowSwitch } from "@/components/pra-wam/season/SnowSwitch";
 import own from "@/components/pra-wam/akun.module.css";
 import styles from "@/components/pra-wam/pra-wam.module.css";
 // A server page: only the version string reaches the browser.
@@ -34,11 +35,12 @@ export default async function SettingsPage() {
   const member = await requireMemberPage(praWamPath.settings);
   // Akses MCP: only a BOD sees it here (Admin WAM manages access in the admin console).
   const showMcp = mayUseMcp(member);
-  const [theme, { isHod: hod }, mcp, zone] = await Promise.all([
+  const [theme, { isHod: hod }, mcp, zone, look] = await Promise.all([
     readWamTheme(),
     hodStanding(member).catch(() => ({ isHod: false })),
     showMcp ? mcpAccessOf(member.id).catch(() => null) : Promise.resolve(null),
     viewerZoneSetting(),
+    readWamLook(),
   ]);
   const mcpCalls = mcp?.granted ? (await myMcpCalls(member.id).catch(() => [])).map(call => ({ title: toolTitle(call.tool), ok: call.ok, createdAt: call.createdAt })) : [];
   return <div className={own.settings}>
@@ -56,6 +58,8 @@ export default async function SettingsPage() {
         </SettingsItem>
         <SettingsItem id="tampilan" icon={<Palette />} title="Tampilan" summary={<ThemeSummary initial={theme} />} sheetSubtitle="Tema WAM di perangkat ini">
           <ThemeSwitch initial={theme} />
+          {/* Theme Natal (3 Des 2026): the falling snow can be turned off on this device. */}
+          {look === "natal" && <SnowSwitch />}
         </SettingsItem>
         {/* 19 Nov 2026: times follow the viewer's own zone (WIB, WITA, WIT). */}
         <SettingsItem id="zona-waktu" icon={<Clock />} title="Zona waktu" summary={zone.manual ? zone.zone : `Otomatis · ${zone.zone}`} sheetSubtitle="Jam di WAM mengikuti zona waktumu">

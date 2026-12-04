@@ -16,6 +16,7 @@ import { praWamPath } from "@/lib/routes";
 import { getAbout } from "@/lib/server/pra-wam/about";
 import { myCarbon } from "@/lib/server/pra-wam/carbon";
 import { missionSessionsFor } from "@/lib/server/pra-wam/mission-sessions";
+import { treeSessionsFor } from "@/lib/server/pra-wam/tree-lighting";
 import { myAttendance, untilLabel } from "@/lib/server/pra-wam/agenda";
 import { myNotifications } from "@/lib/server/pra-wam/announcements";
 import { listDocuments } from "@/lib/server/pra-wam/documents";
@@ -26,12 +27,15 @@ import { bookingOpenFor } from "@/lib/server/pra-wam/events";
 import { myAgenda } from "@/lib/server/pra-wam/quick-actions";
 import { myOpenRequests, openRequestCount } from "@/lib/server/pra-wam/requests";
 import { requireMemberPage } from "@/lib/server/pra-wam/session";
+import { readWamLook } from "@/lib/server/pra-wam/theme";
+import { SeasonGreeting } from "@/components/pra-wam/season/SeasonGreeting";
 import { redirectToMainWam } from "@/lib/server/main-wam/gate";
 import { viewerZone } from "@/lib/server/pra-wam/zone";
 import { zoneSpan } from "@/lib/pra-wam/zone";
 import base from "@/components/pra-wam/pra-wam.module.css";
 import own from "@/components/pra-wam/desktop/home.module.css";
 import sc from "@/components/pra-wam/self-check-in.module.css";
+import { WheelIcon } from "@/components/pra-wam/tree/WheelIcon";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Beranda · WAM", robots: { index: false } };
@@ -91,6 +95,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   // Misi Perjalanan's sessions (24 Nov 2026, set in Admin Pra WAM): their card opens it directly.
   const mission = await missionSessionsFor(member, items.map(item => item.sessionId));
   const missionHref = (item: { sessionId?: string | null }) => item.sessionId && mission.has(item.sessionId) ? praWamPath.session(item.sessionId) : null;
+  // Christmas Tree Lighting's sessions (3 Des 2026): their card opens the wheel's own page.
+  const tree = await treeSessionsFor(member, items.map(item => item.sessionId));
+  const treeHref = (item: { sessionId?: string | null }) => item.sessionId && tree.has(item.sessionId) ? praWamPath.tree : null;
   // The blue card: the session whose check-in is open now, else the next thing still to come.
   const next = checkInNow(items, now) ?? items.find(item => new Date(item.endsAt) > now);
   const attendance = next?.kind === "sesi" && next.sessionId ? await myAttendance(next.sessionId, member).catch(() => null) : null;
@@ -140,6 +147,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </a>
         </header>
 
+        {/* Theme Natal (3 Des 2026): Santa's greeting under the person's greeting. */}
+        {await readWamLook() === "natal" && <SeasonGreeting />}
         {/* Mandatory until done: first thing under the greeting, on a phone and a desktop alike. */}
         {quest && !quest.progress.done && questCard}
         {room && <RoomCard room={room} />}
@@ -157,7 +166,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             const label = current ? (going ? "Sedang berlangsung" : "Berikutnya") : ended ? "Selesai" : "Nanti";
             return <section key={item.key} className={`${base.hero} ${ended && !current ? own.heroPast : ""}`} aria-label={`${label}: ${item.title}`}>
               <div className={base.heroTop}><span>{label} · {item.tag}</span><span>{ended ? dayWord(wibDate(item.startsAt)) : untilLabel(item, now, today) || dayWord(wibDate(item.startsAt))}</span></div>
-              <h2>{missionHref(item) ? <a href={missionHref(item)!}>{item.title}</a> : absenHere ? item.title : <a href={open(item)} {...opens(item)}>{item.title}</a>}</h2>
+              <h2>{missionHref(item) ?? treeHref(item) ? <a href={(missionHref(item) ?? treeHref(item))!}>{item.title}</a> : absenHere ? item.title : <a href={open(item)} {...opens(item)}>{item.title}</a>}</h2>
               <span className={base.heroLine}><Clock aria-hidden />{wibDate(item.startsAt) === today ? "" : `${spanLabel(item.startsAt, item.endsAt).split(" · ")[0]} · `}{zoneSpan(item.startsAt, item.endsAt, zone)}</span>
               <span className={base.heroLine}><MapPin aria-hidden />{item.where}</span>
               {current ? <>
@@ -168,6 +177,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           */}
           {/* Misi Perjalanan's session (24 Nov 2026): no check-in here, only the way into the mission. */}
           {item.kind === "sesi" && missionHref(item) && <a className={`${base.heroButton} ${own.wide}`} href={missionHref(item)!}><Compass size={20} aria-hidden />Misi Perjalanan</a>}
+          {item.kind === "sesi" && treeHref(item) && <a className={`${base.heroButton} ${own.wide}`} href={treeHref(item)!}><WheelIcon size={20} />Putar roda</a>}
           {item.kind === "sesi" && !missionHref(item) && (heroStatus && item.sessionId
             ? checkInWay(item) === "tombol"
               ? <SelfCheckIn variant="hero" sessionId={item.sessionId} status={heroStatus} now={now.toISOString()} selfReady={!!attendance?.selfReady} autoOpen={absen === "1"} />
@@ -188,6 +198,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           {item.kind === "appraisal" && <a className={`${base.heroButton} ${own.wide}`} href={open(item)} {...opens(item)}><CalendarClock size={20} aria-hidden />Lihat booking</a>}
               </> : missionHref(item)
                 ? <a className={`${base.heroButton} ${own.wide}`} href={missionHref(item)!}><Compass size={20} aria-hidden />Misi Perjalanan</a>
+                : treeHref(item)
+                ? <a className={`${base.heroButton} ${own.wide}`} href={treeHref(item)!}><WheelIcon size={20} />Putar roda</a>
                 : item.checkedInAt
                   ? <span className={`${base.heroButton} ${own.wide}`}><CheckCircle2 size={20} aria-hidden />Hadir {shortTime(item.checkedInAt)}</span>
                   : <a className={`${base.heroButton} ${own.wide}`} href={open(item)} {...opens(item)}><Info size={20} aria-hidden />{item.kind === "appraisal" ? "Lihat booking" : "Lihat detail"}</a>}

@@ -26,7 +26,7 @@
 .plName { color: var(--cs-text); font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .plRow[data-off="true"] .plName { color: var(--cs-muted); }
 .plLine { color: var(--cs-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
-.plNote { display: -webkit-box; overflow: hidden; color: var(--cs-subtle); font-size: 13px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow-wrap: anywhere; }
+.plNote { color: var(--cs-subtle); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 /* Where a row plays, as small chips under its line: TV, Lite (struck out when the old-TV board passes it over), Bersuara. */
 .plChips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .plChip { padding: 2px 8px; border: 1px solid var(--cs-line); border-radius: 999px; background: var(--cs-surface); color: var(--cs-text); font-size: 12px; font-weight: 600; line-height: 1.4; }
@@ -38,12 +38,6 @@
 .plStep:disabled { opacity: .4; cursor: not-allowed; }
 .plEmpty { display: grid; justify-items: center; gap: 12px; padding: 32px 16px; border: 1px dashed var(--cs-line); border-radius: 16px; color: var(--cs-muted); font-size: 15px; text-align: center; }
 .plEmpty p { margin: 0; }
-@media (max-width: 40rem) {
-  .plRow { grid-template-columns: 28px minmax(0, 1fr); padding: 8px; }
-  .plOpen { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
-  .plState { grid-column: 2; justify-content: space-between; }
-  .plMove { grid-column: 1 / -1; justify-content: flex-end; }
-}
 @media (prefers-reduced-motion: reduce) { .plRow { transition: none; } }
 
 /* The open tayangan (a sheet): the slide, then its groups one under another, then the other actions. */
@@ -134,19 +128,21 @@
 .plOpen { grid-template-columns: 88px minmax(0, 1fr) auto; gap: 12px; min-height: 56px; }
 .plOpen:hover:not(:disabled) { background: transparent; }
 .plOrder { min-width: 24px; height: 24px; background: transparent; color: var(--cs-muted); font-size: 12px; }
-.plName, .plLine { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plName, .plLine { display: block; overflow-wrap: anywhere; }
 .plName { font-size: 15px; }
 .plChips { margin-top: 2px; }
 .plChip { padding: 0 6px; font-size: 11px; }
 .plStep { border-color: transparent; background: transparent; color: var(--cs-muted); }
 @media (max-width: 40rem) {
+  /* A phone: the picture, then the words across the rest of the row with the state under them, so a long name has room. */
   .plBar > p { display: none; }
   .plRow { grid-template-columns: 22px minmax(0, 1fr); gap: 0; padding: 0 8px 0 2px; }
-  .plOpen { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; min-height: 60px; padding: 6px 0; }
-  .plOrder { min-width: 20px; }
-  .plNote { display: none; }
-  .plState { grid-column: auto; justify-content: flex-end; }
+  .plOpen { grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: 6px 10px; min-height: 60px; padding: 8px 0; }
+  .plShot { grid-row: 1 / span 2; }
+  .plText, .plState { grid-column: 2; }
+  .plState { justify-content: flex-start; }
   .plState > svg { display: none; }
+  .plOrder { min-width: 20px; align-self: start; margin-top: 10px; }
   .plMove { display: none; }
 }
 
@@ -156,7 +152,7 @@
 .plKindTile { gap: 12px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 0; }
 .plKindTile:hover { border-color: transparent; }
 .plKindTile > span:nth-child(2) { font-size: 13px; line-height: 1.35; }
-.plKindTile > span:nth-child(2) > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plKindTile > span:nth-child(2) > span { display: block; overflow-wrap: anywhere; }
 .plKindTile strong { font-size: 15px; }
 .plKind { width: 36px; height: 36px; border-radius: 10px; }
 .plKind svg { width: 20px; height: 20px; }
@@ -164,7 +160,7 @@
 .plTemplate { grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px; border: 0; border-radius: 0; }
 .plTemplate + .plTemplate { border-top: 1px solid var(--cs-line); }
 .plMini { width: 64px; grid-row: auto; border-radius: 6px; }
-.plTemplate p { display: -webkit-box; margin-top: 2px; overflow: hidden; font-size: 12px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.plTemplate p { margin-top: 2px; font-size: 12px; overflow-wrap: anywhere; }
 .plTemplate > button { grid-column: auto; }
 @media (max-width: 30rem) {
   .plTemplate { grid-template-columns: 56px minmax(0, 1fr) auto; }

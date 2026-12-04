@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
-import { Coffee, Crown, ExternalLink, LayoutGrid } from "lucide-react";
+import { Coffee, Crown, ExternalLink } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, PageHeader, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
 import { Notice } from "@/components/ui";
 import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, coffeePath, SUPER_ADMIN_HOME } from "@/lib/routes";
@@ -26,9 +26,8 @@ export function CoffeeAdminNav({ current, superAdmin = false, waiting = 0, class
   const footerLinks: ConsoleLink[] = [
     { key: "app", label: "Buka WG Coffee", href: coffeePath.home, icon: <ExternalLink size={20} />, external: true },
     ...(superAdmin ? [{ key: "super", label: "Super admin", href: SUPER_ADMIN_HOME, icon: <Crown size={20} /> }] : []),
-    { key: "events", label: "Beranda Journey", href: ADMIN_HOME, icon: <LayoutGrid size={20} /> },
   ];
-  return <ConsoleShell theme="admin" area={COFFEE_ADMIN_LABEL} storageKey="admin-coffee" className={className} wide
+  return <ConsoleShell theme="admin" back={{ label: "Menu utama", href: ADMIN_HOME }} area={COFFEE_ADMIN_LABEL} storageKey="admin-coffee" className={className} wide
     logo={<Coffee size={18} aria-hidden />}
     person={{ name: personName ?? (superAdmin ? "Super admin" : "Admin"), sub: "Pengelola" }}
     groups={coffeeAdminNavGroups(waiting)} current={current} pageTitle={coffeeAdminSection(current).label}

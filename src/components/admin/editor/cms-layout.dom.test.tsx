@@ -17,16 +17,27 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-it("on a wide screen opens the picked part's form inside the side menu, beside the preview", () => {
+it("on a wide screen lists the parts beside the preview; a part opens in the list's place, with Semua bagian to go back", () => {
   screenWidth(true);
   render(<EventEditor event={createSeedEvent()} />);
-  const menu = editorMenu();
-  // The open part (Identitas) holds its form inside its own menu item.
-  expect(within(menu).getByLabelText("Judul acara")).toBeTruthy();
-  openBlock("Waktu acara");
-  expect(within(menu).queryByLabelText("Judul acara")).toBeNull();
+  // First the list, no form: nothing pushes the other parts down (3 Dec 2026).
+  expect(screen.queryByLabelText("Judul acara")).toBeNull();
   expect(screen.getByRole("complementary", { name: "Pratinjau undangan" })).toBeTruthy();
-  // No ☰ and no numbered chips: the menu is always there.
+  openBlock("Identitas & undangan");
+  // The form takes the list's place, outside the menu, and the preview stays.
+  expect(screen.getByLabelText("Judul acara").closest("nav")).toBeNull();
+  expect(screen.queryByRole("navigation", { name: "Bagian acara" })).toBeNull();
+  expect(screen.getByRole("complementary", { name: "Pratinjau undangan" })).toBeTruthy();
+  // Long example sentences wait behind "Pakai contoh kalimat"; short ones stay as chips.
+  expect(screen.getAllByText(/^Pakai contoh kalimat/).length).toBeGreaterThan(0);
+  expect(screen.getByRole("group", { name: "Pilihan cepat: Sapaan" }).closest("details")).toBeNull();
+  // The next part is one click away; Semua bagian goes back to the list.
+  fireEvent.click(screen.getByRole("button", { name: /^Lanjut: Waktu acara/ }));
+  expect(screen.queryByLabelText("Judul acara")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Semua bagian" }));
+  expect(editorMenu()).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Semua bagian" })).toBeNull();
+  // No ☰ and no numbered chips.
   expect(screen.queryByRole("button", { name: /menu bagian/ })).toBeNull();
 });
 

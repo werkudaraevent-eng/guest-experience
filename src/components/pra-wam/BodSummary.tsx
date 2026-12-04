@@ -43,6 +43,8 @@ type Props = {
   zone?: ViewerZone;
   /** 24 Nov 2026: the BoD's own Jejak karbon row (CarbonHome), under the session card; none when not set. */
   carbon?: ReactNode;
+  /** Theme Natal (3 Des 2026): the season's greeting under the header; none otherwise. */
+  season?: ReactNode;
   /**
    * 24 Nov 2026: "ringkasan" (the default) keeps what matters (the forum now, Jejak karbon, the
    * questionnaire card, Perlu perhatian); "analitik" holds every figure and chart (menu Analitik).
@@ -58,7 +60,7 @@ type Props = {
  * requests and HOD meetings, announcements and documents, and quick links.
  * Nothing is invented: a part without data says so.
  */
-export function BodSummary({ data, insights, greeting, date, survey = null, zone = "WIB", carbon = null, view = "ringkasan" }: Props) {
+export function BodSummary({ data, insights, greeting, date, survey = null, zone = "WIB", carbon = null, season = null, view = "ringkasan" }: Props) {
   const notSignedIn = data.accounts - data.signedIn;
   const started = data.forums.filter(forum => forum.expected > 0);
   const average = data.attendanceReady && started.length ? percent(started.reduce((sum, forum) => sum + forum.present, 0), started.reduce((sum, forum) => sum + forum.expected, 0)) : null;
@@ -81,6 +83,7 @@ export function BodSummary({ data, insights, greeting, date, survey = null, zone
       </div>
     </header>
 
+    {view === "ringkasan" && season}
     {view === "ringkasan" && <div className={styles.top}>
       {/* Jejak karbon (24 Nov 2026) right under the session card, then the questionnaire, in its column. */}
       {carbon || survey

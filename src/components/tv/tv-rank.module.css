@@ -1,0 +1,170 @@
+/*
+ * The race of WLM on a TV (RankSlide, 2 Dec 2026), in WLM's own look (the tokens of
+ * wellbeing.module.css: ink, volt, the three medals, Plus Jakarta Sans for text and Barlow Condensed
+ * for the scoreboard numbers, which the page gives as --wb-sans and --wb-num). Everything is in --u,
+ * 1 % of the screen's shorter side, so it fits every screen. A TV lying down: two columns, the podium
+ * and the head of the board in three fifths, everyone else in two fifths as a list that goes by by
+ * itself; a TV standing up: the podium on top, the list under it. The podium comes in once and calmly;
+ * the list is the only thing that moves for ever.
+ */
+.rank, .phoneRank {
+  --font: var(--wb-sans, "Plus Jakarta Sans"), Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: var(--wb-num, "Barlow Condensed"), var(--font);
+  --ink: #0E1525; --ink-2: #1A2234; --ink-line: rgba(255, 255, 255, .1);
+  --on-ink: #F4F6FA; --on-ink-2: #AFB8C8; --on-ink-3: #8691A5;
+  --volt: #C5F23A; --on-volt: #0E1525; --volt-soft: rgba(197, 242, 58, .16);
+  --gold-ink: #F4C542; --silver-ink: #CDD5E0; --bronze-ink: #E39A62;
+}
+.rank {
+  display: grid; grid-template-columns: 3fr 2fr; gap: calc(4 * var(--u)); box-sizing: border-box; padding: calc(3.4 * var(--u)) calc(4 * var(--u)) calc(3.4 * var(--u)) calc(5 * var(--u));
+  background: var(--ink); color: var(--on-ink); font-family: var(--font);
+}
+.rank [data-medal="gold"] { --medal: var(--gold-ink); --medal-glow: rgba(244, 197, 66, .42); }
+.rank [data-medal="silver"] { --medal: var(--silver-ink); --medal-glow: rgba(205, 213, 224, .22); }
+.rank [data-medal="bronze"] { --medal: var(--bronze-ink); --medal-glow: rgba(227, 154, 98, .28); }
+
+/* The left column: the head of the board, then the podium under a gold light and its rays (as WLM's arena). */
+.stage { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; isolation: isolate; }
+.stage::before { content: ""; position: absolute; z-index: -1; inset: calc(-3.4 * var(--u)) calc(-2 * var(--u)) calc(-3.4 * var(--u)) calc(-5 * var(--u));
+  background: radial-gradient(46% 34% at 50% 58%, rgba(244, 197, 66, .24), transparent 72%), repeating-conic-gradient(from 0deg at 50% 58%, rgba(255, 255, 255, .045) 0 4deg, transparent 4deg 14deg);
+  -webkit-mask-image: radial-gradient(64% 56% at 50% 58%, #000 25%, transparent 78%); mask-image: radial-gradient(64% 56% at 50% 58%, #000 25%, transparent 78%); }
+.rkHead { display: grid; gap: calc(.9 * var(--u)); min-width: 0; }
+.rkTop { display: flex; flex-wrap: wrap; align-items: center; gap: calc(1.8 * var(--u)); margin: 0; }
+.wlm { padding: calc(.3 * var(--u)) calc(1.2 * var(--u)); border-radius: calc(.8 * var(--u)); background: var(--volt); color: var(--on-volt); font-family: var(--font-num); font-size: calc(2.6 * var(--u)); font-weight: 700; letter-spacing: .08em; line-height: 1.2; }
+.race { display: inline-flex; align-items: center; gap: calc(.8 * var(--u)); color: var(--on-ink-2); font-size: calc(2.2 * var(--u)); font-weight: 700; }
+.race svg, .rkChip svg { flex: none; width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); }
+.race svg { color: var(--volt); }
+.rkChip { display: inline-flex; align-items: center; gap: calc(.6 * var(--u)); padding: calc(.5 * var(--u)) calc(1.4 * var(--u)); border-radius: 999px; background: var(--ink-2); color: var(--on-ink); font-size: calc(2 * var(--u)); font-weight: 600; white-space: nowrap; }
+.rkTitle { margin: 0; color: var(--on-ink); font-size: calc(6.4 * var(--u)); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; }
+.empty { margin: auto; color: var(--on-ink-3); font-size: calc(3 * var(--u)); }
+
+/* The right column: last month's champion who defends the title, over the list of everyone. */
+.rkSide { display: flex; flex-direction: column; gap: calc(3 * var(--u)); min-width: 0; min-height: 0; }
+.champion { position: relative; display: flex; flex: none; align-items: center; gap: calc(1.8 * var(--u)); padding: calc(1.6 * var(--u)) calc(2.4 * var(--u)) calc(1.6 * var(--u)) calc(2 * var(--u)); border: 1px solid rgba(244, 197, 66, .4); border-radius: calc(2.4 * var(--u)); background: rgba(244, 197, 66, .1); }
+.championMark { position: absolute; top: calc(-1.8 * var(--u)); left: calc(2 * var(--u)); display: grid; width: calc(3.6 * var(--u)); height: calc(3.6 * var(--u)); place-items: center; border-radius: calc(1.1 * var(--u)); background: var(--gold-ink); color: var(--on-volt); }
+.championMark svg { width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); }
+.championAvatar { width: calc(9 * var(--u)); height: calc(9 * var(--u)); font-size: calc(3.2 * var(--u)); box-shadow: 0 0 0 calc(.3 * var(--u)) var(--ink), 0 0 0 calc(.6 * var(--u)) var(--gold-ink); }
+.championText { display: grid; flex: 1; min-width: 0; gap: calc(.2 * var(--u)); }
+.championText small { color: var(--gold-ink); font-size: calc(1.8 * var(--u)); font-weight: 700; letter-spacing: .02em; }
+.championText b { color: var(--on-ink); font-size: calc(3.2 * var(--u)); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.championText span { color: var(--on-ink-2); font-size: calc(2 * var(--u)); font-weight: 600; }
+.championText .championPts { margin-top: calc(.4 * var(--u)); color: var(--gold-ink); font-family: var(--font-num); font-size: calc(4.4 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.championPts small { color: var(--on-ink-2); font-family: var(--font); font-size: calc(1.9 * var(--u)); font-weight: 600; }
+
+/* A round photo, or the initials when there is none. */
+.rkAvatar { display: grid; flex: none; place-items: center; overflow: hidden; border-radius: 999px; background: var(--ink-2); color: var(--on-ink); font-weight: 700; }
+.rkAvatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* The podium: the second on the left, the first in the middle, the third on the right, on bases of three heights. */
+.podium { display: grid; flex: 1; grid-template-columns: 1fr 1.18fr 1fr; align-items: end; gap: calc(2.4 * var(--u)); min-height: 0; margin: 0; padding: calc(6.4 * var(--u)) 0 0; list-style: none; }
+.podium[data-count="1"] { grid-template-columns: minmax(0, 1.18fr); justify-content: center; }
+.podium[data-count="2"] { grid-template-columns: 1.18fr 1fr; }
+.pod { display: flex; flex-direction: column; align-items: center; grid-row: 1; min-width: 0; text-align: center; animation: podRise .7s cubic-bezier(.2, .7, .2, 1) both; }
+.pod[data-slot="tengah"] { grid-column: 2; animation-delay: .3s; }
+.pod[data-slot="kiri"] { grid-column: 1; animation-delay: .15s; }
+.pod[data-slot="kanan"] { grid-column: 3; animation-delay: 0s; }
+.podium[data-count="1"] .pod[data-slot="tengah"], .podium[data-count="2"] .pod[data-slot="tengah"] { grid-column: 1; }
+.podium[data-count="2"] .pod[data-slot="kiri"] { grid-column: 2; }
+.podRing { position: relative; display: grid; margin-bottom: calc(1.6 * var(--u)); border-radius: 999px; box-shadow: 0 0 0 calc(.4 * var(--u)) var(--ink), 0 0 0 calc(.8 * var(--u)) var(--medal), 0 0 calc(3 * var(--u)) calc(.4 * var(--u)) var(--medal-glow); }
+.pod[data-slot="tengah"] .podRing { box-shadow: 0 0 0 calc(.4 * var(--u)) var(--ink), 0 0 0 calc(.8 * var(--u)) var(--medal), 0 0 calc(6 * var(--u)) calc(1.4 * var(--u)) var(--medal-glow); }
+.podAvatar { width: calc(12 * var(--u)); height: calc(12 * var(--u)); font-size: calc(4.2 * var(--u)); }
+.pod[data-slot="tengah"] .podAvatar { width: calc(16 * var(--u)); height: calc(16 * var(--u)); font-size: calc(5.6 * var(--u)); }
+.podCrown { position: absolute; top: calc(-5.6 * var(--u)); left: 50%; width: calc(4.8 * var(--u)); height: calc(4.8 * var(--u)); margin-left: calc(-2.4 * var(--u)); color: var(--gold-ink); filter: drop-shadow(0 calc(.2 * var(--u)) calc(.8 * var(--u)) rgba(244, 197, 66, .55)); animation: podFloat 4.5s ease-in-out infinite 1s; }
+.podName { max-width: 100%; color: var(--on-ink); font-size: calc(3.2 * var(--u)); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.pod[data-slot="tengah"] .podName { font-size: calc(3.8 * var(--u)); }
+.podDept { margin-top: calc(.2 * var(--u)); color: var(--on-ink-2); font-size: calc(2.2 * var(--u)); font-weight: 600; }
+.podPoints { margin-top: calc(.6 * var(--u)); color: var(--on-ink); font-family: var(--font-num); font-size: calc(5 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.pod[data-slot="tengah"] .podPoints { color: var(--gold-ink); font-size: calc(6.8 * var(--u)); }
+.podPoints small { color: var(--on-ink-2); font-family: var(--font); font-size: calc(2.2 * var(--u)); font-weight: 600; }
+.podLead { margin-top: calc(.8 * var(--u)); padding: calc(.4 * var(--u)) calc(1.4 * var(--u)); border-radius: 999px; background: var(--volt-soft); color: var(--volt); font-size: calc(2.2 * var(--u)); font-weight: 700; white-space: nowrap; }
+.podBase { display: grid; width: 100%; place-items: center; margin-top: calc(1.4 * var(--u)); border-radius: calc(1.4 * var(--u)) calc(1.4 * var(--u)) 0 0; border-top: calc(.5 * var(--u)) solid var(--medal); background: var(--ink-2); color: var(--medal); font-family: var(--font-num); font-size: calc(7 * var(--u)); font-weight: 700; line-height: 1; transform-origin: bottom; animation: podGrow .8s cubic-bezier(.2, .7, .2, 1) both; animation-delay: inherit; }
+.pod[data-medal="gold"] .podBase { height: calc(20 * var(--u)); font-size: calc(10 * var(--u)); }
+.pod[data-medal="silver"] .podBase { height: calc(14 * var(--u)); font-size: calc(8 * var(--u)); }
+.pod[data-medal="bronze"] .podBase { height: calc(10 * var(--u)); font-size: calc(6.4 * var(--u)); }
+@keyframes podRise { from { opacity: 0; transform: translateY(calc(3 * var(--u))); } to { opacity: 1; transform: none; } }
+@keyframes podGrow { from { transform: scaleY(.7); } to { transform: none; } }
+@keyframes podFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(-.6 * var(--u))); } }
+@media (prefers-reduced-motion: reduce) { .pod, .podBase, .podCrown { animation: none; } }
+
+/* Everyone: a panel with a list that goes by from bottom to top, slowly, its top and bottom fading out; the list is there twice so its end meets its start. */
+.panel { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--ink-line); border-radius: calc(2.4 * var(--u)); background: var(--ink-2); }
+.panelTitle { display: flex; align-items: baseline; justify-content: space-between; gap: calc(1.4 * var(--u)); margin: 0; padding: calc(2 * var(--u)) calc(2.6 * var(--u)) calc(1.4 * var(--u)); border-bottom: 1px solid var(--ink-line); color: var(--on-ink); font-size: calc(2.6 * var(--u)); font-weight: 700; }
+.panelTitle span { color: var(--on-ink-3); font-size: calc(2 * var(--u)); font-weight: 600; }
+.view { flex: 1; min-height: 0; overflow: hidden; }
+.view[data-scroll] { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%); }
+.rkTrack { will-change: transform; }
+.view[data-scroll] .rkTrack { animation: rankPass 120s linear infinite; }
+.rkList { margin: 0; padding: 0; list-style: none; }
+.rkRow { display: grid; grid-template-columns: calc(4.4 * var(--u)) calc(6 * var(--u)) minmax(0, 1fr) auto; align-items: center; gap: calc(1.4 * var(--u)); box-sizing: border-box; min-height: calc(8.6 * var(--u)); padding: calc(.6 * var(--u)) calc(2.4 * var(--u)) calc(.6 * var(--u)) calc(2 * var(--u)); border-bottom: 1px solid var(--ink-line); }
+.rkNo { display: grid; width: calc(4 * var(--u)); height: calc(4 * var(--u)); place-items: center; border-radius: 999px; color: var(--on-ink-3); font-family: var(--font-num); font-size: calc(3 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rkRow[data-top="1"] .rkNo { background: var(--gold-ink); color: var(--on-volt); }
+.rkRow[data-top="2"] .rkNo { background: var(--silver-ink); color: var(--on-volt); }
+.rkRow[data-top="3"] .rkNo { background: var(--bronze-ink); color: var(--on-volt); }
+.rowAvatar { width: calc(6 * var(--u)); height: calc(6 * var(--u)); font-size: calc(2.2 * var(--u)); }
+.rkWho { display: grid; min-width: 0; }
+.rkWho b { color: var(--on-ink); font-size: calc(2.7 * var(--u)); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.rkWho small { color: var(--on-ink-3); font-size: calc(1.9 * var(--u)); font-weight: 600; line-height: 1.2; }
+.pts { color: var(--on-ink); font-family: var(--font-num); font-size: calc(3.6 * var(--u)); font-weight: 700; font-variant-numeric: tabular-nums; }
+@keyframes rankPass { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+
+/* A TV standing up: the head and the podium on top, the champion and the list under them. */
+[data-orientation="tegak"] .rank { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: calc(3 * var(--u)); padding: calc(4 * var(--u)); }
+[data-orientation="tegak"] .stage::before { inset: calc(-4 * var(--u)); }
+[data-orientation="tegak"] .podium { flex: none; padding-top: calc(7 * var(--u)); margin-top: calc(2 * var(--u)); }
+[data-orientation="tegak"] .podAvatar { width: calc(14 * var(--u)); height: calc(14 * var(--u)); font-size: calc(5 * var(--u)); }
+[data-orientation="tegak"] .pod[data-slot="tengah"] .podAvatar { width: calc(18 * var(--u)); height: calc(18 * var(--u)); font-size: calc(6.4 * var(--u)); }
+[data-orientation="tegak"] .rkRow { min-height: calc(9 * var(--u)); }
+
+/* The race on a phone: WLM's ink card that scrolls with the page, in px (a phone is not drawn in --u). */
+.phoneRank { display: grid; gap: 12px; padding: 14px; border-radius: 20px; background: var(--ink); color: var(--on-ink); font-family: var(--font); font-size: 15px; line-height: 1.35; }
+.phoneRace { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--on-ink-2); font-size: 13px; font-weight: 700; }
+.phoneRace .wlm { font-size: 14px; padding: 2px 8px; border-radius: 6px; }
+.phoneRace .rkChip { font-size: 12px; padding: 3px 10px; }
+.phoneRace .rkChip svg { width: 14px; height: 14px; }
+.phoneChampion { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid rgba(244, 197, 66, .4); border-radius: 16px; background: rgba(244, 197, 66, .1); }
+.phoneChampion > svg { position: absolute; top: -9px; left: 12px; width: 22px; height: 22px; padding: 3px; box-sizing: border-box; border-radius: 7px; background: var(--gold-ink); color: var(--on-volt); }
+.phoneChampion > span { display: grid; min-width: 0; }
+.phoneChampion small { color: var(--gold-ink); font-size: 12px; font-weight: 700; }
+.phoneChampion b { overflow-wrap: anywhere; font-size: 16px; font-weight: 800; }
+.phoneChampion > span > span { color: var(--on-ink-2); font-size: 13px; font-weight: 600; }
+.phoneAvatar { width: 44px; height: 44px; font-size: 15px; }
+.phoneList { display: grid; margin: 0; padding: 0; list-style: none; }
+.phoneItem { display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ink-line); }
+.phoneItem:last-child { border-bottom: 0; }
+.phoneItem .rkNo { width: 26px; height: 26px; font-size: 16px; }
+.phoneItem[data-top="1"] .rkNo { background: var(--gold-ink); color: var(--on-volt); }
+.phoneItem[data-top="2"] .rkNo { background: var(--silver-ink); color: var(--on-volt); }
+.phoneItem[data-top="3"] .rkNo { background: var(--bronze-ink); color: var(--on-volt); }
+.phoneItem .rkWho b { font-size: 15px; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.phoneItem .rkWho small { font-size: 12px; }
+.phonePts { font-family: var(--font-num); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* A long name is set smaller, never cut: over 20 letters ("m") and over 30 ("l"). */
+.pod .podName[data-len="m"] { font-size: calc(2.6 * var(--u)); }
+.pod .podName[data-len="l"] { font-size: calc(2.2 * var(--u)); }
+.pod[data-slot="tengah"] .podName[data-len="m"] { font-size: calc(3.2 * var(--u)); }
+.pod[data-slot="tengah"] .podName[data-len="l"] { font-size: calc(2.6 * var(--u)); }
+.championText b[data-len="m"] { font-size: calc(2.7 * var(--u)); }
+.championText b[data-len="l"] { font-size: calc(2.3 * var(--u)); }
+.rkWho b[data-len="m"] { font-size: calc(2.3 * var(--u)); }
+.rkWho b[data-len="l"] { font-size: calc(2 * var(--u)); }
+.phoneItem .rkWho b[data-len], .phoneChampion b[data-len] { font-size: 15px; }
+
+/* A TV that is not 16:9 but squarer (4:3, 5:4): the podium is drawn a little smaller, so it fits under the head. */
+@media (max-aspect-ratio: 3/2) {
+  [data-orientation="mendatar"] .rkTitle { font-size: calc(5 * var(--u)); }
+  [data-orientation="mendatar"] .podium { padding-top: calc(7 * var(--u)); gap: calc(1.6 * var(--u)); }
+  [data-orientation="mendatar"] .podAvatar { width: calc(10 * var(--u)); height: calc(10 * var(--u)); font-size: calc(3.6 * var(--u)); }
+  [data-orientation="mendatar"] .pod[data-slot="tengah"] .podAvatar { width: calc(13 * var(--u)); height: calc(13 * var(--u)); font-size: calc(4.6 * var(--u)); }
+  [data-orientation="mendatar"] .podPoints { font-size: calc(3.8 * var(--u)); }
+  [data-orientation="mendatar"] .pod[data-slot="tengah"] .podPoints { font-size: calc(5 * var(--u)); }
+  [data-orientation="mendatar"] .pod .podName { font-size: calc(2.6 * var(--u)); }
+  [data-orientation="mendatar"] .pod[data-slot="tengah"] .podName { font-size: calc(3 * var(--u)); }
+  [data-orientation="mendatar"] .pod .podName[data-len="m"] { font-size: calc(2.2 * var(--u)); }
+  [data-orientation="mendatar"] .pod .podName[data-len="l"] { font-size: calc(1.9 * var(--u)); }
+  [data-orientation="mendatar"] .pod[data-slot="tengah"] .podName[data-len="m"] { font-size: calc(2.6 * var(--u)); }
+  [data-orientation="mendatar"] .pod[data-slot="tengah"] .podName[data-len="l"] { font-size: calc(2.2 * var(--u)); }
+  [data-orientation="mendatar"] .pod[data-medal="gold"] .podBase { height: calc(15 * var(--u)); font-size: calc(7 * var(--u)); }
+  [data-orientation="mendatar"] .pod[data-medal="silver"] .podBase { height: calc(11 * var(--u)); font-size: calc(6 * var(--u)); }
+  [data-orientation="mendatar"] .pod[data-medal="bronze"] .podBase { height: calc(8 * var(--u)); font-size: calc(5 * var(--u)); }
+}

@@ -1,0 +1,145 @@
+/*
+ * Christmas Tree Lighting: the wheel page and the TV board (3 Des 2026: calmer and warmer). Always a
+ * Christmas night, in the light theme too: deep evergreen and midnight, warm gold lights, symbols as
+ * gold-rimmed ornaments in deep tones. Little moves: the string of lights glows softly, the wheel
+ * spins, the result rises, the people fade in at the announcement.
+ */
+.stage, .board {
+  --tree-gold: #c9a25a; --tree-gold-hi: #e9c98a; --tree-rim: #0c1713; --tree-pointer: var(--tree-gold);
+  --xmas-paper: #10201b; --xmas-line: rgba(201, 162, 90, .42);
+  --pw-text: #f4ead6; --pw-muted: #b9b09d; --pw-surface: var(--xmas-paper);
+  --night: radial-gradient(70% 45% at 50% 34%, rgba(233, 201, 138, .09), transparent 70%), radial-gradient(120% 55% at 50% 112%, rgba(242, 179, 91, .14), transparent 62%), linear-gradient(180deg, #0a1424 0%, #07110d 100%);
+}
+/*
+ * The session as a page of its own (no app menus): a string of warm lights along the top, two dark
+ * pines with lights at the foot (behind the content), a back button at the top left.
+ */
+.stage { position: relative; isolation: isolate; min-height: 100dvh; overflow: hidden; padding: 64px 16px calc(32px + env(safe-area-inset-bottom, 0px)); background: var(--night); color: var(--pw-text); }
+.back { position: absolute; z-index: 3; top: calc(14px + env(safe-area-inset-top, 0px)); left: 14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(16, 32, 27, .7); border: 1px solid var(--xmas-line); color: var(--pw-text); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.back svg { width: 22px; height: 22px; }
+.back:focus-visible { outline: 3px solid var(--tree-gold-hi); outline-offset: 2px; }
+.garland { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 48px; pointer-events: none; }
+.bulb { fill: var(--tree-gold-hi); filter: drop-shadow(0 0 1.5px #ffd9a0) drop-shadow(0 0 4px rgba(255, 190, 110, .55)); animation: breathe 5s ease-in-out infinite alternate; }
+.bulb[data-warm] { fill: #fff3dc; }
+@keyframes breathe { from { opacity: .62; } to { opacity: 1; } }
+.treeLeft, .treeRight { position: absolute; z-index: -1; bottom: -6px; width: min(34vw, 160px); height: auto; pointer-events: none; filter: drop-shadow(0 0 22px rgba(242, 179, 91, .18)); }
+.treeLeft { left: -20px; }
+.treeRight { right: -20px; transform: scaleX(-1); }
+.treeLight { fill: #ffd9a0; filter: drop-shadow(0 0 2.5px rgba(255, 200, 120, .9)); }
+.treeLight[data-warm] { fill: #fff3dc; }
+.star { filter: drop-shadow(0 0 6px rgba(233, 201, 138, .8)); }
+.page { position: relative; z-index: 2; display: grid; justify-items: center; gap: 18px; max-width: 30rem; margin: 0 auto; text-align: center; }
+.head { display: grid; gap: 6px; justify-items: center; }
+.kicker { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--xmas-line); background: rgba(201, 162, 90, .1); color: var(--tree-gold-hi); font: 600 13px/18px var(--pw-body); letter-spacing: .02em; }
+.kicker svg { width: 16px; height: 16px; }
+.head h1 { margin: 0; font: 600 24px/30px var(--pw-display); color: var(--pw-text); }
+.head p { margin: 0; font: 400 15px/22px var(--pw-body); color: var(--pw-muted); }
+
+.wheelBox { position: relative; width: min(86vw, 340px); aspect-ratio: 1; }
+.wheel { display: block; width: 100%; height: 100%; transition: transform 5.2s cubic-bezier(.12, .67, .1, 1); filter: drop-shadow(0 18px 36px rgba(0, 0, 0, .5)) drop-shadow(0 0 22px rgba(233, 201, 138, .12)); }
+.pointer { position: absolute; z-index: 2; top: -14px; left: 50%; width: 40px; height: 40px; transform: translateX(-50%); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); }
+.rimBulb { fill: #ffe2ad; filter: drop-shadow(0 0 2px rgba(255, 200, 120, .9)); }
+
+.spin { min-width: 200px; min-height: 56px; padding: 0 32px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #e4c583, #b88d42); color: #1d1407; font: 700 18px/24px var(--pw-body); cursor: pointer; box-shadow: 0 10px 28px rgba(201, 162, 90, .22), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.spin:disabled { opacity: .75; cursor: progress; }
+.spin:focus-visible { outline: 3px solid var(--tree-gold-hi); outline-offset: 3px; }
+
+/*
+ * A card (the phone's result and each group on the TV): the night card with a fine gold rim; at its
+ * top the plate's colour as a deep glow, a string of warm lights, and the symbol as an ornament.
+ */
+.xmas { position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; border-radius: 20px; background: var(--xmas-paper); box-shadow: 0 0 0 1px var(--xmas-line), inset 0 0 0 4px var(--xmas-paper), inset 0 0 0 5px rgba(201, 162, 90, .14), 0 20px 40px rgba(0, 0, 0, .35); }
+.band { position: relative; display: flex; align-items: center; gap: 14px; padding: 22px 16px 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--plate) 52%, var(--xmas-paper)), color-mix(in srgb, var(--plate) 20%, var(--xmas-paper))); border-bottom: 1px solid rgba(201, 162, 90, .28); color: var(--pw-text); }
+.lights { position: absolute; top: 4px; left: 14px; right: 14px; display: flex; justify-content: space-between; pointer-events: none; }
+.lights::before { content: ""; position: absolute; top: 2px; left: 0; right: 0; height: 1px; background: rgba(233, 201, 138, .35); }
+.lights i { position: relative; width: 5px; height: 8px; margin-top: 2px; border-radius: 50% 50% 45% 45%; background: #ffe2ad; box-shadow: 0 0 6px rgba(255, 200, 120, .85); }
+.lights i:nth-child(3n + 2) { background: #fff3dc; }
+.bandPlate { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, #fff 14%, var(--plate)), var(--plate) 70%); color: var(--ink); --cut: var(--plate); box-shadow: 0 0 0 2px var(--tree-gold), 0 0 0 5px rgba(201, 162, 90, .16), 0 6px 14px rgba(0, 0, 0, .35); }
+.bandPlate svg { width: 64%; height: 64%; }
+.bandText { display: grid; gap: 2px; min-width: 0; text-align: left; }
+.bandText small { font: 600 12px/16px var(--pw-body); color: var(--tree-gold-hi); }
+.bandText strong { font: 700 20px/24px var(--pw-display); }
+.bandText span { font: 500 14px/18px var(--pw-body); color: var(--pw-muted); }
+.xmasBody { display: grid; gap: 10px; padding: 16px 18px 20px; text-align: left; }
+
+.result { width: 100%; animation: rise .6s cubic-bezier(.22, .61, .36, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.wait { margin: 0; font: 400 15px/22px var(--pw-body); color: var(--pw-muted); }
+/* The spot, once open: the place as the one big line of the card, centred under a small pin. */
+.spot { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 18px 16px 20px; border-radius: 16px; background: color-mix(in srgb, var(--plate) 24%, var(--xmas-paper)); border: 1px solid rgba(201, 162, 90, .3); color: var(--pw-text); text-align: center; }
+.spotPin { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 4px; border-radius: 50%; border: 1px solid rgba(201, 162, 90, .45); background: rgba(0, 0, 0, .18); color: var(--tree-gold-hi); }
+.spotPin svg { width: 18px; height: 18px; }
+.spot small { font: 600 13px/18px var(--pw-body); color: var(--tree-gold-hi); letter-spacing: .02em; }
+.spot strong { font: 700 24px/30px var(--pw-display); color: var(--pw-text); overflow-wrap: anywhere; }
+/* Do & don't: two calm boxes, one for each side, a hairline of gold or rose along the left. */
+.guide { display: grid; gap: 10px; margin-top: 4px; }
+.guideTitle { margin: 0; font: 600 15px/20px var(--pw-body); color: var(--pw-text); }
+.guideBox { display: grid; gap: 8px; padding: 14px 16px 16px; border-radius: 14px; border: 1px solid rgba(201, 162, 90, .22); border-left: 3px solid var(--tree-gold); background: rgba(0, 0, 0, .16); }
+.guideBox[data-tone="dont"] { border-left-color: #c47a7a; }
+.guideBox h3 { margin: 0; font: 700 14px/20px var(--pw-body); letter-spacing: .02em; color: var(--tree-gold-hi); }
+.guideBox[data-tone="dont"] h3 { color: #e3a3a3; }
+.guideBox ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.guideBox li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; align-items: start; font: 400 14px/21px var(--pw-body); color: var(--pw-text); }
+.guideBox li svg { width: 16px; height: 16px; margin-top: 2.5px; color: var(--tree-gold-hi); }
+.guideBox[data-tone="dont"] li svg { color: #e3a3a3; }
+.teamTitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font: 600 15px/20px var(--pw-body); color: var(--pw-text); }
+.teamTitle svg { width: 18px; height: 18px; color: var(--pw-muted); }
+.team { --row: 48px; --fs: 17px; list-style: none; margin: 0; padding: 10px 0 0; display: grid; gap: 8px; }
+
+/* The TV board: sized to the screen's shorter side (--u), like the rest of the TV. */
+.board { --u: 1vmin; position: fixed; inset: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(1.8 * var(--u)); padding: calc(2.6 * var(--u)) calc(4 * var(--u)); background: var(--night); color: var(--pw-text); font-family: var(--pw-body); }
+.boardHead { display: flex; align-items: center; gap: calc(2 * var(--u)); }
+.boardHead .kicker { font-size: calc(2.2 * var(--u)); line-height: 1.3; padding: calc(.6 * var(--u)) calc(1.6 * var(--u)); }
+.boardHead .kicker svg { width: calc(2.4 * var(--u)); height: calc(2.4 * var(--u)); }
+.boardHead { container-type: inline-size; }
+.boardHead h1 { margin: 0; min-width: 0; white-space: nowrap; font: 600 min(calc(4.2 * var(--u)), calc((100cqi - 46 * var(--u)) / (var(--len, 36) * .56)))/1.15 var(--pw-display); }
+.boardGrid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(1.8 * var(--u)); height: 100%; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.board .xmas { container-type: inline-size; border-radius: calc(2.8 * var(--u)); min-height: 0; }
+/*
+ * Every card has the same three rows, whether the spots are open or not (4 Des 2026): the symbol, its
+ * name on ONE line and the group's size; the people; and the spot on ONE line at the foot. A name that
+ * is too long for its line gets a smaller font (never a second line, never cut), measured from the
+ * card's own width (cqi) and the length of the text (--len).
+ */
+.board .tvBand { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(1.3 * var(--u)); padding: calc(1.7 * var(--u)) calc(1.6 * var(--u)) calc(1.3 * var(--u)); }
+.board .lights { top: calc(.3 * var(--u)); left: calc(1.6 * var(--u)); right: calc(1.6 * var(--u)); }
+.board .lights i { width: calc(.7 * var(--u)); height: calc(1.1 * var(--u)); }
+.board .bandPlate { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); }
+.board .bandPlate svg { width: 62%; height: 62%; }
+.tvName { min-width: 0; white-space: nowrap; font: 700 min(calc(2.6 * var(--u)), calc((100cqi - 21 * var(--u)) / (var(--len, 14) * .62)))/1.2 var(--pw-display); }
+.tvCount { display: inline-flex; align-items: baseline; gap: calc(.5 * var(--u)); white-space: nowrap; padding: calc(.4 * var(--u)) calc(1.2 * var(--u)); border-radius: 999px; border: 1px solid rgba(233, 201, 138, .3); background: rgba(0, 0, 0, .18); color: var(--pw-muted); font: 500 calc(1.6 * var(--u))/1.3 var(--pw-body); }
+.tvCount b { color: var(--pw-text); font: 700 calc(2 * var(--u))/1 var(--pw-display); font-variant-numeric: tabular-nums; }
+.tvFoot { flex: none; display: flex; align-items: center; justify-content: center; gap: calc(.9 * var(--u)); min-height: calc(4.4 * var(--u)); padding: 0 calc(1.6 * var(--u)); border-top: 1px solid rgba(201, 162, 90, .28); background: rgba(0, 0, 0, .2); color: var(--pw-muted); white-space: nowrap; }
+.tvFoot span { min-width: 0; font: 500 min(calc(2 * var(--u)), calc((100cqi - 8 * var(--u)) / (var(--len, 20) * .56)))/1.25 var(--pw-body); }
+.tvFoot[data-open] { background: linear-gradient(180deg, #e4c583, #b88d42); border-top-color: transparent; color: #1d1407; }
+.tvFoot[data-open] span { font-weight: 700; font-size: min(calc(2.3 * var(--u)), calc((100cqi - 8 * var(--u)) / (var(--len, 20) * .58))); }
+.tvFoot svg { flex: none; width: calc(2.3 * var(--u)); height: calc(2.3 * var(--u)); color: currentColor; }
+/* The people as list tiles: --tcols columns filled top to bottom, --rows rows, --row tall, text --fs (measured on the TV; the same for every card). */
+.boardMembers { --row: var(--row-fit, calc(4.6 * var(--u))); --fs: var(--fs-fit, calc(2 * var(--u))); flex: 1; min-height: 0; list-style: none; margin: 0; display: grid; grid-template-columns: repeat(var(--tcols, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 5), var(--row)); grid-auto-flow: column; align-content: start; gap: calc(.9 * var(--u)); padding: calc(1 * var(--u)) calc(1.4 * var(--u)); }
+.boardWaiting { flex: 1; min-height: 0; display: grid; place-items: center; padding: calc(.8 * var(--u)); color: var(--tree-gold); --cut: var(--xmas-paper); opacity: .85; }
+.boardWaiting svg { width: auto; height: 100%; max-height: calc(12 * var(--u)); aspect-ratio: 1; }
+/* With the count (panitia's choice): a smaller symbol, "6 dari 10" and a bar in the plate's colour. */
+.boardWaiting[data-count] { grid-template-columns: auto minmax(0, 1fr); gap: calc(2.4 * var(--u)); padding: calc(.8 * var(--u)) calc(2.4 * var(--u)); place-items: center stretch; opacity: 1; }
+.boardWaiting[data-count] > svg { max-height: calc(7 * var(--u)); opacity: .85; }
+.count { display: grid; justify-items: start; gap: calc(.5 * var(--u)); width: 100%; min-width: 0; }
+.count p { margin: 0; font: 500 calc(2 * var(--u))/1.1 var(--pw-body); color: var(--pw-muted); }
+.count p strong { font: 700 calc(4.2 * var(--u))/1 var(--pw-display); color: var(--pw-text); font-variant-numeric: tabular-nums; margin-right: calc(.5 * var(--u)); }
+.count small { font: 500 calc(1.5 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); }
+.bar { display: block; width: 100%; height: calc(.8 * var(--u)); border-radius: 999px; background: rgba(201, 162, 90, .16); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b88d42, #e4c583); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.boardTotal { margin: 0 0 0 auto; padding: calc(.8 * var(--u)) calc(2 * var(--u)); border-radius: 999px; border: 1px solid var(--xmas-line); background: rgba(201, 162, 90, .08); font: 500 calc(2.2 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); white-space: nowrap; }
+.boardTotal strong { font: 700 calc(3 * var(--u))/1 var(--pw-display); color: var(--tree-gold-hi); font-variant-numeric: tabular-nums; margin-right: calc(.4 * var(--u)); }
+.boardEmpty { flex: 1; display: grid; place-items: center; margin: 0; padding: calc(2 * var(--u)); font: 500 calc(2.2 * var(--u))/1.3 var(--pw-body); color: var(--pw-muted); text-align: center; }
+/* The announcement: each tile fades in softly after the one before (--d), across all cards in turn. */
+.boardMembers .tile { animation: pop .9s cubic-bezier(.22, .61, .36, 1) both; }
+.boardMembers[data-intro] .tile { animation-delay: var(--d, 0ms); }
+@keyframes pop { from { opacity: 0; transform: translateY(calc(1 * var(--u))); } }
+@media (prefers-reduced-motion: reduce) { .boardMembers .tile { animation-name: fade; animation-duration: .5s; } }
+@keyframes fade { from { opacity: 0; } }
+
+/* XmasTile: a list tile, a small round avatar with a fine gold ring and the name in full beside it (TV and phone). */
+.tile { container-type: inline-size; display: flex; align-items: center; gap: calc(var(--row) * .22); min-width: 0; padding: 0 calc(var(--row) * .3) 0 calc(var(--row) * .1); border: 1px solid rgba(233, 201, 138, .16); border-radius: 999px; background: rgba(255, 255, 255, .05); }
+.tileAv { position: relative; flex: none; display: block; width: calc(var(--row) * .8); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: linear-gradient(160deg, var(--plate, #345), #0b1410); box-shadow: 0 0 0 1.5px rgba(233, 201, 138, .65); }
+.tileAv img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.tileInitials { display: grid; place-items: center; width: 100%; height: 100%; color: var(--pw-text); font: 600 calc(var(--row) * .3)/1 var(--pw-display); }
+.tileName { min-width: 0; white-space: nowrap; color: var(--pw-text); font: 600 min(var(--fs), calc((100cqi - var(--row) * 1.3) / (var(--len, 10) * .56)))/1.15 var(--pw-body); }

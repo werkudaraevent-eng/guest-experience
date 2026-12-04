@@ -75,17 +75,17 @@ it("prints and exports every page at once, with the supplier version as a small 
 });
 
 it("saves the hosting brief with the version it was read at, and shows it as page 2", async () => {
-  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ok: true, data: { brief: { ...emptyBrief(), guest_name: "Budi Hartono" }, version: 4, migrated: true }, message: "Brief tamu tersimpan." }), { status: 200 }));
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ok: true, data: { brief: { ...emptyBrief(), guests: [{ name: "Budi Hartono", preferred: "", position: "", phone: "" }] }, version: 4, migrated: true }, message: "Brief tamu tersimpan." }), { status: 200 }));
   render(<BeoView event={event} summary={beoSummary(event, rsvps)} initial={emptyBeo} revisions={[]} migrated brief={{ brief: emptyBrief(), version: 3, migrated: true }} />);
   fireEvent.click(screen.getByRole("button", { name: "Brief tamu" }));
-  fireEvent.change(screen.getByLabelText("Tamu utama"), { target: { value: "Budi Hartono" } });
+  fireEvent.change(screen.getByLabelText("Nama lengkap"), { target: { value: "Budi Hartono" } });
   fireEvent.click(screen.getByRole("button", { name: "Vendor" }));
   expect(within(screen.getByRole("complementary", { name: "Pratinjau lembar BEO" })).getByText(/Halaman 2 dari 2/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Simpan brief" }));
   await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
   const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
   expect(url).toBe(`/api/admin/events/${event.id}/beo/brief`);
-  expect(JSON.parse(String(init.body))).toMatchObject({ version: 3, brief: { guest_name: "Budi Hartono", relation: "vendor" } });
+  expect(JSON.parse(String(init.body))).toMatchObject({ version: 3, brief: { guests: [{ name: "Budi Hartono" }], relation: "vendor" } });
 });
 
 it("is read-only before the migration", () => {

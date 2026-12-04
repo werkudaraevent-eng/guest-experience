@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Cake, CalendarDays, CalendarRange, ChevronRight, DoorOpen, ExternalLink, Eye, EyeOff, ImageUp, Images, FileVideo, ListOrdered, Megaphone, Play, Plus, Sparkles, Square, Trash2, Type, UserRound, Volume2, Zap, Captions } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Cake, CalendarDays, CalendarRange, ChevronRight, DoorOpen, ExternalLink, Eye, EyeOff, ImageUp, Images, FileVideo, ListOrdered, Megaphone, Play, Plus, Sparkles, Square, Trash2, Type, UserRound, Volume2, Zap, Captions, Trophy } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { ConsoleButton, ConsoleButtonLink, FilterChips, PageHeader, Pill, type Crumb } from "@/components/console";
 import { Sheet, SheetError } from "@/components/admin/wam-acara/isi/Sheet";
@@ -16,20 +16,22 @@ import { praWamTvApi, tvAdminPath } from "@/lib/routes";
 import type { TvAdmin, TvAdminItem } from "@/lib/server/pra-wam/tv";
 import { cutOutPerson } from "./cutout";
 import { TvPreview } from "./TvPreview";
+import { TV_SIGN_NOTE_MOST } from "@/lib/pra-wam/tv-sign";
+import { WelcomeAdvanced } from "./WelcomeAdvanced";
 import css from "./tv-playlist.module.css";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const ACCEPT_VIDEO = Object.keys(tvVideoTypes).join(",");
-const SECONDS = [5, 8, 10, 15, 20, 30, 45, 60];
-const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, teks: Type, video: Play, gambar: ImageUp };
+const SECONDS = [5, 8, 10, 15, 20, 30, 45, 60, 90, 120];
+const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, peringkat: Trophy, teks: Type, video: Play, gambar: ImageUp };
 /** The kinds whose words the admin types: a title (a guest's name for a typed welcome) and what it says. */
 const isTyped = (kind: TvItemKind) => kind === "teks" || kind === "tamu" || kind === "ultah";
 /** The kinds that welcome a guest, and so have a design to pick. A typed welcome has no visit, so no cover photo. */
 const isWelcome = (kind: TvItemKind) => kind === "sambutan" || kind === "tamu";
 const designsFor = (kind: TvItemKind) => tvWelcomeDesigns.filter(design => kind === "sambutan" || design !== "foto");
 /** What a row is, in a word or two, for the line under its name. */
-const sourceOf = (kind: TvItemKind) => kind === "sambutan" ? "Dari Kunjungan Kantor" : isTemplateKind(kind) ? "Dari WAM" : kind === "tamu" ? "Sambutan tamu" : tvItemKindLabels[kind];
-type Draft = { title: string; body: string; call: string; date: string; design: TvWelcomeDesign; seconds: number; showFrom: string; showUntil: string; timeFrom: string; timeUntil: string; screenIds: string[];
+const sourceOf = (kind: TvItemKind) => kind === "sambutan" ? "Dari Kunjungan Kantor" : kind === "peringkat" ? "Dari WLM" : isTemplateKind(kind) ? "Dari WAM" : kind === "tamu" ? "Sambutan tamu" : tvItemKindLabels[kind];
+type Draft = { shift: number; scale: number; title: string; body: string; call: string; date: string; design: TvWelcomeDesign; seconds: number; showFrom: string; showUntil: string; timeFrom: string; timeUntil: string; screenIds: string[];
   /** A picture's: whether it runs in the photo row of a TV laid out in two rows. */
   strip: boolean;
   /** A video's: whether it plays with its sound, and its length in seconds as typed ("" = not known). */
@@ -37,7 +39,7 @@ type Draft = { title: string; body: string; call: string; date: string; design: 
 /** What "Tayangkan sekarang" is asked with (`minutes` null: until stopped). */
 type Take = { minutes: number | null; screenIds: string[] };
 const draftOf = (item: TvAdminItem): Draft => ({
-  title: item.title, body: item.body, call: item.call, date: item.date, design: item.design, seconds: item.seconds, showFrom: item.showFrom ?? "", showUntil: item.showUntil ?? "",
+  shift: item.shift ?? 0, scale: item.scale ?? 100, title: item.title, body: item.body, call: item.call, date: item.date, design: item.design, seconds: item.seconds, showFrom: item.showFrom ?? "", showUntil: item.showUntil ?? "",
   timeFrom: item.timeFrom ?? "", timeUntil: item.timeUntil ?? "", screenIds: item.screenIds, strip: item.strip ?? false, sound: item.sound ?? false, length: item.length ? String(item.length) : "", titleShow: item.titleShow ?? "awal",
 });
 /** What can be added, said the way someone who has never seen this page would ask for it. */
@@ -85,6 +87,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   const [editing, setEditing] = useState<{ id: string; draft: Draft; take: Take | null } | null>(null);
   const [text, setText] = useState({ title: "", body: "" });
   const [guest, setGuest] = useState({ title: "", body: "" });
+  /** The typed guest's own setting (Edit lanjutan), set before it is added. */
+  const [guestSetting, setGuestSetting] = useState({ shift: 0, scale: 100 });
   const [clip, setClip] = useState({ title: "", body: "" });
   const [bday, setBday] = useState({ title: "", call: "", date: initial.now.slice(0, 10), body: TV_BIRTHDAY_WISH });
   const photoInput = useRef<HTMLInputElement>(null);
@@ -114,7 +118,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   }
   const patch = (item: TvAdminItem, change: Record<string, unknown>, after?: () => void) =>
     run(`baris-${item.id}`, praWamTvApi.item(item.id), { method: "PATCH", body: JSON.stringify(change) }, after);
-  const add = (kind: TvItemKind, more: { title?: string; body?: string; call?: string; date?: string | null } = {}, after?: () => void) =>
+  const add = (kind: TvItemKind, more: { title?: string; body?: string; call?: string; date?: string | null; shift?: number; scale?: number } = {}, after?: () => void) =>
     run(`tambah-${kind}`, praWamTvApi.items, { method: "POST", body: JSON.stringify({ kind, ...more }) }, after);
   function move(index: number, by: -1 | 1) {
     const ids = items.map(item => item.id);
@@ -139,6 +143,9 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
       ...(item.kind === "ultah" ? { call: draft.call, date: draft.date || null } : {}),
       // Sent only when changed, so saving anything else never waits for the migration these are kept by.
       ...(item.kind === "gambar" && draft.strip !== (item.strip ?? false) ? { strip: draft.strip } : {}),
+      // A welcome's own setting, sent only when changed.
+      ...(isWelcome(item.kind) && draft.shift !== (item.shift ?? 0) ? { shift: draft.shift } : {}),
+      ...(isWelcome(item.kind) && draft.scale !== (item.scale ?? 100) ? { scale: draft.scale } : {}),
       ...(item.kind === "video" && draft.sound !== (item.sound ?? false) ? { sound: draft.sound } : {}),
       ...(item.kind === "video" && draft.titleShow !== (item.titleShow ?? "awal") ? { titleShow: draft.titleShow } : {}),
       ...(item.kind === "video" && item.videoFile && length !== (item.length ?? null) ? { length } : {}),
@@ -238,6 +245,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   const pictures = items.filter(item => item.kind === "gambar").length;
   const active = items.filter(item => item.active).length;
   const rows = items.map((item, index) => ({ item, index })).filter(({ item }) => shown === "semua" || (shown === "tayang") === item.active);
+  /** What the typed guest carries of its own setting: nothing while it is the layout's own. */
+  const guestOwn = { ...(guestSetting.shift !== 0 ? { shift: guestSetting.shift } : {}), ...(guestSetting.scale !== 100 ? { scale: guestSetting.scale } : {}) };
   const closeAdd = () => { if (!busy) setAdding(null); };
   const refused = message?.tone === "error" ? message.text : null;
 
@@ -361,7 +370,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           </div>}
           {isTyped(open.kind) && <div className={css.plField}>
             <label htmlFor={`isi-${open.id}`}>{open.kind === "tamu" || open.kind === "ultah" ? "Ucapan" : "Isi"}</label>
-            <textarea id={`isi-${open.id}`} rows={3} value={edit.body} maxLength={600} onChange={event => change({ body: event.target.value })} />
+            <textarea id={`isi-${open.id}`} rows={3} value={edit.body} maxLength={open.kind === "tamu" && edit.design === "werkudara" ? TV_SIGN_NOTE_MOST : 600} aria-describedby={open.kind === "tamu" && edit.design === "werkudara" ? `isi-${open.id}-ket` : undefined} onChange={event => change({ body: event.target.value })} />
+            {open.kind === "tamu" && edit.design === "werkudara" && <p id={`isi-${open.id}-ket`} className={css.plHint}>Di tanda Werkudara cukup satu atau dua baris, paling panjang {TV_SIGN_NOTE_MOST} huruf, supaya tidak menimpa gambar.</p>}
           </div>}
           {isTemplateKind(open.kind) && <p className={css.plHint}>{tvItemKindHints[open.kind]}</p>}
           {isWelcome(open.kind) && <div className={css.plField}>
@@ -370,6 +380,9 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
               {designsFor(open.kind).map(design => <option key={design} value={design}>{tvWelcomeDesignLabels[design]}</option>)}
             </select>
           </div>}
+          {isWelcome(open.kind) && <WelcomeAdvanced id={`lanjutan-${open.id}`} design={edit.design} disabled={!!busy} setting={{ shift: edit.shift, scale: edit.scale }} onChange={next => change(next)}
+            sample={open.kind === "tamu" ? { name: edit.title, note: edit.body } : { name: list.welcomes[0] ?? "PT Contoh Dua Sejahtera", note: "", hours: "10.00–12.00 WIB", place: "Kantor Werkudara" }}
+            note={open.kind === "tamu" ? undefined : "Tulisannya diambil dari kunjungan hari itu; pratinjau memakai contoh. Pengaturan ini berlaku untuk semua tamu di tayangan ini."} />}
           {open.kind === "gambar" && list.rowsReady && <div className={css.plField}>
             <label htmlFor={`baris-foto-${open.id}`}>Di TV dua baris</label>
             <select id={`baris-foto-${open.id}`} value={edit.strip ? "bawah" : "atas"} onChange={event => change({ strip: event.target.value === "bawah" })}>
@@ -474,7 +487,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
     {adding && <SheetError.Provider value={refused}>
       <Sheet title={adding === "pilih" ? "Tambah tayangan" : `Tambah ${adds.find(kind => kind.value === adding)!.label.toLowerCase()}`}
         subtitle={adding === "pilih" ? "Apa yang ingin ditampilkan di TV?" : undefined} busy={!!busy} onClose={closeAdd}
-        onSubmit={adding === "tamu" ? () => void add("tamu", guest, () => { setGuest({ title: "", body: "" }); setAdding(null); })
+        onSubmit={adding === "tamu" ? () => void add("tamu", { ...guest, ...guestOwn }, () => { setGuest({ title: "", body: "" }); setGuestSetting({ shift: 0, scale: 100 }); setAdding(null); })
           : adding === "ultah" ? () => void addBirthday()
           : adding === "teks" ? () => void add("teks", text, () => { setText({ title: "", body: "" }); setAdding(null); })
           : adding === "video" ? () => { if (youtubeId(clip.body)) void add("video", clip, () => { setClip({ title: "", body: "" }); setAdding(null); }); }
@@ -513,7 +526,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
                 <ConsoleButton icon={<Plus size={18} aria-hidden />} disabled={!!busy || (kind === "sambutan" && !list.welcomeReady)} aria-label={`Tambah ${tvItemKindLabels[kind]}`} onClick={() => void add(kind)}>{busy === `tambah-${kind}` ? "Menambahkan…" : "Tambah"}</ConsoleButton>
               </li>;
             })}</ul>}
-          {(missing.includes("pengumuman") || missing.includes("sambutan")) && <p className={css.plHint}>Alamat TV terbuka untuk siapa saja: pengumuman yang tayang hanya yang dikirim ke semua peserta, dan Sambutan tamu menampilkan nama tamu di TV.</p>}
+          {(missing.includes("pengumuman") || missing.includes("sambutan") || missing.includes("peringkat")) && <p className={css.plHint}>Alamat TV terbuka untuk siapa saja: pengumuman yang tayang hanya yang dikirim ke semua peserta, Sambutan tamu menampilkan nama tamu di TV, dan Peringkat WLM menampilkan nama, departemen, poin, dan foto profil peserta yang punya poin.</p>}
         </div>}
 
         {adding === "tamu" && <div className={css.plPane}>
@@ -525,8 +538,10 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           </div>
           <div className={css.plField}>
             <label htmlFor="tamu-ucapan">Ucapan (boleh kosong)</label>
-            <textarea id="tamu-ucapan" rows={2} value={guest.body} maxLength={600} disabled={!!busy} onChange={event => setGuest(value => ({ ...value, body: event.target.value }))} />
+            <textarea id="tamu-ucapan" rows={2} value={guest.body} maxLength={TV_SIGN_NOTE_MOST} disabled={!!busy} aria-describedby="tamu-ucapan-ket" onChange={event => setGuest(value => ({ ...value, body: event.target.value }))} />
+            <p id="tamu-ucapan-ket" className={css.plHint}>Misalnya perusahaan atau jabatan. Di tanda Werkudara cukup satu atau dua baris, paling panjang {TV_SIGN_NOTE_MOST} huruf.</p>
           </div>
+          <WelcomeAdvanced id="tamu-lanjutan" design="werkudara" disabled={!!busy} setting={guestSetting} onChange={setGuestSetting} sample={{ name: guest.title, note: guest.body }} />
         </div>}
 
         {adding === "ultah" && <div className={css.plPane}>

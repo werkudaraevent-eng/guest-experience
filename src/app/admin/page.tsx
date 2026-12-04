@@ -2,7 +2,7 @@ import { getFeaturedEventId, listAdminEvents } from "@/lib/server/events";
 import { isSupabaseConfigured } from "@/lib/server/config";
 import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
 import { EventList } from "@/components/admin/events/EventList";
-import { currentPhase } from "@/lib/event-phase";
+import { currentPhase, needsFollowUp } from "@/lib/event-phase";
 import { currentAdmin, requireAdminPage } from "@/lib/server/admin-session";
 import { actorHasApp, eventsFor } from "@/lib/server/admin-actor";
 import { showsAppCard } from "@/lib/admin-access";
@@ -11,7 +11,7 @@ import { hiddenEventIds } from "@/lib/server/event-visibility";
 import { disabledModulesFor, templatesFor } from "@/lib/server/admin-settings";
 import { listStaff } from "@/lib/server/staff";
 import { standaloneApps } from "@/lib/server/standalone-apps";
-import { AccountMenu } from "@/components/admin/shared/AccountMenu";
+import { AdminHomeFrame } from "@/components/admin/shared/AdminHomeFrame";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +29,12 @@ export default async function AdminPage() {
   // With Kuesioner WAM alone (14 Nov 2026) the WAM card leads straight to the questionnaire.
   const shown = apps.filter(app => showsAppCard(grant, app.key)).map(app => app.key === "wam" && questionnaireOnly
     ? { ...app, manage: { label: "Kelola kuesioner", href: wamAdminPath.questionnaire.content }, waiting: undefined } : app);
-  return <AdminShell>
+  // Visits that ended in the last 14 days, still on air: the person in charge sends thanks, photos and the survey.
+  const followUps = events.filter(event => needsFollowUp(event)).map(event => event.id);
+  const name = actor?.kind === "person" ? actor.name : role === "super" ? "Super admin" : "Admin";
+  return <AdminHomeFrame name={name} role={role} events={events} apps={shown}>
     <EventList events={events} featuredId={featuredId} phases={Object.fromEntries(events.map(event => [event.id, currentPhase(event)]))}
       superAdmin={role === "super" ? { hiddenIds: [...hidden.ids], migrated: hidden.migrated } : undefined} disabledModules={disabledModules} templates={templates} staff={team.staff} apps={shown}
-      canCreate={!actor || actorHasApp(actor, "acara")}
-      account={<AccountMenu name={actor?.kind === "person" ? actor.name : role === "super" ? "Super admin" : "Admin"} role={role} />} />
-  </AdminShell>;
+      canCreate={!actor || actorHasApp(actor, "acara")} followUps={followUps} />
+  </AdminHomeFrame>;
 }

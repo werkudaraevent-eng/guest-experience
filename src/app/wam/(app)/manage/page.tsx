@@ -28,6 +28,8 @@ import { listSessions } from "@/lib/server/pra-wam/sessions";
 import { missingMinutes } from "@/lib/server/pra-wam/minutes";
 import base from "@/components/pra-wam/pra-wam.module.css";
 import styles from "@/components/pra-wam/panitia.module.css";
+import { readWamLook } from "@/lib/server/pra-wam/theme";
+import { SeasonGreeting } from "@/components/pra-wam/season/SeasonGreeting";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Ringkasan operasional · WAM", robots: { index: false } };
@@ -57,7 +59,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const [summary, insights, survey, carbon] = await Promise.all([bodSummary(member, now), bodInsights(member, now), questionnaireSurvey(), myCarbon(member).catch(() => null)]);
     return <>
       {!summary.migrated && <Notice tone="warning">Sesi menunggu migrasi 202611040004_pra_wam_sessions.sql.</Notice>}
-      <BodSummary zone={await viewerZone()} data={summary} greeting={`${greeting(now)}, ${member.nickname || member.name.split(" ")[0]}`} date={longDate(now)} insights={insights} survey={survey}
+      <BodSummary season={await readWamLook() === "natal" ? <SeasonGreeting /> : null} zone={await viewerZone()} data={summary} greeting={`${greeting(now)}, ${member.nickname || member.name.split(" ")[0]}`} date={longDate(now)} insights={insights} survey={survey}
         carbon={carbon && <CarbonHome setup={carbon.setup} occupants={carbon.occupants} travel={carbon.travel} />} />
     </>;
   }

@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import { Blocks, Crown, Dices, Home, KeyRound, LayoutDashboard, LayoutTemplate, ScrollText, ShieldCheck, UserCog } from "lucide-react";
-import { ConsoleLogoutButton, ConsoleShell, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
+import { Blocks, Dices, Home, KeyRound, LayoutDashboard, LayoutTemplate, ScrollText, UserCog } from "lucide-react";
+import { ConsoleLogoutButton, ConsoleShell, type ConsoleNavGroup } from "@/components/console";
 import admin from "@/components/admin/admin.module.css";
-import { PRA_WAM_ADMIN_LABEL } from "@/lib/admin-access";
-import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, SUPER_ADMIN_HOME, superAdminPath, wamAdminPath } from "@/lib/routes";
+import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, SUPER_ADMIN_HOME, superAdminPath } from "@/lib/routes";
 
 export type SuperSection = "dashboard" | "tim" | "templat" | "modul" | "admin" | "akses" | "voucher" | "beranda";
 
@@ -33,13 +32,9 @@ const labelOf = (key: SuperSection) => groups.flatMap(group => group.items).find
  */
 export function SuperAdminFrame({ current, wide = false, children }: { current: SuperSection; wide?: boolean; children: ReactNode }) {
   const nav: ConsoleNavGroup[] = groups.map(group => ({ label: group.label, items: group.items.map(({ key, label, href, icon }) => ({ key, label, href, icon })) }));
-  const footerLinks: ConsoleLink[] = [
-    { key: "wam", label: PRA_WAM_ADMIN_LABEL, href: wamAdminPath.home, icon: <ShieldCheck size={20} /> },
-    { key: "events", label: "Beranda Journey", href: ADMIN_HOME, icon: <Crown size={20} /> },
-  ];
-  return <ConsoleShell theme="admin" area="Super admin" storageKey="super-admin" className={admin.shell} wide={wide}
+  return <ConsoleShell theme="admin" back={{ label: "Menu utama", href: ADMIN_HOME }} area="Super admin" storageKey="super-admin" className={admin.shell} wide={wide}
     person={{ name: "Super admin", sub: "Werkudara" }} groups={nav} current={current} pageTitle={labelOf(current)}
-    footerLinks={footerLinks} footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>
+    footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>
     {children}
   </ConsoleShell>;
 }

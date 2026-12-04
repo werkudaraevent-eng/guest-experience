@@ -5,6 +5,7 @@ import { WamNavigator } from "@/components/pra-wam/WamNavigator";
 import { resolveWamTheme, WAM_THEME_COLORS, wamBodyStyle, type WamLook, type WamTheme } from "@/lib/pra-wam/theme";
 import { PRA_WAM_PATH } from "@/lib/routes";
 import { readWamLook, readWamTheme } from "@/lib/server/pra-wam/theme";
+import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 
 /** Every Pra WAM page: the app's own manifest, icons and colours, so it installs as "Pra WAM". */
 export const metadata: Metadata = {
@@ -41,5 +42,7 @@ export default async function PraWamLayout({ children }: { children: ReactNode }
   return <div data-wam-look={look} data-wam-theme={theme} style={{ display: "contents" }}>
     <style>{wamBodyStyle(look)}</style>
     <PwaRegister /><Suspense fallback={null}><WamNavigator /></Suspense>{children}
+    {/* Theme Natal (3 Des 2026): snow falls for a few seconds as the app opens. */}
+    {look === "natal" && <Snowfall />}
   </div>;
 }

@@ -12,6 +12,7 @@ import { agendaItems } from "@/lib/server/pra-wam/agenda";
 import { bookingOpenFor } from "@/lib/server/pra-wam/events";
 import { requireMemberPage } from "@/lib/server/pra-wam/session";
 import { missionSessionsFor } from "@/lib/server/pra-wam/mission-sessions";
+import { treeSessionsFor } from "@/lib/server/pra-wam/tree-lighting";
 import { viewerZone } from "@/lib/server/pra-wam/zone";
 import base from "@/components/pra-wam/pra-wam.module.css";
 import own from "@/components/pra-wam/desktop/home.module.css";
@@ -48,7 +49,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const today = wibDate(now.toISOString());
   const [{ items, migrated }, bookingOpen] = await Promise.all([agendaItems(member, today), bookingOpenFor(member)]);
   // Misi Perjalanan's sessions (24 Nov 2026) open it directly for those it is for.
-  const mission = await missionSessionsFor(member, items.map(item => item.sessionId));
+  const [mission, tree] = await Promise.all([missionSessionsFor(member, items.map(item => item.sessionId)), treeSessionsFor(member, items.map(item => item.sessionId))]);
   // An item asked for in the address opens on its own day.
   const askedDay = items.find(item => item.key === (asked ?? older));
   const { days, day } = pickDay(items, tanggal ?? (askedDay && wibDate(askedDay.startsAt)), today, now);
@@ -70,7 +71,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
             : day === today ? "Tidak ada agenda hari ini." : `Tidak ada agenda ${dayLabel(day)}.`}</p>
           : <section className={`${base.card} ${own.timelineCard}`} aria-label={`Agenda ${dayLabel(day)}`}>
             <AgendaTimeline items={shown} now={now} zone={zone} href={item => agendaHref({ date: day, item: item.key })}
-              direct={item => item.sessionId && mission.has(item.sessionId) ? praWamPath.session(item.sessionId) : null} />
+              direct={item => !item.sessionId ? null : mission.has(item.sessionId) ? praWamPath.session(item.sessionId) : tree.has(item.sessionId) ? praWamPath.tree : null} />
           </section>}
         {later && <a className={`${base.callout} ${own.calloutLink}`} href={agendaHref({ date: wibDate(later.startsAt) })}><Info aria-hidden />{dayLabel(wibDate(later.startsAt))}: {later.title}</a>}
         {seesAllSessions(member) && <p className={base.hint}>Draf dan sesi semua peserta ada di <a href={praWamPath.sessions}>Jadwal sesi</a>.</p>}

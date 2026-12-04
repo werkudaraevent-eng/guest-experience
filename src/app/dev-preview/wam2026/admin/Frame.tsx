@@ -8,7 +8,7 @@ import type { WamAcaraSectionKey } from "@/components/admin/wam-acara/sections";
  * pages (no sign-in; the pages are 404 in production).
  */
 export function AdminPreviewFrame({ current, children }: { current: WamAcaraSectionKey; children: ReactNode }) {
-  return <WamAcaraNav current={current} className={admin.shell} personName="Admin Contoh" opensPraWam>{children}</WamAcaraNav>;
+  return <WamAcaraNav current={current} className={admin.shell} personName="Admin Contoh">{children}</WamAcaraNav>;
 }
 
 /** ?migrasi=belum, ?isi=kosong from a dev-preview page's search params. */

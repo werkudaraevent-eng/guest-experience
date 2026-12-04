@@ -152,7 +152,11 @@ export type RsvpInput = {
   access?: AccessNeed[]; access_other?: string; photo_opt_out?: boolean; whatsapp_consent?: boolean;
   consent: boolean; website: string; idempotency_key: string;
 };
-export type RsvpRecord = Omit<RsvpInput, "website" | "consent" | "idempotency_key"> & { id: string; event_id: string; invitation_id?: string | null; created_at: string; updated_at?: string };
+export type RsvpRecord = Omit<RsvpInput, "website" | "consent" | "idempotency_key"> & {
+  id: string; event_id: string; invitation_id?: string | null; created_at: string; updated_at?: string;
+  /** "admin": entered by the committee (Tambah jawaban). Since 202612080001; absent before it. */
+  source?: "guest" | "admin";
+};
 export type FeedbackInput = { idempotency_key: string; website: string; answers: { question_id: string; value: string }[] };
 export type FeedbackRecord = { id: string; event_id: string; created_at: string; answers: { question_id: string; label: string; value: string }[] };
 export type ApiResult<T = undefined> = { ok: true; data?: T; message: string } | { ok: false; message: string; fieldErrors?: Record<string, string[]> };

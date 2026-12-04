@@ -1,6 +1,11 @@
 /* Avatar.tsx and ProfilePhoto.tsx: a round photo or initials with a brass ring. --pw-* tokens only. */
-.avatar { flex: none; position: relative; display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--pw-primary-soft); color: var(--pw-primary); font-weight: 600; line-height: 1; user-select: none; }
-.avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.avatar { flex: none; position: relative; display: inline-grid; place-items: center; border-radius: 50%; background: var(--pw-primary-soft); color: var(--pw-primary); font-weight: 600; line-height: 1; user-select: none; }
+.avatar img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* Theme Natal (3 Des 2026): a Santa hat on every profile photo, tilted on its top right. Decoration only. */
+:global([data-wam-look="natal"]) .avatar::after {
+  content: ""; position: absolute; top: -40%; right: -26%; width: 78%; height: 78%; pointer-events: none;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M9 44C11 26 24 12 41 11c8-.5 14 4 15 11 .6 4-1 7-3 9-2-4-6-6-10-4-4 2-5 8-2 13 1 2 3 3 5 4Z" fill="%23d7263d"/><path d="M41 11c8-.5 14 4 15 11 .6 4-1 7-3 9-1-6-6-10-12-11-8-1-18 4-25 13C20 21 30 12 41 11Z" fill="%23ef4256" fill-opacity=".55"/><rect x="4" y="40" width="50" height="13" rx="6.5" fill="%23ffffff" stroke="%23d9e1ea" stroke-width="1.2"/><circle cx="55" cy="32" r="6.5" fill="%23ffffff" stroke="%23d9e1ea" stroke-width="1.2"/></svg>') center / contain no-repeat; transform: rotate(20deg);
+}
 .sm { width: 28px; height: 28px; font-size: 11px; box-shadow: 0 0 0 2px var(--pw-surface), 0 0 0 3px var(--pw-line); }
 .md { width: 36px; height: 36px; font-size: 12px; box-shadow: 0 0 0 2px var(--pw-surface), 0 0 0 3px var(--pw-line); }
 .lg { width: 56px; height: 56px; font-size: 20px; box-shadow: 0 0 0 3px var(--pw-surface), 0 0 0 4px var(--pw-line); }

@@ -38,6 +38,10 @@ const config: NextConfig = {
       { source: "/wam2026/ringkasan/:path*", destination: "/wam2026", permanent: false },
       { source: "/wam/acara/ringkasan/:path*", destination: "/wam2026", permanent: false },
       { source: "/panduan", destination: "/your-visit", permanent: false },
+      // Christmas Tree Lighting moved from /pohon-natal to /treelight (3 Des 2026, the owner's ask: shorter, more general).
+      { source: "/wam/pohon-natal", destination: "/wam/treelight", permanent: true },
+      { source: "/admin/wam/pohon-natal", destination: "/admin/wam/treelight", permanent: true },
+      { source: "/tv/:key/pohon-natal", destination: "/tv/:key/treelight", permanent: true },
       // WG People moved from /hr to /people (21 Nov 2026, the owner's ask); old links and installs keep working.
       { source: "/hr", destination: "/people", permanent: true },
       { source: "/hr/:path*", destination: "/people/:path*", permanent: true },
@@ -112,6 +116,9 @@ const config: NextConfig = {
       { source: "/dev-preview/pratinjau-langsung", headers: sameOriginFrame },
       // The editor options preview frames this sample guest page (404 in production).
       { source: "/dev-preview/welcome", headers: sameOriginFrame },
+      // Christmas Tree Lighting: the TV board is shown live inside Admin → Christmas Tree Lighting (the dev twin is 404 in production).
+      { source: "/admin/wam/treelight/tv", headers: sameOriginFrame },
+      { source: "/dev-preview/treelight", headers: sameOriginFrame },
     ];
   },
 };

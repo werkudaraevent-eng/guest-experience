@@ -7,7 +7,7 @@
 .switcher button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .muted { margin: 0; color: var(--soft); }
 
-/* Head (as EventHeader). */
+/* Head (as the event frame's head). */
 .head { display: grid; gap: 12px; margin-bottom: 14px; }
 .back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; color: var(--soft); font-size: 14px; font-weight: 700; text-decoration: none; }
 .headMain { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }

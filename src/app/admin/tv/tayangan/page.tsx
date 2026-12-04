@@ -1,6 +1,7 @@
 import { Notice } from "@/components/ui";
 import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
 import { TvAdminFrame, tvAdminCrumbs, tvAdminLabel } from "@/components/admin/tv/TvAdminFrame";
+import { marcellus } from "@/components/tv/font";
 import { TvPlaylist } from "@/components/admin/tv/TvPlaylist";
 import { PraWamTv } from "@/components/admin/wam/PraWamTv";
 import { shareUrl } from "@/lib/site-url";
@@ -21,7 +22,8 @@ export default async function TvAdminPlaylistPage() {
   const data = await tvAdmin();
   return <TvAdminFrame current="tayangan">
     {data.items
-      ? <TvPlaylist initial={data} crumbs={tvAdminCrumbs("tayangan")} title={tvAdminLabel("tayangan")} />
+      // Marcellus, for the welcome's preview in Edit lanjutan (the TV itself gets it on its own pages).
+      ? <div className={marcellus.variable} style={{ display: "contents" }}><TvPlaylist initial={data} crumbs={tvAdminCrumbs("tayangan")} title={tvAdminLabel("tayangan")} /></div>
       : <>
         {data.migrated && <Notice tone="warning">Daftar tayangan (susunan bebas, template Timeline, pengumuman, teks, jadwal tayang, dan isi per TV) menunggu migrasi {TV_ITEMS_MIGRATION}. Jalankan di Supabase SQL Editor. Sampai itu, TV tetap menayangkan kalender lalu gambar seperti di bawah.</Notice>}
         <PraWamTv initial={data} crumbs={tvAdminCrumbs("tayangan")} title={tvAdminLabel("tayangan")} origin={shareUrl().origin} view="tayangan" standalone />

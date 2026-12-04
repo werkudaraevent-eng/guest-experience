@@ -35,7 +35,7 @@ export function sampleTvFeed({ isi, tema, mode, qr }: SampleTvAsk): TvFeed {
       mode: mode === "terang" ? "light" : "dark", qrShow: !!qr, qrUrl: "", qrLabel: qr ? "Pindai untuk membuka" : "",
       qrPosition: (tvQrPositions as readonly string[]).includes(qr ?? "") ? qr as TvQrPosition : "kanan-bawah",
     },
-    look: tema === "werkudara" ? "werkudara" : "dream",
+    look: tema === "werkudara" || tema === "natal" ? tema : "dream",
     // Pra WAM's countdown (10 Nov 2026): Appraisal ends on Friday 20 Nov.
     // ?isi=daftar: one of every kind the list can hold, for the lite board (/dev-preview/tv/lite?isi=daftar).
     ...(isi === "daftar" ? {

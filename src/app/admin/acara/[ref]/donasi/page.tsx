@@ -3,7 +3,8 @@ import { isEventId as isId } from "@/lib/short-code";
 import { getAdminEvent, resolveEventRef } from "@/lib/server/events";
 import { listDonations } from "@/lib/server/donations";
 import { isSupabaseConfigured } from "@/lib/server/config";
-import { AdminShell, EventNavigation, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
+import { EventFrame } from "@/components/admin/shared/EventFrame";
 import { DonationBoard } from "@/components/admin/donations/DonationBoard";
 import { requireAdminPage, requireEventPage } from "@/lib/server/admin-session";
 import { absolute, adminEventPath, eventPath } from "@/lib/routes";
@@ -24,8 +25,7 @@ export default async function DonationsPage({ params }: { params: Promise<{ ref:
   if (event.event_kind === "csr" && !isId(ref)) redirect(adminEventPath(event, "donations"));
   if (event.event_kind !== "csr") notFound();
   const { donations, migrated } = await listDonations(id);
-  return <AdminShell>
-    <EventNavigation event={event} current="donations" />
+  return <EventFrame event={event} current="donations">
     <DonationBoard event={{ id: event.id, title: event.title, timezone: event.timezone, donation: event.donation }} link={absolute(shareUrl().origin, eventPath(event))} initial={donations} migrated={migrated} />
-  </AdminShell>;
+  </EventFrame>;
 }

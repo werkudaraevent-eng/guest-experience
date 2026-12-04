@@ -2,7 +2,10 @@ import "server-only";
 import { cookies } from "next/headers";
 import { DEVICE_COOKIE, isDeviceId, type AdminRole } from "@/lib/admin-token";
 import { beoSummary, emptyBeo, type BeoAction, type BeoRevision, type BeoState, type BeoStatus } from "@/lib/beo";
-import { emptyBrief, readBrief, type BriefState, type HostingBrief } from "@/lib/hosting-brief";
+import { emptyBrief, readBrief, type BriefGuest, type BriefRelation, type BriefState, type HostingBrief } from "@/lib/hosting-brief";
+import { canOpenExistingEvent } from "./admin-session";
+import { PLAN_SPOTS } from "@/lib/pra-wam/floor-plan";
+import { listRooms } from "./pra-wam/appraisal";
 import { createPrivilegedClient } from "./supabase/admin";
 import { readAdminEvent } from "./events";
 import { listAllRsvps } from "./responses";
@@ -73,4 +76,62 @@ export async function loadBeo(eventId: string) {
   if (!event) return null;
   const [beo, rsvps, brief] = await Promise.all([getBeo(eventId), listAllRsvps(eventId), getBrief(eventId)]);
   return { event, ...beo, brief, summary: beoSummary(event, rsvps, beo.state.locked_at) };
+}
+
+/** An earlier visit of a guest, found by WhatsApp number in another event's brief. */
+export type PastVisit = {
+  phone: string; event_id: string; title: string; starts_at: string | null;
+  guest: Omit<BriefGuest, "phone">; relation: BriefRelation | ""; history: string; food_likes: string; interests: string; comfort: string;
+};
+
+/**
+ * Earlier visits of these numbers, newest first, one per number: only from events this admin may
+ * open, never the event being edited. Before the brief migration, none.
+ */
+export async function findPastVisits(eventId: string, phones: string[]): Promise<PastVisit[]> {
+  const wanted = [...new Set(phones)].filter(phone => /^628\d{8,11}$/.test(phone)).slice(0, 10);
+  if (!wanted.length) return [];
+  const client = createPrivilegedClient();
+  const found: PastVisit[] = [];
+  for (const phone of wanted) {
+    const { data, error } = await client.from("event_hosting_brief").select("event_id,brief,updated_at")
+      .contains("brief", { guests: [{ phone }] }).neq("event_id", eventId).order("updated_at", { ascending: false }).limit(5);
+    if (error) { if (briefNotMigrated(error)) return []; databaseError(error); }
+    for (const row of data ?? []) {
+      const id = row.event_id as string;
+      if (!(await canOpenExistingEvent(id))) continue;
+      const event = await readAdminEvent(id);
+      if (!event) continue;
+      const brief = readBrief(row.brief);
+      const guest = brief.guests.find(item => item.phone === phone);
+      if (!guest) continue;
+      found.push({
+        phone, event_id: id, title: event.title, starts_at: event.starts_at ?? null,
+        guest: { name: guest.name, preferred: guest.preferred, position: guest.position },
+        relation: brief.relation, history: brief.history, food_likes: brief.food_likes, interests: brief.interests, comfort: brief.comfort,
+      });
+      break;
+    }
+  }
+  return found;
+}
+
+/** Spots on the office plan that are not a place to eat, or have only a number. */
+const notForMeals = (label: string) => /^ruang \d+$/i.test(label) || /mushola/i.test(label);
+
+/**
+ * Places to eat for the brief's picker: the named spots on the office plan (Pra WAM's floor plan)
+ * and the WAM rooms the super admin added, each once. Without the WAM rooms (not migrated or
+ * unreachable) the plan's spots alone.
+ */
+export async function mealPlaceOptions(): Promise<string[]> {
+  const fromPlan = Object.values(PLAN_SPOTS).map(spot => spot.label);
+  let fromRooms: string[] = [];
+  try { fromRooms = (await listRooms()).map(room => room.name); } catch { fromRooms = []; }
+  const seen = new Set<string>();
+  return [...fromPlan, ...fromRooms].map(label => label.trim()).filter(label => {
+    const key = label.toLowerCase();
+    if (!label || notForMeals(label) || seen.has(key)) return false;
+    seen.add(key); return true;
+  });
 }

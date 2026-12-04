@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { currentAdmin } from "@/lib/server/admin-session";
-import { showsAppCard } from "@/lib/admin-access";
 import admin from "@/components/admin/admin.module.css";
 import { WamAcaraNav } from "./WamAcaraNav";
 import type { WamAcaraSectionKey } from "./sections";
@@ -12,8 +11,7 @@ import type { WamAcaraSectionKey } from "./sections";
  */
 export async function WamAcaraFrame({ current, children, wide = false }: { current: WamAcaraSectionKey; children: ReactNode; wide?: boolean }) {
   const actor = await currentAdmin();
-  const opensPraWam = actor?.kind === "person" ? showsAppCard(actor.grant, "wam") : !!actor;
-  return <WamAcaraNav current={current} superAdmin={actor?.role === "super"} opensPraWam={opensPraWam} wide={wide} className={admin.shell} personName={actor?.name}>
+  return <WamAcaraNav current={current} superAdmin={actor?.role === "super"} wide={wide} className={admin.shell} personName={actor?.name}>
     {children}
   </WamAcaraNav>;
 }

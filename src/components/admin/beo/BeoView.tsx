@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Download, Printer, Save } from "lucide-react";
+import { BriefForm } from "@/components/admin/beo/BriefForm";
 import { Button, ButtonLink, Field, Notice } from "@/components/ui";
 import { beoActions, beoStatuses, beoStatusLabels, type BeoAction, type BeoRevision, type BeoState, type BeoSummary } from "@/lib/beo";
 import { beoDocument, beoVersionInfo, beoVersionParam } from "@/lib/beo-document";
-import { briefMealLabels, briefMeals, briefRelationLabels, briefRelations, emptyBrief, type BriefState, type HostingBrief } from "@/lib/hosting-brief";
+import { emptyBrief, type BriefState } from "@/lib/hosting-brief";
 import { formatDateTime, formatTime } from "@/lib/format";
 import { tzLabel } from "@/lib/timezones";
 import type { EventRecord } from "@/lib/types";
@@ -23,7 +25,7 @@ const actionHints: Partial<Record<BeoAction, string>> = {
   final: "Biasanya H-1, angka terakhir untuk penyedia.",
 };
 
-type Props = { event: EventRecord; summary: BeoSummary; initial: BeoState; revisions: BeoRevision[]; migrated: boolean; brief?: BriefState };
+type Props = { event: EventRecord; summary: BeoSummary; initial: BeoState; revisions: BeoRevision[]; migrated: boolean; brief?: BriefState; startTab?: "sheet" | "brief"; /** Places to eat to pick from (office plan and WAM rooms). */ places?: string[] };
 
 /**
  * The BEO for hospitality, in two tabs: the preparation sheet (numbers, food and allergies, access
@@ -31,9 +33,9 @@ type Props = { event: EventRecord; summary: BeoSummary; initial: BeoState; revis
  * hosting brief from whoever invited the guest. Beside them, the printed pages as they will come
  * out, following every keystroke; printing and PDF take both pages at once.
  */
-export function BeoView({ event, summary, initial, revisions, migrated, brief: initialBrief = { brief: emptyBrief(), version: 0, migrated: false } }: Props) {
+export function BeoView({ event, summary, initial, revisions, migrated, brief: initialBrief = { brief: emptyBrief(), version: 0, migrated: false }, startTab = "sheet", places = [] }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<"sheet" | "brief">("sheet");
+  const [tab, setTab] = useState<"sheet" | "brief">(startTab);
   const [state, setState] = useState(initial);
   const [prepared, setPrepared] = useState(initial.prepared_count === null ? "" : String(initial.prepared_count));
   const [notes, setNotes] = useState(initial.notes);
@@ -75,7 +77,7 @@ export function BeoView({ event, summary, initial, revisions, migrated, brief: i
       </div>
 
       {/* Both stay mounted, so switching never loses what was typed or the brief's saved version. */}
-      <div hidden={tab !== "brief"}><BriefForm eventId={event.id} initial={initialBrief} brief={brief} onChange={setBrief} /></div>
+      <div hidden={tab !== "brief"}><BriefForm event={event} places={places} initial={initialBrief} brief={brief} onChange={setBrief} /></div>
       <div hidden={tab !== "sheet"} className={styles.beo}>
         {!migrated && <Notice tone="warning">Angka persiapan dan status BEO menunggu migrasi <code>202610210001_event_beo.sql</code>. Rekap di bawah sudah bisa dibaca dan dicetak.</Notice>}
 
@@ -86,7 +88,8 @@ export function BeoView({ event, summary, initial, revisions, migrated, brief: i
 
         <div className={styles.beoNumbers}>
           <div><span>Perkiraan dari survei</span><strong>{summary.estimate ?? "—"}</strong></div>
-          <div><span>RSVP hadir</span><strong>{summary.attending}</strong><small>{summary.answeredYes} jawaban, termasuk pendamping</small></div>
+          <div><span>RSVP hadir</span><strong>{summary.attending}</strong><small>{summary.answeredYes} jawaban, termasuk pendamping</small>
+            <Link className={styles.beoAdd} href={adminEventPath(event, "responses", { tambah: "1" })}>Ada yang menjawab lewat telepon? Tambah jawaban</Link></div>
           <div className={styles.beoPrepared}><span>Jumlah disiapkan</span><strong>{state.prepared_count ?? "—"}</strong></div>
         </div>
 
@@ -139,6 +142,12 @@ export function BeoView({ event, summary, initial, revisions, migrated, brief: i
           </ul>}
         </section>
 
+        {summary.declined.length > 0 && <section className={styles.beoSection} aria-labelledby="beo-declined">
+          <h2 id="beo-declined">Tidak hadir / batal</h2>
+          <ul className={styles.beoList}>{summary.declined.map((item, index) => <li key={index}><s>{item.name}</s>{item.changed && <> · batal setelah angka ditetapkan</>}</li>)}</ul>
+          <p className="field-hint">Tidak dihitung di jumlah hadir, tetap dicatat supaya perubahannya bisa ditelusuri.</p>
+        </section>}
+
         <section className={styles.beoSection} aria-labelledby="beo-schedule">
           <h2 id="beo-schedule">Jadwal layanan <small>({tzLabel(event.timezone)})</small></h2>
           {summary.schedule.length === 0 ? <p>Rundown belum diisi di editor acara.</p> : <ol className={styles.beoList}>
@@ -171,84 +180,4 @@ function ExportBar({ eventId, pages }: { eventId: string; pages: number }) {
     <ButtonLink href={adminApi(eventId, "beo/pdf")} download><Download size={16} aria-hidden="true" /> Unduh PDF{pages > 1 ? ` (${pages} halaman)` : ""}</ButtonLink>
     <a className={styles.beoVendorLink} href={adminApi(eventId, "beo/pdf", { versi: beoVersionParam.vendor })} download title={beoVersionInfo.vendor.includes}>Unduh versi penyedia</a>
   </div>;
-}
-
-/** The hosting brief: written by whoever invited the guest, read by hospitality. */
-function BriefForm({ eventId, initial, brief, onChange }: { eventId: string; initial: BriefState; brief: HostingBrief; onChange: (brief: HostingBrief) => void }) {
-  const [version, setVersion] = useState(initial.version);
-  const [saved, setSaved] = useState(initial.brief);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const dirty = JSON.stringify(saved) !== JSON.stringify(brief);
-  const set = <K extends keyof HostingBrief>(key: K, value: HostingBrief[K]) => { onChange({ ...brief, [key]: value }); setMessage(""); };
-  const input = (key: "host_name" | "host_role" | "guest_name" | "guest_preferred" | "guest_position" | "relation_other" | "meal_notes", label: string, placeholder = "", max = 150) =>
-    <Field label={label} name={`brief-${key}`}><input id={`brief-${key}`} maxLength={max} placeholder={placeholder} value={brief[key]} disabled={!initial.migrated || busy} onChange={e => set(key, e.target.value)} /></Field>;
-  const area = (key: "history" | "purpose" | "outcome" | "interests" | "comfort", label: string, placeholder = "") =>
-    <Field label={label} name={`brief-${key}`}><textarea id={`brief-${key}`} rows={2} maxLength={1000} placeholder={placeholder} value={brief[key]} disabled={!initial.migrated || busy} onChange={e => set(key, e.target.value)} /></Field>;
-
-  async function save() {
-    setBusy(true); setError(""); setMessage("");
-    try {
-      const result = await adminRequest<BriefState>(adminApi(eventId, "beo/brief"), { method: "PUT", body: JSON.stringify({ brief, version }) });
-      if (result.data) { setVersion(result.data.version); setSaved(result.data.brief); onChange(result.data.brief); }
-      setMessage(result.message);
-    } catch (cause) { setError(errorMessage(cause)); }
-    finally { setBusy(false); }
-  }
-
-  return <section className={styles.guestCard} aria-labelledby="brief-title">
-    <div>
-      <h2 id="brief-title" className={styles.guestCardTitle}>Brief tamu</h2>
-      <p className="field-hint">Diisi oleh yang mengundang, dibaca hospitality. Jumlah orang, makanan khusus, dan kebutuhan akses diambil otomatis dari konfirmasi tamu.</p>
-    </div>
-    {!initial.migrated && <Notice tone="warning">Brief tamu menunggu migrasi <code>202610270001_hosting_brief.sql</code>.</Notice>}
-
-    <fieldset className={styles.beoFieldset}>
-      <legend>Tamu &amp; yang mengundang</legend>
-      <div className={styles.beoPair}>{input("host_name", "Diundang oleh (PIC)", "Nama tim Werkudara")}{input("host_role", "Divisi PIC", "Misalnya Business Development")}</div>
-      <div className={styles.beoPair}>{input("guest_name", "Tamu utama", "Nama lengkap")}{input("guest_preferred", "Dipanggil", "Misalnya Pak Budi", 100)}</div>
-      {input("guest_position", "Jabatan & perusahaan", "Misalnya Head of Operations, PT Sinar Abadi", 250)}
-    </fieldset>
-
-    <fieldset className={styles.beoFieldset}>
-      <legend>Hubungan &amp; tujuan</legend>
-      <div>
-        <p className={styles.beoLabel} id="brief-relation">Hubungan dengan Werkudara</p>
-        <div className={styles.chips} role="group" aria-labelledby="brief-relation">
-          {briefRelations.map(key => <button key={key} type="button" className={styles.chip} aria-pressed={brief.relation === key} disabled={!initial.migrated || busy} onClick={() => set("relation", brief.relation === key ? "" : key)}>{briefRelationLabels[key]}</button>)}
-        </div>
-      </div>
-      {brief.relation === "other" && input("relation_other", "Hubungan lainnya")}
-      <div>
-        <p className={styles.beoLabel} id="brief-first">Kunjungan pertama?</p>
-        <div className={styles.chips} role="group" aria-labelledby="brief-first">
-          {([[true, "Ya"], [false, "Tidak"]] as const).map(([value, label]) => <button key={label} type="button" className={styles.chip} aria-pressed={brief.first_visit === value} disabled={!initial.migrated || busy} onClick={() => set("first_visit", brief.first_visit === value ? null : value)}>{label}</button>)}
-        </div>
-      </div>
-      {area("history", "Riwayat kerja sama", "Misalnya event tahunan 2025, presentasi bulan lalu")}
-      {area("purpose", "Tujuan & agenda")}
-      {area("outcome", "Hasil yang diharapkan")}
-    </fieldset>
-
-    <fieldset className={styles.beoFieldset}>
-      <legend>Untuk hospitality</legend>
-      <div>
-        <p className={styles.beoLabel} id="brief-meals">Konsumsi</p>
-        <div className={styles.chips} role="group" aria-labelledby="brief-meals">
-          {briefMeals.map(key => { const on = brief.meals.includes(key); return <button key={key} type="button" className={styles.chip} aria-pressed={on} disabled={!initial.migrated || busy} onClick={() => set("meals", on ? brief.meals.filter(meal => meal !== key) : briefMeals.filter(meal => meal === key || brief.meals.includes(meal)))}>{briefMealLabels[key]}</button>; })}
-        </div>
-      </div>
-      {input("meal_notes", "Catatan konsumsi (opsional)", "Misalnya training 2–3 jam, cukup snack", 500)}
-      {area("interests", "Minat & topik obrolan", "Misalnya suka kopi lokal, tertarik budaya Jawa")}
-      {area("comfort", "Kebutuhan kenyamanan", "Misalnya tempat salat, ruang menyusui")}
-    </fieldset>
-
-    {error && <Notice tone="error" role="alert">{error}</Notice>}
-    {message && <p role="status" className={styles.guestMessage}>{message}</p>}
-    <div className={styles.qrActions}>
-      <Button type="button" disabled={!initial.migrated || busy || !dirty} onClick={() => void save()}><Save size={16} aria-hidden="true" /> Simpan brief</Button>
-      {dirty && <span className="field-hint">Ada perubahan yang belum disimpan.</span>}
-    </div>
-  </section>;
 }

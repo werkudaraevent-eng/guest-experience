@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventSchema, rsvpSchema, feedbackSchema } from './validation';
+import { adminRsvpSchema, eventSchema, rsvpSchema, feedbackSchema } from './validation';
 import { createSeedEvent } from './seed-event';
 import { formatDate, formatDateTime, formatTime, fromZoneInput, toZoneInput } from './format';
 const rsvp = { name: 'Tamu Pengujian', organization: 'Organisasi Pengujian', attendance: 'yes', phone: '', email: '', has_allergy: false, allergy_details: '', consent: true, website: '', idempotency_key: 'f0d26d64-2ab8-4d7a-80b5-328a132ea2cc' };
@@ -245,5 +245,23 @@ describe('program details', () => {
     const legacy = { ...createSeedEvent() } as Partial<ReturnType<typeof createSeedEvent>>;
     for (const key of ['agenda_details', 'presentation_pdf_url', 'emergency'] as const) delete legacy[key];
     expect(eventSchema.parse(legacy)).toMatchObject({ agenda_details: {}, presentation_pdf_url: '', emergency: { name: '', phone: '' } });
+  });
+});
+
+describe('answer entered by the committee (Tambah jawaban)', () => {
+  const base = { name: 'Contoh Ibu Sari', organization: 'Keluarga Sari', attendance: 'yes', idempotency_key: 'f0d26d64-2ab8-4d7a-80b5-328a132ea2cd' };
+  it('needs only name, organisation, attendance and a key; no consent or honeypot', () => {
+    expect(adminRsvpSchema.parse(base)).toMatchObject({ party_size: 1, dietary: [], access: [], has_allergy: false, phone: '', invitation_id: null });
+  });
+  it('asks what the allergy is, and keeps has_allergy in step with the choice', () => {
+    expect(adminRsvpSchema.safeParse({ ...base, dietary: ['allergy'] }).success).toBe(false);
+    expect(adminRsvpSchema.parse({ ...base, dietary: ['allergy'], allergy_details: 'Kacang' })).toMatchObject({ has_allergy: true, allergy_details: 'Kacang' });
+  });
+  it('drops party, food and access when the guest is not coming', () => {
+    expect(adminRsvpSchema.parse({ ...base, attendance: 'no', party_size: 4, dietary: ['allergy'], allergy_details: 'Kacang', access: ['wheelchair'] }))
+      .toMatchObject({ party_size: 1, dietary: [], access: [], has_allergy: false, allergy_details: '' });
+  });
+  it('refuses a short name, no organisation, a party over ten and a wrong phone', () => {
+    for (const wrong of [{ name: 'A' }, { organization: '' }, { party_size: 11 }, { phone: 'telepon' }]) expect(adminRsvpSchema.safeParse({ ...base, ...wrong }).success).toBe(false);
   });
 });

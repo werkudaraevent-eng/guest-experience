@@ -19,9 +19,12 @@ export function sampleBeo(asked: string | undefined) {
     : { ...emptyBeo, status, version: 2, prepared_count: 9, notes: "Contoh catatan: makan siang prasmanan.", locked_at: "2026-10-22T00:00:00Z" };
   const revisions = status === "draft" ? [] : [{ id: "r1", version: 2, status: "set" as const, prepared_count: 9, attending: 7, reason: "", device_id: "3f0c2a9e-0000-4000-8000-000000000000", at: "2026-10-22T00:00:00Z" }];
   const brief: HostingBrief = {
-    ...emptyBrief(), host_name: "Contoh PIC", host_role: "Business Development", guest_name: "Contoh Tamu Satu", guest_preferred: "Pak Contoh",
-    guest_position: "Head of Operations, PT Contoh Sejahtera", relation: "client", first_visit: false, history: "Contoh: event tahunan 2025",
-    purpose: "Contoh: presentasi konsep acara 2027", outcome: "Contoh: konsep dan jadwal disetujui", meals: ["snack"], meal_notes: "Sekitar 2–3 jam",
+    ...emptyBrief(), host_name: "Contoh PIC", host_role: "Business Development",
+    guests: [
+      { name: "Contoh Tamu Satu", preferred: "Pak Contoh", position: "Head of Operations, PT Contoh Sejahtera", phone: "" },
+      { name: "Contoh Tamu Dua", preferred: "Bu Contoh", position: "Event Manager, PT Contoh Sejahtera", phone: "" },
+    ], relation: "client", first_visit: false, history: "Contoh: event tahunan 2025",
+    purpose: "Contoh: presentasi konsep acara 2027", outcome: "Contoh: konsep dan jadwal disetujui", meals: ["snack", "lunch"], meal_notes: "Sekitar 2–3 jam", meal_places: ["Vasuki"], food_likes: "Contoh: suka kerupuk udang",
   };
   return { event, state, revisions, brief: { brief, version: 1, migrated: true }, summary: beoSummary(event, rsvps, state.locked_at) };
 }

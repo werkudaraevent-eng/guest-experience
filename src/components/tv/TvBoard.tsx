@@ -10,11 +10,14 @@ import {
   dayEntries, decimalHour, entryOwner, entryState, fit, isPhoneScreen, legendFor, legendItem, legendRows, shouldReload, stripHidden, TV_ROWS, TV_SWITCH_MS, tvLegend, tvLegendUnits, fitText, hourSpan, imageFit, msUntilReload, itemLabel, nowAt, place, playlistOf, shownDays, tvDateLabel, tvDayHead, tvScreen, tvWeekLabel,
   type TvDay, type TvDayEntry, type TvEntry, type TvFeed, type TvLegendItem, type TvRoom,
 } from "@/lib/pra-wam/tv";
+import { welcomeWidth } from "@/lib/pra-wam/tv-sign";
 import base from "@/components/pra-wam/pra-wam.module.css";
 import { TvPhone } from "./TvPhone";
+import { RankSlide } from "./TvRank";
 import { TvStrip } from "./TvStrip";
 import { BirthdaySlide, NotesSlide, TextSlide, TimelineSlide, TvLoader, VideoSlide, WelcomeSlide } from "./TvTemplates";
 import css from "./tv.module.css";
+import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 
 /** How often a TV asks for content, and how often it re-reads the clock for "now". */
 const POLL_MS = 10_000;
@@ -232,7 +235,8 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
           : current.kind === "teks" ? <TextSlide key={current.key} title={current.title} body={current.body} />
           : current.kind === "ultah" ? <BirthdaySlide key={current.key} birthday={current.birthday} />
           : current.kind === "video" ? <VideoSlide key={current.key} video={current.video} file={current.file} title={current.title} loop={count < 2} sound={current.sound === true} titleShow={current.titleShow} onEnd={() => setIndex(value => (value + 1) % Math.max(1, count))} />
-          : current.kind === "sambutan" ? <WelcomeSlide key={current.key} welcome={current.welcome} design={current.design} />
+          : current.kind === "sambutan" ? <WelcomeSlide key={current.key} welcome={current.welcome} design={current.design} shift={current.shift} scale={current.scale} width={welcomeWidth(screen.width)} />
+          : current.kind === "peringkat" ? <RankSlide key={current.key} rank={current.rank} />
           : <section key={current.key} className={`${css.slide} ${css.picture}`} aria-label={current.slide.title || "Gambar pengumuman"}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={current.slide.src} alt={current.slide.title || "Gambar pengumuman"} referrerPolicy="no-referrer"
@@ -254,6 +258,8 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
       <Maximize size={20} aria-hidden="true" />Layar penuh
     </button>}
   </main>
+  {/* Theme Natal (3 Des 2026): snow keeps falling lightly over the board. */}
+  {feed.look === "natal" && <Snowfall tv />}
   </div></div>;
 }
 

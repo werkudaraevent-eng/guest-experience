@@ -1,5 +1,6 @@
 import { birthdayDate, youtubeThumb, type TvItemKind, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
 import { TV_BIRTHDAY_CARD, TV_WELCOME_ART } from "@/lib/routes";
+import { signLayout, TV_SIGN, TV_WELCOME_NAME, welcomeLayout } from "@/lib/pra-wam/tv-sign";
 
 /*
  * What a kind of playlist row looks like on a TV, at a glance: a small drawing of the slide
@@ -12,6 +13,16 @@ const ink = { bg: "#0b1430", panel: "#16224a", line: "#263565", text: "#ffffff",
 const tones = ["#f0a43a", "#5aa9ff", "#53d28c", "#e879a6"] as const;
 /** Words that fit the drawing: cut with an ellipsis, never shrunk. */
 const short = (text: string, most: number) => { const clean = text.trim().replace(/\s+/g, " "); return clean.length > most ? `${clean.slice(0, most - 1).trimEnd()}…` : clean; };
+
+/** Words in lines of about `per` letters, each word whole; at most `most` lines (the last then ends with an ellipsis: this is a drawing, the full words are on the row). */
+function wrapWords(text: string, per: number, most = 4): string[] {
+  const lines: string[] = [];
+  for (const word of text.trim().split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && last.length + 1 + word.length <= per) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word);
+  }
+  return lines.length > most ? [...lines.slice(0, most - 1), `${lines[most - 1]}…`] : lines;
+}
 
 /** The head every calendar and list slide has: a kicker and a title on the left, the clock on the right. */
 function Head({ wide = 44 }: { wide?: number }) {
@@ -61,13 +72,23 @@ function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItem
       <rect x="14" y={43 + card * 28} width={[96, 110][card]} height="2.5" rx="1.25" fill={ink.muted} />
     </g>)}
   </>;
-  // The Werkudara sign: its own picture, with the name where the TV writes it.
-  if ((kind === "sambutan" || kind === "tamu") && design === "werkudara") return <>
-    <image href={TV_WELCOME_ART} width="160" height="90" preserveAspectRatio="xMidYMid slice" />
-    <text x="80" y={body && kind === "tamu" ? 54 : 58} textAnchor="middle" fontSize={title.length > 22 ? 7 : 9} fontWeight="600" fill={ink.text}>{title ? short(title, 30) : "Nama tamu"}</text>
-    {kind === "tamu" && body ? <text x="80" y="63" textAnchor="middle" fontSize="4.5" fill="#cfe6fb">{short(body, 48)}</text>
-      : kind === "sambutan" ? <><rect x="56" y="63" width="20" height="2.4" rx="1.2" fill="#8fd0f5" /><rect x="82" y="63" width="24" height="2.4" rx="1.2" fill="#8fd0f5" /></> : null}
-  </>;
+  // The Werkudara sign: its own picture, with the name where the TV writes it: broken into the same lines, in the same sizes (the drawing is 1.6 times the sign's width in hundredths).
+  if ((kind === "sambutan" || kind === "tamu") && design === "werkudara") {
+    const note = kind === "tamu" ? body : "";
+    const layout = signLayout({ name: title || "Nama tamu", note, facts: false });
+    const nameSize = TV_SIGN.name[layout.name.key].size * 1.6, noteSize = TV_SIGN.note[layout.note].size * 1.6;
+    const noteLines = note ? wrapWords(note, TV_SIGN.note[layout.note].cap) : [];
+    const nameHeight = layout.name.lines.length * nameSize * 1.15;
+    const under = noteLines.length ? 2.6 + noteLines.length * noteSize * 1.3 : kind === "sambutan" ? 2.6 + 2.4 : 0;
+    // The middle of the sign is 44 % to 77 % of its height; the words are centred in it.
+    const top = 90 * 0.605 - (nameHeight + under) / 2;
+    return <>
+      <image href={TV_WELCOME_ART} width="160" height="90" preserveAspectRatio="xMidYMid slice" />
+      {layout.name.lines.map((line, index) => <text key={index} x="80" y={top + (index + 0.8) * nameSize * 1.15} textAnchor="middle" fontSize={nameSize} fontWeight="600" fill={ink.text}>{line}</text>)}
+      {noteLines.map((line, index) => <text key={`n${index}`} x="80" y={top + nameHeight + 2.6 + (index + 0.8) * noteSize * 1.3} textAnchor="middle" fontSize={noteSize} fill="#cfe6fb">{line}</text>)}
+      {kind === "sambutan" && <><rect x="56" y={top + nameHeight + 2.6} width="20" height="2.4" rx="1.2" fill="#8fd0f5" /><rect x="82" y={top + nameHeight + 2.6} width="24" height="2.4" rx="1.2" fill="#8fd0f5" /></>}
+    </>;
+  }
   if (kind === "sambutan" || kind === "tamu") return <>
     {kind === "sambutan" && design === "foto" && <>
       {/* A visit's cover photo, darkened, behind the words. */}
@@ -77,7 +98,12 @@ function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItem
       <rect width="160" height="90" fill="#050a18" opacity=".45" />
     </>}
     <text x="80" y="32" textAnchor="middle" fontSize="6.5" fontWeight="700" letterSpacing=".6" fill={ink.accent}>SELAMAT DATANG</text>
-    <text x="80" y="50" textAnchor="middle" fontSize={title ? 12 : 13} fontWeight="700" fill={ink.text}>{title ? short(title, 20) : "Nama tamu"}</text>
+    {(() => {
+      // The name in the same lines as the board writes it, in its sizes (the drawing is 0.9 of a unit to the unit).
+      const name = welcomeLayout(title || "Nama tamu");
+      const size = TV_WELCOME_NAME[name.key].size * 0.9;
+      return name.lines.map((line, index) => <text key={index} x="80" y={50 - (name.lines.length - 1) * size * 0.575 + index * size * 1.15} textAnchor="middle" fontSize={size} fontWeight="700" fill={ink.text}>{line}</text>);
+    })()}
     {kind === "sambutan"
       ? <><rect x="46" y="60" width="28" height="3.5" rx="1.75" fill={ink.text} opacity=".85" /><rect x="82" y="60" width="34" height="3.5" rx="1.75" fill={ink.text} opacity=".85" /></>
       : body ? <text x="80" y="63" textAnchor="middle" fontSize="6" fill={ink.muted}>{short(body, 40)}</text>
@@ -104,6 +130,26 @@ function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItem
     </>;
   }
   // A video: its own still from YouTube (`body` is the video's id), with the play mark over it.
+  // WLM's race: the podium of three on the left with its crown, and the list on the right, in WLM's ink and gold.
+  if (kind === "peringkat") return <>
+    <rect width="160" height="90" fill="#0E1525" />
+    <circle cx="44" cy="40" r="7" fill="#1A2234" stroke="#F4C542" strokeWidth="1.4" />
+    <path d="M40 29l2 2.4 2-2.4 2 2.4 2-2.4 .8 4h-9.6z" fill="#F4C542" />
+    <circle cx="22" cy="48" r="5.5" fill="#1A2234" stroke="#CDD5E0" strokeWidth="1.2" />
+    <circle cx="66" cy="52" r="5" fill="#1A2234" stroke="#E39A62" strokeWidth="1.2" />
+    <rect x="35" y="58" width="18" height="24" rx="2" fill="#1A2234" /><rect x="35" y="58" width="18" height="1.4" fill="#F4C542" />
+    <rect x="13" y="62" width="18" height="20" rx="2" fill="#1A2234" /><rect x="13" y="62" width="18" height="1.4" fill="#CDD5E0" />
+    <rect x="57" y="66" width="18" height="16" rx="2" fill="#1A2234" /><rect x="57" y="66" width="18" height="1.4" fill="#E39A62" />
+    <rect x="12" y="9" width="12" height="5" rx="1.5" fill="#C5F23A" /><rect x="12" y="17" width="34" height="6" rx="2" fill="#F4F6FA" />
+    <rect x="88" y="8" width="64" height="12" rx="3" fill="#2a2412" stroke="#F4C542" strokeOpacity=".5" strokeWidth=".6" />
+    <rect x="88" y="24" width="64" height="60" rx="3" fill="#1A2234" />
+    {[0, 1, 2, 3, 4].map(row => <g key={row}>
+      <circle cx="96" cy={32 + row * 11} r="3.4" fill={["#F4C542", "#CDD5E0", "#E39A62", "#2b3550", "#2b3550"][row]} />
+      <rect x="103" y={29.5 + row * 11} width="26" height="2.6" rx="1.3" fill="#F4F6FA" opacity=".85" />
+      <rect x="103" y={33.5 + row * 11} width="14" height="1.8" rx=".9" fill="#8691A5" />
+      <rect x="138" y={30 + row * 11} width="10" height="3" rx="1.5" fill="#F4F6FA" opacity=".9" />
+    </g>)}
+  </>;
   if (kind === "video") return <>
     {body && <image href={youtubeThumb(body)} width="160" height="90" preserveAspectRatio="xMidYMid slice" />}
     <rect width="160" height="90" fill="#050a18" opacity=".3" />

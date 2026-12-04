@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronsLeft, ChevronsRight, Menu, Search, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ChevronDown, ChevronsLeft, ChevronsRight, Menu, Search, X } from "lucide-react";
 import css from "./console.module.css";
 import { CommandPalette, type PaletteItem } from "./CommandPalette";
 import { consoleThemeClass } from "./ConsoleTheme";
 import { Avatar } from "./Pill";
 import { useStoredValue } from "./storage";
-import type { ConsoleLink, ConsoleNavGroup, ConsolePerson, ConsoleSearchItem, ConsoleThemeName } from "./types";
+import type { ConsoleContext, ConsoleLink, ConsoleNavGroup, ConsolePerson, ConsoleSearchItem, ConsoleThemeName } from "./types";
 
 export type ConsoleShellProps = {
   theme?: ConsoleThemeName;
@@ -17,6 +18,13 @@ export type ConsoleShellProps = {
   /** Replaces the blue "W" square (32 px). */
   logo?: ReactNode;
   groups: readonly ConsoleNavGroup[];
+  /**
+   * The way back above the menu (2 Dec 2026, admin option B): "Menu utama" in an app's admin,
+   * "Semua acara" in an event's. The menu then holds only the pages of what is open.
+   */
+  back?: ConsoleLink;
+  /** What the menu belongs to, as a card under the way back (an event's photo, name and stage). */
+  context?: ConsoleContext;
   /** The key of the menu item to mark as this page. */
   current?: string;
   /** The phone bar's title; the current item's label by default. */
@@ -31,6 +39,12 @@ export type ConsoleShellProps = {
   storageKey?: string;
   /** The page uses the panel's full width instead of 80rem. */
   wide?: boolean;
+  /**
+   * Without the side menu (3 Dec 2026, Beranda): the page already lists the events and apps, so a
+   * menu beside it only said the same twice. A top bar carries the name, the footer links and the
+   * footer (Keluar) instead; Ctrl/⌘+K still finds every page.
+   */
+  menu?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -66,6 +80,14 @@ function Side(props: SideProps) {
     <button type="button" className={css.search} onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title={rail ? searchPlaceholder : undefined}>
       <Search size={18} aria-hidden="true" /><span className={css.searchText}>{searchPlaceholder}</span><kbd className={css.kbd} aria-hidden="true">Ctrl K</kbd>
     </button>
+    {props.back && <Link href={props.back.href} className={`${css.item} ${css.back}`} title={rail ? props.back.label : undefined}
+      onClick={variant === "drawer" ? props.onClose : undefined}>
+      <span className={css.itemIcon} aria-hidden="true">{props.back.icon ?? <ArrowLeft size={18} />}</span><span className={css.itemLabel}>{props.back.label}</span>
+    </Link>}
+    {props.context && <div className={css.context}>
+      {props.context.media && <span className={css.contextMedia} aria-hidden="true">{props.context.media}</span>}
+      <span className={css.contextText}><strong>{props.context.title}</strong>{props.context.sub && <small>{props.context.sub}</small>}</span>
+    </div>}
     <nav className={css.groups} aria-label={`Menu ${props.area}`}>
       {groups.map((group, index) => {
         const listId = `${id}-${variant}-${index}`;
@@ -76,12 +98,12 @@ function Side(props: SideProps) {
           </button>
           <ul id={listId} className={css.groupList} hidden={!open} aria-label={rail ? group.label : undefined}>
             {group.items.map(item => <li key={item.key}>
-              <a href={item.href} className={css.item} aria-current={item.key === current ? "page" : undefined} title={rail ? item.label : undefined}
+              <Link href={item.href} className={css.item} aria-current={item.key === current ? "page" : undefined} title={rail ? item.label : undefined}
                 onClick={variant === "drawer" ? props.onClose : undefined}>
                 {item.icon && <span className={css.itemIcon} aria-hidden="true">{item.icon}</span>}
                 <span className={css.itemLabel}>{item.label}</span>
                 {item.badge && <span className={css.badge}>{item.badge}<span className="sr-only"> {item.badgeLabel ?? "menunggu"}</span></span>}
-              </a>
+              </Link>
             </li>)}
           </ul>
         </div>;
@@ -89,13 +111,15 @@ function Side(props: SideProps) {
     </nav>
     <div className={css.filler} />
     {(footerLinks.length > 0 || footer) && <ul className={css.footer}>
-      {footerLinks.map(link => <li key={link.key ?? link.href}>
-        <a href={link.href} className={css.item} title={rail ? link.label : undefined}
-          target={link.external ? "_blank" : undefined} rel={link.external ? "noopener noreferrer" : undefined}>
+      {footerLinks.map(link => {
+        const inner = <>
           {link.icon && <span className={css.itemIcon} aria-hidden="true">{link.icon}</span>}
           <span className={css.itemLabel}>{link.label}{link.external && <span className="sr-only"> (tab baru)</span>}</span>
-        </a>
-      </li>)}
+        </>;
+        return <li key={link.key ?? link.href}>{link.external
+          ? <a href={link.href} className={css.item} title={rail ? link.label : undefined} target="_blank" rel="noopener noreferrer">{inner}</a>
+          : <Link href={link.href} className={css.item} title={rail ? link.label : undefined}>{inner}</Link>}</li>;
+      })}
       {footer && <li>{footer}</li>}
     </ul>}
   </div>;
@@ -107,7 +131,7 @@ function Side(props: SideProps) {
  * 64 px bar. Ctrl/⌘+K opens the search over the menu.
  */
 export function ConsoleShell(props: ConsoleShellProps) {
-  const { theme = "admin", area, person, groups, current, pageTitle, footerLinks = [], searchItems = [], searchPlaceholder, storageKey, wide = false, className, children } = props;
+  const { theme = "admin", area, person, groups, current, pageTitle, footerLinks = [], footer, searchItems = [], searchPlaceholder, storageKey, wide = false, menu = true, className, children } = props;
   const [collapsedFlag, setCollapsedFlag] = useStoredValue(`console-sidebar:${storageKey ?? area}`, "0", ["0", "1"] as const);
   const collapsed = collapsedFlag === "1";
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
@@ -137,10 +161,11 @@ export function ConsoleShell(props: ConsoleShellProps) {
     const all: PaletteItem[] = [
       ...groups.flatMap(group => group.items.map(item => ({ key: `nav-${item.key}`, label: item.label, href: item.href, sub: group.label, icon: item.icon }))),
       ...searchItems.map(item => ({ ...item, key: `extra-${item.key}` })),
+      ...(props.back ? [{ key: "back", label: props.back.label, href: props.back.href, icon: props.back.icon }] : []),
       ...footerLinks.map(link => ({ key: `link-${link.key ?? link.href}`, label: link.label, href: link.href, icon: link.icon, external: link.external })),
     ];
     return all.filter(item => { const id = `${item.label}|${item.href}`; if (seen.has(id)) return false; seen.add(id); return true; });
-  }, [groups, searchItems, footerLinks]);
+  }, [groups, searchItems, footerLinks, props.back]);
 
   const here = groups.flatMap(group => group.items).find(item => item.key === current);
   const waiting = groups.some(group => group.items.some(item => item.badge));
@@ -151,23 +176,29 @@ export function ConsoleShell(props: ConsoleShellProps) {
     onSearch: openPalette,
   };
 
-  return <div className={[css.shell, css.canvas, consoleThemeClass(theme), className ?? ""].filter(Boolean).join(" ")} data-collapsed={collapsed}>
+  return <div className={[css.shell, css.canvas, consoleThemeClass(theme), className ?? ""].filter(Boolean).join(" ")} data-collapsed={collapsed} data-menu={menu ? "on" : "off"}>
     <a href="#main" className={css.skip}>Langsung ke isi</a>
     <header className={css.topbar}>
-      <button ref={opener} type="button" className={css.burger} aria-label={`Menu ${area}`} aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
+      {menu ? <button ref={opener} type="button" className={css.burger} aria-label={`Menu ${area}`} aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
         <Menu size={22} aria-hidden="true" />{waiting && <span className={css.burgerDot} aria-hidden="true" />}
-      </button>
+      </button> : props.logo && <span className={css.logo} aria-hidden="true">{props.logo}</span>}
       <span className={css.topText}><small>{area}</small><strong>{pageTitle ?? here?.label ?? area}</strong></span>
-      {person && <Avatar name={person.name} photo={person.photo} size={36} />}
+      {menu ? person && <Avatar name={person.name} photo={person.photo} size={36} /> : <div className={css.topActions}>
+        {footerLinks.map(link => <Link key={link.key ?? link.href} href={link.href} className={css.item} title={link.label}>
+          {link.icon && <span className={css.itemIcon} aria-hidden="true">{link.icon}</span>}<span className={css.itemLabel}>{link.label}</span>
+        </Link>)}
+        {footer}
+        {person && <Avatar name={person.name} photo={person.photo} size={36} />}
+      </div>}
     </header>
-    <aside className={css.sidebar}>
+    {menu && <aside className={css.sidebar}>
       <Side {...side} variant="column" rail={collapsed} onCollapse={() => setCollapsedFlag(collapsed ? "0" : "1")} />
-    </aside>
-    <dialog ref={drawer} className={css.drawer} aria-label={`Menu ${area}`}
+    </aside>}
+    {menu && <dialog ref={drawer} className={css.drawer} aria-label={`Menu ${area}`}
       onCancel={event => { event.preventDefault(); setDrawerOpen(false); }}
       onClick={event => { if (event.target === drawer.current) setDrawerOpen(false); }}>
       {drawerOpen && <div className={css.drawerInner}><Side {...side} variant="drawer" rail={false} onClose={() => setDrawerOpen(false)} /></div>}
-    </dialog>
+    </dialog>}
     <main id="main" className={css.panel} tabIndex={-1}>
       <div className={`${css.panelBody} ${wide ? css.panelWide : ""}`}>{children}</div>
     </main>

@@ -50,6 +50,102 @@ describe("the welcome slide", () => {
   });
 });
 
+describe("the welcome sign's name and company", () => {
+  const long = { ...typed, name: "Bapak Ryo Panintama Yuniar Putra", note: "BCA Insurance" };
+  const lines = (container: HTMLElement) => [...container.querySelectorAll("h1 > span")].map(line => line.textContent);
+
+  it("breaks a long name so that no word is left alone below, and keeps it one heading", () => {
+    const { container } = render(<WelcomeSlide welcome={long} design="werkudara" />);
+    expect(lines(container)).toEqual(["Bapak Ryo Panintama", "Yuniar Putra"]);
+    expect(screen.getByRole("heading", { name: "Bapak Ryo Panintama Yuniar Putra" })).toBeTruthy();
+    const heading = container.querySelector("h1")!;
+    expect(heading.getAttribute("data-size")).toBe("besar");
+    expect(heading.hasAttribute("data-wrap")).toBe(false);
+    // The company is its own line, in the larger size while it is short.
+    expect(container.querySelector("p")?.textContent).toBe("BCA Insurance");
+    expect(container.querySelector("p")?.getAttribute("data-size")).toBe("besar");
+    keep("sambutan-nama-panjang", container);
+  });
+
+  it("sets the name smaller when the hours and place need the room, and never cuts it", () => {
+    const { container } = render(<WelcomeSlide welcome={{ ...long, hours: "10.00–12.00 WIB", place: "Kantor Werkudara" }} design="werkudara" />);
+    expect(container.querySelector("h1")?.getAttribute("data-size")).not.toBe("besar");
+    expect(lines(container).join(" ")).toBe("Bapak Ryo Panintama Yuniar Putra");
+  });
+
+  it("wraps a single endless word rather than cutting it", () => {
+    const word = "x".repeat(80);
+    const { container } = render(<WelcomeSlide welcome={{ ...typed, name: word }} design="werkudara" />);
+    expect(container.querySelector("h1")?.getAttribute("data-wrap")).toBe("true");
+    expect(container.querySelector("h1")?.textContent).toBe(word);
+  });
+
+  it("breaks the other designs' names for the width the screen has: fewer letters a line on one standing up", () => {
+    const wide = render(<WelcomeSlide welcome={{ ...visit, name: long.name }} design="polos" />);
+    expect(wide.container.querySelector("h1")?.getAttribute("style")).toContain("11");
+    cleanup();
+    const tall = render(<WelcomeSlide welcome={{ ...visit, name: long.name }} design="polos" width={82} />);
+    expect(lines(tall.container)).toEqual(["Bapak Ryo Panintama", "Yuniar Putra"]);
+    // A smaller size than on a screen lying down, as its lines are shorter.
+    expect(tall.container.querySelector("h1")?.getAttribute("style")).not.toBe(wide.container.querySelector("h1")?.getAttribute("style"));
+  });
+
+  it("breaks the other designs' names the same way", () => {
+    const { container } = render(<WelcomeSlide welcome={{ ...visit, name: long.name }} design="polos" />);
+    expect(lines(container)).toEqual(["Bapak Ryo Panintama", "Yuniar Putra"]);
+  });
+});
+
+describe("the welcome sign set by hand (Edit lanjutan)", () => {
+  const own = (container: HTMLElement) => container.querySelector("h1")!.parentElement as HTMLElement;
+
+  it("carries no setting of its own when none is set", () => {
+    const { container } = render(<WelcomeSlide welcome={typed} design="werkudara" />);
+    expect(own(container).style.getPropertyValue("--shift")).toBe("0");
+    expect(own(container).style.getPropertyValue("--scale")).toBe("1");
+  });
+
+  it("moves the words up or down and sets their size through two plain numbers, for the sign and for the other designs", () => {
+    const sign = render(<WelcomeSlide welcome={typed} design="werkudara" shift={-4} scale={110} />);
+    expect(own(sign.container).style.getPropertyValue("--shift")).toBe("-4");
+    expect(own(sign.container).style.getPropertyValue("--scale")).toBe("1.1");
+    cleanup();
+    const plain = render(<WelcomeSlide welcome={visit} design="polos" shift={8} scale={90} />);
+    expect(own(plain.container).style.getPropertyValue("--shift")).toBe("8");
+    expect(own(plain.container).style.getPropertyValue("--scale")).toBe("0.9");
+  });
+
+  it("breaks a name sooner at a larger size, so it still never runs past the sign", () => {
+    const welcome = { ...typed, name: "Bu Elita Dwi Wulandari Sari", note: "" };
+    const normal = render(<WelcomeSlide welcome={welcome} design="werkudara" />);
+    const normalLines = [...normal.container.querySelectorAll("h1 > span")].map(line => line.textContent);
+    cleanup();
+    const larger = render(<WelcomeSlide welcome={welcome} design="werkudara" scale={120} />);
+    const largerLines = [...larger.container.querySelectorAll("h1 > span")].map(line => line.textContent);
+    expect(largerLines.join(" ")).toBe(welcome.name);
+    expect(largerLines.length).toBeGreaterThanOrEqual(normalLines.length);
+    expect(largerLines.every((line, index) => index === 0 || line!.includes(" "))).toBe(true);
+  });
+
+  it("holds the words within the room the sign leaves them, so a long name is not moved over its picture", () => {
+    const full = render(<WelcomeSlide welcome={{ ...typed, name: "Bapak Ryo Panintama Yuniar Putra", note: "BCA Insurance" }} design="werkudara" shift={-15} />);
+    expect(own(full.container).style.getPropertyValue("--shift")).toBe("0");
+    cleanup();
+    const short = render(<WelcomeSlide welcome={{ ...typed, name: "Bu Elita Dwi W", note: "" }} design="werkudara" shift={-15} />);
+    expect(own(short.container).style.getPropertyValue("--shift")).toBe("-10");
+    cleanup();
+    // The other designs have no picture to keep clear of: the setting is kept as it is.
+    expect(own(render(<WelcomeSlide welcome={visit} design="polos" shift={15} />).container).style.getPropertyValue("--shift")).toBe("15");
+  });
+
+  it("is drawn by its box, not by the screen, when contained (the admin's preview)", () => {
+    const { container } = render(<WelcomeSlide welcome={typed} design="werkudara" contained />);
+    expect(container.querySelector("section")?.hasAttribute("data-contained")).toBe(true);
+    cleanup();
+    expect(render(<WelcomeSlide welcome={typed} design="werkudara" />).container.querySelector("section")?.hasAttribute("data-contained")).toBe(false);
+  });
+});
+
 describe("the waiting screen and videos", () => {
   it("says what is being made ready, with Werkudara's mark", () => {
     const { container } = render(<TvLoader note="Menyiapkan tayangan" />);
@@ -149,6 +245,40 @@ describe("the birthday greeting", () => {
     // The card's own picture carries the mark, "Birthday", the frame, the flowers and the foot.
     expect([...container.querySelectorAll("img")].map(image => image.getAttribute("src"))).toEqual(["/wam/tv-bday-card.webp"]);
     keep("ultah", container);
+  });
+
+  it("never cuts a long name or a long wish: the name is broken into lines and set smaller, the wish is set smaller", () => {
+    const name = "Raden Mas Kusumawardhani Prasetyaningrum Wibisono Hadiningrat Surakarta Yogyakarta Mangkunegaran";
+    const wish = Array.from({ length: 12 }, (_, index) => `Semoga tahun ke-${index + 1} membawa kesehatan, rezeki, dan kebahagiaan yang tidak ada habisnya bagi seluruh keluarga.`).join(" ").slice(0, 600);
+    const { container } = render(<BirthdaySlide birthday={{ ...birthday, name, wish }} />);
+    const heading = screen.getByRole("heading", { level: 1, name });
+    expect(heading.getAttribute("data-size")).not.toBe("besar");
+    expect(heading.querySelectorAll("span").length).toBeGreaterThan(1);
+    expect(container.textContent).toContain(wish);
+    expect(Number((container.querySelector("h2")!.parentElement as HTMLElement).style.getPropertyValue("--wish"))).toBeLessThan(2.1);
+    keep("ultah-panjang", container);
+  });
+
+  it("sets the usual name and wish as before: the name large, the wish at its largest", () => {
+    const { container } = render(<BirthdaySlide birthday={birthday} />);
+    expect(screen.getByRole("heading", { level: 1 }).getAttribute("data-size")).toBe("besar");
+    expect((container.querySelector("h2")!.parentElement as HTMLElement).style.getPropertyValue("--wish")).toBe("2.1");
+  });
+
+  it("fits the card whole on any screen, upright and never stretched: on a screen standing up its width is the screen's", () => {
+    const sheet = readFileSync("src/components/tv/tv.module.css", "utf8");
+    const rule = sheet.split("}").find(one => /\.bdayCard \{/.test(one))!;
+    expect(rule).toMatch(/width: min\(100vw, 100vh \* 1131 \/ 1600\)/);
+    expect(rule).toMatch(/aspect-ratio: 1131 \/ 1600/);
+    // A height of its own would stretch the picture when the screen is narrower than the card.
+    expect(rule).not.toMatch(/(^|[; ])height:/);
+  });
+
+  it("has no rule in the stylesheet that cuts the name or the wish", () => {
+    const sheet = readFileSync("src/components/tv/tv.module.css", "utf8");
+    for (const rule of sheet.split("}").filter(one => /\.bday(Name|Wish|Line)/.test(one))) {
+      expect(rule).not.toMatch(/line-clamp|text-overflow|overflow:\s*hidden/);
+    }
   });
 
   it("shows the photo in the frame, and leaves the date out when there is none", () => {

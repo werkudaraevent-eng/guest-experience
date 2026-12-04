@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Clock, MapPin } from "lucide-react";
 import { fit, fitText, TV_VIDEO_MOST_MS, TV_VIDEO_START_MS, youtubeEmbed, type TvBirthday, type TvNote, type TvTimelineEntry, type TvTitleShow, type TvWelcome, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
+import { clampShift, signLayout, signShift, TV_WELCOME_NAME, TV_WELCOME_WIDTH, welcomeLayout } from "@/lib/pra-wam/tv-sign";
+import { birthdayName, birthdayWish } from "@/lib/pra-wam/tv-birthday";
 import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_MARK, TV_WELCOME_ART } from "@/lib/routes";
 import "@fontsource/playfair-display/800.css";
 import "@fontsource/cormorant-garamond/600-italic.css";
@@ -72,39 +74,54 @@ export function TextSlide({ title, body }: { title: string; body: string }) {
  * empty middle; the sign keeps its 16:9 shape on any screen, on the sign's own blue. "foto": the
  * visit's cover photo, darkened, behind the greeting and the name. "polos": the board's colours.
  */
-export function WelcomeSlide({ welcome, design }: { welcome: TvWelcome; design: TvWelcomeDesign }) {
+export function WelcomeSlide({ welcome, design, shift = 0, scale = 100, contained = false, width = TV_WELCOME_WIDTH }: {
+  welcome: TvWelcome; design: TvWelcomeDesign;
+  /** The admin's own setting (Edit lanjutan): the words up (minus) or down, and their size in per cent. */
+  shift?: number; scale?: number;
+  /** Drawn in a box of its own (Admin TV's preview) instead of on the whole screen: sized by that box. */
+  contained?: boolean;
+  /** How wide a line is on the other designs, in the board's units (see welcomeWidth): fewer letters fit on a screen standing up. */
+  width?: number;
+}) {
+  const setting = (moved: number) => ({ "--shift": moved, "--scale": scale / 100 }) as CSSProperties;
   const facts = (welcome.hours || welcome.place) && <ul className={css.welcomeFacts}>
     {welcome.hours && <li><Clock aria-hidden="true" />{welcome.hours}</li>}
     {welcome.place && <li><MapPin aria-hidden="true" />{welcome.place}</li>}
   </ul>;
   if (design === "werkudara") {
-    // A long name is set smaller, so it stays inside the sign's empty middle.
-    const size = welcome.name.length > 44 ? "kecil" : welcome.name.length > 26 ? "sedang" : "besar";
-    return <section className={`${css.slide} ${css.sign}`} aria-label={`Sambutan untuk ${welcome.name}`}>
+    // The name keeps to the sign's empty middle: broken so that no word is left alone below, set smaller when long, never cut.
+    const layout = signLayout({ name: welcome.name, note: welcome.note, facts: !!(welcome.hours || welcome.place), scale });
+    return <section className={`${css.slide} ${css.sign}`} data-contained={contained || undefined} aria-label={`Sambutan untuk ${welcome.name}`}>
       <div className={css.signFrame}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={TV_WELCOME_ART} alt="Welcome. Werkudara Group." />
-        <div className={css.signText}>
-          <h1 data-size={size}>{welcome.name}</h1>
-          {welcome.note && <p>{welcome.note}</p>}
+        {/* The words move only as far as the sign leaves them room: never over its picture, whatever the name. */}
+        <div className={css.signText} style={setting(signShift(shift, layout.room))}>
+          <h1 data-size={layout.name.key} data-wrap={layout.name.wrap || undefined}><NameLines lines={layout.name.lines} /></h1>
+          {welcome.note && <p data-size={layout.note}>{welcome.note}</p>}
           {facts}
         </div>
       </div>
     </section>;
   }
   const photo = design === "foto" ? welcome.image : "";
-  // A long name is set smaller, so it stays on two lines at most.
-  const size = welcome.name.length > 36 ? 6.5 : welcome.name.length > 20 ? 8.5 : 11;
-  return <section className={`${css.slide} ${css.welcome}`} data-photo={!!photo} aria-label={`Sambutan untuk ${welcome.name}`}>
+  // A long name is set smaller and broken so that no word is left alone below; never cut.
+  const layout = welcomeLayout(welcome.name, scale, width);
+  return <section className={`${css.slide} ${css.welcome}`} data-photo={!!photo} data-contained={contained || undefined} aria-label={`Sambutan untuk ${welcome.name}`}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {photo && <img className={css.welcomePhoto} src={photo} alt="" aria-hidden="true" referrerPolicy="no-referrer" />}
-    <div className={css.welcomeText}>
+    <div className={css.welcomeText} style={setting(clampShift(shift))}>
       <p className={css.welcomeGreeting}>{welcome.greeting}</p>
-      <h1 style={{ fontSize: u(size) }}>{welcome.name}</h1>
+      <h1 style={{ fontSize: u(TV_WELCOME_NAME[layout.key].size * scale / 100) }} data-wrap={layout.wrap || undefined}><NameLines lines={layout.lines} /></h1>
       {welcome.note && <p className={css.welcomeNote}>{welcome.note}</p>}
       {facts}
     </div>
   </section>;
+}
+
+/** A name's lines, each on its own line and never wrapped inside (a space between them keeps the text one sentence). */
+function NameLines({ lines }: { lines: readonly string[] }) {
+  return <>{lines.map((line, index) => <Fragment key={index}>{index > 0 && " "}<span className={css.signLine}>{line}</span></Fragment>)}</>;
 }
 
 /**
@@ -227,22 +244,26 @@ export function VideoSlide({ video, file, title, loop, sound = false, titleShow 
  * day and month, the person, "Happy Birthday …" and the wish. A photo that is the person alone
  * (`cut`) stands on the panel's lower edge with the head above the frame, behind the card's own
  * flowers; any other photo fills the blue panel. Everything is sized by the card's height, so it
- * sits the same on every TV.
+ * sits the same on every TV. The name and the wish are never cut: the name is broken into lines
+ * and set smaller as it grows, the wish is set smaller until all of it stands above the card's
+ * foot (tv-birthday.ts).
  */
 export function BirthdaySlide({ birthday }: { birthday: TvBirthday }) {
-  // A long name is set smaller, so it stays on two lines beside the date.
-  const size = birthday.name.length > 28 ? "kecil" : birthday.name.length > 18 ? "sedang" : "besar";
+  const name = birthdayName(birthday.name);
+  const wish = birthdayWish(birthday.call, birthday.wish);
   return <section className={`${css.slide} ${css.bday}`} aria-label={`Ucapan ulang tahun untuk ${birthday.name}`}>
     <div className={css.bdayCard}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={css.bdayArt} src={TV_BIRTHDAY_CARD} alt="" />
-      <h1 className={css.bdayName} data-size={size}>{birthday.name}</h1>
+      <h1 className={css.bdayName} data-size={name.key} data-wrap={name.wrap || undefined}>
+        {name.lines.map((line, index) => <Fragment key={index}>{index > 0 && " "}<span className={css.bdayLine}>{line}</span></Fragment>)}
+      </h1>
       {birthday.day && <p className={css.bdayDate}><strong>{birthday.day}</strong><span>{birthday.month}</span></p>}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {birthday.photo && <img className={birthday.cut ? css.bdayPerson : css.bdayPhoto} src={birthday.photo} alt="" referrerPolicy="no-referrer" />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {birthday.photo && birthday.cut && <img className={css.bdayArt} src={TV_BIRTHDAY_FLOWERS} alt="" />}
-      <div className={css.bdayWish}>
+      <div className={css.bdayWish} style={{ "--wish": wish.size } as CSSProperties}>
         <h2>Happy Birthday {birthday.call}</h2>
         <p>{birthday.wish}</p>
       </div>

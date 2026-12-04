@@ -146,6 +146,25 @@ describe("welcoming guests and taking the TVs over", () => {
     expect(tvItemCreateSchema.safeParse({ kind: "sambutan" }).success).toBe(true);
   });
 
+  it("carries a welcome's own setting (up/down and size) to the board only when it is not the layout's own", () => {
+    const own = { ...row("tamu", "Contoh Satu", "Senang Anda datang."), extra: undefined };
+    expect(playlistOf({ ...base, playlist: [row("tamu", "Contoh Satu")] })[0]).not.toHaveProperty("shift");
+    expect(playlistOf({ ...base, playlist: [{ ...own, shift: -6, scale: 110 }] })[0]).toMatchObject({ kind: "sambutan", shift: -6, scale: 110 });
+    expect(playlistOf({ ...base, playlist: [{ ...own, shift: 0, scale: 100 }] })[0]).not.toHaveProperty("scale");
+    // A setting out of range is kept inside it, never passed on as it is.
+    expect(playlistOf({ ...base, playlist: [{ ...own, shift: 99, scale: 5 }] })[0]).toMatchObject({ shift: 15, scale: 80 });
+    expect(playlistOf({ ...base, playlist: [{ ...row("sambutan"), shift: 4 }], welcomes: [visit] })[0]).toMatchObject({ shift: 4 });
+  });
+
+  it("accepts the setting within its range when a welcome is made or changed, and refuses it outside", () => {
+    expect(tvItemPatchSchema.safeParse({ shift: -15, scale: 120 }).success).toBe(true);
+    expect(tvItemPatchSchema.safeParse({ shift: 0 }).success).toBe(true);
+    for (const bad of [{ shift: 16 }, { shift: -16 }, { shift: 1.5 }, { scale: 79 }, { scale: 121 }, { scale: "100" }]) expect(tvItemPatchSchema.safeParse(bad).success).toBe(false);
+    expect(tvItemCreateSchema.safeParse({ kind: "tamu", title: "Contoh Satu", shift: -6, scale: 110 }).success).toBe(true);
+    expect(tvItemCreateSchema.safeParse({ kind: "tamu", title: "Contoh Satu", scale: 200 }).success).toBe(false);
+    expect(tvItemCreateSchema.safeParse({ kind: "tamu", title: "Contoh Satu" })).toMatchObject({ success: true, data: { title: "Contoh Satu" } });
+  });
+
   it("takes over until its time is up, on every TV or only on the ones named", () => {
     const now = Date.parse("2026-11-10T03:00:00Z");
     const all = { itemId: "a", until: "2026-11-10T03:15:00Z", screenIds: [] };
@@ -637,5 +656,33 @@ describe("a video's name on the screen", () => {
     expect(youtube).toMatchObject({ titleShow: "awal" });
     expect(tvItemPatchSchema.safeParse({ titleShow: "tidak" }).success).toBe(true);
     expect(tvItemPatchSchema.safeParse({ titleShow: "selalu" }).success).toBe(false);
+  });
+});
+
+describe("WLM's race as a row of the playlist", () => {
+  const base = { settings: TV_DEFAULT_SETTINGS, slides: [] };
+  const row = { id: "p", kind: "peringkat" as const, title: "", body: "", seconds: 30 };
+  const rank = { title: "Peringkat", race: "Balapan Desember", left: "Sisa 29 hari", champion: null, rows: [{ rank: 1, name: "Contoh Satu", department: "SM", points: 900, photo: null }] };
+
+  it("is a slide of its own, with the race the server sent, and its own time", async () => {
+    const { playlistOf, itemLabel } = await import("./tv");
+    const [item] = playlistOf({ ...base, playlist: [row], rank });
+    expect(item).toEqual({ key: "item-p", kind: "peringkat", rank, seconds: 30 });
+    expect(itemLabel(item)).toBe("Peringkat WLM");
+  });
+
+  it("is passed over when nobody has points yet or the server sent no race", async () => {
+    const { playlistOf } = await import("./tv");
+    expect(playlistOf({ ...base, playlist: [row] })).toEqual([]);
+    expect(playlistOf({ ...base, playlist: [row], rank: { ...rank, rows: [] } })).toEqual([]);
+  });
+
+  it("is a template, once at most, that the admin may add, takes the whole screen, and is not played by old TVs", async () => {
+    const { isTemplateKind, tvItemCreateSchema, stripHidden, liteNote, tvItemKindLabels } = await import("./tv");
+    expect(isTemplateKind("peringkat")).toBe(true);
+    expect(tvItemCreateSchema.safeParse({ kind: "peringkat" }).success).toBe(true);
+    expect(stripHidden("peringkat")).toBe(true);
+    expect(liteNote({ kind: "peringkat" })).toMatchObject({ plays: false, why: expect.stringContaining("peringkat") });
+    expect(tvItemKindLabels.peringkat).toBe("Peringkat WLM");
   });
 });

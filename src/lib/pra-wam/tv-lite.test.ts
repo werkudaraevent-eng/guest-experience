@@ -75,10 +75,10 @@ describe("the lite board for old TV browsers", () => {
   it("welcomes a guest on the Werkudara sign, in the board's colours, or on the visit's photo", () => {
     const sign = tvLiteHtml(feed(everything), { ask: { s: keyOf("sambutan") }, path });
     expect(sign).toContain(`src="${TV_WELCOME_ART}"`);
-    expect(sign).toContain(">PT Contoh &amp; Rekan</h1>");
+    expect(sign).toContain('<span class="signLine">PT Contoh &amp; Rekan</span>');
     expect(sign).toContain("10.00–12.00 WIB");
     const typed = tvLiteHtml(feed(everything), { ask: { s: "item-tamu" }, path });
-    expect(typed).toContain(">Pak &lt;Dewa&gt;</h1>");
+    expect(typed).toContain('<span class="signLine">Pak &lt;Dewa&gt;</span>');
     expect(typed).toContain("Selamat datang di kantor");
     const photo = tvLiteHtml(feed({ ...everything, playlist: [row("sambutan", { design: "foto" })] }), { ask: {}, path });
     expect(photo).toContain('src="https://example.test/sampul.jpg"');
@@ -92,6 +92,22 @@ describe("the lite board for old TV browsers", () => {
     const card = tvLiteHtml(feed(everything), { ask: { s: keyOf("ultah") }, path });
     expect(card).toContain(".bdayCard{width:70.69vh;height:100vh;");
     expect(card).toContain("@media (max-aspect-ratio:1131/1600){.bdayCard{width:100vw;height:141.47vw;");
+  });
+
+  it("never cuts a long name or wish on the birthday card: lines, a smaller size, no clamp", () => {
+    const name = "Raden Mas Kusumawardhani Prasetyaningrum Wibisono Hadiningrat Surakarta Yogyakarta Mangkunegaran";
+    const wish = Array.from({ length: 12 }, (_, index) => `Semoga tahun ke-${index + 1} membawa kesehatan, rezeki, dan kebahagiaan yang tidak ada habisnya bagi seluruh keluarga.`).join(" ").slice(0, 600);
+    const feedOf = (title: string, body: string) => feed({ playlist: [row("ultah", { title, body, call: "Tiga", date: "2026-11-11" })] });
+    const long = tvLiteHtml(feedOf(name, wish), { ask: {}, path });
+    expect(long).toContain('<span class="bdayLine">');
+    expect(long).toMatch(/<h1 class="bdayName (mini|micro|kecil)">/);
+    expect(long).toContain(esc(wish));
+    expect(long).toMatch(/class="bdayWish w[1-9]\d*"/);
+    // Nothing on the card is clipped: its rules have no line-clamp or hidden overflow (the card itself clips the picture).
+    for (const rule of long.split("}").filter(one => /\.bday(Name|Wish|Line)/.test(one))) expect(rule).not.toMatch(/line-clamp|overflow:hidden/);
+    const usual = tvLiteHtml(feedOf("Contoh Tiga", ""), { ask: {}, path });
+    expect(usual).toMatch(/<h1 class="bdayName besar">/);
+    expect(usual).toContain('class="bdayWish w0"');
   });
 
   it("shows a text, a picture, a birthday, Timeline and the announcements", () => {
@@ -139,7 +155,7 @@ describe("the lite board for old TV browsers", () => {
   it("reloads itself just past each minute when the list has one item, and says so when it has none", () => {
     const one = tvLiteHtml(feed({ playlist: [row("tamu", { title: "Pak Dewa" })] }), { ask: {}, path });
     expect(one).toContain('<meta http-equiv="refresh" content="41">');
-    expect(one).toContain(">Pak Dewa</h1>");
+    expect(one).toContain('<span class="signLine">Pak Dewa</span>');
     const none = tvLiteHtml(feed({ playlist: [row("video", { body: "dQw4w9WgXcQ" })] }), { ask: {}, path });
     expect(none).toContain("Belum ada yang ditayangkan");
     expect(none).toContain('<meta http-equiv="refresh" content="41">');
@@ -218,16 +234,55 @@ describe("a video's name on the board for old TVs", () => {
 
   it("writes it in a corner, going by itself after a few seconds unless the row says all through", () => {
     const first = tvLiteHtml(feed({ playlist: [video()] }), { ask: {}, path });
-    expect(first).toContain('<p class="chip" data-mode="awal">Profil</p>');
+    expect(first).toContain('<p class="vtitle" data-mode="awal">Profil</p>');
     expect(first).toContain("chipaway .6s ease 6s");
     expect(tvLiteHtml(feed({ playlist: [video({ titleShow: "terus" })] }), { ask: {}, path })).toContain('data-mode="terus">Profil</p>');
-    expect(tvLiteHtml(feed({ playlist: [video({ titleShow: "tidak" })] }), { ask: {}, path })).not.toContain('class="chip"');
-    expect(tvLiteHtml(feed({ playlist: [video({ title: "" })] }), { ask: {}, path })).not.toContain('class="chip"');
+    expect(tvLiteHtml(feed({ playlist: [video({ titleShow: "tidak" })] }), { ask: {}, path })).not.toContain('class="vtitle"');
+    expect(tvLiteHtml(feed({ playlist: [video({ title: "" })] }), { ask: {}, path })).not.toContain('class="vtitle"');
   });
 
   it("leaves out anything a name could use to run a script", () => {
     const html = tvLiteHtml(feed({ playlist: [video({ title: "<img src=x onerror=alert(1)>" })] }), { ask: {}, path });
     expect(html).not.toContain("<img src=x");
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  });
+});
+
+describe("the ranking on the board for old TVs", () => {
+  it("is passed over: its podium and its scrolling list need a newer browser", () => {
+    const rank = { title: "Peringkat", race: "Balapan Desember", left: "Sisa 29 hari", champion: null, rows: [{ rank: 1, name: "Contoh Satu", department: "SM", points: 900, photo: null }] };
+    const text = { id: "t1", kind: "teks" as const, title: "Info", body: "Halo", seconds: 10 };
+    const items = liteItems(feed({ playlist: [{ id: "p", kind: "peringkat" as const, title: "", body: "", seconds: 30 }, text], rank }));
+    expect(items.map(item => item.kind)).toEqual(["teks"]);
+  });
+});
+
+describe("the welcome sign on the board for old TVs", () => {
+  const sambutan = (more: Record<string, unknown> = {}) => ({ id: "t", kind: "tamu" as const, title: "Bapak Ryo Panintama Yuniar Putra", body: "BCA Insurance", seconds: 15, design: "werkudara", ...more });
+  const path = (key: string) => `/tv/lite?s=${key}`;
+
+  it("breaks a long name so that no word is left alone below, writes the company larger, and in Optima's kin", () => {
+    const html = tvLiteHtml(feed({ playlist: [sambutan()] }), { ask: {}, path });
+    expect(html).toContain('<span class="signLine">Bapak Ryo Panintama</span> <span class="signLine">Yuniar Putra</span>');
+    expect(html).toContain('<p class="besar">BCA Insurance</p>');
+    expect(html).toMatch(/\.signText p\{margin-top:[0-9.]+vh;font-size:3\.4\*?[0-9.]*vh\}|\.signText p\{margin-top:[0-9.]+vh;font-size:[0-9.]+vh\}/);
+    expect(html).toContain("Optima");
+    expect((html.match(/\.(?:signText|signLine)[^{]*\{[^}]*\}/g) ?? []).join("")).not.toContain("line-clamp");
+  });
+
+  it("moves the words up or down and sets their size as the admin did, and says nothing of it when it is the layout's own", () => {
+    const own = tvLiteHtml(feed({ playlist: [sambutan({ title: "Bu Elita Dwi W", body: "", shift: -6, scale: 110 })] }), { ask: {}, path });
+    expect(own).toContain('style="top:38%;bottom:29%"');
+    expect(own).toMatch(/<style>\.signFrame\{[^<]*\.signText h1\{font-size:/);
+    const plain = tvLiteHtml(feed({ playlist: [sambutan()] }), { ask: {}, path });
+    expect(plain).toContain('style="top:44%;bottom:23%"');
+    expect(plain).not.toMatch(/<style>\.signFrame/);
+  });
+
+  it("holds the words inside the sign's middle: a name that fills it is not moved, whatever was set", () => {
+    const full = tvLiteHtml(feed({ playlist: [sambutan({ shift: -15 })] }), { ask: {}, path });
+    expect(full).toContain('style="top:44%;bottom:23%"');
+    const short = tvLiteHtml(feed({ playlist: [sambutan({ title: "Bu Elita Dwi W", body: "", shift: -15 })] }), { ask: {}, path });
+    expect(short).toContain('style="top:34%;bottom:33%"');
   });
 });

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { Crown, ExternalLink, LayoutGrid } from "lucide-react";
+import { Crown } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
-import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, SUPER_ADMIN_HOME, praWamPath } from "@/lib/routes";
+import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, SUPER_ADMIN_HOME } from "@/lib/routes";
 import { WAM_ADMIN_LABEL, wamGroups, wamMenuKey, wamSection, wamSections, type WamSectionKey } from "./sections";
 
 type Badges = Partial<Record<WamSectionKey, string>>;
@@ -37,15 +37,13 @@ export function WamNav({ current, badges = {}, superAdmin = false, wide = false,
   personName?: string; without?: readonly WamSectionKey[];
 }) {
   const footerLinks: ConsoleLink[] = [
-    { key: "app", label: "Buka aplikasi WAM", href: praWamPath.home, icon: <ExternalLink size={20} />, external: true },
     ...(superAdmin ? [{ key: "super", label: "Super admin", href: SUPER_ADMIN_HOME, icon: <Crown size={20} /> }] : []),
-    { key: "events", label: "Beranda Journey", href: ADMIN_HOME, icon: <LayoutGrid size={20} /> },
   ];
   const hidden = wamSections.filter(section => section.owner && !without.includes(section.key) && !without.includes(section.owner)).map(section => {
     const Icon = section.icon;
     return { key: section.key, label: section.label, href: section.href, sub: wamSection(section.owner!).label, icon: <Icon size={20} /> };
   });
-  return <ConsoleShell theme="admin" area={WAM_ADMIN_LABEL} storageKey="admin-wam" className={className} wide={wide}
+  return <ConsoleShell theme="admin" back={{ label: "Menu utama", href: ADMIN_HOME }} area={WAM_ADMIN_LABEL} storageKey="admin-wam" className={className} wide={wide}
     person={{ name: personName ?? (superAdmin ? "Super admin" : "Admin"), sub: "Werkudara" }}
     groups={wamNavGroups(badges, without).filter(group => group.items.length > 0)} current={wamMenuKey(current)} pageTitle={wamSection(wamMenuKey(current)).label}
     footerLinks={footerLinks} searchItems={hidden}
