@@ -314,6 +314,25 @@ export function asTreeSetup(value: unknown): TreeSetup {
   return { ...parsed.data, guide: guide.success ? guide.data : DEFAULT_GUIDE, showCount: raw.showCount === true, revealed: raw.revealed === true, revealedAt: typeof raw.revealedAt === "string" ? raw.revealedAt : null };
 }
 
+/**
+ * A setup the panitia saved before 4 Des 2026, brought up to date by itself (only while nobody is drawn
+ * yet: a draw keeps the spot codes it was made with): "Area depan Lobby yang ada pohon" is dropped, and
+ * the one room of the CEO and the MD (Ruang CEO dan MD, or Ruang BOD before it) becomes two spots, Ruang
+ * CEO and Ruang MD, each with the capacity the one had. Nothing else changes; a setup already in the new
+ * shape comes back as it is.
+ */
+export function upgradeTreeSetup(setup: TreeSetup): TreeSetup {
+  const old = new Set(["ruang-ceo-md", "ruang-bod"]);
+  const have = new Set(setup.spots.map(spot => spot.id));
+  const spots = setup.spots.flatMap((spot): Spot[] => {
+    if (spot.id === "area-depan-lobby-pohon") return [];
+    if (!old.has(spot.id) || have.has("ruang-ceo") || have.has("ruang-md")) return [spot];
+    return [{ id: "ruang-ceo", name: "Ruang CEO", capacity: spot.capacity, ...(spot.site ? { site: spot.site } : {}) }, { id: "ruang-md", name: "Ruang MD", capacity: spot.capacity, ...(spot.site ? { site: spot.site } : {}) }];
+  });
+  if (spots.length === setup.spots.length && spots.every((spot, index) => spot === setup.spots[index])) return setup;
+  return { ...setup, spots: spots.slice(0, MAX_SPOTS) };
+}
+
 /** A stored draw, or null. */
 export function asTreeDraw(value: unknown): TreeDraw | null {
   if (!value || typeof value !== "object") return null;

@@ -4,7 +4,7 @@ import { createHash, randomInt } from "node:crypto";
 import { callName } from "@/lib/pra-wam/call-name";
 import { photoPath } from "@/lib/pra-wam/photo";
 import {
-  asTreeDemo, asTreeDraw, asTreeSetup, drawSites, EMPTY_TREE, quotaProblems, siteOf, sitePools, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
+  asTreeDemo, asTreeDraw, asTreeSetup, upgradeTreeSetup, drawSites, EMPTY_TREE, quotaProblems, siteOf, sitePools, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
   type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeGuide, type TreeSetup,
 } from "@/lib/pra-wam/tree-lighting";
 import { ServiceError } from "../config";
@@ -35,7 +35,9 @@ const readTree = cache(async (): Promise<{ setup: TreeSetup; draw: TreeDraw | nu
   const rows = await readRows();
   if (!rows) return { setup: EMPTY_TREE, draw: null, demo: null, migrated: false, raw: { setup: null, draw: null } };
   const setup = rows.get(TREE_SETUP_KEY)?.value ?? null, draw = rows.get(TREE_DRAW_KEY)?.value ?? null;
-  return { setup: asTreeSetup(setup), draw: asTreeDraw(draw), demo: asTreeDemo(rows.get(TREE_DEMO_KEY)?.value), migrated: true, raw: { setup, draw } };
+  // An old setup is brought up to date by itself while nobody is drawn yet (see upgradeTreeSetup); Acak kelompok or Simpan then keeps it.
+  const drawn = asTreeDraw(draw);
+  return { setup: drawn ? asTreeSetup(setup) : upgradeTreeSetup(asTreeSetup(setup)), draw: drawn, demo: asTreeDemo(rows.get(TREE_DEMO_KEY)?.value), migrated: true, raw: { setup, draw } };
 });
 
 /**
@@ -332,8 +334,10 @@ export async function treeBoard(photoUrl: (employeeId: string) => string): Promi
     revealed: setup.revealed, showCount: setup.showCount,
     plates: platesOf(setup).map((item, index) => {
       const ids = Object.entries(draw?.spotOf ?? {}).filter(([, spot]) => spot === setup.spots[index].id).map(([id]) => id);
-      // The people who spun, in the order they spun (a new one joins at the end, so the others stay put).
-      const members = ids.filter(id => spun.has(id)).sort((a, b) => (spun.get(a) ?? "").localeCompare(spun.get(b) ?? "") || a.localeCompare(b))
+      // The people who spun, in the order they spun (a new one joins at the end, so the others stay put);
+      // once the places are open, everyone of the group follows, the ones who have not spun by name.
+      const shown = setup.revealed ? ids : ids.filter(id => spun.has(id));
+      const members = shown.sort((a, b) => Number(spun.has(b)) - Number(spun.has(a)) || (spun.get(a) ?? "").localeCompare(spun.get(b) ?? "") || (everyone.get(a)?.name ?? a).localeCompare(everyone.get(b)?.name ?? b, "id"))
         .map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
         .map(person => ({ name: person.name, image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) }));
       return { ...item, size: ids.length, spun: setup.revealed || setup.showCount || members.length ? ids.filter(id => spun.has(id)).length : null, members };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_GUIDE, DEFAULT_RULES, DEFAULT_SPOTS, fitTiles, MAX_SPOTS, PLATES, quotaOf, quotaProblems, splitEvenly, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
+import { asTreeSetup, upgradeTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_GUIDE, DEFAULT_RULES, DEFAULT_SPOTS, fitTiles, MAX_SPOTS, PLATES, quotaOf, quotaProblems, splitEvenly, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
 
 /* Christmas Tree Lighting's draw (made-up people). */
 const people = (men: number, women: number, unknown = 0): DrawPerson[] => [
@@ -91,6 +91,25 @@ describe("Christmas Tree Lighting: the setup", () => {
     expect(start.filter(spot => spot.site === "bali").map(spot => spot.capacity)).toEqual([3, 3]);
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: start, rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(true);
     expect(spotId("Lobi depan", ["lobi-depan"])).toBe("lobi-depan-2");
+  });
+});
+
+describe("Christmas Tree Lighting: a setup saved earlier is brought up to date (4 Des 2026)", () => {
+  const base = asTreeSetup(null);
+  const with_ = (spots: Spot[]) => ({ ...base, spots });
+  it("drops the tree area and turns the one room of the CEO and the MD into two, keeping the order and the capacity", () => {
+    const old = with_([
+      { id: "lobi", name: "Lobi", capacity: 8 }, { id: "area-depan-lobby-pohon", name: "Area depan Lobby yang ada pohon", capacity: 10 },
+      { id: "ruang-bod", name: "Ruang BOD", capacity: 7 }, { id: "tangga", name: "Tangga", capacity: 9 },
+    ]);
+    expect(upgradeTreeSetup(old).spots).toEqual([
+      { id: "lobi", name: "Lobi", capacity: 8 }, { id: "ruang-ceo", name: "Ruang CEO", capacity: 7 }, { id: "ruang-md", name: "Ruang MD", capacity: 7 }, { id: "tangga", name: "Tangga", capacity: 9 },
+    ]);
+  });
+  it("leaves a setup already in the new shape as it is (the same object)", () => {
+    expect(upgradeTreeSetup(base)).toBe(base);
+    const custom = with_([{ id: "lobi", name: "Lobi", capacity: 8 }, { id: "ruang-ceo", name: "Ruang CEO", capacity: 4 }, { id: "ruang-md", name: "Ruang MD", capacity: 6 }, { id: "ruang-ceo-md", name: "Lama", capacity: 5 }]);
+    expect(upgradeTreeSetup(custom).spots.map(spot => spot.id)).toEqual(["lobi", "ruang-ceo", "ruang-md", "ruang-ceo-md"]);
   });
 });
 

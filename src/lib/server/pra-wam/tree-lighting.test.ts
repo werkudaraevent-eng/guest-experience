@@ -37,6 +37,30 @@ beforeEach(() => {
   fake.employees = [...Array.from({ length: 6 }, (_, i) => person(i, "L")), ...Array.from({ length: 6 }, (_, i) => person(10 + i, "P")), person(30, "L", { category: "dw" }), person(31, "P", { business_unit: "TEE" })];
 });
 
+describe("Christmas Tree Lighting (server): a setup saved before 4 Des 2026", () => {
+  const rules = { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] };
+  const oldSetup = (spots: unknown[]) => ({ sessionIds: [], spots, rules, showCount: false, revealed: false, revealedAt: null });
+
+  it("drops the tree area and splits the room of the CEO and the MD by itself, while nobody is drawn", async () => {
+    fake.rows = [{ key: "pohon_setup", value: oldSetup([
+      { id: "lobi", name: "Lobi depan", capacity: 5, front: false }, { id: "area-depan-lobby-pohon", name: "Area depan Lobby yang ada pohon", capacity: 5, front: true },
+      { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 5, front: false },
+    ]), updated_at: null }];
+    const state = await server.treeAdminState();
+    expect(state.setup.spots.map(spot => [spot.id, spot.name, spot.capacity])).toEqual([["lobi", "Lobi depan", 5], ["ruang-ceo", "Ruang CEO", 5], ["ruang-md", "Ruang MD", 5]]);
+    // Acak kelompok then keeps the up to date setup.
+    await server.drawTree();
+    const kept = fake.rows.find(row => row.key === "pohon_setup")!.value as { spots: { id: string }[] };
+    expect(kept.spots.map(spot => spot.id)).toEqual(["lobi", "ruang-ceo", "ruang-md"]);
+  });
+
+  it("leaves a setup alone once it is drawn (the draw keeps its spot codes)", async () => {
+    fake.rows = [{ key: "pohon_setup", value: oldSetup([{ id: "lobi", name: "Lobi depan", capacity: 5 }, { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 5 }]), updated_at: null },
+      { key: "pohon_hasil", value: { seed: 1, drawnAt: "2026-12-04T09:00:00Z", spotOf: { a: "ruang-ceo-md" } }, updated_at: null }];
+    expect((await server.treeAdminState()).setup.spots.map(spot => spot.id)).toEqual(["lobi", "ruang-ceo-md"]);
+  });
+});
+
 describe("Christmas Tree Lighting (server)", () => {
   it("refuses a setup whose capacity is more than the people taking part", async () => {
     const rules = { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] };
@@ -116,8 +140,10 @@ describe("Christmas Tree Lighting (server)", () => {
     expect((await server.treeBoard(id => `/foto/${id}`)).plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(2);
     await server.revealTree(true);
     const after = await server.treeBoard(id => `/foto/${id}`);
-    expect(after.plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(2);
-    expect(after.plates.flatMap(item => item.members.map(member => member.name)).sort()).toEqual(["Orang", "Orang"]);
+    // Selesai memutar: every person of each group is on the TV, the ones who spun first.
+    expect(after.plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(12);
+    expect(after.plates.every(item => item.members.length === item.size)).toBe(true);
+    expect(after.plates.flatMap(item => item.members.slice(0, 1)).length).toBe(2);
     expect(after.plates.every(item => item.members.every(member => member.key && !member.key.includes("0000")))).toBe(true);
     expect(after.plates.map(item => item.spot)).toEqual(["Lobi depan", spots[1].name]);
   });
