@@ -60,7 +60,7 @@ describe("Christmas Tree Lighting (server)", () => {
     await server.drawTree();
     const me = { id: person(0, "L").id };
     const closed = await server.myTree(me);
-    expect(closed).toMatchObject({ revealed: false, team: [] });
+    expect(closed).toMatchObject({ revealed: false, team: [], guide: null });
     expect(closed!.plates.every(item => item.spot === null)).toBe(true);
     expect(await server.treePhotoAllowed(me.id)).toBe(false);
     await server.revealTree(true);
@@ -68,9 +68,20 @@ describe("Christmas Tree Lighting (server)", () => {
     expect(open!.revealed).toBe(true);
     expect(open!.plates[open!.mine].spot).toMatch(/Lobi depan|Pantry/);
     expect(open!.team).toHaveLength(5);
+    // The panitia's do and don't come with the open spot (the default list until they edit it).
+    expect(open!.guide!.dos.length).toBeGreaterThan(0);
+    expect(open!.guide!.donts.length).toBeGreaterThan(0);
     expect(await server.treePhotoAllowed(me.id)).toBe(true);
     expect(await server.treePhotoAllowed(person(30, "L").id)).toBe(false);
     expect(await server.myTree({ id: person(30, "L").id })).toBeNull();
+  });
+
+  it("saves the panitia's own do and don't, and keeps them when the setup is saved without", async () => {
+    const rules = { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] };
+    await server.saveTreeSetup({ sessionIds: [], spots, rules, guide: { dos: ["Rapi"], donts: ["Paku"] } });
+    expect((await server.treeAdminState()).setup.guide).toEqual({ dos: ["Rapi"], donts: ["Paku"] });
+    await server.saveTreeSetup({ sessionIds: [], spots, rules });
+    expect((await server.treeAdminState()).setup.guide).toEqual({ dos: ["Rapi"], donts: ["Paku"] });
   });
 
   it("opens the session's card only for people in the draw", async () => {

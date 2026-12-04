@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_RULES, fitCards, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
+import { asTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_GUIDE, DEFAULT_RULES, DEFAULT_SPOTS, fitCards, MAX_SPOTS, PLATES, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
 
 /* Christmas Tree Lighting's draw (made-up people). */
 const people = (men: number, women: number, unknown = 0): DrawPerson[] => [
@@ -70,13 +70,47 @@ describe("Christmas Tree Lighting: the setup", () => {
     const spot = (id: string, name: string) => ({ id, name, capacity: 5, front: false });
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: [spot("a", "Lobi"), spot("b", "lobi")], rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(false);
     expect(asTreeSetup({ spots: [spot("a", "Lobi")], revealed: true })).toMatchObject({ spots: [{ name: "Lobi" }], revealed: true, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [] } });
-    // Until the panitia save their own: the six Yogyakarta spots, capacity 10, one at the front, and two in Bali.
+    // Until the panitia save their own: the six Yogyakarta spots, capacity 10, one at the front, two in Bali, and Ruang BOD.
     const start = asTreeSetup(null).spots;
-    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Area depan Lobby yang ada pohon", "Tangga & Limasan", "Depan Kantor Bali", "Dalam Kantor Bali"]);
+    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Area depan Lobby yang ada pohon", "Tangga & Limasan", "Depan Kantor Bali", "Dalam Kantor Bali", "Ruang BOD"]);
     expect(start.filter(spot => spot.site === "bali").map(spot => spot.capacity)).toEqual([3, 3]);
     expect(start.filter(spot => spot.front).map(spot => spot.name)).toEqual(["Area depan Lobby yang ada pohon"]);
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: start, rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(true);
     expect(spotId("Lobi depan", ["lobi-depan"])).toBe("lobi-depan-2");
+  });
+});
+
+describe("Christmas Tree Lighting: Ruang BOD and the guide (4 Des 2026)", () => {
+  it("has a symbol for every spot, Ruang BOD included, each of its own colour", () => {
+    expect(MAX_SPOTS).toBe(PLATES.length);
+    expect(DEFAULT_SPOTS.length).toBeLessThanOrEqual(MAX_SPOTS);
+    expect(new Set(PLATES.map(plate => plate.cookie)).size).toBe(PLATES.length);
+    expect(new Set(PLATES.map(plate => plate.color)).size).toBe(PLATES.length);
+  });
+
+  it("shares Yogyakarta evenly with Ruang BOD, and leaves Bali alone", () => {
+    const bod = DEFAULT_SPOTS.find(spot => spot.id === "ruang-bod")!;
+    expect(bod).toMatchObject({ capacity: 10, front: false });
+    expect(bod.site).toBeUndefined();
+    const crowd = people(31, 30);
+    const spotOf = drawSites(crowd, DEFAULT_SPOTS, DEFAULT_RULES, 4);
+    const sizes = DEFAULT_SPOTS.filter(spot => spot.site !== "bali").map(spot => Object.values(spotOf).filter(id => id === spot.id).length);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(61);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+    expect(Object.values(spotOf).filter(id => id === "ruang-bod").length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("starts with the panitia's do and don't, and keeps a stored one or falls back when it is broken", () => {
+    expect(asTreeSetup(null).guide).toEqual(DEFAULT_GUIDE);
+    expect(DEFAULT_GUIDE.dos).toHaveLength(6);
+    expect(DEFAULT_GUIDE.donts).toHaveLength(6);
+    const spot = { id: "a", name: "Lobi", capacity: 5, front: false };
+    expect(asTreeSetup({ spots: [spot, { ...spot, id: "b", name: "Teras" }], guide: { dos: ["Rapi"], donts: [] } }).guide).toEqual({ dos: ["Rapi"], donts: [] });
+    // A broken guide never costs the spots.
+    const broken = asTreeSetup({ spots: [spot, { ...spot, id: "b", name: "Teras" }], guide: { dos: [1], donts: "x" } });
+    expect(broken.guide).toEqual(DEFAULT_GUIDE);
+    expect(broken.spots).toHaveLength(2);
+    expect(treeSetupSchema.safeParse({ sessionIds: [], spots: [spot], rules: { excludeCategories: [], excludeUnits: [] }, guide: { dos: Array(9).fill("x"), donts: [] } }).success).toBe(false);
   });
 });
 

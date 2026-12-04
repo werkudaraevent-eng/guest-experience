@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, MapPin, Sparkles, UsersRound } from "lucide-react";
-import { boardCardSize, fitCards, stopAngle, type Plate } from "@/lib/pra-wam/tree-lighting";
+import { Check, ChevronLeft, MapPin, Sparkles, UsersRound, X } from "lucide-react";
+import { boardCardSize, fitCards, stopAngle, type Plate, type TreeGuide } from "@/lib/pra-wam/tree-lighting";
 import { Cookie } from "./Cookie";
 import { XmasAvatar } from "./XmasCard";
 import css from "./tree.module.css";
@@ -40,7 +40,7 @@ const point = (angle: number, radius: number) => [round(C + radius * Math.sin((a
  * `onSpun` tells the server when the wheel stops (the TV counts and, at the announcement, shows the
  * people who spun); also sent again when only this device remembers the spin.
  */
-export function TreeLighting({ plates, mine, team, revealed, storageKey, backHref, spun = false, onSpun }: { plates: WheelPlate[]; mine: number; team: BoardMember[]; revealed: boolean; storageKey: string; backHref: string; spun?: boolean; onSpun?: () => void }) {
+export function TreeLighting({ plates, mine, team, guide = null, revealed, storageKey, backHref, spun = false, onSpun }: { plates: WheelPlate[]; mine: number; team: BoardMember[]; guide?: TreeGuide | null; revealed: boolean; storageKey: string; backHref: string; spun?: boolean; onSpun?: () => void }) {
   const [turn, setTurn] = useState(0);
   const [phase, setPhase] = useState<"idle" | "spinning" | "done">("idle");
   // A wheel of few symbols (Kantor Bali: two) shows each one a few times, so it still looks like a wheel.
@@ -116,7 +116,12 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
       <div className={css.xmasBody}>
         {revealed && result.spot
           ? <>
-            <p className={css.spot}><MapPin aria-hidden /><span>Tempat dekorasimu<strong>{result.spot}</strong></span></p>
+            <div className={css.spot}>
+              <span className={css.spotPin}><MapPin aria-hidden /></span>
+              <small>Tempat dekorasimu</small>
+              <strong>{result.spot}</strong>
+            </div>
+            {guide && (guide.dos.length > 0 || guide.donts.length > 0) && <GuideBlock guide={guide} />}
             <p className={css.teamTitle}><UsersRound aria-hidden />Teman sekelompok ({team.length})</p>
             <div className={css.team}>{team.map((member, index) => <XmasAvatar key={member.key ?? `${member.name}-${index}`} name={member.name} image={member.image} />)}</div>
           </>
@@ -125,6 +130,24 @@ export function TreeLighting({ plates, mine, team, revealed, storageKey, backHre
     </section>}
     </div>
   </div>;
+}
+
+/**
+ * What to do and avoid while decorating, under the spot once it is open (4 Des 2026): two quiet
+ * boxes, a gold tick for each thing to do and a muted rose cross for each thing to avoid.
+ */
+function GuideBlock({ guide }: { guide: TreeGuide }) {
+  const columns = [
+    { key: "do", title: "Do's", items: guide.dos, Icon: Check },
+    { key: "dont", title: "Don'ts", items: guide.donts, Icon: X },
+  ].filter(column => column.items.length);
+  return <section className={css.guide} aria-labelledby="pohon-guide">
+    <h2 id="pohon-guide" className={css.guideTitle}>Panduan mendekor</h2>
+    {columns.map(({ key, title, items, Icon }) => <div key={key} className={css.guideBox} data-tone={key}>
+      <h3>{title}</h3>
+      <ul>{items.map((item, index) => <li key={index}><Icon aria-hidden />{item}</li>)}</ul>
+    </div>)}
+  </section>;
 }
 
 /** A string of warm lights across the top of the page, glowing softly (no blinking colours). */

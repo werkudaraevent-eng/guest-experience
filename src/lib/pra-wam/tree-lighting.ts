@@ -25,6 +25,8 @@ export const PLATES: Plate[] = [
   { cookie: "lonceng", name: "Lonceng", color: "#b38b3f", colorName: "emas", ink: "#1d1407" },
   { cookie: "kaus", name: "Kaus Kaki", color: "#5c3b70", colorName: "ungu plum", ink: "#f6ead2" },
   { cookie: "karangan", name: "Karangan Bunga", color: "#1f5c58", colorName: "hijau cemara", ink: "#f6ead2" },
+  // The ninth, for Ruang BOD (4 Des 2026): the star, in olive so it sits apart from the pines.
+  { cookie: "bintang", name: "Bintang", color: "#62702f", colorName: "zaitun", ink: "#f6ead2" },
 ];
 export const MAX_SPOTS = PLATES.length;
 
@@ -206,7 +208,30 @@ export function asTreeDemo(value: unknown): TreeDemo | null {
 
 /** The panitia's setup: the sessions that open the wheel, the spots, who is left out, and whether the spots are open. */
 /** `showCount`: the TV shows "6 dari 10 sudah memutar" on each symbol before the announcement (no names). */
-export type TreeSetup = { sessionIds: string[]; spots: Spot[]; rules: DrawRules; showCount: boolean; revealed: boolean; revealedAt: string | null };
+export type TreeSetup = { sessionIds: string[]; spots: Spot[]; rules: DrawRules; guide: TreeGuide; showCount: boolean; revealed: boolean; revealedAt: string | null };
+/**
+ * What to do and avoid while decorating (4 Des 2026), shown on the phone once the spots are open.
+ * The panitia's own list is the default; they can edit it in Pengaturan.
+ */
+export type TreeGuide = { dos: string[]; donts: string[] };
+export const DEFAULT_GUIDE: TreeGuide = {
+  dos: [
+    "Menggunakan kabel tis dan double tip untuk merekatkan hiasan.",
+    "Menggunakan kursi yang proper dan aman jika diperlukan.",
+    "Membuang sampah pada tempatnya.",
+    "Menjaga kebersihan dan kerapihan setelah mendekor.",
+    "Berhati-hati dalam mendekor di dekat area kelistrikan.",
+    "Menggunakan pakaian yang nyaman untuk mendekorasi.",
+  ],
+  donts: [
+    "Menggunakan area meja kantor untuk dihias.",
+    "Menggunakan paku, lem, dan staples untuk merekatkan hiasan.",
+    "Mewarnai area kantor yang akan dihias, menggunakan spidol ataupun pewarna lain.",
+    "Menggunakan kursi beroda atau kursi kerja sebagai alat bantu memasang dekorasi.",
+    "Memotong ataupun menambal tempat yang akan diletakkan dekorasi.",
+    "Menggunakan alat atau dekorasi yang bersifat basah (cair, berair).",
+  ],
+};
 /**
  * The panitia's six spots (3 Des 2026), the start until the admin saves their own: capacity 10 each
  * (about 61 people take part), "Area depan Lobby yang ada pohon" at the front.
@@ -220,8 +245,11 @@ export const DEFAULT_SPOTS: Spot[] = [
   { id: "tangga-limasan", name: "Tangga & Limasan", capacity: 10, front: false },
   { id: "depan-kantor-bali", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" },
   { id: "dalam-kantor-bali", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" },
+  // 4 Des 2026: the rooms of Pak Fadli and Pak Bagus as one spot, shared evenly like the others
+  // (same capacity). Its name is a placeholder: the panitia rename it in Pengaturan.
+  { id: "ruang-bod", name: "Ruang BOD", capacity: 10, front: false },
 ];
-export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, showCount: false, revealed: false, revealedAt: null };
+export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, guide: DEFAULT_GUIDE, showCount: false, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
 /** `trial`: the demo's draw over a few chosen people (before the event); nobody else is in it. */
 export type TreeDraw = { seed: number; drawnAt: string; spotOf: Record<string, string>; trial?: boolean };
@@ -233,7 +261,7 @@ const spotSchema = z.object({
   front: z.boolean(),
   site: z.enum(["jogja", "bali"]).optional(),
 });
-/** What the panitia may save: 2 to 8 spots with distinct names, at most 5 sessions. */
+/** What the panitia may save: 2 to 9 spots with distinct names, at most 5 sessions. */
 export const treeSetupSchema = z.object({
   sessionIds: z.array(z.string().uuid("Sesi tidak dikenal.")).max(5, "Paling banyak 5 sesi."),
   spots: z.array(spotSchema).max(MAX_SPOTS, `Paling banyak ${MAX_SPOTS} lokasi.`),
@@ -243,6 +271,10 @@ export const treeSetupSchema = z.object({
     baliUnits: z.array(z.string().trim().min(1).max(20)).max(20).default(["TEE"]),
     baliIds: z.array(z.string().min(1).max(64)).max(30, "Paling banyak 30 orang tambahan di Bali.").default([]),
   }),
+  guide: z.object({
+    dos: z.array(z.string().trim().min(1).max(140, "Satu poin paling panjang 140 huruf.")).max(8, "Paling banyak 8 poin."),
+    donts: z.array(z.string().trim().min(1).max(140, "Satu poin paling panjang 140 huruf.")).max(8, "Paling banyak 8 poin."),
+  }).default(DEFAULT_GUIDE),
   showCount: z.boolean().optional(),
 }).superRefine((setup, ctx) => {
   const names = setup.spots.map(spot => spot.name.trim().toLowerCase());
@@ -257,7 +289,9 @@ export function asTreeSetup(value: unknown): TreeSetup {
   const raw = value as Record<string, unknown>;
   const parsed = treeSetupSchema.safeParse({ sessionIds: raw.sessionIds ?? [], spots: raw.spots ?? [], rules: { ...DEFAULT_RULES, ...(raw.rules ?? {}) }, showCount: raw.showCount === true });
   if (!parsed.success) return EMPTY_TREE;
-  return { ...parsed.data, showCount: raw.showCount === true, revealed: raw.revealed === true, revealedAt: typeof raw.revealedAt === "string" ? raw.revealedAt : null };
+  // A guide that cannot be read never costs the setup: it falls back to the default lines.
+  const guide = treeSetupSchema.shape.guide.safeParse(raw.guide);
+  return { ...parsed.data, guide: guide.success ? guide.data : DEFAULT_GUIDE, showCount: raw.showCount === true, revealed: raw.revealed === true, revealedAt: typeof raw.revealedAt === "string" ? raw.revealedAt : null };
 }
 
 /** A stored draw, or null. */

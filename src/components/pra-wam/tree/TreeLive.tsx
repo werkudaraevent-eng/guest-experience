@@ -31,7 +31,7 @@ const loadMine = () => praWamRequest<MyTree | null>(praWamApi.tree).then(result 
 /** The wheel page: the person's own state, asked again every few seconds until the panitia open the spots. */
 export function TreeLightingLive({ initial, backHref }: { initial: MyTree; backHref: string }) {
   const tree = usePoll<MyTree | null>(initial, loadMine, notOpen) ?? initial;
-  return <TreeLighting plates={tree.plates} mine={tree.mine} team={tree.team} revealed={tree.revealed} storageKey={`wam-pohon-${tree.drawnAt}`} backHref={backHref}
+  return <TreeLighting plates={tree.plates} mine={tree.mine} team={tree.team} guide={tree.guide} revealed={tree.revealed} storageKey={`wam-pohon-${tree.drawnAt}`} backHref={backHref}
     spun={tree.spun} onSpun={tellSpun} />;
 }
 

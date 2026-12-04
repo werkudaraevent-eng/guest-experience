@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { notFound } from "next/navigation";
 import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 import { TreeBoard, TreeLighting } from "@/components/pra-wam/tree/TreeLighting";
-import { DEFAULT_RULES, DEFAULT_SPOTS, drawSites, PLATES, sitePools, type DrawPerson, type Spot } from "@/lib/pra-wam/tree-lighting";
+import { DEFAULT_GUIDE, DEFAULT_RULES, DEFAULT_SPOTS, drawSites, PLATES, sitePools, type DrawPerson, type Spot } from "@/lib/pra-wam/tree-lighting";
 import base from "@/components/pra-wam/pra-wam.module.css";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * for light; ?kantor=bali the wheel of a made-up person at Kantor Bali (two symbols). The draw is
  * the real one (tree-lighting.ts).
  */
-// The panitia's six Yogyakarta spots and two in Bali (the same start as Admin Pra WAM).
+// The panitia's six Yogyakarta spots, two in Bali and Ruang BOD (the same start as Admin Pra WAM).
 const SPOTS: Spot[] = DEFAULT_SPOTS;
 const BALI = ["Komang", "Putu", "Ketut", "Made", "Wayan", "Nyoman"];
 const NAMES = ["Rani", "Bima", "Dewi", "Fajar", "Sari", "Tono", "Lina", "Agus", "Maya", "Rudi", "Nita", "Hadi", "Wulan", "Eko", "Putri", "Yoga", "Intan", "Dimas", "Ayu", "Bayu", "Citra", "Gilang", "Rina", "Joko", "Tari", "Andi", "Vina", "Reza", "Mega", "Fikri", "Laras", "Ilham", "Dina", "Rizky", "Sinta", "Galih", "Nadia", "Hendra", "Okta", "Bagas"];
@@ -57,7 +57,7 @@ export default async function DevTreeLightingPage({ searchParams }: { searchPara
   </div></div>;
   // The session's own page: full screen, no app menus, a back button to Beranda.
   return <div data-wam-look="natal" data-wam-theme={theme}><div className={base.app}>
-    <TreeLighting plates={own.map(({ index }) => plates[index])} mine={mine} team={team} revealed={!!query.buka} storageKey={`dev-pohon-${query.kantor ?? "jogja"}-${query.buka ? "buka" : "awal"}`} backHref="#" />
+    <TreeLighting plates={own.map(({ index }) => plates[index])} mine={mine} team={team} guide={DEFAULT_GUIDE} revealed={!!query.buka} storageKey={`dev-pohon-${query.kantor ?? "jogja"}-${query.buka ? "buka" : "awal"}`} backHref="#" />
     <Snowfall apples />
   </div></div>;
 }

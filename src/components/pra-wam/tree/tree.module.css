@@ -65,10 +65,23 @@
 .result { width: 100%; animation: rise .6s cubic-bezier(.22, .61, .36, 1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 .wait { margin: 0; font: 400 15px/22px var(--pw-body); color: var(--pw-muted); }
-.spot { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--plate) 22%, var(--xmas-paper)); border: 1px solid rgba(201, 162, 90, .25); color: var(--pw-text); }
-.spot svg { flex: none; width: 24px; height: 24px; color: var(--tree-gold-hi); }
-.spot span { display: grid; font: 500 13px/18px var(--pw-body); color: var(--pw-muted); }
-.spot strong { font: 700 20px/26px var(--pw-display); color: var(--pw-text); }
+/* The spot, once open: the place as the one big line of the card, centred under a small pin. */
+.spot { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 18px 16px 20px; border-radius: 16px; background: color-mix(in srgb, var(--plate) 24%, var(--xmas-paper)); border: 1px solid rgba(201, 162, 90, .3); color: var(--pw-text); text-align: center; }
+.spotPin { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 4px; border-radius: 50%; border: 1px solid rgba(201, 162, 90, .45); background: rgba(0, 0, 0, .18); color: var(--tree-gold-hi); }
+.spotPin svg { width: 18px; height: 18px; }
+.spot small { font: 600 13px/18px var(--pw-body); color: var(--tree-gold-hi); letter-spacing: .02em; }
+.spot strong { font: 700 24px/30px var(--pw-display); color: var(--pw-text); overflow-wrap: anywhere; }
+/* Do & don't: two calm boxes, one for each side, a hairline of gold or rose along the left. */
+.guide { display: grid; gap: 10px; margin-top: 4px; }
+.guideTitle { margin: 0; font: 600 15px/20px var(--pw-body); color: var(--pw-text); }
+.guideBox { display: grid; gap: 8px; padding: 14px 16px 16px; border-radius: 14px; border: 1px solid rgba(201, 162, 90, .22); border-left: 3px solid var(--tree-gold); background: rgba(0, 0, 0, .16); }
+.guideBox[data-tone="dont"] { border-left-color: #c47a7a; }
+.guideBox h3 { margin: 0; font: 700 14px/20px var(--pw-body); letter-spacing: .02em; color: var(--tree-gold-hi); }
+.guideBox[data-tone="dont"] h3 { color: #e3a3a3; }
+.guideBox ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.guideBox li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; align-items: start; font: 400 14px/21px var(--pw-body); color: var(--pw-text); }
+.guideBox li svg { width: 16px; height: 16px; margin-top: 2.5px; color: var(--tree-gold-hi); }
+.guideBox[data-tone="dont"] li svg { color: #e3a3a3; }
 .teamTitle { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font: 600 15px/20px var(--pw-body); color: var(--pw-text); }
 .teamTitle svg { width: 18px; height: 18px; color: var(--pw-muted); }
 .team { --u: 4px; --card: 56px; display: flex; flex-wrap: wrap; gap: 14px 12px; padding-top: 10px; }

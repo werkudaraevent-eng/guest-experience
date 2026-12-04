@@ -5,7 +5,7 @@ import { callName } from "@/lib/pra-wam/call-name";
 import { photoPath } from "@/lib/pra-wam/photo";
 import {
   asTreeDemo, asTreeDraw, asTreeSetup, drawSites, EMPTY_TREE, siteOf, sitePools, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
-  type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeSetup,
+  type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeGuide, type TreeSetup,
 } from "@/lib/pra-wam/tree-lighting";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
@@ -166,10 +166,10 @@ export async function treeAdminState(): Promise<TreeAdminState> {
 }
 
 /** The panitia's setup (already checked by treeSetupSchema); whether the spots are open is kept. */
-export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots" | "rules"> & { showCount?: boolean }): Promise<void> {
+export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots" | "rules"> & { guide?: TreeGuide; showCount?: boolean }): Promise<void> {
   const { setup, demo } = await readTree();
   if (demo) throw demoRunning();
-  await write(TREE_SETUP_KEY, { ...input, showCount: input.showCount ?? setup.showCount, revealed: setup.revealed, revealedAt: setup.revealedAt });
+  await write(TREE_SETUP_KEY, { ...input, guide: input.guide ?? setup.guide, showCount: input.showCount ?? setup.showCount, revealed: setup.revealed, revealedAt: setup.revealedAt });
 }
 
 /** A new draw over everyone taking part now; the spots close again until the panitia open them. */
@@ -263,7 +263,8 @@ export type TreePlateView = { plate: Plate; spot: string | null };
 /** `key`: a short stable key (not the id) so the TV keeps each avatar in place between refreshes. */
 export type TreeMemberView = { name: string; image: string | null; key?: string };
 /** `spun`: this person already spun the wheel for this draw (on any device): the wheel rests on their symbol. */
-export type MyTree = { plates: TreePlateView[]; mine: number; revealed: boolean; team: TreeMemberView[]; drawnAt: string; spun: boolean };
+/** `guide`: what to do and avoid while decorating, sent once the spots are open (null before). */
+export type MyTree = { plates: TreePlateView[]; mine: number; revealed: boolean; team: TreeMemberView[]; guide: TreeGuide | null; drawnAt: string; spun: boolean };
 
 /** The plates in order (the spots' symbols), with the spot names only once open. */
 const platesOf = (setup: TreeSetup) => setup.spots.map((spot, index) => ({ plate: PLATES[index], spot: setup.revealed ? spot.name : null }));
@@ -291,7 +292,7 @@ export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null>
       .map(person => ({ name: person.name, image: person.photo ?? person.figure })).sort((a, b) => a.name.localeCompare(b.name, "id"));
   }
   const spun = (await spinners(draw)).has(member.id);
-  return { plates, mine, revealed: setup.revealed, team, drawnAt: draw.drawnAt, spun };
+  return { plates, mine, revealed: setup.revealed, team, guide: setup.revealed ? setup.guide : null, drawnAt: draw.drawnAt, spun };
 }
 
 /** Records that this person spun the wheel (once per draw); later spins change nothing. */

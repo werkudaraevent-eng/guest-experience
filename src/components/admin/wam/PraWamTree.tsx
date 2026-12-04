@@ -14,14 +14,17 @@ import type { TreeAdminState } from "@/lib/server/pra-wam/tree-lighting";
 import css from "./tree-admin.module.css";
 
 type Message = { tone: "success" | "error"; text: string } | null;
-type Draft = Pick<TreeSetup, "sessionIds" | "spots" | "rules">;
+type Draft = Pick<TreeSetup, "sessionIds" | "spots" | "rules" | "guide">;
 const when = (iso: string | null) => iso ? new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso)) : "Belum ada jam";
-const draftOf = (setup: TreeSetup): Draft => ({ sessionIds: setup.sessionIds, spots: setup.spots, rules: setup.rules });
+const draftOf = (setup: TreeSetup): Draft => ({ sessionIds: setup.sessionIds, spots: setup.spots, rules: setup.rules, guide: setup.guide });
+/** One point a line in the box; blank lines (and spaces around a point) go when saving. */
+const lines = (text: string) => text.split("\n");
+const cleaned = (draft: Draft): Draft => ({ ...draft, guide: { dos: draft.guide.dos.map(item => item.trim()).filter(Boolean), donts: draft.guide.donts.map(item => item.trim()).filter(Boolean) } });
 const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", karyawan: "Karyawan", ga: "GA" };
 
 /**
  * Admin Pra WAM → Christmas Tree Lighting (3 Des 2026). Pengaturan: the sessions whose card opens the
- * wheel, the decoration spots (2 to 8; each gets a symbol of the wheel; "depan" gets about two thirds
+ * wheel, the decoration spots (2 to 9; each gets a symbol of the wheel; "depan" gets about two thirds
  * men), and who is left out (categories and business units; DW and TEE to begin with). Kelompok:
  * Acak kelompok (again replaces the groups); participants spin (each spin is recorded, the table
  * counts them); then "Selesai memutar" announces: the TV shows each spot and the people who spun,
@@ -39,7 +42,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [confirm, confirmDialog] = useConfirm();
-  const changed = JSON.stringify(draft) !== JSON.stringify(draftOf(state.setup));
+  const changed = JSON.stringify(cleaned(draft)) !== JSON.stringify(draftOf(state.setup));
   const locked = !state.migrated || busy;
   const drawn = !!state.drawnAt;
   const [demoIds, setDemoIds] = useState<string[]>([]);
@@ -120,7 +123,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
         {state.demo
           ? <ConsoleButton variant="primary" icon={<RotateCcw size={18} aria-hidden />} disabled={locked} onClick={() => { void endDemo(); }}>Kembalikan</ConsoleButton>
           : <ConsoleButton icon={<FlaskConical size={18} aria-hidden />} disabled={locked || state.setup.spots.length < 2} onClick={() => setPicking(true)}>Demo</ConsoleButton>}
-        {tab === "pengaturan" && <ConsoleButton variant="primary" disabled={locked || !changed || !!state.demo} onClick={() => { void send({ method: "PUT", body: draft }); }}>{busy ? "Menyimpan…" : "Simpan"}</ConsoleButton>}
+        {tab === "pengaturan" && <ConsoleButton variant="primary" disabled={locked || !changed || !!state.demo} onClick={() => { void send({ method: "PUT", body: cleaned(draft) }); }}>{busy ? "Menyimpan…" : "Simpan"}</ConsoleButton>}
       </>} />
     {state.demo && <Notice tone="info"><strong>Demo sedang berjalan</strong> sejak {when(state.demo.startedAt)} WIB, untuk {state.demo.names.join(", ") || "orang yang dipilih"}. Peserta lain tidak melihat roda atau kartu sesinya. Selesai demo, tekan Kembalikan: semuanya kembali seperti sebelum demo.</Notice>}
     {!state.migrated && <Notice tone="warning">Christmas Tree Lighting menunggu tabel pw_settings (migrasi 202611120001).</Notice>}
@@ -168,6 +171,15 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
             <button type="button" className={css.pick} disabled={locked} onClick={() => { update(current => ({ ...current, sessionIds: [...current.sessionIds, item.id] })); setQuery(""); }}>
               <CalendarDays aria-hidden /><span><strong>{item.title}</strong><small>{when(item.startsAt)}{item.status === "draf" ? " · draf" : ""}</small></span><em>Pilih</em>
             </button></li>)}</ul>}
+        </section>
+
+        <section className={css.panel} aria-labelledby="pohon-guide">
+          <h2 id="pohon-guide" className={css.h}>Do &amp; don&apos;t</h2>
+          <p className={css.hint}>Tampil di HP peserta setelah lokasi dibuka, di bawah nama lokasinya. Satu poin per baris, paling banyak 8 poin dan 140 huruf per poin. Kosongkan kotaknya untuk menyembunyikan bagian itu.</p>
+          <label className={css.field}><span>Do (yang dilakukan)</span>
+            <textarea className="textarea" rows={6} value={draft.guide.dos.join("\n")} disabled={locked} onChange={event => update(current => ({ ...current, guide: { ...current.guide, dos: lines(event.target.value) } }))} /></label>
+          <label className={css.field}><span>Don&apos;t (yang dihindari)</span>
+            <textarea className="textarea" rows={6} value={draft.guide.donts.join("\n")} disabled={locked} onChange={event => update(current => ({ ...current, guide: { ...current.guide, donts: lines(event.target.value) } }))} /></label>
         </section>
 
         <section className={css.panel} aria-labelledby="pohon-peserta">
