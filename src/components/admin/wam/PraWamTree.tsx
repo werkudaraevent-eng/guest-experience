@@ -107,7 +107,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     await send({ method: "POST", body: { action: "kosongkan" } });
   }
   async function reveal(open: boolean) {
-    if (open && !(await confirm({ title: "Selesai memutar?", body: "TV langsung menampilkan tempat dekorasi dan orang yang sudah memutar, muncul satu per satu. HP peserta menampilkan tempat dan teman sekelompoknya.", confirmLabel: "Selesai memutar" }))) return;
+    if (open && !(await confirm({ title: "Selesai memutar?", body: "TV langsung menampilkan tempat dekorasi dan orang yang sudah memutar, muncul satu per satu. HP peserta yang belum memutar ikut melihat tempat dan teman sekelompoknya.", confirmLabel: "Selesai memutar" }))) return;
     await send({ method: "POST", body: { action: open ? "buka" : "tutup" } });
   }
 
@@ -244,7 +244,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
       <div className={css.status}>
         <div>
           <h2 id="pohon-kelompok" className={css.h}>{!drawn ? "Belum diacak" : state.setup.revealed ? "Lokasi sudah diumumkan" : `Peserta memutar roda: ${spunTotal} dari ${drawnTotal}`}</h2>
-          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak. Tekan Selesai memutar untuk mengumumkan lokasi di TV.</p>
+          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak, dan di HP-nya tempat langsung terbuka begitu roda berhenti. Tekan Selesai memutar untuk menampilkan tempat dan orangnya di TV (dan membuka tempat bagi yang belum memutar).</p>
           {drawn && <label className={css.front}><input type="checkbox" checked={state.setup.showCount} disabled={locked}
             onChange={event => { void send({ method: "POST", body: { action: event.target.checked ? "hitung" : "tanpa-hitung" } }); }} />Tampilkan jumlah yang sudah memutar di TV (tanpa nama)</label>}
         </div>

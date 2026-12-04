@@ -267,16 +267,16 @@ export type TreePlateView = { plate: Plate; spot: string | null };
 /** `key`: a short stable key (not the id) so the TV keeps each avatar in place between refreshes. */
 export type TreeMemberView = { name: string; image: string | null; key?: string };
 /** `spun`: this person already spun the wheel for this draw (on any device): the wheel rests on their symbol. */
-/** `guide`: what to do and avoid while decorating, sent once the spots are open (null before). */
+/** `revealed`: the spot is open for this person (they spun, or the panitia opened the spots). `guide`: what to do and avoid while decorating, sent with it (null before). */
 export type MyTree = { plates: TreePlateView[]; mine: number; revealed: boolean; team: TreeMemberView[]; guide: TreeGuide | null; drawnAt: string; spun: boolean };
 
-/** The plates in order (the spots' symbols), with the spot names only once open. */
-const platesOf = (setup: TreeSetup) => setup.spots.map((spot, index) => ({ plate: PLATES[index], spot: setup.revealed ? spot.name : null }));
+/** The plates in order (the spots' symbols), with the spot names only once open (for this person: the panitia opened them, or they spun). */
+const platesOf = (setup: TreeSetup, open = setup.revealed) => setup.spots.map((spot, index) => ({ plate: PLATES[index], spot: open ? spot.name : null }));
 
 /** The plates a person's wheel holds: only their own office's spots (Bali people spin over the Bali ones). */
-const sitePlates = (setup: TreeSetup, spotId: string) => {
+const sitePlates = (setup: TreeSetup, spotId: string, open: boolean) => {
   const site = siteOf(setup.spots.find(spot => spot.id === spotId) ?? {});
-  const all = platesOf(setup);
+  const all = platesOf(setup, open);
   const ids = setup.spots.map((spot, index) => ({ spot, index })).filter(({ spot }) => siteOf(spot) === site);
   return { plates: ids.map(({ index }) => all[index]), mine: ids.findIndex(({ spot }) => spot.id === spotId) };
 };
@@ -286,17 +286,19 @@ export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null>
   const { setup, draw } = await readTree();
   const spotId = draw?.spotOf[member.id];
   if (!draw || !spotId) return null;
-  const { plates, mine } = sitePlates(setup, spotId);
+  // Whoever has spun sees their spot, group and the do and don't at once (4 Des 2026); the TV still waits for the panitia.
+  const spun = (await spinners(draw)).has(member.id);
+  const open = setup.revealed || spun;
+  const { plates, mine } = sitePlates(setup, spotId, open);
   if (mine < 0) return null;
   let team: TreeMemberView[] = [];
-  if (setup.revealed) {
+  if (open) {
     const everyone = new Map((await people()).map(person => [person.id, person]));
     team = Object.entries(draw.spotOf).filter(([id, spot]) => spot === spotId && id !== member.id)
       .map(([id]) => everyone.get(id)).filter((person): person is TreePerson => !!person)
       .map(person => ({ name: person.name, image: person.photo ?? person.figure })).sort((a, b) => a.name.localeCompare(b.name, "id"));
   }
-  const spun = (await spinners(draw)).has(member.id);
-  return { plates, mine, revealed: setup.revealed, team, guide: setup.revealed ? setup.guide : null, drawnAt: draw.drawnAt, spun };
+  return { plates, mine, revealed: open, team, guide: open ? setup.guide : null, drawnAt: draw.drawnAt, spun };
 }
 
 /** Records that this person spun the wheel (once per draw); later spins change nothing. */

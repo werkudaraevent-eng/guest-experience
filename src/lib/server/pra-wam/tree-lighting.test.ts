@@ -114,6 +114,25 @@ describe("Christmas Tree Lighting (server)", () => {
     expect(after.plates[0].spot).toBe("Lobi depan");
   });
 
+  it("opens a person's spot, group and do and don't as soon as they spun, while the TV still waits", async () => {
+    await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
+    await server.drawTree();
+    const me = { id: person(0, "L").id }, other = { id: person(1, "L").id };
+    expect(await server.myTree(me)).toMatchObject({ revealed: false, spun: false, team: [], guide: null });
+    await server.recordSpin(me);
+    const mine = (await server.myTree(me))!;
+    expect(mine).toMatchObject({ revealed: true, spun: true });
+    expect(mine.plates[mine.mine].spot).toMatch(/Lobi depan|Pantry/);
+    expect(mine.team).toHaveLength(5);
+    expect(mine.guide!.dos.length).toBeGreaterThan(0);
+    // Someone who has not spun yet sees nothing of it, and the TV is still closed.
+    expect(await server.myTree(other)).toMatchObject({ revealed: false, team: [], guide: null });
+    expect((await server.myTree(other))!.plates.every(item => item.spot === null)).toBe(true);
+    const tv = await server.treeBoard(id => `/foto/${id}`);
+    expect(tv.revealed).toBe(false);
+    expect(tv.plates.every(item => item.spot === null && item.members.length === 0)).toBe(true);
+  });
+
   it("records a spin once per draw, counts it for the TV when asked, and forgets it after a new draw", async () => {
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();

@@ -127,7 +127,7 @@ export function TreeLighting({ plates, mine, team, guide = null, revealed, stora
             <p className={css.teamTitle}><UsersRound aria-hidden />Teman sekelompok ({team.length})</p>
             <div className={css.team}>{team.map((member, index) => <XmasAvatar key={member.key ?? `${member.name}-${index}`} name={member.name} image={member.image} />)}</div>
           </>
-          : <p className={css.wait}>Tempat dekorasi diumumkan panitia setelah semua selesai memutar. Sambil menunggu, cari teman yang juga dapat {result.plate.name}.</p>}
+          : <p className={css.wait}>Tempat dekorasimu sedang dibuka. Kalau belum muncul, tutup lalu buka lagi halaman ini. Sambil menunggu, cari teman yang juga dapat {result.plate.name}.</p>}
       </div>
     </section>}
     </div>
