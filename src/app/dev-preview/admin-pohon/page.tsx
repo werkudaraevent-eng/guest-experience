@@ -7,7 +7,7 @@ import admin from "@/components/admin/admin.module.css";
 export const dynamic = "force-dynamic";
 
 /* Layout check for Admin Pra WAM → Christmas Tree Lighting with made-up data, without signing in (?acak=1 after a draw, ?demo=1 during a demo of 3 people). Buttons call the real API, which refuses without a session. */
-export default async function DevTreeAdminPage({ searchParams }: { searchParams: Promise<{ acak?: string; demo?: string }> }) {
+export default async function DevTreeAdminPage({ searchParams }: { searchParams: Promise<{ acak?: string; demo?: string; lebih?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const query = await searchParams;
   const trial = !!query.demo, drawn = !!query.acak || trial;
@@ -24,7 +24,7 @@ export default async function DevTreeAdminPage({ searchParams }: { searchParams:
     <PraWamTree initial={{
       setup: { sessionIds: ["00000000-0000-4000-8000-000000000601"], spots, rules: { ...DEFAULT_RULES, baliIds: ["s3"] }, guide: DEFAULT_GUIDE, showCount: false, revealed: false, revealedAt: null },
       migrated: true, drawnAt: drawn ? "2026-12-03T09:00:00Z" : null,
-      pool: { total: 38, men: 19, women: 19, unknown: 0, excluded: 6 },
+      pool: { total: query.lebih ? 44 : 52, men: 26, women: 26, unknown: 0, excluded: 6 },
       stats: drawn ? spots.map((spot, index) => ({ spotId: spot.id, size: sizes[index][0], men: sizes[index][1], women: sizes[index][2], unknown: 0, spun: trial ? 0 : Math.round(sizes[index][0] * 0.7) })) : [],
       bali: { total: 6, names: ["Komang Contoh", "Made Contoh", "Nyoman Contoh", "Putu Contoh", "Ketut Contoh", "Wayan Contoh"], spots: 2 },
       staff: ["Agus Contoh", "Bima Contoh", "Dewi Contoh", "Ketut Contoh", "Maya Contoh", "Rani Contoh"].map((name, index) => ({ id: `s${index}`, name, unit: index === 3 ? "" : "WNS" })),

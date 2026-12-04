@@ -4,7 +4,7 @@ import { createHash, randomInt } from "node:crypto";
 import { callName } from "@/lib/pra-wam/call-name";
 import { photoPath } from "@/lib/pra-wam/photo";
 import {
-  asTreeDemo, asTreeDraw, asTreeSetup, drawSites, EMPTY_TREE, siteOf, sitePools, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
+  asTreeDemo, asTreeDraw, asTreeSetup, drawSites, EMPTY_TREE, quotaProblems, siteOf, sitePools, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
   type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeGuide, type TreeSetup,
 } from "@/lib/pra-wam/tree-lighting";
 import { ServiceError } from "../config";
@@ -169,6 +169,10 @@ export async function treeAdminState(): Promise<TreeAdminState> {
 export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots" | "rules"> & { guide?: TreeGuide; showCount?: boolean }): Promise<void> {
   const { setup, demo } = await readTree();
   if (demo) throw demoRunning();
+  // The capacity of an office's spots may not be more than the people taking part there.
+  const pools = sitePools(await people(), input.rules);
+  const problems = quotaProblems(input.spots, { jogja: pools.jogja.length, bali: pools.bali.length });
+  if (problems.length) throw new ServiceError(400, problems.join(" "));
   await write(TREE_SETUP_KEY, { ...input, guide: input.guide ?? setup.guide, showCount: input.showCount ?? setup.showCount, revealed: setup.revealed, revealedAt: setup.revealedAt });
 }
 

@@ -8,7 +8,7 @@ import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { Sheet } from "@/components/admin/shared/Sheet";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { Cookie } from "@/components/pra-wam/tree/Cookie";
-import { MAX_SPOTS, PLATES, siteOf, spotId, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
+import { MAX_SPOTS, PLATES, quotaOf, quotaProblems, SITE_NAME, siteOf, splitEvenly, spotId, type Site, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
 import { praWamTreeApi, praWamTreeTvPath, wamAdminPath } from "@/lib/routes";
 import type { TreeAdminState } from "@/lib/server/pra-wam/tree-lighting";
 import css from "./tree-admin.module.css";
@@ -66,6 +66,15 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
 
   const update = (change: (current: Draft) => Draft) => { setDraft(current => change(current)); setMessage(null); };
   const setSpot = (index: number, patch: Partial<Spot>) => update(current => ({ ...current, spots: current.spots.map((spot, at) => at === index ? { ...spot, ...patch } : spot) }));
+  // Each office's spots against the people taking part there (saved rules; the server checks again on Simpan).
+  const totals: Record<Site, number> = { jogja: state.pool.total, bali: state.bali.total };
+  const problems = quotaProblems(draft.spots, totals);
+  const spread = (site: Site) => update(current => {
+    const at = current.spots.flatMap((spot, index) => siteOf(spot) === site ? [index] : []);
+    const sizes = splitEvenly(totals[site], at.length);
+    return { ...current, spots: current.spots.map((spot, index) => at.includes(index) ? { ...spot, capacity: sizes[at.indexOf(index)] } : spot) };
+  });
+  const addSpot = (site: Site) => update(current => ({ ...current, spots: [...current.spots, { id: spotId(`lokasi ${current.spots.length + 1}`, current.spots.map(spot => spot.id)), name: "", capacity: Math.max(1, Math.min(10, quotaOf(current.spots, site, totals[site]).left)), ...(site === "bali" ? { site } : {}) }] }));
   const toggle = (list: string[], value: string) => list.includes(value) ? list.filter(item => item !== value) : [...list, value];
 
   async function send(init: { method: string; body: unknown }) {
@@ -122,7 +131,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
         {state.demo
           ? <ConsoleButton variant="primary" icon={<RotateCcw size={18} aria-hidden />} disabled={locked} onClick={() => { void endDemo(); }}>Kembalikan</ConsoleButton>
           : <ConsoleButton icon={<FlaskConical size={18} aria-hidden />} disabled={locked || state.setup.spots.length < 2} onClick={() => setPicking(true)}>Demo</ConsoleButton>}
-        {tab === "pengaturan" && <ConsoleButton variant="primary" disabled={locked || !changed || !!state.demo} onClick={() => { void send({ method: "PUT", body: cleaned(draft) }); }}>{busy ? "Menyimpan…" : "Simpan"}</ConsoleButton>}
+        {tab === "pengaturan" && <ConsoleButton variant="primary" disabled={locked || !changed || !!state.demo || problems.length > 0} onClick={() => { void send({ method: "PUT", body: cleaned(draft) }); }}>{busy ? "Menyimpan…" : "Simpan"}</ConsoleButton>}
       </>} />
     {state.demo && <Notice tone="info"><strong>Demo sedang berjalan</strong> sejak {when(state.demo.startedAt)} WIB, untuk {state.demo.names.join(", ") || "orang yang dipilih"}. Peserta lain tidak melihat roda atau kartu sesinya. Selesai demo, tekan Kembalikan: semuanya kembali seperti sebelum demo.</Notice>}
     {!state.migrated && <Notice tone="warning">Christmas Tree Lighting menunggu tabel pw_settings (migrasi 202611120001).</Notice>}
@@ -138,19 +147,32 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     {tab === "pengaturan" && <fieldset className={`${css.grid} ${css.plain}`} disabled={!!state.demo}>
       <section className={css.panel} aria-labelledby="pohon-lokasi">
         <h2 id="pohon-lokasi" className={css.h}>Lokasi dekorasi <span className={css.count}>{draft.spots.length}/{MAX_SPOTS}</span></h2>
-        <p className={css.hint}>Tiap lokasi dapat satu simbol di roda; kapasitas menentukan besar kelompoknya. Orang Kantor Bali hanya diacak ke lokasi Bali.</p>
-        <div className={css.spotHead} aria-hidden><span /><span>Nama lokasi</span><span>Kapasitas</span><span>Kantor</span><span /></div>
-        <ul className={css.spots}>{draft.spots.map((spot, index) => <li key={spot.id}>
-          <span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }} title={PLATES[index].name}><Cookie kind={PLATES[index].cookie} size={30} /></span>
-          <label className={css.field}><span className={css.mobileLabel}>Nama lokasi</span><input className="input" value={spot.name} placeholder="Nama lokasi" aria-label={`Nama lokasi, simbol ${PLATES[index].name}`} disabled={locked} onChange={event => setSpot(index, { name: event.target.value })} /></label>
-          <label className={css.small}><span className={css.mobileLabel}>Kapasitas</span><input className="input" type="number" min={1} max={200} value={spot.capacity || ""} aria-label={`Kapasitas ${spot.name || "lokasi"}`} disabled={locked} onChange={event => setSpot(index, { capacity: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
-          <label className={css.small}><span className={css.mobileLabel}>Kantor</span><select className="input" value={siteOf(spot)} aria-label={`Kantor ${spot.name || "lokasi"}`} disabled={locked}
-            onChange={event => setSpot(index, event.target.value === "bali" ? { site: "bali" } : { site: undefined })}>
-            <option value="jogja">Yogyakarta</option><option value="bali">Bali</option></select></label>
-          <button type="button" className={css.trash} disabled={locked} aria-label={`Hapus ${spot.name || "lokasi"}`} title="Hapus lokasi" onClick={() => update(current => ({ ...current, spots: current.spots.filter((_, at) => at !== index) }))}><Trash2 size={18} aria-hidden /></button>
-        </li>)}</ul>
-        <button type="button" className={css.add} disabled={locked || draft.spots.length >= MAX_SPOTS}
-          onClick={() => update(current => ({ ...current, spots: [...current.spots, { id: spotId(`lokasi ${current.spots.length + 1}`, current.spots.map(spot => spot.id)), name: "", capacity: 6 }] }))}><Plus aria-hidden />Tambah lokasi</button>
+        <p className={css.hint}>Tiap lokasi dapat satu simbol di roda. Kapasitas boleh kurang dari jumlah peserta (sisanya ikut dibagi sesuai kapasitas), tapi tidak boleh lebih. Orang Kantor Bali hanya diacak ke lokasi Bali.</p>
+        {(["jogja", "bali"] as Site[]).map(site => {
+          const group = draft.spots.map((spot, index) => ({ spot, index })).filter(({ spot }) => siteOf(spot) === site);
+          const quota = quotaOf(draft.spots, site, totals[site]);
+          return <div key={site} className={css.group} aria-label={`Lokasi ${SITE_NAME[site]}`} role="group">
+            <div className={css.groupHead}>
+              <h3 className={css.groupTitle}>{SITE_NAME[site]} <span>{totals[site]} peserta</span></h3>
+              <ConsoleButton disabled={locked || !group.length || !totals[site]} onClick={() => spread(site)}>Bagi rata</ConsoleButton>
+            </div>
+            <p className={`${css.quota} ${quota.left < 0 ? css.over : ""}`} role={quota.left < 0 ? "alert" : undefined}>
+              {!totals[site] ? "Belum ada peserta di kantor ini."
+                : quota.left < 0 ? `Kapasitas ${quota.used} melebihi ${totals[site]} peserta. Kurangi ${-quota.left}.`
+                : `Kapasitas terpakai ${quota.used} dari ${totals[site]}, sisa ${quota.left}.`}
+            </p>
+            {group.length > 0 && <>
+              <div className={css.spotHead} aria-hidden><span /><span>Nama lokasi</span><span>Kapasitas</span><span /></div>
+              <ul className={css.spots}>{group.map(({ spot, index }) => <li key={spot.id}>
+                <span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }} title={PLATES[index].name}><Cookie kind={PLATES[index].cookie} size={30} /></span>
+                <label className={css.field}><span className={css.mobileLabel}>Nama lokasi</span><input className="input" value={spot.name} placeholder="Nama lokasi" aria-label={`Nama lokasi, simbol ${PLATES[index].name}`} disabled={locked} onChange={event => setSpot(index, { name: event.target.value })} /></label>
+                <label className={css.small}><span className={css.mobileLabel}>Kapasitas</span><input className="input" type="number" min={1} max={200} value={spot.capacity || ""} aria-label={`Kapasitas ${spot.name || "lokasi"}`} disabled={locked} onChange={event => setSpot(index, { capacity: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
+                <button type="button" className={css.trash} disabled={locked} aria-label={`Hapus ${spot.name || "lokasi"}`} title="Hapus lokasi" onClick={() => update(current => ({ ...current, spots: current.spots.filter((_, at) => at !== index) }))}><Trash2 size={18} aria-hidden /></button>
+              </li>)}</ul>
+            </>}
+            <button type="button" className={css.add} disabled={locked || draft.spots.length >= MAX_SPOTS} onClick={() => addSpot(site)}><Plus aria-hidden />Tambah lokasi {SITE_NAME[site]}</button>
+          </div>;
+        })}
       </section>
 
       <div className="stack">
@@ -198,8 +220,8 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
         <section className={css.panel} aria-labelledby="pohon-bali">
           <h2 id="pohon-bali" className={css.h}>Kantor Bali</h2>
           <p className={css.summary}><strong>{state.bali.total} orang</strong>{state.bali.names.length ? `: ${state.bali.names.join(", ")}` : ""}</p>
-          <p className={css.hint}>Orang di business unit yang dicentang, termasuk DW, ditambah nama di bawah. Mereka hanya diacak ke lokasi Kantor Bali, tanpa aturan depan. Jumlah di atas mengikuti pengaturan yang sudah disimpan.</p>
-          {baliSpots === 0 && (draft.rules.baliUnits.length > 0 || draft.rules.baliIds.length > 0) && <Notice tone="warning">Belum ada lokasi Kantor Bali, jadi orang Kantor Bali tidak ikut diacak. Pilih Bali di kolom Kantor pada lokasinya.</Notice>}
+          <p className={css.hint}>Orang di business unit yang dicentang, termasuk DW, ditambah nama di bawah. Mereka hanya diacak ke lokasi Kantor Bali. Jumlah di atas mengikuti pengaturan yang sudah disimpan.</p>
+          {baliSpots === 0 && (draft.rules.baliUnits.length > 0 || draft.rules.baliIds.length > 0) && <Notice tone="warning">Belum ada lokasi Kantor Bali, jadi orang Kantor Bali tidak ikut diacak. Tambahkan lokasi di bagian Bali.</Notice>}
           <div className={css.checks}>
             <span className={css.checkTitle}>Business unit</span>
             {state.units.map(unit => <label key={unit}><input type="checkbox" checked={draft.rules.baliUnits.includes(unit)} disabled={locked}

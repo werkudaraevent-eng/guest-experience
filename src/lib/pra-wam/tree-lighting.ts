@@ -37,6 +37,7 @@ export const MAX_SPOTS = PLATES.length;
  */
 export type Site = "jogja" | "bali";
 export const SITE_LABEL: Record<Site, string> = { jogja: "Kantor Yogyakarta", bali: "Kantor Bali" };
+export const SITE_NAME: Record<Site, string> = { jogja: "Yogyakarta", bali: "Bali" };
 export type Spot = { id: string; name: string; capacity: number; site?: Site };
 export const siteOf = (spot: Pick<Spot, "site">): Site => spot.site ?? "jogja";
 export type Gender = "L" | "P" | "";
@@ -73,6 +74,28 @@ function shuffle<T>(items: T[], next: () => number): T[] {
   const list = [...items];
   for (let i = list.length - 1; i > 0; i -= 1) { const j = Math.floor(next() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   return list;
+}
+
+/** `total` people over `count` spots as evenly as whole numbers allow; the first spots take the extra ones (61 over 6: 11, 10, 10, 10, 10, 10). */
+export function splitEvenly(total: number, count: number): number[] {
+  if (count <= 0) return [];
+  const base = Math.floor(Math.max(0, total) / count), extra = Math.max(0, total) % count;
+  return Array.from({ length: count }, (_, index) => Math.max(1, base + (index < extra ? 1 : 0)));
+}
+
+/** What an office's spots hold against the people taking part there: `left` is negative when there is too much. */
+export function quotaOf(spots: Spot[], site: Site, total: number): { used: number; left: number } {
+  const used = spots.filter(spot => siteOf(spot) === site).reduce((sum, spot) => sum + Math.max(0, spot.capacity), 0);
+  return { used, left: total - used };
+}
+
+/** The capacity over the number of people, per office (nothing to say where nobody takes part yet). */
+export function quotaProblems(spots: Spot[], totals: Record<Site, number>): string[] {
+  return (["jogja", "bali"] as Site[]).flatMap(site => {
+    if (!totals[site]) return [];
+    const { used, left } = quotaOf(spots, site, totals[site]);
+    return left < 0 ? [`Kapasitas lokasi ${SITE_NAME[site]} berjumlah ${used}, melebihi ${totals[site]} peserta. Kurangi ${-left}.`] : [];
+  });
 }
 
 /** Whole sizes that add up to `total`, in proportion to each spot's capacity (largest remainder). */

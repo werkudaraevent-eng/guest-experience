@@ -38,6 +38,12 @@ beforeEach(() => {
 });
 
 describe("Christmas Tree Lighting (server)", () => {
+  it("refuses a setup whose capacity is more than the people taking part", async () => {
+    const rules = { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] };
+    await expect(server.saveTreeSetup({ sessionIds: [], spots: [{ ...spots[0], capacity: 8 }, spots[1]], rules })).rejects.toThrow(/Kapasitas lokasi Yogyakarta berjumlah 14, melebihi 12 peserta\. Kurangi 2\./);
+    await server.saveTreeSetup({ sessionIds: [], spots: [{ ...spots[0], capacity: 5 }, spots[1]], rules });
+  });
+
   it("counts who takes part, leaving out DW and TEE", async () => {
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     const state = await server.treeAdminState();
@@ -191,9 +197,9 @@ describe("Christmas Tree Lighting (server)", () => {
 
   it("keeps Kantor Bali (Takshaka, DW too, plus anyone added) on the Bali spots only, every draw", async () => {
     fake.employees.push(person(32, "L", { category: "dw", business_unit: "TEE" }));
-    const bali = [{ id: "depan-bali", name: "Depan Kantor Bali", capacity: 3, site: "bali" as const }, { id: "dalam-bali", name: "Dalam Kantor Bali", capacity: 3, site: "bali" as const }];
+    const bali = [{ id: "depan-bali", name: "Depan Kantor Bali", capacity: 2, site: "bali" as const }, { id: "dalam-bali", name: "Dalam Kantor Bali", capacity: 1, site: "bali" as const }];
     const added = person(5, "L").id;
-    await server.saveTreeSetup({ sessionIds: [], spots: [...spots, ...bali], rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [added] } });
+    await server.saveTreeSetup({ sessionIds: [], spots: [spots[0], { ...spots[1], capacity: 5 }, ...bali], rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [added] } });
     const state = await server.treeAdminState();
     expect([state.bali.total, state.bali.spots, state.pool.total, state.pool.excluded]).toEqual([3, 2, 11, 1]);
     const inBali = [person(31, "P").id, person(32, "L").id, added];

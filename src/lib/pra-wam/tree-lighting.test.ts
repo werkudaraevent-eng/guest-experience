@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_GUIDE, DEFAULT_RULES, DEFAULT_SPOTS, fitCards, MAX_SPOTS, PLATES, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
+import { asTreeSetup, boardCardSize, drawGroups, drawSites, sitePools, DEFAULT_GUIDE, DEFAULT_RULES, DEFAULT_SPOTS, fitCards, MAX_SPOTS, PLATES, quotaOf, quotaProblems, splitEvenly, spotId, treeSetupSchema, drawPool, spotSizes, stopAngle, type DrawPerson, type Spot } from "./tree-lighting";
 
 /* Christmas Tree Lighting's draw (made-up people). */
 const people = (men: number, women: number, unknown = 0): DrawPerson[] => [
@@ -138,5 +138,30 @@ describe("Christmas Tree Lighting: two offices", () => {
       for (const [id, spot] of Object.entries(spotOf)) expect(["depan", "dalam"].includes(spot)).toBe(id.startsWith("b"));
       expect(Object.values(spotOf).filter(spot => spot === "depan")).toHaveLength(3);
     }
+  });
+});
+
+describe("Christmas Tree Lighting: capacity against the people (4 Des 2026)", () => {
+  const set: Spot[] = [{ id: "a", name: "A", capacity: 10 }, { id: "b", name: "B", capacity: 10 }, { id: "c", name: "C", capacity: 3, site: "bali" }, { id: "d", name: "D", capacity: 3, site: "bali" }];
+
+  it("splits evenly, the first spots taking the extra ones, never under 1", () => {
+    expect(splitEvenly(61, 6)).toEqual([11, 10, 10, 10, 10, 10]);
+    expect(splitEvenly(5, 2)).toEqual([3, 2]);
+    expect(splitEvenly(2, 3)).toEqual([1, 1, 1]);
+    expect(splitEvenly(10, 0)).toEqual([]);
+  });
+
+  it("tells what is left of an office's quota, negative when over", () => {
+    expect(quotaOf(set, "jogja", 25)).toEqual({ used: 20, left: 5 });
+    expect(quotaOf(set, "bali", 5)).toEqual({ used: 6, left: -1 });
+  });
+
+  it("names the offices whose spots hold more than the people there, and says nothing where nobody takes part", () => {
+    expect(quotaProblems(set, { jogja: 25, bali: 6 })).toEqual([]);
+    expect(quotaProblems(set, { jogja: 18, bali: 5 })).toEqual([
+      "Kapasitas lokasi Yogyakarta berjumlah 20, melebihi 18 peserta. Kurangi 2.",
+      "Kapasitas lokasi Bali berjumlah 6, melebihi 5 peserta. Kurangi 1.",
+    ]);
+    expect(quotaProblems(set, { jogja: 0, bali: 0 })).toEqual([]);
   });
 });
