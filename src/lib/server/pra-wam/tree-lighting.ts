@@ -44,17 +44,17 @@ const readTree = cache(async (): Promise<{ setup: TreeSetup; draw: TreeDraw | nu
  */
 export const spinKey = (employeeId: string, demo = false) => `pohon_${demo ? "d" : "p"}_${createHash("sha256").update(employeeId).digest("hex").slice(0, 32)}`;
 
-/** Who in this draw has spun the wheel (a spin from an earlier draw does not count). */
-async function spinners(draw: TreeDraw | null): Promise<Set<string>> {
-  if (!draw) return new Set();
+/** Who in this draw has spun the wheel, with when (a spin from an earlier draw does not count). */
+async function spinners(draw: TreeDraw | null): Promise<Map<string, string>> {
+  if (!draw) return new Map();
   const demo = !!draw.trial;
   const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value").like("key", demo ? "pohon_d_%" : "pohon_p_%").limit(3000);
-  if (error) { if (missing(error)) return new Set(); databaseError(error); }
+  if (error) { if (missing(error)) return new Map(); databaseError(error); }
   const rows = new Map(((data ?? []) as { key: string; value: unknown }[]).filter(row => TREE_SPIN_ROW.test(row.key)).map(row => [row.key, row.value]));
-  const done = new Set<string>();
+  const done = new Map<string, string>();
   for (const id of Object.keys(draw.spotOf)) {
-    const value = rows.get(spinKey(id, demo)) as { drawnAt?: unknown } | undefined;
-    if (value && value.drawnAt === draw.drawnAt) done.add(id);
+    const value = rows.get(spinKey(id, demo)) as { drawnAt?: unknown; at?: unknown } | undefined;
+    if (value && value.drawnAt === draw.drawnAt) done.set(id, typeof value.at === "string" ? value.at : "");
   }
   return done;
 }
@@ -321,24 +321,28 @@ export type TreeBoardView = { plates: (TreePlateView & { size: number; spun: num
  */
 export async function treeBoard(photoUrl: (employeeId: string) => string): Promise<TreeBoardView> {
   const { setup, draw } = await readTree();
+  // 4 Des 2026: live. Whoever spins appears on the TV at once, in their spot's card (their spot's name opens
+  // with them); "Selesai memutar" opens the names of the spots nobody has spun yet.
   const [everyone, spun] = await Promise.all([
-    setup.revealed ? people().then(list => new Map(list.map(person => [person.id, person]))) : Promise.resolve(new Map<string, TreePerson>()),
-    setup.revealed || setup.showCount ? spinners(draw) : Promise.resolve(new Set<string>()),
+    draw ? people().then(list => new Map(list.map(person => [person.id, person]))) : Promise.resolve(new Map<string, TreePerson>()),
+    spinners(draw),
   ]);
   return {
     revealed: setup.revealed, showCount: setup.showCount,
     plates: platesOf(setup).map((item, index) => {
       const ids = Object.entries(draw?.spotOf ?? {}).filter(([, spot]) => spot === setup.spots[index].id).map(([id]) => id);
-      // The announcement shows the people who spun, by name.
-      const members = setup.revealed ? ids.filter(id => spun.has(id)).map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
-        .map(person => ({ name: person.name, image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) })).sort((a, b) => a.name.localeCompare(b.name, "id")) : [];
-      return { ...item, size: ids.length, spun: setup.revealed || setup.showCount ? ids.filter(id => spun.has(id)).length : null, members };
+      // The people who spun, in the order they spun (a new one joins at the end, so the others stay put).
+      const members = ids.filter(id => spun.has(id)).sort((a, b) => (spun.get(a) ?? "").localeCompare(spun.get(b) ?? "") || a.localeCompare(b))
+        .map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
+        .map(person => ({ name: person.name, image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) }));
+      return { ...item, spot: setup.revealed || members.length ? setup.spots[index].name : null, size: ids.length, spun: setup.revealed || setup.showCount || members.length ? ids.filter(id => spun.has(id)).length : null, members };
     }),
   };
 }
 
-/** Whether a photo may be shown on the TV: only people in the draw, once the spots are open. */
+/** Whether a photo may be shown on the TV: only people in the draw who have spun (all of them once the spots are open). */
 export async function treePhotoAllowed(employeeId: string): Promise<boolean> {
   const { setup, draw } = await readTree();
-  return setup.revealed && !!draw?.spotOf[employeeId];
+  if (!draw?.spotOf[employeeId]) return false;
+  return setup.revealed || (await spinners(draw)).has(employeeId);
 }

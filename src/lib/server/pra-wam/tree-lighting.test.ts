@@ -99,22 +99,30 @@ describe("Christmas Tree Lighting (server)", () => {
     expect([...await server.treeSessionsFor({ id: person(30, "L").id }, [session])]).toEqual([]);
   });
 
-  it("gives the TV sizes before the announcement and, after it, only the people who spun", async () => {
+  it("gives the TV sizes at first, shows each person as they spin, and opens every spot with Selesai memutar", async () => {
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     const before = await server.treeBoard(id => `/foto/${id}`);
     expect(before.plates.map(item => [item.size, item.members.length, item.spot, item.spun])).toEqual([[6, 0, null, null], [6, 0, null, null]]);
     await server.recordSpin({ id: person(0, "L").id });
+    // Live (4 Des 2026): the first spinner is on the TV at once, with their spot's name; the other spot waits.
+    const live = await server.treeBoard(id => `/foto/${id}`);
+    expect(live.revealed).toBe(false);
+    expect(live.plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(1);
+    for (const item of live.plates) expect(item.spot !== null).toBe(item.members.length > 0);
+    expect(await server.treePhotoAllowed(person(0, "L").id)).toBe(true);
+    expect(await server.treePhotoAllowed(person(10, "P").id)).toBe(false);
     await server.recordSpin({ id: person(10, "P").id });
+    expect((await server.treeBoard(id => `/foto/${id}`)).plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(2);
     await server.revealTree(true);
     const after = await server.treeBoard(id => `/foto/${id}`);
     expect(after.plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(2);
     expect(after.plates.flatMap(item => item.members.map(member => member.name)).sort()).toEqual(["Orang", "Orang"]);
     expect(after.plates.every(item => item.members.every(member => member.key && !member.key.includes("0000")))).toBe(true);
-    expect(after.plates[0].spot).toBe("Lobi depan");
+    expect(after.plates.map(item => item.spot)).toEqual(["Lobi depan", spots[1].name]);
   });
 
-  it("opens a person's spot, group and do and don't as soon as they spun, while the TV still waits", async () => {
+  it("opens a person's spot, group and do and don't as soon as they spun, and puts them on the TV, while the others wait", async () => {
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     const me = { id: person(0, "L").id }, other = { id: person(1, "L").id };
@@ -125,12 +133,13 @@ describe("Christmas Tree Lighting (server)", () => {
     expect(mine.plates[mine.mine].spot).toMatch(/Lobi depan|Pantry/);
     expect(mine.team).toHaveLength(5);
     expect(mine.guide!.dos.length).toBeGreaterThan(0);
-    // Someone who has not spun yet sees nothing of it, and the TV is still closed.
+    // Someone who has not spun yet sees nothing of it, and the TV shows only the one who spun.
     expect(await server.myTree(other)).toMatchObject({ revealed: false, team: [], guide: null });
     expect((await server.myTree(other))!.plates.every(item => item.spot === null)).toBe(true);
     const tv = await server.treeBoard(id => `/foto/${id}`);
     expect(tv.revealed).toBe(false);
-    expect(tv.plates.every(item => item.spot === null && item.members.length === 0)).toBe(true);
+    expect(tv.plates.flatMap(item => item.members)).toHaveLength(1);
+    expect(tv.plates.filter(item => item.members.length === 0).every(item => item.spot === null)).toBe(true);
   });
 
   it("records a spin once per draw, counts it for the TV when asked, and forgets it after a new draw", async () => {
@@ -148,7 +157,7 @@ describe("Christmas Tree Lighting (server)", () => {
     const counted = await server.treeBoard(id => `/foto/${id}`);
     expect(counted.showCount).toBe(true);
     expect(counted.plates.map(item => item.spun).sort()).toEqual([0, 1]);
-    expect(counted.plates.every(item => item.members.length === 0)).toBe(true);
+    expect(counted.plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(1);
     // Saving the setup keeps the switch.
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     expect((await server.treeAdminState()).setup.showCount).toBe(true);
