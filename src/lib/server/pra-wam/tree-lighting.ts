@@ -286,10 +286,11 @@ export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null>
   const { setup, draw } = await readTree();
   const spotId = draw?.spotOf[member.id];
   if (!draw || !spotId) return null;
-  // Whoever has spun sees their spot, group and the do and don't at once (4 Des 2026); the TV still waits for the panitia.
+  // Whoever has spun sees their group and the do and don't at once (4 Des 2026), but the names of the spots
+  // (the places) stay shut for everyone until the panitia press "Selesai memutar".
   const spun = (await spinners(draw)).has(member.id);
   const open = setup.revealed || spun;
-  const { plates, mine } = sitePlates(setup, spotId, open);
+  const { plates, mine } = sitePlates(setup, spotId, setup.revealed);
   if (mine < 0) return null;
   let team: TreeMemberView[] = [];
   if (open) {
@@ -321,8 +322,8 @@ export type TreeBoardView = { plates: (TreePlateView & { size: number; spun: num
  */
 export async function treeBoard(photoUrl: (employeeId: string) => string): Promise<TreeBoardView> {
   const { setup, draw } = await readTree();
-  // 4 Des 2026: live. Whoever spins appears on the TV at once, in their spot's card (their spot's name opens
-  // with them); "Selesai memutar" opens the names of the spots nobody has spun yet.
+  // 4 Des 2026: live. Whoever spins appears on the TV at once, in their symbol's card; the names of the
+  // spots (the places) open only with "Selesai memutar".
   const [everyone, spun] = await Promise.all([
     draw ? people().then(list => new Map(list.map(person => [person.id, person]))) : Promise.resolve(new Map<string, TreePerson>()),
     spinners(draw),
@@ -335,7 +336,7 @@ export async function treeBoard(photoUrl: (employeeId: string) => string): Promi
       const members = ids.filter(id => spun.has(id)).sort((a, b) => (spun.get(a) ?? "").localeCompare(spun.get(b) ?? "") || a.localeCompare(b))
         .map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
         .map(person => ({ name: person.name, image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) }));
-      return { ...item, spot: setup.revealed || members.length ? setup.spots[index].name : null, size: ids.length, spun: setup.revealed || setup.showCount || members.length ? ids.filter(id => spun.has(id)).length : null, members };
+      return { ...item, size: ids.length, spun: setup.revealed || setup.showCount || members.length ? ids.filter(id => spun.has(id)).length : null, members };
     }),
   };
 }

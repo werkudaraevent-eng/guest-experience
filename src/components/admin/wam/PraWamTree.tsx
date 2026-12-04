@@ -26,8 +26,8 @@ const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", kar
  * Admin Pra WAM → Christmas Tree Lighting (3 Des 2026). Pengaturan: the sessions whose card opens the
  * wheel, the decoration spots (2 to 9; each gets a symbol of the wheel), and who is left out (categories and business units; DW and TEE to begin with). Kelompok:
  * Acak kelompok (again replaces the groups); participants spin (each spin is recorded, the table
- * counts them); the TV and the spinner's phone show the spot and the person at once (4 Des 2026: live).
- * "Selesai memutar" opens the spots of those who have not spun yet. "Tampilkan jumlah di TV" puts
+ * counts them); the TV shows the person at once, in their symbol's card, and their phone their group (4 Des 2026: live).
+ * The names of the spots open only with "Selesai memutar". "Tampilkan jumlah di TV" puts
  * "6 dari 10 sudah memutar" on the TV as well. The TV address is /tv/{address}/treelight.
  * Demo (button at the top): choose people first, then only they are drawn (nobody else sees the
  * wheel or the card); what was there before is kept aside and Kembalikan puts it all back.
@@ -107,7 +107,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     await send({ method: "POST", body: { action: "kosongkan" } });
   }
   async function reveal(open: boolean) {
-    if (open && !(await confirm({ title: "Selesai memutar?", body: "TV menampilkan tempat dekorasi semua kelompok. HP peserta yang belum memutar ikut melihat tempat dan teman sekelompoknya.", confirmLabel: "Selesai memutar" }))) return;
+    if (open && !(await confirm({ title: "Selesai memutar?", body: "Nama tempat dekorasi dibuka di TV dan di HP semua peserta. Peserta yang belum memutar ikut melihat teman sekelompoknya.", confirmLabel: "Selesai memutar" }))) return;
     await send({ method: "POST", body: { action: open ? "buka" : "tutup" } });
   }
 
@@ -244,7 +244,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
       <div className={css.status}>
         <div>
           <h2 id="pohon-kelompok" className={css.h}>{!drawn ? "Belum diacak" : state.setup.revealed ? "Lokasi sudah diumumkan" : `Peserta memutar roda: ${spunTotal} dari ${drawnTotal}`}</h2>
-          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak. Begitu roda berhenti, tempat dan namanya langsung muncul di HP-nya dan di TV. Tekan Selesai memutar untuk membuka tempat bagi yang belum memutar.</p>
+          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak. Begitu roda berhenti, foto dan namanya langsung muncul di TV dan teman sekelompoknya di HP-nya. Nama tempat dekorasi baru dibuka setelah Selesai memutar ditekan.</p>
           {drawn && <label className={css.front}><input type="checkbox" checked={state.setup.showCount} disabled={locked}
             onChange={event => { void send({ method: "POST", body: { action: event.target.checked ? "hitung" : "tanpa-hitung" } }); }} />Tampilkan jumlah yang sudah memutar di TV</label>}
         </div>

@@ -116,13 +116,15 @@ export function TreeLighting({ plates, mine, team, guide = null, revealed, stora
         <span className={css.bandText}><small>Kamu dapat</small><strong>{result.plate.name}</strong></span>
       </Band>
       <div className={css.xmasBody}>
-        {revealed && result.spot
+        {revealed
           ? <>
-            <div className={css.spot}>
-              <span className={css.spotPin}><MapPin aria-hidden /></span>
-              <small>Tempat dekorasimu</small>
-              <strong>{result.spot}</strong>
-            </div>
+            {result.spot
+              ? <div className={css.spot}>
+                <span className={css.spotPin}><MapPin aria-hidden /></span>
+                <small>Tempat dekorasimu</small>
+                <strong>{result.spot}</strong>
+              </div>
+              : <p className={css.wait}>Tempat dekorasimu dibuka setelah semua selesai memutar. Sambil menunggu, kenali teman sekelompokmu dan cari yang juga dapat {result.plate.name}.</p>}
             {guide && (guide.dos.length > 0 || guide.donts.length > 0) && <GuideBlock guide={guide} />}
             <p className={css.teamTitle}><UsersRound aria-hidden />Teman sekelompok ({team.length})</p>
             <ul className={css.team}>{team.map((member, index) => <XmasTile key={member.key ?? `${member.name}-${index}`} name={member.name} image={member.image} />)}</ul>

@@ -48,7 +48,7 @@ export default async function DevTreeLightingPage({ searchParams }: { searchPara
   const plates = SPOTS.map((spot, index) => {
     const group = pool.map((person, at) => ({ person, at })).filter(({ person }) => spotOf[person.id] === spot.id);
     return {
-      plate: PLATES[index], spot: spot.name, size: group.length, spun: group.filter(({ at }) => spun(at)).length,
+      plate: PLATES[index], spot: query.buka ? spot.name : null, size: group.length, spun: group.filter(({ at }) => spun(at)).length,
       members: group.filter(({ at }) => spun(at)).map(({ person, at }) => ({ name: person.name.split(" ")[0], image: image(at), key: person.id })),
     };
   });
@@ -59,7 +59,7 @@ export default async function DevTreeLightingPage({ searchParams }: { searchPara
   const team = pool.map((person, at) => ({ person, at })).filter(({ person }) => person.id !== me.id && spotOf[person.id] === spotOf[me.id]).map(({ person, at }) => ({ name: person.name.split(" ")[0], image: image(at) }));
   const theme = query.tema === "terang" ? "light" : "dark";
   if (query.layar === "tv") return <div data-wam-look="natal" data-wam-theme={theme}><div className={base.app}>
-    <TreeBoard plates={plates.map(item => ({ ...item, spot: query.buka || item.members.length ? item.spot : null }))} revealed={!!query.buka} showCount={!!query.hitung} />
+    <TreeBoard plates={plates} revealed={!!query.buka} showCount={!!query.hitung} />
     <Snowfall tv apples />
   </div></div>;
   // The session's own page: full screen, no app menus, a back button to Beranda.

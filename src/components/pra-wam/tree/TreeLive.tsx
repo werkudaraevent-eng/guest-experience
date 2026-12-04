@@ -23,12 +23,13 @@ function usePoll<T>(initial: T, load: () => Promise<T>, active: (value: T) => bo
   return [value, () => { load().then(setValue).catch(() => undefined); }];
 }
 
-const notOpen = (value: MyTree | null) => !!value && !value.revealed;
+/** Asked again until this person's spot has a name: that is only after "Selesai memutar" (their group opens earlier, with their spin). */
+const notOpen = (value: MyTree | null) => !!value && !value.plates[value.mine]?.spot;
 /** Tells the server the wheel stopped (a failure is tried again the next time the page opens: this device remembers the spin); `then` runs once it is recorded. */
 const tellSpun = (then?: () => void) => { praWamRequest<null>(praWamApi.tree, { method: "POST", json: { action: "putar" } }).then(() => then?.()).catch(() => undefined); };
 const loadMine = () => praWamRequest<MyTree | null>(praWamApi.tree).then(result => result.data);
 
-/** The wheel page: the person's own state; once they spun it is asked again at once (their spot opens), and every few seconds until it is open. */
+/** The wheel page: the person's own state; once they spun it is asked again at once (their group opens), and every few seconds until the spot's name is open. */
 export function TreeLightingLive({ initial, backHref }: { initial: MyTree; backHref: string }) {
   const [value, reload] = usePoll<MyTree | null>(initial, loadMine, notOpen);
   const tree = value ?? initial;

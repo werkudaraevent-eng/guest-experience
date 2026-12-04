@@ -105,11 +105,11 @@ describe("Christmas Tree Lighting (server)", () => {
     const before = await server.treeBoard(id => `/foto/${id}`);
     expect(before.plates.map(item => [item.size, item.members.length, item.spot, item.spun])).toEqual([[6, 0, null, null], [6, 0, null, null]]);
     await server.recordSpin({ id: person(0, "L").id });
-    // Live (4 Des 2026): the first spinner is on the TV at once, with their spot's name; the other spot waits.
+    // Live (4 Des 2026): the first spinner is on the TV at once, but no spot's name is shown before Selesai memutar.
     const live = await server.treeBoard(id => `/foto/${id}`);
     expect(live.revealed).toBe(false);
     expect(live.plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(1);
-    for (const item of live.plates) expect(item.spot !== null).toBe(item.members.length > 0);
+    expect(live.plates.every(item => item.spot === null)).toBe(true);
     expect(await server.treePhotoAllowed(person(0, "L").id)).toBe(true);
     expect(await server.treePhotoAllowed(person(10, "P").id)).toBe(false);
     await server.recordSpin({ id: person(10, "P").id });
@@ -122,7 +122,7 @@ describe("Christmas Tree Lighting (server)", () => {
     expect(after.plates.map(item => item.spot)).toEqual(["Lobi depan", spots[1].name]);
   });
 
-  it("opens a person's spot, group and do and don't as soon as they spun, and puts them on the TV, while the others wait", async () => {
+  it("opens a person's group and do and don't as soon as they spun, and puts them on the TV, but every spot's name waits for Selesai memutar", async () => {
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     const me = { id: person(0, "L").id }, other = { id: person(1, "L").id };
@@ -130,7 +130,7 @@ describe("Christmas Tree Lighting (server)", () => {
     await server.recordSpin(me);
     const mine = (await server.myTree(me))!;
     expect(mine).toMatchObject({ revealed: true, spun: true });
-    expect(mine.plates[mine.mine].spot).toMatch(/Lobi depan|Pantry/);
+    expect(mine.plates.every(item => item.spot === null)).toBe(true);
     expect(mine.team).toHaveLength(5);
     expect(mine.guide!.dos.length).toBeGreaterThan(0);
     // Someone who has not spun yet sees nothing of it, and the TV shows only the one who spun.
@@ -139,7 +139,11 @@ describe("Christmas Tree Lighting (server)", () => {
     const tv = await server.treeBoard(id => `/foto/${id}`);
     expect(tv.revealed).toBe(false);
     expect(tv.plates.flatMap(item => item.members)).toHaveLength(1);
-    expect(tv.plates.filter(item => item.members.length === 0).every(item => item.spot === null)).toBe(true);
+    expect(tv.plates.every(item => item.spot === null)).toBe(true);
+    // Selesai memutar opens the names, for the person who spun and on the TV.
+    await server.revealTree(true);
+    expect((await server.myTree(me))!.plates[(await server.myTree(me))!.mine].spot).toMatch(/Lobi depan|Pantry/);
+    expect((await server.treeBoard(id => `/foto/${id}`)).plates.every(item => item.spot !== null)).toBe(true);
   });
 
   it("records a spin once per draw, counts it for the TV when asked, and forgets it after a new draw", async () => {
