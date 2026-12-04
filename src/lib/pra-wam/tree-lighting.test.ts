@@ -57,6 +57,13 @@ describe("Christmas Tree Lighting: the draw", () => {
     expect(big.card).toBeGreaterThanOrEqual(3.5);
   });
 
+  it("lays nine cards out 3 by 3, and the usual sizes as before", () => {
+    expect(boardCardSize(9, 6).cols).toBe(3);
+    expect(boardCardSize(8, 6).cols).toBe(4);
+    expect(boardCardSize(6, 6).cols).toBe(3);
+    expect(boardCardSize(12, 6).cols).toBe(4);
+  });
+
   it("fits cards to the room measured on the TV", () => {
     const card = fitCards(7, 400, 220, 8, 20);
     const perRow = Math.floor((400 + 8) / (card + 8));

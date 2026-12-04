@@ -87,41 +87,51 @@
 .team { --u: 4px; --card: 56px; display: flex; flex-wrap: wrap; gap: 14px 12px; padding-top: 10px; }
 
 /* The TV board: sized to the screen's shorter side (--u), like the rest of the TV. */
-.board { --u: 1vmin; position: fixed; inset: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(2.4 * var(--u)); padding: calc(4 * var(--u)) calc(5 * var(--u)); background: var(--night); color: var(--pw-text); font-family: var(--pw-body); }
+.board { --u: 1vmin; position: fixed; inset: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(1.8 * var(--u)); padding: calc(2.6 * var(--u)) calc(4 * var(--u)); background: var(--night); color: var(--pw-text); font-family: var(--pw-body); }
 .boardHead { display: flex; align-items: center; gap: calc(2 * var(--u)); }
 .boardHead .kicker { font-size: calc(2.2 * var(--u)); line-height: 1.3; padding: calc(.6 * var(--u)) calc(1.6 * var(--u)); }
 .boardHead .kicker svg { width: calc(2.4 * var(--u)); height: calc(2.4 * var(--u)); }
-.boardHead h1 { margin: 0; font: 600 calc(4.2 * var(--u))/1.15 var(--pw-display); }
-.boardGrid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(2.4 * var(--u)); height: 100%; min-height: 0; margin: 0; padding: 0; list-style: none; }
-.board .xmas { border-radius: calc(2.8 * var(--u)); min-height: 0; }
-.board .band { gap: calc(1.6 * var(--u)); padding: calc(2.4 * var(--u)) calc(1.8 * var(--u)) calc(2 * var(--u)); }
-.board .lights { top: calc(.5 * var(--u)); left: calc(1.6 * var(--u)); right: calc(1.6 * var(--u)); }
+.boardHead { container-type: inline-size; }
+.boardHead h1 { margin: 0; min-width: 0; white-space: nowrap; font: 600 min(calc(4.2 * var(--u)), calc((100cqi - 46 * var(--u)) / (var(--len, 36) * .56)))/1.15 var(--pw-display); }
+.boardGrid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(1.8 * var(--u)); height: 100%; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.board .xmas { container-type: inline-size; border-radius: calc(2.8 * var(--u)); min-height: 0; }
+/*
+ * Every card has the same three rows, whether the spots are open or not (4 Des 2026): the symbol, its
+ * name on ONE line and the group's size; the people; and the spot on ONE line at the foot. A name that
+ * is too long for its line gets a smaller font (never a second line, never cut), measured from the
+ * card's own width (cqi) and the length of the text (--len).
+ */
+.board .tvBand { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(1.3 * var(--u)); padding: calc(1.7 * var(--u)) calc(1.6 * var(--u)) calc(1.3 * var(--u)); }
+.board .lights { top: calc(.3 * var(--u)); left: calc(1.6 * var(--u)); right: calc(1.6 * var(--u)); }
 .board .lights i { width: calc(.7 * var(--u)); height: calc(1.1 * var(--u)); }
-.board .bandPlate { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
+.board .bandPlate { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); }
 .board .bandPlate svg { width: 62%; height: 62%; }
-.board .bandText { padding-right: calc(1 * var(--u)); }
-.board .bandText strong { font-size: calc(2.8 * var(--u)); line-height: 1.2; }
-.board .bandText span { font-size: calc(1.9 * var(--u)); line-height: 1.3; }
-.bandSpot { justify-self: start; margin-top: calc(.6 * var(--u)); display: inline-flex; align-items: center; gap: calc(.7 * var(--u)); padding: calc(.7 * var(--u)) calc(1.6 * var(--u)); border-radius: 999px; border: 1px solid rgba(233, 201, 138, .35); background: rgba(0, 0, 0, .18); color: #e9dcc0; font: 500 calc(2 * var(--u))/1.25 var(--pw-body); text-align: center; }
-.bandSpot[data-open] { border-color: transparent; background: linear-gradient(180deg, #e4c583, #b88d42); color: #1d1407; font-weight: 700; font-size: calc(2.6 * var(--u)); box-shadow: 0 calc(.4 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, .25); }
-.bandSpot svg { flex: none; width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); color: currentColor; }
-.boardMembers { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(1.6 * var(--u)); padding: calc(1.8 * var(--u)); }
-.boardWaiting { flex: 1; display: grid; place-items: center; color: var(--tree-gold); --cut: var(--xmas-paper); opacity: .85; }
-.boardWaiting svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+.tvName { min-width: 0; white-space: nowrap; font: 700 min(calc(2.6 * var(--u)), calc((100cqi - 21 * var(--u)) / (var(--len, 14) * .62)))/1.2 var(--pw-display); }
+.tvCount { display: inline-flex; align-items: baseline; gap: calc(.5 * var(--u)); white-space: nowrap; padding: calc(.4 * var(--u)) calc(1.2 * var(--u)); border-radius: 999px; border: 1px solid rgba(233, 201, 138, .3); background: rgba(0, 0, 0, .18); color: var(--pw-muted); font: 500 calc(1.6 * var(--u))/1.3 var(--pw-body); }
+.tvCount b { color: var(--pw-text); font: 700 calc(2 * var(--u))/1 var(--pw-display); font-variant-numeric: tabular-nums; }
+.tvFoot { flex: none; display: flex; align-items: center; justify-content: center; gap: calc(.9 * var(--u)); min-height: calc(4.4 * var(--u)); padding: 0 calc(1.6 * var(--u)); border-top: 1px solid rgba(201, 162, 90, .28); background: rgba(0, 0, 0, .2); color: var(--pw-muted); white-space: nowrap; }
+.tvFoot span { min-width: 0; font: 500 min(calc(2 * var(--u)), calc((100cqi - 8 * var(--u)) / (var(--len, 20) * .56)))/1.25 var(--pw-body); }
+.tvFoot[data-open] { background: linear-gradient(180deg, #e4c583, #b88d42); border-top-color: transparent; color: #1d1407; }
+.tvFoot[data-open] span { font-weight: 700; font-size: min(calc(2.3 * var(--u)), calc((100cqi - 8 * var(--u)) / (var(--len, 20) * .58))); }
+.tvFoot svg { flex: none; width: calc(2.3 * var(--u)); height: calc(2.3 * var(--u)); color: currentColor; }
+/* The people in equal columns (--per) with each row centred; every card uses the same number of rows. */
+.boardMembers { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(1.2 * var(--u)); padding: calc(1 * var(--u)) calc(1.4 * var(--u)); }
+.boardWaiting { flex: 1; min-height: 0; display: grid; place-items: center; padding: calc(.8 * var(--u)); color: var(--tree-gold); --cut: var(--xmas-paper); opacity: .85; }
+.boardWaiting svg { width: auto; height: 100%; max-height: calc(12 * var(--u)); aspect-ratio: 1; }
 /* With the count (panitia's choice): a smaller symbol, "6 dari 10" and a bar in the plate's colour. */
-.boardWaiting[data-count] { grid-template-rows: auto auto; align-content: center; gap: calc(1.6 * var(--u)); opacity: 1; }
-.boardWaiting[data-count] > svg { width: calc(8 * var(--u)); height: calc(8 * var(--u)); opacity: .85; }
-.count { display: grid; justify-items: center; gap: calc(.8 * var(--u)); width: min(80%, calc(30 * var(--u))); }
-.count p { margin: 0; font: 500 calc(2.4 * var(--u))/1.1 var(--pw-body); color: var(--pw-muted); }
-.count p strong { font: 700 calc(6 * var(--u))/1 var(--pw-display); color: var(--pw-text); font-variant-numeric: tabular-nums; margin-right: calc(.6 * var(--u)); }
-.count small { font: 500 calc(1.9 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); }
-.bar { display: block; width: 100%; height: calc(1 * var(--u)); border-radius: 999px; background: rgba(201, 162, 90, .16); overflow: hidden; }
+.boardWaiting[data-count] { grid-template-columns: auto minmax(0, 1fr); gap: calc(2.4 * var(--u)); padding: calc(.8 * var(--u)) calc(2.4 * var(--u)); place-items: center stretch; opacity: 1; }
+.boardWaiting[data-count] > svg { max-height: calc(7 * var(--u)); opacity: .85; }
+.count { display: grid; justify-items: start; gap: calc(.5 * var(--u)); width: 100%; min-width: 0; }
+.count p { margin: 0; font: 500 calc(2 * var(--u))/1.1 var(--pw-body); color: var(--pw-muted); }
+.count p strong { font: 700 calc(4.2 * var(--u))/1 var(--pw-display); color: var(--pw-text); font-variant-numeric: tabular-nums; margin-right: calc(.5 * var(--u)); }
+.count small { font: 500 calc(1.5 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); }
+.bar { display: block; width: 100%; height: calc(.8 * var(--u)); border-radius: 999px; background: rgba(201, 162, 90, .16); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b88d42, #e4c583); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
 .boardTotal { margin: 0 0 0 auto; padding: calc(.8 * var(--u)) calc(2 * var(--u)); border-radius: 999px; border: 1px solid var(--xmas-line); background: rgba(201, 162, 90, .08); font: 500 calc(2.2 * var(--u))/1.2 var(--pw-body); color: var(--pw-muted); white-space: nowrap; }
 .boardTotal strong { font: 700 calc(3 * var(--u))/1 var(--pw-display); color: var(--tree-gold-hi); font-variant-numeric: tabular-nums; margin-right: calc(.4 * var(--u)); }
 .boardEmpty { flex: 1; display: grid; place-items: center; margin: 0; padding: calc(2 * var(--u)); font: 500 calc(2.2 * var(--u))/1.3 var(--pw-body); color: var(--pw-muted); text-align: center; }
 /* The announcement: each avatar fades in softly after the one before (--d), across all cards in turn. */
-.pop { display: contents; }
+.pop { display: grid; justify-items: center; flex: 0 0 calc((100% - (var(--per, 6) - 1) * 1.2 * var(--u)) / var(--per, 6)); min-width: 0; }
 .boardMembers .xav { animation: pop .9s cubic-bezier(.22, .61, .36, 1) both; }
 .boardMembers[data-intro] .pop .xav { animation-delay: var(--d, 0ms); }
 @keyframes pop { from { opacity: 0; transform: translateY(calc(1 * var(--u))); } }
@@ -134,4 +144,4 @@
 .xavRing img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 18%; }
 .xavInitials { display: grid; place-items: center; width: 100%; height: 100%; color: var(--pw-text); font: 600 calc(var(--card, 60px) * .34)/1 var(--pw-display); }
 .xavHat { position: absolute; top: -34%; right: -24%; width: 70%; height: 70%; transform: rotate(20deg); pointer-events: none; }
-.xav figcaption { max-width: 100%; color: var(--pw-text); font: 600 max(calc(1.6 * var(--u)), calc(var(--card, 60px) * .17))/1.2 var(--pw-body); text-align: center; overflow-wrap: anywhere; }
+.xav figcaption { color: var(--pw-text); font: 600 max(calc(1.25 * var(--u)), min(max(calc(1.6 * var(--u)), calc(var(--card, 60px) * .17)), calc(var(--card, 60px) * 1.3 / (var(--len, 6) * .56))))/1.2 var(--pw-body); text-align: center; white-space: nowrap; }

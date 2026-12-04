@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * session page on a phone (?layar=hp, the default) and the office TV (?layar=tv); ?buka=1 after the
  * panitia press "Selesai memutar" (only the made-up people who spun, about 7 in 10, popping in);
  * ?hitung=1 the TV before that with "6 dari 10 sudah memutar" (the panitia's switch); ?tema=terang
- * for light; ?kantor=bali the wheel of a made-up person at Kantor Bali (two symbols). The draw is
+ * for light; ?penuh=1 everyone has spun, ?penuh=2 with about 65 people (the busiest TV); ?kantor=bali the wheel of a made-up person at Kantor Bali (two symbols). The draw is
  * the real one (tree-lighting.ts).
  */
 // The panitia's six Yogyakarta spots, two in Bali and Ruang BOD (the same start as Admin Pra WAM).
@@ -27,17 +27,21 @@ const PEOPLE: (DrawPerson & { name: string })[] = NAMES.map((name, index): DrawP
   ...(index === 38 ? { category: "dw" } : {}),
 })).concat(BALI.map((name, index): DrawPerson & { name: string } => ({ id: `b${index}`, name: `${name} Contoh`, gender: index % 2 ? "P" : "L", units: ["TEE"], ...(index === 5 ? { category: "dw" } : {}) })));
 
-export default async function DevTreeLightingPage({ searchParams }: { searchParams: Promise<{ layar?: string; buka?: string; tema?: string; hitung?: string; kantor?: string }> }) {
+// ?penuh=2: about 65 made-up people in Yogyakarta, as many as the real event (about 9 a room).
+const EXTRA: (DrawPerson & { name: string })[] = Array.from({ length: 26 }, (_, index) => ({ id: `x${index}`, name: `Peserta${index + 1} Contoh`, gender: index % 2 ? "P" : "L" }));
+
+export default async function DevTreeLightingPage({ searchParams }: { searchParams: Promise<{ layar?: string; buka?: string; tema?: string; hitung?: string; kantor?: string; penuh?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const query = await searchParams;
-  const pools = sitePools(PEOPLE, DEFAULT_RULES);
+  const crowd = query.penuh === "2" ? [...PEOPLE, ...EXTRA] : PEOPLE;
+  const pools = sitePools(crowd, DEFAULT_RULES);
   const pool = [...pools.jogja, ...pools.bali];
-  const spotOf = drawSites(PEOPLE, SPOTS, DEFAULT_RULES, 20261203);
+  const spotOf = drawSites(crowd, SPOTS, DEFAULT_RULES, 20261203);
   // Made-up people get a kartu tokoh figure (public/figur); a few a "photo" (initials here).
   const figures = (await readdir(join(process.cwd(), "public", "figur")).catch(() => [] as string[])).filter(file => file.endsWith(".webp")).sort();
   const image = (index: number) => (index % 5 === 4 || !figures.length ? null : `/figur/${figures[(index * 7) % figures.length]}`);
   // About 7 in 10 made-up people have spun the wheel.
-  const spun = (at: number) => (at * 7) % 10 < 7;
+  const spun = (at: number) => query.penuh ? true : (at * 7) % 10 < 7;
   const plates = SPOTS.map((spot, index) => {
     const group = pool.map((person, at) => ({ person, at })).filter(({ person }) => spotOf[person.id] === spot.id);
     return {

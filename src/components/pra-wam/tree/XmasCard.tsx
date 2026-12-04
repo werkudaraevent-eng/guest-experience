@@ -8,7 +8,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
  * with their name under it.
  */
 export function XmasAvatar({ name, image }: { name: string; image: string | null }) {
-  return <figure className={css.xav}>
+  return <figure className={css.xav} style={{ ["--len" as string]: name.length }}>
     <span className={css.xavRing}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a profile photo or a figure, already small */}
       {image ? <img src={image} alt="" decoding="async" /> : <span className={css.xavInitials}>{initials(name)}</span>}

@@ -161,7 +161,8 @@ export function stopAngle(plateIndex: number, plates: number, turns = 6, nudge =
  * screen without scrolling: the largest group's cards, in rows, under each plate's heading.
  */
 export function boardCardSize(groups: number, largest: number, wide = 177.8): { cols: number; card: number } {
-  const cols = Math.min(4, Math.max(1, Math.ceil(groups / 2)));
+  // Nine cards (the eight spots and Ruang BOD) sit best as 3 by 3 on a wide screen, not 4 + 4 + 1.
+  const cols = groups === 9 ? 3 : Math.min(4, Math.max(1, Math.ceil(groups / 2)));
   const rows = Math.max(1, Math.ceil(groups / cols));
   const panelWidth = (wide - 10 - (cols - 1) * 2.4) / cols - 4;
   const panelHeight = (100 - 10 - 12 - (rows - 1) * 2.4) / rows - 10 - 4;
@@ -176,14 +177,16 @@ export function boardCardSize(groups: number, largest: number, wide = 177.8): { 
 /**
  * The largest card (px) whose rows hold `count` cards in a box of `width` × `height` px: cards
  * `ratio` times as tall as wide (a round avatar: 1), a name line under each, `gap` between. Measured on the TV itself, so the cards fill the room.
+ * `cell`: the least width each card's column keeps (its name needs room too), so a small avatar
+ * does not squeeze its name against its neighbours'.
  */
-export function fitCards(count: number, width: number, height: number, gap: number, nameLine: number, ratio = 4 / 3): number {
-  for (let card = Math.floor(Math.min(width, height)); card >= 24; card -= 1) {
-    const perRow = Math.max(1, Math.floor((width + gap) / (card + gap)));
+export function fitCards(count: number, width: number, height: number, gap: number, nameLine: number, ratio = 4 / 3, cell = 0): number {
+  for (let card = Math.floor(Math.min(width, height)); card >= 20; card -= 1) {
+    const perRow = Math.max(1, Math.floor((width + gap) / (Math.max(card, cell) + gap)));
     const lines = Math.ceil(Math.max(1, count) / perRow);
     if (lines * (card * ratio + nameLine + gap) - gap <= height) return card;
   }
-  return 24;
+  return 20;
 }
 
 /* ---- Storage (Admin Pra WAM → Christmas Tree Lighting): two rows of pw_settings, no migration ---- */
