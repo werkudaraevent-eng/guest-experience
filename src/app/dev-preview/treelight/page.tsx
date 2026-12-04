@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  * the real one (tree-lighting.ts).
  */
 // The panitia's five Yogyakarta spots, two in Bali, Ruang CEO and Ruang MD (the same start as Admin Pra WAM).
-const SPOTS: Spot[] = DEFAULT_SPOTS;
+const BASE_SPOTS: Spot[] = DEFAULT_SPOTS;
 const BALI = ["Komang", "Putu", "Ketut", "Made", "Wayan", "Nyoman"];
 const NAMES = ["Rani", "Bima", "Dewi", "Fajar", "Sari", "Tono", "Lina", "Agus", "Maya", "Rudi", "Nita", "Hadi", "Wulan", "Eko", "Putri", "Yoga", "Intan", "Dimas", "Ayu", "Bayu", "Citra", "Gilang", "Rina", "Joko", "Tari", "Andi", "Vina", "Reza", "Mega", "Fikri", "Laras", "Ilham", "Dina", "Rizky", "Sinta", "Galih", "Nadia", "Hendra", "Okta", "Bagas"];
 const FEMALE = new Set(["Rani", "Dewi", "Sari", "Lina", "Maya", "Nita", "Wulan", "Putri", "Intan", "Ayu", "Citra", "Rina", "Tari", "Vina", "Mega", "Laras", "Dina", "Sinta", "Nadia", "Okta"]);
@@ -30,9 +30,11 @@ const PEOPLE: (DrawPerson & { name: string })[] = NAMES.map((name, index): DrawP
 // ?penuh=2: about 65 made-up people in Yogyakarta, as many as the real event (about 9 a room).
 const EXTRA: (DrawPerson & { name: string })[] = Array.from({ length: 26 }, (_, index) => ({ id: `x${index}`, name: `Peserta${index + 1} Contoh`, gender: index % 2 ? "P" : "L" }));
 
-export default async function DevTreeLightingPage({ searchParams }: { searchParams: Promise<{ layar?: string; buka?: string; sedikit?: string; tema?: string; hitung?: string; kantor?: string; penuh?: string }> }) {
+export default async function DevTreeLightingPage({ searchParams }: { searchParams: Promise<{ layar?: string; buka?: string; sedikit?: string; sepuluh?: string; tema?: string; hitung?: string; kantor?: string; penuh?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const query = await searchParams;
+  // ?sepuluh=1: a tenth spot, to see the tenth symbol (the flower).
+  const SPOTS: Spot[] = query.sepuluh ? [...BASE_SPOTS, { id: "taman", name: "Taman depan", capacity: 10 }] : BASE_SPOTS;
   const crowd = query.penuh === "2" ? [...PEOPLE, ...EXTRA] : PEOPLE;
   const pools = sitePools(crowd, DEFAULT_RULES);
   const pool = [...pools.jogja, ...pools.bali];

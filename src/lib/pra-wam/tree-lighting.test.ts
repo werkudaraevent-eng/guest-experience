@@ -105,7 +105,13 @@ describe("Christmas Tree Lighting: Ruang CEO, Ruang MD and the guide (4 Des 2026
   it("shares Yogyakarta evenly with Ruang CEO and Ruang MD (two spots), and leaves Bali alone", () => {
     const rooms = ["ruang-ceo", "ruang-md"].map(id => DEFAULT_SPOTS.find(spot => spot.id === id)!);
     expect(DEFAULT_SPOTS.find(spot => spot.id === "ruang-ceo-md")).toBeUndefined();
-    expect(DEFAULT_SPOTS).toHaveLength(MAX_SPOTS);
+    // Nine spots to begin with, ten symbols: the room of the CEO gets the crown, the MD's the gift, and the flower waits for a tenth spot.
+    expect(DEFAULT_SPOTS).toHaveLength(9);
+    expect(MAX_SPOTS).toBe(10);
+    expect(PLATES[DEFAULT_SPOTS.findIndex(spot => spot.id === "ruang-ceo")].name).toBe("Mahkota");
+    expect(PLATES[DEFAULT_SPOTS.findIndex(spot => spot.id === "ruang-md")].name).toBe("Hadiah");
+    expect(PLATES.map(plate => plate.name)).toContain("Bunga");
+    expect(PLATES.map(plate => plate.name)).not.toContain("Karangan Bunga");
     for (const room of rooms) { expect(room).toMatchObject({ capacity: 10 }); expect(room.site).toBeUndefined(); }
     const crowd = people(31, 30);
     const spotOf = drawSites(crowd, DEFAULT_SPOTS, DEFAULT_RULES, 4);

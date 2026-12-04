@@ -8,7 +8,7 @@ import { z } from "zod";
  * Takshaka (business unit TEE) are left out unless the panitia change that.
  */
 
-export type CookieKind = "jahe" | "bintang" | "pohon" | "tongkat" | "salju" | "lonceng" | "kaus" | "karangan" | "boneka";
+export type CookieKind = "jahe" | "mahkota" | "hadiah" | "pohon" | "tongkat" | "salju" | "lonceng" | "kaus" | "bunga" | "boneka";
 /** Deep ornament tones (3 Des 2026: not candy colours). `ink`: the colour that reads on the plate (ivory, or near black on gold and silver). */
 export type Plate = { cookie: CookieKind; name: string; color: string; colorName: string; ink: string };
 
@@ -24,9 +24,11 @@ export const PLATES: Plate[] = [
   { cookie: "pohon", name: "Pohon Natal", color: "#245a40", colorName: "hijau pinus", ink: "#f6ead2" },
   { cookie: "lonceng", name: "Lonceng", color: "#b38b3f", colorName: "emas", ink: "#1d1407" },
   { cookie: "kaus", name: "Kaus Kaki", color: "#5c3b70", colorName: "ungu plum", ink: "#f6ead2" },
-  { cookie: "karangan", name: "Karangan Bunga", color: "#1f5c58", colorName: "hijau cemara", ink: "#f6ead2" },
-  // The ninth, for Ruang MD (4 Des 2026): the star, in olive so it sits apart from the pines.
-  { cookie: "bintang", name: "Bintang", color: "#62702f", colorName: "zaitun", ink: "#f6ead2" },
+  // 4 Des 2026: the eighth and ninth belong to the two rooms of the top (Ruang CEO: the crown, Ruang MD: the gift),
+  // so each has a symbol of its own. The tenth is the flower (it was the wreath, Karangan Bunga), for a spot added later.
+  { cookie: "mahkota", name: "Mahkota", color: "#62702f", colorName: "zaitun", ink: "#f6ead2" },
+  { cookie: "hadiah", name: "Hadiah", color: "#1f5c58", colorName: "hijau cemara", ink: "#f6ead2" },
+  { cookie: "bunga", name: "Bunga", color: "#a63d68", colorName: "mawar tua", ink: "#f6ead2" },
 ];
 export const MAX_SPOTS = PLATES.length;
 
