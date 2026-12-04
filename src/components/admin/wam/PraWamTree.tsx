@@ -8,7 +8,7 @@ import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { Sheet } from "@/components/admin/shared/Sheet";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { Cookie } from "@/components/pra-wam/tree/Cookie";
-import { MAX_SPOTS, PLATES, SITE_LABEL, siteOf, spotId, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
+import { MAX_SPOTS, PLATES, siteOf, spotId, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
 import { praWamTreeApi, praWamTreeTvPath, wamAdminPath } from "@/lib/routes";
 import type { TreeAdminState } from "@/lib/server/pra-wam/tree-lighting";
 import css from "./tree-admin.module.css";
@@ -24,8 +24,7 @@ const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", kar
 
 /**
  * Admin Pra WAM → Christmas Tree Lighting (3 Des 2026). Pengaturan: the sessions whose card opens the
- * wheel, the decoration spots (2 to 9; each gets a symbol of the wheel; "depan" gets about two thirds
- * men), and who is left out (categories and business units; DW and TEE to begin with). Kelompok:
+ * wheel, the decoration spots (2 to 9; each gets a symbol of the wheel), and who is left out (categories and business units; DW and TEE to begin with). Kelompok:
  * Acak kelompok (again replaces the groups); participants spin (each spin is recorded, the table
  * counts them); then "Selesai memutar" announces: the TV shows each spot and the people who spun,
  * one by one, and phones show the spot and group. "Tampilkan jumlah di TV" puts "6 dari 10 sudah
@@ -117,7 +116,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
 
   return <div className="stack">
     <PageHeader crumbs={crumbs} title={title}
-      subtitle="Roda simbol Natal untuk membagi kelompok dekorasi. Lokasi depan diisi sekitar 2/3 cowok."
+      subtitle="Roda simbol Natal untuk membagi kelompok dekorasi. Cowok dan cewek dibagi rata di tiap lokasi."
       actions={<>
         <ConsoleButtonLink href={tvSrc} target="_blank" rel="noopener" icon={<ExternalLink size={18} aria-hidden />}>Buka layar TV<span className="sr-only"> (tab baru)</span></ConsoleButtonLink>
         {state.demo
@@ -139,21 +138,19 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     {tab === "pengaturan" && <fieldset className={`${css.grid} ${css.plain}`} disabled={!!state.demo}>
       <section className={css.panel} aria-labelledby="pohon-lokasi">
         <h2 id="pohon-lokasi" className={css.h}>Lokasi dekorasi <span className={css.count}>{draft.spots.length}/{MAX_SPOTS}</span></h2>
-        <p className={css.hint}>Setiap lokasi mendapat satu simbol di roda. Kapasitas menentukan besar kelompoknya. Orang Kantor Bali hanya diacak ke lokasi Bali, dan rodanya hanya berisi simbol lokasi Bali.</p>
+        <p className={css.hint}>Tiap lokasi dapat satu simbol di roda; kapasitas menentukan besar kelompoknya. Orang Kantor Bali hanya diacak ke lokasi Bali.</p>
+        <div className={css.spotHead} aria-hidden><span /><span>Nama lokasi</span><span>Kapasitas</span><span>Kantor</span><span /></div>
         <ul className={css.spots}>{draft.spots.map((spot, index) => <li key={spot.id}>
           <span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }} title={PLATES[index].name}><Cookie kind={PLATES[index].cookie} size={30} /></span>
-          <label className={css.field}><span>{PLATES[index].name}</span><input className="input" value={spot.name} placeholder="Nama lokasi" disabled={locked} onChange={event => setSpot(index, { name: event.target.value })} /></label>
-          <label className={css.small}><span>Kapasitas</span><input className="input" type="number" min={1} max={200} value={spot.capacity || ""} disabled={locked} onChange={event => setSpot(index, { capacity: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
-          <ConsoleButton className={css.danger} icon={<Trash2 size={16} aria-hidden />} disabled={locked} aria-label={`Hapus ${spot.name || "lokasi"}`} onClick={() => update(current => ({ ...current, spots: current.spots.filter((_, at) => at !== index) }))}>Hapus</ConsoleButton>
-          <div className={css.siteRow}>
-            <label className={css.small}><span>Kantor</span><select className="input" value={siteOf(spot)} disabled={locked}
-              onChange={event => setSpot(index, event.target.value === "bali" ? { site: "bali", front: false } : { site: undefined })}>
-              <option value="jogja">Yogyakarta</option><option value="bali">Bali</option></select></label>
-            {siteOf(spot) === "bali" ? null : <label className={css.front}><input type="checkbox" checked={spot.front} disabled={locked} onChange={event => setSpot(index, { front: event.target.checked })} />Depan</label>}
-          </div>
+          <label className={css.field}><span className={css.mobileLabel}>Nama lokasi</span><input className="input" value={spot.name} placeholder="Nama lokasi" aria-label={`Nama lokasi, simbol ${PLATES[index].name}`} disabled={locked} onChange={event => setSpot(index, { name: event.target.value })} /></label>
+          <label className={css.small}><span className={css.mobileLabel}>Kapasitas</span><input className="input" type="number" min={1} max={200} value={spot.capacity || ""} aria-label={`Kapasitas ${spot.name || "lokasi"}`} disabled={locked} onChange={event => setSpot(index, { capacity: Math.max(0, Math.round(Number(event.target.value) || 0)) })} /></label>
+          <label className={css.small}><span className={css.mobileLabel}>Kantor</span><select className="input" value={siteOf(spot)} aria-label={`Kantor ${spot.name || "lokasi"}`} disabled={locked}
+            onChange={event => setSpot(index, event.target.value === "bali" ? { site: "bali" } : { site: undefined })}>
+            <option value="jogja">Yogyakarta</option><option value="bali">Bali</option></select></label>
+          <button type="button" className={css.trash} disabled={locked} aria-label={`Hapus ${spot.name || "lokasi"}`} title="Hapus lokasi" onClick={() => update(current => ({ ...current, spots: current.spots.filter((_, at) => at !== index) }))}><Trash2 size={18} aria-hidden /></button>
         </li>)}</ul>
         <button type="button" className={css.add} disabled={locked || draft.spots.length >= MAX_SPOTS}
-          onClick={() => update(current => ({ ...current, spots: [...current.spots, { id: spotId(`lokasi ${current.spots.length + 1}`, current.spots.map(spot => spot.id)), name: "", capacity: 6, front: false }] }))}><Plus aria-hidden />Tambah lokasi</button>
+          onClick={() => update(current => ({ ...current, spots: [...current.spots, { id: spotId(`lokasi ${current.spots.length + 1}`, current.spots.map(spot => spot.id)), name: "", capacity: 6 }] }))}><Plus aria-hidden />Tambah lokasi</button>
       </section>
 
       <div className="stack">
@@ -221,7 +218,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
       </div>
     </fieldset>}
 
-    {tab === "kelompok" && <div className="stack"><section className={css.panel} aria-labelledby="pohon-kelompok">
+    {tab === "kelompok" && <div className={css.grid}><section className={css.panel} aria-labelledby="pohon-kelompok">
       <div className={css.status}>
         <div>
           <h2 id="pohon-kelompok" className={css.h}>{!drawn ? "Belum diacak" : state.setup.revealed ? "Lokasi sudah diumumkan" : `Peserta memutar roda: ${spunTotal} dari ${drawnTotal}`}</h2>
@@ -236,25 +233,24 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
             : <ConsoleButton variant="primary" icon={<Megaphone size={18} aria-hidden />} disabled={locked} onClick={() => { void reveal(true); }}>Selesai memutar</ConsoleButton>)}
         </div>
       </div>
-      <div className={css.tvBox}>
-        <h3 className={css.tvTitle}>Layar TV, langsung</h3>
-        <div className={css.tvFrame}><iframe src={tvSrc} title="Layar TV Christmas Tree Lighting, tampil langsung" loading="lazy" /></div>
-        <p className={css.hint}>Ini layar yang sama dengan TV kantor, ikut berubah saat peserta memutar dan saat Selesai memutar ditekan. Untuk menayangkannya di TV, tekan Buka layar TV di atas (perlu login admin di TV itu). Nanti layar ini masuk ke TV Announcement.</p>
-      </div>
       {drawn && <table className={css.table}>
         <thead><tr><th scope="col">Simbol dan lokasi</th><th scope="col">Orang</th><th scope="col">Cowok</th><th scope="col">Cewek</th><th scope="col">Sudah memutar</th></tr></thead>
         <tbody>{state.setup.spots.map((spot, index) => {
           const stat = state.stats.find(item => item.spotId === spot.id);
           return <tr key={spot.id}>
-            <td><span className={css.cell}><span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }}><Cookie kind={PLATES[index].cookie} size={26} /></span><span><strong>{spot.name}</strong><small>{PLATES[index].name} · {SITE_LABEL[siteOf(spot)]}{spot.front ? " · depan" : ""}</small></span></span></td>
-            <td data-label="Orang">{stat?.size ?? 0}</td><td data-label="Cowok">{stat?.men ?? 0}</td><td data-label="Cewek">{stat?.women ?? 0}{stat?.unknown ? ` (+${stat.unknown})` : ""}</td><td data-label="Sudah memutar">{stat?.spun ?? 0} dari {stat?.size ?? 0}</td>
+            <td><span className={css.cell}><span className={css.symbol} style={{ background: PLATES[index].color, color: PLATES[index].ink, ["--cut" as string]: PLATES[index].color }}><Cookie kind={PLATES[index].cookie} size={26} /></span><span><strong>{spot.name}</strong><small>{PLATES[index].name} · {siteOf(spot) === "bali" ? "Bali" : "Yogyakarta"}</small></span></span></td>
+            <td data-label="Orang">{stat?.size ?? 0}</td><td data-label="Cowok">{stat?.men ?? 0}</td><td data-label="Cewek">{stat?.women ?? 0}{stat?.unknown ? ` (+${stat.unknown})` : ""}</td><td data-label="Sudah memutar"><span className={css.spun}>{stat?.spun ?? 0} dari {stat?.size ?? 0}<i style={{ width: `${stat?.size ? Math.round(((stat.spun ?? 0) / stat.size) * 100) : 0}%` }} /></span></td>
           </tr>;
         })}</tbody>
       </table>}
-      <p className={css.hint}>Sudah punya TV terdaftar? Buka alamat TV dari <a href={wamAdminPath.tv}>TV Announcement</a> lalu tambahkan <code>/treelight</code>, yaitu <code>/tv/&lt;alamat&gt;/treelight</code>.</p>
       {drawn && <div className={css.actions}><ConsoleButton className={css.danger} icon={<Eraser size={18} aria-hidden />} disabled={locked || !!state.demo} onClick={() => { void empty(); }}>Kosongkan hasil</ConsoleButton></div>}
     </section>
-
+    <section className={css.panel} aria-labelledby="pohon-tv">
+      <h2 id="pohon-tv" className={css.h}>Layar TV, langsung</h2>
+      <div className={css.tvFrame}><iframe src={tvSrc} title="Layar TV Christmas Tree Lighting, tampil langsung" loading="lazy" /></div>
+      <p className={css.hint}>Layar yang sama dengan TV kantor: ikut berubah saat peserta memutar dan saat Selesai memutar ditekan. Untuk menayangkannya, tekan Buka layar TV di atas (perlu login admin di TV itu).</p>
+      <p className={css.hint}>TV terdaftar? Buka alamatnya dari <a href={wamAdminPath.tv}>TV Announcement</a> dan tambahkan <code>/treelight</code>: <code>/tv/&lt;alamat&gt;/treelight</code>.</p>
+    </section>
     </div>}
     {picking && <Sheet title="Mulai demo" onClose={() => setPicking(false)}>
       <div className="stack">

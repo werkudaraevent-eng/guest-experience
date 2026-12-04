@@ -8,10 +8,10 @@ const people = (men: number, women: number, unknown = 0): DrawPerson[] => [
   ...Array.from({ length: unknown }, (_, i) => ({ id: `u${i}`, gender: "" as const })),
 ];
 const spots: Spot[] = [
-  { id: "lobi", name: "Lobi depan", capacity: 9, front: true },
-  { id: "teras", name: "Teras depan", capacity: 9, front: true },
-  { id: "vasuki", name: "Ruang Vasuki", capacity: 9, front: false },
-  { id: "pantry", name: "Pantry", capacity: 9, front: false },
+  { id: "lobi", name: "Lobi depan", capacity: 9 },
+  { id: "teras", name: "Teras depan", capacity: 9 },
+  { id: "vasuki", name: "Ruang Vasuki", capacity: 9 },
+  { id: "pantry", name: "Pantry", capacity: 9 },
 ];
 
 describe("Christmas Tree Lighting: the draw", () => {
@@ -25,12 +25,10 @@ describe("Christmas Tree Lighting: the draw", () => {
     expect(spotSizes([{ ...spots[0], capacity: 2 }, { ...spots[1], capacity: 1 }], 10)).toEqual([7, 3]);
   });
 
-  it("puts everyone somewhere, about two thirds men at the front, a fair mix elsewhere", () => {
+  it("puts everyone somewhere, men and women mixed fairly in every spot", () => {
     const { spotOf, stats } = drawGroups(people(18, 18), spots, 42);
     expect(Object.keys(spotOf)).toHaveLength(36);
-    const front = stats.filter(stat => ["lobi", "teras"].includes(stat.spotId));
-    front.forEach(stat => { expect(stat.size).toBe(9); expect(stat.men).toBe(6); });
-    stats.filter(stat => ["vasuki", "pantry"].includes(stat.spotId)).forEach(stat => { expect(stat.size).toBe(9); expect(stat.men).toBe(3); });
+    stats.forEach(stat => { expect(stat.size).toBe(9); expect(stat.men).toBeGreaterThanOrEqual(4); expect(stat.men).toBeLessThanOrEqual(5); });
   });
 
   it("is the same for the same seed and changes with another", () => {
@@ -39,10 +37,11 @@ describe("Christmas Tree Lighting: the draw", () => {
     expect(drawGroups(people(10, 10, 2), spots, 8).spotOf).not.toEqual(a);
   });
 
-  it("copes with few men: the front takes the men there are", () => {
+  it("copes with few men: nobody is lost and no spot gets more than its share", () => {
     const { stats } = drawGroups(people(3, 30), spots, 1);
     expect(stats.reduce((sum, stat) => sum + stat.size, 0)).toBe(33);
-    expect(stats.filter(stat => ["lobi", "teras"].includes(stat.spotId)).reduce((sum, stat) => sum + stat.men, 0)).toBe(3);
+    expect(stats.reduce((sum, stat) => sum + stat.men, 0)).toBe(3);
+    stats.forEach(stat => expect(stat.men).toBeLessThanOrEqual(1));
   });
 
   it("stops the wheel with the plate's middle under the pointer", () => {
@@ -74,14 +73,13 @@ describe("Christmas Tree Lighting: the draw", () => {
 
 describe("Christmas Tree Lighting: the setup", () => {
   it("refuses two spots with one name, and reads a stored setup leniently", () => {
-    const spot = (id: string, name: string) => ({ id, name, capacity: 5, front: false });
+    const spot = (id: string, name: string) => ({ id, name, capacity: 5 });
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: [spot("a", "Lobi"), spot("b", "lobi")], rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(false);
     expect(asTreeSetup({ spots: [spot("a", "Lobi")], revealed: true })).toMatchObject({ spots: [{ name: "Lobi" }], revealed: true, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [] } });
-    // Until the panitia save their own: the six Yogyakarta spots, capacity 10, one at the front, two in Bali, and Ruang CEO dan MD.
+    // Until the panitia save their own: five Yogyakarta spots, capacity 10, two in Bali, and Ruang CEO dan MD.
     const start = asTreeSetup(null).spots;
-    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Area depan Lobby yang ada pohon", "Tangga & Limasan", "Depan Kantor Bali", "Dalam Kantor Bali", "Ruang CEO dan MD"]);
+    expect(start.map(spot => spot.name)).toEqual(["Lobby Main Office", "Lobby North Office", "Area Center Main Office", "Komunal atas", "Tangga & Limasan", "Depan Kantor Bali", "Dalam Kantor Bali", "Ruang CEO dan MD"]);
     expect(start.filter(spot => spot.site === "bali").map(spot => spot.capacity)).toEqual([3, 3]);
-    expect(start.filter(spot => spot.front).map(spot => spot.name)).toEqual(["Area depan Lobby yang ada pohon"]);
     expect(treeSetupSchema.safeParse({ sessionIds: [], spots: start, rules: { excludeCategories: [], excludeUnits: [] } }).success).toBe(true);
     expect(spotId("Lobi depan", ["lobi-depan"])).toBe("lobi-depan-2");
   });
@@ -97,7 +95,7 @@ describe("Christmas Tree Lighting: Ruang CEO dan MD and the guide (4 Des 2026)",
 
   it("shares Yogyakarta evenly with Ruang CEO dan MD, and leaves Bali alone", () => {
     const bod = DEFAULT_SPOTS.find(spot => spot.id === "ruang-ceo-md")!;
-    expect(bod).toMatchObject({ capacity: 10, front: false });
+    expect(bod).toMatchObject({ capacity: 10 });
     expect(bod.site).toBeUndefined();
     const crowd = people(31, 30);
     const spotOf = drawSites(crowd, DEFAULT_SPOTS, DEFAULT_RULES, 4);
@@ -111,7 +109,7 @@ describe("Christmas Tree Lighting: Ruang CEO dan MD and the guide (4 Des 2026)",
     expect(asTreeSetup(null).guide).toEqual(DEFAULT_GUIDE);
     expect(DEFAULT_GUIDE.dos).toHaveLength(6);
     expect(DEFAULT_GUIDE.donts).toHaveLength(6);
-    const spot = { id: "a", name: "Lobi", capacity: 5, front: false };
+    const spot = { id: "a", name: "Lobi", capacity: 5 };
     expect(asTreeSetup({ spots: [spot, { ...spot, id: "b", name: "Teras" }], guide: { dos: ["Rapi"], donts: [] } }).guide).toEqual({ dos: ["Rapi"], donts: [] });
     // A broken guide never costs the spots.
     const broken = asTreeSetup({ spots: [spot, { ...spot, id: "b", name: "Teras" }], guide: { dos: [1], donts: "x" } });
@@ -129,7 +127,7 @@ describe("Christmas Tree Lighting: two offices", () => {
     { id: "b5", gender: "L" as const, units: ["TEE"], category: "dw" }, { id: "b6", gender: "P" as const, units: ["WNS"], category: "karyawan" },
   ];
   const rules = { ...DEFAULT_RULES, baliIds: ["b6"] };
-  const both: Spot[] = [...spots.slice(0, 3), { id: "depan", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" }, { id: "dalam", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" }];
+  const both: Spot[] = [...spots.slice(0, 3), { id: "depan", name: "Depan Kantor Bali", capacity: 3, site: "bali" }, { id: "dalam", name: "Dalam Kantor Bali", capacity: 3, site: "bali" }];
 
   it("puts Takshaka (DW too) and anyone added by name in Bali, and only there", () => {
     const pools = sitePools(staff, rules);

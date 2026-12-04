@@ -4,7 +4,7 @@ import { z } from "zod";
  * Christmas symbols (Kue Jahe, Permen Tongkat, Lonceng, Pohon Natal…). The wheel looks like a draw,
  * but where it stops was decided beforehand: each symbol (and its colour) is a decoration spot, and
  * the panitia's draw put each person on one. ("Plate" in the code: one symbol with its colour.)
- * Spots at the front get mostly men (about two thirds), the others a fair mix. DW (category) and
+ * Every spot gets a fair mix of men and women. DW (category) and
  * Takshaka (business unit TEE) are left out unless the panitia change that.
  */
 
@@ -13,8 +13,8 @@ export type CookieKind = "jahe" | "bintang" | "pohon" | "tongkat" | "salju" | "l
 export type Plate = { cookie: CookieKind; name: string; color: string; colorName: string; ink: string };
 
 /**
- * The symbols, each with a colour of its own, in the order spots get them (3 Des 2026: Permen Tongkat
- * second and Pohon Natal fifth, so the spot with the tree, the fifth, gets it; Manusia Salju instead of Bintang).
+ * The symbols, each with a colour of its own, in the order spots get them (the first spot gets the
+ * first symbol, and so on).
  */
 export const PLATES: Plate[] = [
   { cookie: "jahe", name: "Kue Jahe", color: "#9a5a2e", colorName: "tembaga", ink: "#f6ead2" },
@@ -30,14 +30,14 @@ export const PLATES: Plate[] = [
 ];
 export const MAX_SPOTS = PLATES.length;
 
-/** A decoration spot, set by the panitia: where it is, how many it holds, whether it is at the front. */
+/** A decoration spot, set by the panitia: where it is and how many it holds. */
 /**
  * Two offices draw apart (3 Des 2026): Takshaka in Bali has its own spots, and its people only get
  * those, never one in Yogyakarta (and the other way round).
  */
 export type Site = "jogja" | "bali";
 export const SITE_LABEL: Record<Site, string> = { jogja: "Kantor Yogyakarta", bali: "Kantor Bali" };
-export type Spot = { id: string; name: string; capacity: number; front: boolean; site?: Site };
+export type Spot = { id: string; name: string; capacity: number; site?: Site };
 export const siteOf = (spot: Pick<Spot, "site">): Site => spot.site ?? "jogja";
 export type Gender = "L" | "P" | "";
 export type DrawPerson = { id: string; gender: Gender; category?: string; units?: string[] };
@@ -88,13 +88,11 @@ export function spotSizes(spots: Spot[], total: number): number[] {
   return sizes;
 }
 
-export const FRONT_MEN_SHARE = 2 / 3;
 export type DrawResult = { spotOf: Record<string, string>; stats: { spotId: string; size: number; men: number; women: number; unknown: number }[] };
 
 /**
- * The draw: shuffle with the seed, size each spot by its capacity, give each front spot about two
- * thirds men (as many as there are), then fill the other spots with the rest, men and women dealt
- * in turn so each gets a fair mix. People whose gender is not set fill whatever is left.
+ * The draw: shuffle with the seed, size each spot by its capacity, then deal men and women in turn
+ * so every spot gets a fair mix. People whose gender is not set fill whatever is left.
  */
 export function drawGroups(people: DrawPerson[], spots: Spot[], seed: number): DrawResult {
   const next = random(seed);
@@ -102,21 +100,11 @@ export function drawGroups(people: DrawPerson[], spots: Spot[], seed: number): D
   const sizes = spotSizes(spots, people.length);
   const members: DrawPerson[][] = spots.map(() => []);
   const take = (kind: Gender) => pile[kind].shift();
-  // Front spots first: two thirds men, the rest women, then anyone left.
-  spots.forEach((spot, index) => {
-    if (!spot.front) return;
-    const men = Math.min(Math.round(sizes[index] * FRONT_MEN_SHARE), pile.L.length);
-    for (let i = 0; i < men; i += 1) members[index].push(take("L")!);
-  });
-  spots.forEach((spot, index) => {
-    if (!spot.front) return;
-    while (members[index].length < sizes[index]) { const person = take("P") ?? take("") ?? take("L"); if (!person) break; members[index].push(person); }
-  });
-  // The other spots: deal men and women in turn, in proportion to what is left.
-  const back = spots.map((spot, index) => index).filter(index => !spots[index].front);
+  // Deal men and women in turn, in proportion to what is left.
+  const all = spots.map((spot, index) => index);
   const remaining = () => pile.L.length + pile.P.length + pile[""].length;
-  while (remaining() > 0 && back.some(index => members[index].length < sizes[index])) {
-    for (const index of back) {
+  while (remaining() > 0 && all.some(index => members[index].length < sizes[index])) {
+    for (const index of all) {
       if (members[index].length >= sizes[index]) continue;
       const menNow = members[index].filter(person => person.gender === "L").length;
       const share = pile.L.length / Math.max(1, pile.L.length + pile.P.length);
@@ -236,21 +224,20 @@ export const DEFAULT_GUIDE: TreeGuide = {
   ],
 };
 /**
- * The panitia's six spots (3 Des 2026), the start until the admin saves their own: capacity 10 each
- * (about 61 people take part), "Area depan Lobby yang ada pohon" at the front.
+ * The panitia's spots, the start until the admin saves their own: capacity 10 each in Yogyakarta
+ * (about 61 people take part), 3 each in Bali. The tree area in front of the lobby was dropped on 4 Des 2026.
  */
 export const DEFAULT_SPOTS: Spot[] = [
-  { id: "lobby-main-office", name: "Lobby Main Office", capacity: 10, front: false },
-  { id: "lobby-north-office", name: "Lobby North Office", capacity: 10, front: false },
-  { id: "area-center-main-office", name: "Area Center Main Office", capacity: 10, front: false },
-  { id: "komunal-atas", name: "Komunal atas", capacity: 10, front: false },
-  { id: "area-depan-lobby-pohon", name: "Area depan Lobby yang ada pohon", capacity: 10, front: true },
-  { id: "tangga-limasan", name: "Tangga & Limasan", capacity: 10, front: false },
-  { id: "depan-kantor-bali", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" },
-  { id: "dalam-kantor-bali", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" },
+  { id: "lobby-main-office", name: "Lobby Main Office", capacity: 10 },
+  { id: "lobby-north-office", name: "Lobby North Office", capacity: 10 },
+  { id: "area-center-main-office", name: "Area Center Main Office", capacity: 10 },
+  { id: "komunal-atas", name: "Komunal atas", capacity: 10 },
+  { id: "tangga-limasan", name: "Tangga & Limasan", capacity: 10 },
+  { id: "depan-kantor-bali", name: "Depan Kantor Bali", capacity: 3, site: "bali" },
+  { id: "dalam-kantor-bali", name: "Dalam Kantor Bali", capacity: 3, site: "bali" },
   // 4 Des 2026: the rooms of the CEO and the MD as one spot, shared evenly like the others (same
   // capacity). The panitia can rename it in Pengaturan.
-  { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 10, front: false },
+  { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 10 },
 ];
 export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, guide: DEFAULT_GUIDE, showCount: false, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
@@ -261,7 +248,6 @@ const spotSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/, "Kode lokasi tidak dikenal."),
   name: z.string().trim().min(1, "Isi nama lokasi.").max(60, "Nama lokasi paling panjang 60 huruf."),
   capacity: z.number().int("Kapasitas harus bilangan bulat.").min(1, "Kapasitas paling sedikit 1.").max(200, "Kapasitas paling banyak 200."),
-  front: z.boolean(),
   site: z.enum(["jogja", "bali"]).optional(),
 });
 /** What the panitia may save: 2 to 9 spots with distinct names, at most 5 sessions. */

@@ -28,8 +28,8 @@ vi.mock("../supabase/admin", () => ({
 const server = await import("./tree-lighting");
 const person = (n: number, gender: "L" | "P", extra: Record<string, unknown> = {}) => ({ id: `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`, full_name: `Orang ${n}`, nickname: "", gender, category: "karyawan", business_unit: "WNS", active: true, ...extra });
 const spots = [
-  { id: "lobi", name: "Lobi depan", capacity: 6, front: true },
-  { id: "pantry", name: "Pantry", capacity: 6, front: false },
+  { id: "lobi", name: "Lobi depan", capacity: 6 },
+  { id: "pantry", name: "Pantry", capacity: 6 },
 ];
 
 beforeEach(() => {
@@ -45,11 +45,11 @@ describe("Christmas Tree Lighting (server)", () => {
     expect(state.units).toEqual(["TEE", "WNS"]);
   });
 
-  it("draws everyone taking part, mostly men at the front, and keeps the spots closed", async () => {
+  it("draws everyone taking part and keeps the spots closed", async () => {
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] } });
     await server.drawTree();
     const state = await server.treeAdminState();
-    expect(state.stats.map(stat => [stat.spotId, stat.size, stat.men])).toEqual([["lobi", 6, 4], ["pantry", 6, 2]]);
+    expect(state.stats.map(stat => [stat.spotId, stat.size, stat.men])).toEqual([["lobi", 6, 3], ["pantry", 6, 3]]);
     expect(state.setup.revealed).toBe(false);
     const draw = fake.rows.find(row => row.key === "pohon_hasil")!.value as { spotOf: Record<string, string> };
     expect(Object.keys(draw.spotOf)).not.toContain(person(30, "L").id);
@@ -191,7 +191,7 @@ describe("Christmas Tree Lighting (server)", () => {
 
   it("keeps Kantor Bali (Takshaka, DW too, plus anyone added) on the Bali spots only, every draw", async () => {
     fake.employees.push(person(32, "L", { category: "dw", business_unit: "TEE" }));
-    const bali = [{ id: "depan-bali", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" as const }, { id: "dalam-bali", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" as const }];
+    const bali = [{ id: "depan-bali", name: "Depan Kantor Bali", capacity: 3, site: "bali" as const }, { id: "dalam-bali", name: "Dalam Kantor Bali", capacity: 3, site: "bali" as const }];
     const added = person(5, "L").id;
     await server.saveTreeSetup({ sessionIds: [], spots: [...spots, ...bali], rules: { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: ["TEE"], baliIds: [added] } });
     const state = await server.treeAdminState();

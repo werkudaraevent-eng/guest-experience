@@ -17,8 +17,8 @@ import type { Member } from "./session";
 /*
  * Christmas Tree Lighting (3 Des 2026): the panitia's setup and the draw, two rows of pw_settings
  * (migration 202611120001, already there). Everyone active takes part except the categories and
- * business units left out (DW and TEE to begin with); the draw gives each a spot, about two thirds
- * men at the front. A person sees their own symbol, and once the spots are open, their spot and
+ * business units left out (DW and TEE to begin with); the draw gives each a spot, men and women
+ * mixed fairly. A person sees their own symbol, and once the spots are open, their spot and
  * the others there; the TV sees every spot and its people once open.
  */
 

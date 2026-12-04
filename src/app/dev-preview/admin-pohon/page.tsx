@@ -12,11 +12,11 @@ export default async function DevTreeAdminPage({ searchParams }: { searchParams:
   const query = await searchParams;
   const trial = !!query.demo, drawn = !!query.acak || trial;
   const spots = [
-    { id: "lobi", name: "Lobi depan", capacity: 8, front: true }, { id: "teras", name: "Teras depan", capacity: 8, front: true },
-    { id: "vasuki", name: "Ruang Vasuki", capacity: 7, front: false }, { id: "pantry", name: "Pantry lantai 2", capacity: 7, front: false },
-    { id: "tangga", name: "Tangga utama", capacity: 6, front: false }, { id: "antareja", name: "Ruang Antareja", capacity: 6, front: false },
-    { id: "depan-bali", name: "Depan Kantor Bali", capacity: 3, front: false, site: "bali" as const }, { id: "dalam-bali", name: "Dalam Kantor Bali", capacity: 3, front: false, site: "bali" as const },
-    { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 7, front: false },
+    { id: "lobi", name: "Lobi depan", capacity: 8 }, { id: "teras", name: "Teras depan", capacity: 8 },
+    { id: "vasuki", name: "Ruang Vasuki", capacity: 7 }, { id: "pantry", name: "Pantry lantai 2", capacity: 7 },
+    { id: "tangga", name: "Tangga utama", capacity: 6 }, { id: "antareja", name: "Ruang Antareja", capacity: 6 },
+    { id: "depan-bali", name: "Depan Kantor Bali", capacity: 3, site: "bali" as const }, { id: "dalam-bali", name: "Dalam Kantor Bali", capacity: 3, site: "bali" as const },
+    { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 7 },
   ];
   const sizes = trial ? [[1, 1, 0], [0, 0, 0], [1, 0, 1], [0, 0, 0], [1, 1, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]] : [[7, 5, 2], [7, 5, 2], [6, 3, 3], [6, 3, 3], [6, 3, 3], [6, 2, 4], [3, 2, 1], [3, 1, 2], [6, 3, 3]];
   return <ConsoleShell theme="admin" area="Admin Pra WAM" storageKey="dev-pohon" className={admin.shell} person={{ name: "Panitia Contoh", sub: "Werkudara" }}
