@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /* Christmas Tree Lighting on the server: the setup, the draw, opening the spots, what a person and the TV see (made-up people). */
 type Row = { key: string; value: unknown; updated_at: string | null };
-const fake = vi.hoisted(() => ({ rows: [] as Row[], employees: [] as Record<string, unknown>[] }));
+const fake = vi.hoisted(() => ({ rows: [] as Row[], employees: [] as Record<string, unknown>[], spinReads: 0, treeReads: 0 }));
 vi.mock("./questionnaire", () => ({ currentForm: async () => null }));
 vi.mock("./mission-sessions", () => ({ missionSessionsState: async () => ({ choices: [] }) }));
 vi.mock("../supabase/admin", () => ({
@@ -10,8 +10,8 @@ vi.mock("../supabase/admin", () => ({
     from: (table: string) => ({
       select: () => {
         if (table === "pw_settings") return {
-          in: async (_: string, keys: string[]) => ({ data: fake.rows.filter(row => keys.includes(row.key)), error: null }),
-          like: (_: string, pattern: string) => ({ limit: async () => ({ data: fake.rows.filter(row => row.key.startsWith(pattern.replace("%", ""))), error: null }) }),
+          in: async (_: string, keys: string[]) => { fake.treeReads += 1; return { data: fake.rows.filter(row => keys.includes(row.key)), error: null }; },
+          like: (_: string, pattern: string) => ({ limit: async () => { fake.spinReads += 1; return { data: fake.rows.filter(row => row.key.startsWith(pattern.replace("%", ""))), error: null }; } }),
         };
         if (table === "employees") return { eq: () => ({ limit: async () => ({ data: fake.employees, error: null }) }) };
         return { limit: () => Promise.resolve({ data: [], error: null }) };
@@ -33,6 +33,8 @@ const spots = [
 ];
 
 beforeEach(() => {
+  server.forgetTree();
+  fake.spinReads = 0; fake.treeReads = 0;
   fake.rows = [];
   fake.employees = [...Array.from({ length: 6 }, (_, i) => person(i, "L")), ...Array.from({ length: 6 }, (_, i) => person(10 + i, "P")), person(30, "L", { category: "dw" }), person(31, "P", { business_unit: "TEE" })];
 });
@@ -193,6 +195,7 @@ describe("Christmas Tree Lighting (server)", () => {
     expect((await server.treeAdminState()).setup.showCount).toBe(true);
     await expect(server.recordSpin({ id: person(30, "L").id })).rejects.toThrow(/tidak ikut/);
     fake.rows = fake.rows.map(row => row.key === "pohon_hasil" ? { ...row, value: { ...(row.value as object), drawnAt: "2026-12-24T00:00:00.000Z" } } : row);
+    server.forgetTree(); // the draw was changed behind this server's back (another instance): its memory lasts a few seconds
     expect((await server.myTree(me))!.spun).toBe(false);
   });
 
@@ -282,5 +285,41 @@ describe("Christmas Tree Lighting (server)", () => {
     await expect(server.drawTree()).rejects.toThrow(/2 lokasi/);
     await server.saveTreeSetup({ sessionIds: [], spots, rules: { excludeCategories: [], excludeUnits: [], baliUnits: [], baliIds: [] } });
     await expect(server.revealTree(true)).rejects.toThrow(/Acak kelompok dulu/);
+  });
+});
+
+describe("Christmas Tree Lighting (server): many phones asking together", () => {
+  const rules = { excludeCategories: ["dw"], excludeUnits: ["TEE"], baliUnits: [], baliIds: [] };
+
+  it("reads the rows once for sixty phones asking at the same moment, and a spin shows at once", async () => {
+    await server.saveTreeSetup({ sessionIds: [], spots, rules });
+    await server.drawTree();
+    const me = { id: person(0, "L").id };
+    server.forgetTree();
+    fake.treeReads = 0; fake.spinReads = 0;
+    const answers = await Promise.all(Array.from({ length: 60 }, () => server.myTree(me)));
+    expect(answers.every(answer => answer?.spun === false)).toBe(true);
+    expect(fake.treeReads).toBe(1);
+    expect(fake.spinReads).toBe(1);
+    // A later ask inside the few seconds of memory costs no read either.
+    await server.myTree(me);
+    expect(fake.spinReads).toBe(1);
+    // A spin forgets it: the same person is seen as spun straight away.
+    await server.recordSpin(me);
+    expect((await server.myTree(me))!.spun).toBe(true);
+  });
+
+  it("shows the TV a spin straight after it is recorded, and does not move someone who spins twice", async () => {
+    await server.saveTreeSetup({ sessionIds: [], spots, rules });
+    await server.drawTree();
+    await server.treeBoard(id => `/foto/${id}`);
+    await server.recordSpin({ id: person(0, "L").id });
+    await server.recordSpin({ id: person(10, "P").id });
+    const first = fake.rows.find(row => row.key.startsWith("pohon_p_") && (row.value as { at: string }).at)!;
+    const at = (first.value as { at: string }).at;
+    await server.recordSpin({ id: person(0, "L").id });
+    expect(fake.rows.filter(row => row.key.startsWith("pohon_p_")).map(row => (row.value as { at: string }).at)).toContain(at);
+    const board = await server.treeBoard(id => `/foto/${id}`);
+    expect(board.plates.reduce((sum, item) => sum + item.members.length, 0)).toBe(2);
   });
 });
