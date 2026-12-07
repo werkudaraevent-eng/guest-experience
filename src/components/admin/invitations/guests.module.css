@@ -35,7 +35,7 @@ summary.ghost::-webkit-details-marker { display: none; }
 
 /* The list: a table on a wide screen, short cards on a phone. */
 .table { position: relative; border: 1px solid var(--t-line); border-radius: 16px; background: var(--t-card); }
-.tableHead, .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 9.5rem 9.5rem; align-items: center; column-gap: 12px; }
+.tableHead, .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 7.5rem auto; align-items: center; column-gap: 12px; }
 .tableHead { min-height: 40px; padding: 0 12px 0 6px; border-bottom: 1px solid var(--t-line); color: var(--t-soft); font-size: .75rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
 .pickAll { position: absolute; top: 0; left: 6px; display: grid; place-items: center; width: 44px; height: 40px; cursor: pointer; }
 .rows { margin: 0; padding: 0; list-style: none; }
