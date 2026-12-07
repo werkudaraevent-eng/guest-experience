@@ -758,3 +758,20 @@ details.guestCard > summary { cursor: pointer; list-style: revert; }
 .beoStepBody { display: grid; gap: var(--space-5); padding: 0 var(--space-4) var(--space-4); }
 .beoStepBody > .guestCard { border: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) { .beoStep > summary svg { transition: none; } }
+
+/* Guest list inside the event editor (7 Dec 2026): add a guest, then send or copy that guest's own link. */
+.inlineGuests { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.inlineGuests h3 { margin: 0; font-size: 1rem; }
+.inlineGuestAdd { display: grid; gap: var(--space-3); }
+.inlineGuestAdd label { display: grid; gap: 4px; font-size: .875rem; font-weight: 600; }
+.inlineGuestAdd input { min-height: 44px; }
+.inlineGuestPlus { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.inlineGuestPlus:disabled { opacity: .5; cursor: not-allowed; }
+@media (min-width: 40rem) { .inlineGuestAdd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; } }
+.inlineGuestList { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.inlineGuestList li { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: 12px; }
+.inlineGuestList li > div:first-child { display: grid; min-width: 0; }
+.inlineGuestList small { color: #5b6476; overflow-wrap: anywhere; }
+.inlineGuestActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.inlineGuestActions a, .inlineGuestActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--color-text); font: inherit; font-size: .875rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.inlineGuestActions a { border-color: var(--blue); background: var(--blue); color: #fff; }
