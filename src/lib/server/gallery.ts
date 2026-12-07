@@ -67,7 +67,7 @@ export async function readyPhotoCount(eventId: string): Promise<number> {
  * Step 1 of an upload: a row in "uploading" and three signed addresses (original, large, thumb)
  * whose keys, types and sizes the server fixed.
  */
-export async function startUpload(eventId: string, request: UploadRequest) {
+export async function startUpload(eventId: string, request: UploadRequest, linkId: string | null = null) {
   if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan foto belum disiapkan.");
   const kind = kindFromMime(request.original.type);
   if (!kind) throw new ServiceError(422, "Format foto belum didukung. Gunakan JPEG, PNG, WebP, atau HEIC.");
@@ -82,7 +82,7 @@ export async function startUpload(eventId: string, request: UploadRequest) {
     id, event_id: eventId, status: "uploading", sort_order: Math.round(Date.now() / 1000),
     original_key: `${folder}/original.${photoExtension[kind]}`, original_kind: kind, original_bytes: request.original.size,
     large_key: `${folder}/large.webp`, large_bytes: request.large.size, thumb_key: `${folder}/thumb.webp`, thumb_bytes: request.thumb.size,
-    width: request.width, height: request.height, uploaded_device: device && isDeviceId(device) ? device : null,
+    width: request.width, height: request.height, uploaded_device: device && isDeviceId(device) ? device : null, ...(linkId ? { upload_link_id: linkId } : {}),
   };
   const { error } = await client.from("gallery_photos").insert(row);
   if (error) databaseError(error);
@@ -104,7 +104,7 @@ async function one(eventId: string, photoId: string): Promise<Row> {
 }
 
 /** Step 2: all three files are there with the agreed size and are real photos; then it awaits review. */
-export async function finishUpload(eventId: string, photoId: string): Promise<GalleryPhoto> {
+export async function finishUpload(eventId: string, photoId: string, after: "pending" | "ready" = "pending"): Promise<GalleryPhoto> {
   const row = await one(eventId, photoId);
   if (row.status !== "uploading") return withUrls(row, true);
   try {
@@ -115,7 +115,7 @@ export async function finishUpload(eventId: string, photoId: string): Promise<Ga
     await deletePhoto(eventId, photoId).catch(() => {});
     throw error;
   }
-  return updatePhoto(eventId, photoId, { status: "pending" });
+  return updatePhoto(eventId, photoId, { status: after });
 }
 
 export async function updatePhoto(eventId: string, photoId: string, patch: Partial<Pick<GalleryPhoto, "status" | "caption" | "alt" | "sort_order">>): Promise<GalleryPhoto> {
@@ -141,6 +141,13 @@ export async function originalDownload(eventId: string, photoId: string, slug: s
 
 /** Ready photos to link from the page after the event; 0 before it, without R2, or on any error. */
 export async function afterPhotos(event: EventRecord): Promise<number> {
-  if (currentPhase(event) !== "after" || !galleryOpen(event)) return 0;
+  if (currentPhase(event) !== "after" || !galleryOpen(event) || !(await guestsSeeGallery(event.id))) return 0;
   return readyPhotoCount(event.id).catch(() => 0);
+}
+
+/** Whether guests see this event's gallery (an admin setting, on unless switched off; also on before the migration). */
+export async function guestsSeeGallery(eventId: string): Promise<boolean> {
+  const { data, error } = await createPrivilegedClient().from("gallery_settings").select("guests_see_gallery").eq("event_id", eventId).maybeSingle();
+  if (error) return true;
+  return data ? !!data.guests_see_gallery : true;
 }

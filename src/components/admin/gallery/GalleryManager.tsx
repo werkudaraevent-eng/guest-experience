@@ -3,45 +3,22 @@
 import { useRef, useState } from "react";
 import { Eye, EyeOff, ImageUp, Trash2 } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
-import { fitWithin, galleryLimits, galleryStatusLabels, type GalleryPhoto, type GalleryStatus } from "@/lib/gallery";
+import { galleryStatusLabels, type GalleryPhoto, type GalleryStatus } from "@/lib/gallery";
 import type { EventRecord } from "@/lib/types";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import styles from "@/components/admin/admin.module.css";
 import { adminApi, galleryPath } from "@/lib/routes";
+import { UploadLinks } from "./UploadLinks";
+import type { UploadLink } from "@/lib/gallery-links";
+import { inParallel, photoAccept as accept, uploadPhoto } from "@/components/gallery/upload-client";
 
-const accept = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 type Filter = "all" | GalleryStatus;
 const filters: { key: Filter; label: string }[] = [
   { key: "all", label: "Semua" }, { key: "pending", label: "Menunggu tinjauan" }, { key: "ready", label: "Tayang" }, { key: "hidden", label: "Disembunyikan" },
 ];
 
-async function webp(bitmap: ImageBitmap, edge: number, quality: number): Promise<Blob> {
-  const size = fitWithin(bitmap.width, bitmap.height, edge);
-  const canvas = document.createElement("canvas");
-  canvas.width = size.width; canvas.height = size.height;
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, size.width, size.height);
-  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
-  if (!blob || blob.type !== "image/webp") throw new Error("Browser ini belum bisa membuat WebP. Gunakan Chrome, Edge, Firefox, atau Safari terbaru.");
-  return blob;
-}
-
-/** Display and thumbnail versions are made here, so the server never decodes guest photos. */
-async function versions(file: File) {
-  let bitmap: ImageBitmap;
-  try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); }
-  catch { throw new Error(/heic|heif/i.test(file.type) ? "Foto HEIC tidak bisa dibuka di browser ini. Unggah dari Safari, atau ubah ke JPEG dulu." : "Berkas ini tidak bisa dibuka sebagai foto."); }
-  try {
-    return { width: bitmap.width, height: bitmap.height, large: await webp(bitmap, galleryLimits.largeEdge, 0.85), thumb: await webp(bitmap, galleryLimits.thumbEdge, 0.75) };
-  } finally { bitmap.close(); }
-}
-
-async function put(url: string, body: Blob, type: string) {
-  const response = await fetch(url, { method: "PUT", body, headers: { "Content-Type": type } }).catch(() => null);
-  if (!response?.ok) throw new Error("Unggahan ke penyimpanan gagal. Periksa jaringan atau aturan CORS bucket.");
-}
-
 /** Upload, review and publish the photos of one event. Guests only see photos marked Tayang. */
-export function GalleryManager({ event, initial, configured, migrated }: { event: EventRecord; initial: GalleryPhoto[]; configured: boolean; migrated: boolean }) {
+export function GalleryManager({ event, initial, configured, migrated, links = [], linksMigrated = false, guestsSee = true }: { event: EventRecord; initial: GalleryPhoto[]; configured: boolean; migrated: boolean; links?: UploadLink[]; linksMigrated?: boolean; guestsSee?: boolean }) {
   const [photos, setPhotos] = useState(initial);
   const [filter, setFilter] = useState<Filter>("all");
   const [progress, setProgress] = useState("");
@@ -59,24 +36,17 @@ export function GalleryManager({ event, initial, configured, migrated }: { event
   async function upload(files: File[]) {
     setBusy(true); setError(""); setFailures([]);
     const failed: string[] = [];
-    for (const [index, file] of files.entries()) {
-      setProgress(`Mengunggah ${index + 1} dari ${files.length}: ${file.name}`);
+    let done = 0;
+    setProgress(`Mengunggah 0 dari ${files.length}`);
+    await inParallel(files, 3, async file => {
       try {
-        if (file.size > galleryLimits.originalBytes) throw new Error("lebih dari 25 MB");
-        const made = await versions(file);
-        const type = file.type || "image/jpeg";
-        const started = await adminRequest<{ id: string; uploads: { original: string; large: string; thumb: string } }>(base, {
-          method: "POST",
-          body: JSON.stringify({ original: { type, size: file.size }, large: { size: made.large.size }, thumb: { size: made.thumb.size }, width: made.width, height: made.height }),
-        });
-        const { id, uploads } = started.data!;
-        await Promise.all([put(uploads.original, file, type), put(uploads.large, made.large, "image/webp"), put(uploads.thumb, made.thumb, "image/webp")]);
-        const done = await adminRequest<GalleryPhoto>(`${base}/${id}/complete`, { method: "POST", body: "{}" });
-        setPhotos(list => [...list, done.data!]);
+        const photo = await uploadPhoto<GalleryPhoto>(file, { start: base, complete: id => `${base}/${id}/complete` });
+        setPhotos(list => [...list, photo]);
       } catch (cause) {
         failed.push(`${file.name}: ${cause instanceof Error ? cause.message : errorMessage(cause)}`);
       }
-    }
+      done += 1; setProgress(`Mengunggah ${done} dari ${files.length}`);
+    });
     setFailures(failed);
     setProgress(`${files.length - failed.length} dari ${files.length} foto terunggah dan menunggu tinjauan.`);
     setBusy(false);
@@ -115,6 +85,8 @@ export function GalleryManager({ event, initial, configured, migrated }: { event
       {progress && <p role="status" className={styles.guestMessage}>{progress}</p>}
       {failures.length > 0 && <Notice tone="error"><strong>Belum terunggah:</strong><ul>{failures.map(item => <li key={item}>{item}</li>)}</ul></Notice>}
     </section>
+
+    <UploadLinks event={event} initial={links} migrated={linksMigrated} guestsSee={guestsSee} />
 
     {error && <Notice tone="error" role="alert">{error}</Notice>}
     <div className={styles.galleryBar}>

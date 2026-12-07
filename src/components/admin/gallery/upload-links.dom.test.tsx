@@ -1,0 +1,32 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createSeedEvent } from "@/lib/seed-event";
+import type { UploadLink } from "@/lib/gallery-links";
+import { UploadLinks } from "./UploadLinks";
+
+const event = createSeedEvent();
+const link = (over: Partial<UploadLink> = {}): UploadLink => ({ id: "7a1d0000-0000-4000-8000-000000000001", label: "Fotografer Budi", token: "a".repeat(43), active: true, starts_at: null, expires_at: null, max_photos: 300, auto_publish: false, last_used_at: null, created_at: "2026-12-07T03:00:00.000Z", photos: 42, ...over });
+const reply = (data: unknown) => new Response(JSON.stringify({ ok: true, data, message: "OK" }), { status: 200, headers: { "Content-Type": "application/json" } });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+it("lists links with their state, count and rules", () => {
+  render(<UploadLinks event={event} initial={[link(), link({ id: "x2", label: "Panitia", active: false, max_photos: null, photos: 3, auto_publish: true })]} migrated guestsSee />);
+  expect(screen.getByText("Fotografer Budi")).toBeTruthy();
+  expect(screen.getByText(/Aktif · 42 foto dari 300 · menunggu tinjauan/)).toBeTruthy();
+  expect(screen.getByText(/Nonaktif · 3 foto · langsung tampil/)).toBeTruthy();
+});
+
+it("makes a link from a name and shows it at the top", async () => {
+  const calls: { body?: string }[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => { calls.push({ body: init?.body as string }); return reply(link({ label: "Baru", photos: 0 })); }));
+  render(<UploadLinks event={event} initial={[]} migrated guestsSee />);
+  fireEvent.change(screen.getByLabelText(/Nama tautan/), { target: { value: "Baru" } });
+  fireEvent.click(screen.getByRole("button", { name: /Buat tautan/ }));
+  await waitFor(() => expect(screen.getByRole("list", { name: "Tautan unggah" })).toBeTruthy());
+  expect(JSON.parse(calls[0].body!)).toMatchObject({ label: "Baru", auto_publish: false, max_photos: null });
+});
+
+it("tells the admin when the migration is missing", () => {
+  render(<UploadLinks event={event} initial={[]} migrated={false} guestsSee />);
+  expect(screen.getByText(/menunggu migrasi/)).toBeTruthy();
+});

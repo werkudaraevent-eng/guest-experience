@@ -775,3 +775,15 @@ details.guestCard > summary { cursor: pointer; list-style: revert; }
 .inlineGuestActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .inlineGuestActions a, .inlineGuestActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--color-text); font: inherit; font-size: .875rem; font-weight: 600; text-decoration: none; cursor: pointer; }
 .inlineGuestActions a { border-color: var(--blue); background: var(--blue); color: #fff; }
+
+/* Upload links of the gallery (UploadLinks) */
+.linkForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: end; }
+.linkForm label { display: grid; gap: 4px; font-size: .875rem; font-weight: 600; }
+.linkForm input:not([type="checkbox"]) { min-height: 44px; width: 100%; }
+.linkForm .linkName { grid-column: 1 / -1; }
+.linkForm .linkAuto { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.linkForm .linkAuto input { width: 20px; height: 20px; min-height: 0; flex: none; }
+.linkForm button { grid-column: 1 / -1; min-height: 44px; }
+.linkSee { display: flex; align-items: center; gap: 10px; margin-top: var(--space-3); font-size: .9375rem; }
+.linkSee input { width: 20px; height: 20px; flex: none; }
+@media (max-width: 520px) { .linkForm { grid-template-columns: 1fr; } }
