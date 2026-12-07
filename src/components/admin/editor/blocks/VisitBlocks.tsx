@@ -10,6 +10,7 @@ import { WERKUDARA_OFFICE } from "@/components/admin/editor/suggestions";
 import { officeCover, officeRoute } from "@/lib/place-guide";
 import { AfterBlock } from "@/components/admin/editor/JourneyEditor";
 import { absolute, adminEventPath, thanksPath, WELCOME_PATH } from "@/lib/routes";
+import { InlineGuests } from "@/components/admin/invitations/InlineGuests";
 import { EventLink } from "./EventLink";
 import { FeedbackBlock } from "./FeedbackBlock";
 import { HeroBlock } from "./HeroBlock";
@@ -43,7 +44,7 @@ export function VisitInfoBlock({ kit, onTimezone }: { kit: EditorKit; onTimezone
     {choices("invitation_mode", "Cara mengundang", [{ value: "open" as const, label: "Tautan umum" }, ...(unavailable("personal") ? [] : [{ value: "personal" as const, label: "Tautan pribadi per tamu" }])], event.invitation_mode, value => update("invitation_mode", value), value => value === "personal"
       ? "Setiap tamu mendapat tautan dengan namanya. Konfirmasi hanya lewat tautan pribadi."
       : "Satu tautan untuk satu rombongan. Setiap orang mengisi namanya sendiri saat konfirmasi.")}
-    {event.invitation_mode === "personal" && <ButtonLink href={adminEventPath(event, "invitations")} variant="secondary">Kelola tautan pribadi tamu</ButtonLink>}
+    {event.invitation_mode === "personal" && <InlineGuests event={event} origin={kit.origin} />}
   </div>;
 }
 
