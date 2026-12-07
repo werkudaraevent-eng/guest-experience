@@ -4,13 +4,13 @@ import { LINK_PATTERN, linkProblem, type UploadLink, type UploadLinkInput } from
 import type { GalleryPhoto, UploadRequest } from "@/lib/gallery";
 import { ServiceError } from "./config";
 import { databaseError } from "./http";
-import { finishUpload, startUpload } from "./gallery";
+import { finishUpload, startUpload, updatePhoto } from "./gallery";
 import { createPrivilegedClient } from "./supabase/admin";
 
-const columns = "id,event_id,label,token,active,starts_at,expires_at,max_photos,auto_publish,last_used_at,created_at";
+const columns = "id,event_id,label,token,active,starts_at,expires_at,max_photos,auto_publish,to_tv,last_used_at,created_at";
 type Row = Omit<UploadLink, "photos"> & { event_id: string };
 const notMigrated = (error: { code?: string; message?: string }) => ["42P01", "PGRST205", "42703"].includes(error.code ?? "") || /gallery_upload_links|gallery_settings|upload_link_id/.test(error.message ?? "");
-export const MIGRATION = "202612080002_gallery_upload_links.sql";
+export const MIGRATION = "202612080002_gallery_upload_links.sql dan 202612080004_gallery_tv.sql";
 const bare = ({ event_id: _e, ...rest }: Row): Omit<UploadLink, "photos"> => rest; // eslint-disable-line @typescript-eslint/no-unused-vars
 const gone = () => new ServiceError(404, "Tautan tidak berlaku.");
 
@@ -37,7 +37,7 @@ export async function createLink(eventId: string, input: UploadLinkInput): Promi
   return { ...bare(data as Row), photos: 0 };
 }
 
-export async function patchLink(eventId: string, linkId: string, patch: Partial<Pick<UploadLink, "label" | "active" | "starts_at" | "expires_at" | "max_photos" | "auto_publish">>): Promise<UploadLink> {
+export async function patchLink(eventId: string, linkId: string, patch: Partial<Pick<UploadLink, "label" | "active" | "starts_at" | "expires_at" | "max_photos" | "auto_publish" | "to_tv">>): Promise<UploadLink> {
   const { data, error } = await createPrivilegedClient().from("gallery_upload_links").update({ ...patch, updated_at: new Date().toISOString() }).eq("event_id", eventId).eq("id", linkId).select(columns).maybeSingle();
   if (error) databaseError(error);
   if (!data) throw new ServiceError(404, "Tautan tidak ditemukan.");
@@ -82,5 +82,7 @@ export async function finishLinkUpload(token: string, photoId: string): Promise<
   const { data, error } = await createPrivilegedClient().from("gallery_photos").select("id").eq("id", photoId).eq("upload_link_id", link.id).maybeSingle();
   if (error) databaseError(error);
   if (!data) throw new ServiceError(404, "Foto tidak ditemukan.");
-  return finishUpload(eventId, photoId, link.auto_publish ? "ready" : "pending");
+  const photo = await finishUpload(eventId, photoId, link.auto_publish ? "ready" : "pending");
+  // A TV link puts the photo on the TV as it arrives, with no review.
+  return link.to_tv ? updatePhoto(eventId, photoId, { on_tv: true }) : photo;
 }

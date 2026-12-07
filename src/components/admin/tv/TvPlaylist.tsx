@@ -23,7 +23,7 @@ import css from "./tv-playlist.module.css";
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const ACCEPT_VIDEO = Object.keys(tvVideoTypes).join(",");
 const SECONDS = [5, 8, 10, 15, 20, 30, 45, 60, 90, 120];
-const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, peringkat: Trophy, teks: Type, video: Play, gambar: ImageUp };
+const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, foto_acara: Images, peringkat: Trophy, teks: Type, video: Play, gambar: ImageUp };
 /** The kinds whose words the admin types: a title (a guest's name for a typed welcome) and what it says. */
 const isTyped = (kind: TvItemKind) => kind === "teks" || kind === "tamu" || kind === "ultah";
 /** The kinds that welcome a guest, and so have a design to pick. A typed welcome has no visit, so no cover photo. */

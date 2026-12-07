@@ -5,7 +5,7 @@ import type { UploadLink } from "@/lib/gallery-links";
 import { UploadLinks } from "./UploadLinks";
 
 const event = createSeedEvent();
-const link = (over: Partial<UploadLink> = {}): UploadLink => ({ id: "7a1d0000-0000-4000-8000-000000000001", label: "Fotografer Budi", token: "a".repeat(43), active: true, starts_at: null, expires_at: null, max_photos: 300, auto_publish: false, last_used_at: null, created_at: "2026-12-07T03:00:00.000Z", photos: 42, ...over });
+const link = (over: Partial<UploadLink> = {}): UploadLink => ({ id: "7a1d0000-0000-4000-8000-000000000001", label: "Fotografer Budi", token: "a".repeat(43), active: true, starts_at: null, expires_at: null, max_photos: 300, auto_publish: false, to_tv: false, last_used_at: null, created_at: "2026-12-07T03:00:00.000Z", photos: 42, ...over });
 const reply = (data: unknown) => new Response(JSON.stringify({ ok: true, data, message: "OK" }), { status: 200, headers: { "Content-Type": "application/json" } });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 

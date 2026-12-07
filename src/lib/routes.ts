@@ -1243,6 +1243,8 @@ export const TV_BIRTHDAY_FLOWERS = "/wam/tv-bday-flowers.webp";
 export const TV_MARK = "/werkudara-mark.png";
 /** GET: a meeting photo of the "Foto meeting" template, for a TV, through this site (12 Nov 2026). */
 export const tvMeetingPhotoApi = (photoId: string) => `/api/tv/foto-meeting/${photoId}`;
+/** GET: an event photo of the "Foto acara" template, for a TV, through this site (8 Dec 2026). */
+export const tvEventPhotoApi = (photoId: string) => `/api/tv/foto-acara/${photoId}`;
 /** A person's photo on WLM's ranking, for every TV: by a mark of the person (never their id), `version` the photo's own. */
 export const tvRankPhotoApi = (token: string, version?: string) => `/api/tv/foto-peringkat/${token}${version ? `?v=${enc(version)}` : ""}`;
 /** GET: a video file of the playlist, for a TV; answers with a short-lived address in storage. */

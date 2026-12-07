@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, Check, Copy, Link2, Plus, Power, QrCode, Trash2, X } from "lucide-react";
+import { Camera, Check, Copy, Link2, Plus, Power, QrCode, Trash2, Tv, X } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { adminApi } from "@/lib/routes";
@@ -27,6 +27,7 @@ export function UploadLinks({ event, initial, migrated, guestsSee }: { event: Ev
   const [until, setUntil] = useState("");
   const [max, setMax] = useState("");
   const [auto, setAuto] = useState(false);
+  const [tv, setTv] = useState(false);
   const [qr, setQr] = useState<{ id: string; src: string } | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -40,8 +41,8 @@ export function UploadLinks({ event, initial, migrated, guestsSee }: { event: Ev
     try { await task(); } catch (cause) { setError(errorMessage(cause)); } finally { setBusy(false); }
   }
   const create = () => run(async () => {
-    const result = await adminRequest<UploadLink>(linksApi, { method: "POST", body: JSON.stringify({ label, starts_at: null, expires_at: until ? new Date(until).toISOString() : null, max_photos: max ? Number(max) : null, auto_publish: auto }) });
-    setLinks(list => [result.data!, ...list]); setLabel(""); setUntil(""); setMax(""); setAuto(false); setCreating(false); setMessage("Tautan dibuat. Salin atau tunjukkan kode QR-nya ke orangnya.");
+    const result = await adminRequest<UploadLink>(linksApi, { method: "POST", body: JSON.stringify({ label, starts_at: null, expires_at: until ? new Date(until).toISOString() : null, max_photos: max ? Number(max) : null, auto_publish: auto, to_tv: tv }) });
+    setLinks(list => [result.data!, ...list]); setLabel(""); setUntil(""); setMax(""); setAuto(false); setTv(false); setCreating(false); setMessage("Tautan dibuat. Salin atau tunjukkan kode QR-nya ke orangnya.");
   });
   const patch = (link: UploadLink, body: Partial<UploadLink>) => run(async () => {
     const result = await adminRequest<UploadLink>(`${linksApi}/${link.id}`, { method: "PATCH", body: JSON.stringify(body) });
@@ -82,6 +83,10 @@ export function UploadLinks({ event, initial, migrated, guestsSee }: { event: Ev
         <input type="checkbox" role="switch" checked={auto} onChange={e => setAuto(e.target.checked)} />
         <span>Foto langsung tampil ke tamu<small>Kalau mati, foto menunggu Anda tayangkan dulu.</small></span>
       </label>
+      <label className={`${css.switch} ${css.wide}`}>
+        <input type="checkbox" role="switch" checked={tv} onChange={e => setTv(e.target.checked)} />
+        <span>Kirim foto langsung ke layar TV<small>Foto tampil di TV begitu terunggah, tanpa persetujuan. Lamanya tiap foto diatur di Admin TV, tayangan Foto acara.</small></span>
+      </label>
       <div className={css.formActions}>
         <button type="button" className={css.btn} onClick={() => setCreating(false)}>Batal</button>
         <button type="submit" className={`${css.btn} ${css.primary}`} disabled={busy || !label.trim()}><Check size={16} aria-hidden="true" /> Buat tautan</button>
@@ -105,6 +110,7 @@ export function UploadLinks({ event, initial, migrated, guestsSee }: { event: Ev
         </div>
         <div className={css.chips}>
           <span className={css.chip}>{link.auto_publish ? "Langsung tampil" : "Menunggu tinjauan"}</span>
+          {link.to_tv && <span className={css.chip} data-tone="ok"><Tv size={12} aria-hidden="true" /> Layar TV</span>}
           {link.expires_at && <span className={css.chip}>Sampai {when(link.expires_at)}</span>}
         </div>
         <div className={css.actions}>

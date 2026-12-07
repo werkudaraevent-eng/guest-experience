@@ -35,8 +35,9 @@ async function rows(eventId: string, statuses?: GalleryStatus[]): Promise<Row[]>
   return (data ?? []) as Row[];
 }
 
-async function withUrls(row: Row, large: boolean): Promise<GalleryPhoto> {
+async function withUrls(row: Row, large: boolean, onTv = false): Promise<GalleryPhoto> {
   return {
+    on_tv: onTv,
     id: row.id, status: row.status, width: row.width, height: row.height, caption: row.caption, alt: row.alt, sort_order: row.sort_order,
     created_at: row.created_at, original_bytes: row.original_bytes,
     thumb_url: await presignDownload(row.thumb_key, { seconds: 6 * 3600 }),
@@ -47,7 +48,14 @@ async function withUrls(row: Row, large: boolean): Promise<GalleryPhoto> {
 /** Every photo of an event for the admin, uploads in progress included. Empty without R2. */
 export async function listAdminPhotos(eventId: string): Promise<GalleryPhoto[]> {
   if (!isR2Configured()) return [];
-  return Promise.all((await rows(eventId)).map(row => withUrls(row, true)));
+  const [list, tv] = await Promise.all([rows(eventId), tvIds(eventId)]);
+  return Promise.all(list.map(row => withUrls(row, true, tv.has(row.id))));
+}
+
+/** The photos of an event that are on the TV; none before the gallery's TV migration. */
+async function tvIds(eventId: string): Promise<Set<string>> {
+  const { data, error } = await createPrivilegedClient().from("gallery_photos").select("id").eq("event_id", eventId).eq("on_tv", true);
+  return new Set(error ? [] : (data ?? []).map(row => row.id as string));
 }
 
 /** Ready photos for guests. Callers check the event is published first. */
@@ -118,11 +126,16 @@ export async function finishUpload(eventId: string, photoId: string, after: "pen
   return updatePhoto(eventId, photoId, { status: after });
 }
 
-export async function updatePhoto(eventId: string, photoId: string, patch: Partial<Pick<GalleryPhoto, "status" | "caption" | "alt" | "sort_order">>): Promise<GalleryPhoto> {
-  const { data, error } = await createPrivilegedClient().from("gallery_photos").update({ ...patch, updated_at: new Date().toISOString() }).eq("event_id", eventId).eq("id", photoId).select(columns).maybeSingle();
-  if (error) databaseError(error);
+export async function updatePhoto(eventId: string, photoId: string, patch: Partial<Pick<GalleryPhoto, "status" | "caption" | "alt" | "sort_order" | "on_tv">>): Promise<GalleryPhoto> {
+  const { on_tv, ...rest } = patch;
+  const tv = on_tv === undefined ? {} : { on_tv, tv_at: on_tv ? new Date().toISOString() : null };
+  const { data, error } = await createPrivilegedClient().from("gallery_photos").update({ ...rest, ...tv, updated_at: new Date().toISOString() }).eq("event_id", eventId).eq("id", photoId).select(columns).maybeSingle();
+  if (error) {
+    if (on_tv !== undefined && /on_tv|tv_at/.test(error.message ?? "")) throw new ServiceError(503, "Foto di TV menunggu migrasi 202612080004_gallery_tv.sql.");
+    databaseError(error);
+  }
   if (!data) throw new ServiceError(404, "Foto tidak ditemukan.");
-  return withUrls(data as Row, true);
+  return withUrls(data as Row, true, on_tv ?? (await tvIds(eventId)).has(photoId));
 }
 
 export async function deletePhoto(eventId: string, photoId: string): Promise<void> {

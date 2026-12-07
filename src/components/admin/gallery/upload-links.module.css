@@ -17,6 +17,8 @@
 .form label { display: grid; gap: 4px; font-size: .8125rem; font-weight: 600; color: #374151; }
 .form input:not([type="checkbox"]) { min-height: 44px; width: 100%; padding: 0 12px; border: 1px solid #d5dae3; border-radius: 10px; background: #fff; font: inherit; font-weight: 400; color: #111827; }
 .wide { grid-column: 1 / -1; }
+.form .switch { display: flex; font-weight: 400; }
+.form .switch span { font-weight: 600; color: #111827; }
 .formActions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 520px) { .form { grid-template-columns: 1fr; } .formActions .btn { flex: 1; } }
 

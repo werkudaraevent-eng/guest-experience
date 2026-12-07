@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-import { Eye, EyeOff, ImageUp, Trash2 } from "lucide-react";
+import { Eye, EyeOff, ImageUp, Trash2, Tv } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
 import { galleryStatusLabels, type GalleryPhoto, type GalleryStatus } from "@/lib/gallery";
 import type { EventRecord } from "@/lib/types";
@@ -12,9 +13,9 @@ import { UploadLinks } from "./UploadLinks";
 import type { UploadLink } from "@/lib/gallery-links";
 import { inParallel, photoAccept as accept, uploadPhoto } from "@/components/gallery/upload-client";
 
-type Filter = "all" | GalleryStatus;
+type Filter = "all" | "tv" | GalleryStatus;
 const filters: { key: Filter; label: string }[] = [
-  { key: "all", label: "Semua" }, { key: "pending", label: "Menunggu tinjauan" }, { key: "ready", label: "Tayang" }, { key: "hidden", label: "Disembunyikan" },
+  { key: "all", label: "Semua" }, { key: "pending", label: "Menunggu tinjauan" }, { key: "ready", label: "Tayang" }, { key: "hidden", label: "Disembunyikan" }, { key: "tv", label: "Di layar TV" },
 ];
 
 /** Upload, review and publish the photos of one event. Guests only see photos marked Tayang. */
@@ -72,7 +73,8 @@ export function GalleryManager({ event, initial, configured, migrated, links = [
     setBusy(false);
   }
 
-  const shown = photos.filter(photo => filter === "all" ? photo.status !== "uploading" : photo.status === filter);
+  const shown = photos.filter(photo => filter === "all" ? photo.status !== "uploading" : filter === "tv" ? !!photo.on_tv && photo.status !== "uploading" : photo.status === filter);
+  const onTv = photos.filter(photo => photo.on_tv && photo.status !== "hidden" && photo.status !== "uploading").length;
   const pending = photos.filter(photo => photo.status === "pending").length;
   return <div className="stack">
     <section className={styles.guestCard} aria-labelledby="gallery-upload-title">
@@ -92,23 +94,26 @@ export function GalleryManager({ event, initial, configured, migrated, links = [
     <div className={styles.galleryBar}>
       <nav className={styles.galleryFilters} aria-label="Saring foto">
         {filters.map(item => <button key={item.key} type="button" aria-pressed={filter === item.key} onClick={() => setFilter(item.key)}>
-          {item.label} ({item.key === "all" ? photos.filter(photo => photo.status !== "uploading").length : photos.filter(photo => photo.status === item.key).length})
+          {item.label} ({item.key === "all" ? photos.filter(photo => photo.status !== "uploading").length : item.key === "tv" ? photos.filter(photo => photo.on_tv && photo.status !== "uploading").length : photos.filter(photo => photo.status === item.key).length})
         </button>)}
       </nav>
       {pending > 0 && <Button type="button" disabled={busy} onClick={() => void publishPending()}><Eye size={16} aria-hidden="true" /> Tayangkan {pending} foto yang menunggu</Button>}
     </div>
 
+    {filter === "tv" && <p className="field-hint">{onTv} foto tampil di layar TV (14 hari terakhir, paling banyak 30, terbaru dulu). Foto yang disembunyikan ikut hilang dari TV. Lama tampil tiap foto diatur di <Link href="/admin/tv/tayangan">Admin TV</Link>, tayangan Foto acara.</p>}
+
     {shown.length === 0 ? <p>Belum ada foto di sini.</p> : <ul className={styles.galleryGrid}>
       {shown.map(photo => <li key={photo.id} className={styles.galleryItem}>
         {/* eslint-disable-next-line @next/next/no-img-element -- signed R2 address, not optimisable */}
         <img src={photo.thumb_url} alt={photo.alt || photo.caption || "Foto acara"} loading="lazy" />
-        <span className={styles.galleryStatus} data-status={photo.status}>{galleryStatusLabels[photo.status]}</span>
+        <span className={styles.galleryStatus} data-status={photo.status}>{galleryStatusLabels[photo.status]}{photo.on_tv ? " · TV" : ""}</span>
         <input aria-label="Keterangan foto" placeholder="Keterangan (opsional)" defaultValue={photo.caption} maxLength={300}
           onBlur={e => { if (e.target.value.trim() !== photo.caption) void patch(photo, { caption: e.target.value.trim() }); }} />
         <div className={styles.galleryActions}>
           {photo.status === "ready"
             ? <Button type="button" variant="secondary" onClick={() => void patch(photo, { status: "hidden" })}><EyeOff size={16} aria-hidden="true" /> Sembunyikan</Button>
             : <Button type="button" variant="secondary" onClick={() => void patch(photo, { status: "ready" })}><Eye size={16} aria-hidden="true" /> Tayangkan</Button>}
+          <Button type="button" variant="secondary" aria-pressed={!!photo.on_tv} onClick={() => void patch(photo, { on_tv: !photo.on_tv })}><Tv size={16} aria-hidden="true" /> {photo.on_tv ? "Turunkan dari TV" : "Tampilkan di TV"}</Button>
           <Button type="button" variant="secondary" aria-label="Hapus foto" onClick={() => void remove(photo)}><Trash2 size={16} aria-hidden="true" /></Button>
         </div>
       </li>)}

@@ -4,14 +4,14 @@ import { clockLabel, wibDate, wibInstant, wibTime } from "@/lib/pra-wam/appraisa
 import type { RoomUse } from "@/lib/pra-wam/sessions";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import {
-  inStrip, isTemplateKind, tvTitleShow, itemShows, looksLikeTvSlug, tvLayout, isVideoFile, sniffVideo, TV_BIRTHDAY_WISH, TV_MEETING_PHOTOS, takeoverOn, takeoverRuns, tvVideoKey, welcomeDesign, youtubeId, TV_WELCOME_GREETING, TV_WELCOMES_MOST, TV_DEFAULT_LOOK, TV_DEFAULT_SETTINGS, TV_IMAGE_PREFIX, tvImageKey, tvLimits, tvModes, tvQrPositions, weekOf,
+  inStrip, isTemplateKind, tvTitleShow, itemShows, looksLikeTvSlug, tvLayout, isVideoFile, sniffVideo, TV_BIRTHDAY_WISH, TV_EVENT_PHOTOS, TV_MEETING_PHOTOS, takeoverOn, takeoverRuns, tvVideoKey, welcomeDesign, youtubeId, TV_WELCOME_GREETING, TV_WELCOMES_MOST, TV_DEFAULT_LOOK, TV_DEFAULT_SETTINGS, TV_IMAGE_PREFIX, tvImageKey, tvLimits, tvModes, tvQrPositions, weekOf,
   type TvDay, type TvFeed, type TvItemKind, type TvItemSchedule, type TvLayout, type TvTitleShow, type TvNote, type TvPlayItem, type TvRoom, type TvSettings, type TvSlideStart, type TvTakeover, type TvTimelineEntry, type TvVideoStart, type TvWelcome, type TvWelcomeDesign,
 } from "@/lib/pra-wam/tv";
 import { hashTvKey, looksLikeTvKey } from "@/lib/pra-wam/tv-key";
 import { abbreviateDepartment } from "@/lib/main-wam/misi/missions";
 import { buildRank, type TvRank } from "@/lib/pra-wam/tv-rank";
 import { clampScale, clampShift, signSettings } from "@/lib/pra-wam/tv-sign";
-import { tvMeetingPhotoApi, tvRankPhotoApi, tvVideoApi } from "@/lib/routes";
+import { tvEventPhotoApi, tvMeetingPhotoApi, tvRankPhotoApi, tvVideoApi } from "@/lib/routes";
 import { tvLeaderboard } from "../wellbeing/member";
 import { MOM_CABINET_MIGRATION } from "@/lib/pra-wam/minutes-photos";
 import { ServiceError } from "../config";
@@ -331,10 +331,11 @@ export async function createItem(input: { kind: Exclude<TvItemKind, "gambar">; t
     return;
   }
   const { error } = await createPrivilegedClient().from("pw_tv_items")
-    .insert({ kind: input.kind, title: typed ? input.title : "", body: typed ? input.body : "", ...(input.kind === "tamu" && Object.keys(signSettings(input)).length ? { extra: signSettings(input) } : {}), seconds: input.kind === "teks" ? 10 : input.kind === "foto_meeting" ? 8 : input.kind === "peringkat" ? 30 : typed || input.kind === "sambutan" ? 15 : 20, sort_order: nextOrder(items) });
+    .insert({ kind: input.kind, title: typed ? input.title : "", body: typed ? input.body : "", ...(input.kind === "tamu" && Object.keys(signSettings(input)).length ? { extra: signSettings(input) } : {}), seconds: input.kind === "teks" ? 10 : input.kind === "foto_meeting" || input.kind === "foto_acara" ? 8 : input.kind === "peringkat" ? 30 : typed || input.kind === "sambutan" ? 15 : 20, sort_order: nextOrder(items) });
   // The two welcome kinds, and Foto meeting, are not allowed by the table before their migrations.
   if (error) {
     if (error.code === "23514") throw input.kind === "foto_meeting" ? new ServiceError(503, `Foto meeting menunggu migrasi ${MOM_CABINET_MIGRATION}.`)
+      : input.kind === "foto_acara" ? new ServiceError(503, `Foto acara menunggu migrasi ${TV_EVENT_PHOTO_MIGRATION}.`)
       : input.kind === "peringkat" ? new ServiceError(503, `Peringkat WLM menunggu migrasi ${TV_RANK_MIGRATION}.`) : waitingForWelcome();
     databaseError(error);
   }
@@ -358,6 +359,7 @@ export async function startTakeover(input: { itemId: string; minutes: number | n
 
 /** WLM's race is a kind of row with this one; before it none can be added. */
 export const TV_RANK_MIGRATION = "202612060003_pw_tv_rank.sql";
+export const TV_EVENT_PHOTO_MIGRATION = "202612080003_tv_foto_acara.sql";
 
 /** A TV can be laid out in two rows (the playlist on top, a row of running photos below) with this one; before it every TV is full screen. */
 export const TV_ROWS_MIGRATION = "202611120007_pw_tv_rows.sql";
@@ -789,6 +791,34 @@ async function boardMeetingPhotos(now: Date): Promise<{ id: string; caption: str
   } catch { return []; }
 }
 
+/**
+ * The "foto_acara" template's photos: the event photos marked for the TV in the last 14 days, newest first, at most thirty,
+ * each named by its caption or its event. None when they cannot be read (before the gallery's TV migration).
+ */
+async function boardEventPhotos(now: Date): Promise<{ id: string; caption: string }[]> {
+  try {
+    const since = new Date(now.getTime() - TV_EVENT_PHOTOS.days * 86_400_000).toISOString();
+    const { data, error } = await createPrivilegedClient().from("gallery_photos").select("id,caption,events(title)")
+      .eq("on_tv", true).in("status", ["ready", "pending"]).gte("tv_at", since).order("tv_at", { ascending: false }).limit(TV_EVENT_PHOTOS.most);
+    if (error || !data?.length) return [];
+    return data.map(row => {
+      const events = row.events as unknown as { title: string } | { title: string }[] | null;
+      const title = Array.isArray(events) ? events[0]?.title : events?.title;
+      return { id: row.id as string, caption: (row.caption as string) || title || "Foto acara" };
+    });
+  } catch { return []; }
+}
+
+/** An event photo's bytes (the display size) for a TV, or null: only one the "Foto acara" template plays now. */
+export async function eventPhotoImage(photoId: string, now = new Date()): Promise<{ bytes: Uint8Array; type: string } | null> {
+  if (!isR2Configured()) return null;
+  const { eventPhotos } = await content(now);
+  if (!eventPhotos.some(photo => photo.id === photoId)) return null;
+  const { data, error } = await createPrivilegedClient().from("gallery_photos").select("large_key").eq("id", photoId).maybeSingle();
+  if (error || !data) return null;
+  return readObject(data.large_key as string);
+}
+
 /** WLM's race as a TV plays it, and which mark in a picture's address is whose (kept a minute: it asks WLM's whole board). */
 type RankBoard = { rank: TvRank; ids: Map<string, string> };
 let rankKept: { at: number; board: RankBoard | null } | null = null;
@@ -819,7 +849,7 @@ async function boardRank(now: Date): Promise<RankBoard | null> {
 type Content = {
   date: string; days: TvDay[]; slides: SlideRow[]; settings: TvSettings; look: WamLook; countdown: Countdown | null;
   items: ItemRow[] | null; allSlides: SlideRow[]; timeline: TvTimelineEntry[]; notes: TvNote[];
-  welcomes: TvWelcome[]; takeover: TvTakeover | null; meetingPhotos: { id: string; caption: string }[];
+  welcomes: TvWelcome[]; takeover: TvTakeover | null; meetingPhotos: { id: string; caption: string }[]; eventPhotos: { id: string; caption: string }[];
   /** The pictures that came from a meeting photo: they run in the photo row of a TV in two rows. */
   fromMeeting: Set<string>;
   /** WLM's race, read only when a row of it plays or takes the TVs over. */
@@ -838,16 +868,18 @@ async function content(now: Date): Promise<Content> {
   const notes = items?.some(item => item.kind === "pengumuman" && (item.active || item.id === takeover?.itemId)) ? await boardNotes(now) : [];
   // The meeting photos are read only when the playlist has their template.
   const meetingPhotos = items?.some(item => item.kind === "foto_meeting" && (item.active || item.id === takeover?.itemId)) ? await boardMeetingPhotos(now) : [];
+  // The event photos are read only when the playlist has their template.
+  const eventPhotos = items?.some(item => item.kind === "foto_acara" && (item.active || item.id === takeover?.itemId)) ? await boardEventPhotos(now) : [];
   // WLM's race is read only when the playlist has its template.
   const rank = items?.some(item => item.kind === "peringkat" && (item.active || item.id === takeover?.itemId)) ? await boardRank(now) : null;
-  const fresh = { date, days, slides: slides.filter(slide => slide.active), settings, look, countdown, items, allSlides: slides, timeline, notes, welcomes, takeover, meetingPhotos, fromMeeting, rank };
+  const fresh = { date, days, slides: slides.filter(slide => slide.active), settings, look, countdown, items, allSlides: slides, timeline, notes, welcomes, takeover, meetingPhotos, eventPhotos, fromMeeting, rank };
   kept = { at: now.getTime(), content: fresh };
   return fresh;
 }
 
 /** What plays now; `imageSrc` gives each picture's address (a TV's goes through its key, the admin's through the admin API). */
 export async function tvFeed(imageSrc: (slideId: string) => string, now = new Date(), screen: { id: string; reloadAt: string | null; playsVideo?: boolean; layout?: TvLayout; sound?: boolean } | null = null): Promise<TvFeed> {
-  const { date, days, slides, settings, look, countdown, items, allSlides, timeline, notes, welcomes, takeover, meetingPhotos, fromMeeting, rank } = await content(now);
+  const { date, days, slides, settings, look, countdown, items, allSlides, timeline, notes, welcomes, takeover, meetingPhotos, eventPhotos, fromMeeting, rank } = await content(now);
   // The playlist, narrowed to this TV, today and this time of day. A picture's row carries its picture's id, so its address is the picture's.
   const at = { date, time: wibTime(now.toISOString()), screenId: screen?.id ?? null };
   // Tayangkan sekarang: while one row takes this TV over, it plays that row alone, whatever the row's own schedule says.
@@ -874,6 +906,7 @@ export async function tvFeed(imageSrc: (slideId: string) => string, now = new Da
     ...(playlist?.some(item => item.kind === "pengumuman") ? { notes } : {}),
     ...(playlist?.some(item => item.kind === "sambutan") ? { welcomes } : {}),
     ...(playlist?.some(item => item.kind === "foto_meeting") ? { meetingPhotos: meetingPhotos.map(photo => ({ ...photo, src: tvMeetingPhotoApi(photo.id) })) } : {}),
+    ...(playlist?.some(item => item.kind === "foto_acara") ? { eventPhotos: eventPhotos.map(photo => ({ ...photo, src: tvEventPhotoApi(photo.id) })) } : {}),
     ...(playlist?.some(item => item.kind === "peringkat") && rank ? { rank: rank.rank } : {}),
     ...(taken ? { takeover: taken.id } : {}),
     ...(strip.length ? { strip: strip.map(item => ({ id: item.slide_id!, src: imageSrc(item.slide_id!), title: item.title })) } : {}),

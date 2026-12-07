@@ -86,6 +86,8 @@ export type TvFeed = {
   takeover?: string;
   /** The latest meeting photos, for the "foto_meeting" template (migration 202611120006): each plays as a picture. */
   meetingPhotos?: TvMeetingPhoto[];
+  /** The latest event photos, for the "foto_acara" template (migration 202612080004): each plays as a picture. */
+  eventPhotos?: TvEventPhoto[];
   /** WLM's race of this month, for the "peringkat" template (migration 202612060003): the podium, everyone, and last month's champion. */
   rank?: TvRank;
   /**
@@ -126,6 +128,14 @@ export function stripRun<T>(photos: readonly T[], least: number = TV_ROWS.least)
  */
 export type TvMeetingPhoto = { id: string; src: string; caption: string };
 export const TV_MEETING_PHOTOS = { days: 30, most: 12 } as const;
+
+/*
+ * Foto acara (8 Dec 2026): a template that plays the photos an event's upload links sent to the TV (or an admin put there from
+ * the gallery), newest first, one picture each, at the row's own seconds: that is how long each photo stays. Photos older than
+ * `days` leave the screen; they stay in the event's gallery. Its photos come through this site, like the pictures.
+ */
+export type TvEventPhoto = { id: string; src: string; caption: string };
+export const TV_EVENT_PHOTOS = { days: 14, most: 30 } as const;
 
 /** How long a TV waits before loading itself afresh again, so two builds answering in turn (a deploy in progress) cannot make it flicker. */
 export const TV_RELOAD_EVERY_MS = 3 * 60_000;
@@ -405,11 +415,11 @@ export type TvItem =
  * calendars, Timeline, panitia's announcements), text typed in Admin TV, and uploaded pictures.
  * A row may be for some TVs only, and may show only between two days or two times of day.
  */
-export const tvItemKinds = ["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "peringkat", "teks", "video", "gambar"] as const;
+export const tvItemKinds = ["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "peringkat", "teks", "video", "gambar"] as const;
 export type TvItemKind = (typeof tvItemKinds)[number];
 export const tvItemKindLabels: Record<TvItemKind, string> = {
   kalender_hari: "Kalender hari ini", kalender_minggu: "Kalender minggu ini", timeline: "Timeline Pra WAM",
-  pengumuman: "Pengumuman panitia", sambutan: "Sambutan tamu", tamu: "Sambutan tamu (diketik)", ultah: "Ucapan ulang tahun", foto_meeting: "Foto meeting", peringkat: "Peringkat WLM", teks: "Teks", video: "Video YouTube", gambar: "Gambar",
+  pengumuman: "Pengumuman panitia", sambutan: "Sambutan tamu", tamu: "Sambutan tamu (diketik)", ultah: "Ucapan ulang tahun", foto_meeting: "Foto meeting", foto_acara: "Foto acara", peringkat: "Peringkat WLM", teks: "Teks", video: "Video YouTube", gambar: "Gambar",
 };
 /** What each template shows and where its data comes from, for the admin's "Tambah tayangan". */
 export const tvItemKindHints: Record<TvItemKind, string> = {
@@ -421,13 +431,14 @@ export const tvItemKindHints: Record<TvItemKind, string> = {
   tamu: "Sambutan untuk tamu yang tidak punya halaman kunjungan: nama tamu dan ucapan yang Anda ketik.",
   ultah: "Ucapan ulang tahun untuk satu orang: nama, tanggal, foto, dan ucapan, dengan desain kartu ulang tahun Werkudara.",
   foto_meeting: "Foto dari MoM yang sudah dikirim dalam 30 hari terakhir, terbaru lebih dulu, satu foto per layar (paling banyak 12). MoM yang ditandai Jangan kirim ke Telegram tidak ikut. Tanpa foto, tayangan ini dilewati.",
+  foto_acara: "Foto yang dikirim lewat tautan unggah acara dan ditandai untuk TV, dalam 14 hari terakhir, terbaru lebih dulu, satu foto per layar (paling banyak 30). Lamanya tiap foto tampil adalah detik tayangan ini. Tanpa foto, tayangan ini dilewati.",
   peringkat: "Balapan WLM bulan ini: tiga teratas di podium, semua peringkat bergulir pelan di sebelahnya, dan juara bulan lalu, lengkap dengan foto. Tanpa peserta yang punya poin, tayangan ini dilewati.",
   teks: "Tulisan yang Anda ketik sendiri: judul dan isi.",
   video: "Video dari YouTube, diputar tanpa suara sampai selesai, lalu lanjut ke tayangan berikutnya.",
   gambar: "Gambar yang Anda unggah.",
 };
 /** The templates fed by WAM: there is one of each at most (two day calendars would say the same thing). */
-export const tvTemplateKinds = ["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "foto_meeting", "peringkat"] as const;
+export const tvTemplateKinds = ["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "foto_meeting", "foto_acara", "peringkat"] as const;
 export const isTemplateKind = (kind: TvItemKind) => (tvTemplateKinds as readonly string[]).includes(kind);
 
 /** When and where a row shows: null = no limit; `screenIds` empty = every TV. */
@@ -611,7 +622,7 @@ export const TV_WELCOME_GREETING = "Selamat datang";
 export const TV_WELCOMES_MOST = 6;
 
 /** What a TV plays, in order: its playlist when the server sends one, else the two calendars and the pictures as the settings say. */
-export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides" | "welcomes" | "meetingPhotos" | "rank">): TvItem[] {
+export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides" | "welcomes" | "meetingPhotos" | "eventPhotos" | "rank">): TvItem[] {
   if (!feed.playlist) return playlist(feed.settings, feed.slides);
   return feed.playlist.flatMap((item): TvItem[] => {
     const key = `item-${item.id}`;
@@ -627,6 +638,8 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     if (item.kind === "ultah") return item.title ? [{ key, kind: "ultah", seconds: item.seconds, birthday: { name: item.title, call: item.call?.trim() || item.title, ...birthdayDate(item.date), wish: item.body || TV_BIRTHDAY_WISH, photo: item.src ?? "", cut: !!item.src && item.cut === true } }] : [];
     // One picture per meeting photo; none, and the row is passed over.
     if (item.kind === "foto_meeting") return (feed.meetingPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src } }));
+    // One picture per event photo; none, and the row is passed over.
+    if (item.kind === "foto_acara") return (feed.eventPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src } }));
     // WLM's race: nobody with points yet, and the row is passed over.
     if (item.kind === "peringkat") return feed.rank && feed.rank.rows.length ? [{ key, kind: "peringkat", rank: feed.rank, seconds: item.seconds }] : [];
     const heard = { ...(item.sound ? { sound: true } : {}), titleShow: tvTitleShow(item.titleShow) };
@@ -656,7 +669,7 @@ const itemBody = z.string().trim().max(600, "Isi paling panjang 600 karakter.");
 const itemCall = z.string().trim().max(40, "Nama panggilan paling panjang 40 karakter.");
 /** POST: a template (once each) or a text. A picture arrives through its upload instead. */
 export const tvItemCreateSchema = z.object({
-  kind: z.enum(["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "peringkat", "teks", "video"]),
+  kind: z.enum(["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "peringkat", "teks", "video"]),
   title: itemTitle.default(""), body: itemBody.default(""),
   /** A birthday greeting's: what the greeting calls the person, and their birthday. */
   call: itemCall.default(""), date: day.default(null),
