@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Download, Printer, Save } from "lucide-react";
+import { AlertTriangle, ChevronDown, Download, Printer, Save } from "lucide-react";
 import { BriefForm } from "@/components/admin/beo/BriefForm";
 import { Button, ButtonLink, Field, Notice } from "@/components/ui";
 import { beoActions, beoStatuses, beoStatusLabels, type BeoAction, type BeoRevision, type BeoState, type BeoSummary } from "@/lib/beo";
 import { beoDocument, beoVersionInfo, beoVersionParam } from "@/lib/beo-document";
-import { emptyBrief, type BriefState } from "@/lib/hosting-brief";
+import { emptyBrief, mealPlace, namedGuests, type BriefState } from "@/lib/hosting-brief";
 import { formatDateTime, formatTime } from "@/lib/format";
 import { tzLabel } from "@/lib/timezones";
 import type { EventRecord } from "@/lib/types";
@@ -25,17 +25,28 @@ const actionHints: Partial<Record<BeoAction, string>> = {
   final: "Biasanya H-1, angka terakhir untuk penyedia.",
 };
 
+type StepId = "brief" | "angka" | "makanan" | "jadwal";
+
+/** One part of the BEO: numbered, with its state in one line when closed. Content stays mounted, so closing never loses typing. */
+function BeoStep({ id, n, title, summary, open, onToggle, children }: { id: StepId; n: number; title: string; summary: string; open: boolean; onToggle: (open: boolean) => void; children: React.ReactNode }) {
+  return <details id={`beo-step-${id}`} className={styles.beoStep} open={open} onToggle={event => onToggle(event.currentTarget.open)}>
+    <summary><span className={styles.beoStepNo} aria-hidden="true">{n}</span><span className={styles.beoStepText}><strong>{title}</strong><small>{summary}</small></span><ChevronDown size={18} aria-hidden="true" /></summary>
+    <div className={styles.beoStepBody}>{children}</div>
+  </details>;
+}
+
 type Props = { event: EventRecord; summary: BeoSummary; initial: BeoState; revisions: BeoRevision[]; migrated: boolean; brief?: BriefState; startTab?: "sheet" | "brief"; /** Places to eat to pick from (office plan and WAM rooms). */ places?: string[] };
 
 /**
- * The BEO for hospitality, in two tabs: the preparation sheet (numbers, food and allergies, access
+ * The BEO for hospitality, in one page of four parts: the brief first, then the preparation sheet (numbers, food and allergies, access
  * needs, the service schedule, and the Draf → Ditetapkan → Revisi → Final → Selesai flow) and the
  * hosting brief from whoever invited the guest. Beside them, the printed pages as they will come
  * out, following every keystroke; printing and PDF take both pages at once.
  */
 export function BeoView({ event, summary, initial, revisions, migrated, brief: initialBrief = { brief: emptyBrief(), version: 0, migrated: false }, startTab = "sheet", places = [] }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<"sheet" | "brief">(startTab);
+  // Every part opens in place; the brief and the numbers start open (the brief first when asked), the read-only parts closed.
+  const [open, setOpen] = useState<Record<StepId, boolean>>({ brief: true, angka: startTab === "sheet", makanan: false, jadwal: false });
   const [state, setState] = useState(initial);
   const [prepared, setPrepared] = useState(initial.prepared_count === null ? "" : String(initial.prepared_count));
   const [notes, setNotes] = useState(initial.notes);
@@ -68,19 +79,27 @@ export function BeoView({ event, summary, initial, revisions, migrated, brief: i
     finally { setBusy(false); }
   }
 
+  const named = namedGuests(brief).length;
+  const briefSummary = named === 0 ? "Belum diisi" : [`${named} tamu`, brief.meals.length ? `${brief.meals.length} waktu makan` : "", brief.meal_places.length ? mealPlace(brief) : ""].filter(Boolean).join(" · ");
+  const numbersSummary = `${beoStatusLabels[state.status]} · disiapkan ${state.prepared_count ?? "—"} · RSVP hadir ${summary.attending}${stale > 0 ? " · perlu ditinjau" : ""}`;
+  const foodSummary = `${summary.dietary.reduce((sum, item) => sum + item.count, 0)} kebutuhan makanan · ${summary.allergies.length} alergi · ${summary.access.length} akses khusus`;
+  const scheduleSummary = `${summary.schedule.length} acara${revisions.length ? ` · ${revisions.length} revisi` : ""}`;
+  const steps: { id: StepId; label: string }[] = [{ id: "brief", label: "Tamu" }, { id: "angka", label: "Angka" }, { id: "makanan", label: "Makanan" }, { id: "jadwal", label: "Jadwal" }];
   const time = (value: string) => formatTime(value, event.timezone);
   return <div className={styles.beoLayout}>
     <div className={styles.beo}>
-      <div className={styles.filterChips} role="group" aria-label="Bagian BEO">
-        <button type="button" aria-pressed={tab === "sheet"} onClick={() => setTab("sheet")}>Lembar persiapan</button>
-        <button type="button" aria-pressed={tab === "brief"} onClick={() => setTab("brief")}>Brief tamu</button>
-      </div>
+      <nav className={styles.beoJump} aria-label="Lompat ke bagian">
+        {steps.map((step, index) => <a key={step.id} href={`#beo-step-${step.id}`} onClick={() => setOpen(current => ({ ...current, [step.id]: true }))}><span aria-hidden="true">{index + 1}</span> {step.label}</a>)}
+      </nav>
 
-      {/* Both stay mounted, so switching never loses what was typed or the brief's saved version. */}
-      <div hidden={tab !== "brief"}><BriefForm event={event} places={places} initial={initialBrief} brief={brief} onChange={setBrief} /></div>
-      <div hidden={tab !== "sheet"} className={styles.beo}>
+      <div className={styles.beo}>
         {!migrated && <Notice tone="warning">Angka persiapan dan status BEO menunggu migrasi <code>202610210001_event_beo.sql</code>. Rekap di bawah sudah bisa dibaca dan dicetak.</Notice>}
 
+        <BeoStep id="brief" n={1} title="Tamu & kunjungan" summary={briefSummary} open={open.brief} onToggle={value => setOpen(current => ({ ...current, brief: value }))}>
+          <BriefForm event={event} places={places} initial={initialBrief} brief={brief} onChange={setBrief} />
+        </BeoStep>
+
+        <BeoStep id="angka" n={2} title="Angka & status" summary={numbersSummary} open={open.angka} onToggle={value => setOpen(current => ({ ...current, angka: value }))}>
         <ol className={styles.beoSteps} aria-label="Status BEO">
           {beoStatuses.map(status => <li key={status} aria-current={state.status === status ? "step" : undefined}>{beoStatusLabels[status]}</li>)}
         </ol>
@@ -114,7 +133,9 @@ export function BeoView({ event, summary, initial, revisions, migrated, brief: i
           </div>
           {actions.map(action => actionHints[action] && <p key={action} className="field-hint">{actionLabels[action]}: {actionHints[action]}</p>)}
         </section>}
+        </BeoStep>
 
+        <BeoStep id="makanan" n={3} title="Makanan & akses" summary={foodSummary} open={open.makanan} onToggle={value => setOpen(current => ({ ...current, makanan: value }))}>
         <section className={styles.beoSection} aria-labelledby="beo-food">
           <h2 id="beo-food">Makanan</h2>
           {summary.dietary.length === 0 ? <p>Belum ada kebutuhan makanan khusus dari tamu yang hadir.</p> : <ul className={styles.beoCounts}>
@@ -148,6 +169,9 @@ export function BeoView({ event, summary, initial, revisions, migrated, brief: i
           <p className="field-hint">Tidak dihitung di jumlah hadir, tetap dicatat supaya perubahannya bisa ditelusuri.</p>
         </section>}
 
+        </BeoStep>
+
+        <BeoStep id="jadwal" n={4} title="Jadwal & riwayat" summary={scheduleSummary} open={open.jadwal} onToggle={value => setOpen(current => ({ ...current, jadwal: value }))}>
         <section className={styles.beoSection} aria-labelledby="beo-schedule">
           <h2 id="beo-schedule">Jadwal layanan <small>({tzLabel(event.timezone)})</small></h2>
           {summary.schedule.length === 0 ? <p>Rundown belum diisi di editor acara.</p> : <ol className={styles.beoList}>
@@ -162,6 +186,7 @@ export function BeoView({ event, summary, initial, revisions, migrated, brief: i
             {rev.reason && <> · “{rev.reason}”</>}{rev.device_id && <> · perangkat {rev.device_id.slice(0, 8)}</>}
           </li>)}</ol>
         </section>}
+        </BeoStep>
       </div>
     </div>
 

@@ -742,3 +742,19 @@ details.guestCard > summary { cursor: pointer; list-style: revert; }
 .picRow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .picChip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 4px var(--space-3) 4px 4px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .picChip[aria-pressed="true"] { border-color: var(--blue); background: #eef4fd; box-shadow: inset 0 0 0 1px var(--blue); }
+
+/* BEO as one flow (7 Dec 2026): numbered parts that open in place, with a sticky jump bar. */
+.beoJump { position: sticky; top: 0; z-index: 5; display: flex; gap: var(--space-2); overflow-x: auto; padding: var(--space-2) 0; background: var(--color-bg, #fff); scrollbar-width: none; }
+.beoJump a { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--color-text); font-size: .875rem; font-weight: 600; text-decoration: none; }
+.beoJump a span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--blue); color: #fff; font-size: .75rem; }
+.beoStep { border: 1px solid var(--line); border-radius: 14px; background: #fff; scroll-margin-top: 56px; }
+.beoStep > summary { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4); cursor: pointer; list-style: none; }
+.beoStep > summary::-webkit-details-marker { display: none; }
+.beoStep > summary svg { flex: none; margin-left: auto; transition: transform .2s; }
+.beoStep[open] > summary svg { transform: rotate(180deg); }
+.beoStepNo { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-size: .875rem; font-weight: 700; }
+.beoStepText { display: grid; min-width: 0; }
+.beoStepText small { color: #5b6476; font-size: .8125rem; overflow-wrap: anywhere; }
+.beoStepBody { display: grid; gap: var(--space-5); padding: 0 var(--space-4) var(--space-4); }
+.beoStepBody > .guestCard { border: 0; padding: 0; }
+@media (prefers-reduced-motion: reduce) { .beoStep > summary svg { transition: none; } }
