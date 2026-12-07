@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, BellRing, Copy, EyeOff, MoreHorizontal, Pencil, Plus, Search, Settings2, Star, StarOff, Trash2, X } from "lucide-react";
+import { ArrowUpRight, TriangleAlert, Copy, EyeOff, MoreHorizontal, Pencil, Plus, Search, Settings2, Star, StarOff, Trash2, X } from "lucide-react";
 import { Notice } from "@/components/ui";
 import type { EventPhase, EventRecord, StaffMember } from "@/lib/types";
 import { formatDate, formatTime } from "@/lib/format";
@@ -205,8 +205,8 @@ export function EventList({ events, featuredId, phases = {}, superAdmin, disable
     {followUps.length > 0 && <section className={css.block} aria-labelledby="follow-title">
       <h2 id="follow-title" className={css.h2}>Setelah kunjungan <span>{followUps.length}</span></h2>
       <ul className={css.follow}>{events.filter(event => followUps.includes(event.id)).map(event => <li key={event.id}>
-        <BellRing size={18} aria-hidden="true" />
-        <p><strong>{event.title}</strong><span>Kirim terima kasih, foto kunjungan, dan survei ke tamu.</span></p>
+        <TriangleAlert size={18} aria-hidden="true" />
+        <p><strong>{event.title}</strong><span><b>Belum selesai:</b> unggah foto kunjungan, lalu kirim terima kasih dan survei ke tamu. Hilang sendiri 14 hari setelah kunjungan.</span></p>
         <a href={previewHref ?? adminEventPath(event, "gallery")}>Unggah foto</a>
         <a href={previewHref ?? adminEventPath(event, "invitations")}>Kirim ke tamu</a>
       </li>)}</ul>
