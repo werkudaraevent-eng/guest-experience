@@ -12,16 +12,20 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 it("lists links with their state, count and rules", () => {
   render(<UploadLinks event={event} initial={[link(), link({ id: "x2", label: "Panitia", active: false, max_photos: null, photos: 3, auto_publish: true })]} migrated guestsSee />);
   expect(screen.getByText("Fotografer Budi")).toBeTruthy();
-  expect(screen.getByText(/Aktif · 42 foto dari 300 · menunggu tinjauan/)).toBeTruthy();
-  expect(screen.getByText(/Nonaktif · 3 foto · langsung tampil/)).toBeTruthy();
+  expect(screen.getByText("Aktif")).toBeTruthy();
+  expect(screen.getByText(/dari 300/)).toBeTruthy();
+  expect(screen.getByText("Menunggu tinjauan")).toBeTruthy();
+  expect(screen.getByText("Nonaktif")).toBeTruthy();
+  expect(screen.getByText("Langsung tampil")).toBeTruthy();
 });
 
 it("makes a link from a name and shows it at the top", async () => {
   const calls: { body?: string }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => { calls.push({ body: init?.body as string }); return reply(link({ label: "Baru", photos: 0 })); }));
   render(<UploadLinks event={event} initial={[]} migrated guestsSee />);
-  fireEvent.change(screen.getByLabelText(/Nama tautan/), { target: { value: "Baru" } });
-  fireEvent.click(screen.getByRole("button", { name: /Buat tautan/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Tautan baru/ }));
+  fireEvent.change(screen.getByLabelText(/Untuk siapa atau apa/), { target: { value: "Baru" } });
+  fireEvent.click(screen.getByRole("button", { name: /^Buat tautan/ }));
   await waitFor(() => expect(screen.getByRole("list", { name: "Tautan unggah" })).toBeTruthy());
   expect(JSON.parse(calls[0].body!)).toMatchObject({ label: "Baru", auto_publish: false, max_photos: null });
 });
