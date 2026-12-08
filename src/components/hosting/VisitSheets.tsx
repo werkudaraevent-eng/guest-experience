@@ -2,13 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import { MessageCircle, Plus } from "lucide-react";
-import { Group, RowInfo, Segmented, Sheet, StatusWord } from "@/components/hr/ui";
+import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, GUEST_WORD, MAX_GUESTS, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type Guest, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type Guest, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import css from "./hosting.module.css";
+import { GuestStatus } from "./status";
 
 /*
  * Hosting's sheets (8 Dec 2026): a new visit (the event and the guests on one screen, then the
@@ -59,7 +60,7 @@ export function SendLink({ visit, guest, onSent }: { visit: Visit; guest: Guest;
 export function GuestRow({ guest, trailing }: { guest: Guest; trailing?: ReactNode }) {
   return <RowInfo title={guest.name} trailing={trailing}
     sub={<span className={css.subStack}><span>{guest.phone}</span>
-      <StatusWord tone={guest.state === "hadir" ? "sah" : guest.state === "belum" ? "kosong" : "menunggu"} badge>{GUEST_WORD[guest.state]}</StatusWord></span>} />;
+      <GuestStatus state={guest.state} /></span>} />;
 }
 
 export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }: {

@@ -2,16 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, Camera, CircleUserRound, ExternalLink, HandHeart, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Settings2, Share2, Trash2, UserRound, UserRoundPlus, Utensils } from "lucide-react";
-import { Ask, Detail, Empty, Group, LargeHead, Notices, Pick, RowButton, RowInfo, Segmented, StatusWord } from "@/components/hr/ui";
+import { Ask, Detail, Empty, Group, LargeHead, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
 import app from "@/components/hr/app.module.css";
-import auth from "@/components/hr/auth.module.css";
 import {
-  MEAL_WORD, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, type Draft, type Visit,
+  GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
 } from "@/lib/hosting/visit";
 import { AddGuestSheet, EditEventSheet, ExtrasSheet, GuestRow, NewVisitSheet, SendLink } from "./VisitSheets";
 import css from "./hosting.module.css";
+import { GUEST_ICON, GuestStatus } from "./status";
 
 type Tab = "saya" | "semua" | "akun";
 type SheetState = { kind: "baru"; created: string | null } | { kind: "acara" | "tambahan" | "tamu"; id: string } | null;
@@ -67,13 +67,14 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   };
 
   const visitRow = (visit: Visit, byOwner: boolean) => {
-    const status = visitStatus(visit, today);
+    const counts = stateCounts(visit);
     return <RowButton key={visit.id} icon={<CalendarDays size={20} />} title={visit.title} onClick={() => { scrollAt.current[tab] = window.scrollY; setOpenId(visit.id); window.scrollTo(0, 0); }}
       sub={<span className={css.subStack}><span>{sayDay(visit.date)} · {sayTime(visit.time)}{byOwner && visit.owner !== me ? ` · ${visit.owner}` : ""}</span>
-        <StatusWord tone={status.tone} badge>{status.word}</StatusWord></span>} />;
+        {visit.guests.length === 0 ? <span className={css.small}>Belum ada tamu</span>
+          : <span className={css.pills}>{GUEST_STATES.filter(state => counts[state] > 0).map(state => <GuestStatus key={state} state={state} count={counts[state]} />)}</span>}</span>} />;
   };
 
-  const newButton = <button type="button" className={auth.action} onClick={() => setSheet({ kind: "baru", created: null })}><Plus size={22} aria-hidden />Kunjungan baru</button>;
+  const newButton = <button type="button" className={css.cta} onClick={() => setSheet({ kind: "baru", created: null })}><Plus size={22} aria-hidden />Kunjungan baru</button>;
 
   let screen;
   if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[tab] ?? 0)); }}
@@ -105,7 +106,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const pickVisit = pickGuest ? visits.find(visit => visit.id === pickGuest.visitId) : undefined;
   const pickedGuest = pickVisit?.guests.find(guest => guest.id === pickGuest?.guestId);
 
-  return <div className={`${bookingCss.app} ${hr.bk} ${hr.shell}`}>
+  return <div className={`${bookingCss.app} ${hr.bk} ${hr.shell} ${css.theme}`}>
     <div className={hr.statusCover} aria-hidden />
     <main id="wg-main" className={hr.main}>{screen}</main>
     <nav id="wg-nav" className={hr.tabbar} aria-label="Menu utama"><div className={`${hr.tabbarInner} ${css.tabs}`}>
@@ -145,7 +146,9 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
   onSheet(kind: "acara" | "tambahan" | "tamu"): void; onPick(guestId: string): void; onAsk(ask: AskState): void; onSay(text: string): void;
 }) {
   const mineVisit = visit.owner === me, done = isDone(visit, today);
-  const counts = guestCounts(visit), next = nextToSend(visit), status = visitStatus(visit, today);
+  const [filter, setFilter] = useState<GuestState | null>(null);
+  const counts = guestCounts(visit);
+  const shown = filter ? visit.guests.filter(guest => guest.state === filter) : visit.guests;
   const sheetRow = (kind: "acara" | "tambahan", props: { icon: ReactNode; title: string; value?: ReactNode }) => mineVisit
     ? <RowButton {...props} onClick={() => onSheet(kind)} />
     : <RowInfo {...props} />;
@@ -154,24 +157,19 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
       <header className={css.summary}>
         <h2 className={css.summaryTitle}>{visit.title}</h2>
         <p className={css.summaryLine}>{sayDay(visit.date)} · {sayTime(visit.time)} · {visit.place}</p>
-        <StatusWord tone={status.tone} badge>{status.word}</StatusWord>
       </header>
 
       {!mineVisit && <p className={css.small}>Dibuat oleh {visit.owner}. Hanya pembuatnya yang bisa mengubah dan mengirim undangan.</p>}
 
-      {mineVisit && !done && counts.total > 0 && <section className={css.progress} aria-label="Undangan">
-        <p className={css.progressTop}>{counts.sent} dari {counts.total} tamu sudah dikirimi<span>{counts.unsent === 0 ? "Selesai" : `${counts.unsent} lagi`}</span></p>
-        <div className={css.progressBar} aria-hidden><div className={css.progressFill} style={{ width: `${(counts.sent / counts.total) * 100}%` }} /></div>
-        {next && <a className={auth.action} href={waLink(visit, next) ?? undefined} target="_blank" rel="noopener noreferrer" onClick={() => onSent(visit.id, next.id)}>Kirim ke {next.name}</a>}
-        {next && <p className={`${css.small} ${css.center}`}>WhatsApp terbuka dengan pesan yang sudah siap. Tiap tamu dikirim sendiri.</p>}
-      </section>}
+      <ResultCard visit={visit} today={today} canSend={mineVisit && !done} filter={filter} onFilter={setFilter} onSent={onSent} />
 
+      {filter && <p className={css.filterNote}><span>Menampilkan tamu: {GUEST_WORD[filter]}</span><button type="button" className={css.textButton} onClick={() => setFilter(null)}>Tampilkan semua</button></p>}
       <Group label={`Tamu (${counts.total})`} note={counts.total === 0 ? "Belum ada tamu. Tambahkan supaya undangan bisa dikirim." : undefined}>
-        {visit.guests.map(guest => <GuestRow key={guest.id} guest={guest} trailing={mineVisit && !done
+        {shown.map(guest => <GuestRow key={guest.id} guest={guest} trailing={mineVisit && !done
           ? <span className={css.trail}><SendLink visit={visit} guest={guest} onSent={guestId => onSent(visit.id, guestId)} />
             <button type="button" className={css.more} aria-label={`Lainnya untuk ${guest.name}`} onClick={() => onPick(guest.id)}><MoreHorizontal size={20} aria-hidden /></button></span>
           : undefined} />)}
-        {mineVisit && !done && counts.total < 10 && <RowButton icon={<UserRoundPlus size={20} />} title="Tambah tamu" onClick={() => onSheet("tamu")} />}
+        {!filter && mineVisit && !done && counts.total < 10 && <RowButton icon={<UserRoundPlus size={20} />} title="Tambah tamu" onClick={() => onSheet("tamu")} />}
       </Group>
 
       <Group label="Acara" icons>
@@ -200,4 +198,30 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
         onClick={() => onAsk({ title: "Batalkan kunjungan ini?", message: "Tamu yang sudah dikirimi undangan tidak diberi tahu otomatis.", action: "Batalkan kunjungan", run: () => onSay("Prototipe: kunjungan dibatalkan.") })} /></Group>}
     </div>
   </Detail>;
+}
+
+/** Where the invitations stand: one bar, four counts (each one filters the guest list), and the next send. */
+function ResultCard({ visit, today, canSend, filter, onFilter, onSent }: {
+  visit: Visit; today: string; canSend: boolean; filter: GuestState | null; onFilter(state: GuestState | null): void; onSent(visitId: string, guestId: string): void;
+}) {
+  const counts = stateCounts(visit), total = visit.guests.length, status = visitStatus(visit, today);
+  const next = canSend ? nextToSend(visit) : null;
+  return <section className={css.result} aria-label="Hasil undangan">
+    <div className={css.resultTop}>
+      <h3 className={css.resultTitle}>Hasil undangan</h3>
+      <p className={css.resultLine}>{total === 0 ? "Belum ada tamu." : status.word}</p>
+    </div>
+    {total > 0 && <>
+      <div className={css.stackBar} aria-hidden>{GUEST_STATES.map(state => counts[state] > 0 && <span key={state} className={css[`seg_${state}`]} style={{ width: `${(counts[state] / total) * 100}%` }} />)}</div>
+      <div className={css.tiles}>{GUEST_STATES.map(state => {
+        const Icon = GUEST_ICON[state];
+        return <button key={state} type="button" className={`${css.tile} ${css[`tile_${state}`]}`} aria-pressed={filter === state} disabled={counts[state] === 0}
+          onClick={() => onFilter(filter === state ? null : state)}>
+          <strong>{counts[state]}</strong><span className={css.tileWord}><Icon size={14} aria-hidden />{GUEST_WORD[state]}</span><span className={css.tileHint}>{GUEST_HINT[state]}</span>
+        </button>;
+      })}</div>
+    </>}
+    {next && <a className={css.cta} href={waLink(visit, next) ?? undefined} target="_blank" rel="noopener noreferrer" onClick={() => onSent(visit.id, next.id)}>Kirim ke {next.name}</a>}
+    {next && <p className={`${css.small} ${css.center}`}>WhatsApp terbuka dengan pesan yang sudah siap. Tiap tamu dikirim sendiri.</p>}
+  </section>;
 }

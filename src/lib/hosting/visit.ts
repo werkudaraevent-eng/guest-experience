@@ -17,6 +17,9 @@ export type Visit = {
   guests: Guest[]; purpose: string; meal: Meal;
 };
 
+export const GUEST_STATES: GuestState[] = ["belum", "terkirim", "dibuka", "hadir"];
+/** What each state means, said plainly under its count. */
+export const GUEST_HINT: Record<GuestState, string> = { belum: "Belum dikirimi undangan", terkirim: "Sudah dikirim, belum dibuka", dibuka: "Sudah membuka halaman tamu", hadir: "Sudah datang dan check-in" };
 export const GUEST_WORD: Record<GuestState, string> = { belum: "Belum dikirim", terkirim: "Terkirim", dibuka: "Dibuka", hadir: "Hadir" };
 export const MEAL_WORD: Record<Meal, string> = { tidak: "Tanpa makanan", kopi: "Coffee break", siang: "Makan siang" };
 
@@ -55,6 +58,12 @@ export function guestCounts(visit: Visit) {
   const sent = visit.guests.filter(guest => guest.state !== "belum").length;
   const present = visit.guests.filter(guest => guest.state === "hadir").length;
   return { total, sent, present, unsent: total - sent };
+}
+/** How many guests are in each state. */
+export function stateCounts(visit: Visit): Record<GuestState, number> {
+  const counts: Record<GuestState, number> = { belum: 0, terkirim: 0, dibuka: 0, hadir: 0 };
+  for (const guest of visit.guests) counts[guest.state]++;
+  return counts;
 }
 /** The guest to send to next, in the order they were added. */
 export const nextToSend = (visit: Visit): Guest | null => visit.guests.find(guest => guest.state === "belum" && waNumber(guest.phone)) ?? null;

@@ -1,4 +1,17 @@
 /*
+ * Colour system (8 Dec 2026, the owner asked for it clearer): ONE action colour, Honorable Blue, for
+ * everything you can press (the big button, Kirim, links, the current tab). Status has its own
+ * colours, none of them blue: grey (not sent), amber (sent, waiting), teal (opened), green (arrived).
+ * Text on the tints is checked for 4.5:1.
+ */
+.theme {
+  --hr-accent: #1551A0; --hr-accent-hover: #0F3F80; --hr-on-accent: #FFFFFF;
+  --st-belum: #4A5565; --st-belum-bg: #E9EEF5;
+  --st-terkirim: #8A5300; --st-terkirim-bg: #FCEFD2;
+  --st-dibuka: #0B6A7C; --st-dibuka-bg: #D9F1F5;
+  --st-hadir: #1C7440; --st-hadir-bg: #DDF1E4;
+}
+/*
  * Hosting (8 Dec 2026): the few things the phone-app kit of WG People (hr/ui.tsx, app.module.css)
  * does not already have: a tab as a button, a send button, a guest card in the form, a progress
  * line. Colours and radii come from the same --hr-* tokens, so the two apps look like one family.
@@ -47,3 +60,38 @@
 .lockedValue { display: inline-flex; align-items: center; gap: 4px; }
 .fullLink { display: flex; align-items: center; justify-content: center; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .progressFill, .send { transition: none; } .send:active { transform: none; } }
+
+/* Status pills, the result card and its tiles. */
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.pill b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.pill_belum { color: var(--st-belum); background: var(--st-belum-bg); }
+.pill_terkirim { color: var(--st-terkirim); background: var(--st-terkirim-bg); }
+.pill_dibuka { color: var(--st-dibuka); background: var(--st-dibuka-bg); }
+.pill_hadir { color: var(--st-hadir); background: var(--st-hadir-bg); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.result { display: grid; gap: 14px; padding: 16px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.resultTop { display: grid; gap: 2px; }
+.resultTitle { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.resultLine { margin: 0; font-size: 14px; color: var(--hr-muted); }
+.stackBar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--hr-surface-soft); }
+.stackBar span { display: block; height: 100%; transition: width 240ms var(--hr-ease); }
+.seg_belum { background: #9AA6B8; } .seg_terkirim { background: #E2A13A; } .seg_dibuka { background: #1B9DB5; } .seg_hadir { background: #2E9F5C; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { display: grid; gap: 4px; justify-items: start; padding: 12px; border: 2px solid transparent; border-radius: var(--hr-r-control); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--hr-fast) var(--hr-ease); }
+.tile[aria-pressed="true"] { border-color: currentColor; }
+.tile:disabled { opacity: .55; cursor: default; }
+.tile strong { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tileWord { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.tileHint { font-size: 12px; line-height: 1.35; font-weight: 500; color: var(--hr-muted); }
+.tile_belum { color: var(--st-belum); background: var(--st-belum-bg); } .tile_terkirim { color: var(--st-terkirim); background: var(--st-terkirim-bg); }
+.tile_dibuka { color: var(--st-dibuka); background: var(--st-dibuka-bg); } .tile_hadir { color: var(--st-hadir); background: var(--st-hadir-bg); }
+.filterNote { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; color: var(--hr-muted); }
+@media (prefers-reduced-motion: reduce) { .stackBar span, .tile { transition: none; } }
+
+/* The big action: a button or a link. `.theme` in front so it beats the frame's own link colour. */
+.theme .cta { width: 100%; min-height: 56px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 17px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.theme .cta:hover { background: var(--hr-accent-hover); }
+.theme .cta:active { transform: scale(.98); }
+.theme .send { color: var(--hr-on-accent); }
+.theme .sendQuiet { color: var(--hr-primary); }
+@media (prefers-reduced-motion: reduce) { .theme .cta { transition: none; } .theme .cta:active { transform: none; } }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftMissing, guestCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
+import { draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", place: "", pic: "", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
 
@@ -43,6 +43,7 @@ describe("progress", () => {
     expect(guestCounts(visit)).toEqual({ total: 3, sent: 2, present: 0, unsent: 1 });
     expect(nextToSend(visit)?.name).toBe("Bapak Budi Contoh");
   });
+  it("counts guests per state", () => expect(stateCounts(sampleVisits()[0])).toEqual({ belum: 1, terkirim: 1, dibuka: 1, hadir: 0 }));
   it("describes a visit in a word, never by colour alone", () => {
     const [soon, , , done] = sampleVisits();
     expect(visitStatus(soon, "2026-12-08")).toEqual({ word: "2 dari 3 terkirim", tone: "menunggu" });

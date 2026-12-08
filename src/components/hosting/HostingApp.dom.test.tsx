@@ -12,11 +12,14 @@ it("lists my visits, upcoming first, and moves to the finished ones", () => {
   app();
   expect(screen.getByRole("heading", { name: "Kunjungan" })).toBeTruthy();
   expect(screen.getByText("Kunjungan PT Maju Bersama")).toBeTruthy();
-  expect(screen.getByText("2 dari 3 terkirim")).toBeTruthy();
+  const row = within(screen.getByText("Kunjungan PT Maju Bersama").closest("li") as HTMLElement); // the guests by state, as words with counts
+  expect(row.getByText("Belum dikirim")).toBeTruthy();
+  expect(row.getByText("Terkirim")).toBeTruthy();
+  expect(row.getByText("Dibuka")).toBeTruthy();
   expect(screen.queryByText("Tur kantor Universitas Contoh")).toBeNull(); // someone else's: only under Semua
   fireEvent.click(screen.getByRole("button", { name: /^Selesai/ }));
   expect(screen.getByText("Kunjungan Bank Contoh")).toBeTruthy();
-  expect(screen.getByText("2 dari 2 hadir")).toBeTruthy();
+  expect(within(screen.getByText("Kunjungan Bank Contoh").closest("li") as HTMLElement).getByText("Hadir")).toBeTruthy();
 });
 
 it("makes a visit from the event and one guest only, with the office and the maker filled in", () => {
@@ -48,16 +51,16 @@ it("makes a visit from the event and one guest only, with the office and the mak
 
   fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
   expect(screen.getByRole("heading", { name: "Kunjungan CV Contoh" })).toBeTruthy();
-  expect(screen.getByText("1 dari 1 tamu sudah dikirimi")).toBeTruthy();
+  expect(screen.getByText("Terkirim ke 1 tamu")).toBeTruthy();
 });
 
 it("sends to the next guest who has not got it, one by one", () => {
   app();
   fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
-  expect(screen.getByText("2 dari 3 tamu sudah dikirimi")).toBeTruthy();
+  expect(screen.getByText("2 dari 3 terkirim")).toBeTruthy();
   const next = screen.getByRole("link", { name: "Kirim ke Bapak Budi Contoh" });
   fireEvent.click(next);
-  expect(screen.getByText("3 dari 3 tamu sudah dikirimi")).toBeTruthy();
+  expect(screen.getByText("Terkirim ke 3 tamu")).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Kirim ke Bapak Budi Contoh" })).toBeNull();
 });
 
@@ -82,4 +85,17 @@ it("keeps the optional parts optional: extras can be filled in later and show on
   fireEvent.click(within(sheet).getByRole("button", { name: "Simpan" }));
   expect(screen.getByText("Studi banding layanan tamu")).toBeTruthy();
   expect(screen.getByText("Makan siang")).toBeTruthy();
+});
+
+it("shows the result of the invitations on the visit page: a count per state, and a count filters the guests", () => {
+  app();
+  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  const result = within(screen.getByRole("region", { name: "Hasil undangan" }));
+  expect(result.getByText("Sudah membuka halaman tamu")).toBeTruthy();
+  fireEvent.click(result.getByRole("button", { name: /Dibuka/ }));
+  expect(screen.getByText("Menampilkan tamu: Dibuka")).toBeTruthy();
+  expect(screen.getByText("Bapak Andi Contoh")).toBeTruthy();
+  expect(screen.queryByText("Ibu Sari Contoh")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Tampilkan semua" }));
+  expect(screen.getByText("Ibu Sari Contoh")).toBeTruthy();
 });
