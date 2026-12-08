@@ -8,7 +8,7 @@ import { visitSummary } from "@/lib/event-steps";
 
 export const dynamic = "force-dynamic";
 
-const hrefs = { edit: "/dev-preview/editor", brief: "/dev-preview/beo?bagian=brief", sheet: "/dev-preview/beo", invitations: "/dev-preview/undangan", responses: "/dev-preview/rsvp", gallery: "/dev-preview/galeri", feedback: "/dev-preview/acara-langkah" };
+const hrefs = { sheet: "/dev-preview/beo", invitations: "/dev-preview/undangan", responses: "/dev-preview/rsvp", gallery: "/dev-preview/galeri", feedback: "/dev-preview/survei" };
 
 /**
  * The event step list (Ringkasan) with sample data, in the real frame. The real page is /admin/acara/<kode>/ringkasan.
@@ -25,9 +25,7 @@ export default async function StepsPreviewPage({ searchParams }: { searchParams:
   const format = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Jakarta" });
   const summary = visitSummary({ event, brief, invitations, photos: level === 2 ? 3 : 0 }, format);
   const data: StepsData = {
-    summary, when: format(event.starts_at), place: "Kantor Werkudara, Yogyakarta", host: level ? "Rina · Business Development" : "",
-    guests: brief.guests.map(guest => ({ name: guest.preferred ? `${guest.name} (${guest.preferred})` : guest.name, detail: [guest.position, guest.phone].filter(Boolean).join(" · ") })),
-    meals: level ? "Minuman & snack, Makan siang" : "", mealPlaces: level ? "Vasuki" : "", purpose: brief.purpose,
+    summary, event, brief: { brief, version: 1, migrated: true }, places: ["Vasuki", "Pendopo", "Ruang makan kantor"],
     invitations: invitations.length, sent: invitations.filter(item => item.last_sent_at).length, photos: level === 2 ? 3 : 0, hrefs,
   };
   return <EventConsole event={event} current="summary" phase={undefined} person={{ name: "Contoh Dewi Lestari", role: "admin" }} previewLinks={{ ...eventPreviewLinks, pages: { ...eventPreviewLinks.pages, summary: "/dev-preview/acara-langkah" } }}>

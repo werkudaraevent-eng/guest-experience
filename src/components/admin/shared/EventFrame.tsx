@@ -44,9 +44,9 @@ export function eventPages(event: EventRecord, badges: EventBadges = {}): { grou
   // An office visit (board 12): the confirmed guests and the BEO's status on their pages. No tickets, so no check-in.
   if (event.event_kind === "kunjungan") return { publicLabel: "Buka halaman tamu", groups: [
     { label: "Mulai", pages: [page("summary", "Ringkasan")] },
-    { label: "Isi", pages: [page("edit", "Isi halaman")] },
+    { label: "Halaman tamu", pages: [page("edit", "Isi halaman tamu")] },
     { label: "Tamu", pages: [page("responses", "Tamu & konfirmasi", badges.guests, "tamu hadir"), ...(event.invitation_mode === "personal" ? [page("invitations", "Tautan pribadi")] : [])] },
-    { label: "Operasional", pages: [page("beo", "BEO", badges.beo, "status BEO"), page("gallery", "Foto"), page("feedback", "Survei")] },
+    { label: "Kunjungan", pages: [page("beo", "Lembar persiapan", badges.beo, "status lembar persiapan"), page("gallery", "Foto"), page("feedback", "Survei")] },
   ] };
   return { publicLabel: "Buka undangan", groups: [
     { label: "Isi", pages: [page("edit", "Edit acara")] },
@@ -89,7 +89,7 @@ export function EventConsole({ event, current, phase, person, badges, wide = fal
     searchPlaceholder="Cari halaman acara" footerLinks={footerLinks} footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>
     <header className={css.head}>
       <div className={css.text}>
-        <p className={css.eyebrow}>{only ? kind : event.title}</p>
+        <p className={only ? css.eyebrow : `${css.eyebrow} ${css.eyebrowTitle}`}>{only ? kind : event.title}</p>
         <h1>{only ? event.title : pageLabel}</h1>
         <p className={css.meta}>
           <span className={css.pill} data-tone={where.tone}>{where.label}</span>
