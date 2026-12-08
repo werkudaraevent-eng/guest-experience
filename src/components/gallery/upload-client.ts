@@ -13,11 +13,30 @@ async function webp(bitmap: ImageBitmap, edge: number, quality: number): Promise
   return blob;
 }
 
+const looksHeic = (file: File) => /heic|heif/i.test(file.type) || /.(heic|heif)$/i.test(file.name);
+
+/**
+ * Opens a photo as a bitmap. A HEIC that this browser cannot read (everything but Safari) is turned into a JPEG first, here on
+ * the phone, so what goes up is a normal photo; the converter loads only then. `original` is what to store: the converted JPEG
+ * in that case, else the file as it was.
+ */
+export async function openPhoto(file: File): Promise<{ bitmap: ImageBitmap; original: File }> {
+  try { return { bitmap: await createImageBitmap(file, { imageOrientation: "from-image" }), original: file }; }
+  catch {
+    if (!looksHeic(file)) throw new Error("Berkas ini tidak bisa dibuka sebagai foto.");
+  }
+  try {
+    const { heicTo } = await import("heic-to/next");
+    const jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.85 });
+    const original = new File([jpeg], `${file.name.replace(/.(heic|heif)$/i, "")}.jpg`, { type: "image/jpeg" });
+    return { bitmap: await createImageBitmap(original, { imageOrientation: "from-image" }), original };
+  } catch {
+    throw new Error("Foto HEIC ini tidak bisa diubah di HP ini. Ubah ke JPEG dulu, lalu unggah lagi.");
+  }
+}
+
 /** Display and thumbnail versions are made here, so the server never decodes guest photos. */
-async function versions(file: File) {
-  let bitmap: ImageBitmap;
-  try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); }
-  catch { throw new Error(/heic|heif/i.test(file.type) ? "Foto HEIC tidak bisa dibuka di browser ini. Unggah dari Safari, atau ubah ke JPEG dulu." : "Berkas ini tidak bisa dibuka sebagai foto."); }
+async function versions(bitmap: ImageBitmap) {
   try {
     return { width: bitmap.width, height: bitmap.height, large: await webp(bitmap, galleryLimits.largeEdge, 0.85), thumb: await webp(bitmap, galleryLimits.thumbEdge, 0.75) };
   } finally { bitmap.close(); }
@@ -35,14 +54,17 @@ export type UploadApi = { start: string; complete: (id: string) => string };
 export async function uploadPhoto<T>(file: File, api: UploadApi): Promise<T> {
   try {
     if (file.size > galleryLimits.originalBytes) throw new Error("lebih dari 25 MB");
-    const made = await versions(file);
-    const type = file.type || "image/jpeg";
+    const opened = await openPhoto(file);
+    const made = await versions(opened.bitmap);
+    const original = opened.original;
+    if (original.size > galleryLimits.originalBytes) throw new Error("lebih dari 25 MB");
+    const type = original.type || "image/jpeg";
     const started = await adminRequest<{ id: string; uploads: { original: string; large: string; thumb: string } }>(api.start, {
       method: "POST",
-      body: JSON.stringify({ original: { type, size: file.size }, large: { size: made.large.size }, thumb: { size: made.thumb.size }, width: made.width, height: made.height }),
+      body: JSON.stringify({ original: { type, size: original.size }, large: { size: made.large.size }, thumb: { size: made.thumb.size }, width: made.width, height: made.height }),
     });
     const { id, uploads } = started.data!;
-    await Promise.all([put(uploads.original, file, type), put(uploads.large, made.large, "image/webp"), put(uploads.thumb, made.thumb, "image/webp")]);
+    await Promise.all([put(uploads.original, original, type), put(uploads.large, made.large, "image/webp"), put(uploads.thumb, made.thumb, "image/webp")]);
     const done = await adminRequest<T>(api.complete(id), { method: "POST", body: "{}" });
     return done.data!;
   } catch (cause) {
