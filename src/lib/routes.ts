@@ -1424,3 +1424,26 @@ export const leadershipResetApi = {
   /** GET: every answer as Excel. */
   cmsExcel: `${LEADERSHIP_RESET_API}/kelola/excel`,
 };
+
+/**
+ * Journey Hosting (8 Dec 2026): the phone app where the committee fills in an office visit and HR/GA
+ * prepare it. The employee's one account (the same as WAM, Booking, WG People and Coffee).
+ */
+export const HOSTING_PATH = "/hosting";
+export const hostingPath = {
+  home: HOSTING_PATH,
+  login: (next?: string) => `${HOSTING_PATH}/masuk${next ? `?next=${enc(next)}` : ""}`,
+  forgot: `${HOSTING_PATH}/lupa-password`,
+  newPassword: (next?: string) => `${HOSTING_PATH}/password-baru${next ? `?next=${enc(next)}` : ""}`,
+};
+const HOSTING_API = "/api/hosting";
+export const hostingApi = {
+  /** GET: who is signed in, whether they run Admin, every visit as they may read it, and the lists GA/HR keep. */
+  state: `${HOSTING_API}/state`,
+  /** POST: a new visit. */
+  visits: `${HOSTING_API}/visits`,
+  /** PATCH {kind, …}: one change to a visit. */
+  visit: (id: string) => `${HOSTING_API}/visits/${enc(id)}`,
+  /** PUT: the GA group link and the short-answer lists (HR/GA). */
+  settings: `${HOSTING_API}/settings`,
+};

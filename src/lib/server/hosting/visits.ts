@@ -1,7 +1,7 @@
 import "server-only";
 import { DEFAULT_OPTIONS, type HostingOptions } from "@/lib/hosting/fields";
 import type { CreateVisitInput, PatchVisitInput, SettingsInput } from "@/lib/hosting/schemas";
-import { waNumber, type Visit } from "@/lib/hosting/visit";
+import { MAX_GUESTS, waNumber, type Visit } from "@/lib/hosting/visit";
 import { ServiceError } from "../config";
 import { createPrivilegedClient } from "../supabase/admin";
 import { canSee, forViewer, toVisit, type GuestRow, type LogRow, type VisitRow } from "./map";
@@ -70,6 +70,13 @@ async function setColumns(id: string, values: Record<string, unknown>) {
   if (error) hostingError(error);
 }
 
+async function guestOf(visitId: string, guestId: string): Promise<{ name: string; state: string }> {
+  const { data, error } = await db().from("hosting_guests").select("name,state").eq("id", guestId).eq("visit_id", visitId).maybeSingle();
+  if (error) hostingError(error);
+  if (!data) throw new ServiceError(404, "Tamu tidak ditemukan. Muat ulang halaman.");
+  return data as { name: string; state: string };
+}
+
 const NOT_YOURS = "Hanya pembuat kunjungan dan tim HR/GA yang bisa mengubahnya.";
 
 /** One change to a visit, by its owner or HR/GA. Returns the visit as the person now reads it. */
@@ -98,16 +105,46 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       await setColumns(id, { status: "batal" });
       await log(id, viewer.id, "Kunjungan dibatalkan"); break;
     case "guest-sent": {
-      const { data, error } = await db().from("hosting_guests").select("name,state").eq("id", patch.guestId).eq("visit_id", id).maybeSingle();
-      if (error) hostingError(error);
-      const guest = data as { name: string; state: string } | null;
-      if (!guest) throw new ServiceError(404, "Tamu tidak ditemukan. Muat ulang halaman.");
+      const guest = await guestOf(id, patch.guestId);
       // Only forward: a guest who opened the invitation never goes back to "terkirim".
       if (guest.state === "belum") {
         const { error: failed } = await db().from("hosting_guests").update({ state: "terkirim", sent_at: new Date().toISOString() }).eq("id", patch.guestId).eq("state", "belum");
         if (failed) hostingError(failed);
         await log(id, viewer.id, `Undangan dikirim ke ${guest.name}`);
       }
+      break;
+    }
+    case "guest-arrived": {
+      const guest = await guestOf(id, patch.guestId);
+      if (guest.state !== "hadir") {
+        const { error } = await db().from("hosting_guests").update({ state: "hadir", arrived_at: new Date().toISOString() }).eq("id", patch.guestId);
+        if (error) hostingError(error);
+        await log(id, viewer.id, `${guest.name} tiba`);
+      }
+      break;
+    }
+    case "guest-remove": {
+      const guest = await guestOf(id, patch.guestId);
+      const { count, error: counting } = await db().from("hosting_guests").select("id", { count: "exact", head: true }).eq("visit_id", id);
+      if (counting) hostingError(counting);
+      if ((count ?? 0) <= 1) throw new ServiceError(422, "Kunjungan perlu paling sedikit satu tamu. Batalkan kunjungan kalau tidak jadi.");
+      const { error } = await db().from("hosting_guests").delete().eq("id", patch.guestId);
+      if (error) hostingError(error);
+      await log(id, viewer.id, `${guest.name} dihapus dari tamu`);
+      break;
+    }
+    case "guest-add": {
+      const { data, error } = await db().from("hosting_guests").select("sort_order").eq("visit_id", id).order("sort_order", { ascending: false }).limit(1);
+      if (error) hostingError(error);
+      const rows = (data ?? []) as { sort_order: number }[];
+      const next = (rows[0]?.sort_order ?? -1) + 1;
+      if (next >= MAX_GUESTS) throw new ServiceError(422, `Paling banyak ${MAX_GUESTS} tamu dalam satu kunjungan.`);
+      const { guest } = patch;
+      const company = row.mode === "perusahaan";
+      const { error: failed } = await db().from("hosting_guests").insert({ visit_id: id, sort_order: next, name: guest.name, phone: guest.phone, phone_key: waNumber(guest.phone) ?? "",
+        contact: company ? guest.contact ?? "" : "", people: company ? guest.people ?? null : null, position: guest.position ?? "" });
+      if (failed) hostingError(failed);
+      await log(id, viewer.id, `${guest.name} ditambahkan sebagai tamu`);
       break;
     }
   }

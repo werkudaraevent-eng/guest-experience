@@ -51,6 +51,9 @@ export const patchVisitSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ga") }),
   z.object({ kind: z.literal("cancel") }),
   z.object({ kind: z.literal("guest-sent"), guestId: z.uuid("Tamu tidak dikenal.") }),
+  z.object({ kind: z.literal("guest-arrived"), guestId: z.uuid("Tamu tidak dikenal.") }),
+  z.object({ kind: z.literal("guest-remove"), guestId: z.uuid("Tamu tidak dikenal.") }),
+  z.object({ kind: z.literal("guest-add"), guest: guestSchema }),
 ]);
 export type PatchVisitInput = z.infer<typeof patchVisitSchema>;
 

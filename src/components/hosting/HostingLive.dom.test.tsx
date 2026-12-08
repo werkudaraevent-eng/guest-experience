@@ -1,0 +1,75 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderIn } from "@/components/hr/test-lang";
+import { PraWamApiError } from "@/components/pra-wam/api";
+import { DEFAULT_OPTIONS } from "@/lib/hosting/fields";
+import { sampleVisits } from "@/lib/hosting/visit";
+import { HostingApp } from "./HostingApp";
+import { HostingLive, createBody } from "./HostingLive";
+import type { HostingSync } from "./sync";
+
+/* Hosting, the real app: changes show at once and go to the server; a refusal puts them back. */
+beforeEach(() => { window.scrollTo = vi.fn(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const server = (patch: Partial<HostingSync> = {}): HostingSync => ({
+  create: vi.fn(async () => { throw new Error("unused"); }), change: vi.fn(async (id: string) => sampleVisits().find(visit => visit.id === id)!),
+  saveOptions: vi.fn(async options => options), signOut: vi.fn(async () => {}), ...patch,
+});
+const live = (sync: HostingSync, manager = false) => renderIn("id", <HostingApp sync={sync} manager={manager} />);
+const openFirst = () => fireEvent.click(screen.getByRole("button", { name: /^Kunjungan berikutnya: Kunjungan PT Maju Bersama/ }));
+
+it("shows a sent invitation at once and tells the server which guest", async () => {
+  const sync = server();
+  live(sync);
+  openFirst();
+  fireEvent.click(screen.getByRole("link", { name: "Kirim ke Bapak Budi Contoh" }));
+  expect(screen.getByText("Terkirim ke 3 tamu")).toBeTruthy();
+  expect(sync.change).toHaveBeenCalledWith("v1", { kind: "guest-sent", guestId: "g3" });
+});
+
+it("puts the visit back and says why when the server refuses", async () => {
+  const sync = server({ change: vi.fn(async () => { throw new PraWamApiError("Hanya pembuat kunjungan dan tim HR/GA yang bisa mengubahnya.", 403); }) });
+  live(sync);
+  openFirst();
+  fireEvent.click(screen.getByRole("link", { name: "Kirim ke Bapak Budi Contoh" }));
+  await waitFor(() => expect(screen.getByText("2 dari 3 terkirim")).toBeTruthy());
+  expect(screen.getAllByText("Hanya pembuat kunjungan dan tim HR/GA yang bisa mengubahnya.").length).toBeGreaterThan(0);
+});
+
+it("leaves the prototype's fake job switch out, and signs out through the server", async () => {
+  const sync = server();
+  live(sync);
+  fireEvent.click(screen.getByRole("button", { name: /^Akun / }));
+  expect(screen.queryByText(/Coba jabatan/)).toBeNull();
+  expect(screen.queryByText("Admin Hosting")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Keluar" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Keluar" }));
+  expect(sync.signOut).toHaveBeenCalled();
+});
+
+it("shows Admin only when the server says this person runs it", () => {
+  live(server(), true);
+  fireEvent.click(screen.getByRole("button", { name: /^Akun / }));
+  expect(screen.getByText("Admin Hosting")).toBeTruthy();
+});
+
+it("takes the form's text as the numbers and fields the server wants", () => {
+  const body = createBody({ title: "A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "perusahaan", minisite: "lengkap",
+    guests: [{ name: "PT A", phone: "0812 0000 0001", contact: "Ibu Rina", people: "6" }, { name: "", phone: "" }], carry: { company: "", firstVisit: "", details: {} } });
+  expect(body.guests).toEqual([{ name: "PT A", phone: "0812 0000 0001", contact: "Ibu Rina", people: 6, position: "" }]);
+});
+
+it("waits for the server with a skeleton, then opens, and says when the database is not set up", async () => {
+  const state = { me: { name: "Dita Contoh", position: "Business Development", manager: false }, visits: sampleVisits(), options: DEFAULT_OPTIONS };
+  vi.stubGlobal("fetch", vi.fn(async () => json(200, { ok: true, data: state, message: "" })));
+  renderIn("id", <HostingLive today="2026-12-08" />);
+  expect(screen.getByLabelText("Memuat")).toBeTruthy();
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Halo, Dita" })).toBeTruthy());
+  cleanup();
+  vi.stubGlobal("fetch", vi.fn(async () => json(503, { ok: false, message: "Hosting menunggu migrasi 202612080009_hosting.sql." })));
+  renderIn("id", <HostingLive today="2026-12-08" />);
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Hosting belum dibuka" })).toBeTruthy());
+  expect(screen.getByText("Hosting menunggu migrasi 202612080009_hosting.sql.")).toBeTruthy();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Coba lagi" })); });
+});

@@ -8,10 +8,13 @@ import hr from "@/components/hr/hr.module.css";
 import {
   MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, isDone, logged, sampleVisits, sayDay, sayTimes, visitFromDraft, type Draft, type Visit,
 } from "@/lib/hosting/visit";
-import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type SectionId } from "@/lib/hosting/fields";
+import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type HostingOptions, type SectionId } from "@/lib/hosting/fields";
 import { guestKey, knownGuests } from "@/lib/hosting/directory";
 import { isHostingManager } from "@/lib/hosting/access";
+import { errorText } from "@/components/pra-wam/api";
+import type { PatchVisitInput } from "@/lib/hosting/schemas";
 import { HostingAdmin } from "./HostingAdmin";
+import type { HostingSync } from "./sync";
 import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestsSheet, InvitePageSheet, NewVisitSheet, TvSheet } from "./VisitSheets";
 import { Avatar, HomeScreen, VisitCard, type Scope } from "./HomeScreen";
 import { InviteCard } from "./InviteCard";
@@ -34,10 +37,14 @@ const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20}
  * (for complex events). Same look and parts as WG People. Visits live in memory here (nothing is
  * saved or sent); the real app will keep them in the event. The WhatsApp button is real.
  */
-export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialPosition = PROTOTYPE_JOBS[0] }: { me?: string; today?: string; initialVisits?: Visit[]; initialPosition?: string }) {
+export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialPosition = PROTOTYPE_JOBS[0], initialOptions = DEFAULT_OPTIONS, manager: managerFromServer, sync }: {
+  me?: string; today?: string; initialVisits?: Visit[]; initialPosition?: string; initialOptions?: HostingOptions;
+  /** The real app: whether this person runs Admin (the server decides) and how to reach the server. Without them, the prototype. */
+  manager?: boolean; sync?: HostingSync;
+}) {
   const [position, setPosition] = useState(initialPosition);
   // Admin appears by itself for HR and General Affair (their job in Journey), nobody is added by hand.
-  const manager = isHostingManager({ position });
+  const manager = managerFromServer ?? isHostingManager({ position });
   const [visits, setVisits] = useState<Visit[]>(() => initialVisits ?? sampleVisits());
   const [page, setPage] = useState<Page>("beranda");
   const [scope, setScope] = useState<Scope>("saya");
@@ -46,7 +53,8 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const [pickGuest, setPickGuest] = useState<{ visitId: string; guestId: string } | null>(null);
   const [ask, setAsk] = useState<AskState>(null);
   // The short-answer lists GA/HR keeps (relation, rooms); the admin part edits them.
-  const [options, setOptions] = useState(DEFAULT_OPTIONS);
+  const [options, setOptions] = useState(initialOptions);
+  const creating = useRef(false);
   const [toast, setToast] = useState<{ text: string; problem: boolean } | null>(null);
   const scrollAt = useRef<Partial<Record<Page, number>>>({});
 
@@ -68,11 +76,37 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const everyoneUpcoming = visits.filter(visit => !isDone(visit, today)).sort(byDate);
 
   const patch = (id: string, change: (visit: Visit) => Visit) => setVisits(list => list.map(visit => visit.id === id ? change(visit) : visit));
-  const markSent = (visitId: string, guestId: string) => patch(visitId, visit => {
-    const guest = visit.guests.find(item => item.id === guestId);
-    if (!guest || guest.state !== "belum") return visit;
-    return logged({ ...visit, guests: visit.guests.map(item => item.id === guestId ? { ...item, state: "terkirim" } : item) }, `Undangan dikirim ke ${guest.name}`);
-  });
+  /**
+   * A change shows at once; with a server (the real app) it is also sent, and the visit becomes what
+   * the server answers. A refusal puts the visit back as it was and says why (a stranger's visit, a
+   * guest who is gone, no network).
+   */
+  const commit = (id: string, change: (visit: Visit) => Visit, remote: PatchVisitInput) => {
+    const before = visits.find(visit => visit.id === id);
+    patch(id, change);
+    if (!sync) return;
+    sync.change(id, remote).then(
+      saved => setVisits(list => list.map(visit => visit.id === id ? saved : visit)),
+      problem => { if (before) setVisits(list => list.map(visit => visit.id === id ? before : visit)); say(errorText(problem), true); },
+    );
+  };
+  const markSent = (visitId: string, guestId: string) => {
+    const guest = visits.find(visit => visit.id === visitId)?.guests.find(item => item.id === guestId);
+    if (!guest || guest.state !== "belum") return;
+    commit(visitId, visit => logged({ ...visit, guests: visit.guests.map(item => item.id === guestId ? { ...item, state: "terkirim" } : item) }, `Undangan dikirim ke ${guest.name}`), { kind: "guest-sent", guestId });
+  };
+  const cancel = (id: string) => {
+    const before = visits;
+    setVisits(list => list.filter(visit => visit.id !== id)); setOpenId(null);
+    window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[page] ?? 0));
+    if (!sync) { say("Kunjungan dibatalkan."); return; }
+    sync.change(id, { kind: "cancel" }).then(() => say("Kunjungan dibatalkan."), problem => { setVisits(before); say(errorText(problem), true); });
+  };
+  const saveOptions = (next: HostingOptions) => {
+    const before = options;
+    setOptions(next);
+    sync?.saveOptions(next).then(saved => setOptions(saved), problem => { setOptions(before); say(errorText(problem), true); });
+  };
   const go = (next: Page) => {
     scrollAt.current[page] = window.scrollY;
     setPage(next); setOpenId(null);
@@ -80,14 +114,23 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   };
   const openVisit = (id: string) => { scrollAt.current[page] = window.scrollY; setOpenId(id); window.scrollTo(0, 0); };
   const create = (draft: Draft) => {
-    const visit = visitFromDraft(draft, me);
-    setVisits(list => [...list, visit]);
-    setSheet({ kind: "baru", created: visit.id });
+    if (!sync) {
+      const visit = visitFromDraft(draft, me);
+      setVisits(list => [...list, visit]);
+      setSheet({ kind: "baru", created: visit.id });
+      return;
+    }
+    if (creating.current) return;
+    creating.current = true;
+    sync.create(draft).then(
+      visit => { setVisits(list => [...list, visit]); setSheet({ kind: "baru", created: visit.id }); },
+      problem => say(errorText(problem), true),
+    ).finally(() => { creating.current = false; });
   };
 
   let screen;
   if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[page] ?? 0)); }}
-    onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} />;
+    onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} onCancel={() => cancel(open.id)} />;
   else if (page === "beranda") screen = <HomeScreen me={me} today={today} mine={upcoming} everyone={everyoneUpcoming} scope={scope} onScope={setScope} onOpen={openVisit}
     onNew={() => setSheet({ kind: "baru", created: null })} onAccount={() => go("akun")} onHistory={() => go("riwayat")} />;
   else if (page === "riwayat") screen = <Detail title="Riwayat" onBack={() => go("beranda")}>
@@ -99,7 +142,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     </div>
   </Detail>;
   else if (page === "admin" && manager) screen = <Detail title="Admin" onBack={() => go("akun")}>
-    <HostingAdmin visits={visits} today={today} options={options} onOptions={setOptions} onSay={say} onOpen={openVisit} />
+    <HostingAdmin visits={visits} today={today} options={options} onOptions={saveOptions} onSay={say} onOpen={openVisit} />
   </Detail>;
   else screen = <Detail title="Akun" onBack={() => go("beranda")}>
     <div className={css.stack}>
@@ -108,9 +151,11 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
         <RowButton icon={<ShieldCheck size={20} />} title="Admin Hosting" sub="Semua kunjungan, unduh BEO, dan pengaturan" onClick={() => go("admin")} />
         <RowButton icon={<Settings2 size={20} />} title="Pengaturan lengkap di Admin Journey" onClick={() => say("Prototipe: ini akan membuka Admin Journey.")} />
       </Group>}
-      <Segmented<string> label="Coba jabatan (hanya di prototipe)" value={position} onChange={setPosition} options={PROTOTYPE_JOBS.map(job => ({ value: job, label: job }))} />
-      <p className={css.small}>Hanya di prototipe. Di aplikasi sebenarnya jabatan diambil dari akun Journey, dan Admin muncul sendiri untuk HR dan General Affair.</p>
-      <Group><RowButton danger chevron={false} icon={<LogOut size={20} />} title="Keluar" onClick={() => setAsk({ title: "Keluar dari Hosting?", action: "Keluar", run: () => say("Prototipe: kamu keluar.") })} /></Group>
+      {!sync && <>
+        <Segmented<string> label="Coba jabatan (hanya di prototipe)" value={position} onChange={setPosition} options={PROTOTYPE_JOBS.map(job => ({ value: job, label: job }))} />
+        <p className={css.small}>Hanya di prototipe. Di aplikasi sebenarnya jabatan diambil dari akun Journey, dan Admin muncul sendiri untuk HR dan General Affair.</p>
+      </>}
+      <Group><RowButton danger chevron={false} icon={<LogOut size={20} />} title="Keluar" onClick={() => setAsk({ title: "Keluar dari Hosting?", action: "Keluar", run: () => { if (sync) void sync.signOut(); else say("Prototipe: kamu keluar."); } })} /></Group>
     </div>
   </Detail>;
 
@@ -127,39 +172,47 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     {sheet?.kind === "baru" && <NewVisitSheet me={me} known={known} created={sheet.created ? visits.find(visit => visit.id === sheet.created) ?? null : null}
       onCreate={create} onSent={markSent} onClose={() => setSheet(null)} onOpen={id => { setSheet(null); setPage("beranda"); setOpenId(id); window.scrollTo(0, 0); }} />}
     {sheet?.kind === "acara" && sheetVisit && <EditEventSheet visit={sheetVisit} onClose={() => setSheet(null)}
-      onSave={event => { patch(sheetVisit.id, visit => logged({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic }, "Acara diubah")); setSheet(null); say("Acara disimpan."); }} />}
-    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaGroup={options.gaGroup} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => visit.gaSent ? visit : logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"))} />}
-    {sheet?.kind === "tv" && sheetVisit && <TvSheet visit={sheetVisit} onClose={() => setSheet(null)}
-      onSave={tv => { patch(sheetVisit.id, visit => logged({ ...visit, tv }, "Layar TV diubah")); setSheet(null); say("Layar TV disimpan."); }} />}
+      onSave={event => {
+        const next = { title: event.title.trim(), date: event.date, time: event.time, endTime: event.endTime, place: event.place.trim() || sheetVisit.place, pic: event.pic.trim() || sheetVisit.pic };
+        commit(sheetVisit.id, visit => logged({ ...visit, ...next }, "Acara diubah"), { kind: "event", ...next }); setSheet(null); say("Acara disimpan.");
+      }} />}
+    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaGroup={options.gaGroup} onClose={() => setSheet(null)} onSay={say} onSent={() => { if (!sheetVisit.gaSent) commit(sheetVisit.id, visit => logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"), { kind: "ga" }); }} />}
+    {sheet?.kind === "tv" && sheetVisit && <TvSheet visit={sheetVisit} canPhoto={!sync} onClose={() => setSheet(null)}
+      onSave={tv => { commit(sheetVisit.id, visit => logged({ ...visit, tv }, "Layar TV diubah"), { kind: "tv", tv: { design: tv.design, name: tv.name ?? "", note: tv.note ?? "", thanks: tv.thanks ?? "", photo: tv.photo ?? "" } }); setSheet(null); say("Layar TV disimpan."); }} />}
     {sheet?.kind === "daftar" && sheetVisit && <GuestsSheet visit={sheetVisit} canEdit={sheetVisit.owner === me && !isDone(sheetVisit, today)} onSent={markSent}
       onMore={guestId => setPickGuest({ visitId: sheetVisit.id, guestId })} onAdd={() => setSheet({ kind: "tamu", id: sheetVisit.id })} onClose={() => setSheet(null)} />}
     {sheet?.kind === "undangan" && sheetVisit && <InvitePageSheet visit={sheetVisit} onClose={() => setSheet(null)} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
-      onSave={extras => { patch(sheetVisit.id, visit => logged({ ...visit, ...extras }, "Tambahan diubah")); setSheet(null); say("Tambahan disimpan."); }} />}
+      onSave={extras => { commit(sheetVisit.id, visit => logged({ ...visit, ...extras }, "Tambahan diubah"), { kind: "extras", ...extras }); setSheet(null); say("Tambahan disimpan."); }} />}
     {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} onClose={() => setSheet(null)}
-      onSave={details => { patch(sheetVisit.id, visit => logged({ ...visit, details }, `Detail ${sheetSection.title.toLowerCase()} diubah`)); setSheet(null); say("Detail disimpan."); }} />}
+      onSave={details => { commit(sheetVisit.id, visit => logged({ ...visit, details }, `Detail ${sheetSection.title.toLowerCase()} diubah`), { kind: "details", details }); setSheet(null); say("Detail disimpan."); }} />}
     {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} known={known} taken={new Set(sheetVisit.guests.map(guest => guestKey(sheetVisit.mode, guest.phone, guest.name)))} onClose={() => setSheet({ kind: "daftar", id: sheetVisit.id })}
-      onSave={guest => { patch(sheetVisit.id, visit => logged({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum", ...(visit.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) }] }, `${guest.name.trim()} ditambahkan sebagai tamu`)); setSheet({ kind: "daftar", id: sheetVisit.id }); say("Tamu ditambahkan."); }} />}
+      onSave={guest => {
+        const added = { name: guest.name.trim(), phone: guest.phone.trim(), contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) };
+        commit(sheetVisit.id, visit => logged({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: added.name, phone: added.phone, state: "belum", ...(visit.mode === "perusahaan" ? { contact: added.contact, people: added.people } : {}) }] }, `${added.name} ditambahkan sebagai tamu`), { kind: "guest-add", guest: added });
+        setSheet({ kind: "daftar", id: sheetVisit.id }); say("Tamu ditambahkan.");
+      }} />}
 
     {pickGuest && pickVisit && pickedGuest && <Pick title={pickedGuest.name} onCancel={() => setPickGuest(null)}
       options={[
-        ...(pickVisit.minisite === "lengkap" ? [{ value: "dibuka" as const, label: "Tandai sudah dibuka", sub: "Simulasi prototipe: tamu membuka halamannya" }] : []),
-        { value: "hadir", label: "Tandai hadir", sub: "Simulasi prototipe: tamu check-in di lobi" },
+        ...(!sync && pickVisit.minisite === "lengkap" ? [{ value: "dibuka" as const, label: "Tandai sudah dibuka", sub: "Simulasi prototipe: tamu membuka halamannya" }] : []),
+        { value: "hadir", label: "Tandai hadir", sub: sync ? "Tamu sudah tiba di lobi" : "Simulasi prototipe: tamu check-in di lobi" },
         { value: "hapus", label: `Hapus ${MODE_NOUN[pickVisit.mode].toLowerCase()}` },
       ]}
       onPick={value => {
         const { visitId, guestId } = pickGuest; setPickGuest(null);
-        if (value === "hapus") setAsk({ title: `Hapus ${pickedGuest.name}?`, message: "Tamu ini tidak lagi terdaftar di kunjungan.", action: "Hapus", run: () => patch(visitId, visit => logged({ ...visit, guests: visit.guests.filter(guest => guest.id !== guestId) }, `${pickedGuest.name} dihapus dari tamu`)) });
-        else patch(visitId, visit => logged({ ...visit, guests: visit.guests.map(guest => guest.id === guestId ? { ...guest, state: value } : guest) }, value === "hadir" ? `${pickedGuest.name} tiba` : `${pickedGuest.name} membuka halaman`));
+        if (value === "hapus") setAsk({ title: `Hapus ${pickedGuest.name}?`, message: "Tamu ini tidak lagi terdaftar di kunjungan.", action: "Hapus", run: () => commit(visitId, visit => logged({ ...visit, guests: visit.guests.filter(guest => guest.id !== guestId) }, `${pickedGuest.name} dihapus dari tamu`), { kind: "guest-remove", guestId }) });
+        else if (value === "hadir") commit(visitId, visit => logged({ ...visit, guests: visit.guests.map(guest => guest.id === guestId ? { ...guest, state: "hadir" } : guest) }, `${pickedGuest.name} tiba`), { kind: "guest-arrived", guestId });
+        else patch(visitId, visit => logged({ ...visit, guests: visit.guests.map(guest => guest.id === guestId ? { ...guest, state: value } : guest) }, `${pickedGuest.name} membuka halaman`));
       }} />}
     {ask && <Ask title={ask.title} message={ask.message} action={ask.action} danger onCancel={() => setAsk(null)} onAction={() => { ask.run(); setAsk(null); }} />}
     <Notices spoken={toast && !toast.problem ? toast.text : ""} toast={toast} onClose={() => setToast(null)} />
   </div>;
 }
 
-function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay }: {
+function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay, onCancel }: {
   visit: Visit; me: string; today: string; onBack(): void; onSent(visitId: string, guestId: string): void;
-  onSheet(kind: SheetKind, section?: SectionId): void; onAsk(ask: AskState): void; onSay(text: string): void;
+  onSheet(kind: SheetKind, section?: SectionId): void; onAsk(ask: AskState): void; onSay(text: string): void; onCancel(): void;
 }) {
   const mineVisit = visit.owner === me, done = isDone(visit, today);
   // The extras can be long sentences: their value goes under the title, not beside it.
@@ -216,7 +269,7 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay }
       </Group>
 
       {mineVisit && !done && <Group><RowButton danger chevron={false} icon={<Trash2 size={20} />} title="Batalkan kunjungan"
-        onClick={() => onAsk({ title: "Batalkan kunjungan ini?", message: "Tamu yang sudah dikirimi undangan tidak diberi tahu otomatis.", action: "Batalkan kunjungan", run: () => onSay("Prototipe: kunjungan dibatalkan.") })} /></Group>}
+        onClick={() => onAsk({ title: "Batalkan kunjungan ini?", message: "Tamu yang sudah dikirimi undangan tidak diberi tahu otomatis.", action: "Batalkan kunjungan", run: onCancel })} /></Group>}
     </div>
   </Detail>;
 }

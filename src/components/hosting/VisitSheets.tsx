@@ -288,7 +288,8 @@ export function GaSheet({ visit, gaGroup, onSent, onClose, onSay }: { visit: Vis
  * The lobby TV for one visit: the welcome while the guests are in, the thank-you after. Each part
  * left empty is made automatically from the visit; the preview is the TV's own slide, live.
  */
-export function TvSheet({ visit, onSave, onClose }: { visit: Visit; onSave(tv: Partial<TvSetting>): void; onClose(): void }) {
+/** `canPhoto`: the picture can be chosen here (the prototype keeps it in memory; the real app needs its own place for pictures, so it leaves it out for now). */
+export function TvSheet({ visit, canPhoto = true, onSave, onClose }: { visit: Visit; canPhoto?: boolean; onSave(tv: Partial<TvSetting>): void; onClose(): void }) {
   const [screen, setScreen] = useState<TvScreen>("sambutan");
   const [own, setOwn] = useState<Partial<TvSetting>>(visit.tv ?? {});
   const [photoError, setPhotoError] = useState("");
@@ -314,7 +315,7 @@ export function TvSheet({ visit, onSave, onClose }: { visit: Visit; onSave(tv: P
     <TvSlideFrame visit={visit} screen={screen} tv={live} />
     <p className={css.small}>Tampil di TV lobi {times.day}, pukul {times.range}{tvTimes(visit).estimated && " (perkiraan, jam selesai belum diisi)"}. Yang dikosongkan diisi otomatis dari kunjungan.</p>
     <Segmented<TvDesign> label="Desain" value={live.design} onChange={design => set({ design })} options={(Object.keys(TV_DESIGN_WORD) as TvDesign[]).map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />
-    {live.design === "foto" && <div className={css.photoField}>
+    {canPhoto && live.design === "foto" && <div className={css.photoField}>
       <span>Foto latar</span>
       <input ref={picker} className="sr-only" type="file" accept="image/*" aria-label="Pilih foto latar" onChange={pick} />
       <div className={css.photoRow}>

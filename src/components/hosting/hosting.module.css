@@ -197,3 +197,17 @@ button.avatar:focus-visible, .historyButton:focus-visible, .next:focus-visible, 
 .inviteKey { font-size: 13px; line-height: 1.35; color: var(--hr-muted); }
 .inviteVal { font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .theme .next, .theme .vcard { transition: none; } .theme .next:active, .theme .vcard:active { transform: none; } }
+
+/* The real app while it loads or cannot: a calm skeleton of the home, or one plain message with a way to try again. */
+.liveShell { min-height: 100dvh; background: var(--hr-app); color: var(--hr-text); }
+.liveSkeleton { max-width: 30rem; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px 24px; display: grid; gap: 14px; }
+.liveSkeleton span { display: block; height: 72px; border-radius: var(--hr-r-card); background: var(--hr-surface-soft); animation: livePulse 1.4s ease-in-out infinite; }
+.liveSkeleton span:nth-child(2) { height: 150px; animation-delay: .15s; }
+.liveSkeleton span:nth-child(3) { height: 110px; animation-delay: .3s; }
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .liveSkeleton span { animation: none; } }
+.liveMessage { max-width: 26rem; margin: 0 auto; min-height: 100dvh; padding: 24px; display: grid; align-content: center; gap: 12px; text-align: center; justify-items: center; }
+.liveMessage h1 { margin: 0; font-size: 22px; font-weight: 800; color: var(--hr-text); }
+.liveMessage p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--hr-muted); }
+.liveMessage small { font-size: 13px; color: var(--hr-muted); }
+.theme .liveMessage button { min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
