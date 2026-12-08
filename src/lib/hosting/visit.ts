@@ -25,7 +25,11 @@ export type Visit = {
   company: string; details: Details;
   /** What the guest opens from the invitation: nothing (only the WhatsApp text), the guide app (where, when, how to get here), or the full invitation as an event has it (with the reply). */
   minisite: Minisite;
+  /** What happened to the visit, oldest first: made, invitations sent, GA told, guests arrived, changes. Shown as the history in Journey Admin. */
+  log: LogEntry[];
 };
+/** `at` is local time as "2026-12-08T09:15". */
+export type LogEntry = { at: string; text: string };
 export type Minisite = "tidak" | "panduan" | "lengkap";
 export const MINISITE_WORD: Record<Minisite, string> = { tidak: "Tanpa minisite", panduan: "Aplikasi panduan saja", lengkap: "Undangan lengkap" };
 export const MINISITE_HINT: Record<Minisite, string> = {
@@ -57,6 +61,16 @@ export function sayDay(date: string): string {
   if (Number.isNaN(day.getTime())) return date;
   return `${DAYS[day.getUTCDay()]}, ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
 }
+/** Now, as the local "2026-12-08T09:15" the log uses. */
+export function stamp(now: Date = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}T${two(now.getHours())}:${two(now.getMinutes())}`;
+}
+/** "2026-12-08T09:15" → "Sel, 8 Des · 09.15". */
+export const sayStamp = (at: string) => `${sayDay(at.slice(0, 10))} · ${sayTime(at.slice(11, 16))}`;
+/** The visit with one more line in its history. */
+export const logged = (visit: Visit, text: string, at: string = stamp()): Visit => ({ ...visit, log: [...visit.log, { at, text }] });
+
 /** "10:00" → "10.00" (the way people write it here). */
 export const sayTime = (time: string) => time.replace(":", ".");
 /** "12:00", "13:00" → "12.00 - 13.00"; no end time → "12.00". */
@@ -141,17 +155,25 @@ export function visitFromDraft(draft: Draft, owner: string): Visit {
     id, mode: draft.mode, minisite: draft.minisite, title: draft.title.trim(), date: draft.date, time: draft.time, endTime: draft.endTime, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
     guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, position: guest.position?.trim() || undefined, ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) })),
     purpose: "", meal: "tidak", companions: "", firstVisit: draft.carry?.firstVisit ?? "", mealNote: "", gaSent: false, company: draft.carry?.company ?? "", details: { ...NO_DETAILS, ...draft.carry?.details },
+    log: [{ at: stamp(), text: `Kunjungan dibuat oleh ${owner}${draft.minisite === "tidak" ? "" : ` · ${MINISITE_WORD[draft.minisite]}`}` }],
   };
 }
 
 /** Made-up visits and people for the prototype (8 Dec 2026). */
 export const PROTOTYPE_TODAY = "2026-12-08";
 export const PROTOTYPE_ME = "Dita Contoh";
-type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "details" | "minisite"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "minisite">> & { details?: Partial<Details> };
+type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "details" | "minisite" | "log"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "minisite" | "log">> & { details?: Partial<Details> };
 export const sampleVisits = (): Visit[] => ([
   { id: "v1", title: "Kunjungan PT Maju Bersama", date: "2026-12-10", time: "10:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME,
     purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang", endTime: "11:30", companions: "Ibu Dita dan tim sales", firstVisit: "ya", mealNote: "lunch bersama karyawan", company: "PT Maju Bersama",
     details: { relation: "Calon klien", agenda: "Rencana acara akhir tahun untuk 200 karyawan", preferences: "Kopi hitam, tidak makan pedas", venue: "Limasan", logistics: "Setup muat 4 orang dengan TV" },
+    log: [
+      { at: "2026-12-04T09:20", text: `Kunjungan dibuat oleh ${PROTOTYPE_ME} · Aplikasi panduan saja` },
+      { at: "2026-12-04T09:34", text: "Detail kunjungan dilengkapi" },
+      { at: "2026-12-05T10:05", text: "Undangan dikirim ke Bapak Andi Contoh" },
+      { at: "2026-12-05T10:06", text: "Undangan dikirim ke Ibu Sari Contoh" },
+      { at: "2026-12-06T08:41", text: "Bapak Andi Contoh membuka halaman panduan" },
+    ],
     guests: [
       { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur" },
       { id: "g2", name: "Ibu Sari Contoh", phone: "0812 0000 0002", state: "terkirim" },
@@ -170,11 +192,17 @@ export const sampleVisits = (): Visit[] => ([
     ] },
   { id: "v4", title: "Kunjungan Bank Contoh", date: "2026-12-02", time: "14:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "Penjajakan acara akhir tahun", meal: "kopi", mode: "orang", minisite: "tidak", company: "Bank Contoh", firstVisit: "ya", gaSent: true,
     details: { relation: "Klien", preferences: "Teh tanpa gula", comfort: "Butuh kursi tanpa tangga", agenda: "Penjajakan acara akhir tahun" },
+    log: [
+      { at: "2026-11-27T13:10", text: `Kunjungan dibuat oleh ${PROTOTYPE_ME} · Tanpa minisite` },
+      { at: "2026-11-27T13:12", text: "Undangan dikirim lewat WhatsApp ke 2 tamu" },
+      { at: "2026-11-30T15:02", text: "Tim GA diberi tahu" },
+      { at: "2026-12-02T13:52", text: "Ibu Maya Contoh dan Bapak Rudi Contoh tiba" },
+    ],
     guests: [
       { id: "g1", name: "Ibu Maya Contoh", phone: "0812 0000 0010", state: "hadir" },
       { id: "g2", name: "Bapak Rudi Contoh", phone: "0812 0000 0011", state: "hadir" },
     ] },
-] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", minisite: "panduan" as Minisite, ...visit, details: { ...NO_DETAILS, ...visit.details } }));
+] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", minisite: "panduan" as Minisite, log: [] as LogEntry[], ...visit, details: { ...NO_DETAILS, ...visit.details } }));
 
 /** What GA is asked, in the order and the words of the request form people already use (a WhatsApp message to the GA team). */
 export function gaMessage(visit: Visit): string {

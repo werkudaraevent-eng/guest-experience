@@ -1,0 +1,111 @@
+"use client";
+
+import { Copy, Download, MessageCircle } from "lucide-react";
+import { ConsoleButton, ConsoleButtonLink, Pill, type ConsoleTone } from "@/components/console";
+import { Sheet } from "@/components/admin/shared/Sheet";
+import { adminStatus } from "@/lib/hosting/admin";
+import { BEO_HINT, BEO_WORD, beoFileName, beoText, type BeoKind } from "@/lib/hosting/beo";
+import { guestKey } from "@/lib/hosting/directory";
+import { saveTextFile } from "@/lib/hosting/download";
+import { SECTIONS } from "@/lib/hosting/fields";
+import { GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, gaLink, gaMessage, sayDay, sayStamp, sayTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
+import css from "./hosting-admin.module.css";
+import { hostingAdminHref } from "./sections";
+
+/** The same four words and colours as the phone app (belum, terkirim, dibuka, hadir). */
+export const GUEST_TONE: Record<GuestState, ConsoleTone> = { belum: "neutral", terkirim: "blue", dibuka: "brass", hadir: "ok" };
+const dash = (text: string | undefined | null) => text?.trim() || "";
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return <><dt>{label}</dt><dd data-empty={value ? undefined : ""}>{value || "-"}</dd></>;
+}
+
+/**
+ * One visit with everything about it (8 Dec 2026): the event, every guest and where their
+ * invitation stands, all the detail the committee filled in ("-" where it is empty), the message to
+ * GA, the BEO to download, and the history of what happened, newest first. A side panel on a wide
+ * screen and a sheet on a phone (the Admin standard's Daftar pattern).
+ */
+export function VisitSheet({ visit, today, gaNumber, onClose, onSay }: { visit: Visit; today: string; gaNumber: string; onClose(): void; onSay(text: string, problem?: boolean): void }) {
+  const status = adminStatus(visit, today);
+  const message = gaMessage(visit);
+  const download = (kind: BeoKind) => {
+    const name = beoFileName(visit, kind);
+    saveTextFile(name, beoText(visit, kind));
+    onSay(`${BEO_WORD[kind]} diunduh (${name}). Prototipe: berupa teks contoh, aslinya PDF dari Journey.`);
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(message); onSay("Pesan untuk GA disalin."); }
+    catch { onSay("Pesan tidak bisa disalin otomatis. Blok dan salin teksnya.", true); }
+  };
+  const log = [...visit.log].reverse();
+
+  return <Sheet title={visit.title} onClose={onClose}>
+    <div className={css.pills}>
+      <Pill tone={status.tone}>{status.word}</Pill>
+      <Pill tone="neutral">{MINISITE_WORD[visit.minisite]}</Pill>
+    </div>
+
+    <section className={css.sheetBlock} aria-labelledby="kunjungan-acara">
+      <h3 id="kunjungan-acara" className={css.blockTitle}>Acara</h3>
+      <dl className={css.facts}>
+        <Fact label="Tanggal" value={sayDay(visit.date)} />
+        <Fact label="Waktu" value={sayTimes(visit.time, visit.endTime)} />
+        <Fact label="Tempat" value={visit.place} />
+        <Fact label="Penanggung jawab" value={visit.pic} />
+        <Fact label="Dibuat oleh" value={visit.owner} />
+        <Fact label="Perusahaan" value={dash(visit.company)} />
+        <Fact label="Keperluan" value={dash(visit.purpose)} />
+        <Fact label="Makanan" value={`${MEAL_WORD[visit.meal]}${visit.mealNote ? `, ${visit.mealNote}` : ""}`} />
+        <Fact label="Pendamping" value={dash(visit.companions)} />
+        <Fact label="Kunjungan pertama" value={visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Bukan" : ""} />
+      </dl>
+    </section>
+
+    <section className={css.sheetBlock} aria-labelledby="kunjungan-tamu">
+      <h3 id="kunjungan-tamu" className={css.blockTitle}>{visit.mode === "perusahaan" ? "Perusahaan" : "Tamu"} ({visit.guests.length})</h3>
+      {visit.guests.length === 0 ? <p className={css.small}>Belum ada tamu.</p>
+        : <ul className={css.people}>{visit.guests.map(guest => <li key={guest.id} className={css.person}>
+          <span>
+            <a href={hostingAdminHref("tamu", `&tamu=${encodeURIComponent(guestKey(visit.mode, guest.phone, guest.name))}`)}><strong>{guest.name}</strong></a>
+            <span className={css.muted}>{[guest.position, guest.contact ? `Kontak ${guest.contact}` : "", guest.people ? `${guest.people} orang` : "", guest.phone].filter(Boolean).join(" · ")}</span>
+          </span>
+          <Pill tone={GUEST_TONE[guest.state]}>{GUEST_WORD[guest.state]}</Pill>
+        </li>)}</ul>}
+      <p className={css.small}>{MODE_NOUN[visit.mode]} dicocokkan dengan kunjungan sebelumnya lewat nomor WhatsApp, jadi datanya tidak perlu diketik ulang.</p>
+    </section>
+
+    <section className={css.sheetBlock} aria-labelledby="kunjungan-detail">
+      <h3 id="kunjungan-detail" className={css.blockTitle}>Detail kunjungan</h3>
+      {SECTIONS.map(section => <div key={section.id} className={css.sheetBlock}>
+        <p className={css.subTitle}>{section.title}</p>
+        <dl className={css.facts}>{section.fields.map(field => <Fact key={field.key} label={field.label} value={dash(visit.details[field.key])} />)}</dl>
+      </div>)}
+    </section>
+
+    <section className={css.sheetBlock} aria-labelledby="kunjungan-ga">
+      <h3 id="kunjungan-ga" className={css.blockTitle}>Pesan untuk tim GA</h3>
+      <div className={css.pills}><Pill tone={visit.gaSent ? "ok" : "warn"}>{visit.gaSent ? "Sudah dikirim" : "Belum dikirim"}</Pill></div>
+      <pre className={css.message} tabIndex={0} aria-label="Isi pesan untuk tim GA">{message}</pre>
+      <div className={css.actions}>
+        <ConsoleButton icon={<Copy size={16} aria-hidden />} onClick={() => void copy()}>Salin pesan</ConsoleButton>
+        <ConsoleButtonLink href={gaLink(message, gaNumber)} target="_blank" rel="noopener noreferrer" icon={<MessageCircle size={16} aria-hidden />}>Buka di WhatsApp</ConsoleButtonLink>
+      </div>
+      <p className={css.small}>{gaNumber ? "Dikirim ke nomor GA di Pengaturan." : "Nomor GA belum diisi di Pengaturan, jadi WhatsApp meminta memilih penerimanya."}</p>
+    </section>
+
+    <section className={css.sheetBlock} aria-labelledby="kunjungan-beo">
+      <h3 id="kunjungan-beo" className={css.blockTitle}>BEO</h3>
+      {(["lengkap", "penyedia"] as const).map(kind => <div key={kind} className={css.sheetBlock}>
+        <ConsoleButton icon={<Download size={16} aria-hidden />} onClick={() => download(kind)}>{BEO_WORD[kind]}</ConsoleButton>
+        <p className={css.small}>{BEO_HINT[kind]}</p>
+      </div>)}
+    </section>
+
+    <section className={css.sheetBlock} aria-labelledby="kunjungan-riwayat">
+      <h3 id="kunjungan-riwayat" className={css.blockTitle}>Riwayat</h3>
+      {log.length === 0 ? <p className={css.small}>Belum ada catatan.</p>
+        : <ol className={css.timeline}>{log.map((entry, index) => <li key={`${entry.at}-${index}`}><time dateTime={entry.at}>{sayStamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>}
+    </section>
+  </Sheet>;
+}

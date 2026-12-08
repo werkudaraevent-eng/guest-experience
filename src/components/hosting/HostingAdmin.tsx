@@ -6,6 +6,7 @@ import { Empty, Group, LargeHead, Pick, RowButton, RowInfo, Segmented, Sheet } f
 import app from "@/components/hr/app.module.css";
 import fields from "@/components/hr/absen.module.css";
 import { BEO_HINT, BEO_WORD, beoFileName, beoText, type BeoKind } from "@/lib/hosting/beo";
+import { saveTextFile } from "@/lib/hosting/download";
 import type { HostingOptions } from "@/lib/hosting/fields";
 import { guestCounts, isDone, sayDay, sayTime, waNumber, type Visit } from "@/lib/hosting/visit";
 import css from "./hosting.module.css";
@@ -24,13 +25,6 @@ const MANAGERS = ["Rani Contoh · HR", "Joko Contoh · GA"];
 
 const byDate = (a: Visit, b: Visit) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
 
-/** Hands a text to the browser as a file (the prototype's BEO; the real one is the PDF Journey Admin makes). */
-function saveTextFile(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function HostingAdmin({ visits, today, options, onOptions, onOpen, onSay }: {
   visits: Visit[]; today: string; options: HostingOptions; onOptions(next: HostingOptions): void; onOpen(id: string): void; onSay(text: string): void;

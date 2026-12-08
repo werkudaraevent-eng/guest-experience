@@ -7,7 +7,7 @@ import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, sayTimes, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
+  GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, logged, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, sayTimes, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
 } from "@/lib/hosting/visit";
 import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type SectionId } from "@/lib/hosting/fields";
 import { guestKey, knownGuests } from "@/lib/hosting/directory";
@@ -69,7 +69,11 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const everyone = [...visits].sort((a, b) => Number(isDone(a, today)) - Number(isDone(b, today)) || (isDone(a, today) ? byDate(b, a) : byDate(a, b)));
 
   const patch = (id: string, change: (visit: Visit) => Visit) => setVisits(list => list.map(visit => visit.id === id ? change(visit) : visit));
-  const markSent = (visitId: string, guestId: string) => patch(visitId, visit => ({ ...visit, guests: visit.guests.map(guest => guest.id === guestId && guest.state === "belum" ? { ...guest, state: "terkirim" } : guest) }));
+  const markSent = (visitId: string, guestId: string) => patch(visitId, visit => {
+    const guest = visit.guests.find(item => item.id === guestId);
+    if (!guest || guest.state !== "belum") return visit;
+    return logged({ ...visit, guests: visit.guests.map(item => item.id === guestId ? { ...item, state: "terkirim" } : item) }, `Undangan dikirim ke ${guest.name}`);
+  });
   const goTab = (next: Tab) => {
     if (next === tab && !openId) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     scrollAt.current[tab] = window.scrollY;
@@ -141,14 +145,14 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     {sheet?.kind === "baru" && <NewVisitSheet me={me} known={known} created={sheet.created ? visits.find(visit => visit.id === sheet.created) ?? null : null}
       onCreate={create} onSent={markSent} onClose={() => setSheet(null)} onOpen={id => { setSheet(null); setTab("saya"); setOpenId(id); window.scrollTo(0, 0); }} />}
     {sheet?.kind === "acara" && sheetVisit && <EditEventSheet visit={sheetVisit} onClose={() => setSheet(null)}
-      onSave={event => { patch(sheetVisit.id, visit => ({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic })); setSheet(null); say("Acara disimpan."); }} />}
-    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaNumber={options.gaNumber} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => ({ ...visit, gaSent: true }))} />}
+      onSave={event => { patch(sheetVisit.id, visit => logged({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic }, "Acara diubah")); setSheet(null); say("Acara disimpan."); }} />}
+    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaNumber={options.gaNumber} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => visit.gaSent ? visit : logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"))} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
-      onSave={extras => { patch(sheetVisit.id, visit => ({ ...visit, ...extras })); setSheet(null); say("Tambahan disimpan."); }} />}
+      onSave={extras => { patch(sheetVisit.id, visit => logged({ ...visit, ...extras }, "Tambahan diubah")); setSheet(null); say("Tambahan disimpan."); }} />}
     {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} onClose={() => setSheet(null)}
-      onSave={details => { patch(sheetVisit.id, visit => ({ ...visit, details })); setSheet(null); say("Detail disimpan."); }} />}
+      onSave={details => { patch(sheetVisit.id, visit => logged({ ...visit, details }, `Detail ${sheetSection.title.toLowerCase()} diubah`)); setSheet(null); say("Detail disimpan."); }} />}
     {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} known={known} taken={new Set(sheetVisit.guests.map(guest => guestKey(sheetVisit.mode, guest.phone, guest.name)))} onClose={() => setSheet(null)}
-      onSave={guest => { patch(sheetVisit.id, visit => ({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum", ...(visit.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) }] })); setSheet(null); say("Tamu ditambahkan."); }} />}
+      onSave={guest => { patch(sheetVisit.id, visit => logged({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum", ...(visit.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) }] }, `${guest.name.trim()} ditambahkan sebagai tamu`)); setSheet(null); say("Tamu ditambahkan."); }} />}
 
     {pickGuest && pickVisit && pickedGuest && <Pick title={pickedGuest.name} onCancel={() => setPickGuest(null)}
       options={[
@@ -158,8 +162,8 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
       ]}
       onPick={value => {
         const { visitId, guestId } = pickGuest; setPickGuest(null);
-        if (value === "hapus") setAsk({ title: `Hapus ${pickedGuest.name}?`, message: "Tamu ini tidak lagi terdaftar di kunjungan.", action: "Hapus", run: () => patch(visitId, visit => ({ ...visit, guests: visit.guests.filter(guest => guest.id !== guestId) })) });
-        else patch(visitId, visit => ({ ...visit, guests: visit.guests.map(guest => guest.id === guestId ? { ...guest, state: value } : guest) }));
+        if (value === "hapus") setAsk({ title: `Hapus ${pickedGuest.name}?`, message: "Tamu ini tidak lagi terdaftar di kunjungan.", action: "Hapus", run: () => patch(visitId, visit => logged({ ...visit, guests: visit.guests.filter(guest => guest.id !== guestId) }, `${pickedGuest.name} dihapus dari tamu`)) });
+        else patch(visitId, visit => logged({ ...visit, guests: visit.guests.map(guest => guest.id === guestId ? { ...guest, state: value } : guest) }, value === "hadir" ? `${pickedGuest.name} tiba` : `${pickedGuest.name} membuka halaman`));
       }} />}
     {ask && <Ask title={ask.title} message={ask.message} action={ask.action} danger onCancel={() => setAsk(null)} onAction={() => { ask.run(); setAsk(null); }} />}
     <Notices spoken={toast && !toast.problem ? toast.text : ""} toast={toast} onClose={() => setToast(null)} />
