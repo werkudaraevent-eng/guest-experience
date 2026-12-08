@@ -10,7 +10,7 @@ import { createPrivilegedClient } from "./supabase/admin";
 const columns = "id,event_id,label,token,active,starts_at,expires_at,max_photos,auto_publish,to_tv,last_used_at,created_at";
 type Row = Omit<UploadLink, "photos"> & { event_id: string };
 const notMigrated = (error: { code?: string; message?: string }) => ["42P01", "PGRST205", "42703"].includes(error.code ?? "") || /gallery_upload_links|gallery_settings|upload_link_id/.test(error.message ?? "");
-export const MIGRATION = "202612080002_gallery_upload_links.sql dan 202612080004_gallery_tv.sql";
+export const MIGRATION = "202612080002_gallery_upload_links.sql, 202612080004_gallery_tv.sql dan 202612080005_gallery_event_switches.sql";
 const bare = ({ event_id: _e, ...rest }: Row): Omit<UploadLink, "photos"> => rest; // eslint-disable-line @typescript-eslint/no-unused-vars
 const gone = () => new ServiceError(404, "Tautan tidak berlaku.");
 
@@ -51,8 +51,9 @@ export async function deleteLink(eventId: string, linkId: string): Promise<void>
   if (error) databaseError(error);
 }
 
-export async function setGuestsSeeGallery(eventId: string, value: boolean): Promise<void> {
-  const { error } = await createPrivilegedClient().from("gallery_settings").upsert({ event_id: eventId, guests_see_gallery: value, updated_at: new Date().toISOString() });
+/** Saves the event's gallery switches: whether guests see it (shared after the event) and whether its photos may play on the TV. */
+export async function setGallerySettings(eventId: string, patch: { guests_see_gallery?: boolean; tv_enabled?: boolean }): Promise<void> {
+  const { error } = await createPrivilegedClient().from("gallery_settings").upsert({ event_id: eventId, ...patch, updated_at: new Date().toISOString() });
   if (error) { if (notMigrated(error)) throw new ServiceError(503, `Pengaturan galeri menunggu migrasi ${MIGRATION}.`); databaseError(error); }
 }
 

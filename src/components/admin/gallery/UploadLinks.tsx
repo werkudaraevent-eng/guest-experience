@@ -19,9 +19,10 @@ function state(link: UploadLink): { word: string; tone: "ok" | "warn" | "off" } 
 }
 
 /** Per-event upload links for the committee or photographers, plus whether guests see the gallery at all. */
-export function UploadLinks({ event, initial, migrated, guestsSee }: { event: EventRecord; initial: UploadLink[]; migrated: boolean; guestsSee: boolean }) {
+export function UploadLinks({ event, initial, migrated, guestsSee, tvOn = true }: { event: EventRecord; initial: UploadLink[]; migrated: boolean; guestsSee: boolean; tvOn?: boolean }) {
   const [links, setLinks] = useState(initial);
   const [see, setSee] = useState(guestsSee);
+  const [tvAllowed, setTvAllowed] = useState(tvOn);
   const [creating, setCreating] = useState(false);
   const [label, setLabel] = useState("");
   const [until, setUntil] = useState("");
@@ -59,6 +60,7 @@ export function UploadLinks({ event, initial, migrated, guestsSee }: { event: Ev
     const { default: QRCode } = await import("qrcode");
     setQr({ id: link.id, src: await QRCode.toDataURL(address(link), { margin: 1, width: 264, errorCorrectionLevel: "M" }) });
   });
+  const toggleTv = () => run(async () => { await adminRequest(adminApi(event.id, "gallery-settings"), { method: "PATCH", body: JSON.stringify({ tv_enabled: !tvAllowed }) }); setTvAllowed(!tvAllowed); });
   const toggleSee = () => run(async () => { await adminRequest(adminApi(event.id, "gallery-settings"), { method: "PATCH", body: JSON.stringify({ guests_see_gallery: !see }) }); setSee(!see); });
 
   return <section className={css.panel} aria-labelledby="upload-links-title">
@@ -131,7 +133,11 @@ export function UploadLinks({ event, initial, migrated, guestsSee }: { event: Ev
     <hr className={css.divider} />
     <label className={css.switch}>
       <input type="checkbox" role="switch" checked={see} disabled={busy} onChange={() => void toggleSee()} />
-      <span>Tamu bisa melihat galeri foto<small>Kalau dimatikan, halaman galeri dan tombol unduh ditutup untuk tamu.</small></span>
+      <span>Bagikan galeri ke tamu<small>Nyalakan setelah acara, saat foto siap dibagikan. Selama mati, halaman galeri dan tombol unduh ditutup untuk tamu.</small></span>
+    </label>
+    <label className={css.switch}>
+      <input type="checkbox" role="switch" checked={tvAllowed} disabled={busy} onChange={() => void toggleTv()} />
+      <span>Foto acara ini boleh tampil di layar TV<small>Kalau dimatikan, semua foto acara ini keluar dari layar TV. Foto tidak dihapus.</small></span>
     </label>
   </section>;
 }

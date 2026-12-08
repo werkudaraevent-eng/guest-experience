@@ -19,7 +19,7 @@ const filters: { key: Filter; label: string }[] = [
 ];
 
 /** Upload, review and publish the photos of one event. Guests only see photos marked Tayang. */
-export function GalleryManager({ event, initial, configured, migrated, links = [], linksMigrated = false, guestsSee = true }: { event: EventRecord; initial: GalleryPhoto[]; configured: boolean; migrated: boolean; links?: UploadLink[]; linksMigrated?: boolean; guestsSee?: boolean }) {
+export function GalleryManager({ event, initial, configured, migrated, links = [], linksMigrated = false, guestsSee = false, tvOn = true }: { event: EventRecord; initial: GalleryPhoto[]; configured: boolean; migrated: boolean; links?: UploadLink[]; linksMigrated?: boolean; guestsSee?: boolean; tvOn?: boolean }) {
   const [photos, setPhotos] = useState(initial);
   const [filter, setFilter] = useState<Filter>("all");
   const [progress, setProgress] = useState("");
@@ -88,7 +88,7 @@ export function GalleryManager({ event, initial, configured, migrated, links = [
       {failures.length > 0 && <Notice tone="error"><strong>Belum terunggah:</strong><ul>{failures.map(item => <li key={item}>{item}</li>)}</ul></Notice>}
     </section>
 
-    <UploadLinks event={event} initial={links} migrated={linksMigrated} guestsSee={guestsSee} />
+    <UploadLinks event={event} initial={links} migrated={linksMigrated} guestsSee={guestsSee} tvOn={tvOn} />
 
     {error && <Notice tone="error" role="alert">{error}</Notice>}
     <div className={styles.galleryBar}>

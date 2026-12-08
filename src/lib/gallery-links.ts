@@ -31,7 +31,8 @@ export const uploadLinkPatch = z.object({
   to_tv: z.boolean().optional(),
 }).refine(patch => Object.keys(patch).length > 0, { message: "Tidak ada perubahan." });
 
-export const settingsPatch = z.object({ guests_see_gallery: z.boolean() });
+export const settingsPatch = z.object({ guests_see_gallery: z.boolean().optional(), tv_enabled: z.boolean().optional() })
+  .refine(patch => Object.keys(patch).length > 0, { message: "Tidak ada perubahan." });
 
 export const LINK_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const uploadPagePath = (token: string) => `/unggah-foto/${token}`;

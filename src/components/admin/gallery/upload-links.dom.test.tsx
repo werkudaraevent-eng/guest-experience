@@ -34,3 +34,18 @@ it("tells the admin when the migration is missing", () => {
   render(<UploadLinks event={event} initial={[]} migrated={false} guestsSee />);
   expect(screen.getByText(/menunggu migrasi/)).toBeTruthy();
 });
+
+it("switches the event's photos off the TV and shares the gallery to guests", async () => {
+  const bodies: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => { bodies.push(init?.body as string); return reply({}); }));
+  render(<UploadLinks event={event} initial={[]} migrated guestsSee={false} tvOn />);
+  const tv = screen.getByRole("switch", { name: /layar TV/ }) as HTMLInputElement;
+  const share = screen.getByRole("switch", { name: /Bagikan galeri/ }) as HTMLInputElement;
+  expect(tv.checked).toBe(true);
+  expect(share.checked).toBe(false);
+  fireEvent.click(tv);
+  await waitFor(() => expect(tv.checked).toBe(false));
+  fireEvent.click(share);
+  await waitFor(() => expect(share.checked).toBe(true));
+  expect(bodies.map(body => JSON.parse(body))).toEqual([{ tv_enabled: false }, { guests_see_gallery: true }]);
+});

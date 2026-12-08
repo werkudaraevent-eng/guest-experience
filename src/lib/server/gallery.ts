@@ -158,9 +158,19 @@ export async function afterPhotos(event: EventRecord): Promise<number> {
   return readyPhotoCount(event.id).catch(() => 0);
 }
 
-/** Whether guests see this event's gallery (an admin setting, on unless switched off; also on before the migration). */
+/**
+ * Whether guests see this event's gallery: off until staff share it after the event (an admin switch). Before the
+ * settings migration the gallery behaves as it did, open.
+ */
 export async function guestsSeeGallery(eventId: string): Promise<boolean> {
   const { data, error } = await createPrivilegedClient().from("gallery_settings").select("guests_see_gallery").eq("event_id", eventId).maybeSingle();
   if (error) return true;
-  return data ? !!data.guests_see_gallery : true;
+  return data ? !!data.guests_see_gallery : false;
+}
+
+/** Whether this event's photos may play on the TV: on for every event unless an admin switches it off (also on before the migration). */
+export async function tvEnabledFor(eventId: string): Promise<boolean> {
+  const { data, error } = await createPrivilegedClient().from("gallery_settings").select("tv_enabled").eq("event_id", eventId).maybeSingle();
+  if (error || !data) return true;
+  return data.tv_enabled !== false;
 }

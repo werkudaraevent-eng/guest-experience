@@ -798,10 +798,14 @@ async function boardMeetingPhotos(now: Date): Promise<{ id: string; caption: str
 async function boardEventPhotos(now: Date): Promise<{ id: string; caption: string }[]> {
   try {
     const since = new Date(now.getTime() - TV_EVENT_PHOTOS.days * 86_400_000).toISOString();
-    const { data, error } = await createPrivilegedClient().from("gallery_photos").select("id,caption,events(title)")
-      .eq("on_tv", true).in("status", ["ready", "pending"]).gte("tv_at", since).order("tv_at", { ascending: false }).limit(TV_EVENT_PHOTOS.most);
+    const db = createPrivilegedClient();
+    const { data, error } = await db.from("gallery_photos").select("id,event_id,caption,events(title)")
+      .eq("on_tv", true).in("status", ["ready", "pending"]).gte("tv_at", since).order("tv_at", { ascending: false }).limit(TV_EVENT_PHOTOS.most * 3);
     if (error || !data?.length) return [];
-    return data.map(row => {
+    // An event whose admin switched the TV off (gallery_settings.tv_enabled) keeps its photos off the screen; no row means on.
+    const off = await db.from("gallery_settings").select("event_id").eq("tv_enabled", false);
+    const muted = new Set(off.error ? [] : (off.data ?? []).map(row => row.event_id as string));
+    return data.filter(row => !muted.has(row.event_id as string)).slice(0, TV_EVENT_PHOTOS.most).map(row => {
       const events = row.events as unknown as { title: string } | { title: string }[] | null;
       const title = Array.isArray(events) ? events[0]?.title : events?.title;
       return { id: row.id as string, caption: (row.caption as string) || title || "Foto acara" };
