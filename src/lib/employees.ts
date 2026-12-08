@@ -28,11 +28,15 @@ export type Employee = {
   reports_to?: string | null;
   /** Jenis kelamin, to prefill the questionnaire (migration 202611060007): "L", "P" or "". */
   gender?: Gender;
+  /** Tanggal lahir "YYYY-MM-DD", for the birthday card on the TV (migration 202612080006); "" until filled. */
+  birth_date?: string;
 };
 /** One person as read from HR's sheet; `email` and `nip` only when the sheet has them. */
 export type EmployeeRow = Pick<Employee, "full_name" | "nickname" | "department" | "position" | "office" | "category"> & { email?: string; nip?: string };
 const NIP = /^[0-9A-Za-z.-]{1,30}$/;
 
+/** A birthday: empty, or a real past date as the form's date field gives it. */
+const birthDate = z.union([z.literal(""), z.iso.date("Tanggal lahir tidak valid.")]).refine(value => !value || value <= new Date().toISOString().slice(0, 10), "Tanggal lahir tidak boleh di masa depan.");
 const text = (max: number) => z.string().trim().max(max);
 export const employeeRowSchema = z.object({
   full_name: text(150).min(2, "Nama terlalu pendek."), nickname: text(60), department: text(150), position: text(150), office: text(20),
@@ -47,6 +51,7 @@ export const employeePatchSchema = z.object({
   business_unit: text(120).min(1, "Pilih Business Unit."),
   reports_to: z.union([z.uuid(), z.null()]),
   gender: z.enum(GENDERS),
+  birth_date: birthDate,
 }).partial();
 /** A person added by hand (Tambah karyawan): the name, department and job at least. */
 export const employeeCreateSchema = z.object({
@@ -57,6 +62,7 @@ export const employeeCreateSchema = z.object({
   business_unit: text(120).min(1).default("WNS"), active: z.boolean().default(true),
   reports_to: z.union([z.uuid(), z.null()]).default(null),
   gender: z.enum(GENDERS).default(""),
+  birth_date: birthDate.default(""),
 });
 
 /*

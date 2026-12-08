@@ -28,7 +28,7 @@ import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_WELCOME_ART } from "@/lib/rou
  * length is known: this page has no script, so it cannot tell when a video ends and stays on it for
  * that long instead. A YouTube video needs a newer browser than these TVs have, and is passed over.
  */
-export function liteItems(feed: Pick<TvFeed, "playlist" | "settings" | "slides" | "welcomes" | "meetingPhotos" | "eventPhotos">): TvItem[] {
+export function liteItems(feed: Pick<TvFeed, "playlist" | "settings" | "slides" | "welcomes" | "meetingPhotos" | "eventPhotos" | "birthdays">): TvItem[] {
   // The ranking needs a newer browser than these TVs have (its podium, its scrolling list): passed over.
   return playlistOf(feed).filter(item => item.kind !== "peringkat" && (item.kind !== "video" || (!!item.file && !!item.length)));
 }

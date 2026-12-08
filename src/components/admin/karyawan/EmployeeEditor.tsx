@@ -17,9 +17,9 @@ export const blankJob = (business_unit: string = DEFAULT_BUSINESS_UNIT): Employe
 const JOBS_MIGRATION = "202611090003_employee_jobs.sql";
 const JOBS_GM_MIGRATION = "202611100002_employee_jobs_gm_unit.sql";
 
-const blank: EmployeeDraft = { full_name: "", nickname: "", department: "", position: "", office: "", category: "karyawan", phone: "", email: "", nip: "", business_unit: DEFAULT_BUSINESS_UNIT, reports_to: null, gender: "", active: true };
+const blank: EmployeeDraft = { full_name: "", nickname: "", department: "", position: "", office: "", category: "karyawan", phone: "", email: "", nip: "", business_unit: DEFAULT_BUSINESS_UNIT, reports_to: null, gender: "", birth_date: "", active: true };
 const draftOf = (person: Employee | null): EmployeeDraft => person
-  ? { full_name: person.full_name, nickname: person.nickname, department: person.department, position: person.position, office: person.office, category: person.category, phone: person.phone, email: person.email, nip: person.nip, business_unit: buCode(person.business_unit), reports_to: person.reports_to ?? null, gender: person.gender ?? "", active: person.active }
+  ? { full_name: person.full_name, nickname: person.nickname, department: person.department, position: person.position, office: person.office, category: person.category, phone: person.phone, email: person.email, nip: person.nip, business_unit: buCode(person.business_unit), reports_to: person.reports_to ?? null, gender: person.gender ?? "", birth_date: person.birth_date ?? "", active: person.active }
   : blank;
 
 /**
@@ -164,6 +164,7 @@ export function EmployeeEditor({ person, jobs: initialJobs, roles, departments, 
               {GENDERS.map(key => <option key={key} value={key}>{genderLabels[key]}</option>)}
             </select>, "Untuk mengisi kuesioner otomatis.")}
           </div>
+          {field("birth_date", "Tanggal lahir", <input id={`${id}-birth_date`} type="date" className="input" value={draft.birth_date ?? ""} max={new Date().toISOString().slice(0, 10)} onChange={event => set({ birth_date: event.target.value })} />, "Untuk kartu ulang tahun otomatis di TV. Boleh kosong.")}
         </fieldset>
 
         <fieldset className={css.group}>
