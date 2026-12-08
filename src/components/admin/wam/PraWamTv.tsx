@@ -51,7 +51,7 @@ function QrPreview({ url, label }: { url: string; label: string }) {
 type Answer = TvAdmin;
 
 /** Any picked picture as WebP no longer than 2560 px, made here so the server never decodes an upload. */
-async function asWebp(file: File): Promise<Blob> {
+export async function asWebp(file: File): Promise<Blob> {
   let bitmap: ImageBitmap;
   try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); }
   catch { throw new AdminApiError(`${file.name}: berkas ini tidak bisa dibuka sebagai gambar. Pakai JPG, PNG, atau WebP.`); }

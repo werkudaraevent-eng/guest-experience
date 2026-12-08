@@ -30,6 +30,10 @@ export type Employee = {
   gender?: Gender;
   /** Tanggal lahir "YYYY-MM-DD", for the birthday card on the TV (migration 202612080006); "" until filled. */
   birth_date?: string;
+  /** Has a birthday photo for the TV card (migration 202612080008); the key itself never leaves the server. */
+  birthday_photo?: boolean;
+  /** The person is cut out of that photo. */
+  birthday_photo_cut?: boolean;
 };
 /** One person as read from HR's sheet; `email` and `nip` only when the sheet has them. */
 export type EmployeeRow = Pick<Employee, "full_name" | "nickname" | "department" | "position" | "office" | "category"> & { email?: string; nip?: string };

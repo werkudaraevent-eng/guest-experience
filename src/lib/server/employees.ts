@@ -16,8 +16,9 @@ const MIGRATION = "202611030001_employees.sql";
 const columns = "id,full_name,nickname,department,position,office,category,phone,email,active";
 const withNip = `${columns},nip`;
 const noNipColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /nip/.test(error.message ?? "");
-const tidyRow = (row: Record<string, unknown>) => ({ ...row, category: asCategory(row.category), nip: (row.nip as string | null | undefined) ?? "", business_unit: (row.business_unit as string | null | undefined) ?? "", reports_to: (row.reports_to as string | null | undefined) ?? null, gender: asGender(row.gender), birth_date: (row.birth_date as string | null | undefined) ?? "" }) as Employee;
+const tidyRow = (raw: Record<string, unknown>) => { const { birthday_photo_key, ...row } = raw; return ({ ...row, birthday_photo: !!birthday_photo_key, birthday_photo_cut: row.birthday_photo_cut === true, category: asCategory(row.category), nip: (row.nip as string | null | undefined) ?? "", business_unit: (row.business_unit as string | null | undefined) ?? "", reports_to: (row.reports_to as string | null | undefined) ?? null, gender: asGender(row.gender), birth_date: (row.birth_date as string | null | undefined) ?? "" }) as Employee; };
 const noGenderColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /gender/.test(error.message ?? "");
+const noPhotoColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /birthday_photo/.test(error.message ?? "");
 const noBirthColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /birth_date/.test(error.message ?? "");
 const noReportsColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /reports_to/.test(error.message ?? "");
 const noBuColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /business_unit/.test(error.message ?? "");
@@ -36,7 +37,9 @@ export async function listEmployees(activeOnly = false): Promise<{ employees: Em
   // The BU arrives with migration 202611060002, Atasan langsung with 202611060006; before them the list is read without.
   // Jenis kelamin arrives with 202611060007.
   // Tanggal lahir arrives with 202612080006.
-  let { data, error } = await read(`${withNip},business_unit,reports_to,gender,birth_date`);
+  // Foto ulang tahun arrives with 202612080008.
+  let { data, error } = await read(`${withNip},business_unit,reports_to,gender,birth_date,birthday_photo_key,birthday_photo_cut`);
+  if (error && noPhotoColumn(error)) ({ data, error } = await read(`${withNip},business_unit,reports_to,gender,birth_date`));
   if (error && noBirthColumn(error)) ({ data, error } = await read(`${withNip},business_unit,reports_to,gender`));
   if (error && noGenderColumn(error)) ({ data, error } = await read(`${withNip},business_unit,reports_to`));
   if (error && noReportsColumn(error)) ({ data, error } = await read(`${withNip},business_unit`));

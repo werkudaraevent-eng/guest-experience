@@ -12,7 +12,7 @@ import { abbreviateDepartment } from "@/lib/main-wam/misi/missions";
 import { buildRank, type TvRank } from "@/lib/pra-wam/tv-rank";
 import { callName } from "@/lib/pra-wam/call-name";
 import { clampScale, clampShift, signSettings } from "@/lib/pra-wam/tv-sign";
-import { tvEventPhotoApi, tvMeetingPhotoApi, tvRankPhotoApi, tvVideoApi } from "@/lib/routes";
+import { tvBirthdayPhotoApi, tvEventPhotoApi, tvMeetingPhotoApi, tvRankPhotoApi, tvVideoApi } from "@/lib/routes";
 import { tvLeaderboard } from "../wellbeing/member";
 import { MOM_CABINET_MIGRATION } from "@/lib/pra-wam/minutes-photos";
 import { ServiceError } from "../config";
@@ -815,14 +815,41 @@ async function boardEventPhotos(now: Date): Promise<{ id: string; caption: strin
 }
 
 /** Who has a birthday on this date (Data karyawan, Tanggal lahir), active people only; none before the birth-date migration. */
-async function boardBirthdays(date: string): Promise<TvBirthdayToday[]> {
+async function boardBirthdays(date: string): Promise<BoardBirthday[]> {
   try {
-    const { data, error } = await createPrivilegedClient().from("employees").select("id,full_name,nickname,birth_date").eq("active", true).not("birth_date", "is", null).limit(2000);
+    const read = (fields: string) => createPrivilegedClient().from("employees").select(fields).eq("active", true).not("birth_date", "is", null).limit(2000);
+    // The photo's columns arrive with migration 202612080008: before it the cards have no photo.
+    let { data, error } = await read("id,full_name,nickname,birth_date,birthday_photo_key,birthday_photo_cut");
+    if (error) ({ data, error } = await read("id,full_name,nickname,birth_date"));
     if (error || !data?.length) return [];
     const today = birthdayDate(date);
-    return data.filter(row => birthdayIsOn(row.birth_date as string, date)).slice(0, TV_BIRTHDAYS_MOST)
-      .map(row => ({ id: row.id as string, name: row.full_name as string, call: callName({ fullName: row.full_name as string, nickname: row.nickname as string | null }), ...today }));
+    return (data as unknown as Record<string, unknown>[]).filter(row => birthdayIsOn(row.birth_date as string, date)).slice(0, TV_BIRTHDAYS_MOST)
+      .map(row => ({
+        id: row.id as string, name: row.full_name as string, call: callName({ fullName: row.full_name as string, nickname: row.nickname as string | null }), ...today,
+        photoKey: (row.birthday_photo_key as string | null | undefined) ?? null, cut: row.birthday_photo_cut === true,
+      }));
   } catch { return []; }
+}
+
+/** What a TV gets of a birthday: the card's words and its photo's address (no key, no id of the storage). */
+function publicBirthday(person: BoardBirthday): TvBirthdayToday {
+  const secret = praWamSecret();
+  const photo = person.photoKey && secret ? tvBirthdayPhotoApi(birthdayPhotoToken(secret, person.id), person.photoKey.split("/").pop()?.replace(".webp", "")) : "";
+  return { id: person.id, name: person.name, call: person.call, day: person.day, month: person.month, photo, cut: !!photo && person.cut };
+}
+/** A birthday as the server keeps it for the day: the card's words, and the photo's key (never sent to a TV). */
+type BoardBirthday = TvBirthdayToday & { photoKey: string | null; cut: boolean };
+/** A photo is shown by a mark of the person, never their id. */
+export const birthdayPhotoToken = (secret: string, employeeId: string) => createHmac("sha256", secret).update(`tv-ultah:${employeeId}`).digest("hex").slice(0, 20);
+/** A birthday photo's bytes for a TV, or null: only one on a card the TVs play today. */
+export async function birthdayPhotoImage(token: string, now = new Date()): Promise<{ bytes: Uint8Array; type: string } | null> {
+  const secret = praWamSecret();
+  if (!isR2Configured() || !secret) return null;
+  const { birthdays } = await content(now);
+  const person = birthdays.find(item => item.photoKey && birthdayPhotoToken(secret, item.id) === token);
+  if (!person?.photoKey) return null;
+  const image = await readObject(person.photoKey);
+  return image && /^image[/](webp|jpeg|png)$/.test(image.type) ? image : null;
 }
 
 /** An event photo's bytes (the display size) for a TV, or null: only one the "Foto acara" template plays now. */
@@ -865,7 +892,7 @@ async function boardRank(now: Date): Promise<RankBoard | null> {
 type Content = {
   date: string; days: TvDay[]; slides: SlideRow[]; settings: TvSettings; look: WamLook; countdown: Countdown | null;
   items: ItemRow[] | null; allSlides: SlideRow[]; timeline: TvTimelineEntry[]; notes: TvNote[];
-  welcomes: TvWelcome[]; takeover: TvTakeover | null; meetingPhotos: { id: string; caption: string }[]; eventPhotos: { id: string; caption: string }[]; birthdays: TvBirthdayToday[];
+  welcomes: TvWelcome[]; takeover: TvTakeover | null; meetingPhotos: { id: string; caption: string }[]; eventPhotos: { id: string; caption: string }[]; birthdays: BoardBirthday[];
   /** The pictures that came from a meeting photo: they run in the photo row of a TV in two rows. */
   fromMeeting: Set<string>;
   /** WLM's race, read only when a row of it plays or takes the TVs over. */
@@ -925,7 +952,7 @@ export async function tvFeed(imageSrc: (slideId: string) => string, now = new Da
     ...(playlist?.some(item => item.kind === "sambutan") ? { welcomes } : {}),
     ...(playlist?.some(item => item.kind === "foto_meeting") ? { meetingPhotos: meetingPhotos.map(photo => ({ ...photo, src: tvMeetingPhotoApi(photo.id) })) } : {}),
     ...(playlist?.some(item => item.kind === "foto_acara") ? { eventPhotos: eventPhotos.map(photo => ({ ...photo, src: tvEventPhotoApi(photo.id) })) } : {}),
-    ...(playlist?.some(item => item.kind === "ultah_karyawan") ? { birthdays } : {}),
+    ...(playlist?.some(item => item.kind === "ultah_karyawan") ? { birthdays: birthdays.map(person => publicBirthday(person)) } : {}),
     ...(playlist?.some(item => item.kind === "peringkat") && rank ? { rank: rank.rank } : {}),
     ...(taken ? { takeover: taken.id } : {}),
     ...(strip.length ? { strip: strip.map(item => ({ id: item.slide_id!, src: imageSrc(item.slide_id!), title: item.title })) } : {}),

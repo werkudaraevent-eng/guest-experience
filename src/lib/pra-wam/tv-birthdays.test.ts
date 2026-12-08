@@ -35,3 +35,11 @@ it("accepts an empty or a past birth date and refuses a future or a broken one",
   expect(employeePatchSchema.safeParse({ birth_date: "2999-01-01" }).success).toBe(false);
   expect(employeePatchSchema.safeParse({ birth_date: "09/03/1995" }).success).toBe(false);
 });
+
+it("puts a person's photo on their card, cut out only when it has one", () => {
+  const feed = { settings: { mode: "bergilir" }, slides: [], playlist: [{ id: "row1", kind: "ultah_karyawan", title: "", body: "", seconds: 12 }],
+    birthdays: [{ id: "e1", name: "Budi", call: "Budi", day: "9", month: "MAR", photo: "/api/tv/foto-ulang-tahun/abc?v=1", cut: true }, { id: "e2", name: "Sari", call: "Sari", day: "9", month: "MAR", photo: "", cut: true }] };
+  const [withPhoto, without] = playlistOf(feed as never);
+  expect(withPhoto).toMatchObject({ birthday: { photo: "/api/tv/foto-ulang-tahun/abc?v=1", cut: true } });
+  expect(without).toMatchObject({ birthday: { photo: "", cut: false } });
+});

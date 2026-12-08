@@ -143,7 +143,7 @@ export const TV_EVENT_PHOTOS = { days: 14, most: 30 } as const;
  * Ulang tahun karyawan (8 Dec 2026): a template that plays a birthday card for each employee whose birthday (Data karyawan,
  * Tanggal lahir) is today, on its own, without anyone typing a greeting. Nobody has a birthday today, and the row is passed over.
  */
-export type TvBirthdayToday = { id: string; name: string; call: string; day: string; month: string };
+export type TvBirthdayToday = { id: string; name: string; call: string; day: string; month: string; /** The photo's address on this site; empty without one. */ photo?: string; /** The person is cut out of the photo, so they stand in front of the frame. */ cut?: boolean };
 export const TV_BIRTHDAYS_MOST = 12;
 /** Whether a birthday ("2001-03-09") is on this date ("2026-03-09"); 29 Feb is kept on 28 Feb in a year without it. */
 export function birthdayIsOn(birthday: string | null | undefined, date: string): boolean {
@@ -659,7 +659,7 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     // One picture per meeting photo; none, and the row is passed over.
     if (item.kind === "foto_meeting") return (feed.meetingPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src } }));
     // One birthday card per employee born today; none, and the row is passed over.
-    if (item.kind === "ultah_karyawan") return (feed.birthdays ?? []).map(person => ({ key: `${key}-${person.id}`, kind: "ultah" as const, seconds: item.seconds, birthday: { name: person.name, call: person.call, day: person.day, month: person.month, wish: TV_BIRTHDAY_WISH, photo: "", cut: false } }));
+    if (item.kind === "ultah_karyawan") return (feed.birthdays ?? []).map(person => ({ key: `${key}-${person.id}`, kind: "ultah" as const, seconds: item.seconds, birthday: { name: person.name, call: person.call, day: person.day, month: person.month, wish: TV_BIRTHDAY_WISH, photo: person.photo ?? "", cut: !!person.photo && person.cut === true } }));
     // One picture per event photo; none, and the row is passed over.
     if (item.kind === "foto_acara") return (feed.eventPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src } }));
     // WLM's race: nobody with points yet, and the row is passed over.

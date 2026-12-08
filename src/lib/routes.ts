@@ -1244,6 +1244,8 @@ export const TV_MARK = "/werkudara-mark.png";
 /** GET: a meeting photo of the "Foto meeting" template, for a TV, through this site (12 Nov 2026). */
 export const tvMeetingPhotoApi = (photoId: string) => `/api/tv/foto-meeting/${photoId}`;
 /** GET: an event photo of the "Foto acara" template, for a TV, through this site (8 Dec 2026). */
+/** GET: the photo on an employee's birthday card, for a TV, by a mark of the person (never their id); `version` is the photo's own (8 Dec 2026). */
+export const tvBirthdayPhotoApi = (token: string, version?: string) => `/api/tv/foto-ulang-tahun/${token}${version ? `?v=${enc(version)}` : ""}`;
 export const tvEventPhotoApi = (photoId: string) => `/api/tv/foto-acara/${photoId}`;
 /** A person's photo on WLM's ranking, for every TV: by a mark of the person (never their id), `version` the photo's own. */
 export const tvRankPhotoApi = (token: string, version?: string) => `/api/tv/foto-peringkat/${token}${version ? `?v=${enc(version)}` : ""}`;
