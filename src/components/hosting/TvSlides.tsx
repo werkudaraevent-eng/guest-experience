@@ -13,12 +13,15 @@ export const TV_THANKS_ART = "/wam/tv-thanks-werkudara.webp";
 
 /** How big the name is set so that it keeps to the sign's middle: smaller when long, never cut. */
 const sizeOf = (name: string) => name.length <= 24 ? "besar" : name.length <= 44 ? "sedang" : "kecil";
+/** "Kam, 10 Des" and "09.30 - 11.30" as the one short line under a screen; "≈" when the end time was only guessed. */
+export const tvLine = (day: string, range: string, estimated = false) => `${day} · ${estimated ? "≈" : ""}${range.replace(" - ", "–")}`;
 
 /**
- * The thank-you screen, drawn like the welcome sign: Werkudara design on the same blue with the
- * mark, "Thank you" in the sign's light-blue capitals, the name and one line under it. The photo
- * and plain designs follow the welcome's. New for the signage (8 Dec 2026): Admin TV has only a
- * typed text for this so far.
+ * The thank-you screen, a warm card in Werkudara's own look: the welcome sign's blue, mark and
+ * batik; "Thank you" in its light-blue capitals, then "Terima kasih" in a large italic serif the
+ * colour of warm paper, a gold flourish, the guests' name and one handwritten-style line, all in a
+ * fine gold frame like a printed card with foil. The photo and plain designs follow the welcome's.
+ * New for the signage (8 Dec 2026): Admin TV has only a typed text for this so far.
  */
 export function ThankYouSlide({ name, line, design = "werkudara", photo = "" }: { name: string; line: string; design?: TvDesign; photo?: string }) {
   const sign = design === "werkudara";
@@ -27,8 +30,11 @@ export function ThankYouSlide({ name, line, design = "werkudara", photo = "" }: 
     {sign && <img className={css.art} src={TV_THANKS_ART} alt="" aria-hidden="true" />}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {design === "foto" && photo && <img className={css.photo} src={photo} alt="" aria-hidden="true" />}
-    <h1 className={css.thanksTitle}>Thank you</h1>
-    <span className={css.rule} aria-hidden />
+    <span className={css.glow} aria-hidden />
+    <span className={css.frame} aria-hidden />
+    <p className={css.thanksEyebrow} aria-hidden>Thank you</p>
+    <h1 className={css.thanksTitle}>Terima kasih</h1>
+    <span className={css.flourish} aria-hidden><i /></span>
     <div className={css.thanksText}>
       <p className={css.thanksName} data-size={sizeOf(name)}>{name}</p>
       {line && <p className={css.thanksLine}>{line}</p>}
@@ -54,7 +60,7 @@ export function TvPair({ visit }: { visit: Visit }) {
   return <div className={css.pair}>
     {(["sambutan", "terima-kasih"] as const).map(screen => <figure key={screen}>
       <TvSlideFrame visit={visit} screen={screen} tv={tv} />
-      <figcaption><b>{TV_SCREEN_WORD[screen]}</b><span>{times[screen].day}</span><span>{times[screen].range}{times.estimated && " (perkiraan)"}</span></figcaption>
+      <figcaption><b>{TV_SCREEN_WORD[screen]}</b><span>{tvLine(times[screen].day, times[screen].range, times.estimated)}</span></figcaption>
     </figure>)}
   </div>;
 }

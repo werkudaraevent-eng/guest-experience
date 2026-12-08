@@ -1,33 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Camera, CircleUserRound, Coffee, DoorOpen, ExternalLink, Globe, HandHeart, Handshake, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, Tv, UserRound, UserRoundPlus, Users, Utensils } from "lucide-react";
-import { Ask, Detail, Empty, Group, LargeHead, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
+import { Building2, CalendarDays, Camera, Coffee, DoorOpen, ExternalLink, HandHeart, Handshake, LogOut, MapPin, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, Tv, UserRound, Users, Utensils } from "lucide-react";
+import { Ask, Detail, Empty, Group, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  GUEST_STATES, GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, logged, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, sayTimes, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
+  MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, isDone, logged, sampleVisits, sayDay, sayTimes, visitFromDraft, type Draft, type Visit,
 } from "@/lib/hosting/visit";
 import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type SectionId } from "@/lib/hosting/fields";
 import { guestKey, knownGuests } from "@/lib/hosting/directory";
 import { isHostingManager } from "@/lib/hosting/access";
 import { HostingAdmin } from "./HostingAdmin";
-import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestRow, NewVisitSheet, SendLink, TvSheet } from "./VisitSheets";
+import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestsSheet, InvitePageSheet, NewVisitSheet, TvSheet } from "./VisitSheets";
+import { Avatar, HomeScreen, VisitCard, type Scope } from "./HomeScreen";
+import { InviteCard } from "./InviteCard";
 import { TvPair } from "./TvSlides";
 import css from "./hosting.module.css";
-import { GUEST_ICON, GuestStatus } from "./status";
 
-type Tab = "saya" | "semua" | "admin" | "akun";
+/** The screens: the home, the account (the avatar), the finished visits (Riwayat), and for HR/GA the admin. No bottom menu. */
+type Page = "beranda" | "akun" | "riwayat" | "admin";
 /** Prototype only: the two jobs to try. The real app reads the position from the employee's account. */
 const PROTOTYPE_JOBS = ["Business Development", "HR & General Affair"];
-type SheetKind = "acara" | "tambahan" | "tamu" | "ga" | "detail" | "tv";
+type SheetKind = "acara" | "tambahan" | "tamu" | "ga" | "detail" | "tv" | "daftar" | "undangan";
 type SheetState = { kind: "baru"; created: string | null } | { kind: SheetKind; id: string; section?: SectionId } | null;
 type AskState = { title: string; message?: string; action: string; run(): void } | null;
-
-const TABS: { key: Tab; label: string; Icon: typeof CalendarDays }[] = [
-  { key: "saya", label: "Kunjungan", Icon: CalendarDays }, { key: "semua", label: "Semua", Icon: ListChecks }, { key: "admin", label: "Admin", Icon: ShieldCheck }, { key: "akun", label: "Akun", Icon: CircleUserRound },
-];
 
 const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20} />, selera: <Coffee size={20} />, ruang: <DoorOpen size={20} /> };
 
@@ -42,16 +40,16 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   // Admin appears by itself for HR and General Affair (their job in Journey), nobody is added by hand.
   const manager = isHostingManager({ position });
   const [visits, setVisits] = useState<Visit[]>(() => initialVisits ?? sampleVisits());
-  const [tab, setTab] = useState<Tab>("saya");
+  const [page, setPage] = useState<Page>("beranda");
+  const [scope, setScope] = useState<Scope>("saya");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"akan" | "selesai">("akan");
   const [sheet, setSheet] = useState<SheetState>(null);
   const [pickGuest, setPickGuest] = useState<{ visitId: string; guestId: string } | null>(null);
   const [ask, setAsk] = useState<AskState>(null);
   // The short-answer lists GA/HR keeps (relation, rooms); the admin part edits them.
   const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const [toast, setToast] = useState<{ text: string; problem: boolean } | null>(null);
-  const scrollAt = useRef<Partial<Record<Tab, number>>>({});
+  const scrollAt = useRef<Partial<Record<Page, number>>>({});
 
   useEffect(() => {
     if (!toast || toast.problem) return;
@@ -67,7 +65,8 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const byDate = (a: Visit, b: Visit) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
   const upcoming = mine.filter(visit => !isDone(visit, today)).sort(byDate);
   const finished = mine.filter(visit => isDone(visit, today)).sort((a, b) => byDate(b, a));
-  const everyone = [...visits].sort((a, b) => Number(isDone(a, today)) - Number(isDone(b, today)) || (isDone(a, today) ? byDate(b, a) : byDate(a, b)));
+  // Everyone's visits still to come, so two people do not book the same day without knowing.
+  const everyoneUpcoming = visits.filter(visit => !isDone(visit, today)).sort(byDate);
 
   const patch = (id: string, change: (visit: Visit) => Visit) => setVisits(list => list.map(visit => visit.id === id ? change(visit) : visit));
   const markSent = (visitId: string, guestId: string) => patch(visitId, visit => {
@@ -75,58 +74,48 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     if (!guest || guest.state !== "belum") return visit;
     return logged({ ...visit, guests: visit.guests.map(item => item.id === guestId ? { ...item, state: "terkirim" } : item) }, `Undangan dikirim ke ${guest.name}`);
   });
-  const goTab = (next: Tab) => {
-    if (next === tab && !openId) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    scrollAt.current[tab] = window.scrollY;
-    setTab(next); setOpenId(null);
-    window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[next] ?? 0));
+  const go = (next: Page) => {
+    scrollAt.current[page] = window.scrollY;
+    setPage(next); setOpenId(null);
+    window.requestAnimationFrame(() => window.scrollTo(0, next === "beranda" ? scrollAt.current.beranda ?? 0 : 0));
   };
+  const openVisit = (id: string) => { scrollAt.current[page] = window.scrollY; setOpenId(id); window.scrollTo(0, 0); };
   const create = (draft: Draft) => {
     const visit = visitFromDraft(draft, me);
     setVisits(list => [...list, visit]);
     setSheet({ kind: "baru", created: visit.id });
   };
 
-  const visitRow = (visit: Visit, byOwner: boolean) => {
-    const counts = stateCounts(visit);
-    return <RowButton key={visit.id} icon={<CalendarDays size={20} />} title={visit.title} onClick={() => { scrollAt.current[tab] = window.scrollY; setOpenId(visit.id); window.scrollTo(0, 0); }}
-      sub={<span className={css.subStack}><span>{sayDay(visit.date)} · {sayTime(visit.time)}{byOwner && visit.owner !== me ? ` · ${visit.owner}` : ""}</span>
-        {visit.guests.length === 0 ? <span className={css.small}>Belum ada tamu</span>
-          : <span className={css.pills}>{GUEST_STATES.filter(state => counts[state] > 0).map(state => <GuestStatus key={state} state={state} count={counts[state]} />)}</span>}</span>} />;
-  };
-
-  const newButton = <button type="button" className={css.cta} onClick={() => setSheet({ kind: "baru", created: null })}><Plus size={22} aria-hidden />Kunjungan baru</button>;
-
   let screen;
-  if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[tab] ?? 0)); }}
-    onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onPick={guestId => setPickGuest({ visitId: open.id, guestId })} onAsk={setAsk} onSay={say} />;
-  else if (tab === "saya") screen = <div className={app.screen}>
-    <LargeHead title="Kunjungan" eyebrow={`Halo, ${me.split(" ")[0]}`} />
-    {newButton}
-    <Segmented<"akan" | "selesai"> label="Kunjungan saya" value={filter} onChange={setFilter}
-      options={[{ value: "akan", label: "Akan datang", count: upcoming.length, unit: "kunjungan" }, { value: "selesai", label: "Selesai", count: finished.length, unit: "kunjungan" }]} />
-    {(filter === "akan" ? upcoming : finished).length === 0
-      ? <Empty icon={<CalendarDays size={32} aria-hidden />} title={filter === "akan" ? "Belum ada kunjungan" : "Belum ada yang selesai"}>
-        {filter === "akan" ? "Tekan Kunjungan baru, isi acara dan tamunya, lalu kirim undangan." : "Kunjungan yang sudah lewat tampil di sini."}</Empty>
-      : <Group icons>{(filter === "akan" ? upcoming : finished).map(visit => visitRow(visit, false))}</Group>}
-  </div>;
-  else if (tab === "semua") screen = <div className={app.screen}>
-    <LargeHead title="Semua" lead="Kunjungan semua orang di kantor, supaya tidak bentrok." />
-    <Group icons>{everyone.map(visit => visitRow(visit, true))}</Group>
-  </div>;
-  else if (tab === "admin" && manager) screen = <HostingAdmin visits={visits} today={today} options={options} onOptions={setOptions} onSay={say}
-    onOpen={id => { scrollAt.current[tab] = window.scrollY; setOpenId(id); window.scrollTo(0, 0); }} />;
-  else screen = <div className={app.screen}>
-    <LargeHead title="Akun" />
-    <Group note={manager ? "Jabatanmu HR/General Affair, jadi menu Admin muncul otomatis." : undefined}>
-      <RowInfo icon={<UserRound size={20} />} title="Masuk sebagai" value={me} /><RowInfo title="Jabatan" value={position} /></Group>
-    <Segmented<string> label="Coba jabatan (hanya di prototipe)" value={position} onChange={setPosition} options={PROTOTYPE_JOBS.map(job => ({ value: job, label: job }))} />
-    <p className={css.small}>Hanya di prototipe. Di aplikasi sebenarnya jabatan diambil dari akun Journey, dan menu Admin muncul sendiri untuk HR dan General Affair.</p>
-    <Group note="Untuk acara yang rumit (jadwal beberapa hari, makan, foto, survei), buka acaranya di Admin Journey.">
-      <RowButton icon={<Settings2 size={20} />} title="Buka Admin Journey" onClick={() => say("Prototipe: ini akan membuka Admin Journey.")} />
-    </Group>
-    <Group><RowButton danger chevron={false} icon={<LogOut size={20} />} title="Keluar" onClick={() => setAsk({ title: "Keluar dari Hosting?", action: "Keluar", run: () => say("Prototipe: kamu keluar.") })} /></Group>
-  </div>;
+  if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[page] ?? 0)); }}
+    onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} />;
+  else if (page === "beranda") screen = <HomeScreen me={me} today={today} mine={upcoming} everyone={everyoneUpcoming} scope={scope} onScope={setScope} onOpen={openVisit}
+    onNew={() => setSheet({ kind: "baru", created: null })} onAccount={() => go("akun")} onHistory={() => go("riwayat")} />;
+  else if (page === "riwayat") screen = <Detail title="Riwayat" onBack={() => go("beranda")}>
+    <div className={css.stack}>
+      <p className={css.small}>Kunjunganmu yang sudah lewat, yang terbaru di atas.</p>
+      {finished.length === 0
+        ? <Empty icon={<CalendarDays size={32} aria-hidden />} title="Belum ada yang selesai">Kunjungan yang sudah lewat tampil di sini.</Empty>
+        : <ul className={css.vlist}>{finished.map(visit => <VisitCard key={visit.id} visit={visit} today={today} onOpen={openVisit} />)}</ul>}
+    </div>
+  </Detail>;
+  else if (page === "admin" && manager) screen = <Detail title="Admin" onBack={() => go("akun")}>
+    <HostingAdmin visits={visits} today={today} options={options} onOptions={setOptions} onSay={say} onOpen={openVisit} />
+  </Detail>;
+  else screen = <Detail title="Akun" onBack={() => go("beranda")}>
+    <div className={css.stack}>
+      <div className={css.profile}><Avatar name={me} size="large" /><div><p className={css.profileName}>{me}</p><p className={css.small}>{position}</p></div></div>
+      {manager && <Group icons note="Jabatanmu HR/General Affair, jadi Admin muncul otomatis.">
+        <RowButton icon={<ShieldCheck size={20} />} title="Admin Hosting" sub="Semua kunjungan, unduh BEO, dan pengaturan" onClick={() => go("admin")} />
+      </Group>}
+      <Segmented<string> label="Coba jabatan (hanya di prototipe)" value={position} onChange={setPosition} options={PROTOTYPE_JOBS.map(job => ({ value: job, label: job }))} />
+      <p className={css.small}>Hanya di prototipe. Di aplikasi sebenarnya jabatan diambil dari akun Journey, dan Admin muncul sendiri untuk HR dan General Affair.</p>
+      <Group note="Untuk acara yang rumit (jadwal beberapa hari, makan, foto, survei), buka acaranya di Admin Journey.">
+        <RowButton icon={<Settings2 size={20} />} title="Buka Admin Journey" onClick={() => say("Prototipe: ini akan membuka Admin Journey.")} />
+      </Group>
+      <Group><RowButton danger chevron={false} icon={<LogOut size={20} />} title="Keluar" onClick={() => setAsk({ title: "Keluar dari Hosting?", action: "Keluar", run: () => say("Prototipe: kamu keluar.") })} /></Group>
+    </div>
+  </Detail>;
 
   const sheetVisit = sheet && sheet.kind !== "baru" ? visits.find(visit => visit.id === sheet.id) ?? null : null;
   const sheetSection = sheet && sheet.kind === "detail" ? SECTIONS.find(section => section.id === sheet.section) ?? null : null;
@@ -135,27 +124,25 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
 
   return <div className={`${bookingCss.app} ${hr.bk} ${hr.shell} ${css.theme}`}>
     <div className={hr.statusCover} aria-hidden />
-    <main id="wg-main" className={hr.main}>{screen}</main>
-    <nav id="wg-nav" className={hr.tabbar} aria-label="Menu utama"><div className={`${hr.tabbarInner} ${css.tabs}`}>
-      {TABS.filter(({ key }) => key !== "admin" || manager).map(({ key, label, Icon }) => <button key={key} type="button" className={`${hr.tab} ${css.tabButton}`} aria-current={key === tab ? "page" : undefined} onClick={() => goTab(key)}>
-        <span className={hr.tabIcon}><Icon size={22} strokeWidth={key === tab ? 2.4 : 1.9} aria-hidden /></span>{label}
-      </button>)}
-    </div></nav>
+    <main id="wg-main" className={`${hr.main} ${css.mainFlat}`}>{screen}</main>
     <div id="wg-layer" />
 
     {sheet?.kind === "baru" && <NewVisitSheet me={me} known={known} created={sheet.created ? visits.find(visit => visit.id === sheet.created) ?? null : null}
-      onCreate={create} onSent={markSent} onClose={() => setSheet(null)} onOpen={id => { setSheet(null); setTab("saya"); setOpenId(id); window.scrollTo(0, 0); }} />}
+      onCreate={create} onSent={markSent} onClose={() => setSheet(null)} onOpen={id => { setSheet(null); setPage("beranda"); setOpenId(id); window.scrollTo(0, 0); }} />}
     {sheet?.kind === "acara" && sheetVisit && <EditEventSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={event => { patch(sheetVisit.id, visit => logged({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic }, "Acara diubah")); setSheet(null); say("Acara disimpan."); }} />}
     {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaGroup={options.gaGroup} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => visit.gaSent ? visit : logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"))} />}
     {sheet?.kind === "tv" && sheetVisit && <TvSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={tv => { patch(sheetVisit.id, visit => logged({ ...visit, tv }, "Layar TV diubah")); setSheet(null); say("Layar TV disimpan."); }} />}
+    {sheet?.kind === "daftar" && sheetVisit && <GuestsSheet visit={sheetVisit} canEdit={sheetVisit.owner === me && !isDone(sheetVisit, today)} onSent={markSent}
+      onMore={guestId => setPickGuest({ visitId: sheetVisit.id, guestId })} onAdd={() => setSheet({ kind: "tamu", id: sheetVisit.id })} onClose={() => setSheet(null)} />}
+    {sheet?.kind === "undangan" && sheetVisit && <InvitePageSheet visit={sheetVisit} onClose={() => setSheet(null)} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={extras => { patch(sheetVisit.id, visit => logged({ ...visit, ...extras }, "Tambahan diubah")); setSheet(null); say("Tambahan disimpan."); }} />}
     {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} onClose={() => setSheet(null)}
       onSave={details => { patch(sheetVisit.id, visit => logged({ ...visit, details }, `Detail ${sheetSection.title.toLowerCase()} diubah`)); setSheet(null); say("Detail disimpan."); }} />}
-    {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} known={known} taken={new Set(sheetVisit.guests.map(guest => guestKey(sheetVisit.mode, guest.phone, guest.name)))} onClose={() => setSheet(null)}
-      onSave={guest => { patch(sheetVisit.id, visit => logged({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum", ...(visit.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) }] }, `${guest.name.trim()} ditambahkan sebagai tamu`)); setSheet(null); say("Tamu ditambahkan."); }} />}
+    {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} known={known} taken={new Set(sheetVisit.guests.map(guest => guestKey(sheetVisit.mode, guest.phone, guest.name)))} onClose={() => setSheet({ kind: "daftar", id: sheetVisit.id })}
+      onSave={guest => { patch(sheetVisit.id, visit => logged({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum", ...(visit.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) }] }, `${guest.name.trim()} ditambahkan sebagai tamu`)); setSheet({ kind: "daftar", id: sheetVisit.id }); say("Tamu ditambahkan."); }} />}
 
     {pickGuest && pickVisit && pickedGuest && <Pick title={pickedGuest.name} onCancel={() => setPickGuest(null)}
       options={[
@@ -173,17 +160,14 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   </div>;
 }
 
-function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk, onSay }: {
+function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay }: {
   visit: Visit; me: string; today: string; onBack(): void; onSent(visitId: string, guestId: string): void;
-  onSheet(kind: SheetKind, section?: SectionId): void; onPick(guestId: string): void; onAsk(ask: AskState): void; onSay(text: string): void;
+  onSheet(kind: SheetKind, section?: SectionId): void; onAsk(ask: AskState): void; onSay(text: string): void;
 }) {
   const mineVisit = visit.owner === me, done = isDone(visit, today);
-  const [filter, setFilter] = useState<GuestState | null>(null);
-  const counts = guestCounts(visit);
-  const shown = filter ? visit.guests.filter(guest => guest.state === filter) : visit.guests;
   // The extras can be long sentences: their value goes under the title, not beside it.
   const sheetRow = (kind: "acara" | "tambahan", { value, ...props }: { icon: ReactNode; title: string; value?: ReactNode }) => {
-    const parts = kind === "tambahan" ? { ...props, sub: value } : { ...props, value };
+    const parts = { ...props, sub: value };
     return mineVisit ? <RowButton {...parts} onClick={() => onSheet(kind)} /> : <RowInfo {...parts} />;
   };
   return <Detail title="Kunjungan" onBack={onBack} action={mineVisit && !done ? <button type="button" className={`${app.barText} ${app.barStrong}`} onClick={() => onSheet("acara")}>Ubah</button> : undefined}>
@@ -195,24 +179,13 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
 
       {!mineVisit && <p className={css.small}>Dibuat oleh {visit.owner}. Hanya pembuatnya yang bisa mengubah dan mengirim undangan.</p>}
 
-      <ResultCard visit={visit} today={today} canSend={mineVisit && !done} filter={filter} onFilter={setFilter} onSent={onSent} />
-
-      {filter && <p className={css.filterNote}><span>Menampilkan: {GUEST_WORD[filter]}</span><button type="button" className={css.textButton} onClick={() => setFilter(null)}>Tampilkan semua</button></p>}
-      <Group label={`${MODE_NOUN[visit.mode]} (${counts.total})`} note={counts.total === 0 ? `Belum ada ${MODE_NOUN[visit.mode].toLowerCase()}. Tambahkan supaya undangan bisa dikirim.` : undefined}>
-        {shown.map(guest => <GuestRow key={guest.id} guest={guest} trailing={mineVisit && !done
-          ? <span className={css.trail}><SendLink visit={visit} guest={guest} onSent={guestId => onSent(visit.id, guestId)} />
-            <button type="button" className={css.more} aria-label={`Lainnya untuk ${guest.name}`} onClick={() => onPick(guest.id)}><MoreHorizontal size={20} aria-hidden /></button></span>
-          : undefined} />)}
-        {!filter && mineVisit && !done && counts.total < 10 && <RowButton icon={<UserRoundPlus size={20} />} title={`Tambah ${MODE_NOUN[visit.mode].toLowerCase()}`} onClick={() => onSheet("tamu")} />}
-      </Group>
+      <InviteCard visit={visit} today={today} canSend={mineVisit && !done} onSent={onSent} onGuests={() => onSheet("daftar")} onPage={() => onSheet("undangan")} />
 
       <Group label="Acara" icons>
         {sheetRow("acara", { icon: <CalendarDays size={20} />, title: "Waktu", value: `${sayDay(visit.date)}, ${sayTimes(visit.time, visit.endTime)}` })}
         {sheetRow("acara", { icon: <MapPin size={20} />, title: "Tempat", value: visit.place })}
         {sheetRow("acara", { icon: <UserRound size={20} />, title: "Penanggung jawab", value: visit.pic })}
-        <RowInfo icon={<Globe size={20} />} title="Halaman undangan" value={MINISITE_WORD[visit.minisite]} />
       </Group>
-
       <Group label="Layar TV di lobi" note="Sambutan saat tamu datang, terima kasih setelah selesai. Diisi otomatis dari kunjungan.">
         <div className={css.tvCard}><TvPair visit={visit} /></div>
         {mineVisit ? <RowButton icon={<Tv size={20} />} title="Ubah layar TV" onClick={() => onSheet("tv")} /> : <RowInfo icon={<Tv size={20} />} title="Layar TV" value="Dibuat otomatis" />}
@@ -252,29 +225,4 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
         onClick={() => onAsk({ title: "Batalkan kunjungan ini?", message: "Tamu yang sudah dikirimi undangan tidak diberi tahu otomatis.", action: "Batalkan kunjungan", run: () => onSay("Prototipe: kunjungan dibatalkan.") })} /></Group>}
     </div>
   </Detail>;
-}
-
-/** Where the invitations stand: one bar, four counts (each one filters the guest list), and the next send. */
-function ResultCard({ visit, today, canSend, filter, onFilter, onSent }: {
-  visit: Visit; today: string; canSend: boolean; filter: GuestState | null; onFilter(state: GuestState | null): void; onSent(visitId: string, guestId: string): void;
-}) {
-  const counts = stateCounts(visit), total = visit.guests.length, status = visitStatus(visit, today);
-  const next = canSend ? nextToSend(visit) : null;
-  // Only the full invitation is a page of its own for each guest, so only it can tell "Dibuka".
-  const states = visit.minisite === "lengkap" ? GUEST_STATES : GUEST_STATES.filter(state => state !== "dibuka");
-  return <section className={css.result} aria-label="Hasil undangan">
-    <div className={css.resultTop}>
-      <h3 className={css.resultTitle}>Hasil undangan</h3>
-      <p className={css.resultLine}>{total === 0 ? "Belum ada tamu." : status.word}</p>
-    </div>
-    {total > 0 && <div className={css.chips}>{states.map(state => {
-      const Icon = GUEST_ICON[state];
-      return <button key={state} type="button" className={`${css.chip} ${css[`tile_${state}`]}`} aria-pressed={filter === state} disabled={counts[state] === 0}
-        onClick={() => onFilter(filter === state ? null : state)}>
-        <Icon size={14} aria-hidden /><strong>{counts[state]}</strong>{GUEST_WORD[state]}
-      </button>;
-    })}</div>}
-    {next && <a className={css.cta} href={waLink(visit, next) ?? undefined} target="_blank" rel="noopener noreferrer" onClick={() => onSent(visit.id, next.id)}>Kirim ke {next.name}</a>}
-    {next && <p className={`${css.small} ${css.center}`}>WhatsApp terbuka dengan pesan yang sudah siap. Tiap tamu dikirim sendiri.</p>}
-  </section>;
 }

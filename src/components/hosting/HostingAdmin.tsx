@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { BellRing, CalendarDays, CircleCheck, DoorOpen, Handshake, MessageCircle, Plus, Trash2, UserRound } from "lucide-react";
-import { Empty, Group, LargeHead, Pick, RowButton, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
+import { Empty, Group, Pick, RowButton, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import app from "@/components/hr/app.module.css";
 import fields from "@/components/hr/absen.module.css";
-import { BEO_HINT, BEO_WORD, beoFileName, beoText, type BeoKind } from "@/lib/hosting/beo";
+import { BEO_HINT, BEO_WORD, beoFileName, beoText } from "@/lib/hosting/beo";
 import { saveTextFile } from "@/lib/hosting/download";
 import type { HostingOptions } from "@/lib/hosting/fields";
 import { guestCounts, isDone, isGaGroup, sayDay, sayTime, type Visit } from "@/lib/hosting/visit";
@@ -39,14 +39,14 @@ export function HostingAdmin({ visits, today, options, onOptions, onOpen, onSay 
   const shown = filter === "akan" ? upcoming : finished;
   const picked = pickId ? visits.find(visit => visit.id === pickId) ?? null : null;
 
-  const download = (visit: Visit, kind: BeoKind) => {
-    const name = beoFileName(visit, kind);
-    saveTextFile(name, beoText(visit, kind));
-    onSay(`${BEO_WORD[kind]} diunduh (${name}). Prototipe: berupa teks contoh; aslinya PDF dari Journey.`);
+  const download = (visit: Visit) => {
+    const name = beoFileName(visit);
+    saveTextFile(name, beoText(visit));
+    onSay(`${BEO_WORD} diunduh (${name}). Prototipe: berupa teks contoh; aslinya PDF dari Journey.`);
   };
 
   return <div className={app.screen}>
-    <LargeHead title="Admin" lead="Untuk tim GA dan HR: semua kunjungan, unduh BEO, dan pengaturan aplikasi." />
+    <p className={css.small}>Untuk tim GA dan HR: semua kunjungan, unduh BEO, dan pengaturan aplikasi.</p>
     <Segmented<View> label="Bagian admin" value={view} onChange={setView}
       options={[{ value: "kunjungan", label: "Kunjungan" }, { value: "pengaturan", label: "Pengaturan" }]} />
 
@@ -78,13 +78,12 @@ export function HostingAdmin({ visits, today, options, onOptions, onOpen, onSay 
       </Group>
     </>}
 
-    {picked && <Pick<BeoKind | "buka"> title={picked.title} onCancel={() => setPickId(null)}
+    {picked && <Pick<"beo" | "buka"> title={picked.title} onCancel={() => setPickId(null)}
       options={[
-        { value: "lengkap", label: `Unduh ${BEO_WORD.lengkap}`, sub: BEO_HINT.lengkap },
-        { value: "penyedia", label: `Unduh ${BEO_WORD.penyedia}`, sub: BEO_HINT.penyedia },
+        { value: "beo", label: `Unduh ${BEO_WORD}`, sub: BEO_HINT },
         { value: "buka", label: "Lihat kunjungan" },
       ]}
-      onPick={value => { setPickId(null); if (value === "buka") onOpen(picked.id); else download(picked, value); }} />}
+      onPick={value => { setPickId(null); if (value === "buka") onOpen(picked.id); else download(picked); }} />}
 
     {edit === "relations" && <ListSheet title="Hubungan dengan Werkudara" lead="Pilihan cepat untuk jenis hubungan, mis. Klien atau Partner." items={options.relations} onClose={() => setEdit(null)}
       onSave={relations => { onOptions({ ...options, relations }); setEdit(null); onSay("Daftar hubungan disimpan."); }} />}

@@ -1,12 +1,12 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ImagePlus, MessageCircle, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, MessageCircle, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, TV_DESIGN_WORD, tvOf, tvTimes, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, GUEST_STATES, MAX_GUESTS, stateCounts, TV_DESIGN_WORD, tvOf, tvTimes, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
@@ -98,6 +98,38 @@ export function GuestRow({ guest, trailing }: { guest: Guest; trailing?: ReactNo
   return <RowInfo title={guest.name} trailing={trailing}
     sub={<span className={css.subStack}><span>{[guest.contact, guest.people ? `${guest.people} orang` : null, guest.phone].filter(Boolean).join(" · ")}</span>
       <GuestStatus state={guest.state} /></span>} />;
+}
+
+/**
+ * Everyone of a visit in a dialog (8 Dec 2026): each guest with their status, the send button and
+ * the rest of the actions; the visit's page shows only the total. Its maker can add one more.
+ */
+export function GuestsSheet({ visit, canEdit, onSent, onMore, onAdd, onClose }: {
+  visit: Visit; canEdit: boolean; onSent(visitId: string, guestId: string): void; onMore(guestId: string): void; onAdd(): void; onClose(): void;
+}) {
+  const counts = stateCounts(visit);
+  const noun = MODE_NOUN[visit.mode];
+  return <Sheet title={`${noun} (${visit.guests.length})`} lead={{ kind: "close", onClick: onClose }} action={canEdit && visit.guests.length < MAX_GUESTS ? <Bar onClick={onAdd}>Tambah</Bar> : undefined}>
+    {visit.guests.length === 0
+      ? <p className={css.small}>Belum ada {noun.toLowerCase()}. {canEdit ? "Tekan Tambah, lalu kirim undangannya." : ""}</p>
+      : <>
+        <div className={css.pills}>{GUEST_STATES.filter(state => counts[state] > 0).map(state => <GuestStatus key={state} state={state} count={counts[state]} />)}</div>
+        <Group>{visit.guests.map(guest => <GuestRow key={guest.id} guest={guest} trailing={canEdit
+          ? <span className={css.trail}><SendLink visit={visit} guest={guest} onSent={guestId => onSent(visit.id, guestId)} />
+            <button type="button" className={css.more} aria-label={`Lainnya untuk ${guest.name}`} onClick={() => onMore(guest.id)}><MoreHorizontal size={20} aria-hidden /></button></span>
+          : undefined} />)}</Group>
+      </>}
+  </Sheet>;
+}
+
+/** What the invitation page of an existing visit is: how it looks, what is on it, and the message the guest gets. */
+export function InvitePageSheet({ visit, onClose }: { visit: Visit; onClose(): void }) {
+  const guest = visit.guests[0] ?? { id: "contoh", name: "Bapak/Ibu", phone: "0812 0000 0000", state: "belum" as const };
+  const event: PreviewEvent = { title: visit.title, date: visit.date, time: visit.time, endTime: visit.endTime, place: visit.place };
+  return <Sheet title={MINISITE_WORD[visit.minisite]} lead={{ kind: "close", onClick: onClose }}>
+    <MinisiteDetailBody kind={visit.minisite} event={event} message={inviteMessage(visit, guest)}
+      note={visit.minisite === "tidak" ? "Tamu hanya menerima pesan WhatsApp ini." : "Contoh untuk tamu pertama. Setiap tamu mendapat linknya sendiri."} />
+  </Sheet>;
 }
 
 export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, onOpen }: {

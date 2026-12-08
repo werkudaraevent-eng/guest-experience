@@ -5,7 +5,7 @@ import { Fragment } from "react";
 import { ConsoleButton, ConsoleButtonLink, Pill, type ConsoleTone } from "@/components/console";
 import { Sheet } from "@/components/admin/shared/Sheet";
 import { adminStatus } from "@/lib/hosting/admin";
-import { BEO_HINT, BEO_WORD, beoFileName, beoText, type BeoKind } from "@/lib/hosting/beo";
+import { BEO_HINT, BEO_WORD, beoFileName, beoText } from "@/lib/hosting/beo";
 import { guestKey } from "@/lib/hosting/directory";
 import { copyText, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
@@ -34,10 +34,10 @@ const Band = ({ children }: { children: string }) => <tr className={css.band}><t
 export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: Visit; today: string; gaGroup: string; onClose(): void; onSay(text: string, problem?: boolean): void }) {
   const status = adminStatus(visit, today);
   const message = gaMessage(visit);
-  const download = (kind: BeoKind) => {
-    const name = beoFileName(visit, kind);
-    saveTextFile(name, beoText(visit, kind));
-    onSay(`${BEO_WORD[kind]} diunduh (${name}). Prototipe: berupa teks contoh, aslinya PDF dari Journey.`);
+  const download = () => {
+    const name = beoFileName(visit);
+    saveTextFile(name, beoText(visit));
+    onSay(`${BEO_WORD} diunduh (${name}). Prototipe: berupa teks contoh, aslinya PDF dari Journey.`);
   };
   const group = isGaGroup(gaGroup);
   const copy = async (done = "Pesan untuk GA disalin.") => {
@@ -122,10 +122,8 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
 
     <section className={css.sheetBlock} aria-labelledby="kunjungan-beo">
       <h3 id="kunjungan-beo" className={css.blockTitle}>BEO</h3>
-      {(["lengkap", "penyedia"] as const).map(kind => <div key={kind} className={css.sheetBlock}>
-        <ConsoleButton icon={<Download size={16} aria-hidden />} onClick={() => download(kind)}>{BEO_WORD[kind]}</ConsoleButton>
-        <p className={css.small}>{BEO_HINT[kind]}</p>
-      </div>)}
+      <ConsoleButton icon={<Download size={16} aria-hidden />} onClick={download}>Unduh {BEO_WORD}</ConsoleButton>
+      <p className={css.small}>{BEO_HINT}</p>
     </section>
 
     <section className={css.sheetBlock} aria-labelledby="kunjungan-riwayat">

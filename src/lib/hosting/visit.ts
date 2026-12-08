@@ -35,7 +35,7 @@ export type TvDesign = "werkudara" | "foto" | "polos";
 export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara", foto: "Foto kantor", polos: "Polos" };
 /** `name` is the line big on the screen, `note` the one under it, `thanks` what the thank-you screen says after the visit, `photo` the picture of the "Foto kantor" design (empty: none yet). */
 export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string; photo: string };
-export const TV_THANKS = "Terima kasih sudah berkunjung. Sampai jumpa kembali di Werkudara!";
+export const TV_THANKS = "Senang sekali menyambut Anda hari ini. Sampai jumpa kembali di Werkudara.";
 /** `at` is local time as "2026-12-08T09:15". */
 export type LogEntry = { at: string; text: string };
 export type Minisite = "tidak" | "panduan" | "lengkap";

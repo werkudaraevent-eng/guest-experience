@@ -106,22 +106,18 @@ describe("the mini site choice", () => {
 });
 
 describe("the BEO", () => {
-  it("full version carries the guests and the background", () => {
-    const text = beoText(sampleVisits()[0], "lengkap");
+  it("is one complete BEO: the guests, the background, the food and the room", () => {
+    const text = beoText(sampleVisits()[0]);
     expect(text).toContain("Bapak Andi Contoh, Direktur (0812 0000 0001)");
     expect(text).toContain("Hubungan                : Calon klien");
     expect(text).toContain("Riwayat kerja sama      : -");
-  });
-  it("vendor version has what to prepare, and neither names, numbers nor the deal", () => {
-    const text = beoText(sampleVisits()[0], "penyedia");
     expect(text).toContain("Jumlah tamu             : 3");
     expect(text).toContain("Ruang                   : Limasan");
     expect(text).toContain("Makanan dan minuman     : Makan siang, lunch bersama karyawan");
-    expect(text).toContain("Selera dan pantangan    : Kopi hitam, tidak makan pedas");
-    for (const secret of ["Andi", "0812", "Calon klien", "Rencana acara akhir tahun"]) expect(text).not.toContain(secret);
+    expect(text).toContain("Yang disukai            : Kopi hitam, tidak makan pedas");
   });
-  it("names the file after the visit and the version", () => {
-    expect(beoFileName(sampleVisits()[0], "penyedia")).toBe("beo-kunjungan-pt-maju-bersama-penyedia.txt");
+  it("names the file after the visit", () => {
+    expect(beoFileName(sampleVisits()[0])).toBe("beo-kunjungan-pt-maju-bersama.txt");
   });
 });
 

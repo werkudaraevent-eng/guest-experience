@@ -53,16 +53,16 @@ it("opens a visit with all its detail, empty fields as a dash, its guests, and i
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("downloads the BEO in both versions and opens the GA group with the short message copied", () => {
+it("downloads the one BEO and opens the GA group with the short message copied", () => {
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   const writeText = vi.fn(() => Promise.resolve());
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   render(<VisitsPage visits={visits()} today={today} gaGroup="https://chat.whatsapp.com/AbCdEf1234567890" openId="v1" />);
   const sheet = within(screen.getByRole("dialog", { name: "Kunjungan PT Maju Bersama" }));
-  fireEvent.click(sheet.getByRole("button", { name: "BEO lengkap" }));
-  fireEvent.click(sheet.getByRole("button", { name: "BEO untuk penyedia" }));
-  expect(click).toHaveBeenCalledTimes(2);
-  expect(screen.getAllByText(/BEO untuk penyedia diunduh/).length).toBeGreaterThan(0); // the last one said
+  expect(sheet.queryByRole("button", { name: /penyedia/ })).toBeNull();
+  fireEvent.click(sheet.getByRole("button", { name: "Unduh BEO" }));
+  expect(click).toHaveBeenCalledTimes(1);
+  expect(screen.getAllByText(/BEO diunduh/).length).toBeGreaterThan(0);
   expect(sheet.getByLabelText("Isi pesan untuk tim GA").textContent).toContain("Cek detailnya di aplikasi Hosting:");
   const whatsapp = sheet.getByRole("link", { name: "Buka grup GA" }) as HTMLAnchorElement;
   expect(whatsapp.href).toBe("https://chat.whatsapp.com/AbCdEf1234567890");

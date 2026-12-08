@@ -96,19 +96,19 @@ export function MinisitePicker({ value, onChange, event, onDetail }: { value: Mi
 const CONTAINS: Record<Minisite, string[]> = {
   tidak: ["Tamu hanya menerima teks WhatsApp.", "Tidak ada link, jadi status Dibuka tidak tersedia.", "Cukup untuk tamu yang hanya perlu tahu waktu dan tempat."],
   panduan: ["Memakai Panduan ke Werkudara yang sudah ada, tanpa diubah.", "Sambutan, cara ke sini (peta, belokan, titik temu), dan galeri kantor.", "Bahasa Indonesia dan English.", "Sama untuk semua tamu: tanpa nama kunjungan, jadwal, atau konfirmasi, dan status Dibuka tidak tersedia."],
-  lengkap: ["Dibuat dari data kunjungan: nama, tanggal, jam, dan tempat.", "Tamu menekan Konfirmasi kedatangan: hadir atau tidak hadir.", "Tab Cara datang berisi panduan ke Werkudara (peta dan belokan), ditambah Jadwal dan Kontak PIC.", "Status Dibuka dan Hadir terlihat di Hasil undangan."],
+  lengkap: ["Dibuat dari data kunjungan: nama, tanggal, jam, dan tempat.", "Tamu menekan Konfirmasi kedatangan: hadir atau tidak hadir.", "Tab Cara datang berisi panduan ke Werkudara (peta dan belokan), ditambah Jadwal dan Kontak PIC.", "Status Dibuka dan Hadir terlihat di kartu Undangan."],
 };
 
 /**
  * The detail of one choice: the miniature large with this visit's own name, time and place, what
  * the guest gets in it, and the WhatsApp text they receive (with the link, when there is one).
  */
-export function MinisiteDetailBody({ kind, event, message }: { kind: Minisite; event: PreviewEvent; message: string }) {
+export function MinisiteDetailBody({ kind, event, message, note = "Link dibuat setelah kunjungan dibuat. Di sini hanya contoh dengan data yang sudah kamu isi." }: { kind: Minisite; event: PreviewEvent; message: string; note?: string }) {
   return <>
     <div className={css.detailStage}><MiniSite kind={kind} event={event} /></div>
     <ul className={css.contains} aria-label="Isi halaman">{CONTAINS[kind].map(line => <li key={line}><Check size={16} strokeWidth={3} aria-hidden /><span>{line}</span></li>)}</ul>
     <p className={css.detailLabel}>Pesan WhatsApp yang diterima tamu</p>
     <p className={css.bubble} aria-label="Contoh pesan untuk tamu">{message}</p>
-    <p className={css.detailNote}>Link dibuat setelah kunjungan dibuat. Di sini hanya contoh dengan data yang sudah kamu isi.</p>
+    <p className={css.detailNote}>{note}</p>
   </>;
 }

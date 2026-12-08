@@ -16,9 +16,6 @@
  * does not already have: a tab as a button, a send button, a guest card in the form, a progress
  * line. Colours and radii come from the same --hr-* tokens, so the two apps look like one family.
  */
-/* Three tabs, four when the person manages Hosting (Admin): as many equal columns as there are tabs. */
-.tabs { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.tabButton { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
 .stack { display: grid; gap: 20px; }
 .subStack { display: grid; gap: 4px; justify-items: start; }
 .small { margin: 0; font-size: 13px; line-height: 1.5; color: var(--hr-muted); }
@@ -95,7 +92,7 @@
 .fullLink { display: flex; align-items: center; justify-content: center; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .progressFill, .send { transition: none; } .send:active { transform: none; } }
 
-/* Status pills, the result card and its tiles. */
+/* Status pills. */
 .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
 .pill b { font-weight: 800; font-variant-numeric: tabular-nums; }
 .pill_belum { color: var(--st-belum); background: var(--st-belum-bg); }
@@ -103,19 +100,6 @@
 .pill_dibuka { color: var(--st-dibuka); background: var(--st-dibuka-bg); }
 .pill_hadir { color: var(--st-hadir); background: var(--st-hadir-bg); }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.result { display: grid; gap: 14px; padding: 16px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
-.resultTop { display: grid; gap: 2px; }
-.resultTitle { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
-.resultLine { margin: 0; font-size: 14px; color: var(--hr-muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 2px solid transparent; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: border-color var(--hr-fast) var(--hr-ease); }
-.chip strong { font-size: 15px; font-variant-numeric: tabular-nums; }
-.chip[aria-pressed="true"] { border-color: currentColor; }
-.chip:disabled { opacity: .55; cursor: default; }
-.tile_belum { color: var(--st-belum); background: var(--st-belum-bg); } .tile_terkirim { color: var(--st-terkirim); background: var(--st-terkirim-bg); }
-.tile_dibuka { color: var(--st-dibuka); background: var(--st-dibuka-bg); } .tile_hadir { color: var(--st-hadir); background: var(--st-hadir-bg); }
-.filterNote { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; color: var(--hr-muted); }
-@media (prefers-reduced-motion: reduce) { .chip { transition: none; } }
 
 /* The big action: a button or a link. `.theme` in front so it beats the frame's own link colour. */
 .theme .cta { width: 100%; min-height: 56px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 17px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
@@ -139,3 +123,76 @@
 .photoButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .photoButton:hover { background: var(--hr-surface-2, var(--hr-surface)); }
 .photoButton:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
+
+/* No bottom menu: the page only needs a little room under its last block. */
+.theme .mainFlat { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+
+/* Home: avatar and Riwayat in the header, the next visit as a card, the rest as cards of a list. */
+.homeHead { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+.avatar { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: var(--hr-primary-soft); color: var(--hr-primary); font: inherit; font-size: 17px; font-weight: 800; letter-spacing: .01em; cursor: pointer; }
+span.avatar { cursor: default; }
+button.avatar:hover { background: var(--hr-ring); }
+button.avatar:focus-visible, .historyButton:focus-visible, .next:focus-visible, .vcard:focus-visible, .inviteRow:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
+.avatarLarge { width: 72px; height: 72px; font-size: 26px; }
+.homeWho { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.homeDate { margin: 0; font-size: 13px; font-weight: 600; color: var(--hr-muted); }
+.theme .homeHello { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -.025em; color: var(--hr-text); overflow-wrap: anywhere; }
+.theme .historyButton { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--hr-line-strong); border-radius: 999px; background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.theme .historyButton:hover { background: var(--hr-surface-soft); }
+.profile { display: flex; align-items: center; gap: 16px; padding: 4px 2px; }
+.profileName { margin: 0 0 2px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; color: var(--hr-text); }
+
+.theme .next { width: 100%; display: grid; gap: 10px; padding: 18px; border: 0; border-radius: var(--hr-r-card); background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.theme .next:hover { background: var(--hr-accent-hover); }
+.theme .next:active { transform: scale(.99); }
+.theme .next:focus-visible { outline-color: var(--hr-accent); }
+.nextTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.nextWhen { padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, .2); font-size: 13px; font-weight: 800; }
+.nextTitle { font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.nextMeta { font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .9); overflow-wrap: anywhere; }
+.nextProgress { display: grid; gap: 8px; margin-top: 2px; }
+.nextBar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .25); overflow: hidden; }
+.nextBar i { display: block; height: 100%; border-radius: inherit; background: #fff; }
+.nextFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+
+.vsection { display: grid; gap: 10px; }
+.theme .vsection .vlabel { margin: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: var(--hr-muted); }
+.vlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.theme .vcard { width: 100%; min-height: 76px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 12px 12px 12px; border: 1px solid var(--hr-line); border-radius: var(--hr-r-card); background: var(--hr-surface); color: var(--hr-text); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.theme .vcard:hover { background: var(--hr-surface-soft); }
+.theme .vcard:active { transform: scale(.99); }
+.vdate { width: 52px; height: 58px; display: grid; place-content: center; justify-items: center; gap: 1px; border-radius: 14px; background: var(--hr-primary-soft); color: var(--hr-primary); line-height: 1; }
+.vdate b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.vdate span { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.vcard[data-done] .vdate { background: var(--st-belum-bg); color: var(--st-belum); }
+.vbody { display: grid; gap: 3px; min-width: 0; }
+.vtitle { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.vline { font-size: 13px; line-height: 1.4; color: var(--hr-muted); overflow-wrap: anywhere; }
+.vstatus { font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--st-belum); }
+.vstatus[data-tone="menunggu"] { color: var(--st-terkirim); }
+.vstatus[data-tone="sah"] { color: var(--st-hadir); }
+.vchevron { color: var(--hr-muted); }
+
+/* The invitations of a visit in one card: a word for where they stand, one coloured bar, two rows, the next send. */
+.invite { display: grid; gap: 14px; padding: 16px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.inviteHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.theme .inviteName { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--hr-text); }
+.statusWord { padding: 4px 12px; border-radius: 999px; background: var(--st-belum-bg); color: var(--st-belum); font-size: 13px; font-weight: 700; line-height: 1.35; text-align: right; }
+.statusWord[data-tone="menunggu"] { background: var(--st-terkirim-bg); color: var(--st-terkirim); }
+.statusWord[data-tone="sah"] { background: var(--st-hadir-bg); color: var(--st-hadir); }
+.stateBar { display: flex; gap: 3px; height: 10px; }
+.stateBar i { min-width: 8px; border-radius: 999px; }
+.seg_belum { background: #9AA5B5; } .seg_terkirim { background: #E0A33A; } .seg_dibuka { background: #2BA4B8; } .seg_hadir { background: #2E9B5C; }
+.legend { margin: -4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--hr-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 999px; }
+.legend b { color: var(--hr-text); font-variant-numeric: tabular-nums; }
+.inviteRows { display: grid; margin: 0 -16px; border-top: 1px solid var(--hr-line); }
+.theme .inviteRow { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--hr-line); background: transparent; color: var(--hr-text); font: inherit; text-align: left; cursor: pointer; }
+.theme .inviteRow:last-child { border-bottom: 0; }
+.theme .inviteRow:hover { background: var(--hr-surface-soft); }
+.inviteRow > svg { flex: none; color: var(--hr-muted); }
+.inviteText { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 8px 0; }
+.inviteKey { font-size: 13px; line-height: 1.35; color: var(--hr-muted); }
+.inviteVal { font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .theme .next, .theme .vcard { transition: none; } .theme .next:active, .theme .vcard:active { transform: none; } }

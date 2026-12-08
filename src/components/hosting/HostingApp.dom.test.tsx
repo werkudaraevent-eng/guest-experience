@@ -7,19 +7,36 @@ import { HostingApp } from "./HostingApp";
 beforeEach(() => { window.scrollTo = vi.fn(); });
 afterEach(cleanup);
 const app = () => renderIn("id", <HostingApp />);
+/** A visit's card on the home: the "next" card for the first one, the list card for the rest (the to-do rows start with what to do). */
+const openVisit = (title: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^(Kunjungan berikutnya: )?${title}`) }));
+const open = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
-it("lists my visits, upcoming first, and moves to the finished ones", () => {
+it("opens on the next visit with what to do, lists the rest, and has no bottom menu", () => {
   app();
-  expect(screen.getByRole("heading", { name: "Kunjungan" })).toBeTruthy();
-  expect(screen.getByText("Kunjungan PT Maju Bersama")).toBeTruthy();
-  const row = within(screen.getByText("Kunjungan PT Maju Bersama").closest("li") as HTMLElement); // the guests by state, as words with counts
-  expect(row.getByText("Belum dikirim")).toBeTruthy();
-  expect(row.getByText("Terkirim")).toBeTruthy();
-  expect(row.getByText("Dibuka")).toBeTruthy();
-  expect(screen.queryByText("Tur kantor Universitas Contoh")).toBeNull(); // someone else's: only under Semua
-  fireEvent.click(screen.getByRole("button", { name: /^Selesai/ }));
-  expect(screen.getByText("Kunjungan Bank Contoh")).toBeTruthy();
-  expect(within(screen.getByText("Kunjungan Bank Contoh").closest("li") as HTMLElement).getByText("Hadir")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Halo, Dita" })).toBeTruthy();
+  expect(screen.queryByRole("navigation", { name: "Menu utama" })).toBeNull();
+  // The next visit as a card with how far its invitations are, and what still needs doing.
+  const next = within(screen.getByRole("button", { name: /^Kunjungan berikutnya: Kunjungan PT Maju Bersama/ }));
+  expect(next.getByText("H-2")).toBeTruthy();
+  expect(next.getByText("2 dari 3 terkirim")).toBeTruthy();
+  const todo = within(screen.getByRole("region", { name: "Perlu dikerjakan" }));
+  expect(todo.getByText("Beri tahu tim GA")).toBeTruthy();
+  // The one after it is a card of the list; someone else's visit is only under Semua orang.
+  expect(screen.getByRole("button", { name: /^Studi banding Dinas Pariwisata Sel, 15 Des/ })).toBeTruthy();
+  expect(screen.queryByText("Tur kantor Universitas Contoh")).toBeNull();
+  open(/^Semua orang/);
+  expect(screen.getByRole("button", { name: /^Tur kantor Universitas Contoh/ })).toBeTruthy();
+});
+
+it("keeps the finished visits under Riwayat, in the header's corner", () => {
+  app();
+  expect(screen.queryByText("Kunjungan Bank Contoh")).toBeNull();
+  open("Riwayat");
+  expect(screen.getByRole("heading", { name: "Riwayat" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Kunjungan Bank Contoh/ })).toBeTruthy();
+  expect(screen.getByText(/dari \d+ hadir/)).toBeTruthy();
+  open("Kembali");
+  expect(screen.getByRole("heading", { name: "Halo, Dita" })).toBeTruthy();
 });
 
 it("makes a visit from the event and one guest only, with the office and the maker filled in", () => {
@@ -57,7 +74,7 @@ it("makes a visit from the event and one guest only, with the office and the mak
 
 it("sends to the next guest who has not got it, one by one", () => {
   app();
-  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  openVisit("Kunjungan PT Maju Bersama");
   expect(screen.getByText("2 dari 3 terkirim")).toBeTruthy();
   const next = screen.getByRole("link", { name: "Kirim ke Bapak Budi Contoh" });
   fireEvent.click(next);
@@ -67,8 +84,8 @@ it("sends to the next guest who has not got it, one by one", () => {
 
 it("shows someone else's visit without ways to change it", () => {
   app();
-  fireEvent.click(screen.getByRole("button", { name: "Semua" }));
-  fireEvent.click(screen.getByText("Tur kantor Universitas Contoh"));
+  fireEvent.click(screen.getByRole("button", { name: /^Semua orang/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Tur kantor Universitas Contoh/ }));
   expect(screen.getByText(/Dibuat oleh Raka Contoh/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Ubah" })).toBeNull();
   expect(screen.queryByRole("link", { name: /lewat WhatsApp/ })).toBeNull();
@@ -77,7 +94,7 @@ it("shows someone else's visit without ways to change it", () => {
 
 it("keeps the optional parts optional: extras can be filled in later and show on the page", () => {
   app();
-  fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
+  openVisit("Studi banding Dinas Pariwisata");
   expect(screen.getAllByText("Belum diisi").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByText("Tujuan kunjungan"));
   const sheet = screen.getByRole("dialog", { name: "Tambahan" });
@@ -94,7 +111,7 @@ it("keeps the optional parts optional: extras can be filled in later and show on
 
 it("fills the longer detail by section: pick a relation, write the agenda, and it counts as filled", () => {
   app();
-  fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
+  openVisit("Studi banding Dinas Pariwisata");
   const rows = within(screen.getByRole("region", { name: /Detail untuk tim GA/ }));
   expect(rows.getAllByText("Belum diisi")).toHaveLength(3);
   fireEvent.click(rows.getByText("Latar kunjungan"));
@@ -111,17 +128,25 @@ it("fills the longer detail by section: pick a relation, write the agenda, and i
   expect(message).not.toContain("Studi banding layanan tamu");
 });
 
-it("shows the result of the invitations on the visit page: a count per state, and a count filters the guests", () => {
+it("puts the invitations in one card: a word, one bar, the guests as one line that opens a dialog, and the page that opens its detail", () => {
   app();
-  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
-  const result = within(screen.getByRole("region", { name: "Hasil undangan" }));
-  expect(result.getByRole("button", { name: /1\s*Terkirim/ })).toBeTruthy();
-  fireEvent.click(result.getByRole("button", { name: /Dibuka/ }));
-  expect(screen.getByText("Menampilkan: Dibuka")).toBeTruthy();
-  expect(screen.getByText("Bapak Andi Contoh")).toBeTruthy();
+  openVisit("Kunjungan PT Maju Bersama");
+  const card = within(screen.getByRole("region", { name: "Undangan" }));
+  expect(card.getByText("2 dari 3 terkirim")).toBeTruthy();
+  expect(card.getByRole("img", { name: "1 belum dikirim, 1 terkirim, 1 dibuka" })).toBeTruthy();
+  // Three guests are one line with the total; their names are in the dialog.
   expect(screen.queryByText("Ibu Sari Contoh")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Tampilkan semua" }));
-  expect(screen.getByText("Ibu Sari Contoh")).toBeTruthy();
+  fireEvent.click(card.getByRole("button", { name: /^Tamu: 3 tamu/ }));
+  const dialog = within(screen.getByRole("dialog", { name: "Tamu (3)" }));
+  expect(dialog.getByText("Ibu Sari Contoh")).toBeTruthy();
+  expect(dialog.getByText("Bapak Budi Contoh")).toBeTruthy();
+  fireEvent.click(dialog.getByRole("link", { name: "Kirim ke Bapak Budi Contoh lewat WhatsApp" }));
+  expect(dialog.queryByText("Belum dikirim")).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: "Tutup" }));
+  // The page of the invitation opens what was chosen.
+  fireEvent.click(card.getByRole("button", { name: /^Halaman undangan: Undangan lengkap/ }));
+  const page = within(screen.getByRole("dialog", { name: "Undangan lengkap" }));
+  expect(page.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("Halo Bapak Andi Contoh");
 });
 
 it("can list the guests by company: the company, one contact number, and how many people (the last two optional)", () => {
@@ -146,16 +171,19 @@ it("can list the guests by company: the company, one contact number, and how man
 
 it("a company visit says Perusahaan where a person visit says Tamu", () => {
   app();
-  fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
-  expect(screen.getByText("Perusahaan (1)")).toBeTruthy();
-  expect(screen.getAllByText("Dinas Pariwisata Contoh").length).toBeGreaterThan(0); // the guest row, and the name on the TV preview
-  expect(screen.getByText("Ibu Rina Contoh · 6 orang · 0812 0000 0004")).toBeTruthy();
-  expect(screen.getByText("Tambah perusahaan")).toBeTruthy();
+  openVisit("Studi banding Dinas Pariwisata");
+  const card = within(screen.getByRole("region", { name: "Undangan" }));
+  expect(card.getByText("Perusahaan")).toBeTruthy();
+  fireEvent.click(card.getByRole("button", { name: /^Perusahaan: Dinas Pariwisata Contoh/ }));
+  const dialog = within(screen.getByRole("dialog", { name: "Perusahaan (1)" }));
+  expect(dialog.getByText("Dinas Pariwisata Contoh")).toBeTruthy();
+  expect(dialog.getByText("Ibu Rina Contoh · 6 orang · 0812 0000 0004")).toBeTruthy();
+  expect(dialog.getByRole("button", { name: "Tambah" })).toBeTruthy();
 });
 
 it("writes a short message to GA, with the detail left to the app, shows it first, and sends it by WhatsApp", () => {
   app();
-  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  openVisit("Kunjungan PT Maju Bersama");
   expect(screen.getByText("Kirim info hosting ke GA")).toBeTruthy();
   const row = screen.getByText("Kirim info hosting ke GA").closest("li") as HTMLElement;
   expect(within(row).getByText("Belum")).toBeTruthy();
@@ -176,7 +204,7 @@ it("writes a short message to GA, with the detail left to the app, shows it firs
 
 it("says what GA cannot know yet, but still lets it be sent", () => {
   app();
-  fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
+  openVisit("Studi banding Dinas Pariwisata");
   fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
   const sheet = within(screen.getByRole("dialog", { name: "Info untuk GA" }));
   expect(sheet.getByRole("status").textContent).toContain("Belum diisi: pendamping, tujuan, kunjungan pertama, makanan");
@@ -203,8 +231,8 @@ it("lets the visit be made with the guide, the full invitation or no mini site, 
   expect(decodeURIComponent(send.href)).not.toContain("journey.example");
   fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
   expect(screen.getByText("Tanpa minisite")).toBeTruthy();
-  const result = within(screen.getByRole("region", { name: "Hasil undangan" }));
-  expect(result.queryByRole("button", { name: /Dibuka/ })).toBeNull();
+  const card = within(screen.getByRole("region", { name: "Undangan" }));
+  expect(card.queryByText("Dibuka")).toBeNull();
 });
 
 it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
@@ -212,20 +240,20 @@ it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
   window.URL.revokeObjectURL = vi.fn();
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   app();
-  expect(screen.queryByRole("button", { name: "Admin" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Akun" }));
+  open("Akun Dita Contoh");
+  expect(screen.queryByRole("button", { name: /Admin Hosting/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "HR & General Affair" })); // the job decides, nobody is added by hand
-  expect(screen.getByText(/menu Admin muncul otomatis/)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Admin" }));
+  expect(screen.getByText(/jadi Admin muncul otomatis/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Admin Hosting/ }));
 
   // every visit, other people's too, with whether GA has been told
   expect(screen.getByText("Tur kantor Universitas Contoh")).toBeTruthy();
   expect(screen.getAllByText("GA belum diberi tahu").length).toBeGreaterThan(0);
-  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
-  fireEvent.click(screen.getByRole("button", { name: /Unduh BEO untuk penyedia/ }));
+  openVisit("Kunjungan PT Maju Bersama");
+  fireEvent.click(screen.getByRole("button", { name: /Unduh BEO/ }));
   expect(click).toHaveBeenCalledTimes(1);
   // said twice on purpose: on screen, and for a screen reader
-  expect(screen.getAllByText(/BEO untuk penyedia diunduh \(beo-kunjungan-pt-maju-bersama-penyedia\.txt\)/)).toHaveLength(2);
+  expect(screen.getAllByText(/BEO diunduh \(beo-kunjungan-pt-maju-bersama\.txt\)/)).toHaveLength(2);
 
   // a room added here is offered when a visit's detail is filled in
   fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
@@ -235,8 +263,9 @@ it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
   fireEvent.click(lists.getByRole("button", { name: "Tambah" }));
   fireEvent.click(lists.getByRole("button", { name: "Simpan" }));
   expect(screen.getByText("2 pilihan")).toBeTruthy();
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Menu utama" })).getByRole("button", { name: "Kunjungan" }));
-  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  open("Kembali"); // Admin, then the account
+  open("Kembali");
+  openVisit("Kunjungan PT Maju Bersama");
   fireEvent.click(screen.getByText("Ruang dan perlengkapan"));
   expect(within(screen.getByRole("dialog", { name: "Ruang dan perlengkapan" })).getByRole("button", { name: "Joglo" })).toBeTruthy();
   click.mockRestore();
@@ -246,9 +275,9 @@ it("opens the GA group the admin has set, and copies the message first because a
   const writeText = vi.fn(() => Promise.resolve());
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   app();
-  fireEvent.click(screen.getByRole("button", { name: "Akun" }));
+  open("Akun Dita Contoh");
   fireEvent.click(screen.getByRole("button", { name: "HR & General Affair" }));
-  fireEvent.click(screen.getByRole("button", { name: "Admin" }));
+  fireEvent.click(screen.getByRole("button", { name: /Admin Hosting/ }));
   fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
   fireEvent.click(screen.getByText("Grup WhatsApp GA"));
   const sheet = within(screen.getByRole("dialog", { name: "Grup WhatsApp GA" }));
@@ -256,8 +285,9 @@ it("opens the GA group the admin has set, and copies the message first because a
   expect((sheet.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(sheet.getByLabelText("Link grup"), { target: { value: "https://chat.whatsapp.com/AbCdEf1234567890" } });
   fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Menu utama" })).getByRole("button", { name: "Kunjungan" }));
-  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  open("Kembali");
+  open("Kembali");
+  openVisit("Kunjungan PT Maju Bersama");
   fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
   const send = screen.getByRole("link", { name: /Kirim ke grup GA/ }) as HTMLAnchorElement;
   expect(send.href).toBe("https://chat.whatsapp.com/AbCdEf1234567890");
@@ -324,13 +354,13 @@ it("recognises a returning guest while the name is typed, and does not ask for w
 
 it("shows the lobby TV's welcome and thank-you for a visit, and lets its maker change them", () => {
   app();
-  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  openVisit("Kunjungan PT Maju Bersama");
   const tv = within(screen.getByRole("region", { name: "Layar TV di lobi" }));
   expect(tv.getByRole("img", { name: /Sambutan untuk Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya/ })).toBeTruthy();
   expect(tv.getByRole("img", { name: /Terima kasih untuk/ })).toBeTruthy();
   // Outside the sheet it says when each screen is on the TV.
-  expect(tv.getByText("09.30 - 11.30")).toBeTruthy();
-  expect(tv.getByText("11.30 - 12.30")).toBeTruthy();
+  expect(tv.getByText("Kam, 10 Des · 09.30–11.30")).toBeTruthy();
+  expect(tv.getByText("Kam, 10 Des · 11.30–12.30")).toBeTruthy();
   fireEvent.click(tv.getByRole("button", { name: /Ubah layar TV/ }));
   const sheet = within(screen.getByRole("dialog", { name: "Layar TV" }));
   fireEvent.change(sheet.getByLabelText("Nama di layar"), { target: { value: "Keluarga PT Maju" } });
@@ -344,7 +374,7 @@ it("shows the lobby TV's welcome and thank-you for a visit, and lets its maker c
 
 it("lets the maker upload a photo for the TV's photo design, and takes only pictures", async () => {
   app();
-  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  openVisit("Kunjungan PT Maju Bersama");
   fireEvent.click(within(screen.getByRole("region", { name: "Layar TV di lobi" })).getByRole("button", { name: /Ubah layar TV/ }));
   const sheet = within(screen.getByRole("dialog", { name: "Layar TV" }));
   expect(sheet.queryByLabelText("Pilih foto latar")).toBeNull();
