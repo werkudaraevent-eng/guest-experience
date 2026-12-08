@@ -9,7 +9,7 @@ import { BEO_HINT, BEO_WORD, beoFileName, beoText } from "@/lib/hosting/beo";
 import { guestKey } from "@/lib/hosting/directory";
 import { copyText, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
-import { GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
+import { GUEST_WORD, MEAL_WORD, foodAnswers, foodLine, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
 import { TvPair } from "@/components/hosting/TvSlides";
 import css from "./hosting-admin.module.css";
 import { hostingAdminHref } from "./sections";
@@ -47,6 +47,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
   const log = [...visit.log].reverse();
   const tv = tvOf(visit);
   const times = tvTimes(visit);
+  const foods = foodAnswers(visit);
 
   return <Sheet title={visit.title} onClose={onClose}>
     <div className={css.pills}>
@@ -65,6 +66,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
         <Fact label="Perusahaan" value={dash(visit.company)} />
         <Fact label="Keperluan" value={dash(visit.purpose)} />
         <Fact label="Makanan" value={`${MEAL_WORD[visit.meal]}${visit.mealNote ? `, ${visit.mealNote}` : ""}`} />
+        <Fact label="Jawaban tamu soal makanan" value={foods.asked ? `${foods.answered.length} dari ${visit.guests.length} menjawab${foods.needs.length ? `, ${foods.needs.length} punya kebutuhan khusus` : ""}` : "Tamu belum ditanya (hanya undangan lengkap yang bertanya)"} />
         <Fact label="Pendamping" value={dash(visit.companions)} />
         <Fact label="Kunjungan pertama" value={visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Bukan" : ""} />
       </tbody></table>
@@ -74,11 +76,12 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
       <h3 id="kunjungan-tamu" className={css.blockTitle}>{visit.mode === "perusahaan" ? "Perusahaan" : "Tamu"} ({visit.guests.length})</h3>
       {visit.guests.length === 0 ? <p className={css.small}>Belum ada tamu.</p>
         : <div className={css.gridWrap}><table className={css.grid}>
-          <thead><tr><th scope="col">{visit.mode === "perusahaan" ? "Perusahaan" : "Nama"}</th><th scope="col">{visit.mode === "perusahaan" ? "Kontak" : "Jabatan"}</th><th scope="col">Nomor WhatsApp</th><th scope="col">Status</th></tr></thead>
+          <thead><tr><th scope="col">{visit.mode === "perusahaan" ? "Perusahaan" : "Nama"}</th><th scope="col">{visit.mode === "perusahaan" ? "Kontak" : "Jabatan"}</th><th scope="col">Nomor WhatsApp</th><th scope="col">Makanan</th><th scope="col">Status</th></tr></thead>
           <tbody>{visit.guests.map(guest => <tr key={guest.id}>
             <td><a href={hostingAdminHref("tamu", `&tamu=${encodeURIComponent(guestKey(visit.mode, guest.phone, guest.name))}`)}><strong>{guest.name}</strong></a>{guest.people ? <span className={css.muted}> · {guest.people} orang</span> : null}</td>
             <td data-empty={(visit.mode === "perusahaan" ? guest.contact : guest.position) ? undefined : ""}>{(visit.mode === "perusahaan" ? guest.contact : guest.position) || "-"}</td>
             <td className={css.num}>{guest.phone}</td>
+            <td data-empty={guest.food && foodLine(guest.food) ? undefined : ""}>{guest.food ? foodLine(guest.food) || "Tanpa kebutuhan khusus" : foods.asked ? "Belum menjawab" : "-"}</td>
             <td><Pill tone={GUEST_TONE[guest.state]}>{GUEST_WORD[guest.state]}</Pill></td>
           </tr>)}</tbody>
         </table></div>}

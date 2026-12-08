@@ -5,6 +5,8 @@
  * event (brief + invitations), so none of this depends on where they are stored.
  */
 
+import type { Dietary } from "@/lib/types";
+import { dietaryAdminLabels } from "@/lib/rsvp-labels";
 import { NO_DETAILS, type Details } from "./fields";
 
 export const MAX_GUESTS = 10;
@@ -15,7 +17,9 @@ export type GuestState = "belum" | "terkirim" | "dibuka" | "hadir";
 export type Meal = "tidak" | "kopi" | "siang";
 /** Guests are listed one by one (`orang`) or by company (`perusahaan`: the name is the company, the number is one contact who passes it on). */
 export type GuestMode = "orang" | "perusahaan";
-export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number; position?: string };
+/** What a guest answered about food on the full invitation (vegetarian, allergy with what, something else); only guests who opened it can have answered. */
+export type FoodAnswer = { needs: Dietary[]; allergy?: string; other?: string };
+export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number; position?: string; food?: FoodAnswer };
 export type Visit = {
   id: string; title: string; date: string; time: string; place: string; pic: string; owner: string;
   mode: GuestMode; guests: Guest[]; purpose: string; meal: Meal;
@@ -185,7 +189,7 @@ export const sampleVisits = (): Visit[] => ([
       { at: "2026-12-06T08:41", text: "Bapak Andi Contoh membuka undangan" },
     ],
     guests: [
-      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur" },
+      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur", food: { needs: ["vegetarian", "allergy"], allergy: "udang" } },
       { id: "g2", name: "Ibu Sari Contoh", phone: "0812 0000 0002", state: "terkirim" },
       { id: "g3", name: "Bapak Budi Contoh", phone: "0812 0000 0003", state: "belum" },
     ] },
@@ -306,4 +310,15 @@ export const isGaGroup = (link: string) => /^https:\/\/chat\.whatsapp\.com\/[A-Z
  */
 export function gaTarget(text: string, gaGroup: string): { href: string; prefilled: boolean } {
   return isGaGroup(gaGroup) ? { href: gaGroup.trim(), prefilled: false } : { href: shareLink(text), prefilled: true };
+}
+
+/** One guest's food answer as a line: "Vegetarian; Alergi: udang". Empty when they did not answer or need nothing. */
+export const foodLine = (food: FoodAnswer | undefined): string => (food?.needs ?? [])
+  .map(need => need === "allergy" ? `Alergi: ${food?.allergy?.trim() || "-"}` : need === "other" ? `Lainnya: ${food?.other?.trim() || "-"}` : dietaryAdminLabels[need]).join("; ");
+
+/** Who answered the food question on the invitation, who has needs, and who is still silent (only the full invitation asks). */
+export function foodAnswers(visit: Visit) {
+  const asked = visit.minisite === "lengkap";
+  const answered = visit.guests.filter(guest => guest.food);
+  return { asked, answered, needs: answered.filter(guest => foodLine(guest.food)), silent: asked ? visit.guests.filter(guest => !guest.food) : [] };
 }

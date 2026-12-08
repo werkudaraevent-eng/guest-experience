@@ -116,6 +116,13 @@ describe("the BEO", () => {
     expect(text).toContain("Makanan dan minuman     : Makan siang, lunch bersama karyawan");
     expect(text).toContain("Yang disukai            : Kopi hitam, tidak makan pedas");
   });
+  it("lists what the guests answered about food, and who has not answered", () => {
+    const text = beoText(sampleVisits()[0]);
+    expect(text).toContain("JAWABAN TAMU SOAL MAKANAN");
+    expect(text).toContain("- Bapak Andi Contoh: Vegetarian; Alergi: udang");
+    expect(text).toContain("- Belum menjawab: Ibu Sari Contoh, Bapak Budi Contoh");
+    expect(beoText(sampleVisits()[3])).toContain("Tamu belum ditanya");
+  });
   it("names the file after the visit", () => {
     expect(beoFileName(sampleVisits()[0])).toBe("beo-kunjungan-pt-maju-bersama.txt");
   });

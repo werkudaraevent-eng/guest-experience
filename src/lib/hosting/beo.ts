@@ -5,7 +5,7 @@
  * from it. The prototype makes plain text; the real app serves the PDF Journey Admin already
  * makes for an event.
  */
-import { MEAL_WORD, formDate, sayTimes, type Visit } from "./visit";
+import { MEAL_WORD, foodAnswers, foodLine, formDate, sayTimes, type Visit } from "./visit";
 
 export const BEO_WORD = "BEO";
 export const BEO_HINT = "Satu BEO yang lengkap: kunjungan, tamu, latar, makanan, ruang, dan perlengkapan.";
@@ -25,6 +25,12 @@ export function beoText(visit: Visit): string {
   const guests = visit.guests.map((guest, index) => visit.mode === "perusahaan"
     ? `${index + 1}. ${guest.name}${guest.people ? ` (${guest.people} orang)` : ""}, kontak ${dash(guest.contact)} ${guest.phone}`
     : `${index + 1}. ${guest.name}${guest.position ? `, ${guest.position}` : ""} (${guest.phone})`);
+  const answers = foodAnswers(visit);
+  const guestFood = !answers.asked ? ["Tamu belum ditanya (undangan bukan yang lengkap)."] : [
+    ...answers.needs.map(guest => `- ${guest.name}: ${foodLine(guest.food)}`),
+    ...(answers.answered.length > answers.needs.length ? [`- ${answers.answered.length - answers.needs.length} tamu menjawab: tanpa kebutuhan khusus`] : []),
+    ...(answers.silent.length ? [`- Belum menjawab: ${answers.silent.map(guest => guest.name).join(", ")}`] : []),
+  ];
   return [
     ...head, field("Perusahaan tamu", visit.company), "",
     visit.mode === "perusahaan" ? "PERUSAHAAN" : "TAMU", ...(guests.length ? guests : ["-"]), "",
@@ -34,6 +40,7 @@ export function beoText(visit: Visit): string {
     "SELERA DAN KENYAMANAN",
     field("Makanan dan minuman", food(visit)), field("Yang disukai", d.preferences), field("Pantangan", d.personal),
     field("Minat dan obrolan", d.interests), field("Riwayat hubungan", d.relationHistory), field("Kenyamanan", d.comfort), "",
+    "JAWABAN TAMU SOAL MAKANAN", ...(guestFood.length ? guestFood : ["-"]), "",
     "RUANG DAN PERLENGKAPAN",
     field("Ruang", d.venue), field("Perlengkapan", d.logistics),
   ].join("\n");
