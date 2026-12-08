@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown, Clock3, MapPin, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Clock3, Info, MapPin, X } from "lucide-react";
 import { MINISITE_WORD, sayDay, sayTimes, type Minisite } from "@/lib/hosting/visit";
 import css from "./minisite.module.css";
 
@@ -79,12 +79,12 @@ export function MiniSite({ kind, event }: { kind: Minisite; event: PreviewEvent 
 export function MinisitePicker({ value, onChange, event, onDetail }: { value: Minisite; onChange(next: Minisite): void; event: PreviewEvent; onDetail(kind: Minisite): void }) {
   return <div className={css.picker}>
     <div className={css.choices} role="radiogroup" aria-label="Halaman undangan (minisite)">
-      {MINISITE_CHOICES.map(choice => <div key={choice.value} className={css.choiceItem}>
+      {MINISITE_CHOICES.map(choice => <div key={choice.value} className={css.choiceRow} data-checked={value === choice.value}>
         <button type="button" role="radio" aria-checked={value === choice.value} className={css.choice} onClick={() => onChange(choice.value)}>
-          <span className={css.choiceHead}><b>{choice.label}</b>{value === choice.value && <Check size={16} strokeWidth={3} aria-hidden />}</span>
-          <span className={css.choiceSub}>{choice.sub}</span>
+          <span className={css.dot} aria-hidden>{value === choice.value && <Check size={12} strokeWidth={3.5} />}</span>
+          <span className={css.choiceText}><b>{choice.label}</b><span>{choice.sub}</span></span>
         </button>
-        <button type="button" className={css.link} onClick={() => onDetail(choice.value)} aria-label={`Lihat detail ${MINISITE_WORD[choice.value].toLowerCase()}`}>Lihat detail</button>
+        <button type="button" className={css.info} onClick={() => onDetail(choice.value)} title="Lihat detail" aria-label={`Lihat detail ${MINISITE_WORD[choice.value].toLowerCase()}`}><Info size={18} aria-hidden /></button>
       </div>)}
     </div>
     <div className={css.preview}><MiniSite kind={value} event={event} /></div>
