@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Camera, Coffee, DoorOpen, ExternalLink, HandHeart, Handshake, LogOut, MapPin, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, Tv, UserRound, Users, Utensils } from "lucide-react";
+import { Building2, CalendarDays, Camera, Coffee, DoorOpen, HandHeart, Handshake, LogOut, MapPin, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, Tv, UserRound, Users, Utensils } from "lucide-react";
 import { Ask, Detail, Empty, Group, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
-import app from "@/components/hr/app.module.css";
 import {
   MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, isDone, logged, sampleVisits, sayDay, sayTimes, visitFromDraft, type Draft, type Visit,
 } from "@/lib/hosting/visit";
@@ -105,14 +104,12 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   else screen = <Detail title="Akun" onBack={() => go("beranda")}>
     <div className={css.stack}>
       <div className={css.profile}><Avatar name={me} size="large" /><div><p className={css.profileName}>{me}</p><p className={css.small}>{position}</p></div></div>
-      {manager && <Group icons note="Jabatanmu HR/General Affair, jadi Admin muncul otomatis.">
+      {manager && <Group label="HR dan General Affair" icons note="Jabatanmu HR/General Affair, jadi Admin muncul otomatis. Untuk acara yang rumit (jadwal beberapa hari, makan, foto, survei), buka acaranya di Admin Journey.">
         <RowButton icon={<ShieldCheck size={20} />} title="Admin Hosting" sub="Semua kunjungan, unduh BEO, dan pengaturan" onClick={() => go("admin")} />
+        <RowButton icon={<Settings2 size={20} />} title="Pengaturan lengkap di Admin Journey" onClick={() => say("Prototipe: ini akan membuka Admin Journey.")} />
       </Group>}
       <Segmented<string> label="Coba jabatan (hanya di prototipe)" value={position} onChange={setPosition} options={PROTOTYPE_JOBS.map(job => ({ value: job, label: job }))} />
       <p className={css.small}>Hanya di prototipe. Di aplikasi sebenarnya jabatan diambil dari akun Journey, dan Admin muncul sendiri untuk HR dan General Affair.</p>
-      <Group note="Untuk acara yang rumit (jadwal beberapa hari, makan, foto, survei), buka acaranya di Admin Journey.">
-        <RowButton icon={<Settings2 size={20} />} title="Buka Admin Journey" onClick={() => say("Prototipe: ini akan membuka Admin Journey.")} />
-      </Group>
       <Group><RowButton danger chevron={false} icon={<LogOut size={20} />} title="Keluar" onClick={() => setAsk({ title: "Keluar dari Hosting?", action: "Keluar", run: () => say("Prototipe: kamu keluar.") })} /></Group>
     </div>
   </Detail>;
@@ -170,7 +167,7 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay }
     const parts = { ...props, sub: value };
     return mineVisit ? <RowButton {...parts} onClick={() => onSheet(kind)} /> : <RowInfo {...parts} />;
   };
-  return <Detail title="Kunjungan" onBack={onBack} action={mineVisit && !done ? <button type="button" className={`${app.barText} ${app.barStrong}`} onClick={() => onSheet("acara")}>Ubah</button> : undefined}>
+  return <Detail title="Kunjungan" onBack={onBack}>
     <div className={css.stack}>
       <header className={css.summary}>
         <h2 className={css.summaryTitle}>{visit.title}</h2>
@@ -218,9 +215,6 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay }
         })}
       </Group>
 
-      {mineVisit && <Group note="Untuk acara yang rumit: jadwal beberapa hari, makan per sesi, foto, survei, dan banyak tamu.">
-        <RowButton icon={<ExternalLink size={20} />} title="Pengaturan lengkap di Admin" onClick={() => onSay("Prototipe: ini akan membuka acara ini di Admin Journey.")} />
-      </Group>}
       {mineVisit && !done && <Group><RowButton danger chevron={false} icon={<Trash2 size={20} />} title="Batalkan kunjungan"
         onClick={() => onAsk({ title: "Batalkan kunjungan ini?", message: "Tamu yang sudah dikirimi undangan tidak diberi tahu otomatis.", action: "Batalkan kunjungan", run: () => onSay("Prototipe: kunjungan dibatalkan.") })} /></Group>}
     </div>

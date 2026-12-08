@@ -137,7 +137,8 @@ button.avatar:focus-visible, .historyButton:focus-visible, .next:focus-visible, 
 .homeWho { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .homeDate { margin: 0; font-size: 13px; font-weight: 600; color: var(--hr-muted); }
 .theme .homeHello { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -.025em; color: var(--hr-text); overflow-wrap: anywhere; }
-.theme .historyButton { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--hr-line-strong); border-radius: 999px; background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.todoTask { display: block; }
+.theme .historyButton { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--hr-line-strong); border-radius: 999px; background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .theme .historyButton:hover { background: var(--hr-surface-soft); }
 .profile { display: flex; align-items: center; gap: 16px; padding: 4px 2px; }
 .profileName { margin: 0 0 2px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; color: var(--hr-text); }

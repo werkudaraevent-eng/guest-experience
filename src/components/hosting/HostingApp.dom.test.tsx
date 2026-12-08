@@ -7,8 +7,8 @@ import { HostingApp } from "./HostingApp";
 beforeEach(() => { window.scrollTo = vi.fn(); });
 afterEach(cleanup);
 const app = () => renderIn("id", <HostingApp />);
-/** A visit's card on the home: the "next" card for the first one, the list card for the rest (the to-do rows start with what to do). */
-const openVisit = (title: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^(Kunjungan berikutnya: )?${title}`) }));
+/** A visit's card on the home: the "next" card for the first one, else the list card (the to-do row of the same visit comes before it). */
+const openVisit = (title: string) => fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^(Kunjungan berikutnya: )?${title}`) }).at(-1)!);
 const open = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 it("opens on the next visit with what to do, lists the rest, and has no bottom menu", () => {
@@ -20,7 +20,9 @@ it("opens on the next visit with what to do, lists the rest, and has no bottom m
   expect(next.getByText("H-2")).toBeTruthy();
   expect(next.getByText("2 dari 3 terkirim")).toBeTruthy();
   const todo = within(screen.getByRole("region", { name: "Perlu dikerjakan" }));
-  expect(todo.getByText("Beri tahu tim GA")).toBeTruthy();
+  expect(todo.getAllByText("Beri tahu tim GA").length).toBeGreaterThan(0);
+  expect(todo.getAllByText("Kunjungan PT Maju Bersama")).toHaveLength(1);
+  expect(todo.getAllByRole("button")).toHaveLength(2);
   // The one after it is a card of the list; someone else's visit is only under Semua orang.
   expect(screen.getByRole("button", { name: /^Studi banding Dinas Pariwisata Sel, 15 Des/ })).toBeTruthy();
   expect(screen.queryByText("Tur kantor Universitas Contoh")).toBeNull();

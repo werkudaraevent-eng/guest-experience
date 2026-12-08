@@ -32,7 +32,7 @@ function HomeHead({ me, today, onAccount, onHistory }: { me: string; today: stri
       <p className={css.homeDate}>{sayDay(today)}</p>
       <h1 className={css.homeHello}>Halo, {me.split(" ")[0]}</h1>
     </div>
-    <button type="button" className={css.historyButton} onClick={onHistory}><History size={18} aria-hidden />Riwayat</button>
+    <button type="button" className={css.historyButton} aria-label="Riwayat" onClick={onHistory}><History size={20} aria-hidden /></button>
   </header>;
 }
 
@@ -54,16 +54,18 @@ function NextCard({ visit, today, onOpen }: { visit: Visit; today: string; onOpe
 
 /** What still needs doing across the person's visits: send the invitations, tell GA. */
 function Todo({ visits, onOpen }: { visits: Visit[]; onOpen(id: string): void }) {
+  // One row per visit (its name once), the things still to do under it, one per line.
   const items = visits.flatMap(visit => {
     const unsent = visit.guests.filter(guest => guest.state === "belum").length;
-    const rows: { key: string; icon: "send" | "ga"; title: string; sub: string; id: string }[] = [];
-    if (nextToSend(visit)) rows.push({ key: `${visit.id}-kirim`, icon: "send", title: `Kirim undangan ke ${unsent} tamu`, sub: visit.title, id: visit.id });
-    if (!visit.gaSent && visit.guests.length > 0) rows.push({ key: `${visit.id}-ga`, icon: "ga", title: "Beri tahu tim GA", sub: visit.title, id: visit.id });
-    return rows;
+    const tasks: string[] = [];
+    if (nextToSend(visit)) tasks.push(`Kirim undangan ke ${unsent} tamu`);
+    if (!visit.gaSent && visit.guests.length > 0) tasks.push("Beri tahu tim GA");
+    return tasks.length > 0 ? [{ id: visit.id, title: visit.title, tasks, send: nextToSend(visit) != null }] : [];
   }).slice(0, 3);
   if (items.length === 0) return null;
   return <Group label="Perlu dikerjakan" icons>
-    {items.map(item => <RowButton key={item.key} icon={item.icon === "send" ? <Send size={20} /> : <BellRing size={20} />} title={item.title} sub={item.sub} onClick={() => onOpen(item.id)} />)}
+    {items.map(item => <RowButton key={item.id} icon={item.send ? <Send size={20} /> : <BellRing size={20} />} title={item.title}
+      sub={item.tasks.map(task => <span key={task} className={css.todoTask}>{task}</span>)} onClick={() => onOpen(item.id)} />)}
   </Group>;
 }
 
