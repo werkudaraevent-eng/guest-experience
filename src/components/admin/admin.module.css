@@ -809,3 +809,4 @@ details.guestCard > summary { cursor: pointer; list-style: revert; }
 .stepCheck li > span { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 2px solid #c4cad6; border-radius: 50%; }
 .stepCheck li[data-ok] > span { border-color: #15803d; background: #dcfce7; color: #15803d; }
 .stepLockedRow { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4); }
+.stepRow { display: grid; gap: 2px; margin: 0; }

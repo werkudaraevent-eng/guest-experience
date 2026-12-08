@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight, ClipboardCheck, Crown, Eye, HandHeart, Images, Mail, MessageSquare, Pencil, ScanLine, Split, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, ClipboardCheck, Crown, Eye, HandHeart, Images, ListChecks, Mail, MessageSquare, Pencil, ScanLine, Split, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
 import admin from "@/components/admin/admin.module.css";
 import type { EventPhase, EventRecord } from "@/lib/types";
@@ -25,9 +25,9 @@ export type EventPage = { tab: AdminTab; label: string; href: string; badge?: st
 export type EventBadges = { guests?: string; beo?: string };
 
 const icons: Partial<Record<AdminTab, LucideIcon>> = {
-  edit: Pencil, invitations: Mail, responses: ClipboardCheck, checkin: ScanLine, beo: UtensilsCrossed, gallery: Images, feedback: MessageSquare, donations: HandHeart, "donations-split": Split, preview: Eye,
+  summary: ListChecks, edit: Pencil, invitations: Mail, responses: ClipboardCheck, checkin: ScanLine, beo: UtensilsCrossed, gallery: Images, feedback: MessageSquare, donations: HandHeart, "donations-split": Split, preview: Eye,
 };
-const otherLabels: Partial<Record<AdminTab, string>> = { preview: "Pratinjau" };
+const otherLabels: Partial<Record<AdminTab, string>> = { preview: "Pratinjau", summary: "Ringkasan" };
 
 /** An event's pages by its kind, in groups, and how its guest page is named. */
 export function eventPages(event: EventRecord, badges: EventBadges = {}): { groups: { label: string; pages: EventPage[] }[]; publicLabel: string } {
@@ -43,6 +43,7 @@ export function eventPages(event: EventRecord, badges: EventBadges = {}): { grou
   ] };
   // An office visit (board 12): the confirmed guests and the BEO's status on their pages. No tickets, so no check-in.
   if (event.event_kind === "kunjungan") return { publicLabel: "Buka halaman tamu", groups: [
+    { label: "Mulai", pages: [page("summary", "Ringkasan")] },
     { label: "Isi", pages: [page("edit", "Isi halaman")] },
     { label: "Tamu", pages: [page("responses", "Tamu & konfirmasi", badges.guests, "tamu hadir"), ...(event.invitation_mode === "personal" ? [page("invitations", "Tautan pribadi")] : [])] },
     { label: "Operasional", pages: [page("beo", "BEO", badges.beo, "status BEO"), page("gallery", "Foto"), page("feedback", "Survei")] },

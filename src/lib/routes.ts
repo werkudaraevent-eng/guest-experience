@@ -93,11 +93,16 @@ export const adminGrantsApi = (employeeId?: string) => employeeId ? `/api/admin/
 export const ADMIN_LOGIN = "/admin/login";
 export const ADMIN_LOGOUT_API = "/api/auth/logout";
 
-export type AdminTab = "edit" | "invitations" | "responses" | "checkin" | "beo" | "beo-print" | "gallery" | "feedback" | "preview" | "donations" | "donations-report" | "donations-split";
+export type AdminTab = "summary" | "edit" | "invitations" | "responses" | "checkin" | "beo" | "beo-print" | "gallery" | "feedback" | "preview" | "donations" | "donations-report" | "donations-split";
 const adminTabPaths: Record<AdminTab, string> = {
-  edit: "", invitations: "/undangan", responses: "/rsvp", checkin: "/checkin", beo: "/beo", "beo-print": "/beo/cetak",
+  summary: "/ringkasan", edit: "", invitations: "/undangan", responses: "/rsvp", checkin: "/checkin", beo: "/beo", "beo-print": "/beo/cetak",
   gallery: "/galeri", feedback: "/feedback", preview: "/preview", donations: "/donasi", "donations-report": "/donasi/laporan", "donations-split": "/donasi/pembagian",
 };
+
+/** Where an event opens from the list: a visit opens its step list (Ringkasan), the others their editor. */
+export function adminEventHome(event: Pick<EventRef, "id" | "code" | "event_kind">): string {
+  return adminEventPath(event, event.event_kind === "kunjungan" ? "summary" : "edit");
+}
 
 /**
  * An event's admin page: /admin/acara/{code}/… with the short code, or the id where only the id
