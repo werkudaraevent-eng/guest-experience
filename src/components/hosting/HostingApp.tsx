@@ -7,7 +7,7 @@ import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
+  GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
 } from "@/lib/hosting/visit";
 import { AddGuestSheet, EditEventSheet, ExtrasSheet, GuestRow, NewVisitSheet, SendLink } from "./VisitSheets";
 import css from "./hosting.module.css";
@@ -122,14 +122,14 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
       onSave={event => { patch(sheetVisit.id, visit => ({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic })); setSheet(null); say("Acara disimpan."); }} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={extras => { patch(sheetVisit.id, visit => ({ ...visit, ...extras })); setSheet(null); say("Tambahan disimpan."); }} />}
-    {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet onClose={() => setSheet(null)}
-      onSave={guest => { patch(sheetVisit.id, visit => ({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" }] })); setSheet(null); say("Tamu ditambahkan."); }} />}
+    {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} onClose={() => setSheet(null)}
+      onSave={guest => { patch(sheetVisit.id, visit => ({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum", ...(visit.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) }] })); setSheet(null); say("Tamu ditambahkan."); }} />}
 
     {pickGuest && pickVisit && pickedGuest && <Pick title={pickedGuest.name} onCancel={() => setPickGuest(null)}
       options={[
         { value: "dibuka", label: "Tandai sudah dibuka", sub: "Simulasi prototipe: tamu membuka halamannya" },
         { value: "hadir", label: "Tandai hadir", sub: "Simulasi prototipe: tamu check-in di lobi" },
-        { value: "hapus", label: "Hapus tamu" },
+        { value: "hapus", label: `Hapus ${MODE_NOUN[pickVisit.mode].toLowerCase()}` },
       ]}
       onPick={value => {
         const { visitId, guestId } = pickGuest; setPickGuest(null);
@@ -163,13 +163,13 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
 
       <ResultCard visit={visit} today={today} canSend={mineVisit && !done} filter={filter} onFilter={setFilter} onSent={onSent} />
 
-      {filter && <p className={css.filterNote}><span>Menampilkan tamu: {GUEST_WORD[filter]}</span><button type="button" className={css.textButton} onClick={() => setFilter(null)}>Tampilkan semua</button></p>}
-      <Group label={`Tamu (${counts.total})`} note={counts.total === 0 ? "Belum ada tamu. Tambahkan supaya undangan bisa dikirim." : undefined}>
+      {filter && <p className={css.filterNote}><span>Menampilkan: {GUEST_WORD[filter]}</span><button type="button" className={css.textButton} onClick={() => setFilter(null)}>Tampilkan semua</button></p>}
+      <Group label={`${MODE_NOUN[visit.mode]} (${counts.total})`} note={counts.total === 0 ? `Belum ada ${MODE_NOUN[visit.mode].toLowerCase()}. Tambahkan supaya undangan bisa dikirim.` : undefined}>
         {shown.map(guest => <GuestRow key={guest.id} guest={guest} trailing={mineVisit && !done
           ? <span className={css.trail}><SendLink visit={visit} guest={guest} onSent={guestId => onSent(visit.id, guestId)} />
             <button type="button" className={css.more} aria-label={`Lainnya untuk ${guest.name}`} onClick={() => onPick(guest.id)}><MoreHorizontal size={20} aria-hidden /></button></span>
           : undefined} />)}
-        {!filter && mineVisit && !done && counts.total < 10 && <RowButton icon={<UserRoundPlus size={20} />} title="Tambah tamu" onClick={() => onSheet("tamu")} />}
+        {!filter && mineVisit && !done && counts.total < 10 && <RowButton icon={<UserRoundPlus size={20} />} title={`Tambah ${MODE_NOUN[visit.mode].toLowerCase()}`} onClick={() => onSheet("tamu")} />}
       </Group>
 
       <Group label="Acara" icons>

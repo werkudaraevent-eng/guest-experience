@@ -93,9 +93,38 @@ it("shows the result of the invitations on the visit page: a count per state, an
   const result = within(screen.getByRole("region", { name: "Hasil undangan" }));
   expect(result.getByText("Sudah membuka halaman tamu")).toBeTruthy();
   fireEvent.click(result.getByRole("button", { name: /Dibuka/ }));
-  expect(screen.getByText("Menampilkan tamu: Dibuka")).toBeTruthy();
+  expect(screen.getByText("Menampilkan: Dibuka")).toBeTruthy();
   expect(screen.getByText("Bapak Andi Contoh")).toBeTruthy();
   expect(screen.queryByText("Ibu Sari Contoh")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Tampilkan semua" }));
   expect(screen.getByText("Ibu Sari Contoh")).toBeTruthy();
+});
+
+it("can list the guests by company: the company, one contact number, and how many people (the last two optional)", () => {
+  app();
+  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
+  fireEvent.change(screen.getByLabelText("Nama acara"), { target: { value: "Studi banding PT Contoh" } });
+  fireEvent.change(screen.getByLabelText("Tanggal"), { target: { value: "2026-12-20" } });
+  fireEvent.click(screen.getByRole("button", { name: "Per perusahaan" }));
+  expect(screen.getByText(/Masih perlu: satu perusahaan/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Nama perusahaan"), { target: { value: "PT Contoh Abadi" } });
+  fireEvent.change(screen.getByLabelText("Nomor WhatsApp kontak"), { target: { value: "0812 0000 0123" } });
+  fireEvent.change(screen.getByLabelText("Jumlah orang"), { target: { value: "8" } });
+  fireEvent.change(screen.getByLabelText("Nama kontak"), { target: { value: "Ibu Wulan" } });
+  fireEvent.click(screen.getByRole("button", { name: "Buat" }));
+  const send = screen.getByRole("link", { name: "Kirim ke PT Contoh Abadi lewat WhatsApp" }) as HTMLAnchorElement;
+  const text = decodeURIComponent(send.href);
+  expect(text).toContain("Halo Ibu Wulan");
+  expect(text).toContain("PT Contoh Abadi (8 orang)");
+  const step = within(screen.getByRole("dialog", { name: "Kunjungan dibuat" }));
+  expect(step.getByText("Ibu Wulan · 8 orang · 0812 0000 0123")).toBeTruthy();
+});
+
+it("a company visit says Perusahaan where a person visit says Tamu", () => {
+  app();
+  fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
+  expect(screen.getByText("Perusahaan (1)")).toBeTruthy();
+  expect(screen.getByText("Dinas Pariwisata Contoh")).toBeTruthy();
+  expect(screen.getByText("Ibu Rina Contoh · 6 orang · 0812 0000 0004")).toBeTruthy();
+  expect(screen.getByText("Tambah perusahaan")).toBeTruthy();
 });

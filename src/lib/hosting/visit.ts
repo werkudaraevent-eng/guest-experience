@@ -11,11 +11,20 @@ export const DEFAULT_PLACE = "Kantor Werkudara";
 /** Where a guest is: nothing sent yet, sent, opened their page, or arrived. */
 export type GuestState = "belum" | "terkirim" | "dibuka" | "hadir";
 export type Meal = "tidak" | "kopi" | "siang";
-export type Guest = { id: string; name: string; phone: string; state: GuestState };
+/** Guests are listed one by one (`orang`) or by company (`perusahaan`: the name is the company, the number is one contact who passes it on). */
+export type GuestMode = "orang" | "perusahaan";
+export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number };
 export type Visit = {
   id: string; title: string; date: string; time: string; place: string; pic: string; owner: string;
-  guests: Guest[]; purpose: string; meal: Meal;
+  mode: GuestMode; guests: Guest[]; purpose: string; meal: Meal;
 };
+export const MODE_NOUN: Record<GuestMode, string> = { orang: "Tamu", perusahaan: "Perusahaan" };
+
+/** "12" → 12; nothing sensible → undefined (the number of people is always optional). */
+export function parsePeople(text: string | undefined): number | undefined {
+  const n = Number.parseInt((text ?? "").trim(), 10);
+  return Number.isFinite(n) && n > 0 && n <= 500 ? n : undefined;
+}
 
 export const GUEST_STATES: GuestState[] = ["belum", "terkirim", "dibuka", "hadir"];
 /** What each state means, said plainly under its count. */
@@ -46,6 +55,10 @@ export function waNumber(phone: string): string | null {
 
 /** The message a guest gets, with their own link (made up in the prototype). */
 export function inviteMessage(visit: Visit, guest: Guest): string {
+  if (visit.mode === "perusahaan") {
+    const group = guest.people ? ` (${guest.people} orang)` : "";
+    return `Halo ${guest.contact || "Bapak/Ibu"}, kami dari Werkudara mengundang ${guest.name}${group} ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}. Mohon diteruskan ke rombongan. Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}. Sampai bertemu!`;
+  }
   return `Halo ${guest.name}, kami dari Werkudara mengundang Anda ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}. Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}. Sampai bertemu!`;
 }
 export function waLink(visit: Visit, guest: Guest): string | null {
@@ -79,7 +92,8 @@ export function visitStatus(visit: Visit, today: string): { word: string; tone: 
   return { word: sent === total ? `Terkirim ke ${total} tamu` : `${sent} dari ${total} terkirim`, tone: sent === total ? "sah" : "menunggu" };
 }
 
-export type Draft = { title: string; date: string; time: string; place: string; pic: string; guests: { name: string; phone: string }[] };
+export type DraftGuest = { name: string; phone: string; contact?: string; people?: string };
+export type Draft = { title: string; date: string; time: string; place: string; pic: string; mode: GuestMode; guests: DraftGuest[] };
 /** What is still missing before a visit can be made: a name, a day, a time, and at least one guest with a name and a usable number. */
 export function draftMissing(draft: Draft): string[] {
   const missing: string[] = [];
@@ -87,8 +101,9 @@ export function draftMissing(draft: Draft): string[] {
   if (!draft.date) missing.push("tanggal");
   if (!draft.time) missing.push("jam");
   const filled = draft.guests.filter(guest => guest.name.trim() || guest.phone.trim());
-  if (filled.length === 0) missing.push("satu tamu");
-  else if (filled.some(guest => !guest.name.trim() || !waNumber(guest.phone))) missing.push("nama dan nomor WhatsApp tamu");
+  const company = draft.mode === "perusahaan";
+  if (filled.length === 0) missing.push(company ? "satu perusahaan" : "satu tamu");
+  else if (filled.some(guest => !guest.name.trim() || !waNumber(guest.phone))) missing.push(company ? "nama perusahaan dan nomor WhatsApp kontak" : "nama dan nomor WhatsApp tamu");
   return missing;
 }
 
@@ -98,8 +113,8 @@ export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(
 export function visitFromDraft(draft: Draft, owner: string): Visit {
   const id = newId("v");
   return {
-    id, title: draft.title.trim(), date: draft.date, time: draft.time, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
-    guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const })),
+    id, mode: draft.mode, title: draft.title.trim(), date: draft.date, time: draft.time, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
+    guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) })),
     purpose: "", meal: "tidak",
   };
 }
@@ -109,25 +124,24 @@ export const PROTOTYPE_TODAY = "2026-12-08";
 export const PROTOTYPE_ME = "Dita Contoh";
 export const sampleVisits = (): Visit[] => [
   { id: "v1", title: "Kunjungan PT Maju Bersama", date: "2026-12-10", time: "10:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME,
-    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang",
+    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang",
     guests: [
       { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka" },
       { id: "g2", name: "Ibu Sari Contoh", phone: "0812 0000 0002", state: "terkirim" },
       { id: "g3", name: "Bapak Budi Contoh", phone: "0812 0000 0003", state: "belum" },
     ] },
-  { id: "v2", title: "Studi banding Dinas Pariwisata", date: "2026-12-15", time: "09:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "", meal: "tidak",
+  { id: "v2", title: "Studi banding Dinas Pariwisata", date: "2026-12-15", time: "09:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "", meal: "tidak", mode: "perusahaan",
     guests: [
-      { id: "g1", name: "Ibu Rina Contoh", phone: "0812 0000 0004", state: "belum" },
-      { id: "g2", name: "Bapak Joko Contoh", phone: "0812 0000 0005", state: "belum" },
+      { id: "g1", name: "Dinas Pariwisata Contoh", phone: "0812 0000 0004", state: "belum", contact: "Ibu Rina Contoh", people: 6 },
     ] },
-  { id: "v3", title: "Tur kantor Universitas Contoh", date: "2026-12-12", time: "13:30", place: DEFAULT_PLACE, pic: "Raka Contoh", owner: "Raka Contoh", purpose: "Kunjungan industri mahasiswa", meal: "kopi",
+  { id: "v3", title: "Tur kantor Universitas Contoh", date: "2026-12-12", time: "13:30", place: DEFAULT_PLACE, pic: "Raka Contoh", owner: "Raka Contoh", purpose: "Kunjungan industri mahasiswa", meal: "kopi", mode: "orang",
     guests: [
       { id: "g1", name: "Ibu Dewi Contoh", phone: "0812 0000 0006", state: "terkirim" },
       { id: "g2", name: "Bapak Eko Contoh", phone: "0812 0000 0007", state: "terkirim" },
       { id: "g3", name: "Ibu Lina Contoh", phone: "0812 0000 0008", state: "terkirim" },
       { id: "g4", name: "Bapak Hadi Contoh", phone: "0812 0000 0009", state: "terkirim" },
     ] },
-  { id: "v4", title: "Kunjungan Bank Contoh", date: "2026-12-02", time: "14:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "Penjajakan acara akhir tahun", meal: "kopi",
+  { id: "v4", title: "Kunjungan Bank Contoh", date: "2026-12-02", time: "14:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "Penjajakan acara akhir tahun", meal: "kopi", mode: "orang",
     guests: [
       { id: "g1", name: "Ibu Maya Contoh", phone: "0812 0000 0010", state: "hadir" },
       { id: "g2", name: "Bapak Rudi Contoh", phone: "0812 0000 0011", state: "hadir" },

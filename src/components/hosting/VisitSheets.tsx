@@ -6,7 +6,7 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type Guest, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type DraftGuest, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
@@ -40,6 +40,27 @@ function EventFields({ value, onChange, short = false }: { value: Event; onChang
   </>;
 }
 
+/** The fields of one guest: a person (name, number) or a company (company, contact number, contact name, how many people; the last two optional). */
+function GuestFields({ mode, value, onChange, hintId }: { mode: GuestMode; value: DraftGuest; onChange(next: DraftGuest): void; hintId: string }) {
+  const company = mode === "perusahaan", bad = wrong(value.phone);
+  return <>
+    <label className={fields.field}><span>{company ? "Nama perusahaan" : "Nama"}</span>
+      <input type="text" value={value.name} maxLength={80} placeholder={company ? "Mis. PT Maju Bersama" : "Mis. Bapak Andi"} onChange={event => onChange({ ...value, name: event.target.value })} /></label>
+    <div className={css.fieldWrap}>
+      <label className={fields.field}><span>{company ? "Nomor WhatsApp kontak" : "Nomor WhatsApp"}</span>
+        <input type="tel" inputMode="tel" value={value.phone} maxLength={24} placeholder="0812 3456 7890" onChange={event => onChange({ ...value, phone: event.target.value })}
+          aria-invalid={bad ? true : undefined} aria-describedby={bad ? hintId : undefined} /></label>
+      {bad && <small id={hintId} className={fields.fieldHint}>Nomor HP dengan awalan 08 atau +62.</small>}
+    </div>
+    {company && <div className={fields.dates}>
+      <label className={fields.field}><span>Nama kontak</span>
+        <input type="text" value={value.contact ?? ""} maxLength={80} placeholder="Boleh kosong" onChange={event => onChange({ ...value, contact: event.target.value })} /></label>
+      <label className={fields.field}><span>Jumlah orang</span>
+        <input type="number" inputMode="numeric" min={1} max={500} value={value.people ?? ""} placeholder="Boleh kosong" onChange={event => onChange({ ...value, people: event.target.value })} /></label>
+    </div>}
+  </>;
+}
+
 const wrong = (phone: string) => phone.trim() !== "" && !waNumber(phone);
 
 const Bar = ({ disabled, onClick, children }: { disabled?: boolean; onClick(): void; children: ReactNode }) =>
@@ -59,7 +80,7 @@ export function SendLink({ visit, guest, onSent }: { visit: Visit; guest: Guest;
 /** A guest's name and status as a row of a list (the status is always a word). */
 export function GuestRow({ guest, trailing }: { guest: Guest; trailing?: ReactNode }) {
   return <RowInfo title={guest.name} trailing={trailing}
-    sub={<span className={css.subStack}><span>{guest.phone}</span>
+    sub={<span className={css.subStack}><span>{[guest.contact, guest.people ? `${guest.people} orang` : null, guest.phone].filter(Boolean).join(" · ")}</span>
       <GuestStatus state={guest.state} /></span>} />;
 }
 
@@ -67,17 +88,19 @@ export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }
   me: string; created: Visit | null; onCreate(draft: Draft): void; onSent(visitId: string, guestId: string): void; onClose(): void; onOpen(id: string): void;
 }) {
   const [event, setEvent] = useState<Event>({ title: "", date: "", time: "10:00", place: DEFAULT_PLACE, pic: me });
-  const [guests, setGuests] = useState([{ name: "", phone: "" }]);
+  const [mode, setMode] = useState<GuestMode>("orang");
+  const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "" }]);
   const [editDefaults, setEditDefaults] = useState(false);
-  const draft: Draft = { ...event, guests };
+  const draft: Draft = { ...event, mode, guests };
+  const noun = MODE_NOUN[mode];
   const missing = draftMissing(draft);
-  const setGuest = (index: number, patch: Partial<{ name: string; phone: string }>) => setGuests(list => list.map((guest, at) => at === index ? { ...guest, ...patch } : guest));
+  const setGuest = (index: number, next: DraftGuest) => setGuests(list => list.map((guest, at) => at === index ? next : guest));
 
   if (created) {
     const unsent = created.guests.filter(guest => guest.state === "belum").length;
     return <Sheet title="Kunjungan dibuat" step="dibuat" lead={{ kind: "close", onClick: onClose }} action={<Bar onClick={() => onOpen(created.id)}>Selesai</Bar>}>
       <p className={css.small}>Kirim undangan ke tiap tamu lewat WhatsApp. Pesannya sudah siap, tinggal tekan Kirim di WhatsApp.</p>
-      <Group label="Tamu">{created.guests.map(guest =>
+      <Group label={MODE_NOUN[created.mode]}>{created.guests.map(guest =>
         <GuestRow key={guest.id} guest={guest} trailing={<SendLink visit={created} guest={guest} onSent={guestId => onSent(created.id, guestId)} />} />)}</Group>
       <p className={css.small} aria-live="polite">{unsent === 0 ? "Semua tamu sudah dikirimi undangan." : `${unsent} tamu belum dikirimi. Bisa nanti dari halaman kunjungan.`}</p>
     </Sheet>;
@@ -93,20 +116,15 @@ export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }
           <button type="button" className={css.textButton} onClick={() => setEditDefaults(true)}>Ubah</button></p>
       </>}
     <h3 className={css.sectionTitle}>Tamu</h3>
+    <Segmented<GuestMode> label="Cara mengisi tamu" value={mode} onChange={setMode} options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} />
+    <p className={css.small}>{mode === "orang" ? "Tiap orang dapat undangan sendiri." : "Satu undangan untuk perusahaan, dikirim ke satu kontak yang meneruskannya ke rombongannya."}</p>
     {guests.map((guest, index) => <div key={index} className={css.guestCard}>
-      <div className={css.guestHead}><span>Tamu {index + 1}</span>
+      <div className={css.guestHead}><span>{noun} {index + 1}</span>
         {guests.length > 1 && <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button>}</div>
-      <label className={fields.field}><span>Nama</span>
-        <input type="text" value={guest.name} maxLength={80} placeholder="Mis. Bapak Andi" onChange={event => setGuest(index, { name: event.target.value })} /></label>
-      <div className={css.fieldWrap}>
-        <label className={fields.field}><span>Nomor WhatsApp</span>
-          <input type="tel" inputMode="tel" value={guest.phone} maxLength={24} placeholder="0812 3456 7890" onChange={event => setGuest(index, { phone: event.target.value })}
-            aria-invalid={wrong(guest.phone) ? true : undefined} aria-describedby={wrong(guest.phone) ? `nomor-${index}` : undefined} /></label>
-        {wrong(guest.phone) && <small id={`nomor-${index}`} className={fields.fieldHint}>Nomor HP dengan awalan 08 atau +62.</small>}
-      </div>
+      <GuestFields mode={mode} value={guest} hintId={`nomor-${index}`} onChange={next => setGuest(index, next)} />
     </div>)}
     <button type="button" className={css.addGuest} disabled={guests.length >= MAX_GUESTS} onClick={() => setGuests(list => [...list, { name: "", phone: "" }])}>
-      <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS} tamu` : "Tambah tamu"}
+      <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
     </button>
     <p className={css.small} aria-live="polite">{missing.length > 0 ? `Masih perlu: ${missing.join(", ")}.` : "Siap dibuat. Undangan dikirim setelah ini."}</p>
   </Sheet>;
@@ -121,14 +139,11 @@ export function EditEventSheet({ visit, onSave, onClose }: { visit: Visit; onSav
   </Sheet>;
 }
 
-export function AddGuestSheet({ onSave, onClose }: { onSave(guest: { name: string; phone: string }): void; onClose(): void }) {
-  const [guest, setGuest] = useState({ name: "", phone: "" });
+export function AddGuestSheet({ mode, onSave, onClose }: { mode: GuestMode; onSave(guest: DraftGuest): void; onClose(): void }) {
+  const [guest, setGuest] = useState<DraftGuest>({ name: "", phone: "" });
   const ready = guest.name.trim() !== "" && waNumber(guest.phone) !== null;
-  return <Sheet title="Tambah tamu" lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={!ready} onClick={() => onSave(guest)}>Tambah</Bar>}>
-    <label className={fields.field}><span>Nama</span>
-      <input type="text" value={guest.name} maxLength={80} onChange={event => setGuest({ ...guest, name: event.target.value })} /></label>
-    <label className={fields.field}><span>Nomor WhatsApp</span>
-      <input type="tel" inputMode="tel" value={guest.phone} maxLength={24} placeholder="0812 3456 7890" onChange={event => setGuest({ ...guest, phone: event.target.value })} /></label>
+  return <Sheet title={`Tambah ${MODE_NOUN[mode].toLowerCase()}`} lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={!ready} onClick={() => onSave(guest)}>Tambah</Bar>}>
+    <GuestFields mode={mode} value={guest} hintId="nomor-baru" onChange={setGuest} />
   </Sheet>;
 }
 
