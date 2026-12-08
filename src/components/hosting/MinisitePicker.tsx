@@ -1,13 +1,13 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown, Clock3, Info, MapPin, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ChevronRight, Clock3, MapPin, X } from "lucide-react";
 import { MINISITE_WORD, sayDay, sayTimes, type Minisite } from "@/lib/hosting/visit";
 import css from "./minisite.module.css";
 
 /** What the guest page is called to the person making the visit, with one line under it. */
 export const MINISITE_CHOICES: { value: Minisite; label: string; sub: string }[] = [
   { value: "tidak", label: "Tanpa", sub: "Hanya teks WA" },
-  { value: "panduan", label: "Panduan", sub: "Apa adanya" },
+  { value: "panduan", label: "Panduan", sub: "Web Your Visit" },
   { value: "lengkap", label: "Lengkap", sub: "Dari data kunjungan" },
 ];
 
@@ -84,10 +84,12 @@ export function MinisitePicker({ value, onChange, event, onDetail }: { value: Mi
           <span className={css.dot} aria-hidden>{value === choice.value && <Check size={12} strokeWidth={3.5} />}</span>
           <span className={css.choiceText}><b>{choice.label}</b><span>{choice.sub}</span></span>
         </button>
-        <button type="button" className={css.info} onClick={() => onDetail(choice.value)} title="Lihat detail" aria-label={`Lihat detail ${MINISITE_WORD[choice.value].toLowerCase()}`}><Info size={18} aria-hidden /></button>
       </div>)}
     </div>
-    <div className={css.preview}><MiniSite kind={value} event={event} /></div>
+    <div className={css.preview}>
+      <MiniSite kind={value} event={event} />
+      <button type="button" className={css.detailLink} onClick={() => onDetail(value)} aria-label={`Lihat detail ${MINISITE_WORD[value].toLowerCase()}`}>Lihat detail<ChevronRight size={16} aria-hidden /></button>
+    </div>
   </div>;
 }
 

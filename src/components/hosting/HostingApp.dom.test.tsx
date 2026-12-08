@@ -280,17 +280,18 @@ it("shows the page as the visit typed so far, at the end of the form, and its de
   expect(sheet.getByRole("img", { name: /Your Visit to Werkudara/ }).getAttribute("aria-label")).not.toContain("Kunjungan CV Contoh");
   fireEvent.click(sheet.getByRole("radio", { name: /Lengkap/ }));
   expect(sheet.getByRole("img", { name: /Kunjungan CV Contoh, Jum, 18 Des/ })).toBeTruthy();
-  fireEvent.click(sheet.getByRole("radio", { name: /Panduan/ }));
+  // The detail link sits under the miniature and opens the choice that is shown.
   fireEvent.click(sheet.getByRole("button", { name: "Lihat detail undangan lengkap" }));
   const detail = within(screen.getByRole("dialog", { name: "Undangan lengkap" }));
   expect(detail.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("Halo Ibu Tari");
   expect(detail.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("https://journey.example/u/");
-  fireEvent.click(detail.getByRole("button", { name: "Pakai" }));
-  // Back in the form with what was typed still there, and the choice taken.
+  fireEvent.click(detail.getByRole("button", { name: "Kembali" }));
+  // Back in the form with what was typed still there, and the choice kept.
   const back = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
   expect((back.getByLabelText("Nama acara") as HTMLInputElement).value).toBe("Kunjungan CV Contoh");
   expect(back.getByRole("radio", { name: /Lengkap/ }).getAttribute("aria-checked")).toBe("true");
   // The detail of "Tanpa" says there is no link.
+  fireEvent.click(back.getByRole("radio", { name: /Tanpa/ }));
   fireEvent.click(back.getByRole("button", { name: "Lihat detail tanpa minisite" }));
   const none = within(screen.getByRole("dialog", { name: "Tanpa minisite" }));
   expect(none.getByLabelText("Contoh pesan untuk tamu").textContent).not.toContain("journey.example");

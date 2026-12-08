@@ -122,8 +122,7 @@ export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, o
   if (detail) {
     // The message as the first guest would get it, from what is typed so far (a stand-in name and date where it is still empty).
     const sample = visitFromDraft({ ...draft, minisite: detail, title: event.title || "Nama kunjungan", date: event.date || PROTOTYPE_TODAY, guests: [{ name: guests[0]?.name.trim() || "Bapak/Ibu", phone: "0812 0000 0000", contact: guests[0]?.contact, people: guests[0]?.people }], carry: undefined }, me);
-    return <Sheet title={MINISITE_WORD[detail]} step={`minisite-${detail}`} lead={{ kind: "back", onClick: () => setDetail(null) }}
-      action={<Bar disabled={minisite === detail} onClick={() => { setMinisite(detail); setDetail(null); }}>{minisite === detail ? "Dipilih" : "Pakai"}</Bar>}>
+    return <Sheet title={MINISITE_WORD[detail]} step={`minisite-${detail}`} lead={{ kind: "back", onClick: () => setDetail(null) }}>
       <MinisiteDetailBody kind={detail} event={preview} message={inviteMessage(sample, sample.guests[0])} />
     </Sheet>;
   }
@@ -147,21 +146,23 @@ export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, o
           <button type="button" className={css.textButton} onClick={() => setEditDefaults(true)}>Ubah</button></p>
       </>}
     <h3 className={css.sectionTitle}>Tamu</h3>
-    <Segmented<GuestMode> label="Cara mengisi tamu" value={mode} onChange={setMode} options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} />
-    <p className={css.small}>{mode === "orang" ? "Tiap orang dapat undangan sendiri." : "Satu undangan untuk perusahaan, dikirim ke satu kontak yang meneruskannya ke rombongannya."}</p>
-    {guests.map((guest, index) => <div key={index} className={css.guestCard}>
-      <div className={css.guestHead}><span>{noun} {index + 1}</span>
-        {guests.length > 1 && <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button>}</div>
-      <GuestFields mode={mode} value={guest} hintId={`nomor-${index}`} onChange={next => setGuest(index, next)}
-        suggestions={suggestGuests(known, guest.name, mode, taken)} onSuggest={pick => setPicked(list => [...list.filter(other => other.key !== pick.key), pick])} />
-    </div>)}
-    <button type="button" className={css.addGuest} disabled={guests.length >= MAX_GUESTS} onClick={() => setGuests(list => [...list, { name: "", phone: "" }])}>
-      <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
-    </button>
+    <div className={css.guestsCard}>
+      <Segmented<GuestMode> label="Cara mengisi tamu" value={mode} onChange={setMode} options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} />
+      <p className={css.small}>{mode === "orang" ? "Tiap orang dapat undangan sendiri." : "Satu undangan untuk perusahaan, dikirim ke satu kontak yang meneruskannya ke rombongannya."}</p>
+      {guests.map((guest, index) => <div key={index} className={css.guestBlock}>
+        <div className={css.guestHead}><span>{noun} {index + 1}</span>
+          {guests.length > 1 && <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button>}</div>
+        <GuestFields mode={mode} value={guest} hintId={`nomor-${index}`} onChange={next => setGuest(index, next)}
+          suggestions={suggestGuests(known, guest.name, mode, taken)} onSuggest={pick => setPicked(list => [...list.filter(other => other.key !== pick.key), pick])} />
+      </div>)}
+      <button type="button" className={css.addGuest} disabled={guests.length >= MAX_GUESTS} onClick={() => setGuests(list => [...list, { name: "", phone: "" }])}>
+        <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
+      </button>
+    </div>
     <section className={css.inviteCard} aria-labelledby="halaman-undangan">
       <h3 id="halaman-undangan" className={css.inviteTitle}>Halaman undangan</h3>
       <MinisitePicker value={minisite} onChange={setMinisite} event={preview} onDetail={setDetail} />
-      <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> {MINISITE_HINT[minisite]} Ketuk ⓘ untuk detail dan contoh pesan.</p>
+      <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> {MINISITE_HINT[minisite]}</p>
     </section>
     {carried.length > 0 && <p className={css.carried} role="status">Dari kunjungan sebelumnya sudah terisi: {carried.join(", ")}. Bisa diubah setelah kunjungan dibuat.</p>}
     <p className={css.small} aria-live="polite">{missing.length > 0 ? `Masih perlu: ${missing.join(", ")}.` : "Siap dibuat. Undangan dikirim setelah ini."}</p>
