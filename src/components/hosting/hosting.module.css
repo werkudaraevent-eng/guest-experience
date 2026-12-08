@@ -107,20 +107,15 @@
 .resultTop { display: grid; gap: 2px; }
 .resultTitle { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
 .resultLine { margin: 0; font-size: 14px; color: var(--hr-muted); }
-.stackBar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--hr-surface-soft); }
-.stackBar span { display: block; height: 100%; transition: width 240ms var(--hr-ease); }
-.seg_belum { background: #9AA6B8; } .seg_terkirim { background: #E2A13A; } .seg_dibuka { background: #1B9DB5; } .seg_hadir { background: #2E9F5C; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { display: grid; gap: 4px; justify-items: start; padding: 12px; border: 2px solid transparent; border-radius: var(--hr-r-control); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--hr-fast) var(--hr-ease); }
-.tile[aria-pressed="true"] { border-color: currentColor; }
-.tile:disabled { opacity: .55; cursor: default; }
-.tile strong { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.tileWord { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
-.tileHint { font-size: 12px; line-height: 1.35; font-weight: 500; color: var(--hr-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 2px solid transparent; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: border-color var(--hr-fast) var(--hr-ease); }
+.chip strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { border-color: currentColor; }
+.chip:disabled { opacity: .55; cursor: default; }
 .tile_belum { color: var(--st-belum); background: var(--st-belum-bg); } .tile_terkirim { color: var(--st-terkirim); background: var(--st-terkirim-bg); }
 .tile_dibuka { color: var(--st-dibuka); background: var(--st-dibuka-bg); } .tile_hadir { color: var(--st-hadir); background: var(--st-hadir-bg); }
 .filterNote { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; color: var(--hr-muted); }
-@media (prefers-reduced-motion: reduce) { .stackBar span, .tile { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .chip { transition: none; } }
 
 /* The big action: a button or a link. `.theme` in front so it beats the frame's own link colour. */
 .theme .cta { width: 100%; min-height: 56px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 17px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminStatus, daysFrom, filterKnown, filterVisits, needsAttention, sameCompany, visitFilterCounts, visitsOfGuest } from "./admin";
+import { addDays, adminStatus, countdown, daysFrom, filterKnown, filterVisits, needsAttention, sameCompany, visitFilterCounts, visitsOfGuest } from "./admin";
 import { knownGuests } from "./directory";
 import { PROTOTYPE_TODAY, logged, sampleVisits, sayStamp, stamp, visitFromDraft, type Visit } from "./visit";
 
@@ -99,5 +99,15 @@ describe("riwayat", () => {
   it("has history for the samples that were already sent", () => {
     expect(visit("v1").log.length).toBeGreaterThan(3);
     expect(visit("v2").log).toEqual([]);
+  });
+});
+
+describe("dates for the overview", () => {
+  it("adds days across a month and says how far off a date is", () => {
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(countdown("2026-12-08", "2026-12-08")).toBe("Hari ini");
+    expect(countdown("2026-12-08", "2026-12-09")).toBe("Besok");
+    expect(countdown("2026-12-08", "2026-12-15")).toBe("H-7");
+    expect(countdown("2026-12-08", "2026-12-01")).toBe("Lewat");
   });
 });

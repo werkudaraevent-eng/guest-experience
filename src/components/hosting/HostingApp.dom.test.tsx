@@ -115,7 +115,7 @@ it("shows the result of the invitations on the visit page: a count per state, an
   app();
   fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
   const result = within(screen.getByRole("region", { name: "Hasil undangan" }));
-  expect(result.getByText("Sudah membuka halaman tamu")).toBeTruthy();
+  expect(result.getByRole("button", { name: /1\s*Terkirim/ })).toBeTruthy();
   fireEvent.click(result.getByRole("button", { name: /Dibuka/ }));
   expect(screen.getByText("Menampilkan: Dibuka")).toBeTruthy();
   expect(screen.getByText("Bapak Andi Contoh")).toBeTruthy();

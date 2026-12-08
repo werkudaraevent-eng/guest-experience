@@ -15,6 +15,17 @@ export function daysFrom(today: string, date: string): number {
   return Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
 }
 
+/** The date `count` days after `date`, as "2026-12-08". */
+export function addDays(date: string, count: number): string {
+  return new Date(Date.parse(`${date}T12:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** How far off a visit is, in the words people say: "Hari ini", "Besok", "H-3". */
+export function countdown(today: string, date: string): string {
+  const days = daysFrom(today, date);
+  return days === 0 ? "Hari ini" : days === 1 ? "Besok" : days > 1 ? `H-${days}` : "Lewat";
+}
+
 /**
  * One word for where a visit stands. A finished visit says how many guests came; one without
  * guests is not ready; a visit within a week whose GA has not been told is the one to chase.

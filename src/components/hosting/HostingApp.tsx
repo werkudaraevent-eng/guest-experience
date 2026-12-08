@@ -7,7 +7,7 @@ import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, logged, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, sayTimes, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
+  GUEST_STATES, GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, logged, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, sayTimes, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
 } from "@/lib/hosting/visit";
 import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type SectionId } from "@/lib/hosting/fields";
 import { guestKey, knownGuests } from "@/lib/hosting/directory";
@@ -259,16 +259,13 @@ function ResultCard({ visit, today, canSend, filter, onFilter, onSent }: {
       <h3 className={css.resultTitle}>Hasil undangan</h3>
       <p className={css.resultLine}>{total === 0 ? "Belum ada tamu." : status.word}</p>
     </div>
-    {total > 0 && <>
-      <div className={css.stackBar} aria-hidden>{states.map(state => counts[state] > 0 && <span key={state} className={css[`seg_${state}`]} style={{ width: `${(counts[state] / total) * 100}%` }} />)}</div>
-      <div className={css.tiles}>{states.map(state => {
-        const Icon = GUEST_ICON[state];
-        return <button key={state} type="button" className={`${css.tile} ${css[`tile_${state}`]}`} aria-pressed={filter === state} disabled={counts[state] === 0}
-          onClick={() => onFilter(filter === state ? null : state)}>
-          <strong>{counts[state]}</strong><span className={css.tileWord}><Icon size={14} aria-hidden />{GUEST_WORD[state]}</span><span className={css.tileHint}>{GUEST_HINT[state]}</span>
-        </button>;
-      })}</div>
-    </>}
+    {total > 0 && <div className={css.chips}>{states.map(state => {
+      const Icon = GUEST_ICON[state];
+      return <button key={state} type="button" className={`${css.chip} ${css[`tile_${state}`]}`} aria-pressed={filter === state} disabled={counts[state] === 0}
+        onClick={() => onFilter(filter === state ? null : state)}>
+        <Icon size={14} aria-hidden /><strong>{counts[state]}</strong>{GUEST_WORD[state]}
+      </button>;
+    })}</div>}
     {next && <a className={css.cta} href={waLink(visit, next) ?? undefined} target="_blank" rel="noopener noreferrer" onClick={() => onSent(visit.id, next.id)}>Kirim ke {next.name}</a>}
     {next && <p className={`${css.small} ${css.center}`}>WhatsApp terbuka dengan pesan yang sudah siap. Tiap tamu dikirim sendiri.</p>}
   </section>;
