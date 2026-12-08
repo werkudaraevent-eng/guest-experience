@@ -29,7 +29,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   return <label className={css.field}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
-export function Prototype({ start }: { start: "kosong" | "terisi" }) {
+export function Prototype({ start, csr = false }: { start: "kosong" | "terisi"; csr?: boolean }) {
   const [data, setData] = useState<Data>(start === "terisi" ? filled : seeded);
   const [open, setOpen] = useState<StepId | null>(start === "terisi" ? "terbit" : "dasar");
   const [guest, setGuest] = useState<Guest>({ name: "", phone: "" });
@@ -108,11 +108,11 @@ export function Prototype({ start }: { start: "kosong" | "terisi" }) {
 
       <aside className={css.side} aria-label="Tambahan">
         <h2>Tambahan <small>boleh dilewati</small></h2>
-        {([["beo", ClipboardList, "Lembar persiapan", "Daftar makanan dan kebutuhan untuk penyedia."], ["tv", Tv, "Tayang di layar TV", "Foto acara tampil di TV kantor."], ["donasi", Users, "Donasi", "Kumpulkan donasi dari tamu."]] as const).map(([key, Icon, label, text]) => <label key={key} className={css.extra}>
+        {([["beo", ClipboardList, "Lembar persiapan", "Daftar makanan dan kebutuhan untuk penyedia."], ["tv", Tv, "Tayang di layar TV", "Foto acara tampil di TV kantor."], ...(csr ? [["donasi", Users, "Donasi", "Kumpulkan donasi dari tamu."] as const] : [])] as const).map(([key, Icon, label, text]) => <label key={key} className={css.extra}>
           <Icon size={18} aria-hidden="true" /><span><strong>{label}</strong><small>{text}</small></span>
           <input type="checkbox" role="switch" checked={extras[key]} onChange={() => setExtras({ ...extras, [key]: !extras[key] })} />
         </label>)}
-        <p className={css.note}>Pengaturan teknis lain ada di mode admin.</p>
+        <p className={css.note}>{csr ? "Acara CSR: donasi ada di sini." : "Donasi hanya ada di acara CSR."} Pengaturan teknis lain ada di mode admin.</p>
       </aside>
     </div>
   </div>;
