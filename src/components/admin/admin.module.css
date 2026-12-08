@@ -786,3 +786,26 @@ details.guestCard > summary { cursor: pointer; list-style: revert; }
 .inlineGuestActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .inlineGuestActions a, .inlineGuestActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--color-text); font: inherit; font-size: .875rem; font-weight: 600; text-decoration: none; cursor: pointer; }
 .inlineGuestActions a { border-color: var(--blue); background: var(--blue); color: #fff; }
+
+/* Event steps (8 Dec 2026): the BEO's stepped page, for a whole event. Each step carries its state: done, now, todo, or locked. */
+.stepList { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.stepList .beoStepText { flex: 1 1 auto; }
+.stepList .beoStepText em { color: #5b6476; font-size: .8125rem; font-style: normal; font-weight: 400; }
+.stepList .beoStep[data-state="now"] { border-color: var(--blue); }
+.stepList .beoStep[data-state="locked"] { background: #f6f7f9; }
+.stepList .beoStep[data-state="locked"] > summary { cursor: default; }
+.beoStepNo[data-state="done"] { background: #15803d; }
+.beoStepNo[data-state="todo"], .beoStepNo[data-state="locked"] { background: #8a93a6; }
+.stepChip { flex: none; padding: 2px var(--space-2); border-radius: 999px; background: #eef0f3; color: #4a5060; font-size: .75rem; font-weight: 700; }
+.stepChip[data-state="done"] { background: #dcfce7; color: #15803d; }
+.stepChip[data-state="now"] { background: var(--st-guest-bg); color: var(--blue); }
+@media (max-width: 40rem) { .stepChip { display: none; } }
+.stepActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.stepLinks { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.stepLinks li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: 12px; }
+.stepLinks li > span { flex: 1 1 8rem; font-weight: 700; }
+.stepCheck { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.stepCheck li { display: flex; align-items: center; gap: var(--space-2); }
+.stepCheck li > span { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 2px solid #c4cad6; border-radius: 50%; }
+.stepCheck li[data-ok] > span { border-color: #15803d; background: #dcfce7; color: #15803d; }
+.stepLockedRow { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4); }
