@@ -6,7 +6,9 @@
 .page { max-width: 30rem; margin-inline: auto; padding: 0 0 max(2rem, env(safe-area-inset-bottom)); display: grid; gap: .875rem; align-content: start; }
 .hero { background: var(--hr-brand); color: var(--hr-on-brand); padding: max(2rem, env(safe-area-inset-top)) 1.25rem 1.75rem; border-radius: 0 0 var(--hr-r-panel) var(--hr-r-panel); display: grid; gap: .5rem; }
 .eyebrow { margin: 0; font-size: .8125rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--hr-on-brand-muted); }
-.title { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
+/* The app's global h1/h2 colour and face must not leak in: the title is white on the blue head, the headings the card's own ink. */
+.title { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; color: var(--hr-on-brand); font-family: inherit; }
+.page > .card:only-child .title { color: var(--hr-text); }
 .lead { margin: 0; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
 .card { background: var(--hr-surface); border: 1px solid var(--hr-line); border-radius: var(--hr-r-card); margin-inline: .875rem; padding: 1.125rem; display: grid; gap: .875rem; }
 .hero + .card { margin-top: .125rem; }
@@ -18,7 +20,7 @@
 .facts li { display: grid; grid-template-columns: 1.25rem 1fr; gap: .75rem; align-items: start; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
 .facts svg { color: var(--hr-primary); margin-top: .1rem; }
 .guide { color: var(--hr-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
-.heading { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.heading { margin: 0; font-size: 1.125rem; font-weight: 700; color: var(--hr-text); font-family: inherit; }
 .hint { margin: -.375rem 0 0; color: var(--hr-muted); font-size: .9375rem; line-height: 1.45; }
 .choices { display: grid; gap: .625rem; }
 .choice { min-height: 48px; border-radius: var(--hr-r-control); border: 1.5px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .625rem 1rem; cursor: pointer; transition: background var(--hr-fast) var(--hr-ease), border-color var(--hr-fast) var(--hr-ease); }
