@@ -11,7 +11,7 @@ import { listRsvps } from "@/lib/server/responses";
 import { getBeo } from "@/lib/server/beo";
 import { beoStatusLabels } from "@/lib/beo";
 import { journeyLogo } from "./AdminHomeFrame";
-import { EventMark, eventKinds, eventStage } from "./event-look";
+import { eventKinds, eventStage } from "./event-look";
 import css from "./event-frame.module.css";
 
 /*
@@ -84,7 +84,7 @@ export function EventConsole({ event, current, phase, person, badges, wide = fal
   return <ConsoleShell theme="admin" area="Admin Journey" storageKey="admin-journey" className={admin.shell} logo={journeyLogo} wide={wide}
     person={{ name: person.name, sub: person.role === "super" ? "Super admin" : "Admin" }}
     lean back={{ label: event.event_kind === "panduan" ? "Menu utama" : "Semua acara", href: previewLinks?.home ?? ADMIN_HOME }}
-    context={{ media: <EventMark event={event} size={40} />, title: event.title, sub: `${kind} · ${where.label}` }}
+    context={{ media: journeyLogo, title: event.title, sub: `${kind} · ${where.label}` }}
     groups={navGroups} current={current} pageTitle={only ? event.title : pageLabel}
     searchPlaceholder="Cari halaman acara" footerLinks={footerLinks} footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>
     <header className={css.head}>

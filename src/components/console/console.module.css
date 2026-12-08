@@ -351,9 +351,7 @@ a.block:hover { border-color: var(--tone-fg); }
 .rail .context { justify-content: center; padding: 6px; }
 .rail .contextText { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) { .back .itemIcon { transition: none; } }
-.leanHome { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; border-radius: 10px; color: var(--cs-text); text-decoration: none; }
-.leanHome strong { font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
-.leanHome:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.rail .leanHome strong { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.rail .leanHome { flex: none; }
-.identity[data-lean] { border: 0; background: transparent; padding: 4px 4px 0; }
+.context[data-lean] { padding: 8px 8px 8px 10px; }
+.rail .context[data-lean] { flex-direction: column; padding: 8px 6px; }
+.context[data-lean] .contextMedia { transition: opacity var(--motion-fast, 160ms) ease; }
+.context[data-lean] a.contextMedia:hover { opacity: .8; }
