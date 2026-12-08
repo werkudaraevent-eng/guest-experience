@@ -83,7 +83,7 @@ export function EventConsole({ event, current, phase, person, badges, wide = fal
   ];
   return <ConsoleShell theme="admin" area="Admin Journey" storageKey="admin-journey" className={admin.shell} logo={journeyLogo} wide={wide}
     person={{ name: person.name, sub: person.role === "super" ? "Super admin" : "Admin" }}
-    back={{ label: event.event_kind === "panduan" ? "Menu utama" : "Semua acara", href: previewLinks?.home ?? ADMIN_HOME }}
+    lean back={{ label: event.event_kind === "panduan" ? "Menu utama" : "Semua acara", href: previewLinks?.home ?? ADMIN_HOME }}
     context={{ media: <EventMark event={event} size={40} />, title: event.title, sub: `${kind} · ${where.label}` }}
     groups={navGroups} current={current} pageTitle={only ? event.title : pageLabel}
     searchPlaceholder="Cari halaman acara" footerLinks={footerLinks} footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>

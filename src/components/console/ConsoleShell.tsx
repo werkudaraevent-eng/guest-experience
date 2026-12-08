@@ -23,6 +23,11 @@ export type ConsoleShellProps = {
    * "Semua acara" in an event's. The menu then holds only the pages of what is open.
    */
   back?: ConsoleLink;
+  /**
+   * A slim head (8 Dec 2026, an event's pages): only the logo, which is the way back (to `back`),
+   * then what is open. No name card, no search button (Ctrl/⌘+K still opens it) and no separate way-back row.
+   */
+  lean?: boolean;
   /** What the menu belongs to, as a card under the way back (an event's photo, name and stage). */
   context?: ConsoleContext;
   /** The key of the menu item to mark as this page. */
@@ -59,10 +64,12 @@ type SideProps = ConsoleShellProps & {
   onClose?: () => void;
 };
 
-function Identity({ area, person, logo, rail, variant, onCollapse, onClose }: SideProps) {
-  return <div className={css.identity}>
-    <span className={css.logo} aria-hidden="true">{logo ?? "W"}</span>
-    <span className={css.identityText}><strong>{area}</strong>{person && <small>{[person.name, person.sub].filter(Boolean).join(" · ")}</small>}</span>
+function Identity({ area, person, logo, rail, variant, onCollapse, onClose, lean, back }: SideProps) {
+  const mark = <span className={css.logo} aria-hidden="true">{logo ?? "W"}</span>;
+  return <div className={css.identity} data-lean={lean && back ? "" : undefined}>
+    {lean && back
+      ? <Link href={back.href} className={css.leanHome} aria-label={back.label} title={back.label} onClick={variant === "drawer" ? onClose : undefined}>{mark}<strong>Werkudara</strong></Link>
+      : <>{mark}<span className={css.identityText}><strong>{area}</strong>{person && <small>{[person.name, person.sub].filter(Boolean).join(" · ")}</small>}</span></>}
     {variant === "column" && onCollapse && <button type="button" className={css.iconButton} onClick={onCollapse}
       aria-label={rail ? "Lebarkan menu" : "Ciutkan menu"} title={rail ? "Lebarkan menu" : "Ciutkan menu"}>
       {rail ? <ChevronsRight size={18} aria-hidden="true" /> : <ChevronsLeft size={18} aria-hidden="true" />}
@@ -77,10 +84,10 @@ function Side(props: SideProps) {
   const id = useId();
   return <div className={`${css.side} ${rail ? css.rail : ""}`}>
     <Identity {...props} />
-    <button type="button" className={css.search} onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title={rail ? searchPlaceholder : undefined}>
+    {!props.lean && <button type="button" className={css.search} onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title={rail ? searchPlaceholder : undefined}>
       <Search size={18} aria-hidden="true" /><span className={css.searchText}>{searchPlaceholder}</span><kbd className={css.kbd} aria-hidden="true">Ctrl K</kbd>
-    </button>
-    {props.back && <Link href={props.back.href} className={`${css.item} ${css.back}`} title={rail ? props.back.label : undefined}
+    </button>}
+    {props.back && !props.lean && <Link href={props.back.href} className={`${css.item} ${css.back}`} title={rail ? props.back.label : undefined}
       onClick={variant === "drawer" ? props.onClose : undefined}>
       <span className={css.itemIcon} aria-hidden="true">{props.back.icon ?? <ArrowLeft size={18} />}</span><span className={css.itemLabel}>{props.back.label}</span>
     </Link>}

@@ -34,6 +34,15 @@ describe("ConsoleShell", () => {
     expect(screen.getByRole("main").textContent).toBe("Isi");
   });
 
+  it("lean: the logo is the way back, with no name card, search button or separate back row", () => {
+    shell({ lean: true, back: { label: "Semua acara", href: "/admin" }, context: { title: "Kunjungan Vortex", sub: "Akan datang" } });
+    expect(screen.getAllByRole("link", { name: "Semua acara" }).every(link => link.getAttribute("href") === "/admin")).toBe(true);
+    expect(screen.getAllByText("Werkudara").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Dewi Lestari · HR")).toBeNull();
+    expect(screen.queryByText("Ctrl K")).toBeNull();
+    expect(screen.getAllByText("Kunjungan Vortex").length).toBeGreaterThan(0);
+  });
+
   it("folds a group and opens it again", () => {
     shell();
     const head = screen.getByRole("button", { name: "Jadwal" });
