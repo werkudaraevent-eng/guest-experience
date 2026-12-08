@@ -20,6 +20,8 @@ import { databaseError } from "../http";
 import { isR2Configured, presignDownload, presignUpload, readObject, removeObjects, uploadedStart, verifyUpload } from "../r2";
 import { createPrivilegedClient, createPublicClient } from "../supabase/admin";
 import { readVisits } from "./tv-visits";
+import { hostingWelcomes } from "../hosting/tv-welcome";
+import { visitsOfDay } from "../hosting/visits";
 import type { TvVisit } from "@/lib/pra-wam/tv-visits";
 import type { WamLook } from "@/lib/pra-wam/theme";
 import { listRooms } from "./appraisal";
@@ -102,11 +104,19 @@ async function readTakeover(): Promise<{ ready: boolean; takeover: TvTakeover | 
 }
 
 /**
- * Today's office visits for the "sambutan" template: published Kunjungan Kantor whose day (WIB) is
- * today. Read as a guest would read them (the public client: published only), and only what the
+ * Today's office visits for the "sambutan" template: the committee's own visits from Hosting that are
+ * on now (welcome, then thanks: server/hosting/tv-welcome.ts), then published Kunjungan Kantor whose day (WIB) is
+ * today. Those are read as a guest would read them (the public client: published only), and only what the
  * visit's own public page opens with: its name, greeting, cover photo, hours and place.
  */
-async function boardWelcomes(date: string): Promise<TvWelcome[]> {
+async function boardWelcomes(now: Date): Promise<TvWelcome[]> {
+  const date = wibDate(now.toISOString());
+  // The office's own visits first (Hosting, 8 Dec 2026: the committee's phone app), then the published Kunjungan Kantor pages.
+  const hosted = hostingWelcomes(await visitsOfDay(date), now);
+  const published = await publishedWelcomes(date);
+  return [...hosted, ...published].slice(0, TV_WELCOMES_MOST);
+}
+async function publishedWelcomes(date: string): Promise<TvWelcome[]> {
   try {
     const { data, error } = await createPublicClient().from("event_documents").select("document").eq("status", "published").eq("document->>event_kind", "kunjungan").limit(300);
     if (error) return [];
@@ -221,7 +231,7 @@ export async function tvAdmin(): Promise<TvAdmin> {
     databaseError(error);
   }
   const [slides, { settings, lookReady }, items, taking] = await Promise.all([readSlides(), readSettingsState(), readItems(), readTakeover()]);
-  const welcomes = items?.some(item => item.kind === "sambutan") ? await boardWelcomes(wibDate(now)) : [];
+  const welcomes = items?.some(item => item.kind === "sambutan") ? await boardWelcomes(new Date(now)) : [];
   // What each TV last showed: a column of the playlist's migration, so asked for only once that has run.
   const shown = new Map<string, string | null>();
   if (items) {
@@ -906,7 +916,7 @@ async function content(now: Date): Promise<Content> {
   if (kept && kept.content.date === date && now.getTime() - kept.at < FRESH_MS) return kept.content;
   const [days, slides, settings, look, { countdown, timeline }, items, { takeover }, fromMeeting] = await Promise.all([weekDays(weekOf(date)), readSlides(), readSettings(), readWamLook(), boardTimeline(date), readItems(), readTakeover(), meetingSlides()]);
   // The visits are read only when the playlist has their template (shown, or taking the TVs over).
-  const welcomes = items?.some(item => item.kind === "sambutan" && (item.active || item.id === takeover?.itemId)) ? await boardWelcomes(date) : [];
+  const welcomes = items?.some(item => item.kind === "sambutan" && (item.active || item.id === takeover?.itemId)) ? await boardWelcomes(now) : [];
   // The announcements are read only when the playlist has their template.
   const notes = items?.some(item => item.kind === "pengumuman" && (item.active || item.id === takeover?.itemId)) ? await boardNotes(now) : [];
   // The meeting photos are read only when the playlist has their template.

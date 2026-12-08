@@ -624,7 +624,11 @@ export type TvNote = { id: string; title: string; body: string; at: string };
  * (its name, greeting, cover photo, hours and place), or typed in Admin TV (a name and a greeting).
  * The board is open to anyone who knows its address, so nothing else of the visit is here.
  */
-export type TvWelcome = { id: string; name: string; greeting: string; note: string; hours: string; place: string; image: string };
+export type TvWelcome = {
+  id: string; name: string; greeting: string; note: string; hours: string; place: string; image: string;
+  /** A Hosting visit's own design (8 Dec 2026), when the committee picked one: it wins over the playlist row's. */
+  design?: TvWelcomeDesign;
+};
 /*
  * How a welcome is drawn (migration 202611100009; "werkudara" before it and by default):
  * "werkudara" is the office's own welcome sign (the blue one with the logo and WELCOME, from
@@ -653,7 +657,7 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     if (item.kind === "teks") return [{ key, kind: "teks", title: item.title, body: item.body, seconds: item.seconds }];
     // One slide per visit on today; none today, and the row is passed over.
     const own = signSettings(item);
-    if (item.kind === "sambutan") return (feed.welcomes ?? []).map(welcome => ({ key: `${key}-${welcome.id}`, kind: "sambutan" as const, welcome, design: welcomeDesign(item.design), seconds: item.seconds, ...own }));
+    if (item.kind === "sambutan") return (feed.welcomes ?? []).map(welcome => ({ key: `${key}-${welcome.id}`, kind: "sambutan" as const, welcome, design: welcome.design ?? welcomeDesign(item.design), seconds: item.seconds, ...own }));
     if (item.kind === "tamu") return item.title ? [{ key, kind: "sambutan", seconds: item.seconds, design: welcomeDesign(item.design), ...own, welcome: { id: item.id, name: item.title, greeting: TV_WELCOME_GREETING, note: item.body, hours: "", place: "", image: "" } }] : [];
     if (item.kind === "ultah") return item.title ? [{ key, kind: "ultah", seconds: item.seconds, birthday: { name: item.title, call: item.call?.trim() || item.title, ...birthdayDate(item.date), wish: item.body || TV_BIRTHDAY_WISH, photo: item.src ?? "", cut: !!item.src && item.cut === true } }] : [];
     // One picture per meeting photo; none, and the row is passed over.

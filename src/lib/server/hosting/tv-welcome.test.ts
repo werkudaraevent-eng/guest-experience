@@ -1,0 +1,48 @@
+import { describe, expect, it, vi } from "vitest";
+import { sampleVisits, type Visit } from "@/lib/hosting/visit";
+
+vi.mock("server-only", () => ({}));
+const { hostingWelcomes } = await import("./tv-welcome");
+
+/* Hosting's visits on the lobby TV: welcomed from 30 minutes before, thanked for the hour after. */
+const at = (hhmm: string, day = "2026-12-10") => new Date(`${day}T${hhmm}:00+07:00`);
+const base = (): Visit => ({ ...sampleVisits()[0], date: "2026-12-10", time: "10:00", endTime: "12:00", mode: "orang", company: "PT Maju Bersama", tv: undefined });
+
+describe("a visit on the lobby TV", () => {
+  it("is welcomed from 30 minutes before its start to its end", () => {
+    const visit = base();
+    expect(hostingWelcomes([visit], at("09:29"))).toEqual([]);
+    const [welcome] = hostingWelcomes([visit], at("09:30"));
+    expect(welcome).toMatchObject({ id: `hosting-${visit.id}`, greeting: "Selamat datang di Werkudara", hours: "10.00 - 12.00 WIB", place: "Kantor Werkudara", note: "PT Maju Bersama" });
+    expect(hostingWelcomes([visit], at("12:00"))).toHaveLength(1);
+  });
+  it("is thanked for the hour after its end, with the words typed for it", () => {
+    const visit = { ...base(), tv: { thanks: "Sampai jumpa lagi." } };
+    const [thanks] = hostingWelcomes([visit], at("12:01"));
+    expect(thanks).toMatchObject({ id: `hosting-${visit.id}-terima-kasih`, greeting: "Terima kasih atas kunjungan Anda", note: "Sampai jumpa lagi.", hours: "", place: "" });
+    expect(hostingWelcomes([visit], at("13:00"))).toHaveLength(1);
+    expect(hostingWelcomes([visit], at("13:01"))).toEqual([]);
+  });
+  it("runs two hours when no end time is given, and only on its own day (WIB)", () => {
+    const visit = { ...base(), endTime: "" };
+    expect(hostingWelcomes([visit], at("12:00"))[0].hours).toBe("10.00 WIB");
+    expect(hostingWelcomes([visit], at("12:01"))[0].id).toMatch(/terima-kasih$/);
+    expect(hostingWelcomes([visit], at("10:30", "2026-12-11"))).toEqual([]);
+    // 02:00 UTC on the 10th is 09:00 WIB: still before the window, not a day earlier or later.
+    expect(hostingWelcomes([visit], new Date("2026-12-10T02:45:00Z"))).toHaveLength(1);
+  });
+  it("uses its own name, line, design and photo, and shows nothing else of the visit", () => {
+    const visit = { ...base(), purpose: "Rahasia", tv: { name: "Tim PT Maju", note: "Selamat bergabung", design: "foto" as const, photo: "/foto/kantor.jpg" } };
+    const [welcome] = hostingWelcomes([visit], at("10:00"));
+    expect(welcome).toMatchObject({ name: "Tim PT Maju", note: "Selamat bergabung", design: "foto", image: "/foto/kantor.jpg" });
+    const text = JSON.stringify(welcome);
+    for (const secret of ["Rahasia", "0812", visit.guests[0].phone]) expect(text).not.toContain(secret);
+    // No design picked: the playlist row's own design stays.
+    expect("design" in hostingWelcomes([base()], at("10:00"))[0]).toBe(false);
+  });
+  it("lists the earliest visit first", () => {
+    const later = { ...base(), id: "later", time: "10:30", endTime: "11:30" };
+    const earlier = { ...base(), id: "earlier", time: "10:00", endTime: "11:00" };
+    expect(hostingWelcomes([later, earlier], at("10:10")).map(item => item.id)).toEqual(["hosting-earlier", "hosting-later"]);
+  });
+});

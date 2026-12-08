@@ -48,6 +48,17 @@ async function rowOf(id: string): Promise<VisitRow> {
   if (!row || row.status !== "aktif") throw new ServiceError(404, "Kunjungan tidak ditemukan. Muat ulang halaman.");
   return row;
 }
+/**
+ * Today's visits for the lobby TV, whole (not redacted): the TV module takes only what the screen shows.
+ * Before the migration, or on any fault, none: the TV never fails because of Hosting.
+ */
+export async function visitsOfDay(date: string): Promise<Visit[]> {
+  try {
+    const { data, error } = await db().from("hosting_visits").select(VISIT_COLUMNS).eq("status", "aktif").eq("visit_date", date).order("start_time").limit(50);
+    if (error || !data?.length) return [];
+    return await assemble(data as unknown as VisitRow[], { id: "", name: "", manager: true });
+  } catch { return []; }
+}
 export async function getVisit(viewer: Viewer, id: string): Promise<Visit> {
   return (await assemble([await rowOf(id)], viewer))[0];
 }
