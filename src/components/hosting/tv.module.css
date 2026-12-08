@@ -1,0 +1,13 @@
+/* The lobby TV's screens in small, in the phone app and in Journey Admin. */
+.host { position: relative; width: 100%; aspect-ratio: 16 / 9; container-type: size; overflow: hidden; border-radius: 10px; background: #0b1220; box-shadow: 0 0 0 1px rgba(15, 25, 50, .14); }
+.host > section { position: absolute; inset: 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.pair figure { margin: 0; display: grid; gap: 6px; }
+.pair figcaption { font-size: 12px; font-weight: 700; color: var(--hr-muted, var(--cs-muted)); }
+
+/* The thank-you screen, in the units of the box it sits in (1cqmin = 1% of its shorter side). */
+.thanks { --u: 1cqmin; display: grid; place-content: center; justify-items: center; gap: calc(2.2 * var(--u)); padding: calc(6 * var(--u)); text-align: center; background: #003797; color: #fff; }
+.mark { width: calc(13 * var(--u)); height: calc(13 * var(--u)); background: url("/panduan-ke-werkudara/assets/logo.webp") center / contain no-repeat; filter: brightness(0) invert(1); }
+.thanks h1 { margin: 0; font: 400 calc(15 * var(--u)) / 1.05 Georgia, "Times New Roman", serif; letter-spacing: .01em; }
+.thanksName { margin: 0; font-size: calc(7 * var(--u)); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.thanksLine { margin: 0; max-width: 80%; font-size: calc(4.2 * var(--u)); line-height: 1.35; color: #cfe6fb; overflow-wrap: anywhere; }

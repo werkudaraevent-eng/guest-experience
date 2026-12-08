@@ -46,7 +46,7 @@ it("opens a visit with all its detail, empty fields as a dash, its guests, and i
   expect(sheet.getByText("Bapak Andi Contoh")).toBeTruthy();
   expect(sheet.getAllByText("Dibuka").length).toBeGreaterThan(0);
   expect(sheet.getAllByText("-").length).toBeGreaterThan(3); // what was not filled in
-  const items = sheet.getAllByRole("listitem").filter(item => item.querySelector("time"));
+  const items = sheet.getAllByRole("row").filter(item => item.querySelector("time"));
   expect(items[0].textContent).toContain("membuka undangan"); // newest first
   expect(items[items.length - 1].textContent).toContain("Kunjungan dibuat oleh Dita Contoh");
   fireEvent.keyDown(window, { key: "Escape" });

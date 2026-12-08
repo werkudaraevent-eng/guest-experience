@@ -130,3 +130,4 @@
 .warn { margin: 0; padding: 12px 14px; border-radius: var(--hr-r-control); background: var(--hr-warning-soft); color: var(--hr-text); font-size: 14px; line-height: 1.5; }
 .theme .ctaQuiet { min-height: 52px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--hr-primary-soft); color: var(--hr-primary); font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; }
 .theme .ctaQuiet:hover { background: var(--hr-ring); }
+.tvCard { padding: 12px 14px 4px; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, adminStatus, countdown, daysFrom, filterKnown, filterVisits, needsAttention, sameCompany, visitFilterCounts, visitsOfGuest } from "./admin";
+import { addDays, addMonths, adminStatus, monthGrid, monthLabel, countdown, daysFrom, filterKnown, filterVisits, needsAttention, sameCompany, visitFilterCounts, visitsOfGuest } from "./admin";
 import { knownGuests } from "./directory";
 import { PROTOTYPE_TODAY, logged, sampleVisits, sayStamp, stamp, visitFromDraft, type Visit } from "./visit";
 
@@ -109,5 +109,21 @@ describe("dates for the overview", () => {
     expect(countdown("2026-12-08", "2026-12-09")).toBe("Besok");
     expect(countdown("2026-12-08", "2026-12-15")).toBe("H-7");
     expect(countdown("2026-12-08", "2026-12-01")).toBe("Lewat");
+  });
+});
+
+describe("the month calendar", () => {
+  it("draws whole weeks, Monday first, with the month's days inside", () => {
+    const weeks = monthGrid("2026-12"); // 1 Dec 2026 is a Tuesday; 31 Dec a Thursday
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0][0]).toBe("2026-11-30");
+    expect(weeks[0][1]).toBe("2026-12-01");
+    expect(weeks[4][6]).toBe("2027-01-03");
+    expect(weeks.flat().filter(date => date.startsWith("2026-12"))).toHaveLength(31);
+  });
+  it("moves across a year end and names the month", () => {
+    expect(addMonths("2026-12", 1)).toBe("2027-01");
+    expect(addMonths("2027-01", -2)).toBe("2026-11");
+    expect(monthLabel("2026-12")).toBe("Desember 2026");
   });
 });

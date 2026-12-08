@@ -148,7 +148,7 @@ it("a company visit says Perusahaan where a person visit says Tamu", () => {
   app();
   fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
   expect(screen.getByText("Perusahaan (1)")).toBeTruthy();
-  expect(screen.getByText("Dinas Pariwisata Contoh")).toBeTruthy();
+  expect(screen.getAllByText("Dinas Pariwisata Contoh").length).toBeGreaterThan(0); // the guest row, and the name on the TV preview
   expect(screen.getByText("Ibu Rina Contoh · 6 orang · 0812 0000 0004")).toBeTruthy();
   expect(screen.getByText("Tambah perusahaan")).toBeTruthy();
 });
@@ -316,8 +316,25 @@ it("recognises a returning guest while the name is typed, and does not ask for w
   fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-22" } });
   fireEvent.click(sheet.getByRole("button", { name: "Buat" }));
   fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
-  expect(screen.getByText("Bank Contoh")).toBeTruthy(); // the company, already there
+  expect(screen.getAllByText("Bank Contoh").length).toBeGreaterThan(0); // the company, already there (and under the name on the TV preview)
   expect(screen.getByText("Tidak")).toBeTruthy(); // not the first visit
   const detail = within(screen.getByRole("region", { name: /Detail untuk tim GA/ }));
   expect(detail.getByText("Lengkap", { exact: false })).toBeTruthy();
+});
+
+it("shows the lobby TV's welcome and thank-you for a visit, and lets its maker change them", () => {
+  app();
+  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  const tv = within(screen.getByRole("region", { name: "Layar TV di lobi" }));
+  expect(tv.getByRole("img", { name: /Sambutan untuk Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya/ })).toBeTruthy();
+  expect(tv.getByRole("img", { name: /Terima kasih untuk/ })).toBeTruthy();
+  fireEvent.click(tv.getByRole("button", { name: /Ubah layar TV/ }));
+  const sheet = within(screen.getByRole("dialog", { name: "Layar TV" }));
+  fireEvent.change(sheet.getByLabelText("Nama di layar"), { target: { value: "Keluarga PT Maju" } });
+  fireEvent.click(sheet.getByRole("button", { name: "Terima kasih" }));
+  fireEvent.change(sheet.getByLabelText("Ucapan terima kasih"), { target: { value: "Sampai ketemu lagi!" } });
+  expect(sheet.getByRole("img", { name: /Terima kasih untuk Keluarga PT Maju/ })).toBeTruthy();
+  fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+  expect(screen.getAllByText("Layar TV disimpan.").length).toBeGreaterThan(0);
+  expect(within(screen.getByRole("region", { name: "Layar TV di lobi" })).getByRole("img", { name: /Sambutan untuk Keluarga PT Maju/ })).toBeTruthy();
 });

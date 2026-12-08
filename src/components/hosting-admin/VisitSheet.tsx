@@ -1,6 +1,7 @@
 "use client";
 
 import { Copy, Download, MessageCircle } from "lucide-react";
+import { Fragment } from "react";
 import { ConsoleButton, ConsoleButtonLink, Pill, type ConsoleTone } from "@/components/console";
 import { Sheet } from "@/components/admin/shared/Sheet";
 import { adminStatus } from "@/lib/hosting/admin";
@@ -8,7 +9,8 @@ import { BEO_HINT, BEO_WORD, beoFileName, beoText, type BeoKind } from "@/lib/ho
 import { guestKey } from "@/lib/hosting/directory";
 import { copyText, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
-import { GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
+import { GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, type GuestState, type Visit } from "@/lib/hosting/visit";
+import { TvPair } from "@/components/hosting/TvSlides";
 import css from "./hosting-admin.module.css";
 import { hostingAdminHref } from "./sections";
 
@@ -16,9 +18,12 @@ import { hostingAdminHref } from "./sections";
 export const GUEST_TONE: Record<GuestState, ConsoleTone> = { belum: "neutral", terkirim: "blue", dibuka: "brass", hadir: "ok" };
 const dash = (text: string | undefined | null) => text?.trim() || "";
 
+/** One row of a grid: the label in a shaded cell, the value beside it ("-" when empty), every cell ruled like a sheet. */
 function Fact({ label, value }: { label: string; value: string }) {
-  return <><dt>{label}</dt><dd data-empty={value ? undefined : ""}>{value || "-"}</dd></>;
+  return <tr><th scope="row">{label}</th><td data-empty={value ? undefined : ""}>{value || "-"}</td></tr>;
 }
+/** A shaded band across the grid that names the group of rows under it. */
+const Band = ({ children }: { children: string }) => <tr className={css.band}><th colSpan={2} scope="colgroup">{children}</th></tr>;
 
 /**
  * One visit with everything about it (8 Dec 2026): the event, every guest and where their
@@ -40,6 +45,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
     else onSay("Pesan tidak bisa disalin otomatis. Blok dan salin teksnya.", true);
   };
   const log = [...visit.log].reverse();
+  const tv = tvOf(visit);
 
   return <Sheet title={visit.title} onClose={onClose}>
     <div className={css.pills}>
@@ -49,7 +55,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
 
     <section className={css.sheetBlock} aria-labelledby="kunjungan-acara">
       <h3 id="kunjungan-acara" className={css.blockTitle}>Acara</h3>
-      <dl className={css.facts}>
+      <table className={css.grid}><tbody>
         <Fact label="Tanggal" value={sayDay(visit.date)} />
         <Fact label="Waktu" value={sayTimes(visit.time, visit.endTime)} />
         <Fact label="Tempat" value={visit.place} />
@@ -60,28 +66,42 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
         <Fact label="Makanan" value={`${MEAL_WORD[visit.meal]}${visit.mealNote ? `, ${visit.mealNote}` : ""}`} />
         <Fact label="Pendamping" value={dash(visit.companions)} />
         <Fact label="Kunjungan pertama" value={visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Bukan" : ""} />
-      </dl>
+      </tbody></table>
     </section>
 
     <section className={css.sheetBlock} aria-labelledby="kunjungan-tamu">
       <h3 id="kunjungan-tamu" className={css.blockTitle}>{visit.mode === "perusahaan" ? "Perusahaan" : "Tamu"} ({visit.guests.length})</h3>
       {visit.guests.length === 0 ? <p className={css.small}>Belum ada tamu.</p>
-        : <ul className={css.people}>{visit.guests.map(guest => <li key={guest.id} className={css.person}>
-          <span>
-            <a href={hostingAdminHref("tamu", `&tamu=${encodeURIComponent(guestKey(visit.mode, guest.phone, guest.name))}`)}><strong>{guest.name}</strong></a>
-            <span className={css.muted}>{[guest.position, guest.contact ? `Kontak ${guest.contact}` : "", guest.people ? `${guest.people} orang` : "", guest.phone].filter(Boolean).join(" · ")}</span>
-          </span>
-          <Pill tone={GUEST_TONE[guest.state]}>{GUEST_WORD[guest.state]}</Pill>
-        </li>)}</ul>}
+        : <div className={css.gridWrap}><table className={css.grid}>
+          <thead><tr><th scope="col">{visit.mode === "perusahaan" ? "Perusahaan" : "Nama"}</th><th scope="col">{visit.mode === "perusahaan" ? "Kontak" : "Jabatan"}</th><th scope="col">Nomor WhatsApp</th><th scope="col">Status</th></tr></thead>
+          <tbody>{visit.guests.map(guest => <tr key={guest.id}>
+            <td><a href={hostingAdminHref("tamu", `&tamu=${encodeURIComponent(guestKey(visit.mode, guest.phone, guest.name))}`)}><strong>{guest.name}</strong></a>{guest.people ? <span className={css.muted}> · {guest.people} orang</span> : null}</td>
+            <td data-empty={(visit.mode === "perusahaan" ? guest.contact : guest.position) ? undefined : ""}>{(visit.mode === "perusahaan" ? guest.contact : guest.position) || "-"}</td>
+            <td className={css.num}>{guest.phone}</td>
+            <td><Pill tone={GUEST_TONE[guest.state]}>{GUEST_WORD[guest.state]}</Pill></td>
+          </tr>)}</tbody>
+        </table></div>}
       <p className={css.small}>{MODE_NOUN[visit.mode]} dicocokkan dengan kunjungan sebelumnya lewat nomor WhatsApp, jadi datanya tidak perlu diketik ulang.</p>
     </section>
 
     <section className={css.sheetBlock} aria-labelledby="kunjungan-detail">
       <h3 id="kunjungan-detail" className={css.blockTitle}>Detail kunjungan</h3>
-      {SECTIONS.map(section => <div key={section.id} className={css.sheetBlock}>
-        <p className={css.subTitle}>{section.title}</p>
-        <dl className={css.facts}>{section.fields.map(field => <Fact key={field.key} label={field.label} value={dash(visit.details[field.key])} />)}</dl>
-      </div>)}
+      <table className={css.grid}><tbody>{SECTIONS.map(section => <Fragment key={section.id}>
+        <Band>{section.title}</Band>
+        {section.fields.map(field => <Fact key={field.key} label={field.label} value={dash(visit.details[field.key])} />)}
+      </Fragment>)}</tbody></table>
+    </section>
+
+    <section className={css.sheetBlock} aria-labelledby="kunjungan-tv">
+      <h3 id="kunjungan-tv" className={css.blockTitle}>Layar TV di lobi</h3>
+      <TvPair visit={visit} />
+      <table className={css.grid}><tbody>
+        <Fact label="Desain sambutan" value={TV_DESIGN_WORD[tv.design]} />
+        <Fact label="Nama di layar" value={tv.name} />
+        <Fact label="Baris di bawah nama" value={tv.note} />
+        <Fact label="Ucapan terima kasih" value={tv.thanks} />
+      </tbody></table>
+      <p className={css.small}>Dibuat otomatis dari kunjungan; pembuatnya bisa mengubahnya di aplikasi Hosting.</p>
     </section>
 
     <section className={css.sheetBlock} aria-labelledby="kunjungan-ga">
@@ -107,7 +127,10 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
     <section className={css.sheetBlock} aria-labelledby="kunjungan-riwayat">
       <h3 id="kunjungan-riwayat" className={css.blockTitle}>Riwayat</h3>
       {log.length === 0 ? <p className={css.small}>Belum ada catatan.</p>
-        : <ol className={css.timeline}>{log.map((entry, index) => <li key={`${entry.at}-${index}`}><time dateTime={entry.at}>{sayStamp(entry.at)}</time><span>{entry.text}</span></li>)}</ol>}
+        : <div className={css.gridWrap}><table className={css.grid}>
+          <thead><tr><th scope="col">Waktu</th><th scope="col">Kejadian</th></tr></thead>
+          <tbody>{log.map((entry, index) => <tr key={`${entry.at}-${index}`}><td className={css.num}><time dateTime={entry.at}>{sayStamp(entry.at)}</time></td><td>{entry.text}</td></tr>)}</tbody>
+        </table></div>}
     </section>
   </Sheet>;
 }

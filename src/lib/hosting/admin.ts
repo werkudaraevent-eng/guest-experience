@@ -20,6 +20,30 @@ export function addDays(date: string, count: number): string {
   return new Date(Date.parse(`${date}T12:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 }
 
+const MONTH_NAME = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+/** "2026-12" → "Desember 2026". */
+export function monthLabel(month: string): string {
+  const [year, number] = month.split("-").map(Number);
+  return `${MONTH_NAME[(number || 1) - 1]} ${year}`;
+}
+
+/** The month `count` months after `month` ("2026-12"), across a year end. */
+export function addMonths(month: string, count: number): string {
+  const [year, number] = month.split("-").map(Number);
+  const at = year * 12 + (number - 1) + count;
+  return `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}`;
+}
+
+/** The weeks a calendar draws for a month ("2026-12"): Monday first, whole weeks, so it starts and ends outside the month where it must. */
+export function monthGrid(month: string): string[][] {
+  const first = `${month}-01`;
+  const lead = (new Date(`${first}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const days = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+  const weeks = Math.ceil((lead + days) / 7);
+  return Array.from({ length: weeks }, (_, week) => Array.from({ length: 7 }, (_, day) => addDays(first, week * 7 + day - lead)));
+}
+
 /** How far off a visit is, in the words people say: "Hari ini", "Besok", "H-3". */
 export function countdown(today: string, date: string): string {
   const days = daysFrom(today, date);

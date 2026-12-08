@@ -6,7 +6,7 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, TV_DESIGN_WORD, tvOf, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
@@ -14,6 +14,7 @@ import { copyText } from "@/lib/hosting/download";
 import { MinisiteDetailBody, MinisitePicker, type PreviewEvent } from "./MinisitePicker";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
+import { TV_SCREEN_WORD, TvSlideFrame, type TvScreen } from "./TvSlides";
 
 /*
  * Hosting's sheets (8 Dec 2026): a new visit (the event and the guests on one screen, then the
@@ -247,5 +248,31 @@ export function GaSheet({ visit, gaGroup, onSent, onClose, onSay }: { visit: Vis
     <a className={css.cta} href={main.href} target="_blank" rel="noopener noreferrer" onClick={() => { onSent(); go(gaMessage(visit), "Info hosting dibuka di WhatsApp.")(); }}>
       <MessageCircle size={20} aria-hidden />{group ? (visit.gaSent ? "Buka grup GA lagi" : "Kirim ke grup GA") : visit.gaSent ? "Kirim ulang ke GA" : "Kirim ke GA lewat WhatsApp"}</a>
     <a className={css.ctaQuiet} href={heads.href} target="_blank" rel="noopener noreferrer" onClick={go(arrivalMessage(visit), "Kabar tamu dibuka di WhatsApp.")}>Kabari GA: tamu 10 menit lagi sampai</a>
+  </Sheet>;
+}
+
+/**
+ * The lobby TV for one visit: the welcome while the guests are in, the thank-you after. Each part
+ * left empty is made automatically from the visit; the preview is the TV's own slide, live.
+ */
+export function TvSheet({ visit, onSave, onClose }: { visit: Visit; onSave(tv: Partial<TvSetting>): void; onClose(): void }) {
+  const [screen, setScreen] = useState<TvScreen>("sambutan");
+  const [own, setOwn] = useState<Partial<TvSetting>>(visit.tv ?? {});
+  const auto = tvOf({ ...visit, tv: undefined });
+  const live = tvOf({ ...visit, tv: own });
+  const set = (patch: Partial<TvSetting>) => setOwn(current => ({ ...current, ...patch }));
+  const clean = (): Partial<TvSetting> => ({ design: own.design, name: own.name?.trim() || undefined, note: own.note?.trim() || undefined, thanks: own.thanks?.trim() || undefined });
+  return <Sheet title="Layar TV" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave(clean())}>Simpan</Bar>}>
+    <Segmented<TvScreen> label="Layar" value={screen} onChange={setScreen} options={(Object.keys(TV_SCREEN_WORD) as TvScreen[]).map(value => ({ value, label: TV_SCREEN_WORD[value] }))} />
+    <TvSlideFrame visit={visit} screen={screen} tv={live} />
+    <p className={css.small}>{screen === "sambutan" ? "Tampil di TV lobi saat tamu datang." : "Tampil di TV lobi setelah kunjungan selesai."} Yang dikosongkan diisi otomatis dari kunjungan.</p>
+    {screen === "sambutan" ? <>
+      <Segmented<TvDesign> label="Desain sambutan" value={live.design} onChange={design => set({ design })} options={(Object.keys(TV_DESIGN_WORD) as TvDesign[]).map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />
+      <label className={fields.field}><span>Nama di layar</span>
+        <input type="text" value={own.name ?? ""} maxLength={80} placeholder={auto.name} onChange={event => set({ name: event.target.value })} /></label>
+      <label className={fields.field}><span>Baris di bawah nama</span>
+        <input type="text" value={own.note ?? ""} maxLength={80} placeholder={auto.note || "Mis. nama perusahaan"} onChange={event => set({ note: event.target.value })} /></label>
+    </> : <label className={css.textarea}><span>Ucapan terima kasih</span>
+      <textarea value={own.thanks ?? ""} maxLength={160} placeholder={auto.thanks} onChange={event => set({ thanks: event.target.value })} /></label>}
   </Sheet>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Camera, CircleUserRound, Coffee, DoorOpen, ExternalLink, Globe, HandHeart, Handshake, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, UserRound, UserRoundPlus, Users, Utensils } from "lucide-react";
+import { Building2, CalendarDays, Camera, CircleUserRound, Coffee, DoorOpen, ExternalLink, Globe, HandHeart, Handshake, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, Tv, UserRound, UserRoundPlus, Users, Utensils } from "lucide-react";
 import { Ask, Detail, Empty, Group, LargeHead, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
@@ -13,14 +13,15 @@ import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type SectionId } from "@/lib
 import { guestKey, knownGuests } from "@/lib/hosting/directory";
 import { isHostingManager } from "@/lib/hosting/access";
 import { HostingAdmin } from "./HostingAdmin";
-import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestRow, NewVisitSheet, SendLink } from "./VisitSheets";
+import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestRow, NewVisitSheet, SendLink, TvSheet } from "./VisitSheets";
+import { TvPair } from "./TvSlides";
 import css from "./hosting.module.css";
 import { GUEST_ICON, GuestStatus } from "./status";
 
 type Tab = "saya" | "semua" | "admin" | "akun";
 /** Prototype only: the two jobs to try. The real app reads the position from the employee's account. */
 const PROTOTYPE_JOBS = ["Business Development", "HR & General Affair"];
-type SheetKind = "acara" | "tambahan" | "tamu" | "ga" | "detail";
+type SheetKind = "acara" | "tambahan" | "tamu" | "ga" | "detail" | "tv";
 type SheetState = { kind: "baru"; created: string | null } | { kind: SheetKind; id: string; section?: SectionId } | null;
 type AskState = { title: string; message?: string; action: string; run(): void } | null;
 
@@ -147,6 +148,8 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     {sheet?.kind === "acara" && sheetVisit && <EditEventSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={event => { patch(sheetVisit.id, visit => logged({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic }, "Acara diubah")); setSheet(null); say("Acara disimpan."); }} />}
     {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaGroup={options.gaGroup} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => visit.gaSent ? visit : logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"))} />}
+    {sheet?.kind === "tv" && sheetVisit && <TvSheet visit={sheetVisit} onClose={() => setSheet(null)}
+      onSave={tv => { patch(sheetVisit.id, visit => logged({ ...visit, tv }, "Layar TV diubah")); setSheet(null); say("Layar TV disimpan."); }} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={extras => { patch(sheetVisit.id, visit => logged({ ...visit, ...extras }, "Tambahan diubah")); setSheet(null); say("Tambahan disimpan."); }} />}
     {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} onClose={() => setSheet(null)}
@@ -208,6 +211,11 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
         {sheetRow("acara", { icon: <MapPin size={20} />, title: "Tempat", value: visit.place })}
         {sheetRow("acara", { icon: <UserRound size={20} />, title: "Penanggung jawab", value: visit.pic })}
         <RowInfo icon={<Globe size={20} />} title="Halaman undangan" value={MINISITE_WORD[visit.minisite]} />
+      </Group>
+
+      <Group label="Layar TV di lobi" note="Sambutan saat tamu datang, terima kasih setelah selesai. Diisi otomatis dari kunjungan.">
+        <div className={css.tvCard}><TvPair visit={visit} /></div>
+        {mineVisit ? <RowButton icon={<Tv size={20} />} title="Ubah layar TV" onClick={() => onSheet("tv")} /> : <RowInfo icon={<Tv size={20} />} title="Layar TV" value="Dibuat otomatis" />}
       </Group>
 
       <Group label="Tambahan (boleh dikosongkan)" icons>

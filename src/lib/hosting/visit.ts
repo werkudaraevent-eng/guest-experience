@@ -27,7 +27,15 @@ export type Visit = {
   minisite: Minisite;
   /** What happened to the visit, oldest first: made, invitations sent, GA told, guests arrived, changes. Shown as the history in Journey Admin. */
   log: LogEntry[];
+  /** What the lobby TV shows for this visit; each part empty means the automatic one (see tvOf). */
+  tv?: Partial<TvSetting>;
 };
+/** How the lobby TV draws the welcome: the Werkudara sign, the cover photo, or plain. Same three as Admin TV. */
+export type TvDesign = "werkudara" | "foto" | "polos";
+export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara", foto: "Foto kantor", polos: "Polos" };
+/** `name` is the line big on the screen, `note` the one under it, `thanks` what the thank-you screen says after the visit. */
+export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string };
+export const TV_THANKS = "Terima kasih sudah berkunjung. Sampai jumpa kembali di Werkudara!";
 /** `at` is local time as "2026-12-08T09:15". */
 export type LogEntry = { at: string; text: string };
 export type Minisite = "tidak" | "panduan" | "lengkap";
@@ -213,6 +221,22 @@ export const hostingLink = (visit: Visit) => `https://journey.example/hosting/${
 function shortNames(visit: Visit): string {
   const names = visit.guests.map(guest => guest.name);
   return names.length <= 2 ? names.join(" dan ") : `${names.slice(0, 2).join(", ")} dan ${names.length - 2} lainnya`;
+}
+
+/**
+ * The TV's words for a visit: what was typed for it, else the automatic ones. The name is the
+ * company when one is given (or the guest of a company visit), else the guests in one short line.
+ */
+export function tvOf(visit: Visit): TvSetting {
+  const company = visit.mode === "perusahaan" ? visit.guests[0]?.name ?? "" : visit.company;
+  const auto = visit.mode === "perusahaan" ? company : visit.guests.length ? shortNames(visit) : visit.title;
+  const own = visit.tv ?? {};
+  return {
+    design: own.design ?? "werkudara",
+    name: own.name?.trim() || auto,
+    note: own.note?.trim() || (visit.mode === "perusahaan" ? "" : visit.company),
+    thanks: own.thanks?.trim() || TV_THANKS,
+  };
 }
 
 /**
