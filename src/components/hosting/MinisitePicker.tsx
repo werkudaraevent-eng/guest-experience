@@ -1,14 +1,14 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Clock3, MapPin, X } from "lucide-react";
 import { MINISITE_WORD, sayDay, sayTimes, type Minisite } from "@/lib/hosting/visit";
 import css from "./minisite.module.css";
 
 /** What the guest page is called to the person making the visit, with one line under it. */
 export const MINISITE_CHOICES: { value: Minisite; label: string; sub: string }[] = [
-  { value: "tidak", label: "Tanpa", sub: "Teks WhatsApp saja" },
-  { value: "panduan", label: "Panduan", sub: "Aplikasi panduan ke Werkudara" },
-  { value: "lengkap", label: "Lengkap", sub: "Seperti undangan acara" },
+  { value: "tidak", label: "Tanpa", sub: "Hanya teks WA" },
+  { value: "panduan", label: "Panduan", sub: "Apa adanya" },
+  { value: "lengkap", label: "Lengkap", sub: "Dari data kunjungan" },
 ];
 
 /** What the miniature shows: the visit as typed so far (any part may still be empty). */
@@ -16,14 +16,15 @@ export type PreviewEvent = { title: string; date: string; time: string; endTime:
 
 const label = (event: PreviewEvent) => ({
   title: event.title.trim() || "Nama kunjungan",
-  when: event.date ? `${sayDay(event.date)} · ${sayTimes(event.time || "10:00", event.endTime)}` : "Tanggal kunjungan",
+  day: event.date ? sayDay(event.date) : "Tanggal kunjungan",
+  time: sayTimes(event.time || "10:00", event.endTime),
   place: event.place.trim() || "Kantor Werkudara",
 });
 
 const DESCRIBE: Record<Minisite, string> = {
   tidak: "Tanpa halaman: tamu hanya menerima teks WhatsApp",
-  panduan: "Aplikasi panduan ke Werkudara: foto kantor, waktu, tempat, dan cara menuju kantor",
-  lengkap: "Undangan lengkap seperti acara: judul, waktu, tempat, panduan, dan tombol konfirmasi hadir",
+  panduan: "Aplikasi Panduan ke Werkudara yang sudah ada, sama untuk semua tamu: Your Visit to Werkudara, A Little Guide Before We Meet",
+  lengkap: "Undangan lengkap dari data kunjungan: judul, tanggal, jam, tempat, tombol konfirmasi kedatangan, dan tab Cara datang, Jadwal, Kontak",
 };
 
 /**
@@ -36,35 +37,35 @@ const DESCRIBE: Record<Minisite, string> = {
 export function MiniSite({ kind, event }: { kind: Minisite; event: PreviewEvent }) {
   const text = label(event);
   return <div className={css.stage}>
-    <div className={css.phone} role="img" aria-label={`${DESCRIBE[kind]}. ${text.title}, ${text.when}.`} data-kind={kind}>
+    <div className={css.phone} role="img" aria-label={kind === "lengkap" ? `${DESCRIBE[kind]}. ${text.title}, ${text.day}, ${text.time}.` : `${DESCRIBE[kind]}.`} data-kind={kind}>
       {kind === "tidak" && <div className={css.none}>
         <span className={css.noneMark}><X aria-hidden strokeWidth={2.4} /></span>
         <b>Tanpa halaman</b>
         <span>Tamu hanya menerima teks WhatsApp</span>
       </div>}
-      {kind === "panduan" && <div className={css.screen} aria-hidden>
-        <div className={css.top}><span className={css.logo} /><span className={css.lang}>ID <i /> EN</span><span className={css.menu}>MENU</span></div>
-        <div className={`${css.photo} ${css.photoOffice}`} />
-        <div className={css.body}>
-          <p className={css.kicker}>YOUR VISIT TO WERKUDARA</p>
-          <p className={css.sub}>A Little Guide Before We Meet</p>
-          <div className={css.card}><b>{text.title}</b><span>{text.when}</span><span>{text.place}</span></div>
-          <p className={css.rowTitle}>Cara menuju kantor</p>
-          <div className={`${css.photo} ${css.photoMap}`} />
-        </div>
+      {kind === "panduan" && <div className={css.cover} aria-hidden>
+        <p className={css.coverTitle}>Your Visit<br />to Werkudara</p>
+        <p className={css.coverSub}>A Little Guide Before We Meet</p>
+        <ChevronDown className={css.chevron} strokeWidth={1.6} />
       </div>}
       {kind === "lengkap" && <div className={css.screen} aria-hidden>
         <div className={`${css.photo} ${css.photoInvite}`}>
-          <span className={css.inviteTag}>UNDANGAN</span>
+          <span className={css.logo} /><span className={css.langPill}><b>ID</b><i>EN</i></span>
+          <span className={css.inviteTag}>SELAMAT DATANG DI WERKUDARA</span>
           <p className={css.inviteTitle}>{text.title}</p>
-          <span className={css.inviteWhen}>{text.when}</span>
         </div>
         <div className={css.body}>
-          <div className={css.tabs}><b>Acara</b><span>Panduan</span><span>Tamu</span></div>
-          <div className={css.facts}><span>Waktu</span><b>{text.when}</b><span>Tempat</span><b>{text.place}</b></div>
-          <p className={css.rowTitle}>Konfirmasi kehadiran</p>
-          <div className={css.rsvp}><b>Hadir</b><span>Tidak hadir</span></div>
+          <p className={css.lead}>Kami senang Anda akan berkunjung. Semua yang perlu Anda tahu sebelum datang ada di sini.</p>
+          <div className={css.facts}>
+            <CalendarDays /><span>{text.day}</span>
+            <Clock3 /><span>{text.time}</span>
+            <MapPin /><span>{text.place}</span>
+          </div>
+          <span className={css.cta}>Konfirmasi kedatangan</span>
+          <p className={css.rowTitle}>Jelajahi</p>
+          <span className={css.tile}><b>Tentang kunjungan</b><i>Tujuan dan topik yang dibahas</i></span>
         </div>
+        <div className={css.tabbar}><b>Beranda</b><span>Cara datang</span><span>Jadwal</span><span>Kontak</span></div>
       </div>}
     </div>
   </div>;
@@ -92,8 +93,8 @@ export function MinisitePicker({ value, onChange, event, onDetail }: { value: Mi
 
 const CONTAINS: Record<Minisite, string[]> = {
   tidak: ["Tamu hanya menerima teks WhatsApp.", "Tidak ada link, jadi status Dibuka tidak tersedia.", "Cukup untuk tamu yang hanya perlu tahu waktu dan tempat."],
-  panduan: ["Aplikasi panduan ke Werkudara: foto kantor, waktu, dan tempat.", "Peta dan cara menuju kantor.", "Kontak PIC kalau tamu tersesat.", "Tanpa konfirmasi hadir."],
-  lengkap: ["Halaman undangan seperti di acara: judul, foto, waktu, dan tempat.", "Panduan menuju kantor di halaman yang sama.", "Tamu menjawab hadir atau tidak hadir.", "Status Dibuka dan Hadir terlihat di Hasil undangan."],
+  panduan: ["Memakai Panduan ke Werkudara yang sudah ada, tanpa diubah.", "Sambutan, cara ke sini (peta, belokan, titik temu), dan galeri kantor.", "Bahasa Indonesia dan English.", "Sama untuk semua tamu: tanpa nama kunjungan, jadwal, atau konfirmasi, dan status Dibuka tidak tersedia."],
+  lengkap: ["Dibuat dari data kunjungan: nama, tanggal, jam, dan tempat.", "Tamu menekan Konfirmasi kedatangan: hadir atau tidak hadir.", "Tab Cara datang berisi panduan ke Werkudara (peta dan belokan), ditambah Jadwal dan Kontak PIC.", "Status Dibuka dan Hadir terlihat di Hasil undangan."],
 };
 
 /**
@@ -106,6 +107,6 @@ export function MinisiteDetailBody({ kind, event, message }: { kind: Minisite; e
     <ul className={css.contains} aria-label="Isi halaman">{CONTAINS[kind].map(line => <li key={line}><Check size={16} strokeWidth={3} aria-hidden /><span>{line}</span></li>)}</ul>
     <p className={css.detailLabel}>Pesan WhatsApp yang diterima tamu</p>
     <p className={css.bubble} aria-label="Contoh pesan untuk tamu">{message}</p>
-    <p className={css.detailNote}>Link tamu dibuat setelah kunjungan dibuat. Di sini hanya contoh dengan data yang sudah kamu isi.</p>
+    <p className={css.detailNote}>Link dibuat setelah kunjungan dibuat. Di sini hanya contoh dengan data yang sudah kamu isi.</p>
   </>;
 }

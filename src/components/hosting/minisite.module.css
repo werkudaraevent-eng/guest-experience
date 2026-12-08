@@ -9,11 +9,15 @@
 .choiceItem { display: grid; gap: 2px; justify-items: start; }
 .choice { width: 100%; min-height: 64px; padding: 10px 12px; display: grid; gap: 2px; align-content: center; text-align: left; border: 1px solid var(--hr-line-strong); border-radius: var(--hr-r-control); background: var(--hr-surface); color: var(--hr-text); font: inherit; cursor: pointer; transition: border-color var(--hr-fast) var(--hr-ease), background-color var(--hr-fast) var(--hr-ease); }
 .choice[aria-checked="true"] { border: 2px solid var(--hr-primary); padding: 9px 11px; background: var(--hr-primary-soft); }
+.choiceHead svg { flex: none; }
 .choiceHead { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 15px; }
 .choice[aria-checked="true"] .choiceHead { color: var(--hr-primary); }
 .choiceSub { font-size: 12px; line-height: 1.35; color: var(--hr-muted); }
 .link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--hr-primary); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.preview { min-width: 0; }
+.preview { min-width: 0; position: sticky; top: 8px; }
+
+.choice:focus-visible, .link:focus-visible { outline: 3px solid var(--hr-accent); outline-offset: 2px; }
+.link { border-radius: 6px; }
 
 .stage { container-type: inline-size; width: 100%; }
 .phone { --u: calc(100cqw / 21); font-size: var(--u); position: relative; width: 100%; aspect-ratio: 9 / 16; border: .3em solid #1a2230; border-radius: 2em; background: #fff; overflow: hidden; box-shadow: 0 .5em 1.4em rgba(15, 25, 50, .16); color: #11203f; text-align: left; }
@@ -27,35 +31,34 @@
 .noneMark svg { width: 3em; height: 3em; }
 
 .screen { position: absolute; inset: 0; display: grid; grid-template-rows: auto auto 1fr; align-content: start; overflow: hidden; background: #fff; }
-.screen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4em; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff); pointer-events: none; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: .6em; padding: .8em 1em; font-size: .72em; letter-spacing: .08em; color: #3a4a6b; }
+.screen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2em; height: 3em; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff); pointer-events: none; }
 .logo { width: 1.9em; height: 1.9em; background: url("/panduan-ke-werkudara/assets/logo.webp") center / contain no-repeat; flex: none; }
-.lang { margin-left: auto; display: inline-flex; gap: .4em; align-items: center; }
-.lang i { width: 1px; height: 1em; background: #b8c0d0; }
-.menu { font-weight: 700; color: #11203f; }
 .photo { background-size: cover; background-position: center; background-color: #d6dbe6; }
-.photoOffice { height: 9em; background-image: url("/panduan-ke-werkudara/assets/exterior-768.webp"); }
-.photoMap { height: 8em; border-radius: .7em; background-image: url("/panduan-ke-werkudara/assets/map-820.webp"); }
-.body { display: grid; gap: .6em; padding: 1em 1em 0; align-content: start; }
-.kicker { margin: 0; font: 400 1.5em/1.15 "LM Roman 17", "Bodoni 72", Didot, "Times New Roman", serif; letter-spacing: .04em; color: #02378d; }
-.sub { margin: 0; font: italic 400 .95em/1.3 "LM Roman 17", Georgia, "Times New Roman", serif; color: #5b6472; }
-.card { display: grid; gap: .15em; padding: .7em .8em; border-radius: .7em; background: #f3f6fc; border: 1px solid #dbe3f3; font-size: .85em; line-height: 1.35; color: #3a4a6b; }
-.card b { font-size: 1.1em; color: #11203f; overflow-wrap: anywhere; }
-.rowTitle { margin: .2em 0 0; font-size: .8em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b6472; }
+.body { display: grid; gap: .6em; padding: .9em 1em 0; align-content: start; }
+.rowTitle { margin: .2em 0 0; font-size: .7em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #5b6472; }
 
-/* The full invitation: the photo under the title, the sections, the reply buttons. */
-.photoInvite { position: relative; height: 12em; display: grid; align-content: end; gap: .3em; padding: 1em; color: #fff; background-image: linear-gradient(to top, rgba(8, 18, 45, .82), rgba(8, 18, 45, .1) 70%), url("/panduan-ke-werkudara/assets/exterior-768.webp"); }
-.inviteTag { font-size: .7em; letter-spacing: .14em; opacity: .85; }
-.inviteTitle { margin: 0; font: 400 1.45em/1.15 "LM Roman 17", "Bodoni 72", Didot, "Times New Roman", serif; overflow-wrap: anywhere; }
-.inviteWhen { font-size: .8em; opacity: .9; }
-.tabs { display: flex; gap: 1em; font-size: .85em; color: #5b6472; border-bottom: 1px solid #e4e7ec; padding-bottom: .5em; }
-.tabs b { color: #02378d; border-bottom: .15em solid #02378d; padding-bottom: .4em; margin-bottom: -.55em; }
-.facts { display: grid; grid-template-columns: auto 1fr; gap: .25em .8em; font-size: .8em; color: #5b6472; }
-.facts b { color: #11203f; font-weight: 600; overflow-wrap: anywhere; }
-.rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; font-size: .85em; }
-.rsvp b, .rsvp span { display: grid; place-items: center; min-height: 2.6em; border-radius: 999px; }
-.rsvp b { background: #02378d; color: #fff; }
-.rsvp span { border: 1px solid #02378d; color: #02378d; }
+/* The guide as it is: the office photo full height, the title over it, the way down. */
+.cover { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: .5em; padding: 1em 1em 4em; text-align: center; color: #fff; background: linear-gradient(rgba(6, 14, 34, .18), rgba(6, 14, 34, .38)), url("/panduan-ke-werkudara/assets/exterior-768.webp") center / cover no-repeat; }
+.coverTitle { margin: 0; font: 400 1.9em/1.15 "LM Roman 17", "Bodoni 72", Didot, "Times New Roman", serif; text-shadow: 0 .05em .4em rgba(0, 0, 0, .35); }
+.coverSub { margin: 0; font: italic 400 .95em/1.3 "LM Roman 17", Georgia, "Times New Roman", serif; text-shadow: 0 .05em .4em rgba(0, 0, 0, .35); }
+.chevron { position: absolute; bottom: 1em; width: 2em; height: 2em; }
+
+/* The full page of the visit: photo with the greeting and the name, the facts, the confirmation, the tab bar. */
+.photoInvite { position: relative; height: 12.5em; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto auto; align-items: start; gap: .25em; padding: .9em 1em; color: #fff; background-image: linear-gradient(to top, rgba(8, 18, 45, .85), rgba(8, 18, 45, .05) 65%), url("/panduan-ke-werkudara/assets/exterior-768.webp"); }
+.photoInvite .logo { grid-row: 1; filter: brightness(0) invert(1); }
+.langPill { grid-row: 1; justify-self: end; display: inline-flex; font-size: .7em; border-radius: 999px; background: #fff; color: #02378d; overflow: hidden; }
+.langPill b, .langPill i { font-style: normal; padding: .35em .8em; }
+.langPill b { background: #02378d; color: #fff; }
+.inviteTag { grid-column: 1 / -1; grid-row: 3; font-size: .62em; font-weight: 700; letter-spacing: .14em; opacity: .9; }
+.inviteTitle { grid-column: 1 / -1; grid-row: 4; margin: 0; font-size: 1.35em; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.lead { margin: 0; font-size: .78em; line-height: 1.45; color: #3a4a6b; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: .4em .6em; align-items: center; padding: .7em .8em; border-radius: .8em; background: #e8f0fb; font-size: .78em; color: #11203f; overflow-wrap: anywhere; }
+.facts svg { width: 1.3em; height: 1.3em; color: #02378d; }
+.cta { display: grid; place-items: center; min-height: 2.8em; border-radius: .8em; background: #02378d; color: #fff; font-size: .8em; font-weight: 700; }
+.tile { display: grid; gap: .15em; padding: .6em .8em; border-radius: .8em; border: 1px solid #cfe0f5; font-size: .78em; color: #11203f; }
+.tile i { font-style: normal; font-size: .9em; color: #5b6472; }
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: .2em; padding: .7em .5em .8em; border-top: 1px solid #e4e7ec; background: #fff; font-size: .62em; text-align: center; color: #5b6472; }
+.tabbar b { color: #02378d; }
 
 /* The detail screen. */
 .detailStage { width: min(100%, 17rem); margin: 0 auto; }

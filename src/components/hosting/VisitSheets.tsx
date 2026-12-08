@@ -6,7 +6,7 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
@@ -161,7 +161,7 @@ export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, o
     <section className={css.inviteCard} aria-labelledby="halaman-undangan">
       <h3 id="halaman-undangan" className={css.inviteTitle}>Halaman undangan</h3>
       <MinisitePicker value={minisite} onChange={setMinisite} event={preview} onDetail={setDetail} />
-      <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> Pilih terakhir supaya contohnya sudah memakai nama, waktu, dan tempat yang kamu isi.</p>
+      <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> {MINISITE_HINT[minisite]}</p>
     </section>
     {carried.length > 0 && <p className={css.carried} role="status">Dari kunjungan sebelumnya sudah terisi: {carried.join(", ")}. Bisa diubah setelah kunjungan dibuat.</p>}
     <p className={css.small} aria-live="polite">{missing.length > 0 ? `Masih perlu: ${missing.join(", ")}.` : "Siap dibuat. Undangan dikirim setelah ini."}</p>

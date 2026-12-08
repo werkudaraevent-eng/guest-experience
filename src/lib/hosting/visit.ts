@@ -31,12 +31,14 @@ export type Visit = {
 /** `at` is local time as "2026-12-08T09:15". */
 export type LogEntry = { at: string; text: string };
 export type Minisite = "tidak" | "panduan" | "lengkap";
-export const MINISITE_WORD: Record<Minisite, string> = { tidak: "Tanpa minisite", panduan: "Aplikasi panduan saja", lengkap: "Undangan lengkap" };
+export const MINISITE_WORD: Record<Minisite, string> = { tidak: "Tanpa minisite", panduan: "Panduan ke Werkudara", lengkap: "Undangan lengkap" };
 export const MINISITE_HINT: Record<Minisite, string> = {
   tidak: "Tamu hanya menerima pesan WhatsApp, tanpa link. Status Dibuka tidak tersedia.",
-  panduan: "Tamu membuka aplikasi panduan: waktu, tempat, cara menuju kantor, dan kontak. Tanpa konfirmasi hadir.",
-  lengkap: "Seperti undangan acara: halaman penuh berisi acara, panduan, dan konfirmasi hadir dari tamu.",
+  panduan: "Tamu membuka Panduan ke Werkudara yang sudah ada: cara menuju kantor dan suasana kantor. Isinya sama untuk semua tamu, jadi tanpa nama kunjungan dan status Dibuka tidak tersedia.",
+  lengkap: "Halaman kunjungan yang dibuat dari data kunjungan ini: acara, konfirmasi hadir, dan panduan ke Werkudara. Status Dibuka dan Hadir terlihat.",
 };
+/** The existing public guide, the same page for every guest. */
+export const GUIDE_LINK = "https://journey.example/your-visit";
 export type FirstVisit = "ya" | "tidak" | "";
 export const MODE_NOUN: Record<GuestMode, string> = { orang: "Tamu", perusahaan: "Perusahaan" };
 
@@ -90,7 +92,7 @@ export function waNumber(phone: string): string | null {
 /** The message a guest gets, with their own link (made up in the prototype). */
 export function inviteMessage(visit: Visit, guest: Guest): string {
   // With a mini site the message ends in the guest's own link; without one it is the plain invitation.
-  const guide = visit.minisite === "panduan" ? ` Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}.`
+  const guide = visit.minisite === "panduan" ? ` Panduan menuju kantor ada di sini: ${GUIDE_LINK}.`
     : visit.minisite === "lengkap" ? ` Undangan lengkap dan konfirmasi hadir ada di sini: https://journey.example/u/${visit.id}-${guest.id}.` : "";
   if (visit.mode === "perusahaan") {
     const group = guest.people ? ` (${guest.people} orang)` : "";
@@ -165,14 +167,14 @@ export const PROTOTYPE_ME = "Dita Contoh";
 type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "details" | "minisite" | "log"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "minisite" | "log">> & { details?: Partial<Details> };
 export const sampleVisits = (): Visit[] => ([
   { id: "v1", title: "Kunjungan PT Maju Bersama", date: "2026-12-10", time: "10:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME,
-    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang", endTime: "11:30", companions: "Ibu Dita dan tim sales", firstVisit: "ya", mealNote: "lunch bersama karyawan", company: "PT Maju Bersama",
+    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang", endTime: "11:30", companions: "Ibu Dita dan tim sales", firstVisit: "ya", mealNote: "lunch bersama karyawan", company: "PT Maju Bersama", minisite: "lengkap",
     details: { relation: "Calon klien", agenda: "Rencana acara akhir tahun untuk 200 karyawan", preferences: "Kopi hitam, tidak makan pedas", venue: "Limasan", logistics: "Setup muat 4 orang dengan TV" },
     log: [
-      { at: "2026-12-04T09:20", text: `Kunjungan dibuat oleh ${PROTOTYPE_ME} · Aplikasi panduan saja` },
+      { at: "2026-12-04T09:20", text: `Kunjungan dibuat oleh ${PROTOTYPE_ME} · Undangan lengkap` },
       { at: "2026-12-04T09:34", text: "Detail kunjungan dilengkapi" },
       { at: "2026-12-05T10:05", text: "Undangan dikirim ke Bapak Andi Contoh" },
       { at: "2026-12-05T10:06", text: "Undangan dikirim ke Ibu Sari Contoh" },
-      { at: "2026-12-06T08:41", text: "Bapak Andi Contoh membuka halaman panduan" },
+      { at: "2026-12-06T08:41", text: "Bapak Andi Contoh membuka undangan" },
     ],
     guests: [
       { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur" },

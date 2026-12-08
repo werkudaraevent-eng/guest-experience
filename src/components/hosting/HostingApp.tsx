@@ -156,7 +156,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
 
     {pickGuest && pickVisit && pickedGuest && <Pick title={pickedGuest.name} onCancel={() => setPickGuest(null)}
       options={[
-        ...(pickVisit.minisite !== "tidak" ? [{ value: "dibuka" as const, label: "Tandai sudah dibuka", sub: "Simulasi prototipe: tamu membuka halamannya" }] : []),
+        ...(pickVisit.minisite === "lengkap" ? [{ value: "dibuka" as const, label: "Tandai sudah dibuka", sub: "Simulasi prototipe: tamu membuka halamannya" }] : []),
         { value: "hadir", label: "Tandai hadir", sub: "Simulasi prototipe: tamu check-in di lobi" },
         { value: "hapus", label: `Hapus ${MODE_NOUN[pickVisit.mode].toLowerCase()}` },
       ]}
@@ -252,8 +252,8 @@ function ResultCard({ visit, today, canSend, filter, onFilter, onSent }: {
 }) {
   const counts = stateCounts(visit), total = visit.guests.length, status = visitStatus(visit, today);
   const next = canSend ? nextToSend(visit) : null;
-  // Without a mini site there is no page to open, so "Dibuka" cannot be known.
-  const states = visit.minisite !== "tidak" ? GUEST_STATES : GUEST_STATES.filter(state => state !== "dibuka");
+  // Only the full invitation is a page of its own for each guest, so only it can tell "Dibuka".
+  const states = visit.minisite === "lengkap" ? GUEST_STATES : GUEST_STATES.filter(state => state !== "dibuka");
   return <section className={css.result} aria-label="Hasil undangan">
     <div className={css.resultTop}>
       <h3 className={css.resultTitle}>Hasil undangan</h3>

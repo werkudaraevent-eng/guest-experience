@@ -189,9 +189,9 @@ it("lets the visit be made with the guide, the full invitation or no mini site, 
   const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
   const choices = within(sheet.getByRole("radiogroup", { name: /Halaman undangan/ }));
   expect(choices.getByRole("radio", { name: /Panduan/ }).getAttribute("aria-checked")).toBe("true");
-  expect(sheet.getByRole("img", { name: /Aplikasi panduan ke Werkudara/ })).toBeTruthy();
+  expect(sheet.getByRole("img", { name: /Panduan ke Werkudara yang sudah ada, sama untuk semua tamu/ })).toBeTruthy();
   fireEvent.click(choices.getByRole("radio", { name: /Lengkap/ }));
-  expect(sheet.getByRole("img", { name: /Undangan lengkap seperti acara/ })).toBeTruthy();
+  expect(sheet.getByRole("img", { name: /Undangan lengkap dari data kunjungan/ })).toBeTruthy();
   fireEvent.click(choices.getByRole("radio", { name: /Tanpa/ }));
   expect(sheet.getByRole("img", { name: /Tanpa halaman: tamu hanya menerima teks WhatsApp/ })).toBeTruthy();
   fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
@@ -276,7 +276,11 @@ it("shows the page as the visit typed so far, at the end of the form, and its de
   fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
   fireEvent.change(sheet.getByLabelText("Nama"), { target: { value: "Ibu Tari" } });
+  // The guide is the page as it is: no visit data in it. The full page is built from what is typed.
+  expect(sheet.getByRole("img", { name: /Your Visit to Werkudara/ }).getAttribute("aria-label")).not.toContain("Kunjungan CV Contoh");
+  fireEvent.click(sheet.getByRole("radio", { name: /Lengkap/ }));
   expect(sheet.getByRole("img", { name: /Kunjungan CV Contoh, Jum, 18 Des/ })).toBeTruthy();
+  fireEvent.click(sheet.getByRole("radio", { name: /Panduan/ }));
   fireEvent.click(sheet.getByRole("button", { name: "Lihat detail undangan lengkap" }));
   const detail = within(screen.getByRole("dialog", { name: "Undangan lengkap" }));
   expect(detail.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("Halo Ibu Tari");

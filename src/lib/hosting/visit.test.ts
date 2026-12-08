@@ -33,7 +33,7 @@ describe("message", () => {
     expect(text).toContain("Kam, 10 Des");
     expect(text).toContain("10.00");
     expect(text).toContain("Kantor Werkudara");
-    expect(text).toContain("journey.example/k/v1-g1");
+    expect(text).toContain("journey.example/u/v1-g1");
     expect(waLink(visit, visit.guests[0])).toMatch(/^https:\/\/wa\.me\/6281200000001\?text=/);
   });
 });
@@ -92,7 +92,7 @@ describe("by company", () => {
 describe("the mini site choice", () => {
   it("ends the invitation in the guest's own link: the guide, the full invitation, or none", () => {
     const [guide, full, none] = (["panduan", "lengkap", "tidak"] as const).map(minisite => visitFromDraft(draft({ minisite }), "Dita"));
-    expect(inviteMessage(guide, guide.guests[0])).toContain("Panduan dan detailnya ada di sini: https://journey.example/k/");
+    expect(inviteMessage(guide, guide.guests[0])).toContain("Panduan menuju kantor ada di sini: https://journey.example/your-visit");
     expect(inviteMessage(full, full.guests[0])).toContain("Undangan lengkap dan konfirmasi hadir ada di sini: https://journey.example/u/");
     const plain = inviteMessage(none, none.guests[0]);
     expect(plain).not.toContain("http");
@@ -101,7 +101,7 @@ describe("the mini site choice", () => {
   it("keeps the choice on the visit", () => {
     expect(visitFromDraft(draft({ minisite: "tidak" }), "Dita").minisite).toBe("tidak");
     expect(visitFromDraft(draft({ minisite: "lengkap" }), "Dita").minisite).toBe("lengkap");
-    expect(sampleVisits().map(visit => visit.minisite)).toEqual(["panduan", "lengkap", "panduan", "tidak"]);
+    expect(sampleVisits().map(visit => visit.minisite)).toEqual(["lengkap", "lengkap", "panduan", "tidak"]);
   });
 });
 

@@ -41,13 +41,13 @@ it("opens a visit with all its detail, empty fields as a dash, its guests, and i
   render(<VisitsPage visits={visits()} today={today} gaGroup="" />);
   fireEvent.click(screen.getByRole("button", { name: "Buka Kunjungan PT Maju Bersama" }));
   const sheet = within(screen.getByRole("dialog", { name: "Kunjungan PT Maju Bersama" }));
-  expect(sheet.getByText("Aplikasi panduan saja")).toBeTruthy();
+  expect(sheet.getByText("Undangan lengkap")).toBeTruthy();
   expect(sheet.getByText("Calon klien")).toBeTruthy(); // a detail field
   expect(sheet.getByText("Bapak Andi Contoh")).toBeTruthy();
   expect(sheet.getAllByText("Dibuka").length).toBeGreaterThan(0);
   expect(sheet.getAllByText("-").length).toBeGreaterThan(3); // what was not filled in
   const items = sheet.getAllByRole("listitem").filter(item => item.querySelector("time"));
-  expect(items[0].textContent).toContain("membuka halaman panduan"); // newest first
+  expect(items[0].textContent).toContain("membuka undangan"); // newest first
   expect(items[items.length - 1].textContent).toContain("Kunjungan dibuat oleh Dita Contoh");
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
