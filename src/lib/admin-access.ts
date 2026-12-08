@@ -20,7 +20,9 @@ export const ADMIN_PATH_HEADER = "x-wk-admin-path";
 // "coffee" (25 Nov 2026, migration 202612010001): Pengelola WG Coffee at /admin/coffee (antrean, rekap, jatah).
 // "karyawan" (27 Nov 2026, migration 202612040001): Data karyawan as its own admin app at /admin/karyawan (was in
 // Super admin): the list, Struktur, and Impor Excel. Admin only: there is no app for the employees themselves.
-export const ADMIN_APPS = ["acara", "friday_sharing", "your_visit", "wam", "wam_acara", "kuesioner", "tv", "wellbeing", "hr", "coffee", "karyawan"] as const;
+// "hosting" (8 Dec 2026, migration 202612080009): Admin Hosting inside the Hosting app (/hosting), for someone who is not HR/GA by job.
+// It has no page in Journey Admin, so no card and no address here: the grant is read by Hosting itself.
+export const ADMIN_APPS = ["acara", "friday_sharing", "your_visit", "wam", "wam_acara", "kuesioner", "tv", "wellbeing", "hr", "coffee", "karyawan", "hosting"] as const;
 export type AdminApp = (typeof ADMIN_APPS)[number];
 export const ADMIN_KUESIONER_MIGRATION = "202611140001_admin_grants_kuesioner.sql";
 export const ADMIN_WELLBEING_MIGRATION = "202611160050_wellbeing.sql";
@@ -28,12 +30,13 @@ export const ADMIN_WAM_ACARA_MIGRATION = "202611200603_admin_wam_acara.sql";
 export const ADMIN_HR_MIGRATION = "202611200703_admin_grants_hr.sql";
 export const ADMIN_COFFEE_MIGRATION = "202612010001_coffee.sql";
 export const ADMIN_KARYAWAN_MIGRATION = "202612040001_admin_grants_karyawan.sql";
+export const ADMIN_HOSTING_MIGRATION = "202612080009_hosting.sql";
 /** The two WAM admin doors' names, each in one place (change them here). */
 export const PRA_WAM_ADMIN_LABEL = "Admin Pra WAM";
 export const WAM_EVENT_ADMIN_LABEL = "WAM";
 export const adminAppLabels: Record<AdminApp, string> = {
   acara: "Acara", friday_sharing: "Friday Sharing", your_visit: "Your Visit", wam: PRA_WAM_ADMIN_LABEL, kuesioner: "Kuesioner WAM", tv: "TV kantor", wellbeing: "Wellbeing",
-  wam_acara: WAM_EVENT_ADMIN_LABEL, hr: "WG People", coffee: "WG Coffee", karyawan: "Data karyawan",
+  wam_acara: WAM_EVENT_ADMIN_LABEL, hr: "WG People", coffee: "WG Coffee", karyawan: "Data karyawan", hosting: "Admin Hosting",
 };
 export const adminAppHints: Record<AdminApp, string> = {
   acara: "Undangan, kartu, e-guide, dan kunjungan: membuat acara dan membuka acara yang dipilih di bawah.",
@@ -46,6 +49,7 @@ export const adminAppHints: Record<AdminApp, string> = {
   hr: "Admin WG People: absensi karyawan (yang perlu dicek, absen harian, catat manual), wajah terdaftar, dan titik kantor; nanti cuti dan lembur.",
   coffee: "Pengelola WG Coffee: antrean klaim dan pesanan rapat (selesai diproses, tolak, catat manual), rekap bulanan, dan jatah. Pemegangnya juga bisa membuka Mode GA.",
   karyawan: "Data karyawan: tambah, ubah, dan hapus karyawan, struktur organisasi, dan impor Excel dari HR. Akun dan peran WAM serta impor unit tetap butuh Admin Pra WAM.",
+  hosting: "Admin Hosting di aplikasi Hosting: semua kunjungan tamu, daftar tamu, unduh BEO, dan pengaturan. Tim HR dan GA sudah punya akses dari jabatannya; ini untuk orang lain.",
   wam_acara: "Admin aplikasi acara WAM 2026: pengaturan, penguji, rundown, kamar, perjalanan, panduan, info acara, Awarding, Silent Meeting, Kuis live, dan Panitia WAM. Terpisah dari Admin Pra WAM.",
 };
 /** Opens the WAM questionnaire: only with its own grant. */
