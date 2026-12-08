@@ -63,3 +63,25 @@ export const settingsSchema = z.object({
   relations: list("Hubungan"), venues: list("Ruang"),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
+
+/* What a guest sends from their own invitation page (/k/<token>): no sign-in, the token is the key. */
+export const guestTokenSchema = z.string("Alamat undangan tidak dikenal.").regex(/^[0-9a-f]{32}$/, "Alamat undangan tidak dikenal.");
+const dietary = z.enum(["vegetarian", "allergy", "other"], "Pilihan makanan tidak dikenal.");
+export const foodAnswerSchema = z.object({
+  needs: z.array(dietary).max(3, "Pilihan makanan terlalu banyak.").transform(list => [...new Set(list)]),
+  allergy: text(150, "Alergi").optional(),
+  other: text(150, "Makanan lainnya").optional(),
+}).superRefine((value, ctx) => {
+  if (value.needs.includes("allergy") && !value.allergy) ctx.addIssue({ code: "custom", path: ["allergy"], message: "Tulis alergi apa." });
+  if (value.needs.includes("other") && !value.other) ctx.addIssue({ code: "custom", path: ["other"], message: "Tulis makanan apa." });
+}).transform(value => ({
+  needs: value.needs,
+  ...(value.needs.includes("allergy") && value.allergy ? { allergy: value.allergy } : {}),
+  ...(value.needs.includes("other") && value.other ? { other: value.other } : {}),
+}));
+export const guestAnswerSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("open") }),
+  z.object({ kind: z.literal("rsvp"), answer: z.enum(["ya", "tidak"], "Pilih bisa hadir atau tidak.") }),
+  z.object({ kind: z.literal("food"), food: foodAnswerSchema }),
+]);
+export type GuestAnswerInput = z.infer<typeof guestAnswerSchema>;

@@ -10,7 +10,9 @@
 --   2. hosting_guests: one row per guest or company, in order. phone_key is the number in the
 --      62... form, how a returning guest is recognised across visits. food = the answer on the full
 --      invitation (needs, allergy, other). Phone numbers are read only by the owner and HR/GA
---      (decided 8 Dec 2026), enforced on the server (src/lib/server/hosting).
+--      (decided 8 Dec 2026), enforced on the server (src/lib/server/hosting). token = the guest's own
+--      address (/k/<token>, 32 hex, unguessable): it opens only that guest's invitation, where they
+--      answer (rsvp ya/tidak, food) and where "Dibuka" comes from.
 --   3. hosting_log: what happened to a visit (made, sent, GA told, arrived, edits), newest first in Admin.
 --   4. hosting_settings: one row, the GA WhatsApp group link and the short-answer lists GA/HR keep.
 --   5. hosting_create_visit: the visit, its guests and its first log line in one transaction.
@@ -64,6 +66,9 @@ create table if not exists public.hosting_guests (
   position text not null default '' check (char_length(position) <= 150),
   state text not null default 'belum' check (state in ('belum', 'terkirim', 'dibuka', 'hadir')),
   food jsonb check (food is null or jsonb_typeof(food) = 'object'),
+  token text not null unique default replace(gen_random_uuid()::text, '-', '') check (token ~ '^[0-9a-f]{32}$'),
+  rsvp text not null default '' check (rsvp in ('', 'ya', 'tidak')),
+  rsvp_at timestamptz,
   sent_at timestamptz,
   opened_at timestamptz,
   arrived_at timestamptz,

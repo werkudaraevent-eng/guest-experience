@@ -1436,6 +1436,8 @@ export const hostingPath = {
   forgot: `${HOSTING_PATH}/lupa-password`,
   newPassword: (next?: string) => `${HOSTING_PATH}/password-baru${next ? `?next=${enc(next)}` : ""}`,
 };
+/** A guest's own invitation page (the token is the guest's, 32 hex). */
+export const hostingGuestPath = (token: string) => `/k/${enc(token)}`;
 const HOSTING_API = "/api/hosting";
 export const hostingApi = {
   /** GET: who is signed in, whether they run Admin, every visit as they may read it, and the lists GA/HR keep. */
@@ -1446,4 +1448,6 @@ export const hostingApi = {
   visit: (id: string) => `${HOSTING_API}/visits/${enc(id)}`,
   /** PUT: the GA group link and the short-answer lists (HR/GA). */
   settings: `${HOSTING_API}/settings`,
+  /** GET: the invitation of the guest whose token it is; POST {kind: open|rsvp|food, …}: what the guest answers. No sign-in, the token is the key. */
+  invitation: (token: string) => `${HOSTING_API}/tamu/${enc(token)}`,
 };

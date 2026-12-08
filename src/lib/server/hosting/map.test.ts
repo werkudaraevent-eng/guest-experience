@@ -4,8 +4,8 @@ import { canSee, forViewer, redact, todayWib, toVisit, wib, type GuestRow, type 
 const row: VisitRow = { id: "v1", owner_id: "e1", owner_name: "Dita Contoh", title: "Kunjungan A", visit_date: "2026-12-10", start_time: "10:00", end_time: "", place: "Kantor Werkudara", pic: "Dita Contoh",
   mode: "orang", minisite: "lengkap", purpose: "Rahasia", meal: "siang", meal_note: "vegetarian", companions: "Tim", first_visit: "ya", company: "PT A", details: { agenda: "Rencana" }, tv: {}, ga_sent: false, status: "aktif" };
 const guests: GuestRow[] = [
-  { id: "g2", visit_id: "v1", sort_order: 1, name: "Sari", phone: "0812 0000 0002", contact: "", people: null, position: "", state: "belum", food: null },
-  { id: "g1", visit_id: "v1", sort_order: 0, name: "Andi", phone: "0812 0000 0001", contact: "", people: null, position: "Direktur", state: "dibuka", food: { needs: ["vegetarian"] } },
+  { id: "g2", visit_id: "v1", sort_order: 1, name: "Sari", phone: "0812 0000 0002", contact: "", people: null, position: "", state: "belum", food: null, token: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", rsvp: "" },
+  { id: "g1", visit_id: "v1", sort_order: 0, name: "Andi", phone: "0812 0000 0001", contact: "", people: null, position: "Direktur", state: "dibuka", food: { needs: ["vegetarian"] }, token: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", rsvp: "ya" },
 ];
 const visit = () => toVisit(row, guests, [{ visit_id: "v1", at: "2026-12-04T02:20:00Z", text: "Kunjungan dibuat" }]);
 
@@ -35,8 +35,10 @@ describe("who reads a visit", () => {
     expect(stranger.owner).toBe("Dita Contoh");
     expect(stranger.guests.map(guest => [guest.name, guest.phone, guest.state])).toEqual([["Tamu 1", "", "dibuka"], ["Tamu 2", "", "belum"]]);
     const text = JSON.stringify(stranger);
-    for (const secret of ["Andi", "0812", "Rahasia", "vegetarian", "Rencana", "PT A", "Direktur"]) expect(text).not.toContain(secret);
+    for (const secret of ["Andi", "0812", "Rahasia", "vegetarian", "Rencana", "PT A", "Direktur", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]) expect(text).not.toContain(secret);
     expect(forViewer({ id: "e1", manager: false }, "e1", visit()).guests[0].phone).toBe("0812 0000 0001");
+    // The owner gets each guest's own address and answer to send and read; a stranger gets neither.
+    expect(forViewer({ id: "e1", manager: false }, "e1", visit()).guests[0]).toMatchObject({ token: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", rsvp: "ya" });
   });
   it("names companies as companies", () => {
     expect(redact({ ...visit(), mode: "perusahaan" }).guests[0].name).toBe("Perusahaan 1");

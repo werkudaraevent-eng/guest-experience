@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createVisitSchema, patchVisitSchema, settingsSchema } from "./schemas";
+import { createVisitSchema, guestAnswerSchema, guestTokenSchema, patchVisitSchema, settingsSchema } from "./schemas";
 
 const visit = { title: "Kunjungan A", date: "2026-12-10", time: "10:00", mode: "orang", minisite: "lengkap", guests: [{ name: "Andi", phone: "0812 0000 0001" }] };
 const issues = (result: { success: boolean; error?: { issues: { message: string }[] } }) => result.error?.issues.map(issue => issue.message) ?? [];
@@ -42,5 +42,25 @@ describe("the settings", () => {
     expect(settingsSchema.safeParse({ ...base, gaGroup: "" }).success).toBe(true);
     expect(settingsSchema.safeParse({ ...base, gaGroup: "https://chat.whatsapp.com/AbCdEf1234567890" }).success).toBe(true);
     expect(settingsSchema.safeParse({ ...base, gaGroup: "https://evil.example/x" }).success).toBe(false);
+  });
+});
+
+describe("what a guest sends from their own page", () => {
+  it("knows a token only when it is 32 lower-case hex", () => {
+    expect(guestTokenSchema.safeParse("a".repeat(32)).success).toBe(true);
+    for (const bad of ["", "abc", "A".repeat(32), "g".repeat(32), "a".repeat(33), "../../etc"]) expect(guestTokenSchema.safeParse(bad).success).toBe(false);
+  });
+  it("takes open, a reply, and a food answer, and nothing else", () => {
+    expect(guestAnswerSchema.safeParse({ kind: "open" }).success).toBe(true);
+    expect(guestAnswerSchema.safeParse({ kind: "rsvp", answer: "ya" }).success).toBe(true);
+    expect(guestAnswerSchema.safeParse({ kind: "rsvp", answer: "mungkin" }).success).toBe(false);
+    expect(guestAnswerSchema.safeParse({ kind: "state", state: "hadir" }).success).toBe(false);
+  });
+  it("asks what the allergy is, drops what was not picked, and keeps a short empty answer", () => {
+    expect(issues(guestAnswerSchema.safeParse({ kind: "food", food: { needs: ["allergy"] } }))).toContain("Tulis alergi apa.");
+    expect(issues(guestAnswerSchema.safeParse({ kind: "food", food: { needs: ["other"] } }))).toContain("Tulis makanan apa.");
+    const parsed = guestAnswerSchema.parse({ kind: "food", food: { needs: ["vegetarian", "vegetarian"], allergy: "udang", other: "x" } });
+    expect(parsed).toEqual({ kind: "food", food: { needs: ["vegetarian"] } });
+    expect(guestAnswerSchema.parse({ kind: "food", food: { needs: [] } })).toEqual({ kind: "food", food: { needs: [] } });
   });
 });

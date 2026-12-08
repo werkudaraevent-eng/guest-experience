@@ -36,6 +36,13 @@ describe("message", () => {
     expect(text).toContain("journey.example/u/v1-g1");
     expect(waLink(visit, visit.guests[0])).toMatch(/^https:\/\/wa\.me\/6281200000001\?text=/);
   });
+  it("points a real guest to their own page by token, on this site", () => {
+    const visit = sampleVisits()[0];
+    const guest = { ...visit.guests[0], token: "c".repeat(32) };
+    const text = inviteMessage(visit, guest, "https://journey.test");
+    expect(text).toContain(`https://journey.test/k/${"c".repeat(32)}`);
+    expect(text).not.toContain("journey.example");
+  });
 });
 
 describe("progress", () => {

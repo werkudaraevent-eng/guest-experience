@@ -7,6 +7,7 @@
 
 import type { Dietary } from "@/lib/types";
 import { dietaryAdminLabels } from "@/lib/rsvp-labels";
+import { hostingGuestPath } from "@/lib/routes";
 import { NO_DETAILS, type Details } from "./fields";
 
 export const MAX_GUESTS = 10;
@@ -19,7 +20,14 @@ export type Meal = "tidak" | "kopi" | "siang";
 export type GuestMode = "orang" | "perusahaan";
 /** What a guest answered about food on the full invitation (vegetarian, allergy with what, something else); only guests who opened it can have answered. */
 export type FoodAnswer = { needs: Dietary[]; allergy?: string; other?: string };
-export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number; position?: string; food?: FoodAnswer };
+/** What a guest answered on the invitation: they can come, or they cannot (empty: not yet). */
+export type Rsvp = "ya" | "tidak";
+export const RSVP_WORD: Record<Rsvp, string> = { ya: "Bisa hadir", tidak: "Tidak bisa hadir" };
+/**
+ * `token` is the guest's own address (the real app only; the prototype has none): their invitation
+ * page is /k/<token>. `rsvp` is their answer to "can you come".
+ */
+export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number; position?: string; food?: FoodAnswer; token?: string; rsvp?: Rsvp };
 export type Visit = {
   id: string; title: string; date: string; time: string; place: string; pic: string; owner: string;
   mode: GuestMode; guests: Guest[]; purpose: string; meal: Meal;
@@ -101,11 +109,17 @@ export function waNumber(phone: string): string | null {
   return /^8\d{8,12}$/.test(national) ? `62${national}` : null;
 }
 
-/** The message a guest gets, with their own link (made up in the prototype). */
-export function inviteMessage(visit: Visit, guest: Guest): string {
+/** Where the links in a message point: this site in the real app, a made-up one in the prototype. */
+const EXAMPLE_ORIGIN = "https://journey.example";
+const originOf = (real: boolean) => real && typeof window !== "undefined" ? window.location.origin : EXAMPLE_ORIGIN;
+
+/** The message a guest gets, with their own link (the guest's real page when they have a token; made up in the prototype). */
+export function inviteMessage(visit: Visit, guest: Guest, origin?: string): string {
   // With a mini site the message ends in the guest's own link; without one it is the plain invitation.
-  const guide = visit.minisite === "panduan" ? ` Panduan menuju kantor ada di sini: ${GUIDE_LINK}.`
-    : visit.minisite === "lengkap" ? ` Undangan lengkap dan konfirmasi hadir ada di sini: https://journey.example/u/${visit.id}-${guest.id}.` : "";
+  const base = origin ?? originOf(!!guest.token);
+  const own = guest.token ? `${base}${hostingGuestPath(guest.token)}` : `${base}/u/${visit.id}-${guest.id}`;
+  const guide = visit.minisite === "panduan" ? ` Panduan menuju kantor ada di sini: ${origin ? `${origin}/your-visit` : GUIDE_LINK}.`
+    : visit.minisite === "lengkap" ? ` Undangan lengkap dan konfirmasi hadir ada di sini: ${own}.` : "";
   if (visit.mode === "perusahaan") {
     const group = guest.people ? ` (${guest.people} orang)` : "";
     return `Halo ${guest.contact || "Bapak/Ibu"}, kami dari Werkudara mengundang ${guest.name}${group} ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}. Mohon diteruskan ke rombongan.${guide} Sampai bertemu!`;
@@ -189,7 +203,7 @@ export const sampleVisits = (): Visit[] => ([
       { at: "2026-12-06T08:41", text: "Bapak Andi Contoh membuka undangan" },
     ],
     guests: [
-      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur", food: { needs: ["vegetarian", "allergy"], allergy: "udang" } },
+      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur", food: { needs: ["vegetarian", "allergy"], allergy: "udang" }, rsvp: "ya" },
       { id: "g2", name: "Ibu Sari Contoh", phone: "0812 0000 0002", state: "terkirim" },
       { id: "g3", name: "Bapak Budi Contoh", phone: "0812 0000 0003", state: "belum" },
     ] },

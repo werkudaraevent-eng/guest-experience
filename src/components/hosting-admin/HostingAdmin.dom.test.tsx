@@ -45,7 +45,8 @@ it("opens a visit with all its detail, empty fields as a dash, its guests, and i
   expect(sheet.getByText("Calon klien")).toBeTruthy(); // a detail field
   expect(sheet.getByText("Bapak Andi Contoh")).toBeTruthy();
   expect(sheet.getByText("Vegetarian; Alergi: udang")).toBeTruthy(); // what the guest answered about food
-  expect(sheet.getAllByText("Belum menjawab")).toHaveLength(2);
+  expect(sheet.getByText("Bisa hadir")).toBeTruthy(); // what the guest answered to "can you come"
+  expect(sheet.getAllByText("Belum menjawab")).toHaveLength(4); // two guests, a reply and food each
   expect(sheet.getByText("1 dari 3 menjawab, 1 punya kebutuhan khusus")).toBeTruthy();
   expect(sheet.getAllByText("Dibuka").length).toBeGreaterThan(0);
   expect(sheet.getAllByText("-").length).toBeGreaterThan(3); // what was not filled in
