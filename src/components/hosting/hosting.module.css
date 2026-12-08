@@ -16,7 +16,8 @@
  * does not already have: a tab as a button, a send button, a guest card in the form, a progress
  * line. Colours and radii come from the same --hr-* tokens, so the two apps look like one family.
  */
-.tabs { grid-template-columns: repeat(3, 1fr); }
+/* Three tabs, four when the person manages Hosting (Admin): as many equal columns as there are tabs. */
+.tabs { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .tabButton { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
 .stack { display: grid; gap: 20px; }
 .subStack { display: grid; gap: 4px; justify-items: start; }
@@ -57,6 +58,19 @@
 .textarea textarea { min-height: 96px; padding: 12px 14px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 16px; font-weight: 400; line-height: 1.5; resize: vertical; }
 .textarea textarea:focus { outline: none; border-color: var(--hr-primary); }
 .fieldWrap { display: grid; gap: 6px; }
+/* Admin: whether GA has been told (word + icon, never colour alone), and the editable lists. */
+.gaTold, .gaWaiting { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; line-height: 1.4; }
+.gaTold { color: var(--st-hadir); }
+.gaWaiting { color: var(--st-terkirim); }
+.editList { margin: 0; padding: 0; list-style: none; display: grid; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.editList li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 6px 0 16px; font-size: 16px; color: var(--hr-text); overflow-wrap: anywhere; }
+.editList li + li { border-top: 1px solid var(--hr-line); }
+.removeButton { flex: none; width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--hr-danger); cursor: pointer; }
+.removeButton:hover { background: var(--hr-primary-soft); }
+.addLine { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+.theme .addButton { min-height: 48px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: var(--hr-r-control); background: var(--hr-primary-soft); color: var(--hr-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.theme .addButton:disabled { opacity: .45; cursor: default; }
+
 /* Quick answers under a short field: the list GA/HR keeps. Pressed = chosen. */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .theme .chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

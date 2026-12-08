@@ -35,8 +35,12 @@ export const SECTIONS: Section[] = [
 export const ALL_FIELDS: FieldDef[] = SECTIONS.flatMap(section => section.fields);
 
 /** The choices GA/HR keeps for the short answers (the admin edits them; these are what a new install starts with). */
-export type HostingOptions = { relations: string[]; venues: string[] };
-export const DEFAULT_OPTIONS: HostingOptions = { relations: ["Klien", "Calon klien", "Partner", "Rekanan", "Lainnya"], venues: ["Limasan"] };
+export type HostingOptions = {
+  relations: string[]; venues: string[];
+  /** GA's own WhatsApp number; empty = the sender picks the GA group in WhatsApp. */
+  gaNumber: string;
+};
+export const DEFAULT_OPTIONS: HostingOptions = { relations: ["Klien", "Calon klien", "Partner", "Rekanan", "Lainnya"], venues: ["Limasan"], gaNumber: "" };
 
 /** How many fields of a section are filled in, for the one-line summary under it. */
 export function sectionProgress(details: Details, section: Section): { filled: number; total: number } {

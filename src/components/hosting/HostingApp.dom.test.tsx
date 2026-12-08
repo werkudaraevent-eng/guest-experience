@@ -180,3 +180,76 @@ it("says what GA cannot know yet, but still lets it be sent", () => {
   expect(sheet.getByRole("status").textContent).toContain("Belum diisi: pendamping, tujuan, kunjungan pertama, makanan");
   expect(sheet.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ })).toBeTruthy();
 });
+
+it("lets the visit be made with or without a mini site, and says what that changes", () => {
+  app();
+  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
+  const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
+  expect(sheet.getByRole("button", { name: "Buatkan minisite" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(sheet.getByRole("button", { name: "Tanpa minisite" }));
+  expect(sheet.getByText(/tanpa link. Status Dibuka tidak tersedia/)).toBeTruthy();
+  fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
+  fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
+  fireEvent.change(sheet.getByLabelText("Nama"), { target: { value: "Ibu Tari" } });
+  fireEvent.change(sheet.getByLabelText("Nomor WhatsApp"), { target: { value: "0812 0000 0077" } });
+  fireEvent.click(sheet.getByRole("button", { name: "Buat" }));
+  const send = screen.getByRole("link", { name: /Kirim ke Ibu Tari/ }) as HTMLAnchorElement;
+  expect(decodeURIComponent(send.href)).not.toContain("journey.example");
+  fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
+  expect(screen.getByText("Tanpa minisite")).toBeTruthy();
+  const result = within(screen.getByRole("region", { name: "Hasil undangan" }));
+  expect(result.queryByRole("button", { name: /Dibuka/ })).toBeNull();
+});
+
+it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
+  window.URL.createObjectURL = vi.fn(() => "blob:beo");
+  window.URL.revokeObjectURL = vi.fn();
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  app();
+  expect(screen.queryByRole("button", { name: "Admin" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Akun" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pengelola GA/HR" }));
+  fireEvent.click(screen.getByRole("button", { name: "Admin" }));
+
+  // every visit, other people's too, with whether GA has been told
+  expect(screen.getByText("Tur kantor Universitas Contoh")).toBeTruthy();
+  expect(screen.getAllByText("GA belum diberi tahu").length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  fireEvent.click(screen.getByRole("button", { name: /Unduh BEO untuk penyedia/ }));
+  expect(click).toHaveBeenCalledTimes(1);
+  // said twice on purpose: on screen, and for a screen reader
+  expect(screen.getAllByText(/BEO untuk penyedia diunduh \(beo-kunjungan-pt-maju-bersama-penyedia\.txt\)/)).toHaveLength(2);
+
+  // a room added here is offered when a visit's detail is filled in
+  fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
+  fireEvent.click(screen.getByText("Ruang"));
+  const lists = within(screen.getByRole("dialog", { name: "Ruang" }));
+  fireEvent.change(lists.getByLabelText("Pilihan baru"), { target: { value: "Joglo" } });
+  fireEvent.click(lists.getByRole("button", { name: "Tambah" }));
+  fireEvent.click(lists.getByRole("button", { name: "Simpan" }));
+  expect(screen.getByText("2 pilihan")).toBeTruthy();
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Menu utama" })).getByRole("button", { name: "Kunjungan" }));
+  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  fireEvent.click(screen.getByText("Ruang dan perlengkapan"));
+  expect(within(screen.getByRole("dialog", { name: "Ruang dan perlengkapan" })).getByRole("button", { name: "Joglo" })).toBeTruthy();
+  click.mockRestore();
+});
+
+it("sends the info for GA to GA's own number once the admin has set it", () => {
+  app();
+  fireEvent.click(screen.getByRole("button", { name: "Akun" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pengelola GA/HR" }));
+  fireEvent.click(screen.getByRole("button", { name: "Admin" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
+  fireEvent.click(screen.getByText("Nomor WhatsApp GA"));
+  const sheet = within(screen.getByRole("dialog", { name: "Nomor WhatsApp GA" }));
+  fireEvent.change(sheet.getByLabelText("Nomor WhatsApp"), { target: { value: "123" } });
+  expect((sheet.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(sheet.getByLabelText("Nomor WhatsApp"), { target: { value: "0812 0000 0099" } });
+  fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Menu utama" })).getByRole("button", { name: "Kunjungan" }));
+  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
+  const send = screen.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ }) as HTMLAnchorElement;
+  expect(send.href.startsWith("https://wa.me/6281200000099?text=")).toBe(true);
+});

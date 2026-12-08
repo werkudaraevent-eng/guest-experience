@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Camera, CircleUserRound, Coffee, DoorOpen, ExternalLink, HandHeart, Handshake, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Send, Settings2, Share2, Sparkles, Trash2, UserRound, UserRoundPlus, Users, Utensils } from "lucide-react";
+import { Building2, CalendarDays, Camera, CircleUserRound, Coffee, DoorOpen, ExternalLink, Globe, HandHeart, Handshake, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, UserRound, UserRoundPlus, Users, Utensils } from "lucide-react";
 import { Ask, Detail, Empty, Group, LargeHead, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
@@ -10,17 +10,20 @@ import {
   GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, sayTimes, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
 } from "@/lib/hosting/visit";
 import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type SectionId } from "@/lib/hosting/fields";
+import { HostingAdmin } from "./HostingAdmin";
 import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestRow, NewVisitSheet, SendLink } from "./VisitSheets";
 import css from "./hosting.module.css";
 import { GUEST_ICON, GuestStatus } from "./status";
 
-type Tab = "saya" | "semua" | "akun";
+type Tab = "saya" | "semua" | "admin" | "akun";
+/** Prototype only: who is looking. The real app knows from the account (GA/HR managers see Admin). */
+type Role = "karyawan" | "admin";
 type SheetKind = "acara" | "tambahan" | "tamu" | "ga" | "detail";
 type SheetState = { kind: "baru"; created: string | null } | { kind: SheetKind; id: string; section?: SectionId } | null;
 type AskState = { title: string; message?: string; action: string; run(): void } | null;
 
 const TABS: { key: Tab; label: string; Icon: typeof CalendarDays }[] = [
-  { key: "saya", label: "Kunjungan", Icon: CalendarDays }, { key: "semua", label: "Semua", Icon: ListChecks }, { key: "akun", label: "Akun", Icon: CircleUserRound },
+  { key: "saya", label: "Kunjungan", Icon: CalendarDays }, { key: "semua", label: "Semua", Icon: ListChecks }, { key: "admin", label: "Admin", Icon: ShieldCheck }, { key: "akun", label: "Akun", Icon: CircleUserRound },
 ];
 
 const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20} />, selera: <Coffee size={20} />, ruang: <DoorOpen size={20} /> };
@@ -31,7 +34,8 @@ const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20}
  * (for complex events). Same look and parts as WG People. Visits live in memory here (nothing is
  * saved or sent); the real app will keep them in the event. The WhatsApp button is real.
  */
-export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits }: { me?: string; today?: string; initialVisits?: Visit[] }) {
+export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialRole = "karyawan" }: { me?: string; today?: string; initialVisits?: Visit[]; initialRole?: Role }) {
+  const [role, setRole] = useState<Role>(initialRole);
   const [visits, setVisits] = useState<Visit[]>(() => initialVisits ?? sampleVisits());
   const [tab, setTab] = useState<Tab>("saya");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -40,7 +44,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const [pickGuest, setPickGuest] = useState<{ visitId: string; guestId: string } | null>(null);
   const [ask, setAsk] = useState<AskState>(null);
   // The short-answer lists GA/HR keeps (relation, rooms); the admin part edits them.
-  const [options] = useState(DEFAULT_OPTIONS);
+  const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const [toast, setToast] = useState<{ text: string; problem: boolean } | null>(null);
   const scrollAt = useRef<Partial<Record<Tab, number>>>({});
 
@@ -99,9 +103,14 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     <LargeHead title="Semua" lead="Kunjungan semua orang di kantor, supaya tidak bentrok." />
     <Group icons>{everyone.map(visit => visitRow(visit, true))}</Group>
   </div>;
+  else if (tab === "admin" && role === "admin") screen = <HostingAdmin visits={visits} today={today} options={options} onOptions={setOptions} onSay={say}
+    onOpen={id => { scrollAt.current[tab] = window.scrollY; setOpenId(id); window.scrollTo(0, 0); }} />;
   else screen = <div className={app.screen}>
     <LargeHead title="Akun" />
-    <Group><RowInfo icon={<UserRound size={20} />} title="Masuk sebagai" value={me} /><RowInfo title="Akun" value="Karyawan Werkudara" /></Group>
+    <Group><RowInfo icon={<UserRound size={20} />} title="Masuk sebagai" value={me} /><RowInfo title="Akun" value={role === "admin" ? "Pengelola GA/HR" : "Karyawan Werkudara"} /></Group>
+    <Segmented<Role> label="Peran (hanya di prototipe)" value={role} onChange={setRole}
+      options={[{ value: "karyawan", label: "Karyawan" }, { value: "admin", label: "Pengelola GA/HR" }]} />
+    <p className={css.small}>Hanya di prototipe, supaya bagian Admin bisa dilihat. Di aplikasi sebenarnya peran ditentukan oleh akun.</p>
     <Group note="Untuk acara yang rumit (jadwal beberapa hari, makan, foto, survei), buka acaranya di Admin Journey.">
       <RowButton icon={<Settings2 size={20} />} title="Buka Admin Journey" onClick={() => say("Prototipe: ini akan membuka Admin Journey.")} />
     </Group>
@@ -117,7 +126,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     <div className={hr.statusCover} aria-hidden />
     <main id="wg-main" className={hr.main}>{screen}</main>
     <nav id="wg-nav" className={hr.tabbar} aria-label="Menu utama"><div className={`${hr.tabbarInner} ${css.tabs}`}>
-      {TABS.map(({ key, label, Icon }) => <button key={key} type="button" className={`${hr.tab} ${css.tabButton}`} aria-current={key === tab ? "page" : undefined} onClick={() => goTab(key)}>
+      {TABS.filter(({ key }) => key !== "admin" || role === "admin").map(({ key, label, Icon }) => <button key={key} type="button" className={`${hr.tab} ${css.tabButton}`} aria-current={key === tab ? "page" : undefined} onClick={() => goTab(key)}>
         <span className={hr.tabIcon}><Icon size={22} strokeWidth={key === tab ? 2.4 : 1.9} aria-hidden /></span>{label}
       </button>)}
     </div></nav>
@@ -127,7 +136,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
       onCreate={create} onSent={markSent} onClose={() => setSheet(null)} onOpen={id => { setSheet(null); setTab("saya"); setOpenId(id); window.scrollTo(0, 0); }} />}
     {sheet?.kind === "acara" && sheetVisit && <EditEventSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={event => { patch(sheetVisit.id, visit => ({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic })); setSheet(null); say("Acara disimpan."); }} />}
-    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => ({ ...visit, gaSent: true }))} />}
+    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaNumber={options.gaNumber} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => ({ ...visit, gaSent: true }))} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={extras => { patch(sheetVisit.id, visit => ({ ...visit, ...extras })); setSheet(null); say("Tambahan disimpan."); }} />}
     {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} onClose={() => setSheet(null)}
@@ -137,7 +146,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
 
     {pickGuest && pickVisit && pickedGuest && <Pick title={pickedGuest.name} onCancel={() => setPickGuest(null)}
       options={[
-        { value: "dibuka", label: "Tandai sudah dibuka", sub: "Simulasi prototipe: tamu membuka halamannya" },
+        ...(pickVisit.minisite ? [{ value: "dibuka" as const, label: "Tandai sudah dibuka", sub: "Simulasi prototipe: tamu membuka halamannya" }] : []),
         { value: "hadir", label: "Tandai hadir", sub: "Simulasi prototipe: tamu check-in di lobi" },
         { value: "hapus", label: `Hapus ${MODE_NOUN[pickVisit.mode].toLowerCase()}` },
       ]}
@@ -188,6 +197,7 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
         {sheetRow("acara", { icon: <CalendarDays size={20} />, title: "Waktu", value: `${sayDay(visit.date)}, ${sayTimes(visit.time, visit.endTime)}` })}
         {sheetRow("acara", { icon: <MapPin size={20} />, title: "Tempat", value: visit.place })}
         {sheetRow("acara", { icon: <UserRound size={20} />, title: "Penanggung jawab", value: visit.pic })}
+        <RowInfo icon={<Globe size={20} />} title="Halaman undangan" value={visit.minisite ? "Minisite dibuat" : "Tanpa minisite"} />
       </Group>
 
       <Group label="Tambahan (boleh dikosongkan)" icons>
@@ -232,14 +242,16 @@ function ResultCard({ visit, today, canSend, filter, onFilter, onSent }: {
 }) {
   const counts = stateCounts(visit), total = visit.guests.length, status = visitStatus(visit, today);
   const next = canSend ? nextToSend(visit) : null;
+  // Without a mini site there is no page to open, so "Dibuka" cannot be known.
+  const states = visit.minisite ? GUEST_STATES : GUEST_STATES.filter(state => state !== "dibuka");
   return <section className={css.result} aria-label="Hasil undangan">
     <div className={css.resultTop}>
       <h3 className={css.resultTitle}>Hasil undangan</h3>
       <p className={css.resultLine}>{total === 0 ? "Belum ada tamu." : status.word}</p>
     </div>
     {total > 0 && <>
-      <div className={css.stackBar} aria-hidden>{GUEST_STATES.map(state => counts[state] > 0 && <span key={state} className={css[`seg_${state}`]} style={{ width: `${(counts[state] / total) * 100}%` }} />)}</div>
-      <div className={css.tiles}>{GUEST_STATES.map(state => {
+      <div className={css.stackBar} aria-hidden>{states.map(state => counts[state] > 0 && <span key={state} className={css[`seg_${state}`]} style={{ width: `${(counts[state] / total) * 100}%` }} />)}</div>
+      <div className={css.tiles}>{states.map(state => {
         const Icon = GUEST_ICON[state];
         return <button key={state} type="button" className={`${css.tile} ${css[`tile_${state}`]}`} aria-pressed={filter === state} disabled={counts[state] === 0}
           onClick={() => onFilter(filter === state ? null : state)}>

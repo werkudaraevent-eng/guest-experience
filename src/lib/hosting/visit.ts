@@ -23,6 +23,8 @@ export type Visit = {
   endTime: string; companions: string; firstVisit: FirstVisit; mealNote: string; gaSent: boolean;
   /** The guests' company when several people of one company come, and the longer notes of fields.ts. */
   company: string; details: Details;
+  /** Whether guests get a page of their own (the mini site: where, when, how to get here) through the link in the invitation, or only the WhatsApp text. */
+  minisite: boolean;
 };
 export type FirstVisit = "ya" | "tidak" | "";
 export const MODE_NOUN: Record<GuestMode, string> = { orang: "Tamu", perusahaan: "Perusahaan" };
@@ -66,11 +68,13 @@ export function waNumber(phone: string): string | null {
 
 /** The message a guest gets, with their own link (made up in the prototype). */
 export function inviteMessage(visit: Visit, guest: Guest): string {
+  // With a mini site the message ends in the guest's own link; without one it is the plain invitation.
+  const guide = visit.minisite ? ` Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}.` : "";
   if (visit.mode === "perusahaan") {
     const group = guest.people ? ` (${guest.people} orang)` : "";
-    return `Halo ${guest.contact || "Bapak/Ibu"}, kami dari Werkudara mengundang ${guest.name}${group} ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}. Mohon diteruskan ke rombongan. Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}. Sampai bertemu!`;
+    return `Halo ${guest.contact || "Bapak/Ibu"}, kami dari Werkudara mengundang ${guest.name}${group} ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}. Mohon diteruskan ke rombongan.${guide} Sampai bertemu!`;
   }
-  return `Halo ${guest.name}, kami dari Werkudara mengundang Anda ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}. Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}. Sampai bertemu!`;
+  return `Halo ${guest.name}, kami dari Werkudara mengundang Anda ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}.${guide} Sampai bertemu!`;
 }
 export function waLink(visit: Visit, guest: Guest): string | null {
   const number = waNumber(guest.phone);
@@ -104,7 +108,7 @@ export function visitStatus(visit: Visit, today: string): { word: string; tone: 
 }
 
 export type DraftGuest = { name: string; phone: string; contact?: string; people?: string; position?: string };
-export type Draft = { title: string; date: string; time: string; endTime: string; place: string; pic: string; mode: GuestMode; guests: DraftGuest[] };
+export type Draft = { title: string; date: string; time: string; endTime: string; place: string; pic: string; mode: GuestMode; minisite: boolean; guests: DraftGuest[] };
 /** What is still missing before a visit can be made: a name, a day, a time, and at least one guest with a name and a usable number. */
 export function draftMissing(draft: Draft): string[] {
   const missing: string[] = [];
@@ -124,7 +128,7 @@ export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(
 export function visitFromDraft(draft: Draft, owner: string): Visit {
   const id = newId("v");
   return {
-    id, mode: draft.mode, title: draft.title.trim(), date: draft.date, time: draft.time, endTime: draft.endTime, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
+    id, mode: draft.mode, minisite: draft.minisite, title: draft.title.trim(), date: draft.date, time: draft.time, endTime: draft.endTime, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
     guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, position: guest.position?.trim() || undefined, ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) })),
     purpose: "", meal: "tidak", companions: "", firstVisit: "", mealNote: "", gaSent: false, company: "", details: { ...NO_DETAILS },
   };
@@ -133,7 +137,7 @@ export function visitFromDraft(draft: Draft, owner: string): Visit {
 /** Made-up visits and people for the prototype (8 Dec 2026). */
 export const PROTOTYPE_TODAY = "2026-12-08";
 export const PROTOTYPE_ME = "Dita Contoh";
-type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "details"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company">> & { details?: Partial<Details> };
+type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "details" | "minisite"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "minisite">> & { details?: Partial<Details> };
 export const sampleVisits = (): Visit[] => ([
   { id: "v1", title: "Kunjungan PT Maju Bersama", date: "2026-12-10", time: "10:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME,
     purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang", endTime: "11:30", companions: "Ibu Dita dan tim sales", firstVisit: "ya", mealNote: "lunch bersama karyawan", company: "PT Maju Bersama",
@@ -159,7 +163,7 @@ export const sampleVisits = (): Visit[] => ([
       { id: "g1", name: "Ibu Maya Contoh", phone: "0812 0000 0010", state: "hadir" },
       { id: "g2", name: "Bapak Rudi Contoh", phone: "0812 0000 0011", state: "hadir" },
     ] },
-] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", ...visit, details: { ...NO_DETAILS, ...visit.details } }));
+] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", minisite: true, ...visit, details: { ...NO_DETAILS, ...visit.details } }));
 
 /** What GA is asked, in the order and the words of the request form people already use (a WhatsApp message to the GA team). */
 export function gaMessage(visit: Visit): string {
@@ -217,3 +221,8 @@ export function gaMissing(visit: Visit): string[] {
 export const arrivalMessage = (visit: Visit) => `Tamu ${visit.guests.map(guest => guest.name).join(", ")} (${visit.title}) 10 menit lagi sampai ya.`;
 /** WhatsApp with the text ready and no one chosen: the sender picks the GA group. */
 export const shareLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+/** To GA: straight to their number when GA/HR has set one, otherwise the sender picks the group. */
+export function gaLink(text: string, gaNumber: string): string {
+  const number = waNumber(gaNumber);
+  return number ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : shareLink(text);
+}

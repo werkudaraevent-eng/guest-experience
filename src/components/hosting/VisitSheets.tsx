@@ -6,7 +6,7 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, shareLink, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaLink, gaMessage, gaMissing, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import css from "./hosting.module.css";
@@ -68,7 +68,7 @@ function GuestFields({ mode, value, onChange, hintId }: { mode: GuestMode; value
 
 const wrong = (phone: string) => phone.trim() !== "" && !waNumber(phone);
 
-const Bar = ({ disabled, onClick, children }: { disabled?: boolean; onClick(): void; children: ReactNode }) =>
+export const Bar = ({ disabled, onClick, children }: { disabled?: boolean; onClick(): void; children: ReactNode }) =>
   <button type="button" className={`${app.barText} ${app.barStrong}`} disabled={disabled} onClick={onClick}>{children}</button>;
 
 /** The send button of one guest: opens WhatsApp with the message ready; the guest counts as sent once it is tapped. */
@@ -96,7 +96,8 @@ export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }
   const [mode, setMode] = useState<GuestMode>("orang");
   const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "" }]);
   const [editDefaults, setEditDefaults] = useState(false);
-  const draft: Draft = { ...event, mode, guests };
+  const [minisite, setMinisite] = useState(true);
+  const draft: Draft = { ...event, mode, minisite, guests };
   const noun = MODE_NOUN[mode];
   const missing = draftMissing(draft);
   const setGuest = (index: number, next: DraftGuest) => setGuests(list => list.map((guest, at) => at === index ? next : guest));
@@ -120,6 +121,12 @@ export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }
         <p className={css.defaults}><span><strong>{event.place || DEFAULT_PLACE}</strong> · PIC <strong>{event.pic || me}</strong></span>
           <button type="button" className={css.textButton} onClick={() => setEditDefaults(true)}>Ubah</button></p>
       </>}
+    <h3 className={css.sectionTitle}>Undangan</h3>
+    <Segmented<"ya" | "tidak"> label="Halaman undangan (minisite)" value={minisite ? "ya" : "tidak"} onChange={value => setMinisite(value === "ya")}
+      options={[{ value: "ya", label: "Buatkan minisite" }, { value: "tidak", label: "Tanpa minisite" }]} />
+    <p className={css.small}>{minisite
+      ? "Tiap tamu dapat link ke halaman sendiri: waktu, tempat, dan cara menuju kantor. Kamu juga bisa melihat siapa yang sudah membukanya."
+      : "Tamu hanya menerima pesan WhatsApp, tanpa link. Status Dibuka tidak tersedia."}</p>
     <h3 className={css.sectionTitle}>Tamu</h3>
     <Segmented<GuestMode> label="Cara mengisi tamu" value={mode} onChange={setMode} options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} />
     <p className={css.small}>{mode === "orang" ? "Tiap orang dapat undangan sendiri." : "Satu undangan untuk perusahaan, dikirim ke satu kontak yang meneruskannya ke rombongannya."}</p>
@@ -197,14 +204,15 @@ export function DetailSheet({ visit, section, options, onSave, onClose }: { visi
 }
 
 /** The request to GA as a WhatsApp message, in the form's own words: shown first, sent by the person (they pick the GA group). */
-export function GaSheet({ visit, onSent, onClose, onSay }: { visit: Visit; onSent(): void; onClose(): void; onSay(text: string): void }) {
+export function GaSheet({ visit, gaNumber, onSent, onClose, onSay }: { visit: Visit; gaNumber: string; onSent(): void; onClose(): void; onSay(text: string): void }) {
   const missing = gaMissing(visit);
+  const direct = waNumber(gaNumber) !== null;
   return <Sheet title="Info untuk GA" lead={{ kind: "close", onClick: onClose }}>
-    <p className={css.small}>Pesan ini sama dengan form request hosting yang biasa dikirim ke grup GA. Cek dulu, lalu pilih grup GA di WhatsApp.</p>
+    <p className={css.small}>Pesan ini sama dengan form request hosting yang biasa dikirim ke GA. {direct ? "Cek dulu, lalu kirim ke nomor GA lewat WhatsApp." : "Cek dulu, lalu pilih grup GA di WhatsApp."}</p>
     <pre className={css.message} aria-label="Pesan untuk GA">{gaMessage(visit)}</pre>
     {missing.length > 0 && <p className={css.warn} role="status">Belum diisi: {missing.join(", ")}. Boleh tetap dikirim, atau lengkapi dulu lewat Tambahan.</p>}
-    <a className={css.cta} href={shareLink(gaMessage(visit))} target="_blank" rel="noopener noreferrer" onClick={() => { onSent(); onSay("Info hosting dibuka di WhatsApp."); }}>
+    <a className={css.cta} href={gaLink(gaMessage(visit), gaNumber)} target="_blank" rel="noopener noreferrer" onClick={() => { onSent(); onSay("Info hosting dibuka di WhatsApp."); }}>
       <MessageCircle size={20} aria-hidden />{visit.gaSent ? "Kirim ulang ke GA" : "Kirim ke GA lewat WhatsApp"}</a>
-    <a className={css.ctaQuiet} href={shareLink(arrivalMessage(visit))} target="_blank" rel="noopener noreferrer">Kabari GA: tamu 10 menit lagi sampai</a>
+    <a className={css.ctaQuiet} href={gaLink(arrivalMessage(visit), gaNumber)} target="_blank" rel="noopener noreferrer">Kabari GA: tamu 10 menit lagi sampai</a>
   </Sheet>;
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { gaMessage, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
+import { beoFileName, beoText } from "./beo";
+import { gaLink, gaMessage, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
-const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
+const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", minisite: true, guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
 
 describe("waNumber", () => {
   it("turns the usual ways of writing a number into 62…", () => {
@@ -85,6 +86,49 @@ describe("by company", () => {
   });
   it("reads the number of people only when it is a sensible one", () => {
     expect([parsePeople("8"), parsePeople(" 12 "), parsePeople(""), parsePeople("0"), parsePeople("abc"), parsePeople("900")]).toEqual([8, 12, undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe("the mini site choice", () => {
+  it("ends the invitation in the guest's own link only when a mini site is made", () => {
+    const withSite = visitFromDraft(draft({ minisite: true }), "Dita");
+    const without = visitFromDraft(draft({ minisite: false }), "Dita");
+    expect(inviteMessage(withSite, withSite.guests[0])).toContain("https://journey.example/k/");
+    const plain = inviteMessage(without, without.guests[0]);
+    expect(plain).not.toContain("http");
+    expect(plain).toContain("di Kantor Werkudara. Sampai bertemu!");
+  });
+  it("keeps the choice on the visit", () => {
+    expect(visitFromDraft(draft({ minisite: false }), "Dita").minisite).toBe(false);
+    expect(sampleVisits().every(visit => visit.minisite)).toBe(true);
+  });
+});
+
+describe("the BEO", () => {
+  it("full version carries the guests and the background", () => {
+    const text = beoText(sampleVisits()[0], "lengkap");
+    expect(text).toContain("Bapak Andi Contoh, Direktur (0812 0000 0001)");
+    expect(text).toContain("Hubungan                : Calon klien");
+    expect(text).toContain("Riwayat kerja sama      : -");
+  });
+  it("vendor version has what to prepare, and neither names, numbers nor the deal", () => {
+    const text = beoText(sampleVisits()[0], "penyedia");
+    expect(text).toContain("Jumlah tamu             : 3");
+    expect(text).toContain("Ruang                   : Limasan");
+    expect(text).toContain("Makanan dan minuman     : Makan siang, lunch bersama karyawan");
+    expect(text).toContain("Selera dan pantangan    : Kopi hitam, tidak makan pedas");
+    for (const secret of ["Andi", "0812", "Calon klien", "Rencana acara akhir tahun"]) expect(text).not.toContain(secret);
+  });
+  it("names the file after the visit and the version", () => {
+    expect(beoFileName(sampleVisits()[0], "penyedia")).toBe("beo-kunjungan-pt-maju-bersama-penyedia.txt");
+  });
+});
+
+describe("the link to GA", () => {
+  it("goes to GA's number when it is set, and lets the sender pick a group when it is not", () => {
+    expect(gaLink("Halo", "0812 0000 0099")).toBe("https://wa.me/6281200000099?text=Halo");
+    expect(gaLink("Halo", "")).toBe("https://wa.me/?text=Halo");
+    expect(gaLink("Halo", "123")).toBe("https://wa.me/?text=Halo");
   });
 });
 
