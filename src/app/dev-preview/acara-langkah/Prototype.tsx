@@ -55,7 +55,7 @@ const outlines: Record<Exclude<Kind, "kunjungan">, string[][]> = {
   eguide: [["Dasar panduan", "Nama dan sampul"], ["Isi halaman", "Bab dan urutan"], ["Terbit", "Ceklis siap terbit"]],
 };
 
-export function Prototype({ start, kind }: { start: "kosong" | "terisi"; kind: Kind }) {
+export function Prototype({ start, kind, pick = false }: { start: "kosong" | "terisi"; kind: Kind; pick?: boolean }) {
   const [data, setData] = useState<Data>(start === "terisi" ? filled : blank);
   const [open, setOpen] = useState<string | null>(start === "terisi" ? "kirim" : "dasar");
   const [guest, setGuest] = useState<Guest>(emptyGuest);
@@ -80,7 +80,7 @@ export function Prototype({ start, kind }: { start: "kosong" | "terisi"; kind: K
   }
   function send() { set({ sent: true, links: true }); setOpen("harih"); }
 
-  const tabs = <nav className={css.kinds} aria-label="Jenis acara (contoh)">{kindLabels.map(([key, label]) => <Link key={key} href={`?jenis=${key}${start === "terisi" ? "&awal=terisi" : ""}`} aria-current={key === kind ? "page" : undefined}>{label}</Link>)}</nav>;
+  const tabs = !pick ? null : <nav className={css.kinds} aria-label="Jenis acara (contoh)">{kindLabels.map(([key, label]) => <Link key={key} href={`?pilih=1&jenis=${key}${start === "terisi" ? "&awal=terisi" : ""}`} aria-current={key === kind ? "page" : undefined}>{label}</Link>)}</nav>;
 
   if (kind !== "kunjungan") return <div className={css.page}>
     {tabs}
