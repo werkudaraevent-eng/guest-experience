@@ -5,3 +5,8 @@ export function saveTextFile(name: string, text: string) {
   link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Puts a text on the clipboard; false when the browser refuses (then the person selects and copies by hand). */
+export async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}

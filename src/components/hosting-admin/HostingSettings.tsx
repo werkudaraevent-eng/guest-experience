@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Card, ConsoleButton, PageHeader, Pill } from "@/components/console";
 import { Flash, type FlashMessage } from "@/components/hr-admin/Flash";
 import type { HostingOptions } from "@/lib/hosting/fields";
-import { waNumber } from "@/lib/hosting/visit";
+import { isGaGroup } from "@/lib/hosting/visit";
 import css from "./hosting-admin.module.css";
 
 /** Who has the Admin menu in the prototype (made-up names). In Journey it is whoever's job is HR or General Affair. */
@@ -38,15 +38,15 @@ function ListCard({ title, lead, items, onSave }: { title: string; lead: string;
 
 /**
  * Admin Hosting → Pengaturan (8 Dec 2026): the lists the app offers (relation, rooms), the GA
- * WhatsApp number, and who manages Hosting (read-only: it follows the job in Journey). The
+ * WhatsApp group, and who manages Hosting (read-only: it follows the job in Journey). The
  * prototype keeps the changes in memory only.
  */
 export function HostingSettings({ initial }: { initial: HostingOptions }) {
   const [options, setOptions] = useState(initial);
-  const [number, setNumber] = useState(initial.gaNumber);
+  const [group, setGroup] = useState(initial.gaGroup);
   const [message, setMessage] = useState<FlashMessage>(null);
   const clear = useCallback(() => setMessage(null), []);
-  const wrong = number.trim() !== "" && !waNumber(number);
+  const wrong = group.trim() !== "" && !isGaGroup(group);
   const save = (next: Partial<HostingOptions>, text: string) => { setOptions(current => ({ ...current, ...next })); setMessage({ tone: "success", text: `${text} Prototipe: tersimpan di layar ini saja.` }); };
 
   return <>
@@ -55,14 +55,15 @@ export function HostingSettings({ initial }: { initial: HostingOptions }) {
     <div className={css.stack}>
       <ListCard title="Hubungan dengan Werkudara" lead="Pilihan cepat untuk jenis hubungan tamu, mis. Klien atau Partner. Karyawan tetap boleh menulis sendiri." items={options.relations} onSave={relations => save({ relations }, "Pilihan hubungan disimpan.")} />
       <ListCard title="Ruang" lead="Ruang yang bisa diminta tamu, mis. Limasan." items={options.venues} onSave={venues => save({ venues }, "Daftar ruang disimpan.")} />
-      <Card title="Nomor WhatsApp GA">
-        <p className={css.small}>Boleh dikosongkan. Kalau kosong, pesan info hosting dikirim ke grup GA yang dipilih pengirim di WhatsApp.</p>
+      <Card title="Grup WhatsApp GA">
+        <p className={css.small}>Tombol kirim info hosting di aplikasi membuka grup ini. Tempel link undangannya dari WhatsApp (Info grup, lalu Undang lewat link). Boleh dikosongkan: pengirim lalu memilih grup sendiri.</p>
         <div className={css.addLine}>
-          <label className={css.field}>Nomor WhatsApp
-            <input type="tel" inputMode="tel" value={number} placeholder="Mis. 0812 0000 0000" aria-invalid={wrong} aria-describedby={wrong ? "nomor-ga-salah" : undefined} onChange={event => setNumber(event.target.value)} /></label>
-          <ConsoleButton variant="primary" disabled={wrong || number.trim() === options.gaNumber} onClick={() => save({ gaNumber: number.trim() }, "Nomor GA disimpan.")}>Simpan</ConsoleButton>
+          <label className={css.field}>Link grup
+            <input type="url" inputMode="url" value={group} placeholder="https://chat.whatsapp.com/..." aria-invalid={wrong} aria-describedby={wrong ? "link-ga-salah" : undefined} onChange={event => setGroup(event.target.value)} /></label>
+          <ConsoleButton variant="primary" disabled={wrong || group.trim() === options.gaGroup} onClick={() => save({ gaGroup: group.trim() }, "Grup GA disimpan.")}>Simpan</ConsoleButton>
         </div>
-        {wrong && <p id="nomor-ga-salah" className={css.warn} role="status">Nomor HP dengan awalan 08 atau +62.</p>}
+        {wrong && <p id="link-ga-salah" className={css.warn} role="status">Link grup WhatsApp diawali https://chat.whatsapp.com/</p>}
+        <p className={css.small}>WhatsApp tidak bisa mengisi pesan otomatis ke grup lewat link undangan, jadi pesan disalin dulu lalu ditempel di grup.</p>
       </Card>
       <Card title="Siapa yang mengelola">
         <p className={css.small}>Tidak ditambah satu per satu. Menu Admin Hosting muncul sendiri untuk karyawan yang jabatannya HR atau General Affair di daftar karyawan Journey, dan hilang saat jabatannya berubah.</p>

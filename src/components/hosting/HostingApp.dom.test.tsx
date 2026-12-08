@@ -91,7 +91,7 @@ it("keeps the optional parts optional: extras can be filled in later and show on
   expect(screen.getByText("Makan siang")).toBeTruthy();
 });
 
-it("fills the longer detail by section: pick a relation, write the agenda, and it reaches the message for GA", () => {
+it("fills the longer detail by section: pick a relation, write the agenda, and it counts as filled", () => {
   app();
   fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
   const rows = within(screen.getByRole("region", { name: /Detail untuk tim GA/ }));
@@ -103,11 +103,11 @@ it("fills the longer detail by section: pick a relation, write the agenda, and i
   fireEvent.change(within(sheet).getByLabelText("Agenda yang dibahas"), { target: { value: "Studi banding layanan tamu" } });
   fireEvent.click(within(sheet).getByRole("button", { name: "Simpan" }));
   expect(screen.getByText("2 dari 4 terisi")).toBeTruthy();
+  // The message to GA stays short: the detail is read in the app, not pasted into WhatsApp.
   fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
   const message = screen.getByLabelText("Pesan untuk GA").textContent ?? "";
-  expect(message).toContain("Hubungan dengan Werkudara (Partner/Rekanan) : Partner");
-  expect(message).toContain("Agenda/project yang sedang dibahas : Studi banding layanan tamu");
-  expect(message).toContain("Outcome yang diharapkan : -");
+  expect(message).toContain("Cek detailnya di aplikasi Hosting:");
+  expect(message).not.toContain("Studi banding layanan tamu");
 });
 
 it("shows the result of the invitations on the visit page: a count per state, and a count filters the guests", () => {
@@ -152,7 +152,7 @@ it("a company visit says Perusahaan where a person visit says Tamu", () => {
   expect(screen.getByText("Tambah perusahaan")).toBeTruthy();
 });
 
-it("writes the request to GA in the form's own words, shows it first, and sends it by WhatsApp", () => {
+it("writes a short message to GA, with the detail left to the app, shows it first, and sends it by WhatsApp", () => {
   app();
   fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
   expect(screen.getByText("Kirim info hosting ke GA")).toBeTruthy();
@@ -161,10 +161,11 @@ it("writes the request to GA in the form's own words, shows it first, and sends 
   fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
   const sheet = within(screen.getByRole("dialog", { name: "Info untuk GA" }));
   const text = sheet.getByLabelText("Pesan untuk GA").textContent ?? "";
-  expect(text).toContain("Guest Profile and Hosting Information");
-  expect(text).toContain("PIC Request  : Dita Contoh");
-  expect(text).toContain("Visit Time : 10.00 - 11.30");
-  expect(text).toContain("Is this the guest's first visit? : Yes");
+  expect(text).toContain("mohon dibantu hosting untuk Kunjungan PT Maju Bersama");
+  expect(text).toContain("PIC: Dita Contoh");
+  expect(text).toContain("10.00 - 11.30 · 3 tamu");
+  expect(text).toContain("Cek detailnya di aplikasi Hosting:");
+  expect(text).not.toContain("Guest Profile");
   const send = sheet.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ }) as HTMLAnchorElement;
   expect(send.href.startsWith("https://wa.me/?text=")).toBe(true);
   fireEvent.click(send);
@@ -239,23 +240,28 @@ it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
   click.mockRestore();
 });
 
-it("sends the info for GA to GA's own number once the admin has set it", () => {
+it("opens the GA group the admin has set, and copies the message first because a group link cannot carry it", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   app();
   fireEvent.click(screen.getByRole("button", { name: "Akun" }));
   fireEvent.click(screen.getByRole("button", { name: "HR & General Affair" }));
   fireEvent.click(screen.getByRole("button", { name: "Admin" }));
   fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
-  fireEvent.click(screen.getByText("Nomor WhatsApp GA"));
-  const sheet = within(screen.getByRole("dialog", { name: "Nomor WhatsApp GA" }));
-  fireEvent.change(sheet.getByLabelText("Nomor WhatsApp"), { target: { value: "123" } });
+  fireEvent.click(screen.getByText("Grup WhatsApp GA"));
+  const sheet = within(screen.getByRole("dialog", { name: "Grup WhatsApp GA" }));
+  fireEvent.change(sheet.getByLabelText("Link grup"), { target: { value: "0812 0000 0099" } });
   expect((sheet.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.change(sheet.getByLabelText("Nomor WhatsApp"), { target: { value: "0812 0000 0099" } });
+  fireEvent.change(sheet.getByLabelText("Link grup"), { target: { value: "https://chat.whatsapp.com/AbCdEf1234567890" } });
   fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
   fireEvent.click(within(screen.getByRole("navigation", { name: "Menu utama" })).getByRole("button", { name: "Kunjungan" }));
   fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
   fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
-  const send = screen.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ }) as HTMLAnchorElement;
-  expect(send.href.startsWith("https://wa.me/6281200000099?text=")).toBe(true);
+  const send = screen.getByRole("link", { name: /Kirim ke grup GA/ }) as HTMLAnchorElement;
+  expect(send.href).toBe("https://chat.whatsapp.com/AbCdEf1234567890");
+  fireEvent.click(send);
+  expect(writeText).toHaveBeenCalledTimes(1);
+  expect((writeText.mock.calls[0] as unknown as [string])[0]).toContain("Cek detailnya di aplikasi Hosting:");
 });
 
 it("recognises a returning guest while the name is typed, and does not ask for what is known", () => {

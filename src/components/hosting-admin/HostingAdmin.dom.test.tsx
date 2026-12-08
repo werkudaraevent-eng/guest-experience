@@ -23,7 +23,7 @@ it("has four sections in three menu groups, each reachable by its own link", () 
 });
 
 it("lists visits as a table with a status word each and filters them", () => {
-  render(<VisitsPage visits={visits()} today={today} gaNumber="" />);
+  render(<VisitsPage visits={visits()} today={today} gaGroup="" />);
   const table = screen.getByRole("table");
   expect(within(table).getAllByRole("row")).toHaveLength(4); // the header and three upcoming
   expect(within(table).getAllByText("GA belum diberi tahu")).toHaveLength(3);
@@ -38,7 +38,7 @@ it("lists visits as a table with a status word each and filters them", () => {
 });
 
 it("opens a visit with all its detail, empty fields as a dash, its guests, and its history newest first", () => {
-  render(<VisitsPage visits={visits()} today={today} gaNumber="" />);
+  render(<VisitsPage visits={visits()} today={today} gaGroup="" />);
   fireEvent.click(screen.getByRole("button", { name: "Buka Kunjungan PT Maju Bersama" }));
   const sheet = within(screen.getByRole("dialog", { name: "Kunjungan PT Maju Bersama" }));
   expect(sheet.getByText("Aplikasi panduan saja")).toBeTruthy();
@@ -53,17 +53,21 @@ it("opens a visit with all its detail, empty fields as a dash, its guests, and i
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("downloads the BEO in both versions and opens WhatsApp with the GA message", () => {
+it("downloads the BEO in both versions and opens the GA group with the short message copied", () => {
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-  render(<VisitsPage visits={visits()} today={today} gaNumber="0812 3456 7890" openId="v1" />);
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  render(<VisitsPage visits={visits()} today={today} gaGroup="https://chat.whatsapp.com/AbCdEf1234567890" openId="v1" />);
   const sheet = within(screen.getByRole("dialog", { name: "Kunjungan PT Maju Bersama" }));
   fireEvent.click(sheet.getByRole("button", { name: "BEO lengkap" }));
   fireEvent.click(sheet.getByRole("button", { name: "BEO untuk penyedia" }));
   expect(click).toHaveBeenCalledTimes(2);
   expect(screen.getAllByText(/BEO untuk penyedia diunduh/).length).toBeGreaterThan(0); // the last one said
-  const whatsapp = sheet.getByRole("link", { name: /Buka di WhatsApp/ }) as HTMLAnchorElement;
-  expect(whatsapp.href).toContain("https://wa.me/628123456789");
-  expect(sheet.getByText("Dikirim ke nomor GA di Pengaturan.")).toBeTruthy();
+  expect(sheet.getByLabelText("Isi pesan untuk tim GA").textContent).toContain("Cek detailnya di aplikasi Hosting:");
+  const whatsapp = sheet.getByRole("link", { name: "Buka grup GA" }) as HTMLAnchorElement;
+  expect(whatsapp.href).toBe("https://chat.whatsapp.com/AbCdEf1234567890");
+  fireEvent.click(whatsapp);
+  expect(writeText).toHaveBeenCalledTimes(1);
   click.mockRestore();
 });
 
@@ -96,7 +100,7 @@ it("sums up the week and lists what needs attention, each a link into its visit"
   expect(link.getAttribute("href")).toBe("/dev-preview/hosting-admin?bagian=kunjungan&id=v1");
 });
 
-it("edits the lists and the GA number, and says admin access follows the job", () => {
+it("edits the lists and the GA group, and says admin access follows the job", () => {
   render(<HostingSettings initial={DEFAULT_OPTIONS} />);
   const relations = within(screen.getByRole("heading", { name: "Hubungan dengan Werkudara" }).closest("section") as HTMLElement);
   fireEvent.click(relations.getByRole("button", { name: "Hapus Rekanan" }));
@@ -104,7 +108,7 @@ it("edits the lists and the GA number, and says admin access follows the job", (
   fireEvent.click(relations.getByRole("button", { name: "Tambah" }));
   fireEvent.click(relations.getByRole("button", { name: "Simpan" }));
   expect(screen.getByRole("status").textContent).toContain("Pilihan hubungan disimpan.");
-  fireEvent.change(screen.getByLabelText("Nomor WhatsApp"), { target: { value: "123" } });
-  expect(screen.getByText("Nomor HP dengan awalan 08 atau +62.")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Link grup"), { target: { value: "123" } });
+  expect(screen.getByText("Link grup WhatsApp diawali https://chat.whatsapp.com/")).toBeTruthy();
   expect(screen.getByText(/muncul sendiri untuk karyawan yang jabatannya HR atau General Affair/)).toBeTruthy();
 });

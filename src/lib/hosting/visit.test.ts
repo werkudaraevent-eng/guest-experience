@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beoFileName, beoText } from "./beo";
-import { gaLink, gaMessage, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
+import { gaMessage, gaTarget, hostingLink, isGaGroup, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", minisite: "panduan", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
 
@@ -125,46 +125,44 @@ describe("the BEO", () => {
   });
 });
 
-describe("the link to GA", () => {
-  it("goes to GA's number when it is set, and lets the sender pick a group when it is not", () => {
-    expect(gaLink("Halo", "0812 0000 0099")).toBe("https://wa.me/6281200000099?text=Halo");
-    expect(gaLink("Halo", "")).toBe("https://wa.me/?text=Halo");
-    expect(gaLink("Halo", "123")).toBe("https://wa.me/?text=Halo");
+describe("where the message to GA goes", () => {
+  it("opens the group GA/HR set, without text (a group link cannot carry it), and lets the sender pick a group when none is set", () => {
+    expect(isGaGroup("https://chat.whatsapp.com/AbCdEf1234567890")).toBe(true);
+    expect(gaTarget("Halo", " https://chat.whatsapp.com/AbCdEf1234567890 ")).toEqual({ href: "https://chat.whatsapp.com/AbCdEf1234567890", prefilled: false });
+    expect(gaTarget("Halo", "")).toEqual({ href: "https://wa.me/?text=Halo", prefilled: true });
+  });
+  it("does not take anything but a WhatsApp group link", () => {
+    expect(isGaGroup("0812 0000 0099")).toBe(false);
+    expect(isGaGroup("https://example.com/chat.whatsapp.com/AbCdEf1234567890")).toBe(false);
+    expect(isGaGroup("http://chat.whatsapp.com/AbCdEf1234567890")).toBe(false);
+    expect(gaTarget("Halo a&b", "https://wa.me/6281200000099").href).toBe("https://wa.me/?text=Halo%20a%26b");
   });
 });
 
-describe("the request to GA", () => {
-  it("follows the request form, line by line, with a dash for what is not known", () => {
+describe("the message to GA", () => {
+  it("is short: what, when, who, the PIC, and where the detail is", () => {
     const visit = visitFromDraft(draft({ title: "Pembahasan Christmas Tree Lighting", date: "2026-12-08", time: "12:00", endTime: "13:00", pic: "Enggar", guests: [{ name: "Mba Anin", phone: "0812 0000 0001", position: "Manager" }] }), "Enggar");
-    Object.assign(visit, { company: "L'Union Pizza", companions: "2 orang panitia Christmas (Enggar & Esti)", purpose: "Membahas kerja sama untuk kegiatan Christmas Tree Lighting", firstVisit: "ya", meal: "kopi", mealNote: "lunch ikut dengan karyawan" });
-    expect(gaMessage(visit)).toBe([
-      "Dear team GA, mohon dibantu untuk hosting nanti.", "", "Guest Profile and Hosting Information", "",
-      "PIC Request  : Enggar", "Full Name and Preferred Name : Mba Anin", "Position and Company : Manager, L'Union Pizza", "Jumlah tamu : 1",
-      "Visit Date : 08-12-2026", "Visit Time : 12.00 - 13.00", "Who is accompanying the guest? : 2 orang panitia Christmas (Enggar & Esti)",
-      "Purpose of Visit : Membahas kerja sama untuk kegiatan Christmas Tree Lighting", "Hubungan dengan Werkudara (Partner/Rekanan) : -", "Is this the guest's first visit? : Yes",
-      "Previous Interactions or Projects : -", "Agenda/project yang sedang dibahas : -", "Outcome yang diharapkan : -", "Known Preferences (Food/Drink/Dietary) : -",
-      "Food/Meals Request : coffee break, lunch ikut dengan karyawan", "Personal/Dietary Reference : -", "Interests and Conversation Topics : -", "Relationship History : -",
-      "Hospitality and Comfort Needs : -", "Venue Request & Logistical Needs : -",
-    ].join("\n"));
+    const text = gaMessage(visit);
+    expect(text.split("\n")).toEqual([
+      "Dear team GA, mohon dibantu hosting untuk Pembahasan Christmas Tree Lighting.", "",
+      `${sayDay("2026-12-08")} · 12.00 - 13.00 · 1 tamu · Mba Anin`, "PIC: Enggar", "",
+      `Cek detailnya di aplikasi Hosting: ${hostingLink(visit)}`,
+    ]);
+    expect(text.split("\n").length).toBeLessThanOrEqual(6);
   });
-  it("puts the detail in its place, and the venue with the logistics", () => {
+  it("does not carry the long request form any more: the detail is read in the app", () => {
     const text = gaMessage(sampleVisits()[0]);
-    expect(text).toContain("Hubungan dengan Werkudara (Partner/Rekanan) : Calon klien");
-    expect(text).toContain("Agenda/project yang sedang dibahas : Rencana acara akhir tahun untuk 200 karyawan");
-    expect(text).toContain("Known Preferences (Food/Drink/Dietary) : Kopi hitam, tidak makan pedas");
-    expect(text).toContain("Venue Request & Logistical Needs : Limasan, Setup muat 4 orang dengan TV");
+    expect(text).not.toContain("Guest Profile");
+    expect(text).not.toContain("Known Preferences");
+    expect(text).toContain("Cek detailnya di aplikasi Hosting: https://journey.example/hosting/v1");
   });
-  it("names each guest with the position when several come, and the company on its own line", () => {
-    const text = gaMessage(sampleVisits()[0]);
-    expect(text).toContain("Full Name and Preferred Name : Bapak Andi Contoh - Direktur, Ibu Sari Contoh, Bapak Budi Contoh");
-    expect(text).toContain("Position and Company : PT Maju Bersama");
-    expect(text).toContain("Jumlah tamu : 3");
+  it("names two guests and counts the rest", () => {
+    expect(gaMessage(sampleVisits()[0])).toContain("3 tamu · Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya");
   });
-  it("counts the people of a company and names the company as the position", () => {
-    const company = sampleVisits()[1];
-    const text = gaMessage(company);
-    expect(text).toContain("Full Name and Preferred Name : Ibu Rina Contoh");
-    expect(text).toContain("Position and Company : Dinas Pariwisata Contoh");
-    expect(text).toContain("Jumlah tamu : 6");
+  it("counts the people of a company, not the one contact", () => {
+    expect(gaMessage(sampleVisits()[1])).toContain("6 tamu · Dinas Pariwisata Contoh");
+  });
+  it("says there are no guests yet without a stray separator", () => {
+    expect(gaMessage({ ...sampleVisits()[0], guests: [] })).toContain("· 0 tamu\n");
   });
 });

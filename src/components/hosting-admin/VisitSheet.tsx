@@ -6,9 +6,9 @@ import { Sheet } from "@/components/admin/shared/Sheet";
 import { adminStatus } from "@/lib/hosting/admin";
 import { BEO_HINT, BEO_WORD, beoFileName, beoText, type BeoKind } from "@/lib/hosting/beo";
 import { guestKey } from "@/lib/hosting/directory";
-import { saveTextFile } from "@/lib/hosting/download";
+import { copyText, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
-import { GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, gaLink, gaMessage, sayDay, sayStamp, sayTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
+import { GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
 import css from "./hosting-admin.module.css";
 import { hostingAdminHref } from "./sections";
 
@@ -26,7 +26,7 @@ function Fact({ label, value }: { label: string; value: string }) {
  * GA, the BEO to download, and the history of what happened, newest first. A side panel on a wide
  * screen and a sheet on a phone (the Admin standard's Daftar pattern).
  */
-export function VisitSheet({ visit, today, gaNumber, onClose, onSay }: { visit: Visit; today: string; gaNumber: string; onClose(): void; onSay(text: string, problem?: boolean): void }) {
+export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: Visit; today: string; gaGroup: string; onClose(): void; onSay(text: string, problem?: boolean): void }) {
   const status = adminStatus(visit, today);
   const message = gaMessage(visit);
   const download = (kind: BeoKind) => {
@@ -34,9 +34,10 @@ export function VisitSheet({ visit, today, gaNumber, onClose, onSay }: { visit: 
     saveTextFile(name, beoText(visit, kind));
     onSay(`${BEO_WORD[kind]} diunduh (${name}). Prototipe: berupa teks contoh, aslinya PDF dari Journey.`);
   };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(message); onSay("Pesan untuk GA disalin."); }
-    catch { onSay("Pesan tidak bisa disalin otomatis. Blok dan salin teksnya.", true); }
+  const group = isGaGroup(gaGroup);
+  const copy = async (done = "Pesan untuk GA disalin.") => {
+    if (await copyText(message)) onSay(done);
+    else onSay("Pesan tidak bisa disalin otomatis. Blok dan salin teksnya.", true);
   };
   const log = [...visit.log].reverse();
 
@@ -89,9 +90,10 @@ export function VisitSheet({ visit, today, gaNumber, onClose, onSay }: { visit: 
       <pre className={css.message} tabIndex={0} aria-label="Isi pesan untuk tim GA">{message}</pre>
       <div className={css.actions}>
         <ConsoleButton icon={<Copy size={16} aria-hidden />} onClick={() => void copy()}>Salin pesan</ConsoleButton>
-        <ConsoleButtonLink href={gaLink(message, gaNumber)} target="_blank" rel="noopener noreferrer" icon={<MessageCircle size={16} aria-hidden />}>Buka di WhatsApp</ConsoleButtonLink>
+        <ConsoleButtonLink href={gaTarget(message, gaGroup).href} target="_blank" rel="noopener noreferrer" icon={<MessageCircle size={16} aria-hidden />}
+          onClick={group ? () => void copy("Pesan disalin, tempel di grup GA.") : undefined}>{group ? "Buka grup GA" : "Buka di WhatsApp"}</ConsoleButtonLink>
       </div>
-      <p className={css.small}>{gaNumber ? "Dikirim ke nomor GA di Pengaturan." : "Nomor GA belum diisi di Pengaturan, jadi WhatsApp meminta memilih penerimanya."}</p>
+      <p className={css.small}>{group ? "Tombol membuka grup GA dari Pengaturan; pesannya disalin dulu, tinggal ditempel." : "Grup GA belum diisi di Pengaturan, jadi WhatsApp meminta memilih penerimanya."}</p>
     </section>
 
     <section className={css.sheetBlock} aria-labelledby="kunjungan-beo">

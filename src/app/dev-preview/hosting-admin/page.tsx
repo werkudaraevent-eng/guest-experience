@@ -25,7 +25,7 @@ export default async function DevHostingAdminPage({ searchParams }: { searchPara
   const filter = (["semua", "akan", "perhatian", "selesai"].includes(saring ?? "") ? saring : id ? "semua" : "akan") as VisitFilter;
   return <HostingAdminNav current={current} superAdmin attention={visits.filter(visit => needsAttention(visit, PROTOTYPE_TODAY)).length} className={admin.shell} personName="Super admin">
     {current === "ringkasan" && <HostingOverview visits={visits} today={PROTOTYPE_TODAY} />}
-    {current === "kunjungan" && <VisitsPage visits={visits} today={PROTOTYPE_TODAY} gaNumber={DEFAULT_OPTIONS.gaNumber} openId={id ?? null} initialFilter={filter} />}
+    {current === "kunjungan" && <VisitsPage visits={visits} today={PROTOTYPE_TODAY} gaGroup={DEFAULT_OPTIONS.gaGroup} openId={id ?? null} initialFilter={filter} />}
     {current === "tamu" && <GuestsPage visits={visits} today={PROTOTYPE_TODAY} openKey={tamu ?? null} />}
     {current === "pengaturan" && <HostingSettings initial={DEFAULT_OPTIONS} />}
   </HostingAdminNav>;

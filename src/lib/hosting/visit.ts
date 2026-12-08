@@ -5,7 +5,7 @@
  * event (brief + invitations), so none of this depends on where they are stored.
  */
 
-import { ALL_FIELDS, NO_DETAILS, type DetailKey, type Details } from "./fields";
+import { NO_DETAILS, type Details } from "./fields";
 
 export const MAX_GUESTS = 10;
 export const DEFAULT_PLACE = "Kantor Werkudara";
@@ -204,48 +204,32 @@ export const sampleVisits = (): Visit[] => ([
     ] },
 ] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", minisite: "panduan" as Minisite, log: [] as LogEntry[], ...visit, details: { ...NO_DETAILS, ...visit.details } }));
 
-/** What GA is asked, in the order and the words of the request form people already use (a WhatsApp message to the GA team). */
+/** Where a visit's full detail is read by the GA team (made up in the prototype; the real one is the Hosting app's page for the visit). */
+export const hostingLink = (visit: Visit) => `https://journey.example/hosting/${visit.id}`;
+
+/** The people in one short line: the first two names, then "dan N lainnya". */
+function shortNames(visit: Visit): string {
+  const names = visit.guests.map(guest => guest.name);
+  return names.length <= 2 ? names.join(" dan ") : `${names.slice(0, 2).join(", ")} dan ${names.length - 2} lainnya`;
+}
+
+/**
+ * The WhatsApp message to the GA team, kept short on purpose: what, when, who and the PIC, then a
+ * line that the detail (the whole request form) is in the Hosting app. GA opens the link for the rest.
+ */
 export function gaMessage(visit: Visit): string {
   const company = visit.mode === "perusahaan";
-  const one = visit.guests.length === 1;
-  // One guest: just the name. Several: "Name - Position" each, so GA can tell them apart.
-  const names = visit.guests.map(guest => company ? guest.contact || guest.name : one || !guest.position ? guest.name : `${guest.name} - ${guest.position}`).join(", ");
-  const roles = company ? visit.guests.map(guest => guest.name).join(", ")
-    : [one ? visit.guests[0]?.position : "", visit.company].filter(Boolean).join(", ");
   const people = visit.guests.reduce((sum, guest) => sum + (company ? guest.people ?? 1 : 1), 0);
-  const food = [visit.meal === "tidak" ? "" : MEAL_WORD[visit.meal].toLowerCase(), visit.mealNote].filter(Boolean).join(", ");
-  const first = visit.firstVisit === "ya" ? "Yes" : visit.firstVisit === "tidak" ? "No" : "";
-  const d = visit.details;
-  // The form writes "-" where nothing is known, so every line is always there.
-  const line = (label: string, value: string | number) => `${label} : ${String(value).trim() || "-"}`;
+  const who = visit.guests.length === 0 ? "" : ` · ${shortNames(visit)}`;
   return [
-    "Dear team GA, mohon dibantu untuk hosting nanti.",
+    `Dear team GA, mohon dibantu hosting untuk ${visit.title}.`,
     "",
-    "Guest Profile and Hosting Information",
+    `${sayDay(visit.date)} · ${sayTimes(visit.time, visit.endTime)} · ${people} tamu${who}`,
+    `PIC: ${visit.pic}`,
     "",
-    line("PIC Request ", visit.pic),
-    line("Full Name and Preferred Name", names),
-    line("Position and Company", roles),
-    line("Jumlah tamu", people),
-    line("Visit Date", formDate(visit.date)),
-    line("Visit Time", sayTimes(visit.time, visit.endTime)),
-    line("Who is accompanying the guest?", visit.companions),
-    line("Purpose of Visit", visit.purpose),
-    line(gaLabelOf("relation"), d.relation),
-    line("Is this the guest's first visit?", first),
-    line(gaLabelOf("history"), d.history),
-    line(gaLabelOf("agenda"), d.agenda),
-    line(gaLabelOf("outcome"), d.outcome),
-    line(gaLabelOf("preferences"), d.preferences),
-    line("Food/Meals Request", food),
-    line(gaLabelOf("personal"), d.personal),
-    line(gaLabelOf("interests"), d.interests),
-    line(gaLabelOf("relationHistory"), d.relationHistory),
-    line(gaLabelOf("comfort"), d.comfort),
-    line("Venue Request & Logistical Needs", [d.venue, d.logistics].map(part => part.trim()).filter(Boolean).join(", ")),
+    `Cek detailnya di aplikasi Hosting: ${hostingLink(visit)}`,
   ].join("\n");
 }
-const gaLabelOf = (key: DetailKey) => ALL_FIELDS.find(field => field.key === key)?.gaLabel ?? key;
 /** What GA cannot know yet from what was filled in (the optional parts of the request). */
 export function gaMissing(visit: Visit): string[] {
   const missing: string[] = [];
@@ -260,8 +244,12 @@ export function gaMissing(visit: Visit): string[] {
 export const arrivalMessage = (visit: Visit) => `Tamu ${visit.guests.map(guest => guest.name).join(", ")} (${visit.title}) 10 menit lagi sampai ya.`;
 /** WhatsApp with the text ready and no one chosen: the sender picks the GA group. */
 export const shareLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
-/** To GA: straight to their number when GA/HR has set one, otherwise the sender picks the group. */
-export function gaLink(text: string, gaNumber: string): string {
-  const number = waNumber(gaNumber);
-  return number ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : shareLink(text);
+/** A WhatsApp group's invite link, the only kind that can be opened from outside (chat.whatsapp.com/...). */
+export const isGaGroup = (link: string) => /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,}\/?(\?.*)?$/.test(link.trim());
+/**
+ * To GA: the group GA/HR set in Admin, otherwise WhatsApp with the text ready and the sender picks
+ * the group. A group link cannot carry text, so with a group the text is copied first (`prefilled` false).
+ */
+export function gaTarget(text: string, gaGroup: string): { href: string; prefilled: boolean } {
+  return isGaGroup(gaGroup) ? { href: gaGroup.trim(), prefilled: false } : { href: shareLink(text), prefilled: true };
 }

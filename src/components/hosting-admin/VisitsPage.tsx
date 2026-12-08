@@ -15,7 +15,7 @@ import { VisitSheet } from "./VisitSheet";
  * guest name and filtered by upcoming, needs attention or finished. A row opens the side sheet with
  * all the detail, the guests, the GA message, the BEO and the history. Pattern Daftar.
  */
-export function VisitsPage({ visits, today, gaNumber, openId = null, initialFilter = "akan" }: { visits: Visit[]; today: string; gaNumber: string; openId?: string | null; initialFilter?: VisitFilter }) {
+export function VisitsPage({ visits, today, gaGroup, openId = null, initialFilter = "akan" }: { visits: Visit[]; today: string; gaGroup: string; openId?: string | null; initialFilter?: VisitFilter }) {
   const [filter, setFilter] = useState<VisitFilter>(initialFilter);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(openId);
@@ -50,6 +50,6 @@ export function VisitsPage({ visits, today, gaNumber, openId = null, initialFilt
           </tr>;
         })}</tbody>
       </table></div>}
-    {opened && <VisitSheet visit={opened} today={today} gaNumber={gaNumber} onClose={() => setOpen(null)} onSay={(text, problem) => setMessage({ tone: problem ? "error" : "success", text })} />}
+    {opened && <VisitSheet visit={opened} today={today} gaGroup={gaGroup} onClose={() => setOpen(null)} onSay={(text, problem) => setMessage({ tone: problem ? "error" : "success", text })} />}
   </>;
 }

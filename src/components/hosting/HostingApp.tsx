@@ -146,7 +146,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
       onCreate={create} onSent={markSent} onClose={() => setSheet(null)} onOpen={id => { setSheet(null); setTab("saya"); setOpenId(id); window.scrollTo(0, 0); }} />}
     {sheet?.kind === "acara" && sheetVisit && <EditEventSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={event => { patch(sheetVisit.id, visit => logged({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic }, "Acara diubah")); setSheet(null); say("Acara disimpan."); }} />}
-    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaNumber={options.gaNumber} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => visit.gaSent ? visit : logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"))} />}
+    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaGroup={options.gaGroup} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => visit.gaSent ? visit : logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"))} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={extras => { patch(sheetVisit.id, visit => logged({ ...visit, ...extras }, "Tambahan diubah")); setSheet(null); say("Tambahan disimpan."); }} />}
     {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} onClose={() => setSheet(null)}

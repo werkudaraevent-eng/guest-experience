@@ -17,7 +17,7 @@ export const hostingAdminSections: readonly HostingAdminSection[] = [
   { key: "ringkasan", label: "Ringkasan", group: "Ikhtisar", href: hostingAdminHref("ringkasan"), icon: LayoutDashboard, summary: "Kunjungan pekan ini dan yang perlu diurus." },
   { key: "kunjungan", label: "Kunjungan", group: "Kunjungan", href: hostingAdminHref("kunjungan"), icon: CalendarDays, summary: "Semua kunjungan dengan detail, tamu, riwayat, pesan GA, dan BEO." },
   { key: "tamu", label: "Tamu & perusahaan", group: "Kunjungan", href: hostingAdminHref("tamu"), icon: UsersRound, summary: "Orang dan perusahaan yang pernah datang, dan semua kunjungannya." },
-  { key: "pengaturan", label: "Pengaturan", group: "Pengaturan", href: hostingAdminHref("pengaturan"), icon: Settings2, summary: "Daftar pilihan, nomor WhatsApp GA, dan siapa yang mengelola." },
+  { key: "pengaturan", label: "Pengaturan", group: "Pengaturan", href: hostingAdminHref("pengaturan"), icon: Settings2, summary: "Daftar pilihan, grup WhatsApp GA, dan siapa yang mengelola." },
 ];
 
 export const hostingAdminSection = (key: HostingAdminSectionKey): HostingAdminSection => hostingAdminSections.find(section => section.key === key)!;

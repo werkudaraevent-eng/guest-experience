@@ -6,10 +6,11 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaLink, gaMessage, gaMissing, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, draftMissing, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, draftMissing, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
+import { copyText } from "@/lib/hosting/download";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
 
@@ -215,16 +216,22 @@ export function DetailSheet({ visit, section, options, onSave, onClose }: { visi
   </Sheet>;
 }
 
-/** The request to GA as a WhatsApp message, in the form's own words: shown first, sent by the person (they pick the GA group). */
-export function GaSheet({ visit, gaNumber, onSent, onClose, onSay }: { visit: Visit; gaNumber: string; onSent(): void; onClose(): void; onSay(text: string): void }) {
+/** The short message to GA, shown first and sent by the person. With a group set in Admin the button opens that group (the text is copied first, a group link cannot carry it); without one WhatsApp opens with the text ready and the sender picks the group. */
+export function GaSheet({ visit, gaGroup, onSent, onClose, onSay }: { visit: Visit; gaGroup: string; onSent(): void; onClose(): void; onSay(text: string): void }) {
   const missing = gaMissing(visit);
-  const direct = waNumber(gaNumber) !== null;
+  const group = isGaGroup(gaGroup);
+  const go = (text: string, done: string) => () => {
+    if (group) void copyText(text).then(ok => onSay(ok ? `${done} Pesan sudah disalin, tempel di grup GA.` : "Tempel pesannya di grup GA. Pesan tidak bisa disalin otomatis."));
+    else onSay(done);
+  };
+  const main = gaTarget(gaMessage(visit), gaGroup);
+  const heads = gaTarget(arrivalMessage(visit), gaGroup);
   return <Sheet title="Info untuk GA" lead={{ kind: "close", onClick: onClose }}>
-    <p className={css.small}>Pesan ini sama dengan form request hosting yang biasa dikirim ke GA. {direct ? "Cek dulu, lalu kirim ke nomor GA lewat WhatsApp." : "Cek dulu, lalu pilih grup GA di WhatsApp."}</p>
+    <p className={css.small}>Pesan singkat ke GA. Detail lengkapnya dibaca GA di aplikasi Hosting lewat link di bawah pesan. {group ? "Tombol membuka grup GA, lalu tempel pesannya." : "Cek dulu, lalu pilih grup GA di WhatsApp."}</p>
     <pre className={css.message} aria-label="Pesan untuk GA">{gaMessage(visit)}</pre>
     {missing.length > 0 && <p className={css.warn} role="status">Belum diisi: {missing.join(", ")}. Boleh tetap dikirim, atau lengkapi dulu lewat Tambahan.</p>}
-    <a className={css.cta} href={gaLink(gaMessage(visit), gaNumber)} target="_blank" rel="noopener noreferrer" onClick={() => { onSent(); onSay("Info hosting dibuka di WhatsApp."); }}>
-      <MessageCircle size={20} aria-hidden />{visit.gaSent ? "Kirim ulang ke GA" : "Kirim ke GA lewat WhatsApp"}</a>
-    <a className={css.ctaQuiet} href={gaLink(arrivalMessage(visit), gaNumber)} target="_blank" rel="noopener noreferrer">Kabari GA: tamu 10 menit lagi sampai</a>
+    <a className={css.cta} href={main.href} target="_blank" rel="noopener noreferrer" onClick={() => { onSent(); go(gaMessage(visit), "Info hosting dibuka di WhatsApp.")(); }}>
+      <MessageCircle size={20} aria-hidden />{group ? (visit.gaSent ? "Buka grup GA lagi" : "Kirim ke grup GA") : visit.gaSent ? "Kirim ulang ke GA" : "Kirim ke GA lewat WhatsApp"}</a>
+    <a className={css.ctaQuiet} href={heads.href} target="_blank" rel="noopener noreferrer" onClick={go(arrivalMessage(visit), "Kabar tamu dibuka di WhatsApp.")}>Kabari GA: tamu 10 menit lagi sampai</a>
   </Sheet>;
 }

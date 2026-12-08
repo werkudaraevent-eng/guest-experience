@@ -8,7 +8,7 @@ import fields from "@/components/hr/absen.module.css";
 import { BEO_HINT, BEO_WORD, beoFileName, beoText, type BeoKind } from "@/lib/hosting/beo";
 import { saveTextFile } from "@/lib/hosting/download";
 import type { HostingOptions } from "@/lib/hosting/fields";
-import { guestCounts, isDone, sayDay, sayTime, waNumber, type Visit } from "@/lib/hosting/visit";
+import { guestCounts, isDone, isGaGroup, sayDay, sayTime, type Visit } from "@/lib/hosting/visit";
 import css from "./hosting.module.css";
 import { Bar } from "./VisitSheets";
 
@@ -70,8 +70,8 @@ export function HostingAdmin({ visits, today, options, onOptions, onOpen, onSay 
         <RowButton icon={<Handshake size={20} />} title="Hubungan dengan Werkudara" value={`${options.relations.length} pilihan`} onClick={() => setEdit("relations")} />
         <RowButton icon={<DoorOpen size={20} />} title="Ruang" value={`${options.venues.length} pilihan`} onClick={() => setEdit("venues")} />
       </Group>
-      <Group label="Tim GA" icons note="Kalau nomor diisi, pesan info hosting langsung dikirim ke nomor itu. Kalau kosong, pengirim memilih grup GA di WhatsApp.">
-        <RowButton icon={<MessageCircle size={20} />} title="Nomor WhatsApp GA" value={options.gaNumber || "Belum diisi"} onClick={() => setEdit("ga")} />
+      <Group label="Tim GA" icons note="Tombol kirim info hosting membuka grup WhatsApp ini. Kalau kosong, pengirim memilih grupnya sendiri di WhatsApp.">
+        <RowButton icon={<MessageCircle size={20} />} title="Grup WhatsApp GA" value={options.gaGroup ? "Sudah diisi" : "Belum diisi"} onClick={() => setEdit("ga")} />
       </Group>
       <Group label="Pengelola" icons note="Yang bisa membuka bagian Admin ini. Akses diatur di Journey Admin.">
         {MANAGERS.map(name => <RowInfo key={name} icon={<UserRound size={20} />} title={name} />)}
@@ -90,8 +90,8 @@ export function HostingAdmin({ visits, today, options, onOptions, onOpen, onSay 
       onSave={relations => { onOptions({ ...options, relations }); setEdit(null); onSay("Daftar hubungan disimpan."); }} />}
     {edit === "venues" && <ListSheet title="Ruang" lead="Ruang yang bisa diminta tamu, mis. Limasan." items={options.venues} onClose={() => setEdit(null)}
       onSave={venues => { onOptions({ ...options, venues }); setEdit(null); onSay("Daftar ruang disimpan."); }} />}
-    {edit === "ga" && <GaNumberSheet value={options.gaNumber} onClose={() => setEdit(null)}
-      onSave={gaNumber => { onOptions({ ...options, gaNumber }); setEdit(null); onSay(gaNumber ? "Nomor GA disimpan." : "Nomor GA dikosongkan."); }} />}
+    {edit === "ga" && <GaGroupSheet value={options.gaGroup} onClose={() => setEdit(null)}
+      onSave={gaGroup => { onOptions({ ...options, gaGroup }); setEdit(null); onSay(gaGroup ? "Grup GA disimpan." : "Grup GA dikosongkan."); }} />}
   </div>;
 }
 
@@ -117,13 +117,13 @@ function ListSheet({ title, lead, items, onSave, onClose }: { title: string; lea
   </Sheet>;
 }
 
-function GaNumberSheet({ value, onSave, onClose }: { value: string; onSave(number: string): void; onClose(): void }) {
-  const [number, setNumber] = useState(value);
-  const wrong = number.trim() !== "" && !waNumber(number);
-  return <Sheet title="Nomor WhatsApp GA" lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={wrong} onClick={() => onSave(number.trim())}>Simpan</Bar>}>
-    <p className={css.small}>Boleh dikosongkan. Kalau kosong, pesan info hosting dikirim ke grup GA yang dipilih pengirim di WhatsApp.</p>
-    <label className={fields.field}><span>Nomor WhatsApp</span>
-      <input type="tel" inputMode="tel" value={number} aria-invalid={wrong} aria-describedby={wrong ? "nomor-ga-salah" : undefined} placeholder="Mis. 0812 0000 0000" onChange={event => setNumber(event.target.value)} /></label>
-    {wrong && <p id="nomor-ga-salah" className={css.warn} role="status">Nomor HP dengan awalan 08 atau +62.</p>}
+function GaGroupSheet({ value, onSave, onClose }: { value: string; onSave(link: string): void; onClose(): void }) {
+  const [link, setLink] = useState(value);
+  const wrong = link.trim() !== "" && !isGaGroup(link);
+  return <Sheet title="Grup WhatsApp GA" lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={wrong} onClick={() => onSave(link.trim())}>Simpan</Bar>}>
+    <p className={css.small}>Tempel link undangan grup GA dari WhatsApp (Info grup, lalu Undang lewat link). Boleh dikosongkan: pengirim lalu memilih grup sendiri.</p>
+    <label className={fields.field}><span>Link grup</span>
+      <input type="url" inputMode="url" value={link} aria-invalid={wrong} aria-describedby={wrong ? "link-ga-salah" : undefined} placeholder="https://chat.whatsapp.com/..." onChange={event => setLink(event.target.value)} /></label>
+    {wrong && <p id="link-ga-salah" className={css.warn} role="status">Link grup WhatsApp diawali https://chat.whatsapp.com/</p>}
   </Sheet>;
 }
