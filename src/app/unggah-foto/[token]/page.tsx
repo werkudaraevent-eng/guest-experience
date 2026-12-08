@@ -14,5 +14,5 @@ export default async function UploadPage({ params }: { params: Promise<{ token: 
   const found = await usableLink(token).catch(() => null);
   if (!found) notFound();
   return <UploadPortal token={token} eventTitle={found.eventTitle} label={found.link.label} problem={found.problem}
-    remaining={found.link.max_photos === null ? null : found.link.max_photos - found.used} waits={!found.link.auto_publish} />;
+    remaining={found.link.max_photos === null ? null : found.link.max_photos - found.used} waits={!found.link.auto_publish && !found.link.to_tv} toTv={found.link.to_tv} />;
 }

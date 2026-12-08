@@ -28,6 +28,7 @@
 .rules { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rules li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--neutral-bg); color: var(--soft); font-size: .8125rem; font-weight: 600; }
 
+.rules li[data-accent] { background: var(--accent-bg); color: var(--accent); }
 .problem { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 16px; background: var(--warn-bg); color: var(--warn); }
 .problem strong { display: block; font-size: 1rem; }
 .problem p { margin: 2px 0 0; font-size: .875rem; }
