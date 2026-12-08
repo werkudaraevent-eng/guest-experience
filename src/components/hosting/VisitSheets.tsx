@@ -158,9 +158,11 @@ export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, o
     <button type="button" className={css.addGuest} disabled={guests.length >= MAX_GUESTS} onClick={() => setGuests(list => [...list, { name: "", phone: "" }])}>
       <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
     </button>
-    <h3 className={css.sectionTitle}>Halaman undangan</h3>
-    <MinisitePicker value={minisite} onChange={setMinisite} event={preview} onDetail={setDetail} />
-    <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> Pilih terakhir supaya contohnya sudah memakai nama, waktu, dan tempat yang kamu isi.</p>
+    <section className={css.inviteCard} aria-labelledby="halaman-undangan">
+      <h3 id="halaman-undangan" className={css.inviteTitle}>Halaman undangan</h3>
+      <MinisitePicker value={minisite} onChange={setMinisite} event={preview} onDetail={setDetail} />
+      <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> Pilih terakhir supaya contohnya sudah memakai nama, waktu, dan tempat yang kamu isi.</p>
+    </section>
     {carried.length > 0 && <p className={css.carried} role="status">Dari kunjungan sebelumnya sudah terisi: {carried.join(", ")}. Bisa diubah setelah kunjungan dibuat.</p>}
     <p className={css.small} aria-live="polite">{missing.length > 0 ? `Masih perlu: ${missing.join(", ")}.` : "Siap dibuat. Undangan dikirim setelah ini."}</p>
   </Sheet>;

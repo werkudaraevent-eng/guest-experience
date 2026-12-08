@@ -48,6 +48,9 @@
 .textButton:hover { background: var(--hr-primary-soft); }
 .textDanger { color: var(--hr-danger); }
 .textDanger:hover { background: var(--hr-danger-soft); }
+.inviteCard { display: grid; gap: 12px; margin-top: 10px; padding: 14px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.inviteTitle { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--hr-text); }
+.inviteCard > .small { margin: 0; }
 .addGuest { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border: 1.5px dashed var(--hr-line-strong); border-radius: var(--hr-r-card); background: transparent; color: var(--hr-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .addGuest:hover { background: var(--hr-primary-soft); }
 .addGuest:disabled { opacity: .5; cursor: default; }
