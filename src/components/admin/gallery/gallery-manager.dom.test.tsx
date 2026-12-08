@@ -42,7 +42,7 @@ it("puts a photo on the TV and lists what is there", async () => {
   const calls: { body?: string }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => { calls.push({ body: init?.body as string }); return new Response(JSON.stringify({ ok: true, data: { ...photo(2, "ready"), on_tv: true }, message: "OK" }), { status: 200, headers: { "Content-Type": "application/json" } }); }));
   render(<GalleryManager event={event} initial={[photo(1, "pending"), photo(2, "ready")]} configured migrated />);
-  fireEvent.click(screen.getAllByRole("button", { name: /Tampilkan di TV/ })[1]);
+  fireEvent.click(screen.getAllByRole("button", { name: /Tampilkan di layar TV/ })[1]);
   await waitFor(() => expect(JSON.parse(calls[0].body!)).toEqual({ on_tv: true }));
   fireEvent.click(screen.getByRole("button", { name: /Di layar TV \(1\)/ }));
   expect(await screen.findByText(/1 foto tampil di layar TV/)).toBeTruthy();

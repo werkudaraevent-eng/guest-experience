@@ -111,10 +111,10 @@ export function GalleryManager({ event, initial, configured, migrated, links = [
           onBlur={e => { if (e.target.value.trim() !== photo.caption) void patch(photo, { caption: e.target.value.trim() }); }} />
         <div className={styles.galleryActions}>
           {photo.status === "ready"
-            ? <Button type="button" variant="secondary" onClick={() => void patch(photo, { status: "hidden" })}><EyeOff size={16} aria-hidden="true" /> Sembunyikan</Button>
-            : <Button type="button" variant="secondary" onClick={() => void patch(photo, { status: "ready" })}><Eye size={16} aria-hidden="true" /> Tayangkan</Button>}
-          <Button type="button" variant="secondary" aria-pressed={!!photo.on_tv} onClick={() => void patch(photo, { on_tv: !photo.on_tv })}><Tv size={16} aria-hidden="true" /> {photo.on_tv ? "Turunkan dari TV" : "Tampilkan di TV"}</Button>
-          <Button type="button" variant="secondary" aria-label="Hapus foto" onClick={() => void remove(photo)}><Trash2 size={16} aria-hidden="true" /></Button>
+            ? <button type="button" className={styles.galleryBtn} title="Sembunyikan dari tamu" aria-label="Sembunyikan dari tamu" onClick={() => void patch(photo, { status: "hidden" })}><EyeOff size={18} aria-hidden="true" /><span>Sembunyi</span></button>
+            : <button type="button" className={styles.galleryBtn} title="Tayangkan ke tamu" aria-label="Tayangkan ke tamu" onClick={() => void patch(photo, { status: "ready" })}><Eye size={18} aria-hidden="true" /><span>Tayang</span></button>}
+          <button type="button" className={styles.galleryBtn} data-on={photo.on_tv || undefined} aria-pressed={!!photo.on_tv} title={photo.on_tv ? "Turunkan dari layar TV" : "Tampilkan di layar TV"} aria-label={photo.on_tv ? "Turunkan dari layar TV" : "Tampilkan di layar TV"} onClick={() => void patch(photo, { on_tv: !photo.on_tv })}><Tv size={18} aria-hidden="true" /><span>{photo.on_tv ? "Lepas TV" : "Ke TV"}</span></button>
+          <button type="button" className={styles.galleryBtn} data-danger title="Hapus foto" aria-label="Hapus foto" onClick={() => void remove(photo)}><Trash2 size={18} aria-hidden="true" /></button>
         </div>
       </li>)}
     </ul>}
