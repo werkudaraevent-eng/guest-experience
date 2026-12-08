@@ -1,0 +1,126 @@
+/*
+ * Hosting (8 Dec 2026), the phone app for office visits: what a visit and its guests are, and the
+ * small rules around them (who can still be sent a message, how far a visit has come, the
+ * WhatsApp message). The prototype keeps visits in memory; the real app will keep them in the
+ * event (brief + invitations), so none of this depends on where they are stored.
+ */
+
+export const MAX_GUESTS = 10;
+export const DEFAULT_PLACE = "Kantor Werkudara";
+
+/** Where a guest is: nothing sent yet, sent, opened their page, or arrived. */
+export type GuestState = "belum" | "terkirim" | "dibuka" | "hadir";
+export type Meal = "tidak" | "kopi" | "siang";
+export type Guest = { id: string; name: string; phone: string; state: GuestState };
+export type Visit = {
+  id: string; title: string; date: string; time: string; place: string; pic: string; owner: string;
+  guests: Guest[]; purpose: string; meal: Meal;
+};
+
+export const GUEST_WORD: Record<GuestState, string> = { belum: "Belum dikirim", terkirim: "Terkirim", dibuka: "Dibuka", hadir: "Hadir" };
+export const MEAL_WORD: Record<Meal, string> = { tidak: "Tanpa makanan", kopi: "Coffee break", siang: "Makan siang" };
+
+const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+/** "2026-12-10" → "Kam, 10 Des". */
+export function sayDay(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return date;
+  return `${DAYS[day.getUTCDay()]}, ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+}
+/** "10:00" → "10.00" (the way people write it here). */
+export const sayTime = (time: string) => time.replace(":", ".");
+
+/** A WhatsApp number as digits with the country code: 0812… and +62812… and 812… all become 62812…; null when it cannot be one. */
+export function waNumber(phone: string): string | null {
+  const digits = phone.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  let national = digits.startsWith("+") ? digits.slice(1) : digits;
+  if (national.startsWith("62")) national = national.slice(2);
+  else if (national.startsWith("0")) national = national.slice(1);
+  return /^8\d{8,12}$/.test(national) ? `62${national}` : null;
+}
+
+/** The message a guest gets, with their own link (made up in the prototype). */
+export function inviteMessage(visit: Visit, guest: Guest): string {
+  return `Halo ${guest.name}, kami dari Werkudara mengundang Anda ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}. Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}. Sampai bertemu!`;
+}
+export function waLink(visit: Visit, guest: Guest): string | null {
+  const number = waNumber(guest.phone);
+  return number ? `https://wa.me/${number}?text=${encodeURIComponent(inviteMessage(visit, guest))}` : null;
+}
+
+export function guestCounts(visit: Visit) {
+  const total = visit.guests.length;
+  const sent = visit.guests.filter(guest => guest.state !== "belum").length;
+  const present = visit.guests.filter(guest => guest.state === "hadir").length;
+  return { total, sent, present, unsent: total - sent };
+}
+/** The guest to send to next, in the order they were added. */
+export const nextToSend = (visit: Visit): Guest | null => visit.guests.find(guest => guest.state === "belum" && waNumber(guest.phone)) ?? null;
+
+export const isDone = (visit: Visit, today: string) => visit.date < today;
+
+/** One line under a visit in a list: how far the guests have come, as a word and a tone for the status mark. */
+export function visitStatus(visit: Visit, today: string): { word: string; tone: "kosong" | "menunggu" | "sah" } {
+  const { total, sent, present } = guestCounts(visit);
+  if (total === 0) return { word: "Belum ada tamu", tone: "kosong" };
+  if (isDone(visit, today)) return { word: `${present} dari ${total} hadir`, tone: present > 0 ? "sah" : "kosong" };
+  if (sent === 0) return { word: "Belum dikirim", tone: "kosong" };
+  return { word: sent === total ? `Terkirim ke ${total} tamu` : `${sent} dari ${total} terkirim`, tone: sent === total ? "sah" : "menunggu" };
+}
+
+export type Draft = { title: string; date: string; time: string; place: string; pic: string; guests: { name: string; phone: string }[] };
+/** What is still missing before a visit can be made: a name, a day, a time, and at least one guest with a name and a usable number. */
+export function draftMissing(draft: Draft): string[] {
+  const missing: string[] = [];
+  if (!draft.title.trim()) missing.push("nama acara");
+  if (!draft.date) missing.push("tanggal");
+  if (!draft.time) missing.push("jam");
+  const filled = draft.guests.filter(guest => guest.name.trim() || guest.phone.trim());
+  if (filled.length === 0) missing.push("satu tamu");
+  else if (filled.some(guest => !guest.name.trim() || !waNumber(guest.phone))) missing.push("nama dan nomor WhatsApp tamu");
+  return missing;
+}
+
+let counter = 0;
+export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+export function visitFromDraft(draft: Draft, owner: string): Visit {
+  const id = newId("v");
+  return {
+    id, title: draft.title.trim(), date: draft.date, time: draft.time, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
+    guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const })),
+    purpose: "", meal: "tidak",
+  };
+}
+
+/** Made-up visits and people for the prototype (8 Dec 2026). */
+export const PROTOTYPE_TODAY = "2026-12-08";
+export const PROTOTYPE_ME = "Dita Contoh";
+export const sampleVisits = (): Visit[] => [
+  { id: "v1", title: "Kunjungan PT Maju Bersama", date: "2026-12-10", time: "10:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME,
+    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang",
+    guests: [
+      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka" },
+      { id: "g2", name: "Ibu Sari Contoh", phone: "0812 0000 0002", state: "terkirim" },
+      { id: "g3", name: "Bapak Budi Contoh", phone: "0812 0000 0003", state: "belum" },
+    ] },
+  { id: "v2", title: "Studi banding Dinas Pariwisata", date: "2026-12-15", time: "09:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "", meal: "tidak",
+    guests: [
+      { id: "g1", name: "Ibu Rina Contoh", phone: "0812 0000 0004", state: "belum" },
+      { id: "g2", name: "Bapak Joko Contoh", phone: "0812 0000 0005", state: "belum" },
+    ] },
+  { id: "v3", title: "Tur kantor Universitas Contoh", date: "2026-12-12", time: "13:30", place: DEFAULT_PLACE, pic: "Raka Contoh", owner: "Raka Contoh", purpose: "Kunjungan industri mahasiswa", meal: "kopi",
+    guests: [
+      { id: "g1", name: "Ibu Dewi Contoh", phone: "0812 0000 0006", state: "terkirim" },
+      { id: "g2", name: "Bapak Eko Contoh", phone: "0812 0000 0007", state: "terkirim" },
+      { id: "g3", name: "Ibu Lina Contoh", phone: "0812 0000 0008", state: "terkirim" },
+      { id: "g4", name: "Bapak Hadi Contoh", phone: "0812 0000 0009", state: "terkirim" },
+    ] },
+  { id: "v4", title: "Kunjungan Bank Contoh", date: "2026-12-02", time: "14:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "Penjajakan acara akhir tahun", meal: "kopi",
+    guests: [
+      { id: "g1", name: "Ibu Maya Contoh", phone: "0812 0000 0010", state: "hadir" },
+      { id: "g2", name: "Bapak Rudi Contoh", phone: "0812 0000 0011", state: "hadir" },
+    ] },
+];

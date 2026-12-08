@@ -1,0 +1,49 @@
+/*
+ * Hosting (8 Dec 2026): the few things the phone-app kit of WG People (hr/ui.tsx, app.module.css)
+ * does not already have: a tab as a button, a send button, a guest card in the form, a progress
+ * line. Colours and radii come from the same --hr-* tokens, so the two apps look like one family.
+ */
+.tabs { grid-template-columns: repeat(3, 1fr); }
+.tabButton { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
+.stack { display: grid; gap: 20px; }
+.subStack { display: grid; gap: 4px; justify-items: start; }
+.small { margin: 0; font-size: 13px; line-height: 1.5; color: var(--hr-muted); }
+.center { text-align: center; }
+
+.summary { display: grid; justify-items: start; gap: 8px; padding: 4px 2px 0; }
+.summaryTitle { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; color: var(--hr-text); }
+.summaryLine { margin: 0; font-size: 15px; line-height: 1.45; color: var(--hr-muted); }
+.progress { display: grid; gap: 8px; padding: 16px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.progressTop { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 15px; font-weight: 700; }
+.progressTop span { font-size: 13px; font-weight: 500; color: var(--hr-muted); }
+.progressBar { height: 8px; border-radius: 999px; background: var(--hr-surface-soft); overflow: hidden; }
+.progressFill { height: 100%; border-radius: inherit; background: var(--hr-success); transition: width 240ms var(--hr-ease); }
+
+.send { flex: none; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.send:hover { background: var(--hr-accent-hover); }
+.send:active { transform: scale(.96); }
+.sendQuiet { background: var(--hr-primary-soft); color: var(--hr-primary); }
+.sendQuiet:hover { background: var(--hr-ring); }
+.more { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--hr-muted); cursor: pointer; }
+.more:hover { background: var(--hr-surface-soft); }
+.trail { flex: none; display: inline-flex; align-items: center; gap: 2px; margin-right: -8px; }
+
+.guestCard { display: grid; gap: 12px; padding: 14px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.guestHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; font-size: 14px; font-weight: 700; }
+.textButton { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--hr-primary); font: inherit; font-size: 15px; font-weight: 600; border-radius: 999px; cursor: pointer; }
+.textButton:hover { background: var(--hr-primary-soft); }
+.textDanger { color: var(--hr-danger); }
+.textDanger:hover { background: var(--hr-danger-soft); }
+.addGuest { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border: 1.5px dashed var(--hr-line-strong); border-radius: var(--hr-r-card); background: transparent; color: var(--hr-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.addGuest:hover { background: var(--hr-primary-soft); }
+.addGuest:disabled { opacity: .5; cursor: default; }
+.defaults { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--hr-r-card); background: var(--hr-surface-soft); font-size: 14px; line-height: 1.45; color: var(--hr-muted); }
+.defaults strong { color: var(--hr-text); font-weight: 600; }
+.sectionTitle { margin: 0 4px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--hr-text); }
+.textarea { display: grid; gap: 6px; width: 100%; font-size: 14px; font-weight: 600; color: var(--hr-text); }
+.textarea textarea { min-height: 96px; padding: 12px 14px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 16px; font-weight: 400; line-height: 1.5; resize: vertical; }
+.textarea textarea:focus { outline: none; border-color: var(--hr-primary); }
+.fieldWrap { display: grid; gap: 6px; }
+.lockedValue { display: inline-flex; align-items: center; gap: 4px; }
+.fullLink { display: flex; align-items: center; justify-content: center; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .progressFill, .send { transition: none; } .send:active { transform: none; } }

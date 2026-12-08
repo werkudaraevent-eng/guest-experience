@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { draftMissing, guestCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
+
+const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", place: "", pic: "", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
+
+describe("waNumber", () => {
+  it("turns the usual ways of writing a number into 62…", () => {
+    expect(waNumber("0812 0000 0001")).toBe("6281200000001");
+    expect(waNumber("+62 812-0000-0001")).toBe("6281200000001");
+    expect(waNumber("6281200000001")).toBe("6281200000001");
+    expect(waNumber("81200000001")).toBe("6281200000001");
+  });
+  it("refuses what cannot be a mobile number", () => {
+    expect(waNumber("")).toBeNull();
+    expect(waNumber("021 555 1234")).toBeNull();
+    expect(waNumber("0812")).toBeNull();
+  });
+});
+
+describe("dates", () => {
+  it("says the day and the time the way people write them", () => {
+    expect(sayDay("2026-12-10")).toBe("Kam, 10 Des");
+    expect(sayTime("09:30")).toBe("09.30");
+  });
+});
+
+describe("message", () => {
+  it("names the guest, the visit, the day, the time and the place, with the guest's own link", () => {
+    const visit = sampleVisits()[0];
+    const text = inviteMessage(visit, visit.guests[0]);
+    expect(text).toContain("Bapak Andi Contoh");
+    expect(text).toContain("Kam, 10 Des");
+    expect(text).toContain("10.00");
+    expect(text).toContain("Kantor Werkudara");
+    expect(text).toContain("journey.example/k/v1-g1");
+    expect(waLink(visit, visit.guests[0])).toMatch(/^https:\/\/wa\.me\/6281200000001\?text=/);
+  });
+});
+
+describe("progress", () => {
+  it("counts the guests and finds who is next", () => {
+    const visit = sampleVisits()[0];
+    expect(guestCounts(visit)).toEqual({ total: 3, sent: 2, present: 0, unsent: 1 });
+    expect(nextToSend(visit)?.name).toBe("Bapak Budi Contoh");
+  });
+  it("describes a visit in a word, never by colour alone", () => {
+    const [soon, , , done] = sampleVisits();
+    expect(visitStatus(soon, "2026-12-08")).toEqual({ word: "2 dari 3 terkirim", tone: "menunggu" });
+    expect(visitStatus(done, "2026-12-08")).toEqual({ word: "2 dari 2 hadir", tone: "sah" });
+    expect(visitStatus({ ...soon, guests: [] }, "2026-12-08").word).toBe("Belum ada tamu");
+    expect(isDone(done, "2026-12-08")).toBe(true);
+    expect(isDone(soon, "2026-12-08")).toBe(false);
+  });
+});
+
+describe("draft", () => {
+  it("is ready with a name, a day, a time and one guest", () => expect(draftMissing(draft())).toEqual([]));
+  it("lists what is missing", () => {
+    expect(draftMissing(draft({ title: " ", guests: [{ name: "", phone: "" }] }))).toEqual(["nama acara", "satu tamu"]);
+    expect(draftMissing(draft({ guests: [{ name: "Andi", phone: "123" }] }))).toEqual(["nama dan nomor WhatsApp tamu"]);
+  });
+  it("makes a visit with the office as the place and the maker as PIC, dropping empty guest rows", () => {
+    const visit = visitFromDraft(draft({ guests: [{ name: "Andi", phone: "0812 0000 0001" }, { name: "", phone: "" }] }), "Dita Contoh");
+    expect(visit).toMatchObject({ place: "Kantor Werkudara", pic: "Dita Contoh", owner: "Dita Contoh" });
+    expect(visit.guests).toEqual([{ id: "g1", name: "Andi", phone: "0812 0000 0001", state: "belum" }]);
+  });
+});

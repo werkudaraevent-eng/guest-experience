@@ -1,0 +1,144 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { MessageCircle, Plus } from "lucide-react";
+import { Group, RowInfo, Segmented, Sheet, StatusWord } from "@/components/hr/ui";
+import fields from "@/components/hr/absen.module.css";
+import app from "@/components/hr/app.module.css";
+import {
+  DEFAULT_PLACE, GUEST_WORD, MAX_GUESTS, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type Guest, type Meal, type Visit,
+} from "@/lib/hosting/visit";
+import css from "./hosting.module.css";
+
+/*
+ * Hosting's sheets (8 Dec 2026): a new visit (the event and the guests on one screen, then the
+ * send step), changing the event, adding one guest, and the optional extras. Each is a sheet like
+ * WG People's forms: Batal on the left, one action on the right once it can be done.
+ */
+
+type Event = Pick<Draft, "title" | "date" | "time" | "place" | "pic">;
+
+/** `short` leaves out Tempat and Penanggung jawab (the office and the maker are filled in already). */
+function EventFields({ value, onChange, short = false }: { value: Event; onChange(next: Event): void; short?: boolean }) {
+  const set = (patch: Partial<Event>) => onChange({ ...value, ...patch });
+  return <>
+    <label className={fields.field}><span>Nama acara</span>
+      <input type="text" value={value.title} maxLength={120} placeholder="Mis. Kunjungan PT Maju Bersama" onChange={event => set({ title: event.target.value })} /></label>
+    <div className={fields.dates}>
+      <label className={fields.field}><span>Tanggal</span>
+        <input type="date" value={value.date} onChange={event => set({ date: event.target.value })} /></label>
+      <label className={fields.field}><span>Jam</span>
+        <input type="time" value={value.time} onChange={event => set({ time: event.target.value })} /></label>
+    </div>
+    {!short && <>
+      <label className={fields.field}><span>Tempat</span>
+        <input type="text" value={value.place} maxLength={120} onChange={event => set({ place: event.target.value })} /></label>
+      <label className={fields.field}><span>Penanggung jawab</span>
+        <input type="text" value={value.pic} maxLength={80} onChange={event => set({ pic: event.target.value })} /></label>
+    </>}
+  </>;
+}
+
+const wrong = (phone: string) => phone.trim() !== "" && !waNumber(phone);
+
+const Bar = ({ disabled, onClick, children }: { disabled?: boolean; onClick(): void; children: ReactNode }) =>
+  <button type="button" className={`${app.barText} ${app.barStrong}`} disabled={disabled} onClick={onClick}>{children}</button>;
+
+/** The send button of one guest: opens WhatsApp with the message ready; the guest counts as sent once it is tapped. */
+export function SendLink({ visit, guest, onSent }: { visit: Visit; guest: Guest; onSent(guestId: string): void }) {
+  const href = waLink(visit, guest);
+  if (!href) return <span className={css.small}>Nomor belum benar</span>;
+  const again = guest.state !== "belum";
+  return <a className={again ? `${css.send} ${css.sendQuiet}` : css.send} href={href} target="_blank" rel="noopener noreferrer"
+    aria-label={`${again ? "Kirim ulang" : "Kirim"} ke ${guest.name} lewat WhatsApp`} onClick={() => onSent(guest.id)}>
+    <MessageCircle size={16} aria-hidden />{again ? "Ulang" : "Kirim"}
+  </a>;
+}
+
+/** A guest's name and status as a row of a list (the status is always a word). */
+export function GuestRow({ guest, trailing }: { guest: Guest; trailing?: ReactNode }) {
+  return <RowInfo title={guest.name} trailing={trailing}
+    sub={<span className={css.subStack}><span>{guest.phone}</span>
+      <StatusWord tone={guest.state === "hadir" ? "sah" : guest.state === "belum" ? "kosong" : "menunggu"} badge>{GUEST_WORD[guest.state]}</StatusWord></span>} />;
+}
+
+export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }: {
+  me: string; created: Visit | null; onCreate(draft: Draft): void; onSent(visitId: string, guestId: string): void; onClose(): void; onOpen(id: string): void;
+}) {
+  const [event, setEvent] = useState<Event>({ title: "", date: "", time: "10:00", place: DEFAULT_PLACE, pic: me });
+  const [guests, setGuests] = useState([{ name: "", phone: "" }]);
+  const [editDefaults, setEditDefaults] = useState(false);
+  const draft: Draft = { ...event, guests };
+  const missing = draftMissing(draft);
+  const setGuest = (index: number, patch: Partial<{ name: string; phone: string }>) => setGuests(list => list.map((guest, at) => at === index ? { ...guest, ...patch } : guest));
+
+  if (created) {
+    const unsent = created.guests.filter(guest => guest.state === "belum").length;
+    return <Sheet title="Kunjungan dibuat" step="dibuat" lead={{ kind: "close", onClick: onClose }} action={<Bar onClick={() => onOpen(created.id)}>Selesai</Bar>}>
+      <p className={css.small}>Kirim undangan ke tiap tamu lewat WhatsApp. Pesannya sudah siap, tinggal tekan Kirim di WhatsApp.</p>
+      <Group label="Tamu">{created.guests.map(guest =>
+        <GuestRow key={guest.id} guest={guest} trailing={<SendLink visit={created} guest={guest} onSent={guestId => onSent(created.id, guestId)} />} />)}</Group>
+      <p className={css.small} aria-live="polite">{unsent === 0 ? "Semua tamu sudah dikirimi undangan." : `${unsent} tamu belum dikirimi. Bisa nanti dari halaman kunjungan.`}</p>
+    </Sheet>;
+  }
+
+  return <Sheet title="Kunjungan baru" step="form" lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={missing.length > 0} onClick={() => onCreate(draft)}>Buat</Bar>}>
+    <h3 className={css.sectionTitle}>Acara</h3>
+    {editDefaults
+      ? <EventFields value={event} onChange={setEvent} />
+      : <>
+        <EventFields short value={event} onChange={setEvent} />
+        <p className={css.defaults}><span><strong>{event.place || DEFAULT_PLACE}</strong> · PIC <strong>{event.pic || me}</strong></span>
+          <button type="button" className={css.textButton} onClick={() => setEditDefaults(true)}>Ubah</button></p>
+      </>}
+    <h3 className={css.sectionTitle}>Tamu</h3>
+    {guests.map((guest, index) => <div key={index} className={css.guestCard}>
+      <div className={css.guestHead}><span>Tamu {index + 1}</span>
+        {guests.length > 1 && <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button>}</div>
+      <label className={fields.field}><span>Nama</span>
+        <input type="text" value={guest.name} maxLength={80} placeholder="Mis. Bapak Andi" onChange={event => setGuest(index, { name: event.target.value })} /></label>
+      <div className={css.fieldWrap}>
+        <label className={fields.field}><span>Nomor WhatsApp</span>
+          <input type="tel" inputMode="tel" value={guest.phone} maxLength={24} placeholder="0812 3456 7890" onChange={event => setGuest(index, { phone: event.target.value })}
+            aria-invalid={wrong(guest.phone) ? true : undefined} aria-describedby={wrong(guest.phone) ? `nomor-${index}` : undefined} /></label>
+        {wrong(guest.phone) && <small id={`nomor-${index}`} className={fields.fieldHint}>Nomor HP dengan awalan 08 atau +62.</small>}
+      </div>
+    </div>)}
+    <button type="button" className={css.addGuest} disabled={guests.length >= MAX_GUESTS} onClick={() => setGuests(list => [...list, { name: "", phone: "" }])}>
+      <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS} tamu` : "Tambah tamu"}
+    </button>
+    <p className={css.small} aria-live="polite">{missing.length > 0 ? `Masih perlu: ${missing.join(", ")}.` : "Siap dibuat. Undangan dikirim setelah ini."}</p>
+  </Sheet>;
+}
+
+export function EditEventSheet({ visit, onSave, onClose }: { visit: Visit; onSave(event: Event): void; onClose(): void }) {
+  const [event, setEvent] = useState<Event>({ title: visit.title, date: visit.date, time: visit.time, place: visit.place, pic: visit.pic });
+  const ready = event.title.trim() !== "" && event.date !== "" && event.time !== "";
+  return <Sheet title="Ubah acara" lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={!ready} onClick={() => onSave(event)}>Simpan</Bar>}>
+    <EventFields value={event} onChange={setEvent} />
+    {visit.guests.some(guest => guest.state !== "belum") && <p className={css.small}>Tamu yang sudah dikirimi tidak otomatis tahu perubahan ini. Kirim ulang dari halaman kunjungan.</p>}
+  </Sheet>;
+}
+
+export function AddGuestSheet({ onSave, onClose }: { onSave(guest: { name: string; phone: string }): void; onClose(): void }) {
+  const [guest, setGuest] = useState({ name: "", phone: "" });
+  const ready = guest.name.trim() !== "" && waNumber(guest.phone) !== null;
+  return <Sheet title="Tambah tamu" lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={!ready} onClick={() => onSave(guest)}>Tambah</Bar>}>
+    <label className={fields.field}><span>Nama</span>
+      <input type="text" value={guest.name} maxLength={80} onChange={event => setGuest({ ...guest, name: event.target.value })} /></label>
+    <label className={fields.field}><span>Nomor WhatsApp</span>
+      <input type="tel" inputMode="tel" value={guest.phone} maxLength={24} placeholder="0812 3456 7890" onChange={event => setGuest({ ...guest, phone: event.target.value })} /></label>
+  </Sheet>;
+}
+
+export function ExtrasSheet({ visit, onSave, onClose }: { visit: Visit; onSave(extras: { purpose: string; meal: Meal }): void; onClose(): void }) {
+  const [purpose, setPurpose] = useState(visit.purpose);
+  const [meal, setMeal] = useState<Meal>(visit.meal);
+  return <Sheet title="Tambahan" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave({ purpose: purpose.trim(), meal })}>Simpan</Bar>}>
+    <p className={css.small}>Boleh dikosongkan. Yang diisi di sini dipakai tim hospitality untuk menyiapkan kunjungan.</p>
+    <Segmented<Meal> label="Makanan" value={meal} onChange={setMeal}
+      options={(Object.keys(MEAL_WORD) as Meal[]).map(value => ({ value, label: MEAL_WORD[value] }))} />
+    <label className={css.textarea}><span>Tujuan kunjungan</span>
+      <textarea value={purpose} maxLength={400} placeholder="Mis. Mengenalkan layanan acara perusahaan" onChange={event => setPurpose(event.target.value)} /></label>
+  </Sheet>;
+}
