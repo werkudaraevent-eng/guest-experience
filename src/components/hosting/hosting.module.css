@@ -131,3 +131,11 @@
 .theme .ctaQuiet { min-height: 52px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--hr-primary-soft); color: var(--hr-primary); font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; }
 .theme .ctaQuiet:hover { background: var(--hr-ring); }
 .tvCard { padding: 12px 14px 4px; }
+
+/* The TV photo: pick, replace or remove, one line of help under it. */
+.photoField { display: grid; gap: 8px; font-size: 14px; font-weight: 600; color: var(--hr-text); }
+.photoField small { font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--hr-muted); }
+.photoRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.photoButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.photoButton:hover { background: var(--hr-surface-2, var(--hr-surface)); }
+.photoButton:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }

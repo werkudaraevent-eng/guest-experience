@@ -9,7 +9,7 @@ import { BEO_HINT, BEO_WORD, beoFileName, beoText, type BeoKind } from "@/lib/ho
 import { guestKey } from "@/lib/hosting/directory";
 import { copyText, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
-import { GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, type GuestState, type Visit } from "@/lib/hosting/visit";
+import { GUEST_WORD, MEAL_WORD, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
 import { TvPair } from "@/components/hosting/TvSlides";
 import css from "./hosting-admin.module.css";
 import { hostingAdminHref } from "./sections";
@@ -46,6 +46,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
   };
   const log = [...visit.log].reverse();
   const tv = tvOf(visit);
+  const times = tvTimes(visit);
 
   return <Sheet title={visit.title} onClose={onClose}>
     <div className={css.pills}>
@@ -96,7 +97,10 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
       <h3 id="kunjungan-tv" className={css.blockTitle}>Layar TV di lobi</h3>
       <TvPair visit={visit} />
       <table className={css.grid}><tbody>
-        <Fact label="Desain sambutan" value={TV_DESIGN_WORD[tv.design]} />
+        <Fact label="Sambutan tampil" value={`${times.sambutan.day}, ${times.sambutan.range}${times.estimated ? " (perkiraan)" : ""}`} />
+        <Fact label="Terima kasih tampil" value={`${times["terima-kasih"].day}, ${times["terima-kasih"].range}${times.estimated ? " (perkiraan)" : ""}`} />
+        <Fact label="Desain" value={TV_DESIGN_WORD[tv.design]} />
+        {tv.design === "foto" && <Fact label="Foto latar" value={tv.photo ? "Sudah diunggah" : "Belum ada"} />}
         <Fact label="Nama di layar" value={tv.name} />
         <Fact label="Baris di bawah nama" value={tv.note} />
         <Fact label="Ucapan terima kasih" value={tv.thanks} />

@@ -1,38 +1,60 @@
 "use client";
 
 import { WelcomeSlide } from "@/components/tv/TvTemplates";
-import { sayTimes, tvOf, type TvSetting, type Visit } from "@/lib/hosting/visit";
+import { sayTimes, tvOf, tvTimes, type TvDesign, type TvSetting, type Visit } from "@/lib/hosting/visit";
+import "@fontsource/montserrat/500.css";
 import css from "./tv.module.css";
 
 /** Which screen of the visit: the welcome while the guests are in, the thanks after they leave. */
 export type TvScreen = "sambutan" | "terima-kasih";
 export const TV_SCREEN_WORD: Record<TvScreen, string> = { sambutan: "Sambutan", "terima-kasih": "Terima kasih" };
+/** The thank-you sign's art: the welcome sign's own picture without its WELCOME (public/wam/tv-thanks-werkudara.webp). */
+export const TV_THANKS_ART = "/wam/tv-thanks-werkudara.webp";
+
+/** How big the name is set so that it keeps to the sign's middle: smaller when long, never cut. */
+const sizeOf = (name: string) => name.length <= 24 ? "besar" : name.length <= 44 ? "sedang" : "kecil";
 
 /**
- * The thank-you screen: the welcome sign's own blue, the mark, "Terima kasih" large, the name and
- * one line. New for the signage (8 Dec 2026): Admin TV has only a typed text for this so far.
+ * The thank-you screen, drawn like the welcome sign: Werkudara design on the same blue with the
+ * mark, "Thank you" in the sign's light-blue capitals, the name and one line under it. The photo
+ * and plain designs follow the welcome's. New for the signage (8 Dec 2026): Admin TV has only a
+ * typed text for this so far.
  */
-export function ThankYouSlide({ name, line }: { name: string; line: string }) {
-  return <section className={css.thanks} aria-label={`Terima kasih untuk ${name}`}>
-    <span className={css.mark} aria-hidden />
-    <h1>Terima kasih</h1>
-    <p className={css.thanksName}>{name}</p>
-    <p className={css.thanksLine}>{line}</p>
+export function ThankYouSlide({ name, line, design = "werkudara", photo = "" }: { name: string; line: string; design?: TvDesign; photo?: string }) {
+  const sign = design === "werkudara";
+  return <section className={css.thanks} data-design={design} aria-label={`Terima kasih untuk ${name}`}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {sign && <img className={css.art} src={TV_THANKS_ART} alt="" aria-hidden="true" />}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {design === "foto" && photo && <img className={css.photo} src={photo} alt="" aria-hidden="true" />}
+    <h1 className={css.thanksTitle}>Thank you</h1>
+    <span className={css.rule} aria-hidden />
+    <div className={css.thanksText}>
+      <p className={css.thanksName} data-size={sizeOf(name)}>{name}</p>
+      {line && <p className={css.thanksLine}>{line}</p>}
+    </div>
   </section>;
 }
 
 /** One TV screen of a visit in a 16:9 box, drawn by the board's own slide so it is the same as on the TV. */
 export function TvSlideFrame({ visit, screen, tv = tvOf(visit) }: { visit: Visit; screen: TvScreen; tv?: TvSetting }) {
-  const welcome = { id: visit.id, name: tv.name, greeting: "Selamat datang di Werkudara", note: tv.note, hours: sayTimes(visit.time, visit.endTime), place: visit.place, image: "" };
+  const welcome = { id: visit.id, name: tv.name, greeting: "Selamat datang di Werkudara", note: tv.note, hours: sayTimes(visit.time, visit.endTime), place: visit.place, image: tv.photo };
   return <div className={css.host} role="img" aria-label={`Tampilan TV: ${TV_SCREEN_WORD[screen]} untuk ${tv.name}`} data-screen={screen}>
-    {screen === "sambutan" ? <WelcomeSlide welcome={welcome} design={tv.design} contained /> : <ThankYouSlide name={tv.name} line={tv.thanks} />}
+    {screen === "sambutan" ? <WelcomeSlide welcome={welcome} design={tv.design} contained /> : <ThankYouSlide name={tv.name} line={tv.thanks} design={tv.design} photo={tv.photo} />}
   </div>;
 }
 
-/** The two screens side by side, small: what the lobby TV will show, and the row that opens them. */
+/**
+ * The two screens side by side, small, each with the day and hours it is on the TV: what the
+ * lobby TV will show and when, outside the sheet that edits it.
+ */
 export function TvPair({ visit }: { visit: Visit }) {
   const tv = tvOf(visit);
+  const times = tvTimes(visit);
   return <div className={css.pair}>
-    {(["sambutan", "terima-kasih"] as const).map(screen => <figure key={screen}><TvSlideFrame visit={visit} screen={screen} tv={tv} /><figcaption>{TV_SCREEN_WORD[screen]}</figcaption></figure>)}
+    {(["sambutan", "terima-kasih"] as const).map(screen => <figure key={screen}>
+      <TvSlideFrame visit={visit} screen={screen} tv={tv} />
+      <figcaption><b>{TV_SCREEN_WORD[screen]}</b><span>{times[screen].day}</span><span>{times[screen].range}{times.estimated && " (perkiraan)"}</span></figcaption>
+    </figure>)}
   </div>;
 }

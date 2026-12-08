@@ -1,13 +1,33 @@
 /* The lobby TV's screens in small, in the phone app and in Journey Admin. */
 .host { position: relative; width: 100%; aspect-ratio: 16 / 9; container-type: size; overflow: hidden; border-radius: 10px; background: #0b1220; box-shadow: 0 0 0 1px rgba(15, 25, 50, .14); }
 .host > section { position: absolute; inset: 0; }
+/* The apps they sit in set their own h1 colour and face; the TV's slides take theirs from the slide. */
+.host section h1 { color: inherit; font-family: inherit; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
 .pair figure { margin: 0; display: grid; gap: 6px; }
-.pair figcaption { font-size: 12px; font-weight: 700; color: var(--hr-muted, var(--cs-muted)); }
+.pair figcaption { display: grid; gap: 1px; font-size: 12px; line-height: 1.35; color: var(--hr-muted, var(--cs-muted)); }
+.pair figcaption b { color: var(--hr-text, var(--cs-text)); font-size: 13px; }
 
-/* The thank-you screen, in the units of the box it sits in (1cqmin = 1% of its shorter side). */
-.thanks { --u: 1cqmin; display: grid; place-content: center; justify-items: center; gap: calc(2.2 * var(--u)); padding: calc(6 * var(--u)); text-align: center; background: #003797; color: #fff; }
-.mark { width: calc(13 * var(--u)); height: calc(13 * var(--u)); background: url("/panduan-ke-werkudara/assets/logo.webp") center / contain no-repeat; filter: brightness(0) invert(1); }
-.thanks h1 { margin: 0; font: 400 calc(15 * var(--u)) / 1.05 Georgia, "Times New Roman", serif; letter-spacing: .01em; }
-.thanksName { margin: 0; font-size: calc(7 * var(--u)); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
-.thanksLine { margin: 0; max-width: 80%; font-size: calc(4.2 * var(--u)); line-height: 1.35; color: #cfe6fb; overflow-wrap: anywhere; }
+/*
+ * The thank-you screen, laid out like the welcome sign (tv.module.css of the board): the sign's
+ * blue and picture, the title in its light blue, a short rule, the name and the line in the empty
+ * middle. All sizes in cqw of the 16:9 box (.host), so it scales like the sign does.
+ */
+.thanks { background: #003797; color: #fff; font-family: var(--tv-marcellus, "Marcellus"), Optima, "Optima nova", Candara, "Gill Sans", Georgia, serif; font-synthesis: none; }
+.thanks[data-design="polos"] { background: #0e1117; }
+.thanks[data-design="foto"] { background: #0e1117; }
+.art, .photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.photo { object-fit: cover; }
+.thanks[data-design="foto"] > .photo + .thanksTitle { text-shadow: 0 .2cqw 1cqw rgba(0, 0, 0, .55); }
+.thanks[data-design="foto"]::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, .55)); }
+.thanks[data-design="foto"] > :not(.photo) { z-index: 2; }
+.thanksTitle, .rule, .thanksText { position: absolute; }
+.thanks > .thanksTitle { left: 0; right: 0; top: 27.4%; margin: 0; padding-left: .34em; text-align: center; text-transform: uppercase; white-space: nowrap; font: 500 5.6cqw / 1 Montserrat, "Segoe UI", system-ui, sans-serif; letter-spacing: .34em; color: #7cc4f0; }
+.thanks[data-design="foto"] > .thanksTitle, .thanks[data-design="polos"] > .thanksTitle { color: #ffc933; }
+.rule { left: 50%; top: 40.3%; width: 8.3%; height: max(1px, .22cqw); transform: translateX(-50%); background: #7cc4f0; }
+.thanks[data-design="foto"] .rule, .thanks[data-design="polos"] .rule { background: #ffc933; }
+.thanksText { inset: 44% 12% 23% 12%; display: grid; align-content: center; justify-items: center; gap: 1.6cqw; text-align: center; }
+.thanksName { margin: 0; font-size: 5.2cqw; font-weight: 400; line-height: 1.15; letter-spacing: .02em; overflow-wrap: anywhere; text-wrap: balance; }
+.thanksName[data-size="sedang"] { font-size: 3.8cqw; }
+.thanksName[data-size="kecil"] { font-size: 3cqw; }
+.thanksLine { margin: 0; max-width: 90%; font-size: 2.8cqw; line-height: 1.35; letter-spacing: .02em; color: #e4f1fc; overflow-wrap: anywhere; text-wrap: balance; }

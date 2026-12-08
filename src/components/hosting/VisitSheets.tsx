@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { MessageCircle, Plus } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { ImagePlus, MessageCircle, Plus, Trash2 } from "lucide-react";
 import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, TV_DESIGN_WORD, tvOf, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, TV_DESIGN_WORD, tvOf, tvTimes, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
@@ -22,6 +22,7 @@ import { TV_SCREEN_WORD, TvSlideFrame, type TvScreen } from "./TvSlides";
  * WG People's forms: Batal on the left, one action on the right once it can be done.
  */
 
+const PHOTO_MOST = 5 * 1024 * 1024;
 type Event = Pick<Draft, "title" | "date" | "time" | "endTime" | "place" | "pic">;
 
 /** `short` leaves out Tempat and Penanggung jawab (the office and the maker are filled in already). */
@@ -258,21 +259,44 @@ export function GaSheet({ visit, gaGroup, onSent, onClose, onSay }: { visit: Vis
 export function TvSheet({ visit, onSave, onClose }: { visit: Visit; onSave(tv: Partial<TvSetting>): void; onClose(): void }) {
   const [screen, setScreen] = useState<TvScreen>("sambutan");
   const [own, setOwn] = useState<Partial<TvSetting>>(visit.tv ?? {});
+  const [photoError, setPhotoError] = useState("");
+  const picker = useRef<HTMLInputElement>(null);
   const auto = tvOf({ ...visit, tv: undefined });
   const live = tvOf({ ...visit, tv: own });
+  const times = tvTimes(visit)[screen];
   const set = (patch: Partial<TvSetting>) => setOwn(current => ({ ...current, ...patch }));
-  const clean = (): Partial<TvSetting> => ({ design: own.design, name: own.name?.trim() || undefined, note: own.note?.trim() || undefined, thanks: own.thanks?.trim() || undefined });
+  const clean = (): Partial<TvSetting> => ({ design: own.design, name: own.name?.trim() || undefined, note: own.note?.trim() || undefined, thanks: own.thanks?.trim() || undefined, photo: own.photo || undefined });
+  const pick = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setPhotoError("Pilih berkas gambar (JPG, PNG, atau WebP)."); return; }
+    if (file.size > PHOTO_MOST) { setPhotoError("Fotonya terlalu besar. Pilih yang di bawah 5 MB."); return; }
+    setPhotoError("");
+    const reader = new FileReader();
+    reader.onload = () => set({ photo: String(reader.result) });
+    reader.readAsDataURL(file);
+  };
   return <Sheet title="Layar TV" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave(clean())}>Simpan</Bar>}>
     <Segmented<TvScreen> label="Layar" value={screen} onChange={setScreen} options={(Object.keys(TV_SCREEN_WORD) as TvScreen[]).map(value => ({ value, label: TV_SCREEN_WORD[value] }))} />
     <TvSlideFrame visit={visit} screen={screen} tv={live} />
-    <p className={css.small}>{screen === "sambutan" ? "Tampil di TV lobi saat tamu datang." : "Tampil di TV lobi setelah kunjungan selesai."} Yang dikosongkan diisi otomatis dari kunjungan.</p>
-    {screen === "sambutan" ? <>
-      <Segmented<TvDesign> label="Desain sambutan" value={live.design} onChange={design => set({ design })} options={(Object.keys(TV_DESIGN_WORD) as TvDesign[]).map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />
-      <label className={fields.field}><span>Nama di layar</span>
-        <input type="text" value={own.name ?? ""} maxLength={80} placeholder={auto.name} onChange={event => set({ name: event.target.value })} /></label>
-      <label className={fields.field}><span>Baris di bawah nama</span>
+    <p className={css.small}>Tampil di TV lobi {times.day}, pukul {times.range}{tvTimes(visit).estimated && " (perkiraan, jam selesai belum diisi)"}. Yang dikosongkan diisi otomatis dari kunjungan.</p>
+    <Segmented<TvDesign> label="Desain" value={live.design} onChange={design => set({ design })} options={(Object.keys(TV_DESIGN_WORD) as TvDesign[]).map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />
+    {live.design === "foto" && <div className={css.photoField}>
+      <span>Foto latar</span>
+      <input ref={picker} className="sr-only" type="file" accept="image/*" aria-label="Pilih foto latar" onChange={pick} />
+      <div className={css.photoRow}>
+        <button type="button" className={css.photoButton} onClick={() => picker.current?.click()}><ImagePlus size={18} aria-hidden />{live.photo ? "Ganti foto" : "Unggah foto"}</button>
+        {live.photo && <button type="button" className={css.photoButton} onClick={() => set({ photo: "" })}><Trash2 size={18} aria-hidden />Hapus</button>}
+      </div>
+      <small>{photoError || (live.photo ? "Foto dipakai di kedua layar." : "Belum ada foto: layarnya polos gelap. Foto mendatar paling pas, di bawah 5 MB.")}</small>
+    </div>}
+    <label className={fields.field}><span>Nama di layar</span>
+      <input type="text" value={own.name ?? ""} maxLength={80} placeholder={auto.name} onChange={event => set({ name: event.target.value })} /></label>
+    {screen === "sambutan"
+      ? <label className={fields.field}><span>Baris di bawah nama</span>
         <input type="text" value={own.note ?? ""} maxLength={80} placeholder={auto.note || "Mis. nama perusahaan"} onChange={event => set({ note: event.target.value })} /></label>
-    </> : <label className={css.textarea}><span>Ucapan terima kasih</span>
-      <textarea value={own.thanks ?? ""} maxLength={160} placeholder={auto.thanks} onChange={event => set({ thanks: event.target.value })} /></label>}
+      : <label className={css.textarea}><span>Ucapan terima kasih</span>
+        <textarea value={own.thanks ?? ""} maxLength={160} placeholder={auto.thanks} onChange={event => set({ thanks: event.target.value })} /></label>}
   </Sheet>;
 }

@@ -33,8 +33,8 @@ export type Visit = {
 /** How the lobby TV draws the welcome: the Werkudara sign, the cover photo, or plain. Same three as Admin TV. */
 export type TvDesign = "werkudara" | "foto" | "polos";
 export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara", foto: "Foto kantor", polos: "Polos" };
-/** `name` is the line big on the screen, `note` the one under it, `thanks` what the thank-you screen says after the visit. */
-export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string };
+/** `name` is the line big on the screen, `note` the one under it, `thanks` what the thank-you screen says after the visit, `photo` the picture of the "Foto kantor" design (empty: none yet). */
+export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string; photo: string };
 export const TV_THANKS = "Terima kasih sudah berkunjung. Sampai jumpa kembali di Werkudara!";
 /** `at` is local time as "2026-12-08T09:15". */
 export type LogEntry = { at: string; text: string };
@@ -236,6 +236,34 @@ export function tvOf(visit: Visit): TvSetting {
     name: own.name?.trim() || auto,
     note: own.note?.trim() || (visit.mode === "perusahaan" ? "" : visit.company),
     thanks: own.thanks?.trim() || TV_THANKS,
+    photo: own.photo ?? "",
+  };
+}
+
+/** The two screens of a visit on the lobby TV. */
+export type TvScreenKind = "sambutan" | "terima-kasih";
+/** Prototype rule: the welcome runs from 30 minutes before the visit to its end, the thanks for the hour after. The real TV only knows "today" so far. */
+export const TV_LEAD_MIN = 30;
+export const TV_THANKS_MIN = 60;
+/** With no end time given, a visit is taken to last two hours for the TV. */
+export const TV_DEFAULT_MIN = 120;
+const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const minutesOf = (time: string) => { const [hour = 0, minute = 0] = time.split(":").map(Number); return hour * 60 + minute; };
+
+/**
+ * When each screen is on the lobby TV, as the day and the hours: Sambutan from half an hour before
+ * the visit until it ends, Terima kasih for the hour after. `estimated` when no end time was given.
+ */
+export function tvTimes(visit: Visit): Record<TvScreenKind, { day: string; range: string }> & { estimated: boolean } {
+  const start = minutesOf(visit.time);
+  const estimated = !visit.endTime;
+  const end = Math.min(24 * 60 - 1, estimated ? start + TV_DEFAULT_MIN : minutesOf(visit.endTime));
+  const day = sayDay(visit.date);
+  const range = (from: number, to: number) => `${sayTime(clock(Math.max(0, from)))} - ${sayTime(clock(Math.min(24 * 60 - 1, to)))}`;
+  return {
+    sambutan: { day, range: range(start - TV_LEAD_MIN, end) },
+    "terima-kasih": { day, range: range(end, end + TV_THANKS_MIN) },
+    estimated,
   };
 }
 

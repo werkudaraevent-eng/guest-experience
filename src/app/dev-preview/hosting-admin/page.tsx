@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import admin from "@/components/admin/admin.module.css";
+import { marcellus } from "@/components/tv/font";
 import { GuestsPage } from "@/components/hosting-admin/GuestsPage";
 import { HostingAdminNav } from "@/components/hosting-admin/HostingAdminNav";
 import { HostingOverview } from "@/components/hosting-admin/HostingOverview";
@@ -23,7 +24,7 @@ export default async function DevHostingAdminPage({ searchParams }: { searchPara
   const current = isHostingAdminSection(bagian) ? bagian : "ringkasan";
   const visits = sampleVisits();
   const filter = (["semua", "akan", "perhatian", "selesai"].includes(saring ?? "") ? saring : id ? "semua" : "akan") as VisitFilter;
-  return <HostingAdminNav current={current} superAdmin attention={visits.filter(visit => needsAttention(visit, PROTOTYPE_TODAY)).length} className={admin.shell} personName="Super admin">
+  return <HostingAdminNav current={current} superAdmin attention={visits.filter(visit => needsAttention(visit, PROTOTYPE_TODAY)).length} className={`${admin.shell} ${marcellus.variable}`} personName="Super admin">
     {current === "ringkasan" && <HostingOverview visits={visits} today={PROTOTYPE_TODAY} />}
     {current === "kunjungan" && <VisitsPage visits={visits} today={PROTOTYPE_TODAY} gaGroup={DEFAULT_OPTIONS.gaGroup} openId={id ?? null} initialFilter={filter} />}
     {current === "tamu" && <GuestsPage visits={visits} today={PROTOTYPE_TODAY} openKey={tamu ?? null} />}

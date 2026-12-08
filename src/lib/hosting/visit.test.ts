@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beoFileName, beoText } from "./beo";
-import { gaMessage, gaTarget, hostingLink, isGaGroup, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
+import { gaMessage, gaTarget, hostingLink, isGaGroup, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, tvOf, tvTimes, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", minisite: "panduan", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
 
@@ -164,5 +164,27 @@ describe("the message to GA", () => {
   });
   it("says there are no guests yet without a stray separator", () => {
     expect(gaMessage({ ...sampleVisits()[0], guests: [] })).toContain("· 0 tamu\n");
+  });
+});
+
+describe("the lobby TV's times", () => {
+  it("runs the welcome from 30 minutes before the visit to its end, the thanks for the hour after", () => {
+    const times = tvTimes(sampleVisits()[0]);
+    expect(times.sambutan).toEqual({ day: "Kam, 10 Des", range: "09.30 - 11.30" });
+    expect(times["terima-kasih"]).toEqual({ day: "Kam, 10 Des", range: "11.30 - 12.30" });
+    expect(times.estimated).toBe(false);
+  });
+  it("takes two hours when no end time is given, and says it is an estimate", () => {
+    const times = tvTimes({ ...sampleVisits()[0], time: "10:00", endTime: "" });
+    expect(times.sambutan.range).toBe("09.30 - 12.00");
+    expect(times.estimated).toBe(true);
+  });
+  it("never runs past midnight or before it", () => {
+    expect(tvTimes({ ...sampleVisits()[0], time: "00:10", endTime: "23:30" }).sambutan.range).toBe("00.00 - 23.30");
+    expect(tvTimes({ ...sampleVisits()[0], time: "22:00", endTime: "23:30" })["terima-kasih"].range).toBe("23.30 - 23.59");
+  });
+  it("keeps a photo of its own and none by default", () => {
+    expect(tvOf(sampleVisits()[0]).photo).toBe("");
+    expect(tvOf({ ...sampleVisits()[0], tv: { photo: "data:image/png;base64,AAA" } }).photo).toBe("data:image/png;base64,AAA");
   });
 });

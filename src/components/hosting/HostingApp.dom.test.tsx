@@ -328,6 +328,9 @@ it("shows the lobby TV's welcome and thank-you for a visit, and lets its maker c
   const tv = within(screen.getByRole("region", { name: "Layar TV di lobi" }));
   expect(tv.getByRole("img", { name: /Sambutan untuk Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya/ })).toBeTruthy();
   expect(tv.getByRole("img", { name: /Terima kasih untuk/ })).toBeTruthy();
+  // Outside the sheet it says when each screen is on the TV.
+  expect(tv.getByText("09.30 - 11.30")).toBeTruthy();
+  expect(tv.getByText("11.30 - 12.30")).toBeTruthy();
   fireEvent.click(tv.getByRole("button", { name: /Ubah layar TV/ }));
   const sheet = within(screen.getByRole("dialog", { name: "Layar TV" }));
   fireEvent.change(sheet.getByLabelText("Nama di layar"), { target: { value: "Keluarga PT Maju" } });
@@ -337,4 +340,21 @@ it("shows the lobby TV's welcome and thank-you for a visit, and lets its maker c
   fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
   expect(screen.getAllByText("Layar TV disimpan.").length).toBeGreaterThan(0);
   expect(within(screen.getByRole("region", { name: "Layar TV di lobi" })).getByRole("img", { name: /Sambutan untuk Keluarga PT Maju/ })).toBeTruthy();
+});
+
+it("lets the maker upload a photo for the TV's photo design, and takes only pictures", async () => {
+  app();
+  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  fireEvent.click(within(screen.getByRole("region", { name: "Layar TV di lobi" })).getByRole("button", { name: /Ubah layar TV/ }));
+  const sheet = within(screen.getByRole("dialog", { name: "Layar TV" }));
+  expect(sheet.queryByLabelText("Pilih foto latar")).toBeNull();
+  fireEvent.click(sheet.getByRole("button", { name: "Foto kantor" }));
+  const input = sheet.getByLabelText("Pilih foto latar") as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(["x"], "catatan.txt", { type: "text/plain" })] } });
+  expect(sheet.getByText("Pilih berkas gambar (JPG, PNG, atau WebP).")).toBeTruthy();
+  fireEvent.change(input, { target: { files: [new File(["x"], "kantor.png", { type: "image/png" })] } });
+  expect(await sheet.findByRole("button", { name: "Ganti foto" })).toBeTruthy();
+  expect(sheet.getByText("Foto dipakai di kedua layar.")).toBeTruthy();
+  fireEvent.click(sheet.getByRole("button", { name: "Hapus" }));
+  expect(sheet.getByRole("button", { name: "Unggah foto" })).toBeTruthy();
 });

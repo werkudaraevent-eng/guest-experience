@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { HostingApp } from "@/components/hosting/HostingApp";
 import { jakarta } from "@/components/hr/font";
+import { marcellus } from "@/components/tv/font";
 import hr from "@/components/hr/hr.module.css";
 import { LangProvider } from "@/components/hr/lang";
 
@@ -13,5 +14,5 @@ export const dynamic = "force-dynamic";
  */
 export default function DevHostingPage() {
   if (process.env.NODE_ENV === "production") notFound();
-  return <div id="wg-tema" className={`${jakarta.variable} ${hr.theme}`} data-tema="terang" lang="id"><LangProvider initial="id"><HostingApp /></LangProvider></div>;
+  return <div id="wg-tema" className={`${jakarta.variable} ${marcellus.variable} ${hr.theme}`} data-tema="terang" lang="id"><LangProvider initial="id"><HostingApp /></LangProvider></div>;
 }
