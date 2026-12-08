@@ -17,6 +17,7 @@ vi.mock("@/lib/server/hosting/visits", () => ({
   getOptions: async () => ({ gaGroup: "", relations: [], venues: [] }),
   createVisit: async (...args: unknown[]) => { state.calls.push(["create", ...args]); return { id: "v1" }; },
   patchVisit: async (...args: unknown[]) => { state.calls.push(["patch", ...args]); return { id: "v1" }; },
+  visitForBeo: async (...args: unknown[]) => { state.calls.push(["beo", ...args]); return (await import("@/lib/hosting/visit")).sampleVisits()[0]; },
   saveOptions: async (...args: unknown[]) => { state.calls.push(["settings", ...args]); return { gaGroup: "", relations: [], venues: [] }; },
 }));
 vi.mock("@/lib/server/hosting/invitation", () => ({
@@ -96,4 +97,19 @@ it("lets a guest read and answer by token alone, but only with a real token and 
   expect((await call(TOKEN, { kind: "state", state: "hadir" })).status).toBe(422); // a guest can never mark themselves arrived
   expect((await call(TOKEN, { kind: "rsvp", answer: "ya" })).status).toBe(200);
   expect(state.calls.at(-1)).toEqual(["answer-invitation", TOKEN, { kind: "rsvp", answer: "ya" }]);
+});
+
+it("serves a visit's BEO as a PDF to someone signed in, for that visit and as the session's person", async () => {
+  const { GET } = await import("./visits/[id]/beo/route");
+  const call = (id: string) => GET(send(`/api/hosting/visits/${id}/beo`, "GET"), { params: Promise.resolve({ id }) });
+  state.member = null;
+  expect((await call(ID)).status).toBe(401);
+  state.member = dita;
+  expect((await call("v1")).status).toBe(422);
+  const response = await call(ID);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toBe("application/pdf");
+  expect(response.headers.get("content-disposition")).toContain("beo-kunjungan-pt-maju-bersama.pdf");
+  expect(new TextDecoder().decode((await response.arrayBuffer()).slice(0, 5))).toBe("%PDF-");
+  expect(state.calls.at(-1)?.slice(0, 3)).toEqual(["beo", expect.objectContaining({ id: "e1" }), ID]);
 });

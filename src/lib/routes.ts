@@ -1450,4 +1450,6 @@ export const hostingApi = {
   settings: `${HOSTING_API}/settings`,
   /** GET: the invitation of the guest whose token it is; POST {kind: open|rsvp|food, …}: what the guest answers. No sign-in, the token is the key. */
   invitation: (token: string) => `${HOSTING_API}/tamu/${enc(token)}`,
+  /** GET: the BEO of a visit as a PDF (its owner and HR/GA). */
+  beo: (id: string) => `${HOSTING_API}/visits/${enc(id)}/beo`,
 };

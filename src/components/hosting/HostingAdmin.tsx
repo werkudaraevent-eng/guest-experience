@@ -6,9 +6,10 @@ import { Empty, Group, Pick, RowButton, RowInfo, Segmented, Sheet } from "@/comp
 import app from "@/components/hr/app.module.css";
 import fields from "@/components/hr/absen.module.css";
 import { BEO_HINT, BEO_WORD, beoFileName, beoText } from "@/lib/hosting/beo";
-import { saveTextFile } from "@/lib/hosting/download";
+import { saveBlob, saveTextFile } from "@/lib/hosting/download";
 import type { HostingOptions } from "@/lib/hosting/fields";
 import { guestCounts, isDone, isGaGroup, sayDay, sayTime, type Visit } from "@/lib/hosting/visit";
+import { hostingApi } from "@/lib/routes";
 import css from "./hosting.module.css";
 import { Bar } from "./VisitSheets";
 
@@ -26,8 +27,10 @@ const MANAGERS = ["Rani Contoh · HR", "Joko Contoh · GA"];
 const byDate = (a: Visit, b: Visit) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
 
 
-export function HostingAdmin({ visits, today, options, onOptions, onOpen, onSay }: {
-  visits: Visit[]; today: string; options: HostingOptions; onOptions(next: HostingOptions): void; onOpen(id: string): void; onSay(text: string): void;
+export function HostingAdmin({ visits, today, options, onOptions, onOpen, onSay, real = false }: {
+  visits: Visit[]; today: string; options: HostingOptions; onOptions(next: HostingOptions): void; onOpen(id: string): void; onSay(text: string, problem?: boolean): void;
+  /** The real app: the BEO is the PDF the server makes. The prototype saves a sample text. */
+  real?: boolean;
 }) {
   const [view, setView] = useState<View>("kunjungan");
   const [filter, setFilter] = useState<"akan" | "selesai">("akan");
@@ -39,7 +42,20 @@ export function HostingAdmin({ visits, today, options, onOptions, onOpen, onSay 
   const shown = filter === "akan" ? upcoming : finished;
   const picked = pickId ? visits.find(visit => visit.id === pickId) ?? null : null;
 
-  const download = (visit: Visit) => {
+  const download = async (visit: Visit) => {
+    if (real) {
+      const name = beoFileName(visit, "pdf");
+      try {
+        const response = await fetch(hostingApi.beo(visit.id), { credentials: "same-origin", cache: "no-store" });
+        if (!response.ok) {
+          const failure = await response.json().catch(() => null) as { message?: string } | null;
+          onSay(failure?.message || "BEO belum bisa dibuat. Coba lagi sebentar.", true); return;
+        }
+        saveBlob(name, await response.blob());
+        onSay(`${BEO_WORD} diunduh (${name}).`);
+      } catch { onSay("Tidak dapat terhubung. Periksa jaringan lalu coba lagi.", true); }
+      return;
+    }
     const name = beoFileName(visit);
     saveTextFile(name, beoText(visit));
     onSay(`${BEO_WORD} diunduh (${name}). Prototipe: berupa teks contoh; aslinya PDF dari Journey.`);

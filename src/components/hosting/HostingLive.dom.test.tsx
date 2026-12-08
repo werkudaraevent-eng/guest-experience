@@ -73,3 +73,27 @@ it("waits for the server with a skeleton, then opens, and says when the database
   expect(screen.getByText("Hosting menunggu migrasi 202612080009_hosting.sql.")).toBeTruthy();
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Coba lagi" })); });
 });
+
+it("downloads the BEO as the PDF the server makes, and says what the server refused", async () => {
+  window.URL.createObjectURL = vi.fn(() => "blob:beo");
+  window.URL.revokeObjectURL = vi.fn();
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  const fetchMock = vi.fn(async (url: string) => url.endsWith("/beo")
+    ? new Response(new Blob(["%PDF-1.7"]), { status: 200, headers: { "Content-Type": "application/pdf" } })
+    : json(200, { ok: true, data: {}, message: "" }));
+  vi.stubGlobal("fetch", fetchMock);
+  live(server(), true);
+  fireEvent.click(screen.getByRole("button", { name: /^Akun / }));
+  fireEvent.click(screen.getByRole("button", { name: /Admin Hosting/ }));
+  const pickBeo = () => { fireEvent.click(screen.getAllByRole("button", { name: /^Kunjungan PT Maju Bersama/ }).at(-1)!); fireEvent.click(screen.getByRole("button", { name: /Unduh BEO/ })); };
+  pickBeo();
+  await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+  expect(fetchMock).toHaveBeenCalledWith("/api/hosting/visits/v1/beo", expect.objectContaining({ credentials: "same-origin" }));
+  expect((await screen.findAllByText(/BEO diunduh \(beo-kunjungan-pt-maju-bersama\.pdf\)/)).length).toBeGreaterThan(0);
+
+  // a refusal is said as the server said it, and nothing is saved
+  fetchMock.mockImplementation(async () => json(403, { ok: false, message: "BEO hanya untuk pembuat kunjungan dan tim HR/GA." }));
+  pickBeo();
+  expect((await screen.findAllByText("BEO hanya untuk pembuat kunjungan dan tim HR/GA.")).length).toBeGreaterThan(0);
+  expect(click).toHaveBeenCalledTimes(1);
+});

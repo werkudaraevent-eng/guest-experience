@@ -63,6 +63,13 @@ export async function getVisit(viewer: Viewer, id: string): Promise<Visit> {
   return (await assemble([await rowOf(id)], viewer))[0];
 }
 
+/** A visit whole, for its BEO: only for its owner and HR/GA (a stranger is refused, not shown the redacted one). */
+export async function visitForBeo(viewer: Viewer, id: string): Promise<Visit> {
+  const row = await rowOf(id);
+  if (!canSee(viewer, row.owner_id)) throw new ServiceError(403, "BEO hanya untuk pembuat kunjungan dan tim HR/GA.");
+  return getVisit(viewer, id);
+}
+
 export async function createVisit(viewer: Viewer, input: CreateVisitInput): Promise<Visit> {
   const visit = { title: input.title, date: input.date, time: input.time, endTime: input.endTime, place: input.place ?? "", pic: input.pic ?? "", mode: input.mode, minisite: input.minisite,
     company: input.carry?.company ?? "", firstVisit: input.carry?.firstVisit ?? "", details: input.carry?.details ?? {} };

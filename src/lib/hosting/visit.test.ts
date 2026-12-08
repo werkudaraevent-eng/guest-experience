@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beoFileName, beoText } from "./beo";
+import { beoDocumentOf, beoFileName, beoText } from "./beo";
 import { gaMessage, gaTarget, hostingLink, isGaGroup, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, tvOf, tvTimes, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", minisite: "panduan", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
@@ -132,6 +132,20 @@ describe("the BEO", () => {
   });
   it("names the file after the visit", () => {
     expect(beoFileName(sampleVisits()[0])).toBe("beo-kunjungan-pt-maju-bersama.txt");
+    expect(beoFileName(sampleVisits()[0], "pdf")).toBe("beo-kunjungan-pt-maju-bersama.pdf");
+  });
+  it("becomes the sheet the PDF is drawn from, with every part and a dash for what is empty", () => {
+    const doc = beoDocumentOf(sampleVisits()[0], "08-12-2026 09.15 WIB");
+    expect(doc).toMatchObject({ version: "internal", banner: "", title: "Kunjungan PT Maju Bersama", when: "10-12-2026, 10.00 - 11.30 WIB", place: "Kantor Werkudara" });
+    expect(doc.numbers.map(item => [item.label, item.value])).toEqual([["Jumlah tamu", "3"], ["Konfirmasi hadir", "1"], ["Jawaban makanan", "1/3"]]);
+    expect(doc.tables.map(table => table.title)).toEqual(["Tamu", "Latar kunjungan", "Selera dan kenyamanan", "Jawaban tamu soal makanan", "Ruang dan perlengkapan"]);
+    const [guests, background, , food] = doc.tables;
+    expect(guests.rows[0]).toEqual(["Bapak Andi Contoh", "Direktur", "0812 0000 0001", "Bisa hadir"]);
+    expect(background.rows.find(row => row[0] === "Riwayat kerja sama")).toEqual(["Riwayat kerja sama", "-"]);
+    expect(food.rows).toContainEqual(["Bapak Andi Contoh", "Vegetarian; Alergi: udang"]);
+    expect(food.rows).toContainEqual(["Ibu Sari Contoh", "Belum menjawab"]);
+    expect(beoDocumentOf(sampleVisits()[3], "x").tables[3].note).toContain("Tamu belum ditanya");
+    for (const table of doc.tables) for (const row of table.rows) expect(row).toHaveLength(table.columns.length);
   });
 });
 

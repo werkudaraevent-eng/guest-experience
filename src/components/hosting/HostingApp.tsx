@@ -142,7 +142,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     </div>
   </Detail>;
   else if (page === "admin" && manager) screen = <Detail title="Admin" onBack={() => go("akun")}>
-    <HostingAdmin visits={visits} today={today} options={options} onOptions={saveOptions} onSay={say} onOpen={openVisit} />
+    <HostingAdmin visits={visits} today={today} options={options} onOptions={saveOptions} onSay={say} onOpen={openVisit} real={!!sync} />
   </Detail>;
   else screen = <Detail title="Akun" onBack={() => go("beranda")}>
     <div className={css.stack}>
