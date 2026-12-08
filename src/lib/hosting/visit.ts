@@ -23,8 +23,15 @@ export type Visit = {
   endTime: string; companions: string; firstVisit: FirstVisit; mealNote: string; gaSent: boolean;
   /** The guests' company when several people of one company come, and the longer notes of fields.ts. */
   company: string; details: Details;
-  /** Whether guests get a page of their own (the mini site: where, when, how to get here) through the link in the invitation, or only the WhatsApp text. */
-  minisite: boolean;
+  /** What the guest opens from the invitation: nothing (only the WhatsApp text), the guide app (where, when, how to get here), or the full invitation as an event has it (with the reply). */
+  minisite: Minisite;
+};
+export type Minisite = "tidak" | "panduan" | "lengkap";
+export const MINISITE_WORD: Record<Minisite, string> = { tidak: "Tanpa minisite", panduan: "Aplikasi panduan saja", lengkap: "Undangan lengkap" };
+export const MINISITE_HINT: Record<Minisite, string> = {
+  tidak: "Tamu hanya menerima pesan WhatsApp, tanpa link. Status Dibuka tidak tersedia.",
+  panduan: "Tamu membuka aplikasi panduan: waktu, tempat, cara menuju kantor, dan kontak. Tanpa konfirmasi hadir.",
+  lengkap: "Seperti undangan acara: halaman penuh berisi acara, panduan, dan konfirmasi hadir dari tamu.",
 };
 export type FirstVisit = "ya" | "tidak" | "";
 export const MODE_NOUN: Record<GuestMode, string> = { orang: "Tamu", perusahaan: "Perusahaan" };
@@ -69,7 +76,8 @@ export function waNumber(phone: string): string | null {
 /** The message a guest gets, with their own link (made up in the prototype). */
 export function inviteMessage(visit: Visit, guest: Guest): string {
   // With a mini site the message ends in the guest's own link; without one it is the plain invitation.
-  const guide = visit.minisite ? ` Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}.` : "";
+  const guide = visit.minisite === "panduan" ? ` Panduan dan detailnya ada di sini: https://journey.example/k/${visit.id}-${guest.id}.`
+    : visit.minisite === "lengkap" ? ` Undangan lengkap dan konfirmasi hadir ada di sini: https://journey.example/u/${visit.id}-${guest.id}.` : "";
   if (visit.mode === "perusahaan") {
     const group = guest.people ? ` (${guest.people} orang)` : "";
     return `Halo ${guest.contact || "Bapak/Ibu"}, kami dari Werkudara mengundang ${guest.name}${group} ke ${visit.title} pada ${sayDay(visit.date)}, pukul ${sayTime(visit.time)}, di ${visit.place}. Mohon diteruskan ke rombongan.${guide} Sampai bertemu!`;
@@ -108,7 +116,9 @@ export function visitStatus(visit: Visit, today: string): { word: string; tone: 
 }
 
 export type DraftGuest = { name: string; phone: string; contact?: string; people?: string; position?: string };
-export type Draft = { title: string; date: string; time: string; endTime: string; place: string; pic: string; mode: GuestMode; minisite: boolean; guests: DraftGuest[] };
+/** What a returning guest's earlier visits already say (directory.ts), carried into the new visit so it is not typed again. */
+export type Carry = { company: string; firstVisit: FirstVisit; details: Partial<Details> };
+export type Draft = { title: string; date: string; time: string; endTime: string; place: string; pic: string; mode: GuestMode; minisite: Minisite; guests: DraftGuest[]; carry?: Carry };
 /** What is still missing before a visit can be made: a name, a day, a time, and at least one guest with a name and a usable number. */
 export function draftMissing(draft: Draft): string[] {
   const missing: string[] = [];
@@ -130,7 +140,7 @@ export function visitFromDraft(draft: Draft, owner: string): Visit {
   return {
     id, mode: draft.mode, minisite: draft.minisite, title: draft.title.trim(), date: draft.date, time: draft.time, endTime: draft.endTime, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
     guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, position: guest.position?.trim() || undefined, ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) })),
-    purpose: "", meal: "tidak", companions: "", firstVisit: "", mealNote: "", gaSent: false, company: "", details: { ...NO_DETAILS },
+    purpose: "", meal: "tidak", companions: "", firstVisit: draft.carry?.firstVisit ?? "", mealNote: "", gaSent: false, company: draft.carry?.company ?? "", details: { ...NO_DETAILS, ...draft.carry?.details },
   };
 }
 
@@ -147,7 +157,7 @@ export const sampleVisits = (): Visit[] => ([
       { id: "g2", name: "Ibu Sari Contoh", phone: "0812 0000 0002", state: "terkirim" },
       { id: "g3", name: "Bapak Budi Contoh", phone: "0812 0000 0003", state: "belum" },
     ] },
-  { id: "v2", title: "Studi banding Dinas Pariwisata", date: "2026-12-15", time: "09:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "", meal: "tidak", mode: "perusahaan",
+  { id: "v2", title: "Studi banding Dinas Pariwisata", date: "2026-12-15", time: "09:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "", meal: "tidak", mode: "perusahaan", minisite: "lengkap",
     guests: [
       { id: "g1", name: "Dinas Pariwisata Contoh", phone: "0812 0000 0004", state: "belum", contact: "Ibu Rina Contoh", people: 6 },
     ] },
@@ -158,12 +168,13 @@ export const sampleVisits = (): Visit[] => ([
       { id: "g3", name: "Ibu Lina Contoh", phone: "0812 0000 0008", state: "terkirim" },
       { id: "g4", name: "Bapak Hadi Contoh", phone: "0812 0000 0009", state: "terkirim" },
     ] },
-  { id: "v4", title: "Kunjungan Bank Contoh", date: "2026-12-02", time: "14:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "Penjajakan acara akhir tahun", meal: "kopi", mode: "orang",
+  { id: "v4", title: "Kunjungan Bank Contoh", date: "2026-12-02", time: "14:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME, purpose: "Penjajakan acara akhir tahun", meal: "kopi", mode: "orang", minisite: "tidak", company: "Bank Contoh", firstVisit: "ya", gaSent: true,
+    details: { relation: "Klien", preferences: "Teh tanpa gula", comfort: "Butuh kursi tanpa tangga", agenda: "Penjajakan acara akhir tahun" },
     guests: [
       { id: "g1", name: "Ibu Maya Contoh", phone: "0812 0000 0010", state: "hadir" },
       { id: "g2", name: "Bapak Rudi Contoh", phone: "0812 0000 0011", state: "hadir" },
     ] },
-] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", minisite: true, ...visit, details: { ...NO_DETAILS, ...visit.details } }));
+] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", minisite: "panduan" as Minisite, ...visit, details: { ...NO_DETAILS, ...visit.details } }));
 
 /** What GA is asked, in the order and the words of the request form people already use (a WhatsApp message to the GA team). */
 export function gaMessage(visit: Visit): string {

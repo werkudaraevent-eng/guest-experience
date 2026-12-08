@@ -181,12 +181,15 @@ it("says what GA cannot know yet, but still lets it be sent", () => {
   expect(sheet.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ })).toBeTruthy();
 });
 
-it("lets the visit be made with or without a mini site, and says what that changes", () => {
+it("lets the visit be made with the guide, the full invitation or no mini site, and says what each does", () => {
   app();
   fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
   const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
-  expect(sheet.getByRole("button", { name: "Buatkan minisite" }).getAttribute("aria-pressed")).toBe("true");
-  fireEvent.click(sheet.getByRole("button", { name: "Tanpa minisite" }));
+  expect(sheet.getByRole("button", { name: "Panduan" }).getAttribute("aria-pressed")).toBe("true");
+  expect(sheet.getByText(/Tanpa konfirmasi hadir/)).toBeTruthy();
+  fireEvent.click(sheet.getByRole("button", { name: "Lengkap" }));
+  expect(sheet.getByText(/Seperti undangan acara/)).toBeTruthy();
+  fireEvent.click(sheet.getByRole("button", { name: "Tanpa" }));
   expect(sheet.getByText(/tanpa link. Status Dibuka tidak tersedia/)).toBeTruthy();
   fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
@@ -208,7 +211,8 @@ it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
   app();
   expect(screen.queryByRole("button", { name: "Admin" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Akun" }));
-  fireEvent.click(screen.getByRole("button", { name: "Pengelola GA/HR" }));
+  fireEvent.click(screen.getByRole("button", { name: "HR & General Affair" })); // the job decides, nobody is added by hand
+  expect(screen.getByText(/menu Admin muncul otomatis/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Admin" }));
 
   // every visit, other people's too, with whether GA has been told
@@ -238,7 +242,7 @@ it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
 it("sends the info for GA to GA's own number once the admin has set it", () => {
   app();
   fireEvent.click(screen.getByRole("button", { name: "Akun" }));
-  fireEvent.click(screen.getByRole("button", { name: "Pengelola GA/HR" }));
+  fireEvent.click(screen.getByRole("button", { name: "HR & General Affair" }));
   fireEvent.click(screen.getByRole("button", { name: "Admin" }));
   fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
   fireEvent.click(screen.getByText("Nomor WhatsApp GA"));
@@ -252,4 +256,27 @@ it("sends the info for GA to GA's own number once the admin has set it", () => {
   fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
   const send = screen.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ }) as HTMLAnchorElement;
   expect(send.href.startsWith("https://wa.me/6281200000099?text=")).toBe(true);
+});
+
+it("recognises a returning guest while the name is typed, and does not ask for what is known", () => {
+  app();
+  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
+  const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
+  fireEvent.change(sheet.getByLabelText("Nama"), { target: { value: "may" } });
+  const offer = within(sheet.getByRole("list", { name: "Tamu yang pernah berkunjung" }));
+  expect(offer.getByText("Ibu Maya Contoh")).toBeTruthy();
+  expect(offer.getByText(/Bank Contoh · 1 kali berkunjung, terakhir Rab, 2 Des/)).toBeTruthy();
+  fireEvent.click(offer.getByRole("button", { name: /Ibu Maya Contoh/ }));
+  expect((sheet.getByLabelText("Nama") as HTMLInputElement).value).toBe("Ibu Maya Contoh");
+  expect((sheet.getByLabelText("Nomor WhatsApp") as HTMLInputElement).value).toBe("0812 0000 0010");
+  expect(sheet.queryByRole("list", { name: "Tamu yang pernah berkunjung" })).toBeNull();
+  expect(sheet.getByRole("status").textContent).toContain("perusahaan, hubungan, kunjungan pertama, selera, kenyamanan, riwayat");
+  fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan Bank Contoh lagi" } });
+  fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-22" } });
+  fireEvent.click(sheet.getByRole("button", { name: "Buat" }));
+  fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
+  expect(screen.getByText("Bank Contoh")).toBeTruthy(); // the company, already there
+  expect(screen.getByText("Tidak")).toBeTruthy(); // not the first visit
+  const detail = within(screen.getByRole("region", { name: /Detail untuk tim GA/ }));
+  expect(detail.getByText("Lengkap", { exact: false })).toBeTruthy();
 });

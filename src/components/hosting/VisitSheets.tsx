@@ -6,9 +6,10 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaLink, gaMessage, gaMissing, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaLink, gaMessage, gaMissing, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, draftMissing, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
+import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
 
@@ -44,11 +45,17 @@ function EventFields({ value, onChange, short = false }: { value: Event; onChang
 }
 
 /** The fields of one guest: a person (name, number) or a company (company, contact number, contact name, how many people; the last two optional). */
-function GuestFields({ mode, value, onChange, hintId }: { mode: GuestMode; value: DraftGuest; onChange(next: DraftGuest): void; hintId: string }) {
+function GuestFields({ mode, value, onChange, hintId, suggestions = [], onSuggest }: { mode: GuestMode; value: DraftGuest; onChange(next: DraftGuest): void; hintId: string; suggestions?: KnownGuest[]; onSuggest?(guest: KnownGuest): void }) {
   const company = mode === "perusahaan", bad = wrong(value.phone);
   return <>
     <label className={fields.field}><span>{company ? "Nama perusahaan" : "Nama"}</span>
       <input type="text" value={value.name} maxLength={80} placeholder={company ? "Mis. PT Maju Bersama" : "Mis. Bapak Andi"} onChange={event => onChange({ ...value, name: event.target.value })} /></label>
+    {suggestions.length > 0 && <ul className={css.suggest} aria-label={company ? "Perusahaan yang pernah berkunjung" : "Tamu yang pernah berkunjung"}>
+      {suggestions.map(known => <li key={known.key}><button type="button" onClick={() => {
+        onChange({ ...value, name: known.name, phone: known.phone, position: known.position, ...(company ? { contact: known.contact, people: known.people ? String(known.people) : "" } : {}) });
+        onSuggest?.(known);
+      }}><strong>{known.name}</strong><span>{[knownLine(known), knownHistory(known)].filter(Boolean).join(" · ")}</span><em>Pakai data ini</em></button></li>)}
+    </ul>}
     {!company && <label className={fields.field}><span>Jabatan dan perusahaan</span>
       <input type="text" value={value.position ?? ""} maxLength={120} placeholder="Boleh kosong. Mis. Manager PT Maju" onChange={event => onChange({ ...value, position: event.target.value })} /></label>}
     <div className={css.fieldWrap}>
@@ -89,15 +96,20 @@ export function GuestRow({ guest, trailing }: { guest: Guest; trailing?: ReactNo
       <GuestStatus state={guest.state} /></span>} />;
 }
 
-export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }: {
-  me: string; created: Visit | null; onCreate(draft: Draft): void; onSent(visitId: string, guestId: string): void; onClose(): void; onOpen(id: string): void;
+export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, onOpen }: {
+  me: string; known: KnownGuest[]; created: Visit | null; onCreate(draft: Draft): void; onSent(visitId: string, guestId: string): void; onClose(): void; onOpen(id: string): void;
 }) {
   const [event, setEvent] = useState<Event>({ title: "", date: "", time: "10:00", endTime: "", place: DEFAULT_PLACE, pic: me });
   const [mode, setMode] = useState<GuestMode>("orang");
   const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "" }]);
   const [editDefaults, setEditDefaults] = useState(false);
-  const [minisite, setMinisite] = useState(true);
-  const draft: Draft = { ...event, mode, minisite, guests };
+  const [minisite, setMinisite] = useState<Minisite>("panduan");
+  // Guests picked from earlier visits: what is known about them is carried into this visit (only while they are still in the form).
+  const [picked, setPicked] = useState<KnownGuest[]>([]);
+  const taken = new Set(guests.filter(guest => guest.phone.trim()).map(guest => guestKey(mode, guest.phone, guest.name)));
+  const carry = mergeCarry(picked.filter(known => taken.has(known.key)).map(known => known.carry));
+  const carried = carry ? carriedWords(carry) : [];
+  const draft: Draft = { ...event, mode, minisite, guests, carry };
   const noun = MODE_NOUN[mode];
   const missing = draftMissing(draft);
   const setGuest = (index: number, next: DraftGuest) => setGuests(list => list.map((guest, at) => at === index ? next : guest));
@@ -122,22 +134,22 @@ export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }
           <button type="button" className={css.textButton} onClick={() => setEditDefaults(true)}>Ubah</button></p>
       </>}
     <h3 className={css.sectionTitle}>Undangan</h3>
-    <Segmented<"ya" | "tidak"> label="Halaman undangan (minisite)" value={minisite ? "ya" : "tidak"} onChange={value => setMinisite(value === "ya")}
-      options={[{ value: "ya", label: "Buatkan minisite" }, { value: "tidak", label: "Tanpa minisite" }]} />
-    <p className={css.small}>{minisite
-      ? "Tiap tamu dapat link ke halaman sendiri: waktu, tempat, dan cara menuju kantor. Kamu juga bisa melihat siapa yang sudah membukanya."
-      : "Tamu hanya menerima pesan WhatsApp, tanpa link. Status Dibuka tidak tersedia."}</p>
+    <Segmented<Minisite> label="Halaman undangan (minisite)" value={minisite} onChange={setMinisite}
+      options={[{ value: "tidak", label: "Tanpa" }, { value: "panduan", label: "Panduan" }, { value: "lengkap", label: "Lengkap" }]} />
+    <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> {MINISITE_HINT[minisite]}</p>
     <h3 className={css.sectionTitle}>Tamu</h3>
     <Segmented<GuestMode> label="Cara mengisi tamu" value={mode} onChange={setMode} options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} />
     <p className={css.small}>{mode === "orang" ? "Tiap orang dapat undangan sendiri." : "Satu undangan untuk perusahaan, dikirim ke satu kontak yang meneruskannya ke rombongannya."}</p>
     {guests.map((guest, index) => <div key={index} className={css.guestCard}>
       <div className={css.guestHead}><span>{noun} {index + 1}</span>
         {guests.length > 1 && <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button>}</div>
-      <GuestFields mode={mode} value={guest} hintId={`nomor-${index}`} onChange={next => setGuest(index, next)} />
+      <GuestFields mode={mode} value={guest} hintId={`nomor-${index}`} onChange={next => setGuest(index, next)}
+        suggestions={suggestGuests(known, guest.name, mode, taken)} onSuggest={pick => setPicked(list => [...list.filter(other => other.key !== pick.key), pick])} />
     </div>)}
     <button type="button" className={css.addGuest} disabled={guests.length >= MAX_GUESTS} onClick={() => setGuests(list => [...list, { name: "", phone: "" }])}>
       <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
     </button>
+    {carried.length > 0 && <p className={css.carried} role="status">Dari kunjungan sebelumnya sudah terisi: {carried.join(", ")}. Bisa diubah setelah kunjungan dibuat.</p>}
     <p className={css.small} aria-live="polite">{missing.length > 0 ? `Masih perlu: ${missing.join(", ")}.` : "Siap dibuat. Undangan dikirim setelah ini."}</p>
   </Sheet>;
 }
@@ -151,11 +163,11 @@ export function EditEventSheet({ visit, onSave, onClose }: { visit: Visit; onSav
   </Sheet>;
 }
 
-export function AddGuestSheet({ mode, onSave, onClose }: { mode: GuestMode; onSave(guest: DraftGuest): void; onClose(): void }) {
+export function AddGuestSheet({ mode, known, taken, onSave, onClose }: { mode: GuestMode; known: KnownGuest[]; taken: ReadonlySet<string>; onSave(guest: DraftGuest): void; onClose(): void }) {
   const [guest, setGuest] = useState<DraftGuest>({ name: "", phone: "" });
   const ready = guest.name.trim() !== "" && waNumber(guest.phone) !== null;
   return <Sheet title={`Tambah ${MODE_NOUN[mode].toLowerCase()}`} lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={!ready} onClick={() => onSave(guest)}>Tambah</Bar>}>
-    <GuestFields mode={mode} value={guest} hintId="nomor-baru" onChange={setGuest} />
+    <GuestFields mode={mode} value={guest} hintId="nomor-baru" onChange={setGuest} suggestions={suggestGuests(known, guest.name, mode, taken)} />
   </Sheet>;
 }
 

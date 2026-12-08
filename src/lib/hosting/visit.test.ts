@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { beoFileName, beoText } from "./beo";
 import { gaLink, gaMessage, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
-const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", minisite: true, guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
+const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", minisite: "panduan", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
 
 describe("waNumber", () => {
   it("turns the usual ways of writing a number into 62…", () => {
@@ -90,17 +90,18 @@ describe("by company", () => {
 });
 
 describe("the mini site choice", () => {
-  it("ends the invitation in the guest's own link only when a mini site is made", () => {
-    const withSite = visitFromDraft(draft({ minisite: true }), "Dita");
-    const without = visitFromDraft(draft({ minisite: false }), "Dita");
-    expect(inviteMessage(withSite, withSite.guests[0])).toContain("https://journey.example/k/");
-    const plain = inviteMessage(without, without.guests[0]);
+  it("ends the invitation in the guest's own link: the guide, the full invitation, or none", () => {
+    const [guide, full, none] = (["panduan", "lengkap", "tidak"] as const).map(minisite => visitFromDraft(draft({ minisite }), "Dita"));
+    expect(inviteMessage(guide, guide.guests[0])).toContain("Panduan dan detailnya ada di sini: https://journey.example/k/");
+    expect(inviteMessage(full, full.guests[0])).toContain("Undangan lengkap dan konfirmasi hadir ada di sini: https://journey.example/u/");
+    const plain = inviteMessage(none, none.guests[0]);
     expect(plain).not.toContain("http");
     expect(plain).toContain("di Kantor Werkudara. Sampai bertemu!");
   });
   it("keeps the choice on the visit", () => {
-    expect(visitFromDraft(draft({ minisite: false }), "Dita").minisite).toBe(false);
-    expect(sampleVisits().every(visit => visit.minisite)).toBe(true);
+    expect(visitFromDraft(draft({ minisite: "tidak" }), "Dita").minisite).toBe("tidak");
+    expect(visitFromDraft(draft({ minisite: "lengkap" }), "Dita").minisite).toBe("lengkap");
+    expect(sampleVisits().map(visit => visit.minisite)).toEqual(["panduan", "lengkap", "panduan", "tidak"]);
   });
 });
 

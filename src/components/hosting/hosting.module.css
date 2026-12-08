@@ -58,6 +58,16 @@
 .textarea textarea { min-height: 96px; padding: 12px 14px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 16px; font-weight: 400; line-height: 1.5; resize: vertical; }
 .textarea textarea:focus { outline: none; border-color: var(--hr-primary); }
 .fieldWrap { display: grid; gap: 6px; }
+/* Returning guests offered while a name is typed, and the note that their earlier data was carried over. */
+.suggest { margin: -4px 0 0; padding: 0; list-style: none; display: grid; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); overflow: hidden; }
+.suggest li + li { border-top: 1px solid var(--hr-line); }
+.theme .suggest button { width: 100%; min-height: 56px; padding: 10px 14px; display: grid; gap: 2px; text-align: left; border: 0; background: transparent; font: inherit; color: var(--hr-text); cursor: pointer; }
+.theme .suggest button:hover { background: var(--hr-primary-soft); }
+.suggest strong { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.suggest span { font-size: 13px; line-height: 1.4; color: var(--hr-muted); overflow-wrap: anywhere; }
+.suggest em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--hr-primary); }
+.carried { margin: 0; padding: 10px 14px; border-radius: var(--hr-r-control); background: var(--hr-primary-soft); color: var(--hr-text); font-size: 14px; line-height: 1.5; }
+
 /* Admin: whether GA has been told (word + icon, never colour alone), and the editable lists. */
 .gaTold, .gaWaiting { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; line-height: 1.4; }
 .gaTold { color: var(--st-hadir); }
