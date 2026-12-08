@@ -109,9 +109,8 @@ export function BriefForm({ event, initial, brief, onChange, places = [] }: { ev
     finally { setBusy(false); }
   }
 
-  return <section className={styles.guestCard} aria-labelledby="brief-title">
+  return <section className={styles.guestCard} aria-label="Brief tamu">
     <div>
-      <h2 id="brief-title" className={styles.guestCardTitle}>Brief tamu</h2>
       <p className="field-hint">Diisi oleh yang mengundang, dibaca hospitality dan GA. Makanan khusus dan kebutuhan akses tiap tamu diambil otomatis dari konfirmasi.</p>
     </div>
     {!initial.migrated && <Notice tone="warning">Brief tamu menunggu migrasi <code>202610270001_hosting_brief.sql</code>.</Notice>}
