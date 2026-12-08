@@ -6,7 +6,7 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type DraftGuest, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, shareLink, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
@@ -17,7 +17,7 @@ import { GuestStatus } from "./status";
  * WG People's forms: Batal on the left, one action on the right once it can be done.
  */
 
-type Event = Pick<Draft, "title" | "date" | "time" | "place" | "pic">;
+type Event = Pick<Draft, "title" | "date" | "time" | "endTime" | "place" | "pic">;
 
 /** `short` leaves out Tempat and Penanggung jawab (the office and the maker are filled in already). */
 function EventFields({ value, onChange, short = false }: { value: Event; onChange(next: Event): void; short?: boolean }) {
@@ -25,11 +25,13 @@ function EventFields({ value, onChange, short = false }: { value: Event; onChang
   return <>
     <label className={fields.field}><span>Nama acara</span>
       <input type="text" value={value.title} maxLength={120} placeholder="Mis. Kunjungan PT Maju Bersama" onChange={event => set({ title: event.target.value })} /></label>
+    <label className={fields.field}><span>Tanggal</span>
+      <input type="date" value={value.date} onChange={event => set({ date: event.target.value })} /></label>
     <div className={fields.dates}>
-      <label className={fields.field}><span>Tanggal</span>
-        <input type="date" value={value.date} onChange={event => set({ date: event.target.value })} /></label>
-      <label className={fields.field}><span>Jam</span>
+      <label className={fields.field}><span>Jam mulai</span>
         <input type="time" value={value.time} onChange={event => set({ time: event.target.value })} /></label>
+      <label className={fields.field}><span>Jam selesai</span>
+        <input type="time" value={value.endTime} onChange={event => set({ endTime: event.target.value })} /></label>
     </div>
     {!short && <>
       <label className={fields.field}><span>Tempat</span>
@@ -46,6 +48,8 @@ function GuestFields({ mode, value, onChange, hintId }: { mode: GuestMode; value
   return <>
     <label className={fields.field}><span>{company ? "Nama perusahaan" : "Nama"}</span>
       <input type="text" value={value.name} maxLength={80} placeholder={company ? "Mis. PT Maju Bersama" : "Mis. Bapak Andi"} onChange={event => onChange({ ...value, name: event.target.value })} /></label>
+    {!company && <label className={fields.field}><span>Jabatan dan perusahaan</span>
+      <input type="text" value={value.position ?? ""} maxLength={120} placeholder="Boleh kosong. Mis. Manager PT Maju" onChange={event => onChange({ ...value, position: event.target.value })} /></label>}
     <div className={css.fieldWrap}>
       <label className={fields.field}><span>{company ? "Nomor WhatsApp kontak" : "Nomor WhatsApp"}</span>
         <input type="tel" inputMode="tel" value={value.phone} maxLength={24} placeholder="0812 3456 7890" onChange={event => onChange({ ...value, phone: event.target.value })}
@@ -87,7 +91,7 @@ export function GuestRow({ guest, trailing }: { guest: Guest; trailing?: ReactNo
 export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }: {
   me: string; created: Visit | null; onCreate(draft: Draft): void; onSent(visitId: string, guestId: string): void; onClose(): void; onOpen(id: string): void;
 }) {
-  const [event, setEvent] = useState<Event>({ title: "", date: "", time: "10:00", place: DEFAULT_PLACE, pic: me });
+  const [event, setEvent] = useState<Event>({ title: "", date: "", time: "10:00", endTime: "", place: DEFAULT_PLACE, pic: me });
   const [mode, setMode] = useState<GuestMode>("orang");
   const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "" }]);
   const [editDefaults, setEditDefaults] = useState(false);
@@ -131,7 +135,7 @@ export function NewVisitSheet({ me, created, onCreate, onSent, onClose, onOpen }
 }
 
 export function EditEventSheet({ visit, onSave, onClose }: { visit: Visit; onSave(event: Event): void; onClose(): void }) {
-  const [event, setEvent] = useState<Event>({ title: visit.title, date: visit.date, time: visit.time, place: visit.place, pic: visit.pic });
+  const [event, setEvent] = useState<Event>({ title: visit.title, date: visit.date, time: visit.time, endTime: visit.endTime, place: visit.place, pic: visit.pic });
   const ready = event.title.trim() !== "" && event.date !== "" && event.time !== "";
   return <Sheet title="Ubah acara" lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={!ready} onClick={() => onSave(event)}>Simpan</Bar>}>
     <EventFields value={event} onChange={setEvent} />
@@ -147,14 +151,34 @@ export function AddGuestSheet({ mode, onSave, onClose }: { mode: GuestMode; onSa
   </Sheet>;
 }
 
-export function ExtrasSheet({ visit, onSave, onClose }: { visit: Visit; onSave(extras: { purpose: string; meal: Meal }): void; onClose(): void }) {
-  const [purpose, setPurpose] = useState(visit.purpose);
-  const [meal, setMeal] = useState<Meal>(visit.meal);
-  return <Sheet title="Tambahan" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave({ purpose: purpose.trim(), meal })}>Simpan</Bar>}>
-    <p className={css.small}>Boleh dikosongkan. Yang diisi di sini dipakai tim hospitality untuk menyiapkan kunjungan.</p>
-    <Segmented<Meal> label="Makanan" value={meal} onChange={setMeal}
-      options={(Object.keys(MEAL_WORD) as Meal[]).map(value => ({ value, label: MEAL_WORD[value] }))} />
+export type Extras = { purpose: string; meal: Meal; mealNote: string; companions: string; firstVisit: FirstVisit };
+export function ExtrasSheet({ visit, onSave, onClose }: { visit: Visit; onSave(extras: Extras): void; onClose(): void }) {
+  const [extras, setExtras] = useState<Extras>({ purpose: visit.purpose, meal: visit.meal, mealNote: visit.mealNote, companions: visit.companions, firstVisit: visit.firstVisit });
+  const set = (patch: Partial<Extras>) => setExtras(current => ({ ...current, ...patch }));
+  return <Sheet title="Tambahan" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave({ ...extras, purpose: extras.purpose.trim(), mealNote: extras.mealNote.trim(), companions: extras.companions.trim() })}>Simpan</Bar>}>
+    <p className={css.small}>Boleh dikosongkan. Ini yang ditanyakan tim GA untuk menyiapkan kunjungan.</p>
+    <label className={fields.field}><span>Pendamping tamu</span>
+      <input type="text" value={extras.companions} maxLength={160} placeholder="Mis. 2 orang panitia (Enggar dan Esti)" onChange={event => set({ companions: event.target.value })} /></label>
     <label className={css.textarea}><span>Tujuan kunjungan</span>
-      <textarea value={purpose} maxLength={400} placeholder="Mis. Mengenalkan layanan acara perusahaan" onChange={event => setPurpose(event.target.value)} /></label>
+      <textarea value={extras.purpose} maxLength={400} placeholder="Mis. Membahas kerja sama kegiatan Christmas Tree Lighting" onChange={event => set({ purpose: event.target.value })} /></label>
+    <Segmented<FirstVisit> label="Kunjungan pertama tamu" value={extras.firstVisit} onChange={firstVisit => set({ firstVisit })}
+      options={[{ value: "ya", label: "Pertama kali" }, { value: "tidak", label: "Pernah datang" }, { value: "", label: "Belum tahu" }]} />
+    <Segmented<Meal> label="Makanan" value={extras.meal} onChange={meal => set({ meal })}
+      options={(Object.keys(MEAL_WORD) as Meal[]).map(value => ({ value, label: MEAL_WORD[value] }))} />
+    <label className={fields.field}><span>Catatan makanan</span>
+      <input type="text" value={extras.mealNote} maxLength={160} placeholder="Mis. snack ringan dan lunch bersama karyawan" onChange={event => set({ mealNote: event.target.value })} /></label>
+  </Sheet>;
+}
+
+/** The request to GA as a WhatsApp message, in the form's own words: shown first, sent by the person (they pick the GA group). */
+export function GaSheet({ visit, onSent, onClose, onSay }: { visit: Visit; onSent(): void; onClose(): void; onSay(text: string): void }) {
+  const missing = gaMissing(visit);
+  return <Sheet title="Info untuk GA" lead={{ kind: "close", onClick: onClose }}>
+    <p className={css.small}>Pesan ini sama dengan form request hosting yang biasa dikirim ke grup GA. Cek dulu, lalu pilih grup GA di WhatsApp.</p>
+    <pre className={css.message} aria-label="Pesan untuk GA">{gaMessage(visit)}</pre>
+    {missing.length > 0 && <p className={css.warn} role="status">Belum diisi: {missing.join(", ")}. Boleh tetap dikirim, atau lengkapi dulu lewat Tambahan.</p>}
+    <a className={css.cta} href={shareLink(gaMessage(visit))} target="_blank" rel="noopener noreferrer" onClick={() => { onSent(); onSay("Info hosting dibuka di WhatsApp."); }}>
+      <MessageCircle size={20} aria-hidden />{visit.gaSent ? "Kirim ulang ke GA" : "Kirim ke GA lewat WhatsApp"}</a>
+    <a className={css.ctaQuiet} href={shareLink(arrivalMessage(visit))} target="_blank" rel="noopener noreferrer">Kabari GA: tamu 10 menit lagi sampai</a>
   </Sheet>;
 }

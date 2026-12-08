@@ -77,13 +77,17 @@ it("shows someone else's visit without ways to change it", () => {
 it("keeps the optional parts optional: extras can be filled in later and show on the page", () => {
   app();
   fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
-  expect(screen.getByText("Belum diisi")).toBeTruthy();
+  expect(screen.getAllByText("Belum diisi").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByText("Tujuan kunjungan"));
   const sheet = screen.getByRole("dialog", { name: "Tambahan" });
   fireEvent.change(within(sheet).getByLabelText("Tujuan kunjungan"), { target: { value: "Studi banding layanan tamu" } });
   fireEvent.click(within(sheet).getByRole("button", { name: "Makan siang" }));
+  fireEvent.change(within(sheet).getByLabelText("Pendamping tamu"), { target: { value: "2 orang panitia" } });
+  fireEvent.click(within(sheet).getByRole("button", { name: "Pertama kali" }));
   fireEvent.click(within(sheet).getByRole("button", { name: "Simpan" }));
   expect(screen.getByText("Studi banding layanan tamu")).toBeTruthy();
+  expect(screen.getByText("2 orang panitia")).toBeTruthy();
+  expect(screen.getByText("Ya")).toBeTruthy();
   expect(screen.getByText("Makan siang")).toBeTruthy();
 });
 
@@ -127,4 +131,33 @@ it("a company visit says Perusahaan where a person visit says Tamu", () => {
   expect(screen.getByText("Dinas Pariwisata Contoh")).toBeTruthy();
   expect(screen.getByText("Ibu Rina Contoh · 6 orang · 0812 0000 0004")).toBeTruthy();
   expect(screen.getByText("Tambah perusahaan")).toBeTruthy();
+});
+
+it("writes the request to GA in the form's own words, shows it first, and sends it by WhatsApp", () => {
+  app();
+  fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));
+  expect(screen.getByText("Kirim info hosting ke GA")).toBeTruthy();
+  const row = screen.getByText("Kirim info hosting ke GA").closest("li") as HTMLElement;
+  expect(within(row).getByText("Belum")).toBeTruthy();
+  fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
+  const sheet = within(screen.getByRole("dialog", { name: "Info untuk GA" }));
+  const text = sheet.getByLabelText("Pesan untuk GA").textContent ?? "";
+  expect(text).toContain("Guest Profile and Hosting Information");
+  expect(text).toContain("PIC Request  : Dita Contoh");
+  expect(text).toContain("Visit Time : 10.00 - 11.30");
+  expect(text).toContain("Is this the guest's first visit? : Yes");
+  const send = sheet.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ }) as HTMLAnchorElement;
+  expect(send.href.startsWith("https://wa.me/?text=")).toBe(true);
+  fireEvent.click(send);
+  fireEvent.click(sheet.getByRole("button", { name: "Tutup" }));
+  expect(screen.getByText("Sudah dibuka di WhatsApp")).toBeTruthy();
+});
+
+it("says what GA cannot know yet, but still lets it be sent", () => {
+  app();
+  fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
+  fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
+  const sheet = within(screen.getByRole("dialog", { name: "Info untuk GA" }));
+  expect(sheet.getByRole("status").textContent).toContain("Belum diisi: pendamping, tujuan, kunjungan pertama, makanan");
+  expect(sheet.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ })).toBeTruthy();
 });

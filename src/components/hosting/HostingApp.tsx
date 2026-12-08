@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, Camera, CircleUserRound, ExternalLink, HandHeart, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Settings2, Share2, Trash2, UserRound, UserRoundPlus, Utensils } from "lucide-react";
+import { CalendarDays, Camera, CircleUserRound, ExternalLink, HandHeart, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Send, Settings2, Share2, Sparkles, Trash2, UserRound, UserRoundPlus, Users, Utensils } from "lucide-react";
 import { Ask, Detail, Empty, Group, LargeHead, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
+  GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, sayTimes, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
 } from "@/lib/hosting/visit";
-import { AddGuestSheet, EditEventSheet, ExtrasSheet, GuestRow, NewVisitSheet, SendLink } from "./VisitSheets";
+import { AddGuestSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestRow, NewVisitSheet, SendLink } from "./VisitSheets";
 import css from "./hosting.module.css";
 import { GUEST_ICON, GuestStatus } from "./status";
 
 type Tab = "saya" | "semua" | "akun";
-type SheetState = { kind: "baru"; created: string | null } | { kind: "acara" | "tambahan" | "tamu"; id: string } | null;
+type SheetKind = "acara" | "tambahan" | "tamu" | "ga";
+type SheetState = { kind: "baru"; created: string | null } | { kind: SheetKind; id: string } | null;
 type AskState = { title: string; message?: string; action: string; run(): void } | null;
 
 const TABS: { key: Tab; label: string; Icon: typeof CalendarDays }[] = [
@@ -120,6 +121,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
       onCreate={create} onSent={markSent} onClose={() => setSheet(null)} onOpen={id => { setSheet(null); setTab("saya"); setOpenId(id); window.scrollTo(0, 0); }} />}
     {sheet?.kind === "acara" && sheetVisit && <EditEventSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={event => { patch(sheetVisit.id, visit => ({ ...visit, ...event, title: event.title.trim(), place: event.place.trim() || visit.place, pic: event.pic.trim() || visit.pic })); setSheet(null); say("Acara disimpan."); }} />}
+    {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => ({ ...visit, gaSent: true }))} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={extras => { patch(sheetVisit.id, visit => ({ ...visit, ...extras })); setSheet(null); say("Tambahan disimpan."); }} />}
     {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} onClose={() => setSheet(null)}
@@ -143,20 +145,22 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
 
 function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk, onSay }: {
   visit: Visit; me: string; today: string; onBack(): void; onSent(visitId: string, guestId: string): void;
-  onSheet(kind: "acara" | "tambahan" | "tamu"): void; onPick(guestId: string): void; onAsk(ask: AskState): void; onSay(text: string): void;
+  onSheet(kind: SheetKind): void; onPick(guestId: string): void; onAsk(ask: AskState): void; onSay(text: string): void;
 }) {
   const mineVisit = visit.owner === me, done = isDone(visit, today);
   const [filter, setFilter] = useState<GuestState | null>(null);
   const counts = guestCounts(visit);
   const shown = filter ? visit.guests.filter(guest => guest.state === filter) : visit.guests;
-  const sheetRow = (kind: "acara" | "tambahan", props: { icon: ReactNode; title: string; value?: ReactNode }) => mineVisit
-    ? <RowButton {...props} onClick={() => onSheet(kind)} />
-    : <RowInfo {...props} />;
+  // The extras can be long sentences: their value goes under the title, not beside it.
+  const sheetRow = (kind: "acara" | "tambahan", { value, ...props }: { icon: ReactNode; title: string; value?: ReactNode }) => {
+    const parts = kind === "tambahan" ? { ...props, sub: value } : { ...props, value };
+    return mineVisit ? <RowButton {...parts} onClick={() => onSheet(kind)} /> : <RowInfo {...parts} />;
+  };
   return <Detail title="Kunjungan" onBack={onBack} action={mineVisit && !done ? <button type="button" className={`${app.barText} ${app.barStrong}`} onClick={() => onSheet("acara")}>Ubah</button> : undefined}>
     <div className={css.stack}>
       <header className={css.summary}>
         <h2 className={css.summaryTitle}>{visit.title}</h2>
-        <p className={css.summaryLine}>{sayDay(visit.date)} · {sayTime(visit.time)} · {visit.place}</p>
+        <p className={css.summaryLine}>{sayDay(visit.date)} · {sayTimes(visit.time, visit.endTime)} · {visit.place}</p>
       </header>
 
       {!mineVisit && <p className={css.small}>Dibuat oleh {visit.owner}. Hanya pembuatnya yang bisa mengubah dan mengirim undangan.</p>}
@@ -173,15 +177,21 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
       </Group>
 
       <Group label="Acara" icons>
-        {sheetRow("acara", { icon: <CalendarDays size={20} />, title: "Waktu", value: `${sayDay(visit.date)}, ${sayTime(visit.time)}` })}
+        {sheetRow("acara", { icon: <CalendarDays size={20} />, title: "Waktu", value: `${sayDay(visit.date)}, ${sayTimes(visit.time, visit.endTime)}` })}
         {sheetRow("acara", { icon: <MapPin size={20} />, title: "Tempat", value: visit.place })}
         {sheetRow("acara", { icon: <UserRound size={20} />, title: "Penanggung jawab", value: visit.pic })}
       </Group>
 
       <Group label="Tambahan (boleh dikosongkan)" icons>
-        {sheetRow("tambahan", { icon: <Utensils size={20} />, title: "Makanan", value: MEAL_WORD[visit.meal] })}
+        {sheetRow("tambahan", { icon: <Users size={20} />, title: "Pendamping tamu", value: visit.companions || "Belum diisi" })}
         {sheetRow("tambahan", { icon: <HandHeart size={20} />, title: "Tujuan kunjungan", value: visit.purpose || "Belum diisi" })}
+        {sheetRow("tambahan", { icon: <Sparkles size={20} />, title: "Kunjungan pertama", value: visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Tidak" : "Belum diisi" })}
+        {sheetRow("tambahan", { icon: <Utensils size={20} />, title: "Makanan", value: [visit.meal === "tidak" ? "" : MEAL_WORD[visit.meal], visit.mealNote].filter(Boolean).join(", ") || "Belum diisi" })}
       </Group>
+
+      {mineVisit && !done && <Group label="Tim GA" note="Pesannya berformat sama dengan form request hosting. Kamu memilih grup GA di WhatsApp.">
+        <RowButton icon={<Send size={20} />} title="Kirim info hosting ke GA" value={visit.gaSent ? "Sudah dibuka di WhatsApp" : "Belum"} onClick={() => onSheet("ga")} />
+      </Group>}
 
       <Group label="Setelah kunjungan" icons note={done ? undefined : "Terbuka setelah hari kunjungan."}>
         {(["Foto kunjungan", "Terima kasih dan survei", "Bagikan galeri ke tamu"] as const).map((title, index) => {

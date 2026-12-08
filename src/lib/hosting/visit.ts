@@ -13,11 +13,14 @@ export type GuestState = "belum" | "terkirim" | "dibuka" | "hadir";
 export type Meal = "tidak" | "kopi" | "siang";
 /** Guests are listed one by one (`orang`) or by company (`perusahaan`: the name is the company, the number is one contact who passes it on). */
 export type GuestMode = "orang" | "perusahaan";
-export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number };
+export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number; position?: string };
 export type Visit = {
   id: string; title: string; date: string; time: string; place: string; pic: string; owner: string;
   mode: GuestMode; guests: Guest[]; purpose: string; meal: Meal;
+  /** Optional details GA asks for: the end time, who accompanies the guest, whether it is their first visit, a note on the food, and whether GA has been told. */
+  endTime: string; companions: string; firstVisit: FirstVisit; mealNote: string; gaSent: boolean;
 };
+export type FirstVisit = "ya" | "tidak" | "";
 export const MODE_NOUN: Record<GuestMode, string> = { orang: "Tamu", perusahaan: "Perusahaan" };
 
 /** "12" → 12; nothing sensible → undefined (the number of people is always optional). */
@@ -43,6 +46,10 @@ export function sayDay(date: string): string {
 }
 /** "10:00" → "10.00" (the way people write it here). */
 export const sayTime = (time: string) => time.replace(":", ".");
+/** "12:00", "13:00" → "12.00 - 13.00"; no end time → "12.00". */
+export const sayTimes = (time: string, end: string) => end ? `${sayTime(time)} - ${sayTime(end)}` : sayTime(time);
+/** "2026-12-08" → "08-12-2026", the way the request form writes it. */
+export const formDate = (date: string) => date.split("-").reverse().join("-");
 
 /** A WhatsApp number as digits with the country code: 0812… and +62812… and 812… all become 62812…; null when it cannot be one. */
 export function waNumber(phone: string): string | null {
@@ -92,8 +99,8 @@ export function visitStatus(visit: Visit, today: string): { word: string; tone: 
   return { word: sent === total ? `Terkirim ke ${total} tamu` : `${sent} dari ${total} terkirim`, tone: sent === total ? "sah" : "menunggu" };
 }
 
-export type DraftGuest = { name: string; phone: string; contact?: string; people?: string };
-export type Draft = { title: string; date: string; time: string; place: string; pic: string; mode: GuestMode; guests: DraftGuest[] };
+export type DraftGuest = { name: string; phone: string; contact?: string; people?: string; position?: string };
+export type Draft = { title: string; date: string; time: string; endTime: string; place: string; pic: string; mode: GuestMode; guests: DraftGuest[] };
 /** What is still missing before a visit can be made: a name, a day, a time, and at least one guest with a name and a usable number. */
 export function draftMissing(draft: Draft): string[] {
   const missing: string[] = [];
@@ -113,20 +120,21 @@ export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(
 export function visitFromDraft(draft: Draft, owner: string): Visit {
   const id = newId("v");
   return {
-    id, mode: draft.mode, title: draft.title.trim(), date: draft.date, time: draft.time, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
-    guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) })),
-    purpose: "", meal: "tidak",
+    id, mode: draft.mode, title: draft.title.trim(), date: draft.date, time: draft.time, endTime: draft.endTime, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
+    guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, position: guest.position?.trim() || undefined, ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) })),
+    purpose: "", meal: "tidak", companions: "", firstVisit: "", mealNote: "", gaSent: false,
   };
 }
 
 /** Made-up visits and people for the prototype (8 Dec 2026). */
 export const PROTOTYPE_TODAY = "2026-12-08";
 export const PROTOTYPE_ME = "Dita Contoh";
-export const sampleVisits = (): Visit[] => [
+type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent">>;
+export const sampleVisits = (): Visit[] => ([
   { id: "v1", title: "Kunjungan PT Maju Bersama", date: "2026-12-10", time: "10:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME,
-    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang",
+    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang", endTime: "11:30", companions: "Ibu Dita dan tim sales", firstVisit: "ya", mealNote: "lunch bersama karyawan",
     guests: [
-      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka" },
+      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur PT Maju Bersama" },
       { id: "g2", name: "Ibu Sari Contoh", phone: "0812 0000 0002", state: "terkirim" },
       { id: "g3", name: "Bapak Budi Contoh", phone: "0812 0000 0003", state: "belum" },
     ] },
@@ -146,4 +154,45 @@ export const sampleVisits = (): Visit[] => [
       { id: "g1", name: "Ibu Maya Contoh", phone: "0812 0000 0010", state: "hadir" },
       { id: "g2", name: "Bapak Rudi Contoh", phone: "0812 0000 0011", state: "hadir" },
     ] },
-];
+] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, ...visit }));
+
+/** What GA is asked, in the order and the words of the request form people already use (a WhatsApp message to the GA team). */
+export function gaMessage(visit: Visit): string {
+  const company = visit.mode === "perusahaan";
+  const names = visit.guests.map(guest => company ? guest.contact || guest.name : guest.name).join(", ");
+  const roles = company ? visit.guests.map(guest => guest.name).join(", ")
+    : visit.guests.length === 1 ? visit.guests[0]?.position ?? "" : visit.guests.map(guest => guest.position ? `${guest.name} - ${guest.position}` : "").filter(Boolean).join("; ");
+  const people = visit.guests.reduce((sum, guest) => sum + (company ? guest.people ?? 1 : 1), 0);
+  const food = [visit.meal === "tidak" ? "" : MEAL_WORD[visit.meal].toLowerCase(), visit.mealNote].filter(Boolean).join(", ");
+  const first = visit.firstVisit === "ya" ? "Yes" : visit.firstVisit === "tidak" ? "No" : "";
+  return [
+    "Dear team GA, mohon dibantu untuk hosting nanti.",
+    "",
+    "Guest Profile and Hosting Information",
+    "",
+    `PIC Request  : ${visit.pic}`,
+    `Full Name and Preferred Name : ${names}`,
+    `Position and Company : ${roles}`,
+    `Jumlah tamu : ${people}`,
+    `Visit Date : ${formDate(visit.date)}`,
+    `Visit Time : ${sayTimes(visit.time, visit.endTime)}`,
+    `Who is accompanying the guest? : ${visit.companions}`,
+    `Purpose of Visit : ${visit.purpose}`,
+    `Is this the guest's first visit? : ${first}`,
+    `Food/Meals Request : ${food}`,
+  ].join("\n");
+}
+/** What GA cannot know yet from what was filled in (the optional parts of the request). */
+export function gaMissing(visit: Visit): string[] {
+  const missing: string[] = [];
+  if (visit.guests.length === 0) missing.push("tamu");
+  if (!visit.companions.trim()) missing.push("pendamping");
+  if (!visit.purpose.trim()) missing.push("tujuan");
+  if (!visit.firstVisit) missing.push("kunjungan pertama");
+  if (visit.meal === "tidak" && !visit.mealNote.trim()) missing.push("makanan");
+  return missing;
+}
+/** The short heads-up when the guest is close ("tamunya 10 menit lagi sampai ya"). */
+export const arrivalMessage = (visit: Visit) => `Tamu ${visit.guests.map(guest => guest.name).join(", ")} (${visit.title}) 10 menit lagi sampai ya.`;
+/** WhatsApp with the text ready and no one chosen: the sender picks the GA group. */
+export const shareLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;

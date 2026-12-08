@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
+import { gaMessage, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
-const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", place: "", pic: "", mode: "orang", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
+const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
 
 describe("waNumber", () => {
   it("turns the usual ways of writing a number into 62…", () => {
@@ -85,5 +85,25 @@ describe("by company", () => {
   });
   it("reads the number of people only when it is a sensible one", () => {
     expect([parsePeople("8"), parsePeople(" 12 "), parsePeople(""), parsePeople("0"), parsePeople("abc"), parsePeople("900")]).toEqual([8, 12, undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe("the request to GA", () => {
+  it("follows the request form, line by line (the 8 Dec example)", () => {
+    const visit = visitFromDraft(draft({ title: "Pembahasan Christmas Tree Lighting", date: "2026-12-08", time: "12:00", endTime: "13:00", pic: "Enggar", guests: [{ name: "Mba Anin", phone: "0812 0000 0001", position: "Manager L'Union Pizza" }] }), "Enggar");
+    Object.assign(visit, { companions: "2 orang panitia Christmas (Enggar & Esti)", purpose: "Membahas kerja sama untuk kegiatan Christmas Tree Lighting", firstVisit: "ya", meal: "kopi", mealNote: "lunch ikut dengan karyawan" });
+    expect(gaMessage(visit)).toBe([
+      "Dear team GA, mohon dibantu untuk hosting nanti.", "", "Guest Profile and Hosting Information", "",
+      "PIC Request  : Enggar", "Full Name and Preferred Name : Mba Anin", "Position and Company : Manager L'Union Pizza", "Jumlah tamu : 1",
+      "Visit Date : 08-12-2026", "Visit Time : 12.00 - 13.00", "Who is accompanying the guest? : 2 orang panitia Christmas (Enggar & Esti)",
+      "Purpose of Visit : Membahas kerja sama untuk kegiatan Christmas Tree Lighting", "Is this the guest's first visit? : Yes", "Food/Meals Request : coffee break, lunch ikut dengan karyawan",
+    ].join("\n"));
+  });
+  it("counts the people of a company and names the company as the position", () => {
+    const company = sampleVisits()[1];
+    const text = gaMessage(company);
+    expect(text).toContain("Full Name and Preferred Name : Ibu Rina Contoh");
+    expect(text).toContain("Position and Company : Dinas Pariwisata Contoh");
+    expect(text).toContain("Jumlah tamu : 6");
   });
 });
