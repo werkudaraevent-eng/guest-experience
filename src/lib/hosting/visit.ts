@@ -5,6 +5,8 @@
  * event (brief + invitations), so none of this depends on where they are stored.
  */
 
+import { ALL_FIELDS, NO_DETAILS, type DetailKey, type Details } from "./fields";
+
 export const MAX_GUESTS = 10;
 export const DEFAULT_PLACE = "Kantor Werkudara";
 
@@ -19,6 +21,8 @@ export type Visit = {
   mode: GuestMode; guests: Guest[]; purpose: string; meal: Meal;
   /** Optional details GA asks for: the end time, who accompanies the guest, whether it is their first visit, a note on the food, and whether GA has been told. */
   endTime: string; companions: string; firstVisit: FirstVisit; mealNote: string; gaSent: boolean;
+  /** The guests' company when several people of one company come, and the longer notes of fields.ts. */
+  company: string; details: Details;
 };
 export type FirstVisit = "ya" | "tidak" | "";
 export const MODE_NOUN: Record<GuestMode, string> = { orang: "Tamu", perusahaan: "Perusahaan" };
@@ -122,19 +126,20 @@ export function visitFromDraft(draft: Draft, owner: string): Visit {
   return {
     id, mode: draft.mode, title: draft.title.trim(), date: draft.date, time: draft.time, endTime: draft.endTime, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
     guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, position: guest.position?.trim() || undefined, ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) })),
-    purpose: "", meal: "tidak", companions: "", firstVisit: "", mealNote: "", gaSent: false,
+    purpose: "", meal: "tidak", companions: "", firstVisit: "", mealNote: "", gaSent: false, company: "", details: { ...NO_DETAILS },
   };
 }
 
 /** Made-up visits and people for the prototype (8 Dec 2026). */
 export const PROTOTYPE_TODAY = "2026-12-08";
 export const PROTOTYPE_ME = "Dita Contoh";
-type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent">>;
+type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "details"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company">> & { details?: Partial<Details> };
 export const sampleVisits = (): Visit[] => ([
   { id: "v1", title: "Kunjungan PT Maju Bersama", date: "2026-12-10", time: "10:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME,
-    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang", endTime: "11:30", companions: "Ibu Dita dan tim sales", firstVisit: "ya", mealNote: "lunch bersama karyawan",
+    purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang", endTime: "11:30", companions: "Ibu Dita dan tim sales", firstVisit: "ya", mealNote: "lunch bersama karyawan", company: "PT Maju Bersama",
+    details: { relation: "Calon klien", agenda: "Rencana acara akhir tahun untuk 200 karyawan", preferences: "Kopi hitam, tidak makan pedas", venue: "Limasan", logistics: "Setup muat 4 orang dengan TV" },
     guests: [
-      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur PT Maju Bersama" },
+      { id: "g1", name: "Bapak Andi Contoh", phone: "0812 0000 0001", state: "dibuka", position: "Direktur" },
       { id: "g2", name: "Ibu Sari Contoh", phone: "0812 0000 0002", state: "terkirim" },
       { id: "g3", name: "Bapak Budi Contoh", phone: "0812 0000 0003", state: "belum" },
     ] },
@@ -154,34 +159,50 @@ export const sampleVisits = (): Visit[] => ([
       { id: "g1", name: "Ibu Maya Contoh", phone: "0812 0000 0010", state: "hadir" },
       { id: "g2", name: "Bapak Rudi Contoh", phone: "0812 0000 0011", state: "hadir" },
     ] },
-] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, ...visit }));
+] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", ...visit, details: { ...NO_DETAILS, ...visit.details } }));
 
 /** What GA is asked, in the order and the words of the request form people already use (a WhatsApp message to the GA team). */
 export function gaMessage(visit: Visit): string {
   const company = visit.mode === "perusahaan";
-  const names = visit.guests.map(guest => company ? guest.contact || guest.name : guest.name).join(", ");
+  const one = visit.guests.length === 1;
+  // One guest: just the name. Several: "Name - Position" each, so GA can tell them apart.
+  const names = visit.guests.map(guest => company ? guest.contact || guest.name : one || !guest.position ? guest.name : `${guest.name} - ${guest.position}`).join(", ");
   const roles = company ? visit.guests.map(guest => guest.name).join(", ")
-    : visit.guests.length === 1 ? visit.guests[0]?.position ?? "" : visit.guests.map(guest => guest.position ? `${guest.name} - ${guest.position}` : "").filter(Boolean).join("; ");
+    : [one ? visit.guests[0]?.position : "", visit.company].filter(Boolean).join(", ");
   const people = visit.guests.reduce((sum, guest) => sum + (company ? guest.people ?? 1 : 1), 0);
   const food = [visit.meal === "tidak" ? "" : MEAL_WORD[visit.meal].toLowerCase(), visit.mealNote].filter(Boolean).join(", ");
   const first = visit.firstVisit === "ya" ? "Yes" : visit.firstVisit === "tidak" ? "No" : "";
+  const d = visit.details;
+  // The form writes "-" where nothing is known, so every line is always there.
+  const line = (label: string, value: string | number) => `${label} : ${String(value).trim() || "-"}`;
   return [
     "Dear team GA, mohon dibantu untuk hosting nanti.",
     "",
     "Guest Profile and Hosting Information",
     "",
-    `PIC Request  : ${visit.pic}`,
-    `Full Name and Preferred Name : ${names}`,
-    `Position and Company : ${roles}`,
-    `Jumlah tamu : ${people}`,
-    `Visit Date : ${formDate(visit.date)}`,
-    `Visit Time : ${sayTimes(visit.time, visit.endTime)}`,
-    `Who is accompanying the guest? : ${visit.companions}`,
-    `Purpose of Visit : ${visit.purpose}`,
-    `Is this the guest's first visit? : ${first}`,
-    `Food/Meals Request : ${food}`,
+    line("PIC Request ", visit.pic),
+    line("Full Name and Preferred Name", names),
+    line("Position and Company", roles),
+    line("Jumlah tamu", people),
+    line("Visit Date", formDate(visit.date)),
+    line("Visit Time", sayTimes(visit.time, visit.endTime)),
+    line("Who is accompanying the guest?", visit.companions),
+    line("Purpose of Visit", visit.purpose),
+    line(gaLabelOf("relation"), d.relation),
+    line("Is this the guest's first visit?", first),
+    line(gaLabelOf("history"), d.history),
+    line(gaLabelOf("agenda"), d.agenda),
+    line(gaLabelOf("outcome"), d.outcome),
+    line(gaLabelOf("preferences"), d.preferences),
+    line("Food/Meals Request", food),
+    line(gaLabelOf("personal"), d.personal),
+    line(gaLabelOf("interests"), d.interests),
+    line(gaLabelOf("relationHistory"), d.relationHistory),
+    line(gaLabelOf("comfort"), d.comfort),
+    line("Venue Request & Logistical Needs", [d.venue, d.logistics].map(part => part.trim()).filter(Boolean).join(", ")),
   ].join("\n");
 }
+const gaLabelOf = (key: DetailKey) => ALL_FIELDS.find(field => field.key === key)?.gaLabel ?? key;
 /** What GA cannot know yet from what was filled in (the optional parts of the request). */
 export function gaMissing(visit: Visit): string[] {
   const missing: string[] = [];

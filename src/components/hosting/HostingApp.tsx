@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, Camera, CircleUserRound, ExternalLink, HandHeart, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Send, Settings2, Share2, Sparkles, Trash2, UserRound, UserRoundPlus, Users, Utensils } from "lucide-react";
+import { Building2, CalendarDays, Camera, CircleUserRound, Coffee, DoorOpen, ExternalLink, HandHeart, Handshake, ListChecks, LogOut, MapPin, MoreHorizontal, Plus, Send, Settings2, Share2, Sparkles, Trash2, UserRound, UserRoundPlus, Users, Utensils } from "lucide-react";
 import { Ask, Detail, Empty, Group, LargeHead, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
@@ -9,18 +9,21 @@ import app from "@/components/hr/app.module.css";
 import {
   GUEST_HINT, GUEST_STATES, GUEST_WORD, MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, guestCounts, isDone, nextToSend, sampleVisits, stateCounts, sayDay, sayTime, sayTimes, visitFromDraft, visitStatus, waLink, type Draft, type GuestState, type Visit,
 } from "@/lib/hosting/visit";
-import { AddGuestSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestRow, NewVisitSheet, SendLink } from "./VisitSheets";
+import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type SectionId } from "@/lib/hosting/fields";
+import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestRow, NewVisitSheet, SendLink } from "./VisitSheets";
 import css from "./hosting.module.css";
 import { GUEST_ICON, GuestStatus } from "./status";
 
 type Tab = "saya" | "semua" | "akun";
-type SheetKind = "acara" | "tambahan" | "tamu" | "ga";
-type SheetState = { kind: "baru"; created: string | null } | { kind: SheetKind; id: string } | null;
+type SheetKind = "acara" | "tambahan" | "tamu" | "ga" | "detail";
+type SheetState = { kind: "baru"; created: string | null } | { kind: SheetKind; id: string; section?: SectionId } | null;
 type AskState = { title: string; message?: string; action: string; run(): void } | null;
 
 const TABS: { key: Tab; label: string; Icon: typeof CalendarDays }[] = [
   { key: "saya", label: "Kunjungan", Icon: CalendarDays }, { key: "semua", label: "Semua", Icon: ListChecks }, { key: "akun", label: "Akun", Icon: CircleUserRound },
 ];
+
+const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20} />, selera: <Coffee size={20} />, ruang: <DoorOpen size={20} /> };
 
 /**
  * Hosting, the prototype (8 Dec 2026): a phone app for office visits. The committee only fills in
@@ -36,6 +39,8 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const [sheet, setSheet] = useState<SheetState>(null);
   const [pickGuest, setPickGuest] = useState<{ visitId: string; guestId: string } | null>(null);
   const [ask, setAsk] = useState<AskState>(null);
+  // The short-answer lists GA/HR keeps (relation, rooms); the admin part edits them.
+  const [options] = useState(DEFAULT_OPTIONS);
   const [toast, setToast] = useState<{ text: string; problem: boolean } | null>(null);
   const scrollAt = useRef<Partial<Record<Tab, number>>>({});
 
@@ -79,7 +84,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
 
   let screen;
   if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[tab] ?? 0)); }}
-    onSent={markSent} onSheet={kind => setSheet({ kind, id: open.id })} onPick={guestId => setPickGuest({ visitId: open.id, guestId })} onAsk={setAsk} onSay={say} />;
+    onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onPick={guestId => setPickGuest({ visitId: open.id, guestId })} onAsk={setAsk} onSay={say} />;
   else if (tab === "saya") screen = <div className={app.screen}>
     <LargeHead title="Kunjungan" eyebrow={`Halo, ${me.split(" ")[0]}`} />
     {newButton}
@@ -104,6 +109,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   </div>;
 
   const sheetVisit = sheet && sheet.kind !== "baru" ? visits.find(visit => visit.id === sheet.id) ?? null : null;
+  const sheetSection = sheet && sheet.kind === "detail" ? SECTIONS.find(section => section.id === sheet.section) ?? null : null;
   const pickVisit = pickGuest ? visits.find(visit => visit.id === pickGuest.visitId) : undefined;
   const pickedGuest = pickVisit?.guests.find(guest => guest.id === pickGuest?.guestId);
 
@@ -124,6 +130,8 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} onClose={() => setSheet(null)} onSay={say} onSent={() => patch(sheetVisit.id, visit => ({ ...visit, gaSent: true }))} />}
     {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={extras => { patch(sheetVisit.id, visit => ({ ...visit, ...extras })); setSheet(null); say("Tambahan disimpan."); }} />}
+    {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} onClose={() => setSheet(null)}
+      onSave={details => { patch(sheetVisit.id, visit => ({ ...visit, details })); setSheet(null); say("Detail disimpan."); }} />}
     {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} onClose={() => setSheet(null)}
       onSave={guest => { patch(sheetVisit.id, visit => ({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum", ...(visit.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) }] })); setSheet(null); say("Tamu ditambahkan."); }} />}
 
@@ -145,7 +153,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
 
 function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk, onSay }: {
   visit: Visit; me: string; today: string; onBack(): void; onSent(visitId: string, guestId: string): void;
-  onSheet(kind: SheetKind): void; onPick(guestId: string): void; onAsk(ask: AskState): void; onSay(text: string): void;
+  onSheet(kind: SheetKind, section?: SectionId): void; onPick(guestId: string): void; onAsk(ask: AskState): void; onSay(text: string): void;
 }) {
   const mineVisit = visit.owner === me, done = isDone(visit, today);
   const [filter, setFilter] = useState<GuestState | null>(null);
@@ -183,10 +191,18 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onPick, onAsk,
       </Group>
 
       <Group label="Tambahan (boleh dikosongkan)" icons>
+        {visit.mode === "orang" && sheetRow("tambahan", { icon: <Building2 size={20} />, title: "Perusahaan tamu", value: visit.company || "Belum diisi" })}
         {sheetRow("tambahan", { icon: <Users size={20} />, title: "Pendamping tamu", value: visit.companions || "Belum diisi" })}
         {sheetRow("tambahan", { icon: <HandHeart size={20} />, title: "Tujuan kunjungan", value: visit.purpose || "Belum diisi" })}
         {sheetRow("tambahan", { icon: <Sparkles size={20} />, title: "Kunjungan pertama", value: visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Tidak" : "Belum diisi" })}
         {sheetRow("tambahan", { icon: <Utensils size={20} />, title: "Makanan", value: [visit.meal === "tidak" ? "" : MEAL_WORD[visit.meal], visit.mealNote].filter(Boolean).join(", ") || "Belum diisi" })}
+      </Group>
+
+      <Group label="Detail untuk tim GA (boleh dikosongkan)" icons note={mineVisit ? "Untuk tamu penting: latar, selera, dan ruang. Yang kosong ditulis “-” di pesan untuk GA." : undefined}>
+        {SECTIONS.map(section => {
+          const parts = { icon: SECTION_ICON[section.id], title: section.title, sub: sectionSummary(visit.details, section) };
+          return mineVisit ? <RowButton key={section.id} {...parts} onClick={() => onSheet("detail", section.id)} /> : <RowInfo key={section.id} {...parts} />;
+        })}
       </Group>
 
       {mineVisit && !done && <Group label="Tim GA" note="Pesannya berformat sama dengan form request hosting. Kamu memilih grup GA di WhatsApp.">

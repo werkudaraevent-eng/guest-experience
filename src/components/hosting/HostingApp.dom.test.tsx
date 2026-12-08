@@ -91,6 +91,25 @@ it("keeps the optional parts optional: extras can be filled in later and show on
   expect(screen.getByText("Makan siang")).toBeTruthy();
 });
 
+it("fills the longer detail by section: pick a relation, write the agenda, and it reaches the message for GA", () => {
+  app();
+  fireEvent.click(screen.getByText("Studi banding Dinas Pariwisata"));
+  const rows = within(screen.getByRole("region", { name: /Detail untuk tim GA/ }));
+  expect(rows.getAllByText("Belum diisi")).toHaveLength(3);
+  fireEvent.click(rows.getByText("Latar kunjungan"));
+  const sheet = screen.getByRole("dialog", { name: "Latar kunjungan" });
+  fireEvent.click(within(sheet).getByRole("button", { name: "Partner" }));
+  expect((within(sheet).getByLabelText("Hubungan dengan Werkudara") as HTMLInputElement).value).toBe("Partner");
+  fireEvent.change(within(sheet).getByLabelText("Agenda yang dibahas"), { target: { value: "Studi banding layanan tamu" } });
+  fireEvent.click(within(sheet).getByRole("button", { name: "Simpan" }));
+  expect(screen.getByText("2 dari 4 terisi")).toBeTruthy();
+  fireEvent.click(screen.getByText("Kirim info hosting ke GA"));
+  const message = screen.getByLabelText("Pesan untuk GA").textContent ?? "";
+  expect(message).toContain("Hubungan dengan Werkudara (Partner/Rekanan) : Partner");
+  expect(message).toContain("Agenda/project yang sedang dibahas : Studi banding layanan tamu");
+  expect(message).toContain("Outcome yang diharapkan : -");
+});
+
 it("shows the result of the invitations on the visit page: a count per state, and a count filters the guests", () => {
   app();
   fireEvent.click(screen.getByText("Kunjungan PT Maju Bersama"));

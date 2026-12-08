@@ -8,6 +8,7 @@ import app from "@/components/hr/app.module.css";
 import {
   DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, shareLink, MEAL_WORD, draftMissing, waLink, waNumber, type Draft, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
+import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
 
@@ -151,12 +152,14 @@ export function AddGuestSheet({ mode, onSave, onClose }: { mode: GuestMode; onSa
   </Sheet>;
 }
 
-export type Extras = { purpose: string; meal: Meal; mealNote: string; companions: string; firstVisit: FirstVisit };
+export type Extras = { purpose: string; meal: Meal; mealNote: string; companions: string; firstVisit: FirstVisit; company: string };
 export function ExtrasSheet({ visit, onSave, onClose }: { visit: Visit; onSave(extras: Extras): void; onClose(): void }) {
-  const [extras, setExtras] = useState<Extras>({ purpose: visit.purpose, meal: visit.meal, mealNote: visit.mealNote, companions: visit.companions, firstVisit: visit.firstVisit });
+  const [extras, setExtras] = useState<Extras>({ purpose: visit.purpose, meal: visit.meal, mealNote: visit.mealNote, companions: visit.companions, firstVisit: visit.firstVisit, company: visit.company });
   const set = (patch: Partial<Extras>) => setExtras(current => ({ ...current, ...patch }));
-  return <Sheet title="Tambahan" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave({ ...extras, purpose: extras.purpose.trim(), mealNote: extras.mealNote.trim(), companions: extras.companions.trim() })}>Simpan</Bar>}>
+  return <Sheet title="Tambahan" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave({ ...extras, purpose: extras.purpose.trim(), mealNote: extras.mealNote.trim(), companions: extras.companions.trim(), company: extras.company.trim() })}>Simpan</Bar>}>
     <p className={css.small}>Boleh dikosongkan. Ini yang ditanyakan tim GA untuk menyiapkan kunjungan.</p>
+    {visit.mode === "orang" && <label className={fields.field}><span>Perusahaan tamu</span>
+      <input type="text" value={extras.company} maxLength={120} placeholder="Mis. PT Maju Bersama" onChange={event => set({ company: event.target.value })} /></label>}
     <label className={fields.field}><span>Pendamping tamu</span>
       <input type="text" value={extras.companions} maxLength={160} placeholder="Mis. 2 orang panitia (Enggar dan Esti)" onChange={event => set({ companions: event.target.value })} /></label>
     <label className={css.textarea}><span>Tujuan kunjungan</span>
@@ -167,6 +170,29 @@ export function ExtrasSheet({ visit, onSave, onClose }: { visit: Visit; onSave(e
       options={(Object.keys(MEAL_WORD) as Meal[]).map(value => ({ value, label: MEAL_WORD[value] }))} />
     <label className={fields.field}><span>Catatan makanan</span>
       <input type="text" value={extras.mealNote} maxLength={160} placeholder="Mis. snack ringan dan lunch bersama karyawan" onChange={event => set({ mealNote: event.target.value })} /></label>
+  </Sheet>;
+}
+
+/** One section of the longer detail (fields.ts): every field optional, short answers can be picked from the list GA/HR keeps. */
+export function DetailSheet({ visit, section, options, onSave, onClose }: { visit: Visit; section: Section; options: HostingOptions; onSave(details: Details): void; onClose(): void }) {
+  const [details, setDetails] = useState<Details>(visit.details);
+  const set = (key: DetailKey, value: string) => setDetails(current => ({ ...current, [key]: value }));
+  const clean = () => Object.fromEntries(Object.entries(details).map(([key, value]) => [key, value.trim()])) as Details;
+  return <Sheet title={section.title} lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave(clean())}>Simpan</Bar>}>
+    <p className={css.small}>{section.lead} Semua boleh dikosongkan; yang kosong ditulis “-” di pesan untuk GA.</p>
+    {section.fields.map(field => {
+      const choices = field.choices ? options[field.choices] : [];
+      return <div key={field.key} className={css.fieldWrap}>
+        {field.kind === "area"
+          ? <label className={css.textarea}><span>{field.label}</span>
+            <textarea value={details[field.key]} maxLength={400} placeholder={field.hint} onChange={event => set(field.key, event.target.value)} /></label>
+          : <label className={fields.field}><span>{field.label}</span>
+            <input type="text" value={details[field.key]} maxLength={160} placeholder={field.hint} onChange={event => set(field.key, event.target.value)} /></label>}
+        {choices.length > 0 && <div className={css.chips} role="group" aria-label={`Pilihan ${field.label.toLowerCase()}`}>
+          {choices.map(choice => <button key={choice} type="button" className={css.chip} aria-pressed={details[field.key] === choice} onClick={() => set(field.key, details[field.key] === choice ? "" : choice)}>{choice}</button>)}
+        </div>}
+      </div>;
+    })}
   </Sheet>;
 }
 

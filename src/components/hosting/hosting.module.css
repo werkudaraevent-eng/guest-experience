@@ -57,6 +57,10 @@
 .textarea textarea { min-height: 96px; padding: 12px 14px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 16px; font-weight: 400; line-height: 1.5; resize: vertical; }
 .textarea textarea:focus { outline: none; border-color: var(--hr-primary); }
 .fieldWrap { display: grid; gap: 6px; }
+/* Quick answers under a short field: the list GA/HR keeps. Pressed = chosen. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme .chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.theme .chip[aria-pressed="true"] { background: var(--hr-primary-soft); border-color: var(--hr-primary); color: var(--hr-primary); }
 .lockedValue { display: inline-flex; align-items: center; gap: 4px; }
 .fullLink { display: flex; align-items: center; justify-content: center; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .progressFill, .send { transition: none; } .send:active { transform: none; } }

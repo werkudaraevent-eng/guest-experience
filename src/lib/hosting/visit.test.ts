@@ -89,15 +89,31 @@ describe("by company", () => {
 });
 
 describe("the request to GA", () => {
-  it("follows the request form, line by line (the 8 Dec example)", () => {
-    const visit = visitFromDraft(draft({ title: "Pembahasan Christmas Tree Lighting", date: "2026-12-08", time: "12:00", endTime: "13:00", pic: "Enggar", guests: [{ name: "Mba Anin", phone: "0812 0000 0001", position: "Manager L'Union Pizza" }] }), "Enggar");
-    Object.assign(visit, { companions: "2 orang panitia Christmas (Enggar & Esti)", purpose: "Membahas kerja sama untuk kegiatan Christmas Tree Lighting", firstVisit: "ya", meal: "kopi", mealNote: "lunch ikut dengan karyawan" });
+  it("follows the request form, line by line, with a dash for what is not known", () => {
+    const visit = visitFromDraft(draft({ title: "Pembahasan Christmas Tree Lighting", date: "2026-12-08", time: "12:00", endTime: "13:00", pic: "Enggar", guests: [{ name: "Mba Anin", phone: "0812 0000 0001", position: "Manager" }] }), "Enggar");
+    Object.assign(visit, { company: "L'Union Pizza", companions: "2 orang panitia Christmas (Enggar & Esti)", purpose: "Membahas kerja sama untuk kegiatan Christmas Tree Lighting", firstVisit: "ya", meal: "kopi", mealNote: "lunch ikut dengan karyawan" });
     expect(gaMessage(visit)).toBe([
       "Dear team GA, mohon dibantu untuk hosting nanti.", "", "Guest Profile and Hosting Information", "",
-      "PIC Request  : Enggar", "Full Name and Preferred Name : Mba Anin", "Position and Company : Manager L'Union Pizza", "Jumlah tamu : 1",
+      "PIC Request  : Enggar", "Full Name and Preferred Name : Mba Anin", "Position and Company : Manager, L'Union Pizza", "Jumlah tamu : 1",
       "Visit Date : 08-12-2026", "Visit Time : 12.00 - 13.00", "Who is accompanying the guest? : 2 orang panitia Christmas (Enggar & Esti)",
-      "Purpose of Visit : Membahas kerja sama untuk kegiatan Christmas Tree Lighting", "Is this the guest's first visit? : Yes", "Food/Meals Request : coffee break, lunch ikut dengan karyawan",
+      "Purpose of Visit : Membahas kerja sama untuk kegiatan Christmas Tree Lighting", "Hubungan dengan Werkudara (Partner/Rekanan) : -", "Is this the guest's first visit? : Yes",
+      "Previous Interactions or Projects : -", "Agenda/project yang sedang dibahas : -", "Outcome yang diharapkan : -", "Known Preferences (Food/Drink/Dietary) : -",
+      "Food/Meals Request : coffee break, lunch ikut dengan karyawan", "Personal/Dietary Reference : -", "Interests and Conversation Topics : -", "Relationship History : -",
+      "Hospitality and Comfort Needs : -", "Venue Request & Logistical Needs : -",
     ].join("\n"));
+  });
+  it("puts the detail in its place, and the venue with the logistics", () => {
+    const text = gaMessage(sampleVisits()[0]);
+    expect(text).toContain("Hubungan dengan Werkudara (Partner/Rekanan) : Calon klien");
+    expect(text).toContain("Agenda/project yang sedang dibahas : Rencana acara akhir tahun untuk 200 karyawan");
+    expect(text).toContain("Known Preferences (Food/Drink/Dietary) : Kopi hitam, tidak makan pedas");
+    expect(text).toContain("Venue Request & Logistical Needs : Limasan, Setup muat 4 orang dengan TV");
+  });
+  it("names each guest with the position when several come, and the company on its own line", () => {
+    const text = gaMessage(sampleVisits()[0]);
+    expect(text).toContain("Full Name and Preferred Name : Bapak Andi Contoh - Direktur, Ibu Sari Contoh, Bapak Budi Contoh");
+    expect(text).toContain("Position and Company : PT Maju Bersama");
+    expect(text).toContain("Jumlah tamu : 3");
   });
   it("counts the people of a company and names the company as the position", () => {
     const company = sampleVisits()[1];
