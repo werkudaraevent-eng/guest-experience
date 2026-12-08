@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight, ClipboardCheck, Crown, Eye, HandHeart, Images, Mail, MessageSquare, Pencil, ScanLine, Split, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
@@ -13,7 +12,6 @@ import { getBeo } from "@/lib/server/beo";
 import { beoStatusLabels } from "@/lib/beo";
 import { journeyLogo } from "./AdminHomeFrame";
 import { EventMark, eventKinds, eventStage } from "./event-look";
-import { PageTabs } from "./PageTabs";
 import css from "./event-frame.module.css";
 
 /*
@@ -101,14 +99,6 @@ export function EventConsole({ event, current, phase, person, badges, wide = fal
         ? <a href={publicHref} target="_blank" rel="noopener noreferrer" className={css.open}><ArrowUpRight size={16} aria-hidden="true" /> {publicLabel}<span className="sr-only"> (tab baru)</span></a>
         : <span className={css.unpublished}>Belum terbit</span>}
     </header>
-    {!only && <PageTabs className={css.tabs} label="Halaman acara">
-      <ul>{pages.map(page => {
-        const Icon = icons[page.tab] ?? Pencil;
-        return <li key={page.tab}><Link href={page.href} aria-current={page.tab === current ? "page" : undefined}>
-          <Icon size={16} aria-hidden="true" /> {page.label}{page.badge && <span className={css.badge}>{page.badge}</span>}
-        </Link></li>;
-      })}</ul>
-    </PageTabs>}
     {children}
   </ConsoleShell>;
 }

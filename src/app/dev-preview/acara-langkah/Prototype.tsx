@@ -78,9 +78,6 @@ export function Prototype({ start }: { start: "kosong" | "terisi" }) {
   const sendLabel = data.sent ? "Sudah dikirim" : `Buat tautan dan kirim ke ${data.guests.length || ""} tamu`.replace("  ", " ");
 
   return <div className={styles.beo}>
-    <ol className={styles.beoSteps} aria-label="Kemajuan">
-      {["Kunjungan", "Tamu", "Hospitality", "Kirim"].map((label, index) => <li key={label} aria-current={["dasar", "tamu", "hosp", "kirim"][index] === current && !data.sent ? "step" : undefined}>{index + 1}. {label}</li>)}
-    </ol>
     <p className="field-hint">{doneCount} dari 4 langkah selesai{!data.sent && ready ? ". Siap dikirim ke tamu." : ""}</p>
 
     <ol className={styles.stepList} aria-label="Langkah hosting tamu">
