@@ -28,7 +28,8 @@ it("makes a visit from the event and one guest only, with the office and the mak
   const make = screen.getByRole("button", { name: "Buat" }) as HTMLButtonElement;
   expect(make.disabled).toBe(true);
   expect(screen.getByText(/Masih perlu: nama acara, tanggal, satu tamu/)).toBeTruthy();
-  expect(screen.getByText("Kantor Werkudara")).toBeTruthy();
+  // Shown in the form's own line and again in the miniature of the page.
+  expect(screen.getAllByText("Kantor Werkudara").length).toBeGreaterThan(0);
   fireEvent.change(screen.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(screen.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
   fireEvent.change(screen.getByLabelText("Nama"), { target: { value: "Ibu Tari" } });
@@ -182,16 +183,17 @@ it("says what GA cannot know yet, but still lets it be sent", () => {
   expect(sheet.getByRole("link", { name: /Kirim ke GA lewat WhatsApp/ })).toBeTruthy();
 });
 
-it("lets the visit be made with the guide, the full invitation or no mini site, and says what each does", () => {
+it("lets the visit be made with the guide, the full invitation or no mini site, each shown as a miniature", () => {
   app();
   fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
   const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
-  expect(sheet.getByRole("button", { name: "Panduan" }).getAttribute("aria-pressed")).toBe("true");
-  expect(sheet.getByText(/Tanpa konfirmasi hadir/)).toBeTruthy();
-  fireEvent.click(sheet.getByRole("button", { name: "Lengkap" }));
-  expect(sheet.getByText(/Seperti undangan acara/)).toBeTruthy();
-  fireEvent.click(sheet.getByRole("button", { name: "Tanpa" }));
-  expect(sheet.getByText(/tanpa link. Status Dibuka tidak tersedia/)).toBeTruthy();
+  const choices = within(sheet.getByRole("radiogroup", { name: /Halaman undangan/ }));
+  expect(choices.getByRole("radio", { name: /Panduan/ }).getAttribute("aria-checked")).toBe("true");
+  expect(sheet.getByRole("img", { name: /Aplikasi panduan ke Werkudara/ })).toBeTruthy();
+  fireEvent.click(choices.getByRole("radio", { name: /Lengkap/ }));
+  expect(sheet.getByRole("img", { name: /Undangan lengkap seperti acara/ })).toBeTruthy();
+  fireEvent.click(choices.getByRole("radio", { name: /Tanpa/ }));
+  expect(sheet.getByRole("img", { name: /Tanpa halaman: tamu hanya menerima teks WhatsApp/ })).toBeTruthy();
   fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
   fireEvent.change(sheet.getByLabelText("Nama"), { target: { value: "Ibu Tari" } });
@@ -262,6 +264,34 @@ it("opens the GA group the admin has set, and copies the message first because a
   fireEvent.click(send);
   expect(writeText).toHaveBeenCalledTimes(1);
   expect((writeText.mock.calls[0] as unknown as [string])[0]).toContain("Cek detailnya di aplikasi Hosting:");
+});
+
+it("shows the page as the visit typed so far, at the end of the form, and its detail with the message the guest gets", () => {
+  app();
+  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
+  const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
+  // After the guests, so the rest of the form is already filled in when it is looked at.
+  const headings = sheet.getAllByRole("heading", { level: 3 }).map(heading => heading.textContent);
+  expect(headings).toEqual(["Acara", "Tamu", "Halaman undangan"]);
+  fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
+  fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
+  fireEvent.change(sheet.getByLabelText("Nama"), { target: { value: "Ibu Tari" } });
+  expect(sheet.getByRole("img", { name: /Kunjungan CV Contoh, Jum, 18 Des/ })).toBeTruthy();
+  fireEvent.click(sheet.getByRole("button", { name: "Lihat detail undangan lengkap" }));
+  const detail = within(screen.getByRole("dialog", { name: "Undangan lengkap" }));
+  expect(detail.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("Halo Ibu Tari");
+  expect(detail.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("https://journey.example/u/");
+  fireEvent.click(detail.getByRole("button", { name: "Pakai" }));
+  // Back in the form with what was typed still there, and the choice taken.
+  const back = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
+  expect((back.getByLabelText("Nama acara") as HTMLInputElement).value).toBe("Kunjungan CV Contoh");
+  expect(back.getByRole("radio", { name: /Lengkap/ }).getAttribute("aria-checked")).toBe("true");
+  // The detail of "Tanpa" says there is no link.
+  fireEvent.click(back.getByRole("button", { name: "Lihat detail tanpa minisite" }));
+  const none = within(screen.getByRole("dialog", { name: "Tanpa minisite" }));
+  expect(none.getByLabelText("Contoh pesan untuk tamu").textContent).not.toContain("journey.example");
+  fireEvent.click(none.getByRole("button", { name: "Kembali" }));
+  expect(screen.getByRole("dialog", { name: "Kunjungan baru" })).toBeTruthy();
 });
 
 it("recognises a returning guest while the name is typed, and does not ask for what is known", () => {

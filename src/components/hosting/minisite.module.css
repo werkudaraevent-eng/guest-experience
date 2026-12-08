@@ -1,0 +1,67 @@
+/*
+ * The choice of guest page in the new-visit form (8 Dec 2026): the choices 2/5, a miniature 3/5.
+ * The miniature is drawn in em from the width of its stage (container units), so it scales; its
+ * look follows the real guide (cream page, office photo, blue serif title) and the event invitation.
+ * Colours come from the app's --hr-* tokens, set by .theme in hosting.module.css.
+ */
+.picker { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; align-items: start; }
+.choices { display: grid; gap: 10px; min-width: 0; }
+.choiceItem { display: grid; gap: 2px; justify-items: start; }
+.choice { width: 100%; min-height: 64px; padding: 10px 12px; display: grid; gap: 2px; align-content: center; text-align: left; border: 1px solid var(--hr-line-strong); border-radius: var(--hr-r-control); background: var(--hr-surface); color: var(--hr-text); font: inherit; cursor: pointer; transition: border-color var(--hr-fast) var(--hr-ease), background-color var(--hr-fast) var(--hr-ease); }
+.choice[aria-checked="true"] { border: 2px solid var(--hr-primary); padding: 9px 11px; background: var(--hr-primary-soft); }
+.choiceHead { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 15px; }
+.choice[aria-checked="true"] .choiceHead { color: var(--hr-primary); }
+.choiceSub { font-size: 12px; line-height: 1.35; color: var(--hr-muted); }
+.link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--hr-primary); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.preview { min-width: 0; }
+
+.stage { container-type: inline-size; width: 100%; }
+.phone { --u: calc(100cqw / 21); font-size: var(--u); position: relative; width: 100%; aspect-ratio: 9 / 16; border: .3em solid #1a2230; border-radius: 2em; background: #fff; overflow: hidden; box-shadow: 0 .5em 1.4em rgba(15, 25, 50, .16); color: #11203f; text-align: left; }
+.phone[data-kind="tidak"] { background: repeating-linear-gradient(135deg, #f4f5f7 0 .7em, #eceef2 .7em 1.4em); border-style: dashed; border-color: #8a93a1; }
+
+/* Without a page: a big cross. */
+.none { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .6em; padding: 1.2em; text-align: center; font-size: 1em; color: #4b5563; }
+.none b { font-size: 1.15em; color: #1f2937; }
+.none span:last-child { font-size: .95em; line-height: 1.4; }
+.noneMark { display: grid; place-items: center; width: 5em; height: 5em; border: .22em solid #b3261e; border-radius: 50%; color: #b3261e; background: #fff; }
+.noneMark svg { width: 3em; height: 3em; }
+
+.screen { position: absolute; inset: 0; display: grid; grid-template-rows: auto auto 1fr; align-content: start; overflow: hidden; background: #fff; }
+.screen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4em; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff); pointer-events: none; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: .6em; padding: .8em 1em; font-size: .72em; letter-spacing: .08em; color: #3a4a6b; }
+.logo { width: 1.9em; height: 1.9em; background: url("/panduan-ke-werkudara/assets/logo.webp") center / contain no-repeat; flex: none; }
+.lang { margin-left: auto; display: inline-flex; gap: .4em; align-items: center; }
+.lang i { width: 1px; height: 1em; background: #b8c0d0; }
+.menu { font-weight: 700; color: #11203f; }
+.photo { background-size: cover; background-position: center; background-color: #d6dbe6; }
+.photoOffice { height: 9em; background-image: url("/panduan-ke-werkudara/assets/exterior-768.webp"); }
+.photoMap { height: 8em; border-radius: .7em; background-image: url("/panduan-ke-werkudara/assets/map-820.webp"); }
+.body { display: grid; gap: .6em; padding: 1em 1em 0; align-content: start; }
+.kicker { margin: 0; font: 400 1.5em/1.15 "LM Roman 17", "Bodoni 72", Didot, "Times New Roman", serif; letter-spacing: .04em; color: #02378d; }
+.sub { margin: 0; font: italic 400 .95em/1.3 "LM Roman 17", Georgia, "Times New Roman", serif; color: #5b6472; }
+.card { display: grid; gap: .15em; padding: .7em .8em; border-radius: .7em; background: #f3f6fc; border: 1px solid #dbe3f3; font-size: .85em; line-height: 1.35; color: #3a4a6b; }
+.card b { font-size: 1.1em; color: #11203f; overflow-wrap: anywhere; }
+.rowTitle { margin: .2em 0 0; font-size: .8em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b6472; }
+
+/* The full invitation: the photo under the title, the sections, the reply buttons. */
+.photoInvite { position: relative; height: 12em; display: grid; align-content: end; gap: .3em; padding: 1em; color: #fff; background-image: linear-gradient(to top, rgba(8, 18, 45, .82), rgba(8, 18, 45, .1) 70%), url("/panduan-ke-werkudara/assets/exterior-768.webp"); }
+.inviteTag { font-size: .7em; letter-spacing: .14em; opacity: .85; }
+.inviteTitle { margin: 0; font: 400 1.45em/1.15 "LM Roman 17", "Bodoni 72", Didot, "Times New Roman", serif; overflow-wrap: anywhere; }
+.inviteWhen { font-size: .8em; opacity: .9; }
+.tabs { display: flex; gap: 1em; font-size: .85em; color: #5b6472; border-bottom: 1px solid #e4e7ec; padding-bottom: .5em; }
+.tabs b { color: #02378d; border-bottom: .15em solid #02378d; padding-bottom: .4em; margin-bottom: -.55em; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: .25em .8em; font-size: .8em; color: #5b6472; }
+.facts b { color: #11203f; font-weight: 600; overflow-wrap: anywhere; }
+.rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; font-size: .85em; }
+.rsvp b, .rsvp span { display: grid; place-items: center; min-height: 2.6em; border-radius: 999px; }
+.rsvp b { background: #02378d; color: #fff; }
+.rsvp span { border: 1px solid #02378d; color: #02378d; }
+
+/* The detail screen. */
+.detailStage { width: min(100%, 17rem); margin: 0 auto; }
+.contains { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.contains li { display: grid; grid-template-columns: auto 1fr; gap: 8px; font-size: 15px; line-height: 1.45; color: var(--hr-text); }
+.contains svg { margin-top: 3px; color: var(--hr-primary); }
+.bubble { margin: 0; padding: 12px 14px; border-radius: 16px 16px 16px 4px; background: #dcf8c6; color: #0f1a0f; font: inherit; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.detailLabel { margin: 4px 0 -4px; font-size: 13px; font-weight: 700; color: var(--hr-muted); }
+.detailNote { margin: 0; font-size: 13px; line-height: 1.5; color: var(--hr-muted); }

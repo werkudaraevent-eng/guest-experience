@@ -6,11 +6,12 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, draftMissing, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, MAX_GUESTS, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
 import { copyText } from "@/lib/hosting/download";
+import { MinisiteDetailBody, MinisitePicker, type PreviewEvent } from "./MinisitePicker";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
 
@@ -105,6 +106,8 @@ export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, o
   const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "" }]);
   const [editDefaults, setEditDefaults] = useState(false);
   const [minisite, setMinisite] = useState<Minisite>("panduan");
+  // The choice read in full (a screen of its own, the form behind it keeps what was typed).
+  const [detail, setDetail] = useState<Minisite | null>(null);
   // Guests picked from earlier visits: what is known about them is carried into this visit (only while they are still in the form).
   const [picked, setPicked] = useState<KnownGuest[]>([]);
   const taken = new Set(guests.filter(guest => guest.phone.trim()).map(guest => guestKey(mode, guest.phone, guest.name)));
@@ -115,6 +118,15 @@ export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, o
   const missing = draftMissing(draft);
   const setGuest = (index: number, next: DraftGuest) => setGuests(list => list.map((guest, at) => at === index ? next : guest));
 
+  const preview: PreviewEvent = { title: event.title, date: event.date, time: event.time, endTime: event.endTime, place: event.place };
+  if (detail) {
+    // The message as the first guest would get it, from what is typed so far (a stand-in name and date where it is still empty).
+    const sample = visitFromDraft({ ...draft, minisite: detail, title: event.title || "Nama kunjungan", date: event.date || PROTOTYPE_TODAY, guests: [{ name: guests[0]?.name.trim() || "Bapak/Ibu", phone: "0812 0000 0000", contact: guests[0]?.contact, people: guests[0]?.people }], carry: undefined }, me);
+    return <Sheet title={MINISITE_WORD[detail]} step={`minisite-${detail}`} lead={{ kind: "back", onClick: () => setDetail(null) }}
+      action={<Bar disabled={minisite === detail} onClick={() => { setMinisite(detail); setDetail(null); }}>{minisite === detail ? "Dipilih" : "Pakai"}</Bar>}>
+      <MinisiteDetailBody kind={detail} event={preview} message={inviteMessage(sample, sample.guests[0])} />
+    </Sheet>;
+  }
   if (created) {
     const unsent = created.guests.filter(guest => guest.state === "belum").length;
     return <Sheet title="Kunjungan dibuat" step="dibuat" lead={{ kind: "close", onClick: onClose }} action={<Bar onClick={() => onOpen(created.id)}>Selesai</Bar>}>
@@ -134,10 +146,6 @@ export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, o
         <p className={css.defaults}><span><strong>{event.place || DEFAULT_PLACE}</strong> · PIC <strong>{event.pic || me}</strong></span>
           <button type="button" className={css.textButton} onClick={() => setEditDefaults(true)}>Ubah</button></p>
       </>}
-    <h3 className={css.sectionTitle}>Undangan</h3>
-    <Segmented<Minisite> label="Halaman undangan (minisite)" value={minisite} onChange={setMinisite}
-      options={[{ value: "tidak", label: "Tanpa" }, { value: "panduan", label: "Panduan" }, { value: "lengkap", label: "Lengkap" }]} />
-    <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> {MINISITE_HINT[minisite]}</p>
     <h3 className={css.sectionTitle}>Tamu</h3>
     <Segmented<GuestMode> label="Cara mengisi tamu" value={mode} onChange={setMode} options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} />
     <p className={css.small}>{mode === "orang" ? "Tiap orang dapat undangan sendiri." : "Satu undangan untuk perusahaan, dikirim ke satu kontak yang meneruskannya ke rombongannya."}</p>
@@ -150,6 +158,9 @@ export function NewVisitSheet({ me, known, created, onCreate, onSent, onClose, o
     <button type="button" className={css.addGuest} disabled={guests.length >= MAX_GUESTS} onClick={() => setGuests(list => [...list, { name: "", phone: "" }])}>
       <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
     </button>
+    <h3 className={css.sectionTitle}>Halaman undangan</h3>
+    <MinisitePicker value={minisite} onChange={setMinisite} event={preview} onDetail={setDetail} />
+    <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> Pilih terakhir supaya contohnya sudah memakai nama, waktu, dan tempat yang kamu isi.</p>
     {carried.length > 0 && <p className={css.carried} role="status">Dari kunjungan sebelumnya sudah terisi: {carried.join(", ")}. Bisa diubah setelah kunjungan dibuat.</p>}
     <p className={css.small} aria-live="polite">{missing.length > 0 ? `Masih perlu: ${missing.join(", ")}.` : "Siap dibuat. Undangan dikirim setelah ini."}</p>
   </Sheet>;
