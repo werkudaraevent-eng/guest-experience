@@ -7,7 +7,7 @@ import { ServiceError } from "../config";
 import { createPrivilegedClient } from "../supabase/admin";
 import { canSee, forViewer, toVisit, type GuestRow, type LogRow, type VisitRow } from "./map";
 import type { Viewer } from "./access";
-import { hostingError } from "./store";
+import { hostingError, noCodeColumn, withoutCode } from "./store";
 import { forgetPhotos } from "./photos";
 import { isGuestPhotoAddress, keyOfAddress, photoAddressesOf, removedPhotoKeys } from "@/lib/hosting/photo-store";
 
@@ -28,10 +28,12 @@ const db = () => createPrivilegedClient();
 async function assemble(rows: VisitRow[], viewer: Viewer): Promise<Visit[]> {
   if (rows.length === 0) return [];
   const ids = rows.map(row => row.id);
-  const [guests, log] = await Promise.all([
-    db().from("hosting_guests").select(GUEST_COLUMNS).in("visit_id", ids).limit(5000),
+  const readGuests = (columns: string) => db().from("hosting_guests").select(columns).in("visit_id", ids).limit(5000);
+  const [first, log] = await Promise.all([
+    readGuests(GUEST_COLUMNS),
     db().from("hosting_log").select("visit_id,at,text").in("visit_id", ids).order("at").limit(20000),
   ]);
+  const guests = noCodeColumn(first.error) ? await readGuests(withoutCode(GUEST_COLUMNS)) : first;
   if (guests.error) hostingError(guests.error);
   if (log.error) hostingError(log.error);
   const guestsOf = new Map<string, GuestRow[]>();
@@ -201,8 +203,10 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       const company = row.mode === "perusahaan";
       let failed: { message?: string; code?: string } | null = null;
       for (let attempt = 0; attempt < CODE_TRIES; attempt++) {
-        ({ error: failed } = await db().from("hosting_guests").insert({ visit_id: id, sort_order: next, name: guest.name, phone: guest.phone, phone_key: waNumber(guest.phone) ?? "",
-          contact: company ? guest.contact ?? "" : "", people: company ? guest.people ?? null : null, position: guest.position ?? "", code: makeGuestCode(guest.name, row.visit_date) }));
+        const values = { visit_id: id, sort_order: next, name: guest.name, phone: guest.phone, phone_key: waNumber(guest.phone) ?? "",
+          contact: company ? guest.contact ?? "" : "", people: company ? guest.people ?? null : null, position: guest.position ?? "" };
+        ({ error: failed } = await db().from("hosting_guests").insert({ ...values, code: makeGuestCode(guest.name, row.visit_date) }));
+        if (noCodeColumn(failed)) ({ error: failed } = await db().from("hosting_guests").insert(values));
         if (!failed || failed.code !== CLASH) break;
       }
       if (failed) hostingError(failed);

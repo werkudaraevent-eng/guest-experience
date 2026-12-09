@@ -6,7 +6,7 @@ import type { rsvpSchema } from "@/lib/validation";
 import type { z } from "zod";
 import { ServiceError } from "../config";
 import { createPrivilegedClient } from "../supabase/admin";
-import { hostingError } from "./store";
+import { hostingError, noCodeColumn, withoutCode } from "./store";
 
 /*
  * A guest's own invitation (8 Dec 2026): what /k/<token> shows and what the guest sends back. The
@@ -26,7 +26,13 @@ const COLUMNS = "id,visit_id,code,name,people,state,food,rsvp,rsvp_at,reply,host
 
 /** The key is the short address or the long token; the page says nothing about which one exists. */
 async function rowOf(key: string): Promise<Row> {
-  const { data, error } = await db().from("hosting_guests").select(COLUMNS).eq(/^[0-9a-f]{32}$/.test(key) ? "token" : "code", key).maybeSingle();
+  const byToken = /^[0-9a-f]{32}$/.test(key);
+  let { data, error } = await db().from("hosting_guests").select(COLUMNS).eq(byToken ? "token" : "code", key).maybeSingle();
+  // Before the short addresses exist (202612090001) only the long token can name a guest.
+  if (noCodeColumn(error)) {
+    if (!byToken) throw new ServiceError(404, NOT_FOUND);
+    ({ data, error } = await db().from("hosting_guests").select(withoutCode(COLUMNS)).eq("token", key).maybeSingle());
+  }
   if (error) hostingError(error);
   const row = data as unknown as Row | null;
   if (!row || !row.hosting_visits || row.hosting_visits.status !== "aktif") throw new ServiceError(404, NOT_FOUND);
