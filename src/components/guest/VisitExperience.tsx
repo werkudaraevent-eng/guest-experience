@@ -235,7 +235,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
 
   // A screen opened from a tile or a button has a way back; the tab bar's own screens (Cara datang,
   // Jadwal, Kontak) are places of their own, reached and left through the tab bar.
-  const page = (key: SectionKey, title: string, children: ReactNode, lead?: string, back = true) => <section id={key} className={styles.page} aria-labelledby={`${key}-heading`}>
+  const page = (key: SectionKey, title: string, children: ReactNode, lead?: string, back = true, done = false) => <section id={key} className={styles.page} data-done={done || undefined} aria-labelledby={`${key}-heading`}>
     {/* Back and the title share one row (board 11); the lead reads under the title. */}
     <div className={styles.pageHead}>
       {back && <a href="#beranda" className={styles.back} data-visit-nav><ArrowLeft size={18} aria-hidden="true" /> <span className="sr-only">{v("back")}</span></a>}
@@ -247,7 +247,8 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
   const screens: Record<Screen, () => ReactNode> = {
     beranda: () => home,
     konfirmasi: () => {
-      const confirmPage = page("rsvp", v("confirm.title"), confirmScreen(), saved && !editing ? undefined : v(partyMax > 1 ? "confirm.lead" : "confirm.leadAlone"));
+      const answered = !!saved && !editing;
+      const confirmPage = page("rsvp", v("confirm.title"), confirmScreen(), answered ? undefined : v(partyMax > 1 ? "confirm.lead" : "confirm.leadAlone"), true, answered);
       // A compact visit keeps the photograph as a band above the form, so this screen fills the phone like Home does.
       return compact ? <><Cover event={event} lang={lang} onLang={onLang} title={null} />{confirmPage}</> : confirmPage;
     },

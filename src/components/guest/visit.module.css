@@ -193,6 +193,21 @@
 @media print { .tabs { display: none; } }
 
 /*
+ * The answer screen of a compact visit: no second title row. A brass-ringed check sits across the edge of the sheet,
+ * the thanks leads in the serif with the brass line, the facts share the home card's look, the two actions sit side by side.
+ */
+.visit[data-theme="tamu"] .page[data-done] .pageHead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.visit[data-theme="tamu"] .page[data-done] .done { gap: var(--space-4); }
+.visit[data-theme="tamu"] .page[data-done] .doneMark { width: 56px; height: 56px; margin-top: calc(-1 * var(--space-6) - 28px); border: 1px solid #b08d4f; background: var(--color-background); color: #8a6a2f; box-shadow: 0 0 0 6px var(--color-background); }
+.visit[data-theme="tamu"] .page[data-done] .done .pageTitle { margin-bottom: var(--space-3); font-size: clamp(1.75rem, 8vw, 2.125rem); font-weight: 600; line-height: 1.1; text-wrap: balance; }
+.visit[data-theme="tamu"] .page[data-done] .done .pageTitle::after { content: ""; display: block; width: 2.5rem; height: 2px; margin-top: var(--space-3); background: #b08d4f; }
+.visit[data-theme="tamu"] .page[data-done] .summary { gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); }
+.visit[data-theme="tamu"] .page[data-done] .summary li { font-weight: 400; font-size: 1.0625rem; }
+.visit[data-theme="tamu"] .page[data-done] .summary svg { color: #8a6a2f; }
+.visit[data-theme="tamu"] .page[data-done] .formActions { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.visit[data-theme="tamu"] .page[data-done] .formActions > * { height: 48px; min-height: 48px; margin: 0; padding: 0 10px; font-size: .875rem; white-space: nowrap; }
+.visit[data-theme="tamu"] .page[data-done] .done > .linkButton { order: 5; justify-self: center; min-height: 44px; color: var(--color-caption); font-weight: 600; }
+/*
  * Wide screens: the compact visit becomes two halves, the office photograph filling the left and the
  * invitation centred on the right, so a laptop shows a composed page rather than a phone column.
  */
@@ -203,6 +218,7 @@
   .visit[data-theme="tamu"] .main[data-split] .coverKicker { font-size: clamp(2.25rem, 3.4vw, 3.25rem); }
   .visit[data-theme="tamu"] .main[data-split] .coverTitle { font-size: var(--text-lg); }
   .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) { margin-top: 0; border-radius: 0; align-content: center; gap: var(--space-5); width: 100%; max-width: 34rem; min-height: 100svh; padding: var(--space-7) var(--space-6); justify-self: center; }
+  .visit[data-theme="tamu"] .page[data-done] .doneMark { margin-top: 0; box-shadow: none; }
   .visit[data-theme="tamu"] .main[data-split] .confirm[data-cta] { position: static; margin: 0; padding: 0; background: none; }
 }
 /* Tablets: the same phone column, a little wider, with the photograph taller. */
