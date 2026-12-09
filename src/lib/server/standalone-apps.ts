@@ -2,7 +2,7 @@ import "server-only";
 import { wibDate } from "@/lib/pra-wam/appraisal";
 import { PRA_WAM_ADMIN_LABEL, WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { mainWamModeLabels } from "@/lib/main-wam/types";
-import { BOOKING_PATH, bookingPath, COFFEE_PATH, coffeeAdminPath, coffeePath, employeesAdminPath, HR_PATH, hrAdminPath, hrPath, mainWamAdminPath, praWamPath, wamAdminPath, WELLBEING_PATH, wellbeingAdminPath, wellbeingPath } from "@/lib/routes";
+import { BOOKING_PATH, bookingPath, COFFEE_PATH, coffeeAdminPath, coffeePath, employeesAdminPath, HOSTING_PATH, HR_PATH, hrAdminPath, hrPath, mainWamAdminPath, praWamPath, wamAdminPath, WELLBEING_PATH, wellbeingAdminPath, wellbeingPath } from "@/lib/routes";
 import { currentPhase } from "./pra-wam/events";
 import { openResetRequestCount } from "./pra-wam/reset-requests";
 import { readMainWamSettings } from "./main-wam/settings";
@@ -19,7 +19,7 @@ import { listEmployees } from "./employees";
  * (key wam_acara): managed in Admin WAM 2026, given apart from Admin Pra WAM (the WAM card).
  */
 export type StandaloneApp = {
-  key: "wam" | "wam_acara" | "booking" | "tv" | "wellbeing" | "hr" | "coffee" | "karyawan";
+  key: "wam" | "wam_acara" | "booking" | "tv" | "wellbeing" | "hr" | "coffee" | "karyawan" | "hosting";
   name: string;
   /** What kind of app, on its preview. */
   eyebrow: string;
@@ -80,6 +80,13 @@ export async function standaloneApps(now = new Date()): Promise<StandaloneApp[]>
       description: "Karyawan mengajukan klaim minuman JumpStart dari HP dengan jatah per bulan; GA mengirim pesanan rapat untuk tamu dan tim. Pengelola memproses antrean, mencatat manual, dan mengunduh rekap.",
       open: { label: "Buka aplikasi", href: coffeePath.home }, manage: { label: "Kelola WG Coffee", href: coffeeAdminPath.home },
       ...(coffeeWaiting ? { waiting: { label: `${coffeeWaiting} pesanan menunggu diproses`, href: coffeeAdminPath.home } } : {}),
+    },
+    {
+      // Hosting (9 Dec 2026): the phone app for office visits; its Admin sits inside it (Akun, then Admin), so one address serves both.
+      key: "hosting", name: "Hosting", eyebrow: "Kunjungan tamu",
+      status: "Aplikasi panitia kunjungan kantor", address: HOSTING_PATH,
+      description: "Panitia mengisi kunjungan tamu kantor dari HP: tamu, ruang, hospitality, kartu sambutan di TV lobi, dan BEO. HR dan GA menyiapkan kunjungan dan mengelola daftar pilihan dari menu Admin di dalam aplikasi.",
+      open: { label: "Buka aplikasi", href: HOSTING_PATH }, manage: { label: "Kelola Hosting", href: HOSTING_PATH },
     },
     {
       // Data karyawan (27 Nov 2026): admin only, so no address and no "Buka aplikasi"; it was in Super admin.

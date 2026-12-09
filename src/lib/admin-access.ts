@@ -154,6 +154,7 @@ export function showsAppCard(grant: Pick<AdminGrant, "apps"> | null, key: string
   if (key === "hr") return grant.apps.includes("hr");
   if (key === "coffee") return grant.apps.includes("coffee");
   if (key === "karyawan") return grant.apps.includes("karyawan");
+  if (key === "hosting") return grant.apps.includes("hosting");
   return key === "tv" && grant.apps.includes("tv");
 }
 
