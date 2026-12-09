@@ -6,6 +6,7 @@
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
 .pair figure { margin: 0; display: grid; gap: 6px; }
 .pair figcaption { display: grid; gap: 1px; font-size: 12px; line-height: 1.35; color: var(--hr-muted, var(--cs-muted)); }
+.pair figure[data-off] > div { opacity: .4; filter: grayscale(.6); }
 .pair figcaption b { color: var(--hr-text, var(--cs-text)); font-size: 13px; }
 
 /*
@@ -31,8 +32,14 @@
 .flourish { left: 50%; top: 44.2%; width: 16%; height: max(1px, .2cqw); transform: translateX(-50%); background: linear-gradient(90deg, transparent, #e9c27a 22%, #e9c27a 78%, transparent); }
 .flourish i { position: absolute; left: 50%; top: 50%; width: 1cqw; height: 1cqw; transform: translate(-50%, -50%) rotate(45deg); background: #e9c27a; box-shadow: 0 0 0 .45cqw #003797; }
 .thanks[data-design="foto"] .flourish i, .thanks[data-design="polos"] .flourish i { box-shadow: 0 0 0 .45cqw #0e1117; }
-.thanks > .thanksText { inset: 47.5% 14% 22.5% 14%; display: grid; align-content: center; justify-items: center; gap: 1.5cqw; text-align: center; }
+.thanks > .thanksText { inset: 51.5% 12% 16% 12%; display: grid; align-content: center; justify-items: center; gap: 1.5cqw; text-align: center; }
 .thanksName { margin: 0; font-size: 4.6cqw; font-weight: 400; line-height: 1.15; letter-spacing: .02em; overflow-wrap: anywhere; text-wrap: balance; }
 .thanksName[data-size="sedang"] { font-size: 3.5cqw; }
 .thanksName[data-size="kecil"] { font-size: 2.8cqw; }
+.thanksLine[data-size="sedang"] { font-size: 2.8cqw; }
+.thanksLine[data-size="kecil"] { font-size: 2.35cqw; }
+/* Under the gold line: the small capitals line and the date, as in the signage template (the sign's own foot, with its logo, stays free). */
+.thanks > .thanksMeta { position: absolute; left: 0; right: 0; top: 46.4%; margin: 0; display: flex; align-items: center; justify-content: center; gap: 1.4cqw; white-space: nowrap; font: 500 1.55cqw / 1 Montserrat, "Segoe UI", system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #7cc4f0; }
+.thanks > .thanksMeta i { width: .55cqw; height: .55cqw; transform: rotate(45deg); background: #e9c27a; }
+.thanks > .thanksMeta time { color: #f6e3bd; }
 .thanksLine { margin: 0; max-width: 88%; font: italic 600 3.3cqw / 1.3 "Cormorant Garamond", "Playfair Display", Georgia, serif; letter-spacing: .01em; color: #f6e3bd; overflow-wrap: anywhere; text-wrap: balance; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beoDocumentOf, beoFileName, beoText } from "./beo";
-import { rsvpLine, gaMessage, gaTarget, hostingLink, isGaGroup, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, tvOf, tvTimes, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
+import { rsvpLine, gaMessage, gaTarget, hostingLink, isGaGroup, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayLongDate, sayThanksMin, sayTime, tvOf, tvTimes, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", minisite: "panduan", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
 
@@ -212,6 +212,21 @@ describe("the lobby TV's times", () => {
   it("never runs past midnight or before it", () => {
     expect(tvTimes({ ...sampleVisits()[0], time: "00:10", endTime: "23:30" }).sambutan.range).toBe("00.00 - 23.30");
     expect(tvTimes({ ...sampleVisits()[0], time: "22:00", endTime: "23:30" })["terima-kasih"].range).toBe("23.30 - 23.59");
+  });
+  it("keeps the thank-you card for an hour unless set otherwise, and can leave it out", () => {
+    const visit = sampleVisits()[0];
+    expect(tvOf(visit)).toMatchObject({ thanksOn: true, thanksMin: 60 });
+    expect(tvTimes({ ...visit, tv: { thanksMin: 30 } })["terima-kasih"].range).toBe("11.30 - 12.00");
+    expect(tvTimes({ ...visit, tv: { thanksMin: 180 } })["terima-kasih"].range).toBe("11.30 - 14.30");
+    expect(tvTimes({ ...visit, tv: { thanksOn: false } })["terima-kasih"].range).toBe("");
+    // A length that makes no sense falls back to the hour.
+    expect(tvOf({ ...visit, tv: { thanksMin: 0 } }).thanksMin).toBe(60);
+    expect(tvOf({ ...visit, tv: { thanksMin: 9999 } }).thanksMin).toBe(60);
+  });
+  it("says the date long and the length plainly", () => {
+    expect(sayLongDate("2026-12-10")).toBe("10 Desember 2026");
+    expect(sayThanksMin(30)).toBe("30 menit");
+    expect(sayThanksMin(120)).toBe("2 jam");
   });
   it("keeps a photo of its own and none by default", () => {
     expect(tvOf(sampleVisits()[0]).photo).toBe("");

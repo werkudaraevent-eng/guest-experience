@@ -47,9 +47,21 @@ export type Visit = {
 /** How the lobby TV draws the welcome: the Werkudara sign, the cover photo, or plain. Same three as Admin TV. */
 export type TvDesign = "werkudara" | "foto" | "polos";
 export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara", foto: "Foto kantor", polos: "Polos" };
-/** `name` is the line big on the screen, `note` the one under it, `thanks` what the thank-you screen says after the visit, `photo` the picture of the "Foto kantor" design (empty: none yet). */
-export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string; photo: string };
+/**
+ * `name` is the line big on the screen, `note` the one under it, `thanks` what the thank-you screen
+ * says after the visit, `photo` the picture of the "Foto kantor" design (empty: none yet).
+ * `thanksOn`: whether the TV switches to the thank-you card after the visit (on unless turned off),
+ * `thanksMin`: for how many minutes it stays up.
+ */
+export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string; photo: string; thanksOn: boolean; thanksMin: number };
 export const TV_THANKS = "Senang sekali menyambut Anda hari ini. Sampai jumpa kembali di Werkudara.";
+/** The small line on the thank-you card, set in capitals by the card. */
+export const TV_THANKS_SUBTITLE = "Office Visit · Werkudara Group";
+/** How long the thank-you card can stay up after the visit, in minutes (the first is the default). */
+export const TV_THANKS_CHOICES = [60, 30, 120, 180] as const;
+export const sayThanksMin = (minutes: number) => minutes % 60 === 0 ? `${minutes / 60} jam` : `${minutes} menit`;
+/** A length typed or stored by someone: a whole number of minutes between 15 and 8 hours, else the default. */
+export const thanksMinutes = (value: unknown): number => typeof value === "number" && Number.isInteger(value) && value >= 15 && value <= 480 ? value : 60;
 /** `at` is local time as "2026-12-08T09:15". */
 export type LogEntry = { at: string; text: string };
 export type Minisite = "tidak" | "panduan" | "lengkap";
@@ -79,6 +91,13 @@ export const MEAL_WORD: Record<Meal, string> = { tidak: "Tanpa makanan", kopi: "
 const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
+const LONG_MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+/** "2026-12-10" → "10 Desember 2026", the date line of the thank-you card. */
+export function sayLongDate(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return date;
+  return `${day.getUTCDate()} ${LONG_MONTHS[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
+}
 /** "2026-12-10" → "Kam, 10 Des". */
 export function sayDay(date: string): string {
   const day = new Date(`${date}T00:00:00Z`);
@@ -257,6 +276,8 @@ export function tvOf(visit: Visit): TvSetting {
     note: own.note?.trim() || (visit.mode === "perusahaan" ? "" : visit.company),
     thanks: own.thanks?.trim() || TV_THANKS,
     photo: own.photo ?? "",
+    thanksOn: own.thanksOn !== false,
+    thanksMin: thanksMinutes(own.thanksMin),
   };
 }
 
@@ -280,9 +301,10 @@ export function tvTimes(visit: Visit): Record<TvScreenKind, { day: string; range
   const end = Math.min(24 * 60 - 1, estimated ? start + TV_DEFAULT_MIN : minutesOf(visit.endTime));
   const day = sayDay(visit.date);
   const range = (from: number, to: number) => `${sayTime(clock(Math.max(0, from)))} - ${sayTime(clock(Math.min(24 * 60 - 1, to)))}`;
+  const { thanksOn, thanksMin } = tvOf(visit);
   return {
     sambutan: { day, range: range(start - TV_LEAD_MIN, end) },
-    "terima-kasih": { day, range: range(end, end + TV_THANKS_MIN) },
+    "terima-kasih": { day, range: thanksOn ? range(end, end + thanksMin) : "" },
     estimated,
   };
 }

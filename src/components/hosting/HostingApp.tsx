@@ -178,7 +178,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
       }} />}
     {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaGroup={options.gaGroup} onClose={() => setSheet(null)} onSay={say} onSent={() => { if (!sheetVisit.gaSent) commit(sheetVisit.id, visit => logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"), { kind: "ga" }); }} />}
     {sheet?.kind === "tv" && sheetVisit && <TvSheet visit={sheetVisit} canPhoto={!sync} onClose={() => setSheet(null)}
-      onSave={tv => { commit(sheetVisit.id, visit => logged({ ...visit, tv }, "Layar TV diubah"), { kind: "tv", tv: { design: tv.design, name: tv.name ?? "", note: tv.note ?? "", thanks: tv.thanks ?? "", photo: tv.photo ?? "" } }); setSheet(null); say("Layar TV disimpan."); }} />}
+      onSave={tv => { commit(sheetVisit.id, visit => logged({ ...visit, tv }, "Layar TV diubah"), { kind: "tv", tv: { design: tv.design, name: tv.name ?? "", note: tv.note ?? "", thanks: tv.thanks ?? "", photo: tv.photo ?? "", thanksOn: tv.thanksOn, thanksMin: tv.thanksMin } }); setSheet(null); say("Layar TV disimpan."); }} />}
     {sheet?.kind === "daftar" && sheetVisit && <GuestsSheet visit={sheetVisit} canEdit={sheetVisit.owner === me && !isDone(sheetVisit, today)} onSent={markSent}
       onMore={guestId => setPickGuest({ visitId: sheetVisit.id, guestId })} onAdd={() => setSheet({ kind: "tamu", id: sheetVisit.id })} onClose={() => setSheet(null)} />}
     {sheet?.kind === "undangan" && sheetVisit && <InvitePageSheet visit={sheetVisit} onClose={() => setSheet(null)} />}

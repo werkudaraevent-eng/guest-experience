@@ -23,6 +23,16 @@ describe("a visit on the lobby TV", () => {
     expect(hostingWelcomes([visit], at("13:00"))).toHaveLength(1);
     expect(hostingWelcomes([visit], at("13:01"))).toEqual([]);
   });
+  it("thanks for as long as was set, and not at all when turned off", () => {
+    const short = { ...base(), tv: { thanksMin: 30 } };
+    expect(hostingWelcomes([short], at("12:30"))).toHaveLength(1);
+    expect(hostingWelcomes([short], at("12:31"))).toEqual([]);
+    const long = { ...base(), tv: { thanksMin: 180 } };
+    expect(hostingWelcomes([long], at("15:00"))).toHaveLength(1);
+    const off = { ...base(), tv: { thanksOn: false } };
+    expect(hostingWelcomes([off], at("12:00"))).toHaveLength(1);
+    expect(hostingWelcomes([off], at("12:01"))).toEqual([]);
+  });
   it("runs two hours when no end time is given, and only on its own day (WIB)", () => {
     const visit = { ...base(), endTime: "" };
     expect(hostingWelcomes([visit], at("12:00"))[0].hours).toBe("10.00 WIB");

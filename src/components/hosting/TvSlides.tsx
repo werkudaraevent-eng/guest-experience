@@ -1,7 +1,7 @@
 "use client";
 
 import { WelcomeSlide } from "@/components/tv/TvTemplates";
-import { sayTimes, tvOf, tvTimes, type TvDesign, type TvSetting, type Visit } from "@/lib/hosting/visit";
+import { sayLongDate, sayTimes, tvOf, tvTimes, TV_THANKS_SUBTITLE, type TvDesign, type TvSetting, type Visit } from "@/lib/hosting/visit";
 import "@fontsource/montserrat/500.css";
 import css from "./tv.module.css";
 
@@ -13,6 +13,8 @@ export const TV_THANKS_ART = "/wam/tv-thanks-werkudara.webp";
 
 /** How big the name is set so that it keeps to the sign's middle: smaller when long, never cut. */
 const sizeOf = (name: string) => name.length <= 24 ? "besar" : name.length <= 44 ? "sedang" : "kecil";
+/** The message keeps to five lines: set smaller as it gets longer, never cut. */
+const lineSize = (line: string) => line.length <= 110 ? "besar" : line.length <= 170 ? "sedang" : "kecil";
 /** "Kam, 10 Des" and "09.30 - 11.30" as the one short line under a screen; "≈" when the end time was only guessed. */
 export const tvLine = (day: string, range: string, estimated = false) => `${day} · ${estimated ? "≈" : ""}${range.replace(" - ", "–")}`;
 
@@ -21,9 +23,10 @@ export const tvLine = (day: string, range: string, estimated = false) => `${day}
  * batik; "Thank you" in its light-blue capitals, then "Terima kasih" in a large italic serif the
  * colour of warm paper, a gold flourish, the guests' name and one handwritten-style line, all in a
  * fine gold frame like a printed card with foil. The photo and plain designs follow the welcome's.
- * New for the signage (8 Dec 2026): Admin TV has only a typed text for this so far.
+ * After the signage template (9 Dec 2026): the guest's name, then the message (up to five lines,
+ * set smaller as it grows), and under the gold line the small capitals "Office Visit · Werkudara Group" and the date.
  */
-export function ThankYouSlide({ name, line, design = "werkudara", photo = "" }: { name: string; line: string; design?: TvDesign; photo?: string }) {
+export function ThankYouSlide({ name, line, date = "", design = "werkudara", photo = "" }: { name: string; line: string; date?: string; design?: TvDesign; photo?: string }) {
   const sign = design === "werkudara";
   return <section className={css.thanks} data-design={design} aria-label={`Terima kasih untuk ${name}`}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -37,8 +40,9 @@ export function ThankYouSlide({ name, line, design = "werkudara", photo = "" }: 
     <span className={css.flourish} aria-hidden><i /></span>
     <div className={css.thanksText}>
       <p className={css.thanksName} data-size={sizeOf(name)}>{name}</p>
-      {line && <p className={css.thanksLine}>{line}</p>}
+      {line && <p className={css.thanksLine} data-size={lineSize(line)}>{line}</p>}
     </div>
+    <p className={css.thanksMeta}><span>{TV_THANKS_SUBTITLE}</span>{date && <><i aria-hidden /><time>{date}</time></>}</p>
   </section>;
 }
 
@@ -46,7 +50,7 @@ export function ThankYouSlide({ name, line, design = "werkudara", photo = "" }: 
 export function TvSlideFrame({ visit, screen, tv = tvOf(visit) }: { visit: Visit; screen: TvScreen; tv?: TvSetting }) {
   const welcome = { id: visit.id, name: tv.name, greeting: "Selamat datang di Werkudara", note: tv.note, hours: sayTimes(visit.time, visit.endTime), place: visit.place, image: tv.photo };
   return <div className={css.host} role="img" aria-label={`Tampilan TV: ${TV_SCREEN_WORD[screen]} untuk ${tv.name}`} data-screen={screen}>
-    {screen === "sambutan" ? <WelcomeSlide welcome={welcome} design={tv.design} contained /> : <ThankYouSlide name={tv.name} line={tv.thanks} design={tv.design} photo={tv.photo} />}
+    {screen === "sambutan" ? <WelcomeSlide welcome={welcome} design={tv.design} contained /> : <ThankYouSlide name={tv.name} line={tv.thanks} date={sayLongDate(visit.date)} design={tv.design} photo={tv.photo} />}
   </div>;
 }
 
@@ -58,9 +62,12 @@ export function TvPair({ visit }: { visit: Visit }) {
   const tv = tvOf(visit);
   const times = tvTimes(visit);
   return <div className={css.pair}>
-    {(["sambutan", "terima-kasih"] as const).map(screen => <figure key={screen}>
-      <TvSlideFrame visit={visit} screen={screen} tv={tv} />
-      <figcaption><b>{TV_SCREEN_WORD[screen]}</b><span>{tvLine(times[screen].day, times[screen].range, times.estimated)}</span></figcaption>
-    </figure>)}
+    {(["sambutan", "terima-kasih"] as const).map(screen => {
+      const off = screen === "terima-kasih" && !tv.thanksOn;
+      return <figure key={screen} data-off={off || undefined}>
+        <TvSlideFrame visit={visit} screen={screen} tv={tv} />
+        <figcaption><b>{TV_SCREEN_WORD[screen]}</b><span>{off ? "Tidak ditampilkan" : tvLine(times[screen].day, times[screen].range, times.estimated)}</span></figcaption>
+      </figure>;
+    })}
   </div>;
 }

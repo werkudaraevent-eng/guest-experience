@@ -1,11 +1,11 @@
 import { TV_WELCOME_GREETING, type TvWelcome } from "@/lib/pra-wam/tv";
-import { sayTimes, tvOf, TV_LEAD_MIN, TV_THANKS_MIN, TV_DEFAULT_MIN, type Visit } from "@/lib/hosting/visit";
+import { sayTimes, tvOf, TV_LEAD_MIN, TV_DEFAULT_MIN, type Visit } from "@/lib/hosting/visit";
 import { wib } from "./map";
 
 /*
  * Hosting's visits on the lobby TV (8 Dec 2026), as the welcomes the board already draws. Pure, so
  * the rule is tested: a visit is welcomed from 30 minutes before it starts to its end (two hours
- * when no end time is given) and thanked for the hour after. Only what the TV shows leaves the
+ * when no end time is given) and, unless that was turned off for the visit, thanked after it for as long as was set (an hour by default). Only what the TV shows leaves the
  * visit: the line big on the screen, the line under it, the hours, the place and the photo. The
  * board is open to anyone who knows its address, so nothing else of the visit is here.
  */
@@ -25,7 +25,7 @@ export function hostingWelcomes(visits: Visit[], now: Date): TvWelcome[] {
     if (minute >= start - TV_LEAD_MIN && minute <= end) {
       return [{ id: `hosting-${visit.id}`, name: tv.name, greeting: `${TV_WELCOME_GREETING} di Werkudara`, note: tv.note, hours: `${sayTimes(visit.time, visit.endTime)} WIB`, place: visit.place, image: tv.photo, ...own }];
     }
-    if (minute > end && minute <= end + TV_THANKS_MIN) {
+    if (tv.thanksOn && minute > end && minute <= end + tv.thanksMin) {
       return [{ id: `hosting-${visit.id}-terima-kasih`, name: tv.name, greeting: "Terima kasih atas kunjungan Anda", note: tv.thanks, hours: "", place: "", image: tv.photo, ...own }];
     }
     return [];

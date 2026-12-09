@@ -102,7 +102,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
       <TvPair visit={visit} />
       <table className={css.grid}><tbody>
         <Fact label="Sambutan tampil" value={`${times.sambutan.day}, ${times.sambutan.range}${times.estimated ? " (perkiraan)" : ""}`} />
-        <Fact label="Terima kasih tampil" value={`${times["terima-kasih"].day}, ${times["terima-kasih"].range}${times.estimated ? " (perkiraan)" : ""}`} />
+        <Fact label="Terima kasih tampil" value={tv.thanksOn ? `${times["terima-kasih"].day}, ${times["terima-kasih"].range}${times.estimated ? " (perkiraan)" : ""}` : "Tidak dipasang"} />
         <Fact label="Desain" value={TV_DESIGN_WORD[tv.design]} />
         {tv.design === "foto" && <Fact label="Foto latar" value={tv.photo ? "Sudah diunggah" : "Belum ada"} />}
         <Fact label="Nama di layar" value={tv.name} />
