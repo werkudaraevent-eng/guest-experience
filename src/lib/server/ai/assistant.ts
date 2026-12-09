@@ -1,0 +1,122 @@
+import "server-only";
+import { generateText, type UserContent } from "ai";
+import type { AiEffort, AiProviderId } from "@/lib/ai/settings";
+import { ServiceError } from "../config";
+import { assertPublicBaseUrl, failureNote, languageModelFor } from "./providers";
+import { credentialsOf, recordAiTest, usableProviders, type AiCredentials } from "./store";
+
+/*
+ * Asisten AI (9 Des 2026, docs/rancangan-asisten-ai.md): the one door every task goes through. A task
+ * (later in src/lib/server/ai/tugas/) brings its own system prompt, its text and photos, and may bring
+ * its own effort; the door tries the active provider, then each fallback in the admin's order. When all
+ * of them fail the answer is "not able", never a verdict: the caller decides (a photo waits for a person).
+ */
+
+export type AssistantImage = { data: Uint8Array | string | URL; mediaType?: string };
+export type AssistantRequest = {
+  /** The system prompt the task embeds. */
+  instructions: string;
+  prompt: string;
+  images?: AssistantImage[];
+  /** The task's own effort; otherwise each provider's. */
+  effort?: AiEffort;
+  maxOutputTokens?: number;
+  /** For each provider tried. */
+  timeoutMs?: number;
+  /** Only this provider, no fallback (the admin's test compares providers). */
+  only?: AiProviderId;
+};
+export type AssistantAttempt = { provider: AiProviderId; model: string; ok: boolean; ms: number; note: string };
+export type AssistantResult =
+  | { ok: true; text: string; provider: AiProviderId; model: string; ms: number; attempts: AssistantAttempt[] }
+  | { ok: false; reason: string; attempts: AssistantAttempt[] };
+
+type Call = (credentials: AiCredentials, request: AssistantRequest) => Promise<string>;
+type Deps = { providers: () => Promise<AiCredentials[]>; call: Call; clock: () => number };
+
+/** One call to one provider through the AI SDK; the effort is the AI SDK's portable `reasoning`. */
+/** `fetcher` is only for tests, to read what would be sent. */
+export async function callModel(credentials: AiCredentials, request: AssistantRequest, fetcher?: typeof fetch): Promise<string> {
+  if (credentials.provider === "compatible") await assertPublicBaseUrl(credentials.baseUrl);
+  const content: UserContent = [
+    { type: "text", text: request.prompt },
+    ...(request.images ?? []).map(image => ({ type: "file" as const, data: image.data, mediaType: image.mediaType ?? "image" })),
+  ];
+  const { text } = await generateText({
+    model: languageModelFor(credentials, fetcher),
+    instructions: request.instructions,
+    messages: [{ role: "user", content }],
+    reasoning: request.effort ?? credentials.effort,
+    maxOutputTokens: request.maxOutputTokens,
+    maxRetries: 0,
+    timeout: request.timeoutMs ?? 45_000,
+  });
+  return text;
+}
+
+const realDeps: Deps = { providers: () => usableProviders(), call: callModel, clock: () => Date.now() };
+
+export async function askAssistant(request: AssistantRequest, deps: Deps = realDeps): Promise<AssistantResult> {
+  const attempts: AssistantAttempt[] = [];
+  const providers = (await deps.providers().catch(() => [] as AiCredentials[])).filter(item => !request.only || item.provider === request.only);
+  for (const credentials of providers) {
+    const start = deps.clock();
+    try {
+      const text = (await deps.call(credentials, request)).trim();
+      if (!text) throw new ServiceError(502, "Jawaban penyedia kosong.");
+      const ms = deps.clock() - start;
+      attempts.push({ provider: credentials.provider, model: credentials.model, ok: true, ms, note: "" });
+      return { ok: true, text, provider: credentials.provider, model: credentials.model, ms, attempts };
+    } catch (error) {
+      const note = failureNote(error);
+      attempts.push({ provider: credentials.provider, model: credentials.model, ok: false, ms: deps.clock() - start, note });
+      console.warn(`[asisten-ai] ${credentials.provider} ${credentials.model}: ${note}`);
+    }
+  }
+  return { ok: false, attempts, reason: attempts.length ? "Semua penyedia AI gagal menjawab." : "Belum ada penyedia AI yang siap. Atur di Super admin → Asisten AI." };
+}
+
+/* ---------- Tes from the admin page ---------- */
+
+/** A 32×32 red square: the test asks its colour, which tells whether the model reads photos. */
+const RED_SQUARE = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR4nGO4IydHU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULAJI2YD1ZaHIvAAAAAElFTkSuQmCC";
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} dtk`;
+
+type TestDeps = { credentials: (provider: AiProviderId) => Promise<AiCredentials>; call: Call; clock: () => number; record: typeof recordAiTest };
+const realTestDeps: TestDeps = { credentials: provider => credentialsOf(provider), call: callModel, clock: () => Date.now(), record: recordAiTest };
+
+/**
+ * Tes: one small request to the saved model with the saved effort, with a photo first; when the photo is
+ * refused, once more with text only, so the admin learns whether this model can read photos. Saved.
+ */
+export async function testProvider(provider: AiProviderId, deps: TestDeps = realTestDeps): Promise<{ ok: boolean; note: string }> {
+  const credentials = await deps.credentials(provider);
+  if (!credentials.model) throw new ServiceError(409, "Pilih model dulu, lalu simpan.");
+  if (provider === "compatible" && !credentials.baseUrl) throw new ServiceError(409, "Isi alamat API dulu, lalu simpan.");
+  const start = deps.clock();
+  let result: { ok: boolean; note: string };
+  try {
+    const text = await deps.call(credentials, {
+      instructions: "Kamu sedang dites oleh admin. Jawab dengan satu kata saja.",
+      prompt: "Apa warna kotak di gambar ini?",
+      images: [{ data: RED_SQUARE, mediaType: "image/png" }],
+      maxOutputTokens: 4000,
+      timeoutMs: 45_000,
+    });
+    const took = seconds(deps.clock() - start);
+    result = /merah|red/i.test(text)
+      ? { ok: true, note: `Tersambung dan bisa membaca gambar · ${took}` }
+      : { ok: true, note: `Tersambung · ${took}. Jawaban tes gambar: "${text.trim().slice(0, 40)}"` };
+  } catch (error) {
+    const note = failureNote(error);
+    result = { ok: false, note };
+    if (note.startsWith("Permintaan ditolak")) {
+      try {
+        await deps.call(credentials, { instructions: "Kamu sedang dites oleh admin.", prompt: "Balas dengan kata OK.", maxOutputTokens: 4000, timeoutMs: 45_000 });
+        result = { ok: true, note: `Tersambung, tapi model ini tidak bisa membaca gambar · ${seconds(deps.clock() - start)}` };
+      } catch (second) { result = { ok: false, note: failureNote(second) }; }
+    }
+  }
+  await deps.record(provider, result);
+  return result;
+}

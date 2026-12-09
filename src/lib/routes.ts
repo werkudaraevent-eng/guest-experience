@@ -81,7 +81,17 @@ export const superAdminPath = {
   vouchers: "/admin/super/voucher",
   /** Halaman utama (26 Nov 2026): which look the front page (journey.werkudara.group) shows. */
   home: "/admin/super/beranda",
+  /** Asisten AI (9 Des 2026): the AI providers' keys, models and effort, for the assistant the tasks call. */
+  ai: "/admin/super/asisten-ai",
 };
+/** Asisten AI: GET the providers (never a key), PUT one provider's change or { order } (super admin only). */
+export const AI_SETTINGS_API = "/api/admin/ai";
+/** Asisten AI: POST { provider } runs a small test with the saved key, model and effort. */
+export const AI_TEST_API = "/api/admin/ai/test";
+/** Asisten AI: GET ?provider= lists the models the saved key can use. */
+export const AI_MODELS_API = "/api/admin/ai/models";
+/** Uji baca foto: POST { action: "sample", count, filter } or { action: "run", id, provider?, effort? } (super admin only, writes nothing). */
+export const AI_PROOF_TEST_API = "/api/admin/ai/uji-bukti";
 /** The front page's look: GET, or PUT { style } (super admin). */
 export const HOME_STYLE_API = "/api/admin/home-style";
 /** Main WAM in Journey (20 Nov 2026): GET whether it shows, PUT { shown } (super admin only; hidden by default). */
