@@ -21,6 +21,7 @@ import { feedbackIsOpen, rsvpIsOpen } from "./form-utils";
 import { AgendaList, EmergencyCard } from "./ProgramAgenda";
 import { useGuestPage } from "./use-guest-page";
 import { VisitRoute } from "./VisitRoute";
+import { HostNote, VisitPass } from "./VisitPass";
 import { VisitRsvpDone, VisitRsvpForm } from "./VisitRsvp";
 import guest from "./guest.module.css";
 import styles from "./visit.module.css";
@@ -210,8 +211,8 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
           <h1 id="event-title" className={styles.title} ref={headingRef} tabIndex={-1} data-preview-field="greeting">{greeting}</h1>
           <p className={styles.eventName} data-preview-field="title">{event.title}</p>
         </>}
-        <p className={`${styles.lead} ${guest.multiline}`} data-preview-field="subtitle">{event.subtitle || v("home.lead")}</p>
-        <Facts event={event} />
+        {compact ? <HostNote host={compact.host ?? ""} text={event.subtitle || v("home.lead")} /> : <p className={`${styles.lead} ${guest.multiline}`} data-preview-field="subtitle">{event.subtitle || v("home.lead")}</p>}
+        {compact ? <VisitPass event={event} lang={lang} /> : <Facts event={event} />}
         {compact && <div className={styles.factActions}>
           {compact.guide && <a className={styles.factLink} href={compact.guide.href}><Navigation size={18} aria-hidden="true" /> {compact.guide.label}</a>}
           <CalendarButton event={event} now={now} path={compact.calendarPath} label={compact.calendarLabel} />

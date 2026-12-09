@@ -62,6 +62,6 @@ export function guestPageProps(invitation: Invitation) {
     event: eventOfInvitation(invitation),
     // The host knows the guest and their company, so the confirmation asks only what is new (who comes, food, access).
     invitation: { name: invitation.guest, token: invitation.token, short_token: null, rsvp: rsvpOfInvitation(invitation), party_size_max: partyMaxOf(invitation), organization: invitation.company || (invitation.mode === "perusahaan" ? invitation.guest : "") },
-    compact: { calendarPath: hostingGuestCalendar(invitation.token), greeting: `Selamat datang, ${invitation.guest}`, calendarLabel: "Simpan ke kalender", guide: { href: PLACE_GUIDE_PATH, label: "Ke Your Visit" } },
+    compact: { calendarPath: hostingGuestCalendar(invitation.token), greeting: `Selamat datang, ${invitation.guest}`, host: invitation.host, calendarLabel: "Simpan ke kalender", guide: { href: PLACE_GUIDE_PATH, label: "Ke Your Visit" } },
   };
 }

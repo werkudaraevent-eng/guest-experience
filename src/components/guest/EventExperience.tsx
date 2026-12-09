@@ -119,6 +119,7 @@ export type ExperienceProps = {
   compact?: {
     calendarPath: string; /** The calendar button's words, shorter than the shared line so it stays on one row. */ calendarLabel?: string;
     /** The greeting over the visit's name, in place of the shared "Halo, name". */ greeting?: string;
+    /** The host's name: the welcome line gets their monogram. */ host?: string;
     /** One link on Home to the guide to the office (Your Visit), in place of the Cara datang screen. */ guide?: { href: string; label: string };
   };
 };

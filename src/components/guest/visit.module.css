@@ -17,7 +17,9 @@
  */
 .visit[data-theme="tamu"] { --font-body: 'Source Sans 3', system-ui, sans-serif; --font-label: var(--font-body); font-family: var(--font-body); }
 /* Over the cover photo the greeting leads (serif, large, a brass line under it) and the visit's name follows, small. */
-.visit[data-theme="tamu"] .cover { height: clamp(14rem, 36svh, 19rem); }
+.visit[data-theme="tamu"] .cover { height: clamp(17rem, 46svh, 25rem); }
+/* The invitation rises over the foot of the photograph like a card laid on it. */
+.visit[data-theme="tamu"] .main[data-split] .body { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: var(--space-6); border-radius: 28px 28px 0 0; background: var(--color-background); }
 .visit[data-theme="tamu"] .coverText { gap: var(--space-3); }
 .visit[data-theme="tamu"] .coverKicker { font-family: var(--font-heading); font-size: clamp(1.75rem, 8vw, 2.25rem); font-weight: 600; line-height: 1.08; letter-spacing: 0; text-transform: none; opacity: 1; text-wrap: balance; }
 .visit[data-theme="tamu"] .coverKicker::after { content: ""; display: block; width: 2.5rem; height: 2px; margin-top: var(--space-3); background: #d4b676; }
@@ -195,11 +197,24 @@
   .visit[data-theme="tamu"] .main[data-split] .coverText { right: var(--space-7); bottom: var(--space-7); left: var(--space-7); }
   .visit[data-theme="tamu"] .main[data-split] .coverKicker { font-size: clamp(2.25rem, 3.4vw, 3.25rem); }
   .visit[data-theme="tamu"] .main[data-split] .coverTitle { font-size: var(--text-lg); }
-  .visit[data-theme="tamu"] .main[data-split] .body { align-content: center; width: 100%; max-width: 32rem; min-height: 100svh; padding: var(--space-7) var(--space-6); justify-self: center; }
+  .visit[data-theme="tamu"] .main[data-split] .body { margin-top: 0; border-radius: 0; align-content: center; gap: var(--space-5); width: 100%; max-width: 34rem; min-height: 100svh; padding: var(--space-7) var(--space-6); justify-self: center; }
   .visit[data-theme="tamu"] .main[data-split] .confirm[data-cta] { position: static; margin: 0; padding: 0; background: none; }
 }
 /* Tablets: the same phone column, a little wider, with the photograph taller. */
 @media (min-width: 40rem) and (max-width: 55.99rem) {
   .visit[data-theme="tamu"] .main[data-split] { max-width: 40rem; }
   .visit[data-theme="tamu"] .main[data-split] .cover { height: clamp(18rem, 40svh, 26rem); }
+}
+
+/* Once on load, never on scroll: the photograph settles, then the greeting and the card rise in turn. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tamuSettle { from { transform: scale(1.07); } to { transform: scale(1); } }
+  @keyframes tamuRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .visit[data-theme="tamu"] .cover > img { animation: tamuSettle 1.8s cubic-bezier(.2, .7, .2, 1) both; }
+  .visit[data-theme="tamu"] .coverText { animation: tamuRise .8s .15s cubic-bezier(.2, .7, .2, 1) both; }
+  .visit[data-theme="tamu"] .main[data-split] .body > * { animation: tamuRise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .visit[data-theme="tamu"] .main[data-split] .body > :nth-child(1) { animation-delay: .3s; }
+  .visit[data-theme="tamu"] .main[data-split] .body > :nth-child(2) { animation-delay: .4s; }
+  .visit[data-theme="tamu"] .main[data-split] .body > :nth-child(3) { animation-delay: .5s; }
+  .visit[data-theme="tamu"] .main[data-split] .body > :nth-child(4) { animation-delay: .6s; }
 }

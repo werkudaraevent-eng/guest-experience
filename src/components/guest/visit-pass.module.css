@@ -1,0 +1,25 @@
+/* The host's welcome and the visit as a pass (VisitPass.tsx). Colours and fonts come from the page's theme. */
+.host { display: flex; align-items: center; gap: var(--space-3); }
+.monogram { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-family: var(--font-heading); font-size: 1.125rem; font-weight: 600; }
+.hostText { margin: 0; color: var(--color-text); font-size: var(--text-base); line-height: 1.4; }
+
+.pass { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); }
+.day { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 6.5rem; padding: var(--space-4) var(--space-4); border-right: 1px dashed var(--color-border); text-align: center; }
+.weekday { color: var(--color-caption); font-size: var(--text-sm); font-weight: 600; }
+.number { color: var(--color-heading); font-family: var(--font-body); font-size: 3rem; font-weight: 600; font-variant-numeric: lining-nums; letter-spacing: -.03em; line-height: 1; }
+.month { color: var(--color-caption); font-size: var(--text-sm); }
+/* The fold: a half circle bitten out of the card at each end of the dashed line. */
+.day::before, .day::after { content: ""; position: absolute; right: -8px; width: 16px; height: 16px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-background); }
+.day::before { top: -8px; clip-path: inset(50% 0 0 0); }
+.day::after { bottom: -8px; clip-path: inset(0 0 50% 0); }
+.details { display: grid; align-content: center; gap: var(--space-3); padding: var(--space-4); }
+.details p { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; font-size: 1.0625rem; line-height: 1.35; }
+.details svg { flex-shrink: 0; margin-top: 2px; color: #8a6a2f; }
+.details small { display: block; margin-top: 2px; color: var(--color-caption); font-size: var(--text-sm); line-height: 1.4; }
+/* Very narrow phones: the day sits above the details instead of beside them. */
+@media (max-width: 21rem) {
+  .pass { grid-template-columns: minmax(0, 1fr); }
+  .day { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: var(--space-2); min-width: 0; border-right: 0; border-bottom: 1px dashed var(--color-border); text-align: left; }
+  .day::before, .day::after { display: none; }
+  .number { font-size: 2.25rem; }
+}
