@@ -39,3 +39,27 @@
 .card[data-theme="casual"][data-layout="tengah"] .eyebrow { font-size: calc(96 * var(--p)); }
 .card[data-theme="casual"][data-layout="tengah"] .sub { margin-bottom: calc(10 * var(--p)); }
 .card[data-theme="casual"][data-layout="tengah"] .message { font-size: calc(25 * var(--p) * var(--ms)); }
+
+/* Birthday: the person stands in the silhouette's place */
+.person { position: absolute; left: calc(var(--x) * var(--p)); top: calc(var(--y) * var(--p)); width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); }
+.person img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 22%; }
+/* A photo of a person with a background takes the silhouette's shape; a cut-out person stands as they are, feet down. */
+.person[data-photo] img { -webkit-mask: url("/tv/kartu/siluet.png") center / 100% 100% no-repeat; mask: url("/tv/kartu/siluet.png") center / 100% 100% no-repeat; }
+.person[data-photo][data-cut] img { -webkit-mask: none; mask: none; object-fit: contain; object-position: 50% 100%; }
+.card[data-bl] { --ink: #111; --blue: #1b3fa0; --soft: #464646; }
+.bName, .bDate, .bWish { position: absolute; left: calc(var(--x) * var(--p)); top: calc(var(--y) * var(--p)); width: calc(var(--w) * var(--p)); }
+.bName[data-align="right"], .bDate[data-align="right"], .bWish[data-align="right"] { text-align: right; }
+.bName[data-align="center"], .bDate[data-align="center"], .bWish[data-align="center"] { text-align: center; }
+.bName h1 { margin: 0; font: 700 calc(90 * var(--p) * var(--ts)) / 1.02 "Crimson Pro", serif; color: var(--ink); text-wrap: balance; overflow-wrap: break-word; }
+.script { margin: calc(-6 * var(--p)) 0 0; font: 400 calc(104 * var(--p)) / 1.1 "Pinyon Script", cursive; color: var(--blue); }
+.bDate { margin: 0; display: flex; align-items: baseline; gap: calc(14 * var(--p)); font-family: "Crimson Pro", serif; color: var(--ink); }
+.bDate strong { font-weight: 700; font-size: calc(112 * var(--p)); line-height: 1; color: var(--ink); }
+.bDate span { font-weight: 400; font-size: calc(42 * var(--p)); letter-spacing: .14em; }
+.bDate[data-align="right"] { flex-direction: column; align-items: flex-end; gap: 0; }
+.bDate[data-align="right"] span { margin-top: calc(-8 * var(--p)); }
+.card[data-bl="simetris"] .bDate strong { font-size: calc(96 * var(--p)); color: var(--blue); }
+.card[data-bl="editorial"] .bDate { flex-direction: column; align-items: flex-start; gap: calc(6 * var(--p)); }
+.card[data-bl="editorial"] .bDate strong { font-size: calc(250 * var(--p)); line-height: .82; color: var(--blue); }
+.card[data-bl="editorial"] .bDate span { font-size: calc(46 * var(--p)); letter-spacing: .34em; }
+.bWish h2 { margin: 0 0 calc(10 * var(--p)); font: italic 700 calc(36 * var(--p)) / 1.25 "Crimson Pro", serif; color: var(--ink); }
+.bWish p { margin: 0; font: italic 400 calc(30 * var(--p) * var(--ms)) / 1.45 "Crimson Pro", serif; color: var(--soft); }

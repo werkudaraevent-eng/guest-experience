@@ -236,61 +236,62 @@ describe("the waiting screen and videos", () => {
 describe("the birthday greeting", () => {
   const birthday = { name: "Contoh Satu Dua", call: "Pak Contoh", day: "20", month: "SEP", wish: "Wishing you a year ahead filled with meaningful moments, new opportunities, and continued growth. May it be a year of happiness, fulfillment, and many wonderful things to come.", photo: "", cut: false };
 
-  it("writes the name, the date, the greeting, the wish and the foot", () => {
+  it("writes the name, the date, the greeting and the wish, on the template's own art", () => {
     const { container } = render(<BirthdaySlide birthday={birthday} />);
     expect(screen.getByRole("heading", { level: 1, name: "Contoh Satu Dua" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Happy Birthday Pak Contoh" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Happy Birthday, Pak Contoh" })).toBeTruthy();
     expect(container.textContent).toContain("20SEP");
     expect(container.textContent).toContain("Wishing you a year ahead");
-    // The card's own picture carries the mark, "Birthday", the frame, the flowers and the foot.
-    expect([...container.querySelectorAll("img")].map(image => image.getAttribute("src"))).toEqual(["/wam/tv-bday-card.webp"]);
+    const art = [...container.querySelectorAll("img")].map(image => image.getAttribute("src") ?? "");
+    expect(art.filter(src => src.startsWith("/tv/kartu/ultah-")).length).toBe(2);
     keep("ultah", container);
   });
 
-  it("never cuts a long name or a long wish: the name is broken into lines and set smaller, the wish is set smaller", () => {
-    const name = "Raden Mas Kusumawardhani Prasetyaningrum Wibisono Hadiningrat Surakarta Yogyakarta Mangkunegaran";
-    const wish = Array.from({ length: 12 }, (_, index) => `Semoga tahun ke-${index + 1} membawa kesehatan, rezeki, dan kebahagiaan yang tidak ada habisnya bagi seluruh keluarga.`).join(" ").slice(0, 600);
+  it("gives a person the same layout every time, and the three layouts all get used", () => {
+    const layoutOf = (name: string) => { const { container, unmount } = render(<BirthdaySlide birthday={{ ...birthday, name }} />); const layout = container.querySelector("[data-bl]")?.getAttribute("data-bl"); unmount(); return layout; };
+    expect(layoutOf("Contoh Satu Dua")).toBe(layoutOf("Contoh Satu Dua"));
+    expect(new Set(["Ayu", "Budi", "Citra", "Dewi", "Eko", "Fajar", "Gita", "Hana"].map(layoutOf)).size).toBe(3);
+  });
+
+  it("never cuts a long name or a long wish: both are set smaller", () => {
+    const name = "Raden Mas Kusumawardhani Prasetyaningrum Wibisono Hadiningrat Surakarta Yogyakarta";
+    const wish = Array.from({ length: 12 }, (_, index) => `Semoga tahun ke-${index + 1} membawa kesehatan, rezeki, dan kebahagiaan.`).join(" ");
     const { container } = render(<BirthdaySlide birthday={{ ...birthday, name, wish }} />);
-    const heading = screen.getByRole("heading", { level: 1, name });
-    expect(heading.getAttribute("data-size")).not.toBe("besar");
-    expect(heading.querySelectorAll("span").length).toBeGreaterThan(1);
+    expect(screen.getByRole("heading", { level: 1, name }).textContent).toBe(name);
     expect(container.textContent).toContain(wish);
-    expect(Number((container.querySelector("h2")!.parentElement as HTMLElement).style.getPropertyValue("--wish"))).toBeLessThan(2.1);
+    expect(Number((container.querySelector("[data-bl]>div") as HTMLElement).style.getPropertyValue("--ts"))).toBeLessThan(1);
+    expect(Number((container.querySelector("[data-bl]>div") as HTMLElement).style.getPropertyValue("--ms"))).toBeLessThan(1);
     keep("ultah-panjang", container);
   });
 
-  it("sets the usual name and wish as before: the name large, the wish at its largest", () => {
-    const { container } = render(<BirthdaySlide birthday={birthday} />);
-    expect(screen.getByRole("heading", { level: 1 }).getAttribute("data-size")).toBe("besar");
-    expect((container.querySelector("h2")!.parentElement as HTMLElement).style.getPropertyValue("--wish")).toBe("2.1");
-  });
-
-  it("fits the card whole on any screen, upright and never stretched: on a screen standing up its width is the screen's", () => {
-    const sheet = readFileSync("src/components/tv/tv.module.css", "utf8");
-    const rule = sheet.split("}").find(one => /\.bdayCard \{/.test(one))!;
-    expect(rule).toMatch(/width: min\(100vw, 100vh \* 1131 \/ 1600\)/);
-    expect(rule).toMatch(/aspect-ratio: 1131 \/ 1600/);
-    // A height of its own would stretch the picture when the screen is narrower than the card.
-    expect(rule).not.toMatch(/(^|[; ])height:/);
-  });
-
-  it("has no rule in the stylesheet that cuts the name or the wish", () => {
-    const sheet = readFileSync("src/components/tv/tv.module.css", "utf8");
-    for (const rule of sheet.split("}").filter(one => /\.bday(Name|Wish|Line)/.test(one))) {
+  it("has no rule in the card's stylesheet that cuts the name or the wish", () => {
+    const sheet = readFileSync("src/components/hosting/card.module.css", "utf8");
+    for (const rule of sheet.split("}").filter(one => /\.(bName|bWish|title|message)/.test(one))) {
       expect(rule).not.toMatch(/line-clamp|text-overflow|overflow:\s*hidden/);
     }
   });
 
-  it("shows the photo in the frame, and leaves the date out when there is none", () => {
+  it("keeps the card 16:9 and centred on any screen", () => {
+    const sheet = readFileSync("src/components/tv/tv.module.css", "utf8");
+    const rule = sheet.split("}").find(one => /\.bdayHost \{/.test(one))!;
+    expect(rule).toMatch(/width: min\(100cqw, 100cqh \* 16 \/ 9\)/);
+    expect(rule).toMatch(/aspect-ratio: 16 \/ 9/);
+  });
+
+  it("shows the photo where the silhouette was, and leaves the date out when there is none", () => {
     const { container } = render(<BirthdaySlide birthday={{ ...birthday, day: "", month: "", photo: "/foto.webp" }} />);
-    expect([...container.querySelectorAll("img")].map(image => image.getAttribute("src"))).toEqual(["/wam/tv-bday-card.webp", "/foto.webp"]);
+    expect([...container.querySelectorAll("img")].map(image => image.getAttribute("src"))).toContain("/foto.webp");
+    expect(container.querySelector("[data-photo] img")?.getAttribute("src")).toBe("/foto.webp");
     expect(container.textContent).not.toContain("SEP");
   });
 
-  it("stands a cut-out person in front of the frame, behind the card's flowers", () => {
+  it("draws the silhouette when there is no photo yet, and marks a cut-out person", () => {
+    const empty = render(<BirthdaySlide birthday={birthday} />);
+    expect(empty.container.querySelector("[data-photo]")).toBeNull();
+    expect(empty.container.querySelector("img[src='/tv/kartu/siluet.png']")).not.toBeNull();
+    empty.unmount();
     const { container } = render(<BirthdaySlide birthday={{ ...birthday, photo: "uji/orang.webp", cut: true }} />);
-    // The card, the person, then the card's flowers over the person.
-    expect([...container.querySelectorAll("img")].map(image => image.getAttribute("src"))).toEqual(["/wam/tv-bday-card.webp", "uji/orang.webp", "/wam/tv-bday-flowers.webp"]);
+    expect(container.querySelector("[data-cut]")).not.toBeNull();
     keep("ultah-potong", container);
   });
 });

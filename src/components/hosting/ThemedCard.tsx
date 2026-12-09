@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { CARD_SLOTS, cardText, messageScale, titleScale, type CardCopy, type CardLayout, type CardTheme, type Slot, type TvPhoto } from "@/lib/hosting/card";
+import { BIRTHDAY_SLOTS, BIRTHDAY_TEXT, birthdayLayout, birthdayNameScale, birthdayWishScale, CARD_SLOTS, cardText, messageScale, titleScale, type BirthdayLayout, type CardCopy, type CardLayout, type CardTheme, type Slot, type TvPhoto } from "@/lib/hosting/card";
 import "@fontsource/crimson-pro/latin-400.css";
 import "@fontsource/crimson-pro/latin-400-italic.css";
 import "@fontsource/crimson-pro/latin-700.css";
@@ -62,6 +62,44 @@ export function ThemedCard({ theme, layout, copy, photos = [], label }: { theme:
           ? <p className={css.sub}>{copy.sub}{copy.date && <> · <time>{copy.date}</time></>}</p>
           : <><p className={css.sub}>{copy.sub}</p>{copy.date && <p className={css.date}><time>{copy.date}</time></p>}</>}
         {copy.message && <p className={css.message}>{copy.message}</p>}
+      </div>
+      <p className={css.footer} data-align={text.footer.align} style={at({ x: text.footer.x, y: text.footer.y, w: 0, h: 0 })}><b>Werkudara</b> Group | werkudara.com</p>
+    </div>
+  </section>;
+}
+
+/**
+ * The birthday card: the person's photo stands exactly where the templates draw the silhouette
+ * (a cut-out person fills it from the top, any other photo is cropped to it around its focal point),
+ * with the name, the day, "Birthday" in script, the greeting and the wish around it. Each person
+ * always gets the same one of three layouts. Fills its parent, which must be 16:9.
+ */
+export function BirthdayCard({ name, call, day, month, wish, photo, cut, layout = birthdayLayout(name) }: { name: string; call: string; day: string; month: string; wish: string; photo: string; cut: boolean; layout?: BirthdayLayout }) {
+  const text = BIRTHDAY_TEXT[layout];
+  const box = BIRTHDAY_SLOTS[layout];
+  const art = `/tv/kartu/ultah-${layout}`;
+  const sizes = { "--ts": birthdayNameScale(name), "--ms": birthdayWishScale(wish) } as CSSProperties;
+  const align = (value: string) => value as "left" | "right" | "center";
+  return <section className={css.card} data-theme="casual" data-bl={layout} aria-label={`Ucapan ulang tahun untuk ${name}`}>
+    <div className={css.canvas} style={sizes}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={css.layer} src={`${art}-bawah.svg`} alt="" aria-hidden />
+      <div className={css.person} data-cut={cut || undefined} data-photo={photo ? "" : undefined} style={at(box)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo || "/tv/kartu/siluet.png"} alt="" referrerPolicy="no-referrer" />
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={css.layer} src={`${art}-atas.svg`} alt="" aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={css.logo} src="/tv/kartu/pegasus-biru.svg" alt="" aria-hidden style={{ "--x": text.logo.x, "--y": text.logo.y, "--h": text.logo.h } as CSSProperties} />
+      <div className={css.bName} data-align={align(text.name.align)} style={at({ ...text.name, h: 0 })}>
+        <h1>{name}</h1>
+        <p className={css.script} aria-hidden>Birthday</p>
+      </div>
+      {day && <p className={css.bDate} data-align={align(text.date.align)} style={at({ ...text.date, h: 0 })}><strong>{day}</strong><span>{month}</span></p>}
+      <div className={css.bWish} data-align={align(text.wish.align)} style={at({ ...text.wish, h: 0 })}>
+        <h2>Happy Birthday, {call}</h2>
+        <p>{wish}</p>
       </div>
       <p className={css.footer} data-align={text.footer.align} style={at({ x: text.footer.x, y: text.footer.y, w: 0, h: 0 })}><b>Werkudara</b> Group | werkudara.com</p>
     </div>

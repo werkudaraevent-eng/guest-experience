@@ -182,7 +182,7 @@ describe("Admin TV → Tayangan", () => {
     fireEvent.change(screen.getByLabelText("Nama lengkap"), { target: { value: "Contoh Empat" } });
     fireEvent.change(screen.getByLabelText("Nama panggilan"), { target: { value: "Bu Contoh" } });
     expect(addBirthday.disabled).toBe(false);
-    expect(pick().querySelector("svg[viewBox='0 0 160 90']")?.textContent).toContain("Happy Birthday Bu Contoh");
+    expect(pick().querySelector("svg[viewBox='0 0 160 90']")?.textContent).toContain("Happy Birthday, Bu Contoh");
     back();
 
     choose(/^Video/);

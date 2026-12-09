@@ -400,33 +400,6 @@
 /* A video asked to play with sound that this TV's browser keeps silent: how to turn the sound on, small, in a corner. */
 .soundHint { position: absolute; bottom: calc(3 * var(--u)); left: calc(3 * var(--u)); z-index: 2; max-width: 60%; margin: 0; padding: calc(1 * var(--u)) calc(1.8 * var(--u)); border-radius: calc(1.2 * var(--u)); background: rgb(0 0 0 / .72); color: #fff; font-size: calc(2 * var(--u)); font-weight: 600; line-height: 1.3; }
 
-/*
- * A birthday greeting (BirthdaySlide): the team's card itself, 1131 × 1600, whole and upright in
- * the middle of any screen on the card's paper colour. What is written on it is placed and sized
- * by the card's own measures (per cent of its width and height; type in cqh, the card's height),
- * taken from a finished card: the name's block ends at 23.3 % down, the frame's panel is
- * 26.3–73.7 % across and 35.3–72.2 % down, the wish starts at 81.4 %.
- */
-.bday { display: grid; place-items: center; background: #f0f0f0; color: #0d0d0f; }
-/* Whole on any screen: as wide as the screen's height allows, or the screen's width on one standing up (its height follows the card's own shape, so the picture is never stretched and the type, in the card's height, keeps the card's measures). */
-.bdayCard { position: relative; container-type: size; width: min(100vw, 100vh * 1131 / 1600); aspect-ratio: 1131 / 1600; overflow: hidden; }
-.bdayArt { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-/* The name grows upward from its last line, so one line or two both end just above "Birthday". */
-/* The name is never cut: its lines are set by tv-birthday.ts (the size says how many fit) and a word too long for its line is broken, not clipped. It grows upward from the card's "Birthday" script: the last line's baseline stands at the same height (22.7 % of the card) in every size, so a smaller name does not sink into the script. */
-.bdayName { position: absolute; left: 21%; bottom: 75.9%; width: 44%; margin: 0; padding-bottom: calc(1.4cqh - .055em); font-family: 'Playfair Display', Georgia, serif; font-size: 6cqh; font-weight: 800; line-height: .94; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.bdayName[data-size="sedang"] { font-size: 4.9cqh; }
-.bdayName[data-size="kecil"] { font-size: 3.9cqh; }
-.bdayName[data-size="mini"] { font-size: 3cqh; }
-.bdayName[data-size="micro"] { font-size: 2.4cqh; }
-.bdayLine { display: block; }
-.bdayDate { position: absolute; left: 66%; top: 12.6%; display: grid; justify-items: center; width: 17%; margin: 0; line-height: 1; }
-.bdayDate strong { font-family: 'Playfair Display', Georgia, serif; font-size: 6cqh; font-weight: 800; }
-.bdayDate span { margin-top: 1cqh; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.8cqh; font-weight: 700; letter-spacing: .01em; }
-/* The person alone: feet on the panel's lower edge (72.2 % down), the head above the frame's top (29.9 %). */
-.bdayPerson { position: absolute; left: 50%; bottom: 27.8%; height: 47%; max-width: 62%; object-fit: contain; object-position: center bottom; transform: translateX(-50%); }
-/* Any other photo: inside the panel. */
-.bdayPhoto { position: absolute; left: 26.3%; top: 35.3%; width: 47.4%; height: 36.9%; object-fit: cover; object-position: center top; }
-/* The wish's size (--wish, in hundredths of the card's height) is picked by tv-birthday.ts so all of it stands between the line and the card's foot; nothing is cut. */
-.bdayWish { --wish: 2.1; position: absolute; left: 21.5%; top: 81.4%; display: grid; gap: .4cqh; width: 57%; text-align: center; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; }
-.bdayWish h2 { margin: 0; font-size: calc(var(--wish) * .929cqh); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.bdayWish p { margin: 0; font-size: calc(var(--wish) * 1cqh); font-weight: 600; line-height: 1.22; white-space: pre-line; overflow-wrap: anywhere; }
+/* The birthday card (hosting/ThemedCard.tsx): 16:9, centred on its paper on any screen. */
+.bdayStage { display: grid; place-items: center; container-type: size; background: #e6e6e1; }
+.bdayHost { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; overflow: hidden; }

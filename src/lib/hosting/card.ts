@@ -49,11 +49,30 @@ export const photoCount = (layout: CardLayout) => CARD_SLOTS.casual[layout].leng
 
 export type BirthdayLayout = "klasik" | "simetris" | "editorial";
 export const BIRTHDAY_LAYOUTS: readonly BirthdayLayout[] = ["klasik", "simetris", "editorial"];
+/** Where the person stands: the silhouette's own box in each template (640 x 820 picture, /tv/kartu/siluet.png). The photo takes its shape. */
 export const BIRTHDAY_SLOTS: Record<BirthdayLayout, Slot> = {
-  klasik: slot(150, 150, 680, 760),
-  simetris: slot(640, 160, 640, 720),
-  editorial: slot(1190, 130, 640, 800),
+  klasik: slot(193, 150, 593, 760),
+  simetris: slot(679, 160, 562, 720),
+  editorial: slot(1198, 130, 624, 800),
 };
+
+type Box = { x: number; y: number; w: number; align: "left" | "right" | "center" };
+/** Where the birthday card's parts sit, per layout. */
+export const BIRTHDAY_TEXT: Record<BirthdayLayout, { logo: { x: number; y: number; h: number }; name: Box; date: Box; wish: Box; footer: { x: number; y: number; align: "left" | "center" } }> = {
+  klasik: { logo: { x: 960, y: 90, h: 110 }, name: { x: 960, y: 250, w: 690, align: "left" }, date: { x: 1660, y: 252, w: 130, align: "right" }, wish: { x: 960, y: 560, w: 800, align: "left" }, footer: { x: 960, y: 1000, align: "left" } },
+  simetris: { logo: { x: 918, y: 70, h: 100 }, name: { x: 100, y: 330, w: 500, align: "right" }, date: { x: 1330, y: 330, w: 500, align: "left" }, wish: { x: 1330, y: 480, w: 480, align: "left" }, footer: { x: 960, y: 1010, align: "center" } },
+  editorial: { logo: { x: 150, y: 90, h: 100 }, name: { x: 520, y: 250, w: 640, align: "left" }, date: { x: 130, y: 240, w: 360, align: "left" }, wish: { x: 520, y: 600, w: 640, align: "left" }, footer: { x: 130, y: 1000, align: "left" } },
+};
+/** Each person always gets the same one of the three layouts, so a card does not change between its showings, and the TV does not repeat one look all day. */
+export function birthdayLayout(name: string): BirthdayLayout {
+  let sum = 0;
+  for (const letter of name.trim().toLowerCase()) sum += letter.charCodeAt(0);
+  return BIRTHDAY_LAYOUTS[sum % BIRTHDAY_LAYOUTS.length];
+}
+export const BIRTHDAY_NAME_SCALES = [1, 0.85, 0.7, 0.56] as const;
+export const BIRTHDAY_WISH_SCALES = [1, 0.84, 0.7, 0.58] as const;
+export const birthdayNameScale = (name: string) => name.length <= 16 ? BIRTHDAY_NAME_SCALES[0] : name.length <= 30 ? BIRTHDAY_NAME_SCALES[1] : name.length <= 46 ? BIRTHDAY_NAME_SCALES[2] : BIRTHDAY_NAME_SCALES[3];
+export const birthdayWishScale = (wish: string) => wish.length <= 170 ? BIRTHDAY_WISH_SCALES[0] : wish.length <= 270 ? BIRTHDAY_WISH_SCALES[1] : wish.length <= 420 ? BIRTHDAY_WISH_SCALES[2] : BIRTHDAY_WISH_SCALES[3];
 
 /** Where a card's words sit: the column they run in, and which way they line up. */
 export type CardText = { x: number; y: number; w: number; align: "left" | "center"; ink: "light" | "dark"; logo: { x: number; y: number; h: number }; footer: { x: number; y: number; align: "left" | "center" } };
@@ -81,5 +100,7 @@ export function cardCopy(kind: CardKind, p: { name: string; message: string; dat
 export type TvCard = { theme: CardTheme; layout: CardLayout; photos: TvPhoto[] };
 
 /** Name and message are set smaller as they get longer, never cut: the factor of the base size. */
-export const titleScale = (name: string) => name.length <= 30 ? 1 : name.length <= 44 ? 0.8 : 0.62;
-export const messageScale = (message: string) => message.length <= 120 ? 1 : message.length <= 175 ? 0.88 : 0.76;
+export const TITLE_SCALES = [1, 0.8, 0.62] as const;
+export const MESSAGE_SCALES = [1, 0.88, 0.76] as const;
+export const titleScale = (name: string) => name.length <= 30 ? TITLE_SCALES[0] : name.length <= 44 ? TITLE_SCALES[1] : TITLE_SCALES[2];
+export const messageScale = (message: string) => message.length <= 120 ? MESSAGE_SCALES[0] : message.length <= 175 ? MESSAGE_SCALES[1] : MESSAGE_SCALES[2];
