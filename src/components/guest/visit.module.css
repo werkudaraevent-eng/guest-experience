@@ -17,7 +17,7 @@
  */
 .visit[data-theme="tamu"] { --font-body: 'Source Sans 3', system-ui, sans-serif; --font-label: var(--font-body); font-family: var(--font-body); }
 /* Over the cover photo the greeting leads (serif, large, a brass line under it) and the visit's name follows, small. */
-.visit[data-theme="tamu"] .cover { height: clamp(17rem, 46svh, 25rem); }
+.visit[data-theme="tamu"] .cover { height: clamp(15rem, 40svh, 24rem); }
 /* The invitation rises over the foot of the photograph like a card laid on it. */
 .visit[data-theme="tamu"] .main[data-split] .body { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: var(--space-6); border-radius: 28px 28px 0 0; background: var(--color-background); }
 .visit[data-theme="tamu"] .coverText { gap: var(--space-3); }

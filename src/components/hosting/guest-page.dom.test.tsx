@@ -22,7 +22,8 @@ it("greets the guest by name on one screen: facts, map link, calendar and confir
   expect(screen.queryByText("Jelajahi")).toBeNull();
   expect(screen.getByRole("link", { name: "Ke Your Visit" }).getAttribute("href")).toBe("/your-visit");
   expect(screen.getByText(/Jl\. Bhinneka/)).toBeTruthy();
-  expect(screen.getByText("Dita Contoh dan tim Werkudara menantikan kedatangan Anda.")).toBeTruthy();
+  expect(screen.getByText("Kami menantikan kedatangan Anda.")).toBeTruthy();
+  expect(screen.getByText("Dita Contoh dan tim Werkudara")).toBeTruthy();
   expect(screen.getByText("10")).toBeTruthy(); // the day, set large on the pass
   expect(screen.getByRole("button", { name: "Simpan ke kalender" })).toBeTruthy();
   expect(screen.getByRole("link", { name: /Konfirmasi/ })).toBeTruthy();

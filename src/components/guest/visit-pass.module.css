@@ -1,7 +1,8 @@
-/* The host's welcome and the visit as a pass (VisitPass.tsx). Colours and fonts come from the page's theme. */
-.host { display: flex; align-items: center; gap: var(--space-3); }
-.monogram { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-family: var(--font-heading); font-size: 1.125rem; font-weight: 600; }
-.hostText { margin: 0; color: var(--color-text); font-size: var(--text-base); line-height: 1.4; }
+/* The host's welcome note and the visit as a pass (VisitPass.tsx). Colours and fonts come from the page's theme. */
+.note { margin: 0; padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid #b08d4f; }
+.noteText { margin: 0; color: var(--color-heading); font-family: var(--font-heading); font-size: 1.375rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.noteSign { margin-top: var(--space-2); color: var(--color-caption); font-size: var(--text-sm); }
+.noteSign::before { content: "— "; }
 
 .pass { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); }
 .day { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 6.5rem; padding: var(--space-4) var(--space-4); border-right: 1px dashed var(--color-border); text-align: center; }

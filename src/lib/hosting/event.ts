@@ -26,7 +26,7 @@ export function eventOfInvitation(invitation: Invitation): EventRecord {
   return {
     ...seed,
     id: `hosting-${invitation.guestId}`, slug: hostingEventSlug, status: "published", event_kind: "kunjungan", invitation_mode: "personal",
-    title: invitation.title, subtitle: invitation.host ? `${invitation.host} dan tim Werkudara menantikan kedatangan Anda.` : "Tim Werkudara menantikan kedatangan Anda.", organizer: "Werkudara", greeting: "", introduction: "", closing: "",
+    title: invitation.title, subtitle: "Kami menantikan kedatangan Anda.", organizer: "Werkudara", greeting: "", introduction: "", closing: "",
     starts_at: starts, ends_at: ends, timezone: "Asia/Jakarta",
     venue_name: invitation.place, address: OFFICE.address, location_url: OFFICE.url, location_embed_url: "", location_display: "manual", arrival_notes: "",
     theme: { key: "tamu", corners: "soft" },

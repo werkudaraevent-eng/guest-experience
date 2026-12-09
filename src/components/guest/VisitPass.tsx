@@ -8,19 +8,16 @@ import { useWording } from "./language";
 import styles from "./visit-pass.module.css";
 
 /*
- * The compact visit's two personal pieces (Hosting's guest page, 9 Dec 2026): the host who welcomes the
- * guest, and the visit as a pass: the day set large on the left, the time and the place on the right,
+ * The compact visit's two personal pieces (Hosting's guest page, 9 Dec 2026): the host's welcome note, and the visit as a pass: the day set large on the left, the time and the place on the right,
  * a dashed fold between them. Pure markup, no motion of its own.
  */
 
-const initials = (name: string) => name.replace(/^(bapak|ibu|bpk\.?|bu|pak|mr\.?|mrs\.?|ms\.?)\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]!.toUpperCase()).join("");
-
-/** A round monogram of the host and the welcome in their name. */
+/** The welcome as a short note signed by the host: a serif line beside a thin brass rule, then who wrote it. */
 export function HostNote({ host, text }: { host: string; text: string }) {
-  return <div className={styles.host}>
-    <span className={styles.monogram} aria-hidden="true">{initials(host) || "W"}</span>
-    <p className={styles.hostText}>{text}</p>
-  </div>;
+  return <figure className={styles.note}>
+    <blockquote className={styles.noteText}>{text}</blockquote>
+    <figcaption className={styles.noteSign}>{host ? `${host} dan tim Werkudara` : "Tim Werkudara"}</figcaption>
+  </figure>;
 }
 
 export function VisitPass({ event, lang }: { event: EventRecord; lang: Lang }) {
