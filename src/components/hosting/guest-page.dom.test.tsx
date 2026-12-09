@@ -20,10 +20,9 @@ it("greets the guest by name on one screen: facts, map link, calendar and confir
   expect(screen.queryByText(/Nyepi/)).toBeNull();
   expect(screen.queryByRole("navigation", { name: "Navigasi kunjungan" })).toBeNull();
   expect(screen.queryByText("Jelajahi")).toBeNull();
-  const maps = screen.getByRole("link", { name: /Buka Google Maps/ });
-  expect(maps.getAttribute("href")).toContain("maps.app.goo.gl");
+  expect(screen.getByRole("link", { name: "Ke Your Visit" }).getAttribute("href")).toBe("/your-visit");
   expect(screen.getByText(/Jl\. Bhinneka/)).toBeTruthy();
-  expect(screen.getByRole("button", { name: /kalender/i })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Simpan ke kalender" })).toBeTruthy();
   expect(screen.getByRole("link", { name: /Konfirmasi/ })).toBeTruthy();
 });
 
@@ -39,7 +38,7 @@ it("keeps the calendar file and the map one tap away after the guest has answere
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
   window.location.hash = "#konfirmasi";
   render(page({ ...invitation, answer: { attendance: "yes", organization: "", partySize: 1, companions: [], dietary: [], allergy: "", other: "", access: [], accessOther: "", at: "2026-12-08T03:00:00Z" } }));
-  expect(screen.getByRole("link", { name: /Buka Google Maps/ }).getAttribute("href")).toContain("maps.app.goo.gl");
+  expect(screen.getByRole("link", { name: /Ke Your Visit/ }).getAttribute("href")).toBe("/your-visit");
   fireEvent.click(screen.getByRole("button", { name: /kalender/i }));
   expect(screen.getAllByRole("link").find(link => link.hasAttribute("download"))?.getAttribute("href")).toContain("/api/events/hosting/i/");
 });

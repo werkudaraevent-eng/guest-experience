@@ -196,10 +196,10 @@ export function VisitRsvpForm({ event, invitation, saved, disabled, needs, party
 }
 
 /** After sending (screen 4): what was confirmed, and what to do next. */
-export function VisitRsvpDone({ event, rsvp, personal, editable, now, v, onEdit, hasRoute, calendarPath, mapsHref }: {
+export function VisitRsvpDone({ event, rsvp, personal, editable, now, v, onEdit, hasRoute, calendarPath, calendarLabel, guide }: {
   event: EventRecord; rsvp: RsvpRecord; personal: boolean; editable: boolean; now: number | null; v: Words; onEdit: () => void; hasRoute: boolean;
   /** A compact one-screen visit: its own calendar file, and the map link in place of the "Cara datang" screen. */
-  calendarPath?: string; mapsHref?: string;
+  calendarPath?: string; calendarLabel?: string; guide?: { href: string; label: string };
 }) {
   const { t, date } = useWording();
   const yes = rsvp.attendance === "yes";
@@ -220,8 +220,8 @@ export function VisitRsvpDone({ event, rsvp, personal, editable, now, v, onEdit,
     </ul>}
     {editable && <button type="button" className={styles.linkButton} onClick={onEdit}><Pencil size={15} aria-hidden="true" /> {v(personal ? "done.edit" : "done.other")}</button>}
     {yes && <div className={styles.formActions}>
-      <CalendarButton event={event} now={now} path={calendarPath} />
-      {mapsHref && <ButtonLink variant="secondary" href={mapsHref} target="_blank" rel="noopener noreferrer"><MapPin size={17} aria-hidden="true" /> {v("route.maps")}<span className="sr-only">{t("common.newTab")}</span></ButtonLink>}
+      <CalendarButton event={event} now={now} path={calendarPath} label={calendarLabel} />
+      {guide && <ButtonLink variant="secondary" href={guide.href}><MapPin size={17} aria-hidden="true" /> {guide.label}</ButtonLink>}
       {hasRoute && <ButtonLink variant="secondary" href="#cara-datang" data-visit-nav><MapPin size={17} aria-hidden="true" /> {v("home.route")}</ButtonLink>}
     </div>}
   </div>;

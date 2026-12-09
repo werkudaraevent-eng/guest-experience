@@ -116,7 +116,11 @@ export type ExperienceProps = {
   /** False inside the editor's phone frame, where the "this is a preview" banner would only take space. */
   previewNotice?: boolean;
   /** One screen for a short visit (Hosting): the address, map link and calendar sit on Home, with no tiles. `calendarPath` is the guest's own .ics address. */
-  compact?: { calendarPath: string; /** The greeting over the visit's name, in place of the shared "Halo, name". */ greeting?: string };
+  compact?: {
+    calendarPath: string; /** The calendar button's words, shorter than the shared line so it stays on one row. */ calendarLabel?: string;
+    /** The greeting over the visit's name, in place of the shared "Halo, name". */ greeting?: string;
+    /** One link on Home to the guide to the office (Your Visit), in place of the Cara datang screen. */ guide?: { href: string; label: string };
+  };
 };
 
 /** Holds the guest's language; everything below reads its words and the event's texts in it. */

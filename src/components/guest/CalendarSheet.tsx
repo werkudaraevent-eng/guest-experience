@@ -15,7 +15,7 @@ import { calendarPath } from "@/lib/routes";
  * "Add to calendar": the guest picks a reminder (and, on a day of a multi-day trip, today only)
  * and the phone opens the .ics file. The file links to the general page, never a personal link.
  */
-export function CalendarButton({ event, now, path }: { event: EventRecord; now: number | null; /** A calendar address of its own, for a page whose event is not stored. */ path?: string }) {
+export function CalendarButton({ event, now, path, label }: { event: EventRecord; now: number | null; /** A calendar address of its own, for a page whose event is not stored. */ path?: string; label?: string }) {
   const { t } = useWording();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<CalendarScope>("all");
@@ -28,7 +28,7 @@ export function CalendarButton({ event, now, path }: { event: EventRecord; now: 
   const query = { ...(chosen === "today" ? { cakupan: "hari-ini" } : {}), ingat: String(remind) };
   const href = path ? `${path}?${new URLSearchParams(query)}` : calendarPath(event, query);
   return <>
-    <button type="button" className={styles.calendarButton} onClick={() => setOpen(true)}><CalendarPlus size={18} aria-hidden="true" /> {t("calendar.add")}</button>
+    <button type="button" className={styles.calendarButton} onClick={() => setOpen(true)}><CalendarPlus size={18} aria-hidden="true" /> {label ?? t("calendar.add")}</button>
     {open && <GuestSheet title={t("calendar.title")} onClose={() => setOpen(false)} footer={<ButtonLink href={href} download onClick={() => setOpen(false)}>{t("calendar.title")}</ButtonLink>}>
       <div className={styles.sheetStack}>
         <p>{t("calendar.sub")}</p>

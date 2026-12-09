@@ -176,7 +176,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
   };
   const confirmScreen = () => {
     const notice = blocked();
-    if (saved && !editing) return <VisitRsvpDone event={event} rsvp={saved} personal={!!invitation} editable={!notice} now={now} v={v} hasRoute={has("location")} calendarPath={compact?.calendarPath} mapsHref={compact ? event.location_url || undefined : undefined}
+    if (saved && !editing) return <VisitRsvpDone event={event} rsvp={saved} personal={!!invitation} editable={!notice} now={now} v={v} hasRoute={has("location")} calendarPath={compact?.calendarPath} guide={compact?.guide} calendarLabel={compact?.calendarLabel}
       onEdit={() => { if (invitation) setEditing(true); else { setSaved(null); setFormKey(n => n + 1); } heading.current?.focus(); }} />;
     if (notice) return notice;
     return <VisitRsvpForm key={formKey} event={event} invitation={invitation} saved={invitation ? saved : null} disabled={preview || !rsvpOpen} needs={rsvpNeeds} partyMax={partyMax} v={v} onSaved={onSaved} />;
@@ -213,8 +213,8 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
         <p className={`${styles.lead} ${guest.multiline}`} data-preview-field="subtitle">{event.subtitle || v("home.lead")}</p>
         <Facts event={event} />
         {compact && <div className={styles.factActions}>
-          {event.location_url && <a className={styles.factLink} href={event.location_url} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true" /> {v("route.maps")}<span className="sr-only">{t("common.newTab")}</span></a>}
-          <CalendarButton event={event} now={now} path={compact.calendarPath} />
+          {compact.guide && <a className={styles.factLink} href={compact.guide.href}><Navigation size={18} aria-hidden="true" /> {compact.guide.label}</a>}
+          <CalendarButton event={event} now={now} path={compact.calendarPath} label={compact.calendarLabel} />
         </div>}
       </>}
       {/* While the guest still has to confirm, the button stays at the foot of the first screen until it is reached. */}
@@ -278,7 +278,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
 
   // The form has no tab bar (board 11, 3a/3b): its send button is the way on.
   const formShown = screen === "konfirmasi" && !(saved && !editing);
-  return shell(<main id="event-content" tabIndex={-1} className={styles.main}>{screens[screen]()}</main>, !formShown);
+  return shell(<main id="event-content" tabIndex={-1} className={styles.main} data-split={compact && screen === "beranda" && phase !== "day" ? "" : undefined}>{screens[screen]()}</main>, !formShown);
 }
 
 /** The opening photo, with the logo in its top-left corner and the language switch opposite. */

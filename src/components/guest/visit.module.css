@@ -64,10 +64,10 @@
 .facts dd { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; font-weight: 600; }
 .visit[data-theme="werkudara"] .facts dd { font-weight: 400; font-size: 1.0625rem; }
 .facts dd svg { flex-shrink: 0; margin-top: 2px; color: var(--color-primary); }
-.factActions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: calc(var(--space-2) * -1); }
-.factActions > button, .factActions > a { flex: 1 1 0; min-width: 8.5rem; justify-content: center; margin-top: 0; padding-inline: var(--space-3); font-size: var(--text-sm); line-height: 1.25; text-align: center; }
-.factLink { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-4); border: 1px solid var(--color-primary); border-radius: var(--button-radius); color: var(--color-primary); font-weight: 600; text-decoration: none; }
-.factLink:hover { background: var(--color-soft); }
+/* The two quiet actions under the facts of a compact visit: one grid, one look, one line each; they stack only on the narrowest phones. */
+.factActions { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-2); margin-top: calc(var(--space-2) * -1); }
+.factActions > button, .factActions > a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin: 0; padding: var(--space-2) 10px; border: 1px solid var(--color-primary); border-radius: var(--button-radius); background: transparent; color: var(--color-primary); font: inherit; font-size: .875rem; white-space: nowrap; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; }
+.factActions > button:hover, .factActions > a:hover { background: var(--color-soft); }
 .factAddress { display: block; color: var(--color-muted); font-size: var(--text-sm); font-weight: 400; }
 
 .confirm { display: grid; gap: var(--space-3); }
@@ -184,3 +184,22 @@
 .tabs a { display: grid; justify-items: center; gap: 2px; min-height: 48px; padding: 4px 2px; border-radius: 999px; color: var(--color-muted); font-size: .6875rem; font-weight: 600; text-decoration: none; text-align: center; }
 .tabs a[aria-current="page"] { background: var(--color-soft); color: var(--color-primary); }
 @media print { .tabs { display: none; } }
+
+/*
+ * Wide screens: the compact visit becomes two halves, the office photograph filling the left and the
+ * invitation centred on the right, so a laptop shows a composed page rather than a phone column.
+ */
+@media (min-width: 56rem) {
+  .visit[data-theme="tamu"] .main[data-split] { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); max-width: none; min-height: 100svh; padding-bottom: 0; }
+  .visit[data-theme="tamu"] .main[data-split] .cover { position: sticky; top: 0; align-self: start; height: 100svh; }
+  .visit[data-theme="tamu"] .main[data-split] .coverText { right: var(--space-7); bottom: var(--space-7); left: var(--space-7); }
+  .visit[data-theme="tamu"] .main[data-split] .coverKicker { font-size: clamp(2.25rem, 3.4vw, 3.25rem); }
+  .visit[data-theme="tamu"] .main[data-split] .coverTitle { font-size: var(--text-lg); }
+  .visit[data-theme="tamu"] .main[data-split] .body { align-content: center; width: 100%; max-width: 32rem; min-height: 100svh; padding: var(--space-7) var(--space-6); justify-self: center; }
+  .visit[data-theme="tamu"] .main[data-split] .confirm[data-cta] { position: static; margin: 0; padding: 0; background: none; }
+}
+/* Tablets: the same phone column, a little wider, with the photograph taller. */
+@media (min-width: 40rem) and (max-width: 55.99rem) {
+  .visit[data-theme="tamu"] .main[data-split] { max-width: 40rem; }
+  .visit[data-theme="tamu"] .main[data-split] .cover { height: clamp(18rem, 40svh, 26rem); }
+}
