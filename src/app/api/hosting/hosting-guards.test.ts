@@ -18,6 +18,7 @@ vi.mock("@/lib/server/hosting/visits", () => ({
   createVisit: async (...args: unknown[]) => { state.calls.push(["create", ...args]); return { id: "v1" }; },
   patchVisit: async (...args: unknown[]) => { state.calls.push(["patch", ...args]); return { id: "v1" }; },
   visitForBeo: async (...args: unknown[]) => { state.calls.push(["beo", ...args]); return (await import("@/lib/hosting/visit")).sampleVisits()[0]; },
+  discardUnusedPhotos: async (...args: unknown[]) => { state.calls.push(["discard", ...args]); return 2; },
   assertCanChange: async (...args: unknown[]) => { state.calls.push(["can-change", ...args]); if (state.refuse) throw new (await import("@/lib/server/config")).ServiceError(403, "Hanya pembuat kunjungan dan tim HR/GA yang bisa mengubahnya."); },
   saveOptions: async (...args: unknown[]) => { state.calls.push(["settings", ...args]); return { gaGroup: "", relations: [], venues: [] }; },
 }));
@@ -143,4 +144,21 @@ it("shows a stored TV photo to any TV by its own address, and answers 404 for an
   expect(found.headers.get("cache-control")).toContain("immutable");
   expect([...new Uint8Array(await found.arrayBuffer())]).toEqual([1, 2, 3]);
   expect((await call(ID, "lain.webp")).status).toBe(404);
+});
+
+it("removes photos a person did not keep, only for someone who may change the visit, and says which", async () => {
+  const { DELETE } = await import("./visits/[id]/foto/route");
+  const call = (id: string, body: unknown, origin = SITE) => DELETE(new Request(`${SITE}/api/hosting/visits/${id}/foto`, { method: "DELETE", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(body) }), { params: Promise.resolve({ id }) });
+  const srcs = [`/api/tv/foto-tamu/${ID}/11111111-1111-4111-8111-111111111111.webp`];
+  state.member = null;
+  expect((await call(ID, { srcs })).status).toBe(401);
+  state.member = dita;
+  expect((await call(ID, { srcs }, "https://evil.test")).status).toBe(403);
+  expect((await call("v1", { srcs })).status).toBe(422);
+  expect((await call(ID, { srcs: [] })).status).toBe(422);
+  expect((await call(ID, { srcs: Array.from({ length: 13 }, () => "/a") })).status).toBe(422);
+  const done = await call(ID, { srcs });
+  expect(done.status).toBe(200);
+  expect((await json(done) as unknown as { data: { removed: number } }).data.removed).toBe(2);
+  expect(state.calls.at(-1)).toEqual(["discard", expect.objectContaining({ id: "e1" }), ID, srcs]);
 });

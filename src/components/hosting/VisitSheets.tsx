@@ -13,6 +13,7 @@ import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGue
 import { copyText } from "@/lib/hosting/download";
 import { CardPhotos } from "./CardPhotos";
 import { fitPhoto } from "@/lib/hosting/photo-fit";
+import { photoAddressesOf } from "@/lib/hosting/photo-store";
 import { errorText } from "@/components/pra-wam/api";
 import type { PhotoUpload } from "./sync";
 import { CARD_LAYOUT_WORD, CARD_LAYOUTS, TV_THEMES, TV_THEME_HINT, TV_THEME_WORD, type CardLayout, type TvTheme } from "@/lib/hosting/card";
@@ -296,7 +297,11 @@ export function GaSheet({ visit, gaGroup, onSent, onClose, onSay }: { visit: Vis
  * left empty is made automatically from the visit; the preview is the TV's own slide, live.
  */
 /** `canPhoto`: the picture can be chosen here (the prototype keeps it in memory; the real app needs its own place for pictures, so it leaves it out for now). */
-export function TvSheet({ visit, canPhoto = true, upload, onSave, onClose }: { visit: Visit; canPhoto?: boolean; upload?: PhotoUpload; onSave(tv: Partial<TvSetting>): void; onClose(): void }) {
+export function TvSheet({ visit, canPhoto = true, upload: send, onDiscard, onSave, onClose }: { visit: Visit; canPhoto?: boolean; upload?: PhotoUpload; /** Photos chosen here and not kept (the real app removes them from the server). */ onDiscard?(srcs: string[]): void; onSave(tv: Partial<TvSetting>): void; onClose(): void }) {
+  // Every photo kept on the server while this sheet is open: what the saved screen does not use is given back when the sheet ends.
+  const uploaded = useRef<string[]>([]);
+  const upload: PhotoUpload | undefined = send && (async blob => { const kept = await send(blob); uploaded.current.push(kept.src); return kept; });
+  const discard = (keep: readonly string[]) => { const gone = uploaded.current.filter(src => !keep.includes(src)); uploaded.current = []; if (gone.length) onDiscard?.(gone); };
   const [screen, setScreen] = useState<TvScreen>("sambutan");
   const [own, setOwn] = useState<Partial<TvSetting>>(visit.tv ?? {});
   const [photoError, setPhotoError] = useState("");
@@ -330,7 +335,7 @@ export function TvSheet({ visit, canPhoto = true, upload, onSave, onClose }: { v
     reader.onload = () => set({ photo: String(reader.result) });
     reader.readAsDataURL(file);
   };
-  return <Sheet title="Layar TV" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave(clean())}>Simpan</Bar>}>
+  return <Sheet title="Layar TV" lead={{ kind: "cancel", onClick: () => { discard([]); onClose(); } }} action={<Bar onClick={() => { const tv = clean(); discard(photoAddressesOf(tv)); onSave(tv); }}>Simpan</Bar>}>
     <Segmented<TvScreen> label="Layar" value={screen} onChange={setScreen} options={(Object.keys(TV_SCREEN_WORD) as TvScreen[]).map(value => ({ value, label: TV_SCREEN_WORD[value] }))} />
     <TvSlideFrame visit={visit} screen={screen} tv={live} />
     {screen === "terima-kasih" && <>

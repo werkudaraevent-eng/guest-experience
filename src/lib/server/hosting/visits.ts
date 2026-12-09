@@ -9,7 +9,7 @@ import { canSee, forViewer, toVisit, type GuestRow, type LogRow, type VisitRow }
 import type { Viewer } from "./access";
 import { hostingError } from "./store";
 import { forgetPhotos } from "./photos";
-import { photoAddressesOf, removedPhotoKeys } from "@/lib/hosting/photo-store";
+import { isGuestPhotoAddress, keyOfAddress, photoAddressesOf, removedPhotoKeys } from "@/lib/hosting/photo-store";
 
 /*
  * Hosting's visits (8 Dec 2026): read, make and change, for the person who asks. Everyone signed in
@@ -115,6 +115,19 @@ export async function assertCanChange(viewer: Viewer, id: string): Promise<void>
   if (!canSee(viewer, row.owner_id)) throw new ServiceError(403, NOT_YOURS);
 }
 
+/**
+ * Removes photos a person chose and then did not keep, by their addresses. Only this visit's own photos, and never one the
+ * screen still uses: what is saved decides, whatever the browser says. Answers how many were removed.
+ */
+export async function discardUnusedPhotos(viewer: Viewer, id: string, srcs: readonly string[]): Promise<number> {
+  const row = await rowOf(id);
+  if (!canSee(viewer, row.owner_id)) throw new ServiceError(403, NOT_YOURS);
+  const used = new Set(photoAddressesOf(row.tv));
+  const keys = removedPhotoKeys(srcs.filter(src => !used.has(src)), [], id);
+  await forgetPhotos(keys);
+  return keys.length;
+}
+
 /** One change to a visit, by its owner or HR/GA. Returns the visit as the person now reads it. */
 export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitInput): Promise<Visit> {
   const row = await rowOf(id);
@@ -131,6 +144,8 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       await log(id, viewer.id, "Detail kunjungan dilengkapi"); break;
     case "tv":
     {
+      // A TV photo kept here must be this visit's own: another visit's photo is not for this screen to point at.
+      if (photoAddressesOf(patch.tv).some(address => isGuestPhotoAddress(address) && !keyOfAddress(address, id))) throw new ServiceError(422, "Foto itu bukan milik kunjungan ini. Pilih fotonya lagi.", { photos: ["Foto bukan milik kunjungan ini."] });
       const next = { ...(row.tv ?? {}), ...patch.tv };
       await setColumns(id, { tv: next });
       // A photo the screen no longer uses is removed from storage (the change is already kept: a left-over file only costs space).
@@ -144,6 +159,8 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       if (!row.ga_sent) { await setColumns(id, { ga_sent: true }); await log(id, viewer.id, "Tim GA diberi tahu"); } break;
     case "cancel":
       await setColumns(id, { status: "batal" });
+      // A cancelled visit is never on the TV again: its photos are not kept.
+      await forgetPhotos(removedPhotoKeys(photoAddressesOf(row.tv), [], id));
       await log(id, viewer.id, "Kunjungan dibatalkan"); break;
     case "guest-sent": {
       const guest = await guestOf(id, patch.guestId);

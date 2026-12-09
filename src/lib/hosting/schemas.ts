@@ -59,6 +59,10 @@ export const patchVisitSchema = z.discriminatedUnion("kind", [
 export type PatchVisitInput = z.infer<typeof patchVisitSchema>;
 
 const list = (what: string) => z.array(text(60, what).min(1, `${what} tidak boleh kosong.`), `${what} harus berupa daftar.`).max(20, `${what} paling banyak 20.`);
+/** The photos a person chose in a sheet and then did not keep (the sheet was closed, or the photo was replaced): to be removed if nothing uses them. */
+export const discardPhotosSchema = z.object({ srcs: z.array(z.string().max(500)).min(1, "Tidak ada foto.").max(12, "Terlalu banyak foto sekaligus.") });
+export type DiscardPhotosInput = z.infer<typeof discardPhotosSchema>;
+
 export const settingsSchema = z.object({
   gaGroup: z.string().trim().max(200, "Link grup terlalu panjang.").refine(value => value === "" || /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,}$/.test(value), "Pakai link undangan grup WhatsApp (https://chat.whatsapp.com/...)."),
   relations: list("Hubungan"), venues: list("Ruang"),

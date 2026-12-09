@@ -14,6 +14,9 @@ export const guestPhotoAddress = (visitId: string, name: string) => `${PREFIX}${
 /** The place in storage of a photo of this visit; null for a name that is not one of ours. */
 export const guestPhotoKey = (visitId: string, name: string): string | null => (VISIT_ID.test(visitId) && GUEST_PHOTO_NAME.test(name) ? `hosting/${visitId}/${name}` : null);
 
+/** Whether an address is one of the stored TV photos (of any visit). */
+export const isGuestPhotoAddress = (address: string): boolean => address.startsWith(PREFIX);
+
 /** The storage place an address stands for, only when it is a photo of this very visit. */
 export function keyOfAddress(address: string, visitId: string): string | null {
   if (!address.startsWith(PREFIX)) return null;

@@ -177,7 +177,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
         commit(sheetVisit.id, visit => logged({ ...visit, ...next }, "Acara diubah"), { kind: "event", ...next }); setSheet(null); say("Acara disimpan.");
       }} />}
     {sheet?.kind === "ga" && sheetVisit && <GaSheet visit={sheetVisit} gaGroup={options.gaGroup} onClose={() => setSheet(null)} onSay={say} onSent={() => { if (!sheetVisit.gaSent) commit(sheetVisit.id, visit => logged({ ...visit, gaSent: true }, "Tim GA diberi tahu"), { kind: "ga" }); }} />}
-    {sheet?.kind === "tv" && sheetVisit && <TvSheet visit={sheetVisit} canPhoto upload={sync ? blob => sync.uploadPhoto(sheetVisit.id, blob) : undefined} onClose={() => setSheet(null)}
+    {sheet?.kind === "tv" && sheetVisit && <TvSheet visit={sheetVisit} canPhoto upload={sync ? blob => sync.uploadPhoto(sheetVisit.id, blob) : undefined} onDiscard={sync ? srcs => void sync.discardPhotos(sheetVisit.id, srcs) : undefined} onClose={() => setSheet(null)}
       onSave={tv => { commit(sheetVisit.id, visit => logged({ ...visit, tv }, "Layar TV diubah"), { kind: "tv", tv: { design: tv.design, name: tv.name ?? "", note: tv.note ?? "", thanks: tv.thanks ?? "", photo: tv.photo ?? "", thanksOn: tv.thanksOn, thanksMin: tv.thanksMin, theme: tv.theme, layout: tv.layout, photos: tv.photos } }); setSheet(null); say("Layar TV disimpan."); }} />}
     {sheet?.kind === "daftar" && sheetVisit && <GuestsSheet visit={sheetVisit} canEdit={sheetVisit.owner === me && !isDone(sheetVisit, today)} onSent={markSent}
       onMore={guestId => setPickGuest({ visitId: sheetVisit.id, guestId })} onAdd={() => setSheet({ kind: "tamu", id: sheetVisit.id })} onClose={() => setSheet(null)} />}

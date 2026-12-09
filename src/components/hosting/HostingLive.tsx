@@ -37,6 +37,9 @@ export const hostingSync: HostingSync = {
     const { data } = await praWamRequest<{ src: string; soft: boolean }>(hostingApi.photo(visitId), { method: "POST", body });
     return { src: data.src, soft: data.soft };
   },
+  discardPhotos: async (visitId, srcs) => {
+    try { await praWamRequest<unknown>(hostingApi.photo(visitId), { method: "DELETE", json: { srcs } }); } catch { /* a left-over file only costs space */ }
+  },
   signOut: async () => {
     try { await praWamRequest<unknown>(praWamApi.logout, { method: "POST" }); } finally { window.location.assign(hostingPath.login()); }
   },

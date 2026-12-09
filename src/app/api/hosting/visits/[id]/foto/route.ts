@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { viewerOf } from "@/lib/server/hosting/access";
 import { storeVisitPhoto, VISIT_PHOTO_MAX_BYTES } from "@/lib/server/hosting/photos";
-import { assertCanChange } from "@/lib/server/hosting/visits";
+import { assertCanChange, discardUnusedPhotos } from "@/lib/server/hosting/visits";
+import { discardPhotosSchema } from "@/lib/hosting/schemas";
 import { ServiceError } from "@/lib/server/config";
-import { checkOrigin, enforceRateLimit, handle, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
 
 export const dynamic = "force-dynamic";
@@ -28,5 +29,17 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!(file instanceof File)) throw new ServiceError(422, "Periksa kembali isian formulir.", { file: ["Pilih satu berkas foto."] });
     if (file.size > VISIT_PHOTO_MAX_BYTES) throw new ServiceError(413, TOO_BIG);
     return success(await storeVisitPhoto(id, new Uint8Array(await file.arrayBuffer())), "Foto tersimpan.");
+  });
+}
+
+/** DELETE {srcs}: photos the person chose and did not keep; only this visit's own, and none that the screen uses (the saved visit decides). */
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  return handle(async () => {
+    const member = await requireApiMember();
+    checkOrigin(request);
+    await enforceRateLimit(request, "hosting-foto", 60);
+    const id = validate(idSchema, (await context.params).id);
+    const { srcs } = validate(discardPhotosSchema, await readJson(request, 8_000));
+    return success({ removed: await discardUnusedPhotos(await viewerOf(member), id, srcs) }, "Foto dibersihkan.");
   });
 }

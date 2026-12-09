@@ -14,7 +14,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const server = (patch: Partial<HostingSync> = {}): HostingSync => ({
   create: vi.fn(async () => { throw new Error("unused"); }), change: vi.fn(async (id: string) => sampleVisits().find(visit => visit.id === id)!),
-  uploadPhoto: vi.fn(async () => ({ src: "/api/tv/foto-tamu/x/y.webp", soft: false })), saveOptions: vi.fn(async options => options), signOut: vi.fn(async () => {}), ...patch,
+  discardPhotos: vi.fn(async () => {}), uploadPhoto: vi.fn(async () => ({ src: "/api/tv/foto-tamu/x/y.webp", soft: false })), saveOptions: vi.fn(async options => options), signOut: vi.fn(async () => {}), ...patch,
 });
 const live = (sync: HostingSync, manager = false) => renderIn("id", <HostingApp sync={sync} manager={manager} />);
 const openFirst = () => fireEvent.click(screen.getByRole("button", { name: /^Kunjungan berikutnya: Kunjungan PT Maju Bersama/ }));

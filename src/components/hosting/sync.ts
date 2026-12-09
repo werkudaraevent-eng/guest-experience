@@ -13,6 +13,8 @@ export type PhotoUpload = (blob: Blob) => Promise<{ src: string; soft: boolean }
 export type HostingSync = {
   /** A photo for the lobby TV of a visit, kept on the server. */
   uploadPhoto(visitId: string, blob: Blob): Promise<{ src: string; soft: boolean }>;
+  /** Photos chosen and not kept: the server removes the ones nothing uses. Never fails the person's own work. */
+  discardPhotos(visitId: string, srcs: string[]): Promise<void>;
   create(draft: Draft): Promise<Visit>;
   /** One change; the answer is the visit as the server now has it (a cancelled one is just gone from the list). */
   change(id: string, patch: PatchVisitInput): Promise<Visit>;
