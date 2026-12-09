@@ -12,6 +12,7 @@ import {
 import { AI_MODELS_API, AI_SETTINGS_API, AI_TEST_API } from "@/lib/routes";
 import base from "./home-style.module.css";
 import css from "./ai-settings.module.css";
+import { ProofTest } from "./ProofTest";
 
 type Draft = { model: string; effort: AiEffort; baseUrl: string; label: string };
 const draftOf = (view: AiProviderView): Draft => ({ model: view.model, effort: view.effort, baseUrl: view.baseUrl, label: view.label });
@@ -72,6 +73,7 @@ export function AiSettings({ initial }: { initial: AiSettingsView }) {
           onMove={by => void move(index, by)} onSettings={next => { setSettings(next); setMessage(""); setError(""); }} />
       </li>)}
     </ol>
+    {settings.migrated && <ProofTest providers={settings.providers.filter(isUsable)} />}
   </div>;
 }
 

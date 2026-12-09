@@ -23,6 +23,8 @@ export type AssistantRequest = {
   maxOutputTokens?: number;
   /** For each provider tried. */
   timeoutMs?: number;
+  /** Only this provider, no fallback (the admin's test compares providers). */
+  only?: AiProviderId;
 };
 export type AssistantAttempt = { provider: AiProviderId; model: string; ok: boolean; ms: number; note: string };
 export type AssistantResult =
@@ -56,7 +58,7 @@ const realDeps: Deps = { providers: () => usableProviders(), call: callModel, cl
 
 export async function askAssistant(request: AssistantRequest, deps: Deps = realDeps): Promise<AssistantResult> {
   const attempts: AssistantAttempt[] = [];
-  const providers = await deps.providers().catch(() => [] as AiCredentials[]);
+  const providers = (await deps.providers().catch(() => [] as AiCredentials[])).filter(item => !request.only || item.provider === request.only);
   for (const credentials of providers) {
     const start = deps.clock();
     try {

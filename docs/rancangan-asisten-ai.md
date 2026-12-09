@@ -121,3 +121,14 @@ Kunci penyedia AI untuk asisten yang membaca foto dan tugas lain.
   - validasi alamat API
   - jawaban GET tidak pernah memuat kunci
 - **DOM:** simpan kunci lalu yang tampil hanya hint; tes; ganti urutan; hapus kunci dengan konfirmasi.
+
+## Tugas pertama: baca bukti WLM, dan uji bacanya (9 Des 2026)
+
+- `src/lib/ai/bukti.ts` berisi prompt sistem, bentuk jawaban JSON (nilai, yakin, kutipan per kolom), pembacaan angka Indonesia, dan pemeriksaan aturan. Aturannya: tanggal di masa program dan tidak di masa depan, batas angka, dan kode kegiatan harus ada di katalog.
+- `src/lib/server/ai/tugas/baca-bukti.ts` mengecilkan foto (maks. 3, 1600 px, JPEG) lalu membacanya. Bila jawaban bukan JSON, ada nilai yang ditolak aturan, atau ada nilai yang ragu, foto dibaca sekali lagi dengan effort Teliti di penyedia yang sama. Tidak ada yang disimpan.
+- Super admin → Asisten AI → **Uji baca foto bukti WLM** mengambil acak 10/20/30 aktivitas yang sudah diperiksa dan disetujui, yang punya foto sendiri dan bukan poin tetap.
+  - Alat ini membaca aktivitas satu per satu, dengan penyedia dan effort yang bisa dipilih.
+  - Hasilnya dibandingkan dengan yang tercatat. Toleransinya: kalori ±2 atau 2%, durasi ±1 menit, langkah ±10 atau 0,5%.
+  - Bila dicentang, pembaca lama (Tesseract) juga dijalankan di peramban sebagai pembanding.
+  - Yang ditampilkan: persen cocok per kolom, plus yang meleset beserta fotonya. Tanpa nama karyawan, dan tidak ada data yang diubah.
+- Isi otomatis di Catat menunggu hasil uji yang cukup baik.
