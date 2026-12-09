@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { errorText, praWamRequest, PraWamApiError } from "@/components/pra-wam/api";
 import { type HostingOptions } from "@/lib/hosting/fields";
+import type { HostingProfile } from "@/lib/hosting/profile";
 import { parsePeople, type Draft, type Visit } from "@/lib/hosting/visit";
 import { hostingApi, hostingPath, praWamApi } from "@/lib/routes";
 import type { Theme } from "@/lib/hr/theme";
@@ -18,7 +19,7 @@ import css from "./hosting.module.css";
  * set up yet says so plainly.
  */
 
-type State = { me: { name: string; position: string; manager: boolean }; visits: Visit[]; options: HostingOptions };
+type State = { me: HostingProfile & { manager: boolean }; visits: Visit[]; options: HostingOptions };
 /** What the form made, as the server takes it (numbers as numbers, nothing blank). */
 export function createBody(draft: Draft) {
   return {
@@ -72,5 +73,5 @@ export function HostingLive({ today, theme }: { today: string; theme?: Theme }) 
         <span /><span /><span />
       </main>}
   </div>;
-  return <HostingApp me={state.me.name} today={today} initialVisits={state.visits} initialPosition={state.me.position} initialOptions={state.options} manager={state.me.manager} sync={hostingSync} theme={theme} />;
+  return <HostingApp me={state.me.name} profile={state.me} today={today} initialVisits={state.visits} initialPosition={state.me.position} initialOptions={state.options} manager={state.me.manager} sync={hostingSync} theme={theme} />;
 }

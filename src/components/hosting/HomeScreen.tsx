@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { BellRing, CalendarDays, ChevronRight, Plus, ReceiptText, Send } from "lucide-react";
 import { Empty, Group, RowButton } from "@/components/hr/ui";
 import app from "@/components/hr/app.module.css";
+import { callName, type HostingProfile } from "@/lib/hosting/profile";
 import { isDone, nextToSend, sayDay, sayTime, stateCounts, visitStatus, type Visit } from "@/lib/hosting/visit";
 import css from "./hosting.module.css";
 
@@ -16,19 +18,25 @@ import css from "./hosting.module.css";
 /** "Dita Contoh" → "DC": the avatar's letters. */
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join("");
 
-/** The avatar button: opens the account. Also drawn big on the account page (`size`). */
-export function Avatar({ name, size = "small", onClick }: { name: string; size?: "small" | "large"; onClick?(): void }) {
-  const letters = initials(name);
-  if (!onClick) return <span className={`${css.avatar} ${size === "large" ? css.avatarLarge : ""}`} aria-hidden>{letters}</span>;
-  return <button type="button" className={css.avatar} aria-label={`Akun ${name}`} onClick={onClick}>{letters}</button>;
+/** The profile photo, or the initials when the account has none (or it does not load). */
+function Face({ name, photo }: { name: string; photo?: string | null }) {
+  const [failed, setFailed] = useState(false);
+  // eslint-disable-next-line @next/next/no-img-element -- a redirect to a signed storage address; next/image would cache it
+  return photo && !failed ? <img src={photo} alt="" decoding="async" onError={() => setFailed(true)} /> : <>{initials(name)}</>;
 }
 
-function HomeHead({ me, today, onAccount, onHistory }: { me: string; today: string; onAccount(): void; onHistory(): void }) {
+/** The avatar button: opens the account. Also drawn big on the account page (`size`). */
+export function Avatar({ name, photo, size = "small", onClick }: { name: string; photo?: string | null; size?: "small" | "large"; onClick?(): void }) {
+  if (!onClick) return <span className={`${css.avatar} ${size === "large" ? css.avatarLarge : ""}`} aria-hidden><Face name={name} photo={photo} /></span>;
+  return <button type="button" className={css.avatar} aria-label={`Akun ${name}`} onClick={onClick}><Face name={name} photo={photo} /></button>;
+}
+
+function HomeHead({ profile, today, onAccount, onHistory }: { profile: HostingProfile; today: string; onAccount(): void; onHistory(): void }) {
   return <header className={css.homeHead}>
-    <Avatar name={me} onClick={onAccount} />
+    <Avatar name={profile.name} photo={profile.photo} onClick={onAccount} />
     <div className={css.homeWho}>
       <p className={css.homeDate}>{sayDay(today)}</p>
-      <h1 className={css.homeHello}>Halo, {me.split(" ")[0]}</h1>
+      <h1 className={css.homeHello}>Halo, {callName(profile)}</h1>
     </div>
     <button type="button" className={css.historyButton} aria-label="Riwayat" onClick={onHistory}><ReceiptText size={20} aria-hidden /></button>
   </header>;
@@ -69,12 +77,12 @@ export function VisitCard({ visit, today, owner, onOpen }: { visit: Visit; today
   </button></li>;
 }
 
-export function HomeScreen({ me, today, mine, everyone, onOpen, onNew, onAccount, onHistory }: {
-  me: string; today: string; mine: Visit[]; everyone: Visit[];
+export function HomeScreen({ me, profile, today, mine, everyone, onOpen, onNew, onAccount, onHistory }: {
+  me: string; profile: HostingProfile; today: string; mine: Visit[]; everyone: Visit[];
   onOpen(id: string): void; onNew(): void; onAccount(): void; onHistory(): void;
 }) {
   return <div className={`${app.screen} ${css.homeScreen}`}>
-    <HomeHead me={me} today={today} onAccount={onAccount} onHistory={onHistory} />
+    <HomeHead profile={profile} today={today} onAccount={onAccount} onHistory={onHistory} />
     <Todo visits={mine} onOpen={onOpen} />
     {everyone.length > 0
       ? <section className={css.vsection} aria-label="Kunjungan yang akan datang">

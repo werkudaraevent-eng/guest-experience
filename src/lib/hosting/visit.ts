@@ -215,7 +215,7 @@ export function visitFromDraft(draft: Draft, owner: string): Visit {
 export const PROTOTYPE_TODAY = "2026-12-08";
 export const PROTOTYPE_ME = "Dita Contoh";
 type SampleVisit = Omit<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "details" | "minisite" | "log"> & Partial<Pick<Visit, "endTime" | "companions" | "firstVisit" | "mealNote" | "gaSent" | "company" | "minisite" | "log">> & { details?: Partial<Details> };
-export const sampleVisits = (): Visit[] => ([
+const madeUpVisits = (): Visit[] => ([
   { id: "v1", title: "Kunjungan PT Maju Bersama", date: "2026-12-10", time: "10:00", place: DEFAULT_PLACE, pic: PROTOTYPE_ME, owner: PROTOTYPE_ME,
     purpose: "Mengenalkan layanan acara perusahaan", meal: "siang", mode: "orang", endTime: "11:30", companions: "Ibu Dita dan tim sales", firstVisit: "ya", mealNote: "lunch bersama karyawan", company: "PT Maju Bersama", minisite: "lengkap",
     details: { relation: "Calon klien", agenda: "Rencana acara akhir tahun untuk 200 karyawan", preferences: "Kopi hitam, tidak makan pedas", venue: "Limasan", logistics: "Setup muat 4 orang dengan TV" },
@@ -255,6 +255,11 @@ export const sampleVisits = (): Visit[] => ([
       { id: "g2", name: "Bapak Rudi Contoh", phone: "0812 0000 0011", state: "hadir" },
     ] },
 ] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", minisite: "panduan" as Minisite, log: [] as LogEntry[], ...visit, details: { ...NO_DETAILS, ...visit.details } }));
+
+/** The made-up visits as one named person's own: the prototype signed in with a real account keeps that name on them. */
+export const sampleVisits = (owner = PROTOTYPE_ME): Visit[] => owner === PROTOTYPE_ME
+  ? madeUpVisits()
+  : JSON.parse(JSON.stringify(madeUpVisits()).replaceAll(PROTOTYPE_ME, JSON.stringify(owner).slice(1, -1))) as Visit[];
 
 /** Where a visit's full detail is read by the GA team (made up in the prototype; the real one is the Hosting app's page for the visit). */
 export const hostingLink = (visit: Visit) => `https://journey.example/hosting/${visit.id}`;

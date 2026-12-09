@@ -11,6 +11,8 @@ import {
 import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type HostingOptions, type SectionId } from "@/lib/hosting/fields";
 import { guestKey, knownGuests } from "@/lib/hosting/directory";
 import { isHostingManager } from "@/lib/hosting/access";
+import { prototypeProfile, type HostingProfile } from "@/lib/hosting/profile";
+import { praWamPath } from "@/lib/routes";
 import { errorText } from "@/components/pra-wam/api";
 import type { PatchVisitInput } from "@/lib/hosting/schemas";
 import { HostingAdmin } from "./HostingAdmin";
@@ -38,14 +40,17 @@ const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20}
  * (for complex events). Same look and parts as WG People. Visits live in memory here (nothing is
  * saved or sent); the real app will keep them in the event. The WhatsApp button is real.
  */
-export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialPosition = PROTOTYPE_JOBS[0], initialOptions = DEFAULT_OPTIONS, manager: managerFromServer, sync, theme: initialTheme = "terang" }: {
+export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialPosition = PROTOTYPE_JOBS[0], initialOptions = DEFAULT_OPTIONS, manager: managerFromServer, sync, profile: profileFromServer, theme: initialTheme = "terang" }: {
   me?: string; today?: string; initialVisits?: Visit[]; initialPosition?: string; initialOptions?: HostingOptions;
+  /** The signed-in account as it is kept (the real app, and the prototype when someone is signed in); else a made-up person. */
+  profile?: HostingProfile;
   /** Terang or Gelap on this device (cookie wg_tema, shared with WG People, read by the server). */
   theme?: Theme;
   /** The real app: whether this person runs Admin (the server decides) and how to reach the server. Without them, the prototype. */
   manager?: boolean; sync?: HostingSync;
 }) {
   const [position, setPosition] = useState(initialPosition);
+  const profile = profileFromServer ?? prototypeProfile(me, position);
   // Admin appears by itself for HR and General Affair (their job in Journey), nobody is added by hand.
   const manager = managerFromServer ?? isHostingManager({ position });
   const [visits, setVisits] = useState<Visit[]>(() => initialVisits ?? sampleVisits());
@@ -142,7 +147,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   let screen;
   if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[page] ?? 0)); }}
     onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} onCancel={() => cancel(open.id)} />;
-  else if (page === "beranda") screen = <HomeScreen me={me} today={today} mine={upcoming} everyone={everyoneUpcoming} onOpen={openVisit}
+  else if (page === "beranda") screen = <HomeScreen me={me} profile={profile} today={today} mine={upcoming} everyone={everyoneUpcoming} onOpen={openVisit}
     onNew={() => setSheet({ kind: "baru", created: null })} onAccount={() => go("akun")} onHistory={() => go("riwayat")} />;
   else if (page === "riwayat") screen = <Detail title="Riwayat" onBack={() => go("beranda")}>
     <div className={css.stack}>
@@ -157,7 +162,17 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   </Detail>;
   else screen = <Detail title="Akun" onBack={() => go("beranda")}>
     <div className={css.stack}>
-      <div className={css.profile}><Avatar name={me} size="large" /><div><p className={css.profileName}>{me}</p><p className={css.small}>{position}</p></div></div>
+      <div className={css.profile}><Avatar name={profile.name} photo={profile.photo} size="large" /><div><p className={css.profileName}>{profile.name}</p><p className={css.small}>{[profile.position, profile.department].filter(Boolean).join(" · ")}</p></div></div>
+      <Group label="Profil">
+        <RowInfo title="Nama lengkap" value={profile.name} />
+        {profile.nickname && <RowInfo title="Nama panggilan" value={profile.nickname} />}
+        {profile.position && <RowInfo title="Jabatan" value={profile.position} />}
+        {profile.department && <RowInfo title="Departemen" value={profile.department} />}
+        <RowInfo title="Peran di Hosting" value={manager ? "Pengelola (HR/GA)" : "Pembuat kunjungan"} />
+      </Group>
+      <Group icons note="Satu akun untuk WAM, Booking, WG People, Coffee, dan Hosting. Data diri diatur HR di Data karyawan.">
+        <RowButton icon={<UserRound size={20} />} title="Profil akun" sub="Ubah foto profil" onClick={() => { if (sync) window.location.assign(praWamPath.account); else say("Prototipe: ini akan membuka profil akun WAM."); }} />
+      </Group>
       {manager && <Group label="HR dan General Affair" icons note="Jabatanmu HR/General Affair, jadi Admin muncul otomatis. Untuk acara yang rumit (jadwal beberapa hari, makan, foto, survei), buka acaranya di Admin Journey.">
         <RowButton icon={<ShieldCheck size={20} />} title="Admin Hosting" sub="Semua kunjungan, unduh BEO, dan pengaturan" onClick={() => go("admin")} />
         <RowButton icon={<Settings2 size={20} />} title="Pengaturan lengkap di Admin Journey" onClick={() => say("Prototipe: ini akan membuka Admin Journey.")} />
@@ -166,7 +181,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
         <h2 className={css.sectionTitle}>Tampilan</h2>
         <Segmented<Theme> label="Tampilan" value={theme} onChange={changeTheme} options={THEMES.map(value => ({ value, label: themeLabels[value] }))} />
       </div>
-      {!sync && <>
+      {!sync && !profileFromServer && <>
         <Segmented<string> label="Coba jabatan (hanya di prototipe)" value={position} onChange={setPosition} options={PROTOTYPE_JOBS.map(job => ({ value: job, label: job }))} />
         <p className={css.small}>Hanya di prototipe. Di aplikasi sebenarnya jabatan diambil dari akun Journey, dan Admin muncul sendiri untuk HR dan General Affair.</p>
       </>}

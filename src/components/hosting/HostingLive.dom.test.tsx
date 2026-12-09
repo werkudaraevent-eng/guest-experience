@@ -18,6 +18,7 @@ const server = (patch: Partial<HostingSync> = {}): HostingSync => ({
 });
 const live = (sync: HostingSync, manager = false) => renderIn("id", <HostingApp sync={sync} manager={manager} />);
 // The visit is in "Perlu dikerjakan" and again in the list; the list card is the last.
+const open_back = () => fireEvent.click(screen.getByRole("button", { name: "Kembali" }));
 const openFirst = () => fireEvent.click(screen.getAllByRole("button", { name: /^Kunjungan PT Maju Bersama/ }).at(-1)!);
 
 it("shows a sent invitation at once and tells the server which guest", async () => {
@@ -55,6 +56,26 @@ it("shows Admin only when the server says this person runs it", () => {
   expect(screen.getByText("Admin Hosting")).toBeTruthy();
 });
 
+it("shows the signed-in account's own profile: the photo, the nickname in the greeting, the position, the department and the role", async () => {
+  const me = { name: "Raka Pratama", nickname: "Raka", photo: "/api/wam/foto/abc", position: "General Affair", department: "Operasi", manager: true };
+  vi.stubGlobal("fetch", vi.fn(async () => json(200, { ok: true, data: { me, visits: sampleVisits("Raka Pratama"), options: DEFAULT_OPTIONS }, message: "" })));
+  renderIn("id", <HostingLive today="2026-12-08" />);
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Halo, Raka" })).toBeTruthy());
+  const avatar = screen.getByRole("button", { name: "Akun Raka Pratama" });
+  expect(avatar.querySelector("img")?.getAttribute("src")).toBe("/api/wam/foto/abc");
+  fireEvent.click(avatar);
+  const profile = within(screen.getByRole("region", { name: "Profil" }));
+  expect(profile.getByText("Raka Pratama")).toBeTruthy();
+  expect(profile.getByText("General Affair")).toBeTruthy();
+  expect(profile.getByText("Operasi")).toBeTruthy();
+  expect(profile.getByText("Pengelola (HR/GA)")).toBeTruthy();
+  // the prototype's job switch is only for the made-up person
+  expect(screen.queryByText(/Coba jabatan/)).toBeNull();
+  // the visits it made are its own
+  open_back();
+  expect(screen.getAllByText(/· Kamu/).length).toBeGreaterThan(0);
+});
+
 it("takes the form's text as the numbers and fields the server wants", () => {
   const body = createBody({ title: "A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "perusahaan", minisite: "lengkap",
     guests: [{ name: "PT A", phone: "0812 0000 0001", contact: "Ibu Rina", people: "6" }, { name: "", phone: "" }], carry: { company: "", firstVisit: "", details: {} } });
@@ -62,7 +83,7 @@ it("takes the form's text as the numbers and fields the server wants", () => {
 });
 
 it("waits for the server with a skeleton, then opens, and says when the database is not set up", async () => {
-  const state = { me: { name: "Dita Contoh", position: "Business Development", manager: false }, visits: sampleVisits(), options: DEFAULT_OPTIONS };
+  const state = { me: { name: "Dita Contoh", nickname: "", photo: null, position: "Business Development", department: "Sales", manager: false }, visits: sampleVisits(), options: DEFAULT_OPTIONS };
   vi.stubGlobal("fetch", vi.fn(async () => json(200, { ok: true, data: state, message: "" })));
   renderIn("id", <HostingLive today="2026-12-08" />);
   expect(screen.getByLabelText("Memuat")).toBeTruthy();

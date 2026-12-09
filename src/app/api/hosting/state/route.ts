@@ -11,6 +11,6 @@ export async function GET() {
     const member = await requireApiMember();
     const viewer = await viewerOf(member);
     const [visits, options] = await Promise.all([listVisits(viewer), getOptions()]);
-    return success({ me: { name: viewer.name, position: member.position, manager: viewer.manager, photo: member.photo }, visits, options }, "");
+    return success({ me: { name: viewer.name, nickname: member.nickname ?? "", position: member.position ?? "", department: member.department ?? "", photo: member.photo, manager: viewer.manager }, visits, options }, "");
   });
 }
