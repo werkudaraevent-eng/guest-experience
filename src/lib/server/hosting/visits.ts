@@ -8,6 +8,8 @@ import { createPrivilegedClient } from "../supabase/admin";
 import { canSee, forViewer, toVisit, type GuestRow, type LogRow, type VisitRow } from "./map";
 import type { Viewer } from "./access";
 import { hostingError } from "./store";
+import { forgetPhotos } from "./photos";
+import { photoAddressesOf, removedPhotoKeys } from "@/lib/hosting/photo-store";
 
 /*
  * Hosting's visits (8 Dec 2026): read, make and change, for the person who asks. Everyone signed in
@@ -107,6 +109,12 @@ async function guestOf(visitId: string, guestId: string): Promise<{ name: string
 
 const NOT_YOURS = "Hanya pembuat kunjungan dan tim HR/GA yang bisa mengubahnya.";
 
+/** Refuses anyone but the visit's owner and HR/GA (and a visit that is gone), before something is kept for it (a photo). */
+export async function assertCanChange(viewer: Viewer, id: string): Promise<void> {
+  const row = await rowOf(id);
+  if (!canSee(viewer, row.owner_id)) throw new ServiceError(403, NOT_YOURS);
+}
+
 /** One change to a visit, by its owner or HR/GA. Returns the visit as the person now reads it. */
 export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitInput): Promise<Visit> {
   const row = await rowOf(id);
@@ -122,8 +130,13 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       await setColumns(id, { details: { ...(row.details ?? {}), ...patch.details } });
       await log(id, viewer.id, "Detail kunjungan dilengkapi"); break;
     case "tv":
-      await setColumns(id, { tv: { ...(row.tv ?? {}), ...patch.tv } });
+    {
+      const next = { ...(row.tv ?? {}), ...patch.tv };
+      await setColumns(id, { tv: next });
+      // A photo the screen no longer uses is removed from storage (the change is already kept: a left-over file only costs space).
+      await forgetPhotos(removedPhotoKeys(photoAddressesOf(row.tv), photoAddressesOf(next), id));
       await log(id, viewer.id, "Layar TV diubah"); break;
+    }
     case "minisite":
       await setColumns(id, { minisite: patch.minisite });
       await log(id, viewer.id, "Halaman undangan diubah"); break;

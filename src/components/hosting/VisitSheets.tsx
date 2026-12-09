@@ -12,6 +12,9 @@ import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
 import { copyText } from "@/lib/hosting/download";
 import { CardPhotos } from "./CardPhotos";
+import { fitPhoto } from "@/lib/hosting/photo-fit";
+import { errorText } from "@/components/pra-wam/api";
+import type { PhotoUpload } from "./sync";
 import { CARD_LAYOUT_WORD, CARD_LAYOUTS, TV_THEMES, TV_THEME_HINT, TV_THEME_WORD, type CardLayout, type TvTheme } from "@/lib/hosting/card";
 import { MinisiteDetailBody, MinisitePicker, type PreviewEvent } from "./MinisitePicker";
 import css from "./hosting.module.css";
@@ -25,6 +28,8 @@ import { TV_SCREEN_WORD, TvSlideFrame, type TvScreen } from "./TvSlides";
  */
 
 const PHOTO_MOST = 5 * 1024 * 1024;
+/** What the real app takes before it fits the photo: it is made light here first. */
+const PHOTO_MOST_SERVER = 12 * 1024 * 1024;
 type Event = Pick<Draft, "title" | "date" | "time" | "endTime" | "place" | "pic">;
 
 /** `short` leaves out Tempat and Penanggung jawab (the office and the maker are filled in already). */
@@ -291,10 +296,11 @@ export function GaSheet({ visit, gaGroup, onSent, onClose, onSay }: { visit: Vis
  * left empty is made automatically from the visit; the preview is the TV's own slide, live.
  */
 /** `canPhoto`: the picture can be chosen here (the prototype keeps it in memory; the real app needs its own place for pictures, so it leaves it out for now). */
-export function TvSheet({ visit, canPhoto = true, onSave, onClose }: { visit: Visit; canPhoto?: boolean; onSave(tv: Partial<TvSetting>): void; onClose(): void }) {
+export function TvSheet({ visit, canPhoto = true, upload, onSave, onClose }: { visit: Visit; canPhoto?: boolean; upload?: PhotoUpload; onSave(tv: Partial<TvSetting>): void; onClose(): void }) {
   const [screen, setScreen] = useState<TvScreen>("sambutan");
   const [own, setOwn] = useState<Partial<TvSetting>>(visit.tv ?? {});
   const [photoError, setPhotoError] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const auto = tvOf({ ...visit, tv: undefined });
   const live = tvOf({ ...visit, tv: own });
@@ -303,13 +309,23 @@ export function TvSheet({ visit, canPhoto = true, onSave, onClose }: { visit: Vi
   const set = (patch: Partial<TvSetting>) => setOwn(current => ({ ...current, ...patch }));
   const clean = (): Partial<TvSetting> => ({ design: own.design, name: own.name?.trim() || undefined, note: own.note?.trim() || undefined, thanks: own.thanks?.trim() || undefined, photo: own.photo || undefined, thanksOn: own.thanksOn, thanksMin: own.thanksMin, theme: own.theme, layout: own.layout, photos: own.photos?.length ? own.photos : undefined });
   const lengths = TV_THANKS_CHOICES.includes(live.thanksMin as (typeof TV_THANKS_CHOICES)[number]) ? [...TV_THANKS_CHOICES] : [live.thanksMin, ...TV_THANKS_CHOICES];
-  const pick = (event: ChangeEvent<HTMLInputElement>) => {
+  const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) { setPhotoError("Pilih berkas gambar (JPG, PNG, atau WebP)."); return; }
-    if (file.size > PHOTO_MOST) { setPhotoError("Fotonya terlalu besar. Pilih yang di bawah 5 MB."); return; }
+    if (file.size > (upload ? PHOTO_MOST_SERVER : PHOTO_MOST)) { setPhotoError(`Fotonya terlalu besar. Pilih yang di bawah ${upload ? 12 : 5} MB.`); return; }
     setPhotoError("");
+    if (upload) {
+      // The real app: fitted here (upright, light), then kept on the server, which fits it once more; the screen gets its address.
+      setPhotoBusy(true);
+      try {
+        const kept = await upload((await fitPhoto(file)).blob);
+        set({ photo: kept.src });
+        if (kept.soft) setPhotoError("Fotonya agak kecil, hasilnya bisa kurang tajam di TV.");
+      } catch (problem) { setPhotoError(errorText(problem)); } finally { setPhotoBusy(false); }
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => set({ photo: String(reader.result) });
     reader.readAsDataURL(file);
@@ -330,14 +346,14 @@ export function TvSheet({ visit, canPhoto = true, onSave, onClose }: { visit: Vi
     <p className={css.small}>{TV_THEME_HINT[live.theme]}. Dipakai untuk sambutan dan terima kasih.</p>
     {live.theme !== "klasik" && <>
       <Segmented<CardLayout> label="Tata letak" value={live.layout} onChange={layout => set({ layout })} options={CARD_LAYOUTS.map(value => ({ value, label: CARD_LAYOUT_WORD[value] }))} />
-      {canPhoto && <CardPhotos theme={live.theme} layout={live.layout} photos={live.photos} onChange={photos => set({ photos })} />}
+      {canPhoto && <CardPhotos theme={live.theme} layout={live.layout} photos={live.photos} upload={upload} onChange={photos => set({ photos })} />}
     </>}
     {live.theme === "klasik" && <Segmented<TvDesign> label="Desain" value={live.design} onChange={design => set({ design })} options={(Object.keys(TV_DESIGN_WORD) as TvDesign[]).map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />}
     {canPhoto && live.theme === "klasik" && live.design === "foto" && <div className={css.photoField}>
       <span>Foto latar</span>
       <input ref={picker} className="sr-only" type="file" accept="image/*" aria-label="Pilih foto latar" onChange={pick} />
       <div className={css.photoRow}>
-        <button type="button" className={css.photoButton} onClick={() => picker.current?.click()}><ImagePlus size={18} aria-hidden />{live.photo ? "Ganti foto" : "Unggah foto"}</button>
+        <button type="button" className={css.photoButton} onClick={() => picker.current?.click()} disabled={photoBusy}><ImagePlus size={18} aria-hidden />{photoBusy ? "Menyimpan…" : live.photo ? "Ganti foto" : "Unggah foto"}</button>
         {live.photo && <button type="button" className={css.photoButton} onClick={() => set({ photo: "" })}><Trash2 size={18} aria-hidden />Hapus</button>}
       </div>
       <small>{photoError || (live.photo ? "Foto dipakai di kedua layar." : "Belum ada foto: layarnya polos gelap. Foto mendatar paling pas, di bawah 5 MB.")}</small>

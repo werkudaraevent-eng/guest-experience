@@ -31,6 +31,12 @@ export const hostingSync: HostingSync = {
   create: async draft => (await praWamRequest<Visit>(hostingApi.visits, { method: "POST", json: createBody(draft) })).data,
   change: async (id, patch) => (await praWamRequest<Visit>(hostingApi.visit(id), { method: "PATCH", json: patch })).data,
   saveOptions: async options => (await praWamRequest<HostingOptions>(hostingApi.settings, { method: "PUT", json: options })).data,
+  uploadPhoto: async (visitId, blob) => {
+    const body = new FormData();
+    body.append("file", blob, "foto.jpg");
+    const { data } = await praWamRequest<{ src: string; soft: boolean }>(hostingApi.photo(visitId), { method: "POST", body });
+    return { src: data.src, soft: data.soft };
+  },
   signOut: async () => {
     try { await praWamRequest<unknown>(praWamApi.logout, { method: "POST" }); } finally { window.location.assign(hostingPath.login()); }
   },

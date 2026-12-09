@@ -36,7 +36,7 @@ export function focalPoint(data: Uint8ClampedArray, width: number, height: numbe
   return { x: clamp(sx / sum / width * 100), y: clamp(sy / sum / height * 100) };
 }
 
-export type FittedPhoto = { src: string; x: number; y: number; width: number; height: number; soft: boolean };
+export type FittedPhoto = { src: string; /** The same picture as a file, to send to the server. */ blob: Blob; x: number; y: number; width: number; height: number; soft: boolean };
 
 /** Reads an image file in the browser: upright, at most PHOTO_LONG_SIDE, as a JPEG, with its focal point. */
 export async function fitPhoto(file: Blob): Promise<FittedPhoto> {
@@ -56,5 +56,6 @@ export async function fitPhoto(file: Blob): Promise<FittedPhoto> {
   probeContext.drawImage(bitmap, 0, 0, probe.width, probe.height);
   const { x, y } = focalPoint(probeContext.getImageData(0, 0, probe.width, probe.height).data, probe.width, probe.height);
   bitmap.close();
-  return { src: canvas.toDataURL("image/jpeg", 0.86), x, y, width, height, soft: width < PHOTO_SOFT_BELOW };
+  const blob = await new Promise<Blob>((done, fail) => canvas.toBlob(made => (made ? done(made) : fail(new Error("Foto tidak bisa diproses di perangkat ini."))), "image/jpeg", 0.86));
+  return { src: canvas.toDataURL("image/jpeg", 0.86), blob, x, y, width, height, soft: width < PHOTO_SOFT_BELOW };
 }

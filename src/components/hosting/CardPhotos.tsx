@@ -4,6 +4,8 @@ import { useRef, useState, type ChangeEvent, type CSSProperties, type MouseEvent
 import { ImagePlus, Trash2 } from "lucide-react";
 import { CARD_SLOTS, type CardLayout, type CardTheme, type TvPhoto } from "@/lib/hosting/card";
 import { fitPhoto } from "@/lib/hosting/photo-fit";
+import { errorText } from "@/components/pra-wam/api";
+import type { PhotoUpload } from "./sync";
 import css from "./hosting.module.css";
 
 const PHOTO_MOST = 12 * 1024 * 1024;
@@ -13,7 +15,8 @@ const PHOTO_MOST = 12 * 1024 * 1024;
  * photo will be cut. A photo is fitted when it is chosen (turned upright, made light, its main point
  * found); tapping a photo moves the point that stays in view if the automatic one is wrong.
  */
-export function CardPhotos({ theme, layout, photos, onChange }: { theme: CardTheme; layout: CardLayout; photos: TvPhoto[]; onChange(photos: TvPhoto[]): void }) {
+/** `upload`: where the real app keeps the photo (the server); without it the prototype keeps the picture in memory. */
+export function CardPhotos({ theme, layout, photos, upload, onChange }: { theme: CardTheme; layout: CardLayout; photos: TvPhoto[]; upload?: PhotoUpload; onChange(photos: TvPhoto[]): void }) {
   const slots = CARD_SLOTS[theme][layout];
   const picker = useRef<HTMLInputElement>(null);
   const target = useRef(0);
@@ -31,12 +34,14 @@ export function CardPhotos({ theme, layout, photos, onChange }: { theme: CardThe
     if (!file.type.startsWith("image/")) { setNote("Pilih berkas gambar (JPG, PNG, atau WebP)."); return; }
     if (file.size > PHOTO_MOST) { setNote("Fotonya terlalu besar. Pilih yang di bawah 12 MB."); return; }
     setBusy(true); setNote("");
+    let fitted: Awaited<ReturnType<typeof fitPhoto>>;
+    try { fitted = await fitPhoto(file); } catch { setNote("Foto ini tidak bisa dibaca. Coba foto lain."); setBusy(false); return; }
     try {
-      const fitted = await fitPhoto(file);
-      put(target.current, { src: fitted.src, x: fitted.x, y: fitted.y });
-      if (fitted.soft) setNote("Fotonya agak kecil, hasilnya bisa kurang tajam di TV. Foto yang lebih besar lebih baik.");
-    } catch {
-      setNote("Foto ini tidak bisa dibaca. Coba foto lain.");
+      const kept = upload ? await upload(fitted.blob) : { src: fitted.src, soft: fitted.soft };
+      put(target.current, { src: kept.src, x: fitted.x, y: fitted.y });
+      if (kept.soft) setNote("Fotonya agak kecil, hasilnya bisa kurang tajam di TV. Foto yang lebih besar lebih baik.");
+    } catch (problem) {
+      setNote(errorText(problem));
     } finally { setBusy(false); }
   };
   const aim = (index: number, event: MouseEvent<HTMLButtonElement>) => {
@@ -67,6 +72,6 @@ export function CardPhotos({ theme, layout, photos, onChange }: { theme: CardThe
         </div>;
       })}
     </div>
-    <small>{note || (busy ? "Menyesuaikan foto…" : "Foto dipotong otomatis mengikuti bentuk kartu. Ketuk foto untuk menggeser bagian yang dipertahankan.")}</small>
+    <small>{note || (busy ? (upload ? "Menyiapkan dan menyimpan foto…" : "Menyesuaikan foto…") : "Foto dipotong otomatis mengikuti bentuk kartu. Ketuk foto untuk menggeser bagian yang dipertahankan.")}</small>
   </div>;
 }

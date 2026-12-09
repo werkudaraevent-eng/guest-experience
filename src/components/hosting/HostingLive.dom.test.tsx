@@ -14,7 +14,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const server = (patch: Partial<HostingSync> = {}): HostingSync => ({
   create: vi.fn(async () => { throw new Error("unused"); }), change: vi.fn(async (id: string) => sampleVisits().find(visit => visit.id === id)!),
-  saveOptions: vi.fn(async options => options), signOut: vi.fn(async () => {}), ...patch,
+  uploadPhoto: vi.fn(async () => ({ src: "/api/tv/foto-tamu/x/y.webp", soft: false })), saveOptions: vi.fn(async options => options), signOut: vi.fn(async () => {}), ...patch,
 });
 const live = (sync: HostingSync, manager = false) => renderIn("id", <HostingApp sync={sync} manager={manager} />);
 const openFirst = () => fireEvent.click(screen.getByRole("button", { name: /^Kunjungan berikutnya: Kunjungan PT Maju Bersama/ }));
@@ -96,4 +96,18 @@ it("downloads the BEO as the PDF the server makes, and says what the server refu
   pickBeo();
   expect((await screen.findAllByText("BEO hanya untuk pembuat kunjungan dan tim HR/GA.")).length).toBeGreaterThan(0);
   expect(click).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the TV's photo on the server in the real app, and shows the card photos there (the prototype keeps them in memory)", async () => {
+  const sync = server();
+  live(sync);
+  openFirst();
+  fireEvent.click(within(screen.getByRole("region", { name: "Layar TV di lobi" })).getByRole("button", { name: /Ubah layar TV/ }));
+  const sheet = within(screen.getByRole("dialog", { name: "Layar TV" }));
+  fireEvent.click(sheet.getByRole("button", { name: "Casual" }));
+  expect(sheet.getByLabelText("Pilih foto kartu")).toBeTruthy();
+  fireEvent.change(sheet.getByLabelText("Pilih foto kartu"), { target: { files: [new File(["x"], "foto.jpg", { type: "image/jpeg" })] } });
+  // jsdom cannot decode a picture, so the fitting fails here and the server is not asked: nothing broken is kept.
+  expect(await sheet.findByText("Foto ini tidak bisa dibaca. Coba foto lain.")).toBeTruthy();
+  expect(sync.uploadPhoto).not.toHaveBeenCalled();
 });

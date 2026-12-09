@@ -7,7 +7,12 @@ import type { Draft, Visit } from "@/lib/hosting/visit";
  * prototype passes none and keeps made-up visits in memory. HostingApp shows each change at once
  * and asks the server in the background; a refusal puts the visit back and says why.
  */
+/** Sends a fitted photo to the server and answers the address the TV loads it from, and whether it is small for a TV. */
+export type PhotoUpload = (blob: Blob) => Promise<{ src: string; soft: boolean }>;
+
 export type HostingSync = {
+  /** A photo for the lobby TV of a visit, kept on the server. */
+  uploadPhoto(visitId: string, blob: Blob): Promise<{ src: string; soft: boolean }>;
   create(draft: Draft): Promise<Visit>;
   /** One change; the answer is the visit as the server now has it (a cancelled one is just gone from the list). */
   change(id: string, patch: PatchVisitInput): Promise<Visit>;

@@ -1450,6 +1450,8 @@ export const hostingApi = {
   visit: (id: string) => `${HOSTING_API}/visits/${enc(id)}`,
   /** PUT: the GA group link and the short-answer lists (HR/GA). */
   settings: `${HOSTING_API}/settings`,
+  /** POST (multipart, "file"): a photo for the lobby TV of a visit; the answer is the address the TV loads it from. */
+  photo: (id: string) => `${HOSTING_API}/visits/${enc(id)}/foto`,
   /** GET: the BEO of a visit as a PDF (its owner and HR/GA). */
   beo: (id: string) => `${HOSTING_API}/visits/${enc(id)}/beo`,
 };
