@@ -20,10 +20,11 @@
 /* A phone is filled edge to edge: the page is one column as tall as the screen, and the photograph takes whatever height the card leaves. */
 .visit[data-theme="tamu"] .main[data-split] { display: flex; flex-direction: column; min-height: 100svh; padding-bottom: 0; }
 .visit[data-theme="tamu"] .main[data-split] .cover { flex: 1 1 auto; height: auto; min-height: clamp(15rem, 38svh, 24rem); }
+.visit[data-theme="tamu"] .main[data-split="konfirmasi"] .cover { min-height: clamp(8rem, 18svh, 13rem); }
 .visit[data-theme="tamu"] .main[data-split] .cover > img { position: absolute; inset: 0; }
-.visit[data-theme="tamu"] .main[data-split] .body { flex: none; padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); }
+.visit[data-theme="tamu"] .main[data-split] :is(.body, .page) { flex: none; padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); }
 /* The invitation rises over the foot of the photograph like a card laid on it. */
-.visit[data-theme="tamu"] .main[data-split] .body { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: var(--space-6); border-radius: 32px 32px 0 0; background: var(--color-background); }
+.visit[data-theme="tamu"] .main[data-split] :is(.body, .page) { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: var(--space-6); border-radius: 32px 32px 0 0; background: var(--color-background); }
 /* The card overlaps the photo by 1.75rem, so the text sits above that edge with room to spare. */
 .visit[data-theme="tamu"] .coverText { gap: var(--space-2); bottom: calc(1.75rem + var(--space-5)); }
 .visit[data-theme="tamu"] .coverKicker { font-family: var(--font-heading); font-size: clamp(1.75rem, 8vw, 2.25rem); font-weight: 600; line-height: 1.08; letter-spacing: 0; text-transform: none; opacity: 1; text-wrap: balance; }
@@ -201,13 +202,14 @@
   .visit[data-theme="tamu"] .main[data-split] .coverText { right: var(--space-7); bottom: var(--space-7); left: var(--space-7); }
   .visit[data-theme="tamu"] .main[data-split] .coverKicker { font-size: clamp(2.25rem, 3.4vw, 3.25rem); }
   .visit[data-theme="tamu"] .main[data-split] .coverTitle { font-size: var(--text-lg); }
-  .visit[data-theme="tamu"] .main[data-split] .body { margin-top: 0; border-radius: 0; align-content: center; gap: var(--space-5); width: 100%; max-width: 34rem; min-height: 100svh; padding: var(--space-7) var(--space-6); justify-self: center; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) { margin-top: 0; border-radius: 0; align-content: center; gap: var(--space-5); width: 100%; max-width: 34rem; min-height: 100svh; padding: var(--space-7) var(--space-6); justify-self: center; }
   .visit[data-theme="tamu"] .main[data-split] .confirm[data-cta] { position: static; margin: 0; padding: 0; background: none; }
 }
 /* Tablets: the same phone column, a little wider, with the photograph taller. */
 @media (min-width: 40rem) and (max-width: 55.99rem) {
   .visit[data-theme="tamu"] .main[data-split] { max-width: 40rem; }
   .visit[data-theme="tamu"] .main[data-split] .cover { min-height: clamp(18rem, 40svh, 26rem); }
+  .visit[data-theme="tamu"] .main[data-split="konfirmasi"] .cover { min-height: clamp(8rem, 18svh, 13rem); }
 }
 
 /* Once on load, never on scroll: the photograph settles, then the greeting and the card rise in turn. */
@@ -216,9 +218,9 @@
   @keyframes tamuRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   .visit[data-theme="tamu"] .cover > img { animation: tamuSettle 1.8s cubic-bezier(.2, .7, .2, 1) both; }
   .visit[data-theme="tamu"] .coverText { animation: tamuRise .8s .15s cubic-bezier(.2, .7, .2, 1) both; }
-  .visit[data-theme="tamu"] .main[data-split] .body > * { animation: tamuRise .7s cubic-bezier(.2, .7, .2, 1) both; }
-  .visit[data-theme="tamu"] .main[data-split] .body > :nth-child(1) { animation-delay: .3s; }
-  .visit[data-theme="tamu"] .main[data-split] .body > :nth-child(2) { animation-delay: .4s; }
-  .visit[data-theme="tamu"] .main[data-split] .body > :nth-child(3) { animation-delay: .5s; }
-  .visit[data-theme="tamu"] .main[data-split] .body > :nth-child(4) { animation-delay: .6s; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > * { animation: tamuRise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > :nth-child(1) { animation-delay: .3s; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > :nth-child(2) { animation-delay: .4s; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > :nth-child(3) { animation-delay: .5s; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > :nth-child(4) { animation-delay: .6s; }
 }

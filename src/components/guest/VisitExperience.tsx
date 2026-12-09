@@ -246,7 +246,11 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
 
   const screens: Record<Screen, () => ReactNode> = {
     beranda: () => home,
-    konfirmasi: () => page("rsvp", v("confirm.title"), confirmScreen(), saved && !editing ? undefined : v(partyMax > 1 ? "confirm.lead" : "confirm.leadAlone")),
+    konfirmasi: () => {
+      const confirmPage = page("rsvp", v("confirm.title"), confirmScreen(), saved && !editing ? undefined : v(partyMax > 1 ? "confirm.lead" : "confirm.leadAlone"));
+      // A compact visit keeps the photograph as a band above the form, so this screen fills the phone like Home does.
+      return compact ? <><Cover event={event} lang={lang} onLang={onLang} title={null} />{confirmPage}</> : confirmPage;
+    },
     tentang: () => page("about", v("tile.about"), <>
       {event.introduction && <div className={styles.why}><h2 className={styles.whyTitle}>{v("about.why")}</h2><p className={guest.multiline}>{event.introduction}</p></div>}
       {event.topics.length > 0 && <div>
@@ -279,7 +283,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
 
   // The form has no tab bar (board 11, 3a/3b): its send button is the way on.
   const formShown = screen === "konfirmasi" && !(saved && !editing);
-  return shell(<main id="event-content" tabIndex={-1} className={styles.main} data-split={compact && screen === "beranda" && phase !== "day" ? "" : undefined}>{screens[screen]()}</main>, !formShown);
+  return shell(<main id="event-content" tabIndex={-1} className={styles.main} data-split={compact && phase !== "day" ? screen : undefined}>{screens[screen]()}</main>, !formShown);
 }
 
 /** The opening photo, with the logo in its top-left corner and the language switch opposite. */
