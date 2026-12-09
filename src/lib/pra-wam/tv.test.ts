@@ -224,8 +224,18 @@ describe("a birthday greeting", () => {
 
   it("is a slide with the name, what to call them, the date, the photo and a wish", () => {
     const [item] = playlistOf({ ...base, playlist: [{ ...row, body: "Selamat ulang tahun.", call: "Pak Contoh", date: "2026-09-20", src: "/foto", cut: true }] });
-    expect(item).toEqual({ key: "item-u", kind: "ultah", seconds: 20, birthday: { name: "Contoh Satu Dua", call: "Pak Contoh", day: "20", month: "SEP", wish: "Selamat ulang tahun.", photo: "/foto", cut: true } });
+    expect(item).toEqual({ key: "item-u", kind: "ultah", seconds: 20, birthday: { name: "Contoh Satu Dua", call: "Pak Contoh", day: "20", month: "SEP", wish: "Selamat ulang tahun.", photo: "/foto", cut: true, card: "klasik" } });
     expect(itemLabel(item)).toBe("Ulang tahun: Contoh Satu Dua");
+  });
+
+  it("plays on the team's own card until its row asks for the signage card", () => {
+    const cardOf = (card?: string) => (playlistOf({ ...base, playlist: [{ ...row, ...(card ? { card: card as "baru" } : {}) }] })[0] as { birthday: { card: string } }).birthday.card;
+    expect(cardOf()).toBe("klasik");
+    expect(cardOf("klasik")).toBe("klasik");
+    expect(cardOf("baru")).toBe("baru");
+    expect(cardOf("lain")).toBe("klasik");
+    expect(tvItemPatchSchema.safeParse({ card: "baru" }).success).toBe(true);
+    expect(tvItemPatchSchema.safeParse({ card: "lain" }).success).toBe(false);
   });
 
   it("falls back to the full name and the card's own wish, and needs a name", () => {

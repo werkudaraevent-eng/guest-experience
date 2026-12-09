@@ -3,11 +3,12 @@ import { rangeLabel, type Countdown } from "./timeline";
 import type { WamLook } from "./theme";
 import {
   dayEntries, decimalHour, entryOwner, entryState, fit, fitText, hourSpan, legendFor, legendItem, legendRows, nowAt, place, playlistOf,
-  shownDays, tvDateLabel, tvDayHead, tvLegend, tvLegendUnits, tvWeekLabel, type TvDay, type TvDayEntry, type TvEntry, type TvFeed,
+  shownDays, tvDateLabel, tvDayHead, tvLegend, tvLegendUnits, tvWeekLabel, type TvBirthday, type TvDay, type TvDayEntry, type TvEntry, type TvFeed,
   type TvItem, type TvLegendItem, type TvMode, type TvNote, type TvRoom, type TvSlide, type TvTimelineEntry, type TvWelcome, type TvWelcomeDesign,
 } from "./tv";
+import { birthdayName, birthdayWish, TV_BIRTHDAY_CALL_RATIO, TV_BIRTHDAY_WISH_SIZES } from "./tv-birthday";
 import { signLayout, signShift, TV_WELCOME_NAME, welcomeLayout } from "./tv-sign";
-import { TV_WELCOME_ART } from "@/lib/routes";
+import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_WELCOME_ART } from "@/lib/routes";
 import { LITE_CARD_CSS, liteBirthdayHtml, liteThemedCardHtml } from "./tv-lite-card";
 
 /*
@@ -256,6 +257,8 @@ function weekHtml(p: Palette, days: TvDay[], legend: readonly TvLegendItem[], to
 const noteDate = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
 /** The welcome sign is 16:9: one hundredth of its width is this many hundredths of its height. */
 const SIGN = 16 / 9;
+/** The birthday card is 1131 × 1600: one hundredth of its height is this many hundredths of its width. */
+const CARD = 1600 / 1131;
 const sized = (value: number, unit: "vh" | "vw") => `${round(value)}${unit}`;
 /**
  * The welcome sign's sizes, `k` `unit`s to one hundredth of its width: on a screen wider than 16:9
@@ -269,6 +272,21 @@ function signSizes(unit: "vh" | "vw", k: number, scale = 1): string {
     + `.signText p{margin-top:${at(1.6)};font-size:${at(3.4 * scale)}}.signText p.sedang{font-size:${at(2.8 * scale)}}.signText p.kecil{font-size:${at(2.2 * scale)}}`
     + `.signText .facts{margin-top:${at(1.6)};font-size:${at(2.4 * scale)}}.signText .facts li{margin:0 ${at(1.5)}}`;
 }
+/**
+ * The birthday card's sizes, `k` `unit`s to one hundredth of its height: the screen's height, or on a
+ * screen narrower than the card (a portrait TV), its width. The wish is a little smaller than the
+ * board's: an old TV has no Cormorant Garamond, and its Georgia is wider. Its size is one of the
+ * steps tv-birthday.ts picks from (w0, w1, ...), so all of it stands above the card's foot.
+ */
+function cardSizes(unit: "vh" | "vw", k: number): string {
+  const at = (value: number) => sized(value * k, unit);
+  return `.bdayCard{width:${at(100 / CARD)};height:${at(100)};margin:${at(-50)} 0 0 ${at(-50 / CARD)}}`
+    + `.bdayName{padding-bottom:calc(${at(1.4)} - .055em)}.bdayName{font-size:${at(6)}}.bdayName.sedang{font-size:${at(4.9)}}.bdayName.kecil{font-size:${at(3.9)}}.bdayName.mini{font-size:${at(3)}}.bdayName.micro{font-size:${at(2.4)}}`
+    + `.bdayDate strong{font-size:${at(6)}}.bdayDate span{margin-top:${at(1)};font-size:${at(2.8)}}`
+    + `.bdayWish p{margin-top:${at(0.4)}}`
+    + TV_BIRTHDAY_WISH_SIZES.lite.map((size, index) => `.bdayWish.w${index} h2{font-size:${at(size * TV_BIRTHDAY_CALL_RATIO.lite)}}.bdayWish.w${index} p{font-size:${at(size)}}`).join("");
+}
+
 /** Timeline: what is on and what comes next. Rows share the height, so all of them are on screen. */
 function timelineHtml(p: Palette, entries: readonly TvTimelineEntry[], height: number): string {
   if (!entries.length) return message("Belum ada forum atau acara berikutnya", "Jadwal dari Kelola acara muncul di sini dengan sendirinya.");
@@ -325,6 +343,17 @@ function welcomeHtml(welcome: TvWelcome, design: TvWelcomeDesign, shift = 0, sca
     + (photo ? `<img class="welcomePhoto" src="${esc(photo)}" alt=""><div class="shade"></div>` : "")
     + `<div class="welcomeText" style="top:${u(shift)}"><p class="greeting">${esc(welcome.greeting)}</p><h1 class="${layout.wrap ? "wrap" : ""}" style="font-size:${u(size)}">${lines(layout.lines)}</h1>`
     + `${welcome.note ? `<p class="welcomeNote" style="font-size:${u(3.4 * scale / 100)}">${esc(welcome.note)}</p>` : ""}${facts(welcome)}</div></div>`;
+}
+
+/** A birthday greeting on the team's own card, whole and upright in the middle of the screen (BirthdaySlide). */
+function birthdayKlasikHtml(birthday: TvBirthday): string {
+  const name = birthdayName(birthday.name, "lite"), wish = birthdayWish(birthday.call, birthday.wish, "lite");
+  return `<div class="slide bday" data-item="ultah"><div class="bdayCard"><img class="bdayArt" src="${esc(TV_BIRTHDAY_CARD)}" alt="">`
+    + `<h1 class="bdayName ${name.key}">${name.lines.map(line => `<span class="bdayLine">${esc(line)}</span>`).join(" ")}</h1>`
+    + (birthday.day ? `<p class="bdayDate"><strong>${esc(birthday.day)}</strong><span>${esc(birthday.month)}</span></p>` : "")
+    + (birthday.photo ? `<img class="${birthday.cut ? "bdayPerson" : "bdayPhoto"}" src="${esc(birthday.photo)}" alt="">` : "")
+    + (birthday.photo && birthday.cut ? `<img class="bdayArt" src="${esc(TV_BIRTHDAY_FLOWERS)}" alt="">` : "")
+    + `<div class="bdayWish w${wish.index}"><h2>Happy Birthday ${esc(birthday.call)}</h2><p>${esc(birthday.wish)}</p></div></div></div>`;
 }
 
 const pictureHtml = (slide: TvSlide) =>
@@ -457,6 +486,21 @@ function styles(p: Palette, stars: string): string {
     + ".withPhoto .greeting{color:#ffd98a}"
     + `.welcomeText{font-family:${WELCOME_FACE}}.welcomeText h1{margin-top:2.4vmin;font-weight:400;line-height:1.15;letter-spacing:.01em}`
     + ".welcomeNote{margin-top:2.4vmin;font-size:3.4vmin;line-height:1.4;white-space:pre-line;word-wrap:break-word}"
+    // Birthday: the card is 1131 × 1600, the screen's height; its own sizes are in its height (cqh = vmin here)
+    + ".bday{background-color:#f0f0f0;color:#0d0d0f}"
+    + ".bdayCard{position:absolute;top:50%;left:50%;overflow:hidden}"
+    + cardSizes("vh", 1) + `@media (max-aspect-ratio:1131/1600){${cardSizes("vw", CARD)}}`
+    + ".bdayArt{position:absolute;top:0;left:0;display:block;width:100%;height:100%}"
+    + ".bdayName{position:absolute;left:21%;bottom:75.9%;width:44%;font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-weight:800;line-height:.94;letter-spacing:-.02em;word-wrap:break-word}"
+    + ".bdayLine{display:block}"
+    + ".bdayDate{position:absolute;left:66%;top:12.6%;width:17%;line-height:1;text-align:center}"
+    + ".bdayDate strong{display:block;font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-weight:800}"
+    + ".bdayDate span{display:block;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:.01em}"
+    + ".bdayPerson{position:absolute;left:50%;bottom:27.8%;height:47%;max-width:62%;object-fit:contain;object-position:center bottom;-webkit-transform:translateX(-50%);transform:translateX(-50%)}"
+    + ".bdayPhoto{position:absolute;left:26.3%;top:35.3%;width:47.4%;height:36.9%;object-fit:cover;object-position:center top}"
+    + ".bdayWish{position:absolute;left:21.5%;top:81.4%;width:57%;text-align:center;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-style:italic}"
+    + ".bdayWish h2{font-weight:700;line-height:1.25;word-wrap:break-word}"
+    + ".bdayWish p{font-weight:600;line-height:1.22;white-space:pre-line;word-wrap:break-word}"
     // The themed welcome, thank-you and birthday cards (tv-lite-card.ts)
     + LITE_CARD_CSS
     // A picture, whole, on black
@@ -498,7 +542,7 @@ export function tvLiteHtml(feed: TvFeed, options: { ask?: { s?: string | null; v
 
   if (item.kind === "teks") return page(p, stars, refresh, textHtml(item.title, item.body));
   if (item.kind === "sambutan") return page(p, stars, refresh, welcomeHtml(item.welcome, item.design, item.shift ?? 0, item.scale ?? 100));
-  if (item.kind === "ultah") return page(p, stars, refresh, liteBirthdayHtml(item.birthday));
+  if (item.kind === "ultah") return page(p, stars, refresh, item.birthday.card === "baru" ? liteBirthdayHtml(item.birthday) : birthdayKlasikHtml(item.birthday));
   if (item.kind === "gambar") return page(p, stars, refresh, pictureHtml(item.slide));
   if (item.kind === "video") return page(p, stars, refresh, videoHtml(item.file ?? "", item.title, item.sound === true, items.length < 2, item.titleShow ?? "awal"));
   if (item.kind === "timeline") {

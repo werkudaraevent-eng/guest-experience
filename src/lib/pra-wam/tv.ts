@@ -562,6 +562,14 @@ export const tvTitleShows = ["awal", "terus", "tidak"] as const;
 export type TvTitleShow = typeof tvTitleShows[number];
 export const tvTitleShowLabels: Record<TvTitleShow, string> = { awal: "Sebentar di awal", terus: "Terus tampil", tidak: "Tidak ditampilkan" };
 export const tvTitleShow = (value: unknown): TvTitleShow => (value === "terus" || value === "tidak" ? value : "awal");
+/**
+ * Which card a birthday row plays (9 Dec 2026): the team's own card ("klasik", what every row had before and still has
+ * until it is changed) or the signage card with the photo in the silhouette ("baru"). Kept in the row's `extra.card`.
+ */
+export const tvBirthdayCards = ["klasik", "baru"] as const;
+export type TvBirthdayCard = typeof tvBirthdayCards[number];
+export const tvBirthdayCardLabels: Record<TvBirthdayCard, string> = { klasik: "Kartu lama", baru: "Kartu baru" };
+export const tvBirthdayCard = (value: unknown): TvBirthdayCard => (value === "baru" ? "baru" : "klasik");
 /** How long "awal" keeps the chip, in seconds (the stylesheets of the board and of the board for old TVs draw it the same). */
 export const TV_TITLE_SECONDS = 6;
 /**
@@ -590,7 +598,7 @@ export function sniffVideo(start: Uint8Array): TvVideoMime | null {
 }
 
 /** A row as a TV gets it. `src` is a picture's address. */
-export type TvPlayItem = { id: string; kind: TvItemKind; title: string; body: string; seconds: number; src?: string; design?: string; call?: string; date?: string; cut?: boolean;
+export type TvPlayItem = { id: string; kind: TvItemKind; title: string; body: string; seconds: number; src?: string; design?: string; call?: string; date?: string; cut?: boolean; card?: TvBirthdayCard;
   /** A video's: played with sound on this TV, and a file's length in seconds when known. */
   sound?: boolean; length?: number; titleShow?: TvTitleShow;
   /** A welcome's own setting (Edit lanjutan): the words up or down, and their size in per cent. */
@@ -605,7 +613,7 @@ export type TvPlayItem = { id: string; kind: TvItemKind; title: string; body: st
  * them ("Pak Fadli") and `date` their birthday.
  */
 /** `cut`: the photo is the person alone, without a background, so they stand in front of the frame as on the card. */
-export type TvBirthday = { name: string; call: string; day: string; month: string; wish: string; photo: string; cut: boolean };
+export type TvBirthday = { name: string; call: string; day: string; month: string; wish: string; photo: string; cut: boolean; /** The card it plays on; the team's own without it. */ card?: TvBirthdayCard };
 /** The wish on the team's card of November 2026; the admin may write another. */
 export const TV_BIRTHDAY_WISH = "May you always find happiness in the little things, strength in difficult moments, and countless reasons to be grateful. Wishing you a truly wonderful birthday";
 const BIRTHDAY_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"] as const;
@@ -664,11 +672,11 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     const own = signSettings(item);
     if (item.kind === "sambutan") return (feed.welcomes ?? []).map(welcome => ({ key: `${key}-${welcome.id}`, kind: "sambutan" as const, welcome, design: welcome.design ?? welcomeDesign(item.design), seconds: item.seconds, ...own }));
     if (item.kind === "tamu") return item.title ? [{ key, kind: "sambutan", seconds: item.seconds, design: welcomeDesign(item.design), ...own, welcome: { id: item.id, name: item.title, greeting: TV_WELCOME_GREETING, note: item.body, hours: "", place: "", image: "" } }] : [];
-    if (item.kind === "ultah") return item.title ? [{ key, kind: "ultah", seconds: item.seconds, birthday: { name: item.title, call: item.call?.trim() || item.title, ...birthdayDate(item.date), wish: item.body || TV_BIRTHDAY_WISH, photo: item.src ?? "", cut: !!item.src && item.cut === true } }] : [];
+    if (item.kind === "ultah") return item.title ? [{ key, kind: "ultah", seconds: item.seconds, birthday: { name: item.title, call: item.call?.trim() || item.title, ...birthdayDate(item.date), wish: item.body || TV_BIRTHDAY_WISH, photo: item.src ?? "", cut: !!item.src && item.cut === true, card: tvBirthdayCard(item.card) } }] : [];
     // One picture per meeting photo; none, and the row is passed over.
     if (item.kind === "foto_meeting") return (feed.meetingPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src } }));
     // One birthday card per employee born today; none, and the row is passed over.
-    if (item.kind === "ultah_karyawan") return (feed.birthdays ?? []).map(person => ({ key: `${key}-${person.id}`, kind: "ultah" as const, seconds: item.seconds, birthday: { name: person.name, call: person.call, day: person.day, month: person.month, wish: TV_BIRTHDAY_WISH, photo: person.photo ?? "", cut: !!person.photo && person.cut === true } }));
+    if (item.kind === "ultah_karyawan") return (feed.birthdays ?? []).map(person => ({ key: `${key}-${person.id}`, kind: "ultah" as const, seconds: item.seconds, birthday: { name: person.name, call: person.call, day: person.day, month: person.month, wish: TV_BIRTHDAY_WISH, photo: person.photo ?? "", cut: !!person.photo && person.cut === true, card: tvBirthdayCard(item.card) } }));
     // One picture per event photo; none, and the row is passed over.
     if (item.kind === "foto_acara") return (feed.eventPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src } }));
     // WLM's race: nobody with points yet, and the row is passed over.
@@ -724,6 +732,8 @@ export const tvItemPatchSchema = z.object({
   strip: z.boolean().optional(),
   /** A video's: whether it plays with its sound, and its length in seconds for the board for old TVs (null: not known). */
   sound: z.boolean().optional(), length: videoLength.nullable().optional(), titleShow: z.enum(tvTitleShows).optional(),
+  /** A birthday row's: the team's own card or the signage card. */
+  card: z.enum(tvBirthdayCards).optional(),
 }).refine(value => Object.values(value).some(item => item !== undefined), { message: "Tidak ada yang diubah." })
   .refine(value => !value.showFrom || !value.showUntil || value.showFrom <= value.showUntil, { message: "Tanggal akhir tidak boleh sebelum tanggal mulai.", path: ["showUntil"] });
 export const tvItemOrderSchema = z.object({ ids: z.array(z.uuid()).min(1).max(200) });

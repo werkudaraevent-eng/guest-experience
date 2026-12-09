@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TV_WELCOME_ART, tvLitePath } from "@/lib/routes";
+import { TV_BIRTHDAY_CARD, TV_WELCOME_ART, tvLitePath } from "@/lib/routes";
 import { LITE_CARD_CSS } from "./tv-lite-card";
 import { TV_DEFAULT_SETTINGS, weekOf, type TvEntry, type TvFeed, type TvPlayItem } from "./tv";
 import { esc, liteAsk, liteIndex, liteItems, liteSeconds, mix, refreshSeconds, tvLiteHtml, tvLiteNotice, tvLiteResponse } from "./tv-lite";
@@ -30,7 +30,7 @@ const everything: Partial<TvFeed> = {
     row("sambutan", { design: "werkudara" }), row("tamu", { title: "Pak <Dewa>", body: "Selamat datang di kantor", design: "polos" }),
     row("kalender_hari"), row("kalender_minggu"), row("teks", { title: "Rapat bulanan", body: "Jumat\npukul 14.00" }),
     row("gambar", { id: "s1", title: "Poster", src: "/api/tv/image/s1" }), row("video", { body: "dQw4w9WgXcQ" }),
-    row("ultah", { title: "Contoh Tiga", call: "Tiga", date: "2026-11-11", src: "/api/tv/image/f1" }), row("timeline"), row("pengumuman"),
+    row("ultah", { title: "Contoh Tiga", call: "Tiga", date: "2026-11-11", src: "/api/tv/image/f1", card: "baru" }), row("timeline"), row("pengumuman"),
   ],
   welcomes: [{ id: "v1", name: "PT Contoh & Rekan", greeting: "Selamat datang", note: "", hours: "10.00–12.00 WIB", place: "Kantor Werkudara", image: "https://example.test/sampul.jpg" }],
   timeline: [{ id: "a", title: "Appraisal", when: "28 Okt–20 Nov", hours: null, state: "berlangsung", color: 0, left: "berakhir 10 hari lagi" }],
@@ -91,7 +91,7 @@ describe("the lite board for old TV browsers", () => {
     expect(sign).toContain(".signFrame{width:177.78vh;height:100vh;");
     expect(sign).toContain("@media (max-aspect-ratio:16/9){.signFrame{width:100vw;height:56.25vw;");
     const card = tvLiteHtml(feed(everything), { ask: { s: keyOf("ultah") }, path });
-    // The birthday card is 16:9 too: the screen's height, or its width on a narrower screen.
+    // The signage birthday card is 16:9 too: the screen's height, or its width on a narrower screen.
     expect(card).toContain(".lbox{width:177.778vh;height:100vh;");
     expect(card).toContain("@media (max-aspect-ratio:16/9){.lbox{width:100vw;height:56.25vw;");
   });
@@ -99,7 +99,7 @@ describe("the lite board for old TV browsers", () => {
   it("never cuts a long name or wish on the birthday card: a smaller size, no clamp", () => {
     const name = "Raden Mas Kusumawardhani Prasetyaningrum Wibisono Hadiningrat Surakarta Yogyakarta Mangkunegaran";
     const wish = Array.from({ length: 12 }, (_, index) => `Semoga tahun ke-${index + 1} membawa kesehatan, rezeki, dan kebahagiaan yang tidak ada habisnya bagi seluruh keluarga.`).join(" ").slice(0, 600);
-    const feedOf = (title: string, body: string) => feed({ playlist: [row("ultah", { title, body, call: "Tiga", date: "2026-11-11" })] });
+    const feedOf = (title: string, body: string) => feed({ playlist: [row("ultah", { title, body, call: "Tiga", date: "2026-11-11", card: "baru" })] });
     const long = tvLiteHtml(feedOf(name, wish), { ask: {}, path });
     expect(long).toContain(esc(name));
     expect(long).toContain(esc(wish));
@@ -109,6 +109,31 @@ describe("the lite board for old TV browsers", () => {
     expect(LITE_CARD_CSS).not.toMatch(/line-clamp|text-overflow/);
     const usual = tvLiteHtml(feedOf("Contoh Tiga", ""), { ask: {}, path });
     expect(usual).toMatch(/<h1 class="s0">/);
+  });
+
+  it("fits the team's own birthday card whole on a portrait TV too", () => {
+    const feedOf = feed({ playlist: [row("ultah", { title: "Contoh Tiga", call: "Tiga", date: "2026-11-11" })] });
+    const card = tvLiteHtml(feedOf, { ask: {}, path });
+    expect(card).toContain(".bdayCard{width:70.69vh;height:100vh;");
+    expect(card).toContain("@media (max-aspect-ratio:1131/1600){.bdayCard{width:100vw;height:141.47vw;");
+    expect(card).toContain(`src="${TV_BIRTHDAY_CARD}"`);
+    expect(card).toContain("Happy Birthday Tiga");
+  });
+
+  it("never cuts a long name or wish on the team's own birthday card: lines, a smaller size, no clamp", () => {
+    const name = "Raden Mas Kusumawardhani Prasetyaningrum Wibisono Hadiningrat Surakarta Yogyakarta Mangkunegaran";
+    const wish = Array.from({ length: 12 }, (_, index) => `Semoga tahun ke-${index + 1} membawa kesehatan, rezeki, dan kebahagiaan yang tidak ada habisnya bagi seluruh keluarga.`).join(" ").slice(0, 600);
+    const feedOf = (title: string, body: string) => feed({ playlist: [row("ultah", { title, body, call: "Tiga", date: "2026-11-11" })] });
+    const long = tvLiteHtml(feedOf(name, wish), { ask: {}, path });
+    expect(long).toContain('<span class="bdayLine">');
+    expect(long).toMatch(/<h1 class="bdayName (mini|micro|kecil)">/);
+    expect(long).toContain(esc(wish));
+    expect(long).toMatch(/class="bdayWish w[1-9]\d*"/);
+    // Nothing on the card is clipped: its rules have no line-clamp or hidden overflow (the card itself clips the picture).
+    for (const rule of long.split("}").filter(one => /\.bday(Name|Wish|Line)/.test(one))) expect(rule).not.toMatch(/line-clamp|overflow:hidden/);
+    const usual = tvLiteHtml(feedOf("Contoh Tiga", ""), { ask: {}, path });
+    expect(usual).toMatch(/<h1 class="bdayName besar">/);
+    expect(usual).toContain('class="bdayWish w0"');
   });
 
   it("draws the themed welcome and thanks with plain old-browser CSS, and the person in the silhouette's place", () => {

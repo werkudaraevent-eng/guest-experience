@@ -1,5 +1,5 @@
-import { birthdayDate, youtubeThumb, type TvItemKind, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
-import { TV_WELCOME_ART } from "@/lib/routes";
+import { birthdayDate, youtubeThumb, type TvBirthdayCard, type TvItemKind, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
+import { TV_BIRTHDAY_CARD, TV_WELCOME_ART } from "@/lib/routes";
 import { BIRTHDAY_SLOTS, BIRTHDAY_TEXT, birthdayLayout } from "@/lib/hosting/card";
 import { signLayout, TV_SIGN, TV_WELCOME_NAME, welcomeLayout } from "@/lib/pra-wam/tv-sign";
 
@@ -34,7 +34,7 @@ function Head({ wide = 44 }: { wide?: number }) {
   </>;
 }
 
-function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItemKind; title: string; body: string; design: TvWelcomeDesign; call: string; date: string; photo: string }) {
+function Shapes({ kind, title, body, design, call, date, photo, card }: { kind: TvItemKind; title: string; body: string; design: TvWelcomeDesign; call: string; date: string; photo: string; card: TvBirthdayCard }) {
   if (kind === "kalender_hari") return <>
     <Head />
     {[0, 1, 2].map(row => <g key={row}>
@@ -115,7 +115,22 @@ function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItem
     {body ? <text x="80" y="55" textAnchor="middle" fontSize="6.5" fill={ink.muted}>{short(body, 40)}</text>
       : <><rect x="40" y="50" width="80" height="3" rx="1.5" fill={ink.muted} /><rect x="52" y="57" width="56" height="3" rx="1.5" fill={ink.muted} /></>}
   </>;
-  // A birthday greeting: the signage card (16:9) in the layout this person gets, with the name, the day, the photo in the silhouette's place and the wish where the TV puts them.
+  // A birthday greeting on the team's own card (the one every row had before 9 Dec 2026): upright in the middle, with the name, the date and the photo where the TV puts them.
+  if (kind === "ultah" && card === "klasik") {
+    const on = birthdayDate(date);
+    // The card is 1131 × 1600: 63.6 wide at the drawing's full height, starting 48.2 from the left.
+    return <>
+      <rect width="160" height="90" fill="#f0f0f0" />
+      <image href={TV_BIRTHDAY_CARD} x="48.2" y="0" width="63.6" height="90" />
+      <text x="61.6" y="20.2" fontSize={title.length > 14 ? 3.6 : 4.8} fontWeight="800" fill="#0d0d0f">{short(title || "Nama lengkap", 20)}</text>
+      {on.day && <text x="95.6" y="16" textAnchor="middle" fontSize="5" fontWeight="800" fill="#0d0d0f">{on.day}</text>}
+      {on.day && <text x="95.6" y="19.6" textAnchor="middle" fontSize="2.4" fontWeight="700" fill="#0d0d0f">{on.month}</text>}
+      {photo && <image href={photo} x="62" y="23" width="36" height="42" preserveAspectRatio="xMidYMax meet" />}
+      <text x="80" y="75" textAnchor="middle" fontSize="2.3" fontStyle="italic" fontWeight="700" fill="#0d0d0f">{short(`Happy Birthday ${call || title || "…"}`, 34)}</text>
+      <text x="80" y="78" textAnchor="middle" fontSize="1.9" fontStyle="italic" fill="#3b3b40">{short(body, 60)}</text>
+    </>;
+  }
+  // A birthday greeting on the signage card (16:9) in the layout this person gets, with the name, the day, the photo in the silhouette's place and the wish where the TV puts them.
   if (kind === "ultah") {
     const on = birthdayDate(date);
     const name = title || "Nama lengkap";
@@ -171,9 +186,9 @@ function Shapes({ kind, title, body, design, call, date, photo }: { kind: TvItem
 }
 
 /** The drawing for a kind; `title` and `body` are a typed row's own words, shown in it. */
-export function TvPreview({ kind, title = "", body = "", design = "werkudara", call = "", date = "", photo = "", className }: { kind: TvItemKind; title?: string; body?: string; design?: TvWelcomeDesign; call?: string; date?: string; photo?: string; className?: string }) {
+export function TvPreview({ kind, title = "", body = "", design = "werkudara", call = "", date = "", photo = "", card = "klasik", className }: { kind: TvItemKind; title?: string; body?: string; design?: TvWelcomeDesign; call?: string; date?: string; photo?: string; card?: TvBirthdayCard; className?: string }) {
   return <svg className={className} viewBox="0 0 160 90" role="img" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice">
     <rect width="160" height="90" fill={ink.bg} />
-    <Shapes kind={kind} title={title} body={body} design={design} call={call} date={date} photo={photo} />
+    <Shapes kind={kind} title={title} body={body} design={design} call={call} date={date} photo={photo} card={card} />
   </svg>;
 }
