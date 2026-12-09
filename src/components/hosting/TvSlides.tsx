@@ -12,7 +12,7 @@ export const TV_SCREEN_WORD: Record<TvScreen, string> = { sambutan: "Sambutan", 
 export const TV_THANKS_ART = "/wam/tv-thanks-werkudara.webp";
 
 /** How big the name is set so that it keeps to the sign's middle: smaller when long, never cut. */
-const sizeOf = (name: string) => name.length <= 24 ? "besar" : name.length <= 44 ? "sedang" : "kecil";
+const sizeOf = (name: string) => name.length <= 14 ? "besar" : name.length <= 24 ? "sedang" : name.length <= 44 ? "kecil" : "mini";
 /** The four lines of business the welcome sign carries; the portrait card draws them itself (the landscape art has them in its picture). */
 const BUSINESS = [["Event", "Management"], ["Travel", "Services"], ["Creative", "Solution"], ["Wellness", "Experiences"]] as const;
 /** The message keeps to five lines: set smaller as it gets longer, never cut. */
@@ -39,10 +39,9 @@ export function ThankYouSlide({ name, line, date = "", design = "werkudara", pho
     <span className={css.frame} aria-hidden />
     <span className={css.mark} aria-hidden />
     <p className={css.thanksEyebrow} aria-hidden>Thank you</p>
-    <h1 className={css.thanksTitle}>Terima kasih</h1>
+    <h1 className={css.thanksTitle} data-size={sizeOf(name)}>{name}</h1>
     <span className={css.flourish} aria-hidden><i /></span>
     <div className={css.thanksText}>
-      <p className={css.thanksName} data-size={sizeOf(name)}>{name}</p>
       {line && <p className={css.thanksLine} data-size={lineSize(line)}>{line}</p>}
     </div>
     <p className={css.thanksFoot} aria-hidden>
