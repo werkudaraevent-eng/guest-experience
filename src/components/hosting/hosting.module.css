@@ -233,3 +233,19 @@ button.avatar:focus-visible, .historyButton:focus-visible, .fab:focus-visible, .
 .cardPhotoActions button { flex: 1; min-height: 36px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .cardPhotoActions button:last-child { flex: 0 0 44px; }
 .cardPhotoShot:focus-visible, .cardPhotoEmpty:focus-visible, .cardPhotoActions button:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
+
+/* Empty home (9 Dec 2026): a welcome and the three steps, so a first visit is never a blank page. */
+.theme .noVisits { margin: 8px 0 0; padding: 28px 20px 20px; display: grid; justify-items: center; gap: 10px; border: 1px solid var(--hr-line); border-radius: var(--hr-r-card, 18px); background: var(--hr-surface); text-align: center; }
+.theme .noVisitsMark { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--hr-primary-soft); color: var(--hr-primary); }
+.theme .noVisitsTitle { margin: 6px 0 0; font-size: 20px; font-weight: 800; color: var(--hr-text); }
+.theme .noVisitsText { margin: 0; max-width: 26ch; font-size: 15px; line-height: 1.5; color: var(--hr-muted); }
+.theme .noVisitsSteps { margin: 10px 0 6px; padding: 14px 0 0; width: 100%; display: grid; gap: 14px; list-style: none; border-top: 1px solid var(--hr-line); text-align: left; }
+.theme .noVisitsSteps li { display: flex; align-items: flex-start; gap: 12px; }
+.theme .noVisitsStep { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: var(--hr-primary-soft); color: var(--hr-primary); }
+.theme .noVisitsSteps li > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.theme .noVisitsSteps strong { font-size: 15px; font-weight: 700; color: var(--hr-text); }
+.theme .noVisitsSteps small { font-size: 14px; line-height: 1.45; color: var(--hr-muted); }
+.theme .noVisitsButton { width: 100%; min-height: 52px; margin-top: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.theme .noVisitsButton:hover { background: var(--hr-accent-hover); }
+.theme .noVisitsButton:active { transform: scale(0.98); }
+.theme .noVisitsButton:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }

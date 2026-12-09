@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, CalendarDays, ChevronRight, Plus, ReceiptText, Send } from "lucide-react";
+import { BellRing, CalendarPlus, ChevronRight, Plus, ReceiptText, Send, Tv } from "lucide-react";
 import { Empty, Group, RowButton } from "@/components/hr/ui";
 import app from "@/components/hr/app.module.css";
 import { callName, type HostingProfile } from "@/lib/hosting/profile";
@@ -77,6 +77,28 @@ export function VisitCard({ visit, today, owner, onOpen }: { visit: Visit; today
   </button></li>;
 }
 
+/** Nothing yet: what a visit is made of, in the three steps the committee takes, and the one button that starts it. */
+const FIRST_STEPS = [
+  { icon: CalendarPlus, title: "Isi acara dan tamu", text: "Tanggal, jam, dan nama tamu. Cukup itu." },
+  { icon: Send, title: "Kirim undangan", text: "Lewat WhatsApp, dengan pesan yang sudah siap." },
+  { icon: Tv, title: "Tamu disambut", text: "Namanya tampil di layar TV lobi saat tiba." },
+] as const;
+
+function NoVisits({ onNew }: { onNew(): void }) {
+  return <section className={css.noVisits} aria-labelledby="no-visits-title">
+    <span className={css.noVisitsMark} aria-hidden><CalendarPlus size={30} /></span>
+    <h2 id="no-visits-title" className={css.noVisitsTitle}>Belum ada kunjungan</h2>
+    <p className={css.noVisitsText}>Ada tamu yang akan datang ke kantor? Buat kunjungannya, kami bantu sampai mereka disambut.</p>
+    <ol className={css.noVisitsSteps}>
+      {FIRST_STEPS.map(({ icon: Icon, title, text }, index) => <li key={title}>
+        <span className={css.noVisitsStep} aria-hidden><Icon size={18} /></span>
+        <span><strong>{index + 1}. {title}</strong><small>{text}</small></span>
+      </li>)}
+    </ol>
+    <button type="button" className={css.noVisitsButton} onClick={onNew}><Plus size={20} aria-hidden />Buat kunjungan pertama</button>
+  </section>;
+}
+
 export function HomeScreen({ me, profile, today, mine, everyone, onOpen, onNew, onAccount, onHistory }: {
   me: string; profile: HostingProfile; today: string; mine: Visit[]; everyone: Visit[];
   onOpen(id: string): void; onNew(): void; onAccount(): void; onHistory(): void;
@@ -89,7 +111,7 @@ export function HomeScreen({ me, profile, today, mine, everyone, onOpen, onNew, 
         <h2 className={css.vlabel}>Kunjungan yang akan datang</h2>
         <ul className={css.vlist}>{everyone.map(visit => <VisitCard key={visit.id} visit={visit} today={today} owner={visit.owner === me ? "Kamu" : visit.owner} onOpen={onOpen} />)}</ul>
       </section>
-      : <Empty icon={<CalendarDays size={32} aria-hidden />} title="Belum ada kunjungan">Tekan Kunjungan baru, isi acara dan tamunya, lalu kirim undangan.</Empty>}
-    <button type="button" className={css.fab} aria-label="Kunjungan baru" onClick={onNew}><Plus size={28} aria-hidden /></button>
+      : <NoVisits onNew={onNew} />}
+    {everyone.length > 0 && <button type="button" className={css.fab} aria-label="Kunjungan baru" onClick={onNew}><Plus size={28} aria-hidden /></button>}
   </div>;
 }

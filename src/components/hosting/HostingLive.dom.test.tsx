@@ -76,6 +76,19 @@ it("shows the signed-in account's own profile: the photo, the nickname in the gr
   expect(screen.getAllByText(/· Kamu/).length).toBeGreaterThan(0);
 });
 
+it("welcomes a person with no visits with the three steps and one button that starts the first visit (no round button besides)", async () => {
+  const me = { name: "Raka Pratama", nickname: "Raka", photo: null, position: "Business Development", department: "Sales", manager: false };
+  vi.stubGlobal("fetch", vi.fn(async () => json(200, { ok: true, data: { me, visits: [], options: DEFAULT_OPTIONS }, message: "" })));
+  renderIn("id", <HostingLive today="2026-12-08" />);
+  expect(await screen.findByRole("heading", { name: "Belum ada kunjungan" })).toBeTruthy();
+  expect(screen.getByText(/Isi acara dan tamu/)).toBeTruthy();
+  expect(screen.getByText(/Kirim undangan/)).toBeTruthy();
+  expect(screen.getByText(/Tamu disambut/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Kunjungan baru" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Buat kunjungan pertama" }));
+  expect(screen.getByRole("dialog", { name: /Kunjungan baru/ })).toBeTruthy();
+});
+
 it("takes the form's text as the numbers and fields the server wants", () => {
   const body = createBody({ title: "A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "perusahaan", minisite: "lengkap",
     guests: [{ name: "PT A", phone: "0812 0000 0001", contact: "Ibu Rina", people: "6" }, { name: "", phone: "" }], carry: { company: "", firstVisit: "", details: {} } });
