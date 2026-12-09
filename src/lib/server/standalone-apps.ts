@@ -2,7 +2,7 @@ import "server-only";
 import { wibDate } from "@/lib/pra-wam/appraisal";
 import { PRA_WAM_ADMIN_LABEL, WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { mainWamModeLabels } from "@/lib/main-wam/types";
-import { BOOKING_PATH, bookingPath, COFFEE_PATH, coffeeAdminPath, coffeePath, employeesAdminPath, HOSTING_PATH, HR_PATH, hrAdminPath, hrPath, mainWamAdminPath, praWamPath, wamAdminPath, WELLBEING_PATH, wellbeingAdminPath, wellbeingPath } from "@/lib/routes";
+import { BOOKING_PATH, bookingPath, COFFEE_PATH, coffeeAdminPath, coffeePath, employeesAdminPath, HOSTING_PATH, hostingAdminPath, HR_PATH, hrAdminPath, hrPath, mainWamAdminPath, praWamPath, wamAdminPath, WELLBEING_PATH, wellbeingAdminPath, wellbeingPath } from "@/lib/routes";
 import { currentPhase } from "./pra-wam/events";
 import { openResetRequestCount } from "./pra-wam/reset-requests";
 import { readMainWamSettings } from "./main-wam/settings";
@@ -82,11 +82,11 @@ export async function standaloneApps(now = new Date()): Promise<StandaloneApp[]>
       ...(coffeeWaiting ? { waiting: { label: `${coffeeWaiting} pesanan menunggu diproses`, href: coffeeAdminPath.home } } : {}),
     },
     {
-      // Hosting (9 Dec 2026): the phone app for office visits; its Admin sits inside it (Akun, then Admin), so one address serves both.
+      // Hosting (9 Dec 2026): the phone app for office visits, managed in Admin Hosting (/admin/hosting); the phone keeps a short Admin in Akun too.
       key: "hosting", name: "Hosting", eyebrow: "Kunjungan tamu",
       status: "Aplikasi panitia kunjungan kantor", address: HOSTING_PATH,
-      description: "Panitia mengisi kunjungan tamu kantor dari HP: tamu, ruang, hospitality, kartu sambutan di TV lobi, dan BEO. HR dan GA menyiapkan kunjungan dan mengelola daftar pilihan dari menu Admin di dalam aplikasi.",
-      open: { label: "Buka aplikasi", href: HOSTING_PATH }, manage: { label: "Kelola Hosting", href: HOSTING_PATH },
+      description: "Panitia mengisi kunjungan tamu kantor dari HP: tamu, ruang, hospitality, kartu sambutan di TV lobi, dan BEO. HR dan GA melihat semua kunjungan, mengunduh BEO, dan mengelola daftar pilihan di Admin Hosting.",
+      open: { label: "Buka aplikasi", href: HOSTING_PATH }, manage: { label: "Kelola Hosting", href: hostingAdminPath.home },
     },
     {
       // Data karyawan (27 Nov 2026): admin only, so no address and no "Buka aplikasi"; it was in Super admin.

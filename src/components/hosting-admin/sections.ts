@@ -11,7 +11,7 @@ export type HostingAdminSection = { key: HostingAdminSectionKey; label: string; 
 
 export const HOSTING_ADMIN_LABEL = "Admin Hosting";
 export const HOSTING_ADMIN_BASE = "/dev-preview/hosting-admin";
-export const hostingAdminHref = (key: HostingAdminSectionKey, extra = "") => `${HOSTING_ADMIN_BASE}${key === "ringkasan" && !extra ? "" : `?bagian=${key}${extra}`}`;
+export const hostingAdminHref = (key: HostingAdminSectionKey, extra = "", base = HOSTING_ADMIN_BASE) => `${base}${key === "ringkasan" && !extra ? "" : `?bagian=${key}${extra}`}`;
 
 export const hostingAdminSections: readonly HostingAdminSection[] = [
   { key: "ringkasan", label: "Ringkasan", group: "Ikhtisar", href: hostingAdminHref("ringkasan"), icon: LayoutDashboard, summary: "Kunjungan pekan ini dan yang perlu diurus." },

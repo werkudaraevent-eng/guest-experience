@@ -7,12 +7,13 @@ import { Sheet } from "@/components/admin/shared/Sheet";
 import { adminStatus } from "@/lib/hosting/admin";
 import { BEO_HINT, BEO_WORD, beoFileName, beoText } from "@/lib/hosting/beo";
 import { guestKey } from "@/lib/hosting/directory";
-import { copyText, saveTextFile } from "@/lib/hosting/download";
+import { copyText, saveBlob, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
 import { GUEST_WORD, MEAL_WORD, rsvpLine, foodAnswers, foodLine, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
 import { TvPair } from "@/components/hosting/TvSlides";
+import { hostingAdminApi } from "@/lib/routes";
 import css from "./hosting-admin.module.css";
-import { hostingAdminHref } from "./sections";
+import { useHostingAdminHref } from "./base";
 
 /** The same four words and colours as the phone app (belum, terkirim, dibuka, hadir). */
 export const GUEST_TONE: Record<GuestState, ConsoleTone> = { belum: "neutral", terkirim: "blue", dibuka: "brass", hadir: "ok" };
@@ -31,10 +32,28 @@ const Band = ({ children }: { children: string }) => <tr className={css.band}><t
  * GA, the BEO to download, and the history of what happened, newest first. A side panel on a wide
  * screen and a sheet on a phone (the Admin standard's Daftar pattern).
  */
-export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: Visit; today: string; gaGroup: string; onClose(): void; onSay(text: string, problem?: boolean): void }) {
+export function VisitSheet({ visit, today, gaGroup, onClose, onSay, real = false }: {
+  visit: Visit; today: string; gaGroup: string; onClose(): void; onSay(text: string, problem?: boolean): void;
+  /** The real Admin: the BEO is the PDF the server makes. The prototype saves a sample text. */
+  real?: boolean;
+}) {
+  const adminHref = useHostingAdminHref();
   const status = adminStatus(visit, today);
   const message = gaMessage(visit);
-  const download = () => {
+  const download = async () => {
+    if (real) {
+      const name = beoFileName(visit, "pdf");
+      try {
+        const response = await fetch(hostingAdminApi.beo(visit.id), { credentials: "same-origin", cache: "no-store" });
+        if (!response.ok) {
+          const failure = await response.json().catch(() => null) as { message?: string } | null;
+          onSay(failure?.message || "BEO belum bisa dibuat. Coba lagi sebentar.", true); return;
+        }
+        saveBlob(name, await response.blob());
+        onSay(`${BEO_WORD} diunduh (${name}).`);
+      } catch { onSay("Tidak dapat terhubung. Periksa jaringan lalu coba lagi.", true); }
+      return;
+    }
     const name = beoFileName(visit);
     saveTextFile(name, beoText(visit));
     onSay(`${BEO_WORD} diunduh (${name}). Prototipe: berupa teks contoh, aslinya PDF dari Journey.`);
@@ -78,7 +97,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
         : <div className={css.gridWrap}><table className={css.grid}>
           <thead><tr><th scope="col">{visit.mode === "perusahaan" ? "Perusahaan" : "Nama"}</th><th scope="col">{visit.mode === "perusahaan" ? "Kontak" : "Jabatan"}</th><th scope="col">Nomor WhatsApp</th><th scope="col">Konfirmasi</th><th scope="col">Makanan</th><th scope="col">Status</th></tr></thead>
           <tbody>{visit.guests.map(guest => <tr key={guest.id}>
-            <td><a href={hostingAdminHref("tamu", `&tamu=${encodeURIComponent(guestKey(visit.mode, guest.phone, guest.name))}`)}><strong>{guest.name}</strong></a>{guest.people ? <span className={css.muted}> · {guest.people} orang</span> : null}</td>
+            <td><a href={adminHref("tamu", `&tamu=${encodeURIComponent(guestKey(visit.mode, guest.phone, guest.name))}`)}><strong>{guest.name}</strong></a>{guest.people ? <span className={css.muted}> · {guest.people} orang</span> : null}</td>
             <td data-empty={(visit.mode === "perusahaan" ? guest.contact : guest.position) ? undefined : ""}>{(visit.mode === "perusahaan" ? guest.contact : guest.position) || "-"}</td>
             <td className={css.num}>{guest.phone}</td>
             <td data-empty={guest.rsvp ? undefined : ""}>{rsvpLine(guest) || "Belum menjawab"}</td>
@@ -126,7 +145,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
 
     <section className={css.sheetBlock} aria-labelledby="kunjungan-beo">
       <h3 id="kunjungan-beo" className={css.blockTitle}>BEO</h3>
-      <ConsoleButton icon={<Download size={16} aria-hidden />} onClick={download}>Unduh {BEO_WORD}</ConsoleButton>
+      <ConsoleButton icon={<Download size={16} aria-hidden />} onClick={() => void download()}>Unduh {BEO_WORD}</ConsoleButton>
       <p className={css.small}>{BEO_HINT}</p>
     </section>
 

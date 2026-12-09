@@ -1450,6 +1450,21 @@ export const hostingPath = {
 export const hostingGuestPath = (token: string) => `/k/${enc(token)}`;
 /** The guest page's own calendar file (the shared one belongs to a stored event). */
 export const hostingGuestCalendar = (token: string) => `/api/events/hosting/i/${enc(token)}/kalender.ics`;
+/** Admin Hosting (9 Dec 2026): the GA/HR/super admin's pages in Journey Admin (/admin/hosting); the app keeps its own Admin in Akun for the phone. */
+export const HOSTING_ADMIN = "/admin/hosting";
+const HOSTING_ADMIN_API = "/api/admin/hosting";
+export const hostingAdminPath = {
+  /** Ringkasan; the other sections are ?bagian=kunjungan|tamu|pengaturan (the same pages as the prototype at /dev-preview/hosting-admin). */
+  home: HOSTING_ADMIN,
+  /** Pengaturan: the lists (relations, rooms) and the GA group link. */
+  settings: `${HOSTING_ADMIN}?bagian=pengaturan`,
+};
+export const hostingAdminApi = {
+  /** PUT {gaGroup, relations, venues}: the settings. */
+  settings: `${HOSTING_ADMIN_API}/settings`,
+  /** GET: a visit's BEO as a PDF. */
+  beo: (id: string) => `${HOSTING_ADMIN_API}/visits/${enc(id)}/beo`,
+};
 const HOSTING_API = "/api/hosting";
 export const hostingApi = {
   /** GET: who is signed in, whether they run Admin, every visit as they may read it, and the lists GA/HR keep. */

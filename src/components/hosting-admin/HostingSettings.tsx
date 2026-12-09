@@ -6,6 +6,7 @@ import { Card, ConsoleButton, PageHeader, Pill } from "@/components/console";
 import { Flash, type FlashMessage } from "@/components/hr-admin/Flash";
 import type { HostingOptions } from "@/lib/hosting/fields";
 import { isGaGroup } from "@/lib/hosting/visit";
+import { errorMessage } from "@/components/admin/shared/api";
 import css from "./hosting-admin.module.css";
 
 /** Who has the Admin menu in the prototype (made-up names). In Journey it is whoever's job is HR or General Affair. */
@@ -41,33 +42,45 @@ function ListCard({ title, lead, items, onSave }: { title: string; lead: string;
  * WhatsApp group, and who manages Hosting (read-only: it follows the job in Journey). The
  * prototype keeps the changes in memory only.
  */
-export function HostingSettings({ initial }: { initial: HostingOptions }) {
+export function HostingSettings({ initial, saveOptions, managers = MANAGERS }: {
+  initial: HostingOptions;
+  /** The real Admin: keeps the options on the server and gives back what was kept. Without it the prototype keeps them in memory. */
+  saveOptions?: (next: HostingOptions) => Promise<HostingOptions>;
+  /** Who has the Admin menu: the real list in the real Admin, made-up names in the prototype. */
+  managers?: { name: string; job: string }[];
+}) {
   const [options, setOptions] = useState(initial);
   const [group, setGroup] = useState(initial.gaGroup);
   const [message, setMessage] = useState<FlashMessage>(null);
   const clear = useCallback(() => setMessage(null), []);
   const wrong = group.trim() !== "" && !isGaGroup(group);
-  const save = (next: Partial<HostingOptions>, text: string) => { setOptions(current => ({ ...current, ...next })); setMessage({ tone: "success", text: `${text} Prototipe: tersimpan di layar ini saja.` }); };
+  const save = async (next: Partial<HostingOptions>, text: string) => {
+    if (!saveOptions) { setOptions(current => ({ ...current, ...next })); setMessage({ tone: "success", text: `${text} Prototipe: tersimpan di layar ini saja.` }); return; }
+    try {
+      const kept = await saveOptions({ ...options, ...next });
+      setOptions(kept); setGroup(kept.gaGroup); setMessage({ tone: "success", text });
+    } catch (problem) { setMessage({ tone: "error", text: errorMessage(problem) }); }
+  };
 
   return <>
     <PageHeader title="Pengaturan" subtitle="Pilihan cepat yang muncul di aplikasi Hosting, dan nomor WhatsApp tim GA." />
     <Flash message={message} onClose={clear} />
     <div className={css.stack}>
-      <ListCard title="Hubungan dengan Werkudara" lead="Pilihan cepat untuk jenis hubungan tamu, mis. Klien atau Partner. Karyawan tetap boleh menulis sendiri." items={options.relations} onSave={relations => save({ relations }, "Pilihan hubungan disimpan.")} />
-      <ListCard title="Ruang" lead="Ruang yang bisa diminta tamu, mis. Limasan." items={options.venues} onSave={venues => save({ venues }, "Daftar ruang disimpan.")} />
+      <ListCard title="Hubungan dengan Werkudara" lead="Pilihan cepat untuk jenis hubungan tamu, mis. Klien atau Partner. Karyawan tetap boleh menulis sendiri." items={options.relations} onSave={relations => void save({ relations }, "Pilihan hubungan disimpan.")} />
+      <ListCard title="Ruang" lead="Ruang yang bisa diminta tamu, mis. Limasan." items={options.venues} onSave={venues => void save({ venues }, "Daftar ruang disimpan.")} />
       <Card title="Grup WhatsApp GA">
         <p className={css.small}>Tombol kirim info hosting di aplikasi membuka grup ini. Tempel link undangannya dari WhatsApp (Info grup, lalu Undang lewat link). Boleh dikosongkan: pengirim lalu memilih grup sendiri.</p>
         <div className={css.addLine}>
           <label className={css.field}>Link grup
             <input type="url" inputMode="url" value={group} placeholder="https://chat.whatsapp.com/..." aria-invalid={wrong} aria-describedby={wrong ? "link-ga-salah" : undefined} onChange={event => setGroup(event.target.value)} /></label>
-          <ConsoleButton variant="primary" disabled={wrong || group.trim() === options.gaGroup} onClick={() => save({ gaGroup: group.trim() }, "Grup GA disimpan.")}>Simpan</ConsoleButton>
+          <ConsoleButton variant="primary" disabled={wrong || group.trim() === options.gaGroup} onClick={() => void save({ gaGroup: group.trim() }, "Grup GA disimpan.")}>Simpan</ConsoleButton>
         </div>
         {wrong && <p id="link-ga-salah" className={css.warn} role="status">Link grup WhatsApp diawali https://chat.whatsapp.com/</p>}
         <p className={css.small}>WhatsApp tidak bisa mengisi pesan otomatis ke grup lewat link undangan, jadi pesan disalin dulu lalu ditempel di grup.</p>
       </Card>
       <Card title="Siapa yang mengelola">
-        <p className={css.small}>Tidak ditambah satu per satu. Menu Admin Hosting muncul sendiri untuk karyawan yang jabatannya HR atau General Affair di daftar karyawan Journey, dan hilang saat jabatannya berubah.</p>
-        <ul className={css.managers} aria-label="Pengelola Hosting">{MANAGERS.map(person => <li key={person.name}><span>{person.name}</span><Pill tone="blue">{person.job}</Pill></li>)}</ul>
+        <p className={css.small}>Tidak ditambah satu per satu. Menu Admin Hosting muncul sendiri untuk karyawan yang jabatannya HR atau General Affair di daftar karyawan Journey, dan hilang saat jabatannya berubah. Orang lain bisa diberi izin Admin Hosting di Super admin, Akses admin.</p>
+        <ul className={css.managers} aria-label="Pengelola Hosting">{managers.length === 0 ? <li><span className={css.muted}>Belum ada. Isi jabatan HR atau General Affair di Data karyawan, atau beri izin di Akses admin.</span></li> : managers.map(person => <li key={person.name}><span>{person.name}</span><Pill tone="blue">{person.job}</Pill></li>)}</ul>
       </Card>
     </div>
   </>;

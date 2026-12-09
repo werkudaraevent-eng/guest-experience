@@ -145,6 +145,21 @@ describe("WG People (20 Nov 2026)", () => {
   });
 });
 
+describe("Admin Hosting (9 Dec 2026)", () => {
+  it("opens /admin/hosting and its API only with the 'hosting' grant", () => {
+    expect(areaOfPath("/admin/hosting")).toBe("hosting");
+    expect(areaOfPath("/admin/hosting?bagian=pengaturan")).toBe("hosting");
+    expect(areaOfPath("/api/admin/hosting/visits/abc/beo")).toBe("hosting");
+    expect(areaOfPath("/api/admin/hosting/settings")).toBe("hosting");
+    expect(areaOfPath("/admin/hostingx")).toBeNull();
+    // The phone app and its own API are not part of the admin.
+    expect(areaOfPath("/hosting")).toBeNull();
+    expect(areaOfPath("/api/hosting/state")).toBeNull();
+    expect(mayOpenArea({ employeeId: "e1", apps: ["hosting"], allEvents: false, eventIds: [] }, "hosting")).toBe(true);
+    expect(mayOpenArea({ employeeId: "e1", apps: ["coffee"], allEvents: false, eventIds: [] }, "hosting")).toBe(false);
+  });
+});
+
 describe("WG Coffee (25 Nov 2026)", () => {
   it("opens /admin/coffee and its API only with its own grant", () => {
     expect(areaOfPath("/admin/coffee")).toBe("coffee");

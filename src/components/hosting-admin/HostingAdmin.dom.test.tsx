@@ -6,6 +6,7 @@ import { GuestsPage } from "./GuestsPage";
 import { HostingOverview } from "./HostingOverview";
 import { HostingSettings } from "./HostingSettings";
 import { VisitsPage } from "./VisitsPage";
+import { HostingAdminLinks } from "./base";
 import { hostingAdminGroups, hostingAdminHref } from "./sections";
 
 /* Admin Hosting in Journey Admin (8 Dec 2026): made-up visits, kept in memory. */
@@ -115,4 +116,24 @@ it("edits the lists and the GA group, and says admin access follows the job", ()
   fireEvent.change(screen.getByLabelText("Link grup"), { target: { value: "123" } });
   expect(screen.getByText("Link grup WhatsApp diawali https://chat.whatsapp.com/")).toBeTruthy();
   expect(screen.getByText(/muncul sendiri untuk karyawan yang jabatannya HR atau General Affair/)).toBeTruthy();
+});
+
+it("keeps Pengaturan on the server in the real Admin, shows the real managers and no made-up names, and points its links at /admin/hosting", async () => {
+  const saveOptions = vi.fn(async (next: typeof DEFAULT_OPTIONS) => next);
+  render(<HostingAdminLinks base="/admin/hosting">
+    <HostingSettings initial={DEFAULT_OPTIONS} saveOptions={saveOptions} managers={[{ name: "Raka Pratama", job: "General Affair" }]} />
+  </HostingAdminLinks>);
+  expect(screen.getByText("Raka Pratama")).toBeTruthy();
+  expect(screen.queryByText("Rani Contoh")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Link grup"), { target: { value: "https://chat.whatsapp.com/ABCdef1234567" } });
+  fireEvent.click(within(screen.getByRole("heading", { name: "Grup WhatsApp GA" }).closest("section") as HTMLElement).getByRole("button", { name: "Simpan" }));
+  expect(await screen.findByText("Grup GA disimpan.")).toBeTruthy();
+  expect(saveOptions).toHaveBeenCalledWith({ ...DEFAULT_OPTIONS, gaGroup: "https://chat.whatsapp.com/ABCdef1234567" });
+  expect(screen.queryByText(/Prototipe/)).toBeNull();
+  expect(hostingAdminHref("kunjungan", "&id=v1", "/admin/hosting")).toBe("/admin/hosting?bagian=kunjungan&id=v1");
+});
+
+it("says so when no one has the Admin menu yet, instead of inventing someone", () => {
+  render(<HostingSettings initial={DEFAULT_OPTIONS} saveOptions={async next => next} managers={[]} />);
+  expect(screen.getByText(/Belum ada\. Isi jabatan HR/)).toBeTruthy();
 });

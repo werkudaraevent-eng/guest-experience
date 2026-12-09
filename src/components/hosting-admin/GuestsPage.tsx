@@ -9,7 +9,7 @@ import { knownGuests, knownHistory, knownLine, type KnownGuest } from "@/lib/hos
 import { SECTIONS } from "@/lib/hosting/fields";
 import { sayDay, type Visit } from "@/lib/hosting/visit";
 import css from "./hosting-admin.module.css";
-import { hostingAdminHref } from "./sections";
+import { useHostingAdminHref } from "./base";
 import { adminStatus } from "@/lib/hosting/admin";
 
 type Mode = "semua" | "orang" | "perusahaan";
@@ -59,6 +59,7 @@ export function GuestsPage({ visits, today, openKey = null }: { visits: Visit[];
 }
 
 function GuestSheet({ guest, known, visits, today, onClose, onOpen }: { guest: KnownGuest; known: KnownGuest[]; visits: Visit[]; today: string; onClose(): void; onOpen(key: string): void }) {
+  const adminHref = useHostingAdminHref();
   const history = visitsOfGuest(visits, guest);
   const colleagues = sameCompany(known, guest);
   return <Sheet title={guest.name} onClose={onClose}>
@@ -91,7 +92,7 @@ function GuestSheet({ guest, known, visits, today, onClose, onOpen }: { guest: K
       <ul className={css.people}>{history.map(visit => {
         const status = adminStatus(visit, today);
         return <li key={visit.id} className={css.person}>
-          <span><a href={hostingAdminHref("kunjungan", `&id=${visit.id}`)}><strong>{visit.title}</strong></a><span className={css.muted}>{sayDay(visit.date)} · {visit.owner}</span></span>
+          <span><a href={adminHref("kunjungan", `&id=${visit.id}`)}><strong>{visit.title}</strong></a><span className={css.muted}>{sayDay(visit.date)} · {visit.owner}</span></span>
           <Pill tone={status.tone}>{status.word}</Pill>
         </li>;
       })}</ul>

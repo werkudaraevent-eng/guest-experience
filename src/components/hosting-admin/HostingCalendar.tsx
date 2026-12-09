@@ -6,7 +6,7 @@ import { ConsoleButton } from "@/components/console";
 import { addMonths, monthGrid, monthLabel, needsAttention } from "@/lib/hosting/admin";
 import { guestCounts, isDone, sayDay, sayTimes, type Visit } from "@/lib/hosting/visit";
 import css from "./hosting-admin.module.css";
-import { hostingAdminHref } from "./sections";
+import { useHostingAdminHref } from "./base";
 
 const HEAD = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const SHOWN = 3;
@@ -17,6 +17,7 @@ const SHOWN = 3;
  * the list of the chosen day below. Past visits are dimmed; a visit someone must chase is amber.
  */
 export function HostingCalendar({ visits, today }: { visits: Visit[]; today: string }) {
+  const adminHref = useHostingAdminHref();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [picked, setPicked] = useState(today);
   const weeks = monthGrid(month);
@@ -44,7 +45,7 @@ export function HostingCalendar({ visits, today }: { visits: Visit[]; today: str
           </button>
           <ul className={css.calBlocks}>
             {here.slice(0, SHOWN).map(visit => <li key={visit.id}>
-              <a href={hostingAdminHref("kunjungan", `&id=${visit.id}`)} data-warn={needsAttention(visit, today) || undefined} data-done={isDone(visit, today) || undefined}>
+              <a href={adminHref("kunjungan", `&id=${visit.id}`)} data-warn={needsAttention(visit, today) || undefined} data-done={isDone(visit, today) || undefined}>
                 <span>{visit.time.replace(":", ".")}</span> {visit.title}
               </a>
             </li>)}
@@ -57,7 +58,7 @@ export function HostingCalendar({ visits, today }: { visits: Visit[]; today: str
       <h4>{sayDay(picked)}</h4>
       {chosen.length === 0 ? <p className={css.muted}>Tidak ada kunjungan.</p>
         : <ul className={css.todo}>{chosen.map(visit => <li key={visit.id}>
-          <a href={hostingAdminHref("kunjungan", `&id=${visit.id}`)}>{visit.title}</a>
+          <a href={adminHref("kunjungan", `&id=${visit.id}`)}>{visit.title}</a>
           <span className={css.muted}>{sayTimes(visit.time, visit.endTime)} · {guestCounts(visit).total} tamu · {visit.owner}</span>
         </li>)}</ul>}
     </section>
