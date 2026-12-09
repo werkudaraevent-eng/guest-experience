@@ -195,7 +195,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
   // With a cover photo, the photo carries the greeting (small) and the visit's name (large): the guest
   // sees at once which visit this is, and the screen below is left to the facts and the button.
   const onPhoto = !!event.hero.url;
-  const greeting = invitation ? v("home.hello", { name: invitation.name }) : event.greeting || v("home.welcome");
+  const greeting = invitation ? compact?.greeting ?? v("home.hello", { name: invitation.name }) : event.greeting || v("home.welcome");
   const headingRef = screen === "beranda" ? heading : undefined;
   const overPhoto = <div className={styles.coverText}>
     <p className={styles.coverKicker} data-preview-field="greeting">{greeting}</p>
@@ -228,7 +228,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
           <ChevronRight size={18} aria-hidden="true" />
         </a></li>)}</ul>
       </nav>}
-      {rsvpVisible && <p className={styles.note}>{invitation ? v("home.for", { name: invitation.name }) : v(partyMax > 1 ? "home.share.party" : "home.share")}</p>}
+      {rsvpVisible && !compact && <p className={styles.note}>{invitation ? v("home.for", { name: invitation.name }) : v(partyMax > 1 ? "home.share.party" : "home.share")}</p>}
     </div>
   </>;
 

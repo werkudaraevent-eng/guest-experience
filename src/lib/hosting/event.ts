@@ -12,6 +12,8 @@ import type { Invitation } from "./invitation";
 
 /** The slug of the made-up event: the guest page sends its answers to /api/events/hosting/i/<token>/..., a route of Hosting's own. */
 export const hostingEventSlug = "hosting";
+/** The office at dusk (the real photograph the place guide uses): the cover of every guest page. */
+const COVER = { url: "/panduan-ke-werkudara/assets/exterior-1280.webp", alt: "Kantor Werkudara di waktu senja", srcset: [{ width: 768, url: "/panduan-ke-werkudara/assets/exterior-768.webp" }, { width: 1280, url: "/panduan-ke-werkudara/assets/exterior-1280.webp" }] };
 /** Where the visit is, always the office: a room inside it (Limasan) is the place's name, not another address. */
 const OFFICE = { address: "Jl. Bhinneka No. 09 RT 03/RW 07, Pondok, Condong Catur, Depok, Sleman", url: "https://maps.app.goo.gl/ctLcnKszth9QX83AA" };
 
@@ -24,9 +26,11 @@ export function eventOfInvitation(invitation: Invitation): EventRecord {
   return {
     ...seed,
     id: `hosting-${invitation.guestId}`, slug: hostingEventSlug, status: "published", event_kind: "kunjungan", invitation_mode: "personal",
-    title: invitation.title, subtitle: "", organizer: "Werkudara", greeting: "", introduction: "", closing: "",
+    title: invitation.title, subtitle: invitation.host ? `${invitation.host} dan tim Werkudara menantikan kedatangan Anda.` : "Tim Werkudara menantikan kedatangan Anda.", organizer: "Werkudara", greeting: "", introduction: "", closing: "",
     starts_at: starts, ends_at: ends, timezone: "Asia/Jakarta",
     venue_name: invitation.place, address: OFFICE.address, location_url: OFFICE.url, location_embed_url: "", location_display: "manual", arrival_notes: "",
+    theme: { key: "tamu", corners: "soft" },
+    hero: { ...seed.hero, ...COVER, focus: "center", text_position: "left" },
     rsvp_enabled: true, rsvp_closes_at: null, feedback_enabled: false, review_enabled: false,
     contact: { ...seed.contact, name: "", phone: "" },
     // One screen (compact): the facts, the address with its map link, the calendar and the confirmation. No tabs, tiles or extra screens.
@@ -58,6 +62,6 @@ export function guestPageProps(invitation: Invitation) {
     event: eventOfInvitation(invitation),
     // The host knows the guest and their company, so the confirmation asks only what is new (who comes, food, access).
     invitation: { name: invitation.guest, token: invitation.token, short_token: null, rsvp: rsvpOfInvitation(invitation), party_size_max: partyMaxOf(invitation), organization: invitation.company || (invitation.mode === "perusahaan" ? invitation.guest : "") },
-    compact: { calendarPath: hostingGuestCalendar(invitation.token) },
+    compact: { calendarPath: hostingGuestCalendar(invitation.token), greeting: `Selamat datang, ${invitation.guest}` },
   };
 }

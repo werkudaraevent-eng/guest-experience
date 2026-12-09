@@ -7,7 +7,8 @@ const invitation: Invitation = { token: "a".repeat(32), guestId: "g1", guest: "B
 describe("a visit as the page of an event", () => {
   it("is a personal Kunjungan Kantor of its own day, with nothing left of the sample event", () => {
     const event = eventOfInvitation(invitation);
-    expect(event).toMatchObject({ event_kind: "kunjungan", invitation_mode: "personal", slug: hostingEventSlug, title: "Kunjungan PT Maju Bersama", venue_name: "Limasan", timezone: "Asia/Jakarta", rsvp_enabled: true, rsvp_closes_at: null });
+    expect(event).toMatchObject({ event_kind: "kunjungan", invitation_mode: "personal", slug: hostingEventSlug, title: "Kunjungan PT Maju Bersama", venue_name: "Limasan", timezone: "Asia/Jakarta", rsvp_enabled: true, rsvp_closes_at: null, theme: { key: "tamu", corners: "soft" }, subtitle: "Dita Contoh dan tim Werkudara menantikan kedatangan Anda." });
+    expect(event.hero.url).toContain("exterior");
     expect(event.starts_at).toBe("2026-12-10T10:00:00+07:00");
     expect(event.ends_at).toBe("2026-12-10T11:30:00+07:00");
     const text = JSON.stringify(event);

@@ -44,7 +44,7 @@ export type EventKind = "kunjungan" | "acara" | "program" | "handbook" | "kartu"
 export type EventAudience = "external" | "internal";
 /** The look of a Panduan lokasi; its content is the same in every one. */
 export type PlaceTheme = "werkudara" | "resort";
-export type ThemeKey = "werkudara" | "nenek" | "gala" | "khidmat" | "segar" | "rempah" | "berbagi" | "keraton";
+export type ThemeKey = "werkudara" | "nenek" | "gala" | "khidmat" | "segar" | "rempah" | "berbagi" | "keraton" | "tamu";
 export type EventTheme = { key: ThemeKey; corners: "square" | "soft" };
 export type EventPhase = "before" | "day" | "after";
 export type PhaseOverride = "auto" | EventPhase;

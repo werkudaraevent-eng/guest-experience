@@ -13,7 +13,9 @@ const page = (value: Invitation) => <EventExperience {...guestPageProps(value)} 
 it("greets the guest by name on one screen: facts, map link, calendar and confirm, with no tabs, tiles or leftover sample", () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
   render(page(invitation));
-  expect(screen.getByRole("heading", { level: 1, name: "Halo, Ibu Sari" })).toBeTruthy();
+  expect(screen.getByText("Selamat datang, Ibu Sari")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Kunjungan PT Maju Bersama");
+  expect(document.querySelector("img[src*=exterior]")).toBeTruthy();
   expect(screen.getAllByText(/Kunjungan PT Maju Bersama/).length).toBeGreaterThan(0);
   expect(screen.queryByText(/Nyepi/)).toBeNull();
   expect(screen.queryByRole("navigation", { name: "Navigasi kunjungan" })).toBeNull();
