@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Blocks, Dices, Home, KeyRound, LayoutDashboard, LayoutTemplate, ScrollText, UserCog } from "lucide-react";
+import { Blocks, Bot, Dices, Home, KeyRound, LayoutDashboard, LayoutTemplate, ScrollText, UserCog } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleNavGroup } from "@/components/console";
 import admin from "@/components/admin/admin.module.css";
 import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, SUPER_ADMIN_HOME, superAdminPath } from "@/lib/routes";
 
-export type SuperSection = "dashboard" | "tim" | "templat" | "modul" | "admin" | "akses" | "voucher" | "beranda";
+export type SuperSection = "dashboard" | "tim" | "templat" | "modul" | "admin" | "akses" | "voucher" | "beranda" | "ai";
 
 /** Every super admin place, in the side menu's groups (6 Nov 2026: they were links inside the dashboard). */
 const groups: { label: string; items: { key: SuperSection; label: string; href: string; icon: ReactNode }[] }[] = [
@@ -16,6 +16,8 @@ const groups: { label: string; items: { key: SuperSection; label: string; href: 
     { key: "modul", label: "Modul admin", href: superAdminPath.modules, icon: <Blocks size={20} /> },
   ] },
   { label: "Situs", items: [{ key: "beranda", label: "Halaman utama", href: superAdminPath.home, icon: <Home size={20} /> }] },
+  // Asisten AI (9 Des 2026): the AI providers' keys, models and effort.
+  { label: "Integrasi", items: [{ key: "ai", label: "Asisten AI", href: superAdminPath.ai, icon: <Bot size={20} /> }] },
   // Uji coba (18 Nov 2026): voucher re-roll from WLM's Hadiah, to correct by hand.
   { label: "Uji coba", items: [{ key: "voucher", label: "Voucher re-roll", href: superAdminPath.vouchers, icon: <Dices size={20} /> }] },
   { label: "Keamanan", items: [
