@@ -3,6 +3,9 @@
 /* On the real board the card fills the slide's room, keeping 16:9, on the card's own ground. */
 .stage { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; background: #003797; animation: stageIn .4s ease-out; }
 .stage[data-design="polos"], .stage[data-design="foto"] { background: #0e1117; }
+.stage[data-theme="casual"] { background: #e6e6e1; }
+.stage[data-theme="corporate"] { background: #0f2259; }
+.themedHost { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; overflow: hidden; }
 .stageCard { width: min(100cqw, 100cqh * 16 / 9); border-radius: 0; box-shadow: none; }
 /* Standing screens: the card is not letterboxed, it fills the slide and is laid out again from its height (container query on the card's own shape). */
 @container (max-aspect-ratio: 6 / 5) { .stageCard { width: 100cqw; height: 100cqh; aspect-ratio: auto; } }

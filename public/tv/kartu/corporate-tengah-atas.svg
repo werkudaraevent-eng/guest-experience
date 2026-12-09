@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" fill="none"><defs>
+<linearGradient id="paint0_linear_11_217" x1="0" y1="540" x2="1920" y2="540" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0F2259" stop-opacity="0.96" />
+<stop offset="0.45" stop-color="#0F2259" stop-opacity="0.85" />
+<stop offset="0.75" stop-color="#0F2259" stop-opacity="0.15" />
+<stop offset="1" stop-color="#0F2259" stop-opacity="0" />
+</linearGradient>
+<clipPath id="clip0_11_217">
+<rect width="1920" height="1080" fill="white" />
+</clipPath>
+<clipPath id="clip1_11_217">
+<rect width="77" height="90.36" fill="white" transform="translate(110 80)" />
+</clipPath>
+<clipPath id="clip2_11_217">
+<rect width="800" height="520" fill="white" transform="translate(110 300)" />
+</clipPath>
+<clipPath id="clip3_11_217">
+<rect width="800" height="215" fill="white" transform="translate(110 340)" />
+</clipPath>
+<clipPath id="clip4_11_217">
+<rect width="800" height="84" fill="white" transform="translate(110 587)" />
+</clipPath>
+</defs>
+<g><rect width="1920" height="1080" fill="url(#paint0_linear_11_217)" />
+<rect opacity="0.3" x="110" y="975" width="1700" height="2" fill="white" />
+</g></svg>

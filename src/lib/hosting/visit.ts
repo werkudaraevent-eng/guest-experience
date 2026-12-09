@@ -9,6 +9,7 @@ import type { Dietary } from "@/lib/types";
 import { dietaryAdminLabels } from "@/lib/rsvp-labels";
 import { hostingGuestPath } from "@/lib/routes";
 import { NO_DETAILS, type Details } from "./fields";
+import { CARD_SUBTITLE, cardLayout, cardTheme, MOST_PHOTOS, type CardLayout, type TvPhoto, type TvTheme } from "./card";
 
 export const MAX_GUESTS = 10;
 export const DEFAULT_PLACE = "Kantor Werkudara";
@@ -52,11 +53,13 @@ export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara"
  * says after the visit, `photo` the picture of the "Foto kantor" design (empty: none yet).
  * `thanksOn`: whether the TV switches to the thank-you card after the visit (on unless turned off),
  * `thanksMin`: for how many minutes it stays up.
+ * `theme`, `layout`, `photos`: the signage card (Casual or Corporate, with its layout and the photos in its slots);
+ * "klasik" is the card the TV had before and ignores the other two.
  */
-export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string; photo: string; thanksOn: boolean; thanksMin: number };
+export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string; photo: string; thanksOn: boolean; thanksMin: number; theme: TvTheme; layout: CardLayout; photos: TvPhoto[] };
 export const TV_THANKS = "Senang sekali menyambut Anda hari ini. Sampai jumpa kembali di Werkudara.";
 /** The small line on the thank-you card, set in capitals by the card. */
-export const TV_THANKS_SUBTITLE = "Office Visit · Werkudara Group";
+export const TV_THANKS_SUBTITLE = CARD_SUBTITLE;
 /** How long the thank-you card can stay up after the visit, in minutes (the first is the default). */
 export const TV_THANKS_CHOICES = [60, 30, 120, 180] as const;
 export const sayThanksMin = (minutes: number) => minutes % 60 === 0 ? `${minutes / 60} jam` : `${minutes} menit`;
@@ -278,6 +281,9 @@ export function tvOf(visit: Visit): TvSetting {
     photo: own.photo ?? "",
     thanksOn: own.thanksOn !== false,
     thanksMin: thanksMinutes(own.thanksMin),
+    theme: cardTheme(own.theme),
+    layout: cardLayout(own.layout),
+    photos: (own.photos ?? []).slice(0, MOST_PHOTOS),
   };
 }
 

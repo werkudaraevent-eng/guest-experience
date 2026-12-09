@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { TvCard } from "@/lib/hosting/card";
 import type { TvRank } from "./tv-rank";
 import { signSettings, TV_SIGN_SCALE, TV_SIGN_SHIFT } from "./tv-sign";
 import type { WamLook } from "./theme";
@@ -630,6 +631,8 @@ export type TvWelcome = {
   design?: TvWelcomeDesign;
   /** A Hosting visit's thank-you after it ends (9 Dec 2026): the board draws the thank-you card, with `note` as its message and `date` ("10 Desember 2026"). */
   thanks?: boolean; date?: string;
+  /** A Hosting visit's signage card (9 Dec 2026): Casual or Corporate with its layout and photos, drawn for the welcome and the thanks in place of the classic sign. */
+  card?: TvCard;
 };
 /*
  * How a welcome is drawn (migration 202611100009; "werkudara" before it and by default):

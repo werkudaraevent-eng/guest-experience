@@ -1,0 +1,41 @@
+/* Themed TV cards: everything is measured on the 1920 x 1080 canvas of the signage templates; --p is one canvas pixel. */
+.card { position: absolute; inset: 0; container-type: inline-size; overflow: hidden; background: #fff; }
+.card[data-theme="casual"] { background: #e6e6e1 url("/tv/kartu/kertas.jpg") center / cover; }
+.canvas { position: absolute; inset: 0; --p: calc(100cqw / 1920); }
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.slot { position: absolute; left: calc(var(--x) * var(--p)); top: calc(var(--y) * var(--p)); width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); overflow: hidden; background: #c9cedb; }
+.slot img, .empty { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.logo { position: absolute; left: calc(var(--x) * var(--p)); top: calc(var(--y) * var(--p)); height: calc(var(--h) * var(--p)); width: auto; display: block; }
+
+.words { position: absolute; left: calc(var(--x) * var(--p)); top: calc(var(--y) * var(--p)); width: calc(var(--w) * var(--p)); display: flex; flex-direction: column; align-items: flex-start; }
+.words[data-align="center"] { align-items: center; text-align: center; }
+.words > * { margin: 0; }
+.footer { position: absolute; left: calc(var(--x) * var(--p)); top: calc(var(--y) * var(--p)); margin: 0; white-space: nowrap; font: 400 calc(22 * var(--p)) / 1.2 "Open Sans", sans-serif; }
+.footer[data-align="center"] { transform: translateX(-50%); }
+.footer b { font-weight: 700; }
+.title { text-wrap: balance; overflow-wrap: break-word; max-width: 100%; }
+
+/* Corporate: Werkudara blue, Montserrat */
+.card[data-theme="corporate"] { --navy: #10225c; --soft: #3b4a7c; --gold: #f2b84b; --blue: #1b3a9e; }
+.card[data-theme="corporate"][data-ink="light"] { --navy: #fff; --soft: rgba(255, 255, 255, .86); --blue: var(--gold); }
+.card[data-theme="corporate"] .footer { color: var(--navy); }
+.card[data-theme="corporate"][data-ink="light"] .footer { color: #fff; }
+.card[data-theme="corporate"] .bar { display: block; width: calc(96 * var(--p)); height: calc(8 * var(--p)); background: var(--gold); margin-bottom: calc(38 * var(--p)); }
+.card[data-theme="corporate"] .eyebrow { font: 600 calc(20 * var(--p)) / 1.2 Montserrat, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--blue); margin-bottom: calc(22 * var(--p)); }
+.card[data-theme="corporate"] .title { font: 700 calc(76 * var(--p) * var(--ts)) / 0.98 Montserrat, sans-serif; color: var(--navy); margin-bottom: calc(40 * var(--p)); }
+.card[data-theme="corporate"] .sub { font: 700 calc(28 * var(--p)) / 1.3 "Open Sans", sans-serif; color: var(--navy); margin-bottom: calc(8 * var(--p)); }
+.card[data-theme="corporate"] .date { font: 400 calc(26 * var(--p)) / 1.3 "Open Sans", sans-serif; color: var(--soft); margin-bottom: calc(44 * var(--p)); }
+.card[data-theme="corporate"] .message { font: 400 calc(27 * var(--p) * var(--ms)) / 1.5 "Open Sans", sans-serif; color: var(--soft); }
+
+/* Casual: warm paper, serif and script */
+.card[data-theme="casual"] { --ink: #111; --blue: #1b3fa0; --soft: #464646; }
+.card[data-theme="casual"] .footer { color: #111; }
+.card[data-theme="casual"] .eyebrow { font: 400 calc(112 * var(--p)) / 1 "Pinyon Script", cursive; color: var(--blue); margin-bottom: calc(-6 * var(--p)); text-transform: none; letter-spacing: 0; }
+.card[data-theme="casual"] .title { font: 700 calc(86 * var(--p) * var(--ts)) / 1.06 "Crimson Pro", serif; color: var(--ink); margin-bottom: calc(34 * var(--p)); }
+.card[data-theme="casual"] .sub { font: 600 calc(18 * var(--p)) / 1.3 "Open Sans", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--blue); margin-bottom: calc(8 * var(--p)); }
+.card[data-theme="casual"] .date { font: italic 700 calc(26 * var(--p)) / 1.3 "Crimson Pro", serif; color: var(--ink); margin-bottom: calc(36 * var(--p)); }
+.card[data-theme="casual"] .message { font: italic 400 calc(30 * var(--p) * var(--ms)) / 1.45 "Crimson Pro", serif; color: var(--soft); }
+.card[data-theme="casual"][data-layout="tengah"] .title { font-size: calc(60 * var(--p) * var(--ts)); margin-bottom: calc(16 * var(--p)); }
+.card[data-theme="casual"][data-layout="tengah"] .eyebrow { font-size: calc(96 * var(--p)); }
+.card[data-theme="casual"][data-layout="tengah"] .sub { margin-bottom: calc(10 * var(--p)); }
+.card[data-theme="casual"][data-layout="tengah"] .message { font-size: calc(25 * var(--p) * var(--ms)); }

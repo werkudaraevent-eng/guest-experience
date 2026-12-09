@@ -11,6 +11,8 @@ import {
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
 import { copyText } from "@/lib/hosting/download";
+import { CardPhotos } from "./CardPhotos";
+import { CARD_LAYOUT_WORD, CARD_LAYOUTS, TV_THEMES, TV_THEME_HINT, TV_THEME_WORD, type CardLayout, type TvTheme } from "@/lib/hosting/card";
 import { MinisiteDetailBody, MinisitePicker, type PreviewEvent } from "./MinisitePicker";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
@@ -299,7 +301,7 @@ export function TvSheet({ visit, canPhoto = true, onSave, onClose }: { visit: Vi
   const all = tvTimes({ ...visit, tv: own });
   const times = all[screen];
   const set = (patch: Partial<TvSetting>) => setOwn(current => ({ ...current, ...patch }));
-  const clean = (): Partial<TvSetting> => ({ design: own.design, name: own.name?.trim() || undefined, note: own.note?.trim() || undefined, thanks: own.thanks?.trim() || undefined, photo: own.photo || undefined, thanksOn: own.thanksOn, thanksMin: own.thanksMin });
+  const clean = (): Partial<TvSetting> => ({ design: own.design, name: own.name?.trim() || undefined, note: own.note?.trim() || undefined, thanks: own.thanks?.trim() || undefined, photo: own.photo || undefined, thanksOn: own.thanksOn, thanksMin: own.thanksMin, theme: own.theme, layout: own.layout, photos: own.photos?.length ? own.photos : undefined });
   const lengths = TV_THANKS_CHOICES.includes(live.thanksMin as (typeof TV_THANKS_CHOICES)[number]) ? [...TV_THANKS_CHOICES] : [live.thanksMin, ...TV_THANKS_CHOICES];
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -324,8 +326,14 @@ export function TvSheet({ visit, canPhoto = true, onSave, onClose }: { visit: Vi
     <p className={css.small}>{screen === "terima-kasih" && !live.thanksOn
       ? "Kartu ini tidak dipasang. Setelah kunjungan selesai, TV kembali ke tampilan biasa."
       : <>Tampil di TV lobi {times.day}, pukul {times.range}{all.estimated && " (perkiraan, jam selesai belum diisi)"}. {screen === "terima-kasih" ? "TV berganti sendiri dari sambutan ke kartu ini begitu kunjungan selesai." : "Yang dikosongkan diisi otomatis dari kunjungan."}</>}</p>
-    <Segmented<TvDesign> label="Desain" value={live.design} onChange={design => set({ design })} options={(Object.keys(TV_DESIGN_WORD) as TvDesign[]).map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />
-    {canPhoto && live.design === "foto" && <div className={css.photoField}>
+    <Segmented<TvTheme> label="Kartu" value={live.theme} onChange={theme => set({ theme })} options={TV_THEMES.map(value => ({ value, label: TV_THEME_WORD[value] }))} />
+    <p className={css.small}>{TV_THEME_HINT[live.theme]}. Dipakai untuk sambutan dan terima kasih.</p>
+    {live.theme !== "klasik" && <>
+      <Segmented<CardLayout> label="Tata letak" value={live.layout} onChange={layout => set({ layout })} options={CARD_LAYOUTS.map(value => ({ value, label: CARD_LAYOUT_WORD[value] }))} />
+      {canPhoto && <CardPhotos theme={live.theme} layout={live.layout} photos={live.photos} onChange={photos => set({ photos })} />}
+    </>}
+    {live.theme === "klasik" && <Segmented<TvDesign> label="Desain" value={live.design} onChange={design => set({ design })} options={(Object.keys(TV_DESIGN_WORD) as TvDesign[]).map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />}
+    {canPhoto && live.theme === "klasik" && live.design === "foto" && <div className={css.photoField}>
       <span>Foto latar</span>
       <input ref={picker} className="sr-only" type="file" accept="image/*" aria-label="Pilih foto latar" onChange={pick} />
       <div className={css.photoRow}>

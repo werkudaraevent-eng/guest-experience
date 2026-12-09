@@ -50,6 +50,13 @@ describe("a visit on the lobby TV", () => {
     // No design picked: the playlist row's own design stays.
     expect("design" in hostingWelcomes([base()], at("10:00"))[0]).toBe(false);
   });
+  it("carries the signage card to the welcome and to the thanks, and nothing for the classic card", () => {
+    const photos = [{ src: "/a.jpg", x: 40, y: 30 }, { src: "/b.jpg", x: 60, y: 50 }];
+    const visit = { ...base(), tv: { theme: "casual" as const, layout: "kolase2" as const, photos } };
+    expect(hostingWelcomes([visit], at("10:00"))[0]).toMatchObject({ card: { theme: "casual", layout: "kolase2", photos } });
+    expect(hostingWelcomes([visit], at("12:30"))[0]).toMatchObject({ thanks: true, card: { theme: "casual", layout: "kolase2", photos } });
+    expect("card" in hostingWelcomes([base()], at("10:00"))[0]).toBe(false);
+  });
   it("lists the earliest visit first", () => {
     const later = { ...base(), id: "later", time: "10:30", endTime: "11:30" };
     const earlier = { ...base(), id: "earlier", time: "10:00", endTime: "11:00" };

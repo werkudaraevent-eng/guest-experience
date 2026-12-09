@@ -11,7 +11,7 @@ import {
   type TvDay, type TvDayEntry, type TvEntry, type TvFeed, type TvLegendItem, type TvRoom,
 } from "@/lib/pra-wam/tv";
 import { welcomeWidth } from "@/lib/pra-wam/tv-sign";
-import { ThankYouBoard } from "@/components/hosting/TvSlides";
+import { ThankYouBoard, ThemedBoard } from "@/components/hosting/TvSlides";
 import base from "@/components/pra-wam/pra-wam.module.css";
 import { TvPhone } from "./TvPhone";
 import { RankSlide } from "./TvRank";
@@ -236,6 +236,7 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
           : current.kind === "teks" ? <TextSlide key={current.key} title={current.title} body={current.body} />
           : current.kind === "ultah" ? <BirthdaySlide key={current.key} birthday={current.birthday} />
           : current.kind === "video" ? <VideoSlide key={current.key} video={current.video} file={current.file} title={current.title} loop={count < 2} sound={current.sound === true} titleShow={current.titleShow} onEnd={() => setIndex(value => (value + 1) % Math.max(1, count))} />
+          : current.kind === "sambutan" && current.welcome.card ? <ThemedBoard key={current.key} card={current.welcome.card} kind={current.welcome.thanks ? "terima-kasih" : "sambutan"} name={current.welcome.name} note={current.welcome.note} hours={current.welcome.hours} date={current.welcome.date ?? ""} />
           : current.kind === "sambutan" && current.welcome.thanks ? <ThankYouBoard key={current.key} name={current.welcome.name} line={current.welcome.note} date={current.welcome.date ?? ""} design={current.design} photo={current.welcome.image} />
           : current.kind === "sambutan" ? <WelcomeSlide key={current.key} welcome={current.welcome} design={current.design} shift={current.shift} scale={current.scale} width={welcomeWidth(screen.width)} />
           : current.kind === "peringkat" ? <RankSlide key={current.key} rank={current.rank} />

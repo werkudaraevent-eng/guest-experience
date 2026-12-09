@@ -1,6 +1,8 @@
 "use client";
 
 import { WelcomeSlide } from "@/components/tv/TvTemplates";
+import { ThemedCard } from "./ThemedCard";
+import { cardCopy, type CardKind, type TvCard } from "@/lib/hosting/card";
 import { sayLongDate, sayTimes, tvOf, tvTimes, TV_THANKS_SUBTITLE, type TvDesign, type TvSetting, type Visit } from "@/lib/hosting/visit";
 import "@fontsource/montserrat/500.css";
 import css from "./tv.module.css";
@@ -52,6 +54,16 @@ export function ThankYouSlide({ name, line, date = "", design = "werkudara", pho
   </section>;
 }
 
+/** The words of a welcome or thanks card: the welcome shows the hours under the name, the thanks the date. */
+export const themedCopy = (kind: CardKind, p: { name: string; note: string; hours: string; date: string }) => cardCopy(kind, { name: p.name, message: p.note, date: kind === "sambutan" ? p.hours : p.date });
+
+/** A signage card (Casual or Corporate) on the real TV board: kept 16:9 and centred, as large as the slide allows. */
+export function ThemedBoard({ card, kind, name, note, hours, date }: { card: TvCard; kind: CardKind; name: string; note: string; hours: string; date: string }) {
+  return <div className={css.stage} data-theme={card.theme}>
+    <div className={css.themedHost}><ThemedCard theme={card.theme} layout={card.layout} photos={card.photos} copy={themedCopy(kind, { name, note, hours, date })} label={name} /></div>
+  </div>;
+}
+
 /**
  * The thank-you card on the real TV board: the card keeps its 16:9 shape on any screen (as the
  * welcome sign does), centred on its own blue and as large as the slide's room allows.
@@ -65,6 +77,12 @@ export function ThankYouBoard({ name, line, date, design, photo }: { name: strin
 /** One TV screen of a visit in a 16:9 box, drawn by the board's own slide so it is the same as on the TV. */
 export function TvSlideFrame({ visit, screen, tv = tvOf(visit) }: { visit: Visit; screen: TvScreen; tv?: TvSetting }) {
   const welcome = { id: visit.id, name: tv.name, greeting: "Selamat datang di Werkudara", note: tv.note, hours: sayTimes(visit.time, visit.endTime), place: visit.place, image: tv.photo };
+  if (tv.theme !== "klasik") {
+    const text = screen === "sambutan" ? { name: tv.name, note: tv.note, hours: `${welcome.hours} WIB`, date: "" } : { name: tv.name, note: tv.thanks, hours: "", date: sayLongDate(visit.date) };
+    return <div className={css.host} role="img" aria-label={`Tampilan TV: ${TV_SCREEN_WORD[screen]} untuk ${tv.name}`} data-screen={screen}>
+      <ThemedCard theme={tv.theme} layout={tv.layout} photos={tv.photos} copy={themedCopy(screen, text)} />
+    </div>;
+  }
   return <div className={css.host} role="img" aria-label={`Tampilan TV: ${TV_SCREEN_WORD[screen]} untuk ${tv.name}`} data-screen={screen}>
     {screen === "sambutan" ? <WelcomeSlide welcome={welcome} design={tv.design} contained /> : <ThankYouSlide name={tv.name} line={tv.thanks} date={sayLongDate(visit.date)} design={tv.design} photo={tv.photo} />}
   </div>;
