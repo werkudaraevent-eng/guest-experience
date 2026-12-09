@@ -48,6 +48,8 @@ describe("the settings", () => {
 describe("a guest's own address", () => {
   it("knows a token only when it is 32 lower-case hex", () => {
     expect(guestTokenSchema.safeParse("a".repeat(32)).success).toBe(true);
+    for (const code of ["maju1012-k7q2mx", "andi0501-23456a"]) expect(guestTokenSchema.safeParse(code).success).toBe(true);
+    for (const bad of ["maju1012-k7q2m", "maju1012-k7q2mxx", "maju1012-k7q2m0", "maju1012-K7Q2MX", "m1012-k7q2mx", "maju10-k7q2mx", "maju1012k7q2mx"]) expect(guestTokenSchema.safeParse(bad).success).toBe(false);
     for (const bad of ["", "abc", "A".repeat(32), "g".repeat(32), "a".repeat(33), "../../etc"]) expect(guestTokenSchema.safeParse(bad).success).toBe(false);
   });
 });

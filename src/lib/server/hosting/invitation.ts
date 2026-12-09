@@ -17,15 +17,16 @@ import { hostingError } from "./store";
 
 type Reply = { organization?: string; partySize?: number; companions?: string[]; access?: AccessNeed[]; accessOther?: string } | null;
 type Row = {
-  id: string; visit_id: string; name: string; people: number | null; state: string; food: FoodAnswer | null; rsvp: "" | "ya" | "tidak"; rsvp_at: string | null; reply: Reply;
+  id: string; visit_id: string; code?: string | null; name: string; people: number | null; state: string; food: FoodAnswer | null; rsvp: "" | "ya" | "tidak"; rsvp_at: string | null; reply: Reply;
   hosting_visits: { title: string; visit_date: string; start_time: string; end_time: string; place: string; pic: string; company: string; mode: "orang" | "perusahaan"; minisite: Minisite; status: string } | null;
 };
 const db = () => createPrivilegedClient();
 const NOT_FOUND = "Undangan tidak ditemukan. Minta tautan baru dari yang mengundang Anda.";
-const COLUMNS = "id,visit_id,name,people,state,food,rsvp,rsvp_at,reply,hosting_visits(title,visit_date,start_time,end_time,place,pic,company,mode,minisite,status)";
+const COLUMNS = "id,visit_id,code,name,people,state,food,rsvp,rsvp_at,reply,hosting_visits(title,visit_date,start_time,end_time,place,pic,company,mode,minisite,status)";
 
-async function rowOf(token: string): Promise<Row> {
-  const { data, error } = await db().from("hosting_guests").select(COLUMNS).eq("token", token).maybeSingle();
+/** The key is the short address or the long token; the page says nothing about which one exists. */
+async function rowOf(key: string): Promise<Row> {
+  const { data, error } = await db().from("hosting_guests").select(COLUMNS).eq(/^[0-9a-f]{32}$/.test(key) ? "token" : "code", key).maybeSingle();
   if (error) hostingError(error);
   const row = data as unknown as Row | null;
   if (!row || !row.hosting_visits || row.hosting_visits.status !== "aktif") throw new ServiceError(404, NOT_FOUND);
@@ -36,7 +37,7 @@ export function present(token: string, row: Row): Invitation {
   const visit = row.hosting_visits!;
   const reply = row.reply ?? {};
   return {
-    token, guestId: row.id, guest: row.name, ...(row.people ? { people: row.people } : {}), mode: visit.mode,
+    token: row.code ?? token, guestId: row.id, guest: row.name, ...(row.people ? { people: row.people } : {}), mode: visit.mode,
     title: visit.title, date: visit.visit_date, time: visit.start_time, endTime: visit.end_time, place: visit.place, host: visit.pic, company: visit.company, minisite: visit.minisite,
     answer: !row.rsvp ? null : {
       attendance: row.rsvp === "ya" ? "yes" : "no", organization: reply.organization ?? "", partySize: reply.partySize ?? 1, companions: reply.companions ?? [],

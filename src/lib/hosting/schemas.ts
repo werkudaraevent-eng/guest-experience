@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GUEST_CODE } from "./code";
 import { NO_DETAILS, type DetailKey } from "./fields";
 import { waNumber } from "./visit";
 
@@ -64,5 +65,5 @@ export const settingsSchema = z.object({
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 
-/* A guest's token: the key to their own invitation page (/k/<token>), 32 lower-case hex. */
-export const guestTokenSchema = z.string("Alamat undangan tidak dikenal.").regex(/^[0-9a-f]{32}$/, "Alamat undangan tidak dikenal.");
+/* The key to a guest's own invitation page (/k/<key>): the short address (maju1012-k7q2mx) or the long token it replaced (32 lower-case hex), which still opens. */
+export const guestTokenSchema = z.string("Alamat undangan tidak dikenal.").regex(new RegExp(`^(?:[0-9a-f]{32}|${GUEST_CODE.source.slice(1, -1)})$`), "Alamat undangan tidak dikenal.");

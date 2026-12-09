@@ -13,6 +13,10 @@ describe("a guest's invitation from their row", () => {
     expect(made).toMatchObject({ token: TOKEN, guest: "Andi", title: "Kunjungan A", place: "Limasan", host: "Dita", answer: null });
     expect(Object.keys(made).sort()).toEqual(["answer", "company", "date", "endTime", "guest", "guestId", "host", "minisite", "mode", "place", "time", "title", "token"]);
   });
+  it("shows the short address as the guest's key when they have one, and the token when they do not", () => {
+    expect(present(TOKEN, { ...row, code: "andi1012-k7q2mx" }).token).toBe("andi1012-k7q2mx");
+    expect(present(TOKEN, { ...row, code: null }).token).toBe(TOKEN);
+  });
   it("reads a yes with its party and food, and a no as a no", () => {
     const yes = present(TOKEN, { ...row, rsvp: "ya", rsvp_at: "2026-12-08T03:00:00Z", food: { needs: ["vegetarian", "allergy"], allergy: "udang" }, reply: { partySize: 3, companions: ["A", "B"], access: ["wheelchair"] } });
     expect(yes.answer).toMatchObject({ attendance: "yes", partySize: 3, companions: ["A", "B"], dietary: ["vegetarian", "allergy"], allergy: "udang", access: ["wheelchair"] });

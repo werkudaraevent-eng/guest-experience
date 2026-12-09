@@ -1,4 +1,5 @@
 import "server-only";
+import { makeGuestCode } from "@/lib/hosting/code";
 import { DEFAULT_OPTIONS, type HostingOptions } from "@/lib/hosting/fields";
 import type { CreateVisitInput, PatchVisitInput, SettingsInput } from "@/lib/hosting/schemas";
 import { MAX_GUESTS, waNumber, type Visit } from "@/lib/hosting/visit";
@@ -14,8 +15,12 @@ import { hostingError } from "./store";
  * only the owner and HR/GA change one. Each change leaves a line in the visit's history.
  */
 
+/** Postgres' unique violation, and how often a guest's short address is drawn again when two random parts meet. */
+const CLASH = "23505";
+const CODE_TRIES = 4;
+
 const VISIT_COLUMNS = "id,owner_id,owner_name,title,visit_date,start_time,end_time,place,pic,mode,minisite,purpose,meal,meal_note,companions,first_visit,company,details,tv,ga_sent,status";
-const GUEST_COLUMNS = "id,visit_id,sort_order,name,phone,contact,people,position,state,food,token,rsvp,reply";
+const GUEST_COLUMNS = "id,visit_id,sort_order,name,phone,contact,people,position,state,food,token,code,rsvp,reply";
 const db = () => createPrivilegedClient();
 
 async function assemble(rows: VisitRow[], viewer: Viewer): Promise<Visit[]> {
@@ -73,10 +78,15 @@ export async function visitForBeo(viewer: Viewer, id: string): Promise<Visit> {
 export async function createVisit(viewer: Viewer, input: CreateVisitInput): Promise<Visit> {
   const visit = { title: input.title, date: input.date, time: input.time, endTime: input.endTime, place: input.place ?? "", pic: input.pic ?? "", mode: input.mode, minisite: input.minisite,
     company: input.carry?.company ?? "", firstVisit: input.carry?.firstVisit ?? "", details: input.carry?.details ?? {} };
-  const guests = input.guests.map(guest => ({ name: guest.name, phone: guest.phone, phoneKey: waNumber(guest.phone) ?? "", contact: input.mode === "perusahaan" ? guest.contact ?? "" : "", people: input.mode === "perusahaan" ? guest.people ?? null : null, position: guest.position ?? "" }));
-  const { data, error } = await db().rpc("hosting_create_visit", { p_owner: viewer.id, p_visit: visit, p_guests: guests });
-  if (error) hostingError(error);
-  return getVisit(viewer, String(data));
+  // Each guest gets a short address (maju1012-k7q2mx); on the rare clash of two random parts the codes are drawn again.
+  let result: { data: unknown; error: { message?: string; code?: string } | null } = { data: null, error: null };
+  for (let attempt = 0; attempt < CODE_TRIES; attempt++) {
+    const guests = input.guests.map(guest => ({ name: guest.name, phone: guest.phone, phoneKey: waNumber(guest.phone) ?? "", contact: input.mode === "perusahaan" ? guest.contact ?? "" : "", people: input.mode === "perusahaan" ? guest.people ?? null : null, position: guest.position ?? "", code: makeGuestCode(guest.name, input.date) }));
+    result = await db().rpc("hosting_create_visit", { p_owner: viewer.id, p_visit: visit, p_guests: guests });
+    if (!result.error || result.error.code !== CLASH) break;
+  }
+  if (result.error) hostingError(result.error);
+  return getVisit(viewer, String(result.data));
 }
 
 async function log(visitId: string, actorId: string, text: string) {
@@ -159,8 +169,12 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       if (next >= MAX_GUESTS) throw new ServiceError(422, `Paling banyak ${MAX_GUESTS} tamu dalam satu kunjungan.`);
       const { guest } = patch;
       const company = row.mode === "perusahaan";
-      const { error: failed } = await db().from("hosting_guests").insert({ visit_id: id, sort_order: next, name: guest.name, phone: guest.phone, phone_key: waNumber(guest.phone) ?? "",
-        contact: company ? guest.contact ?? "" : "", people: company ? guest.people ?? null : null, position: guest.position ?? "" });
+      let failed: { message?: string; code?: string } | null = null;
+      for (let attempt = 0; attempt < CODE_TRIES; attempt++) {
+        ({ error: failed } = await db().from("hosting_guests").insert({ visit_id: id, sort_order: next, name: guest.name, phone: guest.phone, phone_key: waNumber(guest.phone) ?? "",
+          contact: company ? guest.contact ?? "" : "", people: company ? guest.people ?? null : null, position: guest.position ?? "", code: makeGuestCode(guest.name, row.visit_date) }));
+        if (!failed || failed.code !== CLASH) break;
+      }
       if (failed) hostingError(failed);
       await log(id, viewer.id, `${guest.name} ditambahkan sebagai tamu`);
       break;
