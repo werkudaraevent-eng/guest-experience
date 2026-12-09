@@ -26,9 +26,9 @@ const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", kar
  * Admin Pra WAM → Christmas Tree Lighting (3 Des 2026). Pengaturan: the sessions whose card opens the
  * wheel, the decoration spots (2 to 9; each gets a symbol of the wheel), and who is left out (categories and business units; DW and TEE to begin with). Kelompok:
  * Acak kelompok (again replaces the groups); participants spin (each spin is recorded, the table
- * counts them); then "Selesai memutar" announces: the TV shows each spot and the people who spun,
- * one by one, and phones show the spot and group. "Tampilkan jumlah di TV" puts "6 dari 10 sudah
- * memutar" on the TV before that (no names). The TV address is /tv/{address}/treelight.
+ * counts them); the TV shows the person at once, in their symbol's card, and their phone their group (4 Des 2026: live).
+ * The names of the spots open only with "Selesai memutar". "Tampilkan jumlah di TV" puts
+ * "6 dari 10 sudah memutar" on the TV as well. The TV address is /tv/{address}/treelight.
  * Demo (button at the top): choose people first, then only they are drawn (nobody else sees the
  * wheel or the card); what was there before is kept aside and Kembalikan puts it all back.
  * Kosongkan hasil: the draw, the spins and the announcement go, the setup stays.
@@ -107,7 +107,7 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     await send({ method: "POST", body: { action: "kosongkan" } });
   }
   async function reveal(open: boolean) {
-    if (open && !(await confirm({ title: "Selesai memutar?", body: "TV langsung menampilkan tempat dekorasi dan orang yang sudah memutar, muncul satu per satu. HP peserta yang belum memutar ikut melihat tempat dan teman sekelompoknya.", confirmLabel: "Selesai memutar" }))) return;
+    if (open && !(await confirm({ title: "Selesai memutar?", body: "Nama tempat dekorasi dibuka di TV dan di HP semua peserta. Peserta yang belum memutar ikut melihat teman sekelompoknya.", confirmLabel: "Selesai memutar" }))) return;
     await send({ method: "POST", body: { action: open ? "buka" : "tutup" } });
   }
 
@@ -244,9 +244,9 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
       <div className={css.status}>
         <div>
           <h2 id="pohon-kelompok" className={css.h}>{!drawn ? "Belum diacak" : state.setup.revealed ? "Lokasi sudah diumumkan" : `Peserta memutar roda: ${spunTotal} dari ${drawnTotal}`}</h2>
-          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak, dan di HP-nya tempat langsung terbuka begitu roda berhenti. Tekan Selesai memutar untuk menampilkan tempat dan orangnya di TV (dan membuka tempat bagi yang belum memutar).</p>
+          <p className={css.hint}>{drawn ? `Diacak ${when(state.drawnAt)} WIB.` : "Acak kelompok setelah lokasi dan peserta selesai diatur."} Peserta bisa memutar roda kapan saja setelah diacak. Begitu roda berhenti, foto dan namanya langsung muncul di TV dan teman sekelompoknya di HP-nya. Nama tempat dekorasi baru dibuka setelah Selesai memutar ditekan.</p>
           {drawn && <label className={css.front}><input type="checkbox" checked={state.setup.showCount} disabled={locked}
-            onChange={event => { void send({ method: "POST", body: { action: event.target.checked ? "hitung" : "tanpa-hitung" } }); }} />Tampilkan jumlah yang sudah memutar di TV (tanpa nama)</label>}
+            onChange={event => { void send({ method: "POST", body: { action: event.target.checked ? "hitung" : "tanpa-hitung" } }); }} />Tampilkan jumlah yang sudah memutar di TV</label>}
         </div>
         <div className={css.actions}>
           <ConsoleButton icon={<Shuffle size={18} aria-hidden />} disabled={locked || !!state.demo || state.setup.spots.length < 2} onClick={() => { void draw(); }}>{drawn ? "Acak ulang" : "Acak kelompok"}</ConsoleButton>

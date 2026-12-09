@@ -23,6 +23,12 @@ export type ConsoleShellProps = {
    * "Semua acara" in an event's. The menu then holds only the pages of what is open.
    */
   back?: ConsoleLink;
+  /**
+   * A slim head (8 Dec 2026, an event's pages): the sidebar opens with the context card alone. Its media
+   * is the way back (to `back`) and the fold or close button sits inside it. No identity card, no search
+   * button (Ctrl/⌘+K still opens it) and no separate way-back row.
+   */
+  lean?: boolean;
   /** What the menu belongs to, as a card under the way back (an event's photo, name and stage). */
   context?: ConsoleContext;
   /** The key of the menu item to mark as this page. */
@@ -59,15 +65,22 @@ type SideProps = ConsoleShellProps & {
   onClose?: () => void;
 };
 
-function Identity({ area, person, logo, rail, variant, onCollapse, onClose }: SideProps) {
-  return <div className={css.identity}>
-    <span className={css.logo} aria-hidden="true">{logo ?? "W"}</span>
-    <span className={css.identityText}><strong>{area}</strong>{person && <small>{[person.name, person.sub].filter(Boolean).join(" · ")}</small>}</span>
+/** The fold button in the column and the close button in the drawer. */
+function SideButtons({ rail, variant, onCollapse, onClose }: Pick<SideProps, "rail" | "variant" | "onCollapse" | "onClose">) {
+  return <>
     {variant === "column" && onCollapse && <button type="button" className={css.iconButton} onClick={onCollapse}
       aria-label={rail ? "Lebarkan menu" : "Ciutkan menu"} title={rail ? "Lebarkan menu" : "Ciutkan menu"}>
       {rail ? <ChevronsRight size={18} aria-hidden="true" /> : <ChevronsLeft size={18} aria-hidden="true" />}
     </button>}
     {variant === "drawer" && <button type="button" className={`${css.iconButton} ${css.closeButton}`} aria-label="Tutup menu" onClick={onClose}><X size={22} aria-hidden="true" /></button>}
+  </>;
+}
+
+function Identity({ area, person, logo, rail, variant, onCollapse, onClose }: SideProps) {
+  return <div className={css.identity}>
+    <span className={css.logo} aria-hidden="true">{logo ?? "W"}</span>
+    <span className={css.identityText}><strong>{area}</strong>{person && <small>{[person.name, person.sub].filter(Boolean).join(" · ")}</small>}</span>
+    <SideButtons rail={rail} variant={variant} onCollapse={onCollapse} onClose={onClose} />
   </div>;
 }
 
@@ -76,17 +89,20 @@ function Side(props: SideProps) {
   const { groups, current, footerLinks = [], footer, rail, folded, onFold, onSearch, searchPlaceholder = "Cari halaman atau orang", variant } = props;
   const id = useId();
   return <div className={`${css.side} ${rail ? css.rail : ""}`}>
-    <Identity {...props} />
-    <button type="button" className={css.search} onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title={rail ? searchPlaceholder : undefined}>
+    {!props.lean && <Identity {...props} />}
+    {!props.lean && <button type="button" className={css.search} onClick={onSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title={rail ? searchPlaceholder : undefined}>
       <Search size={18} aria-hidden="true" /><span className={css.searchText}>{searchPlaceholder}</span><kbd className={css.kbd} aria-hidden="true">Ctrl K</kbd>
-    </button>
-    {props.back && <Link href={props.back.href} className={`${css.item} ${css.back}`} title={rail ? props.back.label : undefined}
+    </button>}
+    {props.back && !props.lean && <Link href={props.back.href} className={`${css.item} ${css.back}`} title={rail ? props.back.label : undefined}
       onClick={variant === "drawer" ? props.onClose : undefined}>
       <span className={css.itemIcon} aria-hidden="true">{props.back.icon ?? <ArrowLeft size={18} />}</span><span className={css.itemLabel}>{props.back.label}</span>
     </Link>}
-    {props.context && <div className={css.context}>
-      {props.context.media && <span className={css.contextMedia} aria-hidden="true">{props.context.media}</span>}
+    {props.context && <div className={css.context} data-lean={props.lean ? "" : undefined}>
+      {props.context.media && (props.lean && props.back
+        ? <Link href={props.back.href} className={css.contextMedia} aria-label={props.back.label} title={props.back.label} onClick={variant === "drawer" ? props.onClose : undefined}>{props.context.media}</Link>
+        : <span className={css.contextMedia} aria-hidden="true">{props.context.media}</span>)}
       <span className={css.contextText}><strong>{props.context.title}</strong>{props.context.sub && <small>{props.context.sub}</small>}</span>
+      {props.lean && <SideButtons rail={rail} variant={variant} onCollapse={props.onCollapse} onClose={props.onClose} />}
     </div>}
     <nav className={css.groups} aria-label={`Menu ${props.area}`}>
       {groups.map((group, index) => {

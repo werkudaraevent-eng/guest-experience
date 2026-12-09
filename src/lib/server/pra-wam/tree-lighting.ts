@@ -4,7 +4,7 @@ import { createHash, randomInt } from "node:crypto";
 import { callName } from "@/lib/pra-wam/call-name";
 import { photoPath } from "@/lib/pra-wam/photo";
 import {
-  asTreeDemo, asTreeDraw, asTreeSetup, drawSites, EMPTY_TREE, quotaProblems, siteOf, sitePools, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
+  asTreeDemo, asTreeDraw, asTreeSetup, upgradeTreeSetup, drawSites, EMPTY_TREE, quotaProblems, siteOf, sitePools, PLATES, TREE_DEMO_KEY, TREE_DRAW_KEY, TREE_SETUP_KEY, TREE_SPIN_ROW, type TreeDemo,
   type DrawPerson, type Gender, type Plate, type TreeDraw, type TreeGuide, type TreeSetup,
 } from "@/lib/pra-wam/tree-lighting";
 import { ServiceError } from "../config";
@@ -25,18 +25,42 @@ import type { Member } from "./session";
 const missing = (error: { code?: string; message?: string }) => ["42P01", "PGRST205"].includes(error.code ?? "") || /pw_settings/.test(error.message ?? "");
 const waiting = () => new ServiceError(503, "Christmas Tree Lighting menunggu tabel pw_settings (migrasi 202611120001).");
 
+/*
+ * A short shared memory for the reads every phone and the TV repeat (4 Des 2026: about 60 phones asking every few
+ * seconds made each of them read the same rows). It is per server instance: a write here forgets it at once, another
+ * instance is at most the time given behind. A failed read is not kept; two asks at once share one read.
+ */
+const remembered = new Map<string, { at: number; value: Promise<unknown> }>();
+function remember<T>(key: string, ms: number, load: () => Promise<T>): Promise<T> {
+  const held = remembered.get(key);
+  if (held && Date.now() - held.at < ms) return held.value as Promise<T>;
+  const value = load();
+  remembered.set(key, { at: Date.now(), value });
+  value.catch(() => { if (remembered.get(key)?.value === value) remembered.delete(key); });
+  return value;
+}
+/** Forgets what was remembered (after a write, and in tests). */
+export function forgetTree() { remembered.clear(); }
+const TREE_MEMORY_MS = 2000, SPIN_MEMORY_MS = 3000, PEOPLE_MEMORY_MS = 30_000;
+
 type Row = { key: string; value: unknown; updated_at: string | null };
 async function readRows(): Promise<Map<string, Row> | null> {
   const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value,updated_at").in("key", [TREE_SETUP_KEY, TREE_DRAW_KEY, TREE_DEMO_KEY]);
   if (error) { if (missing(error)) return null; databaseError(error); }
   return new Map(((data ?? []) as Row[]).map(row => [row.key, row]));
 }
-const readTree = cache(async (): Promise<{ setup: TreeSetup; draw: TreeDraw | null; demo: TreeDemo | null; migrated: boolean; raw: { setup: unknown; draw: unknown } }> => {
+type TreeState = { setup: TreeSetup; draw: TreeDraw | null; demo: TreeDemo | null; migrated: boolean; raw: { setup: unknown; draw: unknown } };
+const readTreeNow = async (): Promise<TreeState> => {
   const rows = await readRows();
   if (!rows) return { setup: EMPTY_TREE, draw: null, demo: null, migrated: false, raw: { setup: null, draw: null } };
   const setup = rows.get(TREE_SETUP_KEY)?.value ?? null, draw = rows.get(TREE_DRAW_KEY)?.value ?? null;
-  return { setup: asTreeSetup(setup), draw: asTreeDraw(draw), demo: asTreeDemo(rows.get(TREE_DEMO_KEY)?.value), migrated: true, raw: { setup, draw } };
-});
+  // An old setup is brought up to date by itself while nobody is drawn yet (see upgradeTreeSetup); Acak kelompok or Simpan then keeps it.
+  const drawn = asTreeDraw(draw);
+  return { setup: drawn ? asTreeSetup(setup) : upgradeTreeSetup(asTreeSetup(setup)), draw: drawn, demo: asTreeDemo(rows.get(TREE_DEMO_KEY)?.value), migrated: true, raw: { setup, draw } };
+};
+const readTree = cache((): Promise<TreeState> => remember("tree", TREE_MEMORY_MS, readTreeNow));
+/** For the panitia's actions: what is stored right now, never what was remembered. */
+const freshTree = (): Promise<TreeState> => { forgetTree(); return readTree(); };
 
 /**
  * A person's spin row: "pohon_p_" (a demo's: "pohon_d_") and the first 32 hex characters of their
@@ -44,31 +68,34 @@ const readTree = cache(async (): Promise<{ setup: TreeSetup; draw: TreeDraw | nu
  */
 export const spinKey = (employeeId: string, demo = false) => `pohon_${demo ? "d" : "p"}_${createHash("sha256").update(employeeId).digest("hex").slice(0, 32)}`;
 
-/** Who in this draw has spun the wheel (a spin from an earlier draw does not count). */
-async function spinners(draw: TreeDraw | null): Promise<Set<string>> {
-  if (!draw) return new Set();
+/** Who in this draw has spun the wheel, with when (a spin from an earlier draw does not count). */
+const spinners = (draw: TreeDraw | null): Promise<Map<string, string>> => (draw ? remember(`spin:${draw.trial ? "d" : "p"}:${draw.drawnAt}`, SPIN_MEMORY_MS, () => spinnersNow(draw)) : Promise.resolve(new Map()));
+async function spinnersNow(draw: TreeDraw): Promise<Map<string, string>> {
   const demo = !!draw.trial;
   const { data, error } = await createPrivilegedClient().from("pw_settings").select("key,value").like("key", demo ? "pohon_d_%" : "pohon_p_%").limit(3000);
-  if (error) { if (missing(error)) return new Set(); databaseError(error); }
+  if (error) { if (missing(error)) return new Map(); databaseError(error); }
   const rows = new Map(((data ?? []) as { key: string; value: unknown }[]).filter(row => TREE_SPIN_ROW.test(row.key)).map(row => [row.key, row.value]));
-  const done = new Set<string>();
+  const done = new Map<string, string>();
   for (const id of Object.keys(draw.spotOf)) {
-    const value = rows.get(spinKey(id, demo)) as { drawnAt?: unknown } | undefined;
-    if (value && value.drawnAt === draw.drawnAt) done.add(id);
+    const value = rows.get(spinKey(id, demo)) as { drawnAt?: unknown; at?: unknown } | undefined;
+    if (value && value.drawnAt === draw.drawnAt) done.set(id, typeof value.at === "string" ? value.at : "");
   }
   return done;
 }
 
 async function write(key: string, value: unknown) {
+  forgetTree();
   const { error } = await createPrivilegedClient().from("pw_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
   if (error) { if (missing(error)) throw waiting(); databaseError(error); }
 }
 /** Deletes one row, or every row matching a "%" pattern. */
 async function remove(key: string) {
+  forgetTree();
   const { error } = await createPrivilegedClient().from("pw_settings").delete().eq("key", key);
   if (error) databaseError(error);
 }
 async function removeLike(pattern: string) {
+  forgetTree();
   const { error } = await createPrivilegedClient().from("pw_settings").delete().like("key", pattern);
   if (error) databaseError(error);
 }
@@ -79,7 +106,10 @@ const demoRunning = () => new ServiceError(409, "Demo sedang berjalan. Tekan Kem
 export type TreePerson = DrawPerson & { name: string; photo: string | null; figure: string | null };
 
 /** Every active employee with what the draw needs, their call name, photo and kartu tokoh figure. */
-async function people(): Promise<TreePerson[]> {
+const people = (): Promise<TreePerson[]> => remember("people", PEOPLE_MEMORY_MS, peopleNow);
+/** For the panitia (who may take part, the draw): the list as it is stored right now. */
+const freshPeople = (): Promise<TreePerson[]> => { forgetTree(); return people(); };
+async function peopleNow(): Promise<TreePerson[]> {
   const client = createPrivilegedClient();
   const [employees, accounts, figures] = await Promise.all([
     client.from("employees").select("id,full_name,nickname,gender,category,business_unit,active").eq("active", true).limit(3000),
@@ -141,7 +171,7 @@ export type TreeAdminState = {
 };
 
 export async function treeAdminState(): Promise<TreeAdminState> {
-  const [{ setup, draw, demo, migrated }, everyone, sessions] = await Promise.all([readTree(), people(), missionSessionsState().catch(() => ({ choices: [] as SessionChoice[] }))]);
+  const [{ setup, draw, demo, migrated }, everyone, sessions] = await Promise.all([freshTree(), freshPeople(), missionSessionsState().catch(() => ({ choices: [] as SessionChoice[] }))]);
   const spun = await spinners(draw);
   const pools = sitePools(everyone, setup.rules);
   const pool = pools.jogja;
@@ -167,10 +197,10 @@ export async function treeAdminState(): Promise<TreeAdminState> {
 
 /** The panitia's setup (already checked by treeSetupSchema); whether the spots are open is kept. */
 export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots" | "rules"> & { guide?: TreeGuide; showCount?: boolean }): Promise<void> {
-  const { setup, demo } = await readTree();
+  const { setup, demo } = await freshTree();
   if (demo) throw demoRunning();
   // The capacity of an office's spots may not be more than the people taking part there.
-  const pools = sitePools(await people(), input.rules);
+  const pools = sitePools(await freshPeople(), input.rules);
   const problems = quotaProblems(input.spots, { jogja: pools.jogja.length, bali: pools.bali.length });
   if (problems.length) throw new ServiceError(400, problems.join(" "));
   await write(TREE_SETUP_KEY, { ...input, guide: input.guide ?? setup.guide, showCount: input.showCount ?? setup.showCount, revealed: setup.revealed, revealedAt: setup.revealedAt });
@@ -178,13 +208,13 @@ export async function saveTreeSetup(input: Pick<TreeSetup, "sessionIds" | "spots
 
 /** A new draw over everyone taking part now; the spots close again until the panitia open them. */
 export async function drawTree(): Promise<void> {
-  if ((await readTree()).demo) throw demoRunning();
+  if ((await freshTree()).demo) throw demoRunning();
   await newDraw();
 }
 
 /** The draw itself; with `only` (the demo): over those people alone, so nobody else sees the wheel or the card. */
 async function newDraw(only?: string[]): Promise<void> {
-  const [{ setup }, everyone] = await Promise.all([readTree(), people()]);
+  const [{ setup }, everyone] = await Promise.all([freshTree(), freshPeople()]);
   if (setup.spots.length < 2) throw new ServiceError(409, "Tambah paling sedikit 2 lokasi dulu.");
   const chosen = only ? new Set(only) : null;
   const seed = randomInt(1, 2 ** 31 - 1);
@@ -200,7 +230,7 @@ async function newDraw(only?: string[]): Promise<void> {
  * sessions and who takes part stay. Until the next draw nobody sees the wheel or the session's card.
  */
 export async function resetTree(): Promise<void> {
-  const { setup, demo } = await readTree();
+  const { setup, demo } = await freshTree();
   if (demo) throw demoRunning();
   await Promise.all([remove(TREE_DRAW_KEY), removeLike("pohon_p_%")]);
   await write(TREE_SETUP_KEY, { ...setup, showCount: false, revealed: false, revealedAt: null });
@@ -212,7 +242,7 @@ export async function resetTree(): Promise<void> {
  * Real spins stay untouched (a demo's spins are kept apart).
  */
 export async function startDemo(ids: string[]): Promise<void> {
-  const { demo, raw, setup } = await readTree();
+  const { demo, raw, setup } = await freshTree();
   if (demo) throw demoRunning();
   if (setup.spots.length < 2) throw new ServiceError(409, "Tambah paling sedikit 2 lokasi dulu.");
   await write(TREE_DEMO_KEY, { startedAt: new Date().toISOString(), ids, before: raw });
@@ -226,7 +256,7 @@ export async function startDemo(ids: string[]): Promise<void> {
 
 /** Ends the demo: its draw and spins go, and the draw, announcement and setup from before it come back. */
 export async function endDemo(): Promise<void> {
-  const { demo } = await readTree();
+  const { demo } = await freshTree();
   if (!demo) throw new ServiceError(409, "Tidak ada demo yang berjalan.");
   await Promise.all([
     demo.before.setup ? write(TREE_SETUP_KEY, demo.before.setup) : remove(TREE_SETUP_KEY),
@@ -238,14 +268,14 @@ export async function endDemo(): Promise<void> {
 
 /** Opens (or closes) the spots: phones and the TV show them within a few seconds. */
 export async function revealTree(open: boolean): Promise<void> {
-  const { setup, draw } = await readTree();
+  const { setup, draw } = await freshTree();
   if (open && !draw) throw new ServiceError(409, "Acak kelompok dulu sebelum membuka lokasi.");
   await write(TREE_SETUP_KEY, { ...setup, revealed: open, revealedAt: open ? new Date().toISOString() : null });
 }
 
 /** Whether the TV shows how many have spun ("6 dari 10 sudah memutar") before the announcement. */
 export async function setTreeShowCount(on: boolean): Promise<void> {
-  const { setup } = await readTree();
+  const { setup } = await freshTree();
   await write(TREE_SETUP_KEY, { ...setup, showCount: on });
 }
 
@@ -286,10 +316,11 @@ export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null>
   const { setup, draw } = await readTree();
   const spotId = draw?.spotOf[member.id];
   if (!draw || !spotId) return null;
-  // Whoever has spun sees their spot, group and the do and don't at once (4 Des 2026); the TV still waits for the panitia.
+  // Whoever has spun sees their group and the do and don't at once (4 Des 2026), but the names of the spots
+  // (the places) stay shut for everyone until the panitia press "Selesai memutar".
   const spun = (await spinners(draw)).has(member.id);
   const open = setup.revealed || spun;
-  const { plates, mine } = sitePlates(setup, spotId, open);
+  const { plates, mine } = sitePlates(setup, spotId, setup.revealed);
   if (mine < 0) return null;
   let team: TreeMemberView[] = [];
   if (open) {
@@ -305,7 +336,8 @@ export async function myTree(member: Pick<Member, "id">): Promise<MyTree | null>
 export async function recordSpin(member: Pick<Member, "id">): Promise<void> {
   const { draw } = await readTree();
   if (!draw?.spotOf[member.id]) throw new ServiceError(403, "Kamu tidak ikut Christmas Tree Lighting.");
-  if ((await spinners(draw)).has(member.id)) return;
+  // Read now, not from memory: a spin is kept once, so a later one cannot move the person to the end of the TV.
+  if ((await spinnersNow(draw)).has(member.id)) return;
   await write(spinKey(member.id, !!draw.trial), { drawnAt: draw.drawnAt, at: new Date().toISOString() });
 }
 
@@ -321,24 +353,30 @@ export type TreeBoardView = { plates: (TreePlateView & { size: number; spun: num
  */
 export async function treeBoard(photoUrl: (employeeId: string) => string): Promise<TreeBoardView> {
   const { setup, draw } = await readTree();
+  // 4 Des 2026: live. Whoever spins appears on the TV at once, in their symbol's card; the names of the
+  // spots (the places) open only with "Selesai memutar".
   const [everyone, spun] = await Promise.all([
-    setup.revealed ? people().then(list => new Map(list.map(person => [person.id, person]))) : Promise.resolve(new Map<string, TreePerson>()),
-    setup.revealed || setup.showCount ? spinners(draw) : Promise.resolve(new Set<string>()),
+    draw ? people().then(list => new Map(list.map(person => [person.id, person]))) : Promise.resolve(new Map<string, TreePerson>()),
+    spinners(draw),
   ]);
   return {
     revealed: setup.revealed, showCount: setup.showCount,
     plates: platesOf(setup).map((item, index) => {
       const ids = Object.entries(draw?.spotOf ?? {}).filter(([, spot]) => spot === setup.spots[index].id).map(([id]) => id);
-      // The announcement shows the people who spun, by name.
-      const members = setup.revealed ? ids.filter(id => spun.has(id)).map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
-        .map(person => ({ name: person.name, image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) })).sort((a, b) => a.name.localeCompare(b.name, "id")) : [];
-      return { ...item, size: ids.length, spun: setup.revealed || setup.showCount ? ids.filter(id => spun.has(id)).length : null, members };
+      // The people who spun, in the order they spun (a new one joins at the end, so the others stay put);
+      // once the places are open, everyone of the group follows, the ones who have not spun by name.
+      const shown = setup.revealed ? ids : ids.filter(id => spun.has(id));
+      const members = shown.sort((a, b) => Number(spun.has(b)) - Number(spun.has(a)) || (spun.get(a) ?? "").localeCompare(spun.get(b) ?? "") || (everyone.get(a)?.name ?? a).localeCompare(everyone.get(b)?.name ?? b, "id"))
+        .map(id => everyone.get(id)).filter((person): person is TreePerson => !!person)
+        .map(person => ({ name: person.name, image: person.photo ? photoUrl(person.id) : person.figure, key: spinKey(person.id).slice(8, 20) }));
+      return { ...item, size: ids.length, spun: setup.revealed || setup.showCount || members.length ? ids.filter(id => spun.has(id)).length : null, members };
     }),
   };
 }
 
-/** Whether a photo may be shown on the TV: only people in the draw, once the spots are open. */
+/** Whether a photo may be shown on the TV: only people in the draw who have spun (all of them once the spots are open). */
 export async function treePhotoAllowed(employeeId: string): Promise<boolean> {
   const { setup, draw } = await readTree();
-  return setup.revealed && !!draw?.spotOf[employeeId];
+  if (!draw?.spotOf[employeeId]) return false;
+  return setup.revealed || (await spinners(draw)).has(employeeId);
 }

@@ -1,6 +1,7 @@
 import { ButtonLink, Notice } from "@/components/ui";
 import type { EditorKit } from "@/components/admin/editor/kit";
 import { adminEventPath } from "@/lib/routes";
+import { InlineGuests } from "@/components/admin/invitations/InlineGuests";
 import { EventLink } from "./EventLink";
 import { ImageInput } from "@/components/admin/editor/JourneyEditor";
 import styles from "@/components/admin/admin.module.css";
@@ -30,6 +31,6 @@ export function IdentityBlock({ kit }: { kit: EditorKit }) {
     {text("closing", "Penutup", 2000, true)}
     {choices("invitation_mode", "Cara mengundang", [{ value: "open" as const, label: "Tautan umum" }, ...(unavailable("personal") ? [] : [{ value: "personal" as const, label: "Tautan per tamu" }])], event.invitation_mode, value => update("invitation_mode", value), value => value === "personal" ? "RSVP hanya lewat tautan per tamu; halaman umum tetap dapat dibaca." : "Formulir RSVP tersedia di halaman umum bila diaktifkan.")}
     {event.invitation_mode === "personal" && <Notice tone="warning">Siapa pun yang memegang tautan personal dapat membuka undangan dan mengubah RSVP tamu itu. Tautan personal bukan verifikasi identitas; kirim satu per satu.</Notice>}
-    <ButtonLink href={adminEventPath(event, "invitations")} variant="secondary">Kelola undangan tamu</ButtonLink></>}
+    {event.invitation_mode === "personal" ? <InlineGuests event={event} origin={kit.origin} /> : <ButtonLink href={adminEventPath(event, "invitations")} variant="secondary">Kelola undangan tamu</ButtonLink>}</>}
   </div>;
 }

@@ -11,7 +11,7 @@ import { putFile, putProblem } from "@/components/pra-wam/photoUpload";
 import { uploadSlide } from "@/components/admin/wam/PraWamTv";
 import akun from "@/components/admin/wam/akun/akun.module.css";
 import { clockLabel, wibTime } from "@/lib/pra-wam/appraisal";
-import { isTemplateKind, liteNote, scheduleLabel, tvItemKindHints, tvItemKindLabels, tvLimits, tvTakeoverMinutes, tvTemplateKinds, tvTitleShowLabels, tvTitleShows, TV_BIRTHDAY_WISH, tvVideoLength, tvVideoTypes, TV_VIDEO_BYTES, tvWelcomeDesignLabels, tvWelcomeDesigns, videoSeconds, youtubeId, youtubeWatch, type TvItemKind, type TvTitleShow, type TvVideoMime, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
+import { isTemplateKind, liteNote, scheduleLabel, tvItemKindHints, tvItemKindLabels, tvLimits, tvTakeoverMinutes, tvTemplateKinds, tvBirthdayCardLabels, tvBirthdayCards, tvTitleShowLabels, tvTitleShows, TV_BIRTHDAY_WISH, tvVideoLength, tvVideoTypes, TV_VIDEO_BYTES, tvWelcomeDesignLabels, tvWelcomeDesigns, videoSeconds, youtubeId, youtubeWatch, type TvBirthdayCard, type TvItemKind, type TvTitleShow, type TvVideoMime, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
 import { praWamTvApi, tvAdminPath } from "@/lib/routes";
 import type { TvAdmin, TvAdminItem } from "@/lib/server/pra-wam/tv";
 import { cutOutPerson } from "./cutout";
@@ -23,11 +23,12 @@ import css from "./tv-playlist.module.css";
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const ACCEPT_VIDEO = Object.keys(tvVideoTypes).join(",");
 const SECONDS = [5, 8, 10, 15, 20, 30, 45, 60, 90, 120];
-const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, peringkat: Trophy, teks: Type, video: Play, gambar: ImageUp };
+const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, foto_acara: Images, ultah_karyawan: Cake, peringkat: Trophy, teks: Type, video: Play, gambar: ImageUp };
 /** The kinds whose words the admin types: a title (a guest's name for a typed welcome) and what it says. */
 const isTyped = (kind: TvItemKind) => kind === "teks" || kind === "tamu" || kind === "ultah";
 /** The kinds that welcome a guest, and so have a design to pick. A typed welcome has no visit, so no cover photo. */
 const isWelcome = (kind: TvItemKind) => kind === "sambutan" || kind === "tamu";
+const isBirthday = (kind: TvItemKind) => kind === "ultah" || kind === "ultah_karyawan";
 const designsFor = (kind: TvItemKind) => tvWelcomeDesigns.filter(design => kind === "sambutan" || design !== "foto");
 /** What a row is, in a word or two, for the line under its name. */
 const sourceOf = (kind: TvItemKind) => kind === "sambutan" ? "Dari Kunjungan Kantor" : kind === "peringkat" ? "Dari WLM" : isTemplateKind(kind) ? "Dari WAM" : kind === "tamu" ? "Sambutan tamu" : tvItemKindLabels[kind];
@@ -35,12 +36,14 @@ type Draft = { shift: number; scale: number; title: string; body: string; call: 
   /** A picture's: whether it runs in the photo row of a TV laid out in two rows. */
   strip: boolean;
   /** A video's: whether it plays with its sound, and its length in seconds as typed ("" = not known). */
-  sound: boolean; length: string; titleShow: TvTitleShow };
+  sound: boolean; length: string; titleShow: TvTitleShow;
+  /** A birthday row's card. */
+  card: TvBirthdayCard };
 /** What "Tayangkan sekarang" is asked with (`minutes` null: until stopped). */
 type Take = { minutes: number | null; screenIds: string[] };
 const draftOf = (item: TvAdminItem): Draft => ({
   shift: item.shift ?? 0, scale: item.scale ?? 100, title: item.title, body: item.body, call: item.call, date: item.date, design: item.design, seconds: item.seconds, showFrom: item.showFrom ?? "", showUntil: item.showUntil ?? "",
-  timeFrom: item.timeFrom ?? "", timeUntil: item.timeUntil ?? "", screenIds: item.screenIds, strip: item.strip ?? false, sound: item.sound ?? false, length: item.length ? String(item.length) : "", titleShow: item.titleShow ?? "awal",
+  timeFrom: item.timeFrom ?? "", timeUntil: item.timeUntil ?? "", screenIds: item.screenIds, strip: item.strip ?? false, sound: item.sound ?? false, length: item.length ? String(item.length) : "", titleShow: item.titleShow ?? "awal", card: item.card ?? "klasik",
 });
 /** What can be added, said the way someone who has never seen this page would ask for it. */
 const adds = [
@@ -148,6 +151,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
       ...(isWelcome(item.kind) && draft.scale !== (item.scale ?? 100) ? { scale: draft.scale } : {}),
       ...(item.kind === "video" && draft.sound !== (item.sound ?? false) ? { sound: draft.sound } : {}),
       ...(item.kind === "video" && draft.titleShow !== (item.titleShow ?? "awal") ? { titleShow: draft.titleShow } : {}),
+      ...(isBirthday(item.kind) && draft.card !== (item.card ?? "klasik") ? { card: draft.card } : {}),
       ...(item.kind === "video" && item.videoFile && length !== (item.length ?? null) ? { length } : {}),
       showFrom: draft.showFrom || null, showUntil: draft.showUntil || null, timeFrom: draft.timeFrom || null, timeUntil: draft.timeUntil || null,
       screenIds: draft.screenIds,
@@ -310,7 +314,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={praWamTvApi.slideImage(item.slideId)} alt="" loading="lazy" width={160} height={90} />
                   : <TvPreview kind={item.kind} title={item.title} body={item.videoFile ? "" : item.body} design={item.design}
-                    call={item.call} date={item.date} photo={item.kind === "ultah" && item.slideId ? praWamTvApi.slideImage(item.slideId) : ""} />}
+                    call={item.call} date={item.date} card={item.card} photo={item.kind === "ultah" && item.slideId ? praWamTvApi.slideImage(item.slideId) : ""} />}
               </span>
               <span className={css.plText} id={`baris-${item.id}`}>
                 <strong className={css.plName}>{name}</strong>
@@ -351,7 +355,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={praWamTvApi.slideImage(open.slideId)} alt="" width={320} height={180} />
             : <TvPreview kind={open.kind} title={edit.title} body={open.videoFile ? "" : edit.body} design={edit.design}
-              call={edit.call} date={edit.date} photo={open.kind === "ultah" && open.slideId ? praWamTvApi.slideImage(open.slideId) : ""} />}
+              call={edit.call} date={edit.date} card={edit.card} photo={open.kind === "ultah" && open.slideId ? praWamTvApi.slideImage(open.slideId) : ""} />}
         </div>
 
         <fieldset className={css.plGroup} disabled={!!busy}>
@@ -399,6 +403,14 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             </select>
           </div>}
         </fieldset>
+
+        {isBirthday(open.kind) && <fieldset className={css.plGroup} disabled={!!busy}>
+          <legend><Cake size={18} aria-hidden />Kartu ulang tahun</legend>
+          <div className={css.plChoice} role="radiogroup" aria-label="Kartu ulang tahun">
+            {tvBirthdayCards.map(mode => <label key={mode} className={css.plRadio}><input type="radio" name={`kartu-ultah-${open.id}`} checked={edit.card === mode} onChange={() => change({ card: mode })} />
+              <span><strong>{tvBirthdayCardLabels[mode]}</strong>{mode === "klasik" ? "Kartu tegak yang sudah dipakai selama ini." : "Kartu mendatar, foto pas di siluet orang."}</span></label>)}
+          </div>
+        </fieldset>}
 
         {open.kind === "video" && <fieldset className={css.plGroup} disabled={!!busy}>
           <legend><Captions size={18} aria-hidden />Judul di layar</legend>

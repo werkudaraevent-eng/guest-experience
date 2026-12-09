@@ -51,6 +51,7 @@ export const appLooks: Record<StandaloneApp["key"], { logo?: string; mark: strin
   tv: { mark: "TV", tone: "#ea580c" },
   wellbeing: { logo: "/wlm/icon-192.png", mark: "WLM", tone: "#e0457b" },
   karyawan: { logo: "/data-karyawan/icon.svg", mark: "K", tone: "#4338ca" },
+  hosting: { logo: "/hosting/icon-192.png", mark: "H", tone: "#1551a0" },
 };
 
 /** An app's logo as a small square, for the side menu. */

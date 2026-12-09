@@ -27,9 +27,20 @@ const SHAPES: Record<CookieKind, React.ReactNode> = {
     <path d="M24 30q8 4 16-1M19 45q13 5 26-1" strokeWidth="1.4" strokeDasharray=".1 4" {...cut} />
     <circle cx="28" cy="23" r="1.6" fill={CUT} /><circle cx="37" cy="37" r="1.6" fill={CUT} />
   </g>,
-  bintang: <g>
-    <path d="m32 4 8 16.4 18 2.6-13 12.7 3 17.9L32 45.2 16 53.6l3-17.9L6 23l18-2.6Z" fill="currentColor" />
-    <path d="m32 14 4.8 9.8 10.8 1.6-7.8 7.6 1.8 10.7L32 38.6l-9.6 5.1 1.8-10.7-7.8-7.6 10.8-1.6Z" strokeWidth="1.4" {...cut} />
+  mahkota: <g>
+    <path d="M9 46 7 21l15 11 10-18 10 18 15-11-2 25Z" fill="currentColor" />
+    <circle cx="7" cy="18.5" r="3.4" fill="currentColor" /><circle cx="32" cy="10.5" r="3.8" fill="currentColor" /><circle cx="57" cy="18.5" r="3.4" fill="currentColor" />
+    <rect x="9" y="48.5" width="46" height="9" rx="2" fill="currentColor" />
+    <path d="M22 41q10 5 20 0" strokeWidth="1.4" {...cut} />
+    <circle cx="20" cy="53" r="1.9" fill={CUT} /><circle cx="32" cy="53" r="1.9" fill={CUT} /><circle cx="44" cy="53" r="1.9" fill={CUT} />
+  </g>,
+  hadiah: <g>
+    <rect x="7" y="23" width="50" height="12" rx="2.4" fill="currentColor" />
+    <rect x="11" y="36.5" width="42" height="21.5" rx="2.4" fill="currentColor" />
+    <path d="M28 23v35M36 23v35" strokeWidth="1.6" {...cut} />
+    <path d="M7 36h50" strokeWidth="1.4" {...cut} />
+    <path d="M32 22c-3-10-15-11-14-4s9 6 14 4Zm0 0c3-10 15-11 14-4s-9 6-14 4Z" fill="currentColor" stroke={CUT} strokeWidth="1.2" strokeLinejoin="round" />
+    <circle cx="32" cy="22" r="3.4" fill="currentColor" stroke={CUT} strokeWidth="1.2" />
   </g>,
   salju: <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" fill="none">
     <path d="M32 6v52M9.5 19l45 26M9.5 45l45-26" strokeWidth="3.6" />
@@ -61,10 +72,12 @@ const SHAPES: Record<CookieKind, React.ReactNode> = {
     <circle cx="32" cy="41" r="1.6" fill={CUT} /><circle cx="32" cy="47" r="1.6" fill={CUT} /><circle cx="32" cy="53" r="1.6" fill={CUT} />
     <path d="M17.5 40l-8-5m2.6 1.6-3-.2m3 .2-1 2.8M46.5 40l8-5m-2.6 1.6 3-.2m-3 .2 1 2.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" />
   </g>,
-  karangan: <g>
-    <circle cx="32" cy="35" r="17" stroke="currentColor" strokeWidth="10" fill="none" />
-    <circle cx="32" cy="35" r="17" strokeWidth="1.3" strokeDasharray=".1 5.4" {...cut} />
-    <path d="M32 19c-4-5-11-4.6-10 .4s7.4 3 10-.4Zm0 0c4-5 11-4.6 10 .4s-7.4 3-10-.4Z" fill="currentColor" stroke={CUT} strokeWidth="1.2" />
-    <path d="m30 20-3 9m5-9 3 9" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+  bunga: <g>
+    {[0, 60, 120, 180, 240, 300].map(turn => <g key={turn} transform={`rotate(${turn} 32 32)`}>
+      <ellipse cx="32" cy="16.5" rx="8.6" ry="12" fill="currentColor" />
+      <path d="M32 9v11" strokeWidth="1.3" {...cut} />
+    </g>)}
+    <circle cx="32" cy="32" r="8.6" fill={CUT} />
+    <circle cx="32" cy="32" r="5.6" fill="currentColor" />
   </g>,
 };

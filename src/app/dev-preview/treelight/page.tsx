@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
  * for light; ?penuh=1 everyone has spun, ?penuh=2 with about 65 people (the busiest TV); ?kantor=bali the wheel of a made-up person at Kantor Bali (two symbols). The draw is
  * the real one (tree-lighting.ts).
  */
-// The panitia's six Yogyakarta spots, two in Bali and Ruang CEO dan MD (the same start as Admin Pra WAM).
-const SPOTS: Spot[] = DEFAULT_SPOTS;
+// The panitia's five Yogyakarta spots, two in Bali, Ruang CEO and Ruang MD (the same start as Admin Pra WAM).
+const BASE_SPOTS: Spot[] = DEFAULT_SPOTS;
 const BALI = ["Komang", "Putu", "Ketut", "Made", "Wayan", "Nyoman"];
 const NAMES = ["Rani", "Bima", "Dewi", "Fajar", "Sari", "Tono", "Lina", "Agus", "Maya", "Rudi", "Nita", "Hadi", "Wulan", "Eko", "Putri", "Yoga", "Intan", "Dimas", "Ayu", "Bayu", "Citra", "Gilang", "Rina", "Joko", "Tari", "Andi", "Vina", "Reza", "Mega", "Fikri", "Laras", "Ilham", "Dina", "Rizky", "Sinta", "Galih", "Nadia", "Hendra", "Okta", "Bagas"];
 const FEMALE = new Set(["Rani", "Dewi", "Sari", "Lina", "Maya", "Nita", "Wulan", "Putri", "Intan", "Ayu", "Citra", "Rina", "Tari", "Vina", "Mega", "Laras", "Dina", "Sinta", "Nadia", "Okta"]);
@@ -30,9 +30,11 @@ const PEOPLE: (DrawPerson & { name: string })[] = NAMES.map((name, index): DrawP
 // ?penuh=2: about 65 made-up people in Yogyakarta, as many as the real event (about 9 a room).
 const EXTRA: (DrawPerson & { name: string })[] = Array.from({ length: 26 }, (_, index) => ({ id: `x${index}`, name: `Peserta${index + 1} Contoh`, gender: index % 2 ? "P" : "L" }));
 
-export default async function DevTreeLightingPage({ searchParams }: { searchParams: Promise<{ layar?: string; buka?: string; tema?: string; hitung?: string; kantor?: string; penuh?: string }> }) {
+export default async function DevTreeLightingPage({ searchParams }: { searchParams: Promise<{ layar?: string; buka?: string; sedikit?: string; sepuluh?: string; tema?: string; hitung?: string; kantor?: string; penuh?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const query = await searchParams;
+  // ?sepuluh=1: a tenth spot, to see the tenth symbol (the flower).
+  const SPOTS: Spot[] = query.sepuluh ? [...BASE_SPOTS, { id: "taman", name: "Taman depan", capacity: 10 }] : BASE_SPOTS;
   const crowd = query.penuh === "2" ? [...PEOPLE, ...EXTRA] : PEOPLE;
   const pools = sitePools(crowd, DEFAULT_RULES);
   const pool = [...pools.jogja, ...pools.bali];
@@ -41,11 +43,12 @@ export default async function DevTreeLightingPage({ searchParams }: { searchPara
   const figures = (await readdir(join(process.cwd(), "public", "figur")).catch(() => [] as string[])).filter(file => file.endsWith(".webp")).sort();
   const image = (index: number) => (index % 5 === 4 || !figures.length ? null : `/figur/${figures[(index * 7) % figures.length]}`);
   // About 7 in 10 made-up people have spun the wheel.
-  const spun = (at: number) => query.penuh ? true : (at * 7) % 10 < 7;
+  // ?sedikit=1: only a few have spun (the live TV: the other cards still wait).
+  const spun = (at: number) => query.sedikit ? at % 9 === 0 : query.penuh ? true : (at * 7) % 10 < 7;
   const plates = SPOTS.map((spot, index) => {
     const group = pool.map((person, at) => ({ person, at })).filter(({ person }) => spotOf[person.id] === spot.id);
     return {
-      plate: PLATES[index], spot: spot.name, size: group.length, spun: group.filter(({ at }) => spun(at)).length,
+      plate: PLATES[index], spot: query.buka ? spot.name : null, size: group.length, spun: group.filter(({ at }) => spun(at)).length,
       members: group.filter(({ at }) => spun(at)).map(({ person, at }) => ({ name: person.name.split(" ")[0], image: image(at), key: person.id })),
     };
   });

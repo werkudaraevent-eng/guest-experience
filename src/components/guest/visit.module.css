@@ -11,6 +11,35 @@
   --color-soft: #eaf5fb; --color-border: #dcd8d5; --radius: 14px;
   font-family: var(--font-body);
 }
+/*
+ * "Tamu Kehormatan" (src/lib/themes.ts): the same page for a guest who matters. A serif greeting with a thin
+ * brass line, the visit's facts on a warm card with a hairline, calm weights. No ornament beyond that.
+ */
+.visit[data-theme="tamu"] { --font-body: 'Source Sans 3', system-ui, sans-serif; --font-label: var(--font-body); font-family: var(--font-body); }
+/* Over the cover photo the greeting leads (serif, large, a brass line under it) and the visit's name follows, small. */
+/* A phone is filled edge to edge: the page is one column as tall as the screen, and the photograph takes whatever height the card leaves. */
+.visit[data-theme="tamu"] .main[data-split] { display: flex; flex-direction: column; min-height: 100svh; padding-bottom: 0; }
+.visit[data-theme="tamu"] .main[data-split] .cover { flex: 1 1 auto; height: auto; min-height: clamp(15rem, 38svh, 24rem); }
+.visit[data-theme="tamu"] .main[data-split="konfirmasi"] .cover { min-height: clamp(8rem, 18svh, 13rem); }
+.visit[data-theme="tamu"] .main[data-split] .cover > img { position: absolute; inset: 0; }
+.visit[data-theme="tamu"] .main[data-split] :is(.body, .page) { flex: none; padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); }
+/* The invitation rises over the foot of the photograph like a card laid on it. */
+.visit[data-theme="tamu"] .main[data-split] :is(.body, .page) { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: var(--space-6); border-radius: 32px 32px 0 0; background: var(--color-background); }
+/* The card overlaps the photo by 1.75rem, so the text sits above that edge with room to spare. */
+.visit[data-theme="tamu"] .coverText { gap: var(--space-2); bottom: calc(1.75rem + var(--space-5)); text-shadow: 0 1px 2px rgb(0 0 0 / .5), 0 2px 20px rgb(0 0 0 / .6); }
+/* The office photograph is busy behind the words, so the navy shade starts earlier and is deeper where the greeting sits. */
+.visit[data-theme="tamu"] .cover::after { background: linear-gradient(to bottom, rgb(11 30 63 / .45), rgb(11 30 63 / 0) 24%, rgb(11 30 63 / .3) 42%, rgb(11 30 63 / .8) 68%, rgb(11 30 63 / .94)); }
+.visit[data-theme="tamu"] .coverKicker { font-family: var(--font-heading); font-size: clamp(1.75rem, 8vw, 2.25rem); font-weight: 600; line-height: 1.08; letter-spacing: 0; text-transform: none; opacity: 1; text-wrap: balance; }
+/* The form and answer screens carry no words on the photograph, so only a light shade is needed for the logo. */
+.visit[data-theme="tamu"] .main[data-split="konfirmasi"] .cover::after { background: linear-gradient(to bottom, rgb(11 30 63 / .4), rgb(11 30 63 / 0) 30%, rgb(11 30 63 / 0) 75%, rgb(11 30 63 / .2)); }
+.visit[data-theme="tamu"] .coverTitle { font-family: var(--font-body); font-size: var(--text-base); font-weight: 500; line-height: 1.3; letter-spacing: 0; opacity: 1; }
+.visit[data-theme="tamu"] .title { font-size: clamp(2.125rem, 10vw, 2.75rem); font-weight: 600; line-height: 1.04; letter-spacing: 0; text-wrap: balance; }
+.visit[data-theme="tamu"] .title::after { content: ""; display: block; width: 2.5rem; height: 2px; margin-top: var(--space-4); background: #b08d4f; }
+.visit[data-theme="tamu"] .eventName { margin-top: calc(-1 * var(--space-2)); color: var(--color-caption); font-size: var(--text-base); font-weight: 600; }
+.visit[data-theme="tamu"] .lead { color: var(--color-text); }
+.visit[data-theme="tamu"] .facts { gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); background: var(--color-surface); }
+.visit[data-theme="tamu"] .facts dd { font-weight: 400; font-size: 1.0625rem; }
+.visit[data-theme="tamu"] .facts dd svg { color: #8a6a2f; }
 .main, .thanks { width: 100%; max-width: 36rem; margin: 0 auto; padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
 .main:focus, .thanks:focus { outline: none; }
 
@@ -46,6 +75,10 @@
 .facts dd { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; font-weight: 600; }
 .visit[data-theme="werkudara"] .facts dd { font-weight: 400; font-size: 1.0625rem; }
 .facts dd svg { flex-shrink: 0; margin-top: 2px; color: var(--color-primary); }
+/* The two quiet actions under the facts of a compact visit: one grid, one look, one line each; they stack only on the narrowest phones. */
+.factActions { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-2); margin-top: calc(var(--space-2) * -1); }
+.factActions > button, .factActions > a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin: 0; padding: var(--space-2) 10px; border: 1px solid var(--color-primary); border-radius: var(--button-radius); background: transparent; color: var(--color-primary); font: inherit; font-size: .875rem; white-space: nowrap; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; }
+.factActions > button:hover, .factActions > a:hover { background: var(--color-soft); }
 .factAddress { display: block; color: var(--color-muted); font-size: var(--text-sm); font-weight: 400; }
 
 .confirm { display: grid; gap: var(--space-3); }
@@ -162,3 +195,54 @@
 .tabs a { display: grid; justify-items: center; gap: 2px; min-height: 48px; padding: 4px 2px; border-radius: 999px; color: var(--color-muted); font-size: .6875rem; font-weight: 600; text-decoration: none; text-align: center; }
 .tabs a[aria-current="page"] { background: var(--color-soft); color: var(--color-primary); }
 @media print { .tabs { display: none; } }
+
+/*
+ * The answer screen of a compact visit: no second title row. A brass-ringed check sits across the edge of the sheet,
+ * the thanks leads in the serif with the brass line, the facts share the home card's look, the two actions sit side by side.
+ */
+.visit[data-theme="tamu"] .page[data-done] .pageHead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.visit[data-theme="tamu"] .page[data-done] .done { gap: var(--space-4); }
+.visit[data-theme="tamu"] .page[data-done] .doneMark { width: 56px; height: 56px; margin-top: calc(-1 * var(--space-6) - 28px); border: 1px solid #b08d4f; background: var(--color-background); color: #8a6a2f; box-shadow: 0 0 0 6px var(--color-background); }
+.visit[data-theme="tamu"] .page[data-done] .done .pageTitle { margin-bottom: var(--space-3); font-size: clamp(1.75rem, 8vw, 2.125rem); font-weight: 600; line-height: 1.1; text-wrap: balance; }
+.visit[data-theme="tamu"] .page[data-done] .done .pageTitle::after { content: ""; display: block; width: 2.5rem; height: 2px; margin-top: var(--space-3); background: #b08d4f; }
+.visit[data-theme="tamu"] .page[data-done] .summary { gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); }
+.visit[data-theme="tamu"] .page[data-done] .summary li { font-weight: 400; font-size: 1.0625rem; }
+.visit[data-theme="tamu"] .page[data-done] .summary svg { color: #8a6a2f; }
+.visit[data-theme="tamu"] .page[data-done] .formActions { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.visit[data-theme="tamu"] .page[data-done] .formActions > * { height: 48px; min-height: 48px; margin: 0; padding: 0 10px; font-size: .875rem; white-space: nowrap; }
+/* A guest who cannot come has one thing left to do, so changing the answer is a real button there. */
+.visit[data-theme="tamu"] .page[data-done] .done[data-answer="no"] > .linkButton { justify-self: stretch; justify-content: center; border: 1px solid var(--color-primary); border-radius: var(--button-radius); color: var(--color-primary); }
+.visit[data-theme="tamu"] .page[data-done] .done > .linkButton { order: 5; justify-self: center; min-height: 44px; color: var(--color-caption); font-weight: 600; }
+/*
+ * Wide screens: the compact visit becomes two halves, the office photograph filling the left and the
+ * invitation centred on the right, so a laptop shows a composed page rather than a phone column.
+ */
+@media (min-width: 56rem) {
+  .visit[data-theme="tamu"] .main[data-split] { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); max-width: none; min-height: 100svh; padding-bottom: 0; }
+  .visit[data-theme="tamu"] .main[data-split] .cover { position: sticky; top: 0; align-self: start; height: 100svh; min-height: 0; }
+  .visit[data-theme="tamu"] .main[data-split] .coverText { right: var(--space-7); bottom: var(--space-7); left: var(--space-7); }
+  .visit[data-theme="tamu"] .main[data-split] .coverKicker { font-size: clamp(2.25rem, 3.4vw, 3.25rem); }
+  .visit[data-theme="tamu"] .main[data-split] .coverTitle { font-size: var(--text-lg); }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) { margin-top: 0; border-radius: 0; align-content: center; gap: var(--space-5); width: 100%; max-width: 34rem; min-height: 100svh; padding: var(--space-7) var(--space-6); justify-self: center; }
+  .visit[data-theme="tamu"] .page[data-done] .doneMark { margin-top: 0; box-shadow: none; }
+  .visit[data-theme="tamu"] .main[data-split] .confirm[data-cta] { position: static; margin: 0; padding: 0; background: none; }
+}
+/* Tablets: the same phone column, a little wider, with the photograph taller. */
+@media (min-width: 40rem) and (max-width: 55.99rem) {
+  .visit[data-theme="tamu"] .main[data-split] { max-width: 40rem; }
+  .visit[data-theme="tamu"] .main[data-split] .cover { min-height: clamp(18rem, 40svh, 26rem); }
+  .visit[data-theme="tamu"] .main[data-split="konfirmasi"] .cover { min-height: clamp(8rem, 18svh, 13rem); }
+}
+
+/* Once on load, never on scroll: the photograph settles, then the greeting and the card rise in turn. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tamuSettle { from { transform: scale(1.07); } to { transform: scale(1); } }
+  @keyframes tamuRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .visit[data-theme="tamu"] .cover > img { animation: tamuSettle 1.8s cubic-bezier(.2, .7, .2, 1) both; }
+  .visit[data-theme="tamu"] .coverText { animation: tamuRise .8s .15s cubic-bezier(.2, .7, .2, 1) both; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > * { animation: tamuRise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > :nth-child(1) { animation-delay: .3s; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > :nth-child(2) { animation-delay: .4s; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > :nth-child(3) { animation-delay: .5s; }
+  .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) > :nth-child(4) { animation-delay: .6s; }
+}

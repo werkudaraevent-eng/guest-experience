@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, CalendarDays, ChevronRight, CircleCheck, Clock3, Home, Info, ListOrdered, MapPin, MessageCircle, Phone, Route, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronRight, CircleCheck, Clock3, Home, Info, ListOrdered, MapPin, MessageCircle, Navigation, Phone, Route, Users } from "lucide-react";
 import { ButtonLink, Notice } from "@/components/ui";
 import { getFraming } from "@/lib/hero-framing";
 import { themeStyle } from "@/lib/themes";
@@ -21,6 +21,7 @@ import { feedbackIsOpen, rsvpIsOpen } from "./form-utils";
 import { AgendaList, EmergencyCard } from "./ProgramAgenda";
 import { useGuestPage } from "./use-guest-page";
 import { VisitRoute } from "./VisitRoute";
+import { HostNote, VisitPass } from "./VisitPass";
 import { VisitRsvpDone, VisitRsvpForm } from "./VisitRsvp";
 import guest from "./guest.module.css";
 import styles from "./visit.module.css";
@@ -59,7 +60,7 @@ export function VisitExperience({ event: source, ...props }: ExperienceProps) {
   </WordingProvider>;
 }
 
-function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "before", rsvpNeeds = true, openPartyMax = 1, photoCount = 0, previewNotice = true, fallback, onLang }: ExperienceProps & { fallback: boolean; onLang?: (lang: Lang) => void }) {
+function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "before", rsvpNeeds = true, openPartyMax = 1, photoCount = 0, previewNotice = true, compact, fallback, onLang }: ExperienceProps & { fallback: boolean; onLang?: (lang: Lang) => void }) {
   const { lang, t, dateTime } = useWording();
   const v = (key: VisitKey, vars?: Record<string, string | number>) => visitText(lang, key, vars);
   useGuestPage(event, preview, invitation);
@@ -176,7 +177,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
   };
   const confirmScreen = () => {
     const notice = blocked();
-    if (saved && !editing) return <VisitRsvpDone event={event} rsvp={saved} personal={!!invitation} editable={!notice} now={now} v={v} hasRoute={has("location")}
+    if (saved && !editing) return <VisitRsvpDone event={event} rsvp={saved} personal={!!invitation} editable={!notice} now={now} v={v} hasRoute={has("location")} calendarPath={compact?.calendarPath} guide={compact?.guide} calendarLabel={compact?.calendarLabel}
       onEdit={() => { if (invitation) setEditing(true); else { setSaved(null); setFormKey(n => n + 1); } heading.current?.focus(); }} />;
     if (notice) return notice;
     return <VisitRsvpForm key={formKey} event={event} invitation={invitation} saved={invitation ? saved : null} disabled={preview || !rsvpOpen} needs={rsvpNeeds} partyMax={partyMax} v={v} onSaved={onSaved} />;
@@ -188,13 +189,14 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
     { screen: "jadwal", icon: ListOrdered, title: v("tile.agenda"), sub: v("tile.agenda.sub") },
     { screen: "tim", icon: Users, title: v("tile.team"), sub: v("tile.team.sub") },
   ];
-  const shownTiles = tiles.filter(tile => available(tile.screen));
+  // A compact visit is one screen: nothing to explore, so no tiles.
+  const shownTiles = compact ? [] : tiles.filter(tile => available(tile.screen));
   const zone = timezoneInfo[zoneOf(event.timezone)];
 
   // With a cover photo, the photo carries the greeting (small) and the visit's name (large): the guest
   // sees at once which visit this is, and the screen below is left to the facts and the button.
   const onPhoto = !!event.hero.url;
-  const greeting = invitation ? v("home.hello", { name: invitation.name }) : event.greeting || v("home.welcome");
+  const greeting = invitation ? compact?.greeting ?? v("home.hello", { name: invitation.name }) : event.greeting || v("home.welcome");
   const headingRef = screen === "beranda" ? heading : undefined;
   const overPhoto = <div className={styles.coverText}>
     <p className={styles.coverKicker} data-preview-field="greeting">{greeting}</p>
@@ -209,8 +211,12 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
           <h1 id="event-title" className={styles.title} ref={headingRef} tabIndex={-1} data-preview-field="greeting">{greeting}</h1>
           <p className={styles.eventName} data-preview-field="title">{event.title}</p>
         </>}
-        <p className={`${styles.lead} ${guest.multiline}`} data-preview-field="subtitle">{event.subtitle || v("home.lead")}</p>
-        <Facts event={event} />
+        {compact ? <HostNote host={compact.host ?? ""} text={event.subtitle || v("home.lead")} /> : <p className={`${styles.lead} ${guest.multiline}`} data-preview-field="subtitle">{event.subtitle || v("home.lead")}</p>}
+        {compact ? <VisitPass event={event} lang={lang} /> : <Facts event={event} />}
+        {compact && <div className={styles.factActions}>
+          {compact.guide && <a className={styles.factLink} href={compact.guide.href}><Navigation size={18} aria-hidden="true" /> {compact.guide.label}</a>}
+          <CalendarButton event={event} now={now} path={compact.calendarPath} label={compact.calendarLabel} />
+        </div>}
       </>}
       {/* While the guest still has to confirm, the button stays at the foot of the first screen until it is reached. */}
       <section id="rsvp" className={styles.confirm} aria-label={t("section.rsvp.title")} data-cta={rsvpVisible && !answer && !blocked() ? "" : undefined}>{confirmation()}</section>
@@ -223,13 +229,13 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
           <ChevronRight size={18} aria-hidden="true" />
         </a></li>)}</ul>
       </nav>}
-      {rsvpVisible && <p className={styles.note}>{invitation ? v("home.for", { name: invitation.name }) : v(partyMax > 1 ? "home.share.party" : "home.share")}</p>}
+      {rsvpVisible && !compact && <p className={styles.note}>{invitation ? v("home.for", { name: invitation.name }) : v(partyMax > 1 ? "home.share.party" : "home.share")}</p>}
     </div>
   </>;
 
   // A screen opened from a tile or a button has a way back; the tab bar's own screens (Cara datang,
   // Jadwal, Kontak) are places of their own, reached and left through the tab bar.
-  const page = (key: SectionKey, title: string, children: ReactNode, lead?: string, back = true) => <section id={key} className={styles.page} aria-labelledby={`${key}-heading`}>
+  const page = (key: SectionKey, title: string, children: ReactNode, lead?: string, back = true, done = false) => <section id={key} className={styles.page} data-done={done || undefined} aria-labelledby={`${key}-heading`}>
     {/* Back and the title share one row (board 11); the lead reads under the title. */}
     <div className={styles.pageHead}>
       {back && <a href="#beranda" className={styles.back} data-visit-nav><ArrowLeft size={18} aria-hidden="true" /> <span className="sr-only">{v("back")}</span></a>}
@@ -240,7 +246,12 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
 
   const screens: Record<Screen, () => ReactNode> = {
     beranda: () => home,
-    konfirmasi: () => page("rsvp", v("confirm.title"), confirmScreen(), saved && !editing ? undefined : v(partyMax > 1 ? "confirm.lead" : "confirm.leadAlone")),
+    konfirmasi: () => {
+      const answered = !!saved && !editing;
+      const confirmPage = page("rsvp", v("confirm.title"), confirmScreen(), answered ? undefined : v(partyMax > 1 ? "confirm.lead" : "confirm.leadAlone"), true, answered);
+      // A compact visit keeps the photograph as a band above the form, so this screen fills the phone like Home does.
+      return compact ? <><Cover event={event} lang={lang} onLang={onLang} title={null} />{confirmPage}</> : confirmPage;
+    },
     tentang: () => page("about", v("tile.about"), <>
       {event.introduction && <div className={styles.why}><h2 className={styles.whyTitle}>{v("about.why")}</h2><p className={guest.multiline}>{event.introduction}</p></div>}
       {event.topics.length > 0 && <div>
@@ -273,7 +284,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
 
   // The form has no tab bar (board 11, 3a/3b): its send button is the way on.
   const formShown = screen === "konfirmasi" && !(saved && !editing);
-  return shell(<main id="event-content" tabIndex={-1} className={styles.main}>{screens[screen]()}</main>, !formShown);
+  return shell(<main id="event-content" tabIndex={-1} className={styles.main} data-split={compact && phase !== "day" ? screen : undefined}>{screens[screen]()}</main>, !formShown);
 }
 
 /** The opening photo, with the logo in its top-left corner and the language switch opposite. */

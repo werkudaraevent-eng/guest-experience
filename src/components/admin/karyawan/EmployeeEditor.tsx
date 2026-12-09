@@ -8,6 +8,7 @@ import { BUSINESS_UNITS, DEFAULT_BUSINESS_UNIT, buCode, leadDepartments, type Le
 import { GENDERS, asGender, genderLabels } from "@/lib/pra-wam/call-name";
 import type { PraWamRole } from "@/lib/pra-wam/roles";
 import { PRA_WAM_ADMIN_LABEL } from "@/lib/admin-access";
+import { BirthdayPhoto } from "./BirthdayPhoto";
 import css from "./employee-editor.module.css";
 
 export type EmployeeDraft = Omit<Employee, "id">;
@@ -17,9 +18,9 @@ export const blankJob = (business_unit: string = DEFAULT_BUSINESS_UNIT): Employe
 const JOBS_MIGRATION = "202611090003_employee_jobs.sql";
 const JOBS_GM_MIGRATION = "202611100002_employee_jobs_gm_unit.sql";
 
-const blank: EmployeeDraft = { full_name: "", nickname: "", department: "", position: "", office: "", category: "karyawan", phone: "", email: "", nip: "", business_unit: DEFAULT_BUSINESS_UNIT, reports_to: null, gender: "", active: true };
+const blank: EmployeeDraft = { full_name: "", nickname: "", department: "", position: "", office: "", category: "karyawan", phone: "", email: "", nip: "", business_unit: DEFAULT_BUSINESS_UNIT, reports_to: null, gender: "", birth_date: "", active: true };
 const draftOf = (person: Employee | null): EmployeeDraft => person
-  ? { full_name: person.full_name, nickname: person.nickname, department: person.department, position: person.position, office: person.office, category: person.category, phone: person.phone, email: person.email, nip: person.nip, business_unit: buCode(person.business_unit), reports_to: person.reports_to ?? null, gender: person.gender ?? "", active: person.active }
+  ? { full_name: person.full_name, nickname: person.nickname, department: person.department, position: person.position, office: person.office, category: person.category, phone: person.phone, email: person.email, nip: person.nip, business_unit: buCode(person.business_unit), reports_to: person.reports_to ?? null, gender: person.gender ?? "", birth_date: person.birth_date ?? "", active: person.active }
   : blank;
 
 /**
@@ -36,7 +37,7 @@ const draftOf = (person: Employee | null): EmployeeDraft => person
  * office that is no BU code is kept. GA and Intern (Status kerja) are one per person.
  * A native <dialog>: Esc, the dimmed page or X close it without saving.
  */
-export function EmployeeEditor({ person, jobs: initialJobs, roles, departments, units = {}, people = [], leads = {}, jobsReady = true, gmReady = true, rolesLocked = false, saving, error, onSave, onDelete, onClose }: {
+export function EmployeeEditor({ person, jobs: initialJobs, roles, departments, units = {}, people = [], leads = {}, jobsReady = true, gmReady = true, rolesLocked = false, saving, error, onPhoto, onSave, onDelete, onClose }: {
   /** The person to change; null adds a new one. */
   person: Employee | null;
   /** Their jobs, the Utama one first; a new person starts with one empty card. */
@@ -59,6 +60,8 @@ export function EmployeeEditor({ person, jobs: initialJobs, roles, departments, 
   rolesLocked?: boolean;
   saving: boolean;
   error: string;
+  /** The birthday photo was put or taken off, so the list can show it. */
+  onPhoto?: (id: string, has: boolean, cut: boolean) => void;
   onSave: (draft: EmployeeDraft, jobs: EmployeeJob[], roles: PraWamRole[]) => void;
   /** Hapus karyawan (it asks first); only for someone already in the list. */
   onDelete?: () => void;
@@ -163,6 +166,13 @@ export function EmployeeEditor({ person, jobs: initialJobs, roles, departments, 
             {field("gender", "Jenis kelamin", <select id={`${id}-gender`} className="input" value={draft.gender ?? ""} onChange={event => set({ gender: asGender(event.target.value) })}>
               {GENDERS.map(key => <option key={key} value={key}>{genderLabels[key]}</option>)}
             </select>, "Untuk mengisi kuesioner otomatis.")}
+          </div>
+          {field("birth_date", "Tanggal lahir", <input id={`${id}-birth_date`} type="date" className="input" value={draft.birth_date ?? ""} max={new Date().toISOString().slice(0, 10)} onChange={event => set({ birth_date: event.target.value })} />, "Untuk kartu ulang tahun otomatis di TV. Boleh kosong.")}
+          <div className={css.field}>
+            <span className={css.label}>Foto ulang tahun</span>
+            {person
+              ? <BirthdayPhoto employeeId={person.id} has={person.birthday_photo === true} cut={person.birthday_photo_cut === true} onChange={(has, cut) => onPhoto?.(person.id, has, cut)} />
+              : <p className={css.hint}>Foto bisa diunggah setelah karyawan disimpan. Buka lagi lewat Ubah karyawan.</p>}
           </div>
         </fieldset>
 

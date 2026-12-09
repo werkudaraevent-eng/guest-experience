@@ -133,6 +133,9 @@ export async function signIn(email: string, password: string): Promise<{ mustCha
   if (!isEmailLike(typed) && !byName) throw wrong;
   const { address, follow } = byName ? { address: byName, follow: null } : await signInAddress(typed).catch(() => ({ address: typed, follow: null }));
   const { data: auth, error: authError } = await createPublicClient().auth.signInWithPassword({ email: address, password });
+  // Supabase limits sign-ins per address (the server's), so a room signing in together can reach it (4 Des 2026): say so, never "wrong password".
+  if (authError && (authError.status === 429 || authError.code === "over_request_rate_limit")) throw new ServiceError(429, "Terlalu banyak yang masuk bersamaan. Tunggu sekitar satu menit lalu coba lagi.");
+  if (authError && (authError.name === "AuthRetryableFetchError" || (authError.status ?? 0) >= 500)) throw new ServiceError(503, "Layanan masuk sedang sibuk. Coba lagi sebentar.");
   if (authError || !auth.user) throw wrong;
   const client = createPrivilegedClient();
   // The login account takes Data karyawan's email, so the two agree again (best effort; sign-in goes on).

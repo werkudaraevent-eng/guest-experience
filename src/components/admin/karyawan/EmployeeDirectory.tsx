@@ -330,6 +330,7 @@ export function EmployeeDirectory({ initial, migrated, wamAccounts, leads: initi
       roles={editor.person ? rolesOf(editor.person.id) : []} rolesLocked={!wamManage} leads={leads} jobsReady={jobsMigrated} gmReady={gmMigrated}
       departments={jobDepartments} units={units} saving={busy === "editor"} error={editorError}
       people={people.filter(item => item.active)}
+      onPhoto={(id, has, cut) => setPeople(list => list.map(item => item.id === id ? { ...item, birthday_photo: has, birthday_photo_cut: cut } : item))}
       onSave={(draft, nextJobs, nextRoles) => void saveEditor(editor.person, draft, nextJobs, nextRoles)}
       onDelete={editor.person ? () => void remove(editor.person!) : undefined} onClose={() => setEditor(undefined)} />}
   </div>;

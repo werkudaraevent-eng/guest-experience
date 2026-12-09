@@ -20,10 +20,12 @@ const list: ResetRequestList = { migrated: true, open, history: [done("h1", "202
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
+  // The fixtures are dated 4–5 Nov 2026 and the list keeps only the last days: the clock stands at 5 Nov (the date alone, so waits and timers stay real).
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-11-05T12:00:00Z") });
   fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, message: "Permintaan ditolak.", data: { migrated: true, open: [open[0]], history: [done("r2", "2026-11-05T02:00:00Z", "ditolak"), ...list.history] } }) }));
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("Akun dan peran, tab Permintaan reset", () => {
   it("shows open requests as cards with the time, note and both answers", () => {

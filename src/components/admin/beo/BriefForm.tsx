@@ -20,13 +20,38 @@ type Invitation = { id: string; name: string; phone: string | null };
 const QUICK_COUNTS = [1, 2, 3, 4, 5];
 const phoneOf = (guest: BriefGuest) => parseContactPhone(guest.phone)?.international ?? "";
 
+/** Personal invitations for the guests named in a brief, skipping those already on the list (same number or name). Says what happened. */
+export async function inviteGuests(eventId: string, brief: HostingBrief): Promise<string> {
+  const named = namedGuests(brief);
+  const list = await adminRequest<{ invitations: Invitation[] }>(adminApi(eventId, "invitations"));
+  const have = list.data?.invitations ?? [];
+  const names = new Set(have.map(item => item.name.trim().toLowerCase()));
+  const phones = new Set(have.map(item => item.phone).filter(Boolean));
+  const fresh = named.filter(guest => {
+    const phone = phoneOf(guest);
+    return !(phone && phones.has(phone)) && !names.has(invitationName(guest).toLowerCase());
+  });
+  if (!fresh.length) return "Semua tamu di brief sudah ada di Daftar tamu.";
+  await adminRequest(adminApi(eventId, "invitations"), {
+    method: "POST", body: JSON.stringify({ rows: fresh.map(guest => ({ name: invitationName(guest), phone: phoneOf(guest) || null, party_size_max: 1 })) }),
+  });
+  return `${fresh.length} undangan pribadi dibuat${fresh.length < named.length ? `; ${named.length - fresh.length} tamu sudah punya` : ""}.`;
+}
+
 /**
  * The hosting brief: written by whoever invited the guests, read by hospitality and GA.
  * Since 3 Dec 2026: every guest of the party (1 to 10) with name, how to address them, position
  * and WhatsApp; meals through dinner, where they eat and what they like. An earlier visit of a
  * number is offered back, and the guests become personal invitations in one tap.
  */
-export function BriefForm({ event, initial, brief, onChange, places = [] }: { event: EventRecord; places?: string[]; initial: BriefState; brief: HostingBrief; onChange: (brief: HostingBrief) => void }) {
+export type BriefPart = "all" | "dasar" | "tamu" | "hosp";
+
+/**
+ * `part` shows one piece of the form inside a step card of the Ringkasan: "dasar" the one who invites,
+ * "tamu" the guests, "hosp" the relation and what hospitality needs. Then the card owns the save button
+ * (one brief version for every card), and `disabled` is its busy state.
+ */
+export function BriefForm({ event, initial, brief, onChange, places = [], part = "all", disabled = false, onSaved }: { event: EventRecord; places?: string[]; initial: BriefState; brief: HostingBrief; onChange: (brief: HostingBrief) => void; part?: BriefPart; disabled?: boolean; onSaved?: (state: BriefState) => void }) {
   const [version, setVersion] = useState(initial.version);
   const [saved, setSaved] = useState(initial.brief);
   const [busy, setBusy] = useState(false);
@@ -36,7 +61,10 @@ export function BriefForm({ event, initial, brief, onChange, places = [] }: { ev
   const [inviteNote, setInviteNote] = useState("");
   const [savedOnce, setSavedOnce] = useState(false);
   const [newPlace, setNewPlace] = useState("");
-  const off = !initial.migrated || busy;
+  const [seenVersion, setSeenVersion] = useState(initial.version);
+  if (initial.version !== seenVersion) { setSeenVersion(initial.version); setVersion(initial.version); setSaved(initial.brief); }
+  const off = !initial.migrated || busy || disabled;
+  const shows = (wanted: Exclude<BriefPart, "all">) => part === "all" || part === wanted;
   const dirty = JSON.stringify(saved) !== JSON.stringify(brief);
   const set = <K extends keyof HostingBrief>(key: K, value: HostingBrief[K]) => { onChange({ ...brief, [key]: value }); setMessage(""); };
   const setGuest = (index: number, patch: Partial<BriefGuest>) => set("guests", brief.guests.map((guest, at) => at === index ? { ...guest, ...patch } : guest));
@@ -82,41 +110,31 @@ export function BriefForm({ event, initial, brief, onChange, places = [] }: { ev
     setBusy(true); setError(""); setMessage("");
     try {
       const result = await adminRequest<BriefState>(adminApi(event.id, "beo/brief"), { method: "PUT", body: JSON.stringify({ brief, version }) });
-      if (result.data) { setVersion(result.data.version); setSaved(result.data.brief); onChange(result.data.brief); }
+      if (result.data) { setVersion(result.data.version); setSaved(result.data.brief); onChange(result.data.brief); onSaved?.(result.data); }
       setMessage(result.message); setSavedOnce(true);
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
 
-  /** Personal invitations for the guests named here, skipping those already on the list (same number or name). */
   async function invite() {
     setBusy(true); setError(""); setInviteNote("");
-    try {
-      const list = await adminRequest<{ invitations: Invitation[] }>(adminApi(event.id, "invitations"));
-      const have = list.data?.invitations ?? [];
-      const names = new Set(have.map(item => item.name.trim().toLowerCase()));
-      const phones = new Set(have.map(item => item.phone).filter(Boolean));
-      const fresh = named.filter(guest => {
-        const phone = phoneOf(guest);
-        return !(phone && phones.has(phone)) && !names.has(invitationName(guest).toLowerCase());
-      });
-      if (!fresh.length) { setInviteNote("Semua tamu di brief sudah ada di Daftar tamu."); return; }
-      await adminRequest(adminApi(event.id, "invitations"), {
-        method: "POST", body: JSON.stringify({ rows: fresh.map(guest => ({ name: invitationName(guest), phone: phoneOf(guest) || null, party_size_max: 1 })) }),
-      });
-      setInviteNote(`${fresh.length} undangan pribadi dibuat${fresh.length < named.length ? `; ${named.length - fresh.length} tamu sudah punya` : ""}.`);
-    } catch (cause) { setError(errorMessage(cause)); }
+    try { setInviteNote(await inviteGuests(event.id, brief)); }
+    catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
 
-  return <section className={styles.guestCard} aria-labelledby="brief-title">
-    <div>
-      <h2 id="brief-title" className={styles.guestCardTitle}>Brief tamu</h2>
+  const pic = <div className={styles.beoPair}>{input("host_name", "Diundang oleh (PIC)", "Nama tim Werkudara")}{input("host_role", "Divisi PIC", "Misalnya Business Development")}</div>;
+  const Root = part === "all" ? "section" : "div";
+
+  return <Root className={part === "all" ? styles.guestCard : undefined} aria-label={part === "all" ? "Brief tamu" : undefined}>
+    {part === "all" && <div>
       <p className="field-hint">Diisi oleh yang mengundang, dibaca hospitality dan GA. Makanan khusus dan kebutuhan akses tiap tamu diambil otomatis dari konfirmasi.</p>
-    </div>
+    </div>}
     {!initial.migrated && <Notice tone="warning">Brief tamu menunggu migrasi <code>202610270001_hosting_brief.sql</code>.</Notice>}
 
-    <fieldset className={styles.beoFieldset}>
+    {part === "dasar" && pic}
+
+    {shows("tamu") && <fieldset className={styles.beoFieldset}>
       <legend>Tamu</legend>
       <div>
         <p className={styles.beoLabel} id="brief-count">Jumlah tamu</p>
@@ -160,10 +178,10 @@ export function BriefForm({ event, initial, brief, onChange, places = [] }: { ev
       {brief.guests.length < MAX_BRIEF_GUESTS && <button type="button" className={styles.briefAdd} disabled={off} onClick={() => set("guests", [...brief.guests, emptyGuest()])}>
         <Plus size={16} aria-hidden="true" /> Tambah tamu
       </button>}
-      <div className={styles.beoPair}>{input("host_name", "Diundang oleh (PIC)", "Nama tim Werkudara")}{input("host_role", "Divisi PIC", "Misalnya Business Development")}</div>
-    </fieldset>
+      {part === "all" && pic}
+    </fieldset>}
 
-    <fieldset className={styles.beoFieldset}>
+    {shows("hosp") && <fieldset className={styles.beoFieldset}>
       <legend>Hubungan &amp; tujuan</legend>
       <div>
         <p className={styles.beoLabel} id="brief-relation">Hubungan dengan Werkudara</p>
@@ -181,9 +199,9 @@ export function BriefForm({ event, initial, brief, onChange, places = [] }: { ev
       {area("history", "Riwayat kerja sama", "Misalnya event tahunan 2025, presentasi bulan lalu")}
       {area("purpose", "Tujuan & agenda")}
       {area("outcome", "Hasil yang diharapkan")}
-    </fieldset>
+    </fieldset>}
 
-    <fieldset className={styles.beoFieldset}>
+    {shows("hosp") && <fieldset className={styles.beoFieldset}>
       <legend>Untuk hospitality</legend>
       <div>
         <p className={styles.beoLabel} id="brief-meals">Konsumsi</p>
@@ -209,16 +227,16 @@ export function BriefForm({ event, initial, brief, onChange, places = [] }: { ev
       {input("food_likes", "Makanan kesukaan (opsional)", "Kerupuk udang, kopi tanpa gula", 500)}
       {area("interests", "Minat & topik obrolan", "Misalnya suka kopi lokal, tertarik budaya Jawa")}
       {area("comfort", "Kebutuhan kenyamanan", "Misalnya tempat salat, ruang menyusui")}
-    </fieldset>
+    </fieldset>}
 
     {error && <Notice tone="error" role="alert">{error}</Notice>}
-    {message && <p role="status" className={styles.guestMessage}>{message}</p>}
-    <div className={styles.qrActions}>
+    {part === "all" && message && <p role="status" className={styles.guestMessage}>{message}</p>}
+    {part === "all" && <div className={styles.qrActions}>
       <Button type="button" disabled={off || !dirty} onClick={() => void save()}><Save size={16} aria-hidden="true" /> Simpan brief</Button>
       {dirty && <span className="field-hint">Ada perubahan yang belum disimpan.</span>}
-    </div>
+    </div>}
 
-    {initial.migrated && !dirty && (savedOnce || version > 0) && <div className={styles.briefNext}>
+    {part === "all" && initial.migrated && !dirty && (savedOnce || version > 0) && <div className={styles.briefNext}>
       <p className={styles.beoLabel}>Langkah berikutnya</p>
       {named.length > 0 && <div className={styles.briefNextRow}>
         <Button type="button" variant="secondary" disabled={busy} onClick={() => void invite()}><Mail size={16} aria-hidden="true" /> Buat undangan untuk {named.length} tamu</Button>
@@ -226,5 +244,5 @@ export function BriefForm({ event, initial, brief, onChange, places = [] }: { ev
       </div>}
       <Link className={styles.briefNextLink} href={adminEventPath(event)}>Lanjut: isi halaman kunjungan <ArrowRight size={16} aria-hidden="true" /></Link>
     </div>}
-  </section>;
+  </Root>;
 }

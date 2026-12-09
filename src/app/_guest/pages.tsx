@@ -21,7 +21,7 @@ import { absolute, eventPath, invitationPath, ticketPath } from "@/lib/routes";
 import { siteUrl } from "@/lib/site-url";
 import { ticketScanUrl } from "@/lib/tickets";
 import type { EventRecord } from "@/lib/types";
-import { afterPhotos, listPublicPhotos, originalDownload } from "@/lib/server/gallery";
+import { afterPhotos, guestsSeeGallery, listPublicPhotos, originalDownload } from "@/lib/server/gallery";
 import type { PersonalInvitation } from "@/lib/server/invitations";
 import { openPartyMax, rsvpNeedsReady } from "@/lib/server/responses";
 import { ensureTicket } from "@/lib/server/tickets";
@@ -98,6 +98,7 @@ export function PosterPage({ event }: { event: EventRecord }) {
 
 /** Ready photos; the gallery closes six months after the event. */
 export async function GalleryPage({ event }: { event: EventRecord }) {
+  if (!(await guestsSeeGallery(event.id))) notFound();
   const open = galleryOpen(event);
   return <PhotoGallery event={event} photos={open ? await listPublicPhotos(event.id) : []} closed={!open} />;
 }
@@ -122,7 +123,7 @@ export function calendarResponse(request: Request, event: EventRecord): Response
 /** Redirect to a one-hour address for the original of a ready photo. */
 export async function photoDownloadResponse(event: EventRecord | null, photoId: string): Promise<Response> {
   const missing = () => new Response("Foto tidak ditemukan.", { status: 404 });
-  if (!event || !galleryOpen(event) || !z.uuid().safeParse(photoId).success) return missing();
+  if (!event || !galleryOpen(event) || !z.uuid().safeParse(photoId).success || !(await guestsSeeGallery(event.id))) return missing();
   const url = await originalDownload(event.id, photoId, event.slug).catch(() => null);
   if (!url) return missing();
   return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });

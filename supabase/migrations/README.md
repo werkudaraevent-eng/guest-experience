@@ -13,6 +13,7 @@ Semua migrasi ada di folder ini, satu folder per aplikasi (aturan 27 Nov 2026):
 | `wlm/` | WLM (wellbeing) |
 | `people/` | WG People (HR: absensi, cuti) |
 | `coffee/` | Werkudara Coffee |
+| `hosting/` | Journey Hosting (kunjungan kantor: `hosting_*`) |
 | `refleksi/` | Refleksi Leader |
 
 ## Aturan

@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowUpRight, ClipboardCheck, Crown, Eye, HandHeart, Images, Mail, MessageSquare, Pencil, ScanLine, Split, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, ClipboardCheck, Crown, Eye, HandHeart, Images, ListChecks, Mail, MessageSquare, Pencil, ScanLine, Split, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleLink, type ConsoleNavGroup } from "@/components/console";
 import admin from "@/components/admin/admin.module.css";
 import type { EventPhase, EventRecord } from "@/lib/types";
@@ -12,8 +11,7 @@ import { listRsvps } from "@/lib/server/responses";
 import { getBeo } from "@/lib/server/beo";
 import { beoStatusLabels } from "@/lib/beo";
 import { journeyLogo } from "./AdminHomeFrame";
-import { EventMark, eventKinds, eventStage } from "./event-look";
-import { PageTabs } from "./PageTabs";
+import { eventKinds, eventStage } from "./event-look";
 import css from "./event-frame.module.css";
 
 /*
@@ -27,9 +25,9 @@ export type EventPage = { tab: AdminTab; label: string; href: string; badge?: st
 export type EventBadges = { guests?: string; beo?: string };
 
 const icons: Partial<Record<AdminTab, LucideIcon>> = {
-  edit: Pencil, invitations: Mail, responses: ClipboardCheck, checkin: ScanLine, beo: UtensilsCrossed, gallery: Images, feedback: MessageSquare, donations: HandHeart, "donations-split": Split, preview: Eye,
+  summary: ListChecks, edit: Pencil, invitations: Mail, responses: ClipboardCheck, checkin: ScanLine, beo: UtensilsCrossed, gallery: Images, feedback: MessageSquare, donations: HandHeart, "donations-split": Split, preview: Eye,
 };
-const otherLabels: Partial<Record<AdminTab, string>> = { preview: "Pratinjau" };
+const otherLabels: Partial<Record<AdminTab, string>> = { preview: "Pratinjau", summary: "Ringkasan" };
 
 /** An event's pages by its kind, in groups, and how its guest page is named. */
 export function eventPages(event: EventRecord, badges: EventBadges = {}): { groups: { label: string; pages: EventPage[] }[]; publicLabel: string } {
@@ -45,9 +43,10 @@ export function eventPages(event: EventRecord, badges: EventBadges = {}): { grou
   ] };
   // An office visit (board 12): the confirmed guests and the BEO's status on their pages. No tickets, so no check-in.
   if (event.event_kind === "kunjungan") return { publicLabel: "Buka halaman tamu", groups: [
-    { label: "Isi", pages: [page("edit", "Isi halaman")] },
+    { label: "Mulai", pages: [page("summary", "Ringkasan")] },
+    { label: "Halaman tamu", pages: [page("edit", "Isi halaman tamu")] },
     { label: "Tamu", pages: [page("responses", "Tamu & konfirmasi", badges.guests, "tamu hadir"), ...(event.invitation_mode === "personal" ? [page("invitations", "Tautan pribadi")] : [])] },
-    { label: "Operasional", pages: [page("beo", "BEO", badges.beo, "status BEO"), page("gallery", "Foto"), page("feedback", "Survei")] },
+    { label: "Kunjungan", pages: [page("beo", "Lembar persiapan", badges.beo, "status lembar persiapan"), page("gallery", "Foto"), page("feedback", "Survei")] },
   ] };
   return { publicLabel: "Buka undangan", groups: [
     { label: "Isi", pages: [page("edit", "Edit acara")] },
@@ -84,13 +83,13 @@ export function EventConsole({ event, current, phase, person, badges, wide = fal
   ];
   return <ConsoleShell theme="admin" area="Admin Journey" storageKey="admin-journey" className={admin.shell} logo={journeyLogo} wide={wide}
     person={{ name: person.name, sub: person.role === "super" ? "Super admin" : "Admin" }}
-    back={{ label: event.event_kind === "panduan" ? "Menu utama" : "Semua acara", href: previewLinks?.home ?? ADMIN_HOME }}
-    context={{ media: <EventMark event={event} size={40} />, title: event.title, sub: `${kind} · ${where.label}` }}
+    lean back={{ label: event.event_kind === "panduan" ? "Menu utama" : "Semua acara", href: previewLinks?.home ?? ADMIN_HOME }}
+    context={{ media: journeyLogo, title: event.title, sub: `${kind} · ${where.label}` }}
     groups={navGroups} current={current} pageTitle={only ? event.title : pageLabel}
     searchPlaceholder="Cari halaman acara" footerLinks={footerLinks} footer={<ConsoleLogoutButton endpoint={ADMIN_LOGOUT_API} redirectTo={ADMIN_LOGIN} />}>
     <header className={css.head}>
       <div className={css.text}>
-        <p className={css.eyebrow}>{only ? kind : event.title}</p>
+        <p className={only ? css.eyebrow : `${css.eyebrow} ${css.eyebrowTitle}`}>{only ? kind : event.title}</p>
         <h1>{only ? event.title : pageLabel}</h1>
         <p className={css.meta}>
           <span className={css.pill} data-tone={where.tone}>{where.label}</span>
@@ -101,14 +100,6 @@ export function EventConsole({ event, current, phase, person, badges, wide = fal
         ? <a href={publicHref} target="_blank" rel="noopener noreferrer" className={css.open}><ArrowUpRight size={16} aria-hidden="true" /> {publicLabel}<span className="sr-only"> (tab baru)</span></a>
         : <span className={css.unpublished}>Belum terbit</span>}
     </header>
-    {!only && <PageTabs className={css.tabs} label="Halaman acara">
-      <ul>{pages.map(page => {
-        const Icon = icons[page.tab] ?? Pencil;
-        return <li key={page.tab}><Link href={page.href} aria-current={page.tab === current ? "page" : undefined}>
-          <Icon size={16} aria-hidden="true" /> {page.label}{page.badge && <span className={css.badge}>{page.badge}</span>}
-        </Link></li>;
-      })}</ul>
-    </PageTabs>}
     {children}
   </ConsoleShell>;
 }

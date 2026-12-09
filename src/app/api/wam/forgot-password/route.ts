@@ -12,8 +12,9 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   return handle(async () => {
     checkOrigin(request);
-    await enforceRateLimit(request, "pra-wam-forgot", 5);
+    await enforceRateLimit(request, "pra-wam-forgot", 60);
     const input = validate(resetRequestSchema, await readJson(request, 2_000));
+    await enforceRateLimit(request, `pra-wam-forgot:${input.email}`, 5);
     const answer = await submitResetRequest(input);
     return success({ sent: answer.sent }, answer.message);
   });

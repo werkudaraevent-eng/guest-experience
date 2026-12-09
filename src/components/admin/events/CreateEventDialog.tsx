@@ -18,7 +18,7 @@ import { AdminApiError, adminRequest, errorMessage } from "@/components/admin/sh
 import { TemplateMiniature } from "@/components/admin/events/TemplateMiniature";
 import { fieldExamples, WERKUDARA_OFFICE } from "@/components/admin/editor/suggestions";
 import styles from "@/components/admin/admin.module.css";
-import { adminEventPath, adminEventsApi } from "@/lib/routes";
+import { adminEventHome, adminEventsApi } from "@/lib/routes";
 import { StaffAvatar } from "@/components/admin/shared/StaffAvatar";
 
 type Start = { type: "template"; key: TemplateKey } | { type: "copy"; id: string } | { type: "blank" };
@@ -110,7 +110,7 @@ export function CreateEventDialog({ events, onClose, disabledModules = [], templ
       const result = await adminRequest<EventRecord>(adminEventsApi, { method: "POST", body: JSON.stringify({ setup: parsed.data, ...(start.type === "copy" ? { duplicateId: start.id } : {}) }) });
       if (!result.data) throw new AdminApiError("Draf belum dapat dipastikan tersimpan. Muat ulang daftar acara.");
       // A visit starts with the brief (hosting review, 3 Dec 2026): who comes and what to prepare, then the page.
-      router.push(result.data.event_kind === "kunjungan" ? adminEventPath(result.data, "beo", { bagian: "brief" }) : adminEventPath(result.data));
+      router.push(adminEventHome(result.data));
     } catch (err) {
       setPending(false); setError(errorMessage(err));
       if (err instanceof AdminApiError && err.fieldErrors) setErrors(Object.fromEntries(Object.entries(err.fieldErrors).map(([key, value]) => [key.replace(/^setup\./, ""), value[0]])));

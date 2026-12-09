@@ -9,6 +9,7 @@ import {
 import { birthdayName, birthdayWish, TV_BIRTHDAY_CALL_RATIO, TV_BIRTHDAY_WISH_SIZES } from "./tv-birthday";
 import { signLayout, signShift, TV_WELCOME_NAME, welcomeLayout } from "./tv-sign";
 import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_WELCOME_ART } from "@/lib/routes";
+import { LITE_CARD_CSS, liteBirthdayHtml, liteThemedCardHtml } from "./tv-lite-card";
 
 /*
  * TV Announcement, lite (11 Nov 2026): the board for an old smart-TV browser (a Samsung of 2017
@@ -28,7 +29,7 @@ import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_WELCOME_ART } from "@/lib/rou
  * length is known: this page has no script, so it cannot tell when a video ends and stays on it for
  * that long instead. A YouTube video needs a newer browser than these TVs have, and is passed over.
  */
-export function liteItems(feed: Pick<TvFeed, "playlist" | "settings" | "slides" | "welcomes" | "meetingPhotos">): TvItem[] {
+export function liteItems(feed: Pick<TvFeed, "playlist" | "settings" | "slides" | "welcomes" | "meetingPhotos" | "eventPhotos" | "birthdays">): TvItem[] {
   // The ranking needs a newer browser than these TVs have (its podium, its scrolling list): passed over.
   return playlistOf(feed).filter(item => item.kind !== "peringkat" && (item.kind !== "video" || (!!item.file && !!item.length)));
 }
@@ -323,6 +324,7 @@ const facts = (welcome: TvWelcome) => (welcome.hours || welcome.place
  * "polos", the board's colours.
  */
 function welcomeHtml(welcome: TvWelcome, design: TvWelcomeDesign, shift = 0, scale = 100): string {
+  if (welcome.card) return liteThemedCardHtml(welcome.card, welcome.thanks ? "terima-kasih" : "sambutan", { name: welcome.name, note: welcome.note, hours: welcome.hours, date: welcome.date ?? "" });
   /** A name's lines, each on its own line and never wrapped inside. */
   const lines = (parts: readonly string[]) => parts.map(line => `<span class="signLine">${esc(line)}</span>`).join(" ");
   if (design === "werkudara") {
@@ -344,7 +346,7 @@ function welcomeHtml(welcome: TvWelcome, design: TvWelcomeDesign, shift = 0, sca
 }
 
 /** A birthday greeting on the team's own card, whole and upright in the middle of the screen (BirthdaySlide). */
-function birthdayHtml(birthday: TvBirthday): string {
+function birthdayKlasikHtml(birthday: TvBirthday): string {
   const name = birthdayName(birthday.name, "lite"), wish = birthdayWish(birthday.call, birthday.wish, "lite");
   return `<div class="slide bday" data-item="ultah"><div class="bdayCard"><img class="bdayArt" src="${esc(TV_BIRTHDAY_CARD)}" alt="">`
     + `<h1 class="bdayName ${name.key}">${name.lines.map(line => `<span class="bdayLine">${esc(line)}</span>`).join(" ")}</h1>`
@@ -499,6 +501,8 @@ function styles(p: Palette, stars: string): string {
     + ".bdayWish{position:absolute;left:21.5%;top:81.4%;width:57%;text-align:center;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-style:italic}"
     + ".bdayWish h2{font-weight:700;line-height:1.25;word-wrap:break-word}"
     + ".bdayWish p{font-weight:600;line-height:1.22;white-space:pre-line;word-wrap:break-word}"
+    // The themed welcome, thank-you and birthday cards (tv-lite-card.ts)
+    + LITE_CARD_CSS
     // A picture, whole, on black
     + ".picture{background-color:#000000}"
     + ".picture img,.picture video{display:block;width:100%;height:100%;object-fit:contain}"
@@ -538,7 +542,7 @@ export function tvLiteHtml(feed: TvFeed, options: { ask?: { s?: string | null; v
 
   if (item.kind === "teks") return page(p, stars, refresh, textHtml(item.title, item.body));
   if (item.kind === "sambutan") return page(p, stars, refresh, welcomeHtml(item.welcome, item.design, item.shift ?? 0, item.scale ?? 100));
-  if (item.kind === "ultah") return page(p, stars, refresh, birthdayHtml(item.birthday));
+  if (item.kind === "ultah") return page(p, stars, refresh, item.birthday.card === "baru" ? liteBirthdayHtml(item.birthday) : birthdayKlasikHtml(item.birthday));
   if (item.kind === "gambar") return page(p, stars, refresh, pictureHtml(item.slide));
   if (item.kind === "video") return page(p, stars, refresh, videoHtml(item.file ?? "", item.title, item.sound === true, items.length < 2, item.titleShow ?? "awal"));
   if (item.kind === "timeline") {

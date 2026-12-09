@@ -1,0 +1,235 @@
+/*
+ * Colour system (8 Dec 2026, the owner asked for it clearer): ONE action colour, Honorable Blue, for
+ * everything you can press (the big button, Kirim, links, the current tab). Status has its own
+ * colours, none of them blue: grey (not sent), amber (sent, waiting), teal (opened), green (arrived).
+ * Text on the tints is checked for 4.5:1.
+ */
+.theme {
+  --hr-accent: #1551A0; --hr-accent-hover: #0F3F80; --hr-on-accent: #FFFFFF;
+  --st-belum: #4A5565; --st-belum-bg: #E9EEF5;
+  --st-terkirim: #8A5300; --st-terkirim-bg: #FCEFD2;
+  --st-dibuka: #0B6A7C; --st-dibuka-bg: #D9F1F5;
+  --st-hadir: #1C7440; --st-hadir-bg: #DDF1E4;
+}
+/* Dark, when the person picks it in Akun → Tampilan (the data-tema of the frame): the same four status colours, lifted for a dark ground. */
+:global([data-tema="gelap"]) .theme {
+  --hr-accent: #2A67BD; --hr-accent-hover: #3B78CE; --hr-on-accent: #FFFFFF;
+  --st-belum: #A7B3C6; --st-belum-bg: #1B2539;
+  --st-terkirim: #F2C46D; --st-terkirim-bg: #3A2C10;
+  --st-dibuka: #6FD0D9; --st-dibuka-bg: #12343A;
+  --st-hadir: #8FD3A8; --st-hadir-bg: #17301F;
+}
+:global([data-tema="gelap"]) .seg_belum { background: #6E7C93; }
+:global([data-tema="gelap"]) .seg_terkirim { background: #D9A441; }
+:global([data-tema="gelap"]) .seg_dibuka { background: #3FB6C9; }
+:global([data-tema="gelap"]) .seg_hadir { background: #4FB57C; }
+/*
+ * Hosting (8 Dec 2026): the few things the phone-app kit of WG People (hr/ui.tsx, app.module.css)
+ * does not already have: a tab as a button, a send button, a guest card in the form, a progress
+ * line. Colours and radii come from the same --hr-* tokens, so the two apps look like one family.
+ */
+.stack { display: grid; gap: 20px; }
+.subStack { display: grid; gap: 4px; justify-items: start; }
+.small { margin: 0; font-size: 13px; line-height: 1.5; color: var(--hr-muted); }
+.center { text-align: center; }
+
+.summary { display: grid; justify-items: start; gap: 8px; padding: 4px 2px 0; }
+.summaryTitle { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; color: var(--hr-text); }
+.summaryLine { margin: 0; font-size: 15px; line-height: 1.45; color: var(--hr-muted); }
+.progress { display: grid; gap: 8px; padding: 16px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.progressTop { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 15px; font-weight: 700; }
+.progressTop span { font-size: 13px; font-weight: 500; color: var(--hr-muted); }
+.progressBar { height: 8px; border-radius: 999px; background: var(--hr-surface-soft); overflow: hidden; }
+.progressFill { height: 100%; border-radius: inherit; background: var(--hr-success); transition: width 240ms var(--hr-ease); }
+
+.send { flex: none; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.send:hover { background: var(--hr-accent-hover); }
+.send:active { transform: scale(.96); }
+.sendQuiet { background: var(--hr-primary-soft); color: var(--hr-primary); }
+.sendQuiet:hover { background: var(--hr-ring); }
+.more { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--hr-muted); cursor: pointer; }
+.more:hover { background: var(--hr-surface-soft); }
+.trail { flex: none; display: inline-flex; align-items: center; gap: 2px; margin-right: -8px; }
+
+.guestCard { display: grid; gap: 12px; padding: 14px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.guestsCard { display: grid; gap: 14px; padding: 14px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.guestsCard > .small { margin: -6px 0 0; }
+.guestBlock { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--hr-line); }
+.guestHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; font-size: 14px; font-weight: 700; }
+.textButton { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--hr-primary); font: inherit; font-size: 15px; font-weight: 600; border-radius: 999px; cursor: pointer; }
+.textButton:hover { background: var(--hr-primary-soft); }
+.textDanger { color: var(--hr-danger); }
+.textDanger:hover { background: var(--hr-danger-soft); }
+.inviteCard { display: grid; gap: 12px; margin-top: 10px; padding: 14px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.inviteTitle { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--hr-text); }
+.inviteCard > .small { margin: 0; }
+.addGuest { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border: 1.5px dashed var(--hr-line-strong); border-radius: var(--hr-r-card); background: transparent; color: var(--hr-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.addGuest:hover { background: var(--hr-primary-soft); }
+.addGuest:disabled { opacity: .5; cursor: default; }
+.defaults { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--hr-r-card); background: var(--hr-surface-soft); font-size: 14px; line-height: 1.45; color: var(--hr-muted); }
+.defaults strong { color: var(--hr-text); font-weight: 600; }
+.themeBlock { display: grid; gap: 10px; }
+.sectionTitle { margin: 0 4px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--hr-text); }
+.textarea { display: grid; gap: 6px; width: 100%; font-size: 14px; font-weight: 600; color: var(--hr-text); }
+.textarea textarea { min-height: 96px; padding: 12px 14px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 16px; font-weight: 400; line-height: 1.5; resize: vertical; }
+.textarea textarea:focus { outline: none; border-color: var(--hr-primary); }
+.fieldWrap { display: grid; gap: 6px; }
+/* Returning guests offered while a name is typed, and the note that their earlier data was carried over. */
+.suggest { margin: -4px 0 0; padding: 0; list-style: none; display: grid; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); overflow: hidden; }
+.suggest li + li { border-top: 1px solid var(--hr-line); }
+.theme .suggest button { width: 100%; min-height: 56px; padding: 10px 14px; display: grid; gap: 2px; text-align: left; border: 0; background: transparent; font: inherit; color: var(--hr-text); cursor: pointer; }
+.theme .suggest button:hover { background: var(--hr-primary-soft); }
+.suggest strong { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.suggest span { font-size: 13px; line-height: 1.4; color: var(--hr-muted); overflow-wrap: anywhere; }
+.suggest em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--hr-primary); }
+.carried { margin: 0; padding: 10px 14px; border-radius: var(--hr-r-control); background: var(--hr-primary-soft); color: var(--hr-text); font-size: 14px; line-height: 1.5; }
+
+/* Admin: whether GA has been told (word + icon, never colour alone), and the editable lists. */
+.gaTold, .gaWaiting { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; line-height: 1.4; }
+.gaTold { color: var(--st-hadir); }
+.gaWaiting { color: var(--st-terkirim); }
+.editList { margin: 0; padding: 0; list-style: none; display: grid; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.editList li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 6px 0 16px; font-size: 16px; color: var(--hr-text); overflow-wrap: anywhere; }
+.editList li + li { border-top: 1px solid var(--hr-line); }
+.removeButton { flex: none; width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--hr-danger); cursor: pointer; }
+.removeButton:hover { background: var(--hr-primary-soft); }
+.addLine { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+.theme .addButton { min-height: 48px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: var(--hr-r-control); background: var(--hr-primary-soft); color: var(--hr-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.theme .addButton:disabled { opacity: .45; cursor: default; }
+
+/* Quick answers under a short field: the list GA/HR keeps. Pressed = chosen. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme .chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.theme .chip[aria-pressed="true"] { background: var(--hr-primary-soft); border-color: var(--hr-primary); color: var(--hr-primary); }
+.lockedValue { display: inline-flex; align-items: center; gap: 4px; }
+.fullLink { display: flex; align-items: center; justify-content: center; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .progressFill, .send { transition: none; } .send:active { transform: none; } }
+
+/* Status pills. */
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.pill b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.pill_belum { color: var(--st-belum); background: var(--st-belum-bg); }
+.pill_terkirim { color: var(--st-terkirim); background: var(--st-terkirim-bg); }
+.pill_dibuka { color: var(--st-dibuka); background: var(--st-dibuka-bg); }
+.pill_hadir { color: var(--st-hadir); background: var(--st-hadir-bg); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* The big action: a button or a link. `.theme` in front so it beats the frame's own link colour. */
+.theme .cta { width: 100%; min-height: 56px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 17px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.theme .cta:hover { background: var(--hr-accent-hover); }
+.theme .cta:active { transform: scale(.98); }
+.theme .send { color: var(--hr-on-accent); }
+.theme .sendQuiet { color: var(--hr-primary); }
+@media (prefers-reduced-motion: reduce) { .theme .cta { transition: none; } .theme .cta:active { transform: none; } }
+
+/* The message to GA, as it will be sent. */
+.message { margin: 0; padding: 14px 16px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); color: var(--hr-text); font: inherit; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.warn { margin: 0; padding: 12px 14px; border-radius: var(--hr-r-control); background: var(--hr-warning-soft); color: var(--hr-text); font-size: 14px; line-height: 1.5; }
+.theme .ctaQuiet { min-height: 52px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--hr-primary-soft); color: var(--hr-primary); font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; }
+.theme .ctaQuiet:hover { background: var(--hr-ring); }
+.tvCard { padding: 12px 14px 4px; }
+
+/* The TV photo: pick, replace or remove, one line of help under it. */
+.photoField { display: grid; gap: 8px; font-size: 14px; font-weight: 600; color: var(--hr-text); }
+.photoField small { font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--hr-muted); }
+.photoRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.photoButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.photoButton:hover { background: var(--hr-surface-2, var(--hr-surface)); }
+.photoButton:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
+
+/* No bottom menu: the page only needs a little room under its last block. */
+.theme .mainFlat { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+
+/* Home: avatar and Riwayat in the header, the next visit as a card, the rest as cards of a list. */
+.homeHead { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+.avatar { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: var(--hr-primary-soft); color: var(--hr-primary); font: inherit; font-size: 17px; font-weight: 800; letter-spacing: .01em; cursor: pointer; }
+span.avatar { cursor: default; }
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
+button.avatar:hover { background: var(--hr-ring); }
+button.avatar:focus-visible, .historyButton:focus-visible, .fab:focus-visible, .vcard:focus-visible, .inviteRow:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
+.avatarLarge { width: 72px; height: 72px; font-size: 26px; }
+.homeWho { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.homeDate { margin: 0; font-size: 13px; font-weight: 600; color: var(--hr-muted); }
+.theme .homeHello { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -.025em; color: var(--hr-text); overflow-wrap: anywhere; }
+.todoTask { display: block; }
+.theme .historyButton { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--hr-line-strong); border-radius: 999px; background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.theme .historyButton:hover { background: var(--hr-surface-soft); }
+.profile { display: flex; align-items: center; gap: 16px; padding: 4px 2px; }
+.profileName { margin: 0 0 2px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; color: var(--hr-text); }
+
+
+.vsection { display: grid; gap: 10px; }
+.theme .vsection .vlabel { margin: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: var(--hr-muted); }
+.vlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.theme .vcard { width: 100%; min-height: 76px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 12px 12px 12px; border: 1px solid var(--hr-line); border-radius: var(--hr-r-card); background: var(--hr-surface); color: var(--hr-text); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.theme .vcard:hover { background: var(--hr-surface-soft); }
+.theme .vcard:active { transform: scale(.99); }
+.vdate { width: 52px; height: 58px; display: grid; place-content: center; justify-items: center; gap: 1px; border-radius: 14px; background: var(--hr-primary-soft); color: var(--hr-primary); line-height: 1; }
+.vdate b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.vdate span { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.vcard[data-done] .vdate { background: var(--st-belum-bg); color: var(--st-belum); }
+.vbody { display: grid; gap: 3px; min-width: 0; }
+.vtitle { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.vline { font-size: 13px; line-height: 1.4; color: var(--hr-muted); overflow-wrap: anywhere; }
+.vstatus { font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--st-belum); }
+.vstatus[data-tone="menunggu"] { color: var(--st-terkirim); }
+.vstatus[data-tone="sah"] { color: var(--st-hadir); }
+.vchevron { color: var(--hr-muted); }
+
+/* The invitations of a visit in one card: a word for where they stand, one coloured bar, two rows, the next send. */
+.invite { display: grid; gap: 14px; padding: 16px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.inviteHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.theme .inviteName { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--hr-text); }
+.statusWord { padding: 4px 12px; border-radius: 999px; background: var(--st-belum-bg); color: var(--st-belum); font-size: 13px; font-weight: 700; line-height: 1.35; text-align: right; }
+.statusWord[data-tone="menunggu"] { background: var(--st-terkirim-bg); color: var(--st-terkirim); }
+.statusWord[data-tone="sah"] { background: var(--st-hadir-bg); color: var(--st-hadir); }
+.stateBar { display: flex; gap: 3px; height: 10px; }
+.stateBar i { min-width: 8px; border-radius: 999px; }
+.seg_belum { background: #9AA5B5; } .seg_terkirim { background: #E0A33A; } .seg_dibuka { background: #2BA4B8; } .seg_hadir { background: #2E9B5C; }
+.legend { margin: -4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--hr-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 999px; }
+.legend b { color: var(--hr-text); font-variant-numeric: tabular-nums; }
+.inviteRows { display: grid; margin: 0 -16px; border-top: 1px solid var(--hr-line); }
+.theme .inviteRow { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--hr-line); background: transparent; color: var(--hr-text); font: inherit; text-align: left; cursor: pointer; }
+.theme .inviteRow:last-child { border-bottom: 0; }
+.theme .inviteRow:hover { background: var(--hr-surface-soft); }
+.inviteRow > svg { flex: none; color: var(--hr-muted); }
+.inviteText { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 8px 0; }
+.inviteKey { font-size: 13px; line-height: 1.35; color: var(--hr-muted); }
+.inviteVal { font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+/* The one action of the home, floating in the corner of the phone column as a round button: a new visit. */
+.homeScreen { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+.theme .fab { position: fixed; z-index: 12; right: max(16px, calc((100vw - 30rem) / 2 + 16px)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px)); width: 60px; height: 60px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--hr-accent); color: var(--hr-on-accent); box-shadow: var(--hr-float); cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.theme .fab:hover { background: var(--hr-accent-hover); }
+.theme .fab:active { transform: scale(.96); }
+.fab:focus-visible { outline: 2px solid var(--hr-text); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .theme .vcard, .theme .fab { transition: none; } .theme .vcard:active, .theme .fab:active { transform: none; } }
+
+/* The real app while it loads or cannot: a calm skeleton of the home, or one plain message with a way to try again. */
+.liveShell { min-height: 100dvh; background: var(--hr-app); color: var(--hr-text); }
+.liveSkeleton { max-width: 30rem; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px 24px; display: grid; gap: 14px; }
+.liveSkeleton span { display: block; height: 72px; border-radius: var(--hr-r-card); background: var(--hr-surface-soft); animation: livePulse 1.4s ease-in-out infinite; }
+.liveSkeleton span:nth-child(2) { height: 150px; animation-delay: .15s; }
+.liveSkeleton span:nth-child(3) { height: 110px; animation-delay: .3s; }
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .liveSkeleton span { animation: none; } }
+.liveMessage { max-width: 26rem; margin: 0 auto; min-height: 100dvh; padding: 24px; display: grid; align-content: center; gap: 12px; text-align: center; justify-items: center; }
+.liveMessage h1 { margin: 0; font-size: 22px; font-weight: 800; color: var(--hr-text); }
+.liveMessage p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--hr-muted); }
+.liveMessage small { font-size: 13px; color: var(--hr-muted); }
+.theme .liveMessage button { min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+
+/* The photos of a signage card: a tile in each slot's own shape. */
+.cardPhotos { display: flex; flex-wrap: wrap; gap: 8px; }
+.cardPhoto { display: grid; gap: 4px; flex: 1 1 calc(var(--grow) * .16px); min-width: 96px; max-width: 100%; }
+.cardPhotos[data-count="1"] .cardPhoto { flex-basis: 100%; }
+.cardPhotoShot, .cardPhotoEmpty { position: relative; aspect-ratio: var(--ratio); width: 100%; max-height: 220px; padding: 0; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface-2, var(--hr-surface)); overflow: hidden; cursor: pointer; font: inherit; }
+.cardPhotoEmpty { display: grid; place-content: center; justify-items: center; gap: 4px; border-style: dashed; color: var(--hr-muted); font-size: 13px; font-weight: 600; }
+.cardPhotoShot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cardPhotoShot i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); pointer-events: none; }
+.cardPhotoActions { display: flex; gap: 6px; }
+.cardPhotoActions button { flex: 1; min-height: 36px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.cardPhotoActions button:last-child { flex: 0 0 44px; }
+.cardPhotoShot:focus-visible, .cardPhotoEmpty:focus-visible, .cardPhotoActions button:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }

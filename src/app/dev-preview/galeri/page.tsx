@@ -22,5 +22,5 @@ export default async function DevGalleryPage({ searchParams }: { searchParams: P
     thumb_url: `https://picsum.photos/seed/wk-galeri${n}/480/300`, large_url: `https://picsum.photos/seed/wk-galeri${n}/1600/1000`,
   }));
   if (params.tampil === "tamu") return <PhotoGallery event={event} photos={photos.filter(photo => photo.status === "ready")} closed={false} />;
-  return <AdminShell bare><h1>Galeri foto (contoh)</h1><GalleryManager event={event} initial={photos} configured={params.r2 !== "0"} migrated /></AdminShell>;
+  return <AdminShell bare><h1>Galeri foto (contoh)</h1><GalleryManager event={event} initial={photos} configured={params.r2 !== "0"} migrated linksMigrated links={[{ id: "7a1d0000-0000-4000-8000-000000000001", label: "Fotografer Budi", token: "a".repeat(43), active: true, starts_at: null, expires_at: "2026-12-20T10:00:00.000Z", max_photos: 300, auto_publish: false, to_tv: true, last_used_at: null, created_at: "2026-12-07T03:00:00.000Z", photos: 42 }, { id: "7a1d0000-0000-4000-8000-000000000002", label: "Panitia lapangan", token: "b".repeat(43), active: false, starts_at: null, expires_at: null, max_photos: null, auto_publish: true, to_tv: false, last_used_at: null, created_at: "2026-12-07T03:00:00.000Z", photos: 7 }]} /></AdminShell>;
 }

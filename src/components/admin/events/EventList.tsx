@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, BellRing, Copy, EyeOff, MoreHorizontal, Pencil, Plus, Search, Settings2, Star, StarOff, Trash2, X } from "lucide-react";
+import { ArrowUpRight, TriangleAlert, Copy, EyeOff, MoreHorizontal, Pencil, Plus, Search, Settings2, Star, StarOff, Trash2, X } from "lucide-react";
 import { Notice } from "@/components/ui";
 import type { EventPhase, EventRecord, StaffMember } from "@/lib/types";
 import { formatDate, formatTime } from "@/lib/format";
@@ -14,7 +14,7 @@ import type { AdminModule } from "@/lib/admin-modules";
 import type { TemplateKey } from "@/lib/event-templates";
 import styles from "@/components/admin/admin.module.css";
 import css from "./event-home.module.css";
-import { adminEventPath, adminEventsApi, eventPath, PLACE_GUIDE_PATH } from "@/lib/routes";
+import { adminEventHome, adminEventPath, adminEventsApi, eventPath, PLACE_GUIDE_PATH } from "@/lib/routes";
 import { appLooks, eventInitials as initials, eventKinds as kinds, eventPhoto, eventStage as stage, kindTones } from "@/components/admin/shared/event-look";
 import type { StandaloneApp } from "@/lib/server/standalone-apps";
 
@@ -42,7 +42,7 @@ function Thumb({ event, className }: { event: EventRecord; className: string }) 
  */
 export function EventList({ events, featuredId, phases = {}, superAdmin, disabledModules = [], templates, staff = [], apps = [], canCreate = true, previewHref, followUps = [] }: { /** Dev previews only: where every event opens instead of the real admin. */ previewHref?: string; /** Visits that ended in the last 14 days: what is left after the visit. */ followUps?: string[]; canCreate?: boolean; events: EventRecord[]; featuredId: string | null; phases?: Record<string, EventPhase>; superAdmin?: { hiddenIds: string[]; migrated: boolean }; disabledModules?: AdminModule[]; templates?: TemplateKey[]; staff?: StaffMember[]; apps?: StandaloneApp[] }) {
   const router = useRouter();
-  const eventHref = (event: EventRecord) => previewHref ?? adminEventPath(event);
+  const eventHref = (event: EventRecord) => previewHref ?? adminEventHome(event);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -89,7 +89,7 @@ export function EventList({ events, featuredId, phases = {}, superAdmin, disable
     try {
       const result = await adminRequest<EventRecord>(adminEventsApi, { method: "POST", body: JSON.stringify({ duplicateId }) });
       if (!result.data) throw new Error("Missing event");
-      router.push(adminEventPath(result.data)); router.refresh();
+      router.push(adminEventHome(result.data)); router.refresh();
     } catch (err) { setError(errorMessage(err)); setBusy(null); }
   }
 
@@ -205,8 +205,8 @@ export function EventList({ events, featuredId, phases = {}, superAdmin, disable
     {followUps.length > 0 && <section className={css.block} aria-labelledby="follow-title">
       <h2 id="follow-title" className={css.h2}>Setelah kunjungan <span>{followUps.length}</span></h2>
       <ul className={css.follow}>{events.filter(event => followUps.includes(event.id)).map(event => <li key={event.id}>
-        <BellRing size={18} aria-hidden="true" />
-        <p><strong>{event.title}</strong><span>Kirim terima kasih, foto kunjungan, dan survei ke tamu.</span></p>
+        <TriangleAlert size={18} aria-hidden="true" />
+        <p><strong>{event.title}</strong><span><b>Belum selesai:</b> unggah foto kunjungan, lalu kirim terima kasih dan survei ke tamu. Hilang sendiri 14 hari setelah kunjungan.</span></p>
         <a href={previewHref ?? adminEventPath(event, "gallery")}>Unggah foto</a>
         <a href={previewHref ?? adminEventPath(event, "invitations")}>Kirim ke tamu</a>
       </li>)}</ul>

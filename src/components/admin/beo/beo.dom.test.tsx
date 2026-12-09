@@ -25,7 +25,7 @@ function respond(data: Partial<BeoState>) {
 it("shows the three numbers, allergies and access needs", () => {
   view();
   // The live preview beside the form repeats the same numbers, so read the form's own.
-  const form = screen.getByRole("group", { name: "Bagian BEO" }).parentElement!;
+  const form = screen.getByRole("navigation", { name: "Lompat ke bagian" }).parentElement!;
   expect(within(form).getByText("Perkiraan dari survei").nextSibling?.textContent).toBe("30");
   expect(within(form).getByText("RSVP hadir").nextSibling?.textContent).toBe("2");
   const allergy = within(form).getByRole("table", { name: "Alergi" });
@@ -77,7 +77,6 @@ it("prints and exports every page at once, with the supplier version as a small 
 it("saves the hosting brief with the version it was read at, and shows it as page 2", async () => {
   const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ok: true, data: { brief: { ...emptyBrief(), guests: [{ name: "Budi Hartono", preferred: "", position: "", phone: "" }] }, version: 4, migrated: true }, message: "Brief tamu tersimpan." }), { status: 200 }));
   render(<BeoView event={event} summary={beoSummary(event, rsvps)} initial={emptyBeo} revisions={[]} migrated brief={{ brief: emptyBrief(), version: 3, migrated: true }} />);
-  fireEvent.click(screen.getByRole("button", { name: "Brief tamu" }));
   fireEvent.change(screen.getByLabelText("Nama lengkap"), { target: { value: "Budi Hartono" } });
   fireEvent.click(screen.getByRole("button", { name: "Vendor" }));
   expect(within(screen.getByRole("complementary", { name: "Pratinjau lembar BEO" })).getByText(/Halaman 2 dari 2/)).toBeTruthy();

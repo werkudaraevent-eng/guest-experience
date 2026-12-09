@@ -18,6 +18,8 @@ export type GalleryPhoto = {
   id: string; status: GalleryStatus; width: number | null; height: number | null;
   caption: string; alt: string; sort_order: number; created_at: string; original_bytes: number;
   thumb_url: string; large_url: string;
+  /** On the TV's "Foto acara" (migration 202612080004); absent before it. */
+  on_tv?: boolean;
 };
 
 export const uploadRequestSchema = z.object({
@@ -34,6 +36,7 @@ export const photoPatchSchema = z.object({
   caption: z.string().trim().max(300).optional(),
   alt: z.string().trim().max(300).optional(),
   sort_order: z.number().int().optional(),
+  on_tv: z.boolean().optional(),
 }).refine(patch => Object.keys(patch).length > 0, { message: "Tidak ada perubahan." });
 
 /** Long edge scaled down to `edge`, never up. */

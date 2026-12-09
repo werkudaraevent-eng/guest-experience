@@ -81,7 +81,17 @@ export const superAdminPath = {
   vouchers: "/admin/super/voucher",
   /** Halaman utama (26 Nov 2026): which look the front page (journey.werkudara.group) shows. */
   home: "/admin/super/beranda",
+  /** Asisten AI (9 Des 2026): the AI providers' keys, models and effort, for the assistant the tasks call. */
+  ai: "/admin/super/asisten-ai",
 };
+/** Asisten AI: GET the providers (never a key), PUT one provider's change or { order } (super admin only). */
+export const AI_SETTINGS_API = "/api/admin/ai";
+/** Asisten AI: POST { provider } runs a small test with the saved key, model and effort. */
+export const AI_TEST_API = "/api/admin/ai/test";
+/** Asisten AI: GET ?provider= lists the models the saved key can use. */
+export const AI_MODELS_API = "/api/admin/ai/models";
+/** Uji baca foto: POST { action: "sample", count, filter } or { action: "run", id, provider?, effort? } (super admin only, writes nothing). */
+export const AI_PROOF_TEST_API = "/api/admin/ai/uji-bukti";
 /** The front page's look: GET, or PUT { style } (super admin). */
 export const HOME_STYLE_API = "/api/admin/home-style";
 /** Main WAM in Journey (20 Nov 2026): GET whether it shows, PUT { shown } (super admin only; hidden by default). */
@@ -93,11 +103,16 @@ export const adminGrantsApi = (employeeId?: string) => employeeId ? `/api/admin/
 export const ADMIN_LOGIN = "/admin/login";
 export const ADMIN_LOGOUT_API = "/api/auth/logout";
 
-export type AdminTab = "edit" | "invitations" | "responses" | "checkin" | "beo" | "beo-print" | "gallery" | "feedback" | "preview" | "donations" | "donations-report" | "donations-split";
+export type AdminTab = "summary" | "edit" | "invitations" | "responses" | "checkin" | "beo" | "beo-print" | "gallery" | "feedback" | "preview" | "donations" | "donations-report" | "donations-split";
 const adminTabPaths: Record<AdminTab, string> = {
-  edit: "", invitations: "/undangan", responses: "/rsvp", checkin: "/checkin", beo: "/beo", "beo-print": "/beo/cetak",
+  summary: "/ringkasan", edit: "", invitations: "/undangan", responses: "/rsvp", checkin: "/checkin", beo: "/beo", "beo-print": "/beo/cetak",
   gallery: "/galeri", feedback: "/feedback", preview: "/preview", donations: "/donasi", "donations-report": "/donasi/laporan", "donations-split": "/donasi/pembagian",
 };
+
+/** Where an event opens from the list: a visit opens its step list (Ringkasan), the others their editor. */
+export function adminEventHome(event: Pick<EventRef, "id" | "code" | "event_kind">): string {
+  return adminEventPath(event, event.event_kind === "kunjungan" ? "summary" : "edit");
+}
 
 /**
  * An event's admin page: /admin/acara/{code}/… with the short code, or the id where only the id
@@ -1243,6 +1258,10 @@ export const TV_BIRTHDAY_FLOWERS = "/wam/tv-bday-flowers.webp";
 export const TV_MARK = "/werkudara-mark.png";
 /** GET: a meeting photo of the "Foto meeting" template, for a TV, through this site (12 Nov 2026). */
 export const tvMeetingPhotoApi = (photoId: string) => `/api/tv/foto-meeting/${photoId}`;
+/** GET: an event photo of the "Foto acara" template, for a TV, through this site (8 Dec 2026). */
+/** GET: the photo on an employee's birthday card, for a TV, by a mark of the person (never their id); `version` is the photo's own (8 Dec 2026). */
+export const tvBirthdayPhotoApi = (token: string, version?: string) => `/api/tv/foto-ulang-tahun/${token}${version ? `?v=${enc(version)}` : ""}`;
+export const tvEventPhotoApi = (photoId: string) => `/api/tv/foto-acara/${photoId}`;
 /** A person's photo on WLM's ranking, for every TV: by a mark of the person (never their id), `version` the photo's own. */
 export const tvRankPhotoApi = (token: string, version?: string) => `/api/tv/foto-peringkat/${token}${version ? `?v=${enc(version)}` : ""}`;
 /** GET: a video file of the playlist, for a TV; answers with a short-lived address in storage. */
@@ -1414,4 +1433,35 @@ export const leadershipResetApi = {
   cmsResponse: (id: string) => `${LEADERSHIP_RESET_API}/kelola/jawaban/${enc(id)}`,
   /** GET: every answer as Excel. */
   cmsExcel: `${LEADERSHIP_RESET_API}/kelola/excel`,
+};
+
+/**
+ * Journey Hosting (8 Dec 2026): the phone app where the committee fills in an office visit and HR/GA
+ * prepare it. The employee's one account (the same as WAM, Booking, WG People and Coffee).
+ */
+export const HOSTING_PATH = "/hosting";
+export const hostingPath = {
+  home: HOSTING_PATH,
+  login: (next?: string) => `${HOSTING_PATH}/masuk${next ? `?next=${enc(next)}` : ""}`,
+  forgot: `${HOSTING_PATH}/lupa-password`,
+  newPassword: (next?: string) => `${HOSTING_PATH}/password-baru${next ? `?next=${enc(next)}` : ""}`,
+};
+/** A guest's own invitation page (the token is the guest's, 32 hex). */
+export const hostingGuestPath = (token: string) => `/k/${enc(token)}`;
+/** The guest page's own calendar file (the shared one belongs to a stored event). */
+export const hostingGuestCalendar = (token: string) => `/api/events/hosting/i/${enc(token)}/kalender.ics`;
+const HOSTING_API = "/api/hosting";
+export const hostingApi = {
+  /** GET: who is signed in, whether they run Admin, every visit as they may read it, and the lists GA/HR keep. */
+  state: `${HOSTING_API}/state`,
+  /** POST: a new visit. */
+  visits: `${HOSTING_API}/visits`,
+  /** PATCH {kind, …}: one change to a visit. */
+  visit: (id: string) => `${HOSTING_API}/visits/${enc(id)}`,
+  /** PUT: the GA group link and the short-answer lists (HR/GA). */
+  settings: `${HOSTING_API}/settings`,
+  /** POST (multipart, "file"): a photo for the lobby TV of a visit; the answer is the address the TV loads it from. */
+  photo: (id: string) => `${HOSTING_API}/visits/${enc(id)}/foto`,
+  /** GET: the BEO of a visit as a PDF (its owner and HR/GA). */
+  beo: (id: string) => `${HOSTING_API}/visits/${enc(id)}/beo`,
 };

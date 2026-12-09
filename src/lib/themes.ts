@@ -78,6 +78,15 @@ export const themes: ThemeDefinition[] = [
     hero: "#1b2d55", onHero: "#fffdf8", heroAccent: "#dabb88", scrimRgb: "12, 22, 46",
     fontHeading: "'EB Garamond', serif", headingWeight: 600,
   } },
+  // For a guest who matters (Hosting's invitations, 9 Dec 2026): ivory and deep navy, a thin brass line, a serif greeting.
+  // Quiet on purpose: warmth comes from the words and the space, not from ornament.
+  { key: "tamu", name: "Tamu Kehormatan", description: "Krem dan biru malam, garis kuningan tipis; sapaan berkait.", suggestedFor: "Tamu penting, kunjungan eksklusif", tokens: {
+    background: "#fbf8f2", surface: "#f3ede1", soft: "#f3ede1", border: "#e3d9c6",
+    text: "#332d29", heading: "#14264a", caption: "#6b625a", danger: "#9a273d",
+    primary: "#14264a", primaryHover: "#223a66", onPrimary: "#ffffff",
+    hero: "#14264a", onHero: "#fbf8f2", heroAccent: "#b08d4f", scrimRgb: "12, 20, 40",
+    fontHeading: "'Cormorant Garamond', serif", headingWeight: 600,
+  } },
 ];
 
 export function themeDefinition(key: ThemeKey): ThemeDefinition {

@@ -104,7 +104,7 @@ export function InvitationManager({ event, initial, migrated, origin = "", publi
   }
   async function copyLinks(list: EventInvitation[]) {
     try {
-      await navigator.clipboard.writeText(list.map(item => `${item.name}\t${linkOf(item)}`).join("\n"));
+      await navigator.clipboard.writeText(list.length === 1 ? linkOf(list[0]) : list.map(item => `${item.name}\t${linkOf(item)}`).join("\n"));
       say(list.length === 1 ? `Tautan ${list[0].name} disalin.` : `${list.length} tautan disalin (nama dan tautan, dipisah tab; bisa ditempel ke Excel).`);
     } catch { setError("Tautan tidak dapat disalin otomatis. Periksa izin clipboard browser."); }
   }

@@ -16,8 +16,10 @@ const MIGRATION = "202611030001_employees.sql";
 const columns = "id,full_name,nickname,department,position,office,category,phone,email,active";
 const withNip = `${columns},nip`;
 const noNipColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /nip/.test(error.message ?? "");
-const tidyRow = (row: Record<string, unknown>) => ({ ...row, category: asCategory(row.category), nip: (row.nip as string | null | undefined) ?? "", business_unit: (row.business_unit as string | null | undefined) ?? "", reports_to: (row.reports_to as string | null | undefined) ?? null, gender: asGender(row.gender) }) as Employee;
+const tidyRow = (raw: Record<string, unknown>) => { const { birthday_photo_key, ...row } = raw; return ({ ...row, birthday_photo: !!birthday_photo_key, birthday_photo_cut: row.birthday_photo_cut === true, category: asCategory(row.category), nip: (row.nip as string | null | undefined) ?? "", business_unit: (row.business_unit as string | null | undefined) ?? "", reports_to: (row.reports_to as string | null | undefined) ?? null, gender: asGender(row.gender), birth_date: (row.birth_date as string | null | undefined) ?? "" }) as Employee; };
 const noGenderColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /gender/.test(error.message ?? "");
+const noPhotoColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /birthday_photo/.test(error.message ?? "");
+const noBirthColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /birth_date/.test(error.message ?? "");
 const noReportsColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /reports_to/.test(error.message ?? "");
 const noBuColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /business_unit/.test(error.message ?? "");
 const notMigrated = (error: { code?: string; message?: string }) =>
@@ -34,7 +36,11 @@ export async function listEmployees(activeOnly = false): Promise<{ employees: Em
   let hasNip = true;
   // The BU arrives with migration 202611060002, Atasan langsung with 202611060006; before them the list is read without.
   // Jenis kelamin arrives with 202611060007.
-  let { data, error } = await read(`${withNip},business_unit,reports_to,gender`);
+  // Tanggal lahir arrives with 202612080006.
+  // Foto ulang tahun arrives with 202612080008.
+  let { data, error } = await read(`${withNip},business_unit,reports_to,gender,birth_date,birthday_photo_key,birthday_photo_cut`);
+  if (error && noPhotoColumn(error)) ({ data, error } = await read(`${withNip},business_unit,reports_to,gender,birth_date`));
+  if (error && noBirthColumn(error)) ({ data, error } = await read(`${withNip},business_unit,reports_to,gender`));
   if (error && noGenderColumn(error)) ({ data, error } = await read(`${withNip},business_unit,reports_to`));
   if (error && noReportsColumn(error)) ({ data, error } = await read(`${withNip},business_unit`));
   if (error && noBuColumn(error)) ({ data, error } = await read(withNip));
@@ -78,9 +84,9 @@ export async function importEmployees(rows: EmployeeRow[]): Promise<{ added: num
 
 /** Adds one person by hand (Tambah karyawan). A name already in the list is refused, not doubled. */
 export async function createEmployee(input: Omit<Employee, "id">): Promise<Employee> {
-  const { nip, reports_to, gender, ...fields } = input;
+  const { nip, reports_to, gender, birth_date, ...fields } = input;
   // Left out when empty, so adding a person works before migration 202611060007 too.
-  const rest = { ...fields, ...(reports_to ? { reports_to } : {}), ...(gender ? { gender } : {}) };
+  const rest = { ...fields, ...(reports_to ? { reports_to } : {}), ...(gender ? { gender } : {}), ...(birth_date ? { birth_date } : {}) };
   let { data, error } = await createPrivilegedClient().from("employees").insert({ ...rest, nip: nip.trim() || null }).select("*").single();
   // Before migration 202611060004 / 202611060002 the BU column may be missing: save without it.
   if (error && noBuColumn(error)) {
@@ -115,15 +121,16 @@ export async function deleteEmployee(id: string): Promise<void> {
  * on the old address); a refused email (used by someone else) saves nothing.
  */
 export async function updateEmployee(id: string, patch: Partial<Omit<Employee, "id">>): Promise<Employee> {
-  const { nip, email, ...rest } = patch;
+  const { nip, email, birth_date, ...rest } = patch;
   if (email !== undefined) await updateEmail(id, email);
-  const values = { ...rest, ...(nip !== undefined ? { nip: nip.trim() || null } : {}), updated_at: new Date().toISOString() };
+  const values = { ...rest, ...(nip !== undefined ? { nip: nip.trim() || null } : {}), ...(birth_date !== undefined ? { birth_date: birth_date || null } : {}), updated_at: new Date().toISOString() };
   const { data, error } = await createPrivilegedClient().from("employees").update(values).eq("id", id).select("*").maybeSingle();
   if (error) {
     if (notMigrated(error)) throw waiting();
     if (noNipColumn(error)) throw new ServiceError(503, "NIP menunggu migrasi 202611040002_pra_wam_roles.sql.");
     if (noBuColumn(error)) throw new ServiceError(503, "BU menunggu migrasi 202611060002_pra_wam_departments_bu.sql.");
     if (noReportsColumn(error)) throw new ServiceError(503, "Atasan langsung menunggu migrasi 202611060006_employees_reports_to.sql.");
+    if (noBirthColumn(error)) throw new ServiceError(503, "Tanggal lahir menunggu migrasi 202612080006_employees_birth_date.sql.");
     if (noGenderColumn(error)) throw new ServiceError(503, "Jenis kelamin menunggu migrasi 202611060007_employees_gender.sql.");
     if (error.code === "23514" && /gender/.test(error.message)) throw new ServiceError(422, "Pilih Laki-laki atau Perempuan.", { gender: ["Pilih Laki-laki atau Perempuan."] });
     if (error.code === "23514") throw new ServiceError(422, "Atasan langsung tidak boleh orangnya sendiri.", { reports_to: ["Pilih orang lain."] });

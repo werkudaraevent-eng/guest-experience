@@ -64,6 +64,8 @@
 
 .result { width: 100%; animation: rise .6s cubic-bezier(.22, .61, .36, 1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+/* Shown when the last asks to the server failed (a busy network): the page keeps trying by itself. */
+.stuck { position: sticky; top: 0; z-index: 5; margin: 0; padding: 10px 16px; font: 600 14px/20px var(--pw-body); text-align: center; color: var(--pw-text); background: color-mix(in srgb, #d9a441 28%, #1b1410); border-bottom: 1px solid rgba(217, 164, 65, .5); }
 .wait { margin: 0; font: 400 15px/22px var(--pw-body); color: var(--pw-muted); }
 /* The spot, once open: the place as the one big line of the card, centred under a small pin. */
 .spot { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 18px 16px 20px; border-radius: 16px; background: color-mix(in srgb, var(--plate) 24%, var(--xmas-paper)); border: 1px solid rgba(201, 162, 90, .3); color: var(--pw-text); text-align: center; }

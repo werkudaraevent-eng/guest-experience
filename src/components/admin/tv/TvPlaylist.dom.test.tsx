@@ -346,6 +346,33 @@ describe("a welcome set by hand (Edit lanjutan)", () => {
     expect(body).not.toHaveProperty("scale");
   });
 
+  it("lets a birthday row keep the team's own card or take the signage card, and sends the card only when it changed", async () => {
+    const data = admin();
+    const items = [...data.items!, row("u", "ultah", { title: "Contoh Lima", call: "Bu Lima", date: "2026-11-11" }), row("v", "ultah", { title: "Contoh Enam", call: "Pak Enam", date: "2026-11-12", card: "baru" })];
+    const fetch = vi.fn(async () => reply({ ...data, items }));
+    vi.stubGlobal("fetch", fetch);
+    show({ ...data, items });
+    // The old card is what a row has until it is changed.
+    fireEvent.click(screen.getByRole("button", { name: "Atur Contoh Lima" }));
+    let sheet = within(screen.getByRole("dialog", { name: "Contoh Lima" }));
+    expect((sheet.getByRole("radio", { name: /Kartu lama/ }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent(fetch)[0][2]).not.toHaveProperty("card");
+    cleanup();
+    show({ ...data, items });
+    fireEvent.click(screen.getByRole("button", { name: "Atur Contoh Lima" }));
+    sheet = within(screen.getByRole("dialog", { name: "Contoh Lima" }));
+    fireEvent.click(sheet.getByRole("radio", { name: /Kartu baru/ }));
+    fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(sent(fetch)[1][2]).toMatchObject({ card: "baru" });
+    cleanup();
+    show({ ...data, items });
+    fireEvent.click(screen.getByRole("button", { name: "Atur Contoh Enam" }));
+    expect((within(screen.getByRole("dialog", { name: "Contoh Enam" })).getByRole("radio", { name: /Kartu baru/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it("opens in a row's sheet with what it has, and saves only what was changed", async () => {
     const data = admin();
     const items = data.items!.map(item => (item.id === "d" ? { ...item, shift: -4, scale: 100 } : item));

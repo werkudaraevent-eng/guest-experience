@@ -91,6 +91,7 @@ const config: NextConfig = {
       // The photographers' upload link (keputusan 43) carries a secret in the address: no referrer, no cache, no index.
       { source: "/wam2026/fotografer/:link", headers: personalHeaders },
       { source: "/fotografer/:link", headers: personalHeaders },
+      { source: "/unggah-foto/:token", headers: personalHeaders },
       { source: "/e/:slug/i/:token/tiket", headers: personalHeaders },
       { source: "/:code([A-Za-z2-9]{6})/:token([a-z2-9]{8})", headers: personalHeaders },
       { source: "/:code([A-Za-z2-9]{6})/:token([a-z2-9]{8})/tiket", headers: personalHeaders },

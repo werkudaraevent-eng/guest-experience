@@ -8,7 +8,7 @@ import { z } from "zod";
  * Takshaka (business unit TEE) are left out unless the panitia change that.
  */
 
-export type CookieKind = "jahe" | "bintang" | "pohon" | "tongkat" | "salju" | "lonceng" | "kaus" | "karangan" | "boneka";
+export type CookieKind = "jahe" | "mahkota" | "hadiah" | "pohon" | "tongkat" | "salju" | "lonceng" | "kaus" | "bunga" | "boneka";
 /** Deep ornament tones (3 Des 2026: not candy colours). `ink`: the colour that reads on the plate (ivory, or near black on gold and silver). */
 export type Plate = { cookie: CookieKind; name: string; color: string; colorName: string; ink: string };
 
@@ -24,9 +24,11 @@ export const PLATES: Plate[] = [
   { cookie: "pohon", name: "Pohon Natal", color: "#245a40", colorName: "hijau pinus", ink: "#f6ead2" },
   { cookie: "lonceng", name: "Lonceng", color: "#b38b3f", colorName: "emas", ink: "#1d1407" },
   { cookie: "kaus", name: "Kaus Kaki", color: "#5c3b70", colorName: "ungu plum", ink: "#f6ead2" },
-  { cookie: "karangan", name: "Karangan Bunga", color: "#1f5c58", colorName: "hijau cemara", ink: "#f6ead2" },
-  // The ninth, for Ruang CEO dan MD (4 Des 2026): the star, in olive so it sits apart from the pines.
-  { cookie: "bintang", name: "Bintang", color: "#62702f", colorName: "zaitun", ink: "#f6ead2" },
+  // 4 Des 2026: the eighth and ninth belong to the two rooms of the top (Ruang CEO: the crown, Ruang MD: the gift),
+  // so each has a symbol of its own. The tenth is the flower (it was the wreath, Karangan Bunga), for a spot added later.
+  { cookie: "mahkota", name: "Mahkota", color: "#62702f", colorName: "zaitun", ink: "#f6ead2" },
+  { cookie: "hadiah", name: "Hadiah", color: "#1f5c58", colorName: "hijau cemara", ink: "#f6ead2" },
+  { cookie: "bunga", name: "Bunga", color: "#a63d68", colorName: "mawar tua", ink: "#f6ead2" },
 ];
 export const MAX_SPOTS = PLATES.length;
 
@@ -172,7 +174,7 @@ export function stopAngle(plateIndex: number, plates: number, turns = 6, nudge =
  * screen without scrolling: the largest group's cards, in rows, under each plate's heading.
  */
 export function boardCardSize(groups: number, largest: number, wide = 177.8): { cols: number; card: number } {
-  // Nine cards (the eight spots and Ruang CEO dan MD) sit best as 3 by 3 on a wide screen, not 4 + 4 + 1.
+  // Nine cards (five in Yogyakarta, two in Bali, Ruang CEO and Ruang MD) sit best as 3 by 3 on a wide screen, not 4 + 4 + 1.
   const cols = groups === 9 ? 3 : Math.min(4, Math.max(1, Math.ceil(groups / 2)));
   const rows = Math.max(1, Math.ceil(groups / cols));
   const panelWidth = (wide - 10 - (cols - 1) * 2.4) / cols - 4;
@@ -263,9 +265,10 @@ export const DEFAULT_SPOTS: Spot[] = [
   { id: "tangga-limasan", name: "Tangga & Limasan", capacity: 10 },
   { id: "depan-kantor-bali", name: "Depan Kantor Bali", capacity: 3, site: "bali" },
   { id: "dalam-kantor-bali", name: "Dalam Kantor Bali", capacity: 3, site: "bali" },
-  // 4 Des 2026: the rooms of the CEO and the MD as one spot, shared evenly like the others (same
-  // capacity). The panitia can rename it in Pengaturan.
-  { id: "ruang-ceo-md", name: "Ruang CEO dan MD", capacity: 10 },
+  // 4 Des 2026: the rooms of the CEO and the MD, two spots (they were one: Ruang CEO dan MD),
+  // each with the same capacity as the others so the people are shared evenly. Both are Yogyakarta spots.
+  { id: "ruang-ceo", name: "Ruang CEO", capacity: 10 },
+  { id: "ruang-md", name: "Ruang MD", capacity: 10 },
 ];
 export const EMPTY_TREE: TreeSetup = { sessionIds: [], spots: DEFAULT_SPOTS, rules: DEFAULT_RULES, guide: DEFAULT_GUIDE, showCount: false, revealed: false, revealedAt: null };
 /** The draw: who is at which spot, and the seed it came from (so it can be told apart from a later one). */
@@ -309,6 +312,25 @@ export function asTreeSetup(value: unknown): TreeSetup {
   // A guide that cannot be read never costs the setup: it falls back to the default lines.
   const guide = treeSetupSchema.shape.guide.safeParse(raw.guide);
   return { ...parsed.data, guide: guide.success ? guide.data : DEFAULT_GUIDE, showCount: raw.showCount === true, revealed: raw.revealed === true, revealedAt: typeof raw.revealedAt === "string" ? raw.revealedAt : null };
+}
+
+/**
+ * A setup the panitia saved before 4 Des 2026, brought up to date by itself (only while nobody is drawn
+ * yet: a draw keeps the spot codes it was made with): "Area depan Lobby yang ada pohon" is dropped, and
+ * the one room of the CEO and the MD (Ruang CEO dan MD, or Ruang BOD before it) becomes two spots, Ruang
+ * CEO and Ruang MD, each with the capacity the one had. Nothing else changes; a setup already in the new
+ * shape comes back as it is.
+ */
+export function upgradeTreeSetup(setup: TreeSetup): TreeSetup {
+  const old = new Set(["ruang-ceo-md", "ruang-bod"]);
+  const have = new Set(setup.spots.map(spot => spot.id));
+  const spots = setup.spots.flatMap((spot): Spot[] => {
+    if (spot.id === "area-depan-lobby-pohon") return [];
+    if (!old.has(spot.id) || have.has("ruang-ceo") || have.has("ruang-md")) return [spot];
+    return [{ id: "ruang-ceo", name: "Ruang CEO", capacity: spot.capacity, ...(spot.site ? { site: spot.site } : {}) }, { id: "ruang-md", name: "Ruang MD", capacity: spot.capacity, ...(spot.site ? { site: spot.site } : {}) }];
+  });
+  if (spots.length === setup.spots.length && spots.every((spot, index) => spot === setup.spots[index])) return setup;
+  return { ...setup, spots: spots.slice(0, MAX_SPOTS) };
 }
 
 /** A stored draw, or null. */

@@ -116,13 +116,15 @@ export function TreeLighting({ plates, mine, team, guide = null, revealed, stora
         <span className={css.bandText}><small>Kamu dapat</small><strong>{result.plate.name}</strong></span>
       </Band>
       <div className={css.xmasBody}>
-        {revealed && result.spot
+        {revealed
           ? <>
-            <div className={css.spot}>
-              <span className={css.spotPin}><MapPin aria-hidden /></span>
-              <small>Tempat dekorasimu</small>
-              <strong>{result.spot}</strong>
-            </div>
+            {result.spot
+              ? <div className={css.spot}>
+                <span className={css.spotPin}><MapPin aria-hidden /></span>
+                <small>Tempat dekorasimu</small>
+                <strong>{result.spot}</strong>
+              </div>
+              : <p className={css.wait}>Tempat dekorasimu dibuka setelah semua selesai memutar. Sambil menunggu, kenali teman sekelompokmu dan cari yang juga dapat {result.plate.name}.</p>}
             {guide && (guide.dos.length > 0 || guide.donts.length > 0) && <GuideBlock guide={guide} />}
             <p className={css.teamTitle}><UsersRound aria-hidden />Teman sekelompok ({team.length})</p>
             <ul className={css.team}>{team.map((member, index) => <XmasTile key={member.key ?? `${member.name}-${index}`} name={member.name} image={member.image} />)}</ul>
@@ -184,10 +186,10 @@ function popOrder(plates: BoardPlate[]): Map<string, number> {
 }
 
 /**
- * The office TV during the event: every plate with its symbol. Before the announcement only the
- * plates, so no group is given away early (with `showCount`, how many of each have spun, no names).
- * When the panitia press "Selesai memutar", each plate's place to decorate and the people who spun,
- * popping in one by one as list tiles: a small round avatar (photo or figure) and the name.
+ * The office TV during the event: every plate with its symbol, live. Whoever spins pops into their
+ * plate's card at once, as a list tile (a small round avatar, photo or figure, and the name), and the
+ * card's place to decorate opens with the first one (with `showCount`, also how many of each have
+ * spun). When the panitia press "Selesai memutar", the places of the plates nobody has spun open too.
  */
 export function TreeBoard({ plates, revealed, showCount = false }: { plates: BoardPlate[]; revealed: boolean; showCount?: boolean }) {
   // The pop-in plays for the announcement only: someone who spins later just appears.
@@ -200,7 +202,9 @@ export function TreeBoard({ plates, revealed, showCount = false }: { plates: Boa
   const step = Math.min(220, 10_000 / Math.max(1, order.size));
   const counting = !revealed && showCount && plates.every(item => item.spun !== null);
   const total = plates.reduce((sum, item) => sum + item.size, 0), done = plates.reduce((sum, item) => sum + (item.spun ?? 0), 0);
-  const largest = Math.max(0, ...plates.map(item => item.members.length));
+  // Live: the tiles are in the cards as soon as the first person spun, laid out for the full group so nothing moves as the rest arrive.
+  const live = revealed || plates.some(item => item.members.length > 0);
+  const largest = Math.max(0, ...plates.map(item => item.size));
   const size = boardCardSize(plates.length, largest);
   // The room the groups have, measured on the screen: of 2, 3 or 4 columns of cards the one that gives
   // the people the largest text as list tiles, and the tile layout (columns, row height, font) that goes with it.
@@ -209,7 +213,7 @@ export function TreeBoard({ plates, revealed, showCount = false }: { plates: Boa
   const longest = Math.max(0, ...plates.flatMap(item => item.members.map(member => member.name.length)));
   useEffect(() => {
     const box = grid.current;
-    if (!box || !revealed) return;
+    if (!box || !live) return;
     const measure = () => {
       const head = box.querySelector<HTMLElement>("[data-head]"), foot = box.querySelector<HTMLElement>("[data-foot]");
       if (!head || !box.clientHeight) return;
@@ -231,25 +235,25 @@ export function TreeBoard({ plates, revealed, showCount = false }: { plates: Boa
     watch.observe(box);
     document.fonts?.ready.then(measure).catch(() => undefined);
     return () => { cancelAnimationFrame(frame); watch.disconnect(); };
-  }, [revealed, largest, longest, plates.length]);
-  return <div className={css.board} data-open={revealed || undefined}>
+  }, [live, largest, longest, plates.length]);
+  return <div className={css.board} data-open={live || undefined}>
     <header className={css.boardHead}>
       <span className={css.kicker}><Sparkles aria-hidden />Christmas Tree Lighting</span>
       <h1 style={{ ["--len" as string]: (revealed ? "Temukan kelompok dan tempat dekorasimu" : "Cari teman dengan simbol yang sama").length }}>{revealed ? "Temukan kelompok dan tempat dekorasimu" : "Cari teman dengan simbol yang sama"}</h1>
       {counting && <p className={css.boardTotal} aria-live="polite"><strong>{done}</strong> dari {total} sudah memutar</p>}
     </header>
-    <ul ref={grid} className={css.boardGrid} data-open={revealed || undefined} style={{ ["--cols" as string]: fit?.cols ?? size.cols, ...(fit ? { ["--tcols" as string]: fit.tiles, ["--row-fit" as string]: `${fit.row}px`, ["--fs-fit" as string]: `${fit.font}px` } : {}) }}>{plates.map((item, plateIndex) => <li key={item.plate.cookie} className={css.xmas} data-open={revealed || undefined} style={plateStyle(item.plate)}>
+    <ul ref={grid} className={css.boardGrid} data-open={live || undefined} style={{ ["--cols" as string]: fit?.cols ?? size.cols, ...(fit ? { ["--tcols" as string]: fit.tiles, ["--row-fit" as string]: `${fit.row}px`, ["--fs-fit" as string]: `${fit.font}px` } : {}) }}>{plates.map((item, plateIndex) => <li key={item.plate.cookie} className={css.xmas} data-open={item.members.length > 0 || revealed || undefined} style={plateStyle(item.plate)}>
       <div className={`${css.band} ${css.tvBand}`} data-head>
         <Lights />
         <span className={css.bandPlate}><Cookie kind={item.plate.cookie} size={64} /></span>
         <strong className={css.tvName} style={{ ["--len" as string]: item.plate.name.length }}>{item.plate.name}</strong>
         <span className={css.tvCount}><b>{item.size}</b> orang</span>
       </div>
-      {revealed
-        ? item.members.length
-          ? <ul className={css.boardMembers} data-members data-intro={intro || undefined} style={fit ? { ["--rows" as string]: Math.ceil(item.members.length / fit.tiles) } : undefined}>{item.members.map((member, at) => <XmasTile key={member.key ?? `${member.name}-${at}`} name={member.name} image={member.image} style={{ ["--d" as string]: `${Math.round((order.get(`${plateIndex}:${member.key ?? at}`) ?? 0) * step)}ms` }} />)}</ul>
-          : <p className={css.boardEmpty}>Belum ada yang memutar</p>
-        : <div className={css.boardWaiting} data-count={counting || undefined}>
+      {item.members.length
+        ? <ul className={css.boardMembers} data-members data-intro={intro || undefined} style={fit ? { ["--rows" as string]: Math.ceil(Math.max(item.size, item.members.length) / fit.tiles) } : undefined}>{item.members.map((member, at) => <XmasTile key={member.key ?? `${member.name}-${at}`} name={member.name} image={member.image} style={{ ["--d" as string]: revealed ? `${Math.round((order.get(`${plateIndex}:${member.key ?? at}`) ?? 0) * step)}ms` : "0ms" }} />)}</ul>
+        : revealed
+          ? <p className={css.boardEmpty}>Belum ada yang memutar</p>
+          : <div className={css.boardWaiting} data-count={counting || undefined}>
           <Cookie kind={item.plate.cookie} size={120} />
           {counting && <div className={css.count}>
             <p><strong>{item.spun}</strong> dari {item.size}</p>
@@ -257,8 +261,8 @@ export function TreeBoard({ plates, revealed, showCount = false }: { plates: Boa
             <small>sudah memutar</small>
           </div>}
         </div>}
-      <div className={css.tvFoot} data-foot data-open={revealed && item.spot ? true : undefined}>
-        {revealed && item.spot
+      <div className={css.tvFoot} data-foot data-open={item.spot ? true : undefined}>
+        {item.spot
           ? <><MapPin aria-hidden /><span style={{ ["--len" as string]: item.spot.length }}>{item.spot}</span></>
           : <span style={{ ["--len" as string]: 27 }}>Tempat dibuka sebentar lagi</span>}
       </div>

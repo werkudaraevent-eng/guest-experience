@@ -3,6 +3,7 @@ import { Clock, MapPin } from "lucide-react";
 import { fit, fitText, TV_VIDEO_MOST_MS, TV_VIDEO_START_MS, youtubeEmbed, type TvBirthday, type TvNote, type TvTimelineEntry, type TvTitleShow, type TvWelcome, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
 import { clampShift, signLayout, signShift, TV_WELCOME_NAME, TV_WELCOME_WIDTH, welcomeLayout } from "@/lib/pra-wam/tv-sign";
 import { birthdayName, birthdayWish } from "@/lib/pra-wam/tv-birthday";
+import { BirthdayCard } from "@/components/hosting/ThemedCard";
 import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_MARK, TV_WELCOME_ART } from "@/lib/routes";
 import "@fontsource/playfair-display/800.css";
 import "@fontsource/cormorant-garamond/600-italic.css";
@@ -238,6 +239,21 @@ export function VideoSlide({ video, file, title, loop, sound = false, titleShow 
 }
 
 /**
+ * A birthday greeting (9 Dec 2026, after the signage templates): the person's photo stands where the
+ * template draws the silhouette, with the name, the day and month, "Birthday", the greeting and the
+ * wish around it, in one of three layouts that each person always gets (hosting/card.ts). The card
+ * keeps its 16:9 shape on any screen, centred on its paper, as large as the room allows; the name and
+ * the wish are set smaller as they grow and never cut.
+ */
+function BirthdaySlideBaru({ birthday }: { birthday: TvBirthday }) {
+  return <section className={`${css.slide} ${css.bdayStage}`} aria-label={`Ucapan ulang tahun untuk ${birthday.name}`}>
+    <div className={css.bdayHost}>
+      <BirthdayCard name={birthday.name} call={birthday.call} day={birthday.day} month={birthday.month} wish={birthday.wish} photo={birthday.photo} cut={birthday.cut} />
+    </div>
+  </section>;
+}
+
+/**
  * A birthday greeting: the team's own card. The card's picture (blank: paper, mark, "Birthday",
  * the grey frame with its blue panel, the flowers, the foot) is shown whole, upright, in the
  * middle of any screen on the card's paper colour; on it, where the card has them, the name, the
@@ -248,7 +264,7 @@ export function VideoSlide({ video, file, title, loop, sound = false, titleShow 
  * and set smaller as it grows, the wish is set smaller until all of it stands above the card's
  * foot (tv-birthday.ts).
  */
-export function BirthdaySlide({ birthday }: { birthday: TvBirthday }) {
+function BirthdaySlideKlasik({ birthday }: { birthday: TvBirthday }) {
   const name = birthdayName(birthday.name);
   const wish = birthdayWish(birthday.call, birthday.wish);
   return <section className={`${css.slide} ${css.bday}`} aria-label={`Ucapan ulang tahun untuk ${birthday.name}`}>
@@ -269,4 +285,9 @@ export function BirthdaySlide({ birthday }: { birthday: TvBirthday }) {
       </div>
     </div>
   </section>;
+}
+
+/** A birthday greeting on the card its row asks for: the team's own (the default, what every row had) or the signage card (9 Dec 2026). */
+export function BirthdaySlide({ birthday }: { birthday: TvBirthday }) {
+  return birthday.card === "baru" ? <BirthdaySlideBaru birthday={birthday} /> : <BirthdaySlideKlasik birthday={birthday} />;
 }

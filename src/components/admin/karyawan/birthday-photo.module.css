@@ -1,0 +1,16 @@
+/* Foto ulang tahun in Ubah karyawan: a small preview beside what it is for and the two actions. Admin tokens, plain fallbacks. */
+.box { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 479.98px) { .box { grid-template-columns: 1fr; } }
+.preview { display: grid; place-items: center; width: 7rem; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--line, #e4e7ec); border-radius: 16px; background: var(--page, #f6f7f9); color: var(--ink-soft, #6b7280); font-size: 12px; text-align: center; }
+.preview[data-cut="true"] { background: repeating-conic-gradient(#e9ecf1 0 25%, #f6f7f9 0 50%) 0 0 / 16px 16px; }
+.preview img { width: 100%; height: 100%; object-fit: cover; }
+.preview[data-cut="true"] img { object-fit: contain; }
+.side { display: grid; gap: 10px; min-width: 0; }
+.hint { margin: 0; font-size: 12px; color: var(--ink-soft, #6b7280); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions > button { min-height: 44px; }
+.note { margin: 0; font-size: 13px; font-weight: 600; }
+.note[data-tone="ok"] { color: var(--success, #047857); }
+.note[data-tone="warn"] { color: var(--warning, #b45309); }
+.note[data-tone="error"] { color: var(--burgundy, #dc2626); }
+@media (prefers-reduced-motion: reduce) { .preview, .preview img { transition: none; } }

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { GalleryPhoto } from "@/lib/gallery";
 import { createSeedEvent } from "@/lib/seed-event";
 import { GalleryManager } from "@/components/admin/gallery/GalleryManager";
@@ -36,4 +36,15 @@ it("reviews photos: filters, and publishes the ones waiting", async () => {
   expect(url).toBe(`/api/admin/events/${event.id}/gallery/${photo(1, "pending").id}`);
   expect(init.method).toBe("PATCH");
   expect(JSON.parse(String(init.body))).toEqual({ status: "ready" });
+});
+
+it("puts a photo on the TV and lists what is there", async () => {
+  const calls: { body?: string }[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => { calls.push({ body: init?.body as string }); return new Response(JSON.stringify({ ok: true, data: { ...photo(2, "ready"), on_tv: true }, message: "OK" }), { status: 200, headers: { "Content-Type": "application/json" } }); }));
+  render(<GalleryManager event={event} initial={[photo(1, "pending"), photo(2, "ready")]} configured migrated />);
+  fireEvent.click(screen.getAllByRole("button", { name: /Tampilkan di layar TV/ })[1]);
+  await waitFor(() => expect(JSON.parse(calls[0].body!)).toEqual({ on_tv: true }));
+  fireEvent.click(screen.getByRole("button", { name: /Di layar TV \(1\)/ }));
+  expect(await screen.findByText(/1 foto tampil di layar TV/)).toBeTruthy();
+  vi.unstubAllGlobals();
 });
