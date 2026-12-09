@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Circle, Eye, EyeOff, Handshake } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
 import { useForgot, useNewPassword, useSignIn } from "@/components/booking/BookingAuth";
 import styles from "@/components/hr/auth.module.css";
 import { RESET_NOTE_MAX } from "@/lib/pra-wam/reset-requests";
-import { hostingPath } from "@/lib/routes";
+import { HOSTING_PATH, hostingPath } from "@/lib/routes";
 
 /*
  * Hosting's own sign-in, Lupa password and first new password (8 Dec 2026): its own name, in the
@@ -21,7 +21,7 @@ function AuthShell({ page, headline, lead, children }: { page: string; headline:
   useEffect(() => { document.title = `${page} · Hosting`; }, [page]);
   return <div className={styles.page}>
     <header className={styles.top}>
-      <div className={styles.topBar}><p className={styles.brand}><span className={styles.brandMark}><Handshake size={26} aria-hidden /></span>Hosting</p></div>
+      <div className={styles.topBar}><p className={styles.brand}><img src={`${HOSTING_PATH}/icon-192.png`} alt="" width={40} height={40} className={styles.brandIcon} />Hosting</p></div>
       <div className={styles.pitch}><p className={styles.headline}>{headline}</p><p className={styles.pitchLead}>{lead}</p></div>
     </header>
     <main className={styles.sheet}>

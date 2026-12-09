@@ -3,7 +3,7 @@ import { HOSTING_PATH } from "@/lib/routes";
 /*
  * Journey Hosting as an installable app ("Tambahkan ke layar utama", 9 Dec 2026): its own name, icon and scope,
  * so it opens full screen at /hosting, apart from WAM, WG People and the guest page. Android draws its launch
- * screen from the background colour and the icon, the same navy as the iPhone launch pictures in public/hosting.
+ * screen from the background colour and the icon, the same blue as the iPhone launch pictures and the sign-in page in public/hosting.
  */
 export const dynamic = "force-static";
 
@@ -18,7 +18,7 @@ export function GET() {
     scope: `${HOSTING_PATH}/`,
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0A1A3C",
+    background_color: "#1551A0",
     theme_color: "#1551A0",
     icons: [
       { src: `${HOSTING_PATH}/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },

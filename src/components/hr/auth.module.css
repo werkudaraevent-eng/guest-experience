@@ -20,6 +20,7 @@
 .top :focus-visible { outline-color: var(--hr-on-brand); }
 .top { width: 100%; max-width: 30rem; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 24px 28px; display: grid; gap: 28px; color: var(--hr-on-brand); }
 .brand { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.brandIcon { display: block; width: 40px; height: 40px; border-radius: 10px; }
 .brandMark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--hr-brand-raised); color: var(--hr-accent); }
 /* The brand on the left, EN | ID on the right (21 Nov 2026: English by default, Indonesian on request). */
 .topBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -83,6 +84,7 @@
 @media (max-height: 740px) and (max-width: 759px) {
   .top { gap: 14px; padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: 18px; }
   .brandMark { width: 34px; height: 34px; }
+  .brandIcon { width: 34px; height: 34px; border-radius: 9px; }
   .headline { font-size: 26px; }
   .pitchLead, .today, .foot { display: none; }
   .sheet { gap: 12px; padding-top: 20px; }
