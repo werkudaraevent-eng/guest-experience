@@ -628,6 +628,8 @@ export type TvWelcome = {
   id: string; name: string; greeting: string; note: string; hours: string; place: string; image: string;
   /** A Hosting visit's own design (8 Dec 2026), when the committee picked one: it wins over the playlist row's. */
   design?: TvWelcomeDesign;
+  /** A Hosting visit's thank-you after it ends (9 Dec 2026): the board draws the thank-you card, with `note` as its message and `date` ("10 Desember 2026"). */
+  thanks?: boolean; date?: string;
 };
 /*
  * How a welcome is drawn (migration 202611100009; "werkudara" before it and by default):

@@ -13,6 +13,8 @@ export const TV_THANKS_ART = "/wam/tv-thanks-werkudara.webp";
 
 /** How big the name is set so that it keeps to the sign's middle: smaller when long, never cut. */
 const sizeOf = (name: string) => name.length <= 24 ? "besar" : name.length <= 44 ? "sedang" : "kecil";
+/** The four lines of business the welcome sign carries; the portrait card draws them itself (the landscape art has them in its picture). */
+const BUSINESS = [["Event", "Management"], ["Travel", "Services"], ["Creative", "Solution"], ["Wellness", "Experiences"]] as const;
 /** The message keeps to five lines: set smaller as it gets longer, never cut. */
 const lineSize = (line: string) => line.length <= 110 ? "besar" : line.length <= 170 ? "sedang" : "kecil";
 /** "Kam, 10 Des" and "09.30 - 11.30" as the one short line under a screen; "≈" when the end time was only guessed. */
@@ -35,6 +37,7 @@ export function ThankYouSlide({ name, line, date = "", design = "werkudara", pho
     {design === "foto" && photo && <img className={css.photo} src={photo} alt="" aria-hidden="true" />}
     <span className={css.glow} aria-hidden />
     <span className={css.frame} aria-hidden />
+    <span className={css.mark} aria-hidden />
     <p className={css.thanksEyebrow} aria-hidden>Thank you</p>
     <h1 className={css.thanksTitle}>Terima kasih</h1>
     <span className={css.flourish} aria-hidden><i /></span>
@@ -42,8 +45,22 @@ export function ThankYouSlide({ name, line, date = "", design = "werkudara", pho
       <p className={css.thanksName} data-size={sizeOf(name)}>{name}</p>
       {line && <p className={css.thanksLine} data-size={lineSize(line)}>{line}</p>}
     </div>
+    <p className={css.thanksFoot} aria-hidden>
+      {BUSINESS.map(([head, sub]) => <span key={head}>{head}<small>{sub}</small></span>)}
+      <b><strong>Werkudara</strong> Group | werkudara.com</b>
+    </p>
     <p className={css.thanksMeta}><span>{TV_THANKS_SUBTITLE}</span>{date && <><i aria-hidden /><time>{date}</time></>}</p>
   </section>;
+}
+
+/**
+ * The thank-you card on the real TV board: the card keeps its 16:9 shape on any screen (as the
+ * welcome sign does), centred on its own blue and as large as the slide's room allows.
+ */
+export function ThankYouBoard({ name, line, date, design, photo }: { name: string; line: string; date: string; design?: TvDesign; photo?: string }) {
+  return <div className={css.stage} data-design={design ?? "werkudara"}>
+    <div className={`${css.host} ${css.stageCard}`}><ThankYouSlide name={name} line={line} date={date} design={design} photo={photo} /></div>
+  </div>;
 }
 
 /** One TV screen of a visit in a 16:9 box, drawn by the board's own slide so it is the same as on the TV. */

@@ -19,7 +19,7 @@ describe("a visit on the lobby TV", () => {
   it("is thanked for the hour after its end, with the words typed for it", () => {
     const visit = { ...base(), tv: { thanks: "Sampai jumpa lagi." } };
     const [thanks] = hostingWelcomes([visit], at("12:01"));
-    expect(thanks).toMatchObject({ id: `hosting-${visit.id}-terima-kasih`, greeting: "Terima kasih atas kunjungan Anda", note: "Sampai jumpa lagi.", hours: "", place: "" });
+    expect(thanks).toMatchObject({ id: `hosting-${visit.id}-terima-kasih`, greeting: "Terima kasih atas kunjungan Anda", note: "Sampai jumpa lagi.", hours: "", place: "", thanks: true, date: "10 Desember 2026" });
     expect(hostingWelcomes([visit], at("13:00"))).toHaveLength(1);
     expect(hostingWelcomes([visit], at("13:01"))).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import { TV_WELCOME_GREETING, type TvWelcome } from "@/lib/pra-wam/tv";
-import { sayTimes, tvOf, TV_LEAD_MIN, TV_DEFAULT_MIN, type Visit } from "@/lib/hosting/visit";
+import { sayLongDate, sayTimes, tvOf, TV_LEAD_MIN, TV_DEFAULT_MIN, type Visit } from "@/lib/hosting/visit";
 import { wib } from "./map";
 
 /*
@@ -26,7 +26,7 @@ export function hostingWelcomes(visits: Visit[], now: Date): TvWelcome[] {
       return [{ id: `hosting-${visit.id}`, name: tv.name, greeting: `${TV_WELCOME_GREETING} di Werkudara`, note: tv.note, hours: `${sayTimes(visit.time, visit.endTime)} WIB`, place: visit.place, image: tv.photo, ...own }];
     }
     if (tv.thanksOn && minute > end && minute <= end + tv.thanksMin) {
-      return [{ id: `hosting-${visit.id}-terima-kasih`, name: tv.name, greeting: "Terima kasih atas kunjungan Anda", note: tv.thanks, hours: "", place: "", image: tv.photo, ...own }];
+      return [{ id: `hosting-${visit.id}-terima-kasih`, name: tv.name, greeting: "Terima kasih atas kunjungan Anda", note: tv.thanks, hours: "", place: "", image: tv.photo, thanks: true, date: sayLongDate(visit.date), ...own }];
     }
     return [];
   });
