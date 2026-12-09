@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { jakarta } from "@/components/hr/font";
 import hr from "@/components/hr/hr.module.css";
 import { LangProvider } from "@/components/hr/lang";
 import { marcellus } from "@/components/tv/font";
+import { asTheme, THEME_COOKIE, themeColors } from "@/lib/hr/theme";
 import { HOSTING_PATH } from "@/lib/routes";
 
 /**
  * Journey Hosting (/hosting, 8 Dec 2026): the phone app for office visits, apart from WAM and WG People
- * but on the same employee account. Indonesian only, light only (the look of WG People).
+ * but on the same employee account. Indonesian only; light, or dark when the person picks it (Akun → Tampilan, the same choice as WG People).
  */
 /** iPhone screens (CSS width, height, pixel ratio) with a launch picture in public/hosting (splash-<px>.png). */
 const LAUNCH: [number, number, number][] = [
@@ -31,8 +33,13 @@ export const metadata: Metadata = {
     })),
   },
 };
-export const viewport: Viewport = { themeColor: "#1551A0", colorScheme: "light", viewportFit: "cover" };
+/** The status bar takes the app's own colour, light or dark as the person picked it (Akun → Tampilan, shared with WG People). */
+export async function generateViewport(): Promise<Viewport> {
+  const theme = asTheme((await cookies()).get(THEME_COOKIE)?.value);
+  return { themeColor: themeColors[theme], colorScheme: theme === "gelap" ? "dark" : "light", viewportFit: "cover" };
+}
 
-export default function HostingLayout({ children }: { children: ReactNode }) {
-  return <div id="wg-tema" className={`${jakarta.variable} ${marcellus.variable} ${hr.theme}`} data-tema="terang" lang="id"><LangProvider initial="id">{children}</LangProvider></div>;
+export default async function HostingLayout({ children }: { children: ReactNode }) {
+  const theme = asTheme((await cookies()).get(THEME_COOKIE)?.value);
+  return <div id="wg-tema" className={`${jakarta.variable} ${marcellus.variable} ${hr.theme}`} data-tema={theme} lang="id"><LangProvider initial="id">{children}</LangProvider></div>;
 }

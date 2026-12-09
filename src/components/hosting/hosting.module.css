@@ -11,6 +11,18 @@
   --st-dibuka: #0B6A7C; --st-dibuka-bg: #D9F1F5;
   --st-hadir: #1C7440; --st-hadir-bg: #DDF1E4;
 }
+/* Dark, when the person picks it in Akun → Tampilan (the data-tema of the frame): the same four status colours, lifted for a dark ground. */
+:global([data-tema="gelap"]) .theme {
+  --hr-accent: #2A67BD; --hr-accent-hover: #3B78CE; --hr-on-accent: #FFFFFF;
+  --st-belum: #A7B3C6; --st-belum-bg: #1B2539;
+  --st-terkirim: #F2C46D; --st-terkirim-bg: #3A2C10;
+  --st-dibuka: #6FD0D9; --st-dibuka-bg: #12343A;
+  --st-hadir: #8FD3A8; --st-hadir-bg: #17301F;
+}
+:global([data-tema="gelap"]) .seg_belum { background: #6E7C93; }
+:global([data-tema="gelap"]) .seg_terkirim { background: #D9A441; }
+:global([data-tema="gelap"]) .seg_dibuka { background: #3FB6C9; }
+:global([data-tema="gelap"]) .seg_hadir { background: #4FB57C; }
 /*
  * Hosting (8 Dec 2026): the few things the phone-app kit of WG People (hr/ui.tsx, app.module.css)
  * does not already have: a tab as a button, a send button, a guest card in the form, a progress
@@ -56,6 +68,7 @@
 .addGuest:disabled { opacity: .5; cursor: default; }
 .defaults { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--hr-r-card); background: var(--hr-surface-soft); font-size: 14px; line-height: 1.45; color: var(--hr-muted); }
 .defaults strong { color: var(--hr-text); font-weight: 600; }
+.themeBlock { display: grid; gap: 10px; }
 .sectionTitle { margin: 0 4px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--hr-text); }
 .textarea { display: grid; gap: 6px; width: 100%; font-size: 14px; font-weight: 600; color: var(--hr-text); }
 .textarea textarea { min-height: 96px; padding: 12px 14px; border-radius: var(--hr-r-control); border: 1px solid var(--hr-line-strong); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 16px; font-weight: 400; line-height: 1.5; resize: vertical; }
@@ -132,7 +145,7 @@
 .avatar { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: var(--hr-primary-soft); color: var(--hr-primary); font: inherit; font-size: 17px; font-weight: 800; letter-spacing: .01em; cursor: pointer; }
 span.avatar { cursor: default; }
 button.avatar:hover { background: var(--hr-ring); }
-button.avatar:focus-visible, .historyButton:focus-visible, .next:focus-visible, .vcard:focus-visible, .inviteRow:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
+button.avatar:focus-visible, .historyButton:focus-visible, .fab:focus-visible, .vcard:focus-visible, .inviteRow:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
 .avatarLarge { width: 72px; height: 72px; font-size: 26px; }
 .homeWho { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .homeDate { margin: 0; font-size: 13px; font-weight: 600; color: var(--hr-muted); }
@@ -143,18 +156,6 @@ button.avatar:focus-visible, .historyButton:focus-visible, .next:focus-visible, 
 .profile { display: flex; align-items: center; gap: 16px; padding: 4px 2px; }
 .profileName { margin: 0 0 2px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; color: var(--hr-text); }
 
-.theme .next { width: 100%; display: grid; gap: 10px; padding: 18px; border: 0; border-radius: var(--hr-r-card); background: var(--hr-accent); color: var(--hr-on-accent); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
-.theme .next:hover { background: var(--hr-accent-hover); }
-.theme .next:active { transform: scale(.99); }
-.theme .next:focus-visible { outline-color: var(--hr-accent); }
-.nextTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .02em; }
-.nextWhen { padding: 3px 12px; border-radius: 999px; background: rgba(255, 255, 255, .2); font-size: 13px; font-weight: 800; }
-.nextTitle { font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.nextMeta { font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .9); overflow-wrap: anywhere; }
-.nextProgress { display: grid; gap: 8px; margin-top: 2px; }
-.nextBar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .25); overflow: hidden; }
-.nextBar i { display: block; height: 100%; border-radius: inherit; background: #fff; }
-.nextFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
 
 .vsection { display: grid; gap: 10px; }
 .theme .vsection .vlabel { margin: 0 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: var(--hr-muted); }
@@ -196,7 +197,13 @@ button.avatar:focus-visible, .historyButton:focus-visible, .next:focus-visible, 
 .inviteText { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 8px 0; }
 .inviteKey { font-size: 13px; line-height: 1.35; color: var(--hr-muted); }
 .inviteVal { font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) { .theme .next, .theme .vcard { transition: none; } .theme .next:active, .theme .vcard:active { transform: none; } }
+/* The one action of the home, floating in the corner of the phone column as a round button: a new visit. */
+.homeScreen { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+.theme .fab { position: fixed; z-index: 12; right: max(16px, calc((100vw - 30rem) / 2 + 16px)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px)); width: 60px; height: 60px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--hr-accent); color: var(--hr-on-accent); box-shadow: var(--hr-float); cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease), transform 120ms var(--hr-ease); }
+.theme .fab:hover { background: var(--hr-accent-hover); }
+.theme .fab:active { transform: scale(.96); }
+.fab:focus-visible { outline: 2px solid var(--hr-text); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .theme .vcard, .theme .fab { transition: none; } .theme .vcard:active, .theme .fab:active { transform: none; } }
 
 /* The real app while it loads or cannot: a calm skeleton of the home, or one plain message with a way to try again. */
 .liveShell { min-height: 100dvh; background: var(--hr-app); color: var(--hr-text); }

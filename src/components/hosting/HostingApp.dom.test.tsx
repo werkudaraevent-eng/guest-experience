@@ -15,19 +15,30 @@ it("opens on the next visit with what to do, lists the rest, and has no bottom m
   app();
   expect(screen.getByRole("heading", { name: "Halo, Dita" })).toBeTruthy();
   expect(screen.queryByRole("navigation", { name: "Menu utama" })).toBeNull();
-  // The next visit as a card with how far its invitations are, and what still needs doing.
-  const next = within(screen.getByRole("button", { name: /^Kunjungan berikutnya: Kunjungan PT Maju Bersama/ }));
-  expect(next.getByText("H-2")).toBeTruthy();
-  expect(next.getByText("2 dari 3 terkirim")).toBeTruthy();
+  // What still needs doing first.
   const todo = within(screen.getByRole("region", { name: "Perlu dikerjakan" }));
   expect(todo.getAllByText("Beri tahu tim GA").length).toBeGreaterThan(0);
   expect(todo.getAllByText("Kunjungan PT Maju Bersama")).toHaveLength(1);
   expect(todo.getAllByRole("button")).toHaveLength(2);
-  // The one after it is a card of the list; someone else's visit is only under Semua orang.
-  expect(screen.getByRole("button", { name: /^Studi banding Dinas Pariwisata Sel, 15 Des/ })).toBeTruthy();
-  expect(screen.queryByText("Tur kantor Universitas Contoh")).toBeNull();
-  open(/^Semua orang/);
-  expect(screen.getByRole("button", { name: /^Tur kantor Universitas Contoh/ })).toBeTruthy();
+  // One list of every visit still to come, the person's own and the others' together: no Saya / Semua orang tabs.
+  expect(screen.queryByRole("button", { name: /^Semua orang/ })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Kunjungan yang ditampilkan" })).toBeNull();
+  const list = within(screen.getByRole("region", { name: "Kunjungan yang akan datang" }));
+  expect(list.getByRole("button", { name: /^Kunjungan PT Maju Bersama/ }).textContent).toContain("Kamu");
+  expect(list.getByRole("button", { name: /^Studi banding Dinas Pariwisata Sel, 15 Des/ })).toBeTruthy();
+  expect(list.getByRole("button", { name: /^Tur kantor Universitas Contoh/ }).textContent).toContain("Raka Contoh");
+  // The one action floats and is always at hand.
+  expect(screen.getByRole("button", { name: "Kunjungan baru" })).toBeTruthy();
+});
+
+it("lets the person pick Terang or Gelap in Akun, kept in the cookie WG People shares", () => {
+  app();
+  open(/^Akun/);
+  expect(screen.getByRole("button", { name: "Terang" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Gelap" }));
+  expect(screen.getByRole("button", { name: "Gelap" }).getAttribute("aria-pressed")).toBe("true");
+  expect(document.cookie).toContain("wg_tema=gelap");
+  document.cookie = "wg_tema=; max-age=0; path=/";
 });
 
 it("keeps the finished visits under Riwayat, in the header's corner", () => {
@@ -86,7 +97,6 @@ it("sends to the next guest who has not got it, one by one", () => {
 
 it("shows someone else's visit without ways to change it", () => {
   app();
-  fireEvent.click(screen.getByRole("button", { name: /^Semua orang/ }));
   fireEvent.click(screen.getByRole("button", { name: /^Tur kantor Universitas Contoh/ }));
   expect(screen.getByText(/Dibuat oleh Raka Contoh/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Ubah" })).toBeNull();

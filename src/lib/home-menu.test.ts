@@ -8,14 +8,14 @@ describe("the front page's app menu", () => {
 
   it("keeps the saved order and text, and adds apps it lacks at the end", () => {
     const menu = readHomeMenu([{ ...defaultHomeMenu.find(item => item.app === "admin")!, name: "Admin" }, { ...defaultHomeMenu[0], shown: false }]);
-    expect(menu.map(item => item.app)).toEqual(["admin", "wam", "wlm", "booking", "hr", "coffee", "signage"]);
+    expect(menu.map(item => item.app)).toEqual(["admin", "wam", "wlm", "booking", "hr", "coffee", "hosting", "signage"]);
     expect(menu[0].name).toBe("Admin");
     expect(menu[1].shown).toBe(false);
   });
 
   it("ignores unknown apps, repeats and broken fields", () => {
     const menu = readHomeMenu([{ app: "tamu", name: "Undangan" }, { app: "wlm", tone: "red", name: "" }, { app: "wlm", name: "Dua kali" }]);
-    expect(menu.map(item => item.app)).toEqual(["wlm", "wam", "booking", "hr", "coffee", "signage", "admin"]);
+    expect(menu.map(item => item.app)).toEqual(["wlm", "wam", "booking", "hr", "coffee", "hosting", "signage", "admin"]);
     expect(menu[0]).toEqual(defaultHomeMenu[1]);
   });
 
@@ -35,5 +35,12 @@ describe("the front page's app menu", () => {
     const menu = readHomeMenu(saved);
     expect(menu.at(-1)).toMatchObject({ app: "coffee", name: "WG Coffee", shown: true });
     expect(homeAppLabels.coffee).toContain("/coffee");
+  });
+
+  it("has Hosting (9 Dec 2026), and gives it to a menu saved before it", () => {
+    const saved = defaultHomeMenu.filter(item => item.app !== "hosting");
+    const menu = readHomeMenu(saved);
+    expect(menu.at(-1)).toMatchObject({ app: "hosting", name: "Hosting", shown: true });
+    expect(homeAppLabels.hosting).toContain("/hosting");
   });
 });

@@ -17,7 +17,8 @@ const server = (patch: Partial<HostingSync> = {}): HostingSync => ({
   discardPhotos: vi.fn(async () => {}), uploadPhoto: vi.fn(async () => ({ src: "/api/tv/foto-tamu/x/y.webp", soft: false })), saveOptions: vi.fn(async options => options), signOut: vi.fn(async () => {}), ...patch,
 });
 const live = (sync: HostingSync, manager = false) => renderIn("id", <HostingApp sync={sync} manager={manager} />);
-const openFirst = () => fireEvent.click(screen.getByRole("button", { name: /^Kunjungan berikutnya: Kunjungan PT Maju Bersama/ }));
+// The visit is in "Perlu dikerjakan" and again in the list; the list card is the last.
+const openFirst = () => fireEvent.click(screen.getAllByRole("button", { name: /^Kunjungan PT Maju Bersama/ }).at(-1)!);
 
 it("shows a sent invitation at once and tells the server which guest", async () => {
   const sync = server();

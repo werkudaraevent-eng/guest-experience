@@ -6,6 +6,7 @@ import { errorText, praWamRequest, PraWamApiError } from "@/components/pra-wam/a
 import { type HostingOptions } from "@/lib/hosting/fields";
 import { parsePeople, type Draft, type Visit } from "@/lib/hosting/visit";
 import { hostingApi, hostingPath, praWamApi } from "@/lib/routes";
+import type { Theme } from "@/lib/hr/theme";
 import { HostingApp } from "./HostingApp";
 import type { HostingSync } from "./sync";
 import css from "./hosting.module.css";
@@ -45,7 +46,7 @@ export const hostingSync: HostingSync = {
   },
 };
 
-export function HostingLive({ today }: { today: string }) {
+export function HostingLive({ today, theme }: { today: string; theme?: Theme }) {
   const [state, setState] = useState<State | null>(null);
   const [problem, setProblem] = useState<{ text: string; waiting: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -71,5 +72,5 @@ export function HostingLive({ today }: { today: string }) {
         <span /><span /><span />
       </main>}
   </div>;
-  return <HostingApp me={state.me.name} today={today} initialVisits={state.visits} initialPosition={state.me.position} initialOptions={state.options} manager={state.me.manager} sync={hostingSync} />;
+  return <HostingApp me={state.me.name} today={today} initialVisits={state.visits} initialPosition={state.me.position} initialOptions={state.options} manager={state.me.manager} sync={hostingSync} theme={theme} />;
 }

@@ -16,7 +16,8 @@ import type { PatchVisitInput } from "@/lib/hosting/schemas";
 import { HostingAdmin } from "./HostingAdmin";
 import type { HostingSync } from "./sync";
 import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestsSheet, InvitePageSheet, NewVisitSheet, TvSheet } from "./VisitSheets";
-import { Avatar, HomeScreen, VisitCard, type Scope } from "./HomeScreen";
+import { asTheme, THEME_COOKIE, themeColors, themeLabels, THEMES, type Theme } from "@/lib/hr/theme";
+import { Avatar, HomeScreen, VisitCard } from "./HomeScreen";
 import { InviteCard } from "./InviteCard";
 import { TvPair } from "./TvSlides";
 import css from "./hosting.module.css";
@@ -37,8 +38,10 @@ const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20}
  * (for complex events). Same look and parts as WG People. Visits live in memory here (nothing is
  * saved or sent); the real app will keep them in the event. The WhatsApp button is real.
  */
-export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialPosition = PROTOTYPE_JOBS[0], initialOptions = DEFAULT_OPTIONS, manager: managerFromServer, sync }: {
+export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialPosition = PROTOTYPE_JOBS[0], initialOptions = DEFAULT_OPTIONS, manager: managerFromServer, sync, theme: initialTheme = "terang" }: {
   me?: string; today?: string; initialVisits?: Visit[]; initialPosition?: string; initialOptions?: HostingOptions;
+  /** Terang or Gelap on this device (cookie wg_tema, shared with WG People, read by the server). */
+  theme?: Theme;
   /** The real app: whether this person runs Admin (the server decides) and how to reach the server. Without them, the prototype. */
   manager?: boolean; sync?: HostingSync;
 }) {
@@ -47,7 +50,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const manager = managerFromServer ?? isHostingManager({ position });
   const [visits, setVisits] = useState<Visit[]>(() => initialVisits ?? sampleVisits());
   const [page, setPage] = useState<Page>("beranda");
-  const [scope, setScope] = useState<Scope>("saya");
+  const [theme, setTheme] = useState<Theme>(() => asTheme(initialTheme));
   const [openId, setOpenId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [pickGuest, setPickGuest] = useState<{ visitId: string; guestId: string } | null>(null);
@@ -107,6 +110,14 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     setOptions(next);
     sync?.saveOptions(next).then(saved => setOptions(saved), problem => { setOptions(before); say(errorText(problem), true); });
   };
+  /** Akun → Tampilan: at once on this page (no reload), and remembered for the next visit and for WG People. */
+  const changeTheme = (next: Theme) => {
+    setTheme(next);
+    document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    const root = document.getElementById("wg-tema");
+    if (root) root.dataset.tema = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColors[next]);
+  };
   const go = (next: Page) => {
     scrollAt.current[page] = window.scrollY;
     setPage(next); setOpenId(null);
@@ -131,7 +142,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   let screen;
   if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[page] ?? 0)); }}
     onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} onCancel={() => cancel(open.id)} />;
-  else if (page === "beranda") screen = <HomeScreen me={me} today={today} mine={upcoming} everyone={everyoneUpcoming} scope={scope} onScope={setScope} onOpen={openVisit}
+  else if (page === "beranda") screen = <HomeScreen me={me} today={today} mine={upcoming} everyone={everyoneUpcoming} onOpen={openVisit}
     onNew={() => setSheet({ kind: "baru", created: null })} onAccount={() => go("akun")} onHistory={() => go("riwayat")} />;
   else if (page === "riwayat") screen = <Detail title="Riwayat" onBack={() => go("beranda")}>
     <div className={css.stack}>
@@ -151,6 +162,10 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
         <RowButton icon={<ShieldCheck size={20} />} title="Admin Hosting" sub="Semua kunjungan, unduh BEO, dan pengaturan" onClick={() => go("admin")} />
         <RowButton icon={<Settings2 size={20} />} title="Pengaturan lengkap di Admin Journey" onClick={() => say("Prototipe: ini akan membuka Admin Journey.")} />
       </Group>}
+      <div className={css.themeBlock}>
+        <h2 className={css.sectionTitle}>Tampilan</h2>
+        <Segmented<Theme> label="Tampilan" value={theme} onChange={changeTheme} options={THEMES.map(value => ({ value, label: themeLabels[value] }))} />
+      </div>
       {!sync && <>
         <Segmented<string> label="Coba jabatan (hanya di prototipe)" value={position} onChange={setPosition} options={PROTOTYPE_JOBS.map(job => ({ value: job, label: job }))} />
         <p className={css.small}>Hanya di prototipe. Di aplikasi sebenarnya jabatan diambil dari akun Journey, dan Admin muncul sendiri untuk HR dan General Affair.</p>

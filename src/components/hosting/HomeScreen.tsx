@@ -1,19 +1,17 @@
 "use client";
 
-import { BellRing, CalendarDays, ChevronRight, History, Plus, Send } from "lucide-react";
-import { Empty, Group, RowButton, Segmented } from "@/components/hr/ui";
+import { BellRing, CalendarDays, ChevronRight, Plus, ReceiptText, Send } from "lucide-react";
+import { Empty, Group, RowButton } from "@/components/hr/ui";
 import app from "@/components/hr/app.module.css";
-import { countdown } from "@/lib/hosting/admin";
-import { guestCounts, isDone, nextToSend, sayDay, sayTime, sayTimes, stateCounts, visitStatus, type Visit } from "@/lib/hosting/visit";
+import { isDone, nextToSend, sayDay, sayTime, stateCounts, visitStatus, type Visit } from "@/lib/hosting/visit";
 import css from "./hosting.module.css";
 
 /*
  * Hosting's home (8 Dec 2026), made without the bottom menu: a header with the person's avatar
- * (their account) and Riwayat (the finished visits), the one big button, the next visit as a card
- * with how far its invitations have come, what still needs doing, and the visits after it.
+ * (their account) and Riwayat (the finished visits), what still needs doing, and ONE list of every
+ * visit still to come, the person's own and everyone else's together (9 Dec 2026: no more Saya /
+ * Semua orang tabs). The one action, a new visit, floats in the corner as a round button.
  */
-
-export type Scope = "saya" | "semua";
 
 /** "Dita Contoh" → "DC": the avatar's letters. */
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join("");
@@ -32,24 +30,8 @@ function HomeHead({ me, today, onAccount, onHistory }: { me: string; today: stri
       <p className={css.homeDate}>{sayDay(today)}</p>
       <h1 className={css.homeHello}>Halo, {me.split(" ")[0]}</h1>
     </div>
-    <button type="button" className={css.historyButton} aria-label="Riwayat" onClick={onHistory}><History size={20} aria-hidden /></button>
+    <button type="button" className={css.historyButton} aria-label="Riwayat" onClick={onHistory}><ReceiptText size={20} aria-hidden /></button>
   </header>;
-}
-
-/** The first of the person's visits that is still to come: big, with the countdown and the invitations' progress. */
-function NextCard({ visit, today, onOpen }: { visit: Visit; today: string; onOpen(id: string): void }) {
-  const { total, sent } = guestCounts(visit);
-  const first = visit.guests[0]?.name;
-  const who = total === 0 ? "Belum ada tamu" : total === 1 ? first : `${first} dan ${total - 1} lainnya`;
-  return <button type="button" className={css.next} onClick={() => onOpen(visit.id)} aria-label={`Kunjungan berikutnya: ${visit.title}`}>
-    <span className={css.nextTop}><span>Kunjungan berikutnya</span><span className={css.nextWhen}>{countdown(today, visit.date)}</span></span>
-    <span className={css.nextTitle}>{visit.title}</span>
-    <span className={css.nextMeta}>{sayDay(visit.date)} · {sayTimes(visit.time, visit.endTime)}<br />{visit.place} · {who}</span>
-    {total > 0 && <span className={css.nextProgress}>
-      <span className={css.nextBar} aria-hidden><i style={{ width: `${Math.round(sent / total * 100)}%` }} /></span>
-      <span className={css.nextFoot}><span>{visitStatus(visit, today).word}</span><ChevronRight size={18} aria-hidden /></span>
-    </span>}
-  </button>;
 }
 
 /** What still needs doing across the person's visits: send the invitations, tell GA. */
@@ -87,27 +69,19 @@ export function VisitCard({ visit, today, owner, onOpen }: { visit: Visit; today
   </button></li>;
 }
 
-export function HomeScreen({ me, today, mine, everyone, scope, onScope, onOpen, onNew, onAccount, onHistory }: {
-  me: string; today: string; mine: Visit[]; everyone: Visit[]; scope: Scope; onScope(scope: Scope): void;
+export function HomeScreen({ me, today, mine, everyone, onOpen, onNew, onAccount, onHistory }: {
+  me: string; today: string; mine: Visit[]; everyone: Visit[];
   onOpen(id: string): void; onNew(): void; onAccount(): void; onHistory(): void;
 }) {
-  const next = mine[0];
-  const rest = scope === "saya" ? mine.slice(1) : everyone;
-  return <div className={app.screen}>
+  return <div className={`${app.screen} ${css.homeScreen}`}>
     <HomeHead me={me} today={today} onAccount={onAccount} onHistory={onHistory} />
-    <button type="button" className={css.cta} onClick={onNew}><Plus size={22} aria-hidden />Kunjungan baru</button>
-    <Segmented<Scope> label="Kunjungan yang ditampilkan" value={scope} onChange={onScope}
-      options={[{ value: "saya", label: "Saya", count: mine.length, unit: "kunjungan" }, { value: "semua", label: "Semua orang", count: everyone.length, unit: "kunjungan" }]} />
-    {scope === "saya" && (next
-      ? <>
-        <NextCard visit={next} today={today} onOpen={onOpen} />
-        <Todo visits={mine} onOpen={onOpen} />
-      </>
-      : <Empty icon={<CalendarDays size={32} aria-hidden />} title="Belum ada kunjungan">Tekan Kunjungan baru, isi acara dan tamunya, lalu kirim undangan.</Empty>)}
-    {rest.length > 0 && <section className={css.vsection} aria-label={scope === "saya" ? "Kunjungan berikutnya lagi" : "Kunjungan semua orang"}>
-      <h2 className={css.vlabel}>{scope === "saya" ? "Setelah itu" : "Semua yang akan datang"}</h2>
-      <ul className={css.vlist}>{rest.map(visit => <VisitCard key={visit.id} visit={visit} today={today} owner={scope === "semua" && visit.owner !== me ? visit.owner : undefined} onOpen={onOpen} />)}</ul>
-    </section>}
-    {scope === "semua" && everyone.length === 0 && <Empty icon={<CalendarDays size={32} aria-hidden />} title="Belum ada kunjungan">Kunjungan yang dibuat di kantor tampil di sini.</Empty>}
+    <Todo visits={mine} onOpen={onOpen} />
+    {everyone.length > 0
+      ? <section className={css.vsection} aria-label="Kunjungan yang akan datang">
+        <h2 className={css.vlabel}>Kunjungan yang akan datang</h2>
+        <ul className={css.vlist}>{everyone.map(visit => <VisitCard key={visit.id} visit={visit} today={today} owner={visit.owner === me ? "Kamu" : visit.owner} onOpen={onOpen} />)}</ul>
+      </section>
+      : <Empty icon={<CalendarDays size={32} aria-hidden />} title="Belum ada kunjungan">Tekan Kunjungan baru, isi acara dan tamunya, lalu kirim undangan.</Empty>}
+    <button type="button" className={css.fab} aria-label="Kunjungan baru" onClick={onNew}><Plus size={28} aria-hidden /></button>
   </div>;
 }
