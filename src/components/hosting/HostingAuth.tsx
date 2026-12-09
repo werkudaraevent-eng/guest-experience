@@ -49,7 +49,7 @@ function Problem({ text }: { text: string }) {
 /** Masuk: email and password. `next`: where to go afterwards (an address of the app only). */
 export function HostingLogin({ next }: { next: string | null }) {
   const { email, setEmail, password, setPassword, busy, error, submit } = useSignIn(next, paths);
-  return <AuthShell page="Masuk" headline="Tamu disambut seperti di rumah." lead="Isi kunjungan, kirim undangan lewat WhatsApp, dan kabari tim GA dari HP.">
+  return <AuthShell page="Masuk" headline="Tamu disambut seperti di rumah." lead="Siapkan kedatangan tamumu dari HP: undangan lewat WhatsApp, dan tim GA ikut tahu.">
     <h1 className={styles.title}>Masuk</h1>
     <p className={styles.lead}>Masuk dengan akun WAM atau Journey-mu: email kantor dan password yang sama.</p>
     <form className={styles.form} onSubmit={submit} noValidate>
