@@ -1,7 +1,9 @@
 "use client";
 
 import { Copy, Download, MessageCircle } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useEffect, useState } from "react";
+import type { VisitPhotos as Photos } from "@/lib/hosting/gallery";
+import { uploadPagePath } from "@/lib/gallery-links";
 import { ConsoleButton, ConsoleButtonLink, Pill, type ConsoleTone } from "@/components/console";
 import { Sheet } from "@/components/admin/shared/Sheet";
 import { adminStatus } from "@/lib/hosting/admin";
@@ -149,6 +151,8 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay, real = false
       <p className={css.small}>{BEO_HINT}</p>
     </section>
 
+    {real && <AdminPhotos visitId={visit.id} />}
+
     <section className={css.sheetBlock} aria-labelledby="kunjungan-riwayat">
       <h3 id="kunjungan-riwayat" className={css.blockTitle}>Riwayat</h3>
       {log.length === 0 ? <p className={css.small}>Belum ada catatan.</p>
@@ -158,4 +162,35 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay, real = false
         </table></div>}
     </section>
   </Sheet>;
+}
+
+/** Foto kunjungan (10 Dec 2026): the upload link and the photos, each opening its original. Managed in the Hosting app. */
+function AdminPhotos({ visitId }: { visitId: string }) {
+  const [data, setData] = useState<(Photos & { ready: boolean }) | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch(hostingAdminApi.photos(visitId), { credentials: "same-origin", cache: "no-store" })
+      .then(response => response.ok ? response.json() as Promise<{ data: Photos & { ready: boolean } }> : Promise.reject(new Error()))
+      .then(body => { if (live) setData(body.data); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [visitId]);
+  return <section className={css.sheetBlock} aria-labelledby="kunjungan-foto">
+    <h3 id="kunjungan-foto" className={css.blockTitle}>Foto kunjungan{data?.photos.length ? ` (${data.photos.length})` : ""}</h3>
+    {failed ? <p className={css.small}>Foto belum termuat. Tutup lalu buka lagi.</p>
+      : !data ? <p className={css.small}>Memuat foto…</p>
+      : !data.ready ? <p className={css.small}>Foto kunjungan sedang disiapkan.</p>
+      : <>
+        <p className={css.small}>{data.link
+          ? <>Tautan unggah {data.link.active ? "aktif" : "mati"}{data.link.toTv ? ", foto langsung ke TV" : ""}: <span className={css.num}>{uploadPagePath(data.link.token)}</span></>
+          : "Belum ada tautan unggah. Pembuat kunjungan atau HR/GA membuatnya di aplikasi Hosting."}</p>
+        {data.photos.length > 0 && <ul className={css.photoGrid}>{data.photos.map((photo, index) => <li key={photo.id}>
+          <a href={hostingAdminApi.photo(visitId, photo.id)} className={css.photoTile} aria-label={`Unduh foto ${index + 1}${photo.onTv ? " (tampil di TV)" : ""}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived storage address, not optimisable */}
+            <img src={photo.thumb} alt="" loading="lazy" decoding="async" />
+            {photo.onTv && <span className={css.photoBadge}>TV</span>}
+          </a>
+        </li>)}</ul>}
+      </>}
+  </section>;
 }

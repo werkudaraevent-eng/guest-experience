@@ -35,7 +35,8 @@ export const settingsPatch = z.object({ guests_see_gallery: z.boolean().optional
   .refine(patch => Object.keys(patch).length > 0, { message: "Tidak ada perubahan." });
 
 export const LINK_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-export const uploadPagePath = (token: string) => `/unggah-foto/${token}`;
+/** The upload page of a link: short and in English (10 Dec 2026; /unggah-foto/… before, which now redirects here). */
+export const uploadPagePath = (token: string) => `/up/${token}`;
 
 /** Why a link cannot be used right now, or null when it can. `used` is the photos it already took. */
 export function linkProblem(link: Pick<UploadLink, "active" | "starts_at" | "expires_at" | "max_photos">, used: number, now = Date.now()): string | null {

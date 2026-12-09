@@ -249,3 +249,22 @@ button.avatar:focus-visible, .historyButton:focus-visible, .fab:focus-visible, .
 .theme .noVisitsButton:hover { background: var(--hr-accent-hover); }
 .theme .noVisitsButton:active { transform: scale(0.98); }
 .theme .noVisitsButton:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: 2px; }
+
+/* Foto kunjungan (10 Dec 2026): the upload link with its three actions, and the photos as a square grid. Every target is 44px or more. */
+.linkBox { display: grid; gap: 12px; padding: 14px 16px; }
+.linkAddress { margin: 0; padding: 10px 12px; border-radius: var(--hr-r-control); background: var(--hr-surface-soft); color: var(--hr-text); font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.linkAddress[data-off] { color: var(--hr-muted); text-decoration: line-through; }
+.linkActions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.theme .linkActions button, .theme .linkActions a { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: var(--hr-r-control); background: var(--hr-primary-soft); color: var(--hr-primary); font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color var(--hr-fast) var(--hr-ease); }
+.theme .linkActions button:hover, .theme .linkActions a:hover { background: var(--hr-ring); }
+.theme .linkActions button:disabled { opacity: .5; cursor: default; }
+.photoBlock { display: grid; gap: 10px; }
+.photoHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.photoGrid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 560px) { .photoGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.theme .photoTile { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--hr-surface-soft); cursor: pointer; }
+.photoTile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 200ms var(--hr-ease); }
+.photoTile:hover img { transform: scale(1.03); }
+.photoTile:focus-visible { outline: 3px solid var(--hr-ring); outline-offset: 2px; }
+.photoBadge { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 12px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .photoTile img { transition: none; } .photoTile:hover img { transform: none; } }

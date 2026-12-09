@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { errorText, praWamRequest, PraWamApiError } from "@/components/pra-wam/api";
+import type { HostingPhoto, HostingPhotoLink, VisitPhotos as Photos } from "@/lib/hosting/gallery";
 import { type HostingOptions } from "@/lib/hosting/fields";
 import type { HostingProfile } from "@/lib/hosting/profile";
 import { parsePeople, type Draft, type Visit } from "@/lib/hosting/visit";
@@ -41,6 +42,14 @@ export const hostingSync: HostingSync = {
   },
   discardPhotos: async (visitId, srcs) => {
     try { await praWamRequest<unknown>(hostingApi.photo(visitId), { method: "DELETE", json: { srcs } }); } catch { /* a left-over file only costs space */ }
+  },
+  photos: {
+    load: async visitId => (await praWamRequest<Photos & { ready: boolean }>(hostingApi.gallery(visitId))).data,
+    makeLink: async visitId => (await praWamRequest<HostingPhotoLink>(hostingApi.gallery(visitId), { method: "POST" })).data,
+    changeLink: async (visitId, patch) => (await praWamRequest<HostingPhotoLink>(hostingApi.gallery(visitId), { method: "PATCH", json: patch })).data,
+    setTv: async (visitId, photoId, onTv) => (await praWamRequest<HostingPhoto>(hostingApi.galleryPhoto(visitId, photoId), { method: "PATCH", json: { onTv } })).data,
+    remove: async (visitId, photoId) => { await praWamRequest<unknown>(hostingApi.galleryPhoto(visitId, photoId), { method: "DELETE" }); },
+    download: (visitId, photoId) => hostingApi.galleryPhoto(visitId, photoId),
   },
   signOut: async () => {
     try { await praWamRequest<unknown>(praWamApi.logout, { method: "POST" }); } finally { window.location.assign(hostingPath.login()); }

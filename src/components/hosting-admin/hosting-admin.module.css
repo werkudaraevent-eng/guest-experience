@@ -136,3 +136,10 @@
 .grid a { color: var(--cs-primary); text-decoration: none; }
 .grid a:hover { text-decoration: underline; }
 .grid tbody tr:hover td { background: var(--cs-hover); }
+
+/* Foto kunjungan: square thumbnails; each opens the original. */
+.photoGrid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.photoTile { position: relative; display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #f2f4f7; }
+.photoTile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photoTile:focus-visible { outline: 2px solid var(--cs-accent, #1551a0); outline-offset: 2px; }
+.photoBadge { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 11px; font-weight: 700; }

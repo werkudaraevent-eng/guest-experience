@@ -1464,6 +1464,10 @@ export const hostingAdminApi = {
   settings: `${HOSTING_ADMIN_API}/settings`,
   /** GET: a visit's BEO as a PDF. */
   beo: (id: string) => `${HOSTING_ADMIN_API}/visits/${enc(id)}/beo`,
+  /** GET: a visit's photo link and photos. */
+  photos: (id: string) => `${HOSTING_ADMIN_API}/visits/${enc(id)}/photos`,
+  /** GET: downloads the original of a visit photo. */
+  photo: (id: string, photoId: string) => `${HOSTING_ADMIN_API}/visits/${enc(id)}/photos/${enc(photoId)}`,
 };
 const HOSTING_API = "/api/hosting";
 export const hostingApi = {
@@ -1479,4 +1483,8 @@ export const hostingApi = {
   photo: (id: string) => `${HOSTING_API}/visits/${enc(id)}/foto`,
   /** GET: the BEO of a visit as a PDF (its owner and HR/GA). */
   beo: (id: string) => `${HOSTING_API}/visits/${enc(id)}/beo`,
+  /** GET the visit's photo link and photos; POST makes the link; PATCH {active?, toTv?, renew?} changes it. */
+  gallery: (id: string) => `${HOSTING_API}/visits/${enc(id)}/photos`,
+  /** GET downloads the original; PATCH {onTv}; DELETE removes the photo. */
+  galleryPhoto: (id: string, photoId: string) => `${HOSTING_API}/visits/${enc(id)}/photos/${enc(photoId)}`,
 };

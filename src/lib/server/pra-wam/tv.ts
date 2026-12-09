@@ -21,6 +21,7 @@ import { isR2Configured, presignDownload, presignUpload, readObject, removeObjec
 import { createPrivilegedClient, createPublicClient } from "../supabase/admin";
 import { readVisits } from "./tv-visits";
 import { hostingWelcomes } from "../hosting/tv-welcome";
+import { tvVisitPhotos, visitPhotoLargeKey } from "../hosting/gallery";
 import { visitsOfDay } from "../hosting/visits";
 import type { TvVisit } from "@/lib/pra-wam/tv-visits";
 import type { WamLook } from "@/lib/pra-wam/theme";
@@ -814,17 +815,24 @@ async function boardEventPhotos(now: Date): Promise<{ id: string; caption: strin
   try {
     const since = new Date(now.getTime() - TV_EVENT_PHOTOS.days * 86_400_000).toISOString();
     const db = createPrivilegedClient();
-    const { data, error } = await db.from("gallery_photos").select("id,event_id,caption,events(title)")
-      .eq("on_tv", true).in("status", ["ready", "pending"]).gte("tv_at", since).order("tv_at", { ascending: false }).limit(TV_EVENT_PHOTOS.most * 3);
-    if (error || !data?.length) return [];
-    // An event whose admin switched the TV off (gallery_settings.tv_enabled) keeps its photos off the screen; no row means on.
-    const off = await db.from("gallery_settings").select("event_id").eq("tv_enabled", false);
-    const muted = new Set(off.error ? [] : (off.data ?? []).map(row => row.event_id as string));
-    return data.filter(row => !muted.has(row.event_id as string)).slice(0, TV_EVENT_PHOTOS.most).map(row => {
-      const events = row.events as unknown as { title: string } | { title: string }[] | null;
-      const title = Array.isArray(events) ? events[0]?.title : events?.title;
-      return { id: row.id as string, caption: (row.caption as string) || title || "Foto acara" };
-    });
+    // Hosting's visit photos marked for the TV (10 Dec 2026) play here too, newest first among the event photos.
+    const [{ data, error }, visits] = await Promise.all([
+      db.from("gallery_photos").select("id,event_id,caption,tv_at,events(title)")
+        .eq("on_tv", true).in("status", ["ready", "pending"]).gte("tv_at", since).order("tv_at", { ascending: false }).limit(TV_EVENT_PHOTOS.most * 3),
+      tvVisitPhotos(since, TV_EVENT_PHOTOS.most),
+    ]);
+    let events: { id: string; caption: string; at: string }[] = [];
+    if (!error && data?.length) {
+      // An event whose admin switched the TV off (gallery_settings.tv_enabled) keeps its photos off the screen; no row means on.
+      const off = await db.from("gallery_settings").select("event_id").eq("tv_enabled", false);
+      const muted = new Set(off.error ? [] : (off.data ?? []).map(row => row.event_id as string));
+      events = data.filter(row => !muted.has(row.event_id as string)).map(row => {
+        const named = row.events as unknown as { title: string } | { title: string }[] | null;
+        const title = Array.isArray(named) ? named[0]?.title : named?.title;
+        return { id: row.id as string, caption: (row.caption as string) || title || "Foto acara", at: (row.tv_at as string) ?? "" };
+      });
+    }
+    return [...events, ...visits].sort((a, b) => b.at.localeCompare(a.at)).slice(0, TV_EVENT_PHOTOS.most).map(({ id, caption }) => ({ id, caption }));
   } catch { return []; }
 }
 
@@ -872,8 +880,8 @@ export async function eventPhotoImage(photoId: string, now = new Date()): Promis
   const { eventPhotos } = await content(now);
   if (!eventPhotos.some(photo => photo.id === photoId)) return null;
   const { data, error } = await createPrivilegedClient().from("gallery_photos").select("large_key").eq("id", photoId).maybeSingle();
-  if (error || !data) return null;
-  return readObject(data.large_key as string);
+  const key = !error && data ? data.large_key as string : await visitPhotoLargeKey(photoId);
+  return key ? readObject(key) : null;
 }
 
 /** WLM's race as a TV plays it, and which mark in a picture's address is whose (kept a minute: it asks WLM's whole board). */

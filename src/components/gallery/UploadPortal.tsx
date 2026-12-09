@@ -22,7 +22,7 @@ export function UploadPortal({ token, eventTitle, label, problem, remaining, wai
   const next = useRef(1);
   const urls = useRef<string[]>([]);
   useEffect(() => () => { urls.current.forEach(url => URL.revokeObjectURL(url)); }, []);
-  const api = { start: `/api/unggah-foto/${token}`, complete: (id: string) => `/api/unggah-foto/${token}/${id}/complete` };
+  const api = { start: `/api/up/${token}`, complete: (id: string) => `/api/up/${token}/${id}/complete` };
   const set = (id: number, patch: Partial<Item>) => setItems(list => list.map(item => item.id === id ? { ...item, ...patch } : item));
 
   async function run(batch: Item[]) {

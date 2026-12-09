@@ -1,6 +1,7 @@
 import type { HostingOptions } from "@/lib/hosting/fields";
 import type { PatchVisitInput } from "@/lib/hosting/schemas";
 import type { Draft, Visit } from "@/lib/hosting/visit";
+import type { PhotosApi } from "./VisitPhotos";
 
 /**
  * What the real Hosting app (/hosting) lets HostingApp do with the server (8 Dec 2026). The
@@ -20,4 +21,6 @@ export type HostingSync = {
   change(id: string, patch: PatchVisitInput): Promise<Visit>;
   saveOptions(options: HostingOptions): Promise<HostingOptions>;
   signOut(): Promise<void>;
+  /** Foto kunjungan: the upload link and the photos of a visit. */
+  photos?: PhotosApi;
 };

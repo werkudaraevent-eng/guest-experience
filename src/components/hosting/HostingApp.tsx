@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Camera, Coffee, DoorOpen, HandHeart, Handshake, LogOut, MapPin, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, Tv, UserRound, Users, Utensils } from "lucide-react";
+import { Building2, CalendarDays, Coffee, DoorOpen, HandHeart, Handshake, LogOut, MapPin, Send, Settings2, Share2, ShieldCheck, Sparkles, Trash2, Tv, UserRound, Users, Utensils } from "lucide-react";
 import { Ask, Detail, Empty, Group, Notices, Pick, RowButton, RowInfo, Segmented } from "@/components/hr/ui";
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
@@ -22,6 +22,7 @@ import { asTheme, THEME_COOKIE, themeColors, themeLabels, THEMES, type Theme } f
 import { Avatar, HomeScreen, VisitCard } from "./HomeScreen";
 import { InviteCard } from "./InviteCard";
 import { TvPair } from "./TvSlides";
+import { VisitPhotos, type PhotosApi } from "./VisitPhotos";
 import css from "./hosting.module.css";
 
 /** The screens: the home, the account (the avatar), the finished visits (Riwayat), and for HR/GA the admin. No bottom menu. */
@@ -146,7 +147,8 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
 
   let screen;
   if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[page] ?? 0)); }}
-    onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} onCancel={() => cancel(open.id)} />;
+    onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} onCancel={() => cancel(open.id)}
+    canPhotos={open.owner === me || manager} photos={sync?.photos} />;
   else if (page === "beranda") screen = <HomeScreen me={me} profile={profile} today={today} mine={upcoming} everyone={everyoneUpcoming} onOpen={openVisit}
     onNew={() => setSheet({ kind: "baru", created: null })} onAccount={() => go("akun")} onHistory={() => go("riwayat")} />;
   else if (page === "riwayat") screen = <Detail title="Riwayat" onBack={() => go("beranda")}>
@@ -240,9 +242,10 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   </div>;
 }
 
-function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay, onCancel }: {
+function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay, onCancel, canPhotos, photos }: {
   visit: Visit; me: string; today: string; onBack(): void; onSent(visitId: string, guestId: string): void;
-  onSheet(kind: SheetKind, section?: SectionId): void; onAsk(ask: AskState): void; onSay(text: string): void; onCancel(): void;
+  onSheet(kind: SheetKind, section?: SectionId): void; onAsk(ask: AskState): void; onSay(text: string, problem?: boolean): void; onCancel(): void;
+  /** Its owner or HR/GA: the photo link and the photos (10 Dec 2026). */ canPhotos: boolean; photos?: PhotosApi;
 }) {
   const mineVisit = visit.owner === me, done = isDone(visit, today);
   // The extras can be long sentences: their value goes under the title, not beside it.
@@ -290,9 +293,11 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay, 
         <RowButton icon={<Send size={20} />} title="Kirim info hosting ke GA" value={visit.gaSent ? "Sudah dibuka di WhatsApp" : "Belum"} onClick={() => onSheet("ga")} />
       </Group>}
 
+      {canPhotos && <VisitPhotos visit={visit} api={photos} onSay={onSay} />}
+
       <Group label="Setelah kunjungan" icons note={done ? undefined : "Terbuka setelah hari kunjungan."}>
-        {(["Foto kunjungan", "Terima kasih dan survei", "Bagikan galeri ke tamu"] as const).map((title, index) => {
-          const icon = [<Camera key="c" size={20} />, <HandHeart key="h" size={20} />, <Share2 key="s" size={20} />][index];
+        {(["Terima kasih dan survei", "Bagikan galeri ke tamu"] as const).map((title, index) => {
+          const icon = [<HandHeart key="h" size={20} />, <Share2 key="s" size={20} />][index];
           return done && mineVisit ? <RowButton key={title} icon={icon} title={title} onClick={() => onSay("Prototipe: bagian ini dibuat setelah tampilan disetujui.")} />
             : <RowInfo key={title} icon={icon} title={title} value={done ? undefined : "Belum"} />;
         })}
