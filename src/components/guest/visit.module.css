@@ -19,11 +19,11 @@
 /* Over the cover photo the greeting leads (serif, large, a brass line under it) and the visit's name follows, small. */
 .visit[data-theme="tamu"] .cover { height: clamp(15rem, 40svh, 24rem); }
 /* The invitation rises over the foot of the photograph like a card laid on it. */
-.visit[data-theme="tamu"] .main[data-split] .body { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: var(--space-6); border-radius: 28px 28px 0 0; background: var(--color-background); }
-.visit[data-theme="tamu"] .coverText { gap: var(--space-3); }
+.visit[data-theme="tamu"] .main[data-split] .body { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: var(--space-6); border-radius: 32px 32px 0 0; background: var(--color-background); }
+/* The card overlaps the photo by 1.75rem, so the text sits above that edge with room to spare. */
+.visit[data-theme="tamu"] .coverText { gap: var(--space-2); bottom: calc(1.75rem + var(--space-5)); }
 .visit[data-theme="tamu"] .coverKicker { font-family: var(--font-heading); font-size: clamp(1.75rem, 8vw, 2.25rem); font-weight: 600; line-height: 1.08; letter-spacing: 0; text-transform: none; opacity: 1; text-wrap: balance; }
-.visit[data-theme="tamu"] .coverKicker::after { content: ""; display: block; width: 2.5rem; height: 2px; margin-top: var(--space-3); background: #d4b676; }
-.visit[data-theme="tamu"] .coverTitle { font-family: var(--font-body); font-size: var(--text-base); font-weight: 600; line-height: 1.3; letter-spacing: 0; opacity: .92; }
+.visit[data-theme="tamu"] .coverTitle { font-family: var(--font-body); font-size: var(--text-base); font-weight: 400; line-height: 1.3; letter-spacing: 0; opacity: .94; }
 .visit[data-theme="tamu"] .title { font-size: clamp(2.125rem, 10vw, 2.75rem); font-weight: 600; line-height: 1.04; letter-spacing: 0; text-wrap: balance; }
 .visit[data-theme="tamu"] .title::after { content: ""; display: block; width: 2.5rem; height: 2px; margin-top: var(--space-4); background: #b08d4f; }
 .visit[data-theme="tamu"] .eventName { margin-top: calc(-1 * var(--space-2)); color: var(--color-caption); font-size: var(--text-base); font-weight: 600; }
