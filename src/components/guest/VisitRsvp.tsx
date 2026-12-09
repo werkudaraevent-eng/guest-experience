@@ -207,7 +207,7 @@ export function VisitRsvpDone({ event, rsvp, personal, editable, now, v, onEdit,
     ...(rsvp.dietary ?? (rsvp.has_allergy ? ["allergy" as const] : [])).map(item => item === "allergy" ? `${t("need.allergy")}: ${rsvp.allergy_details}` : item === "other" ? rsvp.dietary_other ?? t("need.other") : t("need.vegetarian")),
     ...(rsvp.access ?? []).map(item => item === "wheelchair" ? t("need.wheelchair") : item === "other" ? rsvp.access_other ?? t("need.other") : item === "companion" ? t("need.companion") : t("need.interpreter")),
   ];
-  return <div className={styles.done} data-rsvp-done>
+  return <div className={styles.done} data-rsvp-done data-answer={yes ? "yes" : "no"}>
     <span className={styles.doneMark} aria-hidden="true"><Check size={26} /></span>
     <div>
       <h2 className={styles.pageTitle}>{v(yes ? "done.title" : "done.no.title", { name: rsvp.name })}</h2>

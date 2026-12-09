@@ -26,9 +26,13 @@
 /* The invitation rises over the foot of the photograph like a card laid on it. */
 .visit[data-theme="tamu"] .main[data-split] :is(.body, .page) { position: relative; z-index: 1; margin-top: -1.75rem; padding-top: var(--space-6); border-radius: 32px 32px 0 0; background: var(--color-background); }
 /* The card overlaps the photo by 1.75rem, so the text sits above that edge with room to spare. */
-.visit[data-theme="tamu"] .coverText { gap: var(--space-2); bottom: calc(1.75rem + var(--space-5)); }
+.visit[data-theme="tamu"] .coverText { gap: var(--space-2); bottom: calc(1.75rem + var(--space-5)); text-shadow: 0 1px 2px rgb(0 0 0 / .5), 0 2px 20px rgb(0 0 0 / .6); }
+/* The office photograph is busy behind the words, so the navy shade starts earlier and is deeper where the greeting sits. */
+.visit[data-theme="tamu"] .cover::after { background: linear-gradient(to bottom, rgb(11 30 63 / .45), rgb(11 30 63 / 0) 24%, rgb(11 30 63 / .3) 42%, rgb(11 30 63 / .8) 68%, rgb(11 30 63 / .94)); }
 .visit[data-theme="tamu"] .coverKicker { font-family: var(--font-heading); font-size: clamp(1.75rem, 8vw, 2.25rem); font-weight: 600; line-height: 1.08; letter-spacing: 0; text-transform: none; opacity: 1; text-wrap: balance; }
-.visit[data-theme="tamu"] .coverTitle { font-family: var(--font-body); font-size: var(--text-base); font-weight: 400; line-height: 1.3; letter-spacing: 0; opacity: .94; }
+/* The form and answer screens carry no words on the photograph, so only a light shade is needed for the logo. */
+.visit[data-theme="tamu"] .main[data-split="konfirmasi"] .cover::after { background: linear-gradient(to bottom, rgb(11 30 63 / .4), rgb(11 30 63 / 0) 30%, rgb(11 30 63 / 0) 75%, rgb(11 30 63 / .2)); }
+.visit[data-theme="tamu"] .coverTitle { font-family: var(--font-body); font-size: var(--text-base); font-weight: 500; line-height: 1.3; letter-spacing: 0; opacity: 1; }
 .visit[data-theme="tamu"] .title { font-size: clamp(2.125rem, 10vw, 2.75rem); font-weight: 600; line-height: 1.04; letter-spacing: 0; text-wrap: balance; }
 .visit[data-theme="tamu"] .title::after { content: ""; display: block; width: 2.5rem; height: 2px; margin-top: var(--space-4); background: #b08d4f; }
 .visit[data-theme="tamu"] .eventName { margin-top: calc(-1 * var(--space-2)); color: var(--color-caption); font-size: var(--text-base); font-weight: 600; }
@@ -206,6 +210,8 @@
 .visit[data-theme="tamu"] .page[data-done] .summary svg { color: #8a6a2f; }
 .visit[data-theme="tamu"] .page[data-done] .formActions { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 .visit[data-theme="tamu"] .page[data-done] .formActions > * { height: 48px; min-height: 48px; margin: 0; padding: 0 10px; font-size: .875rem; white-space: nowrap; }
+/* A guest who cannot come has one thing left to do, so changing the answer is a real button there. */
+.visit[data-theme="tamu"] .page[data-done] .done[data-answer="no"] > .linkButton { justify-self: stretch; justify-content: center; border: 1px solid var(--color-primary); border-radius: var(--button-radius); color: var(--color-primary); }
 .visit[data-theme="tamu"] .page[data-done] .done > .linkButton { order: 5; justify-self: center; min-height: 44px; color: var(--color-caption); font-weight: 600; }
 /*
  * Wide screens: the compact visit becomes two halves, the office photograph filling the left and the
