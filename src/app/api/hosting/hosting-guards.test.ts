@@ -20,10 +20,6 @@ vi.mock("@/lib/server/hosting/visits", () => ({
   visitForBeo: async (...args: unknown[]) => { state.calls.push(["beo", ...args]); return (await import("@/lib/hosting/visit")).sampleVisits()[0]; },
   saveOptions: async (...args: unknown[]) => { state.calls.push(["settings", ...args]); return { gaGroup: "", relations: [], venues: [] }; },
 }));
-vi.mock("@/lib/server/hosting/invitation", () => ({
-  readInvitation: async (...args: unknown[]) => { state.calls.push(["read-invitation", ...args]); return { guest: "Andi", title: "Kunjungan A" }; },
-  answerInvitation: async (...args: unknown[]) => { state.calls.push(["answer-invitation", ...args]); return { guest: "Andi", title: "Kunjungan A" }; },
-}));
 vi.mock("@/lib/server/http", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/server/http")>()), enforceRateLimit: async () => {} }));
 
 const SITE = "https://journey.test";
@@ -81,22 +77,6 @@ it("takes the settings from HR/GA only, by the server's own rule", async () => {
   expect((await PUT(send("/api/hosting/settings", "PUT", { ...body, gaGroup: "https://evil.example" }))).status).toBe(422);
   expect((await PUT(send("/api/hosting/settings", "PUT", body))).status).toBe(200);
   expect(state.calls[0][1]).toMatchObject({ manager: false }); // saveOptions itself refuses a non-manager
-});
-
-it("lets a guest read and answer by token alone, but only with a real token and from this site", async () => {
-  const { GET, POST } = await import("./tamu/[token]/route");
-  const TOKEN = "a".repeat(32);
-  const call = (token: string, body?: unknown, origin?: string) => body === undefined
-    ? GET(send(`/api/hosting/tamu/${token}`, "GET"), { params: Promise.resolve({ token }) })
-    : POST(send(`/api/hosting/tamu/${token}`, "POST", body, origin), { params: Promise.resolve({ token }) });
-  state.member = null; // no session at all: the token is the key
-  expect((await call(TOKEN)).status).toBe(200);
-  expect((await call("kunjungan-a")).status).toBe(422);
-  expect((await call(TOKEN, { kind: "open" }, "https://evil.test")).status).toBe(403);
-  expect((await call(TOKEN, { kind: "rsvp", answer: "mungkin" })).status).toBe(422);
-  expect((await call(TOKEN, { kind: "state", state: "hadir" })).status).toBe(422); // a guest can never mark themselves arrived
-  expect((await call(TOKEN, { kind: "rsvp", answer: "ya" })).status).toBe(200);
-  expect(state.calls.at(-1)).toEqual(["answer-invitation", TOKEN, { kind: "rsvp", answer: "ya" }]);
 });
 
 it("serves a visit's BEO as a PDF to someone signed in, for that visit and as the session's person", async () => {

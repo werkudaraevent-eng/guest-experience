@@ -15,7 +15,7 @@ import { hostingError } from "./store";
  */
 
 const VISIT_COLUMNS = "id,owner_id,owner_name,title,visit_date,start_time,end_time,place,pic,mode,minisite,purpose,meal,meal_note,companions,first_visit,company,details,tv,ga_sent,status";
-const GUEST_COLUMNS = "id,visit_id,sort_order,name,phone,contact,people,position,state,food,token,rsvp";
+const GUEST_COLUMNS = "id,visit_id,sort_order,name,phone,contact,people,position,state,food,token,rsvp,reply";
 const db = () => createPrivilegedClient();
 
 async function assemble(rows: VisitRow[], viewer: Viewer): Promise<Visit[]> {

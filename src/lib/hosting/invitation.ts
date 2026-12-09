@@ -1,10 +1,17 @@
-import type { FoodAnswer, Minisite, Rsvp } from "./visit";
+import type { AccessNeed, Dietary } from "@/lib/types";
+import type { Minisite } from "./visit";
 
-/** Everything a guest's own page may show: the visit's public face and this guest's own answers (never the other guests, a phone number or notes). */
+/**
+ * What a guest's own page (/k/<token>) is made from (8 Dec 2026): the visit's public face and this
+ * guest's own answer. Never the other guests, a phone number, the owner's notes or the history.
+ */
+export type HostingAnswer = {
+  attendance: "yes" | "no"; organization: string; partySize: number; companions: string[];
+  dietary: Dietary[]; allergy: string; other: string; access: AccessNeed[]; accessOther: string; at: string;
+};
 export type Invitation = {
-  guest: string; people?: number; mode: "orang" | "perusahaan";
-  title: string; date: string; time: string; endTime: string; place: string; host: string;
-  /** Only the full invitation (`lengkap`) asks for food; the others are shown the programme without a form. */
+  token: string; guestId: string; guest: string; people?: number; mode: "orang" | "perusahaan";
+  title: string; date: string; time: string; endTime: string; place: string; host: string; company: string;
   minisite: Minisite;
-  rsvp?: Rsvp; food?: FoodAnswer;
+  answer: HostingAnswer | null;
 };

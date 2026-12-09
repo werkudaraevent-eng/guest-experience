@@ -11,8 +11,10 @@
 --      62... form, how a returning guest is recognised across visits. food = the answer on the full
 --      invitation (needs, allergy, other). Phone numbers are read only by the owner and HR/GA
 --      (decided 8 Dec 2026), enforced on the server (src/lib/server/hosting). token = the guest's own
---      address (/k/<token>, 32 hex, unguessable): it opens only that guest's invitation, where they
---      answer (rsvp ya/tidak, food) and where "Dibuka" comes from.
+--      address (/k/<token>, 32 hex, unguessable): it opens only that guest's invitation, the same
+--      visit page as an event's (Welcome), where they answer (rsvp ya/tidak, food) and where "Dibuka"
+--      comes from. reply = the rest of what they sent with the answer (their company, how many come,
+--      the names, access needs), as one object, read only by the owner and HR/GA.
 --   3. hosting_log: what happened to a visit (made, sent, GA told, arrived, edits), newest first in Admin.
 --   4. hosting_settings: one row, the GA WhatsApp group link and the short-answer lists GA/HR keep.
 --   5. hosting_create_visit: the visit, its guests and its first log line in one transaction.
@@ -69,6 +71,7 @@ create table if not exists public.hosting_guests (
   token text not null unique default replace(gen_random_uuid()::text, '-', '') check (token ~ '^[0-9a-f]{32}$'),
   rsvp text not null default '' check (rsvp in ('', 'ya', 'tidak')),
   rsvp_at timestamptz,
+  reply jsonb check (reply is null or jsonb_typeof(reply) = 'object'),
   sent_at timestamptz,
   opened_at timestamptz,
   arrived_at timestamptz,

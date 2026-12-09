@@ -106,7 +106,7 @@ const afterSections = new Set<SectionKey>(["feedback", "contact", "contacts"]);
  * already the right part of the journey; components rendered without it show the invitation.
  */
 export type ExperienceProps = {
-  event: EventRecord; preview?: boolean; invitation?: { name: string; token: string; short_token?: string | null; rsvp: RsvpRecord | null; party_size_max?: number }; phase?: EventPhase;
+  event: EventRecord; preview?: boolean; invitation?: { name: string; token: string; short_token?: string | null; rsvp: RsvpRecord | null; party_size_max?: number; /** The guest's organisation when the host already knows it: the confirmation does not ask again. */ organization?: string }; phase?: EventPhase;
   /** False until migration 202610200004: the RSVP then asks only about allergies, as before. */
   rsvpNeeds?: boolean;
   /** People one general-link confirmation may cover; 1 until migration 202610270002. */
@@ -115,6 +115,8 @@ export type ExperienceProps = {
   photoCount?: number;
   /** False inside the editor's phone frame, where the "this is a preview" banner would only take space. */
   previewNotice?: boolean;
+  /** One screen for a short visit (Hosting): the address, map link and calendar sit on Home, with no tiles. `calendarPath` is the guest's own .ics address. */
+  compact?: { calendarPath: string };
 };
 
 /** Holds the guest's language; everything below reads its words and the event's texts in it. */

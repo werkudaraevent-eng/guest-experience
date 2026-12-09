@@ -21,7 +21,7 @@ import styles from "./visit.module.css";
  */
 
 type Need = "vegetarian" | "allergy" | "wheelchair" | "other";
-type Invitation = { name: string; token: string; short_token?: string | null; rsvp: RsvpRecord | null; party_size_max?: number };
+type Invitation = { name: string; token: string; short_token?: string | null; rsvp: RsvpRecord | null; party_size_max?: number; organization?: string };
 type Words = (key: VisitKey, vars?: Record<string, string | number>) => string;
 
 const needsOf = (rsvp: RsvpRecord | null): Need[] => [
@@ -41,10 +41,12 @@ export function VisitRsvpForm({ event, invitation, saved, disabled, needs, party
   const { pending, send } = useSender();
   const start = saved ?? invitation?.rsvp ?? null;
   const [name, setName] = useState(start?.name ?? invitation?.name ?? "");
-  const [organization, setOrganization] = useState(start?.organization ?? "");
+  // When the host already knows the guest's organisation the form does not ask for it, nor for a phone number (the host has it).
+  const known = invitation?.organization !== undefined;
+  const [organization, setOrganization] = useState(start?.organization ?? invitation?.organization ?? "");
   const [phone, setPhone] = useState(start?.phone ?? "");
   // A personal guest who confirmed before sees their name as a card; "Ubah" opens the fields.
-  const [editingWho, setEditingWho] = useState(!(invitation && start?.name && start.organization));
+  const [editingWho, setEditingWho] = useState(!(invitation && start?.name && start.organization) && !known);
   const maxOthers = needs ? Math.max(0, Math.min(9, partyMax - 1)) : 0;
   const [others, setOthers] = useState(Math.min(maxOthers, Math.max(0, (start?.attendance === "yes" ? start.party_size ?? 1 : 1) - 1)));
   const [partyOpen, setPartyOpen] = useState(others > 0);
@@ -73,7 +75,7 @@ export function VisitRsvpForm({ event, invitation, saved, disabled, needs, party
     if (disabled || pending) return;
     const found: FieldErrors = {};
     if (name.trim().length < 2) found.name = t("form.error.name");
-    if (!organization.trim()) found.organization = t("form.error.organization");
+    if (!organization.trim() && !known) found.organization = t("form.error.organization");
     if (phone.trim() && !/^[+\d\s().-]{6,30}$/.test(phone.trim())) found.phone = t("form.error.fields");
     if (attendance === "yes") {
       if (chosen.includes("allergy") && !allergy.trim()) found.allergy_details = t("form.error.allergy");
@@ -85,7 +87,7 @@ export function VisitRsvpForm({ event, invitation, saved, disabled, needs, party
     const attending = attendance === "yes";
     const dietary = chosen.filter((item): item is Dietary => item !== "wheelchair");
     const parsed = rsvpSchema.safeParse({
-      name, organization, attendance, phone, email: start?.email ?? "",
+      name, organization: organization.trim() || "-", attendance, phone, email: start?.email ?? "",
       has_allergy: attending && chosen.includes("allergy"), allergy_details: allergy,
       ...(needs ? {
         party_size: attending ? party : 1, companion_names: attending && partyOpen ? companionList() : [],
@@ -129,15 +131,15 @@ export function VisitRsvpForm({ event, invitation, saved, disabled, needs, party
       <Field name="visit-rsvp-name" label={t("field.name")} error={errors.name}>
         <input {...describe("name")} className="input" autoComplete="name" maxLength={150} placeholder={v("confirm.name.example")} value={name} onChange={e => { clear(); setName(e.target.value); }} />
       </Field>
-      <Field name="visit-rsvp-organization" label={v("confirm.org")} error={errors.organization}>
+      {!known && <Field name="visit-rsvp-organization" label={v("confirm.org")} error={errors.organization}>
         <input {...describe("organization")} className="input" autoComplete="organization" maxLength={200} placeholder={v("confirm.org.example")} value={organization} onChange={e => { clear(); setOrganization(e.target.value); }} />
-      </Field>
-      <Field name="visit-rsvp-phone" label={label(v("confirm.phone"), true)} error={errors.phone} hint={v("confirm.phone.hint")}>
+      </Field>}
+      {!known && <Field name="visit-rsvp-phone" label={label(v("confirm.phone"), true)} error={errors.phone} hint={v("confirm.phone.hint")}>
         <input {...describe("phone", true)} className="input" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="08xx xxxx xxxx" value={phone} onChange={e => { clear(); setPhone(e.target.value); }} />
-      </Field>
+      </Field>}
     </div> : <div className={styles.who}>
       <span className={styles.whoInitials} aria-hidden="true">{initials(name) || <UserRound size={18} />}</span>
-      <div className={styles.whoText}><strong>{name}</strong><span>{organization}</span></div>
+      <div className={styles.whoText}><strong>{name}</strong>{organization && organization !== "-" && organization !== name && <span>{organization}</span>}</div>
       <button type="button" className={styles.linkButton} onClick={() => setEditingWho(true)}>{v("confirm.change")}<span className="sr-only"> {t("field.name")}</span></button>
     </div>}
 
@@ -194,8 +196,10 @@ export function VisitRsvpForm({ event, invitation, saved, disabled, needs, party
 }
 
 /** After sending (screen 4): what was confirmed, and what to do next. */
-export function VisitRsvpDone({ event, rsvp, personal, editable, now, v, onEdit, hasRoute }: {
+export function VisitRsvpDone({ event, rsvp, personal, editable, now, v, onEdit, hasRoute, calendarPath, mapsHref }: {
   event: EventRecord; rsvp: RsvpRecord; personal: boolean; editable: boolean; now: number | null; v: Words; onEdit: () => void; hasRoute: boolean;
+  /** A compact one-screen visit: its own calendar file, and the map link in place of the "Cara datang" screen. */
+  calendarPath?: string; mapsHref?: string;
 }) {
   const { t, date } = useWording();
   const yes = rsvp.attendance === "yes";
@@ -216,7 +220,8 @@ export function VisitRsvpDone({ event, rsvp, personal, editable, now, v, onEdit,
     </ul>}
     {editable && <button type="button" className={styles.linkButton} onClick={onEdit}><Pencil size={15} aria-hidden="true" /> {v(personal ? "done.edit" : "done.other")}</button>}
     {yes && <div className={styles.formActions}>
-      <CalendarButton event={event} now={now} />
+      <CalendarButton event={event} now={now} path={calendarPath} />
+      {mapsHref && <ButtonLink variant="secondary" href={mapsHref} target="_blank" rel="noopener noreferrer"><MapPin size={17} aria-hidden="true" /> {v("route.maps")}<span className="sr-only">{t("common.newTab")}</span></ButtonLink>}
       {hasRoute && <ButtonLink variant="secondary" href="#cara-datang" data-visit-nav><MapPin size={17} aria-hidden="true" /> {v("home.route")}</ButtonLink>}
     </div>}
   </div>;

@@ -23,11 +23,13 @@ export type FoodAnswer = { needs: Dietary[]; allergy?: string; other?: string };
 /** What a guest answered on the invitation: they can come, or they cannot (empty: not yet). */
 export type Rsvp = "ya" | "tidak";
 export const RSVP_WORD: Record<Rsvp, string> = { ya: "Bisa hadir", tidak: "Tidak bisa hadir" };
+/** A guest's answer in a few words: "Bisa hadir", "Bisa hadir, 3 orang", "Tidak bisa hadir"; empty before they answered. */
+export const rsvpLine = (guest: { rsvp?: Rsvp; party?: number }): string => guest.rsvp ? `${RSVP_WORD[guest.rsvp]}${guest.rsvp === "ya" && guest.party && guest.party > 1 ? `, ${guest.party} orang` : ""}` : "";
 /**
  * `token` is the guest's own address (the real app only; the prototype has none): their invitation
- * page is /k/<token>. `rsvp` is their answer to "can you come".
+ * page is /k/<token>. `rsvp` is their answer to "can you come", `party` how many come when it is more than one.
  */
-export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number; position?: string; food?: FoodAnswer; token?: string; rsvp?: Rsvp };
+export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number; position?: string; food?: FoodAnswer; token?: string; rsvp?: Rsvp; party?: number };
 export type Visit = {
   id: string; title: string; date: string; time: string; place: string; pic: string; owner: string;
   mode: GuestMode; guests: Guest[]; purpose: string; meal: Meal;

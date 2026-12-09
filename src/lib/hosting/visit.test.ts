@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beoDocumentOf, beoFileName, beoText } from "./beo";
-import { gaMessage, gaTarget, hostingLink, isGaGroup, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, tvOf, tvTimes, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
+import { rsvpLine, gaMessage, gaTarget, hostingLink, isGaGroup, parsePeople, draftMissing, guestCounts, stateCounts, inviteMessage, isDone, nextToSend, sampleVisits, sayDay, sayTime, tvOf, tvTimes, visitFromDraft, visitStatus, waLink, waNumber, type Draft } from "./visit";
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({ title: "Kunjungan A", date: "2026-12-10", time: "10:00", endTime: "", place: "", pic: "", mode: "orang", minisite: "panduan", guests: [{ name: "Andi", phone: "0812 0000 0001" }], ...patch });
 
@@ -35,6 +35,12 @@ describe("message", () => {
     expect(text).toContain("Kantor Werkudara");
     expect(text).toContain("journey.example/u/v1-g1");
     expect(waLink(visit, visit.guests[0])).toMatch(/^https:\/\/wa\.me\/6281200000001\?text=/);
+  });
+  it("says a guest's answer in a few words", () => {
+    expect(rsvpLine({})).toBe("");
+    expect(rsvpLine({ rsvp: "ya" })).toBe("Bisa hadir");
+    expect(rsvpLine({ rsvp: "ya", party: 3 })).toBe("Bisa hadir, 3 orang");
+    expect(rsvpLine({ rsvp: "tidak", party: 3 })).toBe("Tidak bisa hadir");
   });
   it("points a real guest to their own page by token, on this site", () => {
     const visit = sampleVisits()[0];

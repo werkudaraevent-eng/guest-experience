@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, CalendarDays, ChevronRight, CircleCheck, Clock3, Home, Info, ListOrdered, MapPin, MessageCircle, Phone, Route, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronRight, CircleCheck, Clock3, Home, Info, ListOrdered, MapPin, MessageCircle, Navigation, Phone, Route, Users } from "lucide-react";
 import { ButtonLink, Notice } from "@/components/ui";
 import { getFraming } from "@/lib/hero-framing";
 import { themeStyle } from "@/lib/themes";
@@ -59,7 +59,7 @@ export function VisitExperience({ event: source, ...props }: ExperienceProps) {
   </WordingProvider>;
 }
 
-function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "before", rsvpNeeds = true, openPartyMax = 1, photoCount = 0, previewNotice = true, fallback, onLang }: ExperienceProps & { fallback: boolean; onLang?: (lang: Lang) => void }) {
+function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "before", rsvpNeeds = true, openPartyMax = 1, photoCount = 0, previewNotice = true, compact, fallback, onLang }: ExperienceProps & { fallback: boolean; onLang?: (lang: Lang) => void }) {
   const { lang, t, dateTime } = useWording();
   const v = (key: VisitKey, vars?: Record<string, string | number>) => visitText(lang, key, vars);
   useGuestPage(event, preview, invitation);
@@ -176,7 +176,7 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
   };
   const confirmScreen = () => {
     const notice = blocked();
-    if (saved && !editing) return <VisitRsvpDone event={event} rsvp={saved} personal={!!invitation} editable={!notice} now={now} v={v} hasRoute={has("location")}
+    if (saved && !editing) return <VisitRsvpDone event={event} rsvp={saved} personal={!!invitation} editable={!notice} now={now} v={v} hasRoute={has("location")} calendarPath={compact?.calendarPath} mapsHref={compact ? event.location_url || undefined : undefined}
       onEdit={() => { if (invitation) setEditing(true); else { setSaved(null); setFormKey(n => n + 1); } heading.current?.focus(); }} />;
     if (notice) return notice;
     return <VisitRsvpForm key={formKey} event={event} invitation={invitation} saved={invitation ? saved : null} disabled={preview || !rsvpOpen} needs={rsvpNeeds} partyMax={partyMax} v={v} onSaved={onSaved} />;
@@ -188,7 +188,8 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
     { screen: "jadwal", icon: ListOrdered, title: v("tile.agenda"), sub: v("tile.agenda.sub") },
     { screen: "tim", icon: Users, title: v("tile.team"), sub: v("tile.team.sub") },
   ];
-  const shownTiles = tiles.filter(tile => available(tile.screen));
+  // A compact visit is one screen: nothing to explore, so no tiles.
+  const shownTiles = compact ? [] : tiles.filter(tile => available(tile.screen));
   const zone = timezoneInfo[zoneOf(event.timezone)];
 
   // With a cover photo, the photo carries the greeting (small) and the visit's name (large): the guest
@@ -211,6 +212,10 @@ function VisitBody({ event, preview = false, invitation, phase: journeyPhase = "
         </>}
         <p className={`${styles.lead} ${guest.multiline}`} data-preview-field="subtitle">{event.subtitle || v("home.lead")}</p>
         <Facts event={event} />
+        {compact && <div className={styles.factActions}>
+          {event.location_url && <a className={styles.factLink} href={event.location_url} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true" /> {v("route.maps")}<span className="sr-only">{t("common.newTab")}</span></a>}
+          <CalendarButton event={event} now={now} path={compact.calendarPath} />
+        </div>}
       </>}
       {/* While the guest still has to confirm, the button stays at the foot of the first screen until it is reached. */}
       <section id="rsvp" className={styles.confirm} aria-label={t("section.rsvp.title")} data-cta={rsvpVisible && !answer && !blocked() ? "" : undefined}>{confirmation()}</section>

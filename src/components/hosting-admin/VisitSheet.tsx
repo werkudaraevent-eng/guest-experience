@@ -9,7 +9,7 @@ import { BEO_HINT, BEO_WORD, beoFileName, beoText } from "@/lib/hosting/beo";
 import { guestKey } from "@/lib/hosting/directory";
 import { copyText, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
-import { GUEST_WORD, MEAL_WORD, RSVP_WORD, foodAnswers, foodLine, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
+import { GUEST_WORD, MEAL_WORD, rsvpLine, foodAnswers, foodLine, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
 import { TvPair } from "@/components/hosting/TvSlides";
 import css from "./hosting-admin.module.css";
 import { hostingAdminHref } from "./sections";
@@ -81,7 +81,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay }: { visit: V
             <td><a href={hostingAdminHref("tamu", `&tamu=${encodeURIComponent(guestKey(visit.mode, guest.phone, guest.name))}`)}><strong>{guest.name}</strong></a>{guest.people ? <span className={css.muted}> · {guest.people} orang</span> : null}</td>
             <td data-empty={(visit.mode === "perusahaan" ? guest.contact : guest.position) ? undefined : ""}>{(visit.mode === "perusahaan" ? guest.contact : guest.position) || "-"}</td>
             <td className={css.num}>{guest.phone}</td>
-            <td data-empty={guest.rsvp ? undefined : ""}>{guest.rsvp ? RSVP_WORD[guest.rsvp] : "Belum menjawab"}</td>
+            <td data-empty={guest.rsvp ? undefined : ""}>{rsvpLine(guest) || "Belum menjawab"}</td>
             <td data-empty={guest.food && foodLine(guest.food) ? undefined : ""}>{guest.food ? foodLine(guest.food) || "Tanpa kebutuhan khusus" : foods.asked ? "Belum menjawab" : "-"}</td>
             <td><Pill tone={GUEST_TONE[guest.state]}>{GUEST_WORD[guest.state]}</Pill></td>
           </tr>)}</tbody>

@@ -6,14 +6,15 @@
  * makes for an event.
  */
 import type { BeoDocument, BeoTable } from "@/lib/beo-document";
-import { MEAL_WORD, RSVP_WORD, GUEST_WORD, foodAnswers, foodLine, formDate, sayTimes, type Visit } from "./visit";
+import { MEAL_WORD, GUEST_WORD, rsvpLine, foodAnswers, foodLine, formDate, sayTimes, type Visit } from "./visit";
 
 export const BEO_WORD = "BEO";
 export const BEO_HINT = "Satu BEO yang lengkap: kunjungan, tamu, latar, makanan, ruang, dan perlengkapan.";
 
 const dash = (value: string | number | undefined) => String(value ?? "").trim() || "-";
 const field = (label: string, value: string | number | undefined) => `${label.padEnd(24)}: ${dash(value)}`;
-const headcount = (visit: Visit) => visit.guests.reduce((sum, guest) => sum + (visit.mode === "perusahaan" ? guest.people ?? 1 : 1), 0);
+// A confirmed party counts as the guest said; before that, the company's number, or one person.
+const headcount = (visit: Visit) => visit.guests.reduce((sum, guest) => sum + (guest.party ?? (visit.mode === "perusahaan" ? guest.people ?? 1 : 1)), 0);
 const food = (visit: Visit) => [visit.meal === "tidak" ? "" : MEAL_WORD[visit.meal], visit.mealNote].filter(Boolean).join(", ");
 
 export function beoText(visit: Visit): string {
@@ -68,8 +69,8 @@ export function beoDocumentOf(visit: Visit, generated: string): BeoDocument {
     {
       title: visit.mode === "perusahaan" ? "Perusahaan" : "Tamu", columns: visit.mode === "perusahaan" ? ["Perusahaan", "Kontak", "Orang", "Konfirmasi"] : ["Nama", "Jabatan", "Nomor WhatsApp", "Konfirmasi"],
       rows: visit.guests.map(guest => visit.mode === "perusahaan"
-        ? [guest.name, `${dash(guest.contact)} ${guest.phone}`.trim(), dash(guest.people), guest.rsvp ? RSVP_WORD[guest.rsvp] : GUEST_WORD[guest.state]]
-        : [guest.name, dash(guest.position), guest.phone, guest.rsvp ? RSVP_WORD[guest.rsvp] : GUEST_WORD[guest.state]]),
+        ? [guest.name, `${dash(guest.contact)} ${guest.phone}`.trim(), dash(guest.people), rsvpLine(guest) || GUEST_WORD[guest.state]]
+        : [guest.name, dash(guest.position), guest.phone, rsvpLine(guest) || GUEST_WORD[guest.state]]),
       empty: "Belum ada tamu.",
     },
     { title: "Latar kunjungan", columns: ["Hal", "Isi"], empty: "", rows: pairs([

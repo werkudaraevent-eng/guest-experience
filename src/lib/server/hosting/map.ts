@@ -12,7 +12,7 @@ export type VisitRow = {
   details: Partial<Details> | null; tv: Partial<TvSetting> | null; ga_sent: boolean; status: "aktif" | "batal";
 };
 export type GuestRow = {
-  id: string; visit_id: string; sort_order: number; name: string; phone: string; contact: string; people: number | null; position: string; state: GuestState; food: FoodAnswer | null; token: string; rsvp: "" | Rsvp;
+  id: string; visit_id: string; sort_order: number; name: string; phone: string; contact: string; people: number | null; position: string; state: GuestState; food: FoodAnswer | null; token: string; rsvp: "" | Rsvp; reply: { partySize?: number } | null;
 };
 export type LogRow = { visit_id: string; at: string; text: string };
 
@@ -34,7 +34,7 @@ export function toVisit(row: VisitRow, guests: GuestRow[], log: LogRow[]): Visit
     guests: [...guests].sort((a, b) => a.sort_order - b.sort_order).map((guest): Guest => ({
       id: guest.id, name: guest.name, phone: guest.phone, state: guest.state,
       ...(guest.contact ? { contact: guest.contact } : {}), ...(guest.people ? { people: guest.people } : {}), ...(guest.position ? { position: guest.position } : {}), ...(guest.food ? { food: guest.food } : {}),
-      token: guest.token, ...(guest.rsvp ? { rsvp: guest.rsvp } : {}),
+      token: guest.token, ...(guest.rsvp ? { rsvp: guest.rsvp } : {}), ...(guest.rsvp === "ya" && guest.reply?.partySize && guest.reply.partySize > 1 ? { party: guest.reply.partySize } : {}),
     })),
     log: [...log].sort((a, b) => a.at.localeCompare(b.at)).map((entry): LogEntry => ({ at: wib(entry.at), text: entry.text })),
   };
