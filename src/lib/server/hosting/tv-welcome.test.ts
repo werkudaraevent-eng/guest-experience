@@ -13,7 +13,8 @@ describe("a visit on the lobby TV", () => {
     const visit = base();
     expect(hostingWelcomes([visit], at("09:29"))).toEqual([]);
     const [welcome] = hostingWelcomes([visit], at("09:30"));
-    expect(welcome).toMatchObject({ id: `hosting-${visit.id}`, greeting: "Selamat datang di Werkudara", hours: "10.00 - 12.00 WIB", place: "Kantor Werkudara", note: "PT Maju Bersama" });
+    // The name, then the company under it; no hours and no place (10 Dec 2026).
+    expect(welcome).toMatchObject({ id: `hosting-${visit.id}`, greeting: "Selamat datang di Werkudara", hours: "", place: "", note: "PT Maju Bersama" });
     expect(hostingWelcomes([visit], at("12:00"))).toHaveLength(1);
   });
   it("is thanked for the hour after its end, with the words typed for it", () => {
@@ -35,7 +36,7 @@ describe("a visit on the lobby TV", () => {
   });
   it("runs two hours when no end time is given, and only on its own day (WIB)", () => {
     const visit = { ...base(), endTime: "" };
-    expect(hostingWelcomes([visit], at("12:00"))[0].hours).toBe("10.00 WIB");
+    expect(hostingWelcomes([visit], at("12:00"))[0].id).toBe(`hosting-${visit.id}`);
     expect(hostingWelcomes([visit], at("12:01"))[0].id).toMatch(/terima-kasih$/);
     expect(hostingWelcomes([visit], at("10:30", "2026-12-11"))).toEqual([]);
     // 02:00 UTC on the 10th is 09:00 WIB: still before the window, not a day earlier or later.
@@ -54,7 +55,9 @@ describe("a visit on the lobby TV", () => {
     const photos = [{ src: "/a.jpg", x: 40, y: 30 }, { src: "/b.jpg", x: 60, y: 50 }];
     const visit = { ...base(), tv: { theme: "casual" as const, layout: "kolase2" as const, photos } };
     expect(hostingWelcomes([visit], at("10:00"))[0]).toMatchObject({ card: { theme: "casual", layout: "kolase2", photos } });
-    expect(hostingWelcomes([visit], at("12:30"))[0]).toMatchObject({ thanks: true, card: { theme: "casual", layout: "kolase2", photos } });
+    // The thanks on a signage card keeps the company line apart from its message.
+    expect(hostingWelcomes([visit], at("12:30"))[0]).toMatchObject({ thanks: true, company: "PT Maju Bersama", card: { theme: "casual", layout: "kolase2", photos } });
+    expect("company" in hostingWelcomes([base()], at("12:30"))[0]).toBe(false);
     expect("card" in hostingWelcomes([base()], at("10:00"))[0]).toBe(false);
   });
   it("lists the earliest visit first", () => {

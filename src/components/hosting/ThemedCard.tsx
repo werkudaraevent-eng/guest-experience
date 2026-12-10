@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { BIRTHDAY_SLOTS, BIRTHDAY_TEXT, birthdayLayout, birthdayNameScale, birthdayWishScale, CARD_SLOTS, cardText, messageScale, titleScale, type BirthdayLayout, type CardCopy, type CardLayout, type CardTheme, type Slot, type TvPhoto } from "@/lib/hosting/card";
+import { BIRTHDAY_SLOTS, BIRTHDAY_TEXT, birthdayLayout, birthdayNameScale, birthdayWishScale, CARD_SLOTS, cardText, companyScale, messageScale, titleScale, type BirthdayLayout, type CardCopy, type CardLayout, type CardTheme, type Slot, type TvPhoto } from "@/lib/hosting/card";
 import "@fontsource/crimson-pro/latin-400.css";
 import "@fontsource/crimson-pro/latin-400-italic.css";
 import "@fontsource/crimson-pro/latin-700.css";
@@ -30,14 +30,15 @@ function Silhouette() {
 /**
  * A welcome or thank-you card in one of the signage themes: the art under the photos, the photos in
  * their slots (cropped to fill, around the point that stays in view), the frame and flowers over
- * them, then the words. It fills its parent, which must be 16:9.
+ * them, then the words: the name (largest), the company, the message, then the small subtitle and
+ * (on the thanks) the date. It fills its parent, which must be 16:9.
  */
 export function ThemedCard({ theme, layout, copy, photos = [], label }: { theme: CardTheme; layout: CardLayout; copy: CardCopy; photos?: TvPhoto[]; label?: string }) {
   const text = cardText(theme, layout);
   const slots = CARD_SLOTS[theme][layout];
   const art = `/tv/kartu/${theme}-${layout}`;
   const logo = theme === "corporate" && text.ink === "light" ? "/tv/kartu/pegasus-putih.svg" : "/tv/kartu/pegasus-biru.svg";
-  const sizes = { "--ts": titleScale(copy.title), "--ms": messageScale(copy.message) } as CSSProperties;
+  const sizes = { "--ts": titleScale(copy.title), "--cs": companyScale(copy.company), "--ms": messageScale(copy.message) } as CSSProperties;
   const merged = theme === "casual" && layout === "tengah";
   return <section className={css.card} data-theme={theme} data-layout={layout} data-ink={text.ink} aria-label={label ?? copy.title}>
     <div className={css.canvas}>
@@ -58,10 +59,11 @@ export function ThemedCard({ theme, layout, copy, photos = [], label }: { theme:
         {theme === "corporate" && <i className={css.bar} aria-hidden />}
         <p className={css.eyebrow}>{copy.eyebrow}</p>
         <h1 className={css.title}>{copy.title}</h1>
+        {copy.company && <p className={css.company}>{copy.company}</p>}
+        {copy.message && <p className={css.message}>{copy.message}</p>}
         {merged
           ? <p className={css.sub}>{copy.sub}{copy.date && <> · <time>{copy.date}</time></>}</p>
           : <><p className={css.sub}>{copy.sub}</p>{copy.date && <p className={css.date}><time>{copy.date}</time></p>}</>}
-        {copy.message && <p className={css.message}>{copy.message}</p>}
       </div>
       <p className={css.footer} data-align={text.footer.align} style={at({ x: text.footer.x, y: text.footer.y, w: 0, h: 0 })}><b>Werkudara</b> Group | werkudara.com</p>
     </div>

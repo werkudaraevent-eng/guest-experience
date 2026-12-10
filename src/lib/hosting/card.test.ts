@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BIRTHDAY_LAYOUTS, BIRTHDAY_SLOTS, CARD_LAYOUTS, CARD_SLOTS, cardCopy, cardLayout, cardTheme, messageScale, photoCount, titleScale } from "./card";
+import { BIRTHDAY_LAYOUTS, BIRTHDAY_SLOTS, boardCardCopy, CARD_LAYOUTS, CARD_SLOTS, cardCopy, companyScale, cardLayout, cardTheme, messageScale, photoCount, titleScale } from "./card";
 import { focalPoint } from "./photo-fit";
 import { tvOf, type Visit } from "./visit";
 
@@ -29,9 +29,18 @@ describe("signage cards", () => {
     expect(messageScale("Singkat")).toBe(1);
     expect(messageScale("x".repeat(240))).toBeLessThan(1);
   });
-  it("words the welcome and the thanks", () => {
-    expect(cardCopy("sambutan", { name: "PT Maju", message: "", date: "09.00 WIB" })).toMatchObject({ eyebrow: "Welcome", title: "PT Maju", message: "Selamat datang di Werkudara." });
-    expect(cardCopy("terima-kasih", { name: "PT Maju", message: "Terima kasih.", date: "9 Desember 2026" })).toMatchObject({ eyebrow: "Thank You", message: "Terima kasih.", date: "9 Desember 2026" });
+  it("words the welcome and the thanks: the name, then the company, then the message; the welcome without hours", () => {
+    expect(cardCopy("sambutan", { name: "Bapak Andi", company: " PT Maju ", message: "", date: "09.00 WIB" })).toEqual({ eyebrow: "Welcome", title: "Bapak Andi", company: "PT Maju", message: "Selamat datang di Werkudara.", sub: "Office Visit · Werkudara Group", date: "" });
+    expect(cardCopy("terima-kasih", { name: "PT Maju", company: "", message: "Terima kasih.", date: "9 Desember 2026" })).toMatchObject({ eyebrow: "Thank You", company: "", message: "Terima kasih.", date: "9 Desember 2026" });
+  });
+  it("reads a board welcome: the welcome's note is the company, the thanks keeps its company apart from its message", () => {
+    expect(boardCardCopy({ name: "Bapak Andi", note: "PT Maju" })).toMatchObject({ title: "Bapak Andi", company: "PT Maju", message: "Selamat datang di Werkudara.", date: "" });
+    expect(boardCardCopy({ name: "Bapak Andi", note: "Sampai jumpa.", company: "PT Maju", thanks: true, date: "10 Desember 2026" })).toMatchObject({ company: "PT Maju", message: "Sampai jumpa.", date: "10 Desember 2026" });
+  });
+  it("sets a long company smaller, never cut", () => {
+    expect(companyScale("PT Maju")).toBe(1);
+    expect(companyScale("x".repeat(50))).toBeLessThan(1);
+    expect(companyScale("x".repeat(80))).toBeLessThan(companyScale("x".repeat(50)));
   });
   it("starts every visit on the classic card with no photos", () => {
     const visit = { mode: "perusahaan", company: "", guests: [{ name: "PT Maju" }], title: "" } as unknown as Visit;

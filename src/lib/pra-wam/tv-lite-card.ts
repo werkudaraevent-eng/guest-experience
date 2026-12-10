@@ -1,6 +1,6 @@
 import {
-  BIRTHDAY_SLOTS, BIRTHDAY_TEXT, birthdayLayout, birthdayNameScale, birthdayWishScale, BIRTHDAY_NAME_SCALES, BIRTHDAY_WISH_SCALES, CARD_SLOTS, cardCopy, cardText, MESSAGE_SCALES, messageScale, TITLE_SCALES, titleScale,
-  type CardCopy, type CardKind, type TvCard,
+  BIRTHDAY_SLOTS, BIRTHDAY_TEXT, birthdayLayout, birthdayNameScale, birthdayWishScale, BIRTHDAY_NAME_SCALES, BIRTHDAY_WISH_SCALES, CARD_SLOTS, cardText, COMPANY_SCALES, companyScale, MESSAGE_SCALES, messageScale, TITLE_SCALES, titleScale,
+  type CardCopy, type TvCard,
 } from "@/lib/hosting/card";
 import type { TvBirthday } from "./tv";
 
@@ -49,21 +49,25 @@ function rules(unit: "vh" | "vw"): string {
     + `.lbox[data-theme=corporate] .lbar{display:block;width:${p(96)};height:${p(8)};margin-bottom:${p(38)};background-color:#f2b84b}`
     + `.lbox[data-theme=corporate] .le{margin-bottom:${p(22)};font:600 ${p(20)}/1.2 ${MONT};letter-spacing:.22em;text-transform:uppercase;color:#1b3a9e}`
     + `.lbox[data-theme=corporate][data-ink=light] .le{color:#f2b84b}`
-    + scaled(".lbox[data-theme=corporate] .lt", TITLE_SCALES, 76, `margin-bottom:${p(40)};font-family:${MONT};font-weight:700;line-height:.98;color:#10225c`)
+    + scaled(".lbox[data-theme=corporate] .lt", TITLE_SCALES, 76, `margin-bottom:${p(24)};font-family:${MONT};font-weight:700;line-height:.98;color:#10225c`)
     + `.lbox[data-theme=corporate][data-ink=light] .lt{color:#ffffff}`
-    + `.lbox[data-theme=corporate] .lsub{margin-bottom:${p(8)};font:700 ${p(28)}/1.3 ${SANS};color:#10225c}`
-    + `.lbox[data-theme=corporate] .ld{margin-bottom:${p(44)};font:400 ${p(26)}/1.3 ${SANS};color:#3b4a7c}`
-    + scaled(".lbox[data-theme=corporate] .lm", MESSAGE_SCALES, 27, `font-family:${SANS};font-weight:400;line-height:1.5;color:#3b4a7c`)
-    + `.lbox[data-theme=corporate][data-ink=light] .lsub{color:#ffffff}.lbox[data-theme=corporate][data-ink=light] .ld,.lbox[data-theme=corporate][data-ink=light] .lm{color:#dfe5f5}`
+    + scaled(".lbox[data-theme=corporate] .lc", COMPANY_SCALES, 34, `margin-bottom:${p(28)};font-family:${MONT};font-weight:600;line-height:1.25;color:#10225c`)
+    + `.lbox[data-theme=corporate][data-ink=light] .lc{color:#ffffff}`
+    + scaled(".lbox[data-theme=corporate] .lm", MESSAGE_SCALES, 27, `margin-bottom:${p(36)};font-family:${SANS};font-weight:400;line-height:1.5;color:#3b4a7c`)
+    + `.lbox[data-theme=corporate] .lsub{margin-bottom:${p(6)};font:600 ${p(19)}/1.3 ${MONT};letter-spacing:.14em;text-transform:uppercase;color:#3b4a7c}`
+    + `.lbox[data-theme=corporate] .ld{font:400 ${p(26)}/1.3 ${SANS};color:#3b4a7c}`
+    + `.lbox[data-theme=corporate][data-ink=light] .lsub,.lbox[data-theme=corporate][data-ink=light] .ld,.lbox[data-theme=corporate][data-ink=light] .lm{color:#dfe5f5}`
     + `.lbox[data-theme=corporate] .lfoot{color:#10225c}.lbox[data-theme=corporate][data-ink=light] .lfoot{color:#ffffff}`
     // Casual
-    + `.lbox[data-theme=casual] .le{margin-bottom:${p(-6)};font:400 ${p(112)}/1 ${SCRIPT};color:#1b3fa0}.lbox[data-theme=casual][data-layout=tengah] .le{font-size:${p(96)}}`
-    + scaled(".lbox[data-theme=casual] .lt", TITLE_SCALES, 86, `margin-bottom:${p(34)};font-family:${SERIF};font-weight:700;line-height:1.06;color:#111111`)
-    + scaled(".lbox[data-theme=casual][data-layout=tengah] .lt", TITLE_SCALES, 60, `margin-bottom:${p(16)}`)
-    + `.lbox[data-theme=casual] .lsub{margin-bottom:${p(8)};font:600 ${p(18)}/1.3 ${SANS};letter-spacing:.2em;text-transform:uppercase;color:#1b3fa0}`
-    + `.lbox[data-theme=casual] .ld{margin-bottom:${p(36)};font:italic 700 ${p(26)}/1.3 ${SERIF};color:#111111}`
-    + scaled(".lbox[data-theme=casual] .lm", MESSAGE_SCALES, 30, `font-family:${SERIF};font-style:italic;font-weight:400;line-height:1.45;color:#464646`)
-    + scaled(".lbox[data-theme=casual][data-layout=tengah] .lm", MESSAGE_SCALES, 25, "")
+    + `.lbox[data-theme=casual] .le{margin-bottom:${p(-6)};font:400 ${p(112)}/1 ${SCRIPT};color:#1b3fa0}.lbox[data-theme=casual][data-layout=tengah] .le{font-size:${p(84)}}`
+    + scaled(".lbox[data-theme=casual] .lt", TITLE_SCALES, 86, `margin-bottom:${p(18)};font-family:${SERIF};font-weight:700;line-height:1.06;color:#111111`)
+    + scaled(".lbox[data-theme=casual][data-layout=tengah] .lt", TITLE_SCALES, 60, `margin-bottom:${p(8)}`)
+    + scaled(".lbox[data-theme=casual] .lc", COMPANY_SCALES, 40, `margin-bottom:${p(26)};font-family:${SERIF};font-style:italic;font-weight:700;line-height:1.2;color:#1b3fa0`)
+    + scaled(".lbox[data-theme=casual][data-layout=tengah] .lc", COMPANY_SCALES, 32, `margin-bottom:${p(8)}`)
+    + scaled(".lbox[data-theme=casual] .lm", MESSAGE_SCALES, 30, `margin-bottom:${p(32)};font-family:${SERIF};font-style:italic;font-weight:400;line-height:1.45;color:#464646`)
+    + scaled(".lbox[data-theme=casual][data-layout=tengah] .lm", MESSAGE_SCALES, 25, `margin-bottom:${p(10)}`)
+    + `.lbox[data-theme=casual] .lsub{margin-bottom:${p(6)};font:600 ${p(18)}/1.3 ${SANS};letter-spacing:.2em;text-transform:uppercase;color:#1b3fa0}`
+    + `.lbox[data-theme=casual] .ld{font:italic 700 ${p(26)}/1.3 ${SERIF};color:#111111}`
     + `.lbox[data-theme=casual] .lfoot{color:#111111}`
     // Birthday
     + scaled(".bname h1", BIRTHDAY_NAME_SCALES, 90, `font-family:${SERIF};font-weight:700;line-height:1.02;color:#111111`)
@@ -85,18 +89,19 @@ export const LITE_CARD_CSS = FONTS
   + ".lperson img{object-position:50% 22%}.lperson[data-photo] img{-webkit-mask-image:url(/tv/kartu/siluet.png);-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-image:url(/tv/kartu/siluet.png);mask-size:100% 100%;mask-repeat:no-repeat}"
   + ".lperson[data-cut] img{-webkit-mask-image:none;mask-image:none;object-fit:contain;object-position:50% 100%}.lperson{overflow:visible}"
   + ".llogo{position:absolute;display:block}.lwords,.bname,.bdate,.bwish{position:absolute}.lfoot{position:absolute;margin:0;white-space:nowrap}.lfoot b{font-weight:700}"
-  + ".lwords h1,.bname h1{word-wrap:break-word}"
+  + ".lwords h1,.lwords .lc,.lwords .lm,.bname h1{word-wrap:break-word}"
   + rules("vh") + `@media (max-aspect-ratio:16/9){${rules("vw")}}`;
 
 /** The words of the card; names are set as they are, only smaller as they grow. */
 function words(theme: "casual" | "corporate", layout: string, copy: CardCopy, text: ReturnType<typeof cardText>): string {
   const merged = theme === "casual" && layout === "tengah";
-  const t = index(titleScale(copy.title), TITLE_SCALES), m = index(messageScale(copy.message), MESSAGE_SCALES);
+  const t = index(titleScale(copy.title), TITLE_SCALES), c = index(companyScale(copy.company), COMPANY_SCALES), m = index(messageScale(copy.message), MESSAGE_SCALES);
   return `<div class="lwords" style="${place({ x: text.x, y: text.y, w: text.w })};text-align:${align(text.align)}">`
     + (theme === "corporate" ? '<i class="lbar"></i>' : "")
     + `<p class="le">${esc(copy.eyebrow)}</p><h1 class="lt s${t}">${esc(copy.title)}</h1>`
-    + (merged ? `<p class="lsub">${esc(copy.sub)}${copy.date ? ` · ${esc(copy.date)}` : ""}</p>` : `<p class="lsub">${esc(copy.sub)}</p>${copy.date ? `<p class="ld">${esc(copy.date)}</p>` : ""}`)
+    + (copy.company ? `<p class="lc s${c}">${esc(copy.company)}</p>` : "")
     + (copy.message ? `<p class="lm s${m}">${esc(copy.message)}</p>` : "")
+    + (merged ? `<p class="lsub">${esc(copy.sub)}${copy.date ? ` · ${esc(copy.date)}` : ""}</p>` : `<p class="lsub">${esc(copy.sub)}</p>${copy.date ? `<p class="ld">${esc(copy.date)}</p>` : ""}`)
     + "</div>";
 }
 
@@ -104,9 +109,8 @@ const footer = (box: { x: number; y: number; align: string }) => box.align === "
   ? `<p class="lfoot" style="left:0;width:100%;top:${y(box.y)};text-align:center"><b>Werkudara</b> Group | werkudara.com</p>`
   : `<p class="lfoot" style="${place(box)}"><b>Werkudara</b> Group | werkudara.com</p>`;
 
-/** A welcome or thank-you card in a signage theme, for an old TV. */
-export function liteThemedCardHtml(card: TvCard, kind: CardKind, p: { name: string; note: string; hours: string; date: string }): string {
-  const copy = cardCopy(kind, { name: p.name, message: p.note, date: kind === "sambutan" ? p.hours : p.date });
+/** A welcome or thank-you card in a signage theme, for an old TV: its words (cardCopy / boardCardCopy) in the board's order. */
+export function liteThemedCardHtml(card: TvCard, copy: CardCopy): string {
   const text = cardText(card.theme, card.layout);
   const art = `/tv/kartu/${card.theme}-${card.layout}`;
   const logo = card.theme === "corporate" && text.ink === "light" ? "/tv/kartu/pegasus-putih.svg" : "/tv/kartu/pegasus-biru.svg";

@@ -6,7 +6,7 @@ import { Ask, Detail, Empty, Group, Notices, Pick, RowButton, RowInfo, Segmented
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
 import {
-  MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, isDone, logged, sampleVisits, sayDay, sayTimes, visitFromDraft, type Draft, type Visit,
+  MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, isDone, logged, prototypeVisits, sayDay, sayTimes, visitFromDraft, type Draft, type Visit,
 } from "@/lib/hosting/visit";
 import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type HostingOptions, type SectionId } from "@/lib/hosting/fields";
 import { mealLine, type MealOption } from "@/lib/hosting/meals";
@@ -22,14 +22,15 @@ import { HostingAdmin } from "./HostingAdmin";
 import type { HostingSync } from "./sync";
 import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestsSheet, InvitePageSheet, NewVisitSheet, TvSheet } from "./VisitSheets";
 import { asTheme, THEME_COOKIE, themeColors, themeLabels, THEMES, type Theme } from "@/lib/hr/theme";
-import { Avatar, HomeScreen, VisitCard } from "./HomeScreen";
+import { Avatar, HomeScreen, VisitCard, VisitGroups, type HomeCalendar } from "./HomeScreen";
+import { monthOf } from "@/lib/hosting/calendar";
 import { InviteCard } from "./InviteCard";
 import { TvPair } from "./TvSlides";
 import { VisitPhotos, type PhotosApi } from "./VisitPhotos";
 import css from "./hosting.module.css";
 
-/** The screens: the home, the account (the avatar), the finished visits (Riwayat), and for HR/GA the admin. No bottom menu. */
-type Page = "beranda" | "akun" | "riwayat" | "admin";
+/** The screens: the home, every visit to come (Lihat semua), the account (the avatar), the finished visits (Riwayat), and for HR/GA the admin. No bottom menu. */
+type Page = "beranda" | "semua" | "akun" | "riwayat" | "admin";
 /** Prototype only: the two jobs to try. The real app reads the position from the employee's account. */
 const PROTOTYPE_JOBS = ["Business Development", "HR & General Affair"];
 type SheetKind = "acara" | "tambahan" | "tamu" | "ga" | "detail" | "tv" | "daftar" | "undangan";
@@ -62,8 +63,11 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const profile = profileFromServer ?? prototypeProfile(me, position);
   // Admin appears by itself for HR and General Affair (their job in Journey), nobody is added by hand.
   const manager = managerFromServer ?? isHostingManager({ position });
-  const [visits, setVisits] = useState<Visit[]>(() => initialVisits ?? sampleVisits());
+  const [visits, setVisits] = useState<Visit[]>(() => initialVisits ?? prototypeVisits());
   const [page, setPage] = useState<Page>("beranda");
+  // The home's calendar and the full list's filter live here, so they stay as they were after a visit is opened and closed.
+  const [calendar, setCalendar] = useState<HomeCalendar>(() => ({ month: monthOf(today), day: null }));
+  const [only, setOnly] = useState<"semua" | "saya">("semua");
   const [theme, setTheme] = useState<Theme>(() => asTheme(initialTheme));
   const [openId, setOpenId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -160,7 +164,20 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} onCancel={() => cancel(open.id)}
     canPhotos={open.owner === me || manager} photos={sync?.photos} meals={options.meals} />;
   else if (page === "beranda") screen = <HomeScreen me={me} profile={profile} today={today} mine={upcoming} everyone={everyoneUpcoming} onOpen={openVisit}
-    onNew={() => setSheet({ kind: "baru", created: null })} onAccount={() => go("akun")} onHistory={() => go("riwayat")} />;
+    calendar={calendar} onCalendar={setCalendar}
+    onNew={() => setSheet({ kind: "baru", created: null })} onAccount={() => go("akun")} onHistory={() => go("riwayat")} onAll={next => { setOnly(next); go("semua"); }} />;
+  else if (page === "semua") {
+    const listed = only === "saya" ? upcoming : everyoneUpcoming;
+    screen = <Detail title="Akan datang" onBack={() => go("beranda")}>
+      <div className={css.stack}>
+        <Segmented<"semua" | "saya"> label="Kunjungan yang ditampilkan" value={only} onChange={setOnly}
+          options={[{ value: "semua", label: "Semua", count: everyoneUpcoming.length }, { value: "saya", label: "Kunjunganmu", count: upcoming.length }]} />
+        {listed.length === 0
+          ? <Empty icon={<CalendarDays size={32} aria-hidden />} title={only === "saya" ? "Belum ada kunjunganmu" : "Belum ada kunjungan"}>Kunjungan yang akan datang tampil di sini.</Empty>
+          : <VisitGroups visits={listed} me={me} today={today} onOpen={openVisit} />}
+      </div>
+    </Detail>;
+  }
   else if (page === "riwayat") screen = <Detail title="Riwayat" onBack={() => go("beranda")}>
     <div className={css.stack}>
       <p className={css.small}>Kunjunganmu yang sudah lewat, yang terbaru di atas.</p>

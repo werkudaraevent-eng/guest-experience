@@ -90,11 +90,24 @@ export function cardText(theme: CardTheme, layout: CardLayout): CardText {
 
 /** What a card says. */
 export type CardKind = "sambutan" | "terima-kasih";
-export type CardCopy = { eyebrow: string; title: string; sub: string; date: string; message: string };
-export function cardCopy(kind: CardKind, p: { name: string; message: string; date: string }): CardCopy {
+/**
+ * The words of a card, in the order they stand (10 Dec 2026, the owner's ask, same as the classic sign):
+ * the eyebrow, the guest's name (largest), the company (the line under the name), the message, then
+ * the small "Office Visit · Werkudara Group" and, on the thanks only, the date. The welcome shows no hours or place.
+ */
+export type CardCopy = { eyebrow: string; title: string; company: string; message: string; sub: string; date: string };
+export const CARD_WELCOME_MESSAGE = "Selamat datang di Werkudara.";
+export function cardCopy(kind: CardKind, p: { name: string; company: string; message: string; date: string }): CardCopy {
   const welcome = kind === "sambutan";
-  return { eyebrow: welcome ? "Welcome" : "Thank You", title: p.name, sub: CARD_SUBTITLE, date: p.date, message: p.message.trim() || (welcome ? "Selamat datang di Werkudara." : "") };
+  return { eyebrow: welcome ? "Welcome" : "Thank You", title: p.name, company: p.company.trim(), message: p.message.trim() || (welcome ? CARD_WELCOME_MESSAGE : ""), sub: CARD_SUBTITLE, date: welcome ? "" : p.date };
 }
+/**
+ * A welcome of the TV board as a signage card's words. A welcome's `note` is the line under the
+ * name (the company); a thanks carries that line in `company` and its message in `note`.
+ */
+export const boardCardCopy = (welcome: { name: string; note: string; company?: string; thanks?: boolean; date?: string }): CardCopy => welcome.thanks
+  ? cardCopy("terima-kasih", { name: welcome.name, company: welcome.company ?? "", message: welcome.note, date: welcome.date ?? "" })
+  : cardCopy("sambutan", { name: welcome.name, company: welcome.note, message: "", date: "" });
 
 /** What the TV is told to draw a welcome or thanks with: the card, its layout and its photos. */
 export type TvCard = { theme: CardTheme; layout: CardLayout; photos: TvPhoto[] };
@@ -104,3 +117,5 @@ export const TITLE_SCALES = [1, 0.8, 0.62] as const;
 export const MESSAGE_SCALES = [1, 0.88, 0.76] as const;
 export const titleScale = (name: string) => name.length <= 30 ? TITLE_SCALES[0] : name.length <= 44 ? TITLE_SCALES[1] : TITLE_SCALES[2];
 export const messageScale = (message: string) => message.length <= 120 ? MESSAGE_SCALES[0] : message.length <= 175 ? MESSAGE_SCALES[1] : MESSAGE_SCALES[2];
+export const COMPANY_SCALES = [1, 0.86, 0.72] as const;
+export const companyScale = (company: string) => company.length <= 36 ? COMPANY_SCALES[0] : company.length <= 60 ? COMPANY_SCALES[1] : COMPANY_SCALES[2];

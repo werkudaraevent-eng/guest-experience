@@ -54,3 +54,47 @@ it("asks for nothing to be removed when every photo is kept", async () => {
   expect(onSave).toHaveBeenCalled();
   expect(onDiscard).not.toHaveBeenCalled();
 });
+
+it("turns the thank-you card on and off with one switch row that says its state", () => {
+  const onSave = vi.fn();
+  renderIn("id", <TvSheet visit={sampleVisits()[0]} onSave={onSave} onClose={() => {}} />);
+  const dialog = within(screen.getByRole("dialog", { name: "Layar TV" }));
+  fireEvent.click(dialog.getByRole("button", { name: "Terima kasih" }));
+  const toggle = dialog.getByRole("switch", { name: "Tampilkan kartu terima kasih" });
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  expect(toggle.getAttribute("aria-describedby") && document.getElementById(toggle.getAttribute("aria-describedby")!)?.textContent).toBe("Tampil 1 jam setelah kunjungan selesai.");
+  expect(dialog.getByRole("group", { name: "Lama tampil" })).toBeTruthy();
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  expect(toggle.textContent).toContain("Tidak tampil");
+  expect(dialog.queryByRole("group", { name: "Lama tampil" })).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: "Simpan" }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ thanksOn: false }));
+});
+
+it("lets the name and the company on the TV be typed for every design, with the automatic ones as hints", () => {
+  const onSave = vi.fn();
+  renderIn("id", <TvSheet visit={sampleVisits()[0]} onSave={onSave} onClose={() => {}} />);
+  const dialog = within(screen.getByRole("dialog", { name: "Layar TV" }));
+  const name = dialog.getByLabelText("Nama di layar") as HTMLInputElement;
+  const company = dialog.getByLabelText("Perusahaan (di bawah nama)") as HTMLInputElement;
+  expect(name.placeholder).toBe("Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya");
+  expect(company.placeholder).toBe("PT Maju Bersama");
+  fireEvent.change(name, { target: { value: "Bapak Andi Contoh" } });
+  fireEvent.change(company, { target: { value: "PT Maju Bersama Tbk" } });
+  for (const theme of ["Klasik", "Casual", "Corporate"]) {
+    fireEvent.click(dialog.getByRole("button", { name: theme }));
+    const card = dialog.getByRole("img", { name: /^Tampilan TV: Sambutan untuk Bapak Andi Contoh$|^Sambutan untuk Bapak Andi Contoh$/ });
+    // the name, then the company; no hours and no place on the welcome
+    expect(card.textContent).toContain("Bapak Andi Contoh");
+    expect(card.textContent).toContain("PT Maju Bersama Tbk");
+    expect(card.textContent!.indexOf("Bapak Andi Contoh")).toBeLessThan(card.textContent!.indexOf("PT Maju Bersama Tbk"));
+    expect(card.textContent).not.toMatch(/WIB|10\.00|Kantor Werkudara/);
+  }
+  // the thanks of a signage card shows the company too, so it is editable there; the date stays
+  fireEvent.click(dialog.getByRole("button", { name: "Terima kasih" }));
+  expect(dialog.getByLabelText("Perusahaan (di bawah nama)")).toBeTruthy();
+  expect(dialog.getByRole("img", { name: /Terima kasih untuk Bapak Andi Contoh/ }).textContent).toContain("10 Desember 2026");
+  fireEvent.click(dialog.getByRole("button", { name: "Simpan" }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: "Bapak Andi Contoh", note: "PT Maju Bersama Tbk", theme: "corporate" }));
+});

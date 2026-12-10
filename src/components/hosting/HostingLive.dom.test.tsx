@@ -64,6 +64,8 @@ it("shows the signed-in account's own profile: the photo, the nickname in the gr
   const avatar = screen.getByRole("button", { name: "Akun Raka Pratama" });
   expect(avatar.querySelector("img")?.getAttribute("src")).toBe("/api/wam/foto/abc");
   fireEvent.click(avatar);
+  // the account page draws the same photo, bigger
+  expect(document.querySelector("main span[aria-hidden] img")?.getAttribute("src")).toBe("/api/wam/foto/abc");
   const profile = within(screen.getByRole("region", { name: "Profil" }));
   expect(profile.getByText("Raka Pratama")).toBeTruthy();
   expect(profile.getByText("General Affair")).toBeTruthy();
@@ -73,7 +75,8 @@ it("shows the signed-in account's own profile: the photo, the nickname in the gr
   expect(screen.queryByText(/Coba jabatan/)).toBeNull();
   // the visits it made are its own
   open_back();
-  expect(screen.getAllByText(/· Kamu/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Kamu").length).toBeGreaterThan(0);
+  expect(screen.getByRole("heading", { name: /^Kunjunganmu/ })).toBeTruthy();
 });
 
 it("welcomes a person with no visits with the three steps and one button that starts the first visit (no round button besides)", async () => {

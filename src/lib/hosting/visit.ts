@@ -262,6 +262,27 @@ export const sampleVisits = (owner = PROTOTYPE_ME): Visit[] => owner === PROTOTY
   ? madeUpVisits()
   : JSON.parse(JSON.stringify(madeUpVisits()).replaceAll(PROTOTYPE_ME, JSON.stringify(owner).slice(1, -1))) as Visit[];
 
+/**
+ * More made-up visits for the prototype's home (10 Dec 2026): other people's on several days (one on
+ * today, one on the same day as the person's own, two the week after) and one of the person's own
+ * next month, so the calendar, the groups by day and the "Kamu" mark all show. Kept apart from
+ * sampleVisits, whose four the tests read one by one.
+ */
+const moreMadeUpVisits = (owner: string): Visit[] => ([
+  { id: "v5", title: "Rapat vendor katering", date: "2026-12-08", time: "15:00", endTime: "16:00", place: DEFAULT_PLACE, pic: "Sinta Contoh", owner: "Sinta Contoh", purpose: "", meal: "kopi", mode: "orang",
+    guests: [{ id: "g1", name: "Ibu Wening Contoh", phone: "0812 0000 0021", state: "terkirim" }] },
+  { id: "v6", title: "Kunjungan Komunitas Fotografi Contoh", date: "2026-12-10", time: "14:00", place: DEFAULT_PLACE, pic: "Bima Contoh", owner: "Bima Contoh", purpose: "", meal: "tidak", mode: "perusahaan",
+    guests: [{ id: "g1", name: "Komunitas Fotografi Contoh", phone: "0812 0000 0022", state: "belum", contact: "Bapak Yoga Contoh", people: 12 }] },
+  { id: "v7", title: "Audit klien PT Sinar Contoh", date: "2026-12-15", time: "13:00", endTime: "15:00", place: DEFAULT_PLACE, pic: "Sinta Contoh", owner: "Sinta Contoh", purpose: "", meal: "siang", mode: "orang", company: "PT Sinar Contoh",
+    guests: [{ id: "g1", name: "Bapak Tono Contoh", phone: "0812 0000 0023", state: "terkirim" }, { id: "g2", name: "Ibu Ratna Contoh", phone: "0812 0000 0024", state: "dibuka" }] },
+  { id: "v8", title: "Kunjungan Sekolah Contoh", date: "2026-12-22", time: "10:00", place: DEFAULT_PLACE, pic: "Bima Contoh", owner: "Bima Contoh", purpose: "", meal: "kopi", mode: "perusahaan",
+    guests: [{ id: "g1", name: "SMA Contoh", phone: "0812 0000 0025", state: "terkirim", contact: "Ibu Fitri Contoh", people: 20 }] },
+  { id: "v9", title: "Kick-off acara tahunan PT Arta Contoh", date: "2027-01-06", time: "10:00", endTime: "12:00", place: DEFAULT_PLACE, pic: owner, owner, purpose: "", meal: "siang", mode: "orang", company: "PT Arta Contoh", gaSent: true,
+    guests: [{ id: "g1", name: "Bapak Joko Contoh", phone: "0812 0000 0026", state: "terkirim" }] },
+] satisfies SampleVisit[]).map(visit => ({ endTime: "", companions: "", firstVisit: "" as FirstVisit, mealNote: "", gaSent: false, company: "", minisite: "panduan" as Minisite, log: [] as LogEntry[], ...visit, details: { ...NO_DETAILS } }));
+/** The prototype's visits: the four of sampleVisits and the others' around them. */
+export const prototypeVisits = (owner = PROTOTYPE_ME): Visit[] => [...sampleVisits(owner), ...moreMadeUpVisits(owner)];
+
 /** Where a visit's full detail is read by the GA team (made up in the prototype; the real one is the Hosting app's page for the visit). */
 export const hostingLink = (visit: Visit) => `https://journey.example/hosting/${visit.id}`;
 

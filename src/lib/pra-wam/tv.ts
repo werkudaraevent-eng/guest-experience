@@ -640,6 +640,8 @@ export type TvWelcome = {
   design?: TvWelcomeDesign;
   /** A Hosting visit's thank-you after it ends (9 Dec 2026): the board draws the thank-you card, with `note` as its message and `date` ("10 Desember 2026"). */
   thanks?: boolean; date?: string;
+  /** A Hosting visit's thank-you on a signage card (10 Dec 2026): the line under the name (the company), which the welcome carries in `note`. */
+  company?: string;
   /** A Hosting visit's signage card (9 Dec 2026): Casual or Corporate with its layout and photos, drawn for the welcome and the thanks in place of the classic sign. */
   card?: TvCard;
 };

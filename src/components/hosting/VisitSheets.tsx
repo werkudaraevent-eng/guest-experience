@@ -22,6 +22,7 @@ import { CARD_LAYOUT_WORD, CARD_LAYOUTS, TV_THEMES, TV_THEME_HINT, TV_THEME_WORD
 import { MinisiteDetailBody, MinisitePicker, type PreviewEvent } from "./MinisitePicker";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
+import { SwitchRow } from "./SwitchRow";
 import { TV_SCREEN_WORD, TvSlideFrame, type TvScreen } from "./TvSlides";
 
 /*
@@ -346,14 +347,19 @@ export function TvSheet({ visit, canPhoto = true, upload: send, onDiscard, onSav
     <Segmented<TvScreen> label="Layar" value={screen} onChange={setScreen} options={(Object.keys(TV_SCREEN_WORD) as TvScreen[]).map(value => ({ value, label: TV_SCREEN_WORD[value] }))} />
     <TvSlideFrame visit={visit} screen={screen} tv={live} />
     {screen === "terima-kasih" && <>
-      <Segmented<"ya" | "tidak"> label="Kartu terima kasih" value={live.thanksOn ? "ya" : "tidak"} onChange={value => set({ thanksOn: value === "ya" })}
-        options={[{ value: "ya", label: "Tampilkan" }, { value: "tidak", label: "Tidak" }]} />
+      <SwitchRow label="Tampilkan kartu terima kasih" checked={live.thanksOn} onChange={thanksOn => set({ thanksOn })}
+        hint={live.thanksOn ? `Tampil ${sayThanksMin(live.thanksMin)} setelah kunjungan selesai.` : "Tidak tampil. TV kembali ke tampilan biasa."} />
       {live.thanksOn && <Segmented<string> label="Lama tampil" value={String(live.thanksMin)} onChange={value => set({ thanksMin: Number(value) })}
         options={lengths.map(minutes => ({ value: String(minutes), label: sayThanksMin(minutes) }))} />}
     </>}
-    <p className={css.small}>{screen === "terima-kasih" && !live.thanksOn
-      ? "Kartu ini tidak dipasang. Setelah kunjungan selesai, TV kembali ke tampilan biasa."
-      : <>Tampil di TV lobi {times.day}, pukul {times.range}{all.estimated && " (perkiraan, jam selesai belum diisi)"}. {screen === "terima-kasih" ? "TV berganti sendiri dari sambutan ke kartu ini begitu kunjungan selesai." : "Yang dikosongkan diisi otomatis dari kunjungan."}</>}</p>
+    {!(screen === "terima-kasih" && !live.thanksOn) && <p className={css.small}>Tampil di TV lobi {times.day}, pukul {times.range}{all.estimated && " (perkiraan, jam selesai belum diisi)"}. {screen === "terima-kasih" ? "TV berganti sendiri dari sambutan ke kartu ini begitu kunjungan selesai." : "Yang dikosongkan diisi otomatis dari kunjungan."}</p>}
+    {/* What the card says, right under its preview: the name, the line under it (the company), and the thanks. Empty: the automatic value, shown faint. */}
+    <label className={fields.field}><span>Nama di layar</span>
+      <input type="text" value={own.name ?? ""} maxLength={80} placeholder={auto.name} onChange={event => set({ name: event.target.value })} /></label>
+    {(screen === "sambutan" || live.theme !== "klasik") && <label className={fields.field}><span>Perusahaan (di bawah nama)</span>
+      <input type="text" value={own.note ?? ""} maxLength={80} placeholder={auto.note || "Mis. nama perusahaan"} onChange={event => set({ note: event.target.value })} /></label>}
+    {screen === "terima-kasih" && <label className={css.textarea}><span>Ucapan terima kasih</span>
+      <textarea value={own.thanks ?? ""} maxLength={240} placeholder={auto.thanks} onChange={event => set({ thanks: event.target.value })} /></label>}
     <Segmented<TvTheme> label="Kartu" value={live.theme} onChange={theme => set({ theme })} options={TV_THEMES.map(value => ({ value, label: TV_THEME_WORD[value] }))} />
     <p className={css.small}>{TV_THEME_HINT[live.theme]}. Dipakai untuk sambutan dan terima kasih.</p>
     {live.theme !== "klasik" && <>
@@ -370,12 +376,5 @@ export function TvSheet({ visit, canPhoto = true, upload: send, onDiscard, onSav
       </div>
       <small>{photoError || (live.photo ? "Foto dipakai di kedua layar." : "Belum ada foto: layarnya polos gelap. Foto mendatar paling pas, di bawah 5 MB.")}</small>
     </div>}
-    <label className={fields.field}><span>Nama di layar</span>
-      <input type="text" value={own.name ?? ""} maxLength={80} placeholder={auto.name} onChange={event => set({ name: event.target.value })} /></label>
-    {screen === "sambutan"
-      ? <label className={fields.field}><span>Baris di bawah nama</span>
-        <input type="text" value={own.note ?? ""} maxLength={80} placeholder={auto.note || "Mis. nama perusahaan"} onChange={event => set({ note: event.target.value })} /></label>
-      : <label className={css.textarea}><span>Ucapan terima kasih</span>
-        <textarea value={own.thanks ?? ""} maxLength={240} placeholder={auto.thanks} onChange={event => set({ thanks: event.target.value })} /></label>}
   </Sheet>;
 }

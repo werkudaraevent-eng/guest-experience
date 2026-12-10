@@ -7,7 +7,7 @@ import hr from "@/components/hr/hr.module.css";
 import { LangProvider } from "@/components/hr/lang";
 import { asTheme, THEME_COOKIE } from "@/lib/hr/theme";
 import type { HostingProfile } from "@/lib/hosting/profile";
-import { sampleVisits } from "@/lib/hosting/visit";
+import { prototypeVisits } from "@/lib/hosting/visit";
 import { viewerOf } from "@/lib/server/hosting/access";
 import { currentMember } from "@/lib/server/pra-wam/session";
 
@@ -36,7 +36,7 @@ export default async function DevHostingPage() {
   const who = await signedIn();
   return <div id="wg-tema" className={`${jakarta.variable} ${marcellus.variable} ${hr.theme}`} data-tema={theme} lang="id"><LangProvider initial="id">
     {who
-      ? <HostingApp me={who.profile.name} profile={who.profile} manager={who.manager} initialVisits={sampleVisits(who.profile.name)} initialPosition={who.profile.position} theme={theme} />
+      ? <HostingApp me={who.profile.name} profile={who.profile} manager={who.manager} initialVisits={prototypeVisits(who.profile.name)} initialPosition={who.profile.position} theme={theme} />
       : <HostingApp theme={theme} />}
   </LangProvider></div>;
 }

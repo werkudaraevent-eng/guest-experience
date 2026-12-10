@@ -10,6 +10,7 @@ import { birthdayName, birthdayWish, TV_BIRTHDAY_CALL_RATIO, TV_BIRTHDAY_WISH_SI
 import { signLayout, signShift, TV_WELCOME_NAME, welcomeLayout } from "./tv-sign";
 import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_WELCOME_ART } from "@/lib/routes";
 import { LITE_CARD_CSS, liteBirthdayHtml, liteThemedCardHtml } from "./tv-lite-card";
+import { boardCardCopy } from "@/lib/hosting/card";
 
 /*
  * TV Announcement, lite (11 Nov 2026): the board for an old smart-TV browser (a Samsung of 2017
@@ -324,7 +325,7 @@ const facts = (welcome: TvWelcome) => (welcome.hours || welcome.place
  * "polos", the board's colours.
  */
 function welcomeHtml(welcome: TvWelcome, design: TvWelcomeDesign, shift = 0, scale = 100): string {
-  if (welcome.card) return liteThemedCardHtml(welcome.card, welcome.thanks ? "terima-kasih" : "sambutan", { name: welcome.name, note: welcome.note, hours: welcome.hours, date: welcome.date ?? "" });
+  if (welcome.card) return liteThemedCardHtml(welcome.card, boardCardCopy(welcome));
   /** A name's lines, each on its own line and never wrapped inside. */
   const lines = (parts: readonly string[]) => parts.map(line => `<span class="signLine">${esc(line)}</span>`).join(" ");
   if (design === "werkudara") {
