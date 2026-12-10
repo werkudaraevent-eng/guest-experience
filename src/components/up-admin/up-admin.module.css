@@ -208,3 +208,12 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .skeleton, .qrSkeleton, .spin, .liveDot { animation: none; } .tileMain img, .albumCard, .tile { transition: none; } }
+
+/* A wish album's word limit: a small number box and quick picks (10 Dec 2026). */
+.wordsLabel { font-size: 14px; font-weight: 650; }
+.wordsRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.field .wordsRow input { width: 96px; flex: none; }
+.wordChip { min-height: 40px; padding: 0 14px; border: 1px solid #d0d5dd; border-radius: 999px; background: #fff; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.wordChip:hover { background: #f2f4f7; }
+.wordChip[aria-pressed="true"] { border-color: var(--primary); background: #eef4ff; color: var(--primary); }
+.wordChip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

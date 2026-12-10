@@ -50,7 +50,7 @@
 .steps i { font-style: normal; color: var(--gold); }
 
 /* ——— Phone ——— */
-.phone { min-height: 100dvh; max-width: 480px; margin: 0 auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 18px; padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+.phone { min-height: 100dvh; max-width: 480px; margin: 0 auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 18px; padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px)); overflow: clip; }
 .phoneHead { display: grid; justify-items: center; gap: 8px; text-align: center; }
 .phone .brand { font-size: 11px; }
 .phoneTitle { margin: 4px 0 0; font-family: var(--wish-caps), Georgia, serif; font-size: clamp(21px, 7.2vw, 30px); line-height: 1.1; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: linear-gradient(180deg, #fbe9c4 10%, var(--gold) 60%, #b9853f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-wrap: balance; }
@@ -59,7 +59,7 @@
 .litLine { justify-self: center; margin: 0; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 240, 220, .05); font-family: var(--wish-serif), Georgia, serif; font-style: italic; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--cream); text-align: center; }
 .litStar { flex: none; width: 13px; height: 13px; color: var(--gold-hi); }
 
-.form { display: grid; gap: 16px; align-content: start; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
 .photoSlot { display: grid; gap: 8px; }
 .photoPick { aspect-ratio: 16 / 9; display: grid; place-content: center; justify-items: center; gap: 6px; border: 1.5px dashed rgba(217, 169, 91, .6); border-radius: 18px; background: rgba(255, 240, 220, .04); color: var(--gold-hi); font: inherit; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease; }
 .pickRing { width: 56px; height: 56px; display: grid; place-items: center; margin-bottom: 4px; border: 1px solid var(--gold); border-radius: 50%; box-shadow: 0 0 18px rgba(243, 215, 156, .25); }
@@ -245,3 +245,39 @@
 .showCardHint { font-size: 1.7vmin; color: var(--cream); }
 .showNote { margin: 1.2vmin 0 0; font-size: 2.2vmin; line-height: 1.45; color: var(--cream); max-width: 46vmin; }
 @media (prefers-reduced-motion: reduce) { .showSlide { transition: none; } }
+
+/*
+ * The compact phone form (10 Dec 2026, the owner's ask: mark what is needed, fit one screen): a smaller header, the photo as one
+ * row (a thumbnail once picked), "Wajib"/"Opsional" beside each label, tighter gaps. Targets stay 44px or more.
+ */
+.phone { gap: 14px; padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
+.phoneHead { gap: 4px; }
+.phoneHead .phoneMark { height: 34px; margin-bottom: 2px; }
+.phoneTitle { margin-top: 2px; font-size: clamp(20px, 6.4vw, 26px); }
+.phone .script { font-size: clamp(24px, 7.4vw, 30px); }
+.litLine { padding: 6px 14px; font-size: 15px; }
+.form { gap: 12px; }
+.field { gap: 6px; }
+.labelRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tagRequired, .tagOptional { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .04em; line-height: 1.5; }
+.tagRequired { background: rgba(243, 215, 156, .18); color: var(--gold-hi); box-shadow: inset 0 0 0 1px rgba(243, 215, 156, .45); }
+.tagOptional { color: var(--cream-dim); box-shadow: inset 0 0 0 1px rgba(248, 234, 210, .28); }
+.photoPick { aspect-ratio: auto; min-height: 60px; padding: 8px 14px; display: flex; place-content: initial; justify-content: flex-start; align-items: center; gap: 12px; border-radius: 14px; text-align: left; }
+.pickRing { width: 40px; height: 40px; flex: none; margin: 0; }
+.pickText { display: grid; gap: 1px; }
+.pickText strong { font-size: 15px; font-weight: 600; color: var(--cream); }
+.pickText small { font-size: 13px; color: var(--cream-dim); }
+.photoRow { min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 240, 220, .05); }
+.photoThumb { width: 48px; height: 48px; flex: none; object-fit: cover; border-radius: 8px; border: 2px solid var(--paper); }
+.photoReady { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--cream); }
+.photoAction { flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 999px; background: transparent; color: var(--gold-hi); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.photoAction:hover { background: rgba(255, 240, 220, .08); }
+.photoAction:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
+.field textarea { padding: 10px 14px; }
+.count { margin-top: -4px; }
+.toggle { padding: 8px 12px; }
+.toggleText strong { font-size: 14px; }
+.toggleText span { font-size: 12.5px; }
+.send { min-height: 52px; }
+.fine { font-size: 12.5px; }
+.phone .steps { padding-top: 2px; }

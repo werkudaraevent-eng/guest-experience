@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { albumInputSchema, albumPatchSchema, albumProblem, itemPatchSchema, nameShows, signOf, slugProblem, wallPhase, wishOnlySchema, wishSchema } from "./album";
+import { albumInputSchema, albumPatchSchema, albumProblem, itemPatchSchema, nameShows, signOf, slugProblem, wallPhase, wishOnlySchema, wishSchema, wordCount, capWords, wordsProblem } from "./album";
 
 describe("album address", () => {
   it("takes short lowercase words", () => {
@@ -76,5 +76,27 @@ describe("wall plan (wishes from a time)", () => {
     const patch = albumPatchSchema.parse({ wishesAt: "2026-12-11T18:00:00+07:00", wallAlbumId: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d" });
     expect(patch).toEqual({ wishesAt: "2026-12-11T18:00:00+07:00", wallAlbumId: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d" });
     expect(albumInputSchema.parse({ slug: "ctl", title: "A" }).wishesAt).toBeNull();
+  });
+});
+
+describe("word limit of a wish", () => {
+  it("counts words and cuts after the limit, keeping a space after the last word", () => {
+    expect(wordCount("  Damai,  sehat bersama ")).toBe(3);
+    expect(wordCount("")).toBe(0);
+    expect(capWords("Damai sehat bersama", 3)).toBe("Damai sehat bersama");
+    expect(capWords("Damai sehat ", 2)).toBe("Damai sehat ");
+    expect(capWords("Damai sehat bersama s", 3)).toBe("Damai sehat bersama");
+    expect(capWords("satu dua tiga empat lima", 3)).toBe("satu dua tiga");
+  });
+  it("says when a wish has too many words, and nothing without a limit", () => {
+    expect(wordsProblem("satu dua tiga empat", 3)).toBe("Harapan paling banyak 3 kata.");
+    expect(wordsProblem("satu dua tiga", 3)).toBeNull();
+    expect(wordsProblem("satu dua tiga empat", null)).toBeNull();
+  });
+  it("takes a limit of 1 to 30 words on an album, or none", () => {
+    expect(albumPatchSchema.safeParse({ wishWords: 3 }).success).toBe(true);
+    expect(albumPatchSchema.safeParse({ wishWords: null }).success).toBe(true);
+    expect(albumPatchSchema.safeParse({ wishWords: 0 }).success).toBe(false);
+    expect(albumPatchSchema.safeParse({ wishWords: 31 }).success).toBe(false);
   });
 });

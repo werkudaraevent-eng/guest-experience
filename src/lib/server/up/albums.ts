@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { kindFromMime, photoExtension, photoMime, type PhotoKind } from "@/lib/image-signature";
 import { upApi } from "@/lib/routes";
 import {
-  albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST, wallPhase,
+  albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST, wallPhase, wordsProblem,
   type Album, type AlbumInput, type AlbumMode, type AlbumNames, type AlbumPatch, type AlbumUpload, type PublicAlbum, type WallFeed, type WishInput,
 } from "@/lib/up/album";
 import { rateLimitSecret, ServiceError } from "../config";
@@ -47,15 +47,38 @@ const asAlbum = (row: AlbumRow, used: number): Album => ({
 /* ---------- the wall's plan (10 Dec 2026, migration up/202612100005): wishes from a time, field photos before ---------- */
 
 export const UP_WALL_MIGRATION = "up/202612100005_up_album_wall.sql";
-type WallPlan = { wishesAt: string | null; wallAlbumId: string | null };
-/** The wall plans of some albums; none before the migration (every wall then shows its wishes at once). */
+export const UP_WORDS_MIGRATION = "up/202612100006_up_album_wish_words.sql";
+type WallPlan = { wishesAt: string | null; wallAlbumId: string | null; wishWords: number | null };
+type PlanRow = { id: string; wishes_at?: string | null; wall_album_id?: string | null; wish_words?: number | null };
+/**
+ * The wall plans and word limits of some albums. Each comes with its own migration: a column not there yet reads as none (the
+ * wall then shows its wishes at once; a wish takes 140 characters), so the albums still work while a migration waits.
+ */
 async function wallPlans(ids: string[]): Promise<Map<string, WallPlan>> {
   if (!ids.length) return new Map();
-  const { data, error } = await db().from("up_albums").select("id,wishes_at,wall_album_id").in("id", ids);
-  if (error || !data) return new Map();
-  return new Map((data as { id: string; wishes_at: string | null; wall_album_id: string | null }[]).map(row => [row.id, { wishesAt: row.wishes_at, wallAlbumId: row.wall_album_id }]));
+  let rows: PlanRow[] | null = null;
+  for (const columns of ["id,wishes_at,wall_album_id,wish_words", "id,wishes_at,wall_album_id", "id,wish_words"]) {
+    const { data, error } = await db().from("up_albums").select(columns).in("id", ids);
+    if (!error && data) { rows = data as unknown as PlanRow[]; break; }
+  }
+  return new Map((rows ?? []).map(row => [row.id, { wishesAt: row.wishes_at ?? null, wallAlbumId: row.wall_album_id ?? null, wishWords: row.wish_words ?? null }]));
 }
-const withPlan = (album: Album, plan: WallPlan | undefined): Album => ({ ...album, wishesAt: plan?.wishesAt ?? null, wallAlbumId: plan?.wallAlbumId ?? null });
+const withPlan = (album: Album, plan: WallPlan | undefined): Album => ({ ...album, wishesAt: plan?.wishesAt ?? null, wallAlbumId: plan?.wallAlbumId ?? null, wishWords: plan?.wishWords ?? null });
+/** Writes a wish album's word limit; before its migration a plain 503 that names it (the rest of the album is already saved). */
+async function saveWishWords(id: string, wishWords: number | null | undefined): Promise<void> {
+  if (wishWords === undefined) return;
+  const { error } = await db().from("up_albums").update({ wish_words: wishWords }).eq("id", id);
+  if (error) {
+    if (["42703", "PGRST204"].includes(error.code ?? "")) throw new ServiceError(503, `Batas kata menunggu migrasi ${UP_WORDS_MIGRATION}. Pengaturan lain sudah tersimpan.`);
+    fail(error);
+  }
+}
+/** A wish with more words than its album takes: refused, the phone says so too. */
+async function checkWords(row: AlbumRow, message: string | undefined) {
+  if (row.mode !== "wish" || !message) return;
+  const problem = wordsProblem(message, (await wallPlans([row.id])).get(row.id)?.wishWords);
+  if (problem) throw new ServiceError(422, problem);
+}
 /** Writes a wall plan; before the migration a plain 503 that names it (the rest of the album is already saved). */
 async function saveWallPlan(id: string, patch: { wishesAt?: string | null; wallAlbumId?: string | null }): Promise<void> {
   const columns = {
@@ -125,8 +148,8 @@ export async function isAlbum(slug: string): Promise<boolean> {
 export async function publicAlbum(slug: string): Promise<{ album: PublicAlbum; problem: string | null; locked: boolean; remaining: number } | null> {
   const row = await albumRow(slug);
   if (!row) return null;
-  const count = await used(row.id);
-  return { album: asPublic(row), problem: problemOf(row, count), locked: !(await unlocked(row)), remaining: Math.max(0, row.max_items - count) };
+  const [count, plans] = await Promise.all([used(row.id), wallPlans([row.id])]);
+  return { album: { ...asPublic(row), wishWords: plans.get(row.id)?.wishWords ?? null }, problem: problemOf(row, count), locked: !(await unlocked(row)), remaining: Math.max(0, row.max_items - count) };
 }
 
 /** The album the sender may send to now, or why not. */
@@ -149,6 +172,7 @@ const wishColumns = (row: AlbumRow, wish: WishInput | undefined) => row.mode ===
 export async function addWish(slug: string, wish: WishInput): Promise<{ id: string }> {
   const row = await openFor(slug);
   if (row.mode !== "wish") throw new ServiceError(422, "Album ini hanya menerima foto.");
+  await checkWords(row, wish.message);
   const id = crypto.randomUUID();
   const { error } = await db().from("up_items").insert({ id, album_id: row.id, status: "ready", ...wishColumns(row, wish) });
   if (error) fail(error);
@@ -159,6 +183,7 @@ export async function addWish(slug: string, wish: WishInput): Promise<{ id: stri
 export async function startAlbumUpload(slug: string, request: AlbumUpload) {
   if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan foto belum disiapkan.");
   const row = await openFor(slug);
+  await checkWords(row, request.wish?.message);
   const kind = kindFromMime(request.original.type);
   if (!kind) throw new ServiceError(422, "Format foto belum didukung. Gunakan JPEG, PNG, WebP, atau HEIC.");
   const id = crypto.randomUUID();
@@ -351,7 +376,8 @@ export async function createAlbum(input: AlbumInput): Promise<Album> {
   if (error?.code === CLASH) throw taken();
   if (error) fail(error);
   if (input.wishesAt || input.wallAlbumId) await saveWallPlan(id, { wishesAt: input.wishesAt, wallAlbumId: input.wallAlbumId });
-  return withPlan(asAlbum(data as AlbumRow, 0), { wishesAt: input.wishesAt, wallAlbumId: input.wallAlbumId });
+  if (input.wishWords) await saveWishWords(id, input.wishWords);
+  return withPlan(asAlbum(data as AlbumRow, 0), { wishesAt: input.wishesAt, wallAlbumId: input.wallAlbumId, wishWords: input.wishWords });
 }
 
 export async function updateAlbum(id: string, patch: AlbumPatch): Promise<Album> {
@@ -363,6 +389,7 @@ export async function updateAlbum(id: string, patch: AlbumPatch): Promise<Album>
   if (error?.code === CLASH) throw taken();
   if (error) fail(error);
   await saveWallPlan(id, { wishesAt: patch.wishesAt, wallAlbumId: patch.wallAlbumId });
+  await saveWishWords(id, patch.wishWords);
   return withPlan(asAlbum(data as AlbumRow, await used(id)), (await wallPlans([id])).get(id));
 }
 

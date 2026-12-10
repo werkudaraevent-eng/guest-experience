@@ -10,6 +10,21 @@ import { uploadRequestSchema } from "@/lib/gallery";
 export const UP_ALBUMS_MIGRATION = "202612100002_up_albums.sql";
 export const WISH_MESSAGE_MOST = 140;
 export const WISH_NAME_MOST = 40;
+/** The most an album's word limit may be (a wish album may cap a wish at 1 to 30 words, 10 Dec 2026). */
+export const WISH_WORDS_MOST = 30;
+
+/** How many words a text has (runs of non-space). */
+export const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+/** The text cut after its `most`-th word (as typed: a space after the last word stays, so the next word can be started and is then cut). */
+export function capWords(text: string, most: number): string {
+  if (wordCount(text) <= most) return text;
+  const words = text.trimStart().split(/(\s+)/);
+  return words.slice(0, most * 2 - 1).join("");
+}
+/** Why a wish has too many words for its album, or null. */
+export function wordsProblem(message: string, most: number | null | undefined): string | null {
+  return most && wordCount(message) > most ? `Harapan paling banyak ${most} kata.` : null;
+}
 /** What the wall reads at most: the newest. */
 export const WALL_MOST = 200;
 
@@ -56,6 +71,8 @@ const albumFields = z.object({
   wishesAt: z.iso.datetime({ offset: true }).nullable(),
   /** The photo album whose photos the wall plays until `wishesAt` (e.g. the field photographers' /up/ctl-foto). */
   wallAlbumId: z.uuid().nullable(),
+  /** A wish album's word limit (1 to 30); null: none, only the 140 characters. */
+  wishWords: z.number().int().min(1).max(WISH_WORDS_MOST).nullable(),
 });
 /** A new album: what is left out gets its default. */
 export const albumInputSchema = albumFields.extend({
@@ -70,6 +87,7 @@ export const albumInputSchema = albumFields.extend({
   closesAt: albumFields.shape.closesAt.default(null),
   wishesAt: albumFields.shape.wishesAt.default(null),
   wallAlbumId: albumFields.shape.wallAlbumId.default(null),
+  wishWords: albumFields.shape.wishWords.default(null),
 });
 export type AlbumInput = z.infer<typeof albumInputSchema>;
 export const albumPatchSchema = albumFields.partial().refine(patch => Object.keys(patch).length > 0, { message: "Tidak ada perubahan." });
@@ -101,9 +119,11 @@ export type Album = {
   /** The wall's plan (a wish album): wishes from `wishesAt`, the photos of `wallAlbumId` before it. Null before the migration. */
   wishesAt?: string | null;
   wallAlbumId?: string | null;
+  /** The word limit of a wish (null: none). Null before its migration. */
+  wishWords?: number | null;
 };
 /** What the public pages may know of an album. */
-export type PublicAlbum = { slug: string; title: string; tagline: string; mode: AlbumMode; names: AlbumNames; hasPin: boolean };
+export type PublicAlbum = { slug: string; title: string; tagline: string; mode: AlbumMode; names: AlbumNames; hasPin: boolean; wishWords?: number | null };
 
 /** Why an album takes nothing now, or null. */
 export function albumProblem(album: { active: boolean; closesAt: string | null; maxItems: number }, used: number, now = Date.now()): string | null {

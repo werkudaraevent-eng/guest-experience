@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Camera, Check, ImagePlus, LoaderCircle, RefreshCw, Send, X } from "lucide-react";
 import { errorMessage } from "@/components/admin/shared/api";
-import { WISH_MESSAGE_MOST, WISH_NAME_MOST, type AlbumNames } from "@/lib/up/album";
+import { capWords, WISH_MESSAGE_MOST, WISH_NAME_MOST, wordCount, wordsProblem, type AlbumNames } from "@/lib/up/album";
 import { GoldMark, GoldRule, NightSky, Sparkle } from "./Ornament";
 import { pickPhoto, type Picked, type Wish, type WishSource } from "./source";
 import css from "./wishing.module.css";
@@ -18,9 +18,10 @@ export const CTL_HEADING: WishHeading = { title: "A Thousand Wishes", tagline: "
 /**
  * Wishing Corner on the phone (10 Dec 2026, after the Christmas brief and its key visual "A Thousand Wishes"): scan the QR,
  * add a photo of the moment (optional), write a wish and a name or team, send. The wish lights up on the Wishing Wall at
- * once. No sign-in. `names`: whether the sender chooses to show their name, or the album decides.
+ * once. No sign-in. `names`: whether the sender chooses to show their name, or the album decides. `words`: the album's word
+ * limit (e.g. 3); the box stops taking words past it and counts words instead of characters.
  */
-export function WishingCorner({ source, heading = CTL_HEADING, names = "choice" }: { source: WishSource; heading?: WishHeading; names?: AlbumNames }) {
+export function WishingCorner({ source, heading = CTL_HEADING, names = "choice", words = null }: { source: WishSource; heading?: WishHeading; names?: AlbumNames; words?: number | null }) {
   const [photo, setPhoto] = useState<Picked | null>(null);
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
@@ -43,6 +44,8 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice" 
   const shows = names === "always" || (names === "choice" && showName);
   const send = async () => {
     if (!message.trim()) { setProblem("Tulis harapanmu dulu."); return; }
+    const tooLong = wordsProblem(message, words);
+    if (tooLong) { setProblem(tooLong); return; }
     if (!name.trim()) { setProblem("Isi nama atau tim."); return; }
     setState("sending"); setProblem("");
     try {
@@ -78,31 +81,34 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice" 
       {lit === null ? " " : lit === 0 ? "Belum ada harapan. Jadilah cahaya pertama malam ini." : `${lit} harapan sudah menyala di Wishing Wall`}
     </p>
     <form className={css.form} onSubmit={event => { event.preventDefault(); void send(); }} noValidate>
-      <div className={css.photoSlot}>
+      {/* Compact (10 Dec 2026, the owner's ask): every field says whether it is needed, and the form fits one phone screen. */}
+      <div className={css.field}>
+        <span className={css.labelRow}><span className={css.label} id={`${messageId}-photo`}>Foto momen</span><Tag optional /></span>
         {photo
-          ? <figure className={css.photoFrame}>
+          ? <div className={css.photoRow}>
             {/* eslint-disable-next-line @next/next/no-img-element -- a photo picked on this phone */}
-            <img src={photo.preview} alt="Foto yang dipilih" />
-            <button type="button" className={css.photoRemove} onClick={() => setPhoto(null)} aria-label="Hapus foto"><X size={18} aria-hidden /></button>
-          </figure>
-          : <button type="button" className={css.photoPick} onClick={() => fileRef.current?.click()} disabled={busy}>
-            <span className={css.pickRing}>{state === "reading" ? <LoaderCircle size={26} className={css.spin} aria-hidden /> : <Camera size={26} aria-hidden />}</span>
-            <strong>{state === "reading" ? "Membuka foto…" : "Tambahkan foto momenmu"}</strong>
-            <span>Ambil atau pilih foto. Boleh dilewati.</span>
+            <img src={photo.preview} alt="Foto yang dipilih" className={css.photoThumb} />
+            <span className={css.photoReady}>Foto siap dikirim</span>
+            <button type="button" className={css.photoAction} onClick={() => fileRef.current?.click()} disabled={busy}><ImagePlus size={18} aria-hidden />Ganti</button>
+            <button type="button" className={css.photoAction} onClick={() => setPhoto(null)} aria-label="Hapus foto"><X size={18} aria-hidden /></button>
+          </div>
+          : <button type="button" className={css.photoPick} onClick={() => fileRef.current?.click()} disabled={busy} aria-describedby={`${messageId}-photo`}>
+            <span className={css.pickRing}>{state === "reading" ? <LoaderCircle size={20} className={css.spin} aria-hidden /> : <Camera size={20} aria-hidden />}</span>
+            <span className={css.pickText}><strong>{state === "reading" ? "Membuka foto…" : "Ambil atau pilih foto"}</strong><small>Boleh dilewati</small></span>
           </button>}
-        {photo && <button type="button" className={css.photoChange} onClick={() => fileRef.current?.click()} disabled={busy}><ImagePlus size={18} aria-hidden />Ganti foto</button>}
         <input ref={fileRef} type="file" accept="image/*,.heic,.heif" hidden onChange={event => { void pick(event.target.files?.[0]); event.target.value = ""; }} />
       </div>
 
       <label className={css.field} htmlFor={messageId}>
-        <span className={css.label}>Doa dan harapan Natal</span>
-        <textarea id={messageId} value={message} maxLength={WISH_MESSAGE_MOST} rows={4} placeholder="Tulis doa, harapan, atau pesan Natalmu…"
-          onChange={event => setMessage(event.target.value)} aria-describedby={problem ? problemId : undefined} />
-        <span className={css.count} aria-hidden>{message.length}/{WISH_MESSAGE_MOST}</span>
+        <span className={css.labelRow}><span className={css.label}>{words ? `Harapanmu dalam ${words} kata` : "Doa dan harapan Natal"}</span><Tag /></span>
+        <textarea id={messageId} value={message} maxLength={WISH_MESSAGE_MOST} rows={words && words <= 5 ? 2 : 3} required aria-required="true"
+          placeholder={words ? (words <= 3 ? "mis. Damai, sehat, bersama" : `Tulis harapanmu, paling banyak ${words} kata…`) : "Tulis doa, harapan, atau pesan Natalmu…"}
+          onChange={event => setMessage(words ? capWords(event.target.value, words) : event.target.value)} aria-describedby={problem ? problemId : undefined} />
+        <span className={css.count} aria-hidden>{words ? `${wordCount(message)}/${words} kata` : `${message.length}/${WISH_MESSAGE_MOST}`}</span>
       </label>
       <label className={css.field} htmlFor={nameId}>
-        <span className={css.label}>Nama / Tim</span>
-        <input id={nameId} value={name} maxLength={WISH_NAME_MOST} placeholder="mis. Rina · Finance" autoComplete="name"
+        <span className={css.labelRow}><span className={css.label}>Nama / Tim</span><Tag /></span>
+        <input id={nameId} value={name} maxLength={WISH_NAME_MOST} placeholder="mis. Rina · Finance" autoComplete="name" required aria-required="true"
           onChange={event => setName(event.target.value)} />
       </label>
       {names === "choice" ? <label className={css.toggle}>
@@ -110,7 +116,7 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice" 
         <span className={css.toggleTrack} aria-hidden><span /></span>
         <span className={css.toggleText}>
           <strong>Tampilkan nama di layar</strong>
-          <span>{showName ? "Nama atau timmu tampil di bawah harapan." : "Harapan tampil tanpa nama. Namamu tetap dicatat untuk panitia."}</span>
+          <span>{showName ? "Nama tampil di bawah harapan." : "Tanpa nama. Tetap dicatat untuk panitia."}</span>
         </span>
       </label> : names === "never" && <p className={css.fine}>Harapan tampil tanpa nama. Namamu hanya dicatat untuk panitia.</p>}
 
@@ -119,10 +125,15 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice" 
         {state === "sending" ? <LoaderCircle size={20} className={css.spin} aria-hidden /> : <Send size={20} aria-hidden />}
         {state === "sending" ? "Mengirim…" : "Kirim Harapan"}
       </button>
-      <p className={css.fine}>Foto dan harapanmu tampil di layar utama acara dan disimpan sebagai dokumentasi.</p>
+      <p className={css.fine}>Tampil di layar utama dan disimpan sebagai dokumentasi.</p>
     </form>
     <Footer />
   </main>;
+}
+
+/** Whether a field is needed: "Wajib" (filled) or "Opsional" (outlined), in words, not by colour or an asterisk alone. */
+function Tag({ optional = false }: { optional?: boolean }) {
+  return <span className={optional ? css.tagOptional : css.tagRequired}>{optional ? "Opsional" : "Wajib"}</span>;
 }
 
 function Header({ heading }: { heading: WishHeading }) {
@@ -132,7 +143,6 @@ function Header({ heading }: { heading: WishHeading }) {
     <h1 className={css.phoneTitle}>{heading.title}</h1>
     {heading.tagline && <p className={css.script}>{heading.tagline}</p>}
     <GoldRule />
-    <p className={css.phoneLead}>Tulis harapan Natalmu dan sertakan foto momen bila ada. Harapanmu langsung menyala di layar utama.</p>
   </header>;
 }
 

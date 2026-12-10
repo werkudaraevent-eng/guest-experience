@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { upAlbumPath, upApi, upWallPath } from "@/lib/routes";
-import { albumModeLabels, albumNameLabels, albumModes, albumNames, slugProblem, type Album, type AlbumMode, type AlbumNames } from "@/lib/up/album";
+import { albumModeLabels, albumNameLabels, albumModes, albumNames, slugProblem, WISH_MESSAGE_MOST, WISH_WORDS_MOST, type Album, type AlbumMode, type AlbumNames } from "@/lib/up/album";
 import css from "./up-admin.module.css";
 
 export type UpItem = Item;
@@ -21,19 +21,21 @@ type Draft = {
   toTv: boolean; signTitle: string; signLine: string; names: AlbumNames; maxItems: number;
   /** The wall's wishes time as the field shows it (WIB, "2026-12-11T18:00"); "" for at once. */
   wishesAt: string; wallAlbumId: string;
+  /** The word limit of a wish, as typed ("" = none). */
+  wishWords: string;
 };
 type Tab = "kiriman" | "bagikan" | "pengaturan";
 type Filter = "all" | "shown" | "hidden" | "tv";
 type Patch = { hidden?: boolean; onTv?: boolean };
 
-const blank: Draft = { slug: "", title: "", tagline: "", mode: "wish", active: true, pin: "", pinMode: "open", toTv: false, signTitle: "", signLine: "", names: "choice", maxItems: 2000, wishesAt: "", wallAlbumId: "" };
+const blank: Draft = { slug: "", title: "", tagline: "", mode: "wish", active: true, pin: "", pinMode: "open", toTv: false, signTitle: "", signLine: "", names: "choice", maxItems: 2000, wishesAt: "", wallAlbumId: "", wishWords: "" };
 /** An instant as a WIB date-time field shows it, and back (WIB has no summer time: always +07:00). */
 const toLocal = (iso: string | null | undefined) => iso ? new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 16) : "";
 const fromLocal = (local: string) => local ? `${local}:00+07:00` : null;
 const draftOf = (album: Album): Draft => ({
   slug: album.slug, title: album.title, tagline: album.tagline, mode: album.mode, active: album.active, pin: "", pinMode: album.hasPin ? "keep" : "open",
   toTv: album.toTv, signTitle: album.signTitle, signLine: album.signLine, names: album.names, maxItems: album.maxItems,
-  wishesAt: toLocal(album.wishesAt), wallAlbumId: album.wallAlbumId ?? "",
+  wishesAt: toLocal(album.wishesAt), wallAlbumId: album.wallAlbumId ?? "", wishWords: album.wishWords ? String(album.wishWords) : "",
 });
 const when = (iso: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
 const bare = (url: string) => url.replace(/^https?:\/\//, "");
@@ -198,6 +200,8 @@ function Settings({ album, photoAlbums, onSaved, onDeleted, demo }: { album: Alb
     if (!draft.title.trim()) { setNote({ tone: "error", text: "Isi judul album." }); return; }
     if (slugIssue || !draft.slug) { setNote({ tone: "error", text: slugIssue ?? "Isi alamat album." }); return; }
     if (draft.pinMode === "set" && !/^\d{4,8}$/.test(draft.pin)) { setNote({ tone: "error", text: "PIN 4 sampai 8 angka." }); return; }
+    const wishWords = draft.wishWords ? Number(draft.wishWords) : null;
+    if (wishWords !== null && !(Number.isInteger(wishWords) && wishWords >= 1 && wishWords <= WISH_WORDS_MOST)) { setNote({ tone: "error", text: `Batas kata 1 sampai ${WISH_WORDS_MOST}, atau kosongkan.` }); return; }
     setBusy(true); setNote(null);
     const body = {
       slug: draft.slug, title: draft.title, tagline: draft.tagline, mode: draft.mode, active: draft.active, toTv: draft.toTv,
@@ -206,6 +210,7 @@ function Settings({ album, photoAlbums, onSaved, onDeleted, demo }: { album: Alb
       // The wall plan only when it changed, so an album saves as before while its migration waits.
       ...(fromLocal(draft.wishesAt) !== (album?.wishesAt ? fromLocal(toLocal(album.wishesAt)) : null) ? { wishesAt: fromLocal(draft.wishesAt) } : {}),
       ...((draft.wallAlbumId || null) !== (album?.wallAlbumId ?? null) ? { wallAlbumId: draft.wallAlbumId || null } : {}),
+      ...(wishWords !== (album?.wishWords ?? null) ? { wishWords } : {}),
     };
     try {
       const saved = demo
@@ -263,6 +268,16 @@ function Settings({ album, photoAlbums, onSaved, onDeleted, demo }: { album: Alb
         <select value={draft.names} onChange={event => set("names", event.target.value as AlbumNames)}>
           {albumNames.map(names => <option key={names} value={names}>{albumNameLabels[names]}</option>)}
         </select></label>}
+      {draft.mode === "wish" && <div className={css.field}>
+        <label htmlFor="wish-words" className={css.wordsLabel}>Batas kata harapan</label>
+        <span className={css.wordsRow}>
+          <input id="wish-words" type="number" inputMode="numeric" min={1} max={WISH_WORDS_MOST} value={draft.wishWords} placeholder="mis. 3" aria-describedby="wish-words-hint"
+            onChange={event => set("wishWords", event.target.value.replace(/\D/g, "").slice(0, 2))} />
+          {["", "3", "5", "10"].map(value => <button key={value || "none"} type="button" className={css.wordChip} aria-pressed={draft.wishWords === value}
+            onClick={() => set("wishWords", value)}>{value ? `${value} kata` : "Tanpa batas"}</button>)}
+        </span>
+        <small id="wish-words-hint">Kosongkan untuk tanpa batas kata (paling panjang {WISH_MESSAGE_MOST} huruf). Isi 1 sampai {WISH_WORDS_MOST}.</small>
+      </div>}
       <div className={css.twin}>
         <label className={css.field}><span>Batas kiriman</span>
           <input type="number" min={1} max={5000} value={draft.maxItems} onChange={event => set("maxItems", Math.max(1, Math.min(5000, Number(event.target.value) || 1)))} /></label>
