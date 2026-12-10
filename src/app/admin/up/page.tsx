@@ -8,7 +8,7 @@ import { listAlbums } from "@/lib/server/up/albums";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Unggah foto" };
 
-/** Admin Unggah foto (10 Dec 2026): albums with their short address (/up/ctl), settings, QR and everything sent to them. Given with TV Announcement. */
+/** Admin Unggah foto (10 Dec 2026): albums with their short address (/up/ctl), settings, QR and everything sent to them. Given on its own grant (galeri, Unggah foto). */
 export default async function UpAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;

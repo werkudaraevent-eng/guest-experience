@@ -249,8 +249,17 @@ export async function listAlbums(): Promise<Album[] | null> {
   const { data, error } = await db().from("up_albums").select(ALBUM_COLUMNS).order("created_at", { ascending: false });
   if (error) { if (notMigrated(error)) return null; fail(error); }
   const rows = (data ?? []) as AlbumRow[];
-  const counts = await Promise.all(rows.map(row => used(row.id)));
-  return rows.map((row, index) => asAlbum(row, counts[index]));
+  const [counts, covers] = await Promise.all([Promise.all(rows.map(row => used(row.id))), Promise.all(rows.map(row => coverOf(row.id)))]);
+  return rows.map((row, index) => ({ ...asAlbum(row, counts[index]), cover: covers[index] }));
+}
+
+/** An album's newest shown photo, small, as its cover in the admin list (null: none yet, or storage not set up). */
+async function coverOf(albumId: string): Promise<string | null> {
+  if (!isR2Configured()) return null;
+  const { data } = await db().from("up_items").select("thumb_key").eq("album_id", albumId).eq("status", "ready").eq("hidden", false)
+    .not("thumb_key", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const key = (data as { thumb_key: string | null } | null)?.thumb_key;
+  return key ? presignDownload(key, { seconds: 6 * 3600 }) : null;
 }
 
 async function albumById(id: string): Promise<AlbumRow> {

@@ -90,6 +90,8 @@ export type Album = {
   signTitle: string; signLine: string; names: AlbumNames; maxItems: number; closesAt: string | null; createdAt: string;
   /** Items in it (photos and wishes), hidden ones too. */
   used: number;
+  /** Its newest shown photo, small (the admin list only). */
+  cover?: string | null;
 };
 /** What the public pages may know of an album. */
 export type PublicAlbum = { slug: string; title: string; tagline: string; mode: AlbumMode; names: AlbumNames; hasPin: boolean };

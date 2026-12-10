@@ -1,25 +1,31 @@
-import { notFound } from "next/navigation";
-import { UploadPortal } from "@/components/gallery/UploadPortal";
+import { AdminShell } from "@/components/admin/shared/AdminShell";
+import { UpAdmin, type UpItem } from "@/components/up-admin/UpAdmin";
+import type { Album } from "@/lib/up/album";
 
-export const dynamic = "force-dynamic";
+export const metadata = { title: "Pratinjau Admin Unggah foto" };
 
-const FILES = [
-  { name: "IMG_4821.jpg", state: "done" as const }, { name: "IMG_4822.jpg", state: "done" as const }, { name: "IMG_4823.heic", state: "done" as const },
-  { name: "IMG_4824.jpg", state: "busy" as const }, { name: "IMG_4825.jpg", state: "busy" as const }, { name: "IMG_4826.jpg", state: "wait" as const },
+const photo = (seed: string, w: number, h: number) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+const now = Date.parse("2026-12-11T11:30:00Z");
+const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+
+const wishes: UpItem[] = [
+  { id: "w1", hidden: false, name: "Rina · Finance", showName: true, message: "Semoga tahun depan kita makin kompak dan sehat semua.", createdAt: at(2), onTv: true, thumb: photo("ctl1", 480, 600), large: photo("ctl1", 1200, 1500) },
+  { id: "w2", hidden: false, name: "Tim Creative", showName: true, message: "Merry Christmas, Werkudara!", createdAt: at(5), onTv: true, thumb: photo("ctl2", 480, 600), large: photo("ctl2", 1500, 1000) },
+  { id: "w3", hidden: false, name: "Budi · Event", showName: false, message: "Terima kasih untuk tahun yang luar biasa. Semoga keluarga kita semua diberi damai dan sukacita.", createdAt: at(9), onTv: false, thumb: null, large: null },
+  { id: "w4", hidden: false, name: "Sari", showName: true, message: "", createdAt: at(12), onTv: true, thumb: photo("ctl4", 480, 600), large: photo("ctl4", 1000, 1500) },
+  { id: "w5", hidden: true, name: "Anonim", showName: true, message: "Pesan uji coba", createdAt: at(15), onTv: false, thumb: null, large: null },
+  { id: "w6", hidden: false, name: "Dimas · IT", showName: true, message: "Semoga lampu pohon ini jadi awal tahun yang terang.", createdAt: at(21), onTv: true, thumb: photo("ctl6", 480, 600), large: photo("ctl6", 1500, 1000) },
+  { id: "w7", hidden: false, name: "Maya · HR", showName: true, message: "Damai di hati, damai di bumi.", createdAt: at(28), onTv: false, thumb: null, large: null },
+  { id: "w8", hidden: false, name: "Tim Takshaka", showName: true, message: "Salam hangat dari Bali!", createdAt: at(34), onTv: true, thumb: photo("ctl8", 480, 600), large: photo("ctl8", 1200, 1500) },
+];
+const albums: Album[] = [
+  { id: "ctl", slug: "ctl", title: "A Thousand Wishes", tagline: "One Christmas, One Light", mode: "wish", active: true, hasPin: false, toTv: true,
+    signTitle: "A Thousand Wishes", signLine: "Christmas Tree Lighting 2026", names: "choice", maxItems: 2000, closesAt: null, createdAt: at(600), used: wishes.length, cover: photo("ctl1", 480, 600) },
+  { id: "doc", slug: "dokumentasi", title: "Dokumentasi fotografer", tagline: "", mode: "photo", active: true, hasPin: true, toTv: false,
+    signTitle: "", signLine: "", names: "never", maxItems: 2000, closesAt: null, createdAt: at(900), used: 0, cover: null },
 ];
 
-/**
- * Layout check for the public upload page, with sample data. ?v= picks what to see:
- * tv (a link that sends to the TV, mid-upload), acara (a link for one event, nothing picked yet), selesai (all sent),
- * gagal (some failed), masalah (an expired link). Uploading is refused here (no real link).
- */
-export default async function DevUploadPage({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
-  if (process.env.NODE_ENV === "production") notFound();
-  const { v = "tv" } = await searchParams;
-  const token = "a".repeat(43);
-  if (v === "acara") return <UploadPortal token={token} eventTitle="Gala Dinner Akhir Tahun PT Sinar Abadi" label="Panitia lapangan" problem={null} remaining={150} waits />;
-  if (v === "selesai") return <UploadPortal token={token} eventTitle="Presentasi & Training Website WG bersama Vortex Buana Edumedia" label="Fotografer Budi" problem={null} remaining={300} waits={false} toTv sample={FILES.slice(0, 4).map(file => ({ ...file, state: "done" as const }))} />;
-  if (v === "gagal") return <UploadPortal token={token} eventTitle="Gala Dinner Akhir Tahun PT Sinar Abadi" label="Panitia lapangan" problem={null} remaining={150} waits sample={[{ name: "IMG_5001.jpg", state: "done" }, { name: "IMG_5002.heic", state: "fail", error: "Foto HEIC ini tidak bisa diubah di HP ini. Ubah ke JPEG dulu, lalu unggah lagi." }, { name: "IMG_5003.jpg", state: "fail", error: "Unggahan ke penyimpanan gagal. Periksa jaringan lalu coba lagi." }]} />;
-  if (v === "masalah") return <UploadPortal token={token} eventTitle="Gala Dinner Akhir Tahun PT Sinar Abadi" label="Panitia lapangan" problem="Tautan ini sudah berakhir." remaining={null} waits />;
-  return <UploadPortal token={token} eventTitle="Presentasi & Training Website WG bersama Vortex Buana Edumedia" label="Fotografer Budi" problem={null} remaining={300} waits={false} toTv sample={FILES} />;
+/** Admin Unggah foto with sample albums and items (nothing is saved): to look at the layout without logging in. */
+export default function UnggahFotoPreview() {
+  return <AdminShell wide><UpAdmin initial={albums} origin="https://journey.werkudara.group" demo={{ ctl: wishes, doc: [] }} /></AdminShell>;
 }
