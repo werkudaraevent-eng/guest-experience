@@ -1499,6 +1499,8 @@ export const upApi = {
   start: (slug: string) => `/api/up/${slug}`,
   complete: (slug: string, id: string) => `/api/up/${slug}/${id}/complete`,
   wish: (slug: string) => `/api/up/${slug}/wish`,
+  /** This phone's own wish: read it, change it (one wish per phone). */
+  mine: (slug: string) => `/api/up/${slug}/mine`,
   pin: (slug: string) => `/api/up/${slug}/pin`,
   wall: (slug: string) => `/api/up/${slug}/wall`,
   photo: (slug: string, id: string, size: "large" | "thumb") => `/api/up/${slug}/p/${id}?s=${size}`,

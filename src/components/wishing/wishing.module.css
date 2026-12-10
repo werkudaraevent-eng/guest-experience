@@ -281,3 +281,6 @@
 .send { min-height: 52px; }
 .fine { font-size: 12.5px; }
 .phone .steps { padding-top: 2px; }
+.textLink { justify-self: center; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--gold-hi); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.textLink:hover { background: rgba(255, 240, 220, .08); }
+.textLink:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }

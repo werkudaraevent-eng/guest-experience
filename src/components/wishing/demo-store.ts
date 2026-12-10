@@ -40,6 +40,12 @@ export function addWish(wish: Omit<Wish, "id" | "at">): Wish {
   return made;
 }
 
+/** Changes one wish's words, name and whether the name shows (the prototype's "Ubah harapanku"). */
+export function updateWish(id: string, patch: Pick<Wish, "message" | "name" | "showName">): Wish | null {
+  let changed: Wish | null = null;
+  write(readWishes().map(wish => wish.id === id ? (changed = { ...wish, ...patch }) : wish));
+  return changed;
+}
 export function hideWish(id: string, hidden: boolean) { write(readWishes().map(wish => wish.id === id ? { ...wish, hidden } : wish)); }
 export function resetWishes() { window.localStorage.removeItem(KEY); try { new BroadcastChannel(CHANNEL).postMessage("changed"); } catch { /* */ } }
 

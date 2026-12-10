@@ -5,7 +5,7 @@ import { kindFromMime, photoExtension, photoMime, type PhotoKind } from "@/lib/i
 import { upApi } from "@/lib/routes";
 import {
   albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST, wallPhase, wordsProblem,
-  type Album, type AlbumInput, type AlbumMode, type AlbumNames, type AlbumPatch, type AlbumUpload, type PublicAlbum, type WallFeed, type WishInput,
+  type Album, type AlbumInput, type AlbumMode, type AlbumNames, type AlbumPatch, type AlbumUpload, type MyWish, type PublicAlbum, type WallFeed, type WishInput,
 } from "@/lib/up/album";
 import { rateLimitSecret, ServiceError } from "../config";
 import { databaseError } from "../http";
@@ -125,6 +125,65 @@ export async function givePin(slug: string, pin: string): Promise<void> {
   (await cookies()).set(PIN_COOKIE(row.id), pass(row), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 12 * 3600 });
 }
 
+/* ---------- one wish per phone (10 Dec 2026, migration up/202612100007) ---------- */
+
+const DEVICE_COOKIE = "up-dev";
+/**
+ * This phone's private mark for an album: a keyed hash of a random cookie (made on the first send), so a wish can be told to be
+ * this phone's without keeping anything about the phone. Null when the phone has no cookie yet and `make` is false.
+ */
+async function senderOf(albumId: string, make: boolean): Promise<string | null> {
+  const jar = await cookies();
+  let device = jar.get(DEVICE_COOKIE)?.value ?? "";
+  if (!/^[0-9a-f]{32}$/.test(device)) {
+    if (!make) return null;
+    device = crypto.randomUUID().replace(/-/g, "");
+    jar.set(DEVICE_COOKIE, device, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 365 * 24 * 3600 });
+  }
+  return createHmac("sha256", rateLimitSecret()).update(`up-sender:${albumId}:${device}`).digest("hex").slice(0, 32);
+}
+const noSenderColumn = (error: { code?: string; message?: string } | null) => !!error && ["42703", "PGRST204"].includes(error.code ?? "") && /sender/.test(error.message ?? "");
+
+/** This phone's wish in an album (the newest ready one), or null: none, or before the migration. */
+async function ownWish(albumId: string, sender: string | null): Promise<ItemRow | null> {
+  if (!sender) return null;
+  const { data, error } = await db().from("up_items").select(ITEM_COLUMNS).eq("album_id", albumId).eq("sender", sender).eq("status", "ready")
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) { if (noSenderColumn(error)) return null; fail(error); }
+  return (data as ItemRow | null) ?? null;
+}
+/** A wish album takes one wish from a phone: a second is refused (the phone changes its own instead). */
+async function oneWishOnly(row: AlbumRow, sender: string | null) {
+  if (row.mode === "wish" && await ownWish(row.id, sender)) throw new ServiceError(409, "Kamu sudah mengirim harapan dari HP ini. Ubah saja harapanmu.");
+}
+/** Inserts an item with its sender mark; before the migration, without it. */
+async function insertItem(item: Record<string, unknown>) {
+  let { error } = await db().from("up_items").insert(item);
+  if (noSenderColumn(error)) ({ error } = await db().from("up_items").insert({ ...item, sender: undefined }));
+  if (error) fail(error);
+}
+
+export async function myWish(slug: string): Promise<MyWish | null> {
+  const row = await albumRow(slug);
+  if (!row) throw gone();
+  if (row.mode !== "wish") return null;
+  const item = await ownWish(row.id, await senderOf(row.id, false));
+  if (!item) return null;
+  return { id: item.id, message: item.message, name: item.name, showName: item.show_name, photo: item.large_key && !item.hidden ? upApi.photo(row.slug, item.id, "large") : null };
+}
+/** Changes this phone's own wish (the words, the name and whether it shows); its photo stays. */
+export async function changeMyWish(slug: string, wish: WishInput): Promise<MyWish> {
+  const row = await openFor(slug);
+  if (row.mode !== "wish") throw new ServiceError(422, "Album ini hanya menerima foto.");
+  const item = await ownWish(row.id, await senderOf(row.id, false));
+  if (!item) throw new ServiceError(404, "Harapanmu tidak ditemukan di HP ini.");
+  if (!wish.message.trim()) throw new ServiceError(422, "Tulis harapanmu dulu.");
+  await checkWords(row, wish.message);
+  const { error } = await db().from("up_items").update({ message: wish.message, name: wish.name, show_name: wish.showName, updated_at: new Date().toISOString() }).eq("id", item.id);
+  if (error) fail(error);
+  return { id: item.id, message: wish.message, name: wish.name, showName: wish.showName, photo: item.large_key && !item.hidden ? upApi.photo(row.slug, item.id, "large") : null };
+}
+
 /* ---------- reading ---------- */
 
 async function albumRow(slug: string): Promise<AlbumRow | null> {
@@ -173,9 +232,10 @@ export async function addWish(slug: string, wish: WishInput): Promise<{ id: stri
   const row = await openFor(slug);
   if (row.mode !== "wish") throw new ServiceError(422, "Album ini hanya menerima foto.");
   await checkWords(row, wish.message);
+  const sender = await senderOf(row.id, true);
+  await oneWishOnly(row, sender);
   const id = crypto.randomUUID();
-  const { error } = await db().from("up_items").insert({ id, album_id: row.id, status: "ready", ...wishColumns(row, wish) });
-  if (error) fail(error);
+  await insertItem({ id, album_id: row.id, status: "ready", sender, ...wishColumns(row, wish) });
   return { id };
 }
 
@@ -184,6 +244,8 @@ export async function startAlbumUpload(slug: string, request: AlbumUpload) {
   if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan foto belum disiapkan.");
   const row = await openFor(slug);
   await checkWords(row, request.wish?.message);
+  const sender = row.mode === "wish" ? await senderOf(row.id, true) : null;
+  await oneWishOnly(row, sender);
   const kind = kindFromMime(request.original.type);
   if (!kind) throw new ServiceError(422, "Format foto belum didukung. Gunakan JPEG, PNG, WebP, atau HEIC.");
   const id = crypto.randomUUID();
@@ -192,10 +254,9 @@ export async function startAlbumUpload(slug: string, request: AlbumUpload) {
     id, album_id: row.id, status: "uploading", ...wishColumns(row, request.wish),
     original_key: `${folder}/original.${photoExtension[kind]}`, original_kind: kind, original_bytes: request.original.size,
     large_key: `${folder}/large.webp`, large_bytes: request.large.size, thumb_key: `${folder}/thumb.webp`, thumb_bytes: request.thumb.size,
-    width: request.width, height: request.height,
+    width: request.width, height: request.height, ...(sender ? { sender } : {}),
   };
-  const { error } = await db().from("up_items").insert(item);
-  if (error) fail(error);
+  await insertItem(item);
   return {
     id,
     uploads: {

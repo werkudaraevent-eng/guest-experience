@@ -122,6 +122,8 @@ export type Album = {
   /** The word limit of a wish (null: none). Null before its migration. */
   wishWords?: number | null;
 };
+/** What a phone sent to a wish album (one wish per phone), for the phone to show and change. */
+export type MyWish = { id: string; message: string; name: string; showName: boolean; photo: string | null };
 /** What the public pages may know of an album. */
 export type PublicAlbum = { slug: string; title: string; tagline: string; mode: AlbumMode; names: AlbumNames; hasPin: boolean; wishWords?: number | null };
 

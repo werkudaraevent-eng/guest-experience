@@ -3,8 +3,11 @@
 import { openPhoto, uploadPhoto } from "@/components/gallery/upload-client";
 import { adminRequest } from "@/components/admin/shared/api";
 import { upApi } from "@/lib/routes";
-import type { WallFeed } from "@/lib/up/album";
-import { addWish, listenWishes, readWishes } from "./demo-store";
+import type { MyWish, WallFeed } from "@/lib/up/album";
+import { addWish, listenWishes, readWishes, updateWish } from "./demo-store";
+
+/** The prototype keeps this phone's own wish here (the real album knows it by a cookie). */
+const DEMO_MINE = "wishing-demo-mine";
 
 /** One wish as the phone and the wall draw it. `showName: false`: the name stays with the organisers, off the wall. */
 export type Wish = { id: string; name: string; message: string; photo: string | null; at: number; showName?: boolean; hidden?: boolean };
@@ -20,6 +23,10 @@ export type WishSource = {
   /** Calls back with the wishes on the wall now, newest first, and how many there are in all; returns how to stop. */
   watch(onChange: (wishes: Wish[], total: number) => void): () => void;
   send(wish: Outgoing): Promise<void>;
+  /** The wish this phone already sent (one per phone), or null. */
+  mine(): Promise<Wish | null>;
+  /** Changes this phone's own wish: words, name, whether the name shows (its photo stays). */
+  change(wish: Omit<Outgoing, "photo">): Promise<Wish>;
 };
 
 /** Opens a picked photo once: a preview the phone shows, and what to send. */
@@ -68,8 +75,16 @@ export function albumSource(slug: string, every: number = POLL_MS): WishSource {
       if (wish.photo) await uploadPhoto(wish.photo.file, { start: upApi.start(slug), complete: id => upApi.complete(slug, id) }, { wish: words });
       else await adminRequest(upApi.wish(slug), { method: "POST", body: JSON.stringify(words) });
     },
+    async mine() {
+      const own = (await adminRequest<MyWish | null>(upApi.mine(slug))).data;
+      return own ? asWish(own) : null;
+    },
+    async change(wish) {
+      return asWish((await adminRequest<MyWish>(upApi.mine(slug), { method: "PATCH", body: JSON.stringify(wish) })).data!);
+    },
   };
 }
+const asWish = (own: MyWish): Wish => ({ id: own.id, message: own.message, name: own.name, showName: own.showName, photo: own.photo, at: Date.now() });
 
 /** The prototype: wishes in this browser, heard by every open tab. */
 export function demoSource(): WishSource {
@@ -84,7 +99,19 @@ export function demoSource(): WishSource {
     },
     async send(wish) {
       await new Promise(resolve => setTimeout(resolve, 500));
-      addWish({ name: wish.name, message: wish.message, photo: wish.photo?.preview ?? null, showName: wish.showName });
+      const sent = addWish({ name: wish.name, message: wish.message, photo: wish.photo?.preview ?? null, showName: wish.showName });
+      window.localStorage.setItem(DEMO_MINE, sent.id);
+    },
+    async mine() {
+      const id = window.localStorage.getItem(DEMO_MINE);
+      return readWishes().find(wish => wish.id === id) ?? null;
+    },
+    async change(wish) {
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const id = window.localStorage.getItem(DEMO_MINE);
+      const changed = updateWish(id ?? "", wish);
+      if (!changed) throw new Error("Harapanmu tidak ditemukan di HP ini.");
+      return changed;
     },
   };
 }

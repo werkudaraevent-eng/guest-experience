@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Camera, Check, ImagePlus, LoaderCircle, RefreshCw, Send, X } from "lucide-react";
+import { Camera, Check, ImagePlus, LoaderCircle, PencilLine, Send, X } from "lucide-react";
 import { errorMessage } from "@/components/admin/shared/api";
 import { capWords, WISH_MESSAGE_MOST, WISH_NAME_MOST, wordCount, wordsProblem, type AlbumNames } from "@/lib/up/album";
 import { GoldMark, GoldRule, NightSky, Sparkle } from "./Ornament";
@@ -26,7 +26,9 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
   const [showName, setShowName] = useState(true);
-  const [state, setState] = useState<"idle" | "reading" | "sending" | "sent">("idle");
+  // "checking": asking whether this phone already sent its one wish (then it shows it, with "Ubah harapanku").
+  const [state, setState] = useState<"checking" | "idle" | "reading" | "sending" | "sent">("checking");
+  const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState("");
   const [sent, setSent] = useState<Wish | null>(null);
   const [lit, setLit] = useState<number | null>(null);
@@ -35,41 +37,66 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
 
   // How many wishes are already on the wall: none yet asks for the first light, otherwise says how many are lit.
   useEffect(() => source.watch((_, total) => setLit(total)), [source]);
+  // One wish per phone (10 Dec 2026): a phone that already sent sees its wish, and may change it.
+  useEffect(() => {
+    let live = true;
+    source.mine().then(own => { if (!live) return; if (own) { setSent(own); setState("sent"); } else setState("idle"); }).catch(() => { if (live) setState("idle"); });
+    return () => { live = false; };
+  }, [source]);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setState("reading"); setProblem("");
     try { setPhoto(await pickPhoto(file)); } catch (cause) { setProblem(cause instanceof Error ? cause.message : "Foto belum bisa dibuka. Coba foto lain."); } finally { setState("idle"); }
   };
-  const shows = names === "always" || (names === "choice" && showName);
+  // The name is optional (10 Dec 2026): without one, the wish shows with no name.
+  const shows = !!name.trim() && (names === "always" || (names === "choice" && showName));
   const send = async () => {
     if (!message.trim()) { setProblem("Tulis harapanmu dulu."); return; }
     const tooLong = wordsProblem(message, words);
     if (tooLong) { setProblem(tooLong); return; }
-    if (!name.trim()) { setProblem("Isi nama atau tim."); return; }
     setState("sending"); setProblem("");
+    const words_ = { message: message.trim(), name: name.trim(), showName: shows };
     try {
-      await source.send({ message: message.trim(), name: name.trim(), showName: shows, photo });
-      setSent({ id: "sent", name: name.trim(), message: message.trim(), photo: photo?.preview ?? null, at: Date.now(), showName: shows });
+      if (editing) setSent(await source.change(words_));
+      else {
+        await source.send({ ...words_, photo });
+        setSent({ id: "sent", ...words_, photo: photo?.preview ?? null, at: Date.now() });
+      }
       setState("sent");
     } catch (cause) {
+      // Sent already from this phone (another tab, an earlier visit): show that one, to change.
+      const own = await source.mine().catch(() => null);
+      if (!editing && own) { setSent(own); setState("sent"); return; }
       setProblem(`Belum terkirim: ${errorMessage(cause).replace(/\.$/, "")}. Coba lagi.`);
       setState("idle");
     }
   };
-  const again = () => { setPhoto(null); setMessage(""); setSent(null); setState("idle"); };
+  /** Opens this phone's wish to change: its words and name back in the boxes; the photo stays as sent. */
+  const change = () => {
+    if (!sent) return;
+    // A wish sent without a name had no name to show: adding one now shows it unless switched off.
+    setMessage(sent.message); setName(sent.name); setShowName(sent.name ? sent.showName !== false : true);
+    setPhoto(null); setEditing(true); setProblem(""); setState("idle");
+  };
 
   if (state === "sent" && sent) return <main className={css.phone}>
     <NightSky />
     <Header heading={heading} />
     <section className={css.done} aria-live="polite">
       <span className={css.doneMark}><Check size={26} aria-hidden /></span>
-      <h2 className={css.doneTitle}>Harapanmu sudah menyala</h2>
-      <p className={css.doneText}>Lihat layar utama. Kartumu baru saja muncul di Wishing Wall.</p>
+      <h2 className={css.doneTitle}>{editing ? "Harapanmu sudah diperbarui" : "Harapanmu sudah menyala"}</h2>
+      <p className={css.doneText}>Lihat layar utama. Kartumu ada di Wishing Wall. Satu HP satu harapan.</p>
       <Polaroid wish={sent} tilt={-2} />
-      <button type="button" className={css.secondary} onClick={again}><RefreshCw size={18} aria-hidden />Kirim harapan lain</button>
+      <button type="button" className={css.secondary} onClick={change}><PencilLine size={18} aria-hidden />Ubah harapanku</button>
     </section>
     <Footer />
+  </main>;
+
+  if (state === "checking") return <main className={css.phone}>
+    <NightSky />
+    <Header heading={heading} />
+    <p className={css.litLine} aria-live="polite"><LoaderCircle size={14} className={css.spin} aria-hidden /> Menyiapkan…</p>
   </main>;
 
   const busy = state === "reading" || state === "sending";
@@ -84,7 +111,13 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
       {/* Compact (10 Dec 2026, the owner's ask): every field says whether it is needed, and the form fits one phone screen. */}
       <div className={css.field}>
         <span className={css.labelRow}><span className={css.label} id={`${messageId}-photo`}>Foto momen</span><Tag optional /></span>
-        {photo
+        {editing
+          ? <div className={css.photoRow}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the photo this phone already sent */}
+            {sent?.photo && <img src={sent.photo} alt="Foto yang sudah dikirim" className={css.photoThumb} />}
+            <span className={css.photoReady}>{sent?.photo ? "Foto tetap seperti yang dikirim" : "Tanpa foto"}</span>
+          </div>
+          : photo
           ? <div className={css.photoRow}>
             {/* eslint-disable-next-line @next/next/no-img-element -- a photo picked on this phone */}
             <img src={photo.preview} alt="Foto yang dipilih" className={css.photoThumb} />
@@ -107,11 +140,11 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
         <span className={css.count} aria-hidden>{words ? `${wordCount(message)}/${words} kata` : `${message.length}/${WISH_MESSAGE_MOST}`}</span>
       </label>
       <label className={css.field} htmlFor={nameId}>
-        <span className={css.labelRow}><span className={css.label}>Nama / Tim</span><Tag /></span>
-        <input id={nameId} value={name} maxLength={WISH_NAME_MOST} placeholder="mis. Rina · Finance" autoComplete="name" required aria-required="true"
+        <span className={css.labelRow}><span className={css.label}>Nama / Tim</span><Tag optional /></span>
+        <input id={nameId} value={name} maxLength={WISH_NAME_MOST} placeholder="mis. Rina · Finance (boleh kosong)" autoComplete="name"
           onChange={event => setName(event.target.value)} />
       </label>
-      {names === "choice" ? <label className={css.toggle}>
+      {!name.trim() ? null : names === "choice" ? <label className={css.toggle}>
         <input type="checkbox" role="switch" checked={showName} onChange={event => setShowName(event.target.checked)} />
         <span className={css.toggleTrack} aria-hidden><span /></span>
         <span className={css.toggleText}>
@@ -123,9 +156,11 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
       {problem && <p id={problemId} className={css.problem} role="alert">{problem}</p>}
       <button type="submit" className={css.send} disabled={busy}>
         {state === "sending" ? <LoaderCircle size={20} className={css.spin} aria-hidden /> : <Send size={20} aria-hidden />}
-        {state === "sending" ? "Mengirim…" : "Kirim Harapan"}
+        {state === "sending" ? (editing ? "Menyimpan…" : "Mengirim…") : editing ? "Simpan perubahan" : "Kirim Harapan"}
       </button>
-      <p className={css.fine}>Tampil di layar utama dan disimpan sebagai dokumentasi.</p>
+      {editing
+        ? <button type="button" className={css.textLink} onClick={() => { setProblem(""); setState("sent"); }} disabled={busy}>Batal, biarkan seperti semula</button>
+        : <p className={css.fine}>Satu HP satu harapan. Tampil di layar utama dan disimpan sebagai dokumentasi.</p>}
     </form>
     <Footer />
   </main>;
