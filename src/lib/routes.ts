@@ -1266,12 +1266,6 @@ export const tvEventPhotoApi = (photoId: string) => `/api/tv/foto-acara/${photoI
 export const tvRankPhotoApi = (token: string, version?: string) => `/api/tv/foto-peringkat/${token}${version ? `?v=${enc(version)}` : ""}`;
 /** GET: a video file of the playlist, for a TV; answers with a short-lived address in storage. */
 export const tvVideoApi = (itemId: string) => `/api/tv/video/${itemId}`;
-/** GET: a song of Lirik lagu for the player (its words, times, length, whether it has audio); open to anyone with its id. */
-export const tvSongApi = (songId: string) => `/api/tv/lirik/${songId}`;
-/** GET: a song's audio, for the player; answers with a short-lived address in storage. */
-export const tvSongAudioApi = (songId: string) => `/api/tv/lirik/${songId}/audio`;
-/** The main screen's lyrics player for one song (full screen, no admin frame). */
-export const tvSongPath = (songId: string) => `/tv/lirik/${songId}`;
 export const praWamTvApi = {
   /** GET: the TVs, the pictures and the settings. */
   list: TV_ADMIN_API,
@@ -1309,14 +1303,6 @@ export const praWamTvApi = {
   takeover: `${TV_ADMIN_API}/now`,
   /** POST: ask one TV to load its page afresh. */
   screenReload: (id: string) => `${TV_ADMIN_API}/screens/${id}/reload`,
-  /** GET: the songs of Lirik lagu; POST {title, artist?, lines?}: a new song. */
-  songs: `${TV_ADMIN_API}/songs`,
-  /** PATCH {title?, artist?, lines?}; DELETE removes the song with its audio. */
-  song: (id: string) => `${TV_ADMIN_API}/songs/${id}`,
-  /** POST {songId, mime, size}: an upload address for a song's audio. */
-  songAudioStart: `${TV_ADMIN_API}/songs/audio/start`,
-  /** POST: the audio is uploaded; check it and keep it with the song. */
-  songAudioConfirm: `${TV_ADMIN_API}/songs/audio/confirm`,
 };
 /**
  * Admin TV: TV Announcement's own admin, outside Admin WAM (10 Nov 2026), with the same admin
@@ -1330,7 +1316,6 @@ export const tvAdminPath = {
   screens: `${TV_ADMIN}/layar`,
   look: `${TV_ADMIN}/tampilan`,
   preview: `${TV_ADMIN}/pratinjau`,
-  lirik: `${TV_ADMIN}/lirik`,
 };
 
 /*
