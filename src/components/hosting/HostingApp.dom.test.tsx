@@ -11,32 +11,29 @@ const app = () => renderIn("id", <HostingApp />);
 const openVisit = (title: string) => fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^(Kunjungan berikutnya: )?${title}`) }).at(-1)!);
 const open = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
-it("opens on the person's own visits, what to do, a calendar and the next visits by day, with no bottom menu", () => {
+it("opens on a calendar, then the person's own visits (each with what is still to do), then others' by day, with no bottom menu", () => {
   app();
   expect(screen.getByRole("heading", { name: "Halo, Dita" })).toBeTruthy();
   expect(screen.queryByRole("navigation", { name: "Menu utama" })).toBeNull();
-  // The person's own visits first, marked as theirs (Dita has two this month and one in January).
+  // The calendar comes first.
+  const regions = screen.getAllByRole("region").map(region => region.getAttribute("aria-label") ?? region.getAttribute("aria-labelledby"));
+  expect(regions.indexOf("calendar-month")).toBeLessThan(regions.indexOf("own-visits"));
+  // The person's own visits, marked as theirs, each saying what is still to do (no separate to-do list).
   const own = within(screen.getByRole("region", { name: /^Kunjunganmu/ }));
   expect(own.getAllByRole("button").map(button => button.textContent)).toEqual([
     expect.stringContaining("Kunjungan PT Maju Bersama"), expect.stringContaining("Studi banding Dinas Pariwisata"), expect.stringContaining("Kick-off acara tahunan PT Arta Contoh"),
   ]);
+  expect(own.getByRole("button", { name: /^Kunjungan PT Maju Bersama/ }).textContent).toContain("Kirim undangan ke 1 tamu");
   expect(own.queryByText("Tur kantor Universitas Contoh")).toBeNull();
-  // What still needs doing.
-  const todo = within(screen.getByRole("region", { name: "Perlu dikerjakan" }));
-  expect(todo.getAllByText("Beri tahu tim GA").length).toBeGreaterThan(0);
-  expect(todo.getAllByText("Kunjungan PT Maju Bersama")).toHaveLength(1);
-  expect(todo.getAllByRole("button")).toHaveLength(2);
-  // The next five visits, the person's own and the others' together, grouped by day.
-  const list = within(screen.getByRole("region", { name: "Kunjungan yang akan datang" }));
-  expect(list.getAllByRole("heading", { level: 3 }).map(heading => heading.textContent)).toEqual(["Hari iniSel, 8 Des", "Kam, 10 Des", "Sab, 12 Des", "Sel, 15 Des"]);
+  expect(screen.queryByRole("region", { name: "Perlu dikerjakan" })).toBeNull();
+  // Other people's next visits, grouped by day, with whose they are.
+  const list = within(screen.getByRole("region", { name: "Kunjungan orang lain" }));
+  expect(list.getAllByRole("heading", { level: 3 }).map(heading => heading.textContent)).toEqual(expect.arrayContaining(["Hari iniSel, 8 Des", "Kam, 10 Des", "Sab, 12 Des"]));
   const today = within(list.getByRole("region", { name: "Hari ini, Sel, 8 Des" }));
   expect(today.getByRole("button", { name: /^Rapat vendor katering/ }).textContent).toContain("Sinta Contoh");
-  const thursday = within(list.getByRole("region", { name: "Kam, 10 Des" }));
-  expect(thursday.getAllByRole("button")).toHaveLength(2);
-  expect(thursday.getByRole("button", { name: /^Kunjungan PT Maju Bersama/ }).textContent).toContain("Kamu");
-  expect(thursday.getByRole("button", { name: /^Kunjungan Komunitas Fotografi Contoh/ }).textContent).not.toContain("Kamu");
+  expect(list.queryByText("Kamu")).toBeNull();
   expect(list.getByRole("button", { name: /^Tur kantor Universitas Contoh/ }).textContent).toContain("Raka Contoh");
-  expect(list.getAllByRole("button", { name: /^(?!Lihat semua)/ })).toHaveLength(5);
+  expect(list.getByRole("button", { name: /^Lihat semua/ })).toBeTruthy();
   // The one action floats and is always at hand.
   expect(screen.getByRole("button", { name: "Kunjungan baru" })).toBeTruthy();
 });
@@ -59,13 +56,13 @@ it("marks each day of the month with the person's visits and others', and lists 
   expect(day.getAttribute("aria-pressed")).toBe("true");
   const picked = within(screen.getByRole("region", { name: "Kunjungan Sel, 15 Des" }));
   expect(picked.getAllByRole("button", { name: /^(Studi banding|Audit klien)/ })).toHaveLength(2);
-  expect(screen.queryByRole("region", { name: "Kunjungan yang akan datang" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Kunjungan orang lain" })).toBeNull();
   fireEvent.click(picked.getByRole("button", { name: "Semua" }));
-  expect(screen.getByRole("region", { name: "Kunjungan yang akan datang" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Kunjungan orang lain" })).toBeTruthy();
   fireEvent.click(calendar.getByRole("button", { name: /^Rab, 16 Des/ }));
   expect(screen.getByText("Tidak ada kunjungan di tanggal ini.")).toBeTruthy();
   fireEvent.click(calendar.getByRole("button", { name: /^Rab, 16 Des/ }));
-  expect(screen.getByRole("region", { name: "Kunjungan yang akan datang" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Kunjungan orang lain" })).toBeTruthy();
 
   // the next month by the arrow (or a swipe), with the person's own visit in it
   fireEvent.click(calendar.getByRole("button", { name: "Bulan berikutnya" }));

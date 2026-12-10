@@ -75,7 +75,6 @@ it("shows the signed-in account's own profile: the photo, the nickname in the gr
   expect(screen.queryByText(/Coba jabatan/)).toBeNull();
   // the visits it made are its own
   open_back();
-  expect(screen.getAllByText("Kamu").length).toBeGreaterThan(0);
   expect(screen.getByRole("heading", { name: /^Kunjunganmu/ })).toBeTruthy();
 });
 

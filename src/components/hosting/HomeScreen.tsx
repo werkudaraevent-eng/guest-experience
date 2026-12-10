@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { BellRing, CalendarPlus, ChevronLeft, ChevronRight, Plus, ReceiptText, Send, Tv } from "lucide-react";
-import { Group, RowButton } from "@/components/hr/ui";
+import { CalendarPlus, ChevronLeft, ChevronRight, Plus, ReceiptText, Send, Tv } from "lucide-react";
 import app from "@/components/hr/app.module.css";
 import { callName, type HostingProfile } from "@/lib/hosting/profile";
 import { isDone, nextToSend, sayDay, sayTime, sayTimes, stateCounts, visitStatus, type Visit } from "@/lib/hosting/visit";
@@ -10,11 +9,12 @@ import { byDay, dayHeading, dayMarks, dayWords, monthOf, monthWeeks, sayMonth, s
 import css from "./hosting.module.css";
 
 /*
- * Hosting's home (8 Dec 2026), made without the bottom menu. Since 10 Dec 2026, top to bottom: the
- * header (the avatar opens the account, Riwayat the finished visits), the person's OWN visits to
- * come, what still needs doing, a month calendar with a mark on each day that has a visit (theirs or
- * someone else's), then the next five visits grouped by day and "Lihat semua" for the full list.
- * Tapping a day lists that day's visits instead. The one action, a new visit, floats in the corner.
+ * Hosting's home (8 Dec 2026), made without the bottom menu. Since 10 Dec 2026 (calmer, the owner's
+ * ask), top to bottom: the header (the avatar opens the account, Riwayat the finished visits), the
+ * month calendar with a mark on each day that has a visit (a filled dot theirs, a ring someone
+ * else's), the person's OWN visits to come (each says what is still to do, so no separate to-do
+ * list), then other people's next visits grouped by day; "Lihat semua" opens the full list. Rows
+ * sit in one rounded group with thin dividers, not a card each. Tapping a day lists that day instead.
  */
 
 /** "Dita Contoh" → "DC": the avatar's letters. */
@@ -44,21 +44,12 @@ function HomeHead({ profile, today, onAccount, onHistory }: { profile: HostingPr
   </header>;
 }
 
-/** What still needs doing across the person's visits: send the invitations, tell GA. */
-function Todo({ visits, onOpen }: { visits: Visit[]; onOpen(id: string): void }) {
-  // One row per visit (its name once), the things still to do under it, one per line.
-  const items = visits.flatMap(visit => {
-    const unsent = visit.guests.filter(guest => guest.state === "belum").length;
-    const tasks: string[] = [];
-    if (nextToSend(visit)) tasks.push(`Kirim undangan ke ${unsent} tamu`);
-    if (!visit.gaSent && visit.guests.length > 0) tasks.push("Beri tahu tim GA");
-    return tasks.length > 0 ? [{ id: visit.id, title: visit.title, tasks, send: nextToSend(visit) != null }] : [];
-  }).slice(0, 3);
-  if (items.length === 0) return null;
-  return <Group label="Perlu dikerjakan" icons>
-    {items.map(item => <RowButton key={item.id} icon={item.send ? <Send size={20} /> : <BellRing size={20} />} title={item.title}
-      sub={item.tasks.map(task => <span key={task} className={css.todoTask}>{task}</span>)} onClick={() => onOpen(item.id)} />)}
-  </Group>;
+/** What is still to do for one of the person's visits, in a few words ("Kirim undangan ke 2 tamu"), or "". */
+export function nextTask(visit: Visit): string {
+  const unsent = visit.guests.filter(guest => guest.state === "belum").length;
+  if (nextToSend(visit)) return `Kirim undangan ke ${unsent} tamu`;
+  if (!visit.gaSent && visit.guests.length > 0) return "Beri tahu tim GA";
+  return "";
 }
 
 /** A visit as a card of a list: the day as a tile, the name, the time and guests, how far the invitations are. `own` marks the person's own (a bar in the action colour). */
@@ -84,15 +75,21 @@ export function VisitCard({ visit, today, owner, own = false, onOpen }: { visit:
  * then whose it is. The person's own carries a bar in the action colour and the word "Kamu", so it
  * is told apart without colour too; someone else's says the maker's name.
  */
-export function VisitRow({ visit, me, today, onOpen }: { visit: Visit; me: string; today: string; onOpen(id: string): void }) {
+export function VisitRow({ visit, me, today, withDay = false, onOpen }: { visit: Visit; me: string; today: string; /** The day in the line (a list not grouped by day). */ withDay?: boolean; onOpen(id: string): void }) {
   const own = visit.owner === me;
   const total = visit.guests.length;
   const status = visitStatus(visit, today);
+  // The person's own visit says what is still to do instead of its status; someone else's says whose it is.
+  const task = own ? nextTask(visit) : "";
   return <li><button type="button" className={css.vrow} data-own={own || undefined} onClick={() => onOpen(visit.id)}>
     <span className={css.vbody}>
       <span className={css.vtitle}>{visit.title}</span>
-      <span className={css.vline}>{sayTimes(visit.time, visit.endTime)}{total > 0 ? ` · ${total} tamu` : ""}</span>
-      <span className={css.vwho}>{own ? <b className={css.youTag}>Kamu</b> : <span className={css.vowner}>{visit.owner}</span>}<span className={css.vstatus} data-tone={status.tone}>{status.word}</span></span>
+      <span className={css.vline}>{withDay ? `${sayDay(visit.date)} · ` : ""}{sayTimes(visit.time, visit.endTime)}{total > 0 ? ` · ${total} tamu` : ""}</span>
+      <span className={css.vwho}>
+        {/* Under "Kunjunganmu" (withDay) the section already says whose; elsewhere the tag tells them apart. */}
+        {own ? (withDay ? null : <b className={css.youTag}>Kamu</b>) : <span className={css.vowner}>{visit.owner}</span>}
+        {task ? <span className={css.vtask}>{task}</span> : <span className={css.vstatus} data-tone={status.tone}>{status.word}</span>}
+      </span>
     </span>
     <ChevronRight size={18} className={css.vchevron} aria-hidden />
   </button></li>;
@@ -105,7 +102,7 @@ export function VisitGroups({ visits, me, today, onOpen }: { visits: Visit[]; me
       const heading = dayHeading(group.date, today);
       return <section key={group.date} className={css.dayGroup} aria-label={heading === sayDay(group.date) ? heading : `${heading}, ${sayDay(group.date)}`}>
         <h3 className={css.dayHead}>{heading}{heading !== sayDay(group.date) && <span>{sayDay(group.date)}</span>}</h3>
-        <ul className={css.vlist}>{group.visits.map(visit => <VisitRow key={visit.id} visit={visit} me={me} today={today} onOpen={onOpen} />)}</ul>
+        <ul className={css.vgroup}>{group.visits.map(visit => <VisitRow key={visit.id} visit={visit} me={me} today={today} onOpen={onOpen} />)}</ul>
       </section>;
     })}
   </div>;
@@ -116,9 +113,11 @@ const OWN_SHOWN = 3;
 function OwnVisits({ visits, today, onOpen, onAll }: { visits: Visit[]; today: string; onOpen(id: string): void; onAll(): void }) {
   if (visits.length === 0) return null;
   return <section className={css.vsection} aria-labelledby="own-visits">
-    <h2 id="own-visits" className={css.ownHead}><span className={css.ownDot} aria-hidden />Kunjunganmu<span className={css.ownCount}>{visits.length}</span></h2>
-    <ul className={css.vlist}>{visits.slice(0, OWN_SHOWN).map(visit => <VisitCard key={visit.id} visit={visit} today={today} own onOpen={onOpen} />)}</ul>
-    {visits.length > OWN_SHOWN && <button type="button" className={css.moreButton} onClick={onAll}>Lihat semua kunjunganmu ({visits.length})</button>}
+    <div className={css.listHead}>
+      <h2 id="own-visits" className={css.listTitle}><span className={css.ownDot} aria-hidden />Kunjunganmu</h2>
+      {visits.length > OWN_SHOWN && <button type="button" className={css.textButton} onClick={onAll}>Lihat semua ({visits.length})</button>}
+    </div>
+    <ul className={css.vgroup}>{visits.slice(0, OWN_SHOWN).map(visit => <VisitRow key={visit.id} visit={visit} me={visit.owner} today={today} withDay onOpen={onOpen} />)}</ul>
   </section>;
 }
 
@@ -204,11 +203,10 @@ export function HomeScreen({ me, profile, today, mine, everyone, calendar, onCal
 }) {
   const day = calendar.day;
   const ofDay = day ? everyone.filter(visit => visit.date === day) : [];
+  const others = everyone.filter(visit => visit.owner !== me);
   return <div className={`${app.screen} ${css.homeScreen}`}>
     <HomeHead profile={profile} today={today} onAccount={onAccount} onHistory={onHistory} />
     {everyone.length > 0 ? <>
-      <OwnVisits visits={mine} today={today} onOpen={onOpen} onAll={() => onAll("saya")} />
-      <Todo visits={mine} onOpen={onOpen} />
       <MonthCalendar me={me} today={today} visits={everyone} value={calendar} onChange={onCalendar} />
       {day
         ? <section className={css.vsection} aria-label={`Kunjungan ${sayDay(day)}`}>
@@ -217,14 +215,19 @@ export function HomeScreen({ me, profile, today, mine, everyone, calendar, onCal
             <button type="button" className={css.textButton} onClick={() => onCalendar({ ...calendar, day: null })}>Semua</button>
           </div>
           {ofDay.length > 0
-            ? <ul className={css.vlist}>{ofDay.map(visit => <VisitRow key={visit.id} visit={visit} me={me} today={today} onOpen={onOpen} />)}</ul>
+            ? <ul className={css.vgroup}>{ofDay.map(visit => <VisitRow key={visit.id} visit={visit} me={me} today={today} onOpen={onOpen} />)}</ul>
             : <p className={css.dayEmpty}>Tidak ada kunjungan di tanggal ini.</p>}
         </section>
-        : <section className={css.vsection} aria-label="Kunjungan yang akan datang">
-          <div className={css.listHead}><h2 className={css.listTitle}>Akan datang</h2></div>
-          <VisitGroups visits={everyone.slice(0, HOME_SHORT_LIST)} me={me} today={today} onOpen={onOpen} />
-          <button type="button" className={css.moreButton} onClick={() => onAll("semua")}>Lihat semua ({everyone.length})</button>
-        </section>}
+        : <>
+          <OwnVisits visits={mine} today={today} onOpen={onOpen} onAll={() => onAll("saya")} />
+          {others.length > 0 && <section className={css.vsection} aria-label="Kunjungan orang lain">
+            <div className={css.listHead}>
+              <h2 className={css.listTitle}><span className={css.otherDot} aria-hidden />Orang lain</h2>
+              <button type="button" className={css.textButton} onClick={() => onAll("semua")}>Lihat semua ({everyone.length})</button>
+            </div>
+            <VisitGroups visits={others.slice(0, HOME_SHORT_LIST)} me={me} today={today} onOpen={onOpen} />
+          </section>}
+        </>}
     </> : <NoVisits onNew={onNew} />}
     {everyone.length > 0 && <button type="button" className={css.fab} aria-label="Kunjungan baru" onClick={onNew}><Plus size={28} aria-hidden /></button>}
   </div>;
