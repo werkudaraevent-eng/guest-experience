@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   return handle(async () => {
     checkOrigin(request);
-    await enforceRateLimit(request, "up-wish", 1500);
+    await enforceRateLimit(request, "up-wish", 1000);
     const { token } = await params;
     return success(await addWish(token, validate(wishOnlySchema, await readJson(request, 5_000))), "Harapan terkirim.");
   });

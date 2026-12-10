@@ -75,7 +75,12 @@ export function databaseError(error: { message: string; code?: string }): never 
   if (error.code === "23505") throw new ServiceError(409, "Slug atau ID sudah digunakan. Gunakan nilai berbeda.");
   throw new ServiceError(503, "Database belum dapat memproses permintaan. Periksa koneksi dan migrasi Supabase.");
 }
+/** The most consume_rate_limit takes (it refuses more with INVALID_LIMIT, which reads as a database failure). */
+export const RATE_LIMIT_MOST = 1000;
+
 export async function enforceRateLimit(request: Request, scope: string, limit: number) {
+  // 11 Dec 2026: a limit above the database's own most broke every wish and photo of Wishing Corner, so it is held here.
+  limit = Math.min(Math.max(Math.trunc(limit), 1), RATE_LIMIT_MOST);
   const secret = rateLimitSecret();
   // Vercel overwrites this header. Do not trust arbitrary forwarded-for headers off Vercel.
   const candidate = process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim() : undefined;

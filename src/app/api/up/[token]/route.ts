@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   return handle(async () => {
     checkOrigin(request);
-    await enforceRateLimit(request, "gallery-link-upload", 3000);
+    await enforceRateLimit(request, "gallery-link-upload", 1000);
     const { token } = await params;
     const body = await readJson(request, 5_000);
     if (await isAlbum(token)) return success(await startAlbumUpload(token, validate(albumUploadSchema, body)), "Unggahan disiapkan.");

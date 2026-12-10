@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
 export async function PATCH(request: Request, { params }: { params: Promise<{ token: string }> }) {
   return handle(async () => {
     checkOrigin(request);
-    await enforceRateLimit(request, "up-wish", 1500);
+    await enforceRateLimit(request, "up-wish", 1000);
     const { token } = await params;
     return success(await changeMyWish(token, validate(wishSchema, await readJson(request, 5_000))), "Harapan diperbarui.");
   });
