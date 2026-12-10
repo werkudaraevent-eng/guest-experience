@@ -1293,6 +1293,8 @@ export const praWamTvApi = {
   item: (id: string) => `${TV_ADMIN_API}/items/${id}`,
   /** PUT {ids}: the playlist in a new order. */
   itemOrder: `${TV_ADMIN_API}/items/order`,
+  /** POST {action: hapus | sembunyikan | tayangkan, ids}: several rows at once. */
+  itemBulk: `${TV_ADMIN_API}/items/bulk`,
   /** POST {mime, size}: an upload address for one video file. */
   videoStart: `${TV_ADMIN_API}/videos/start`,
   /** POST: the video is uploaded; check it and add it to the playlist. */

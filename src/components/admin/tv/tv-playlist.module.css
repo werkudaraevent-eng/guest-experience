@@ -167,3 +167,18 @@
   .plMini { width: 56px; }
   .plTemplate > button { grid-column: auto; }
 }
+
+/* Pilih: tick several rows, then hide, show again or delete them together. */
+.plPick { width: 22px; height: 22px; justify-self: center; margin: 0; accent-color: var(--cs-primary); cursor: pointer; }
+.plRow[data-picked] { border-color: var(--cs-primary); background: color-mix(in srgb, var(--cs-primary) 8%, var(--cs-surface)); }
+.plPickAll { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; color: var(--cs-text); font-size: 14px; font-weight: 600; cursor: pointer; }
+.plPickAll input { width: 20px; height: 20px; margin: 0; accent-color: var(--cs-primary); }
+.plBulk { position: sticky; bottom: 16px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); box-shadow: 0 10px 30px rgba(15, 23, 42, .16); }
+.plBulkCount { font-weight: 700; font-variant-numeric: tabular-nums; }
+.plBulkActions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+@media (max-width: 640px) {
+  .plBulk { bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .plBulkActions { width: 100%; margin-left: 0; }
+  .plBulkActions > * { flex: 1 1 0; }
+}
+.plBulkActions .plDanger { color: var(--cs-bad-fg); border-color: color-mix(in srgb, var(--cs-bad-fg) 40%, var(--cs-line)); }

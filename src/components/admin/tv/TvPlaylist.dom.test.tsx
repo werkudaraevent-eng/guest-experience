@@ -201,6 +201,39 @@ describe("Admin TV → Tayangan", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("picks several tayangan and deletes them together after asking once", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true, data: admin({ items: [row("c", "sambutan")] }), message: "2 tayangan dihapus." }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetch);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Pilih" }));
+    // While picking, a row ticks instead of opening, and the arrows step aside.
+    expect(screen.queryByRole("button", { name: /^Naikkan/ })).toBeNull();
+    expect((screen.getByRole("button", { name: /^Hapus/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Pilih Kalender hari ini" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pilih Kalender minggu ini" }));
+    expect(screen.getByText("2 dipilih")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus 2" }));
+    const ask = within(await screen.findByRole("dialog", { name: "Hapus 2 tayangan?" }));
+    fireEvent.click(ask.getByRole("button", { name: "Hapus 2" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("/items/bulk");
+    expect(JSON.parse(init.body as string)).toEqual({ action: "hapus", ids: ["a", "b"] });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pilih" })).toBeTruthy());
+  });
+
+  it("hides every tayangan shown at once with Pilih semua", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true, data: admin(), message: "6 tayangan disembunyikan." }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetch);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Pilih" }));
+    fireEvent.click(screen.getByLabelText("Pilih semua yang tampil (6)"));
+    fireEvent.click(screen.getByRole("button", { name: "Sembunyikan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ action: "sembunyikan", ids: ["a", "b", "c", "d", "f", "e"] });
+  });
+
   it("invites to add the first tayangan when the list is empty", () => {
     show(admin({ items: [] }));
     expect(screen.getByText(/Belum ada tayangan/)).toBeTruthy();

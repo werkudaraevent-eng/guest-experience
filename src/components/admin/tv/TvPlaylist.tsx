@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Cake, CalendarDays, CalendarRange, ChevronRight, DoorOpen, ExternalLink, Eye, EyeOff, ImageUp, Images, FileVideo, ListOrdered, Megaphone, Play, Plus, Sparkles, Square, Trash2, Type, UserRound, Volume2, Zap, Captions, Trophy } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Cake, CalendarDays, CalendarRange, ChevronRight, DoorOpen, ExternalLink, Eye, EyeOff, ImageUp, Images, FileVideo, ListChecks, ListOrdered, Megaphone, Play, Plus, Sparkles, Square, Trash2, Type, UserRound, Volume2, X, Zap, Captions, Trophy } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { ConsoleButton, ConsoleButtonLink, FilterChips, PageHeader, Pill, type Crumb } from "@/components/console";
 import { Sheet, SheetError } from "@/components/admin/wam-acara/isi/Sheet";
@@ -103,6 +103,9 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   /** Tambah tayangan: closed (null), asking what to add ("pilih"), or one kind's form. */
   const [adding, setAdding] = useState<AddKind | "pilih" | null>(null);
   const [shown, setShown] = useState<Shown>("semua");
+  /** Pilih: several rows ticked at once, to hide, show again or delete together. */
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [progress, setProgress] = useState("");
   const [confirm, confirmDialog] = useConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -135,6 +138,18 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
       : `${name} dihapus dari daftar tayangan.`;
     if (!(await confirm({ title: "Hapus tayangan ini?", body, confirmLabel: "Hapus", danger: true }))) return;
     await run(`baris-${item.id}`, praWamTvApi.item(item.id), { method: "DELETE" }, () => setEditing(null));
+  }
+  const togglePick = (id: string) => setPicked(now => { const next = new Set(now); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const stopPicking = () => { setPicking(false); setPicked(new Set()); };
+  async function bulk(action: "hapus" | "sembunyikan" | "tayangkan") {
+    const ids = items.filter(item => picked.has(item.id)).map(item => item.id);
+    if (!ids.length) return;
+    if (action === "hapus") {
+      const withPictures = items.filter(item => picked.has(item.id) && item.kind === "gambar").length;
+      const body = `${ids.length} tayangan hilang dari semua TV.${withPictures ? ` ${withPictures} di antaranya gambar, yang ikut terhapus dari penyimpanan.` : ""} Kalau hanya ingin berhenti menayangkan, pilih Sembunyikan.`;
+      if (!(await confirm({ title: `Hapus ${ids.length} tayangan?`, body, confirmLabel: `Hapus ${ids.length}`, danger: true }))) return;
+    }
+    await run("pilih", praWamTvApi.itemBulk, { method: "POST", body: JSON.stringify({ action, ids }) }, stopPicking);
   }
   function save(item: TvAdminItem, draft: Draft) {
     const length = draft.length.trim() ? Number(draft.length) : null;
@@ -249,6 +264,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   const pictures = items.filter(item => item.kind === "gambar").length;
   const active = items.filter(item => item.active).length;
   const rows = items.map((item, index) => ({ item, index })).filter(({ item }) => shown === "semua" || (shown === "tayang") === item.active);
+  const pickedCount = items.filter(item => picked.has(item.id)).length;
+  const allPicked = rows.length > 0 && rows.every(({ item }) => picked.has(item.id));
   /** What the typed guest carries of its own setting: nothing while it is the layout's own. */
   const guestOwn = { ...(guestSetting.shift !== 0 ? { shift: guestSetting.shift } : {}), ...(guestSetting.scale !== 100 ? { scale: guestSetting.scale } : {}) };
   const closeAdd = () => { if (!busy) setAdding(null); };
@@ -285,8 +302,16 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           { value: "tayang", label: "Tayang", count: active },
           { value: "sembunyi", label: "Disembunyikan", count: items.length - active },
         ]} />
-        <p className={css.plHint}>{shown === "semua" ? "Ketuk satu tayangan untuk mengatur isi dan urutannya." : "Urutan diubah di tampilan Semua."} Tanda <strong>TV</strong> = tayang di papan biasa, <strong>Lite</strong> = tayang juga di TV lama.</p>
+        {items.length > 0 && (picking
+          ? <ConsoleButton icon={<X size={18} aria-hidden />} disabled={!!busy} onClick={stopPicking}>Selesai memilih</ConsoleButton>
+          : <ConsoleButton icon={<ListChecks size={18} aria-hidden />} disabled={!!busy} onClick={() => { setMessage(null); setPicking(true); }}>Pilih</ConsoleButton>)}
+        <p className={css.plHint}>{picking ? "Ketuk tayangan untuk memilihnya, lalu pilih tindakan di bawah." : shown === "semua" ? "Ketuk satu tayangan untuk mengatur isi dan urutannya." : "Urutan diubah di tampilan Semua."} Tanda <strong>TV</strong> = tayang di papan biasa, <strong>Lite</strong> = tayang juga di TV lama.</p>
       </div>
+      {picking && rows.length > 0 && <label className={css.plPickAll}>
+        <input type="checkbox" checked={allPicked} disabled={!!busy}
+          onChange={() => setPicked(now => { const next = new Set(now); rows.forEach(({ item }) => { if (allPicked) next.delete(item.id); else next.add(item.id); }); return next; })} />
+        Pilih semua yang tampil ({rows.length})
+      </label>}
       {items.length === 0 ? <div className={css.plEmpty}>
         <p>Belum ada tayangan, jadi TV menulis &quot;Belum ada yang ditayangkan&quot;.</p>
         <ConsoleButton variant="primary" icon={<Plus size={18} aria-hidden />} onClick={() => setAdding("pilih")}>Tambah tayangan pertama</ConsoleButton>
@@ -304,10 +329,13 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             : item.kind === "ultah" ? [item.call && `Happy Birthday ${item.call}`, item.slideId ? "" : "Belum ada foto."].filter(Boolean).join(" · ")
             : isTyped(item.kind) ? item.body : item.kind === "video" && !item.videoFile ? youtubeWatch(item.body) : "";
           const lite = liteNote(item);
-          return <li key={item.id} className={css.plRow} data-off={!item.active}>
-            <span className={css.plOrder} aria-label={`Urutan ${index + 1}`}>{index + 1}</span>
-            <button type="button" className={css.plOpen} aria-label={`Atur ${name}`} aria-describedby={`baris-${item.id}`} disabled={!!busy}
-              onClick={() => { setMessage(null); setEditing({ id: item.id, draft: draftOf(item), take: null }); }}>
+          const isPicked = picked.has(item.id);
+          return <li key={item.id} className={css.plRow} data-off={!item.active} data-picked={picking && isPicked || undefined}>
+            {picking
+              ? <input type="checkbox" className={css.plPick} checked={isPicked} disabled={!!busy} aria-label={`Pilih ${name}`} onChange={() => togglePick(item.id)} />
+              : <span className={css.plOrder} aria-label={`Urutan ${index + 1}`}>{index + 1}</span>}
+            <button type="button" className={css.plOpen} aria-label={picking ? `${isPicked ? "Batal pilih" : "Pilih"} ${name}` : `Atur ${name}`} aria-pressed={picking ? isPicked : undefined} aria-describedby={`baris-${item.id}`} disabled={!!busy}
+              onClick={() => { if (picking) { togglePick(item.id); return; } setMessage(null); setEditing({ id: item.id, draft: draftOf(item), take: null }); }}>
               {/* What it looks like on a TV, at a glance: the picture itself, or a drawing of the slide. */}
               <span className={css.plShot}>
                 {item.kind === "gambar" && item.slideId
@@ -329,15 +357,23 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
               </span>
               <span className={css.plState}>
                 {isTaking ? <Pill tone="warn">Mengambil alih</Pill> : <Pill tone={item.active ? "ok" : "neutral"}>{item.active ? "Tayang" : "Disembunyikan"}</Pill>}
-                <ChevronRight size={20} aria-hidden />
+                {!picking && <ChevronRight size={20} aria-hidden />}
               </span>
             </button>
-            {shown === "semua" && <div className={css.plMove}>
+            {shown === "semua" && !picking && <div className={css.plMove}>
               <button type="button" className={css.plStep} disabled={!!busy || index === 0} aria-label={`Naikkan ${name}`} title="Naikkan urutan" onClick={() => void move(index, -1)}><ArrowUp size={20} aria-hidden /></button>
               <button type="button" className={css.plStep} disabled={!!busy || index === items.length - 1} aria-label={`Turunkan ${name}`} title="Turunkan urutan" onClick={() => void move(index, 1)}><ArrowDown size={20} aria-hidden /></button>
             </div>}
           </li>;
         })}</ol>}
+      {picking && <div className={css.plBulk} role="region" aria-label="Tindakan untuk tayangan terpilih">
+        <span className={css.plBulkCount} aria-live="polite">{pickedCount ? `${pickedCount} dipilih` : "Belum ada yang dipilih"}</span>
+        <div className={css.plBulkActions}>
+          <ConsoleButton icon={<EyeOff size={18} aria-hidden />} disabled={!!busy || !pickedCount} onClick={() => void bulk("sembunyikan")}>Sembunyikan</ConsoleButton>
+          <ConsoleButton icon={<Eye size={18} aria-hidden />} disabled={!!busy || !pickedCount} onClick={() => void bulk("tayangkan")}>Tayangkan</ConsoleButton>
+          <ConsoleButton className={css.plDanger} icon={<Trash2 size={18} aria-hidden />} disabled={!!busy || !pickedCount} onClick={() => void bulk("hapus")}>{busy === "pilih" ? "Memproses…" : `Hapus${pickedCount ? ` ${pickedCount}` : ""}`}</ConsoleButton>
+        </div>
+      </div>}
     </section>
 
     <input ref={photoInput} className={css.plFile} type="file" accept={ACCEPT} tabIndex={-1} aria-hidden="true"

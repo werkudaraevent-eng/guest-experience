@@ -139,7 +139,7 @@ export const TV_MEETING_PHOTOS = { days: 30, most: 12 } as const;
  * `days` leave the screen; they stay in the event's gallery. Its photos come through this site, like the pictures.
  */
 export type TvEventPhoto = { id: string; src: string; caption: string; sign?: { title: string; line: string } };
-export const TV_EVENT_PHOTOS = { days: 14, most: 30 } as const;
+export const TV_EVENT_PHOTOS = { days: 14, most: 100 } as const;
 
 /*
  * Ulang tahun karyawan (8 Dec 2026): a template that plays a birthday card for each employee whose birthday (Data karyawan,
@@ -168,7 +168,7 @@ export function shouldReload(pageVersion: string | undefined, feedVersion: strin
 
 export const TV_DEFAULT_SETTINGS: TvSettings = { showDay: true, daySeconds: 20, showWeek: true, weekSeconds: 20, ...TV_DEFAULT_LOOK };
 export const tvLimits = {
-  screens: 10, slides: 30,
+  screens: 10, slides: 150,
   /** A picture as stored: made in the browser as WebP, longest side 2560 px. */
   imageBytes: 4 * 1024 * 1024, imageEdge: 2560,
   minSeconds: 3, maxSeconds: 120, minScheduleSeconds: 5,
@@ -452,7 +452,7 @@ export const tvItemKindHints: Record<TvItemKind, string> = {
   tamu: "Sambutan untuk tamu yang tidak punya halaman kunjungan: nama tamu dan ucapan yang Anda ketik.",
   ultah: "Ucapan ulang tahun untuk satu orang: nama, tanggal, foto, dan ucapan, dengan desain kartu ulang tahun Werkudara.",
   foto_meeting: "Foto dari MoM yang sudah dikirim dalam 30 hari terakhir, terbaru lebih dulu, satu foto per layar (paling banyak 12). MoM yang ditandai Jangan kirim ke Telegram tidak ikut. Tanpa foto, tayangan ini dilewati.",
-  foto_acara: "Foto yang dikirim lewat tautan unggah acara dan ditandai untuk TV, dalam 14 hari terakhir, terbaru lebih dulu, satu foto per layar (paling banyak 30). Lamanya tiap foto tampil adalah detik tayangan ini. Tanpa foto, tayangan ini dilewati.",
+  foto_acara: "Foto yang dikirim lewat tautan unggah acara dan ditandai untuk TV, dalam 14 hari terakhir, terbaru lebih dulu, satu foto per layar (paling banyak 100). Lamanya tiap foto tampil adalah detik tayangan ini. Tanpa foto, tayangan ini dilewati.",
   ultah_karyawan: "Kartu ulang tahun untuk karyawan yang berulang tahun hari ini, otomatis dari Tanggal lahir di Data karyawan, satu kartu per orang (paling banyak 12). Tanpa yang berulang tahun, tayangan ini dilewati.",
   peringkat: "Balapan WLM bulan ini: tiga teratas di podium, semua peringkat bergulir pelan di sebelahnya, dan juara bulan lalu, lengkap dengan foto. Tanpa peserta yang punya poin, tayangan ini dilewati.",
   teks: "Tulisan yang Anda ketik sendiri: judul dan isi.",
@@ -739,7 +739,10 @@ export const tvItemPatchSchema = z.object({
   card: z.enum(tvBirthdayCards).optional(),
 }).refine(value => Object.values(value).some(item => item !== undefined), { message: "Tidak ada yang diubah." })
   .refine(value => !value.showFrom || !value.showUntil || value.showFrom <= value.showUntil, { message: "Tanggal akhir tidak boleh sebelum tanggal mulai.", path: ["showUntil"] });
-export const tvItemOrderSchema = z.object({ ids: z.array(z.uuid()).min(1).max(200) });
+export const tvItemOrderSchema = z.object({ ids: z.array(z.uuid()).min(1).max(300) });
+/** Several rows at once (Pilih): hidden, shown again, or deleted. */
+export const tvItemBulkSchema = z.object({ action: z.enum(["hapus", "sembunyikan", "tayangkan"]), ids: z.array(z.uuid()).min(1, "Pilih minimal satu tayangan.").max(300) });
+export type TvItemBulk = z.infer<typeof tvItemBulkSchema>;
 
 /* ---- Tayangkan sekarang (migration 202611100008) -------------------------------------------------- */
 

@@ -459,6 +459,23 @@ export async function deleteItem(id: string): Promise<void> {
   invalidate();
 }
 
+/** Several rows at once: hidden or shown again in one update, or deleted one by one (a picture takes its file with it). */
+export async function bulkItems(action: "hapus" | "sembunyikan" | "tayangkan", ids: readonly string[]): Promise<number> {
+  const unique = [...new Set(ids)];
+  if (action !== "hapus") {
+    const { data, error } = await createPrivilegedClient().from("pw_tv_items").update({ active: action === "tayangkan" }).in("id", unique).select("id");
+    if (error) { if (noTable(error)) throw waitingForItems(); databaseError(error); }
+    invalidate();
+    return data?.length ?? 0;
+  }
+  let done = 0;
+  for (const id of unique) {
+    try { await deleteItem(id); done += 1; }
+    catch (error) { if (!(error instanceof ServiceError && error.status === 404)) { invalidate(); throw error; } }
+  }
+  return done;
+}
+
 /** The playlist in a new order: every row must be named once. */
 export async function orderItems(ids: readonly string[]): Promise<void> {
   const items = await itemsOrWait();
