@@ -38,8 +38,9 @@ export async function pickPhoto(file: File): Promise<Picked> {
 /** The wall asks this often while it is on screen. */
 const POLL_MS = 4000;
 
-/** An album on the server: sending goes through its address; the wall asks every few seconds while it is on screen. */
-export function albumSource(slug: string): WishSource {
+/** An album on the server: sending goes through its address; the wall asks every few seconds while it is on screen
+ * (`every`; a phone, which only shows the count, asks less often). */
+export function albumSource(slug: string, every: number = POLL_MS): WishSource {
   return {
     watch(onChange) {
       let stopped = false;
@@ -55,7 +56,7 @@ export function albumSource(slug: string): WishSource {
             })), feed.total);
           } catch { /* the next round tries again; the wall keeps what it shows */ }
         }
-        if (!stopped) timer = window.setTimeout(load, POLL_MS);
+        if (!stopped) timer = window.setTimeout(load, every);
       };
       void load();
       const back = () => { if (document.visibilityState === "visible") { window.clearTimeout(timer); void load(); } };

@@ -15,7 +15,8 @@ import css from "./wishing.module.css";
 /* The Wishing Corner and Wall with their source made once on the page: an album on the server, or the prototype's browser. */
 
 export function AlbumCorner({ slug, heading, names }: { slug: string; heading: WishHeading; names: AlbumNames }) {
-  const source = useMemo(() => albumSource(slug), [slug]);
+  // The phone shows only how many wishes are lit: every 20 seconds is plenty.
+  const source = useMemo(() => albumSource(slug, 20_000), [slug]);
   return <WishingCorner source={source} heading={heading} names={names} />;
 }
 export function AlbumWall({ slug, heading, qr, address }: { slug: string; heading: WishHeading; qr: string; address: string }) {
