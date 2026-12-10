@@ -12,6 +12,7 @@ import { MinutesPanel } from "./MinutesPanel";
 import { RequestChange } from "./ScheduleRequests";
 import { SelfCheckIn } from "./SelfCheckIn";
 import { SessionActions, UploadMaterialButton } from "./SessionActions";
+import { SessionSongs } from "./SessionSongs";
 import styles from "./pra-wam.module.css";
 import rows from "./peserta.module.css";
 import { withoutHonorific } from "@/lib/pra-wam/call-name";
@@ -65,7 +66,7 @@ export function SessionDetail(props: Props) {
  * not set yet.
  */
 export function SessionDetailBody(props: Props & { showTitle?: boolean }) {
-  const { view: { session, documents, storage, requests, rooms, viewer, attendance, minutes }, now, showTitle, zone = "WIB" } = props;
+  const { view: { session, documents, storage, requests, rooms, viewer, attendance, minutes, songs }, now, showTitle, zone = "WIB" } = props;
   const { live, timed, status, canAsk, canUpload, byButton, upload, face } = rights(props);
   const people = session.participants ?? [];
   return <div className={rows.detail}>
@@ -107,6 +108,9 @@ export function SessionDetailBody(props: Props & { showTitle?: boolean }) {
       </details>}
       {upload && <div className={rows.uploadHere}><UploadMaterialButton /></div>}
     </section>
+
+    {/* Lirik lagu (10 Dec 2026): set in Admin Pra WAM → Christmas Tree Lighting → Lirik lagu, to sing along from the phone. */}
+    {songs && songs.length > 0 && session.status !== "batal" && <SessionSongs songs={songs} />}
 
     <div id="materi">
       <p className={rows.groupLabel}>Materi</p>

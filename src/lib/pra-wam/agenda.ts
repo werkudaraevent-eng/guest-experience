@@ -1,3 +1,4 @@
+import type { SessionSong } from "./session-songs";
 import type { MinutesView } from "./minutes";
 import { CHECK_IN_MARGIN_MINUTES, checkInWindow, ownMethodLabels, windowState, type AttendanceMethod } from "./attendance";
 import { dayLabel, wibDate, type Person, type Room } from "./appraisal";
@@ -140,5 +141,7 @@ export type SessionView =
     viewer: { name: string; manage: boolean; staff: boolean };
     /** The meeting's MoM (11 Nov 2026); null where it is not shown (a draft or a cancelled session). */
     minutes?: MinutesView | null;
+    /** Lirik lagu (10 Dec 2026): the songs the panitia put on this session, to sing along from the phone. */
+    songs?: SessionSong[];
   }
   | { kind: "menunggu"; session: Pick<Session, "id" | "title" | "status" | "planFrom" | "planTo" | "startsAt" | "endsAt"> };

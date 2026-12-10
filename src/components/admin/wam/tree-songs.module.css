@@ -1,0 +1,11 @@
+/* Admin Pra WAM → Christmas Tree Lighting → Lirik lagu (10 Dec 2026). */
+.empty { margin: 0; color: var(--cs-muted); font-size: 14px; }
+.songs { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.song { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--cs-line); border-radius: 14px; background: var(--cs-surface); }
+.songHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.number { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 999px; background: var(--cs-fill); color: var(--cs-text); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.moves { display: flex; gap: 4px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; }
+.label { display: grid; gap: 6px; color: var(--cs-text); font-size: 14px; font-weight: 600; }
+.optional { color: var(--cs-muted); font-size: 12px; font-weight: 500; }
+.lyrics { min-height: 14rem; font-size: 15px; line-height: 1.55; resize: vertical; }

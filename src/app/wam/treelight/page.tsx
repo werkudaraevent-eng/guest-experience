@@ -4,7 +4,9 @@ import { TreeLightingLive } from "@/components/pra-wam/tree/TreeLive";
 import { bodOnly } from "@/lib/pra-wam/roles";
 import { praWamPath } from "@/lib/routes";
 import { requireMemberPage } from "@/lib/server/pra-wam/session";
-import { myTree } from "@/lib/server/pra-wam/tree-lighting";
+import { myTree, treeSessionIds } from "@/lib/server/pra-wam/tree-lighting";
+import { songsForSessions } from "@/lib/server/pra-wam/session-songs";
+import { SessionSongs } from "@/components/pra-wam/SessionSongs";
 import base from "@/components/pra-wam/pra-wam.module.css";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +19,7 @@ export const metadata = { title: "Christmas Tree Lighting · WAM", robots: { ind
 export default async function TreeLightingPage() {
   const member = await requireMemberPage(praWamPath.tree);
   const back = bodOnly(member) ? praWamPath.dashboard : praWamPath.home;
-  const tree = await myTree(member).catch(() => null);
+  const [tree, songs] = await Promise.all([myTree(member).catch(() => null), treeSessionIds().then(songsForSessions).catch(() => [])]);
   return <div className={base.app}>
     {tree
       ? <TreeLightingLive initial={tree} backHref={back} />
@@ -28,6 +30,8 @@ export default async function TreeLightingPage() {
           <a className="button button--secondary" href={back}><ChevronLeft size={18} aria-hidden /> Kembali</a>
         </div>
       </main>}
+    {/* Lirik lagu (10 Dec 2026) of the Christmas Tree Lighting sessions, under the wheel. */}
+    {tree && songs.length > 0 && <div style={{ position: "relative", zIndex: 2, maxWidth: "30rem", margin: "0 auto", padding: "0 16px 40px" }}><SessionSongs songs={songs} /></div>}
     <Snowfall apples />
   </div>;
 }

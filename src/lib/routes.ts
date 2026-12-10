@@ -517,6 +517,8 @@ export const praWamMissionSessionsApi = "/api/admin/wam/misi-perjalanan/sesi";
 export const praWamTreeApi = "/api/admin/wam/treelight";
 /** The TV board for the panitia (3 Des 2026): the same board the office TV shows, live, behind the admin sign-in (no TV address needed). */
 export const praWamTreeTvApi = `${praWamTreeApi}/tv`;
+/** GET, PUT {sessionIds, songs}: the songs participants read in those sessions' detail (10 Dec 2026). */
+export const praWamSongsApi = `${praWamTreeApi}/lirik`;
 export const praWamTreeTvPhoto = (employeeId: string) => `${praWamTreeTvApi}/foto/${employeeId}`;
 export const praWamTreeTvPath = `${wamAdminPath.tree}/tv`;
 

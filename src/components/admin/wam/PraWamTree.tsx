@@ -11,6 +11,8 @@ import { Cookie } from "@/components/pra-wam/tree/Cookie";
 import { MAX_SPOTS, PLATES, quotaOf, quotaProblems, SITE_NAME, siteOf, splitEvenly, spotId, type Site, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
 import { praWamTreeApi, praWamTreeTvPath, UP_ADMIN, upWallPath, wamAdminPath } from "@/lib/routes";
 import type { TreeAdminState } from "@/lib/server/pra-wam/tree-lighting";
+import type { SessionSongs } from "@/lib/pra-wam/session-songs";
+import { TreeSongs } from "./TreeSongs";
 import css from "./tree-admin.module.css";
 
 type Message = { tone: "success" | "error"; text: string } | null;
@@ -33,10 +35,10 @@ const CATEGORY_LABEL: Record<string, string> = { dw: "DW", intern: "Intern", kar
  * wheel or the card); what was there before is kept aside and Kembalikan puts it all back.
  * Kosongkan hasil: the draw, the spins and the announcement go, the setup stays.
  */
-export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Lighting", tvSrc = praWamTreeTvPath }: { initial: TreeAdminState; crumbs?: readonly Crumb[]; title?: string; tvSrc?: string }) {
+export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Lighting", tvSrc = praWamTreeTvPath, songs }: { initial: TreeAdminState; crumbs?: readonly Crumb[]; title?: string; tvSrc?: string; songs?: SessionSongs }) {
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState<Draft>(draftOf(initial.setup));
-  const [tab, setTab] = useState<"pengaturan" | "kelompok">("pengaturan");
+  const [tab, setTab] = useState<"pengaturan" | "kelompok" | "lirik">("pengaturan");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
@@ -145,7 +147,11 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     <div className={css.tabs} role="tablist" aria-label="Bagian">
       <button type="button" role="tab" aria-selected={tab === "pengaturan"} onClick={() => setTab("pengaturan")}>Pengaturan</button>
       <button type="button" role="tab" aria-selected={tab === "kelompok"} onClick={() => setTab("kelompok")}>Kelompok <span>{state.demo ? "demo" : drawn ? (state.setup.revealed ? "diumumkan" : "diacak") : "belum"}</span></button>
+      {songs && <button type="button" role="tab" aria-selected={tab === "lirik"} onClick={() => setTab("lirik")}>Lirik lagu <span>{songs.songs.length}</span></button>}
     </div>
+
+    {/* Lirik lagu (10 Dec 2026): its own Simpan, so it never waits for the setup above. */}
+    {tab === "lirik" && songs && <TreeSongs initial={songs} sessions={state.sessions} />}
 
     {tab === "pengaturan" && <fieldset className={`${css.grid} ${css.plain}`} disabled={!!state.demo}>
       <section className={css.panel} aria-labelledby="pohon-lokasi">
