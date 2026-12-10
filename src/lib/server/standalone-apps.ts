@@ -2,7 +2,7 @@ import "server-only";
 import { wibDate } from "@/lib/pra-wam/appraisal";
 import { PRA_WAM_ADMIN_LABEL, WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { mainWamModeLabels } from "@/lib/main-wam/types";
-import { BOOKING_PATH, bookingPath, COFFEE_PATH, coffeeAdminPath, coffeePath, employeesAdminPath, HOSTING_PATH, hostingAdminPath, HR_PATH, hrAdminPath, hrPath, mainWamAdminPath, praWamPath, wamAdminPath, WELLBEING_PATH, wellbeingAdminPath, wellbeingPath } from "@/lib/routes";
+import { BOOKING_PATH, bookingPath, COFFEE_PATH, coffeeAdminPath, coffeePath, employeesAdminPath, HOSTING_PATH, hostingAdminPath, UP_ADMIN, HR_PATH, hrAdminPath, hrPath, mainWamAdminPath, praWamPath, wamAdminPath, WELLBEING_PATH, wellbeingAdminPath, wellbeingPath } from "@/lib/routes";
 import { currentPhase } from "./pra-wam/events";
 import { openResetRequestCount } from "./pra-wam/reset-requests";
 import { readMainWamSettings } from "./main-wam/settings";
@@ -19,7 +19,7 @@ import { listEmployees } from "./employees";
  * (key wam_acara): managed in Admin WAM 2026, given apart from Admin Pra WAM (the WAM card).
  */
 export type StandaloneApp = {
-  key: "wam" | "wam_acara" | "booking" | "tv" | "wellbeing" | "hr" | "coffee" | "karyawan" | "hosting";
+  key: "wam" | "wam_acara" | "booking" | "tv" | "wellbeing" | "hr" | "coffee" | "karyawan" | "hosting" | "up";
   name: string;
   /** What kind of app, on its preview. */
   eyebrow: string;
@@ -107,6 +107,13 @@ export async function standaloneApps(now = new Date()): Promise<StandaloneApp[]>
       status: "TV kantor", address: "/tv",
       description: "Kendali signage TV kantor: alamat tiap TV, jadwal ruang hari ini dan minggu ini, gambar pengumuman dan durasinya, mode, serta QR. Semua bisa diatur sendiri.",
       open: { label: "Buka tayangan", href: "/tv" }, manage: { label: "Atur TV", href: wamAdminPath.tv },
+    },
+    {
+      // Unggah foto (10 Dec 2026): every photo upload from the field in one place, given with TV Announcement.
+      key: "up", name: "Unggah foto", eyebrow: "Album foto dan harapan",
+      status: "Tanpa login, alamat per album", address: "/up",
+      description: "Album dengan alamat pendek (mis. /up/ctl) untuk mengunggah foto atau menulis harapan dari HP, Wishing Wall untuk layar utama, dan foto langsung ke TV kantor dengan signature acara.",
+      manage: { label: "Kelola album", href: UP_ADMIN },
     },
     {
       key: "wellbeing", name: "Wellbeing", eyebrow: "Program karyawan",

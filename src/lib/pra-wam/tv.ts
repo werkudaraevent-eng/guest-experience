@@ -36,7 +36,8 @@ export function entryOwner(entry: Pick<TvEntry, "title" | "by" | "person" | "dep
 export type TvRoom = { id: string; name: string; entries: TvEntry[] };
 /** One day of the week: the rooms in use on it, in the rooms' own order. */
 export type TvDay = { date: string; rooms: TvRoom[] };
-export type TvSlide = { id: string; title: string; seconds: number; src: string };
+/** `sign`: an album photo's small signature in its corner (Unggah foto, 10 Dec 2026), e.g. "A Thousand Wishes · Christmas Tree Lighting 2026". */
+export type TvSlide = { id: string; title: string; seconds: number; src: string; sign?: { title: string; line: string } };
 /** The board's mode: the colours are the WAM theme's (Admin WAM → Tema aplikasi), in its dark or its light. */
 export const tvModes = ["dark", "light"] as const;
 export type TvMode = (typeof tvModes)[number];
@@ -137,7 +138,7 @@ export const TV_MEETING_PHOTOS = { days: 30, most: 12 } as const;
  * the gallery), newest first, one picture each, at the row's own seconds: that is how long each photo stays. Photos older than
  * `days` leave the screen; they stay in the event's gallery. Its photos come through this site, like the pictures.
  */
-export type TvEventPhoto = { id: string; src: string; caption: string };
+export type TvEventPhoto = { id: string; src: string; caption: string; sign?: { title: string; line: string } };
 export const TV_EVENT_PHOTOS = { days: 14, most: 30 } as const;
 
 /*
@@ -678,7 +679,7 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     // One birthday card per employee born today; none, and the row is passed over.
     if (item.kind === "ultah_karyawan") return (feed.birthdays ?? []).map(person => ({ key: `${key}-${person.id}`, kind: "ultah" as const, seconds: item.seconds, birthday: { name: person.name, call: person.call, day: person.day, month: person.month, wish: TV_BIRTHDAY_WISH, photo: person.photo ?? "", cut: !!person.photo && person.cut === true, card: tvBirthdayCard(item.card) } }));
     // One picture per event photo; none, and the row is passed over.
-    if (item.kind === "foto_acara") return (feed.eventPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src } }));
+    if (item.kind === "foto_acara") return (feed.eventPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src, ...(photo.sign ? { sign: photo.sign } : {}) } }));
     // WLM's race: nobody with points yet, and the row is passed over.
     if (item.kind === "peringkat") return feed.rank && feed.rank.rows.length ? [{ key, kind: "peringkat", rank: feed.rank, seconds: item.seconds }] : [];
     const heard = { ...(item.sound ? { sound: true } : {}), titleShow: tvTitleShow(item.titleShow) };

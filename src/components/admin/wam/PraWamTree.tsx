@@ -9,7 +9,7 @@ import { Sheet } from "@/components/admin/shared/Sheet";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { Cookie } from "@/components/pra-wam/tree/Cookie";
 import { MAX_SPOTS, PLATES, quotaOf, quotaProblems, SITE_NAME, siteOf, splitEvenly, spotId, type Site, type Spot, type TreeSetup } from "@/lib/pra-wam/tree-lighting";
-import { praWamTreeApi, praWamTreeTvPath, wamAdminPath } from "@/lib/routes";
+import { praWamTreeApi, praWamTreeTvPath, UP_ADMIN, upWallPath, wamAdminPath } from "@/lib/routes";
 import type { TreeAdminState } from "@/lib/server/pra-wam/tree-lighting";
 import css from "./tree-admin.module.css";
 
@@ -128,6 +128,9 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
       subtitle="Roda simbol Natal untuk membagi kelompok dekorasi. Cowok dan cewek dibagi rata di tiap lokasi."
       actions={<>
         <ConsoleButtonLink href={tvSrc} target="_blank" rel="noopener" icon={<ExternalLink size={18} aria-hidden />}>Buka layar TV<span className="sr-only"> (tab baru)</span></ConsoleButtonLink>
+        {/* Wishing Corner (10 Dec 2026): the CTL album lives in Unggah foto (/up/ctl); its wall and settings from here. */}
+        <ConsoleButtonLink href={upWallPath("ctl")} target="_blank" rel="noopener" icon={<ExternalLink size={18} aria-hidden />}>Wishing Wall<span className="sr-only"> (tab baru)</span></ConsoleButtonLink>
+        <ConsoleButtonLink href={UP_ADMIN}>Wishing Corner</ConsoleButtonLink>
         {state.demo
           ? <ConsoleButton variant="primary" icon={<RotateCcw size={18} aria-hidden />} disabled={locked} onClick={() => { void endDemo(); }}>Kembalikan</ConsoleButton>
           : <ConsoleButton icon={<FlaskConical size={18} aria-hidden />} disabled={locked || state.setup.spots.length < 2} onClick={() => setPicking(true)}>Demo</ConsoleButton>}

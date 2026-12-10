@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { TvBoard } from "@/components/tv/TvBoard";
 import { marcellus } from "@/components/tv/font";
+import { wishFonts } from "@/components/wishing/font";
 import { fontVars } from "@/components/wellbeing/font";
 import { wibDate } from "@/lib/pra-wam/appraisal";
 import { DEFAULT_WAM_LOOK } from "@/lib/pra-wam/theme";
@@ -32,5 +33,5 @@ export default async function TvPage({ params }: { params: Promise<{ key: string
     return { now: now.toISOString(), date, days: weekOf(date).map(day => ({ date: day, rooms: [] })), slides: [], settings: TV_DEFAULT_SETTINGS, look: DEFAULT_WAM_LOOK };
   });
   // WLM's type (Plus Jakarta Sans, Barlow Condensed) for the ranking slide and Marcellus for the welcome slide: only fonts a glyph asks for are fetched.
-  return <div className={`${fontVars} ${marcellus.variable}`} style={{ display: "contents" }}><TvBoard initial={feed} feedUrl={tvApi.feed(key)} /></div>;
+  return <div className={`${fontVars} ${marcellus.variable} ${wishFonts}`} style={{ display: "contents" }}><TvBoard initial={feed} feedUrl={tvApi.feed(key)} /></div>;
 }

@@ -1,0 +1,28 @@
+/*
+ * The CTL photo signature (10 Dec 2026): no frame. The photo whole and large; a small gold signature in its lower-left
+ * corner, on a soft shade so it reads on any photo. Everything is sized from the slide's long side (cqmax).
+ */
+.slide {
+  --gold: #d9a95b; --gold-hi: #f3d79c;
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #120305;
+}
+.slide[data-fill] { aspect-ratio: auto; height: 100%; }
+.backdrop { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; filter: blur(3cqmax) brightness(.45) saturate(1.1); z-index: -1; }
+.photoBox { position: relative; display: block; line-height: 0; box-shadow: 0 1.2cqmax 4cqmax rgba(0, 0, 0, .5); }
+.photo { display: block; width: auto; height: auto; max-width: 100cqw; max-height: 100cqh; object-fit: contain; }
+
+/* About a sixth of the width, in the corner of the photo itself. */
+.sign { position: absolute; left: 1.6cqmax; bottom: 1.6cqmax; display: flex; align-items: center; gap: .7cqmax; padding: .6cqmax 1.1cqmax .6cqmax .8cqmax; border-radius: 99cqmax; line-height: 1; background: linear-gradient(90deg, rgba(31, 5, 8, .72), rgba(31, 5, 8, .5)); border: .08cqmax solid rgba(217, 169, 91, .55); backdrop-filter: blur(.6cqmax); -webkit-backdrop-filter: blur(.6cqmax); }
+.mark { height: 2.6cqmax; }
+.signText { display: grid; gap: .25cqmax; }
+.title { font-family: var(--wish-caps), Georgia, serif; font-size: 1.05cqmax; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; background: linear-gradient(180deg, #fbe9c4 10%, var(--gold) 60%, #b9853f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.script { font-family: var(--wish-script), cursive; font-size: 1.35cqmax; color: var(--gold-hi); }

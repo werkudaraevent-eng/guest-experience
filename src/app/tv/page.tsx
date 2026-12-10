@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { TvBoard } from "@/components/tv/TvBoard";
 import { marcellus } from "@/components/tv/font";
+import { wishFonts } from "@/components/wishing/font";
 import { fontVars } from "@/components/wellbeing/font";
 import { tvHomeApi } from "@/lib/routes";
 import { isSupabaseConfigured } from "@/lib/server/config";
@@ -22,5 +23,5 @@ export default async function TvHomePage() {
   const feed = await tvFeed(tvHomeApi.image).catch(() => null);
   if (!feed) notFound();
   // WLM's type (Plus Jakarta Sans, Barlow Condensed) for the ranking slide and Marcellus for the welcome slide: only fonts a glyph asks for are fetched.
-  return <div className={`${fontVars} ${marcellus.variable}`} style={{ display: "contents" }}><TvBoard initial={feed} feedUrl={tvHomeApi.feed} /></div>;
+  return <div className={`${fontVars} ${marcellus.variable} ${wishFonts}`} style={{ display: "contents" }}><TvBoard initial={feed} feedUrl={tvHomeApi.feed} /></div>;
 }

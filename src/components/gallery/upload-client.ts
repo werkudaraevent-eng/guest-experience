@@ -50,8 +50,11 @@ async function put(url: string, body: Blob, type: string) {
 /** Where one upload talks to: `start` is POSTed the sizes, `complete(id)` after the three files are in place. */
 export type UploadApi = { start: string; complete: (id: string) => string };
 
-/** The whole two-step upload of one photo; resolves with what the complete call answered. Throws a readable Error. */
-export async function uploadPhoto<T>(file: File, api: UploadApi): Promise<T> {
+/**
+ * The whole two-step upload of one photo; resolves with what the complete call answered. Throws a readable Error. `extra` goes
+ * along with the sizes in the first call (an album's wish with its photo).
+ */
+export async function uploadPhoto<T>(file: File, api: UploadApi, extra: Record<string, unknown> = {}): Promise<T> {
   try {
     if (file.size > galleryLimits.originalBytes) throw new Error("lebih dari 25 MB");
     const opened = await openPhoto(file);
@@ -61,7 +64,7 @@ export async function uploadPhoto<T>(file: File, api: UploadApi): Promise<T> {
     const type = original.type || "image/jpeg";
     const started = await adminRequest<{ id: string; uploads: { original: string; large: string; thumb: string } }>(api.start, {
       method: "POST",
-      body: JSON.stringify({ original: { type, size: original.size }, large: { size: made.large.size }, thumb: { size: made.thumb.size }, width: made.width, height: made.height }),
+      body: JSON.stringify({ ...extra, original: { type, size: original.size }, large: { size: made.large.size }, thumb: { size: made.thumb.size }, width: made.width, height: made.height }),
     });
     const { id, uploads } = started.data!;
     await Promise.all([put(uploads.original, original, type), put(uploads.large, made.large, "image/webp"), put(uploads.thumb, made.thumb, "image/webp")]);

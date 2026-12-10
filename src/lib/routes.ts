@@ -1488,3 +1488,21 @@ export const hostingApi = {
   /** GET downloads the original; PATCH {onTv}; DELETE removes the photo. */
   galleryPhoto: (id: string, photoId: string) => `${HOSTING_API}/visits/${enc(id)}/photos/${enc(photoId)}`,
 };
+
+// Unggah foto (/up), 10 Dec 2026: one place for every photo upload; an album's address is set in its admin.
+export const UP_ADMIN = "/admin/up";
+export const upAlbumPath = (slug: string) => `/up/${slug}`;
+export const upWallPath = (slug: string) => `/up/${slug}/wall`;
+export const upApi = {
+  start: (slug: string) => `/api/up/${slug}`,
+  complete: (slug: string, id: string) => `/api/up/${slug}/${id}/complete`,
+  wish: (slug: string) => `/api/up/${slug}/wish`,
+  pin: (slug: string) => `/api/up/${slug}/pin`,
+  wall: (slug: string) => `/api/up/${slug}/wall`,
+  photo: (slug: string, id: string, size: "large" | "thumb") => `/api/up/${slug}/p/${id}?s=${size}`,
+  adminAlbums: "/api/admin/up/albums",
+  adminAlbum: (id: string) => `/api/admin/up/albums/${id}`,
+  adminItems: (id: string) => `/api/admin/up/albums/${id}/items`,
+  adminItem: (id: string, itemId: string) => `/api/admin/up/albums/${id}/items/${itemId}`,
+  adminDownload: (id: string, itemId: string) => `/api/admin/up/albums/${id}/items/${itemId}/download`,
+};

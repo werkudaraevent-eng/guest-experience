@@ -1,0 +1,356 @@
+import "server-only";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { kindFromMime, photoExtension, photoMime, type PhotoKind } from "@/lib/image-signature";
+import { upApi } from "@/lib/routes";
+import {
+  albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST,
+  type Album, type AlbumInput, type AlbumMode, type AlbumNames, type AlbumPatch, type AlbumUpload, type PublicAlbum, type WallFeed, type WishInput,
+} from "@/lib/up/album";
+import { rateLimitSecret, ServiceError } from "../config";
+import { databaseError } from "../http";
+import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
+import { createPrivilegedClient } from "../supabase/admin";
+
+/*
+ * Unggah foto (/up), 10 Dec 2026, see lib/up/album.ts. The album's address opens it (with its PIN when it has one); the
+ * admin (/admin/up) sets everything and hides an item at once. Photos go straight to R2 in three sizes made on the phone.
+ */
+
+const db = () => createPrivilegedClient();
+const CLASH = "23505";
+const ALBUM_COLUMNS = "id,slug,title,tagline,mode,active,pin_hash,to_tv,sign_title,sign_line,names,max_items,closes_at,created_at";
+const ITEM_COLUMNS = "id,album_id,status,hidden,name,show_name,message,original_key,original_kind,original_bytes,large_key,large_bytes,thumb_key,thumb_bytes,width,height,on_tv,created_at";
+type AlbumRow = {
+  id: string; slug: string; title: string; tagline: string; mode: AlbumMode; active: boolean; pin_hash: string | null; to_tv: boolean;
+  sign_title: string; sign_line: string; names: AlbumNames; max_items: number; closes_at: string | null; created_at: string;
+};
+type ItemRow = {
+  id: string; album_id: string; status: "uploading" | "ready"; hidden: boolean; name: string; show_name: boolean; message: string;
+  original_key: string | null; original_kind: string | null; original_bytes: number | null; large_key: string | null; large_bytes: number | null;
+  thumb_key: string | null; thumb_bytes: number | null; width: number | null; height: number | null; on_tv: boolean; created_at: string;
+};
+
+const notMigrated = (error: { code?: string; message?: string }) => ["42P01", "PGRST205"].includes(error.code ?? "") || /up_(albums|items)/.test(error.message ?? "");
+const waiting = () => new ServiceError(503, `Unggah foto menunggu migrasi ${UP_ALBUMS_MIGRATION}.`);
+const gone = () => new ServiceError(404, "Album tidak ditemukan.");
+function fail(error: { code?: string; message?: string }): never {
+  if (notMigrated(error)) throw waiting();
+  databaseError({ message: error.message ?? "", code: error.code });
+}
+
+const asPublic = (row: AlbumRow): PublicAlbum => ({ slug: row.slug, title: row.title, tagline: row.tagline, mode: row.mode, names: row.names, hasPin: !!row.pin_hash });
+const asAlbum = (row: AlbumRow, used: number): Album => ({
+  id: row.id, slug: row.slug, title: row.title, tagline: row.tagline, mode: row.mode, active: row.active, hasPin: !!row.pin_hash, toTv: row.to_tv,
+  signTitle: row.sign_title, signLine: row.sign_line, names: row.names, maxItems: row.max_items, closesAt: row.closes_at, createdAt: row.created_at, used,
+});
+const problemOf = (row: AlbumRow, used: number) => albumProblem({ active: row.active, closesAt: row.closes_at, maxItems: row.max_items }, used);
+
+/* ---------- PIN ---------- */
+
+const pinHash = (albumId: string, pin: string) => createHash("sha256").update(`up-pin:${albumId}:${pin}`).digest("hex");
+const PIN_COOKIE = (albumId: string) => `up-${albumId.slice(0, 8)}`;
+const pass = (row: AlbumRow) => createHmac("sha256", rateLimitSecret()).update(`up-pass:${row.id}:${row.pin_hash}`).digest("hex").slice(0, 32);
+function same(a: string, b: string) {
+  const left = Buffer.from(a), right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+/** Whether this browser may send to the album: always without a PIN; with one, after the PIN was given (a cookie that a new PIN undoes). */
+async function unlocked(row: AlbumRow): Promise<boolean> {
+  if (!row.pin_hash) return true;
+  const held = (await cookies()).get(PIN_COOKIE(row.id))?.value ?? "";
+  return !!held && same(held, pass(row));
+}
+/** Checks a PIN and, when right, lets this browser send for twelve hours. */
+export async function givePin(slug: string, pin: string): Promise<void> {
+  const row = await albumRow(slug);
+  if (!row) throw gone();
+  if (!row.pin_hash) return;
+  if (!same(pinHash(row.id, pin), row.pin_hash)) throw new ServiceError(403, "PIN salah. Tanya panitia.");
+  (await cookies()).set(PIN_COOKIE(row.id), pass(row), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 12 * 3600 });
+}
+
+/* ---------- reading ---------- */
+
+async function albumRow(slug: string): Promise<AlbumRow | null> {
+  if (!isAlbumSlug(slug)) return null;
+  const { data, error } = await db().from("up_albums").select(ALBUM_COLUMNS).eq("slug", slug).maybeSingle();
+  if (error) { if (notMigrated(error)) return null; fail(error); }
+  return data as AlbumRow | null;
+}
+async function used(albumId: string): Promise<number> {
+  const { count, error } = await db().from("up_items").select("id", { head: true, count: "exact" }).eq("album_id", albumId);
+  if (error) fail(error);
+  return count ?? 0;
+}
+
+/** Whether an address after /up/ is an album (the upload page and its API serve albums, gallery links and visit links alike). */
+export async function isAlbum(slug: string): Promise<boolean> {
+  try { return !!(await albumRow(slug)); } catch { return false; }
+}
+
+/** What the public page needs: the album, why it takes nothing now (null: it does), and whether the PIN is still to be given. */
+export async function publicAlbum(slug: string): Promise<{ album: PublicAlbum; problem: string | null; locked: boolean; remaining: number } | null> {
+  const row = await albumRow(slug);
+  if (!row) return null;
+  const count = await used(row.id);
+  return { album: asPublic(row), problem: problemOf(row, count), locked: !(await unlocked(row)), remaining: Math.max(0, row.max_items - count) };
+}
+
+/** The album the sender may send to now, or why not. */
+async function openFor(slug: string): Promise<AlbumRow> {
+  const row = await albumRow(slug);
+  if (!row) throw gone();
+  if (!(await unlocked(row))) throw new ServiceError(403, "Masukkan PIN album dulu.");
+  const problem = problemOf(row, await used(row.id));
+  if (problem) throw new ServiceError(403, problem);
+  return row;
+}
+
+/* ---------- sending ---------- */
+
+const wishColumns = (row: AlbumRow, wish: WishInput | undefined) => row.mode === "wish" && wish
+  ? { message: wish.message, name: wish.name, show_name: wish.showName }
+  : { message: "", name: wish?.name ?? "", show_name: wish?.showName ?? true };
+
+/** A wish with no photo: shows on the wall at once. */
+export async function addWish(slug: string, wish: WishInput): Promise<{ id: string }> {
+  const row = await openFor(slug);
+  if (row.mode !== "wish") throw new ServiceError(422, "Album ini hanya menerima foto.");
+  const id = crypto.randomUUID();
+  const { error } = await db().from("up_items").insert({ id, album_id: row.id, status: "ready", ...wishColumns(row, wish) });
+  if (error) fail(error);
+  return { id };
+}
+
+/** Step 1 of a photo (with its wish in a wish album): a row in "uploading" and three signed addresses the server fixed. */
+export async function startAlbumUpload(slug: string, request: AlbumUpload) {
+  if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan foto belum disiapkan.");
+  const row = await openFor(slug);
+  const kind = kindFromMime(request.original.type);
+  if (!kind) throw new ServiceError(422, "Format foto belum didukung. Gunakan JPEG, PNG, WebP, atau HEIC.");
+  const id = crypto.randomUUID();
+  const folder = itemFolder(row.id, id);
+  const item = {
+    id, album_id: row.id, status: "uploading", ...wishColumns(row, request.wish),
+    original_key: `${folder}/original.${photoExtension[kind]}`, original_kind: kind, original_bytes: request.original.size,
+    large_key: `${folder}/large.webp`, large_bytes: request.large.size, thumb_key: `${folder}/thumb.webp`, thumb_bytes: request.thumb.size,
+    width: request.width, height: request.height,
+  };
+  const { error } = await db().from("up_items").insert(item);
+  if (error) fail(error);
+  return {
+    id,
+    uploads: {
+      original: await presignUpload(item.original_key, photoMime[kind], item.original_bytes),
+      large: await presignUpload(item.large_key, "image/webp", item.large_bytes),
+      thumb: await presignUpload(item.thumb_key, "image/webp", item.thumb_bytes),
+    },
+  };
+}
+
+async function itemOf(albumId: string, itemId: string): Promise<ItemRow> {
+  const { data, error } = await db().from("up_items").select(ITEM_COLUMNS).eq("album_id", albumId).eq("id", itemId).maybeSingle();
+  if (error) fail(error);
+  if (!data) throw new ServiceError(404, "Kiriman tidak ditemukan.");
+  return data as ItemRow;
+}
+async function forget(item: ItemRow) {
+  const keys = [item.original_key, item.large_key, item.thumb_key].filter((key): key is string => !!key);
+  if (keys.length) await removeObjects(keys);
+  const { error } = await db().from("up_items").delete().eq("id", item.id);
+  if (error) fail(error);
+}
+
+/** Step 2: the three files are there with the agreed sizes and are real photos; it then shows, on the TV too when the album says so. */
+export async function finishAlbumUpload(slug: string, itemId: string): Promise<{ id: string; status: "ready" }> {
+  const row = await albumRow(slug);
+  if (!row) throw gone();
+  if (!(await unlocked(row))) throw new ServiceError(403, "Masukkan PIN album dulu.");
+  const item = await itemOf(row.id, itemId);
+  if (item.status === "ready") return { id: item.id, status: "ready" };
+  try {
+    await verifyUpload(item.original_key!, item.original_bytes!, [item.original_kind as PhotoKind]);
+    await verifyUpload(item.large_key!, item.large_bytes!, ["webp"]);
+    await verifyUpload(item.thumb_key!, item.thumb_bytes!, ["webp"]);
+  } catch (error) {
+    await forget(item).catch(() => {});
+    throw error;
+  }
+  const now = new Date().toISOString();
+  const { error } = await db().from("up_items").update({ status: "ready", updated_at: now, ...(row.to_tv ? { on_tv: true, tv_at: now } : {}) }).eq("id", item.id);
+  if (error) fail(error);
+  return { id: item.id, status: "ready" };
+}
+
+/* ---------- the wall ---------- */
+
+/** The wall's feed: the newest shown items (not hidden), with stable photo addresses. Open like the wall itself: it shows only what is on the screen anyway. */
+export async function wallFeed(slug: string): Promise<WallFeed> {
+  const row = await albumRow(slug);
+  if (!row) throw gone();
+  const [{ data, error }, total] = await Promise.all([
+    db().from("up_items").select("id,name,show_name,message,large_key,created_at").eq("album_id", row.id).eq("status", "ready").eq("hidden", false)
+      .order("created_at", { ascending: false }).limit(WALL_MOST),
+    db().from("up_items").select("id", { head: true, count: "exact" }).eq("album_id", row.id).eq("status", "ready").eq("hidden", false),
+  ]);
+  if (error) fail(error);
+  const items = ((data ?? []) as Pick<ItemRow, "id" | "name" | "show_name" | "message" | "large_key" | "created_at">[]).map(item => ({
+    id: item.id, message: item.message, at: item.created_at,
+    name: item.name && nameShows(row.names, item.show_name) ? item.name : null,
+    photo: item.large_key ? { large: upApi.photo(row.slug, item.id, "large"), thumb: upApi.photo(row.slug, item.id, "thumb") } : null,
+  }));
+  return { album: asPublic(row), items, total: total.count ?? items.length };
+}
+
+/** A short-lived address of a shown item's picture, or null (hidden, still uploading, no photo, unknown). */
+export async function wallPhotoUrl(slug: string, itemId: string, size: "large" | "thumb"): Promise<string | null> {
+  const row = await albumRow(slug);
+  if (!row || !isR2Configured()) return null;
+  const { data, error } = await db().from("up_items").select("large_key,thumb_key,status,hidden").eq("album_id", row.id).eq("id", itemId).maybeSingle();
+  if (error || !data || data.status !== "ready" || data.hidden) return null;
+  const key = (size === "large" ? data.large_key : data.thumb_key) as string | null;
+  return key ? presignDownload(key, { seconds: 3600 }) : null;
+}
+
+/* ---------- the TV ---------- */
+
+/** The album photos marked for the TV since `since`, newest first, with their album's title and signature. None before the migration. */
+export async function tvAlbumPhotos(since: string, most: number): Promise<{ id: string; caption: string; at: string; sign: { title: string; line: string } | null }[]> {
+  try {
+    const { data, error } = await db().from("up_items").select("id,tv_at,up_albums(title,sign_title,sign_line)")
+      .eq("on_tv", true).eq("status", "ready").eq("hidden", false).not("large_key", "is", null).gte("tv_at", since).order("tv_at", { ascending: false }).limit(most);
+    if (error || !data) return [];
+    type Named = { title: string; sign_title: string; sign_line: string };
+    return (data as unknown as { id: string; tv_at: string; up_albums: Named | Named[] | null }[]).map(row => {
+      const album = Array.isArray(row.up_albums) ? row.up_albums[0] : row.up_albums;
+      return { id: row.id, caption: album?.title ?? "Foto", at: row.tv_at, sign: album ? signOf({ signTitle: album.sign_title, signLine: album.sign_line }) : null };
+    });
+  } catch { return []; }
+}
+
+/** The display size's place in storage of an album photo on the TV, or null. */
+export async function albumPhotoLargeKey(itemId: string): Promise<string | null> {
+  try {
+    const { data, error } = await db().from("up_items").select("large_key").eq("id", itemId).eq("status", "ready").eq("hidden", false).maybeSingle();
+    return error || !data ? null : (data.large_key as string | null);
+  } catch { return null; }
+}
+
+/* ---------- the admin ---------- */
+
+export type AdminItem = {
+  id: string; status: "uploading" | "ready"; hidden: boolean; name: string; showName: boolean; message: string; createdAt: string; onTv: boolean;
+  width: number | null; height: number | null; thumb: string | null; large: string | null;
+};
+
+/** Every album, newest first, with how many items each holds. Null before the migration, so the admin page says so. */
+export async function listAlbums(): Promise<Album[] | null> {
+  const { data, error } = await db().from("up_albums").select(ALBUM_COLUMNS).order("created_at", { ascending: false });
+  if (error) { if (notMigrated(error)) return null; fail(error); }
+  const rows = (data ?? []) as AlbumRow[];
+  const counts = await Promise.all(rows.map(row => used(row.id)));
+  return rows.map((row, index) => asAlbum(row, counts[index]));
+}
+
+async function albumById(id: string): Promise<AlbumRow> {
+  const { data, error } = await db().from("up_albums").select(ALBUM_COLUMNS).eq("id", id).maybeSingle();
+  if (error) fail(error);
+  if (!data) throw gone();
+  return data as AlbumRow;
+}
+
+function columnsOf(input: AlbumPatch) {
+  return {
+    ...(input.slug === undefined ? {} : { slug: input.slug }),
+    ...(input.title === undefined ? {} : { title: input.title }),
+    ...(input.tagline === undefined ? {} : { tagline: input.tagline }),
+    ...(input.mode === undefined ? {} : { mode: input.mode }),
+    ...(input.active === undefined ? {} : { active: input.active }),
+    ...(input.toTv === undefined ? {} : { to_tv: input.toTv }),
+    ...(input.signTitle === undefined ? {} : { sign_title: input.signTitle }),
+    ...(input.signLine === undefined ? {} : { sign_line: input.signLine }),
+    ...(input.names === undefined ? {} : { names: input.names }),
+    ...(input.maxItems === undefined ? {} : { max_items: input.maxItems }),
+    ...(input.closesAt === undefined ? {} : { closes_at: input.closesAt }),
+  };
+}
+function slugCheck(slug: string | undefined) {
+  const problem = slug === undefined ? null : slugProblem(slug);
+  if (problem) throw new ServiceError(422, problem);
+}
+const taken = () => new ServiceError(409, "Alamat ini sudah dipakai album lain.");
+
+export async function createAlbum(input: AlbumInput): Promise<Album> {
+  slugCheck(input.slug);
+  const id = crypto.randomUUID();
+  const { data, error } = await db().from("up_albums")
+    .insert({ id, ...columnsOf(input), pin_hash: input.pin ? pinHash(id, input.pin) : null }).select(ALBUM_COLUMNS).single();
+  if (error?.code === CLASH) throw taken();
+  if (error) fail(error);
+  return asAlbum(data as AlbumRow, 0);
+}
+
+export async function updateAlbum(id: string, patch: AlbumPatch): Promise<Album> {
+  slugCheck(patch.slug);
+  await albumById(id);
+  const { data, error } = await db().from("up_albums")
+    .update({ ...columnsOf(patch), ...(patch.pin === undefined ? {} : { pin_hash: patch.pin ? pinHash(id, patch.pin) : null }), updated_at: new Date().toISOString() })
+    .eq("id", id).select(ALBUM_COLUMNS).single();
+  if (error?.code === CLASH) throw taken();
+  if (error) fail(error);
+  return asAlbum(data as AlbumRow, await used(id));
+}
+
+/** Removes an album with every item and file in it. */
+export async function deleteAlbum(id: string): Promise<void> {
+  await albumById(id);
+  const { data, error } = await db().from("up_items").select(ITEM_COLUMNS).eq("album_id", id);
+  if (error) fail(error);
+  const keys = ((data ?? []) as ItemRow[]).flatMap(item => [item.original_key, item.large_key, item.thumb_key]).filter((key): key is string => !!key);
+  for (let start = 0; start < keys.length; start += 900) await removeObjects(keys.slice(start, start + 900));
+  const removed = await db().from("up_albums").delete().eq("id", id);
+  if (removed.error) fail(removed.error);
+}
+
+async function adminItem(row: ItemRow): Promise<AdminItem> {
+  const sign = async (key: string | null) => key && isR2Configured() ? presignDownload(key, { seconds: 6 * 3600 }) : null;
+  return {
+    id: row.id, status: row.status, hidden: row.hidden, name: row.name, showName: row.show_name, message: row.message, createdAt: row.created_at, onTv: row.on_tv,
+    width: row.width, height: row.height, thumb: await sign(row.thumb_key), large: await sign(row.large_key),
+  };
+}
+
+/** An album's items, newest first (finished ones; an upload left half-way is not listed). */
+export async function albumItems(id: string): Promise<AdminItem[]> {
+  await albumById(id);
+  const { data, error } = await db().from("up_items").select(ITEM_COLUMNS).eq("album_id", id).eq("status", "ready").order("created_at", { ascending: false }).limit(5000);
+  if (error) fail(error);
+  return Promise.all(((data ?? []) as ItemRow[]).map(adminItem));
+}
+
+/** Hides an item (off the wall and the TV at once) or shows it again; puts its photo on the TV or takes it off. */
+export async function changeItem(id: string, itemId: string, patch: { hidden?: boolean; onTv?: boolean }): Promise<AdminItem> {
+  const item = await itemOf(id, itemId);
+  if (patch.onTv && !item.large_key) throw new ServiceError(422, "Kiriman tanpa foto tidak bisa tampil di TV.");
+  const now = new Date().toISOString();
+  const { data, error } = await db().from("up_items").update({
+    updated_at: now,
+    ...(patch.hidden === undefined ? {} : { hidden: patch.hidden }),
+    ...(patch.onTv === undefined ? {} : { on_tv: patch.onTv, tv_at: patch.onTv ? now : null }),
+  }).eq("id", itemId).select(ITEM_COLUMNS).single();
+  if (error) fail(error);
+  return adminItem(data as ItemRow);
+}
+
+export async function removeItem(id: string, itemId: string): Promise<void> {
+  await forget(await itemOf(id, itemId));
+}
+
+/** A one-hour address that downloads the original under a readable name. */
+export async function itemDownload(id: string, itemId: string): Promise<string> {
+  const album = await albumById(id);
+  const item = await itemOf(id, itemId);
+  if (!item.original_key) throw new ServiceError(404, "Kiriman ini tanpa foto.");
+  return presignDownload(item.original_key, { filename: itemFileName(album.slug, item.id, photoExtension[item.original_kind as PhotoKind] ?? "jpg") });
+}

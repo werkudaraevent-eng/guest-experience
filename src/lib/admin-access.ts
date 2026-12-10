@@ -94,6 +94,8 @@ const areas: [RegExp, AdminArea][] = [
   [/^\/admin\/wam\/kuesioner(\/|$)/, "kuesioner"],
   [/^\/admin\/wam(\/|$)/, "wam"],
   [/^\/admin\/tv(\/|$)/, "tv"],
+  // Unggah foto (10 Dec 2026): albums whose photos go to the lobby TV, for whoever looks after the TV.
+  [/^\/admin\/up(\/|$)/, "tv"],
   [/^\/admin\/(wlm|wellbeing)(\/|$)/, "wellbeing"],
   [/^\/admin\/hr(\/|$)/, "hr"],
   [/^\/admin\/coffee(\/|$)/, "coffee"],
@@ -103,6 +105,7 @@ const areas: [RegExp, AdminArea][] = [
   [/^\/admin\/(acara|checkin|events|hero-preview|pratinjau-langsung)(\/|$)/, "events"],
   [/^\/api\/admin\/wam2026(\/|$)/, "wam_acara"],
   [/^\/api\/admin\/wam\/tv(\/|$)/, "tv"],
+  [/^\/api\/admin\/up(\/|$)/, "tv"],
   [/^\/api\/admin\/wellbeing(\/|$)/, "wellbeing"],
   [/^\/api\/admin\/hr(\/|$)/, "hr"],
   [/^\/api\/admin\/coffee(\/|$)/, "coffee"],
@@ -157,7 +160,8 @@ export function showsAppCard(grant: Pick<AdminGrant, "apps"> | null, key: string
   if (key === "coffee") return grant.apps.includes("coffee");
   if (key === "karyawan") return grant.apps.includes("karyawan");
   if (key === "hosting") return grant.apps.includes("hosting");
-  return key === "tv" && grant.apps.includes("tv");
+  // Unggah foto goes with the TV (its photos play there).
+  return (key === "tv" || key === "up") && grant.apps.includes("tv");
 }
 
 /**

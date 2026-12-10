@@ -1,0 +1,231 @@
+/*
+ * Wishing Corner and Wishing Wall (10 Dec 2026), after the key visual "A Thousand Wishes — One Christmas, One Light": deep
+ * wine, gold light, spaced capitals, a script line, wishes in an italic book serif. Text keeps 4.5:1 or more on its ground;
+ * every target on the phone is 44px or more. Nothing is cut short: wishes are 140 characters at most and the wall sizes them
+ * from their card by length.
+ */
+.phone, .wall {
+  --wine-deep: #1f0508; --wine: #3a0910; --wine-hi: #7a1622;
+  --gold: #d9a95b; --gold-hi: #f3d79c; --gold-dim: #b88a4c;
+  --cream: #f8ead2; --cream-dim: #dcc2a2;
+  --paper: #f7ecd9; --ink-wine: #4a0f16; --gold-ink: #8a5f1f;
+  --line: rgba(217, 169, 91, .42);
+  position: relative;
+  isolation: isolate;
+  color: var(--cream);
+  font-family: var(--wish-body), system-ui, sans-serif;
+  background:
+    radial-gradient(70% 45% at 50% 0%, rgba(122, 22, 34, .85), transparent 70%),
+    radial-gradient(60% 40% at 50% 108%, rgba(217, 169, 91, .2), transparent 70%),
+    linear-gradient(180deg, var(--wine) 0%, var(--wine-deep) 100%);
+}
+.phone > :not(.sky), .wall > :not(.sky):not(.drift) { position: relative; z-index: 1; }
+
+/* ——— The night sky behind everything ——— */
+.sky { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.strands { position: absolute; inset: 0 0 35% 0; background: repeating-linear-gradient(90deg, transparent 0 53px, rgba(243, 215, 156, .08) 53px 54px, transparent 54px 131px, rgba(243, 215, 156, .05) 131px 132px); mask-image: linear-gradient(to bottom, #000, transparent); animation: shimmer 9s ease-in-out infinite alternate; }
+@keyframes shimmer { to { opacity: .45; } }
+.bokeh { position: absolute; border-radius: 50%; filter: blur(14px); background: radial-gradient(circle, rgba(243, 215, 156, .5), transparent 70%); }
+.bokehA { width: 18vmin; height: 18vmin; left: 4%; bottom: 10%; opacity: .5; }
+.bokehB { width: 10vmin; height: 10vmin; right: 9%; top: 18%; opacity: .45; }
+.bokehC { width: 26vmin; height: 26vmin; right: -6vmin; bottom: -6vmin; opacity: .35; }
+.star { position: absolute; width: calc(var(--s, 1) * 1.3vmin); height: calc(var(--s, 1) * 1.3vmin); min-width: 6px; min-height: 6px; color: var(--gold-hi); filter: drop-shadow(0 0 4px rgba(243, 215, 156, .8)); animation: twinkle 4s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: .95; transform: scale(1); } }
+.glowLine { position: absolute; left: -15%; right: -15%; bottom: -55vmin; height: 70vmin; border-radius: 50%; border-top: 1.5px solid rgba(243, 215, 156, .55); box-shadow: 0 -3px 22px rgba(243, 215, 156, .3); }
+
+/* ——— Werkudara's winged horse in gold (the PNG is only a mask) ——— */
+.mark { display: block; flex: none; aspect-ratio: 419 / 477; background: linear-gradient(170deg, #fbe9c4 8%, var(--gold) 55%, #a87632 100%); -webkit-mask: url("/werkudara-mark.png") center / contain no-repeat; mask: url("/werkudara-mark.png") center / contain no-repeat; filter: drop-shadow(0 0 10px rgba(243, 215, 156, .35)); }
+.phoneMark { height: 46px; margin-bottom: 4px; }
+
+/* ——— Shared type ——— */
+.brand { margin: 0; font-family: var(--wish-caps), Georgia, serif; font-weight: 600; text-transform: uppercase; letter-spacing: .34em; color: var(--gold-hi); }
+
+.script { margin: 0; font-family: var(--wish-script), cursive; font-weight: 400; line-height: 1.05; color: var(--gold-hi); text-shadow: 0 0 18px rgba(243, 215, 156, .35); }
+.rule { display: flex; align-items: center; gap: 10px; width: min(240px, 70%); }
+.rule > span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.rule > span:last-child { background: linear-gradient(90deg, var(--gold), transparent); }
+.ruleStar { flex: none; width: 14px; height: 14px; color: var(--gold-hi); }
+.steps { display: flex; flex-wrap: wrap; justify-content: center; gap: .2em .9em; font-family: var(--wish-caps), Georgia, serif; font-weight: 500; text-transform: uppercase; letter-spacing: .3em; color: var(--gold-dim); }
+.steps span { display: inline-flex; gap: .9em; }
+.steps i { font-style: normal; color: var(--gold); }
+
+/* ——— Phone ——— */
+.phone { min-height: 100dvh; max-width: 480px; margin: 0 auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 18px; padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+.phoneHead { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.phone .brand { font-size: 11px; }
+.phoneTitle { margin: 4px 0 0; font-family: var(--wish-caps), Georgia, serif; font-size: clamp(21px, 7.2vw, 30px); line-height: 1.1; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: linear-gradient(180deg, #fbe9c4 10%, var(--gold) 60%, #b9853f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-wrap: balance; }
+.phone .script { font-size: clamp(28px, 9vw, 36px); margin-top: -2px; }
+.phoneLead { margin: 4px 0 0; max-width: 34ch; text-wrap: balance; font-family: var(--wish-serif), Georgia, serif; font-size: 18px; font-weight: 500; line-height: 1.45; color: var(--cream-dim); }
+.litLine { justify-self: center; margin: 0; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 240, 220, .05); font-family: var(--wish-serif), Georgia, serif; font-style: italic; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--cream); text-align: center; }
+.litStar { flex: none; width: 13px; height: 13px; color: var(--gold-hi); }
+
+.form { display: grid; gap: 16px; align-content: start; }
+.photoSlot { display: grid; gap: 8px; }
+.photoPick { aspect-ratio: 16 / 9; display: grid; place-content: center; justify-items: center; gap: 6px; border: 1.5px dashed rgba(217, 169, 91, .6); border-radius: 18px; background: rgba(255, 240, 220, .04); color: var(--gold-hi); font: inherit; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease; }
+.pickRing { width: 56px; height: 56px; display: grid; place-items: center; margin-bottom: 4px; border: 1px solid var(--gold); border-radius: 50%; box-shadow: 0 0 18px rgba(243, 215, 156, .25); }
+.photoPick strong { font-size: 16px; font-weight: 600; color: var(--cream); }
+.photoPick span:last-child { font-size: 14px; color: var(--cream-dim); }
+.photoPick:hover { background: rgba(255, 240, 220, .08); border-color: var(--gold); }
+.photoPick:active { transform: scale(.99); }
+.photoPick:focus-visible, .photoChange:focus-visible, .photoRemove:focus-visible, .send:focus-visible, .secondary:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 3px; }
+.photoFrame { position: relative; margin: 0; padding: 10px 10px 0; aspect-ratio: 4 / 3.3; background: var(--paper); border-radius: 4px; box-shadow: 0 14px 30px rgba(0, 0, 0, .4); }
+.photoFrame img { width: 100%; height: calc(100% - 10px); object-fit: cover; display: block; }
+.photoRemove { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(31, 5, 8, .75); color: var(--cream); cursor: pointer; }
+.photoChange { justify-self: center; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; background: transparent; color: var(--gold-hi); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+.field { display: grid; gap: 8px; }
+.label { font-family: var(--wish-caps), Georgia, serif; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-hi); }
+.field textarea, .field input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 240, 220, .06); color: var(--cream); font: inherit; font-size: 16px; line-height: 1.5; resize: none; transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
+.field input { min-height: 48px; }
+.field textarea::placeholder, .field input::placeholder { color: rgba(248, 234, 210, .55); }
+.field textarea:focus, .field input:focus { outline: none; border-color: var(--gold); background: rgba(255, 240, 220, .09); box-shadow: 0 0 0 3px rgba(217, 169, 91, .25); }
+.count { justify-self: end; margin-top: -2px; font-size: 12px; color: var(--cream-dim); font-variant-numeric: tabular-nums; }
+.toggle { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 240, 220, .04); cursor: pointer; }
+.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.toggleTrack { width: 46px; height: 28px; padding: 3px; box-sizing: border-box; border-radius: 999px; background: rgba(248, 234, 210, .18); transition: background-color 180ms ease; }
+.toggleTrack span { display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--cream); box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: transform 180ms ease; }
+.toggle input:checked + .toggleTrack { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); }
+.toggle input:checked + .toggleTrack span { transform: translateX(18px); background: #fff7e8; }
+.toggle input:focus-visible + .toggleTrack { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
+.toggleText { display: grid; gap: 2px; }
+.toggleText strong { font-size: 15px; font-weight: 600; color: var(--cream); }
+.toggleText span { font-size: 13px; line-height: 1.4; color: var(--cream-dim); }
+.problem { margin: 0; padding: 10px 14px; border: 1px solid rgba(255, 150, 140, .45); border-radius: 12px; background: rgba(255, 120, 110, .12); color: #ffd9d2; font-size: 14px; font-weight: 600; }
+.send { min-height: 56px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, #b9853f); color: #3a0910; font: inherit; font-size: 17px; font-weight: 700; letter-spacing: .02em; cursor: pointer; box-shadow: 0 0 0 1px rgba(255, 240, 210, .4) inset, 0 10px 28px rgba(217, 169, 91, .3); transition: filter 160ms ease, transform 120ms ease; }
+.send:hover { filter: brightness(1.06); }
+.send:active { transform: scale(.98); }
+.send:disabled { opacity: .7; cursor: default; }
+.secondary { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--gold); border-radius: 999px; background: transparent; color: var(--gold-hi); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.fine { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: var(--cream-dim); }
+.phone .steps { font-size: 10px; letter-spacing: .2em; gap: .2em .6em; padding-top: 6px; }
+.phone .steps span { gap: .6em; }
+.spin { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.done { display: grid; justify-items: center; align-content: start; gap: 12px; text-align: center; }
+.doneMark { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #3a0910; box-shadow: 0 0 26px rgba(243, 215, 156, .45); }
+.doneTitle { margin: 0; font-family: var(--wish-serif), Georgia, serif; font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--cream); }
+.doneText { margin: 0; font-size: 15px; color: var(--cream-dim); }
+.done .polaroid { width: min(280px, 80vw); margin: 12px 0; }
+.done .wishMessage { font-size: 22px; }
+.done .wishName { font-size: 11px; }
+
+/* ——— A wish: a polaroid with a photo, a card of light without ——— */
+.polaroid { margin: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 14px; border-radius: 4px; transform: rotate(var(--tilt, 0deg)); }
+.photoCard { background: var(--paper); box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 0 1px rgba(243, 215, 156, .25); }
+.noteCard { position: relative; justify-content: center; align-items: center; text-align: center; border-radius: 10px; background: linear-gradient(165deg, rgba(122, 22, 34, .92), rgba(36, 6, 10, .96)); border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(0, 0, 0, .45), inset 0 0 40px rgba(217, 169, 91, .12); }
+.polaroidPhoto { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.noteCard::before { content: ""; position: absolute; inset: 3.5%; border: 1px solid rgba(217, 169, 91, .5); border-radius: 6px; pointer-events: none; }
+.noteQuote { flex: none; display: block; height: .42em; font-family: var(--wish-serif), Georgia, serif; font-size: 56px; font-weight: 700; line-height: .9; color: var(--gold-hi); text-shadow: 0 0 14px rgba(243, 215, 156, .55); }
+.noteCard .wishName::before { content: ""; display: block; width: 2.4em; height: 1px; margin: 0 auto .8em; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.polaroidText { display: flex; flex-direction: column; justify-content: center; gap: .5em; text-align: center; }
+.wishMessage { font-family: var(--wish-serif), Georgia, serif; font-style: italic; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
+.wishName { font-family: var(--wish-caps), Georgia, serif; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; overflow-wrap: anywhere; }
+.photoCard .wishMessage { color: var(--ink-wine); }
+.photoCard .wishName { color: var(--gold-ink); }
+.noteCard .polaroidText { align-self: stretch; }
+.noteCard .wishMessage { color: var(--cream); }
+.noteCard .wishName { color: var(--gold-hi); }
+
+/*
+ * On the wall each card is a size container; the type follows the card's height (cqh) and the wish's length, worked out so
+ * the longest wish of each step (25, 60, 100, 140 characters) fits whole with room to spare. The photo gives way as the
+ * words grow.
+ */
+/* The card's own padding and gap cannot use container units (those would point past the card, to the screen): % of its width. */
+.fitCard { container-type: size; width: 100%; height: 100%; box-sizing: border-box; padding: 4% 4% 5%; gap: 3%; }
+.fitCard .polaroidPhoto { flex: none; height: 58cqh; aspect-ratio: auto; }
+.fitCard[data-long="s"] .polaroidPhoto { height: 54cqh; }
+.fitCard[data-long="m"] .polaroidPhoto { height: 48cqh; }
+.fitCard[data-long="l"] .polaroidPhoto { height: 42cqh; }
+.fitCard .polaroidText { flex: 1 1 0; min-height: 0; gap: 1.8cqh; }
+.fitCard .wishName { font-size: 3.6cqh; }
+.fitCard.photoCard .wishMessage { font-size: 8.5cqh; }
+.fitCard.photoCard[data-long="s"] .wishMessage { font-size: 6.6cqh; }
+.fitCard.photoCard[data-long="m"] .wishMessage { font-size: 6cqh; }
+.fitCard.photoCard[data-long="l"] .wishMessage { font-size: 5.4cqh; }
+.fitCard.noteCard { padding: 10% 8%; gap: 4%; }
+.fitCard.noteCard .noteQuote { font-size: 24cqh; }
+.fitCard.noteCard .polaroidText { flex: 0 1 auto; align-self: stretch; }
+.fitCard.noteCard .wishMessage { font-size: 12.5cqh; }
+.fitCard.noteCard[data-long="s"] .wishMessage { font-size: 9.5cqh; }
+.fitCard.noteCard[data-long="m"] .wishMessage { font-size: 7.6cqh; }
+.fitCard.noteCard[data-long="l"] .wishMessage { font-size: 6.6cqh; }
+.polaroid[data-fresh] { z-index: 2; animation: drop 1000ms cubic-bezier(.2, .9, .25, 1.15) both; box-shadow: 0 0 0 .4vmin var(--gold-hi), 0 0 5vmin rgba(243, 215, 156, .65); }
+@keyframes drop { from { opacity: 0; transform: translateY(-8vmin) rotate(calc(var(--tilt, 0deg) - 8deg)) scale(1.15); filter: brightness(1.8); } to { opacity: 1; transform: rotate(var(--tilt, 0deg)); filter: none; } }
+
+/* ——— Wall: any screen. Sizes follow the screen's short side (vmin), so a TV turned upright reads the same. ——— */
+.wall { overflow: hidden; width: 100vw; height: 100vh; height: 100dvh; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 2.4vmin; padding: 3vmin 3.6vmin 2.2vmin; }
+.wallHead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 3vmin; }
+.wallMark { height: 12vmin; margin-right: -1vmin; }
+.wallHeading { display: grid; gap: .6vmin; min-width: 0; }
+.wall .brand { font-size: 1.6vmin; }
+.wallTitle { margin: 0; font-family: var(--wish-caps), Georgia, serif; font-size: 5.6vmin; line-height: 1; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: linear-gradient(180deg, #fbe9c4 10%, var(--gold) 60%, #b9853f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wallScript { font-size: 3.8vmin; }
+.wallCount { display: grid; justify-items: center; gap: .4vmin; padding: 1.4vmin 2.8vmin; border: 1px solid var(--line); border-radius: 1.6vmin; background: rgba(255, 240, 220, .05); }
+.countStar { width: 2vmin; height: 2vmin; color: var(--gold-hi); }
+.wallCount strong { font-family: var(--wish-caps), Georgia, serif; font-size: 6vmin; line-height: 1; font-weight: 600; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.wallCount > span:last-child { font-family: var(--wish-caps), Georgia, serif; font-size: 1.4vmin; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--cream-dim); }
+.wallQr { display: flex; align-items: center; gap: 1.8vmin; padding: 1.2vmin 2.2vmin 1.2vmin 1.2vmin; border: 1px solid var(--line); border-radius: 1.6vmin; background: rgba(255, 240, 220, .05); }
+.qrFrame { display: block; flex: none; padding: 1vmin; border-radius: 1vmin; background: var(--cream); box-shadow: 0 0 0 .3vmin rgba(217, 169, 91, .6), 0 0 3vmin rgba(243, 215, 156, .25); }
+.qrCode { display: block; width: 11vmin; height: 11vmin; }
+.qrCode svg { width: 100%; height: 100%; display: block; }
+.qrText { display: grid; gap: .5vmin; max-width: 26vmin; }
+.qrText strong { font-family: var(--wish-serif), Georgia, serif; font-size: 2.6vmin; line-height: 1.15; font-weight: 600; color: var(--cream); }
+.qrText span { font-size: 1.5vmin; color: var(--cream-dim); overflow-wrap: anywhere; }
+.wallArea { min-height: 0; min-width: 0; display: grid; place-items: center; }
+.wallGrid { display: grid; gap: 3vmin; justify-content: center; align-content: center; animation: pageIn 600ms ease both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(1.5vmin); } }
+.wallFoot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.wallFoot > :first-child { justify-self: start; }
+.wallFoot .wallSteps { grid-column: 2; }
+.wallSteps { font-size: 1.5vmin; }
+.wallPages { display: flex; gap: 1vmin; }
+.pageDot { width: 1vmin; height: 1vmin; border-radius: 50%; background: rgba(217, 169, 91, .35); }
+.pageDot[data-on] { background: var(--gold-hi); width: 3vmin; border-radius: 1vmin; box-shadow: 0 0 1.2vmin rgba(243, 215, 156, .6); }
+
+/* ——— The wall before the first wish: an invitation ——— */
+.wallEmpty { grid-template-rows: minmax(0, 1fr) auto; }
+.invite { display: grid; justify-items: center; align-content: center; gap: 1.4vmin; text-align: center; }
+.inviteMark { height: 11vmin; margin-bottom: 1vmin; }
+.wallEmpty .brand { font-size: 2vmin; }
+.inviteTitle { margin: 0; font-family: var(--wish-caps), Georgia, serif; font-size: 9vmin; line-height: 1.05; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: linear-gradient(180deg, #fbe9c4 10%, var(--gold) 60%, #b9853f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 3vmin rgba(243, 215, 156, .25)); }
+.inviteScript { font-size: 6.4vmin; }
+.inviteRule { width: 44vmin; gap: 1.4vmin; }
+.inviteRule .ruleStar { width: 2.4vmin; height: 2.4vmin; }
+.inviteQr { margin-top: 3vmin; display: flex; align-items: center; gap: 4vmin; padding: 3vmin 4.4vmin 3vmin 3vmin; border: 1px solid var(--line); border-radius: 2.4vmin; background: rgba(31, 5, 8, .55); backdrop-filter: blur(6px); box-shadow: 0 0 8vmin rgba(217, 169, 91, .14); }
+.inviteQr .qrFrame { padding: 1.6vmin; border-radius: 1.6vmin; }
+.inviteQr .qrCode { width: 24vmin; height: 24vmin; }
+.inviteText { display: grid; gap: 2vmin; text-align: left; }
+.inviteLead { margin: 0; font-family: var(--wish-serif), Georgia, serif; font-style: italic; font-size: 4.4vmin; line-height: 1.1; font-weight: 600; color: var(--cream); }
+.inviteSteps { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.4vmin; }
+.inviteSteps li { display: flex; align-items: center; gap: 1.6vmin; font-family: var(--wish-serif), Georgia, serif; font-size: 3vmin; font-weight: 500; color: var(--cream-dim); }
+.inviteSteps b { flex: none; width: 4.2vmin; height: 4.2vmin; display: grid; place-items: center; border: 1px solid var(--gold); border-radius: 50%; font-family: var(--wish-caps), Georgia, serif; font-size: 2vmin; font-weight: 600; color: var(--gold-hi); box-shadow: 0 0 1.6vmin rgba(243, 215, 156, .25); }
+.inviteAddress { margin: 0; font-size: 1.6vmin; color: var(--cream-dim); opacity: .8; }
+.drift { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.drift span { position: absolute; font-family: var(--wish-serif), Georgia, serif; font-style: italic; font-size: 3.6vmin; font-weight: 600; color: var(--gold-hi); opacity: 0; text-shadow: 0 0 2vmin rgba(243, 215, 156, .5); animation: drift 22s ease-in-out infinite; }
+@keyframes drift { 0% { opacity: 0; transform: translateY(6vmin); } 25%, 70% { opacity: .32; } 100% { opacity: 0; transform: translateY(-10vmin); } }
+
+/* Upright screens: the title on its own line, the count and the QR side by side under it; the invitation stacks. */
+@media (orientation: portrait) {
+  .wallHead { grid-template-columns: auto minmax(0, 1fr); }
+  .wallMark { grid-column: 1 / -1; justify-self: center; height: 9vmin; margin: 0; }
+  .wallHeading { grid-column: 1 / -1; justify-items: center; text-align: center; }
+  .wallTitle { font-size: 7vmin; }
+  .wallQr { justify-self: stretch; }
+  .inviteQr { flex-direction: column; padding: 4vmin; }
+  .inviteText { text-align: center; justify-items: center; }
+  .inviteTitle { font-size: 10vmin; }
+  .wallFoot { grid-template-columns: 1fr; justify-items: center; gap: 1.4vmin; }
+  .wallFoot .wallSteps { grid-column: 1; }
+  .wallFoot > :first-child { justify-self: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star, .strands, .spin, .wallGrid, .polaroid[data-fresh] { animation: none; }
+  .star { opacity: .6; }
+  .drift span { animation: none; opacity: .22; }
+}
+
+/* Wider than the phone column (a tablet, a laptop): the page around it stays wine, not white. */
+:global(body):has(.phone) { background: #1f0508; }

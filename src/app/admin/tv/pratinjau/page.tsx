@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { TvBoard } from "@/components/tv/TvBoard";
+import { wishFonts } from "@/components/wishing/font";
 import { AdminShell, SetupNotice } from "@/components/admin/shared/AdminShell";
 import { praWamTvApi, tvAdminPath } from "@/lib/routes";
 import { isSupabaseConfigured } from "@/lib/server/config";
@@ -20,5 +21,5 @@ export default async function TvAdminPreviewPage() {
   // Before the migration there is nothing to play: back to Admin TV, which says what it waits for.
   const feed = await tvFeed(praWamTvApi.slideImage).catch(() => null);
   if (!feed) redirect(tvAdminPath.home);
-  return <TvBoard initial={feed} feedUrl={praWamTvApi.feed} />;
+  return <div className={wishFonts} style={{ display: "contents" }}><TvBoard initial={feed} feedUrl={praWamTvApi.feed} /></div>;
 }
