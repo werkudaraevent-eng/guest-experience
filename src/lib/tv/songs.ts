@@ -93,6 +93,8 @@ export const songAudioConfirmSchema = songAudioStartSchema.extend({
 
 /** A song as the admin's list and editor get it. */
 export type SongAdmin = { id: string; title: string; artist: string; lines: SongLine[]; hasAudio: boolean; audioMime: SongAudioMime | null; audioBytes: number | null; duration: number | null; updatedAt: string };
+/** A song to pick in Admin TV → Tayangan (Tambah tayangan → Lirik lagu). */
+export type SongChoice = { id: string; title: string; artist: string; hasAudio: boolean; summary: string };
 /** A song as the player (open to anyone with its address) gets it: nothing of storage. */
 export type PublicSong = { id: string; title: string; artist: string; lines: SongLine[]; duration: number | null; hasAudio: boolean };
 

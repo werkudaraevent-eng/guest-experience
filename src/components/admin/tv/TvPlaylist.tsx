@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Cake, CalendarDays, CalendarRange, ChevronRight, DoorOpen, ExternalLink, Eye, EyeOff, ImageUp, Images, FileVideo, ListChecks, ListOrdered, Megaphone, Play, Plus, Sparkles, Square, Trash2, Type, UserRound, Volume2, X, Zap, Captions, Trophy } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Cake, CalendarDays, CalendarRange, ChevronRight, DoorOpen, ExternalLink, Eye, EyeOff, ImageUp, Images, FileVideo, ListChecks, ListOrdered, Megaphone, Play, Plus, Sparkles, Square, Trash2, Type, UserRound, Volume2, X, Zap, Captions, Trophy, Music } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { ConsoleButton, ConsoleButtonLink, FilterChips, PageHeader, Pill, type Crumb } from "@/components/console";
 import { Sheet, SheetError } from "@/components/admin/wam-acara/isi/Sheet";
@@ -23,7 +23,7 @@ import css from "./tv-playlist.module.css";
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const ACCEPT_VIDEO = Object.keys(tvVideoTypes).join(",");
 const SECONDS = [5, 8, 10, 15, 20, 30, 45, 60, 90, 120];
-const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, foto_acara: Images, ultah_karyawan: Cake, peringkat: Trophy, teks: Type, video: Play, gambar: ImageUp };
+const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, foto_acara: Images, ultah_karyawan: Cake, peringkat: Trophy, teks: Type, video: Play, lirik: Music, gambar: ImageUp };
 /** The kinds whose words the admin types: a title (a guest's name for a typed welcome) and what it says. */
 const isTyped = (kind: TvItemKind) => kind === "teks" || kind === "tamu" || kind === "ultah";
 /** The kinds that welcome a guest, and so have a design to pick. A typed welcome has no visit, so no cover photo. */
@@ -50,6 +50,7 @@ const adds = [
   { value: "template", label: "Jadwal dan info otomatis", hint: "Kalender ruang, Timeline, pengumuman, sambutan tamu, foto meeting. Isinya datang sendiri.", icon: Sparkles },
   { value: "gambar", label: "Gambar", hint: "Poster atau foto. Boleh beberapa sekaligus.", icon: ImageUp },
   { value: "video", label: "Video", hint: "Dari YouTube atau berkas video. Bisa dengan suara.", icon: Play },
+  { value: "lirik", label: "Lirik lagu", hint: "Lagu dengan lirik yang berjalan bersama audionya, dari menu Lirik lagu.", icon: Music },
   { value: "teks", label: "Tulisan", hint: "Judul dan isi, besar di tengah layar.", icon: Type },
   { value: "tamu", label: "Sambutan tamu", hint: "Selamat datang untuk tamu yang namanya Anda ketik.", icon: UserRound },
   { value: "ultah", label: "Ucapan ulang tahun", hint: "Kartu ulang tahun dengan nama dan foto.", icon: Cake },
@@ -93,6 +94,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   /** The typed guest's own setting (Edit lanjutan), set before it is added. */
   const [guestSetting, setGuestSetting] = useState({ shift: 0, scale: 100 });
   const [clip, setClip] = useState({ title: "", body: "" });
+  /** The song picked in Tambah tayangan → Lirik lagu. */
+  const [tune, setTune] = useState("");
   const [bday, setBday] = useState({ title: "", call: "", date: initial.now.slice(0, 10), body: TV_BIRTHDAY_WISH });
   const photoInput = useRef<HTMLInputElement>(null);
   /** The photo picked for a greeting that is not added yet: already cut out, with an address to show it by. */
@@ -255,7 +258,13 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   }
 
   const screenName = (id: string) => list.screens.find(screen => screen.id === id)?.name ?? null;
-  const nameOf = (item: TvAdminItem) => isTyped(item.kind) || item.kind === "gambar" || item.kind === "video" ? item.title || tvItemKindLabels[item.kind] : tvItemKindLabels[item.kind];
+  const nameOf = (item: TvAdminItem) => isTyped(item.kind) || item.kind === "gambar" || item.kind === "video" || item.kind === "lirik" ? item.title || tvItemKindLabels[item.kind] : tvItemKindLabels[item.kind];
+  const songs = list.songs ?? [];
+  /** A song's row whose song is gone or has no audio: the TVs pass it over, and the list says why. */
+  const songNote = (item: TvAdminItem) => {
+    const found = songs.find(choice => choice.id === item.body);
+    return !found ? "Lagunya sudah dihapus, jadi dilewati." : !found.hasAudio ? "Lagunya belum punya audio, jadi dilewati." : [found.artist, found.summary].filter(Boolean).join(" · ");
+  };
   const takeOver = (item: TvAdminItem, take: Take) =>
     run("ambil-alih", praWamTvApi.takeover, { method: "POST", body: JSON.stringify({ itemId: item.id, ...take }) }, () => setEditing(null));
   const taken = list.takeover ? items.find(item => item.id === list.takeover?.itemId) : undefined;
@@ -322,12 +331,12 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           const isTaking = list.takeover?.itemId === item.id;
           const days = scheduleLabel({ ...item, screenIds: [] }, screenName) || "Setiap hari";
           const where = item.screenIds.length ? item.screenIds.map(id => screenName(id) ?? "TV yang sudah dihapus").join(", ") : "Semua TV";
-          const long = item.kind === "video" ? "Sampai video selesai" : `${item.seconds} detik`;
+          const long = item.kind === "video" ? "Sampai video selesai" : item.kind === "lirik" ? "Sampai lagu selesai" : `${item.seconds} detik`;
           const line = [sourceOf(item.kind), long, where, days,
             item.kind === "gambar" && list.rowsReady && item.strip ? "Baris foto bawah" : ""].filter(Boolean).join(" · ");
           const note = item.kind === "sambutan" ? (list.welcomes.length ? `Hari ini: ${list.welcomes.join(", ")}` : "Tidak ada kunjungan terbit hari ini, jadi dilewati.")
             : item.kind === "ultah" ? [item.call && `Happy Birthday ${item.call}`, item.slideId ? "" : "Belum ada foto."].filter(Boolean).join(" · ")
-            : isTyped(item.kind) ? item.body : item.kind === "video" && !item.videoFile ? youtubeWatch(item.body) : "";
+            : isTyped(item.kind) ? item.body : item.kind === "video" && !item.videoFile ? youtubeWatch(item.body) : item.kind === "lirik" ? songNote(item) : "";
           const lite = liteNote(item);
           const isPicked = picked.has(item.id);
           return <li key={item.id} className={css.plRow} data-off={!item.active} data-picked={picking && isPicked || undefined}>
@@ -352,7 +361,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
                 <span className={css.plChips}>
                   <span className={css.plChip} title="Tayang di papan biasa (/tv)">TV</span>
                   <span className={css.plChip} data-off={!lite.plays || undefined} title={lite.plays ? "Tayang juga di papan lite untuk TV lama (/tv/lite)" : lite.why}>{lite.plays ? "Lite" : "Tidak di lite"}</span>
-                  {item.kind === "video" && item.sound && <span className={css.plChip} title="Diputar dengan suara di TV yang boleh bersuara">Bersuara</span>}
+                  {((item.kind === "video" && item.sound) || item.kind === "lirik") && <span className={css.plChip} title="Diputar dengan suara di TV yang boleh bersuara">Bersuara</span>}
                 </span>
               </span>
               <span className={css.plState}>
@@ -431,7 +440,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             </select>
             <p className={css.plHint}>Hanya berlaku di TV yang susunannya dua baris (Layar TV).</p>
           </div>}
-          {open.kind === "video" ? <p className={css.plHint}>Diputar sampai selesai, lalu TV lanjut ke tayangan berikutnya. Untuk mengganti videonya, hapus tayangan ini dan tambahkan yang baru.</p>
+          {open.kind === "lirik" ? <p className={css.plHint}>{tvItemKindHints.lirik} {songNote(open)} Lirik dan waktunya diubah di <a href={tvAdminPath.lirik}>Lirik lagu</a>.</p>
+          : open.kind === "video" ? <p className={css.plHint}>Diputar sampai selesai, lalu TV lanjut ke tayangan berikutnya. Untuk mengganti videonya, hapus tayangan ini dan tambahkan yang baru.</p>
           : <div className={css.plField}>
             <label htmlFor={`durasi-${open.id}`}>Lama tayang</label>
             <select id={`durasi-${open.id}`} value={edit.seconds} onChange={event => change({ seconds: Number(event.target.value) })}>
@@ -539,6 +549,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           : adding === "ultah" ? () => void addBirthday()
           : adding === "teks" ? () => void add("teks", text, () => { setText({ title: "", body: "" }); setAdding(null); })
           : adding === "video" ? () => { if (youtubeId(clip.body)) void add("video", clip, () => { setClip({ title: "", body: "" }); setAdding(null); }); }
+          : adding === "lirik" ? () => { if (tune) void add("lirik", { body: tune }, () => { setTune(""); setAdding(null); }); }
           : undefined}
         footer={<>
           {adding !== "pilih" && <ConsoleButton className={css.plPush} icon={<ArrowLeft size={18} aria-hidden />} disabled={!!busy} onClick={() => { setMessage(null); setAdding("pilih"); }}>Jenis lain</ConsoleButton>}
@@ -546,6 +557,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           {adding === "tamu" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || !guest.title.trim() || !list.welcomeReady}>{busy === "tambah-tamu" ? "Menambahkan…" : "Tambah sambutan"}</ConsoleButton>}
           {adding === "ultah" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || !bday.title.trim()}>{busy === "tambah-ultah" ? "Menambahkan…" : "Tambah ucapan"}</ConsoleButton>}
           {adding === "teks" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || (!text.title.trim() && !text.body.trim())}>{busy === "tambah-teks" ? "Menambahkan…" : "Tambah tulisan"}</ConsoleButton>}
+          {adding === "lirik" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || !tune}>{busy === "tambah-lirik" ? "Menambahkan…" : "Tambah lagu"}</ConsoleButton>}
           {adding === "video" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || !youtubeId(clip.body)}>{busy === "tambah-video" ? "Menambahkan…" : "Tambah video"}</ConsoleButton>}
         </>}>
         {!list.storageReady && (adding === "pilih" || adding === "gambar" || adding === "video") && <Notice tone="warning">Penyimpanan berkas belum disiapkan, jadi gambar dan berkas video belum bisa diunggah. Yang lain tetap bisa.</Notice>}
@@ -575,6 +587,18 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
               </li>;
             })}</ul>}
           {(missing.includes("pengumuman") || missing.includes("sambutan") || missing.includes("peringkat")) && <p className={css.plHint}>Alamat TV terbuka untuk siapa saja: pengumuman yang tayang hanya yang dikirim ke semua peserta, Sambutan tamu menampilkan nama tamu di TV, dan Peringkat WLM menampilkan nama, departemen, poin, dan foto profil peserta yang punya poin.</p>}
+        </div>}
+
+        {adding === "lirik" && <div className={css.plPane}>
+          <p className={css.plHint}>{tvItemKindHints.lirik} Tidak tayang di papan TV lama.</p>
+          {songs.length === 0
+            ? <p className={css.plDone}>Belum ada lagu. Tambahkan dulu di <a href={tvAdminPath.lirik}>Lirik lagu</a>.</p>
+            : <div className={css.plChoice} role="radiogroup" aria-label="Lagu">
+              {songs.map(choice => <label key={choice.id} className={css.plRadio}>
+                <input type="radio" name="lagu-tayangan" checked={tune === choice.id} disabled={!!busy} onChange={() => setTune(choice.id)} />
+                <span><strong>{choice.title}</strong>{[choice.artist, choice.summary, choice.hasAudio ? "" : "Belum ada audio, jadi dilewati TV"].filter(Boolean).join(" · ")}</span>
+              </label>)}
+            </div>}
         </div>}
 
         {adding === "tamu" && <div className={css.plPane}>

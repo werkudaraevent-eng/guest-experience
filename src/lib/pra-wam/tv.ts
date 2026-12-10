@@ -4,6 +4,7 @@ import type { TvRank } from "./tv-rank";
 import { signSettings, TV_SIGN_SCALE, TV_SIGN_SHIFT } from "./tv-sign";
 import type { WamLook } from "./theme";
 import type { Countdown } from "./timeline";
+import type { SongLine } from "@/lib/tv/songs";
 
 /*
  * TV Announcement (Admin WAM → TV Announcement, 10 Nov 2026): what an office TV plays. Every TV
@@ -118,7 +119,7 @@ export const TV_ROWS = { top: 65, strip: 35, secondsPerPhoto: 14, least: 8 } as 
 /** Whether a picture's row runs in the photo row: as its row says, else a photo from a meeting does and an uploaded picture does not. */
 export const inStrip = (row: { kind: string; strip?: boolean | null; fromMeeting: boolean }): boolean => row.kind === "gambar" && (row.strip ?? row.fromMeeting);
 /** Whether the photo row steps aside for an item: the ones drawn for the whole screen. */
-export const stripHidden = (kind: string | undefined): boolean => kind === "ultah" || kind === "video" || kind === "sambutan" || kind === "peringkat";
+export const stripHidden = (kind: string | undefined): boolean => kind === "ultah" || kind === "video" || kind === "lirik" || kind === "sambutan" || kind === "peringkat";
 /** One run of the photo row: the photos in order, repeated until there are enough to fill a screen. */
 export function stripRun<T>(photos: readonly T[], least: number = TV_ROWS.least): T[] {
   if (!photos.length) return [];
@@ -427,6 +428,9 @@ export type TvItem =
     length?: number;
     /** The video's name in a corner of the screen: never, for a few seconds at the start, or all through (27 Nov 2026). */
     titleShow?: TvTitleShow }
+  | { key: string; kind: "lirik"; title: string; song: TvSongPlay; seconds: number;
+    /** Played with its sound, where this TV is allowed sound. */
+    sound?: boolean }
   | { key: string; kind: "gambar"; slide: TvSlide; seconds: number };
 
 /* ---- The playlist (migration 202611100007) ------------------------------------------------------- */
@@ -436,11 +440,11 @@ export type TvItem =
  * calendars, Timeline, panitia's announcements), text typed in Admin TV, and uploaded pictures.
  * A row may be for some TVs only, and may show only between two days or two times of day.
  */
-export const tvItemKinds = ["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "ultah_karyawan", "peringkat", "teks", "video", "gambar"] as const;
+export const tvItemKinds = ["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "ultah_karyawan", "peringkat", "teks", "video", "lirik", "gambar"] as const;
 export type TvItemKind = (typeof tvItemKinds)[number];
 export const tvItemKindLabels: Record<TvItemKind, string> = {
   kalender_hari: "Kalender hari ini", kalender_minggu: "Kalender minggu ini", timeline: "Timeline Pra WAM",
-  pengumuman: "Pengumuman panitia", sambutan: "Sambutan tamu", tamu: "Sambutan tamu (diketik)", ultah: "Ucapan ulang tahun", foto_meeting: "Foto meeting", foto_acara: "Foto acara", ultah_karyawan: "Ulang tahun karyawan", peringkat: "Peringkat WLM", teks: "Teks", video: "Video YouTube", gambar: "Gambar",
+  pengumuman: "Pengumuman panitia", sambutan: "Sambutan tamu", tamu: "Sambutan tamu (diketik)", ultah: "Ucapan ulang tahun", foto_meeting: "Foto meeting", foto_acara: "Foto acara", ultah_karyawan: "Ulang tahun karyawan", peringkat: "Peringkat WLM", teks: "Teks", video: "Video YouTube", lirik: "Lirik lagu", gambar: "Gambar",
 };
 /** What each template shows and where its data comes from, for the admin's "Tambah tayangan". */
 export const tvItemKindHints: Record<TvItemKind, string> = {
@@ -457,6 +461,7 @@ export const tvItemKindHints: Record<TvItemKind, string> = {
   peringkat: "Balapan WLM bulan ini: tiga teratas di podium, semua peringkat bergulir pelan di sebelahnya, dan juara bulan lalu, lengkap dengan foto. Tanpa peserta yang punya poin, tayangan ini dilewati.",
   teks: "Tulisan yang Anda ketik sendiri: judul dan isi.",
   video: "Video dari YouTube, diputar tanpa suara sampai selesai, lalu lanjut ke tayangan berikutnya.",
+  lirik: "Lagu dari menu Lirik lagu: liriknya berjalan bersama audionya, dengan suara di TV yang boleh bersuara. Tayang sampai lagunya selesai, lalu lanjut. Lagu tanpa audio dilewati.",
   gambar: "Gambar yang Anda unggah.",
 };
 /** The templates fed by WAM: there is one of each at most (two day calendars would say the same thing). */
@@ -578,6 +583,7 @@ export const TV_TITLE_SECONDS = 6;
  * board plays everything but a YouTube video, a video file whose length is not known, and the ranking.
  */
 export function liteNote(row: { kind: string; videoFile?: boolean; length?: number | null }): { plays: boolean; why: string } {
+  if (row.kind === "lirik") return { plays: false, why: "Papan TV lama tidak memutar lirik lagu: liriknya harus berjalan bersama audionya, dan itu butuh browser yang lebih baru." };
   if (row.kind === "peringkat") return { plays: false, why: "Papan TV lama belum bisa menayangkan peringkat: podium dan daftarnya butuh browser yang lebih baru." };
   if (row.kind !== "video") return { plays: true, why: "" };
   if (!row.videoFile) return { plays: false, why: "TV lama tidak bisa memutar video YouTube. Unggah videonya sebagai berkas." };
@@ -603,7 +609,11 @@ export type TvPlayItem = { id: string; kind: TvItemKind; title: string; body: st
   /** A video's: played with sound on this TV, and a file's length in seconds when known. */
   sound?: boolean; length?: number; titleShow?: TvTitleShow;
   /** A welcome's own setting (Edit lanjutan): the words up or down, and their size in per cent. */
-  shift?: number; scale?: number };
+  shift?: number; scale?: number;
+  /** A "lirik" row's song (Lirik lagu, 10 Dec 2026): its words with their times and the address of its audio; absent when the song is gone. */
+  song?: TvSongPlay };
+/** A song as a TV plays it: title, singer, lines with the second each starts at, and its audio's address ("" without audio). */
+export type TvSongPlay = { title: string; artist: string; lines: SongLine[]; audio: string; duration: number | null };
 
 /*
  * A birthday greeting (migration 202611100012), after the team's own card ("WG Bday", a portrait
@@ -687,6 +697,8 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     const heard = { ...(item.sound ? { sound: true } : {}), titleShow: tvTitleShow(item.titleShow) };
     if (item.kind === "video" && item.src) return [{ key, kind: "video", title: item.title, video: "", file: item.src, seconds: item.seconds, ...heard, ...(item.length ? { length: item.length } : {}) }];
     if (item.kind === "video") return YOUTUBE_ID.test(item.body) ? [{ key, kind: "video", title: item.title, video: item.body, seconds: item.seconds, ...heard }] : [];
+    // A song plays with its audio, to its end; one without audio (or gone) is passed over.
+    if (item.kind === "lirik") return item.song?.audio ? [{ key, kind: "lirik", title: item.song.title || item.title, song: item.song, seconds: item.seconds, ...(item.sound ? { sound: true } : {}) }] : [];
     return item.src ? [{ key, kind: "gambar", seconds: item.seconds, slide: { id: item.id, title: item.title, seconds: item.seconds, src: item.src } }] : [];
   });
 }
@@ -699,6 +711,7 @@ export function itemLabel(item: TvItem): string {
   if (item.kind === "teks") return item.title || "Teks";
   if (item.kind === "sambutan") return `Sambutan: ${item.welcome.name}`;
   if (item.kind === "video") return item.title || "Video";
+  if (item.kind === "lirik") return `Lirik: ${item.title}`;
   if (item.kind === "ultah") return `Ulang tahun: ${item.birthday.name}`;
   if (item.kind === "peringkat") return tvItemKindLabels.peringkat;
   return item.slide.title || "Gambar";
@@ -711,7 +724,7 @@ const itemBody = z.string().trim().max(600, "Isi paling panjang 600 karakter.");
 const itemCall = z.string().trim().max(40, "Nama panggilan paling panjang 40 karakter.");
 /** POST: a template (once each) or a text. A picture arrives through its upload instead. */
 export const tvItemCreateSchema = z.object({
-  kind: z.enum(["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "ultah_karyawan", "peringkat", "teks", "video"]),
+  kind: z.enum(["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "ultah_karyawan", "peringkat", "teks", "video", "lirik"]),
   title: itemTitle.default(""), body: itemBody.default(""),
   /** A birthday greeting's: what the greeting calls the person, and their birthday. */
   call: itemCall.default(""), date: day.default(null),
@@ -721,7 +734,8 @@ export const tvItemCreateSchema = z.object({
 }).refine(value => value.kind !== "teks" || value.title.length > 0 || value.body.length > 0, { message: "Isi judul atau isi teksnya.", path: ["title"] })
   .refine(value => value.kind !== "tamu" || value.title.length > 0, { message: "Isi nama tamunya.", path: ["title"] })
   .refine(value => value.kind !== "ultah" || value.title.length > 0, { message: "Isi nama yang berulang tahun.", path: ["title"] })
-  .refine(value => value.kind !== "video" || youtubeId(value.body) !== null, { message: "Tempel alamat video YouTube, misalnya https://www.youtube.com/watch?v=…", path: ["body"] });
+  .refine(value => value.kind !== "video" || youtubeId(value.body) !== null, { message: "Tempel alamat video YouTube, misalnya https://www.youtube.com/watch?v=…", path: ["body"] })
+  .refine(value => value.kind !== "lirik" || z.uuid().safeParse(value.body).success, { message: "Pilih lagunya.", path: ["body"] });
 export const tvItemPatchSchema = z.object({
   title: itemTitle.optional(), body: itemBody.optional(), seconds: seconds.optional(), active: z.boolean().optional(),
   showFrom: day.optional(), showUntil: day.optional(), timeFrom: timeOfDay.optional(), timeUntil: timeOfDay.optional(),

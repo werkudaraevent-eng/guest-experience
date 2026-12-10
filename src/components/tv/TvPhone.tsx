@@ -48,8 +48,8 @@ export function TvPhone({ feed, now, clock, items, position, paused, gone, legen
 
   const go = (index: number) => { onPause(true); onGo((index + items.length) % items.length); };
   const title = !current ? "TV Announcement" : current.kind === "hari" ? tvDateLabel(feed.date) : current.kind === "minggu" ? tvWeekLabel(week.map(day => day.date))
-    : current.kind === "timeline" ? "Forum dan acara" : current.kind === "pengumuman" ? "Dari panitia" : current.kind === "teks" ? current.title || "Info" : current.kind === "sambutan" ? current.welcome.name : current.kind === "video" ? current.title || "Video" : current.kind === "ultah" ? current.birthday.name : current.kind === "peringkat" ? current.rank.title : current.slide.title || "Pengumuman";
-  const kicker = !current || current.kind === "hari" ? "Jadwal ruang hari ini" : current.kind === "minggu" ? "Jadwal ruang minggu ini" : current.kind === "timeline" ? "Timeline Pra WAM" : current.kind === "sambutan" ? current.welcome.greeting : current.kind === "ultah" ? "Happy Birthday" : current.kind === "peringkat" ? current.rank.race : "Pengumuman";
+    : current.kind === "timeline" ? "Forum dan acara" : current.kind === "pengumuman" ? "Dari panitia" : current.kind === "teks" ? current.title || "Info" : current.kind === "sambutan" ? current.welcome.name : current.kind === "video" ? current.title || "Video" : current.kind === "lirik" ? current.title : current.kind === "ultah" ? current.birthday.name : current.kind === "peringkat" ? current.rank.title : current.slide.title || "Pengumuman";
+  const kicker = !current || current.kind === "hari" ? "Jadwal ruang hari ini" : current.kind === "minggu" ? "Jadwal ruang minggu ini" : current.kind === "timeline" ? "Timeline Pra WAM" : current.kind === "sambutan" ? current.welcome.greeting : current.kind === "ultah" ? "Happy Birthday" : current.kind === "peringkat" ? current.rank.race : current.kind === "lirik" ? "Lirik lagu" : "Pengumuman";
 
   return <main ref={scroller} className={css.phone} onTouchStart={() => { if (!paused) onPause(true); }} onWheel={() => { if (!paused) onPause(true); }}>
     <header className={css.phoneHead}>
@@ -138,6 +138,11 @@ export function TvPhone({ feed, now, clock, items, position, paused, gone, legen
                   <img className={css.phonePicture} src={youtubeThumb(current.video)} alt="" referrerPolicy="no-referrer" />
                   <p className={css.phoneText}><a href={youtubeWatch(current.video)} target="_blank" rel="noopener noreferrer">Tonton di YouTube</a></p>
                 </>}
+            </div>
+            // A song on a phone: its singer and its words, to read along (the phone does not play it).
+            : current.kind === "lirik" ? <div className={css.phoneNote}>
+              {current.song.artist && <p className={css.phoneDetail}>{current.song.artist}</p>}
+              <p className={css.phoneText} style={{ whiteSpace: "pre-line" }}>{current.song.lines.map(line => line.text).join("\n")}</p>
             </div>
             : current.kind === "sambutan" ? <div className={css.phoneNote}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
