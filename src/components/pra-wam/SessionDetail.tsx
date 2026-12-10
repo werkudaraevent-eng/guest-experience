@@ -26,14 +26,17 @@ const FACES = 5;
 type Props = { view: Extract<SessionView, { kind: "sesi" }>; now: Date; /** 19 Nov 2026: the viewer's zone; WIB by default. */ zone?: ViewerZone };
 
 /** What the person can do with the session, read the same way by the content and the action bar. */
-function rights({ view: { session, attendance, requests, viewer, storage }, now }: Props) {
+function rights({ view: { session, attendance, requests, viewer, storage, group }, now }: Props) {
   const live = session.status === "terbit";
   const timed = !!session.startsAt && !!session.endsAt;
-  const status = checkInStatus(session, attendance, now);
+  // A session with Kelompok sesi (Christmas Tree Lighting × CSR, 11 Dec 2026) is an evening to read, not to check in to or
+  // move: no absen, no Ganti jadwal, and only panitia add material.
+  const plain = !!group;
+  const status = plain ? null : checkInStatus(session, attendance, now);
   // A booking's session moves with its booking (the server refuses a request for it), so no "Ganti jadwal".
-  const canAsk = session.isParticipant && live && timed && !session.booking && new Date(session.endsAt!) > now;
+  const canAsk = !plain && session.isParticipant && live && timed && !session.booking && new Date(session.endsAt!) > now;
   // Panitia may add materials to a draft too; nobody to a cancelled session (audit 5 Nov 2026).
-  const canUpload = session.status !== "batal" && (viewer.manage || (session.isParticipant && live));
+  const canUpload = session.status !== "batal" && (viewer.manage || (!plain && session.isParticipant && live));
   // One way per session (5 Nov 2026): a booking's session "Saya hadir" only, a panitia's session its QR only.
   const byButton = checkInWay(session) === "tombol";
   const open = !!status && (status.kind === "buka" || status.kind === "belum");
@@ -46,7 +49,7 @@ function rights({ view: { session, attendance, requests, viewer, storage }, now 
     upload: canUpload && storage,
     reschedule: canAsk && !requests.some(request => request.status === "diajukan"),
     // A booking outside WAM (13 Nov 2026) keeps no attendance.
-    attendanceLink: viewer.staff && live && !session.booking?.outside,
+    attendanceLink: !plain && viewer.staff && live && !session.booking?.outside,
   };
 }
 
@@ -121,10 +124,11 @@ export function SessionDetailBody(props: Props & { showTitle?: boolean }) {
     {/* Lirik lagu (10 Dec 2026): set in Admin Pra WAM → Christmas Tree Lighting → Lirik lagu, to sing along from the phone. */}
     {songs && songs.length > 0 && session.status !== "batal" && <SessionSongs songs={songs} />}
 
-    <div id="materi">
+    {/* Kelompok sesi: Materi only when there is some, or for panitia. */}
+    {(!group || viewer.manage || documents.length > 0) && <div id="materi">
       <p className={rows.groupLabel}>Materi</p>
       <DocumentList plain documents={documents} sessionId={session.id} storage={storage} viewerName={viewer.name} uploadLabel="Unggah materi" canUpload={canUpload} />
-    </div>
+    </div>}
 
     {/* Notulen (11 Nov 2026): every meeting but a one-on-one or an Acara needs one once it is over. */}
     {minutes && (minutes.needed || minutes.minutes || minutes.canWrite) && <MinutesPanel key={session.id} sessionId={session.id} initial={minutes} />}

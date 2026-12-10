@@ -42,3 +42,17 @@ describe("SessionDetail: Peserta", () => {
     expect(screen.queryByText("Peserta")).toBeNull();
   });
 });
+
+describe("SessionDetail: Kelompok sesi", () => {
+  it("shows a participant only the details: no absen, no Ganti jadwal, no empty Materi (11 Dec 2026)", () => {
+    const base = view("terbit");
+    const reader = { ...base, viewer: { name: "Rani", manage: false, staff: false }, attendance: { ready: true, checkedInAt: null, selfReady: true },
+      session: { ...base.session, startsAt: "2026-11-05T09:00:00Z", endsAt: "2026-11-05T14:00:00Z", isParticipant: true },
+      group: { announced: false, dresscode: "", album: "ctl", group: null } };
+    render(<SessionDetail view={reader} now={NOW} />);
+    expect(screen.queryByText(/absen|hadir/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Ganti jadwal|Saya hadir|Unggah materi/ })).toBeNull();
+    expect(screen.queryByText("Materi")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Kelompok segera diumumkan" })).toBeTruthy();
+  });
+});
