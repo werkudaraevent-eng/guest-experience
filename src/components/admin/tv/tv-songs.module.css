@@ -1,0 +1,67 @@
+/*
+ * Admin TV → Lirik lagu, after docs/standar-admin.md: --cs-* variables only, radius 12 for controls and 16 for cards,
+ * spacing in fours, body 15, labels 13/600, every control at least 44 px. The list is one row per song; the row opens the
+ * editor (a sheet: from the side on a laptop, from the bottom on a phone).
+ */
+.list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px 8px 8px; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); transition: border-color .15s ease; }
+.row:hover { border-color: var(--cs-primary); }
+.open { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 4px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.open:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.icon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 12px; background: var(--cs-primary-soft); color: var(--cs-primary); }
+.text { display: grid; gap: 2px; min-width: 0; }
+.name { color: var(--cs-text); font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.line { color: var(--cs-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.empty { display: grid; justify-items: center; gap: 12px; padding: 32px 16px; border: 1px dashed var(--cs-line); border-radius: 16px; color: var(--cs-muted); font-size: 15px; text-align: center; }
+.empty p { margin: 0; }
+
+/* ——— The editor ——— */
+.editor { display: grid; gap: 16px; min-width: 0; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 639.98px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label, .label { color: var(--cs-text); font-size: 13px; font-weight: 600; }
+.field input, .field textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--cs-line); border-radius: 12px; box-sizing: border-box; background: var(--cs-surface); color: var(--cs-text); font: inherit; font-size: 16px; }
+.field textarea { min-height: 18rem; resize: vertical; line-height: 1.5; }
+.field input::placeholder, .field textarea::placeholder { color: var(--cs-subtle); }
+.field input:focus-visible, .field textarea:focus-visible { border-color: var(--cs-primary); outline: 2px solid var(--cs-primary); outline-offset: 0; }
+.hint { margin: 0; color: var(--cs-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.hint strong { color: var(--cs-text); }
+.audio { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border: 1px solid var(--cs-line); border-radius: 12px; }
+.audio > p { flex: 1 1 14rem; }
+.file { display: none; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions > button, .actions > a { min-height: 44px; }
+.push { margin-right: auto; }
+.danger { color: var(--cs-bad-fg) !important; }
+
+/* ——— Tandai waktu ——— */
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.clock { margin-left: auto; color: var(--cs-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.stamp { display: grid; gap: 4px; width: 100%; min-height: 72px; padding: 12px 16px; border: 0; border-radius: 16px; background: var(--cs-primary); color: var(--cs-on-primary, #fff); font: inherit; text-align: left; cursor: pointer; transition: transform .1s ease, filter .15s ease; }
+.stamp strong { font-size: 18px; font-weight: 700; }
+.stamp span { font-size: 14px; line-height: 1.4; opacity: .92; overflow-wrap: anywhere; }
+.stamp:hover:not(:disabled) { filter: brightness(1.06); }
+.stamp:active:not(:disabled) { transform: scale(.99); }
+.stamp:disabled { opacity: .5; cursor: not-allowed; }
+.stamp:focus-visible { outline: 3px solid var(--cs-text); outline-offset: 2px; }
+.lines { display: grid; gap: 4px; max-height: min(52vh, 34rem); margin: 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+.lineRow { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; padding: 2px 4px 2px 2px; border: 1px solid transparent; border-radius: 12px; }
+.lineRow[aria-current="true"] { border-color: var(--cs-primary); background: var(--cs-primary-soft); }
+.lineRow[data-next] .lineText::before { content: "▸ "; color: var(--cs-primary); }
+.at { min-height: 44px; padding: 0 8px; border: 1px solid var(--cs-line); border-radius: 10px; background: var(--cs-surface); color: var(--cs-text); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.at:disabled { color: var(--cs-subtle); cursor: default; }
+.at:focus-visible, .nudge:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 1px; }
+.lineText { color: var(--cs-text); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.lineRow[data-untimed] .lineText { color: var(--cs-muted); }
+.nudges { display: flex; gap: 4px; }
+.nudge { min-width: 44px; min-height: 44px; padding: 0 6px; border: 1px solid var(--cs-line); border-radius: 10px; background: var(--cs-surface); color: var(--cs-text); font: inherit; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.nudge:disabled { opacity: .4; cursor: default; }
+.break { height: 1px; margin: 6px 8px; background: var(--cs-line); }
+@media (max-width: 639.98px) {
+  .lineRow { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  .nudges { grid-column: 2; }
+}
+
+/* ——— Coba: the player as the screen shows it ——— */
+.preview { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: #1f0508; }
