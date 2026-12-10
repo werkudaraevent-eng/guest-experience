@@ -52,6 +52,10 @@ const albumFields = z.object({
   names: z.enum(albumNames),
   maxItems: z.number().int().min(1).max(5000),
   closesAt: z.iso.datetime({ offset: true }).nullable(),
+  /** A wish album's wall shows wishes from this moment; before it, the photos of `wallAlbumId` (10 Dec 2026). Null: wishes at once. */
+  wishesAt: z.iso.datetime({ offset: true }).nullable(),
+  /** The photo album whose photos the wall plays until `wishesAt` (e.g. the field photographers' /up/ctl-foto). */
+  wallAlbumId: z.uuid().nullable(),
 });
 /** A new album: what is left out gets its default. */
 export const albumInputSchema = albumFields.extend({
@@ -64,6 +68,8 @@ export const albumInputSchema = albumFields.extend({
   names: albumFields.shape.names.default("choice"),
   maxItems: albumFields.shape.maxItems.default(2000),
   closesAt: albumFields.shape.closesAt.default(null),
+  wishesAt: albumFields.shape.wishesAt.default(null),
+  wallAlbumId: albumFields.shape.wallAlbumId.default(null),
 });
 export type AlbumInput = z.infer<typeof albumInputSchema>;
 export const albumPatchSchema = albumFields.partial().refine(patch => Object.keys(patch).length > 0, { message: "Tidak ada perubahan." });
@@ -92,6 +98,9 @@ export type Album = {
   used: number;
   /** Its newest shown photo, small (the admin list only). */
   cover?: string | null;
+  /** The wall's plan (a wish album): wishes from `wishesAt`, the photos of `wallAlbumId` before it. Null before the migration. */
+  wishesAt?: string | null;
+  wallAlbumId?: string | null;
 };
 /** What the public pages may know of an album. */
 export type PublicAlbum = { slug: string; title: string; tagline: string; mode: AlbumMode; names: AlbumNames; hasPin: boolean };
@@ -130,4 +139,16 @@ export type WallItem = {
   /** Stable addresses (they redirect to storage), so a poll does not reload the pictures. */
   photo: { large: string; thumb: string } | null;
 };
-export type WallFeed = { album: PublicAlbum; items: WallItem[]; total: number };
+export type WallFeed = {
+  album: PublicAlbum; items: WallItem[]; total: number;
+  /** "photos" until the album's wishes time: the wall plays `photos` (with `sign`) and keeps the wishes for later. */
+  phase?: "photos" | "wishes";
+  wishesAt?: string | null;
+  photos?: { id: string; large: string }[];
+  sign?: { title: string; line: string } | null;
+};
+
+/** Whether a wall still plays photos (its wishes time not yet come) or shows the wishes. */
+export function wallPhase(wishesAt: string | null | undefined, now = Date.now()): "photos" | "wishes" {
+  return wishesAt && now < Date.parse(wishesAt) ? "photos" : "wishes";
+}

@@ -73,7 +73,7 @@ export function VisitSheet({ visit, today, gaGroup, meals = DEFAULT_MEALS, onClo
   const times = tvTimes(visit);
   const foods = foodAnswers(visit);
 
-  return <Sheet title={visit.title} onClose={onClose}>
+  return <Sheet title={visit.title} onClose={onClose} wide>
     <div className={css.pills}>
       <Pill tone={status.tone}>{status.word}</Pill>
       <Pill tone="neutral">{MINISITE_WORD[visit.minisite]}</Pill>

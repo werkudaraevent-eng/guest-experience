@@ -229,3 +229,19 @@
 
 /* Wider than the phone column (a tablet, a laptop): the page around it stays wine, not white. */
 :global(body):has(.phone) { background: #1f0508; }
+
+/* The wall before its wishes time (PhotoShow, 10 Dec 2026): field photos full screen with their signature, a small card in a corner. */
+.show { --wine-deep: #1f0508; --gold: #d9a95b; --gold-hi: #f3d79c; --cream: #f8ead2; --line: rgba(217, 169, 91, .42);
+  position: relative; overflow: hidden; width: 100vw; height: 100vh; height: 100dvh; background: var(--wine-deep); }
+.showStage { position: absolute; inset: 0; }
+.showSlide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
+.showSlide[data-on] { opacity: 1; }
+.showCard { position: absolute; right: 2.4vmin; bottom: 2.4vmin; z-index: 2; display: flex; align-items: center; gap: 1.6vmin; padding: 1.4vmin 2vmin 1.4vmin 1.4vmin;
+  border: .2vmin solid var(--line); border-radius: 1.6vmin; background: rgba(31, 5, 8, .82); backdrop-filter: blur(6px); color: var(--cream); }
+.showCard .qrCode { width: 9vmin; height: 9vmin; }
+.showCardText { display: grid; gap: .5vmin; }
+.showCard .brand { font-size: 1.5vmin; }
+.showCardWhen { font-family: var(--wish-caps), Georgia, serif; font-size: 2.4vmin; font-weight: 600; color: var(--gold-hi); }
+.showCardHint { font-size: 1.7vmin; color: var(--cream); }
+.showNote { margin: 1.2vmin 0 0; font-size: 2.2vmin; line-height: 1.45; color: var(--cream); max-width: 46vmin; }
+@media (prefers-reduced-motion: reduce) { .showSlide { transition: none; } }

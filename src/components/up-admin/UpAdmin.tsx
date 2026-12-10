@@ -19,15 +19,21 @@ type Item = {
 type Draft = {
   slug: string; title: string; tagline: string; mode: AlbumMode; active: boolean; pin: string; pinMode: "keep" | "open" | "set";
   toTv: boolean; signTitle: string; signLine: string; names: AlbumNames; maxItems: number;
+  /** The wall's wishes time as the field shows it (WIB, "2026-12-11T18:00"); "" for at once. */
+  wishesAt: string; wallAlbumId: string;
 };
 type Tab = "kiriman" | "bagikan" | "pengaturan";
 type Filter = "all" | "shown" | "hidden" | "tv";
 type Patch = { hidden?: boolean; onTv?: boolean };
 
-const blank: Draft = { slug: "", title: "", tagline: "", mode: "wish", active: true, pin: "", pinMode: "open", toTv: false, signTitle: "", signLine: "", names: "choice", maxItems: 2000 };
+const blank: Draft = { slug: "", title: "", tagline: "", mode: "wish", active: true, pin: "", pinMode: "open", toTv: false, signTitle: "", signLine: "", names: "choice", maxItems: 2000, wishesAt: "", wallAlbumId: "" };
+/** An instant as a WIB date-time field shows it, and back (WIB has no summer time: always +07:00). */
+const toLocal = (iso: string | null | undefined) => iso ? new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 16) : "";
+const fromLocal = (local: string) => local ? `${local}:00+07:00` : null;
 const draftOf = (album: Album): Draft => ({
   slug: album.slug, title: album.title, tagline: album.tagline, mode: album.mode, active: album.active, pin: "", pinMode: album.hasPin ? "keep" : "open",
   toTv: album.toTv, signTitle: album.signTitle, signLine: album.signLine, names: album.names, maxItems: album.maxItems,
+  wishesAt: toLocal(album.wishesAt), wallAlbumId: album.wallAlbumId ?? "",
 });
 const when = (iso: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
 const bare = (url: string) => url.replace(/^https?:\/\//, "");
@@ -75,6 +81,7 @@ export function UpAdmin({ initial, origin, demo }: { initial: Album[] | null; or
                   <span className={css.chip} data-tone={album.active ? "ok" : "off"}>{album.active ? "Dibuka" : "Ditutup"}</span>
                   {album.hasPin && <span className={css.chip}>PIN</span>}
                   {album.toTv && <span className={css.chip} data-tone="tv">TV</span>}
+                  {album.mode === "wish" && album.wishesAt && <span className={css.chip}>Harapan {new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(album.wishesAt)).replace(":", ".")}</span>}
                 </span>
               </span>
             </button>
@@ -87,7 +94,7 @@ export function UpAdmin({ initial, origin, demo }: { initial: Album[] | null; or
           ? <section className={css.card} aria-label="Album baru">
             <div className={css.cardHead}><h2>Album baru</h2>
               <button type="button" className={css.iconButton} onClick={() => setOpenId(albums[0]?.id ?? null)} aria-label="Batal"><X size={18} aria-hidden /></button></div>
-            <Settings album={null} demo={Boolean(demo)} onSaved={album => { setAlbums(list => [album, ...(list ?? [])]); setOpenId(album.id); setTab("bagikan"); }} />
+            <Settings album={null} photoAlbums={albums.filter(item => item.mode === "photo")} demo={Boolean(demo)} onSaved={album => { setAlbums(list => [album, ...(list ?? [])]); setOpenId(album.id); setTab("bagikan"); }} />
           </section>
           : open ? <>
             <header className={css.albumHead}>
@@ -112,7 +119,7 @@ export function UpAdmin({ initial, origin, demo }: { initial: Album[] | null; or
             {tab === "kiriman" && <Items key={`items-${open.id}`} album={open} demo={demo?.[open.id]} onCount={used => setAlbums(list => (list ?? []).map(item => item.id === open.id && item.used !== used ? { ...item, used } : item))} />}
             {tab === "bagikan" && <Share key={`share-${open.id}`} album={open} origin={origin} />}
             {tab === "pengaturan" && <section className={css.card} aria-label={`Pengaturan ${open.title}`}>
-              <Settings key={open.id} album={open} demo={Boolean(demo)}
+              <Settings key={open.id} album={open} photoAlbums={albums.filter(item => item.mode === "photo" && item.id !== open.id)} demo={Boolean(demo)}
                 onSaved={album => setAlbums(list => (list ?? []).map(item => item.id === album.id ? { ...album, cover: item.cover } : item))}
                 onDeleted={() => { setAlbums(list => (list ?? []).filter(item => item.id !== open.id)); setOpenId(null); }} />
             </section>}
@@ -181,7 +188,7 @@ function LinkRow({ icon, label, url, copied, onCopy }: { icon: ReactNode; label:
 
 /* ---------- Pengaturan ---------- */
 
-function Settings({ album, onSaved, onDeleted, demo }: { album: Album | null; onSaved: (album: Album) => void; onDeleted?: () => void; demo?: boolean }) {
+function Settings({ album, photoAlbums, onSaved, onDeleted, demo }: { album: Album | null; photoAlbums: Album[]; onSaved: (album: Album) => void; onDeleted?: () => void; demo?: boolean }) {
   const [draft, setDraft] = useState<Draft>(album ? draftOf(album) : blank);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -196,6 +203,9 @@ function Settings({ album, onSaved, onDeleted, demo }: { album: Album | null; on
       slug: draft.slug, title: draft.title, tagline: draft.tagline, mode: draft.mode, active: draft.active, toTv: draft.toTv,
       signTitle: draft.signTitle, signLine: draft.signLine, names: draft.names, maxItems: draft.maxItems,
       ...(draft.pinMode === "set" ? { pin: draft.pin } : draft.pinMode === "open" ? { pin: "" } : {}),
+      // The wall plan only when it changed, so an album saves as before while its migration waits.
+      ...(fromLocal(draft.wishesAt) !== (album?.wishesAt ? fromLocal(toLocal(album.wishesAt)) : null) ? { wishesAt: fromLocal(draft.wishesAt) } : {}),
+      ...((draft.wallAlbumId || null) !== (album?.wallAlbumId ?? null) ? { wallAlbumId: draft.wallAlbumId || null } : {}),
     };
     try {
       const saved = demo
@@ -260,6 +270,21 @@ function Settings({ album, onSaved, onDeleted, demo }: { album: Album | null; on
           <span><strong>Album dibuka</strong><small>Matikan untuk berhenti menerima kiriman.</small></span></label>
       </div>
     </fieldset>
+
+    {draft.mode === "wish" && <fieldset className={css.group}>
+      <legend>Jadwal Wishing Wall</legend>
+      <div className={css.twin}>
+        <label className={css.field}><span>Harapan tampil mulai (WIB)</span>
+          <input type="datetime-local" value={draft.wishesAt} onChange={event => set("wishesAt", event.target.value)} />
+          <small>Kosong: harapan langsung tampil. Kiriman sebelum jam ini tetap masuk dan menunggu.</small></label>
+        <label className={css.field}><span>Sebelum itu, putar foto dari</span>
+          <select value={draft.wallAlbumId} onChange={event => set("wallAlbumId", event.target.value)}>
+            <option value="">Tidak ada (layar undangan dengan QR)</option>
+            {photoAlbums.map(item => <option key={item.id} value={item.id}>{item.title} (/up/{item.slug})</option>)}
+          </select>
+          <small>{photoAlbums.length ? "Foto tampil satu per satu dengan signature album itu." : "Buat dulu album berjenis Foto saja, mis. /up/ctl-foto."}</small></label>
+      </div>
+    </fieldset>}
 
     <fieldset className={css.group}>
       <legend>TV kantor</legend>

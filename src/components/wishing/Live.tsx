@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, LoaderCircle } from "lucide-react";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { upApi } from "@/lib/routes";
-import type { AlbumNames } from "@/lib/up/album";
+import { wallPhase, type AlbumNames, type WallFeed } from "@/lib/up/album";
 import { GoldMark, GoldRule, NightSky } from "./Ornament";
+import { PhotoShow } from "./PhotoShow";
 import { albumSource, demoSource } from "./source";
 import { Footer, WishingCorner, type WishHeading } from "./WishingCorner";
 import { WishingWall } from "./WishingWall";
@@ -19,8 +20,37 @@ export function AlbumCorner({ slug, heading, names }: { slug: string; heading: W
   const source = useMemo(() => albumSource(slug, 20_000), [slug]);
   return <WishingCorner source={source} heading={heading} names={names} />;
 }
+/**
+ * The album's wall (10 Dec 2026): until the album's wishes time it plays the field photos (PhotoShow), then the wishes. The
+ * plan is asked every 15 seconds while photos play (new field photos join), and the switch happens on the minute by the clock.
+ */
 export function AlbumWall({ slug, heading, qr, address }: { slug: string; heading: WishHeading; qr: string; address: string }) {
   const source = useMemo(() => albumSource(slug), [slug]);
+  const [plan, setPlan] = useState<Pick<WallFeed, "phase" | "wishesAt" | "photos" | "sign"> | null>(null);
+  const [, tick] = useState(0);
+  const playing = plan?.phase === "photos";
+  useEffect(() => {
+    let stopped = false;
+    let timer = 0;
+    const load = async () => {
+      try {
+        const feed = (await adminRequest<WallFeed>(upApi.wall(slug))).data!;
+        if (stopped) return;
+        setPlan({ phase: feed.phase ?? "wishes", wishesAt: feed.wishesAt ?? null, photos: feed.photos ?? [], sign: feed.sign ?? null });
+        if (feed.phase === "photos") timer = window.setTimeout(load, 15_000);
+      } catch { if (!stopped) timer = window.setTimeout(load, 15_000); }
+    };
+    void load();
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [slug]);
+  // The clock turns the wall at the wishes time even between two asks.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => tick(count => count + 1), 5000);
+    return () => window.clearInterval(timer);
+  }, [playing]);
+  if (!plan) return <main className={css.wall}><NightSky /></main>;
+  if (playing && wallPhase(plan.wishesAt) === "photos") return <PhotoShow photos={plan.photos ?? []} sign={plan.sign ?? null} wishesAt={plan.wishesAt ?? null} heading={heading} qr={qr} />;
   return <WishingWall source={source} heading={heading} qr={qr} address={address} />;
 }
 export function DemoCorner() {

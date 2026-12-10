@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { kindFromMime, photoExtension, photoMime, type PhotoKind } from "@/lib/image-signature";
 import { upApi } from "@/lib/routes";
 import {
-  albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST,
+  albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST, wallPhase,
   type Album, type AlbumInput, type AlbumMode, type AlbumNames, type AlbumPatch, type AlbumUpload, type PublicAlbum, type WallFeed, type WishInput,
 } from "@/lib/up/album";
 import { rateLimitSecret, ServiceError } from "../config";
@@ -44,6 +44,38 @@ const asAlbum = (row: AlbumRow, used: number): Album => ({
   id: row.id, slug: row.slug, title: row.title, tagline: row.tagline, mode: row.mode, active: row.active, hasPin: !!row.pin_hash, toTv: row.to_tv,
   signTitle: row.sign_title, signLine: row.sign_line, names: row.names, maxItems: row.max_items, closesAt: row.closes_at, createdAt: row.created_at, used,
 });
+/* ---------- the wall's plan (10 Dec 2026, migration up/202612100005): wishes from a time, field photos before ---------- */
+
+export const UP_WALL_MIGRATION = "up/202612100005_up_album_wall.sql";
+type WallPlan = { wishesAt: string | null; wallAlbumId: string | null };
+/** The wall plans of some albums; none before the migration (every wall then shows its wishes at once). */
+async function wallPlans(ids: string[]): Promise<Map<string, WallPlan>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await db().from("up_albums").select("id,wishes_at,wall_album_id").in("id", ids);
+  if (error || !data) return new Map();
+  return new Map((data as { id: string; wishes_at: string | null; wall_album_id: string | null }[]).map(row => [row.id, { wishesAt: row.wishes_at, wallAlbumId: row.wall_album_id }]));
+}
+const withPlan = (album: Album, plan: WallPlan | undefined): Album => ({ ...album, wishesAt: plan?.wishesAt ?? null, wallAlbumId: plan?.wallAlbumId ?? null });
+/** Writes a wall plan; before the migration a plain 503 that names it (the rest of the album is already saved). */
+async function saveWallPlan(id: string, patch: { wishesAt?: string | null; wallAlbumId?: string | null }): Promise<void> {
+  const columns = {
+    ...(patch.wishesAt === undefined ? {} : { wishes_at: patch.wishesAt }),
+    ...(patch.wallAlbumId === undefined ? {} : { wall_album_id: patch.wallAlbumId }),
+  };
+  if (!Object.keys(columns).length) return;
+  if (patch.wallAlbumId) {
+    if (patch.wallAlbumId === id) throw new ServiceError(422, "Pilih album foto lain, bukan album ini sendiri.");
+    const { data } = await db().from("up_albums").select("mode").eq("id", patch.wallAlbumId).maybeSingle();
+    if (!data) throw new ServiceError(422, "Album foto itu tidak ditemukan.");
+    if ((data as { mode: AlbumMode }).mode !== "photo") throw new ServiceError(422, "Pilih album berjenis Foto saja.");
+  }
+  const { error } = await db().from("up_albums").update(columns).eq("id", id);
+  if (error) {
+    if (["42703", "PGRST204"].includes(error.code ?? "")) throw new ServiceError(503, `Jadwal Wishing Wall menunggu migrasi ${UP_WALL_MIGRATION}. Pengaturan lain sudah tersimpan.`);
+    fail(error);
+  }
+}
+
 const problemOf = (row: AlbumRow, used: number) => albumProblem({ active: row.active, closesAt: row.closes_at, maxItems: row.max_items }, used);
 
 /* ---------- PIN ---------- */
@@ -195,13 +227,33 @@ export async function wallFeed(slug: string): Promise<WallFeed> {
     db().from("up_items").select("id", { head: true, count: "exact" }).eq("album_id", row.id).eq("status", "ready").eq("hidden", false),
   ]);
   if (error) fail(error);
+  const plan = (await wallPlans([row.id])).get(row.id);
+  if (wallPhase(plan?.wishesAt) === "photos") return { album: asPublic(row), items: [], total: 0, phase: "photos", wishesAt: plan?.wishesAt ?? null, ...(await wallPhotos(plan?.wallAlbumId ?? null, row)) };
   const items = ((data ?? []) as Pick<ItemRow, "id" | "name" | "show_name" | "message" | "large_key" | "created_at">[]).map(item => ({
     id: item.id, message: item.message, at: item.created_at,
     name: item.name && nameShows(row.names, item.show_name) ? item.name : null,
     photo: item.large_key ? { large: upApi.photo(row.slug, item.id, "large"), thumb: upApi.photo(row.slug, item.id, "thumb") } : null,
   }));
-  return { album: asPublic(row), items, total: total.count ?? items.length };
+  return { album: asPublic(row), items, total: total.count ?? items.length, phase: "wishes", wishesAt: plan?.wishesAt ?? null };
 }
+
+/** What a wall plays before its wishes: the newest shown photos of its photo album, with that album's signature (else its own). */
+async function wallPhotos(albumId: string | null, own: AlbumRow): Promise<{ photos: { id: string; large: string }[]; sign: { title: string; line: string } | null }> {
+  const ownSign = signOf({ signTitle: own.sign_title, signLine: own.sign_line });
+  if (!albumId) return { photos: [], sign: ownSign };
+  const { data: album } = await db().from("up_albums").select(ALBUM_COLUMNS).eq("id", albumId).maybeSingle();
+  if (!album) return { photos: [], sign: ownSign };
+  const source = album as AlbumRow;
+  const { data, error } = await db().from("up_items").select("id").eq("album_id", source.id).eq("status", "ready").eq("hidden", false)
+    .not("large_key", "is", null).order("created_at", { ascending: false }).limit(WALL_PHOTOS_MOST);
+  if (error) fail(error);
+  return {
+    photos: ((data ?? []) as { id: string }[]).map(item => ({ id: item.id, large: upApi.photo(source.slug, item.id, "large") })),
+    sign: signOf({ signTitle: source.sign_title, signLine: source.sign_line }) ?? ownSign,
+  };
+}
+/** The wall plays at most this many field photos, newest first. */
+const WALL_PHOTOS_MOST = 80;
 
 /** A short-lived address of a shown item's picture, or null (hidden, still uploading, no photo, unknown). */
 export async function wallPhotoUrl(slug: string, itemId: string, size: "large" | "thumb"): Promise<string | null> {
@@ -250,7 +302,8 @@ export async function listAlbums(): Promise<Album[] | null> {
   if (error) { if (notMigrated(error)) return null; fail(error); }
   const rows = (data ?? []) as AlbumRow[];
   const [counts, covers] = await Promise.all([Promise.all(rows.map(row => used(row.id))), Promise.all(rows.map(row => coverOf(row.id)))]);
-  return rows.map((row, index) => ({ ...asAlbum(row, counts[index]), cover: covers[index] }));
+  const plans = await wallPlans(rows.map(row => row.id));
+  return rows.map((row, index) => ({ ...withPlan(asAlbum(row, counts[index]), plans.get(row.id)), cover: covers[index] }));
 }
 
 /** An album's newest shown photo, small, as its cover in the admin list (null: none yet, or storage not set up). */
@@ -297,7 +350,8 @@ export async function createAlbum(input: AlbumInput): Promise<Album> {
     .insert({ id, ...columnsOf(input), pin_hash: input.pin ? pinHash(id, input.pin) : null }).select(ALBUM_COLUMNS).single();
   if (error?.code === CLASH) throw taken();
   if (error) fail(error);
-  return asAlbum(data as AlbumRow, 0);
+  if (input.wishesAt || input.wallAlbumId) await saveWallPlan(id, { wishesAt: input.wishesAt, wallAlbumId: input.wallAlbumId });
+  return withPlan(asAlbum(data as AlbumRow, 0), { wishesAt: input.wishesAt, wallAlbumId: input.wallAlbumId });
 }
 
 export async function updateAlbum(id: string, patch: AlbumPatch): Promise<Album> {
@@ -308,7 +362,8 @@ export async function updateAlbum(id: string, patch: AlbumPatch): Promise<Album>
     .eq("id", id).select(ALBUM_COLUMNS).single();
   if (error?.code === CLASH) throw taken();
   if (error) fail(error);
-  return asAlbum(data as AlbumRow, await used(id));
+  await saveWallPlan(id, { wishesAt: patch.wishesAt, wallAlbumId: patch.wallAlbumId });
+  return withPlan(asAlbum(data as AlbumRow, await used(id)), (await wallPlans([id])).get(id));
 }
 
 /** Removes an album with every item and file in it. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { albumInputSchema, albumPatchSchema, albumProblem, itemPatchSchema, nameShows, signOf, slugProblem, wishOnlySchema, wishSchema } from "./album";
+import { albumInputSchema, albumPatchSchema, albumProblem, itemPatchSchema, nameShows, signOf, slugProblem, wallPhase, wishOnlySchema, wishSchema } from "./album";
 
 describe("album address", () => {
   it("takes short lowercase words", () => {
@@ -63,4 +63,18 @@ describe("an album taking nothing now", () => {
 it("a signature only when the album has a title for it", () => {
   expect(signOf({ signTitle: " ", signLine: "x" })).toBeNull();
   expect(signOf({ signTitle: "A Thousand Wishes", signLine: " Christmas Tree Lighting 2026 " })).toEqual({ title: "A Thousand Wishes", line: "Christmas Tree Lighting 2026" });
+});
+
+describe("wall plan (wishes from a time)", () => {
+  it("plays photos before the wishes time and wishes from it", () => {
+    const at = "2026-12-11T18:00:00+07:00";
+    expect(wallPhase(at, Date.parse("2026-12-11T17:59:00+07:00"))).toBe("photos");
+    expect(wallPhase(at, Date.parse("2026-12-11T18:00:00+07:00"))).toBe("wishes");
+    expect(wallPhase(null)).toBe("wishes");
+  });
+  it("takes the wishes time and the photo album, and a patch keeps the rest", () => {
+    const patch = albumPatchSchema.parse({ wishesAt: "2026-12-11T18:00:00+07:00", wallAlbumId: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d" });
+    expect(patch).toEqual({ wishesAt: "2026-12-11T18:00:00+07:00", wallAlbumId: "6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d" });
+    expect(albumInputSchema.parse({ slug: "ctl", title: "A" }).wishesAt).toBeNull();
+  });
 });

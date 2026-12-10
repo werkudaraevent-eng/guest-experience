@@ -20,8 +20,8 @@ const wishes: UpItem[] = [
 ];
 const albums: Album[] = [
   { id: "ctl", slug: "ctl", title: "A Thousand Wishes", tagline: "One Christmas, One Light", mode: "wish", active: true, hasPin: false, toTv: true,
-    signTitle: "A Thousand Wishes", signLine: "Christmas Tree Lighting 2026", names: "choice", maxItems: 2000, closesAt: null, createdAt: at(600), used: wishes.length, cover: photo("ctl1", 480, 600) },
-  { id: "doc", slug: "dokumentasi", title: "Dokumentasi fotografer", tagline: "", mode: "photo", active: true, hasPin: true, toTv: false,
+    signTitle: "A Thousand Wishes", signLine: "Christmas Tree Lighting 2026", names: "choice", maxItems: 2000, closesAt: null, createdAt: at(600), used: wishes.length, cover: photo("ctl1", 480, 600), wishesAt: "2026-12-11T18:00:00+07:00", wallAlbumId: "doc" },
+  { id: "doc", slug: "ctl-foto", title: "Foto Christmas Tree Lighting", tagline: "", mode: "photo", active: true, hasPin: true, toTv: false,
     signTitle: "", signLine: "", names: "never", maxItems: 2000, closesAt: null, createdAt: at(900), used: 0, cover: null },
 ];
 
