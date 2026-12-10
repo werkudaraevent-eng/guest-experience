@@ -93,14 +93,15 @@ export function SessionDetailBody(props: Props & { showTitle?: boolean }) {
       <dl className={styles.infoList}>
         <div className={styles.row}><span className={styles.tile}><CalendarDays aria-hidden /></span><div><dt>Waktu</dt><dd>{sessionWhen(session, zone)}</dd></div></div>
         <div className={styles.row}><span className={styles.tile}><MapPin aria-hidden /></span><div><dt>Ruang</dt><dd>{sessionWhere(session)}</dd></div></div>
-        <div className={styles.row}><span className={styles.tile}><Users aria-hidden /></span><div>
+        {/* A session with Kelompok sesi (Christmas Tree Lighting × CSR, 11 Dec 2026) has guests too, so its count of employees misleads: no Peserta row. */}
+        {!group && <div className={styles.row}><span className={styles.tile}><Users aria-hidden /></span><div>
           <dt>Peserta</dt>
           <dd>{session.participantCount ? `${session.participantCount} orang${session.isParticipant ? ", termasuk kamu" : ""}` : "Belum ada peserta"}</dd>
           {people.length > 0 && <div className={rows.faces} aria-hidden>
             {people.slice(0, FACES).map(person => <span key={person.id} className={rows.face} title={person.name}>{initials(person.name)}</span>)}
             {people.length > FACES && <span className={`${rows.face} ${rows.faceMore}`}>+{people.length - FACES}</span>}
           </div>}
-        </div></div>
+        </div></div>}
       </dl>
       {session.description && <p className={rows.description}>{session.description}</p>}
       {people.length > 0 && <details className={rows.people}>

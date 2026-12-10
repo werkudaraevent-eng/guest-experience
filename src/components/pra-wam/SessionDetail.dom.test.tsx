@@ -32,3 +32,13 @@ describe("SessionDetail: materials", () => {
     expect(screen.getByText("Sesi ini dibatalkan.")).toBeTruthy();
   });
 });
+
+describe("SessionDetail: Peserta", () => {
+  it("counts the people on a session, but not on one with Kelompok sesi, which has guests too (11 Dec 2026)", () => {
+    const { unmount } = render(<SessionDetail view={view("terbit")} now={NOW} />);
+    expect(screen.getByText("Peserta")).toBeTruthy();
+    unmount();
+    render(<SessionDetail view={{ ...view("terbit"), group: { announced: false, dresscode: "", album: "ctl", group: null } }} now={NOW} />);
+    expect(screen.queryByText("Peserta")).toBeNull();
+  });
+});
