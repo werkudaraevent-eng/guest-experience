@@ -31,8 +31,6 @@ const everything: Partial<TvFeed> = {
     row("kalender_hari"), row("kalender_minggu"), row("teks", { title: "Rapat bulanan", body: "Jumat\npukul 14.00" }),
     row("gambar", { id: "s1", title: "Poster", src: "/api/tv/image/s1" }), row("video", { body: "dQw4w9WgXcQ" }),
     row("ultah", { title: "Contoh Tiga", call: "Tiga", date: "2026-11-11", src: "/api/tv/image/f1", card: "baru" }), row("timeline"), row("pengumuman"),
-    // A song's lyrics follow its audio's clock: the lite board has no script, so it passes the song over.
-    row("lirik", { title: "Lagu Contoh", body: "x", song: { title: "Lagu Contoh", artist: "", lines: [{ text: "Baris satu", at: 1 }], audio: "/api/tv/lirik/x/audio", duration: 90 } }),
   ],
   welcomes: [{ id: "v1", name: "PT Contoh & Rekan", greeting: "Selamat datang", note: "", hours: "10.00–12.00 WIB", place: "Kantor Werkudara", image: "https://example.test/sampul.jpg" }],
   timeline: [{ id: "a", title: "Appraisal", when: "28 Okt–20 Nov", hours: null, state: "berlangsung", color: 0, left: "berakhir 10 hari lagi" }],

@@ -171,15 +171,6 @@ function Shapes({ kind, title, body, design, call, date, photo, card }: { kind: 
       <rect x="138" y={30 + row * 11} width="10" height="3" rx="1.5" fill="#F4F6FA" opacity=".9" />
     </g>)}
   </>;
-  // A song's lyrics: wine and gold, a dim line, the sung line large, a dim line.
-  if (kind === "lirik") return <>
-    <rect width="160" height="90" fill="#2a0710" />
-    <circle cx="80" cy="12" r="4" fill="#d9a95b" />
-    <rect x="52" y="27" width="56" height="3" rx="1.5" fill="#f8ead2" opacity=".45" />
-    <rect x="30" y="39" width="100" height="8" rx="4" fill="#fff6e6" />
-    <rect x="46" y="56" width="68" height="3" rx="1.5" fill="#f8ead2" opacity=".45" />
-    <rect x="56" y="64" width="48" height="3" rx="1.5" fill="#f8ead2" opacity=".3" />
-  </>;
   if (kind === "video") return <>
     {body && <image href={youtubeThumb(body)} width="160" height="90" preserveAspectRatio="xMidYMid slice" />}
     <rect width="160" height="90" fill="#050a18" opacity=".3" />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activityKey, agoLabel, dayEntries, entryOwner, isOneOnOne, isPhoneScreen, isTemplateKind, itemLabel, itemShows, playlistOf, scheduleLabel, searchEntries, tvItemCreateSchema, tvItemPatchSchema, entryState, legendFor, legendItem, legendRows, TV_COLORS, tvLegend, tvLegendUnits, fit, fitText, hourSpan, imageFit, looksLikeTvSlug, loopCount, msUntilReload, suggestSlug, tvScreenPatchSchema, tvScreenSchema, nowAt, place, playlist, shownDays, tvDateLabel, tvDayHead, tvIsOn,
-  shouldReload, stripHidden, liteNote, birthdayDate, TV_BIRTHDAY_WISH, sniffVideo, tvVideoStartSchema, youtubeEmbed, youtubeId, takeoverOn, takeoverRuns, tvTakeoverSchema, TV_DEFAULT_SETTINGS, TV_DEFAULT_LOOK, TV_RELOAD_EVERY_MS, tvScreen, tvSettingsSchema, tvSlidePatchSchema, tvWeekLabel, weekOf, type TvDay, type TvEntry, type TvRoom,
+  shouldReload, birthdayDate, TV_BIRTHDAY_WISH, sniffVideo, tvVideoStartSchema, youtubeEmbed, youtubeId, takeoverOn, takeoverRuns, tvTakeoverSchema, TV_DEFAULT_SETTINGS, TV_DEFAULT_LOOK, TV_RELOAD_EVERY_MS, tvScreen, tvSettingsSchema, tvSlidePatchSchema, tvWeekLabel, weekOf, type TvDay, type TvEntry, type TvRoom,
 } from "./tv";
 
 const at = (time: string, date = "2026-11-10") => `${date}T${time}:00+07:00`;
@@ -103,26 +103,6 @@ describe("search on a phone", () => {
     expect(keys("")).toEqual([]);
     expect(keys("   ")).toEqual([]);
     expect(keys("tidak ada")).toEqual([]);
-  });
-});
-
-describe("a song's row (Lirik lagu)", () => {
-  const base = { settings: TV_DEFAULT_SETTINGS, slides: [] };
-  const song = { title: "Lagu Contoh", artist: "Paduan Suara", lines: [{ text: "Baris satu", at: 1 }], audio: "/api/tv/lirik/x/audio", duration: 90 };
-  const row = { id: "lagu", kind: "lirik" as const, title: "Nama lama", body: "x", seconds: 15 };
-  it("plays the song with its audio and sound, takes the song's own name, and passes over a song without audio or gone", () => {
-    const [item] = playlistOf({ ...base, playlist: [{ ...row, song, sound: true }] });
-    expect(item).toMatchObject({ key: "item-lagu", kind: "lirik", title: "Lagu Contoh", song, sound: true });
-    expect(itemLabel(item)).toBe("Lirik: Lagu Contoh");
-    expect(playlistOf({ ...base, playlist: [{ ...row, song: { ...song, audio: "" } }] })).toEqual([]);
-    expect(playlistOf({ ...base, playlist: [row] })).toEqual([]);
-    expect(stripHidden("lirik")).toBe(true);
-    expect(liteNote({ kind: "lirik" })).toMatchObject({ plays: false });
-  });
-  it("is added by choosing a song, and /tv/lirik is not a TV's address", () => {
-    expect(tvItemCreateSchema.safeParse({ kind: "lirik", body: "6b1f3c1e-0000-4000-8000-000000000001" }).success).toBe(true);
-    expect(tvItemCreateSchema.safeParse({ kind: "lirik", body: "" }).success).toBe(false);
-    expect(looksLikeTvSlug("lirik")).toBe(false);
   });
 });
 

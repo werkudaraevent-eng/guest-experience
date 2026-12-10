@@ -149,39 +149,12 @@ describe("Admin TV → Tayangan", () => {
     expect(screen.queryByLabelText("Lama video (detik)")).toBeNull();
   });
 
-  it("a song's row: until the song ends, not on the lite board, with sound; Tambah lagu picks a song", async () => {
-    const song = "6b1f3c1e-0000-4000-8000-000000000001";
-    const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() => Promise.resolve(new Response(JSON.stringify({ ok: true, message: "Tayangan ditambahkan di urutan terakhir.", data: admin() }), { status: 200, headers: { "Content-Type": "application/json" } })));
-    vi.stubGlobal("fetch", fetch);
-    show(admin({
-      items: [row("l", "lirik", { title: "Lagu Contoh", body: song })],
-      songs: [{ id: song, title: "Lagu Contoh", artist: "Paduan Suara", hasAudio: true, summary: "Semua 4 baris bertanda waktu" }, { id: "6b1f3c1e-0000-4000-8000-000000000002", title: "Lagu Kedua", artist: "", hasAudio: false, summary: "Belum ada lirik" }],
-    }));
-    const line = within(screen.getByRole("list", { name: "Tayangan, urut tayang" })).getAllByRole("listitem")[0].textContent;
-    expect(line).toContain("Lagu Contoh");
-    expect(line).toContain("Lirik lagu · Sampai lagu selesai");
-    expect(line).toContain("Paduan Suara · Semua 4 baris bertanda waktu");
-    expect(line).toContain("Tidak di lite");
-    expect(line).toContain("Bersuara");
-
-    fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Lirik lagu/ }));
-    expect(screen.getByText(/Belum ada audio, jadi dilewati TV/)).toBeTruthy();
-    const addSong = screen.getByRole("button", { name: "Tambah lagu" }) as HTMLButtonElement;
-    expect(addSong.disabled).toBe(true);
-    fireEvent.click(screen.getByRole("radio", { name: /Lagu Contoh/ }));
-    fireEvent.click(addSong);
-    await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(fetch.mock.calls[0][0]).toBe("/api/admin/wam/tv/items");
-    expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toEqual({ kind: "lirik", body: song });
-  });
-
   it("adds through one sheet that first asks what to add, in plain words", () => {
     const { container } = show();
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
     const pick = () => screen.getByRole("dialog");
-    expect(within(pick()).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(pick()).getAllByRole("listitem")).toHaveLength(6);
     keep("tambah", container);
     const choose = (name: RegExp) => fireEvent.click(within(pick()).getByRole("button", { name }));
     const back = () => fireEvent.click(within(pick()).getByRole("button", { name: "Jenis lain" }));
@@ -220,12 +193,6 @@ describe("Admin TV → Tayangan", () => {
     fireEvent.change(screen.getByLabelText("Alamat video YouTube"), { target: { value: "https://youtu.be/FWN1B1B7Gu8" } });
     expect(addVideo.disabled).toBe(false);
     expect(screen.getByRole("button", { name: "Unggah berkas video" })).toBeTruthy();
-    back();
-
-    // Lirik lagu: no songs yet, so the way to Lirik lagu.
-    choose(/^Lirik lagu/);
-    expect((screen.getByRole("button", { name: "Tambah lagu" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(within(pick()).getByRole("link", { name: "Lirik lagu" }).getAttribute("href")).toBe("/admin/tv/lirik");
     back();
 
     choose(/^Gambar/);

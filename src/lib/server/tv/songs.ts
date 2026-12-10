@@ -2,11 +2,9 @@ import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import {
-  audioMatches, isSongAudioKey, sniffAudio, songAudioKey, songLinesOf, timingSummary,
-  type PublicSong, type SongAdmin, type SongAudioMime, type SongAudioStart, type SongChoice, type SongLine, type SongPatch,
+  audioMatches, isSongAudioKey, sniffAudio, songAudioKey, songLinesOf,
+  type PublicSong, type SongAdmin, type SongAudioMime, type SongAudioStart, type SongLine, type SongPatch,
 } from "@/lib/tv/songs";
-import type { TvSongPlay } from "@/lib/pra-wam/tv";
-import { tvSongAudioApi } from "@/lib/routes";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, uploadedStart } from "../r2";
@@ -66,12 +64,9 @@ export async function createSong(input: { title: string; artist: string; lines: 
 
 export async function updateSong(id: string, change: SongPatch): Promise<void> {
   const row = { ...(change.title !== undefined ? { title: change.title } : {}), ...(change.artist !== undefined ? { artist: change.artist } : {}), ...(change.lines !== undefined ? { lines: change.lines } : {}), updated_at: new Date().toISOString() };
-  const client = createPrivilegedClient();
-  const { data, error } = await client.from("tv_songs").update(row).eq("id", id).select("id");
+  const { data, error } = await createPrivilegedClient().from("tv_songs").update(row).eq("id", id).select("id");
   if (error) fail(error);
   if (!data?.length) throw notFound();
-  // The playlist's rows of this song keep its name for Admin TV's list (the TVs read the song itself).
-  if (change.title !== undefined) await client.from("pw_tv_items").update({ title: change.title }).eq("kind", "lirik").eq("body", id).then(() => undefined, () => undefined);
 }
 
 /** The song goes, and its audio out of storage with it. */
@@ -140,28 +135,4 @@ export async function publicSong(id: string): Promise<PublicSong | null> {
   if (error || !data) return null;
   const row = data as SongRow;
   return { id: row.id, title: row.title, artist: row.artist ?? "", lines: songLinesOf(row.lines), duration: row.duration ?? null, hasAudio: !!row.audio_key };
-}
-
-/* ---- For the TV playlist ---------------------------------------------------------------------- */
-
-/** The songs to pick from in Tambah tayangan → Lirik lagu; none before the migration. */
-export async function songChoices(): Promise<SongChoice[]> {
-  const { data, error } = await createPrivilegedClient().from("tv_songs").select(COLUMNS).order("updated_at", { ascending: false }).limit(SONGS_MOST);
-  if (error) return [];
-  return ((data ?? []) as SongRow[]).map(row => ({ id: row.id, title: row.title, artist: row.artist ?? "", hasAudio: !!row.audio_key, summary: timingSummary(songLinesOf(row.lines)) }));
-}
-
-/** The songs of the playlist's "lirik" rows, as a TV plays them, by id: a song that is gone is not there (its row is passed over). */
-export async function songsForBoard(ids: readonly string[]): Promise<Map<string, TvSongPlay>> {
-  const wanted = [...new Set(ids)].filter(id => /^[0-9a-f-]{36}$/i.test(id));
-  if (!wanted.length) return new Map();
-  const { data, error } = await createPrivilegedClient().from("tv_songs").select(COLUMNS).in("id", wanted);
-  if (error) return new Map();
-  return new Map(((data ?? []) as SongRow[]).map(row => [row.id, { title: row.title, artist: row.artist ?? "", lines: songLinesOf(row.lines), audio: row.audio_key ? tvSongAudioApi(row.id) : "", duration: row.duration ?? null }]));
-}
-
-/** Whether a song is there, for a new "lirik" row: its title, or null. */
-export async function songTitle(id: string): Promise<string | null> {
-  const song = await readSong(id);
-  return song?.title ?? null;
 }

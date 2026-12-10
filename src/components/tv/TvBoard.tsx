@@ -19,7 +19,6 @@ import { TvPhone } from "./TvPhone";
 import { RankSlide } from "./TvRank";
 import { TvStrip } from "./TvStrip";
 import { BirthdaySlide, NotesSlide, TextSlide, TimelineSlide, TvLoader, VideoSlide, WelcomeSlide } from "./TvTemplates";
-import { LyricSlide } from "./lirik/LyricSlide";
 import css from "./tv.module.css";
 import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 
@@ -185,9 +184,9 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
   const stopped = paused && phone;
   useEffect(() => { onPhone.current = phone; }, [phone]);
   // The loop: each item stays its own time. Keyed on the item, so a clock tick does not restart it.
-  const currentKey = current?.key, currentSeconds = current?.seconds, count = items.length, isVideo = current?.kind === "video" || current?.kind === "lirik";
+  const currentKey = current?.key, currentSeconds = current?.seconds, count = items.length, isVideo = current?.kind === "video";
   useEffect(() => {
-    // A video, or a song with its lyrics, stays until it ends (VideoSlide or LyricSlide says so), not for a number of seconds.
+    // A video stays until it ends (VideoSlide says so), not for a number of seconds.
     if (!currentKey || !currentSeconds || count < 2 || stopped || isVideo) return;
     const timer = window.setTimeout(() => setIndex(value => (value + 1) % count), currentSeconds * 1000);
     return () => window.clearTimeout(timer);
@@ -239,7 +238,6 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
           : current.kind === "teks" ? <TextSlide key={current.key} title={current.title} body={current.body} />
           : current.kind === "ultah" ? <BirthdaySlide key={current.key} birthday={current.birthday} />
           : current.kind === "video" ? <VideoSlide key={current.key} video={current.video} file={current.file} title={current.title} loop={count < 2} sound={current.sound === true} titleShow={current.titleShow} onEnd={() => setIndex(value => (value + 1) % Math.max(1, count))} />
-          : current.kind === "lirik" ? <LyricSlide key={current.key} song={current.song} title={current.title} loop={count < 2} sound={current.sound === true} onEnd={() => setIndex(value => (value + 1) % Math.max(1, count))} />
           : current.kind === "sambutan" && current.welcome.card ? <ThemedBoard key={current.key} card={current.welcome.card} copy={boardCardCopy(current.welcome)} />
           : current.kind === "sambutan" && current.welcome.thanks ? <ThankYouBoard key={current.key} name={current.welcome.name} line={current.welcome.note} date={current.welcome.date ?? ""} design={current.design} photo={current.welcome.image} />
           : current.kind === "sambutan" ? <WelcomeSlide key={current.key} welcome={current.welcome} design={current.design} shift={current.shift} scale={current.scale} width={welcomeWidth(screen.width)} />
