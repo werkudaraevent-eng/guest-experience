@@ -1,4 +1,5 @@
 import type { HostingOptions } from "@/lib/hosting/fields";
+import type { RoomsAnswer } from "@/lib/hosting/rooms";
 import type { PatchVisitInput } from "@/lib/hosting/schemas";
 import type { Draft, Visit } from "@/lib/hosting/visit";
 import type { PhotosApi } from "./VisitPhotos";
@@ -20,6 +21,8 @@ export type HostingSync = {
   /** One change; the answer is the visit as the server now has it (a cancelled one is just gone from the list). */
   change(id: string, patch: PatchVisitInput): Promise<Visit>;
   saveOptions(options: HostingOptions): Promise<HostingOptions>;
+  /** The office floor plan's rooms; with a visit's hours, also what is booked then (10 Dec 2026). */
+  rooms(slot?: { date: string; time: string; endTime: string }): Promise<RoomsAnswer>;
   signOut(): Promise<void>;
   /** Foto kunjungan: the upload link and the photos of a visit. */
   photos?: PhotosApi;

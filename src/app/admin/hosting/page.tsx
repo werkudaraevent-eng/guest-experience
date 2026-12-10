@@ -15,6 +15,7 @@ import { isSupabaseConfigured, ServiceError } from "@/lib/server/config";
 import { adminViewer, listManagers } from "@/lib/server/hosting/admin";
 import { todayWib } from "@/lib/server/hosting/map";
 import { getOptions, listVisits } from "@/lib/server/hosting/visits";
+import { allRooms } from "@/lib/server/hosting/rooms";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin Hosting" };
@@ -36,8 +37,8 @@ export default async function HostingAdminPage({ searchParams }: { searchParams:
   let data;
   try {
     const viewer = await adminViewer();
-    const [visits, options, managers] = await Promise.all([listVisits(viewer), getOptions(), listManagers()]);
-    data = { visits, options, managers, today: todayWib() };
+    const [visits, options, managers, rooms] = await Promise.all([listVisits(viewer), getOptions(), listManagers(), current === "pengaturan" ? allRooms() : Promise.resolve([])]);
+    data = { visits, options, managers, rooms, today: todayWib() };
   } catch (error) {
     // Before the migration a 503 says what it waits for, in the frame; anything else is a real error.
     if (error instanceof ServiceError && error.status === 503) return <HostingAdminNav {...shell}><Notice tone="warning">{error.message}</Notice></HostingAdminNav>;
@@ -46,8 +47,8 @@ export default async function HostingAdminPage({ searchParams }: { searchParams:
   const filter = (["semua", "akan", "perhatian", "selesai"].includes(saring ?? "") ? saring : id ? "semua" : "akan") as VisitFilter;
   return <HostingAdminNav {...shell} attention={data.visits.filter(visit => needsAttention(visit, data.today)).length}>
     {current === "ringkasan" && <HostingOverview visits={data.visits} today={data.today} />}
-    {current === "kunjungan" && <VisitsPage visits={data.visits} today={data.today} gaGroup={data.options.gaGroup} openId={id ?? null} initialFilter={filter} real />}
+    {current === "kunjungan" && <VisitsPage visits={data.visits} today={data.today} gaGroup={data.options.gaGroup} meals={data.options.meals} openId={id ?? null} initialFilter={filter} real />}
     {current === "tamu" && <GuestsPage visits={data.visits} today={data.today} openKey={tamu ?? null} />}
-    {current === "pengaturan" && <HostingSettingsLive initial={data.options} managers={data.managers} />}
+    {current === "pengaturan" && <HostingSettingsLive initial={data.options} managers={data.managers} rooms={data.rooms} />}
   </HostingAdminNav>;
 }

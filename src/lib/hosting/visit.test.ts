@@ -129,6 +129,12 @@ describe("the BEO", () => {
     expect(text).toContain("Makanan dan minuman     : Makan siang, lunch bersama karyawan");
     expect(text).toContain("Yang disukai            : Kopi hitam, tidak makan pedas");
   });
+  it("names the meal through the options GA/HR keep, and a removed one by its built-in name (10 Dec 2026)", () => {
+    const visit = { ...sampleVisits()[0], meal: "sore", mealNote: "" };
+    expect(beoText(visit, [{ key: "tidak", name: "Tanpa makanan", description: "" }, { key: "sore", name: "Makan malam awal", description: "" }])).toContain("Makanan dan minuman     : Makan malam awal");
+    expect(beoText(visit, [{ key: "tidak", name: "Tanpa makanan", description: "" }])).toContain("Makanan dan minuman     : Early dinner");
+    expect(beoDocumentOf({ ...visit, meal: "tidak" }, "").tables[2].rows[0]).toEqual(["Makanan dan minuman", "-"]);
+  });
   it("lists what the guests answered about food, and who has not answered", () => {
     const text = beoText(sampleVisits()[0]);
     expect(text).toContain("JAWABAN TAMU SOAL MAKANAN");

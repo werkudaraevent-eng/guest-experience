@@ -1,5 +1,5 @@
 import { NO_DETAILS, type Details } from "@/lib/hosting/fields";
-import type { FoodAnswer, Guest, GuestState, LogEntry, Minisite, Rsvp, Visit, FirstVisit, GuestMode, Meal, TvSetting } from "@/lib/hosting/visit";
+import type { FoodAnswer, Guest, GuestState, LogEntry, Minisite, Rsvp, Visit, FirstVisit, GuestMode, TvSetting } from "@/lib/hosting/visit";
 
 /*
  * Rows of the Hosting tables to the Visit the app draws, and back to what a stranger may see
@@ -8,7 +8,7 @@ import type { FoodAnswer, Guest, GuestState, LogEntry, Minisite, Rsvp, Visit, Fi
 
 export type VisitRow = {
   id: string; owner_id: string; owner_name: string; title: string; visit_date: string; start_time: string; end_time: string; place: string; pic: string;
-  mode: GuestMode; minisite: Minisite; purpose: string; meal: Meal; meal_note: string; companions: string; first_visit: FirstVisit; company: string;
+  mode: GuestMode; minisite: Minisite; purpose: string; meal: string; meal_note: string; companions: string; first_visit: FirstVisit; company: string;
   details: Partial<Details> | null; tv: Partial<TvSetting> | null; ga_sent: boolean; status: "aktif" | "batal";
 };
 export type GuestRow = {

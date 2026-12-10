@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { beoDocumentOf, beoFileName } from "@/lib/hosting/beo";
 import { viewerOf } from "@/lib/server/hosting/access";
-import { visitForBeo } from "@/lib/server/hosting/visits";
+import { getOptions, visitForBeo } from "@/lib/server/hosting/visits";
 import { beoPdf } from "@/lib/server/beo-pdf";
 import { enforceRateLimit, handle, validate } from "@/lib/server/http";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
@@ -15,9 +15,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   return handle(async () => {
     const member = await requireApiMember();
     await enforceRateLimit(request, "hosting-beo", 60);
-    const visit = await visitForBeo(await viewerOf(member), validate(idSchema, (await context.params).id));
+    const [visit, { meals }] = await Promise.all([visitForBeo(await viewerOf(member), validate(idSchema, (await context.params).id)), getOptions()]);
     const made = wib(new Date().toISOString());
-    const bytes = await beoPdf(beoDocumentOf(visit, `${made.slice(8, 10)}-${made.slice(5, 7)}-${made.slice(0, 4)} ${made.slice(11, 16)} WIB`));
+    const bytes = await beoPdf(beoDocumentOf(visit, `${made.slice(8, 10)}-${made.slice(5, 7)}-${made.slice(0, 4)} ${made.slice(11, 16)} WIB`, meals));
     return new Response(new Uint8Array(bytes), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${beoFileName(visit, "pdf")}"`, "Cache-Control": "no-store" },
     });

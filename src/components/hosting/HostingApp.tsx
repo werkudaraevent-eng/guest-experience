@@ -6,9 +6,12 @@ import { Ask, Detail, Empty, Group, Notices, Pick, RowButton, RowInfo, Segmented
 import bookingCss from "@/components/booking/booking.module.css";
 import hr from "@/components/hr/hr.module.css";
 import {
-  MEAL_WORD, MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, isDone, logged, sampleVisits, sayDay, sayTimes, visitFromDraft, type Draft, type Visit,
+  MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, isDone, logged, sampleVisits, sayDay, sayTimes, visitFromDraft, type Draft, type Visit,
 } from "@/lib/hosting/visit";
 import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type HostingOptions, type SectionId } from "@/lib/hosting/fields";
+import { mealLine, type MealOption } from "@/lib/hosting/meals";
+import { sampleRooms, SAMPLE_ROOMS, visitSlot } from "@/lib/hosting/rooms";
+import type { RoomsLoader } from "./VenuePicker";
 import { guestKey, knownGuests } from "@/lib/hosting/directory";
 import { isHostingManager } from "@/lib/hosting/access";
 import { prototypeProfile, type HostingProfile } from "@/lib/hosting/profile";
@@ -33,6 +36,11 @@ type SheetKind = "acara" | "tambahan" | "tamu" | "ga" | "detail" | "tv" | "dafta
 type SheetState = { kind: "baru"; created: string | null } | { kind: SheetKind; id: string; section?: SectionId } | null;
 type AskState = { title: string; message?: string; action: string; run(): void } | null;
 
+/** The prototype's lists: the made-up rooms of the plan ticked, so the room picker shows (10 Dec 2026). */
+const PROTOTYPE_OPTIONS: HostingOptions = { ...DEFAULT_OPTIONS, venueRooms: SAMPLE_ROOMS.map(room => room.id) };
+/** The prototype's rooms, made up, with one booked during any visit. Kept outside the app so it stays one function. */
+const prototypeRooms: RoomsLoader = async slot => sampleRooms(slot ? visitSlot(slot) : null);
+
 const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20} />, selera: <Coffee size={20} />, ruang: <DoorOpen size={20} /> };
 
 /**
@@ -41,7 +49,7 @@ const SECTION_ICON: Record<SectionId, ReactNode> = { latar: <Handshake size={20}
  * (for complex events). Same look and parts as WG People. Visits live in memory here (nothing is
  * saved or sent); the real app will keep them in the event. The WhatsApp button is real.
  */
-export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialPosition = PROTOTYPE_JOBS[0], initialOptions = DEFAULT_OPTIONS, manager: managerFromServer, sync, profile: profileFromServer, theme: initialTheme = "terang" }: {
+export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initialVisits, initialPosition = PROTOTYPE_JOBS[0], initialOptions, manager: managerFromServer, sync, profile: profileFromServer, theme: initialTheme = "terang" }: {
   me?: string; today?: string; initialVisits?: Visit[]; initialPosition?: string; initialOptions?: HostingOptions;
   /** The signed-in account as it is kept (the real app, and the prototype when someone is signed in); else a made-up person. */
   profile?: HostingProfile;
@@ -62,7 +70,9 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   const [pickGuest, setPickGuest] = useState<{ visitId: string; guestId: string } | null>(null);
   const [ask, setAsk] = useState<AskState>(null);
   // The short-answer lists GA/HR keeps (relation, rooms); the admin part edits them.
-  const [options, setOptions] = useState(initialOptions);
+  const [options, setOptions] = useState(() => initialOptions ?? (sync ? DEFAULT_OPTIONS : PROTOTYPE_OPTIONS));
+  // The floor plan's rooms and their bookings: from the server, or made up in the prototype.
+  const loadRooms: RoomsLoader = sync?.rooms ?? prototypeRooms;
   const creating = useRef(false);
   const [toast, setToast] = useState<{ text: string; problem: boolean } | null>(null);
   const scrollAt = useRef<Partial<Record<Page, number>>>({});
@@ -148,7 +158,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   let screen;
   if (open) screen = <VisitDetail visit={open} me={me} today={today} onBack={() => { setOpenId(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollAt.current[page] ?? 0)); }}
     onSent={markSent} onSheet={(kind, section) => setSheet({ kind, id: open.id, section })} onAsk={setAsk} onSay={say} onCancel={() => cancel(open.id)}
-    canPhotos={open.owner === me || manager} photos={sync?.photos} />;
+    canPhotos={open.owner === me || manager} photos={sync?.photos} meals={options.meals} />;
   else if (page === "beranda") screen = <HomeScreen me={me} profile={profile} today={today} mine={upcoming} everyone={everyoneUpcoming} onOpen={openVisit}
     onNew={() => setSheet({ kind: "baru", created: null })} onAccount={() => go("akun")} onHistory={() => go("riwayat")} />;
   else if (page === "riwayat") screen = <Detail title="Riwayat" onBack={() => go("beranda")}>
@@ -160,7 +170,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     </div>
   </Detail>;
   else if (page === "admin" && manager) screen = <Detail title="Admin" onBack={() => go("akun")}>
-    <HostingAdmin visits={visits} today={today} options={options} onOptions={saveOptions} onSay={say} onOpen={openVisit} real={!!sync} />
+    <HostingAdmin visits={visits} today={today} options={options} onOptions={saveOptions} onSay={say} onOpen={openVisit} real={!!sync} loadRooms={loadRooms} />
   </Detail>;
   else screen = <Detail title="Akun" onBack={() => go("beranda")}>
     <div className={css.stack}>
@@ -214,9 +224,9 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     {sheet?.kind === "daftar" && sheetVisit && <GuestsSheet visit={sheetVisit} canEdit={sheetVisit.owner === me && !isDone(sheetVisit, today)} onSent={markSent}
       onMore={guestId => setPickGuest({ visitId: sheetVisit.id, guestId })} onAdd={() => setSheet({ kind: "tamu", id: sheetVisit.id })} onClose={() => setSheet(null)} />}
     {sheet?.kind === "undangan" && sheetVisit && <InvitePageSheet visit={sheetVisit} onClose={() => setSheet(null)} />}
-    {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} onClose={() => setSheet(null)}
+    {sheet?.kind === "tambahan" && sheetVisit && <ExtrasSheet visit={sheetVisit} meals={options.meals} onClose={() => setSheet(null)}
       onSave={extras => { commit(sheetVisit.id, visit => logged({ ...visit, ...extras }, "Tambahan diubah"), { kind: "extras", ...extras }); setSheet(null); say("Tambahan disimpan."); }} />}
-    {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} onClose={() => setSheet(null)}
+    {sheet?.kind === "detail" && sheetVisit && sheetSection && <DetailSheet key={sheetSection.id} visit={sheetVisit} section={sheetSection} options={options} rooms={loadRooms} onClose={() => setSheet(null)}
       onSave={details => { commit(sheetVisit.id, visit => logged({ ...visit, details }, `Detail ${sheetSection.title.toLowerCase()} diubah`), { kind: "details", details }); setSheet(null); say("Detail disimpan."); }} />}
     {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} known={known} taken={new Set(sheetVisit.guests.map(guest => guestKey(sheetVisit.mode, guest.phone, guest.name)))} onClose={() => setSheet({ kind: "daftar", id: sheetVisit.id })}
       onSave={guest => {
@@ -242,10 +252,11 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
   </div>;
 }
 
-function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay, onCancel, canPhotos, photos }: {
+function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay, onCancel, canPhotos, photos, meals }: {
   visit: Visit; me: string; today: string; onBack(): void; onSent(visitId: string, guestId: string): void;
   onSheet(kind: SheetKind, section?: SectionId): void; onAsk(ask: AskState): void; onSay(text: string, problem?: boolean): void; onCancel(): void;
   /** Its owner or HR/GA: the photo link and the photos (10 Dec 2026). */ canPhotos: boolean; photos?: PhotosApi;
+  /** The meal options, for the meal's name (10 Dec 2026). */ meals: readonly MealOption[];
 }) {
   const mineVisit = visit.owner === me, done = isDone(visit, today);
   // The extras can be long sentences: their value goes under the title, not beside it.
@@ -279,7 +290,7 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay, 
         {sheetRow("tambahan", { icon: <Users size={20} />, title: "Pendamping tamu", value: visit.companions || "Belum diisi" })}
         {sheetRow("tambahan", { icon: <HandHeart size={20} />, title: "Tujuan kunjungan", value: visit.purpose || "Belum diisi" })}
         {sheetRow("tambahan", { icon: <Sparkles size={20} />, title: "Kunjungan pertama", value: visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Tidak" : "Belum diisi" })}
-        {sheetRow("tambahan", { icon: <Utensils size={20} />, title: "Makanan", value: [visit.meal === "tidak" ? "" : MEAL_WORD[visit.meal], visit.mealNote].filter(Boolean).join(", ") || "Belum diisi" })}
+        {sheetRow("tambahan", { icon: <Utensils size={20} />, title: "Makanan", value: mealLine(visit, meals) || "Belum diisi" })}
       </Group>
 
       <Group label="Detail untuk tim GA (boleh dikosongkan)" icons note={mineVisit ? "Untuk tamu penting: latar, selera, dan ruang. Yang kosong ditulis “-” di pesan untuk GA." : undefined}>

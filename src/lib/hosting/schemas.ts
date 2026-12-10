@@ -2,6 +2,7 @@ import { z } from "zod";
 import { GUEST_CODE } from "./code";
 import { NO_DETAILS, type DetailKey } from "./fields";
 import { waNumber } from "./visit";
+import { MEAL_KEY, MEAL_LIMITS, NO_MEAL, settleMeals } from "./meals";
 
 /*
  * What the Hosting APIs take (8 Dec 2026). The messages are for the person at the phone, in
@@ -16,7 +17,8 @@ const optionalClock = z.union([z.literal(""), clock]).default("");
 const mode = z.enum(["orang", "perusahaan"], "Pilih cara mengisi tamu.");
 const minisite = z.enum(["tidak", "panduan", "lengkap"], "Pilih halaman undangan.");
 const firstVisit = z.enum(["", "ya", "tidak"], "Pilih ya atau tidak.");
-const meal = z.enum(["tidak", "kopi", "siang"], "Pilih makanan.");
+/** A meal option's key (meals.ts); whether it is still offered is checked against the options on the server (10 Dec 2026). */
+const meal = z.string("Pilih makanan.").trim().regex(MEAL_KEY, "Pilih makanan dari daftar.");
 
 const detailKeys = Object.keys(NO_DETAILS) as DetailKey[];
 /** Only the known keys, each a short text; an unknown key is dropped, never saved. */
@@ -66,8 +68,22 @@ export type DiscardPhotosInput = z.infer<typeof discardPhotosSchema>;
 export const settingsSchema = z.object({
   gaGroup: z.string().trim().max(200, "Link grup terlalu panjang.").refine(value => value === "" || /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,}$/.test(value), "Pakai link undangan grup WhatsApp (https://chat.whatsapp.com/...)."),
   relations: list("Hubungan"), venues: list("Ruang"),
+  /** 10 Dec 2026, both optional so an app opened before the change still saves the rest: absent = kept as they are. */
+  meals: z.array(z.object({
+    key: z.string().trim().regex(MEAL_KEY, "Kunci pilihan makanan tidak sesuai.").optional(),
+    name: text(MEAL_LIMITS.name, "Nama makanan").min(1, "Nama makanan tidak boleh kosong."),
+    description: text(MEAL_LIMITS.description, "Keterangan makanan").default(""),
+  }), "Pilihan makanan harus berupa daftar.").min(1, "Isi paling sedikit satu pilihan makanan.").max(MEAL_LIMITS.count, `Pilihan makanan paling banyak ${MEAL_LIMITS.count}.`)
+    .refine(list => list.some(item => item.key === NO_MEAL), "Pilihan Tanpa makanan tidak bisa dihapus.")
+    .transform(settleMeals).optional(),
+  venueRooms: z.array(z.uuid("Ruang tidak dikenal."), "Ruang harus berupa daftar.").max(60, "Ruang paling banyak 60.").transform(ids => [...new Set(ids)]).optional(),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
+
+/** GET /api/hosting/rooms: the rooms, and with a date and a start time the bookings of the visit's hours (10 Dec 2026). */
+export const roomsQuerySchema = z.object({ date: day.optional(), time: clock.optional(), end: optionalClock })
+  .refine(query => !query.date === !query.time, "Isi tanggal dan jam bersama.");
+export type RoomsQuery = z.infer<typeof roomsQuerySchema>;
 
 /* The key to a guest's own invitation page (/k/<key>): the short address (maju1012-k7q2mx) or the long token it replaced (32 lower-case hex), which still opens. */
 export const guestTokenSchema = z.string("Alamat undangan tidak dikenal.").regex(new RegExp(`^(?:[0-9a-f]{32}|${GUEST_CODE.source.slice(1, -1)})$`), "Alamat undangan tidak dikenal.");

@@ -9,6 +9,7 @@ import type { Dietary } from "@/lib/types";
 import { dietaryAdminLabels } from "@/lib/rsvp-labels";
 import { hostingGuestPath } from "@/lib/routes";
 import { NO_DETAILS, type Details } from "./fields";
+import { NO_MEAL } from "./meals";
 import { CARD_SUBTITLE, cardLayout, cardTheme, MOST_PHOTOS, type CardLayout, type TvPhoto, type TvTheme } from "./card";
 
 export const MAX_GUESTS = 10;
@@ -16,7 +17,6 @@ export const DEFAULT_PLACE = "Kantor Werkudara";
 
 /** Where a guest is: nothing sent yet, sent, opened their page, or arrived. */
 export type GuestState = "belum" | "terkirim" | "dibuka" | "hadir";
-export type Meal = "tidak" | "kopi" | "siang";
 /** Guests are listed one by one (`orang`) or by company (`perusahaan`: the name is the company, the number is one contact who passes it on). */
 export type GuestMode = "orang" | "perusahaan";
 /** What a guest answered about food on the full invitation (vegetarian, allergy with what, something else); only guests who opened it can have answered. */
@@ -33,7 +33,9 @@ export const rsvpLine = (guest: { rsvp?: Rsvp; party?: number }): string => gues
 export type Guest = { id: string; name: string; phone: string; state: GuestState; contact?: string; people?: number; position?: string; food?: FoodAnswer; token?: string; rsvp?: Rsvp; party?: number };
 export type Visit = {
   id: string; title: string; date: string; time: string; place: string; pic: string; owner: string;
-  mode: GuestMode; guests: Guest[]; purpose: string; meal: Meal;
+  mode: GuestMode; guests: Guest[]; purpose: string;
+  /** The meal option's key (meals.ts): kept as it was picked, read through the options GA/HR keep. */
+  meal: string;
   /** Optional details GA asks for: the end time, who accompanies the guest, whether it is their first visit, a note on the food, and whether GA has been told. */
   endTime: string; companions: string; firstVisit: FirstVisit; mealNote: string; gaSent: boolean;
   /** The guests' company when several people of one company come, and the longer notes of fields.ts. */
@@ -89,7 +91,6 @@ export const GUEST_STATES: GuestState[] = ["belum", "terkirim", "dibuka", "hadir
 /** What each state means, said plainly under its count. */
 export const GUEST_HINT: Record<GuestState, string> = { belum: "Belum dikirimi undangan", terkirim: "Sudah dikirim, belum dibuka", dibuka: "Sudah membuka halaman tamu", hadir: "Sudah datang dan check-in" };
 export const GUEST_WORD: Record<GuestState, string> = { belum: "Belum dikirim", terkirim: "Terkirim", dibuka: "Dibuka", hadir: "Hadir" };
-export const MEAL_WORD: Record<Meal, string> = { tidak: "Tanpa makanan", kopi: "Coffee break", siang: "Makan siang" };
 
 const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -344,7 +345,7 @@ export function gaMissing(visit: Visit): string[] {
   if (!visit.companions.trim()) missing.push("pendamping");
   if (!visit.purpose.trim()) missing.push("tujuan");
   if (!visit.firstVisit) missing.push("kunjungan pertama");
-  if (visit.meal === "tidak" && !visit.mealNote.trim()) missing.push("makanan");
+  if (visit.meal === NO_MEAL && !visit.mealNote.trim()) missing.push("makanan");
   return missing;
 }
 /** The short heads-up when the guest is close ("tamunya 10 menit lagi sampai ya"). */

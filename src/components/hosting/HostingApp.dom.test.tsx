@@ -111,7 +111,9 @@ it("keeps the optional parts optional: extras can be filled in later and show on
   fireEvent.click(screen.getByText("Tujuan kunjungan"));
   const sheet = screen.getByRole("dialog", { name: "Tambahan" });
   fireEvent.change(within(sheet).getByLabelText("Tujuan kunjungan"), { target: { value: "Studi banding layanan tamu" } });
-  fireEvent.click(within(sheet).getByRole("button", { name: "Makan siang" }));
+  // each meal option with the line that says what it is (10 Dec 2026)
+  expect(within(sheet).getByRole("radio", { name: /^Breakfast/ }).closest("label")?.textContent).toContain("Sarapan sebelum acara dimulai.");
+  fireEvent.click(within(sheet).getByRole("radio", { name: /^Makan siang/ }));
   fireEvent.change(within(sheet).getByLabelText("Pendamping tamu"), { target: { value: "2 orang panitia" } });
   fireEvent.click(within(sheet).getByRole("button", { name: "Pertama kali" }));
   fireEvent.click(within(sheet).getByRole("button", { name: "Simpan" }));
@@ -247,7 +249,7 @@ it("lets the visit be made with the guide, the full invitation or no mini site, 
   expect(card.queryByText("Dibuka")).toBeNull();
 });
 
-it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
+it("shows Admin only to GA/HR, who download the BEO and keep the lists", async () => {
   window.URL.createObjectURL = vi.fn(() => "blob:beo");
   window.URL.revokeObjectURL = vi.fn();
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -269,8 +271,8 @@ it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
 
   // a room added here is offered when a visit's detail is filled in
   fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
-  fireEvent.click(screen.getByText("Ruang"));
-  const lists = within(screen.getByRole("dialog", { name: "Ruang" }));
+  fireEvent.click(screen.getByText("Tempat di luar denah"));
+  const lists = within(screen.getByRole("dialog", { name: "Tempat di luar denah" }));
   fireEvent.change(lists.getByLabelText("Pilihan baru"), { target: { value: "Joglo" } });
   fireEvent.click(lists.getByRole("button", { name: "Tambah" }));
   fireEvent.click(lists.getByRole("button", { name: "Simpan" }));
@@ -279,7 +281,10 @@ it("shows Admin only to GA/HR, who download the BEO and keep the lists", () => {
   open("Kembali");
   openVisit("Kunjungan PT Maju Bersama");
   fireEvent.click(screen.getByText("Ruang dan perlengkapan"));
-  expect(within(screen.getByRole("dialog", { name: "Ruang dan perlengkapan" })).getByRole("button", { name: "Joglo" })).toBeTruthy();
+  // beside the rooms of the plan, the places outside it; Limasan is a room of the plan, so it is not offered twice
+  const roomSheet = within(screen.getByRole("dialog", { name: "Ruang dan perlengkapan" }));
+  expect(await roomSheet.findByRole("button", { name: "Joglo" })).toBeTruthy();
+  expect(within(roomSheet.getByRole("group", { name: "Tempat lain" })).queryByRole("button", { name: "Limasan" })).toBeNull();
   click.mockRestore();
 });
 
@@ -399,4 +404,73 @@ it("lets the maker upload a photo for the TV's photo design, and takes only pict
   expect(sheet.getByText("Foto dipakai di kedua layar.")).toBeTruthy();
   fireEvent.click(sheet.getByRole("button", { name: "Hapus" }));
   expect(sheet.getByRole("button", { name: "Unggah foto" })).toBeTruthy();
+});
+
+it("picks the room from the office floor plan with its bookings at the visit's hours, and warns about a booked one", async () => {
+  app();
+  openVisit("Kunjungan PT Maju Bersama");
+  fireEvent.click(screen.getByText("Ruang dan perlengkapan"));
+  const sheet = within(screen.getByRole("dialog", { name: "Ruang dan perlengkapan" }));
+  expect(sheet.getByText("Memeriksa jadwal ruang…")).toBeTruthy();
+  // the plan first, named with the visit's day and hours
+  expect(await sheet.findByRole("group", { name: /^Denah kantor, Kam, 10 Des, 10\.00/ })).toBeTruthy();
+  // the same rooms as a list, each with its state
+  fireEvent.click(sheet.getByRole("button", { name: "Daftar" }));
+  const rooms = within(sheet.getByRole("list", { name: "Ruang dari denah" }));
+  expect(rooms.getByRole("button", { name: /^Nagapadma/ }).textContent).toContain("Kosong");
+  const vasuki = rooms.getByRole("button", { name: /^Vasuki/ });
+  expect(vasuki.textContent).toContain("Terpakai 10.00–11.00");
+  // a booked room can be picked, with who booked it and for what
+  fireEvent.click(vasuki);
+  expect((sheet.getByLabelText("Ruang yang diminta") as HTMLInputElement).value).toBe("Vasuki");
+  expect(sheet.getByText("Vasuki sudah dipakai pada jam kunjungan:")).toBeTruthy();
+  expect(sheet.getByText("10.00–11.00 · Rapat tim kreatif (Sari Contoh)")).toBeTruthy();
+  // a free one: no warning; and a place outside the plan can still be typed
+  fireEvent.click(rooms.getByRole("button", { name: /^Nagapadma/ }));
+  expect(sheet.queryByText(/sudah dipakai pada jam kunjungan/)).toBeNull();
+  fireEvent.change(sheet.getByLabelText("Ruang yang diminta"), { target: { value: "Kafe seberang" } });
+  fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+  expect(screen.getAllByText("Detail disimpan.").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("dialog", { name: "Ruang dan perlengkapan" })).toBeNull();
+});
+
+it("lets GA/HR tick the rooms of the plan and keep the meal options with a name, a line and an order", async () => {
+  app();
+  open("Akun Dita Contoh");
+  fireEvent.click(screen.getByRole("button", { name: "HR & General Affair" }));
+  fireEvent.click(screen.getByRole("button", { name: /Admin Hosting/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Pengaturan" }));
+  expect(screen.getByRole("button", { name: /^Ruang dari denah/ }).textContent).toContain("6 ruang");
+
+  fireEvent.click(screen.getByText("Ruang dari denah"));
+  const roomsSheet = within(screen.getByRole("dialog", { name: "Ruang dari denah" }));
+  fireEvent.click(await roomsSheet.findByRole("checkbox", { name: /^Communal Space/ }));
+  expect(roomsSheet.getByRole("link", { name: "Admin WAM, Ruang dan denah" }).getAttribute("href")).toBe("/admin/wam/ruang");
+  fireEvent.click(roomsSheet.getByRole("button", { name: "Simpan" }));
+  expect(screen.getByRole("button", { name: /^Ruang dari denah/ }).textContent).toContain("5 ruang");
+
+  fireEvent.click(screen.getByText("Makanan"));
+  const meals = within(screen.getByRole("dialog", { name: "Makanan" }));
+  // "no meal" stays; the others can go
+  expect(meals.queryByRole("button", { name: "Hapus Tanpa makanan" })).toBeNull();
+  expect(meals.getByText("Selalu ada")).toBeTruthy();
+  fireEvent.click(meals.getByRole("button", { name: "Tambah pilihan" }));
+  expect((meals.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
+  const names = meals.getAllByLabelText("Nama");
+  fireEvent.change(names.at(-1)!, { target: { value: "Snack sore" } });
+  fireEvent.change(meals.getAllByLabelText("Keterangan").at(-1)!, { target: { value: "Kue dan teh setelah rapat." } });
+  fireEvent.click(meals.getByRole("button", { name: "Naikkan Snack sore" }));
+  fireEvent.click(meals.getByRole("button", { name: "Hapus Breakfast" }));
+  fireEvent.click(meals.getByRole("button", { name: "Simpan" }));
+  expect(screen.getByRole("button", { name: /^Makanan/ }).textContent).toContain("5 pilihan");
+
+  // the visit's Tambahan offers it, in that order, with its line
+  open("Kembali");
+  open("Kembali");
+  openVisit("Kunjungan PT Maju Bersama");
+  fireEvent.click(screen.getByText("Tujuan kunjungan"));
+  const extras = within(screen.getByRole("dialog", { name: "Tambahan" }));
+  expect(extras.getAllByRole("radio").map(radio => radio.closest("label")?.querySelector("span span")?.textContent))
+    .toEqual(["Tanpa makanan", "Coffee break", "Makan siang", "Snack sore", "Early dinner"]);
+  expect(extras.queryByRole("radio", { name: /^Breakfast/ })).toBeNull();
 });

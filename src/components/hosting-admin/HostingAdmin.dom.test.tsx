@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { DEFAULT_OPTIONS } from "@/lib/hosting/fields";
+import { SAMPLE_ROOMS } from "@/lib/hosting/rooms";
 import { PROTOTYPE_TODAY, sampleVisits } from "@/lib/hosting/visit";
 import { GuestsPage } from "./GuestsPage";
 import { HostingOverview } from "./HostingOverview";
@@ -136,4 +137,30 @@ it("keeps Pengaturan on the server in the real Admin, shows the real managers an
 it("says so when no one has the Admin menu yet, instead of inventing someone", () => {
   render(<HostingSettings initial={DEFAULT_OPTIONS} saveOptions={async next => next} managers={[]} />);
   expect(screen.getByText(/Belum ada\. Isi jabatan HR/)).toBeTruthy();
+});
+
+it("ticks the rooms of the office floor plan and keeps the meal options, sending both to the server", async () => {
+  const saveOptions = vi.fn(async (next: typeof DEFAULT_OPTIONS) => next);
+  render(<HostingSettings initial={{ ...DEFAULT_OPTIONS, venueRooms: ["r-vasuki"] }} rooms={SAMPLE_ROOMS} saveOptions={saveOptions} managers={[]} />);
+  const rooms = within(screen.getByRole("heading", { name: "Ruang dari denah" }).closest("section") as HTMLElement);
+  expect((rooms.getByRole("checkbox", { name: /^Vasuki/ }) as HTMLInputElement).checked).toBe(true);
+  expect(rooms.getByRole("link", { name: /Ubah ruang dan denah di Admin WAM/ }).getAttribute("href")).toBe("/admin/wam/ruang");
+  fireEvent.click(rooms.getByRole("checkbox", { name: /^Limasan/ }));
+  fireEvent.click(rooms.getByRole("button", { name: "Simpan" }));
+  expect(await screen.findByText("Ruang dari denah disimpan.")).toBeTruthy();
+  // in the plan's order, whatever order they were ticked in
+  expect(saveOptions).toHaveBeenLastCalledWith(expect.objectContaining({ venueRooms: ["r-limasan", "r-vasuki"] }));
+
+  const meals = within(screen.getByRole("heading", { name: "Makanan" }).closest("section") as HTMLElement);
+  expect(meals.queryByRole("button", { name: "Hapus Tanpa makanan" })).toBeNull();
+  fireEvent.change(meals.getAllByLabelText("Nama")[0], { target: { value: "Tidak dijamu" } });
+  fireEvent.click(meals.getByRole("button", { name: "Tambah pilihan" }));
+  fireEvent.change(meals.getAllByLabelText("Nama").at(-1)!, { target: { value: "Coffee break" } });
+  expect(meals.getByText("Ada dua pilihan dengan nama yang sama.")).toBeTruthy();
+  fireEvent.change(meals.getAllByLabelText("Nama").at(-1)!, { target: { value: "Makan malam" } });
+  fireEvent.click(meals.getByRole("button", { name: "Simpan" }));
+  expect(await screen.findByText("Pilihan makanan disimpan.")).toBeTruthy();
+  const kept = saveOptions.mock.lastCall![0].meals;
+  expect(kept[0]).toMatchObject({ key: "tidak", name: "Tidak dijamu" });
+  expect(kept.at(-1)).toEqual({ key: "makan-malam", name: "Makan malam", description: "" });
 });

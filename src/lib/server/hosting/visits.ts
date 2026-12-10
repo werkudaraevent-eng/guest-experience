@@ -1,6 +1,7 @@
 import "server-only";
 import { makeGuestCode } from "@/lib/hosting/code";
 import { DEFAULT_OPTIONS, type HostingOptions } from "@/lib/hosting/fields";
+import { DEFAULT_MEALS, LEGACY_MEALS, settleMeals, type MealOption } from "@/lib/hosting/meals";
 import type { CreateVisitInput, PatchVisitInput, SettingsInput } from "@/lib/hosting/schemas";
 import { MAX_GUESTS, waNumber, type Visit } from "@/lib/hosting/visit";
 import { ServiceError } from "../config";
@@ -139,6 +140,10 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       await setColumns(id, { title: patch.title, visit_date: patch.date, start_time: patch.time, end_time: patch.endTime, place: patch.place, pic: patch.pic });
       await log(id, viewer.id, "Acara diubah"); break;
     case "extras":
+      // A meal no longer offered is refused, unless the visit already had it (an option removed since keeps its old visits).
+      if (patch.meal !== row.meal && !(await getOptions()).meals.some(meal => meal.key === patch.meal)) {
+        throw new ServiceError(422, "Pilihan makanan itu sudah tidak ada. Muat ulang halaman, lalu pilih lagi.", { meal: ["Pilihan makanan sudah tidak ada."] });
+      }
       await setColumns(id, { purpose: patch.purpose, meal: patch.meal, meal_note: patch.mealNote, companions: patch.companions, company: patch.company, first_visit: patch.firstVisit });
       await log(id, viewer.id, "Tambahan diubah"); break;
     case "details":
@@ -218,15 +223,45 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
   return patch.kind === "cancel" ? (await assemble([{ ...row, status: "batal" }], viewer))[0] : getVisit(viewer, id);
 }
 
+/** Migration 202612100003: the meal options and the floor-plan rooms of Pengaturan. */
+export const MEALS_ROOMS_MIGRATION = "202612100003_hosting_meals_rooms.sql";
+/** The settings' meals or venue_rooms column is not there yet (before 202612100003): Hosting reads the rest and the built-in meals. */
+export const noOptionColumns = (error: { code?: string; message?: string } | null | undefined): boolean =>
+  !!error && ["42703", "PGRST204"].includes(error.code ?? "") && /meals|venue_rooms/.test(error.message ?? "");
+type OptionsRow = { ga_group: string; relations: string[]; venues: string[]; meals?: unknown; venue_rooms?: string[] | null };
+/** The kept list as the app reads it: a list that is not one (or empty) is the built-in one. */
+function mealsOf(value: unknown): MealOption[] {
+  if (!Array.isArray(value)) return DEFAULT_MEALS;
+  const items = value.filter((item): item is { key?: string; name: string; description?: string } => !!item && typeof item === "object" && typeof (item as { name?: unknown }).name === "string")
+    .map(item => ({ key: typeof item.key === "string" ? item.key : undefined, name: item.name, description: typeof item.description === "string" ? item.description : "" }));
+  return items.length ? settleMeals(items) : DEFAULT_MEALS;
+}
+
 export async function getOptions(): Promise<HostingOptions> {
-  const { data, error } = await db().from("hosting_settings").select("ga_group,relations,venues").eq("id", 1).maybeSingle();
+  const read = (columns: string) => db().from("hosting_settings").select(columns).eq("id", 1).maybeSingle();
+  const first = await read("ga_group,relations,venues,meals,venue_rooms");
+  // Before migration 202612100003: the three meals the visits table still takes, and no rooms from the plan.
+  const legacy = noOptionColumns(first.error);
+  const { data, error } = legacy ? await read("ga_group,relations,venues") : first;
   if (error) hostingError(error);
-  const row = data as { ga_group: string; relations: string[]; venues: string[] } | null;
-  return row ? { gaGroup: row.ga_group, relations: row.relations, venues: row.venues } : DEFAULT_OPTIONS;
+  const row = data as unknown as OptionsRow | null;
+  if (!row) return legacy ? { ...DEFAULT_OPTIONS, meals: LEGACY_MEALS } : DEFAULT_OPTIONS;
+  return { gaGroup: row.ga_group, relations: row.relations, venues: row.venues, meals: legacy ? LEGACY_MEALS : mealsOf(row.meals), venueRooms: legacy ? [] : row.venue_rooms ?? [] };
 }
 export async function saveOptions(viewer: Viewer, input: SettingsInput): Promise<HostingOptions> {
   if (!viewer.manager) throw new ServiceError(403, "Pengaturan hanya untuk tim HR dan GA.");
-  const { error } = await db().from("hosting_settings").upsert({ id: 1, ga_group: input.gaGroup, relations: input.relations, venues: input.venues, updated_at: new Date().toISOString() });
-  if (error) hostingError(error);
+  // A client from before 10 Dec 2026 sends no meals or rooms: those stay as they are.
+  const kept = input.meals && input.venueRooms ? null : await getOptions();
+  const meals = input.meals ?? kept?.meals ?? DEFAULT_MEALS;
+  const venueRooms = input.venueRooms ?? kept?.venueRooms ?? [];
+  const base = { id: 1, ga_group: input.gaGroup, relations: input.relations, venues: input.venues, updated_at: new Date().toISOString() };
+  const { error } = await db().from("hosting_settings").upsert({ ...base, meals, venue_rooms: venueRooms });
+  if (error && !noOptionColumns(error)) hostingError(error);
+  if (error) {
+    const { error: legacyError } = await db().from("hosting_settings").upsert(base);
+    if (legacyError) hostingError(legacyError);
+    const sameMeals = JSON.stringify(meals) === JSON.stringify(LEGACY_MEALS);
+    if (!sameMeals || venueRooms.length) throw new ServiceError(503, `Pilihan makanan dan ruang dari denah menunggu migrasi ${MEALS_ROOMS_MIGRATION}. Isian lain sudah tersimpan.`);
+  }
   return getOptions();
 }

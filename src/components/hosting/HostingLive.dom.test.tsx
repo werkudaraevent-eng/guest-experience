@@ -14,7 +14,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const server = (patch: Partial<HostingSync> = {}): HostingSync => ({
   create: vi.fn(async () => { throw new Error("unused"); }), change: vi.fn(async (id: string) => sampleVisits().find(visit => visit.id === id)!),
-  discardPhotos: vi.fn(async () => {}), uploadPhoto: vi.fn(async () => ({ src: "/api/tv/foto-tamu/x/y.webp", soft: false })), saveOptions: vi.fn(async options => options), signOut: vi.fn(async () => {}), ...patch,
+  discardPhotos: vi.fn(async () => {}), uploadPhoto: vi.fn(async () => ({ src: "/api/tv/foto-tamu/x/y.webp", soft: false })), saveOptions: vi.fn(async options => options), rooms: vi.fn(async () => ({ rooms: [], uses: [], ready: true })), signOut: vi.fn(async () => {}), ...patch,
 });
 const live = (sync: HostingSync, manager = false) => renderIn("id", <HostingApp sync={sync} manager={manager} />);
 // The visit is in "Perlu dikerjakan" and again in the list; the list card is the last.

@@ -4,6 +4,8 @@
  * and the WhatsApp message to GA, so a field is added in one place. Every one is optional.
  */
 
+import { DEFAULT_MEALS, type MealOption } from "./meals";
+
 export type DetailKey = "relation" | "history" | "agenda" | "outcome" | "preferences" | "personal" | "interests" | "relationHistory" | "comfort" | "venue" | "logistics";
 export type Details = Record<DetailKey, string>;
 export const NO_DETAILS: Details = { relation: "", history: "", agenda: "", outcome: "", preferences: "", personal: "", interests: "", relationHistory: "", comfort: "", venue: "", logistics: "" };
@@ -36,11 +38,17 @@ export const ALL_FIELDS: FieldDef[] = SECTIONS.flatMap(section => section.fields
 
 /** The choices GA/HR keeps for the short answers (the admin edits them; these are what a new install starts with). */
 export type HostingOptions = {
-  relations: string[]; venues: string[];
+  relations: string[];
+  /** Places typed by hand (hosting_settings.venues); since 10 Dec 2026 the places outside the floor plan, offered beside its rooms. */
+  venues: string[];
   /** The GA team's WhatsApp group invite link; empty means the sender picks the group in WhatsApp. */
   gaGroup: string;
+  /** What GA can serve, in the order shown (10 Dec 2026, meals.ts); "no meal" is always one of them. */
+  meals: MealOption[];
+  /** The rooms of the office floor plan (pw_rooms ids) guests may be given (10 Dec 2026); none ticked = the typed list only. */
+  venueRooms: string[];
 };
-export const DEFAULT_OPTIONS: HostingOptions = { relations: ["Klien", "Calon klien", "Partner", "Rekanan", "Lainnya"], venues: ["Limasan"], gaGroup: "" };
+export const DEFAULT_OPTIONS: HostingOptions = { relations: ["Klien", "Calon klien", "Partner", "Rekanan", "Lainnya"], venues: ["Limasan"], gaGroup: "", meals: DEFAULT_MEALS, venueRooms: [] };
 
 /** How many fields of a section are filled in, for the one-line summary under it. */
 export function sectionProgress(details: Details, section: Section): { filled: number; total: number } {

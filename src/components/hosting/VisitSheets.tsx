@@ -2,16 +2,18 @@
 
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { ImagePlus, MessageCircle, MoreHorizontal, Plus, Trash2 } from "lucide-react";
-import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
+import { Choices, Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, GUEST_STATES, MAX_GUESTS, stateCounts, TV_DESIGN_WORD, tvOf, tvTimes, TV_THANKS_CHOICES, sayThanksMin, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MEAL_WORD, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Meal, type Visit,
+  DEFAULT_PLACE, GUEST_STATES, MAX_GUESTS, stateCounts, TV_DESIGN_WORD, tvOf, tvTimes, TV_THANKS_CHOICES, sayThanksMin, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Visit,
 } from "@/lib/hosting/visit";
 import type { DetailKey, Details, HostingOptions, Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
 import { copyText } from "@/lib/hosting/download";
 import { CardPhotos } from "./CardPhotos";
+import { mealChoices, type MealOption } from "@/lib/hosting/meals";
+import { PlaceChips, VenuePicker, type RoomsLoader } from "./VenuePicker";
 import { fitPhoto } from "@/lib/hosting/photo-fit";
 import { photoAddressesOf } from "@/lib/hosting/photo-store";
 import { errorText } from "@/components/pra-wam/api";
@@ -228,8 +230,9 @@ export function AddGuestSheet({ mode, known, taken, onSave, onClose }: { mode: G
   </Sheet>;
 }
 
-export type Extras = { purpose: string; meal: Meal; mealNote: string; companions: string; firstVisit: FirstVisit; company: string };
-export function ExtrasSheet({ visit, onSave, onClose }: { visit: Visit; onSave(extras: Extras): void; onClose(): void }) {
+export type Extras = { purpose: string; meal: string; mealNote: string; companions: string; firstVisit: FirstVisit; company: string };
+/** `meals`: the options GA/HR keep (10 Dec 2026), each shown with the line that says what it is. */
+export function ExtrasSheet({ visit, meals, onSave, onClose }: { visit: Visit; meals: readonly MealOption[]; onSave(extras: Extras): void; onClose(): void }) {
   const [extras, setExtras] = useState<Extras>({ purpose: visit.purpose, meal: visit.meal, mealNote: visit.mealNote, companions: visit.companions, firstVisit: visit.firstVisit, company: visit.company });
   const set = (patch: Partial<Extras>) => setExtras(current => ({ ...current, ...patch }));
   return <Sheet title="Tambahan" lead={{ kind: "cancel", onClick: onClose }} action={<Bar onClick={() => onSave({ ...extras, purpose: extras.purpose.trim(), mealNote: extras.mealNote.trim(), companions: extras.companions.trim(), company: extras.company.trim() })}>Simpan</Bar>}>
@@ -242,15 +245,18 @@ export function ExtrasSheet({ visit, onSave, onClose }: { visit: Visit; onSave(e
       <textarea value={extras.purpose} maxLength={400} placeholder="Mis. Membahas kerja sama kegiatan Christmas Tree Lighting" onChange={event => set({ purpose: event.target.value })} /></label>
     <Segmented<FirstVisit> label="Kunjungan pertama tamu" value={extras.firstVisit} onChange={firstVisit => set({ firstVisit })}
       options={[{ value: "ya", label: "Pertama kali" }, { value: "tidak", label: "Pernah datang" }, { value: "", label: "Belum tahu" }]} />
-    <Segmented<Meal> label="Makanan" value={extras.meal} onChange={meal => set({ meal })}
-      options={(Object.keys(MEAL_WORD) as Meal[]).map(value => ({ value, label: MEAL_WORD[value] }))} />
+    <Choices<string> label="Makanan" name="makanan" value={extras.meal} onChange={meal => set({ meal })}
+      options={mealChoices(visit.meal, meals).map(meal => ({ value: meal.key, label: meal.name, sub: meal.description || undefined }))} />
     <label className={fields.field}><span>Catatan makanan</span>
       <input type="text" value={extras.mealNote} maxLength={160} placeholder="Mis. snack ringan dan lunch bersama karyawan" onChange={event => set({ mealNote: event.target.value })} /></label>
   </Sheet>;
 }
 
-/** One section of the longer detail (fields.ts): every field optional, short answers can be picked from the list GA/HR keeps. */
-export function DetailSheet({ visit, section, options, onSave, onClose }: { visit: Visit; section: Section; options: HostingOptions; onSave(details: Details): void; onClose(): void }) {
+/**
+ * One section of the longer detail (fields.ts): every field optional, short answers can be picked from the list GA/HR keeps.
+ * The room (10 Dec 2026) is picked from the floor plan's rooms HR/GA ticked, with their state at the visit's hours (`rooms` loads them).
+ */
+export function DetailSheet({ visit, section, options, rooms, onSave, onClose }: { visit: Visit; section: Section; options: HostingOptions; rooms: RoomsLoader; onSave(details: Details): void; onClose(): void }) {
   const [details, setDetails] = useState<Details>(visit.details);
   const set = (key: DetailKey, value: string) => setDetails(current => ({ ...current, [key]: value }));
   const clean = () => Object.fromEntries(Object.entries(details).map(([key, value]) => [key, value.trim()])) as Details;
@@ -258,15 +264,16 @@ export function DetailSheet({ visit, section, options, onSave, onClose }: { visi
     <p className={css.small}>{section.lead} Semua boleh dikosongkan; yang kosong ditulis “-” di pesan untuk GA.</p>
     {section.fields.map(field => {
       const choices = field.choices ? options[field.choices] : [];
+      const fromPlan = field.choices === "venues" && options.venueRooms.length > 0;
       return <div key={field.key} className={css.fieldWrap}>
         {field.kind === "area"
           ? <label className={css.textarea}><span>{field.label}</span>
             <textarea value={details[field.key]} maxLength={400} placeholder={field.hint} onChange={event => set(field.key, event.target.value)} /></label>
           : <label className={fields.field}><span>{field.label}</span>
             <input type="text" value={details[field.key]} maxLength={160} placeholder={field.hint} onChange={event => set(field.key, event.target.value)} /></label>}
-        {choices.length > 0 && <div className={css.chips} role="group" aria-label={`Pilihan ${field.label.toLowerCase()}`}>
-          {choices.map(choice => <button key={choice} type="button" className={css.chip} aria-pressed={details[field.key] === choice} onClick={() => set(field.key, details[field.key] === choice ? "" : choice)}>{choice}</button>)}
-        </div>}
+        {fromPlan
+          ? <VenuePicker visit={visit} ids={options.venueRooms} venues={choices} value={details[field.key]} onPick={name => set(field.key, name)} load={rooms} />
+          : <PlaceChips places={choices} value={details[field.key]} onPick={name => set(field.key, name)} label={`Pilihan ${field.label.toLowerCase()}`} />}
       </div>;
     })}
   </Sheet>;

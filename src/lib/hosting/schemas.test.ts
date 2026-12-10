@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createVisitSchema, guestTokenSchema, patchVisitSchema, settingsSchema } from "./schemas";
+import { createVisitSchema, guestTokenSchema, patchVisitSchema, roomsQuerySchema, settingsSchema } from "./schemas";
 
 const visit = { title: "Kunjungan A", date: "2026-12-10", time: "10:00", mode: "orang", minisite: "lengkap", guests: [{ name: "Andi", phone: "0812 0000 0001" }] };
 const issues = (result: { success: boolean; error?: { issues: { message: string }[] } }) => result.error?.issues.map(issue => issue.message) ?? [];
@@ -42,6 +42,40 @@ describe("the settings", () => {
     expect(settingsSchema.safeParse({ ...base, gaGroup: "" }).success).toBe(true);
     expect(settingsSchema.safeParse({ ...base, gaGroup: "https://chat.whatsapp.com/AbCdEf1234567890" }).success).toBe(true);
     expect(settingsSchema.safeParse({ ...base, gaGroup: "https://evil.example/x" }).success).toBe(false);
+  });
+});
+
+describe("the meal options and the rooms of the plan (10 Dec 2026)", () => {
+  const base = { gaGroup: "", relations: ["Klien"], venues: ["Limasan"] };
+  it("are optional, so an app opened before the change still saves the rest", () => {
+    const parsed = settingsSchema.parse(base);
+    expect(parsed.meals).toBeUndefined();
+    expect(parsed.venueRooms).toBeUndefined();
+  });
+  it("keep no meal, give a new option its key, and refuse a list without no meal", () => {
+    const parsed = settingsSchema.parse({ ...base, meals: [{ key: "tidak", name: "Tanpa makanan" }, { name: "Nasi kotak", description: "Untuk rapat panjang" }] });
+    expect(parsed.meals).toEqual([{ key: "tidak", name: "Tanpa makanan", description: "" }, { key: "nasi-kotak", name: "Nasi kotak", description: "Untuk rapat panjang" }]);
+    expect(issues(settingsSchema.safeParse({ ...base, meals: [{ key: "kopi", name: "Coffee break" }] }))).toContain("Pilihan Tanpa makanan tidak bisa dihapus.");
+    expect(settingsSchema.safeParse({ ...base, meals: [{ key: "tidak", name: "" }] }).success).toBe(false);
+    expect(settingsSchema.safeParse({ ...base, meals: [{ key: "Tidak!", name: "x" }] }).success).toBe(false);
+  });
+  it("take rooms by their id, each once", () => {
+    const id = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
+    expect(settingsSchema.parse({ ...base, venueRooms: [id, id] }).venueRooms).toEqual([id]);
+    expect(settingsSchema.safeParse({ ...base, venueRooms: ["Limasan"] }).success).toBe(false);
+  });
+  it("let a visit keep any key in the database's shape; the server checks it is still offered", () => {
+    expect(patchVisitSchema.safeParse({ kind: "extras", meal: "sore" }).success).toBe(true);
+    expect(patchVisitSchema.safeParse({ kind: "extras", meal: "Makan Siang" }).success).toBe(false);
+  });
+});
+
+describe("the rooms query", () => {
+  it("takes a date and a start together, or neither", () => {
+    expect(roomsQuerySchema.parse({ end: "" })).toEqual({ end: "" });
+    expect(roomsQuerySchema.parse({ date: "2026-12-10", time: "10:00", end: "" })).toEqual({ date: "2026-12-10", time: "10:00", end: "" });
+    expect(roomsQuerySchema.safeParse({ date: "2026-12-10" }).success).toBe(false);
+    expect(roomsQuerySchema.safeParse({ date: "2026-12-10", time: "25:00" }).success).toBe(false);
   });
 });
 

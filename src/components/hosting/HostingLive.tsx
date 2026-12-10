@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { errorText, praWamRequest, PraWamApiError } from "@/components/pra-wam/api";
 import type { HostingPhoto, HostingPhotoLink, VisitPhotos as Photos } from "@/lib/hosting/gallery";
 import { type HostingOptions } from "@/lib/hosting/fields";
+import type { RoomsAnswer } from "@/lib/hosting/rooms";
 import type { HostingProfile } from "@/lib/hosting/profile";
 import { parsePeople, type Draft, type Visit } from "@/lib/hosting/visit";
 import { hostingApi, hostingPath, praWamApi } from "@/lib/routes";
@@ -34,6 +35,7 @@ export const hostingSync: HostingSync = {
   create: async draft => (await praWamRequest<Visit>(hostingApi.visits, { method: "POST", json: createBody(draft) })).data,
   change: async (id, patch) => (await praWamRequest<Visit>(hostingApi.visit(id), { method: "PATCH", json: patch })).data,
   saveOptions: async options => (await praWamRequest<HostingOptions>(hostingApi.settings, { method: "PUT", json: options })).data,
+  rooms: async slot => (await praWamRequest<RoomsAnswer>(hostingApi.rooms(slot && { date: slot.date, time: slot.time, end: slot.endTime }))).data,
   uploadPhoto: async (visitId, blob) => {
     const body = new FormData();
     body.append("file", blob, "foto.jpg");

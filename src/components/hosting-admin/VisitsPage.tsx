@@ -6,6 +6,7 @@ import { FilterChips, PageHeader, Pill, SearchField } from "@/components/console
 import { Flash, type FlashMessage } from "@/components/hr-admin/Flash";
 import { VISIT_FILTER_WORD, adminStatus, filterVisits, visitFilterCounts, type VisitFilter } from "@/lib/hosting/admin";
 import { guestCounts } from "@/lib/hosting/visit";
+import type { MealOption } from "@/lib/hosting/meals";
 import { MINISITE_WORD, sayDay, sayTimes, type Visit } from "@/lib/hosting/visit";
 import css from "./hosting-admin.module.css";
 import { VisitSheet } from "./VisitSheet";
@@ -15,7 +16,7 @@ import { VisitSheet } from "./VisitSheet";
  * guest name and filtered by upcoming, needs attention or finished. A row opens the side sheet with
  * all the detail, the guests, the GA message, the BEO and the history. Pattern Daftar.
  */
-export function VisitsPage({ visits, today, gaGroup, openId = null, initialFilter = "akan", real = false }: { visits: Visit[]; today: string; gaGroup: string; openId?: string | null; initialFilter?: VisitFilter; real?: boolean }) {
+export function VisitsPage({ visits, today, gaGroup, meals, openId = null, initialFilter = "akan", real = false }: { visits: Visit[]; today: string; gaGroup: string; /** The meal options, for the meal's name (10 Dec 2026). */ meals?: readonly MealOption[]; openId?: string | null; initialFilter?: VisitFilter; real?: boolean }) {
   const [filter, setFilter] = useState<VisitFilter>(initialFilter);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(openId);
@@ -50,6 +51,6 @@ export function VisitsPage({ visits, today, gaGroup, openId = null, initialFilte
           </tr>;
         })}</tbody>
       </table></div>}
-    {opened && <VisitSheet visit={opened} today={today} gaGroup={gaGroup} real={real} onClose={() => setOpen(null)} onSay={(text, problem) => setMessage({ tone: problem ? "error" : "success", text })} />}
+    {opened && <VisitSheet visit={opened} today={today} gaGroup={gaGroup} meals={meals} real={real} onClose={() => setOpen(null)} onSay={(text, problem) => setMessage({ tone: problem ? "error" : "success", text })} />}
   </>;
 }

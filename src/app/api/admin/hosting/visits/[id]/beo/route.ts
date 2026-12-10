@@ -3,7 +3,7 @@ import { beoDocumentOf, beoFileName } from "@/lib/hosting/beo";
 import { requireApiAdmin } from "@/lib/server/admin-session";
 import { adminViewer } from "@/lib/server/hosting/admin";
 import { wib } from "@/lib/server/hosting/map";
-import { visitForBeo } from "@/lib/server/hosting/visits";
+import { getOptions, visitForBeo } from "@/lib/server/hosting/visits";
 import { beoPdf } from "@/lib/server/beo-pdf";
 import { enforceRateLimit, handle, validate } from "@/lib/server/http";
 
@@ -15,9 +15,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   return handle(async () => {
     await requireApiAdmin();
     await enforceRateLimit(request, "hosting-beo-admin", 60);
-    const visit = await visitForBeo(await adminViewer(), validate(idSchema, (await context.params).id));
+    const [visit, { meals }] = await Promise.all([visitForBeo(await adminViewer(), validate(idSchema, (await context.params).id)), getOptions()]);
     const made = wib(new Date().toISOString());
-    const bytes = await beoPdf(beoDocumentOf(visit, `${made.slice(8, 10)}-${made.slice(5, 7)}-${made.slice(0, 4)} ${made.slice(11, 16)} WIB`));
+    const bytes = await beoPdf(beoDocumentOf(visit, `${made.slice(8, 10)}-${made.slice(5, 7)}-${made.slice(0, 4)} ${made.slice(11, 16)} WIB`, meals));
     return new Response(new Uint8Array(bytes), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${beoFileName(visit, "pdf")}"`, "Cache-Control": "no-store" },
     });

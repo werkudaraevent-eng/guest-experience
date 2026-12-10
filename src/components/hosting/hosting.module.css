@@ -268,3 +268,45 @@ button.avatar:focus-visible, .historyButton:focus-visible, .fab:focus-visible, .
 .photoTile:focus-visible { outline: 3px solid var(--hr-ring); outline-offset: 2px; }
 .photoBadge { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 12px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .photoTile img { transition: none; } .photoTile:hover img { transform: none; } }
+
+/*
+ * The room of a visit on the office floor plan (10 Dec 2026, VenuePicker): the plan or a list of the
+ * rooms HR/GA ticked, each with its state at the visit's hours, in the status colours above (free is
+ * green, booked is amber: never blue, which is only for what can be pressed). Names wrap, never cut.
+ */
+.venueBox { display: grid; gap: 12px; }
+.venueSkeleton { display: grid; gap: 8px; }
+.venueSkeleton span { display: block; height: 56px; border-radius: var(--hr-r-control); background: var(--hr-surface-soft); animation: livePulse 1.4s ease-in-out infinite; }
+.venueSkeleton span:nth-child(2) { animation-delay: .15s; }
+.venueSkeleton span:nth-child(3) { animation-delay: .3s; }
+@media (prefers-reduced-motion: reduce) { .venueSkeleton span { animation: none; } }
+.venueList { margin: 0; padding: 0; list-style: none; display: grid; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); overflow: hidden; }
+.venueList li + li { border-top: 1px solid var(--hr-line); }
+.theme .venueRow { width: 100%; min-height: 64px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; border: 0; background: transparent; color: var(--hr-text); font: inherit; text-align: left; cursor: pointer; }
+.theme .venueRow:hover { background: var(--hr-surface-soft); }
+.theme .venueRow[aria-pressed="true"] { background: var(--hr-primary-soft); box-shadow: inset 3px 0 0 var(--hr-primary); }
+.venueRow:focus-visible { outline: 2px solid var(--hr-primary); outline-offset: -2px; }
+.venueText { display: grid; gap: 2px; min-width: 0; flex: 1 1 12rem; }
+.venueText strong { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.venueText span { font-size: 13px; line-height: 1.4; color: var(--hr-muted); overflow-wrap: anywhere; }
+.venueState { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--st-hadir); background: var(--st-hadir-bg); }
+.venueState[data-tone="busy"] { color: var(--st-terkirim); background: var(--st-terkirim-bg); }
+.warnTitle { margin: 0 0 4px; font-weight: 700; }
+.warnList { margin: 0 0 6px; padding-left: 18px; overflow-wrap: anywhere; }
+.warn p { margin: 0; }
+
+/* Admin in the app (10 Dec 2026): rooms to tick, and the meal options to name, describe and order. */
+.tickList { margin: 0; padding: 0; list-style: none; display: grid; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); overflow: hidden; }
+.tickList li + li { border-top: 1px solid var(--hr-line); }
+.tickRow { min-height: 60px; padding: 10px 14px; display: flex; align-items: center; gap: 14px; color: var(--hr-text); cursor: pointer; }
+.tickRow:focus-within { outline: 2px solid var(--hr-primary); outline-offset: -2px; }
+.tickRow input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--hr-primary); }
+.mealList { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.mealItem { display: grid; gap: 10px; padding: 14px; border-radius: var(--hr-r-card); background: var(--hr-surface); border: 1px solid var(--hr-line); }
+.mealTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.mealTools .small { margin-left: auto; }
+.theme .toolButton { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 1px solid var(--hr-line-strong); border-radius: 999px; background: var(--hr-surface); color: var(--hr-text); cursor: pointer; }
+.theme .toolButton:disabled { opacity: .4; cursor: default; }
+.theme .toolButton:not(:disabled):hover { background: var(--hr-surface-soft); }
+.linkLine { color: var(--hr-primary); font-weight: 700; text-decoration: none; }
+.linkLine:hover { text-decoration: underline; }

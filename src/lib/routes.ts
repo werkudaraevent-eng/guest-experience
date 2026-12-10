@@ -1460,7 +1460,7 @@ export const hostingAdminPath = {
   settings: `${HOSTING_ADMIN}?bagian=pengaturan`,
 };
 export const hostingAdminApi = {
-  /** PUT {gaGroup, relations, venues}: the settings. */
+  /** PUT {gaGroup, relations, venues, meals, venueRooms}: the settings. */
   settings: `${HOSTING_ADMIN_API}/settings`,
   /** GET: a visit's BEO as a PDF. */
   beo: (id: string) => `${HOSTING_ADMIN_API}/visits/${enc(id)}/beo`,
@@ -1479,6 +1479,8 @@ export const hostingApi = {
   visit: (id: string) => `${HOSTING_API}/visits/${enc(id)}`,
   /** PUT: the GA group link and the short-answer lists (HR/GA). */
   settings: `${HOSTING_API}/settings`,
+  /** GET ?date=&time=&end=: the office floor plan's rooms, and the bookings that hold one during the visit's hours (10 Dec 2026). */
+  rooms: (slot?: { date: string; time: string; end: string }) => `${HOSTING_API}/rooms${slot ? query({ date: slot.date, time: slot.time, end: slot.end }) : ""}`,
   /** POST (multipart, "file"): a photo for the lobby TV of a visit; the answer is the address the TV loads it from. */
   photo: (id: string) => `${HOSTING_API}/visits/${enc(id)}/foto`,
   /** GET: the BEO of a visit as a PDF (its owner and HR/GA). */

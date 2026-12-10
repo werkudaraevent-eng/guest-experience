@@ -9,6 +9,7 @@ import { VisitsPage } from "@/components/hosting-admin/VisitsPage";
 import { isHostingAdminSection } from "@/components/hosting-admin/sections";
 import { needsAttention, type VisitFilter } from "@/lib/hosting/admin";
 import { DEFAULT_OPTIONS } from "@/lib/hosting/fields";
+import { SAMPLE_ROOMS } from "@/lib/hosting/rooms";
 import { PROTOTYPE_TODAY, sampleVisits } from "@/lib/hosting/visit";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,6 @@ export default async function DevHostingAdminPage({ searchParams }: { searchPara
     {current === "ringkasan" && <HostingOverview visits={visits} today={PROTOTYPE_TODAY} />}
     {current === "kunjungan" && <VisitsPage visits={visits} today={PROTOTYPE_TODAY} gaGroup={DEFAULT_OPTIONS.gaGroup} openId={id ?? null} initialFilter={filter} />}
     {current === "tamu" && <GuestsPage visits={visits} today={PROTOTYPE_TODAY} openKey={tamu ?? null} />}
-    {current === "pengaturan" && <HostingSettings initial={DEFAULT_OPTIONS} />}
+    {current === "pengaturan" && <HostingSettings initial={{ ...DEFAULT_OPTIONS, venueRooms: SAMPLE_ROOMS.slice(0, 3).map(room => room.id) }} rooms={SAMPLE_ROOMS} />}
   </HostingAdminNav>;
 }

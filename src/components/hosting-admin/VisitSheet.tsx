@@ -11,7 +11,8 @@ import { BEO_HINT, BEO_WORD, beoFileName, beoText } from "@/lib/hosting/beo";
 import { guestKey } from "@/lib/hosting/directory";
 import { copyText, saveBlob, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
-import { GUEST_WORD, MEAL_WORD, rsvpLine, foodAnswers, foodLine, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
+import { DEFAULT_MEALS, mealName, type MealOption } from "@/lib/hosting/meals";
+import { GUEST_WORD, rsvpLine, foodAnswers, foodLine, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
 import { TvPair } from "@/components/hosting/TvSlides";
 import { hostingAdminApi } from "@/lib/routes";
 import css from "./hosting-admin.module.css";
@@ -34,8 +35,10 @@ const Band = ({ children }: { children: string }) => <tr className={css.band}><t
  * GA, the BEO to download, and the history of what happened, newest first. A side panel on a wide
  * screen and a sheet on a phone (the Admin standard's Daftar pattern).
  */
-export function VisitSheet({ visit, today, gaGroup, onClose, onSay, real = false }: {
+export function VisitSheet({ visit, today, gaGroup, meals = DEFAULT_MEALS, onClose, onSay, real = false }: {
   visit: Visit; today: string; gaGroup: string; onClose(): void; onSay(text: string, problem?: boolean): void;
+  /** The meal options GA/HR keep, for the meal's name (10 Dec 2026). */
+  meals?: readonly MealOption[];
   /** The real Admin: the BEO is the PDF the server makes. The prototype saves a sample text. */
   real?: boolean;
 }) {
@@ -57,7 +60,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay, real = false
       return;
     }
     const name = beoFileName(visit);
-    saveTextFile(name, beoText(visit));
+    saveTextFile(name, beoText(visit, meals));
     onSay(`${BEO_WORD} diunduh (${name}). Prototipe: berupa teks contoh, aslinya PDF dari Journey.`);
   };
   const group = isGaGroup(gaGroup);
@@ -86,7 +89,7 @@ export function VisitSheet({ visit, today, gaGroup, onClose, onSay, real = false
         <Fact label="Dibuat oleh" value={visit.owner} />
         <Fact label="Perusahaan" value={dash(visit.company)} />
         <Fact label="Keperluan" value={dash(visit.purpose)} />
-        <Fact label="Makanan" value={`${MEAL_WORD[visit.meal]}${visit.mealNote ? `, ${visit.mealNote}` : ""}`} />
+        <Fact label="Makanan" value={`${mealName(visit.meal, meals)}${visit.mealNote ? `, ${visit.mealNote}` : ""}`} />
         <Fact label="Jawaban tamu soal makanan" value={foods.asked ? `${foods.answered.length} dari ${visit.guests.length} menjawab${foods.needs.length ? `, ${foods.needs.length} punya kebutuhan khusus` : ""}` : "Tamu belum ditanya (hanya undangan lengkap yang bertanya)"} />
         <Fact label="Pendamping" value={dash(visit.companions)} />
         <Fact label="Kunjungan pertama" value={visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Bukan" : ""} />
