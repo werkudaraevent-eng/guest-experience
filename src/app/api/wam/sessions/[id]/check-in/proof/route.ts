@@ -17,8 +17,8 @@ export async function POST(request: Request, { params }: Params) {
     checkOrigin(request);
     // A room signs in from one network address (11 Dec 2026: about 75 people check in at once at the office), so the network
     // gets a wide limit and each person their own small one, as Pra WAM login does.
-    await enforceRateLimit(request, "pra-wam-check-in-proof", 900);
     await enforceRateLimit(request, `pra-wam-check-in-proof:${member.id}`, 20);
+    await enforceRateLimit(request, "pra-wam-check-in-proof", 900);
     const sessionId = validate(z.uuid(), (await params).id);
     const answer = await startProofUpload(sessionId, validate(proofStartSchema, await readJson(request, 1_000)), member);
     return success(answer, answer.kind === "sudah" ? "Kehadiranmu sudah tercatat." : "Siap mengunggah.");

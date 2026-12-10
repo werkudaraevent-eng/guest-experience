@@ -26,7 +26,7 @@ export default async function TreeLightingPage() {
   return <div className={base.app}>
     {tree
       ? <TreeLightingLive initial={tree} backHref={back} />
-      : <main style={{ display: "grid", placeItems: "center", minHeight: "100dvh", padding: 24, textAlign: "center", gap: 16 }}>
+      : group || songs.length > 0 ? null : <main style={{ display: "grid", placeItems: "center", minHeight: "100dvh", padding: 24, textAlign: "center", gap: 16 }}>
         <div style={{ display: "grid", gap: 12, maxWidth: 360 }}>
           <h1 style={{ margin: 0, fontFamily: "var(--pw-display)", fontSize: 22 }}>Belum ada kelompok untukmu</h1>
           <p style={{ margin: 0, color: "var(--pw-muted)" }}>Panitia belum mengacak kelompok, atau kamu tidak ikut Christmas Tree Lighting.</p>
@@ -34,7 +34,7 @@ export default async function TreeLightingPage() {
         </div>
       </main>}
     {/* Lirik lagu (10 Dec 2026) of the Christmas Tree Lighting sessions, under the wheel. */}
-    {tree && (songs.length > 0 || group) && <div style={{ position: "relative", zIndex: 2, maxWidth: "30rem", margin: "0 auto", padding: "0 16px 40px" }}>{group && <SessionGroup view={group} />}<SessionSongs songs={songs} /></div>}
+    {(songs.length > 0 || group) && <div style={{ position: "relative", zIndex: 2, maxWidth: "30rem", margin: "0 auto", padding: tree ? "0 16px 40px" : "24px 16px 40px" }}>{group && <SessionGroup view={group} />}<SessionSongs songs={songs} /></div>}
     <Snowfall apples />
   </div>;
 }

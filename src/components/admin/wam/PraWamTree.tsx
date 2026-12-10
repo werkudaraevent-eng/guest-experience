@@ -41,6 +41,8 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState<Draft>(draftOf(initial.setup));
   const [tab, setTab] = useState<"pengaturan" | "kelompok" | "lirik" | "kelompok-sesi">(groups ? "kelompok-sesi" : "pengaturan");
+  const [groupsNow, setGroupsNow] = useState(groups);
+  const [songsNow, setSongsNow] = useState(songs);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
@@ -149,13 +151,14 @@ export function PraWamTree({ initial, crumbs = [], title = "Christmas Tree Light
     <div className={css.tabs} role="tablist" aria-label="Bagian">
       <button type="button" role="tab" aria-selected={tab === "pengaturan"} onClick={() => setTab("pengaturan")}>Pengaturan</button>
       <button type="button" role="tab" aria-selected={tab === "kelompok"} onClick={() => setTab("kelompok")}>Kelompok <span>{state.demo ? "demo" : drawn ? (state.setup.revealed ? "diumumkan" : "diacak") : "belum"}</span></button>
-      {groups && <button type="button" role="tab" aria-selected={tab === "kelompok-sesi"} onClick={() => setTab("kelompok-sesi")}>Kelompok sesi <span>{groups.announced ? "diumumkan" : `${groups.groups.length}`}</span></button>}
-      {songs && <button type="button" role="tab" aria-selected={tab === "lirik"} onClick={() => setTab("lirik")}>Lirik lagu <span>{songs.songs.length}</span></button>}
+      {groupsNow && <button type="button" role="tab" aria-selected={tab === "kelompok-sesi"} onClick={() => setTab("kelompok-sesi")}>Kelompok sesi <span>{groupsNow.announced ? "diumumkan" : `${groupsNow.groups.length}`}</span></button>}
+      {songsNow && <button type="button" role="tab" aria-selected={tab === "lirik"} onClick={() => setTab("lirik")}>Lirik lagu <span>{songsNow.songs.length}</span></button>}
     </div>
 
     {/* Lirik lagu (10 Dec 2026): its own Simpan, so it never waits for the setup above. */}
-    {tab === "kelompok-sesi" && groups && <TreeGroups initial={groups} sessions={state.sessions} people={state.staff} />}
-    {tab === "lirik" && songs && <TreeSongs initial={songs} sessions={state.sessions} />}
+    {/* Both editors stay mounted, hidden on the other tabs, so a draft or a save is never lost by switching tabs. */}
+    {groups && <div hidden={tab !== "kelompok-sesi"}><TreeGroups initial={groups} sessions={state.sessions} people={state.staff} onSaved={setGroupsNow} /></div>}
+    {songs && <div hidden={tab !== "lirik"}><TreeSongs initial={songs} sessions={state.sessions} onSaved={setSongsNow} /></div>}
 
     {tab === "pengaturan" && <fieldset className={`${css.grid} ${css.plain}`} disabled={!!state.demo}>
       <section className={css.panel} aria-labelledby="pohon-lokasi">

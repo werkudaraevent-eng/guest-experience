@@ -16,8 +16,8 @@ export async function POST(request: Request, { params }: Params) {
     checkOrigin(request);
     // A room signs in from one network address (11 Dec 2026: about 75 people check in at once at the office), so the network
     // gets a wide limit and each person their own small one, as Pra WAM login does.
-    await enforceRateLimit(request, "pra-wam-face-start", 900);
     await enforceRateLimit(request, `pra-wam-face-start:${member.id}`, 30);
+    await enforceRateLimit(request, "pra-wam-face-start", 900);
     const answer = await startFaceCheckIn(validate(z.uuid(), (await params).id), member);
     return success(answer, answer.kind === "sudah" ? "Kehadiranmu sudah tercatat." : answer.kind === "tanpa-wajah" ? answer.message : "Kamera siap.");
   });

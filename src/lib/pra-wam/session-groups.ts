@@ -30,11 +30,11 @@ export const sessionGroupsSchema = z.object({
   album: z.string().trim().refine(value => value === "" || ALBUM_SLUG.test(value), "Alamat album: huruf kecil, angka, dan tanda minus, mis. ctl.").default(""),
   groups: z.array(sessionGroupSchema).max(SESSION_GROUPS_MOST, `Paling banyak ${SESSION_GROUPS_MOST} kelompok.`),
 }).superRefine((value, context) => {
-  const seen = new Map<string, string>();
+  const seen = new Map<string, { id: string; name: string }>();
   for (const group of value.groups) for (const id of group.memberIds) {
     const other = seen.get(id);
-    if (other && other !== group.name) { context.addIssue({ code: "custom", message: `Ada orang yang masuk dua kelompok (${other} dan ${group.name}).` }); return; }
-    seen.set(id, group.name);
+    if (other && other.id !== group.id) { context.addIssue({ code: "custom", message: `Ada orang yang masuk dua kelompok (${other.name} dan ${group.name}).` }); return; }
+    seen.set(id, { id: group.id, name: group.name });
   }
 });
 
@@ -58,16 +58,18 @@ export function groupId(taken: readonly string[]): string {
   for (let n = taken.length + 1; ; n += 1) { const id = `kelompok-${n}`; if (!taken.includes(id)) return id; }
 }
 
-/** Names pasted one per line (or from Excel: tabs and commas), matched to people by their full name, ignoring case and spaces. */
+/** Names pasted one per line (from Excel: the cell of each row that is someone's name), matched by full name, ignoring case, accents and numbering. */
 export function matchNames(pasted: string, people: readonly { id: string; name: string }[]): { ids: string[]; missing: string[] } {
   const key = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const byName = new Map<string, string[]>();
   for (const person of people) { const k = key(person.name); const ids = byName.get(k) ?? []; if (!ids.includes(person.id)) byName.set(k, [...ids, person.id]); }
   const ids: string[] = [], missing: string[] = [];
-  for (const line of pasted.split(/[\n\t]+/).map(part => part.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean)) {
-    const found = byName.get(key(line));
-    if (found?.length === 1) { if (!ids.includes(found[0])) ids.push(found[0]); }
-    else missing.push(line);
+  for (const row of pasted.split(/\r?\n/)) {
+    const cells = row.split("\t").map(part => part.replace(/^\s*\d+[.)]?\s*/, "").trim()).filter(Boolean);
+    if (!cells.length) continue;
+    const found = cells.map(cell => byName.get(key(cell))).find(match => match?.length === 1);
+    if (found) { if (!ids.includes(found[0])) ids.push(found[0]); }
+    else missing.push(cells.join(" "));
   }
   return { ids, missing };
 }

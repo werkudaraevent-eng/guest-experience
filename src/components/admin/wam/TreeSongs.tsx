@@ -19,7 +19,7 @@ const cleaned = (value: SessionSongs): SessionSongs => ({ sessionIds: value.sess
  * Admin Pra WAM → Christmas Tree Lighting → Lirik lagu (10 Dec 2026): the songs participants read in the chosen sessions'
  * detail, to sing along from their phone. Title, singer (optional) and the lyrics pasted as text; a blank line between stanzas.
  */
-export function TreeSongs({ initial, sessions }: { initial: SessionSongs; sessions: readonly Choice[] }) {
+export function TreeSongs({ initial, sessions, onSaved }: { initial: SessionSongs; sessions: readonly Choice[]; onSaved?: (value: SessionSongs) => void }) {
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [query, setQuery] = useState("");
@@ -41,7 +41,7 @@ export function TreeSongs({ initial, sessions }: { initial: SessionSongs; sessio
     setBusy(true); setMessage(null);
     try {
       const result = await adminRequest<SessionSongs>(praWamSongsApi, { method: "PUT", body: JSON.stringify(cleaned(draft)) });
-      if (result.data) { setSaved(result.data); setDraft(result.data); }
+      if (result.data) { setSaved(result.data); setDraft(result.data); onSaved?.(result.data); }
       setMessage({ tone: "success", text: result.message });
     } catch (error) { setMessage({ tone: "error", text: errorMessage(error) }); }
     finally { setBusy(false); }

@@ -86,7 +86,7 @@ export function BodSummary({ data, insights, greeting, date, survey = null, zone
     </header>
 
     {view === "ringkasan" && season}
-    {view === "ringkasan" && fill && <div className={styles.fill}>{fill}</div>}
+    {view === "ringkasan" && fill && <div className={styles.fillCard}>{fill}</div>}
     {view === "ringkasan" && <div className={styles.top}>
       {/* Jejak karbon (24 Nov 2026) right under the session card, then the questionnaire, in its column. */}
       {carbon || survey

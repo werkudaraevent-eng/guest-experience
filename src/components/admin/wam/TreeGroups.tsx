@@ -23,7 +23,7 @@ const same = (a: SessionGroups, b: SessionGroups) => JSON.stringify(a) === JSON.
  * a jobdesk, an optional dresscode of its own and its people (searched, or pasted as a list of names from Excel). One
  * dresscode for everyone, the Wishing Corner album and the sessions; Umumkan shows every participant their group.
  */
-export function TreeGroups({ initial, sessions, people }: { initial: SessionGroups; sessions: readonly Choice[]; people: readonly Person[] }) {
+export function TreeGroups({ initial, sessions, people, onSaved }: { initial: SessionGroups; sessions: readonly Choice[]; people: readonly Person[]; onSaved?: (value: SessionGroups) => void }) {
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [query, setQuery] = useState("");
@@ -53,7 +53,7 @@ export function TreeGroups({ initial, sessions, people }: { initial: SessionGrou
     setBusy(true); setMessage(null);
     try {
       const result = await adminRequest<SessionGroups>(praWamGroupsApi, { method: "PUT", body: JSON.stringify({ ...draft, announced }) });
-      if (result.data) { setSaved(result.data); setDraft(result.data); }
+      if (result.data) { setSaved(result.data); setDraft(result.data); onSaved?.(result.data); }
       setMessage({ tone: "success", text: result.message });
     } catch (error) { setMessage({ tone: "error", text: errorMessage(error) }); }
     finally { setBusy(false); }
