@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request, { params }: { params: Promise<{ token: string; photoId: string }> }) {
   return handle(async () => {
     checkOrigin(request);
-    await enforceRateLimit(request, "gallery-link-complete", 900);
+    await enforceRateLimit(request, "gallery-link-complete", 3000);
     const { token, photoId } = await params;
     const id = validate(z.uuid(), photoId);
     const photo = await isAlbum(token) ? await finishAlbumUpload(token, id)
