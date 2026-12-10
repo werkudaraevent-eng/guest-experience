@@ -9,3 +9,8 @@
 .label { display: grid; gap: 6px; color: var(--cs-text); font-size: 14px; font-weight: 600; }
 .optional { color: var(--cs-muted); font-size: 12px; font-weight: 500; }
 .lyrics { min-height: 14rem; font-size: 15px; line-height: 1.55; resize: vertical; }
+/* Kelompok sesi: the members of a group as removable chips. */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-weight: 500; }
+.chips li { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--cs-fill); font-size: 13px; }
+.chips button { display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--cs-muted); cursor: pointer; }
+.chips button:hover { color: var(--cs-text); background: var(--cs-surface); }

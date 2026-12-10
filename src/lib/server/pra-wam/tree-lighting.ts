@@ -109,6 +109,8 @@ export type TreePerson = DrawPerson & { name: string; photo: string | null; figu
 const people = (): Promise<TreePerson[]> => remember("people", PEOPLE_MEMORY_MS, peopleNow);
 /** For the panitia (who may take part, the draw): the list as it is stored right now. */
 const freshPeople = (): Promise<TreePerson[]> => { forgetTree(); return people(); };
+/** Every active employee by id, for the groups of Kelompok sesi (10 Dec 2026). */
+export const peopleById = async (): Promise<Map<string, TreePerson>> => new Map((await people()).map(person => [person.id, person]));
 async function peopleNow(): Promise<TreePerson[]> {
   const client = createPrivilegedClient();
   const [employees, accounts, figures] = await Promise.all([

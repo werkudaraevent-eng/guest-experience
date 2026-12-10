@@ -519,6 +519,8 @@ export const praWamTreeApi = "/api/admin/wam/treelight";
 export const praWamTreeTvApi = `${praWamTreeApi}/tv`;
 /** GET, PUT {sessionIds, songs}: the songs participants read in those sessions' detail (10 Dec 2026). */
 export const praWamSongsApi = `${praWamTreeApi}/lirik`;
+/** GET, PUT {sessionIds, announced, dresscode, album, groups}: Kelompok sesi (10 Dec 2026). */
+export const praWamGroupsApi = `${praWamTreeApi}/kelompok`;
 export const praWamTreeTvPhoto = (employeeId: string) => `${praWamTreeTvApi}/foto/${employeeId}`;
 export const praWamTreeTvPath = `${wamAdminPath.tree}/tv`;
 

@@ -1,4 +1,5 @@
 import type { SessionSong } from "./session-songs";
+import type { MyGroup } from "./session-groups";
 import type { MinutesView } from "./minutes";
 import { CHECK_IN_MARGIN_MINUTES, checkInWindow, ownMethodLabels, windowState, type AttendanceMethod } from "./attendance";
 import { dayLabel, wibDate, type Person, type Room } from "./appraisal";
@@ -143,5 +144,7 @@ export type SessionView =
     minutes?: MinutesView | null;
     /** Lirik lagu (10 Dec 2026): the songs the panitia put on this session, to sing along from the phone. */
     songs?: SessionSong[];
+    /** Kelompok sesi (10 Dec 2026): the participant's group, dresscode and Wishing Corner, when the session is chosen. */
+    group?: MyGroup | null;
   }
   | { kind: "menunggu"; session: Pick<Session, "id" | "title" | "status" | "planFrom" | "planTo" | "startsAt" | "endsAt"> };

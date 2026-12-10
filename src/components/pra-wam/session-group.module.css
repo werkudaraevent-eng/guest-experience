@@ -1,0 +1,15 @@
+/* Kelompokmu on Detail sesi and the Christmas Tree Lighting page (10 Dec 2026). */
+.card { display: grid; gap: 14px; margin-top: 16px; padding: 20px; border-radius: var(--pw-r-card, 16px); background: var(--pw-surface) var(--pw-grad-surface, none); box-shadow: var(--pw-shadow-card, none); color: var(--pw-text); }
+.kicker { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--pw-muted); font-size: 13px; font-weight: 700; }
+.name { margin: -6px 0 0; font-family: var(--pw-display, inherit); font-size: 24px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.note { margin: -4px 0 0; color: var(--pw-muted); font-size: 15px; line-height: 1.5; }
+.block { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--pw-line); }
+.label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--pw-muted); font-family: var(--pw-body); font-size: 13px; font-weight: 700; }
+.count { margin-left: auto; font-weight: 500; }
+.text { margin: 0; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.members { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.members li { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15px; overflow-wrap: anywhere; }
+.members small { color: var(--pw-muted); font-size: 13px; }
+.me { font-weight: 700; }
+.wish { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; text-decoration: none; }
+.wish:focus-visible { outline: 2px solid var(--pw-primary); outline-offset: 3px; }
