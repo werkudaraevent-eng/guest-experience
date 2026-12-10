@@ -49,6 +49,15 @@ describe("BodSummary", () => {
     expect(screen.queryByText("Perlu perhatian")).toBeNull();
   });
 
+  it("puts the BoD's own questionnaire on top of Ringkasan only when given (10 Des 2026)", () => {
+    const { unmount } = render(<BodSummary data={summary} insights={insights} greeting="Hai" date="Hari ini" fill={<a href="#isi">Kuesioner personal</a>} />);
+    const link = screen.getByRole("link", { name: "Kuesioner personal" });
+    expect(link.compareDocumentPosition(screen.getByText("Perlu perhatian")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    render(<BodSummary view="analitik" data={summary} insights={insights} greeting="Hai" date="Hari ini" fill={<a href="#isi">Kuesioner personal</a>} />);
+    expect(screen.queryByRole("link", { name: "Kuesioner personal" })).toBeNull();
+  });
+
   it("has no MCP link: Akses MCP is not in the peserta app", () => {
     render(<BodSummary data={summary} insights={insights} greeting="Hai" date="Hari ini" />);
     expect(screen.queryByText(/Tanya data/)).toBeNull();
