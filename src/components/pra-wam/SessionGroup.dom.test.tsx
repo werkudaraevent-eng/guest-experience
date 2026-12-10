@@ -17,11 +17,17 @@ describe("Kelompokmu on Detail sesi", () => {
     expect(screen.getByText("Menghias pohon")).toBeTruthy();
     expect(screen.getByText("Hijau")).toBeTruthy();
     expect(screen.queryByText("Merah")).toBeNull();
-    expect(screen.getByText("(kamu)")).toBeTruthy();
+    expect(screen.getByText("kamu")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Kirim harapan/ })).toBeNull();
   });
   it("tells someone left out after Umumkan to ask the panitia", () => {
     render(<SessionGroup view={{ announced: true, dresscode: "", album: "ctl", group: null }} />);
     expect(screen.getByRole("heading", { name: "Kamu belum masuk kelompok" })).toBeTruthy();
+  });
+  it("sets a jobdesk out as roles with their duties", () => {
+    render(<SessionGroup view={{ announced: true, dresscode: "", album: "", group: { name: "Kelompok 1", jobdesk: "Bagi peran: 3 orang.\n\nGuest Relation:\n• Menyambut tamu.\n• Mendampingi tamu.", dresscode: "", members: [] } }} />);
+    expect(screen.getByText("Bagi peran: 3 orang.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 4, name: "Guest Relation" })).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map(item => item.textContent)).toEqual(["Menyambut tamu.", "Mendampingi tamu."]);
   });
 });

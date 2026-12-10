@@ -16,6 +16,8 @@ import { SessionSongs } from "./SessionSongs";
 import { SessionGroup } from "./SessionGroup";
 import styles from "./pra-wam.module.css";
 import rows from "./peserta.module.css";
+import groupCss from "./session-group.module.css";
+import { wishFonts } from "@/components/wishing/font";
 import { withoutHonorific } from "@/lib/pra-wam/call-name";
 
 const initials = (name: string) => withoutHonorific(name).split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]?.toUpperCase()).join("");
@@ -55,10 +57,12 @@ function rights({ view: { session, attendance, requests, viewer, storage }, now 
  * its foot.
  */
 export function SessionDetail(props: Props) {
-  return <>
+  const body = <>
     <SessionDetailBody {...props} showTitle />
     {sessionDetailActions(props)}
   </>;
+  // Kelompok sesi (Christmas Tree Lighting × CSR): the action bar wears the wine and gold too.
+  return props.view.group ? <div className={`${wishFonts} ${groupCss.theme}`}>{body}</div> : body;
 }
 
 /**
@@ -70,7 +74,8 @@ export function SessionDetailBody(props: Props & { showTitle?: boolean }) {
   const { view: { session, documents, storage, requests, rooms, viewer, attendance, minutes, songs, group }, now, showTitle, zone = "WIB" } = props;
   const { live, timed, status, canAsk, canUpload, byButton, upload, face } = rights(props);
   const people = session.participants ?? [];
-  return <div className={rows.detail}>
+  // A session with Kelompok sesi (Christmas Tree Lighting × CSR) wears the evening's wine and gold throughout.
+  return <div className={group ? `${rows.detail} ${wishFonts} ${groupCss.theme}` : rows.detail}>
     <div className={rows.detailHead}>
       {showTitle && <h1 className={rows.detailTitle}>{session.title}</h1>}
       <div className={styles.pills}>

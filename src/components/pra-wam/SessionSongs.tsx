@@ -1,5 +1,7 @@
 import { ChevronDown, Music } from "lucide-react";
 import { stanzasOf, type SessionSong } from "@/lib/pra-wam/session-songs";
+import { wishFonts } from "@/components/wishing/font";
+import { Sparkle } from "@/components/wishing/Ornament";
 import css from "./session-songs.module.css";
 
 /**
@@ -8,8 +10,8 @@ import css from "./session-songs.module.css";
  */
 export function SessionSongs({ songs, heading = "Lirik lagu" }: { songs: readonly SessionSong[]; heading?: string }) {
   if (!songs.length) return null;
-  return <section className={css.songs} aria-labelledby="lirik-lagu">
-    <h2 id="lirik-lagu" className={css.heading}><Music size={18} aria-hidden /> {heading}</h2>
+  return <section className={`${wishFonts} ${css.songs}`} aria-labelledby="lirik-lagu">
+    <h2 id="lirik-lagu" className={css.heading}><Music size={16} aria-hidden /> {heading} <Sparkle className={css.spark} /></h2>
     <ol className={css.list}>
       {songs.map((song, index) => <li key={song.id}>
         <details className={css.song} open={songs.length === 1 || undefined}>

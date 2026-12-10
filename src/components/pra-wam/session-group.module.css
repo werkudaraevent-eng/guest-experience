@@ -1,15 +1,87 @@
-/* Kelompokmu on Detail sesi and the Christmas Tree Lighting page (10 Dec 2026). */
-.card { display: grid; gap: 14px; margin-top: 16px; padding: 20px; border-radius: var(--pw-r-card, 16px); background: var(--pw-surface) var(--pw-grad-surface, none); box-shadow: var(--pw-shadow-card, none); color: var(--pw-text); }
-.kicker { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--pw-muted); font-size: 13px; font-weight: 700; }
-.name { margin: -6px 0 0; font-family: var(--pw-display, inherit); font-size: 24px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.note { margin: -4px 0 0; color: var(--pw-muted); font-size: 15px; line-height: 1.5; }
-.block { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--pw-line); }
-.label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--pw-muted); font-family: var(--pw-body); font-size: 13px; font-weight: 700; }
-.count { margin-left: auto; font-weight: 500; }
+/*
+ * Kelompokmu on Detail sesi and the Christmas Tree Lighting page (10 Dec 2026), in the key visual of the evening
+ * ("A Thousand Wishes — One Christmas, One Light"), the same as Wishing Corner: deep wine, gold light, spaced capitals,
+ * a script line. Text keeps 4.5:1 or more on the wine; the button is 48px high.
+ */
+.card {
+  --wine-deep: #1f0508; --wine: #3a0910; --wine-hi: #7a1622;
+  --gold: #d9a95b; --gold-hi: #f3d79c; --cream: #f8ead2; --cream-dim: #dcc2a2;
+  --line: rgba(217, 169, 91, .32);
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; gap: 16px; margin-top: 16px; padding: 22px 20px 20px;
+  border: 1px solid rgba(217, 169, 91, .55); border-radius: 20px;
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgba(122, 22, 34, .9), transparent 70%),
+    radial-gradient(70% 50% at 0% 100%, rgba(217, 169, 91, .14), transparent 70%),
+    linear-gradient(180deg, var(--wine) 0%, var(--wine-deep) 100%);
+  box-shadow: 0 0 0 4px rgba(31, 5, 8, .6), 0 18px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(243, 215, 156, .18);
+  color: var(--cream);
+  font-family: var(--wish-body), system-ui, sans-serif;
+}
+.card > :not(.spark) { position: relative; z-index: 1; }
+.spark { position: absolute; z-index: 0; color: var(--gold-hi); filter: drop-shadow(0 0 6px rgba(243, 215, 156, .7)); animation: twinkle 4.5s ease-in-out infinite; pointer-events: none; }
+.sparkA { width: 14px; height: 14px; top: 18px; right: 86px; }
+.sparkB { width: 9px; height: 9px; bottom: 74px; right: 22px; animation-delay: 1.8s; }
+@keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+
+.head { display: flex; align-items: flex-start; gap: 14px; }
+.headText { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.kicker { margin: 0; color: var(--gold); font-family: var(--wish-caps), serif; font-size: 12px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; }
+.name { margin: 0; color: var(--gold-hi); font-family: var(--wish-caps), serif; font-size: 26px; font-weight: 700; letter-spacing: .04em; line-height: 1.2; overflow-wrap: anywhere; text-shadow: 0 0 18px rgba(243, 215, 156, .25); }
+.script { margin: 2px 0 0; color: var(--cream-dim); font-family: var(--wish-script), cursive; font-size: 22px; line-height: 1.1; }
+.mark { width: 46px; height: auto; margin-top: 2px; }
+.note { margin: 0; color: var(--cream-dim); font-size: 15px; line-height: 1.55; }
+
+.block { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--gold); font-family: var(--wish-caps), serif; font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.count { margin-left: auto; color: var(--cream-dim); font-family: var(--wish-body), sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .text { margin: 0; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+
+.jobdesk { display: grid; gap: 12px; }
+.role { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(31, 5, 8, .45); border: 1px solid rgba(217, 169, 91, .2); }
+.roleName { margin: 0; color: var(--gold-hi); font-size: 15px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.duties { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.duties li { position: relative; padding-left: 18px; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.duties li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; transform: rotate(45deg); background: var(--gold); border-radius: 1px; }
+
 .members { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.members li { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15px; overflow-wrap: anywhere; }
-.members small { color: var(--pw-muted); font-size: 13px; }
-.me { font-weight: 700; }
-.wish { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; text-decoration: none; }
-.wish:focus-visible { outline: 2px solid var(--pw-primary); outline-offset: 3px; }
+.members li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 10px 4px 4px; border-radius: 999px; font-size: 15px; }
+.face { display: inline-grid; flex: none; padding: 2px; border-radius: 999px; background: linear-gradient(160deg, var(--gold-hi), var(--gold) 60%, #a87632); }
+.face > :first-child { background-color: var(--wine-deep); color: var(--gold-hi); }
+.person { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.me { background: rgba(217, 169, 91, .14); font-weight: 700; }
+.you { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--gold); color: var(--wine-deep); font-size: 12px; font-weight: 700; }
+
+.card .wish { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 4px; padding: 0 20px; border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold) 70%); color: var(--wine-deep); font-size: 16px; font-weight: 700; text-decoration: none; box-shadow: 0 6px 20px rgba(217, 169, 91, .3); transition: transform .15s ease, box-shadow .15s ease; }
+.card .wish:hover { transform: translateY(-1px); box-shadow: 0 8px 26px rgba(217, 169, 91, .42); }
+.card .wish:active { transform: translateY(1px); }
+.card .wish:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .spark { animation: none; } .card .wish { transition: none; } }
+
+/*
+ * The whole Detail sesi of a session with Kelompok sesi in the same key visual (10 Dec 2026): the app's own tokens are set to
+ * wine and gold inside it, so Rincian, Materi and the rest match Kelompokmu and Lirik lagu.
+ */
+.theme {
+  --pw-surface: #3a0910;
+  /* One layer only: the app writes it after the surface colour in one background. */
+  --pw-grad-surface: linear-gradient(165deg, #5e1019 0%, #3a0910 45%, #1f0508 100%);
+  --pw-shadow-card: 0 0 0 1px rgba(217, 169, 91, .45), 0 14px 32px rgba(0, 0, 0, .3);
+  --pw-text: #f8ead2; --pw-muted: #dcc2a2; --pw-line: rgba(217, 169, 91, .32);
+  --pw-primary: #f3d79c; --pw-primary-soft: rgba(217, 169, 91, .16);
+  --pw-display: var(--wish-caps), serif;
+  --pw-app: #1f0508; --pw-brass-soft: rgba(217, 169, 91, .16); --pw-on-brass-soft: #f3d79c;
+}
+/*
+ * The page behind it too (10 Dec 2026): a wine night with a warm glow and falling strands of light, as on the key visual,
+ * over the whole screen (fixed, so it stays while scrolling) and under the content.
+ */
+.theme { position: relative; z-index: 1; }
+.theme::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 53px, rgba(243, 215, 156, .06) 53px 54px, transparent 54px 131px, rgba(243, 215, 156, .04) 131px 132px) top / 100% 55% no-repeat,
+    radial-gradient(80% 45% at 50% 0%, rgba(122, 22, 34, .95), transparent 70%),
+    radial-gradient(70% 40% at 50% 105%, rgba(217, 169, 91, .22), transparent 70%),
+    linear-gradient(180deg, #3a0910 0%, #1f0508 100%);
+}
