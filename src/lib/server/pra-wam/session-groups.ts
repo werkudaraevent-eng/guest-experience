@@ -29,6 +29,6 @@ export async function myGroupFor(sessionIds: readonly string[], employeeId: stri
   const mine = stored.announced ? stored.groups.find(group => group.memberIds.includes(employeeId)) : undefined;
   if (!mine) return { ...base, group: null };
   const people = await peopleById().catch(() => new Map());
-  const members = mine.memberIds.flatMap(id => { const person = people.get(id); return person ? [{ name: person.name as string, photo: (person.photo ?? null) as string | null, me: id === employeeId }] : []; });
+  const members = mine.memberIds.flatMap(id => { const person = people.get(id); return person ? [{ name: (person.fullName || person.name) as string, photo: (person.photo ?? null) as string | null, me: id === employeeId }] : []; });
   return { ...base, group: { name: mine.name, jobdesk: mine.jobdesk, dresscode: mine.dresscode, members } };
 }

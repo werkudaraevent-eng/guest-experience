@@ -12,7 +12,9 @@ import css from "./tree-admin.module.css";
 import own from "./tree-songs.module.css";
 
 type Choice = { id: string; title: string; startsAt: string | null; status: string };
-type Person = { id: string; name: string; unit: string };
+type Person = { id: string; name: string; unit: string; fullName?: string };
+/** The full name from Data karyawan, with the call name after it when it differs. */
+const label = (person: Person) => person.fullName && person.fullName !== person.name ? `${person.fullName} (${person.name})` : person.name;
 const when = (iso: string | null) => iso ? new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso)) : "Belum ada jam";
 const same = (a: SessionGroups, b: SessionGroups) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -121,10 +123,10 @@ function GroupEditor({ group, index, busy, people, byId, groupOf, groups, onChan
   const nameOfGroup = (id: string | undefined) => groups.find(item => item.id === id)?.name || "kelompok lain";
   const hits = useMemo(() => {
     const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return words.length ? people.filter(person => !group.memberIds.includes(person.id) && words.every(word => `${person.name} ${person.unit}`.toLowerCase().includes(word))).slice(0, 6) : [];
+    return words.length ? people.filter(person => !group.memberIds.includes(person.id) && words.every(word => `${person.fullName ?? ""} ${person.name} ${person.unit}`.toLowerCase().includes(word))).slice(0, 6) : [];
   }, [search, people, group.memberIds]);
   function addPasted() {
-    const { ids, missing } = matchNames(paste ?? "", people);
+    const { ids, missing } = matchNames(paste ?? "", people.flatMap(person => [{ id: person.id, name: person.fullName ?? person.name }, { id: person.id, name: person.name }]));
     const moved = ids.filter(id => groupOf.has(id) && groupOf.get(id) !== group.id).length;
     onAdd(ids); setPaste(null);
     const notes = [`${ids.length} orang ditambahkan.`];
@@ -145,14 +147,14 @@ function GroupEditor({ group, index, busy, people, byId, groupOf, groups, onChan
       <textarea className="input" rows={4} maxLength={1000} value={group.jobdesk} placeholder="Satu tugas per baris" disabled={busy} onChange={event => onChange({ jobdesk: event.target.value })} /></label>
     <div className={own.label}><span>Anggota <span className={own.optional}>{group.memberIds.length} orang</span></span>
       {group.memberIds.length > 0 && <ul className={own.chips}>{group.memberIds.map(id => <li key={id}>
-        <span>{byId.get(id)?.name ?? "Orang tidak ditemukan"}</span>
+        <span>{byId.get(id) ? label(byId.get(id) as Person) : "Orang tidak ditemukan"}</span>
         <button type="button" disabled={busy} aria-label={`Keluarkan ${byId.get(id)?.name ?? "orang ini"}`} onClick={() => onChange({ memberIds: group.memberIds.filter(item => item !== id) })}><X size={14} aria-hidden /></button>
       </li>)}</ul>}
       <label className={css.search}><span className="sr-only">Cari orang untuk {group.name}</span><Search aria-hidden />
         <input className="input" type="search" value={search} placeholder="Cari nama atau unit" disabled={busy} onChange={event => setSearch(event.target.value)} /></label>
       {hits.length > 0 && <ul className={css.list}>{hits.map(person => <li key={person.id}>
         <button type="button" className={css.pick} disabled={busy} onClick={() => { onAdd([person.id]); setSearch(""); }}>
-          <span><strong>{person.name}</strong><small>{[person.unit, groupOf.has(person.id) ? `sekarang di ${nameOfGroup(groupOf.get(person.id))}` : ""].filter(Boolean).join(" · ") || "Belum di kelompok"}</small></span><em>{groupOf.has(person.id) ? "Pindahkan" : "Tambah"}</em>
+          <span><strong>{label(person)}</strong><small>{[person.unit, groupOf.has(person.id) ? `sekarang di ${nameOfGroup(groupOf.get(person.id))}` : ""].filter(Boolean).join(" · ") || "Belum di kelompok"}</small></span><em>{groupOf.has(person.id) ? "Pindahkan" : "Tambah"}</em>
         </button></li>)}</ul>}
       {paste === null
         ? <button type="button" className={css.add} disabled={busy} onClick={() => setPaste("")}><Plus aria-hidden />Tempel daftar nama</button>

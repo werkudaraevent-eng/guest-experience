@@ -103,7 +103,7 @@ const demoRunning = () => new ServiceError(409, "Demo sedang berjalan. Tekan Kem
 
 /* ---- People: who can take part, their gender, name and picture ---- */
 
-export type TreePerson = DrawPerson & { name: string; photo: string | null; figure: string | null };
+export type TreePerson = DrawPerson & { name: string; fullName: string; photo: string | null; figure: string | null };
 
 /** Every active employee with what the draw needs, their call name, photo and kartu tokoh figure. */
 const people = (): Promise<TreePerson[]> => remember("people", PEOPLE_MEMORY_MS, peopleNow);
@@ -122,7 +122,7 @@ async function peopleNow(): Promise<TreePerson[]> {
   const photos = new Map(((accounts.data ?? []) as { employee_id: string; photo_key: string | null; photo_updated_at: string | null }[])
     .map(row => [row.employee_id, photoPath({ id: row.employee_id, photoKey: row.photo_key, photoUpdatedAt: row.photo_updated_at })]));
   return ((employees.data ?? []) as { id: string; full_name: string; nickname: string | null; gender: string; category: string; business_unit: string | null }[]).map(row => ({
-    id: row.id, name: callName({ fullName: row.full_name, nickname: row.nickname }),
+    id: row.id, name: callName({ fullName: row.full_name, nickname: row.nickname }), fullName: row.full_name.trim(),
     gender: (row.gender === "L" || row.gender === "P" ? row.gender : "") as Gender,
     category: row.category, units: row.business_unit ? [row.business_unit] : [],
     photo: photos.get(row.id) ?? null, figure: figures.get(row.id) ?? null,
@@ -160,7 +160,7 @@ export type TreeAdminState = {
   /** Kantor Bali: who is drawn over the Bali spots only (Takshaka, plus anyone added by name). */
   bali: { total: number; names: string[]; spots: number };
   /** Every active employee, to add someone to Kantor Bali by name. */
-  staff: { id: string; name: string; unit: string }[];
+  staff: { id: string; name: string; unit: string; fullName?: string }[];
   /** People in the draw whose spot was removed afterwards: draw again. */
   stale: boolean;
   /** Business units and categories seen in Data karyawan, to pick from. */
@@ -187,7 +187,7 @@ export async function treeAdminState(): Promise<TreeAdminState> {
     setup, migrated, drawnAt: draw?.drawnAt ?? null,
     pool: { total: pool.length, men: pool.filter(person => person.gender === "L").length, women: pool.filter(person => person.gender === "P").length, unknown: pool.filter(person => person.gender === "").length, excluded: everyone.length - pool.length - pools.bali.length },
     bali: { total: pools.bali.length, names: pools.bali.map(person => person.name).sort((a, b) => a.localeCompare(b, "id")), spots: setup.spots.filter(spot => siteOf(spot) === "bali").length },
-    staff: everyone.map(person => ({ id: person.id, name: person.name, unit: person.units?.[0] ?? "" })).sort((a, b) => a.name.localeCompare(b.name, "id")),
+    staff: everyone.map(person => ({ id: person.id, name: person.name, unit: person.units?.[0] ?? "", fullName: person.fullName })).sort((a, b) => a.name.localeCompare(b.name, "id")),
     stats, stale: !!draw && Object.values(draw.spotOf).some(id => !spotIds.has(id)),
     units: [...new Set(everyone.flatMap(person => person.units ?? []))].sort(),
     categories: [...new Set(everyone.map(person => person.category ?? "").filter(Boolean))].sort(),

@@ -62,7 +62,7 @@ export function groupId(taken: readonly string[]): string {
 export function matchNames(pasted: string, people: readonly { id: string; name: string }[]): { ids: string[]; missing: string[] } {
   const key = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const byName = new Map<string, string[]>();
-  for (const person of people) { const k = key(person.name); byName.set(k, [...(byName.get(k) ?? []), person.id]); }
+  for (const person of people) { const k = key(person.name); const ids = byName.get(k) ?? []; if (!ids.includes(person.id)) byName.set(k, [...ids, person.id]); }
   const ids: string[] = [], missing: string[] = [];
   for (const line of pasted.split(/[\n\t]+/).map(part => part.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean)) {
     const found = byName.get(key(line));
