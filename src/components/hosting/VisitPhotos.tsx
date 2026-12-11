@@ -45,6 +45,8 @@ export function VisitPhotos({ visit, api = prototypeApi, onSay }: { visit: Visit
   const load = useCallback(async () => {
     try { setData(await api.load(visit.id)); setFailed(""); } catch (error) { setFailed(errorOf(error)); }
   }, [api, visit.id]);
+  // Loads the visit's photos when it opens or changes; the load sets state after the await, not during the effect.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
 
   const run = async (work: () => Promise<void>, done?: string) => {
