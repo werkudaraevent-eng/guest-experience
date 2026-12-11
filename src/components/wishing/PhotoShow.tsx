@@ -68,11 +68,11 @@ export function PhotoShow({ photos, sign, wishesAt, heading, qr, photoUpload = n
         </div>
         : null)}
     </div>
-    {gallery ? <aside className={css.showCard}>
+    {gallery ? <aside className={css.showCard} data-gallery>
       <span className={css.qrFrame}><span className={css.qrCode} dangerouslySetInnerHTML={{ __html: qr }} /></span>
       <span className={css.showCardText}>
         <span className={css.brand}>Foto acara</span>
-        <span className={css.showCardWhen}>Unggah fotomu</span>
+        <span className={css.showCardWhen}>Upload di sini</span>
         <span className={css.showCardHint}>Langsung tampil di layar</span>
       </span>
     </aside> : <aside className={css.showCard}>

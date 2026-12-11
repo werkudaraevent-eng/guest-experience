@@ -336,7 +336,10 @@
 @keyframes cloudIn { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .cloud, .cloudWord { animation: none; } }
 
-/* An upright screen (11 Dec 2026): the corner card with the QR sits at the top, clear of the photo's signature at the bottom. */
+/* The photo gallery on an upright screen (11 Dec 2026): its QR card small in the top right corner, clear of the signature. */
 @media (orientation: portrait) {
-  .showCard { top: 2.4vmin; bottom: auto; right: 50%; transform: translateX(50%); }
+  .showCard[data-gallery] { top: 2.4vmin; bottom: auto; gap: 1.2vmin; padding: 1vmin 1.4vmin 1vmin 1vmin; }
+  .showCard[data-gallery] .qrCode { width: 7vmin; height: 7vmin; }
+  .showCard[data-gallery] .showCardWhen { font-size: 2vmin; }
+  .showCard[data-gallery] .showCardHint { font-size: 1.4vmin; }
 }

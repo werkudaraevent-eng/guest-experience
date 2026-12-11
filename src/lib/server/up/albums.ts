@@ -381,7 +381,7 @@ export async function tvAlbumPhotos(since: string, most: number): Promise<{ id: 
     return (data as unknown as { id: string; tv_at: string; up_albums: Named | Named[] | null }[]).map(row => {
       const album = Array.isArray(row.up_albums) ? row.up_albums[0] : row.up_albums;
       // An open album's photo carries a small QR to send one more (11 Dec 2026); not an album behind a PIN or closed.
-      const upload = album && album.active && !album.pin_hash ? { path: upAlbumPath(album.slug), label: album.mode === "photo" ? "Unggah fotomu" : "Kirim harapan & foto" } : null;
+      const upload = album && album.active && !album.pin_hash ? { path: upAlbumPath(album.slug), label: album.mode === "photo" ? "Upload di sini" : "Kirim harapan & foto" } : null;
       return { id: row.id, caption: album?.title ?? "Foto", at: row.tv_at, sign: album ? signOf({ signTitle: album.sign_title, signLine: album.sign_line }) : null, upload };
     });
   } catch { return []; }
