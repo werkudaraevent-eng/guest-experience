@@ -173,7 +173,9 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
 
   const laid = useMemo(() => wallPages(wishes, wish => !!wish.photo, layout.cols, layout.rows), [wishes, layout.cols, layout.rows]);
   // The last slide (11 Dec 2026): the words written most, once there are a few to show.
-  const words = useMemo(() => countWords(wishes.map(wish => wish.message), 90), [wishes]);
+  // The same words keep the same list (the wall asks every few seconds): the cloud is laid out again only when they change.
+  const wordsKey = useMemo(() => JSON.stringify(countWords(wishes.map(wish => wish.message), 90)), [wishes]);
+  const words = useMemo(() => JSON.parse(wordsKey) as ReturnType<typeof countWords>, [wordsKey]);
   const cloud = words.length >= 3;
   const cardPages = Math.max(1, laid.length);
   const pages = cardPages + (cloud ? 1 : 0);

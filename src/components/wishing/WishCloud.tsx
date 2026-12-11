@@ -72,7 +72,7 @@ function fillShape(placed: Placed[], boxes: { x: number; y: number; w: number; h
   };
   boxes.forEach(mark);
   const spots: [number, number][] = [];
-  for (let y = 0; y < height; y += 7) for (let x = 0; x < width; x += 7) spots.push([x, y]);
+  for (let y = 0; y < height; y += 9) for (let x = 0; x < width; x += 9) if (inside(x, y, 1, 1)) spots.push([x, y]);
   spots.sort((a, b) => hash(`${a[0]}:${a[1]}`) - hash(`${b[0]}:${b[1]}`));
   const sizes = [most, (most + least) / 2, least].map(Math.round);
   let turn = 0;
@@ -112,7 +112,14 @@ export function WishCloud({ words, wishes }: { words: readonly CloudWord[]; wish
     if (!size.width || !size.family || !circle) return [];
     const context = document.createElement("canvas").getContext("2d");
     if (!context) return [];
-    const measure = (word: string, px: number) => { context.font = `800 ${px}px ${size.family}`; return context.measureText(word).width; };
+    // Each word measured once at 100 px and scaled (a TV's browser is slow: thousands of measurements would leave the slide blank).
+    const widths = new Map<string, number>();
+    context.font = `800 100px ${size.family}`;
+    const measure = (word: string, px: number) => {
+      let at100 = widths.get(word);
+      if (at100 === undefined) { at100 = context.measureText(word).width; widths.set(word, at100); }
+      return at100 * px / 100;
+    };
     return layCloud(words, size.width, size.height, measure, circle);
   }, [words, size, circle]);
   return <div className={css.cloud}>
