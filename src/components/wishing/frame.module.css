@@ -34,3 +34,8 @@
 .uploadText { display: grid; gap: .35cqmax; }
 .uploadLabel { font-family: var(--wish-caps), Georgia, serif; font-size: 1.1cqmax; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-hi); }
 .uploadAddress { font-family: var(--wish-body), system-ui, sans-serif; font-size: .9cqmax; color: rgba(248, 234, 210, .8); }
+
+/* On an upright slide (11 Dec 2026) the QR goes to the top, clear of the signature at the bottom. */
+@container (aspect-ratio < 1) {
+  .upload { top: 1.6cqmax; bottom: auto; }
+}

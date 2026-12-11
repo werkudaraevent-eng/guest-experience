@@ -4,6 +4,8 @@ import { Maximize } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GoldMark, GoldRule, NightSky, Sparkle } from "./Ornament";
 import type { Wish, WishSource } from "./source";
+import { countWords } from "@/lib/up/words";
+import { WishCloud } from "./WishCloud";
 import { CTL_HEADING, Footer, Polaroid, type WishHeading } from "./WishingCorner";
 import css from "./wishing.module.css";
 
@@ -170,7 +172,11 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   }, [empty, ready]);
 
   const laid = useMemo(() => wallPages(wishes, wish => !!wish.photo, layout.cols, layout.rows), [wishes, layout.cols, layout.rows]);
-  const pages = Math.max(1, laid.length);
+  // The last slide (11 Dec 2026): the words written most, once there are a few to show.
+  const words = useMemo(() => countWords(wishes.map(wish => wish.message), 90), [wishes]);
+  const cloud = words.length >= 3;
+  const cardPages = Math.max(1, laid.length);
+  const pages = cardPages + (cloud ? 1 : 0);
   useEffect(() => {
     if (pages < 2) return;
     const timer = window.setInterval(() => {
@@ -182,6 +188,7 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   // A page past the end (fewer wishes, a smaller screen) shows the first.
   const at = page < pages ? page : 0;
   const shown = laid[at] ?? [];
+  const showCloud = cloud && at === cardPages;
 
   // Until the list is read, only the sky: no flash of an empty count before the first wishes arrive.
   if (!ready) return <main className={css.wall}><NightSky /><WallScreen /></main>;
@@ -235,8 +242,9 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
       </aside>
     </header>
 
-    <section ref={area} className={css.wallArea} aria-label="Harapan terbaru">
-      {layout.cellW > 0 && <div className={css.wallGrid} key={`${at}-${layout.cols}x${layout.rows}`}
+    <section ref={area} className={css.wallArea} aria-label={showCloud ? "Kata yang paling sering dituliskan" : "Harapan terbaru"}>
+      {showCloud ? <WishCloud key={`cloud-${at}`} words={words} wishes={wishes.filter(wish => wish.message.trim()).length} />
+      : layout.cellW > 0 && <div className={css.wallGrid} key={`${at}-${layout.cols}x${layout.rows}`}
         style={{ gridTemplateColumns: `repeat(${layout.cols}, ${layout.cellW}px)`, gridTemplateRows: `repeat(${layout.rows}, ${layout.cellH}px)` }}>
         {shown.map(({ item: wish, row, col, tall }) => <div key={wish.id} className={css.wallCell} style={{ gridRow: `${row + 1} / span ${tall ? 2 : 1}`, gridColumn: col + 1 }}>
           <Polaroid wish={wish} tilt={tiltOf(wish.id) * (tall ? 1 : .6)} fresh={wish.id === fresh} fit />

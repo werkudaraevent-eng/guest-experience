@@ -326,3 +326,17 @@
 
 /* Between the wishes QR and the photo QR in the corner card (11 Dec 2026). */
 .showCardRule { align-self: stretch; width: 1px; margin: 0 .4vmin; background: rgba(217, 169, 91, .45); }
+
+/* The wall's last slide (11 Dec 2026): the words written most, as a cloud. */
+.cloud { width: 100%; height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.4vmin; animation: pageIn 600ms ease both; }
+.cloudLabel { justify-self: center; margin: 0; padding: .6vmin 1.8vmin; border: 1px solid var(--line); border-radius: 999px; background: rgba(31, 5, 8, .55); font-family: var(--wish-caps), Georgia, serif; font-size: max(13px, 1.7vmin); letter-spacing: .12em; text-transform: uppercase; color: var(--gold-hi); }
+.cloudBox { position: relative; min-height: 0; font-family: var(--wish-body), system-ui, sans-serif; }
+.cloudWord { position: absolute; white-space: nowrap; font-weight: 800; line-height: 1; letter-spacing: -.01em; text-shadow: 0 .4vmin 1.6vmin rgba(0, 0, 0, .45); animation: cloudIn 700ms cubic-bezier(.2, .7, .2, 1) both; }
+.cloudWord[data-top] { text-shadow: 0 0 2.4vmin rgba(243, 215, 156, .55), 0 .4vmin 1.6vmin rgba(0, 0, 0, .45); }
+@keyframes cloudIn { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .cloud, .cloudWord { animation: none; } }
+
+/* An upright screen (11 Dec 2026): the corner card with the QR sits at the top, clear of the photo's signature at the bottom. */
+@media (orientation: portrait) {
+  .showCard { top: 2.4vmin; bottom: auto; right: 50%; transform: translateX(50%); }
+}
