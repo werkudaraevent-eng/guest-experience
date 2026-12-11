@@ -17,10 +17,12 @@ const clock = (iso: string) => new Intl.DateTimeFormat("id-ID", { hour: "2-digit
  * album's small gold signature, the newest first; a small card in the corner says when the wishes light up and how to send one
  * now (they wait for that time). No photo yet: the same invitation, large.
  */
-export function PhotoShow({ photos, sign, wishesAt, heading, qr, photoUpload = null }: {
+export function PhotoShow({ photos, sign, wishesAt, heading, qr, photoUpload = null, gallery = false }: {
   photos: { id: string; large: string }[]; sign: { title: string; line: string } | null; wishesAt: string | null; heading: WishHeading; qr: string;
   /** The photo album's page (/up/ctl-foto): a second small QR in the card, to send a photo now (11 Dec 2026). */
   photoUpload?: string | null;
+  /** A photo album's own screen (11 Dec 2026): no wishes, `qr` is where to send a photo. */
+  gallery?: boolean;
 }) {
   const upload = useUploadQr(photoUpload);
   const [at, setAt] = useState(0);
@@ -45,8 +47,13 @@ export function PhotoShow({ photos, sign, wishesAt, heading, qr, photoUpload = n
       <div className={css.inviteQr}>
         <span className={css.qrFrame}><span className={css.qrCode} dangerouslySetInnerHTML={{ __html: qr }} /></span>
         <div className={css.inviteText}>
-          <p className={css.inviteLead}>Wishing Wall menyala {when}.</p>
-          <p className={css.showNote}>Scan sekarang dan tulis harapanmu. Harapanmu tampil di layar ini saat Wishing Wall menyala.</p>
+          {gallery ? <>
+            <p className={css.inviteLead}>Bagikan momenmu malam ini.</p>
+            <p className={css.showNote}>Scan dengan kamera HP, lalu unggah fotomu. Fotomu langsung tampil di layar ini.</p>
+          </> : <>
+            <p className={css.inviteLead}>Wishing Wall menyala {when}.</p>
+            <p className={css.showNote}>Scan sekarang dan tulis harapanmu. Harapanmu tampil di layar ini saat Wishing Wall menyala.</p>
+          </>}
         </div>
       </div>
     </section>
@@ -61,7 +68,14 @@ export function PhotoShow({ photos, sign, wishesAt, heading, qr, photoUpload = n
         </div>
         : null)}
     </div>
-    <aside className={css.showCard}>
+    {gallery ? <aside className={css.showCard}>
+      <span className={css.qrFrame}><span className={css.qrCode} dangerouslySetInnerHTML={{ __html: qr }} /></span>
+      <span className={css.showCardText}>
+        <span className={css.brand}>Foto acara</span>
+        <span className={css.showCardWhen}>Unggah fotomu</span>
+        <span className={css.showCardHint}>Langsung tampil di layar</span>
+      </span>
+    </aside> : <aside className={css.showCard}>
       <span className={css.qrFrame}><span className={css.qrCode} dangerouslySetInnerHTML={{ __html: qr }} /></span>
       <span className={css.showCardText}>
         <span className={css.brand}>Wishing Wall</span>
@@ -77,7 +91,7 @@ export function PhotoShow({ photos, sign, wishesAt, heading, qr, photoUpload = n
           <span className={css.showCardHint}>Langsung tampil di layar</span>
         </span>
       </>}
-    </aside>
+    </aside>}
   </main>;
 }
 

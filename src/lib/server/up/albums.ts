@@ -328,6 +328,8 @@ export async function wallFeed(slug: string): Promise<WallFeed> {
     db().from("up_items").select("id", { head: true, count: "exact" }).eq("album_id", row.id).eq("status", "ready").eq("hidden", false),
   ]);
   if (error) fail(error);
+  // A photo album's wall is a gallery (11 Dec 2026): its own photos, one by one, newest first, for a screen of its own.
+  if (row.mode === "photo") return { album: asPublic(row), items: [], total: total.count ?? 0, phase: "photos", wishesAt: null, gallery: true, ...(await wallPhotos(row.id, row)) };
   const plan = (await wallPlans([row.id])).get(row.id);
   if (wallPhase(plan?.wishesAt) === "photos") return { album: asPublic(row), items: [], total: 0, phase: "photos", wishesAt: plan?.wishesAt ?? null, ...(await wallPhotos(plan?.wallAlbumId ?? null, row)) };
   const items = ((data ?? []) as Pick<ItemRow, "id" | "name" | "show_name" | "message" | "large_key" | "created_at">[]).map(item => ({

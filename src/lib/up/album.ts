@@ -197,6 +197,8 @@ export type WallFeed = {
   wishesAt?: string | null;
   photos?: { id: string; large: string }[];
   sign?: { title: string; line: string } | null;
+  /** A photo album's own wall (11 Dec 2026): its photos one by one, always, with the QR to send one more. */
+  gallery?: boolean;
   /** Where the field photos are sent (the photo album's address, /up/ctl-foto), for the small QR on the photos (11 Dec 2026). */
   photoUpload?: string | null;
 };

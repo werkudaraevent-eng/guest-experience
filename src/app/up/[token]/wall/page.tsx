@@ -9,7 +9,7 @@ import { isSupabaseConfigured } from "@/lib/server/config";
 import { publicAlbum } from "@/lib/server/up/albums";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Wishing Wall · Werkudara Group", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Layar album · Werkudara Group", robots: { index: false, follow: false } };
 
 /**
  * An album's live wall for the main screen (/up/ctl/wall, 10 Dec 2026): the newest wishes and photos as cards, a new one at
