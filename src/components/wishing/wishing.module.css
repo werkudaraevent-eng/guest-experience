@@ -145,13 +145,16 @@
 .fitCard.photoCard[data-long="s"] .wishMessage { font-size: 6.6cqh; }
 .fitCard.photoCard[data-long="m"] .wishMessage { font-size: 6cqh; }
 .fitCard.photoCard[data-long="l"] .wishMessage { font-size: 5.4cqh; }
-.fitCard.noteCard { padding: 10% 8%; gap: 4%; }
-.fitCard.noteCard .noteQuote { font-size: 24cqh; }
+.wallCell { min-width: 0; min-height: 0; display: grid; }
+/* A card without a photo is short and wide (11 Dec 2026): the type follows its height, two lines of a few words at most. */
+.fitCard.noteCard { padding: 5% 7%; gap: 3%; }
+.fitCard.noteCard .noteQuote { font-size: 20cqh; }
 .fitCard.noteCard .polaroidText { flex: 0 1 auto; align-self: stretch; }
-.fitCard.noteCard .wishMessage { font-size: 12.5cqh; }
-.fitCard.noteCard[data-long="s"] .wishMessage { font-size: 9.5cqh; }
-.fitCard.noteCard[data-long="m"] .wishMessage { font-size: 7.6cqh; }
-.fitCard.noteCard[data-long="l"] .wishMessage { font-size: 6.6cqh; }
+.fitCard.noteCard .wishMessage { font-size: 17cqh; }
+.fitCard.noteCard .wishName { font-size: 7.5cqh; }
+.fitCard.noteCard[data-long="s"] .wishMessage { font-size: 12cqh; }
+.fitCard.noteCard[data-long="m"] .wishMessage { font-size: 9.4cqh; }
+.fitCard.noteCard[data-long="l"] .wishMessage { font-size: 7.8cqh; }
 .polaroid[data-fresh] { z-index: 2; animation: drop 1000ms cubic-bezier(.2, .9, .25, 1.15) both; box-shadow: 0 0 0 .4vmin var(--gold-hi), 0 0 5vmin rgba(243, 215, 156, .65); }
 @keyframes drop { from { opacity: 0; transform: translateY(-8vmin) rotate(calc(var(--tilt, 0deg) - 8deg)) scale(1.15); filter: brightness(1.8); } to { opacity: 1; transform: rotate(var(--tilt, 0deg)); filter: none; } }
 
@@ -285,3 +288,12 @@
 .textLink { justify-self: center; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--gold-hi); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .textLink:hover { background: rgba(255, 240, 220, .08); }
 .textLink:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
+
+/* Kamera or Galeri (11 Dec 2026): two equal buttons, each a full touch target. */
+.pickPair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pickOne { min-height: 56px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 14px; border: 1.5px dashed rgba(217, 169, 91, .6); border-radius: 14px; background: rgba(255, 240, 220, .04); color: var(--cream); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease; }
+.pickOne svg { color: var(--gold-hi); }
+.pickOne:hover { background: rgba(255, 240, 220, .08); border-color: var(--gold); }
+.pickOne:active { transform: scale(.98); }
+.pickOne:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 3px; }
+.pickOne:disabled { opacity: .5; cursor: default; }

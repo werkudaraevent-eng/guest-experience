@@ -6,26 +6,67 @@ import type { Wish, WishSource } from "./source";
 import { CTL_HEADING, Footer, Polaroid, type WishHeading } from "./WishingCorner";
 import css from "./wishing.module.css";
 
-/** A card's width over its height. */
-const CARD_RATIO = 0.8;
+/**
+ * A wish without a photo is a short, wide card (one cell, a few words fit on two lines); a wish with a photo is a polaroid two
+ * cells tall (11 Dec 2026: three-word wishes made the old tall cards look empty). This is a cell's width over its height.
+ */
+const CELL_RATIO = 1.45;
 
 /**
- * How many cards across and down fit the space the wall has, whatever the screen: as many as stay readable from across a
- * room (a card at least 26% of the screen's short side wide), and among those the largest. A 16:9 TV gets 5 × 2, a TV turned
- * upright 3 × 3, a laptop 6 × 2.
+ * How many cells across and down fit the space the wall has, whatever the screen: as many as stay readable from across a room
+ * (a cell at least 21% of the screen's short side wide), and among those the largest. Rows come in pairs, so a photo (two rows)
+ * always has room. A 1920×1080 TV gets 7 × 4 cells (28: about 24 wishes with some photos), a TV turned upright 3 × 8.
  */
-export function wallLayout(width: number, height: number, short: number): { cols: number; rows: number; cardW: number; cardH: number } {
+export function wallLayout(width: number, height: number, short: number): { cols: number; rows: number; cellW: number; cellH: number } {
   const gap = short * 0.03;
-  let best = { cols: 1, rows: 1, cardW: Math.min(width, height * CARD_RATIO), cardH: Math.min(width, height * CARD_RATIO) / CARD_RATIO };
+  let best = { cols: 1, rows: 2, cellW: 0, cellH: 0 };
   let bestCount = 0;
-  for (let cols = 1; cols <= 8; cols++) for (let rows = 1; rows <= 5; rows++) {
+  for (let cols = 1; cols <= 8; cols++) for (let rows = 2; rows <= 8; rows += 2) {
     const cellW = (width - gap * (cols - 1)) / cols, cellH = (height - gap * (rows - 1)) / rows;
-    const cardW = Math.min(cellW, cellH * CARD_RATIO);
-    if (cardW < short * 0.26 && cols * rows > 1) continue;
+    const w = Math.min(cellW, cellH * CELL_RATIO);
+    if (w < short * 0.21 && cols * rows > 2) continue;
     const count = cols * rows;
-    if (count > bestCount || (count === bestCount && cardW > best.cardW)) { best = { cols, rows, cardW, cardH: cardW / CARD_RATIO }; bestCount = count; }
+    if (count > bestCount || (count === bestCount && w > best.cellW)) { best = { cols, rows, cellW: w, cellH: w / CELL_RATIO }; bestCount = count; }
   }
+  if (!bestCount) { const cellH = (height - gap) / 2; best = { cols: 1, rows: 2, cellW: Math.min(width, cellH * CELL_RATIO), cellH: Math.min(width, cellH * CELL_RATIO) / CELL_RATIO }; }
   return best;
+}
+
+export type Placed<T> = { item: T; row: number; col: number; tall: boolean };
+
+/**
+ * The wishes, newest first, laid into pages of cols × rows cells: each takes the first free place reading across; a photo takes
+ * two cells, one under the other. A page is filled before the next starts: when a wish has no place left, the next few that
+ * do fit fill the gaps (a three-word wish into the last single cells), so a page has no holes and the order moves little.
+ */
+export function wallPages<T>(items: readonly T[], tallOf: (item: T) => boolean, cols: number, rows: number, lookahead = 12): Placed<T>[][] {
+  const pages: Placed<T>[][] = [];
+  const left = [...items];
+  while (left.length) {
+    const free = Array.from({ length: rows }, () => Array<boolean>(cols).fill(true));
+    const page: Placed<T>[] = [];
+    const place = (tall: boolean): { row: number; col: number } | null => {
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        if (!free[row][col] || (tall && (row + 1 >= rows || !free[row + 1][col]))) continue;
+        return { row, col };
+      }
+      return null;
+    };
+    let skipped = 0;
+    for (let index = 0; index < left.length && skipped <= lookahead;) {
+      const item = left[index];
+      const tall = tallOf(item) && rows >= 2;
+      const spot = place(tall);
+      if (!spot) { skipped++; index++; continue; }
+      free[spot.row][spot.col] = false;
+      if (tall) free[spot.row + 1][spot.col] = false;
+      page.push({ item, ...spot, tall });
+      left.splice(index, 1);
+    }
+    if (!page.length) left.shift(); // a wish that fits nowhere (a photo on a one-row wall) is not drawn
+    else pages.push(page);
+  }
+  return pages;
 }
 const PAGE_SECONDS = 12;
 /** After a new wish, the newest page stays this long before the older ones start turning again. */
@@ -54,7 +95,7 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   const lastNew = useRef(0);
   const known = useRef<Set<string> | null>(null);
   const area = useRef<HTMLElement>(null);
-  const [layout, setLayout] = useState({ cols: 5, rows: 2, cardW: 0, cardH: 0 });
+  const [layout, setLayout] = useState({ cols: 6, rows: 4, cellW: 0, cellH: 0 });
 
   useEffect(() => source.watch((list, all) => {
     if (known.current) {
@@ -82,8 +123,8 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
     return () => watch.disconnect();
   }, [empty, ready]);
 
-  const perPage = layout.cols * layout.rows;
-  const pages = Math.max(1, Math.ceil(wishes.length / perPage));
+  const laid = useMemo(() => wallPages(wishes, wish => !!wish.photo, layout.cols, layout.rows), [wishes, layout.cols, layout.rows]);
+  const pages = Math.max(1, laid.length);
   useEffect(() => {
     if (pages < 2) return;
     const timer = window.setInterval(() => {
@@ -94,7 +135,7 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   }, [pages]);
   // A page past the end (fewer wishes, a smaller screen) shows the first.
   const at = page < pages ? page : 0;
-  const shown = useMemo(() => wishes.slice(at * perPage, at * perPage + perPage), [wishes, at, perPage]);
+  const shown = laid[at] ?? [];
 
   // Until the list is read, only the sky: no flash of an empty count before the first wishes arrive.
   if (!ready) return <main className={css.wall}><NightSky /></main>;
@@ -147,9 +188,11 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
     </header>
 
     <section ref={area} className={css.wallArea} aria-label="Harapan terbaru">
-      {layout.cardW > 0 && <div className={css.wallGrid} key={`${at}-${perPage}`}
-        style={{ gridTemplateColumns: `repeat(${layout.cols}, ${layout.cardW}px)`, gridTemplateRows: `repeat(${layout.rows}, ${layout.cardH}px)` }}>
-        {shown.map(wish => <Polaroid key={wish.id} wish={wish} tilt={tiltOf(wish.id)} fresh={wish.id === fresh} fit />)}
+      {layout.cellW > 0 && <div className={css.wallGrid} key={`${at}-${layout.cols}x${layout.rows}`}
+        style={{ gridTemplateColumns: `repeat(${layout.cols}, ${layout.cellW}px)`, gridTemplateRows: `repeat(${layout.rows}, ${layout.cellH}px)` }}>
+        {shown.map(({ item: wish, row, col, tall }) => <div key={wish.id} className={css.wallCell} style={{ gridRow: `${row + 1} / span ${tall ? 2 : 1}`, gridColumn: col + 1 }}>
+          <Polaroid wish={wish} tilt={tiltOf(wish.id) * (tall ? 1 : .6)} fresh={wish.id === fresh} fit />
+        </div>)}
       </div>}
     </section>
 

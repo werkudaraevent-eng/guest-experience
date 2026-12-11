@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Camera, Check, ImagePlus, LoaderCircle, PencilLine, Send, X } from "lucide-react";
+import { Camera, Check, ImageIcon, ImagePlus, LoaderCircle, PencilLine, Send, X } from "lucide-react";
 import { errorMessage } from "@/components/admin/shared/api";
 import { capWords, WISH_MESSAGE_MOST, WISH_NAME_MOST, wordCount, wordsProblem, type AlbumNames } from "@/lib/up/album";
 import { GoldMark, GoldRule, NightSky, Sparkle } from "./Ornament";
@@ -33,6 +33,7 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
   const [sent, setSent] = useState<Wish | null>(null);
   const [lit, setLit] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const messageId = useId(), nameId = useId(), problemId = useId();
 
   // How many wishes are already on the wall: none yet asks for the first light, otherwise says how many are lit.
@@ -125,10 +126,18 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
             <button type="button" className={css.photoAction} onClick={() => fileRef.current?.click()} disabled={busy}><ImagePlus size={18} aria-hidden />Ganti</button>
             <button type="button" className={css.photoAction} onClick={() => setPhoto(null)} aria-label="Hapus foto"><X size={18} aria-hidden /></button>
           </div>
-          : <button type="button" className={css.photoPick} onClick={() => fileRef.current?.click()} disabled={busy} aria-describedby={`${messageId}-photo`}>
-            <span className={css.pickRing}>{state === "reading" ? <LoaderCircle size={20} className={css.spin} aria-hidden /> : <Camera size={20} aria-hidden />}</span>
-            <span className={css.pickText}><strong>{state === "reading" ? "Membuka foto…" : "Ambil atau pilih foto"}</strong><small>Boleh dilewati</small></span>
-          </button>}
+          : state === "reading"
+          ? <div className={css.photoRow} aria-live="polite"><LoaderCircle size={20} className={css.spin} aria-hidden /><span className={css.photoReady}>Membuka foto…</span></div>
+          // Two ways in (11 Dec 2026): the camera straight away, or a photo already on the phone.
+          : <div className={css.pickPair} aria-describedby={`${messageId}-photo`}>
+            <button type="button" className={css.pickOne} onClick={() => cameraRef.current?.click()} disabled={busy}>
+              <Camera size={20} aria-hidden /><span>Kamera</span>
+            </button>
+            <button type="button" className={css.pickOne} onClick={() => fileRef.current?.click()} disabled={busy}>
+              <ImageIcon size={20} aria-hidden /><span>Galeri</span>
+            </button>
+          </div>}
+        <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={event => { void pick(event.target.files?.[0]); event.target.value = ""; }} />
         <input ref={fileRef} type="file" accept="image/*,.heic,.heif" hidden onChange={event => { void pick(event.target.files?.[0]); event.target.value = ""; }} />
       </div>
 
