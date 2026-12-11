@@ -8,11 +8,11 @@ describe("Wishing Corner feedback (11 Dec 2026)", () => {
   });
   it("takes 1 to 5 only, and short words", () => {
     expect(feedbackSchema.safeParse({ senang: 6 }).success).toBe(false);
-    expect(feedbackSchema.safeParse({ berkesan: "x".repeat(201) }).success).toBe(false);
+    expect(feedbackSchema.safeParse({ kesan: "x".repeat(201) }).success).toBe(false);
   });
   it("counts as answered only when something was", () => {
     expect(answered(emptyFeedback())).toBe(false);
-    expect(answered({ ...emptyFeedback(), berikutnya: "  " })).toBe(false);
-    expect(answered({ ...emptyFeedback(), manfaat: 3 })).toBe(true);
+    expect(answered({ ...emptyFeedback(), kesan: "  " })).toBe(false);
+    expect(answered({ ...emptyFeedback(), senang: 3 })).toBe(true);
   });
 });

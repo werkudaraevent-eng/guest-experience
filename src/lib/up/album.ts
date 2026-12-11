@@ -94,29 +94,25 @@ export const albumPatchSchema = albumFields.partial().refine(patch => Object.key
 export type AlbumPatch = z.infer<typeof albumPatchSchema>;
 
 /*
- * A few optional questions under a wish (11 Dec 2026, from the panitia's list): three on a 1-to-5 scale, answered with a face,
- * and two in a few words. Seen only in the admin, never on the wall.
+ * Two optional questions under a wish (11 Dec 2026, the panitia's list cut to what it needs): how glad the sender was, 1 to 5,
+ * answered with a face, and one line on what stayed with them or could be better. Seen only in the admin, never on the wall.
  */
 export const FEEDBACK_NOTE_MOST = 200;
 export const feedbackScales = [
-  { key: "senang", question: "Apakah Anda merasa senang mengikuti kegiatan ini?", labels: ["Tidak senang", "Kurang senang", "Biasa saja", "Senang", "Sangat senang"] },
-  { key: "dihargai", question: "Apakah Anda merasa diterima dan dihargai selama kegiatan?", labels: ["Tidak", "Kurang", "Cukup", "Ya", "Sangat"] },
-  { key: "manfaat", question: "Apakah kegiatan atau bantuan ini bermanfaat bagi Anda?", labels: ["Tidak", "Kurang", "Cukup", "Ya", "Sangat"] },
+  { key: "senang", question: "Seberapa senang kamu mengikuti kegiatan ini?", labels: ["Tidak senang", "Kurang senang", "Biasa saja", "Senang", "Sangat senang"] },
 ] as const;
 export const feedbackOpen = [
-  { key: "berkesan", question: "Apa hal yang paling berkesan atau bermanfaat?" },
-  { key: "berikutnya", question: "Apa harapan Anda untuk kegiatan berikutnya?" },
+  { key: "kesan", question: "Apa yang paling berkesan, atau yang bisa lebih baik?" },
 ] as const;
 /** The faces of 1 to 5, saddest first. */
 export const FEEDBACK_FACES = ["😢", "🙁", "😐", "😊", "😍"] as const;
 const scale = z.number().int().min(1).max(5).nullable().default(null);
 export const feedbackSchema = z.object({
-  senang: scale, dihargai: scale, manfaat: scale,
-  berkesan: text(FEEDBACK_NOTE_MOST).default(""),
-  berikutnya: text(FEEDBACK_NOTE_MOST).default(""),
+  senang: scale,
+  kesan: text(FEEDBACK_NOTE_MOST).default(""),
 });
 export type Feedback = z.infer<typeof feedbackSchema>;
-export const emptyFeedback = (): Feedback => ({ senang: null, dihargai: null, manfaat: null, berkesan: "", berikutnya: "" });
+export const emptyFeedback = (): Feedback => ({ senang: null, kesan: "" });
 /** Whether any question was answered. */
 export const answered = (feedback: Partial<Feedback> | null | undefined): boolean => !!feedback
   && (feedbackScales.some(({ key }) => !!feedback[key]) || feedbackOpen.some(({ key }) => !!feedback[key]?.trim()));

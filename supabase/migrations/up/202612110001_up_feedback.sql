@@ -1,5 +1,5 @@
--- Wishing Corner feedback (11 Dec 2026): optional questions under the wish, from the panitia's list: three on a 1-5 scale
--- (senang, dihargai, manfaat) answered with a face, two in a few words (berkesan, berikutnya). An album asks them when
+-- Wishing Corner feedback (11 Dec 2026): two optional questions under the wish: how glad (senang, 1-5, answered with a face)
+-- and one line on what stayed with them or could be better (kesan). An album asks them when
 -- feedback is on. The answers stay with the wish and are seen only in the admin, never on the wall.
 begin;
 alter table public.up_albums add column if not exists feedback boolean not null default false;
