@@ -210,9 +210,8 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
 
   // The video (11 Dec 2026): the whole screen; alone it loops, in turn it hands over when it ends.
   if (video && (videoOnly || (showVideo && !empty))) return <main className={`${css.wall} ${css.wallCloud}`}>
-    <NightSky />
-    <WallScreen />
     <WallVideo key={video} src={video} loop={videoOnly} onEnd={next} />
+    <WallScreen />
   </main>;
 
   if (empty) return <main className={`${css.wall} ${css.wallEmpty}`}>

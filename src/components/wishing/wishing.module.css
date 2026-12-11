@@ -346,4 +346,6 @@
   .showCard[data-gallery] .showCardHint { font-size: 1.4vmin; }
 }
 .cloudWord[data-fill] { font-weight: 700; opacity: .62; text-shadow: none; }
-.wallVideo { position: relative; z-index: 1; width: 100%; height: 100%; min-height: 0; object-fit: contain; background: transparent; }
+/* The wall's video fills the whole screen, edge to edge (11 Dec 2026); an upright screen keeps the whole picture. */
+.wallVideo, .wall > .wallVideo:not(.sky):not(.drift) { position: fixed; inset: 0; z-index: 1; width: 100vw; height: 100vh; height: 100dvh; object-fit: cover; background: #000; }
+@media (orientation: portrait) { .wallVideo { object-fit: contain; } }
