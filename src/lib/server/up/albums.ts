@@ -154,10 +154,6 @@ async function ownWish(albumId: string, sender: string | null): Promise<ItemRow 
   if (error) { if (noSenderColumn(error)) return null; fail(error); }
   return (data as ItemRow | null) ?? null;
 }
-/** A wish album takes one wish from a phone: a second is refused (the phone changes its own instead). */
-async function oneWishOnly(row: AlbumRow, sender: string | null) {
-  if (row.mode === "wish" && await ownWish(row.id, sender)) throw new ServiceError(409, "Kamu sudah mengirim harapan dari HP ini. Ubah saja harapanmu.");
-}
 /** Inserts an item with its sender mark; before the migration, without it. */
 async function insertItem(item: Record<string, unknown>) {
   let { error } = await db().from("up_items").insert(item);
@@ -248,7 +244,6 @@ export async function addWish(slug: string, wish: WishInput): Promise<{ id: stri
   if (row.mode !== "wish") throw new ServiceError(422, "Album ini hanya menerima foto.");
   await checkWords(row, wish.message);
   const sender = await senderOf(row.id, true);
-  await oneWishOnly(row, sender);
   const id = crypto.randomUUID();
   await insertItem({ id, album_id: row.id, status: "ready", sender, ...wishColumns(row, wish), ...(await feedbackColumn(row, wish)) });
   return { id };
@@ -260,7 +255,6 @@ export async function startAlbumUpload(slug: string, request: AlbumUpload) {
   const row = await openFor(slug);
   await checkWords(row, request.wish?.message);
   const sender = row.mode === "wish" ? await senderOf(row.id, true) : null;
-  await oneWishOnly(row, sender);
   const kind = kindFromMime(request.original.type);
   if (!kind) throw new ServiceError(422, "Format foto belum didukung. Gunakan JPEG, PNG, WebP, atau HEIC.");
   const id = crypto.randomUUID();

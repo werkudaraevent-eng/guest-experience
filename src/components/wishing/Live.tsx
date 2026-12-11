@@ -6,10 +6,12 @@ import { KeyRound, LoaderCircle } from "lucide-react";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { upApi } from "@/lib/routes";
 import { wallPhase, type AlbumNames, type WallFeed } from "@/lib/up/album";
+import { countWords } from "@/lib/up/words";
 import { GoldMark, GoldRule, NightSky } from "./Ornament";
 import { PhotoShow } from "./PhotoShow";
 import { albumSource, demoSource } from "./source";
 import { Footer, WishingCorner, type WishHeading } from "./WishingCorner";
+import { WishCloud } from "./WishCloud";
 import { WishingWall } from "./WishingWall";
 import css from "./wishing.module.css";
 
@@ -114,5 +116,17 @@ export function AlbumClosed({ heading, message }: { heading: WishHeading; messag
       <p className={css.phoneLead}>{message} Terima kasih sudah ikut berbagi.</p>
     </header>
     <Footer />
+  </main>;
+}
+
+/** Prototype (11 Dec 2026): the wall's cloud slide alone, from the wishes in this browser. */
+export function DemoCloud() {
+  const source = useMemo(() => demoSource(), []);
+  const [wishes, setWishes] = useState<string[]>([]);
+  useEffect(() => source.watch(list => setWishes(list.map(wish => wish.message))), [source]);
+  const words = useMemo(() => countWords(wishes, 90), [wishes]);
+  return <main className={`${css.wall} ${css.wallCloud}`}>
+    <NightSky />
+    <section className={css.cloudScreen}>{words.length ? <WishCloud words={words} wishes={wishes.length} /> : null}</section>
   </main>;
 }

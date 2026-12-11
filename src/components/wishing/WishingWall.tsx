@@ -221,6 +221,15 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
     <Footer className={css.wallSteps} />
   </main>;
 
+  // The cloud slide fills the screen (11 Dec 2026): no header, so the horse the words make reads whole.
+  if (showCloud) return <main className={`${css.wall} ${css.wallCloud}`}>
+    <NightSky />
+    <WallScreen />
+    <section className={css.cloudScreen} aria-label="Kata yang paling sering dituliskan">
+      <WishCloud key={`cloud-${at}`} words={words} wishes={wishes.filter(wish => wish.message.trim()).length} />
+    </section>
+  </main>;
+
   return <main className={css.wall}>
     <NightSky />
     <WallScreen />
@@ -242,9 +251,8 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
       </aside>
     </header>
 
-    <section ref={area} className={css.wallArea} aria-label={showCloud ? "Kata yang paling sering dituliskan" : "Harapan terbaru"}>
-      {showCloud ? <WishCloud key={`cloud-${at}`} words={words} wishes={wishes.filter(wish => wish.message.trim()).length} />
-      : layout.cellW > 0 && <div className={css.wallGrid} key={`${at}-${layout.cols}x${layout.rows}`}
+    <section ref={area} className={css.wallArea} aria-label="Harapan terbaru">
+      {layout.cellW > 0 && <div className={css.wallGrid} key={`${at}-${layout.cols}x${layout.rows}`}
         style={{ gridTemplateColumns: `repeat(${layout.cols}, ${layout.cellW}px)`, gridTemplateRows: `repeat(${layout.rows}, ${layout.cellH}px)` }}>
         {shown.map(({ item: wish, row, col, tall }) => <div key={wish.id} className={css.wallCell} style={{ gridRow: `${row + 1} / span ${tall ? 2 : 1}`, gridColumn: col + 1 }}>
           <Polaroid wish={wish} tilt={tiltOf(wish.id) * (tall ? 1 : .6)} fresh={wish.id === fresh} fit />

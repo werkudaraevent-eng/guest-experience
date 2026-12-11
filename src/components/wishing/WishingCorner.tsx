@@ -30,7 +30,7 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
   const [showName, setShowName] = useState(true);
-  // "checking": asking whether this phone already sent its one wish (then it shows it, with "Ubah harapanku").
+  // "checking": asking whether this phone already sent a wish (then it shows its newest, to change or to write another; more than one is fine since 11 Dec 2026).
   const [state, setState] = useState<"checking" | "idle" | "reading" | "sending" | "sent">("checking");
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState("");
@@ -85,15 +85,21 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
     setPhoto(null); setEditing(true); setProblem(""); setState("idle");
   };
 
+  /** A fresh form for one more wish from this phone (11 Dec 2026); the name stays, the rest is cleared. */
+  const another = () => {
+    setMessage(""); setPhoto(null); setFeedback(emptyFeedback()); setEditing(false); setProblem(""); setState("idle");
+  };
+
   if (state === "sent" && sent) return <main className={css.phone}>
     <NightSky />
     <Header heading={heading} />
     <section className={css.done} aria-live="polite">
       <span className={css.doneMark}><Check size={26} aria-hidden /></span>
       <h2 className={css.doneTitle}>{editing ? "Harapanmu sudah diperbarui" : "Harapanmu sudah menyala"}</h2>
-      <p className={css.doneText}>Lihat layar utama. Kartumu ada di Wishing Wall. Satu HP satu harapan.</p>
+      <p className={css.doneText}>Lihat layar utama. Kartumu ada di Wishing Wall.</p>
       <Polaroid wish={sent} tilt={-2} />
-      <button type="button" className={css.secondary} onClick={change}><PencilLine size={18} aria-hidden />Ubah harapanku</button>
+      <button type="button" className={css.send} onClick={another}><Send size={18} aria-hidden />Tulis harapan lain</button>
+      <button type="button" className={css.secondary} onClick={change}><PencilLine size={18} aria-hidden />Ubah harapan ini</button>
     </section>
     <Footer />
   </main>;
@@ -175,7 +181,7 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
       </button>
       {editing
         ? <button type="button" className={css.textLink} onClick={() => { setProblem(""); setState("sent"); }} disabled={busy}>Batal, biarkan seperti semula</button>
-        : <p className={css.fine}>Satu HP satu harapan. Tampil di layar utama dan disimpan sebagai dokumentasi.</p>}
+        : <p className={css.fine}>Boleh kirim lebih dari satu harapan. Tampil di layar utama dan disimpan sebagai dokumentasi.</p>}
     </form>
     <Footer />
   </main>;
