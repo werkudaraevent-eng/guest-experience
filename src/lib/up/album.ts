@@ -32,9 +32,9 @@ export const albumModes = ["wish", "photo"] as const;
 export type AlbumMode = (typeof albumModes)[number];
 export const albumModeLabels: Record<AlbumMode, string> = { wish: "Harapan dan foto (Wishing Corner)", photo: "Foto saja" };
 /** What a Wishing Wall plays (11 Dec 2026): the cards then the word cloud, the cards only, or the cloud only. */
-export const wallShows = ["auto", "cards", "words"] as const;
+export const wallShows = ["auto", "cards", "words", "video"] as const;
 export type WallShow = (typeof wallShows)[number];
-export const wallShowLabels: Record<WallShow, string> = { auto: "Otomatis: kartu harapan, lalu awan kata", cards: "Kartu harapan saja", words: "Awan kata saja" };
+export const wallShowLabels: Record<WallShow, string> = { auto: "Otomatis: kartu harapan, awan kata, lalu video", cards: "Kartu harapan saja", words: "Awan kata saja", video: "Video saja" };
 export const albumNames = ["choice", "always", "never"] as const;
 export type AlbumNames = (typeof albumNames)[number];
 export const albumNameLabels: Record<AlbumNames, string> = { choice: "Pengirim memilih", always: "Selalu tampil", never: "Tidak pernah tampil" };
@@ -155,6 +155,8 @@ export type Album = {
   wishWords?: number | null;
   /** What the wall plays; "auto" before its migration. */
   wallShow?: WallShow;
+  /** Whether the album has a video for its wall (11 Dec 2026). */
+  wallVideo?: boolean;
 };
 /** What a phone sent to a wish album (one wish per phone), for the phone to show and change. */
 export type MyWish = { id: string; message: string; name: string; showName: boolean; photo: string | null };
@@ -205,6 +207,8 @@ export type WallFeed = {
   phase?: "photos" | "wishes";
   /** What the wall plays (11 Dec 2026). */
   show?: WallShow;
+  /** The wall's video, when the album has one: its address on this site (11 Dec 2026). */
+  video?: string | null;
   wishesAt?: string | null;
   photos?: { id: string; large: string }[];
   sign?: { title: string; line: string } | null;

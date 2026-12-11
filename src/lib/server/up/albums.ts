@@ -10,7 +10,8 @@ import {
 } from "@/lib/up/album";
 import { rateLimitSecret, ServiceError } from "../config";
 import { databaseError } from "../http";
-import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
+import { isR2Configured, presignDownload, presignUpload, removeObjects, uploadedStart, verifyUpload } from "../r2";
+import { sniffVideo, tvVideoTypes, type TvVideoStart } from "@/lib/pra-wam/tv";
 import { createPrivilegedClient } from "../supabase/admin";
 
 /*
@@ -73,6 +74,70 @@ async function wallShows(ids: string[]): Promise<Map<string, WallShow>> {
   if (error) { if (noColumn(error, "wall_show")) return new Map(); fail(error); }
   return new Map(((data ?? []) as { id: string; wall_show: WallShow }[]).map(row => [row.id, row.wall_show]));
 }
+/* ---------- the wall's video (11 Dec 2026) ---------- */
+
+export const UP_WALL_VIDEO_MIGRATION = "up/202612110003_up_album_wall_video.sql";
+/** Each album's wall video in storage, by album; empty before its migration. */
+async function wallVideos(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await db().from("up_albums").select("id,wall_video_key").in("id", ids).not("wall_video_key", "is", null);
+  if (error) { if (noColumn(error, "wall_video_key")) return new Map(); fail(error); }
+  return new Map(((data ?? []) as { id: string; wall_video_key: string }[]).map(row => [row.id, row.wall_video_key]));
+}
+const videoSign = (albumId: string, key: string, input: TvVideoStart, expires: number) =>
+  createHmac("sha256", rateLimitSecret()).update(`up-video\0${albumId}\0${key}\0${input.size}\0${input.mime}\0${expires}`).digest("hex");
+/** Step one: where the admin's browser sends the file (straight to storage), and a token to finish with. */
+export async function startWallVideo(albumId: string, input: TvVideoStart): Promise<{ key: string; uploadUrl: string; token: string }> {
+  if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan belum disiapkan.");
+  const row = await albumById(albumId);
+  if (row.mode !== "wish") throw new ServiceError(422, "Video hanya untuk album harapan.");
+  const key = `${itemFolder(albumId, "wall")}/video-${crypto.randomUUID()}.${tvVideoTypes[input.mime]}`;
+  const expires = Math.floor(Date.now() / 1000) + 2 * 3600;
+  return { key, uploadUrl: await presignUpload(key, input.mime, input.size), token: `${expires}.${videoSign(albumId, key, input, expires)}` };
+}
+/** Step two: the file is there, the agreed size, a real MP4 or WebM; it becomes the wall's video (the old one is removed). */
+export async function confirmWallVideo(albumId: string, input: TvVideoStart & { key: string; token: string }): Promise<Album> {
+  if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan belum disiapkan.");
+  const [expiresText, given] = input.token.split(".");
+  const expires = Number(expiresText);
+  const expected = Number.isInteger(expires) && expires * 1000 > Date.now() && /^[0-9a-f]{64}$/.test(given ?? "") ? videoSign(albumId, input.key, input, expires) : "";
+  if (!expected || !timingSafeEqual(Buffer.from(given, "hex"), Buffer.from(expected, "hex"))) throw new ServiceError(403, "Unggahan tidak dikenali. Ulangi dari awal.");
+  const discard = () => removeObjects([input.key]).catch(() => undefined);
+  try {
+    if (!sniffVideo(await uploadedStart(input.key, input.size))) throw new ServiceError(422, "Berkas bukan video MP4 atau WebM.");
+    const old = (await wallVideos([albumId])).get(albumId);
+    const { error } = await db().from("up_albums").update({ wall_video_key: input.key, wall_video_mime: input.mime, updated_at: new Date().toISOString() }).eq("id", albumId);
+    if (error) {
+      if (["42703", "PGRST204"].includes(error.code ?? "")) throw new ServiceError(503, `Video menunggu migrasi ${UP_WALL_VIDEO_MIGRATION}.`);
+      fail(error);
+    }
+    if (old && old !== input.key) await removeObjects([old]).catch(() => undefined);
+  } catch (error) { await discard(); throw error; }
+  return albumWithExtras(albumId);
+}
+/** Takes the wall's video away (the file too); a wall set to "video" goes back to "auto". */
+export async function removeWallVideo(albumId: string): Promise<Album> {
+  const old = (await wallVideos([albumId])).get(albumId);
+  const { error } = await db().from("up_albums").update({ wall_video_key: null, wall_video_mime: null, updated_at: new Date().toISOString() }).eq("id", albumId);
+  if (error) fail(error);
+  await db().from("up_albums").update({ wall_show: "auto" }).eq("id", albumId).eq("wall_show", "video");
+  if (old) await removeObjects([old]).catch(() => undefined);
+  return albumWithExtras(albumId);
+}
+/** A short-lived address of an album's wall video in storage, or null. Open like the wall itself. */
+export async function wallVideoUrl(slug: string): Promise<string | null> {
+  if (!isR2Configured()) return null;
+  const row = await albumRow(slug);
+  if (!row) return null;
+  const key = (await wallVideos([row.id])).get(row.id);
+  return key ? presignDownload(key, { seconds: 6 * 3600 }) : null;
+}
+async function albumWithExtras(id: string): Promise<Album> {
+  const row = await albumById(id);
+  const [plans, shows, videos] = await Promise.all([wallPlans([id]), wallShows([id]), wallVideos([id])]);
+  return { ...withPlan(asAlbum(row, await used(id)), plans.get(id)), wallShow: shows.get(id) ?? "auto", wallVideo: videos.has(id) };
+}
+
 async function saveWallShow(id: string, show: WallShow | undefined): Promise<void> {
   if (show === undefined) return;
   const { error } = await db().from("up_albums").update({ wall_show: show }).eq("id", id);
@@ -347,7 +412,12 @@ export async function wallFeed(slug: string): Promise<WallFeed> {
     name: item.name && nameShows(row.names, item.show_name) ? item.name : null,
     photo: item.large_key ? { large: upApi.photo(row.slug, item.id, "large"), thumb: upApi.photo(row.slug, item.id, "thumb") } : null,
   }));
-  return { album: asPublic(row), items, total: total.count ?? items.length, phase: "wishes", wishesAt: plan?.wishesAt ?? null, show: (await wallShows([row.id])).get(row.id) ?? "auto" };
+  const [shows, videos] = await Promise.all([wallShows([row.id]), wallVideos([row.id])]);
+  const video = videos.get(row.id);
+  return {
+    album: asPublic(row), items, total: total.count ?? items.length, phase: "wishes", wishesAt: plan?.wishesAt ?? null, show: shows.get(row.id) ?? "auto",
+    video: video ? upApi.video(row.slug, createHash("sha256").update(video).digest("hex").slice(0, 12)) : null,
+  };
 }
 
 /** What a wall plays before its wishes: the newest shown photos of its photo album, with that album's signature (else its own). */
@@ -420,8 +490,9 @@ export async function listAlbums(): Promise<Album[] | null> {
   if (error) { if (notMigrated(error)) return null; fail(error); }
   const rows = (data ?? []) as AlbumRow[];
   const [counts, covers] = await Promise.all([Promise.all(rows.map(row => used(row.id))), Promise.all(rows.map(row => coverOf(row.id)))]);
-  const [plans, shows] = await Promise.all([wallPlans(rows.map(row => row.id)), wallShows(rows.map(row => row.id))]);
-  return rows.map((row, index) => ({ ...withPlan(asAlbum(row, counts[index]), plans.get(row.id)), wallShow: shows.get(row.id) ?? "auto", cover: covers[index] }));
+  const ids = rows.map(row => row.id);
+  const [plans, shows, videos] = await Promise.all([wallPlans(ids), wallShows(ids), wallVideos(ids)]);
+  return rows.map((row, index) => ({ ...withPlan(asAlbum(row, counts[index]), plans.get(row.id)), wallShow: shows.get(row.id) ?? "auto", wallVideo: videos.has(row.id), cover: covers[index] }));
 }
 
 /** An album's newest shown photo, small, as its cover in the admin list (null: none yet, or storage not set up). */
@@ -485,7 +556,7 @@ export async function updateAlbum(id: string, patch: AlbumPatch): Promise<Album>
   await saveWallPlan(id, { wishesAt: patch.wishesAt, wallAlbumId: patch.wallAlbumId });
   await saveWishWords(id, patch.wishWords);
   await saveWallShow(id, patch.wallShow);
-  return { ...withPlan(asAlbum(data as AlbumRow, await used(id)), (await wallPlans([id])).get(id)), wallShow: (await wallShows([id])).get(id) ?? "auto" };
+  return { ...withPlan(asAlbum(data as AlbumRow, await used(id)), (await wallPlans([id])).get(id)), wallShow: (await wallShows([id])).get(id) ?? "auto", wallVideo: (await wallVideos([id])).has(id) };
 }
 
 /** Removes an album with every item and file in it. */

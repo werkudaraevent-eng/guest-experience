@@ -1513,6 +1513,9 @@ export const upApi = {
   mine: (slug: string) => `/api/up/${slug}/mine`,
   pin: (slug: string) => `/api/up/${slug}/pin`,
   wall: (slug: string) => `/api/up/${slug}/wall`,
+  /** The wall's video (11 Dec 2026): a short-lived address in storage. `v` changes with the file. */
+  video: (slug: string, v: string) => `/api/up/${slug}/video?v=${v}`,
+  adminVideo: (id: string) => `/api/admin/up/albums/${id}/video`,
   photo: (slug: string, id: string, size: "large" | "thumb") => `/api/up/${slug}/p/${id}?s=${size}`,
   adminAlbums: "/api/admin/up/albums",
   adminAlbum: (id: string) => `/api/admin/up/albums/${id}`,

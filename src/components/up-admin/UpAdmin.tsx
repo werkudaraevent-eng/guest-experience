@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import QRCode from "qrcode";
 import {
   Check, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Eye, EyeOff, Images, KeyRound, LoaderCircle, Monitor, Plus, QrCode, Quote,
-  RefreshCw, Save, Search, Settings2, Share2, SquareCheck, Trash2, Tv, X,
+  RefreshCw, Save, Search, Settings2, Share2, SquareCheck, Trash2, Tv, Upload, X,
 } from "lucide-react";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { portraitPath } from "@/lib/portrait";
@@ -119,6 +119,8 @@ export function UpAdmin({ initial, origin, demo }: { initial: Album[] | null; or
                 {open.mode === "wish" && <a className={css.secondary} href={upWallPath(open.slug)} target="_blank" rel="noreferrer"><Monitor size={16} aria-hidden />Wishing Wall</a>}
               </div>
             </header>
+            {open.mode === "wish" && <WallControl key={`control-${open.id}`} album={open} demo={Boolean(demo)}
+              onSaved={patch => setAlbums(list => (list ?? []).map(item => item.id === open.id ? { ...item, ...patch } : item))} />}
             <div className={css.tabs} role="tablist" aria-label="Bagian album">
               {([["kiriman", "Kiriman", Images], ["bagikan", "Bagikan", Share2], ["pengaturan", "Pengaturan", Settings2]] as const).map(([key, label, Icon]) =>
                 <button key={key} type="button" role="tab" aria-selected={tab === key} className={css.tab} onClick={() => setTab(key)}>
@@ -575,5 +577,103 @@ function FeedbackSummary({ items, album }: { items: Item[]; album: Album }) {
         <ul>{written.map(item => <li key={item.id}>{item.feedback?.[key]}<small>{item.name || "Tanpa nama"}</small></li>)}</ul>
       </details> : null;
     })}
+  </section>;
+}
+
+/* ---------- Kontrol layar (11 Dec 2026) ---------- */
+
+const WALL_CONTROL: { show: WallShow; label: string; hint: string }[] = [
+  { show: "auto", label: "Otomatis", hint: "Kartu, awan kata, lalu video" },
+  { show: "cards", label: "Kartu harapan", hint: "Hanya kartu, bergantian halaman" },
+  { show: "words", label: "Awan kata", hint: "Hanya kata yang paling sering" },
+  { show: "video", label: "Video", hint: "Hanya video, diulang terus" },
+];
+const VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
+const VIDEO_MOST = 200 * 1024 * 1024;
+
+/** Sends a file straight to storage with its progress (0 to 1). */
+function putFile(url: string, file: File, onProgress: (share: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", url);
+    request.setRequestHeader("Content-Type", file.type);
+    request.upload.onprogress = event => { if (event.lengthComputable) onProgress(event.loaded / event.total); };
+    request.onload = () => request.status >= 200 && request.status < 300 ? resolve() : reject(new Error("Unggah video gagal. Coba lagi."));
+    request.onerror = () => reject(new Error("Koneksi terputus saat mengunggah. Coba lagi."));
+    request.send(file);
+  });
+}
+
+/**
+ * What the Wishing Wall plays now, one tap each, saved at once; the screen follows within seconds. And the wall's video:
+ * upload (MP4 or WebM, up to 200 MB), change or remove it.
+ */
+function WallControl({ album, demo, onSaved }: { album: Album; demo: boolean; onSaved: (patch: Partial<Album>) => void }) {
+  const [current, setCurrent] = useState<WallShow>(album.wallShow ?? "auto");
+  const [busy, setBusy] = useState<WallShow | null>(null);
+  const [problem, setProblem] = useState("");
+  const [sending, setSending] = useState<number | null>(null);
+  const hasVideo = Boolean(album.wallVideo);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const pick = async (show: WallShow) => {
+    if (show === current || busy) return;
+    if (show === "video" && !hasVideo) { setProblem("Unggah videonya dulu."); return; }
+    const before = current;
+    setCurrent(show); setBusy(show); setProblem("");
+    try {
+      if (!demo) await adminRequest<Album>(upApi.adminAlbum(album.id), { method: "PATCH", body: JSON.stringify({ wallShow: show }) });
+      onSaved({ wallShow: show });
+    } catch (cause) { setCurrent(before); setProblem(errorMessage(cause)); }
+    finally { setBusy(null); }
+  };
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setProblem("");
+    const mime = file.type as (typeof VIDEO_TYPES)[number];
+    if (!VIDEO_TYPES.includes(mime)) { setProblem("Pilih video MP4 atau WebM."); return; }
+    if (file.size > VIDEO_MOST) { setProblem("Video lebih dari 200 MB. Perkecil dulu."); return; }
+    setSending(0);
+    try {
+      if (demo) { onSaved({ wallVideo: true }); return; }
+      const start = (await adminRequest<{ key: string; uploadUrl: string; token: string }>(upApi.adminVideo(album.id), { method: "POST", body: JSON.stringify({ mime, size: file.size }) })).data!;
+      await putFile(start.uploadUrl, file, share => setSending(share));
+      const saved = (await adminRequest<Album>(upApi.adminVideo(album.id), { method: "PUT", body: JSON.stringify({ mime, size: file.size, key: start.key, token: start.token }) })).data!;
+      onSaved({ wallVideo: saved.wallVideo ?? true, wallShow: saved.wallShow });
+    } catch (cause) { setProblem(errorMessage(cause)); }
+    finally { setSending(null); }
+  };
+  const remove = async () => {
+    if (!window.confirm("Hapus video Wishing Wall? Video berhenti tampil di layar.")) return;
+    setProblem("");
+    try {
+      if (!demo) await adminRequest<Album>(upApi.adminVideo(album.id), { method: "DELETE" });
+      if (current === "video") setCurrent("auto");
+      onSaved({ wallVideo: false, ...(current === "video" ? { wallShow: "auto" as WallShow } : {}) });
+    } catch (cause) { setProblem(errorMessage(cause)); }
+  };
+  return <section className={css.control} aria-label="Kontrol Wishing Wall">
+    <div className={css.controlHead}>
+      <Monitor size={18} aria-hidden />
+      <strong>Tampil di layar sekarang</strong>
+      <span className={css.controlNote}>Berubah di layar dalam beberapa detik</span>
+    </div>
+    <div className={css.controlButtons} role="radiogroup" aria-label="Tampilan Wishing Wall">
+      {WALL_CONTROL.map(({ show, label, hint }) => <button key={show} type="button" role="radio" aria-checked={current === show} className={css.controlButton}
+        data-on={current === show || undefined} onClick={() => void pick(show)} disabled={(busy !== null && busy !== show) || (show === "video" && !hasVideo)}>
+        <span className={css.controlLabel}>{busy === show ? <LoaderCircle size={15} className={css.spin} aria-hidden /> : null}{label}</span>
+        <span className={css.controlHint}>{show === "video" && !hasVideo ? "Unggah video dulu" : hint}</span>
+      </button>)}
+    </div>
+    <div className={css.videoRow}>
+      <span className={css.videoState}>{sending !== null ? `Mengunggah video… ${Math.round(sending * 100)}%` : hasVideo ? "Video sudah ada. Tampil di Otomatis (setelah awan kata) atau pilih Video." : "Belum ada video. MP4 atau WebM, paling besar 200 MB."}</span>
+      {sending !== null && <span className={css.videoBar} aria-hidden><span style={{ width: `${Math.round(sending * 100)}%` }} /></span>}
+      <span className={css.videoActions}>
+        <button type="button" className={css.secondary} onClick={() => fileRef.current?.click()} disabled={sending !== null}>
+          {sending !== null ? <LoaderCircle size={16} className={css.spin} aria-hidden /> : <Upload size={16} aria-hidden />}{hasVideo ? "Ganti video" : "Unggah video"}</button>
+        {hasVideo && <button type="button" className={css.danger} onClick={() => void remove()} disabled={sending !== null}><Trash2 size={16} aria-hidden />Hapus</button>}
+      </span>
+      <input ref={fileRef} type="file" accept="video/mp4,video/webm" hidden onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} />
+    </div>
+    {problem && <p className={css.error} role="alert">{problem}</p>}
   </section>;
 }

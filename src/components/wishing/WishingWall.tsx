@@ -147,8 +147,10 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   const [layout, setLayout] = useState({ cols: 6, rows: 4, cellW: 0, cellH: 0 });
 
   const [show, setShow] = useState<WallShow>("auto");
-  useEffect(() => source.watch((list, all, plays) => {
+  const [video, setVideo] = useState<string | null>(null);
+  useEffect(() => source.watch((list, all, plays, film) => {
     setShow(plays ?? "auto");
+    setVideo(film ?? null);
     if (known.current) {
       const arrived = list.find(wish => !known.current?.has(wish.id));
       if (arrived) { setFresh(arrived.id); setPage(0); lastNew.current = Date.now(); window.setTimeout(() => setFresh(current => current === arrived.id ? null : current), 6000); }
@@ -179,25 +181,39 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   // The same words keep the same list (the wall asks every few seconds): the cloud is laid out again only when they change.
   const wordsKey = useMemo(() => JSON.stringify(countWords(wishes.map(wish => wish.message), 90)), [wishes]);
   const words = useMemo(() => JSON.parse(wordsKey) as ReturnType<typeof countWords>, [wordsKey]);
-  // What plays, as set in the admin (11 Dec 2026): the cards then the cloud, the cards only, or the cloud only.
-  const cloud = show === "cards" ? false : show === "words" ? words.length > 0 : words.length >= 3;
-  const cardPages = cloud && show === "words" ? 0 : Math.max(1, laid.length);
-  const pages = cardPages + (cloud ? 1 : 0);
+  // What plays, as set in the admin (11 Dec 2026): the cards, then the cloud, then the video (auto); or one of them alone.
+  // One asked for and missing (no words yet, no video) falls back to the cards.
+  const videoOnly = show === "video" && !!video;
+  const cloudOnly = show === "words" && words.length > 0;
+  const cloud = !videoOnly && (cloudOnly || (show === "auto" && words.length >= 3));
+  const film = videoOnly || (show === "auto" && !!video);
+  const cardPages = videoOnly || cloudOnly ? 0 : Math.max(1, laid.length);
+  const pages = cardPages + (cloud ? 1 : 0) + (film ? 1 : 0);
+  // A page past the end (fewer wishes, a smaller screen) shows the first.
+  const at = page < pages ? page : 0;
+  const shown = laid[at] ?? [];
+  const showCloud = cloud && at === cardPages;
+  const showVideo = film && at === pages - 1;
+  const next = () => setPage(current => (current + 1) % Math.max(1, pages));
   useEffect(() => {
-    if (pages < 2) return;
+    // The video turns the page itself when it ends; every other slide stays PAGE_SECONDS.
+    if (pages < 2 || showVideo) return;
     const timer = window.setInterval(() => {
       if (Date.now() - lastNew.current < HOLD_SECONDS * 1000) return;
       setPage(current => (current + 1) % pages);
     }, PAGE_SECONDS * 1000);
     return () => window.clearInterval(timer);
-  }, [pages]);
-  // A page past the end (fewer wishes, a smaller screen) shows the first.
-  const at = page < pages ? page : 0;
-  const shown = laid[at] ?? [];
-  const showCloud = cloud && at >= cardPages;
+  }, [pages, showVideo]);
 
   // Until the list is read, only the sky: no flash of an empty count before the first wishes arrive.
   if (!ready) return <main className={css.wall}><NightSky /><WallScreen /></main>;
+
+  // The video (11 Dec 2026): the whole screen; alone it loops, in turn it hands over when it ends.
+  if (video && (videoOnly || (showVideo && !empty))) return <main className={`${css.wall} ${css.wallCloud}`}>
+    <NightSky />
+    <WallScreen />
+    <WallVideo key={video} src={video} loop={videoOnly} onEnd={next} />
+  </main>;
 
   if (empty) return <main className={`${css.wall} ${css.wallEmpty}`}>
     <NightSky />
@@ -273,4 +289,20 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
       <Footer className={css.wallSteps} />
     </div>
   </main>;
+}
+
+/**
+ * The wall's video (11 Dec 2026): as large as the screen allows, with its sound when the browser lets it (a click on the
+ * wall's screen button counts), else silent. It hands over when it ends or cannot play.
+ */
+function WallVideo({ src, loop, onEnd }: { src: string; loop: boolean; onEnd: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const player = ref.current;
+    if (!player) return;
+    player.muted = false;
+    void player.play().catch(() => { player.muted = true; void player.play().catch(() => undefined); });
+  }, [src]);
+  return <video ref={ref} className={css.wallVideo} src={src} autoPlay playsInline loop={loop} preload="auto"
+    onEnded={loop ? undefined : onEnd} onError={loop ? undefined : onEnd} />;
 }

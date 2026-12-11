@@ -239,3 +239,24 @@
 .answers { margin: 0; display: grid; gap: 8px; font-size: 14px; }
 .answers dt { color: var(--muted); font-size: 13px; }
 .answers dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+
+/* Kontrol layar (11 Dec 2026): what the Wishing Wall plays now, one tap each. */
+.control { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.controlHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+.controlHead svg { color: var(--primary); }
+.controlNote { margin-left: auto; font-size: 13px; color: var(--muted); }
+.controlButtons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.controlButton { min-height: 64px; display: grid; align-content: center; gap: 2px; padding: 10px 12px; text-align: left; border: 1px solid #d0d5dd; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; transition: border-color 140ms ease, background-color 140ms ease; }
+.controlButton:hover:not(:disabled) { border-color: var(--primary); }
+.controlButton[data-on] { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.controlButton:focus-visible { outline: 3px solid #93b4f5; outline-offset: 2px; }
+.controlButton:disabled { opacity: .55; cursor: default; }
+.controlLabel { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; }
+.controlHint { font-size: 13px; color: var(--muted); line-height: 1.3; }
+@media (max-width: 860px) { .controlButtons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .controlButtons { grid-template-columns: 1fr; } .controlButton { min-height: 52px; } .controlNote { margin-left: 0; width: 100%; } }
+.videoRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.videoState { flex: 1 1 260px; font-size: 14px; color: var(--muted); }
+.videoBar { flex: 1 1 100%; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; order: 3; }
+.videoBar > span { display: block; height: 100%; background: var(--primary); transition: width 200ms linear; }
+.videoActions { display: inline-flex; gap: 8px; }

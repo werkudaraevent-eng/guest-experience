@@ -23,7 +23,7 @@ export type Picked = { preview: string; file: File };
 export type WishSource = {
   /** Calls back with the wishes on the wall now, newest first, and how many there are in all; returns how to stop. */
   /** `show`: what the wall plays, set in the admin (11 Dec 2026); left out by the prototype. */
-  watch(onChange: (wishes: Wish[], total: number, show?: WallShow) => void): () => void;
+  watch(onChange: (wishes: Wish[], total: number, show?: WallShow, video?: string | null) => void): () => void;
   send(wish: Outgoing): Promise<void>;
   /** The wish this phone already sent (one per phone), or null. */
   mine(): Promise<Wish | null>;
@@ -62,7 +62,7 @@ export function albumSource(slug: string, every: number = POLL_MS): WishSource {
             if (!stopped) onChange(feed.items.map(item => ({
               id: item.id, message: item.message, at: Date.parse(item.at), photo: item.photo?.large ?? null,
               name: item.name ?? "", showName: item.name !== null,
-            })), feed.total, feed.show);
+            })), feed.total, feed.show, feed.video ?? null);
           } catch { /* the next round tries again; the wall keeps what it shows */ }
         }
         if (!stopped) timer = window.setTimeout(load, every);
