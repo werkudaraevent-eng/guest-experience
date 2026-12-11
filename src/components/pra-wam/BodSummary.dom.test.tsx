@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { BodInsights } from "@/lib/server/pra-wam/bod-insights";
 import type { BodSummary as Summary } from "@/lib/server/pra-wam/dashboard";
+import { praWamPath } from "@/lib/routes";
 import { BodSummary } from "./BodSummary";
 
 afterEach(cleanup);
@@ -61,5 +62,13 @@ describe("BodSummary", () => {
   it("has no MCP link: Akses MCP is not in the peserta app", () => {
     render(<BodSummary data={summary} insights={insights} greeting="Hai" date="Hari ini" />);
     expect(screen.queryByText(/Tanya data/)).toBeNull();
+  });
+
+  it("shows the way to Tanya data only when asked to (an AI provider is ready)", () => {
+    const { unmount } = render(<BodSummary data={summary} insights={insights} greeting="Hai" date="Hari ini" ask />);
+    expect(screen.getByRole("link", { name: /Tanya data/ }).getAttribute("href")).toBe(praWamPath.ask);
+    unmount();
+    render(<BodSummary data={summary} insights={insights} greeting="Hai" date="Hari ini" ask={false} />);
+    expect(screen.queryByRole("link", { name: /Tanya data/ })).toBeNull();
   });
 });

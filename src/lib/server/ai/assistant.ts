@@ -1,5 +1,5 @@
 import "server-only";
-import { generateText, type UserContent } from "ai";
+import { generateText, isStepCount, type ToolSet, type UserContent } from "ai";
 import type { AiEffort, AiProviderId } from "@/lib/ai/settings";
 import { ServiceError } from "../config";
 import { assertPublicBaseUrl, failureNote, languageModelFor } from "./providers";
@@ -21,6 +21,11 @@ export type AssistantRequest = {
   /** The task's own effort; otherwise each provider's. */
   effort?: AiEffort;
   maxOutputTokens?: number;
+  /** Earlier turns of a conversation, oldest first, put before `prompt`. */
+  history?: { role: "user" | "assistant"; text: string }[];
+  /** Tools the model may call (a task's own read-only lookups) and how many rounds it may take. */
+  tools?: ToolSet;
+  maxSteps?: number;
   /** For each provider tried. */
   timeoutMs?: number;
   /** Only this provider, no fallback (the admin's test compares providers). */
@@ -45,7 +50,8 @@ export async function callModel(credentials: AiCredentials, request: AssistantRe
   const { text } = await generateText({
     model: languageModelFor(credentials, fetcher),
     instructions: request.instructions,
-    messages: [{ role: "user", content }],
+    messages: [...(request.history ?? []).map(turn => ({ role: turn.role, content: turn.text })), { role: "user" as const, content }],
+    ...(request.tools ? { tools: request.tools, stopWhen: isStepCount(request.maxSteps ?? 6) } : {}),
     reasoning: request.effort ?? credentials.effort,
     maxOutputTokens: request.maxOutputTokens,
     maxRetries: 0,

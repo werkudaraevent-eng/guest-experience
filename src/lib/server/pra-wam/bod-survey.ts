@@ -57,23 +57,22 @@ export async function bodSurvey(member: Member): Promise<BodSurvey> {
   };
 }
 
-/** One person's answers BoD may read, by section; empty sections are left out. */
-export async function bodPersonAnswers(member: Member, employeeId: string): Promise<BodPersonAnswers> {
-  requireBod(member);
-  const form = await openForm();
+/**
+ * The answers BoD may read with a name (see the rules at the top), for everyone at once: who is listed and, for a
+ * person, their sections. One reading serves a screen's person, and the AI assistant's search (10 Des 2026).
+ */
+async function readableAnswers(form: QForm) {
   const [{ sections, questions }, people] = await Promise.all([formContent(form.id), listPeople()]);
-  const person = people.find(item => item.id === employeeId);
-  if (!person) throw new ServiceError(404, "Orang ini tidak ditemukan.");
   const named = orderedSections(sections).filter(section => !section.anonymous);
   const list = named.flatMap(section => sectionQuestions(questions, section.id));
-  const rows = (await namedAnswers(form.id, [...new Set([...list.map(question => question.id), ...deciderIds(questions, named.map(section => section.id))])], questions))
-    .filter(row => row.employee_id === employeeId);
+  const rows = await namedAnswers(form.id, [...new Set([...list.map(question => question.id), ...deciderIds(questions, named.map(section => section.id))])], questions);
   const shares = sharesOf(questions, named.map(section => section.id), rows);
   const names = new Map(people.map(item => [item.id, item.name]));
-  const valueOf = new Map(rows.map(row => [row.question_id, row]));
-  return {
-    name: person.name, department: person.department,
-    sections: named.map(section => ({
+  const byPerson = new Map<string, typeof rows>();
+  for (const row of rows) byPerson.set(row.employee_id, [...(byPerson.get(row.employee_id) ?? []), row]);
+  const answersOf = (employeeId: string): BodPersonAnswers["sections"] => {
+    const valueOf = new Map((byPerson.get(employeeId) ?? []).map(row => [row.question_id, row]));
+    return named.map(section => ({
       title: section.title,
       answers: sectionQuestions(questions, section.id).flatMap(question => {
         const row = valueOf.get(question.id);
@@ -81,8 +80,52 @@ export async function bodPersonAnswers(member: Member, employeeId: string): Prom
         if (!bodReadsNamed(row.level, shares.get(section.id)?.get(employeeId))) return [];
         return [{ prompt: question.prompt, answer: answerLines(question.kind, row.value, names).join(question.kind === "long" || question.kind === "matrix" ? "\n" : ", "), level: row.level }];
       }),
-    })).filter(section => section.answers.length > 0),
+    })).filter(section => section.answers.length > 0);
   };
+  return { people, answersOf };
+}
+
+/** One person's answers BoD may read, by section; empty sections are left out. */
+export async function bodPersonAnswers(member: Member, employeeId: string): Promise<BodPersonAnswers> {
+  requireBod(member);
+  const form = await openForm();
+  const { people, answersOf } = await readableAnswers(form);
+  const person = people.find(item => item.id === employeeId);
+  if (!person) throw new ServiceError(404, "Orang ini tidak ditemukan.");
+  return { name: person.name, department: person.department, sections: answersOf(employeeId) };
+}
+
+export type BodAnswerSearch = {
+  /** How many people match, and how many of them are listed (the rest: narrow the search). */
+  matched: number; listed: number;
+  people: { id: string; name: string; department: string; sections: BodPersonAnswers["sections"] }[];
+};
+const SEARCH_CHARS = 40_000;
+
+/**
+ * Search in what BoD may read with a name: by department or name (part of it), and by a word in the question or the
+ * answer (then only the matching answers are kept). Without a word a person's every readable answer is listed.
+ * The same rules as the screen and Export "Semua jawaban": nothing for panitia only, Rahasia or anonymous.
+ */
+export async function bodSearchAnswers(member: Member, find: { department?: string; name?: string; word?: string }, max = 30): Promise<BodAnswerSearch> {
+  requireBod(member);
+  const form = await openForm();
+  const { people, answersOf } = await readableAnswers(form);
+  const has = (text: string, part?: string) => !part || text.toLowerCase().includes(part.trim().toLowerCase());
+  const word = find.word?.trim().toLowerCase();
+  const found = people.filter(person => has(person.department, find.department) && has(person.name, find.name)).flatMap(person => {
+    let sections = answersOf(person.id);
+    if (word) sections = sections.map(section => ({ ...section, answers: section.answers.filter(item => `${item.prompt} ${item.answer}`.toLowerCase().includes(word)) })).filter(section => section.answers.length > 0);
+    return sections.length ? [{ id: person.id, name: person.name, department: person.department, sections }] : [];
+  }).sort((a, b) => a.name.localeCompare(b.name, "id"));
+  const listed: BodAnswerSearch["people"] = [];
+  let size = 0;
+  for (const person of found.slice(0, max)) {
+    size += JSON.stringify(person).length;
+    if (size > SEARCH_CHARS && listed.length) break;
+    listed.push(person);
+  }
+  return { matched: found.length, listed: listed.length, people: listed };
 }
 
 const header = (question: QQuestion) => `${question.key}. ${question.prompt}`;

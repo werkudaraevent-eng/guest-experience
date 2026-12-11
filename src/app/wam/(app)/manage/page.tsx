@@ -3,6 +3,7 @@ import { CalendarClock, CalendarDays, ChevronRight, FileText, Megaphone, Noteboo
 import { Avatar, Card, ConsoleButtonLink, DayTimeline, ListRow, PageHeader, Pill, RowList, StatCard, StatRow } from "@/components/console";
 import { ScreenHead } from "@/components/pra-wam/PraWamShell";
 import { BodSummary } from "@/components/pra-wam/BodSummary";
+import { assistantReady } from "@/lib/server/ai/tugas/tanya-data";
 import { QuestionnaireCard } from "@/components/pra-wam/BerandaCards";
 import { CarbonHome } from "@/components/pra-wam/carbon/CarbonHome";
 import { SessionStatusPill } from "@/components/pra-wam/SessionStatusPill";
@@ -58,10 +59,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const now = new Date();
   // BOD reads everything and changes nothing: their own summary.
   if (!manage && (await searchParams).lihat !== "panitia") {
-    const [summary, insights, survey, carbon, quest] = await Promise.all([
+    const [summary, insights, survey, carbon, quest, ask] = await Promise.all([
       bodSummary(member, now), bodInsights(member, now), questionnaireSurvey(), myCarbon(member).catch(() => null),
       // 10 Des 2026: a BoD fills the same questionnaire, but lands on Ringkasan, not Beranda: the card waits here until it is done.
       myQuestionnaireCard(member.id).catch(() => null),
+      assistantReady(),
     ]);
     const fill = quest && !quest.progress.done && quest.form.status === "buka"
       ? <QuestionnaireCard name={quest.form.name} cardText={quest.form.cardText} minutes={quest.form.minutes} sectionsDone={quest.progress.sectionsDone}
@@ -69,7 +71,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       : null;
     return <>
       {!summary.migrated && <Notice tone="warning">Sesi menunggu migrasi 202611040004_pra_wam_sessions.sql.</Notice>}
-      <BodSummary season={await readWamLook() === "natal" ? <SeasonGreeting /> : null} zone={await viewerZone()} data={summary} greeting={`${greeting(now)}, ${member.nickname || member.name.split(" ")[0]}`} date={longDate(now)} insights={insights} survey={survey} fill={fill}
+      <BodSummary season={await readWamLook() === "natal" ? <SeasonGreeting /> : null} zone={await viewerZone()} data={summary} greeting={`${greeting(now)}, ${member.nickname || member.name.split(" ")[0]}`} date={longDate(now)} insights={insights} survey={survey} fill={fill} ask={ask}
         carbon={carbon && <CarbonHome setup={carbon.setup} occupants={carbon.occupants} travel={carbon.travel} />} />
     </>;
   }

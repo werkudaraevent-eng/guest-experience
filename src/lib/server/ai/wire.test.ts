@@ -45,3 +45,24 @@ describe("the request each provider receives", () => {
     expect(text(body.contents)).toContain("image/png");
   });
 });
+
+describe("a question with tools and earlier turns", () => {
+  it("sends the earlier turns before the question and offers the tools to the provider", async () => {
+    let body: Record<string, unknown> = {};
+    const fetcher = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      body = JSON.parse(String(init?.body ?? "{}"));
+      return new Response(JSON.stringify({ error: { message: "refused in test" } }), { status: 400, headers: { "Content-Type": "application/json" } });
+    }) as typeof fetch;
+    const { jsonSchema, tool } = await import("ai");
+    const tools = { ringkasan: tool({ description: "Ringkasan WAM", inputSchema: jsonSchema<Record<string, unknown>>({ type: "object", properties: {}, additionalProperties: false }), execute: async () => ({}) }) };
+    await expect(callModel({ ...base, provider: "anthropic", model: "claude-haiku-5-5", effort: "low" }, {
+      instructions: "Jawab dari alat.", prompt: "Dan kemarin?", history: [{ role: "user", text: "Berapa yang hadir?" }, { role: "assistant", text: "Dua belas." }], tools,
+    }, fetcher)).rejects.toThrow();
+    const messages = body.messages as { role: string }[];
+    expect(messages.map(message => message.role)).toEqual(["user", "assistant", "user"]);
+    expect(text(messages[0])).toContain("Berapa yang hadir?");
+    expect(text(messages[2])).toContain("Dan kemarin?");
+    expect(text(body.tools)).toContain("ringkasan");
+  });
+});
+

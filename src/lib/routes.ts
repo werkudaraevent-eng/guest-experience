@@ -213,6 +213,8 @@ export const praWamPath = {
   analytics: `${PRA_WAM_PATH}/analitik`,
   /** Data kuesioner for BoD (24 Nov 2026): every summary, each person's answers BoD may read, Export. */
   bodSurvey: `${PRA_WAM_PATH}/analitik/kuesioner`,
+  /** Tanya data (10 Des 2026): BoD asks the assistant about WAM data. */
+  ask: `${PRA_WAM_PATH}/analitik/tanya`,
   /** Panitia: write announcements and see who has read them. */
   announcements: `${PRA_WAM_PATH}/manage/announcements`,
   /** Panitia: schedule change requests to answer. */
@@ -297,6 +299,8 @@ export const praWamApi = {
   faceCheckIn: (sessionId: string) => `${WAM_API}/sessions/${sessionId}/check-in/wajah`,
   faceCheckInPhoto: (sessionId: string) => `${WAM_API}/sessions/${sessionId}/check-in/wajah/foto`,
   faceCheckInSubmit: (sessionId: string) => `${WAM_API}/sessions/${sessionId}/check-in/wajah/kirim`,
+  /** POST: one question to the assistant, with the turns before it. BoD only. */
+  ask: `${WAM_API}/tanya`,
   bodSurveyPerson: (employeeId: string) => `${WAM_API}/kuesioner/orang/${employeeId}`,
   bodSurveyExport: (isi: "jawaban" | "ringkasan") => `${WAM_API}/kuesioner/export?isi=${isi}`,
   faceTablet: (sessionId: string) => `${WAM_API}/sessions/${sessionId}/tablet`,

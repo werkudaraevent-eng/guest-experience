@@ -33,7 +33,7 @@ vi.mock("./questionnaire", () => ({ currentForm: async () => FORM, formContent: 
 vi.mock("./questionnaire-admin", () => ({ questionnaireProgress: async () => null }));
 vi.mock("./appraisal", () => ({ listPeople: async () => [{ id: AYU, name: "Ayu Lestari", department: "Comms", active: true }] }));
 
-const { bodPersonAnswers, bodReadsNamed } = await import("./bod-survey");
+const { bodPersonAnswers, bodReadsNamed, bodSearchAnswers } = await import("./bod-survey");
 const bod = { id: "b", name: "Bima", roles: ["bod"] } as unknown as Member;
 const peserta = { id: "p", name: "Peserta", roles: [] } as unknown as Member;
 
@@ -70,5 +70,29 @@ describe("Data kuesioner untuk BoD", () => {
 
   it("is for BoD only", async () => {
     await expect(bodPersonAnswers(peserta, AYU)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("search finds people by a word, from only what BoD may read with a name", async () => {
+    answers = [
+      { employee_id: AYU, question_id: "q1", value: "Suka lari pagi" }, { employee_id: AYU, question_id: "q2", value: "Lari ukuran M" },
+      { employee_id: AYU, question_id: "q4", value: "Lari rahasia" }, { employee_id: AYU, question_id: "q7", value: "Lari anonim" },
+    ];
+    const found = await bodSearchAnswers(bod, { word: "lari" });
+    expect(found).toMatchObject({ matched: 1, listed: 1 });
+    expect(found.people[0].name).toBe("Ayu Lestari");
+    expect(found.people[0].sections).toEqual([{ title: "Tentang kamu", answers: [{ prompt: "Pertanyaan q1", answer: "Suka lari pagi", level: "rekan" }] }]);
+    expect(JSON.stringify(found)).not.toMatch(/ukuran M|rahasia|anonim/);
+  });
+
+  it("search narrows by department and name, and finds nobody for a word only a closed answer holds", async () => {
+    answers = [{ employee_id: AYU, question_id: "q1", value: "Suka lari" }, { employee_id: AYU, question_id: "q4", value: "Alergi kacang" }];
+    expect((await bodSearchAnswers(bod, { department: "comms" })).matched).toBe(1);
+    expect((await bodSearchAnswers(bod, { department: "Finance" })).matched).toBe(0);
+    expect((await bodSearchAnswers(bod, { name: "ayu" })).matched).toBe(1);
+    expect((await bodSearchAnswers(bod, { word: "kacang" })).matched).toBe(0);
+  });
+
+  it("search is for BoD only", async () => {
+    await expect(bodSearchAnswers(peserta, {})).rejects.toMatchObject({ status: 403 });
   });
 });

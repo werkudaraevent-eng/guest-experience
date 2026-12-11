@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { BodSummary } from "@/components/pra-wam/BodSummary";
+import { assistantReady } from "@/lib/server/ai/tugas/tanya-data";
 import { Notice } from "@/components/ui";
 import { greeting } from "@/lib/pra-wam/bod";
 import { seesAllSessions } from "@/lib/pra-wam/roles";
@@ -33,9 +34,9 @@ export default async function AnalyticsPage() {
   const member = await requireMemberPage(praWamPath.analytics);
   if (!seesAllSessions(member)) notFound();
   const now = new Date();
-  const [summary, insights, survey, zone] = await Promise.all([bodSummary(member, now), bodInsights(member, now), questionnaireSurvey(), viewerZone()]);
+  const [summary, insights, survey, zone, ask] = await Promise.all([bodSummary(member, now), bodInsights(member, now), questionnaireSurvey(), viewerZone(), assistantReady()]);
   return <>
     {!summary.migrated && <Notice tone="warning">Sesi menunggu migrasi 202611040004_pra_wam_sessions.sql.</Notice>}
-    <BodSummary view="analitik" zone={zone} data={summary} greeting={greeting(now)} date={longDate(now)} insights={insights} survey={survey} />
+    <BodSummary view="analitik" zone={zone} data={summary} greeting={greeting(now)} date={longDate(now)} insights={insights} survey={survey} ask={ask && (member.roles.includes("bod") || member.roles.includes("admin"))} />
   </>;
 }

@@ -2,7 +2,7 @@ import { instantLabel, type ViewerZone } from "@/lib/pra-wam/zone";
 import type { CSSProperties, ReactNode } from "react";
 import {
   AlertTriangle, ArrowLeftRight, BarChart3, CalendarClock, CalendarDays, CheckCircle2, ChevronRight, Clock, DoorOpen,
-  FileText, ListChecks, MapPin, Megaphone, ScanFace, UserCheck, UserX, Users, Video,
+  FileText, ListChecks, MapPin, Megaphone, ScanFace, Sparkles, UserCheck, UserX, Users, Video,
 } from "lucide-react";
 import { wibDate } from "@/lib/pra-wam/appraisal";
 import { methodLabels as checkInWayLabels } from "@/lib/pra-wam/attendance";
@@ -47,6 +47,8 @@ type Props = {
   season?: ReactNode;
   /** 10 Des 2026: the BoD's own questionnaire (QuestionnaireCard), on top of Ringkasan while it is not filled in; none otherwise. */
   fill?: ReactNode;
+  /** 10 Des 2026: show the way to Tanya data (the assistant); only when an AI provider is ready. */
+  ask?: boolean;
   /**
    * 24 Nov 2026: "ringkasan" (the default) keeps what matters (the forum now, Jejak karbon, the
    * questionnaire card, Perlu perhatian); "analitik" holds every figure and chart (menu Analitik).
@@ -62,7 +64,7 @@ type Props = {
  * requests and HOD meetings, announcements and documents, and quick links.
  * Nothing is invented: a part without data says so.
  */
-export function BodSummary({ data, insights, greeting, date, survey = null, zone = "WIB", carbon = null, season = null, fill = null, view = "ringkasan" }: Props) {
+export function BodSummary({ data, insights, greeting, date, survey = null, zone = "WIB", carbon = null, season = null, fill = null, ask = false, view = "ringkasan" }: Props) {
   const notSignedIn = data.accounts - data.signedIn;
   const started = data.forums.filter(forum => forum.expected > 0);
   const average = data.attendanceReady && started.length ? percent(started.reduce((sum, forum) => sum + forum.present, 0), started.reduce((sum, forum) => sum + forum.expected, 0)) : null;
@@ -87,6 +89,11 @@ export function BodSummary({ data, insights, greeting, date, survey = null, zone
 
     {view === "ringkasan" && season}
     {view === "ringkasan" && fill && <div className={styles.fillCard}>{fill}</div>}
+    {ask && <a className={styles.askCard} href={praWamPath.ask}>
+      <span className={styles.askIcon}><Sparkles aria-hidden /></span>
+      <span className={styles.askText}><strong>Tanya data</strong><small>Tanya apa saja soal data WAM, termasuk jawaban kuesioner karyawan.</small></span>
+      <ChevronRight className={styles.chevron} aria-hidden />
+    </a>}
     {view === "ringkasan" && <div className={styles.top}>
       {/* Jejak karbon (24 Nov 2026) right under the session card, then the questionnaire, in its column. */}
       {carbon || survey
