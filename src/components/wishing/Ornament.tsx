@@ -8,7 +8,7 @@ export function Sparkle({ className, style }: { className?: string; style?: CSSP
   </svg>;
 }
 
-/** Werkudara's winged horse (public/werkudara-mark.png used as a mask), filled with the key visual's gold. */
+/** Werkudara's winged horse (public/werkudara-mark.png used as a mask), in white with a warm glow (11 Dec 2026; gold before). */
 export function GoldMark({ className }: { className?: string }) {
   return <span className={`${css.mark} ${className ?? ""}`} role="img" aria-label="Werkudara Group" />;
 }

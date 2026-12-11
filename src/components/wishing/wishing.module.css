@@ -33,8 +33,9 @@
 @keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: .95; transform: scale(1); } }
 .glowLine { position: absolute; left: -15%; right: -15%; bottom: -55vmin; height: 70vmin; border-radius: 50%; border-top: 1.5px solid rgba(243, 215, 156, .55); box-shadow: 0 -3px 22px rgba(243, 215, 156, .3); }
 
-/* ——— Werkudara's winged horse in gold (the PNG is only a mask) ——— */
-.mark { display: block; flex: none; aspect-ratio: 419 / 477; background: linear-gradient(170deg, #fbe9c4 8%, var(--gold) 55%, #a87632 100%); -webkit-mask: url("/werkudara-mark.png") center / contain no-repeat; mask: url("/werkudara-mark.png") center / contain no-repeat; filter: drop-shadow(0 0 10px rgba(243, 215, 156, .35)); }
+/* ——— Werkudara's winged horse in white (the PNG is only a mask) ——— */
+/* White (11 Dec 2026), with a soft warm glow so it sits with the gold type; the same horse on the phone, the wall, the photos and Detail sesi. */
+.mark { display: block; flex: none; aspect-ratio: 419 / 477; background: linear-gradient(170deg, #ffffff 30%, #f6eee0 100%); -webkit-mask: url("/werkudara-mark.png") center / contain no-repeat; mask: url("/werkudara-mark.png") center / contain no-repeat; filter: drop-shadow(0 0 8px rgba(255, 244, 222, .45)) drop-shadow(0 1px 2px rgba(31, 5, 8, .5)); }
 .phoneMark { height: 46px; margin-bottom: 4px; }
 
 /* ——— Shared type ——— */
