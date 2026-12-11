@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { GoldMark, GoldRule, NightSky } from "./Ornament";
 import { SignedPhoto } from "./SignedPhoto";
+import { WallScreen } from "./WishingWall";
 import type { WishHeading } from "./WishingCorner";
 import css from "./wishing.module.css";
 
@@ -30,6 +31,7 @@ export function PhotoShow({ photos, sign, wishesAt, heading, qr }: {
 
   if (!shown) return <main className={`${css.wall} ${css.wallEmpty}`}>
     <NightSky />
+    <WallScreen />
     <section className={css.invite}>
       <GoldMark className={css.inviteMark} />
       <p className={css.brand}>Werkudara Group</p>
@@ -47,6 +49,7 @@ export function PhotoShow({ photos, sign, wishesAt, heading, qr }: {
   </main>;
 
   return <main className={css.show}>
+    <WallScreen />
     <div className={css.showStage}>
       {photos.map((photo, index) => index === at % count || index === (at + 1) % count
         ? <div key={photo.id} className={css.showSlide} data-on={index === at % count || undefined} aria-hidden={index !== at % count || undefined}>

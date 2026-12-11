@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GoldMark, GoldRule, NightSky, Sparkle } from "./Ornament";
 import type { Wish, WishSource } from "./source";
 import { CTL_HEADING, Footer, Polaroid, type WishHeading } from "./WishingCorner";
@@ -81,6 +81,50 @@ function tiltOf(id: string): number {
   return ((Math.abs(hash) % 61) - 30) / 10;
 }
 
+const onFullscreen = (notify: () => void) => { document.addEventListener("fullscreenchange", notify); return () => document.removeEventListener("fullscreenchange", notify); };
+
+/**
+ * The wall on a TV (11 Dec 2026): a browser lets a page fill the screen only after a click or a key, so the first click or key
+ * anywhere does it (F toggles it); a small note says so until then. The pointer hides after 3 s still, and the screen is asked
+ * to stay awake while the wall is open.
+ */
+export function WallScreen() {
+  const full = useSyncExternalStore(onFullscreen, () => !!document.fullscreenElement, () => true);
+  useEffect(() => {
+    const enter = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined); };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "f" || event.key === "F") {
+        if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+        else enter();
+      } else if (event.key !== "Escape") enter();
+    };
+    window.addEventListener("pointerdown", enter);
+    window.addEventListener("keydown", key);
+    let idle = 0;
+    const still = () => { document.documentElement.dataset.still = ""; };
+    const moved = () => { delete document.documentElement.dataset.still; window.clearTimeout(idle); idle = window.setTimeout(still, 3000); };
+    window.addEventListener("pointermove", moved);
+    moved();
+    let lock: { release: () => Promise<void> } | null = null;
+    const awake = () => {
+      const wake = (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+      if (document.visibilityState === "visible") void wake?.request("screen").then(held => { lock = held; }).catch(() => undefined);
+    };
+    awake();
+    document.addEventListener("visibilitychange", awake);
+    return () => {
+      window.removeEventListener("pointerdown", enter);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointermove", moved);
+      document.removeEventListener("visibilitychange", awake);
+      window.clearTimeout(idle);
+      delete document.documentElement.dataset.still;
+      void lock?.release().catch(() => undefined);
+    };
+  }, []);
+  return full ? null : <p className={css.fullHint} role="status">Klik di mana saja untuk layar penuh</p>;
+}
+
 /**
  * The Wishing Wall for the main screen (10 Dec 2026, key visual "A Thousand Wishes — One Christmas, One Light"). Before the
  * first wish it is an invitation: the title large, the QR large, words of hope drifting. Then the newest wishes as cards,
@@ -138,10 +182,11 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   const shown = laid[at] ?? [];
 
   // Until the list is read, only the sky: no flash of an empty count before the first wishes arrive.
-  if (!ready) return <main className={css.wall}><NightSky /></main>;
+  if (!ready) return <main className={css.wall}><NightSky /><WallScreen /></main>;
 
   if (empty) return <main className={`${css.wall} ${css.wallEmpty}`}>
     <NightSky />
+    <WallScreen />
     <div className={css.drift} aria-hidden>
       {DRIFT.map((word, index) => <span key={word} style={{ left: `${index % 2 ? 74 + (index * 7) % 20 : 3 + (index * 9) % 20}%`, top: `${(index * 29) % 80 + 6}%`, animationDelay: `${index * -2.2}s` }}>{word}</span>)}
     </div>
@@ -169,6 +214,7 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
 
   return <main className={css.wall}>
     <NightSky />
+    <WallScreen />
     <header className={css.wallHead}>
       <GoldMark className={css.wallMark} />
       <div className={css.wallHeading}>
