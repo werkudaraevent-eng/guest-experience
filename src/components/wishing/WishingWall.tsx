@@ -4,6 +4,7 @@ import { Maximize } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GoldMark, GoldRule, NightSky, Sparkle } from "./Ornament";
 import type { Wish, WishSource } from "./source";
+import type { WallShow } from "@/lib/up/album";
 import { countWords } from "@/lib/up/words";
 import { WishCloud } from "./WishCloud";
 import { CTL_HEADING, Footer, Polaroid, type WishHeading } from "./WishingCorner";
@@ -145,7 +146,9 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   const area = useRef<HTMLElement>(null);
   const [layout, setLayout] = useState({ cols: 6, rows: 4, cellW: 0, cellH: 0 });
 
-  useEffect(() => source.watch((list, all) => {
+  const [show, setShow] = useState<WallShow>("auto");
+  useEffect(() => source.watch((list, all, plays) => {
+    setShow(plays ?? "auto");
     if (known.current) {
       const arrived = list.find(wish => !known.current?.has(wish.id));
       if (arrived) { setFresh(arrived.id); setPage(0); lastNew.current = Date.now(); window.setTimeout(() => setFresh(current => current === arrived.id ? null : current), 6000); }
@@ -176,8 +179,9 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   // The same words keep the same list (the wall asks every few seconds): the cloud is laid out again only when they change.
   const wordsKey = useMemo(() => JSON.stringify(countWords(wishes.map(wish => wish.message), 90)), [wishes]);
   const words = useMemo(() => JSON.parse(wordsKey) as ReturnType<typeof countWords>, [wordsKey]);
-  const cloud = words.length >= 3;
-  const cardPages = Math.max(1, laid.length);
+  // What plays, as set in the admin (11 Dec 2026): the cards then the cloud, the cards only, or the cloud only.
+  const cloud = show === "cards" ? false : show === "words" ? words.length > 0 : words.length >= 3;
+  const cardPages = cloud && show === "words" ? 0 : Math.max(1, laid.length);
   const pages = cardPages + (cloud ? 1 : 0);
   useEffect(() => {
     if (pages < 2) return;
@@ -190,7 +194,7 @@ export function WishingWall({ qr, address, source, heading = CTL_HEADING }: { qr
   // A page past the end (fewer wishes, a smaller screen) shows the first.
   const at = page < pages ? page : 0;
   const shown = laid[at] ?? [];
-  const showCloud = cloud && at === cardPages;
+  const showCloud = cloud && at >= cardPages;
 
   // Until the list is read, only the sky: no flash of an empty count before the first wishes arrive.
   if (!ready) return <main className={css.wall}><NightSky /><WallScreen /></main>;

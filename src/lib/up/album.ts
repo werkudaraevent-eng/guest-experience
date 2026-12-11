@@ -31,6 +31,10 @@ export const WALL_MOST = 200;
 export const albumModes = ["wish", "photo"] as const;
 export type AlbumMode = (typeof albumModes)[number];
 export const albumModeLabels: Record<AlbumMode, string> = { wish: "Harapan dan foto (Wishing Corner)", photo: "Foto saja" };
+/** What a Wishing Wall plays (11 Dec 2026): the cards then the word cloud, the cards only, or the cloud only. */
+export const wallShows = ["auto", "cards", "words"] as const;
+export type WallShow = (typeof wallShows)[number];
+export const wallShowLabels: Record<WallShow, string> = { auto: "Otomatis: kartu harapan, lalu awan kata", cards: "Kartu harapan saja", words: "Awan kata saja" };
 export const albumNames = ["choice", "always", "never"] as const;
 export type AlbumNames = (typeof albumNames)[number];
 export const albumNameLabels: Record<AlbumNames, string> = { choice: "Pengirim memilih", always: "Selalu tampil", never: "Tidak pernah tampil" };
@@ -73,6 +77,8 @@ const albumFields = z.object({
   wallAlbumId: z.uuid().nullable(),
   /** A wish album's word limit (1 to 30); null: none, only the 140 characters. */
   wishWords: z.number().int().min(1).max(WISH_WORDS_MOST).nullable(),
+  /** What the wall plays (11 Dec 2026). */
+  wallShow: z.enum(wallShows),
 });
 /** A new album: what is left out gets its default. */
 export const albumInputSchema = albumFields.extend({
@@ -88,6 +94,7 @@ export const albumInputSchema = albumFields.extend({
   wishesAt: albumFields.shape.wishesAt.default(null),
   wallAlbumId: albumFields.shape.wallAlbumId.default(null),
   wishWords: albumFields.shape.wishWords.default(null),
+  wallShow: albumFields.shape.wallShow.default("auto"),
 });
 export type AlbumInput = z.infer<typeof albumInputSchema>;
 export const albumPatchSchema = albumFields.partial().refine(patch => Object.keys(patch).length > 0, { message: "Tidak ada perubahan." });
@@ -146,6 +153,8 @@ export type Album = {
   wallAlbumId?: string | null;
   /** The word limit of a wish (null: none). Null before its migration. */
   wishWords?: number | null;
+  /** What the wall plays; "auto" before its migration. */
+  wallShow?: WallShow;
 };
 /** What a phone sent to a wish album (one wish per phone), for the phone to show and change. */
 export type MyWish = { id: string; message: string; name: string; showName: boolean; photo: string | null };
@@ -194,6 +203,8 @@ export type WallFeed = {
   album: PublicAlbum; items: WallItem[]; total: number;
   /** "photos" until the album's wishes time: the wall plays `photos` (with `sign`) and keeps the wishes for later. */
   phase?: "photos" | "wishes";
+  /** What the wall plays (11 Dec 2026). */
+  show?: WallShow;
   wishesAt?: string | null;
   photos?: { id: string; large: string }[];
   sign?: { title: string; line: string } | null;

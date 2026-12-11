@@ -6,7 +6,7 @@ import { upAlbumPath, upApi } from "@/lib/routes";
 import {
   albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST, wallPhase, wordsProblem,
   type Album, type AlbumInput, type AlbumMode, type AlbumNames, type AlbumPatch, type AlbumUpload, type MyWish, type PublicAlbum, type WallFeed, type WishInput,
-  answered, type Feedback,
+  answered, type Feedback, type WallShow,
 } from "@/lib/up/album";
 import { rateLimitSecret, ServiceError } from "../config";
 import { databaseError } from "../http";
@@ -65,6 +65,22 @@ async function wallPlans(ids: string[]): Promise<Map<string, WallPlan>> {
   return new Map((rows ?? []).map(row => [row.id, { wishesAt: row.wishes_at ?? null, wallAlbumId: row.wall_album_id ?? null, wishWords: row.wish_words ?? null }]));
 }
 const withPlan = (album: Album, plan: WallPlan | undefined): Album => ({ ...album, wishesAt: plan?.wishesAt ?? null, wallAlbumId: plan?.wallAlbumId ?? null, wishWords: plan?.wishWords ?? null });
+export const UP_WALL_SHOW_MIGRATION = "up/202612110002_up_album_wall_show.sql";
+/** What each album's wall plays (11 Dec 2026); "auto" for all before its migration. */
+async function wallShows(ids: string[]): Promise<Map<string, WallShow>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await db().from("up_albums").select("id,wall_show").in("id", ids);
+  if (error) { if (noColumn(error, "wall_show")) return new Map(); fail(error); }
+  return new Map(((data ?? []) as { id: string; wall_show: WallShow }[]).map(row => [row.id, row.wall_show]));
+}
+async function saveWallShow(id: string, show: WallShow | undefined): Promise<void> {
+  if (show === undefined) return;
+  const { error } = await db().from("up_albums").update({ wall_show: show }).eq("id", id);
+  if (error) {
+    if (["42703", "PGRST204"].includes(error.code ?? "")) throw new ServiceError(503, `Tampilan Wishing Wall menunggu migrasi ${UP_WALL_SHOW_MIGRATION}. Pengaturan lain sudah tersimpan.`);
+    fail(error);
+  }
+}
 /** Writes a wish album's word limit; before its migration a plain 503 that names it (the rest of the album is already saved). */
 async function saveWishWords(id: string, wishWords: number | null | undefined): Promise<void> {
   if (wishWords === undefined) return;
@@ -331,7 +347,7 @@ export async function wallFeed(slug: string): Promise<WallFeed> {
     name: item.name && nameShows(row.names, item.show_name) ? item.name : null,
     photo: item.large_key ? { large: upApi.photo(row.slug, item.id, "large"), thumb: upApi.photo(row.slug, item.id, "thumb") } : null,
   }));
-  return { album: asPublic(row), items, total: total.count ?? items.length, phase: "wishes", wishesAt: plan?.wishesAt ?? null };
+  return { album: asPublic(row), items, total: total.count ?? items.length, phase: "wishes", wishesAt: plan?.wishesAt ?? null, show: (await wallShows([row.id])).get(row.id) ?? "auto" };
 }
 
 /** What a wall plays before its wishes: the newest shown photos of its photo album, with that album's signature (else its own). */
@@ -404,8 +420,8 @@ export async function listAlbums(): Promise<Album[] | null> {
   if (error) { if (notMigrated(error)) return null; fail(error); }
   const rows = (data ?? []) as AlbumRow[];
   const [counts, covers] = await Promise.all([Promise.all(rows.map(row => used(row.id))), Promise.all(rows.map(row => coverOf(row.id)))]);
-  const plans = await wallPlans(rows.map(row => row.id));
-  return rows.map((row, index) => ({ ...withPlan(asAlbum(row, counts[index]), plans.get(row.id)), cover: covers[index] }));
+  const [plans, shows] = await Promise.all([wallPlans(rows.map(row => row.id)), wallShows(rows.map(row => row.id))]);
+  return rows.map((row, index) => ({ ...withPlan(asAlbum(row, counts[index]), plans.get(row.id)), wallShow: shows.get(row.id) ?? "auto", cover: covers[index] }));
 }
 
 /** An album's newest shown photo, small, as its cover in the admin list (null: none yet, or storage not set up). */
@@ -454,7 +470,8 @@ export async function createAlbum(input: AlbumInput): Promise<Album> {
   if (error) fail(error);
   if (input.wishesAt || input.wallAlbumId) await saveWallPlan(id, { wishesAt: input.wishesAt, wallAlbumId: input.wallAlbumId });
   if (input.wishWords) await saveWishWords(id, input.wishWords);
-  return withPlan(asAlbum(data as AlbumRow, 0), { wishesAt: input.wishesAt, wallAlbumId: input.wallAlbumId, wishWords: input.wishWords });
+  if (input.wallShow !== "auto") await saveWallShow(id, input.wallShow);
+  return { ...withPlan(asAlbum(data as AlbumRow, 0), { wishesAt: input.wishesAt, wallAlbumId: input.wallAlbumId, wishWords: input.wishWords }), wallShow: input.wallShow };
 }
 
 export async function updateAlbum(id: string, patch: AlbumPatch): Promise<Album> {
@@ -467,7 +484,8 @@ export async function updateAlbum(id: string, patch: AlbumPatch): Promise<Album>
   if (error) fail(error);
   await saveWallPlan(id, { wishesAt: patch.wishesAt, wallAlbumId: patch.wallAlbumId });
   await saveWishWords(id, patch.wishWords);
-  return withPlan(asAlbum(data as AlbumRow, await used(id)), (await wallPlans([id])).get(id));
+  await saveWallShow(id, patch.wallShow);
+  return { ...withPlan(asAlbum(data as AlbumRow, await used(id)), (await wallPlans([id])).get(id)), wallShow: (await wallShows([id])).get(id) ?? "auto" };
 }
 
 /** Removes an album with every item and file in it. */

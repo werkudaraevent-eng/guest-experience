@@ -11,7 +11,7 @@ import { portraitPath } from "@/lib/portrait";
 import { upAlbumPath, upApi, upWallPath } from "@/lib/routes";
 import {
   albumModeLabels, albumNameLabels, albumModes, albumNames, FEEDBACK_FACES, feedbackOpen, feedbackScales, slugProblem, WISH_MESSAGE_MOST, WISH_WORDS_MOST,
-  type Album, type AlbumMode, type AlbumNames, type Feedback,
+  wallShowLabels, wallShows, type Album, type AlbumMode, type AlbumNames, type Feedback, type WallShow,
 } from "@/lib/up/album";
 import css from "./up-admin.module.css";
 
@@ -29,19 +29,20 @@ type Draft = {
   wishesAt: string; wallAlbumId: string;
   /** The word limit of a wish, as typed ("" = none). */
   wishWords: string;
+  wallShow: WallShow;
 };
 type Tab = "kiriman" | "bagikan" | "pengaturan";
 type Filter = "all" | "shown" | "hidden" | "tv";
 type Patch = { hidden?: boolean; onTv?: boolean };
 
-const blank: Draft = { slug: "", title: "", tagline: "", mode: "wish", active: true, pin: "", pinMode: "open", toTv: false, signTitle: "", signLine: "", names: "choice", maxItems: 2000, wishesAt: "", wallAlbumId: "", wishWords: "" };
+const blank: Draft = { slug: "", title: "", tagline: "", mode: "wish", active: true, pin: "", pinMode: "open", toTv: false, signTitle: "", signLine: "", names: "choice", maxItems: 2000, wishesAt: "", wallAlbumId: "", wishWords: "", wallShow: "auto" };
 /** An instant as a WIB date-time field shows it, and back (WIB has no summer time: always +07:00). */
 const toLocal = (iso: string | null | undefined) => iso ? new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 16) : "";
 const fromLocal = (local: string) => local ? `${local}:00+07:00` : null;
 const draftOf = (album: Album): Draft => ({
   slug: album.slug, title: album.title, tagline: album.tagline, mode: album.mode, active: album.active, pin: "", pinMode: album.hasPin ? "keep" : "open",
   toTv: album.toTv, signTitle: album.signTitle, signLine: album.signLine, names: album.names, maxItems: album.maxItems,
-  wishesAt: toLocal(album.wishesAt), wallAlbumId: album.wallAlbumId ?? "", wishWords: album.wishWords ? String(album.wishWords) : "",
+  wishesAt: toLocal(album.wishesAt), wallAlbumId: album.wallAlbumId ?? "", wishWords: album.wishWords ? String(album.wishWords) : "", wallShow: album.wallShow ?? "auto",
 });
 const when = (iso: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(iso));
 const bare = (url: string) => url.replace(/^https?:\/\//, "");
@@ -221,6 +222,7 @@ function Settings({ album, photoAlbums, onSaved, onDeleted, demo }: { album: Alb
       ...(fromLocal(draft.wishesAt) !== (album?.wishesAt ? fromLocal(toLocal(album.wishesAt)) : null) ? { wishesAt: fromLocal(draft.wishesAt) } : {}),
       ...((draft.wallAlbumId || null) !== (album?.wallAlbumId ?? null) ? { wallAlbumId: draft.wallAlbumId || null } : {}),
       ...(wishWords !== (album?.wishWords ?? null) ? { wishWords } : {}),
+      ...(draft.wallShow !== (album?.wallShow ?? "auto") ? { wallShow: draft.wallShow } : {}),
     };
     try {
       const saved = demo
@@ -278,6 +280,11 @@ function Settings({ album, photoAlbums, onSaved, onDeleted, demo }: { album: Alb
         <select value={draft.names} onChange={event => set("names", event.target.value as AlbumNames)}>
           {albumNames.map(names => <option key={names} value={names}>{albumNameLabels[names]}</option>)}
         </select></label>}
+      {draft.mode === "wish" && <label className={css.field}><span>Tampilan Wishing Wall</span>
+        <select value={draft.wallShow} onChange={event => set("wallShow", event.target.value as WallShow)}>
+          {wallShows.map(show => <option key={show} value={show}>{wallShowLabels[show]}</option>)}
+        </select>
+        <small>Berlaku di layar dalam beberapa detik, tanpa memuat ulang.</small></label>}
       {draft.mode === "wish" && <div className={css.field}>
         <label htmlFor="wish-words" className={css.wordsLabel}>Batas kata harapan</label>
         <span className={css.wordsRow}>
