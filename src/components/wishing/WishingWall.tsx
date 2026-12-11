@@ -1,5 +1,6 @@
 "use client";
 
+import { Maximize } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GoldMark, GoldRule, NightSky, Sparkle } from "./Ornament";
 import type { Wish, WishSource } from "./source";
@@ -81,24 +82,22 @@ function tiltOf(id: string): number {
   return ((Math.abs(hash) % 61) - 30) / 10;
 }
 
+const enterFull = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined); };
 const onFullscreen = (notify: () => void) => { document.addEventListener("fullscreenchange", notify); return () => document.removeEventListener("fullscreenchange", notify); };
 
 /**
- * The wall on a TV (11 Dec 2026): a browser lets a page fill the screen only after a click or a key, so the first click or key
- * anywhere does it (F toggles it); a small note says so until then. The pointer hides after 3 s still, and the screen is asked
- * to stay awake while the wall is open.
+ * The wall on a TV (11 Dec 2026): a browser lets a page fill the screen only after a click or a key, so a small button in the
+ * bottom right corner does it (F toggles it too); the button is gone while the screen is full. The pointer hides after 3 s
+ * still, and the screen is asked to stay awake while the wall is open.
  */
 export function WallScreen() {
   const full = useSyncExternalStore(onFullscreen, () => !!document.fullscreenElement, () => true);
   useEffect(() => {
-    const enter = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined); };
     const key = (event: KeyboardEvent) => {
-      if (event.key === "f" || event.key === "F") {
-        if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
-        else enter();
-      } else if (event.key !== "Escape") enter();
+      if (event.key !== "f" && event.key !== "F") return;
+      if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+      else enterFull();
     };
-    window.addEventListener("pointerdown", enter);
     window.addEventListener("keydown", key);
     let idle = 0;
     const still = () => { document.documentElement.dataset.still = ""; };
@@ -113,7 +112,6 @@ export function WallScreen() {
     awake();
     document.addEventListener("visibilitychange", awake);
     return () => {
-      window.removeEventListener("pointerdown", enter);
       window.removeEventListener("keydown", key);
       window.removeEventListener("pointermove", moved);
       document.removeEventListener("visibilitychange", awake);
@@ -122,7 +120,9 @@ export function WallScreen() {
       void lock?.release().catch(() => undefined);
     };
   }, []);
-  return full ? null : <p className={css.fullHint} role="status">Klik di mana saja untuk layar penuh</p>;
+  return full ? null : <button type="button" className={css.fullButton} onClick={enterFull} aria-label="Layar penuh" title="Layar penuh (F)">
+    <Maximize size={18} aria-hidden />
+  </button>;
 }
 
 /**
