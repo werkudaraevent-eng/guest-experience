@@ -6,7 +6,7 @@
 const STOP = new Set([
   "dan", "yang", "di", "ke", "dari", "untuk", "dengan", "atau", "ini", "itu", "pada", "dalam", "akan", "agar", "bisa", "jadi", "juga",
   "kita", "kami", "aku", "saya", "kamu", "kalian", "mereka", "semua", "selalu", "lebih", "makin", "semakin", "tetap", "terus", "lagi",
-  "ada", "adalah", "para", "tahun", "the", "and", "for", "to", "of", "a", "an", "in", "we", "you", "all", "be", "is", "our", "my",
+  "ada", "adalah", "para", "tahun", "depan", "lain", "satu", "saling", "the", "and", "for", "to", "of", "a", "an", "in", "we", "you", "all", "be", "is", "our", "my",
   "semoga", "moga", "nya", "pun", "lah", "ya", "yg", "dgn", "utk", "tuk", "buat", "sama", "dong", "deh", "sih",
 ]);
 
