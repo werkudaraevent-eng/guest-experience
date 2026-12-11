@@ -25,7 +25,7 @@ export const visibilityShort: Record<Visibility, string> = {
 /** For the admin, what each read level means. */
 export const visibilityHelp: Record<Visibility, string> = {
   rekan: "Semua peserta, di profil orang itu.",
-  fasil: "Panitia di aplikasi (dengan nama), HR, dan semua admin WAM.",
+  fasil: "Panitia di aplikasi (dengan nama), HR, BOD, dan semua admin WAM.",
   hr: "HR, manajemen, dan semua admin WAM (Rekap). Panitia di aplikasi hanya melihat jumlahnya; panitia kamar hanya hasil pairing.",
   hronly: "HR dan semua admin WAM (Rekap); tidak tampil ke panitia atau BOD di aplikasi.",
   pilih: "Sesuai pilihan peserta di bagian itu: dengan nama, tanpa nama, atau hanya fasilitator.",

@@ -17,16 +17,17 @@ import type { Member } from "./session";
  * - Ringkasan (charts and quotes, never a name): Rekap's own rules for a reader who is neither HR
  *   nor facilitator (src/lib/pra-wam/recap.ts): HR questions as counts only, Rahasia not at all,
  *   "only the facilitator" answers left out, the anonymous section from MIN_GROUP sends on.
- * - Per person (Orang, Export "Semua jawaban"): only answers whose label names BoD: "Rekan bisa
- *   lihat ini" and "HR, manajemen, dan admin WAM", and a `pilih` answer its owner shared with their
- *   name. Panitia-only, Rahasia and anonymous answers never appear with a name here.
+ * - Per person (Orang, Export "Semua jawaban"): "Rekan bisa lihat ini", "Panitia, HR, BOD, dan admin WAM" (opened
+ *   to BoD on 11 Des 2026, owner's decision) and "HR, manajemen, dan admin WAM", and a `pilih` answer its owner
+ *   shared with their name. Rahasia and anonymous answers never appear with a name here, nor does a `pilih` answer
+ *   whose owner chose "Hanya dibaca fasilitator" (their own choice stands).
  */
 
 export const bodReader: Reader = { hrOpen: false, facilitator: false };
 
 /** Whether BoD may read this answer next to the person's name. */
 export function bodReadsNamed(level: Visibility, share: Share | undefined): boolean {
-  if (level === "rekan" || level === "hr") return true;
+  if (level === "rekan" || level === "fasil" || level === "hr") return true;
   if (level === "pilih") return share === "named";
   return false;
 }
@@ -144,9 +145,9 @@ async function answersWorkbook(form: QForm, now: Date): Promise<Buffer> {
   const notes: string[][] = [];
   for (const section of named) {
     const decider = shareQuestion(questions, section.id);
-    const columns = sectionQuestions(questions, section.id).filter(question => question.id !== decider?.id && (question.visibility === "rekan" || question.visibility === "hr" || question.visibility === "pilih"));
+    const columns = sectionQuestions(questions, section.id).filter(question => question.id !== decider?.id && (question.visibility === "rekan" || question.visibility === "fasil" || question.visibility === "hr" || question.visibility === "pilih"));
     const left = sectionQuestions(questions, section.id).length - columns.length - (decider ? 1 : 0);
-    if (!columns.length) { notes.push([section.title, "Tidak ikut: pertanyaannya hanya untuk panitia atau HR."]); continue; }
+    if (!columns.length) { notes.push([section.title, "Tidak ikut: pertanyaannya Rahasia."]); continue; }
     const value = new Map<string, string>();
     for (const row of rows) {
       const question = columns.find(item => item.id === row.question_id);
@@ -159,12 +160,12 @@ async function answersWorkbook(form: QForm, now: Date): Promise<Buffer> {
       name: section.title, widths: [28, 20, ...columns.map(question => (question.kind === "long" ? 60 : 32))],
       rows: [["Nama", "Departemen", ...columns.map(header)], ...everyone.map(id => [personById.get(id)!.name, personById.get(id)!.department, ...columns.map(question => value.get(`${id}:${question.id}`) ?? "")])],
     });
-    notes.push([section.title, `${everyone.length} orang · ${columns.length} pertanyaan${left > 0 ? ` · ${left} pertanyaan untuk panitia atau HR saja tidak ikut` : ""}.`]);
+    notes.push([section.title, `${everyone.length} orang · ${columns.length} pertanyaan${left > 0 ? ` · ${left} pertanyaan Rahasia tidak ikut` : ""}.`]);
   }
   return writeXlsx([{
     name: "Info", widths: [32, 100],
     rows: [["Ekspor", `${form.name} · semua jawaban untuk BoD`], ["Waktu", `${stamp(now)} WIB`],
-      ["Isi", "Jawaban yang boleh dibaca BoD dengan nama: Rekan, HR dan manajemen, dan pilihan yang dibagikan dengan nama. Jawaban untuk panitia saja, Rahasia, dan bagian tanpa nama tidak ikut."],
+      ["Isi", "Jawaban yang boleh dibaca BoD dengan nama: Rekan, Panitia/HR/BOD, HR dan manajemen, dan pilihan yang dibagikan dengan nama. Jawaban Rahasia, pilihan 'Hanya dibaca fasilitator', dan bagian tanpa nama tidak ikut."],
       ["Rahasia", "Berisi data pribadi karyawan. Simpan di tempat yang aman dan hapus bila sudah tidak dipakai."], [], ["Bagian", "Isi"], ...notes],
   }, ...sheets]);
 }

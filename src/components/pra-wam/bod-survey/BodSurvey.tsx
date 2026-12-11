@@ -226,7 +226,7 @@ function PersonSheet({ person, client, onClose }: { person: BodSurveyPerson; cli
           <dd>{item.answer}</dd>
         </div>)}</dl>
       </section>))}
-    <p className={css.sheetNote}><EyeOff aria-hidden /> Jawaban untuk panitia saja, Rahasia, dan bagian tanpa nama tidak ditampilkan per orang.</p>
+    <p className={css.sheetNote}><EyeOff aria-hidden /> Jawaban Rahasia, pilihan &ldquo;Hanya dibaca fasilitator&rdquo;, dan bagian tanpa nama tidak ditampilkan per orang.</p>
   </Sheet>;
 }
 
@@ -254,7 +254,7 @@ function ExportSheet({ data, client, onClose }: { data: BodSurvey; client: BodSu
       <label><input type="radio" name="isi" checked={isi === "jawaban"} onChange={() => { setIsi("jawaban"); setState({ kind: "siap" }); }} /><span><strong>Semua jawaban</strong>Satu baris per orang, satu kolom per pertanyaan ({started} orang sudah mengisi)</span></label>
       <label><input type="radio" name="isi" checked={isi === "ringkasan"} onChange={() => { setIsi("ringkasan"); setState({ kind: "siap" }); }} /><span><strong>Ringkasan</strong>Jumlah tiap jawaban tanpa nama, termasuk bagian tanpa nama</span></label>
     </fieldset>
-    <p className={css.sheetNote}><Lock aria-hidden /> Jawaban untuk panitia saja dan Rahasia tidak ikut. Berkas berisi data pribadi: simpan dengan aman.</p>
+    <p className={css.sheetNote}><Lock aria-hidden /> Jawaban Rahasia dan pilihan &ldquo;Hanya dibaca fasilitator&rdquo; tidak ikut. Berkas berisi data pribadi: simpan dengan aman.</p>
     <button type="button" className={`button button--primary ${css.download}`} onClick={() => void start()} disabled={state.kind === "membuat"}>
       {state.kind === "membuat" ? <><span className={css.spinner} aria-hidden /> Menyiapkan berkas…</> : state.kind === "selesai" ? <><Check size={18} aria-hidden /> Unduh lagi</> : <><FileSpreadsheet size={18} aria-hidden /> Unduh Excel</>}
     </button>

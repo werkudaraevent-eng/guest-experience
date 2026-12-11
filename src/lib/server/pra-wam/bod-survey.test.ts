@@ -41,7 +41,8 @@ describe("Data kuesioner untuk BoD", () => {
   it("reads with a name only what the label lets management read", () => {
     expect(bodReadsNamed("rekan", undefined)).toBe(true);
     expect(bodReadsNamed("hr", undefined)).toBe(true);
-    expect(bodReadsNamed("fasil", undefined)).toBe(false);
+    // 11 Des 2026: the "Panitia, HR, BOD, dan admin WAM" label names BoD, so its answers are read with a name.
+    expect(bodReadsNamed("fasil", undefined)).toBe(true);
     expect(bodReadsNamed("hronly", undefined)).toBe(false);
     expect(bodReadsNamed("anon", undefined)).toBe(false);
     expect(bodReadsNamed("pilih", "named")).toBe(true);
@@ -49,7 +50,7 @@ describe("Data kuesioner untuk BoD", () => {
     expect(bodReadsNamed("pilih", "facilitator")).toBe(false);
   });
 
-  it("shows a person's Rekan, HR and shared answers, never Panitia-only, Rahasia or the sharing choice itself", async () => {
+  it("shows a person's Rekan, Panitia, HR and shared answers, never Rahasia or the sharing choice itself", async () => {
     answers = [
       { employee_id: AYU, question_id: "q1", value: "Suka lari" }, { employee_id: AYU, question_id: "q2", value: "Ukuran M" },
       { employee_id: AYU, question_id: "q3", value: "Cukup seimbang" }, { employee_id: AYU, question_id: "q4", value: "Rahasia sekali" },
@@ -57,10 +58,15 @@ describe("Data kuesioner untuk BoD", () => {
     ];
     const first = await bodPersonAnswers(bod, AYU);
     expect(first.sections.map(item => item.title)).toEqual(["Tentang kamu"]);
-    expect(first.sections[0].answers.map(item => item.answer)).toEqual(["Suka lari", "Cukup seimbang"]);
+    expect(first.sections[0].answers.map(item => item.answer)).toEqual(["Suka lari", "Ukuran M", "Cukup seimbang"]);
     answers = answers.map(row => row.question_id === "q6" ? { ...row, value: "Dibagikan dengan namaku" } : row);
     const shared = await bodPersonAnswers(bod, AYU);
     expect(shared.sections[1]).toEqual({ title: "Cerita", answers: [{ prompt: "Pertanyaan q5", answer: "Cerita panjang", level: "pilih" }] });
+  });
+
+  it("keeps a pilih answer closed when its owner chose Hanya dibaca fasilitator", async () => {
+    answers = [{ employee_id: AYU, question_id: "q5", value: "Mimpi pribadi" }, { employee_id: AYU, question_id: "q6", value: "Hanya dibaca fasilitator" }];
+    expect((await bodPersonAnswers(bod, AYU)).sections).toEqual([]);
   });
 
   it("keeps an answer given under a stricter label closed, even if the question was widened later", async () => {
@@ -80,8 +86,8 @@ describe("Data kuesioner untuk BoD", () => {
     const found = await bodSearchAnswers(bod, { word: "lari" });
     expect(found).toMatchObject({ matched: 1, listed: 1 });
     expect(found.people[0].name).toBe("Ayu Lestari");
-    expect(found.people[0].sections).toEqual([{ title: "Tentang kamu", answers: [{ prompt: "Pertanyaan q1", answer: "Suka lari pagi", level: "rekan" }] }]);
-    expect(JSON.stringify(found)).not.toMatch(/ukuran M|rahasia|anonim/);
+    expect(found.people[0].sections).toEqual([{ title: "Tentang kamu", answers: [{ prompt: "Pertanyaan q1", answer: "Suka lari pagi", level: "rekan" }, { prompt: "Pertanyaan q2", answer: "Lari ukuran M", level: "fasil" }] }]);
+    expect(JSON.stringify(found)).not.toMatch(/rahasia|anonim/);
   });
 
   it("search narrows by department and name, and finds nobody for a word only a closed answer holds", async () => {

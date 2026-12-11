@@ -60,7 +60,7 @@ export type Answers = Record<string, AnswerValue>;
  */
 export const visibilityLabels: Record<Visibility, string> = {
   rekan: "Rekan bisa lihat ini",
-  fasil: "Panitia, HR, dan admin WAM",
+  fasil: "Panitia, HR, BOD, dan admin WAM",
   hr: "HR, manajemen, dan admin WAM",
   hronly: "Rahasia: HR dan admin WAM",
   pilih: "Kamu yang tentukan nanti",
