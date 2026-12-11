@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { kindFromMime, photoExtension, photoMime, type PhotoKind } from "@/lib/image-signature";
-import { upApi } from "@/lib/routes";
+import { upAlbumPath, upApi } from "@/lib/routes";
 import {
   albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST, wallPhase, wordsProblem,
   type Album, type AlbumInput, type AlbumMode, type AlbumNames, type AlbumPatch, type AlbumUpload, type MyWish, type PublicAlbum, type WallFeed, type WishInput,
@@ -339,7 +339,7 @@ export async function wallFeed(slug: string): Promise<WallFeed> {
 }
 
 /** What a wall plays before its wishes: the newest shown photos of its photo album, with that album's signature (else its own). */
-async function wallPhotos(albumId: string | null, own: AlbumRow): Promise<{ photos: { id: string; large: string }[]; sign: { title: string; line: string } | null }> {
+async function wallPhotos(albumId: string | null, own: AlbumRow): Promise<{ photos: { id: string; large: string }[]; sign: { title: string; line: string } | null; photoUpload?: string | null }> {
   const ownSign = signOf({ signTitle: own.sign_title, signLine: own.sign_line });
   if (!albumId) return { photos: [], sign: ownSign };
   const { data: album } = await db().from("up_albums").select(ALBUM_COLUMNS).eq("id", albumId).maybeSingle();
@@ -351,6 +351,7 @@ async function wallPhotos(albumId: string | null, own: AlbumRow): Promise<{ phot
   return {
     photos: ((data ?? []) as { id: string }[]).map(item => ({ id: item.id, large: upApi.photo(source.slug, item.id, "large") })),
     sign: signOf({ signTitle: source.sign_title, signLine: source.sign_line }) ?? ownSign,
+    photoUpload: source.active && !source.pin_hash ? upAlbumPath(source.slug) : null,
   };
 }
 /** The wall plays at most this many field photos, newest first. */
@@ -369,15 +370,17 @@ export async function wallPhotoUrl(slug: string, itemId: string, size: "large" |
 /* ---------- the TV ---------- */
 
 /** The album photos marked for the TV since `since`, newest first, with their album's title and signature. None before the migration. */
-export async function tvAlbumPhotos(since: string, most: number): Promise<{ id: string; caption: string; at: string; sign: { title: string; line: string } | null }[]> {
+export async function tvAlbumPhotos(since: string, most: number): Promise<{ id: string; caption: string; at: string; sign: { title: string; line: string } | null; upload: { path: string; label: string } | null }[]> {
   try {
-    const { data, error } = await db().from("up_items").select("id,tv_at,up_albums(title,sign_title,sign_line)")
+    const { data, error } = await db().from("up_items").select("id,tv_at,up_albums(slug,mode,active,pin_hash,title,sign_title,sign_line)")
       .eq("on_tv", true).eq("status", "ready").eq("hidden", false).not("large_key", "is", null).gte("tv_at", since).order("tv_at", { ascending: false }).limit(most);
     if (error || !data) return [];
-    type Named = { title: string; sign_title: string; sign_line: string };
+    type Named = { slug: string; mode: AlbumMode; active: boolean; pin_hash: string | null; title: string; sign_title: string; sign_line: string };
     return (data as unknown as { id: string; tv_at: string; up_albums: Named | Named[] | null }[]).map(row => {
       const album = Array.isArray(row.up_albums) ? row.up_albums[0] : row.up_albums;
-      return { id: row.id, caption: album?.title ?? "Foto", at: row.tv_at, sign: album ? signOf({ signTitle: album.sign_title, signLine: album.sign_line }) : null };
+      // An open album's photo carries a small QR to send one more (11 Dec 2026); not an album behind a PIN or closed.
+      const upload = album && album.active && !album.pin_hash ? { path: upAlbumPath(album.slug), label: album.mode === "photo" ? "Unggah fotomu" : "Kirim harapan & foto" } : null;
+      return { id: row.id, caption: album?.title ?? "Foto", at: row.tv_at, sign: album ? signOf({ signTitle: album.sign_title, signLine: album.sign_line }) : null, upload };
     });
   } catch { return []; }
 }

@@ -17,7 +17,7 @@ export default async function DevPhotoShowPage({ searchParams }: { searchParams:
     { id: "a", large: photo("ctlf1", 1600, 1067) }, { id: "b", large: photo("ctlf2", 1067, 1600) }, { id: "c", large: photo("ctlf3", 1600, 1067) },
   ];
   return <div className={wishFonts}>
-    <PhotoShow photos={photos} sign={{ title: "A Thousand Wishes", line: "Christmas Tree Lighting 2026" }} wishesAt="2026-12-11T18:00:00+07:00"
+    <PhotoShow photoUpload="/up/ctl-foto" photos={photos} sign={{ title: "A Thousand Wishes", line: "Christmas Tree Lighting 2026" }} wishesAt="2026-12-11T18:00:00+07:00"
       heading={{ title: "A Thousand Wishes", tagline: "One Christmas, One Light" }} qr={qr} />
   </div>;
 }

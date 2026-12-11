@@ -5,7 +5,7 @@ import type { RoomUse } from "@/lib/pra-wam/sessions";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import {
   inStrip, isTemplateKind, tvTitleShow, tvBirthdayCard, itemShows, looksLikeTvSlug, tvLayout, isVideoFile, sniffVideo, TV_BIRTHDAY_WISH, TV_BIRTHDAYS_MOST, birthdayDate, birthdayIsOn, TV_EVENT_PHOTOS, TV_MEETING_PHOTOS, takeoverOn, takeoverRuns, tvVideoKey, welcomeDesign, youtubeId, TV_WELCOME_GREETING, TV_WELCOMES_MOST, TV_DEFAULT_LOOK, TV_DEFAULT_SETTINGS, TV_IMAGE_PREFIX, tvImageKey, tvLimits, tvModes, tvQrPositions, weekOf,
-  type TvBirthdayCard, type TvBirthdayToday, type TvDay, type TvFeed, type TvItemKind, type TvItemSchedule, type TvLayout, type TvTitleShow, type TvNote, type TvPlayItem, type TvRoom, type TvSettings, type TvSlideStart, type TvTakeover, type TvTimelineEntry, type TvVideoStart, type TvWelcome, type TvWelcomeDesign,
+  type TvBirthdayCard, type TvBirthdayToday, type TvDay, type TvFeed, type TvItemKind, type TvItemSchedule, type TvLayout, type TvTitleShow, type TvNote, type TvPlayItem, type TvRoom, type TvSettings, type TvSlideStart, type TvTakeover, type TvTimelineEntry, type TvUpload, type TvVideoStart, type TvWelcome, type TvWelcomeDesign,
 } from "@/lib/pra-wam/tv";
 import { hashTvKey, looksLikeTvKey } from "@/lib/pra-wam/tv-key";
 import { abbreviateDepartment } from "@/lib/main-wam/misi/missions";
@@ -829,7 +829,7 @@ async function boardMeetingPhotos(now: Date): Promise<{ id: string; caption: str
  * The "foto_acara" template's photos: the event photos marked for the TV in the last 14 days, newest first, at most thirty,
  * each named by its caption or its event. None when they cannot be read (before the gallery's TV migration).
  */
-async function boardEventPhotos(now: Date): Promise<{ id: string; caption: string; sign?: { title: string; line: string } }[]> {
+async function boardEventPhotos(now: Date): Promise<{ id: string; caption: string; sign?: { title: string; line: string }; upload?: TvUpload }[]> {
   try {
     const since = new Date(now.getTime() - TV_EVENT_PHOTOS.days * 86_400_000).toISOString();
     const db = createPrivilegedClient();
@@ -852,10 +852,10 @@ async function boardEventPhotos(now: Date): Promise<{ id: string; caption: strin
         return { id: row.id as string, caption: (row.caption as string) || title || "Foto acara", at: (row.tv_at as string) ?? "" };
       });
     }
-    type Photo = { id: string; caption: string; at: string; sign?: { title: string; line: string } };
-    const signed: Photo[] = albums.map(({ sign, ...photo }) => ({ ...photo, ...(sign ? { sign } : {}) }));
+    type Photo = { id: string; caption: string; at: string; sign?: { title: string; line: string }; upload?: TvUpload };
+    const signed: Photo[] = albums.map(({ sign, upload, ...photo }) => ({ ...photo, ...(sign ? { sign } : {}), ...(upload ? { upload } : {}) }));
     return ([...events, ...visits, ...signed] as Photo[]).sort((a, b) => b.at.localeCompare(a.at)).slice(0, TV_EVENT_PHOTOS.most)
-      .map(({ id, caption, sign }) => ({ id, caption, ...(sign ? { sign } : {}) }));
+      .map(({ id, caption, sign, upload }) => ({ id, caption, ...(sign ? { sign } : {}), ...(upload ? { upload } : {}) }));
   } catch { return []; }
 }
 

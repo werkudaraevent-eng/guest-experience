@@ -26,7 +26,7 @@ export function AlbumCorner({ slug, heading, names, words = null, feedback = fal
  */
 export function AlbumWall({ slug, heading, qr, address }: { slug: string; heading: WishHeading; qr: string; address: string }) {
   const source = useMemo(() => albumSource(slug), [slug]);
-  const [plan, setPlan] = useState<Pick<WallFeed, "phase" | "wishesAt" | "photos" | "sign"> | null>(null);
+  const [plan, setPlan] = useState<Pick<WallFeed, "phase" | "wishesAt" | "photos" | "sign" | "photoUpload"> | null>(null);
   const [, tick] = useState(0);
   const playing = plan?.phase === "photos";
   useEffect(() => {
@@ -36,7 +36,7 @@ export function AlbumWall({ slug, heading, qr, address }: { slug: string; headin
       try {
         const feed = (await adminRequest<WallFeed>(upApi.wall(slug))).data!;
         if (stopped) return;
-        setPlan({ phase: feed.phase ?? "wishes", wishesAt: feed.wishesAt ?? null, photos: feed.photos ?? [], sign: feed.sign ?? null });
+        setPlan({ phase: feed.phase ?? "wishes", wishesAt: feed.wishesAt ?? null, photos: feed.photos ?? [], sign: feed.sign ?? null, photoUpload: feed.photoUpload ?? null });
         if (feed.phase === "photos") timer = window.setTimeout(load, 15_000);
       } catch { if (!stopped) timer = window.setTimeout(load, 15_000); }
     };
@@ -50,7 +50,7 @@ export function AlbumWall({ slug, heading, qr, address }: { slug: string; headin
     return () => window.clearInterval(timer);
   }, [playing]);
   if (!plan) return <main className={css.wall}><NightSky /></main>;
-  if (playing && wallPhase(plan.wishesAt) === "photos") return <PhotoShow photos={plan.photos ?? []} sign={plan.sign ?? null} wishesAt={plan.wishesAt ?? null} heading={heading} qr={qr} />;
+  if (playing && wallPhase(plan.wishesAt) === "photos") return <PhotoShow photos={plan.photos ?? []} sign={plan.sign ?? null} wishesAt={plan.wishesAt ?? null} heading={heading} qr={qr} photoUpload={plan.photoUpload ?? null} />;
   return <WishingWall source={source} heading={heading} qr={qr} address={address} />;
 }
 export function DemoCorner({ words = null, feedback = false }: { words?: number | null; feedback?: boolean }) {

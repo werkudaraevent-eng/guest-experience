@@ -1,5 +1,6 @@
 "use client";
 
+import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { GoldMark, GoldRule, NightSky } from "./Ornament";
 import { SignedPhoto } from "./SignedPhoto";
@@ -16,9 +17,12 @@ const clock = (iso: string) => new Intl.DateTimeFormat("id-ID", { hour: "2-digit
  * album's small gold signature, the newest first; a small card in the corner says when the wishes light up and how to send one
  * now (they wait for that time). No photo yet: the same invitation, large.
  */
-export function PhotoShow({ photos, sign, wishesAt, heading, qr }: {
+export function PhotoShow({ photos, sign, wishesAt, heading, qr, photoUpload = null }: {
   photos: { id: string; large: string }[]; sign: { title: string; line: string } | null; wishesAt: string | null; heading: WishHeading; qr: string;
+  /** The photo album's page (/up/ctl-foto): a second small QR in the card, to send a photo now (11 Dec 2026). */
+  photoUpload?: string | null;
 }) {
+  const upload = useUploadQr(photoUpload);
   const [at, setAt] = useState(0);
   const count = photos.length;
   useEffect(() => {
@@ -64,6 +68,28 @@ export function PhotoShow({ photos, sign, wishesAt, heading, qr }: {
         <span className={css.showCardWhen}>Menyala {when}</span>
         <span className={css.showCardHint}>Scan dan tulis harapanmu</span>
       </span>
+      {upload && <>
+        <span className={css.showCardRule} aria-hidden />
+        <span className={css.qrFrame}><span className={css.qrCode} dangerouslySetInnerHTML={{ __html: upload }} /></span>
+        <span className={css.showCardText}>
+          <span className={css.brand}>Foto acara</span>
+          <span className={css.showCardWhen}>Unggah fotomu</span>
+          <span className={css.showCardHint}>Langsung tampil di layar</span>
+        </span>
+      </>}
     </aside>
   </main>;
+}
+
+/** The QR of a page on this site, drawn on the screen once it is open (null: none). */
+function useUploadQr(path: string | null): string | null {
+  const [svg, setSvg] = useState<string | null>(null);
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    void QRCode.toString(new URL(path, window.location.origin).toString(), { type: "svg", margin: 0, color: { dark: "#2a0710", light: "#00000000" } })
+      .then(code => { if (live) setSvg(code); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [path]);
+  return path ? svg : null;
 }

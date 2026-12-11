@@ -26,3 +26,11 @@
 .signText { display: grid; gap: .25cqmax; }
 .title { font-family: var(--wish-caps), Georgia, serif; font-size: 1.05cqmax; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; background: linear-gradient(180deg, #fbe9c4 10%, var(--gold) 60%, #b9853f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .script { font-family: var(--wish-script), cursive; font-size: 1.35cqmax; color: var(--gold-hi); }
+
+/* A small QR in the slide's lower-right corner (11 Dec 2026): scan to send a photo to the same album. About a tenth of the height. */
+.upload { position: absolute; right: 1.6cqmax; bottom: 1.6cqmax; display: flex; align-items: center; gap: .8cqmax; padding: .6cqmax 1.1cqmax .6cqmax .6cqmax; border-radius: 1cqmax; line-height: 1; background: rgba(31, 5, 8, .72); border: .08cqmax solid rgba(217, 169, 91, .55); backdrop-filter: blur(.6cqmax); -webkit-backdrop-filter: blur(.6cqmax); }
+.uploadCode { display: block; width: 6.4cqmax; height: 6.4cqmax; padding: .4cqmax; border-radius: .5cqmax; background: #fbf3e4; }
+.uploadCode svg { display: block; width: 100%; height: 100%; }
+.uploadText { display: grid; gap: .35cqmax; }
+.uploadLabel { font-family: var(--wish-caps), Georgia, serif; font-size: 1.1cqmax; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-hi); }
+.uploadAddress { font-family: var(--wish-body), system-ui, sans-serif; font-size: .9cqmax; color: rgba(248, 234, 210, .8); }

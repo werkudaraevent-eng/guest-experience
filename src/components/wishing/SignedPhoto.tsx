@@ -1,4 +1,5 @@
 import { GoldMark } from "./Ornament";
+import { UploadQr } from "./UploadQr";
 import css from "./frame.module.css";
 
 /**
@@ -8,7 +9,11 @@ import css from "./frame.module.css";
  * screen: the same photo, blurred and dimmed, never a frame or bars. `fill`: as large as its parent (a TV slide); else 16:9.
  * Sized from the slide (container units), so it reads the same on any screen.
  */
-export function SignedPhoto({ src, sign, alt = "", fill = false }: { src: string; sign: { title: string; line: string }; alt?: string; fill?: boolean }) {
+export function SignedPhoto({ src, sign, alt = "", fill = false, upload }: {
+  src: string; sign: { title: string; line: string }; alt?: string; fill?: boolean;
+  /** A small QR in the slide's lower-right corner to send a photo to the same album (11 Dec 2026). */
+  upload?: { path: string; label: string } | null;
+}) {
   return <figure className={css.slide} data-fill={fill || undefined}>
     {/* eslint-disable-next-line @next/next/no-img-element -- the photo itself, blurred behind */}
     <img src={src} alt="" aria-hidden className={css.backdrop} referrerPolicy="no-referrer" />
@@ -23,5 +28,6 @@ export function SignedPhoto({ src, sign, alt = "", fill = false }: { src: string
         </span>
       </span>
     </span>
+    {upload && <UploadQr path={upload.path} label={upload.label} />}
   </figure>;
 }

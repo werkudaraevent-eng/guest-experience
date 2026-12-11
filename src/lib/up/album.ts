@@ -197,6 +197,8 @@ export type WallFeed = {
   wishesAt?: string | null;
   photos?: { id: string; large: string }[];
   sign?: { title: string; line: string } | null;
+  /** Where the field photos are sent (the photo album's address, /up/ctl-foto), for the small QR on the photos (11 Dec 2026). */
+  photoUpload?: string | null;
 };
 
 /** Whether a wall still plays photos (its wishes time not yet come) or shows the wishes. */
