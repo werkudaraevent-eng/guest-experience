@@ -6,6 +6,7 @@ import { upApi } from "@/lib/routes";
 import {
   albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST, wallPhase, wordsProblem,
   type Album, type AlbumInput, type AlbumMode, type AlbumNames, type AlbumPatch, type AlbumUpload, type MyWish, type PublicAlbum, type WallFeed, type WishInput,
+  answered, type Feedback,
 } from "@/lib/up/album";
 import { rateLimitSecret, ServiceError } from "../config";
 import { databaseError } from "../http";
@@ -142,7 +143,8 @@ async function senderOf(albumId: string, make: boolean): Promise<string | null> 
   }
   return createHmac("sha256", rateLimitSecret()).update(`up-sender:${albumId}:${device}`).digest("hex").slice(0, 32);
 }
-const noSenderColumn = (error: { code?: string; message?: string } | null) => !!error && ["42703", "PGRST204"].includes(error.code ?? "") && /sender/.test(error.message ?? "");
+const noColumn = (error: { code?: string; message?: string } | null, column: string) => !!error && ["42703", "PGRST204"].includes(error.code ?? "") && (error.message ?? "").includes(column);
+const noSenderColumn = (error: { code?: string; message?: string } | null) => noColumn(error, "sender");
 
 /** This phone's wish in an album (the newest ready one), or null: none, or before the migration. */
 async function ownWish(albumId: string, sender: string | null): Promise<ItemRow | null> {
@@ -159,8 +161,21 @@ async function oneWishOnly(row: AlbumRow, sender: string | null) {
 /** Inserts an item with its sender mark; before the migration, without it. */
 async function insertItem(item: Record<string, unknown>) {
   let { error } = await db().from("up_items").insert(item);
-  if (noSenderColumn(error)) ({ error } = await db().from("up_items").insert({ ...item, sender: undefined }));
+  if (noColumn(error, "feedback")) ({ error } = await db().from("up_items").insert({ ...item, feedback: undefined }));
+  if (noSenderColumn(error)) ({ error } = await db().from("up_items").insert({ ...item, sender: undefined, feedback: undefined }));
   if (error) fail(error);
+}
+
+/** Whether the album asks the feedback questions; false before the migration. */
+async function asksFeedback(albumId: string): Promise<boolean> {
+  const { data, error } = await db().from("up_albums").select("feedback").eq("id", albumId).maybeSingle();
+  if (error) { if (noColumn(error, "feedback")) return false; fail(error); }
+  return !!(data as { feedback?: boolean } | null)?.feedback;
+}
+/** The feedback to keep with a wish: only in an album that asks, nothing when nothing was answered. */
+async function feedbackColumn(row: AlbumRow, wish: WishInput | undefined): Promise<{ feedback?: Feedback }> {
+  if (row.mode !== "wish" || !wish?.feedback || !answered(wish.feedback)) return {};
+  return (await asksFeedback(row.id)) ? { feedback: wish.feedback } : {};
 }
 
 export async function myWish(slug: string): Promise<MyWish | null> {
@@ -207,8 +222,8 @@ export async function isAlbum(slug: string): Promise<boolean> {
 export async function publicAlbum(slug: string): Promise<{ album: PublicAlbum; problem: string | null; locked: boolean; remaining: number } | null> {
   const row = await albumRow(slug);
   if (!row) return null;
-  const [count, plans] = await Promise.all([used(row.id), wallPlans([row.id])]);
-  return { album: { ...asPublic(row), wishWords: plans.get(row.id)?.wishWords ?? null }, problem: problemOf(row, count), locked: !(await unlocked(row)), remaining: Math.max(0, row.max_items - count) };
+  const [count, plans, feedback] = await Promise.all([used(row.id), wallPlans([row.id]), row.mode === "wish" ? asksFeedback(row.id) : false]);
+  return { album: { ...asPublic(row), wishWords: plans.get(row.id)?.wishWords ?? null, feedback }, problem: problemOf(row, count), locked: !(await unlocked(row)), remaining: Math.max(0, row.max_items - count) };
 }
 
 /** The album the sender may send to now, or why not. */
@@ -235,7 +250,7 @@ export async function addWish(slug: string, wish: WishInput): Promise<{ id: stri
   const sender = await senderOf(row.id, true);
   await oneWishOnly(row, sender);
   const id = crypto.randomUUID();
-  await insertItem({ id, album_id: row.id, status: "ready", sender, ...wishColumns(row, wish) });
+  await insertItem({ id, album_id: row.id, status: "ready", sender, ...wishColumns(row, wish), ...(await feedbackColumn(row, wish)) });
   return { id };
 }
 
@@ -254,7 +269,7 @@ export async function startAlbumUpload(slug: string, request: AlbumUpload) {
     id, album_id: row.id, status: "uploading", ...wishColumns(row, request.wish),
     original_key: `${folder}/original.${photoExtension[kind]}`, original_kind: kind, original_bytes: request.original.size,
     large_key: `${folder}/large.webp`, large_bytes: request.large.size, thumb_key: `${folder}/thumb.webp`, thumb_bytes: request.thumb.size,
-    width: request.width, height: request.height, ...(sender ? { sender } : {}),
+    width: request.width, height: request.height, ...(sender ? { sender } : {}), ...(await feedbackColumn(row, request.wish)),
   };
   await insertItem(item);
   return {
@@ -380,6 +395,8 @@ export async function albumPhotoLargeKey(itemId: string): Promise<string | null>
 export type AdminItem = {
   id: string; status: "uploading" | "ready"; hidden: boolean; name: string; showName: boolean; message: string; createdAt: string; onTv: boolean;
   width: number | null; height: number | null; thumb: string | null; large: string | null;
+  /** The answers under the wish (11 Dec 2026), or null. */
+  feedback?: Feedback | null;
 };
 
 /** Every album, newest first, with how many items each holds. Null before the migration, so the admin page says so. */
@@ -478,7 +495,14 @@ export async function albumItems(id: string): Promise<AdminItem[]> {
   await albumById(id);
   const { data, error } = await db().from("up_items").select(ITEM_COLUMNS).eq("album_id", id).eq("status", "ready").order("created_at", { ascending: false }).limit(5000);
   if (error) fail(error);
-  return Promise.all(((data ?? []) as ItemRow[]).map(adminItem));
+  const answers = await feedbackOf(id);
+  return Promise.all(((data ?? []) as ItemRow[]).map(async row => ({ ...(await adminItem(row)), feedback: answers.get(row.id) ?? null })));
+}
+/** The feedback in an album, by item; empty before the migration. */
+async function feedbackOf(albumId: string): Promise<Map<string, Feedback>> {
+  const { data, error } = await db().from("up_items").select("id,feedback").eq("album_id", albumId).not("feedback", "is", null).limit(5000);
+  if (error) { if (noColumn(error, "feedback")) return new Map(); fail(error); }
+  return new Map(((data ?? []) as { id: string; feedback: Feedback }[]).map(row => [row.id, row.feedback]));
 }
 
 /** Hides an item (off the wall and the TV at once) or shows it again; puts its photo on the TV or takes it off. */

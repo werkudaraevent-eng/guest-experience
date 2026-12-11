@@ -93,10 +93,39 @@ export type AlbumInput = z.infer<typeof albumInputSchema>;
 export const albumPatchSchema = albumFields.partial().refine(patch => Object.keys(patch).length > 0, { message: "Tidak ada perubahan." });
 export type AlbumPatch = z.infer<typeof albumPatchSchema>;
 
+/*
+ * A few optional questions under a wish (11 Dec 2026, from the panitia's list): three on a 1-to-5 scale, answered with a face,
+ * and two in a few words. Seen only in the admin, never on the wall.
+ */
+export const FEEDBACK_NOTE_MOST = 200;
+export const feedbackScales = [
+  { key: "senang", question: "Apakah Anda merasa senang mengikuti kegiatan ini?", labels: ["Tidak senang", "Kurang senang", "Biasa saja", "Senang", "Sangat senang"] },
+  { key: "dihargai", question: "Apakah Anda merasa diterima dan dihargai selama kegiatan?", labels: ["Tidak", "Kurang", "Cukup", "Ya", "Sangat"] },
+  { key: "manfaat", question: "Apakah kegiatan atau bantuan ini bermanfaat bagi Anda?", labels: ["Tidak", "Kurang", "Cukup", "Ya", "Sangat"] },
+] as const;
+export const feedbackOpen = [
+  { key: "berkesan", question: "Apa hal yang paling berkesan atau bermanfaat?" },
+  { key: "berikutnya", question: "Apa harapan Anda untuk kegiatan berikutnya?" },
+] as const;
+/** The faces of 1 to 5, saddest first. */
+export const FEEDBACK_FACES = ["😢", "🙁", "😐", "😊", "😍"] as const;
+const scale = z.number().int().min(1).max(5).nullable().default(null);
+export const feedbackSchema = z.object({
+  senang: scale, dihargai: scale, manfaat: scale,
+  berkesan: text(FEEDBACK_NOTE_MOST).default(""),
+  berikutnya: text(FEEDBACK_NOTE_MOST).default(""),
+});
+export type Feedback = z.infer<typeof feedbackSchema>;
+export const emptyFeedback = (): Feedback => ({ senang: null, dihargai: null, manfaat: null, berkesan: "", berikutnya: "" });
+/** Whether any question was answered. */
+export const answered = (feedback: Partial<Feedback> | null | undefined): boolean => !!feedback
+  && (feedbackScales.some(({ key }) => !!feedback[key]) || feedbackOpen.some(({ key }) => !!feedback[key]?.trim()));
+
 export const wishSchema = z.object({
   message: text(WISH_MESSAGE_MOST),
   name: text(WISH_NAME_MOST).default(""),
   showName: z.boolean().default(true),
+  feedback: feedbackSchema.optional(),
 });
 export type WishInput = z.infer<typeof wishSchema>;
 /** A wish on its own: it needs words. */
@@ -125,7 +154,11 @@ export type Album = {
 /** What a phone sent to a wish album (one wish per phone), for the phone to show and change. */
 export type MyWish = { id: string; message: string; name: string; showName: boolean; photo: string | null };
 /** What the public pages may know of an album. */
-export type PublicAlbum = { slug: string; title: string; tagline: string; mode: AlbumMode; names: AlbumNames; hasPin: boolean; wishWords?: number | null };
+export type PublicAlbum = {
+  slug: string; title: string; tagline: string; mode: AlbumMode; names: AlbumNames; hasPin: boolean; wishWords?: number | null;
+  /** Whether the album asks the feedback questions under a wish. */
+  feedback?: boolean;
+};
 
 /** Why an album takes nothing now, or null. */
 export function albumProblem(album: { active: boolean; closesAt: string | null; maxItems: number }, used: number, now = Date.now()): string | null {

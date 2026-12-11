@@ -28,7 +28,7 @@ export default async function UploadPage({ params }: { params: Promise<{ token: 
     if (album.album.mode === "photo") return <UploadPortal token={token} eventTitle={album.album.title} label={album.album.tagline || "Unggah foto"}
       problem={album.problem} remaining={album.remaining} waits={false} />;
     if (album.problem) return <div className={wishFonts}><AlbumClosed heading={heading} message={album.problem} /></div>;
-    return <div className={wishFonts}><AlbumCorner slug={token} heading={heading} names={album.album.names} words={album.album.wishWords ?? null} /></div>;
+    return <div className={wishFonts}><AlbumCorner slug={token} heading={heading} names={album.album.names} words={album.album.wishWords ?? null} feedback={!!album.album.feedback} /></div>;
   }
   if (await isVisitLink(token)) {
     const visit = await usableVisitLink(token).catch(() => null);

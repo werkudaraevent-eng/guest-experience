@@ -3,7 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Camera, Check, ImageIcon, ImagePlus, LoaderCircle, PencilLine, Send, X } from "lucide-react";
 import { errorMessage } from "@/components/admin/shared/api";
-import { capWords, WISH_MESSAGE_MOST, WISH_NAME_MOST, wordCount, wordsProblem, type AlbumNames } from "@/lib/up/album";
+import {
+  answered, capWords, emptyFeedback, FEEDBACK_FACES, FEEDBACK_NOTE_MOST, feedbackOpen, feedbackScales, WISH_MESSAGE_MOST, WISH_NAME_MOST, wordCount, wordsProblem,
+  type AlbumNames, type Feedback,
+} from "@/lib/up/album";
 import { GoldMark, GoldRule, NightSky, Sparkle } from "./Ornament";
 import { pickPhoto, type Picked, type Wish, type WishSource } from "./source";
 import css from "./wishing.module.css";
@@ -21,7 +24,8 @@ export const CTL_HEADING: WishHeading = { title: "A Thousand Wishes", tagline: "
  * once. No sign-in. `names`: whether the sender chooses to show their name, or the album decides. `words`: the album's word
  * limit (e.g. 3); the box stops taking words past it and counts words instead of characters.
  */
-export function WishingCorner({ source, heading = CTL_HEADING, names = "choice", words = null }: { source: WishSource; heading?: WishHeading; names?: AlbumNames; words?: number | null }) {
+export function WishingCorner({ source, heading = CTL_HEADING, names = "choice", words = null, feedback: asks = false }: { source: WishSource; heading?: WishHeading; names?: AlbumNames; words?: number | null; feedback?: boolean }) {
+  const [feedback, setFeedback] = useState<Feedback>(emptyFeedback);
   const [photo, setPhoto] = useState<Picked | null>(null);
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
@@ -61,7 +65,7 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
     try {
       if (editing) setSent(await source.change(words_));
       else {
-        await source.send({ ...words_, photo });
+        await source.send({ ...words_, photo, ...(asks && answered(feedback) ? { feedback } : {}) });
         setSent({ id: "sent", ...words_, photo: photo?.preview ?? null, at: Date.now() });
       }
       setState("sent");
@@ -162,6 +166,8 @@ export function WishingCorner({ source, heading = CTL_HEADING, names = "choice",
         </span>
       </label> : names === "never" && <p className={css.fine}>Harapan tampil tanpa nama. Namamu hanya dicatat untuk panitia.</p>}
 
+      {asks && !editing && <FeedbackQuestions value={feedback} onChange={setFeedback} />}
+
       {problem && <p id={problemId} className={css.problem} role="alert">{problem}</p>}
       <button type="submit" className={css.send} disabled={busy}>
         {state === "sending" ? <LoaderCircle size={20} className={css.spin} aria-hidden /> : <Send size={20} aria-hidden />}
@@ -218,4 +224,33 @@ export function Polaroid({ wish, tilt = 0, fresh = false, fit = false }: { wish:
       {wish.showName !== false && wish.name && <span className={css.wishName}>{wish.name}</span>}
     </figcaption>
   </figure>;
+}
+
+/**
+ * The panitia's questions under the wish (11 Dec 2026): three answered with a face from sad to delighted (one tap; again to
+ * clear), two in a few words. All optional; seen only by the panitia.
+ */
+function FeedbackQuestions({ value, onChange }: { value: Feedback; onChange: (next: Feedback) => void }) {
+  return <fieldset className={css.feedback}>
+    <legend className={css.labelRow}><span className={css.label}>Feedback kegiatan</span><Tag optional /></legend>
+    <p className={css.feedbackLead}>Hanya dibaca panitia, tidak tampil di layar.</p>
+    {feedbackScales.map(({ key, question, labels }) => <div key={key} className={css.scale} role="radiogroup" aria-label={question}>
+      <p className={css.question}>{question}</p>
+      <div className={css.faces}>
+        {FEEDBACK_FACES.map((face, index) => {
+          const score = index + 1, on = value[key] === score;
+          return <button key={score} type="button" role="radio" aria-checked={on} aria-label={`${score}, ${labels[index]}`} className={css.face} data-on={on || undefined}
+            onClick={() => onChange({ ...value, [key]: on ? null : score })}>
+            <span className={css.faceIcon} aria-hidden>{face}</span>
+            <span className={css.faceScore} aria-hidden>{score}</span>
+          </button>;
+        })}
+      </div>
+      <p className={css.faceLabel} aria-hidden>{value[key] ? labels[value[key]! - 1] : "\u00a0"}</p>
+    </div>)}
+    {feedbackOpen.map(({ key, question }) => <label key={key} className={css.field}>
+      <span className={css.question}>{question}</span>
+      <textarea rows={2} maxLength={FEEDBACK_NOTE_MOST} value={value[key]} placeholder="Tulis singkat…" onChange={event => onChange({ ...value, [key]: event.target.value })} />
+    </label>)}
+  </fieldset>;
 }

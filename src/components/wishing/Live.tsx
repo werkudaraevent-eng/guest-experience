@@ -15,10 +15,10 @@ import css from "./wishing.module.css";
 
 /* The Wishing Corner and Wall with their source made once on the page: an album on the server, or the prototype's browser. */
 
-export function AlbumCorner({ slug, heading, names, words = null }: { slug: string; heading: WishHeading; names: AlbumNames; words?: number | null }) {
+export function AlbumCorner({ slug, heading, names, words = null, feedback = false }: { slug: string; heading: WishHeading; names: AlbumNames; words?: number | null; feedback?: boolean }) {
   // The phone shows only how many wishes are lit: every 20 seconds is plenty.
   const source = useMemo(() => albumSource(slug, 20_000), [slug]);
-  return <WishingCorner source={source} heading={heading} names={names} words={words} />;
+  return <WishingCorner source={source} heading={heading} names={names} words={words} feedback={feedback} />;
 }
 /**
  * The album's wall (10 Dec 2026): until the album's wishes time it plays the field photos (PhotoShow), then the wishes. The
@@ -53,9 +53,9 @@ export function AlbumWall({ slug, heading, qr, address }: { slug: string; headin
   if (playing && wallPhase(plan.wishesAt) === "photos") return <PhotoShow photos={plan.photos ?? []} sign={plan.sign ?? null} wishesAt={plan.wishesAt ?? null} heading={heading} qr={qr} />;
   return <WishingWall source={source} heading={heading} qr={qr} address={address} />;
 }
-export function DemoCorner({ words = null }: { words?: number | null }) {
+export function DemoCorner({ words = null, feedback = false }: { words?: number | null; feedback?: boolean }) {
   const source = useMemo(() => demoSource(), []);
-  return <WishingCorner source={source} words={words} />;
+  return <WishingCorner source={source} words={words} feedback={feedback} />;
 }
 export function DemoWall({ qr, address }: { qr: string; address: string }) {
   const source = useMemo(() => demoSource(), []);

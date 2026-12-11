@@ -217,3 +217,25 @@
 .wordChip:hover { background: #f2f4f7; }
 .wordChip[aria-pressed="true"] { border-color: var(--primary); background: #eef4ff; color: var(--primary); }
 .wordChip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Feedback (11 Dec 2026): the summary above the grid and one sender's answers in the viewer. */
+.feedbackHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.feedbackTitle { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.feedbackScales { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.feedbackScale { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.feedbackQuestion { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.feedbackAverage { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: 15px; }
+.feedbackAverage strong { font-size: 22px; }
+.feedbackAverage small { margin-left: auto; color: var(--muted); font-size: 13px; }
+.feedbackBars { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.feedbackBars li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 28px; align-items: center; gap: 8px; }
+.feedbackBars li > span:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.feedbackBar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.feedbackBar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+.feedbackOpen summary { cursor: pointer; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.feedbackOpen ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.feedbackOpen li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
+.feedbackOpen li small { color: var(--muted); font-size: 12px; }
+.answers { margin: 0; display: grid; gap: 8px; font-size: 14px; }
+.answers dt { color: var(--muted); font-size: 13px; }
+.answers dd { margin: 2px 0 0; overflow-wrap: anywhere; }

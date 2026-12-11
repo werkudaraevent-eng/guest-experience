@@ -11,5 +11,5 @@ export const viewport: Viewport = { themeColor: "#2a0710", width: "device-width"
 export default async function DevWishingPage({ searchParams }: { searchParams: Promise<{ kata?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const words = Number((await searchParams).kata) || null;
-  return <div className={wishFonts}><DemoCorner words={words} /></div>;
+  return <div className={wishFonts}><DemoCorner words={words} feedback /></div>;
 }

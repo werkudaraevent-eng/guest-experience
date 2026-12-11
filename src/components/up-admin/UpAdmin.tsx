@@ -8,13 +8,18 @@ import {
 } from "lucide-react";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { upAlbumPath, upApi, upWallPath } from "@/lib/routes";
-import { albumModeLabels, albumNameLabels, albumModes, albumNames, slugProblem, WISH_MESSAGE_MOST, WISH_WORDS_MOST, type Album, type AlbumMode, type AlbumNames } from "@/lib/up/album";
+import {
+  albumModeLabels, albumNameLabels, albumModes, albumNames, FEEDBACK_FACES, feedbackOpen, feedbackScales, slugProblem, WISH_MESSAGE_MOST, WISH_WORDS_MOST,
+  type Album, type AlbumMode, type AlbumNames, type Feedback,
+} from "@/lib/up/album";
 import css from "./up-admin.module.css";
 
 export type UpItem = Item;
 type Item = {
   id: string; hidden: boolean; name: string; showName: boolean; message: string; createdAt: string; onTv: boolean;
   thumb: string | null; large: string | null;
+  /** The answers to the feedback questions under the wish, or null. */
+  feedback?: Feedback | null;
 };
 type Draft = {
   slug: string; title: string; tagline: string; mode: AlbumMode; active: boolean; pin: string; pinMode: "keep" | "open" | "set";
@@ -397,6 +402,7 @@ function Items({ album, onCount, demo }: { album: Album; onCount: (used: number)
     </div>
     {problem && <p className={css.error} role="alert">{problem}</p>}
 
+    {items && <FeedbackSummary items={items} album={album} />}
     {items === null ? <div className={css.grid} aria-busy="true" aria-label="Memuat kiriman">{Array.from({ length: 8 }, (_, index) => <span key={index} className={css.skeleton} />)}</div>
       : shown.length === 0 ? <div className={css.empty}>
         <Images size={28} aria-hidden />
@@ -486,6 +492,7 @@ function Viewer({ items, id, albumId, onMove, onClose, onChange, onRemove }: {
         </div>
         {item.large && item.message && <p className={css.viewerMessage}>{item.message}</p>}
         <p className={css.viewerMeta}>{item.name || "Tanpa nama"}{item.name && !item.showName ? " · nama disembunyikan di layar" : ""}<br />{when(item.createdAt)} WIB</p>
+        {item.feedback && <FeedbackOf feedback={item.feedback} />}
         <span className={css.chips}>
           {item.hidden && <span className={css.chip} data-tone="off">Disembunyikan</span>}
           {item.onTv && !item.hidden && <span className={css.chip} data-tone="tv">Di TV</span>}
@@ -500,4 +507,61 @@ function Viewer({ items, id, albumId, onMove, onClose, onChange, onRemove }: {
       </aside>
     </div>
   </dialog>;
+}
+
+/* ---------- Feedback (11 Dec 2026) ---------- */
+
+/** One sender's answers, in the viewer. */
+function FeedbackOf({ feedback }: { feedback: Feedback }) {
+  return <dl className={css.answers}>
+    {feedbackScales.map(({ key, question, labels }) => feedback[key] ? <div key={key}><dt>{question}</dt>
+      <dd>{FEEDBACK_FACES[feedback[key]! - 1]} {feedback[key]} · {labels[feedback[key]! - 1]}</dd></div> : null)}
+    {feedbackOpen.map(({ key, question }) => feedback[key]?.trim() ? <div key={key}><dt>{question}</dt><dd>{feedback[key]}</dd></div> : null)}
+  </dl>;
+}
+
+/** Everyone's answers at a glance: per question the average and how many chose each face; the written answers; a CSV of all. */
+function FeedbackSummary({ items, album }: { items: Item[]; album: Album }) {
+  const answers = items.filter(item => item.feedback);
+  if (!answers.length) return null;
+  const csv = () => {
+    const cell = (value: string | number | null | undefined) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const head = ["Waktu", "Nama", "Harapan", ...feedbackScales.map(({ question }) => question), ...feedbackOpen.map(({ question }) => question)];
+    const rows = answers.map(item => [when(item.createdAt), item.name, item.message,
+      ...feedbackScales.map(({ key }) => item.feedback?.[key] ?? ""), ...feedbackOpen.map(({ key }) => item.feedback?.[key] ?? "")]);
+    const blob = new Blob(["\ufeff" + [head, ...rows].map(row => row.map(cell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob); link.download = `feedback-${album.slug}.csv`; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  return <section className={css.card} aria-label="Feedback kegiatan">
+    <div className={css.feedbackHead}>
+      <h3 className={css.feedbackTitle}>Feedback kegiatan <span className={css.segCount}>{answers.length} orang</span></h3>
+      <button type="button" className={css.secondary} onClick={csv}><Download size={16} aria-hidden />Unduh CSV</button>
+    </div>
+    <div className={css.feedbackScales}>
+      {feedbackScales.map(({ key, question }) => {
+        const scores = answers.map(item => item.feedback?.[key]).filter((score): score is number => !!score);
+        const average = scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : 0;
+        return <div key={key} className={css.feedbackScale}>
+          <p className={css.feedbackQuestion}>{question}</p>
+          <p className={css.feedbackAverage}>{scores.length ? <>{FEEDBACK_FACES[Math.round(average) - 1]} <strong>{average.toFixed(1).replace(".", ",")}</strong> dari 5</> : "Belum dijawab"}<small>{scores.length} jawaban</small></p>
+          <ul className={css.feedbackBars}>
+            {FEEDBACK_FACES.map((face, index) => {
+              const count = scores.filter(score => score === index + 1).length;
+              return <li key={face} title={`${index + 1}: ${count} orang`}><span aria-hidden>{face}</span>
+                <span className={css.feedbackBar}><span style={{ width: `${scores.length ? (count / scores.length) * 100 : 0}%` }} /></span><span>{count}</span></li>;
+            })}
+          </ul>
+        </div>;
+      })}
+    </div>
+    {feedbackOpen.map(({ key, question }) => {
+      const written = answers.filter(item => item.feedback?.[key]?.trim());
+      return written.length ? <details key={key} className={css.feedbackOpen}>
+        <summary>{question} <span className={css.segCount}>{written.length}</span></summary>
+        <ul>{written.map(item => <li key={item.id}>{item.feedback?.[key]}<small>{item.name || "Tanpa nama"}</small></li>)}</ul>
+      </details> : null;
+    })}
+  </section>;
 }

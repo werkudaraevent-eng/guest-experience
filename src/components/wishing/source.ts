@@ -5,13 +5,14 @@ import { adminRequest } from "@/components/admin/shared/api";
 import { upApi } from "@/lib/routes";
 import type { MyWish, WallFeed } from "@/lib/up/album";
 import { addWish, listenWishes, readWishes, updateWish } from "./demo-store";
+import type { Feedback } from "@/lib/up/album";
 
 /** The prototype keeps this phone's own wish here (the real album knows it by a cookie). */
 const DEMO_MINE = "wishing-demo-mine";
 
 /** One wish as the phone and the wall draw it. `showName: false`: the name stays with the organisers, off the wall. */
 export type Wish = { id: string; name: string; message: string; photo: string | null; at: number; showName?: boolean; hidden?: boolean };
-export type Outgoing = { message: string; name: string; showName: boolean; photo: Picked | null };
+export type Outgoing = { message: string; name: string; showName: boolean; photo: Picked | null; feedback?: Feedback };
 /** A photo picked on the phone: a small preview to show, and the file to send (an iPhone's HEIC already turned into JPEG). */
 export type Picked = { preview: string; file: File };
 
@@ -71,7 +72,7 @@ export function albumSource(slug: string, every: number = POLL_MS): WishSource {
       return () => { stopped = true; window.clearTimeout(timer); document.removeEventListener("visibilitychange", back); };
     },
     async send(wish) {
-      const words = { message: wish.message, name: wish.name, showName: wish.showName };
+      const words = { message: wish.message, name: wish.name, showName: wish.showName, ...(wish.feedback ? { feedback: wish.feedback } : {}) };
       if (wish.photo) await uploadPhoto(wish.photo.file, { start: upApi.start(slug), complete: id => upApi.complete(slug, id) }, { wish: words });
       else await adminRequest(upApi.wish(slug), { method: "POST", body: JSON.stringify(words) });
     },
