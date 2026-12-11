@@ -8,7 +8,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  */
 
 export const PRA_WAM_COOKIE = "wk_prawam";
-export const PRA_WAM_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+/**
+ * 11 Des 2026 (owner: "login terus"): a person stays signed in for a year (30 days before), so nobody signs in again through
+ * Pra WAM, WAM (5-8 Jan 2027) and after. A browser keeps a cookie 400 days at most. A lost phone is still closed from the
+ * server: a new password or Nonaktifkan raises the account's session version, and every older cookie stops working.
+ */
+export const PRA_WAM_SESSION_TTL_SECONDS = 365 * 24 * 60 * 60;
 const MIN_SECRET_LENGTH = 32;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
