@@ -1,0 +1,11 @@
+/* A screen turned a quarter (11 Dec 2026): the frame is as tall as the screen is wide, then turned to fill it. */
+.stage { position: fixed; inset: 0; overflow: hidden; background: #000; }
+.frame { position: absolute; top: 0; left: 0; width: 100vh; height: 100vw; border: 0; transform-origin: top left; }
+.frame[data-turn="90"] { transform: translateX(100vw) rotate(90deg); }
+.frame[data-turn="270"] { transform: translateY(100vh) rotate(-90deg); }
+.controls { position: fixed; right: 12px; bottom: 12px; z-index: 2; display: flex; gap: 8px; transition: opacity 160ms ease; }
+.button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(217, 169, 91, .45); border-radius: 12px; background: rgba(31, 5, 8, .75); color: #f3d79c; cursor: pointer; opacity: .6; }
+.button:hover, .button:focus-visible { opacity: 1; }
+.button:focus-visible { outline: 3px solid #f3d79c; outline-offset: 2px; }
+:global(html[data-still]) .controls { opacity: 0; pointer-events: none; }
+:global(html[data-still]) .stage { cursor: none; }

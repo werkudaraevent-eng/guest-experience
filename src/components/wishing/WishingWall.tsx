@@ -83,6 +83,7 @@ function tiltOf(id: string): number {
 }
 
 const enterFull = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined); };
+const framed = () => { try { return window.self !== window.top; } catch { return true; } };
 const onFullscreen = (notify: () => void) => { document.addEventListener("fullscreenchange", notify); return () => document.removeEventListener("fullscreenchange", notify); };
 
 /**
@@ -120,7 +121,8 @@ export function WallScreen() {
       void lock?.release().catch(() => undefined);
     };
   }, []);
-  return full ? null : <button type="button" className={css.fullButton} onClick={enterFull} aria-label="Layar penuh" title="Layar penuh (F)">
+  // Inside /portrait (a TV standing upright) the frame around has its own button.
+  return full || framed() ? null : <button type="button" className={css.fullButton} onClick={enterFull} aria-label="Layar penuh" title="Layar penuh (F)">
     <Maximize size={18} aria-hidden />
   </button>;
 }

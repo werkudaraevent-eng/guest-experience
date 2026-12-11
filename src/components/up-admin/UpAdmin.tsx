@@ -7,6 +7,7 @@ import {
   RefreshCw, Save, Search, Settings2, Share2, SquareCheck, Trash2, Tv, X,
 } from "lucide-react";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
+import { portraitPath } from "@/lib/portrait";
 import { upAlbumPath, upApi, upWallPath } from "@/lib/routes";
 import {
   albumModeLabels, albumNameLabels, albumModes, albumNames, FEEDBACK_FACES, feedbackOpen, feedbackScales, slugProblem, WISH_MESSAGE_MOST, WISH_WORDS_MOST,
@@ -153,6 +154,7 @@ function Head({ onNew }: { onNew: (() => void) | null }) {
 function Share({ album, origin }: { album: Album; origin: string }) {
   const address = `${origin}${upAlbumPath(album.slug)}`;
   const wall = `${origin}${upWallPath(album.slug)}`;
+  const upright = `${origin}${portraitPath(upWallPath(album.slug))}`;
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState("");
   useEffect(() => {
@@ -174,10 +176,12 @@ function Share({ album, origin }: { album: Album; origin: string }) {
       <h3 className={css.h3}>Alamat</h3>
       <LinkRow icon={<ExternalLink size={18} aria-hidden />} label="Halaman HP" url={address} copied={copied === "hp"} onCopy={() => copy(address, "hp")} />
       {album.mode === "wish" && <LinkRow icon={<Monitor size={18} aria-hidden />} label="Wishing Wall (layar utama)" url={wall} copied={copied === "wall"} onCopy={() => copy(wall, "wall")} />}
+      {album.mode === "wish" && <LinkRow icon={<Monitor size={18} aria-hidden />} label="Wishing Wall untuk TV tegak (gambar diputar)" url={upright} copied={copied === "upright"} onCopy={() => copy(upright, "upright")} />}
       <h3 className={css.h3}>Di lapangan</h3>
       <ul className={css.tips}>
         <li>Cetak QR dan taruh di meja atau pos foto. HP tamu langsung terbuka, tanpa aplikasi dan tanpa login.</li>
-        {album.mode === "wish" && <li>Buka Wishing Wall di laptop yang terhubung ke layar utama, lalu tekan F11 untuk layar penuh.</li>}
+        {album.mode === "wish" && <li>Buka Wishing Wall di laptop yang terhubung ke layar utama, lalu tekan tombol kecil di pojok kanan bawah (atau F) untuk layar penuh.</li>}
+        {album.mode === "wish" && <li>TV yang dipasang berdiri: kalau TV-nya sudah diatur tegak, pakai alamat biasa. Kalau gambarnya masih mendatar, pakai alamat &ldquo;TV tegak&rdquo;; terbalik, tekan tombol putar di pojok.</li>}
         {album.hasPin && <li>Album ini pakai PIN. Bagikan PIN hanya ke orang yang boleh mengirim.</li>}
         <li>Kiriman yang tidak pantas bisa disembunyikan dari tab Kiriman; langsung hilang dari layar dan TV.</li>
       </ul>

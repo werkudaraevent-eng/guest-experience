@@ -46,6 +46,7 @@ function reloadDone(asked: string): boolean {
 
 const onResize = (notify: () => void) => { window.addEventListener("resize", notify); return () => window.removeEventListener("resize", notify); };
 const screenSize = () => `${window.innerWidth}x${window.innerHeight}`;
+const noSubscribe = () => () => undefined;
 const onFullscreen = (notify: () => void) => { document.addEventListener("fullscreenchange", notify); return () => document.removeEventListener("fullscreenchange", notify); };
 /** A length in the board's units. */
 const u = (units: number) => `calc(${Math.round(units * 1000) / 1000} * var(--u))`;
@@ -74,6 +75,8 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
   const offset = useRef(0);
   const size = useSyncExternalStore(onResize, screenSize, () => "1920x1080");
   const fullscreen = useSyncExternalStore(onFullscreen, () => !!document.fullscreenElement, () => false);
+  // Inside /portrait (a TV standing upright, 11 Dec 2026) the frame around has its own fullscreen button.
+  const inFrame = useSyncExternalStore(noSubscribe, () => window.self !== window.top, () => false);
   /** A touch screen: what a phone has and a TV does not (see isPhoneScreen). */
   const touch = useSyncExternalStore(onResize, () => navigator.maxTouchPoints > 0, () => false);
   const [width, height] = size.split("x").map(Number);
@@ -262,7 +265,7 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
       <img src={qr.src} alt={`Kode QR${feed.settings.qrLabel ? `: ${feed.settings.qrLabel}` : ""}`} />
       {feed.settings.qrLabel && <span>{feed.settings.qrLabel}</span>}
     </aside>}
-    {active && !fullscreen && <button type="button" className={css.full} onClick={() => void document.documentElement.requestFullscreen?.().catch(() => undefined)}>
+    {active && !fullscreen && !inFrame && <button type="button" className={css.full} onClick={() => void document.documentElement.requestFullscreen?.().catch(() => undefined)}>
       <Maximize size={20} aria-hidden="true" />Layar penuh
     </button>}
   </main>

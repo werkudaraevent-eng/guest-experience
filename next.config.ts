@@ -120,6 +120,9 @@ const config: NextConfig = {
       { source: "/dev-preview/welcome", headers: sameOriginFrame },
       // Christmas Tree Lighting: the TV board is shown live inside Admin → Christmas Tree Lighting (the dev twin is 404 in production).
       { source: "/admin/wam/treelight/tv", headers: sameOriginFrame },
+      // /portrait shows these turned upright in a frame on this site (11 Dec 2026).
+      { source: "/up/:slug/wall", headers: sameOriginFrame },
+      { source: "/tv/:path*", headers: sameOriginFrame },
       { source: "/dev-preview/treelight", headers: sameOriginFrame },
     ];
   },
