@@ -4,7 +4,7 @@ import { DEVICE_COOKIE, isDeviceId } from "@/lib/admin-token";
 import { kindFromMime, photoExtension, photoMime, type PhotoKind } from "@/lib/image-signature";
 import { currentPhase } from "@/lib/event-phase";
 import type { EventRecord } from "@/lib/types";
-import { galleryLimits, galleryOpen, type GalleryPhoto, type GalleryStatus, type UploadRequest } from "@/lib/gallery";
+import { galleryLimits, galleryOpen, versionKeys, versionKindOf, versionMime, type GalleryPhoto, type GalleryStatus, type UploadRequest } from "@/lib/gallery";
 import { createPrivilegedClient } from "./supabase/admin";
 import { databaseError } from "./http";
 import { ServiceError } from "./config";
@@ -89,7 +89,7 @@ export async function startUpload(eventId: string, request: UploadRequest, linkI
   const row = {
     id, event_id: eventId, status: "uploading", sort_order: Math.round(Date.now() / 1000),
     original_key: `${folder}/original.${photoExtension[kind]}`, original_kind: kind, original_bytes: request.original.size,
-    large_key: `${folder}/large.webp`, large_bytes: request.large.size, thumb_key: `${folder}/thumb.webp`, thumb_bytes: request.thumb.size,
+    ...versionKeys(folder, request.versions), large_bytes: request.large.size, thumb_bytes: request.thumb.size,
     width: request.width, height: request.height, uploaded_device: device && isDeviceId(device) ? device : null, ...(linkId ? { upload_link_id: linkId } : {}),
   };
   const { error } = await client.from("gallery_photos").insert(row);
@@ -98,8 +98,8 @@ export async function startUpload(eventId: string, request: UploadRequest, linkI
     id,
     uploads: {
       original: await presignUpload(row.original_key, photoMime[kind], row.original_bytes),
-      large: await presignUpload(row.large_key, "image/webp", row.large_bytes),
-      thumb: await presignUpload(row.thumb_key, "image/webp", row.thumb_bytes),
+      large: await presignUpload(row.large_key, versionMime[request.versions], row.large_bytes),
+      thumb: await presignUpload(row.thumb_key, versionMime[request.versions], row.thumb_bytes),
     },
   };
 }
@@ -117,8 +117,8 @@ export async function finishUpload(eventId: string, photoId: string, after: "pen
   if (row.status !== "uploading") return withUrls(row, true);
   try {
     await verifyUpload(row.original_key, row.original_bytes, [row.original_kind as PhotoKind]);
-    await verifyUpload(row.large_key, row.large_bytes, ["webp"]);
-    await verifyUpload(row.thumb_key, row.thumb_bytes, ["webp"]);
+    await verifyUpload(row.large_key, row.large_bytes, [versionKindOf(row.large_key)]);
+    await verifyUpload(row.thumb_key, row.thumb_bytes, [versionKindOf(row.thumb_key)]);
   } catch (error) {
     await deletePhoto(eventId, photoId).catch(() => {});
     throw error;

@@ -22,8 +22,26 @@ export type GalleryPhoto = {
   on_tv?: boolean;
 };
 
+/**
+ * The format of the display and thumbnail versions the browser makes: WebP, or JPEG where the browser cannot write WebP (Safari,
+ * so every browser on an iPhone: its canvas answers PNG when asked for WebP; 11 Dec 2026).
+ */
+export const versionKinds = ["webp", "jpeg"] as const;
+export type VersionKind = (typeof versionKinds)[number];
+const versionExtension: Record<VersionKind, string> = { webp: "webp", jpeg: "jpg" };
+export const versionMime: Record<VersionKind, string> = { webp: "image/webp", jpeg: "image/jpeg" };
+
+/** Where the two versions of one photo go in storage; the extension keeps their format for the check after the upload. */
+export function versionKeys(folder: string, kind: VersionKind) {
+  return { large_key: `${folder}/large.${versionExtension[kind]}`, thumb_key: `${folder}/thumb.${versionExtension[kind]}` };
+}
+/** A version's format, read back from its key (photos stored before JPEG versions are all WebP). */
+export const versionKindOf = (key: string): VersionKind => key.endsWith(`.${versionExtension.jpeg}`) ? "jpeg" : "webp";
+
 export const uploadRequestSchema = z.object({
   original: z.object({ type: z.string().max(100), size: z.number().int().min(1).max(galleryLimits.originalBytes) }),
+  /** Left out by a page loaded before JPEG versions: WebP. */
+  versions: z.enum(versionKinds).default("webp"),
   large: z.object({ size: z.number().int().min(1).max(galleryLimits.largeBytes) }),
   thumb: z.object({ size: z.number().int().min(1).max(galleryLimits.thumbBytes) }),
   width: z.number().int().min(1).max(20000).nullable(),

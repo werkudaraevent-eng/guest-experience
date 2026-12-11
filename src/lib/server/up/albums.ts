@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { kindFromMime, photoExtension, photoMime, type PhotoKind } from "@/lib/image-signature";
+import { versionKeys, versionKindOf, versionMime } from "@/lib/gallery";
 import { upAlbumPath, upApi } from "@/lib/routes";
 import {
   albumProblem, isAlbumSlug, itemFileName, itemFolder, nameShows, signOf, slugProblem, UP_ALBUMS_MIGRATION, WALL_MOST, wallPhase, wordsProblem,
@@ -343,7 +344,7 @@ export async function startAlbumUpload(slug: string, request: AlbumUpload) {
   const item = {
     id, album_id: row.id, status: "uploading", ...wishColumns(row, request.wish),
     original_key: `${folder}/original.${photoExtension[kind]}`, original_kind: kind, original_bytes: request.original.size,
-    large_key: `${folder}/large.webp`, large_bytes: request.large.size, thumb_key: `${folder}/thumb.webp`, thumb_bytes: request.thumb.size,
+    ...versionKeys(folder, request.versions), large_bytes: request.large.size, thumb_bytes: request.thumb.size,
     width: request.width, height: request.height, ...(sender ? { sender } : {}), ...(await feedbackColumn(row, request.wish)),
   };
   await insertItem(item);
@@ -351,8 +352,8 @@ export async function startAlbumUpload(slug: string, request: AlbumUpload) {
     id,
     uploads: {
       original: await presignUpload(item.original_key, photoMime[kind], item.original_bytes),
-      large: await presignUpload(item.large_key, "image/webp", item.large_bytes),
-      thumb: await presignUpload(item.thumb_key, "image/webp", item.thumb_bytes),
+      large: await presignUpload(item.large_key, versionMime[request.versions], item.large_bytes),
+      thumb: await presignUpload(item.thumb_key, versionMime[request.versions], item.thumb_bytes),
     },
   };
 }
@@ -379,8 +380,8 @@ export async function finishAlbumUpload(slug: string, itemId: string): Promise<{
   if (item.status === "ready") return { id: item.id, status: "ready" };
   try {
     await verifyUpload(item.original_key!, item.original_bytes!, [item.original_kind as PhotoKind]);
-    await verifyUpload(item.large_key!, item.large_bytes!, ["webp"]);
-    await verifyUpload(item.thumb_key!, item.thumb_bytes!, ["webp"]);
+    await verifyUpload(item.large_key!, item.large_bytes!, [versionKindOf(item.large_key!)]);
+    await verifyUpload(item.thumb_key!, item.thumb_bytes!, [versionKindOf(item.thumb_key!)]);
   } catch (error) {
     await forget(item).catch(() => {});
     throw error;

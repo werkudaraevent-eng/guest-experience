@@ -1,5 +1,5 @@
 import "server-only";
-import type { UploadRequest } from "@/lib/gallery";
+import { versionKeys, versionKindOf, versionMime, type UploadRequest } from "@/lib/gallery";
 import { HOSTING_PHOTOS_MIGRATION, makePhotoCode, photoFileName, VISIT_PHOTO_CODE, photoLinkProblem, visitPhotoFolder, VISIT_PHOTOS_MOST, type HostingPhoto, type HostingPhotoLink, type PhotoLinkPatch, type VisitPhotos } from "@/lib/hosting/gallery";
 import { kindFromMime, photoExtension, photoMime, type PhotoKind } from "@/lib/image-signature";
 import { ServiceError } from "../config";
@@ -130,7 +130,7 @@ export async function startVisitUpload(token: string, request: UploadRequest) {
   const row = {
     id, visit_id: visit.id, status: "uploading",
     original_key: `${folder}/original.${photoExtension[kind]}`, original_kind: kind, original_bytes: request.original.size,
-    large_key: `${folder}/large.webp`, large_bytes: request.large.size, thumb_key: `${folder}/thumb.webp`, thumb_bytes: request.thumb.size,
+    ...versionKeys(folder, request.versions), large_bytes: request.large.size, thumb_bytes: request.thumb.size,
     width: request.width, height: request.height,
   };
   const { error } = await db().from("hosting_photos").insert(row);
@@ -140,8 +140,8 @@ export async function startVisitUpload(token: string, request: UploadRequest) {
     id,
     uploads: {
       original: await presignUpload(row.original_key, photoMime[kind], row.original_bytes),
-      large: await presignUpload(row.large_key, "image/webp", row.large_bytes),
-      thumb: await presignUpload(row.thumb_key, "image/webp", row.thumb_bytes),
+      large: await presignUpload(row.large_key, versionMime[request.versions], row.large_bytes),
+      thumb: await presignUpload(row.thumb_key, versionMime[request.versions], row.thumb_bytes),
     },
   };
 }
@@ -165,8 +165,8 @@ export async function finishVisitUpload(token: string, photoId: string): Promise
   if (row.status === "ready") return { id: row.id, status: "ready" };
   try {
     await verifyUpload(row.original_key, row.original_bytes, [row.original_kind as PhotoKind]);
-    await verifyUpload(row.large_key, row.large_bytes, ["webp"]);
-    await verifyUpload(row.thumb_key, row.thumb_bytes, ["webp"]);
+    await verifyUpload(row.large_key, row.large_bytes, [versionKindOf(row.large_key)]);
+    await verifyUpload(row.thumb_key, row.thumb_bytes, [versionKindOf(row.thumb_key)]);
   } catch (error) {
     await forget(row).catch(() => {});
     throw error;

@@ -1,16 +1,18 @@
-import { fitWithin, galleryLimits } from "@/lib/gallery";
+import { fitWithin, galleryLimits, versionMime, type VersionKind } from "@/lib/gallery";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 
 export const photoAccept = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 
-async function webp(bitmap: ImageBitmap, edge: number, quality: number): Promise<Blob> {
+/** One smaller version in `kind`, or null when this browser writes another format instead (Safari answers PNG for WebP). */
+async function shrink(bitmap: ImageBitmap, edge: number, quality: number, kind: VersionKind): Promise<Blob | null> {
   const size = fitWithin(bitmap.width, bitmap.height, edge);
   const canvas = document.createElement("canvas");
   canvas.width = size.width; canvas.height = size.height;
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, size.width, size.height);
-  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", quality));
-  if (!blob || blob.type !== "image/webp") throw new Error("Browser ini belum bisa membuat WebP. Gunakan Chrome, Edge, Firefox, atau Safari terbaru.");
-  return blob;
+  const context = canvas.getContext("2d")!;
+  if (kind === "jpeg") { context.fillStyle = "#fff"; context.fillRect(0, 0, size.width, size.height); } // JPEG has no transparency
+  context.drawImage(bitmap, 0, 0, size.width, size.height);
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, versionMime[kind], quality));
+  return blob && blob.type === versionMime[kind] ? blob : null;
 }
 
 const looksHeic = (file: File) => /heic|heif/i.test(file.type) || /.(heic|heif)$/i.test(file.name);
@@ -35,10 +37,18 @@ export async function openPhoto(file: File): Promise<{ bitmap: ImageBitmap; orig
   }
 }
 
-/** Display and thumbnail versions are made here, so the server never decodes guest photos. */
+/**
+ * Display and thumbnail versions are made here, so the server never decodes guest photos: WebP, or JPEG on a browser that
+ * cannot write WebP (every browser on an iPhone).
+ */
 async function versions(bitmap: ImageBitmap) {
   try {
-    return { width: bitmap.width, height: bitmap.height, large: await webp(bitmap, galleryLimits.largeEdge, 0.85), thumb: await webp(bitmap, galleryLimits.thumbEdge, 0.75) };
+    let kind: VersionKind = "webp";
+    let large = await shrink(bitmap, galleryLimits.largeEdge, 0.85, kind);
+    if (!large) { kind = "jpeg"; large = await shrink(bitmap, galleryLimits.largeEdge, 0.85, kind); }
+    const thumb = large && await shrink(bitmap, galleryLimits.thumbEdge, 0.75, kind);
+    if (!large || !thumb) throw new Error("Browser ini belum bisa mengolah foto. Coba buka tautan ini di browser lain.");
+    return { kind, width: bitmap.width, height: bitmap.height, large, thumb };
   } finally { bitmap.close(); }
 }
 
@@ -64,10 +74,10 @@ export async function uploadPhoto<T>(file: File, api: UploadApi, extra: Record<s
     const type = original.type || "image/jpeg";
     const started = await adminRequest<{ id: string; uploads: { original: string; large: string; thumb: string } }>(api.start, {
       method: "POST",
-      body: JSON.stringify({ ...extra, original: { type, size: original.size }, large: { size: made.large.size }, thumb: { size: made.thumb.size }, width: made.width, height: made.height }),
+      body: JSON.stringify({ ...extra, original: { type, size: original.size }, versions: made.kind, large: { size: made.large.size }, thumb: { size: made.thumb.size }, width: made.width, height: made.height }),
     });
     const { id, uploads } = started.data!;
-    await Promise.all([put(uploads.original, original, type), put(uploads.large, made.large, "image/webp"), put(uploads.thumb, made.thumb, "image/webp")]);
+    await Promise.all([put(uploads.original, original, type), put(uploads.large, made.large, versionMime[made.kind]), put(uploads.thumb, made.thumb, versionMime[made.kind])]);
     const done = await adminRequest<T>(api.complete(id), { method: "POST", body: "{}" });
     return done.data!;
   } catch (cause) {
