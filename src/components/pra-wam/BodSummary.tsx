@@ -2,7 +2,7 @@ import { instantLabel, type ViewerZone } from "@/lib/pra-wam/zone";
 import type { CSSProperties, ReactNode } from "react";
 import {
   AlertTriangle, ArrowLeftRight, BarChart3, CalendarClock, CalendarDays, CheckCircle2, ChevronRight, Clock, DoorOpen,
-  FileText, ListChecks, MapPin, Megaphone, ScanFace, Sparkles, UserCheck, UserX, Users, Video,
+  FileText, ListChecks, IdCard, MapPin, Megaphone, ScanFace, Sparkles, UserCheck, UserX, Users, Video,
 } from "lucide-react";
 import { wibDate } from "@/lib/pra-wam/appraisal";
 import { methodLabels as checkInWayLabels } from "@/lib/pra-wam/attendance";
@@ -89,11 +89,19 @@ export function BodSummary({ data, insights, greeting, date, survey = null, zone
 
     {view === "ringkasan" && season}
     {view === "ringkasan" && fill && <div className={styles.fillCard}>{fill}</div>}
-    {ask && <a className={styles.askCard} href={praWamPath.ask}>
-      <span className={styles.askIcon}><Sparkles aria-hidden /></span>
-      <span className={styles.askText}><strong>Tanya data</strong><small>Tanya apa saja soal data WAM, termasuk jawaban kuesioner karyawan.</small></span>
-      <ChevronRight className={styles.chevron} aria-hidden />
-    </a>}
+    {(ask || (view === "ringkasan" && survey)) && <div className={styles.shortcuts}>
+      {ask && <a className={styles.askCard} href={praWamPath.ask}>
+        <span className={styles.askIcon}><Sparkles aria-hidden /></span>
+        <span className={styles.askText}><strong>Tanya data</strong><small>Tanya apa saja soal data WAM, termasuk jawaban kuesioner karyawan.</small></span>
+        <ChevronRight className={styles.chevron} aria-hidden />
+      </a>}
+      {/* 11 Des 2026: the way to Kartu rekan, which a BoD-only account never met on Beranda. */}
+      {view === "ringkasan" && survey && <a className={styles.askCard} href={praWamPath.colleagues}>
+        <span className={styles.askIcon}><IdCard aria-hidden /></span>
+        <span className={styles.askText}><strong>Kartu rekan</strong><small>{survey.participation.done} karyawan sudah selesai mengisi, kartu karakternya bisa dilihat.</small></span>
+        <ChevronRight className={styles.chevron} aria-hidden />
+      </a>}
+    </div>}
     {view === "ringkasan" && <div className={styles.top}>
       {/* Jejak karbon (24 Nov 2026) right under the session card, then the questionnaire, in its column. */}
       {carbon || survey

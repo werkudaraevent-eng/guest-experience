@@ -7,15 +7,22 @@ import { praWamApi } from "@/lib/routes";
 import { errorText, praWamRequest } from "../api";
 import css from "./tanya.module.css";
 
-type Turn = AskTurn & { sources?: string[] };
+export type Turn = AskTurn & { sources?: string[] };
+
+/** One question to the server with the turns before it. */
+async function askServer(question: string, history: AskTurn[]): Promise<AskAnswer> {
+  const { data } = await praWamRequest<AskAnswer>(praWamApi.ask, { method: "POST", json: { question, history } });
+  return data;
+}
 
 /**
  * Tanya data (10 Des 2026): BoD asks about WAM in their own words. The answer comes from what the app holds and
  * lists where it came from. The conversation stays on this screen only: leaving or "Percakapan baru" clears it.
  */
-export function TanyaData() {
+/** `initial` and `answerWith` are for the prototype (/dev-preview/tanya) only: a conversation to show, and an answer that needs no server. */
+export function TanyaData({ initial = [], answerWith = askServer }: { initial?: Turn[]; answerWith?: (question: string, history: AskTurn[]) => Promise<AskAnswer> }) {
   const uid = useId();
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<Turn[]>(initial);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ text: string; question: string } | null>(null);
@@ -28,7 +35,7 @@ export function TanyaData() {
     setBusy(true);
     setProblem(null);
     try {
-      const { data } = await praWamRequest<AskAnswer>(praWamApi.ask, { method: "POST", json: { question, history: before.map(({ role, text }) => ({ role, text })).slice(-10) } });
+      const data = await answerWith(question, before.map(({ role, text }) => ({ role, text })).slice(-10));
       setTurns(current => [...current, { role: "assistant", text: data.answer, sources: data.sources }]);
     } catch (error) {
       setProblem({ text: errorText(error), question });

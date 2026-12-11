@@ -71,4 +71,19 @@ describe("BodSummary", () => {
     render(<BodSummary data={summary} insights={insights} greeting="Hai" date="Hari ini" ask={false} />);
     expect(screen.queryByRole("link", { name: /Tanya data/ })).toBeNull();
   });
+
+  it("shows the way to Kartu rekan on Ringkasan once the questionnaire is open, with how many finished", () => {
+    const survey = { name: "Kuesioner", participation: { done: 41, active: 73 } } as never;
+    const { unmount } = render(<BodSummary data={summary} insights={insights} greeting="Hai" date="Hari ini" survey={survey} />);
+    const link = screen.getByRole("link", { name: /Kartu rekan/ });
+    expect(link.getAttribute("href")).toBe(praWamPath.colleagues);
+    expect(link.textContent).toContain("41 karyawan sudah selesai mengisi");
+    unmount();
+    // Not before the questionnaire opens, and not in Analitik.
+    const none = render(<BodSummary data={summary} insights={insights} greeting="Hai" date="Hari ini" />);
+    expect(screen.queryByRole("link", { name: /Kartu rekan/ })).toBeNull();
+    none.unmount();
+    render(<BodSummary view="analitik" data={summary} insights={insights} greeting="Hai" date="Hari ini" survey={survey} />);
+    expect(screen.queryByRole("link", { name: /Kartu rekan/ })).toBeNull();
+  });
 });
