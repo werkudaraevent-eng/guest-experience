@@ -16,6 +16,8 @@ const sheet = () => {
   const onDiscard = vi.fn(), onSave = vi.fn(), onClose = vi.fn();
   renderIn("id", <TvSheet visit={sampleVisits()[0]} upload={upload} onDiscard={onDiscard} onSave={onSave} onClose={onClose} />);
   const dialog = within(screen.getByRole("dialog", { name: "Layar TV" }));
+  // The card styles and their photos are on the thanks only (12 Dec 2026).
+  fireEvent.click(within(dialog.getByRole("group", { name: "Layar" })).getByRole("button", { name: "Terima kasih" }));
   fireEvent.click(dialog.getByRole("button", { name: "Casual" }));
   const add = async () => {
     const before = upload.mock.calls.length;
@@ -82,19 +84,36 @@ it("lets the name and the company on the TV be typed for every design, with the 
   expect(company.placeholder).toBe("PT Maju Bersama");
   fireEvent.change(name, { target: { value: "Bapak Andi Contoh" } });
   fireEvent.change(company, { target: { value: "PT Maju Bersama Tbk" } });
-  for (const theme of ["Klasik", "Casual", "Corporate"]) {
-    fireEvent.click(dialog.getByRole("button", { name: theme }));
-    const card = dialog.getByRole("img", { name: /^Tampilan TV: Sambutan untuk Bapak Andi Contoh$|^Sambutan untuk Bapak Andi Contoh$/ });
+  // The welcome is always the Werkudara sign (12 Dec 2026): no card styles, and the background is Werkudara or Foto (Polos is gone).
+  for (const word of ["Klasik", "Casual", "Corporate", "Polos"]) expect(dialog.queryByRole("button", { name: word })).toBeNull();
+  const latar = () => within(dialog.getByRole("group", { name: "Desain" }));
+  expect(latar().getAllByRole("button").map(button => button.textContent)).toEqual(["Werkudara", "Foto"]);
+  for (const design of ["Foto", "Werkudara"]) {
+    fireEvent.click(latar().getByRole("button", { name: design }));
+    const card = dialog.getByRole("img", { name: "Tampilan TV: Sambutan untuk Bapak Andi Contoh" });
     // the name, then the company; no hours and no place on the welcome
     expect(card.textContent).toContain("Bapak Andi Contoh");
     expect(card.textContent).toContain("PT Maju Bersama Tbk");
     expect(card.textContent!.indexOf("Bapak Andi Contoh")).toBeLessThan(card.textContent!.indexOf("PT Maju Bersama Tbk"));
     expect(card.textContent).not.toMatch(/WIB|10\.00|Kantor Werkudara/);
+    if (design === "Foto") expect(dialog.getByText("Belum ada foto: latarnya gelap. Unggah foto apa saja; yang mendatar paling pas, di bawah 5 MB.")).toBeTruthy();
   }
-  // the thanks of a signage card shows the company too, so it is editable there; the date stays
-  fireEvent.click(dialog.getByRole("button", { name: "Terima kasih" }));
-  expect(dialog.getByLabelText("Perusahaan (di bawah nama)")).toBeTruthy();
-  expect(dialog.getByRole("img", { name: /Terima kasih untuk Bapak Andi Contoh/ }).textContent).toContain("10 Desember 2026");
+  // The thanks has the card styles; Klasik keeps the Werkudara backgrounds and no company line, a signage card shows the company and is editable there; the date stays.
+  fireEvent.click(within(dialog.getByRole("group", { name: "Layar" })).getByRole("button", { name: "Terima kasih" }));
+  for (const theme of ["Klasik", "Casual", "Corporate"]) {
+    fireEvent.click(within(dialog.getByRole("group", { name: "Kartu" })).getByRole("button", { name: theme }));
+    const card = dialog.getByRole("img", { name: "Tampilan TV: Terima kasih untuk Bapak Andi Contoh" });
+    expect(card.textContent).toContain("Bapak Andi Contoh");
+    expect(card.textContent).toContain("10 Desember 2026");
+    if (theme === "Klasik") {
+      expect(dialog.queryByLabelText("Perusahaan (di bawah nama)")).toBeNull();
+      expect(latar().getAllByRole("button").map(button => button.textContent)).toEqual(["Werkudara", "Foto"]);
+    } else {
+      expect(dialog.getByLabelText("Perusahaan (di bawah nama)")).toBeTruthy();
+      expect(card.textContent).toContain("PT Maju Bersama Tbk");
+      expect(dialog.queryByRole("group", { name: "Desain" })).toBeNull();
+    }
+  }
   fireEvent.click(dialog.getByRole("button", { name: "Simpan" }));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: "Bapak Andi Contoh", note: "PT Maju Bersama Tbk", theme: "corporate" }));
 });

@@ -51,6 +51,8 @@ export type Visit = {
 export type TvDesign = "werkudara" | "foto" | "polos";
 /** "Foto" (12 Dec 2026, was "Foto kantor"): any photo the maker uploads, not only the office. */
 export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara", foto: "Foto", polos: "Polos" };
+/** The backgrounds offered (12 Dec 2026): "Polos" is gone; a visit that had it shows "Foto" without a photo, the same dark plain. */
+export const TV_DESIGNS: TvDesign[] = ["werkudara", "foto"];
 /**
  * `name` is the line big on the screen, `note` the one under it, `thanks` what the thank-you screen
  * says after the visit, `photo` the picture of the "Foto kantor" design (empty: none yet).
@@ -306,7 +308,7 @@ export function tvOf(visit: Visit): TvSetting {
   const auto = visit.mode === "perusahaan" ? company : visit.guests.length ? shortNames(visit) : visit.title;
   const own = visit.tv ?? {};
   return {
-    design: own.design ?? "werkudara",
+    design: own.design === "polos" ? "foto" : own.design ?? "werkudara",
     name: own.name?.trim() || auto,
     note: own.note?.trim() || (visit.mode === "perusahaan" ? "" : visit.company),
     thanks: own.thanks?.trim() || TV_THANKS,

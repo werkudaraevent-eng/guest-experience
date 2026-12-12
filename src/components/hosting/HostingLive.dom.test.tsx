@@ -143,6 +143,8 @@ it("keeps the TV's photo on the server in the real app, and shows the card photo
   openFirst();
   fireEvent.click(within(screen.getByRole("region", { name: "Layar TV di lobi" })).getByRole("button", { name: /Ubah layar TV/ }));
   const sheet = within(screen.getByRole("dialog", { name: "Layar TV" }));
+  // The card styles are on the thanks only (12 Dec 2026).
+  fireEvent.click(within(sheet.getByRole("group", { name: "Layar" })).getByRole("button", { name: "Terima kasih" }));
   fireEvent.click(sheet.getByRole("button", { name: "Casual" }));
   expect(sheet.getByLabelText("Pilih foto kartu")).toBeTruthy();
   fireEvent.change(sheet.getByLabelText("Pilih foto kartu"), { target: { files: [new File(["x"], "foto.jpg", { type: "image/jpeg" })] } });

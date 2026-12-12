@@ -79,10 +79,9 @@ export function ThankYouBoard({ name, line, date, design, photo }: { name: strin
  */
 export function TvSlideFrame({ visit, screen, tv = tvOf(visit) }: { visit: Visit; screen: TvScreen; tv?: TvSetting }) {
   const welcome = { id: visit.id, name: tv.name, greeting: "Selamat datang di Werkudara", note: tv.note, hours: "", place: "", image: tv.photo };
-  if (tv.theme !== "klasik") {
-    const copy = screen === "sambutan"
-      ? cardCopy("sambutan", { name: tv.name, company: tv.note, message: "", date: "" })
-      : cardCopy("terima-kasih", { name: tv.name, company: tv.note, message: tv.thanks, date: sayLongDate(visit.date) });
+  // The welcome is always the Werkudara sign (12 Dec 2026); the card styles are for the thanks only.
+  if (screen === "terima-kasih" && tv.theme !== "klasik") {
+    const copy = cardCopy("terima-kasih", { name: tv.name, company: tv.note, message: tv.thanks, date: sayLongDate(visit.date) });
     return <div className={css.host} role="img" aria-label={`Tampilan TV: ${TV_SCREEN_WORD[screen]} untuk ${tv.name}`} data-screen={screen}>
       <ThemedCard theme={tv.theme} layout={tv.layout} photos={tv.photos} copy={copy} />
     </div>;

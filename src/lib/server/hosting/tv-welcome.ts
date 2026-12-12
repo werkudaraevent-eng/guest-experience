@@ -22,10 +22,11 @@ export function hostingWelcomes(visits: Visit[], now: Date): TvWelcome[] {
     const start = minutesOf(visit.time);
     const end = visit.endTime ? minutesOf(visit.endTime) : start + TV_DEFAULT_MIN;
     const tv = tvOf(visit);
-    const own = visit.tv?.design ? { design: visit.tv.design } : {};
+    const own = visit.tv?.design ? { design: tv.design } : {};
     const card = tv.theme === "klasik" ? {} : { card: { theme: tv.theme, layout: tv.layout, photos: tv.photos } };
     if (minute >= start - TV_LEAD_MIN && minute <= end) {
-      return [{ id: `hosting-${visit.id}`, name: tv.name, greeting: `${TV_WELCOME_GREETING} di Werkudara`, note: tv.note, hours: "", place: "", image: tv.photo, ...own, ...card }];
+      // The welcome is always the Werkudara sign (12 Dec 2026); Klasik, Casual and Corporate are for the thanks only.
+      return [{ id: `hosting-${visit.id}`, name: tv.name, greeting: `${TV_WELCOME_GREETING} di Werkudara`, note: tv.note, hours: "", place: "", image: tv.photo, ...own }];
     }
     if (tv.thanksOn && minute > end && minute <= end + tv.thanksMin) {
       return [{ id: `hosting-${visit.id}-terima-kasih`, name: tv.name, greeting: "Terima kasih atas kunjungan Anda", note: tv.thanks, hours: "", place: "", image: tv.photo, thanks: true, date: sayLongDate(visit.date), ...(tv.theme !== "klasik" && tv.note ? { company: tv.note } : {}), ...own, ...card }];

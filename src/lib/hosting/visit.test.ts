@@ -247,4 +247,9 @@ describe("the lobby TV's times", () => {
     expect(tvOf(sampleVisits()[0]).photo).toBe("");
     expect(tvOf({ ...sampleVisits()[0], tv: { photo: "data:image/png;base64,AAA" } }).photo).toBe("data:image/png;base64,AAA");
   });
+  it("reads a visit saved with the plain background as the photo one (12 Dec 2026: Polos is gone)", () => {
+    expect(tvOf({ ...sampleVisits()[0], tv: { design: "polos" } }).design).toBe("foto");
+    expect(tvOf({ ...sampleVisits()[0], tv: { design: "werkudara" } }).design).toBe("werkudara");
+    expect(tvOf(sampleVisits()[0]).design).toBe("werkudara");
+  });
 });

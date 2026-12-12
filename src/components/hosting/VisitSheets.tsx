@@ -6,7 +6,7 @@ import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
-  DEFAULT_PLACE, GUEST_STATES, MAX_GUESTS, stateCounts, TV_DESIGN_WORD, tvOf, tvTimes, TV_THANKS_CHOICES, sayThanksMin, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, parsePeople, sayDay, sayTimes, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Visit,
+  DEFAULT_PLACE, GUEST_STATES, MAX_GUESTS, stateCounts, TV_DESIGN_WORD, TV_DESIGNS, tvOf, tvTimes, TV_THANKS_CHOICES, sayThanksMin, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, parsePeople, sayDay, sayTimes, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Visit,
 } from "@/lib/hosting/visit";
 import { NO_DETAILS, type DetailKey, type Details, type HostingOptions, type Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
@@ -530,6 +530,8 @@ export function TvSheet({ visit, canPhoto = true, upload: send, onDiscard, onSav
   // The thanks is shown filled with the automatic words (12 Dec 2026); left as they are, nothing is stored, so it follows the default.
   const thanksTyped = own.thanks !== undefined && own.thanks.trim() !== auto.thanks ? own.thanks.trim() : undefined;
   const clean = (): Partial<TvSetting> => ({ design: own.design, name: own.name?.trim() || undefined, note: own.note?.trim() || undefined, thanks: thanksTyped || undefined, photo: own.photo || undefined, thanksOn: own.thanksOn, thanksMin: own.thanksMin, theme: own.theme, layout: own.layout, photos: own.photos?.length ? own.photos : undefined });
+  // The Werkudara card is drawn: always for the welcome, and for the thanks when it is Klasik.
+  const classic = screen === "sambutan" || live.theme === "klasik";
   const lengths = TV_THANKS_CHOICES.includes(live.thanksMin as (typeof TV_THANKS_CHOICES)[number]) ? [...TV_THANKS_CHOICES] : [live.thanksMin, ...TV_THANKS_CHOICES];
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -571,24 +573,26 @@ export function TvSheet({ visit, canPhoto = true, upload: send, onDiscard, onSav
     <p className={css.small}>Tekan Enter untuk memindah kata ke baris berikutnya di layar.</p>
     {screen === "terima-kasih" && <label className={css.textarea}><span>Ucapan terima kasih</span>
       <textarea value={own.thanks ?? auto.thanks} maxLength={240} onChange={event => set({ thanks: event.target.value })} /></label>}
-    <span className={css.groupLabel} aria-hidden>Gaya kartu</span>
-    <Segmented<TvTheme> label="Kartu" value={live.theme} onChange={theme => set({ theme })} options={TV_THEMES.map(value => ({ value, label: TV_THEME_WORD[value] }))} />
-    <p className={css.small}>{TV_THEME_HINT[live.theme]}. Dipakai untuk sambutan dan terima kasih.</p>
-    {live.theme !== "klasik" && <>
+    {screen === "terima-kasih" && <>
+      <span className={css.groupLabel} aria-hidden>Gaya kartu</span>
+      <Segmented<TvTheme> label="Kartu" value={live.theme} onChange={theme => set({ theme })} options={TV_THEMES.map(value => ({ value, label: TV_THEME_WORD[value] }))} />
+      <p className={css.small}>{TV_THEME_HINT[live.theme]}. Khusus kartu terima kasih; sambutan selalu kartu Werkudara.</p>
+    </>}
+    {screen === "terima-kasih" && live.theme !== "klasik" && <>
       <span className={css.groupLabel} aria-hidden>Tata letak</span>
       <Segmented<CardLayout> label="Tata letak" value={live.layout} onChange={layout => set({ layout })} options={CARD_LAYOUTS.map(value => ({ value, label: CARD_LAYOUT_WORD[value] }))} />
       {canPhoto && <CardPhotos theme={live.theme} layout={live.layout} photos={live.photos} upload={upload} onChange={photos => set({ photos })} />}
     </>}
-    {live.theme === "klasik" && <span className={css.groupLabel} aria-hidden>Latar</span>}
-    {live.theme === "klasik" && <Segmented<TvDesign> label="Desain" value={live.design} onChange={design => set({ design })} options={(Object.keys(TV_DESIGN_WORD) as TvDesign[]).map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />}
-    {canPhoto && live.theme === "klasik" && live.design === "foto" && <div className={css.photoField}>
+    {classic && <span className={css.groupLabel} aria-hidden>Latar</span>}
+    {classic && <Segmented<TvDesign> label="Desain" value={live.design} onChange={design => set({ design })} options={TV_DESIGNS.map(value => ({ value, label: TV_DESIGN_WORD[value] }))} />}
+    {canPhoto && classic && live.design === "foto" && <div className={css.photoField}>
       <span>Foto latar</span>
       <input ref={picker} className="sr-only" type="file" accept="image/*" aria-label="Pilih foto latar" onChange={pick} />
       <div className={css.photoRow}>
         <button type="button" className={css.photoButton} onClick={() => picker.current?.click()} disabled={photoBusy}><ImagePlus size={18} aria-hidden />{photoBusy ? "Menyimpan…" : live.photo ? "Ganti foto" : "Unggah foto"}</button>
         {live.photo && <button type="button" className={css.photoButton} onClick={() => set({ photo: "" })}><Trash2 size={18} aria-hidden />Hapus</button>}
       </div>
-      <small>{photoError || (live.photo ? "Foto dipakai di kedua layar." : "Belum ada foto: layarnya polos gelap. Foto mendatar paling pas, di bawah 5 MB.")}</small>
+      <small>{photoError || (live.photo ? "Foto dipakai di kedua layar." : "Belum ada foto: latarnya gelap. Unggah foto apa saja; yang mendatar paling pas, di bawah 5 MB.")}</small>
     </div>}
   </Sheet>;
 }
