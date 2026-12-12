@@ -117,3 +117,19 @@ it("lets the name and the company on the TV be typed for every design, with the 
   fireEvent.click(dialog.getByRole("button", { name: "Simpan" }));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: "Bapak Andi Contoh", note: "PT Maju Bersama Tbk", theme: "corporate" }));
 });
+
+it("opens with the name, the company and the thanks already filled as the screen shows them, and saves nothing when they are left so", () => {
+  const onSave = vi.fn();
+  const visit = sampleVisits()[0];
+  renderIn("id", <TvSheet visit={visit} onSave={onSave} onClose={() => undefined} />);
+  const name = screen.getByLabelText("Nama di layar") as HTMLTextAreaElement;
+  const company = screen.getByLabelText("Perusahaan (di bawah nama)") as HTMLTextAreaElement;
+  expect(name.value).toBe("Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya");
+  expect(company.value).toBe("PT Maju Bersama");
+  // Emptied and left: it goes back to the automatic name.
+  fireEvent.change(name, { target: { value: "" } });
+  fireEvent.blur(name);
+  expect(name.value).toBe("Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya");
+  fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: undefined, note: undefined, thanks: undefined }));
+});

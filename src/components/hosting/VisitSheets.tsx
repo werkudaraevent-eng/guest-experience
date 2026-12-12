@@ -529,7 +529,9 @@ export function TvSheet({ visit, canPhoto = true, upload: send, onDiscard, onSav
   const set = (patch: Partial<TvSetting>) => setOwn(current => ({ ...current, ...patch }));
   // The thanks is shown filled with the automatic words (12 Dec 2026); left as they are, nothing is stored, so it follows the default.
   const thanksTyped = own.thanks !== undefined && own.thanks.trim() !== auto.thanks ? own.thanks.trim() : undefined;
-  const clean = (): Partial<TvSetting> => ({ design: own.design, name: own.name?.trim() || undefined, note: own.note?.trim() || undefined, thanks: thanksTyped || undefined, photo: own.photo || undefined, thanksOn: own.thanksOn, thanksMin: own.thanksMin, theme: own.theme, layout: own.layout, photos: own.photos?.length ? own.photos : undefined });
+  // The name and the company are shown filled too (12 Dec 2026), as the screen above shows them; kept only when changed.
+  const typed = (value: string | undefined, fallback: string) => value !== undefined && value.trim() !== fallback ? value.trim() : undefined;
+  const clean = (): Partial<TvSetting> => ({ design: own.design, name: typed(own.name, auto.name) || undefined, note: typed(own.note, auto.note) || undefined, thanks: thanksTyped || undefined, photo: own.photo || undefined, thanksOn: own.thanksOn, thanksMin: own.thanksMin, theme: own.theme, layout: own.layout, photos: own.photos?.length ? own.photos : undefined });
   // The Werkudara card is drawn: always for the welcome, and for the thanks when it is Klasik.
   const classic = screen === "sambutan" || live.theme === "klasik";
   const lengths = TV_THANKS_CHOICES.includes(live.thanksMin as (typeof TV_THANKS_CHOICES)[number]) ? [...TV_THANKS_CHOICES] : [live.thanksMin, ...TV_THANKS_CHOICES];
@@ -567,12 +569,14 @@ export function TvSheet({ visit, canPhoto = true, upload: send, onDiscard, onSav
     {!(screen === "terima-kasih" && !live.thanksOn) && <p className={css.small}>Tampil di TV lobi {times.day}, pukul {times.range}{all.estimated && " (perkiraan, jam selesai belum diisi)"}. {screen === "terima-kasih" ? "TV berganti sendiri dari sambutan ke kartu ini begitu kunjungan selesai." : "Yang dikosongkan diisi otomatis dari kunjungan."}</p>}
     {/* What the card says, right under its preview: the name, the line under it (the company), and the thanks. Empty: the automatic value, shown faint. */}
     <label className={`${css.textarea} ${css.textareaShort}`}><span>Nama di layar</span>
-      <textarea rows={2} value={own.name ?? ""} maxLength={80} placeholder={auto.name} onChange={event => set({ name: event.target.value })} /></label>
+      <textarea rows={2} value={own.name ?? live.name} maxLength={80} placeholder={auto.name} onChange={event => set({ name: event.target.value })}
+        onBlur={() => { if (!own.name?.trim()) set({ name: undefined }); }} /></label>
     {(screen === "sambutan" || live.theme !== "klasik") && <label className={`${css.textarea} ${css.textareaShort}`}><span>Perusahaan (di bawah nama)</span>
-      <textarea rows={2} value={own.note ?? ""} maxLength={80} placeholder={auto.note || "Nama perusahaan"} onChange={event => set({ note: event.target.value })} /></label>}
+      <textarea rows={2} value={own.note ?? live.note} maxLength={80} placeholder={auto.note || "Nama perusahaan"} onChange={event => set({ note: event.target.value })} /></label>}
     <p className={css.small}>Tekan Enter untuk memindah kata ke baris berikutnya di layar.</p>
     {screen === "terima-kasih" && <label className={css.textarea}><span>Ucapan terima kasih</span>
-      <textarea value={own.thanks ?? auto.thanks} maxLength={240} onChange={event => set({ thanks: event.target.value })} /></label>}
+      <textarea value={own.thanks ?? auto.thanks} maxLength={240} onChange={event => set({ thanks: event.target.value })}
+        onBlur={() => { if (!own.thanks?.trim()) set({ thanks: undefined }); }} /></label>}
     {screen === "terima-kasih" && <>
       <span className={css.groupLabel} aria-hidden>Gaya kartu</span>
       <Segmented<TvTheme> label="Kartu" value={live.theme} onChange={theme => set({ theme })} options={TV_THEMES.map(value => ({ value, label: TV_THEME_WORD[value] }))} />
