@@ -256,7 +256,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     {sheet?.kind === "tamu" && sheetVisit && <AddGuestSheet mode={sheetVisit.mode} known={known} taken={new Set(sheetVisit.guests.map(guest => guestKey(sheetVisit.mode, guest.phone, guest.name)))} onClose={() => setSheet({ kind: "daftar", id: sheetVisit.id })}
       onSave={guest => {
         const added = { name: guest.name.trim(), phone: guest.phone.trim(), contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) };
-        commit(sheetVisit.id, visit => logged({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: added.name, phone: added.phone, state: "belum", ...(visit.mode === "perusahaan" ? { contact: added.contact, people: added.people } : {}) }] }, `${added.name} ditambahkan sebagai tamu`), { kind: "guest-add", guest: added });
+        commit(sheetVisit.id, visit => logged({ ...visit, guests: [...visit.guests, { id: `g${visit.guests.length + 1}-${Date.now().toString(36)}`, name: added.name, phone: added.phone, state: "belum", people: added.people, ...(visit.mode === "perusahaan" ? { contact: added.contact } : {}) }] }, `${added.name} ditambahkan sebagai tamu`), { kind: "guest-add", guest: added });
         setSheet({ kind: "daftar", id: sheetVisit.id }); say("Tamu ditambahkan.");
       }} />}
 

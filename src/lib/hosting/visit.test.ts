@@ -104,7 +104,7 @@ describe("by company", () => {
     expect(text).toContain("diteruskan");
   });
   it("reads the number of people only when it is a sensible one", () => {
-    expect([parsePeople("8"), parsePeople(" 12 "), parsePeople(""), parsePeople("0"), parsePeople("abc"), parsePeople("900")]).toEqual([8, 12, undefined, undefined, undefined, undefined]);
+    expect([parsePeople("8"), parsePeople(" 12 "), parsePeople(""), parsePeople("0"), parsePeople("abc"), parsePeople("999"), parsePeople("1000")]).toEqual([8, 12, undefined, undefined, undefined, 999, undefined]);
   });
 });
 

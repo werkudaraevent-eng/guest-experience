@@ -28,7 +28,7 @@ export const guestSchema = z.object({
   name: text(150, "Nama").min(1, "Isi nama tamu."),
   phone: z.string("Isi nomor WhatsApp.").trim().refine(value => waNumber(value) !== null, "Nomor WhatsApp belum benar. Tulis seperti 0812 3456 7890."),
   contact: text(150, "Kontak").optional(),
-  people: z.coerce.number("Jumlah orang harus angka.").int("Jumlah orang harus angka bulat.").min(1, "Jumlah orang minimal 1.").max(500, "Jumlah orang terlalu besar.").optional(),
+  people: z.coerce.number("Jumlah orang harus angka.").int("Jumlah orang harus angka bulat.").min(1, "Jumlah orang minimal 1.").max(999, "Jumlah orang paling banyak 999.").optional(),
   position: text(150, "Jabatan").optional(),
 });
 

@@ -84,7 +84,7 @@ export const MODE_NOUN: Record<GuestMode, string> = { orang: "Tamu", perusahaan:
 /** "12" → 12; nothing sensible → undefined (required for a company guest since 12 Dec 2026, checked by draftMissing and the schema). */
 export function parsePeople(text: string | undefined): number | undefined {
   const n = Number.parseInt((text ?? "").trim(), 10);
-  return Number.isFinite(n) && n > 0 && n <= 500 ? n : undefined;
+  return Number.isFinite(n) && n > 0 && n <= 999 ? n : undefined;
 }
 
 export const GUEST_STATES: GuestState[] = ["belum", "terkirim", "dibuka", "hadir"];

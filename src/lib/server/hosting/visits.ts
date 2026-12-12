@@ -211,7 +211,7 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       let failed: { message?: string; code?: string } | null = null;
       for (let attempt = 0; attempt < CODE_TRIES; attempt++) {
         const values = { visit_id: id, sort_order: next, name: guest.name, phone: guest.phone, phone_key: waNumber(guest.phone) ?? "",
-          contact: company ? guest.contact ?? "" : "", people: company ? guest.people ?? null : null, position: guest.position ?? "" };
+          contact: company ? guest.contact ?? "" : "", people: guest.people ?? null, position: guest.position ?? "" };
         ({ error: failed } = await db().from("hosting_guests").insert({ ...values, code: makeGuestCode(guest.name, row.visit_date) }));
         if (noCodeColumn(failed)) ({ error: failed } = await db().from("hosting_guests").insert(values));
         if (!failed || failed.code !== CLASH) break;
