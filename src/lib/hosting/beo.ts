@@ -15,7 +15,7 @@ export const BEO_HINT = "Satu BEO yang lengkap: kunjungan, tamu, latar, makanan,
 const dash = (value: string | number | undefined) => String(value ?? "").trim() || "-";
 const field = (label: string, value: string | number | undefined) => `${label.padEnd(24)}: ${dash(value)}`;
 // A confirmed party counts as the guest said; before that, the company's number, or one person.
-const headcount = (visit: Visit) => visit.guests.reduce((sum, guest) => sum + (guest.party ?? (visit.mode === "perusahaan" ? guest.people ?? 1 : 1)), 0);
+const headcount = (visit: Visit) => visit.guests.reduce((sum, guest) => sum + (guest.party ?? guest.people ?? 1), 0);
 
 /** `meals`: the options GA/HR keep, for the meal's name (10 Dec 2026); the built-in ones when not given. */
 export function beoText(visit: Visit, meals: readonly MealOption[] = DEFAULT_MEALS): string {

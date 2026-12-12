@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { CalendarPlus, ChevronLeft, ChevronRight, Plus, ReceiptText, Send, Tv } from "lucide-react";
 import app from "@/components/hr/app.module.css";
 import { callName, type HostingProfile } from "@/lib/hosting/profile";
-import { isDone, nextToSend, sayDay, sayTime, sayTimes, stateCounts, visitStatus, type Visit } from "@/lib/hosting/visit";
+import { headcount, isDone, nextToSend, sayDay, sayTime, sayTimes, stateCounts, visitStatus, type Visit } from "@/lib/hosting/visit";
 import { byDay, dayHeading, dayMarks, dayWords, monthOf, monthWeeks, sayMonth, shiftMonth, WEEKDAYS } from "@/lib/hosting/calendar";
 import css from "./hosting.module.css";
 
@@ -58,7 +58,7 @@ export function VisitCard({ visit, today, owner, own = false, onOpen }: { visit:
   const day = new Date(`${visit.date}T00:00:00Z`);
   const month = sayDay(visit.date).split(" ").pop() ?? "";
   const counts = stateCounts(visit);
-  const total = visit.guests.length;
+  const total = headcount(visit);
   return <li><button type="button" className={css.vcard} data-done={done || undefined} data-own={own || undefined} onClick={() => onOpen(visit.id)}>
     <span className={css.vdate} aria-hidden><b>{Number.isNaN(day.getTime()) ? "" : day.getUTCDate()}</b><span>{month}</span></span>
     <span className={css.vbody}>
@@ -77,7 +77,7 @@ export function VisitCard({ visit, today, owner, own = false, onOpen }: { visit:
  */
 export function VisitRow({ visit, me, today, withDay = false, onOpen }: { visit: Visit; me: string; today: string; /** The day in the line (a list not grouped by day). */ withDay?: boolean; onOpen(id: string): void }) {
   const own = visit.owner === me;
-  const total = visit.guests.length;
+  const total = headcount(visit);
   const status = visitStatus(visit, today);
   // The person's own visit says what is still to do instead of its status; someone else's says whose it is.
   const task = own ? nextTask(visit) : "";

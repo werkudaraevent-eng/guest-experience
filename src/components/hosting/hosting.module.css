@@ -475,3 +475,11 @@ button.avatar:focus-visible, .historyButton:focus-visible, .fab:focus-visible, .
 @media (prefers-reduced-motion: reduce) { .theme .wizardNext, .theme .wizardBack { transition: none; } .theme .wizardNext:active, .theme .wizardBack:active { transform: none; } }
 .textareaShort textarea { min-height: 64px; }
 .groupLabel { display: block; margin: 4px 0 -4px; font-size: 14px; font-weight: 600; color: var(--hr-text); }
+
+/* Step 1 of a request (12 Dec 2026): "Jumlah tamu" with its short list on the same row; the WhatsApp number after a fixed +62. */
+.inlineField { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; color: var(--hr-text); }
+.inlineField select { width: 96px; min-height: 48px; padding: 0 12px; border: 1px solid var(--hr-line-strong); border-radius: var(--hr-r-control); background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: 16px; font-weight: 400; }
+.inlineField select:focus-visible { outline: 2px solid var(--hr-accent); outline-offset: 1px; }
+.phoneRow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; font-weight: 400; }
+.phoneCode { min-height: 48px; padding: 0 14px; display: grid; place-items: center; border: 1px solid var(--hr-line-strong); border-radius: var(--hr-r-control); background: var(--hr-surface-soft); color: var(--hr-text); font-size: 16px; font-weight: 600; }
+.phoneRow input { min-width: 0; width: 100%; }

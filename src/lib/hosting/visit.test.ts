@@ -82,7 +82,7 @@ describe("draft", () => {
 });
 
 describe("by company", () => {
-  it("asks for a company and a contact number, and keeps contact and people only for a company", () => {
+  it("asks for a company and a contact number, keeps the contact only for a company and the people for every guest", () => {
     expect(draftMissing(draft({ mode: "perusahaan", guests: [{ name: "", phone: "" }] }))).toEqual(["satu perusahaan"]);
     expect(draftMissing(draft({ mode: "perusahaan", guests: [{ name: "PT A", phone: "1", people: "8" }] }))).toEqual(["nama perusahaan dan nomor WhatsApp kontak"]);
     // GA prepares food and seats by it (12 Dec 2026): a company's head count is required.
@@ -92,7 +92,9 @@ describe("by company", () => {
     const company = visitFromDraft(draft({ mode: "perusahaan", guests: [{ name: "PT A", phone: "0812 0000 0001", contact: " Ibu Wulan ", people: "8" }] }), "Dita Contoh");
     expect(company.guests[0]).toMatchObject({ name: "PT A", contact: "Ibu Wulan", people: 8 });
     const person = visitFromDraft(draft({ guests: [{ name: "Andi", phone: "0812 0000 0001", contact: "x", people: "3" }] }), "Dita Contoh");
-    expect(person.guests[0]).not.toHaveProperty("people", 3);
+    // A guest's party size is kept for every mode since 12 Dec 2026; the contact stays a company's.
+    expect(person.guests[0]).toMatchObject({ name: "Andi", people: 3 });
+    expect(person.guests[0]).not.toHaveProperty("contact");
   });
   it("words the invitation for the company and asks the contact to pass it on", () => {
     const visit = sampleVisits()[1];

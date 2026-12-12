@@ -13,6 +13,8 @@ const openVisit = (title: string) => fireEvent.click(screen.getAllByRole("button
 const open = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 /** A field by its label, with or without the required mark after it (12 Dec 2026: a "*" follows a required label). */
 const label = (text: string) => new RegExp(`^${text}\\*?$`);
+/** The guest's WhatsApp number (12 Dec 2026): a fixed "+62" box sits inside its label, before the input. */
+const phoneField = () => request().getByLabelText(/^Nomor WhatsApp\*?\+62$/) as HTMLInputElement;
 /** Each guest's position and company, required in step 1 (12 Dec 2026). */
 const fillPosition = (value = "Manager, PT Contoh") => fireEvent.change(request().getByLabelText(label("Jabatan dan perusahaan")), { target: { value } });
 /** The hosting request, a sheet of six steps (12 Dec 2026), looked up again at each step. */
@@ -158,15 +160,21 @@ it("makes a visit from the event and one guest only, with the office and the mak
   expect(sheet.queryByLabelText("Penanggung jawab")).toBeNull();
   fireEvent.change(screen.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(screen.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
-  fireEvent.change(screen.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
-  fireEvent.change(screen.getByLabelText(label("Nomor WhatsApp")), { target: { value: "123" } });
-  expect(screen.getByText("Nomor HP dengan awalan 08 atau +62.")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(label("Nama tamu")), { target: { value: "Ibu Tari" } });
+  // One guest with how many come (a select, 1 by default); she comes with two others.
+  const party = request().getByLabelText(label("Jumlah tamu")) as HTMLSelectElement;
+  expect(party.value).toBe("1");
+  fireEvent.change(party, { target: { value: "3" } });
+  fireEvent.change(phoneField(), { target: { value: "123" } });
+  expect(screen.getByText("Nomor HP dimulai dengan 8, mis. 812 3456 7890.")).toBeTruthy();
   expect(blocked()).toBe(true);
   // A tap on Lanjut while something is missing stays on the step and says it.
   fireEvent.click(next());
   expect(request().getByRole("alert").textContent).toContain("Masih perlu: nama dan nomor WhatsApp tamu, jabatan dan perusahaan");
   expect(request().getByLabelText("Langkah 1 dari 6: Data utama tamu")).toBeTruthy();
-  fireEvent.change(screen.getByLabelText(label("Nomor WhatsApp")), { target: { value: "0812 0000 0099" } });
+  // Typed with the 0 in front, it shows after +62 without it.
+  fireEvent.change(phoneField(), { target: { value: "0812 3456 7890" } });
+  expect(phoneField().value).toBe("812 3456 7890");
   // The position and company is required too: the step waits for it.
   expect(blocked()).toBe(true);
   expect(request().getByText("Masih perlu: jabatan dan perusahaan.")).toBeTruthy();
@@ -208,7 +216,7 @@ it("makes a visit from the event and one guest only, with the office and the mak
   // Step 6: the summary, each part with Ubah, then Submit request.
   expect(request().getByLabelText("Langkah 6 dari 6: Ringkasan kunjungan")).toBeTruthy();
   expect(request().queryByRole("button", { name: "Lewati" })).toBeNull();
-  expect(request().getByText(/^Kunjungan CV Contoh · Ibu Tari · 1 tamu · Jum, 18 Des, 10/)).toBeTruthy();
+  expect(request().getByText(/^Kunjungan CV Contoh · Ibu Tari · 3 tamu · Jum, 18 Des, 10/)).toBeTruthy();
   expect(request().getByText("Pendamping: 2 orang panitia · Tujuan: Perkenalan")).toBeTruthy();
   expect(request().getAllByRole("button", { name: /^Ubah / }).length).toBeGreaterThan(0);
   // Ubah goes back to that step, with what was typed still there.
@@ -222,7 +230,7 @@ it("makes a visit from the event and one guest only, with the office and the mak
   // The send step: the message is ready as a WhatsApp link, and a tap counts the guest as sent.
   expect(screen.getByRole("heading", { name: "Request terkirim" })).toBeTruthy();
   const send = screen.getByRole("link", { name: "Kirim ke Ibu Tari lewat WhatsApp" }) as HTMLAnchorElement;
-  expect(send.href).toMatch(/^https:\/\/wa\.me\/6281200000099\?text=/);
+  expect(send.href).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/);
   expect(decodeURIComponent(send.href)).toContain("Kunjungan CV Contoh");
   const step = within(screen.getByRole("dialog", { name: "Request terkirim" }));
   expect(step.getByText("Belum dikirim")).toBeTruthy();
@@ -234,6 +242,10 @@ it("makes a visit from the event and one guest only, with the office and the mak
   expect(screen.getByText("Terkirim ke 1 tamu")).toBeTruthy();
   // The office the form filled in on its own.
   expect(screen.getAllByText("Kantor Werkudara").length).toBeGreaterThan(0);
+  // On the home list the visit counts the people who come, not the one row.
+  open("Kembali");
+  const own = within(screen.getByRole("region", { name: /^Kunjunganmu/ }));
+  expect(own.getByRole("button", { name: /^Kunjungan CV Contoh/ }).textContent).toContain("3 tamu");
 });
 
 it("sends to the next guest who has not got it, one by one", () => {
@@ -315,7 +327,7 @@ it("puts the invitations in one card: a word, one bar, the guests as one line th
   expect(page.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("Halo Bapak Andi Contoh");
 });
 
-it("makes every new visit one guest per row: no choice of Per perusahaan, and the position is asked of each guest", () => {
+it("asks for one guest in step 1: no choice of Per perusahaan, no more guests, how many come, the position and the number after +62", () => {
   app();
   const sheet = startRequest();
   expect(sheet.queryByRole("radio", { name: "Per perusahaan" })).toBeNull();
@@ -324,11 +336,23 @@ it("makes every new visit one guest per row: no choice of Per perusahaan, and th
   expect(sheet.queryByText(/Cara mengisi tamu/)).toBeNull();
   expect(sheet.queryByLabelText(label("Nama perusahaan"))).toBeNull();
   expect(sheet.queryByLabelText(label("Jumlah orang"))).toBeNull();
+  // One guest only: no button to add another.
+  expect(sheet.queryByRole("button", { name: /^Tambah tamu/ })).toBeNull();
+  expect((sheet.getByLabelText(label("Nama tamu")) as HTMLInputElement).placeholder).toBe("Bapak Andi Wijaya");
+  const party = sheet.getByLabelText(label("Jumlah tamu")) as HTMLSelectElement;
+  expect(party.tagName).toBe("SELECT");
+  expect(party.value).toBe("1");
+  expect(Array.from(party.options).map(option => option.value)).toEqual(Array.from({ length: 30 }, (_, index) => String(index + 1)));
   const position = sheet.getByLabelText(label("Jabatan dan perusahaan")) as HTMLInputElement;
-  expect(position.placeholder).toBe("Manager, PT Maju");
+  expect(position.placeholder).toBe("Direktur, PT Maju Bersama");
   expect(position.required).toBe(true);
+  expect(sheet.getByLabelText("Kode negara Indonesia").textContent).toBe("+62");
+  expect(phoneField().placeholder).toBe("812 3456 7890");
+  // Typed without the 0, it is kept the same way.
+  fireEvent.change(phoneField(), { target: { value: "812 1111 2222" } });
+  expect(phoneField().value).toBe("812 1111 2222");
   // A guest with a name but no position cannot go on.
-  fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "Ibu Wulan" } });
+  fireEvent.change(sheet.getByLabelText(label("Nama tamu")), { target: { value: "Ibu Wulan" } });
   expect(request().getByText(/jabatan dan perusahaan/)).toBeTruthy();
 });
 
@@ -405,8 +429,8 @@ it("lets the visit be made with the guide, the full invitation or no mini site, 
   miniature("Tanpa minisite", /Tanpa halaman: tamu hanya menerima teks WhatsApp/);
   fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
-  fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
-  fireEvent.change(sheet.getByLabelText(label("Nomor WhatsApp")), { target: { value: "0812 0000 0077" } });
+  fireEvent.change(sheet.getByLabelText(label("Nama tamu")), { target: { value: "Ibu Tari" } });
+  fireEvent.change(phoneField(), { target: { value: "0812 0000 0077" } });
   fillPosition();
   finishRequest();
   const send = screen.getByRole("link", { name: /Kirim ke Ibu Tari/ }) as HTMLAnchorElement;
@@ -486,10 +510,10 @@ it("shows the page as the visit typed so far, at the end of the form, and its de
   const sheet = startRequest();
   // After the guests, so the rest of the first step is already filled in when it is looked at.
   const pick = sheet.getByRole("group", { name: label("Pilihan microsite") });
-  expect(sheet.getByLabelText(label("Nama")).compareDocumentPosition(pick) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(sheet.getByLabelText(label("Nama tamu")).compareDocumentPosition(pick) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
-  fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
+  fireEvent.change(sheet.getByLabelText(label("Nama tamu")), { target: { value: "Ibu Tari" } });
   // The guide is the page as it is: no visit data in it. The full page is built from what is typed.
   fireEvent.click(sheet.getByRole("button", { name: "Lihat contoh" }));
   const guide = within(screen.getByRole("dialog", { name: "Panduan ke Werkudara" }));
@@ -519,13 +543,14 @@ it("shows the page as the visit typed so far, at the end of the form, and its de
 it("recognises a returning guest while the name is typed, and does not ask for what is known", () => {
   app();
   const sheet = startRequest();
-  fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "may" } });
+  fireEvent.change(sheet.getByLabelText(label("Nama tamu")), { target: { value: "may" } });
   const offer = within(sheet.getByRole("list", { name: "Tamu yang pernah berkunjung" }));
   expect(offer.getByText("Ibu Maya Contoh")).toBeTruthy();
   expect(offer.getByText(/Bank Contoh · 1 kali berkunjung, terakhir Rab, 2 Des/)).toBeTruthy();
   fireEvent.click(offer.getByRole("button", { name: /Ibu Maya Contoh/ }));
-  expect((sheet.getByLabelText(label("Nama")) as HTMLInputElement).value).toBe("Ibu Maya Contoh");
-  expect((sheet.getByLabelText(label("Nomor WhatsApp")) as HTMLInputElement).value).toBe("0812 0000 0010");
+  expect((sheet.getByLabelText(label("Nama tamu")) as HTMLInputElement).value).toBe("Ibu Maya Contoh");
+  // The known number shows after the fixed +62, without its 0.
+  expect(phoneField().value).toBe("812 0000 0010");
   expect(sheet.queryByRole("list", { name: "Tamu yang pernah berkunjung" })).toBeNull();
   expect(sheet.getByText(/^Dari kunjungan sebelumnya sudah terisi:/).textContent).toContain("perusahaan, hubungan, kunjungan pertama, selera, kenyamanan, riwayat");
   // Her earlier visit kept no position, so it is still asked (and required) here.

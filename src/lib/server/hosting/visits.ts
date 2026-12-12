@@ -86,7 +86,7 @@ export async function createVisit(viewer: Viewer, input: CreateVisitInput): Prom
   // Each guest gets a short address (maju1012-k7q2mx); on the rare clash of two random parts the codes are drawn again.
   let result: { data: unknown; error: { message?: string; code?: string } | null } = { data: null, error: null };
   for (let attempt = 0; attempt < CODE_TRIES; attempt++) {
-    const guests = input.guests.map(guest => ({ name: guest.name, phone: guest.phone, phoneKey: waNumber(guest.phone) ?? "", contact: input.mode === "perusahaan" ? guest.contact ?? "" : "", people: input.mode === "perusahaan" ? guest.people ?? null : null, position: guest.position ?? "", code: makeGuestCode(guest.name, input.date) }));
+    const guests = input.guests.map(guest => ({ name: guest.name, phone: guest.phone, phoneKey: waNumber(guest.phone) ?? "", contact: input.mode === "perusahaan" ? guest.contact ?? "" : "", people: guest.people ?? null, position: guest.position ?? "", code: makeGuestCode(guest.name, input.date) }));
     result = await db().rpc("hosting_create_visit", { p_owner: viewer.id, p_visit: visit, p_guests: guests });
     if (!result.error || result.error.code !== CLASH) break;
   }

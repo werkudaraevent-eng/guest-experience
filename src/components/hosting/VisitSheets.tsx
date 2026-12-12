@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ChevronRight, DoorOpen, ImagePlus, Info, MessageCircle, MoreHorizontal, NotebookPen, Plus, Trash2, UserRound, Users, Utensils } from "lucide-react";
+import { ChevronRight, DoorOpen, ImagePlus, Info, MessageCircle, MoreHorizontal, NotebookPen, Trash2, UserRound, Users, Utensils } from "lucide-react";
 import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
@@ -86,6 +86,43 @@ function GuestFields({ mode, value, onChange, hintId, suggestions = [], onSugges
       <label className={fields.field}><span>Jumlah orang<Req /></span>
         <input type="number" inputMode="numeric" min={1} max={500} required value={value.people ?? ""} placeholder="6" onChange={event => onChange({ ...value, people: event.target.value.replace(/\D/g, "").slice(0, 3) })} /></label>
     </div>}
+  </>;
+}
+
+/** How many come with the guest, picked from a short list (12 Dec 2026). */
+const PARTY_SIZES = Array.from({ length: 30 }, (_, index) => String(index + 1));
+/** The number after +62, as it is typed: no 0, 62 or + in front. */
+const localNumber = (phone: string) => phone.replace(/^\s*\+?62\s*/, "").replace(/^0/, "");
+
+/**
+ * The guest in step 1 of a request (12 Dec 2026, the owner's corrected flow): the name, how many come in
+ * one row beside its label, the job and company, and the WhatsApp number after a fixed +62.
+ */
+function GuestLead({ value, onChange, suggestions, onSuggest }: { value: DraftGuest; onChange(next: DraftGuest): void; suggestions: KnownGuest[]; onSuggest(guest: KnownGuest): void }) {
+  const bad = wrong(value.phone);
+  return <>
+    <label className={fields.field}><span>Nama tamu<Req /></span>
+      <input type="text" value={value.name} maxLength={80} required placeholder="Bapak Andi Wijaya" onChange={event => onChange({ ...value, name: event.target.value })} /></label>
+    {suggestions.length > 0 && <ul className={css.suggest} aria-label="Tamu yang pernah berkunjung">
+      {suggestions.map(known => <li key={known.key}><button type="button" onClick={() => { onChange({ ...value, name: known.name, phone: known.phone, position: known.position }); onSuggest(known); }}>
+        <strong>{known.name}</strong><span>{[knownLine(known), knownHistory(known)].filter(Boolean).join(" · ")}</span><em>Pakai data ini</em></button></li>)}
+    </ul>}
+    <label className={css.inlineField}><span>Jumlah tamu<Req /></span>
+      <select value={value.people || "1"} required onChange={event => onChange({ ...value, people: event.target.value })}>
+        {PARTY_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
+      </select></label>
+    <label className={fields.field}><span>Jabatan dan perusahaan<Req /></span>
+      <input type="text" value={value.position ?? ""} maxLength={120} required placeholder="Direktur, PT Maju Bersama" onChange={event => onChange({ ...value, position: event.target.value })} /></label>
+    <div className={css.fieldWrap}>
+      <label className={fields.field}><span>Nomor WhatsApp<Req /></span>
+        <span className={css.phoneRow}>
+          <span className={css.phoneCode} aria-label="Kode negara Indonesia">+62</span>
+          <input type="tel" inputMode="numeric" value={localNumber(value.phone)} maxLength={16} required placeholder="812 3456 7890"
+            onChange={event => { const typed = localNumber(event.target.value).replace(/[^\d\s-]/g, ""); onChange({ ...value, phone: typed.trim() ? `+62 ${typed}` : "" }); }}
+            aria-invalid={bad ? true : undefined} aria-describedby={bad ? "nomor-tamu" : undefined} />
+        </span></label>
+      {bad && <small id="nomor-tamu" className={fields.fieldHint}>Nomor HP dimulai dengan 8, mis. 812 3456 7890.</small>}
+    </div>
   </>;
 }
 
@@ -224,7 +261,7 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
   const [event, setEvent] = useState<Event>({ title: "", date: "", time: "10:00", endTime: "", place: DEFAULT_PLACE, pic: me });
   // One guest per row, as the owner's corrected flow asks (12 Dec 2026); the company mode stays for visits made before.
   const mode = "orang" as GuestMode;
-  const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "" }]);
+  const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "", people: "1" }]);
   const [minisite, setMinisite] = useState<Minisite>("panduan");
   // The choice read in full (a screen of its own, the form behind it keeps what was typed).
   const [detail, setDetail] = useState<Minisite | null>(null);
@@ -241,7 +278,6 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
   const taken = new Set(guests.filter(guest => guest.phone.trim()).map(guest => guestKey(mode, guest.phone, guest.name)));
   const carry = mergeCarry(picked.filter(known => taken.has(known.key)).map(known => known.carry));
   const draft: Draft = { ...event, mode, minisite, guests, carry };
-  const noun = MODE_NOUN[mode];
   const missing = draftMissing(draft);
   const setGuest = (index: number, next: DraftGuest) => setGuests(list => list.map((guest, at) => at === index ? next : guest));
   const setExtra = (patch: Partial<NewExtras>) => setExtras(current => ({ ...current, ...patch }));
@@ -291,7 +327,7 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     const firstGap = missing.length ? 1 : (extras.companions.trim() && extras.purpose.trim()) ? 0 : 2;
     go(firstGap && firstGap < to ? firstGap : to);
   };
-  const people = guests.filter(guest => guest.name.trim()).length;
+  const people = guests.reduce((sum, guest) => sum + (guest.name.trim() ? parsePeople(guest.people) ?? 1 : 0), 0);
   const summary: { at: number; icon: ReactNode; title: string; value: string }[] = [
     { at: 1, icon: <UserRound size={20} aria-hidden />, title: "Data tamu", value: [event.title.trim(), guests.filter(guest => guest.name.trim()).map(guest => guest.name.trim()).join(", "), people ? `${people} tamu` : "", event.date && `${sayDay(event.date)}, ${sayTimes(event.time, event.endTime)}`].filter(Boolean).join(" · ") },
     { at: 2, icon: <Users size={20} aria-hidden />, title: "Pendamping dan tujuan", value: [extras.companions.trim() && `Pendamping: ${extras.companions.trim()}`, extras.purpose.trim() && `Tujuan: ${extras.purpose.trim()}`].filter(Boolean).join(" · ") },
@@ -310,17 +346,8 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     <Stepper at={step} reach={reach} onGo={jump} />
     {step === 1 && <>
       <EventFields short value={event} onChange={setEvent} />
-      <div className={css.guestsCard}>
-        {guests.map((guest, index) => <div key={index} className={css.guestBlock}>
-          {guests.length > 1 && <div className={css.guestHead}><span>{noun} {index + 1}</span>
-            <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button></div>}
-          <GuestFields mode={mode} value={guest} hintId={`nomor-${index}`} onChange={next => setGuest(index, next)}
-            suggestions={suggestGuests(known, guest.name, mode, taken)} onSuggest={pick => setPicked(list => [...list.filter(other => other.key !== pick.key), pick])} />
-        </div>)}
-        <button type="button" className={css.addGuest} disabled={guests.length >= MAX_GUESTS} onClick={() => setGuests(list => [...list, { name: "", phone: "" }])}>
-          <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
-        </button>
-      </div>
+      <GuestLead value={guests[0]} onChange={next => setGuest(0, next)}
+        suggestions={suggestGuests(known, guests[0].name, mode, taken)} onSuggest={pick => setPicked(list => [...list.filter(other => other.key !== pick.key), pick])} />
       <Tiles label="Pilihan microsite" name="microsite" required single picked={[minisite]} onPick={pick => setMinisite(pick as Minisite)}
         options={(["panduan", "lengkap", "tidak"] as Minisite[]).map(kind => ({ value: kind, label: MINISITE_WORD[kind], sub: MINISITE_SHORT[kind] }))} />
       <p className={css.small}>{MINISITE_HINT[minisite]} <button type="button" className={css.textButton} onClick={() => setDetail(minisite)}>Lihat contoh</button></p>

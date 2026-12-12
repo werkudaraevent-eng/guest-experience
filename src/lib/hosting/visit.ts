@@ -118,6 +118,9 @@ export const sayStamp = (at: string) => `${sayDay(at.slice(0, 10))} · ${sayTime
 /** The visit with one more line in its history. */
 export const logged = (visit: Visit, text: string, at: string = stamp()): Visit => ({ ...visit, log: [...visit.log, { at, text }] });
 
+/** How many people come: each guest's group size (a company's, or a guest with others since 12 Dec 2026), else one. */
+export const headcount = (visit: Pick<Visit, "guests">) => visit.guests.reduce((sum, guest) => sum + (guest.people ?? 1), 0);
+
 /** "10:00" → "10.00" (the way people write it here). */
 export const sayTime = (time: string) => time.replace(":", ".");
 /** "12:00", "13:00" → "12.00 - 13.00"; no end time → "12.00". */
@@ -208,7 +211,7 @@ export function visitFromDraft(draft: Draft, owner: string): Visit {
   const id = newId("v");
   return {
     id, mode: draft.mode, minisite: draft.minisite, title: draft.title.trim(), date: draft.date, time: draft.time, endTime: draft.endTime, place: draft.place.trim() || DEFAULT_PLACE, pic: draft.pic.trim() || owner, owner,
-    guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, position: guest.position?.trim() || undefined, ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined, people: parsePeople(guest.people) } : {}) })),
+    guests: draft.guests.filter(guest => guest.name.trim() && waNumber(guest.phone)).map((guest, index) => ({ id: `g${index + 1}`, name: guest.name.trim(), phone: guest.phone.trim(), state: "belum" as const, position: guest.position?.trim() || undefined, people: parsePeople(guest.people), ...(draft.mode === "perusahaan" ? { contact: guest.contact?.trim() || undefined } : {}) })),
     purpose: "", meal: "tidak", companions: "", firstVisit: draft.carry?.firstVisit ?? "", mealNote: "", gaSent: false, company: draft.carry?.company ?? "", details: { ...NO_DETAILS, ...draft.carry?.details },
     log: [{ at: stamp(), text: `Kunjungan dibuat oleh ${owner}${draft.minisite === "tidak" ? "" : ` · ${MINISITE_WORD[draft.minisite]}`}` }],
   };
@@ -349,8 +352,7 @@ export function tvTimes(visit: Visit): Record<TvScreenKind, { day: string; range
  * line that the detail (the whole request form) is in the Hosting app. GA opens the link for the rest.
  */
 export function gaMessage(visit: Visit): string {
-  const company = visit.mode === "perusahaan";
-  const people = visit.guests.reduce((sum, guest) => sum + (company ? guest.people ?? 1 : 1), 0);
+  const people = headcount(visit);
   const who = visit.guests.length === 0 ? "" : ` · ${shortNames(visit)}`;
   return [
     `Dear team GA, mohon dibantu hosting untuk ${visit.title}.`,
