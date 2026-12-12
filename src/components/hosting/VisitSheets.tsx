@@ -1,25 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ImagePlus, MessageCircle, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, DoorOpen, ImagePlus, Info, MessageCircle, MoreHorizontal, NotebookPen, Plus, Trash2, UserRound, Users, Utensils } from "lucide-react";
 import { Choices, Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
   DEFAULT_PLACE, GUEST_STATES, MAX_GUESTS, stateCounts, TV_DESIGN_WORD, tvOf, tvTimes, TV_THANKS_CHOICES, sayThanksMin, type TvDesign, type TvSetting, MODE_NOUN, arrivalMessage, gaMessage, gaMissing, gaTarget, isGaGroup, MINISITE_HINT, MINISITE_WORD, PROTOTYPE_TODAY, draftMissing, inviteMessage, parsePeople, sayDay, sayTimes, visitFromDraft, waLink, waNumber, type Draft, type Minisite, type DraftGuest, type FirstVisit, type Guest, type GuestMode, type Visit,
 } from "@/lib/hosting/visit";
-import { NO_DETAILS, SECTIONS, type DetailKey, type Details, type HostingOptions, type Section } from "@/lib/hosting/fields";
+import { NO_DETAILS, type DetailKey, type Details, type HostingOptions, type Section } from "@/lib/hosting/fields";
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
 import { copyText } from "@/lib/hosting/download";
 import { CardPhotos } from "./CardPhotos";
 import { mealChoices, type MealOption } from "@/lib/hosting/meals";
 import { PlaceChips, VenuePicker, type RoomsLoader } from "./VenuePicker";
+import { otherPlaces, roomLine, tickedRooms, venueStatus, type RoomsAnswer } from "@/lib/hosting/rooms";
 import { fitPhoto } from "@/lib/hosting/photo-fit";
 import { photoAddressesOf } from "@/lib/hosting/photo-store";
 import { errorText } from "@/components/pra-wam/api";
 import type { PhotoUpload } from "./sync";
 import { CARD_LAYOUT_WORD, CARD_LAYOUTS, TV_THEMES, TV_THEME_HINT, TV_THEME_WORD, type CardLayout, type TvTheme } from "@/lib/hosting/card";
-import { MinisiteDetailBody, MinisitePicker, type PreviewEvent } from "./MinisitePicker";
+import { MinisiteDetailBody, type PreviewEvent } from "./MinisitePicker";
 import css from "./hosting.module.css";
 import { GuestStatus } from "./status";
 import { SwitchRow } from "./SwitchRow";
@@ -145,19 +146,66 @@ export function InvitePageSheet({ visit, onClose }: { visit: Visit; onClose(): v
   </Sheet>;
 }
 
-/** The steps of a hosting request (12 Dec 2026, owner's flow): the guests first, the summary and Submit last; WhatsApp only after it. */
-const STEPS = ["Tamu", "Pendamping dan tujuan", "Detail kunjungan", "Preferensi tamu", "Saran ruangan", "Ringkasan"] as const;
-const OPTIONAL_STEPS = new Set([3, 4, 5]);
+/** The steps of a hosting request (12 Dec 2026, the owner's corrected flow): the guest first, the summary and Submit last; WhatsApp only after it. */
+const STEPS = ["Data utama tamu", "Pendamping dan tujuan", "Detail kunjungan", "Preferensi tamu", "Saran ruangan", "Ringkasan kunjungan"] as const;
+const OPTIONAL_STEPS = new Set([3, 4]);
+/** The special needs a guest may have, ticked in step 4 (kept as one line in the visit's comfort detail). */
+const NEEDS = ["Kopi", "Vegetarian", "Layanan khusus"] as const;
+const OTHER_ROOM = "__lainnya";
 
 function Stepper({ at }: { at: number }) {
   const box = useRef<HTMLDivElement>(null);
-  // A new step starts at its top (the sheet keeps its own scroll).
-  useEffect(() => { box.current?.scrollIntoView({ block: "start" }); }, [at]);
+  // A new step starts at its top: the sheet's own scrolling box goes back up (not the stepper pushed under the bar).
+  useEffect(() => {
+    let node = box.current?.parentElement ?? null;
+    while (node && !(node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))) node = node.parentElement;
+    node?.scrollTo?.({ top: 0 });
+  }, [at]);
   return <div ref={box} className={css.stepper} aria-label={`Langkah ${at} dari ${STEPS.length}: ${STEPS[at - 1]}`}>
     <ol className={css.stepDots} aria-hidden>{STEPS.map((name, index) =>
       <li key={name} data-state={index + 1 < at ? "done" : index + 1 === at ? "now" : undefined}>{index + 1}</li>)}</ol>
-    <p className={css.stepText}>Langkah {at} dari {STEPS.length} · <strong>{STEPS[at - 1]}</strong>{OPTIONAL_STEPS.has(at) && <span className={css.optional}>Opsional</span>}</p>
+    <h3 className={css.stepTitle}>{STEPS[at - 1]}{OPTIONAL_STEPS.has(at) && <span className={css.optional}>Opsional</span>}</h3>
   </div>;
+}
+
+/** Tiles to pick one (radio) or several (checkbox), two a row, the picked ones bordered in the accent colour. */
+function Tiles({ label, name, multiple = false, options, picked, onPick }: { label: string; name: string; multiple?: boolean; options: { value: string; label: string; sub?: string }[]; picked: readonly string[]; onPick(value: string): void }) {
+  return <fieldset className={css.tiles}>
+    <legend className={css.groupLabel}>{label}</legend>
+    <div className={css.tileGrid}>{options.map(option => <label key={option.value} className={css.tile} data-on={picked.includes(option.value) || undefined}>
+      <input type={multiple ? "checkbox" : "radio"} name={name} value={option.value} checked={picked.includes(option.value)} onChange={() => onPick(option.value)} />
+      <span><strong>{option.label}</strong>{option.sub && <small>{option.sub}</small>}</span>
+    </label>)}</div>
+  </fieldset>;
+}
+
+/** Step 5: the rooms HR/GA ticked on the floor plan (with their state at the visit's hours), the places outside it, and "Lainnya". */
+function RoomChoice({ visit, options, rooms, value, onChange }: { visit: Pick<Visit, "date" | "time" | "endTime">; options: HostingOptions; rooms: RoomsLoader; value: string; onChange(next: string): void }) {
+  const [answer, setAnswer] = useState<RoomsAnswer | null>(null);
+  const { date, time, endTime } = visit;
+  useEffect(() => {
+    if (!options.venueRooms.length) return;
+    let alive = true;
+    rooms({ date, time, endTime }).then(found => { if (alive) setAnswer(found); }, () => undefined);
+    return () => { alive = false; };
+  }, [rooms, options.venueRooms, date, time, endTime]);
+  const ticked = answer?.ready ? tickedRooms(answer.rooms, options.venueRooms) : [];
+  const places = otherPlaces(options.venues, ticked);
+  const known = [...ticked.map(room => room.name), ...places];
+  const other = value !== "" && !known.includes(value);
+  const [typing, setTyping] = useState(other);
+  const choices = [
+    ...ticked.map(room => { const status = venueStatus(room.id, answer?.uses ?? []); return { value: room.name, label: room.name, sub: status.tone === "busy" ? status.text : roomLine(room) || "Kosong" }; }),
+    ...places.map(place => ({ value: place, label: place })),
+    { value: OTHER_ROOM, label: "Lainnya" },
+  ];
+  return <>
+    <Tiles label="Ruangan yang disarankan" name="ruang" options={choices} picked={typing || other ? [OTHER_ROOM] : value ? [value] : []}
+      onPick={pick => { if (pick === OTHER_ROOM) { setTyping(true); onChange(other ? value : ""); } else { setTyping(false); onChange(value === pick ? "" : pick); } }} />
+    {(typing || other) && <label className={fields.field}><span>Ruangan lain</span>
+      <input type="text" value={value} maxLength={160} placeholder="Nama ruangan" onChange={event => onChange(event.target.value)} /></label>}
+    <p className={css.infoNote}><Info size={16} aria-hidden />Saran saja. Tim kantor menentukan ruangan sesuai prioritas.</p>
+  </>;
 }
 
 export type NewExtras = Pick<Extras, "purpose" | "meal" | "mealNote" | "companions" | "firstVisit" | "company">;
@@ -170,37 +218,39 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
   const [event, setEvent] = useState<Event>({ title: "", date: "", time: "10:00", endTime: "", place: DEFAULT_PLACE, pic: me });
   const [mode, setMode] = useState<GuestMode>("orang");
   const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "" }]);
-  const [editDefaults, setEditDefaults] = useState(false);
   const [minisite, setMinisite] = useState<Minisite>("panduan");
   // The choice read in full (a screen of its own, the form behind it keeps what was typed).
   const [detail, setDetail] = useState<Minisite | null>(null);
   // Guests picked from earlier visits: what is known about them is carried into this visit (only while they are still in the form).
   const [picked, setPicked] = useState<KnownGuest[]>([]);
   const [extras, setExtras] = useState<NewExtras>({ purpose: "", meal: "tidak", mealNote: "", companions: "", firstVisit: "", company: "" });
-  const [details, setDetails] = useState<Details>(NO_DETAILS);
+  const [relation, setRelation] = useState("");
+  const [agenda, setAgenda] = useState("");
+  const [drink, setDrink] = useState("");
+  const [food, setFood] = useState("");
+  const [needs, setNeeds] = useState<string[]>([]);
+  const [venue, setVenue] = useState("");
   const [sending, setSending] = useState(false);
   const taken = new Set(guests.filter(guest => guest.phone.trim()).map(guest => guestKey(mode, guest.phone, guest.name)));
   const carry = mergeCarry(picked.filter(known => taken.has(known.key)).map(known => known.carry));
-  const carried = carry ? carriedWords(carry) : [];
   const draft: Draft = { ...event, mode, minisite, guests, carry };
   const noun = MODE_NOUN[mode];
   const missing = draftMissing(draft);
   const setGuest = (index: number, next: DraftGuest) => setGuests(list => list.map((guest, at) => at === index ? next : guest));
   const setExtra = (patch: Partial<NewExtras>) => setExtras(current => ({ ...current, ...patch }));
-  const setDetail1 = (key: DetailKey, value: string) => setDetails(current => ({ ...current, [key]: value }));
-  // What a returning guest's earlier visits already say fills the later steps, unless they were typed already.
-  const merged: Details = { ...details, ...Object.fromEntries(Object.entries(carry?.details ?? {}).filter(([key, value]) => value && !details[key as DetailKey])) };
-  const company = extras.company || carry?.company || "";
-  const firstVisit = extras.firstVisit || carry?.firstVisit || "";
-  // A stand-in visit from what is typed so far: the room picker reads its day and hours.
-  const sketch = visitFromDraft({ ...draft, title: event.title || "Kunjungan", date: event.date || PROTOTYPE_TODAY, guests: guests.filter(guest => guest.name.trim()).length ? guests : [{ name: "Tamu", phone: "0812 0000 0000" }] }, me);
+  // What the later steps hold, as the visit's details; a returning guest's earlier answers fill what is left empty.
+  const typed: Partial<Details> = {
+    relation: relation.trim(), agenda: agenda.trim(), venue: venue.trim(), comfort: needs.join(", "),
+    preferences: [drink.trim() && `Minuman: ${drink.trim()}`, food.trim() && `Makanan: ${food.trim()}`].filter(Boolean).join("; "),
+  };
+  const details: Details = { ...NO_DETAILS, ...Object.fromEntries(Object.entries(carry?.details ?? {}).filter(([, value]) => value)), ...Object.fromEntries(Object.entries(typed).filter(([, value]) => value)) };
+  const sketch = { date: event.date || PROTOTYPE_TODAY, time: event.time || "10:00", endTime: event.endTime };
   const stepMissing = step === 1 ? missing : step === 2 ? [...(extras.companions.trim() ? [] : ["pendamping"]), ...(extras.purpose.trim() ? [] : ["tujuan kunjungan"])] : [];
-  const section = (id: Section["id"]) => SECTIONS.find(item => item.id === id)!;
+  const [tried, setTried] = useState(false);
   const submit = () => {
     if (sending || missing.length) return;
     setSending(true);
-    const clean = Object.fromEntries(Object.entries(merged).map(([key, value]) => [key, value.trim()])) as Details;
-    onCreate(draft, { ...extras, company: company.trim(), firstVisit, purpose: extras.purpose.trim(), companions: extras.companions.trim(), mealNote: extras.mealNote.trim() }, clean);
+    onCreate(draft, { ...extras, company: carry?.company ?? "", firstVisit: carry?.firstVisit ?? "", purpose: extras.purpose.trim(), companions: extras.companions.trim(), mealNote: extras.mealNote.trim() }, details);
     window.setTimeout(() => setSending(false), 4000);
   };
 
@@ -223,36 +273,32 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     </Sheet>;
   }
 
-  const go = (to: number) => setStep(to);
-  const summary: { at: number; title: string; value: string }[] = [
-    { at: 1, title: "Kunjungan", value: [event.title.trim(), event.date && `${sayDay(event.date)}, ${sayTimes(event.time, event.endTime)}`].filter(Boolean).join(" · ") },
-    { at: 1, title: noun, value: guests.filter(guest => guest.name.trim()).map(guest => guest.people ? `${guest.name.trim()} (${guest.people} orang)` : guest.name.trim()).join(", ") },
-    { at: 1, title: "Halaman undangan", value: MINISITE_WORD[minisite] },
-    { at: 2, title: "Pendamping dan tujuan", value: [extras.companions.trim(), extras.purpose.trim()].filter(Boolean).join(" · ") },
-    { at: 2, title: "Konsumsi", value: [meals.find(meal => meal.key === extras.meal)?.name, extras.mealNote.trim()].filter(Boolean).join(" · ") },
-    { at: 3, title: "Detail kunjungan", value: [company, firstVisit === "ya" ? "pertama kali datang" : firstVisit === "tidak" ? "pernah datang" : "", merged.relation].filter(Boolean).join(" · ") || "Tidak diisi" },
-    { at: 4, title: "Preferensi tamu", value: [merged.preferences, merged.personal, merged.comfort].filter(Boolean).join(" · ") || "Tidak diisi" },
-    { at: 5, title: "Saran ruangan", value: [merged.venue, merged.logistics].filter(Boolean).join(" · ") || "Tidak diisi" },
+  const go = (to: number) => { setTried(false); setStep(to); };
+  const next = () => { if (stepMissing.length) { setTried(true); return; } go(step + 1); };
+  const people = mode === "perusahaan" ? guests.reduce((sum, guest) => sum + (parsePeople(guest.people) ?? 0), 0) : guests.filter(guest => guest.name.trim()).length;
+  const summary: { at: number; icon: ReactNode; title: string; value: string }[] = [
+    { at: 1, icon: <UserRound size={20} aria-hidden />, title: "Data tamu", value: [event.title.trim(), guests.filter(guest => guest.name.trim()).map(guest => guest.name.trim()).join(", "), people ? `${people} tamu` : "", event.date && `${sayDay(event.date)}, ${sayTimes(event.time, event.endTime)}`].filter(Boolean).join(" · ") },
+    { at: 2, icon: <Users size={20} aria-hidden />, title: "Pendamping dan tujuan", value: [extras.companions.trim() && `Pendamping: ${extras.companions.trim()}`, extras.purpose.trim() && `Tujuan: ${extras.purpose.trim()}`].filter(Boolean).join(" · ") },
+    { at: 3, icon: <NotebookPen size={20} aria-hidden />, title: "Detail dan preferensi", value: [details.relation && `Latar: ${details.relation}`, details.preferences, details.comfort].filter(Boolean).join(" · ") || "Tidak diisi" },
+    { at: 2, icon: <Utensils size={20} aria-hidden />, title: "Konsumsi", value: [meals.find(meal => meal.key === extras.meal)?.name, extras.mealNote.trim()].filter(Boolean).join(" · ") },
+    { at: 5, icon: <DoorOpen size={20} aria-hidden />, title: "Saran ruangan", value: details.venue || "Tidak diisi" },
   ];
+  const foot = step === STEPS.length
+    ? <button type="button" className={css.wizardNext} disabled={missing.length > 0 || sending} onClick={submit}>{sending ? "Mengirim…" : "Submit request"}</button>
+    : <>
+      {OPTIONAL_STEPS.has(step) && <button type="button" className={css.wizardBack} onClick={() => go(step + 1)}>Lewati</button>}
+      <button type="button" className={css.wizardNext} aria-disabled={stepMissing.length > 0 || undefined} onClick={next}>Lanjut</button>
+    </>;
 
-  return <Sheet title="Request hosting" step={`langkah-${step}`} lead={{ kind: "cancel", onClick: onClose }}>
+  return <Sheet title="Request hosting" step={`langkah-${step}`} lead={step === 1 ? { kind: "cancel", onClick: onClose } : { kind: "back", onClick: () => go(step - 1) }}>
     <Stepper at={step} />
     {step === 1 && <>
-      <h3 className={css.sectionTitle}>Data kunjungan</h3>
-      {editDefaults
-        ? <EventFields value={event} onChange={setEvent} />
-        : <>
-          <EventFields short value={event} onChange={setEvent} />
-          <p className={css.defaults}><span><strong>{event.place || DEFAULT_PLACE}</strong> · PIC <strong>{event.pic || me}</strong></span>
-            <button type="button" className={css.textButton} onClick={() => setEditDefaults(true)}>Ubah</button></p>
-        </>}
-      <h3 className={css.sectionTitle}>Tamu</h3>
+      <EventFields short value={event} onChange={setEvent} />
       <div className={css.guestsCard}>
         <Segmented<GuestMode> label="Cara mengisi tamu" value={mode} onChange={setMode} options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} />
-        <p className={css.small}>{mode === "orang" ? "Tiap tamu mendapat undangan sendiri." : "Satu undangan per perusahaan, dikirim ke satu kontak untuk rombongannya."}</p>
         {guests.map((guest, index) => <div key={index} className={css.guestBlock}>
-          <div className={css.guestHead}><span>{noun} {index + 1}</span>
-            {guests.length > 1 && <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button>}</div>
+          {guests.length > 1 && <div className={css.guestHead}><span>{noun} {index + 1}</span>
+            <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button></div>}
           <GuestFields mode={mode} value={guest} hintId={`nomor-${index}`} onChange={next => setGuest(index, next)}
             suggestions={suggestGuests(known, guest.name, mode, taken)} onSuggest={pick => setPicked(list => [...list.filter(other => other.key !== pick.key), pick])} />
         </div>)}
@@ -260,47 +306,44 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
           <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
         </button>
       </div>
-      <section className={css.inviteCard} aria-labelledby="halaman-undangan">
-        <h3 id="halaman-undangan" className={css.inviteTitle}>Halaman undangan</h3>
-        <MinisitePicker value={minisite} onChange={setMinisite} event={preview} onDetail={setDetail} />
-        <p className={css.small}><strong>{MINISITE_WORD[minisite]}.</strong> {MINISITE_HINT[minisite]}</p>
-      </section>
-      {carried.length > 0 && <p className={css.carried} role="status">Dari kunjungan sebelumnya sudah terisi: {carried.join(", ")}. Bisa diubah di langkah berikutnya.</p>}
+      <label className={fields.field}><span>Pilihan microsite<Req /></span>
+        <select value={minisite} onChange={change => setMinisite(change.target.value as Minisite)}>
+          {(Object.keys(MINISITE_WORD) as Minisite[]).map(kind => <option key={kind} value={kind}>{MINISITE_WORD[kind]}</option>)}
+        </select></label>
+      <p className={css.small}>{MINISITE_HINT[minisite]} <button type="button" className={css.textButton} onClick={() => setDetail(minisite)}>Lihat contoh</button></p>
+      {carry && carriedWords(carry).length > 0 && <p className={css.carried} role="status">Dari kunjungan sebelumnya sudah terisi: {carriedWords(carry).join(", ")}.</p>}
     </>}
     {step === 2 && <>
-      <CompanionFields value={extras} onChange={setExtra} />
-      <MealFields value={extras} onChange={setExtra} current="" meals={meals} />
+      <label className={fields.field}><span>Pendamping tamu<Req /></span>
+        <input type="text" value={extras.companions} maxLength={160} required placeholder="Nama pendamping" onChange={change => setExtra({ companions: change.target.value })} /></label>
+      <label className={fields.field}><span>Tujuan kunjungan<Req /></span>
+        <input type="text" value={extras.purpose} maxLength={400} required placeholder="Diskusi kerja sama" onChange={change => setExtra({ purpose: change.target.value })} /></label>
+      <Tiles label="Kebutuhan konsumsi" name="konsumsi" options={mealChoices(extras.meal, meals).map(meal => ({ value: meal.key, label: meal.name }))} picked={[extras.meal]} onPick={meal => setExtra({ meal })} />
+      <label className={fields.field}><span>Catatan konsumsi</span>
+        <input type="text" value={extras.mealNote} maxLength={160} placeholder="Tidak pedas, 1 vegetarian" onChange={change => setExtra({ mealNote: change.target.value })} /></label>
     </>}
     {step === 3 && <>
-      <p className={css.small}>Membantu tim GA menyiapkan sambutan yang pas. Lewati kalau belum tahu.</p>
-      {mode === "orang" && <label className={fields.field}><span>Perusahaan tamu</span>
-        <input type="text" value={company} maxLength={120} placeholder="PT Maju Bersama" onChange={change => setExtra({ company: change.target.value })} /></label>}
-      <FirstVisitField value={firstVisit} onChange={value => setExtra({ firstVisit: value })} />
-      <SectionFields visit={sketch} section={section("latar")} details={merged} set={setDetail1} options={options} rooms={rooms} />
+      <Tiles label="Latar belakang" name="latar" options={options.relations.map(item => ({ value: item, label: item }))} picked={[relation || details.relation]} onPick={pick => setRelation(current => current === pick ? "" : pick)} />
+      <label className={css.textarea}><span>Ringkasan kegiatan</span>
+        <textarea value={agenda} maxLength={300} placeholder="Jelaskan singkat kegiatan kunjungan" onChange={change => setAgenda(change.target.value)} />
+        <small className={css.counter}>{agenda.length}/300</small></label>
     </>}
     {step === 4 && <>
-      <p className={css.small}>{section("selera").lead}</p>
-      <SectionFields visit={sketch} section={section("selera")} details={merged} set={setDetail1} options={options} rooms={rooms} />
+      <label className={fields.field}><span>Minuman favorit</span>
+        <input type="text" value={drink} maxLength={120} placeholder="Kopi hitam, teh, atau lainnya" onChange={change => setDrink(change.target.value)} /></label>
+      <label className={fields.field}><span>Preferensi makanan</span>
+        <input type="text" value={food} maxLength={160} placeholder="Tidak pedas, rendah gula" onChange={change => setFood(change.target.value)} /></label>
+      <Tiles label="Kebutuhan khusus" name="khusus" multiple options={NEEDS.map(need => ({ value: need, label: need }))} picked={needs} onPick={need => setNeeds(list => list.includes(need) ? list.filter(item => item !== need) : [...list, need])} />
     </>}
-    {step === 5 && <>
-      <p className={css.small}>Saran saja; tim GA yang menentukan ruangannya.</p>
-      <SectionFields visit={sketch} section={section("ruang")} details={merged} set={setDetail1} options={options} rooms={rooms} />
-    </>}
-    {step === 6 && <>
-      <p className={css.small}>Periksa sekali lagi sebelum dikirim. Undangan WhatsApp dikirim setelah ini.</p>
-      <Group>{summary.map(row => <div key={row.title} className={css.summaryRow}>
-        <span><strong>{row.title}</strong><small>{row.value || "Belum diisi"}</small></span>
-        <button type="button" className={css.textButton} onClick={() => go(row.at)}>Ubah</button>
-      </div>)}</Group>
-    </>}
-    {stepMissing.length > 0 && <p className={css.small} aria-live="polite">Masih perlu: {stepMissing.join(", ")}.</p>}
-    <div className={css.wizardFoot}>
-      {step > 1 && <button type="button" className={css.wizardBack} onClick={() => go(step - 1)}>Kembali</button>}
-      {OPTIONAL_STEPS.has(step) && <button type="button" className={css.wizardBack} onClick={() => go(step + 1)}>Lewati</button>}
-      {step < STEPS.length
-        ? <button type="button" className={css.wizardNext} disabled={stepMissing.length > 0} onClick={() => go(step + 1)}>Lanjut</button>
-        : <button type="button" className={css.wizardNext} disabled={missing.length > 0 || sending} onClick={submit}>{sending ? "Mengirim…" : "Submit request"}</button>}
-    </div>
+    {step === 5 && <RoomChoice visit={sketch} options={options} rooms={rooms} value={venue} onChange={setVenue} />}
+    {step === 6 && <ul className={css.summaryList}>{summary.map(row => <li key={row.title}>
+      <button type="button" className={css.summaryRow} onClick={() => go(row.at)} aria-label={`Ubah ${row.title.toLowerCase()}`}>
+        <span className={css.summaryIcon}>{row.icon}</span>
+        <span className={css.summaryText}><strong>{row.title}</strong><small>{row.value || "Belum diisi"}</small></span>
+        <ChevronRight size={18} aria-hidden />
+      </button></li>)}</ul>}
+    {stepMissing.length > 0 && <p className={tried ? css.warn : css.small} role={tried ? "alert" : "status"}>Masih perlu: {stepMissing.join(", ")}.</p>}
+    <div className={css.wizardFoot}>{foot}</div>
   </Sheet>;
 }
 

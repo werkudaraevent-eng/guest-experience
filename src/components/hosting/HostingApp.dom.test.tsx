@@ -16,13 +16,18 @@ const label = (text: string) => new RegExp(`^${text}\\*?$`);
 /** The hosting request, a sheet of six steps (12 Dec 2026), looked up again at each step. */
 const request = () => within(screen.getByRole("dialog", { name: "Request hosting" }));
 const startRequest = () => { fireEvent.click(screen.getByRole("button", { name: "Request hosting" })); return request(); };
-/** From step 1 filled in: step 2 asks for the companions and the purpose, steps 3 to 5 are skipped, step 6 submits. */
+/** Lanjut stays tappable while a step misses something (it then says what is missing): it is only marked aria-disabled. */
+const blocked = () => request().getByRole("button", { name: "Lanjut" }).getAttribute("aria-disabled") === "true";
+/** The page the guests get is picked in a select; "Lihat contoh" opens the picked one as a miniature on a screen of its own. */
+const pickMinisite = (word: string) => fireEvent.change(request().getByLabelText(label("Pilihan microsite")), { target: { value: word } });
+/** From step 1 filled in: step 2 asks for the companions and the purpose, steps 3 and 4 are skipped, step 5 goes on without a room, step 6 submits. */
 const finishRequest = () => {
   fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
   fireEvent.change(request().getByLabelText(label("Pendamping tamu")), { target: { value: "Dita Contoh" } });
   fireEvent.change(request().getByLabelText(label("Tujuan kunjungan")), { target: { value: "Perkenalan" } });
   fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
-  for (let step = 3; step <= 5; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  for (let step = 3; step <= 4; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
   fireEvent.click(request().getByRole("button", { name: "Submit request" }));
 };
 
@@ -138,39 +143,48 @@ it("makes a visit from the event and one guest only, with the office and the mak
   const sheet = startRequest();
   // No action in the header: the steps are moved with the buttons at the bottom.
   expect(sheet.queryByRole("button", { name: "Buat" })).toBeNull();
-  expect(sheet.getByLabelText("Langkah 1 dari 6: Tamu")).toBeTruthy();
+  expect(sheet.getByLabelText("Langkah 1 dari 6: Data utama tamu")).toBeTruthy();
   expect(sheet.queryByRole("button", { name: "Kembali" })).toBeNull();
-  const next = () => request().getByRole("button", { name: "Lanjut" }) as HTMLButtonElement;
-  expect(next().disabled).toBe(true);
+  const next = () => request().getByRole("button", { name: "Lanjut" });
+  expect(blocked()).toBe(true);
   expect(sheet.getByText(/Masih perlu: nama kunjungan, tanggal, satu tamu/)).toBeTruthy();
-  // Shown in the form's own line and again in the miniature of the page.
-  expect(screen.getAllByText("Kantor Werkudara").length).toBeGreaterThan(0);
+  // The office and the maker are filled in already: the short form does not ask for them.
+  expect(sheet.queryByLabelText("Tempat")).toBeNull();
+  expect(sheet.queryByLabelText("Penanggung jawab")).toBeNull();
   fireEvent.change(screen.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(screen.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
   fireEvent.change(screen.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
   fireEvent.change(screen.getByLabelText(label("Nomor WhatsApp")), { target: { value: "123" } });
   expect(screen.getByText("Nomor HP dengan awalan 08 atau +62.")).toBeTruthy();
-  expect(next().disabled).toBe(true);
+  expect(blocked()).toBe(true);
+  // A tap on Lanjut while something is missing stays on the step and says it.
+  fireEvent.click(next());
+  expect(request().getByRole("alert").textContent).toContain("Masih perlu: nama dan nomor WhatsApp tamu");
+  expect(request().getByLabelText("Langkah 1 dari 6: Data utama tamu")).toBeTruthy();
   fireEvent.change(screen.getByLabelText(label("Nomor WhatsApp")), { target: { value: "0812 0000 0099" } });
-  expect(next().disabled).toBe(false);
+  expect(blocked()).toBe(false);
+  expect(request().queryByText(/Masih perlu/)).toBeNull();
   fireEvent.click(next());
 
   // Step 2: the companions and the purpose are required; the food is a choice with a note.
   expect(request().getByLabelText("Langkah 2 dari 6: Pendamping dan tujuan")).toBeTruthy();
-  expect(next().disabled).toBe(true);
+  expect(blocked()).toBe(true);
   expect(request().getByText(/Masih perlu: pendamping, tujuan kunjungan/)).toBeTruthy();
-  expect(request().getByRole("radiogroup", { name: "Konsumsi" })).toBeTruthy();
+  expect(request().getByRole("group", { name: "Kebutuhan konsumsi" })).toBeTruthy();
   expect(request().getByLabelText("Catatan konsumsi")).toBeTruthy();
   fireEvent.change(request().getByLabelText(label("Pendamping tamu")), { target: { value: "2 orang panitia" } });
-  expect(next().disabled).toBe(true);
+  expect(blocked()).toBe(true);
   fireEvent.change(request().getByLabelText(label("Tujuan kunjungan")), { target: { value: "Perkenalan" } });
-  expect(next().disabled).toBe(false);
+  expect(blocked()).toBe(false);
   fireEvent.click(next());
 
-  // Steps 3 to 5 are optional and can be skipped; Kembali goes a step back.
+  // Steps 3 and 4 are optional and can be skipped; Kembali goes a step back.
   expect(request().getByLabelText("Langkah 3 dari 6: Detail kunjungan")).toBeTruthy();
   expect(request().getByText("Opsional")).toBeTruthy();
-  expect(request().getByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).toBeTruthy();
+  expect(request().getByRole("group", { name: "Latar belakang" })).toBeTruthy();
+  expect(request().getByLabelText(/^Ringkasan kegiatan/)).toBeTruthy();
+  // The company and the first visit are no longer asked here (Tambahan on the visit's page keeps them).
+  expect(request().queryByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).toBeNull();
   fireEvent.click(request().getByRole("button", { name: "Kembali" }));
   expect((request().getByLabelText(label("Pendamping tamu")) as HTMLInputElement).value).toBe("2 orang panitia");
   fireEvent.click(next());
@@ -178,14 +192,22 @@ it("makes a visit from the event and one guest only, with the office and the mak
   expect(request().getByLabelText("Langkah 4 dari 6: Preferensi tamu")).toBeTruthy();
   fireEvent.click(request().getByRole("button", { name: "Lewati" }));
   expect(request().getByLabelText("Langkah 5 dari 6: Saran ruangan")).toBeTruthy();
-  fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  // The room is not optional as a step: only Lanjut (the room itself may stay empty).
+  expect(request().queryByRole("button", { name: "Lewati" })).toBeNull();
+  fireEvent.click(next());
 
   // Step 6: the summary, each part with Ubah, then Submit request.
-  expect(request().getByLabelText("Langkah 6 dari 6: Ringkasan")).toBeTruthy();
+  expect(request().getByLabelText("Langkah 6 dari 6: Ringkasan kunjungan")).toBeTruthy();
   expect(request().queryByRole("button", { name: "Lewati" })).toBeNull();
-  expect(request().getByText(/^Kunjungan CV Contoh · Jum, 18 Des, 10/)).toBeTruthy();
-  expect(request().getByText("2 orang panitia · Perkenalan")).toBeTruthy();
-  expect(request().getAllByRole("button", { name: "Ubah" }).length).toBeGreaterThan(0);
+  expect(request().getByText(/^Kunjungan CV Contoh · Ibu Tari · 1 tamu · Jum, 18 Des, 10/)).toBeTruthy();
+  expect(request().getByText("Pendamping: 2 orang panitia · Tujuan: Perkenalan")).toBeTruthy();
+  expect(request().getAllByRole("button", { name: /^Ubah / }).length).toBeGreaterThan(0);
+  // Ubah goes back to that step, with what was typed still there.
+  fireEvent.click(request().getByRole("button", { name: "Ubah pendamping dan tujuan" }));
+  expect((request().getByLabelText(label("Pendamping tamu")) as HTMLInputElement).value).toBe("2 orang panitia");
+  fireEvent.click(next());
+  for (let step = 3; step <= 4; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  fireEvent.click(next());
   fireEvent.click(request().getByRole("button", { name: "Submit request" }));
 
   // The send step: the message is ready as a WhatsApp link, and a tap counts the guest as sent.
@@ -201,6 +223,8 @@ it("makes a visit from the event and one guest only, with the office and the mak
   fireEvent.click(step.getByRole("button", { name: "Lihat kunjungan" }));
   expect(screen.getByRole("heading", { name: "Kunjungan CV Contoh" })).toBeTruthy();
   expect(screen.getByText("Terkirim ke 1 tamu")).toBeTruthy();
+  // The office the form filled in on its own.
+  expect(screen.getAllByText("Kantor Werkudara").length).toBeGreaterThan(0);
 });
 
 it("sends to the next guest who has not got it, one by one", () => {
@@ -294,7 +318,7 @@ it("can list the guests by company: the company, one contact number, how many pe
   fireEvent.change(screen.getByLabelText(label("Nomor WhatsApp kontak")), { target: { value: "0812 0000 0123" } });
   // GA prepares food and seats by it: without the head count the request cannot go on.
   expect(screen.getByText(/Masih perlu: jumlah orang/)).toBeTruthy();
-  expect((request().getByRole("button", { name: "Lanjut" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(blocked()).toBe(true);
   fireEvent.change(screen.getByLabelText(label("Jumlah orang")), { target: { value: "8" } });
   fireEvent.change(screen.getByLabelText("Nama kontak"), { target: { value: "Ibu Wulan" } });
   fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
@@ -302,8 +326,9 @@ it("can list the guests by company: the company, one contact number, how many pe
   fireEvent.change(request().getByLabelText(label("Tujuan kunjungan")), { target: { value: "Studi banding" } });
   fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
   expect(request().queryByLabelText("Perusahaan tamu")).toBeNull();
-  for (let step = 3; step <= 5; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
-  expect(request().getByText("PT Contoh Abadi (8 orang)")).toBeTruthy();
+  for (let step = 3; step <= 4; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
+  expect(request().getByText(/^Studi banding PT Contoh · PT Contoh Abadi · 8 tamu · /)).toBeTruthy();
   fireEvent.click(request().getByRole("button", { name: "Submit request" }));
   const send = screen.getByRole("link", { name: "Kirim ke PT Contoh Abadi lewat WhatsApp" }) as HTMLAnchorElement;
   const text = decodeURIComponent(send.href);
@@ -358,13 +383,19 @@ it("says what GA cannot know yet, but still lets it be sent", () => {
 it("lets the visit be made with the guide, the full invitation or no mini site, each shown as a miniature", () => {
   app();
   const sheet = startRequest();
-  const choices = within(sheet.getByRole("radiogroup", { name: /Halaman undangan/ }));
-  expect(choices.getByRole("radio", { name: /Panduan/ }).getAttribute("aria-checked")).toBe("true");
-  expect(sheet.getByRole("img", { name: /Panduan ke Werkudara yang sudah ada, sama untuk semua tamu/ })).toBeTruthy();
-  fireEvent.click(choices.getByRole("radio", { name: /Lengkap/ }));
-  expect(sheet.getByRole("img", { name: /Undangan lengkap dari data kunjungan/ })).toBeTruthy();
-  fireEvent.click(choices.getByRole("radio", { name: /Tanpa/ }));
-  expect(sheet.getByRole("img", { name: /Tanpa halaman: tamu hanya menerima teks WhatsApp/ })).toBeTruthy();
+  expect((sheet.getByLabelText(label("Pilihan microsite")) as HTMLSelectElement).value).toBe("panduan");
+  /** Opens the picked page's miniature, checks it, and comes back to the form. */
+  const miniature = (title: string, name: RegExp) => {
+    fireEvent.click(request().getByRole("button", { name: "Lihat contoh" }));
+    const detail = within(screen.getByRole("dialog", { name: title }));
+    expect(detail.getByRole("img", { name })).toBeTruthy();
+    fireEvent.click(detail.getByRole("button", { name: "Kembali" }));
+  };
+  miniature("Panduan ke Werkudara", /Panduan ke Werkudara yang sudah ada, sama untuk semua tamu/);
+  pickMinisite("lengkap");
+  miniature("Undangan lengkap", /Undangan lengkap dari data kunjungan/);
+  pickMinisite("tidak");
+  miniature("Tanpa minisite", /Tanpa halaman: tamu hanya menerima teks WhatsApp/);
   fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
   fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
@@ -445,29 +476,32 @@ it("opens the GA group the admin has set, and copies the message first because a
 it("shows the page as the visit typed so far, at the end of the form, and its detail with the message the guest gets", () => {
   app();
   const sheet = startRequest();
-  // After the guests, so the rest of the form is already filled in when it is looked at.
-  const headings = sheet.getAllByRole("heading", { level: 3 }).map(heading => heading.textContent);
-  expect(headings).toEqual(["Data kunjungan", "Tamu", "Halaman undangan"]);
+  // After the guests, so the rest of the first step is already filled in when it is looked at.
+  const pick = sheet.getByLabelText(label("Pilihan microsite"));
+  expect(sheet.getByLabelText(label("Nama")).compareDocumentPosition(pick) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
   fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
   // The guide is the page as it is: no visit data in it. The full page is built from what is typed.
-  expect(sheet.getByRole("img", { name: /Your Visit to Werkudara/ }).getAttribute("aria-label")).not.toContain("Kunjungan CV Contoh");
-  fireEvent.click(sheet.getByRole("radio", { name: /Lengkap/ }));
-  expect(sheet.getByRole("img", { name: /Kunjungan CV Contoh, Jum, 18 Des/ })).toBeTruthy();
-  // The detail link sits under the miniature and opens the choice that is shown.
-  fireEvent.click(sheet.getByRole("button", { name: "Lihat detail undangan lengkap" }));
+  fireEvent.click(sheet.getByRole("button", { name: "Lihat contoh" }));
+  const guide = within(screen.getByRole("dialog", { name: "Panduan ke Werkudara" }));
+  expect(guide.getByRole("img", { name: /Your Visit to Werkudara/ }).getAttribute("aria-label")).not.toContain("Kunjungan CV Contoh");
+  fireEvent.click(guide.getByRole("button", { name: "Kembali" }));
+  // "Lihat contoh" opens the choice that is picked.
+  pickMinisite("lengkap");
+  fireEvent.click(request().getByRole("button", { name: "Lihat contoh" }));
   const detail = within(screen.getByRole("dialog", { name: "Undangan lengkap" }));
+  expect(detail.getByRole("img", { name: /Kunjungan CV Contoh, Jum, 18 Des/ })).toBeTruthy();
   expect(detail.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("Halo Ibu Tari");
   expect(detail.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("https://journey.example/u/");
   fireEvent.click(detail.getByRole("button", { name: "Kembali" }));
   // Back in the form with what was typed still there, and the choice kept.
   const back = request();
   expect((back.getByLabelText(label("Nama kunjungan")) as HTMLInputElement).value).toBe("Kunjungan CV Contoh");
-  expect(back.getByRole("radio", { name: /Lengkap/ }).getAttribute("aria-checked")).toBe("true");
+  expect((back.getByLabelText(label("Pilihan microsite")) as HTMLSelectElement).value).toBe("lengkap");
   // The detail of "Tanpa" says there is no link.
-  fireEvent.click(back.getByRole("radio", { name: /Tanpa/ }));
-  fireEvent.click(back.getByRole("button", { name: "Lihat detail tanpa minisite" }));
+  pickMinisite("tidak");
+  fireEvent.click(request().getByRole("button", { name: "Lihat contoh" }));
   const none = within(screen.getByRole("dialog", { name: "Tanpa minisite" }));
   expect(none.getByLabelText("Contoh pesan untuk tamu").textContent).not.toContain("journey.example");
   fireEvent.click(none.getByRole("button", { name: "Kembali" }));
@@ -485,7 +519,7 @@ it("recognises a returning guest while the name is typed, and does not ask for w
   expect((sheet.getByLabelText(label("Nama")) as HTMLInputElement).value).toBe("Ibu Maya Contoh");
   expect((sheet.getByLabelText(label("Nomor WhatsApp")) as HTMLInputElement).value).toBe("0812 0000 0010");
   expect(sheet.queryByRole("list", { name: "Tamu yang pernah berkunjung" })).toBeNull();
-  expect(sheet.getByRole("status").textContent).toContain("perusahaan, hubungan, kunjungan pertama, selera, kenyamanan, riwayat");
+  expect(sheet.getByText(/^Dari kunjungan sebelumnya sudah terisi:/).textContent).toContain("perusahaan, hubungan, kunjungan pertama, selera, kenyamanan, riwayat");
   fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan Bank Contoh lagi" } });
   fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-22" } });
   // What is known shows in the later steps, already filled in.
@@ -493,9 +527,14 @@ it("recognises a returning guest while the name is typed, and does not ask for w
   fireEvent.change(request().getByLabelText(label("Pendamping tamu")), { target: { value: "Dita Contoh" } });
   fireEvent.change(request().getByLabelText(label("Tujuan kunjungan")), { target: { value: "Tindak lanjut" } });
   fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
-  expect((request().getByLabelText("Perusahaan tamu") as HTMLInputElement).value).toBe("Bank Contoh");
-  expect(within(request().getByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).getByRole("button", { name: "Pernah datang" }).getAttribute("aria-pressed")).toBe("true");
-  for (let step = 3; step <= 5; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  // The earlier relation is picked already; the company and the first visit are carried without being asked.
+  expect((within(request().getByRole("group", { name: "Latar belakang" })).getByRole("radio", { name: "Klien" }) as HTMLInputElement).checked).toBe(true);
+  expect(request().queryByLabelText("Perusahaan tamu")).toBeNull();
+  expect(request().queryByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).toBeNull();
+  for (let step = 3; step <= 4; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
+  // The summary shows what was carried.
+  expect(request().getByText("Latar: Klien · Teh tanpa gula · Butuh kursi tanpa tangga")).toBeTruthy();
   fireEvent.click(request().getByRole("button", { name: "Submit request" }));
   fireEvent.click(screen.getByRole("button", { name: "Lihat kunjungan" }));
   expect(screen.getAllByText("Bank Contoh").length).toBeGreaterThan(0); // the company, already there (and under the name on the TV preview)

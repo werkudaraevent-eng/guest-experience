@@ -73,7 +73,10 @@ button.row:active, label.row:active { background: var(--hr-surface-soft); }
 .destructive .rowText { text-align: center; }
 .check { flex: none; color: var(--hr-primary); }
 .choice input { position: absolute; opacity: 0; pointer-events: none; }
-.choice:focus-within { outline: 3px solid var(--hr-primary); outline-offset: -3px; }
+/* The keyboard's ring on a picked row (12 Dec 2026): inside the row and rounded with the card at its ends, not a square box over the card's corners; a mouse or a tap shows none (the tick says which is picked). */
+.choice:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--hr-primary); }
+.list > li:first-child > .choice { border-top-left-radius: var(--hr-r-card); border-top-right-radius: var(--hr-r-card); }
+.list > li:last-child > .choice { border-bottom-left-radius: var(--hr-r-card); border-bottom-right-radius: var(--hr-r-card); }
 .groupNote { margin: 0 16px; font-size: 13px; line-height: 1.5; color: var(--hr-muted); }
 
 /* Status as a word with a mark (never the colour alone). */
