@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { ChevronRight, DoorOpen, ImagePlus, Info, MessageCircle, MoreHorizontal, NotebookPen, Plus, Trash2, UserRound, Users, Utensils } from "lucide-react";
-import { Choices, Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
+import { Group, RowInfo, Segmented, Sheet } from "@/components/hr/ui";
 import fields from "@/components/hr/absen.module.css";
 import app from "@/components/hr/app.module.css";
 import {
@@ -152,8 +152,10 @@ const OPTIONAL_STEPS = new Set([3, 4]);
 /** The special needs a guest may have, ticked in step 4 (kept as one line in the visit's comfort detail). */
 const NEEDS = ["Kopi", "Vegetarian", "Layanan khusus"] as const;
 const OTHER_ROOM = "__lainnya";
+/** One line per mini site on its tile; the full hint stays under the tiles. */
+const MINISITE_SHORT: Record<Minisite, string> = { panduan: "Cara menuju dan suasana kantor", lengkap: "Acara, konfirmasi hadir, dan panduan", tidak: "Hanya pesan WhatsApp, tanpa link" };
 
-function Stepper({ at }: { at: number }) {
+function Stepper({ at, reach, onGo }: { at: number; reach: number; onGo(step: number): void }) {
   const box = useRef<HTMLDivElement>(null);
   // A new step starts at its top: the sheet's own scrolling box goes back up (not the stepper pushed under the bar).
   useEffect(() => {
@@ -162,17 +164,21 @@ function Stepper({ at }: { at: number }) {
     node?.scrollTo?.({ top: 0 });
   }, [at]);
   return <div ref={box} className={css.stepper} aria-label={`Langkah ${at} dari ${STEPS.length}: ${STEPS[at - 1]}`}>
-    <ol className={css.stepDots} aria-hidden>{STEPS.map((name, index) =>
-      <li key={name} data-state={index + 1 < at ? "done" : index + 1 === at ? "now" : undefined}>{index + 1}</li>)}</ol>
+    <ol className={css.stepDots}>{STEPS.map((name, index) => {
+      const number = index + 1;
+      const state = number === at ? "now" : number <= reach ? "done" : undefined;
+      return <li key={name}><button type="button" data-state={state} disabled={number > reach || number === at} aria-current={number === at ? "step" : undefined}
+        aria-label={`Langkah ${number}: ${name}`} onClick={() => onGo(number)}>{number}</button></li>;
+    })}</ol>
     <h3 className={css.stepTitle}>{STEPS[at - 1]}{OPTIONAL_STEPS.has(at) && <span className={css.optional}>Opsional</span>}</h3>
   </div>;
 }
 
 /** Tiles to pick one (radio) or several (checkbox), two a row, the picked ones bordered in the accent colour. */
-function Tiles({ label, name, multiple = false, options, picked, onPick }: { label: string; name: string; multiple?: boolean; options: { value: string; label: string; sub?: string }[]; picked: readonly string[]; onPick(value: string): void }) {
+function Tiles({ label, name, multiple = false, required = false, single = false, options, picked, onPick }: { label: string; name: string; multiple?: boolean; required?: boolean; single?: boolean; options: { value: string; label: string; sub?: string }[]; picked: readonly string[]; onPick(value: string): void }) {
   return <fieldset className={css.tiles}>
-    <legend className={css.groupLabel}>{label}</legend>
-    <div className={css.tileGrid}>{options.map(option => <label key={option.value} className={css.tile} data-on={picked.includes(option.value) || undefined}>
+    <legend className={css.tilesLabel}>{label}{required && <Req />}</legend>
+    <div className={css.tileGrid} data-single={single || undefined}>{options.map(option => <label key={option.value} className={css.tile} data-on={picked.includes(option.value) || undefined}>
       <input type={multiple ? "checkbox" : "radio"} name={name} value={option.value} checked={picked.includes(option.value)} onChange={() => onPick(option.value)} />
       <span><strong>{option.label}</strong>{option.sub && <small>{option.sub}</small>}</span>
     </label>)}</div>
@@ -247,6 +253,7 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
   const sketch = { date: event.date || PROTOTYPE_TODAY, time: event.time || "10:00", endTime: event.endTime };
   const stepMissing = step === 1 ? missing : step === 2 ? [...(extras.companions.trim() ? [] : ["pendamping"]), ...(extras.purpose.trim() ? [] : ["tujuan kunjungan"])] : [];
   const [tried, setTried] = useState(false);
+  const [reach, setReach] = useState(1);
   const submit = () => {
     if (sending || missing.length) return;
     setSending(true);
@@ -273,8 +280,15 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     </Sheet>;
   }
 
-  const go = (to: number) => { setTried(false); setStep(to); };
+  const go = (to: number) => { setTried(false); setStep(to); setReach(most => Math.max(most, to)); };
   const next = () => { if (stepMissing.length) { setTried(true); return; } go(step + 1); };
+  // A step already reached can be opened from the stepper; going past a step with a required field still empty stops there.
+  const jump = (to: number) => {
+    if (to <= step) { go(to); return; }
+    if (stepMissing.length) { setTried(true); return; }
+    const firstGap = missing.length ? 1 : (extras.companions.trim() && extras.purpose.trim()) ? 0 : 2;
+    go(firstGap && firstGap < to ? firstGap : to);
+  };
   const people = mode === "perusahaan" ? guests.reduce((sum, guest) => sum + (parsePeople(guest.people) ?? 0), 0) : guests.filter(guest => guest.name.trim()).length;
   const summary: { at: number; icon: ReactNode; title: string; value: string }[] = [
     { at: 1, icon: <UserRound size={20} aria-hidden />, title: "Data tamu", value: [event.title.trim(), guests.filter(guest => guest.name.trim()).map(guest => guest.name.trim()).join(", "), people ? `${people} tamu` : "", event.date && `${sayDay(event.date)}, ${sayTimes(event.time, event.endTime)}`].filter(Boolean).join(" · ") },
@@ -291,11 +305,11 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     </>;
 
   return <Sheet title="Request hosting" step={`langkah-${step}`} lead={step === 1 ? { kind: "cancel", onClick: onClose } : { kind: "back", onClick: () => go(step - 1) }}>
-    <Stepper at={step} />
+    <Stepper at={step} reach={reach} onGo={jump} />
     {step === 1 && <>
       <EventFields short value={event} onChange={setEvent} />
       <div className={css.guestsCard}>
-        <Segmented<GuestMode> label="Cara mengisi tamu" value={mode} onChange={setMode} options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} />
+        <Tiles label="Cara mengisi tamu" name="cara" required options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} picked={[mode]} onPick={pick => setMode(pick as GuestMode)} />
         {guests.map((guest, index) => <div key={index} className={css.guestBlock}>
           {guests.length > 1 && <div className={css.guestHead}><span>{noun} {index + 1}</span>
             <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button></div>}
@@ -306,10 +320,8 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
           <Plus size={18} aria-hidden />{guests.length >= MAX_GUESTS ? `Paling banyak ${MAX_GUESTS}` : `Tambah ${noun.toLowerCase()}`}
         </button>
       </div>
-      <label className={fields.field}><span>Pilihan microsite<Req /></span>
-        <select value={minisite} onChange={change => setMinisite(change.target.value as Minisite)}>
-          {(Object.keys(MINISITE_WORD) as Minisite[]).map(kind => <option key={kind} value={kind}>{MINISITE_WORD[kind]}</option>)}
-        </select></label>
+      <Tiles label="Pilihan microsite" name="microsite" required single picked={[minisite]} onPick={pick => setMinisite(pick as Minisite)}
+        options={(["panduan", "lengkap", "tidak"] as Minisite[]).map(kind => ({ value: kind, label: MINISITE_WORD[kind], sub: MINISITE_SHORT[kind] }))} />
       <p className={css.small}>{MINISITE_HINT[minisite]} <button type="button" className={css.textButton} onClick={() => setDetail(minisite)}>Lihat contoh</button></p>
       {carry && carriedWords(carry).length > 0 && <p className={css.carried} role="status">Dari kunjungan sebelumnya sudah terisi: {carriedWords(carry).join(", ")}.</p>}
     </>}
@@ -409,15 +421,14 @@ function CompanionFields({ value, onChange }: { value: Pick<Extras, "companions"
 /** "Kunjungan pertama" asked as a question (12 Dec 2026): a guest coming for the first time gets GA's welcome and an office tour. */
 function FirstVisitField({ value, onChange }: { value: FirstVisit; onChange(next: FirstVisit): void }) {
   return <div className={css.fieldWrap}>
-    <span className={css.groupLabel} aria-hidden>Pertama kali ke kantor Werkudara?</span>
-    <Segmented<FirstVisit> label="Pertama kali ke kantor Werkudara?" value={value} onChange={onChange}
-      options={[{ value: "ya", label: "Ya" }, { value: "tidak", label: "Pernah datang" }, { value: "", label: "Belum tahu" }]} />
+    <Tiles label="Pertama kali ke kantor Werkudara?" name="pertama" picked={[value || "belum"]} onPick={pick => onChange(pick === "belum" ? "" : pick as FirstVisit)}
+      options={[{ value: "ya", label: "Ya" }, { value: "tidak", label: "Pernah datang" }, { value: "belum", label: "Belum tahu" }]} />
     <small className={css.small}>Tamu yang baru pertama datang disambut dan diajak keliling kantor oleh tim GA.</small>
   </div>;
 }
 function MealFields({ value, onChange, current, meals }: { value: Pick<Extras, "meal" | "mealNote">; onChange(patch: Partial<Extras>): void; current: string; meals: readonly MealOption[] }) {
   return <>
-    <Choices<string> label="Konsumsi" name="makanan" value={value.meal} onChange={meal => onChange({ meal })}
+    <Tiles label="Konsumsi" name="makanan" picked={[value.meal]} onPick={meal => onChange({ meal })}
       options={mealChoices(current, meals).map(meal => ({ value: meal.key, label: meal.name, sub: meal.description || undefined }))} />
     <label className={fields.field}><span>Catatan konsumsi</span>
       <input type="text" value={value.mealNote} maxLength={160} placeholder="Tidak pedas, 1 vegetarian" onChange={event => onChange({ mealNote: event.target.value })} /></label>

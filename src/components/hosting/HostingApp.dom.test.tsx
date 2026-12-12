@@ -19,7 +19,10 @@ const startRequest = () => { fireEvent.click(screen.getByRole("button", { name: 
 /** Lanjut stays tappable while a step misses something (it then says what is missing): it is only marked aria-disabled. */
 const blocked = () => request().getByRole("button", { name: "Lanjut" }).getAttribute("aria-disabled") === "true";
 /** The page the guests get is picked in a select; "Lihat contoh" opens the picked one as a miniature on a screen of its own. */
-const pickMinisite = (word: string) => fireEvent.change(request().getByLabelText(label("Pilihan microsite")), { target: { value: word } });
+const MINISITE_TILE: Record<string, RegExp> = { panduan: /^Panduan ke Werkudara/, lengkap: /^Undangan lengkap/, tidak: /^Tanpa minisite/ };
+const microsite = () => within(request().getByRole("group", { name: label("Pilihan microsite") }));
+const pickMinisite = (word: string) => fireEvent.click(microsite().getByRole("radio", { name: MINISITE_TILE[word] }));
+const pickedMinisite = () => (microsite().getAllByRole("radio") as HTMLInputElement[]).find(radio => radio.checked)?.value;
 /** From step 1 filled in: step 2 asks for the companions and the purpose, steps 3 and 4 are skipped, step 5 goes on without a room, step 6 submits. */
 const finishRequest = () => {
   fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
@@ -258,7 +261,7 @@ it("keeps the optional parts optional: extras can be filled in later and show on
   fireEvent.click(within(sheet).getByRole("radio", { name: /^Makan siang/ }));
   fireEvent.change(within(sheet).getByLabelText(label("Pendamping tamu")), { target: { value: "2 orang panitia" } });
   expect(within(sheet).getByLabelText("Catatan konsumsi")).toBeTruthy();
-  fireEvent.click(within(within(sheet).getByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).getByRole("button", { name: "Ya" }));
+  fireEvent.click(within(within(sheet).getByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).getByRole("radio", { name: "Ya" }));
   fireEvent.click(within(sheet).getByRole("button", { name: "Simpan" }));
   expect(screen.getByText("Studi banding layanan tamu")).toBeTruthy();
   expect(screen.getByText("2 orang panitia")).toBeTruthy();
@@ -311,7 +314,7 @@ it("can list the guests by company: the company, one contact number, how many pe
   startRequest();
   fireEvent.change(screen.getByLabelText(label("Nama kunjungan")), { target: { value: "Studi banding PT Contoh" } });
   fireEvent.change(screen.getByLabelText(label("Tanggal")), { target: { value: "2026-12-20" } });
-  fireEvent.click(screen.getByRole("button", { name: "Per perusahaan" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Per perusahaan" }));
   expect(screen.getByText(/Masih perlu: satu perusahaan/)).toBeTruthy();
   // The step for a company has no Perusahaan tamu field later: the company is the guest.
   fireEvent.change(screen.getByLabelText(label("Nama perusahaan")), { target: { value: "PT Contoh Abadi" } });
@@ -383,7 +386,7 @@ it("says what GA cannot know yet, but still lets it be sent", () => {
 it("lets the visit be made with the guide, the full invitation or no mini site, each shown as a miniature", () => {
   app();
   const sheet = startRequest();
-  expect((sheet.getByLabelText(label("Pilihan microsite")) as HTMLSelectElement).value).toBe("panduan");
+  expect(pickedMinisite()).toBe("panduan");
   /** Opens the picked page's miniature, checks it, and comes back to the form. */
   const miniature = (title: string, name: RegExp) => {
     fireEvent.click(request().getByRole("button", { name: "Lihat contoh" }));
@@ -477,7 +480,7 @@ it("shows the page as the visit typed so far, at the end of the form, and its de
   app();
   const sheet = startRequest();
   // After the guests, so the rest of the first step is already filled in when it is looked at.
-  const pick = sheet.getByLabelText(label("Pilihan microsite"));
+  const pick = sheet.getByRole("group", { name: label("Pilihan microsite") });
   expect(sheet.getByLabelText(label("Nama")).compareDocumentPosition(pick) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
@@ -498,7 +501,7 @@ it("shows the page as the visit typed so far, at the end of the form, and its de
   // Back in the form with what was typed still there, and the choice kept.
   const back = request();
   expect((back.getByLabelText(label("Nama kunjungan")) as HTMLInputElement).value).toBe("Kunjungan CV Contoh");
-  expect((back.getByLabelText(label("Pilihan microsite")) as HTMLSelectElement).value).toBe("lengkap");
+  expect(back.getByRole("radio", { name: MINISITE_TILE.lengkap }) as HTMLInputElement).toHaveProperty("checked", true);
   // The detail of "Tanpa" says there is no link.
   pickMinisite("tidak");
   fireEvent.click(request().getByRole("button", { name: "Lihat contoh" }));
@@ -644,7 +647,7 @@ it("lets GA/HR tick the rooms of the plan and keep the meal options with a name,
   openVisit("Kunjungan PT Maju Bersama");
   fireEvent.click(screen.getByText("Tujuan kunjungan"));
   const extras = within(screen.getByRole("dialog", { name: "Tambahan" }));
-  expect(extras.getAllByRole("radio").map(radio => radio.closest("label")?.querySelector("span span")?.textContent))
+  expect(within(extras.getByRole("group", { name: "Konsumsi" })).getAllByRole("radio").map(radio => radio.closest("label")?.querySelector("strong")?.textContent))
     .toEqual(["Tanpa makanan", "Coffee break", "Makan siang", "Snack sore", "Early dinner"]);
   expect(extras.queryByRole("radio", { name: /^Breakfast/ })).toBeNull();
 });
