@@ -72,8 +72,8 @@ function GuestFields({ mode, value, onChange, hintId, suggestions = [], onSugges
         onSuggest?.(known);
       }}><strong>{known.name}</strong><span>{[knownLine(known), knownHistory(known)].filter(Boolean).join(" · ")}</span><em>Pakai data ini</em></button></li>)}
     </ul>}
-    {!company && <label className={fields.field}><span>Jabatan dan perusahaan</span>
-      <input type="text" value={value.position ?? ""} maxLength={120} placeholder="Manager, PT Maju" onChange={event => onChange({ ...value, position: event.target.value })} /></label>}
+    {!company && <label className={fields.field}><span>Jabatan dan perusahaan<Req /></span>
+      <input type="text" value={value.position ?? ""} maxLength={120} required placeholder="Manager, PT Maju" onChange={event => onChange({ ...value, position: event.target.value })} /></label>}
     <div className={css.fieldWrap}>
       <label className={fields.field}><span>{company ? "Nomor WhatsApp kontak" : "Nomor WhatsApp"}<Req /></span>
         <input type="tel" inputMode="tel" value={value.phone} maxLength={24} required placeholder="0812 3456 7890" onChange={event => onChange({ ...value, phone: event.target.value })}
@@ -222,7 +222,8 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
 }) {
   const [step, setStep] = useState(1);
   const [event, setEvent] = useState<Event>({ title: "", date: "", time: "10:00", endTime: "", place: DEFAULT_PLACE, pic: me });
-  const [mode, setMode] = useState<GuestMode>("orang");
+  // One guest per row, as the owner's corrected flow asks (12 Dec 2026); the company mode stays for visits made before.
+  const mode = "orang" as GuestMode;
   const [guests, setGuests] = useState<DraftGuest[]>([{ name: "", phone: "" }]);
   const [minisite, setMinisite] = useState<Minisite>("panduan");
   // The choice read in full (a screen of its own, the form behind it keeps what was typed).
@@ -251,7 +252,8 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
   };
   const details: Details = { ...NO_DETAILS, ...Object.fromEntries(Object.entries(carry?.details ?? {}).filter(([, value]) => value)), ...Object.fromEntries(Object.entries(typed).filter(([, value]) => value)) };
   const sketch = { date: event.date || PROTOTYPE_TODAY, time: event.time || "10:00", endTime: event.endTime };
-  const stepMissing = step === 1 ? missing : step === 2 ? [...(extras.companions.trim() ? [] : ["pendamping"]), ...(extras.purpose.trim() ? [] : ["tujuan kunjungan"])] : [];
+  const noPosition = guests.some(guest => guest.name.trim() && !guest.position?.trim());
+  const stepMissing = step === 1 ? [...missing, ...(noPosition ? ["jabatan dan perusahaan"] : [])] : step === 2 ? [...(extras.companions.trim() ? [] : ["pendamping"]), ...(extras.purpose.trim() ? [] : ["tujuan kunjungan"])] : [];
   const [tried, setTried] = useState(false);
   const [reach, setReach] = useState(1);
   const submit = () => {
@@ -289,7 +291,7 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     const firstGap = missing.length ? 1 : (extras.companions.trim() && extras.purpose.trim()) ? 0 : 2;
     go(firstGap && firstGap < to ? firstGap : to);
   };
-  const people = mode === "perusahaan" ? guests.reduce((sum, guest) => sum + (parsePeople(guest.people) ?? 0), 0) : guests.filter(guest => guest.name.trim()).length;
+  const people = guests.filter(guest => guest.name.trim()).length;
   const summary: { at: number; icon: ReactNode; title: string; value: string }[] = [
     { at: 1, icon: <UserRound size={20} aria-hidden />, title: "Data tamu", value: [event.title.trim(), guests.filter(guest => guest.name.trim()).map(guest => guest.name.trim()).join(", "), people ? `${people} tamu` : "", event.date && `${sayDay(event.date)}, ${sayTimes(event.time, event.endTime)}`].filter(Boolean).join(" · ") },
     { at: 2, icon: <Users size={20} aria-hidden />, title: "Pendamping dan tujuan", value: [extras.companions.trim() && `Pendamping: ${extras.companions.trim()}`, extras.purpose.trim() && `Tujuan: ${extras.purpose.trim()}`].filter(Boolean).join(" · ") },
@@ -309,7 +311,6 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     {step === 1 && <>
       <EventFields short value={event} onChange={setEvent} />
       <div className={css.guestsCard}>
-        <Tiles label="Cara mengisi tamu" name="cara" required options={[{ value: "orang", label: "Per tamu" }, { value: "perusahaan", label: "Per perusahaan" }]} picked={[mode]} onPick={pick => setMode(pick as GuestMode)} />
         {guests.map((guest, index) => <div key={index} className={css.guestBlock}>
           {guests.length > 1 && <div className={css.guestHead}><span>{noun} {index + 1}</span>
             <button type="button" className={`${css.textButton} ${css.textDanger}`} onClick={() => setGuests(list => list.filter((_, at) => at !== index))}>Hapus</button></div>}

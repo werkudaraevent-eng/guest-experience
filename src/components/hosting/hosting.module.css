@@ -442,7 +442,16 @@ button.avatar:focus-visible, .historyButton:focus-visible, .fab:focus-visible, .
 .tileGrid[data-single] { grid-template-columns: minmax(0, 1fr); }
 .tileGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .tile { position: relative; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--hr-line-strong); border-radius: var(--hr-r-control); background: var(--hr-surface); color: var(--hr-text); font-size: 15px; cursor: pointer; transition: border-color var(--hr-fast) var(--hr-ease), background-color var(--hr-fast) var(--hr-ease); }
-.tile input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--hr-accent); }
+.tile input { flex: none; width: 20px; height: 20px; margin: 0; appearance: none; display: grid; place-items: center; border: 2px solid var(--hr-line-strong); background: var(--hr-surface); transition: border-color var(--hr-fast) var(--hr-ease), background-color var(--hr-fast) var(--hr-ease); }
+/* One choice is a round radio with a dot; several choices are a square box with a tick (12 Dec 2026), so the two read differently at a glance. */
+.tile input[type="radio"] { border-radius: 50%; }
+.tile input[type="radio"]::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--hr-accent); transform: scale(0); transition: transform var(--hr-fast) var(--hr-ease); }
+.tile input[type="radio"]:checked { border-color: var(--hr-accent); }
+.tile input[type="radio"]:checked::after { transform: scale(1); }
+.tile input[type="checkbox"] { border-radius: 5px; }
+.tile input[type="checkbox"]::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid var(--hr-on-accent); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform var(--hr-fast) var(--hr-ease); }
+.tile input[type="checkbox"]:checked { border-color: var(--hr-accent); background: var(--hr-accent); }
+.tile input[type="checkbox"]:checked::after { transform: rotate(45deg) scale(1); }
 .tile > span { display: grid; gap: 2px; min-width: 0; }
 .tile strong { font-weight: 600; overflow-wrap: anywhere; }
 .tile small { font-size: 12.5px; line-height: 1.35; color: var(--hr-muted); }
