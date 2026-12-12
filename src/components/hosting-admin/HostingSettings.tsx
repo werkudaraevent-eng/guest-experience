@@ -75,9 +75,9 @@ function MealsCard({ meals, onSave }: { meals: MealOption[]; onSave(meals: MealO
       const label = item.name.trim() || `Pilihan ${index + 1}`;
       return <li key={item.id} className={css.mealItem}>
         <label className={css.field}>Nama
-          <input type="text" value={item.name} maxLength={MEAL_LIMITS.name} placeholder="Mis. Makan siang" onChange={event => draft.change(item.id, { name: event.target.value })} /></label>
+          <input type="text" value={item.name} maxLength={MEAL_LIMITS.name} placeholder="Makan siang" onChange={event => draft.change(item.id, { name: event.target.value })} /></label>
         <label className={`${css.field} ${css.fieldWide}`}>Keterangan
-          <input type="text" value={item.description} maxLength={MEAL_LIMITS.description} placeholder="Mis. Makan siang bersama tamu." onChange={event => draft.change(item.id, { description: event.target.value })} /></label>
+          <input type="text" value={item.description} maxLength={MEAL_LIMITS.description} placeholder="Makan siang bersama tamu." onChange={event => draft.change(item.id, { description: event.target.value })} /></label>
         <span className={css.mealTools}>
           <button type="button" className={css.iconButton} aria-label={`Naikkan ${label}`} disabled={index === 0} onClick={() => draft.move(index, -1)}><ArrowUp size={16} aria-hidden /></button>
           <button type="button" className={css.iconButton} aria-label={`Turunkan ${label}`} disabled={index === draft.list.length - 1} onClick={() => draft.move(index, 1)}><ArrowDown size={16} aria-hidden /></button>

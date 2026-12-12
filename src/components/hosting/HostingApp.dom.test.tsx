@@ -4,16 +4,32 @@ import { renderIn } from "@/components/hr/test-lang";
 import { HostingApp } from "./HostingApp";
 
 /* Hosting's prototype (8 Dec 2026): made-up visits, kept in memory. */
-beforeEach(() => { window.scrollTo = vi.fn(); });
+// jsdom has no scrolling: each step of the request scrolls to its top.
+beforeEach(() => { window.scrollTo = vi.fn(); Element.prototype.scrollIntoView = vi.fn(); });
 afterEach(cleanup);
 const app = () => renderIn("id", <HostingApp />);
 /** A visit's card on the home: the "next" card for the first one, else the list card (the to-do row of the same visit comes before it). */
 const openVisit = (title: string) => fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`^(Kunjungan berikutnya: )?${title}`) }).at(-1)!);
 const open = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+/** A field by its label, with or without the required mark after it (12 Dec 2026: a "*" follows a required label). */
+const label = (text: string) => new RegExp(`^${text}\\*?$`);
+/** The hosting request, a sheet of six steps (12 Dec 2026), looked up again at each step. */
+const request = () => within(screen.getByRole("dialog", { name: "Request hosting" }));
+const startRequest = () => { fireEvent.click(screen.getByRole("button", { name: "Request hosting" })); return request(); };
+/** From step 1 filled in: step 2 asks for the companions and the purpose, steps 3 to 5 are skipped, step 6 submits. */
+const finishRequest = () => {
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
+  fireEvent.change(request().getByLabelText(label("Pendamping tamu")), { target: { value: "Dita Contoh" } });
+  fireEvent.change(request().getByLabelText(label("Tujuan kunjungan")), { target: { value: "Perkenalan" } });
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
+  for (let step = 3; step <= 5; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  fireEvent.click(request().getByRole("button", { name: "Submit request" }));
+};
 
 it("opens on a calendar, then the person's own visits (each with what is still to do), then others' by day, with no bottom menu", () => {
   app();
   expect(screen.getByRole("heading", { name: "Halo, Dita" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Kalender Hosting" })).toBeTruthy();
   expect(screen.queryByRole("navigation", { name: "Menu utama" })).toBeNull();
   // The calendar comes first.
   const regions = screen.getAllByRole("region").map(region => region.getAttribute("aria-label") ?? region.getAttribute("aria-labelledby"));
@@ -34,8 +50,8 @@ it("opens on a calendar, then the person's own visits (each with what is still t
   expect(list.queryByText("Kamu")).toBeNull();
   expect(list.getByRole("button", { name: /^Tur kantor Universitas Contoh/ }).textContent).toContain("Raka Contoh");
   expect(list.getByRole("button", { name: /^Lihat semua/ })).toBeTruthy();
-  // The one action floats and is always at hand.
-  expect(screen.getByRole("button", { name: "Kunjungan baru" })).toBeTruthy();
+  // The one action floats and is always at hand, said in words.
+  expect(screen.getByRole("button", { name: "Request hosting" }).textContent).toContain("Request hosting");
 });
 
 it("marks each day of the month with the person's visits and others', and lists a day's visits when it is tapped", () => {
@@ -119,33 +135,70 @@ it("keeps the finished visits under Riwayat, in the header's corner", () => {
 
 it("makes a visit from the event and one guest only, with the office and the maker filled in", () => {
   app();
-  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
-  const make = screen.getByRole("button", { name: "Buat" }) as HTMLButtonElement;
-  expect(make.disabled).toBe(true);
-  expect(screen.getByText(/Masih perlu: nama acara, tanggal, satu tamu/)).toBeTruthy();
+  const sheet = startRequest();
+  // No action in the header: the steps are moved with the buttons at the bottom.
+  expect(sheet.queryByRole("button", { name: "Buat" })).toBeNull();
+  expect(sheet.getByLabelText("Langkah 1 dari 6: Tamu")).toBeTruthy();
+  expect(sheet.queryByRole("button", { name: "Kembali" })).toBeNull();
+  const next = () => request().getByRole("button", { name: "Lanjut" }) as HTMLButtonElement;
+  expect(next().disabled).toBe(true);
+  expect(sheet.getByText(/Masih perlu: nama kunjungan, tanggal, satu tamu/)).toBeTruthy();
   // Shown in the form's own line and again in the miniature of the page.
   expect(screen.getAllByText("Kantor Werkudara").length).toBeGreaterThan(0);
-  fireEvent.change(screen.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
-  fireEvent.change(screen.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
-  fireEvent.change(screen.getByLabelText("Nama"), { target: { value: "Ibu Tari" } });
-  fireEvent.change(screen.getByLabelText("Nomor WhatsApp"), { target: { value: "123" } });
+  fireEvent.change(screen.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
+  fireEvent.change(screen.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
+  fireEvent.change(screen.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
+  fireEvent.change(screen.getByLabelText(label("Nomor WhatsApp")), { target: { value: "123" } });
   expect(screen.getByText("Nomor HP dengan awalan 08 atau +62.")).toBeTruthy();
-  expect(make.disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("Nomor WhatsApp"), { target: { value: "0812 0000 0099" } });
-  expect(make.disabled).toBe(false);
-  fireEvent.click(make);
+  expect(next().disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText(label("Nomor WhatsApp")), { target: { value: "0812 0000 0099" } });
+  expect(next().disabled).toBe(false);
+  fireEvent.click(next());
+
+  // Step 2: the companions and the purpose are required; the food is a choice with a note.
+  expect(request().getByLabelText("Langkah 2 dari 6: Pendamping dan tujuan")).toBeTruthy();
+  expect(next().disabled).toBe(true);
+  expect(request().getByText(/Masih perlu: pendamping, tujuan kunjungan/)).toBeTruthy();
+  expect(request().getByRole("radiogroup", { name: "Konsumsi" })).toBeTruthy();
+  expect(request().getByLabelText("Catatan konsumsi")).toBeTruthy();
+  fireEvent.change(request().getByLabelText(label("Pendamping tamu")), { target: { value: "2 orang panitia" } });
+  expect(next().disabled).toBe(true);
+  fireEvent.change(request().getByLabelText(label("Tujuan kunjungan")), { target: { value: "Perkenalan" } });
+  expect(next().disabled).toBe(false);
+  fireEvent.click(next());
+
+  // Steps 3 to 5 are optional and can be skipped; Kembali goes a step back.
+  expect(request().getByLabelText("Langkah 3 dari 6: Detail kunjungan")).toBeTruthy();
+  expect(request().getByText("Opsional")).toBeTruthy();
+  expect(request().getByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).toBeTruthy();
+  fireEvent.click(request().getByRole("button", { name: "Kembali" }));
+  expect((request().getByLabelText(label("Pendamping tamu")) as HTMLInputElement).value).toBe("2 orang panitia");
+  fireEvent.click(next());
+  fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  expect(request().getByLabelText("Langkah 4 dari 6: Preferensi tamu")).toBeTruthy();
+  fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  expect(request().getByLabelText("Langkah 5 dari 6: Saran ruangan")).toBeTruthy();
+  fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+
+  // Step 6: the summary, each part with Ubah, then Submit request.
+  expect(request().getByLabelText("Langkah 6 dari 6: Ringkasan")).toBeTruthy();
+  expect(request().queryByRole("button", { name: "Lewati" })).toBeNull();
+  expect(request().getByText(/^Kunjungan CV Contoh · Jum, 18 Des, 10/)).toBeTruthy();
+  expect(request().getByText("2 orang panitia · Perkenalan")).toBeTruthy();
+  expect(request().getAllByRole("button", { name: "Ubah" }).length).toBeGreaterThan(0);
+  fireEvent.click(request().getByRole("button", { name: "Submit request" }));
 
   // The send step: the message is ready as a WhatsApp link, and a tap counts the guest as sent.
-  expect(screen.getByRole("heading", { name: "Kunjungan dibuat" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Request terkirim" })).toBeTruthy();
   const send = screen.getByRole("link", { name: "Kirim ke Ibu Tari lewat WhatsApp" }) as HTMLAnchorElement;
   expect(send.href).toMatch(/^https:\/\/wa\.me\/6281200000099\?text=/);
   expect(decodeURIComponent(send.href)).toContain("Kunjungan CV Contoh");
-  const step = within(screen.getByRole("dialog", { name: "Kunjungan dibuat" }));
+  const step = within(screen.getByRole("dialog", { name: "Request terkirim" }));
   expect(step.getByText("Belum dikirim")).toBeTruthy();
   fireEvent.click(send);
   expect(step.getByText("Terkirim")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
+  fireEvent.click(step.getByRole("button", { name: "Lihat kunjungan" }));
   expect(screen.getByRole("heading", { name: "Kunjungan CV Contoh" })).toBeTruthy();
   expect(screen.getByText("Terkirim ke 1 tamu")).toBeTruthy();
 });
@@ -175,12 +228,13 @@ it("keeps the optional parts optional: extras can be filled in later and show on
   expect(screen.getAllByText("Belum diisi").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByText("Tujuan kunjungan"));
   const sheet = screen.getByRole("dialog", { name: "Tambahan" });
-  fireEvent.change(within(sheet).getByLabelText("Tujuan kunjungan"), { target: { value: "Studi banding layanan tamu" } });
+  fireEvent.change(within(sheet).getByLabelText(label("Tujuan kunjungan")), { target: { value: "Studi banding layanan tamu" } });
   // each meal option with the line that says what it is (10 Dec 2026)
   expect(within(sheet).getByRole("radio", { name: /^Breakfast/ }).closest("label")?.textContent).toContain("Sarapan sebelum acara dimulai.");
   fireEvent.click(within(sheet).getByRole("radio", { name: /^Makan siang/ }));
-  fireEvent.change(within(sheet).getByLabelText("Pendamping tamu"), { target: { value: "2 orang panitia" } });
-  fireEvent.click(within(sheet).getByRole("button", { name: "Pertama kali" }));
+  fireEvent.change(within(sheet).getByLabelText(label("Pendamping tamu")), { target: { value: "2 orang panitia" } });
+  expect(within(sheet).getByLabelText("Catatan konsumsi")).toBeTruthy();
+  fireEvent.click(within(within(sheet).getByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).getByRole("button", { name: "Ya" }));
   fireEvent.click(within(sheet).getByRole("button", { name: "Simpan" }));
   expect(screen.getByText("Studi banding layanan tamu")).toBeTruthy();
   expect(screen.getByText("2 orang panitia")).toBeTruthy();
@@ -228,23 +282,34 @@ it("puts the invitations in one card: a word, one bar, the guests as one line th
   expect(page.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("Halo Bapak Andi Contoh");
 });
 
-it("can list the guests by company: the company, one contact number, and how many people (the last two optional)", () => {
+it("can list the guests by company: the company, one contact number, how many people (required), and the contact's name (optional)", () => {
   app();
-  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
-  fireEvent.change(screen.getByLabelText("Nama acara"), { target: { value: "Studi banding PT Contoh" } });
-  fireEvent.change(screen.getByLabelText("Tanggal"), { target: { value: "2026-12-20" } });
+  startRequest();
+  fireEvent.change(screen.getByLabelText(label("Nama kunjungan")), { target: { value: "Studi banding PT Contoh" } });
+  fireEvent.change(screen.getByLabelText(label("Tanggal")), { target: { value: "2026-12-20" } });
   fireEvent.click(screen.getByRole("button", { name: "Per perusahaan" }));
   expect(screen.getByText(/Masih perlu: satu perusahaan/)).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("Nama perusahaan"), { target: { value: "PT Contoh Abadi" } });
-  fireEvent.change(screen.getByLabelText("Nomor WhatsApp kontak"), { target: { value: "0812 0000 0123" } });
-  fireEvent.change(screen.getByLabelText("Jumlah orang"), { target: { value: "8" } });
+  // The step for a company has no Perusahaan tamu field later: the company is the guest.
+  fireEvent.change(screen.getByLabelText(label("Nama perusahaan")), { target: { value: "PT Contoh Abadi" } });
+  fireEvent.change(screen.getByLabelText(label("Nomor WhatsApp kontak")), { target: { value: "0812 0000 0123" } });
+  // GA prepares food and seats by it: without the head count the request cannot go on.
+  expect(screen.getByText(/Masih perlu: jumlah orang/)).toBeTruthy();
+  expect((request().getByRole("button", { name: "Lanjut" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText(label("Jumlah orang")), { target: { value: "8" } });
   fireEvent.change(screen.getByLabelText("Nama kontak"), { target: { value: "Ibu Wulan" } });
-  fireEvent.click(screen.getByRole("button", { name: "Buat" }));
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
+  fireEvent.change(request().getByLabelText(label("Pendamping tamu")), { target: { value: "Dita Contoh" } });
+  fireEvent.change(request().getByLabelText(label("Tujuan kunjungan")), { target: { value: "Studi banding" } });
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
+  expect(request().queryByLabelText("Perusahaan tamu")).toBeNull();
+  for (let step = 3; step <= 5; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  expect(request().getByText("PT Contoh Abadi (8 orang)")).toBeTruthy();
+  fireEvent.click(request().getByRole("button", { name: "Submit request" }));
   const send = screen.getByRole("link", { name: "Kirim ke PT Contoh Abadi lewat WhatsApp" }) as HTMLAnchorElement;
   const text = decodeURIComponent(send.href);
   expect(text).toContain("Halo Ibu Wulan");
   expect(text).toContain("PT Contoh Abadi (8 orang)");
-  const step = within(screen.getByRole("dialog", { name: "Kunjungan dibuat" }));
+  const step = within(screen.getByRole("dialog", { name: "Request terkirim" }));
   expect(step.getByText("Ibu Wulan · 8 orang · 0812 0000 0123")).toBeTruthy();
 });
 
@@ -292,8 +357,7 @@ it("says what GA cannot know yet, but still lets it be sent", () => {
 
 it("lets the visit be made with the guide, the full invitation or no mini site, each shown as a miniature", () => {
   app();
-  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
-  const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
+  const sheet = startRequest();
   const choices = within(sheet.getByRole("radiogroup", { name: /Halaman undangan/ }));
   expect(choices.getByRole("radio", { name: /Panduan/ }).getAttribute("aria-checked")).toBe("true");
   expect(sheet.getByRole("img", { name: /Panduan ke Werkudara yang sudah ada, sama untuk semua tamu/ })).toBeTruthy();
@@ -301,14 +365,14 @@ it("lets the visit be made with the guide, the full invitation or no mini site, 
   expect(sheet.getByRole("img", { name: /Undangan lengkap dari data kunjungan/ })).toBeTruthy();
   fireEvent.click(choices.getByRole("radio", { name: /Tanpa/ }));
   expect(sheet.getByRole("img", { name: /Tanpa halaman: tamu hanya menerima teks WhatsApp/ })).toBeTruthy();
-  fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
-  fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
-  fireEvent.change(sheet.getByLabelText("Nama"), { target: { value: "Ibu Tari" } });
-  fireEvent.change(sheet.getByLabelText("Nomor WhatsApp"), { target: { value: "0812 0000 0077" } });
-  fireEvent.click(sheet.getByRole("button", { name: "Buat" }));
+  fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
+  fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
+  fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
+  fireEvent.change(sheet.getByLabelText(label("Nomor WhatsApp")), { target: { value: "0812 0000 0077" } });
+  finishRequest();
   const send = screen.getByRole("link", { name: /Kirim ke Ibu Tari/ }) as HTMLAnchorElement;
   expect(decodeURIComponent(send.href)).not.toContain("journey.example");
-  fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
+  fireEvent.click(screen.getByRole("button", { name: "Lihat kunjungan" }));
   expect(screen.getByText("Tanpa minisite")).toBeTruthy();
   const card = within(screen.getByRole("region", { name: "Undangan" }));
   expect(card.queryByText("Dibuka")).toBeNull();
@@ -380,14 +444,13 @@ it("opens the GA group the admin has set, and copies the message first because a
 
 it("shows the page as the visit typed so far, at the end of the form, and its detail with the message the guest gets", () => {
   app();
-  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
-  const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
+  const sheet = startRequest();
   // After the guests, so the rest of the form is already filled in when it is looked at.
   const headings = sheet.getAllByRole("heading", { level: 3 }).map(heading => heading.textContent);
-  expect(headings).toEqual(["Acara", "Tamu", "Halaman undangan"]);
-  fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan CV Contoh" } });
-  fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-18" } });
-  fireEvent.change(sheet.getByLabelText("Nama"), { target: { value: "Ibu Tari" } });
+  expect(headings).toEqual(["Data kunjungan", "Tamu", "Halaman undangan"]);
+  fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
+  fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
+  fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "Ibu Tari" } });
   // The guide is the page as it is: no visit data in it. The full page is built from what is typed.
   expect(sheet.getByRole("img", { name: /Your Visit to Werkudara/ }).getAttribute("aria-label")).not.toContain("Kunjungan CV Contoh");
   fireEvent.click(sheet.getByRole("radio", { name: /Lengkap/ }));
@@ -399,8 +462,8 @@ it("shows the page as the visit typed so far, at the end of the form, and its de
   expect(detail.getByLabelText("Contoh pesan untuk tamu").textContent).toContain("https://journey.example/u/");
   fireEvent.click(detail.getByRole("button", { name: "Kembali" }));
   // Back in the form with what was typed still there, and the choice kept.
-  const back = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
-  expect((back.getByLabelText("Nama acara") as HTMLInputElement).value).toBe("Kunjungan CV Contoh");
+  const back = request();
+  expect((back.getByLabelText(label("Nama kunjungan")) as HTMLInputElement).value).toBe("Kunjungan CV Contoh");
   expect(back.getByRole("radio", { name: /Lengkap/ }).getAttribute("aria-checked")).toBe("true");
   // The detail of "Tanpa" says there is no link.
   fireEvent.click(back.getByRole("radio", { name: /Tanpa/ }));
@@ -408,28 +471,35 @@ it("shows the page as the visit typed so far, at the end of the form, and its de
   const none = within(screen.getByRole("dialog", { name: "Tanpa minisite" }));
   expect(none.getByLabelText("Contoh pesan untuk tamu").textContent).not.toContain("journey.example");
   fireEvent.click(none.getByRole("button", { name: "Kembali" }));
-  expect(screen.getByRole("dialog", { name: "Kunjungan baru" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Request hosting" })).toBeTruthy();
 });
 
 it("recognises a returning guest while the name is typed, and does not ask for what is known", () => {
   app();
-  fireEvent.click(screen.getByRole("button", { name: "Kunjungan baru" }));
-  const sheet = within(screen.getByRole("dialog", { name: "Kunjungan baru" }));
-  fireEvent.change(sheet.getByLabelText("Nama"), { target: { value: "may" } });
+  const sheet = startRequest();
+  fireEvent.change(sheet.getByLabelText(label("Nama")), { target: { value: "may" } });
   const offer = within(sheet.getByRole("list", { name: "Tamu yang pernah berkunjung" }));
   expect(offer.getByText("Ibu Maya Contoh")).toBeTruthy();
   expect(offer.getByText(/Bank Contoh · 1 kali berkunjung, terakhir Rab, 2 Des/)).toBeTruthy();
   fireEvent.click(offer.getByRole("button", { name: /Ibu Maya Contoh/ }));
-  expect((sheet.getByLabelText("Nama") as HTMLInputElement).value).toBe("Ibu Maya Contoh");
-  expect((sheet.getByLabelText("Nomor WhatsApp") as HTMLInputElement).value).toBe("0812 0000 0010");
+  expect((sheet.getByLabelText(label("Nama")) as HTMLInputElement).value).toBe("Ibu Maya Contoh");
+  expect((sheet.getByLabelText(label("Nomor WhatsApp")) as HTMLInputElement).value).toBe("0812 0000 0010");
   expect(sheet.queryByRole("list", { name: "Tamu yang pernah berkunjung" })).toBeNull();
   expect(sheet.getByRole("status").textContent).toContain("perusahaan, hubungan, kunjungan pertama, selera, kenyamanan, riwayat");
-  fireEvent.change(sheet.getByLabelText("Nama acara"), { target: { value: "Kunjungan Bank Contoh lagi" } });
-  fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-12-22" } });
-  fireEvent.click(sheet.getByRole("button", { name: "Buat" }));
-  fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
+  fireEvent.change(sheet.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan Bank Contoh lagi" } });
+  fireEvent.change(sheet.getByLabelText(label("Tanggal")), { target: { value: "2026-12-22" } });
+  // What is known shows in the later steps, already filled in.
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
+  fireEvent.change(request().getByLabelText(label("Pendamping tamu")), { target: { value: "Dita Contoh" } });
+  fireEvent.change(request().getByLabelText(label("Tujuan kunjungan")), { target: { value: "Tindak lanjut" } });
+  fireEvent.click(request().getByRole("button", { name: "Lanjut" }));
+  expect((request().getByLabelText("Perusahaan tamu") as HTMLInputElement).value).toBe("Bank Contoh");
+  expect(within(request().getByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).getByRole("button", { name: "Pernah datang" }).getAttribute("aria-pressed")).toBe("true");
+  for (let step = 3; step <= 5; step++) fireEvent.click(request().getByRole("button", { name: "Lewati" }));
+  fireEvent.click(request().getByRole("button", { name: "Submit request" }));
+  fireEvent.click(screen.getByRole("button", { name: "Lihat kunjungan" }));
   expect(screen.getAllByText("Bank Contoh").length).toBeGreaterThan(0); // the company, already there (and under the name on the TV preview)
-  expect(screen.getByText("Tidak")).toBeTruthy(); // not the first visit
+  expect(screen.getByText("Pernah datang")).toBeTruthy(); // not the first visit
   const detail = within(screen.getByRole("region", { name: /Detail untuk tim GA/ }));
   expect(detail.getByText("Lengkap", { exact: false })).toBeTruthy();
 });
@@ -460,7 +530,7 @@ it("lets the maker upload a photo for the TV's photo design, and takes only pict
   fireEvent.click(within(screen.getByRole("region", { name: "Layar TV di lobi" })).getByRole("button", { name: /Ubah layar TV/ }));
   const sheet = within(screen.getByRole("dialog", { name: "Layar TV" }));
   expect(sheet.queryByLabelText("Pilih foto latar")).toBeNull();
-  fireEvent.click(sheet.getByRole("button", { name: "Foto kantor" }));
+  fireEvent.click(sheet.getByRole("button", { name: "Foto" }));
   const input = sheet.getByLabelText("Pilih foto latar") as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File(["x"], "catatan.txt", { type: "text/plain" })] } });
   expect(sheet.getByText("Pilih berkas gambar (JPG, PNG, atau WebP).")).toBeTruthy();

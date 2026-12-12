@@ -10,6 +10,8 @@
 export type NameStep<K extends string = string> = { key: K; cap: number; lines: number };
 
 const words = (name: string) => name.trim().split(/\s+/).filter(Boolean);
+/** The lines a person broke by hand with Enter (12 Dec 2026), each tidied; one line when they did not. */
+export const handLines = (name: string) => name.split(/\r?\n/).map(line => line.trim().replace(/\s+/g, " ")).filter(Boolean);
 
 /**
  * The name broken into `count` lines, every line within `cap` (letters, or what `measure` says a line
@@ -19,6 +21,9 @@ const words = (name: string) => name.trim().split(/\s+/).filter(Boolean);
  */
 export function breakName(name: string, count: number, cap: number, options: { measure?: (line: string) => number; each?: number } = {}): string[] | null {
   const measure = options.measure ?? ((line: string) => line.length);
+  // Broken by hand: exactly those lines, when they fit; the size is still picked by the caller.
+  const given = handLines(name);
+  if (given.length > 1) return given.length === count && given.every(line => measure(line) <= cap) ? given : null;
   const each = Math.max(1, options.each ?? 2);
   const parts = words(name);
   if (count < 1 || !parts.length) return null;
@@ -60,7 +65,8 @@ export function fitName<K extends string>(name: string, steps: readonly NameStep
       if (lines) return { key: step.key, lines, wrap: false };
     }
   }
-  return { key: steps[steps.length - 1].key, lines: [name.trim()], wrap: true };
+  const given = handLines(name);
+  return { key: steps[steps.length - 1].key, lines: given.length > 1 ? given : [name.trim()], wrap: true };
 }
 
 /* ---- The admin's own setting (Edit lanjutan) --------------------------------------------------------- */

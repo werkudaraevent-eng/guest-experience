@@ -13,7 +13,7 @@
 .footer { position: absolute; left: calc(var(--x) * var(--p)); top: calc(var(--y) * var(--p)); margin: 0; white-space: nowrap; font: 400 calc(22 * var(--p)) / 1.2 "Open Sans", sans-serif; }
 .footer[data-align="center"] { transform: translateX(-50%); }
 .footer b { font-weight: 700; }
-.title, .company { text-wrap: balance; overflow-wrap: break-word; max-width: 100%; }
+.title, .company { text-wrap: balance; overflow-wrap: break-word; max-width: 100%; white-space: pre-line; }
 .message { overflow-wrap: break-word; max-width: 100%; }
 
 /* Corporate: Werkudara blue, Montserrat */

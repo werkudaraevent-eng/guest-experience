@@ -3,7 +3,7 @@
 import { WelcomeSlide } from "@/components/tv/TvTemplates";
 import { ThemedCard } from "./ThemedCard";
 import { cardCopy, type CardCopy, type TvCard } from "@/lib/hosting/card";
-import { sayLongDate, tvOf, tvTimes, TV_THANKS_SUBTITLE, type TvDesign, type TvSetting, type Visit } from "@/lib/hosting/visit";
+import { sayLongDate, tvOf, tvTimes, type TvDesign, type TvSetting, type Visit } from "@/lib/hosting/visit";
 import "@fontsource/montserrat/500.css";
 import css from "./tv.module.css";
 
@@ -28,7 +28,8 @@ export const tvLine = (day: string, range: string, estimated = false) => `${day}
  * colour of warm paper, a gold flourish, the guests' name and one handwritten-style line, all in a
  * fine gold frame like a printed card with foil. The photo and plain designs follow the welcome's.
  * After the signage template (9 Dec 2026): the guest's name, then the message (up to five lines,
- * set smaller as it grows), and under the gold line the small capitals "Office Visit · Werkudara Group" and the date.
+ * set smaller as it grows). 12 Dec 2026 (owner's feedback): more room around the gold line, no "Office Visit ·
+ * Werkudara Group" line; only the date, at the foot just above the four lines of business.
  */
 export function ThankYouSlide({ name, line, date = "", design = "werkudara", photo = "" }: { name: string; line: string; date?: string; design?: TvDesign; photo?: string }) {
   const sign = design === "werkudara";
@@ -50,7 +51,7 @@ export function ThankYouSlide({ name, line, date = "", design = "werkudara", pho
       {BUSINESS.map(([head, sub]) => <span key={head}>{head}<small>{sub}</small></span>)}
       <b><strong>Werkudara</strong> Group | werkudara.com</b>
     </p>
-    <p className={css.thanksMeta}><span>{TV_THANKS_SUBTITLE}</span>{date && <><i aria-hidden /><time>{date}</time></>}</p>
+    {date && <p className={css.thanksMeta}><time>{date}</time></p>}
   </section>;
 }
 

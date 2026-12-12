@@ -8,7 +8,7 @@ import hr from "@/components/hr/hr.module.css";
 import {
   MODE_NOUN, parsePeople, PROTOTYPE_ME, PROTOTYPE_TODAY, isDone, logged, prototypeVisits, sayDay, sayTimes, visitFromDraft, type Draft, type Visit,
 } from "@/lib/hosting/visit";
-import { DEFAULT_OPTIONS, SECTIONS, sectionSummary, type HostingOptions, type SectionId } from "@/lib/hosting/fields";
+import { DEFAULT_OPTIONS, NO_DETAILS, SECTIONS, sectionSummary, type Details, type HostingOptions, type SectionId } from "@/lib/hosting/fields";
 import { mealLine, type MealOption } from "@/lib/hosting/meals";
 import { sampleRooms, SAMPLE_ROOMS, visitSlot } from "@/lib/hosting/rooms";
 import type { RoomsLoader } from "./VenuePicker";
@@ -20,7 +20,7 @@ import { errorText } from "@/components/pra-wam/api";
 import type { PatchVisitInput } from "@/lib/hosting/schemas";
 import { HostingAdmin } from "./HostingAdmin";
 import type { HostingSync } from "./sync";
-import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestsSheet, InvitePageSheet, NewVisitSheet, TvSheet } from "./VisitSheets";
+import { AddGuestSheet, DetailSheet, EditEventSheet, ExtrasSheet, GaSheet, GuestsSheet, InvitePageSheet, NewVisitSheet, TvSheet, type NewExtras } from "./VisitSheets";
 import { asTheme, THEME_COOKIE, themeColors, themeLabels, THEMES, type Theme } from "@/lib/hr/theme";
 import { Avatar, HomeScreen, VisitCard, VisitGroups, type HomeCalendar } from "./HomeScreen";
 import { monthOf } from "@/lib/hosting/calendar";
@@ -144,19 +144,27 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     window.requestAnimationFrame(() => window.scrollTo(0, next === "beranda" ? scrollAt.current.beranda ?? 0 : 0));
   };
   const openVisit = (id: string) => { scrollAt.current[page] = window.scrollY; setOpenId(id); window.scrollTo(0, 0); };
-  const create = (draft: Draft) => {
+  /**
+   * A hosting request (12 Dec 2026): the visit is made from the first step, then what the later steps hold (companions,
+   * purpose, food, details) is saved on it in turn, so the visit is complete before the invitations are sent.
+   */
+  const create = (draft: Draft, extras: NewExtras, details: Details) => {
+    const hasDetails = Object.values(details).some(value => value);
     if (!sync) {
-      const visit = visitFromDraft(draft, me);
+      const visit = { ...visitFromDraft(draft, me), ...extras, ...(hasDetails ? { details: { ...NO_DETAILS, ...details } } : {}) };
       setVisits(list => [...list, visit]);
       setSheet({ kind: "baru", created: visit.id });
       return;
     }
     if (creating.current) return;
     creating.current = true;
-    sync.create(draft).then(
-      visit => { setVisits(list => [...list, visit]); setSheet({ kind: "baru", created: visit.id }); },
-      problem => say(errorText(problem), true),
-    ).finally(() => { creating.current = false; });
+    sync.create(draft)
+      .then(visit => sync.change(visit.id, { kind: "extras", ...extras }))
+      .then(visit => hasDetails ? sync.change(visit.id, { kind: "details", details }) : visit)
+      .then(
+        visit => { setVisits(list => [...list.filter(item => item.id !== visit.id), visit]); setSheet({ kind: "baru", created: visit.id }); },
+        problem => say(errorText(problem), true),
+      ).finally(() => { creating.current = false; });
   };
 
   let screen;
@@ -228,7 +236,7 @@ export function HostingApp({ me = PROTOTYPE_ME, today = PROTOTYPE_TODAY, initial
     <main id="wg-main" className={`${hr.main} ${css.mainFlat}`}>{screen}</main>
     <div id="wg-layer" />
 
-    {sheet?.kind === "baru" && <NewVisitSheet me={me} known={known} created={sheet.created ? visits.find(visit => visit.id === sheet.created) ?? null : null}
+    {sheet?.kind === "baru" && <NewVisitSheet me={me} known={known} created={sheet.created ? visits.find(visit => visit.id === sheet.created) ?? null : null} meals={options.meals} options={options} rooms={loadRooms}
       onCreate={create} onSent={markSent} onClose={() => setSheet(null)} onOpen={id => { setSheet(null); setPage("beranda"); setOpenId(id); window.scrollTo(0, 0); }} />}
     {sheet?.kind === "acara" && sheetVisit && <EditEventSheet visit={sheetVisit} onClose={() => setSheet(null)}
       onSave={event => {
@@ -302,15 +310,15 @@ function VisitDetail({ visit, me, today, onBack, onSent, onSheet, onAsk, onSay, 
         {mineVisit ? <RowButton icon={<Tv size={20} />} title="Ubah layar TV" onClick={() => onSheet("tv")} /> : <RowInfo icon={<Tv size={20} />} title="Layar TV" value="Dibuat otomatis" />}
       </Group>
 
-      <Group label="Tambahan (boleh dikosongkan)" icons>
+      <Group label="Pendamping, tujuan, dan konsumsi" icons>
         {visit.mode === "orang" && sheetRow("tambahan", { icon: <Building2 size={20} />, title: "Perusahaan tamu", value: visit.company || "Belum diisi" })}
         {sheetRow("tambahan", { icon: <Users size={20} />, title: "Pendamping tamu", value: visit.companions || "Belum diisi" })}
         {sheetRow("tambahan", { icon: <HandHeart size={20} />, title: "Tujuan kunjungan", value: visit.purpose || "Belum diisi" })}
-        {sheetRow("tambahan", { icon: <Sparkles size={20} />, title: "Kunjungan pertama", value: visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Tidak" : "Belum diisi" })}
-        {sheetRow("tambahan", { icon: <Utensils size={20} />, title: "Makanan", value: mealLine(visit, meals) || "Belum diisi" })}
+        {sheetRow("tambahan", { icon: <Sparkles size={20} />, title: "Pertama kali ke Werkudara", value: visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Pernah datang" : "Belum diisi" })}
+        {sheetRow("tambahan", { icon: <Utensils size={20} />, title: "Konsumsi", value: mealLine(visit, meals) || "Belum diisi" })}
       </Group>
 
-      <Group label="Detail untuk tim GA (boleh dikosongkan)" icons note={mineVisit ? "Untuk tamu penting: latar, selera, dan ruang. Yang kosong ditulis “-” di pesan untuk GA." : undefined}>
+      <Group label="Detail untuk tim GA" icons note={mineVisit ? "Untuk tamu penting: latar, selera, dan ruang. Yang kosong ditulis “-” di pesan untuk GA." : undefined}>
         {SECTIONS.map(section => {
           const parts = { icon: SECTION_ICON[section.id], title: section.title, sub: sectionSummary(visit.details, section) };
           return mineVisit ? <RowButton key={section.id} {...parts} onClick={() => onSheet("detail", section.id)} /> : <RowInfo key={section.id} {...parts} />;

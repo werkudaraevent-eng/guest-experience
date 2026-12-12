@@ -49,7 +49,8 @@ export type Visit = {
 };
 /** How the lobby TV draws the welcome: the Werkudara sign, the cover photo, or plain. Same three as Admin TV. */
 export type TvDesign = "werkudara" | "foto" | "polos";
-export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara", foto: "Foto kantor", polos: "Polos" };
+/** "Foto" (12 Dec 2026, was "Foto kantor"): any photo the maker uploads, not only the office. */
+export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara", foto: "Foto", polos: "Polos" };
 /**
  * `name` is the line big on the screen, `note` the one under it, `thanks` what the thank-you screen
  * says after the visit, `photo` the picture of the "Foto kantor" design (empty: none yet).
@@ -60,13 +61,12 @@ export const TV_DESIGN_WORD: Record<TvDesign, string> = { werkudara: "Werkudara"
  */
 export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string; photo: string; thanksOn: boolean; thanksMin: number; theme: TvTheme; layout: CardLayout; photos: TvPhoto[] };
 export const TV_THANKS = "Senang sekali menyambut Anda hari ini. Sampai jumpa kembali di Werkudara.";
-/** The small line on the thank-you card, set in capitals by the card. */
-export const TV_THANKS_SUBTITLE = CARD_SUBTITLE;
-/** How long the thank-you card can stay up after the visit, in minutes (the first is the default). */
-export const TV_THANKS_CHOICES = [60, 30, 120, 180] as const;
+/** How long the thank-you card can stay up after the visit, in minutes (the first is the default). At most an hour (12 Dec 2026, owner's feedback). */
+export const TV_THANKS_CHOICES = [60, 30, 15, 5] as const;
+export const TV_THANKS_MOST = 60;
 export const sayThanksMin = (minutes: number) => minutes % 60 === 0 ? `${minutes / 60} jam` : `${minutes} menit`;
-/** A length typed or stored by someone: a whole number of minutes between 15 and 8 hours, else the default. */
-export const thanksMinutes = (value: unknown): number => typeof value === "number" && Number.isInteger(value) && value >= 15 && value <= 480 ? value : 60;
+/** A length typed or stored by someone: a whole number of minutes from 5, at most an hour (a longer one stored before 12 Dec 2026 is cut to an hour), else the default. */
+export const thanksMinutes = (value: unknown): number => typeof value === "number" && Number.isInteger(value) && value >= 5 ? Math.min(value, TV_THANKS_MOST) : 60;
 /** `at` is local time as "2026-12-08T09:15". */
 export type LogEntry = { at: string; text: string };
 export type Minisite = "tidak" | "panduan" | "lengkap";
@@ -81,7 +81,7 @@ export const GUIDE_LINK = "https://journey.example/your-visit";
 export type FirstVisit = "ya" | "tidak" | "";
 export const MODE_NOUN: Record<GuestMode, string> = { orang: "Tamu", perusahaan: "Perusahaan" };
 
-/** "12" → 12; nothing sensible → undefined (the number of people is always optional). */
+/** "12" → 12; nothing sensible → undefined (required for a company guest since 12 Dec 2026, checked by draftMissing and the schema). */
 export function parsePeople(text: string | undefined): number | undefined {
   const n = Number.parseInt((text ?? "").trim(), 10);
   return Number.isFinite(n) && n > 0 && n <= 500 ? n : undefined;
@@ -189,13 +189,15 @@ export type Draft = { title: string; date: string; time: string; endTime: string
 /** What is still missing before a visit can be made: a name, a day, a time, and at least one guest with a name and a usable number. */
 export function draftMissing(draft: Draft): string[] {
   const missing: string[] = [];
-  if (!draft.title.trim()) missing.push("nama acara");
+  if (!draft.title.trim()) missing.push("nama kunjungan");
   if (!draft.date) missing.push("tanggal");
   if (!draft.time) missing.push("jam");
   const filled = draft.guests.filter(guest => guest.name.trim() || guest.phone.trim());
   const company = draft.mode === "perusahaan";
   if (filled.length === 0) missing.push(company ? "satu perusahaan" : "satu tamu");
   else if (filled.some(guest => !guest.name.trim() || !waNumber(guest.phone))) missing.push(company ? "nama perusahaan dan nomor WhatsApp kontak" : "nama dan nomor WhatsApp tamu");
+  // GA prepares food and seats by it (12 Dec 2026): a company's head count is required.
+  if (company && filled.some(guest => parsePeople(guest.people) === undefined)) missing.push("jumlah orang");
   return missing;
 }
 

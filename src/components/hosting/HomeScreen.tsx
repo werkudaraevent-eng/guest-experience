@@ -191,7 +191,7 @@ function NoVisits({ onNew }: { onNew(): void }) {
         <span><strong>{index + 1}. {title}</strong><small>{text}</small></span>
       </li>)}
     </ol>
-    <button type="button" className={css.noVisitsButton} onClick={onNew}><Plus size={20} aria-hidden />Buat kunjungan pertama</button>
+    <button type="button" className={css.noVisitsButton} onClick={onNew}><Plus size={20} aria-hidden />Request hosting</button>
   </section>;
 }
 
@@ -206,6 +206,8 @@ export function HomeScreen({ me, profile, today, mine, everyone, calendar, onCal
   const others = everyone.filter(visit => visit.owner !== me);
   return <div className={`${app.screen} ${css.homeScreen}`}>
     <HomeHead profile={profile} today={today} onAccount={onAccount} onHistory={onHistory} />
+    {/* What this screen is (12 Dec 2026, owner's feedback): the calendar of hosting visits, not yet a request. */}
+    <div className={css.homeSection}><h2>Kalender Hosting</h2><p>Kunjungan tamu ke kantor. Buat request lewat tombol di bawah.</p></div>
     {everyone.length > 0 ? <>
       <MonthCalendar me={me} today={today} visits={everyone} value={calendar} onChange={onCalendar} />
       {day
@@ -229,6 +231,6 @@ export function HomeScreen({ me, profile, today, mine, everyone, calendar, onCal
           </section>}
         </>}
     </> : <NoVisits onNew={onNew} />}
-    {everyone.length > 0 && <button type="button" className={css.fab} aria-label="Kunjungan baru" onClick={onNew}><Plus size={28} aria-hidden /></button>}
+    {everyone.length > 0 && <button type="button" className={css.fab} onClick={onNew}><Plus size={22} aria-hidden />Request hosting</button>}
   </div>;
 }

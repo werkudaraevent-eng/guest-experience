@@ -16,6 +16,11 @@ describe("a new visit", () => {
     expect(issues(createVisitSchema.safeParse({ ...visit, guests: many }))).toContain("Paling banyak 10 tamu dalam satu kunjungan.");
     expect(createVisitSchema.safeParse({ ...visit, date: "2026-13-40" }).success).toBe(false);
   });
+  it("needs how many people come from each company (12 Dec 2026)", () => {
+    const company = { ...visit, mode: "perusahaan", guests: [{ name: "PT A", phone: "0812 0000 0001" }] };
+    expect(issues(createVisitSchema.safeParse(company))).toContain("Isi jumlah orang tiap perusahaan.");
+    expect(createVisitSchema.safeParse({ ...company, guests: [{ ...company.guests[0], people: 6 }] }).success).toBe(true);
+  });
 });
 
 describe("a change to a visit", () => {
@@ -26,6 +31,12 @@ describe("a change to a visit", () => {
   it("keeps the lobby TV photo an address, never the picture itself", () => {
     expect(patchVisitSchema.safeParse({ kind: "tv", tv: { photo: "data:image/png;base64,AAAA" } }).success).toBe(false);
     expect(patchVisitSchema.safeParse({ kind: "tv", tv: { photo: "https://cdn.example/foto.webp", design: "foto" } }).success).toBe(true);
+  });
+  it("keeps the thank-you card on the TV from 5 minutes to an hour (12 Dec 2026)", () => {
+    expect(patchVisitSchema.safeParse({ kind: "tv", tv: { thanksMin: 60 } }).success).toBe(true);
+    expect(patchVisitSchema.safeParse({ kind: "tv", tv: { thanksMin: 5 } }).success).toBe(true);
+    expect(issues(patchVisitSchema.safeParse({ kind: "tv", tv: { thanksMin: 120 } }))).toContain("Lama paling lama 1 jam.");
+    expect(issues(patchVisitSchema.safeParse({ kind: "tv", tv: { thanksMin: 4 } }))).toContain("Lama paling sedikit 5 menit.");
   });
   it("drops a detail key it does not know", () => {
     const parsed = patchVisitSchema.parse({ kind: "details", details: { agenda: "Rencana", admin: "x" } });

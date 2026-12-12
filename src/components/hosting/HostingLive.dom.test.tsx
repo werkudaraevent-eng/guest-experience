@@ -9,7 +9,8 @@ import { HostingLive, createBody } from "./HostingLive";
 import type { HostingSync } from "./sync";
 
 /* Hosting, the real app: changes show at once and go to the server; a refusal puts them back. */
-beforeEach(() => { window.scrollTo = vi.fn(); });
+// jsdom has no scrolling: each step of the request scrolls to its top.
+beforeEach(() => { window.scrollTo = vi.fn(); Element.prototype.scrollIntoView = vi.fn(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const server = (patch: Partial<HostingSync> = {}): HostingSync => ({
@@ -86,9 +87,10 @@ it("welcomes a person with no visits with the three steps and one button that st
   expect(screen.getByText(/Isi acara dan tamu/)).toBeTruthy();
   expect(screen.getByText(/Kirim undangan/)).toBeTruthy();
   expect(screen.getByText(/Tamu disambut/)).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Kunjungan baru" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Buat kunjungan pertama" }));
-  expect(screen.getByRole("dialog", { name: /Kunjungan baru/ })).toBeTruthy();
+  // one button only: the empty state's, no floating one besides
+  expect(screen.getAllByRole("button", { name: "Request hosting" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Request hosting" }));
+  expect(screen.getByRole("dialog", { name: /Request hosting/ })).toBeTruthy();
 });
 
 it("takes the form's text as the numbers and fields the server wants", () => {

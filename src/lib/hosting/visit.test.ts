@@ -71,7 +71,7 @@ describe("progress", () => {
 describe("draft", () => {
   it("is ready with a name, a day, a time and one guest", () => expect(draftMissing(draft())).toEqual([]));
   it("lists what is missing", () => {
-    expect(draftMissing(draft({ title: " ", guests: [{ name: "", phone: "" }] }))).toEqual(["nama acara", "satu tamu"]);
+    expect(draftMissing(draft({ title: " ", guests: [{ name: "", phone: "" }] }))).toEqual(["nama kunjungan", "satu tamu"]);
     expect(draftMissing(draft({ guests: [{ name: "Andi", phone: "123" }] }))).toEqual(["nama dan nomor WhatsApp tamu"]);
   });
   it("makes a visit with the office as the place and the maker as PIC, dropping empty guest rows", () => {
@@ -84,7 +84,11 @@ describe("draft", () => {
 describe("by company", () => {
   it("asks for a company and a contact number, and keeps contact and people only for a company", () => {
     expect(draftMissing(draft({ mode: "perusahaan", guests: [{ name: "", phone: "" }] }))).toEqual(["satu perusahaan"]);
-    expect(draftMissing(draft({ mode: "perusahaan", guests: [{ name: "PT A", phone: "1" }] }))).toEqual(["nama perusahaan dan nomor WhatsApp kontak"]);
+    expect(draftMissing(draft({ mode: "perusahaan", guests: [{ name: "PT A", phone: "1", people: "8" }] }))).toEqual(["nama perusahaan dan nomor WhatsApp kontak"]);
+    // GA prepares food and seats by it (12 Dec 2026): a company's head count is required.
+    expect(draftMissing(draft({ mode: "perusahaan", guests: [{ name: "PT A", phone: "0812 0000 0001" }] }))).toEqual(["jumlah orang"]);
+    expect(draftMissing(draft({ mode: "perusahaan", guests: [{ name: "PT A", phone: "0812 0000 0001", people: "8" }] }))).toEqual([]);
+    expect(draftMissing(draft({ guests: [{ name: "Andi", phone: "0812 0000 0001" }] }))).toEqual([]);
     const company = visitFromDraft(draft({ mode: "perusahaan", guests: [{ name: "PT A", phone: "0812 0000 0001", contact: " Ibu Wulan ", people: "8" }] }), "Dita Contoh");
     expect(company.guests[0]).toMatchObject({ name: "PT A", contact: "Ibu Wulan", people: 8 });
     const person = visitFromDraft(draft({ guests: [{ name: "Andi", phone: "0812 0000 0001", contact: "x", people: "3" }] }), "Dita Contoh");
@@ -223,7 +227,10 @@ describe("the lobby TV's times", () => {
     const visit = sampleVisits()[0];
     expect(tvOf(visit)).toMatchObject({ thanksOn: true, thanksMin: 60 });
     expect(tvTimes({ ...visit, tv: { thanksMin: 30 } })["terima-kasih"].range).toBe("11.30 - 12.00");
-    expect(tvTimes({ ...visit, tv: { thanksMin: 180 } })["terima-kasih"].range).toBe("11.30 - 14.30");
+    expect(tvTimes({ ...visit, tv: { thanksMin: 5 } })["terima-kasih"].range).toBe("11.30 - 11.35");
+    // At most an hour (12 Dec 2026): a longer length stored before is cut to the hour.
+    expect(tvTimes({ ...visit, tv: { thanksMin: 180 } })["terima-kasih"].range).toBe("11.30 - 12.30");
+    expect(tvOf({ ...visit, tv: { thanksMin: 180 } }).thanksMin).toBe(60);
     expect(tvTimes({ ...visit, tv: { thanksOn: false } })["terima-kasih"].range).toBe("");
     // A length that makes no sense falls back to the hour.
     expect(tvOf({ ...visit, tv: { thanksMin: 0 } }).thanksMin).toBe(60);

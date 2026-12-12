@@ -88,11 +88,12 @@ export function VisitSheet({ visit, today, gaGroup, meals = DEFAULT_MEALS, onClo
         <Fact label="Penanggung jawab" value={visit.pic} />
         <Fact label="Dibuat oleh" value={visit.owner} />
         <Fact label="Perusahaan" value={dash(visit.company)} />
-        <Fact label="Keperluan" value={dash(visit.purpose)} />
-        <Fact label="Makanan" value={`${mealName(visit.meal, meals)}${visit.mealNote ? `, ${visit.mealNote}` : ""}`} />
-        <Fact label="Jawaban tamu soal makanan" value={foods.asked ? `${foods.answered.length} dari ${visit.guests.length} menjawab${foods.needs.length ? `, ${foods.needs.length} punya kebutuhan khusus` : ""}` : "Tamu belum ditanya (hanya undangan lengkap yang bertanya)"} />
+        <Fact label="Tujuan kunjungan" value={dash(visit.purpose)} />
+        <Fact label="Jumlah tamu" value={`${visit.guests.reduce((sum, guest) => sum + (visit.mode === "perusahaan" ? guest.people ?? 0 : 1), 0) || visit.guests.length} orang`} />
+        <Fact label="Konsumsi" value={`${mealName(visit.meal, meals)}${visit.mealNote ? `, ${visit.mealNote}` : ""}`} />
+        <Fact label="Jawaban tamu soal konsumsi" value={foods.asked ? `${foods.answered.length} dari ${visit.guests.length} menjawab${foods.needs.length ? `, ${foods.needs.length} punya kebutuhan khusus` : ""}` : "Tamu belum ditanya (hanya undangan lengkap yang bertanya)"} />
         <Fact label="Pendamping" value={dash(visit.companions)} />
-        <Fact label="Kunjungan pertama" value={visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Bukan" : ""} />
+        <Fact label="Pertama kali ke Werkudara" value={visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Pernah datang" : ""} />
       </tbody></table>
     </section>
 

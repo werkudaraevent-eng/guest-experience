@@ -18,20 +18,20 @@ export type Section = { id: SectionId; title: string; lead: string; fields: Fiel
 export const SECTIONS: Section[] = [
   { id: "latar", title: "Latar kunjungan", lead: "Siapa tamu ini bagi Werkudara dan apa yang dibahas.", fields: [
     { key: "relation", label: "Hubungan dengan Werkudara", gaLabel: "Hubungan dengan Werkudara (Partner/Rekanan)", hint: "Pilih atau tulis sendiri", kind: "text", choices: "relations" },
-    { key: "history", label: "Riwayat kerja sama", gaLabel: "Previous Interactions or Projects", hint: "Mis. Pernah menggarap acara tahun lalu", kind: "area" },
-    { key: "agenda", label: "Agenda yang dibahas", gaLabel: "Agenda/project yang sedang dibahas", hint: "Mis. Rencana acara akhir tahun", kind: "area" },
-    { key: "outcome", label: "Hasil yang diharapkan", gaLabel: "Outcome yang diharapkan", hint: "Mis. Sepakat jadwal survei lokasi", kind: "area" },
+    { key: "history", label: "Riwayat kerja sama", gaLabel: "Previous Interactions or Projects", hint: "Pernah menggarap acara tahun lalu", kind: "area" },
+    { key: "agenda", label: "Agenda yang dibahas", gaLabel: "Agenda/project yang sedang dibahas", hint: "Rencana acara akhir tahun", kind: "area" },
+    { key: "outcome", label: "Hasil yang diharapkan", gaLabel: "Outcome yang diharapkan", hint: "Sepakat jadwal survei lokasi", kind: "area" },
   ] },
   { id: "selera", title: "Selera dan kenyamanan tamu", lead: "Supaya tim GA bisa menyambut dengan pas. Isi yang diketahui saja.", fields: [
-    { key: "preferences", label: "Makanan dan minuman yang disukai", gaLabel: "Known Preferences (Food/Drink/Dietary)", hint: "Mis. Kopi hitam, tidak makan pedas", kind: "area" },
-    { key: "personal", label: "Pantangan atau catatan pribadi", gaLabel: "Personal/Dietary Reference", hint: "Mis. Vegetarian, alergi kacang", kind: "area" },
-    { key: "interests", label: "Minat dan bahan obrolan", gaLabel: "Interests and Conversation Topics", hint: "Mis. Suka bersepeda dan fotografi", kind: "area" },
-    { key: "relationHistory", label: "Riwayat hubungan", gaLabel: "Relationship History", hint: "Mis. Sudah kenal dekat dengan tim sejak 2023", kind: "area" },
-    { key: "comfort", label: "Kebutuhan kenyamanan", gaLabel: "Hospitality and Comfort Needs", hint: "Mis. Butuh kursi tanpa tangga, ruang ber-AC", kind: "area" },
+    { key: "preferences", label: "Makanan dan minuman yang disukai", gaLabel: "Known Preferences (Food/Drink/Dietary)", hint: "Kopi hitam, tidak makan pedas", kind: "area" },
+    { key: "personal", label: "Pantangan atau catatan pribadi", gaLabel: "Personal/Dietary Reference", hint: "Vegetarian, alergi kacang", kind: "area" },
+    { key: "interests", label: "Minat dan bahan obrolan", gaLabel: "Interests and Conversation Topics", hint: "Suka bersepeda dan fotografi", kind: "area" },
+    { key: "relationHistory", label: "Riwayat hubungan", gaLabel: "Relationship History", hint: "Sudah kenal dekat dengan tim sejak 2023", kind: "area" },
+    { key: "comfort", label: "Kebutuhan kenyamanan", gaLabel: "Hospitality and Comfort Needs", hint: "Butuh kursi tanpa tangga, ruang ber-AC", kind: "area" },
   ] },
   { id: "ruang", title: "Ruang dan perlengkapan", lead: "Ruang yang diminta dan apa yang perlu disiapkan di dalamnya.", fields: [
     { key: "venue", label: "Ruang yang diminta", gaLabel: "Venue Request", hint: "Pilih atau tulis sendiri", kind: "text", choices: "venues" },
-    { key: "logistics", label: "Kebutuhan perlengkapan", gaLabel: "Logistical Needs", hint: "Mis. Setup muat 11 orang dengan TV", kind: "area" },
+    { key: "logistics", label: "Kebutuhan perlengkapan", gaLabel: "Logistical Needs", hint: "Setup muat 11 orang dengan TV", kind: "area" },
   ] },
 ];
 export const ALL_FIELDS: FieldDef[] = SECTIONS.flatMap(section => section.fields);

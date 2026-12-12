@@ -33,13 +33,13 @@ export const guestSchema = z.object({
 });
 
 export const createVisitSchema = z.object({
-  title: text(150, "Nama acara").min(1, "Isi nama acara."),
+  title: text(150, "Nama kunjungan").min(1, "Isi nama kunjungan."),
   date: day, time: clock, endTime: optionalClock,
   place: text(200, "Tempat").optional(), pic: text(150, "Penanggung jawab").optional(),
   mode, minisite,
   guests: z.array(guestSchema, "Isi tamu.").min(1, "Isi paling sedikit satu tamu.").max(10, "Paling banyak 10 tamu dalam satu kunjungan."),
   carry: z.object({ company: text(150, "Perusahaan").default(""), firstVisit: firstVisit.default(""), details: detailsSchema.default({}) }).optional(),
-});
+}).refine(visit => visit.mode !== "perusahaan" || visit.guests.every(guest => guest.people !== undefined), { message: "Isi jumlah orang tiap perusahaan.", path: ["guests"] });
 export type CreateVisitInput = z.infer<typeof createVisitSchema>;
 
 /** The foto of the lobby TV is only an app address, never the picture itself (a data URL would sit in the table). */
@@ -49,7 +49,7 @@ export const patchVisitSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("event"), title: text(150, "Nama acara").min(1, "Isi nama acara."), date: day, time: clock, endTime: optionalClock, place: text(200, "Tempat").min(1, "Isi tempat."), pic: text(150, "Penanggung jawab").min(1, "Isi penanggung jawab.") }),
   z.object({ kind: z.literal("extras"), purpose: text(500, "Tujuan").default(""), meal: meal.default("tidak"), mealNote: text(300, "Catatan makanan").default(""), companions: text(300, "Pendamping").default(""), company: text(150, "Perusahaan").default(""), firstVisit: firstVisit.default("") }),
   z.object({ kind: z.literal("details"), details: detailsSchema }),
-  z.object({ kind: z.literal("tv"), tv: z.object({ design: z.enum(["werkudara", "foto", "polos"], "Pilih desain.").optional(), name: text(150, "Nama").optional(), note: text(150, "Baris di bawah nama").optional(), thanks: text(300, "Ucapan").optional(), photo: photoAddress.optional(), thanksOn: z.boolean("Pilih aktif atau tidak.").optional(), theme: z.enum(["klasik", "casual", "corporate"], "Pilih tema.").optional(), layout: z.enum(["tunggal", "tengah", "kolase2", "kolase3", "kolase4"], "Pilih tata letak.").optional(), photos: z.array(z.object({ src: photoAddress, x: z.number().min(0).max(100), y: z.number().min(0).max(100) })).max(4, "Paling banyak empat foto.").optional(), thanksMin: z.number("Lama harus berupa angka.").int("Lama harus bilangan bulat.").min(15, "Lama paling sedikit 15 menit.").max(480, "Lama paling lama 8 jam.").optional() }) }),
+  z.object({ kind: z.literal("tv"), tv: z.object({ design: z.enum(["werkudara", "foto", "polos"], "Pilih desain.").optional(), name: text(150, "Nama").optional(), note: text(150, "Baris di bawah nama").optional(), thanks: text(300, "Ucapan").optional(), photo: photoAddress.optional(), thanksOn: z.boolean("Pilih aktif atau tidak.").optional(), theme: z.enum(["klasik", "casual", "corporate"], "Pilih tema.").optional(), layout: z.enum(["tunggal", "tengah", "kolase2", "kolase3", "kolase4"], "Pilih tata letak.").optional(), photos: z.array(z.object({ src: photoAddress, x: z.number().min(0).max(100), y: z.number().min(0).max(100) })).max(4, "Paling banyak empat foto.").optional(), thanksMin: z.number("Lama harus berupa angka.").int("Lama harus bilangan bulat.").min(5, "Lama paling sedikit 5 menit.").max(60, "Lama paling lama 1 jam.").optional() }) }),
   z.object({ kind: z.literal("minisite"), minisite }),
   z.object({ kind: z.literal("ga") }),
   z.object({ kind: z.literal("cancel") }),

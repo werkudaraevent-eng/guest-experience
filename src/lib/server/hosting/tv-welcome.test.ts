@@ -28,8 +28,10 @@ describe("a visit on the lobby TV", () => {
     const short = { ...base(), tv: { thanksMin: 30 } };
     expect(hostingWelcomes([short], at("12:30"))).toHaveLength(1);
     expect(hostingWelcomes([short], at("12:31"))).toEqual([]);
+    // At most an hour (12 Dec 2026): a longer length stored before stops after the hour.
     const long = { ...base(), tv: { thanksMin: 180 } };
-    expect(hostingWelcomes([long], at("15:00"))).toHaveLength(1);
+    expect(hostingWelcomes([long], at("13:00"))).toHaveLength(1);
+    expect(hostingWelcomes([long], at("13:01"))).toEqual([]);
     const off = { ...base(), tv: { thanksOn: false } };
     expect(hostingWelcomes([off], at("12:00"))).toHaveLength(1);
     expect(hostingWelcomes([off], at("12:01"))).toEqual([]);
