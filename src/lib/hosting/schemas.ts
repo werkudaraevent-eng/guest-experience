@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GUEST_CODE } from "./code";
 import { NO_DETAILS, type DetailKey } from "./fields";
 import { waNumber } from "./visit";
-import { MEAL_KEY, MEAL_LIMITS, NO_MEAL, settleMeals } from "./meals";
+import { MEAL_KEY, MEAL_LIMITS, MEAL_SET, NO_MEAL, joinMeals, settleMeals } from "./meals";
 
 /*
  * What the Hosting APIs take (8 Dec 2026). The messages are for the person at the phone, in
@@ -18,7 +18,7 @@ const mode = z.enum(["orang", "perusahaan"], "Pilih cara mengisi tamu.");
 const minisite = z.enum(["tidak", "panduan", "lengkap"], "Pilih halaman undangan.");
 const firstVisit = z.enum(["", "ya", "tidak"], "Pilih ya atau tidak.");
 /** A meal option's key (meals.ts); whether it is still offered is checked against the options on the server (10 Dec 2026). */
-const meal = z.string("Pilih makanan.").trim().regex(MEAL_KEY, "Pilih makanan dari daftar.");
+const meal = z.string("Pilih makanan.").trim().regex(MEAL_SET, "Pilih makanan dari daftar.").transform(value => joinMeals(value.split(",")));
 
 const detailKeys = Object.keys(NO_DETAILS) as DetailKey[];
 /** Only the known keys, each a short text; an unknown key is dropped, never saved. */

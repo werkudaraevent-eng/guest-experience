@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MEALS, LEGACY_MEALS, MEAL_KEY, mealChoices, mealKey, mealLine, mealName, moveItem, NO_MEAL, settleMeals } from "./meals";
+import { DEFAULT_MEALS, LEGACY_MEALS, MEAL_KEY, mealChoices, mealKey, mealKeys, mealLine, mealName, moveItem, NO_MEAL, settleMeals, toggleMeal } from "./meals";
 
 /* Hosting's meal options (10 Dec 2026): kept by HR/GA, a visit keeps the key. */
 describe("the built-in meals", () => {
@@ -74,5 +74,22 @@ describe("moving an option", () => {
     expect(moveItem(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
     expect(moveItem(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
     expect(moveItem(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("several meals (12 Dec 2026)", () => {
+  it("keeps the picked keys joined, and 'tidak' when none is picked", () => {
+    expect(toggleMeal("tidak", "pagi")).toBe("pagi");
+    expect(toggleMeal("pagi", "siang")).toBe("pagi,siang");
+    expect(toggleMeal("pagi,siang", "pagi")).toBe("siang");
+    expect(toggleMeal("siang", "siang")).toBe("tidak");
+    expect(mealKeys("tidak,pagi,pagi")).toEqual(["pagi"]);
+  });
+  it("names every picked meal, then the note", () => {
+    expect(mealLine({ meal: "pagi,siang", mealNote: "tidak pedas" })).toBe("Breakfast, Makan siang, tidak pedas");
+    expect(mealLine({ meal: "tidak", mealNote: "" })).toBe("");
+  });
+  it("offers a picked meal that left the list", () => {
+    expect(mealChoices("pagi,lama", DEFAULT_MEALS).map(meal => meal.key)).toContain("lama");
   });
 });

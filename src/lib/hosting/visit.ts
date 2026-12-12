@@ -9,7 +9,7 @@ import type { Dietary } from "@/lib/types";
 import { dietaryAdminLabels } from "@/lib/rsvp-labels";
 import { hostingGuestPath } from "@/lib/routes";
 import { NO_DETAILS, type Details } from "./fields";
-import { NO_MEAL } from "./meals";
+import { mealKeys } from "./meals";
 import { CARD_SUBTITLE, cardLayout, cardTheme, MOST_PHOTOS, type CardLayout, type TvPhoto, type TvTheme } from "./card";
 
 export const MAX_GUESTS = 10;
@@ -370,7 +370,7 @@ export function gaMissing(visit: Visit): string[] {
   if (!visit.companions.trim()) missing.push("pendamping");
   if (!visit.purpose.trim()) missing.push("tujuan");
   if (!visit.firstVisit) missing.push("kunjungan pertama");
-  if (visit.meal === NO_MEAL && !visit.mealNote.trim()) missing.push("makanan");
+  if (!mealKeys(visit.meal).length && !visit.mealNote.trim()) missing.push("makanan");
   return missing;
 }
 /** The short heads-up when the guest is close ("tamunya 10 menit lagi sampai ya"). */

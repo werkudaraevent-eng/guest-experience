@@ -11,6 +11,17 @@ export type MealOption = { key: string; name: string; description: string };
 export const NO_MEAL = "tidak";
 /** A key as the database checks it (migration 202612100003). */
 export const MEAL_KEY = /^[a-z0-9-]{1,32}$/;
+/** A visit's meals (12 Dec 2026): one key or several joined by commas ("pagi,siang"); "tidak" when none. */
+export const MEAL_SET = /^[a-z0-9-]{1,32}(,[a-z0-9-]{1,32}){0,11}$/;
+/** The keys a visit picked, without "no meal". */
+export const mealKeys = (meal: string): string[] => [...new Set(meal.split(",").map(key => key.trim()).filter(key => key && key !== NO_MEAL))];
+/** The picked keys as kept: joined, or "tidak" when none is picked. */
+export const joinMeals = (keys: readonly string[]): string => mealKeys(keys.join(",")).join(",") || NO_MEAL;
+/** One key ticked or unticked in a visit's meals. */
+export const toggleMeal = (meal: string, key: string): string => {
+  const keys = mealKeys(meal);
+  return joinMeals(keys.includes(key) ? keys.filter(other => other !== key) : [...keys, key]);
+};
 export const MEAL_LIMITS = { count: 12, name: 40, description: 140 } as const;
 
 /** What a new install starts with, in the order of the day. */
@@ -34,7 +45,7 @@ export function mealName(key: string, meals: readonly MealOption[] = DEFAULT_MEA
 }
 /** The food of a visit in one line for GA: the option (none for "no meal") and the note. */
 export const mealLine = (visit: { meal: string; mealNote: string }, meals: readonly MealOption[] = DEFAULT_MEALS): string =>
-  [visit.meal === NO_MEAL ? "" : mealName(visit.meal, meals), visit.mealNote.trim()].filter(Boolean).join(", ");
+  [...mealKeys(visit.meal).map(key => mealName(key, meals)), visit.mealNote.trim()].filter(Boolean).join(", ");
 
 /** "Early Dinner!" → "early-dinner": a new option's key from its name, unique in `taken`, at most 32 characters. */
 export function mealKey(name: string, taken: readonly string[]): string {
@@ -64,8 +75,8 @@ export function settleMeals(list: readonly { key?: string; name: string; descrip
 
 /** The options a visit's picker shows: the list, and the visit's own option at the end when it was removed since. */
 export function mealChoices(current: string, meals: readonly MealOption[]): MealOption[] {
-  if (!current || meals.some(meal => meal.key === current)) return [...meals];
-  return [...meals, { key: current, name: mealName(current, meals), description: "Sudah tidak ada di daftar pilihan." }];
+  const gone = mealKeys(current).filter(key => !meals.some(meal => meal.key === key));
+  return [...meals, ...gone.map(key => ({ key, name: mealName(key, meals), description: "Sudah tidak ada di daftar pilihan." }))];
 }
 
 /** `list` with the item at `index` moved one place up (-1) or down (+1); unchanged at an end. */

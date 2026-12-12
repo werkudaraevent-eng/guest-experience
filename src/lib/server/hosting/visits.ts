@@ -1,7 +1,7 @@
 import "server-only";
 import { makeGuestCode } from "@/lib/hosting/code";
 import { DEFAULT_OPTIONS, type HostingOptions } from "@/lib/hosting/fields";
-import { DEFAULT_MEALS, LEGACY_MEALS, settleMeals, type MealOption } from "@/lib/hosting/meals";
+import { DEFAULT_MEALS, LEGACY_MEALS, mealKeys, settleMeals, type MealOption } from "@/lib/hosting/meals";
 import type { CreateVisitInput, PatchVisitInput, SettingsInput } from "@/lib/hosting/schemas";
 import { MAX_GUESTS, waNumber, type Visit } from "@/lib/hosting/visit";
 import { ServiceError } from "../config";
@@ -141,7 +141,9 @@ export async function patchVisit(viewer: Viewer, id: string, patch: PatchVisitIn
       await log(id, viewer.id, "Acara diubah"); break;
     case "extras":
       // A meal no longer offered is refused, unless the visit already had it (an option removed since keeps its old visits).
-      if (patch.meal !== row.meal && !(await getOptions()).meals.some(meal => meal.key === patch.meal)) {
+      const had = mealKeys(row.meal ?? "");
+      const added = mealKeys(patch.meal).filter(key => !had.includes(key));
+      if (added.length && (await getOptions().then(options => added.some(key => !options.meals.some(meal => meal.key === key))))) {
         throw new ServiceError(422, "Pilihan makanan itu sudah tidak ada. Muat ulang halaman, lalu pilih lagi.", { meal: ["Pilihan makanan sudah tidak ada."] });
       }
       await setColumns(id, { purpose: patch.purpose, meal: patch.meal, meal_note: patch.mealNote, companions: patch.companions, company: patch.company, first_visit: patch.firstVisit });

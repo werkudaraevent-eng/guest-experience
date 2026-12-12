@@ -11,7 +11,7 @@ import { BEO_HINT, BEO_WORD, beoFileName, beoText } from "@/lib/hosting/beo";
 import { guestKey } from "@/lib/hosting/directory";
 import { copyText, saveBlob, saveTextFile } from "@/lib/hosting/download";
 import { SECTIONS } from "@/lib/hosting/fields";
-import { DEFAULT_MEALS, mealName, type MealOption } from "@/lib/hosting/meals";
+import { DEFAULT_MEALS, mealLine, type MealOption } from "@/lib/hosting/meals";
 import { GUEST_WORD, rsvpLine, foodAnswers, foodLine, MINISITE_WORD, MODE_NOUN, TV_DESIGN_WORD, gaMessage, gaTarget, isGaGroup, sayDay, sayStamp, sayTimes, tvOf, tvTimes, type GuestState, type Visit } from "@/lib/hosting/visit";
 import { TvPair } from "@/components/hosting/TvSlides";
 import { hostingAdminApi } from "@/lib/routes";
@@ -90,7 +90,7 @@ export function VisitSheet({ visit, today, gaGroup, meals = DEFAULT_MEALS, onClo
         <Fact label="Perusahaan" value={dash(visit.company)} />
         <Fact label="Tujuan kunjungan" value={dash(visit.purpose)} />
         <Fact label="Jumlah tamu" value={`${visit.guests.reduce((sum, guest) => sum + (visit.mode === "perusahaan" ? guest.people ?? 0 : 1), 0) || visit.guests.length} orang`} />
-        <Fact label="Konsumsi" value={`${mealName(visit.meal, meals)}${visit.mealNote ? `, ${visit.mealNote}` : ""}`} />
+        <Fact label="Konsumsi" value={mealLine(visit, meals) || "Tanpa makanan"} />
         <Fact label="Jawaban tamu soal konsumsi" value={foods.asked ? `${foods.answered.length} dari ${visit.guests.length} menjawab${foods.needs.length ? `, ${foods.needs.length} punya kebutuhan khusus` : ""}` : "Tamu belum ditanya (hanya undangan lengkap yang bertanya)"} />
         <Fact label="Pendamping" value={dash(visit.companions)} />
         <Fact label="Pertama kali ke Werkudara" value={visit.firstVisit === "ya" ? "Ya" : visit.firstVisit === "tidak" ? "Pernah datang" : ""} />

@@ -12,7 +12,7 @@ import { NO_DETAILS, type DetailKey, type Details, type HostingOptions, type Sec
 import { carriedWords, guestKey, knownHistory, knownLine, mergeCarry, suggestGuests, type KnownGuest } from "@/lib/hosting/directory";
 import { copyText } from "@/lib/hosting/download";
 import { CardPhotos } from "./CardPhotos";
-import { mealChoices, type MealOption } from "@/lib/hosting/meals";
+import { mealChoices, mealKeys, mealLine, NO_MEAL, toggleMeal, type MealOption } from "@/lib/hosting/meals";
 import { PlaceChips, VenuePicker, type RoomsLoader } from "./VenuePicker";
 import { otherPlaces, roomLine, tickedRooms, venueStatus, type RoomsAnswer } from "@/lib/hosting/rooms";
 import { fitPhoto } from "@/lib/hosting/photo-fit";
@@ -189,6 +189,8 @@ const OPTIONAL_STEPS = new Set([3, 4]);
 /** The special needs a guest may have, ticked in step 4 (kept as one line in the visit's comfort detail). */
 const NEEDS = ["Kopi", "Vegetarian", "Layanan khusus"] as const;
 const OTHER_ROOM = "__lainnya";
+/** The meals to tick (several may be): every option but "no meal", which is simply none ticked. */
+const mealOptions = (current: string, meals: readonly MealOption[]) => mealChoices(current, meals).filter(meal => meal.key !== NO_MEAL).map(meal => ({ value: meal.key, label: meal.name }));
 /** One line per mini site on its tile; the full hint stays under the tiles. */
 const MINISITE_SHORT: Record<Minisite, string> = { panduan: "Cara menuju dan suasana kantor", lengkap: "Acara, konfirmasi hadir, dan panduan", tidak: "Hanya pesan WhatsApp, tanpa link" };
 
@@ -332,7 +334,7 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     { at: 1, icon: <UserRound size={20} aria-hidden />, title: "Data tamu", value: [event.title.trim(), guests.filter(guest => guest.name.trim()).map(guest => guest.name.trim()).join(", "), people ? `${people} tamu` : "", event.date && `${sayDay(event.date)}, ${sayTimes(event.time, event.endTime)}`].filter(Boolean).join(" · ") },
     { at: 2, icon: <Users size={20} aria-hidden />, title: "Pendamping dan tujuan", value: [extras.companions.trim() && `Pendamping: ${extras.companions.trim()}`, extras.purpose.trim() && `Tujuan: ${extras.purpose.trim()}`].filter(Boolean).join(" · ") },
     { at: 3, icon: <NotebookPen size={20} aria-hidden />, title: "Detail dan preferensi", value: [details.relation && `Latar: ${details.relation}`, details.preferences, details.comfort].filter(Boolean).join(" · ") || "Tidak diisi" },
-    { at: 2, icon: <Utensils size={20} aria-hidden />, title: "Konsumsi", value: [meals.find(meal => meal.key === extras.meal)?.name, extras.mealNote.trim()].filter(Boolean).join(" · ") },
+    { at: 2, icon: <Utensils size={20} aria-hidden />, title: "Konsumsi", value: mealLine(extras, meals) || "Tanpa makanan" },
     { at: 5, icon: <DoorOpen size={20} aria-hidden />, title: "Saran ruangan", value: details.venue || "Tidak diisi" },
   ];
   const foot = step === STEPS.length
@@ -358,7 +360,7 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
         <input type="text" value={extras.companions} maxLength={160} required placeholder="Nama pendamping" onChange={change => setExtra({ companions: change.target.value })} /></label>
       <label className={fields.field}><span>Tujuan kunjungan<Req /></span>
         <input type="text" value={extras.purpose} maxLength={400} required placeholder="Diskusi kerja sama" onChange={change => setExtra({ purpose: change.target.value })} /></label>
-      <Tiles label="Kebutuhan konsumsi" name="konsumsi" options={mealChoices(extras.meal, meals).map(meal => ({ value: meal.key, label: meal.name }))} picked={[extras.meal]} onPick={meal => setExtra({ meal })} />
+      <Tiles label="Kebutuhan konsumsi" name="konsumsi" multiple options={mealOptions(extras.meal, meals)} picked={mealKeys(extras.meal)} onPick={key => setExtra({ meal: toggleMeal(extras.meal, key) })} />
       <label className={fields.field}><span>Catatan konsumsi</span>
         <input type="text" value={extras.mealNote} maxLength={160} placeholder="Tidak pedas, 1 vegetarian" onChange={change => setExtra({ mealNote: change.target.value })} /></label>
     </>}
@@ -456,8 +458,8 @@ function FirstVisitField({ value, onChange }: { value: FirstVisit; onChange(next
 }
 function MealFields({ value, onChange, current, meals }: { value: Pick<Extras, "meal" | "mealNote">; onChange(patch: Partial<Extras>): void; current: string; meals: readonly MealOption[] }) {
   return <>
-    <Tiles label="Konsumsi" name="makanan" picked={[value.meal]} onPick={meal => onChange({ meal })}
-      options={mealChoices(current, meals).map(meal => ({ value: meal.key, label: meal.name, sub: meal.description || undefined }))} />
+    <Tiles label="Konsumsi" name="makanan" multiple picked={mealKeys(value.meal)} onPick={key => onChange({ meal: toggleMeal(value.meal, key) })}
+      options={mealOptions(current, meals)} />
     <label className={fields.field}><span>Catatan konsumsi</span>
       <input type="text" value={value.mealNote} maxLength={160} placeholder="Tidak pedas, 1 vegetarian" onChange={event => onChange({ mealNote: event.target.value })} /></label>
   </>;

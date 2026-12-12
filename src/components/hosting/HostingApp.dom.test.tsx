@@ -274,9 +274,10 @@ it("keeps the optional parts optional: extras can be filled in later and show on
   fireEvent.click(screen.getByText("Tujuan kunjungan"));
   const sheet = screen.getByRole("dialog", { name: "Tambahan" });
   fireEvent.change(within(sheet).getByLabelText(label("Tujuan kunjungan")), { target: { value: "Studi banding layanan tamu" } });
-  // each meal option with the line that says what it is (10 Dec 2026)
-  expect(within(sheet).getByRole("radio", { name: /^Breakfast/ }).closest("label")?.textContent).toContain("Sarapan sebelum acara dimulai.");
-  fireEvent.click(within(sheet).getByRole("radio", { name: /^Makan siang/ }));
+  // several meals can be ticked (12 Dec 2026); none ticked is "no meal"
+  expect(within(sheet).queryByRole("checkbox", { name: /^Tanpa makanan/ })).toBeNull();
+  fireEvent.click(within(sheet).getByRole("checkbox", { name: /^Breakfast/ }));
+  fireEvent.click(within(sheet).getByRole("checkbox", { name: /^Makan siang/ }));
   fireEvent.change(within(sheet).getByLabelText(label("Pendamping tamu")), { target: { value: "2 orang panitia" } });
   expect(within(sheet).getByLabelText("Catatan konsumsi")).toBeTruthy();
   fireEvent.click(within(within(sheet).getByRole("group", { name: "Pertama kali ke kantor Werkudara?" })).getByRole("radio", { name: "Ya" }));
@@ -284,7 +285,7 @@ it("keeps the optional parts optional: extras can be filled in later and show on
   expect(screen.getByText("Studi banding layanan tamu")).toBeTruthy();
   expect(screen.getByText("2 orang panitia")).toBeTruthy();
   expect(screen.getByText("Ya")).toBeTruthy();
-  expect(screen.getByText("Makan siang")).toBeTruthy();
+  expect(screen.getByText("Breakfast, Makan siang")).toBeTruthy();
 });
 
 it("fills the longer detail by section: pick a relation, write the agenda, and it counts as filled", () => {
@@ -680,7 +681,7 @@ it("lets GA/HR tick the rooms of the plan and keep the meal options with a name,
   openVisit("Kunjungan PT Maju Bersama");
   fireEvent.click(screen.getByText("Tujuan kunjungan"));
   const extras = within(screen.getByRole("dialog", { name: "Tambahan" }));
-  expect(within(extras.getByRole("group", { name: "Konsumsi" })).getAllByRole("radio").map(radio => radio.closest("label")?.querySelector("strong")?.textContent))
-    .toEqual(["Tanpa makanan", "Coffee break", "Makan siang", "Snack sore", "Early dinner"]);
-  expect(extras.queryByRole("radio", { name: /^Breakfast/ })).toBeNull();
+  expect(within(extras.getByRole("group", { name: "Konsumsi" })).getAllByRole("checkbox").map(box => box.closest("label")?.querySelector("strong")?.textContent))
+    .toEqual(["Coffee break", "Makan siang", "Snack sore", "Early dinner"]);
+  expect(extras.queryByRole("checkbox", { name: /^Breakfast/ })).toBeNull();
 });
