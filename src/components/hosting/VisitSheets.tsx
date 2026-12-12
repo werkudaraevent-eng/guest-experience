@@ -114,7 +114,7 @@ function GuestFields({ mode, value, onChange, hintId, suggestions = [], onSugges
         onSuggest?.(known);
       }}><strong>{known.name}</strong><span>{[knownLine(known), knownHistory(known)].filter(Boolean).join(" · ")}</span><em>Pakai data ini</em></button></li>)}
     </ul>}
-    <PeopleCounter label={company ? "Jumlah orang" : "Jumlah tamu"} value={value.people} onChange={people => onChange({ ...value, people })} />
+    {company && <PeopleCounter label="Jumlah orang" value={value.people} onChange={people => onChange({ ...value, people })} />}
     {company
       ? <label className={fields.field}><span>Nama kontak</span>
         <input type="text" value={value.contact ?? ""} maxLength={80} placeholder="Ibu Rina" onChange={event => onChange({ ...value, contact: event.target.value })} /></label>
@@ -276,7 +276,8 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
   const [sending, setSending] = useState(false);
   const taken = new Set(guests.filter(guest => guest.phone.trim()).map(guest => guestKey(mode, guest.phone, guest.name)));
   const carry = mergeCarry(picked.filter(known => taken.has(known.key)).map(known => known.carry));
-  const draft: Draft = { ...event, mode, minisite, guests, carry };
+  // A person is one guest; only a company says how many come (12 Dec 2026).
+  const draft: Draft = { ...event, mode, minisite, guests: mode === "perusahaan" ? guests : guests.map(guest => ({ ...guest, people: undefined })), carry };
   const missing = draftMissing(draft);
   const setGuest = (index: number, next: DraftGuest) => setGuests(list => list.map((guest, at) => at === index ? next : guest));
   const setExtra = (patch: Partial<NewExtras>) => setExtras(current => ({ ...current, ...patch }));
@@ -326,7 +327,7 @@ export function NewVisitSheet({ me, known, created, meals, options, rooms, onCre
     const firstGap = missing.length ? 1 : (extras.companions.trim() && extras.purpose.trim()) ? 0 : 2;
     go(firstGap && firstGap < to ? firstGap : to);
   };
-  const people = guests.reduce((sum, guest) => sum + (guest.name.trim() ? parsePeople(guest.people) ?? 1 : 0), 0);
+  const people = draft.guests.reduce((sum, guest) => sum + (guest.name.trim() ? parsePeople(guest.people) ?? 1 : 0), 0);
   const summary: { at: number; icon: ReactNode; title: string; value: string }[] = [
     { at: 1, icon: <UserRound size={20} aria-hidden />, title: "Data tamu", value: [event.title.trim(), guests.filter(guest => guest.name.trim()).map(guest => guest.name.trim()).join(", "), people ? `${people} tamu` : "", event.date && `${sayDay(event.date)}, ${sayTimes(event.time, event.endTime)}`].filter(Boolean).join(" · ") },
     { at: 2, icon: <Users size={20} aria-hidden />, title: "Pendamping dan tujuan", value: [extras.companions.trim() && `Pendamping: ${extras.companions.trim()}`, extras.purpose.trim() && `Tujuan: ${extras.purpose.trim()}`].filter(Boolean).join(" · ") },
@@ -407,8 +408,8 @@ export function EditEventSheet({ visit, onSave, onClose }: { visit: Visit; onSav
 
 export function AddGuestSheet({ mode, known, taken, onSave, onClose }: { mode: GuestMode; known: KnownGuest[]; taken: ReadonlySet<string>; onSave(guest: DraftGuest): void; onClose(): void }) {
   const [guest, setGuest] = useState<DraftGuest>({ name: "", phone: "", people: "1" });
-  const ready = guest.name.trim() !== "" && waNumber(guest.phone) !== null && parsePeople(guest.people) !== undefined && (mode !== "orang" || !!guest.position?.trim());
-  return <Sheet title={`Tambah ${MODE_NOUN[mode].toLowerCase()}`} lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={!ready} onClick={() => onSave(guest)}>Tambah</Bar>}>
+  const ready = guest.name.trim() !== "" && waNumber(guest.phone) !== null && (mode === "perusahaan" ? parsePeople(guest.people) !== undefined : !!guest.position?.trim());
+  return <Sheet title={`Tambah ${MODE_NOUN[mode].toLowerCase()}`} lead={{ kind: "cancel", onClick: onClose }} action={<Bar disabled={!ready} onClick={() => onSave(mode === "perusahaan" ? guest : { ...guest, people: undefined })}>Tambah</Bar>}>
     <GuestFields mode={mode} value={guest} hintId="nomor-baru" onChange={setGuest} suggestions={suggestGuests(known, guest.name, mode, taken)} />
   </Sheet>;
 }

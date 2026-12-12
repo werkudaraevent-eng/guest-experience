@@ -161,12 +161,8 @@ it("makes a visit from the event and one guest only, with the office and the mak
   fireEvent.change(screen.getByLabelText(label("Nama kunjungan")), { target: { value: "Kunjungan CV Contoh" } });
   fireEvent.change(screen.getByLabelText(label("Tanggal")), { target: { value: "2026-12-18" } });
   fireEvent.change(screen.getByLabelText(label("Nama tamu")), { target: { value: "Ibu Tari" } });
-  // One guest with how many come (a counter, 1 by default); she comes with two others.
-  const party = request().getByLabelText(label("Jumlah tamu")) as HTMLInputElement;
-  expect(party.value).toBe("1");
-  open("Tambah jumlah tamu");
-  open("Tambah jumlah tamu");
-  expect(party.value).toBe("3");
+  // A person is one guest: no count to fill in (12 Dec 2026).
+  expect(request().queryByLabelText(label("Jumlah tamu"))).toBeNull();
   fireEvent.change(phoneField(), { target: { value: "123" } });
   expect(screen.getByText("Nomor HP dimulai dengan 8, mis. 81234567890.")).toBeTruthy();
   expect(blocked()).toBe(true);
@@ -218,7 +214,7 @@ it("makes a visit from the event and one guest only, with the office and the mak
   // Step 6: the summary, each part with Ubah, then Submit request.
   expect(request().getByLabelText("Langkah 6 dari 6: Ringkasan kunjungan")).toBeTruthy();
   expect(request().queryByRole("button", { name: "Lewati" })).toBeNull();
-  expect(request().getByText(/^Kunjungan CV Contoh · Ibu Tari · 3 tamu · Jum, 18 Des, 10/)).toBeTruthy();
+  expect(request().getByText(/^Kunjungan CV Contoh · Ibu Tari · 1 tamu · Jum, 18 Des, 10/)).toBeTruthy();
   expect(request().getByText("Pendamping: 2 orang panitia · Tujuan: Perkenalan")).toBeTruthy();
   expect(request().getAllByRole("button", { name: /^Ubah / }).length).toBeGreaterThan(0);
   // Ubah goes back to that step, with what was typed still there.
@@ -244,10 +240,10 @@ it("makes a visit from the event and one guest only, with the office and the mak
   expect(screen.getByText("Terkirim ke 1 tamu")).toBeTruthy();
   // The office the form filled in on its own.
   expect(screen.getAllByText("Kantor Werkudara").length).toBeGreaterThan(0);
-  // On the home list the visit counts the people who come, not the one row.
+  // On the home list the visit counts its one guest.
   open("Kembali");
   const own = within(screen.getByRole("region", { name: /^Kunjunganmu/ }));
-  expect(own.getByRole("button", { name: /^Kunjungan CV Contoh/ }).textContent).toContain("3 tamu");
+  expect(own.getByRole("button", { name: /^Kunjungan CV Contoh/ }).textContent).toContain("1 tamu");
 });
 
 it("sends to the next guest who has not got it, one by one", () => {
@@ -340,29 +336,8 @@ it("asks for the guests in step 1 per guest or per company: a person's name, how
   expect(sheet.queryByLabelText(label("Nama perusahaan"))).toBeNull();
   expect(sheet.queryByLabelText(label("Jumlah orang"))).toBeNull();
   expect((sheet.getByLabelText(label("Nama tamu")) as HTMLInputElement).placeholder).toBe("Bapak Andi Wijaya");
-  // How many come: − and + around a box that takes digits only, from 1 to 999.
-  const party = sheet.getByLabelText(label("Jumlah tamu")) as HTMLInputElement;
-  expect(party.tagName).toBe("INPUT");
-  expect(party.inputMode).toBe("numeric");
-  expect(party.value).toBe("1");
-  const less = sheet.getByRole("button", { name: "Kurangi jumlah tamu" }) as HTMLButtonElement;
-  const more = sheet.getByRole("button", { name: "Tambah jumlah tamu" }) as HTMLButtonElement;
-  expect(less.disabled).toBe(true);
-  fireEvent.click(more);
-  expect(party.value).toBe("2");
-  expect(less.disabled).toBe(false);
-  fireEvent.click(less);
-  expect(party.value).toBe("1");
-  fireEvent.change(party, { target: { value: "12a" } });
-  expect(party.value).toBe("12");
-  fireEvent.change(party, { target: { value: "999" } });
-  expect(more.disabled).toBe(true);
-  fireEvent.click(more);
-  expect(party.value).toBe("999");
-  // Left empty, it goes back to 1.
-  fireEvent.change(party, { target: { value: "" } });
-  fireEvent.blur(party);
-  expect(party.value).toBe("1");
+  // A person is one guest: no count to fill in.
+  expect(sheet.queryByLabelText(label("Jumlah tamu"))).toBeNull();
   const position = sheet.getByLabelText(label("Jabatan dan perusahaan")) as HTMLInputElement;
   expect(position.placeholder).toBe("Direktur, PT Maju Bersama");
   expect(position.required).toBe(true);
@@ -393,6 +368,29 @@ it("asks for the guests in step 1 per guest or per company: a person's name, how
   expect(sheet.queryByLabelText(label("Jabatan dan perusahaan"))).toBeNull();
   expect(sheet.queryByLabelText(label("Jumlah tamu"))).toBeNull();
   expect(sheet.getByRole("button", { name: "Tambah perusahaan" })).toBeTruthy();
+  // How many come: − and + around a box that takes digits only, from 1 to 999.
+  const party = sheet.getByLabelText(label("Jumlah orang")) as HTMLInputElement;
+  expect(party.tagName).toBe("INPUT");
+  expect(party.inputMode).toBe("numeric");
+  expect(party.value).toBe("1");
+  const less = sheet.getByRole("button", { name: "Kurangi jumlah orang" }) as HTMLButtonElement;
+  const more = sheet.getByRole("button", { name: "Tambah jumlah orang" }) as HTMLButtonElement;
+  expect(less.disabled).toBe(true);
+  fireEvent.click(more);
+  expect(party.value).toBe("2");
+  expect(less.disabled).toBe(false);
+  fireEvent.click(less);
+  expect(party.value).toBe("1");
+  fireEvent.change(party, { target: { value: "12a" } });
+  expect(party.value).toBe("12");
+  fireEvent.change(party, { target: { value: "999" } });
+  expect(more.disabled).toBe(true);
+  fireEvent.click(more);
+  expect(party.value).toBe("999");
+  // Left empty, it goes back to 1.
+  fireEvent.change(party, { target: { value: "" } });
+  fireEvent.blur(party);
+  expect(party.value).toBe("1");
 });
 
 it("makes a company visit from the request: the company, how many people, the contact, and a message with the head count", () => {
