@@ -58,10 +58,14 @@ export const TV_DESIGNS: TvDesign[] = ["werkudara", "foto"];
  * says after the visit, `photo` the picture of the "Foto kantor" design (empty: none yet).
  * `thanksOn`: whether the TV switches to the thank-you card after the visit (on unless turned off),
  * `thanksMin`: for how many minutes it stays up.
+ * `lead`: the guest who leads a group of three or more (a guest's id; empty: the first guest), named on the
+ * screen as "<lead> dan Team" (14 Dec 2026, owner's note: "A, B dan 1 lainnya" read oddly).
+ * `thanksName`, `thanksNote`: the name and the company on the thank-you card, its own (14 Dec 2026, owner's
+ * note): left empty they follow the welcome's, so a card set up once is right on both screens.
  * `theme`, `layout`, `photos`: the signage card (Casual or Corporate, with its layout and the photos in its slots);
  * "klasik" is the card the TV had before and ignores the other two.
  */
-export type TvSetting = { design: TvDesign; name: string; note: string; thanks: string; photo: string; thanksOn: boolean; thanksMin: number; theme: TvTheme; layout: CardLayout; photos: TvPhoto[] };
+export type TvSetting = { design: TvDesign; name: string; note: string; lead: string; thanksName: string; thanksNote: string; thanks: string; photo: string; thanksOn: boolean; thanksMin: number; theme: TvTheme; layout: CardLayout; photos: TvPhoto[] };
 export const TV_THANKS = "Senang sekali menyambut Anda hari ini. Sampai jumpa kembali di Werkudara.";
 /** How long the thank-you card can stay up after the visit, in minutes (the first is the default). At most an hour (12 Dec 2026, owner's feedback). */
 export const TV_THANKS_CHOICES = [60, 30, 15, 5] as const;
@@ -293,10 +297,14 @@ export const prototypeVisits = (owner = PROTOTYPE_ME): Visit[] => [...sampleVisi
 /** Where a visit's full detail is read by the GA team (made up in the prototype; the real one is the Hosting app's page for the visit). */
 export const hostingLink = (visit: Visit) => `https://journey.example/hosting/${visit.id}`;
 
-/** The people in one short line: the first two names, then "dan N lainnya". */
+/** What a group of three or more is called after its lead. */
+export const TEAM_WORD = "dan Team";
+/** The guest who leads the group: the one picked on the TV sheet, else the first. */
+export const leadGuest = (visit: Visit): Guest | undefined => visit.guests.find(guest => guest.id === visit.tv?.lead) ?? visit.guests[0];
+/** The people in one short line: one or two names as they are, three or more as "<lead> dan Team". */
 function shortNames(visit: Visit): string {
   const names = visit.guests.map(guest => guest.name);
-  return names.length <= 2 ? names.join(" dan ") : `${names.slice(0, 2).join(", ")} dan ${names.length - 2} lainnya`;
+  return names.length <= 2 ? names.join(" dan ") : `${leadGuest(visit)?.name ?? names[0]} ${TEAM_WORD}`;
 }
 
 /**
@@ -307,10 +315,15 @@ export function tvOf(visit: Visit): TvSetting {
   const company = visit.mode === "perusahaan" ? visit.guests[0]?.name ?? "" : visit.company;
   const auto = visit.mode === "perusahaan" ? company : visit.guests.length ? shortNames(visit) : visit.title;
   const own = visit.tv ?? {};
+  const name = own.name?.trim() || auto;
+  const note = own.note?.trim() || (visit.mode === "perusahaan" ? "" : visit.company);
   return {
     design: own.design === "polos" ? "foto" : own.design ?? "werkudara",
-    name: own.name?.trim() || auto,
-    note: own.note?.trim() || (visit.mode === "perusahaan" ? "" : visit.company),
+    name,
+    note,
+    lead: leadGuest(visit)?.id ?? "",
+    thanksName: own.thanksName?.trim() || name,
+    thanksNote: own.thanksNote?.trim() || note,
     thanks: own.thanks?.trim() || TV_THANKS,
     photo: own.photo ?? "",
     thanksOn: own.thanksOn !== false,

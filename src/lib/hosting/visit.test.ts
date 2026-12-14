@@ -199,7 +199,7 @@ describe("the message to GA", () => {
     expect(text).toContain("Cek detailnya di aplikasi Hosting: https://journey.example/hosting/v1");
   });
   it("names two guests and counts the rest", () => {
-    expect(gaMessage(sampleVisits()[0])).toContain("3 tamu · Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya");
+    expect(gaMessage(sampleVisits()[0])).toContain("3 tamu · Bapak Andi Contoh dan Team");
   });
   it("counts the people of a company, not the one contact", () => {
     expect(gaMessage(sampleVisits()[1])).toContain("6 tamu · Dinas Pariwisata Contoh");
@@ -237,6 +237,21 @@ describe("the lobby TV's times", () => {
     // A length that makes no sense falls back to the hour.
     expect(tvOf({ ...visit, tv: { thanksMin: 0 } }).thanksMin).toBe(60);
     expect(tvOf({ ...visit, tv: { thanksMin: 9999 } }).thanksMin).toBe(60);
+  });
+  it("names a group of three or more after its lead, the first guest unless another is picked", () => {
+    const visit = sampleVisits()[0];
+    expect(visit.guests.length).toBeGreaterThanOrEqual(3);
+    expect(tvOf(visit).name).toBe(`${visit.guests[0].name} dan Team`);
+    const second = visit.guests[1];
+    expect(tvOf({ ...visit, tv: { lead: second.id } })).toMatchObject({ name: `${second.name} dan Team`, thanksName: `${second.name} dan Team`, lead: second.id });
+    expect(tvOf({ ...visit, guests: visit.guests.slice(0, 2) }).name).toBe(`${visit.guests[0].name} dan ${visit.guests[1].name}`);
+  });
+  it("gives the thank-you card its own name and company, filled from the welcome until changed", () => {
+    const visit = sampleVisits()[0];
+    const welcome = tvOf({ ...visit, tv: { name: "Royal Ambarrukmo", note: "Yogyakarta" } });
+    expect(welcome).toMatchObject({ thanksName: "Royal Ambarrukmo", thanksNote: "Yogyakarta" });
+    const own = tvOf({ ...visit, tv: { name: "Royal Ambarrukmo", thanksName: "Keluarga Besar\nRoyal Ambarrukmo", thanksNote: "Tim Sales" } });
+    expect(own).toMatchObject({ name: "Royal Ambarrukmo", thanksName: "Keluarga Besar\nRoyal Ambarrukmo", thanksNote: "Tim Sales" });
   });
   it("says the date long and the length plainly", () => {
     expect(sayLongDate("2026-12-10")).toBe("10 Desember 2026");

@@ -14,7 +14,14 @@ export const TV_SCREEN_WORD: Record<TvScreen, string> = { sambutan: "Sambutan", 
 export const TV_THANKS_ART = "/wam/tv-thanks-werkudara.webp";
 
 /** How big the name is set so that it keeps to the sign's middle: smaller when long, never cut. */
-const sizeOf = (name: string) => name.length <= 14 ? "besar" : name.length <= 24 ? "sedang" : name.length <= 44 ? "kecil" : "mini";
+/** The name's size: by its longest line, and smaller again when Enter split it (two lines: at most "kecil", three or more: "mini"), so it stays in its band. */
+const SIZES = ["besar", "sedang", "kecil", "mini"] as const;
+const sizeOf = (name: string) => {
+  const lines = name.split("\n").filter(line => line.trim());
+  const longest = Math.max(0, ...lines.map(line => line.trim().length));
+  const byLength = longest <= 14 ? 0 : longest <= 24 ? 1 : longest <= 44 ? 2 : 3;
+  return SIZES[Math.max(byLength, lines.length >= 3 ? 3 : lines.length === 2 ? 2 : 0)];
+};
 /** The four lines of business the welcome sign carries; the portrait card draws them itself (the landscape art has them in its picture). */
 const BUSINESS = [["Event", "Management"], ["Travel", "Services"], ["Creative", "Solution"], ["Wellness", "Experiences"]] as const;
 /** The message keeps to five lines: set smaller as it gets longer, never cut. */
@@ -81,13 +88,13 @@ export function TvSlideFrame({ visit, screen, tv = tvOf(visit) }: { visit: Visit
   const welcome = { id: visit.id, name: tv.name, greeting: "Selamat datang di Werkudara", note: tv.note, hours: "", place: "", image: tv.photo };
   // The welcome is always the Werkudara sign (12 Dec 2026); the card styles are for the thanks only.
   if (screen === "terima-kasih" && tv.theme !== "klasik") {
-    const copy = cardCopy("terima-kasih", { name: tv.name, company: tv.note, message: tv.thanks, date: sayLongDate(visit.date) });
+    const copy = cardCopy("terima-kasih", { name: tv.thanksName, company: tv.thanksNote, message: tv.thanks, date: sayLongDate(visit.date) });
     return <div className={css.host} role="img" aria-label={`Tampilan TV: ${TV_SCREEN_WORD[screen]} untuk ${tv.name}`} data-screen={screen}>
       <ThemedCard theme={tv.theme} layout={tv.layout} photos={tv.photos} copy={copy} />
     </div>;
   }
   return <div className={css.host} role="img" aria-label={`Tampilan TV: ${TV_SCREEN_WORD[screen]} untuk ${tv.name}`} data-screen={screen}>
-    {screen === "sambutan" ? <WelcomeSlide welcome={welcome} design={tv.design} contained /> : <ThankYouSlide name={tv.name} line={tv.thanks} date={sayLongDate(visit.date)} design={tv.design} photo={tv.photo} />}
+    {screen === "sambutan" ? <WelcomeSlide welcome={welcome} design={tv.design} contained /> : <ThankYouSlide name={tv.thanksName} line={tv.thanks} date={sayLongDate(visit.date)} design={tv.design} photo={tv.photo} />}
   </div>;
 }
 

@@ -29,7 +29,7 @@ export function hostingWelcomes(visits: Visit[], now: Date): TvWelcome[] {
       return [{ id: `hosting-${visit.id}`, name: tv.name, greeting: `${TV_WELCOME_GREETING} di Werkudara`, note: tv.note, hours: "", place: "", image: tv.photo, ...own }];
     }
     if (tv.thanksOn && minute > end && minute <= end + tv.thanksMin) {
-      return [{ id: `hosting-${visit.id}-terima-kasih`, name: tv.name, greeting: "Terima kasih atas kunjungan Anda", note: tv.thanks, hours: "", place: "", image: tv.photo, thanks: true, date: sayLongDate(visit.date), ...(tv.theme !== "klasik" && tv.note ? { company: tv.note } : {}), ...own, ...card }];
+      return [{ id: `hosting-${visit.id}-terima-kasih`, name: tv.thanksName, greeting: "Terima kasih atas kunjungan Anda", note: tv.thanks, hours: "", place: "", image: tv.photo, thanks: true, date: sayLongDate(visit.date), ...(tv.theme !== "klasik" && tv.thanksNote ? { company: tv.thanksNote } : {}), ...own, ...card }];
     }
     return [];
   });

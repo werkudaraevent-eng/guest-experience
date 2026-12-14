@@ -80,7 +80,7 @@ it("lets the name and the company on the TV be typed for every design, with the 
   const dialog = within(screen.getByRole("dialog", { name: "Layar TV" }));
   const name = dialog.getByLabelText("Nama di layar") as HTMLInputElement;
   const company = dialog.getByLabelText("Perusahaan (di bawah nama)") as HTMLInputElement;
-  expect(name.placeholder).toBe("Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya");
+  expect(name.placeholder).toBe("Bapak Andi Contoh dan Team");
   expect(company.placeholder).toBe("PT Maju Bersama");
   fireEvent.change(name, { target: { value: "Bapak Andi Contoh" } });
   fireEvent.change(company, { target: { value: "PT Maju Bersama Tbk" } });
@@ -124,12 +124,12 @@ it("opens with the name, the company and the thanks already filled as the screen
   renderIn("id", <TvSheet visit={visit} onSave={onSave} onClose={() => undefined} />);
   const name = screen.getByLabelText("Nama di layar") as HTMLTextAreaElement;
   const company = screen.getByLabelText("Perusahaan (di bawah nama)") as HTMLTextAreaElement;
-  expect(name.value).toBe("Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya");
+  expect(name.value).toBe("Bapak Andi Contoh dan Team");
   expect(company.value).toBe("PT Maju Bersama");
   // Emptied and left: it goes back to the automatic name.
   fireEvent.change(name, { target: { value: "" } });
   fireEvent.blur(name);
-  expect(name.value).toBe("Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya");
+  expect(name.value).toBe("Bapak Andi Contoh dan Team");
   fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: undefined, note: undefined, thanks: undefined }));
 });

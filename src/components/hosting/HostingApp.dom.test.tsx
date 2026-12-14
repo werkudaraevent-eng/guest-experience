@@ -648,7 +648,7 @@ it("shows the lobby TV's welcome and thank-you for a visit, and lets its maker c
   app();
   openVisit("Kunjungan PT Maju Bersama");
   const tv = within(screen.getByRole("region", { name: "Layar TV di lobi" }));
-  expect(tv.getByRole("img", { name: /Sambutan untuk Bapak Andi Contoh, Ibu Sari Contoh dan 1 lainnya/ })).toBeTruthy();
+  expect(tv.getByRole("img", { name: /Sambutan untuk Bapak Andi Contoh dan Team/ })).toBeTruthy();
   expect(tv.getByRole("img", { name: /Terima kasih untuk/ })).toBeTruthy();
   // Outside the sheet it says when each screen is on the TV.
   expect(tv.getByText("Kam, 10 Des · 09.30–11.30")).toBeTruthy();

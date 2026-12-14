@@ -33,27 +33,27 @@
 .thanks[data-design="foto"]::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, .6)); }
 .thanks[data-design="foto"] > :not(.photo) { z-index: 2; }
 .thanks > .glow, .thanks > .frame, .thanks > .thanksEyebrow, .thanks > .thanksTitle, .thanks > .flourish, .thanks > .thanksText { position: absolute; }
-/* A warm light behind the words, so the blue feels lit from within rather than cold. */
-.glow { inset: 0; background: radial-gradient(ellipse 46% 40% at 50% 46%, rgba(255, 207, 128, .24), rgba(255, 207, 128, 0) 72%); pointer-events: none; }
+/* No light in the middle (14 Dec 2026, the owner's note): the card is one even blue. */
+.glow { display: none; }
 .frame { inset: 2.2cqw; border: max(1px, .16cqw) solid rgba(240, 200, 128, .55); border-radius: 1.4cqw; pointer-events: none; }
-.thanks > .thanksEyebrow { left: 0; right: 0; top: 22.8%; margin: 0; padding-left: .5em; text-align: center; text-transform: uppercase; white-space: nowrap; font: 500 2.5cqw / 1 Montserrat, "Segoe UI", system-ui, sans-serif; letter-spacing: .5em; color: #7cc4f0; }
-.thanks > .thanksTitle { left: 0; right: 0; top: 25.5%; height: 18%; padding: 0 12%; margin: 0; display: grid; align-content: center; justify-items: center; text-align: center; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; font: italic 700 8.4cqw / 1.1 "Cormorant Garamond", "Playfair Display", Georgia, serif; letter-spacing: .005em; color: #fff3d9; text-shadow: 0 0 2.4cqw rgba(255, 196, 100, .35); }
-.thanksTitle[data-size="sedang"] { font-size: 6.2cqw; }
-.thanksTitle[data-size="kecil"] { font-size: 4.4cqw; }
-.thanksTitle[data-size="mini"] { font-size: 3.5cqw; }
+.thanks > .thanksEyebrow { left: 0; right: 0; top: 24%; margin: 0; padding-left: .5em; text-align: center; text-transform: uppercase; white-space: nowrap; font: 500 2.5cqw / 1 Montserrat, "Segoe UI", system-ui, sans-serif; letter-spacing: .5em; color: #7cc4f0; }
+.thanks > .thanksTitle { left: 0; right: 0; top: 29%; height: 20%; padding: 0 12%; margin: 0; display: grid; align-content: center; justify-items: center; text-align: center; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; font: italic 700 9.2cqw / 1.08 "Cormorant Garamond", "Playfair Display", Georgia, serif; letter-spacing: .005em; color: #fff3d9; text-shadow: 0 0 2.4cqw rgba(255, 196, 100, .35); }
+.thanksTitle[data-size="sedang"] { font-size: 7.3cqw; }
+.thanksTitle[data-size="kecil"] { font-size: 4.7cqw; }
+.thanksTitle[data-size="mini"] { font-size: 3.3cqw; }
 .thanks[data-design="foto"] > .thanksTitle { text-shadow: 0 .2cqw 1cqw rgba(0, 0, 0, .6); }
 /* A gold line with a small diamond in its middle. */
-.flourish { left: 50%; top: 47%; width: 16%; height: max(1px, .2cqw); transform: translateX(-50%); background: linear-gradient(90deg, transparent, #e9c27a 22%, #e9c27a 78%, transparent); }
+.flourish { left: 50%; top: 50.6%; width: 16%; height: max(1px, .2cqw); transform: translateX(-50%); background: linear-gradient(90deg, transparent, #e9c27a 22%, #e9c27a 78%, transparent); }
 .flourish i { position: absolute; left: 50%; top: 50%; width: 1cqw; height: 1cqw; transform: translate(-50%, -50%) rotate(45deg); background: #e9c27a; box-shadow: 0 0 0 .45cqw #003797; }
 .thanks[data-design="foto"] .flourish i, .thanks[data-design="polos"] .flourish i { box-shadow: 0 0 0 .45cqw #0e1117; }
-.thanks > .thanksText { inset: 51.5% 12% 27% 12%; display: grid; align-content: center; justify-items: center; gap: 1.5cqw; text-align: center; }
-.thanksLine[data-size="sedang"] { font-size: 2.8cqw; }
-.thanksLine[data-size="kecil"] { font-size: 2.35cqw; }
+.thanks > .thanksText { inset: 53% 14% 29% 14%; display: grid; align-content: center; justify-items: center; gap: 1.5cqw; text-align: center; }
+.thanksLine[data-size="sedang"] { font-size: 2.35cqw; }
+.thanksLine[data-size="kecil"] { font-size: 1.9cqw; }
 /* Under the gold line: the small capitals line and the date, as in the signage template (the sign's own foot, with its logo, stays free). */
-.thanks > .thanksMeta { position: absolute; left: 0; right: 0; top: 76.5%; margin: 0; display: flex; align-items: center; justify-content: center; gap: 1.4cqw; white-space: nowrap; font: 500 1.55cqw / 1 Montserrat, "Segoe UI", system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #7cc4f0; }
+.thanks > .thanksMeta { position: absolute; left: 0; right: 0; top: 72.3%; margin: 0; display: flex; align-items: center; justify-content: center; gap: 1.4cqw; white-space: nowrap; font: 500 1.55cqw / 1 Montserrat, "Segoe UI", system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #7cc4f0; }
 .thanks > .thanksMeta i { width: .55cqw; height: .55cqw; transform: rotate(45deg); background: #e9c27a; }
 .thanks > .thanksMeta time { color: #f6e3bd; letter-spacing: .3em; }
-.thanksLine { margin: 0; max-width: 88%; font: italic 600 3.3cqw / 1.3 "Cormorant Garamond", "Playfair Display", Georgia, serif; letter-spacing: .01em; color: #f6e3bd; overflow-wrap: anywhere; text-wrap: balance; }
+.thanksLine { margin: 0; max-width: 88%; font: italic 600 2.75cqw / 1.3 "Cormorant Garamond", "Playfair Display", Georgia, serif; letter-spacing: .01em; color: #f6e3bd; overflow-wrap: anywhere; text-wrap: balance; }
 
 /*
  * The same card for a screen standing up (the card's box is not wider than 6:5), set from its
@@ -66,26 +66,26 @@
   .thanks { --u: min(1cqw, .5625cqh); }
   .thanks > .art { display: none; }
   .thanks > .frame { inset: calc(3.5 * var(--u)); border-radius: calc(3 * var(--u)); }
-  .thanks > .glow { background: radial-gradient(ellipse 80% 34% at 50% 40%, rgba(255, 207, 128, .24), rgba(255, 207, 128, 0) 72%); }
+  /* No light in the middle here either. */
   .thanks::after { content: ""; position: absolute; left: calc(3.5 * var(--u)); right: calc(3.5 * var(--u)); bottom: calc(3.5 * var(--u)); height: 9%; border-radius: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24' viewBox='0 0 120 24'%3E%3Cpath d='M0 12 Q15 0 30 12 T60 12 T90 12 T120 12' fill='none' stroke='%237cc4f0' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left bottom / calc(24 * var(--u)) auto; opacity: .22; pointer-events: none; }
-  .thanks > .mark { display: block; position: absolute; left: 50%; top: 7%; width: calc(22 * var(--u)); height: calc(22 * var(--u)); transform: translateX(-50%); border-radius: 50%; background: #f3f5f8; }
+  .thanks > .mark { display: block; position: absolute; left: 50%; top: 7%; width: calc(18 * var(--u)); height: calc(18 * var(--u)); transform: translateX(-50%); border-radius: 50%; background: #f3f5f8; }
   .thanks > .mark::after { content: ""; position: absolute; inset: 22%; background: #003797; mask: url(/werkudara-mark.png) center / contain no-repeat; -webkit-mask: url(/werkudara-mark.png) center / contain no-repeat; }
   .thanks[data-design="foto"] > .mark::after, .thanks[data-design="polos"] > .mark::after { background: #0e1117; }
-  .thanks > .thanksEyebrow { top: 25%; font-size: calc(3.6 * var(--u)); }
-  .thanks > .thanksTitle { top: 27%; height: 14%; padding: 0; left: max(9%, calc(50% - 41 * var(--u))); right: max(9%, calc(50% - 41 * var(--u))); font-size: calc(15 * var(--u)); }
-  .thanksTitle[data-size="sedang"] { font-size: calc(10.5 * var(--u)); }
-  .thanksTitle[data-size="kecil"] { font-size: calc(8 * var(--u)); }
-  .thanksTitle[data-size="mini"] { font-size: calc(6.2 * var(--u)); }
+  .thanks > .thanksEyebrow { top: 25.5%; font-size: calc(3.6 * var(--u)); }
+  .thanks > .thanksTitle { top: 28%; height: 14%; padding: 0; left: max(9%, calc(50% - 41 * var(--u))); right: max(9%, calc(50% - 41 * var(--u))); font-size: calc(15 * var(--u)); }
+  .thanksTitle[data-size="sedang"] { font-size: calc(12 * var(--u)); }
+  .thanksTitle[data-size="kecil"] { font-size: calc(9 * var(--u)); }
+  .thanksTitle[data-size="mini"] { font-size: calc(6.8 * var(--u)); }
   .thanks > .flourish { top: 43%; width: 30%; }
   .thanks > .flourish i { width: calc(2 * var(--u)); height: calc(2 * var(--u)); box-shadow: 0 0 0 calc(.9 * var(--u)) #003797; }
   .thanks[data-design="foto"] .flourish i, .thanks[data-design="polos"] .flourish i { box-shadow: 0 0 0 calc(.9 * var(--u)) #0e1117; }
-  .thanks > .thanksMeta { top: auto; bottom: 29%; flex-direction: column; gap: calc(1.2 * var(--u)); font-size: calc(2.7 * var(--u)); }
+  .thanks > .thanksMeta { top: auto; bottom: 30%; flex-direction: column; gap: calc(1.2 * var(--u)); font-size: calc(2.7 * var(--u)); }
   .thanks > .thanksMeta i { display: none; }
   .thanks > .thanksText { inset: 47% max(9%, calc(50% - 41 * var(--u))) 33% max(9%, calc(50% - 41 * var(--u))); gap: calc(3 * var(--u)); }
-  .thanksLine { max-width: 100%; font-size: calc(5.2 * var(--u)); }
-  .thanksLine[data-size="sedang"] { font-size: calc(4.5 * var(--u)); }
-  .thanksLine[data-size="kecil"] { font-size: calc(3.8 * var(--u)); }
-  .thanks > .thanksFoot { display: grid; grid-template-columns: 1fr 1fr; gap: calc(3 * var(--u)) calc(4 * var(--u)); position: absolute; left: max(12%, calc(50% - 38 * var(--u))); right: max(12%, calc(50% - 38 * var(--u))); bottom: 8.2%; margin: 0; text-align: center; font: 500 calc(3.2 * var(--u)) / 1.1 Montserrat, "Segoe UI", system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #fff; }
+  .thanksLine { max-width: 100%; font-size: calc(4.4 * var(--u)); }
+  .thanksLine[data-size="sedang"] { font-size: calc(3.9 * var(--u)); }
+  .thanksLine[data-size="kecil"] { font-size: calc(3.4 * var(--u)); }
+  .thanks > .thanksFoot { display: grid; grid-template-columns: 1fr 1fr; gap: calc(3 * var(--u)) calc(4 * var(--u)); position: absolute; left: max(12%, calc(50% - 38 * var(--u))); right: max(12%, calc(50% - 38 * var(--u))); bottom: 10%; margin: 0; text-align: center; font: 500 calc(3.2 * var(--u)) / 1.1 Montserrat, "Segoe UI", system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #fff; }
   .thanksFoot small { display: block; margin-top: calc(.5 * var(--u)); font-size: calc(1.9 * var(--u)); letter-spacing: .22em; color: #cfe4f7; }
   .thanksFoot b { grid-column: 1 / -1; justify-self: center; margin-top: calc(1.5 * var(--u)); padding: calc(1.4 * var(--u)) calc(4 * var(--u)); border: max(1px, calc(.2 * var(--u))) solid rgba(255, 255, 255, .8); border-radius: calc(99 * var(--u)); font-size: calc(2.5 * var(--u)); font-weight: 400; letter-spacing: .08em; text-transform: none; }
 }
