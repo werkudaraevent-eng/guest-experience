@@ -1,0 +1,32 @@
+import { notFound } from "next/navigation";
+import { WamFrame } from "@/components/pra-wam/WamFrame";
+import type { InvitationData } from "@/lib/pra-wam/invitation";
+import { Preview } from "./Preview";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Undangan ITAMxBOD 2026 (14 Des 2026) with made-up data, inside the app's frame. ?jawab=hadir|izin opens it
+ * already answered, ?tema=terang the light theme, ?panjang=1 a very long name and department, ?tanpa-tokoh=1 the
+ * generic silhouette (a person with no tokoh card yet).
+ */
+export default async function DevItamInvitationPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  if (process.env.NODE_ENV === "production") notFound();
+  const { jawab, tema, panjang, "tanpa-tokoh": tanpa } = await searchParams;
+  const long = panjang === "1";
+  const data: InvitationData = {
+    sessionId: "00000000-0000-4000-8000-000000000001",
+    person: long ? "Brigitha Paramitha Maharesmi Nugraheni Putri" : "I Dewa Agung Kayana Abhipraya Putra Bandjar",
+    department: long ? "Business & Administrative Services" : "Sales & Marketing",
+    dayNo: 1, sessionNo: 1,
+    startsAt: "2026-12-16T02:30:00.000Z", endsAt: "2026-12-16T04:30:00.000Z",
+    place: "Vasuki",
+    silhouette: tanpa === "1" ? null : "/figur/salvador-dali.webp",
+    response: jawab === "hadir" || jawab === "izin" ? jawab : null,
+  };
+  return <div data-wam-look="dream" data-wam-theme={tema === "terang" ? "light" : "dark"}>
+    <WamFrame member={{ id: "dev-peserta", name: data.person, nickname: "Dewa", department: data.department, roles: [], photo: null }} unread={0} waiting={0} phaseLabel="Pra WAM">
+      <Preview data={data} />
+    </WamFrame>
+  </div>;
+}
