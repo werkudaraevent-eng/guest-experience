@@ -1,9 +1,8 @@
 -- LOCAL REVIEW ONLY. Apply to a remote database only with separate authorization.
--- Undangan ITAMxBOD 2026: the 13 sessions of "Timeline ITAM: BOD x Departemen" (revised 14 Des 2026: 5 days, Sesi 1 at 09.30,
--- Sesi 2 at 13.30, Sesi 3 at 15.30, Takshaka alone on 22 Des), each "<Departemen> × BOD" in Vasuki, published in Pra WAM 2026 and
+-- Undangan ITAMxBOD 2026: the 13 sessions of "Timeline ITAM: BOD x Departemen" (revised 14 Des 2026, second time: 5 days, Sesi 1 09.30-10.30,
+-- Sesi 2 13.30-14.30, Sesi 3 16.00-17.00, Takshaka alone on 22 Des), each "<Departemen> × BOD" in Vasuki, published in Pra WAM 2026 and
 -- marked as invitations. A session's participants are the active people of that department; the BOD are the hosts and are not added.
--- ASSUMPTIONS to confirm before running (the timeline gives start times and department names only):
---   * every session lasts 2 hours (the "to_t" column below);
+-- ASSUMPTIONS to confirm before running:
 --   * "Executive Office" = employees.department 'Corporate' (CEO, Chief of Staff, MD);
 --   * Human Resources / General Affair split the department 'Human Resources & General Affair' by position: titles starting
 --     "Human Resources" go to HR, "General Affair" to GA; Daily Workers and the intern are in neither session.
@@ -14,19 +13,19 @@
 begin;
 
 with plan (day, from_t, to_t, dept, emp_dept, pos_like) as (values
-  (date '2026-12-15', time '09:30', time '11:30', 'Human Resources', 'Human Resources & General Affair', 'Human Resources%'),
-  (date '2026-12-15', time '13:30', time '15:30', 'General Affair', 'Human Resources & General Affair', 'General Affair%'),
-  (date '2026-12-15', time '15:30', time '17:30', 'Art & Creative Support', 'Art & Creative Support', '%'),
-  (date '2026-12-16', time '09:30', time '11:30', 'Sales & Marketing', 'Sales & Marketing', '%'),
-  (date '2026-12-16', time '13:30', time '15:30', 'Accounting', 'Accounting', '%'),
-  (date '2026-12-16', time '15:30', time '17:30', 'Strategic Sourcing', 'Strategic Sourcing', '%'),
-  (date '2026-12-17', time '09:30', time '11:30', 'Corporate Finance Controller', 'Corporate Finance Controller', '%'),
-  (date '2026-12-17', time '13:30', time '15:30', 'Business & Administrative Services', 'Business & Administrative Services', '%'),
-  (date '2026-12-17', time '15:30', time '17:30', 'Maha Raja Pratama', 'Maha Raja Pratama', '%'),
-  (date '2026-12-18', time '09:30', time '11:30', 'Business Operations', 'Business Operations', '%'),
-  (date '2026-12-18', time '13:30', time '15:30', 'Center of Excellence', 'Center of Excellence', '%'),
-  (date '2026-12-18', time '15:30', time '17:30', 'Executive Office', 'Corporate', '%'),
-  (date '2026-12-22', time '09:30', time '11:30', 'Takshaka Experience', 'Takshaka Event & Experience', '%')
+  (date '2026-12-15', time '09:30', time '10:30', 'Human Resources', 'Human Resources & General Affair', 'Human Resources%'),
+  (date '2026-12-15', time '13:30', time '14:30', 'General Affair', 'Human Resources & General Affair', 'General Affair%'),
+  (date '2026-12-15', time '16:00', time '17:00', 'Art & Creative Support', 'Art & Creative Support', '%'),
+  (date '2026-12-16', time '09:30', time '10:30', 'Sales & Marketing', 'Sales & Marketing', '%'),
+  (date '2026-12-16', time '13:30', time '14:30', 'Accounting', 'Accounting', '%'),
+  (date '2026-12-16', time '16:00', time '17:00', 'Strategic Sourcing', 'Strategic Sourcing', '%'),
+  (date '2026-12-17', time '09:30', time '10:30', 'Corporate Finance Controller', 'Corporate Finance Controller', '%'),
+  (date '2026-12-17', time '13:30', time '14:30', 'Business & Administrative Services', 'Business & Administrative Services', '%'),
+  (date '2026-12-17', time '16:00', time '17:00', 'Maha Raja Pratama', 'Maha Raja Pratama', '%'),
+  (date '2026-12-18', time '09:30', time '10:30', 'Business Operations', 'Business Operations', '%'),
+  (date '2026-12-18', time '13:30', time '14:30', 'Center of Excellence', 'Center of Excellence', '%'),
+  (date '2026-12-18', time '16:00', time '17:00', 'Executive Office', 'Corporate', '%'),
+  (date '2026-12-22', time '09:30', time '10:30', 'Takshaka Experience', 'Takshaka Event & Experience', '%')
 ), event as (
   select id from public.pw_events where slug = 'pra-wam-2026'
 ), made as (
