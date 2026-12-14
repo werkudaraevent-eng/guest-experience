@@ -217,7 +217,8 @@
   }
 }
 /* The snowy ground stays at the foot of the screen; the page's snowflakes over it. */
-[data-wam-look="natal"] .app { background-image: var(--pw-stars), var(--pw-snow-ground); background-repeat: repeat, no-repeat; background-position: 0 0, bottom center; background-size: auto, 100% 140px; background-attachment: scroll, fixed; }
+/* 14 Des 2026, lighter: no fixed background (it repaints the whole page on every scroll, worst on a phone) and a softer blur on the bars. */
+[data-wam-look="natal"] .app { background-image: var(--pw-stars), var(--pw-snow-ground); background-repeat: repeat, no-repeat; background-position: 0 0, bottom center; background-size: auto, 100% 140px; background-attachment: scroll, scroll; --pw-glass-blur: 10px; }
 /* A snow cap on the blue card. */
 [data-wam-look="natal"] .app .hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 14px; background: var(--pw-snow-cap) top / 100% 100% no-repeat; opacity: .92; pointer-events: none; }
 /* Buttons: pill, 52 high, Inter 600 15. One blue button per screen. */

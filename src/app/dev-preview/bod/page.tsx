@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { PraWamMcp } from "@/components/admin/wam/PraWamMcp";
 import { BodSummary } from "@/components/pra-wam/BodSummary";
 import { WamFrame } from "@/components/pra-wam/WamFrame";
-import { SeasonGreeting } from "@/components/pra-wam/season/SeasonGreeting";
 import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 import { CarbonHome } from "@/components/pra-wam/carbon/CarbonHome";
 import { SAMPLE_CARBON_SETUP } from "@/lib/pra-wam/carbon-sample";
@@ -105,7 +104,7 @@ export default async function DevBodPage({ searchParams }: { searchParams: Promi
   if (bingkai) return <div data-wam-look={(tampilan === "werkudara" || tampilan === "natal" ? tampilan : "dream")} data-wam-theme={tema === "terang" ? "light" : "dark"}>
     <WamFrame member={{ id: "dev-bod", name: "Bima Contoh", nickname: "Bima", department: "BOD", roles: ["bod"], photo: null }} unread={0} waiting={0} phaseLabel="Pra WAM">
       {/* &menu=analitik: the Analitik menu (every figure and chart). */}
-      <BodSummary season={tampilan === "natal" ? <SeasonGreeting /> : null} view={menu === "analitik" ? "analitik" : "ringkasan"} data={data} insights={insights} greeting="Selamat pagi, Bima" date="Kamis, 26 November"
+      <BodSummary view={menu === "analitik" ? "analitik" : "ringkasan"} data={data} insights={insights} greeting="Selamat pagi, Bima" date="Kamis, 26 November"
         survey={{ name: "Kuesioner personal WAM 2026", participation: { done: 38, active: 57 } }}
         carbon={<CarbonHome setup={SAMPLE_CARBON_SETUP} occupants={1} travel={null} />} />
     </WamFrame>

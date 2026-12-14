@@ -43,8 +43,6 @@ type Props = {
   zone?: ViewerZone;
   /** 24 Nov 2026: the BoD's own Jejak karbon row (CarbonHome), under the session card; none when not set. */
   carbon?: ReactNode;
-  /** Theme Natal (3 Des 2026): the season's greeting under the header; none otherwise. */
-  season?: ReactNode;
   /** 10 Des 2026: the BoD's own questionnaire (QuestionnaireCard), on top of Ringkasan while it is not filled in; none otherwise. */
   fill?: ReactNode;
   /** 10 Des 2026: show the way to Tanya data (the assistant); only when an AI provider is ready. */
@@ -64,7 +62,7 @@ type Props = {
  * requests and HOD meetings, announcements and documents, and quick links.
  * Nothing is invented: a part without data says so.
  */
-export function BodSummary({ data, insights, greeting, date, survey = null, zone = "WIB", carbon = null, season = null, fill = null, ask = false, view = "ringkasan" }: Props) {
+export function BodSummary({ data, insights, greeting, date, survey = null, zone = "WIB", carbon = null, fill = null, ask = false, view = "ringkasan" }: Props) {
   const notSignedIn = data.accounts - data.signedIn;
   const started = data.forums.filter(forum => forum.expected > 0);
   const average = data.attendanceReady && started.length ? percent(started.reduce((sum, forum) => sum + forum.present, 0), started.reduce((sum, forum) => sum + forum.expected, 0)) : null;
@@ -87,7 +85,6 @@ export function BodSummary({ data, insights, greeting, date, survey = null, zone
       </div>
     </header>
 
-    {view === "ringkasan" && season}
     {view === "ringkasan" && fill && <div className={styles.fillCard}>{fill}</div>}
     {(ask || (view === "ringkasan" && survey)) && <div className={styles.shortcuts}>
       {ask && <a className={styles.askCard} href={praWamPath.ask}>

@@ -5,7 +5,6 @@ import akun from "@/components/pra-wam/akun.module.css";
 import { Avatar } from "@/components/pra-wam/Avatar";
 import { WamFrame } from "@/components/pra-wam/WamFrame";
 import { CarbonHome } from "@/components/pra-wam/carbon/CarbonHome";
-import { SeasonGreeting } from "@/components/pra-wam/season/SeasonGreeting";
 import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 import { SAMPLE_CARBON_SETUP } from "@/lib/pra-wam/carbon-sample";
 import base from "@/components/pra-wam/pra-wam.module.css";
@@ -61,7 +60,6 @@ export default async function DevNatalPage({ searchParams }: { searchParams: Pro
           </div>
           <span className={`${base.iconButton} ${own.homeBell} ${own.phoneOnly}`}><Bell aria-hidden /><span className={base.iconDot} /></span>
         </header>
-        <SeasonGreeting />
         {query.sesi === "pohon" ? <section className={base.hero} aria-label="Berikutnya: Christmas Tree Lighting">
           <div className={base.heroTop}><span>Berikutnya · Sesi</span><span>45 menit lagi</span></div>
           <h2>Christmas Tree Lighting</h2>

@@ -29,8 +29,6 @@ import { bookingOpenFor } from "@/lib/server/pra-wam/events";
 import { myAgenda } from "@/lib/server/pra-wam/quick-actions";
 import { myOpenRequests, openRequestCount } from "@/lib/server/pra-wam/requests";
 import { requireMemberPage } from "@/lib/server/pra-wam/session";
-import { readWamLook } from "@/lib/server/pra-wam/theme";
-import { SeasonGreeting } from "@/components/pra-wam/season/SeasonGreeting";
 import { redirectToMainWam } from "@/lib/server/main-wam/gate";
 import { viewerZone } from "@/lib/server/pra-wam/zone";
 import { zoneSpan } from "@/lib/pra-wam/zone";
@@ -151,8 +149,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </a>
         </header>
 
-        {/* Theme Natal (3 Des 2026): Santa's greeting under the person's greeting. */}
-        {await readWamLook() === "natal" && <SeasonGreeting />}
         {invitation && <Invitation data={{ ...invitation, silhouette: quest?.card?.figure?.image ?? null }} />}
         {/* Mandatory until done: first thing under the greeting, on a phone and a desktop alike. */}
         {quest && !quest.progress.done && questCard}
