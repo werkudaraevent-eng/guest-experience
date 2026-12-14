@@ -1,0 +1,109 @@
+/* Undangan ITAMxBOD 2026: the card on Beranda and the full-screen invitation (cover, then the invitation). The
+   invitation has its own look, a dark forest with gold, whatever theme the app wears. */
+
+/* ---- Beranda card ---- */
+.card { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 16px; padding: 12px 14px 12px 12px; border: 0; border-radius: var(--pw-r-card); background: var(--pw-surface) var(--pw-grad-surface); box-shadow: var(--pw-shadow-card); color: var(--pw-text); text-align: left; cursor: pointer; font: inherit; transition: transform .15s ease-out, box-shadow .15s ease-out; }
+.card:hover { transform: translateY(-2px); }
+.card:active { transform: scale(.99); }
+.card:focus-visible { outline: 2px solid var(--pw-primary); outline-offset: 2px; }
+.cardSeal { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #07170d url(/wam/undangan/isi.jpg) center / cover; box-shadow: inset 0 0 0 1px rgba(231, 188, 76, .55); }
+.cardMark { width: 22px; height: 25px; }
+.cardText { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.cardLabel { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--pw-muted); }
+.cardTitle { font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.cardMeta { font-size: 13px; color: var(--pw-muted); }
+.chip { flex: none; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chipOpen { background: var(--pw-brass-soft); color: var(--pw-on-brass-soft); }
+.chipYes { background: var(--pw-success-soft); color: var(--pw-success); }
+.chipNo { background: var(--pw-danger-soft); color: var(--pw-danger); }
+.cardArrow { flex: none; width: 18px; height: 18px; color: var(--pw-muted); }
+
+/* ---- the Werkudara mark, in the colour around it ---- */
+.mark { display: block; aspect-ratio: 419 / 477; background: currentColor; -webkit-mask: url(/werkudara-mark.png) center / contain no-repeat; mask: url(/werkudara-mark.png) center / contain no-repeat; }
+
+/* ---- full screen ---- */
+.overlay { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: #040b06; overscroll-behavior: contain; animation: fadeIn .28s ease-out both; }
+.screen { position: relative; flex: 0 1 460px; width: 100%; max-width: 460px; min-width: 0; height: 100dvh; max-height: 920px; overflow: hidden; background: #07170d; color: #fff; font-family: var(--pw-body); }
+@media (min-width: 640px) { .screen { height: min(100dvh - 32px, 860px); border-radius: 32px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .8); } }
+.layer { position: absolute; inset: 0; display: flex; flex-direction: column; animation: layerIn .4s ease-out both; }
+.close { position: absolute; z-index: 5; top: max(12px, env(safe-area-inset-top)); right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 255, 255, .28); border-radius: 50%; background: rgba(6, 18, 10, .45); color: #fff; cursor: pointer; backdrop-filter: blur(6px); }
+.close:hover { background: rgba(255, 255, 255, .16); }
+.close:focus-visible, .sealButton:focus-visible, .tap:focus-visible, .pillMain:focus-visible, .pillSide:focus-visible, .link:focus-visible, .linkQuiet:focus-visible { outline: 2px solid #f3c64f; outline-offset: 3px; }
+.close svg { width: 20px; height: 20px; }
+
+/* cover */
+.cover { background: #07170d url(/wam/undangan/cover.jpg) center bottom / cover; align-items: center; justify-content: center; text-align: center; padding: 0 28px; }
+.haze { position: absolute; inset: 0; background: radial-gradient(ellipse 90% 42% at 50% 48%, rgba(6, 22, 11, .72) 0%, rgba(6, 22, 11, .25) 60%, rgba(6, 22, 11, 0) 100%); pointer-events: none; }
+.coverBody { position: relative; z-index: 1; display: grid; gap: 16px; justify-items: center; width: 100%; margin-top: -48px; }
+.kicker { margin: 0; font-size: 13px; font-weight: 500; letter-spacing: .26em; color: rgba(255, 255, 255, .82); }
+.coverTitle { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 28px; line-height: 1.2; font-weight: 700; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); text-wrap: balance; }
+.coverName { margin: 0; padding: 0 8px; font-size: 14px; font-weight: 600; line-height: 1.4; color: #f3c64f; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); overflow-wrap: anywhere; }
+.sealButton { display: grid; place-items: center; width: 84px; height: 84px; margin-top: 8px; padding: 0; border: 2.5px solid #e7bc4c; border-radius: 50%; background: rgba(8, 24, 14, .4); color: #f3c64f; cursor: pointer; backdrop-filter: blur(2px); animation: glow 3.6s ease-in-out infinite; transition: transform .15s ease-out; }
+.sealButton:hover { transform: scale(1.05); }
+.sealButton:active { transform: scale(.95); }
+.sealMark { width: 34px; height: 39px; }
+.tap { padding: 10px 14px; border: 0; background: none; color: rgba(255, 255, 255, .92); font: inherit; font-size: 13px; font-weight: 500; letter-spacing: .22em; cursor: pointer; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.tap:hover { color: #f3c64f; }
+
+/* the invitation */
+.paper { background: #07170d url(/wam/undangan/isi.jpg) center / cover; text-align: center; padding: max(28px, env(safe-area-inset-top)) 24px max(16px, env(safe-area-inset-bottom)); justify-content: space-between; overflow-y: auto; }
+.silhouette { position: absolute; inset-inline: 0; top: 15%; bottom: 22%; display: grid; place-items: center; overflow: hidden; pointer-events: none; z-index: 1; }
+.silhouetteImg, .shadowArt { width: 88%; height: 100%; object-fit: contain; filter: brightness(.28) contrast(1.25) saturate(.22); -webkit-mask-image: radial-gradient(ellipse 56% 56% at 50% 48%, rgba(0, 0, 0, .96) 26%, rgba(0, 0, 0, .52) 56%, rgba(0, 0, 0, 0) 78%); mask-image: radial-gradient(ellipse 56% 56% at 50% 48%, rgba(0, 0, 0, .96) 26%, rgba(0, 0, 0, .52) 56%, rgba(0, 0, 0, 0) 78%); animation: breathe 7s ease-in-out infinite; user-select: none; }
+.shadowArt { width: 78%; height: 92%; }
+.veil { position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse 80% 65% at 50% 48%, rgba(5, 16, 9, .42) 0%, rgba(5, 16, 9, .1) 68%, rgba(5, 16, 9, 0) 100%); pointer-events: none; }
+.brand, .body, .foot { position: relative; z-index: 3; }
+.brand { display: grid; gap: 4px; justify-items: center; }
+.brandSeal { display: grid; place-items: center; width: 38px; height: 38px; border: 1.5px solid #e4b84b; border-radius: 50%; background: rgba(0, 0, 0, .25); color: #e8be54; box-shadow: 0 0 12px rgba(234, 179, 8, .25); }
+.brandMark { width: 15px; height: 17px; }
+.brandName { margin: 4px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .3em; color: rgba(255, 255, 255, .95); }
+.brandEvent { margin: 0; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .72); }
+.body { display: grid; justify-items: center; gap: 4px; margin: auto 0; padding: 12px 0; }
+.dear { margin: 0; font-size: 13px; font-style: italic; color: rgba(255, 255, 255, .72); }
+.person { margin: 0 0 12px; padding: 0 8px; font-size: 15px; font-weight: 700; line-height: 1.35; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); overflow-wrap: anywhere; }
+.invited { margin: 0; font-size: 13px; font-style: italic; color: rgba(255, 255, 255, .8); }
+.title { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 27px; line-height: 1.15; font-weight: 700; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); text-wrap: balance; overflow-wrap: anywhere; }
+.tagline { margin: 2px 0 14px; font-size: 13px; font-style: italic; color: #dfc165; }
+.when { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; max-width: 270px; text-align: left; font-size: 14px; }
+.when li { display: flex; align-items: center; gap: 12px; }
+.when svg { flex: none; width: 18px; height: 18px; color: #dfc165; stroke-width: 1.6; }
+.when strong { font-weight: 700; }
+.soft { color: rgba(255, 255, 255, .72); }
+.rule { width: 70%; height: 1px; margin: 14px 0 10px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .26), transparent); }
+.teaser { margin: 0; padding: 0 8px; max-width: 300px; font-size: 13px; font-style: italic; line-height: 1.55; color: rgba(255, 255, 255, .78); }
+.foot { display: grid; gap: 10px; justify-items: center; }
+.pills { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.pillMain, .pillSide { min-height: 44px; padding: 0 22px; border-radius: 999px; font: inherit; font-size: 14px; color: #fff; cursor: pointer; backdrop-filter: blur(8px); transition: background .15s ease-out, transform .1s ease-out; }
+.pillMain { border: 1.25px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .2); font-weight: 700; letter-spacing: .01em; }
+.pillSide { border: 1px solid rgba(255, 255, 255, .28); background: rgba(6, 18, 10, .32); font-weight: 500; color: rgba(255, 255, 255, .9); }
+.pillMain:hover { background: rgba(255, 255, 255, .3); }
+.pillSide:hover { background: rgba(255, 255, 255, .14); }
+.pillMain:active, .pillSide:active { transform: scale(.97); }
+.pillMain:disabled, .pillSide:disabled { opacity: .65; cursor: progress; }
+.done { display: grid; gap: 8px; justify-items: center; }
+.doneChip { margin: 0; padding: 8px 16px; border: 1px solid rgba(110, 231, 183, .5); border-radius: 999px; background: rgba(16, 185, 129, .25); color: #d1fae5; font-size: 13px; font-weight: 600; backdrop-filter: blur(8px); }
+.declined { margin: 0; font-size: 14px; color: #f3c64f; }
+.link, .linkQuiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: rgba(255, 255, 255, .9); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.link svg { width: 18px; height: 18px; }
+.link:hover, .linkQuiet:hover { color: #f3c64f; }
+.linkQuiet { color: rgba(255, 255, 255, .72); font-size: 13px; }
+.face { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: rgba(255, 255, 255, .82); }
+.face svg { width: 18px; height: 18px; color: #dfc165; }
+.error { margin: 0; min-height: 0; font-size: 13px; color: #fecaca; }
+.error:empty { display: none; }
+.address { margin: 0; font-size: 12px; letter-spacing: .04em; color: rgba(255, 255, 255, .62); }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes layerIn { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 18px rgba(234, 179, 8, .42), inset 0 0 12px rgba(234, 179, 8, .16); } 50% { box-shadow: 0 0 30px rgba(250, 204, 21, .7), inset 0 0 18px rgba(234, 179, 8, .28); } }
+@keyframes breathe { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.025); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .overlay, .layer, .sealButton, .silhouetteImg, .shadowArt { animation: none; }
+  .card, .pillMain, .pillSide, .sealButton { transition: none; }
+}
+/* Short phones: tighten the vertical rhythm so the buttons stay on screen without scrolling. */
+@media (max-height: 700px) {
+  .title { font-size: 24px; }
+  .person { margin-bottom: 6px; }
+  .tagline { margin-bottom: 8px; }
+  .rule { margin: 8px 0 6px; }
+}

@@ -60,6 +60,9 @@ export function buildCalendar(event: EventRecord, { scope, remind, pageUrl, host
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
+/** For other calendar files (the WAM invitation): the same escaping, folding and UTC stamps. */
+export { text as icsText, fold as icsFold, stamp as icsStamp };
+
 export function calendarFileName(slug: string, scope: CalendarScope) {
   return `${slug}${scope === "today" ? "-hari-ini" : ""}.ics`;
 }

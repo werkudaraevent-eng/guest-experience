@@ -301,6 +301,8 @@ export const praWamApi = {
   faceCheckInSubmit: (sessionId: string) => `${WAM_API}/sessions/${sessionId}/check-in/wajah/kirim`,
   /** POST: one question to the assistant, with the turns before it. BoD only. */
   ask: `${WAM_API}/tanya`,
+  invitation: `${WAM_API}/invitation`,
+  invitationCalendar: (sessionId: string) => `${WAM_API}/invitation/calendar?session=${sessionId}`,
   bodSurveyPerson: (employeeId: string) => `${WAM_API}/kuesioner/orang/${employeeId}`,
   bodSurveyExport: (isi: "jawaban" | "ringkasan") => `${WAM_API}/kuesioner/export?isi=${isi}`,
   faceTablet: (sessionId: string) => `${WAM_API}/sessions/${sessionId}/tablet`,

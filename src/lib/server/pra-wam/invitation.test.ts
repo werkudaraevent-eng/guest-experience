@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { invitationFile, myInvitation, respondInvitation } from "./invitation";
+
+/* The invitation's server half against a small in-memory stand-in for Supabase. */
+type Row = Record<string, unknown>;
+let db: Record<string, Row[]>;
+function query(table: string) {
+  const filters: ((row: Row) => boolean)[] = [];
+  let upsert: Row | null = null;
+  let single = false;
+  let order: { key: string } | null = null;
+  const run = () => {
+    const rows = (db[table] ??= []);
+    if (upsert) {
+      const row = upsert;
+      const at = rows.findIndex(item => item.session_id === row.session_id && item.employee_id === row.employee_id);
+      if (at >= 0) rows[at] = row; else rows.push(row);
+      return { data: null, error: null };
+    }
+    let found = rows.filter(row => filters.every(test => test(row)));
+    if (order) { const key = order.key; found = [...found].sort((a, b) => String(a[key]).localeCompare(String(b[key]))); }
+    return { data: single ? found[0] ?? null : found, error: null };
+  };
+  const builder = {
+    select: () => builder,
+    eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return builder; },
+    in: (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return builder; },
+    order: (key: string) => { order = { key }; return builder; },
+    maybeSingle: () => { single = true; return builder; },
+    upsert: (row: Row) => { upsert = row; return builder; },
+    then: (resolve: (result: unknown) => unknown) => Promise.resolve(run()).then(resolve),
+  };
+  return builder;
+}
+vi.mock("../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: query }) }));
+
+const at = (day: number, hour: number, minute = 0) => new Date(Date.UTC(2026, 11, day, hour - 7, minute)).toISOString();
+const session = (id: string, title: string, day: number, hour: number, extra: Row = {}) =>
+  ({ id, title, starts_at: at(day, hour), ends_at: at(day, hour + 2), location: "Vasuki", invite: true, status: "terbit", ...extra });
+const dewi = { id: "emp-dewi", name: "Dewi Contoh", roles: [] as never[] };
+const now = new Date(at(14, 8));
+
+beforeEach(() => {
+  db = {
+    pw_sessions: [
+      session("s-sales", "Sales & Marketing × BOD", 16, 9),
+      session("s-acc", "Accounting × BOD", 16, 13),
+      session("s-draft", "Draf × BOD", 15, 9, { status: "draf" }),
+      session("s-plain", "Rapat biasa", 15, 9, { invite: false }),
+    ],
+    pw_session_participants: [
+      { session_id: "s-sales", employee_id: "emp-dewi" }, { session_id: "s-acc", employee_id: "emp-budi" },
+      { session_id: "s-draft", employee_id: "emp-dewi" }, { session_id: "s-plain", employee_id: "emp-dewi" },
+    ],
+    pw_invite_rsvps: [],
+  };
+});
+
+describe("undangan ITAMxBOD (server)", () => {
+  it("gives a person only their own published invitation session, with its day and place in the line-up", async () => {
+    const invitation = await myInvitation(dewi, "/figur/x.webp", now);
+    expect(invitation).toMatchObject({ sessionId: "s-sales", department: "Sales & Marketing", dayNo: 1, sessionNo: 1, place: "Vasuki", silhouette: "/figur/x.webp", response: null });
+  });
+
+  it("gives the BOD no invitation, they are the hosts", async () => {
+    db.pw_session_participants.push({ session_id: "s-acc", employee_id: "emp-bod" });
+    expect(await myInvitation({ id: "emp-bod", name: "Pak Bos", roles: ["bod"] }, null, now)).toBeNull();
+  });
+
+  it("gives nothing to someone in no invitation session, or once theirs is over", async () => {
+    expect(await myInvitation({ id: "emp-intern", name: "Magang", roles: [] }, null, now)).toBeNull();
+    expect(await myInvitation(dewi, null, new Date(at(17, 8)))).toBeNull();
+  });
+
+  it("keeps the answer, replaces it when changed, and returns it with the invitation", async () => {
+    await respondInvitation(dewi, "s-sales", "hadir");
+    expect((await myInvitation(dewi, null, now))?.response).toBe("hadir");
+    await respondInvitation(dewi, "s-sales", "izin");
+    expect(db.pw_invite_rsvps).toHaveLength(1);
+    expect((await myInvitation(dewi, null, now))?.response).toBe("izin");
+  });
+
+  it("refuses an answer for a session that is not theirs, not an invitation, or not published", async () => {
+    await expect(respondInvitation(dewi, "s-acc", "hadir")).rejects.toMatchObject({ status: 404 });
+    await expect(respondInvitation(dewi, "s-plain", "hadir")).rejects.toMatchObject({ status: 404 });
+    await expect(respondInvitation(dewi, "s-draft", "hadir")).rejects.toMatchObject({ status: 404 });
+    expect(db.pw_invite_rsvps).toHaveLength(0);
+  });
+
+  it("gives the calendar file only after \"hadir\"", async () => {
+    await expect(invitationFile(dewi, "s-sales")).rejects.toMatchObject({ status: 409 });
+    await respondInvitation(dewi, "s-sales", "hadir");
+    const file = await invitationFile(dewi, "s-sales");
+    expect(file.name).toBe("itamxbod-2026.ics");
+    expect(file.body).toContain("UID:invite-s-sales@journey.werkudara.group");
+    await expect(invitationFile({ id: "emp-budi" }, "s-sales")).rejects.toMatchObject({ status: 404 });
+  });
+});

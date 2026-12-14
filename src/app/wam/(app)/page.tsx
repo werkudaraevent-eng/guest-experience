@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Bell, CalendarClock, CheckCircle2, Clock, Compass, Info, MapPin, QrCode } from "lucide-react";
 import { AgendaSheet } from "@/components/pra-wam/AgendaSheet";
 import { Avatar } from "@/components/pra-wam/Avatar";
+import { Invitation } from "@/components/pra-wam/invitation/Invitation";
 import { AboutCard, ColleaguesCard, ManageCard, QuestionnaireCard, RoomCard } from "@/components/pra-wam/BerandaCards";
 import { SelfCheckIn } from "@/components/pra-wam/SelfCheckIn";
 import { AgendaCarousel } from "@/components/pra-wam/AgendaCarousel";
@@ -19,6 +20,7 @@ import { missionSessionsFor } from "@/lib/server/pra-wam/mission-sessions";
 import { treeSessionsFor } from "@/lib/server/pra-wam/tree-lighting";
 import { myAttendance, untilLabel } from "@/lib/server/pra-wam/agenda";
 import { myNotifications } from "@/lib/server/pra-wam/announcements";
+import { myInvitation } from "@/lib/server/pra-wam/invitation";
 import { listDocuments } from "@/lib/server/pra-wam/documents";
 import { myQuestionnaireCard } from "@/lib/server/pra-wam/questionnaire-answers";
 import { cardName } from "@/lib/pra-wam/figures";
@@ -78,7 +80,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   // 19 Nov 2026: times in the viewer's own zone.
   const zone = await viewerZone();
   const today = wibDate(now.toISOString());
-  const [{ items }, notes, requests, appraisal, docs, about, manage, quest, room, carbon] = await Promise.all([
+  const [{ items }, notes, requests, appraisal, docs, about, manage, quest, room, carbon, invitation] = await Promise.all([
     // From a week back: the carousel's earlier cards (yesterday too) are a swipe to the left.
     myAgenda(member, daysBefore(today, 7)), myNotifications(member), myOpenRequests(member), bookingOpenFor(member),
     listDocuments(member).catch(() => ({ documents: [], migrated: false, storage: false })),
@@ -91,6 +93,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     myRoom(member.id).catch(() => null),
     // Jejak karbon (24 Nov 2026), for the people in Misi Perjalanan's room list once the panitia set the trip.
     myCarbon(member).catch(() => null),
+    // Undangan ITAMxBOD 2026 (14 Des 2026): full-screen on first sight, then a card; never in the way of Beranda.
+    myInvitation(member, null).catch(() => null),
   ]);
   // Misi Perjalanan's sessions (24 Nov 2026, set in Admin Pra WAM): their card opens it directly.
   const mission = await missionSessionsFor(member, items.map(item => item.sessionId));
@@ -149,6 +153,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {/* Theme Natal (3 Des 2026): Santa's greeting under the person's greeting. */}
         {await readWamLook() === "natal" && <SeasonGreeting />}
+        {invitation && <Invitation data={{ ...invitation, silhouette: quest?.card?.figure?.image ?? null }} />}
         {/* Mandatory until done: first thing under the greeting, on a phone and a desktop alike. */}
         {quest && !quest.progress.done && questCard}
         {room && <RoomCard room={room} />}
