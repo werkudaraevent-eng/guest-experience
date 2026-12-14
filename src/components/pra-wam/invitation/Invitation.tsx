@@ -9,7 +9,7 @@ import s from "./invitation.module.css";
 
 /*
  * Undangan ITAMxBOD 2026 (14 Des 2026). It opens full-screen over Beranda for everyone who has one and
- * has not answered yet: the cover first (the Werkudara mark in a gold seal), a tap opens the invitation
+ * has not answered yet: the cover first (the Werkudara mark in a gold seal, over the closed door of the ITAM key visual), a tap opens the invitation
  * with their name, department, day, session and place, and the person's tokoh as a dark silhouette.
  * "Konfirmasi Hadir" or "Berhalangan" saves at once; after "Hadir" the calendar file is offered and
  * check-in is said to be on the tablet (the face check-in that exists). Closing it leaves a card
@@ -34,10 +34,10 @@ function Mark({ className }: { className?: string }) {
 /** The silhouette stand-in for a person with no tokoh yet: a figure in a pointed hat, drawn dark. */
 function Shadow() {
   return <svg className={s.shadowArt} viewBox="0 0 280 340" fill="none" aria-hidden>
-    <ellipse cx="140" cy="142" rx="108" ry="28" fill="#0d1712" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" />
-    <path d="M84 134 C94 82 128 42 178 18 C168 62 178 96 196 134 Z" fill="#0b1410" stroke="rgba(255,255,255,0.1)" strokeWidth="1.5" />
-    <circle cx="140" cy="176" r="46" fill="#101c16" />
-    <path d="M78 232 C92 212 114 206 140 206 C166 206 188 212 202 232 L222 330 L58 330 Z" fill="#0c1611" />
+    <ellipse cx="140" cy="142" rx="108" ry="28" fill="#1a0602" stroke="rgba(255,230,200,0.12)" strokeWidth="1.5" />
+    <path d="M84 134 C94 82 128 42 178 18 C168 62 178 96 196 134 Z" fill="#160501" stroke="rgba(255,230,200,0.1)" strokeWidth="1.5" />
+    <circle cx="140" cy="176" r="46" fill="#1e0702" />
+    <path d="M78 232 C92 212 114 206 140 206 C166 206 188 212 202 232 L222 330 L58 330 Z" fill="#160501" />
   </svg>;
 }
 
