@@ -166,6 +166,14 @@ export function SessionForm({ session, initial, rooms, people, groups, viewerId,
           <p className={styles.hint} id="minutes-hint">Aturannya diatur di Admin WAM → Acara dan modul. Pilih Wajib atau Tidak wajib untuk mengecualikan sesi ini.</p>
           {fieldError("minutes")}
         </div>
+        <div>
+          <label className={styles.checkLine} htmlFor="invite">
+            <input id="invite" type="checkbox" checked={draft.invite} aria-describedby="invite-hint" onChange={event => set({ invite: event.target.checked })} />
+            Kirim sebagai undangan
+          </label>
+          <p className={styles.hint} id="invite-hint">Peserta sesi ini melihat undangan layar penuh di Beranda dan menjawab Hadir atau Berhalangan. Hasilnya ada di Admin WAM → Undangan.</p>
+          {fieldError("invite")}
+        </div>
 
         <div className={styles.section}>
           <span className={styles.label} id="room-label">Ruang</span>

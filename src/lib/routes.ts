@@ -383,6 +383,8 @@ export const wamAdminPath = {
   mission: `${WAM_ADMIN}/misi-perjalanan`,
   /** Christmas Tree Lighting: sessions, spots, who takes part, the draw, opening the spots. */
   tree: `${WAM_ADMIN}/treelight`,
+  /** Undangan (14 Des 2026): who answered each ITAMxBOD invitation. */
+  invitations: `${WAM_ADMIN}/undangan`,
   /** TV Announcement: the office TVs, their pictures, and how long each stays. */
   tv: `${WAM_ADMIN}/tv`,
   /** The board as a TV plays it, for the signed-in admin (no TV key). */

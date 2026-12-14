@@ -47,4 +47,11 @@ describe("sessions made from a room booking", () => {
     // Before migration 202611050004 no session has a booking: every booking stays.
     expect(withoutSessionBookings(bookings, [{ status: "terbit" }])).toEqual(bookings);
   });
+
+  it("is not an invitation unless panitia ticks Kirim sebagai undangan", () => {
+    const base = { title: "Accounting × BOD", kind: "acara" };
+    expect(sessionInputSchema.parse(base).invite).toBe(false);
+    expect(sessionInputSchema.parse({ ...base, invite: true }).invite).toBe(true);
+    expect(sessionInputSchema.safeParse({ ...base, invite: "ya" }).success).toBe(false);
+  });
 });

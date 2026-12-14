@@ -13,8 +13,8 @@ export async function sessionFormData(session: Session | null, viewerId: string)
   const initial: SessionInput = session
     ? { title: session.title, kind: session.kind, description: session.description, date: session.startsAt ? wibDate(session.startsAt) : session.planFrom ?? "",
       start: session.startsAt ? wibTime(session.startsAt) : "", end: session.endsAt ? wibTime(session.endsAt) : "", roomId: session.roomId ?? "", location: session.location,
-      participants: (session.participants ?? []).map(person => person.id), minutes: session.minutesChoice ?? "ikut" }
-    : { title: "", kind: "forum", description: "", date: "", start: "", end: "", roomId: "", location: "", participants: [], minutes: "ikut" };
+      participants: (session.participants ?? []).map(person => person.id), minutes: session.minutesChoice ?? "ikut", invite: session.invite ?? false }
+    : { title: "", kind: "forum", description: "", date: "", start: "", end: "", roomId: "", location: "", participants: [], minutes: "ikut", invite: false };
   // A date from the calendar range alone is a hint, not a set time.
   if (session && !session.startsAt) initial.date = "";
   return { rooms, people: active, groups: participantGroups(active, viewerId, units.units, units.memberships), initial, minutesRule: minutesRuleNow };

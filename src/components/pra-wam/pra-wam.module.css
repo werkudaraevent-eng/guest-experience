@@ -379,6 +379,8 @@
 .infoList dd { margin: 0; font-weight: 600; }
 .meta { font-size: 13px; color: var(--pw-muted); }
 .hint { font-size: 13px; color: var(--pw-muted); margin: 4px 0 0; }
+.checkLine { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.checkLine input { width: 20px; height: 20px; flex: none; accent-color: var(--pw-primary); }
 .error { color: var(--pw-danger); font-weight: 600; font-size: 13px; margin: 4px 0 0; }
 .label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

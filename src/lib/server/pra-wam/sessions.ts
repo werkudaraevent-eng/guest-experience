@@ -14,6 +14,7 @@ import { notifySession } from "./announcements";
 import { listPeople, listRooms, memberDepartments } from "./appraisal";
 import { withBookingLink } from "./booking-sessions";
 import { listEvents } from "./events";
+import { INVITE_MIGRATION, isInviteColumnMissing } from "./invite-flag";
 import { isMinutesColumnMissing, MINUTES_RULE_MIGRATION, minutesRule } from "./minutes-rule";
 import { type Member } from "./session";
 
@@ -59,17 +60,25 @@ async function minutesChoices(ids: string[]): Promise<Map<string, boolean | null
   return new Map((data ?? []).map(row => [row.id as string, (row.minutes_required as boolean | null) ?? null]));
 }
 
+/** Which sessions are invitations (pw_sessions.invite); none before migration 202612140001. */
+async function inviteFlags(ids: string[]): Promise<Set<string>> {
+  const { data, error } = await createPrivilegedClient().from("pw_sessions").select("id").eq("invite", true).in("id", ids);
+  if (error) { if (isInviteColumnMissing(error)) return new Set(); databaseError(error); }
+  return new Set((data ?? []).map(row => row.id as string));
+}
+
 async function shape(rows: SessionRow[], viewer: Member): Promise<Session[]> {
   if (!rows.length) return [];
   const client = createPrivilegedClient();
   const bookingIds = rows.flatMap(row => row.booking_id ? [row.booking_id] : []);
-  const [rooms, people, { data: links, error }, choices, rule, purposes] = await Promise.all([
+  const [rooms, people, { data: links, error }, choices, rule, purposes, invites] = await Promise.all([
     listRooms(), listPeople(),
     client.from("pw_session_participants").select("session_id,employee_id").in("session_id", rows.map(row => row.id)),
     minutesChoices(rows.map(row => row.id)).catch(() => new Map<string, boolean | null>()), minutesRule(),
     // Bookings outside WAM (migration 202611130005); none before it.
     bookingIds.length ? client.from("pw_room_bookings").select("id,purpose").in("id", bookingIds).then(({ data, error: purposeError }) => purposeError ? [] : (data ?? []) as { id: string; purpose: string }[])
       : Promise.resolve([] as { id: string; purpose: string }[]),
+    inviteFlags(rows.map(row => row.id)).catch(() => new Set<string>()),
   ]);
   const outside = new Set(purposes.filter(item => item.purpose === "lain").map(item => item.id));
   if (error) fail(error);
@@ -88,6 +97,7 @@ async function shape(rows: SessionRow[], viewer: Member): Promise<Session[]> {
       // The booker made it (created_by), so their name rides along.
       booking: row.booking_id ? { id: row.booking_id, bookedBy: person(row.created_by ?? ""), ...(outside.has(row.booking_id) ? { outside: true } : {}) } : null,
       // A booking outside WAM needs no MoM, whatever the rule says.
+      invite: invites.has(row.id),
       minutesChoice: choiceOf(own), minutesRequired: row.booking_id && outside.has(row.booking_id) ? false : own ?? ruleNeeds({ kind: row.kind, participantCount: ids.length }, rule),
     };
   });
@@ -271,6 +281,8 @@ export async function saveSession(input: SessionInput, viewer: Member, options: 
     status: publish ? "terbit" : current?.status === "batal" ? "draf" : current?.status ?? "draf",
     // Written only when it is not "follow the rule" or was not before, so saving works before migration 202611120001.
     ...(input.minutes !== "ikut" || (current?.minutesChoice ?? "ikut") !== "ikut" ? { minutes_required: storedOf(input.minutes) } : {}),
+    // Written only when it changes, so saving works before migration 202612140001.
+    ...(input.invite !== (current?.invite ?? false) ? { invite: input.invite } : {}),
     ...(publish && current?.status !== "terbit" ? { published_at: new Date().toISOString() } : {}),
     updated_at: new Date().toISOString(),
   };
@@ -280,6 +292,7 @@ export async function saveSession(input: SessionInput, viewer: Member, options: 
     : await client.from("pw_sessions").insert({ ...values, event_id: await praWamEventId(), created_by: viewer.id }).select("id").single();
   if (result.error) {
     if (result.error.code === "23P01") throw await roomTakenError(input, current?.id);
+    if (isInviteColumnMissing(result.error)) throw new ServiceError(503, `Undangan menunggu migrasi ${INVITE_MIGRATION}. Matikan "Kirim sebagai undangan" dulu.`, { invite: ["Belum bisa disimpan."] });
     if (isMinutesColumnMissing(result.error)) throw new ServiceError(503, `Pilihan MoM per sesi menunggu migrasi ${MINUTES_RULE_MIGRATION}. Pilih "Ikuti aturan" dulu.`, { minutes: ["Belum bisa disimpan."] });
     fail(result.error);
   }

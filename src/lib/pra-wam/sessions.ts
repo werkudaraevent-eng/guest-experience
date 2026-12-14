@@ -32,6 +32,8 @@ export type Session = {
    */
   minutesChoice?: "ikut" | "wajib" | "tidak";
   minutesRequired?: boolean;
+  /** Sent as an invitation to every person in it (14 Des 2026, migration 202612140001); absent before the migration. */
+  invite?: boolean;
 };
 
 /** What panitia sees when trying to change a booking's session here. */
@@ -84,6 +86,8 @@ export const sessionInputSchema = z.object({
   participants: z.array(z.uuid()).max(500).default([]),
   /** MoM: follow Admin WAM's rule (default), always, or never (migration 202611120001). */
   minutes: z.enum(["ikut", "wajib", "tidak"]).default("ikut"),
+  /** Send the session as an invitation card on each participant's Beranda (14 Des 2026). */
+  invite: z.boolean().default(false),
 });
 export type SessionInput = z.infer<typeof sessionInputSchema>;
 
