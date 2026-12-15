@@ -136,6 +136,9 @@ export function autoSeats(candidates: readonly SeatCandidate[], existing: readon
   return out;
 }
 
+/** How many people may sit in a session: its participants plus the BOD and Executive Office, each counted once (the tab says "N dari M sudah dapat kursi"). */
+export const seatHeadcount = (memberIds: readonly string[], hostIds: Iterable<string>): number => new Set([...memberIds, ...hostIds]).size;
+
 /**
  * The chairs next to one chair, by index: `beside` are the neighbours along the table (the row before and
  * after, the other head chair, the next chair round the table), `across` is the chair opposite, if filled.

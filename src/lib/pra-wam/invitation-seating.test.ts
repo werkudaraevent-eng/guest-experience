@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEAT_CAPACITY, SEAT_ROOM, autoSeats, chairCount, seatNeighbors, seatPlace, seatSpots, type SeatCandidate } from "./invitation-seating";
+import { SEAT_CAPACITY, SEAT_ROOM, autoSeats, chairCount, seatHeadcount, seatNeighbors, seatPlace, seatSpots, type SeatCandidate } from "./invitation-seating";
 
 const person = (id: string, name: string) => ({ id, name });
 const crowd = (count: number) => Array.from({ length: count }, (_, index) => person(`p${String(index).padStart(2, "0")}`, `Orang ${String(index).padStart(2, "0")}`));
@@ -136,5 +136,13 @@ describe("denah duduk (sebelah)", () => {
       for (const other of [...beside, ...(across === null ? [] : [across])]) expect(other).toBeLessThan(spots.length);
     }
     expect(seatNeighbors(spots, 999)).toEqual({ beside: [], across: null });
+  });
+});
+
+describe("denah duduk (jumlah orang)", () => {
+  it("counts the session's people and the BOD and Executive Office once each, so the tab never says more seated than people", () => {
+    expect(seatHeadcount(["a", "b", "c"], ["bod1", "bod2", "eo"])).toBe(6);
+    expect(seatHeadcount(["a", "bod1"], new Map([["bod1", "bod"], ["eo", "eo"]]).keys())).toBe(3);
+    expect(seatHeadcount([], [])).toBe(0);
   });
 });
