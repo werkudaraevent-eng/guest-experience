@@ -5,7 +5,8 @@ Belum ada layar Admin untuk menjalankannya. Hasilnya berupa usulan yang ditinjau
 
 ## Cara kerja
 
-- **Aturan keras**: tiap orang tepat satu kelompok, ukuran dalam `minSize` sampai `maxSize` (bawaan 4 sampai 5; selisih antar kelompok selalu paling banyak satu), orang terkunci tetap di kelompoknya.
+- **Aturan keras**: tiap orang tepat satu kelompok, ukuran dalam `minSize` sampai `maxSize` (bawaan 4 sampai 5; selisih antar kelompok selalu paling banyak satu), orang terkunci tetap di kelompoknya,
+  dan kelompok yang memuat orang terkunci mempertahankan ukurannya selama pencarian (ukuran terbesar lebih dulu ke kelompok dengan kunci terbanyak).
   Jumlah kelompok dihitung sendiri (paling sedikit kelompok yang membuat ukuran tidak melebihi `maxSize`; dengan bawaan 4 sampai 5, 69 orang menjadi 14 kelompok: 13 berisi 5 dan 1 berisi 4), atau diisi lewat `groupCount`.
   Ukuran yang tidak masuk akal (bukan bilangan bulat, di bawah 1, atau batas atas di bawah batas bawah) ditolak dengan `BalanceError`; jumlah kelompok yang membuat ukuran keluar dari rentang hanya memberi peringatan.
 - **Sasaran lunak**: jumlah penyimpangan berbobot, diperkecil. Tiap parameter dinilai per kelompok, jadi menukar dua orang cukup menghitung ulang dua kelompok.
@@ -14,6 +15,9 @@ Belum ada layar Admin untuk menjalankannya. Hasilnya berupa usulan yang ditinjau
   Seed yang sama dengan data yang sama menghasilkan kelompok yang sama.
 - **Laporan keadilan**: biaya total, skor keadilan 0–100, dan per parameter: hasil, rata-rata 1000 pembagian acak, batas terbaik bila parameter itu diutamakan sendirian,
   skor (0 = tidak lebih baik dari acak, 100 = sebaik batas itu), serta kelompok terburuknya. `facts` memuat hitungan yang mudah dibaca (pasangan sedepartment, kelompok dengan dua senior, dan seterusnya) bersama nilai acaknya.
+- **Orang yang harus sekelompok**: kunci keduanya (atau lebih) ke nomor kelompok yang sama lewat `locks`, misalnya `{ idA: 5, idB: 5 }`. Tidak ada fitur terpisah.
+  Kelompok itu otomatis salah satu yang terbesar (7 bila ada tiga kelompok berisi 7), dan ukurannya tidak berubah selama pencarian. Kunci yang melebihi ukuran kelompok ditolak dengan `BalanceError`.
+  Perilaku ini baru sejak 15 Des 2026: sebelumnya pindah orang antara kelompok besar dan kecil bisa mengecilkan kelompok berkunci, sehingga kelompok pasangan terkunci sering berakhir berisi 6.
 - **Alternatif**: `proposeGroups(input, 3)` memberi usulan utama (biaya terkecil) dan tiga usulan dari seed berikutnya. `evaluateGroups` menilai pembagian yang sudah ada dengan laporan yang sama.
 - **Memilih jumlah kelompok**: `groupCountOptions(total, { minSize, maxSize })` mendaftar tiap jumlah kelompok yang membuat semua ukuran masuk rentang (kosong bila tidak ada, misalnya 8 orang dengan ukuran 5 sampai 7).
   `compareGroupCounts(input, { counts, alternatives })` menjalankan satu usulan per jumlah. Tiap jumlah punya acak dan batas terbaiknya sendiri, jadi skor 0–100 bisa dibandingkan maknanya; biaya mentah tidak, karena kelompok besar punya lebih banyak pasangan.
@@ -83,6 +87,27 @@ Pada 15 Des 2026 pemilik mengubah ukuran kelompok dari 4 sampai 5 menjadi 5 samp
   Pasangan sedepartment, sedivision, dan MBTI sama tidak berubah. Menaikkan bobot itu menukar rekan idaman dengan keseimbangan MBTI dan peran, jadi keputusan pemilik.
 - **Beda dengan usulan 4 sampai 5**: kelompok besar membuat pasangan sedepartment (3 dibanding 0) dan kelompok dengan dua pimpinan atau senior (6 dibanding 3) tak terhindar, tetapi peran tim lebih lengkap (6,5 dari 7 dibanding 6,2) dan rekan idaman lebih sering sekelompok (21 dibanding 16 dari 39).
   Skor kedua usulan tidak langsung sebanding karena memakai acak dan batas untuk jumlah kelompok masing-masing.
+
+## WAM 2026: dua orang harus sekelompok (permintaan pemilik, 15 Des 2026)
+
+Permintaan pemilik: dua orang ini satu kelompok, dan kelompok itu berukuran 7. Dipasang sebagai kunci (lihat Orang yang harus sekelompok), 11 kelompok tetap 7, 7, 7 dan 6 sebanyak delapan, bobot tidak diubah.
+Berkas hasilnya `kelompok-usulan-5sd7-sekelompok-2026-12-15.xlsx` ada di folder event (memuat nama, tidak ada di repo). Delapan seed dicoba (24 percobaan awal, 150000 langkah, acak 1000 pembagian).
+
+| Usulan | Seed | Biaya | Skor | Pindah dari susunan terpasang |
+| --- | --- | --- | --- | --- |
+| Utama (biaya terkecil) | 1 | 165,2 | 79,2 | 45 dari 69 |
+| Alternatif 1 | 8 | 167,3 | 90,0 | 36 |
+| Alternatif 2 | 5 | 167,8 | 88,2 | 47 |
+| Alternatif 3 | 4 | 168,3 | 90,1 | 44 |
+| Susunan terpasang (tanpa syarat itu) | | 165,7 | 89,9 | 0 |
+| Perubahan minimal: tukar dua orang di susunan terpasang | | 174,1 | 89,4 | 2 |
+
+- **Skor usulan utama lebih rendah dari biayanya.** Biaya terkecil (165,2) berasal dari satu orang yang hanya punya satu minat sama dengan rekannya dan satu pasangan MBTI sama. Parameter minat acaknya hampir nol, jadi satu orang membuat skornya 0 dan menarik skor total ke 79,2.
+  Pilihan usulan utama menurut biaya, bukan skor. Alternatif 1 (seed 8) berbiaya 2,1 lebih besar, tanpa pasangan MBTI sama dan tanpa orang yang minatnya kurang, skor 90,0; pemilik yang memilih.
+- **Batas bawah tercapai** pada usulan utama: 3 pasangan sedepartment dan 6 kelompok berisi dua pimpinan atau senior; 0 pasangan sedivision.
+- **Parameter lemah di usulan utama** (skor 0–100): minat sama 0 (satu orang), department yang sering dikoordinasi 4, rekan idaman 44 (22 dari 39 orang satu kelompok dengan rekan idamannya, acak 8), aktivitas tidak nyaman 69, MBTI per dimensi 71, kenyamanan 75.
+- **Banyak yang pindah** karena usulan dicari ulang dari awal, bukan digeser dari susunan terpasang. Nama kelompok dicocokkan dengan susunan terpasang menurut tumpang-tindih anggota terbesar (kelompok berisi dua orang tadi bernama Tugu), supaya perpindahan paling sedikit.
+  Bila yang penting sedikit perpindahan, tukar satu orang di kelompok Tugu dengan satu orang dari kelompok yang berisi pasangannya: dua orang pindah, biaya 174,1, skor 89,4.
 
 ## Batas
 
