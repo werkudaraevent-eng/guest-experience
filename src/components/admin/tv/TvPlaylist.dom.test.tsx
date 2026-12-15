@@ -154,7 +154,7 @@ describe("Admin TV → Tayangan", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
     const pick = () => screen.getByRole("dialog");
-    expect(within(pick()).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(pick()).getAllByRole("listitem")).toHaveLength(7);
     keep("tambah", container);
     const choose = (name: RegExp) => fireEvent.click(within(pick()).getByRole("button", { name }));
     const back = () => fireEvent.click(within(pick()).getByRole("button", { name: "Jenis lain" }));
@@ -436,5 +436,101 @@ describe("a welcome set by hand (Edit lanjutan)", () => {
     fireEvent.click(sheet.getByRole("button", { name: "Batal" }));
     fireEvent.click(screen.getByRole("button", { name: /^Atur Rapat bulanan/ }));
     expect(screen.queryByText("Edit lanjutan: letak dan ukuran tulisan")).toBeNull();
+  });
+});
+
+describe("a countdown in the playlist", () => {
+  const AT = "2026-11-10T14:00:00+07:00";
+  const reply = (data: unknown) => new Response(JSON.stringify({ ok: true, data, message: "Tersimpan." }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const sent = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls.map(([url, init]) => [url as string, (init as RequestInit).method, JSON.parse((init as RequestInit).body as string)] as const);
+  const countdown = (more: Partial<TvAdminItem> = {}) => row("h", "hitung_mundur", { title: "Rapat Direksi", body: "Ruang Nagapadma", at: AT, ...more });
+
+  it("is added as a timer kept in a corner, and the minutes are sent as they are", async () => {
+    const fetch = vi.fn(async () => reply(admin()));
+    vi.stubGlobal("fetch", fetch);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Hitung mundur/ }));
+    const add = screen.getByRole("button", { name: "Tambah hitung mundur" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Nama rapat atau acara"), { target: { value: "Istirahat siang" } });
+    expect(screen.getByRole("dialog").querySelector("svg[viewBox='0 0 160 90']")?.textContent).toContain("Istirahat siang");
+    // A clock time needs its hour; a timer needs minutes in range.
+    expect(add.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /^Timer/ }));
+    fireEvent.change(screen.getByLabelText("Berapa menit lagi"), { target: { value: "0" } });
+    expect(add.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "30 menit" }));
+    expect((screen.getByLabelText("Berapa menit lagi") as HTMLInputElement).value).toBe("30");
+    expect(add.disabled).toBe(false);
+    fireEvent.click(screen.getByRole("radio", { name: /^Tetap di sudut layar/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Kanan bawah" }));
+    fireEvent.click(add);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent(fetch)[0][1]).toBe("POST");
+    expect(sent(fetch)[0][2]).toEqual({ kind: "hitung_mundur", title: "Istirahat siang", body: "", minutes: 30, pin: true, corner: "kanan-bawah" });
+  });
+
+  it("is added to a clock time as one instant in WIB", async () => {
+    const fetch = vi.fn(async () => reply(admin()));
+    vi.stubGlobal("fetch", fetch);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Hitung mundur/ }));
+    fireEvent.change(screen.getByLabelText("Nama rapat atau acara"), { target: { value: "Rapat Direksi" } });
+    expect((screen.getByLabelText("Tanggal") as HTMLInputElement).value).toBe("2026-11-10");
+    fireEvent.change(screen.getByLabelText("Jam (WIB)"), { target: { value: "14:00" } });
+    fireEvent.change(screen.getByLabelText("Catatan (boleh kosong)"), { target: { value: "Ruang Nagapadma" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tambah hitung mundur" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent(fetch)[0][2]).toEqual({ kind: "hitung_mundur", title: "Rapat Direksi", body: "Ruang Nagapadma", at: AT, pin: false });
+  });
+
+  it("opens with its target and how it shows, and saves only what was changed", async () => {
+    const fetch = vi.fn(async () => reply(admin()));
+    vi.stubGlobal("fetch", fetch);
+    show(admin({ items: [countdown()] }));
+    const rowText = within(screen.getByRole("list", { name: "Tayangan, urut tayang" })).getAllByRole("listitem")[0].textContent;
+    expect(rowText).toContain("Sampai Selasa, 10 November · 14.00 WIB · Ruang Nagapadma");
+    fireEvent.click(screen.getByRole("button", { name: "Atur Rapat Direksi" }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect((sheet.getByLabelText("Tanggal") as HTMLInputElement).value).toBe("2026-11-10");
+    expect((sheet.getByLabelText("Jam (WIB)") as HTMLInputElement).value).toBe("14:00");
+    expect((sheet.getByRole("radio", { name: /^Tayangan/ }) as HTMLInputElement).checked).toBe(true);
+    // Nothing about the countdown changed: nothing of it is sent.
+    fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent(fetch)[0][2]).not.toHaveProperty("at");
+    expect(sent(fetch)[0][2]).not.toHaveProperty("pin");
+    expect(sent(fetch)[0][2]).not.toHaveProperty("corner");
+  });
+
+  it("moves its target by a timer button and can be kept in a corner", async () => {
+    const fetch = vi.fn(async () => reply(admin()));
+    vi.stubGlobal("fetch", fetch);
+    show(admin({ items: [countdown()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Atur Rapat Direksi" }));
+    const sheet = within(screen.getByRole("dialog"));
+    fireEvent.click(sheet.getByRole("button", { name: "15 menit dari sekarang" }));
+    fireEvent.click(sheet.getByRole("radio", { name: /^Tetap di sudut layar/ }));
+    // Kept in a corner it is not in the loop, so it has no time on screen to pick.
+    expect(sheet.queryByLabelText("Lama tayang")).toBeNull();
+    fireEvent.click(sheet.getByRole("radio", { name: "Kanan bawah" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const body = sent(fetch)[0][2] as Record<string, unknown>;
+    expect(body.at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+07:00$/);
+    expect(body.at).not.toBe(AT);
+    expect(body).toMatchObject({ pin: true, corner: "kanan-bawah" });
+  });
+
+  it("cannot be saved without its day and its time", () => {
+    show(admin({ items: [countdown({ at: undefined })] }));
+    fireEvent.click(screen.getByRole("button", { name: "Atur Rapat Direksi" }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect((sheet.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-11-11" } });
+    fireEvent.change(sheet.getByLabelText("Jam (WIB)"), { target: { value: "09:30" } });
+    expect((sheet.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

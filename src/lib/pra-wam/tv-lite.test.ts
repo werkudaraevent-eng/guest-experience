@@ -325,3 +325,39 @@ describe("the welcome sign on the board for old TVs", () => {
     expect(short).toContain('style="top:34%;bottom:33%"');
   });
 });
+
+describe("a countdown on the board for old TVs", () => {
+  const at = "2026-11-10T14:00:00+07:00";
+  const count = { id: "h", kind: "hitung_mundur" as const, title: "Rapat <Direksi>", body: "Ruang Nagapadma", seconds: 20, at };
+
+  it("is a slide with the time left in days, hours and minutes, and no seconds that would be stale", () => {
+    const html = tvLiteHtml(feed({ playlist: [count] }), { ask: {}, path });
+    expect(html).toContain("Rapat &lt;Direksi&gt;");
+    expect(html).toContain("Ruang Nagapadma");
+    expect(html).toContain("<strong>03</strong><span>jam</span>");
+    expect(html).toContain("<strong>44</strong><span>menit</span>");
+    expect(html).not.toContain("detik");
+    expect(html).not.toContain("<script");
+    expect(html).not.toMatch(/display:\s*grid|var\(--|\bgap:|\binset:/);
+  });
+  it("says Waktunya when the time has come", () => {
+    const html = tvLiteHtml(feed({ playlist: [{ ...count, at: "2026-11-10T10:00:00+07:00" }] }), { ask: {}, path });
+    expect(html).toContain("Waktunya");
+    expect(html).not.toContain("tmUnits\"");
+  });
+  it("keeps a countdown kept in a corner over every item, in the corner it was given", () => {
+    const html = tvLiteHtml(feed({
+      playlist: [{ id: "t", kind: "teks", title: "Info", body: "Halo", seconds: 10 }],
+      timers: [{ id: "k1", title: "Rapat <Direksi>", note: "", at, corner: "kanan-bawah" }, { id: "k2", title: "Istirahat", note: "", at: "2026-11-10T10:45:00+07:00", corner: "kiri-bawah" }],
+    }), { ask: {}, path });
+    expect(html).toContain("<h1>Info</h1>");
+    expect(html).toMatch(/<div class="pins pinsR"><div class="pin"><p class="pinTitle">Rapat &lt;Direksi&gt;<\/p><p class="pinTime">3 jam 44 menit lagi<\/p>/);
+    expect(html).toMatch(/<div class="pins pinsL"><div class="pin"><p class="pinTitle">Istirahat<\/p><p class="pinTime">29 menit lagi<\/p>/);
+    expect(html.indexOf("pinsL")).toBeLessThan(html.indexOf("</body>"));
+  });
+  it("also shows over an empty list", () => {
+    const html = tvLiteHtml(feed({ playlist: [], timers: [{ id: "k1", title: "Istirahat", note: "", at, corner: "kiri-bawah" }] }), { ask: {}, path });
+    expect(html).toContain("Belum ada yang ditayangkan");
+    expect(html).toContain("pinTitle\">Istirahat");
+  });
+});

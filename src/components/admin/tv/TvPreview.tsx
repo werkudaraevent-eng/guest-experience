@@ -110,6 +110,16 @@ function Shapes({ kind, title, body, design, call, date, photo, card }: { kind: 
       : body ? <text x="80" y="63" textAnchor="middle" fontSize="6" fill={ink.muted}>{short(body, 40)}</text>
       : <rect x="50" y="59" width="60" height="3" rx="1.5" fill={ink.muted} />}
   </>;
+  // A countdown: what it counts to, and the time left in four boxes (days, hours, minutes, seconds; sample numbers).
+  if (kind === "hitung_mundur") return <>
+    <rect x="58" y="12" width="44" height="3" rx="1.5" fill={ink.accent} />
+    {wrapWords(title || "Nama rapat", 24, 2).map((line, index) => <text key={index} x="80" y={27 + index * 9} textAnchor="middle" fontSize="7.5" fontWeight="700" fill={ink.text}>{line}</text>)}
+    {["02", "14", "35", "09"].map((digits, box) => <g key={box}>
+      <rect x={14 + box * 34} y="46" width="30" height="26" rx="4" fill={ink.panel} stroke={ink.line} />
+      <text x={29 + box * 34} y="62" textAnchor="middle" fontSize="12" fontWeight="700" fill={ink.text}>{digits}</text>
+      <rect x={21 + box * 34} y="66" width="16" height="2" rx="1" fill={ink.muted} />
+    </g>)}
+  </>;
   if (kind === "teks") return <>
     <text x="80" y="40" textAnchor="middle" fontSize="11" fontWeight="700" fill={ink.text}>{short(title || "Judul teks", 22)}</text>
     {body ? <text x="80" y="55" textAnchor="middle" fontSize="6.5" fill={ink.muted}>{short(body, 40)}</text>

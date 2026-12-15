@@ -18,6 +18,7 @@ import base from "@/components/pra-wam/pra-wam.module.css";
 import { TvPhone } from "./TvPhone";
 import { RankSlide } from "./TvRank";
 import { TvStrip } from "./TvStrip";
+import { TimerPins, TimerSlide } from "./TvTimer";
 import { BirthdaySlide, NotesSlide, TextSlide, TimelineSlide, TvLoader, VideoSlide, WelcomeSlide } from "./TvTemplates";
 import css from "./tv.module.css";
 import { Snowfall } from "@/components/pra-wam/season/Snowfall";
@@ -245,6 +246,7 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
           : current.kind === "sambutan" && current.welcome.thanks ? <ThankYouBoard key={current.key} name={current.welcome.name} line={current.welcome.note} date={current.welcome.date ?? ""} design={current.design} photo={current.welcome.image} />
           : current.kind === "sambutan" ? <WelcomeSlide key={current.key} welcome={current.welcome} design={current.design} shift={current.shift} scale={current.scale} width={welcomeWidth(screen.width)} />
           : current.kind === "peringkat" ? <RankSlide key={current.key} rank={current.rank} />
+          : current.kind === "hitung" ? <TimerSlide key={current.key} title={current.title} note={current.note} at={current.at} now={now} />
           : current.slide.sign ? <section key={current.key} className={`${css.slide} ${css.picture}`} aria-label={current.slide.title || "Foto"}>
             <SignedPhoto src={current.slide.src} sign={current.slide.sign} alt={current.slide.title} upload={current.slide.upload} fill />
           </section>
@@ -260,6 +262,8 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
     {following?.kind === "gambar" && following.key !== current?.key
       // eslint-disable-next-line @next/next/no-img-element
       && <img key={following.key} className={css.preload} src={following.slide.src} alt="" aria-hidden="true" referrerPolicy="no-referrer" />}
+    {/* Countdowns kept in a corner: over every item, outside the loop (they also show when the loop is empty). */}
+    {!gone && feed.timers && feed.timers.length > 0 && <TimerPins timers={feed.timers} now={now} qr={qrShow && qr?.of === qrUrl && current ? feed.settings.qrPosition : undefined} />}
     {!gone && current && qrShow && qr?.of === qrUrl && <aside className={css.qr} data-position={feed.settings.qrPosition} aria-label="Kode QR">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={qr.src} alt={`Kode QR${feed.settings.qrLabel ? `: ${feed.settings.qrLabel}` : ""}`} />

@@ -4,6 +4,7 @@ import type { TvRank } from "./tv-rank";
 import { signSettings, TV_SIGN_SCALE, TV_SIGN_SHIFT } from "./tv-sign";
 import type { WamLook } from "./theme";
 import type { Countdown } from "./timeline";
+import { tvTimerCorners, TV_TIMER_MINUTES, type TvTimerCorner, type TvTimerPin } from "./tv-timer";
 
 /*
  * TV Announcement (Admin WAM → TV Announcement, 10 Nov 2026): what an office TV plays. Every TV
@@ -101,6 +102,8 @@ export type TvFeed = {
    * present only for such a TV with photos to run. They are then not in `playlist`.
    */
   strip?: TvStripPhoto[];
+  /** Countdowns kept in a corner above every item, not part of the loop (migration 202612150002): each ends at its own time. */
+  timers?: TvTimerPin[];
 };
 
 /*
@@ -422,6 +425,7 @@ export type TvItem =
     shift?: number; scale?: number }
   | { key: string; kind: "ultah"; birthday: TvBirthday; seconds: number }
   | { key: string; kind: "peringkat"; rank: TvRank; seconds: number }
+  | { key: string; kind: "hitung"; title: string; note: string; at: string; seconds: number }
   | { key: string; kind: "video"; title: string; video: string; file?: string; seconds: number;
     /** Played with its sound, where this TV is allowed sound (26 Nov 2026); without it otherwise. */
     sound?: boolean;
@@ -438,11 +442,11 @@ export type TvItem =
  * calendars, Timeline, panitia's announcements), text typed in Admin TV, and uploaded pictures.
  * A row may be for some TVs only, and may show only between two days or two times of day.
  */
-export const tvItemKinds = ["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "ultah_karyawan", "peringkat", "teks", "video", "gambar"] as const;
+export const tvItemKinds = ["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "ultah_karyawan", "peringkat", "hitung_mundur", "teks", "video", "gambar"] as const;
 export type TvItemKind = (typeof tvItemKinds)[number];
 export const tvItemKindLabels: Record<TvItemKind, string> = {
   kalender_hari: "Kalender hari ini", kalender_minggu: "Kalender minggu ini", timeline: "Timeline Pra WAM",
-  pengumuman: "Pengumuman panitia", sambutan: "Sambutan tamu", tamu: "Sambutan tamu (diketik)", ultah: "Ucapan ulang tahun", foto_meeting: "Foto meeting", foto_acara: "Foto acara", ultah_karyawan: "Ulang tahun karyawan", peringkat: "Peringkat WLM", teks: "Teks", video: "Video YouTube", gambar: "Gambar",
+  pengumuman: "Pengumuman panitia", sambutan: "Sambutan tamu", tamu: "Sambutan tamu (diketik)", ultah: "Ucapan ulang tahun", foto_meeting: "Foto meeting", foto_acara: "Foto acara", ultah_karyawan: "Ulang tahun karyawan", peringkat: "Peringkat WLM", hitung_mundur: "Hitung mundur", teks: "Teks", video: "Video YouTube", gambar: "Gambar",
 };
 /** What each template shows and where its data comes from, for the admin's "Tambah tayangan". */
 export const tvItemKindHints: Record<TvItemKind, string> = {
@@ -457,6 +461,7 @@ export const tvItemKindHints: Record<TvItemKind, string> = {
   foto_acara: "Foto yang dikirim lewat tautan unggah acara dan ditandai untuk TV, dalam 14 hari terakhir, terbaru lebih dulu, satu foto per layar (paling banyak 100). Lamanya tiap foto tampil adalah detik tayangan ini. Tanpa foto, tayangan ini dilewati.",
   ultah_karyawan: "Kartu ulang tahun untuk karyawan yang berulang tahun hari ini, otomatis dari Tanggal lahir di Data karyawan, satu kartu per orang (paling banyak 12). Tanpa yang berulang tahun, tayangan ini dilewati.",
   peringkat: "Balapan WLM bulan ini: tiga teratas di podium, semua peringkat bergulir pelan di sebelahnya, dan juara bulan lalu, lengkap dengan foto. Tanpa peserta yang punya poin, tayangan ini dilewati.",
+  hitung_mundur: "Hitungan mundur ke jam rapat atau acara: judul, waktu tujuan, dan sisa waktunya yang berjalan tiap detik. Bisa tampil sebagai tayangan, atau tetap di satu sudut di atas semua tayangan. Setelah waktunya tiba, tayangan ini hilang sendiri.",
   teks: "Tulisan yang Anda ketik sendiri: judul dan isi.",
   video: "Video dari YouTube, diputar tanpa suara sampai selesai, lalu lanjut ke tayangan berikutnya.",
   gambar: "Gambar yang Anda unggah.",
@@ -605,7 +610,9 @@ export type TvPlayItem = { id: string; kind: TvItemKind; title: string; body: st
   /** A video's: played with sound on this TV, and a file's length in seconds when known. */
   sound?: boolean; length?: number; titleShow?: TvTitleShow;
   /** A welcome's own setting (Edit lanjutan): the words up or down, and their size in per cent. */
-  shift?: number; scale?: number };
+  shift?: number; scale?: number;
+  /** A countdown's target (one instant, ISO) and the corner it stays in when it is kept above every item. */
+  at?: string; corner?: TvTimerCorner };
 
 /*
  * A birthday greeting (migration 202611100012), after the team's own card ("WG Bday", a portrait
@@ -684,6 +691,8 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     if (item.kind === "ultah_karyawan") return (feed.birthdays ?? []).map(person => ({ key: `${key}-${person.id}`, kind: "ultah" as const, seconds: item.seconds, birthday: { name: person.name, call: person.call, day: person.day, month: person.month, wish: TV_BIRTHDAY_WISH, photo: person.photo ?? "", cut: !!person.photo && person.cut === true, card: tvBirthdayCard(item.card) } }));
     // One picture per event photo; none, and the row is passed over.
     if (item.kind === "foto_acara") return (feed.eventPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src, ...(photo.sign ? { sign: photo.sign } : {}), ...(photo.upload ? { upload: photo.upload } : {}) } }));
+    // A countdown without a usable target is passed over; one kept in a corner is not in the loop (the server sends it in `timers`).
+    if (item.kind === "hitung_mundur") return item.at && Number.isFinite(Date.parse(item.at)) ? [{ key, kind: "hitung", title: item.title, note: item.body, at: item.at, seconds: item.seconds }] : [];
     // WLM's race: nobody with points yet, and the row is passed over.
     if (item.kind === "peringkat") return feed.rank && feed.rank.rows.length ? [{ key, kind: "peringkat", rank: feed.rank, seconds: item.seconds }] : [];
     const heard = { ...(item.sound ? { sound: true } : {}), titleShow: tvTitleShow(item.titleShow) };
@@ -703,26 +712,33 @@ export function itemLabel(item: TvItem): string {
   if (item.kind === "video") return item.title || "Video";
   if (item.kind === "ultah") return `Ulang tahun: ${item.birthday.name}`;
   if (item.kind === "peringkat") return tvItemKindLabels.peringkat;
+  if (item.kind === "hitung") return `Hitung mundur: ${item.title}`;
   return item.slide.title || "Gambar";
 }
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Isi tanggal.").nullable();
 const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Isi jam, misalnya 08:00.").nullable();
+const timerInstant = z.string().refine(value => Number.isFinite(Date.parse(value)) && /(?:[zZ]|[+-]\d{2}:\d{2})$/.test(value), "Isi tanggal dan jam tujuannya.");
+const timerMinutes = z.number().int().min(TV_TIMER_MINUTES.least, "Paling singkat 1 menit.").max(TV_TIMER_MINUTES.most, "Paling lama 12 jam (720 menit).");
 const itemTitle = z.string().trim().max(80, "Judul paling panjang 80 karakter.");
 const itemBody = z.string().trim().max(600, "Isi paling panjang 600 karakter.");
 const itemCall = z.string().trim().max(40, "Nama panggilan paling panjang 40 karakter.");
 /** POST: a template (once each) or a text. A picture arrives through its upload instead. */
 export const tvItemCreateSchema = z.object({
-  kind: z.enum(["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "ultah_karyawan", "peringkat", "teks", "video"]),
+  kind: z.enum(["kalender_hari", "kalender_minggu", "timeline", "pengumuman", "sambutan", "tamu", "ultah", "foto_meeting", "foto_acara", "ultah_karyawan", "peringkat", "hitung_mundur", "teks", "video"]),
   title: itemTitle.default(""), body: itemBody.default(""),
   /** A birthday greeting's: what the greeting calls the person, and their birthday. */
   call: itemCall.default(""), date: day.default(null),
   /** A typed welcome's own setting, set as it is made (Edit lanjutan). */
   shift: z.number().int().min(TV_SIGN_SHIFT.min).max(TV_SIGN_SHIFT.max).optional(),
   scale: z.number().int().min(TV_SIGN_SCALE.min).max(TV_SIGN_SCALE.max).optional(),
+  /** A countdown's: its target as one instant, or minutes from now (a timer); kept in a corner (`pin`) or played in the loop. */
+  at: timerInstant.optional(), minutes: timerMinutes.optional(), pin: z.boolean().optional(), corner: z.enum(tvTimerCorners).optional(),
 }).refine(value => value.kind !== "teks" || value.title.length > 0 || value.body.length > 0, { message: "Isi judul atau isi teksnya.", path: ["title"] })
   .refine(value => value.kind !== "tamu" || value.title.length > 0, { message: "Isi nama tamunya.", path: ["title"] })
   .refine(value => value.kind !== "ultah" || value.title.length > 0, { message: "Isi nama yang berulang tahun.", path: ["title"] })
+  .refine(value => value.kind !== "hitung_mundur" || value.title.length > 0, { message: "Isi judulnya, misalnya nama rapat.", path: ["title"] })
+  .refine(value => value.kind !== "hitung_mundur" || value.at !== undefined || value.minutes !== undefined, { message: "Isi waktu tujuannya, atau berapa menit lagi.", path: ["at"] })
   .refine(value => value.kind !== "video" || youtubeId(value.body) !== null, { message: "Tempel alamat video YouTube, misalnya https://www.youtube.com/watch?v=…", path: ["body"] });
 export const tvItemPatchSchema = z.object({
   title: itemTitle.optional(), body: itemBody.optional(), seconds: seconds.optional(), active: z.boolean().optional(),
@@ -739,6 +755,8 @@ export const tvItemPatchSchema = z.object({
   sound: z.boolean().optional(), length: videoLength.nullable().optional(), titleShow: z.enum(tvTitleShows).optional(),
   /** A birthday row's: the team's own card or the signage card. */
   card: z.enum(tvBirthdayCards).optional(),
+  /** A countdown's: its target instant, whether it stays in a corner above every item, and which corner. */
+  at: timerInstant.optional(), pin: z.boolean().optional(), corner: z.enum(tvTimerCorners).optional(),
 }).refine(value => Object.values(value).some(item => item !== undefined), { message: "Tidak ada yang diubah." })
   .refine(value => !value.showFrom || !value.showUntil || value.showFrom <= value.showUntil, { message: "Tanggal akhir tidak boleh sebelum tanggal mulai.", path: ["showUntil"] });
 export const tvItemOrderSchema = z.object({ ids: z.array(z.uuid()).min(1).max(300) });

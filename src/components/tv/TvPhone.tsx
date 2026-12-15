@@ -7,6 +7,7 @@ import {
   dayEntries, entryState, itemLabel, legendItem, searchEntries, shownDays, youtubeThumb, youtubeWatch, tvDateLabel, tvDayHead, tvWeekLabel,
   type TvEntry, type TvFeed, type TvItem, type TvLegendItem, type TvState, type TvStripPhoto,
 } from "@/lib/pra-wam/tv";
+import { timerParts, timerWhen, timerWords } from "@/lib/pra-wam/tv-timer";
 import { PhoneRank } from "./TvRank";
 import { PhonePhotos } from "./TvStrip";
 import css from "./tv.module.css";
@@ -48,8 +49,8 @@ export function TvPhone({ feed, now, clock, items, position, paused, gone, legen
 
   const go = (index: number) => { onPause(true); onGo((index + items.length) % items.length); };
   const title = !current ? "TV Announcement" : current.kind === "hari" ? tvDateLabel(feed.date) : current.kind === "minggu" ? tvWeekLabel(week.map(day => day.date))
-    : current.kind === "timeline" ? "Forum dan acara" : current.kind === "pengumuman" ? "Dari panitia" : current.kind === "teks" ? current.title || "Info" : current.kind === "sambutan" ? current.welcome.name : current.kind === "video" ? current.title || "Video" : current.kind === "ultah" ? current.birthday.name : current.kind === "peringkat" ? current.rank.title : current.slide.title || "Pengumuman";
-  const kicker = !current || current.kind === "hari" ? "Jadwal ruang hari ini" : current.kind === "minggu" ? "Jadwal ruang minggu ini" : current.kind === "timeline" ? "Timeline Pra WAM" : current.kind === "sambutan" ? current.welcome.greeting : current.kind === "ultah" ? "Happy Birthday" : current.kind === "peringkat" ? current.rank.race : "Pengumuman";
+    : current.kind === "timeline" ? "Forum dan acara" : current.kind === "pengumuman" ? "Dari panitia" : current.kind === "teks" ? current.title || "Info" : current.kind === "sambutan" ? current.welcome.name : current.kind === "video" ? current.title || "Video" : current.kind === "ultah" ? current.birthday.name : current.kind === "peringkat" ? current.rank.title : current.kind === "hitung" ? current.title : current.slide.title || "Pengumuman";
+  const kicker = !current || current.kind === "hari" ? "Jadwal ruang hari ini" : current.kind === "minggu" ? "Jadwal ruang minggu ini" : current.kind === "timeline" ? "Timeline Pra WAM" : current.kind === "sambutan" ? current.welcome.greeting : current.kind === "ultah" ? "Happy Birthday" : current.kind === "peringkat" ? current.rank.race : current.kind === "hitung" ? "Hitung mundur" : "Pengumuman";
 
   return <main ref={scroller} className={css.phone} onTouchStart={() => { if (!paused) onPause(true); }} onWheel={() => { if (!paused) onPause(true); }}>
     <header className={css.phoneHead}>
@@ -59,6 +60,14 @@ export function TvPhone({ feed, now, clock, items, position, paused, gone, legen
       </div>
       <p className={css.phoneClock}>{clock}<span>WIB</span></p>
     </header>
+
+    {/* Countdowns kept in a corner of the TV: here a line each, above the list. */}
+    {!gone && (feed.timers ?? []).length > 0 && <ul className={css.phonePlain} aria-label="Hitung mundur">
+      {(feed.timers ?? []).map(timer => <li key={timer.id} className={css.phoneNote}>
+        <p className={css.phoneName}>{timer.title}</p>
+        <p className={css.phoneDetail}>{timerWords(timerParts(timer.at, now))}</p>
+      </li>)}
+    </ul>}
 
     {!gone && <div className={css.phoneSearch} role="search">
       <Search size={18} aria-hidden="true" />
@@ -130,6 +139,11 @@ export function TvPhone({ feed, now, clock, items, position, paused, gone, legen
               {current.birthday.day && <p className={css.phoneDetail}>{current.birthday.day} {current.birthday.month}</p>}
             </div>
             : current.kind === "peringkat" ? <PhoneRank rank={current.rank} />
+            : current.kind === "hitung" ? <div className={css.phoneNote}>
+              <p className={css.phoneName}>{timerWords(timerParts(current.at, now))}</p>
+              {timerWhen(current.at) && <p className={css.phoneDetail}>{timerWhen(current.at)}</p>}
+              {current.note && <p className={css.phoneText}>{current.note}</p>}
+            </div>
             : current.kind === "video" ? <div className={css.phoneNote}>
               {/* A phone does not play it by itself: a file with its controls, or a YouTube still and the way there. */}
               {current.file ? <video className={css.phonePicture} src={current.file} controls muted playsInline preload="metadata" />

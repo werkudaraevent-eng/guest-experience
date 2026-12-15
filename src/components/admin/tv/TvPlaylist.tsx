@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Cake, CalendarDays, CalendarRange, ChevronRight, DoorOpen, ExternalLink, Eye, EyeOff, ImageUp, Images, FileVideo, ListChecks, ListOrdered, Megaphone, Play, Plus, Sparkles, Square, Trash2, Type, UserRound, Volume2, X, Zap, Captions, Trophy } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Cake, CalendarDays, CalendarRange, ChevronRight, DoorOpen, ExternalLink, Eye, EyeOff, ImageUp, Images, FileVideo, ListChecks, ListOrdered, Megaphone, Play, Plus, Sparkles, Square, Trash2, Type, UserRound, Volume2, X, Zap, Captions, Trophy, Hourglass } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { ConsoleButton, ConsoleButtonLink, FilterChips, PageHeader, Pill, type Crumb } from "@/components/console";
 import { Sheet, SheetError } from "@/components/admin/wam-acara/isi/Sheet";
@@ -10,7 +10,8 @@ import { AdminApiError, adminRequest, errorMessage } from "@/components/admin/sh
 import { putFile, putProblem } from "@/components/pra-wam/photoUpload";
 import { uploadSlide } from "@/components/admin/wam/PraWamTv";
 import akun from "@/components/admin/wam/akun/akun.module.css";
-import { clockLabel, wibTime } from "@/lib/pra-wam/appraisal";
+import { clockLabel, wibDate, wibInstant, wibTime } from "@/lib/pra-wam/appraisal";
+import { timerWhen, tvTimerCornerLabels, tvTimerCorners, tvTimerQuick, TV_TIMER_MINUTES, type TvTimerCorner } from "@/lib/pra-wam/tv-timer";
 import { isTemplateKind, liteNote, scheduleLabel, tvItemKindHints, tvItemKindLabels, tvLimits, tvTakeoverMinutes, tvTemplateKinds, tvBirthdayCardLabels, tvBirthdayCards, tvTitleShowLabels, tvTitleShows, TV_BIRTHDAY_WISH, tvVideoLength, tvVideoTypes, TV_VIDEO_BYTES, tvWelcomeDesignLabels, tvWelcomeDesigns, videoSeconds, youtubeId, youtubeWatch, type TvBirthdayCard, type TvItemKind, type TvTitleShow, type TvVideoMime, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
 import { praWamTvApi, tvAdminPath } from "@/lib/routes";
 import type { TvAdmin, TvAdminItem } from "@/lib/server/pra-wam/tv";
@@ -23,9 +24,9 @@ import css from "./tv-playlist.module.css";
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const ACCEPT_VIDEO = Object.keys(tvVideoTypes).join(",");
 const SECONDS = [5, 8, 10, 15, 20, 30, 45, 60, 90, 120];
-const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, foto_acara: Images, ultah_karyawan: Cake, peringkat: Trophy, teks: Type, video: Play, gambar: ImageUp };
+const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, foto_acara: Images, ultah_karyawan: Cake, peringkat: Trophy, hitung_mundur: Hourglass, teks: Type, video: Play, gambar: ImageUp };
 /** The kinds whose words the admin types: a title (a guest's name for a typed welcome) and what it says. */
-const isTyped = (kind: TvItemKind) => kind === "teks" || kind === "tamu" || kind === "ultah";
+const isTyped = (kind: TvItemKind) => kind === "teks" || kind === "tamu" || kind === "ultah" || kind === "hitung_mundur";
 /** The kinds that welcome a guest, and so have a design to pick. A typed welcome has no visit, so no cover photo. */
 const isWelcome = (kind: TvItemKind) => kind === "sambutan" || kind === "tamu";
 const isBirthday = (kind: TvItemKind) => kind === "ultah" || kind === "ultah_karyawan";
@@ -38,18 +39,24 @@ type Draft = { shift: number; scale: number; title: string; body: string; call: 
   /** A video's: whether it plays with its sound, and its length in seconds as typed ("" = not known). */
   sound: boolean; length: string; titleShow: TvTitleShow;
   /** A birthday row's card. */
-  card: TvBirthdayCard };
+  card: TvBirthdayCard;
+  /** A countdown's: its target day and clock time (WIB), whether it stays in a corner above every item, and which corner. */
+  countDate: string; countTime: string; pin: boolean; corner: TvTimerCorner };
+/** The day and clock time (WIB) that is `minutes` from now, for a timer. */
+const inMinutes = (minutes: number) => { const at = new Date(Date.now() + minutes * 60_000).toISOString(); return { date: wibDate(at), time: wibTime(at) }; };
 /** What "Tayangkan sekarang" is asked with (`minutes` null: until stopped). */
 type Take = { minutes: number | null; screenIds: string[] };
 const draftOf = (item: TvAdminItem): Draft => ({
   shift: item.shift ?? 0, scale: item.scale ?? 100, title: item.title, body: item.body, call: item.call, date: item.date, design: item.design, seconds: item.seconds, showFrom: item.showFrom ?? "", showUntil: item.showUntil ?? "",
   timeFrom: item.timeFrom ?? "", timeUntil: item.timeUntil ?? "", screenIds: item.screenIds, strip: item.strip ?? false, sound: item.sound ?? false, length: item.length ? String(item.length) : "", titleShow: item.titleShow ?? "awal", card: item.card ?? "klasik",
+  countDate: item.at ? wibDate(item.at) : "", countTime: item.at ? wibTime(item.at) : "", pin: item.pin ?? false, corner: item.corner ?? "kiri-bawah",
 });
 /** What can be added, said the way someone who has never seen this page would ask for it. */
 const adds = [
   { value: "template", label: "Jadwal dan info otomatis", hint: "Kalender ruang, Timeline, pengumuman, sambutan tamu, foto meeting. Isinya datang sendiri.", icon: Sparkles },
   { value: "gambar", label: "Gambar", hint: "Poster atau foto. Boleh beberapa sekaligus.", icon: ImageUp },
   { value: "video", label: "Video", hint: "Dari YouTube atau berkas video. Bisa dengan suara.", icon: Play },
+  { value: "hitung", label: "Hitung mundur", hint: "Sisa waktu ke jam rapat atau acara, atau timer. Tampil sebagai tayangan, atau tetap di sudut layar.", icon: Hourglass },
   { value: "teks", label: "Tulisan", hint: "Judul dan isi, besar di tengah layar.", icon: Type },
   { value: "tamu", label: "Sambutan tamu", hint: "Selamat datang untuk tamu yang namanya Anda ketik.", icon: UserRound },
   { value: "ultah", label: "Ucapan ulang tahun", hint: "Kartu ulang tahun dengan nama dan foto.", icon: Cake },
@@ -93,6 +100,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   /** The typed guest's own setting (Edit lanjutan), set before it is added. */
   const [guestSetting, setGuestSetting] = useState({ shift: 0, scale: 100 });
   const [clip, setClip] = useState({ title: "", body: "" });
+  /** A countdown that is not added yet: what it counts to, to a clock time or as a timer, and how it shows. */
+  const [count, setCount] = useState<{ title: string; body: string; mode: "jam" | "timer"; date: string; time: string; minutes: string; pin: boolean; corner: TvTimerCorner }>({ title: "", body: "", mode: "jam", date: wibDate(initial.now), time: "", minutes: "15", pin: false, corner: "kiri-bawah" });
   const [bday, setBday] = useState({ title: "", call: "", date: initial.now.slice(0, 10), body: TV_BIRTHDAY_WISH });
   const photoInput = useRef<HTMLInputElement>(null);
   /** The photo picked for a greeting that is not added yet: already cut out, with an address to show it by. */
@@ -124,7 +133,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   }
   const patch = (item: TvAdminItem, change: Record<string, unknown>, after?: () => void) =>
     run(`baris-${item.id}`, praWamTvApi.item(item.id), { method: "PATCH", body: JSON.stringify(change) }, after);
-  const add = (kind: TvItemKind, more: { title?: string; body?: string; call?: string; date?: string | null; shift?: number; scale?: number } = {}, after?: () => void) =>
+  const add = (kind: TvItemKind, more: { title?: string; body?: string; call?: string; date?: string | null; shift?: number; scale?: number; at?: string; minutes?: number; pin?: boolean; corner?: TvTimerCorner } = {}, after?: () => void) =>
     run(`tambah-${kind}`, praWamTvApi.items, { method: "POST", body: JSON.stringify({ kind, ...more }) }, after);
   function move(index: number, by: -1 | 1) {
     const ids = items.map(item => item.id);
@@ -167,6 +176,10 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
       ...(item.kind === "video" && draft.sound !== (item.sound ?? false) ? { sound: draft.sound } : {}),
       ...(item.kind === "video" && draft.titleShow !== (item.titleShow ?? "awal") ? { titleShow: draft.titleShow } : {}),
       ...(isBirthday(item.kind) && draft.card !== (item.card ?? "klasik") ? { card: draft.card } : {}),
+      // A countdown's target (one instant, WIB), and where it stays: sent only when changed.
+      ...(item.kind === "hitung_mundur" && draft.countDate && draft.countTime && wibInstant(draft.countDate, draft.countTime) !== (item.at ? wibInstant(wibDate(item.at), wibTime(item.at)) : "") ? { at: wibInstant(draft.countDate, draft.countTime) } : {}),
+      ...(item.kind === "hitung_mundur" && draft.pin !== (item.pin ?? false) ? { pin: draft.pin } : {}),
+      ...(item.kind === "hitung_mundur" && draft.pin && draft.corner !== (item.corner ?? "kiri-bawah") ? { corner: draft.corner } : {}),
       ...(item.kind === "video" && item.videoFile && length !== (item.length ?? null) ? { length } : {}),
       showFrom: draft.showFrom || null, showUntil: draft.showUntil || null, timeFrom: draft.timeFrom || null, timeUntil: draft.timeUntil || null,
       screenIds: draft.screenIds,
@@ -279,6 +292,14 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   const change = (more: Partial<Draft>) => { if (editing) setEditing({ ...editing, draft: { ...editing.draft, ...more } }); };
   const seconds = edit && !SECONDS.includes(edit.seconds) ? [...SECONDS, edit.seconds].sort((a, b) => a - b) : SECONDS;
   const lengthBad = !!edit && !!edit.length.trim() && videoSeconds(Number(edit.length)) === null;
+  /** A countdown without its day or its time cannot be saved. */
+  const countBad = !!open && open.kind === "hitung_mundur" && !!edit && (!edit.countDate || !edit.countTime);
+  const countMinutes = Number(count.minutes);
+  const countReady = count.title.trim().length > 0 && (count.mode === "timer" ? Number.isInteger(countMinutes) && countMinutes >= TV_TIMER_MINUTES.least && countMinutes <= TV_TIMER_MINUTES.most : !!count.date && !!count.time);
+  const addCount = () => add("hitung_mundur", {
+    title: count.title.trim(), body: count.body.trim(), pin: count.pin, ...(count.pin ? { corner: count.corner } : {}),
+    ...(count.mode === "timer" ? { minutes: countMinutes } : { at: wibInstant(count.date, count.time) }),
+  }, () => { setCount(value => ({ ...value, title: "", body: "", time: "" })); setAdding(null); });
 
   return <>
     {confirmDialog}
@@ -322,11 +343,12 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           const isTaking = list.takeover?.itemId === item.id;
           const days = scheduleLabel({ ...item, screenIds: [] }, screenName) || "Setiap hari";
           const where = item.screenIds.length ? item.screenIds.map(id => screenName(id) ?? "TV yang sudah dihapus").join(", ") : "Semua TV";
-          const long = item.kind === "video" ? "Sampai video selesai" : `${item.seconds} detik`;
+          const long = item.kind === "video" ? "Sampai video selesai" : item.kind === "hitung_mundur" && item.pin ? `Tetap di sudut ${tvTimerCornerLabels[item.corner ?? "kiri-bawah"].toLowerCase()}` : `${item.seconds} detik`;
           const line = [sourceOf(item.kind), long, where, days,
             item.kind === "gambar" && list.rowsReady && item.strip ? "Baris foto bawah" : ""].filter(Boolean).join(" · ");
           const note = item.kind === "sambutan" ? (list.welcomes.length ? `Hari ini: ${list.welcomes.join(", ")}` : "Tidak ada kunjungan terbit hari ini, jadi dilewati.")
             : item.kind === "ultah" ? [item.call && `Happy Birthday ${item.call}`, item.slideId ? "" : "Belum ada foto."].filter(Boolean).join(" · ")
+            : item.kind === "hitung_mundur" ? [item.at ? `Sampai ${timerWhen(item.at)}` : "Belum ada waktu tujuan", item.body].filter(Boolean).join(" · ")
             : isTyped(item.kind) ? item.body : item.kind === "video" && !item.videoFile ? youtubeWatch(item.body) : "";
           const lite = liteNote(item);
           const isPicked = picked.has(item.id);
@@ -381,10 +403,10 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
 
     {/* One tayangan, opened: its words, when and where it plays, a video's sound, and the other actions. */}
     {open && edit && editing && <SheetError.Provider value={refused}>
-      <Sheet title={nameOf(open)} subtitle={`Urutan ${openIndex + 1} dari ${items.length} · ${sourceOf(open.kind)} · ${open.active ? "Tayang" : "Disembunyikan"}`} busy={!!busy} onClose={() => setEditing(null)} onSubmit={() => { if (!lengthBad) void save(open, edit); }}
+      <Sheet title={nameOf(open)} subtitle={`Urutan ${openIndex + 1} dari ${items.length} · ${sourceOf(open.kind)} · ${open.active ? "Tayang" : "Disembunyikan"}`} busy={!!busy} onClose={() => setEditing(null)} onSubmit={() => { if (!lengthBad && !countBad) void save(open, edit); }}
         footer={<>
           <ConsoleButton disabled={!!busy} onClick={() => setEditing(null)}>Batal</ConsoleButton>
-          <ConsoleButton type="submit" variant="primary" disabled={!!busy || lengthBad}>{busy === `baris-${open.id}` ? "Menyimpan…" : "Simpan"}</ConsoleButton>
+          <ConsoleButton type="submit" variant="primary" disabled={!!busy || lengthBad || countBad}>{busy === `baris-${open.id}` ? "Menyimpan…" : "Simpan"}</ConsoleButton>
         </>}>
         <div className={css.plPeek}>
           {open.kind === "gambar" && open.slideId
@@ -397,7 +419,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
         <fieldset className={css.plGroup} disabled={!!busy}>
           <legend>Isi</legend>
           {(isTyped(open.kind) || open.kind === "gambar" || open.kind === "video") && <div className={css.plField}>
-            <label htmlFor={`judul-${open.id}`}>{open.kind === "teks" ? "Judul" : open.kind === "tamu" ? "Nama tamu" : open.kind === "ultah" ? "Nama lengkap" : open.kind === "video" ? "Nama video" : "Nama gambar"}</label>
+            <label htmlFor={`judul-${open.id}`}>{open.kind === "teks" ? "Judul" : open.kind === "tamu" ? "Nama tamu" : open.kind === "ultah" ? "Nama lengkap" : open.kind === "hitung_mundur" ? "Nama rapat atau acara" : open.kind === "video" ? "Nama video" : "Nama gambar"}</label>
             <input id={`judul-${open.id}`} value={edit.title} maxLength={80} onChange={event => change({ title: event.target.value })} />
           </div>}
           {open.kind === "ultah" && <div className={css.plFields}>
@@ -409,7 +431,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             <span className={css.plHint}>Foto setengah badan, tegak. Orangnya dipotong dari latarnya secara otomatis (beberapa detik).</span>
           </div>}
           {isTyped(open.kind) && <div className={css.plField}>
-            <label htmlFor={`isi-${open.id}`}>{open.kind === "tamu" || open.kind === "ultah" ? "Ucapan" : "Isi"}</label>
+            <label htmlFor={`isi-${open.id}`}>{open.kind === "tamu" || open.kind === "ultah" ? "Ucapan" : open.kind === "hitung_mundur" ? "Catatan (boleh kosong)" : "Isi"}</label>
             <textarea id={`isi-${open.id}`} rows={3} value={edit.body} maxLength={open.kind === "tamu" && edit.design === "werkudara" ? TV_SIGN_NOTE_MOST : 600} aria-describedby={open.kind === "tamu" && edit.design === "werkudara" ? `isi-${open.id}-ket` : undefined} onChange={event => change({ body: event.target.value })} />
             {open.kind === "tamu" && edit.design === "werkudara" && <p id={`isi-${open.id}-ket`} className={css.plHint}>Di tanda Werkudara cukup satu atau dua baris, paling panjang {TV_SIGN_NOTE_MOST} huruf, supaya tidak menimpa gambar.</p>}
           </div>}
@@ -432,6 +454,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             <p className={css.plHint}>Hanya berlaku di TV yang susunannya dua baris (Layar TV).</p>
           </div>}
           {open.kind === "video" ? <p className={css.plHint}>Diputar sampai selesai, lalu TV lanjut ke tayangan berikutnya. Untuk mengganti videonya, hapus tayangan ini dan tambahkan yang baru.</p>
+          : open.kind === "hitung_mundur" && edit.pin ? null
           : <div className={css.plField}>
             <label htmlFor={`durasi-${open.id}`}>Lama tayang</label>
             <select id={`durasi-${open.id}`} value={edit.seconds} onChange={event => change({ seconds: Number(event.target.value) })}>
@@ -439,6 +462,30 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             </select>
           </div>}
         </fieldset>
+
+        {open.kind === "hitung_mundur" && <fieldset className={css.plGroup} disabled={!!busy}>
+          <legend><Hourglass size={18} aria-hidden />Waktu tujuan</legend>
+          <div className={css.plFields}>
+            <div className={css.plField}><label htmlFor={`tujuan-tanggal-${open.id}`}>Tanggal</label><input id={`tujuan-tanggal-${open.id}`} type="date" value={edit.countDate} onChange={event => change({ countDate: event.target.value })} /></div>
+            <div className={css.plField}><label htmlFor={`tujuan-jam-${open.id}`}>Jam (WIB)</label><input id={`tujuan-jam-${open.id}`} type="time" value={edit.countTime} onChange={event => change({ countTime: event.target.value })} /></div>
+          </div>
+          <div className={css.plSubmit}>
+            {tvTimerQuick.map(minutes => <ConsoleButton key={minutes} onClick={() => { const next = inMinutes(minutes); change({ countDate: next.date, countTime: next.time }); }}>{minutes} menit dari sekarang</ConsoleButton>)}
+          </div>
+          <p className={css.plHint}>Setelah waktunya tiba, TV menulis Waktunya selama 10 menit, lalu tayangan ini hilang sendiri. {edit.countDate && edit.countTime ? `Tujuan: ${timerWhen(wibInstant(edit.countDate, edit.countTime))}.` : "Isi tanggal dan jam tujuannya."}</p>
+        </fieldset>}
+
+        {open.kind === "hitung_mundur" && <fieldset className={css.plGroup} disabled={!!busy}>
+          <legend>Tampil sebagai</legend>
+          <div className={css.plChoice} role="radiogroup" aria-label="Cara hitung mundur tampil">
+            <label className={css.plRadio}><input type="radio" name={`hitung-cara-${open.id}`} checked={!edit.pin} onChange={() => change({ pin: false })} /><span><strong>Tayangan</strong>Satu layar penuh di daftar tayangan, bergantian dengan yang lain.</span></label>
+            <label className={css.plRadio}><input type="radio" name={`hitung-cara-${open.id}`} checked={edit.pin} onChange={() => change({ pin: true })} /><span><strong>Tetap di sudut layar</strong>Kotak kecil di atas semua tayangan, tidak ikut bergantian.</span></label>
+          </div>
+          {edit.pin && <div className={css.plChoice} role="radiogroup" aria-label="Sudut layar">
+            {tvTimerCorners.map(corner => <label key={corner} className={css.plRadio}><input type="radio" name={`hitung-sudut-${open.id}`} checked={edit.corner === corner} onChange={() => change({ corner })} /><span><strong>{tvTimerCornerLabels[corner]}</strong></span></label>)}
+          </div>}
+          <p className={css.plHint}>{edit.pin ? "Kalau satu TV memakai kode QR di sudut yang sama, kotak ini bergeser di sebelahnya. Tombol Tayangkan sekarang di bawah menampilkannya sendirian, layar penuh." : "Untuk menampilkannya sendirian dan layar penuh di satu TV, pakai Tayangkan sekarang di bawah."}</p>
+        </fieldset>}
 
         {isBirthday(open.kind) && <fieldset className={css.plGroup} disabled={!!busy}>
           <legend><Cake size={18} aria-hidden />Kartu ulang tahun</legend>
@@ -537,6 +584,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
         subtitle={adding === "pilih" ? "Apa yang ingin ditampilkan di TV?" : undefined} busy={!!busy} onClose={closeAdd}
         onSubmit={adding === "tamu" ? () => void add("tamu", { ...guest, ...guestOwn }, () => { setGuest({ title: "", body: "" }); setGuestSetting({ shift: 0, scale: 100 }); setAdding(null); })
           : adding === "ultah" ? () => void addBirthday()
+          : adding === "hitung" ? () => { if (countReady) void addCount(); }
           : adding === "teks" ? () => void add("teks", text, () => { setText({ title: "", body: "" }); setAdding(null); })
           : adding === "video" ? () => { if (youtubeId(clip.body)) void add("video", clip, () => { setClip({ title: "", body: "" }); setAdding(null); }); }
           : undefined}
@@ -545,6 +593,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           {(adding === "pilih" || adding === "template" || adding === "gambar") && <ConsoleButton disabled={!!busy} onClick={closeAdd}>Selesai</ConsoleButton>}
           {adding === "tamu" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || !guest.title.trim() || !list.welcomeReady}>{busy === "tambah-tamu" ? "Menambahkan…" : "Tambah sambutan"}</ConsoleButton>}
           {adding === "ultah" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || !bday.title.trim()}>{busy === "tambah-ultah" ? "Menambahkan…" : "Tambah ucapan"}</ConsoleButton>}
+          {adding === "hitung" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || !countReady}>{busy === "tambah-hitung_mundur" ? "Menambahkan…" : "Tambah hitung mundur"}</ConsoleButton>}
           {adding === "teks" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || (!text.title.trim() && !text.body.trim())}>{busy === "tambah-teks" ? "Menambahkan…" : "Tambah tulisan"}</ConsoleButton>}
           {adding === "video" && <ConsoleButton type="submit" variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!!busy || !youtubeId(clip.body)}>{busy === "tambah-video" ? "Menambahkan…" : "Tambah video"}</ConsoleButton>}
         </>}>
@@ -620,6 +669,50 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             <label htmlFor="ultah-ucapan">Ucapan</label>
             <textarea id="ultah-ucapan" rows={4} value={bday.body} maxLength={600} disabled={!!busy} onChange={event => setBday(value => ({ ...value, body: event.target.value }))} />
           </div>
+        </div>}
+
+        {adding === "hitung" && <div className={css.plPane}>
+          <p className={css.plHint}>Sisa waktu ke rapat atau acara, dihitung mundur tiap detik di TV. Setelah waktunya tiba, TV menulis Waktunya selama 10 menit, lalu tayangan ini hilang sendiri.</p>
+          <TvPreview className={css.plLive} kind="hitung_mundur" title={count.title} />
+          <div className={css.plField}>
+            <label htmlFor="hitung-judul">Nama rapat atau acara</label>
+            <input id="hitung-judul" value={count.title} maxLength={80} placeholder="Misalnya Rapat Direksi" disabled={!!busy} onChange={event => setCount(value => ({ ...value, title: event.target.value }))} />
+          </div>
+          <div className={css.plField}>
+            <label htmlFor="hitung-catatan">Catatan (boleh kosong)</label>
+            <textarea id="hitung-catatan" rows={2} value={count.body} maxLength={600} placeholder="Misalnya Ruang Rapat Lt. 3, mohon hadir tepat waktu" disabled={!!busy} onChange={event => setCount(value => ({ ...value, body: event.target.value }))} />
+          </div>
+          <fieldset className={css.plGroup} disabled={!!busy}>
+            <legend>Hitung sampai</legend>
+            <div className={css.plChoice} role="radiogroup" aria-label="Cara menentukan waktu tujuan">
+              <label className={css.plRadio}><input type="radio" name="hitung-mode" checked={count.mode === "jam"} onChange={() => setCount(value => ({ ...value, mode: "jam" }))} /><span><strong>Jam tertentu</strong>Pilih tanggal dan jam rapat atau acara.</span></label>
+              <label className={css.plRadio}><input type="radio" name="hitung-mode" checked={count.mode === "timer"} onChange={() => setCount(value => ({ ...value, mode: "timer" }))} /><span><strong>Timer</strong>Mulai sekarang, selesai beberapa menit lagi.</span></label>
+            </div>
+            {count.mode === "jam" ? <div className={css.plFields}>
+              <div className={css.plField}><label htmlFor="hitung-tanggal">Tanggal</label><input id="hitung-tanggal" type="date" value={count.date} onChange={event => setCount(value => ({ ...value, date: event.target.value }))} /></div>
+              <div className={css.plField}><label htmlFor="hitung-jam">Jam (WIB)</label><input id="hitung-jam" type="time" value={count.time} onChange={event => setCount(value => ({ ...value, time: event.target.value }))} /></div>
+            </div> : <>
+              <div className={css.plField}>
+                <label htmlFor="hitung-menit">Berapa menit lagi</label>
+                <input id="hitung-menit" type="number" inputMode="numeric" min={TV_TIMER_MINUTES.least} max={TV_TIMER_MINUTES.most} value={count.minutes} aria-describedby="hitung-menit-ket" aria-invalid={!countReady && !!count.title.trim() || undefined} onChange={event => setCount(value => ({ ...value, minutes: event.target.value }))} />
+                <p id="hitung-menit-ket" className={css.plHint}>Antara {TV_TIMER_MINUTES.least} dan {TV_TIMER_MINUTES.most} menit. Hitungannya mulai saat tayangan ditambahkan.</p>
+              </div>
+              <div className={css.plSubmit}>
+                {tvTimerQuick.map(minutes => <ConsoleButton key={minutes} onClick={() => setCount(value => ({ ...value, minutes: String(minutes) }))}>{minutes} menit</ConsoleButton>)}
+              </div>
+            </>}
+          </fieldset>
+          <fieldset className={css.plGroup} disabled={!!busy}>
+            <legend>Tampil sebagai</legend>
+            <div className={css.plChoice} role="radiogroup" aria-label="Cara hitung mundur tampil">
+              <label className={css.plRadio}><input type="radio" name="hitung-cara" checked={!count.pin} onChange={() => setCount(value => ({ ...value, pin: false }))} /><span><strong>Tayangan</strong>Satu layar penuh di daftar tayangan, bergantian dengan yang lain.</span></label>
+              <label className={css.plRadio}><input type="radio" name="hitung-cara" checked={count.pin} onChange={() => setCount(value => ({ ...value, pin: true }))} /><span><strong>Tetap di sudut layar</strong>Kotak kecil di atas semua tayangan, tidak ikut bergantian.</span></label>
+            </div>
+            {count.pin && <div className={css.plChoice} role="radiogroup" aria-label="Sudut layar">
+              {tvTimerCorners.map(corner => <label key={corner} className={css.plRadio}><input type="radio" name="hitung-sudut" checked={count.corner === corner} onChange={() => setCount(value => ({ ...value, corner }))} /><span><strong>{tvTimerCornerLabels[corner]}</strong></span></label>)}
+            </div>}
+            <p className={css.plHint}>TV tertentu dan jam tayangnya diatur setelah ditambahkan, lewat Atur.</p>
+          </fieldset>
         </div>}
 
         {adding === "teks" && <div className={css.plPane}>

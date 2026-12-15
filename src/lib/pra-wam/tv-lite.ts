@@ -8,6 +8,7 @@ import {
 } from "./tv";
 import { birthdayName, birthdayWish, TV_BIRTHDAY_CALL_RATIO, TV_BIRTHDAY_WISH_SIZES } from "./tv-birthday";
 import { signLayout, signShift, TV_WELCOME_NAME, welcomeLayout } from "./tv-sign";
+import { timerParts, timerUnits, timerWhen, timerWords, type TvTimerPin } from "./tv-timer";
 import { TV_BIRTHDAY_CARD, TV_BIRTHDAY_FLOWERS, TV_WELCOME_ART } from "@/lib/routes";
 import { LITE_CARD_CSS, liteBirthdayHtml, liteThemedCardHtml } from "./tv-lite-card";
 import { boardCardCopy } from "@/lib/hosting/card";
@@ -313,6 +314,27 @@ function notesHtml(notes: readonly TvNote[]): string {
 const textHtml = (title: string, body: string) =>
   `<div class="slide textSlide" data-item="teks">${title ? `<h1>${esc(title)}</h1>` : ""}${body ? `<p${title ? ' style="margin-top:3vmin"' : ""}>${esc(body)}</p>` : ""}</div>`;
 
+/**
+ * Hitung mundur (15 Des 2026). This page has no script, so the time left is as of this load, in days,
+ * hours and minutes (no seconds, which would be wrong a moment later); the page loads again within a minute.
+ */
+function timerHtml(title: string, note: string, at: string, now: number): string {
+  const parts = timerParts(at, now);
+  const when = timerWhen(at);
+  const units = timerUnits(parts).filter(unit => unit.unit !== "detik");
+  return `<div class="timer" data-item="hitung"><p class="tmKicker">Hitung mundur</p><h1 class="tmTitle">${esc(title)}</h1>${when ? `<p class="tmWhen">${esc(when)}</p>` : ""}`
+    + (parts.done ? "<p class=\"tmDone\">Waktunya</p>"
+      : `<ul class="tmUnits">${units.map(unit => `<li><strong>${esc(unit.value)}</strong><span>${esc(unit.unit)}</span></li>`).join("")}</ul>`)
+    + (note ? `<p class="tmNote">${esc(note)}</p>` : "") + "</div>";
+}
+/** The countdowns kept in a bottom corner, over every item of this page: a small box each. */
+function pinsHtml(timers: readonly TvTimerPin[], now: number): string {
+  return (["kiri-bawah", "kanan-bawah"] as const).map(corner => {
+    const own = timers.filter(timer => timer.corner === corner);
+    return own.length ? `<div class="pins ${corner === "kiri-bawah" ? "pinsL" : "pinsR"}">${own.map(timer => `<div class="pin"><p class="pinTitle">${esc(timer.title)}</p><p class="pinTime">${esc(timerWords(timerParts(timer.at, now)))}</p></div>`).join("")}</div>` : "";
+  }).join("");
+}
+
 /** Lucide's clock and map pin, for a visit's hours and place. */
 const CLOCK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg>";
 const PIN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>";
@@ -504,6 +526,21 @@ function styles(p: Palette, stars: string): string {
     + ".bdayWish p{font-weight:600;line-height:1.22;white-space:pre-line;word-wrap:break-word}"
     // The themed welcome, thank-you and birthday cards (tv-lite-card.ts)
     + LITE_CARD_CSS
+    // Hitung mundur: a slide, and small boxes kept in a bottom corner
+    + ".timer{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;box-sizing:border-box;padding:0 8vmin;text-align:center}"
+    + `.tmKicker{color:${p.accent};font-size:2.4vmin;font-weight:700;letter-spacing:.06em;text-transform:uppercase}`
+    + `.tmTitle{max-width:100%;margin-top:2vmin;font-family:${p.display};font-size:6vmin;font-weight:600;line-height:1.12;word-wrap:break-word}`
+    + `.tmWhen{margin-top:2vmin;color:${p.muted};font-size:2.8vmin}`
+    + ".tmUnits{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-justify-content:center;justify-content:center;margin:4vmin 0 0;padding:0;list-style:none}"
+    + `.tmUnits li{box-sizing:border-box;min-width:22vmin;margin:0 1.2vmin;padding:2.4vmin 2vmin;border:.2vmin solid ${p.line};border-radius:2vmin;background-color:${p.surface};text-align:center}`
+    + `.tmUnits strong{display:block;font-family:${p.display};font-size:13vmin;font-weight:600;line-height:1}`
+    + `.tmUnits span{display:block;margin-top:.8vmin;color:${p.muted};font-size:2.4vmin;font-weight:600;text-transform:uppercase}`
+    + `.tmDone{margin-top:4vmin;color:${p.accent};font-family:${p.display};font-size:12vmin;font-weight:600;line-height:1.05}`
+    + ".tmNote{max-width:100%;margin-top:3vmin;font-size:3vmin;line-height:1.4;word-wrap:break-word}"
+    + ".pins{position:absolute;bottom:3vmin;z-index:3;max-width:34vmin}.pinsL{left:3vmin}.pinsR{right:3vmin}"
+    + `.pin{margin-top:1.2vmin;padding:1.2vmin 1.8vmin;border:.2vmin solid ${p.line};border-radius:1.6vmin;background-color:${p.surface}}`
+    + `.pinTitle{color:${p.muted};font-size:1.8vmin;font-weight:600;line-height:1.25;word-wrap:break-word}`
+    + `.pinTime{margin-top:.3vmin;font-family:${p.display};font-size:3.4vmin;font-weight:600;line-height:1.1}`
     // A picture, whole, on black
     + ".picture{background-color:#000000}"
     + ".picture img,.picture video{display:block;width:100%;height:100%;object-fit:contain}"
@@ -528,6 +565,11 @@ function page(p: Palette, stars: string, refresh: string, body: string): string 
  * address) after the item's time. A list of one reloads itself just past each minute.
  */
 export function tvLiteHtml(feed: TvFeed, options: { ask?: { s?: string | null; v?: string | null }; path: (key: string) => string }): string {
+  const html = liteItem(feed, options);
+  // The countdowns kept in a corner sit over every item, outside the loop.
+  return feed.timers?.length ? html.replace("</body>", `${pinsHtml(feed.timers, Date.parse(feed.now))}</body>`) : html;
+}
+function liteItem(feed: TvFeed, options: { ask?: { s?: string | null; v?: string | null }; path: (key: string) => string }): string {
   const p = LITE_PALETTES[feed.look]?.[feed.settings.mode] ?? LITE_PALETTES.dream.dark;
   const stars = SKY[feed.look]?.[feed.settings.mode] ?? "none";
   const items = liteItems(feed);
@@ -544,6 +586,7 @@ export function tvLiteHtml(feed: TvFeed, options: { ask?: { s?: string | null; v
   if (item.kind === "teks") return page(p, stars, refresh, textHtml(item.title, item.body));
   if (item.kind === "sambutan") return page(p, stars, refresh, welcomeHtml(item.welcome, item.design, item.shift ?? 0, item.scale ?? 100));
   if (item.kind === "ultah") return page(p, stars, refresh, item.birthday.card === "baru" ? liteBirthdayHtml(item.birthday) : birthdayKlasikHtml(item.birthday));
+  if (item.kind === "hitung") return page(p, stars, refresh, timerHtml(item.title, item.note, item.at, now));
   if (item.kind === "gambar") return page(p, stars, refresh, pictureHtml(item.slide));
   if (item.kind === "video") return page(p, stars, refresh, videoHtml(item.file ?? "", item.title, item.sound === true, items.length < 2, item.titleShow ?? "awal"));
   if (item.kind === "timeline") {
