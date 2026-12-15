@@ -5,8 +5,9 @@ Belum ada layar Admin untuk menjalankannya. Hasilnya berupa usulan yang ditinjau
 
 ## Cara kerja
 
-- **Aturan keras**: tiap orang tepat satu kelompok, ukuran 4 atau 5 (selisih antar kelompok paling banyak satu), orang terkunci tetap di kelompoknya.
-  Jumlah kelompok dihitung sendiri (paling sedikit kelompok yang membuat ukuran tidak melebihi 5; 69 orang menjadi 14 kelompok: 13 berisi 5 dan 1 berisi 4), atau diisi lewat `groupCount`.
+- **Aturan keras**: tiap orang tepat satu kelompok, ukuran dalam `minSize` sampai `maxSize` (bawaan 4 sampai 5; selisih antar kelompok selalu paling banyak satu), orang terkunci tetap di kelompoknya.
+  Jumlah kelompok dihitung sendiri (paling sedikit kelompok yang membuat ukuran tidak melebihi `maxSize`; dengan bawaan 4 sampai 5, 69 orang menjadi 14 kelompok: 13 berisi 5 dan 1 berisi 4), atau diisi lewat `groupCount`.
+  Ukuran yang tidak masuk akal (bukan bilangan bulat, di bawah 1, atau batas atas di bawah batas bawah) ditolak dengan `BalanceError`; jumlah kelompok yang membuat ukuran keluar dari rentang hanya memberi peringatan.
 - **Sasaran lunak**: jumlah penyimpangan berbobot, diperkecil. Tiap parameter dinilai per kelompok, jadi menukar dua orang cukup menghitung ulang dua kelompok.
 - **Pencarian**: penugasan awal berimbang (diurutkan menurut level, dibagi bergantian maju dan mundur), lalu tukar dua orang atau pindahkan satu orang dari kelompok besar ke kecil
   dengan simulated annealing, beberapa percobaan awal, lalu perbaikan serakah sampai tak ada langkah tunggal yang membantu.
@@ -14,6 +15,8 @@ Belum ada layar Admin untuk menjalankannya. Hasilnya berupa usulan yang ditinjau
 - **Laporan keadilan**: biaya total, skor keadilan 0–100, dan per parameter: hasil, rata-rata 1000 pembagian acak, batas terbaik bila parameter itu diutamakan sendirian,
   skor (0 = tidak lebih baik dari acak, 100 = sebaik batas itu), serta kelompok terburuknya. `facts` memuat hitungan yang mudah dibaca (pasangan sedepartment, kelompok dengan dua senior, dan seterusnya) bersama nilai acaknya.
 - **Alternatif**: `proposeGroups(input, 3)` memberi usulan utama (biaya terkecil) dan tiga usulan dari seed berikutnya. `evaluateGroups` menilai pembagian yang sudah ada dengan laporan yang sama.
+- **Memilih jumlah kelompok**: `groupCountOptions(total, { minSize, maxSize })` mendaftar tiap jumlah kelompok yang membuat semua ukuran masuk rentang (kosong bila tidak ada, misalnya 8 orang dengan ukuran 5 sampai 7).
+  `compareGroupCounts(input, { counts, alternatives })` menjalankan satu usulan per jumlah. Tiap jumlah punya acak dan batas terbaiknya sendiri, jadi skor 0–100 bisa dibandingkan maknanya; biaya mentah tidak, karena kelompok besar punya lebih banyak pasangan.
 
 ## Parameter
 
@@ -52,9 +55,34 @@ Data per orang yang ditarik untuk satu kali hitung disimpan di luar repo dan dih
 
 1. Susun `BalancePerson[]`: unit, department, division, level (`deriveLevel(jabatan)`), MBTI (`normalizeMbti`), jawaban rekan/fasil, `wants` (id), `roommates` (id, bila kamar sudah ada).
 2. `const { main, alternatives } = proposeGroups({ people, seed: 1 }, 3)`, lalu periksa `main.fairness`, `main.params`, dan `main.facts`.
+   Untuk ukuran lain, tambahkan `minSize` dan `maxSize` (WAM 2026: `minSize: 5, maxSize: 7`), dan `groupCount` bila jumlahnya sudah dipilih (WAM 2026: 11).
+   Untuk memilih jumlahnya dulu, jalankan `compareGroupCounts({ people, minSize: 5, maxSize: 7 }, { alternatives: 3 })`.
 3. `groupsToPaste(main.groups, id => fullName(id))` menghasilkan tempelan `Kelompok / Nama kelompok / Nama karyawan / Koordinator` yang dibaca `parseGroupPaste`.
    Nama kelompok bawaan "Tim N" hanya nama kerja; ganti sebelum menempel.
 4. Setelah pemilik setuju, tempel di Admin WAM → Main WAM → Kelompok → Impor. Pratinjau memeriksa baris demi baris sebelum menyimpan (disimpan lewat `importGroups`).
+
+## WAM 2026: ukuran 5 sampai 7
+
+Pada 15 Des 2026 pemilik mengubah ukuran kelompok dari 4 sampai 5 menjadi 5 sampai 7 orang, dengan parameter dan bobot yang sama. Untuk 69 orang, jumlah kelompok yang memenuhi:
+10 (9 berisi 7, 1 berisi 6), 11 (3 berisi 7, 8 berisi 6), 12 (9 berisi 6, 3 berisi 5), dan 13 (4 berisi 6, 9 berisi 5). Berkas hasilnya `kelompok-usulan-5sd7-2026-12-15.xlsx` ada di folder event dan memuat nama, jadi tidak ada di repo.
+
+| Kelompok | Skor usulan utama | Rata-rata skor 4 seed | Biaya usulan utama | Pasangan sedepartment (batas bawah) | Kelompok 2+ senior (batas bawah) |
+| --- | --- | --- | --- | --- | --- |
+| 10 | 89,6 | 87,9 | 167,2 | 5 (5) | 7 (7) |
+| **11** | **90,0** | **89,5** | **165,7** | 3 (3) | 6 (6) |
+| 12 | 81,1 | 87,2 | 167,3 | 2 (2) | 5 (5) |
+| 13 (tambahan) | 89,1 | 88,3 | 167,9 | 1 (1) | 4 (4) |
+| 14 (usulan lama, 4 sampai 5) | 87,6 | | 175,0 | 0 (0) | 3 (3) |
+
+- **Rekomendasi 11 kelompok.** Selisih antar jumlah kecil (1,6 sampai 2,3 poin pada rata-rata empat seed) dan masih dalam kisaran antar seed (10 kelompok berskor 79,8 sampai 91,1 pada empat seed),
+  jadi 10 atau 12 juga layak. 11 dipilih sebagai jalan tengah antara banyaknya kelompok untuk Bingo dan misi dengan keadilan komposisi: biaya usulan utamanya terendah, skornya paling rapat antar seed (89,2 sampai 90,0), rata-rata 6,3 orang per kelompok.
+- **Batas bawah** dihitung dari data: 14 orang Sales & Marketing di 11 kelompok memaksa 3 pasangan sedepartment, dan 17 pimpinan dan senior memaksa 6 kelompok berisi dua. Usulan mencapai kedua batas itu.
+- **Skor kelompok 12 yang rendah** (81,1 dibanding 88,8 sampai 89,4 pada seed lain) berasal dari satu orang yang hanya punya satu minat sama dengan rekannya. Parameter minat acaknya hampir nol, jadi satu orang menggeser skor total beberapa poin. Pilihan usulan utama menurut biaya berbobot, bukan skor, jadi kasus seperti ini bisa terjadi.
+- **Parameter lemah di 11 kelompok** (skor 0–100): department yang sering dikoordinasi 5 (hampir seperti acak; bobotnya paling rendah), rekan yang ingin dikenal 42 (21 dari 39 orang satu kelompok dengan rekan idamannya, acak 8), kenyamanan 70, aktivitas tidak nyaman 71, peran tim 74.
+- **Bobot tidak diubah.** Uji pada 11 kelompok (rata-rata delapan usulan, tenaga hitung lebih ringan): `mbtiAxis` 1,6 dan `roles` 1,4 menurunkan biaya MBTI per dimensi dari sekitar 16 ke 10,5 dan peran tim dari 25 ke 18, tetapi rekan idaman yang sekelompok turun dari sekitar 23 ke 20 dari 39.
+  Pasangan sedepartment, sedivision, dan MBTI sama tidak berubah. Menaikkan bobot itu menukar rekan idaman dengan keseimbangan MBTI dan peran, jadi keputusan pemilik.
+- **Beda dengan usulan 4 sampai 5**: kelompok besar membuat pasangan sedepartment (3 dibanding 0) dan kelompok dengan dua pimpinan atau senior (6 dibanding 3) tak terhindar, tetapi peran tim lebih lengkap (6,5 dari 7 dibanding 6,2) dan rekan idaman lebih sering sekelompok (21 dibanding 16 dari 39).
+  Skor kedua usulan tidak langsung sebanding karena memakai acak dan batas untuk jumlah kelompok masing-masing.
 
 ## Batas
 
