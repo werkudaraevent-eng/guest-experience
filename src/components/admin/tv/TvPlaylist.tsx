@@ -12,7 +12,7 @@ import { uploadSlide } from "@/components/admin/wam/PraWamTv";
 import akun from "@/components/admin/wam/akun/akun.module.css";
 import { clockLabel, wibDate, wibInstant, wibTime } from "@/lib/pra-wam/appraisal";
 import { timerWhen, tvTimerCornerLabels, tvTimerCorners, tvTimerQuick, TV_TIMER_MINUTES, type TvTimerCorner } from "@/lib/pra-wam/tv-timer";
-import { isTemplateKind, liteNote, scheduleLabel, tvItemKindHints, tvItemKindLabels, tvLimits, tvTakeoverMinutes, tvTemplateKinds, tvBirthdayCardLabels, tvBirthdayCards, tvTitleShowLabels, tvTitleShows, TV_BIRTHDAY_WISH, tvVideoLength, tvVideoTypes, TV_VIDEO_BYTES, tvWelcomeDesignLabels, tvWelcomeDesigns, videoSeconds, youtubeId, youtubeWatch, type TvBirthdayCard, type TvItemKind, type TvTitleShow, type TvVideoMime, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
+import { audioMime, isTemplateKind, TV_AUDIO_BYTES, liteNote, scheduleLabel, tvItemKindHints, tvItemKindLabels, tvLimits, tvTakeoverMinutes, tvTemplateKinds, tvBirthdayCardLabels, tvBirthdayCards, tvTitleShowLabels, tvTitleShows, TV_BIRTHDAY_WISH, tvVideoLength, tvVideoTypes, TV_VIDEO_BYTES, tvWelcomeDesignLabels, tvWelcomeDesigns, videoSeconds, youtubeId, youtubeWatch, type TvBirthdayCard, type TvItemKind, type TvTitleShow, type TvVideoMime, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
 import { praWamTvApi, tvAdminPath } from "@/lib/routes";
 import type { TvAdmin, TvAdminItem } from "@/lib/server/pra-wam/tv";
 import { cutOutPerson } from "./cutout";
@@ -23,6 +23,8 @@ import css from "./tv-playlist.module.css";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const ACCEPT_VIDEO = Object.keys(tvVideoTypes).join(",");
+/** MP3, M4A, OGG and WAV: by type, and by ending for a computer that names none. */
+const ACCEPT_AUDIO = "audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav,audio/x-wav,.mp3,.m4a,.ogg,.wav";
 const SECONDS = [5, 8, 10, 15, 20, 30, 45, 60, 90, 120];
 const icons: Record<TvItemKind, typeof Type> = { kalender_hari: CalendarDays, kalender_minggu: CalendarRange, timeline: ListOrdered, pengumuman: Megaphone, sambutan: DoorOpen, tamu: UserRound, ultah: Cake, foto_meeting: Images, foto_acara: Images, ultah_karyawan: Cake, peringkat: Trophy, hitung_mundur: Hourglass, teks: Type, video: Play, gambar: ImageUp };
 /** The kinds whose words the admin types: a title (a guest's name for a typed welcome) and what it says. */
@@ -109,6 +111,9 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   const newPhotoInput = useRef<HTMLInputElement>(null);
   /** The birthday greeting whose photo is being picked. */
   const photoFor = useRef<string | null>(null);
+  const audioInput = useRef<HTMLInputElement>(null);
+  /** The picture row whose sound the file chosen next is for. */
+  const audioFor = useRef<string | null>(null);
   /** Tambah tayangan: closed (null), asking what to add ("pilih"), or one kind's form. */
   const [adding, setAdding] = useState<AddKind | "pilih" | null>(null);
   const [shown, setShown] = useState<Shown>("semua");
@@ -267,6 +272,26 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
     finally { setBusy(null); setProgress(""); }
   }
 
+  /** The sound of one picture row: the server agrees the upload, the browser sends it to storage, the server checks it and keeps it with the row. */
+  async function uploadAudio(itemId: string, file: File) {
+    const mime = audioMime(file);
+    if (!mime) { setMessage({ tone: "error", text: "Pilih berkas suara MP3, M4A, OGG, atau WAV." }); return; }
+    if (file.size > TV_AUDIO_BYTES) { setMessage({ tone: "error", text: "Berkas suara lebih dari 20 MB. Perkecil dulu." }); return; }
+    setBusy(`suara-${itemId}`); setMessage(null); setProgress("Menyiapkan unggahan…");
+    try {
+      const agreed = { itemId, mime, size: file.size };
+      const start = await adminRequest<{ key: string; uploadUrl: string; token: string }>(praWamTvApi.audioStart, { method: "POST", body: JSON.stringify(agreed) });
+      const problem = putProblem(await putFile(start.data!.uploadUrl, file, mime, share => setProgress(`Mengunggah ${file.name}: ${Math.round(share * 100)}%`)));
+      if (problem) throw new AdminApiError(problem);
+      setProgress("Memeriksa berkas…");
+      const name = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 120);
+      const done = await adminRequest<TvAdmin>(praWamTvApi.audioConfirm, { method: "POST", body: JSON.stringify({ ...agreed, key: start.data!.key, token: start.data!.token, name }) });
+      if (done.data) setList(done.data);
+      setMessage({ tone: "success", text: done.message });
+    } catch (error) { setMessage({ tone: "error", text: errorMessage(error) }); }
+    finally { setBusy(null); setProgress(""); }
+  }
+
   const screenName = (id: string) => list.screens.find(screen => screen.id === id)?.name ?? null;
   const nameOf = (item: TvAdminItem) => isTyped(item.kind) || item.kind === "gambar" || item.kind === "video" ? item.title || tvItemKindLabels[item.kind] : tvItemKindLabels[item.kind];
   const takeOver = (item: TvAdminItem, take: Take) =>
@@ -345,7 +370,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           const where = item.screenIds.length ? item.screenIds.map(id => screenName(id) ?? "TV yang sudah dihapus").join(", ") : "Semua TV";
           const long = item.kind === "video" ? "Sampai video selesai" : item.kind === "hitung_mundur" && item.pin ? `Tetap di sudut ${tvTimerCornerLabels[item.corner ?? "kiri-bawah"].toLowerCase()}` : `${item.seconds} detik`;
           const line = [sourceOf(item.kind), long, where, days,
-            item.kind === "gambar" && list.rowsReady && item.strip ? "Baris foto bawah" : ""].filter(Boolean).join(" · ");
+            item.kind === "gambar" && list.rowsReady && item.strip ? "Baris foto bawah" : "", item.kind === "gambar" && item.audioName ? "Dengan suara" : ""].filter(Boolean).join(" · ");
           const note = item.kind === "sambutan" ? (list.welcomes.length ? `Hari ini: ${list.welcomes.join(", ")}` : "Tidak ada kunjungan terbit hari ini, jadi dilewati.")
             : item.kind === "ultah" ? [item.call && `Happy Birthday ${item.call}`, item.slideId ? "" : "Belum ada foto."].filter(Boolean).join(" · ")
             : item.kind === "hitung_mundur" ? [item.at ? `Sampai ${timerWhen(item.at)}` : "Belum ada waktu tujuan", item.body].filter(Boolean).join(" · ")
@@ -400,6 +425,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
 
     <input ref={photoInput} className={css.plFile} type="file" accept={ACCEPT} tabIndex={-1} aria-hidden="true"
       onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file && photoFor.current) void uploadPhoto(photoFor.current, file); }} />
+    <input ref={audioInput} className={css.plFile} type="file" accept={ACCEPT_AUDIO} tabIndex={-1} aria-hidden="true" data-testid="berkas-suara"
+      onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file && audioFor.current) void uploadAudio(audioFor.current, file); }} />
 
     {/* One tayangan, opened: its words, when and where it plays, a video's sound, and the other actions. */}
     {open && edit && editing && <SheetError.Provider value={refused}>
@@ -502,6 +529,20 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
               <span><strong>{tvTitleShowLabels[mode]}</strong>{mode === "awal" ? "Beberapa detik pertama, lalu hilang." : mode === "terus" ? "Selama video diputar." : "Video tanpa tulisan."}</span></label>)}
           </div>
           <p className={css.plHint}>{edit.title.trim() ? <>Tampil sebagai chip kecil di pojok kiri atas, berisi <strong>{edit.title.trim()}</strong>. Ukurannya menyesuaikan tiap TV, tegak maupun mendatar. Ubah tulisannya di Nama video.</> : "Video ini belum punya nama, jadi tidak ada yang ditampilkan. Isi Nama video di atas."}</p>
+        </fieldset>}
+
+        {open.kind === "gambar" && <fieldset className={css.plGroup} disabled={!!busy}>
+          <legend><Volume2 size={18} aria-hidden />Suara gambar</legend>
+          {open.audioName
+            ? <p className={css.plHint}><strong>{open.audioName}</strong> diputar selama gambar ini tampil.</p>
+            : <p className={css.plHint}>Tambahkan musik atau ucapan yang diputar selama gambar ini tampil.</p>}
+          <div className={css.plSubmit}>
+            <ConsoleButton icon={<Volume2 size={18} aria-hidden />} disabled={!!busy || !list.storageReady} onClick={() => { audioFor.current = open.id; audioInput.current?.click(); }}>{busy === `suara-${open.id}` ? "Mengunggah…" : open.audioName ? "Ganti suara" : "Tambah suara"}</ConsoleButton>
+            {open.audioName && <ConsoleButton className={css.plDanger} icon={<Trash2 size={18} aria-hidden />} disabled={!!busy} onClick={() => void patch(open, { removeAudio: true })}>Hapus suara</ConsoleButton>}
+          </div>
+          {busy === `suara-${open.id}` && progress && <p className={css.plHint} aria-live="polite">{progress}</p>}
+          {!list.storageReady && <p className={css.plHint}>Penyimpanan berkas belum disiapkan, jadi suara belum bisa diunggah.</p>}
+          <p className={css.plHint}>MP3, M4A, OGG, atau WAV, paling besar 20 MB. Suara yang lebih panjang dari Lama tayang terpotong saat gambar berganti. Sebagian TV menolak suara yang tidak diminta lewat remote: gambarnya tetap tampil, dan TV menulis caranya (tekan OK di remote sekali). TV yang disetel senyap di Layar TV, dan TV lama (alamat /lite), menampilkan gambar tanpa suara.</p>
         </fieldset>}
 
         {open.kind === "video" && <fieldset className={css.plGroup} disabled={!!busy}>

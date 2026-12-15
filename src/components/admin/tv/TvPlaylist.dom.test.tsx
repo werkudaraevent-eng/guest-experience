@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TV_DEFAULT_SETTINGS } from "@/lib/pra-wam/tv";
 import type { TvAdmin, TvAdminItem } from "@/lib/server/pra-wam/tv";
+import { putFile } from "@/components/pra-wam/photoUpload";
 import { TvPlaylist } from "./TvPlaylist";
+
+// The browser sends a file to storage by itself; a test only needs to know it was asked to, and that storage answered 200.
+vi.mock("@/components/pra-wam/photoUpload", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/pra-wam/photoUpload")>()), putFile: vi.fn(async () => 200) }));
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 // jsdom has no modal dialogs: a sheet is open when it has the attribute.
@@ -532,5 +536,75 @@ describe("a countdown in the playlist", () => {
     fireEvent.change(sheet.getByLabelText("Tanggal"), { target: { value: "2026-11-11" } });
     fireEvent.change(sheet.getByLabelText("Jam (WIB)"), { target: { value: "09:30" } });
     expect((sheet.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("a picture's sound in the playlist", () => {
+  const reply = (data: unknown, message = "Tersimpan.") => new Response(JSON.stringify({ ok: true, data, message }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const sent = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls.map(([url, init]) => [url as string, (init as RequestInit).method, JSON.parse((init as RequestInit).body as string)] as const);
+  const picture = (more: Partial<TvAdminItem> = {}) => row("p", "gambar", { title: "Poster", slideId: "s1", ...more });
+  const file = (name: string, type: string, size?: number) => { const made = new File(["ID3"], name, { type }); if (size) Object.defineProperty(made, "size", { value: size }); return made; };
+  /** Press the sheet's button for a sound (it opens the browser's file picker, which names the row), then pick a file. */
+  const choose = (made: File) => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^(Tambah|Ganti) suara$/ })); fireEvent.change(screen.getByTestId("berkas-suara"), { target: { files: [made] } }); };
+
+  it("is offered on a picture row and on no template or video", () => {
+    const rows = { Poster: picture(), "Kalender hari ini": row("a", "kalender_hari"), "Annual Meeting 2025": row("f", "video", { title: "Annual Meeting 2025", body: "FWN1B1B7Gu8" }), "Rapat bulanan": row("e", "teks", { title: "Rapat bulanan" }), "Peringkat WLM": row("r", "peringkat") };
+    for (const [name, item] of Object.entries(rows)) {
+      const { unmount } = show(admin({ items: [item] }));
+      fireEvent.click(screen.getByRole("button", { name: `Atur ${name}` }));
+      expect(within(screen.getByRole("dialog")).queryByText("Suara gambar") !== null, name).toBe(name === "Poster");
+      unmount();
+    }
+  });
+
+  it("says what a picture without sound can take, and what a TV does with it", () => {
+    show(admin({ items: [picture()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Atur Poster" }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByRole("button", { name: "Tambah suara" })).toBeTruthy();
+    expect(sheet.queryByRole("button", { name: "Hapus suara" })).toBeNull();
+    expect(sheet.getByText(/MP3, M4A, OGG, atau WAV, paling besar 20 MB/)).toBeTruthy();
+    expect(sheet.getByText(/TV lama \(alamat \/lite\), menampilkan gambar tanpa suara/)).toBeTruthy();
+  });
+
+  it("is sent to storage in two steps and kept with the picture", async () => {
+    const fetch = vi.fn(async (url: string) => url.endsWith("/audio/start") ? reply({ key: "pra-wam/tv/audio-x.mp3", uploadUrl: "https://r2.test/put", token: "1.abc" }) : reply(admin({ items: [picture({ audioName: "Lagu Kantor" })] }), "Suara tersimpan di gambar ini."));
+    vi.stubGlobal("fetch", fetch);
+    show(admin({ items: [picture()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Atur Poster" }));
+    const made = file("Lagu_Kantor.mp3", "audio/mpeg");
+    choose(made);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(sent(fetch)[0]).toEqual([expect.stringMatching(/\/audio\/start$/), "POST", { itemId: "p", mime: "audio/mpeg", size: made.size }]);
+    expect(vi.mocked(putFile)).toHaveBeenCalledWith("https://r2.test/put", made, "audio/mpeg", expect.any(Function));
+    expect(sent(fetch)[1]).toEqual([expect.stringMatching(/\/audio\/confirm$/), "POST", { itemId: "p", mime: "audio/mpeg", size: made.size, key: "pra-wam/tv/audio-x.mp3", token: "1.abc", name: "Lagu Kantor" }]);
+    const sheet = within(screen.getByRole("dialog"));
+    expect(await sheet.findByText("Lagu Kantor")).toBeTruthy();
+    expect(sheet.getByRole("button", { name: "Ganti suara" })).toBeTruthy();
+    expect(sheet.getByRole("button", { name: "Hapus suara" })).toBeTruthy();
+  });
+
+  it("names the row's sound in its line, and takes it away with one press", async () => {
+    const fetch = vi.fn(async () => reply(admin({ items: [picture()] })));
+    vi.stubGlobal("fetch", fetch);
+    show(admin({ items: [picture({ audioName: "Lagu Kantor" })] }));
+    expect(within(screen.getByRole("list", { name: "Tayangan, urut tayang" })).getAllByRole("listitem")[0].textContent).toContain("Dengan suara");
+    fireEvent.click(screen.getByRole("button", { name: "Atur Poster" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Hapus suara" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent(fetch)[0][1]).toBe("PATCH");
+    expect(sent(fetch)[0][2]).toEqual({ removeAudio: true });
+  });
+
+  it("refuses a file that is not a sound, or is over 20 MB, before anything is sent", async () => {
+    const fetch = vi.fn(async () => reply({}));
+    vi.stubGlobal("fetch", fetch);
+    show(admin({ items: [picture()] }));
+    fireEvent.click(screen.getByRole("button", { name: "Atur Poster" }));
+    choose(file("catatan.txt", "text/plain"));
+    expect(await screen.findByText("Pilih berkas suara MP3, M4A, OGG, atau WAV.")).toBeTruthy();
+    choose(file("besar.mp3", "audio/mpeg", 21 * 1024 * 1024));
+    expect(await screen.findByText("Berkas suara lebih dari 20 MB. Perkecil dulu.")).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

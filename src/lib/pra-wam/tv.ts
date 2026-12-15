@@ -433,7 +433,7 @@ export type TvItem =
     length?: number;
     /** The video's name in a corner of the screen: never, for a few seconds at the start, or all through (27 Nov 2026). */
     titleShow?: TvTitleShow }
-  | { key: string; kind: "gambar"; slide: TvSlide; seconds: number };
+  | { key: string; kind: "gambar"; slide: TvSlide; seconds: number; audio?: string };
 
 /* ---- The playlist (migration 202611100007) ------------------------------------------------------- */
 
@@ -598,6 +598,49 @@ export function videoSeconds(duration: unknown): number | null {
   return whole >= tvVideoLength.least && whole <= tvVideoLength.most ? whole : null;
 }
 export const tvVideoConfirmSchema = tvVideoStartSchema.extend({ key: z.string().min(1).max(200), token: z.string().min(1).max(200), title: title.default(""), length: videoLength.optional() });
+/*
+ * Sound for a picture (15 Dec 2026, asked by the owner): only a picture row (`gambar`) can have a sound
+ * file, never a template that fills itself (the ranking, the calendars and so on). The file (MP3, M4A,
+ * OGG or WAV, at most 20 MB) is sent to storage like a video and its place is kept in the row's
+ * `extra.audio`, with its name in `extra.audio_name`, so no migration is needed. A TV plays it while that
+ * picture shows, on a TV that may play sound (the same switch as a video's). The board for old TVs shows
+ * the picture without it.
+ */
+export const TV_AUDIO_PREFIX = "pra-wam/tv/audio-";
+export const isAudioFile = (key: string) => key.startsWith(TV_AUDIO_PREFIX);
+export const tvAudioTypes = { "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/wav": "wav" } as const;
+export type TvAudioMime = keyof typeof tvAudioTypes;
+export const tvAudioKey = (id: string, mime: TvAudioMime) => `${TV_AUDIO_PREFIX}${id}.${tvAudioTypes[mime]}`;
+/** The largest sound file taken: 20 MB (a few minutes of music). */
+export const TV_AUDIO_BYTES = 20 * 1024 * 1024;
+export const tvAudioStartSchema = z.object({
+  itemId: z.uuid(),
+  mime: z.enum(Object.keys(tvAudioTypes) as [TvAudioMime, ...TvAudioMime[]], { message: "Pilih berkas suara MP3, M4A, OGG, atau WAV." }),
+  size: z.number().int().min(1).max(TV_AUDIO_BYTES, "Berkas suara lebih dari 20 MB."),
+});
+export type TvAudioStart = z.infer<typeof tvAudioStartSchema>;
+export const tvAudioConfirmSchema = tvAudioStartSchema.extend({ key: z.string().min(1).max(200), token: z.string().min(1).max(200), name: z.string().trim().max(120).default("") });
+/** The type of a sound file as a browser names it, or by its ending when the browser gives none (null: not one taken). */
+export function audioMime(file: { type: string; name: string }): TvAudioMime | null {
+  const type = file.type.toLowerCase();
+  if (type in tvAudioTypes) return type as TvAudioMime;
+  if (type === "audio/mp3") return "audio/mpeg";
+  if (type === "audio/x-m4a" || type === "audio/m4a") return "audio/mp4";
+  if (type === "audio/x-wav" || type === "audio/wave" || type === "audio/vnd.wave") return "audio/wav";
+  const ending = file.name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
+  const byEnding: Record<string, TvAudioMime> = { mp3: "audio/mpeg", m4a: "audio/mp4", ogg: "audio/ogg", oga: "audio/ogg", wav: "audio/wav" };
+  return type === "" || type === "application/octet-stream" ? (ending ? byEnding[ending] ?? null : null) : null;
+}
+/** What a sound file is by its first bytes: an MP3 (ID3 tag or a frame), M4A ("ftyp"), OGG ("OggS"), WAV (RIFF and WAVE); null for anything else. */
+export function sniffAudio(start: Uint8Array): TvAudioMime | null {
+  const text = (from: number, to: number) => String.fromCharCode(...start.slice(from, to));
+  if (start.length >= 3 && text(0, 3) === "ID3") return "audio/mpeg";
+  if (start.length >= 2 && start[0] === 0xff && (start[1] & 0xe0) === 0xe0) return "audio/mpeg";
+  if (start.length >= 8 && text(4, 8) === "ftyp") return "audio/mp4";
+  if (start.length >= 4 && text(0, 4) === "OggS") return "audio/ogg";
+  if (start.length >= 12 && text(0, 4) === "RIFF" && text(8, 12) === "WAVE") return "audio/wav";
+  return null;
+}
 /** What a file is by its first bytes: MP4 says "ftyp" at the fifth, WebM starts with its EBML mark; null for anything else. */
 export function sniffVideo(start: Uint8Array): TvVideoMime | null {
   if (start.length >= 8 && String.fromCharCode(...start.slice(4, 8)) === "ftyp") return "video/mp4";
@@ -609,6 +652,8 @@ export function sniffVideo(start: Uint8Array): TvVideoMime | null {
 export type TvPlayItem = { id: string; kind: TvItemKind; title: string; body: string; seconds: number; src?: string; design?: string; call?: string; date?: string; cut?: boolean; card?: TvBirthdayCard;
   /** A video's: played with sound on this TV, and a file's length in seconds when known. */
   sound?: boolean; length?: number; titleShow?: TvTitleShow;
+  /** A picture's sound (this site's address for it), present only for a TV that may play sound. */
+  audio?: string;
   /** A welcome's own setting (Edit lanjutan): the words up or down, and their size in per cent. */
   shift?: number; scale?: number;
   /** A countdown's target (one instant, ISO) and the corner it stays in when it is kept above every item. */
@@ -698,7 +743,7 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     const heard = { ...(item.sound ? { sound: true } : {}), titleShow: tvTitleShow(item.titleShow) };
     if (item.kind === "video" && item.src) return [{ key, kind: "video", title: item.title, video: "", file: item.src, seconds: item.seconds, ...heard, ...(item.length ? { length: item.length } : {}) }];
     if (item.kind === "video") return YOUTUBE_ID.test(item.body) ? [{ key, kind: "video", title: item.title, video: item.body, seconds: item.seconds, ...heard }] : [];
-    return item.src ? [{ key, kind: "gambar", seconds: item.seconds, slide: { id: item.id, title: item.title, seconds: item.seconds, src: item.src } }] : [];
+    return item.src ? [{ key, kind: "gambar", seconds: item.seconds, slide: { id: item.id, title: item.title, seconds: item.seconds, src: item.src }, ...(item.audio ? { audio: item.audio } : {}) }] : [];
   });
 }
 /** What an item is called: on a phone's tabs, and in what a TV reports it is showing. */
@@ -757,6 +802,8 @@ export const tvItemPatchSchema = z.object({
   card: z.enum(tvBirthdayCards).optional(),
   /** A countdown's: its target instant, whether it stays in a corner above every item, and which corner. */
   at: timerInstant.optional(), pin: z.boolean().optional(), corner: z.enum(tvTimerCorners).optional(),
+  /** A picture's: take its sound away (a new one goes through the upload, not here). */
+  removeAudio: z.literal(true).optional(),
 }).refine(value => Object.values(value).some(item => item !== undefined), { message: "Tidak ada yang diubah." })
   .refine(value => !value.showFrom || !value.showUntil || value.showFrom <= value.showUntil, { message: "Tanggal akhir tidak boleh sebelum tanggal mulai.", path: ["showUntil"] });
 export const tvItemOrderSchema = z.object({ ids: z.array(z.uuid()).min(1).max(300) });

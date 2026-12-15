@@ -18,6 +18,7 @@ import base from "@/components/pra-wam/pra-wam.module.css";
 import { TvPhone } from "./TvPhone";
 import { RankSlide } from "./TvRank";
 import { TvStrip } from "./TvStrip";
+import { SlideAudio } from "./TvAudio";
 import { TimerPins, TimerSlide } from "./TvTimer";
 import { BirthdaySlide, NotesSlide, TextSlide, TimelineSlide, TvLoader, VideoSlide, WelcomeSlide } from "./TvTemplates";
 import css from "./tv.module.css";
@@ -263,6 +264,7 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
       // eslint-disable-next-line @next/next/no-img-element
       && <img key={following.key} className={css.preload} src={following.slide.src} alt="" aria-hidden="true" referrerPolicy="no-referrer" />}
     {/* Countdowns kept in a corner: over every item, outside the loop (they also show when the loop is empty). */}
+    {!gone && current?.kind === "gambar" && current.audio && <SlideAudio key={current.key} src={current.audio} loop={count < 2} />}
     {!gone && feed.timers && feed.timers.length > 0 && <TimerPins timers={feed.timers} now={now} qr={qrShow && qr?.of === qrUrl && current ? feed.settings.qrPosition : undefined} />}
     {!gone && current && qrShow && qr?.of === qrUrl && <aside className={css.qr} data-position={feed.settings.qrPosition} aria-label="Kode QR">
       {/* eslint-disable-next-line @next/next/no-img-element */}

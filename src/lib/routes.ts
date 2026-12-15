@@ -1283,6 +1283,8 @@ export const tvEventPhotoApi = (photoId: string) => `/api/tv/foto-acara/${photoI
 export const tvRankPhotoApi = (token: string, version?: string) => `/api/tv/foto-peringkat/${token}${version ? `?v=${enc(version)}` : ""}`;
 /** GET: a video file of the playlist, for a TV; answers with a short-lived address in storage. */
 export const tvVideoApi = (itemId: string) => `/api/tv/video/${itemId}`;
+/** GET: the sound file of a picture row, for a TV; answers with a short-lived address in storage. */
+export const tvAudioApi = (itemId: string) => `/api/tv/audio/${itemId}`;
 export const praWamTvApi = {
   /** GET: the TVs, the pictures and the settings. */
   list: TV_ADMIN_API,
@@ -1316,6 +1318,10 @@ export const praWamTvApi = {
   videoStart: `${TV_ADMIN_API}/videos/start`,
   /** POST: the video is uploaded; check it and add it to the playlist. */
   videoConfirm: `${TV_ADMIN_API}/videos/confirm`,
+  /** POST {itemId, mime, size}: an upload address for the sound file of one picture row. */
+  audioStart: `${TV_ADMIN_API}/audio/start`,
+  /** POST: the sound file is uploaded; check it and keep it with its picture row. */
+  audioConfirm: `${TV_ADMIN_API}/audio/confirm`,
   /** POST {itemId, minutes, screenIds}: one row takes the TVs over (Tayangkan sekarang); DELETE stops it. */
   takeover: `${TV_ADMIN_API}/now`,
   /** POST: ask one TV to load its page afresh. */
