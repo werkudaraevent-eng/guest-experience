@@ -6,10 +6,10 @@ import { PraWamSeating, type SeatApi, type SeatSessionTab } from "./PraWamSeatin
 afterEach(cleanup);
 
 const candidates: SeatCandidate[] = [
-  { id: "bagus", name: "Pak Bagus", department: "BOD", host: true },
-  { id: "ayu", name: "Ayu Lestari", department: "Sales & Marketing", host: false },
-  { id: "budi", name: "Budi Santoso", department: "Sales & Marketing", host: false },
-  { id: "citra", name: "Citra Dewi", department: "Sales & Marketing", host: false },
+  { id: "bagus", name: "Pak Bagus", department: "BOD", suggested: "bod" },
+  { id: "ayu", name: "Ayu Lestari", department: "Sales & Marketing", suggested: "peserta" },
+  { id: "budi", name: "Budi Santoso", department: "Sales & Marketing", suggested: "peserta" },
+  { id: "citra", name: "Citra Dewi", department: "Sales & Marketing", suggested: "peserta" },
 ];
 const session = { id: "s1", title: "Sales & Marketing × BOD", startsAt: "2026-12-16T03:00:00Z", endsAt: "2026-12-16T04:00:00Z", place: "Vasuki" };
 const plan = (seats: SeatAssignment[] = [], extra: Partial<SeatPlan> = {}): SeatPlan => ({ migrated: true, session, candidates, seats, ...extra });
@@ -43,12 +43,12 @@ describe("Admin WAM → Denah duduk", () => {
     expect(chair(/^Kursi 3, Ayu Lestari\./)).toBeTruthy();
   });
 
-  it("gives a host the Tuan rumah role at once", async () => {
-    const save = vi.fn(async () => plan([{ seatNo: 0, employeeId: "bagus", role: "tuan_rumah" }]));
+  it("gives the BOD the BOD role at once", async () => {
+    const save = vi.fn(async () => plan([{ seatNo: 0, employeeId: "bagus", role: "bod" }]));
     show(plan(), fakeApi({ save }));
     fireEvent.click(chair(/^Kursi 1, kosong\./));
     fireEvent.change(screen.getByLabelText("Siapa yang duduk di sini"), { target: { value: "bagus" } });
-    await waitFor(() => expect(save).toHaveBeenCalledWith("s1", 0, "bagus", "tuan_rumah"));
+    await waitFor(() => expect(save).toHaveBeenCalledWith("s1", 0, "bagus", "bod"));
   });
 
   it("sets HOD and Sekretaris on a seated person, and the chair says so", async () => {
@@ -90,7 +90,7 @@ describe("Admin WAM → Denah duduk", () => {
   });
 
   it("deals the chairs with Bagi otomatis, and clears only after asking again", async () => {
-    const full = plan([{ seatNo: 0, employeeId: "bagus", role: "tuan_rumah" }, { seatNo: 1, employeeId: "ayu", role: "peserta" }]);
+    const full = plan([{ seatNo: 0, employeeId: "bagus", role: "bod" }, { seatNo: 1, employeeId: "ayu", role: "peserta" }]);
     const auto = vi.fn(async () => full);
     const clear = vi.fn(async () => plan());
     show(plan(), fakeApi({ auto, clear }));
@@ -107,7 +107,7 @@ describe("Admin WAM → Denah duduk", () => {
   });
 
   it("lists who has no chair yet, and says when everyone has one", () => {
-    show(plan([{ seatNo: 0, employeeId: "bagus", role: "tuan_rumah" }, { seatNo: 1, employeeId: "ayu", role: "peserta" }, { seatNo: 2, employeeId: "budi", role: "peserta" }]), fakeApi());
+    show(plan([{ seatNo: 0, employeeId: "bagus", role: "bod" }, { seatNo: 1, employeeId: "ayu", role: "peserta" }, { seatNo: 2, employeeId: "budi", role: "peserta" }]), fakeApi());
     expect(screen.getByText("Belum dapat kursi", { selector: "summary" }).textContent).toContain("1");
     expect(screen.getByText("Citra Dewi", { selector: "li span" })).toBeTruthy();
   });
@@ -135,7 +135,7 @@ describe("Admin WAM → Denah duduk", () => {
   });
 
   it("marks someone seated and then taken out of the session", () => {
-    show(plan([{ seatNo: 1, employeeId: "luar", role: "peserta" }], { candidates: [...candidates, { id: "luar", name: "Orang Luar", department: "Lain", host: false, away: true }] }), fakeApi());
+    show(plan([{ seatNo: 1, employeeId: "luar", role: "peserta" }], { candidates: [...candidates, { id: "luar", name: "Orang Luar", department: "Lain", suggested: "peserta", away: true }] }), fakeApi());
     fireEvent.click(chair(/^Kursi 2, Orang Luar\./));
     expect(screen.getByText("Orang Luar (tidak di sesi lagi)")).toBeTruthy();
   });

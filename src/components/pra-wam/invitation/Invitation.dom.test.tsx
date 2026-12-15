@@ -69,10 +69,10 @@ describe("Undangan ITAMxBOD", () => {
   });
 
   describe("denah duduk", () => {
-    // As the panitia set them: three hosts at the head, chair 4 the HOD, chair 5 the Sekretaris, chair 13 empty.
+    // As the panitia set them: two BOD and the EO at the head, chair 4 the HOD, chair 5 the Sekretaris, chair 13 empty.
     const people = Array.from({ length: 22 }, (_, at): SeatingData["seats"][number] => at === 12 ? null : ({
       name: at === 8 ? "Dewi Contoh" : `Orang ${at + 1}`, department: at < 3 ? "Executive Office" : "Sales & Marketing",
-      role: at < 3 ? "tuan_rumah" : at === 3 ? "hod" : at === 4 ? "sekretaris" : "peserta",
+      role: at < 2 ? "bod" : at === 2 ? "eo" : at === 3 ? "hod" : at === 4 ? "sekretaris" : "peserta",
       starters: at === 7 ? [{ label: "Suka dilakukan di luar kerja", lines: ["Mendaki gunung", "Fotografi"] }] : [],
     }));
     const seats: SeatingData = { sessionId: data.sessionId, total: 22, mine: 8, seats: people };
@@ -104,8 +104,9 @@ describe("Undangan ITAMxBOD", () => {
       expect(loadSeat).toHaveBeenCalledTimes(1);
       expect(screen.getByText("Sisi jendela, baris ke-4 dari ujung meja")).toBeTruthy();
       expect(screen.getByRole("group", { name: /Denah ruang Vasuki\. Kursi Anda: Sisi jendela, baris ke-4/ })).toBeTruthy();
-      expect(screen.getByText("Tuan rumah (BOD, Executive Office)")).toBeTruthy();
-      expect(screen.getByText("Sekretaris", { selector: "li" })).toBeTruthy();
+      expect(screen.getByText("BOD", { selector: "li" })).toBeTruthy();
+      expect(screen.getByText("EO", { selector: "li" })).toBeTruthy();
+      expect(screen.getByText("Sekretaris (SEK)", { selector: "li" })).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Kembali ke undangan" }));
       expect(screen.getByRole("heading", { name: "Sales & Marketing × BOD" })).toBeTruthy();
       // a second look does not ask the server again
@@ -156,9 +157,9 @@ describe("Undangan ITAMxBOD", () => {
       expect(screen.getAllByText("Orang 8").length).toBeGreaterThan(0);
       expect(screen.getByText("Bahan obrolan")).toBeTruthy();
       expect(screen.getByText("Mendaki gunung, Fotografi")).toBeTruthy();
-      // a host shows the role tag; one with no answers says so
-      fireEvent.click(screen.getByRole("button", { name: /^Kursi 1, Orang 1, Tuan rumah\./ }));
-      expect(screen.getByText("Tuan rumah", { selector: "p span" })).toBeTruthy();
+      // the BOD shows its role tag; one with no answers says so
+      fireEvent.click(screen.getByRole("button", { name: /^Kursi 1, Orang 1, BOD\./ }));
+      expect(screen.getByText("BOD", { selector: "p span" })).toBeTruthy();
       expect(screen.getByText("Belum ada bahan obrolan dari kuesioner.")).toBeTruthy();
       // back to their own chair
       fireEvent.click(screen.getByRole("button", { name: /kursi Anda/ }));

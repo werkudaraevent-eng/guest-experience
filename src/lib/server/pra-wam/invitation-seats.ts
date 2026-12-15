@@ -33,8 +33,8 @@ export async function hasSeats(sessionId: string): Promise<boolean> {
   return (data ?? []).length > 0;
 }
 
-/** The BOD and Executive Office: active people who host every invitation session. */
-export async function hostIds(): Promise<string[]> {
+/** The BOD and Executive Office, who sit in every invitation session, with the role each starts with (someone in both is BOD). */
+export async function hostRoles(): Promise<Map<string, SeatRole>> {
   const client = createPrivilegedClient();
   const [bod, office] = await Promise.all([
     client.from("pw_roles").select("employee_id").eq("role", "bod"),
@@ -42,7 +42,9 @@ export async function hostIds(): Promise<string[]> {
   ]);
   if (bod.error) databaseError(bod.error);
   if (office.error) databaseError(office.error);
-  return [...new Set([...(bod.data ?? []).map(row => row.employee_id as string), ...(office.data ?? []).map(row => row.id as string)])];
+  const roles = new Map<string, SeatRole>((office.data ?? []).map(row => [row.id as string, "eo"]));
+  for (const row of bod.data ?? []) roles.set(row.employee_id as string, "bod");
+  return roles;
 }
 
 type Person = { id: string; name: string; department: string };
@@ -59,12 +61,11 @@ async function participantIds(sessionId: string): Promise<string[]> {
   return (data ?? []).map(row => row.employee_id as string);
 }
 
-/** Who may sit in a session: the people in it and the hosts, active only, by name. */
+/** Who may sit in a session: the people in it and the BOD and Executive Office, active only, by name. */
 export async function seatCandidates(sessionId: string): Promise<SeatCandidate[]> {
-  const [participants, hosts] = await Promise.all([participantIds(sessionId), hostIds()]);
-  const hostSet = new Set(hosts);
-  const people = await activePeople([...new Set([...participants, ...hosts])]);
-  return people.map(person => ({ ...person, host: hostSet.has(person.id) })).sort((a, b) => a.name.localeCompare(b.name, "id") || a.id.localeCompare(b.id));
+  const [participants, hosts] = await Promise.all([participantIds(sessionId), hostRoles()]);
+  const people = await activePeople([...new Set([...participants, ...hosts.keys()])]);
+  return people.map((person): SeatCandidate => ({ ...person, suggested: hosts.get(person.id) ?? "peserta" })).sort((a, b) => a.name.localeCompare(b.name, "id") || a.id.localeCompare(b.id));
 }
 
 async function inviteSession(sessionId: string): Promise<SeatPlanSession> {
@@ -81,7 +82,7 @@ export async function seatPlan(sessionId: string): Promise<SeatPlan> {
   // Someone seated and then taken out of the session still shows, marked, so the panitia can free the chair.
   const known = new Set(candidates.map(item => item.id));
   const away = await activePeople((rows ?? []).map(row => row.employeeId).filter(id => !known.has(id)));
-  return { migrated: rows !== null, session, candidates: [...candidates, ...away.map(person => ({ ...person, host: false, away: true }))], seats: rows ?? [] };
+  return { migrated: rows !== null, session, candidates: [...candidates, ...away.map((person): SeatCandidate => ({ ...person, suggested: "peserta", away: true }))], seats: rows ?? [] };
 }
 
 /** How many chairs are set per session, for the session list. */
@@ -122,7 +123,7 @@ export async function saveSeat(sessionId: string, seatNo: number, employeeId: st
   return seatPlan(sessionId);
 }
 
-/** "Bagi otomatis": seats everyone who has no chair in the lowest free chairs, hosts first, then by name. Chairs already set stay. */
+/** "Bagi otomatis": seats everyone who has no chair in the lowest free chairs, BOD first, then Executive Office, then by name. Chairs already set stay. */
 export async function autoSeat(sessionId: string): Promise<SeatPlan> {
   await inviteSession(sessionId);
   const [existing, candidates] = await Promise.all([seatRows(sessionId), seatCandidates(sessionId)]);

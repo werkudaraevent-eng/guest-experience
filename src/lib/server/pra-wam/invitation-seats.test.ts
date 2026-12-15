@@ -65,10 +65,10 @@ beforeEach(() => {
 });
 
 describe("denah duduk (admin)", () => {
-  it("lists who may sit: the session's active people and the hosts (BOD, Executive Office), by name", async () => {
+  it("lists who may sit: the session's active people and the BOD and Executive Office, by name, each with the role they start with", async () => {
     const plan = await seatPlan(S);
     expect(plan.migrated).toBe(true);
-    expect(plan.candidates.map(item => `${item.name}${item.host ? " (tuan rumah)" : ""}`)).toEqual(["Ayu Lestari", "Budi Santoso", "Chief of Staff (tuan rumah)", "Citra Dewi", "Pak Bagus (tuan rumah)"]);
+    expect(plan.candidates.map(item => `${item.name}${item.suggested === "peserta" ? "" : ` (${item.suggested})`}`)).toEqual(["Ayu Lestari", "Budi Santoso", "Chief of Staff (eo)", "Citra Dewi", "Pak Bagus (bod)"]);
     expect(plan.session).toMatchObject({ id: S, place: "Vasuki" });
   });
 
@@ -77,10 +77,10 @@ describe("denah duduk (admin)", () => {
     await expect(saveSeat("s-plain", 0, "ayu", "peserta")).rejects.toMatchObject({ status: 404 });
   });
 
-  it("seats a person in a chair with a role, and a host who is not in the session list too", async () => {
+  it("seats a person in a chair with a role, and a BOD who is not in the session list too", async () => {
     await saveSeat(S, 3, "ayu", "hod");
-    await saveSeat(S, 0, "bagus", "tuan_rumah");
-    expect(chairs()).toEqual(["0:bagus:tuan_rumah", "3:ayu:hod"]);
+    await saveSeat(S, 0, "bagus", "bod");
+    expect(chairs()).toEqual(["0:bagus:bod", "3:ayu:hod"]);
   });
 
   it("moves a person who is seated again: one chair each, and whoever sat in the new chair makes way", async () => {
@@ -121,10 +121,10 @@ describe("denah duduk (admin)", () => {
     expect(chairs()).toEqual([]);
   });
 
-  it("\"Bagi otomatis\" seats everyone without a chair, hosts first then by name, and leaves the chairs already set", async () => {
+  it("\"Bagi otomatis\" seats everyone without a chair, BOD then Executive Office then by name, and leaves the chairs already set", async () => {
     await saveSeat(S, 0, "citra", "hod");
     const plan = await autoSeat(S);
-    expect(chairs()).toEqual(["0:citra:hod", "1:cos:tuan_rumah", "2:bagus:tuan_rumah", "3:ayu:peserta", "4:budi:peserta"]);
+    expect(chairs()).toEqual(["0:citra:hod", "1:bagus:bod", "2:cos:eo", "3:ayu:peserta", "4:budi:peserta"]);
     expect(plan.seats).toHaveLength(5);
     // asking again changes nothing
     await autoSeat(S);

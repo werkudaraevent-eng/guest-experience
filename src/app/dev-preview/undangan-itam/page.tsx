@@ -32,7 +32,7 @@ export default async function DevItamInvitationPage({ searchParams }: { searchPa
   const total = Math.max(1, Math.min(40, Number(jumlah) || 22));
   const chair = kursi === undefined ? 9 : Number(kursi);
   // Seats as the panitia would set them: hosts first, a HOD and a Sekretaris, two empty chairs, every third person with no starters.
-  const roleAt = (at: number): SeatRole => (at < 3 ? "tuan_rumah" : at === 5 ? "hod" : at === 6 ? "sekretaris" : "peserta");
+  const roleAt = (at: number): SeatRole => (at < 2 ? "bod" : at === 2 ? "eo" : at === 5 ? "hod" : at === 6 ? "sekretaris" : "peserta");
   const seats: (SeatOccupant | null)[] = Array.from({ length: Math.min(total, 32) }, (_, at) => at === 12 || at === 13 ? null : ({
     name: SAMPLE_NAMES[at % SAMPLE_NAMES.length], department: at < 3 ? "Executive Office" : "Sales & Marketing", role: roleAt(at),
     starters: at % 3 === 0 ? [] : [

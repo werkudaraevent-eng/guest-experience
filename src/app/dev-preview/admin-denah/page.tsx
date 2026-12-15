@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ConsoleShell } from "@/components/console";
 import { PraWamSeating, type SeatSessionTab } from "@/components/admin/wam/PraWamSeating";
-import type { SeatCandidate, SeatPlan } from "@/lib/pra-wam/invitation-seating";
+import type { SeatCandidate, SeatRole, SeatPlan } from "@/lib/pra-wam/invitation-seating";
 import admin from "@/components/admin/admin.module.css";
 import { FakeSeating } from "./FakeSeating";
 
@@ -9,13 +9,13 @@ export const dynamic = "force-dynamic";
 
 /* Layout check for Admin WAM → Denah duduk with made-up data and an in-memory "server", without signing in
    (?kosong=1: nobody seated yet, ?migrasi=1: before the migration). */
-const NAMES: [string, string, boolean][] = [
-  ["Pak Bagus", "BOD", true], ["Pak Fadli", "BOD", true], ["Chief of Staff", "Corporate", true],
-  ["Ayu Lestari", "Sales & Marketing", false], ["Budi Santoso", "Sales & Marketing", false], ["Citra Dewi", "Sales & Marketing", false], ["Dimas Pratama", "Sales & Marketing", false],
-  ["Eka Putri", "Sales & Marketing", false], ["Fajar Nugroho", "Sales & Marketing", false], ["Gita Maharani", "Sales & Marketing", false], ["Hendra Wijaya", "Sales & Marketing", false],
-  ["Indah Permata", "Sales & Marketing", false], ["Joko Susilo", "Sales & Marketing", false], ["Kartika Sari", "Sales & Marketing", false],
+const NAMES: [string, string, SeatRole][] = [
+  ["Pak Bagus", "BOD", "bod"], ["Pak Fadli", "BOD", "bod"], ["Chief of Staff", "Corporate", "eo"],
+  ["Ayu Lestari", "Sales & Marketing", "peserta"], ["Budi Santoso", "Sales & Marketing", "peserta"], ["Citra Dewi", "Sales & Marketing", "peserta"], ["Dimas Pratama", "Sales & Marketing", "peserta"],
+  ["Eka Putri", "Sales & Marketing", "peserta"], ["Fajar Nugroho", "Sales & Marketing", "peserta"], ["Gita Maharani", "Sales & Marketing", "peserta"], ["Hendra Wijaya", "Sales & Marketing", "peserta"],
+  ["Indah Permata", "Sales & Marketing", "peserta"], ["Joko Susilo", "Sales & Marketing", "peserta"], ["Kartika Sari", "Sales & Marketing", "peserta"],
 ];
-const candidates: SeatCandidate[] = NAMES.map(([name, department, host], index) => ({ id: `p${index}`, name, department, host }));
+const candidates: SeatCandidate[] = NAMES.map(([name, department, suggested], index): SeatCandidate => ({ id: `p${index}`, name, department, suggested }));
 
 export default async function DevSeatingAdminPage({ searchParams }: { searchParams: Promise<{ kosong?: string; migrasi?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -24,7 +24,7 @@ export default async function DevSeatingAdminPage({ searchParams }: { searchPara
   const plan: SeatPlan = {
     migrated: !query.migrasi, session, candidates,
     seats: query.kosong || query.migrasi ? [] : [
-      { seatNo: 0, employeeId: "p0", role: "tuan_rumah" }, { seatNo: 1, employeeId: "p1", role: "tuan_rumah" }, { seatNo: 2, employeeId: "p2", role: "tuan_rumah" },
+      { seatNo: 0, employeeId: "p0", role: "bod" }, { seatNo: 1, employeeId: "p1", role: "bod" }, { seatNo: 2, employeeId: "p2", role: "eo" },
       { seatNo: 3, employeeId: "p3", role: "hod" }, { seatNo: 4, employeeId: "p4", role: "sekretaris" }, { seatNo: 5, employeeId: "p5", role: "peserta" },
     ],
   };

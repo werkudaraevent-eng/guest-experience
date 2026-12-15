@@ -14,8 +14,8 @@ import css from "./seating-admin.module.css";
 /*
  * Admin WAM → Denah duduk (15 Des 2026): the panitia seats everyone in each ITAMxBOD session, nobody picks their
  * own chair. One room, so one plan: the same SeatMap the participants see, here every chair is clickable and a panel
- * sets who sits in it and as what (Peserta, HOD, Sekretaris, Tuan rumah). "Bagi otomatis" fills the empty chairs
- * (hosts first, then by name) to start from; a person has one chair, so seating them again moves them.
+ * sets who sits in it and as what, named by position (Peserta, HOD, Sekretaris, BOD, EO). "Bagi otomatis" fills the empty chairs
+ * (BOD first, then EO, then by name) to start from; a person has one chair, so seating them again moves them.
  */
 
 export type SeatSessionTab = {
@@ -78,7 +78,7 @@ export function PraWamSeating({ inviteMigrated, inviteMigration, seatMigration, 
     if (picked === null || !plan) return;
     const person = employeeId ? byId.get(employeeId) : undefined;
     const keep = employeeId ? assignments.find(item => item.employeeId === employeeId)?.role : undefined;
-    const role: SeatRole = keep ?? (person?.host ? "tuan_rumah" : "peserta");
+    const role: SeatRole = keep ?? person?.suggested ?? "peserta";
     void run(() => api.save(plan.session.id, picked, employeeId, role), employeeId ? `${person?.name ?? "Orang itu"} duduk di kursi ${picked + 1}.` : `Kursi ${picked + 1} dikosongkan.`);
   };
   const setRole = (role: SeatRole) => {
@@ -153,9 +153,10 @@ export function PraWamSeating({ inviteMigrated, inviteMigration, seatMigration, 
             </>}
 
             <ul className={css.legend} aria-label="Arti warna kursi">
-              <li><span className={`${css.dot} ${css.dotHost}`} aria-hidden />Tuan rumah</li>
-              <li><span className={`${css.dot} ${css.dotHod}`} aria-hidden />HOD (H)</li>
-              <li><span className={`${css.dot} ${css.dotSek}`} aria-hidden />Sekretaris (S)</li>
+              <li><span className={`${css.dot} ${css.dotBod}`} aria-hidden />BOD</li>
+              <li><span className={`${css.dot} ${css.dotEo}`} aria-hidden />EO</li>
+              <li><span className={`${css.dot} ${css.dotHod}`} aria-hidden />HOD</li>
+              <li><span className={`${css.dot} ${css.dotSek}`} aria-hidden />Sekretaris (SEK)</li>
               <li><span className={`${css.dot} ${css.dotPeer}`} aria-hidden />Peserta</li>
               <li><span className={`${css.dot} ${css.dotEmpty}`} aria-hidden />Kosong</li>
             </ul>

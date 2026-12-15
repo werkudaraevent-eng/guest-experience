@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEAT_CAPACITY, SEAT_ROOM, autoSeats, chairCount, seatNeighbors, seatOrder, seatPlace, seatSpots, type SeatCandidate } from "./invitation-seating";
+import { SEAT_CAPACITY, SEAT_ROOM, autoSeats, chairCount, seatNeighbors, seatPlace, seatSpots, type SeatCandidate } from "./invitation-seating";
 
 const person = (id: string, name: string) => ({ id, name });
 const crowd = (count: number) => Array.from({ length: count }, (_, index) => person(`p${String(index).padStart(2, "0")}`, `Orang ${String(index).padStart(2, "0")}`));
@@ -67,14 +67,14 @@ describe("denah duduk (kursi)", () => {
   });
 });
 
-const candidate = (id: string, name: string, host = false): SeatCandidate => ({ id, name, department: "Sales & Marketing", host });
+const candidate = (id: string, name: string, suggested: SeatCandidate["suggested"] = "peserta"): SeatCandidate => ({ id, name, department: "Sales & Marketing", suggested });
 
 describe("denah duduk (bagi otomatis)", () => {
-  it("seats the hosts first, then the session's people by name, in the lowest chairs", () => {
-    const list = [candidate("c", "Citra"), candidate("h2", "Pak Bagus", true), candidate("a", "Ayu"), candidate("h1", "Pak Fadli", true), candidate("b", "Budi")];
+  it("seats the BOD first, then the Executive Office, then the session's people by name, each with the role they start with", () => {
+    const list = [candidate("c", "Citra"), candidate("e", "Chief of Staff", "eo"), candidate("h2", "Pak Bagus", "bod"), candidate("a", "Ayu"), candidate("h1", "Pak Fadli", "bod"), candidate("b", "Budi")];
     expect(autoSeats(list, [])).toEqual([
-      { seatNo: 0, employeeId: "h2", role: "tuan_rumah" }, { seatNo: 1, employeeId: "h1", role: "tuan_rumah" },
-      { seatNo: 2, employeeId: "a", role: "peserta" }, { seatNo: 3, employeeId: "b", role: "peserta" }, { seatNo: 4, employeeId: "c", role: "peserta" },
+      { seatNo: 0, employeeId: "h2", role: "bod" }, { seatNo: 1, employeeId: "h1", role: "bod" }, { seatNo: 2, employeeId: "e", role: "eo" },
+      { seatNo: 3, employeeId: "a", role: "peserta" }, { seatNo: 4, employeeId: "b", role: "peserta" }, { seatNo: 5, employeeId: "c", role: "peserta" },
     ]);
   });
 
@@ -136,9 +136,5 @@ describe("denah duduk (sebelah)", () => {
       for (const other of [...beside, ...(across === null ? [] : [across])]) expect(other).toBeLessThan(spots.length);
     }
     expect(seatNeighbors(spots, 999)).toEqual({ beside: [], across: null });
-  });
-
-  it("deals the same order the plan reads", () => {
-    expect(seatOrder([person("h", "Host")], [person("b", "Budi"), person("a", "Ayu")]).map(item => item.id)).toEqual(["h", "a", "b"]);
   });
 });

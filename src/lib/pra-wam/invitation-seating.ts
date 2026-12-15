@@ -85,12 +85,14 @@ export function seatPlace(spot: SeatSpot): string {
 
 export type SeatPerson = { id: string; name: string; department?: string };
 
-/** Who the person is at the table: a host (BOD, Executive Office), the head of their department, a secretary, or a participant. */
-export type SeatRole = "tuan_rumah" | "hod" | "sekretaris" | "peserta";
-export const SEAT_ROLES: readonly SeatRole[] = ["peserta", "hod", "sekretaris", "tuan_rumah"];
-export const seatRoleLabels: Record<SeatRole, string> = { tuan_rumah: "Tuan rumah", hod: "HOD", sekretaris: "Sekretaris", peserta: "Peserta" };
-/** The BOD and Executive Office sit in every session; the panitia may also mark someone HOD or Sekretaris. */
-export const seatRoleNote: Record<SeatRole, string> = { tuan_rumah: "BOD dan Executive Office", hod: "Kepala departemen", sekretaris: "Sekretaris departemen", peserta: "Rekan sesi" };
+/** Who the person is at the table, named by position: BOD, Executive Office (EO), head of their department (HOD), a secretary, or a participant. */
+export type SeatRole = "bod" | "eo" | "hod" | "sekretaris" | "peserta";
+export const SEAT_ROLES: readonly SeatRole[] = ["peserta", "hod", "sekretaris", "bod", "eo"];
+export const seatRoleLabels: Record<SeatRole, string> = { bod: "BOD", eo: "EO", hod: "HOD", sekretaris: "Sekretaris", peserta: "Peserta" };
+/** The short mark drawn on a chair (a participant has none). */
+export const SEAT_ROLE_MARK: Partial<Record<SeatRole, string>> = { bod: "BOD", eo: "EO", hod: "HOD", sekretaris: "SEK" };
+/** What each role means, in words. The BOD and Executive Office sit in every session; the panitia marks the HOD and the Sekretaris. */
+export const seatRoleNote: Record<SeatRole, string> = { bod: "Board of Directors", eo: "Executive Office", hod: "Kepala departemen", sekretaris: "Sekretaris departemen", peserta: "Rekan sesi" };
 
 /** A conversation starter: one of the person's answers marked "Rekan bisa lihat ini", with a short label and its lines. */
 export type SeatStarter = { label: string; lines: string[] };
@@ -101,8 +103,8 @@ export type SeatingData = { sessionId: string; total: number; mine: number | nul
 
 /** One chair as the panitia set it. */
 export type SeatAssignment = { seatNo: number; employeeId: string; role: SeatRole };
-/** Someone who may be seated in a session: they take part in it, or they host every session. */
-export type SeatCandidate = { id: string; name: string; department: string; host: boolean; /** seated, but no longer in the session's list (they were taken out after being seated) */ away?: boolean };
+/** Someone who may be seated in a session: they take part in it, or they sit in every session (BOD, Executive Office). `suggested` is the role they start with. */
+export type SeatCandidate = { id: string; name: string; department: string; suggested: SeatRole; /** seated, but no longer in the session's list (they were taken out after being seated) */ away?: boolean };
 export type SeatPlanSession = { id: string; title: string; startsAt: string | null; endsAt: string | null; place: string };
 /** One session's seating for the admin: who may sit, and who sits where. */
 export type SeatPlan = { migrated: boolean; session: SeatPlanSession; candidates: SeatCandidate[]; seats: SeatAssignment[] };
@@ -112,29 +114,23 @@ export const chairCount = (seatNos: readonly number[]): number =>
   seatNos.length ? clamp(Math.max(seatNos.length, Math.max(...seatNos) + 1), 1, SEAT_CAPACITY) : 0;
 
 const byName = (a: SeatPerson, b: SeatPerson) => a.name.localeCompare(b.name, "id") || a.id.localeCompare(b.id);
-
-/** The order "Bagi otomatis" deals chairs in: the hosts first, then the session's people by name; someone who is both counts once, as a host. */
-export function seatOrder(hosts: SeatPerson[], people: SeatPerson[]): SeatPerson[] {
-  const hostIds = new Set(hosts.map(item => item.id));
-  return [...[...hosts].sort(byName), ...people.filter(item => !hostIds.has(item.id)).sort(byName)];
-}
+const rank = (item: SeatCandidate) => (item.suggested === "bod" ? 0 : item.suggested === "eo" ? 1 : 2);
 
 /**
- * "Bagi otomatis": seats whoever has no chair yet in the lowest free chairs, hosts first, then by name.
- * Chairs already set are never moved. People beyond the room's chairs get none.
+ * "Bagi otomatis": seats whoever has no chair yet in the lowest free chairs, the BOD first, then the Executive
+ * Office, then everyone else by name. Each starts with their suggested role. Chairs already set are never moved.
+ * People beyond the room's chairs get none.
  */
 export function autoSeats(candidates: readonly SeatCandidate[], existing: readonly SeatAssignment[]): SeatAssignment[] {
   const seated = new Set(existing.map(item => item.employeeId));
   const taken = new Set(existing.map(item => item.seatNo));
-  const hosts = candidates.filter(item => item.host);
-  const order = seatOrder(hosts, candidates.filter(item => !item.host)).filter(item => !seated.has(item.id));
-  const hostIds = new Set(hosts.map(item => item.id));
+  const order = [...candidates].filter(item => !seated.has(item.id)).sort((a, b) => rank(a) - rank(b) || byName(a, b));
   const out: SeatAssignment[] = [];
   let seatNo = 0;
   for (const person of order) {
     while (taken.has(seatNo)) seatNo += 1;
     if (seatNo >= SEAT_CAPACITY) break;
-    out.push({ seatNo, employeeId: person.id, role: hostIds.has(person.id) ? "tuan_rumah" : "peserta" });
+    out.push({ seatNo, employeeId: person.id, role: person.suggested });
     taken.add(seatNo);
   }
   return out;

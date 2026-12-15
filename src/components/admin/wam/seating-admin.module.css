@@ -23,7 +23,8 @@
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--cs-muted); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .25); }
-.dotHost { background: #e9c46a; }
+.dotBod { background: #e9c46a; }
+.dotEo { background: #8fb8ff; }
 .dotHod { background: #5ec6c0; }
 .dotSek { background: #c9a7ff; }
 .dotPeer { background: #3b404c; }

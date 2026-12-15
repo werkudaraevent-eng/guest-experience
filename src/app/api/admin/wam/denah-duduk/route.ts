@@ -9,7 +9,7 @@ const seatSchema = z.object({
   sessionId: z.uuid("Sesi tidak dikenali."),
   seatNo: z.number().int("Kursi harus bilangan bulat.").min(0, "Kursi itu tidak ada.").max(31, "Kursi itu tidak ada."),
   employeeId: z.uuid("Orang tidak dikenali.").nullable(),
-  role: z.enum(["tuan_rumah", "hod", "sekretaris", "peserta"], "Pilih peran: Peserta, HOD, Sekretaris, atau Tuan rumah."),
+  role: z.enum(["bod", "eo", "hod", "sekretaris", "peserta"], "Pilih peran: Peserta, HOD, Sekretaris, BOD, atau EO."),
 }).strict();
 const actionSchema = z.object({ sessionId: z.uuid("Sesi tidak dikenali."), action: z.enum(["auto", "clear"], "Pilih bagi otomatis atau kosongkan.") }).strict();
 
@@ -23,7 +23,7 @@ export async function PUT(request: Request) {
   });
 }
 
-/** POST: "auto" seats whoever has no chair (hosts first, then by name, chairs already set stay); "clear" empties the plan. */
+/** POST: "auto" seats whoever has no chair (BOD, EO, then by name, chairs already set stay); "clear" empties the plan. */
 export async function POST(request: Request) {
   return handle(async () => {
     await requireApiAdmin();

@@ -94,9 +94,10 @@ function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationDa
       </>}
       <ul className={s.legend}>
         <li><span className={`${s.dot} ${s.dotYou}`} aria-hidden />Kursi Anda</li>
-        <li><span className={`${s.dot} ${s.dotHost}`} aria-hidden />Tuan rumah (BOD, Executive Office)</li>
+        <li><span className={`${s.dot} ${s.dotBod}`} aria-hidden />BOD</li>
+        <li><span className={`${s.dot} ${s.dotEo}`} aria-hidden />EO</li>
         <li><span className={`${s.dot} ${s.dotHod}`} aria-hidden />HOD</li>
-        <li><span className={`${s.dot} ${s.dotSek}`} aria-hidden />Sekretaris</li>
+        <li><span className={`${s.dot} ${s.dotSek}`} aria-hidden />Sekretaris (SEK)</li>
         <li><span className={`${s.dot} ${s.dotPeer}`} aria-hidden />Rekan sesi</li>
       </ul>
     </section>

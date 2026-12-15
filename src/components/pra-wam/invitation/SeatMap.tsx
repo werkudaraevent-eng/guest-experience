@@ -1,12 +1,13 @@
-import { SEAT_ROOM, seatPlace, seatRoleLabels, seatSpots, type SeatOccupant, type SeatRole, type SeatSpot } from "@/lib/pra-wam/invitation-seating";
+import { SEAT_ROLE_MARK, SEAT_ROOM, seatPlace, seatRoleLabels, seatSpots, type SeatOccupant, type SeatRole, type SeatSpot } from "@/lib/pra-wam/invitation-seating";
 import s from "./invitation.module.css";
 
 /*
  * The meeting room seen from above, drawn from the real room (a photograph of it, 15 Des 2026): the TV on the
  * north wall, windows on the west wall, curtains and the door on the east, one long table (black cloth, a red
  * runner, lamps and plants, blue toile at the head), a round table in the south-west corner. The chairs follow
- * the head count; the viewer's chair is the one lit orange with an "Anda" tag, the hosts' chairs are gold, the
- * HOD's teal with an H, the secretary's violet with an S, an empty chair is only an outline. The panitia seats
+ * the head count; the viewer's chair is the one lit orange with an "Anda" tag, the BOD's chairs are gold, the
+ * EO's light blue, the HOD's teal, the secretary's violet, each marked with its position (BOD, EO, HOD, SEK); an
+ * empty chair is only an outline. The panitia seats
  * everyone (Admin WAM → Denah duduk), this only draws it. Every chair is a button: tapping (or Enter) picks it.
  */
 
@@ -27,7 +28,6 @@ function tagAt(spot: SeatSpot): { x: number; y: number; anchor: "start" | "middl
 }
 
 export type ChairKind = "you" | SeatRole | "kosong";
-const LETTER: Partial<Record<ChairKind, string>> = { hod: "H", sekretaris: "S" };
 
 function Chair({ spot, kind, label, picked, onPick }: { spot: SeatSpot; kind: ChairKind; label: string; picked: boolean; onPick: () => void }) {
   return <g transform={`translate(${spot.x.toFixed(1)} ${spot.y.toFixed(1)}) rotate(${spot.facing})`} className={`${s.chairBtn} ${kind === "you" ? s.mapYou : ""}`}
@@ -39,7 +39,7 @@ function Chair({ spot, kind, label, picked, onPick }: { spot: SeatSpot; kind: Ch
     {/* the chair faces north at 0: its back is the bar on the south edge */}
     <rect x={-HALF} y={HALF - 4} width={chair} height={6} rx={3} className={s[`chair_${kind}_back`]} />
     <rect x={-HALF} y={-HALF} width={chair} height={chair} rx={6} className={s[`chair_${kind}`]} />
-    {LETTER[kind] && <text transform={`rotate(${-spot.facing})`} x={0} y={4} textAnchor="middle" fontSize="12" fontWeight="800" className={s.chairLetter}>{LETTER[kind]}</text>}
+    {kind !== "you" && kind !== "kosong" && SEAT_ROLE_MARK[kind] && <text transform={`rotate(${-spot.facing})`} x={0} y={3} textAnchor="middle" fontSize="8" fontWeight="800" className={s.chairLetter}>{SEAT_ROLE_MARK[kind]}</text>}
   </g>;
 }
 

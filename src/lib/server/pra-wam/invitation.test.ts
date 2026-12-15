@@ -121,7 +121,7 @@ describe("denah duduk ITAMxBOD (server)", () => {
     ];
     // The panitia's plan: Pak Bagus at the head, Ayu HOD, Dewi chair 3, a gap, Budi chair 5; Agus left the company.
     db.pw_invite_seats = [
-      { session_id: "s-sales", seat_no: 0, employee_id: "emp-bod", role: "tuan_rumah" },
+      { session_id: "s-sales", seat_no: 0, employee_id: "emp-bod", role: "bod" },
       { session_id: "s-sales", seat_no: 1, employee_id: "emp-ayu", role: "hod" },
       { session_id: "s-sales", seat_no: 3, employee_id: "emp-dewi", role: "peserta" },
       { session_id: "s-sales", seat_no: 5, employee_id: "emp-budi", role: "sekretaris" },
@@ -155,7 +155,7 @@ describe("denah duduk ITAMxBOD (server)", () => {
     const seating = await seatingFor(dewi, "s-sales");
     expect(seating).toMatchObject({ sessionId: "s-sales", total: 6, mine: 3 });
     expect(seating.seats.map(seat => seat?.name ?? null)).toEqual(["Pak Bagus", "Ayu Lestari", null, "Dewi Contoh", null, "Budi Santoso"]);
-    expect(seating.seats.map(seat => seat?.role ?? null)).toEqual(["tuan_rumah", "hod", null, "peserta", null, "sekretaris"]);
+    expect(seating.seats.map(seat => seat?.role ?? null)).toEqual(["bod", "hod", null, "peserta", null, "sekretaris"]);
     expect(seating.seats[1]?.department).toBe("Sales & Marketing");
   });
 
