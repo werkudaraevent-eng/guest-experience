@@ -26,6 +26,7 @@ function query(table: string) {
     eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return builder; },
     in: (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return builder; },
     order: (key: string) => { order = { key }; return builder; },
+    limit: () => builder,
     maybeSingle: () => { single = true; return builder; },
     upsert: (row: Row) => { upsert = row; return builder; },
     then: (resolve: (result: unknown) => unknown) => Promise.resolve(run()).then(resolve),
@@ -117,9 +118,16 @@ describe("denah duduk ITAMxBOD (server)", () => {
       { id: "emp-budi", full_name: "Budi Santoso", department: "Sales & Marketing", active: true },
       { id: "emp-keluar", full_name: "Agus Keluar", department: "Sales & Marketing", active: false },
       { id: "emp-bod", full_name: "Pak Bagus", department: "BOD", active: true },
-      { id: "emp-eo", full_name: "Chief of Staff", department: "Corporate", active: true },
     ];
-    db.pw_roles = [{ employee_id: "emp-bod", role: "bod" }, { employee_id: "emp-dewi", role: "peserta" }];
+    // The panitia's plan: Pak Bagus at the head, Ayu HOD, Dewi chair 3, a gap, Budi chair 5; Agus left the company.
+    db.pw_invite_seats = [
+      { session_id: "s-sales", seat_no: 0, employee_id: "emp-bod", role: "tuan_rumah" },
+      { session_id: "s-sales", seat_no: 1, employee_id: "emp-ayu", role: "hod" },
+      { session_id: "s-sales", seat_no: 3, employee_id: "emp-dewi", role: "peserta" },
+      { session_id: "s-sales", seat_no: 5, employee_id: "emp-budi", role: "sekretaris" },
+      { session_id: "s-sales", seat_no: 6, employee_id: "emp-keluar", role: "peserta" },
+      { session_id: "s-acc", seat_no: 0, employee_id: "emp-budi", role: "peserta" },
+    ];
     db.pw_session_participants.push(
       { session_id: "s-sales", employee_id: "emp-ayu" }, { session_id: "s-sales", employee_id: "emp-budi" }, { session_id: "s-sales", employee_id: "emp-keluar" },
     );
@@ -136,50 +144,55 @@ describe("denah duduk ITAMxBOD (server)", () => {
     for (const id of ["s-plain", "s-draft"]) await expect(seatingFor(dewi, id)).rejects.toMatchObject({ status: 404 });
   });
 
-  it("seats the BOD and Executive Office first, then the session's active people by name", async () => {
+  it("says the panitia has not set the plan yet, instead of dealing chairs itself", async () => {
+    db.pw_invite_seats = [];
     await respondInvitation(dewi, "s-sales", "hadir");
-    // hosts: Chief of Staff, Pak Bagus (by name); then Ayu, Budi, Dewi; the one who left is not counted.
-    const seating = await seatingFor(dewi, "s-sales");
-    expect(seating).toMatchObject({ sessionId: "s-sales", total: 5, hostCount: 2, mine: 4 });
-    expect(seating.seats.map(seat => seat.name)).toEqual(["Chief of Staff", "Pak Bagus", "Ayu Lestari", "Budi Santoso", "Dewi Contoh"]);
-    expect(seating.seats.map(seat => seat.host)).toEqual([true, true, false, false, false]);
-    expect(seating.seats[2].department).toBe("Sales & Marketing");
-    await respondInvitation({ id: "emp-ayu" }, "s-sales", "hadir");
-    expect((await seatingFor({ id: "emp-ayu" }, "s-sales")).mine).toBe(2);
-    await respondInvitation({ id: "emp-budi" }, "s-sales", "hadir");
-    expect((await seatingFor({ id: "emp-budi" }, "s-sales")).mine).toBe(3);
+    await expect(seatingFor(dewi, "s-sales")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("belum diatur panitia") });
   });
 
-  it("gives an Executive Office member one host chair even though they are also in the session", async () => {
-    db.pw_session_participants.push({ session_id: "s-sales", employee_id: "emp-eo" });
-    await respondInvitation({ id: "emp-eo" }, "s-sales", "hadir");
-    const seating = await seatingFor({ id: "emp-eo" }, "s-sales");
-    expect(seating).toMatchObject({ sessionId: "s-sales", total: 5, hostCount: 2, mine: 0 });
-    expect(seating.seats.filter(seat => seat.name === "Chief of Staff")).toHaveLength(1);
-  });
-
-  it("names who sits in every chair, with their conversation starters, and asks for them once for the whole room", async () => {
+  it("returns the plan as the panitia set it: who sits in every chair, their role, empty chairs, and the person's own chair", async () => {
     await respondInvitation(dewi, "s-sales", "hadir");
     const seating = await seatingFor(dewi, "s-sales");
-    expect(seating.seats[2]).toEqual({ name: "Ayu Lestari", department: "Sales & Marketing", host: false, starters: [{ label: "Suka dilakukan di luar kerja", lines: ["Mendaki gunung"] }] });
-    expect(seating.seats[3].starters).toEqual([]);
-    expect(starterCalls).toHaveLength(1);
-    expect(starterCalls[0].sort()).toEqual(["emp-ayu", "emp-bod", "emp-budi", "emp-dewi", "emp-eo"]);
+    expect(seating).toMatchObject({ sessionId: "s-sales", total: 6, mine: 3 });
+    expect(seating.seats.map(seat => seat?.name ?? null)).toEqual(["Pak Bagus", "Ayu Lestari", null, "Dewi Contoh", null, "Budi Santoso"]);
+    expect(seating.seats.map(seat => seat?.role ?? null)).toEqual(["tuan_rumah", "hod", null, "peserta", null, "sekretaris"]);
+    expect(seating.seats[1]?.department).toBe("Sales & Marketing");
   });
 
-  it("never names someone who is not in the session or a host, or who has left", async () => {
+  it("reads the chair of another session as nobody's, and leaves out someone who left the company", async () => {
     await respondInvitation(dewi, "s-sales", "hadir");
     const seen = JSON.stringify(await seatingFor(dewi, "s-sales"));
     expect(seen).not.toContain("Agus");
     expect(seen).not.toContain("emp-");
   });
 
-  it("still seats everyone, with names and no starters, when the questionnaire is not open", async () => {
+  it("gives mine as null when the person has no chair yet", async () => {
+    db.pw_invite_seats = db.pw_invite_seats.filter(row => row.employee_id !== "emp-dewi");
+    await respondInvitation(dewi, "s-sales", "hadir");
+    expect((await seatingFor(dewi, "s-sales")).mine).toBeNull();
+  });
+
+  it("names conversation starters for the seated, asked once for the whole room", async () => {
+    await respondInvitation(dewi, "s-sales", "hadir");
+    const seating = await seatingFor(dewi, "s-sales");
+    expect(seating.seats[1]?.starters).toEqual([{ label: "Suka dilakukan di luar kerja", lines: ["Mendaki gunung"] }]);
+    expect(seating.seats[5]?.starters).toEqual([]);
+    expect(starterCalls).toHaveLength(1);
+    expect([...starterCalls[0]].sort()).toEqual(["emp-ayu", "emp-bod", "emp-budi", "emp-dewi"]);
+  });
+
+  it("still shows names, without starters, when the questionnaire is not open", async () => {
     formOpen = false;
     await respondInvitation(dewi, "s-sales", "hadir");
     const seating = await seatingFor(dewi, "s-sales");
-    expect(seating.seats).toHaveLength(5);
-    expect(seating.seats.every(seat => seat.starters.length === 0)).toBe(true);
+    expect(seating.seats.filter(Boolean)).toHaveLength(4);
+    expect(seating.seats.every(seat => !seat || seat.starters.length === 0)).toBe(true);
     expect(starterCalls).toHaveLength(0);
+  });
+
+  it("offers the seating button only once the panitia has seated the session", async () => {
+    expect((await myInvitation(dewi, null, now))?.seatsReady).toBe(true);
+    db.pw_invite_seats = db.pw_invite_seats.filter(row => row.session_id !== "s-sales");
+    expect((await myInvitation(dewi, null, now))?.seatsReady).toBe(false);
   });
 });

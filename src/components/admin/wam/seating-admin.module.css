@@ -1,0 +1,38 @@
+/* Admin WAM → Denah duduk: the session tabs, the room (the same SeatMap the participants see) and the panel for one chair, in the console's --cs-* tokens. */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tab { display: grid; gap: 1px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-surface); color: var(--cs-text); text-decoration: none; }
+.tab:hover { background: var(--cs-hover); }
+.tab[aria-current="page"] { border-color: var(--cs-primary); background: var(--cs-primary-soft); }
+.tab:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.tabTitle { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.tabMeta { font-size: 12px; color: var(--cs-muted); }
+.when { margin: 0 0 12px; color: var(--cs-muted); font-size: 14px; }
+.editor { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1000px) { .editor { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); } }
+.mapBox { max-width: 440px; width: 100%; margin: 0 auto; }
+.panel { display: grid; gap: 14px; }
+.panelHead { display: grid; gap: 2px; }
+.panelTitle { margin: 0; font-size: 18px; font-weight: 700; }
+.panelPlace { margin: 0; color: var(--cs-muted); font-size: 14px; }
+.roles { display: grid; gap: 6px; }
+.roles > span { font-weight: 600; font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.status { margin: 0; min-height: 20px; font-size: 14px; color: var(--cs-muted); }
+.statusBad { color: var(--cs-bad-fg); font-weight: 600; }
+.statusOk { color: var(--cs-ok-fg); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--cs-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .25); }
+.dotHost { background: #e9c46a; }
+.dotHod { background: #5ec6c0; }
+.dotSek { background: #c9a7ff; }
+.dotPeer { background: #3b404c; }
+.dotEmpty { background: transparent; border-style: dashed; }
+.group { border-top: 1px solid var(--cs-line); padding: 10px 0 0; }
+.group summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; gap: 8px; }
+.group summary b { padding: 1px 9px; border-radius: 999px; background: var(--cs-neutral-bg); color: var(--cs-neutral-fg); font-size: 12px; }
+.names { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px 16px; }
+@media (min-width: 720px) { .names { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.names li { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.names small { color: var(--cs-muted); font-size: 12px; }
+.empty { margin: 8px 0 0; color: var(--cs-muted); font-size: 14px; }

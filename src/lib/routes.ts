@@ -386,6 +386,8 @@ export const wamAdminPath = {
   tree: `${WAM_ADMIN}/treelight`,
   /** Undangan (14 Des 2026): who answered each ITAMxBOD invitation. */
   invitations: `${WAM_ADMIN}/undangan`,
+  /** Denah duduk (15 Des 2026): the panitia seats everyone in the ITAMxBOD sessions; `?sesi=<id>` picks the session. */
+  seating: `${WAM_ADMIN}/denah-duduk`,
   /** TV Announcement: the office TVs, their pictures, and how long each stays. */
   tv: `${WAM_ADMIN}/tv`,
   /** The board as a TV plays it, for the signed-in admin (no TV key). */
@@ -500,6 +502,8 @@ export const praWamAccountsApi = (employeeId?: string) => `/api/admin/wam/accoun
 export const praWamResetRequestsApi = (requestId?: string) => `/api/admin/wam/reset-requests${requestId ? `/${requestId}` : ""}`;
 /** Admin WAM: PATCH one room's capacity, fewest people, bookable and floor plan spot. */
 export const praWamRoomsApi = (roomId: string) => `/api/admin/wam/rooms/${roomId}`;
+/** Denah duduk ITAMxBOD: PUT seats one chair, POST { action: "auto" | "clear" } fills or empties a session's plan. */
+export const wamAdminSeatsApi = "/api/admin/wam/denah-duduk";
 /** Admin WAM: add a room (POST). */
 export const praWamRoomsCreateApi = "/api/admin/wam/rooms";
 /** Admin WAM: import units and positions from the Data karyawan workbook. */

@@ -1,12 +1,13 @@
-import { SEAT_ROOM, seatPlace, seatSpots, type SeatOccupant, type SeatSpot } from "@/lib/pra-wam/invitation-seating";
+import { SEAT_ROOM, seatPlace, seatRoleLabels, seatSpots, type SeatOccupant, type SeatRole, type SeatSpot } from "@/lib/pra-wam/invitation-seating";
 import s from "./invitation.module.css";
 
 /*
  * The meeting room seen from above, drawn from the real room (a photograph of it, 15 Des 2026): the TV on the
  * north wall, windows on the west wall, curtains and the door on the east, one long table (black cloth, a red
  * runner, lamps and plants, blue toile at the head), a round table in the south-west corner. The chairs follow
- * the head count; the viewer's chair is the one lit orange with an "Anda" tag, the hosts' chairs are gold.
- * Every chair is a button: tapping (or Enter) picks it, and the screen then says who sits there.
+ * the head count; the viewer's chair is the one lit orange with an "Anda" tag, the hosts' chairs are gold, the
+ * HOD's teal with an H, the secretary's violet with an S, an empty chair is only an outline. The panitia seats
+ * everyone (Admin WAM → Denah duduk), this only draws it. Every chair is a button: tapping (or Enter) picks it.
  */
 
 const { w, h, table, round, chair } = SEAT_ROOM;
@@ -25,7 +26,10 @@ function tagAt(spot: SeatSpot): { x: number; y: number; anchor: "start" | "middl
   }
 }
 
-function Chair({ spot, kind, label, picked, onPick }: { spot: SeatSpot; kind: "peer" | "host" | "you"; label: string; picked: boolean; onPick: () => void }) {
+export type ChairKind = "you" | SeatRole | "kosong";
+const LETTER: Partial<Record<ChairKind, string>> = { hod: "H", sekretaris: "S" };
+
+function Chair({ spot, kind, label, picked, onPick }: { spot: SeatSpot; kind: ChairKind; label: string; picked: boolean; onPick: () => void }) {
   return <g transform={`translate(${spot.x.toFixed(1)} ${spot.y.toFixed(1)}) rotate(${spot.facing})`} className={`${s.chairBtn} ${kind === "you" ? s.mapYou : ""}`}
     role="button" tabIndex={0} aria-label={label} aria-pressed={picked} onClick={onPick}
     onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onPick(); } }}>
@@ -35,10 +39,17 @@ function Chair({ spot, kind, label, picked, onPick }: { spot: SeatSpot; kind: "p
     {/* the chair faces north at 0: its back is the bar on the south edge */}
     <rect x={-HALF} y={HALF - 4} width={chair} height={6} rx={3} className={s[`chair_${kind}_back`]} />
     <rect x={-HALF} y={-HALF} width={chair} height={chair} rx={6} className={s[`chair_${kind}`]} />
+    {LETTER[kind] && <text transform={`rotate(${-spot.facing})`} x={0} y={4} textAnchor="middle" fontSize="12" fontWeight="800" className={s.chairLetter}>{LETTER[kind]}</text>}
   </g>;
 }
 
-export function SeatMap({ total, hostCount, mine, room, seats, picked, onPick }: { total: number; hostCount: number; mine: number | null; room: string; seats: SeatOccupant[]; picked: number | null; onPick: (index: number) => void }) {
+/** What a chair is, in words, for a screen reader and the title of a tap. */
+export function chairLabel(index: number, spot: SeatSpot, seat: SeatOccupant | null | undefined, mine: boolean): string {
+  const who = mine ? "kursi Anda" : seat ? `${seat.name}${seat.role === "peserta" ? "" : `, ${seatRoleLabels[seat.role]}`}` : "kosong";
+  return `Kursi ${index + 1}, ${who}. ${seatPlace(spot)}`;
+}
+
+export function SeatMap({ total, mine, room, seats, picked, onPick }: { total: number; mine: number | null; room: string; seats: (SeatOccupant | null)[]; picked: number | null; onPick: (index: number) => void }) {
   const spots = seatSpots(total);
   const yours = mine !== null ? spots[mine] : undefined;
   const tag = yours ? tagAt(yours) : null;
@@ -97,8 +108,8 @@ export function SeatMap({ total, hostCount, mine, room, seats, picked, onPick }:
     <circle cx={round.cx} cy={round.cy} r="13" fill="#27407a" />
     <circle cx={round.cx} cy={round.cy} r="4" fill="#fff4d6" />
 
-    {spots.map((spot, index) => <Chair key={index} spot={spot} kind={index === mine ? "you" : index < hostCount ? "host" : "peer"} picked={index === picked}
-      label={`Kursi ${index + 1}${index === mine ? ", kursi Anda" : seats[index] ? `, ${seats[index].name}` : ""}. ${seatPlace(spot)}`} onPick={() => onPick(index)} />)}
+    {spots.map((spot, index) => <Chair key={index} spot={spot} kind={index === mine ? "you" : seats[index]?.role ?? "kosong"} picked={index === picked}
+      label={chairLabel(index, spot, seats[index], index === mine)} onPick={() => onPick(index)} />)}
 
     {yours && tag && <g aria-hidden>
       <rect x={tag.anchor === "end" ? tag.x - TAG_W : tag.anchor === "start" ? tag.x : tag.x - TAG_W / 2} y={tag.y - 13} width={TAG_W} height="18" rx="9" fill="#fff" />

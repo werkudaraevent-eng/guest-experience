@@ -138,12 +138,21 @@
 .dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }
 .dotYou { background: #ff5a2c; box-shadow: 0 0 0 2px #fff; }
 .dotHost { background: #e9c46a; }
+.dotHod { background: #5ec6c0; }
+.dotSek { background: #c9a7ff; }
 .dotPeer { background: #3b404c; box-shadow: 0 0 0 1px rgba(255, 255, 255, .45); }
 .seatBack { align-self: center; flex: none; margin-top: 4px; }
-.chair_peer { fill: #3b404c; stroke: rgba(255, 255, 255, .32); stroke-width: 1; }
-.chair_peer_back { fill: #23262e; }
-.chair_host { fill: #e9c46a; stroke: #8a6514; stroke-width: 1; }
-.chair_host_back { fill: #c79f3c; }
+.chair_peserta { fill: #3b404c; stroke: rgba(255, 255, 255, .32); stroke-width: 1; }
+.chair_peserta_back { fill: #23262e; }
+.chair_tuan_rumah { fill: #e9c46a; stroke: #8a6514; stroke-width: 1; }
+.chair_tuan_rumah_back { fill: #c79f3c; }
+.chair_hod { fill: #5ec6c0; stroke: #1d6f6a; stroke-width: 1; }
+.chair_hod_back { fill: #3fa39d; }
+.chair_sekretaris { fill: #c9a7ff; stroke: #6b45b0; stroke-width: 1; }
+.chair_sekretaris_back { fill: #a283e0; }
+.chair_kosong { fill: rgba(255, 255, 255, .06); stroke: rgba(255, 255, 255, .55); stroke-width: 1; stroke-dasharray: 3 2; }
+.chair_kosong_back { fill: rgba(255, 255, 255, .12); }
+.chairLetter { fill: #1a1020; pointer-events: none; }
 .chair_you { fill: #ff5a2c; stroke: #fff; stroke-width: 2; }
 .chair_you_back { fill: #d8431a; }
 .mapYou { animation: seatGlow 1.8s ease-in-out infinite alternate; }
@@ -162,7 +171,18 @@
 .nearTag { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .78); }
 .seatName { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700; color: var(--iv-gold); overflow-wrap: anywhere; }
 .seatDept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: rgba(255, 255, 255, .9); }
-.hostTag { padding: 2px 10px; border-radius: 999px; background: #e9c46a; color: #2b0600; font-size: 12px; font-weight: 700; }
+.roleTag { padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, .2); color: #fff; font-size: 12px; font-weight: 700; }
+.roleTag_tuan_rumah { background: #e9c46a; color: #2b0600; }
+.roleTag_hod { background: #5ec6c0; color: #062b29; }
+.roleTag_sekretaris { background: #c9a7ff; color: #24103f; }
+.allSeats { border-top: 1px solid rgba(255, 255, 255, .2); padding-top: 8px; }
+.allSeats summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; font-size: 14px; font-weight: 600; }
+.allSeats summary b { padding: 1px 9px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: 12px; }
+.seatList { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.seatRow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, .06); color: #fff; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.seatRow:hover { background: rgba(255, 255, 255, .14); }
+.seatRowNo { flex: none; min-width: 24px; font-weight: 700; color: var(--iv-gold); }
+.seatRowName { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .seatNote { margin: 4px 0 0; font-size: 13.5px; color: rgba(255, 255, 255, .82); }
 .starters { display: grid; gap: 6px; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .2); }
 .starters dl { display: grid; gap: 8px; margin: 0; }

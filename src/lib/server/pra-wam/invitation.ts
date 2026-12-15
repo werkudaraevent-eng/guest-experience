@@ -1,10 +1,11 @@
 import "server-only";
-import { SEAT_CAPACITY, assignSeats, seatOrder, type SeatPerson, type SeatingData } from "@/lib/pra-wam/invitation-seating";
+import { chairCount, type SeatOccupant, type SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { INVITE_EVENT, departmentOf, invitationCalendar, pickInvitation, rankSessions, type InvitationData, type InviteSession, type RsvpStatus } from "@/lib/pra-wam/invitation";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
 import { startersOf } from "./colleagues";
+import { activePeople, hasSeats, seatRows } from "./invitation-seats";
 import { currentForm } from "./questionnaire";
 import { notMigrated, type Member } from "./session";
 
@@ -51,7 +52,7 @@ export async function myInvitation(member: Pick<Member, "id" | "name" | "roles">
   const rank = rankSessions(all).get(pick.id) ?? { day: 1, session: 1 };
   return {
     sessionId: pick.id, person: member.name, department: departmentOf(pick.title), dayNo: rank.day, sessionNo: rank.session,
-    startsAt: pick.startsAt, endsAt: pick.endsAt, place: pick.place, silhouette, response: await myResponse(member.id, pick.id),
+    startsAt: pick.startsAt, endsAt: pick.endsAt, place: pick.place, silhouette, response: await myResponse(member.id, pick.id), seatsReady: await hasSeats(pick.id),
   };
 }
 
@@ -79,49 +80,28 @@ export async function invitationFile(member: Pick<Member, "id">, sessionId: stri
   return { name: `${INVITE_EVENT.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`, body: invitationCalendar(session) };
 }
 
-/** Executive Office (Corporate) hosts every session with the BOD, so they take the head of the table. */
-const HOST_DEPARTMENT = "Corporate";
-
-async function activeNames(ids: string[]): Promise<SeatPerson[]> {
-  if (!ids.length) return [];
-  const { data, error } = await createPrivilegedClient().from("employees").select("id,full_name,department").in("id", ids).eq("active", true);
-  if (error) databaseError(error);
-  return (data ?? []).map(row => ({ id: row.id as string, name: String(row.full_name ?? ""), department: String(row.department ?? "") }));
-}
-
-async function hostIds(): Promise<string[]> {
-  const client = createPrivilegedClient();
-  const [bod, office] = await Promise.all([
-    client.from("pw_roles").select("employee_id").eq("role", "bod"),
-    client.from("employees").select("id").eq("department", HOST_DEPARTMENT).eq("active", true),
-  ]);
-  if (bod.error) databaseError(bod.error);
-  if (office.error) databaseError(office.error);
-  return [...new Set([...(bod.data ?? []).map(row => row.employee_id as string), ...(office.data ?? []).map(row => row.id as string)])];
-}
-
 /**
- * The person's chair in the meeting room, once they answered "hadir". Nothing is stored: the hosts and the
- * session's people are dealt chairs by name, so the same list always gives the same chair. Who sits in each chair
- * goes along (name, department, and up to two answers marked "Rekan bisa lihat ini" as conversation starters), so the
- * plan can say who is beside the person; the people are the session's own and the hosts, nobody else.
+ * The person's chair in the meeting room, once they answered "hadir": the plan the panitia set in Admin WAM →
+ * Denah duduk (nobody picks their own chair). Who sits in each chair goes along (name, department, role, and up
+ * to two answers marked "Rekan bisa lihat ini" as conversation starters), so the plan can say who is beside the
+ * person; they are the session's own people and the hosts, nobody else.
  */
 export async function seatingFor(member: Pick<Member, "id">, sessionId: string): Promise<SeatingData> {
   await ownSession(member, sessionId);
   if ((await myResponse(member.id, sessionId)) !== "hadir") throw new ServiceError(409, "Konfirmasi hadir dulu untuk melihat tempat duduk.");
-  const { data, error } = await createPrivilegedClient().from("pw_session_participants").select("employee_id").eq("session_id", sessionId);
-  if (error) databaseError(error);
-  const participants = new Set((data ?? []).map(row => row.employee_id as string));
-  const hosts = new Set(await hostIds());
-  const people = await activeNames([...new Set([...participants, ...hosts])]);
-  const hostList = people.filter(item => hosts.has(item.id));
-  const guests = people.filter(item => participants.has(item.id));
-  const seats = assignSeats(hostList, guests, member.id);
-  const seated = seatOrder(hostList, guests).slice(0, SEAT_CAPACITY);
+  const rows = await seatRows(sessionId);
+  if (!rows?.length) throw new ServiceError(409, "Denah duduk sesi ini belum diatur panitia.");
+  const people = new Map((await activePeople(rows.map(row => row.employeeId))).map(person => [person.id, person]));
+  // A chair whose person left Data karyawan reads as empty.
+  const seated = rows.filter(row => people.has(row.employeeId));
+  const total = chairCount(seated.map(row => row.seatNo));
   // Conversation starters are a bonus: without the questionnaire (or if it fails) the plan still shows names.
-  const starters = await currentForm().then(form => (form ? startersOf(form, seated.map(item => item.id), new Map(people.map(item => [item.id, item.name]))) : new Map())).catch(() => new Map());
-  return {
-    sessionId, ...seats,
-    seats: seated.map(item => ({ name: item.name, department: item.department ?? "", host: hosts.has(item.id), starters: starters.get(item.id) ?? [] })),
-  };
+  const starters = await currentForm().then(form => (form ? startersOf(form, seated.map(row => row.employeeId), new Map([...people].map(([id, person]) => [id, person.name]))) : new Map())).catch(() => new Map());
+  const seats: (SeatOccupant | null)[] = Array.from({ length: total }, () => null);
+  for (const row of seated) {
+    const person = people.get(row.employeeId)!;
+    if (row.seatNo < total) seats[row.seatNo] = { name: person.name, department: person.department, role: row.role, starters: starters.get(row.employeeId) ?? [] };
+  }
+  const mine = seated.find(row => row.employeeId === member.id)?.seatNo ?? null;
+  return { sessionId, total, mine, seats };
 }

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { WamFrame } from "@/components/pra-wam/WamFrame";
 import type { InvitationData } from "@/lib/pra-wam/invitation";
-import type { SeatOccupant, SeatingData } from "@/lib/pra-wam/invitation-seating";
+import type { SeatOccupant, SeatRole, SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { Preview } from "./Preview";
 
 export const dynamic = "force-dynamic";
@@ -27,19 +27,20 @@ export default async function DevItamInvitationPage({ searchParams }: { searchPa
     place: "Vasuki",
     silhouette: tanpa === "1" ? null : "/figur/salvador-dali.webp",
     response: jawab === "hadir" || jawab === "izin" ? jawab : null,
+    seatsReady: true,
   };
   const total = Math.max(1, Math.min(40, Number(jumlah) || 22));
   const chair = kursi === undefined ? 9 : Number(kursi);
-  const hostCount = Math.min(3, total);
-  const seats: SeatOccupant[] = Array.from({ length: Math.min(total, 32) }, (_, at) => ({
-    name: SAMPLE_NAMES[at % SAMPLE_NAMES.length], department: at < hostCount ? "Executive Office" : "Sales & Marketing", host: at < hostCount,
-    // every third person has not filled the questionnaire: no starters
+  // Seats as the panitia would set them: hosts first, a HOD and a Sekretaris, two empty chairs, every third person with no starters.
+  const roleAt = (at: number): SeatRole => (at < 3 ? "tuan_rumah" : at === 5 ? "hod" : at === 6 ? "sekretaris" : "peserta");
+  const seats: (SeatOccupant | null)[] = Array.from({ length: Math.min(total, 32) }, (_, at) => at === 12 || at === 13 ? null : ({
+    name: SAMPLE_NAMES[at % SAMPLE_NAMES.length], department: at < 3 ? "Executive Office" : "Sales & Marketing", role: roleAt(at),
     starters: at % 3 === 0 ? [] : [
       { label: "Suka dilakukan di luar kerja", lines: at % 2 ? ["Mendaki gunung", "Fotografi"] : ["Memasak", "Bersepeda"] },
       { label: "Hal yang jarang diketahui orang kantor", lines: [at % 2 ? "Pernah jadi penyiar radio kampus." : "Bisa bermain biola sejak SD."] },
     ],
   }));
-  const seating: SeatingData = { sessionId: data.sessionId, total, hostCount, mine: chair >= 1 && chair <= total && chair <= 32 ? chair - 1 : null, seats };
+  const seating: SeatingData = { sessionId: data.sessionId, total: seats.length, mine: chair >= 1 && chair <= seats.length && seats[chair - 1] ? chair - 1 : null, seats };
   return <div data-wam-look="dream" data-wam-theme={tema === "terang" ? "light" : "dark"}>
     <WamFrame member={{ id: "dev-peserta", name: data.person, nickname: "Dewa", department: data.department, roles: [], photo: null }} unread={0} waiting={0} phaseLabel="Pra WAM">
       <Preview data={data} seating={seating} />

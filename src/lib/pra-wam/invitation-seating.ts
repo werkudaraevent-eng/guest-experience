@@ -84,30 +84,60 @@ export function seatPlace(spot: SeatSpot): string {
 }
 
 export type SeatPerson = { id: string; name: string; department?: string };
+
+/** Who the person is at the table: a host (BOD, Executive Office), the head of their department, a secretary, or a participant. */
+export type SeatRole = "tuan_rumah" | "hod" | "sekretaris" | "peserta";
+export const SEAT_ROLES: readonly SeatRole[] = ["peserta", "hod", "sekretaris", "tuan_rumah"];
+export const seatRoleLabels: Record<SeatRole, string> = { tuan_rumah: "Tuan rumah", hod: "HOD", sekretaris: "Sekretaris", peserta: "Peserta" };
+/** The BOD and Executive Office sit in every session; the panitia may also mark someone HOD or Sekretaris. */
+export const seatRoleNote: Record<SeatRole, string> = { tuan_rumah: "BOD dan Executive Office", hod: "Kepala departemen", sekretaris: "Sekretaris departemen", peserta: "Rekan sesi" };
+
 /** A conversation starter: one of the person's answers marked "Rekan bisa lihat ini", with a short label and its lines. */
 export type SeatStarter = { label: string; lines: string[] };
 /** Who sits in one chair, for the plan's tap-to-see. Everyone in the session sees these; nothing marked for panitia, HR or anonymous is in them. */
-export type SeatOccupant = { name: string; department: string; host: boolean; starters: SeatStarter[] };
-/** What the screen needs: how many sit, how many are hosts (BOD and Executive Office), the person's chair, and who is in every chair (same order as the chairs). */
-export type SeatingData = { sessionId: string; total: number; hostCount: number; mine: number | null; seats: SeatOccupant[] };
+export type SeatOccupant = { name: string; department: string; role: SeatRole; starters: SeatStarter[] };
+/** What the screen needs: how many chairs are drawn, the person's chair, and who is in each chair (null: empty), in chair order. */
+export type SeatingData = { sessionId: string; total: number; mine: number | null; seats: (SeatOccupant | null)[] };
+
+/** One chair as the panitia set it. */
+export type SeatAssignment = { seatNo: number; employeeId: string; role: SeatRole };
+/** Someone who may be seated in a session: they take part in it, or they host every session. */
+export type SeatCandidate = { id: string; name: string; department: string; host: boolean; /** seated, but no longer in the session's list (they were taken out after being seated) */ away?: boolean };
+export type SeatPlanSession = { id: string; title: string; startsAt: string | null; endsAt: string | null; place: string };
+/** One session's seating for the admin: who may sit, and who sits where. */
+export type SeatPlan = { migrated: boolean; session: SeatPlanSession; candidates: SeatCandidate[]; seats: SeatAssignment[] };
+
+/** The chairs drawn for what is seated: enough for the highest chair number and for everyone seated. */
+export const chairCount = (seatNos: readonly number[]): number =>
+  seatNos.length ? clamp(Math.max(seatNos.length, Math.max(...seatNos) + 1), 1, SEAT_CAPACITY) : 0;
 
 const byName = (a: SeatPerson, b: SeatPerson) => a.name.localeCompare(b.name, "id") || a.id.localeCompare(b.id);
 
-/** The order the chairs are dealt in: the hosts first, then the session's people by name; someone who is both counts once, as a host. */
+/** The order "Bagi otomatis" deals chairs in: the hosts first, then the session's people by name; someone who is both counts once, as a host. */
 export function seatOrder(hosts: SeatPerson[], people: SeatPerson[]): SeatPerson[] {
   const hostIds = new Set(hosts.map(item => item.id));
   return [...[...hosts].sort(byName), ...people.filter(item => !hostIds.has(item.id)).sort(byName)];
 }
 
 /**
- * Deals the chairs: the hosts take the head and the first rows, the session's people follow in name order.
- * `mine` is null when the person is not in the list or the room has no chair left for them (the committee
- * then places them).
+ * "Bagi otomatis": seats whoever has no chair yet in the lowest free chairs, hosts first, then by name.
+ * Chairs already set are never moved. People beyond the room's chairs get none.
  */
-export function assignSeats(hosts: SeatPerson[], people: SeatPerson[], meId: string): Pick<SeatingData, "total" | "hostCount" | "mine"> {
-  const order = seatOrder(hosts, people);
-  const at = order.findIndex(item => item.id === meId);
-  return { total: order.length, hostCount: new Set(hosts.map(item => item.id)).size, mine: at >= 0 && at < SEAT_CAPACITY ? at : null };
+export function autoSeats(candidates: readonly SeatCandidate[], existing: readonly SeatAssignment[]): SeatAssignment[] {
+  const seated = new Set(existing.map(item => item.employeeId));
+  const taken = new Set(existing.map(item => item.seatNo));
+  const hosts = candidates.filter(item => item.host);
+  const order = seatOrder(hosts, candidates.filter(item => !item.host)).filter(item => !seated.has(item.id));
+  const hostIds = new Set(hosts.map(item => item.id));
+  const out: SeatAssignment[] = [];
+  let seatNo = 0;
+  for (const person of order) {
+    while (taken.has(seatNo)) seatNo += 1;
+    if (seatNo >= SEAT_CAPACITY) break;
+    out.push({ seatNo, employeeId: person.id, role: hostIds.has(person.id) ? "tuan_rumah" : "peserta" });
+    taken.add(seatNo);
+  }
+  return out;
 }
 
 /**

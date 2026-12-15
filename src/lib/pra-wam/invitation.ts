@@ -35,6 +35,8 @@ export type InvitationData = {
   /** The person's tokoh picture, shown only as a dark silhouette; null draws the generic one. */
   silhouette: string | null;
   response: RsvpStatus | null;
+  /** The panitia has seated this session: the "Lihat Tempat Duduk Saya" button is offered after Hadir. */
+  seatsReady: boolean;
 };
 
 /** "Sales & Marketing × BOD" → "Sales & Marketing". */

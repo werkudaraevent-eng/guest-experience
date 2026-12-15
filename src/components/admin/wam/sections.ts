@@ -1,4 +1,4 @@
-import { Archive, BedDouble, CalendarRange, ClipboardList, FlaskConical, MailOpen, TreePine, Info, KeyRound, LayoutDashboard, Leaf, Map as MapIcon, Palette, Plug, Send, Tv, UsersRound, type LucideIcon } from "lucide-react";
+import { Archive, Armchair, BedDouble, CalendarRange, ClipboardList, FlaskConical, MailOpen, TreePine, Info, KeyRound, LayoutDashboard, Leaf, Map as MapIcon, Palette, Plug, Send, Tv, UsersRound, type LucideIcon } from "lucide-react";
 import { PRA_WAM_ADMIN_LABEL } from "@/lib/admin-access";
 import { MCP_ADMIN_PATH } from "@/lib/pra-wam/mcp";
 import { wamAdminPath } from "@/lib/routes";
@@ -10,7 +10,7 @@ import { wamAdminPath } from "@/lib/routes";
  * name starts a new group in the menu. Main WAM is not here (20 Nov 2026): it has its own door,
  * Admin WAM 2026 (src/components/admin/wam-acara/sections.ts), given apart.
  */
-export type WamSectionKey = "ringkasan" | "akun" | "reset" | "mcp" | "acara" | "about" | "karbon" | "tema" | "ruang" | "tv" | "telegram" | "arsip" | "kuesioner" | "uji" | "misi" | "pohon" | "undangan";
+export type WamSectionKey = "ringkasan" | "akun" | "reset" | "mcp" | "acara" | "about" | "karbon" | "tema" | "ruang" | "tv" | "telegram" | "arsip" | "kuesioner" | "uji" | "misi" | "pohon" | "undangan" | "denah";
 export type WamSection = {
   key: WamSectionKey;
   label: string;
@@ -46,6 +46,7 @@ export const wamSections: readonly WamSection[] = [
   { key: "misi", label: "Misi Perjalanan", group: "Untuk peserta", href: wamAdminPath.mission, icon: BedDouble, summary: "Kamar, penghuni (HoD) dengan petunjuk kuis, dan BoD untuk Meeting HoD BoD." },
   { key: "pohon", label: "Christmas Tree Lighting", group: "Untuk peserta", href: wamAdminPath.tree, icon: TreePine, summary: "Roda simbol Natal: lokasi dekorasi, peserta, acak kelompok, dan buka lokasi." },
   { key: "undangan", label: "Undangan", group: "Untuk peserta", href: wamAdminPath.invitations, icon: MailOpen, summary: "Siapa sudah menjawab Hadir atau Berhalangan di undangan ITAMxBOD, per sesi." },
+  { key: "denah", label: "Denah duduk", group: "Untuk peserta", href: wamAdminPath.seating, icon: Armchair, summary: "Atur siapa duduk di kursi mana di sesi ITAMxBOD, termasuk HOD dan Sekretaris; peserta melihatnya setelah konfirmasi hadir." },
   { key: "tv", label: "TV Announcement", group: "Untuk peserta", href: wamAdminPath.tv, icon: Tv, summary: "TV kantor: jadwal ruang hari ini dan gambar pengumuman, berganti otomatis." },
   { key: "uji", label: "Akun uji", group: "Pengaturan", href: wamAdminPath.testAccounts, icon: FlaskConical, summary: "Akun yang boleh mencoba Misi Perjalanan sebagai HoD dan Jejak karbon sebelum acara." },
   { key: "tema", label: "Tema aplikasi", group: "Pengaturan", href: wamAdminPath.theme, icon: Palette, summary: "Tema WAM untuk semua orang: Dream Out Loud atau Werkudara." },

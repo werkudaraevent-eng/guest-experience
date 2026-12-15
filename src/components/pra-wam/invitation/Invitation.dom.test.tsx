@@ -6,7 +6,7 @@ import { Invitation } from "./Invitation";
 
 const data: InvitationData = {
   sessionId: "00000000-0000-4000-8000-000000000001", person: "Dewi Contoh", department: "Sales & Marketing", dayNo: 2, sessionNo: 1,
-  startsAt: "2026-12-16T02:30:00.000Z", endsAt: "2026-12-16T04:30:00.000Z", place: "Vasuki", silhouette: null, response: null,
+  startsAt: "2026-12-16T02:30:00.000Z", endsAt: "2026-12-16T04:30:00.000Z", place: "Vasuki", silhouette: null, response: null, seatsReady: true,
 };
 
 beforeEach(() => sessionStorage.clear());
@@ -69,11 +69,13 @@ describe("Undangan ITAMxBOD", () => {
   });
 
   describe("denah duduk", () => {
-    const people = Array.from({ length: 22 }, (_, at) => ({
-      name: at === 8 ? "Dewi Contoh" : `Orang ${at + 1}`, department: at < 3 ? "Executive Office" : "Sales & Marketing", host: at < 3,
+    // As the panitia set them: three hosts at the head, chair 4 the HOD, chair 5 the Sekretaris, chair 13 empty.
+    const people = Array.from({ length: 22 }, (_, at): SeatingData["seats"][number] => at === 12 ? null : ({
+      name: at === 8 ? "Dewi Contoh" : `Orang ${at + 1}`, department: at < 3 ? "Executive Office" : "Sales & Marketing",
+      role: at < 3 ? "tuan_rumah" : at === 3 ? "hod" : at === 4 ? "sekretaris" : "peserta",
       starters: at === 7 ? [{ label: "Suka dilakukan di luar kerja", lines: ["Mendaki gunung", "Fotografi"] }] : [],
     }));
-    const seats: SeatingData = { sessionId: data.sessionId, total: 22, hostCount: 3, mine: 8, seats: people };
+    const seats: SeatingData = { sessionId: data.sessionId, total: 22, mine: 8, seats: people };
     const answered = (loadSeat: () => Promise<SeatingData>, response: InvitationData["response"] = "hadir") => {
       render(<Invitation data={{ ...data, response }} loadSeat={loadSeat} />);
       // answered people see the card; it opens straight on the invitation
@@ -102,7 +104,8 @@ describe("Undangan ITAMxBOD", () => {
       expect(loadSeat).toHaveBeenCalledTimes(1);
       expect(screen.getByText("Sisi jendela, baris ke-4 dari ujung meja")).toBeTruthy();
       expect(screen.getByRole("group", { name: /Denah ruang Vasuki\. Kursi Anda: Sisi jendela, baris ke-4/ })).toBeTruthy();
-      expect(screen.getByText("BOD dan Executive Office")).toBeTruthy();
+      expect(screen.getByText("Tuan rumah (BOD, Executive Office)")).toBeTruthy();
+      expect(screen.getByText("Sekretaris", { selector: "li" })).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Kembali ke undangan" }));
       expect(screen.getByRole("heading", { name: "Sales & Marketing × BOD" })).toBeTruthy();
       // a second look does not ask the server again
@@ -153,9 +156,9 @@ describe("Undangan ITAMxBOD", () => {
       expect(screen.getAllByText("Orang 8").length).toBeGreaterThan(0);
       expect(screen.getByText("Bahan obrolan")).toBeTruthy();
       expect(screen.getByText("Mendaki gunung, Fotografi")).toBeTruthy();
-      // a host shows the host tag; one with no answers says so
-      fireEvent.click(screen.getByRole("button", { name: /^Kursi 1, Orang 1\./ }));
-      expect(screen.getByText("BOD dan Executive Office", { selector: "span" })).toBeTruthy();
+      // a host shows the role tag; one with no answers says so
+      fireEvent.click(screen.getByRole("button", { name: /^Kursi 1, Orang 1, Tuan rumah\./ }));
+      expect(screen.getByText("Tuan rumah", { selector: "p span" })).toBeTruthy();
       expect(screen.getByText("Belum ada bahan obrolan dari kuesioner.")).toBeTruthy();
       // back to their own chair
       fireEvent.click(screen.getByRole("button", { name: /kursi Anda/ }));
@@ -183,5 +186,36 @@ describe("Undangan ITAMxBOD", () => {
       fireEvent.keyDown(screen.getByRole("button", { name: /^Kursi 8, Orang 8\./ }), { key: "Enter" });
       expect(screen.getByText("Mendaki gunung, Fotografi")).toBeTruthy();
     });
+
+    it("hides the button until the panitia has seated the session", () => {
+      render(<Invitation data={{ ...data, response: "hadir", seatsReady: false }} />);
+      fireEvent.click(screen.getByRole("button", { name: /Undanganmu/ }));
+      expect(screen.getByText("✓ Kehadiran Terkonfirmasi")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Lihat Tempat Duduk Saya/ })).toBeNull();
+    });
+
+    it("tells HOD and Sekretaris apart by role, and shows an empty chair as empty", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      fireEvent.click(screen.getByRole("button", { name: /^Kursi 4, Orang 4, HOD\./ }));
+      expect(screen.getByText("HOD", { selector: "p span" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /^Kursi 5, Orang 5, Sekretaris\./ }));
+      expect(screen.getByText("Sekretaris", { selector: "p span" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /^Kursi 13, kosong\./ }));
+      expect(screen.getByText("Kursi kosong")).toBeTruthy();
+    });
+
+    it("lists everyone who is seated, by chair, and a tap on a name picks that chair", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      expect(screen.getByText("Semua tempat duduk")).toBeTruthy();
+      expect(screen.getByText("21", { selector: "summary b" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /Dewi Contoh \(Anda\)/ })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /Orang 8$/ }));
+      expect(screen.getByText("Mendaki gunung, Fotografi")).toBeTruthy();
+    });
   });
 });
+

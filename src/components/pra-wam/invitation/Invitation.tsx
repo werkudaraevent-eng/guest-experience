@@ -3,7 +3,7 @@
 import { Armchair, ArrowLeft, CalendarDays, CalendarPlus, ChevronRight, Clock, MapPin, ScanFace, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { INVITE_EVENT, INVITE_TAGLINE, INVITE_TEASER, dateLong, timeSpan, type InvitationData, type RsvpStatus } from "@/lib/pra-wam/invitation";
-import { SEAT_CAPACITY, seatNeighbors, seatPlace, seatSpots, type SeatingData } from "@/lib/pra-wam/invitation-seating";
+import { seatNeighbors, seatPlace, seatRoleLabels, seatSpots, type SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { praWamApi } from "@/lib/routes";
 import { errorText, praWamRequest } from "../api";
 import { SeatMap } from "./SeatMap";
@@ -15,7 +15,8 @@ import s from "./invitation.module.css";
  * with their name, department, day, session and place, and the person's tokoh as a dark silhouette.
  * "Konfirmasi Hadir" or "Berhalangan" saves at once; after "Hadir" the calendar file is offered and
  * check-in is said to be on the tablet (the face check-in that exists). Also after "Hadir", "Lihat Tempat Duduk
- * Saya" opens the seating plan of the meeting room with the person's own chair lit (SeatMap). Closing it leaves a card
+ * Saya" (once the panitia has seated the session) opens the seating plan of the meeting room with the person's
+ * own chair lit (SeatMap), and who sits where. Closing it leaves a card
  * "Undanganmu" on Beranda that opens it again; closing before answering keeps it away for this visit only.
  */
 
@@ -44,7 +45,7 @@ function Shadow() {
   </svg>;
 }
 
-/** The seating plan: the room with every chair (tap one to see who sits there), the person's own lit, and who is beside them. */
+/** The seating plan the panitia set: the room with every chair (tap one to see who sits there), the person's own lit, who is beside them, and the full list. */
 function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationData; seating: SeatingData; span: string; back: () => void; backRef: RefObject<HTMLButtonElement | null> }) {
   const spots = seatSpots(seating.total);
   const [picked, setPicked] = useState<number | null>(seating.mine);
@@ -52,9 +53,10 @@ function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationDa
   const mine = seating.mine;
   const near = mine !== null ? seatNeighbors(spots, mine) : null;
   const neighbours = near ? [...near.beside.map(at => ({ at, tag: "Sebelah" })), ...(near.across !== null ? [{ at: near.across, tag: "Seberang" }] : [])].filter(item => seating.seats[item.at]) : [];
-  const who = picked !== null ? seating.seats[picked] : undefined;
+  const who = picked !== null ? seating.seats[picked] : null;
   const spot = picked !== null ? spots[picked] : undefined;
   const yours = picked !== null && picked === mine;
+  const seated = seating.seats.flatMap((seat, at) => (seat ? [{ at, seat }] : []));
 
   return <div className={`${s.layer} ${s.seatLayer}`}>
     <header className={s.seatHead}>
@@ -62,13 +64,13 @@ function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationDa
       <h2 className={s.seatTitle}>{data.department} × BOD</h2>
       <p className={s.seatMeta}>{dateLong(data.startsAt)} · Sesi {data.sessionNo} · {span}</p>
     </header>
-    <div className={s.mapCard}><SeatMap total={seating.total} hostCount={seating.hostCount} mine={mine} room={room} seats={seating.seats} picked={picked} onPick={setPicked} /></div>
+    <div className={s.mapCard}><SeatMap total={seating.total} mine={mine} room={room} seats={seating.seats} picked={picked} onPick={setPicked} /></div>
 
     {neighbours.length > 0 && <div className={s.near}>
       <p className={s.nearTitle}>Di dekat Anda</p>
       <div className={s.nearRow}>
         {neighbours.map(item => <button key={item.at} type="button" className={`${s.nearChip} ${picked === item.at ? s.nearOn : ""}`} aria-pressed={picked === item.at} onClick={() => setPicked(item.at)}>
-          <span className={s.nearTag}>{item.tag}</span>{seating.seats[item.at].name}
+          <span className={s.nearTag}>{item.tag}</span>{seating.seats[item.at]!.name}
         </button>)}
       </div>
     </div>}
@@ -77,8 +79,8 @@ function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationDa
       {picked !== null && spot ? <>
         <p className={s.seatLabel}>{yours ? "Kursi Anda" : `Kursi ${picked + 1} dari ${seating.total}`}</p>
         {yours ? <p className={s.seatNo}>Kursi {picked + 1}<span className={s.seatOf}> dari {seating.total}</span></p> : <>
-          <p className={s.seatName}>{who?.name ?? "Belum ada yang ditempatkan"}</p>
-          {who && <p className={s.seatDept}>{who.department}{who.host && <span className={s.hostTag}>BOD dan Executive Office</span>}</p>}
+          <p className={s.seatName}>{who?.name ?? "Kursi kosong"}</p>
+          {who && <p className={s.seatDept}>{who.department}{who.role !== "peserta" && <span className={`${s.roleTag} ${s[`roleTag_${who.role}`]}`}>{seatRoleLabels[who.role]}</span>}</p>}
         </>}
         <p className={s.seatPlace}>{seatPlace(spot)}</p>
         {!yours && who && (who.starters.length > 0 ? <div className={s.starters}>
@@ -87,15 +89,28 @@ function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationDa
         </div> : <p className={s.seatNote}>Belum ada bahan obrolan dari kuesioner.</p>)}
       </> : <>
         <p className={s.seatLabel}>Kursi Anda</p>
-        <p className={s.seatPlace}>{seating.total > SEAT_CAPACITY ? "Ruangan penuh. Panitia akan menunjukkan kursi Anda saat tiba." : "Kursi Anda belum ditentukan. Tanyakan ke panitia saat tiba."}</p>
+        <p className={s.seatPlace}>Kursi Anda belum diatur panitia. Tanyakan ke panitia saat tiba.</p>
         <p className={s.seatNote}>Ketuk kursi di denah untuk melihat siapa yang duduk di sana.</p>
       </>}
       <ul className={s.legend}>
         <li><span className={`${s.dot} ${s.dotYou}`} aria-hidden />Kursi Anda</li>
-        <li><span className={`${s.dot} ${s.dotHost}`} aria-hidden />BOD dan Executive Office</li>
+        <li><span className={`${s.dot} ${s.dotHost}`} aria-hidden />Tuan rumah (BOD, Executive Office)</li>
+        <li><span className={`${s.dot} ${s.dotHod}`} aria-hidden />HOD</li>
+        <li><span className={`${s.dot} ${s.dotSek}`} aria-hidden />Sekretaris</li>
         <li><span className={`${s.dot} ${s.dotPeer}`} aria-hidden />Rekan sesi</li>
       </ul>
     </section>
+
+    <details className={s.allSeats}>
+      <summary>Semua tempat duduk <b>{seated.length}</b></summary>
+      <ol className={s.seatList}>
+        {seated.map(({ at, seat }) => <li key={at}><button type="button" className={`${s.seatRow} ${picked === at ? s.nearOn : ""}`} aria-pressed={picked === at} onClick={() => setPicked(at)}>
+          <span className={s.seatRowNo}>{at + 1}</span>
+          <span className={s.seatRowName}>{at === mine ? `${seat.name} (Anda)` : seat.name}</span>
+          {seat.role !== "peserta" && <span className={`${s.roleTag} ${s[`roleTag_${seat.role}`]}`}>{seatRoleLabels[seat.role]}</span>}
+        </button></li>)}
+      </ol>
+    </details>
     <button ref={backRef} type="button" className={`${s.pillSide} ${s.seatBack}`} onClick={back}><ArrowLeft aria-hidden />Kembali ke undangan</button>
   </div>;
 }
@@ -234,7 +249,7 @@ export function Invitation({ data, save, calendarHref, loadSeat }: { data: Invit
             </div>}
             {!editing && response === "hadir" && <div className={s.done}>
               <p className={s.doneChip}>✓ Kehadiran Terkonfirmasi</p>
-              <button ref={seatButton} type="button" className={s.pillMain} onClick={showSeat} disabled={seatBusy}><Armchair aria-hidden />{seatBusy ? "Mencari kursi…" : "Lihat Tempat Duduk Saya"}</button>
+              {data.seatsReady && <button ref={seatButton} type="button" className={s.pillMain} onClick={showSeat} disabled={seatBusy}><Armchair aria-hidden />{seatBusy ? "Mencari kursi…" : "Lihat Tempat Duduk Saya"}</button>}
               <a className={s.link} href={calendarHref ?? praWamApi.invitationCalendar(data.sessionId)}><CalendarPlus aria-hidden />Simpan Kalender</a>
               <p className={s.face}><ScanFace aria-hidden />Saat tiba, absen pakai wajah di tablet.</p>
               <button type="button" className={s.linkQuiet} onClick={() => setEditing(true)}>Ubah jawaban</button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEAT_CAPACITY, SEAT_ROOM, assignSeats, seatNeighbors, seatOrder, seatPlace, seatSpots } from "./invitation-seating";
+import { SEAT_CAPACITY, SEAT_ROOM, autoSeats, chairCount, seatNeighbors, seatOrder, seatPlace, seatSpots, type SeatCandidate } from "./invitation-seating";
 
 const person = (id: string, name: string) => ({ id, name });
 const crowd = (count: number) => Array.from({ length: count }, (_, index) => person(`p${String(index).padStart(2, "0")}`, `Orang ${String(index).padStart(2, "0")}`));
@@ -67,35 +67,44 @@ describe("denah duduk (kursi)", () => {
   });
 });
 
-describe("denah duduk (pembagian)", () => {
-  it("seats the hosts first, then the session's people by name", () => {
-    const hosts = [person("h2", "Pak Bagus"), person("h1", "Pak Fadli")];
-    const people = [person("c", "Citra"), person("a", "Ayu"), person("b", "Budi")];
-    expect(assignSeats(hosts, people, "h2")).toEqual({ total: 5, hostCount: 2, mine: 0 });
-    expect(assignSeats(hosts, people, "h1")).toEqual({ total: 5, hostCount: 2, mine: 1 });
-    expect(assignSeats(hosts, people, "a").mine).toBe(2);
-    expect(assignSeats(hosts, people, "b").mine).toBe(3);
-    expect(assignSeats(hosts, people, "c").mine).toBe(4);
+const candidate = (id: string, name: string, host = false): SeatCandidate => ({ id, name, department: "Sales & Marketing", host });
+
+describe("denah duduk (bagi otomatis)", () => {
+  it("seats the hosts first, then the session's people by name, in the lowest chairs", () => {
+    const list = [candidate("c", "Citra"), candidate("h2", "Pak Bagus", true), candidate("a", "Ayu"), candidate("h1", "Pak Fadli", true), candidate("b", "Budi")];
+    expect(autoSeats(list, [])).toEqual([
+      { seatNo: 0, employeeId: "h2", role: "tuan_rumah" }, { seatNo: 1, employeeId: "h1", role: "tuan_rumah" },
+      { seatNo: 2, employeeId: "a", role: "peserta" }, { seatNo: 3, employeeId: "b", role: "peserta" }, { seatNo: 4, employeeId: "c", role: "peserta" },
+    ]);
   });
 
-  it("gives the same chair whatever order the list arrives in", () => {
-    const people = crowd(12);
-    const shuffled = [...people].reverse();
-    for (const one of people) expect(assignSeats([], shuffled, one.id).mine).toBe(assignSeats([], people, one.id).mine);
+  it("gives the same chairs whatever order the list arrives in", () => {
+    const people = crowd(12).map(item => candidate(item.id, item.name));
+    expect(autoSeats([...people].reverse(), [])).toEqual(autoSeats(people, []));
   });
 
-  it("counts someone who is both host and in the session once, as a host", () => {
-    const office = person("eo", "Chief of Staff");
-    const result = assignSeats([office, person("bod", "Pak Bos")], [office, person("x", "Xena")], "eo");
-    expect(result).toEqual({ total: 3, hostCount: 2, mine: 0 });
+  it("never moves a chair that is already set, only fills the free ones with whoever has none", () => {
+    const list = [candidate("a", "Ayu"), candidate("b", "Budi"), candidate("c", "Citra")];
+    const existing = [{ seatNo: 0, employeeId: "c", role: "hod" as const }, { seatNo: 2, employeeId: "a", role: "peserta" as const }];
+    expect(autoSeats(list, existing)).toEqual([{ seatNo: 1, employeeId: "b", role: "peserta" }]);
   });
 
-  it("has no chair for someone who is not on the list, or when the room is full", () => {
-    expect(assignSeats([], crowd(3), "nobody").mine).toBeNull();
-    const many = crowd(SEAT_CAPACITY + 4);
-    expect(assignSeats([], many, many[SEAT_CAPACITY - 1].id).mine).toBe(SEAT_CAPACITY - 1);
-    expect(assignSeats([], many, many[SEAT_CAPACITY].id).mine).toBeNull();
-    expect(assignSeats([], many, many[0].id).total).toBe(SEAT_CAPACITY + 4);
+  it("does nothing when everyone is seated, and stops when the room is full", () => {
+    const list = [candidate("a", "Ayu")];
+    expect(autoSeats(list, [{ seatNo: 3, employeeId: "a", role: "peserta" }])).toEqual([]);
+    const many = crowd(SEAT_CAPACITY + 5).map(item => candidate(item.id, item.name));
+    const seated = autoSeats(many, []);
+    expect(seated).toHaveLength(SEAT_CAPACITY);
+    expect(new Set(seated.map(item => item.seatNo)).size).toBe(SEAT_CAPACITY);
+  });
+});
+
+describe("denah duduk (jumlah kursi)", () => {
+  it("draws enough chairs for the highest chair set and for everyone seated, never past the room", () => {
+    expect(chairCount([])).toBe(0);
+    expect(chairCount([0, 1, 2])).toBe(3);
+    expect(chairCount([0, 9])).toBe(10);
+    expect(chairCount([40])).toBe(SEAT_CAPACITY);
   });
 });
 
