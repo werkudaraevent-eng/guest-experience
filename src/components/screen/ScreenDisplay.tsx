@@ -3,59 +3,53 @@
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { WallScreen } from "@/components/wishing/WishingWall";
-import { fileUrl, readScreen, watchScreen, writeScreen, type Scene, type ScreenState } from "./store";
+import type { Scene } from "@/lib/tv/event-screen";
+import type { ScreenSource, ScreenView } from "./source";
 import css from "./screen.module.css";
 
-/** Moves the screen to the next scene (auto mode, or a video that ended). */
-function advance(fromId: string) {
-  const state = readScreen();
-  if (state.live !== fromId || !state.scenes.length) return;
-  const at = state.scenes.findIndex(scene => scene.id === fromId);
-  writeScreen({ ...state, live: state.scenes[(at + 1) % state.scenes.length].id });
-}
-
 /**
- * The event screen (prototipe, 15 Des 2026): whatever scene the operator made live, full screen, switching within a moment.
+ * The event screen (15 Des 2026): whatever scene the operator made live, full screen, switching within a moment.
  * In auto mode each scene stays its seconds; a video that does not loop plays to its end, then the next.
  */
-export function ScreenDisplay() {
-  const [state, setState] = useState<ScreenState | null>(null);
-  useEffect(() => watchScreen(setState), []);
+export function ScreenDisplay({ source }: { source: ScreenSource }) {
+  const [state, setState] = useState<ScreenView | null>(null);
+  useEffect(() => source.watch(setState), [source]);
   const scene = state?.scenes.find(item => item.id === state.live) ?? null;
+  const auto = !!state?.auto;
 
   useEffect(() => {
-    if (!state?.auto || !scene || (scene.kind === "video" && !scene.loop)) return;
-    const timer = window.setTimeout(() => advance(scene.id), Math.max(3, scene.seconds) * 1000);
+    if (!auto || !scene || (scene.kind === "video" && !scene.loop)) return;
+    const timer = window.setTimeout(() => void source.advance(scene.id), Math.max(3, scene.seconds) * 1000);
     return () => window.clearTimeout(timer);
-  }, [state?.auto, scene, state?.changedAt]);
+  }, [auto, scene, source]);
 
   return <main className={css.display}>
-    {scene ? <SceneView key={`${scene.id}-${scene.source}`} scene={scene} onEnd={() => advance(scene.id)} auto={!!state?.auto} />
-      : <div className={css.idle}><p>Layar siap</p><span>Pilih adegan di panel operator</span></div>}
+    {scene ? <SceneView key={`${scene.id}-${scene.file ?? scene.source}`} scene={scene} source={source} onEnd={() => void source.advance(scene.id)} auto={auto} />
+      : <div className={css.idle}><p>{state ? state.title : "Layar siap"}</p><span>Pilih adegan di panel operator</span></div>}
     <WallScreen />
   </main>;
 }
 
-function SceneView({ scene, onEnd, auto }: { scene: Scene; onEnd: () => void; auto: boolean }) {
-  if (scene.kind === "video") return <StoredVideo id={scene.source} loop={!!scene.loop || !auto} onEnd={onEnd} />;
-  if (scene.kind === "image") return <StoredImage id={scene.source} />;
+function SceneView({ scene, source, onEnd, auto }: { scene: Scene; source: ScreenSource; onEnd: () => void; auto: boolean }) {
+  if (scene.kind === "video") return <StoredVideo scene={scene} source={source} loop={scene.loop || !auto} onEnd={onEnd} />;
+  if (scene.kind === "image") return <StoredImage scene={scene} source={source} />;
   if (scene.kind === "album") return <iframe className={css.frame} src={scene.source} title={scene.title} />;
   if (scene.kind === "qr") return <QrScene address={scene.source} title={scene.title} caption={scene.caption} />;
   return <div className={css.text}><h1>{scene.title}</h1>{scene.caption && <p>{scene.caption}</p>}</div>;
 }
 
-function useFile(id: string) {
+function useFile(scene: Scene, source: ScreenSource) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let made: string | null = null, live = true;
-    void fileUrl(id).then(found => { made = found; if (live) setUrl(found); });
-    return () => { live = false; if (made) URL.revokeObjectURL(made); };
-  }, [id]);
+    void source.fileUrl(scene).then(found => { made = found; if (live) setUrl(found); });
+    return () => { live = false; if (made?.startsWith("blob:")) URL.revokeObjectURL(made); };
+  }, [scene, source]);
   return url;
 }
 
-function StoredVideo({ id, loop, onEnd }: { id: string; loop: boolean; onEnd: () => void }) {
-  const url = useFile(id);
+function StoredVideo({ scene, source, loop, onEnd }: { scene: Scene; source: ScreenSource; loop: boolean; onEnd: () => void }) {
+  const url = useFile(scene, source);
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const player = ref.current;
@@ -64,11 +58,11 @@ function StoredVideo({ id, loop, onEnd }: { id: string; loop: boolean; onEnd: ()
     void player.play().catch(() => { player.muted = true; void player.play().catch(() => undefined); });
   }, [url]);
   if (!url) return null;
-  return <video ref={ref} className={css.media} src={url} autoPlay playsInline loop={loop} onEnded={loop ? undefined : onEnd} />;
+  return <video ref={ref} className={css.media} src={url} autoPlay playsInline loop={loop} onEnded={loop ? undefined : onEnd} onError={loop ? undefined : onEnd} />;
 }
 
-function StoredImage({ id }: { id: string }) {
-  const url = useFile(id);
+function StoredImage({ scene, source }: { scene: Scene; source: ScreenSource }) {
+  const url = useFile(scene, source);
   // eslint-disable-next-line @next/next/no-img-element -- a picture the operator picked
   return url ? <img className={css.media} src={url} alt="" /> : null;
 }

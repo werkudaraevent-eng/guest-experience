@@ -123,6 +123,7 @@ const config: NextConfig = {
       // /portrait shows these turned upright in a frame on this site (11 Dec 2026).
       { source: "/up/:slug/wall", headers: sameOriginFrame },
       { source: "/tv/:path*", headers: sameOriginFrame },
+      { source: "/screen/:slug", headers: sameOriginFrame },
       { source: "/dev-preview/treelight", headers: sameOriginFrame },
     ];
   },

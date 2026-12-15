@@ -7,7 +7,7 @@
 export function portraitSource(src: string | null | undefined): string | null {
   if (!src || !src.startsWith("/") || src.startsWith("//") || src.includes("\\")) return null;
   const path = src.split(/[?#]/)[0];
-  if (!/^\/(up|tv)\/[A-Za-z0-9/_-]+$/.test(path) || path.includes("..")) return null;
+  if (!/^\/(up|tv|screen)\/[A-Za-z0-9/_-]+$/.test(path) || path.includes("..")) return null;
   return src;
 }
 

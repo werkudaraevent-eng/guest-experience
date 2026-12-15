@@ -1335,6 +1335,9 @@ export const praWamTvApi = {
 export const TV_ADMIN = "/admin/tv";
 export const tvAdminPath = {
   home: TV_ADMIN,
+  /** Layar acara (15 Des 2026): the event screens and their operator panel. */
+  events: `${TV_ADMIN}/acara`,
+  event: (id: string) => `${TV_ADMIN}/acara/${id}`,
   playlist: `${TV_ADMIN}/tayangan`,
   screens: `${TV_ADMIN}/layar`,
   look: `${TV_ADMIN}/tampilan`,
@@ -1537,4 +1540,16 @@ export const upApi = {
   adminItems: (id: string) => `/api/admin/up/albums/${id}/items`,
   adminItem: (id: string, itemId: string) => `/api/admin/up/albums/${id}/items/${itemId}`,
   adminDownload: (id: string, itemId: string) => `/api/admin/up/albums/${id}/items/${itemId}/download`,
+};
+
+/* Layar acara (15 Des 2026): an event screen (/screen/<alamat>) run from Admin TV > Layar acara. */
+export const screenPath = (slug: string) => `/screen/${slug}`;
+export const screenApi = {
+  feed: (slug: string) => `/api/screen/${slug}`,
+  next: (slug: string) => `/api/screen/${slug}/next`,
+  file: (slug: string, sceneId: string) => `/api/screen/${slug}/file/${sceneId}`,
+  adminScreens: "/api/admin/tv/acara",
+  adminScreen: (id: string) => `/api/admin/tv/acara/${id}`,
+  adminScenes: (id: string) => `/api/admin/tv/acara/${id}/scenes`,
+  adminScene: (id: string, sceneId: string) => `/api/admin/tv/acara/${id}/scenes/${sceneId}`,
 };

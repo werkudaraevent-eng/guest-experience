@@ -1,15 +1,19 @@
 import type { ReactNode } from "react";
-import { Activity, ListVideo, MonitorPlay, Palette } from "lucide-react";
+import { Activity, Clapperboard, ListVideo, MonitorPlay, Palette } from "lucide-react";
 import { ConsoleLogoutButton, ConsoleShell, type ConsoleNavGroup, type Crumb } from "@/components/console";
 import admin from "@/components/admin/admin.module.css";
 import { ADMIN_HOME, ADMIN_LOGIN, ADMIN_LOGOUT_API, tvAdminPath } from "@/lib/routes";
 
-export type TvAdminSection = "pantauan" | "tayangan" | "layar" | "tampilan";
+export type TvAdminSection = "pantauan" | "tayangan" | "acara" | "layar" | "tampilan";
 
 /** Admin TV's places, in the side menu's groups. */
 const groups: { label: string; items: { key: TvAdminSection; label: string; href: string; icon: ReactNode }[] }[] = [
   { label: "Ikhtisar", items: [{ key: "pantauan", label: "Pantauan", href: tvAdminPath.home, icon: <Activity size={20} /> }] },
-  { label: "Isi", items: [{ key: "tayangan", label: "Tayangan", href: tvAdminPath.playlist, icon: <ListVideo size={20} /> }] },
+  { label: "Isi", items: [
+    { key: "tayangan", label: "Tayangan", href: tvAdminPath.playlist, icon: <ListVideo size={20} /> },
+    // Layar acara (15 Des 2026): one event screen run live from a phone, scene by scene.
+    { key: "acara", label: "Layar acara", href: tvAdminPath.events, icon: <Clapperboard size={20} /> },
+  ] },
   { label: "Perangkat", items: [
     { key: "layar", label: "Layar TV", href: tvAdminPath.screens, icon: <MonitorPlay size={20} /> },
     { key: "tampilan", label: "Tampilan", href: tvAdminPath.look, icon: <Palette size={20} /> },
