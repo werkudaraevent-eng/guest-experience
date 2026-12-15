@@ -182,3 +182,7 @@
   .plBulkActions > * { flex: 1 1 0; }
 }
 .plBulkActions .plDanger { color: var(--cs-bad-fg); border-color: color-mix(in srgb, var(--cs-bad-fg) 40%, var(--cs-line)); }
+
+/* Per-TV view of the list (15 Des 2026). */
+.plTv { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.plTv select { min-height: 40px; max-width: 280px; padding: 0 12px; border: 1px solid var(--console-line, #d0d5dd); border-radius: 12px; background: var(--console-surface, #fff); color: inherit; font: inherit; }

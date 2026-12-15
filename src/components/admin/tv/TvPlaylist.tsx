@@ -125,6 +125,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   /** Tambah tayangan: closed (null), asking what to add ("pilih"), or one kind's form. */
   const [adding, setAdding] = useState<AddKind | "pilih" | null>(null);
   const [shown, setShown] = useState<Shown>("semua");
+  /** Which TV's list is shown (15 Des 2026): every row, the main address, or one TV with its own address. */
+  const [tv, setTv] = useState<string>("semua");
   /** Pilih: several rows ticked at once, to hide, show again or delete together. */
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -310,7 +312,11 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   const missing = tvTemplateKinds.filter(kind => !items.some(item => item.kind === kind));
   const pictures = items.filter(item => item.kind === "gambar").length;
   const active = items.filter(item => item.active).length;
-  const rows = items.map((item, index) => ({ item, index })).filter(({ item }) => shown === "semua" || (shown === "tayang") === item.active);
+  const tvScreen = list.screens.find(screen => screen.id === tv) ?? null;
+  // A TV with a list of its own plays only the rows that tick it; the others play the unticked rows and theirs.
+  const onTv = (item: (typeof items)[number]) => tv === "semua" ? true : tv === "utama" ? item.screenIds.length === 0
+    : tvScreen?.ownList ? item.screenIds.includes(tv) : item.screenIds.length === 0 || item.screenIds.includes(tv);
+  const rows = items.map((item, index) => ({ item, index })).filter(({ item }) => (shown === "semua" || (shown === "tayang") === item.active) && onTv(item));
   const pickedCount = items.filter(item => picked.has(item.id)).length;
   const allPicked = rows.length > 0 && rows.every(({ item }) => picked.has(item.id));
   /** What the typed guest carries of its own setting: nothing while it is the layout's own. */
@@ -380,6 +386,14 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
 
     <section className={akun.section} aria-label="Daftar tayangan">
       <div className={css.plBar}>
+        {list.screens.length > 0 && <label className={css.plTv}>
+          <span>TV</span>
+          <select value={tv} onChange={event => setTv(event.target.value)} aria-label="Lihat tayangan untuk TV">
+            <option value="semua">Semua tayangan</option>
+            <option value="utama">Alamat utama</option>
+            {list.screens.map(screen => <option key={screen.id} value={screen.id}>{screen.name}{screen.ownList ? " (daftar sendiri)" : ""}</option>)}
+          </select>
+        </label>}
         <FilterChips label="Tampilkan" value={shown} onChange={setShown} chips={[
           { value: "semua", label: "Semua", count: items.length },
           { value: "tayang", label: "Tayang", count: active },
@@ -388,7 +402,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
         {items.length > 0 && (picking
           ? <ConsoleButton icon={<X size={18} aria-hidden />} disabled={!!busy} onClick={stopPicking}>Selesai memilih</ConsoleButton>
           : <ConsoleButton icon={<ListChecks size={18} aria-hidden />} disabled={!!busy} onClick={() => { setMessage(null); setPicking(true); }}>Pilih</ConsoleButton>)}
-        <p className={css.plHint}>{picking ? "Ketuk tayangan untuk memilihnya, lalu pilih tindakan di bawah." : shown === "semua" ? "Ketuk satu tayangan untuk mengatur isi dan urutannya." : "Urutan diubah di tampilan Semua."} Tanda <strong>TV</strong> = tayang di papan biasa, <strong>Lite</strong> = tayang juga di TV lama.</p>
+        <p className={css.plHint}>{tv !== "semua" && <>{tvScreen ? `${tvScreen.name} memutar ${rows.length} tayangan${tvScreen.ownList ? " yang mencentangnya (daftar sendiri)" : " dari daftar utama dan yang mencentangnya"}. ` : `Alamat utama memutar ${rows.length} tayangan tanpa centang TV. `}Tayangan baru masuk daftar utama; centang TV di Atur supaya tampil di TV berdaftar sendiri. </>}{picking ? "Ketuk tayangan untuk memilihnya, lalu pilih tindakan di bawah." : shown === "semua" && tv === "semua" ? "Ketuk satu tayangan untuk mengatur isi dan urutannya." : "Urutan diubah di tampilan Semua tayangan."} Tanda <strong>TV</strong> = tayang di papan biasa, <strong>Lite</strong> = tayang juga di TV lama.</p>
       </div>
       {picking && rows.length > 0 && <label className={css.plPickAll}>
         <input type="checkbox" checked={allPicked} disabled={!!busy}
@@ -399,7 +413,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
         <p>Belum ada tayangan, jadi TV menulis &quot;Belum ada yang ditayangkan&quot;.</p>
         <ConsoleButton variant="primary" icon={<Plus size={18} aria-hidden />} onClick={() => setAdding("pilih")}>Tambah tayangan pertama</ConsoleButton>
       </div>
-        : rows.length === 0 ? <p className={akun.empty}>{shown === "tayang" ? "Tidak ada tayangan yang sedang tayang." : "Tidak ada tayangan yang disembunyikan."}</p>
+        : rows.length === 0 ? <p className={akun.empty}>{tv !== "semua" ? "Belum ada tayangan untuk TV ini. Centang TV-nya di Atur pada tayangan yang ingin diputar." : shown === "tayang" ? "Tidak ada tayangan yang sedang tayang." : "Tidak ada tayangan yang disembunyikan."}</p>
         : <ol className={css.plList} aria-label="Tayangan, urut tayang">{rows.map(({ item, index }) => {
           const name = nameOf(item);
           const isTaking = list.takeover?.itemId === item.id;
@@ -445,7 +459,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
                 {!picking && <ChevronRight size={20} aria-hidden />}
               </span>
             </button>
-            {shown === "semua" && !picking && <div className={css.plMove}>
+            {shown === "semua" && tv === "semua" && !picking && <div className={css.plMove}>
               <button type="button" className={css.plStep} disabled={!!busy || index === 0} aria-label={`Naikkan ${name}`} title="Naikkan urutan" onClick={() => void move(index, -1)}><ArrowUp size={20} aria-hidden /></button>
               <button type="button" className={css.plStep} disabled={!!busy || index === items.length - 1} aria-label={`Turunkan ${name}`} title="Turunkan urutan" onClick={() => void move(index, 1)}><ArrowDown size={20} aria-hidden /></button>
             </div>}

@@ -6,7 +6,7 @@ import { screenPath } from "@/lib/routes";
 import { shareUrl } from "@/lib/site-url";
 import { isSupabaseConfigured } from "@/lib/server/config";
 import { requireAdminPage } from "@/lib/server/admin-session";
-import { screenById } from "@/lib/server/tv/event-screens";
+import { listScreens, screenById } from "@/lib/server/tv/event-screens";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kontrol layar acara · Admin TV" };
@@ -17,9 +17,9 @@ export default async function TvEventScreenPage({ params }: { params: Promise<{ 
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const screen = await screenById(id).catch(() => null);
+  const [screen, screens] = await Promise.all([screenById(id).catch(() => null), listScreens().catch(() => null)]);
   if (!screen) notFound();
   return <TvAdminFrame current="acara">
-    <AdminScreenControl id={screen.id} displayUrl={`${shareUrl().origin}${screenPath(screen.slug)}`} />
+    <AdminScreenControl key={screen.id} id={screen.id} displayUrl={`${shareUrl().origin}${screenPath(screen.slug)}`} screens={screens ?? []} />
   </TvAdminFrame>;
 }

@@ -17,7 +17,11 @@ const ALBUMS = [
  * The operator's panel (15 Des 2026), phone first: the scenes in rundown order, a big button on each to put it on the screen
  * at once, Berikutnya to follow the rundown, an auto mode, and a form to add a scene.
  */
-export function ScreenControl({ source, displayUrl, embedded = false }: { source: ScreenSource; displayUrl: string; embedded?: boolean }) {
+export function ScreenControl({ source, displayUrl, embedded = false, switcher }: {
+  source: ScreenSource; displayUrl: string; embedded?: boolean;
+  /** Other screens to jump to (Admin TV, 15 Des 2026): each link has its own scenes. */
+  switcher?: { current: string; screens: { id: string; title: string; slug: string }[]; go: (id: string) => void; listHref: string };
+}) {
   const [state, setState] = useState<ScreenView | null>(null);
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState("");
@@ -44,7 +48,13 @@ export function ScreenControl({ source, displayUrl, embedded = false }: { source
 
   return <main className={css.panel} data-embedded={embedded || undefined}>
     <header className={css.bar}>
-      <h1>{state.title}</h1>
+      {switcher && switcher.screens.length > 1
+        ? <label className={css.switcher}><span className={css.srOnly}>Pilih layar</span>
+          <select value={switcher.current} onChange={event => switcher.go(event.target.value)}>
+            {switcher.screens.map(screen => <option key={screen.id} value={screen.id}>{screen.title} · /screen/{screen.slug}</option>)}
+          </select></label>
+        : <h1>{state.title}</h1>}
+      {switcher && <a className={css.button} href={switcher.listHref}><Plus size={16} aria-hidden />Layar lain</a>}
       <button type="button" className={css.button} onClick={copy}><Copy size={16} aria-hidden />{copied ? "Tersalin" : "Salin alamat layar"}</button>
       <a className={css.button} href={displayUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden />Buka layar</a>
     </header>

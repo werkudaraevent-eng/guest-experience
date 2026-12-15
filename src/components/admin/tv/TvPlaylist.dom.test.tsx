@@ -47,6 +47,17 @@ function keep(name: string, container: HTMLElement) {
 }
 
 describe("Admin TV → Tayangan", () => {
+  it("shows one TV's list from the TV dropdown: a TV with its own list plays only the rows that tick it (15 Des 2026)", () => {
+    const data = admin();
+    show({ ...data, screens: [{ ...data.screens[0], ownList: true }] });
+    const list = () => within(screen.getByRole("list", { name: "Tayangan, urut tayang" })).queryAllByRole("listitem");
+    expect(list()).toHaveLength(6);
+    fireEvent.change(screen.getByRole("combobox", { name: "Lihat tayangan untuk TV" }), { target: { value: "lobi" } });
+    expect(list()).toHaveLength(1);
+    expect(list()[0].textContent).toContain("Rapat bulanan");
+    fireEvent.change(screen.getByRole("combobox", { name: "Lihat tayangan untuk TV" }), { target: { value: "utama" } });
+    expect(list()).toHaveLength(5);
+  });
   it("shows every tayangan as one row: a picture of the slide, its name, one line of facts, its state", () => {
     const { container } = show();
     const rows = within(screen.getByRole("list", { name: "Tayangan, urut tayang" })).getAllByRole("listitem");
