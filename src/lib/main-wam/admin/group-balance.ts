@@ -1,9 +1,11 @@
 /*
- * Pembagi kelompok adil (Admin WAM → Main WAM → Kelompok): menyusun orang ke kelompok 4–5 orang dengan sasaran lunak
+ * Pembagi kelompok adil (Admin WAM → Main WAM → Kelompok): menyusun orang ke kelompok dengan sasaran lunak
  * (sebaran unit, department, division, level jabatan, MBTI, jawaban kuesioner berjenjang rekan/fasil, minat, rekan yang
- * ingin dikenal, teman sekamar). Pure and deterministic per seed: no database, no clock, tested without a server.
+ * ingin dikenal, teman sekamar). Ukuran kelompok diatur lewat minSize dan maxSize (bawaan 4–5; WAM 2026 memakai 5–7).
+ * Pure and deterministic per seed: no database, no clock, tested without a server.
  *
- * Hard rules: everyone lands in exactly one kelompok, sizes differ by at most one (4–5 by default), locked people stay.
+ * Hard rules: everyone lands in exactly one kelompok, sizes differ by at most one and stay within minSize–maxSize
+ * (4–5 by default) whenever some number of kelompok allows it, locked people stay.
  * Soft goals: the weighted sum of deviations below, minimised by an even first deal plus local search (swap two people,
  * move a person between a larger and a smaller kelompok, simulated annealing with several restarts, then a greedy pass).
  *
@@ -104,8 +106,9 @@ export type BalancePerson = {
 
 export type BalanceInput = {
   people: BalancePerson[];
-  /** Fixed number of kelompok; otherwise the fewest that keep every size within maxSize. */
+  /** Fixed number of kelompok; otherwise the fewest that keep every size within maxSize. See `groupCountOptions` for the others. */
   groupCount?: number;
+  /** Smallest and largest kelompok size allowed (defaults 4 and 5). Sizes always differ by at most one. */
   minSize?: number;
   maxSize?: number;
   weights?: Partial<BalanceWeights>;
@@ -186,16 +189,57 @@ export class BalanceError extends Error {
 
 /* ── Sizes ────────────────────────────────────────────────────────────────────────────────────── */
 
+export const DEFAULT_MIN_SIZE = 4;
+export const DEFAULT_MAX_SIZE = 5;
+
+/** The size range, checked: whole numbers, at least 1, and the largest not below the smallest. */
+function checkedSizes(options: { minSize?: number; maxSize?: number }): { minSize: number; maxSize: number } {
+  const minSize = options.minSize ?? DEFAULT_MIN_SIZE, maxSize = options.maxSize ?? DEFAULT_MAX_SIZE;
+  if (!Number.isInteger(minSize) || !Number.isInteger(maxSize) || minSize < 1 || maxSize < minSize) {
+    throw new BalanceError(`Ukuran kelompok ${minSize}–${maxSize} tidak masuk akal: pakai bilangan bulat, paling kecil 1, dan batas atas tidak di bawah batas bawah.`);
+  }
+  return { minSize, maxSize };
+}
+
+/** The even split of `total` people over `count` kelompok: sizes differ by at most one, larger kelompok first. */
+function balancedSizes(total: number, count: number): number[] {
+  const base = Math.floor(total / count), extra = total % count;
+  return Array.from({ length: count }, (_, index) => base + (index < extra ? 1 : 0));
+}
+
+/** Sizes as "9 kelompok berisi 7, 1 berisi 6" data: largest size first. */
+export function sizeLayout(sizes: readonly number[]): { size: number; groups: number }[] {
+  const counts = new Map<number, number>();
+  for (const size of sizes) counts.set(size, (counts.get(size) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[0] - a[0]).map(([size, groups]) => ({ size, groups }));
+}
+
 export function groupSizes(total: number, options: { groupCount?: number; minSize?: number; maxSize?: number } = {}): { count: number; sizes: number[]; warnings: string[] } {
-  const minSize = options.minSize ?? 4, maxSize = options.maxSize ?? 5;
+  const { minSize, maxSize } = checkedSizes(options);
   const warnings: string[] = [];
   if (total <= 0) return { count: 0, sizes: [], warnings };
   const count = Math.max(1, Math.min(total, options.groupCount ?? Math.ceil(total / maxSize)));
-  const base = Math.floor(total / count), extra = total % count;
-  const sizes = Array.from({ length: count }, (_, index) => base + (index < extra ? 1 : 0));
+  const sizes = balancedSizes(total, count);
   const smallest = Math.min(...sizes), largest = Math.max(...sizes);
   if (smallest < minSize || largest > maxSize) warnings.push(`Dengan ${total} orang dan ${count} kelompok, ukuran kelompok ${smallest}–${largest}, di luar ${minSize}–${maxSize}.`);
   return { count, sizes, warnings };
+}
+
+export type GroupCountOption = { count: number; sizes: number[]; layout: { size: number; groups: number }[]; mean: number };
+
+/**
+ * Every number of kelompok whose even split keeps all sizes within minSize–maxSize (from the fewest, which has the
+ * largest kelompok, to the most). Empty when no number fits, for example 8 people with sizes 5–7.
+ */
+export function groupCountOptions(total: number, options: { minSize?: number; maxSize?: number } = {}): GroupCountOption[] {
+  const { minSize, maxSize } = checkedSizes(options);
+  if (total <= 0) return [];
+  const list: GroupCountOption[] = [];
+  for (let count = Math.ceil(total / maxSize); count <= Math.floor(total / minSize); count++) {
+    const sizes = balancedSizes(total, count);
+    list.push({ count, sizes, layout: sizeLayout(sizes), mean: total / count });
+  }
+  return list;
 }
 
 /* ── Compile: people → integer arrays ─────────────────────────────────────────────────────────── */
@@ -712,7 +756,7 @@ function addFacts(into: BalanceFacts, add: BalanceFacts) {
 function prepare(input: BalanceInput): Setup {
   const people = input.people;
   const n = people.length;
-  const minSize = input.minSize ?? 4, maxSize = input.maxSize ?? 5;
+  const { minSize, maxSize } = checkedSizes(input);
   if (new Set(people.map(person => person.id)).size !== n) throw new BalanceError("Ada orang dengan id yang sama.");
   const c = compile(people);
   const { count, sizes: plain, warnings } = groupSizes(n, { groupCount: input.groupCount, minSize, maxSize });
@@ -823,6 +867,26 @@ export function proposeGroups(input: BalanceInput, alternatives = 3): { main: Ba
   const first = input.seed ?? 1;
   const all = Array.from({ length: alternatives + 1 }, (_, k) => runSeed(setup, input, first + k)).sort((a, b) => a.cost - b.cost || a.seed - b.seed);
   return { main: all[0], alternatives: all.slice(1) };
+}
+
+export type GroupCountComparison = {
+  count: number;
+  layout: { size: number; groups: number }[];
+  main: BalanceResult;
+  alternatives: BalanceResult[];
+};
+
+/**
+ * One proposal per number of kelompok, to choose between them: by default every count `groupCountOptions` allows for the
+ * input's minSize–maxSize, or the `counts` given. Each count gets its own random baseline and parameter floors, so the
+ * 0–100 scores are comparable in meaning; raw costs are not, since more people per kelompok means more pairs.
+ */
+export function compareGroupCounts(input: BalanceInput, options: { counts?: readonly number[]; alternatives?: number } = {}): GroupCountComparison[] {
+  const counts = options.counts ?? groupCountOptions(input.people.length, checkedSizes(input)).map(option => option.count);
+  return counts.map(count => {
+    const { main, alternatives } = proposeGroups({ ...input, groupCount: count }, options.alternatives ?? 0);
+    return { count, layout: sizeLayout(main.sizes), main, alternatives };
+  });
 }
 
 /** Prices a split somebody already made (for example the current kelompok), with the same report. */

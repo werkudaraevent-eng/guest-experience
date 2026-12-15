@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { parseGroupPaste } from "./groups";
 import { sampleAdminPeople } from "./sample";
 import {
-  BALANCE_PARAMS, BalanceError, buildGroups, deriveLevel, evaluateGroups, groupSizes, groupsToPaste, normalizeMbti, profileGroup, proposeGroups,
+  BALANCE_PARAMS, BalanceError, buildGroups, compareGroupCounts, deriveLevel, evaluateGroups, groupCountOptions, groupSizes, groupsToPaste, normalizeMbti,
+  profileGroup, proposeGroups, sizeLayout,
   type BalanceInput, type BalanceLevel, type BalancePerson,
 } from "./group-balance";
 
@@ -54,6 +55,165 @@ describe("ukuran kelompok", () => {
     expect(groupSizes(69, { groupCount: 15 }).sizes.sort()).toEqual([4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5]);
     expect(groupSizes(40, { groupCount: 5 }).warnings[0]).toContain("di luar 4–5");
     expect(groupSizes(0).sizes).toEqual([]);
+  });
+});
+
+describe("ukuran kelompok yang dapat diatur", () => {
+  const WIDE = { minSize: 5, maxSize: 7 } as const;
+
+  it("69 orang dengan ukuran 5–7: jumlah kelompok yang mungkin dan susunannya", () => {
+    const options = groupCountOptions(69, WIDE);
+    expect(options.map(option => option.count)).toEqual([10, 11, 12, 13]);
+    expect(options[0].layout).toEqual([{ size: 7, groups: 9 }, { size: 6, groups: 1 }]);
+    expect(options[1].layout).toEqual([{ size: 7, groups: 3 }, { size: 6, groups: 8 }]);
+    expect(options[2].layout).toEqual([{ size: 6, groups: 9 }, { size: 5, groups: 3 }]);
+    expect(options[3].layout).toEqual([{ size: 6, groups: 4 }, { size: 5, groups: 9 }]);
+    for (const option of options) {
+      expect(option.sizes.reduce((a, b) => a + b, 0)).toBe(69);
+      expect(Math.max(...option.sizes) - Math.min(...option.sizes)).toBeLessThanOrEqual(1);
+      expect(option.mean).toBeCloseTo(69 / option.count, 9);
+    }
+  });
+  it("tanpa jumlah kelompok, 5–7 memilih yang paling sedikit: sembilan berisi 7 dan satu berisi 6", () => {
+    const { count, sizes, warnings } = groupSizes(69, WIDE);
+    expect(count).toBe(10);
+    expect(sizeLayout(sizes)).toEqual([{ size: 7, groups: 9 }, { size: 6, groups: 1 }]);
+    expect(warnings).toEqual([]);
+  });
+  it("jumlah kelompok tetap: 11 dan 12 sesuai, 14 diberi peringatan di luar 5–7", () => {
+    expect(sizeLayout(groupSizes(69, { ...WIDE, groupCount: 11 }).sizes)).toEqual([{ size: 7, groups: 3 }, { size: 6, groups: 8 }]);
+    expect(sizeLayout(groupSizes(69, { ...WIDE, groupCount: 12 }).sizes)).toEqual([{ size: 6, groups: 9 }, { size: 5, groups: 3 }]);
+    expect(groupSizes(69, { ...WIDE, groupCount: 12 }).warnings).toEqual([]);
+    expect(groupSizes(69, { ...WIDE, groupCount: 14 }).warnings[0]).toContain("di luar 5–7");
+    expect(groupSizes(69, { ...WIDE, groupCount: 9 }).warnings[0]).toContain("di luar 5–7");
+  });
+  it("bawaan tetap 4–5: 14 sampai 17 kelompok untuk 69 orang", () => {
+    expect(groupCountOptions(69).map(option => option.count)).toEqual([14, 15, 16, 17]);
+    expect(groupCountOptions(69, { minSize: 4, maxSize: 5 })).toEqual(groupCountOptions(69));
+  });
+  it("kasus pinggir: satu kelompok, dua ukuran sama, tidak ada jumlah yang cocok, dan data kosong", () => {
+    expect(groupCountOptions(5, WIDE).map(option => option.sizes)).toEqual([[5]]);
+    expect(groupCountOptions(7, WIDE).map(option => option.sizes)).toEqual([[7]]);
+    expect(groupCountOptions(11, WIDE).map(option => option.sizes)).toEqual([[6, 5]]);
+    expect(groupCountOptions(14, WIDE).map(option => option.sizes)).toEqual([[7, 7]]);
+    expect(groupCountOptions(15, WIDE).map(option => option.sizes)).toEqual([[5, 5, 5]]);
+    expect(groupCountOptions(8, WIDE)).toEqual([]);
+    expect(groupSizes(8, WIDE).warnings[0]).toContain("di luar 5–7");
+    expect(groupCountOptions(0, WIDE)).toEqual([]);
+    expect(groupSizes(0, WIDE).sizes).toEqual([]);
+    expect(groupCountOptions(6, { minSize: 6, maxSize: 6 }).map(option => option.count)).toEqual([1]);
+  });
+  it("menolak ukuran yang tidak masuk akal", () => {
+    expect(() => groupSizes(20, { minSize: 0, maxSize: 5 })).toThrow(BalanceError);
+    expect(() => groupSizes(20, { minSize: 6, maxSize: 5 })).toThrow(/tidak masuk akal/);
+    expect(() => groupCountOptions(20, { minSize: 4.5, maxSize: 7 })).toThrow(BalanceError);
+    expect(() => buildGroups({ people: makePeople(20), minSize: 7, maxSize: 5, ...FAST })).toThrow(BalanceError);
+  });
+  it("tiga orang dengan ukuran 5–7 jadi satu kelompok dengan peringatan", () => {
+    const result = run(makePeople(3), WIDE);
+    expect(result.groups).toHaveLength(1);
+    expect(result.warnings[0]).toContain("di luar 5–7");
+  });
+
+  describe("pembagian 69 orang sintetis", () => {
+    const people = makePeople(69);
+    const LAYOUTS: Record<number, { size: number; groups: number }[]> = {
+      10: [{ size: 7, groups: 9 }, { size: 6, groups: 1 }],
+      11: [{ size: 7, groups: 3 }, { size: 6, groups: 8 }],
+      12: [{ size: 6, groups: 9 }, { size: 5, groups: 3 }],
+    };
+    for (const count of [10, 11, 12]) {
+      it(`${count} kelompok: tiap orang satu kelompok, ukuran 5–7, selisih paling banyak satu`, () => {
+        const result = run(people, { ...WIDE, groupCount: count });
+        const ids = allIds(result);
+        expect(result.groups).toHaveLength(count);
+        expect(ids).toHaveLength(69);
+        expect(new Set(ids).size).toBe(69);
+        for (const size of result.sizes) expect(size >= 5 && size <= 7).toBe(true);
+        expect(Math.max(...result.sizes) - Math.min(...result.sizes)).toBeLessThanOrEqual(1);
+        expect(sizeLayout(result.sizes)).toEqual(LAYOUTS[count]);
+        expect(result.warnings).toEqual([]);
+      });
+    }
+    it("tanpa jumlah kelompok: sepuluh kelompok", () => {
+      const result = run(people, WIDE);
+      expect(sizeLayout(result.sizes)).toEqual(LAYOUTS[10]);
+    });
+    it("lebih baik dari acak, tanpa tipe MBTI kembar tiga, dan department tersebar", () => {
+      const result = run(people, { ...WIDE, groupCount: 11, restarts: 3, iterations: 20000 });
+      expect(result.cost).toBeLessThan(result.random.meanCost * 0.6);
+      expect(result.cost).toBeLessThanOrEqual(result.random.bestCost);
+      expect(result.facts.mbtiTripleGroups).toBe(0);
+      expect(result.facts.departmentPairs).toBeLessThan(result.randomFacts.departmentPairs * 0.25);
+      expect(result.fairness).toBeGreaterThan(60);
+    });
+    it("sama untuk seed yang sama", () => {
+      const a = run(people, { ...WIDE, groupCount: 11 }), b = run(people, { ...WIDE, groupCount: 11 });
+      expect(a.groups).toEqual(b.groups);
+      expect(a.cost).toBe(b.cost);
+    });
+    it("orang terkunci tetap, dan satu kelompok tidak bisa menampung lebih dari ukurannya", () => {
+      const seven = Object.fromEntries(Array.from({ length: 7 }, (_, index) => [`p${index}`, 1]));
+      const result = run(people, { ...WIDE, groupCount: 11, locks: seven });
+      const where = new Map(result.groups.flatMap(group => group.ids.map(id => [id, group.number] as const)));
+      for (const id of Object.keys(seven)) expect(where.get(id)).toBe(1);
+      expect(result.groups[0].ids).toHaveLength(7);
+      expect(() => run(people, { ...WIDE, groupCount: 11, locks: { ...seven, p7: 1 } })).toThrow(/terkunci/);
+      // Only three of the eleven kelompok can hold seven; a fourth with seven locked people does not fit.
+      const four = Object.fromEntries(Array.from({ length: 28 }, (_, index) => [`p${index}`, 1 + Math.floor(index / 7)]));
+      expect(() => run(people, { ...WIDE, groupCount: 11, locks: four })).toThrow(/terkunci/);
+      const three = Object.fromEntries(Array.from({ length: 21 }, (_, index) => [`p${index}`, 1 + Math.floor(index / 7)]));
+      expect(run(people, { ...WIDE, groupCount: 11, locks: three }).sizes.slice(0, 3)).toEqual([7, 7, 7]);
+    });
+    it("usulan utama dan tiga alternatif dari seed berbeda, tiap pembagian valid", () => {
+      const { main, alternatives } = proposeGroups({ people, ...WIDE, groupCount: 11, seed: 5, ...FAST }, 3);
+      expect(alternatives).toHaveLength(3);
+      expect(new Set([main.seed, ...alternatives.map(alt => alt.seed)]).size).toBe(4);
+      for (const alt of alternatives) expect(alt.cost).toBeGreaterThanOrEqual(main.cost - 1e-9);
+      for (const result of [main, ...alternatives]) {
+        expect(new Set(allIds(result)).size).toBe(69);
+        expect(sizeLayout(result.sizes)).toEqual(LAYOUTS[11]);
+      }
+    });
+    it("penilaian pembagian yang sudah ada memakai ukuran sebenarnya tiap kelompok", () => {
+      const made = run(people, { ...WIDE, groupCount: 11 });
+      const again = evaluateGroups({ people, ...WIDE, seed: 3, ...FAST }, made.groups.map(group => group.ids));
+      expect(again.cost).toBeCloseTo(made.cost, 6);
+      expect(again.sizes).toEqual(made.sizes);
+    });
+    it("tempelan impor Admin memuat semua orang untuk kelompok 5–7", () => {
+      const result = run(people, { ...WIDE, groupCount: 11 });
+      const paste = groupsToPaste(result.groups, id => id);
+      expect(paste.split("\n")).toHaveLength(70);
+    });
+  });
+
+  describe("membandingkan jumlah kelompok", () => {
+    it("memberi satu usulan per jumlah yang mungkin, dengan susunan yang benar", () => {
+      const people = makePeople(69);
+      const comparison = compareGroupCounts({ people, ...WIDE, seed: 2, ...FAST });
+      expect(comparison.map(entry => entry.count)).toEqual([10, 11, 12, 13]);
+      for (const entry of comparison) {
+        expect(entry.main.groups).toHaveLength(entry.count);
+        expect(new Set(allIds(entry.main)).size).toBe(69);
+        expect(entry.alternatives).toEqual([]);
+        expect(entry.layout).toEqual(sizeLayout(entry.main.sizes));
+        expect(entry.main.warnings).toEqual([]);
+        expect(entry.main.fairness).toBeGreaterThan(50);
+      }
+    });
+    it("hanya jumlah yang diminta, dengan alternatif bila diminta", () => {
+      const comparison = compareGroupCounts({ people: makePeople(69), ...WIDE, ...FAST }, { counts: [11, 12], alternatives: 1 });
+      expect(comparison.map(entry => entry.count)).toEqual([11, 12]);
+      expect(comparison.every(entry => entry.alternatives.length === 1)).toBe(true);
+    });
+    it("tanpa jumlah yang cocok, tidak ada usulan", () => {
+      expect(compareGroupCounts({ people: makePeople(8), ...WIDE, ...FAST })).toEqual([]);
+    });
+    it("bawaan 4–5 membandingkan 14 sampai 17 kelompok untuk 69 orang", () => {
+      const comparison = compareGroupCounts({ people: makePeople(69), ...FAST }, { counts: [14] });
+      expect(sizeLayout(comparison[0].main.sizes)).toEqual([{ size: 5, groups: 13 }, { size: 4, groups: 1 }]);
+    });
   });
 });
 
