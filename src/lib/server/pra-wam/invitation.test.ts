@@ -172,6 +172,24 @@ describe("denah duduk ITAMxBOD (server)", () => {
     expect((await seatingFor(dewi, "s-sales")).mine).toBeNull();
   });
 
+  it("puts each seated person's MBTI from HR on their chair, null for someone with none or a type that is not four letters", async () => {
+    db.pw_person_mbti = [
+      { employee_id: "emp-ayu", mbti: "INFP" }, { employee_id: "emp-dewi", mbti: "ESTJ" },
+      { employee_id: "emp-budi", mbti: "bukan" }, { employee_id: "emp-keluar", mbti: "ISTP" },
+    ];
+    await respondInvitation(dewi, "s-sales", "hadir");
+    const seating = await seatingFor(dewi, "s-sales");
+    expect(seating.seats.map(seat => seat?.mbti ?? null)).toEqual([null, "INFP", null, "ESTJ", null, null]);
+    expect(JSON.stringify(seating)).not.toContain("ISTP");
+  });
+
+  it("still seats everyone, without any MBTI, while the table has no rows or does not exist yet", async () => {
+    await respondInvitation(dewi, "s-sales", "hadir");
+    const seating = await seatingFor(dewi, "s-sales");
+    expect(seating.seats.filter(Boolean)).toHaveLength(4);
+    expect(seating.seats.every(seat => !seat || seat.mbti === null)).toBe(true);
+  });
+
   it("names conversation starters for the seated, asked once for the whole room", async () => {
     await respondInvitation(dewi, "s-sales", "hadir");
     const seating = await seatingFor(dewi, "s-sales");

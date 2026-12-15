@@ -1,5 +1,5 @@
 import "server-only";
-import { SEAT_CAPACITY, SEAT_ROLES, autoSeats, type SeatAssignment, type SeatCandidate, type SeatPlan, type SeatPlanSession, type SeatRole } from "@/lib/pra-wam/invitation-seating";
+import { MBTI_PATTERN, SEAT_CAPACITY, SEAT_ROLES, autoSeats, type SeatAssignment, type SeatCandidate, type SeatPlan, type SeatPlanSession, type SeatRole } from "@/lib/pra-wam/invitation-seating";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -45,6 +45,18 @@ export async function hostRoles(): Promise<Map<string, SeatRole>> {
   const roles = new Map<string, SeatRole>((office.data ?? []).map(row => [row.id as string, "eo"]));
   for (const row of bod.data ?? []) roles.set(row.employee_id as string, "bod");
   return roles;
+}
+
+/**
+ * The MBTI type HR holds for each person (pw_person_mbti, loaded by panitia from the HR sheet). The room sees it
+ * next to the name. A person with none (daily workers, interns) or a table that is not there yet is simply missing.
+ */
+export const MBTI_MIGRATION = "202612160003_wam_person_mbti.sql";
+export async function mbtiOf(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await createPrivilegedClient().from("pw_person_mbti").select("employee_id,mbti").in("employee_id", ids);
+  if (error) { if (notMigrated(error)) return new Map(); databaseError(error); }
+  return new Map((data ?? []).filter(row => MBTI_PATTERN.test(String(row.mbti))).map(row => [row.employee_id as string, String(row.mbti)]));
 }
 
 type Person = { id: string; name: string; department: string };

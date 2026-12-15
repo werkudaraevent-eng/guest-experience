@@ -71,6 +71,7 @@ function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationDa
       <div className={s.nearRow}>
         {neighbours.map(item => <button key={item.at} type="button" className={`${s.nearChip} ${picked === item.at ? s.nearOn : ""}`} aria-pressed={picked === item.at} onClick={() => setPicked(item.at)}>
           <span className={s.nearTag}>{item.tag}</span>{seating.seats[item.at]!.name}
+          {seating.seats[item.at]!.mbti && <span className={s.mbtiMini} aria-label={`MBTI ${seating.seats[item.at]!.mbti}`}>{seating.seats[item.at]!.mbti}</span>}
         </button>)}
       </div>
     </div>}
@@ -80,7 +81,7 @@ function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationDa
         <p className={s.seatLabel}>{yours ? "Kursi Anda" : `Kursi ${picked + 1} dari ${seating.total}`}</p>
         {yours ? <p className={s.seatNo}>Kursi {picked + 1}<span className={s.seatOf}> dari {seating.total}</span></p> : <>
           <p className={s.seatName}>{who?.name ?? "Kursi kosong"}</p>
-          {who && <p className={s.seatDept}>{who.department}{who.role !== "peserta" && <span className={`${s.roleTag} ${s[`roleTag_${who.role}`]}`}>{seatRoleLabels[who.role]}</span>}</p>}
+          {who && <p className={s.seatDept}>{who.department}{who.role !== "peserta" && <span className={`${s.roleTag} ${s[`roleTag_${who.role}`]}`}>{seatRoleLabels[who.role]}</span>}{who.mbti && <span className={s.mbti} aria-label={`MBTI ${who.mbti}`}><span className={s.mbtiKey} aria-hidden>MBTI</span>{who.mbti}</span>}</p>}
         </>}
         <p className={s.seatPlace}>{seatPlace(spot)}</p>
         {!yours && who && (who.starters.length > 0 ? <div className={s.starters}>
@@ -102,13 +103,15 @@ function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationDa
       </ul>
     </section>
 
-    <details className={s.allSeats}>
-      <summary>Semua tempat duduk <b>{seated.length}</b></summary>
+    <details className={s.allSeats} open>
+      <summary>Peserta sesi ini <b>{seated.length}</b></summary>
+      {seated.some(({ seat }) => seat.mbti) && <p className={s.listNote}>Tipe MBTI dari data HR. Yang belum ada tidak ditampilkan.</p>}
       <ol className={s.seatList}>
         {seated.map(({ at, seat }) => <li key={at}><button type="button" className={`${s.seatRow} ${picked === at ? s.nearOn : ""}`} aria-pressed={picked === at} onClick={() => setPicked(at)}>
           <span className={s.seatRowNo}>{at + 1}</span>
           <span className={s.seatRowName}>{at === mine ? `${seat.name} (Anda)` : seat.name}</span>
           {seat.role !== "peserta" && <span className={`${s.roleTag} ${s[`roleTag_${seat.role}`]}`}>{seatRoleLabels[seat.role]}</span>}
+          {seat.mbti && <span className={s.mbti} aria-label={`MBTI ${seat.mbti}`}>{seat.mbti}</span>}
         </button></li>)}
       </ol>
     </details>

@@ -73,6 +73,8 @@ describe("Undangan ITAMxBOD", () => {
     const people = Array.from({ length: 22 }, (_, at): SeatingData["seats"][number] => at === 12 ? null : ({
       name: at === 8 ? "Dewi Contoh" : `Orang ${at + 1}`, department: at < 3 ? "Executive Office" : "Sales & Marketing",
       role: at < 2 ? "bod" : at === 2 ? "eo" : at === 3 ? "hod" : at === 4 ? "sekretaris" : "peserta",
+      // Everyone has an MBTI but the person in chair 11 (a daily worker): HR has none for them.
+      mbti: at === 10 ? null : ["INFP", "ESTJ", "ENFP", "ISTP"][at % 4],
       starters: at === 7 ? [{ label: "Suka dilakukan di luar kerja", lines: ["Mendaki gunung", "Fotografi"] }] : [],
     }));
     const seats: SeatingData = { sessionId: data.sessionId, total: 22, mine: 8, seats: people };
@@ -211,11 +213,41 @@ describe("Undangan ITAMxBOD", () => {
       answered(async () => seats);
       fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
       await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
-      expect(screen.getByText("Semua tempat duduk")).toBeTruthy();
+      expect(screen.getByText("Peserta sesi ini")).toBeTruthy();
       expect(screen.getByText("21", { selector: "summary b" })).toBeTruthy();
       expect(screen.getByRole("button", { name: /Dewi Contoh \(Anda\)/ })).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: /Orang 8$/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Orang 8( MBTI [A-Z]{4})?$/ }));
       expect(screen.getByText("Mendaki gunung, Fotografi")).toBeTruthy();
+    });
+
+    it("shows the MBTI of everyone in the session's list, open from the start, and leaves it off for someone HR has none for", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      const list = screen.getByText("Peserta sesi ini").closest("details")!;
+      expect(list.hasAttribute("open")).toBe(true);
+      // 21 seated, one of them with no MBTI: 20 types in the list, each read out as "MBTI ...".
+      expect(list.querySelectorAll("[aria-label^='MBTI ']")).toHaveLength(20);
+      expect(screen.getByText("Tipe MBTI dari data HR. Yang belum ada tidak ditampilkan.")).toBeTruthy();
+      // The person in chair 11 has none: no type on their row.
+      const row = [...list.querySelectorAll("li")].find(item => item.textContent?.includes("Orang 11"))!;
+      expect(row.querySelector("[aria-label^='MBTI ']")).toBeNull();
+    });
+
+    it("shows the MBTI on the card of a tapped chair, and says nothing about it when the table has none", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      fireEvent.click(screen.getByRole("button", { name: /Orang 8( MBTI [A-Z]{4})?$/ }));
+      expect(screen.getAllByLabelText("MBTI ISTP").length).toBeGreaterThan(0);
+    });
+
+    it("keeps the seat list free of any MBTI note when nobody has one", async () => {
+      answered(async () => ({ ...seats, seats: seats.seats.map(seat => (seat ? { ...seat, mbti: null } : null)) }));
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      expect(screen.queryByText("Tipe MBTI dari data HR. Yang belum ada tidak ditampilkan.")).toBeNull();
+      expect(document.querySelector("[aria-label^='MBTI ']")).toBeNull();
     });
   });
 });

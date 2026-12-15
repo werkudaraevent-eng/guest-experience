@@ -5,7 +5,7 @@ import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
 import { startersOf } from "./colleagues";
-import { activePeople, hasSeats, seatRows } from "./invitation-seats";
+import { activePeople, hasSeats, mbtiOf, seatRows } from "./invitation-seats";
 import { currentForm } from "./questionnaire";
 import { notMigrated, type Member } from "./session";
 
@@ -96,11 +96,13 @@ export async function seatingFor(member: Pick<Member, "id">, sessionId: string):
   const seated = rows.filter(row => people.has(row.employeeId));
   const total = chairCount(seated.map(row => row.seatNo));
   // Conversation starters are a bonus: without the questionnaire (or if it fails) the plan still shows names.
+  // The MBTI is a bonus too: a failed read leaves the names and chairs as they are.
+  const mbti = await mbtiOf(seated.map(row => row.employeeId)).catch(() => new Map<string, string>());
   const starters = await currentForm().then(form => (form ? startersOf(form, seated.map(row => row.employeeId), new Map([...people].map(([id, person]) => [id, person.name]))) : new Map())).catch(() => new Map());
   const seats: (SeatOccupant | null)[] = Array.from({ length: total }, () => null);
   for (const row of seated) {
     const person = people.get(row.employeeId)!;
-    if (row.seatNo < total) seats[row.seatNo] = { name: person.name, department: person.department, role: row.role, starters: starters.get(row.employeeId) ?? [] };
+    if (row.seatNo < total) seats[row.seatNo] = { name: person.name, department: person.department, role: row.role, mbti: mbti.get(row.employeeId) ?? null, starters: starters.get(row.employeeId) ?? [] };
   }
   const mine = seated.find(row => row.employeeId === member.id)?.seatNo ?? null;
   return { sessionId, total, mine, seats };

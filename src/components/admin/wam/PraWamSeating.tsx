@@ -59,7 +59,7 @@ export function PraWamSeating({ inviteMigrated, inviteMigration, seatMigration, 
   const seats: (SeatOccupant | null)[] = Array.from({ length: total }, (_, seatNo) => {
     const row = at(seatNo);
     const person = row ? byId.get(row.employeeId) : undefined;
-    return row && person ? { name: person.name, department: person.department, role: row.role, starters: [] } : null;
+    return row && person ? { name: person.name, department: person.department, role: row.role, mbti: null, starters: [] } : null;
   });
   const unseated = candidates.filter(item => !item.away && !chairOf.has(item.id));
   const pickedRow = picked !== null ? at(picked) : undefined;

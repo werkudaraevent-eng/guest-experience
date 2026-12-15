@@ -96,8 +96,14 @@ export const seatRoleNote: Record<SeatRole, string> = { bod: "Board of Directors
 
 /** A conversation starter: one of the person's answers marked "Rekan bisa lihat ini", with a short label and its lines. */
 export type SeatStarter = { label: string; lines: string[] };
-/** Who sits in one chair, for the plan's tap-to-see. Everyone in the session sees these; nothing marked for panitia, HR or anonymous is in them. */
-export type SeatOccupant = { name: string; department: string; role: SeatRole; starters: SeatStarter[] };
+/** An MBTI type as four letters (INFP). */
+export const MBTI_PATTERN = /^[EI][NS][TF][JP]$/;
+/**
+ * Who sits in one chair, for the plan's tap-to-see. Everyone in the session sees these. Answers marked for panitia,
+ * HR or anonymous are not in them; the one thing from HR is the MBTI type (null for someone HR has none for, such
+ * as daily workers and interns), which the panitia chose to show next to the name.
+ */
+export type SeatOccupant = { name: string; department: string; role: SeatRole; mbti: string | null; starters: SeatStarter[] };
 /** What the screen needs: how many chairs are drawn, the person's chair, and who is in each chair (null: empty), in chair order. */
 export type SeatingData = { sessionId: string; total: number; mine: number | null; seats: (SeatOccupant | null)[] };
 
