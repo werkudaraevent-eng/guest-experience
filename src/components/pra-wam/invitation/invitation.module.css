@@ -32,7 +32,7 @@
 .layer { position: absolute; inset: 0; display: flex; flex-direction: column; animation: layerIn .4s ease-out both; }
 .close { position: absolute; z-index: 5; top: max(12px, env(safe-area-inset-top)); right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 255, 255, .34); border-radius: 50%; background: rgba(var(--iv-scrim), .5); color: #fff; cursor: pointer; backdrop-filter: blur(6px); }
 .close:hover { background: rgba(255, 255, 255, .16); }
-.close:focus-visible, .sealButton:focus-visible, .tap:focus-visible, .pillMain:focus-visible, .pillSide:focus-visible, .link:focus-visible, .linkQuiet:focus-visible { outline: 2px solid var(--iv-gold); outline-offset: 3px; }
+.seatBack:focus-visible, .close:focus-visible, .sealButton:focus-visible, .tap:focus-visible, .pillMain:focus-visible, .pillSide:focus-visible, .link:focus-visible, .linkQuiet:focus-visible { outline: 2px solid var(--iv-gold); outline-offset: 3px; }
 .close svg { width: 20px; height: 20px; }
 
 /* cover: the left half of the key visual, the closed door at the bottom; the words sit in the dark top */
@@ -81,6 +81,8 @@
 .pillMain, .pillSide { min-height: 44px; padding: 0 22px; border-radius: 999px; font: inherit; font-size: 14px; color: #fff; cursor: pointer; backdrop-filter: blur(8px); transition: background .15s ease-out, transform .1s ease-out; }
 .pillMain { border: 1.25px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .2); font-weight: 700; letter-spacing: .01em; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .6); }
 .pillSide { border: 1px solid rgba(255, 255, 255, .32); background: rgba(30, 4, 0, .42); font-weight: 500; color: rgba(255, 255, 255, .92); }
+.pillMain, .pillSide { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pillMain svg, .pillSide svg { width: 18px; height: 18px; flex: none; }
 .pillMain:hover { background: rgba(255, 255, 255, .3); }
 .pillSide:hover { background: rgba(255, 255, 255, .14); }
 .pillMain:active, .pillSide:active { transform: scale(.97); }
@@ -117,3 +119,33 @@
   .rule { margin: 8px 0 6px; }
   .cover { padding-top: 56px; }
 }
+
+/* ---- seating plan (after "Hadir"): the room from above, the person's own chair lit ---- */
+.seatLayer { overflow-y: auto; align-items: stretch; gap: 14px; padding: max(28px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); background: radial-gradient(120% 55% at 50% 0, #5a1100 0, var(--iv-ink) 64%); }
+.seatHead { padding-right: 52px; text-align: left; }
+.seatHead .kicker { font-size: 11.5px; letter-spacing: .14em; color: var(--iv-gold); }
+.seatTitle { margin: 6px 0 4px; font-size: 22px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+.seatMeta { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .86); }
+.mapCard { flex: none; padding: 6px; border: 1px solid rgba(243, 198, 79, .38); border-radius: 22px; background: rgba(255, 255, 255, .06); }
+.map { display: block; width: 100%; height: auto; max-height: 58dvh; margin: 0 auto; }
+.seatInfo { display: grid; gap: 4px; }
+.seatLabel { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .78); }
+.seatNo { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 700; color: var(--iv-gold); }
+.seatOf { font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, .78); }
+.seatPlace { margin: 0; font-size: 15px; line-height: 1.4; color: #fff; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: rgba(255, 255, 255, .86); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }
+.dotYou { background: #ff5a2c; box-shadow: 0 0 0 2px #fff; }
+.dotHost { background: #e9c46a; }
+.dotPeer { background: #3b404c; box-shadow: 0 0 0 1px rgba(255, 255, 255, .45); }
+.seatBack { align-self: center; flex: none; margin-top: 4px; }
+.chair_peer { fill: #3b404c; stroke: rgba(255, 255, 255, .32); stroke-width: 1; }
+.chair_peer_back { fill: #23262e; }
+.chair_host { fill: #e9c46a; stroke: #8a6514; stroke-width: 1; }
+.chair_host_back { fill: #c79f3c; }
+.chair_you { fill: #ff5a2c; stroke: #fff; stroke-width: 2; }
+.chair_you_back { fill: #d8431a; }
+.mapYou { animation: seatGlow 1.8s ease-in-out infinite alternate; }
+@keyframes seatGlow { from { filter: drop-shadow(0 0 2px rgba(255, 150, 90, .55)); } to { filter: drop-shadow(0 0 9px rgba(255, 150, 90, 1)); } }
+@media (prefers-reduced-motion: reduce) { .mapYou { animation: none; filter: drop-shadow(0 0 6px rgba(255, 150, 90, .9)); } }

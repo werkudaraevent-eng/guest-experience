@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { InvitationData } from "@/lib/pra-wam/invitation";
+import type { SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { Invitation } from "./Invitation";
 
 const data: InvitationData = {
@@ -66,4 +67,78 @@ describe("Undangan ITAMxBOD", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("Berhalangan")).toBeTruthy();
   });
+
+  describe("denah duduk", () => {
+    const seats: SeatingData = { sessionId: data.sessionId, total: 22, hostCount: 3, mine: 8 };
+    const answered = (loadSeat: () => Promise<SeatingData>, response: InvitationData["response"] = "hadir") => {
+      render(<Invitation data={{ ...data, response }} loadSeat={loadSeat} />);
+      // answered people see the card; it opens straight on the invitation
+      fireEvent.click(screen.getByRole("button", { name: /Undanganmu/ }));
+    };
+
+    it("offers \"Lihat Tempat Duduk Saya\" only after \"Hadir\"", async () => {
+      const loadSeat = vi.fn(async () => seats);
+      render(<Invitation data={data} save={async () => {}} loadSeat={loadSeat} />);
+      fireEvent.click(screen.getByRole("button", { name: "Buka undangan" }));
+      expect(screen.queryByRole("button", { name: /Lihat Tempat Duduk Saya/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Berhalangan" }));
+      await waitFor(() => expect(screen.getByText("Tercatat berhalangan hadir.")).toBeTruthy());
+      expect(screen.queryByRole("button", { name: /Lihat Tempat Duduk Saya/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Ubah jawaban" }));
+      fireEvent.click(screen.getByRole("button", { name: "Konfirmasi Hadir" }));
+      await waitFor(() => expect(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ })).toBeTruthy());
+      expect(loadSeat).not.toHaveBeenCalled();
+    });
+
+    it("opens the plan with the person's chair in words, the room drawn, and a way back", async () => {
+      const loadSeat = vi.fn(async () => seats);
+      answered(loadSeat);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      expect(loadSeat).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Sisi jendela, baris ke-4 dari ujung meja")).toBeTruthy();
+      expect(screen.getByRole("img", { name: /Denah ruang Vasuki\. Kursi Anda: Sisi jendela, baris ke-4/ })).toBeTruthy();
+      expect(screen.getByText("BOD dan Executive Office")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Kembali ke undangan" }));
+      expect(screen.getByRole("heading", { name: "Sales & Marketing × BOD" })).toBeTruthy();
+      // a second look does not ask the server again
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      expect(loadSeat).toHaveBeenCalledTimes(1);
+    });
+
+    it("lights exactly one chair for the person", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      expect(document.querySelectorAll("svg g[class*=mapYou]")).toHaveLength(1);
+    });
+
+    it("sends Escape back to the invitation first, and closes only from there", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.getByRole("dialog")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Sales & Marketing × BOD" })).toBeTruthy();
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("says so and keeps the button when the chair cannot be fetched", async () => {
+      answered(async () => { throw new Error("gagal"); });
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/Terjadi kesalahan/));
+      expect(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ })).toBeTruthy();
+      expect(screen.queryByText(/^Kursi \d+$/)).toBeNull();
+    });
+
+    it("tells the person to ask the committee when no chair was dealt to them", async () => {
+      answered(async () => ({ ...seats, mine: null }));
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText(/Tanyakan ke panitia saat tiba/)).toBeTruthy());
+      expect(screen.queryByText(/^Kursi \d+/)).toBeNull();
+    });
+  });
 });
+

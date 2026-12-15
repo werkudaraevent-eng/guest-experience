@@ -1,4 +1,5 @@
 import "server-only";
+import { assignSeats, type SeatPerson, type SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { INVITE_EVENT, departmentOf, invitationCalendar, pickInvitation, rankSessions, type InvitationData, type InviteSession, type RsvpStatus } from "@/lib/pra-wam/invitation";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
@@ -74,4 +75,42 @@ export async function invitationFile(member: Pick<Member, "id">, sessionId: stri
   const session = await ownSession(member, sessionId);
   if ((await myResponse(member.id, sessionId)) !== "hadir") throw new ServiceError(409, "Konfirmasi hadir dulu untuk menyimpan ke kalender.");
   return { name: `${INVITE_EVENT.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`, body: invitationCalendar(session) };
+}
+
+/** Executive Office (Corporate) hosts every session with the BOD, so they take the head of the table. */
+const HOST_DEPARTMENT = "Corporate";
+
+async function activeNames(ids: string[]): Promise<SeatPerson[]> {
+  if (!ids.length) return [];
+  const { data, error } = await createPrivilegedClient().from("employees").select("id,full_name").in("id", ids).eq("active", true);
+  if (error) databaseError(error);
+  return (data ?? []).map(row => ({ id: row.id as string, name: String(row.full_name ?? "") }));
+}
+
+async function hostIds(): Promise<string[]> {
+  const client = createPrivilegedClient();
+  const [bod, office] = await Promise.all([
+    client.from("pw_roles").select("employee_id").eq("role", "bod"),
+    client.from("employees").select("id").eq("department", HOST_DEPARTMENT).eq("active", true),
+  ]);
+  if (bod.error) databaseError(bod.error);
+  if (office.error) databaseError(office.error);
+  return [...new Set([...(bod.data ?? []).map(row => row.employee_id as string), ...(office.data ?? []).map(row => row.id as string)])];
+}
+
+/**
+ * The person's chair in the meeting room, once they answered "hadir". Nothing is stored: the hosts and the
+ * session's people are dealt chairs by name, so the same list always gives the same chair. Only counts and the
+ * person's own place leave the server, never another person's name.
+ */
+export async function seatingFor(member: Pick<Member, "id">, sessionId: string): Promise<SeatingData> {
+  await ownSession(member, sessionId);
+  if ((await myResponse(member.id, sessionId)) !== "hadir") throw new ServiceError(409, "Konfirmasi hadir dulu untuk melihat tempat duduk.");
+  const { data, error } = await createPrivilegedClient().from("pw_session_participants").select("employee_id").eq("session_id", sessionId);
+  if (error) databaseError(error);
+  const participants = new Set((data ?? []).map(row => row.employee_id as string));
+  const hosts = new Set(await hostIds());
+  const people = await activeNames([...new Set([...participants, ...hosts])]);
+  const seats = assignSeats(people.filter(item => hosts.has(item.id)), people.filter(item => participants.has(item.id)), member.id);
+  return { sessionId, ...seats };
 }

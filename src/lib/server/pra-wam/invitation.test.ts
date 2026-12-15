@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { invitationFile, myInvitation, respondInvitation } from "./invitation";
+import { invitationFile, myInvitation, respondInvitation, seatingFor } from "./invitation";
 
 /* The invitation's server half against a small in-memory stand-in for Supabase. */
 type Row = Record<string, unknown>;
@@ -96,3 +96,54 @@ describe("undangan ITAMxBOD (server)", () => {
     await expect(invitationFile({ id: "emp-budi" }, "s-sales")).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe("denah duduk ITAMxBOD (server)", () => {
+  beforeEach(() => {
+    db.employees = [
+      { id: "emp-dewi", full_name: "Dewi Contoh", department: "Sales & Marketing", active: true },
+      { id: "emp-ayu", full_name: "Ayu Lestari", department: "Sales & Marketing", active: true },
+      { id: "emp-budi", full_name: "Budi Santoso", department: "Sales & Marketing", active: true },
+      { id: "emp-keluar", full_name: "Agus Keluar", department: "Sales & Marketing", active: false },
+      { id: "emp-bod", full_name: "Pak Bagus", department: "BOD", active: true },
+      { id: "emp-eo", full_name: "Chief of Staff", department: "Corporate", active: true },
+    ];
+    db.pw_roles = [{ employee_id: "emp-bod", role: "bod" }, { employee_id: "emp-dewi", role: "peserta" }];
+    db.pw_session_participants.push(
+      { session_id: "s-sales", employee_id: "emp-ayu" }, { session_id: "s-sales", employee_id: "emp-budi" }, { session_id: "s-sales", employee_id: "emp-keluar" },
+    );
+  });
+
+  it("is only for someone who answered \"hadir\"", async () => {
+    await expect(seatingFor(dewi, "s-sales")).rejects.toMatchObject({ status: 409 });
+    await respondInvitation(dewi, "s-sales", "izin");
+    await expect(seatingFor(dewi, "s-sales")).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("refuses a session that is not theirs, not an invitation, or not published", async () => {
+    await expect(seatingFor({ id: "emp-intern" }, "s-sales")).rejects.toMatchObject({ status: 404 });
+    for (const id of ["s-plain", "s-draft"]) await expect(seatingFor(dewi, id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("seats the BOD and Executive Office first, then the session's active people by name", async () => {
+    await respondInvitation(dewi, "s-sales", "hadir");
+    // hosts: Chief of Staff, Pak Bagus (by name); then Ayu, Budi, Dewi; the one who left is not counted.
+    expect(await seatingFor(dewi, "s-sales")).toEqual({ sessionId: "s-sales", total: 5, hostCount: 2, mine: 4 });
+    await respondInvitation({ id: "emp-ayu" }, "s-sales", "hadir");
+    expect((await seatingFor({ id: "emp-ayu" }, "s-sales")).mine).toBe(2);
+    await respondInvitation({ id: "emp-budi" }, "s-sales", "hadir");
+    expect((await seatingFor({ id: "emp-budi" }, "s-sales")).mine).toBe(3);
+  });
+
+  it("gives an Executive Office member one host chair even though they are also in the session", async () => {
+    db.pw_session_participants.push({ session_id: "s-sales", employee_id: "emp-eo" });
+    await respondInvitation({ id: "emp-eo" }, "s-sales", "hadir");
+    expect(await seatingFor({ id: "emp-eo" }, "s-sales")).toEqual({ sessionId: "s-sales", total: 5, hostCount: 2, mine: 0 });
+  });
+
+  it("sends only counts and the person's own chair, never another person's name", async () => {
+    await respondInvitation(dewi, "s-sales", "hadir");
+    const seen = JSON.stringify(await seatingFor(dewi, "s-sales"));
+    for (const name of ["Ayu", "Budi", "Bagus", "Chief", "Agus"]) expect(seen).not.toContain(name);
+  });
+});
+

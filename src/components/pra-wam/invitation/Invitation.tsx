@@ -1,10 +1,12 @@
 "use client";
 
-import { CalendarDays, CalendarPlus, ChevronRight, Clock, MapPin, ScanFace, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Armchair, ArrowLeft, CalendarDays, CalendarPlus, ChevronRight, Clock, MapPin, ScanFace, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { INVITE_EVENT, INVITE_TAGLINE, INVITE_TEASER, dateLong, timeSpan, type InvitationData, type RsvpStatus } from "@/lib/pra-wam/invitation";
+import { SEAT_CAPACITY, seatPlace, seatSpots, type SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { praWamApi } from "@/lib/routes";
 import { errorText, praWamRequest } from "../api";
+import { SeatMap } from "./SeatMap";
 import s from "./invitation.module.css";
 
 /*
@@ -12,7 +14,8 @@ import s from "./invitation.module.css";
  * has not answered yet: the cover first (the Werkudara mark in a gold seal, over the closed door of the ITAM key visual), a tap opens the invitation
  * with their name, department, day, session and place, and the person's tokoh as a dark silhouette.
  * "Konfirmasi Hadir" or "Berhalangan" saves at once; after "Hadir" the calendar file is offered and
- * check-in is said to be on the tablet (the face check-in that exists). Closing it leaves a card
+ * check-in is said to be on the tablet (the face check-in that exists). Also after "Hadir", "Lihat Tempat Duduk
+ * Saya" opens the seating plan of the meeting room with the person's own chair lit (SeatMap). Closing it leaves a card
  * "Undanganmu" on Beranda that opens it again; closing before answering keeps it away for this visit only.
  */
 
@@ -41,14 +44,48 @@ function Shadow() {
   </svg>;
 }
 
+/** The seating plan: the room with every chair, the person's own lit, and where it is in words. */
+function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationData; seating: SeatingData; span: string; back: () => void; backRef: RefObject<HTMLButtonElement | null> }) {
+  const spots = seatSpots(seating.total);
+  const mine = seating.mine !== null ? spots[seating.mine] : undefined;
+  const room = data.place || "pertemuan";
+  return <div className={`${s.layer} ${s.seatLayer}`}>
+    <header className={s.seatHead}>
+      <p className={s.kicker}>DENAH DUDUK · {INVITE_EVENT}</p>
+      <h2 className={s.seatTitle}>{data.department} × BOD</h2>
+      <p className={s.seatMeta}>{dateLong(data.startsAt)} · Sesi {data.sessionNo} · {span}</p>
+    </header>
+    <div className={s.mapCard}><SeatMap total={seating.total} hostCount={seating.hostCount} mine={seating.mine} room={room} /></div>
+    <section className={s.seatInfo} aria-live="polite">
+      {mine && seating.mine !== null ? <>
+        <p className={s.seatLabel}>Kursi Anda</p>
+        <p className={s.seatNo}>Kursi {seating.mine + 1}<span className={s.seatOf}> dari {seating.total}</span></p>
+        <p className={s.seatPlace}>{seatPlace(mine)}</p>
+      </> : <>
+        <p className={s.seatLabel}>Kursi Anda</p>
+        <p className={s.seatPlace}>{seating.mine === null && seating.total > SEAT_CAPACITY ? "Ruangan penuh. Panitia akan menunjukkan kursi Anda saat tiba." : "Kursi Anda belum ditentukan. Tanyakan ke panitia saat tiba."}</p>
+      </>}
+      <ul className={s.legend}>
+        <li><span className={`${s.dot} ${s.dotYou}`} aria-hidden />Kursi Anda</li>
+        <li><span className={`${s.dot} ${s.dotHost}`} aria-hidden />BOD dan Executive Office</li>
+        <li><span className={`${s.dot} ${s.dotPeer}`} aria-hidden />Rekan sesi</li>
+      </ul>
+    </section>
+    <button ref={backRef} type="button" className={`${s.pillSide} ${s.seatBack}`} onClick={back}><ArrowLeft aria-hidden />Kembali ke undangan</button>
+  </div>;
+}
+
 /** `save` and `calendarHref` stand in for the real API only in the dev preview (no sign-in there). */
-export function Invitation({ data, save, calendarHref }: { data: InvitationData; save?: (status: RsvpStatus) => Promise<void>; calendarHref?: string }) {
+export function Invitation({ data, save, calendarHref, loadSeat }: { data: InvitationData; save?: (status: RsvpStatus) => Promise<void>; calendarHref?: string; loadSeat?: () => Promise<SeatingData> }) {
   const [response, setResponse] = useState<RsvpStatus | null>(data.response);
   // Open at first sight when not answered; closed once, it stays closed for this visit (sessionStorage).
   const [wanted, setOpen] = useState(data.response === null);
   const closedBefore = useSyncExternalStore(subscribeClosed, () => !!sessionStorage.getItem(closedKey(data.sessionId)), () => false);
   const open = wanted && !closedBefore;
-  const [stage, setStage] = useState<"cover" | "invite">("cover");
+  const [stage, setStage] = useState<"cover" | "invite" | "seat">("cover");
+  const [seating, setSeating] = useState<SeatingData | null>(null);
+  const [seatBusy, setSeatBusy] = useState(false);
+  const [seatError, setSeatError] = useState("");
   // After an answer, "Ubah jawaban" brings the two buttons back without forgetting the saved answer.
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<RsvpStatus | null>(null);
@@ -56,6 +93,13 @@ export function Invitation({ data, save, calendarHref }: { data: InvitationData;
   const [fallback, setFallback] = useState(false);
   const entry = useRef<HTMLButtonElement>(null);
   const cardButton = useRef<HTMLButtonElement>(null);
+  const seatButton = useRef<HTMLButtonElement>(null);
+  const seatBack = useRef<HTMLButtonElement>(null);
+
+  const backToInvite = useCallback(() => {
+    setStage("invite");
+    requestAnimationFrame(() => seatButton.current?.focus());
+  }, []);
 
   const close = useCallback(() => {
     if (response === null) setClosed(data.sessionId, true);
@@ -68,12 +112,14 @@ export function Invitation({ data, save, calendarHref }: { data: InvitationData;
     if (!open) return;
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    // Escape leaves the seating plan first, the invitation second.
+    const onKey = (event: KeyboardEvent) => { if (event.key !== "Escape") return; if (stage === "seat") backToInvite(); else close(); };
     window.addEventListener("keydown", onKey);
     return () => { document.body.style.overflow = before; window.removeEventListener("keydown", onKey); };
-  }, [open, close]);
+  }, [open, close, stage, backToInvite]);
 
   useEffect(() => { if (open && stage === "cover") entry.current?.focus(); }, [open, stage]);
+  useEffect(() => { if (open && stage === "seat") seatBack.current?.focus(); }, [open, stage]);
 
   async function answer(status: RsvpStatus) {
     setBusy(status); setError("");
@@ -83,6 +129,17 @@ export function Invitation({ data, save, calendarHref }: { data: InvitationData;
       setResponse(status); setEditing(false);
     } catch (problem) { setError(errorText(problem)); }
     setBusy(null);
+  }
+
+  async function showSeat() {
+    // Fetched once: the chair does not change while the session's list does not.
+    if (seating) { setStage("seat"); return; }
+    setSeatBusy(true); setSeatError("");
+    try {
+      const next = loadSeat ? await loadSeat() : (await praWamRequest<SeatingData>(praWamApi.invitationSeat(data.sessionId))).data;
+      setSeating(next); setStage("seat");
+    } catch (problem) { setSeatError(errorText(problem)); }
+    setSeatBusy(false);
   }
 
   const heading = `${data.department} × BOD`;
@@ -104,7 +161,7 @@ export function Invitation({ data, save, calendarHref }: { data: InvitationData;
       <div className={s.screen} data-stage={stage}>
         <button type="button" className={s.close} onClick={close} aria-label="Tutup undangan"><X aria-hidden /></button>
 
-        {stage === "cover" ? <div className={`${s.layer} ${s.cover}`}>
+        {stage === "seat" && seating ? <SeatScreen data={data} seating={seating} span={span} back={backToInvite} backRef={seatBack} /> : stage === "cover" ? <div className={`${s.layer} ${s.cover}`}>
           <div className={s.haze} aria-hidden />
           <div className={s.coverBody}>
             <p className={s.kicker}>WERKUDARA GROUP</p>
@@ -152,6 +209,7 @@ export function Invitation({ data, save, calendarHref }: { data: InvitationData;
             </div>}
             {!editing && response === "hadir" && <div className={s.done}>
               <p className={s.doneChip}>✓ Kehadiran Terkonfirmasi</p>
+              <button ref={seatButton} type="button" className={s.pillMain} onClick={showSeat} disabled={seatBusy}><Armchair aria-hidden />{seatBusy ? "Mencari kursi…" : "Lihat Tempat Duduk Saya"}</button>
               <a className={s.link} href={calendarHref ?? praWamApi.invitationCalendar(data.sessionId)}><CalendarPlus aria-hidden />Simpan Kalender</a>
               <p className={s.face}><ScanFace aria-hidden />Saat tiba, absen pakai wajah di tablet.</p>
               <button type="button" className={s.linkQuiet} onClick={() => setEditing(true)}>Ubah jawaban</button>
@@ -160,7 +218,7 @@ export function Invitation({ data, save, calendarHref }: { data: InvitationData;
               <p className={s.declined}>Tercatat berhalangan hadir.</p>
               <button type="button" className={s.linkQuiet} onClick={() => setEditing(true)}>Ubah jawaban</button>
             </div>}
-            <p className={s.error} role="status" aria-live="polite">{error}</p>
+            <p className={s.error} role="status" aria-live="polite">{error || seatError}</p>
             <p className={s.address}>journey.werkudara.group/wam</p>
           </footer>
         </div>}
