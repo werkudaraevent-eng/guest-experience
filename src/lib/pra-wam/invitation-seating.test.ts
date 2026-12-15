@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEAT_CAPACITY, SEAT_ROOM, assignSeats, seatPlace, seatSpots } from "./invitation-seating";
+import { SEAT_CAPACITY, SEAT_ROOM, assignSeats, seatNeighbors, seatOrder, seatPlace, seatSpots } from "./invitation-seating";
 
 const person = (id: string, name: string) => ({ id, name });
 const crowd = (count: number) => Array.from({ length: count }, (_, index) => person(`p${String(index).padStart(2, "0")}`, `Orang ${String(index).padStart(2, "0")}`));
@@ -96,5 +96,40 @@ describe("denah duduk (pembagian)", () => {
     expect(assignSeats([], many, many[SEAT_CAPACITY - 1].id).mine).toBe(SEAT_CAPACITY - 1);
     expect(assignSeats([], many, many[SEAT_CAPACITY].id).mine).toBeNull();
     expect(assignSeats([], many, many[0].id).total).toBe(SEAT_CAPACITY + 4);
+  });
+});
+
+describe("denah duduk (sebelah)", () => {
+  const spots = seatSpots(22);
+  const at = (zone: string, row: number) => spots.findIndex(spot => spot.zone === zone && spot.row === row);
+
+  it("puts the rows before and after beside a side chair, and the chair on the other side across", () => {
+    const me = at("window", 4);
+    const { beside, across } = seatNeighbors(spots, me);
+    expect(beside.sort()).toEqual([at("window", 3), at("window", 5)].sort());
+    expect(across).toBe(at("door", 4));
+  });
+
+  it("puts the head chair beside the first rows' end, and the two head chairs beside each other", () => {
+    const heads = spots.flatMap((spot, index) => (spot.zone === "head" ? [index] : []));
+    expect(seatNeighbors(spots, heads[0]).beside).toEqual([heads[1]]);
+    expect(seatNeighbors(spots, at("window", 1)).beside).toContain(heads[0]);
+    expect(seatNeighbors(spots, at("door", 1)).beside).toContain(heads[1]);
+  });
+
+  it("goes round the round table, and never lists the chair itself or a chair that is not drawn", () => {
+    const ring = spots.flatMap((spot, index) => (spot.zone === "round" ? [index] : []));
+    expect(ring).toHaveLength(4);
+    expect(seatNeighbors(spots, ring[0]).beside.sort()).toEqual([ring[1], ring[3]].sort());
+    for (let index = 0; index < spots.length; index += 1) {
+      const { beside, across } = seatNeighbors(spots, index);
+      expect(beside).not.toContain(index);
+      for (const other of [...beside, ...(across === null ? [] : [across])]) expect(other).toBeLessThan(spots.length);
+    }
+    expect(seatNeighbors(spots, 999)).toEqual({ beside: [], across: null });
+  });
+
+  it("deals the same order the plan reads", () => {
+    expect(seatOrder([person("h", "Host")], [person("b", "Budi"), person("a", "Ayu")]).map(item => item.id)).toEqual(["h", "a", "b"]);
   });
 });

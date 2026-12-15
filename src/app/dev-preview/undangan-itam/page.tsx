@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { WamFrame } from "@/components/pra-wam/WamFrame";
 import type { InvitationData } from "@/lib/pra-wam/invitation";
-import type { SeatingData } from "@/lib/pra-wam/invitation-seating";
+import type { SeatOccupant, SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { Preview } from "./Preview";
 
 export const dynamic = "force-dynamic";
+
+const SAMPLE_NAMES = ["Pak Bagus", "Pak Fadli", "Chief of Staff", "Ayu Lestari", "Budi Santoso", "Citra Dewi", "Dimas Pratama", "Eka Wulandari", "Fajar Nugroho", "Gita Maharani", "Hendra Wijaya", "Indah Permata", "Joko Susilo", "Kartika Sari", "Lukman Hakim", "Maya Anggraini", "Nanda Kirana", "Oka Mahendra", "Putri Ayuningtyas", "Rizky Ramadhan", "Sinta Dewanti", "Teguh Santoso", "Umi Kalsum", "Vina Oktaviani", "Wahyu Hidayat", "Yoga Pranata", "Zahra Amalia", "Aldo Firmansyah", "Bella Safitri", "Candra Kusuma", "Dewi Lestari", "Erlangga Putra"];
 
 /**
  * Undangan ITAMxBOD 2026 (14 Des 2026) with made-up data, inside the app's frame. ?jawab=hadir|izin opens it
@@ -28,7 +30,16 @@ export default async function DevItamInvitationPage({ searchParams }: { searchPa
   };
   const total = Math.max(1, Math.min(40, Number(jumlah) || 22));
   const chair = kursi === undefined ? 9 : Number(kursi);
-  const seating: SeatingData = { sessionId: data.sessionId, total, hostCount: Math.min(3, total), mine: chair >= 1 && chair <= total && chair <= 32 ? chair - 1 : null };
+  const hostCount = Math.min(3, total);
+  const seats: SeatOccupant[] = Array.from({ length: Math.min(total, 32) }, (_, at) => ({
+    name: SAMPLE_NAMES[at % SAMPLE_NAMES.length], department: at < hostCount ? "Executive Office" : "Sales & Marketing", host: at < hostCount,
+    // every third person has not filled the questionnaire: no starters
+    starters: at % 3 === 0 ? [] : [
+      { label: "Suka dilakukan di luar kerja", lines: at % 2 ? ["Mendaki gunung", "Fotografi"] : ["Memasak", "Bersepeda"] },
+      { label: "Hal yang jarang diketahui orang kantor", lines: [at % 2 ? "Pernah jadi penyiar radio kampus." : "Bisa bermain biola sejak SD."] },
+    ],
+  }));
+  const seating: SeatingData = { sessionId: data.sessionId, total, hostCount, mine: chair >= 1 && chair <= total && chair <= 32 ? chair - 1 : null, seats };
   return <div data-wam-look="dream" data-wam-theme={tema === "terang" ? "light" : "dark"}>
     <WamFrame member={{ id: "dev-peserta", name: data.person, nickname: "Dewa", department: data.department, roles: [], photo: null }} unread={0} waiting={0} phaseLabel="Pra WAM">
       <Preview data={data} seating={seating} />

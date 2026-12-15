@@ -1,9 +1,11 @@
 import "server-only";
-import { assignSeats, type SeatPerson, type SeatingData } from "@/lib/pra-wam/invitation-seating";
+import { SEAT_CAPACITY, assignSeats, seatOrder, type SeatPerson, type SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { INVITE_EVENT, departmentOf, invitationCalendar, pickInvitation, rankSessions, type InvitationData, type InviteSession, type RsvpStatus } from "@/lib/pra-wam/invitation";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
+import { startersOf } from "./colleagues";
+import { currentForm } from "./questionnaire";
 import { notMigrated, type Member } from "./session";
 
 /*
@@ -82,9 +84,9 @@ const HOST_DEPARTMENT = "Corporate";
 
 async function activeNames(ids: string[]): Promise<SeatPerson[]> {
   if (!ids.length) return [];
-  const { data, error } = await createPrivilegedClient().from("employees").select("id,full_name").in("id", ids).eq("active", true);
+  const { data, error } = await createPrivilegedClient().from("employees").select("id,full_name,department").in("id", ids).eq("active", true);
   if (error) databaseError(error);
-  return (data ?? []).map(row => ({ id: row.id as string, name: String(row.full_name ?? "") }));
+  return (data ?? []).map(row => ({ id: row.id as string, name: String(row.full_name ?? ""), department: String(row.department ?? "") }));
 }
 
 async function hostIds(): Promise<string[]> {
@@ -100,8 +102,9 @@ async function hostIds(): Promise<string[]> {
 
 /**
  * The person's chair in the meeting room, once they answered "hadir". Nothing is stored: the hosts and the
- * session's people are dealt chairs by name, so the same list always gives the same chair. Only counts and the
- * person's own place leave the server, never another person's name.
+ * session's people are dealt chairs by name, so the same list always gives the same chair. Who sits in each chair
+ * goes along (name, department, and up to two answers marked "Rekan bisa lihat ini" as conversation starters), so the
+ * plan can say who is beside the person; the people are the session's own and the hosts, nobody else.
  */
 export async function seatingFor(member: Pick<Member, "id">, sessionId: string): Promise<SeatingData> {
   await ownSession(member, sessionId);
@@ -111,6 +114,14 @@ export async function seatingFor(member: Pick<Member, "id">, sessionId: string):
   const participants = new Set((data ?? []).map(row => row.employee_id as string));
   const hosts = new Set(await hostIds());
   const people = await activeNames([...new Set([...participants, ...hosts])]);
-  const seats = assignSeats(people.filter(item => hosts.has(item.id)), people.filter(item => participants.has(item.id)), member.id);
-  return { sessionId, ...seats };
+  const hostList = people.filter(item => hosts.has(item.id));
+  const guests = people.filter(item => participants.has(item.id));
+  const seats = assignSeats(hostList, guests, member.id);
+  const seated = seatOrder(hostList, guests).slice(0, SEAT_CAPACITY);
+  // Conversation starters are a bonus: without the questionnaire (or if it fails) the plan still shows names.
+  const starters = await currentForm().then(form => (form ? startersOf(form, seated.map(item => item.id), new Map(people.map(item => [item.id, item.name]))) : new Map())).catch(() => new Map());
+  return {
+    sessionId, ...seats,
+    seats: seated.map(item => ({ name: item.name, department: item.department ?? "", host: hosts.has(item.id), starters: starters.get(item.id) ?? [] })),
+  };
 }

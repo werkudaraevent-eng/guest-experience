@@ -54,7 +54,7 @@ vi.mock("./questionnaire", () => ({
   }),
 }));
 
-const { colleagueOf, galleryOf, hasNumberedCard } = await import("./colleagues");
+const { colleagueOf, galleryOf, hasNumberedCard, startersOf } = await import("./colleagues");
 
 const form = { id: "f1" };
 const personCard = (employee_id: string, serial: number | null, card_id = "garda") => ({
@@ -116,3 +116,39 @@ describe("a colleague's profile", () => {
     expect(await colleagueOf(form, "nobody")).toBeNull();
   });
 });
+
+describe("conversation starters for a room", () => {
+  const names = new Map([["p1", "Ayu Lestari"], ["p2", "Budi Santoso"]]);
+  const keys = ["q-first", "q-rekan", "q-buddy"];
+
+  it("gives each person up to two of their Rekan answers, best first, in one read for everyone", async () => {
+    const found = await startersOf(form, ["p1", "p2"], names, 2, keys);
+    expect(found.get("p1")).toEqual([{ label: "Tanya q-first", lines: ["Musik", "Film"] }, { label: "Tanya q-rekan", lines: ["jawaban q-rekan"] }]);
+    expect(found.get("p2")).toEqual([{ label: "Tanya q-rekan", lines: ["punya Budi"] }]);
+    expect((await startersOf(form, ["p1"], names, 3, keys)).get("p1")?.map(item => item.lines[0])).toEqual(["Musik", "jawaban q-rekan", "Budi Santoso"]);
+  });
+
+  it("gives nothing to someone without a numbered card, or who is not asked about", async () => {
+    const found = await startersOf(form, ["p4", "nobody"], names, 2, keys);
+    expect(found.size).toBe(0);
+    expect((await startersOf(form, [], names)).size).toBe(0);
+  });
+
+  it("never reads an answer that is not marked for colleagues, hidden, anonymous or from a hidden section", async () => {
+    const found = await startersOf(form, ["p1"], names, 9, ["q-fasil", "q-hr", "q-hronly", "q-hidden", "q-anon", "q-gone", "q-empty"]);
+    expect(found.size).toBe(0);
+  });
+
+  it("leaves out an answer given while its question was stricter than Rekan", async () => {
+    db.cq_answers.find(row => row.employee_id === "p1" && row.question_id === "q-rekan")!.read_level = "hr";
+    const found = await startersOf(form, ["p1"], names, 9, keys);
+    expect(found.get("p1")?.map(item => item.label)).toEqual(["Tanya q-first", "Tanya q-buddy"]);
+  });
+
+  it("uses a short label for the questionnaire's own starter questions", async () => {
+    // The mock's question keys stand in for the real ones: key "q-rekan" has no label, so it falls back to its question.
+    const found = await startersOf(form, ["p2"], names, 2, ["q-rekan"]);
+    expect(found.get("p2")?.[0].label).toBe("Tanya q-rekan");
+  });
+});
+

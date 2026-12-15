@@ -69,7 +69,11 @@ describe("Undangan ITAMxBOD", () => {
   });
 
   describe("denah duduk", () => {
-    const seats: SeatingData = { sessionId: data.sessionId, total: 22, hostCount: 3, mine: 8 };
+    const people = Array.from({ length: 22 }, (_, at) => ({
+      name: at === 8 ? "Dewi Contoh" : `Orang ${at + 1}`, department: at < 3 ? "Executive Office" : "Sales & Marketing", host: at < 3,
+      starters: at === 7 ? [{ label: "Suka dilakukan di luar kerja", lines: ["Mendaki gunung", "Fotografi"] }] : [],
+    }));
+    const seats: SeatingData = { sessionId: data.sessionId, total: 22, hostCount: 3, mine: 8, seats: people };
     const answered = (loadSeat: () => Promise<SeatingData>, response: InvitationData["response"] = "hadir") => {
       render(<Invitation data={{ ...data, response }} loadSeat={loadSeat} />);
       // answered people see the card; it opens straight on the invitation
@@ -97,7 +101,7 @@ describe("Undangan ITAMxBOD", () => {
       await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
       expect(loadSeat).toHaveBeenCalledTimes(1);
       expect(screen.getByText("Sisi jendela, baris ke-4 dari ujung meja")).toBeTruthy();
-      expect(screen.getByRole("img", { name: /Denah ruang Vasuki\. Kursi Anda: Sisi jendela, baris ke-4/ })).toBeTruthy();
+      expect(screen.getByRole("group", { name: /Denah ruang Vasuki\. Kursi Anda: Sisi jendela, baris ke-4/ })).toBeTruthy();
       expect(screen.getByText("BOD dan Executive Office")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Kembali ke undangan" }));
       expect(screen.getByRole("heading", { name: "Sales & Marketing × BOD" })).toBeTruthy();
@@ -139,6 +143,45 @@ describe("Undangan ITAMxBOD", () => {
       await waitFor(() => expect(screen.getByText(/Tanyakan ke panitia saat tiba/)).toBeTruthy());
       expect(screen.queryByText(/^Kursi \d+/)).toBeNull();
     });
+
+    it("opens whoever sits in a chair that is tapped: name, department and conversation starters", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      // chair 8 is the person's neighbour along the table: its starters show
+      fireEvent.click(screen.getByRole("button", { name: /^Kursi 8, Orang 8\./ }));
+      expect(screen.getAllByText("Orang 8").length).toBeGreaterThan(0);
+      expect(screen.getByText("Bahan obrolan")).toBeTruthy();
+      expect(screen.getByText("Mendaki gunung, Fotografi")).toBeTruthy();
+      // a host shows the host tag; one with no answers says so
+      fireEvent.click(screen.getByRole("button", { name: /^Kursi 1, Orang 1\./ }));
+      expect(screen.getByText("BOD dan Executive Office", { selector: "span" })).toBeTruthy();
+      expect(screen.getByText("Belum ada bahan obrolan dari kuesioner.")).toBeTruthy();
+      // back to their own chair
+      fireEvent.click(screen.getByRole("button", { name: /kursi Anda/ }));
+      expect(screen.getByText("Kursi 9")).toBeTruthy();
+      expect(screen.queryByText("Bahan obrolan")).toBeNull();
+    });
+
+    it("lists who is beside and across, and a tap on a name picks that chair", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Di dekat Anda")).toBeTruthy());
+      const chips = screen.getAllByRole("button").filter(button => button.getAttribute("aria-pressed") !== null && /Sebelah|Seberang/.test(button.textContent ?? ""));
+      expect(chips.length).toBeGreaterThanOrEqual(2);
+      const across = chips.find(chip => /Seberang/.test(chip.textContent ?? ""));
+      expect(across).toBeTruthy();
+      fireEvent.click(across!);
+      expect(across!.getAttribute("aria-pressed")).toBe("true");
+      expect(screen.queryByText("Kursi Anda", { selector: "p" })).toBeNull();
+    });
+
+    it("lets a keyboard user pick a chair with Enter", async () => {
+      answered(async () => seats);
+      fireEvent.click(screen.getByRole("button", { name: /Lihat Tempat Duduk Saya/ }));
+      await waitFor(() => expect(screen.getByText("Kursi 9")).toBeTruthy());
+      fireEvent.keyDown(screen.getByRole("button", { name: /^Kursi 8, Orang 8\./ }), { key: "Enter" });
+      expect(screen.getByText("Mendaki gunung, Fotografi")).toBeTruthy();
+    });
   });
 });
-

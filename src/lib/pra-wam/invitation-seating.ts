@@ -83,20 +83,54 @@ export function seatPlace(spot: SeatSpot): string {
   }
 }
 
-export type SeatPerson = { id: string; name: string };
-/** What the screen needs: how many sit, how many of them are hosts (BOD and Executive Office), and this person's chair. */
-export type SeatingData = { sessionId: string; total: number; hostCount: number; mine: number | null };
+export type SeatPerson = { id: string; name: string; department?: string };
+/** A conversation starter: one of the person's answers marked "Rekan bisa lihat ini", with a short label and its lines. */
+export type SeatStarter = { label: string; lines: string[] };
+/** Who sits in one chair, for the plan's tap-to-see. Everyone in the session sees these; nothing marked for panitia, HR or anonymous is in them. */
+export type SeatOccupant = { name: string; department: string; host: boolean; starters: SeatStarter[] };
+/** What the screen needs: how many sit, how many are hosts (BOD and Executive Office), the person's chair, and who is in every chair (same order as the chairs). */
+export type SeatingData = { sessionId: string; total: number; hostCount: number; mine: number | null; seats: SeatOccupant[] };
 
 const byName = (a: SeatPerson, b: SeatPerson) => a.name.localeCompare(b.name, "id") || a.id.localeCompare(b.id);
 
+/** The order the chairs are dealt in: the hosts first, then the session's people by name; someone who is both counts once, as a host. */
+export function seatOrder(hosts: SeatPerson[], people: SeatPerson[]): SeatPerson[] {
+  const hostIds = new Set(hosts.map(item => item.id));
+  return [...[...hosts].sort(byName), ...people.filter(item => !hostIds.has(item.id)).sort(byName)];
+}
+
 /**
  * Deals the chairs: the hosts take the head and the first rows, the session's people follow in name order.
- * A person who is both a host and in the session counts once, as a host. `mine` is null when the person is
- * not in the list or the room has no chair left for them (the committee then places them).
+ * `mine` is null when the person is not in the list or the room has no chair left for them (the committee
+ * then places them).
  */
-export function assignSeats(hosts: SeatPerson[], people: SeatPerson[], meId: string): Omit<SeatingData, "sessionId"> {
-  const hostIds = new Set(hosts.map(item => item.id));
-  const order = [...[...hosts].sort(byName), ...people.filter(item => !hostIds.has(item.id)).sort(byName)];
+export function assignSeats(hosts: SeatPerson[], people: SeatPerson[], meId: string): Pick<SeatingData, "total" | "hostCount" | "mine"> {
+  const order = seatOrder(hosts, people);
   const at = order.findIndex(item => item.id === meId);
-  return { total: order.length, hostCount: hostIds.size, mine: at >= 0 && at < SEAT_CAPACITY ? at : null };
+  return { total: order.length, hostCount: new Set(hosts.map(item => item.id)).size, mine: at >= 0 && at < SEAT_CAPACITY ? at : null };
+}
+
+/**
+ * The chairs next to one chair, by index: `beside` are the neighbours along the table (the row before and
+ * after, the other head chair, the next chair round the table), `across` is the chair opposite, if filled.
+ */
+export function seatNeighbors(spots: SeatSpot[], index: number): { beside: number[]; across: number | null } {
+  const me = spots[index];
+  if (!me) return { beside: [], across: null };
+  const find = (zone: SeatZone, row: number) => spots.findIndex(item => item.zone === zone && item.row === row);
+  const keep = (list: number[]) => list.filter(at => at >= 0 && at !== index);
+  switch (me.zone) {
+    case "head": return { beside: keep(spots.flatMap((item, at) => (item.zone === "head" ? [at] : []))), across: null };
+    case "window": case "door": {
+      const head = spots.findIndex(item => item.zone === "head" && (me.zone === "window" ? item.x < SEAT_ROOM.table.x + SEAT_ROOM.table.w / 2 : item.x > SEAT_ROOM.table.x + SEAT_ROOM.table.w / 2));
+      const other = find(me.zone === "window" ? "door" : "window", me.row);
+      return { beside: keep([find(me.zone, me.row - 1), find(me.zone, me.row + 1), ...(me.row === 1 ? [head] : [])]), across: other >= 0 ? other : null };
+    }
+    case "round": {
+      const ring = spots.flatMap((item, at) => (item.zone === "round" ? [at] : []));
+      const at = ring.indexOf(index);
+      return { beside: keep(ring.length > 2 ? [ring[(at + ring.length - 1) % ring.length], ring[(at + 1) % ring.length]] : ring), across: null };
+    }
+    case "extra": return { beside: keep([find("extra", me.row - 1), find("extra", me.row + 1)]), across: null };
+  }
 }

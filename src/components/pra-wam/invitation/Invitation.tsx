@@ -3,7 +3,7 @@
 import { Armchair, ArrowLeft, CalendarDays, CalendarPlus, ChevronRight, Clock, MapPin, ScanFace, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { INVITE_EVENT, INVITE_TAGLINE, INVITE_TEASER, dateLong, timeSpan, type InvitationData, type RsvpStatus } from "@/lib/pra-wam/invitation";
-import { SEAT_CAPACITY, seatPlace, seatSpots, type SeatingData } from "@/lib/pra-wam/invitation-seating";
+import { SEAT_CAPACITY, seatNeighbors, seatPlace, seatSpots, type SeatingData } from "@/lib/pra-wam/invitation-seating";
 import { praWamApi } from "@/lib/routes";
 import { errorText, praWamRequest } from "../api";
 import { SeatMap } from "./SeatMap";
@@ -44,26 +44,51 @@ function Shadow() {
   </svg>;
 }
 
-/** The seating plan: the room with every chair, the person's own lit, and where it is in words. */
+/** The seating plan: the room with every chair (tap one to see who sits there), the person's own lit, and who is beside them. */
 function SeatScreen({ data, seating, span, back, backRef }: { data: InvitationData; seating: SeatingData; span: string; back: () => void; backRef: RefObject<HTMLButtonElement | null> }) {
   const spots = seatSpots(seating.total);
-  const mine = seating.mine !== null ? spots[seating.mine] : undefined;
+  const [picked, setPicked] = useState<number | null>(seating.mine);
   const room = data.place || "pertemuan";
+  const mine = seating.mine;
+  const near = mine !== null ? seatNeighbors(spots, mine) : null;
+  const neighbours = near ? [...near.beside.map(at => ({ at, tag: "Sebelah" })), ...(near.across !== null ? [{ at: near.across, tag: "Seberang" }] : [])].filter(item => seating.seats[item.at]) : [];
+  const who = picked !== null ? seating.seats[picked] : undefined;
+  const spot = picked !== null ? spots[picked] : undefined;
+  const yours = picked !== null && picked === mine;
+
   return <div className={`${s.layer} ${s.seatLayer}`}>
     <header className={s.seatHead}>
       <p className={s.kicker}>DENAH DUDUK · {INVITE_EVENT}</p>
       <h2 className={s.seatTitle}>{data.department} × BOD</h2>
       <p className={s.seatMeta}>{dateLong(data.startsAt)} · Sesi {data.sessionNo} · {span}</p>
     </header>
-    <div className={s.mapCard}><SeatMap total={seating.total} hostCount={seating.hostCount} mine={seating.mine} room={room} /></div>
-    <section className={s.seatInfo} aria-live="polite">
-      {mine && seating.mine !== null ? <>
-        <p className={s.seatLabel}>Kursi Anda</p>
-        <p className={s.seatNo}>Kursi {seating.mine + 1}<span className={s.seatOf}> dari {seating.total}</span></p>
-        <p className={s.seatPlace}>{seatPlace(mine)}</p>
+    <div className={s.mapCard}><SeatMap total={seating.total} hostCount={seating.hostCount} mine={mine} room={room} seats={seating.seats} picked={picked} onPick={setPicked} /></div>
+
+    {neighbours.length > 0 && <div className={s.near}>
+      <p className={s.nearTitle}>Di dekat Anda</p>
+      <div className={s.nearRow}>
+        {neighbours.map(item => <button key={item.at} type="button" className={`${s.nearChip} ${picked === item.at ? s.nearOn : ""}`} aria-pressed={picked === item.at} onClick={() => setPicked(item.at)}>
+          <span className={s.nearTag}>{item.tag}</span>{seating.seats[item.at].name}
+        </button>)}
+      </div>
+    </div>}
+
+    <section className={s.seatCard} aria-live="polite">
+      {picked !== null && spot ? <>
+        <p className={s.seatLabel}>{yours ? "Kursi Anda" : `Kursi ${picked + 1} dari ${seating.total}`}</p>
+        {yours ? <p className={s.seatNo}>Kursi {picked + 1}<span className={s.seatOf}> dari {seating.total}</span></p> : <>
+          <p className={s.seatName}>{who?.name ?? "Belum ada yang ditempatkan"}</p>
+          {who && <p className={s.seatDept}>{who.department}{who.host && <span className={s.hostTag}>BOD dan Executive Office</span>}</p>}
+        </>}
+        <p className={s.seatPlace}>{seatPlace(spot)}</p>
+        {!yours && who && (who.starters.length > 0 ? <div className={s.starters}>
+          <p className={s.seatLabel}>Bahan obrolan</p>
+          <dl>{who.starters.map(item => <div key={item.label} className={s.starter}><dt>{item.label}</dt><dd>{item.lines.join(", ")}</dd></div>)}</dl>
+        </div> : <p className={s.seatNote}>Belum ada bahan obrolan dari kuesioner.</p>)}
       </> : <>
         <p className={s.seatLabel}>Kursi Anda</p>
-        <p className={s.seatPlace}>{seating.mine === null && seating.total > SEAT_CAPACITY ? "Ruangan penuh. Panitia akan menunjukkan kursi Anda saat tiba." : "Kursi Anda belum ditentukan. Tanyakan ke panitia saat tiba."}</p>
+        <p className={s.seatPlace}>{seating.total > SEAT_CAPACITY ? "Ruangan penuh. Panitia akan menunjukkan kursi Anda saat tiba." : "Kursi Anda belum ditentukan. Tanyakan ke panitia saat tiba."}</p>
+        <p className={s.seatNote}>Ketuk kursi di denah untuk melihat siapa yang duduk di sana.</p>
       </>}
       <ul className={s.legend}>
         <li><span className={`${s.dot} ${s.dotYou}`} aria-hidden />Kursi Anda</li>

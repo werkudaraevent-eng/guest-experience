@@ -33,6 +33,16 @@ function query(table: string) {
   return builder;
 }
 vi.mock("../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: query }) }));
+// The questionnaire is its own module with its own tests (colleagues.test.ts): here it only says who has starters.
+let formOpen = true;
+const starterCalls: string[][] = [];
+vi.mock("./questionnaire", () => ({ currentForm: async () => (formOpen ? { id: "form-1" } : null) }));
+vi.mock("./colleagues", () => ({
+  startersOf: async (_form: unknown, ids: string[]) => {
+    starterCalls.push(ids);
+    return new Map(ids.filter(id => id === "emp-ayu").map(id => [id, [{ label: "Suka dilakukan di luar kerja", lines: ["Mendaki gunung"] }]]));
+  },
+}));
 
 const at = (day: number, hour: number, minute = 0) => new Date(Date.UTC(2026, 11, day, hour - 7, minute)).toISOString();
 const session = (id: string, title: string, day: number, hour: number, extra: Row = {}) =>
@@ -41,6 +51,8 @@ const dewi = { id: "emp-dewi", name: "Dewi Contoh", roles: [] as never[] };
 const now = new Date(at(14, 8));
 
 beforeEach(() => {
+  formOpen = true;
+  starterCalls.length = 0;
   db = {
     pw_sessions: [
       session("s-sales", "Sales & Marketing × BOD", 16, 9),
@@ -127,7 +139,11 @@ describe("denah duduk ITAMxBOD (server)", () => {
   it("seats the BOD and Executive Office first, then the session's active people by name", async () => {
     await respondInvitation(dewi, "s-sales", "hadir");
     // hosts: Chief of Staff, Pak Bagus (by name); then Ayu, Budi, Dewi; the one who left is not counted.
-    expect(await seatingFor(dewi, "s-sales")).toEqual({ sessionId: "s-sales", total: 5, hostCount: 2, mine: 4 });
+    const seating = await seatingFor(dewi, "s-sales");
+    expect(seating).toMatchObject({ sessionId: "s-sales", total: 5, hostCount: 2, mine: 4 });
+    expect(seating.seats.map(seat => seat.name)).toEqual(["Chief of Staff", "Pak Bagus", "Ayu Lestari", "Budi Santoso", "Dewi Contoh"]);
+    expect(seating.seats.map(seat => seat.host)).toEqual([true, true, false, false, false]);
+    expect(seating.seats[2].department).toBe("Sales & Marketing");
     await respondInvitation({ id: "emp-ayu" }, "s-sales", "hadir");
     expect((await seatingFor({ id: "emp-ayu" }, "s-sales")).mine).toBe(2);
     await respondInvitation({ id: "emp-budi" }, "s-sales", "hadir");
@@ -137,13 +153,33 @@ describe("denah duduk ITAMxBOD (server)", () => {
   it("gives an Executive Office member one host chair even though they are also in the session", async () => {
     db.pw_session_participants.push({ session_id: "s-sales", employee_id: "emp-eo" });
     await respondInvitation({ id: "emp-eo" }, "s-sales", "hadir");
-    expect(await seatingFor({ id: "emp-eo" }, "s-sales")).toEqual({ sessionId: "s-sales", total: 5, hostCount: 2, mine: 0 });
+    const seating = await seatingFor({ id: "emp-eo" }, "s-sales");
+    expect(seating).toMatchObject({ sessionId: "s-sales", total: 5, hostCount: 2, mine: 0 });
+    expect(seating.seats.filter(seat => seat.name === "Chief of Staff")).toHaveLength(1);
   });
 
-  it("sends only counts and the person's own chair, never another person's name", async () => {
+  it("names who sits in every chair, with their conversation starters, and asks for them once for the whole room", async () => {
+    await respondInvitation(dewi, "s-sales", "hadir");
+    const seating = await seatingFor(dewi, "s-sales");
+    expect(seating.seats[2]).toEqual({ name: "Ayu Lestari", department: "Sales & Marketing", host: false, starters: [{ label: "Suka dilakukan di luar kerja", lines: ["Mendaki gunung"] }] });
+    expect(seating.seats[3].starters).toEqual([]);
+    expect(starterCalls).toHaveLength(1);
+    expect(starterCalls[0].sort()).toEqual(["emp-ayu", "emp-bod", "emp-budi", "emp-dewi", "emp-eo"]);
+  });
+
+  it("never names someone who is not in the session or a host, or who has left", async () => {
     await respondInvitation(dewi, "s-sales", "hadir");
     const seen = JSON.stringify(await seatingFor(dewi, "s-sales"));
-    for (const name of ["Ayu", "Budi", "Bagus", "Chief", "Agus"]) expect(seen).not.toContain(name);
+    expect(seen).not.toContain("Agus");
+    expect(seen).not.toContain("emp-");
+  });
+
+  it("still seats everyone, with names and no starters, when the questionnaire is not open", async () => {
+    formOpen = false;
+    await respondInvitation(dewi, "s-sales", "hadir");
+    const seating = await seatingFor(dewi, "s-sales");
+    expect(seating.seats).toHaveLength(5);
+    expect(seating.seats.every(seat => seat.starters.length === 0)).toBe(true);
+    expect(starterCalls).toHaveLength(0);
   });
 });
-
