@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Copy, ExternalLink, LoaderCircle, Plus, SkipForward, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { errorMessage } from "@/components/admin/shared/api";
-import { sceneKindLabels, type Scene, type SceneKind } from "@/lib/tv/event-screen";
+import { SCENE_PICTURES_MOST, sceneKindLabels, type Scene, type SceneKind } from "@/lib/tv/event-screen";
 import type { ScreenSource, ScreenView } from "./source";
 import css from "./screen.module.css";
 
@@ -79,7 +79,7 @@ export function ScreenControl({ source, displayUrl, embedded = false, switcher }
             {scene.id === state.live ? "TAMPIL" : `${index + 1}`}
           </button>
           <span className={css.info}>
-            <span className={css.chip}>{sceneKindLabels[scene.kind]}{scene.kind === "video" ? (scene.loop ? " · berulang" : " · sekali") : ""}</span>
+            <span className={css.chip}>{sceneKindLabels[scene.kind]}{scene.kind === "video" ? (scene.loop ? " · berulang" : " · sekali") : scene.kind === "image" && scene.files.length > 1 ? ` · ${scene.files.length} slide` : ""}</span>
             <strong>{scene.title}</strong>
             <span>{scene.kind === "album" || scene.kind === "qr" ? scene.source : scene.caption || (state.auto && !(scene.kind === "video" && !scene.loop) ? `${scene.seconds} detik` : "")}</span>
           </span>
@@ -101,7 +101,7 @@ function AddScene({ source, onDone }: { source: ScreenSource; onDone: () => void
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [address, setAddress] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [loop, setLoop] = useState(true);
   const [seconds, setSeconds] = useState(15);
   const [sending, setSending] = useState<number | null>(null);
@@ -109,14 +109,15 @@ function AddScene({ source, onDone }: { source: ScreenSource; onDone: () => void
   const needsFile = kind === "video" || kind === "image";
   const add = async () => {
     if (!title.trim()) { setProblem("Isi nama adegan."); return; }
-    if (needsFile && !file) { setProblem(kind === "video" ? "Pilih berkas video." : "Pilih gambar."); return; }
+    if (needsFile && !files.length) { setProblem(kind === "video" ? "Pilih berkas video." : "Pilih gambar."); return; }
+    if (kind === "image" && files.length > SCENE_PICTURES_MOST) { setProblem(`Paling banyak ${SCENE_PICTURES_MOST} gambar.`); return; }
     if ((kind === "album" || kind === "qr") && !address.trim()) { setProblem("Isi alamatnya."); return; }
     setSending(0); setProblem("");
     try {
       await source.add({
         kind, title: title.trim(), caption: caption.trim(), source: needsFile ? "" : address.trim(), seconds, loop: kind === "video" ? loop : true,
-        ...(needsFile && file ? { file: { mime: file.type as "video/mp4", size: file.size } } : {}),
-      }, needsFile ? file : null, share => setSending(share));
+        files: needsFile ? files.map(file => ({ mime: file.type as "video/mp4", size: file.size })) : [],
+      }, needsFile ? files : [], share => setSending(share));
       onDone();
     } catch (cause) { setProblem(errorMessage(cause)); }
     finally { setSending(null); }
@@ -124,12 +125,13 @@ function AddScene({ source, onDone }: { source: ScreenSource; onDone: () => void
   return <section className={css.form} aria-label="Tambah adegan">
     <h2>Tambah adegan</h2>
     <div className={css.kinds} role="group" aria-label="Jenis">
-      {KINDS.map(item => <button key={item} type="button" aria-pressed={kind === item} onClick={() => { setKind(item); setProblem(""); setAddress(""); setFile(null); }}>{sceneKindLabels[item]}</button>)}
+      {KINDS.map(item => <button key={item} type="button" aria-pressed={kind === item} onClick={() => { setKind(item); setProblem(""); setAddress(""); setFiles([]); }}>{sceneKindLabels[item]}</button>)}
     </div>
     <label className={css.field}>Nama adegan (untuk operator)
       <input value={title} maxLength={80} onChange={event => setTitle(event.target.value)} placeholder={kind === "video" ? "mis. Bumper pembuka" : kind === "qr" ? "mis. Kirim harapanmu" : "mis. Wishing Wall"} /></label>
-    {needsFile && <label className={css.field}>{kind === "video" ? "Berkas video (MP4/WebM, maks 200 MB)" : "Berkas gambar (JPG/PNG/WebP)"}
-      <input type="file" accept={kind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp"} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>}
+    {needsFile && <label className={css.field}>{kind === "video" ? "Berkas video (MP4/WebM, maks 200 MB)" : `Gambar (JPG/PNG/WebP), boleh pilih banyak sekaligus, maks ${SCENE_PICTURES_MOST}`}
+      <input type="file" multiple={kind === "image"} accept={kind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp"} onChange={event => setFiles(Array.from(event.target.files ?? []))} /></label>}
+    {kind === "image" && files.length > 1 && <p className={css.progress}>{files.length} gambar dipilih: berganti otomatis seperti slideshow.</p>}
     {kind === "video" && <label className={css.switch}><input type="checkbox" checked={loop} onChange={event => setLoop(event.target.checked)} />Putar berulang (mati: sekali lalu lanjut di mode otomatis)</label>}
     {kind === "album" && <>
       <div className={css.kinds}>{ALBUMS.map(album => <button key={album.address} type="button" aria-pressed={address === album.address} onClick={() => setAddress(album.address)}>{album.label}</button>)}</div>
@@ -137,9 +139,9 @@ function AddScene({ source, onDone }: { source: ScreenSource; onDone: () => void
     </>}
     {kind === "qr" && <label className={css.field}>Alamat yang dibuka QR<input value={address} onChange={event => setAddress(event.target.value)} placeholder="/up/ctl atau https://..." /></label>}
     {(kind === "qr" || kind === "text") && <label className={css.field}>Teks kecil di bawah judul<textarea rows={2} maxLength={200} value={caption} onChange={event => setCaption(event.target.value)} placeholder="mis. Scan dan tulis harapan Natalmu" /></label>}
-    {!(kind === "video" && !loop) && <label className={css.field}>Lama tampil di mode otomatis (detik)
+    {!(kind === "video" && !loop) && <label className={css.field}>{kind === "image" ? "Lama tiap gambar (detik)" : "Lama tampil di mode otomatis (detik)"}
       <input type="number" min={3} max={600} value={seconds} onChange={event => setSeconds(Math.max(3, Math.min(600, Number(event.target.value) || 15)))} /></label>}
-    {sending !== null && file && <p className={css.progress}>Mengunggah… {Math.round(sending * 100)}%</p>}
+    {sending !== null && files.length > 0 && <p className={css.progress}>Mengunggah… {Math.round(sending * 100)}%</p>}
     {problem && <p role="alert" className={css.problem}>{problem}</p>}
     <div className={css.row}>
       <button type="button" className={css.primary} onClick={() => void add()} disabled={sending !== null}>{sending !== null ? <><LoaderCircle size={16} aria-hidden />Menyimpan…</> : "Simpan adegan"}</button>

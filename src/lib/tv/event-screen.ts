@@ -7,6 +7,8 @@ import { z } from "zod";
 export const sceneKinds = ["video", "image", "qr", "album", "text"] as const;
 export type SceneKind = (typeof sceneKinds)[number];
 export const sceneKindLabels: Record<SceneKind, string> = { video: "Video", image: "Gambar", qr: "QR", album: "Wall / galeri", text: "Teks" };
+/** A picture scene holds up to this many pictures; with more than one they turn by themselves. */
+export const SCENE_PICTURES_MOST = 30;
 export const SCREEN_SLUG = /^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/;
 export const SCENE_FILE_BYTES = 200 * 1024 * 1024;
 export const sceneFileTypes = { "video/mp4": "mp4", "video/webm": "webm", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
@@ -14,8 +16,8 @@ export type SceneFileMime = keyof typeof sceneFileTypes;
 
 export type Scene = {
   id: string; kind: SceneKind; title: string; source: string; caption: string; seconds: number; loop: boolean;
-  /** video/image: where the screen loads the file (a short-lived address behind it). */
-  file: string | null;
+  /** video: one file; image: one or more pictures (more than one turn every `seconds`). Where the screen loads each. */
+  files: string[];
 };
 export type EventScreen = { id: string; slug: string; title: string; live: string | null; auto: boolean; changedAt: string; scenes: Scene[] };
 
@@ -40,17 +42,21 @@ export const sceneInputSchema = z.object({
   caption: text(200).default(""),
   seconds: z.number().int().min(3).max(600).default(15),
   loop: z.boolean().default(true),
-  file: z.object({
+  files: z.array(z.object({
     mime: z.enum(Object.keys(sceneFileTypes) as [SceneFileMime, ...SceneFileMime[]], { message: "Pilih video MP4/WebM atau gambar JPG/PNG/WebP." }),
     size: z.number().int().min(1).max(SCENE_FILE_BYTES, "Berkas lebih dari 200 MB."),
-  }).optional(),
+  })).max(SCENE_PICTURES_MOST, `Paling banyak ${SCENE_PICTURES_MOST} gambar.`).default([]),
 }).superRefine((scene, context) => {
   const needsFile = scene.kind === "video" || scene.kind === "image";
-  if (needsFile && !scene.file) context.addIssue({ code: "custom", path: ["file"], message: "Pilih berkasnya." });
-  if (needsFile && scene.file && !scene.file.mime.startsWith(scene.kind === "video" ? "video/" : "image/")) context.addIssue({ code: "custom", path: ["file"], message: "Jenis berkas tidak cocok." });
+  if (needsFile && !scene.files.length) context.addIssue({ code: "custom", path: ["files"], message: "Pilih berkasnya." });
+  if (scene.kind === "video" && scene.files.length > 1) context.addIssue({ code: "custom", path: ["files"], message: "Satu video per adegan." });
+  if (needsFile && scene.files.some(file => !file.mime.startsWith(scene.kind === "video" ? "video/" : "image/"))) context.addIssue({ code: "custom", path: ["files"], message: "Jenis berkas tidak cocok." });
   if ((scene.kind === "qr" || scene.kind === "album") && !scene.source) context.addIssue({ code: "custom", path: ["source"], message: "Isi alamatnya." });
 });
 export type SceneInput = z.infer<typeof sceneInputSchema>;
+
+/** How long a scene stays in auto mode: a slideshow shows each picture once. */
+export const sceneSeconds = (scene: Pick<Scene, "kind" | "seconds" | "files">) => scene.seconds * (scene.kind === "image" ? Math.max(1, scene.files.length) : 1);
 
 /** The scene after `live` in rundown order (the first after the last), or null with no scenes. */
 export function nextScene(scenes: readonly { id: string }[], live: string | null): string | null {

@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { WallScreen } from "@/components/wishing/WishingWall";
-import type { Scene } from "@/lib/tv/event-screen";
+import { sceneSeconds, type Scene } from "@/lib/tv/event-screen";
 import type { ScreenSource, ScreenView } from "./source";
 import css from "./screen.module.css";
 
@@ -19,12 +19,12 @@ export function ScreenDisplay({ source }: { source: ScreenSource }) {
 
   useEffect(() => {
     if (!auto || !scene || (scene.kind === "video" && !scene.loop)) return;
-    const timer = window.setTimeout(() => void source.advance(scene.id), Math.max(3, scene.seconds) * 1000);
+    const timer = window.setTimeout(() => void source.advance(scene.id), Math.max(3, sceneSeconds(scene)) * 1000);
     return () => window.clearTimeout(timer);
   }, [auto, scene, source]);
 
   return <main className={css.display}>
-    {scene ? <SceneView key={`${scene.id}-${scene.file ?? scene.source}`} scene={scene} source={source} onEnd={() => void source.advance(scene.id)} auto={auto} />
+    {scene ? <SceneView key={`${scene.id}-${scene.files.join("|")}-${scene.source}`} scene={scene} source={source} onEnd={() => void source.advance(scene.id)} auto={auto} />
       : <div className={css.idle}><p>{state ? state.title : "Layar siap"}</p><span>Pilih adegan di panel operator</span></div>}
     <WallScreen />
   </main>;
@@ -32,24 +32,26 @@ export function ScreenDisplay({ source }: { source: ScreenSource }) {
 
 function SceneView({ scene, source, onEnd, auto }: { scene: Scene; source: ScreenSource; onEnd: () => void; auto: boolean }) {
   if (scene.kind === "video") return <StoredVideo scene={scene} source={source} loop={scene.loop || !auto} onEnd={onEnd} />;
-  if (scene.kind === "image") return <StoredImage scene={scene} source={source} />;
+  if (scene.kind === "image") return <Slideshow scene={scene} source={source} />;
   if (scene.kind === "album") return <iframe className={css.frame} src={scene.source} title={scene.title} />;
   if (scene.kind === "qr") return <QrScene address={scene.source} title={scene.title} caption={scene.caption} />;
   return <div className={css.text}><h1>{scene.title}</h1>{scene.caption && <p>{scene.caption}</p>}</div>;
 }
 
-function useFile(scene: Scene, source: ScreenSource) {
-  const [url, setUrl] = useState<string | null>(null);
+/** Where each of the scene's files loads from (a blob for the prototype, revoked when the scene leaves). */
+function useFiles(refs: string[], source: ScreenSource) {
+  const [urls, setUrls] = useState<(string | null)[]>([]);
+  const key = refs.join("|");
   useEffect(() => {
-    let made: string | null = null, live = true;
-    void source.fileUrl(scene).then(found => { made = found; if (live) setUrl(found); });
-    return () => { live = false; if (made?.startsWith("blob:")) URL.revokeObjectURL(made); };
-  }, [scene, source]);
-  return url;
+    let live = true, made: (string | null)[] = [];
+    void Promise.all(key ? key.split("|").map(ref => source.fileUrl(ref)) : []).then(found => { made = found; if (live) setUrls(found); });
+    return () => { live = false; made.forEach(url => { if (url?.startsWith("blob:")) URL.revokeObjectURL(url); }); };
+  }, [key, source]);
+  return urls;
 }
 
 function StoredVideo({ scene, source, loop, onEnd }: { scene: Scene; source: ScreenSource; loop: boolean; onEnd: () => void }) {
-  const url = useFile(scene, source);
+  const url = useFiles(scene.files.slice(0, 1), source)[0] ?? null;
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const player = ref.current;
@@ -61,10 +63,20 @@ function StoredVideo({ scene, source, loop, onEnd }: { scene: Scene; source: Scr
   return <video ref={ref} className={css.media} src={url} autoPlay playsInline loop={loop} onEnded={loop ? undefined : onEnd} onError={loop ? undefined : onEnd} />;
 }
 
-function StoredImage({ scene, source }: { scene: Scene; source: ScreenSource }) {
-  const url = useFile(scene, source);
-  // eslint-disable-next-line @next/next/no-img-element -- a picture the operator picked
-  return url ? <img className={css.media} src={url} alt="" /> : null;
+/** One picture, or several that turn by themselves every `seconds`, fading from one to the next (15 Des 2026). */
+function Slideshow({ scene, source }: { scene: Scene; source: ScreenSource }) {
+  const urls = useFiles(scene.files, source);
+  const [at, setAt] = useState(0);
+  const count = urls.length;
+  useEffect(() => {
+    if (count < 2) return;
+    const timer = window.setInterval(() => setAt(current => (current + 1) % count), Math.max(3, scene.seconds) * 1000);
+    return () => window.clearInterval(timer);
+  }, [count, scene.seconds]);
+  return <>{urls.map((url, index) => url
+    // eslint-disable-next-line @next/next/no-img-element -- pictures the operator picked
+    ? <img key={index} className={css.slide} data-on={index === at % Math.max(1, count) || undefined} src={url} alt="" />
+    : null)}</>;
 }
 
 function QrScene({ address, title, caption }: { address: string; title: string; caption: string }) {

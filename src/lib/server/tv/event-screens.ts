@@ -19,17 +19,29 @@ function fail(error: { message?: string; code?: string }): never {
   databaseError({ message: error.message ?? "", code: error.code });
 }
 type ScreenRow = { id: string; slug: string; title: string; live_scene: string | null; auto: boolean; changed_at: string };
-type SceneRow = { id: string; kind: SceneKind; title: string; source: string; caption: string; seconds: number; loop: boolean; sort: number; file_key: string | null; status: string };
+type SceneRow = { id: string; kind: SceneKind; title: string; source: string; caption: string; seconds: number; loop: boolean; sort: number; status: string };
+type FileRow = { id: string; scene_id: string; key: string };
 const SCREEN_COLUMNS = "id,slug,title,live_scene,auto,changed_at";
-const SCENE_COLUMNS = "id,kind,title,source,caption,seconds,loop,sort,file_key,status";
+const SCENE_COLUMNS = "id,kind,title,source,caption,seconds,loop,sort,status";
 
 async function scenesOf(screen: ScreenRow): Promise<Scene[]> {
   const { data, error } = await db().from("tv_event_scenes").select(SCENE_COLUMNS).eq("screen_id", screen.id).eq("status", "ready").order("sort").order("created_at");
   if (error) fail(error);
-  return ((data ?? []) as SceneRow[]).map(row => ({
+  const rows = (data ?? []) as SceneRow[];
+  const files = await filesOf(rows.map(row => row.id));
+  return rows.map(row => ({
     id: row.id, kind: row.kind, title: row.title, source: row.source, caption: row.caption, seconds: row.seconds, loop: row.loop,
-    file: row.file_key ? screenApi.file(screen.slug, row.id) : null,
+    files: files.filter(file => file.scene_id === row.id).map(file => screenApi.file(screen.slug, file.id)),
   }));
+}
+/** The ready files of these scenes, in their order. */
+async function filesOf(sceneIds: string[], all = false): Promise<FileRow[]> {
+  if (!sceneIds.length) return [];
+  let query = db().from("tv_event_scene_files").select("id,scene_id,key").in("scene_id", sceneIds).order("sort");
+  if (!all) query = query.eq("status", "ready");
+  const { data, error } = await query;
+  if (error) fail(error);
+  return (data ?? []) as FileRow[];
 }
 async function asScreen(row: ScreenRow): Promise<EventScreen> {
   return { id: row.id, slug: row.slug, title: row.title, live: row.live_scene, auto: row.auto, changedAt: row.changed_at, scenes: await scenesOf(row) };
@@ -41,13 +53,14 @@ export async function screenFeed(slug: string): Promise<EventScreen | null> {
   if (error) { if (notMigrated(error)) return null; fail(error); }
   return data ? asScreen(data as ScreenRow) : null;
 }
-/** A short-lived address of a scene's file, or null. */
-export async function sceneFileUrl(slug: string, sceneId: string): Promise<string | null> {
+/** A short-lived address of one of the screen's files, or null. */
+export async function sceneFileUrl(slug: string, fileId: string): Promise<string | null> {
   if (!isR2Configured()) return null;
   const screen = await screenFeed(slug);
-  if (!screen?.scenes.some(scene => scene.id === sceneId)) return null;
-  const { data } = await db().from("tv_event_scenes").select("file_key").eq("id", sceneId).maybeSingle();
-  return data?.file_key ? presignDownload(data.file_key as string, { seconds: 6 * 3600 }) : null;
+  const own = screenApi.file(slug.toLowerCase(), fileId);
+  if (!screen?.scenes.some(scene => scene.files.includes(own))) return null;
+  const { data } = await db().from("tv_event_scene_files").select("key").eq("id", fileId).maybeSingle();
+  return data?.key ? presignDownload(data.key as string, { seconds: 6 * 3600 }) : null;
 }
 
 /* ---------- the admin ---------- */
@@ -94,60 +107,71 @@ export async function advanceScreen(slug: string, from: string): Promise<void> {
   await changeScreen(screen.id, { live: nextScene(screen.scenes, screen.live) });
 }
 export async function deleteScreen(id: string): Promise<void> {
-  const { data } = await db().from("tv_event_scenes").select("file_key").eq("screen_id", id).not("file_key", "is", null);
+  const { data: scenes } = await db().from("tv_event_scenes").select("id").eq("screen_id", id);
+  const keys = (await filesOf(((scenes ?? []) as { id: string }[]).map(scene => scene.id), true)).map(file => file.key);
   const { error } = await db().from("tv_event_screens").delete().eq("id", id);
   if (error) fail(error);
-  const keys = ((data ?? []) as { file_key: string }[]).map(row => row.file_key);
   if (keys.length && isR2Configured()) await removeObjects(keys).catch(() => undefined);
 }
 
-const sign = (sceneId: string, key: string, size: number, expires: number) =>
-  createHmac("sha256", rateLimitSecret()).update(`screen-file\0${sceneId}\0${key}\0${size}\0${expires}`).digest("hex");
-/** A new scene: ready at once, or (a video or picture) waiting for its file, with where to send it. */
-export async function addScene(screenId: string, input: SceneInput): Promise<{ scene: string; uploadUrl?: string; token?: string }> {
+const sign = (fileId: string, key: string, size: number, expires: number) =>
+  createHmac("sha256", rateLimitSecret()).update(`screen-file\0${fileId}\0${key}\0${size}\0${expires}`).digest("hex");
+/** A new scene: ready at once, or (a video, or one or more pictures) waiting for its files, with where to send each. */
+export async function addScene(screenId: string, input: SceneInput): Promise<{ scene: string; uploads: { file: string; uploadUrl: string; token: string }[] }> {
   await screenRow(screenId);
+  if (input.files.length && !isR2Configured()) throw new ServiceError(503, "Penyimpanan belum disiapkan.");
   const { count } = await db().from("tv_event_scenes").select("id", { head: true, count: "exact" }).eq("screen_id", screenId);
   const id = crypto.randomUUID();
-  let key: string | null = null;
-  if (input.file) {
-    if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan belum disiapkan.");
-    key = `tv/acara/${screenId}/${id}.${sceneFileTypes[input.file.mime]}`;
-  }
   const { error } = await db().from("tv_event_scenes").insert({
     id, screen_id: screenId, kind: input.kind, title: input.title, source: input.source, caption: input.caption, seconds: input.seconds,
-    loop: input.loop, sort: count ?? 0, file_key: key, file_mime: input.file?.mime ?? null, status: key ? "uploading" : "ready",
+    loop: input.loop, sort: count ?? 0, status: input.files.length ? "uploading" : "ready",
   });
   if (error) fail(error);
-  if (!key || !input.file) return { scene: id };
   const expires = Math.floor(Date.now() / 1000) + 2 * 3600;
-  return { scene: id, uploadUrl: await presignUpload(key, input.file.mime, input.file.size), token: `${expires}.${input.file.size}.${sign(id, key, input.file.size, expires)}` };
-}
-/** The file is there, the agreed size, really a video or a picture: the scene is ready. */
-export async function confirmSceneFile(screenId: string, sceneId: string, token: string): Promise<EventScreen> {
-  const { data, error } = await db().from("tv_event_scenes").select("file_key,kind").eq("id", sceneId).eq("screen_id", screenId).maybeSingle();
-  if (error) fail(error);
-  const key = data?.file_key as string | undefined;
-  const [expiresText, sizeText, given] = token.split(".");
-  const expires = Number(expiresText), size = Number(sizeText);
-  const expected = key && Number.isInteger(expires) && expires * 1000 > Date.now() && /^[0-9a-f]{64}$/.test(given ?? "") ? sign(sceneId, key, size, expires) : "";
-  if (!key || !expected || !timingSafeEqual(Buffer.from(given, "hex"), Buffer.from(expected, "hex"))) throw new ServiceError(403, "Unggahan tidak dikenali. Ulangi dari awal.");
-  const start = await uploadedStart(key, size);
-  const fits = data?.kind === "video" ? !!sniffVideo(start) : !!sniffPhoto(start);
-  if (!fits) {
-    await removeObjects([key]).catch(() => undefined);
-    await db().from("tv_event_scenes").delete().eq("id", sceneId);
-    throw new ServiceError(422, data?.kind === "video" ? "Berkas bukan video MP4 atau WebM." : "Berkas bukan gambar JPG, PNG, atau WebP.");
+  const files = input.files.map((file, sort) => {
+    const fileId = crypto.randomUUID();
+    return { id: fileId, scene_id: id, key: `tv/acara/${screenId}/${id}/${fileId}.${sceneFileTypes[file.mime]}`, mime: file.mime, size: file.size, sort };
+  });
+  if (files.length) {
+    const { error: listed } = await db().from("tv_event_scene_files").insert(files);
+    if (listed) fail(listed);
   }
+  const uploads = await Promise.all(files.map(async file => ({
+    file: file.id, uploadUrl: await presignUpload(file.key, file.mime, file.size), token: `${expires}.${file.size}.${sign(file.id, file.key, file.size, expires)}`,
+  })));
+  return { scene: id, uploads };
+}
+/** Every file of the scene is there, the agreed size, really a video or a picture: the scene is ready. */
+export async function confirmSceneFiles(screenId: string, sceneId: string, sent: { file: string; token: string }[]): Promise<EventScreen> {
+  const { data: scene, error } = await db().from("tv_event_scenes").select("kind").eq("id", sceneId).eq("screen_id", screenId).maybeSingle();
+  if (error) fail(error);
+  if (!scene) throw new ServiceError(404, "Adegan ini tidak ditemukan. Muat ulang halaman.");
+  const files = await filesOf([sceneId], true);
+  const drop = async (why: string) => {
+    if (isR2Configured()) await removeObjects(files.map(file => file.key)).catch(() => undefined);
+    await db().from("tv_event_scenes").delete().eq("id", sceneId);
+    throw new ServiceError(422, why);
+  };
+  for (const file of files) {
+    const token = sent.find(item => item.file === file.id)?.token ?? "";
+    const [expiresText, sizeText, given] = token.split(".");
+    const expires = Number(expiresText), size = Number(sizeText);
+    const expected = Number.isInteger(expires) && expires * 1000 > Date.now() && /^[0-9a-f]{64}$/.test(given ?? "") ? sign(file.id, file.key, size, expires) : "";
+    if (!expected || !timingSafeEqual(Buffer.from(given, "hex"), Buffer.from(expected, "hex"))) throw new ServiceError(403, "Unggahan tidak dikenali. Ulangi dari awal.");
+    const start = await uploadedStart(file.key, size);
+    if (scene.kind === "video" ? !sniffVideo(start) : !sniffPhoto(start)) await drop(scene.kind === "video" ? "Berkas bukan video MP4 atau WebM." : "Ada berkas yang bukan gambar JPG, PNG, atau WebP.");
+  }
+  const { error: filesReady } = await db().from("tv_event_scene_files").update({ status: "ready" }).eq("scene_id", sceneId);
+  if (filesReady) fail(filesReady);
   const { error: ready } = await db().from("tv_event_scenes").update({ status: "ready" }).eq("id", sceneId);
   if (ready) fail(ready);
-  await changeScreen(screenId, {});
-  return screenById(screenId);
+  return changeScreen(screenId, {});
 }
 export async function deleteScene(screenId: string, sceneId: string): Promise<EventScreen> {
-  const { data, error } = await db().from("tv_event_scenes").delete().eq("id", sceneId).eq("screen_id", screenId).select("file_key");
+  const keys = (await filesOf([sceneId], true)).map(file => file.key);
+  const { error } = await db().from("tv_event_scenes").delete().eq("id", sceneId).eq("screen_id", screenId);
   if (error) fail(error);
-  const key = (data?.[0] as { file_key: string | null } | undefined)?.file_key;
-  if (key && isR2Configured()) await removeObjects([key]).catch(() => undefined);
+  if (keys.length && isR2Configured()) await removeObjects(keys).catch(() => undefined);
   const row = await screenRow(screenId);
   return changeScreen(screenId, row.live_scene === sceneId ? { live: null } : {});
 }

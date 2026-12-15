@@ -3,7 +3,7 @@
 import { adminRequest } from "@/components/admin/shared/api";
 import { screenApi } from "@/lib/routes";
 import type { EventScreen, Scene, SceneInput } from "@/lib/tv/event-screen";
-import { fileUrl, newId, readScreen, removeFile, saveFile, watchScreen, writeScreen } from "./store";
+import { fileUrl as storedUrl, newId, readScreen, removeFile, saveFile, watchScreen, writeScreen } from "./store";
 
 /*
  * Where the event screen's panel and screen read and change their scenes (15 Des 2026): the server (Admin TV > Layar acara,
@@ -17,10 +17,12 @@ export type ScreenSource = {
   next(): Promise<void>;
   reorder(ids: string[]): Promise<void>;
   remove(scene: Scene): Promise<void>;
-  add(input: SceneInput, file: File | null, onProgress: (share: number) => void): Promise<void>;
+  /** `files`: one video, or one or more pictures (a slideshow). */
+  add(input: SceneInput, files: File[], onProgress: (share: number) => void): Promise<void>;
   /** The screen moves on by itself (auto mode, a video that ended), only if `from` is still live. */
   advance(from: string): Promise<void>;
-  fileUrl(scene: Scene): Promise<string | null>;
+  /** Where the screen loads one of a scene's files (an entry of `scene.files`). */
+  fileUrl(ref: string): Promise<string | null>;
 };
 
 /** Sends a file straight to storage with its progress (0 to 1). */
@@ -59,16 +61,22 @@ export function adminScreenSource(id: string): ScreenSource {
     },
     reorder: order => patch({ order }),
     async remove(scene) { push?.((await adminRequest<EventScreen>(screenApi.adminScene(id, scene.id), { method: "DELETE" })).data ?? null); },
-    async add(input, file, onProgress) {
-      const made = (await adminRequest<{ scene: string; uploadUrl?: string; token?: string }>(screenApi.adminScenes(id), { method: "POST", body: JSON.stringify(input) })).data!;
-      if (made.uploadUrl && file) {
-        await putFile(made.uploadUrl, file, onProgress);
-        await adminRequest(screenApi.adminScene(id, made.scene), { method: "PUT", body: JSON.stringify({ token: made.token }) });
+    async add(input, files, onProgress) {
+      const made = (await adminRequest<{ scene: string; uploads: { file: string; uploadUrl: string; token: string }[] }>(screenApi.adminScenes(id), { method: "POST", body: JSON.stringify(input) })).data!;
+      if (made.uploads.length) {
+        const total = files.reduce((sum, file) => sum + file.size, 0) || 1;
+        let done = 0;
+        for (const [index, upload] of made.uploads.entries()) {
+          const file = files[index];
+          await putFile(upload.uploadUrl, file, share => onProgress((done + share * file.size) / total));
+          done += file.size;
+        }
+        await adminRequest(screenApi.adminScene(id, made.scene), { method: "PUT", body: JSON.stringify({ files: made.uploads.map(upload => ({ file: upload.file, token: upload.token })) }) });
       }
       await load();
     },
     async advance() { /* the panel never moves the screen by itself */ },
-    async fileUrl(scene) { return scene.file; },
+    async fileUrl(ref) { return ref; },
   };
 }
 
@@ -88,7 +96,7 @@ export function publicScreenSource(slug: string): ScreenSource {
     },
     setLive: nothing, setAuto: nothing, next: nothing, reorder: nothing, remove: nothing, add: nothing,
     async advance(from) { await fetch(screenApi.next(slug), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from }) }).catch(() => undefined); },
-    async fileUrl(scene) { return scene.file; },
+    async fileUrl(ref) { return ref; },
   };
 }
 
@@ -99,20 +107,20 @@ export function demoScreenSource(): ScreenSource {
     watch(onChange) {
       return watchScreen(state => onChange({
         title: "Layar acara (prototipe)", live: state.live, auto: state.auto, changedAt: String(state.changedAt),
-        scenes: state.scenes.map(scene => ({ ...scene, loop: !!scene.loop, file: scene.kind === "video" || scene.kind === "image" ? scene.source : null })),
+        scenes: state.scenes.map(scene => ({ ...scene, loop: !!scene.loop, files: scene.kind === "video" || scene.kind === "image" ? scene.source.split(",").filter(Boolean) : [] })),
       }));
     },
     async setLive(live) { save({ live }); },
     async setAuto(auto) { save({ auto }); },
     async next() { const state = readScreen(); if (!state.scenes.length) return; const at = state.scenes.findIndex(scene => scene.id === state.live); save({ live: state.scenes[(at + 1) % state.scenes.length].id }); },
     async reorder(order) { const state = readScreen(); save({ scenes: order.map(id => state.scenes.find(scene => scene.id === id)!).filter(Boolean) }); },
-    async remove(scene) { const state = readScreen(); if (scene.file) void removeFile(scene.file); save({ scenes: state.scenes.filter(item => item.id !== scene.id), live: state.live === scene.id ? null : state.live }); },
-    async add(input, file) {
-      const source = file ? await saveFile(file) : input.source;
+    async remove(scene) { const state = readScreen(); scene.files.forEach(file => void removeFile(file)); save({ scenes: state.scenes.filter(item => item.id !== scene.id), live: state.live === scene.id ? null : state.live }); },
+    async add(input, files) {
+      const source = files.length ? (await Promise.all(files.map(saveFile))).join(",") : input.source;
       const state = readScreen();
       save({ scenes: [...state.scenes, { id: newId(), kind: input.kind, title: input.title, caption: input.caption, source, seconds: input.seconds, loop: input.loop }] });
     },
     async advance(from) { const state = readScreen(); if (state.live !== from || !state.scenes.length) return; const at = state.scenes.findIndex(scene => scene.id === from); save({ live: state.scenes[(at + 1) % state.scenes.length].id }); },
-    async fileUrl(scene) { return scene.file ? fileUrl(scene.file) : null; },
+    async fileUrl(ref) { return storedUrl(ref); },
   };
 }
