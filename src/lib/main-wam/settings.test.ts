@@ -8,10 +8,10 @@ import { THEME_COLOR_KEYS, THEME_IMAGE_SLOTS } from "./types";
 const KEY = "main-wam/tema/splash-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.webp";
 
 describe("Main WAM's settings from the database", () => {
-  it("are the defaults before the migration: mode pra, every module off, the neutral theme", () => {
+  it("are the defaults before the migration: mode pra, every module off except the map around the hotel, the neutral theme", () => {
     const settings = defaultSettings();
     expect(settings.mode).toBe("pra");
-    expect(Object.values(settings.modules).every(on => on === false)).toBe(true);
+    expect(Object.entries(settings.modules).filter(([, on]) => on).map(([key]) => key)).toEqual(["peta"]);
     expect(settings.theme).toEqual({ colors: {}, displayFont: null, images: {} });
     expect(settings.migrated).toBe(false);
     expect(settings.event).toMatchObject({ name: "WAM 2026", startDate: "2027-01-04", endDate: "2027-01-07" });
@@ -49,6 +49,13 @@ describe("Main WAM's settings from the database", () => {
     expect(parseTheme({ displayFont: "Comic Sans; } body {" }).displayFont).toBeNull();
     // A row that exists but is empty: migrated, defaults.
     expect(settingsFromRow(null).migrated).toBe(true);
+  });
+
+  it("keep the map around the hotel on until it is switched off, and every other module off until it is switched on", () => {
+    expect(parseModules({}).peta).toBe(true);
+    expect(parseModules({ peta: false }).peta).toBe(false);
+    expect(parseModules({ peta: "no" }).peta).toBe(true);
+    expect(parseModules({ peta: true, absen: "yes" })).toMatchObject({ peta: true, absen: false });
   });
 
   it("keep theme images to their storage folder", () => {

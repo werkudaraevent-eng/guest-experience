@@ -1,0 +1,187 @@
+/*
+ * Peta sekitar hotel (KONTRAK 47, docs/main-wam/PETA.md). Colours are the app's tokens and the map's own --mw-map-* tokens (theme.module.css, the one
+ * place they live); nothing here is a literal colour, a text is never cut (it wraps), and every control is at least 44 px to touch.
+ */
+
+.screen { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
+.mapWrap { position: relative; min-width: 0; }
+.count { margin-left: var(--mw-space-4); font: var(--mw-type-caption-strong); }
+
+/* ── the map card: the map, then a foot with the scale and the attribution ── */
+.card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--mw-radius-22); border: 1px solid var(--mw-outline); background: var(--mw-map-outside); }
+.map {
+  position: relative; flex: none; overflow: hidden; height: clamp(340px, calc(100dvh - 330px), 720px);
+  background: var(--mw-map-outside); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.map[data-drag] { cursor: grabbing; }
+.map:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: -3px; }
+.svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.svg path, .svg circle { vector-effect: non-scaling-stroke; }
+.land { fill: var(--mw-map-land); }
+.park { fill: var(--mw-map-park); }
+.water { fill: var(--mw-map-water); }
+.building { fill: var(--mw-map-building); }
+.map:not([data-zin]) .building { display: none; }
+.stream { fill: none; stroke: var(--mw-map-water); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
+.road1, .road2, .road3, .casing1, .casing2 { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.road3 { stroke: var(--mw-map-road-3); stroke-width: calc(1.6px * var(--zw, 1)); }
+.road2 { stroke: var(--mw-map-road-2); stroke-width: calc(2.6px * var(--zw, 1)); }
+.road1 { stroke: var(--mw-map-road-1); stroke-width: calc(3.6px * var(--zw, 1)); }
+.casing2 { stroke: var(--mw-map-casing); stroke-width: calc(4px * var(--zw, 1)); }
+.casing1 { stroke: var(--mw-map-casing); stroke-width: calc(5.4px * var(--zw, 1)); }
+.ring { fill: none; stroke: var(--mw-map-ring); stroke-width: 1px; stroke-dasharray: 4 5; }
+.ringEdge { stroke-width: 1.8px; stroke-dasharray: none; }
+.labels { pointer-events: none; overflow: hidden; }
+.label {
+  font: 700 11px var(--mw-font-sans); fill: var(--mw-map-label); text-anchor: middle; dominant-baseline: central;
+  paint-order: stroke; stroke: var(--mw-map-land); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none;
+}
+.ringLabel { font-weight: 600; font-size: 10.5px; letter-spacing: 0.02em; }
+.map:not([data-zin]) .minorLabel { display: none; }
+
+/* ── places: buttons for the keyboard and screen readers; a touch picks the nearest one (PetaMap.hit), so they ignore the pointer ── */
+.pins { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.pin {
+  position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent;
+  display: flex; align-items: center; justify-content: center; will-change: transform; pointer-events: none; cursor: pointer;
+}
+.dot {
+  width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--dot, var(--mw-map-dot-lainnya)); color: var(--mw-map-dot-on); border: 2px solid var(--mw-map-dot-edge); box-shadow: var(--mw-elev-1);
+}
+.dot svg { width: 14px; height: 14px; }
+.cat_makan { --dot: var(--mw-map-dot-makan); }
+.cat_belanja { --dot: var(--mw-map-dot-belanja); }
+.cat_kesehatan { --dot: var(--mw-map-dot-kesehatan); }
+.cat_atm { --dot: var(--mw-map-dot-atm); }
+.cat_ibadah { --dot: var(--mw-map-dot-ibadah); }
+.cat_wisata { --dot: var(--mw-map-dot-wisata); }
+.cat_lainnya { --dot: var(--mw-map-dot-lainnya); }
+/* Zoomed out with many places they are small dots; the icon comes with the zoom, or with the choice of one place. */
+.map[data-dots] .pin:not(.pinSelected):not(.pinHotel) .dot { width: 12px; height: 12px; border-width: 1.5px; }
+.map[data-dots] .pin:not(.pinSelected):not(.pinHotel) .dot svg { display: none; }
+.pinSelected .dot { width: 36px; height: 36px; box-shadow: 0 0 0 3px var(--mw-map-pin), var(--mw-elev-2); }
+.pinSelected .dot svg { display: block; width: 18px; height: 18px; }
+.pin:focus-visible .dot, .pin:focus-visible .hotelBox { outline: 3px solid var(--mw-focus); outline-offset: 2px; }
+/* The hotel: the one accent of the map, the biggest pin, always an icon, with its name under it. */
+.hotelBox {
+  width: 36px; height: 36px; border-radius: var(--mw-radius-12); display: flex; align-items: center; justify-content: center;
+  background: var(--mw-map-pin); color: var(--mw-map-pin-on); border: 2px solid var(--mw-map-pin-edge); box-shadow: var(--mw-elev-2);
+}
+.hotelBox svg { width: 18px; height: 18px; }
+.pinSelected .hotelBox { box-shadow: 0 0 0 3px var(--mw-map-pin-edge), var(--mw-elev-2); }
+.hotelTag {
+  position: absolute; left: 50%; top: calc(50% + 20px); transform: translateX(-50%); padding: 1px var(--mw-space-8); pointer-events: none;
+  border-radius: var(--mw-radius-8); background: var(--mw-surface); border: 1px solid var(--mw-outline); color: var(--mw-text-1); font: 700 11px/16px var(--mw-font-sans); white-space: nowrap;
+}
+.me {
+  position: absolute; left: -9px; top: -9px; z-index: 3000; width: 18px; height: 18px; border-radius: 50%; pointer-events: none;
+  background: var(--mw-map-user); border: 3px solid var(--mw-map-user-edge); box-shadow: var(--mw-elev-1);
+}
+.me::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: var(--halo, 48px); height: var(--halo, 48px); transform: translate(-50%, -50%);
+  border-radius: 50%; background: var(--mw-map-user); opacity: 0.16; pointer-events: none;
+}
+
+/* ── controls on the map ── */
+.controls { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mw-space-8); padding: var(--mw-space-8); pointer-events: none; }
+.controls > * { pointer-events: auto; }
+.outsidePill {
+  min-height: 44px; display: inline-flex; align-items: center; gap: var(--mw-space-8); padding: 0 var(--mw-space-12); cursor: pointer;
+  border-radius: var(--mw-radius-full); background: var(--mw-surface); border: 1px solid var(--mw-outline); color: var(--mw-text-1); font: var(--mw-type-label); box-shadow: var(--mw-elev-1);
+}
+.outsidePill svg { flex: none; width: 16px; height: 16px; }
+.outsidePill b { font: var(--mw-type-caption-strong); color: var(--mw-text-2); }
+.rightControls { display: flex; flex-direction: column; align-items: flex-end; gap: var(--mw-space-8); }
+.zoom { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--mw-radius-16); background: var(--mw-surface); border: 1px solid var(--mw-outline); box-shadow: var(--mw-elev-1); }
+.ctl { width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; background: var(--mw-surface); color: var(--mw-text-1); cursor: pointer; }
+.ctl svg { width: 20px; height: 20px; }
+.zoom .ctl + .ctl { border-top: 1px solid var(--mw-outline); }
+.ctl:disabled { color: var(--mw-disabled-fg); cursor: not-allowed; }
+.ctl:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: -3px; }
+.locate { border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); box-shadow: var(--mw-elev-1); }
+.locateOn { color: var(--mw-map-user); border-color: var(--mw-map-user); }
+.locateBusy svg { animation: petaPulse 1s ease-in-out infinite; }
+@keyframes petaPulse { 50% { opacity: 0.3; } }
+
+.foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--mw-space-12); min-height: 44px; padding: 0 var(--mw-space-12);
+  background: var(--mw-surface); border-top: 1px solid var(--mw-outline); font: var(--mw-type-caption); color: var(--mw-text-2);
+}
+.scale { display: inline-flex; align-items: center; gap: var(--mw-space-8); font: var(--mw-type-caption-strong); }
+.scaleBar { display: block; height: 6px; border: 1.5px solid var(--mw-text-2); border-top: 0; }
+.attrib a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mw-primary-strong); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ── nothing in this category ── */
+.emptyNotice {
+  position: absolute; left: var(--mw-space-12); right: var(--mw-space-12); bottom: calc(44px + var(--mw-space-12)); z-index: 5; display: flex; align-items: center; gap: var(--mw-space-12);
+  padding: var(--mw-space-12); border-radius: var(--mw-radius-16); background: var(--mw-surface); border: 1px solid var(--mw-outline); box-shadow: var(--mw-elev-2); color: var(--mw-text-1);
+}
+.emptyNotice > svg { flex: none; width: 20px; height: 20px; color: var(--mw-primary-strong); }
+.emptyText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.emptyText b { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+
+/* ── loading, failed ── */
+.mapState {
+  min-height: clamp(340px, calc(100dvh - 330px), 720px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-16);
+  padding: var(--mw-space-24) var(--mw-space-16); background: var(--mw-map-land);
+}
+.skeletonCircle { position: relative; width: min(70%, 280px); aspect-ratio: 1; }
+.skeletonCircle i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px dashed var(--mw-map-ring); }
+.skeletonRing1 { width: 33%; height: 33%; }
+.skeletonRing2 { width: 66%; height: 66%; }
+.skeletonRing3 { width: 100%; height: 100%; border-style: solid !important; }
+.skeletonCenter { position: absolute !important; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
+.skeletonText { font: var(--mw-type-label); color: var(--mw-text-2); }
+.failedActions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--mw-space-8); }
+
+/* ── the list ── */
+.list { display: flex; flex-direction: column; gap: var(--mw-space-16); min-width: 0; }
+.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.row {
+  width: 100%; min-height: 64px; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-8) var(--mw-space-12);
+  border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); color: var(--mw-text-1); text-align: left; font: inherit; cursor: pointer;
+}
+.row:active { background-image: linear-gradient(var(--mw-press), var(--mw-press)); }
+@media (hover: hover) { .row:hover { background-image: linear-gradient(var(--mw-press), var(--mw-press)); } }
+.rowIcon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--mw-surface-2); color: var(--mw-text-1); }
+.rowIcon svg { width: 20px; height: 20px; }
+.rowText { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.rowText b { font: var(--mw-type-body-strong); }
+.rowText small { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.rowEnd { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.rowEnd b { font: var(--mw-type-subtitle); }
+.rowEnd small { font: var(--mw-type-caption); color: var(--mw-text-2); }
+.outside { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.outsideTitle { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); }
+.outsideBody { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.outsideRow { display: flex; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-12); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); }
+.outsideText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.outsideText b { font: var(--mw-type-body-strong); }
+.outsideText small { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.outsideAction { flex: none; min-width: 112px; }
+
+/* ── sheets ── */
+.kicker { display: inline-flex; align-items: center; gap: var(--mw-space-8); font: var(--mw-type-caption-strong); color: var(--mw-text-2); }
+.kicker svg { flex: none; width: 16px; height: 16px; }
+.sheetBody { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
+.fact { display: flex; align-items: flex-start; gap: var(--mw-space-12); min-width: 0; font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.fact svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--mw-text-2); }
+.factLink { min-height: 44px; align-items: center; color: var(--mw-text-1); text-decoration: none; }
+.actions { display: flex; flex-direction: column; gap: var(--mw-space-8); margin-top: var(--mw-space-4); }
+.textAction { align-self: flex-start; }
+button.offlineAction[aria-disabled="true"] { background: var(--mw-disabled-bg); color: var(--mw-disabled-fg); border-color: var(--mw-outline); box-shadow: none; cursor: not-allowed; }
+
+/* ── Beranda's card and Saya's row ── */
+.tile { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: var(--mw-space-16); }
+.tileThumb { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; border: 1px solid var(--mw-outline); background: var(--mw-map-land); }
+.tileThumb svg { display: block; width: 100%; height: 100%; }
+.tileText { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.tileTitle { font: var(--mw-type-subtitle); color: var(--mw-text-1); }
+.tileSub { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.tileChevron { width: 20px; height: 20px; color: var(--mw-text-2); }
+.thumbRing { fill: none; stroke: var(--mw-map-ring); stroke-width: 90px; }
+.thumbDot { fill: var(--mw-text-2); }
+.thumbHotel { fill: var(--mw-map-pin); stroke: var(--mw-map-pin-edge); stroke-width: 70px; }
+
+@media (prefers-reduced-motion: reduce) { .locateBusy svg { animation: none; } }

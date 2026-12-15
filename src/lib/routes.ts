@@ -576,6 +576,8 @@ export const mainWamPath = {
   room: `${MAIN_WAM_PATH}/saya/kamar`,
   /** E01 Jejak karbon (module karbon): total, per person, where it comes from. `from`: the tab it was opened from (Beranda by default, or Saya), so that tab stays lit. */
   carbon: (from?: "saya") => `${MAIN_WAM_PATH}/jejak-karbon${from === "saya" ? "/saya" : ""}`,
+  /** Peta sekitar hotel (module peta, KONTRAK 47): the map of the 3 km around the hotel. `from` "saya" keeps the Saya tab lit (the row in Saya); `place` opens one place over the map ("hotel" = the Hotel pin). */
+  map: (options: { from?: "saya"; place?: string } = {}) => `${MAIN_WAM_PATH}/peta${options.from === "saya" ? "/saya" : ""}${mwQuery({ tempat: options.place })}`,
   /** L03 Perjalanan, berangkat (default) or pulang. */
   travel: (direction?: "berangkat" | "pulang") => `${MAIN_WAM_PATH}/saya/perjalanan${mwQuery({ arah: direction === "pulang" ? "pulang" : undefined })}`,
   /** L04 Panduan: Denah, Hotel & fasilitas, Dress code, Tata tertib. */
@@ -801,6 +803,8 @@ export const mainWamAdminPath = {
   photographers: `${MAIN_WAM_ADMIN}/fotografer`,
   /** One photographer: link, albums, a grid of their photos to hide or delete. */
   photographer: (id: string) => `${MAIN_WAM_ADMIN}/fotografer/${enc(id)}`,
+  /** Peta sekitar hotel: the places of the 3 km map, the event's centre point, and where the data comes from. */
+  map: `${MAIN_WAM_ADMIN}/peta`,
 };
 const MAIN_WAM_ADMIN_API = "/api/admin/wam2026";
 export const mainWamAdminApi = {
@@ -912,6 +916,13 @@ export const mainWamAdminApi = {
   photographerPhotoFile: (photoId: string, size: "kecil" | "sedang" | "besar" = "sedang") => `${MAIN_WAM_ADMIN_API}/fotografer/foto/${enc(photoId)}/berkas${mwQuery({ ukuran: size })}`,
   /** PATCH {hidden}: hide or show an album; DELETE: delete the album with its photos. */
   photographerAlbum: (albumId: string) => `${MAIN_WAM_ADMIN_API}/fotografer/album/${enc(albumId)}`,
+  /* Peta sekitar hotel */
+  /** GET: the places, the centre point and the data sources; POST {name, category, lat, lng, address?, phone?, hours?, note?}: a new place (refused beyond 3 km from the centre). */
+  mapPlaces: `${MAIN_WAM_ADMIN_API}/peta`,
+  /** PATCH {name?, category?, lat?, lng?, address?, phone?, hours?, note?, active?}: change one place, or show/hide it. */
+  mapPlace: (id: string) => `${MAIN_WAM_ADMIN_API}/peta/${enc(id)}`,
+  /** PUT {name, lat, lng}: replace the centre point (the hotel). */
+  mapCenter: `${MAIN_WAM_ADMIN_API}/peta/pusat`,
 };
 
 /**

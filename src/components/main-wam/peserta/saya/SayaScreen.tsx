@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, FileText, Images, KeyRound, Leaf, LifeBuoy, LogOut, Settings, Trophy, TrainFront } from "lucide-react";
+import { Camera, FileText, Images, KeyRound, Leaf, LifeBuoy, LogOut, Map as MapIcon, Settings, Trophy, TrainFront } from "lucide-react";
 import { mainWamPath, praWamApi } from "@/lib/routes";
 import { ScreenContent, ScreenSection, ShellActions } from "@/components/main-wam/shell";
 import { Avatar, ConfirmDialog, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
@@ -32,6 +32,8 @@ export type SayaProps = {
   mosaic?: boolean;
   /** Module Jejak karbon is on: its row under Info acara. */
   carbon?: boolean;
+  /** Module Peta sekitar hotel is on: its row under Info acara. */
+  map?: boolean;
   /** Mode demo, for a penguji: the role drawn now; shows "Lihat sebagai" (Peserta, Panitia, BOD). Null/absent = no switch. */
   demo?: DemoRole | null;
   /** Previews: a sheet or the dialog open. */
@@ -44,7 +46,7 @@ export type SayaProps = {
  * Keluar (a dialog). Pengaturan is the gear at the top right of the bar, only there (final prototype). Akses MCP (BOD with
  * access) is at the foot of Pengaturan.
  */
-export function SayaScreen({ name, fullName, line, photo, room, carbon = false, mosaic = false, figure = null, points = null, demo = null, open = null }: SayaProps) {
+export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
   const [sheet, setSheet] = useState<"foto" | "keluar" | null>(open);
@@ -91,6 +93,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {mosaic && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
         {points !== null && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
         {carbon && <Row icon={<Leaf />} title={t("peserta.me.carbon")} href={mainWamPath.carbon("saya")} />}
+        {map && <Row icon={<MapIcon />} title={t("peta.me.row")} value={t("peta.me.value")} href={mainWamPath.map({ from: "saya" })} />}
       </RowGroup>
       <RowGroup>
         <Row icon={<LifeBuoy />} title={t("peserta.me.help")} href={mainWamPath.help} />

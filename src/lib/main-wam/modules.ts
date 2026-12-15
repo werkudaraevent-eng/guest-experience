@@ -7,7 +7,8 @@ import { MAIN_WAM_MODULES, type MainWamModule, type ModuleSwitches } from "./typ
  */
 
 /**
- * Every module is off until an admin switches it on (DEFAULT_MODULES, settings.ts). Silent Meeting is the
+ * Every module is off until an admin switches it on (DEFAULT_MODULES, settings.ts), except Peta sekitar hotel, which is on
+ * until it is switched off (MODULES_DEFAULT_ON). Silent Meeting is the
  * one the owner left out of WAM: it belongs to Pra WAM, so it stays off here unless the event uses it
  * (`note` is shown with its switch in Admin WAM → Main WAM → Pengaturan).
  */
@@ -20,6 +21,7 @@ export const moduleInfo: Record<MainWamModule, { label: string; hint: string; no
   misi: { label: "Misi dan poin", hint: "Kartu Misi di Beranda, halaman Misi dan Peringkat; misi foto, check-in lokasi, dan sesi bernilai poin." },
   karbon: { label: "Jejak karbon", hint: "Kartu di Beranda, baris di Saya, dan halaman rinciannya; angka dihitung dari data acara." },
   kuis: { label: "Kuis live", hint: "Kuis pilihan ganda bersama: soal di layar besar dan HP, peserta menjawab sebagai tokohnya. Kartu Beranda saat lobi dibuka; soal dan pengendali di Modul acara → Kuis." },
+  peta: { label: "Peta sekitar hotel", hint: "Peta 3 km di sekitar hotel: makan, belanja, kesehatan, ATM, ibadah, dan wisata. Kartu di Beranda, baris di Saya, dan tautan di Detail sesi. Menyala sejak awal; titiknya diatur di Peta sekitar hotel." },
   ceklis: { label: "Ceklis persiapan", hint: "Daftar yang dicentang peserta per agenda (mis. Persiapan berangkat), tab H-n di Agenda, dan tombol Setuju semua. Hanya pengingat: tidak memengaruhi absen." },
 };
 

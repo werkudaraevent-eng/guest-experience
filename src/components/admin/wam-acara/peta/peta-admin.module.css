@@ -1,0 +1,15 @@
+/* Admin WAM 2026 → Peta sekitar hotel. Console tokens only (--cs-*), laptop first, one column on a phone. */
+.panel { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); }
+.panelHead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.panelTitle { margin: 0; font-size: 16px; font-weight: 800; color: var(--cs-text); }
+.panelSub { margin: 2px 0 0; font-size: 13px; color: var(--cs-muted); }
+.facts { display: grid; gap: 4px; margin: 0; }
+.facts > div { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 14px; }
+.facts dt { margin: 0; min-width: 6.5rem; color: var(--cs-muted); }
+.facts dd { margin: 0; color: var(--cs-text); overflow-wrap: anywhere; }
+.list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+.count { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--cs-muted); }
+.linkOk, .linkBad, .linkHint { margin: 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.linkOk { color: var(--cs-ok-fg); }
+.linkBad { color: var(--cs-bad-fg); font-weight: 600; }
+.linkHint { color: var(--cs-muted); }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   MAIN_WAM_MODES, MAIN_WAM_MODULES, THEME_COLOR_KEYS, THEME_IMAGE_SLOTS,
-  type CarbonInputs, type MainWamContacts, type MainWamEventInfo, type MainWamMode, type MainWamSettings, type MainWamThemeSettings,
+  type CarbonInputs, type MainWamContacts, type MainWamEventInfo, type MainWamMode, type MainWamModule, type MainWamSettings, type MainWamThemeSettings,
   type ModuleConfig, type ModuleSwitches, type ThemeImageRef,
 } from "./types";
 
@@ -19,8 +19,10 @@ export const MAIN_WAM_MODULES_MIGRATION = "202611200003_main_wam_modules.sql";
 export const DEFAULT_EVENT: MainWamEventInfo = {
   name: "WAM 2026", startDate: "2027-01-04", endDate: "2027-01-07", venue: "Kota Batu", hotel: "", address: "", checkInAt: null, checkOutAt: null,
 };
-/** Every module off, Silent Meeting included (it is Pra WAM's, not Main WAM's; migration 202611220001 switches it off in a database that had it on). */
-export const DEFAULT_MODULES: ModuleSwitches = Object.fromEntries(MAIN_WAM_MODULES.map(key => [key, false])) as ModuleSwitches;
+/** The modules that are ON until an admin switches them off: the map around the hotel (KONTRAK 47) is for everyone, so it needs no switching on. */
+export const MODULES_DEFAULT_ON: readonly MainWamModule[] = ["peta"];
+/** Every module off except MODULES_DEFAULT_ON, Silent Meeting included (it is Pra WAM's, not Main WAM's; migration 202611220001 switches it off in a database that had it on). */
+export const DEFAULT_MODULES: ModuleSwitches = Object.fromEntries(MAIN_WAM_MODULES.map(key => [key, MODULES_DEFAULT_ON.includes(key)])) as ModuleSwitches;
 export const DEFAULT_MODULE_CONFIG: ModuleConfig = { survei: { formSlug: null }, mozaik: { columns: 50, rows: 36 }, demo: false };
 export const DEFAULT_THEME_SETTINGS: MainWamThemeSettings = { colors: {}, displayFont: null, images: {} };
 export const DEFAULT_CONTACTS: MainWamContacts = { kamar: null, perjalanan: null, umum: null };
@@ -44,10 +46,10 @@ const numberOrNull = (value: unknown) => (typeof value === "number" && Number.is
 
 export const parseMode = (value: unknown): MainWamMode => ((MAIN_WAM_MODES as readonly unknown[]).includes(value) ? value as MainWamMode : "pra");
 
-/** Only `true` switches a module on. */
+/** Only `true` switches a module on; a module of MODULES_DEFAULT_ON is on unless it was switched off (`false`). */
 export function parseModules(value: unknown): ModuleSwitches {
   const raw = isObject(value) ? value : {};
-  return Object.fromEntries(MAIN_WAM_MODULES.map(key => [key, raw[key] === true])) as ModuleSwitches;
+  return Object.fromEntries(MAIN_WAM_MODULES.map(key => [key, MODULES_DEFAULT_ON.includes(key) ? raw[key] !== false : raw[key] === true])) as ModuleSwitches;
 }
 
 export function parseModuleConfig(value: unknown): ModuleConfig {

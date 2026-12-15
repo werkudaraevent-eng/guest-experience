@@ -3,6 +3,7 @@ import { SessionAbsen } from "@/components/main-wam/modul/SessionModule";
 import { BerandaMisi } from "@/components/main-wam/misi/BerandaMisi";
 import { BerandaMomen } from "@/components/main-wam/momen/BerandaMomen";
 import { BerandaMozaik } from "@/components/main-wam/momen/BerandaMozaik";
+import { BerandaPeta } from "@/components/main-wam/peta/BerandaPeta";
 import { BerandaCarbon } from "@/components/main-wam/peserta/karbon/BerandaCarbon";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { hhmm } from "@/lib/main-wam/peserta/format";
@@ -31,5 +32,6 @@ export default async function HomePage() {
     misi: <BerandaMisi context={context} now={now} />,
     mozaik: moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null,
     carbon: <BerandaCarbon context={context} now={now} />,
+    peta: <BerandaPeta context={context} />,
   }} />;
 }

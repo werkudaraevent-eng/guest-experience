@@ -1,4 +1,4 @@
-import { Camera, LayoutDashboard, ListChecks, SlidersHorizontal, Target, Trophy, UsersRound, type LucideIcon } from "lucide-react";
+import { Camera, LayoutDashboard, ListChecks, Map as MapIcon, SlidersHorizontal, Target, Trophy, UsersRound, type LucideIcon } from "lucide-react";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { mainWamAdminPath } from "@/lib/routes";
 
@@ -10,7 +10,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  */
 export type WamAcaraSectionKey = "ringkasan" | "pengaturan" | "panitia"
   | "isi" | "kamar" | "perjalanan" | "panduan" | "info"
-  | "modul" | "silent" | "kuis" | "misi" | "fotografer";
+  | "modul" | "silent" | "kuis" | "misi" | "fotografer" | "peta";
 export type WamAcaraSection = {
   key: WamAcaraSectionKey;
   label: string;
@@ -38,6 +38,7 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "kuis", label: "Kuis live", group: "Untuk peserta", href: mainWamAdminPath.quizzes, icon: Trophy, summary: "Soal, pengendali, tautan layar besar, permainan, dan hasil kuis.", owner: "modul" },
   { key: "misi", label: "Misi", group: "Untuk peserta", href: mainWamAdminPath.missions, icon: Target, summary: "Misi foto, check-in lokasi, dan sesi; poin, bukti peserta, dan Peringkat." },
   { key: "fotografer", label: "Fotografer", group: "Untuk peserta", href: mainWamAdminPath.photographers, icon: Camera, summary: "Fotografer dari luar: tautan unggah, album, dan foto yang tampil di Galeri aplikasi." },
+  { key: "peta", label: "Peta sekitar hotel", group: "Untuk peserta", href: mainWamAdminPath.map, icon: MapIcon, summary: "Tempat di sekitar hotel (radius 3 km), titik pusat acara, dan sumber datanya." },
 ];
 
 export const wamAcaraSection = (key: WamAcaraSectionKey): WamAcaraSection => wamAcaraSections.find(section => section.key === key)!;

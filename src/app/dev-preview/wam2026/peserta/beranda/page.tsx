@@ -20,6 +20,10 @@ import { MozaikCard } from "@/components/main-wam/momen/BerandaMozaik";
 import { letterCells } from "@/lib/main-wam/momen/mosaic";
 import { number } from "@/lib/main-wam/i18n";
 import { MisiCard } from "@/components/main-wam/misi/MisiCard";
+import { PetaCard } from "@/components/main-wam/peta/PetaCard";
+import { HOTEL_DEFAULT } from "@/lib/main-wam/peta/geo";
+import { participantPlaces } from "@/lib/main-wam/peta/places";
+import { seedPlaces } from "@/lib/main-wam/peta/resolve";
 import { missionItems, summarize, type MisiView } from "@/lib/main-wam/misi/missions";
 import { sampleCompletions, sampleMissions } from "@/lib/main-wam/misi/sample";
 import { samplePeople, sampleSessionIds } from "@/lib/main-wam/sample";
@@ -34,7 +38,7 @@ export const dynamic = "force-dynamic";
  * the slide's conditions are real times: ?hari=2&jam=10:05 (three sessions), ?hari=2&jam=06:00 (nothing has ended), ?hari=2&jam=20:30 (a later day: "Sampai jumpa besok"),
  * ?hari=4&jam=16:00 (nothing after it), ?hari=2&jam=22:30 (Hari ini selesai), ?status=kosong (nothing published); ?slide=sendiri: only the Sekarang card (a placeholder on both sides).
  * ?survei=terisi (the survey already sent: no card), ?karbon=mati|belum (Jejak karbon's card: module off, nothing counted yet),
- * ?mozaik=mati (the Mozaik card: module off), ?misi=mati (the Misi card: module off),
+ * ?mozaik=mati (the Mozaik card: module off), ?misi=mati (the Misi card: module off), ?peta=mati (the Sekitar hotel card: module off),
  * ?qr=1 (the QR check-in shown again: "Wajib absen" and the Absen button; the default follows QR_ABSEN_VISIBLE, KONTRAK 41, hidden).
  */
 /** The Mozaik card with a sample: "WAM 2026" on 50 × 36, most letter cells already holding a photo. */
@@ -75,6 +79,7 @@ export default async function PreviewBeranda({ searchParams }: { searchParams: P
       slots={{ absen: <AbsenStandIn home qr={params.qr === "1" ? true : undefined} />, misi: misiStandIn(now, params.misi),
         momen: <MomenCard photos={[demoPicture(5), demoPicture(0), demoPicture(2)]} unseen={params.waktu === "berangkat" ? 3 : 12} by={uploadedByText("Sari", "Aula Utama", new Date(now.getTime() - 2 * 60_000).toISOString(), now, lang)} sub={`${params.waktu === "berangkat" ? 3 : 12} foto baru`} runner={false} />,
         mozaik: params.mozaik === "mati" ? null : <MozaikStandIn lang={lang} />,
+        peta: params.peta === "mati" ? null : <PetaCard points={participantPlaces(seedPlaces(), HOTEL_DEFAULT).map(place => place.point)} count={participantPlaces(seedPlaces(), HOTEL_DEFAULT).length} />,
         carbon: params.karbon === "mati" ? null : <CarbonCard view={carbonPageView(params.karbon === "belum" ? null : samplePersonalCarbon(), sampleCarbon(), now, lang).mine} /> }} />
   </Frame>;
 }

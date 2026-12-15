@@ -64,6 +64,10 @@ export function mainWamScreen(pathname: string, lang: Lang = "id"): MainWamScree
     case "jejak-karbon": return second === "saya"
       ? { tab: "saya", level: "detail", title: say("screen.carbon"), back: saya }
       : { tab: "beranda", level: "detail", title: say("screen.carbon"), back: home };
+    // Peta sekitar hotel: a detail screen under Beranda (its card) or Saya (its row), like Jejak karbon.
+    case "peta": return second === "saya"
+      ? { tab: "saya", level: "detail", title: say("screen.map"), back: saya }
+      : { tab: "beranda", level: "detail", title: say("screen.map"), back: home };
     case "misi":
       if (!second) return { tab: "beranda", level: "detail", title: say("screen.missions"), back: home };
       if (second === "peringkat") return { tab: "beranda", level: "detail", title: say("screen.rank"), back: { href: mainWamPath.missions, title: say("screen.missions") } };

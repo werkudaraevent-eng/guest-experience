@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { AgendaScreen } from "./AgendaScreen";
 import { SessionSheet } from "./SessionSheet";
+import { moduleOn } from "@/lib/main-wam/modules";
+import { sessionMapLink } from "@/lib/main-wam/peta/session-place";
 import { denahHrefOf } from "@/lib/main-wam/peserta/guides";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { SessionAbsen, SessionModuleAction } from "@/components/main-wam/modul/SessionModule";
@@ -8,6 +10,7 @@ import { SessionPhotos } from "@/components/main-wam/momen/SessionPhotos";
 import { mainWamPath } from "@/lib/routes";
 import type { MainWamContext } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
+import { loadPeta } from "@/lib/server/main-wam/peta/read";
 import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/peserta/agenda";
 
 /**
@@ -23,10 +26,13 @@ export async function SessionSheetServer({ id, context, behind = false }: { id: 
   if (!data) notFound();
   const tab = tabOfSession(data.session, context);
   const closeHref = tab?.startsWith("h") ? mainWamPath.agendaPrep(Number(tab.slice(1))) : mainWamPath.agenda(tab ? Number(tab) : undefined);
+  // Module Peta sekitar hotel: a link in the place row when the place is at the hotel (or "Buka di Maps" for a station); nothing when it is nowhere on the map.
+  const found = moduleOn(context.settings.modules, "peta") && data.view.place ? sessionMapLink(data.view.place, (await loadPeta()).places) : null;
+  const mapLink = found ? (found.kind === "peta" ? { href: mainWamPath.map({ place: found.placeId }), external: false } : { href: found.url, external: true }) : null;
   const agenda = behind ? await loadAgenda(context, tab, now) : null;
   return <>
     {agenda && <AgendaScreen {...agenda} since={hhmm(now.toISOString(), await readLang())} />}
-    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} closeHref={closeHref}
+    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref}
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{
         absen: <SessionAbsen session={data.session} context={context} now={now} />,

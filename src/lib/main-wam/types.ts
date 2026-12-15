@@ -16,8 +16,8 @@ export type MainWamMode = (typeof MAIN_WAM_MODES)[number];
 export const mainWamModeLabels: Record<MainWamMode, string> = { pra: "Pra WAM", uji: "WAM 2026 (uji)", semua: "WAM 2026 (semua)" };
 
 /** The modules an admin switches on; a module that is off leaves no trace in the app. */
-/** kuis: Kuis live (docs/rancangan-kuis-wam.md), off by default like every module. */
-export const MAIN_WAM_MODULES = ["absen", "voting", "silent", "survei", "mozaik", "karbon", "kuis", "ceklis", "misi"] as const;
+/** kuis: Kuis live (docs/rancangan-kuis-wam.md), off by default like every module. peta: Peta sekitar hotel (KONTRAK 47), the one module that is ON until an admin switches it off (MODULES_DEFAULT_ON, settings.ts). */
+export const MAIN_WAM_MODULES = ["absen", "voting", "silent", "survei", "mozaik", "karbon", "kuis", "ceklis", "misi", "peta"] as const;
 export type MainWamModule = (typeof MAIN_WAM_MODULES)[number];
 export type ModuleSwitches = Record<MainWamModule, boolean>;
 

@@ -22,6 +22,8 @@ export type SessionBodyProps = {
   contact: Contact | null;
   /** The Denah guide; no button without one. */
   denahHref: string | null;
+  /** Module Peta sekitar hotel: "Lihat di peta" (the place is at the hotel) or "Buka di Maps" (outside, with `external`); null when the place is nowhere on the map. */
+  mapLink?: { href: string; external: boolean } | null;
   slots: { absen?: ReactNode; action?: ReactNode; photos?: ReactNode };
   /** The agenda's checklist (module Ceklis), when it has one. */
   checklist?: SessionChecklistProps | null;
@@ -40,7 +42,7 @@ export type SessionBodyProps = {
  * lainnya". A cancelled session keeps its facts but loses absen, actions and the checklist's ticking
  * stays (it is only a list). Shared by the sheet (the app) and the page (previews, tests).
  */
-export function SessionBody({ view, contact, denahHref, slots, checklist, openInfo, withTitle = true }: SessionBodyProps) {
+export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, openInfo, withTitle = true }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
   return <>
@@ -55,6 +57,8 @@ export function SessionBody({ view, contact, denahHref, slots, checklist, openIn
         {view.place && <div className={own.info}>
           <MapPin aria-hidden />
           <span>{view.place}</span>
+          {mapLink && <Button variant="text" size="m" href={mapLink.href} external={mapLink.external} className={own.infoAction}
+            aria-label={t(mapLink.external ? "peta.session.openLabel" : "peta.session.seeLabel", { place: view.place })}>{t(mapLink.external ? "peta.session.open" : "peta.session.see")}</Button>}
           {denahHref && <Button variant="text" size="m" href={denahHref} className={own.infoAction} aria-label={t("peserta.session.mapOf", { place: view.place })}>{t("peserta.session.map")}</Button>}
         </div>}
         {view.description && <div className={own.info}><FileText aria-hidden /><span className={own.lead}>{view.description}</span></div>}

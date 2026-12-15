@@ -16,7 +16,7 @@ import css from "./beranda.module.css";
  * Beranda (P01/P02; prototipe SC.beranda), the head being the shell's: first the carousel of three (Selesai, Sekarang, Akan datang; the Sekarang one is the gold
  * bracket card; nothing sits above it, not even Kuis live, owner 25 Nov), one contextual
  * card, Misi, the pair Jejak karbon (green, while its module is on) and Momen side by side, and the Mozaik card
- * (module Mozaik). Other areas come in as slots, already rendered by the page. The pegasus watermark sits behind.
+ * (module Mozaik), then the neutral card Sekitar hotel (module Peta). Other areas come in as slots, already rendered by the page. The pegasus watermark sits behind.
  */
 export function BerandaScreen({ data, serverNow, since, slots, live = true, forceOffline }: {
   data: HomeData;
@@ -24,7 +24,7 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
   serverNow: string;
   /** "07.38": when the data was read, for the offline banner. */
   since: string;
-  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; mozaik?: ReactNode };
+  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; mozaik?: ReactNode; peta?: ReactNode };
   /** Refresh by itself when a card changes (off in previews, where time stands still). */
   live?: boolean;
   forceOffline?: boolean;
@@ -42,6 +42,8 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
     {/* Prototipe .pair2: Jejak karbon (green) and Momen side by side; one alone fills the row. */}
     <div className={css.pair}>{slots.carbon}{slots.momen}</div>
     {slots.mozaik}
+    {/* Sekitar hotel (module Peta): a neutral card, last, so it adds no colour or noise above. */}
+    {slots.peta}
     {live && <RefreshAt at={data.refreshAt} serverNow={serverNow} />}
   </ScreenContent>;
 }

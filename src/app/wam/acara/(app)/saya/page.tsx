@@ -22,7 +22,7 @@ export default async function SayaPage() {
     moduleAllows(viewer, "misi", settings.modules) ? pointTotals().catch(() => null) : null,
   ]);
   return <SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine(viewer)} photo={viewer.photo}
-    room={viewer.room ? roomRow(viewer.room, lang) : null} carbon={moduleOn(settings.modules, "karbon")} mosaic={moduleOn(settings.modules, "mozaik")}
+    room={viewer.room ? roomRow(viewer.room, lang) : null} carbon={moduleOn(settings.modules, "karbon")} map={moduleOn(settings.modules, "peta")} mosaic={moduleOn(settings.modules, "mozaik")}
     figure={alias ? { name: alias.alias, persona: alias.persona, colors: alias.colors } : null}
     points={totals?.migrated ? totals.data.get(viewer.id)?.points ?? 0 : null}
     demo={viewer.demo?.canSwitch ? viewer.demo.role : null} />;

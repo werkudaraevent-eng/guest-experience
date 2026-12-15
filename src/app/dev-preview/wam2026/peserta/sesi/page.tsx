@@ -14,6 +14,8 @@ import { todayOf } from "../sample";
 import { contactLinks } from "@/lib/main-wam/peserta/contact";
 import { sessionView } from "@/lib/main-wam/peserta/session";
 import { sampleAttendance, samplePeople, sampleSessionIds } from "@/lib/main-wam/sample";
+import { sessionMapLink } from "@/lib/main-wam/peta/session-place";
+import { seedPlaces } from "@/lib/main-wam/peta/resolve";
 import { mainWamPath } from "@/lib/routes";
 import { previewLog, previewSessions, previewTime } from "../sample";
 import { AbsenStandIn, SessionPhotosStandIn } from "../standins";
@@ -24,6 +26,7 @@ export const dynamic = "force-dynamic";
  * P04 Detail sesi with sample data (dev-preview, 404 in production): ?sesi=pemaparan|silent|
  * team-building|gala|… (keys of sampleSessionIds), ?waktu= or ?hari=&jam=, ?info=1 (Info lainnya
  * open), ?status=memuat|batal|absen (with agen D's Absen stand-in)|hadir (recorded, "Hadir 07.52"),
+ * ?peta=mati (module Peta off: no "Lihat di peta"; otherwise the link follows the session's place: Aula, Lobby: the map; a station: "Buka di Maps"; a train or a far place: none),
  * ?qr=1 (the QR check-in shown: the Absen button; the default follows QR_ABSEN_VISIBLE, KONTRAK 41, hidden: one line about the tablet).
  */
 export default async function PreviewSession({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -55,15 +58,17 @@ export default async function PreviewSession({ searchParams }: { searchParams: P
   const ticked = params.ceklis !== undefined && /^[0-5]$/.test(params.ceklis) ? Number(params.ceklis) : null;
   const checked = new Set(sampleChecklistItems.slice(0, ticked ?? 0).map(item => item.id));
   const checklist = prep && ticked !== null ? { sessionId: session.id, items: sampleChecklistItems.map(item => ({ id: item.id, text: item.text, note: item.note, photoVersion: null, checked: checked.has(item.id) })) } : null;
+  const link = params.peta === "mati" ? null : sessionMapLink(view.place, seedPlaces());
+  const mapLink = link ? (link.kind === "peta" ? { href: mainWamPath.map({ place: link.placeId }), external: false } : { href: link.url, external: true }) : null;
   const slots = {
     absen: params.status === "hadir" ? <AbsenView slot={{ kind: "hadir", at: sampleAttendance.find(row => row.sessionId === sampleSessionIds.pemaparan)?.checkedInAt ?? now.toISOString() }} /> : params.status === "absen" || (key === "pemaparan" && params.status !== "tanpa-absen") ? <AbsenStandIn qr={params.qr === "1" ? true : undefined} /> : null,
     action: params.kuis === "1" ? <ModuleActionView slot={{ action: { kind: "link", label: "Ikut kuis", href: mainWamPath.quiz("demo"), icon: "kuis", primary: true }, qr: null }} /> : null,
     photos: photos && started ? <SessionPhotosStandIn sessionId={session.id} count={photos} /> : null,
   };
   if (params.tampil === "sheet") {
-    return <Frame path={path} now={now} lang={lang}><SessionSheet view={view} contact={contact} denahHref={mainWamPath.guide("denah-venue")} closeHref={mainWamPath.agenda()} checklist={checklist} slots={slots} /></Frame>;
+    return <Frame path={path} now={now} lang={lang}><SessionSheet view={view} contact={contact} denahHref={mainWamPath.guide("denah-venue")} mapLink={mapLink} closeHref={mainWamPath.agenda()} checklist={checklist} slots={slots} /></Frame>;
   }
   return <Frame path={path} now={now} lang={lang}>
-    <SessionScreen view={view} contact={contact} denahHref={mainWamPath.guide("denah-venue")} openInfo={params.info === "1"} checklist={checklist} slots={slots} />
+    <SessionScreen view={view} contact={contact} denahHref={mainWamPath.guide("denah-venue")} mapLink={mapLink} openInfo={params.info === "1"} checklist={checklist} slots={slots} />
   </Frame>;
 }
