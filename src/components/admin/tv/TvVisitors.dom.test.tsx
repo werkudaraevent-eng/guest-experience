@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { TV_DEFAULT_SETTINGS } from "@/lib/pra-wam/tv";
 import type { TvVisit } from "@/lib/pra-wam/tv-visits";
 import type { TvAdmin } from "@/lib/server/pra-wam/tv";
@@ -115,5 +115,33 @@ describe("Admin TV with the longest words it may hold", () => {
     expect(pantauan.container.textContent).toContain("dengan nama browser yang sangat panjang sekali");
     const sheet = readFileSync("src/components/admin/wam/tv-admin.module.css", "utf8");
     expect(sheet).not.toMatch(/text-overflow:\s*ellipsis/);
+  });
+});
+
+describe("a TV with a list of its own (Layar TV)", () => {
+  const layar = (data: TvAdmin) => render(<PraWamTv initial={data} crumbs={["Admin TV", "Layar TV"]} title="Layar TV" origin="https://contoh.test" view="layar" standalone />);
+  const lobby = (more: Partial<TvAdmin["screens"][number]> = {}) => [{ ...admin().screens[0], ...more }];
+
+  it("switches a TV between the main list and its own, and says what its own list means", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true, data: admin({ ownListReady: true, screens: lobby({ ownList: true }) }), message: "Tersimpan." }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetch);
+    layar(admin({ ownListReady: true, screens: lobby({ ownList: false }) }));
+    const button = screen.getByRole("button", { name: "Tayangan: ikut daftar utama" });
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/admin/wam/tv/screens/lobi");
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(init.body as string)).toEqual({ ownList: true });
+    expect(await screen.findByRole("button", { name: "Tayangan: daftar sendiri" })).toBeTruthy();
+    expect(screen.getByText(/Daftar sendiri: hanya tayangan yang dipilih untuk Lobi/)).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it("offers no switch before its migration, and says which one it waits for", () => {
+    layar(admin({ ownListReady: false }));
+    expect(screen.queryByRole("button", { name: /^Tayangan:/ })).toBeNull();
+    expect(screen.getByText(/menunggu migrasi 202612150003_tv_daftar_sendiri_latar_hitung\.sql/)).toBeTruthy();
   });
 });

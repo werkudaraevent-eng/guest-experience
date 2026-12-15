@@ -485,6 +485,19 @@ describe("the playlist", () => {
     expect(itemShows({ ...always, active: false }, here)).toBe(false);
   });
 
+  it("keeps a TV with a list of its own to the rows that name it", () => {
+    const own = { ...here, screenId: lobby, ownList: true };
+    // A row for every TV: not on a TV with its own list, still on one that follows the main list and on the address for all.
+    expect(itemShows(always, own)).toBe(false);
+    expect(itemShows(always, { ...own, ownList: false })).toBe(true);
+    expect(itemShows(always, { ...here, ownList: false })).toBe(true);
+    // A row that names it plays there; one that names another TV does not.
+    expect(itemShows({ ...always, screenIds: [lobby] }, own)).toBe(true);
+    expect(itemShows({ ...always, screenIds: [pantry] }, own)).toBe(false);
+    // Its own rows still keep to their days and hours.
+    expect(itemShows({ ...always, screenIds: [lobby], showFrom: "2026-11-11" }, own)).toBe(false);
+  });
+
   it("keeps a dated row to its days, both ends included", () => {
     const dated = { ...always, showFrom: "2026-11-10", showUntil: "2026-11-12" };
     for (const date of ["2026-11-10", "2026-11-11", "2026-11-12"]) expect(itemShows(dated, { ...here, date }), date).toBe(true);

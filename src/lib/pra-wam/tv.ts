@@ -4,7 +4,7 @@ import type { TvRank } from "./tv-rank";
 import { signSettings, TV_SIGN_SCALE, TV_SIGN_SHIFT } from "./tv-sign";
 import type { WamLook } from "./theme";
 import type { Countdown } from "./timeline";
-import { tvTimerCorners, TV_TIMER_MINUTES, type TvTimerCorner, type TvTimerPin } from "./tv-timer";
+import { tvTimerCorners, tvTimerStyle, tvTimerStyles, TV_TIMER_MINUTES, type TvTimerCorner, type TvTimerPin, type TvTimerStyle } from "./tv-timer";
 
 /*
  * TV Announcement (Admin WAM → TV Announcement, 10 Nov 2026): what an office TV plays. Every TV
@@ -210,7 +210,7 @@ const screenSlug = z.string().trim().toLowerCase()
   .regex(SLUG_PATTERN, "Alamat hanya huruf kecil, angka, dan tanda hubung, misalnya lobi atau pantry-2.")
   .refine(value => !RESERVED_SLUGS.includes(value), "Alamat ini dipakai sistem. Pilih alamat lain.");
 export const tvScreenSchema = z.object({ name: screenName, slug: screenSlug });
-export const tvScreenPatchSchema = z.object({ name: screenName.optional(), slug: screenSlug.optional(), playsVideo: z.boolean().optional(), layout: z.enum(["penuh", "dua_baris"]).optional(), sound: z.boolean().optional() })
+export const tvScreenPatchSchema = z.object({ name: screenName.optional(), slug: screenSlug.optional(), playsVideo: z.boolean().optional(), layout: z.enum(["penuh", "dua_baris"]).optional(), sound: z.boolean().optional(), ownList: z.boolean().optional() })
   .refine(value => Object.values(value).some(item => item !== undefined), { message: "Tidak ada yang diubah." });
 /** A web address a phone can open, for the QR code; "" means the TV's own address. */
 const isWebAddress = (value: string) => { try { return ["http:", "https:"].includes(new URL(value).protocol); } catch { return false; } };
@@ -425,7 +425,7 @@ export type TvItem =
     shift?: number; scale?: number }
   | { key: string; kind: "ultah"; birthday: TvBirthday; seconds: number }
   | { key: string; kind: "peringkat"; rank: TvRank; seconds: number }
-  | { key: string; kind: "hitung"; title: string; note: string; at: string; seconds: number }
+  | { key: string; kind: "hitung"; title: string; note: string; at: string; seconds: number; style: TvTimerStyle; bg?: string; from?: string }
   | { key: string; kind: "video"; title: string; video: string; file?: string; seconds: number;
     /** Played with its sound, where this TV is allowed sound (26 Nov 2026); without it otherwise. */
     sound?: boolean;
@@ -477,7 +477,12 @@ export type TvItemSchedule = { showFrom: string | null; showUntil: string | null
  * admin's preview: only rows for every TV play there. A time window may run past midnight
  * (22:00 to 06:00); the "until" time itself is already outside it.
  */
-export function itemShows(item: TvItemSchedule & { active: boolean }, at: { date: string; time: string; screenId: string | null }): boolean {
+/**
+ * Whether a row plays now on a TV. A row for every TV (no TVs picked) plays on the address for all and on
+ * every TV that follows the main list; a TV with a list of its own (`ownList`, 15 Des 2026) plays only the
+ * rows that name it.
+ */
+export function itemShows(item: TvItemSchedule & { active: boolean }, at: { date: string; time: string; screenId: string | null; ownList?: boolean }): boolean {
   if (!item.active) return false;
   if (item.showFrom && at.date < item.showFrom) return false;
   if (item.showUntil && at.date > item.showUntil) return false;
@@ -487,7 +492,8 @@ export function itemShows(item: TvItemSchedule & { active: boolean }, at: { date
     if (!inside) return false;
   } else if (from && at.time < from) return false;
   else if (until && at.time >= until) return false;
-  return item.screenIds.length === 0 || (at.screenId != null && item.screenIds.includes(at.screenId));
+  if (item.screenIds.length === 0) return !at.ownList;
+  return at.screenId != null && item.screenIds.includes(at.screenId);
 }
 /** A row's schedule in words for the admin's list: "1–10 Des · 08.00–17.00 · Lobi", "" when it always shows everywhere. */
 export function scheduleLabel(item: TvItemSchedule, screenName: (id: string) => string | null): string {
@@ -657,7 +663,9 @@ export type TvPlayItem = { id: string; kind: TvItemKind; title: string; body: st
   /** A welcome's own setting (Edit lanjutan): the words up or down, and their size in per cent. */
   shift?: number; scale?: number;
   /** A countdown's target (one instant, ISO) and the corner it stays in when it is kept above every item. */
-  at?: string; corner?: TvTimerCorner };
+  at?: string; corner?: TvTimerCorner;
+  /** A countdown's look as a slide, and when it was set (for the share of time left that the hourglass and the clock draw). */
+  style?: TvTimerStyle; from?: string };
 
 /*
  * A birthday greeting (migration 202611100012), after the team's own card ("WG Bday", a portrait
@@ -737,7 +745,7 @@ export function playlistOf(feed: Pick<TvFeed, "playlist" | "settings" | "slides"
     // One picture per event photo; none, and the row is passed over.
     if (item.kind === "foto_acara") return (feed.eventPhotos ?? []).map(photo => ({ key: `${key}-${photo.id}`, kind: "gambar" as const, seconds: item.seconds, slide: { id: photo.id, title: photo.caption, seconds: item.seconds, src: photo.src, ...(photo.sign ? { sign: photo.sign } : {}), ...(photo.upload ? { upload: photo.upload } : {}) } }));
     // A countdown without a usable target is passed over; one kept in a corner is not in the loop (the server sends it in `timers`).
-    if (item.kind === "hitung_mundur") return item.at && Number.isFinite(Date.parse(item.at)) ? [{ key, kind: "hitung", title: item.title, note: item.body, at: item.at, seconds: item.seconds }] : [];
+    if (item.kind === "hitung_mundur") return item.at && Number.isFinite(Date.parse(item.at)) ? [{ key, kind: "hitung", title: item.title, note: item.body, at: item.at, seconds: item.seconds, style: tvTimerStyle(item.style), ...(item.src ? { bg: item.src } : {}), ...(item.from ? { from: item.from } : {}) }] : [];
     // WLM's race: nobody with points yet, and the row is passed over.
     if (item.kind === "peringkat") return feed.rank && feed.rank.rows.length ? [{ key, kind: "peringkat", rank: feed.rank, seconds: item.seconds }] : [];
     const heard = { ...(item.sound ? { sound: true } : {}), titleShow: tvTitleShow(item.titleShow) };
@@ -778,7 +786,7 @@ export const tvItemCreateSchema = z.object({
   shift: z.number().int().min(TV_SIGN_SHIFT.min).max(TV_SIGN_SHIFT.max).optional(),
   scale: z.number().int().min(TV_SIGN_SCALE.min).max(TV_SIGN_SCALE.max).optional(),
   /** A countdown's: its target as one instant, or minutes from now (a timer); kept in a corner (`pin`) or played in the loop. */
-  at: timerInstant.optional(), minutes: timerMinutes.optional(), pin: z.boolean().optional(), corner: z.enum(tvTimerCorners).optional(),
+  at: timerInstant.optional(), minutes: timerMinutes.optional(), pin: z.boolean().optional(), corner: z.enum(tvTimerCorners).optional(), style: z.enum(tvTimerStyles).optional(),
 }).refine(value => value.kind !== "teks" || value.title.length > 0 || value.body.length > 0, { message: "Isi judul atau isi teksnya.", path: ["title"] })
   .refine(value => value.kind !== "tamu" || value.title.length > 0, { message: "Isi nama tamunya.", path: ["title"] })
   .refine(value => value.kind !== "ultah" || value.title.length > 0, { message: "Isi nama yang berulang tahun.", path: ["title"] })
@@ -801,7 +809,9 @@ export const tvItemPatchSchema = z.object({
   /** A birthday row's: the team's own card or the signage card. */
   card: z.enum(tvBirthdayCards).optional(),
   /** A countdown's: its target instant, whether it stays in a corner above every item, and which corner. */
-  at: timerInstant.optional(), pin: z.boolean().optional(), corner: z.enum(tvTimerCorners).optional(),
+  at: timerInstant.optional(), pin: z.boolean().optional(), corner: z.enum(tvTimerCorners).optional(), style: z.enum(tvTimerStyles).optional(),
+  /** A countdown's: take its background picture away (a new one goes through the picture upload). */
+  removeBackground: z.literal(true).optional(),
   /** A picture's: take its sound away (a new one goes through the upload, not here). */
   removeAudio: z.literal(true).optional(),
 }).refine(value => Object.values(value).some(item => item !== undefined), { message: "Tidak ada yang diubah." })

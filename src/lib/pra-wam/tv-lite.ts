@@ -318,11 +318,12 @@ const textHtml = (title: string, body: string) =>
  * Hitung mundur (15 Des 2026). This page has no script, so the time left is as of this load, in days,
  * hours and minutes (no seconds, which would be wrong a moment later); the page loads again within a minute.
  */
-function timerHtml(title: string, note: string, at: string, now: number): string {
+/** A countdown on the lite board: always as digits (no script, no drawing to keep in step), over its own picture when it has one. */
+function timerHtml(title: string, note: string, at: string, now: number, bg?: string): string {
   const parts = timerParts(at, now);
   const when = timerWhen(at);
   const units = timerUnits(parts).filter(unit => unit.unit !== "detik");
-  return `<div class="timer" data-item="hitung"><p class="tmKicker">Hitung mundur</p><h1 class="tmTitle">${esc(title)}</h1>${when ? `<p class="tmWhen">${esc(when)}</p>` : ""}`
+  return (bg ? `<img class="tmBg" src="${esc(bg)}" alt=""><div class="tmScrim"></div>` : "") + `<div class="timer${bg ? " tmOver" : ""}" data-item="hitung"><p class="tmKicker">Hitung mundur</p><h1 class="tmTitle">${esc(title)}</h1>${when ? `<p class="tmWhen">${esc(when)}</p>` : ""}`
     + (parts.done ? "<p class=\"tmDone\">Waktunya</p>"
       : `<ul class="tmUnits">${units.map(unit => `<li><strong>${esc(unit.value)}</strong><span>${esc(unit.unit)}</span></li>`).join("")}</ul>`)
     + (note ? `<p class="tmNote">${esc(note)}</p>` : "") + "</div>";
@@ -535,6 +536,8 @@ function styles(p: Palette, stars: string): string {
     + `.tmUnits li{box-sizing:border-box;min-width:22vmin;margin:0 1.2vmin;padding:2.4vmin 2vmin;border:.2vmin solid ${p.line};border-radius:2vmin;background-color:${p.surface};text-align:center}`
     + `.tmUnits strong{display:block;font-family:${p.display};font-size:13vmin;font-weight:600;line-height:1}`
     + `.tmUnits span{display:block;margin-top:.8vmin;color:${p.muted};font-size:2.4vmin;font-weight:600;text-transform:uppercase}`
+    + ".tmBg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}.tmScrim{position:absolute;top:0;left:0;right:0;bottom:0;background-color:rgba(8,10,14,.72)}"
+    + ".tmOver{color:#fff}.tmOver .tmKicker,.tmOver .tmWhen,.tmOver .tmNote,.tmOver .tmUnits span{color:#fff}.tmOver .tmUnits li{background-color:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32)}"
     + `.tmDone{margin-top:4vmin;color:${p.accent};font-family:${p.display};font-size:12vmin;font-weight:600;line-height:1.05}`
     + ".tmNote{max-width:100%;margin-top:3vmin;font-size:3vmin;line-height:1.4;word-wrap:break-word}"
     + ".pins{position:absolute;bottom:3vmin;z-index:3;max-width:34vmin}.pinsL{left:3vmin}.pinsR{right:3vmin}"
@@ -586,7 +589,7 @@ function liteItem(feed: TvFeed, options: { ask?: { s?: string | null; v?: string
   if (item.kind === "teks") return page(p, stars, refresh, textHtml(item.title, item.body));
   if (item.kind === "sambutan") return page(p, stars, refresh, welcomeHtml(item.welcome, item.design, item.shift ?? 0, item.scale ?? 100));
   if (item.kind === "ultah") return page(p, stars, refresh, item.birthday.card === "baru" ? liteBirthdayHtml(item.birthday) : birthdayKlasikHtml(item.birthday));
-  if (item.kind === "hitung") return page(p, stars, refresh, timerHtml(item.title, item.note, item.at, now));
+  if (item.kind === "hitung") return page(p, stars, refresh, timerHtml(item.title, item.note, item.at, now, item.bg));
   if (item.kind === "gambar") return page(p, stars, refresh, pictureHtml(item.slide));
   if (item.kind === "video") return page(p, stars, refresh, videoHtml(item.file ?? "", item.title, item.sound === true, items.length < 2, item.titleShow ?? "awal"));
   if (item.kind === "timeline") {

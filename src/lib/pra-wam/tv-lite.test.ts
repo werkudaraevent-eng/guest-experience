@@ -340,6 +340,13 @@ describe("a countdown on the board for old TVs", () => {
     expect(html).not.toContain("<script");
     expect(html).not.toMatch(/display:\s*grid|var\(--|\bgap:|\binset:/);
   });
+  it("lays the digits over the countdown's own picture, whatever its look on newer TVs", () => {
+    const html = tvLiteHtml(feed({ playlist: [{ ...count, style: "analog", src: "/tv/lobi/gambar/latar" }] }), { ask: {}, path });
+    expect(html).toContain('<img class="tmBg" src="/tv/lobi/gambar/latar" alt="">');
+    expect(html).toContain('class="timer tmOver"');
+    expect(html).toContain("<strong>03</strong><span>jam</span>");
+    expect(html).not.toMatch(/display:\s*grid|var\(--|\bgap:|\binset:/);
+  });
   it("says Waktunya when the time has come", () => {
     const html = tvLiteHtml(feed({ playlist: [{ ...count, at: "2026-11-10T10:00:00+07:00" }] }), { ask: {}, path });
     expect(html).toContain("Waktunya");

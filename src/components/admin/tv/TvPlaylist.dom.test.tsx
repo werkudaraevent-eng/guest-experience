@@ -528,6 +528,41 @@ describe("a countdown in the playlist", () => {
     expect(body).toMatchObject({ pin: true, corner: "kanan-bawah" });
   });
 
+  it("is added with the hourglass look", async () => {
+    const fetch = vi.fn(async () => reply(admin()));
+    vi.stubGlobal("fetch", fetch);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah tayangan" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Hitung mundur/ }));
+    fireEvent.change(screen.getByLabelText("Nama rapat atau acara"), { target: { value: "Rapat Direksi" } });
+    fireEvent.change(screen.getByLabelText("Jam (WIB)"), { target: { value: "14:00" } });
+    expect((screen.getByRole("radio", { name: /^Digital/ }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /^Jam pasir dengan angka/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Tambah hitung mundur" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent(fetch)[0][2]).toMatchObject({ kind: "hitung_mundur", style: "jam_pasir" });
+  });
+
+  it("changes its look and lets go of its background picture", async () => {
+    const fetch = vi.fn(async () => reply(admin({ items: [countdown({ style: "analog", slideId: "s1" })] })));
+    vi.stubGlobal("fetch", fetch);
+    show(admin({ items: [countdown({ style: "analog", slideId: "s1" })] }));
+    const rowText = within(screen.getByRole("list", { name: "Tayangan, urut tayang" })).getAllByRole("listitem")[0].textContent;
+    expect(rowText).toContain("Jam analog");
+    expect(rowText).toContain("Dengan gambar latar");
+    fireEvent.click(screen.getByRole("button", { name: "Atur Rapat Direksi" }));
+    const sheet = within(screen.getByRole("dialog"));
+    expect((sheet.getByRole("radio", { name: /^Jam analog/ }) as HTMLInputElement).checked).toBe(true);
+    expect(sheet.getByRole("button", { name: "Ganti gambar latar" })).toBeTruthy();
+    fireEvent.click(sheet.getByRole("button", { name: "Hapus gambar latar" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(sent(fetch)[0]).toEqual(["/api/admin/wam/tv/items/h", "PATCH", { removeBackground: true }]);
+    fireEvent.click(sheet.getByRole("radio", { name: /^Digital/ }));
+    fireEvent.click(sheet.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(sent(fetch)[1][2]).toMatchObject({ style: "digital" });
+  });
+
   it("cannot be saved without its day and its time", () => {
     show(admin({ items: [countdown({ at: undefined })] }));
     fireEvent.click(screen.getByRole("button", { name: "Atur Rapat Direksi" }));

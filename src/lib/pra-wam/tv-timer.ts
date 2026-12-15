@@ -24,6 +24,32 @@ export const TV_TIMER_MINUTES = { least: 1, most: 720 } as const;
 /** Pilihan cepat untuk timer, dalam menit. */
 export const tvTimerQuick = [5, 10, 15, 30, 60] as const;
 
+/*
+ * Tampilan hitungan sebagai tayangan (15 Des 2026, permintaan pemilik): digital (kotak angka, bawaan),
+ * jam pasir dengan angka, atau jam analog. Jam pasir dan analog menggambar bagian waktu yang tersisa:
+ * dari saat hitungan dipasang (`extra.from`) sampai waktu tujuannya. Disimpan di `extra.style`.
+ */
+export const tvTimerStyles = ["digital", "jam_pasir", "analog"] as const;
+export type TvTimerStyle = (typeof tvTimerStyles)[number];
+export const tvTimerStyleLabels: Record<TvTimerStyle, string> = { digital: "Digital", jam_pasir: "Jam pasir dengan angka", analog: "Jam analog" };
+export const tvTimerStyleHints: Record<TvTimerStyle, string> = {
+  digital: "Kotak angka hari, jam, menit, dan detik.",
+  jam_pasir: "Pasirnya turun sesuai sisa waktu, angkanya di samping.",
+  analog: "Bagian berwarna di jam menunjukkan sisa waktu, angkanya di bawah.",
+};
+export const tvTimerStyle = (value: unknown): TvTimerStyle => ((tvTimerStyles as readonly unknown[]).includes(value) ? value as TvTimerStyle : "digital");
+/**
+ * Bagian waktu yang masih tersisa, 0 sampai 1: dari `from` (saat hitungan dipasang) sampai `at`.
+ * Tanpa `from` yang terbaca, dihitung dari satu jam.
+ */
+export function timerShare(at: string, now: number, from?: string): number {
+  const target = Date.parse(at);
+  if (!Number.isFinite(target)) return 0;
+  const start = from ? Date.parse(from) : NaN;
+  const whole = Number.isFinite(start) && start < target ? target - start : 3_600_000;
+  return Math.min(1, Math.max(0, (target - now) / whole));
+}
+
 /** Hitungan yang tetap di sudut layar, seperti yang diterima TV. */
 export type TvTimerPin = { id: string; title: string; note: string; at: string; corner: TvTimerCorner };
 

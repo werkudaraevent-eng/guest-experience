@@ -98,3 +98,36 @@ describe("the board with a countdown", () => {
     expect(container.querySelector("main")?.getAttribute("data-orientation")).toBe("tegak");
   });
 });
+
+describe("the looks of a countdown slide", () => {
+  const AT = "2026-12-16T14:00:00+07:00", NOW = Date.parse("2026-12-16T13:30:00+07:00"), FROM = "2026-12-16T13:00:00+07:00";
+  it("draws digits by default, with no picture", () => {
+    const { container } = render(<TimerSlide title="Rapat Direksi" note="" at={AT} now={NOW} />);
+    expect(container.querySelector("section")?.getAttribute("data-style")).toBe("digital");
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+  });
+  it("draws an hourglass beside the numbers", () => {
+    const { container } = render(<TimerSlide title="Rapat Direksi" note="" at={AT} now={NOW} style="jam_pasir" from={FROM} />);
+    expect(container.querySelector("section")?.getAttribute("data-style")).toBe("jam_pasir");
+    expect(container.querySelector("svg")).toBeTruthy();
+    expect(screen.getByLabelText("30 menit lagi").textContent).toBe("30:00");
+  });
+  it("draws a dial whose coloured part is the time left", () => {
+    const { container } = render(<TimerSlide title="Rapat Direksi" note="" at={AT} now={NOW} style="analog" from={FROM} />);
+    expect(container.querySelector("section")?.getAttribute("data-style")).toBe("analog");
+    // Half the time is left: the coloured part runs from twelve to six o'clock.
+    expect(container.querySelector("path")?.getAttribute("d")).toBe("M100 100 L100 16 A84 84 0 0 1 100.00 184.00 Z");
+  });
+  it("lays the countdown over its own picture", () => {
+    const { container } = render(<TimerSlide title="Rapat Direksi" note="" at={AT} now={NOW} bg="/api/tv/image/latar" />);
+    expect(container.querySelector("section")?.hasAttribute("data-bg")).toBe(true);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("/api/tv/image/latar");
+    expect(container.querySelector("img")?.getAttribute("alt")).toBe("");
+  });
+  it("says Waktunya and empties the hourglass once the time has come", () => {
+    const { container } = render(<TimerSlide title="Rapat Direksi" note="" at={AT} now={Date.parse(AT)} style="jam_pasir" from={FROM} />);
+    expect(screen.getByRole("status").textContent).toBe("Waktunya");
+    expect(container.querySelector("line")).toBeNull();
+  });
+});

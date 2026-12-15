@@ -247,7 +247,7 @@ export function TvBoard({ initial, feedUrl }: { initial: TvFeed; feedUrl?: strin
           : current.kind === "sambutan" && current.welcome.thanks ? <ThankYouBoard key={current.key} name={current.welcome.name} line={current.welcome.note} date={current.welcome.date ?? ""} design={current.design} photo={current.welcome.image} />
           : current.kind === "sambutan" ? <WelcomeSlide key={current.key} welcome={current.welcome} design={current.design} shift={current.shift} scale={current.scale} width={welcomeWidth(screen.width)} />
           : current.kind === "peringkat" ? <RankSlide key={current.key} rank={current.rank} />
-          : current.kind === "hitung" ? <TimerSlide key={current.key} title={current.title} note={current.note} at={current.at} now={now} />
+          : current.kind === "hitung" ? <TimerSlide key={current.key} title={current.title} note={current.note} at={current.at} now={now} style={current.style} bg={current.bg} from={current.from} />
           : current.slide.sign ? <section key={current.key} className={`${css.slide} ${css.picture}`} aria-label={current.slide.title || "Foto"}>
             <SignedPhoto src={current.slide.src} sign={current.slide.sign} alt={current.slide.title} upload={current.slide.upload} fill />
           </section>

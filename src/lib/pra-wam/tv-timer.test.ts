@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { itemLabel, playlistOf, TV_DEFAULT_SETTINGS, tvItemCreateSchema, tvItemPatchSchema, type TvFeed, type TvPlayItem } from "./tv";
-import { timerClock, timerExpired, timerParts, timerUnits, timerWhen, timerWords, tvTimerCorner, TV_TIMER_GRACE_MS } from "./tv-timer";
+import { timerClock, timerExpired, timerParts, timerShare, timerUnits, timerWhen, timerWords, tvTimerCorner, tvTimerStyle, TV_TIMER_GRACE_MS } from "./tv-timer";
 
 const AT = "2026-12-16T14:00:00+07:00";
 const at = Date.parse(AT);
@@ -69,7 +69,13 @@ describe("a countdown in the playlist", () => {
   const row = (change: Partial<TvPlayItem> = {}): TvPlayItem => ({ id: "h1", kind: "hitung_mundur", title: "Rapat Direksi", body: "Ruang Nagapadma", seconds: 20, at: AT, ...change });
 
   it("plays as a slide with its name, its note and its target", () => {
-    expect(playlistOf(feed([row()]))).toEqual([{ key: "item-h1", kind: "hitung", title: "Rapat Direksi", note: "Ruang Nagapadma", at: AT, seconds: 20 }]);
+    expect(playlistOf(feed([row()]))).toEqual([{ key: "item-h1", kind: "hitung", title: "Rapat Direksi", note: "Ruang Nagapadma", at: AT, seconds: 20, style: "digital" }]);
+  });
+  it("carries its look, its background picture and when it was set", () => {
+    const from = "2026-12-16T13:00:00+07:00";
+    expect(playlistOf(feed([row({ style: "jam_pasir", src: "/api/tv/image/latar", from })]))[0]).toMatchObject({ kind: "hitung", style: "jam_pasir", bg: "/api/tv/image/latar", from });
+    // A look it does not know is drawn as digits.
+    expect(playlistOf(feed([row({ style: "matahari" as never })]))[0]).toMatchObject({ style: "digital" });
   });
   it("is passed over when it has no target that can be read", () => {
     expect(playlistOf(feed([row({ at: undefined })]))).toEqual([]);
@@ -101,5 +107,34 @@ describe("adding and changing a countdown", () => {
     expect(tvItemPatchSchema.safeParse({ pin: true, corner: "kiri-bawah" }).success).toBe(true);
     expect(tvItemPatchSchema.safeParse({ at: AT }).success).toBe(true);
     expect(tvItemPatchSchema.safeParse({ at: "kapan-kapan" }).success).toBe(false);
+  });
+});
+
+describe("the look of a countdown", () => {
+  it("knows three looks and draws anything else as digits", () => {
+    expect(tvTimerStyle("jam_pasir")).toBe("jam_pasir");
+    expect(tvTimerStyle("analog")).toBe("analog");
+    expect(tvTimerStyle(undefined)).toBe("digital");
+    expect(tvTimerStyle("pasir")).toBe("digital");
+  });
+  it("draws the share of time left since it was set", () => {
+    const from = new Date(at - 2 * hour).toISOString();
+    expect(timerShare(AT, at - 2 * hour, from)).toBe(1);
+    expect(timerShare(AT, at - hour, from)).toBe(.5);
+    expect(timerShare(AT, at, from)).toBe(0);
+    expect(timerShare(AT, at + minute, from)).toBe(0);
+  });
+  it("counts from one hour when it does not know when it was set", () => {
+    expect(timerShare(AT, at - 30 * minute)).toBe(.5);
+    expect(timerShare(AT, at - 3 * hour)).toBe(1);
+    // A start after the target is not read as one.
+    expect(timerShare(AT, at - 30 * minute, new Date(at + hour).toISOString())).toBe(.5);
+  });
+  it("is saved and changed only as one of the three looks", () => {
+    expect(tvItemCreateSchema.safeParse({ kind: "hitung_mundur", title: "Rapat", at: AT, style: "analog" }).success).toBe(true);
+    expect(tvItemCreateSchema.safeParse({ kind: "hitung_mundur", title: "Rapat", at: AT, style: "matahari" }).success).toBe(false);
+    expect(tvItemPatchSchema.safeParse({ style: "jam_pasir" }).success).toBe(true);
+    expect(tvItemPatchSchema.safeParse({ removeBackground: true }).success).toBe(true);
+    expect(tvItemPatchSchema.safeParse({ removeBackground: false }).success).toBe(false);
   });
 });

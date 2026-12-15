@@ -11,7 +11,7 @@ import { putFile, putProblem } from "@/components/pra-wam/photoUpload";
 import { uploadSlide } from "@/components/admin/wam/PraWamTv";
 import akun from "@/components/admin/wam/akun/akun.module.css";
 import { clockLabel, wibDate, wibInstant, wibTime } from "@/lib/pra-wam/appraisal";
-import { timerWhen, tvTimerCornerLabels, tvTimerCorners, tvTimerQuick, TV_TIMER_MINUTES, type TvTimerCorner } from "@/lib/pra-wam/tv-timer";
+import { timerWhen, tvTimerCornerLabels, tvTimerCorners, tvTimerQuick, tvTimerStyleHints, tvTimerStyleLabels, tvTimerStyles, TV_TIMER_MINUTES, type TvTimerCorner, type TvTimerStyle } from "@/lib/pra-wam/tv-timer";
 import { audioMime, isTemplateKind, TV_AUDIO_BYTES, liteNote, scheduleLabel, tvItemKindHints, tvItemKindLabels, tvLimits, tvTakeoverMinutes, tvTemplateKinds, tvBirthdayCardLabels, tvBirthdayCards, tvTitleShowLabels, tvTitleShows, TV_BIRTHDAY_WISH, tvVideoLength, tvVideoTypes, TV_VIDEO_BYTES, tvWelcomeDesignLabels, tvWelcomeDesigns, videoSeconds, youtubeId, youtubeWatch, type TvBirthdayCard, type TvItemKind, type TvTitleShow, type TvVideoMime, type TvWelcomeDesign } from "@/lib/pra-wam/tv";
 import { praWamTvApi, tvAdminPath } from "@/lib/routes";
 import type { TvAdmin, TvAdminItem } from "@/lib/server/pra-wam/tv";
@@ -43,7 +43,9 @@ type Draft = { shift: number; scale: number; title: string; body: string; call: 
   /** A birthday row's card. */
   card: TvBirthdayCard;
   /** A countdown's: its target day and clock time (WIB), whether it stays in a corner above every item, and which corner. */
-  countDate: string; countTime: string; pin: boolean; corner: TvTimerCorner };
+  countDate: string; countTime: string; pin: boolean; corner: TvTimerCorner;
+  /** A countdown's look as a slide. */
+  style: TvTimerStyle };
 /** The day and clock time (WIB) that is `minutes` from now, for a timer. */
 const inMinutes = (minutes: number) => { const at = new Date(Date.now() + minutes * 60_000).toISOString(); return { date: wibDate(at), time: wibTime(at) }; };
 /** What "Tayangkan sekarang" is asked with (`minutes` null: until stopped). */
@@ -51,7 +53,7 @@ type Take = { minutes: number | null; screenIds: string[] };
 const draftOf = (item: TvAdminItem): Draft => ({
   shift: item.shift ?? 0, scale: item.scale ?? 100, title: item.title, body: item.body, call: item.call, date: item.date, design: item.design, seconds: item.seconds, showFrom: item.showFrom ?? "", showUntil: item.showUntil ?? "",
   timeFrom: item.timeFrom ?? "", timeUntil: item.timeUntil ?? "", screenIds: item.screenIds, strip: item.strip ?? false, sound: item.sound ?? false, length: item.length ? String(item.length) : "", titleShow: item.titleShow ?? "awal", card: item.card ?? "klasik",
-  countDate: item.at ? wibDate(item.at) : "", countTime: item.at ? wibTime(item.at) : "", pin: item.pin ?? false, corner: item.corner ?? "kiri-bawah",
+  countDate: item.at ? wibDate(item.at) : "", countTime: item.at ? wibTime(item.at) : "", pin: item.pin ?? false, corner: item.corner ?? "kiri-bawah", style: item.style ?? "digital",
 });
 /** What can be added, said the way someone who has never seen this page would ask for it. */
 const adds = [
@@ -103,7 +105,13 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   const [guestSetting, setGuestSetting] = useState({ shift: 0, scale: 100 });
   const [clip, setClip] = useState({ title: "", body: "" });
   /** A countdown that is not added yet: what it counts to, to a clock time or as a timer, and how it shows. */
-  const [count, setCount] = useState<{ title: string; body: string; mode: "jam" | "timer"; date: string; time: string; minutes: string; pin: boolean; corner: TvTimerCorner }>({ title: "", body: "", mode: "jam", date: wibDate(initial.now), time: "", minutes: "15", pin: false, corner: "kiri-bawah" });
+  const [count, setCount] = useState<{ title: string; body: string; mode: "jam" | "timer"; date: string; time: string; minutes: string; pin: boolean; corner: TvTimerCorner; style: TvTimerStyle }>({ title: "", body: "", mode: "jam", date: wibDate(initial.now), time: "", minutes: "15", pin: false, corner: "kiri-bawah", style: "digital" });
+  /** The background picture picked for a countdown being added (sent once its row is made), with an address to show it by. */
+  const [countBg, setCountBg] = useState<{ file: File; shown: string } | null>(null);
+  const countBgInput = useRef<HTMLInputElement>(null);
+  /** The countdown whose background picture the file chosen next is for. */
+  const bgFor = useRef<string | null>(null);
+  const bgInput = useRef<HTMLInputElement>(null);
   const [bday, setBday] = useState({ title: "", call: "", date: initial.now.slice(0, 10), body: TV_BIRTHDAY_WISH });
   const photoInput = useRef<HTMLInputElement>(null);
   /** The photo picked for a greeting that is not added yet: already cut out, with an address to show it by. */
@@ -184,6 +192,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
       // A countdown's target (one instant, WIB), and where it stays: sent only when changed.
       ...(item.kind === "hitung_mundur" && draft.countDate && draft.countTime && wibInstant(draft.countDate, draft.countTime) !== (item.at ? wibInstant(wibDate(item.at), wibTime(item.at)) : "") ? { at: wibInstant(draft.countDate, draft.countTime) } : {}),
       ...(item.kind === "hitung_mundur" && draft.pin !== (item.pin ?? false) ? { pin: draft.pin } : {}),
+      ...(item.kind === "hitung_mundur" && draft.style !== (item.style ?? "digital") ? { style: draft.style } : {}),
       ...(item.kind === "hitung_mundur" && draft.pin && draft.corner !== (item.corner ?? "kiri-bawah") ? { corner: draft.corner } : {}),
       ...(item.kind === "video" && item.videoFile && length !== (item.length ?? null) ? { length } : {}),
       showFrom: draft.showFrom || null, showUntil: draft.showUntil || null, timeFrom: draft.timeFrom || null, timeUntil: draft.timeUntil || null,
@@ -321,10 +330,38 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
   const countBad = !!open && open.kind === "hitung_mundur" && !!edit && (!edit.countDate || !edit.countTime);
   const countMinutes = Number(count.minutes);
   const countReady = count.title.trim().length > 0 && (count.mode === "timer" ? Number.isInteger(countMinutes) && countMinutes >= TV_TIMER_MINUTES.least && countMinutes <= TV_TIMER_MINUTES.most : !!count.date && !!count.time);
-  const addCount = () => add("hitung_mundur", {
-    title: count.title.trim(), body: count.body.trim(), pin: count.pin, ...(count.pin ? { corner: count.corner } : {}),
-    ...(count.mode === "timer" ? { minutes: countMinutes } : { at: wibInstant(count.date, count.time) }),
-  }, () => { setCount(value => ({ ...value, title: "", body: "", time: "" })); setAdding(null); });
+  /** Tambah hitung mundur: the row first, then its background picture, when one was picked. */
+  async function addCount() {
+    setBusy("tambah-hitung_mundur"); setMessage(null);
+    try {
+      const before = new Set(items.map(item => item.id));
+      const added = await adminRequest<TvAdmin>(praWamTvApi.items, { method: "POST", body: JSON.stringify({
+        kind: "hitung_mundur", title: count.title.trim(), body: count.body.trim(), pin: count.pin, ...(count.pin ? { corner: count.corner } : {}),
+        ...(count.style !== "digital" ? { style: count.style } : {}),
+        ...(count.mode === "timer" ? { minutes: countMinutes } : { at: wibInstant(count.date, count.time) }),
+      }) });
+      let data = added.data ?? list, said = added.message;
+      const made = data.items?.find(item => item.kind === "hitung_mundur" && !before.has(item.id));
+      if (countBg && made) {
+        try { data = await uploadSlide(countBg.file, made.id); said = "Hitung mundur ditambahkan dengan gambar latarnya."; }
+        catch (error) { said = `Hitung mundur ditambahkan, tetapi gambar latarnya belum tersimpan: ${errorMessage(error)} Pasang lagi lewat Atur.`; }
+      }
+      setList(data);
+      setMessage({ tone: "success", text: said });
+      setCount(value => ({ ...value, title: "", body: "", time: "" }));
+      if (countBg) URL.revokeObjectURL(countBg.shown);
+      setCountBg(null);
+      setAdding(null);
+    } catch (error) { setMessage({ tone: "error", text: errorMessage(error) }); }
+    finally { setBusy(null); }
+  }
+  /** A countdown's background picture, from its sheet: kept as that row's picture, in place of the one it had. */
+  async function uploadBackground(itemId: string, file: File) {
+    setBusy(`latar-${itemId}`); setMessage(null);
+    try { setList(await uploadSlide(file, itemId)); setMessage({ tone: "success", text: "Gambar latar tersimpan." }); }
+    catch (error) { setMessage({ tone: "error", text: errorMessage(error) }); }
+    finally { setBusy(null); }
+  }
 
   return <>
     {confirmDialog}
@@ -370,7 +407,8 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           const where = item.screenIds.length ? item.screenIds.map(id => screenName(id) ?? "TV yang sudah dihapus").join(", ") : "Semua TV";
           const long = item.kind === "video" ? "Sampai video selesai" : item.kind === "hitung_mundur" && item.pin ? `Tetap di sudut ${tvTimerCornerLabels[item.corner ?? "kiri-bawah"].toLowerCase()}` : `${item.seconds} detik`;
           const line = [sourceOf(item.kind), long, where, days,
-            item.kind === "gambar" && list.rowsReady && item.strip ? "Baris foto bawah" : "", item.kind === "gambar" && item.audioName ? "Dengan suara" : ""].filter(Boolean).join(" · ");
+            item.kind === "gambar" && list.rowsReady && item.strip ? "Baris foto bawah" : "", item.kind === "gambar" && item.audioName ? "Dengan suara" : "",
+            item.kind === "hitung_mundur" && item.style && item.style !== "digital" ? tvTimerStyleLabels[item.style] : "", item.kind === "hitung_mundur" && item.slideId ? "Dengan gambar latar" : ""].filter(Boolean).join(" · ");
           const note = item.kind === "sambutan" ? (list.welcomes.length ? `Hari ini: ${list.welcomes.join(", ")}` : "Tidak ada kunjungan terbit hari ini, jadi dilewati.")
             : item.kind === "ultah" ? [item.call && `Happy Birthday ${item.call}`, item.slideId ? "" : "Belum ada foto."].filter(Boolean).join(" · ")
             : item.kind === "hitung_mundur" ? [item.at ? `Sampai ${timerWhen(item.at)}` : "Belum ada waktu tujuan", item.body].filter(Boolean).join(" · ")
@@ -425,6 +463,10 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
 
     <input ref={photoInput} className={css.plFile} type="file" accept={ACCEPT} tabIndex={-1} aria-hidden="true"
       onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file && photoFor.current) void uploadPhoto(photoFor.current, file); }} />
+    <input ref={bgInput} className={css.plFile} type="file" accept={ACCEPT} tabIndex={-1} aria-hidden="true" data-testid="berkas-latar"
+      onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file && bgFor.current) void uploadBackground(bgFor.current, file); }} />
+    <input ref={countBgInput} className={css.plFile} type="file" accept={ACCEPT} tabIndex={-1} aria-hidden="true" data-testid="berkas-latar-baru"
+      onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { if (countBg) URL.revokeObjectURL(countBg.shown); setCountBg({ file, shown: URL.createObjectURL(file) }); } }} />
     <input ref={audioInput} className={css.plFile} type="file" accept={ACCEPT_AUDIO} tabIndex={-1} aria-hidden="true" data-testid="berkas-suara"
       onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file && audioFor.current) void uploadAudio(audioFor.current, file); }} />
 
@@ -514,6 +556,27 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
           <p className={css.plHint}>{edit.pin ? "Kalau satu TV memakai kode QR di sudut yang sama, kotak ini bergeser di sebelahnya. Tombol Tayangkan sekarang di bawah menampilkannya sendirian, layar penuh." : "Untuk menampilkannya sendirian dan layar penuh di satu TV, pakai Tayangkan sekarang di bawah."}</p>
         </fieldset>}
 
+        {open.kind === "hitung_mundur" && <fieldset className={css.plGroup} disabled={!!busy}>
+          <legend>Tampilan layar penuh</legend>
+          <div className={css.plChoice} role="radiogroup" aria-label="Tampilan hitung mundur">
+            {tvTimerStyles.map(look => <label key={look} className={css.plRadio}><input type="radio" name={`hitung-tampilan-${open.id}`} checked={edit.style === look} onChange={() => change({ style: look })} /><span><strong>{tvTimerStyleLabels[look]}</strong>{tvTimerStyleHints[look]}</span></label>)}
+          </div>
+          <p className={css.plHint}>Kotak kecil di sudut layar selalu berupa angka.</p>
+        </fieldset>}
+
+        {open.kind === "hitung_mundur" && <fieldset className={css.plGroup} disabled={!!busy}>
+          <legend><ImageUp size={18} aria-hidden />Gambar latar</legend>
+          {open.slideId && <div className={css.plPeek}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={praWamTvApi.slideImage(open.slideId)} alt="Gambar latar hitung mundur ini" width={320} height={180} />
+          </div>}
+          <div className={css.plSubmit}>
+            <ConsoleButton icon={<ImageUp size={18} aria-hidden />} disabled={!!busy || !list.storageReady} onClick={() => { bgFor.current = open.id; bgInput.current?.click(); }}>{busy === `latar-${open.id}` ? "Mengunggah…" : open.slideId ? "Ganti gambar latar" : "Pasang gambar latar"}</ConsoleButton>
+            {open.slideId && <ConsoleButton disabled={!!busy} onClick={() => patch(open, { removeBackground: true })}>Hapus gambar latar</ConsoleButton>}
+          </div>
+          <p className={css.plHint}>{list.storageReady ? "Boleh kosong. Gambarnya digelapkan sedikit supaya angka dan judul tetap terbaca. Paling pas gambar mendatar." : "Penyimpanan gambar belum siap, jadi gambar latar belum bisa dipasang."}</p>
+        </fieldset>}
+
         {isBirthday(open.kind) && <fieldset className={css.plGroup} disabled={!!busy}>
           <legend><Cake size={18} aria-hidden />Kartu ulang tahun</legend>
           <div className={css.plChoice} role="radiogroup" aria-label="Kartu ulang tahun">
@@ -578,11 +641,11 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
             {list.screens.map(screen => <label key={screen.id} className={css.plCheck}>
               <input type="checkbox" checked={edit.screenIds.includes(screen.id)}
                 onChange={event => change({ screenIds: event.target.checked ? [...edit.screenIds, screen.id] : edit.screenIds.filter(id => id !== screen.id) })} />
-              {screen.name}
+              {screen.name}{screen.ownList && <span className={css.plHint}> (daftar sendiri)</span>}
             </label>)}
           </div>}
           <p className={css.plHint}>{list.screens.length === 0 ? "Belum ada TV beralamat sendiri, jadi tayangan ini untuk semua TV."
-            : edit.screenIds.length === 0 ? "Tidak ada yang dicentang: tayang di semua TV." : "Hanya di TV yang dicentang."}</p>
+            : edit.screenIds.length === 0 ? (list.screens.some(screen => screen.ownList) ? "Tidak ada yang dicentang: tayang di alamat utama dan di TV yang ikut daftar utama. TV berdaftar sendiri hanya memutar tayangan yang mencentangnya." : "Tidak ada yang dicentang: tayang di semua TV.") : "Hanya di TV yang dicentang."}</p>
         </fieldset>
 
         <div className={css.plGroup} role="group" aria-label="Tindakan lain">
@@ -753,6 +816,25 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
               {tvTimerCorners.map(corner => <label key={corner} className={css.plRadio}><input type="radio" name="hitung-sudut" checked={count.corner === corner} onChange={() => setCount(value => ({ ...value, corner }))} /><span><strong>{tvTimerCornerLabels[corner]}</strong></span></label>)}
             </div>}
             <p className={css.plHint}>TV tertentu dan jam tayangnya diatur setelah ditambahkan, lewat Atur.</p>
+          </fieldset>
+          <fieldset className={css.plGroup} disabled={!!busy}>
+            <legend>Tampilan layar penuh</legend>
+            <div className={css.plChoice} role="radiogroup" aria-label="Tampilan hitung mundur">
+              {tvTimerStyles.map(look => <label key={look} className={css.plRadio}><input type="radio" name="hitung-tampilan" checked={count.style === look} onChange={() => setCount(value => ({ ...value, style: look }))} /><span><strong>{tvTimerStyleLabels[look]}</strong>{tvTimerStyleHints[look]}</span></label>)}
+            </div>
+            <p className={css.plHint}>Kotak kecil di sudut layar selalu berupa angka.</p>
+          </fieldset>
+          <fieldset className={css.plGroup} disabled={!!busy}>
+            <legend><ImageUp size={18} aria-hidden />Gambar latar (boleh kosong)</legend>
+            {countBg && <div className={css.plPeek}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={countBg.shown} alt="Gambar latar yang dipilih" width={320} height={180} />
+            </div>}
+            <div className={css.plSubmit}>
+              <ConsoleButton icon={<ImageUp size={18} aria-hidden />} disabled={!!busy || !list.storageReady} onClick={() => countBgInput.current?.click()}>{countBg ? "Ganti gambar latar" : "Pilih gambar latar"}</ConsoleButton>
+              {countBg && <ConsoleButton disabled={!!busy} onClick={() => { URL.revokeObjectURL(countBg.shown); setCountBg(null); }}>Tanpa gambar latar</ConsoleButton>}
+            </div>
+            <p className={css.plHint}>{list.storageReady ? "Gambarnya digelapkan sedikit supaya angka dan judul tetap terbaca. Paling pas gambar mendatar." : "Penyimpanan gambar belum siap, jadi gambar latar belum bisa dipasang."}</p>
           </fieldset>
         </div>}
 

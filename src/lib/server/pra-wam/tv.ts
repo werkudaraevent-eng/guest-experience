@@ -12,7 +12,7 @@ import { abbreviateDepartment } from "@/lib/main-wam/misi/missions";
 import { buildRank, type TvRank } from "@/lib/pra-wam/tv-rank";
 import { callName } from "@/lib/pra-wam/call-name";
 import { clampScale, clampShift, signSettings } from "@/lib/pra-wam/tv-sign";
-import { timerExpired, tvTimerCorner, type TvTimerCorner, type TvTimerPin } from "@/lib/pra-wam/tv-timer";
+import { timerExpired, tvTimerCorner, tvTimerStyle, type TvTimerCorner, type TvTimerPin, type TvTimerStyle } from "@/lib/pra-wam/tv-timer";
 import { tvBirthdayPhotoApi, tvEventPhotoApi, tvMeetingPhotoApi, tvRankPhotoApi, tvVideoApi, tvAudioApi } from "@/lib/routes";
 import { tvLeaderboard } from "../wellbeing/member";
 import { MOM_CABINET_MIGRATION } from "@/lib/pra-wam/minutes-photos";
@@ -67,10 +67,12 @@ type ItemRow = {
   /** How a welcome is drawn; absent before migration 202611100009. */
   design?: string | null;
   /** A birthday greeting's "call" and "date"; absent before migration 202611100012. */
-  extra?: { call?: string; date?: string; cut?: boolean; card?: string; strip?: boolean; sound?: boolean; length?: number; title_show?: string; shift?: number; scale?: number; at?: string; pin?: boolean; corner?: string; audio?: string; audio_name?: string } | null;
+  extra?: { call?: string; date?: string; cut?: boolean; card?: string; strip?: boolean; sound?: boolean; length?: number; title_show?: string; shift?: number; scale?: number; at?: string; pin?: boolean; corner?: string; audio?: string; audio_name?: string; style?: string; from?: string } | null;
 };
 /** Hitung mundur is a kind of row with this one; before it none can be added. */
 export const TV_COUNTDOWN_MIGRATION = "202612150002_tv_hitung_mundur.sql";
+/** A TV with a list of its own, and a countdown with a background picture, arrive with this one. */
+export const TV_OWN_LIST_MIGRATION = "202612150003_tv_daftar_sendiri_latar_hitung.sql";
 /** Birthday greetings arrive with this one; before it none can be added. */
 export const TV_BIRTHDAY_MIGRATION = "202611100012_pw_tv_birthday.sql";
 const waitingForBirthday = () => new ServiceError(503, `Ucapan ulang tahun menunggu migrasi ${TV_BIRTHDAY_MIGRATION}.`);
@@ -156,6 +158,8 @@ export type TvScreen = {
   layout?: TvLayout;
   /** Whether this TV may play sound (true before migration 202612030001). */
   sound?: boolean;
+  /** Whether this TV plays only the rows that name it, not those for every TV (false before migration 202612150003). */
+  ownList?: boolean;
 };
 /** A row of the playlist as the admin edits it. `slideId` is a picture's, for its thumbnail. */
 export type TvAdminItem = TvItemSchedule & { id: string; kind: TvItemKind; title: string; body: string; seconds: number; active: boolean; slideId: string | null; design: TvWelcomeDesign;
@@ -172,7 +176,7 @@ export type TvAdminItem = TvItemSchedule & { id: string; kind: TvItemKind; title
   /** A welcome's own setting (Edit lanjutan): the words up or down, and their size in per cent. */
   shift?: number; scale?: number;
   /** A countdown's: its target (ISO), whether it stays in a corner above every item instead of playing in the loop, and which corner. */
-  at?: string; pin?: boolean; corner?: TvTimerCorner;
+  at?: string; pin?: boolean; corner?: TvTimerCorner; style?: TvTimerStyle;
   /** A picture's sound file: its name (present only when the row has one). */
   audioName?: string };
 export type TvAdminSlide = { id: string; title: string; seconds: number; active: boolean };
@@ -192,6 +196,8 @@ export type TvAdmin = {
   rowsReady?: boolean;
   /** Whether a TV can be kept silent (migration 202612030001 has run). */
   soundReady?: boolean;
+  /** Whether a TV can have a list of its own, and a countdown a background picture (migration 202612150003 has run). */
+  ownListReady?: boolean;
   /** The devices that opened a TV address in the last days, latest first; `visitsReady` is false before migration 202612030002. */
   visits?: TvVisit[]; visitsReady?: boolean;
 };
@@ -258,12 +264,15 @@ export async function tvAdmin(): Promise<TvAdmin> {
   // Which TVs are kept silent: a column of its own migration; every TV may play sound before it.
   const { data: heard, error: soundError } = await client.from("pw_tv_screens").select("id,sound");
   const quiet = new Set(soundError ? [] : ((heard ?? []) as { id: string; sound: boolean }[]).filter(row => row.sound === false).map(row => row.id));
+  // Which TVs keep a list of their own: a column of its own migration; every TV follows the main list before it.
+  const { data: owning, error: ownError } = await client.from("pw_tv_screens").select("id,own_list");
+  const own = new Set(ownError ? [] : ((owning ?? []) as { id: string; own_list: boolean }[]).filter(row => row.own_list === true).map(row => row.id));
   const opened = await readVisits(new Date(now));
   return {
-    items: items?.map(row => ({ id: row.id, kind: row.kind, title: row.title, body: row.body, seconds: row.seconds, active: row.active, slideId: row.slide_id, design: welcomeDesign(row.design), videoFile: row.kind === "video" && isVideoFile(row.body), ...(row.kind === "ultah" || row.kind === "ultah_karyawan" ? { card: tvBirthdayCard(row.extra?.card) } : {}), ...(row.kind === "video" ? { sound: row.extra?.sound === true, length: row.extra?.length ?? null, titleShow: tvTitleShow(row.extra?.title_show) } : {}), ...(row.kind === "sambutan" || row.kind === "tamu" ? { shift: clampShift(row.extra?.shift), scale: clampScale(row.extra?.scale) } : {}), ...(row.kind === "hitung_mundur" ? { at: row.extra?.at ?? "", pin: row.extra?.pin === true, corner: tvTimerCorner(row.extra?.corner) } : {}), call: row.extra?.call ?? "", date: row.extra?.date ?? "", ...(row.kind === "gambar" ? { strip: inStrip({ kind: row.kind, strip: row.extra?.strip, fromMeeting: !!row.slide_id && fromMeeting.has(row.slide_id) }), ...(row.extra?.audio ? { audioName: row.extra.audio_name || "Suara" } : {}) } : {}), ...scheduleOf(row) })) ?? null,
+    items: items?.map(row => ({ id: row.id, kind: row.kind, title: row.title, body: row.body, seconds: row.seconds, active: row.active, slideId: row.slide_id, design: welcomeDesign(row.design), videoFile: row.kind === "video" && isVideoFile(row.body), ...(row.kind === "ultah" || row.kind === "ultah_karyawan" ? { card: tvBirthdayCard(row.extra?.card) } : {}), ...(row.kind === "video" ? { sound: row.extra?.sound === true, length: row.extra?.length ?? null, titleShow: tvTitleShow(row.extra?.title_show) } : {}), ...(row.kind === "sambutan" || row.kind === "tamu" ? { shift: clampShift(row.extra?.shift), scale: clampScale(row.extra?.scale) } : {}), ...(row.kind === "hitung_mundur" ? { at: row.extra?.at ?? "", pin: row.extra?.pin === true, corner: tvTimerCorner(row.extra?.corner), style: tvTimerStyle(row.extra?.style) } : {}), call: row.extra?.call ?? "", date: row.extra?.date ?? "", ...(row.kind === "gambar" ? { strip: inStrip({ kind: row.kind, strip: row.extra?.strip, fromMeeting: !!row.slide_id && fromMeeting.has(row.slide_id) }), ...(row.extra?.audio ? { audioName: row.extra.audio_name || "Suara" } : {}) } : {}), ...scheduleOf(row) })) ?? null,
     migrated: true, slugReady, lookReady, storageReady: isR2Configured(), now,
-    videoReady: !videoError, rowsReady: !layoutError, soundReady: !soundError, visits: opened.visits, visitsReady: opened.ready, welcomeReady: taking.ready, takeover: takeoverRuns(taking.takeover, Date.parse(now)) ? taking.takeover : null, welcomes: welcomes.map(visit => visit.name),
-    screens: ((data ?? []) as unknown as ScreenRow[]).map(row => ({ id: row.id, name: row.name, slug: row.slug ?? null, keyHint: row.key_hint, lastSeenAt: row.last_seen_at, width: row.last_width, height: row.last_height, createdAt: row.created_at, lastItem: shown.get(row.id) ?? null, playsVideo: !silent.has(row.id), layout: layouts.get(row.id) ?? "penuh", sound: !quiet.has(row.id) })),
+    videoReady: !videoError, rowsReady: !layoutError, soundReady: !soundError, ownListReady: !ownError, visits: opened.visits, visitsReady: opened.ready, welcomeReady: taking.ready, takeover: takeoverRuns(taking.takeover, Date.parse(now)) ? taking.takeover : null, welcomes: welcomes.map(visit => visit.name),
+    screens: ((data ?? []) as unknown as ScreenRow[]).map(row => ({ id: row.id, name: row.name, slug: row.slug ?? null, keyHint: row.key_hint, lastSeenAt: row.last_seen_at, width: row.last_width, height: row.last_height, createdAt: row.created_at, lastItem: shown.get(row.id) ?? null, playsVideo: !silent.has(row.id), layout: layouts.get(row.id) ?? "penuh", sound: !quiet.has(row.id), ownList: own.has(row.id) })),
     slides: slides.map(row => ({ id: row.id, title: row.title, seconds: row.seconds, active: row.active })),
     settings,
   };
@@ -282,14 +291,17 @@ export async function createScreen(name: string, slug: string): Promise<void> {
   const { count, error: countError } = await client.from("pw_tv_screens").select("id", { count: "exact", head: true });
   if (countError) fail(countError);
   if ((count ?? 0) >= tvLimits.screens) throw new ServiceError(409, `Paling banyak ${tvLimits.screens} TV. Hapus TV yang sudah tidak dipakai dulu.`);
-  const { error } = await client.from("pw_tv_screens").insert({ name, slug });
+  // A new TV keeps a list of its own: it plays only what is picked for it. Before that migration: as before.
+  let { error } = await client.from("pw_tv_screens").insert({ name, slug, own_list: true });
+  if (error && noSlug(error)) ({ error } = await client.from("pw_tv_screens").insert({ name, slug }));
   if (error) screenSaveError(error);
 }
 
 /** A TV's name or address changed. A new address takes over at once; the old one stops working. */
-export async function updateScreen(id: string, change: { name?: string; slug?: string; playsVideo?: boolean; layout?: TvLayout; sound?: boolean }): Promise<void> {
-  const row = { ...(change.name !== undefined ? { name: change.name } : {}), ...(change.slug !== undefined ? { slug: change.slug } : {}), ...(change.playsVideo !== undefined ? { plays_video: change.playsVideo } : {}), ...(change.layout !== undefined ? { layout: change.layout } : {}), ...(change.sound !== undefined ? { sound: change.sound } : {}) };
+export async function updateScreen(id: string, change: { name?: string; slug?: string; playsVideo?: boolean; layout?: TvLayout; sound?: boolean; ownList?: boolean }): Promise<void> {
+  const row = { ...(change.name !== undefined ? { name: change.name } : {}), ...(change.slug !== undefined ? { slug: change.slug } : {}), ...(change.playsVideo !== undefined ? { plays_video: change.playsVideo } : {}), ...(change.layout !== undefined ? { layout: change.layout } : {}), ...(change.sound !== undefined ? { sound: change.sound } : {}), ...(change.ownList !== undefined ? { own_list: change.ownList } : {}) };
   const { data, error } = await createPrivilegedClient().from("pw_tv_screens").update(row).eq("id", id).select("id");
+  if (error && noSlug(error) && change.ownList !== undefined) throw new ServiceError(503, `Daftar tayangan sendiri per TV menunggu migrasi ${TV_OWN_LIST_MIGRATION}.`);
   if (error && noSlug(error) && change.sound !== undefined) throw new ServiceError(503, `Pengaturan suara per TV menunggu migrasi ${TV_SOUND_MIGRATION}.`);
   if (error && noSlug(error) && change.layout !== undefined) throw new ServiceError(503, `Tata letak dua baris menunggu migrasi ${TV_ROWS_MIGRATION}.`);
   if (error && noSlug(error) && change.playsVideo !== undefined) throw new ServiceError(503, `Pengaturan video per TV menunggu migrasi ${TV_PLAYS_VIDEO_MIGRATION}.`);
@@ -327,7 +339,7 @@ const itemsOrWait = async (): Promise<ItemRow[]> => (await readItems()) ?? (() =
 const nextOrder = (items: readonly ItemRow[]) => Math.max(0, ...items.map(item => item.sort_order)) + 1;
 
 /** A template (one of each) or a text joins the playlist, last. Pictures join through their upload. */
-export async function createItem(input: { kind: Exclude<TvItemKind, "gambar">; title: string; body: string; call?: string; date?: string | null; shift?: number; scale?: number; at?: string; minutes?: number; pin?: boolean; corner?: TvTimerCorner }, now = new Date()): Promise<void> {
+export async function createItem(input: { kind: Exclude<TvItemKind, "gambar">; title: string; body: string; call?: string; date?: string | null; shift?: number; scale?: number; at?: string; minutes?: number; pin?: boolean; corner?: TvTimerCorner; style?: TvTimerStyle }, now = new Date()): Promise<void> {
   const items = await itemsOrWait();
   if (isTemplateKind(input.kind) && items.some(item => item.kind === input.kind)) throw new ServiceError(409, "Template ini sudah ada di daftar tayangan.");
   if (items.length >= 200) throw new ServiceError(409, "Daftar tayangan sudah penuh. Hapus yang tidak dipakai dulu.");
@@ -349,7 +361,8 @@ export async function createItem(input: { kind: Exclude<TvItemKind, "gambar">; t
     if (Date.parse(at) <= now.getTime()) throw new ServiceError(422, "Waktu tujuannya sudah lewat. Pilih waktu yang belum tiba.", { at: ["Sudah lewat."] });
     const { error } = await createPrivilegedClient().from("pw_tv_items").insert({
       kind: "hitung_mundur", title: input.title, body: input.body, seconds: 20, sort_order: nextOrder(items),
-      extra: { at, ...(input.pin ? { pin: true, corner: tvTimerCorner(input.corner) } : {}) },
+      // When it was set: the hourglass and the clock draw the share of the time left from here.
+      extra: { at, from: now.toISOString(), ...(input.pin ? { pin: true, corner: tvTimerCorner(input.corner) } : {}), ...(input.style && input.style !== "digital" ? { style: input.style } : {}) },
     });
     if (error) { if (error.code === "23514") throw new ServiceError(503, `Hitung mundur menunggu migrasi ${TV_COUNTDOWN_MIGRATION}.`); databaseError(error); }
     invalidate();
@@ -412,7 +425,7 @@ export async function stopTakeover(): Promise<void> {
   invalidate();
 }
 
-export type ItemChange = Partial<{ title: string; body: string; seconds: number; active: boolean; showFrom: string | null; showUntil: string | null; timeFrom: string | null; timeUntil: string | null; screenIds: string[]; design: TvWelcomeDesign; call: string; date: string | null; strip: boolean; sound: boolean; length: number | null; titleShow: TvTitleShow; shift: number; scale: number; card: TvBirthdayCard; at: string; pin: boolean; corner: TvTimerCorner; removeAudio: true }>;
+export type ItemChange = Partial<{ title: string; body: string; seconds: number; active: boolean; showFrom: string | null; showUntil: string | null; timeFrom: string | null; timeUntil: string | null; screenIds: string[]; design: TvWelcomeDesign; call: string; date: string | null; strip: boolean; sound: boolean; length: number | null; titleShow: TvTitleShow; shift: number; scale: number; card: TvBirthdayCard; at: string; pin: boolean; corner: TvTimerCorner; removeAudio: true; style: TvTimerStyle; removeBackground: true }>;
 export async function updateItem(id: string, change: ItemChange): Promise<void> {
   const row: Record<string, unknown> = {};
   let oldAudio: string | null = null;
@@ -433,7 +446,7 @@ export async function updateItem(id: string, change: ItemChange): Promise<void> 
     row.extra = { ...((now?.extra as Record<string, unknown> | null) ?? {}), call: change.call ?? "", date: change.date ?? "", cut: (now?.extra as { cut?: boolean } | null)?.cut === true };
   }
   // A picture's place on a TV in two rows, and a video's sound and length, are kept with whatever else the row remembers.
-  if (change.strip !== undefined || change.sound !== undefined || change.length !== undefined || change.titleShow !== undefined || change.shift !== undefined || change.scale !== undefined || change.card !== undefined || change.at !== undefined || change.pin !== undefined || change.corner !== undefined || change.removeAudio !== undefined) {
+  if (change.strip !== undefined || change.sound !== undefined || change.length !== undefined || change.titleShow !== undefined || change.shift !== undefined || change.scale !== undefined || change.card !== undefined || change.at !== undefined || change.pin !== undefined || change.corner !== undefined || change.removeAudio !== undefined || change.style !== undefined) {
     const { data: now, error: unread } = await createPrivilegedClient().from("pw_tv_items").select("extra").eq("id", id).maybeSingle();
     if (unread && noSlug(unread)) throw new ServiceError(503, `Pilihan ini menunggu migrasi ${TV_BIRTHDAY_MIGRATION}.`);
     // What the call and date above just wrote is the base, so a card chosen in the same save does not undo it.
@@ -441,7 +454,9 @@ export async function updateItem(id: string, change: ItemChange): Promise<void> 
     if (change.card !== undefined) { if (change.card === "baru") kept.card = "baru"; else delete kept.card; }
     if (change.strip !== undefined) kept.strip = change.strip;
     // A countdown's target, and whether it stays in a corner (and which): kept only while it is not the loop's own.
-    if (change.at !== undefined) kept.at = new Date(change.at).toISOString();
+    // A new target starts a new count: the hourglass and the clock draw the share left from now.
+    if (change.at !== undefined) { kept.at = new Date(change.at).toISOString(); kept.from = new Date().toISOString(); }
+    if (change.style !== undefined) { if (change.style === "digital") delete kept.style; else kept.style = change.style; }
     if (change.pin !== undefined) { if (change.pin) kept.pin = true; else { delete kept.pin; delete kept.corner; } }
     if (change.corner !== undefined && (change.pin ?? kept.pin === true)) kept.corner = change.corner;
     if (change.sound !== undefined) kept.sound = change.sound;
@@ -469,7 +484,23 @@ export async function updateItem(id: string, change: ItemChange): Promise<void> 
   }
   if (!data?.length) throw new ServiceError(404, "Tayangan ini tidak ditemukan. Muat ulang halaman.");
   if (oldAudio && isR2Configured()) await removeObjects([oldAudio]).catch(() => undefined);
+  if (change.removeBackground) await dropBackground(id);
   invalidate();
+}
+
+/**
+ * A countdown's background picture taken away. The row lets go of the picture first: a picture takes its
+ * row with it when it is deleted, and this row stays.
+ */
+async function dropBackground(id: string): Promise<void> {
+  const client = createPrivilegedClient();
+  const { data, error } = await client.from("pw_tv_items").select("kind,slide_id").eq("id", id).maybeSingle();
+  if (error) databaseError(error);
+  if (!data || data.kind !== "hitung_mundur" || !data.slide_id) return;
+  const { error: letGo } = await client.from("pw_tv_items").update({ slide_id: null }).eq("id", id);
+  if (letGo) databaseError(letGo);
+  const { data: old } = await client.from("pw_tv_slides").delete().eq("id", data.slide_id).select("image_key");
+  if (isR2Configured()) await removeObjects((old ?? []).map(slide => slide.image_key as string)).catch(() => undefined);
 }
 
 /** A row leaves the playlist; a picture's row takes its picture with it (out of storage too). */
@@ -588,11 +619,16 @@ export async function confirmSlideUpload(input: TvSlideStart & { key: string; to
     if (error) fail(error);
     const items = await readItems();
     if (input.itemId) {
-      // A birthday greeting's photo: the picture belongs to that row, in place of the one it had.
-      const row = items?.find(item => item.id === input.itemId && item.kind === "ultah");
-      if (!row) { await client.from("pw_tv_slides").delete().eq("id", made.id); throw new ServiceError(404, "Ucapan ulang tahun ini tidak ditemukan. Muat ulang halaman."); }
-      const { error: linkError } = await client.from("pw_tv_items").update({ slide_id: made.id, extra: { ...(row.extra ?? {}), cut: input.cut === true } }).eq("id", row.id);
-      if (linkError) { await client.from("pw_tv_slides").delete().eq("id", made.id); databaseError(linkError); }
+      // A birthday greeting's photo, or a countdown's background: the picture belongs to that row, in place of the one it had.
+      const row = items?.find(item => item.id === input.itemId && (item.kind === "ultah" || item.kind === "hitung_mundur"));
+      if (!row) { await client.from("pw_tv_slides").delete().eq("id", made.id); throw new ServiceError(404, "Tayangan ini tidak ditemukan. Muat ulang halaman."); }
+      const { error: linkError } = await client.from("pw_tv_items").update({ slide_id: made.id, ...(row.kind === "ultah" ? { extra: { ...(row.extra ?? {}), cut: input.cut === true } } : {}) }).eq("id", row.id);
+      if (linkError) {
+        await client.from("pw_tv_slides").delete().eq("id", made.id);
+        // A countdown before the migration that lets it have a picture.
+        if (linkError.code === "23514") throw new ServiceError(503, `Gambar latar hitung mundur menunggu migrasi ${TV_OWN_LIST_MIGRATION}.`);
+        databaseError(linkError);
+      }
       // The old photo goes only now that no row points at it (a picture takes its row with it).
       if (row.slide_id) {
         const { data: old } = await client.from("pw_tv_slides").delete().eq("id", row.slide_id).select("image_key");
@@ -1073,10 +1109,10 @@ async function content(now: Date): Promise<Content> {
 }
 
 /** What plays now; `imageSrc` gives each picture's address (a TV's goes through its key, the admin's through the admin API). */
-export async function tvFeed(imageSrc: (slideId: string) => string, now = new Date(), screen: { id: string; reloadAt: string | null; playsVideo?: boolean; layout?: TvLayout; sound?: boolean } | null = null): Promise<TvFeed> {
+export async function tvFeed(imageSrc: (slideId: string) => string, now = new Date(), screen: { id: string; reloadAt: string | null; playsVideo?: boolean; layout?: TvLayout; sound?: boolean; ownList?: boolean } | null = null): Promise<TvFeed> {
   const { date, days, slides, settings, look, countdown, items, allSlides, timeline, notes, welcomes, takeover, meetingPhotos, eventPhotos, birthdays, fromMeeting, rank } = await content(now);
   // The playlist, narrowed to this TV, today and this time of day. A picture's row carries its picture's id, so its address is the picture's.
-  const at = { date, time: wibTime(now.toISOString()), screenId: screen?.id ?? null };
+  const at = { date, time: wibTime(now.toISOString()), screenId: screen?.id ?? null, ownList: screen?.ownList === true };
   // Tayangkan sekarang: while one row takes this TV over, it plays that row alone, whatever the row's own schedule says.
   const taken = takeoverOn(takeover, { now: now.getTime(), screenId: at.screenId }) ? items?.find(item => item.id === takeover.itemId) : undefined;
   const showing = (taken ? [taken] : items?.filter(item => itemShows({ ...scheduleOf(item), active: item.active }, at)))
@@ -1097,7 +1133,7 @@ export async function tvFeed(imageSrc: (slideId: string) => string, now = new Da
     .map(item => ({ id: item.slide_id ?? item.id, kind: item.kind, title: item.title, body: item.body, seconds: item.seconds, ...(item.slide_id ? { src: imageSrc(item.slide_id) } : item.video_src ? { src: item.video_src } : {}), ...(item.kind === "sambutan" || item.kind === "tamu" ? { design: welcomeDesign(item.design) } : {}), ...(item.kind === "ultah" ? { call: item.extra?.call ?? "", date: item.extra?.date ?? "", cut: item.extra?.cut === true } : {}), ...(item.kind === "ultah" || item.kind === "ultah_karyawan" ? { card: tvBirthdayCard(item.extra?.card) } : {}),
       // A video plays with its sound when its row says so and this TV is not kept silent.
       ...(item.kind === "sambutan" || item.kind === "tamu" ? signSettings({ shift: item.extra?.shift, scale: item.extra?.scale }) : {}),
-      ...(item.kind === "hitung_mundur" ? { at: item.extra?.at ?? "" } : {}),
+      ...(item.kind === "hitung_mundur" ? { at: item.extra?.at ?? "", style: tvTimerStyle(item.extra?.style), ...(item.extra?.from ? { from: item.extra.from } : {}) } : {}),
       // A picture's sound: only for a TV that may play sound, and only as this site's address (storage stays private).
       ...(item.kind === "gambar" && item.extra?.audio && screen?.sound !== false ? { audio: tvAudioApi(item.id) } : {}),
       ...(item.kind === "video" && item.extra?.sound === true && screen?.sound !== false ? { sound: true } : {}), ...(item.kind === "video" && item.extra?.length ? { length: item.extra.length } : {}), ...(item.kind === "video" ? { titleShow: tvTitleShow(item.extra?.title_show) } : {}) }));
@@ -1130,15 +1166,17 @@ const SHOWING_EVERY_MS = 20_000;
  * address is the TV's short slug ("lobi"); a TV made before those still answers at its long key.
  * Notes when it was last seen and its screen size, at most once a minute.
  */
-export async function screenForKey(key: unknown, size?: { width: number; height: number }, now = new Date(), showing?: string): Promise<{ id: string; reloadAt: string | null; playsVideo: boolean; layout: TvLayout; sound: boolean } | null> {
+export async function screenForKey(key: unknown, size?: { width: number; height: number }, now = new Date(), showing?: string): Promise<{ id: string; reloadAt: string | null; playsVideo: boolean; layout: TvLayout; sound: boolean; ownList: boolean } | null> {
   const byKey = looksLikeTvKey(key);
   if (!byKey && !looksLikeTvSlug(key)) return null;
   const client = createPrivilegedClient();
-  type Found = { id: string; last_seen_at: string | null; last_width: number | null; last_height: number | null; reload_at?: string | null; last_item?: string | null; plays_video?: boolean | null; layout?: string | null; sound?: boolean | null };
+  type Found = { id: string; last_seen_at: string | null; last_width: number | null; last_height: number | null; reload_at?: string | null; last_item?: string | null; plays_video?: boolean | null; layout?: string | null; sound?: boolean | null; own_list?: boolean | null };
   const find = (columns: string) => { const found = client.from("pw_tv_screens").select(columns); return (byKey ? found.eq("key_hash", hashTvKey(key)) : found.eq("slug", key)).maybeSingle(); };
   // With the playlist's migration a TV also has a reload request and says what it shows; before it, neither.
   let playlistReady = true;
-  let { data: row, error } = await find("id,last_seen_at,last_width,last_height,reload_at,last_item,plays_video,layout,sound");
+  let { data: row, error } = await find("id,last_seen_at,last_width,last_height,reload_at,last_item,plays_video,layout,sound,own_list");
+  // Before the migration that gives a TV a list of its own: the same without it.
+  if (error && noSlug(error)) ({ data: row, error } = await find("id,last_seen_at,last_width,last_height,reload_at,last_item,plays_video,layout,sound"));
   // Before the migration that can keep a TV silent: the same without it.
   if (error && noSlug(error)) ({ data: row, error } = await find("id,last_seen_at,last_width,last_height,reload_at,last_item,plays_video,layout"));
   // Before the migration that lays a TV out in two rows: the same without it.
@@ -1157,5 +1195,5 @@ export async function screenForKey(key: unknown, size?: { width: number; height:
   if (size && (resized || changed || !data.last_seen_at || now.getTime() - Date.parse(data.last_seen_at) >= SEEN_EVERY_MS)) {
     await client.from("pw_tv_screens").update({ last_seen_at: now.toISOString(), last_width: size.width, last_height: size.height, ...(item !== undefined ? { last_item: item } : {}) }).eq("id", data.id);
   }
-  return { id: data.id, reloadAt: data.reload_at ?? null, playsVideo: data.plays_video !== false, layout: tvLayout(data.layout), sound: data.sound !== false };
+  return { id: data.id, reloadAt: data.reload_at ?? null, playsVideo: data.plays_video !== false, layout: tvLayout(data.layout), sound: data.sound !== false, ownList: data.own_list === true };
 }

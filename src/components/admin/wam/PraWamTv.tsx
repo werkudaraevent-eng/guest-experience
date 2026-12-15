@@ -232,6 +232,7 @@ export function PraWamTv({ initial, crumbs, title, origin, view, standalone = fa
                     <ConsoleButton icon={<Copy size={18} aria-hidden />} aria-label={`Salin alamat lite ${screen.name}`} onClick={() => void copyLink(`${screen.id}-lite`, absolute(origin, tvLitePath(screen.slug)))}><span className={css.copyWord}>{copied === `${screen.id}-lite` ? "Tersalin" : "Salin"}</span></ConsoleButton></dd></div>
                 </dl>}
               {meta && <p className={css.meta}>{meta}</p>}
+              {screen.ownList && <p className={css.meta}>Daftar sendiri: hanya tayangan yang dipilih untuk {screen.name}. Pilih lewat Daftar tayangan, Atur, bagian TV.</p>}
               <div className={css.buttons}>
                 {edit ? <>
                   <ConsoleButton disabled={!!busy} onClick={() => setEditing(null)}>Batal</ConsoleButton>
@@ -244,6 +245,8 @@ export function PraWamTv({ initial, crumbs, title, origin, view, standalone = fa
                     onClick={() => void run(`susunan-${screen.id}`, praWamTvApi.screen(screen.id), { method: "PATCH", body: JSON.stringify({ layout: screen.layout === "dua_baris" ? "penuh" : "dua_baris" }) })}>{screen.layout === "dua_baris" ? "Susunan: dua baris" : "Susunan: layar penuh"}</ConsoleButton>}
                   {list.soundReady && <ConsoleButton disabled={!!busy} aria-pressed={screen.sound !== false} title={screen.sound !== false ? "Video yang disetel Dengan suara terdengar di TV ini" : "TV ini selalu tanpa suara"}
                     onClick={() => void run(`suara-${screen.id}`, praWamTvApi.screen(screen.id), { method: "PATCH", body: JSON.stringify({ sound: screen.sound === false }) })}>{screen.sound !== false ? "Suara: boleh" : "Suara: senyap"}</ConsoleButton>}
+                  {list.ownListReady && <ConsoleButton disabled={!!busy} aria-pressed={screen.ownList === true} title={screen.ownList ? "TV ini hanya memutar tayangan yang dipilih untuknya" : "TV ini memutar semua tayangan untuk Semua TV, ditambah yang dipilih untuknya"}
+                    onClick={() => void run(`daftar-${screen.id}`, praWamTvApi.screen(screen.id), { method: "PATCH", body: JSON.stringify({ ownList: !screen.ownList }) })}>{screen.ownList ? "Tayangan: daftar sendiri" : "Tayangan: ikut daftar utama"}</ConsoleButton>}
                   <ConsoleButton disabled={!!busy} onClick={() => void removeScreen(screen)}>{busy === `hapus-tv-${screen.id}` ? "Menghapus…" : "Hapus TV"}</ConsoleButton>
                 </>}
               </div>
@@ -261,7 +264,8 @@ export function PraWamTv({ initial, crumbs, title, origin, view, standalone = fa
           </div>
           <ConsoleButton type="submit" disabled={!!busy || name.trim().length < 2 || !looksLikeTvSlug(newSlug) || full}>{busy === "tambah" ? "Menambahkan…" : "Tambah TV"}</ConsoleButton>
         </form>}
-        {list.slugReady && !full && <p className={akun.hint}>{looksLikeTvSlug(newSlug) ? `TV ini dibuka di ${addressOf(newSlug)}` : "Alamat: huruf kecil, angka, dan tanda hubung, misalnya lobi atau pantry-2."}</p>}
+        {list.slugReady && !full && <p className={akun.hint}>{looksLikeTvSlug(newSlug) ? `TV ini dibuka di ${addressOf(newSlug)}` : "Alamat: huruf kecil, angka, dan tanda hubung, misalnya lobi atau pantry-2."}{list.ownListReady ? " TV baru mulai dengan daftar sendiri: kosong sampai tayangannya dipilih untuk TV ini." : ""}</p>}
+        {list.slugReady && list.ownListReady === false && <p className={akun.hint}>Pilihan daftar tayangan sendiri per TV menunggu migrasi 202612150003_tv_daftar_sendiri_latar_hitung.sql. Sampai itu, semua TV memutar daftar utama.</p>}
         {full && <p className={akun.hint}>Paling banyak {tvLimits.screens} TV.</p>}
       </section>}
 

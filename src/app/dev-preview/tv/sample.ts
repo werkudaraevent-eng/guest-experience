@@ -66,6 +66,9 @@ export function sampleTvFeed({ isi, tema, mode, qr }: SampleTvAsk): TvFeed {
     ...(isi === "hitung" ? {
       playlist: [
         { id: "c1", kind: "hitung_mundur" as const, title: "Rapat Direksi", body: "Ruang Nagapadma, lantai 3. Mohon hadir lima menit lebih awal.", seconds: 15, at: at(DATE, "14:00") },
+        // The other two looks, one over a picture of its own (Tampilan, Gambar latar).
+        { id: "c2", kind: "hitung_mundur" as const, title: "Presentasi Tim Sales dan Marketing", body: "Limasan, lantai 2.", seconds: 15, at: at(DATE, "11:30"), from: at(DATE, "09:30"), style: "jam_pasir" as const, src: poster("Gambar latar", 1920, 1080, "#35506b") },
+        { id: "c3", kind: "hitung_mundur" as const, title: "Istirahat siang selesai", body: "", seconds: 15, at: at(DATE, "10:45"), from: at(DATE, "09:45"), style: "analog" as const },
         { id: "x", kind: "teks" as const, title: "Rapat bulanan", body: "Jumat, 13 November\npukul 14.00 di Limasan", seconds: 10 },
         { id: "h", kind: "kalender_hari" as const, title: "", body: "", seconds: 20 },
       ],
