@@ -5,7 +5,9 @@
  * Pure and deterministic per seed: no database, no clock, tested without a server.
  *
  * Hard rules: everyone lands in exactly one kelompok, sizes differ by at most one and stay within minSize–maxSize
- * (4–5 by default) whenever some number of kelompok allows it, locked people stay.
+ * (4–5 by default) whenever some number of kelompok allows it, locked people stay, and a kelompok that holds locked people
+ * keeps the size it was given up front (the largest sizes go to the kelompok with the most locked people), so locking two
+ * people into one kelompok also means that kelompok is one of the larger ones.
  * Soft goals: the weighted sum of deviations below, minimised by an even first deal plus local search (swap two people,
  * move a person between a larger and a smaller kelompok, simulated annealing with several restarts, then a greedy pass).
  *
@@ -112,7 +114,11 @@ export type BalanceInput = {
   minSize?: number;
   maxSize?: number;
   weights?: Partial<BalanceWeights>;
-  /** Person id → kelompok number (1-based). These people never move. */
+  /**
+   * Person id → kelompok number (1-based). These people never move, and the kelompok that holds them keeps its size:
+   * the larger sizes go first to the kelompok with the most locked people. Two people who must share a kelompok are
+   * simply locked to the same number.
+   */
   locks?: Record<string, number>;
   seed?: number;
   /** Search effort. Defaults suit about 70 people; tests use small numbers. */
@@ -501,6 +507,8 @@ function layoutSizes(count: number, total: number, lockedPerGroup: number[]): nu
 
 type Setup = {
   c: Compiled; weights: Float64Array; sizes: number[]; lock: Int16Array; free: number[];
+  /** 1 for a kelompok that holds locked people: its size is fixed, so people never move into or out of it by a size-changing move. */
+  pinned: Uint8Array;
   baseline: { samples: number; mean: Float64Array; meanCost: number; bestCost: number; facts: BalanceFacts };
   floors: Float64Array;
   warnings: string[]; minSize: number; maxSize: number;
@@ -554,7 +562,7 @@ function totalCost(setup: Setup, assign: Int16Array): number {
 
 /** Simulated annealing from one first deal, then a greedy pass until no single move helps. */
 function search(setup: Setup, seed: number, iterations: number): { assign: Int16Array; cost: number } {
-  const { c, weights, lock, free } = setup;
+  const { c, weights, lock, free, pinned } = setup;
   const rng = mulberry32(seed);
   const assign = dealBalanced(setup, rng);
   const G = setup.sizes.length;
@@ -612,8 +620,9 @@ function search(setup: Setup, seed: number, iterations: number): { assign: Int16
     const sizes = sizeNow();
     const top = Math.max(...sizes), bottom = Math.min(...sizes);
     if (top - bottom !== 1) return null;
-    const bigger = sizes.flatMap((size, g) => (size === top ? [g] : []));
-    const smaller = sizes.flatMap((size, g) => (size === bottom ? [g] : []));
+    const bigger = sizes.flatMap((size, g) => (size === top && !pinned[g] ? [g] : []));
+    const smaller = sizes.flatMap((size, g) => (size === bottom && !pinned[g] ? [g] : []));
+    if (!bigger.length || !smaller.length) return null;
     return [bigger[Math.floor(rng() * bigger.length)], smaller[Math.floor(rng() * smaller.length)]];
   };
 
@@ -670,9 +679,9 @@ function search(setup: Setup, seed: number, iterations: number): { assign: Int16
       const top = Math.max(...sizes);
       for (const a of free) {
         const from = assign[a];
-        if (sizes[from] !== top) continue;
+        if (sizes[from] !== top || pinned[from]) continue;
         for (let to = 0; to < G; to++) {
-          if (groups[to].length !== top - 1) continue;
+          if (groups[to].length !== top - 1 || pinned[to]) continue;
           const { cf, ct, delta } = priceMove(a, to);
           if (delta < -1e-9) { applyMove(a, to, cf, ct); improved = true; break; }
         }
@@ -772,10 +781,11 @@ function prepare(input: BalanceInput): Setup {
   const sizes = count ? layoutSizes(count, n, lockedPerGroup) : plain;
   sizes.forEach((size, g) => { if (lockedPerGroup[g] > size) throw new BalanceError(`Kelompok ${g + 1} punya ${lockedPerGroup[g]} orang terkunci, lebih dari ukurannya (${size}).`); });
   const free = Array.from({ length: n }, (_, index) => index).filter(index => lock[index] < 0);
+  const pinned = Uint8Array.from(lockedPerGroup, locked => (locked > 0 ? 1 : 0));
 
   const weights = new Float64Array(P);
   BALANCE_PARAMS.forEach((param, index) => { weights[index] = input.weights?.[param.key] ?? DEFAULT_WEIGHTS[param.key]; });
-  const setup: Setup = { c, weights, sizes, lock, free, warnings, minSize, maxSize, floors: new Float64Array(P), baseline: { samples: 0, mean: new Float64Array(P), meanCost: 0, bestCost: 0, facts: emptyFacts() } };
+  const setup: Setup = { c, weights, sizes, lock, free, pinned, warnings, minSize, maxSize, floors: new Float64Array(P), baseline: { samples: 0, mean: new Float64Array(P), meanCost: 0, bestCost: 0, facts: emptyFacts() } };
   if (!n) return setup;
 
   // Random baseline: what an arbitrary split scores, respecting sizes and locks.

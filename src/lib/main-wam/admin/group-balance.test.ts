@@ -165,6 +165,28 @@ describe("ukuran kelompok yang dapat diatur", () => {
       const three = Object.fromEntries(Array.from({ length: 21 }, (_, index) => [`p${index}`, 1 + Math.floor(index / 7)]));
       expect(run(people, { ...WIDE, groupCount: 11, locks: three }).sizes.slice(0, 3)).toEqual([7, 7, 7]);
     });
+    it("dua orang yang harus sekelompok dikunci ke satu nomor: kelompok itu berukuran 7 di tiap seed, susunan tetap 7, 7, 7 dan 6 sebanyak delapan", () => {
+      const pair = { p3: 5, p40: 5 };
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const result = run(people, { ...WIDE, groupCount: 11, locks: pair, seed });
+        const where = new Map(result.groups.flatMap(group => group.ids.map(id => [id, group.number] as const)));
+        expect(where.get("p3")).toBe(5);
+        expect(where.get("p40")).toBe(5);
+        expect(result.groups[4].ids).toHaveLength(7);
+        expect(new Set(allIds(result)).size).toBe(69);
+        expect(sizeLayout(result.sizes)).toEqual(LAYOUTS[11]);
+        expect(result.warnings).toEqual([]);
+      }
+    });
+    it("kelompok yang memuat orang terkunci mempertahankan ukurannya: yang terkunci terbanyak mendapat ukuran terbesar", () => {
+      const locks = { p3: 3, p40: 3, p9: 8 };
+      for (const seed of [1, 2, 3, 4]) {
+        const result = run(people, { ...WIDE, groupCount: 11, locks, seed });
+        expect(result.sizes[2]).toBe(7);
+        expect(result.sizes[7]).toBe(7);
+        expect(sizeLayout(result.sizes)).toEqual(LAYOUTS[11]);
+      }
+    });
     it("usulan utama dan tiga alternatif dari seed berbeda, tiap pembagian valid", () => {
       const { main, alternatives } = proposeGroups({ people, ...WIDE, groupCount: 11, seed: 5, ...FAST }, 3);
       expect(alternatives).toHaveLength(3);
