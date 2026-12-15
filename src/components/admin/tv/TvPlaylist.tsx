@@ -356,7 +356,7 @@ export function TvPlaylist({ initial, crumbs, title }: { initial: TvAdmin; crumb
                 </span>
               </span>
               <span className={css.plState}>
-                {isTaking ? <Pill tone="warn">Mengambil alih</Pill> : <Pill tone={item.active ? "ok" : "neutral"}>{item.active ? "Tayang" : "Disembunyikan"}</Pill>}
+                {isTaking ? <Pill tone="warn" wrap>Mengambil alih</Pill> : <Pill tone={item.active ? "ok" : "neutral"} wrap>{item.active ? "Tayang" : "Disembunyikan"}</Pill>}
                 {!picking && <ChevronRight size={20} aria-hidden />}
               </span>
             </button>

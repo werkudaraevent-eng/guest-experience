@@ -217,7 +217,7 @@ export function PraWamTv({ initial, crumbs, title, origin, view, standalone = fa
             const edit = editing?.id === screen.id ? editing : null;
             const meta = screenMeta(screen, now);
             return <li key={screen.id} className={css.screen}>
-              <div className={css.screenTop}><strong>{screen.name}</strong><Pill tone={state.tone}>{state.label}</Pill></div>
+              <div className={css.screenTop}><strong>{screen.name}</strong><Pill tone={state.tone} wrap>{state.label}</Pill></div>
               {edit
                 ? <div className="field">
                   <label htmlFor={`tv-alamat-${screen.id}`}>Alamat baru</label>
@@ -284,7 +284,7 @@ export function PraWamTv({ initial, crumbs, title, origin, view, standalone = fa
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className={css.thumb} src={praWamTvApi.slideImage(slide.id)} alt="" loading="lazy" />
               <div className={css.slideMain}>
-                <div className={css.slideTitle}><strong>{label}</strong><Pill tone={slide.active ? "ok" : "neutral"}>{slide.active ? "Tayang" : "Disembunyikan"}</Pill></div>
+                <div className={css.slideTitle}><strong>{label}</strong><Pill tone={slide.active ? "ok" : "neutral"} wrap>{slide.active ? "Tayang" : "Disembunyikan"}</Pill></div>
                 <p className={css.meta}>Urutan {index + 1}</p>
               </div>
               <div className={css.slideTools}>

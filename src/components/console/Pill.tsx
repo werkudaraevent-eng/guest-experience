@@ -2,9 +2,13 @@ import type { CSSProperties, ReactNode } from "react";
 import css from "./console.module.css";
 import type { ConsoleTone } from "./types";
 
-/** A status or role in a rounded pill; `tone` picks its colour pair. */
-export function Pill({ tone = "neutral", title, className, children }: { tone?: ConsoleTone; title?: string; className?: string; children: ReactNode }) {
-  return <span className={`${css.pill} ${css.toned} ${className ?? ""}`} data-tone={tone} title={title}>{children}</span>;
+/**
+ * A status or role in a rounded pill; `tone` picks its colour pair. A pill keeps to one line and
+ * cuts a long word with an ellipsis (a table cell needs that); `wrap` writes it in full instead,
+ * on as many lines as it needs, for a status that stands alone.
+ */
+export function Pill({ tone = "neutral", title, className, wrap = false, children }: { tone?: ConsoleTone; title?: string; className?: string; wrap?: boolean; children: ReactNode }) {
+  return <span className={`${css.pill} ${css.toned} ${wrap ? css.pillWrap : ""} ${className ?? ""}`} data-tone={tone} title={title}>{children}</span>;
 }
 
 export type RoleItem = string | { label: string; tone?: ConsoleTone };

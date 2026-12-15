@@ -248,6 +248,7 @@
 
 /* ---------- Pills and avatars ---------- */
 .pill { display: inline-block; max-width: 100%; padding: 3px 9px; overflow: hidden; border-radius: 999px; box-sizing: border-box; background: var(--tone-bg); color: var(--tone-fg); font-size: 12px; font-weight: 700; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.pillWrap { overflow: visible; border-radius: 12px; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 .rolePills { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; max-width: 100%; }
 .rolePills > .pill { flex: 0 1 auto; min-width: 0; }
 .rolePills > .pillMore { flex: none; }

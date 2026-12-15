@@ -1,6 +1,7 @@
 /* Admin WAM → TV Announcement: the TVs, the pictures and the settings. --cs-* variables only. */
-.addForm { display: grid; gap: 12px; align-items: end; }
-@media (min-width: 700px) { .addForm { grid-template-columns: minmax(0, 18rem) minmax(0, 14rem) auto; } }
+.addForm { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.addForm > div { flex: 1 1 13rem; min-width: 0; max-width: 24rem; }
+.addForm > button { flex: none; min-height: 44px; max-width: 100%; white-space: normal; }
 .created { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--cs-primary); border-radius: 16px; background: var(--cs-surface); }
 .created p { margin: 0; font-size: 14px; }
 .link { display: block; padding: 10px 12px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-bg, transparent); font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
@@ -11,10 +12,9 @@
 .screenTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .screenTop strong { font-size: 15px; overflow-wrap: anywhere; }
 .meta { margin: 0; color: var(--cs-muted); font-size: 13px; }
-@media (min-width: 900px) {
-  .screen { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .screen > .buttons { grid-column: 2; grid-row: 1 / span 2; }
-}
+/* A TV is one column at every width: name, addresses, facts, then the buttons, which wrap. A side column of buttons
+   (auto) took the width of all of them in one row and left the addresses a sliver. */
+.buttons > button, .buttons > a { min-height: 44px; max-width: 100%; text-align: center; white-space: normal; overflow-wrap: anywhere; }
 
 .slide { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px 16px; padding: 12px; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); }
 .slideOff .thumb { opacity: .5; }
@@ -26,7 +26,9 @@
 .slideTools label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .slideTools select { width: auto; min-height: 44px; padding: 6px 10px; }
 .iconButton { min-width: 44px; padding: 0 10px; }
-@media (min-width: 900px) {
+/* The tools go beside the picture only when the list itself is wide (its own width, not the screen's: the side menu takes some), else under it, wrapping. */
+.slides { container-type: inline-size; }
+@container (min-width: 60rem) {
   .slide { grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; }
   .slideTools { grid-column: auto; justify-content: flex-end; }
 }
@@ -69,10 +71,11 @@
 .versions .versionName { display: flex; align-items: center; gap: 8px; color: var(--cs-text); font-size: 15px; font-weight: 700; }
 .versionName svg { flex: none; color: var(--cs-primary); }
 .addresses { display: grid; gap: 8px; min-width: 0; margin: 0; }
-.addresses > div { display: grid; gap: 4px; min-width: 0; }
-.addresses dt { color: var(--cs-muted); font-size: 13px; font-weight: 600; }
-.addresses dd { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0; }
-.addresses dd > button { min-height: 44px; }
+.addresses > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.addresses dt { flex: 0 0 7rem; color: var(--cs-muted); font-size: 13px; font-weight: 600; }
+/* The address takes what is left beside Salin; when it cannot keep 12rem, Salin drops under it, and the address wraps at any letter. */
+.addresses dd { display: flex; flex: 1 1 15rem; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin: 0; }
+.addresses dd > button { flex: none; min-height: 44px; }
 
 /* Pantauan → Siapa yang membuka: a week of days as bars, then one line per device. */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; max-width: 32rem; padding: 16px; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); }
@@ -92,7 +95,6 @@
 @media (max-width: 30rem) {
   .visit { grid-template-columns: auto minmax(0, 1fr); }
   .visit > :last-child { grid-column: 2; justify-self: start; }
-  .addresses dd { grid-template-columns: minmax(0, 1fr); }
 }
 
 /*
@@ -109,9 +111,7 @@
 .fold dd { margin: 2px 0 0; color: var(--cs-muted); font-size: 13px; line-height: 1.5; }
 .created { gap: 8px; padding: 12px; }
 .addresses { gap: 6px; }
-.addresses > div { grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: 8px; }
-.addresses dd { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-.addresses .link { padding: 8px 10px; font-size: 12px; overflow-wrap: anywhere; }
+.addresses .link { flex: 1 1 12rem; min-width: 0; padding: 8px 10px; font-size: 12px; overflow-wrap: anywhere; }
 .screens { gap: 0; overflow: hidden; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); }
 .screen { gap: 8px; padding: 12px; border: 0; border-radius: 0; background: transparent; }
 .screen + .screen { border-top: 1px solid var(--cs-line); }
@@ -127,8 +127,6 @@
 .visitText { font-size: 12px; }
 .visitText strong { font-size: 14px; }
 @media (max-width: 30rem) {
-  .addresses > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .addresses dd { grid-template-columns: minmax(0, 1fr) auto; }
   .copyWord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .visit { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
   .visit > :last-child { grid-column: auto; justify-self: end; }

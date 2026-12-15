@@ -80,7 +80,7 @@ export function TvMonitor({ initial, crumbs, title, origin }: { initial: TvAdmin
             const status = state(screen, now);
             const address = screen.slug ? absolute(origin, tvPath(screen.slug)) : null;
             return <li key={screen.id} className={css.screen}>
-              <div className={css.screenTop}><strong>{screen.name}</strong><Pill tone={status.tone}>{status.label}</Pill></div>
+              <div className={css.screenTop}><strong>{screen.name}</strong><Pill tone={status.tone} wrap>{status.label}</Pill></div>
               <p className={css.meta}>
                 {[screen.lastSeenAt ? `Terakhir terlihat ${agoLabel(screen.lastSeenAt, now)}` : null,
                   screen.lastItem ? `menayangkan ${screen.lastItem}` : null,
