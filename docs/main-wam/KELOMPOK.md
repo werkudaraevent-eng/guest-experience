@@ -144,13 +144,17 @@ Nama yang tampil nama panggilan dan department, tidak ada nama lengkap. Pindah m
 
 ## Peserta magang keluar dari kelompok (16 Des 2026)
 
-Pemilik menulis "hilangkan intern" dan memilih mengeluarkan mereka dari kelompok. Sembilan orang berposisi `Intern` dihapus dari `mw_group_members` lewat satu perintah yang batal kecuali yang cocok tepat 9. Hasilnya 60 orang di 11 kelompok: enam kelompok berisi 5 dan lima kelompok berisi 6, semua dalam rentang 5 sampai 7. Tidak ada orang lain yang pindah, dan pasangan yang diminta sekelompok tetap sekelompok. Sembilan orang itu tidak punya kelompok, tetapi masih karyawan aktif, jadi tampil di bagian "Belum punya kelompok" di Admin dan Panitia.
+Pemilik menulis "hilangkan intern" dan memilih mengeluarkan mereka dari kelompok. Sembilan orang berposisi `Intern` dihapus dari `mw_group_members` lewat satu perintah yang batal kecuali yang cocok tepat 9. Hasilnya 60 orang di 11 kelompok: enam kelompok berisi 5 dan lima kelompok berisi 6, semua dalam rentang 5 sampai 7. Tidak ada orang lain yang pindah, (pasangan yang waktu itu diminta sekelompok dipisah kemudian pada hari yang sama, lihat bagian Aturan terbaru). Sembilan orang itu tidak punya kelompok, tetapi masih karyawan aktif, jadi tampil di bagian "Belum punya kelompok" di Admin dan Panitia.
 
 Skor keadilan 90,0 dan angka perbandingan acak dihitung untuk 69 orang, jadi tidak berlaku lagi apa adanya. Kalau pembagian dijalankan ulang, pakai 60 orang (data peserta tanpa posisi Intern) dan kunci pasangan yang diminta. Pemilik juga memutuskan mereka tidak ikut Wrapped dan gala dinner, jadi jumlah undangan gala dan peserta Wrapped adalah 60.
 
 ## Aturan penempatan tambahan (16 Des 2026)
 
 Pemilik meminta peserta berdepartemen Corporate (CEO, Chief of Staff, Managing Director) berada di kelompok berisi 6 orang, dan semua General Manager berada di kelompok berbeda. Satu pertukaran sudah cukup: Chief of Staff pindah dari Cangar (5 orang) ke Jodipan (6 orang), dan seorang Sales & Marketing senior pindah ke Cangar. Hasilnya Corporate ada di Jodipan, Paralayang, dan Tugu (semuanya 6 orang), GM tetap di Rome Beauty dan Cwie Mie, dan ukuran semua kelompok tidak berubah. Biaya terbobot naik 11,9 (6,97 persen) untuk 60 orang. Kalau pembagian dijalankan ulang, aturan ini ikut: kunci pasangan yang diminta sekelompok, tempatkan Corporate di kelompok berisi 6 dan di kelompok berbeda, dan pisahkan semua GM.
+
+## Aturan terbaru (16 Des 2026, sore): semua Corporate di kelompok 6, dua orang dipisah
+
+Aturan ini menggantikan "dua orang harus sekelompok" (15 Des) dan bagian "Corporate di kelompok berbeda" di atas. Ketiga peserta Corporate ditempatkan di kelompok 6 (Jodipan) karena kemungkinan banyak tidak ikut kegiatan kelompok. Dua orang yang dulu diminta sekelompok kini harus di kelompok berbeda dan tidak di kelompok 6; alasannya sengaja tidak dicatat. GM tetap terpisah, ukuran kelompok tetap, Intern tetap di luar. Mesin diberi aturan itu (hasil hitung penuh 4.420 susunan dengan paling banyak enam orang pindah): tiga pertukaran satu lawan satu, biaya terbobot 183,2 menjadi 223,4 dan skor keadilan 82,7 menjadi 62,6 untuk 60 orang. Kenaikannya akibat langsung mengumpulkan tiga pimpinan di satu kelompok (senior, level, department, dan division paling terdampak), bukan kelemahan pemilihan. Kalau pembagian dijalankan ulang, pakai 60 orang dan kunci aturan ini. Excel `alasan-penempatan-wam-2026.xlsx` (khusus panitia, tidak di repo) menjelaskan penempatan tiap orang berdasarkan data.
 
 ## Batas
 
