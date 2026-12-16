@@ -13,7 +13,17 @@ export async function PUT(request: Request) {
     checkOrigin(request);
     const input = validate(settingsInputSchema, await readJson(request, 10_000));
     const settings = await saveMainWamSettings(input);
+    const replacePraWam = input.moduleConfig?.replacePraWam;
     const demo = input.moduleConfig?.demo;
-    return success(settings, input.mode ? `Mode acara: ${mainWamModeLabels[settings.mode]}.` : demo === undefined ? "Pengaturan WAM 2026 tersimpan." : demo ? "Mode demo menyala. Matikan sebelum acara." : "Mode demo mati.");
+    const message = replacePraWam !== undefined
+      ? replacePraWam
+        ? "WAM 2026 sekarang aktif menggantikan Pra WAM di /wam."
+        : "Pra WAM kembali aktif di /wam; WAM 2026 berada di /wam2026."
+      : input.mode
+        ? `Mode acara: ${mainWamModeLabels[settings.mode]}.`
+        : demo === undefined
+          ? "Pengaturan WAM 2026 tersimpan."
+          : demo ? "Mode demo menyala. Matikan sebelum acara." : "Mode demo mati.";
+    return success(settings, message);
   });
 }

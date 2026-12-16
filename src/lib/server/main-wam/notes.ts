@@ -6,6 +6,7 @@ import { linkFromStore, linkToStore } from "@/lib/main-wam/note-link";
 import { noteHash } from "@/lib/main-wam/peserta/notifications";
 import { chosenLabel, type DeliveryResult } from "@/lib/main-wam/panitia/recipients";
 import { NOTE_KIND } from "@/lib/main-wam/rows";
+import { isTakeoverActive, toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import type { AnnouncementAudience, MainWamSettings, MwNotification, NoteKind, NoteTone, PinnedNote } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
 import { ServiceError } from "../config";
@@ -120,18 +121,24 @@ export async function sendMainWamNoteDetailed(input: NoteInput): Promise<{ id: s
     .select("id").single();
   if (error) databaseError(error);
   const link = input.link ?? "";
-  const { error: noteError } = await db().from("mw_notes").insert({
-    announcement_id: data.id, kind: input.kind, link: linkToStore(link), pinned_until: input.pinnedUntil ?? null, tone: input.tone ?? null,
+  const insertNote = (targetLink: string) => db().from("mw_notes").insert({
+    announcement_id: data.id, kind: input.kind, link: targetLink, pinned_until: input.pinnedUntil ?? null, tone: input.tone ?? null,
     // Chosen people are stored as a count, never as the ids (the receipts say who).
     audience: "audience" in input.to ? (input.to.audience.type === "orang" ? { type: "orang", count: ids.length } : input.to.audience) : { type: "orang" }, updated_by: input.by,
   });
+  let { error: noteError } = await insertNote(linkToStore(link));
+  if (noteError?.code === "23514" && /^\/(?:wam2026|wam)(?=$|[/?#])/.test(link)) {
+    ({ error: noteError } = await insertNote(link.replace(/^\/(?:wam2026|wam)(?=$|[/?#])/, "/wam/acara")));
+  }
   if (noteError) { await db().from("pw_announcements").delete().eq("id", data.id); mwFail(noteError); }
   for (let at = 0; at < ids.length; at += 500) {
     const { error: receiptError } = await db().from("pw_notification_receipts").insert(ids.slice(at, at + 500).map(employee_id => ({ announcement_id: data.id, employee_id })));
     if (receiptError) databaseError(receiptError);
   }
   // The tap opens the note's own sheet in Notifikasi (a note without a link), or where it points.
-  const payload = { title: input.title, body: input.body, url: link || `${mainWamPath.notifications}#${noteHash(data.id)}`, tag: input.tag ?? data.id, kind: input.kind };
+  const takeover = isTakeoverActive({ shown: !hidden, mode: settings.mode, replacePraWam: settings.moduleConfig.replacePraWam });
+  const pushUrl = toActiveMainWamHref(link || `${mainWamPath.notifications}#${noteHash(data.id)}`, takeover);
+  const payload = { title: input.title, body: input.body, url: pushUrl, tag: input.tag ?? data.id, kind: input.kind };
   const topic = notePushTopic(input.kind, { photoHidden: input.photoHidden });
   const how = notePushDelivery(input.kind);
   if (!input.awaitPush) {

@@ -1,5 +1,6 @@
 import { MAIN_WAM_PATH, mainWamPath } from "@/lib/routes";
 import { t, type Lang } from "./i18n";
+import { toActiveMainWamHref } from "./takeover";
 
 /*
  * What Main WAM's frame draws for a screen, from its address alone (SPEC §1.2), so the bars in the
@@ -48,15 +49,17 @@ const rest = (path: string, base: string) => (path.startsWith(`${base}/`) ? path
  * The frame of a Main WAM address; null outside Main WAM (or for its sign-in page, which has no frame).
  * The titles of the participant screens follow `lang`; the panitia and BOD screens stay Indonesian.
  */
-export function mainWamScreen(pathname: string, lang: Lang = "id"): MainWamScreen | null {
+export function mainWamScreen(pathname: string, lang: Lang = "id", base: string = MAIN_WAM_PATH): MainWamScreen | null {
   const path = strip(pathname);
-  if (!under(path, MAIN_WAM_PATH)) return null;
-  const sub = rest(path, MAIN_WAM_PATH);
+  if (!under(path, base)) return null;
+  const sub = rest(path, base);
+  const useWamBase = base === "/wam";
+  const href = (target: string) => toActiveMainWamHref(target, useWamBase);
   const say = (key: Parameters<typeof t>[1]) => t(lang, key);
-  const home = { href: mainWamPath.home, title: say("screen.home") };
-  const agenda = { href: mainWamPath.agenda(), title: say("screen.agenda") };
-  const momen = { href: mainWamPath.moments(), title: say("screen.moments") };
-  const saya = { href: mainWamPath.me, title: say("screen.me") };
+  const home = { href: href(mainWamPath.home), title: say("screen.home") };
+  const agenda = { href: href(mainWamPath.agenda()), title: say("screen.agenda") };
+  const momen = { href: href(mainWamPath.moments()), title: say("screen.moments") };
+  const saya = { href: href(mainWamPath.me), title: say("screen.me") };
   if (!sub) return { tab: "beranda", level: "akar", title: say("screen.home") };
   const [first, second, third] = sub.split("/");
   switch (first) {
@@ -70,8 +73,8 @@ export function mainWamScreen(pathname: string, lang: Lang = "id"): MainWamScree
       : { tab: "beranda", level: "detail", title: say("screen.map"), back: home };
     case "misi":
       if (!second) return { tab: "beranda", level: "detail", title: say("screen.missions"), back: home };
-      if (second === "peringkat") return { tab: "beranda", level: "detail", title: say("screen.rank"), back: { href: mainWamPath.missions, title: say("screen.missions") } };
-      return { tab: "beranda", level: "tugas", title: say("screen.missionDo"), back: { href: mainWamPath.missions, title: say("screen.missions") } };
+      if (second === "peringkat") return { tab: "beranda", level: "detail", title: say("screen.rank"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
+      return { tab: "beranda", level: "tugas", title: say("screen.missionDo"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
     case "mulai": return { tab: null, level: "tugas", title: say("screen.notifications") };
     case "notifikasi": return { tab: "beranda", level: "detail", title: say("screen.notifications"), back: home };
     // P04 Detail sesi is a bottom sheet over Agenda (the sheet has its own title and close button), so the frame behind it is Agenda's own.
@@ -85,16 +88,16 @@ export function mainWamScreen(pathname: string, lang: Lang = "id"): MainWamScree
     case "saya": {
       if (!second) return { tab: "saya", level: "akar", title: say("screen.me") };
       const titles: Record<string, string> = { kamar: say("screen.room"), perjalanan: say("screen.travel"), panduan: say("screen.guides"), pengaturan: say("screen.settings"), bantuan: say("screen.help") };
-      if (second === "panduan" && third) return { tab: "saya", level: "detail", title: say("screen.guides"), back: { href: mainWamPath.guides, title: say("screen.guides") } };
+      if (second === "panduan" && third) return { tab: "saya", level: "detail", title: say("screen.guides"), back: { href: href(mainWamPath.guides), title: say("screen.guides") } };
       return { tab: "saya", level: "detail", title: titles[second] ?? say("screen.me"), back: saya };
     }
     // The panitia hub is the root of the fifth tab; its tools are details of it (back goes to the hub).
     case "kelola": {
-      const hub = { href: mainWamPath.committee, title: say("screen.committee") };
+      const hub = { href: href(mainWamPath.committee), title: say("screen.committee") };
       if (!second) return { tab: "panitia", level: "akar", title: say("screen.committee") };
       if (second === "pengumuman") return { tab: "panitia", level: "tugas", title: "Pengumuman baru", back: hub };
       // Absen mode tablet draws its own bars (the tablet is full screen, the camera is the screen): no top bar, no bottom bar.
-      if (second === "absen" && third === "tablet") return { tab: "panitia", level: "tugas", title: say("tablet.title"), back: { href: mainWamPath.attendanceManual(), title: "Absen sesi" }, camera: true };
+      if (second === "absen" && third === "tablet") return { tab: "panitia", level: "tugas", title: say("tablet.title"), back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" }, camera: true };
       const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok" };
       return { tab: "panitia", level: "detail", title: titles[second] ?? say("screen.committee"), back: hub };
     }
@@ -105,7 +108,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id"): MainWamScree
       ? { tab: "beranda", level: "tugas", title: say("screen.quizControl"), back: home }
       : { tab: "beranda", level: "tugas", title: say("screen.quiz"), back: home };
     case "awarding": return second
-      ? { tab: "beranda", level: "tugas", title: say("screen.pickNominee"), back: { href: mainWamPath.awards, title: say("screen.awarding") } }
+      ? { tab: "beranda", level: "tugas", title: say("screen.pickNominee"), back: { href: href(mainWamPath.awards), title: say("screen.awarding") } }
       : { tab: "beranda", level: "detail", title: say("screen.awarding"), back: home };
   }
   return { tab: null, level: "detail", title: say("screen.fallback"), back: home };
@@ -114,6 +117,10 @@ export function mainWamScreen(pathname: string, lang: Lang = "id"): MainWamScree
 /** Whether the bottom bar shows on this screen: the tab roots only (revisi 24 Nov: every page opened from one hides it; a tab root has no back arrow, a page has). */
 export const showsBottomBar = (screen: MainWamScreen | null) => !!screen && screen.level === "akar";
 /** A session's own address (Detail sesi, /agenda/<id>): a sheet, over whichever screen was open (the address alone does not say which). */
-export const isSessionSheetPath = (pathname: string) => { const path = strip(pathname); return under(path, `${MAIN_WAM_PATH}/agenda`) && rest(path, `${MAIN_WAM_PATH}/agenda`).length > 0 && !rest(path, `${MAIN_WAM_PATH}/agenda`).includes("/"); };
+export const isSessionSheetPath = (pathname: string, base: string = MAIN_WAM_PATH) => {
+  const path = strip(pathname);
+  const agendaBase = `${strip(base)}/agenda`;
+  return under(path, agendaBase) && rest(path, agendaBase).length > 0 && !rest(path, agendaBase).includes("/");
+};
 /** The bell is on Beranda's root only (SPEC revisi 16 Nov). */
 export const showsBell = (screen: MainWamScreen | null) => screen?.tab === "beranda" && screen.level === "akar";

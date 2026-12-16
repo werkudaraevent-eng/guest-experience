@@ -93,3 +93,28 @@ it("says who is panitia: Panitia WAM, apart from Pra WAM's (20 Nov 2026)", () =>
   expect(within(card).getByText("Atur di Panitia WAM. Panitia dan admin Pra WAM tidak otomatis menjadi panitia acara WAM. Penguji tambahan dipilih di sini.")).toBeTruthy();
   expect(within(card).getByRole("link", { name: /Buka Panitia WAM/ }).getAttribute("href")).toBe("/admin/wam2026/panitia");
 });
+
+it("activates and deactivates replacing Pra WAM at /wam with confirmation", async () => {
+  request.mockResolvedValueOnce({
+    message: "WAM 2026 sekarang aktif menggantikan Pra WAM di /wam.",
+    data: { ...settings, mode: "semua", moduleConfig: { ...settings.moduleConfig, replacePraWam: true } },
+  });
+  draw();
+  const card = screen.getByRole("region", { name: "Alamat /wam (gantikan Pra WAM)" });
+  fireEvent.click(within(card).getByRole("button", { name: "Aktifkan di /wam" }));
+  expect(request).not.toHaveBeenCalled();
+  expect(within(card).getByRole("alert").textContent).toMatch(/Mengaktifkan ini akan mengubah mode ke WAM 2026 \(semua\)/);
+  fireEvent.click(within(card).getByRole("button", { name: "Ya, gantikan Pra WAM di /wam" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  expect(JSON.parse((request.mock.calls[0][1] as { body: string }).body)).toEqual({ mode: "semua", moduleConfig: { replacePraWam: true } });
+  expect(await screen.findByText("WAM 2026 sekarang aktif menggantikan Pra WAM di /wam.")).toBeTruthy();
+
+  request.mockResolvedValueOnce({
+    message: "Pra WAM kembali aktif di /wam; WAM 2026 berada di /wam2026.",
+    data: { ...settings, mode: "semua", moduleConfig: { ...settings.moduleConfig, replacePraWam: false } },
+  });
+  fireEvent.click(within(card).getByRole("button", { name: "Kembalikan Pra WAM di /wam" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(JSON.parse((request.mock.calls[1][1] as { body: string }).body)).toEqual({ moduleConfig: { replacePraWam: false } });
+  expect(await screen.findByText("Pra WAM kembali aktif di /wam; WAM 2026 berada di /wam2026.")).toBeTruthy();
+});

@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CalendarDays, ClipboardList, House, Images, UserRound, type LucideIcon } from "lucide-react";
 import { mainWamTabsFor, type MainWamTab } from "@/lib/main-wam/screen";
+import { localizeMainWamHref } from "@/lib/main-wam/takeover";
 import { useT } from "@/components/main-wam/i18n";
 import { Badge } from "../ui/Status";
 import { cx } from "../ui/Pressable";
@@ -31,6 +33,7 @@ export function BottomNav({ current, badges = {}, committee = false, className }
   badges?: TabBadges;
   className?: string;
 }) {
+  const pathname = usePathname();
   const t = useT();
   return <nav aria-label={t("shell.nav")} className={cx(css.nav, className)}>
     {mainWamTabsFor(committee).map(tab => {
@@ -38,7 +41,7 @@ export function BottomNav({ current, badges = {}, committee = false, className }
       const badge = badges[tab.key];
       const words = badgeWords(badge, t);
       const label = t(`shell.tab.${tab.key}`);
-      return <Link key={tab.key} href={tab.href} className={css.item} aria-current={tab.key === current ? "page" : undefined} aria-label={words ? `${label}${words}` : undefined}>
+      return <Link key={tab.key} href={localizeMainWamHref(tab.href, pathname)} className={css.item} aria-current={tab.key === current ? "page" : undefined} aria-label={words ? `${label}${words}` : undefined}>
         <span className={css.ind}>
           <Icon aria-hidden />
           {badge !== undefined && badge !== 0 && <Badge className={css.badge} dot={badge === "dot"} count={typeof badge === "number" ? badge : undefined} />}

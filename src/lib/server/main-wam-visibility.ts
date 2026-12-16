@@ -4,6 +4,7 @@ import { HIDDEN_MAIN_WAM, MAIN_WAM_VISIBILITY_MIGRATION, visibilityFromRow, type
 import { ServiceError } from "./config";
 import { databaseError } from "./http";
 import { createPrivilegedClient } from "./supabase/admin";
+import { invalidateWamTakeoverCache } from "./wam-takeover-state";
 
 /*
  * Whether Main WAM shows in Journey (src/lib/main-wam-visibility.ts): read once per request, never throws
@@ -39,6 +40,7 @@ export async function setMainWamShown(shown: boolean, by: string): Promise<MainW
     databaseError(error);
   }
   if (!data) throw new ServiceError(503, "Pengaturan admin belum ada. Jalankan migrasi pengaturan admin terlebih dahulu.");
+  invalidateWamTakeoverCache();
   console.info(`admin_settings: WAM 2026 ${shown ? "ditampilkan" : "disembunyikan"} oleh ${by.slice(0, 150)} pada ${at}`);
   return visibilityFromRow(data as Parameters<typeof visibilityFromRow>[0]);
 }

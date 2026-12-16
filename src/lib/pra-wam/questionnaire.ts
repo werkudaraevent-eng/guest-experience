@@ -88,8 +88,9 @@ export const reservedSlugs = [
   "about", "account", "agenda", "book", "check-in", "documents", "forgot-password", "login", "manage", "manifest.webmanifest",
   "new-password", "notifications", "reset-password", "sessions", "settings", "scan", "offline", "api", "admin", "sw.js",
   "icon-192.png", "icon-512.png", "apple-touch-icon.png", "icon-maskable-512.png", "appraisal", "pra-wam", "rekan", "timeline",
-  // Main WAM (17 Nov 2026) lives under /wam/acara.
-  "acara",
+  "analitik", "hod", "opengraph-image",
+  // Main WAM (17 Nov 2026) lives under /wam/acara and takes over /wam when activated.
+  "acara", "fotografer", "masuk", "mulai", "notifikasi", "momen", "misi", "peta", "saya", "kelola", "absen", "kuis", "awarding", "silent-meeting", "jejak-karbon",
 ];
 
 /** "Cerita Kita 2026" → "cerita-kita-2026". */

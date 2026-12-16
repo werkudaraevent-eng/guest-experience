@@ -22,6 +22,7 @@ export function WamNavigator() {
   useEffect(() => { setGoing(false); }, [pathname, search]);
   useEffect(() => {
     const inApp = (anchor: HTMLAnchorElement) => {
+      if (anchor.getAttribute("href")?.startsWith("#")) return null;
       if (anchor.target && anchor.target !== "_self") return null;
       if (anchor.hasAttribute("download")) return null;
       const url = new URL(anchor.href, window.location.href);

@@ -15,7 +15,7 @@ import {
 } from "@/lib/main-wam/types";
 import { mainWamAdminApi, mainWamApi } from "@/lib/routes";
 import type { Tester } from "@/lib/server/main-wam/settings";
-import { CommitteeCard, DemoCard } from "./DemoCards";
+import { CommitteeCard, DemoCard, ReplacePraWamCard } from "./DemoCards";
 import css from "./main-wam-settings.module.css";
 
 type Message = { tone: "success" | "error"; text: string } | null;
@@ -70,7 +70,10 @@ export function MainWamSettings({ initial, testers: firstTesters, testersMigrate
     {!settings.migrated && <Notice tone="warning">Pengaturan WAM 2026 menunggu pembaruan sistem. Sampai saat itu WAM 2026 tersembunyi untuk semua orang dan pengaturan belum bisa disimpan. Hubungi tim CoE.</Notice>}
     <div aria-live="polite">{message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</Notice>}</div>
     <div className={css.grid}>
-      <ModeCard id={`${id}-mode`} mode={settings.mode} locked={locked} busy={busy === "mode"} onSave={mode => run("mode", apply({ mode }))} />
+      <ModeCard key={`${id}-mode-${settings.mode}`} id={`${id}-mode`} mode={settings.mode} locked={locked} busy={busy === "mode"} onSave={mode => run("mode", apply({ mode }))} />
+      <ReplacePraWamCard id={`${id}-replace`} mode={settings.mode} enabled={settings.moduleConfig.replacePraWam === true} hidden={hidden} locked={locked} busy={busy === "replace"}
+        onActivate={() => run("replace", apply({ mode: "semua", moduleConfig: { replacePraWam: true } }))}
+        onDeactivate={() => run("replace", apply({ moduleConfig: { replacePraWam: false } }))} />
       <DemoCard id={`${id}-demo`} enabled={settings.moduleConfig.demo} locked={locked} busy={busy === "demo"} onSave={demo => run("demo", apply({ moduleConfig: { demo } }))} />
       <TestersCard id={`${id}-penguji`} initial={firstTesters} migrated={testersMigrated && settings.migrated} people={people} onMessage={setMessage} />
       <CommitteeCard id={`${id}-panitia`} />

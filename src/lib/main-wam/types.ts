@@ -29,6 +29,8 @@ export type ModuleConfig = {
   mozaik: { columns: number; rows: number };
   /** Mode demo: every screen with sample data, for trying the app before the event (docs/main-wam/KONTRAK.md §12). Off by default. */
   demo: boolean;
+  /** Gantikan Pra WAM: ketika true (bersama mode "semua" & visible), /wam menyajikan WAM 2026 dan /wam2026 mengarah ke /wam. */
+  replacePraWam?: boolean;
 };
 
 /** Theme colour slots (the UI kit's DEFAULT_THEME keys, src/components/main-wam/theme/tokens.ts). */

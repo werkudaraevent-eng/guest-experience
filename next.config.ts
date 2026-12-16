@@ -6,7 +6,6 @@ const personalHeaders = [
   { key: "Cache-Control", value: "private, no-store, max-age=0" },
   { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
 ];
-const cameraHere = [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }];
 // HR Werkudara (/hr, 20 Nov 2026): absensi with the face and the office point, and Admin HR's
 // "Pakai lokasi saya" for office points. Camera and location for this site only.
 const faceAndPlace = [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self)" }];
@@ -14,9 +13,6 @@ const sameOriginFrame = [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, { key:
 
 const config: NextConfig = {
   poweredByHeader: false,
-  // WAM's pages are per person (dynamic); keeping a visited screen for 30 s makes moving between
-  // its menus instant, like an app. Saving anything refreshes the screen it changed.
-  experimental: { staleTimes: { dynamic: 30 } },
   // Panduan ke Werkudara: the office's public guide for every visitor, a finished page served as it
   // was designed (public/panduan-ke-werkudara), not an event.
   async rewrites() {
@@ -94,16 +90,22 @@ const config: NextConfig = {
       { source: "/up/:token", headers: personalHeaders },
       { source: "/unggah-foto/:token", headers: personalHeaders },
       { source: "/e/:slug/i/:token/tiket", headers: personalHeaders },
+      { source: "/e/:slug/i/:token/terima-kasih", headers: personalHeaders },
       { source: "/:code([A-Za-z2-9]{6})/:token([a-z2-9]{8})", headers: personalHeaders },
       { source: "/:code([A-Za-z2-9]{6})/:token([a-z2-9]{8})/tiket", headers: personalHeaders },
-      // The door check-in (admin) and WAM's attendance scanner use the camera. The policy belongs to
-      // the page first loaded, and both scanners are reached by moving inside the app without a
-      // reload (Beranda or Agenda to Scan; the event list to Check-in), so the whole area allows the
-      // camera for this site only. Guest pages keep it off.
-      { source: "/admin", headers: cameraHere },
-      { source: "/admin/:path*", headers: cameraHere },
-      { source: "/wam", headers: cameraHere },
-      { source: "/wam/:path*", headers: cameraHere },
+      { source: "/:code([A-Za-z2-9]{6})/:token([a-z2-9]{8})/terima-kasih", headers: personalHeaders },
+      { source: "/welcome/:slug/:token", headers: personalHeaders },
+      { source: "/welcome/:slug/:token/:path*", headers: personalHeaders },
+      { source: "/wam/check-in/:token", headers: personalHeaders },
+      { source: "/wam/absen/:token", headers: personalHeaders },
+      { source: "/wam2026/absen/:token", headers: personalHeaders },
+      { source: "/kuis/:key", headers: personalHeaders },
+      // The door check-in (admin), Admin HR office points, WAM attendance scanner, and WAM 2026
+      // missions share camera and self-origin geolocation across SPA transitions.
+      { source: "/admin", headers: faceAndPlace },
+      { source: "/admin/:path*", headers: faceAndPlace },
+      { source: "/wam", headers: faceAndPlace },
+      { source: "/wam/:path*", headers: faceAndPlace },
       // WAM 2026 (the event app, 21 Nov 2026): camera for Momen and Misi, location for the Misi place check.
       { source: "/wam2026", headers: faceAndPlace },
       { source: "/wam2026/:path*", headers: faceAndPlace },

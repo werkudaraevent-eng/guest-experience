@@ -8,6 +8,7 @@ import { isSupabaseConfigured, ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
 import { listEvents } from "../pra-wam/events";
+import { invalidateWamTakeoverCache } from "../wam-takeover-state";
 import { mwFail, mwMissing, mwWaiting } from "./errors";
 
 /*
@@ -75,6 +76,7 @@ export async function saveMainWamSettings(input: SettingsInput): Promise<MainWam
   if (!Object.keys(patch).length) return current;
   const { error } = await createPrivilegedClient().from("mw_settings").upsert({ id: true, ...patch, updated_at: new Date().toISOString() }, { onConflict: "id" });
   if (error) mwFail(error);
+  invalidateWamTakeoverCache();
   return readSettingsUncached();
 }
 
@@ -82,6 +84,7 @@ export async function saveMainWamSettings(input: SettingsInput): Promise<MainWam
 export async function writeSettingsColumns(values: Record<string, unknown>): Promise<MainWamSettings> {
   const { error } = await createPrivilegedClient().from("mw_settings").upsert({ id: true, ...values, updated_at: new Date().toISOString() }, { onConflict: "id" });
   if (error) mwFail(error);
+  invalidateWamTakeoverCache();
   return readSettingsUncached();
 }
 

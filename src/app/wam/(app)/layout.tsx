@@ -3,6 +3,7 @@ import { PraWamShell } from "@/components/pra-wam/PraWamShell";
 import { ViewerZoneProvider } from "@/components/pra-wam/ViewerZone";
 import { currentMember } from "@/lib/server/pra-wam/session";
 import { viewerZoneSetting } from "@/lib/server/pra-wam/zone";
+import { isPraWamReplaced } from "@/lib/server/wam-takeover-state";
 
 /**
  * Every signed-in WAM screen shares one frame (bars, menu, Kelola acara's sidebar), drawn here once
@@ -13,7 +14,7 @@ import { viewerZoneSetting } from "@/lib/server/pra-wam/zone";
  * own zone (ViewerZoneProvider).
  */
 export default async function SignedInLayout({ children }: { children: ReactNode }) {
-  const [member, zone] = await Promise.all([currentMember(), viewerZoneSetting()]);
-  if (!member) return children;
+  const [member, zone, replaced] = await Promise.all([currentMember(), viewerZoneSetting(), isPraWamReplaced()]);
+  if (!member || replaced) return children;
   return <ViewerZoneProvider zone={zone.zone} manual={zone.manual}><PraWamShell member={member}>{children}</PraWamShell></ViewerZoneProvider>;
 }

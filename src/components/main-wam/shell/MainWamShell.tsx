@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Bell, FlaskConical, X } from "lucide-react";
 import { isSessionSheetPath, mainWamScreen, showsBell, showsBottomBar, type MainWamScreen } from "@/lib/main-wam/screen";
+import { activeMainWamBase, localizeMainWamHref, toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import { mainWamPath } from "@/lib/routes";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { IconButton } from "../ui/Button";
@@ -61,12 +62,13 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
   const router = useRouter();
   const { lang } = useLang();
   const t = useT();
+  const base = activeMainWamBase(pathname);
   // Detail sesi is a sheet over whichever screen opened it (Beranda, Agenda, Notifikasi: the sheet route is
   // intercepted, so the page behind stays); the frame is that screen's, not the sheet's address's. Opened
   // directly (a link, a reload) the page is Agenda with the sheet, so the address itself is the frame.
   const [behind, setBehind] = useState(pathname ?? "");
-  if (pathname && !isSessionSheetPath(pathname) && behind !== pathname) setBehind(pathname);
-  const screen = forced !== undefined ? forced : mainWamScreen(pathname && isSessionSheetPath(pathname) ? behind : (pathname ?? ""), lang);
+  if (pathname && !isSessionSheetPath(pathname, base) && behind !== pathname) setBehind(pathname);
+  const screen = forced !== undefined ? forced : mainWamScreen(pathname && isSessionSheetPath(pathname, base) ? behind : (pathname ?? ""), lang, base);
   const camera = !!screen?.camera;
   const nav = showsBottomBar(screen);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -122,6 +124,20 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
     router.back();
   }
 
+  function onClickCapture(event: MouseEvent<HTMLDivElement>) {
+    if (base !== "/wam") return;
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+    if (!anchor || (anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return;
+    let url: URL;
+    try { url = new URL(anchor.href, window.location.href); } catch { return; }
+    if (url.origin !== window.location.origin) return;
+    if (url.pathname === "/wam2026" || url.pathname.startsWith("/wam2026/") || url.pathname === "/wam/acara" || url.pathname.startsWith("/wam/acara/")) {
+      event.preventDefault();
+      router.push(toActiveMainWamHref(`${url.pathname}${url.search}${url.hash}`, true));
+    }
+  }
+
   const actions = <span ref={setSlot} className={css.actions} />;
   // Beranda's slide indicator is drawn here by the screen (ShellIndicator); empty, it takes no room.
   const indicator = <span ref={setIndicatorSlot} className={css.indicator} />;
@@ -129,7 +145,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
   if (screen && !camera) {
     if (screen.level === "akar" && screen.tab === "beranda" && greeting) {
       const bell = showsBell(screen)
-        ? <IconButton variant="tonal" icon={<Bell />} label={unread > 0 ? t("shell.bellUnread", { n: unread }) : t("shell.bell")} href={mainWamPath.notifications} badge={unread > 0 ? "dot" : undefined} />
+        ? <IconButton variant="tonal" icon={<Bell />} label={unread > 0 ? t("shell.bellUnread", { n: unread }) : t("shell.bell")} href={localizeMainWamHref(mainWamPath.notifications, pathname)} badge={unread > 0 ? "dot" : undefined} />
         : null;
       top = <div className={css.top}><TopBar variant="home" kicker={greeting.kicker} name={greeting.name} day={greeting.day} indicator={indicator} actions={<>{actions}{bell}</>} /></div>;
     } else if (screen.level === "akar") {
@@ -141,13 +157,13 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
       const task = screen.level === "tugas";
       top = <div className={cx(css.top, css.topSticky)} data-scrolled={scrolled || undefined}>
         <TopBar variant="back" title={screen.title} label={screen.label} actions={actions}
-          backHref={screen.back?.href ?? mainWamPath.home} onBack={goBack}
+          backHref={localizeMainWamHref(screen.back?.href ?? mainWamPath.home, pathname)} onBack={goBack}
           backLabel={task ? t("shell.closeTask") : t("shell.back")} backIcon={task ? <X /> : undefined} />
       </div>;
     }
   }
 
-  return <div className={css.app} data-mw-nav={nav ? "" : undefined} data-mw-demo={demo && !camera ? "" : undefined}
+  return <div className={css.app} onClickCapture={onClickCapture} data-mw-nav={nav ? "" : undefined} data-mw-demo={demo && !camera ? "" : undefined}
     style={nav ? { ["--mw-toast-bottom" as string]: "calc(var(--mw-nav-h) + var(--mw-space-16))" } : undefined}>
     <ToastProvider>
       <ActionsSlotContext.Provider value={slot}>

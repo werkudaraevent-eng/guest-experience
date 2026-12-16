@@ -1,10 +1,12 @@
 import "server-only";
 import { wibDate } from "@/lib/pra-wam/appraisal";
 import { PRA_WAM_ADMIN_LABEL, WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
+import { isTakeoverActive } from "@/lib/main-wam/takeover";
 import { mainWamModeLabels } from "@/lib/main-wam/types";
 import { BOOKING_PATH, bookingPath, COFFEE_PATH, coffeeAdminPath, coffeePath, employeesAdminPath, HOSTING_PATH, hostingAdminPath, UP_ADMIN, HR_PATH, hrAdminPath, hrPath, mainWamAdminPath, praWamPath, wamAdminPath, WELLBEING_PATH, wellbeingAdminPath, wellbeingPath } from "@/lib/routes";
 import { currentPhase } from "./pra-wam/events";
 import { openResetRequestCount } from "./pra-wam/reset-requests";
+import { getMainWamVisibility } from "./main-wam-visibility";
 import { readMainWamSettings } from "./main-wam/settings";
 import { waitingCount } from "./hr/attendance";
 import { waitingCount as coffeeWaitingCount } from "./coffee/queue";
@@ -38,29 +40,35 @@ export type StandaloneApp = {
 const short = (date: string) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
 export async function standaloneApps(now = new Date()): Promise<StandaloneApp[]> {
-  const [phase, resets, mainWam, hrWaiting, coffeeWaiting, people] = await Promise.all([
+  const [phase, resets, mainWam, visibility, hrWaiting, coffeeWaiting, people] = await Promise.all([
     currentPhase(wibDate(now.toISOString())).catch(() => null),
     openResetRequestCount().catch(() => null),
     readMainWamSettings().catch(() => null),
+    getMainWamVisibility().catch(() => null),
     waitingCount().catch(() => null),
     // Before migration 202612010001 (or on a database hiccup) the card simply shows no count.
     coffeeWaitingCount().catch(() => null),
     listEmployees().then(({ employees }) => employees.filter(person => person.active).length).catch(() => null),
   ]);
+  const replaced = !!visibility?.shown && !!mainWam && isTakeoverActive({ shown: visibility.shown, mode: mainWam.mode, replacePraWam: mainWam.moduleConfig.replacePraWam });
   return [
     {
       key: "wam", name: "Pra WAM", eyebrow: "Aplikasi karyawan",
-      status: phase ? `${phase.kind === "pra_wam" ? "Minggu Pra WAM" : phase.name} · ${short(phase.startDate)}–${short(phase.endDate)}${phase.daysToWam ? ` · WAM ${phase.daysToWam} hari lagi` : ""}` : "Werkudara Annual Meeting, 4–7 Jan 2027",
-      address: praWamPath.home,
+      status: replaced
+        ? "Nonaktif · digantikan WAM 2026"
+        : phase ? `${phase.kind === "pra_wam" ? "Minggu Pra WAM" : phase.name} · ${short(phase.startDate)}–${short(phase.endDate)}${phase.daysToWam ? ` · WAM ${phase.daysToWam} hari lagi` : ""}` : "Werkudara Annual Meeting, 4–7 Jan 2027",
+      address: replaced ? "" : praWamPath.home,
       description: "Login per karyawan: agenda, appraisal, booking ruang, absen QR, dokumen, dan pengumuman. Panitia mengelola sesi dari dalam aplikasi.",
-      open: { label: "Buka aplikasi", href: praWamPath.home }, manage: { label: `Kelola di ${PRA_WAM_ADMIN_LABEL}`, href: wamAdminPath.home },
+      ...(replaced ? {} : { open: { label: "Buka aplikasi", href: praWamPath.home } }),
+      manage: { label: `Kelola di ${PRA_WAM_ADMIN_LABEL}`, href: wamAdminPath.home },
       ...(resets ? { waiting: { label: `${resets} permintaan reset password`, href: wamAdminPath.resetRequests } } : {}),
     },
     {
       key: "wam_acara", name: "WAM", eyebrow: "Aplikasi selama acara",
-      status: mainWam ? `Mode ${mainWamModeLabels[mainWam.mode]}` : "Aplikasi selama acara WAM",
-      address: "",
+      status: replaced ? "Aktif di /wam" : mainWam ? `Mode ${mainWamModeLabels[mainWam.mode]}` : "Aplikasi selama acara WAM",
+      address: replaced ? praWamPath.home : "",
       description: "Aplikasi selama acara WAM: rundown, kamar, perjalanan, panduan, Awarding, Silent Meeting, dan Kuis live, dengan Panitia WAM-nya sendiri.",
+      ...(replaced ? { open: { label: "Buka aplikasi", href: praWamPath.home } } : {}),
       manage: { label: `Kelola ${WAM_EVENT_ADMIN_LABEL}`, href: mainWamAdminPath.home },
     },
     {

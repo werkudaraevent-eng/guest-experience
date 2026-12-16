@@ -122,4 +122,15 @@ describe("Main WAM's frame, from the address alone", () => {
     expect(mainWamScreen("/wam2026x")).toBeNull();
     expect(at(mainWamPath.login("/wam2026"))).toBeNull();
   });
+
+  it("supports /wam as base when Pra WAM replacement is active, localizing back links to /wam", () => {
+    expect(mainWamScreen("/wam", "id", "/wam")).toMatchObject({ tab: "beranda", level: "akar", title: "Beranda" });
+    expect(mainWamScreen("/wam/agenda", "id", "/wam")).toMatchObject({ tab: "agenda", level: "akar", title: "Agenda" });
+    expect(mainWamScreen("/wam/notifikasi", "id", "/wam")).toMatchObject({ tab: "beranda", level: "detail", back: { href: "/wam" } });
+    expect(mainWamScreen("/wam/saya/kamar", "id", "/wam")).toMatchObject({ tab: "saya", level: "detail", back: { href: "/wam/saya" } });
+    expect(mainWamScreen("/wam/kelola/absen/tablet", "id", "/wam")).toMatchObject({ tab: "panitia", level: "tugas", camera: true, back: { href: "/wam/kelola/absen" } });
+    expect(mainWamScreen("/wam/masuk", "id", "/wam")).toBeNull();
+    expect(isSessionSheetPath("/wam/agenda/s1", "/wam")).toBe(true);
+    expect(isSessionSheetPath("/wam/agenda", "/wam")).toBe(false);
+  });
 });

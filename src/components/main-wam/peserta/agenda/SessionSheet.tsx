@@ -7,6 +7,7 @@ import { Sheet, Skeleton, SkeletonGroup } from "@/components/main-wam/ui";
 import { useT } from "@/components/main-wam/i18n";
 import { mainWamPath } from "@/lib/routes";
 import { isSessionSheetPath } from "@/lib/main-wam/screen";
+import { activeMainWamBase, localizeMainWamHref } from "@/lib/main-wam/takeover";
 import { SessionBody, SessionKicker, type SessionBodyProps } from "./SessionScreen";
 
 /**
@@ -22,9 +23,10 @@ import { SessionBody, SessionKicker, type SessionBodyProps } from "./SessionScre
 const UP_FLAG = "__mwSessionSheetUp";
 
 export function SessionSheet({ closeHref, ...body }: Omit<SessionBodyProps, "withTitle"> & { closeHref: string }) {
+  const pathname = usePathname();
   const router = useRouter();
   const [instant] = useState(() => typeof window !== "undefined" && (window as unknown as Record<string, unknown>)[UP_FLAG] === true);
-  const close = () => { if (hasTrail()) router.back(); else router.replace(closeHref); };
+  const close = () => { if (hasTrail()) router.back(); else router.replace(localizeMainWamHref(closeHref, pathname)); };
   // history={false}: the address is the entry (opened by navigating to it), so ✕ and Back both just go back.
   return <Sheet open onClose={close} history={false} instant={instant} title={body.view.title} hideTitle kicker={<SessionKicker view={body.view} />}>
     <SessionBody {...body} withTitle={false} />
@@ -36,6 +38,7 @@ export function SessionSheet({ closeHref, ...body }: Omit<SessionBodyProps, "wit
  * so a tap on a session answers at once; the real sheet takes its place without sliding in again.
  */
 export function SessionSheetLoading({ onClose }: { /** The sheet is opening before its address has answered (SessionSheetPending): ✕ only drops it. */ onClose?: () => void } = {}) {
+  const pathname = usePathname();
   const router = useRouter();
   const t = useT();
   const [instant] = useState(() => typeof window !== "undefined" && (window as unknown as Record<string, unknown>)[UP_FLAG] === true);
@@ -44,7 +47,7 @@ export function SessionSheetLoading({ onClose }: { /** The sheet is opening befo
     flags[UP_FLAG] = true;
     return () => { setTimeout(() => { flags[UP_FLAG] = false; }, 1500); };
   }, []);
-  const close = () => { if (onClose) onClose(); else if (hasTrail()) router.back(); else router.replace(mainWamPath.agenda()); };
+  const close = () => { if (onClose) onClose(); else if (hasTrail()) router.back(); else router.replace(localizeMainWamHref(mainWamPath.agenda(), pathname)); };
   return <Sheet open onClose={close} history={false} instant={instant} title={t("peserta.session.loading")} hideTitle>
     <SkeletonGroup label={t("peserta.session.loading")} style={{ display: "grid", gap: "var(--mw-space-12)", justifyItems: "start" }}>
       <Skeleton width={96} height={14} />
@@ -62,7 +65,7 @@ function sessionLinkOf(event: MouseEvent): boolean {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
   const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
   if (!link || (link.target && link.target !== "_self") || link.origin !== window.location.origin) return false;
-  return isSessionSheetPath(link.pathname);
+  return isSessionSheetPath(link.pathname, activeMainWamBase(link.pathname));
 }
 
 /**
@@ -75,7 +78,7 @@ function sessionLinkOf(event: MouseEvent): boolean {
 export function SessionSheetPending() {
   const pathname = usePathname();
   const [opening, setOpening] = useState(false);
-  const here = isSessionSheetPath(pathname ?? "");
+  const here = isSessionSheetPath(pathname ?? "", activeMainWamBase(pathname));
   // The address has changed to the session's: the route's own sheet is there now (derived, no effect).
   if (opening && here) setOpening(false);
   useEffect(() => {

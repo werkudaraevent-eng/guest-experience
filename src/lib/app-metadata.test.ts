@@ -3,12 +3,14 @@ import { byJourney, JOURNEY_BRAND_SUFFIX } from "./app-metadata";
 import type { EventRecord } from "./types";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/components/wellbeing/font", () => ({ sans: { variable: "--wlm-sans" }, numbers: { variable: "--wlm-num" }, fontVars: "--wlm-sans --wlm-num" }));
 vi.mock("@/components/hr/font", () => ({ jakarta: { variable: "--font-hr" } }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "--font-mw" }));
 vi.mock("@/components/main-wam/i18n", () => ({ LangProvider: ({ children }: { children: unknown }) => children }));
 vi.mock("@/components/main-wam/theme", () => ({ MainWamTheme: ({ children }: { children: unknown }) => children, mainWamThemeColor: () => undefined, PAGE_COLORS: { dark: "#000", light: "#fff" } }));
 vi.mock("@/components/main-wam/kuis/BigScreen", () => ({ BigScreen: () => null }));
 vi.mock("@/components/tv/TvBoard", () => ({ TvBoard: () => null }));
+vi.mock("@/components/tv/font", () => ({ marcellus: { variable: "--tv-marcellus" } }));
 vi.mock("@/components/pra-wam/PwaRegister", () => ({ PwaRegister: () => null }));
 vi.mock("@/components/pra-wam/WamNavigator", () => ({ WamNavigator: () => null }));
 vi.mock("@/components/guest/EventExperience", () => ({ EventExperience: () => null }));

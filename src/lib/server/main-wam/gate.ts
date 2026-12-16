@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { DEMO_WRITE_MESSAGE, isSimulated } from "@/lib/main-wam/demo";
 import { mainWamGate, moduleAllows, opensMainWamHome, type MainWamAction } from "@/lib/main-wam/access";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
+import { toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import type { MainWamModule, MainWamSettings, MainWamViewer } from "@/lib/main-wam/types";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { mainWamPath, praWamPath } from "@/lib/routes";
@@ -26,7 +27,9 @@ export type MainWamContext = { viewer: MainWamViewer; settings: MainWamSettings 
 const notThere = () => new ServiceError(404, "Halaman tidak ditemukan.");
 
 /** Saya and the screens under it (Kelompok & kamar, Perjalanan) show the room; nothing else reads it (audit S5). */
-const showsRoom = (here: string) => here === mainWamPath.me || here.startsWith(`${mainWamPath.me}/`) || here.startsWith(`${mainWamPath.me}?`);
+const showsRoom = (here: string) =>
+  here === mainWamPath.me || here.startsWith(`${mainWamPath.me}/`) || here.startsWith(`${mainWamPath.me}?`)
+  || here === `${praWamPath.home}/saya` || here.startsWith(`${praWamPath.home}/saya/`) || here.startsWith(`${praWamPath.home}/saya?`);
 
 /**
  * For pages: the person and the settings, or the sign-in page (coming back here), or not found.
@@ -36,7 +39,11 @@ export async function requireMainWamPage(here: string): Promise<MainWamContext> 
   const read = readMainWamSettings();
   const [settings, viewer] = await Promise.all([read, mainWamViewer(read)]);
   const gate = mainWamGate(settings.mode, viewer);
-  if (gate.kind === "login") redirect(gate.page === "main" ? mainWamPath.login(here) : praWamPath.login(here));
+  if (gate.kind === "login") {
+    const takeover = settings.mode === "semua" && settings.moduleConfig.replacePraWam === true && (await getMainWamVisibility()).shown;
+    const target = toActiveMainWamHref(here, takeover);
+    redirect(gate.page === "main" ? toActiveMainWamHref(mainWamPath.login(target), takeover) : praWamPath.login(target));
+  }
   if (gate.kind === "tutup" || !viewer) notFound();
   if (!showsRoom(here)) return { viewer, settings };
   const room = await viewerRoom(viewer.id);
@@ -142,7 +149,7 @@ export async function mainWamHomeTarget(search: { versi?: string | string[] }): 
     if (!(await getMainWamVisibility()).shown) return null;
     const settings = await readMainWamSettings();
     if (settings.mode === "pra") return null;
-    if (settings.mode === "semua") return mainWamPath.home;
+    if (settings.mode === "semua") return settings.moduleConfig.replacePraWam ? null : mainWamPath.home;
     const member = await currentMember();
     return opensMainWamHome(settings.mode, member ? { tester: await testsMainWam(member) } : null) ? mainWamPath.home : null;
   } catch { return null; }

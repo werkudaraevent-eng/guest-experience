@@ -5,7 +5,9 @@ import { Splash } from "@/components/main-wam/peserta/masuk/Splash";
 import { eventDateRange, splashSubtitle } from "@/lib/main-wam/peserta/splash";
 import { themeInputOf } from "@/lib/main-wam/theme-image";
 import { safePraWamNext } from "@/lib/pra-wam/next-path";
+import { toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import { mainWamPath, praWamPath } from "@/lib/routes";
+import { getMainWamVisibility } from "@/lib/server/main-wam-visibility";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { readMainWamSettings } from "@/lib/server/main-wam/settings";
 import { currentMember } from "@/lib/server/pra-wam/session";
@@ -22,9 +24,11 @@ export const metadata = { title: "Masuk · WAM", robots: { index: false } };
  */
 export default async function MainWamLoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const asked = (await searchParams).next;
-  const next = safePraWamNext(Array.isArray(asked) ? asked[0] : asked) ?? mainWamPath.home;
-  if (await currentMember().catch(() => null)) redirect(next);
+  const rawNext = safePraWamNext(Array.isArray(asked) ? asked[0] : asked);
   const settings = await readMainWamSettings();
+  const takeover = settings.mode === "semua" && settings.moduleConfig.replacePraWam === true && (await getMainWamVisibility()).shown;
+  const next = toActiveMainWamHref(rawNext ?? mainWamPath.home, takeover);
+  if (await currentMember().catch(() => null)) redirect(next);
   if (settings.mode !== "semua") redirect(praWamPath.login(next));
   const { event } = settings;
   const lang = await readLang();

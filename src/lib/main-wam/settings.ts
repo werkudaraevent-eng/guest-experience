@@ -23,7 +23,7 @@ export const DEFAULT_EVENT: MainWamEventInfo = {
 export const MODULES_DEFAULT_ON: readonly MainWamModule[] = ["peta"];
 /** Every module off except MODULES_DEFAULT_ON, Silent Meeting included (it is Pra WAM's, not Main WAM's; migration 202611220001 switches it off in a database that had it on). */
 export const DEFAULT_MODULES: ModuleSwitches = Object.fromEntries(MAIN_WAM_MODULES.map(key => [key, MODULES_DEFAULT_ON.includes(key)])) as ModuleSwitches;
-export const DEFAULT_MODULE_CONFIG: ModuleConfig = { survei: { formSlug: null }, mozaik: { columns: 50, rows: 36 }, demo: false };
+export const DEFAULT_MODULE_CONFIG: ModuleConfig = { survei: { formSlug: null }, mozaik: { columns: 50, rows: 36 }, demo: false, replacePraWam: false };
 export const DEFAULT_THEME_SETTINGS: MainWamThemeSettings = { colors: {}, displayFont: null, images: {} };
 export const DEFAULT_CONTACTS: MainWamContacts = { kamar: null, perjalanan: null, umum: null };
 export const DEFAULT_CARBON: CarbonInputs = { listrikKwh: null, airM3: null, lpgKg: null, sampahKg: null, final: false };
@@ -62,6 +62,8 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     mozaik: { columns: grid(mozaik.columns, DEFAULT_MODULE_CONFIG.mozaik.columns), rows: grid(mozaik.rows, DEFAULT_MODULE_CONFIG.mozaik.rows) },
     // Mode demo: only `true` turns it on (a missing or odd value is off).
     demo: raw.demo === true,
+    // Gantikan Pra WAM di /wam: only `true` turns it on.
+    replacePraWam: raw.replacePraWam === true,
   };
 }
 
@@ -154,6 +156,8 @@ export const settingsInputSchema = z.object({
     mozaik: z.object({ columns: z.number().int().min(4).max(80), rows: z.number().int().min(4).max(80) }).optional(),
     /** Mode demo (sample data, docs/main-wam/KONTRAK.md §12). */
     demo: z.boolean().optional(),
+    /** Alihkan alamat utama /wam dari Pra WAM ke WAM 2026 (saat mode "semua" aktif). */
+    replacePraWam: z.boolean().optional(),
   }).optional(),
   theme: z.object({
     /** null clears a colour back to the default. */
@@ -172,6 +176,7 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     survei: input.moduleConfig.survei ?? current.moduleConfig.survei,
     mozaik: input.moduleConfig.mozaik ?? current.moduleConfig.mozaik,
     demo: input.moduleConfig.demo ?? current.moduleConfig.demo,
+    replacePraWam: input.moduleConfig.replacePraWam ?? current.moduleConfig.replacePraWam ?? false,
   };
   if (input.theme) {
     const colors = { ...current.theme.colors };
