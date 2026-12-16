@@ -148,6 +148,10 @@ Pemilik menulis "hilangkan intern" dan memilih mengeluarkan mereka dari kelompok
 
 Skor keadilan 90,0 dan angka perbandingan acak dihitung untuk 69 orang, jadi tidak berlaku lagi apa adanya. Kalau pembagian dijalankan ulang, pakai 60 orang (data peserta tanpa posisi Intern) dan kunci pasangan yang diminta. Pemilik juga memutuskan mereka tidak ikut Wrapped dan gala dinner, jadi jumlah undangan gala dan peserta Wrapped adalah 60.
 
+## Aturan penempatan tambahan (16 Des 2026)
+
+Pemilik meminta peserta berdepartemen Corporate (CEO, Chief of Staff, Managing Director) berada di kelompok berisi 6 orang, dan semua General Manager berada di kelompok berbeda. Satu pertukaran sudah cukup: Chief of Staff pindah dari Cangar (5 orang) ke Jodipan (6 orang), dan seorang Sales & Marketing senior pindah ke Cangar. Hasilnya Corporate ada di Jodipan, Paralayang, dan Tugu (semuanya 6 orang), GM tetap di Rome Beauty dan Cwie Mie, dan ukuran semua kelompok tidak berubah. Biaya terbobot naik 11,9 (6,97 persen) untuk 60 orang. Kalau pembagian dijalankan ulang, aturan ini ikut: kunci pasangan yang diminta sekelompok, tempatkan Corporate di kelompok berisi 6 dan di kelompok berbeda, dan pisahkan semua GM.
+
 ## Batas
 
 - Level jabatan diturunkan dari kata di jabatan (Chief, Director, General Manager = pimpinan; Head, Manager, Lead = senior; Intern = magang; Daily Worker = harian; selain itu madya, termasuk koordinator). Pemilik perlu memeriksa pemetaannya.
