@@ -109,6 +109,31 @@ Berkas hasilnya `kelompok-usulan-5sd7-sekelompok-2026-12-15.xlsx` ada di folder 
 - **Banyak yang pindah** karena usulan dicari ulang dari awal, bukan digeser dari susunan terpasang. Nama kelompok dicocokkan dengan susunan terpasang menurut tumpang-tindih anggota terbesar (kelompok berisi dua orang tadi bernama Tugu), supaya perpindahan paling sedikit.
   Bila yang penting sedikit perpindahan, tukar satu orang di kelompok Tugu dengan satu orang dari kelompok yang berisi pasangannya: dua orang pindah, biaya 174,1, skor 89,4.
 
+## Admin: halaman Kelompok
+
+Pemilik bertanya "dimana kelompok team nya?" karena basis data sudah berisi 11 kelompok (69 anggota, belum ada koordinator) tetapi tidak ada layar yang menampilkannya. Keputusan 49: Admin dan Panitia boleh mengganti nama dan memindahkan peserta. Sisi peserta tidak berubah (kartu Saya, Misi, Bingo; keputusan 27 tetap berlaku).
+
+**Halaman.** Admin: `/admin/wam2026/kelompok` (menu samping "Kelompok", grup "Untuk peserta"). Panitia: `/wam2026/kelola/kelompok` (kartu "Kelompok" di hub Panitia, izin `kelola`). Pratinjau tanpa masuk (404 di produksi):
+`/dev-preview/wam2026/admin/kelompok?layar=daftar|memuat|kosong|menunggu|galat|berhasil|ukuran|koordinator|cari|anggota|pindah|tukar|massal|impor` dan `/dev-preview/wam2026/panitia?layar=k09&varian=memuat|kosong|belum|galat|ukuran`.
+
+**Admin.** Tabel 11 kelompok: nomor, nama yang disunting langsung (Enter atau Simpan, Escape atau Batal), ukuran dengan penanda di luar 5 sampai 7, koordinator atau "Belum ada koordinator", dan tombol Lihat anggota. Lembar anggota: pilih beberapa orang, Jadikan atau Kosongkan koordinator, Pindahkan. Pindah satu orang menampilkan ukuran tujuan sebelum dan sesudah, peringatan di luar 5 sampai 7 (hanya peringatan), pilihan Tukar dengan satu anggota tujuan agar ukuran tetap, dan kalimat konfirmasi ("X dari Kelompok A ke Kelompok B"). Pindah massal memindahkan beberapa orang ke satu kelompok. Cari peserta lintas kelompok menunjukkan kelompoknya. "Belum punya kelompok" mendaftar peserta aktif yang tidak ada di kelompok mana pun dan langsung memasukkannya. Tempel kelompok memakai `parseGroupPaste` dengan pratinjau perpindahan dan ukuran (`importPlan`). Memuat memakai skeleton, galat memakai pesan server, simpan berhasil memakai toast.
+
+**Panitia (ringkas, HP).** Daftar kelompok, lembar kelompok (ganti nama, anggota), ketuk anggota untuk menjadikan koordinator atau memindahkan ke kelompok lain dengan pratinjau ukuran, dan "Belum punya kelompok" untuk peserta acara tanpa kelompok. Nama yang tampil nama panggilan dan department, tidak ada nama lengkap. Tanpa Tukar dan tanpa pindah massal: tukar dilakukan dengan dua kali pindah, impor tetap di Admin. Mode demo menolak simpan (`requireMainWamApi`).
+
+**Aturan** (satu tempat: `src/lib/main-wam/admin/group-moves.ts`, dipakai layar dan server, jadi keduanya sepakat apa arti sebuah perpindahan):
+- Satu orang satu kelompok, satu koordinator per kelompok (aturan basis data, tidak diubah).
+- Nama kelompok: wajib, paling banyak 40 karakter, tidak boleh kembar dengan kelompok lain (tanpa membedakan huruf besar dan kecil). Server menolak dengan 409; impor yang membawa nama kembar juga ditolak.
+- Ukuran 5 sampai 7 hanya peringatan, tidak pernah menghalangi.
+- Koordinator yang pindah meninggalkan kelompok lamanya tanpa koordinator; orang yang masuk tidak pernah langsung jadi koordinator.
+- Satu permintaan pindah paling banyak 100 orang dan tidak boleh memuat orang yang sama dua kali. Bila semuanya sudah di kelompok tujuan, tidak ada yang ditulis.
+
+**Server.** Tanpa migrasi baru dan tanpa mengubah fungsi SQL. Pindah dan tukar menghitung susunan baru tiap kelompok yang berubah (`applyMoves`), lalu menyimpannya lewat `mw_admin_import_groups` yang sudah ada (satu transaksi, jadi tukar dua orang tidak pernah setengah jalan); koordinator memakai `mw_admin_set_group_members` dengan anggota yang sama.
+- Fungsi baru di `src/lib/server/main-wam/admin/groups.ts`: `moveGroupMembers`, `setGroupCoordinator`, `renameGroup`, dan penjaga nama kembar (`assertFreeName`). Pembaca halaman panitia: `src/lib/server/main-wam/panitia/groups.ts` (`groupsBoard`, `changeGroup`).
+- Rute Admin baru: `GET /api/admin/wam2026/kelompok` (daftar), `POST .../kelompok/pindah` (`{moves: [{employeeId, toGroupId}]}`), `PUT .../kelompok/[id]/koordinator` (`{employeeId}` atau null). Ganti nama memakai `PUT .../kelompok/[id]` yang sudah ada.
+- Rute Panitia baru: `GET /api/wam/acara/kelola/kelompok`, `POST .../kelompok/pindah`, `PATCH .../kelompok/[id]` (`{name?, coordinatorId?}`). Semuanya lewat `apiOnlyFor(..., "kelola")`, cek asal, dan batas per orang.
+
+**Diuji.** Logika (`group-moves.test.ts`), penulis server dengan basis data tiruan (`group-moves-server.test.ts`), rute Admin dan Panitia (termasuk izin dan pintu), tes DOM halaman Admin dan layar Panitia, daftar menu Admin, dan kartu hub Panitia. **Belum**: dibuka di browser (tampilan dan HP belum dilihat), dan belum dicoba pada basis data sungguhan.
+
 ## Batas
 
 - Level jabatan diturunkan dari kata di jabatan (Chief, Director, General Manager = pimpinan; Head, Manager, Lead = senior; Intern = magang; Daily Worker = harian; selain itu madya, termasuk koordinator). Pemilik perlu memeriksa pemetaannya.
