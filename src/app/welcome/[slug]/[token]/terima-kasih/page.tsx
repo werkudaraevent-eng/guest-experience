@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ slug: string; token: string }> };
 
 export async function generateMetadata({ params }: Params) {
-  return eventMetadata(isSupabaseConfigured() ? await welcomeEventQuietly((await params).slug) : null, true);
+  return eventMetadata(isSupabaseConfigured() ? await welcomeEventQuietly((await params).slug) : null, true, "kunjungan");
 }
 
 /** /welcome/vortex/k7q2mx9p/terima-kasih: the thank-you page, greeting one guest by name. */

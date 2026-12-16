@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const current = () => isSupabaseConfigured() ? getCurrentFridaySharing().catch(() => null) : Promise.resolve(null);
 
 export async function generateMetadata() {
-  return eventMetadata(await current());
+  return eventMetadata(await current(), false, "csr");
 }
 
 /** journey.werkudara.group/friday-sharing: always the latest published Friday Sharing, one link to share every week. */

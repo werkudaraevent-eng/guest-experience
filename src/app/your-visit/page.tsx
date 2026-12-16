@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const current = () => isSupabaseConfigured() ? getCurrentPlaceGuide().catch(() => null) : Promise.resolve(null);
 
 export async function generateMetadata() {
-  return eventMetadata(await current());
+  return eventMetadata(await current(), false, "panduan");
 }
 
 /** journey.werkudara.group/your-visit: always the published Panduan lokasi, one link to share with every guest. */

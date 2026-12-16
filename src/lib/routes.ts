@@ -1009,6 +1009,10 @@ export const bookingPath = {
   manageRooms: `${BOOKING_PATH}/kelola/ruangan`,
   /** Kelola → Akses: who is Admin Booking. */
   manageAccess: `${BOOKING_PATH}/kelola/akses`,
+  manifest: `${BOOKING_PATH}/manifest.webmanifest`,
+  icon: `${BOOKING_PATH}/icon`,
+  appleIcon: `${BOOKING_PATH}/apple-icon`,
+  opengraph: `${BOOKING_PATH}/opengraph-image`,
 };
 export const bookingApi = {
   /** POST: a new booking (`forId`: for someone, administration staff only); with an id, PATCH changes it and DELETE {reason} cancels it. */

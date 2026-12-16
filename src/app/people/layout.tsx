@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { byJourney } from "@/lib/app-metadata";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { asTheme, THEME_COOKIE, themeColors } from "@/lib/hr/theme";
@@ -19,12 +20,24 @@ const LAUNCH: [number, number, number][] = [
   [440, 956, 3], [420, 912, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3], [390, 844, 3],
   [375, 812, 3], [360, 780, 3], [414, 896, 3], [414, 896, 2], [414, 736, 3], [375, 667, 2], [320, 568, 2],
 ];
+const PEOPLE_DESCRIPTION = "Absensi, pengajuan cuti, dan profil karyawan Werkudara Group.";
+const PEOPLE_PREVIEW = { url: `${HR_PATH}/opengraph-image`, width: 1080, height: 1080, alt: "WG People: absensi, cuti, dan profil karyawan Werkudara Group." };
 export const metadata: Metadata = {
   title: { default: "WG People", template: "%s · WG People" },
+  description: PEOPLE_DESCRIPTION,
   applicationName: "WG People",
   robots: { index: false },
   manifest: `${HR_PATH}/manifest.webmanifest`,
   icons: { icon: `${HR_PATH}/icon-192.png`, apple: `${HR_PATH}/apple-touch-icon.png` },
+  openGraph: {
+    title: "WG People",
+    description: PEOPLE_DESCRIPTION,
+    siteName: byJourney("WG People"),
+    type: "website",
+    locale: "id_ID",
+    images: [PEOPLE_PREVIEW],
+  },
+  twitter: { card: "summary", title: "WG People", description: PEOPLE_DESCRIPTION, images: [PEOPLE_PREVIEW.url] },
   appleWebApp: {
     capable: true, title: "WG People", statusBarStyle: "default",
     // The phone's own launch picture on iPhone (21 Nov 2026): the same as the splash in the app, so opening reads as one step.

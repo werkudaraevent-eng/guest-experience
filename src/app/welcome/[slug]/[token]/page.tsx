@@ -7,7 +7,7 @@ type Params = { params: Promise<{ slug: string; token: string }> };
 
 /** The preview names the visit only; the token is not looked up for it. */
 export async function generateMetadata({ params }: Params) {
-  return eventMetadata(isSupabaseConfigured() ? await welcomeEventQuietly((await params).slug) : null, true);
+  return eventMetadata(isSupabaseConfigured() ? await welcomeEventQuietly((await params).slug) : null, true, "kunjungan");
 }
 
 /** /welcome/vortex/k7q2mx9p: one guest's personal link. */

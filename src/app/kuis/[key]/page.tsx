@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { byJourney } from "@/lib/app-metadata";
 import { notFound } from "next/navigation";
 import { BigScreen } from "@/components/main-wam/kuis/BigScreen";
 import { MainWamTheme } from "@/components/main-wam/theme";
@@ -9,7 +10,24 @@ import { screenState } from "@/lib/server/main-wam/kuis/screen";
 import { mainWamThemeInput } from "@/lib/server/main-wam/theme";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Kuis live WAM", robots: { index: false, follow: false }, referrer: "no-referrer" };
+const KUIS_DESCRIPTION = "Layar besar kuis interaktif Werkudara Annual Meeting.";
+const KUIS_PREVIEW = { url: "/kuis/opengraph-image", width: 1080, height: 1080, alt: "Kuis Live WAM" };
+export const metadata: Metadata = {
+  title: { absolute: "Kuis Live WAM" },
+  description: KUIS_DESCRIPTION,
+  applicationName: "Kuis Live WAM",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+  openGraph: {
+    title: "Kuis Live WAM",
+    description: KUIS_DESCRIPTION,
+    siteName: byJourney("Kuis Live WAM"),
+    type: "website",
+    locale: "id_ID",
+    images: [KUIS_PREVIEW],
+  },
+  twitter: { card: "summary", title: "Kuis Live WAM", description: KUIS_DESCRIPTION, images: [KUIS_PREVIEW.url] },
+};
 
 type Props = { params: Promise<{ key: string }>; searchParams: Promise<{ mode?: string | string[] }> };
 /** Dark by default (a projector in a dim room); `?mode=light` (or `terang`) for a bright room or an LED wall in daylight. */

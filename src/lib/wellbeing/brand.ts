@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { byJourney } from "@/lib/app-metadata";
 
 /*
  * WLM's name and what it says about itself (18 Nov 2026): the browser tab, the home-screen name, and
@@ -47,7 +48,7 @@ export function wlmMetadata(page?: string): Metadata {
     },
     // Its own installable app (19 Nov 2026): the launcher says WLM, shows WLM's icon and opens /wlm.
     manifest: "/wlm/manifest.webmanifest",
-    openGraph: { title: WLM_TITLE, description: WLM_DESCRIPTION, siteName: WLM_TITLE, type: "website", locale: "id_ID", images: [SHARE_IMAGE] },
+    openGraph: { title: WLM_TITLE, description: WLM_DESCRIPTION, siteName: byJourney(WLM_TITLE), type: "website", locale: "id_ID", images: [SHARE_IMAGE] },
     // "summary": the card type for a square picture (summary_large_image wants a wide one).
     twitter: { card: "summary", title: WLM_TITLE, description: WLM_DESCRIPTION, images: [SHARE_IMAGE.url] },
     appleWebApp: { capable: true, title: WLM_SHORT, statusBarStyle: "black-translucent", startupImage: startupImages },

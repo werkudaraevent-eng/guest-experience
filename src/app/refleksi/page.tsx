@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { byJourney } from "@/lib/app-metadata";
 import { LiveReflectionForm } from "@/components/leadership-reset/Live";
 import { wibDateLabel } from "@/lib/leadership-reset/form";
 import { publicForm } from "@/lib/server/leadership-reset";
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { absolute: title }, description, applicationName: "Refleksi Leader",
     robots: { index: false, follow: false },
-    openGraph: { title, description, type: "website", locale: "id_ID", siteName: "Werkudara" },
+    openGraph: { title, description, type: "website", locale: "id_ID", siteName: byJourney("Refleksi Leader") },
     twitter: { card: "summary_large_image", title, description },
   };
 }

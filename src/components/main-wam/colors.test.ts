@@ -22,6 +22,7 @@ const EXCEPTIONS: Record<string, string> = {
   "peserta/masuk/masuk.module.css": "Splash and Masuk keep the prototype's own brand palette (pegasus art, gold, blue-black), the only screens that do",
   "i18n/Flag.tsx": "national flags: their colours are fixed by definition",
   "ui/sheet.module.css": "::backdrop does not inherit the theme root's custom properties in every browser: a fallback behind var(--mw-overlay-scrim)",
+  "../../app/wam/acara/opengraph-image.tsx": "server-rendered OpenGraph PNG preview (ImageResponse runs outside CSS custom properties)",
 };
 
 function files(dir: string): string[] {

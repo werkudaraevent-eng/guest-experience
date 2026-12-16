@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { byJourney } from "@/lib/app-metadata";
 import type { ReactNode } from "react";
 import { LangProvider } from "@/components/main-wam/i18n";
 import { MainWamTheme, mainWamThemeColor } from "@/components/main-wam/theme";
@@ -7,7 +8,23 @@ import { mainWamShown } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { mainWamThemeInput } from "@/lib/server/main-wam/theme";
 
-export const metadata: Metadata = { title: "WAM", robots: { index: false } };
+const WAM_2026_DESCRIPTION = "Portal peserta WAM 2026: rundown, misi, momen, dan kuis interaktif.";
+const WAM_2026_PREVIEW = { url: "/wam2026/opengraph-image", width: 1080, height: 1080, alt: "WAM 2026 · Portal Peserta" };
+export const metadata: Metadata = {
+  title: { default: "WAM 2026", template: "%s · WAM 2026" },
+  description: WAM_2026_DESCRIPTION,
+  applicationName: "WAM 2026",
+  openGraph: {
+    title: "WAM 2026",
+    description: WAM_2026_DESCRIPTION,
+    siteName: byJourney("WAM 2026"),
+    type: "website",
+    locale: "id_ID",
+    images: [WAM_2026_PREVIEW],
+  },
+  twitter: { card: "summary", title: "WAM 2026", description: WAM_2026_DESCRIPTION, images: [WAM_2026_PREVIEW.url] },
+  robots: { index: false },
+};
 
 /**
  * The phone's status bar in Main WAM's own page colour (audit T-S01), light and dark entries in the

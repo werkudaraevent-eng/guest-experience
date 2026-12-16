@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { byJourney } from "@/lib/app-metadata";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { z } from "zod";
@@ -38,11 +39,35 @@ const hidden = { index: false, follow: false } as const;
  * card, an E-Guide, a Friday Sharing page). Never the guest's name, so a forwarded link shows
  * nothing personal.
  */
-export function eventMetadata(event: EventRecord | null, personal = false): Metadata {
-  const base: Metadata = { title: personal ? "Undangan personal" : "Werkudara Journey", robots: hidden, ...(personal ? { referrer: "no-referrer" as const } : {}) };
-  if (!event) return base;
+const KIND_APP_NAME: Record<string, string> = {
+  csr: "Friday Sharing",
+  panduan: "Panduan Lokasi",
+  kunjungan: "Welcome",
+  kartu: "Kartu Ucapan",
+  eguide: "E-Guide",
+};
+
+export function eventMetadata(event: EventRecord | null, personal = false, fallbackKind?: string): Metadata {
+  const kind = event?.event_kind ?? fallbackKind;
+  const appName = (kind && KIND_APP_NAME[kind]) || "Werkudara Journey";
+  const isSubApp = appName !== "Werkudara Journey";
+  const siteName = isSubApp ? byJourney(appName) : appName;
+  const baseTitle = personal ? "Undangan personal" : appName;
+  const base: Metadata = {
+    title: isSubApp ? { absolute: baseTitle } : baseTitle,
+    ...(isSubApp ? { applicationName: appName } : {}),
+    robots: hidden,
+    ...(personal ? { referrer: "no-referrer" as const } : {}),
+  };
+  if (!event) {
+    if (!isSubApp) return base;
+    return { ...base, openGraph: { title: appName, type: "website", siteName } };
+  }
   const { description } = shareWording(event);
-  return { ...base, title: event.title, description, openGraph: { title: event.title, description, type: "website", siteName: "Werkudara Journey" } };
+  const fullTitle = isSubApp
+    ? { absolute: event.title === appName ? event.title : `${event.title} · ${appName}` }
+    : event.title;
+  return { ...base, title: fullTitle, description, openGraph: { title: event.title, description, type: "website", siteName } };
 }
 
 export function StorageMissing() {

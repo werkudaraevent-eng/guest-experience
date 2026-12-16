@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { byJourney } from "@/lib/app-metadata";
 import type { ReactNode } from "react";
 import { coffeePath } from "@/lib/routes";
 import css from "@/components/coffee/coffee.module.css";
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   manifest: coffeePath.manifest,
   icons: { icon: coffeePath.icon("icon-192.png"), apple: coffeePath.icon("apple-touch-icon.png") },
   appleWebApp: { capable: true, title: NAME, statusBarStyle: "default" },
-  openGraph: { title: NAME, description: DESCRIPTION, siteName: NAME, type: "website", locale: "id_ID", url: coffeePath.home, images: [preview] },
+  openGraph: { title: NAME, description: DESCRIPTION, siteName: byJourney(NAME), type: "website", locale: "id_ID", url: coffeePath.home, images: [preview] },
   twitter: { card: "summary", title: NAME, description: DESCRIPTION, images: [preview] },
 };
 /** The status bar takes the cream of the page; the app pads itself around the notch and the home bar. */

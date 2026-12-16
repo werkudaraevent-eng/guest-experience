@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { byJourney } from "@/lib/app-metadata";
 import { Suspense, type ReactNode } from "react";
 import { PwaRegister } from "@/components/pra-wam/PwaRegister";
 import { WamNavigator } from "@/components/pra-wam/WamNavigator";
@@ -8,11 +9,24 @@ import { readWamLook, readWamTheme } from "@/lib/server/pra-wam/theme";
 import { Snowfall } from "@/components/pra-wam/season/Snowfall";
 
 /** Every Pra WAM page: the app's own manifest, icons and colours, so it installs as "Pra WAM". */
+const WAM_DESCRIPTION = "Werkudara Annual Meeting: jadwal sesi, check-in, dan ruang karyawan.";
+const WAM_PREVIEW = { url: `${PRA_WAM_PATH}/opengraph-image`, width: 1080, height: 1080, alt: "WAM · Werkudara Annual Meeting" };
 export const metadata: Metadata = {
+  title: { default: "WAM", template: "%s" },
+  description: WAM_DESCRIPTION,
   applicationName: "WAM",
   manifest: `${PRA_WAM_PATH}/manifest.webmanifest`,
   icons: { icon: `${PRA_WAM_PATH}/icon-192.png`, apple: `${PRA_WAM_PATH}/apple-touch-icon.png` },
   appleWebApp: { capable: true, title: "WAM", statusBarStyle: "default" },
+  openGraph: {
+    title: "WAM",
+    description: WAM_DESCRIPTION,
+    siteName: byJourney("WAM"),
+    type: "website",
+    locale: "id_ID",
+    images: [WAM_PREVIEW],
+  },
+  twitter: { card: "summary", title: "WAM", description: WAM_DESCRIPTION, images: [WAM_PREVIEW.url] },
   robots: { index: false },
 };
 
