@@ -146,7 +146,7 @@ Nama yang tampil nama panggilan dan department, tidak ada nama lengkap. Pindah m
 
 Pemilik menulis "hilangkan intern" dan memilih mengeluarkan mereka dari kelompok. Sembilan orang berposisi `Intern` dihapus dari `mw_group_members` lewat satu perintah yang batal kecuali yang cocok tepat 9. Hasilnya 60 orang di 11 kelompok: enam kelompok berisi 5 dan lima kelompok berisi 6, semua dalam rentang 5 sampai 7. Tidak ada orang lain yang pindah, dan pasangan yang diminta sekelompok tetap sekelompok. Sembilan orang itu tidak punya kelompok, tetapi masih karyawan aktif, jadi tampil di bagian "Belum punya kelompok" di Admin dan Panitia.
 
-Skor keadilan 90,0 dan angka perbandingan acak dihitung untuk 69 orang, jadi tidak berlaku lagi apa adanya. Kalau pembagian dijalankan ulang, pakai 60 orang (data peserta tanpa posisi Intern) dan kunci pasangan yang diminta. Apakah mereka ikut Wrapped dan gala dinner belum diputuskan.
+Skor keadilan 90,0 dan angka perbandingan acak dihitung untuk 69 orang, jadi tidak berlaku lagi apa adanya. Kalau pembagian dijalankan ulang, pakai 60 orang (data peserta tanpa posisi Intern) dan kunci pasangan yang diminta. Pemilik juga memutuskan mereka tidak ikut Wrapped dan gala dinner, jadi jumlah undangan gala dan peserta Wrapped adalah 60.
 
 ## Batas
 
