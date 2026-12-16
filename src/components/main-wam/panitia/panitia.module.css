@@ -110,6 +110,28 @@
 .skelText { flex: 1 1 auto; min-width: 0; }
 
 
+/* K09 Kelompok: the number badge, the head of a kelompok, the koordinator card, a member's row, a person picked in a list. */
+.groupNo { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--mw-radius-full); background: var(--mw-primary); color: var(--mw-on-primary); font: var(--mw-type-label); }
+.groupNoLg { width: 56px; height: 56px; font: var(--mw-type-title); }
+.sizeRow { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); flex-wrap: wrap; font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.groupHead { display: flex; align-items: center; gap: var(--mw-space-12); }
+.groupHeadText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.groupHeadName { font: var(--mw-type-title); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.groupHeadSub { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.leadCard { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); padding: var(--mw-space-12) var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-12); background: var(--mw-surface); }
+.leadText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.leadLabel { font: var(--mw-type-caption); color: var(--mw-text-2); }
+.leadName { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.memberRow { display: flex; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-8) var(--mw-space-16); min-height: 64px; }
+.memberText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.memberName { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.memberSub { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.memberTrail { flex: none; display: flex; align-items: center; gap: var(--mw-space-8); }
+.sheetCard { display: flex; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-12) var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-12); background: var(--mw-surface); }
+.groupLine { flex: none; display: flex; align-items: center; gap: var(--mw-space-8); font: var(--mw-type-label); color: var(--mw-text-1); }
+.groupLine > .groupNo { width: 28px; height: 28px; font: var(--mw-type-caption-strong); }
+.pick { display: flex; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-8) var(--mw-space-16); }
+
 @media (prefers-reduced-motion: reduce) {
   .check, .barFill, .att, .checkBox::before { transition: none; }
 }

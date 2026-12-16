@@ -1,89 +1,95 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Crown, UserPlus } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, List, ListRow, Pill, SectionHeader, Sheet, TextField, useToast } from "@/components/main-wam/ui";
-import { applyMoves, coordinatorOf, groupNameProblem, moveLine, sizeNote } from "@/lib/main-wam/admin/group-moves";
-import { groupByPerson, groupLabel, ungrouped } from "@/lib/main-wam/admin/groups";
+import { Avatar, Banner, List, ListRow, Pill, SrOnly, TextField, useToast } from "@/components/main-wam/ui";
+import { coordinatorOf, findPeopleWithGroup, reverseMoves, sizeNote, sizeSummary } from "@/lib/main-wam/admin/group-moves";
+import { groupByPerson, ungrouped } from "@/lib/main-wam/admin/groups";
 import type { MwGroup } from "@/lib/main-wam/types";
 import type { GroupPerson, GroupsBoard } from "@/lib/server/main-wam/panitia/groups";
-import { errorText, PanitiaError, useOnline, usePanitiaApi, useServerState } from "./api";
-import { EmptyBlock, ErrorLine } from "./parts";
+import { errorText, useOnline, usePanitiaApi, useServerState } from "./api";
+import { CoordinatorSheet, GroupNo, GroupSheet, MoveSheet, RenameSheet, UngroupedSheet, type MovedResult } from "./GroupSheets";
+import { EmptyBlock } from "./parts";
 import css from "./panitia.module.css";
 
 /*
- * K09 Kelompok (KONTRAK 49): the kelompok on a phone. A list (number, name, who leads, how many), the
- * people with no kelompok yet, and one sheet that does the rest: rename a kelompok, tap a person to
- * make them koordinator or move them to another kelompok. A move shows the sizes before it is saved
- * and warns outside 5 to 7 people (never blocks). Panitia see nama panggilan and department only;
- * the rules are Admin's own (src/lib/main-wam/admin/group-moves.ts), so both say the same thing.
+ * K09 Kelompok (KONTRAK 49), laid out as FigCraft batch 6a (p01 to p12): the kelompok as a list (number, name, who
+ * leads, how many), a search across every kelompok, "Belum punya kelompok" at the end, and the rest in sheets over it:
+ * a kelompok (Atur koordinator, Ganti nama, its people with Pindahkan), then Pindahkan with its sizes before and after,
+ * Tukar dengan when a size would leave 5 to 7, and a question before anything is saved. Every change says what it did in
+ * a toast with Batalkan for a few seconds (put back through the same API; nothing is stored). Panitia see nama panggilan
+ * and department only; the rules are Admin's own (src/lib/main-wam/admin/group-moves.ts), so both say the same thing.
  */
 
-type View = { kind: "grup"; groupId: string } | { kind: "orang"; personId: string; from: string | null };
-
-const NAME_MAX = 40;
 const GONE: GroupPerson = { id: "", name: "Bukan peserta WAM", department: "", attendee: false };
+
+/** A sheet that keeps what it last showed while it closes. */
+function useSheet<T>() {
+  const [value, setValue] = useState<T | null>(null);
+  const [open, setOpen] = useState(false);
+  return { value, open: open && value !== null, show: (next: T) => { setValue(next); setOpen(true); }, hide: () => setOpen(false) };
+}
 
 export function GroupsPanitia(props: GroupsBoard) {
   const api = usePanitiaApi();
   const toast = useToast();
   const online = useOnline();
   const [groups, setGroups] = useServerState(props.groups);
-  // The sheet stays mounted with its last content, so it closes without going blank.
-  const [view, setView] = useState<View | null>(null);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [target, setTarget] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<{ text: string; stale: boolean } | null>(null);
+  const [query, setQuery] = useState("");
+  const detail = useSheet<string>();
+  const rename = useSheet<string>();
+  const lead = useSheet<string>();
+  const move = useSheet<string>();
+  const waiting = useSheet<true>();
 
   const people = useMemo(() => new Map(props.people.map(person => [person.id, person])), [props.people]);
   const person = (id: string) => people.get(id) ?? { ...GONE, id };
-  const where = useMemo(() => groupByPerson(groups), [groups]);
-  const waiting = useMemo(() => ungrouped(props.people.filter(item => item.attendee), groups), [props.people, groups]);
+  const unplaced = useMemo(() => ungrouped(props.people.filter(item => item.attendee), groups), [props.people, groups]);
   const outside = groups.filter(group => sizeNote(group.members.length));
   const total = groups.reduce((sum, group) => sum + group.members.length, 0);
+  const found = useMemo(() => findPeopleWithGroup(props.people.map(item => ({ id: item.id, fullName: item.name, name: item.name, department: item.department })), groups, query), [props.people, groups, query]);
+  const group = (id: string | null) => groups.find(item => item.id === id) ?? null;
 
-  const group = view?.kind === "grup" ? groups.find(item => item.id === view.groupId) ?? null : null;
-  const who = view?.kind === "orang" ? person(view.personId) : null;
-  const current = view?.kind === "orang" ? where.get(view.personId) ?? null : null;
-
-  const openGroup = (item: MwGroup) => { setDraft(item.name); setFailure(null); setView({ kind: "grup", groupId: item.id }); setOpen(true); };
-  const openPerson = (personId: string, from: string | null) => { setTarget(null); setFailure(null); setView({ kind: "orang", personId, from }); setOpen(true); };
-  const back = (from: string | null) => { setFailure(null); const item = groups.find(entry => entry.id === from); if (item) openGroup(item); else setOpen(false); };
-
-  async function run(work: () => Promise<void>) {
-    setBusy(true);
-    setFailure(null);
-    try { await work(); }
-    catch (error) { setFailure({ text: errorText(error), stale: error instanceof PanitiaError && (error.status === 404 || error.status === 409) }); }
-    finally { setBusy(false); }
-  }
-
-  const nameProblem = group ? groupNameProblem(draft, groups, group.id) : null;
-  const nameChanged = group !== null && draft.trim() !== group.name;
-  const saveName = () => group && run(async () => {
-    const answer = await api.renameGroup(group.id, draft.trim());
-    setGroups(answer.groups);
-    toast.show({ text: "Nama kelompok tersimpan", tone: "success" });
+  /** "Batalkan" for a few seconds; what it does is put the change back through the same API. */
+  const told = (text: string, undo: (() => Promise<void>) | null) => toast.show({
+    text, tone: "success",
+    action: undo ? {
+      label: "Batalkan",
+      onAction: () => { undo().then(() => toast.show({ text: "Dibatalkan", tone: "success" }), error => toast.show({ text: errorText(error), tone: "error" })); },
+    } : undefined,
   });
 
-  const lead = (employeeId: string | null) => current && view?.kind === "orang" && run(async () => {
-    const answer = await api.setGroupCoordinator(current.id, employeeId);
+  const renamed = (answer: { groups: MwGroup[] }, before: MwGroup, name: string) => {
     setGroups(answer.groups);
-    toast.show({ text: employeeId ? `${person(view.personId).name} jadi koordinator` : "Koordinator dikosongkan", tone: "success" });
-    back(view.from);
-  });
-
-  const plan = useMemo(() => (view?.kind === "orang" && target ? applyMoves(groups, [{ employeeId: view.personId, toGroupId: target }]) : null), [groups, view, target]);
-  const move = () => view?.kind === "orang" && plan?.ok && run(async () => {
-    const line = moveLine(groups, plan.plan.moves, id => person(id).name);
-    const answer = await api.moveGroupMembers(plan.plan.moves);
+    rename.hide();
+    told(`Nama kelompok jadi ${name}`, async () => { setGroups((await api.renameGroup(before.id, before.name)).groups); });
+  };
+  const led = (answer: { groups: MwGroup[] }, before: MwGroup, employeeId: string | null) => {
     setGroups(answer.groups);
-    toast.show({ text: answer.moved ? line : "Sudah di kelompok itu", tone: "success" });
-    back(view.from);
-  });
+    lead.hide();
+    const previous = coordinatorOf(before);
+    told(employeeId ? `${person(employeeId).name} jadi koordinator ${before.name}` : "Koordinator dikosongkan", async () => { setGroups((await api.setGroupCoordinator(before.id, previous)).groups); });
+  };
+  const moved = ({ before, moves, answer, lost, swapped }: MovedResult) => {
+    setGroups(answer.groups);
+    move.hide();
+    waiting.hide();
+    const nameOf = (id: string) => answer.groups.find(item => item.id === id)?.name ?? "";
+    const [first, second] = moves;
+    const wasIn = before.some(item => item.members.some(member => member.employeeId === first.employeeId));
+    const text = !answer.moved ? "Sudah di kelompok itu"
+      : swapped ? `Ditukar. ${person(first.employeeId).name} sekarang di ${nameOf(first.toGroupId)}, ${person(second.employeeId).name} di ${nameOf(second.toGroupId)}.`
+      : wasIn ? `Dipindahkan. ${person(first.employeeId).name} sekarang di ${nameOf(first.toGroupId)}.`
+      : `${person(first.employeeId).name} masuk ke ${nameOf(first.toGroupId)}.`;
+    const back = answer.moved ? reverseMoves(before, moves) : null;
+    told(text, back ? async () => {
+      let undone = (await api.moveGroupMembers(back)).groups;
+      // A koordinator who moved out leads their kelompok again once they are back.
+      for (const item of lost) undone = (await api.setGroupCoordinator(item.groupId, item.employeeId)).groups;
+      setGroups(undone);
+    } : null);
+  };
 
   if (!props.migrated) return <ScreenContent>
     <Banner tone="info" title="Kelompok belum disiapkan">Admin WAM menyiapkannya dulu. Setelah itu kelompok muncul di sini.</Banner>
@@ -92,93 +98,50 @@ export function GroupsPanitia(props: GroupsBoard) {
     <EmptyBlock icon={<UserPlus />} title="Belum ada kelompok">Admin WAM mengisinya lewat halaman Kelompok di Admin.</EmptyBlock>
   </ScreenContent>;
 
-  const close = () => { if (!busy) { setOpen(false); setFailure(null); } };
-  const title = view?.kind === "grup" && group ? groupLabel(group) : who ? who.name : "Kelompok";
-  const failureBanner = failure && <Banner tone="error" title={failure.text}
-    action={failure.stale ? { label: "Muat ulang", onClick: () => { api.refresh(); close(); } } : undefined} />;
+  const searching = query.trim() !== "";
+  const summary = sizeSummary(groups);
 
   return <>
     <ScreenContent>
       {!online && <Banner tone="offline" title="Tidak ada koneksi">Perubahan baru bisa disimpan saat sinyal kembali.</Banner>}
-      <p className={css.help} role="status">{groups.length} kelompok, {total} orang.</p>
-      {outside.length > 0 && <Banner tone="warning" title={`${outside.length} kelompok di luar 5 sampai 7 orang`}>
-        {outside.map(item => `${groupLabel(item)}, ${item.members.length} orang`).join(". ")}. Tetap boleh disimpan.
-      </Banner>}
+      <TextField label={<SrOnly>Cari peserta</SrOnly>} className={css.noLabel} search icon={<Search />} placeholder="Cari peserta di semua kelompok" type="search" enterKeyHint="search" autoComplete="off"
+        value={query} onChange={event => setQuery(event.target.value)} />
 
-      <List inset={16} label="Kelompok">
-        {groups.map(item => {
-          const leader = coordinatorOf(item);
-          const note = sizeNote(item.members.length);
-          return <ListRow key={item.id} title={groupLabel(item)} sub={leader ? `Koordinator: ${person(leader).name}` : "Belum ada koordinator"}
-            value={`${item.members.length} orang`} trailing={note ? <Pill tone="warning">{note}</Pill> : undefined}
-            onClick={() => openGroup(item)} spoken="ketuk untuk membuka" />;
-        })}
-      </List>
+      {searching ? <>
+        <p className={css.help} role="status">{found.length ? `${found.length} orang cocok dengan ${query.trim()}.` : `Tidak ada yang cocok dengan ${query.trim()}.`}</p>
+        {found.length > 0 && <List inset={68} label="Hasil pencarian">
+          {found.map(({ person: item, group: home }) => <ListRow key={item.id} leading={<Avatar name={item.name} />} title={item.name} sub={item.department || undefined}
+            trailing={home ? <span className={css.groupLine}><GroupNo number={home.number} />{home.name}</span> : <Pill tone="warning">Belum punya kelompok</Pill>}
+            onClick={() => (home ? detail.show(home.id) : move.show(item.id))} chevron={false} />)}
+        </List>}
+      </> : <>
+        <div className={css.sizeRow}>
+          <span role="status">{groups.length} kelompok · {total} peserta</span>
+          {summary && <Pill tone={outside.length ? "warning" : "success"}>{summary}</Pill>}
+        </div>
+        {outside.length > 0 && <Banner tone="warning" title={`${outside.length} kelompok di luar 5 sampai 7 orang`}>
+          {outside.map(item => `${item.name}, ${item.members.length} orang`).join(". ")}. Tetap boleh disimpan.
+        </Banner>}
 
-      {waiting.length > 0 && <section aria-labelledby="mw-tanpa-kelompok" className={css.group}>
-        <SectionHeader title={<span id="mw-tanpa-kelompok">Belum punya kelompok</span>} sub={`${waiting.length} orang. Ketuk untuk memasukkan ke kelompok.`} />
-        <List inset={16}>
-          {waiting.map(item => <ListRow key={item.id} title={item.name} sub={item.department || undefined} onClick={() => openPerson(item.id, null)} spoken="ketuk untuk memilih kelompok" />)}
+        <List label="Kelompok">
+          {groups.map(item => {
+            const leader = coordinatorOf(item);
+            return <ListRow key={item.id} leading={<GroupNo number={item.number} />} title={item.name} sub={leader ? `Koordinator: ${person(leader).name}` : "Belum ada koordinator"}
+              trailing={<Pill tone={sizeNote(item.members.length) ? "warning" : "success"}>{item.members.length} orang</Pill>} onClick={() => detail.show(item.id)} />;
+          })}
         </List>
-      </section>}
+        <List inset={16}>
+          <ListRow title="Belum punya kelompok" sub={unplaced.length ? "Ketuk untuk memasukkan ke kelompok" : "Semua peserta sudah masuk kelompok"}
+            trailing={<Pill tone={unplaced.length ? "warning" : "neutral"}>{unplaced.length} orang</Pill>} onClick={unplaced.length ? () => waiting.show(true) : undefined} />
+        </List>
+      </>}
     </ScreenContent>
 
-    <Sheet open={open && view !== null} onClose={close} locked={busy} title={title}
-      subtitle={who ? (who.department || undefined) : group ? `${group.members.length} orang` : undefined}
-      footer={view?.kind === "grup" && group ? <>
-        <Button block loading={busy} loadingLabel="Menyimpan" disabled={!nameChanged || !!nameProblem} onClick={saveName}>Simpan nama</Button>
-        <Button block variant="text" onClick={close} disabled={busy}>Tutup</Button>
-      </> : view?.kind === "orang" ? <>
-        <Button block loading={busy} loadingLabel="Memindahkan" disabled={!plan?.ok || !target} onClick={move}>{current ? "Pindahkan" : "Masukkan"}</Button>
-        <Button block variant="text" onClick={() => back(view.from)} disabled={busy}>{view.from ? "Kembali" : "Batal"}</Button>
-      </> : undefined}>
-      <div className={css.sheetBody}>
-        {failureBanner}
-        {view?.kind === "grup" && group && <>
-          <TextField label="Nama kelompok" value={draft} onChange={event => { setDraft(event.target.value); setFailure(null); }} maxLength={NAME_MAX} showCount countMax={NAME_MAX}
-            autoComplete="off" enterKeyHint="done" error={nameChanged ? nameProblem ?? undefined : undefined} />
-          <div className={css.group} role="group" aria-labelledby="mw-anggota">
-            <span id="mw-anggota" className={css.groupLabel}>Anggota</span>
-            {group.members.length === 0
-              ? <p className={css.help}>Belum ada anggota.</p>
-              : <List inset={16}>
-                {[...group.members].sort((a, b) => Number(b.coordinator) - Number(a.coordinator) || person(a.employeeId).name.localeCompare(person(b.employeeId).name, "id")).map(member => {
-                  const item = person(member.employeeId);
-                  return <ListRow key={member.employeeId} title={item.name} sub={item.department || undefined}
-                    trailing={member.coordinator ? <Pill tone="primary" icon={<Crown />}>Koordinator</Pill> : undefined}
-                    onClick={() => openPerson(member.employeeId, group.id)} spoken="ketuk untuk memindahkan atau menjadikan koordinator" />;
-                })}
-              </List>}
-          </div>
-        </>}
-
-        {view?.kind === "orang" && who && <>
-          <p className={css.help}>{current ? `Sekarang di ${groupLabel(current)}.` : "Belum punya kelompok."}</p>
-          {current && <Button block variant="tonal" icon={<Crown />} loading={busy} loadingLabel="Menyimpan" onClick={() => lead(coordinatorOf(current) === view.personId ? null : view.personId)}>
-            {coordinatorOf(current) === view.personId ? "Kosongkan koordinator" : `Jadikan koordinator ${groupLabel(current)}`}
-          </Button>}
-          <fieldset className={css.radios}>
-            <legend>{current ? "Pindahkan ke" : "Masukkan ke"}</legend>
-            {groups.filter(item => item.id !== current?.id).map(item => {
-              const after = item.members.length + 1;
-              return <label key={item.id} className={css.radio}>
-                <input className={css.radioInput} type="radio" name="tujuan" value={item.id} checked={target === item.id} onChange={() => { setTarget(item.id); setFailure(null); }} />
-                <span className={css.radioText}>
-                  <span className={css.radioTitle}>{groupLabel(item)}</span>
-                  <span className={css.radioSub}>{`${item.members.length} orang, jadi ${after}`}</span>
-                </span>
-                <span className={css.radioMark} aria-hidden />
-              </label>;
-            })}
-          </fieldset>
-          {plan && !plan.ok && <ErrorLine>{plan.error}</ErrorLine>}
-          {plan?.ok && <div className={css.group} role="status">
-            <p className={css.help}>{moveLine(groups, plan.plan.moves, id => person(id).name)}.</p>
-            {plan.plan.lostCoordinators.length > 0 && <Banner tone="info" title={`${who.name} koordinator ${current ? groupLabel(current) : ""}`}>Setelah pindah, kelompok itu belum punya koordinator.</Banner>}
-            {plan.plan.warnings.length > 0 && <Banner tone="warning" title="Ukuran di luar 5 sampai 7">{plan.plan.warnings.join(" ")} Tetap boleh disimpan.</Banner>}
-          </div>}
-        </>}
-      </div>
-    </Sheet>
+    <GroupSheet open={detail.open} group={group(detail.value)} person={person} onClose={detail.hide}
+      onRename={() => detail.value && rename.show(detail.value)} onLead={() => detail.value && lead.show(detail.value)} onMove={id => move.show(id)} />
+    <RenameSheet open={rename.open} group={group(rename.value)} groups={groups} api={api} onClose={rename.hide} onSaved={renamed} />
+    <CoordinatorSheet open={lead.open} group={group(lead.value)} person={person} api={api} onClose={lead.hide} onSaved={led} />
+    <MoveSheet open={move.open} personId={move.value} groups={groups} person={person} api={api} onClose={move.hide} onMoved={moved} />
+    <UngroupedSheet open={waiting.open} people={unplaced} onClose={waiting.hide} onPick={id => move.show(id)} />
   </>;
 }

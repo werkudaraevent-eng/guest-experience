@@ -143,6 +143,29 @@ export function applyMoves(groups: readonly MwGroup[], moves: readonly Move[]): 
   return { ok: true, plan: { moves: effective, groups: after, changed, lostCoordinators, sizes, warnings: sizes.flatMap(item => (item.warning ? [item.warning] : [])) } };
 }
 
+/**
+ * The moves that put a move back: each person to the kelompok they left (Batalkan). Null when any of them had
+ * none, because nobody can be taken out of a kelompok, so that move cannot be undone.
+ */
+export function reverseMoves(before: readonly MwGroup[], moves: readonly Move[]): Move[] | null {
+  const where = groupByPerson(before);
+  const back: Move[] = [];
+  for (const move of moves) {
+    const from = where.get(move.employeeId);
+    if (!from) return null;
+    back.push({ employeeId: move.employeeId, toGroupId: from.id });
+  }
+  return back;
+}
+
+/** "Ukuran 6 atau 7", "Ukuran 6", or "Ukuran 4 sampai 8": the sizes the kelompok have now. Null with no kelompok. */
+export function sizeSummary(groups: readonly Pick<MwGroup, "members">[]): string | null {
+  const sizes = [...new Set(groups.map(group => group.members.length))].sort((a, b) => a - b);
+  if (!sizes.length) return null;
+  if (sizes.length === 1) return `Ukuran ${sizes[0]}`;
+  return sizes.length === 2 ? `Ukuran ${sizes[0]} atau ${sizes[1]}` : `Ukuran ${sizes[0]} sampai ${sizes[sizes.length - 1]}`;
+}
+
 /** The two moves of a swap: each goes to the other's kelompok. Null when they share one, or either has none. */
 export function swapMoves(groups: readonly MwGroup[], a: string, b: string): Move[] | null {
   const where = groupByPerson(groups);

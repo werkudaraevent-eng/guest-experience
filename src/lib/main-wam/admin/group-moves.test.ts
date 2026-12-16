@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyMoves, coordinatorOf, findPeopleWithGroup, GROUP_SIZE, groupCoordinatorSchema, groupMovesSchema, groupNameProblem, groupRenameSchema, groupStats, importPlan, moveLine, sharedNames,
-  sizeNote, sizeState, sizeWarning, swapMoves,
+  reverseMoves, sizeNote, sizeState, sizeSummary, sizeWarning, swapMoves,
 } from "./group-moves";
 import { kelompokGroupId, kelompokPersonId, sampleKelompok, sampleKelompokPeople, sampleKelompokVariant } from "./sample-kelompok";
 
@@ -186,5 +186,27 @@ describe("what an import leaves", () => {
   });
   it("lists a rename on its own", () => {
     expect(importPlan(groups, [{ number: 1, name: "Arjuno", employeeIds: ids(0, 7) }]).sizes).toEqual([{ number: 1, name: "Arjuno", before: 7, after: 7, isNew: false, warning: null }]);
+  });
+});
+
+describe("putting a move back (Batalkan)", () => {
+  it("sends each person back to the kelompok they left", () => {
+    const moves = [move(14, 4), move(19, 3)];
+    expect(reverseMoves(groups, moves)).toEqual([move(14, 3), move(19, 4)]);
+    const after = applyMoves(groups, moves);
+    expect(after.ok && applyMoves(after.plan.groups, reverseMoves(groups, moves)!).ok).toBe(true);
+  });
+  it("cannot undo a move of someone who had no kelompok", () => {
+    expect(reverseMoves(groups, [move(69, 2)])).toBeNull();
+    expect(reverseMoves(groups, [move(14, 4), move(69, 2)])).toBeNull();
+  });
+});
+
+describe("the sizes line", () => {
+  it("says the sizes the kelompok have", () => {
+    expect(sizeSummary(groups)).toBe("Ukuran 6 atau 7");
+    expect(sizeSummary([group(2), group(3)])).toBe("Ukuran 6");
+    expect(sizeSummary(sampleKelompokVariant("ukuran"))).toBe("Ukuran 4 sampai 8");
+    expect(sizeSummary([])).toBeNull();
   });
 });
