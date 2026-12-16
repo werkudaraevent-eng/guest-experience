@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { adminAuthConfig, SESSION_COOKIE, verifySession } from "@/lib/admin-token";
+import { adminAuthConfig, SESSION_COOKIE } from "@/lib/admin-token";
+import { PRA_WAM_COOKIE } from "@/lib/pra-wam/session-token";
 import {
   HR_ACCESS_MAX, HR_ACCESS_MIGRATION, HR_LOCKOUT_MINUTES, HR_MAX_FAILURES, HR_NO_ACCESS, HR_UNLOCK_MINUTES, normalEmail,
 } from "@/lib/pra-wam/hr-access";
@@ -200,8 +201,9 @@ async function employeeByEmail(email: string): Promise<HrAccessPerson | null> {
 export async function unlockHr(request: Request, email: string): Promise<{ expiresAt: string; name: string }> {
   const config = adminAuthConfig();
   const store = await cookies();
-  const adminToken = store.get(SESSION_COOKIE)?.value;
-  if (!config || !adminToken || !verifySession(config, adminToken)) throw new ServiceError(401, "Sesi berakhir. Masuk kembali sebelum melanjutkan.");
+  const adminToken = store.get(SESSION_COOKIE)?.value || store.get(PRA_WAM_COOKIE)?.value || "";
+  const actor = await currentAdmin();
+  if (!config || !adminToken || !actor) throw new ServiceError(401, "Sesi berakhir. Masuk kembali sebelum melanjutkan.");
   const form = await requireForm();
   const address = normalEmail(email);
   await enforceRateLimit(request, "wam-hr-unlock", 10);
@@ -241,18 +243,13 @@ const OPEN_UNTIL = "9999-12-31T23:59:59.000Z";
  * without one, or before the questionnaire exists. Never throws for a locked state.
  */
 export async function hrUnlocked(): Promise<HrUnlock | null> {
-  const config = adminAuthConfig();
-  if (!config) return null;
-  const adminToken = (await cookies()).get(SESSION_COOKIE)?.value;
-  const role = verifySession(config, adminToken);
-  if (!role) return null;
+  const actor = await currentAdmin().catch(() => null);
+  if (!actor) return null;
   const form = await hrForm();
   if (!form) return null;
   // Whoever opened it with their WAM email before keeps their name on the log.
   const named = await emailUnlocked();
-  // A personal admin (13 Nov 2026) is on the log by name.
-  const person = named ? null : await currentAdmin().catch(() => null);
-  const fallback = person?.kind === "person" ? { id: person.employeeId, name: person.name } : { id: null, name: role === "super" ? "Super admin" : "Admin" };
+  const fallback = actor.kind === "person" ? { id: actor.employeeId, name: actor.name } : { id: null, name: actor.role === "super" ? "Super admin" : "Admin" };
   return { formId: form.id, expiresAt: OPEN_UNTIL, actor: named?.actor ?? fallback };
 }
 
@@ -261,9 +258,9 @@ async function emailUnlocked(): Promise<HrUnlock | null> {
   const config = adminAuthConfig();
   if (!config) return null;
   const store = await cookies();
-  const adminToken = store.get(SESSION_COOKIE)?.value;
+  const adminToken = store.get(SESSION_COOKIE)?.value || store.get(PRA_WAM_COOKIE)?.value;
   const token = store.get(HR_COOKIE)?.value;
-  if (!token || !adminToken || !verifySession(config, adminToken)) return null;
+  if (!token || !adminToken || !(await currentAdmin().catch(() => null))) return null;
   const unlock = verifyHrToken(config.secret, token, adminToken);
   if (!unlock) return null;
   const form = await hrForm();

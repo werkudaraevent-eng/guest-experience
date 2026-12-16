@@ -4,8 +4,10 @@ import { cookies } from "next/headers";
 import { adminAuthConfig, readSession, SESSION_COOKIE } from "@/lib/admin-token";
 import { ADMIN_APPS, ADMIN_COFFEE_MIGRATION, ADMIN_GALERI_MIGRATION, ADMIN_GRANTS_MIGRATION, ADMIN_HOSTING_MIGRATION, ADMIN_HR_MIGRATION, ADMIN_KARYAWAN_MIGRATION, ADMIN_KUESIONER_MIGRATION, ADMIN_WAM_ACARA_MIGRATION, ADMIN_WELLBEING_MIGRATION, mayOpenEvent, WAM_EVENT_ADMIN_LABEL, tidyGrant, type AdminApp, type AdminGrant, type AdminGrantInput, type EventForAccess } from "@/lib/admin-access";
 import { isEmailLike } from "@/lib/pra-wam/login-name";
+import { PRA_WAM_COOKIE, praWamSecret, verifyPraWamSession } from "@/lib/pra-wam/session-token";
 import { createPrivilegedClient, createPublicClient } from "./supabase/admin";
 import { databaseError } from "./http";
+import { isSchemaMissingError } from "./postgrest";
 import { ServiceError } from "./config";
 import { loginNameAddress, signInAddress } from "./pra-wam/session";
 
@@ -19,8 +21,7 @@ export type AdminActor =
   | { role: "admin"; kind: "shared"; name: string }
   | { role: "admin"; kind: "person"; name: string; employeeId: string; grant: AdminGrant; staffIds: Set<string> };
 
-const missing = (error: { code?: string; message?: string }) =>
-  ["PGRST205", "42P01"].includes(error.code ?? "") || /admin_grants/.test(error.message ?? "");
+const missing = (error: { code?: string; message?: string }) => isSchemaMissingError(error, /admin_grants/);
 const waiting = () => new ServiceError(503, `Akses admin per orang menunggu migrasi ${ADMIN_GRANTS_MIGRATION}.`);
 
 // Once migrated it stays so; "not yet" is asked again after a minute.
@@ -66,12 +67,21 @@ async function personActor(employeeId: string, version: number): Promise<AdminAc
 
 export const currentAdmin = cache(async (): Promise<AdminActor | null> => {
   const config = adminAuthConfig();
-  const session = readSession(config, (await cookies()).get(SESSION_COOKIE)?.value);
-  if (!session) return null;
-  if (session.kind === "super") return { role: "super", kind: "super", name: "Super admin" };
-  // The shared password ends with the migration: its sessions too.
-  if (session.kind === "shared") return (await grantsMigrated()) ? null : { role: "admin", kind: "shared", name: "Admin" };
-  return personActor(session.employeeId, session.version).catch(() => null);
+  if (!config) return null;
+  const jar = await cookies();
+  const session = readSession(config, jar.get(SESSION_COOKIE)?.value);
+  if (session?.kind === "super") return { role: "super", kind: "super", name: "Super admin" };
+  if (session?.kind === "shared") {
+    // The shared password ends with the migration: its sessions too.
+    if (!(await grantsMigrated())) return { role: "admin", kind: "shared", name: "Admin" };
+  }
+  if (session?.kind === "person") {
+    const actor = await personActor(session.employeeId, session.version).catch(() => null);
+    if (actor) return actor;
+  }
+  const sso = verifyPraWamSession(praWamSecret(), jar.get(PRA_WAM_COOKIE)?.value);
+  if (!sso) return null;
+  return personActor(sso.employeeId, sso.version).catch(() => null);
 });
 
 /** What the access rules need of one event; null when there is no such event. */
@@ -200,4 +210,17 @@ export async function saveGrant(employeeId: string, input: AdminGrantInput): Pro
 export async function deleteGrant(employeeId: string): Promise<void> {
   const { error } = await createPrivilegedClient().from("admin_grants").delete().eq("employee_id", employeeId);
   if (error) { if (missing(error)) throw waiting(); databaseError(error); }
+}
+
+/** True when `employeeId` holds personal admin access (`admin_grants`) or a privileged WAM role (`bod` / `admin`). */
+export async function isPrivilegedTarget(employeeId: string): Promise<boolean> {
+  const client = createPrivilegedClient();
+  const [grantRes, rolesRes] = await Promise.all([
+    client.from("admin_grants").select("employee_id").eq("employee_id", employeeId).maybeSingle(),
+    client.from("pw_roles").select("role").eq("employee_id", employeeId),
+  ]);
+  if (grantRes.error && !missing(grantRes.error)) databaseError(grantRes.error);
+  if (rolesRes.error && !isSchemaMissingError(rolesRes.error, /pw_roles/)) databaseError(rolesRes.error);
+  if (grantRes.data) return true;
+  return ((rolesRes.data ?? []) as { role: string }[]).some(row => row.role === "bod" || row.role === "admin");
 }

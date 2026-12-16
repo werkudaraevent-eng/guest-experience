@@ -13,17 +13,26 @@ describe("the way back after signing in (17 Nov 2026)", () => {
     expect(safePraWamNext("/wlm/profil")).toBe("/wlm/profil");
     // Main WAM (17 Nov 2026), under /wam.
     expect(safePraWamNext("/wam2026/absen/abc")).toBe("/wam2026/absen/abc");
+    // WG People (/people) and WG Coffee (/coffee).
+    expect(safePraWamNext("/people/riwayat")).toBe("/people/riwayat");
+    expect(safePraWamNext("/coffee/pesanan")).toBe("/coffee/pesanan");
   });
-  it("refuses sign-in pages, look-alikes and other sites", () => {
+  it("refuses sign-in pages, look-alikes, traversal, and other sites", () => {
     expect(safePraWamNext("/wellbeing/masuk")).toBeNull();
     expect(safePraWamNext("/wellbeing/masuk?next=/wellbeing")).toBeNull();
     expect(safePraWamNext("/wam/login")).toBeNull();
     expect(safePraWamNext("/wam2026/masuk")).toBeNull();
     expect(safePraWamNext("/wam2026/masuk?next=/wam2026")).toBeNull();
+    expect(safePraWamNext("/booking/masuk")).toBeNull();
+    expect(safePraWamNext("/people/masuk")).toBeNull();
+    expect(safePraWamNext("/coffee/masuk")).toBeNull();
+    expect(safePraWamNext("/coffee/ga/masuk")).toBeNull();
     expect(safePraWamNext("/wellbeingx")).toBeNull();
     expect(safePraWamNext("/wlm/masuk")).toBeNull();
     expect(safePraWamNext("/wlmx")).toBeNull();
     expect(safePraWamNext("/admin/wlm")).toBeNull();
+    expect(safePraWamNext("/wam/../admin")).toBeNull();
+    expect(safePraWamNext("/people/%2e%2e/admin")).toBeNull();
     expect(safePraWamNext("//evil.example/wellbeing")).toBeNull();
     expect(safePraWamNext("/wellbeing\\..\\admin")).toBeNull();
     expect(safePraWamNext("/admin/wellbeing")).toBeNull();

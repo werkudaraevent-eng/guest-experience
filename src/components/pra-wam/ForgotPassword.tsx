@@ -101,6 +101,7 @@ export function ResetPasswordForm() {
     try {
       await praWamRequest(praWamApi.resetPassword, { method: "POST", json: { accessToken: token, ...form } });
       router.replace(praWamPath.home);
+      router.refresh();
     } catch (problem) { setError(errorText(problem)); setBusy(false); }
   }
   return <form className={styles.loginCard} onSubmit={submit} noValidate>

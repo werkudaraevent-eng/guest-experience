@@ -8,6 +8,7 @@ import { editable, type AnswerValue, type Answers, type QuestionKind } from "@/l
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
+import { inChunks, readAllPages, withRange } from "../postgrest";
 import { isR2Configured, presignUpload, removeObjects, verifyUpload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { listPeople } from "./appraisal";
@@ -86,10 +87,14 @@ export async function adminCards(): Promise<AdminCards | null> {
   const real = rows.filter(row => !row.trial);
   if (following && real.length) {
     const keyOf = new Map(content.questions.map(question => [question.id, question.key]));
-    const { data, error } = await client.from("cq_answers").select("employee_id,question_id,value").eq("form_id", form.id).in("employee_id", real.map(row => row.employee_id));
-    if (error) failed(error);
+    const rowsData = await inChunks(real.map(row => row.employee_id), async chunk => {
+      const { data, error } = await readAllPages<{ employee_id: string; question_id: string; value: AnswerValue }>((from, to) =>
+        withRange(client.from("cq_answers").select("employee_id,question_id,value").eq("form_id", form.id).in("employee_id", chunk).order("employee_id").order("question_id"), from, to));
+      if (error) failed(error);
+      return data ?? [];
+    }, 100);
     const answers = new Map<string, Answers>();
-    for (const row of (data ?? []) as { employee_id: string; question_id: string; value: AnswerValue }[]) {
+    for (const row of rowsData) {
       const key = keyOf.get(row.question_id);
       if (!key) continue;
       answers.set(row.employee_id, { ...answers.get(row.employee_id), [key]: row.value });

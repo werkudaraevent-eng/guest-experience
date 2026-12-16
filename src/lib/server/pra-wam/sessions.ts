@@ -8,6 +8,7 @@ import { choiceOf, ruleNeeds, storedOf } from "@/lib/pra-wam/minutes";
 import type { TimelineItem } from "@/lib/pra-wam/timeline";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
+import { inChunks, isSchemaMissingError, readAllPages, withRange } from "../postgrest";
 import { isR2Configured, removeObjects } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { notifySession } from "./announcements";
@@ -25,7 +26,7 @@ import { type Member } from "./session";
  */
 
 const MIGRATION = "202611040004_pra_wam_sessions.sql";
-const missing = (error: { code?: string; message?: string }) => ["42P01", "PGRST205", "42703", "PGRST204"].includes(error.code ?? "") || /pw_sessions|pw_session_participants|pw_documents|pw_room_holds/.test(error.message ?? "");
+const missing = (error: { code?: string; message?: string }) => isSchemaMissingError(error, /pw_sessions|pw_session_participants|pw_documents|pw_room_holds/);
 export const sessionsWaiting = () => new ServiceError(503, `Sesi menunggu migrasi ${MIGRATION}.`);
 function fail(error: { code?: string; message: string }): never {
   if (missing(error)) throw sessionsWaiting();
@@ -71,17 +72,23 @@ async function shape(rows: SessionRow[], viewer: Member): Promise<Session[]> {
   if (!rows.length) return [];
   const client = createPrivilegedClient();
   const bookingIds = rows.flatMap(row => row.booking_id ? [row.booking_id] : []);
-  const [rooms, people, { data: links, error }, choices, rule, purposes, invites] = await Promise.all([
+  const sessionIds = rows.map(row => row.id);
+  const [rooms, people, links, choices, rule, purposes, invites] = await Promise.all([
     listRooms(), listPeople(),
-    client.from("pw_session_participants").select("session_id,employee_id").in("session_id", rows.map(row => row.id)),
-    minutesChoices(rows.map(row => row.id)).catch(() => new Map<string, boolean | null>()), minutesRule(),
+    inChunks(sessionIds, async chunk => {
+      const { data: chunkLinks, error: chunkError } = await readAllPages<{ session_id: string; employee_id: string }>((from, to) =>
+        withRange(client.from("pw_session_participants").select("session_id,employee_id").in("session_id", chunk).order("session_id").order("employee_id"), from, to));
+      if (chunkError) fail(chunkError as { code?: string; message: string });
+      return chunkLinks ?? [];
+    }, 30),
+    minutesChoices(sessionIds).catch(() => new Map<string, boolean | null>()), minutesRule(),
     // Bookings outside WAM (migration 202611130005); none before it.
-    bookingIds.length ? client.from("pw_room_bookings").select("id,purpose").in("id", bookingIds).then(({ data, error: purposeError }) => purposeError ? [] : (data ?? []) as { id: string; purpose: string }[])
+    bookingIds.length ? inChunks(bookingIds, async chunk =>
+      client.from("pw_room_bookings").select("id,purpose").in("id", chunk).then(({ data, error: purposeError }) => purposeError ? [] : (data ?? []) as { id: string; purpose: string }[]), 100)
       : Promise.resolve([] as { id: string; purpose: string }[]),
-    inviteFlags(rows.map(row => row.id)).catch(() => new Set<string>()),
+    inviteFlags(sessionIds).catch(() => new Set<string>()),
   ]);
   const outside = new Set(purposes.filter(item => item.purpose === "lain").map(item => item.id));
-  if (error) fail(error);
   const all = seesAllSessions(viewer);
   const byId = new Map(people.map(person => [person.id, { id: person.id, name: person.name, department: person.department }]));
   const person = (id: string) => byId.get(id) ?? { id, name: "Tanpa nama", department: "" };

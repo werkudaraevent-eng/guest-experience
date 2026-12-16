@@ -4,6 +4,7 @@ import { asGender } from "@/lib/pra-wam/call-name";
 import { buFromOffice } from "@/lib/pra-wam/leads";
 import { createPrivilegedClient } from "./supabase/admin";
 import { databaseError } from "./http";
+import { isSchemaMissingError, readAllPages, withRange } from "./postgrest";
 import { updateEmail } from "./pra-wam/accounts";
 import { ServiceError } from "./config";
 
@@ -22,17 +23,16 @@ const noPhotoColumn = (error: { code?: string; message?: string }) => ["42703", 
 const noBirthColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /birth_date/.test(error.message ?? "");
 const noReportsColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /reports_to/.test(error.message ?? "");
 const noBuColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /business_unit/.test(error.message ?? "");
-const notMigrated = (error: { code?: string; message?: string }) =>
-  ["42P01", "PGRST205"].includes(error.code ?? "") || /employees/.test(error.message ?? "");
+const notMigrated = (error: { code?: string; message?: string }) => isSchemaMissingError(error, /employees/);
 const waiting = () => new ServiceError(503, `Data karyawan menunggu migrasi ${MIGRATION}.`);
 
 /** Everyone, active first, by department and name. Empty before the migration; NIP empty before 202611040002. */
 export async function listEmployees(activeOnly = false): Promise<{ employees: Employee[]; migrated: boolean; hasNip: boolean }> {
-  const read = (fields: string) => {
+  const read = (fields: string) => readAllPages((from, to) => {
     let query = createPrivilegedClient().from("employees").select(fields);
     if (activeOnly) query = query.eq("active", true);
-    return query.order("active", { ascending: false }).order("department").order("full_name").limit(2000);
-  };
+    return withRange(query.order("active", { ascending: false }).order("department").order("full_name").order("id"), from, to);
+  });
   let hasNip = true;
   // The BU arrives with migration 202611060002, Atasan langsung with 202611060006; before them the list is read without.
   // Jenis kelamin arrives with 202611060007.

@@ -95,10 +95,11 @@ describe("helpers", () => {
     expect(isDeviceId(undefined)).toBe(false);
   });
 
-  it("only returns to admin paths after login", () => {
+  it("only returns to admin paths (and Refleksi CMS) after login", () => {
     expect(safeNext("/admin/events/abc?x=1")).toBe("/admin/events/abc?x=1");
     expect(safeNext("/admin")).toBe("/admin");
-    for (const bad of ["https://evil.example/admin", "//evil.example", "/e/acara", "/administrator", "/admin/login", "/admin\\..", null, undefined]) {
+    expect(safeNext("/refleksi/kelola")).toBe("/refleksi/kelola");
+    for (const bad of ["https://evil.example/admin", "//evil.example", "/e/acara", "/administrator", "/admin/login", "/admin\\..", "/admin/../coffee", "/admin/x/../login", "/admin/%2e%2e/coffee", null, undefined]) {
       expect(safeNext(bad)).toBe("/admin");
     }
   });

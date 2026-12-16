@@ -105,7 +105,7 @@ export function HrLogin({ next }: { next: string | null }) {
       {error && <Problem text={error} />}
       <div className={styles.field}>
         <label htmlFor="email">{t.auth.email}</label>
-        <input id="email" type="email" autoComplete="username" inputMode="email" placeholder="nama@werkudara.com" value={email} onChange={event => setEmail(event.target.value)} required />
+        <input id="email" type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@werkudara.com atau dewi" value={email} onChange={event => setEmail(event.target.value)} required />
       </div>
       <Secret id="password" label={t.auth.password} value={password} onChange={setPassword} autoComplete="current-password" />
       <button type="submit" className={styles.action} disabled={busy || !email || !password}>{busy ? t.auth.checking : t.auth.login}</button>
@@ -129,7 +129,7 @@ export function HrForgot() {
       {error && <Problem text={error.text} />}
       <div className={styles.field}>
         <label htmlFor="forgot-email">{t.auth.email}</label>
-        <input id="forgot-email" type="email" autoComplete="username" inputMode="email" placeholder="nama@werkudara.com" value={email} onChange={event => setEmail(event.target.value)} required aria-invalid={Boolean(error?.email)} aria-describedby={error?.email ? "forgot-email-error" : undefined} />
+        <input id="forgot-email" type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@werkudara.com atau dewi" value={email} onChange={event => setEmail(event.target.value)} required aria-invalid={Boolean(error?.email)} aria-describedby={error?.email ? "forgot-email-error" : undefined} />
         {error?.email && <p id="forgot-email-error" className={styles.fieldError}>{t.server(error.email)}</p>}
       </div>
       <div className={styles.field}>

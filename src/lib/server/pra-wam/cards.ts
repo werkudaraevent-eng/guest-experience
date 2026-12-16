@@ -10,6 +10,7 @@ import { editable, type Answers, type QForm } from "@/lib/pra-wam/questionnaire"
 import { praWamApi } from "@/lib/routes";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
+import { inChunks, readAllPages, withRange } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
 import { legendReserved, legendTierOf, openTickets, recordTicket, releaseTicket, takeTicket, type OpenTicket, type TicketResult } from "./reroll-tickets";
 
@@ -219,10 +220,14 @@ async function figureAnswers(formId: string, employeeIds: readonly string[]): Pr
   if (error) failed(error);
   const keyOf = new Map(((questions ?? []) as { id: string; key: string }[]).map(question => [question.id, question.key]));
   if (!keyOf.size) return out;
-  const { data, error: answerError } = await client.from("cq_answers").select("employee_id,question_id,value")
-    .eq("form_id", formId).in("employee_id", [...employeeIds]).in("question_id", [...keyOf.keys()]);
-  if (answerError) failed(answerError);
-  for (const row of (data ?? []) as { employee_id: string; question_id: string; value: Answers[string] }[]) {
+  const rows = await inChunks([...employeeIds], async chunk => {
+    const { data, error: answerError } = await readAllPages<{ employee_id: string; question_id: string; value: Answers[string] }>((from, to) =>
+      withRange(client.from("cq_answers").select("employee_id,question_id,value")
+        .eq("form_id", formId).in("employee_id", chunk).in("question_id", [...keyOf.keys()]).order("employee_id").order("question_id"), from, to));
+    if (answerError) failed(answerError);
+    return data ?? [];
+  }, 100);
+  for (const row of rows) {
     const key = keyOf.get(row.question_id);
     if (key) out.set(row.employee_id, { ...out.get(row.employee_id), [key]: row.value });
   }

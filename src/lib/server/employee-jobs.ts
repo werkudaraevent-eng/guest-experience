@@ -4,6 +4,7 @@ import { hasPost, NO_LEADS, type Leads } from "@/lib/pra-wam/leads";
 import { ServiceError } from "./config";
 import { updateEmployee } from "./employees";
 import { databaseError } from "./http";
+import { isSchemaMissingError, readAllPages, withRange } from "./postgrest";
 import { listLeads, setLeads } from "./pra-wam/leads";
 import { rolesOf } from "./pra-wam/session";
 import { createPrivilegedClient } from "./supabase/admin";
@@ -19,18 +20,18 @@ import { createPrivilegedClient } from "./supabase/admin";
 export const JOBS_MIGRATION = "202611090003_employee_jobs.sql";
 /** GM, the team (unit) and a HOD under their GM (10 Nov 2026). */
 export const JOBS_GM_MIGRATION = "202611100002_employee_jobs_gm_unit.sql";
-const missing = (error: { code?: string; message?: string }) => ["42P01", "PGRST205"].includes(error.code ?? "") || /relation .*employee_jobs/.test(error.message ?? "");
+const missing = (error: { code?: string; message?: string }) => isSchemaMissingError(error, /employee_jobs/);
 // "unit" on its own, not "business_unit".
 const noUnit = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /(^|[^_a-z])unit\b/i.test(error.message ?? "");
 type Row = { employee_id: string; sort_order: number; business_unit: string; department: string; unit?: string | null; post: JobPost; job_title: string | null; reports_to: string | null };
 const columns = "employee_id,sort_order,business_unit,department,post,job_title,reports_to";
 
 async function readRows(employeeId?: string): Promise<{ rows: Map<string, EmployeeJob[]>; migrated: boolean; gmReady: boolean }> {
-  const read = (fields: string) => {
+  const read = (fields: string) => readAllPages((from, to) => {
     let query = createPrivilegedClient().from("employee_jobs").select(fields);
     if (employeeId) query = query.eq("employee_id", employeeId);
-    return query.order("employee_id").order("sort_order").limit(5000);
-  };
+    return withRange(query.order("employee_id").order("sort_order"), from, to);
+  });
   // The team arrives with migration 202611100002; before it the rows are read without.
   let { data, error } = await read(`${columns},unit`);
   const gmReady = !(error && noUnit(error));

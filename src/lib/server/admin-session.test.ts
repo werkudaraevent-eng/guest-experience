@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adminAuthConfig, SESSION_COOKIE, signPersonSession, signSession } from "@/lib/admin-token";
+import { PRA_WAM_COOKIE, signPraWamSession } from "@/lib/pra-wam/session-token";
 
 /*
  * The admin guards with a personal admin (13 Nov 2026): the grant decides which part of the admin
@@ -47,7 +48,7 @@ vi.mock("./supabase/admin", () => {
   };
 });
 
-const env = { ADMIN_PASSWORD: "correct horse battery", ADMIN_SESSION_SECRET: "s".repeat(32), SUPER_ADMIN_PASSWORD: "super secret owner" };
+const env = { ADMIN_PASSWORD: "correct horse battery", ADMIN_SESSION_SECRET: "s".repeat(32), SUPER_ADMIN_PASSWORD: "super secret owner", WAM_SESSION_SECRET: "w".repeat(32) };
 const DEWI = "0b6f3c1e-8a1d-4c4a-9f00-0d8e2b7a1c11";
 const EVENT = "5a6f3c1e-8a1d-4c4a-9f00-0d8e2b7a1c22";
 
@@ -88,6 +89,17 @@ describe("a personal admin", () => {
     await expect(session.requireApiAdmin()).rejects.toMatchObject({ status: 401 });
     fake.tables.admin_grants = [];
     asDewi("/api/admin/wam/accounts");
+    await expect(session.requireApiAdmin()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("recognises an employee SSO cookie (wk_prawam) directly in admin when they hold a grant", async () => {
+    fake.jar.set(PRA_WAM_COOKIE, signPraWamSession(env.WAM_SESSION_SECRET, { employeeId: DEWI, version: 1 }));
+    fake.path = "/api/admin/wam/accounts";
+    await expect(session.requireApiAdmin()).resolves.toBe("admin");
+    fake.path = "/api/admin/employees";
+    await expect(session.requireApiAdmin()).rejects.toMatchObject({ status: 403 });
+    fake.tables.admin_grants = [];
+    fake.path = "/api/admin/wam/accounts";
     await expect(session.requireApiAdmin()).rejects.toMatchObject({ status: 401 });
   });
 

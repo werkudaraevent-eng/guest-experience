@@ -1,5 +1,6 @@
 import "server-only";
 import { escapeLike, matchEmployee, normalizeEmail, resetRequestAnswer, shouldRecord, type ResetRequestInput, type ResetRequestStatus } from "@/lib/pra-wam/reset-requests";
+import { loginSlug } from "@/lib/pra-wam/login-name";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -29,7 +30,9 @@ export async function submitResetRequest(input: ResetRequestInput): Promise<{ se
   // A nama panggilan (13 Nov 2026): the account that signs in with it; kept as "nama panggilan: …" for the admin.
   if (!input.email.includes("@")) {
     const name = input.email.trim().toLowerCase();
-    const { data: account } = await client.from("pw_accounts").select("employee_id").eq("login_name", name).maybeSingle();
+    const slug = /[a-z0-9]/i.test(input.email) ? loginSlug(input.email, input.email) : "";
+    let { data: account } = await client.from("pw_accounts").select("employee_id").eq("login_name", name).maybeSingle();
+    if (!account && slug && slug !== name) ({ data: account } = await client.from("pw_accounts").select("employee_id").eq("login_name", slug).maybeSingle());
     const { data: open, error: openError } = await client.from("pw_reset_requests").select("employee_id,email,created_at").eq("status", "menunggu").order("created_at", { ascending: false }).limit(500);
     if (openError) { if (missing(openError)) return resetRequestAnswer({ migrated: false }); databaseError(openError); }
     const asked = `nama panggilan: ${name}`;

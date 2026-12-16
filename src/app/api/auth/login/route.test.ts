@@ -20,6 +20,12 @@ vi.mock("@/lib/server/http", async importOriginal => ({
     const { ServiceError } = await import("@/lib/server/config");
     if (limits.blocked.has(scope)) throw new ServiceError(429, "Terlalu banyak permintaan. Tunggu sepuluh menit sebelum mencoba kembali.");
   }),
+  enforceAccountRateLimit: vi.fn(async (scope: string, account: string, limit: number) => {
+    const key = `${scope}:${account.trim().toLowerCase()}`;
+    limits.calls.push([key, limit]);
+    const { ServiceError } = await import("@/lib/server/config");
+    if (limits.blocked.has(key)) throw new ServiceError(429, "Terlalu banyak permintaan. Tunggu sepuluh menit sebelum mencoba kembali.");
+  }),
 }));
 
 const { POST } = await import("./route");
@@ -33,14 +39,14 @@ beforeEach(() => {
 });
 
 describe("admin sign-in limits", () => {
-  it("counts the network (30) and the account typed (5), in lower case", async () => {
+  it("counts the network (120) and the account typed (5), in lower case", async () => {
     expect((await login({ identifier: "Dewi", password: "pw" })).status).toBe(200);
-    expect(limits.calls).toEqual([["admin-login", 30], ["admin-login:dewi", 5]]);
+    expect(limits.calls).toEqual([["admin-login", 120], ["admin-login:dewi", 5]]);
   });
 
   it("counts the password alone as one account of its own", async () => {
     await login({ password: "super secret owner" });
-    expect(limits.calls).toEqual([["admin-login", 30], ["admin-login:", 5]]);
+    expect(limits.calls).toEqual([["admin-login", 120], ["admin-login:", 5]]);
   });
 
   it("blocks one account that tried too often without blocking another on the same network", async () => {

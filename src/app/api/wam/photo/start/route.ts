@@ -1,5 +1,5 @@
 import { photoStartSchema } from "@/lib/pra-wam/photo";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, enforceRateLimit, handle, OFFICE_NETWORK_LIMIT, readJson, success, validate } from "@/lib/server/http";
 import { startPhotoUpload } from "@/lib/server/pra-wam/photos";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
 
@@ -10,7 +10,8 @@ export async function POST(request: Request) {
   return handle(async () => {
     const member = await requireApiMember();
     checkOrigin(request);
-    await enforceRateLimit(request, "pra-wam-photo", 20);
+    await enforceRateLimit(request, "pra-wam-photo", OFFICE_NETWORK_LIMIT);
+    await enforcePersonRateLimit("pra-wam-photo", member.id, 20);
     return success(await startPhotoUpload(validate(photoStartSchema, await readJson(request, 1_000)), member), "Siap mengunggah.");
   });
 }

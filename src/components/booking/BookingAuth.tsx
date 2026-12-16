@@ -34,7 +34,8 @@ export function useSignIn(next: string | null, paths: AuthPaths, onDone?: () => 
     try {
       const result = await praWamRequest<{ askNewPassword: boolean }>(praWamApi.login, { method: "POST", json: { email, password } });
       if (!result.data?.askNewPassword) onDone?.();
-      router.refresh(); router.replace(result.data?.askNewPassword ? paths.newPassword(next ?? undefined) : next ?? paths.home);
+      router.replace(result.data?.askNewPassword ? paths.newPassword(next ?? undefined) : next ?? paths.home);
+      router.refresh();
     } catch (problem) { setError(errorText(problem)); setBusy(false); }
   }
   return { email, setEmail, password, setPassword, busy, error, submit };
@@ -73,7 +74,7 @@ export function useNewPassword(next: string, onDone?: () => void) {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true); setError(null); setFields({});
-    try { await praWamRequest(praWamApi.password, { method: "POST", json: form }); onDone?.(); router.refresh(); router.replace(next); }
+    try { await praWamRequest(praWamApi.password, { method: "POST", json: form }); onDone?.(); router.replace(next); router.refresh(); }
     catch (problem) {
       if (problem instanceof PraWamApiError && problem.fieldErrors) setFields(Object.fromEntries(Object.entries(problem.fieldErrors).map(([key, list]) => [key, list[0]])));
       setError(errorText(problem)); setBusy(false);
@@ -119,12 +120,12 @@ const Problem = ({ text }: { text: string }) => <p className={css.noteBad} role=
 export function BookingLogin({ next }: { next: string | null }) {
   const { email, setEmail, password, setPassword, busy, error, submit } = useSignIn(next, booking);
 
-  return <AuthCard title="Masuk" lead="Pakai email kantor dan password akun karyawanmu.">
+  return <AuthCard title="Masuk" lead="Pakai email kantor atau nama panggilan dan password akun karyawanmu.">
     <form className={css.authForm} onSubmit={submit} noValidate>
       {error && <Problem text={error} />}
       <div className={css.field}>
-        <label className={css.label} htmlFor="email">Email</label>
-        <input id="email" className={css.control} type="email" autoComplete="username" inputMode="email" placeholder="nama@werkudara.com" value={email} onChange={event => setEmail(event.target.value)} required />
+        <label className={css.label} htmlFor="email">Email atau nama panggilan</label>
+        <input id="email" className={css.control} type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@werkudara.com atau dewi" value={email} onChange={event => setEmail(event.target.value)} required />
       </div>
       <Secret id="password" label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
       <Link href={booking.forgot} className={css.authLink}>Lupa password?</Link>
@@ -146,8 +147,8 @@ export function BookingForgot() {
     <form className={css.authForm} onSubmit={submit} noValidate>
       {error && <Problem text={error.text} />}
       <div className={css.field}>
-        <label className={css.label} htmlFor="forgot-email">Email kantor</label>
-        <input id="forgot-email" className={css.control} type="email" autoComplete="username" inputMode="email" placeholder="nama@werkudara.com" value={email} onChange={event => setEmail(event.target.value)} required aria-invalid={!!error?.email} />
+        <label className={css.label} htmlFor="forgot-email">Email kantor atau nama panggilan</label>
+        <input id="forgot-email" className={css.control} type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@werkudara.com atau dewi" value={email} onChange={event => setEmail(event.target.value)} required aria-invalid={!!error?.email} />
         {error?.email && <p className={css.error}>{error.email}</p>}
       </div>
       <div className={css.field}>

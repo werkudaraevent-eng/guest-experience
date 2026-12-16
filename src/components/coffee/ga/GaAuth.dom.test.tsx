@@ -18,7 +18,7 @@ beforeEach(() => { request.mockReset(); router.refresh.mockReset(); router.repla
 afterEach(cleanup);
 
 const fill = (email = "contoh@example.com", password = "rahasia-contoh") => {
-  fireEvent.change(screen.getByLabelText("Email kantor"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Email atau nama panggilan"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
 };
 const submit = () => screen.getByRole("button", { name: "Masuk" }) as HTMLButtonElement;
@@ -73,7 +73,7 @@ it("says why signing in failed next to the form, and Lupa password comes back to
   request.mockReset(); request.mockResolvedValue({});
   render(<CoffeeForgot back={coffeePath.gaLogin()} />);
   expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe(coffeePath.gaLogin());
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "contoh@example.com" } });
+  fireEvent.change(screen.getByLabelText("Email atau nama panggilan"), { target: { value: "contoh@example.com" } });
   fireEvent.click(screen.getByRole("button", { name: "Kirim permintaan" }));
   expect((await screen.findByRole("link", { name: "Kembali ke Masuk" })).getAttribute("href")).toBe(coffeePath.gaLogin());
   cleanup();

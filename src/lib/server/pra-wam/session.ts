@@ -2,8 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { adminAuthConfig, readSession, SESSION_COOKIE } from "@/lib/admin-token";
 import { asCategory, type EmployeeCategory } from "@/lib/employees";
-import { isEmailLike, LOGIN_NAME, normalizeLoginName } from "@/lib/pra-wam/login-name";
+import { isEmailLike, LOGIN_NAME, loginSlug, normalizeLoginName } from "@/lib/pra-wam/login-name";
 import { praWamPath } from "@/lib/routes";
 import { photoColumnMissing, photoPath } from "@/lib/pra-wam/photo";
 import { escapeLike } from "@/lib/pra-wam/reset-requests";
@@ -11,6 +12,7 @@ import { praWamRoles, type PraWamRole } from "@/lib/pra-wam/roles";
 import { PRA_WAM_COOKIE, PRA_WAM_SESSION_TTL_SECONDS, praWamSecret, signPraWamSession, verifyPraWamSession } from "@/lib/pra-wam/session-token";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
+import { isSchemaMissingError } from "../postgrest";
 import { createPrivilegedClient, createPublicClient } from "../supabase/admin";
 
 /*
@@ -20,8 +22,7 @@ import { createPrivilegedClient, createPublicClient } from "../supabase/admin";
  */
 
 export const PRA_WAM_MIGRATION = "202611040001_pra_wam_appraisal.sql";
-export const notMigrated = (error: { code?: string; message?: string }) =>
-  ["42P01", "PGRST205", "42883", "PGRST202", "42703", "PGRST204"].includes(error.code ?? "") || /pw_/.test(error.message ?? "");
+export const notMigrated = (error: { code?: string; message?: string }) => isSchemaMissingError(error, /pw_/);
 export const waitingForMigration = () => new ServiceError(503, `Pra WAM menunggu migrasi ${PRA_WAM_MIGRATION}.`);
 
 /** `photo`: the app address of the profile photo, or null (initials are shown). */
@@ -114,13 +115,22 @@ export async function signInAddress(typed: string): Promise<{ address: string; f
 
 /** The sign-in address of a login name (13 Nov 2026): its account's Auth email; null when no account has it. */
 export async function loginNameAddress(typed: string): Promise<string | null> {
-  const name = normalizeLoginName(typed);
-  if (!LOGIN_NAME.test(name)) return null;
   const client = createPrivilegedClient();
-  const { data, error } = await client.from("pw_accounts").select("auth_user_id").eq("login_name", name).maybeSingle();
-  if (error || !data?.auth_user_id) return null;
-  const { data: user } = await client.auth.admin.getUserById(data.auth_user_id);
-  return user?.user?.email?.toLowerCase() ?? null;
+  const findByName = async (name: string) => {
+    const { data, error } = await client.from("pw_accounts").select("auth_user_id").eq("login_name", name).maybeSingle();
+    if (error || !data?.auth_user_id) return null;
+    const { data: user } = await client.auth.admin.getUserById(data.auth_user_id);
+    return user?.user?.email?.toLowerCase() ?? null;
+  };
+  const exact = normalizeLoginName(typed);
+  if (LOGIN_NAME.test(exact)) {
+    const found = await findByName(exact);
+    if (found) return found;
+  }
+  // Fallback when someone types spaces, capitals, or punctuation (e.g. "M. Rizky" -> "mrizky").
+  const slug = /[a-z0-9]/i.test(typed) ? loginSlug(typed, typed) : "";
+  if (slug && slug !== exact && LOGIN_NAME.test(slug)) return findByName(slug);
+  return null;
 }
 
 export async function signIn(email: string, password: string): Promise<{ mustChangePassword: boolean; askNewPassword: boolean }> {
@@ -140,9 +150,10 @@ export async function signIn(email: string, password: string): Promise<{ mustCha
   const client = createPrivilegedClient();
   // The login account takes Data karyawan's email, so the two agree again (best effort; sign-in goes on).
   if (follow && follow === auth.user.id) await client.auth.admin.updateUserById(follow, { email: typed, email_confirm: true }).catch(() => null);
-  const { data, error } = await client.from("pw_accounts").select("employee_id,session_version,active,must_change_password,last_login_at,password_changed_at").eq("auth_user_id", auth.user.id).maybeSingle();
+  const { data, error } = await client.from("pw_accounts").select("employee_id,session_version,active,must_change_password,last_login_at,password_changed_at,employees(active)").eq("auth_user_id", auth.user.id).maybeSingle();
   if (error) { if (notMigrated(error)) throw waitingForMigration(); databaseError(error); }
-  if (!data || !data.active) throw wrong;
+  const person = (data?.employees as unknown as { active?: boolean } | null);
+  if (!data || !data.active || person?.active === false) throw wrong;
   await client.from("pw_accounts").update({ last_login_at: new Date().toISOString() }).eq("employee_id", data.employee_id);
   await issueSession(secret, data.employee_id, data.session_version);
   return { mustChangePassword: data.must_change_password, askNewPassword: asksNewPassword(data) };
@@ -159,8 +170,9 @@ async function issueSession(secret: string, employeeId: string, version: number)
  * the person's devices too (Coffee audit F5-07); the device in hand turns them on again by itself
  * when Coffee is opened. The table may not exist yet, and this never stops the password change.
  */
-async function dropCoffeeDevices(client: ReturnType<typeof createPrivilegedClient>, employeeId: string): Promise<void> {
+async function dropPushDevices(client: ReturnType<typeof createPrivilegedClient>, employeeId: string): Promise<void> {
   try { await client.from("coffee_push_subscriptions").delete().eq("employee_id", employeeId); } catch { /* Coffee's push is not set up here */ }
+  try { await client.from("pw_push_subscriptions").delete().eq("employee_id", employeeId); } catch { /* WAM's push is not set up here */ }
 }
 
 /**
@@ -184,7 +196,7 @@ export async function changePassword(member: Member, current: string, next: stri
   const version = account.session_version + 1;
   const { error: saveError } = await client.from("pw_accounts").update({ must_change_password: false, password_changed_at: new Date().toISOString(), session_version: version }).eq("employee_id", member.id);
   if (saveError) databaseError(saveError);
-  await dropCoffeeDevices(client, member.id);
+  await dropPushDevices(client, member.id);
   await issueSession(secret, member.id, version);
 }
 
@@ -209,18 +221,23 @@ export async function completePasswordReset(accessToken: string, next: string): 
   const client = createPrivilegedClient();
   const { data: user, error: userError } = await client.auth.getUser(accessToken);
   if (userError || !user.user) throw expired;
-  const { data: account, error } = await client.from("pw_accounts").select("employee_id,session_version,active").eq("auth_user_id", user.user.id).maybeSingle();
+  const { data: account, error } = await client.from("pw_accounts").select("employee_id,session_version,active,employees(active)").eq("auth_user_id", user.user.id).maybeSingle();
   if (error) { if (notMigrated(error)) throw waitingForMigration(); databaseError(error); }
-  if (!account || !account.active) throw expired;
+  const person = (account?.employees as unknown as { active?: boolean } | null);
+  if (!account || !account.active || person?.active === false) throw expired;
   const { error: updateError } = await client.auth.admin.updateUserById(user.user.id, { password: next });
   if (updateError) throw new ServiceError(503, "Password belum dapat diganti. Coba lagi sebentar.");
   const version = account.session_version + 1;
   const { error: saveError } = await client.from("pw_accounts").update({ must_change_password: false, password_changed_at: new Date().toISOString(), session_version: version }).eq("employee_id", account.employee_id);
   if (saveError) databaseError(saveError);
-  await dropCoffeeDevices(client, account.employee_id);
+  await dropPushDevices(client, account.employee_id);
   await issueSession(secret, account.employee_id, version);
 }
 
 export async function signOut(): Promise<void> {
-  (await cookies()).delete(PRA_WAM_COOKIE);
+  const jar = await cookies();
+  jar.delete(PRA_WAM_COOKIE);
+  jar.delete("wk_hr");
+  const adminSession = readSession(adminAuthConfig(), jar.get(SESSION_COOKIE)?.value);
+  if (adminSession && adminSession.kind !== "super") jar.delete(SESSION_COOKIE);
 }

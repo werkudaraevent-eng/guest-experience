@@ -49,9 +49,9 @@ export function GaLogin({ next, forget = false }: { next: string | null; forget?
     <Shell title="Masuk · Mode GA" lead="Pakai email kantor dan password akun karyawan Journey milikmu. Setelah masuk, tablet langsung membuka pesanan rapat.">
       <form className={css.signForm} onSubmit={submit} noValidate>
         {error && <p className={css.problem} role="alert"><CircleAlert aria-hidden size={18} /><span>{error}</span></p>}
-        <label className={css.label} htmlFor="ga-email">Email kantor</label>
-        <input id="ga-email" className={css.input} type="email" autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next"
-          placeholder="nama@werkudara.com" value={email} onChange={event => setEmail(event.target.value)} required />
+        <label className={css.label} htmlFor="ga-email">Email atau nama panggilan</label>
+        <input id="ga-email" className={css.input} type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next"
+          placeholder="nama@werkudara.com atau dewi" value={email} onChange={event => setEmail(event.target.value)} required />
         <label className={css.label} htmlFor="ga-password">Password</label>
         <span className={css.signSecret}>
           <input id="ga-password" className={css.input} type={show ? "text" : "password"} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go"

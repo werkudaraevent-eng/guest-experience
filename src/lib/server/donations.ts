@@ -5,6 +5,7 @@ import { sniffPhoto } from "@/lib/image-signature";
 import type { EventRecord } from "@/lib/types";
 import { createPrivilegedClient } from "./supabase/admin";
 import { databaseError } from "./http";
+import { isSchemaMissingError, readAllPages, withRange } from "./postgrest";
 import { ServiceError } from "./config";
 import { csvCell, payloadHash } from "./responses";
 
@@ -12,12 +13,11 @@ const MIGRATION = "202610270003_donations.sql";
 const BUCKET = "bukti-donasi";
 export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 const columns = "id,event_id,item_key,item_label,category,amount,unit,donor_name,display,donor_phone,message,proof_key,status,received_amount,reject_reason,verified_at,notified_at,created_at";
-const notMigrated = (error: { code?: string; message?: string }) =>
-  ["42P01", "PGRST205", "PGRST202", "42883"].includes(error.code ?? "") || /donations|submit_donation/.test(error.message ?? "");
+const notMigrated = (error: { code?: string; message?: string }) => isSchemaMissingError(error, /donations|submit_donation/);
 const waiting = () => new ServiceError(503, `Donasi menunggu migrasi ${MIGRATION}.`);
 /** Donasi → Pembagian needs the recipient column (202610280001); everything else works without it. */
 const SPLIT_MIGRATION = "202610280001_donation_recipient.sql";
-const noRecipientColumn = (error: { code?: string; message?: string }) => error.code === "42703" || /recipient_id/.test(error.message ?? "");
+const noRecipientColumn = (error: { code?: string; message?: string }) => ["42703", "PGRST204"].includes(error.code ?? "") && /recipient_id/.test(error.message ?? "");
 /** Reads with the recipient column, and again without it before its migration. */
 async function withRecipient<T>(read: (select: string) => PromiseLike<{ data: T; error: { code?: string; message: string } | null }>): Promise<{ data: T; error: { code?: string; message: string } | null; split: boolean }> {
   const first = await read(`${columns},recipient_id`);
@@ -71,21 +71,22 @@ export async function submitDonation(slug: string, payload: DonationInput, proof
  * as the admin's switches and each donor's choice allow. Before the migration: nothing to show.
  */
 export async function publicDonationView(event: Pick<EventRecord, "id" | "donation">): Promise<{ totals: DonationTotals; donors: PublicDonor[]; ready: boolean }> {
-  const { data, error } = await createPrivilegedClient().from("donations")
+  const { data, error } = await readAllPages((from, to) => withRange(createPrivilegedClient().from("donations")
     .select("id,item_key,item_label,category,amount,unit,donor_name,display,message,status,received_amount,verified_at,created_at")
-    .eq("event_id", event.id).neq("status", "rejected").order("created_at", { ascending: false }).limit(5000);
+    .eq("event_id", event.id).neq("status", "rejected").order("created_at", { ascending: false }).order("id", { ascending: false }), from, to));
   if (error) {
     if (notMigrated(error)) return { totals: donationTotals(event.donation, []), donors: [], ready: false };
-    databaseError(error);
+    databaseError({ message: error.message ?? "", code: error.code });
   }
-  const rows = (data ?? []).map(row => record({ ...row, donor_phone: "", proof_key: "", reject_reason: "", notified_at: null, event_id: event.id }));
+  const rows = (data ?? []).map(row => record({ ...(row as Record<string, unknown>), donor_phone: "", proof_key: "", reject_reason: "", notified_at: null, event_id: event.id }));
   return { totals: donationTotals(event.donation, rows), donors: publicDonors(event.donation, rows).slice(0, 200), ready: true };
 }
 
 /** `split`: whether donations can be shared out to recipients yet (migration 202610280001). */
 export async function listDonations(eventId: string): Promise<{ donations: DonationRecord[]; migrated: boolean; split: boolean }> {
   const client = createPrivilegedClient();
-  const { data, error, split } = await withRecipient(select => client.from("donations").select(select).eq("event_id", eventId).order("created_at", { ascending: false }).limit(5000));
+  const { data, error, split } = await withRecipient(select => readAllPages((from, to) =>
+    withRange(client.from("donations").select(select).eq("event_id", eventId).order("created_at", { ascending: false }).order("id", { ascending: false }), from, to)) as PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>);
   if (error) { if (notMigrated(error)) return { donations: [], migrated: false, split: false }; databaseError(error); }
   const donations = ((data ?? []) as unknown as Record<string, unknown>[]).map(record);
   return { donations: await withProofAddresses(client, donations), migrated: true, split };

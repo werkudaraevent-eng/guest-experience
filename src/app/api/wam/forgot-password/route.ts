@@ -1,5 +1,5 @@
 import { resetRequestSchema } from "@/lib/pra-wam/reset-requests";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforceAccountRateLimit, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
 import { submitResetRequest } from "@/lib/server/pra-wam/reset-requests";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   return handle(async () => {
     checkOrigin(request);
-    await enforceRateLimit(request, "pra-wam-forgot", 60);
     const input = validate(resetRequestSchema, await readJson(request, 2_000));
-    await enforceRateLimit(request, `pra-wam-forgot:${input.email}`, 5);
+    await enforceAccountRateLimit("pra-wam-forgot", input.email, 5);
+    await enforceRateLimit(request, "pra-wam-forgot", 120);
     const answer = await submitResetRequest(input);
     return success({ sent: answer.sent }, answer.message);
   });

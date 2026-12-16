@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { adminAuthConfig, type AdminRole } from "@/lib/admin-token";
 import { ADMIN_PATH_HEADER, areaOfPath, mayOpenArea } from "@/lib/admin-access";
 import { ServiceError } from "./config";
-import { actorOpensEvent, currentAdmin, eventForAccess, type AdminActor } from "./admin-actor";
+import { actorOpensEvent, currentAdmin, eventForAccess, isPrivilegedTarget, type AdminActor } from "./admin-actor";
 
 // src/proxy.ts already turns unauthenticated requests away; these checks are the second layer,
 // so a matcher mistake never exposes a page or API on its own.
@@ -20,7 +20,7 @@ export async function adminRole(): Promise<AdminRole | null> {
 export async function hasAdminSession(): Promise<boolean> {
   return (await adminRole()) !== null;
 }
-export { currentAdmin, type AdminActor };
+export { currentAdmin, isPrivilegedTarget, type AdminActor };
 
 async function requestPath(): Promise<string | null> {
   try { return (await headers()).get(ADMIN_PATH_HEADER); } catch { return null; }

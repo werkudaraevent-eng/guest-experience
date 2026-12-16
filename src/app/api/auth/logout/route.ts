@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { DEVICE_COOKIE, isDeviceId, SESSION_COOKIE } from "@/lib/admin-token";
+import { PRA_WAM_COOKIE } from "@/lib/pra-wam/session-token";
 import { recordAccess } from "@/lib/server/access-log";
 import { clientInfo, currentAdmin } from "@/lib/server/admin-session";
 import { checkOrigin, handle, success } from "@/lib/server/http";
+import { HR_COOKIE } from "@/lib/server/pra-wam/hr-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,8 @@ export async function POST(request: Request) {
         { employeeId: actor.kind === "person" ? actor.employeeId : null, actor: actor.kind === "shared" ? "Admin (password bersama)" : actor.name });
     }
     store.delete(SESSION_COOKIE);
+    store.delete(PRA_WAM_COOKIE);
+    store.delete(HR_COOKIE);
     return success(null, "Anda sudah keluar.");
   });
 }

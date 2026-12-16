@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   return handle(async () => {
     checkOrigin(request);
     // One form may send several gifts (one request each).
-    await enforceRateLimit(request, "donation", 30);
+    await enforceRateLimit(request, "donation", 120);
     const length = Number(request.headers.get("content-length") ?? 0);
     if (length > PROOF_MAX_BYTES + 64_000) throw new ServiceError(413, "Ukuran foto atau bukti maksimal 5 MB.");
     const { slug } = await params;

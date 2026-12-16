@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, enforceRateLimit, handle, OFFICE_NETWORK_LIMIT, readJson, success, validate } from "@/lib/server/http";
 import { sendAnnouncement, sentAnnouncements } from "@/lib/server/pra-wam/announcements";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
 
@@ -23,7 +23,8 @@ export async function POST(request: Request) {
   return handle(async () => {
     const member = await requireApiMember();
     checkOrigin(request);
-    await enforceRateLimit(request, "pra-wam-announce", 20);
+    await enforceRateLimit(request, "pra-wam-announce", OFFICE_NETWORK_LIMIT);
+    await enforcePersonRateLimit("pra-wam-announce", member.id, 20);
     const count = await sendAnnouncement(validate(schema, await readJson(request, 20_000)), member);
     return success({ count }, `Pengumuman terkirim ke ${count} orang.`);
   });

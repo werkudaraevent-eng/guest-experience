@@ -147,7 +147,7 @@ export function WellbeingLogin({ next }: { next: string | null }) {
     setView(target);
   };
   const backToLogin = () => { setError(null); if (window.history.state?.wbLogin) window.history.back(); else setView("login"); };
-  const goNext = () => { router.refresh(); router.replace(safeNext(next)); };
+  const goNext = () => { router.replace(safeNext(next)); router.refresh(); };
 
   async function signIn(event: FormEvent) {
     event.preventDefault();

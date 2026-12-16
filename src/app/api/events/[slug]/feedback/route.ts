@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   return handle(async () => {
     checkOrigin(request);
-    await enforceRateLimit(request, "feedback", 15);
+    await enforceRateLimit(request, "feedback", 200);
     const { slug } = await params;
     const payload = validate(feedbackSchema, await readJson(request, 60_000));
     const result = await submitPublicResponse("feedback", slug, { ...payload });

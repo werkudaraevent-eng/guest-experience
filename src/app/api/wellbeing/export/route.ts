@@ -1,4 +1,4 @@
-import { checkOrigin, enforceRateLimit, handle, readJson, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, enforceRateLimit, handle, OFFICE_NETWORK_LIMIT, readJson, validate } from "@/lib/server/http";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
 import { myExportSchema, myExportWorkbook } from "@/lib/server/wellbeing/member-export";
 
@@ -12,7 +12,8 @@ export async function POST(request: Request) {
   return handle(async () => {
     const member = await requireApiMember();
     checkOrigin(request);
-    await enforceRateLimit(request, "wellbeing-my-export", 20);
+    await enforceRateLimit(request, "wellbeing-my-export", OFFICE_NETWORK_LIMIT);
+    await enforcePersonRateLimit("wellbeing-my-export", member.id, 20);
     const input = validate(myExportSchema, await readJson(request, 2_000));
     const { file, name } = await myExportWorkbook(member, input);
     return new Response(new Uint8Array(file), {

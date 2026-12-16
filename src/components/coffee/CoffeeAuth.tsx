@@ -82,11 +82,11 @@ export function CoffeeLogin({ next, forget = false }: { next: string | null; for
       </header>
       <section className={css.stepBody}>
         <h1>Masuk</h1>
-        <p className={css.lead}>Pakai email kantor dan password akun karyawanmu.</p>
+        <p className={css.lead}>Pakai email kantor atau nama panggilan dan password akun karyawanmu.</p>
         <form className={css.form} onSubmit={submit} noValidate>
           {error && <Problem text={error} />}
-          <label className={css.label} htmlFor="kopi-email">Email</label>
-          <input ref={emailField} id="kopi-email" className={css.input} type="email" autoComplete="username" inputMode="email" placeholder="nama@werkudara.com" value={email} onChange={event => setEmail(event.target.value)} required />
+          <label className={css.label} htmlFor="kopi-email">Email atau nama panggilan</label>
+          <input ref={emailField} id="kopi-email" className={css.input} type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@werkudara.com atau dewi" value={email} onChange={event => setEmail(event.target.value)} required />
           <Secret id="kopi-password" label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
           <Link href={coffeePath.forgot} className={css.linkButton}>Lupa password?</Link>
           <button type="submit" className={css.primary} disabled={busy || !email || !password}>{busy ? "Memeriksa…" : "Masuk"}</button>
@@ -119,8 +119,8 @@ export function CoffeeForgot({ back = coffeePath.login() }: { back?: string } = 
           <p className={css.lead}>Tulis email kantormu. Admin mengatur ulang password-mu ke password awal, lalu kamu masuk dan membuat password baru.</p>
           <form className={css.form} onSubmit={submit} noValidate>
             {error && <Problem text={error.text} />}
-            <label className={css.label} htmlFor="kopi-lupa-email">Email</label>
-            <input id="kopi-lupa-email" className={css.input} type="email" autoComplete="username" inputMode="email" placeholder="nama@werkudara.com" value={email} onChange={event => setEmail(event.target.value)} required aria-invalid={error?.email ? true : undefined} aria-describedby={error?.email ? "kopi-lupa-email-galat" : undefined} />
+            <label className={css.label} htmlFor="kopi-lupa-email">Email atau nama panggilan</label>
+            <input id="kopi-lupa-email" className={css.input} type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="nama@werkudara.com atau dewi" value={email} onChange={event => setEmail(event.target.value)} required aria-invalid={error?.email ? true : undefined} aria-describedby={error?.email ? "kopi-lupa-email-galat" : undefined} />
             {error?.email && <p id="kopi-lupa-email-galat" className={css.fieldError}>{error.email}</p>}
             <label className={css.label} htmlFor="kopi-lupa-catatan">Catatan untuk admin <span className={css.optional}>(opsional)</span></label>
             <textarea id="kopi-lupa-catatan" className={css.input} maxLength={RESET_NOTE_MAX} value={note} onChange={event => setNote(event.target.value)} />

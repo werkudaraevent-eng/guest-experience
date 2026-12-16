@@ -1,5 +1,5 @@
 import { isMonth, leaveSchema } from "@/lib/hr/leave";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, enforceRateLimit, handle, OFFICE_NETWORK_LIMIT, readJson, success, validate } from "@/lib/server/http";
 import { createLeave, teamLeaves } from "@/lib/server/hr/leave";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
 import { ServiceError } from "@/lib/server/config";
@@ -21,7 +21,8 @@ export async function POST(request: Request) {
   return handle(async () => {
     const member = await requireApiMember();
     checkOrigin(request);
-    await enforceRateLimit(request, "hr-cuti", 30);
+    await enforceRateLimit(request, "hr-cuti", OFFICE_NETWORK_LIMIT);
+    await enforcePersonRateLimit("hr-cuti", member.id, 30);
     const created = await createLeave(member, validate(leaveSchema, await readJson(request, 2_000)));
     return success(created, "Pengajuan terkirim. Admin HR akan memeriksanya.");
   });

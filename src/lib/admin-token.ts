@@ -99,8 +99,15 @@ export function readSession(config: AdminAuthConfig | null, token: string | unde
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export function isDeviceId(value: string | undefined): value is string { return !!value && UUID.test(value); }
 
-/** Only same-site admin paths are allowed as a post-login destination. */
+/** Only same-site admin paths (and Refleksi CMS) are allowed as a post-login destination. */
 export function safeNext(value: string | null | undefined): string {
-  if (!value || !/^\/admin(?:[/?#]|$)/.test(value) || /^\/admin\/login(?:[/?#]|$)/.test(value) || /[\\\s]/.test(value)) return "/admin";
+  if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\s]/.test(value) || /%2e/i.test(value)) return "/admin";
+  if (/(?:^|\/)\.\.?(?:\/|$)/.test(value.split(/[?#]/)[0])) return "/admin";
+  let parsed: URL;
+  try { parsed = new URL(value, "http://journey.local"); } catch { return "/admin"; }
+  if (parsed.origin !== "http://journey.local") return "/admin";
+  const path = parsed.pathname;
+  if (/^\/refleksi\/kelola(?:\/|$)/.test(path)) return value;
+  if (!/^\/admin(?:\/|$)/.test(path) || /^\/admin\/login(?:\/|$)/.test(path)) return "/admin";
   return value;
 }

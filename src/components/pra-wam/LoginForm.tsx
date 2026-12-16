@@ -24,7 +24,8 @@ export function LoginForm({ next }: { next: string | null }) {
       const result = await praWamRequest<{ mustChangePassword: boolean; askNewPassword: boolean }>(praWamApi.login, { method: "POST", json: { email, password } });
       // The shared first password: offer a new one once (it can be skipped); after that Profil
       // reminds and Pengaturan has the form, so a later sign-in goes straight in.
-      router.refresh(); router.replace(result.data?.askNewPassword ? praWamPath.newPassword(next ?? undefined) : next ?? praWamPath.home);
+      router.replace(result.data?.askNewPassword ? praWamPath.newPassword(next ?? undefined) : next ?? praWamPath.home);
+      router.refresh();
     } catch (problem) { setError(errorText(problem)); setBusy(false); }
   }
 

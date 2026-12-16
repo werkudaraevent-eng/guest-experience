@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { adminAuthConfig, DEVICE_COOKIE, DEVICE_TTL_SECONDS, isDeviceId, passwordRole, SESSION_COOKIE, SESSION_TTL_SECONDS, signPersonSession, signSession } from "@/lib/admin-token";
+import { PRA_WAM_COOKIE, PRA_WAM_SESSION_TTL_SECONDS, praWamSecret, signPraWamSession } from "@/lib/pra-wam/session-token";
 import { isKnownDevice, recordAccess } from "@/lib/server/access-log";
 import { grantsMigrated, signInPersonAdmin } from "@/lib/server/admin-actor";
 import { clientInfo } from "@/lib/server/admin-session";
 import { ServiceError } from "@/lib/server/config";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforceAccountRateLimit, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 // 13 Nov 2026: an admin signs in with their WAM email or nama panggilan and password; the password
@@ -21,9 +22,9 @@ export async function POST(request: Request) {
     const { identifier, password } = validate(schema, await readJson(request, 2_000));
     // 14 Nov 2026: the office shares one network, and every admin signs in on their own now. So
     // 5 tries per 10 minutes count per account typed (the password alone is one "account"), and
-    // the network as a whole gets 30.
-    await enforceRateLimit(request, "admin-login", 30);
-    await enforceRateLimit(request, `admin-login:${(identifier ?? "").toLowerCase()}`, 5);
+    // the network as a whole gets 120.
+    await enforceRateLimit(request, "admin-login", 120);
+    await enforceAccountRateLimit("admin-login", (identifier ?? "").toLowerCase(), 5);
     const store = await cookies();
     const existing = store.get(DEVICE_COOKIE)?.value;
     const deviceId = isDeviceId(existing) ? existing : randomUUID();
@@ -40,6 +41,12 @@ export async function POST(request: Request) {
       const newDevice = (await isKnownDevice(deviceId)) === false;
       const logged = await recordAccess("login_success", client, deviceId, newDevice, "admin", { employeeId: person.employeeId, actor: person.name });
       store.set(SESSION_COOKIE, signPersonSession(config, person.employeeId, person.version), { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: SESSION_TTL_SECONDS });
+      const wamSecret = praWamSecret();
+      if (wamSecret) {
+        store.set(PRA_WAM_COOKIE, signPraWamSession(wamSecret, { employeeId: person.employeeId, version: person.version }), {
+          httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: PRA_WAM_SESSION_TTL_SECONDS,
+        });
+      }
       return success({ logged, role: "admin" as const, name: person.name }, `Berhasil masuk sebagai ${person.name}.`);
     }
 

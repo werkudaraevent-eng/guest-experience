@@ -4,6 +4,7 @@ import { cellOrder, letterCells, maskCells, mosaicText } from "@/lib/main-wam/mo
 import type { MosaicManifest, MosaicTile } from "@/lib/main-wam/momen/types";
 import type { MainWamSettings } from "@/lib/main-wam/types";
 import { databaseError } from "../../http";
+import { readAllPages, withRange } from "../../postgrest";
 import { readObject } from "../../r2";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { demoMosaic } from "../demo-momen";
@@ -114,8 +115,9 @@ export async function mosaicManifest(context: MainWamContext, now = new Date(), 
   const cells = await mosaicCells(settings);
   const empty: MosaicManifest = { version: NOT_MIGRATED.version, columns, rows, cells, tiles: [], filled: 0, total, people: 0, mine: 0, updatedAt: now.toISOString(), complete: false, migrated: false };
   if (!head.migrated) return (await demoMosaic(empty)) ?? empty;
-  const { data, error } = await db().from("mw_mosaic_tiles").select("tile,photo_id,mw_photos!inner(owner_id,status,tile_key)")
-    .eq("mw_photos.status", "tampil").lt("tile", total).order("tile").limit(6400);
+  const { data, error } = await readAllPages((from, to) =>
+    withRange(db().from("mw_mosaic_tiles").select("tile,photo_id,mw_photos!inner(owner_id,status,tile_key)")
+      .eq("mw_photos.status", "tampil").lt("tile", total).order("tile"), from, to), total);
   if (error) { if (mwMissing(error)) return (await demoMosaic(empty)) ?? empty; databaseError({ message: error.message ?? "", code: error.code }); }
   const placed = ((data ?? []) as unknown as TileRow[]).filter(row => row.mw_photos?.tile_key);
   const owners = new Set(placed.map(row => row.mw_photos!.owner_id));
@@ -152,8 +154,9 @@ export async function mosaicSummary(context: MainWamContext, now = new Date()): 
   const empty: MosaicManifest = { version: NOT_MIGRATED.version, columns, rows, cells, tiles: [], filled: 0, total, people: 0, mine: 0, updatedAt: now.toISOString(), complete: false, migrated: false };
   const demoOr = async (migrated: boolean) => ({ ...summaryOf((await demoMosaic(empty)) ?? empty), ...(migrated ? { migrated } : {}) });
   if (!head.migrated) return demoOr(false);
-  const { data, error } = await db().from("mw_mosaic_tiles").select("tile,photo_id,mw_photos!inner(owner_id,status,tile_key)")
-    .eq("mw_photos.status", "tampil").lt("tile", total).order("tile").limit(6400);
+  const { data, error } = await readAllPages((from, to) =>
+    withRange(db().from("mw_mosaic_tiles").select("tile,photo_id,mw_photos!inner(owner_id,status,tile_key)")
+      .eq("mw_photos.status", "tampil").lt("tile", total).order("tile"), from, to), total);
   if (error) { if (mwMissing(error)) return demoOr(false); databaseError({ message: error.message ?? "", code: error.code }); }
   const placed = ((data ?? []) as unknown as TileRow[]).filter(row => row.mw_photos?.tile_key);
   // Mode demo: a part-filled sample while no photo is placed (as the manifest does).

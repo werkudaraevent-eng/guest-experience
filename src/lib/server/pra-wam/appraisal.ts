@@ -7,6 +7,7 @@ import { daySummaries, type DaySummary } from "@/lib/pra-wam/room-day";
 import { booksRooms, cancelsAnyBooking, NO_BOOKING_TEXT, seesAllParticipants } from "@/lib/pra-wam/roles";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
+import { inChunks, readAllPages, withRange } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
 import { deleteBookingAndSession, notifyBookingSession, withBookingLink } from "./booking-sessions";
 import { appraisalOpen } from "./events";
@@ -193,15 +194,32 @@ export async function windowSummary(from: string, to: string, now = new Date()):
  */
 export async function myBookings(viewer: Member, today: string, status: "aktif" | "batal" = "aktif"): Promise<Booking[]> {
   const client = createPrivilegedClient();
-  const { data: links, error: linkError } = await client.from("pw_room_booking_participants").select("booking_id").eq("employee_id", viewer.id).limit(500);
-  if (linkError) fail(linkError);
-  const ids = (links ?? []).map(link => link.booking_id);
-  const { data, error } = await readBookings(columns => {
-    const query = client.from("pw_room_bookings").select(columns).eq("status", status).gte("starts_at", wibInstant(today, "00:00"));
-    return (ids.length ? query.or(`booked_by.eq.${viewer.id},id.in.(${ids.join(",")})`) : query.eq("booked_by", viewer.id)).order("starts_at").limit(200);
-  });
-  if (error) fail(error);
-  return withPeople((data ?? []) as unknown as BookingRow[], viewer);
+  const { data: links, error: linkError } = await readAllPages<{ booking_id: string }>((from, to) =>
+    withRange(client.from("pw_room_booking_participants").select("booking_id").eq("employee_id", viewer.id).order("booking_id"), from, to));
+  if (linkError) fail(linkError as { code?: string; message: string });
+  const ids = [...new Set((links ?? []).map(link => link.booking_id))];
+  const since = wibInstant(today, "00:00");
+  if (ids.length <= 100) {
+    const { data, error } = await readBookings(columns => {
+      const query = client.from("pw_room_bookings").select(columns).eq("status", status).gte("starts_at", since);
+      return (ids.length ? query.or(`booked_by.eq.${viewer.id},id.in.(${ids.join(",")})`) : query.eq("booked_by", viewer.id)).order("starts_at").limit(200);
+    });
+    if (error) fail(error);
+    return withPeople((data ?? []) as unknown as BookingRow[], viewer);
+  }
+  const [ownRes, partRows] = await Promise.all([
+    readBookings(columns => client.from("pw_room_bookings").select(columns).eq("status", status).gte("starts_at", since).eq("booked_by", viewer.id).order("starts_at").limit(200)),
+    inChunks(ids, async chunk => {
+      const { data, error } = await readBookings(columns => client.from("pw_room_bookings").select(columns).eq("status", status).gte("starts_at", since).in("id", chunk));
+      if (error) fail(error);
+      return (data ?? []) as unknown as BookingRow[];
+    }, 100),
+  ]);
+  if (ownRes.error) fail(ownRes.error);
+  const byId = new Map<string, BookingRow>();
+  for (const row of [...((ownRes.data ?? []) as unknown as BookingRow[]), ...partRows]) byId.set(row.id, row);
+  const rows = [...byId.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 200);
+  return withPeople(rows, viewer);
 }
 
 /** Activity names already used, with how often, for the suggestions. */
@@ -292,12 +310,22 @@ export async function saveBooking(input: BookingInput, viewer: Member, options: 
 
   // Outside the office: no room, the place instead (only sent then, so room bookings work before 202611050006).
   const outside = input.roomId === OUTSIDE_ROOM;
-  const { data, error } = await createPrivilegedClient().rpc("pw_save_booking", {
+  const baseRpcArgs = {
     p_id: options.id ?? null, p_room: outside ? null : input.roomId, p_title: input.title, p_description: input.description,
     p_starts: span.startsAt, p_ends: span.endsAt, p_booked_by: viewer.id, p_participants: participants, p_max_per_day: appraisalRules.maxPerDay,
     ...(outside ? { p_place: input.place } : {}),
     ...(office ? { p_source: "kantor", p_audience: office.audience, p_external_note: office.audience === "eksternal" ? office.externalNote : null, ...(office.createdBy ? { p_created_by: office.createdBy } : {}) } : {}),
+  };
+  const sendPurposeParam = !office && input.purpose === "lain";
+  let { data, error } = await createPrivilegedClient().rpc("pw_save_booking", {
+    ...baseRpcArgs,
+    ...(sendPurposeParam ? { p_purpose: "lain" } : {}),
   });
+  let usedPurposeParam = sendPurposeParam && !error;
+  if (sendPurposeParam && error && (error.code === "PGRST202" || error.code === "42883" || /p_purpose/.test(error.message))) {
+    ({ data, error } = await createPrivilegedClient().rpc("pw_save_booking", baseRpcArgs));
+    usedPurposeParam = false;
+  }
   if (error) {
     // Before migration 202611100006 the database does not know where a booking comes from, and would make it a WAM session.
     if (office && (error.code === "PGRST202" || /p_source|p_audience/.test(error.message))) throw new ServiceError(503, `Booking Kantor menunggu migrasi ${MIGRATION_BOOKING_APP}.`);
@@ -312,8 +340,8 @@ export async function saveBooking(input: BookingInput, viewer: Member, options: 
     if (error.code === "23503") throw new ServiceError(422, "Ada partisipan atau ruang yang tidak dikenal. Muat ulang halaman.");
     fail(error);
   }
-  // What it is for (13 Nov 2026): kept on its own, so bookings work before migration 202611130005.
-  if (!office) {
+  // What it is for (13 Nov 2026): kept on its own before 202612160002 runs (unless already saved atomically via p_purpose).
+  if (!office && !usedPurposeParam) {
     const { error: purposeError } = await createPrivilegedClient().from("pw_room_bookings").update({ purpose: input.purpose }).eq("id", data as string);
     if (purposeError && input.purpose === "lain") throw new ServiceError(503, `Booking di luar WAM menunggu migrasi ${BOOKING_PURPOSE_MIGRATION}. Bookingnya tersimpan sebagai meeting WAM.`);
   }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { momPhotoStartSchema } from "@/lib/pra-wam/minutes-photos";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, enforceRateLimit, handle, OFFICE_NETWORK_LIMIT, readJson, success, validate } from "@/lib/server/http";
 import { startMinutePhoto } from "@/lib/server/pra-wam/minutes-photos";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
 
@@ -12,7 +12,8 @@ export async function POST(request: Request, { params }: Params) {
   return handle(async () => {
     const member = await requireApiMember();
     checkOrigin(request);
-    await enforceRateLimit(request, "pra-wam-mom-photo", 40);
+    await enforceRateLimit(request, "pra-wam-mom-photo", OFFICE_NETWORK_LIMIT);
+    await enforcePersonRateLimit("pra-wam-mom-photo", member.id, 40);
     const id = validate(z.uuid(), (await params).id);
     return success(await startMinutePhoto(id, validate(momPhotoStartSchema, await readJson(request, 1_000)), member), "Siap mengunggah.");
   });

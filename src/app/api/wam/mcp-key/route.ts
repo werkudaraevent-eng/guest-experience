@@ -1,6 +1,6 @@
 import { mayUseMcp } from "@/lib/pra-wam/mcp";
 import { ServiceError } from "@/lib/server/config";
-import { checkOrigin, enforceRateLimit, handle, success } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, enforceRateLimit, handle, OFFICE_NETWORK_LIMIT, success } from "@/lib/server/http";
 import { rotateKey } from "@/lib/server/pra-wam/mcp";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
 
@@ -15,7 +15,8 @@ export async function POST(request: Request) {
     const member = await requireApiMember();
     checkOrigin(request);
     if (!mayUseMcp(member)) throw new ServiceError(403, "Akses MCP hanya untuk BOD.");
-    await enforceRateLimit(request, "pra-wam-mcp-key", 10);
+    await enforceRateLimit(request, "pra-wam-mcp-key", OFFICE_NETWORK_LIMIT);
+    await enforcePersonRateLimit("pra-wam-mcp-key", member.id, 10);
     const key = await rotateKey(member.id);
     return success({ url: `${new URL(request.url).origin}/api/mcp/${key}` }, "Tautan MCP baru dibuat. Tautan lama tidak berlaku lagi.");
   });

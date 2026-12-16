@@ -133,7 +133,7 @@ it("F2-15 moves the focus to the new step of Atur sekali", () => {
 it("F2-15 puts the focus in the email field after the welcome, and back on Masuk", () => {
   render(<CoffeeLogin next={null} />);
   fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
-  expect(document.activeElement).toBe(screen.getByLabelText("Email"));
+  expect(document.activeElement).toBe(screen.getByLabelText("Email atau nama panggilan"));
   fireEvent.click(screen.getByRole("button", { name: "Kembali" }));
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Masuk" }));
 });

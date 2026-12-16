@@ -77,16 +77,48 @@ export function databaseError(error: { message: string; code?: string }): never 
 }
 /** The most consume_rate_limit takes (it refuses more with INVALID_LIMIT, which reads as a database failure). */
 export const RATE_LIMIT_MOST = 1000;
+export const OFFICE_NETWORK_LIMIT = 600;
 
-export async function enforceRateLimit(request: Request, scope: string, limit: number) {
-  // 11 Dec 2026: a limit above the database's own most broke every wish and photo of Wishing Corner, so it is held here.
-  limit = Math.min(Math.max(Math.trunc(limit), 1), RATE_LIMIT_MOST);
-  const secret = rateLimitSecret();
-  // Vercel overwrites this header. Do not trust arbitrary forwarded-for headers off Vercel.
-  const candidate = process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim() : undefined;
-  const identity = candidate && isIP(candidate) ? candidate : "shared-untrusted-network";
-  const key = createHmac("sha256", secret).update(`${scope}\0${identity}`).digest("hex");
-  const { data, error } = await createPrivilegedClient().rpc("consume_rate_limit", { p_key: key, p_limit: limit, p_window_seconds: 600 });
+function normalizeIpBucket(candidate: string | undefined): string {
+  if (!candidate) return "shared-untrusted-network";
+  const kind = isIP(candidate);
+  if (kind === 4) return candidate;
+  if (kind !== 6) return "shared-untrusted-network";
+  const raw = candidate.split("%")[0].toLowerCase();
+  const [leftRaw, rightRaw] = raw.split("::");
+  const expand = (part: string) => part ? part.split(":").flatMap(group => {
+    if (!group.includes(".")) return [group.padStart(4, "0")];
+    const octets = group.split(".").map(Number);
+    return [((octets[0] << 8) | octets[1]).toString(16).padStart(4, "0"), ((octets[2] << 8) | octets[3]).toString(16).padStart(4, "0")];
+  }) : [];
+  const left = expand(leftRaw ?? "");
+  const right = rightRaw !== undefined ? expand(rightRaw) : [];
+  const missing = rightRaw !== undefined ? Math.max(0, 8 - left.length - right.length) : 0;
+  const full = [...left, ...Array(missing).fill("0000"), ...right];
+  return `${full.slice(0, 4).join(":")}::/64`;
+}
+
+async function consumeBucket(rawKey: string, limit: number, windowSeconds = 600) {
+  const clamped = Math.min(Math.max(Math.trunc(limit), 1), RATE_LIMIT_MOST);
+  const key = createHmac("sha256", rateLimitSecret()).update(rawKey).digest("hex");
+  const { data, error } = await createPrivilegedClient().rpc("consume_rate_limit", { p_key: key, p_limit: clamped, p_window_seconds: windowSeconds });
   if (error) databaseError(error);
   if (!data) throw new ServiceError(429, "Terlalu banyak permintaan. Tunggu sepuluh menit sebelum mencoba kembali.");
+}
+
+export async function enforceRateLimit(request: Request, scope: string, limit: number, windowSeconds = 600) {
+  // Vercel overwrites this header. Do not trust arbitrary forwarded-for headers off Vercel.
+  const candidate = process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim() : undefined;
+  const identity = normalizeIpBucket(candidate);
+  await consumeBucket(`${scope}\0${identity}`, limit, windowSeconds);
+}
+
+/** Rate limit keyed solely by the normalized account/token (never client IP), so one office Wi-Fi cannot bypass or collide. */
+export async function enforceAccountRateLimit(scope: string, account: string, limit: number, windowSeconds = 600) {
+  await consumeBucket(`acct\0${scope}\0${account.trim().toLowerCase()}`, limit, windowSeconds);
+}
+
+/** Rate limit keyed by signed-in employee ID, for shared office Wi-Fi endpoints. */
+export async function enforcePersonRateLimit(scope: string, personId: string, limit: number, windowSeconds = 600) {
+  await consumeBucket(`person\0${scope}\0${personId}`, limit, windowSeconds);
 }

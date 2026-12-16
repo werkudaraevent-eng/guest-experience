@@ -138,8 +138,9 @@ export const realApi: WellbeingApi = {
   leaderboard: (period, dim) => request<WbBoard>(wellbeingApi.leaderboard(period, dim)),
   ledger: () => request<WbLedger>(wellbeingApi.ledger),
   signOut: async () => {
-    try { await fetch(praWamApi.logout, { method: "POST", credentials: "same-origin" }); } catch { /* the cookie may already be gone */ }
-    window.location.assign(wellbeingPath.login());
+    const response = await fetch(praWamApi.logout, { method: "POST", credentials: "same-origin" });
+    if (!response.ok && response.status >= 500) throw new Error("Belum bisa keluar. Periksa jaringan lalu coba lagi.");
+    window.location.replace(wellbeingPath.login());
   },
   // The profile photo is the WAM account's: the same APIs as WAM's Profil (one photo everywhere).
   myCard: async () => {

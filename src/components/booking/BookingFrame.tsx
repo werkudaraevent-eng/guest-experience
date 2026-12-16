@@ -32,8 +32,9 @@ export function BookingFrame({ name, canManage, children }: { name: string; canM
       <div className={css.who}><span className={css.avatar} aria-hidden>{initials(name)}</span><span>{name}</span>
         <button type="button" className={css.out} disabled={leaving} aria-label="Keluar" onClick={async () => {
           setLeaving(true);
-          try { await praWamRequest(praWamApi.logout, { method: "POST" }); } catch { /* the cookie may already be gone */ }
-          window.location.assign(bookingPath.login());
+          try { await praWamRequest(praWamApi.logout, { method: "POST" }); }
+          catch { setLeaving(false); return; }
+          window.location.replace(bookingPath.login());
         }}><LogOut size={20} aria-hidden /></button>
       </div>
     </div></header>

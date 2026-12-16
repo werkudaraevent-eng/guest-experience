@@ -4,6 +4,7 @@ import type { FeedbackRecord, PageResult, RsvpRecord } from "@/lib/types";
 import type { AdminRsvpEdit, AdminRsvpInput } from "@/lib/validation";
 import { createPrivilegedClient } from "./supabase/admin";
 import { databaseError } from "./http";
+import { readAllPages, withRange } from "./postgrest";
 import { ServiceError } from "./config";
 import { accessText, foodText } from "@/lib/rsvp-labels";
 
@@ -170,8 +171,10 @@ export async function listRsvps(eventId: string, options: { page: number; attend
 export async function listAllRsvps(eventId: string): Promise<RsvpRecord[]> {
   const client = await createPrivilegedClient();
   await eventExists(client, eventId);
-  const { data, error } = await client.from("rsvps").select(await rsvpFields()).eq("event_id", eventId).order("created_at", { ascending: false }).limit(5000);
-  if (error) databaseError(error);
+  const fields = await rsvpFields();
+  const { data, error } = await readAllPages((from, to) =>
+    withRange(client.from("rsvps").select(fields).eq("event_id", eventId).order("created_at", { ascending: false }).order("id", { ascending: false }), from, to));
+  if (error) databaseError({ message: error.message ?? "", code: error.code });
   return (data ?? []) as unknown as RsvpRecord[];
 }
 

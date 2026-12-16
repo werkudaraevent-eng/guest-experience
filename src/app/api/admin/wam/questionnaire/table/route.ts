@@ -1,4 +1,5 @@
 import { requireApiAdmin } from "@/lib/server/admin-session";
+import { ServiceError } from "@/lib/server/config";
 import { handle } from "@/lib/server/http";
 import { answerTable, tableSheet } from "@/lib/server/pra-wam/answer-table";
 import { foodSheets } from "@/lib/server/pra-wam/food-export";
@@ -20,10 +21,14 @@ export async function GET(request: Request) {
     if (!form) throw questionnaireWaiting();
     const table = await answerTable(form);
     if (!table) throw questionnaireWaiting();
-    const unlock = await hrUnlocked();
-    if (unlock) await logHrExport(unlock, request).catch(() => undefined);
-    // ?isi=makanan (19 Nov 2026): only the food answers, for the catering, with a summary.
     const food = new URL(request.url).searchParams.get("isi") === "makanan";
+    const unlock = await hrUnlocked();
+    if (!food) {
+      if (!unlock) throw new ServiceError(403, "Buka ulang akses Data HR sebelum mengunduh.");
+      await logHrExport(unlock, request);
+    } else if (unlock) {
+      await logHrExport(unlock, request).catch(() => undefined);
+    }
     const file = food
       ? writeXlsx(foodSheets(table, (await formContent(form.id)).questions).sheets)
       : writeXlsx([{ name: "Rekap", rows: tableSheet(table), widths: [28, 22, 16, ...table.columns.map(() => 32)] }]);

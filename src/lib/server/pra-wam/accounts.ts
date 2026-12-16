@@ -203,6 +203,10 @@ export async function resetPassword(employeeId: string): Promise<void> {
   if (authError) throw new ServiceError(503, "Password belum dapat diatur ulang. Coba lagi sebentar.");
   const { error: saveError } = await client.from("pw_accounts").update({ must_change_password: true, session_version: account.session_version + 1, password_changed_at: new Date().toISOString() }).eq("employee_id", employeeId);
   if (saveError) databaseError(saveError);
+  await Promise.all([
+    client.from("pw_push_subscriptions").delete().eq("employee_id", employeeId),
+    client.from("coffee_push_subscriptions").delete().eq("employee_id", employeeId),
+  ]).catch(() => undefined);
 }
 
 /**

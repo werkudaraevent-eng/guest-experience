@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   return handle(async () => {
     checkOrigin(request);
-    await enforceRateLimit(request, "pra-wam-reset", 8);
+    await enforceRateLimit(request, "pra-wam-reset", 120);
     const { accessToken, next } = validate(passwordResetSchema, await readJson(request, 8_000));
     await completePasswordReset(accessToken, next);
     return success(null, "Password baru tersimpan.");

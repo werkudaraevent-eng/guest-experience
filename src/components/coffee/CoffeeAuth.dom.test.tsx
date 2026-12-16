@@ -15,7 +15,7 @@ beforeEach(() => { request.mockReset(); router.refresh.mockReset(); router.repla
 afterEach(cleanup);
 
 const fill = (email = "contoh@example.com", password = "rahasia-contoh") => {
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Email atau nama panggilan"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
 };
 
@@ -76,7 +76,7 @@ it("says why signing in failed, next to the form, and lets the person try again"
 it("sends a forgotten-password request and says what happens next", async () => {
   request.mockResolvedValue({ data: null });
   render(<CoffeeForgot />);
-  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "contoh@example.com" } });
+  fireEvent.change(screen.getByLabelText("Email atau nama panggilan"), { target: { value: "contoh@example.com" } });
   fireEvent.change(screen.getByLabelText(/Catatan untuk admin/), { target: { value: "HP baru" } });
   fireEvent.click(screen.getByRole("button", { name: "Kirim permintaan" }));
   expect((await screen.findByRole("status")).textContent).toMatch(/password awal/);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { momFileStartSchema } from "@/lib/pra-wam/minutes-file";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, enforceRateLimit, handle, OFFICE_NETWORK_LIMIT, readJson, success, validate } from "@/lib/server/http";
 import { deleteMinuteFile, minuteFileUrl, startMinuteFile } from "@/lib/server/pra-wam/minutes-file";
 import { requireApiMember } from "@/lib/server/pra-wam/session";
 
@@ -13,7 +13,8 @@ export async function POST(request: Request, { params }: Params) {
   return handle(async () => {
     const member = await requireApiMember();
     checkOrigin(request);
-    await enforceRateLimit(request, "pra-wam-mom-file", 20);
+    await enforceRateLimit(request, "pra-wam-mom-file", OFFICE_NETWORK_LIMIT);
+    await enforcePersonRateLimit("pra-wam-mom-file", member.id, 20);
     const id = validate(z.uuid(), (await params).id);
     return success(await startMinuteFile(id, validate(momFileStartSchema, await readJson(request, 1_000)), member), "Siap mengunggah.");
   });
