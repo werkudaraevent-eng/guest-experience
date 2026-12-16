@@ -2,9 +2,11 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
+import type { Move } from "@/lib/main-wam/admin/group-moves";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { DeliveryResult } from "@/lib/main-wam/panitia/recipients";
 import type { AnnounceInput, ModerateRequest, PresentInput, RundownChangeInput } from "@/lib/main-wam/panitia/schemas";
+import type { MwGroup } from "@/lib/main-wam/types";
 import { mainWamApi } from "@/lib/routes";
 
 /*
@@ -46,6 +48,10 @@ export type AnnounceAnswer = { id: string; count: number; audience: string; deli
 /** What "Kirim tes ke saya" answers: how many of the panitia's own phones got it. */
 export type AnnounceTestAnswer = { sent: number; failed: number; phones: number };
 
+/** What a change to the kelompok answers: all of them again, as saved (K09). */
+export type GroupsAnswer = { groups: MwGroup[] };
+export type GroupsMoveAnswer = GroupsAnswer & { moved: number; lostCoordinators: number };
+
 export type PanitiaApi = {
   changeSession: (id: string, input: RundownChangeInput) => Promise<RundownChangeAnswer>;
   /** Area D's control: open or close a Silent Meeting by hand. */
@@ -57,6 +63,10 @@ export type PanitiaApi = {
   unpin: (id: string) => Promise<void>;
   removeAnnouncement: (id: string) => Promise<void>;
   moderate: (id: string, input: ModerateRequest) => Promise<void>;
+  /** K09 Kelompok: a new name, who leads (null: nobody), and people moving between kelompok (all or nothing). */
+  renameGroup: (id: string, name: string) => Promise<GroupsAnswer>;
+  setGroupCoordinator: (id: string, employeeId: string | null) => Promise<GroupsAnswer>;
+  moveGroupMembers: (moves: Move[]) => Promise<GroupsMoveAnswer>;
   /** The server's latest for this screen (router.refresh). */
   refresh: () => void;
   navigate: (href: string) => void;
@@ -73,6 +83,9 @@ export function httpApi(router: { refresh: () => void; push: (href: string) => v
     unpin: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "PATCH", json: { pinnedUntil: null } }); },
     removeAnnouncement: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "DELETE" }); },
     moderate: async (id, input) => { await panitiaRequest(mainWamApi.moderatePhoto(id), { method: "POST", json: input }); },
+    renameGroup: (id, name) => panitiaRequest(mainWamApi.groupPatch(id), { method: "PATCH", json: { name } }),
+    setGroupCoordinator: (id, employeeId) => panitiaRequest(mainWamApi.groupPatch(id), { method: "PATCH", json: { coordinatorId: employeeId } }),
+    moveGroupMembers: moves => panitiaRequest(mainWamApi.groupsMove, { method: "POST", json: { moves } }),
     refresh: () => router.refresh(),
     navigate: href => router.push(href),
   };

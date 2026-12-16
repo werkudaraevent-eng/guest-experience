@@ -1,4 +1,4 @@
-import { Camera, LayoutDashboard, ListChecks, Map as MapIcon, SlidersHorizontal, Target, Trophy, UsersRound, type LucideIcon } from "lucide-react";
+import { Camera, LayoutDashboard, ListChecks, Map as MapIcon, SlidersHorizontal, Target, Trophy, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { mainWamAdminPath } from "@/lib/routes";
 
@@ -9,7 +9,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  * Its name is WAM_EVENT_ADMIN_LABEL, one constant.
  */
 export type WamAcaraSectionKey = "ringkasan" | "pengaturan" | "panitia"
-  | "isi" | "kamar" | "perjalanan" | "panduan" | "info"
+  | "isi" | "kamar" | "perjalanan" | "panduan" | "info" | "kelompok"
   | "modul" | "silent" | "kuis" | "misi" | "fotografer" | "peta";
 export type WamAcaraSection = {
   key: WamAcaraSectionKey;
@@ -33,6 +33,7 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "perjalanan", label: "Perjalanan", group: "Untuk peserta", href: mainWamAdminPath.travel, icon: ListChecks, summary: "Kumpul, kereta, shuttle, dan kursi tiap orang.", owner: "isi" },
   { key: "panduan", label: "Panduan", group: "Untuk peserta", href: mainWamAdminPath.guides, icon: ListChecks, summary: "Denah, hotel dan fasilitas, dress code, tata tertib.", owner: "isi" },
   { key: "info", label: "Info acara", group: "Untuk peserta", href: mainWamAdminPath.eventInfo, icon: ListChecks, summary: "Hotel, alamat, check-in/out, kontak panitia, tagihan hotel untuk Jejak karbon.", owner: "isi" },
+  { key: "kelompok", label: "Kelompok", group: "Untuk peserta", href: mainWamAdminPath.groups, icon: Users, summary: "11 kelompok: nama, koordinator, dan siapa pindah ke mana." },
   { key: "modul", label: "Modul acara", group: "Untuk peserta", href: mainWamAdminPath.awards, icon: Trophy, summary: "Kategori dan nominasi Awarding, pertanyaan Silent Meeting, Kuis live." },
   { key: "silent", label: "Silent Meeting", group: "Untuk peserta", href: mainWamAdminPath.silent, icon: Trophy, summary: "Pertanyaan Silent Meeting per sesi.", owner: "modul" },
   { key: "kuis", label: "Kuis live", group: "Untuk peserta", href: mainWamAdminPath.quizzes, icon: Trophy, summary: "Soal, pengendali, tautan layar besar, permainan, dan hasil kuis.", owner: "modul" },

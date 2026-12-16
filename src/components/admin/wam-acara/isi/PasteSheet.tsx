@@ -16,7 +16,7 @@ export type PasteResult<T> = { rows: ImportRow<T>[]; header: boolean };
  * is wrong with it), and save only when every row is right. Nothing is saved row by row: the
  * server takes the whole paste in one transaction.
  */
-export function PasteSheet<T, R extends PasteResult<T> = PasteResult<T>>({ title, subtitle, columns, example, parse, heads, cells, extra, busy, onSave, onClose, saveLabel = count => `Simpan ${count} baris` }: {
+export function PasteSheet<T, R extends PasteResult<T> = PasteResult<T>>({ title, subtitle, columns, example, parse, heads, cells, extra, summary, busy, onSave, onClose, saveLabel = count => `Simpan ${count} baris` }: {
   title: string;
   subtitle?: ReactNode;
   /** The documented column order (when the paste has no header row). */
@@ -28,6 +28,8 @@ export function PasteSheet<T, R extends PasteResult<T> = PasteResult<T>>({ title
   cells: (input: T) => ReactNode[];
   /** Above the paste box (a session picker, a mode). */
   extra?: ReactNode;
+  /** Under the "siap disimpan" line once every row is right: what the save will leave (sizes, who moves). */
+  summary?: (result: R) => ReactNode;
   busy: boolean;
   onSave: (result: R) => void;
   onClose: () => void;
@@ -62,6 +64,7 @@ export function PasteSheet<T, R extends PasteResult<T> = PasteResult<T>>({ title
           : <span className={css.okText}><CheckCircle2 size={16} aria-hidden /> {good.length} baris siap disimpan.</span>}
         {result.header ? " Judul kolom terbaca dari baris pertama." : ""}
       </p>
+      {bad.length === 0 && good.length > 0 && summary?.(result)}
       <div className={css.previewWrap} tabIndex={0} aria-label="Pratinjau baris">
         <table className={css.preview}>
           <thead><tr><th scope="col">Baris</th>{heads.map(head => <th key={head} scope="col">{head}</th>)}<th scope="col">Hasil</th></tr></thead>

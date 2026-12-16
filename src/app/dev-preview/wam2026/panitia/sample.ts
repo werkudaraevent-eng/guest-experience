@@ -10,6 +10,8 @@ import type { MwSession } from "@/lib/main-wam/types";
 import type { AnnounceData } from "@/lib/server/main-wam/panitia/announce";
 import type { AttendanceData } from "@/lib/server/main-wam/panitia/attendance";
 import type { RundownHistory } from "@/lib/server/main-wam/panitia/rundown";
+import { sampleKelompok, sampleKelompokPeople } from "@/lib/main-wam/admin/sample-kelompok";
+import type { GroupsBoard } from "@/lib/server/main-wam/panitia/groups";
 
 /*
  * Area C's sample data for dev-preview (no sign-in, 404 in production), from the prototype (SPEC
@@ -156,3 +158,12 @@ export const panitiaHome = {
 
 export const D3_BOD = at(D3, "16:00");
 export { dimas };
+
+/* ── K09 Kelompok ─────────────────────────────────────────────────────────────────────────────── */
+
+/** 11 kelompok of 6 to 7 made-up people, four more with none yet (the same sample as Admin's Kelompok page). `kosong`: none saved. */
+export function groupsBoardSample(variant: "isi" | "kosong" | "belum" = "isi"): GroupsBoard {
+  const people = sampleKelompokPeople.map(person => ({ id: person.id, name: person.name, department: person.department, attendee: true }));
+  if (variant === "belum") return { groups: [], people: [], migrated: false };
+  return { groups: variant === "kosong" ? [] : sampleKelompok(), people, migrated: true };
+}

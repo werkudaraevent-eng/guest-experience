@@ -26,6 +26,8 @@ vi.mock("./attendance", () => ({ attendanceData: async () => ({ session: null })
 vi.mock("./face-tablet", () => ({ tabletData: async () => ({ migrated: true, sessions: [], sessionId: null, rows: [], enrolled: 0, now: "2027-01-05T03:00:00.000Z" }), identifyFaces: async () => ({ faces: [{ kind: "tidak-dikenali" }], present: 0, total: 0 }) }));
 vi.mock("./announce", () => ({ announceData: async () => ({}), listSent: async () => ({ migrated: true, sent: [] }), sendAnnouncement: async () => 3, unpinAnnouncement: async () => undefined, removeAnnouncement: async () => undefined }));
 vi.mock("./moderation", () => ({ moderationData: async () => ({}), moderatePhoto: async () => undefined, waitingCount: async () => 0 }));
+vi.mock("./groups", () => ({ groupsBoard: async () => ({ groups: [], people: [], migrated: true }), changeGroup: async () => ({ groups: [] }) }));
+vi.mock("../admin/groups", () => ({ moveGroupMembers: async () => ({ groups: [], moved: 1, lostCoordinators: 0 }) }));
 vi.mock("./summary", () => ({ bodSummary: async () => ({ migrated: true, rows: [] }), attendanceDay: async () => ({}), panitiaHome: async () => ({ tiles: [], attention: [], reported: 0, running: [] }) }));
 
 const ID = "00000000-0000-4000-8004-000000000010";
@@ -47,6 +49,9 @@ const announcementRoute = await import("@/app/api/wam/acara/kelola/pengumuman/[i
 const moderationRoute = await import("@/app/api/wam/acara/kelola/moderasi/route");
 const moderateRoute = await import("@/app/api/wam/acara/kelola/moderasi/[id]/route");
 const faceRoute = await import("@/app/api/wam/acara/kelola/absen/wajah/route");
+const groupsRoute = await import("@/app/api/wam/acara/kelola/kelompok/route");
+const groupRoute = await import("@/app/api/wam/acara/kelola/kelompok/[id]/route");
+const groupMoveRoute = await import("@/app/api/wam/acara/kelola/kelompok/pindah/route");
 const unitFace = Array.from({ length: 128 }, (_, index) => (index === 0 ? 1 : 0));
 
 /** Every panitia API, called as a well-formed request. */
@@ -62,6 +67,9 @@ const panitiaCalls: [string, () => Promise<Response>][] = [
   ["DELETE pengumuman", () => announcementRoute.DELETE(new Request(url, { method: "DELETE", headers: { Origin: "http://localhost:3100" } }), params("id"))],
   ["GET moderasi", () => moderationRoute.GET()],
   ["POST moderasi", () => moderateRoute.POST(json("POST", { action: "tampilkan", from: "tampil" }), params("id"))],
+  ["GET kelompok", () => groupsRoute.GET()],
+  ["POST kelompok pindah", () => groupMoveRoute.POST(json("POST", { moves: [{ employeeId: ID, toGroupId: ID }] }))],
+  ["PATCH kelompok", () => groupRoute.PATCH(json("PATCH", { name: "Arjuno" }), params("id"))],
 ];
 
 beforeEach(() => { withModules(); viewer = null; });
@@ -96,6 +104,20 @@ describe("area C's APIs", () => {
     expect((await moderateRoute.POST(json("POST", { action: "blokir", from: "tampil" }), params("id"))).status).toBe(422);
   });
 
+  it("Kelompok takes a move of people by id, a name or a koordinator, from this site only", async () => {
+    viewer = PEOPLE.panitia;
+    const foreign = new Request(url, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://example.invalid" }, body: JSON.stringify({ moves: [{ employeeId: ID, toGroupId: ID }] }) });
+    expect((await groupMoveRoute.POST(foreign)).status).toBe(403);
+    expect((await groupMoveRoute.POST(json("POST", { moves: [] }))).status).toBe(422);
+    expect((await groupMoveRoute.POST(json("POST", { moves: [{ employeeId: "bukan-id", toGroupId: ID }] }))).status).toBe(422);
+    expect((await groupMoveRoute.POST(json("POST", { moves: [{ employeeId: ID, toGroupId: ID }, { employeeId: ID, toGroupId: ID }] }))).status).toBe(422);
+    expect((await groupRoute.PATCH(json("PATCH", {}), params("id"))).status).toBe(422);
+    expect((await groupRoute.PATCH(json("PATCH", { name: "x".repeat(41) }), params("id"))).status).toBe(422);
+    expect((await groupRoute.PATCH(json("PATCH", { coordinatorId: "bukan-id" }), params("id"))).status).toBe(422);
+    expect((await groupRoute.PATCH(json("PATCH", { coordinatorId: null }), params("id"))).status).toBe(200);
+    expect((await groupRoute.PATCH(json("PATCH", { name: "Arjuno" }), { params: Promise.resolve({ id: "bukan-id" }) })).status).toBe(404);
+  });
+
   it("Absen mode tablet takes only numbers: another site, a picture, a wrong size or too many faces are refused", async () => {
     viewer = PEOPLE.panitia;
     const body = { sessionId: ID, faces: [{ embedding: unitFace }] };
@@ -119,6 +141,7 @@ describe("area C's pages", () => {
     tablet: async () => (await import("@/app/wam/acara/(app)/kelola/absen/tablet/page")).default(search()),
     pengumuman: async () => (await import("@/app/wam/acara/(app)/kelola/pengumuman/page")).default(),
     moderasi: async () => (await import("@/app/wam/acara/(app)/kelola/moderasi/page")).default(search()),
+    kelompok: async () => (await import("@/app/wam/acara/(app)/kelola/kelompok/page")).default(),
   };
   const outcome = (promise: Promise<unknown>) => promise.then(() => "OK", (error: Error) => error.message);
 

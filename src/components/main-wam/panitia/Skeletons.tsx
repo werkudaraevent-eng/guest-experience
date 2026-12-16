@@ -57,3 +57,10 @@ export function PanitiaSkeleton() {
     </div></Card>
   </div></SkeletonGroup></ScreenContent>;
 }
+
+export function GroupsSkeleton() {
+  return <ScreenContent><SkeletonGroup label="Memuat kelompok"><div style={{ display: "flex", flexDirection: "column", gap: "var(--mw-space-24)" }}>
+    <Skeleton shape="line" width="30%" />
+    <Rows count={8} tall={72} />
+  </div></SkeletonGroup></ScreenContent>;
+}

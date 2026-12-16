@@ -7,7 +7,7 @@ import css from "./panitia.module.css";
 
 /**
  * K01 Panitia, the hub behind the fifth tab (its title is the frame's h1): the sessions running now
- * (only when there are any), Kelola (4 shortcuts) and Perlu perhatian (only when there is something).
+ * (only when there are any), Kelola (4 or 5 shortcuts) and Perlu perhatian (only when there is something).
  * Drawn from plain data, server-safe; the page reads the data (panitiaHome), dev-preview passes samples.
  */
 export function PanitiaHub({ tiles, attention, running = [] }: { tiles: KelolaTile[]; attention: AttentionItem[]; running?: RunningSession[] }) {

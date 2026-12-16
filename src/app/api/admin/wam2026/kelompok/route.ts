@@ -1,9 +1,18 @@
 import { groupsPostSchema } from "@/lib/main-wam/admin/requests";
 import { requireApiAdmin } from "@/lib/server/admin-session";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
-import { createGroup, importGroups } from "@/lib/server/main-wam/admin/groups";
+import { adminGroups, createGroup, importGroups } from "@/lib/server/main-wam/admin/groups";
 
 export const dynamic = "force-dynamic";
+
+/** GET: the kelompok with their members (the page reloads from it after a refusal). */
+export async function GET() {
+  return handle(async () => {
+    await requireApiAdmin();
+    const { data, migrated } = await adminGroups();
+    return success({ groups: data, migrated }, "Kelompok dimuat.");
+  });
+}
 
 /**
  * POST Admin WAM 2026 → Kelompok: {action: "tambah", group} adds an empty kelompok;

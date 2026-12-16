@@ -4,19 +4,21 @@ import { DevFrame } from "@/components/main-wam/dev/DevFrame";
 import { BerandaScreen } from "@/components/main-wam/peserta/beranda/BerandaScreen";
 import { AbsenManual } from "@/components/main-wam/panitia/AbsenManual";
 import { AnnounceForm, type AnnouncePreview } from "@/components/main-wam/panitia/AnnounceForm";
+import { GroupsPanitia } from "@/components/main-wam/panitia/Groups";
 import { Moderation } from "@/components/main-wam/panitia/Moderation";
 import { PanitiaHub } from "@/components/main-wam/panitia/PanitiaHub";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
-import { AbsenSkeleton, AnnounceSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
+import { AbsenSkeleton, AnnounceSkeleton, GroupsSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
 import { clock } from "@/lib/main-wam/panitia/format";
 import { sampleTime, sampleViewer } from "@/lib/main-wam/sample";
 import { mainWamPath } from "@/lib/routes";
 import { previewHome } from "../peserta/sample";
 import { AbsenStandIn, MomenStandIn } from "../peserta/standins";
+import { sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
 import { PreviewApi } from "./PreviewApi";
 import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
-  announcePeople, announceSample, attendanceData, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays, tabletSample,
+  announcePeople, announceSample, attendanceData, groupsBoardSample, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +36,7 @@ type Screen = { path: string; peran: string; waktu?: string; body: ReactNode };
 
 /**
  * Area C (panitia) in the real frame, sample data, no sign-in, 404 in production:
- * ?layar=hub|beranda|k02|k05|k05t|k06|k08 &varian=… (see each case). Buttons answer through a stand-in API.
+ * ?layar=hub|beranda|k02|k05|k05t|k06|k08|k09 &varian=… (see each case). Buttons answer through a stand-in API.
  */
 export default async function DevMainWamPanitia({ searchParams }: { searchParams: Promise<{ layar?: string; varian?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -99,6 +101,15 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
       : { path: mainWamPath.moderation(), peran: "panitia", body: <PreviewApi>
         <Moderation migrated now={at("10:16")} reported={varian === "kosong" ? [] : moderationReported} hidden={moderationHidden} tab={varian === "disembunyikan" ? "disembunyikan" : "dilaporkan"} />
       </PreviewApi> },
+    // K09 Kelompok. ?varian=memuat, kosong (none saved yet), belum (not set up), galat (every save fails), ukuran (two kelompok outside 5 to 7).
+    k09: () => {
+      if (varian === "memuat") return { path: mainWamPath.groupsManage, peran: "panitia", body: <GroupsSkeleton /> };
+      const board = groupsBoardSample(varian === "kosong" ? "kosong" : varian === "belum" ? "belum" : "isi");
+      const groups = varian === "ukuran" ? sampleKelompokVariant("ukuran") : board.groups;
+      return { path: mainWamPath.groupsManage, peran: "panitia", body: <PreviewApi groups={groups} failGroups={varian === "galat" ? "Server belum dapat menyimpan. Coba lagi sebentar." : undefined}>
+        <GroupsPanitia {...board} groups={groups} />
+      </PreviewApi> };
+    },
   };
   const screen = (screens[layar] ?? screens.hub)();
   return <DevFrame path={screen.path} peran={screen.peran} waktu={screen.waktu}>{screen.body}</DevFrame>;

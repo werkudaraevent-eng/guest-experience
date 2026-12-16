@@ -1,5 +1,6 @@
 import "server-only";
 import type { ActivityImport, ActivityInput, GroupImport, GroupInput, MembersInput } from "@/lib/main-wam/admin/groups";
+import { applyMoves, groupNameProblem, sharedNames, type GroupMovesInput } from "@/lib/main-wam/admin/group-moves";
 import { ACTIVITY_GROUP_COLUMNS, activityGroupFromRow, GROUP_COLUMNS, groupFromRow } from "@/lib/main-wam/rows";
 import type { MwActivityGroup, MwGroup } from "@/lib/main-wam/types";
 import { isSupabaseConfigured, ServiceError } from "../../config";
@@ -31,17 +32,32 @@ const groupRefusals = (number?: number) => ({
   invalid: "Nomor kelompok 1–99 dan nama 1–40 karakter.",
 });
 
+/** A name another kelompok already has is refused (KONTRAK 49), apart from the database's own rules. */
+async function assertFreeName(name: string, exceptId?: string): Promise<void> {
+  const problem = groupNameProblem(name, await groupsOrWait(), exceptId);
+  if (problem) throw new ServiceError(409, problem);
+}
+
 export async function createGroup(input: GroupInput): Promise<{ groups: MwGroup[]; id: string }> {
+  await assertFreeName(input.name);
   const { data, error } = await db().from("mw_groups").insert({ number: input.number, name: input.name, sort: input.number }).select("id").single();
   if (error) adminFail(error, groupRefusals(input.number));
   return { groups: await groupsOrWait(), id: data.id as string };
 }
 
 export async function updateGroup(id: string, input: GroupInput): Promise<{ groups: MwGroup[] }> {
+  await assertFreeName(input.name, id);
   const { data, error } = await db().from("mw_groups").update({ number: input.number, name: input.name, sort: input.number }).eq("id", id).select("id");
   if (error) adminFail(error, groupRefusals(input.number));
   if (!data?.length) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
   return { groups: await groupsOrWait() };
+}
+
+/** Only the name (Admin and Panitia, KONTRAK 49): the number stays, and no other kelompok may have the name. */
+export async function renameGroup(id: string, name: string): Promise<{ groups: MwGroup[] }> {
+  const group = (await groupsOrWait()).find(item => item.id === id);
+  if (!group) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
+  return updateGroup(id, { number: group.number, name });
 }
 
 export async function deleteGroup(id: string): Promise<{ groups: MwGroup[] }> {
@@ -59,8 +75,42 @@ export async function setGroupMembers(id: string, input: MembersInput): Promise<
   return { groups: await groupsOrWait() };
 }
 
+/**
+ * Moves people between kelompok (Admin and Panitia, KONTRAK 49), all or nothing: the kelompok are read
+ * fresh, the moves are applied to them (the same function the screen shows its preview with), and only the
+ * kelompok that change are saved, through the import's one transaction. A koordinator who moves out leaves
+ * their kelompok without one; nobody is left out and nobody is in two kelompok.
+ */
+export async function moveGroupMembers(input: GroupMovesInput): Promise<{ groups: MwGroup[]; moved: number; lostCoordinators: number }> {
+  const groups = await groupsOrWait();
+  const result = applyMoves(groups, input.moves);
+  if (!result.ok) throw new ServiceError(404, result.error);
+  const { plan } = result;
+  if (!plan.moves.length) return { groups, moved: 0, lostCoordinators: 0 };
+  await assertPeople(plan.moves.map(move => move.employeeId));
+  const payload = plan.changed.map(group => ({
+    number: group.number, name: group.name, employeeIds: group.members.map(member => member.employeeId),
+    coordinatorId: group.members.find(member => member.coordinator)?.employeeId ?? null,
+  }));
+  const { error } = await db().rpc("mw_admin_import_groups", { p_groups: payload });
+  if (error) rpcFail(error, groupRefusals());
+  return { groups: await groupsOrWait(), moved: plan.moves.length, lostCoordinators: plan.lostCoordinators.length };
+}
+
+/** Who leads a kelompok (a member; the previous koordinator stops), or nobody. */
+export async function setGroupCoordinator(id: string, employeeId: string | null): Promise<{ groups: MwGroup[] }> {
+  const group = (await groupsOrWait()).find(item => item.id === id);
+  if (!group) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
+  if (employeeId && !group.members.some(member => member.employeeId === employeeId)) throw new ServiceError(422, "Koordinator harus anggota kelompok ini.");
+  const { error } = await db().rpc("mw_admin_set_group_members", { p_group: id, p_members: group.members.map(member => member.employeeId), p_coordinator: employeeId });
+  if (error) rpcFail(error);
+  return { groups: await groupsOrWait() };
+}
+
 /** Kelompok from a sheet: each listed kelompok gets exactly its rows, in one transaction. */
 export async function importGroups(input: GroupImport): Promise<{ groups: MwGroup[]; saved: number }> {
+  const shared = sharedNames(await groupsOrWait(), input.groups);
+  if (shared.length) throw new ServiceError(409, `Nama kelompok kembar: ${shared.join(" ")} Ganti salah satunya.`);
   await assertPeople(input.groups.flatMap(group => group.employeeIds));
   const { data, error } = await db().rpc("mw_admin_import_groups", { p_groups: input.groups });
   if (error) rpcFail(error, groupRefusals());

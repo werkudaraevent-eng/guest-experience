@@ -1,4 +1,4 @@
-import { CalendarClock, Flag, Lock, Megaphone, QrCode, ShieldAlert, UserCheck } from "lucide-react";
+import { CalendarClock, Flag, Lock, Megaphone, QrCode, ShieldAlert, UserCheck, UsersRound } from "lucide-react";
 import { Card, IconBox, type IconProp, List, ListRow, ShortcutGrid, ShortcutTile } from "@/components/main-wam/ui";
 import type { AttentionItem, KelolaTile } from "@/lib/main-wam/panitia/attention";
 import css from "./panitia.module.css";
@@ -8,11 +8,11 @@ import css from "./panitia.module.css";
  */
 
 const TILE_ICON: Record<KelolaTile["key"], IconProp> = {
-  rundown: <CalendarClock />, absen: <QrCode />, pengumuman: <Megaphone />, moderasi: <ShieldAlert />,
+  rundown: <CalendarClock />, absen: <QrCode />, pengumuman: <Megaphone />, kelompok: <UsersRound />, moderasi: <ShieldAlert />,
 };
 const ATTENTION_ICON: Record<AttentionItem["icon"], IconProp> = { flag: <Flag />, "user-check": <UserCheck />, lock: <Lock /> };
 
-/** K01: Kelola (2 × 2) and, only when there is something, Perlu perhatian under it. */
+/** K01: Kelola (2 wide, 4 or 5 shortcuts) and, only when there is something, Perlu perhatian under it. */
 export function KelolaCards({ tiles, attention }: { tiles: KelolaTile[]; attention: AttentionItem[] }) {
   return <>
     <Card as="section" aria-labelledby="mw-kelola">

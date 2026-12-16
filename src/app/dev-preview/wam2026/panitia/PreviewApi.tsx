@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useToast, type ToastInput } from "@/components/main-wam/ui";
-import { PanitiaApiContext, type PanitiaApi } from "@/components/main-wam/panitia/api";
+import { PanitiaApiContext, PanitiaError, type PanitiaApi } from "@/components/main-wam/panitia/api";
+import { applyMoves, groupNameProblem } from "@/lib/main-wam/admin/group-moves";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
+import type { MwGroup } from "@/lib/main-wam/types";
 import { announcePeople } from "./sample";
 
 /*
@@ -13,8 +15,12 @@ import { announcePeople } from "./sample";
  */
 const wait = () => new Promise(resolve => setTimeout(resolve, 350));
 
-export function PreviewApi({ rows = [], toast, children }: { rows?: AttendeeRow[]; toast?: ToastInput; children: ReactNode }) {
+const copyGroups = (groups: readonly MwGroup[]) => groups.map(group => ({ ...group, members: group.members.map(member => ({ ...member })) }));
+
+export function PreviewApi({ rows = [], groups = [], failGroups, toast, children }: { rows?: AttendeeRow[]; groups?: MwGroup[]; failGroups?: string; toast?: ToastInput; children: ReactNode }) {
   const store = useRef(rows);
+  // K09: the kelompok live in memory, with the same rules as the server (src/lib/main-wam/admin/group-moves.ts).
+  const board = useRef(copyGroups(groups));
   const toasts = useToast();
   const api = useMemo<PanitiaApi>(() => ({
     changeSession: async (_id, input) => { await wait(); return { changed: 1, notified: input.notify, recipients: input.notify ? 122 : 0, versions: {} }; },
@@ -41,9 +47,31 @@ export function PreviewApi({ rows = [], toast, children }: { rows?: AttendeeRow[
     unpin: async () => { await wait(); },
     removeAnnouncement: async () => { await wait(); },
     moderate: async () => { await wait(); },
+    renameGroup: async (id, name) => {
+      await wait();
+      if (failGroups) throw new PanitiaError(failGroups, 500);
+      const problem = groupNameProblem(name, board.current, id);
+      if (problem) throw new PanitiaError(problem, 409);
+      board.current = board.current.map(group => group.id === id ? { ...group, name } : group);
+      return { groups: copyGroups(board.current) };
+    },
+    setGroupCoordinator: async (id, employeeId) => {
+      await wait();
+      if (failGroups) throw new PanitiaError(failGroups, 500);
+      board.current = board.current.map(group => group.id !== id ? group : { ...group, members: group.members.map(member => ({ ...member, coordinator: member.employeeId === employeeId })) });
+      return { groups: copyGroups(board.current) };
+    },
+    moveGroupMembers: async moves => {
+      await wait();
+      if (failGroups) throw new PanitiaError(failGroups, 500);
+      const result = applyMoves(board.current, moves);
+      if (!result.ok) throw new PanitiaError(result.error, 404);
+      board.current = copyGroups(result.plan.groups);
+      return { groups: copyGroups(board.current), moved: result.plan.moves.length, lostCoordinators: result.plan.lostCoordinators.length };
+    },
     refresh: () => undefined,
     navigate: () => undefined,
-  }), []);
+  }), [failGroups]);
   const shown = useRef(false);
   useEffect(() => {
     if (toast && !shown.current) { shown.current = true; toasts.show({ duration: 600_000, ...toast }); }

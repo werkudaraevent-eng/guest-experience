@@ -95,7 +95,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id"): MainWamScree
       if (second === "pengumuman") return { tab: "panitia", level: "tugas", title: "Pengumuman baru", back: hub };
       // Absen mode tablet draws its own bars (the tablet is full screen, the camera is the screen): no top bar, no bottom bar.
       if (second === "absen" && third === "tablet") return { tab: "panitia", level: "tugas", title: say("tablet.title"), back: { href: mainWamPath.attendanceManual(), title: "Absen sesi" }, camera: true };
-      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen" };
+      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok" };
       return { tab: "panitia", level: "detail", title: titles[second] ?? say("screen.committee"), back: hub };
     }
     case "absen": return { tab: "agenda", level: "tugas", title: say("screen.checkIn"), back: agenda };

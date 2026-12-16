@@ -28,7 +28,7 @@ describe("Main WAM's frame, from the address alone", () => {
     expect(mainWamScreen(mainWamPath.committee, "en")).toMatchObject({ tab: "panitia", title: "Committee" });
     expect(showsBottomBar(at(mainWamPath.committee))).toBe(true);
     expect(showsBell(at(mainWamPath.committee))).toBe(false);
-    for (const [path, title] of [[mainWamPath.rundownLive(2), "Rundown live"], [mainWamPath.attendanceManual("s1"), "Absen sesi"], [mainWamPath.moderation("disembunyikan"), "Moderasi Momen"]] as const) {
+    for (const [path, title] of [[mainWamPath.rundownLive(2), "Rundown live"], [mainWamPath.attendanceManual("s1"), "Absen sesi"], [mainWamPath.groupsManage, "Kelompok"], [mainWamPath.moderation("disembunyikan"), "Moderasi Momen"]] as const) {
       expect(at(path), path).toMatchObject({ tab: "panitia", level: "detail", title });
       expect(at(path)?.back?.href, path).toBe(mainWamPath.committee);
       expect(showsBottomBar(at(path)), path).toBe(false);
@@ -64,6 +64,7 @@ describe("Main WAM's frame, from the address alone", () => {
       [mainWamPath.help, "saya", "Bantuan", mainWamPath.me],
       [mainWamPath.rundownLive(2), "panitia", "Rundown live", mainWamPath.committee],
       [mainWamPath.attendanceManual("s1"), "panitia", "Absen sesi", mainWamPath.committee],
+      [mainWamPath.groupsManage, "panitia", "Kelompok", mainWamPath.committee],
       [mainWamPath.moderation("disembunyikan"), "panitia", "Moderasi Momen", mainWamPath.committee],
       [mainWamPath.awards, "beranda", "Awarding", mainWamPath.home],
     ];

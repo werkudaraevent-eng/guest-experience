@@ -599,7 +599,7 @@ export const mainWamPath = {
   mosaic: (mark = false) => `${MAIN_WAM_PATH}/momen/mozaik${mwQuery({ tandai: mark ? "1" : undefined })}`,
 
   /* C · panitia and BOD */
-  /** K01 Panitia, the hub behind the fifth tab: Kelola (4 shortcuts) and Perlu perhatian. Panitia only (the tab); the tools below open from it. */
+  /** K01 Panitia, the hub behind the fifth tab: Kelola (5 shortcuts, 4 without Absen QR) and Perlu perhatian. Panitia only (the tab); the tools below open from it. */
   committee: `${MAIN_WAM_PATH}/kelola`,
   /** K02 Rundown live, on a day (1–4). */
   rundownLive: (day?: number) => `${MAIN_WAM_PATH}/kelola/rundown${mwQuery({ hari: day })}`,
@@ -611,6 +611,8 @@ export const mainWamPath = {
   announce: `${MAIN_WAM_PATH}/kelola/pengumuman`,
   /** K08 Moderasi Momen: Dilaporkan (default) or Disembunyikan. */
   moderation: (tab?: "dilaporkan" | "disembunyikan") => `${MAIN_WAM_PATH}/kelola/moderasi${mwQuery({ lihat: tab === "disembunyikan" ? tab : undefined })}`,
+  /** K09 Kelompok: the kelompok, their names and koordinator, and who moves where (KONTRAK 49). */
+  groupsManage: `${MAIN_WAM_PATH}/kelola/kelompok`,
 
   /* D · modul */
   /** A01 Scan QR absen in the app. */
@@ -726,6 +728,12 @@ export const mainWamApi = {
   moderation: `${MAIN_WAM_API}/kelola/moderasi`,
   /** POST {action: "sembunyikan" | "tampilkan" | "hapus", from}: keputusan moderasi (K08), panitia; hapus hanya foto yang sudah disembunyikan. */
   moderatePhoto: (id: string) => `${MAIN_WAM_API}/kelola/moderasi/${enc(id)}`,
+  /** GET: the kelompok with their people (K09, panitia). */
+  groupsBoard: `${MAIN_WAM_API}/kelola/kelompok`,
+  /** POST {moves: [{employeeId, toGroupId}]}: people move between kelompok, all or nothing (K09, KONTRAK 49). */
+  groupsMove: `${MAIN_WAM_API}/kelola/kelompok/pindah`,
+  /** PATCH {name?, coordinatorId?}: rename a kelompok, or say who leads it (K09). */
+  groupPatch: (id: string) => `${MAIN_WAM_API}/kelola/kelompok/${enc(id)}`,
 
   /* D · modul */
   /** POST: check in with a session's QR token (A01 → A02/A03/A04). */
@@ -805,6 +813,8 @@ export const mainWamAdminPath = {
   photographer: (id: string) => `${MAIN_WAM_ADMIN}/fotografer/${enc(id)}`,
   /** Peta sekitar hotel: the places of the 3 km map, the event's centre point, and where the data comes from. */
   map: `${MAIN_WAM_ADMIN}/peta`,
+  /** Kelompok (KONTRAK 49): the 11 kelompok, their names, koordinator, and who moves where. */
+  groups: `${MAIN_WAM_ADMIN}/kelompok`,
 };
 const MAIN_WAM_ADMIN_API = "/api/admin/wam2026";
 export const mainWamAdminApi = {
@@ -836,9 +846,15 @@ export const mainWamAdminApi = {
   checklistPhotoConfirm: `${MAIN_WAM_ADMIN_API}/ceklis/simpan`,
   /** GET: a checklist item's photo, for the admin (a redirect to storage). */
   checklistPhoto: (itemId: string, version?: string) => `${MAIN_WAM_ADMIN_API}/ceklis/foto/${enc(itemId)}${mwQuery({ v: version })}`,
+  /** GET: the kelompok; POST {action: "tambah" | "impor"}. */
   groups: `${MAIN_WAM_ADMIN_API}/kelompok`,
+  /** PUT {number, name}: rename or renumber; DELETE. */
   group: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok/${enc(id)}`,
   groupMembers: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok/${enc(id)}/anggota`,
+  /** POST {moves: [{employeeId, toGroupId}]}: people move between kelompok, all or nothing (KONTRAK 49). */
+  groupMove: `${MAIN_WAM_ADMIN_API}/kelompok/pindah`,
+  /** PUT {employeeId | null}: who leads one kelompok. */
+  groupCoordinator: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok/${enc(id)}/koordinator`,
   activityGroups: `${MAIN_WAM_ADMIN_API}/kelompok-kegiatan`,
   activityGroup: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok-kegiatan/${enc(id)}`,
   /** PUT {floor, note}: a room of HR's pairing (Kuesioner → Kamar). */

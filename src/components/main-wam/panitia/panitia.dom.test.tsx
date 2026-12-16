@@ -4,12 +4,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { ToastProvider } from "@/components/main-wam/ui";
 import { mainWamPath } from "@/lib/routes";
 import { sampleSessionIds } from "@/lib/main-wam/sample";
-import { announcePeople, announceSample, attendanceData, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays } from "@/app/dev-preview/wam2026/panitia/sample";
+import { applyMoves } from "@/lib/main-wam/admin/group-moves";
+import { kelompokGroupId, kelompokPersonId, sampleKelompok } from "@/lib/main-wam/admin/sample-kelompok";
+import { announcePeople, announceSample, attendanceData, groupsBoardSample, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays } from "@/app/dev-preview/wam2026/panitia/sample";
 import { ActionsSlotContext } from "@/components/main-wam/shell/ShellSlots";
 import { PanitiaApiContext, PanitiaError, type PanitiaApi } from "./api";
 import { AbsenManual } from "./AbsenManual";
 import { AnnounceForm } from "./AnnounceForm";
 import { PanitiaHub } from "./PanitiaHub";
+import { GroupsPanitia } from "./Groups";
 import { Moderation } from "./Moderation";
 import { RundownLive } from "./RundownLive";
 
@@ -38,6 +41,13 @@ function fakeApi(overrides: Partial<PanitiaApi> = {}): PanitiaApi {
     unpin: vi.fn(async () => undefined),
     removeAnnouncement: vi.fn(async () => undefined),
     moderate: vi.fn(async () => undefined),
+    renameGroup: vi.fn(async (id, name) => ({ groups: sampleKelompok().map(group => group.id === id ? { ...group, name } : group) })),
+    setGroupCoordinator: vi.fn(async (id, employeeId) => ({ groups: sampleKelompok().map(group => group.id !== id ? group : { ...group, members: group.members.map(member => ({ ...member, coordinator: member.employeeId === employeeId })) }) })),
+    moveGroupMembers: vi.fn(async moves => {
+      const result = applyMoves(sampleKelompok(), moves);
+      if (!result.ok) throw new PanitiaError(result.error, 404);
+      return { groups: result.plan.groups, moved: result.plan.moves.length, lostCoordinators: result.plan.lostCoordinators.length };
+    }),
     refresh: vi.fn(),
     navigate: vi.fn(),
     ...overrides,
@@ -493,10 +503,133 @@ describe("Panitia hub (K01)", () => {
     expect(screen.getByRole("heading", { name: "Sedang berjalan" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Kelola" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Moderasi\s*, 3 laporan$/ }).getAttribute("href")).toBe(mainWamPath.moderation());
+    expect(screen.getByRole("link", { name: "Kelompok" }).getAttribute("href")).toBe(mainWamPath.groupsManage);
     expect(screen.getByRole("link", { name: /8 orang belum absen/ }).getAttribute("href")).toBe(mainWamPath.attendanceManual(sampleSessionIds.pemaparan));
     cleanup();
     render(<PanitiaHub tiles={panitiaHome.tiles} attention={[]} />);
     expect(screen.queryByText("Perlu perhatian")).toBeNull();
     expect(screen.queryByText("Sedang berjalan")).toBeNull();
+  });
+});
+
+describe("Kelompok (K09)", () => {
+  const board = groupsBoardSample();
+  const draw = (api: PanitiaApi, data = board) => withApi(api, <GroupsPanitia {...data} />);
+  const PERSON = (index: number) => kelompokPersonId(index);
+
+  it("lists the 11 kelompok with who leads and how many, a warning for any outside 5 to 7, and the people with no kelompok", () => {
+    draw(fakeApi());
+    expect(screen.getByText("11 kelompok, 69 orang.")).toBeTruthy();
+    expect(screen.getAllByText("Belum ada koordinator")).toHaveLength(11);
+    expect(screen.getByRole("button", { name: /Kelompok 3 · Coban Rondo.*6 orang/ })).toBeTruthy();
+    expect(screen.queryByText(/di luar 5 sampai 7/)).toBeNull();
+    const waiting = screen.getByRole("heading", { name: "Belum punya kelompok" }).closest("section")!;
+    expect(within(waiting).getAllByRole("button")).toHaveLength(4);
+    expect(within(waiting).getByText("4 orang. Ketuk untuk memasukkan ke kelompok.")).toBeTruthy();
+  });
+
+  it("warns, without blocking, when a kelompok has fewer than 5 or more than 7", () => {
+    draw(fakeApi(), { ...board, groups: sampleKelompok().map(group => group.number === 2 ? { ...group, members: group.members.slice(0, 4) } : group) });
+    expect(screen.getByText("1 kelompok di luar 5 sampai 7 orang")).toBeTruthy();
+    expect(screen.getByText("Di bawah 5")).toBeTruthy();
+  });
+
+  it("renames a kelompok from its sheet, refuses a name another one has, and says it saved", async () => {
+    const api = fakeApi();
+    draw(api);
+    fireEvent.click(screen.getByRole("button", { name: /Kelompok 3 · Coban Rondo/ }));
+    const sheet = screen.getByRole("dialog", { name: "Kelompok 3 · Coban Rondo" });
+    const save = within(sheet).getByRole("button", { name: "Simpan nama" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    const field = within(sheet).getByLabelText("Nama kelompok");
+    fireEvent.change(field, { target: { value: "tugu" } });
+    expect(within(sheet).getByText("Nama ini sudah dipakai Kelompok 10 · Tugu. Pakai nama lain.")).toBeTruthy();
+    expect(save.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: "Arjuno" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(api.renameGroup).toHaveBeenCalledWith(kelompokGroupId(3), "Arjuno"));
+    expect(await screen.findByText("Nama kelompok tersimpan")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Kelompok 3 · Arjuno/ })).toBeTruthy();
+  });
+
+  it("makes a member the koordinator, and the list says so", async () => {
+    const api = fakeApi();
+    draw(api);
+    fireEvent.click(screen.getByRole("button", { name: /Kelompok 3 · Coban Rondo/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Kelompok 3 · Coban Rondo" })).getByRole("button", { name: /^Oka/ }));
+    const sheet = screen.getByRole("dialog", { name: "Oka" });
+    expect(within(sheet).getByText("Sekarang di Kelompok 3 · Coban Rondo.")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Jadikan koordinator Kelompok 3 · Coban Rondo" }));
+    await waitFor(() => expect(api.setGroupCoordinator).toHaveBeenCalledWith(kelompokGroupId(3), PERSON(14)));
+    expect(await screen.findByText("Oka jadi koordinator")).toBeTruthy();
+    // Back on the kelompok's sheet, then the list under it.
+    expect(screen.getByRole("dialog", { name: "Kelompok 3 · Coban Rondo" })).toBeTruthy();
+    expect(screen.getAllByText("Koordinator: Oka").length).toBeGreaterThan(0);
+  });
+
+  it("shows what a move does before it is saved: the line, the new sizes, and a warning past 7 that does not stop it", async () => {
+    const api = fakeApi();
+    draw(api);
+    fireEvent.click(screen.getByRole("button", { name: /Kelompok 3 · Coban Rondo/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Kelompok 3 · Coban Rondo" })).getByRole("button", { name: /^Oka/ }));
+    const sheet = screen.getByRole("dialog", { name: "Oka" });
+    const move = within(sheet).getByRole("button", { name: "Pindahkan" }) as HTMLButtonElement;
+    expect(move.disabled).toBe(true);
+    // Kelompok 1, 4 and 10 are full already (7): joining one makes it 8.
+    expect(within(sheet).getAllByText("7 orang, jadi 8")).toHaveLength(3);
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Kelompok 4 · Kayutangan/ }));
+    expect(within(sheet).getByText("Oka dari Kelompok 3 · Coban Rondo ke Kelompok 4 · Kayutangan.")).toBeTruthy();
+    expect(within(sheet).getByText(/Kelompok 4 · Kayutangan jadi 8 orang, di atas 7\./)).toBeTruthy();
+    expect(move.disabled).toBe(false);
+    fireEvent.click(move);
+    await waitFor(() => expect(api.moveGroupMembers).toHaveBeenCalledWith([{ employeeId: PERSON(14), toGroupId: kelompokGroupId(4) }]));
+    expect(await screen.findByText("Oka dari Kelompok 3 · Coban Rondo ke Kelompok 4 · Kayutangan")).toBeTruthy();
+  });
+
+  it("says a koordinator who moves out leaves their kelompok without one", () => {
+    const led = sampleKelompok().map(group => group.number === 3 ? { ...group, members: group.members.map(member => ({ ...member, coordinator: member.employeeId === PERSON(14) })) } : group);
+    draw(fakeApi(), { ...board, groups: led });
+    expect(screen.getByText("Koordinator: Oka")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Kelompok 3 · Coban Rondo/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Kelompok 3 · Coban Rondo" })).getByRole("button", { name: /^Oka/ }));
+    const sheet = screen.getByRole("dialog", { name: "Oka" });
+    expect(within(sheet).getByRole("button", { name: "Kosongkan koordinator" })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Kelompok 2 · Rome Beauty/ }));
+    expect(within(sheet).getByText("Setelah pindah, kelompok itu belum punya koordinator.")).toBeTruthy();
+  });
+
+  it("puts someone with no kelompok into one", async () => {
+    const api = fakeApi();
+    draw(api);
+    const waiting = screen.getByRole("heading", { name: "Belum punya kelompok" }).closest("section")!;
+    fireEvent.click(within(waiting).getByRole("button", { name: /^Ulin/ }));
+    const sheet = screen.getByRole("dialog", { name: "Ulin" });
+    expect(within(sheet).getByText("Belum punya kelompok.")).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: /koordinator/ })).toBeNull();
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Kelompok 2 · Rome Beauty/ }));
+    expect(within(sheet).getByText("Ulin masuk ke Kelompok 2 · Rome Beauty.")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Masukkan" }));
+    await waitFor(() => expect(api.moveGroupMembers).toHaveBeenCalledWith([{ employeeId: PERSON(69), toGroupId: kelompokGroupId(2) }]));
+  });
+
+  it("keeps the sheet open with the server's words when saving fails, and offers a reload when the kelompok changed meanwhile", async () => {
+    const api = fakeApi({ renameGroup: vi.fn(async () => { throw new PanitiaError("Kelompok tidak ditemukan. Muat ulang halaman.", 404); }) });
+    draw(api);
+    fireEvent.click(screen.getByRole("button", { name: /Kelompok 3 · Coban Rondo/ }));
+    const sheet = screen.getByRole("dialog", { name: "Kelompok 3 · Coban Rondo" });
+    fireEvent.change(within(sheet).getByLabelText("Nama kelompok"), { target: { value: "Arjuno" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Simpan nama" }));
+    expect(await within(sheet).findByText("Kelompok tidak ditemukan. Muat ulang halaman.")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Muat ulang" }));
+    expect(api.refresh).toHaveBeenCalled();
+  });
+
+  it("says so when there are no kelompok yet, and when they are not set up", () => {
+    draw(fakeApi(), groupsBoardSample("kosong"));
+    expect(screen.getByRole("heading", { name: "Belum ada kelompok" })).toBeTruthy();
+    cleanup();
+    draw(fakeApi(), groupsBoardSample("belum"));
+    expect(screen.getByText("Kelompok belum disiapkan")).toBeTruthy();
   });
 });

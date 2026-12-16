@@ -10,12 +10,13 @@ import { clock, count } from "./format";
  * wajib session that has started, a Silent Meeting of today not opened yet. Pure.
  */
 
-export type KelolaTile = { key: "rundown" | "absen" | "pengumuman" | "moderasi"; label: string; href: string; badge?: number };
+export type KelolaTile = { key: "rundown" | "absen" | "pengumuman" | "kelompok" | "moderasi"; label: string; href: string; badge?: number };
 
 export function kelolaTiles(modules: ModuleSwitches, reported: number): KelolaTile[] {
   const tiles: KelolaTile[] = [{ key: "rundown", label: "Rundown live", href: mainWamPath.rundownLive() }];
   if (modules.absen) tiles.push({ key: "absen", label: "Absen", href: mainWamPath.attendanceManual() });
   tiles.push({ key: "pengumuman", label: "Pengumuman", href: mainWamPath.announce });
+  tiles.push({ key: "kelompok", label: "Kelompok", href: mainWamPath.groupsManage });
   tiles.push({ key: "moderasi", label: "Moderasi", href: mainWamPath.moderation(), badge: reported > 0 ? reported : undefined });
   return tiles;
 }

@@ -103,9 +103,10 @@ describe("Moderasi Momen (K08)", () => {
 });
 
 describe("Panitia hub (K01)", () => {
-  it("shows four shortcuts (Absen only with module Absen QR) and the reports badge", () => {
-    expect(kelolaTiles(modules, 3).map(tile => [tile.label, tile.badge])).toEqual([["Rundown live", undefined], ["Absen", undefined], ["Pengumuman", undefined], ["Moderasi", 3]]);
-    expect(kelolaTiles({ ...modules, absen: false }, 0).map(tile => tile.label)).toEqual(["Rundown live", "Pengumuman", "Moderasi"]);
+  it("shows five shortcuts (Absen only with module Absen QR), Kelompok before Moderasi, and the reports badge", () => {
+    expect(kelolaTiles(modules, 3).map(tile => [tile.label, tile.badge])).toEqual([["Rundown live", undefined], ["Absen", undefined], ["Pengumuman", undefined], ["Kelompok", undefined], ["Moderasi", 3]]);
+    expect(kelolaTiles({ ...modules, absen: false }, 0).map(tile => tile.label)).toEqual(["Rundown live", "Pengumuman", "Kelompok", "Moderasi"]);
+    expect(kelolaTiles(modules, 0).find(tile => tile.key === "kelompok")!.href).toBe(mainWamPath.groupsManage);
   });
 
   it("lists what needs attention, only what there is (prototype K01)", () => {
