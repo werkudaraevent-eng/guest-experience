@@ -167,3 +167,13 @@ describe("the spread and its captions (§4a)", () => {
     expect(secondsText(1_234)).toBe("1,2");
   });
 });
+
+describe("judgeAnswer during pause (unfair tapAt)", () => {
+  it("rejects forged, NaN, or out-of-slack tapAt values while paused with reason jeda", () => {
+    const phaseAt = 100_000;
+    const pauses = [{ from: 110_000, to: null }];
+    expect(judgeAnswer({ phaseAt, pauses, durMs: 20_000, tapAt: Number.NaN, recvAt: 111_000 })).toEqual({ ok: false, reason: "jeda" });
+    expect(judgeAnswer({ phaseAt, pauses, durMs: 20_000, tapAt: 0, recvAt: 111_000 })).toEqual({ ok: false, reason: "jeda" });
+    expect(judgeAnswer({ phaseAt, pauses, durMs: 20_000, tapAt: 105_000, recvAt: 111_000 })).toEqual({ ok: false, reason: "jeda" });
+  });
+});

@@ -36,9 +36,15 @@ Buka `http://localhost:3000`. Jangan commit `.env`, `.env.local`, atau kunci lai
 | `SUPABASE_SECRET_KEY` | Kunci server; **jangan pernah** beri awalan `NEXT_PUBLIC_` |
 | `RATE_LIMIT_SECRET` | Nilai acak minimal 32 karakter untuk pembatasan laju |
 | `NEXT_PUBLIC_SITE_URL` | Alamat publik situs; dipakai untuk pratinjau tautan WhatsApp, QR, dan tiket |
+| `NEXT_PUBLIC_SHARE_URL` | Opsional; alamat khusus tautan bagikan bila berbeda dari `NEXT_PUBLIC_SITE_URL` |
 | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | Password admin (min. 8) dan rahasia sesi (min. 32); tanpa keduanya `/admin` terkunci |
 | `SUPER_ADMIN_PASSWORD` | Opsional; password super admin, harus berbeda dari password admin |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Opsional; galeri foto di Cloudflare R2. Selama kosong, galeri menampilkan "penyimpanan belum disiapkan" |
+| `WAM_SESSION_SECRET`, `WAM_DEFAULT_PASSWORD` | Rahasia sesi akun karyawan/SSO (min. 32) dan password awal akun baru (min. 8) |
+| `WAM_VAPID_PUBLIC_KEY`, `WAM_VAPID_PRIVATE_KEY`, `WAM_VAPID_SUBJECT` | Opsional; kunci Web Push (VAPID) untuk notifikasi WAM dan WG Coffee |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Opsional; bot Telegram untuk notifikasi dan integrasi operasional |
+| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | Opsional; integrasi OAuth dan webhook Strava untuk WLM (`/wlm`) |
+| `MW_SILENT_SECRET`, `MISI_VERIFIER` | Opsional; rahasia modul Silent Disco dan konfigurasi verifikator misi WAM 2026 |
 
 Di berkas `.env` lokal, beri tanda kutip pada nilai yang mengandung `#` atau `$`. Lihat [panduan setup](docs/setup.md) untuk migrasi database, Storage, dan alur editor. Migrasi tidak berjalan otomatis saat build atau deploy.
 

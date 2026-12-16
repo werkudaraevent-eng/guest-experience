@@ -31,14 +31,31 @@ export const SHAPES = "path, rect, circle, ellipse, line, polyline, polygon, ima
  * The SVG with anything that could run taken out (scripts, foreignObject, on… handlers,
  * javascript: links), before it is shown in the admin or measured. A design needs none of it.
  */
+const DANGEROUS_SVG_TAGS = "script, foreignObject, iframe, object, embed, audio, video, canvas, animate, animateMotion, animateTransform, set, mpath";
+const SAFE_DATA_IMAGE_OR_HASH = /^(#|data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$)/i;
+
 export function sanitizeSvg(source: string): string {
   const doc = new DOMParser().parseFromString(source, "image/svg+xml");
-  if (doc.documentElement.tagName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return source;
-  for (const element of [...doc.querySelectorAll("script, foreignObject")]) element.remove();
+  if (!doc.documentElement || doc.documentElement.tagName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return "";
+  for (const element of [...doc.querySelectorAll(DANGEROUS_SVG_TAGS)]) element.remove();
+  for (const element of [...doc.querySelectorAll("title, desc")]) {
+    element.textContent = element.textContent ?? "";
+  }
   for (const element of doc.querySelectorAll("*")) {
     for (const attribute of [...element.attributes]) {
       const name = attribute.name.toLowerCase();
-      if (name.startsWith("on") || ((name === "href" || name.endsWith(":href")) && /^\s*javascript:/i.test(attribute.value))) element.removeAttribute(attribute.name);
+      const cleaned = attribute.value.replace(/[\u0000-\u0020]+/g, "");
+      if (name.startsWith("on")) {
+        element.removeAttribute(attribute.name);
+        continue;
+      }
+      if ((name === "href" || name.endsWith(":href") || name === "src" || name === "action" || name === "formaction") && !SAFE_DATA_IMAGE_OR_HASH.test(cleaned)) {
+        element.removeAttribute(attribute.name);
+        continue;
+      }
+      if (name === "style" && (/url\s*\(\s*['"]?\s*(?!#)/i.test(attribute.value) || /expression\s*\(|javascript:/i.test(attribute.value))) {
+        element.removeAttribute(attribute.name);
+      }
     }
   }
   return new XMLSerializer().serializeToString(doc);
@@ -650,9 +667,14 @@ export function measureInDocument(element: Element, svg: SVGSVGElement): PosterB
 /** Reads a Figma SVG in the page: mounted out of sight so the browser can lay it out and measure it. */
 export function importInBrowser(raw: string): FigmaImport {
   const source = sanitizeSvg(raw);
+  if (!source) throw new Error("Berkas ini bukan SVG yang terbaca. Ekspor frame dari Figma sebagai SVG.");
+  const parsed = new DOMParser().parseFromString(source, "image/svg+xml");
+  if (parsed.querySelector("parsererror") || !parsed.documentElement || parsed.documentElement.tagName.toLowerCase() !== "svg") {
+    throw new Error("Berkas ini bukan SVG yang terbaca. Ekspor frame dari Figma sebagai SVG.");
+  }
   const holder = document.createElement("div");
   holder.style.cssText = "position:fixed;left:-99999px;top:0;width:4000px;height:4000px;visibility:hidden;pointer-events:none";
-  holder.innerHTML = new DOMParser().parseFromString(source, "image/svg+xml").documentElement.outerHTML;
+  holder.append(document.importNode(parsed.documentElement, true));
   document.body.append(holder);
   try {
     const live = holder.querySelector("svg");

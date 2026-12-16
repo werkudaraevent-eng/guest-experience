@@ -310,8 +310,9 @@ export function ClockInFlow({ initial, openEnroll = false, name = "", fullName =
     setQuestion(null);
     if (asked.kind === "keluar") {
       setLeaving(true);
-      try { await praWamRequest(praWamApi.logout, { method: "POST" }); } catch { /* the cookie may already be gone */ }
-      window.location.assign(hrPath.login());
+      try { await praWamRequest(praWamApi.logout, { method: "POST" }); }
+      catch (error) { setLeaving(false); tell(fail(error), true); return; }
+      window.location.replace(hrPath.login());
       return;
     }
     try {

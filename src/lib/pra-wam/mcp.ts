@@ -272,6 +272,7 @@ async function answer<C extends WithRoles>(message: unknown, server: McpServer<C
 export async function handleMcp<C extends WithRoles>(payload: unknown, server: McpServer<C>): Promise<McpReply> {
   if (Array.isArray(payload)) {
     if (!payload.length) return { status: 400, body: fail(null, JSON_RPC.invalidRequest, "Batch kosong.") };
+    if (payload.length > 20) return { status: 400, body: fail(null, JSON_RPC.invalidRequest, "Batch terlalu besar (maksimal 20 permintaan).") };
     const answers = (await Promise.all(payload.map(message => answer(message, server)))).filter((item): item is RpcResponse => item !== null);
     return answers.length ? { status: 200, body: answers } : { status: 202, body: null };
   }

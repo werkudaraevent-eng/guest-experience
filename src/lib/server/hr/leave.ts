@@ -171,6 +171,12 @@ export async function adminLeaves(): Promise<AdminLeave[]> {
   }));
 }
 
+function forbidSelfAdmin(actor: AdminActorRef, targetEmployeeId: string) {
+  if (actor.employeeId && actor.employeeId === targetEmployeeId) {
+    throw new ServiceError(403, "Data milikmu sendiri hanya bisa diproses oleh Admin HR lain atau super admin.");
+  }
+}
+
 /** Admin HR decides a request; not their own (only the super admin may). */
 export async function decideLeave(id: string, decision: { approve: boolean; note: string }, actor: AdminActorRef, now = new Date(), selfAllowed = false): Promise<LeaveRequest> {
   if (!(await leaveReady())) throw leaveWaiting();
@@ -204,6 +210,7 @@ const ADMIN_DAYS = 366;
  */
 export async function adminCreateLeave(employeeId: string, input: LeaveInput, actor: AdminActorRef, now = new Date()): Promise<AdminLeave> {
   if (!(await leaveReady())) throw leaveWaiting();
+  forbidSelfAdmin(actor, employeeId);
   const person = (await listPeople()).find(item => item.id === employeeId && item.active);
   if (!person) throw new ServiceError(404, "Karyawan ini tidak ditemukan atau sudah tidak aktif.");
   const today = jakartaToday(now);
@@ -226,6 +233,7 @@ export async function adminUpdateLeave(id: string, input: LeaveInput, actor: Adm
   if (readError) fail(readError);
   const row = found as LeaveRow | null;
   if (!row) throw new ServiceError(404, "Pengajuan tidak ditemukan.");
+  forbidSelfAdmin(actor, row.employee_id);
   if (row.status !== "menunggu" && row.status !== "disetujui") throw new ServiceError(409, "Pengajuan yang ditolak atau dibatalkan tidak bisa diubah.");
   const today = jakartaToday(now);
   if (input.startDate < daysFrom(today, -ADMIN_DAYS) || input.startDate > daysFrom(today, ADMIN_DAYS)) throw new ServiceError(422, "Tanggal paling jauh setahun ke belakang atau ke depan.");
@@ -249,7 +257,11 @@ export async function leavePeople(): Promise<{ employeeId: string; name: string;
 /** Admin HR withdraws a waiting or an approved request (plans changed): its days leave the calendar and the tables. */
 export async function withdrawLeave(id: string, note: string, actor: AdminActorRef, now = new Date()): Promise<LeaveRequest> {
   if (!(await leaveReady())) throw leaveWaiting();
-  const { data, error } = await createPrivilegedClient().from("pw_leave_requests").update({
+  const client = createPrivilegedClient();
+  const { data: found, error: readError } = await client.from("pw_leave_requests").select("employee_id").eq("id", id).maybeSingle();
+  if (readError) fail(readError);
+  if (found) forbidSelfAdmin(actor, (found as { employee_id: string }).employee_id);
+  const { data, error } = await client.from("pw_leave_requests").update({
     status: "dibatalkan", decided_by: actor.employeeId, decided_label: actor.label, decided_at: now.toISOString(), decision_note: note ? `Dibatalkan: ${note}`.slice(0, 300) : "Dibatalkan Admin HR",
   }).eq("id", id).in("status", ["menunggu", "disetujui"]).select(LEAVE_COLUMNS);
   if (error) fail(error);

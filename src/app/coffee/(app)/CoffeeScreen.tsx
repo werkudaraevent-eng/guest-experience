@@ -1,8 +1,11 @@
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { CoffeeApp } from "@/components/coffee/CoffeeApp";
 import { CoffeeTrouble, CoffeeWaiting } from "@/components/coffee/CoffeeAuth";
+import { HOLD_COOKIE } from "@/components/coffee/ga/hold";
 import { SETUP_COOKIE, phoneKind } from "@/lib/coffee/setup";
 import type { CoffeeTab } from "@/lib/coffee/tabs";
+import { coffeePath } from "@/lib/routes";
 import { myState } from "@/lib/server/coffee/claims";
 import { holdsCoffeeGrant, requireCoffeePage } from "@/lib/server/coffee/session";
 import { isSupabaseConfigured, ServiceError } from "@/lib/server/config";
@@ -18,6 +21,8 @@ import { isSupabaseConfigured, ServiceError } from "@/lib/server/config";
  */
 export async function CoffeeScreen({ here, tab, note }: { here: string; tab: CoffeeTab; note?: string }) {
   if (!isSupabaseConfigured()) return <CoffeeWaiting detail="Database belum diatur di server ini." />;
+  const jar = await cookies();
+  if (jar.get(HOLD_COOKIE)?.value === "1") redirect(coffeePath.ga);
   const member = await requireCoffeePage(here);
   const state = await myState(member).catch((problem: unknown) => {
     if (problem instanceof ServiceError) return problem;
@@ -28,6 +33,6 @@ export async function CoffeeScreen({ here, tab, note }: { here: string; tab: Cof
     const pengelola = await holdsCoffeeGrant(member.id).catch(() => false);
     return <CoffeeWaiting detail={pengelola ? state.message : undefined} />;
   }
-  const [jar, head] = await Promise.all([cookies(), headers()]);
+  const head = await headers();
   return <CoffeeApp key={state.me.id} initial={state} tab={tab} setup={jar.get(SETUP_COOKIE)?.value !== "1"} phone={phoneKind(head.get("user-agent"))} note={note} />;
 }

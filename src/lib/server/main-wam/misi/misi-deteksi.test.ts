@@ -29,7 +29,7 @@ const mission = (id: string, title: string, rules: MwMission["rules"], extra: Pa
 const state = vi.hoisted(() => ({
   missions: [] as unknown[], completions: [] as unknown[], pool: new Map<string, unknown>(), signals: new Map<string, unknown>(), detections: [] as unknown[],
   pref: { on: true, stored: true }, photos: new Map<string, unknown>(), kept: [] as { row: Record<string, unknown>; status: string }[], recorded: [] as unknown[], notes: [] as Record<string, unknown>[],
-  savedSignals: [] as unknown[], savedTags: [] as unknown[], told: [] as unknown[], checked: [] as unknown[], deletions: [] as unknown[], taggedRows: [] as unknown[], keepFails: false, completionRow: null as unknown,
+  savedSignals: [] as unknown[], savedTags: [] as unknown[], told: [] as unknown[], checked: [] as unknown[], deletions: [] as unknown[], updates: [] as Record<string, unknown>[], taggedRows: [] as unknown[], keepFails: false, completionRow: null as unknown,
   jobs: [] as Promise<unknown>[], afterThrows: false, order: [] as string[], removedRows: [] as unknown[],
 }));
 
@@ -67,11 +67,13 @@ vi.mock("../../supabase/admin", () => ({
   createPrivilegedClient: () => ({
     from: (table: string) => {
       let removing = false;
+      let updating = false;
       const proxy: unknown = new Proxy({}, {
         get(_target, prop) {
-          if (prop === "then") return (resolve: (value: unknown) => void) => Promise.resolve({ data: removing ? state.removedRows : table === "mw_mission_completions" ? state.completionRow : state.taggedRows, error: null }).then(resolve);
+          if (prop === "then") return (resolve: (value: unknown) => void) => Promise.resolve({ data: removing || updating ? state.removedRows : table === "mw_mission_completions" ? state.completionRow : state.taggedRows, error: null }).then(resolve);
           if (prop === "maybeSingle") return () => Promise.resolve({ data: table === "mw_mission_completions" ? state.completionRow : null, error: null });
           if (prop === "delete") return () => { removing = true; state.deletions.push(table); return proxy; };
+          if (prop === "update") return (patch: Record<string, unknown>) => { updating = true; state.updates.push(patch); return proxy; };
           return () => proxy;
         },
       });
@@ -287,8 +289,8 @@ describe("Periksa fotoku", () => {
 });
 
 describe("Tarik", () => {
-  const row = (status: string, auto: boolean) => ({
-    id: "c-1", mission_id: M_SEKAMAR, employee_id: ME, source: "foto", status, attempts: 1, photo_id: PHOTO,
+  const row = (status: string, auto: boolean, attempts = 1) => ({
+    id: "c-1", mission_id: M_SEKAMAR, employee_id: ME, source: "foto", status, attempts, photo_id: PHOTO,
     check_result: { checks: [], verifier: null, decidedAt: "2027-01-05T09:00:00Z", ...(auto ? { auto: { via: "momen", photoId: PHOTO, status: "cocok", by: "otomatis", passed: [], unknown: [], distanceM: null } } : {}) },
   });
 
@@ -297,6 +299,16 @@ describe("Tarik", () => {
     state.removedRows = [{ id: "c-1" }];
     await takeBack(context(), M_SEKAMAR);
     expect(state.deletions).toContain("mw_mission_completions");
+    expect(state.recorded).toEqual([expect.objectContaining({ photoId: PHOTO, missionId: M_SEKAMAR, outcome: "ditarik", completionId: null })]);
+  });
+
+  it("preserves prior attempt count when attempts > 1 instead of deleting the completion", async () => {
+    state.updates = [];
+    state.completionRow = row("perlu_ditinjau", true, 2);
+    state.removedRows = [{ id: "c-1" }];
+    await takeBack(context(), M_SEKAMAR);
+    expect(state.deletions).toEqual([]);
+    expect(state.updates).toEqual([expect.objectContaining({ status: "ditolak", attempts: 1, photo_id: null })]);
     expect(state.recorded).toEqual([expect.objectContaining({ photoId: PHOTO, missionId: M_SEKAMAR, outcome: "ditarik", completionId: null })]);
   });
 

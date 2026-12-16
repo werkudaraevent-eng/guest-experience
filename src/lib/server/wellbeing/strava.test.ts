@@ -207,6 +207,11 @@ describe("tokens", () => {
     // Access removed on Strava, but the tokens still work: a made-up event, the link stays.
     await wlm.handleStravaEvent({ object_type: "athlete", aspect_type: "update", object_id: 777, owner_id: 777, updates: { authorized: "false" } });
     expect(tables.wb_strava_links).toHaveLength(1);
+    strava.refreshFails = 503;
+    tables.wb_strava_links[0].expires_at = new Date(Date.now() - 60_000).toISOString();
+    await wlm.handleStravaEvent({ object_type: "athlete", aspect_type: "update", object_id: 777, owner_id: 777, updates: { authorized: "false" } });
+    // Transient Strava/network failure keeps the link intact.
+    expect(tables.wb_strava_links).toHaveLength(1);
     strava.refreshFails = 400;
     tables.wb_strava_links[0].expires_at = new Date(Date.now() - 60_000).toISOString();
     await expect(wlm.syncStrava(ME.id)).rejects.toMatchObject({ status: 409 });

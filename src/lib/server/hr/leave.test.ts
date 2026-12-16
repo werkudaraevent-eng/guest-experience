@@ -97,13 +97,14 @@ describe("cuti, sakit, izin and dinas", () => {
     expect((await createLeave(me, { type: "izin", startDate: "2026-11-24", endDate: "2026-11-24", note: "Urusan keluarga" }, now)).status).toBe("menunggu");
   });
   it("lets Admin HR record one for an employee (approved at once) and change its days, not over another", async () => {
-    const made = await adminCreateLeave(OTHER, { type: "sakit", startDate: "2026-11-20", endDate: "2026-11-21", note: "Kabar lewat telepon" }, actor, now);
-    expect(made).toMatchObject({ status: "disetujui", name: "Contoh Dua", decidedLabel: "Admin Contoh", decisionNote: "Dicatat Admin HR" });
-    await expect(adminCreateLeave(OTHER, { type: "izin", startDate: "2026-11-21", endDate: "2026-11-21", note: "Urusan" }, actor, now)).rejects.toMatchObject({ status: 409 });
+    await expect(adminCreateLeave(OTHER, { type: "sakit", startDate: "2026-11-20", endDate: "2026-11-21", note: "Sendiri" }, actor, now)).rejects.toMatchObject({ status: 403 });
+    const made = await adminCreateLeave(PERSON, { type: "sakit", startDate: "2026-11-20", endDate: "2026-11-21", note: "Kabar lewat telepon" }, actor, now);
+    expect(made).toMatchObject({ status: "disetujui", name: "Contoh Satu", decidedLabel: "Admin Contoh", decisionNote: "Dicatat Admin HR" });
+    await expect(adminCreateLeave(PERSON, { type: "izin", startDate: "2026-11-21", endDate: "2026-11-21", note: "Urusan" }, actor, now)).rejects.toMatchObject({ status: 409 });
     const moved = await adminUpdateLeave(made.id, { type: "sakit", startDate: "2026-11-23", endDate: "2026-11-24", note: "Diperpanjang" }, actor, now);
     expect(moved).toMatchObject({ startDate: "2026-11-23", endDate: "2026-11-24", note: "Diperpanjang", status: "disetujui" });
     // Its own old days do not count as a clash; another one's do.
-    const other = await adminCreateLeave(OTHER, { type: "cuti", startDate: "2026-11-26", endDate: "2026-11-27", note: "Cuti" }, actor, now);
+    const other = await adminCreateLeave(PERSON, { type: "cuti", startDate: "2026-11-26", endDate: "2026-11-27", note: "Cuti" }, actor, now);
     await expect(adminUpdateLeave(other.id, { type: "cuti", startDate: "2026-11-24", endDate: "2026-11-27", note: "Cuti" }, actor, now)).rejects.toMatchObject({ status: 409 });
     await decideLeave(other.id, { approve: false, note: "x" }, actor, now).catch(() => undefined);
     await withdrawLeave(other.id, "", actor, now);

@@ -510,4 +510,29 @@ describe("stacked items (a side panel of small headings, each over its value)", 
     const without = { ...a4, fields: a4.fields.filter(field => field.key !== "persiapan") };
     expect(mergeImport(merged, true, without).find(field => field.key === "persiapan")?.labelBox).toEqual({ post });
   });
+
+  it("strips dangerous elements, event handlers, unsafe URLs, and returns empty string for non-SVG input", () => {
+    expect(sanitizeSvg("<div>not svg<script>alert(1)</script></div>")).toBe("");
+    const dirty = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)">
+      <title><script>alert(2)</script>Judul Aman</title>
+      <script>alert(3)</script>
+      <foreignObject><body><img src="x" onerror="alert(4)" /></body></foreignObject>
+      <animate attributeName="href" to="javascript:alert(5)" />
+      <set attributeName="onbegin" to="alert(6)" />
+      <a xlink:href="javascript:alert(7)" href="data:text/html;base64,PHNjcmlwdD4=" onclick="alert(9)">
+        <rect width="10" height="10" style="background:url(https://evil.example/track)" />
+      </a>
+    </svg>`;
+    const clean = sanitizeSvg(dirty);
+    expect(clean).not.toContain("<script");
+    expect(clean).not.toContain("foreignObject");
+    expect(clean).not.toContain("<animate");
+    expect(clean).not.toContain("<set");
+    expect(clean).not.toContain("onload");
+    expect(clean).not.toContain("onclick");
+    expect(clean).not.toContain("javascript:");
+    expect(clean).not.toContain("data:text/html");
+    expect(clean).not.toContain("evil.example");
+    expect(clean).toContain("Judul Aman");
+  });
 });

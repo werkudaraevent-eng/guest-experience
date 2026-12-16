@@ -6,6 +6,7 @@ import { AWARD_COLUMNS, awardFromRow, SILENT_COLUMNS, silentFromRow } from "@/li
 import type { MwAwardApproval, MwAwardCategory, MwSession, MwSilentQuestion } from "@/lib/main-wam/types";
 import { ServiceError } from "../../config";
 import { databaseError } from "../../http";
+import { readAllPages, withRange } from "../../postgrest";
 import { isR2Configured, presignDownload } from "../../r2";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { mwFail, mwMissing } from "../errors";
@@ -42,10 +43,11 @@ export type AdminAwards = {
 
 /** The photos with the most reactions (for a Foto Momen terbaik category), with small signed pictures. */
 async function likedPhotos(limit = 60): Promise<AdminPhoto[]> {
-  const reactions = await db().from("mw_photo_reactions").select("photo_id").limit(20000);
+  const reactions = await readAllPages<{ photo_id: string }>((from, to) =>
+    withRange(db().from("mw_photo_reactions").select("photo_id").order("photo_id").order("employee_id"), from, to), 30_000);
   if (reactions.error) return [];
   const counts = new Map<string, number>();
-  for (const row of (reactions.data ?? []) as { photo_id: string }[]) counts.set(row.photo_id, (counts.get(row.photo_id) ?? 0) + 1);
+  for (const row of reactions.data ?? []) counts.set(row.photo_id, (counts.get(row.photo_id) ?? 0) + 1);
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([id]) => id);
   if (!top.length) return [];
   const { data, error } = await db().from("mw_photos").select("id,owner_id,thumb_key,file_key").in("id", top).eq("status", "tampil").eq("audience", "semua");

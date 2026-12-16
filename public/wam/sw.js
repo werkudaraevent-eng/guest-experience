@@ -118,7 +118,12 @@ function handOver(client, url) {
 /** Focuses an open WAM window at the exact screen, or opens the app there. */
 async function openAt(target) {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  const client = windows.find(item => item.url.startsWith(self.location.origin + "/wam") && "focus" in item);
+  const client = windows.find(item => {
+    try {
+      const clientUrl = new URL(item.url);
+      return clientUrl.origin === self.location.origin && /^\/(wam|wam2026)($|[/?#])/.test(clientUrl.pathname) && "focus" in item;
+    } catch { return false; }
+  });
   if (client) {
     try { await client.focus(); } catch { /* the window may be gone */ }
     if (await handOver(client, target)) return;
@@ -129,6 +134,10 @@ async function openAt(target) {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || "/wam/notifications", self.location.origin).href;
+  let url = new URL("/wam/notifications", self.location.origin).href;
+  try {
+    const target = new URL((event.notification.data && event.notification.data.url) || "/wam/notifications", self.location.origin);
+    if (target.origin === self.location.origin) url = target.href;
+  } catch { /* ignore malformed URL and use fallback */ }
   event.waitUntil(openAt(url));
 });

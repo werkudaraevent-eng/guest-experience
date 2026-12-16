@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { managesFacilities } from "@/lib/pra-wam/roles";
 import { bookingPath } from "@/lib/routes";
 import { currentMember, type Member } from "../pra-wam/session";
 
@@ -13,5 +14,12 @@ import { currentMember, type Member } from "../pra-wam/session";
 export async function requireBookingPage(here: string): Promise<Member> {
   const member = await currentMember();
   if (!member) redirect(bookingPath.login(here));
+  return member;
+}
+
+/** For `/booking/kelola*` pages: only administration/facilities staff (`ga` / `admin` / `bod`) may enter. */
+export async function requireBookingManagePage(here: string): Promise<Member> {
+  const member = await requireBookingPage(here);
+  if (!managesFacilities(member)) redirect(bookingPath.home);
   return member;
 }

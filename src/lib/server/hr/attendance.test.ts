@@ -264,7 +264,9 @@ describe("Unggah foto acuan (21 Nov 2026)", () => {
     expect(start.key).toMatch(new RegExp(`^pra-wam/wajah/${PERSON}/`));
     expect(await setUploadedFace(PERSON, { ...start, mime: "image/webp", size: 40_000, embedding: face }, admin, morning)).toBe("aktif");
     expect(db.pw_face_profiles[0]).toMatchObject({ employee_id: PERSON, source: "greatday", status: "aktif", photo_key: start.key, note: "Foto diunggah Admin Contoh" });
-    expect((await clockIn(member, face)).record.status).toBe("sah");
+    await expect(clockIn(member, face)).rejects.toMatchObject({ status: 409 });
+    expect((await clockIn(member, face, { consent: CONSENT_VERSION })).record.status).toBe("sah");
+    expect(db.pw_face_profiles[0].consent_at).toBeTruthy();
   });
   it("replaces an old photo (and removes it), and refuses a forged or late token", async () => {
     db.pw_face_profiles[0] = { ...db.pw_face_profiles[0], photo_key: `pra-wam/wajah/${PERSON}/old.webp` };
@@ -309,11 +311,13 @@ describe("Revisi (21 Nov 2026)", () => {
     expect(decided.status).toBe("disetujui");
     expect(db.pw_daily_attendance).toEqual([expect.objectContaining({ kind: "pulang", work_date: "2026-11-19", method: "manual", at: "2026-11-19T10:30:00.000Z", recorded_label: "Super admin (revisi)" })]);
   });
-  it("moves a time, and refuses a request for someone else's clock-in", async () => {
-    db.pw_daily_attendance = [{ id: "rec-1", employee_id: PERSON, kind: "masuk", work_date: "2026-11-20", at: "2026-11-20T02:30:00Z", method: "wajah", status: "sah", flags: [] }];
+  it("moves a time, marks perlu_cek as sah, refuses self-approval, and refuses a request for someone else's clock-in", async () => {
+    db.pw_daily_attendance = [{ id: "rec-1", employee_id: PERSON, kind: "masuk", work_date: "2026-11-20", at: "2026-11-20T02:30:00Z", method: "wajah", status: "perlu_cek", flags: [] }];
     const asked = await createRequest(member, { type: "ubah_jam", workDate: "2026-11-20", kind: "masuk", recordId: "rec-1", time: "08:15", zone: "WIB", reasonKind: null, reasonText: "", note: "Antre lift" }, morning);
+    await expect(decideRequest(asked.id, { approve: true, note: "" }, { employeeId: PERSON, label: "Contoh" }, morning)).rejects.toMatchObject({ status: 403 });
     await decideRequest(asked.id, { approve: true, note: "" }, actor, morning);
     expect(db.pw_daily_attendance[0].at).toBe("2026-11-20T01:15:00.000Z");
+    expect(db.pw_daily_attendance[0].status).toBe("sah");
     await expect(createRequest(other, { type: "batal", workDate: "2026-11-20", kind: "masuk", recordId: "rec-1", time: null, zone: "WIB", reasonKind: null, reasonText: "", note: "Bukan punyaku" }, morning)).rejects.toMatchObject({ status: 404 });
   });
   it("leaves the absensi alone when refused", async () => {

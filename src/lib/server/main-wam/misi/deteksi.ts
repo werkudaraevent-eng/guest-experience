@@ -264,9 +264,23 @@ export async function takeBack(context: MainWamContext, missionId: string): Prom
   if (!completion) throw new ServiceError(404, "Kiriman tidak ditemukan.");
   if (!isFromMomen(completion)) throw new ServiceError(409, "Kiriman ini dibuat dari kamera misi, jadi tidak bisa ditarik.");
   if (!TAKE_BACK_STATUSES.includes(completion.status)) throw new ServiceError(409, "Kiriman ini sudah diputuskan, jadi tidak bisa ditarik.");
-  const removed = await db().from("mw_mission_completions").delete().eq("id", completion.id).eq("employee_id", context.viewer.id).in("status", [...TAKE_BACK_STATUSES]).select("id");
-  if (removed.error) mwFail(removed.error as DbError, MISSIONS_DETECT_MIGRATION);
-  if (!removed.data?.length) throw new ServiceError(409, "Kiriman ini sudah diputuskan, jadi tidak bisa ditarik.");
+  if (completion.attempts > 1) {
+    const updated = await db().from("mw_mission_completions").update({
+      status: "ditolak",
+      attempts: completion.attempts - 1,
+      photo_id: null,
+      proof_key: null,
+      proof_thumb_key: null,
+      check_result: null,
+      review_note: "Kiriman dari Momen ditarik.",
+    }).eq("id", completion.id).eq("employee_id", context.viewer.id).in("status", [...TAKE_BACK_STATUSES]).select("id");
+    if (updated.error) mwFail(updated.error as DbError, MISSIONS_DETECT_MIGRATION);
+    if (!updated.data?.length) throw new ServiceError(409, "Kiriman ini sudah diputuskan, jadi tidak bisa ditarik.");
+  } else {
+    const removed = await db().from("mw_mission_completions").delete().eq("id", completion.id).eq("employee_id", context.viewer.id).in("status", [...TAKE_BACK_STATUSES]).select("id");
+    if (removed.error) mwFail(removed.error as DbError, MISSIONS_DETECT_MIGRATION);
+    if (!removed.data?.length) throw new ServiceError(409, "Kiriman ini sudah diputuskan, jadi tidak bisa ditarik.");
+  }
   const auto = completion.checkResult?.auto;
   if (auto) await recordDetection({ photoId: auto.photoId, missionId, status: auto.status, outcome: "ditarik", completionId: null, reasons: [] });
 }

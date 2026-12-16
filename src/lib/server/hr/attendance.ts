@@ -14,6 +14,7 @@ import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { asViewerZone, zoneDate, type ViewerZone } from "@/lib/pra-wam/zone";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
+import { isSchemaMissingError } from "../postgrest";
 import { copyObject, isR2Configured, presignDownload, presignUpload, putObject, readObject, removeObjects, uploadedStart } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { listPeople } from "../pra-wam/appraisal";
@@ -32,7 +33,7 @@ import { viewerZone } from "../pra-wam/zone";
  */
 
 type DbError = { code?: string; message?: string };
-const missing = (error: DbError) => ["42P01", "PGRST205", "42703", "PGRST204"].includes(error.code ?? "") || /pw_offices|pw_face_profiles|pw_daily_attendance/.test(error.message ?? "");
+const missing = (error: DbError) => isSchemaMissingError(error, /pw_offices|pw_face_profiles|pw_daily_attendance|pw_attendance_requests/);
 const waiting = () => new ServiceError(503, `Absen harian menunggu migrasi ${DAILY_MIGRATION}.`);
 function fail(error: DbError & { message: string }): never {
   if (missing(error)) throw waiting();
@@ -228,7 +229,7 @@ export async function startClockIn(member: Member, kind: DailyKind, now = new Da
   const { data, error } = await createPrivilegedClient().from("pw_daily_attendance").select(await recordColumns()).eq("employee_id", member.id).eq("work_date", today).eq("kind", kind).maybeSingle();
   if (error) fail(error);
   if (data) return { kind: "sudah", record: asRecord(data as unknown as RecordRow) };
-  return { kind: "tantangan", challenge: newChallenge(kind, member, now, await clockMethod()), needsConsent: profile.status === "siap" };
+  return { kind: "tantangan", challenge: newChallenge(kind, member, now, await clockMethod()), needsConsent: profile.status === "siap" || !profile.consent_at };
 }
 
 /** Liveness and one-face checks shared by clock-in and enrolment. */
@@ -255,7 +256,7 @@ export async function submitClockIn(member: Member, input: SubmitInput, now = ne
 
     const profile = await profileOf(member.id);
     if (!profile || !usableFace(profile.status) || profile.model_version !== FACE_MODEL_VERSION || !isEmbedding(profile.embedding)) throw new ServiceError(409, "Daftarkan wajahmu dulu, sekali saja.");
-    if (profile.status === "siap" && input.consent !== CONSENT_VERSION) throw new ServiceError(409, "Setujui pemakaian data wajah dulu.");
+    if ((profile.status === "siap" || !profile.consent_at) && input.consent !== CONSENT_VERSION) throw new ServiceError(409, "Setujui pemakaian data wajah dulu.");
     const score = cosine(input.embedding, profile.embedding);
     const face = faceVerdict(score);
     if (face === "tidak_cocok") throw new ServiceError(422, `Wajah belum cocok dengan foto acuan (kecocokan ${matchPercent(score)}%, perlu sekitar 76%). Cari tempat terang, lihat lurus ke kamera, lalu coba lagi.`);
@@ -296,9 +297,9 @@ export async function submitClockIn(member: Member, input: SubmitInput, now = ne
       status, flags, nonce,
     }, { onConflict: "employee_id,work_date,kind", ignoreDuplicates: true }).select(await recordColumns());
     if (error) fail(error);
-    if (profile.status === "siap") {
-      // The first clock-in with an imported GreatDay face: the person agreed, so it is theirs now.
-      await client.from("pw_face_profiles").update({ status: "aktif", consent_at: at, consent_version: CONSENT_VERSION, updated_at: at }).eq("employee_id", member.id).eq("status", "siap");
+    if (profile.status === "siap" || !profile.consent_at) {
+      // First clock-in with an imported or admin-uploaded face: record the employee's consent.
+      await client.from("pw_face_profiles").update({ status: "aktif", consent_at: at, consent_version: CONSENT_VERSION, updated_at: at }).eq("employee_id", member.id);
     }
     if (data?.length) { keep = true; return { kind: "tercatat", record: asRecord(data[0] as unknown as RecordRow) }; }
     const { data: existing } = await client.from("pw_daily_attendance").select(await recordColumns()).eq("employee_id", member.id).eq("work_date", date).eq("kind", purpose).maybeSingle();
@@ -468,8 +469,19 @@ export async function hrSummary(date: string): Promise<HrSummary> {
   };
 }
 
+function forbidSelfAdmin(actor: AdminActorRef, targetEmployeeId: string) {
+  if (actor.employeeId && actor.employeeId === targetEmployeeId) {
+    throw new ServiceError(403, "Data milikmu sendiri hanya bisa diproses oleh Admin HR lain atau super admin.");
+  }
+}
+
 export async function reviewRecord(id: string, review: { status: "sah" | "ditolak"; note: string }, actor: AdminActorRef, now = new Date()): Promise<DailyRecord> {
-  const { data, error } = await createPrivilegedClient().from("pw_daily_attendance")
+  const client = createPrivilegedClient();
+  const { data: existing, error: readError } = await client.from("pw_daily_attendance").select("employee_id").eq("id", id).maybeSingle();
+  if (readError) fail(readError);
+  if (!existing) throw new ServiceError(404, "Absen tidak ditemukan.");
+  forbidSelfAdmin(actor, (existing as { employee_id: string }).employee_id);
+  const { data, error } = await client.from("pw_daily_attendance")
     .update({ status: review.status, review_note: review.note || null, reviewed_by: actor.employeeId, reviewed_label: actor.label, reviewed_at: now.toISOString() })
     .eq("id", id).select(await recordColumns()).maybeSingle();
   if (error) fail(error);
@@ -484,10 +496,11 @@ export async function reviewRecord(id: string, review: { status: "sah" | "ditola
 /** Admin HR changes a clock-in's time and place (same work day); the status stays, the change is noted. */
 export async function editRecord(id: string, input: { time: string; zone: ViewerZone; place: "kantor" | ReasonKind; reasonText: string; note: string }, actor: AdminActorRef, now = new Date()): Promise<DailyRecord> {
   const client = createPrivilegedClient();
-  const { data: found, error: readError } = await client.from("pw_daily_attendance").select("id,work_date,office_id,method").eq("id", id).maybeSingle();
+  const { data: found, error: readError } = await client.from("pw_daily_attendance").select("id,employee_id,work_date,office_id,method").eq("id", id).maybeSingle();
   if (readError) fail(readError);
-  const row = found as { id: string; work_date: string; office_id: string | null; method: "wajah" | "manual" } | null;
+  const row = found as { id: string; employee_id: string; work_date: string; office_id: string | null; method: "wajah" | "manual" } | null;
   if (!row) throw new ServiceError(404, "Absen tidak ditemukan.");
+  forbidSelfAdmin(actor, row.employee_id);
   // "In the office" is the office point it was taken inside (office_id); outside, only the nearest one's name is kept.
   if (input.place === "kantor" && !row.office_id && row.method === "wajah") throw new ServiceError(422, "Absen ini tidak diambil di titik kantor. Pilih alasannya (Event, Dinas, WFH, Lainnya).");
   if (input.place === "lainnya" && input.reasonText.length < 3) throw new ServiceError(422, "Tulis keterangan untuk Lainnya.");
@@ -517,6 +530,7 @@ export async function deleteRecord(id: string): Promise<DailyRecord> {
 
 /** An admin records a clock-in by hand (no face consent, a broken phone, a forgotten clock-in). */
 export async function recordManual(input: ManualInput, actor: AdminActorRef): Promise<DailyRecord> {
+  forbidSelfAdmin(actor, input.employeeId);
   const client = createPrivilegedClient();
   const { data, error } = await client.from("pw_daily_attendance").insert({
     employee_id: input.employeeId, work_date: input.workDate, kind: input.kind, at: instantOf(input.workDate, input.time, input.zone), method: "manual",
@@ -696,6 +710,7 @@ export async function faceCandidates(): Promise<{ employeeId: string; name: stri
 }
 
 export async function decideFace(employeeId: string, decision: "setujui" | "tolak" | "reset", actor: AdminActorRef, note = "", now = new Date()): Promise<void> {
+  forbidSelfAdmin(actor, employeeId);
   const client = createPrivilegedClient();
   const profile = await profileOf(employeeId);
   if (!profile) throw new ServiceError(404, "Wajah orang ini belum terdaftar.");
@@ -719,6 +734,7 @@ export async function selfieAsReference(recordId: string, actor: AdminActorRef, 
   if (error) fail(error);
   const row = data as { employee_id: string; selfie_key: string | null; embedding: number[] | null } | null;
   if (!row?.selfie_key || !isEmbedding(row.embedding)) throw new ServiceError(404, "Selfie atau data wajahnya sudah tidak ada.");
+  forbidSelfAdmin(actor, row.employee_id);
   const profile = await profileOf(row.employee_id);
   if (!profile?.consent_at) throw new ServiceError(409, "Orang ini belum menyetujui pemakaian data wajah.");
   if (!isR2Configured()) throw storageNotReady();
@@ -867,7 +883,7 @@ export async function adminRequests(): Promise<AdminRequest[]> {
   }));
 }
 
-/** Admin HR decides a request; approving applies it to the absensi at once. */
+/** Admin HR decides a request; claiming the row atomically before mutating absensi so concurrent clicks cannot race. */
 export async function decideRequest(id: string, decision: { approve: boolean; note: string }, actor: AdminActorRef, now = new Date()): Promise<AttendanceRequest> {
   if (!(await pilotReady())) throw pilotWaiting();
   const client = createPrivilegedClient();
@@ -875,37 +891,58 @@ export async function decideRequest(id: string, decision: { approve: boolean; no
   if (readError) fail(readError);
   const request = found as RequestRow | null;
   if (!request) throw new ServiceError(404, "Revisi tidak ditemukan.");
+  forbidSelfAdmin(actor, request.employee_id);
   if (request.status !== "menunggu") throw new ServiceError(409, "Revisi ini sudah diputuskan atau dibatalkan.");
+  const time = request.proposed_time?.slice(0, 5) ?? "";
+  const zone = asViewerZone(request.zone);
   if (decision.approve) {
-    const at = now.toISOString();
-    const time = request.proposed_time?.slice(0, 5) ?? "";
-    const zone = asViewerZone(request.zone);
     if (request.type === "tambah") {
-      const { error } = await client.from("pw_daily_attendance").insert({
-        employee_id: request.employee_id, work_date: request.work_date, kind: request.kind, at: instantOf(request.work_date, time, zone), method: "manual",
-        status: "sah", flags: [], review_note: `Revisi: ${request.note}`.slice(0, 300), recorded_by: actor.employeeId, recorded_label: `${actor.label} (revisi)`.slice(0, 120),
-      });
-      if (error?.code === "23505") throw new ServiceError(409, `Absen ${request.kind} tanggal itu sudah ada sekarang. Tolak revisi ini, atau minta karyawan mengajukan "Jam salah".`);
-      if (error) fail(error);
+      const { data: dup, error: dupError } = await client.from("pw_daily_attendance").select("id").eq("employee_id", request.employee_id).eq("work_date", request.work_date).eq("kind", request.kind).maybeSingle();
+      if (dupError) fail(dupError);
+      if (dup) throw new ServiceError(409, `Absen ${request.kind} tanggal itu sudah ada sekarang. Tolak revisi ini, atau minta karyawan mengajukan "Jam salah".`);
     } else {
       if (!request.record_id) throw new ServiceError(409, "Absen yang direvisi sudah tidak ada. Tolak revisi ini.");
-      if (request.type === "batal") await deleteRecord(request.record_id);
-      else {
+      const { data: target, error: targetError } = await client.from("pw_daily_attendance").select("id").eq("id", request.record_id).maybeSingle();
+      if (targetError) fail(targetError);
+      if (!target) throw new ServiceError(409, "Absen yang direvisi sudah tidak ada. Tolak revisi ini.");
+    }
+  }
+  const at = now.toISOString();
+  const { data: claimed, error: claimError } = await client.from("pw_attendance_requests").update({
+    status: decision.approve ? "disetujui" : "ditolak",
+    decided_by: actor.employeeId, decided_label: actor.label, decided_at: at, decision_note: decision.note || null,
+  }).eq("id", id).eq("status", "menunggu").select(REQUEST_COLUMNS);
+  if (claimError) fail(claimError);
+  const decidedRow = (claimed ?? [])[0] as RequestRow | undefined;
+  if (!decidedRow) throw new ServiceError(409, "Revisi ini sudah diputuskan atau dibatalkan.");
+  if (decision.approve) {
+    try {
+      if (request.type === "tambah") {
+        const { error } = await client.from("pw_daily_attendance").insert({
+          employee_id: request.employee_id, work_date: request.work_date, kind: request.kind, at: instantOf(request.work_date, time, zone), method: "manual",
+          status: "sah", flags: [], review_note: `Revisi: ${request.note}`.slice(0, 300), recorded_by: actor.employeeId, recorded_label: `${actor.label} (revisi)`.slice(0, 120),
+        });
+        if (error?.code === "23505") throw new ServiceError(409, `Absen ${request.kind} tanggal itu sudah ada sekarang. Tolak revisi ini, atau minta karyawan mengajukan "Jam salah".`);
+        if (error) fail(error);
+      } else if (request.type === "batal") {
+        await deleteRecord(request.record_id!);
+      } else {
         const patch = request.type === "ubah_jam"
           ? { at: instantOf(request.work_date, time, zone) }
           : { reason_kind: request.reason_kind, reason_text: request.reason_text };
         const { data, error } = await client.from("pw_daily_attendance").update({
-          ...patch, reviewed_by: actor.employeeId, reviewed_label: actor.label, reviewed_at: at,
+          ...patch, status: "sah", reviewed_by: actor.employeeId, reviewed_label: actor.label, reviewed_at: at,
           review_note: `Revisi disetujui: ${request.note}`.slice(0, 300),
-        }).eq("id", request.record_id).select("id");
+        }).eq("id", request.record_id!).select("id");
         if (error) fail(error);
         if (!data?.length) throw new ServiceError(409, "Absen yang direvisi sudah tidak ada. Tolak revisi ini.");
       }
+    } catch (mutationError) {
+      await client.from("pw_attendance_requests").update({
+        status: "menunggu", decided_by: null, decided_label: null, decided_at: null, decision_note: null,
+      }).eq("id", id).eq("status", "disetujui");
+      throw mutationError;
     }
   }
-  const { data, error } = await client.from("pw_attendance_requests").update({
-    status: decision.approve ? "disetujui" : "ditolak", decided_by: actor.employeeId, decided_label: actor.label, decided_at: now.toISOString(), decision_note: decision.note || null,
-  }).eq("id", id).eq("status", "menunggu").select(REQUEST_COLUMNS).single();
-  if (error) fail(error);
-  return asRequest(data as RequestRow);
+  return asRequest(decidedRow);
 }

@@ -318,9 +318,11 @@ export async function handleStravaEvent(event: StravaEvent): Promise<void> {
   if (event.object_type === "athlete") {
     if (event.updates?.authorized !== "false") return;
     try { await accessToken({ ...link, expires_at: new Date(0).toISOString() }); }
-    catch {
-      // Strava no longer accepts the tokens: the person removed WLM on Strava. Their link goes.
-      await db().from("wb_strava_links").delete().eq("employee_id", link.employee_id);
+    catch (error) {
+      // Only remove the link when Strava permanently refused the tokens (400/401 -> ServiceError 409).
+      if (error instanceof ServiceError && error.status === 409) {
+        await db().from("wb_strava_links").delete().eq("employee_id", link.employee_id);
+      }
     }
     return;
   }

@@ -316,7 +316,7 @@ export async function logActivity(member: Member, input: LogInput, now = new Dat
  */
 export async function updateMyActivity(member: Member, id: string, input: EditInput, now = new Date()): Promise<WbLogResult> {
   const client = db();
-  const read = await client.from("wb_activities").select("id,source,status,checked,photos").eq("id", id).eq("employee_id", member.id).maybeSingle();
+  const read = await client.from("wb_activities").select("id,source,status,checked,photos,points").eq("id", id).eq("employee_id", member.id).maybeSingle();
   if (read.error) fail(read.error);
   const current = read.data as Row | null;
   if (!current) throw new ServiceError(404, "Aktivitas tidak ditemukan.");
@@ -376,6 +376,20 @@ export async function updateMyActivity(member: Member, id: string, input: EditIn
     throw error;
   }
   const points = claimedPoints(mode, type.points as number, values, settings);
+  const previousPoints = Number(current.points ?? 0);
+  if (points < previousPoints) {
+    const reduction = previousPoints - points;
+    const [currentSummary, holdingClaims] = await Promise.all([
+      myTotals(member.id, now),
+      client.from("wb_reward_claims").select("cost").eq("employee_id", member.id).in("status", ["requested", "approved", "delivered"]),
+    ]);
+    if (holdingClaims.error && !missing(holdingClaims.error)) fail(holdingClaims.error);
+    const held = ((holdingClaims.data ?? []) as { cost: number }[]).reduce((sum, row) => sum + Number(row.cost ?? 0), 0);
+    if (currentSummary && currentSummary.totals.points - reduction < held) {
+      await discard();
+      throw new ServiceError(409, "Poin dari aktivitas ini sudah terpakai untuk voucher hadiah, jadi tidak bisa dikurangi di bawah poin yang ditahan.");
+    }
+  }
   const { data, error } = await withTimeColumn(on => client.from("wb_activities").update({
     type_code: type.code, dimension_id: type.dimension_id, happened_on: input.date, ...(on ? { happened_time: input.time ?? null } : {}),
     title: String(type.name).slice(0, 200), steps: values.steps, kcal: values.kcal, minutes: values.minutes, note: input.note, photos: keys,

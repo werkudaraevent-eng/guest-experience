@@ -5,7 +5,7 @@ import type { UploadDone, UploadStart } from "@/lib/main-wam/momen/types";
 import { wibDate } from "@/lib/main-wam/rundown";
 import { ServiceError } from "../../config";
 import { createPrivilegedClient } from "../../supabase/admin";
-import { mwFail, type DbError } from "../errors";
+import { mwFail, mwMissing, type DbError } from "../errors";
 import type { MainWamContext } from "../gate";
 import { allSessions } from "../read";
 import { scheduleAfterMomenSaved } from "../misi/deteksi";
@@ -120,6 +120,9 @@ export async function deletePhoto(context: MainWamContext, id: string, clientId?
     if (canSee(context.viewer, photo)) throw new ServiceError(403, "Hanya pemilik foto yang bisa menghapusnya.");
     throw new ServiceError(404, "Foto tidak ditemukan.");
   }
+  const { data: usedInMission, error: missionError } = await db().from("mw_mission_completions").select("id").eq("photo_id", photo.id).in("status", ["disetujui", "perlu_ditinjau", "dikirim", "menunggu"]).limit(1);
+  if (missionError && !mwMissing(missionError as DbError)) mwFail(missionError as DbError, MOMEN_AREA_MIGRATION);
+  if (usedInMission?.length) throw new ServiceError(409, "Foto ini dipakai sebagai bukti Misi, jadi tidak bisa dihapus.");
   const { error } = await db().from("mw_photos").delete().eq("id", photo.id);
   if (error) {
     if (error.code === "23503") throw new ServiceError(409, NOMINATED_PHOTO);

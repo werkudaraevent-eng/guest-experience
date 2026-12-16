@@ -114,8 +114,8 @@ export function judgeAnswer(input: { phaseAt: number; pauses: readonly Pause[]; 
   // Tapped (by the phone's word) once time was up: too late, whenever it arrives.
   if (closedAt !== null && claimed >= closedAt) return { ok: false, reason: "habis" };
   const fair = claimed >= openedAt && claimed <= recvAt && recvAt - claimed <= TAP_SLACK_MS;
-  if (fair && pausedAt(pauses, claimed)) return { ok: false, reason: "jeda" };
   const used = fair ? claimed : Math.max(openedAt, recvAt - TAP_SLACK_MS);
+  if (pausedAt(pauses, used) || (!fair && pausedAt(pauses, recvAt))) return { ok: false, reason: "jeda" };
   // A slow answer (more than 1.5 s on the way) taken at arrival − 1.5 s may land after the close: the lowest right value.
   const ms = Math.min(durMs, Math.max(0, Math.round(gameElapsed(phaseAt, pauses, used) - COUNTDOWN_MS)));
   return { ok: true, ms, tapAt: used };

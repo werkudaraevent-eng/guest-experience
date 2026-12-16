@@ -3,7 +3,7 @@ import { DEFAULT_MCP_SCOPES, handleMcpText, mayUseMcp, normalizeScopes, type Mcp
 import { bearerKey, hashMcpKey, looksLikeMcpKey, mcpKeyHint, newMcpKey } from "@/lib/pra-wam/mcp-key";
 import { photoColumnMissing, photoPath } from "@/lib/pra-wam/photo";
 import { ServiceError } from "../config";
-import { databaseError } from "../http";
+import { databaseError, enforcePersonRateLimit, enforceRateLimit } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
 import { mcpTools } from "./mcp-tools";
 import { notMigrated, rolesOf, type Member } from "./session";
@@ -198,11 +198,23 @@ export const mcpMethodNotAllowed = () => json({ jsonrpc: "2.0", id: null, error:
 
 /** The key from the address (`/api/mcp/<key>`) or from `Authorization: Bearer <key>`. */
 export async function mcpPost(request: Request, keyFromPath: string | null): Promise<Response> {
+  try { await enforceRateLimit(request, "mcp-network", 300); }
+  catch (error) {
+    const status = error instanceof ServiceError ? error.status : 503;
+    const message = error instanceof ServiceError ? error.message : "Layanan belum dapat memproses permintaan.";
+    return json({ jsonrpc: "2.0", id: null, error: { code: -32002, message } }, status);
+  }
   const key = keyFromPath ?? bearerKey(request.headers.get("authorization"));
   let caller: Awaited<ReturnType<typeof mcpCallerForKey>> = null;
   try { caller = await mcpCallerForKey(key); }
   catch { return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "Layanan belum dapat memproses permintaan. Coba lagi sebentar." } }, 503); }
   if (!caller) return json(unauthorizedBody(), 401);
+  try { await enforcePersonRateLimit("mcp-call", caller.member.id, 120); }
+  catch (error) {
+    const status = error instanceof ServiceError ? error.status : 503;
+    const message = error instanceof ServiceError ? error.message : "Layanan belum dapat memproses permintaan.";
+    return json({ jsonrpc: "2.0", id: null, error: { code: -32002, message } }, status);
+  }
 
   const length = request.headers.get("content-length");
   if (length && Number(length) > MAX_BODY) return json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Isi permintaan terlalu besar." } }, 413);

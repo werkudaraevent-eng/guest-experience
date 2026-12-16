@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { praWamRoles } from "@/lib/pra-wam/roles";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
-import { requireApiAdmin } from "@/lib/server/admin-session";
+import { isPrivilegedTarget, requireApiAdmin } from "@/lib/server/admin-session";
 import { ServiceError } from "@/lib/server/config";
 import { rolesOf } from "@/lib/server/pra-wam/session";
 import { createAccount, listAccounts, resetPassword, setRoles, updateEmail } from "@/lib/server/pra-wam/accounts";
@@ -49,6 +49,9 @@ export async function PATCH(request: Request, { params }: Params) {
         if ((["bod", "admin"] as const).some(role => current.includes(role) !== body.roles!.includes(role))) {
           throw new ServiceError(403, "BOD dan Admin WAM diatur super admin di Data karyawan.");
         }
+      }
+      if ((body.email !== undefined || body.resetPassword) && (await isPrivilegedTarget(employeeId))) {
+        throw new ServiceError(403, "Email dan reset password untuk akun admin atau BOD hanya dapat dilakukan oleh super admin.");
       }
     }
     // Rules: a BOD heads nothing, and is neither Panitia nor Admin WAM (422 otherwise). Clearing what

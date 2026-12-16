@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { CoffeeApp } from "@/components/coffee/CoffeeApp";
 import { CoffeeTrouble, CoffeeWaiting } from "@/components/coffee/CoffeeAuth";
+import { HOLD_COOKIE } from "@/components/coffee/ga/hold";
 import { SETUP_COOKIE } from "@/lib/coffee/setup";
 import type { MyState } from "@/lib/coffee/types";
 import { coffeePath } from "@/lib/routes";
@@ -19,6 +20,10 @@ const mocks = vi.hoisted(() => ({
   state: null as unknown,
   grant: false,
   cookie: undefined as string | undefined,
+  holdCookie: undefined as string | undefined,
+}));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => { mocks.calls.push(`redirect:${to}`); throw new Error(`REDIRECT:${to}`); },
 }));
 vi.mock("@/lib/server/config", async original => ({ ...(await original<typeof import("@/lib/server/config")>()), isSupabaseConfigured: () => mocks.configured }));
 vi.mock("@/lib/server/coffee/session", () => ({
@@ -29,7 +34,12 @@ vi.mock("@/lib/server/coffee/claims", () => ({
   myState: async () => { mocks.calls.push("state"); if (mocks.state instanceof Error) throw mocks.state; return mocks.state; },
 }));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: (name: string) => name === SETUP_COOKIE && mocks.cookie ? { value: mocks.cookie } : undefined }),
+  cookies: async () => ({
+    get: (name: string) =>
+      name === SETUP_COOKIE && mocks.cookie ? { value: mocks.cookie }
+      : name === HOLD_COOKIE && mocks.holdCookie ? { value: mocks.holdCookie }
+      : undefined,
+  }),
   headers: async () => ({ get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" }),
 }));
 
@@ -37,7 +47,13 @@ const { CoffeeScreen } = await import("./CoffeeScreen");
 const sample: MyState = { me: { id: "p-rina", name: "Rina (contoh)", group: "karyawan", quota: 4, used: 0, left: 4, month: "2026-11" }, orders: [], ga: false, pengelola: false, menu: [], options: { suhu: false, gula: false, es: false } };
 const draw = (tab: "menu" | "pesanan" = "menu") => CoffeeScreen({ here: tab === "menu" ? coffeePath.home : coffeePath.orders, tab }) as Promise<ReactElement<Record<string, unknown>>>;
 
-beforeEach(() => { Object.assign(mocks, { calls: [], configured: true, state: sample, grant: false, cookie: undefined }); });
+beforeEach(() => { Object.assign(mocks, { calls: [], configured: true, state: sample, grant: false, cookie: undefined, holdCookie: undefined }); });
+
+it("redirects back to Mode GA when tablet is held by a guest", async () => {
+  mocks.holdCookie = "1";
+  await expect(draw()).rejects.toThrow(`REDIRECT:${coffeePath.ga}`);
+  expect(mocks.calls).toEqual([`redirect:${coffeePath.ga}`]);
+});
 
 it("asks who is signed in before it reads anything, and draws the app for that person", async () => {
   const screen = await draw("pesanan");

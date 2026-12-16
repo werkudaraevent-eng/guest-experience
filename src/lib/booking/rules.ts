@@ -64,7 +64,7 @@ export const officeBookingSchema = bookingInputSchema.and(z.object({
 })).superRefine((input, context) => {
   if (input.roomId === OUTSIDE_ROOM) context.addIssue({ code: "custom", path: ["roomId"], message: "Pilih ruangan." });
   if (input.audience === "eksternal" && input.externalNote.length < 2) context.addIssue({ code: "custom", path: ["externalNote"], message: "Isi nama tamu atau perusahaannya." });
-});
+}).transform(input => ({ ...input, purpose: "wam" as const }));
 export type OfficeBookingInput = z.infer<typeof officeBookingSchema>;
 
 /** A booking as the office app shows it: where it was made, and who it is for (once migrated). */

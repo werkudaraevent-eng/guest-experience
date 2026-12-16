@@ -1,9 +1,10 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import {
   answersToStore, exportColumns, formState, LR_MIGRATION, looksLikeKey, normalizeContent, targetLabels, wibInstantLabel,
   type AnswerInput, type CmsView, type FormSave, type LrContent, type OwnAnswer, type StoredAnswer, type TargetStatus,
 } from "@/lib/leadership-reset/form";
+import { currentAdmin } from "./admin-session";
 import { ServiceError } from "./config";
 import { databaseError } from "./http";
 import { createPrivilegedClient } from "./supabase/admin";
@@ -75,21 +76,30 @@ export async function readOwnAnswer(key: string): Promise<OwnAnswer | null> {
 }
 
 
+function matchesKeyHash(candidate: string | null, expectedHex: string | null): boolean {
+  if (!candidate || !expectedHex || !looksLikeKey(candidate)) return false;
+  const a = Buffer.from(hashOf(candidate), "utf8");
+  const b = Buffer.from(expectedHex, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /**
- * The form row for the CMS. Decided 19 Nov 2026: the CMS opens for anyone at /refleksi/kelola, no
- * key and no sign-in (the owner's choice; the answers themselves stay behind the coach's link).
+ * The form row for the CMS: requires either an authenticated Journey admin session or a matching CMS key.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the callers still pass the old key
-async function cmsRow(_key: string | null): Promise<FormRow> {
+async function cmsRow(key: string | null): Promise<FormRow> {
   const row = await formRow();
   if (!row) throw waiting();
+  const admin = await currentAdmin();
+  if (!admin && !matchesKeyHash(key, row.admin_key_hash)) {
+    throw new ServiceError(401, "Masuk sebagai admin untuk mengelola Refleksi Leader.");
+  }
   return row;
 }
 
-/** Does `key` open the CMS? For the page: false for an unknown key, null before the migration. */
+/** Does `key` open the CMS? For the page: false for an unknown key/unauthenticated, null before the migration. */
 export async function opensCms(key: string): Promise<boolean | null> {
   try { await cmsRow(key); return true; } catch (error) {
-    if (error instanceof ServiceError && error.status === 404) return false;
+    if (error instanceof ServiceError && (error.status === 401 || error.status === 404)) return false;
     if (error instanceof ServiceError && error.status === 503) return null;
     throw error;
   }
@@ -121,8 +131,8 @@ export async function deleteResponse(key: string | null, id: string): Promise<Cm
 }
 
 /** Every answer as Excel: one row per leader, one column per question. */
-export async function cmsExcel(): Promise<Buffer> {
-  const { content, responses } = await cmsView(null);
+export async function cmsExcel(key: string | null = null): Promise<Buffer> {
+  const { content, responses } = await cmsView(key);
   const columns = exportColumns(content.questions, responses);
   const rows = [
     ["Nama", "Tim / divisi", "Capaian target", "Dikirim", "Diperbarui", ...columns.map(column => column.label)],
