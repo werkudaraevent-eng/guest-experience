@@ -1,0 +1,69 @@
+/* ShirtSizePicker.tsx: phone first, --pw-* tokens only, so it takes whatever theme the app wears. One accent: the chosen size. */
+.screen { display: grid; gap: 16px; width: 100%; max-width: 32rem; margin: 0 auto; padding-bottom: 32px; color: var(--pw-text); }
+.head { display: grid; gap: 4px; }
+.head small { color: var(--pw-primary); font-size: 13px; font-weight: 600; }
+.head h1 { margin: 0; font-family: var(--pw-display); font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -.2px; }
+.head p { margin: 0; color: var(--pw-muted); font-size: 14px; line-height: 1.5; }
+
+.figure { position: relative; display: grid; margin: 0; padding: 12px 8px 8px; border-radius: var(--pw-r-card); background: var(--pw-surface) var(--pw-grad-surface); box-shadow: var(--pw-shadow-card); }
+.figure svg { display: block; width: 100%; height: auto; max-height: 320px; }
+.shirt { fill: var(--pw-primary-soft); stroke: var(--pw-primary); stroke-width: .9; stroke-linejoin: round; }
+.figureEmpty .shirt { fill: var(--pw-surface-soft); stroke: var(--pw-line); stroke-dasharray: 2.4 1.6; }
+.dim { fill: none; stroke: var(--pw-text); stroke-width: .45; stroke-linecap: round; }
+.figureEmpty .dim { stroke: var(--pw-muted); }
+.pill { fill: var(--pw-surface); stroke: var(--pw-line); stroke-width: .4; }
+.pillText { fill: var(--pw-text); font-size: 4.6px; font-weight: 600; font-family: var(--pw-body); font-variant-numeric: tabular-nums; }
+.caption { margin: 0; padding-bottom: 4px; color: var(--pw-muted); font-size: 14px; text-align: center; }
+.caption strong { color: var(--pw-primary); font-family: var(--pw-display); font-size: 22px; font-weight: 600; vertical-align: -1px; }
+
+.chart { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.columns, .row { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; align-items: center; column-gap: 8px; }
+.columns { padding: 0 14px; color: var(--pw-muted); font-size: 12px; font-weight: 600; }
+.columns span:not(:first-child), .num { text-align: center; }
+.row { position: relative; min-height: 52px; padding: 0 14px; border-radius: var(--pw-r-control); background: var(--pw-surface); box-shadow: var(--pw-shadow-card); color: var(--pw-text); cursor: pointer; transition: transform .12s ease, background-color .12s ease; }
+.row:hover { transform: translateY(-1px); }
+.row:active { transform: none; }
+.row:has(.radio:focus-visible) { outline: 2px solid var(--pw-primary); outline-offset: 2px; }
+.rowOn { background: var(--pw-primary); color: var(--pw-on-primary); }
+.radio { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.size { display: inline-flex; align-items: center; gap: 6px; font-family: var(--pw-display); font-size: 18px; font-weight: 600; }
+.size svg { width: 18px; height: 18px; }
+.num { font-size: 16px; font-variant-numeric: tabular-nums; }
+.rowOn .num { font-weight: 600; }
+
+.finder { border-radius: var(--pw-r-card); background: var(--pw-surface-soft); }
+.finder summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; color: var(--pw-text); font-size: 14px; font-weight: 600; line-height: 1.35; list-style: none; cursor: pointer; }
+.finder summary::-webkit-details-marker { display: none; }
+.finder summary > svg:first-child { flex: none; width: 20px; height: 20px; color: var(--pw-primary); }
+.finder summary span { flex: 1; }
+.chevron { flex: none; width: 18px; height: 18px; color: var(--pw-muted); transition: transform .15s ease; }
+.finder[open] .chevron { transform: rotate(180deg); }
+.finder summary:focus-visible { outline: 2px solid var(--pw-primary); outline-offset: -2px; border-radius: var(--pw-r-card); }
+.finderBody { display: grid; gap: 12px; padding: 0 14px 14px; }
+.finderBody > p { margin: 0; color: var(--pw-muted); font-size: 14px; line-height: 1.5; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fields div { display: grid; gap: 4px; align-content: start; }
+.fields label { color: var(--pw-text); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.fields input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--pw-line); border-radius: var(--pw-r-control); background: var(--pw-surface); color: var(--pw-text); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
+.fields input::placeholder { color: var(--pw-muted); }
+.fields input:focus-visible { outline: 2px solid var(--pw-primary); outline-offset: 1px; }
+.answer { display: grid; gap: 8px; }
+.answer:empty { display: none; }
+.answer p { margin: 0; font-size: 14px; line-height: 1.5; }
+.answer strong { font-family: var(--pw-display); font-size: 16px; }
+.problem { color: var(--pw-danger); }
+.pick { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--pw-r-control); background: var(--pw-primary); color: var(--pw-on-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pick:hover { background: var(--pw-primary-hover, var(--pw-primary)); }
+.pick:focus-visible, .saveButton:focus-visible { outline: 2px solid var(--pw-primary); outline-offset: 2px; }
+
+.save { display: grid; gap: 8px; }
+.saveButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 0; border-radius: var(--pw-r-control); background: var(--pw-primary); color: var(--pw-on-primary); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.saveButton svg { width: 20px; height: 20px; }
+.saveButton:hover:not(:disabled) { background: var(--pw-primary-hover, var(--pw-primary)); }
+.saveButton:disabled { background: var(--pw-surface-soft); color: var(--pw-muted); cursor: not-allowed; }
+.status { min-height: 1.4em; margin: 0; color: var(--pw-muted); font-size: 13px; line-height: 1.4; text-align: center; }
+.statusError { color: var(--pw-danger); }
+.visually { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { .row, .chevron { transition: none; } .row:hover { transform: none; } }
+@media (max-width: 359px) { .fields { grid-template-columns: 1fr; } }
