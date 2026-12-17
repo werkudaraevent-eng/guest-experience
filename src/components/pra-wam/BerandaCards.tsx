@@ -1,6 +1,7 @@
 import { BedDouble, CheckCircle2, ChevronRight, ClipboardList, Download, Info, LayoutDashboard, Shirt, UsersRound } from "lucide-react";
 import { aboutParagraphs, pointParts, type About } from "@/lib/pra-wam/about";
 import { sizeLabel } from "@/lib/pra-wam/documents";
+import type { ShirtState } from "@/lib/pra-wam/shirt-size";
 import { praWamApi, praWamPath } from "@/lib/routes";
 import styles from "./beranda.module.css";
 
@@ -79,18 +80,31 @@ export function QuestionnaireCard({ name, cardText, minutes, sectionsDone, secti
 }
 
 /**
- * Ukuran kaos on Beranda (17 Des 2026): a row like the questionnaire's. Highlighted while the size is
- * not chosen ("Perlu dipilih"); once chosen a plain row with the size, still opening the page to change it.
+ * Ukuran kaos on Beranda (17 Des 2026): a row like the questionnaire's, following the window the
+ * admin sets. Open and not chosen: highlighted, "Perlu dipilih". Chosen: a plain row with the size,
+ * opening the page (to change it while open, to look once closed). Closed and never chosen: a quiet
+ * line saying so. Not open yet or switched off with nothing chosen: no card at all.
  */
-export function ShirtCard({ size, href }: { size: string | null; href: string }) {
-  const waiting = size === null;
+export function ShirtCard({ size, state = "buka", href }: { size: string | null; state?: ShirtState; href: string }) {
+  const open = state === "buka";
+  if (!open && size === null) {
+    if (state !== "tutup") return null;
+    return <section className={styles.row} aria-label="Ukuran kaos">
+      <span className={styles.questTile}><Shirt aria-hidden /></span>
+      <span className={styles.aboutText}>
+        <strong>Ukuran kaos</strong>
+        <span className={styles.rowLine}>Pemilihan sudah ditutup. Belum memilih? Hubungi panitia.</span>
+      </span>
+    </section>;
+  }
+  const waiting = open && size === null;
   return <a className={`${styles.row} ${waiting ? styles.questRow : ""}`} href={href}>
     <span className={waiting ? styles.questTile : styles.questTileDone}>{waiting ? <Shirt aria-hidden /> : <CheckCircle2 aria-hidden />}</span>
     <span className={styles.aboutText}>
       {waiting
         ? <span className={styles.questTitle}><strong>Ukuran kaos</strong><span className={styles.questPill}>Perlu dipilih</span></span>
         : <strong>Ukuran kaosmu {size}</strong>}
-      <span className={waiting ? styles.questMeta : styles.rowLine}>{waiting ? "Pilih dari bagan, sekitar 1 menit" : "Ketuk untuk mengubahnya"}</span>
+      <span className={waiting ? styles.questMeta : styles.rowLine}>{waiting ? "Pilih dari bagan, sekitar 1 menit" : open ? "Ketuk untuk mengubahnya" : state === "tutup" ? "Pemilihan sudah ditutup" : "Pemilihan sedang tidak dibuka"}</span>
     </span>
     <ChevronRight className={styles.chevron} aria-hidden />
   </a>;

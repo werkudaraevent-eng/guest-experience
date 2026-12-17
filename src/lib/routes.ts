@@ -421,6 +421,8 @@ export const wamAdminPath = {
 /** Admin WAM, the questionnaire's content and settings (any admin). */
 /** Ukuran kaos' .xlsx for the order (Admin WAM → Ukuran kaos). */
 export const SHIRT_ADMIN_EXPORT = "/api/admin/wam/ukuran-kaos/export";
+/** PUT: when people may choose their shirt size (the switch and the optional start and end). */
+export const SHIRT_ADMIN_WINDOW = "/api/admin/wam/ukuran-kaos/jendela";
 const QUESTIONNAIRE_ADMIN_API = "/api/admin/wam/questionnaire";
 export const praWamQuestionnaireApi = {
   /** PATCH: the form's name, address, status, texts and dates. */

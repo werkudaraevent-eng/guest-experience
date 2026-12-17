@@ -120,6 +120,7 @@ section:first-of-type > .noteDay { margin-top: 0; }
 .itemStack { grid-template-columns: minmax(0, 1fr); }
 .itemStack dd { text-align: left; }
 .item .unset { color: var(--pw-muted); font-weight: 600; }
+.item dd a { margin-left: 6px; color: var(--pw-primary); font-weight: 600; }
 
 /* A row that does something: Ganti password, Apa itu WAM?, Keluar. */
 .rowButton { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; background: transparent; color: var(--pw-text); font: inherit; text-align: left; cursor: pointer; transition: background-color 150ms ease; }

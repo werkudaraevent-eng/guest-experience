@@ -16,3 +16,16 @@
 .names li { display: grid; gap: 1px; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; }
 .names small { color: var(--cs-muted); font-size: 12px; }
 .empty { margin: 8px 0 0; color: var(--cs-muted); font-size: 14px; }
+
+/* Pemilihan: the switch, the two optional moments, and the line saying what the window is doing now. */
+.windowTitle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.windowLine { margin: 0 0 12px; color: var(--cs-muted); font-size: 14px; }
+.windowForm { display: grid; gap: 16px; margin-top: 12px; }
+.switch { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.switch input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--cs-primary); }
+.switch span { display: grid; gap: 2px; min-width: 0; }
+.switch strong { color: var(--cs-text); }
+.switch small { color: var(--cs-muted); font-size: 13px; line-height: 1.45; }
+.windowFields { display: grid; gap: 16px; }
+@media (min-width: 720px) { .windowFields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.windowActions { display: flex; }

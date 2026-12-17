@@ -62,3 +62,15 @@ describe("ShirtSizePicker", () => {
     expect(screen.queryByRole("button", { name: /^Pilih [A-Z]/ })).toBeNull();
   });
 });
+
+describe("ShirtSizePicker closed", () => {
+  it("shows the chosen size and the note, and lets nothing be changed", () => {
+    render(<ShirtSizePicker initial="L" onSave={async () => undefined} lockedNote="Pemilihan ukuran kaos sudah ditutup. Ukuranmu L." />);
+    expect(screen.getByRole("status").textContent).toContain("sudah ditutup");
+    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    expect(radios.every(radio => radio.disabled)).toBe(true);
+    expect(radios.find(radio => radio.checked)?.value).toBe("L");
+    expect(screen.queryByRole("button", { name: /Simpan|Pilih ukuran dulu/ })).toBeNull();
+    expect(screen.queryByText(/Tidak yakin/)).toBeNull();
+  });
+});

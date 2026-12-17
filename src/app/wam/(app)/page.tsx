@@ -25,7 +25,7 @@ import { listDocuments } from "@/lib/server/pra-wam/documents";
 import { myQuestionnaireCard } from "@/lib/server/pra-wam/questionnaire-answers";
 import { cardName } from "@/lib/pra-wam/figures";
 import { myRoom } from "@/lib/server/pra-wam/stay";
-import { myShirtSize } from "@/lib/server/pra-wam/shirt-size";
+import { myShirt } from "@/lib/server/pra-wam/shirt-size";
 import { bookingOpenFor } from "@/lib/server/pra-wam/events";
 import { myAgenda } from "@/lib/server/pra-wam/quick-actions";
 import { myOpenRequests, openRequestCount } from "@/lib/server/pra-wam/requests";
@@ -95,7 +95,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     // Undangan ITAMxBOD 2026 (14 Des 2026): full-screen on first sight, then a card; never in the way of Beranda.
     myInvitation(member, null).catch(() => null),
     // Ukuran kaos (17 Des 2026): a card until the size is chosen, then the size; none before migration 202612170001.
-    myShirtSize(member.id).catch(() => null),
+    myShirt(member.id).catch(() => null),
   ]);
   // Misi Perjalanan's sessions (24 Nov 2026, set in Admin Pra WAM): their card opens it directly.
   const mission = await missionSessionsFor(member, items.map(item => item.sessionId));
@@ -156,7 +156,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {/* Mandatory until done: first thing under the greeting, on a phone and a desktop alike. */}
         {quest && !quest.progress.done && questCard}
         {room && <RoomCard room={room} />}
-        {shirt?.migrated && <ShirtCard size={shirt.size} href={praWamPath.shirt} />}
+        {shirt?.migrated && <ShirtCard size={shirt.size} state={shirt.state} href={praWamPath.shirt} />}
 
         {items.length === 0 ? <section className={base.card}>
           <h2>Belum ada agenda</h2>

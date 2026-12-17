@@ -49,3 +49,57 @@ describe("buildShirtOverview", () => {
     expect(overview.chosen).toBe(0);
   });
 });
+
+import { CLOSED_SHIRT_WINDOW, asShirtWindow, shirtClosedNote, shirtOpen, shirtState, shirtStateLine, shirtWindowSchema } from "./shirt-size";
+
+describe("the window people may choose in", () => {
+  const at = (iso: string) => new Date(iso);
+  const open = { enabled: true, opensAt: "2026-12-18T02:00:00.000Z", closesAt: "2026-12-20T10:00:00.000Z" };
+
+  it("is closed until an admin turns it on", () => {
+    expect(shirtState(CLOSED_SHIRT_WINDOW, at("2026-12-19T00:00:00Z"))).toBe("mati");
+    expect(shirtOpen(CLOSED_SHIRT_WINDOW, at("2026-12-19T00:00:00Z"))).toBe(false);
+  });
+
+  it("is not open before its start, open between, and closed from its end", () => {
+    expect(shirtState(open, at("2026-12-18T01:59:59Z"))).toBe("belum");
+    expect(shirtState(open, at("2026-12-18T02:00:00Z"))).toBe("buka");
+    expect(shirtState(open, at("2026-12-20T09:59:59Z"))).toBe("buka");
+    expect(shirtState(open, at("2026-12-20T10:00:00Z"))).toBe("tutup");
+  });
+
+  it("is open at once with no start, and stays open with no end", () => {
+    expect(shirtState({ enabled: true, opensAt: null, closesAt: null }, at("2030-01-01T00:00:00Z"))).toBe("buka");
+    expect(shirtState({ enabled: true, opensAt: null, closesAt: "2026-12-20T10:00:00Z" }, at("2026-12-01T00:00:00Z"))).toBe("buka");
+  });
+
+  it("closes at once when the switch goes off, whatever the dates say", () => {
+    expect(shirtState({ ...open, enabled: false }, at("2026-12-19T00:00:00Z"))).toBe("mati");
+  });
+
+  it("refuses an end that is not after the start, and a moment that is not a date", () => {
+    expect(shirtWindowSchema.safeParse({ ...open, closesAt: "2026-12-18T02:00:00.000Z" }).success).toBe(false);
+    expect(shirtWindowSchema.safeParse({ ...open, opensAt: "kapan-kapan" }).success).toBe(false);
+    expect(shirtWindowSchema.safeParse(open).success).toBe(true);
+    expect(shirtWindowSchema.safeParse({ ...open, extra: 1 }).success).toBe(false);
+  });
+
+  it("reads a stored value back, and anything unreadable as closed", () => {
+    expect(asShirtWindow(open)).toEqual(open);
+    expect(asShirtWindow(null)).toEqual(CLOSED_SHIRT_WINDOW);
+    expect(asShirtWindow({ enabled: "ya" })).toEqual(CLOSED_SHIRT_WINDOW);
+  });
+
+  it("says in one line what it is doing, in WIB", () => {
+    expect(shirtStateLine(CLOSED_SHIRT_WINDOW, at("2026-12-19T00:00:00Z"))).toMatch(/Dimatikan/);
+    expect(shirtStateLine(open, at("2026-12-17T00:00:00Z"))).toMatch(/Dibuka 18 Desember pukul 09:00 WIB/);
+    expect(shirtStateLine(open, at("2026-12-19T00:00:00Z"))).toMatch(/Sedang buka, tutup 20 Desember pukul 17:00 WIB/);
+    expect(shirtStateLine(open, at("2026-12-21T00:00:00Z"))).toMatch(/Sudah ditutup 20 Desember pukul 17:00 WIB/);
+  });
+
+  it("words the closed note with the size when there is one", () => {
+    expect(shirtClosedNote("tutup", "L")).toBe("Pemilihan ukuran kaos sudah ditutup. Ukuranmu L.");
+    expect(shirtClosedNote("tutup", null)).toMatch(/hubungi panitia/);
+    expect(shirtClosedNote("mati", null)).toBe("Pemilihan ukuran kaos sedang tidak dibuka.");
+  });
+});

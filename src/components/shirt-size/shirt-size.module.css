@@ -67,3 +67,8 @@
 
 @media (prefers-reduced-motion: reduce) { .row, .chevron { transition: none; } .row:hover { transform: none; } }
 @media (max-width: 359px) { .fields { grid-template-columns: 1fr; } }
+
+/* Pemilihan closed: the chart stays readable, every row but the chosen one quiet, no way to change it. */
+.rowLocked { cursor: default; }
+.rowLocked:not(.rowOn) { opacity: .55; }
+.lockedNote { margin: 0; padding: 14px 16px; border-radius: var(--pw-r-card); background: var(--pw-surface-soft); box-shadow: inset 0 0 0 1px var(--pw-line); color: var(--pw-text); font-size: 14px; line-height: 1.5; }

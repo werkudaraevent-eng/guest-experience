@@ -4,7 +4,7 @@ import { writeXlsx } from "../xlsx-write";
 import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
-import { buildShirtOverview, type ShirtOverview, type ShirtPerson } from "@/lib/pra-wam/shirt-size";
+import { CLOSED_SHIRT_WINDOW, SHIRT_WINDOW_KEY, asShirtWindow, buildShirtOverview, shirtOpen, shirtState, type ShirtOverview, type ShirtPerson, type ShirtState, type ShirtWindow } from "@/lib/pra-wam/shirt-size";
 import { listPeople } from "./appraisal";
 import { notMigrated, type Member } from "./session";
 
@@ -18,8 +18,30 @@ export async function myShirtSize(employeeId: string): Promise<{ migrated: boole
   return { migrated: true, size: (data?.size as string | undefined) ?? null };
 }
 
-/** Saves the person's size; choosing again replaces it. */
-export async function saveShirtSize(member: Pick<Member, "id">, size: string): Promise<void> {
+/** The window as stored; closed when nothing is saved or pw_settings cannot be read. */
+export async function readShirtWindow(): Promise<ShirtWindow> {
+  const { data, error } = await createPrivilegedClient().from("pw_settings").select("value").eq("key", SHIRT_WINDOW_KEY).maybeSingle();
+  if (error) { if (notMigrated(error)) return CLOSED_SHIRT_WINDOW; databaseError(error); }
+  return asShirtWindow(data?.value);
+}
+
+/** Any admin: the switch and the two optional moments. */
+export async function saveShirtWindow(window: ShirtWindow): Promise<ShirtWindow> {
+  const { error } = await createPrivilegedClient().from("pw_settings").upsert({ key: SHIRT_WINDOW_KEY, value: window, updated_at: new Date().toISOString() }, { onConflict: "key" });
+  if (error) { if (notMigrated(error)) throw new ServiceError(503, "Pengaturan menunggu tabel pw_settings (migrasi 202611120001)."); databaseError(error); }
+  return window;
+}
+
+/** What the participant sees: their size, whether the migration is there, and the window's state now. */
+export type MyShirt = { migrated: boolean; size: string | null; state: ShirtState };
+export async function myShirt(employeeId: string, now = new Date()): Promise<MyShirt> {
+  const [mine, window] = await Promise.all([myShirtSize(employeeId), readShirtWindow()]);
+  return { ...mine, state: shirtState(window, now) };
+}
+
+/** Saves the person's size while the window is open; choosing again replaces it. */
+export async function saveShirtSize(member: Pick<Member, "id">, size: string, now = new Date()): Promise<void> {
+  if (!shirtOpen(await readShirtWindow(), now)) throw new ServiceError(403, "Pemilihan ukuran kaos sedang tidak dibuka.");
   const { error } = await createPrivilegedClient().from("pw_shirt_sizes").upsert({ employee_id: member.id, size, updated_at: new Date().toISOString() }, { onConflict: "employee_id" });
   if (error) {
     if (notMigrated(error)) throw new ServiceError(503, "Ukuran kaos belum bisa disimpan. Panitia sedang menyiapkannya.");

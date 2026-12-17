@@ -11,9 +11,11 @@ type Phase = "idle" | "saving" | "error";
  * Pilih ukuran kaos (17 Des 2026). The vendor's chart turned into the picker itself: a shirt drawn
  * from the numbers of the chosen size, and the chart as seven rows to tap. Under it, a way to find the
  * size from a shirt the person already likes, so nobody has to guess from numbers. Where the choice is
- * kept is the caller's: `onSave` resolves when it is stored, and rejects when it is not.
+ * kept is the caller's: `onSave` resolves when it is stored, and rejects when it is not. With
+ * `lockedNote` (the window is closed) the chart only shows the size already chosen: nothing can be
+ * changed, and the note says why.
  */
-export function ShirtSizePicker({ initial = null, onSave }: { initial?: string | null; onSave: (size: string) => Promise<void> }) {
+export function ShirtSizePicker({ initial = null, onSave, lockedNote = null }: { initial?: string | null; onSave: (size: string) => Promise<void>; lockedNote?: string | null }) {
   const [chosen, setChosen] = useState<string | null>(shirtSizeOf(initial)?.size ?? null);
   const [saved, setSaved] = useState<string | null>(shirtSizeOf(initial)?.size ?? null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -30,8 +32,8 @@ export function ShirtSizePicker({ initial = null, onSave }: { initial?: string |
   return <section className={styles.screen} aria-labelledby="shirt-title">
     <header className={styles.head}>
       <small>Ukuran kaos</small>
-      <h1 id="shirt-title">Kaosmu ukuran apa?</h1>
-      <p>Pilih satu. Angkanya ukuran kaos yang dihamparkan, dalam sentimeter.</p>
+      <h1 id="shirt-title">{lockedNote ? "Ukuran kaosmu" : "Kaosmu ukuran apa?"}</h1>
+      <p>{lockedNote ? "" : "Pilih satu. "}Angkanya ukuran kaos yang dihamparkan, dalam sentimeter.</p>
     </header>
 
     <Figure row={row} />
@@ -39,9 +41,10 @@ export function ShirtSizePicker({ initial = null, onSave }: { initial?: string |
     <fieldset className={styles.chart}>
       <legend className={styles.visually}>Ukuran kaos</legend>
       <div className={styles.columns} aria-hidden="true"><span>Ukuran</span><span>Panjang</span><span>Lebar</span><span>Lengan</span></div>
-      {SHIRT_CHART.map(item => <Row key={item.size} item={item} checked={chosen === item.size} onChoose={choose} />)}
+      {SHIRT_CHART.map(item => <Row key={item.size} item={item} checked={chosen === item.size} onChoose={choose} locked={!!lockedNote} />)}
     </fieldset>
 
+    {lockedNote ? <p className={styles.lockedNote} role="status">{lockedNote}</p> : <>
     <Finder onPick={choose} />
 
     <div className={styles.save}>
@@ -53,6 +56,7 @@ export function ShirtSizePicker({ initial = null, onSave }: { initial?: string |
         {phase === "error" ? "Belum tersimpan. Cek koneksimu, lalu simpan lagi." : null}
       </p>
     </div>
+    </>}
   </section>;
 }
 
@@ -72,9 +76,9 @@ function Figure({ row }: { row: ShirtSize | null }) {
   </figure>;
 }
 
-function Row({ item, checked, onChoose }: { item: ShirtSize; checked: boolean; onChoose: (size: string) => void }) {
-  return <label className={`${styles.row} ${checked ? styles.rowOn : ""}`}>
-    <input className={styles.radio} type="radio" name="shirt-size" value={item.size} checked={checked} onChange={() => onChoose(item.size)}
+function Row({ item, checked, onChoose, locked }: { item: ShirtSize; checked: boolean; onChoose: (size: string) => void; locked: boolean }) {
+  return <label className={`${styles.row} ${checked ? styles.rowOn : ""} ${locked ? styles.rowLocked : ""}`}>
+    <input className={styles.radio} type="radio" name="shirt-size" value={item.size} checked={checked} disabled={locked} onChange={() => onChoose(item.size)}
       aria-label={`${item.size}: panjang ${item.panjang}, lebar ${item.lebar}, lengan ${item.lengan} sentimeter`} />
     <span className={styles.size} aria-hidden="true">{checked ? <Check /> : null}{item.size}</span>
     <span className={styles.num} aria-hidden="true">{item.panjang}</span>

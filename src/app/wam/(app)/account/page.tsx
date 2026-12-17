@@ -1,10 +1,12 @@
 import { Info, Settings } from "lucide-react";
 import { ProfilePhoto } from "@/components/pra-wam/ProfilePhoto";
+import { ShirtProfileRow } from "@/components/pra-wam/ShirtProfileRow";
 import { praWamRoles, roleLabels } from "@/lib/pra-wam/roles";
 import { praWamPath } from "@/lib/routes";
 import { requireMemberPage } from "@/lib/server/pra-wam/session";
 import { createPrivilegedClient } from "@/lib/server/supabase/admin";
 import { unitsOf } from "@/lib/server/pra-wam/units";
+import { myShirt } from "@/lib/server/pra-wam/shirt-size";
 import own from "@/components/pra-wam/akun.module.css";
 import styles from "@/components/pra-wam/pra-wam.module.css";
 
@@ -26,9 +28,11 @@ function Item({ label, value, stack }: { label: string; value: string; stack?: b
  */
 export default async function AccountPage() {
   const member = await requireMemberPage(praWamPath.account);
-  const [units, { data: person }] = await Promise.all([
+  const [units, { data: person }, shirt] = await Promise.all([
     unitsOf(member.id),
     createPrivilegedClient().from("employees").select("email").eq("id", member.id).maybeSingle(),
+    // Ukuran kaos (17 Des 2026): shown in Data diri once chosen, or while the window is open; never in the way of Profil.
+    myShirt(member.id).catch(() => null),
   ]);
   const roles = praWamRoles.filter(role => member.roles.includes(role));
   return <>
@@ -68,8 +72,9 @@ export default async function AccountPage() {
             <Item label="Departemen" value={member.department} />
             <Item label="Jabatan" value={member.position} />
             <Item label="Email masuk" value={person?.email ?? ""} stack />
+            {shirt?.migrated && <ShirtProfileRow size={shirt.size} state={shirt.state} href={praWamPath.shirt} />}
           </dl>
-          <p className={own.groupNote}><Info aria-hidden />Data ini mengikuti Data karyawan dari HR. Email masuk diatur oleh admin WAM.</p>
+          <p className={own.groupNote}><Info aria-hidden />Nama, departemen, jabatan, dan email mengikuti Data karyawan dari HR. Email masuk diatur oleh admin WAM. Ukuran kaos kamu pilih sendiri.</p>
         </section>
       </div>
 
