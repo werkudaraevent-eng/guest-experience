@@ -3,7 +3,7 @@ import { Bell, CalendarClock, CheckCircle2, Clock, Compass, Info, MapPin, QrCode
 import { AgendaSheet } from "@/components/pra-wam/AgendaSheet";
 import { Avatar } from "@/components/pra-wam/Avatar";
 import { Invitation } from "@/components/pra-wam/invitation/Invitation";
-import { AboutCard, ColleaguesCard, ManageCard, QuestionnaireCard, RoomCard } from "@/components/pra-wam/BerandaCards";
+import { AboutCard, ColleaguesCard, ManageCard, QuestionnaireCard, RoomCard, ShirtCard } from "@/components/pra-wam/BerandaCards";
 import { SelfCheckIn } from "@/components/pra-wam/SelfCheckIn";
 import { AgendaCarousel } from "@/components/pra-wam/AgendaCarousel";
 import { CarbonHome } from "@/components/pra-wam/carbon/CarbonHome";
@@ -25,6 +25,7 @@ import { listDocuments } from "@/lib/server/pra-wam/documents";
 import { myQuestionnaireCard } from "@/lib/server/pra-wam/questionnaire-answers";
 import { cardName } from "@/lib/pra-wam/figures";
 import { myRoom } from "@/lib/server/pra-wam/stay";
+import { myShirtSize } from "@/lib/server/pra-wam/shirt-size";
 import { bookingOpenFor } from "@/lib/server/pra-wam/events";
 import { myAgenda } from "@/lib/server/pra-wam/quick-actions";
 import { myOpenRequests, openRequestCount } from "@/lib/server/pra-wam/requests";
@@ -78,7 +79,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   // 19 Nov 2026: times in the viewer's own zone.
   const zone = await viewerZone();
   const today = wibDate(now.toISOString());
-  const [{ items }, notes, requests, appraisal, docs, about, manage, quest, room, carbon, invitation] = await Promise.all([
+  const [{ items }, notes, requests, appraisal, docs, about, manage, quest, room, carbon, invitation, shirt] = await Promise.all([
     // From a week back: the carousel's earlier cards (yesterday too) are a swipe to the left.
     myAgenda(member, daysBefore(today, 7)), myNotifications(member), myOpenRequests(member), bookingOpenFor(member),
     listDocuments(member).catch(() => ({ documents: [], migrated: false, storage: false })),
@@ -93,6 +94,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     myCarbon(member).catch(() => null),
     // Undangan ITAMxBOD 2026 (14 Des 2026): full-screen on first sight, then a card; never in the way of Beranda.
     myInvitation(member, null).catch(() => null),
+    // Ukuran kaos (17 Des 2026): a card until the size is chosen, then the size; none before migration 202612170001.
+    myShirtSize(member.id).catch(() => null),
   ]);
   // Misi Perjalanan's sessions (24 Nov 2026, set in Admin Pra WAM): their card opens it directly.
   const mission = await missionSessionsFor(member, items.map(item => item.sessionId));
@@ -153,6 +156,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {/* Mandatory until done: first thing under the greeting, on a phone and a desktop alike. */}
         {quest && !quest.progress.done && questCard}
         {room && <RoomCard room={room} />}
+        {shirt?.migrated && <ShirtCard size={shirt.size} href={praWamPath.shirt} />}
 
         {items.length === 0 ? <section className={base.card}>
           <h2>Belum ada agenda</h2>

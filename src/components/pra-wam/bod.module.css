@@ -28,7 +28,7 @@
 
 /* The blue card and Perlu perhatian */
 /* The BoD's own questionnaire, while it waits: one row on top, as wide as the page. */
-.fillCard { display: grid; margin-bottom: 16px; }
+.fillCard { display: grid; gap: 12px; margin-bottom: 16px; }
 /* 10 Des 2026: the way to Tanya data, one row as wide as the page. */
 .shortcuts { display: grid; gap: 12px; margin-bottom: 16px; }
 @media (min-width: 720px) { .shortcuts { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }

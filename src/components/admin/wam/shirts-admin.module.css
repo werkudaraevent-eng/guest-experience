@@ -1,0 +1,18 @@
+/* Admin WAM → Ukuran kaos: the count per size with a bar, then the people by size, in the console's --cs-* tokens. */
+.tally { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tally th, .tally td { padding: 8px 12px 8px 0; text-align: left; border-top: 1px solid var(--cs-line); }
+.tally thead th { border-top: 0; color: var(--cs-muted); font-size: 12px; font-weight: 600; }
+.tally tbody th { width: 72px; font-weight: 700; color: var(--cs-text); }
+.tally td:nth-child(2) { width: 72px; font-variant-numeric: tabular-nums; }
+.tally tfoot th, .tally tfoot td { font-weight: 700; color: var(--cs-text); }
+.bar { display: block; height: 10px; border-radius: 999px; background: var(--cs-neutral-bg); overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: 999px; background: var(--cs-primary); }
+.group { border-top: 1px solid var(--cs-line); padding: 10px 0; }
+.group summary { cursor: pointer; font-weight: 600; color: var(--cs-text); min-height: 32px; display: flex; align-items: center; gap: 8px; }
+.group summary b { padding: 1px 9px; border-radius: 999px; background: var(--cs-neutral-bg); color: var(--cs-neutral-fg); font-size: 12px; }
+.names { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px 16px; }
+@media (min-width: 720px) { .names { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .names { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.names li { display: grid; gap: 1px; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; }
+.names small { color: var(--cs-muted); font-size: 12px; }
+.empty { margin: 8px 0 0; color: var(--cs-muted); font-size: 14px; }

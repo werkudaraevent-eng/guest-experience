@@ -258,6 +258,8 @@ export const praWamPath = {
   questionnaire: (slug: string) => `${PRA_WAM_PATH}/${enc(slug)}`,
   /** Rekan: the character cards of everyone who finished the questionnaire. */
   colleagues: `${PRA_WAM_PATH}/rekan`,
+  /** Ukuran kaos (17 Des 2026): pick the shirt size, from the card on Beranda. */
+  shirt: `${PRA_WAM_PATH}/ukuran-kaos`,
   /** Jejak karbon (24 Nov 2026): the calculator on a page of its own, from Beranda or Ringkasan BoD. */
   carbon: `${PRA_WAM_PATH}/jejak-karbon`,
   /** Christmas Tree Lighting (3 Des 2026): the wheel, a page of its own without the app's menus. */
@@ -302,6 +304,8 @@ export const praWamApi = {
   /** POST: one question to the assistant, with the turns before it. BoD only. */
   ask: `${WAM_API}/tanya`,
   invitation: `${WAM_API}/invitation`,
+  /** PUT {size}: the person's own shirt size; choosing again replaces it. */
+  shirt: `${WAM_API}/ukuran-kaos`,
   invitationCalendar: (sessionId: string) => `${WAM_API}/invitation/calendar?session=${sessionId}`,
   invitationSeat: (sessionId: string) => `${WAM_API}/invitation/seat?session=${sessionId}`,
   bodSurveyPerson: (employeeId: string) => `${WAM_API}/kuesioner/orang/${employeeId}`,
@@ -386,6 +390,8 @@ export const wamAdminPath = {
   tree: `${WAM_ADMIN}/treelight`,
   /** Undangan (14 Des 2026): who answered each ITAMxBOD invitation. */
   invitations: `${WAM_ADMIN}/undangan`,
+  /** Ukuran kaos (17 Des 2026): the count per size for the order, and who has not chosen. */
+  shirts: `${WAM_ADMIN}/ukuran-kaos`,
   /** Denah duduk (15 Des 2026): the panitia seats everyone in the ITAMxBOD sessions; `?sesi=<id>` picks the session. */
   seating: `${WAM_ADMIN}/denah-duduk`,
   /** TV Announcement: the office TVs, their pictures, and how long each stays. */
@@ -413,6 +419,8 @@ export const wamAdminPath = {
   },
 };
 /** Admin WAM, the questionnaire's content and settings (any admin). */
+/** Ukuran kaos' .xlsx for the order (Admin WAM → Ukuran kaos). */
+export const SHIRT_ADMIN_EXPORT = "/api/admin/wam/ukuran-kaos/export";
 const QUESTIONNAIRE_ADMIN_API = "/api/admin/wam/questionnaire";
 export const praWamQuestionnaireApi = {
   /** PATCH: the form's name, address, status, texts and dates. */

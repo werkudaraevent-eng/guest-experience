@@ -1,4 +1,4 @@
-import { BedDouble, CheckCircle2, ChevronRight, ClipboardList, Download, Info, LayoutDashboard, UsersRound } from "lucide-react";
+import { BedDouble, CheckCircle2, ChevronRight, ClipboardList, Download, Info, LayoutDashboard, Shirt, UsersRound } from "lucide-react";
 import { aboutParagraphs, pointParts, type About } from "@/lib/pra-wam/about";
 import { sizeLabel } from "@/lib/pra-wam/documents";
 import { praWamApi, praWamPath } from "@/lib/routes";
@@ -73,6 +73,24 @@ export function QuestionnaireCard({ name, cardText, minutes, sectionsDone, secti
             <span style={{ width: `${share}%` }} />
           </span>
         </>}
+    </span>
+    <ChevronRight className={styles.chevron} aria-hidden />
+  </a>;
+}
+
+/**
+ * Ukuran kaos on Beranda (17 Des 2026): a row like the questionnaire's. Highlighted while the size is
+ * not chosen ("Perlu dipilih"); once chosen a plain row with the size, still opening the page to change it.
+ */
+export function ShirtCard({ size, href }: { size: string | null; href: string }) {
+  const waiting = size === null;
+  return <a className={`${styles.row} ${waiting ? styles.questRow : ""}`} href={href}>
+    <span className={waiting ? styles.questTile : styles.questTileDone}>{waiting ? <Shirt aria-hidden /> : <CheckCircle2 aria-hidden />}</span>
+    <span className={styles.aboutText}>
+      {waiting
+        ? <span className={styles.questTitle}><strong>Ukuran kaos</strong><span className={styles.questPill}>Perlu dipilih</span></span>
+        : <strong>Ukuran kaosmu {size}</strong>}
+      <span className={waiting ? styles.questMeta : styles.rowLine}>{waiting ? "Pilih dari bagan, sekitar 1 menit" : "Ketuk untuk mengubahnya"}</span>
     </span>
     <ChevronRight className={styles.chevron} aria-hidden />
   </a>;

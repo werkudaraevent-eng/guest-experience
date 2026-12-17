@@ -4,7 +4,7 @@ import { Avatar, Card, ConsoleButtonLink, DayTimeline, ListRow, PageHeader, Pill
 import { ScreenHead } from "@/components/pra-wam/PraWamShell";
 import { BodSummary } from "@/components/pra-wam/BodSummary";
 import { assistantReady } from "@/lib/server/ai/tugas/tanya-data";
-import { QuestionnaireCard } from "@/components/pra-wam/BerandaCards";
+import { QuestionnaireCard, ShirtCard } from "@/components/pra-wam/BerandaCards";
 import { CarbonHome } from "@/components/pra-wam/carbon/CarbonHome";
 import { SessionStatusPill } from "@/components/pra-wam/SessionStatusPill";
 import { hourWindow, nowHours, phaseDay, readiness, roomRows, timelineLegend, withQuery } from "@/components/pra-wam/manage/schedule";
@@ -23,6 +23,7 @@ import { bodSummary, overview, type Overview } from "@/lib/server/pra-wam/dashbo
 import { currentPhase } from "@/lib/server/pra-wam/events";
 import { currentForm } from "@/lib/server/pra-wam/questionnaire";
 import { myQuestionnaireCard } from "@/lib/server/pra-wam/questionnaire-answers";
+import { myShirtSize } from "@/lib/server/pra-wam/shirt-size";
 import { participationOf } from "@/lib/server/pra-wam/recap";
 import { allRequests } from "@/lib/server/pra-wam/requests";
 import { requireMemberPage, type Member } from "@/lib/server/pra-wam/session";
@@ -57,16 +58,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const now = new Date();
   // BOD reads everything and changes nothing: their own summary.
   if (!manage && (await searchParams).lihat !== "panitia") {
-    const [summary, insights, survey, carbon, quest, ask] = await Promise.all([
+    const [summary, insights, survey, carbon, quest, ask, shirt] = await Promise.all([
       bodSummary(member, now), bodInsights(member, now), questionnaireSurvey(), myCarbon(member).catch(() => null),
       // 10 Des 2026: a BoD fills the same questionnaire, but lands on Ringkasan, not Beranda: the card waits here until it is done.
       myQuestionnaireCard(member.id).catch(() => null),
       assistantReady(),
+      // Ukuran kaos (17 Des 2026): a BoD picks a size too, from Ringkasan since they never land on Beranda.
+      myShirtSize(member.id).catch(() => null),
     ]);
-    const fill = quest && !quest.progress.done && quest.form.status === "buka"
+    const questCard = quest && !quest.progress.done && quest.form.status === "buka"
       ? <QuestionnaireCard name={quest.form.name} cardText={quest.form.cardText} minutes={quest.form.minutes} sectionsDone={quest.progress.sectionsDone}
         sectionsTotal={quest.progress.sectionsTotal} done={false} closed={false} href={praWamPath.questionnaire(quest.form.slug)} />
       : null;
+    // The shirt row waits here until the size is chosen; afterwards it leaves Ringkasan, as the questionnaire's does.
+    const shirtCard = shirt?.migrated && shirt.size === null ? <ShirtCard size={null} href={praWamPath.shirt} /> : null;
+    const fill = questCard || shirtCard ? <>{questCard}{shirtCard}</> : null;
     return <>
       {!summary.migrated && <Notice tone="warning">Sesi menunggu migrasi 202611040004_pra_wam_sessions.sql.</Notice>}
       <BodSummary zone={await viewerZone()} data={summary} greeting={`${greeting(now)}, ${member.nickname || member.name.split(" ")[0]}`} date={longDate(now)} insights={insights} survey={survey} fill={fill} ask={ask}
