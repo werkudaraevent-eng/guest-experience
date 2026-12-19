@@ -1,0 +1,82 @@
+/* Mozaik: halaman 13 (m26, m27), 14 (45326, 45370), 26 (Cara kerja, Aturan main, memuat, gagal). Gerak 04 k3. */
+
+.layar { display: flex; flex-direction: column; padding-bottom: var(--w-space-24); }
+.redup { color: var(--w-text-2); }
+
+/* Bilah atas: tombol kembali 44 bergaris radius 20 + judul Montserrat 22 */
+.bilah { display: flex; align-items: center; gap: var(--w-space-8); min-height: 60px; padding: 8px var(--w-space-16); }
+.bilahAtas { padding-top: 48px; }
+.kembali {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface); color: var(--w-text-1);
+}
+.kembali:active { background: var(--w-surface-2); }
+.bilahJudul { flex: 1 1 auto; min-width: 0; font-family: var(--w-font-display); font-weight: 600; font-size: 22px; line-height: 1.18; color: var(--w-text-1); }
+.bilahAksi {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border-radius: var(--w-radius-small); color: var(--w-text-1);
+}
+.bilahAksi:active { background: var(--w-surface-2); }
+
+/* Angka [14920]: 18 w600, label 14 */
+.angka { display: flex; gap: var(--w-space-24); padding: var(--w-space-12) var(--w-space-16) 0; }
+.angka > div { display: flex; flex-direction: column; }
+.angka b { font-family: var(--w-font-teks); font-weight: 600; font-size: 18px; line-height: 1.33; color: var(--w-text-1); font-variant-numeric: tabular-nums; }
+/* Angka lengkap [45326]: Montserrat 28, tiga kolom */
+.judulLengkap { padding: var(--w-space-8) var(--w-space-16) 0; font-family: var(--w-font-display); font-weight: 600; font-size: 22px; line-height: 1.27; color: var(--w-text-1); }
+.angkaBesar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--w-space-8); padding: var(--w-space-8) var(--w-space-16) 0; }
+.angkaBesar > div { display: flex; flex-direction: column; }
+.angkaBesar b { font-family: var(--w-font-display); font-weight: 500; font-size: 28px; line-height: 1.15; color: var(--w-text-1); font-variant-numeric: tabular-nums; }
+
+/* Gambar mozaik */
+.bingkai { position: relative; margin: 40px var(--w-space-16) 0; aspect-ratio: 1; }
+.bingkaiLengkap { margin-top: var(--w-space-12); border-radius: var(--w-radius-card); overflow: hidden; }
+.bingkai > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* [15322] k3 Kotak Mozaik terisi: tiap kotak 33 x 24 di gambar 1080, langkah 36 x 27 */
+.kotak { position: absolute; width: calc(33 / 1080 * 100%); height: calc(24 / 1080 * 100%); background: #E3D7CA; /* warna kotak kosong di gambar mozaik-70 */ }
+.kotak span {
+  position: absolute; inset: 0; background-repeat: no-repeat; background-size: calc(1080 / 33 * 100%) calc(1080 / 24 * 100%);
+  opacity: 0; transform: scale(0.6);
+  animation: kotakMasuk var(--w-durasi-lambat) var(--w-ease-keluar) forwards;
+}
+@keyframes kotakMasuk { to { opacity: 1; transform: none; } }
+
+/* [45370] Penanda fotoku: lingkaran 26, garis putih 2, angka 12 */
+.penanda {
+  position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--w-surface); border-radius: 50%; background: var(--w-primary); color: var(--w-on-primary);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1;
+  animation: penandaMasuk var(--w-durasi-sedang) var(--w-ease-keluar) backwards;
+}
+@keyframes penandaMasuk { from { opacity: 0; transform: scale(0.6); } }
+
+.aksi { padding: var(--w-space-20) var(--w-space-16) 0; }
+.catatan { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-20) var(--w-space-16) 0; }
+.catatanJudul { font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+
+/* Halaman 26: kepala dan baris aturan */
+.kepala { display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-16); }
+.kicker { font-family: var(--w-font-display); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.08em; color: var(--w-primary-teks); }
+.h1 { font-family: var(--w-font-display); font-weight: 600; font-size: 22px; line-height: 1.27; color: var(--w-text-1); }
+.pembuka { padding: 0 var(--w-space-16) var(--w-space-8); }
+.daftar { display: flex; flex-direction: column; gap: var(--w-space-16); margin: 0; padding: var(--w-space-8) var(--w-space-16) 0; list-style: none; }
+.daftar li { display: flex; gap: var(--w-space-12); }
+.daftar li > span:first-child { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--w-surface-2); color: var(--w-text-1); }
+.daftar li > div { display: flex; flex-direction: column; gap: var(--w-space-4); padding-top: 4px; }
+.daftarJudul { font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+.bawah { padding: var(--w-space-24) var(--w-space-16) 0; }
+.bawahLekat { margin-top: auto; padding: var(--w-space-24) var(--w-space-16) var(--w-space-24); }
+.layarPenuh { min-height: 100%; }
+
+/* Memuat [18085] dan gagal [18103] */
+.skelBesar { padding: var(--w-space-12) var(--w-space-16) 0; }
+.skelBesar > div { border-radius: var(--w-radius-card); aspect-ratio: 1; height: auto !important; }
+.teksMemuat { padding: var(--w-space-12) var(--w-space-16); text-align: center; }
+.skelKartu { padding: 0 var(--w-space-16); }
+.kartuGalat { margin: 96px var(--w-space-16) 0; padding: var(--w-space-24) 0; background: var(--w-surface); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kotak span { animation: none; opacity: 1; transform: none; }
+  .penanda { animation: none; }
+}
