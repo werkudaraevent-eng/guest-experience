@@ -11,7 +11,7 @@
 .kicker { font-family: var(--w-font-display); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.18em; text-transform: uppercase; color: var(--w-text-2); }
 .labelKecil { font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em; color: var(--w-text-2); }
 .labelKecil:first-of-type { flex: 1 1 auto; }
-[data-coret] { text-decoration: line-through; }
+.teksJudul[data-coret] { text-decoration: line-through; }
 
 /* Bilah atas */
 .bilah { display: flex; align-items: center; gap: var(--w-space-8); min-height: 44px; }

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { DAFTAR_PERAN } from "../data/keadaan";
 import { AREA_APP, SEMUA_LAYAR_ADMIN } from "../layar";
