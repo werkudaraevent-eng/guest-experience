@@ -19,7 +19,7 @@ const e = (pola: string, judul: string, komponen: EntriLayar["komponen"], frame:
 /** Feed Momen (halaman 13: Timeline v01 sampai v16, Instan i01 sampai i07, m23, m24) dan Mozaik (13, 14, 26). */
 const LAYAR_FEED: EntriLayar[] = [
   e("momen", "Momen · Timeline", MomenTimeline, "106251"),
-  e("momen/pilih-reaksi", "Momen · Timeline, tahan Suka untuk reaksi lain", MomenPilihReaksi, "106428"),
+  e("momen/pilih-reaksi", "Momen · Timeline, pilihan reaksi terbuka", MomenPilihReaksi, "106428"),
   e("momen/unggahan-baru", "Momen · Timeline, 3 unggahan baru", MomenUnggahanBaru, "106533"),
   e("momen/mengunggah", "Momen · Timeline, mengunggah 2 foto", MomenMengunggah, "106626"),
   e("momen/memuat", "Momen · Timeline, memuat", MomenMemuat, "106726"),

@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FOTO_ANTRE_OFFLINE } from "../../../data";
 import { GERAK, teks } from "../../../theme/Tema";
-import { Ikon, TombolTautan } from "../../../ui";
+import { Ikon, Tombol, TombolTautan } from "../../../ui";
 import type { PropsLayar } from "../../tipe";
 import { RUTE, app } from "../../rute";
 import { PillGaleri, sesudah } from "./bagian";
+import { simpanPilihan, usePilihFoto } from "./pilihan";
 import s from "./unggah.module.css";
 
 /*
@@ -16,6 +17,7 @@ import s from "./unggah.module.css";
  * m03 13660 siap (Galeri HP mati), m04 13682 Galeri HP aktif, m05 13704 kamera ditolak,
  * 45438 foto dibatalkan, 45505 offline (halaman 14: judul 26, rana terisi).
  * Gerak k1: kilat putih 0 ke 0,8 ke 0 dan rana scale 1 ke 0,94 ke 1, 120 ms; lalu ke Foto baru.
+ * Revisi 19 Des: "Pilih dari galeri" membuka pemilih foto HP sungguhan (HEIC iPhone ikut), foto diperkecil lalu ke editor.
  */
 
 export type VarianKamera = "siap" | "galeri" | "ditolak" | "dibatalkan" | "offline";
@@ -31,6 +33,11 @@ function LayarKamera({ varian }: { varian: VarianKamera }) {
   const [antre, setAntre] = useState(FOTO_ANTRE_OFFLINE);
   const [toast, setToast] = useState<string | null>(varian === "dibatalkan" ? "Foto dibatalkan" : varian === "offline" ? "Akan terkirim saat online" : null);
   const ditolak = varian === "ditolak";
+  const galeriHp = usePilihFoto((foto) => {
+    simpanPilihan(foto);
+    router.push(app("momen/editor"));
+  });
+  const pesan = galeriHp.memproses ? "Menyiapkan foto" : toast;
 
   const ambil = () => {
     setJepret(true);
@@ -75,7 +82,7 @@ function LayarKamera({ varian }: { varian: VarianKamera }) {
           <p className={teks.bodyM}>Atau pilih foto dari galeri.</p>
           <div className={s.ditolakAksi}>
             <TombolTautan href={app("momen/kamera")} penuh className={s.tombolKirim}>Izinkan</TombolTautan>
-            <TombolTautan href={app("momen/editor")} varian="secondary" penuh className={s.tombolKirim}>Pilih dari galeri</TombolTautan>
+            <Tombol varian="secondary" penuh className={s.tombolKirim} onClick={galeriHp.buka} memuat={galeriHp.memproses}>Pilih dari galeri</Tombol>
           </div>
           <p className={s.ditolakCatatan}>Foto dari kamera HP dan galeri tetap bisa dikirim tanpa izin ini.</p>
         </div>
@@ -83,18 +90,19 @@ function LayarKamera({ varian }: { varian: VarianKamera }) {
         <div className={s.spasi} />
       )}
 
-      {toast ? (
+      {pesan ? (
         <div className={`${s.toastLokal} ${s.toastInfo} ${s.toastKamera}`} role="status">
           <Ikon nama="info" />
-          <span>{toast}</span>
+          <span>{pesan}</span>
         </div>
       ) : null}
       {ditolak ? null : <p className={s.catatanKamera}>Ambil foto, langsung terkirim ke semua peserta.</p>}
 
       <div className={s.bilahBawah}>
-        <Link href={app("momen/editor")} className={s.galeriMini} aria-label="Pilih dari galeri">
+        <button type="button" className={s.galeriMini} aria-label="Pilih dari galeri" onClick={galeriHp.buka} aria-busy={galeriHp.memproses}>
           <img src={versi === "14" ? "/dev/wam2026-ui/foto-terakhir.jpg" : "/dev/wam2026-ui/foto-galeri-mini.jpg"} alt="" width={56} height={56} />
-        </Link>
+        </button>
+        {galeriHp.masukan}
         <button type="button" className={s.rana} data-jepret={jepret} onClick={ambil} disabled={ditolak} aria-label="Ambil foto" />
         <button type="button" className={s.tombolBulat} aria-label="Balik kamera" aria-pressed={cermin} onClick={() => setCermin((c) => !c)}>
           <Ikon nama="arrow-clockwise" />

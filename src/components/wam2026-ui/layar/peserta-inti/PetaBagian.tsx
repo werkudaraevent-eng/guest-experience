@@ -47,18 +47,25 @@ export function PinKategori({ kategori, ukuran }: { kategori: KategoriTempat; uk
   );
 }
 
-/** Pin Hotel 48 (desain 2787) dengan label di bawahnya. */
-export function PinHotel({ x, y }: { x: number; y: number }) {
+/** Pin Hotel 48 (desain 2787) dengan label di bawahnya. Bisa diketuk untuk membuka detail Hotel. */
+export function PinHotel({ x, y, terpilih, onKetuk }: { x: number; y: number; terpilih?: boolean; onKetuk?: () => void }) {
+  const isi = (
+    <>
+      <div className={s.hotelLingkar}>
+        <svg width={48} height={48} viewBox="0 0 48 48" aria-hidden focusable="false">
+          <path d={GLYPH_HOTEL.d} transform={`translate(${GLYPH_HOTEL.x} ${GLYPH_HOTEL.y})`} fill="var(--w-surface)" />
+        </svg>
+      </div>
+      <span className={`${s.hotelLabel} ${teks.label}`} aria-hidden={onKetuk ? true : undefined}>{PETA.hotel.labelPin}</span>
+    </>
+  );
   return (
     <div className={s.posisi} style={{ transform: `translate(${x}px, ${y}px)` }}>
-      <div className={s.hotel}>
-        <div className={s.hotelLingkar}>
-          <svg width={48} height={48} viewBox="0 0 48 48" aria-hidden focusable="false">
-            <path d={GLYPH_HOTEL.d} transform={`translate(${GLYPH_HOTEL.x} ${GLYPH_HOTEL.y})`} fill="var(--w-surface)" />
-          </svg>
-        </div>
-        <span className={`${s.hotelLabel} ${teks.label}`}>{PETA.hotel.labelPin}</span>
-      </div>
+      {onKetuk ? (
+        <button type="button" className={`${s.hotel} ${s.hotelTombol}`} aria-label={`${PETA.hotel.nama ?? PETA.hotel.labelPin}, titik pusat peta`} aria-pressed={terpilih ?? false} onClick={onKetuk}>{isi}</button>
+      ) : (
+        <div className={s.hotel}>{isi}</div>
+      )}
     </div>
   );
 }
@@ -177,6 +184,27 @@ export function SheetLuarPeta({ offline, onTutup }: { offline: boolean; onTutup:
         <span className={`${teks.bodyS} ${s.jarakTeks}`}>{t.catatan}</span>
       </div>
       <div className={s.aksi}><TombolArah nama={t.nama} offline={offline} /></div>
+    </BingkaiSheet>
+  );
+}
+
+/** Sheet Hotel: titik pusat peta, kota, dan Arah. Nama hotel belum tertulis di desain, jadi memakai label pin. */
+export function SheetHotel({ offline, onTutup }: { offline: boolean; onTutup: () => void }) {
+  const nama = PETA.hotel.nama ?? PETA.hotel.labelPin;
+  return (
+    <BingkaiSheet label={nama} onTutup={onTutup}>
+      <div className={s.sheetKepala}>
+        <div className={s.sheetJudul}>
+          <span className={`${teks.kicker} ${s.kicker}`}>TEMPAT MENGINAP</span>
+          <h2 className={`${teks.mont22} ${s.namaTempat}`}>{nama}</h2>
+        </div>
+        <button type="button" className={s.tutup} aria-label="Tutup" onClick={onTutup}><Ikon nama="x" /></button>
+      </div>
+      <ul className={s.info}>
+        <li className={`${s.infoBaris} ${teks.bodyM}`}><Ikon nama="map-pin" />{PETA.hotel.kota}</li>
+        <li className={`${s.infoBaris} ${teks.bodyM}`}><IkonPeta nama="crosshair" />Titik pusat peta. Jarak semua tempat diukur garis lurus dari sini.</li>
+      </ul>
+      <div className={s.aksi}><TombolArah nama={PETA.hotel.labelPin} offline={offline} /></div>
     </BingkaiSheet>
   );
 }

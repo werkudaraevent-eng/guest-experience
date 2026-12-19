@@ -2,18 +2,24 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+let cari = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dev-preview/wam2026-ui/app/peta",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => cari,
 }));
 
 import { PenyediaDemo } from "../../shell/Demo";
 import { Tema } from "../../theme/Tema";
 import { PenyediaToast } from "../../ui/Toast";
+import { SESI } from "../../data";
+import { TEMPAT_LUAR_PETA } from "../../data/batu";
 import { cocokPola } from "../tipe";
 import { KondisiBatu } from "./KondisiBatu";
 import { Peta } from "./Peta";
 import { LAYAR_PETA } from "./registri-peta";
+import { ID_HOTEL, TITIK_PETA, TITIK_SESI, tautanPeta } from "./PetaTitik";
+import { FOKUS_HOTEL, ZOOM_MAKS, duniaDi, zoomDi } from "./peta-gerak";
 
 function bungkus(isi: ReactNode) {
   return render(<Tema><PenyediaDemo><PenyediaToast>{isi}</PenyediaToast></PenyediaDemo></Tema>);
@@ -23,7 +29,19 @@ const tombol = (nama: string | RegExp) => screen.getByRole("button", { name: nam
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  cari = new URLSearchParams();
 });
+
+/** jsdom belum punya PointerEvent: kirim MouseEvent bertipe pointer dengan pointerId. */
+function jari(el: Element, tipe: "pointerdown" | "pointermove" | "pointerup", id: number, x: number, y: number) {
+  const e = new MouseEvent(tipe, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+  Object.defineProperty(e, "pointerId", { value: id });
+  Object.defineProperty(e, "pointerType", { value: "touch" });
+  act(() => { el.dispatchEvent(e); });
+}
+const areaPeta = () => tombol("Perbesar").closest("[data-kontrol]")!.parentElement!;
+const perkecilMati = () => (tombol("Perkecil") as HTMLButtonElement).disabled;
+const tungguBingkai = () => act(async () => { await new Promise((r) => setTimeout(r, 40)); });
 
 describe("Peta sekitar hotel", () => {
   it("normal: bilah atas, 78 tempat, kontrol, atribusi; pin membuka sheet tempat dengan Arah ke Google Maps", () => {
@@ -107,6 +125,112 @@ describe("Peta sekitar hotel", () => {
     fireEvent.click(tombol("Lihat Semua"));
     expect(screen.queryByText("Belum ada tempat di kategori ini")).toBeNull();
     expect(tombol(/Semua\s*78/).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("Peta: gerak jari, tanda Hotel, ?titik", () => {
+  it("cubit dua jari memperbesar peta, bukan halaman; lepas di zoom 1 kembali ke overview", () => {
+    bungkus(<Peta param={{}} />);
+    const peta = areaPeta();
+    expect(perkecilMati()).toBe(true);
+    jari(peta, "pointerdown", 1, 150, 300);
+    jari(peta, "pointerdown", 2, 250, 300);
+    jari(peta, "pointermove", 2, 350, 300);
+    expect(perkecilMati()).toBe(false);
+    jari(peta, "pointerup", 1, 150, 300);
+    jari(peta, "pointerup", 2, 350, 300);
+    expect(perkecilMati()).toBe(false);
+    // Cubit ke dalam sampai batas bawah, lalu lepas: overview lagi (skala 1 km tampil).
+    jari(peta, "pointerdown", 1, 100, 300);
+    jari(peta, "pointerdown", 2, 300, 300);
+    jari(peta, "pointermove", 2, 110, 300);
+    jari(peta, "pointerup", 1, 100, 300);
+    jari(peta, "pointerup", 2, 110, 300);
+    expect(perkecilMati()).toBe(true);
+    expect(screen.getByText("1 km")).toBeTruthy();
+  });
+
+  it("geser satu jari di atas pin tidak membuka sheet; ketuk biasa membuka", () => {
+    bungkus(<Peta param={{}} />);
+    const pin = tombol("Jawa Timur Park 1, Wisata");
+    jari(pin, "pointerdown", 1, 200, 280);
+    jari(pin, "pointermove", 1, 240, 300);
+    jari(pin, "pointerup", 1, 240, 300);
+    fireEvent.click(pin);
+    expect(screen.queryByRole("region", { name: "Jawa Timur Park 1" })).toBeNull();
+    jari(pin, "pointerdown", 1, 200, 280);
+    jari(pin, "pointerup", 1, 201, 281);
+    fireEvent.click(pin);
+    expect(screen.getByRole("region", { name: "Jawa Timur Park 1" })).toBeTruthy();
+  });
+
+  it("roda mouse memperbesar sampai batas maks; tombol + dan - tetap jalan", () => {
+    bungkus(<Peta param={{}} />);
+    const peta = areaPeta();
+    act(() => { peta.dispatchEvent(new WheelEvent("wheel", { deltaY: -300, clientX: 195, clientY: 280, bubbles: true, cancelable: true })); });
+    expect(perkecilMati()).toBe(false);
+    for (let i = 0; i < 10; i++) act(() => { peta.dispatchEvent(new WheelEvent("wheel", { deltaY: -500, bubbles: true, cancelable: true })); });
+    expect((tombol("Perbesar") as HTMLButtonElement).disabled).toBe(true);
+    for (let i = 0; i < 4; i++) fireEvent.click(tombol("Perkecil"));
+    expect(perkecilMati()).toBe(true);
+  });
+
+  it("tanda Hotel bisa diketuk dan membuka detailnya", () => {
+    bungkus(<Peta param={{}} />);
+    const hotel = tombol("Hotel, titik pusat peta");
+    fireEvent.click(hotel);
+    expect(hotel.getAttribute("aria-pressed")).toBe("true");
+    const sheet = screen.getByRole("region", { name: "Hotel" });
+    expect(within(sheet).getByText("TEMPAT MENGINAP")).toBeTruthy();
+    expect(within(sheet).getByText("Kota Batu")).toBeTruthy();
+    expect(within(sheet).getByRole("link", { name: "Arah" }).getAttribute("href")).toContain("google.com/maps/dir");
+    expect(perkecilMati()).toBe(false);
+  });
+
+  it("?titik=<id>: buka detail tanda lalu terbang (zoom) ke sana; ?titik=hotel dan tempat di luar peta", async () => {
+    cari = new URLSearchParams("titik=jatim-park-1");
+    const a = bungkus(<Peta param={{}} />);
+    expect(screen.getByRole("region", { name: "Jawa Timur Park 1" })).toBeTruthy();
+    await tungguBingkai();
+    expect(perkecilMati()).toBe(false);
+    a.unmount();
+
+    cari = new URLSearchParams(`titik=${ID_HOTEL}`);
+    const b = bungkus(<Peta param={{}} />);
+    expect(screen.getByRole("region", { name: "Hotel" })).toBeTruthy();
+    await tungguBingkai();
+    expect(perkecilMati()).toBe(false);
+    b.unmount();
+
+    cari = new URLSearchParams(`titik=${TEMPAT_LUAR_PETA.id}`);
+    bungkus(<Peta param={{}} />);
+    expect(screen.getByText("DI LUAR PETA")).toBeTruthy();
+  });
+
+  it("Lihat di peta hanya untuk sesi di luar hotel, dan tautannya memakai ?titik", () => {
+    const dalamHotel = /hotel|aula|restoran|lobi|kamar|ruang|ballroom|teras|taman belakang|layar/i;
+    for (const [idSesi, idTitik] of Object.entries(TITIK_SESI)) {
+      const sesi = SESI.find((x) => x.id === idSesi);
+      expect(sesi, idSesi).toBeTruthy();
+      expect(sesi!.tempat.replace("Lalu bus ke hotel", "")).not.toMatch(dalamHotel);
+      expect(idTitik === TEMPAT_LUAR_PETA.id || TITIK_PETA.some((t) => t.id === idTitik)).toBe(true);
+    }
+    for (const sesi of SESI) {
+      if (dalamHotel.test(sesi.tempat) && !/^Lalu bus/.test(sesi.tempat)) expect(TITIK_SESI[sesi.id], sesi.id).toBeUndefined();
+    }
+    expect(tautanPeta("jatim-park-1")).toBe("/dev-preview/wam2026-ui/app/peta?titik=jatim-park-1");
+  });
+
+  it("geometri: zoom di sekitar kursor menjaga titik di bawahnya, batas zoom 1 sampai 4", () => {
+    const u = { w: 390, h: 560 };
+    const p = { x: 100, y: 200 };
+    const sebelum = duniaDi(u, 1, FOKUS_HOTEL, p);
+    const hasil = zoomDi(u, 1, FOKUS_HOTEL, p, 2);
+    const sesudah = duniaDi(u, hasil.zoom, hasil.fokus, p);
+    expect(sesudah.x).toBeCloseTo(sebelum.x);
+    expect(sesudah.y).toBeCloseTo(sebelum.y);
+    expect(zoomDi(u, 2, hasil.fokus, p, 99).zoom).toBe(ZOOM_MAKS);
+    expect(zoomDi(u, 2, hasil.fokus, p, 0.2)).toEqual({ zoom: 1, fokus: FOKUS_HOTEL });
   });
 });
 

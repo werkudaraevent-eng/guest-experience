@@ -1,4 +1,5 @@
 import type { KategoriTempat } from "../../data/batu";
+import { RUTE, app } from "../rute";
 
 /*
  * 78 titik tempat di Peta sekitar hotel, posisi persis frame 2702 (Peta normal).
@@ -92,3 +93,22 @@ export const TITIK_PETA: TitikPeta[] = [
   t("2785", "lainnya", 64, -67),
   t("2786", "lainnya", -18, -114),
 ];
+
+/** Id tanda Hotel untuk `?titik=hotel`. */
+export const ID_HOTEL = "hotel";
+
+/**
+ * Sesi di LUAR hotel yang punya tanda di Peta. Hanya sesi ini yang memakai tombol "Lihat di peta";
+ * sesi di dalam hotel (aula, restoran, kamar, lobi) tidak. `stasiun-malang` membuka sheet DI LUAR PETA.
+ * Belum ada tanda untuk Batu Night Spectacular, Stasiun Tugu Yogyakarta, dan Kota Malang.
+ */
+export const TITIK_SESI: Record<string, string> = {
+  "h3-wahana": "jatim-park-1",
+  "h1-tiba": "stasiun-malang",
+  "h4-pulang": "stasiun-malang",
+};
+
+/** Tautan Peta yang langsung memusatkan dan membuka detail tanda `id`. */
+export function tautanPeta(id: string): string {
+  return `${app(RUTE.peta)}?titik=${encodeURIComponent(id)}`;
+}

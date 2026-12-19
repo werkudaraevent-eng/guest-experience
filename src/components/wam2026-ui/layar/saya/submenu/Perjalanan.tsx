@@ -73,7 +73,7 @@ function Tiket({ k }: { k: Kereta }) {
 
 function BukaPeta() {
   return (
-    <Link href={app(RUTE.peta)} className={`${teks.titleS} ${s.tautanPeta}`}>
+    <Link href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(RANI_PERJALANAN.berangkat.kumpul.split(" · ")[0])}`} target="_blank" rel="noopener noreferrer" className={`${teks.titleS} ${s.tautanPeta}`}>
       <Ikon nama="map-trifold" />
       {LAYAR_PERJALANAN.bukaPeta}
     </Link>
@@ -114,7 +114,6 @@ function LangkahPulang() {
     <ol className={s.langkah} style={{ listStyle: "none", margin: 0, padding: 0 }}>
       <Langkah ikon="map-pin" judul={LAYAR_PERJALANAN.labelKumpul}>
         <Keterangan>{p.kumpul}</Keterangan>
-        <BukaPeta />
       </Langkah>
       <Langkah ikon="bus" judul={p.bus.nama}>
         <Keterangan>{p.bus.rute}</Keterangan>

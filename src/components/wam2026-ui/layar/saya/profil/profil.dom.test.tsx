@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 
 import { AppShell, LayarApp } from "../../../shell";
 import { LAYAR_PROFIL } from "./registri";
+import { anggotaKelompok } from "../../../data/orang";
 
 const DASAR = "/dev-preview/wam2026-ui/app/";
 
@@ -53,6 +54,14 @@ describe("Saya", () => {
     expect(screen.getByRole("dialog", { name: "Keluar dari WAM?" })).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Keluar" }).at(-1)!);
     expect(push).toHaveBeenCalledWith(DASAR + "masuk");
+  });
+
+  it("kartu Kelompok dan Kamar simetris: susunan sama (label, nilai, sub)", async () => {
+    await buka("saya");
+    const kartu = [screen.getByRole("link", { name: /KELOMPOKKU/ }), screen.getByRole("link", { name: /TEMAN SEKAMAR/ })];
+    for (const k of kartu) expect(k.children.length).toBe(3);
+    expect(kartu[0].textContent).toBe(`KELOMPOKKUParalayang${anggotaKelompok("paralayang").length} orang`);
+    expect(kartu[1].textContent).toBe("TEMAN SEKAMARKamar 214Sari");
   });
 
   it("panitia: Galih, Tugu, Kamar 318, bagian PANITIA", async () => {

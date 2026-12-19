@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { cariKelompok, cariOrang } from "../../../data/orang";
+import { anggotaKelompok, cariKelompok, cariOrang } from "../../../data/orang";
 import { RANI_PROFIL } from "../../../data/rani";
 import { DIALOG_KELUAR, KEADAAN_SAYA, MENU_SAYA, PROFIL_BOD, SAYA_KEPALA, SHEET_FOTO_PROFIL, type BarisMenu, type PeranSaya } from "../../../data/saya";
 import { teks } from "../../../theme/Tema";
@@ -40,13 +40,18 @@ const TUJUAN: Record<string, string> = {
   "data-bod": app(RP.dataBod),
 };
 
+type KartuKecil = { label: string; nilai: string; sub: string; href: string };
+
+const subKelompok = (id: Parameters<typeof anggotaKelompok>[0]) => `${anggotaKelompok(id).length} orang`;
+
 type Profil = {
   nama: string;
   inisial: string;
   sub: string;
   lencana?: string;
-  kiri: { label: string; nilai: string; href: string };
-  kanan: { label: string; nilai: string; sub: string; href: string };
+  /** Dua kartu kecil berdampingan, susunan sama (label, nilai, sub) supaya simetris. */
+  kiri: KartuKecil;
+  kanan: KartuKecil;
   /** Info baris Kamar, mis. "Lantai 3 · 2 orang". */
   subKamar?: string;
 };
@@ -57,7 +62,7 @@ function profilUntuk(peran: PeranSaya): Profil {
     // [40200] Kartu DATA BOD dan KEHADIRAN menggantikan Kelompokku dan Teman sekamar.
     return {
       nama: o.nama, inisial: o.inisial, sub: PROFIL_BOD.sub, lencana: PROFIL_BOD.lencana,
-      kiri: { label: "DATA BOD", nilai: "Skor game", href: app(RP.bodSkor) },
+      kiri: { label: "DATA BOD", nilai: "Skor game", sub: "Lihat semua skor", href: app(RP.bodSkor) },
       kanan: { label: "KEHADIRAN", nilai: "Per sesi", sub: "Lihat daftar hadir", href: app(RP.bodKehadiran) },
     };
   }
@@ -67,7 +72,7 @@ function profilUntuk(peran: PeranSaya): Profil {
     const kamar = o.kamar ?? "";
     return {
       nama: o.nama, inisial: o.inisial, sub: `${o.seksi} · Divisi ${o.departemen}`,
-      kiri: { label: SAYA_KEPALA.labelKelompokku, nilai: o.kelompok ? cariKelompok(o.kelompok).nama : "", href: app(RUTE.kelompok) },
+      kiri: { label: SAYA_KEPALA.labelKelompokku, nilai: o.kelompok ? cariKelompok(o.kelompok).nama : "", sub: o.kelompok ? subKelompok(o.kelompok) : "", href: app(RUTE.kelompok) },
       kanan: { label: SAYA_KEPALA.labelTemanSekamar, nilai: `Kamar ${kamar}`, sub: o.temanSekamar ? cariOrang(o.temanSekamar).panggilan : "", href: app(RUTE.kamar) },
       subKamar: `Lantai ${kamar.charAt(0)} · 2 orang`,
     };
@@ -75,7 +80,7 @@ function profilUntuk(peran: PeranSaya): Profil {
   const o = cariOrang(RANI_PROFIL.orang);
   return {
     nama: o.nama, inisial: o.inisial, sub: RANI_PROFIL.jabatanTampil,
-    kiri: { label: SAYA_KEPALA.labelKelompokku, nilai: cariKelompok(RANI_PROFIL.kelompok).nama, href: app(RUTE.kelompok) },
+    kiri: { label: SAYA_KEPALA.labelKelompokku, nilai: cariKelompok(RANI_PROFIL.kelompok).nama, sub: subKelompok(RANI_PROFIL.kelompok), href: app(RUTE.kelompok) },
     kanan: { label: SAYA_KEPALA.labelTemanSekamar, nilai: `Kamar ${RANI_PROFIL.kamar}`, sub: cariOrang(RANI_PROFIL.temanSekamar).panggilan, href: app(RUTE.kamar) },
   };
 }
@@ -236,15 +241,13 @@ function Saya({ peran, keadaan = "normal" }: { peran: PeranSaya; keadaan?: Keada
       </section>
 
       <div className={s.pasangan}>
-        <Link href={p.kiri.href} className={s.kartuKecil}>
-          <span className={`${teks.kicker} ${s.labelMerah}`}>{p.kiri.label}</span>
-          <span className={teks.heading1}>{p.kiri.nilai}</span>
-        </Link>
-        <Link href={p.kanan.href} className={s.kartuKecil}>
-          <span className={`${teks.kicker} ${s.labelMerah}`}>{p.kanan.label}</span>
-          <span className={teks.heading1}>{p.kanan.nilai}</span>
-          <span className={`${teks.bodyS} ${s.redup}`}>{p.kanan.sub}</span>
-        </Link>
+        {[p.kiri, p.kanan].map((k) => (
+          <Link key={k.label} href={k.href} className={s.kartuKecil}>
+            <span className={`${teks.kicker} ${s.labelMerah}`}>{k.label}</span>
+            <span className={teks.heading1}>{k.nilai}</span>
+            <span className={`${teks.bodyS} ${s.redup} ${s.subKartuKecil}`}>{k.sub}</span>
+          </Link>
+        ))}
       </div>
 
       <Menu peran={peran} subKamar={p.subKamar} onKeluar={() => setDialogKeluar(true)} />

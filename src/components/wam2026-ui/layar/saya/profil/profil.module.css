@@ -23,13 +23,15 @@
 .tombolKamera:active { background: var(--w-chip-hero); }
 
 /* Dua kartu kecil: Kelompokku dan Teman sekamar */
-.pasangan { display: grid; grid-template-columns: 1fr 1fr; gap: var(--w-space-12); align-items: start; }
+/* Kartu Kelompok dan Kamar: dua kolom sama lebar, tinggi ikut kartu tertinggi, susunan dan padding sama. */
+.pasangan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--w-space-12); align-items: stretch; }
 .kartuKecil {
-  display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; padding: var(--w-space-16); overflow-wrap: anywhere;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: var(--w-space-4); min-width: 0; min-height: 112px; padding: var(--w-space-16); overflow-wrap: anywhere;
   border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
 }
 a.kartuKecil:active { background: var(--w-surface-2); }
 .labelMerah { color: var(--w-primary-teks); }
+.subKartuKecil { margin-top: auto; }
 
 /* Grup menu: kartu putih, baris 48, garis pemisah */
 .grup { display: flex; flex-direction: column; gap: var(--w-space-8); }

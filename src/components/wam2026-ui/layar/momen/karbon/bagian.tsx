@@ -18,6 +18,7 @@ export const gabung = (...k: (string | false | undefined | null)[]) => k.filter(
 
 export const RUTE_KARBON = {
   utama: app(RUTE.jejakKarbon),
+  isi: app(`${RUTE.jejakKarbon}/isi`),
   panduan: (bagian: number) => app(`${RUTE.jejakKarbon}/panduan/${bagian}`),
   tur: (langkah: number) => app(`${RUTE.jejakKarbon}/tur/${langkah}`),
   bantuan: app(RUTE.bantuan),

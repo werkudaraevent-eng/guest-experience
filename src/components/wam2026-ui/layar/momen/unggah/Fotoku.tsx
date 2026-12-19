@@ -6,11 +6,13 @@ import { FOTOKU_STATUS, type StatusFotoku } from "../../../data";
 import { Ikon } from "../../../ui";
 import type { PropsLayar } from "../../tipe";
 import { RUTE, app } from "../../rute";
+import { KartuMozaik } from "../Mozaik";
 import s from "./unggah.module.css";
 
 /*
  * Fotoku, status foto (45235): banner menunggu sinyal, kisi 2 x 2 dengan status Antre, Gagal, Ditinjau, Disembunyikan.
  * Pilih masuk ke mode pilih (lencana cek scale 0,6 ke 1); ketuk Gagal mengirim ulang (status jadi Antre).
+ * Revisi pemilik 19 Des: layar ini jadi Galeri, dibuka dari kepala Momen; satu-satunya pintu masuk Mozaik ada di sini.
  */
 
 export function Fotoku(_: PropsLayar) {
@@ -28,12 +30,15 @@ export function Fotoku(_: PropsLayar) {
         <button type="button" className={s.tombolBulat} aria-label="Kembali ke Momen" onClick={() => router.push(app(RUTE.momen))}>
           <Ikon nama="caret-left" />
         </button>
-        <h1 className={`${s.judul26} ${s.bilahJudul}`}>Fotoku</h1>
+        <h1 className={`${s.judul26} ${s.bilahJudul}`}>Galeri</h1>
         <button type="button" className={s.tautanTeks} onClick={() => { setPilih((p) => !p); setTerpilih([]); }}>
           {pilih ? "Batal" : "Pilih"}
         </button>
       </div>
 
+      <KartuMozaik />
+
+      <h2 className={s.judulBagian}>Fotoku</h2>
       <div className={s.banner} role="status">
         <Ikon nama="info" />
         <span>Menunggu sinyal. Terkirim sendiri saat online.</span>

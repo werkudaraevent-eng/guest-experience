@@ -20,7 +20,7 @@ export const LAYAR_UNGGAH: EntriLayar[] = [
   { pola: "momen/editor", judul: "Editor · beberapa foto", peran: ["peserta"], tab: null, komponen: EditorBeberapa, frame: "44997", keadaan: "hari-1" },
   { pola: "momen/editor/ditandai", judul: "Editor · orang ditandai", peran: ["peserta"], tab: null, komponen: EditorDitandai, frame: "45065", keadaan: "hari-1" },
   { pola: "momen/editor/tag", judul: "Editor · Tag orang, daftar terbuka", peran: ["peserta"], tab: null, komponen: EditorTag, frame: "45114", keadaan: "hari-1" },
-  { pola: "momen/fotoku", judul: "Fotoku · status foto", peran: ["peserta"], tab: "momen", komponen: Fotoku, frame: "45235", keadaan: "hari-1" },
+  { pola: "momen/fotoku", judul: "Galeri · Mozaik dan Fotoku", peran: ["peserta"], tab: "momen", komponen: Fotoku, frame: "45235", keadaan: "hari-1" },
   { pola: "momen/pemandang/memuat", judul: "Pemandang foto · memuat", peran: ["peserta"], tab: null, komponen: PemandangMemuat, frame: "45296", keadaan: "hari-1" },
   { pola: "momen/pemandang/gagal", judul: "Pemandang foto · gagal dimuat", peran: ["peserta"], tab: null, komponen: PemandangGagal, frame: "45311", keadaan: "hari-1" },
   { pola: "momen/foto/:id", judul: "Pemandang foto · simpan satu foto", peran: ["peserta"], tab: null, komponen: PemandangFoto, frame: "14892", contoh: "momen/foto/sari-pemandang", keadaan: "hari-1" },

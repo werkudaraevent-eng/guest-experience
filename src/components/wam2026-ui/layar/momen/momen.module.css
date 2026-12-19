@@ -4,24 +4,15 @@
 .redup { color: var(--w-text-2); }
 
 /* [106253] Kepala: judul Montserrat 34, tombol Foto Secondary 48 */
-.kepala { display: flex; align-items: center; gap: var(--w-space-12); padding: 0 var(--w-space-16); min-height: 48px; }
-.judul { flex: 1 1 auto; min-width: 0; font-family: var(--w-font-display); font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -0.02em; color: var(--w-text-1); }
-.tombolFoto { min-height: 48px; padding: 0 var(--w-space-24); }
+.kepala { display: flex; flex-wrap: wrap; align-items: center; gap: var(--w-space-8) var(--w-space-12); padding: 0 var(--w-space-16); min-height: 48px; }
+.kepalaAksi { display: flex; align-items: center; gap: var(--w-space-8); margin-left: auto; }
+.judul { flex: 1 0 auto; font-family: var(--w-font-display); font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -0.02em; color: var(--w-text-1); }
+.tombolFoto { min-height: 48px; padding: 0 var(--w-space-20); }
+/* Revisi 19 Des: pintu masuk Galeri (Fotoku dan Mozaik), Quiet 48 dengan ikon */
+.tombolGaleri { min-height: 48px; padding: 0 var(--w-space-12); }
 
 /* [106257] Mode: pad 12 16 */
 .mode { padding: var(--w-space-12) var(--w-space-16); }
-
-/* [122822] Kartu Mozaik */
-.slotMozaik { padding: var(--w-space-12) var(--w-space-16) 0; }
-.kartuMozaik {
-  display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12);
-  border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface); color: var(--w-text-1);
-  cursor: pointer;
-}
-.kartuMozaik:active { background: var(--w-surface-2); }
-.kartuMozaik img { flex: none; width: 56px; height: 56px; border-radius: var(--w-radius-small); object-fit: cover; }
-.kartuMozaikTeks { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.kartuMozaik > svg { flex: none; }
 
 /* [106533] Pill unggahan baru */
 .slotPill { display: flex; justify-content: center; padding: var(--w-space-12) var(--w-space-16) 0; }
@@ -131,12 +122,16 @@
   position: absolute; left: -5px; right: 15px; top: 31px; bottom: 9px; border-radius: var(--w-radius-sheet); background: var(--w-line);
   transition: transform var(--w-durasi-sedang) var(--w-ease-standar);
 }
+/* Kartu depan memanjang bila keterangan panjang (tanpa potong teks); foto mengisi seluruh kartu. */
 .kartuDepan {
-  position: relative; aspect-ratio: 330 / 300; border: 6px solid var(--w-surface); border-radius: var(--w-radius-sheet);
-  overflow: hidden; background: var(--w-foto-isi); box-shadow: var(--w-shadow-toast);
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 330 / 300;
+  border: 6px solid var(--w-surface); border-radius: var(--w-radius-sheet); background: var(--w-foto-isi); box-shadow: var(--w-shadow-toast);
   transition: transform var(--w-durasi-sedang) var(--w-ease-standar), opacity var(--w-durasi-sedang) var(--w-ease-standar);
 }
-.kartuDepan img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.kartuDepan img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--w-radius-sheet) - 6px);
+  pointer-events: none; -webkit-user-drag: none;
+}
 .kartuDepan[data-keluar="kiri"] { transform: translateX(-120%) rotate(-12deg); opacity: 0; }
 .kartuDepan[data-keluar="kanan"] { transform: translateX(120%) rotate(12deg); opacity: 0; }
 .kartuDepan[data-seret="true"] { transition: none; }
@@ -145,10 +140,30 @@
   background: var(--w-media-chip); color: var(--w-on-primary); font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em;
 }
 .chipAtas { top: var(--w-space-16); }
-.chipReaksi {
-  bottom: var(--w-space-16); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--w-space-16);
-  border: 0; font-size: 14px; line-height: 1.43; letter-spacing: 0; cursor: pointer;
+/*
+ * Revisi 19 Des: keterangan dan ringkasan reaksi di dalam foto. Lapisan redup dari bawah: teks selalu berada di bagian
+ * dengan alfa 0,74 ke atas (padding atas 48 = bagian pudar), jadi putih di atas foto paling terang pun di atas 4,5:1.
+ */
+.lapisInstan {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--w-space-4);
+  padding: 48px var(--w-space-16) var(--w-space-8);
+  border-radius: 0 0 calc(var(--w-radius-sheet) - 6px) calc(var(--w-radius-sheet) - 6px);
+  background: linear-gradient(to top, rgba(20, 8, 4, 0.86) 0%, rgba(20, 8, 4, 0.74) calc(100% - 48px), rgba(20, 8, 4, 0) 100%);
+  color: var(--w-on-primary);
 }
+.keteranganFoto { font-family: var(--w-font-teks); font-weight: 500; font-size: 15px; line-height: 1.47; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgba(20, 8, 4, 0.5); }
+.reaksiKecil {
+  display: inline-flex; align-items: center; gap: var(--w-space-8); min-height: 44px; margin-left: calc(-1 * var(--w-space-8)); padding: 0 var(--w-space-8);
+  border: 0; border-radius: var(--w-radius-pill); background: transparent; color: var(--w-on-primary); cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 13px; line-height: 1.38;
+}
+.reaksiKecil:active { background: rgba(255, 255, 255, 0.16); }
+.ikonReaksiKecil { display: inline-flex; }
+.ikonReaksiKecil span {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--w-surface); color: var(--w-text-1); box-shadow: 0 0 0 1.5px rgba(20, 8, 4, 0.86);
+}
+.ikonReaksiKecil span + span { margin-left: -6px; }
 .instanTeks { display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-8) var(--w-space-32) 0; }
 .instanTeks .tautanBaris { padding: 0; }
 .barisReaksi { display: flex; justify-content: center; gap: var(--w-space-12); padding-top: var(--w-space-8); }
@@ -164,8 +179,8 @@
 .skelTumpukan > div:first-child { position: absolute; inset: 31px 15px -9px -5px; border-radius: var(--w-radius-sheet); background: var(--w-line); }
 .skelTumpukan > div:last-child { position: absolute; inset: 0; border-radius: var(--w-radius-card); }
 .skelBaris { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-32) var(--w-space-32) 0; }
-.skelKartu { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface); }
-.skelKartu > div:last-child { display: flex; flex-direction: column; gap: var(--w-space-8); flex: 1 1 auto; }
+.skelKepala { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-16) var(--w-space-16) 0; }
+.skelKepala > div:last-child { display: flex; flex-direction: column; gap: var(--w-space-8); flex: 1 1 auto; }
 .skelFoto { margin-top: var(--w-space-8); }
 .skelFoto > div { border-radius: var(--w-radius-card); }
 .skelTeks { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16) var(--w-space-16) 0; }

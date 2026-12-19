@@ -1,7 +1,8 @@
 import type { EntriLayar } from "../../tipe";
-import { JejakKarbon, JejakKarbonKatalog, JejakKarbonKeseluruhan, JejakKarbonMemuat, JejakKarbonMenunggu, JejakKarbonOffline, TUR_PER_LANGKAH } from "./JejakKarbon";
+import { JejakKarbon, JejakKarbonBacaSaja, JejakKarbonKatalog, JejakKarbonKeseluruhan, JejakKarbonMemuat, JejakKarbonMenunggu, JejakKarbonOffline, TUR_PER_LANGKAH } from "./JejakKarbon";
 import { PANDUAN_PER_BAGIAN, PanduanBelumTersedia, PanduanSemuaBagian } from "./Panduan";
 import { PratinjauKartuBeranda } from "./KartuBeranda";
+import { IsiKarbon } from "./IsiKarbon";
 
 /**
  * Jejak karbon peserta (desain halaman 14, id halaman 44939). Digabung ke LAYAR_MOMEN oleh agen area momen.
@@ -15,7 +16,9 @@ const JUDUL_PANDUAN = ["Apa itu jejak karbon", "Cara membaca kartumu", "Perjalan
 
 export const LAYAR_KARBON: EntriLayar[] = [
   { ...dasar, peran: ["peserta"], pola: J, judul: "Jejak karbon · Rincian dan langkah kecil", komponen: JejakKarbon, frame: "45535" },
-  { ...dasar, peran: ["peserta"], pola: `${J}/baca-saja`, judul: "Jejak karbon · Terisi panitia, baca saja", komponen: JejakKarbon, frame: "81741" },
+  { ...dasar, peran: ["peserta"], pola: `${J}/baca-saja`, judul: "Jejak karbon · Terisi panitia, baca saja", komponen: JejakKarbonBacaSaja, frame: "81741" },
+  // Isian peserta diminta pemilik 19 Des. Desain 14 tidak punya formulir peserta; acuan terdekat [81931] Isi jejak karbon (desain 30, panitia).
+  { ...dasar, peran: ["peserta"], pola: `${J}/isi`, judul: "Jejak karbon · Isi sendiri (peserta)", komponen: IsiKarbon, frame: "81931" },
   { ...dasar, peran: ["peserta"], pola: `${J}/keseluruhan`, judul: "Jejak karbon · Detail keseluruhan", komponen: JejakKarbonKeseluruhan, frame: "45606" },
   { ...dasar, peran: ["peserta"], pola: `${J}/katalog`, judul: "Jejak karbon · Katalog emisi", komponen: JejakKarbonKatalog, frame: "45669" },
   { ...dasar, peran: ["peserta"], pola: `${J}/memuat`, judul: "Jejak karbon · Memuat", komponen: JejakKarbonMemuat, frame: "47076" },

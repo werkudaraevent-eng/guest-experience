@@ -55,7 +55,10 @@
 .pitaOffline { flex: none; display: flex; align-items: center; gap: var(--w-space-8); min-height: 40px; padding: var(--w-space-8) var(--w-space-16); background: var(--w-primary-container); border-bottom: 1px solid var(--w-line); color: var(--w-text-1); position: relative; z-index: 2; }
 
 /* ---------- Area peta ---------- */
-.peta { position: relative; flex: 1 1 auto; min-height: 220px; overflow: hidden; background: var(--w-peta-luar); }
+.peta { position: relative; flex: 1 1 auto; min-height: 220px; overflow: hidden; background: var(--w-peta-luar); touch-action: none; overscroll-behavior: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+/* Jari atau mouse sedang menggeser/mencubit: peta mengikuti langsung tanpa transisi */
+.menggeser { cursor: grabbing; }
+.menggeser .dunia, .menggeser .posisi { transition: none; }
 .kanvas { position: absolute; inset: 0; display: block; }
 .dunia { transition: transform var(--wl-gerak) ease-out; }
 .lapisPin { position: absolute; inset: 0; pointer-events: none; }
@@ -73,7 +76,11 @@
 
 /* Pin Hotel 48 */
 .hotel { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; }
-.hotelLingkar { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--w-primary); box-shadow: 0 0 0 3px var(--w-surface); }
+.hotelLingkar { transition: transform var(--wl-gerak) ease-out; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--w-primary); box-shadow: 0 0 0 3px var(--w-surface); }
+.hotelTombol { pointer-events: auto; display: block; height: 76px; padding: 0; border: 0; background: transparent; cursor: pointer; text-align: center; }
+.hotelTombol:hover .hotelLingkar { filter: brightness(0.94); }
+.hotelTombol:active .hotelLingkar { transform: scale(0.94); }
+.hotelTombol[aria-pressed="true"] .hotelLingkar { box-shadow: 0 0 0 3px var(--w-surface), 0 0 0 5px var(--w-text-1); }
 .hotelLabel { position: absolute; left: -6px; top: 54px; width: 60px; min-height: 22px; display: flex; align-items: center; justify-content: center; border-radius: var(--w-radius-small); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1); }
 
 /* Titik Lokasiku */

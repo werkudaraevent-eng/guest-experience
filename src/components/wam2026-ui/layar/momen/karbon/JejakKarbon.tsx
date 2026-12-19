@@ -3,86 +3,80 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Banner, Chip, Ikon, Skeleton, TombolTautan } from "../../../ui";
 import { teks } from "../../../theme/Tema";
-import { DASAR_HITUNG, DASBOR_KARBON, FAKTOR_EMISI, KARBON_RANI, KATALOG_EMISI, LANGKAH_KECIL, RINCIAN_RANI, TEKS_KEADAAN_KARBON, UBIN_RANI } from "../../../data/karbon";
-import { Bilah, Cincin, Lipat, RUTE_KARBON, TautanPanduan, WARNA_BAGIAN, gabung } from "./bagian";
-import { JUDUL_HALAMAN, TEKS_HALAMAN, TEKS_TUR, TUR, type SorotTur } from "./teks-karbon";
+import { DASBOR_KARBON, FAKTOR_EMISI, KARBON_RANI, KATALOG_EMISI, LANGKAH_KECIL, TEKS_KEADAAN_KARBON, type IdBagianKarbon } from "../../../data/karbon";
+import { Bilah, Lipat, RUTE_KARBON, TautanPanduan, WARNA_BAGIAN, gabung } from "./bagian";
+import { ISIAN_AWAL, catatanKamar, catatanPerjalanan, hitungKarbon, teksKg, useIsianKarbon, type HasilKarbon } from "./hitung";
+import { JUDUL_HALAMAN, TEKS_HALAMAN, TEKS_TUR, TUR, pembanding, type SorotTur } from "./teks-karbon";
 import s from "./karbon.module.css";
 
 /*
- * Jejak karbon peserta, baca saja (desain halaman 14).
- * [81741] atas halaman, [45535] rincian dan langkah kecil, [45606] Detail keseluruhan terbuka,
+ * Jejak karbon peserta (desain halaman 14), disederhanakan 19 Des atas permintaan pemilik: satu angka total,
+ * empat baris rincian, tombol Isi perjalananmu (isian peserta di IsiKarbon.tsx). Ubin enam kotak dan paragraf
+ * asal angka yang berulang dibuang.
+ * [81741] baca saja, [45535] rincian dan langkah kecil, [45606] Detail keseluruhan terbuka,
  * [45669] Katalog emisi terbuka, [47292] offline, tur [46698] [46795] [46892] [46979].
  */
 
-type Mode = "biasa" | "keseluruhan" | "katalog" | "offline";
+type Mode = "biasa" | "baca-saja" | "keseluruhan" | "katalog" | "offline";
 
-const PERSEN_CINCIN = { kamar: 73, perjalanan: 9, makan: 18 };
+const URUTAN: IdBagianKarbon[] = ["kamar", "makan", "perjalanan", "perangkat"];
+const LABEL_BAGIAN: Record<IdBagianKarbon, string> = { kamar: "Kamar", makan: "Makan", perjalanan: "Perjalanan", perangkat: "Perangkat" };
 const WARNA_SUMBER = [s["w-kamar"], s["w-perjalanan"], s["w-makan"]];
+
+/** Angka halaman: dari isian peserta bila sudah disimpan, selain itu data panitia. */
+function useAngka(bacaSaja: boolean) {
+  const tersimpan = useIsianKarbon();
+  const isian = bacaSaja ? null : tersimpan;
+  const hasil = hitungKarbon(isian ?? ISIAN_AWAL);
+  const total = Math.round(hasil.total);
+  const catatan: Record<IdBagianKarbon, string> = {
+    kamar: catatanKamar(isian ?? ISIAN_AWAL),
+    makan: `${(isian ?? ISIAN_AWAL).porsi} porsi`,
+    perjalanan: catatanPerjalanan(isian ?? ISIAN_AWAL),
+    perangkat: TEKS_HALAMAN.perangkatCatatan,
+  };
+  return { isian, hasil, total, catatan };
+}
 
 function Sorot({ aktif, children }: { aktif: boolean; children: ReactNode }) {
   return aktif ? <div className={gabung(s.sorot, s.sasaran)} data-sorot="true">{children}</div> : <>{children}</>;
 }
 
-function AngkaKamu() {
+/** Satu angka total yang jelas, pembanding, dan asal angkanya dalam satu kalimat. */
+function AngkaKamu({ total, dariIsian }: { total: number; dariIsian: boolean }) {
   return (
     <section className={s.kartu} aria-label="Angka kamu">
       <span className={gabung(teks.kicker, s.redup)}>{KARBON_RANI.label}</span>
-      <div className={s.barisAngka}>
-        <div className={s.nilai}>
-          <span className={teks.numeralL}>{KARBON_RANI.totalKg}</span>
-          <span className={gabung(teks.bodyS, s.satuan)}>{KARBON_RANI.satuan}</span>
-        </div>
-        <Cincin ukuran={72} tebal={9} persen={PERSEN_CINCIN} label="Kamar 73%, Perjalanan 9%, Makan 18%" />
+      <div className={s.nilai}>
+        <span className={teks.numeralL}>{total}</span>
+        <span className={gabung(teks.bodyS, s.satuan)}>{KARBON_RANI.satuan}</span>
       </div>
-      <p className={teks.title}>{KARBON_RANI.pembanding}</p>
-      <p className={gabung(teks.bodyS, s.redup)}>{KARBON_RANI.keterangan}</p>
+      <p className={teks.title}>{pembanding(total, DASBOR_KARBON.rataRataKg)}</p>
+      <p className={gabung(teks.bodyS, s.redup)}>{TEKS_HALAMAN.rataRata130} {dariIsian ? TEKS_HALAMAN.dariIsianmu : TEKS_HALAMAN.dariPanitia}</p>
     </section>
   );
 }
 
-function Ubin() {
-  return (
-    <div className={s.ubin}>
-      {UBIN_RANI.map((u) => (
-        <div key={u.id} className={s.ubinItem}>
-          <span className={gabung(teks.kicker, s.redup)}>{u.label}</span>
-          <span className={teks.heading1}>{u.nilai}</span>
-          <span className={gabung(teks.bodyS, s.redup)}>{u.catatan}</span>
-          <span className={teks.title}>{u.teksKg}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function BilahBagian({ bagian, label }: { bagian: { persen: number; kelas: string }[]; label: string }) {
-  return (
-    <div className={s.bilahBagian} role="img" aria-label={label}>
-      {bagian.map((b, i) => <span key={i} className={b.kelas} style={{ width: `${b.persen}%` }} />)}
-    </div>
-  );
-}
-
-function Rincian() {
+/** Empat baris: satu bilah bertumpuk, lalu nama, kg, dan catatan singkat per bagian. */
+function Rincian({ hasil, catatan }: { hasil: HasilKarbon; catatan: Record<IdBagianKarbon, string> }) {
+  const label = URUTAN.map((id) => `${LABEL_BAGIAN[id]} ${teksKg(hasil[id])}`).join(", ");
   return (
     <section className={s.kartu} aria-label={TEKS_HALAMAN.rincianJudul}>
-      <BilahBagian
-        label="Kamar 73%, Perjalanan 9%, Makan dan minum 18%, Perangkat kurang dari 1%"
-        bagian={RINCIAN_RANI.filter((b) => b.persen > 0).map((b) => ({ persen: b.persen, kelas: WARNA_BAGIAN[b.id] }))}
-      />
-      {RINCIAN_RANI.map((b) => (
-        <div key={b.id} className={s.barisBagian}>
-          <div className={s.judulBagian}>
-            <span className={gabung(s.penanda, WARNA_BAGIAN[b.id])} aria-hidden />
-            <span className={teks.title}>{b.label}</span>
-            <span className={gabung(teks.bodyS, s.redup)}>{b.teksKg} · {b.teksPersen}</span>
+      <div className={s.bilahBagian} role="img" aria-label={label}>
+        {URUTAN.map((id) => <span key={id} className={WARNA_BAGIAN[id]} style={{ width: `${(hasil[id] / hasil.total) * 100}%` }} />)}
+      </div>
+      <div className={s.daftarRincian}>
+        {URUTAN.map((id) => (
+          <div key={id} className={s.barisRincian}>
+            <span className={gabung(s.penanda, WARNA_BAGIAN[id])} aria-hidden />
+            <span className={s.teksRincian}>
+              <span className={teks.title}>{LABEL_BAGIAN[id]}</span>
+              <span className={gabung(teks.bodyS, s.redup)}>{catatan[id]}</span>
+            </span>
+            <span className={gabung(teks.title, s.kanan)}>{teksKg(hasil[id])}</span>
           </div>
-          <div className={s.jalur} aria-hidden>
-            <span className={WARNA_BAGIAN[b.id]} style={{ width: `${b.persen}%` }} />
-          </div>
-          <span className={gabung(teks.bodyS, s.redup)}>{b.catatan}</span>
-        </div>
-      ))}
+        ))}
+      </div>
     </section>
   );
 }
@@ -129,13 +123,21 @@ function Katalog() {
   );
 }
 
-function DetailKeseluruhan({ buka, onUbah, katalogBuka, onKatalog }: { buka: boolean; onUbah: (b: boolean) => void; katalogBuka: boolean; onKatalog: (b: boolean) => void }) {
+function BilahSumber({ bagian, label }: { bagian: { persen: number; kelas: string }[]; label: string }) {
+  return (
+    <div className={s.bilahBagian} role="img" aria-label={label}>
+      {bagian.map((b, i) => <span key={i} className={b.kelas} style={{ width: `${b.persen}%` }} />)}
+    </div>
+  );
+}
+
+function DetailKeseluruhan({ buka, onUbah, katalogBuka, onKatalog, jejakmu }: { buka: boolean; onUbah: (b: boolean) => void; katalogBuka: boolean; onKatalog: (b: boolean) => void; jejakmu: number }) {
   const d = DASBOR_KARBON;
   const statistik = [
     { nilai: d.teksTotal, label: TEKS_HALAMAN.totalAcara },
     { nilai: String(d.jumlahPeserta), label: TEKS_HALAMAN.jumlahPeserta },
     { nilai: d.teksRataRata, label: TEKS_HALAMAN.rataRata },
-    { nilai: d.teksJejakmu, label: TEKS_HALAMAN.jejakmu },
+    { nilai: `${jejakmu} kg`, label: TEKS_HALAMAN.jejakmu },
   ];
   return (
     <Lipat id="detail-keseluruhan" judul={d.judul} sub={d.subjudul} buka={buka} onUbah={onUbah}>
@@ -148,7 +150,7 @@ function DetailKeseluruhan({ buka, onUbah, katalogBuka, onKatalog }: { buka: boo
         ))}
       </div>
       <span className={gabung(teks.kicker, s.redup)}>{TEKS_HALAMAN.perSumber}</span>
-      <BilahBagian label="Hotel 73%, Perjalanan 9%, Makan 18%" bagian={d.perSumber.map((p, i) => ({ persen: p.persen, kelas: WARNA_SUMBER[i] }))} />
+      <BilahSumber label="Hotel 73%, Perjalanan 9%, Makan 18%" bagian={d.perSumber.map((p, i) => ({ persen: p.persen, kelas: WARNA_SUMBER[i] }))} />
       <div className={s.perSumber}>
         {d.perSumber.map((p, i) => (
           <div key={p.label} className={s.judulBagian}>
@@ -192,6 +194,8 @@ function HalamanJejak({ mode = "biasa", tur }: { mode?: Mode; tur?: number }) {
   const [katalogBuka, setKatalogBuka] = useState(mode === "katalog");
   const akar = useRef<HTMLDivElement>(null);
   const sorot: SorotTur | null = tur ? TUR[tur - 1].sorot : null;
+  const bacaSaja = mode === "baca-saja";
+  const { isian, hasil, total, catatan } = useAngka(bacaSaja);
 
   useEffect(() => {
     const id = mode === "katalog" ? "katalog-emisi" : mode === "keseluruhan" ? "detail-keseluruhan" : null;
@@ -202,18 +206,21 @@ function HalamanJejak({ mode = "biasa", tur }: { mode?: Mode; tur?: number }) {
   return (
     <div className={s.halaman} ref={akar}>
       <Bilah judul={JUDUL_HALAMAN} />
-      <Sorot aktif={sorot === "angka"}><AngkaKamu /></Sorot>
-      <Sorot aktif={sorot === "panduan"}><TautanPanduan teksJudul={TEKS_HALAMAN.tautanPanduan} /></Sorot>
       {mode === "offline" ? <Banner jenis="offline">{TEKS_KEADAAN_KARBON.offline}</Banner> : null}
-      <h2 className={teks.heading2}>{KARBON_RANI.asalJudul}</h2>
-      <p className={gabung(teks.bodyS, s.redup)}>{KARBON_RANI.asalTeks}</p>
-      <Sorot aktif={sorot === "ubin"}><Ubin /></Sorot>
+      <Sorot aktif={sorot === "angka"}><AngkaKamu total={total} dariIsian={Boolean(isian)} /></Sorot>
+      {bacaSaja ? null : (
+        <Sorot aktif={sorot === "isi"}>
+          <TombolTautan href={RUTE_KARBON.isi} varian={isian ? "secondary" : "primary"} ikon="pencil-simple" penuh>
+            {isian ? TEKS_HALAMAN.ubahTombol : TEKS_HALAMAN.isiTombol}
+          </TombolTautan>
+        </Sorot>
+      )}
       <h2 className={teks.heading2}>{TEKS_HALAMAN.rincianJudul}</h2>
-      <Sorot aktif={sorot === "rincian"}><Rincian /></Sorot>
+      <Sorot aktif={sorot === "rincian"}><Rincian hasil={hasil} catatan={catatan} /></Sorot>
       <h2 className={teks.heading2}>{TEKS_HALAMAN.langkahJudul}</h2>
       <LangkahKecil />
-      <DetailKeseluruhan buka={detailBuka} onUbah={setDetailBuka} katalogBuka={katalogBuka} onKatalog={setKatalogBuka} />
-      <p className={gabung(teks.bodyS, s.redup)}>{DASAR_HITUNG}</p>
+      <DetailKeseluruhan buka={detailBuka} onUbah={setDetailBuka} katalogBuka={katalogBuka} onKatalog={setKatalogBuka} jejakmu={total} />
+      <Sorot aktif={sorot === "panduan"}><TautanPanduan teksJudul={TEKS_HALAMAN.tautanPanduan} /></Sorot>
       {tur ? <KartuTur langkah={tur} /> : null}
     </div>
   );
@@ -221,6 +228,10 @@ function HalamanJejak({ mode = "biasa", tur }: { mode?: Mode; tur?: number }) {
 
 export function JejakKarbon() {
   return <HalamanJejak />;
+}
+/** [81741] Terisi panitia, baca saja: tanpa tombol isi, selalu data panitia. */
+export function JejakKarbonBacaSaja() {
+  return <HalamanJejak mode="baca-saja" />;
 }
 export function JejakKarbonKeseluruhan() {
   return <HalamanJejak mode="keseluruhan" />;

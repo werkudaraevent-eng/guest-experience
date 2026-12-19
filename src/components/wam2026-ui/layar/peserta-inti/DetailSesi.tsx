@@ -17,8 +17,9 @@ import { teks } from "../../theme/Tema";
 import { Banner, ChipJenis, ChipStatus, Ikon, KeadaanGalat, LencanaKelompok, Sheet, Skeleton, Tombol, TombolTautan, type IconName } from "../../ui";
 import type { PropsLayar } from "../tipe";
 import { RUTE, app } from "../rute";
-import { Agenda, JADWAL_BERUBAH, LUAR_BATU, RUTE_GAME, SESI_DIBATALKAN, TEKS_AGENDA } from "./Agenda";
+import { Agenda, JADWAL_BERUBAH, RUTE_GAME, SESI_DIBATALKAN, TEKS_AGENDA } from "./Agenda";
 import { CeklisBlok } from "./Ceklis";
+import { TITIK_SESI, tautanPeta } from "./PetaTitik";
 import s from "./detail-sesi.module.css";
 
 /*
@@ -248,7 +249,8 @@ export function DetailSesi({ param, tampil, ceklis }: PropsLayar & { tampil?: Ta
   const game = Boolean(sesi.game);
   const persiapan = sesi.jenis === "Persiapan";
   const lokasi = persiapan ? sesi.tempat.split(" · ")[0] : sesi.tempat;
-  const petaTampil = !batal && !persiapan && sesi.game !== "guess-the-spot" && !LUAR_BATU.has(sesi.id);
+  // Lihat di peta hanya untuk tempat di luar hotel yang punya tanda di Peta; langsung terbang ke tanda itu.
+  const titikPeta = !batal && !persiapan ? TITIK_SESI[sesi.id] : undefined;
   const panitia = cariOrang(KONTAK.bantuanUmum.orang);
 
   let chipStatus: ReactNode = <ChipStatus status={status} />;
@@ -315,7 +317,7 @@ export function DetailSesi({ param, tampil, ceklis }: PropsLayar & { tampil?: Ta
             <Baris ikon="clock"><span className={`${teks.title} ${s.barisTeks}`} data-batal={batal || undefined}>{teksWaktu(sesi)}</span></Baris>
             <Baris ikon="map-pin">
               <span className={`${teks.bodyM} ${s.barisTeks}`}>{lokasi}</span>
-              {petaTampil ? <Link href={app(RUTE.peta)} className={s.tautan}>{TEKS_DETAIL.lihatPeta}</Link> : null}
+              {titikPeta ? <Link href={tautanPeta(titikPeta)} className={s.tautan}>{TEKS_DETAIL.lihatPeta}</Link> : null}
             </Baris>
             {!game && sesi.deskripsi ? (
               <Baris ikon="file-text"><p className={`${teks.bodyM} ${s.redup} ${s.barisTeks} ${s.isi}`}>{sesi.deskripsi}</p></Baris>

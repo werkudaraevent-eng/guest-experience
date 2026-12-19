@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState, type PointerEvent as PointerEventReact } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent as PointerEventReact } from "react";
 import {
-  MOZAIK, REAKSI, REAKSI_DIPILIH, REAKSI_INSTAN_TEKS, UNGGAHAN_BARU, UNGGAHAN_BERJALAN, URUTAN_INSTAN, URUTAN_TIMELINE,
+  REAKSI, REAKSI_DIPILIH, REAKSI_INSTAN_TEKS, UNGGAHAN_BARU, UNGGAHAN_BERJALAN, URUTAN_INSTAN, URUTAN_TIMELINE,
   PEMIRSA_KOMENTAR, cariPos, totalReaksi, type JenisReaksi, type PosMomen,
 } from "../../data/momen";
 import { cariKelompok, cariOrang } from "../../data/orang";
@@ -12,7 +11,7 @@ import { Banner, Ikon, KeadaanGalat, KeadaanKosong, Skeleton, TabSegmen, Tombol,
 import { RUTE, app } from "../rute";
 import type { PropsLayar } from "../tipe";
 import { AvatarInisial, SheetKomentar, SheetReaksi, hitungKomentar, ikonReaksi, komentarOffline, type AwalKomentar, type KomentarLokal } from "./lembar";
-import { FOTO_UNGGAH, TEKS_MOMEN as T } from "./teks-momen";
+import { FOTO_UNGGAH, RUTE_GALERI, TEKS_MOMEN as T } from "./teks-momen";
 import { kurangiGerak, sesudah } from "./unggah/bagian";
 import s from "./momen.module.css";
 
@@ -26,21 +25,6 @@ type Toast = "terkirim" | "gagal-simpan";
 type Opsi = { mode: Mode; keadaan?: Keadaan; indeksInstan?: number; lembar?: Lembar; toast?: Toast };
 
 /* ---------- Bagian bersama ---------- */
-
-function KartuMozaik() {
-  return (
-    <div className={s.slotMozaik}>
-      <Link href={app(RUTE.mozaik)} className={s.kartuMozaik}>
-        <img src={MOZAIK.gambarMini} alt="" width={56} height={56} />
-        <span className={s.kartuMozaikTeks}>
-          <span className={teks.title}>{MOZAIK.judul}</span>
-          <span className={gabung(teks.bodyS, s.redup)}>{MOZAIK.teksFotokuKartu}</span>
-        </span>
-        <Ikon nama="caret-right" />
-      </Link>
-    </div>
-  );
-}
 
 function KartuMengunggah() {
   const [batal, setBatal] = useState(false);
@@ -87,8 +71,10 @@ function KartuTimeline({ pos, pertama, pemilihAwal, onKomentar, onReaksi }: {
   const [pemilih, setPemilih] = useState(Boolean(pemilihAwal));
   const [slide, setSlide] = useState(0);
   const [pop, picuPop] = usePop();
-  const tahan = useRef<number | undefined>(undefined);
-  const ditahan = useRef(false);
+  const tombolReaksi = useRef<HTMLButtonElement>(null);
+  const kotakPemilih = useRef<HTMLDivElement>(null);
+  const dibukaPengguna = useRef(false);
+  const idPemilih = useId();
   const geser = useRef<HTMLDivElement>(null);
 
   const dasar = REAKSI_DIPILIH[pos.id] ? 1 : 0;
@@ -96,17 +82,35 @@ function KartuTimeline({ pos, pertama, pemilihAwal, onKomentar, onReaksi }: {
   const teratas = [...REAKSI].sort((a, b) => pos.reaksi[b.jenis] - pos.reaksi[a.jenis]).slice(0, 3);
   const info = REAKSI.find((r) => r.jenis === pilihan);
 
-  const mulaiTahan = () => {
-    ditahan.current = false;
-    tahan.current = window.setTimeout(() => { ditahan.current = true; setPemilih(true); }, 450);
-  };
-  const lepasTahan = () => window.clearTimeout(tahan.current);
-  const ketuk = () => {
-    if (ditahan.current) { ditahan.current = false; return; }
-    setPilihan((p) => (p ? null : "suka"));
+  // Pemilih reaksi terbuka: ketuk di luar atau Escape menutup; fokus masuk ke pilihan bila dibuka pengguna.
+  useEffect(() => {
+    if (!pemilih) return;
+    if (dibukaPengguna.current) {
+      const tujuan = kotakPemilih.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ?? kotakPemilih.current?.querySelector<HTMLButtonElement>("button");
+      tujuan?.focus({ preventScroll: true });
+    }
+    const luar = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (kotakPemilih.current?.contains(t) || tombolReaksi.current?.contains(t)) return;
+      setPemilih(false);
+    };
+    const tekan = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setPemilih(false);
+      tombolReaksi.current?.focus();
+    };
+    document.addEventListener("pointerdown", luar);
+    document.addEventListener("keydown", tekan);
+    return () => { document.removeEventListener("pointerdown", luar); document.removeEventListener("keydown", tekan); };
+  }, [pemilih]);
+
+  const bukaTutup = () => { dibukaPengguna.current = true; setPemilih((p) => !p); };
+  const pilih = (j: JenisReaksi) => {
+    setPilihan((p) => (p === j ? null : j));
+    setPemilih(false);
     picuPop();
+    tombolReaksi.current?.focus();
   };
-  const pilih = (j: JenisReaksi) => { setPilihan((p) => (p === j ? null : j)); setPemilih(false); picuPop(); };
 
   const saatGeser = () => {
     const el = geser.current;
@@ -139,7 +143,7 @@ function KartuTimeline({ pos, pertama, pemilihAwal, onKomentar, onReaksi }: {
 
       <div className={s.aksi}>
         {pemilih ? (
-          <div className={s.pemilih} role="group" aria-label="Pilih reaksi" onKeyDown={(e) => { if (e.key === "Escape") setPemilih(false); }}>
+          <div ref={kotakPemilih} id={idPemilih} className={s.pemilih} role="group" aria-label={T.pilihReaksi}>
             {REAKSI.map((r) => (
               <button key={r.jenis} type="button" aria-pressed={pilihan === r.jenis} onClick={() => pilih(r.jenis)}>
                 <Ikon nama={(pilihan === r.jenis && r.jenis === "suka" ? "heart-fill" : r.ikon) as IconName} />
@@ -149,10 +153,10 @@ function KartuTimeline({ pos, pertama, pemilihAwal, onKomentar, onReaksi }: {
           </div>
         ) : null}
         <button
-          type="button" className={s.tombolIkon} aria-pressed={pilihan !== null}
-          aria-label={pilihan ? `${info?.label ?? "Suka"}, ketuk untuk batal. Tahan untuk reaksi lain` : "Suka. Tahan untuk reaksi lain"}
-          onPointerDown={mulaiTahan} onPointerUp={lepasTahan} onPointerLeave={lepasTahan} onContextMenu={(e) => e.preventDefault()}
-          onClick={ketuk} onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); setPemilih(true); } }}
+          ref={tombolReaksi} type="button" className={s.tombolIkon} aria-pressed={pilihan !== null}
+          aria-expanded={pemilih} aria-controls={pemilih ? idPemilih : undefined}
+          aria-label={pilihan ? T.reaksimu(info?.label ?? "Suka") : T.beriReaksi}
+          onClick={bukaTutup}
         >
           <span key={pop} className={pop ? s.pop : undefined} style={{ display: "inline-flex" }}>
             <Ikon nama={(pilihan === null ? "heart" : pilihan === "suka" ? "heart-fill" : ikonReaksi(pilihan)) as IconName} />
@@ -193,11 +197,9 @@ function KartuTimeline({ pos, pertama, pemilihAwal, onKomentar, onReaksi }: {
 function SkeletonTimeline() {
   return (
     <div role="status" aria-label="Memuat momen">
-      <div className={s.slotMozaik}>
-        <div className={s.skelKartu}>
-          <Skeleton lebar={40} tinggi={40} bulat />
-          <div><Skeleton lebar="65%" batang /><Skeleton lebar="40%" batang /></div>
-        </div>
+      <div className={s.skelKepala}>
+        <Skeleton lebar={40} tinggi={40} bulat />
+        <div><Skeleton lebar="45%" batang /><Skeleton lebar="65%" batang /></div>
       </div>
       <div className={s.skelFoto}><Skeleton lebar="100%" tinggi={390} lembut /></div>
       <div className={s.skelTeks}>
@@ -245,7 +247,14 @@ function Instan({ indeksAwal, onKomentar, onReaksi, offline }: {
   const reaksi = (j: JenisReaksi) => { setPilihan((p) => ({ ...p, [pos.id]: p[pos.id] === j ? null : j })); picuPop(); };
 
   const gayaDepan = seret && !kurangiGerak() ? { transform: `translateX(${seret.dx}px) rotate(${seret.dx / 30}deg)` } : undefined;
-  const total = totalReaksi(pos.reaksi);
+  // Jumlah reaksi ikut berubah saat pemirsa memberi atau membatalkan reaksi. Rani: desain Instan menulis 25, Timeline 24.
+  const jumlah: Record<JenisReaksi, number> = { ...pos.reaksi };
+  const awal = REAKSI_DIPILIH[pos.id];
+  if (awal) jumlah[awal] -= 1;
+  if (reaksiSaya) jumlah[reaksiSaya] += 1;
+  const selisihDesain = pos.id === "rani-kereta" ? Number.parseInt(REAKSI_INSTAN_TEKS, 10) - totalReaksi(pos.reaksi) : 0;
+  const total = totalReaksi(jumlah) + selisihDesain;
+  const teratas = REAKSI.filter((r) => jumlah[r.jenis] > 0).sort((a, b) => jumlah[b.jenis] - jumlah[a.jenis]).slice(0, 3);
 
   return (
     <>
@@ -259,15 +268,22 @@ function Instan({ indeksAwal, onKomentar, onReaksi, offline }: {
         <div className={s.kartuDepan} data-keluar={keluar ?? undefined} data-seret={seret ? "true" : undefined} style={gayaDepan}>
           <img src={pos.foto[0]} alt={`Foto dari ${penulis.panggilan}${pos.keterangan ? `: ${pos.keterangan}` : ""}`} width={330} height={300} />
           <span className={gabung(s.chipMedia, s.chipAtas)}>{penulis.panggilan} · {pos.waktu}</span>
-          {total > 0 ? (
-            <button type="button" className={gabung(s.chipMedia, s.chipReaksi)} onClick={() => onReaksi(pos)} onPointerDown={(e) => e.stopPropagation()}>
-              {pos.id === "rani-kereta" ? REAKSI_INSTAN_TEKS : `${total} reaksi`}
-            </button>
+          {pos.keterangan || total > 0 ? (
+            <div className={s.lapisInstan}>
+              {pos.keterangan ? <p className={s.keteranganFoto}>{pos.keterangan}</p> : null}
+              {total > 0 ? (
+                <button type="button" className={s.reaksiKecil} onClick={() => onReaksi(pos)} onPointerDown={(e) => e.stopPropagation()} aria-label={`${total} reaksi. Lihat siapa saja`}>
+                  <span className={s.ikonReaksiKecil} aria-hidden>
+                    {teratas.map((r) => <span key={r.jenis}><Ikon nama={r.ikon as IconName} ukuran={14} /></span>)}
+                  </span>
+                  <span>{`${total} reaksi`}</span>
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </div>
       <div className={s.instanTeks}>
-        {pos.keterangan ? <p className={teks.bodyM}>{pos.keterangan}</p> : null}
         <button type="button" className={gabung(teks.bodyM, s.tautanBaris)} onClick={() => onKomentar(pos, pos.jumlahKomentar === 0)}>
           {pos.jumlahKomentar > 0 ? T.lihatSemua(pos.jumlahKomentar) : T.tulisPertama}
         </button>
@@ -348,7 +364,6 @@ function LayarMomen({ mode: modeAwal, keadaan: keadaanAwal = "normal", indeksIns
           <div style={{ paddingTop: 12 }}>
             <Instan indeksAwal={indeksInstan} offline={offline} onKomentar={bukaKomentar} onReaksi={bukaReaksi} />
           </div>
-          <KartuMozaik />
         </>
       );
     }
@@ -363,7 +378,7 @@ function LayarMomen({ mode: modeAwal, keadaan: keadaanAwal = "normal", indeksIns
               <Ikon nama="arrow-up" ukuran={20} />{T.unggahanBaru(UNGGAHAN_BARU)}
             </button>
           </div>
-        ) : offline ? null : <KartuMozaik />}
+        ) : null}
         {daftar.map((id, i) => {
           const pos = cariPos(id)!;
           const jumlah = hitungKomentar(komentar[id] ?? []) + (pos.jumlahKomentar - hitungKomentar(pos.komentar));
@@ -385,7 +400,10 @@ function LayarMomen({ mode: modeAwal, keadaan: keadaanAwal = "normal", indeksIns
       <div style={{ paddingTop: 40 }}>
         <div className={s.kepala}>
           <h1 className={s.judul}>{T.judul}</h1>
-          <TombolTautan varian="secondary" href={app("momen/kamera")} className={s.tombolFoto}>{T.foto}</TombolTautan>
+          <div className={s.kepalaAksi}>
+            <TombolTautan varian="quiet" ikon="images" href={app(RUTE_GALERI)} className={s.tombolGaleri}>{T.galeri}</TombolTautan>
+            <TombolTautan varian="secondary" href={app("momen/kamera")} className={s.tombolFoto}>{T.foto}</TombolTautan>
+          </div>
         </div>
         <div className={s.mode}>
           <TabSegmen<Mode>

@@ -6,8 +6,14 @@
 export const TEKS_MOMEN = {
   judul: "Momen",
   foto: "Foto",
+  /** Revisi pemilik 19 Des: pintu masuk Galeri (Fotoku dan Mozaik) di kepala Momen. */
+  galeri: "Galeri",
   modeTimeline: "Timeline",
   modeInstan: "Instan",
+  // Revisi pemilik 19 Des: ketuk tombol reaksi membuka pilihan reaksi, bukan langsung Suka.
+  pilihReaksi: "Pilih reaksi",
+  beriReaksi: "Beri reaksi",
+  reaksimu: (label: string) => `Reaksimu ${label}. Ketuk untuk ganti`,
   // [106533] v04
   unggahanBaru: (n: number) => `${n} unggahan baru`,
   // [106626] v05
@@ -79,7 +85,21 @@ export const TEKS_MOZAIK = {
   galatJudul: "Foto belum dapat dimuat",
   galatIsi: "Periksa sambungan internetmu, lalu coba lagi.",
   cobaLagi: "Coba lagi",
+  // Revisi pemilik 19 Des: mozaik bisa diperbesar dan tiap kotak bisa dibuka.
+  labelPenampil: "Mozaik WAM 2026. Cubit dua jari atau pakai tombol plus dan minus untuk memperbesar",
+  petunjukZoom: "Cubit dua jari untuk memperbesar. Ketuk kotak untuk membuka fotonya.",
+  perbesar: "Perbesar mozaik",
+  perkecil: "Perkecil mozaik",
+  ukuran: (persen: number) => `Ukuran ${persen} persen`,
+  ukuranMozaik: "Ukuran mozaik",
+  kotakKosong: "Kotak ini belum terisi foto.",
+  fotoDari: (nama: string) => `Foto dari ${nama}`,
+  fotomuDiMozaik: "Fotomu di mozaik",
+  bukaDiMomen: "Buka di Momen",
 } as const;
+
+/** Layar Galeri (Fotoku dan pintu masuk Mozaik). */
+export const RUTE_GALERI = "momen/fotoku";
 
 /** Foto kecil di kartu Mengunggah (v05). */
 export const FOTO_UNGGAH = "/dev/wam2026-ui/foto-unggah-taman.jpg";

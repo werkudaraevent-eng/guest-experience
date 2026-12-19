@@ -84,7 +84,8 @@ describe("Detail sesi", () => {
     await tampilkan(detail("h2-pemaparan"), "hari-1");
     const sheet = screen.getByRole("dialog", { name: "Pemaparan departemen" });
     expect(within(sheet).getByText("Rab, 6 Jan · 08.00 sampai 12.00 · 4 jam")).toBeTruthy();
-    expect(within(sheet).getByRole("link", { name: "Lihat di peta" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/peta");
+    // Aula Utama ada di dalam hotel: tanpa Lihat di peta.
+    expect(within(sheet).queryByRole("link", { name: "Lihat di peta" })).toBeNull();
     expect(within(sheet).getByText("DRESS CODE")).toBeTruthy();
     fireEvent.click(within(sheet).getByRole("button", { name: "Absen lewat scan wajah di tablet pintu ruang." }));
     expect(screen.getByRole("dialog", { name: "Kapan absen dibuka?" })).toBeTruthy();
@@ -142,6 +143,8 @@ describe("Detail sesi", () => {
     cleanup();
     await tampilkan(detail("h3-wahana"), "hari-3");
     expect(screen.getByText("Tutup 13.00")).toBeTruthy();
+    // Jatim Park 1 di luar hotel: Lihat di peta langsung ke tandanya.
+    expect(screen.getByRole("link", { name: "Lihat di peta" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/peta?titik=jatim-park-1");
     expect(screen.getByText("413")).toBeTruthy();
   });
 

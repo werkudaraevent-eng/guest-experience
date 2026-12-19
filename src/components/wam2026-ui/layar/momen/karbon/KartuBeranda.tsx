@@ -6,6 +6,7 @@ import { teks } from "../../../theme/Tema";
 import { KARBON_RANI, KARTU_BERANDA, TEKS_KEADAAN_KARBON } from "../../../data/karbon";
 import type { PropsLayar } from "../../tipe";
 import { Cincin, RUTE_KARBON, gabung } from "./bagian";
+import { hitungKarbon, teksKg, useIsianKarbon } from "./hitung";
 import { TEKS_KARTU_BERANDA } from "./teks-karbon";
 import s from "./karbon.module.css";
 
@@ -32,22 +33,47 @@ function Kepala() {
   );
 }
 
+const persen = (kg: number, total: number) => Math.round((kg / total) * 100);
+
+/** Angka kartu: isian peserta bila sudah disimpan, selain itu angka panitia persis desain [45892]. */
+function useAngkaKartu() {
+  const isian = useIsianKarbon();
+  if (!isian) {
+    return { total: KARBON_RANI.totalKg, keterangan: KARBON_RANI.kartuKeterangan, cincin: { kamar: 73, perjalanan: 9, makan: 18 }, label: KARBON_RANI.ringkasBeranda, bagian: KARTU_BERANDA };
+  }
+  const h = hitungKarbon(isian);
+  const cincin = { kamar: persen(h.kamar, h.total), perjalanan: persen(h.perjalanan, h.total), makan: persen(h.makan, h.total) };
+  return {
+    total: Math.round(h.total),
+    keterangan: TEKS_KARTU_BERANDA.dariIsianmu,
+    cincin,
+    label: `Kamar ${cincin.kamar}%, Perjalanan ${cincin.perjalanan}%, Makan ${cincin.makan}%`,
+    bagian: [
+      { label: "Perjalanan", teksKg: teksKg(h.perjalanan) },
+      { label: "Kamar", teksKg: teksKg(h.kamar) },
+      { label: "Makan", teksKg: teksKg(h.makan) },
+      { label: "Perangkat", teksKg: teksKg(h.perangkat) },
+    ],
+  };
+}
+
 function KartuTerisi() {
+  const a = useAngkaKartu();
   return (
     <section className={s.kartuBeranda} aria-label={TEKS_KARTU_BERANDA.judul}>
       <Kepala />
       <div className={s.angkaBeranda}>
         <div>
           <div className={s.nilai}>
-            <span className={teks.numeralL}>{KARBON_RANI.totalKg}</span>
+            <span className={teks.numeralL}>{a.total}</span>
             <span className={gabung(teks.bodyS, s.satuan)}>{KARBON_RANI.satuan}</span>
           </div>
-          <span className={gabung(teks.bodyS, s.redup)}>{KARBON_RANI.kartuKeterangan}</span>
+          <span className={gabung(teks.bodyS, s.redup)}>{a.keterangan}</span>
         </div>
-        <Cincin ukuran={96} tebal={12} persen={{ kamar: 73, perjalanan: 9, makan: 18 }} label={KARBON_RANI.ringkasBeranda} />
+        <Cincin ukuran={96} tebal={12} persen={a.cincin} label={a.label} />
       </div>
       <div className={s.bagianBeranda}>
-        {KARTU_BERANDA.map((b, i) => (
+        {a.bagian.map((b, i) => (
           <div key={b.label}>
             <span className={gabung(teks.bodyS, s.namaBagian)}>
               <span className={gabung(s.penanda, s[PENANDA[i]])} aria-hidden />

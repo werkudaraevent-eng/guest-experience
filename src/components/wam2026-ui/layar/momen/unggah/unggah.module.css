@@ -46,7 +46,9 @@
 .pillGaleri[aria-pressed="true"] { border-color: var(--w-success-accent); color: var(--w-text-1); }
 .pillGaleri[aria-pressed="true"]::before { opacity: 1; }
 .pillGaleri[aria-pressed="true"] .centang { animation: centang var(--w-durasi-sedang) var(--u-ease-pegas); }
-.pillGaleri:disabled { cursor: not-allowed; opacity: 0.5; }
+/* Nonaktif (HP tidak bisa menyimpan): tanpa opacity supaya teks tetap terbaca. text-2 di atas surface-2 = 5,6:1. */
+.pillGaleri:disabled { cursor: not-allowed; border-color: var(--w-line); background: var(--w-surface-2); color: var(--w-text-2); }
+.pillGaleri:disabled svg { color: var(--w-text-2); }
 @keyframes centang { from { transform: scale(0); } to { transform: scale(1); } }
 .ikonCoret { position: relative; display: inline-flex; width: 24px; height: 24px; }
 
@@ -208,7 +210,11 @@
 .pilihAda { flex: 0 0 auto; color: var(--w-primary); }
 .kosongCari { padding: var(--w-space-16); font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
 
-/* Fotoku */
+/* Input berkas "Pilih dari galeri": tak terlihat, tetap bisa dibuka lewat klik program */
+.berkasTersembunyi { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+
+/* Fotoku (layar Galeri) */
+.judulBagian { margin-top: var(--w-space-8); font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; color: var(--w-text-1); }
 .tautanTeks { min-height: 44px; padding: 0 var(--w-space-4); border: 0; background: transparent; color: var(--w-brand-deep); font-weight: 600; font-size: 14px; line-height: 1.43; cursor: pointer; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--w-space-8) var(--w-space-8); margin: 0; padding: 0; list-style: none; }
 .grid li { position: relative; aspect-ratio: 1; border-radius: var(--w-radius-card); overflow: hidden; background: var(--w-surface-2); }

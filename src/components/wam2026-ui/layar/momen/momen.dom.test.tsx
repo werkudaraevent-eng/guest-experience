@@ -28,7 +28,7 @@ async function tampilkan(pola: string) {
 }
 
 const TEKS_KUNCI: Record<string, string[]> = {
-  momen: ["Momen", "Timeline", "Instan", "Mozaik WAM 2026", "8 fotomu ada di mozaik", "Rani", "Paralayang · Kereta ke Malang · 10.02", "1/3", "Sari, Laras, dan 22 lainnya", "Lihat semua 12 komentar", "Fotonya keren banget"],
+  momen: ["Momen", "Galeri", "Timeline", "Instan", "Rani", "Paralayang · Kereta ke Malang · 10.02", "1/3", "Sari, Laras, dan 22 lainnya", "Lihat semua 12 komentar", "Fotonya keren banget"],
   "momen/pilih-reaksi": ["Suka", "Tepuk tangan", "Keren", "Lucu"],
   "momen/unggahan-baru": ["3 unggahan baru"],
   "momen/mengunggah": ["Mengunggah 2 foto", "Foto 1 dari 2", "Batal"],
@@ -43,7 +43,7 @@ const TEKS_KUNCI: Record<string, string[]> = {
   "momen/komentar/kosong": ["Belum ada komentar", "Tulis komentar pertama untuk foto Laras."],
   "momen/komentar/offline": ["Offline. Komentar terkirim saat sambungan kembali.", "Komentarmu disembunyikan panitia", "Belum terkirim", "Kirim ulang"],
   "momen/reaksi": ["Reaksi", "24 orang memberi reaksi untuk foto Rani", "Semua 24", "Maya"],
-  "momen/instan": ["Rani · 10.02", "25 reaksi", "Lihat semua 12 komentar"],
+  "momen/instan": ["Rani · 10.02", "Foto bareng dulu sebelum naik kereta. Siapa ikut foto lagi di Stasiun Malang nanti sore?", "25 reaksi", "Lihat semua 12 komentar"],
   "momen/instan/berikutnya": ["Laras · 07.05", "Tulis komentar pertama"],
   "momen/instan/memuat": ["Instan"],
   "momen/instan/kosong": ["Belum ada momen"],
@@ -52,7 +52,7 @@ const TEKS_KUNCI: Record<string, string[]> = {
   "momen/instan/komentar": ["Komentar", "Fotonya keren banget"],
   "momen/instan/terkirim": ["Terkirim. Salinan asli juga tersimpan di HP."],
   "momen/instan/gagal-simpan": ["Foto asli belum bisa disimpan di HP. Fotomu tetap terkirim."],
-  "momen/mozaik": ["Mozaik", "842", "dari 1.200 foto", "fotoku", "peserta ikut", "Tandai fotoku", "Disusun dari semua foto Momen untuk semua peserta, bukan lomba. Tayang juga di TV venue."],
+  "momen/mozaik": ["Mozaik", "842", "dari 1.200 foto", "fotoku", "peserta ikut", "Tandai fotoku", "Cubit dua jari untuk memperbesar. Ketuk kotak untuk membuka fotonya.", "Disusun dari semua foto Momen untuk semua peserta, bukan lomba. Tayang juga di TV venue."],
   "momen/mozaik/belum-ada": ["Ambil foto", "Fotomu belum ada di mozaik", "Kirim foto untuk semua peserta."],
   "momen/mozaik/lengkap": ["Mozaik lengkap · 1.200 foto", "1.200", "foto terkumpul", "Tandai fotoku", "Foto baru tetap tampil di Momen."],
   "momen/mozaik/ditandai": ["Fotoku ditandai", "8 fotomu ada di mozaik"],
@@ -117,6 +117,76 @@ describe("Momen dan Mozaik (desain 13, 14, 26)", () => {
     fireEvent.keyDown(screen.getByRole("group", { name: /Foto Rani/ }), { key: "ArrowRight" });
     await act(async () => { await new Promise((r) => setTimeout(r, 260)); });
     expect(screen.getByText("Laras · 07.05")).toBeTruthy();
+  });
+
+  it("Mozaik tidak lagi tampil di Timeline dan Instan (pindah ke Galeri)", async () => {
+    await tampilkan("momen");
+    expect(screen.queryByText("Mozaik WAM 2026")).toBeNull();
+    expect(screen.getByRole("link", { name: "Galeri" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/momen/fotoku");
+    fireEvent.click(screen.getByRole("tab", { name: "Instan" }));
+    expect(screen.queryByText("Mozaik WAM 2026")).toBeNull();
+  });
+
+  it("Timeline: ketuk tombol reaksi membuka pilihan, tidak langsung Suka", async () => {
+    await tampilkan("momen");
+    const kartu = screen.getByRole("article", { name: /Foto Bagas/ });
+    const tombol = within(kartu).getByRole("button", { name: "Beri reaksi" });
+    fireEvent.click(tombol);
+    expect(tombol.getAttribute("aria-pressed")).toBe("false");
+    expect(tombol.getAttribute("aria-expanded")).toBe("true");
+    const pilihan = within(kartu).getByRole("group", { name: "Pilih reaksi" });
+    for (const r of ["Suka", "Tepuk tangan", "Keren", "Lucu"]) expect(within(pilihan).getByRole("button", { name: r })).toBeTruthy();
+    fireEvent.click(within(pilihan).getByRole("button", { name: "Keren" }));
+    expect(within(kartu).queryByRole("group", { name: "Pilih reaksi" })).toBeNull();
+    const sesudah = within(kartu).getByRole("button", { name: "Reaksimu Keren. Ketuk untuk ganti" });
+    expect(sesudah.getAttribute("aria-pressed")).toBe("true");
+    expect(within(kartu).getByText("1 reaksi")).toBeTruthy();
+  });
+
+  it("Timeline: Escape menutup pilihan reaksi", async () => {
+    await tampilkan("momen");
+    const kartu = screen.getByRole("article", { name: /Foto Bagas/ });
+    fireEvent.click(within(kartu).getByRole("button", { name: "Beri reaksi" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(within(kartu).queryByRole("group", { name: "Pilih reaksi" })).toBeNull();
+  });
+
+  it("Instan: reaksi kecil di dalam foto ikut berubah dan membuka sheet reaksi", async () => {
+    await tampilkan("momen/instan");
+    fireEvent.click(screen.getByRole("button", { name: "Suka" }));
+    expect(screen.getByText("24 reaksi")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "24 reaksi. Lihat siapa saja" }));
+    expect(screen.getByRole("dialog", { name: "Reaksi" })).toBeTruthy();
+  });
+
+  it("Mozaik: tombol plus dan minus memperbesar dan memperkecil", async () => {
+    await tampilkan("momen/mozaik");
+    const minus = screen.getByRole("button", { name: "Perkecil mozaik" });
+    expect((minus as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Perbesar mozaik" }));
+    expect(screen.getByRole("group", { name: /Mozaik WAM 2026.*Ukuran 150 persen/ })).toBeTruthy();
+    expect((minus as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(minus);
+    expect(screen.getByRole("group", { name: /Mozaik WAM 2026.*Ukuran 100 persen/ })).toBeTruthy();
+  });
+
+  it("Mozaik: ketuk kotak terisi membuka fotonya, kotak kosong memberi tahu", async () => {
+    await tampilkan("momen/mozaik");
+    const bingkai = screen.getByRole("group", { name: /Mozaik WAM 2026\. Cubit/ });
+    bingkai.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 400, right: 300, bottom: 400, x: 0, y: 0, toJSON: () => ({}) });
+    // jsdom belum punya PointerEvent: kirim MouseEvent bertipe pointer dengan pointerId.
+    const kirim = (jenis: string, x: number, y: number) => {
+      const e = new MouseEvent(jenis, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+      Object.defineProperty(e, "pointerId", { value: 1 });
+      act(() => { bingkai.dispatchEvent(e); });
+    };
+    const ketuk = (x: number, y: number) => { kirim("pointerdown", x, y); kirim("pointerup", x, y); };
+    ketuk(25, 350);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Tutup" }));
+    ketuk(25, 20);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Kotak ini belum terisi foto.")).toBeTruthy();
   });
 
   it("Mozaik: Tandai fotoku menampilkan 8 penanda", async () => {

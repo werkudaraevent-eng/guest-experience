@@ -1,21 +1,25 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { KATEGORI_TEMPAT, PETA, TEMPAT_LUAR_PETA, cariTempat, tempatKategori, type KategoriTempat, type Tempat } from "../../data/batu";
 import { teks } from "../../theme/Tema";
 import { Ikon, IkonTombol, TabSegmen, useToast } from "../../ui";
 import { app } from "../rute";
 import type { PropsLayar } from "../tipe";
-import { KELAS_KATEGORI, IkonPeta, PinHotel, PinKategori, SheetLuarPeta, SheetPesan, SheetTempat, labelKategori, tautanArah } from "./PetaBagian";
+import { KELAS_KATEGORI, IkonPeta, PinHotel, PinKategori, SheetHotel, SheetLuarPeta, SheetPesan, SheetTempat, labelKategori, tautanArah } from "./PetaBagian";
 import { PetaCincin, PetaDasar } from "./PetaDasar";
-import { PX_PER_KM, TITIK_PETA, type TitikPeta } from "./PetaTitik";
+import { ID_HOTEL, PX_PER_KM, TITIK_PETA, type TitikPeta } from "./PetaTitik";
+import { FOKUS_HOTEL, ZOOM_MAKS, ZOOM_MIN, batasZoom, duniaDi, fokusAgar, geometri, jarak, tengah, zoomDi, type Fokus, type Titik2 } from "./peta-gerak";
 import s from "./peta.module.css";
 
 /*
  * Peta sekitar hotel (desain 11, id 2537). Peta digambar sendiri (bukan tile), tanpa jaringan.
  * Frame: 2702 normal, 3697 filter, 3039 sheet pin, 3903 daftar, 3343 Lokasiku aktif, 4548 izin,
  * 5184 memuat, 5350 gagal, 5516 kategori kosong, 5716 offline. `tampil` dipakai sub-rute registri.
+ * Gerak: geser satu jari, cubit dua jari, roda mouse, dan tombol + dan -, zoom 1 sampai 4. Area peta memakai
+ * touch-action none supaya halaman tidak ikut ter-zoom atau tergulir. `?titik=<id>` (atau `peta/<id>`) membuka
+ * peta, terbang ke tanda itu, dan menampilkan detailnya; `?titik=hotel` untuk tanda Hotel.
  */
 
 export type TampilPeta =
@@ -26,15 +30,17 @@ type Kategori = KategoriTempat | "semua";
 type Pesan = "izin" | "ditolak" | "luar" | null;
 type Izin = "belum" | "diizinkan" | "ditolak" | "luar";
 
-const ZOOM = [1, 1.75, 2.5] as const;
+/** Langkah tombol + dan -; cubit dan roda mouse memberi nilai di antaranya. */
+const ZOOM = [ZOOM_MIN, 1.75, 2.5, ZOOM_MAKS] as const;
 const ZOOM_DEKAT = 2.5;
 /** Titik Lokasiku contoh, diukur dari desain 3343 (koordinat dunia relatif Hotel). */
 const POSISI_AKU = { x: 14.8, y: 22.8 };
 const UKURAN_AWAL = { w: 390, h: 560 };
 const useEfekTata = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-type Fokus = { x: number; y: number; hotel: boolean };
-const FOKUS_HOTEL: Fokus = { x: 0, y: 0, hotel: true };
+/** Jari yang lebih jauh dari ini dari titik awal dianggap menggeser, bukan mengetuk. */
+const AMBANG_GESER = 8;
+type Gerak = { jenis: "tunggu" | "geser" | "cubit"; awal: Titik2; dunia: Titik2; zoom0: number; jarak0: number };
 
 function titikTempat(id: string): TitikPeta | undefined {
   return TITIK_PETA.find((t) => t.id === id);
@@ -52,12 +58,21 @@ function kelompokkan(titik: TitikPeta[], layar: (t: TitikPeta) => { x: number; y
   return hasil;
 }
 
-export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: TampilPeta }) {
+/** Layar Peta. Dipasang ulang bila `?titik=` berganti, supaya tautan Lihat di peta selalu terbang ke tanda yang benar. */
+export function Peta(props: PropsLayar & { tampil?: TampilPeta }) {
+  const titik = useSearchParams()?.get("titik") ?? null;
+  return <PetaIsi key={titik ?? ""} {...props} titikUrl={titik} />;
+}
+
+function PetaIsi({ param, tampil = "normal", titikUrl }: PropsLayar & { tampil?: TampilPeta; titikUrl: string | null }) {
   const router = useRouter();
   const toast = useToast();
-  const idAwal = param.idTempat ?? (tampil === "offline" ? "jatim-park-1" : null);
+  const idAwal = param.idTempat ?? titikUrl ?? (tampil === "offline" ? "jatim-park-1" : null);
   const awalLuar = idAwal === TEMPAT_LUAR_PETA.id;
-  const awalTempat = idAwal && !awalLuar ? titikTempat(idAwal) : undefined;
+  const awalHotel = idAwal === ID_HOTEL;
+  const awalTempat = idAwal && !awalLuar && !awalHotel ? titikTempat(idAwal) : undefined;
+  /* Dari tautan: mulai di overview lalu terbang ke tanda (tampil "offline" sudah diperbesar sejak awal). */
+  const terbang = Boolean(param.idTempat ?? titikUrl) && (Boolean(awalTempat) || awalHotel);
 
   const [mode, setMode] = useState<"peta" | "daftar">(tampil === "daftar" ? "daftar" : "peta");
   const [kategori, setKategori] = useState<Kategori>(tampil === "kosong" ? "makan" : "semua");
@@ -65,14 +80,26 @@ export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: Tampi
   const [memuat, setMemuat] = useState(tampil === "memuat");
   const [gagal, setGagal] = useState(tampil === "gagal");
   const offline = tampil === "offline";
-  const [terpilih, setTerpilih] = useState<string | null>(awalTempat?.id ?? (awalLuar ? TEMPAT_LUAR_PETA.id : null));
+  const [terpilih, setTerpilih] = useState<string | null>(awalTempat?.id ?? (awalLuar ? TEMPAT_LUAR_PETA.id : awalHotel ? ID_HOTEL : null));
   const [izin, setIzin] = useState<Izin>(tampil === "lokasi-aktif" ? "diizinkan" : tampil === "lokasi-ditolak" ? "ditolak" : tampil === "lokasi-luar" ? "luar" : "belum");
   const [lokasiAktif, setLokasiAktif] = useState(tampil === "lokasi-aktif");
   const [pesan, setPesan] = useState<Pesan>(tampil === "lokasi-izin" ? "izin" : tampil === "lokasi-ditolak" ? "ditolak" : tampil === "lokasi-luar" ? "luar" : null);
-  const [zoom, setZoom] = useState<number>(awalTempat || tampil === "lokasi-aktif" ? ZOOM_DEKAT : 1);
+  const [zoom, setZoom] = useState<number>((awalTempat && !terbang) || tampil === "lokasi-aktif" ? ZOOM_DEKAT : 1);
   const [fokus, setFokus] = useState<Fokus>(
-    awalTempat ? { x: awalTempat.x, y: awalTempat.y, hotel: false } : tampil === "lokasi-aktif" ? { ...POSISI_AKU, hotel: false } : FOKUS_HOTEL,
+    awalTempat && !terbang ? { x: awalTempat.x, y: awalTempat.y, hotel: false } : tampil === "lokasi-aktif" ? { ...POSISI_AKU, hotel: false } : FOKUS_HOTEL,
   );
+
+  /* Terbang ke tanda dari tautan: satu bingkai setelah peta tampil, supaya transisi zoom terlihat. */
+  useEffect(() => {
+    if (!terbang) return;
+    const tujuan = awalHotel ? { x: 0, y: 0 } : awalTempat;
+    if (!tujuan) return;
+    const id = window.requestAnimationFrame(() => {
+      setZoom(ZOOM_DEKAT);
+      setFokus({ x: tujuan.x, y: tujuan.y, hotel: false });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [terbang, awalHotel, awalTempat]);
 
   /* Ukuran area peta, untuk menempatkan Hotel dan pin seperti desain di lebar berapa pun. */
   const petaRef = useRef<HTMLDivElement>(null);
@@ -117,6 +144,14 @@ export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: Tampi
   const tutupTempat = useCallback(() => { setTerpilih(null); keOverview(); }, [keOverview]);
   const tutupPesan = useCallback(() => setPesan(null), []);
 
+  const pilihHotel = () => {
+    setTerpilih(ID_HOTEL);
+    setPesan(null);
+    setLokasiAktif(false);
+    setZoom(ZOOM_DEKAT);
+    setFokus({ x: 0, y: 0, hotel: false });
+  };
+
   const pilihTempat = (id: string) => {
     const t = titikTempat(id);
     setTerpilih(id);
@@ -150,20 +185,18 @@ export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: Tampi
     setFokus({ ...POSISI_AKU, hotel: false });
   };
 
+  /** Tombol + dan -: langkah berikutnya dari zoom sekarang (zoom bisa di antara langkah setelah cubit). */
   const ubahZoom = (arah: 1 | -1) => {
-    const i = ZOOM.findIndex((z) => z === zoom);
-    const baru = ZOOM[Math.min(ZOOM.length - 1, Math.max(0, (i < 0 ? 0 : i) + arah))];
-    if (baru === 1) { setZoom(1); setFokus(FOKUS_HOTEL); }
-    else { setZoom(baru); setFokus((f) => ({ ...f, hotel: false })); }
+    const baru = arah > 0 ? ZOOM.find((z) => z > zoom + 0.01) ?? ZOOM_MAKS : [...ZOOM].reverse().find((z) => z < zoom - 0.01) ?? ZOOM_MIN;
+    if (baru <= ZOOM_MIN) { setZoom(ZOOM_MIN); setFokus(FOKUS_HOTEL); return; }
+    /* Pusat pandang tetap: ubah fokus Hotel (42%) ke bentuk tengah dulu. */
+    const pusat = { x: ukuran.w / 2, y: ukuran.h / 2 };
+    setZoom(baru);
+    setFokus(fokusAgar(ukuran, baru, duniaDi(ukuran, zoom, fokus, pusat), pusat));
   };
 
   /* Geometri: skala layar = zoom x (lebar / 390). Hotel di 42% tinggi area saat overview (desain 2702). */
-  const k = ukuran.w / 390;
-  const sk = zoom * k;
-  const ax = ukuran.w / 2;
-  const ay = ukuran.h * (fokus.hotel ? 0.42 : 0.5);
-  const tx = ax - fokus.x * sk;
-  const ty = ay - fokus.y * sk;
+  const { sk, tx, ty } = geometri(ukuran, zoom, fokus);
   const keLayar = useCallback((t: { x: number; y: number }) => ({ x: tx + t.x * sk, y: ty + t.y * sk }), [tx, ty, sk]);
 
   const jumlahKategori = (id: Kategori) => (kosongPaksa && id === kategori ? 0 : KATEGORI_TEMPAT.find((x) => x.id === id)?.jumlah ?? 0);
@@ -177,8 +210,117 @@ export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: Tampi
   const tempatPilihan = terpilih && terpilih !== TEMPAT_LUAR_PETA.id ? cariTempat(terpilih) : undefined;
   const luarTerpilih = terpilih === TEMPAT_LUAR_PETA.id;
   const titikPilihan = tempatPilihan ? titikTempat(tempatPilihan.id) : undefined;
+  const hotelTerpilih = terpilih === ID_HOTEL;
   const dekat = zoom > 1;
   const overview = zoom === 1 && fokus.hotel;
+
+  /* ---------- Gerak jari dan mouse ---------- */
+  const jari = useRef(new Map<number, Titik2>());
+  const gerak = useRef<Gerak | null>(null);
+  const baruDigeser = useRef(false);
+  const [menggeser, setMenggeser] = useState(false);
+  const posisiDi = (e: { clientX: number; clientY: number }): Titik2 => {
+    const r = petaRef.current?.getBoundingClientRect();
+    return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
+  };
+  const tangkap = (id: number) => {
+    try { petaRef.current?.setPointerCapture?.(id); } catch { /* pointer sudah lepas */ }
+  };
+  const mulaiCubit = () => {
+    const [a, b] = [...jari.current.values()];
+    const m = tengah(a, b);
+    gerak.current = { jenis: "cubit", awal: m, dunia: duniaDi(ukuran, zoom, fokus, m), zoom0: zoom, jarak0: Math.max(1, jarak(a, b)) };
+    for (const id of jari.current.keys()) tangkap(id);
+    setMenggeser(true);
+  };
+  const mulaiGeser = (p: Titik2, z = zoom) => {
+    gerak.current = { jenis: "geser", awal: p, dunia: duniaDi(ukuran, z, fokus, p), zoom0: z, jarak0: 0 };
+  };
+
+  const jariTurun = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if ((e.target as Element).closest?.("[data-kontrol]")) return;
+    baruDigeser.current = false;
+    jari.current.set(e.pointerId, posisiDi(e));
+    if (jari.current.size === 2) mulaiCubit();
+    else if (jari.current.size === 1) gerak.current = { jenis: "tunggu", awal: posisiDi(e), dunia: { x: 0, y: 0 }, zoom0: zoom, jarak0: 0 };
+  };
+
+  const jariGerak = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!jari.current.has(e.pointerId)) return;
+    const p = posisiDi(e);
+    jari.current.set(e.pointerId, p);
+    const g = gerak.current;
+    if (!g) return;
+    if (g.jenis === "cubit" && jari.current.size >= 2) {
+      const [a, b] = [...jari.current.values()];
+      const m = tengah(a, b);
+      const z = batasZoom(g.zoom0 * (jarak(a, b) / g.jarak0));
+      setZoom(z);
+      setFokus(fokusAgar(ukuran, z, g.dunia, m));
+      return;
+    }
+    if (g.jenis === "tunggu") {
+      if (jarak(p, g.awal) < AMBANG_GESER) return;
+      mulaiGeser(g.awal);
+      tangkap(e.pointerId);
+      setMenggeser(true);
+    }
+    const sekarang = gerak.current;
+    if (sekarang?.jenis === "geser") setFokus(fokusAgar(ukuran, sekarang.zoom0, sekarang.dunia, p));
+  };
+
+  const jariNaik = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!jari.current.delete(e.pointerId)) return;
+    const g = gerak.current;
+    if (g && g.jenis !== "tunggu") baruDigeser.current = true;
+    if (jari.current.size === 1 && g?.jenis === "cubit") {
+      /* Satu jari diangkat saat mencubit: lanjut menggeser dengan jari yang tersisa. */
+      mulaiGeser([...jari.current.values()][0]);
+      return;
+    }
+    if (jari.current.size > 0) return;
+    gerak.current = null;
+    if (g && g.jenis !== "tunggu") {
+      setMenggeser(false);
+      if (zoom <= ZOOM_MIN + 0.001) { setZoom(ZOOM_MIN); setFokus(FOKUS_HOTEL); }
+    }
+  };
+
+  /* Setelah menggeser, ketukan yang menyusul tidak membuka pin. */
+  const tahanKlik = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!baruDigeser.current) return;
+    baruDigeser.current = false;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
+  /* Roda mouse dan cubit trackpad (ctrl + roda): zoom di sekitar kursor. Pendengar asli karena harus preventDefault. */
+  const keadaanRoda = useRef({ ukuran, zoom, fokus });
+  useEfekTata(() => { keadaanRoda.current = { ukuran, zoom, fokus }; });
+  useEffect(() => {
+    const el = petaRef.current;
+    if (!el) return;
+    const roda = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const now = keadaanRoda.current;
+      const faktor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002));
+      const hasil = zoomDi(now.ukuran, now.zoom, now.fokus, { x: e.clientX - r.left, y: e.clientY - r.top }, now.zoom * faktor);
+      setZoom(hasil.zoom);
+      setFokus(hasil.fokus);
+    };
+    /* Safari iOS: cegah zoom halaman dari gerakan cubit di atas peta. */
+    const cegah = (e: Event) => e.preventDefault();
+    el.addEventListener("wheel", roda, { passive: false });
+    el.addEventListener("gesturestart", cegah);
+    el.addEventListener("gesturechange", cegah);
+    return () => {
+      el.removeEventListener("wheel", roda);
+      el.removeEventListener("gesturestart", cegah);
+      el.removeEventListener("gesturechange", cegah);
+    };
+  }, [mode, memuat, gagal]);
 
   /* Sheet yang tampil (satu saja). */
   let sheet: ReactNode = null;
@@ -211,6 +353,8 @@ export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: Tampi
       sheet = <SheetTempat tempat={tempatPilihan} offline={offline} onTutup={tutupTempat} />;
     } else if (luarTerpilih) {
       sheet = <SheetLuarPeta offline={offline} onTutup={tutupTempat} />;
+    } else if (hotelTerpilih) {
+      sheet = <SheetHotel offline={offline} onTutup={tutupTempat} />;
     }
   }
 
@@ -333,7 +477,15 @@ export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: Tampi
           </div>
         )
       ) : (
-        <div ref={petaRef} className={s.peta}>
+        <div
+          ref={petaRef}
+          className={`${s.peta} ${menggeser ? s.menggeser : ""}`}
+          onPointerDown={jariTurun}
+          onPointerMove={jariGerak}
+          onPointerUp={jariNaik}
+          onPointerCancel={jariNaik}
+          onClickCapture={tahanKlik}
+        >
           {memuat ? (
             <div className={s.kerangka} role="status" aria-label="Memuat peta">
               <div className={s.kerangkaLingkar} style={{ left: ukuran.w / 2, top: ukuran.h * 0.42 }} />
@@ -355,7 +507,7 @@ export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: Tampi
                 </g>
               </svg>
               <div className={s.lapisPin}>
-                <PinHotel x={hotel.x} y={hotel.y} />
+                <PinHotel x={hotel.x} y={hotel.y} terpilih={hotelTerpilih} onKetuk={pilihHotel} />
                 {lapis}
                 {lokasiAktif ? (
                   <div className={s.posisi} style={{ transform: `translate(${aku.x}px, ${aku.y}px)` }} role="img" aria-label="Lokasimu">
@@ -364,7 +516,7 @@ export function Peta({ param, tampil = "normal" }: PropsLayar & { tampil?: Tampi
                   </div>
                 ) : null}
               </div>
-              <div className={s.kontrol}>
+              <div className={s.kontrol} data-kontrol>
                 <div className={s.zoom}>
                   <button type="button" className={s.zoomTombol} aria-label="Perbesar" disabled={zoom >= ZOOM[ZOOM.length - 1]} onClick={() => ubahZoom(1)}><Ikon nama="plus" /></button>
                   <button type="button" className={s.zoomTombol} aria-label="Perkecil" disabled={zoom <= ZOOM[0]} onClick={() => ubahZoom(-1)}><IkonPeta nama="minus" /></button>

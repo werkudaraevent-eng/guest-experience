@@ -26,14 +26,53 @@ export const TEKS_HALAMAN = {
   faktorCaption: "FAKTOR EMISI (KG CO₂E)",
   sumberCaption: "SUMBER",
   perluDicek: "Perlu dicek",
+  /* Versi sederhana 19 Des: satu angka, empat baris, isian peserta. */
+  rataRata130: "Rata-rata peserta 130 kg.",
+  dariIsianmu: "Perkiraan dari isianmu.",
+  dariPanitia: "Perkiraan dari data panitia. Isi sendiri supaya lebih tepat.",
+  isiTombol: "Isi perjalananmu",
+  ubahTombol: "Ubah isianmu",
+  perangkatCatatan: "Botol, laptop, isi daya HP. Dicatat panitia",
+};
+
+/** Pembanding sederhana terhadap rata-rata peserta (130 kg); selisih 5 kg dianggap sekitar rata-rata. */
+export function pembanding(totalKg: number, rataRataKg: number): string {
+  if (totalKg < rataRataKg - 5) return "Di bawah rata-rata peserta";
+  if (totalKg > rataRataKg + 5) return "Di atas rata-rata peserta";
+  return "Sekitar rata-rata peserta";
+}
+
+// Isi jejak karbon oleh peserta (tanpa frame desain; permintaan pemilik 19 Des)
+export const TEKS_ISI = {
+  judul: "Isi jejak karbon",
+  pengantar: "Pilih yang sesuai denganmu. Angkanya langsung dihitung ulang.",
+  perkiraan: "PERKIRAANMU",
+  berangkat: "Berangkat",
+  berangkatSub: "Dari rumah ke hotel di Batu",
+  pulang: "Pulang",
+  pulangSama: "Pulang dengan cara yang sama",
+  km: "Jarak sekali jalan (km)",
+  kmBantuan: "Perkiraan saja, misalnya dari peta.",
+  rombonganBantuan: "Stasiun Tugu Yogyakarta ke Malang, tiket dari panitia.",
+  kamar: "Kamar",
+  kamarSub: "3 malam di hotel, dibagi rata dengan teman sekamar",
+  makan: "Makan",
+  porsi: "Porsi makan selama acara",
+  porsiBantuan: "Di rundown ada 12 porsi.",
+  perangkat: "Botol plastik, laptop, dan isi daya HP dicatat panitia. Kamu tidak perlu mengisinya.",
+  simpan: "Simpan",
+  pakaiDataPanitia: "Pakai data panitia lagi",
+  galat: "Isian belum tersimpan. Periksa kolom merah, lalu simpan lagi.",
+  tersimpan: (kg: string) => `Jejak karbon tersimpan · ${kg}`,
+  dikembalikan: "Angkamu kembali memakai data panitia",
 };
 
 // [46698] [46795] [46892] [46979] Tur Jejak karbon
-export type SorotTur = "angka" | "ubin" | "rincian" | "panduan";
+export type SorotTur = "angka" | "isi" | "rincian" | "panduan";
 export const TUR: { judul: string; isi: string; sorot: SorotTur }[] = [
-  { judul: "Ini angka kamu", isi: "Perkiraan jejak karbonmu selama WAM, dalam kg CO₂e. Panitia dan intern yang mengisi datanya.", sorot: "angka" },
-  { judul: "Dari mana angkanya", isi: "Perjalanan, Kamar, Makan, dan Perangkat diisi panitia dan intern. Kamu cukup melihat, tidak ada yang perlu diisi.", sorot: "ubin" },
-  { judul: "Rincian menjelaskan angkanya", isi: "Tiap bagian punya kg, persen, dan catatan. Detail keseluruhan di bawahnya menunjukkan seluruh acara.", sorot: "rincian" },
+  { judul: "Ini angka kamu", isi: "Perkiraan jejak karbonmu selama WAM, dalam kg CO₂e.", sorot: "angka" },
+  { judul: "Isi sendiri", isi: "Pilih cara berangkat dan pulang, teman sekamar, dan porsi makan. Perangkat dicatat panitia.", sorot: "isi" },
+  { judul: "Dari mana angkanya", isi: "Empat bagian, masing-masing dengan kg dan catatan singkat. Detail keseluruhan di bawahnya menunjukkan seluruh acara.", sorot: "rincian" },
   { judul: "Panduan lengkap di sini", isi: "Langkah demi langkah, contoh hitungan, dan tanya jawab. Tur ini bisa diulang dari panduan.", sorot: "panduan" },
 ];
 export const TEKS_TUR = { label: "TUR JEJAK KARBON", lewati: "Lewati tur", berikutnya: "Berikutnya", selesai: "Selesai" };
@@ -90,7 +129,7 @@ export type BarisHitung = { ikon: IconName; hitungan: string; sub: string; kg: s
 
 // [46175] Bagian 3
 export const BAGIAN_3 = {
-  pengantar: "Tiga ubin pertama diisi panitia dari data acara dan bertanda Dari data acara.",
+  pengantar: "Awalnya diisi panitia dari data acara. Kamu bisa mengubahnya sendiri lewat Isi perjalananmu.",
   baris: [
     { ikon: "train", hitungan: "Kereta 720 km × 0,0164 kg per penumpang-km", sub: "Dari tiket kereta atau shuttle rombongan", kg: "12 kg" },
     { ikon: "buildings", hitungan: "3 malam × 62,7 kg, dibagi 2 penghuni", sub: "Dari pembagian kamar, dibagi rata penghuninya", kg: "94 kg" },
@@ -118,15 +157,15 @@ export const BAGIAN_5 = {
   pengantar: "Untuk peserta yang tidak naik kereta atau shuttle rombongan, misalnya menyetir sendiri atau naik motor.",
   caranyaJudul: "Caranya",
   caranya: [
-    "Kabari panitia atau intern sebelum berangkat: dari kota mana dan naik apa.",
-    "Panitia atau intern mencatat jarak sekali jalan dan pulang-pergi.",
-    "Angka Perjalanan di kartumu berubah setelah catatan itu disimpan.",
+    "Buka Jejak karbon, lalu ketuk Isi perjalananmu.",
+    "Pilih naik apa dan tulis jarak sekali jalan. Pulang bisa sama atau berbeda.",
+    "Angka Perjalanan di kartumu berubah setelah kamu simpan.",
   ],
   contohJudul: "Contoh hitungan",
   contoh: { ikon: "arrow-square-out", hitungan: "Dari Magelang, mobil, 120 km sekali jalan, pulang-pergi", sub: "240 km × 0,21007 kg per km", kg: "50 kg" } as BarisHitung,
   catatanMobil: "Mobil dihitung untuk satu kendaraan, tidak dibagi penumpang. Pilihan Lainnya belum dihitung.",
   rombonganJudul: "Ternyata ikut rombongan",
-  rombongan: "Kabari panitia lagi. Hitungannya kembali memakai tiket rombongan.",
+  rombongan: "Pilih Kereta rombongan lagi. Hitungannya kembali memakai tiket rombongan.",
 };
 
 // [46372] Bagian 6
@@ -154,7 +193,7 @@ export const BAGIAN_8 = {
   pengantar: "Ketuk pertanyaan untuk membuka jawabannya.",
   daftar: [
     { tanya: "Kenapa angkaku beda dengan temanku?", jawab: "Angka dihitung per orang. Tiket, penghuni kamar, botol, jam laptop, dan perjalanan sendiri berbeda-beda. Beda angka bukan beda nilai." },
-    { tanya: "Siapa yang mengubah angkaku?", jawab: "Semua angka diisi panitia dan intern. Angkanya berubah saat panitia memperbarui data." },
+    { tanya: "Siapa yang mengubah angkaku?", jawab: "Kamu bisa mengisi perjalanan, kamar, dan makan sendiri. Perangkat diisi panitia dan intern." },
     { tanya: "Datanya dipakai untuk apa?", jawab: "Emisi hanya dicatat untuk laporan dampak." },
     { tanya: "Kenapa ada tanda ≈ atau tulisan tiketmu belum terdata?", jawab: "Kata perkiraan dan tanda ≈ berarti bagian itu masih memakai perkiraan, misalnya tiket atau kamarmu belum terdata." },
     { tanya: "Apakah ada yang harus dibayar atau ditanam?", jawab: "Tidak. Emisi hanya dicatat untuk laporan dampak, tanpa penebusan, pohon, atau kontribusi." },
@@ -164,9 +203,9 @@ export const BAGIAN_8 = {
 export const BAGIAN_9 = {
   pengantar: "Tiga pertanyaan untuk dicoba sendiri. Ketuk untuk melihat jawabannya. Tidak ada nilai.",
   daftar: [
-    { tanya: "Botol plastik: siapa yang mengisinya?", jawab: "Panitia dan intern. Peserta tidak mengisi apa pun." },
-    { tanya: "Kamu berangkat naik motor dari rumah. Apa yang kamu lakukan?", jawab: "Kabari panitia atau intern sebelum berangkat: dari kota mana dan naik apa." },
-    { tanya: "Angka di kartu berubah sendiri. Apakah itu salah?", jawab: "Tidak. Angkanya berubah saat panitia memperbarui data." },
+    { tanya: "Botol plastik: siapa yang mengisinya?", jawab: "Panitia dan intern. Kamu cukup mengisi perjalanan, kamar, dan makan." },
+    { tanya: "Kamu berangkat naik motor dari rumah. Apa yang kamu lakukan?", jawab: "Buka Isi perjalananmu, pilih Motor, lalu tulis jarak sekali jalan." },
+    { tanya: "Angka di kartu berubah sendiri. Apakah itu salah?", jawab: "Tidak. Angkanya berubah saat panitia memperbarui data atau saat kamu menyimpan isian." },
   ] as TanyaJawab[],
   siap: "Siap melihat angkamu? Buka Jejak karbon. Tur singkatnya bisa diulang kapan saja.",
   lihatTur: "Lihat tur lagi",
@@ -174,4 +213,4 @@ export const BAGIAN_9 = {
 };
 
 // [45778] [45892] [45964] [45995] Kartu Beranda
-export const TEKS_KARTU_BERANDA = { judul: "Jejak karbon", rincian: "Rincian" };
+export const TEKS_KARTU_BERANDA = { judul: "Jejak karbon", rincian: "Rincian", dariIsianmu: "perkiraan dari isianmu" };
