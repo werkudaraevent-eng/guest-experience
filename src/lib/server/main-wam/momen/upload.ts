@@ -80,16 +80,26 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
   try {
     keys = await keepUploaded(id);
   } catch (error) { const again = await keptMeanwhile(); if (again) return again; throw error; }
-  const { data, error } = await db().from("mw_photos").insert({
+  const baseRow = {
     id, owner_id: context.viewer.id, client_id: input.clientId.toLowerCase(), audience: "semua", group_id: null, session_id: sessionId,
     file_key: keys.besar, thumb_key: keys.kecil, tile_key: keys.ubin, size: input.size, width: input.width, height: input.height,
     taken_at: keptTakenAt(input.takenAt, now),
-  }).select("id,visible_at").single();
+  };
+  const caption = input.caption?.trim() || null;
+  let { data, error } = await db().from("mw_photos").insert(caption ? { ...baseRow, caption } : baseRow).select("id,visible_at").single();
+  // Backward compatible before 202612190001_main_wam_momen_timeline.sql adds `caption`.
+  if (error?.code === "42703" && caption) {
+    ({ data, error } = await db().from("mw_photos").insert(baseRow).select("id,visible_at").single());
+  }
   if (error) {
     // The same photo confirmed twice at once: the first one kept it.
     if (error.code === "23505") { const again = await keptMeanwhile(); if (again) { await removeUploads(id); return again; } }
     await removePhotoFiles(id);
     mwFail(error as DbError, MOMEN_AREA_MIGRATION);
+  }
+  if (!data) {
+    await removePhotoFiles(id);
+    throw new ServiceError(500, "Gagal menyimpan posting.");
   }
   // Kept: the uploads under tmp/ are no longer needed (if this fails, the lifecycle rule removes them).
   await removeUploads(id);

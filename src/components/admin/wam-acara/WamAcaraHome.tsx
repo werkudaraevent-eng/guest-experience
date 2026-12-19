@@ -2,7 +2,7 @@ import { UsersRound } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { Card, ListRow, PageHeader, RowList, StatCard, StatRow } from "@/components/console";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
-import { activeModules, activeModulesLabel } from "@/lib/main-wam/modules";
+import { activeModules, moduleInfo } from "@/lib/main-wam/modules";
 import { mainWamModeLabels, type MainWamSettings } from "@/lib/main-wam/types";
 import { dateRange } from "@/lib/pra-wam/about";
 import { mainWamAdminPath } from "@/lib/routes";
@@ -22,7 +22,8 @@ export type WamAcaraHomeView = {
  * dev-preview draws it with sample numbers).
  */
 export function WamAcaraHome({ settings, testers, staff, shown }: WamAcaraHomeView) {
-  const on = activeModules(settings.modules);
+  const on = activeModules(settings.modules).filter(key => key !== "silent" && key !== "absen" && key !== "voting");
+  const modulesNote = on.length ? on.map(key => moduleInfo[key].label).join(", ") : "Belum ada modul";
   const event = settings.event;
   const subtitle = [event.name, event.startDate && event.endDate ? dateRange(event.startDate, event.endDate) : ""].filter(Boolean).join(" · ");
   return <>
@@ -32,7 +33,7 @@ export function WamAcaraHome({ settings, testers, staff, shown }: WamAcaraHomeVi
 
     <StatRow label="Angka penting">
       <StatCard label="Mode acara" value={mainWamModeLabels[settings.mode]} note={settings.mode === "semua" ? "Terbuka untuk semua orang" : settings.mode === "uji" ? "Hanya penguji" : "WAM 2026 belum dibuka"} href={mainWamAdminPath.settings} />
-      <StatCard label="Modul aktif" value={on.length} note={activeModulesLabel(settings.modules)} href={mainWamAdminPath.settings} />
+      <StatCard label="Modul aktif" value={on.length} note={modulesNote} href={mainWamAdminPath.settings} />
       <StatCard label="Panitia WAM" value={staff.count} icon={<UsersRound size={18} />} note={staff.migrated ? "Terpisah dari panitia Pra WAM" : "Menunggu migrasi"} href={mainWamAdminPath.committee} />
       <StatCard label="Penguji" value={testers} note="Di luar Panitia WAM" href={mainWamAdminPath.settings} />
     </StatRow>

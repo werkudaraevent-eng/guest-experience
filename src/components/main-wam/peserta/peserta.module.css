@@ -136,6 +136,9 @@
 .stepLine { font: var(--mw-type-body); color: var(--mw-text-1); }
 .stepSub { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .stepAction { align-self: flex-start; margin-left: calc(-1 * var(--mw-space-12)); }
+.landmarkCard { margin: var(--mw-space-8) 0 0; overflow: hidden; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); }
+.landmarkPhoto { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--mw-surface-2); }
+.landmarkCap { padding: var(--mw-space-8) var(--mw-space-12); font: var(--mw-type-caption); color: var(--mw-text-2); }
 .stepLink { display: flex; align-items: center; gap: var(--mw-space-8); min-height: var(--mw-touch); margin-top: calc(-1 * var(--mw-space-8)); color: inherit; text-decoration: none; border-radius: var(--mw-radius-8); }
 .stepLink > span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .stepLink > svg { flex: none; width: 20px; height: 20px; color: var(--mw-text-3); }

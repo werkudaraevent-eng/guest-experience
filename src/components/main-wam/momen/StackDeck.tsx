@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, MessageCircle } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { IconButton, Pill, PhotoFill } from "@/components/main-wam/ui";
 import { HEART, type ReactionCount } from "@/lib/main-wam/momen/reactions";
@@ -45,7 +45,7 @@ function CardPhoto({ photo, large, alt }: { photo: FeedPhoto; large: boolean; al
   </>;
 }
 
-export function StackDeck({ items, index, onIndex, onLike, onReactors, onOptions, reactionsOf, me, now, panel, label, describe, seenTag, children }: {
+export function StackDeck({ items, index, onIndex, onLike, onReactors, onComments, onOptions, reactionsOf, commentCountOf, me, now, panel, label, describe, seenTag, children }: {
   items: FeedPhoto[];
   index: number;
   onIndex: (next: number, how: "swipe" | "key") => void;
@@ -53,10 +53,14 @@ export function StackDeck({ items, index, onIndex, onLike, onReactors, onOptions
   onLike: (photo: FeedPhoto) => void;
   /** A tap on the reaction pills of the front photo: open the list of who reacted with what. */
   onReactors?: (photo: FeedPhoto) => void;
+  /** A tap on the comment pill at the bottom right of the front photo. */
+  onComments?: (photo: FeedPhoto) => void;
   /** The "…" on the front card. */
   onOptions?: (photo: FeedPhoto) => void;
   /** The reactions to show on a photo (the screen keeps the ones just given); the photo's own when left out. */
   reactionsOf?: (photo: FeedPhoto) => ReactionCount[];
+  /** Number of visible comments to show on the comment pill. */
+  commentCountOf?: (photo: FeedPhoto) => number;
   /** The viewer, for their avatar on the reactions pill. */
   me?: { name: string; photo: string | null } | null;
   now: Date;
@@ -188,9 +192,29 @@ export function StackDeck({ items, index, onIndex, onLike, onReactors, onOptions
           {isFront && photo.mine && <span className={css.mineTag} aria-hidden><Pill tone="onmedia">{t("momen.yourPhoto")}</Pill></span>}
           {isFront && seenTag && photo.seen && !photo.mine && <span className={css.mineTag} aria-hidden><Pill tone="onmedia">{t("momen.seenTag")}</Pill></span>}
           {isFront && onOptions && <IconButton className={css.options} variant="onmedia" icon={Ellipsis} label={t("momen.photoOptions")} onClick={() => onOptions(photo)} />}
+          {isFront && photo.caption && (
+            <p className={css.cardCaption}>{photo.caption}</p>
+          )}
           {isFront && (() => {
             const reactions = reactionsOf ? reactionsOf(photo) : photo.reactions;
             return <ReactionSummary reactions={reactions} preview={photo.reactors} me={me} mine={reactions.some(entry => entry.mine)} own={photo.mine} onOpen={onReactors ? () => onReactors(photo) : undefined} />;
+          })()}
+          {isFront && onComments && (() => {
+            const count = commentCountOf ? commentCountOf(photo) : (photo.commentCount ?? 0);
+            return (
+              <button
+                type="button"
+                className={css.commentPill}
+                aria-label={`${count} komentar`}
+                onPointerDown={event => event.stopPropagation()}
+                onClick={event => { event.stopPropagation(); onComments(photo); }}
+              >
+                <span className={css.commentPillInner} aria-hidden>
+                  <MessageCircle size={18} />
+                  <span>{count}</span>
+                </span>
+              </button>
+            );
           })()}
           <div className={css.info} aria-hidden>
             <span className={css.who}>

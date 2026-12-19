@@ -14,8 +14,6 @@ export const mainWamContentTabs: readonly PageTab[] = [
   { key: "info", label: "Info acara", href: mainWamAdminPath.eventInfo },
 ];
 export const mainWamModuleTabs: readonly PageTab[] = [
-  { key: "awarding", label: "Awarding", href: mainWamAdminPath.awards },
-  { key: "silent-meeting", label: "Silent Meeting", href: mainWamAdminPath.silent },
+  { key: "game", label: "Game dan WLM", href: "/admin/wam2026/game" },
   { key: "kuis", label: "Kuis live", href: mainWamAdminPath.quizzes },
-  { key: "game", label: "Game & WLM", href: "/admin/wam2026/game" },
 ];

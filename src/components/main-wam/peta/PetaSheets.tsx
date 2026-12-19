@@ -93,9 +93,15 @@ export function PlaceSheet({ place, hotel, center, open, online, onClose, onShow
 export function OutsideRows({ online }: { online: boolean }) {
   const t = useT();
   return <>
-    {OUTSIDE_PLACES.map(place => <div key={place.id} className={css.outsideRow}>
-      <span className={css.outsideText}><b>{place.name}</b><small>{place.address} · {t("peta.outside.far", { km: place.distance })}</small></span>
-      <div className={css.outsideAction}><DirectionsButton href={directionsUrl({ lat: place.lat, lng: place.lng }, "driving")} online={online} name={place.name} variant="secondary" mode="driving" label={t("peta.place.directions")} /></div>
+    {OUTSIDE_PLACES.map(place => <div key={place.id} className={css.outsideCard}>
+      {place.photo && (
+        // eslint-disable-next-line @next/next/no-img-element -- static local landmark photo under /wam
+        <img src={place.photo} alt={place.name} className={css.outsidePhoto} />
+      )}
+      <div className={css.outsideRow}>
+        <span className={css.outsideText}><b>{place.name}</b><small>{place.address} · {t("peta.outside.far", { km: place.distance })}</small></span>
+        <div className={css.outsideAction}><DirectionsButton href={directionsUrl({ lat: place.lat, lng: place.lng }, "driving")} online={online} name={place.name} variant="secondary" mode="driving" label={t("peta.place.directions")} /></div>
+      </div>
     </div>)}
   </>;
 }

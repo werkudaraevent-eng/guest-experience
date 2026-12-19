@@ -41,7 +41,11 @@ function photo(n: number, [key, date, time, reacted, extra = {}]: Seed, viewerKe
 }
 
 const ALL: Seed[] = [
-  ["putri", D2, "10:04", 3], ["gilang", D2, "10:03", 1], ["dimas", D2, "10:02", 24], ["hana", D2, "10:00", 5], ["yoga", D2, "09:58", 7],
+  ["putri", D2, "10:04", 3, { caption: "Berangkat bareng dari Stasiun Tugu, gerbong 4 sudah ramai.", commentCount: 2 }],
+  ["gilang", D2, "10:03", 1, { caption: "Kopi hangat dulu sebelum sesi pertama dimulai.", commentCount: 2 }],
+  ["dimas", D2, "10:02", 24, { caption: "Suasana ruang rapat pagi ini penuh semangat.", commentCount: 2 }],
+  ["hana", D2, "10:00", 5, { caption: "Pemandangan sejuk Kota Batu dari teras hotel.", commentCount: 2 }],
+  ["yoga", D2, "09:58", 7],
   ["dewi", D2, "09:57", 2], ["fajar", D2, "09:55", 10, { reactions: sampleReactions(10, HEART) }], ["nina", D2, "09:53", 4], ["wawan", D2, "09:48", 9], ["ayu", D2, "09:45", 0],
   ["maya", D2, "09:41", 6], ["raka", D2, "09:37", 2], ["lina", D2, "09:30", 1], ["tari", D2, "09:22", 3], ["bima", D2, "09:15", 8],
   ["hadi", D2, "08:58", 2], ["sari", D2, "08:41", 4], ["gilang", D2, "08:20", 0], ["putri", D2, "07:35", 5], ["yoga", D2, "07:10", 1],

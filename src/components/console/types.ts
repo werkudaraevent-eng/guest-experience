@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-/** The two colour sets: Admin WAM (light admin tokens) and Kelola acara (the app's --pw-* tokens, light or dark). */
-export type ConsoleThemeName = "admin" | "pw";
+/** The colour sets: Admin WAM (light admin tokens), Kelola acara (--pw-* tokens), and Admin WAM 2026 (FigCraft A Krem). */
+export type ConsoleThemeName = "admin" | "pw" | "wam2026";
 
 /** The tinted colours of pills, icons, stat values and timeline blocks. */
 export type ConsoleTone = "ok" | "warn" | "bad" | "blue" | "brass" | "purple" | "teal" | "neutral";

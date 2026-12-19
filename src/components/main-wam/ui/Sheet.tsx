@@ -46,7 +46,7 @@ export function Sheet({ open, onClose, title, kicker, hideTitle, subtitle, child
   instant?: boolean;
 }) {
   const t = useT();
-  const { dialogRef, titleRef, onKeyDown, onCancel, onBackdropClick } = useModal({ open, onClose, history, locked, initialFocus });
+  const { dialogRef, titleRef, onKeyDown, onCancel, onBackdropPointerDown, onBackdropClick } = useModal({ open, onClose, history, locked, initialFocus });
   const id = useId();
   const inner = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; at: number; dy: number } | null>(null);
@@ -85,7 +85,7 @@ export function Sheet({ open, onClose, title, kicker, hideTitle, subtitle, child
   const dragProps = { onPointerDown: dragStart, onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd };
 
   return <dialog ref={dialogRef} className={cx(css.sheet, instant && css.instant, className)} aria-labelledby={`${id}-title`} aria-describedby={subtitle ? `${id}-sub` : undefined}
-    aria-busy={locked || undefined} onKeyDown={onKeyDown} onCancel={onCancel} onClick={onBackdropClick}>
+    aria-busy={locked || undefined} onKeyDown={onKeyDown} onCancel={onCancel} onPointerDown={onBackdropPointerDown} onClick={onBackdropClick}>
     {open && <div ref={inner} className={css.inner}>
       <div className={css.handle} aria-hidden {...dragProps}><span /></div>
       <header className={css.head} {...dragProps}>

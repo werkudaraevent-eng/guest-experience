@@ -1,8 +1,10 @@
 "use client";
 
-import { BarChart3, Leaf, ShieldCheck, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BarChart3, ChevronDown, ChevronUp, Leaf, ShieldCheck, Users } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, GroupBadge, Pill } from "@/components/main-wam/ui";
+import { Banner, Button, GroupBadge, Pill, TextField } from "@/components/main-wam/ui";
+import { MBTI_SUMMARY, SAMPLE_ADMIN_PARTICIPANTS, mbtiGroupOf, type AdminParticipantRow, type MbtiGroup } from "@/lib/main-wam/admin/sample-admin-v2";
 import { SAMPLE_GROUPS_V2, groupTotalScore } from "@/lib/main-wam/sample-v2";
 import css from "../game/game.module.css";
 
@@ -44,8 +46,32 @@ export function BodHomeScreen({ name }: { name: string }) {
   );
 }
 
-/** Data BOD (FigCraft D5): skor per game, kehadiran per sesi, ringkasan kuesioner/MBTI, jejak karbon acara. */
-export function BodDataScreen() {
+/** Data BOD (FigCraft D5): skor per game, jejak karbon, dan daftar lengkap kuesioner/MBTI peserta (info baca-saja). */
+export function BodDataScreen({ participants = SAMPLE_ADMIN_PARTICIPANTS }: { participants?: AdminParticipantRow[] }) {
+  const sorted = [...SAMPLE_GROUPS_V2].sort((a, b) => groupTotalScore(b) - groupTotalScore(a));
+  const [query, setQuery] = useState("");
+  const [openId, setOpenId] = useState<string | null>(participants[0]?.id ?? null);
+
+  const mbtiCounts = useMemo(() => {
+    const counts: Record<MbtiGroup, number> = { Analis: 0, Diplomat: 0, Penjaga: 0, Penjelajah: 0 };
+    for (const p of participants) {
+      const g = mbtiGroupOf(p.mbti);
+      if (g) counts[g] += 1;
+    }
+    return counts;
+  }, [participants]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return participants;
+    return participants.filter(p =>
+      p.fullName.toLowerCase().includes(q)
+      || p.department.toLowerCase().includes(q)
+      || (p.groupName ?? "").toLowerCase().includes(q)
+      || (p.mbti ?? "").toLowerCase().includes(q),
+    );
+  }, [participants, query]);
+
   return (
     <ScreenContent>
       <div className={css.stack}>
@@ -53,14 +79,15 @@ export function BodDataScreen() {
 
         <section className={css.card}>
           <div className={css.row}>
-            <h2 className={css.heading}>Kehadiran per sesi</h2>
+            <h2 className={css.heading}>Skor per game (6 kelompok)</h2>
             <Users size={18} aria-hidden />
           </div>
-          <p className={css.body}>Hanya menampilkan sesi yang absen wajahnya dinyalakan.</p>
-          <div className={css.row}>
-            <span className={css.body}>Pemaparan departemen (Rab, 6 Jan 08.00)</span>
-            <Pill tone="success">54 / 60</Pill>
-          </div>
+          {sorted.map(g => (
+            <div key={g.id} className={css.row}>
+              <span className={css.body}><b>{g.name}</b></span>
+              <Pill tone="neutral">{groupTotalScore(g).toLocaleString("id-ID")} poin</Pill>
+            </div>
+          ))}
         </section>
 
         <section className={css.card}>
@@ -73,9 +100,53 @@ export function BodDataScreen() {
         </section>
 
         <section className={css.card}>
-          <h2 className={css.heading}>Profil peserta &amp; MBTI (info)</h2>
-          <p className={css.body}>60 peserta aktif · 6 kelompok × 10 orang · Kuesioner lengkap 100%.</p>
-          <p className={css.body}>MBTI ditampilkan sebagai referensi pengenalan tim saja dan tidak menjadi parameter pembagian kelompok.</p>
+          <h2 className={css.heading}>Kuesioner &amp; MBTI peserta</h2>
+          <p className={css.body}>
+            Analis {mbtiCounts.Analis} · Diplomat {mbtiCounts.Diplomat} · Penjaga {mbtiCounts.Penjaga} · Penjelajah {mbtiCounts.Penjelajah}
+          </p>
+          <TextField
+            label="Cari peserta atau tipe MBTI"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Contoh: Rani, Finance, atau ENFP"
+          />
+          <div className={css.stack}>
+            {filtered.map(person => {
+              const expanded = openId === person.id;
+              return (
+                <div key={person.id} className={css.card}>
+                  <button
+                    type="button"
+                    className={css.row}
+                    style={{ width: "100%", background: "none", border: 0, padding: 0, cursor: "pointer", textAlign: "left" }}
+                    aria-expanded={expanded}
+                    onClick={() => setOpenId(expanded ? null : person.id)}
+                  >
+                    <div>
+                      <p className={css.body}><b>{person.fullName}</b></p>
+                      <p className={css.kicker}>{person.department} · {person.groupName ?? (person.role === "Intern" ? "Intern" : "Tanpa kelompok")}</p>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <Pill tone={person.mbti ? "primary" : "neutral"}>{person.mbti ?? "Belum"}</Pill>
+                      {expanded ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+                    </div>
+                  </button>
+                  {expanded && (
+                    <div className={css.stack}>
+                      {person.mbti && <p className={css.body}>{MBTI_SUMMARY[person.mbti] ?? ""}</p>}
+                      {person.dietNote && <p className={css.kicker}>Catatan makan: {person.dietNote}</p>}
+                      {person.answers.map(ans => (
+                        <div key={ans.question}>
+                          <p className={css.kicker}>{ans.question}</p>
+                          <p className={css.body}>{ans.answer}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </section>
       </div>
     </ScreenContent>

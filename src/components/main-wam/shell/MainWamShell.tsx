@@ -74,8 +74,6 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [indicatorSlot, setIndicatorSlot] = useState<HTMLElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [compact, setCompact] = useState(false);
-  const largeRef = useRef<HTMLDivElement>(null);
   // The in-app trail, so ‹ goes back like a phone app and falls back to the parent screen when the
   // screen was opened from outside (a notification, a QR).
   const trail = useRef<string[]>([]);
@@ -98,15 +96,6 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { window.cancelAnimationFrame(frame); window.removeEventListener("scroll", onScroll); };
   }, [pathname]);
-
-  const large = screen?.level === "akar" && !(screen.tab === "beranda" && greeting);
-  useEffect(() => {
-    const element = largeRef.current;
-    if (!large || !element || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setCompact(!entry.isIntersecting), { threshold: 0 });
-    observer.observe(element);
-    return () => { observer.disconnect(); setCompact(false); };
-  }, [large, pathname]);
 
   useEffect(() => {
     let hiddenAt = 0;
@@ -149,10 +138,9 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
         : null;
       top = <div className={css.top}><TopBar variant="home" kicker={greeting.kicker} name={greeting.name} day={greeting.day} indicator={indicator} actions={<>{actions}{bell}</>} /></div>;
     } else if (screen.level === "akar") {
-      top = <>
-        <div ref={largeRef} className={css.top}><TopBar title={screen.title} eyebrow={screen.eyebrow} actions={actions} /></div>
-        <div className={css.compact} data-shown={(large && compact) || undefined} aria-hidden><div className={css.compactTitle}>{screen.title}</div></div>
-      </>;
+      top = <div className={cx(css.top, css.topSticky)} data-scrolled={scrolled || undefined}>
+        <TopBar title={screen.title} eyebrow={screen.eyebrow} actions={actions} />
+      </div>;
     } else {
       const task = screen.level === "tugas";
       top = <div className={cx(css.top, css.topSticky)} data-scrolled={scrolled || undefined}>

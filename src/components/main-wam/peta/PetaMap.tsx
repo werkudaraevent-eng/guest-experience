@@ -213,6 +213,7 @@ export function PetaMap({ base, center, places, selected, user, location, outsid
   const pinch = useRef<{ d0: number; view: MapView; m0: ScreenPoint } | null>(null);
   const noClickUntil = useRef(0);
   const lastTap = useRef<{ at: number; x: number; y: number } | null>(null);
+  const lastPointerType = useRef("touch");
 
   const position = (event: { clientX: number; clientY: number }): ScreenPoint => {
     const box = mapRef.current?.getBoundingClientRect();
@@ -249,6 +250,7 @@ export function PetaMap({ base, center, places, selected, user, location, outsid
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if ((event.target as Element).closest("[data-ctl]") || (event.pointerType === "mouse" && event.button !== 0)) return;
+    lastPointerType.current = event.pointerType || "mouse";
     cancelAnimationFrame(frame.current);
     const at = position(event);
     pointers.current.set(event.pointerId, at);
@@ -305,8 +307,14 @@ export function PetaMap({ base, center, places, selected, user, location, outsid
       drag.current = null;
       mapRef.current?.removeAttribute("data-drag");
       if (d.moved) { noClickUntil.current = performance.now() + 350; animateTo(view.current, 240); }
-      else if (event.type === "pointerup" && !hadPinch && performance.now() > noClickUntil.current) tap(position(event), event.pointerType);
     }
+    void hadPinch;
+  };
+
+  const onMapClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (performance.now() <= noClickUntil.current) return;
+    if ((event.target as Element).closest("button, [data-ctl]")) return;
+    tap(position(event), lastPointerType.current);
   };
 
   const onDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -329,7 +337,7 @@ export function PetaMap({ base, center, places, selected, user, location, outsid
 
   return <div className={css.card}>
     <div ref={mapRef} className={css.map} tabIndex={0} role="group" aria-roledescription={lang === "en" ? "map" : "peta"} aria-label={t("peta.map.label")}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown}>
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClick={onMapClick} onDoubleClick={onDoubleClick} onKeyDown={onKeyDown}>
       <svg className={css.svg} aria-hidden focusable="false">
         <defs><clipPath id={clipId}><circle r={RADIUS_M} /></clipPath></defs>
         <g ref={groupRef}>
@@ -363,12 +371,12 @@ export function PetaMap({ base, center, places, selected, user, location, outsid
           return <button key={place.id} type="button" ref={element => { if (element) pinEls.current.set(place.id, element); else pinEls.current.delete(place.id); }}
             className={cx(css.pin, css[`cat_${place.category}`], selected === place.id && css.pinSelected)}
             aria-label={t("peta.list.row", { name: place.name, category: t(`peta.catFull.${place.category}`), distance: formatDistance(lang, place.meters), min: place.minutes })}
-            onClick={() => onSelect(place.id)}>
+            onClick={() => { if (performance.now() > noClickUntil.current) onSelect(place.id); }}>
             <span className={css.dot}><Icon aria-hidden /></span>
           </button>;
         })}
         <button type="button" ref={element => { if (element) pinEls.current.set(HOTEL_ID, element); else pinEls.current.delete(HOTEL_ID); }}
-          className={cx(css.pin, css.pinHotel, selected === HOTEL_ID && css.pinSelected)} aria-label={`${center.name}, ${t("peta.hotel.kicker")}`} onClick={() => onSelect(HOTEL_ID)}>
+          className={cx(css.pin, css.pinHotel, selected === HOTEL_ID && css.pinSelected)} aria-label={`${center.name}, ${t("peta.hotel.kicker")}`} onClick={() => { if (performance.now() > noClickUntil.current) onSelect(HOTEL_ID); }}>
           <span className={css.hotelBox}><Hotel aria-hidden /></span>
           <span className={css.hotelTag}>{t("peta.hotel.tag")}</span>
         </button>

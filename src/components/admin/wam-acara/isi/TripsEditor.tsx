@@ -185,7 +185,7 @@ function TripSheet({ trip, direction, trips, sessions, people, dates, busy, onCl
       <Field id={`${id}-coordinator`} label="Koordinator" optional hint="Tombol Hubungi di Perjalanan peserta." error={problems.coordinatorId}>
         <PersonSelect id={`${id}-coordinator`} people={people} value={draft.coordinatorId} onChange={coordinatorId => set({ coordinatorId })} error={problems.coordinatorId} />
       </Field>
-      <Field id={`${id}-session`} label="Sesi rundown" optional hint="Misalnya Kumpul di stasiun yang pakai absen." error={problems.sessionId}>
+      <Field id={`${id}-session`} label="Sesi rundown" optional hint="Misalnya Kumpul di Stasiun Tugu." error={problems.sessionId}>
         <select className="select" {...described(`${id}-session`, problems.sessionId, true)} value={draft.sessionId ?? ""} onChange={event => set({ sessionId: event.target.value || null })}>
           <option value="">Tanpa sesi</option>
           {choices.map(session => <option key={session.id} value={session.id}>{`${dayOptionLabel(dates, wibDate(session.startsAt))} · ${timeRange(session)} ${session.title}`}</option>)}

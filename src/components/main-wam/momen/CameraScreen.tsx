@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Camera, CameraOff, CloudOff, Hourglass, Image as ImageIcon, Lock, QrCode, Settings, SwitchCamera, X } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ShellChrome } from "@/components/main-wam/shell";
-import { ActionBar, Button, EmptyState, IconBox, IconButton, Pill, PhotoFill, Sheet, useToast } from "@/components/main-wam/ui";
+import { ActionBar, Button, EmptyState, IconBox, IconButton, Pill, PhotoFill, Segmented, Sheet, useToast } from "@/components/main-wam/ui";
 import { loadTemplateAssets } from "@/lib/main-wam/momen/camera-template-draw";
 import type { SignId } from "@/lib/main-wam/momen/camera-templates";
 import type { CameraToneId } from "@/lib/main-wam/momen/camera-filters";
@@ -13,7 +13,8 @@ import { originalName } from "@/lib/main-wam/momen/editor";
 import { demoPicture } from "@/lib/main-wam/momen/viewer";
 import { ensureDisplayableFile, isHeicFile } from "@/lib/main-wam/momen/heic";
 import { acceptPhotos, sourceProblem } from "@/lib/pra-wam/photo";
-import { GALLERY_PICK_MAX } from "@/lib/main-wam/momen/filters";
+import { CAPTION_MAX, GALLERY_PICK_MAX } from "@/lib/main-wam/momen/filters";
+import { DEFAULT_TEXT_CARD_FONT, DEFAULT_TEXT_CARD_PRESET, renderTextCardFile, TEXT_CARD_FONTS, TEXT_CARD_PRESETS, textCardFont, textCardPreset, type TextCardFontId, type TextCardPresetId } from "@/lib/main-wam/momen/text-card";
 import { UMUM } from "@/lib/main-wam/momen/types";
 import type { QueueItem } from "@/lib/main-wam/momen/queue";
 import { queuedPill, sentText } from "@/lib/main-wam/momen/stack";
@@ -53,7 +54,7 @@ import css from "./camera.module.css";
 type Live = "memuat" | "menyala" | "hp" | "ditolak" | "menunggu";
 /** Preview only: the editor open, with how many photos, how many still being made, who is tagged, and the look of each. */
 export type EditorDemo = { photos?: number; pending?: number; tags?: string[]; query?: string; ask?: boolean; keep?: boolean; cur?: number; all?: boolean; gallery?: boolean; looks?: { sign: SignId; tone: CameraToneId }[]; panel?: "sign" | "filter" };
-export type CameraDemo = { phase?: "izin" | "kamera"; live?: "contoh" | "ditolak" | "hp" | "menunggu"; pill?: number; offline?: boolean; sheet?: "galeri" | "cara"; geo?: ShareMode; editor?: EditorDemo };
+export type CameraDemo = { phase?: "izin" | "kamera"; live?: "contoh" | "ditolak" | "hp" | "menunggu"; pill?: number; offline?: boolean; sheet?: "galeri" | "cara"; geo?: ShareMode; editor?: EditorDemo; mode?: "foto" | "teks"; text?: string; preset?: TextCardPresetId; font?: TextCardFontId };
 
 const PERMISSION_KEY = "mw-momen-kamera";
 /** "Tanya setiap foto": whether the tag part of "Periksa fotomu" is open for each photo ("tidak" = folded). */
@@ -117,6 +118,11 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   const geo = useShareLocation(detect && !demo, demo?.geo);
   const [tagAsk, setTagAsk] = useState(demo?.editor?.ask ?? true);
   const [keep, setKeep] = useState(demo?.editor?.keep ?? true);
+  const [createMode, setCreateMode] = useState<"foto" | "teks">(demo?.mode ?? "foto");
+  const [cardText, setCardText] = useState(demo?.text ?? "");
+  const [presetId, setPresetId] = useState<TextCardPresetId>(demo?.preset ?? DEFAULT_TEXT_CARD_PRESET);
+  const [fontId, setFontId] = useState<TextCardFontId>(demo?.font ?? DEFAULT_TEXT_CARD_FONT);
+  const [renderingCard, setRenderingCard] = useState(false);
   // "Periksa fotomu": the photos between the shutter and Kirim (none = the camera).
   const [edit, setEdit] = useState<Edit | null>(demo?.editor ? demoEdit(demo.editor) : null);
   const editRef = useRef(edit);
@@ -267,6 +273,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
           clientId: newId(), batch, sessionId: tag, takenAt: session.takenAt, createdAt: nowMs() + ready.length,
           width: prepared.width, height: prepared.height, besar, kecil, ubin, state: "antre", attempts: 0, nextAt: 0, error: null, offline: false, photoId: null,
           deferred: navigator.onLine === false, tags: result.tags, geo: where, gallery: session.fromGallery,
+          caption: result.caption?.trim() || null,
         });
       } catch (error) {
         problem = error instanceof PhotoProblem ? error.message : t("momen.cam.unreadable");
@@ -417,6 +424,18 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     setFacing(side);
     if (live === "menyala") await start(side, false);
   }
+  async function continueTextCard() {
+    if (!cardText.trim() || renderingCard) return;
+    setRenderingCard(true);
+    try {
+      const file = await renderTextCardFile(cardText, presetId, fontId, now.toISOString());
+      open([file], false);
+    } catch (error) {
+      toast.show({ text: error instanceof Error ? error.message : "Gagal menyiapkan kartu teks.", tone: "error" });
+    } finally {
+      setRenderingCard(false);
+    }
+  }
   function close() {
     stop();
     if (window.history.length > 1) router.back(); else router.push(mainWamPath.moments());
@@ -424,6 +443,8 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
 
   /* Words on the buttons and in the sheets. */
   const shutterLabel = t("momen.cam.shutterAll");
+  const activePreset = textCardPreset(presetId);
+  const activeFont = textCardFont(fontId);
   const waiting = demo?.pill ?? queue.summary.waiting;
   const offline = demo?.offline ?? queue.summary.offline;
   const showPill = waiting > 0 && (offline || queue.items.some(item => item.attempts > 0));
@@ -436,49 +457,131 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     {!demo && <MomenQueueRunner />}
     <div className={css.bar}>
       <IconButton variant="tonal" icon={X} label={t("momen.cam.close")} onClick={close} />
-      <div className={css.barText}><span className={css.barEyebrow}>{t("momen.cam.eyebrow")}</span><span className={css.barTitle}>{t("momen.cam.title")}</span></div>
+      <span className={css.barTitle}>{t("momen.cam.title")}</span>
+      <Segmented
+        className={css.modeSwitch}
+        label="Jenis posting"
+        value={createMode}
+        onChange={setCreateMode}
+        options={[{ value: "foto", label: "Foto" }, { value: "teks", label: "Teks" }]}
+      />
     </div>
 
-    <div className={css.stage}><div className={css.stageInner}>
-      <div className={css.view}>
-        <i className={`${css.hud} ${css.hudA}`} aria-hidden /><i className={`${css.hud} ${css.hudB}`} aria-hidden /><i className={`${css.hud} ${css.hudC}`} aria-hidden /><i className={`${css.hud} ${css.hudD}`} aria-hidden />
-        {live === "menyala" && !demo && <video ref={video} className={`${css.video} ${facing === "user" ? css.mirror : ""}`} playsInline muted autoPlay aria-label={facing === "user" ? t("momen.cam.viewfinderFront") : t("momen.cam.viewfinderBack")} />}
-        {(live === "menyala" && demo) && <span role="img" aria-label={t("momen.cam.viewfinderBack")}><PhotoFill tone={5} className={css.fill} /></span>}
-        {live === "hp" && (last
-          // eslint-disable-next-line @next/next/no-img-element -- a photo on this phone (object URL)
-          ? <img className={css.still} src={last} alt={t("momen.cam.lastSent")} />
-          : <div className={css.off}><IconBox icon={Camera} size={64} round /><p className={css.offBody}>{t("momen.cam.phoneCamera")}</p></div>)}
-        {live === "memuat" && <div className={css.off} role="status" aria-label={t("momen.cam.preparing")} />}
-        {live === "ditolak" && <div className={css.off} role="status">
-          <IconBox icon={CameraOff} size={64} round />
-          <h1 className={css.offTitle}>{t("momen.cam.notAllowed")}</h1>
-          <p className={css.offBody}>{t("momen.cam.orGallery")}</p>
-          <Button icon={Camera} className={css.offAction} onClick={askAgain}>{t("momen.cam.allow")}</Button>
-        </div>}
-        {live === "menunggu" && <div className={css.off} role="status">
-          <IconBox icon={Hourglass} size={64} round />
-          <h1 className={css.offTitle}>{t("peserta.waiting.title")}</h1>
-          <p className={css.offBody}>{t("momen.cam.waitingBody")}</p>
-        </div>}
-        {showPill && <Pill tone="onmedia" icon={<CloudOff />} className={css.status}>{queuedPill(waiting, offline, lang)}</Pill>}
-      </div>
-    </div></div>
+    {createMode === "teks" ? (
+      <>
+        <div className={css.stage}><div className={css.stageInner}>
+          <div className={`${css.view} ${css.textCardView}`} style={{ background: activePreset.bg, color: activePreset.fg }}>
+            <div className={css.textCardFrame} style={{ borderColor: activePreset.accent }}>
+              <span className={css.textCardAccent} style={{ background: activePreset.accent }} aria-hidden />
+              <textarea
+                className={css.textCardInput}
+                style={{
+                  color: activePreset.fg,
+                  fontFamily: activeFont.family,
+                  fontWeight: activeFont.weight,
+                  fontStyle: activeFont.italic ? "italic" : "normal",
+                  letterSpacing: activeFont.letterSpacing,
+                  textTransform: activeFont.uppercase ? "uppercase" : "none",
+                }}
+                value={cardText}
+                maxLength={CAPTION_MAX}
+                onChange={event => setCardText(event.target.value)}
+                placeholder="Tulis cerita, sapaan, atau kutipan hari ini"
+                aria-label="Tulis kata-kata untuk dijadikan foto"
+              />
+              <div className={css.textCardFoot} style={{ color: activePreset.accent }}>
+                <span>WAM 2026 · KOTA BATU</span>
+                <span>{cardText.length}/{CAPTION_MAX}</span>
+              </div>
+            </div>
+          </div>
+        </div></div>
 
-    <div className={css.dock}>
-      <div className={css.controls}>
-        <button type="button" className={css.gallery} aria-label={t("momen.cam.pickGallery")} onClick={() => galleryInput.current?.click()} disabled={live === "menunggu"}>
-          {last
-            // eslint-disable-next-line @next/next/no-img-element -- the photo just sent (object URL)
-            ? <img className={css.galleryImg} src={last} alt="" />
-            : <PhotoFill tone={1} className={css.fill} />}
-        </button>
-        <button type="button" className={css.shutter} aria-label={shutterLabel} disabled={!canShoot} onClick={shutter} />
-        <IconButton variant="tonal" icon={SwitchCamera} label={t("momen.cam.flip")} pressed={facing === "user"} disabled={!canShoot} onClick={flip} />
-      </div>
-      {(live === "menyala" || live === "hp") && <p className={css.next}>{t("momen.cam.nextNote")}</p>}
-      <input ref={shutterInput} className={css.hidden} type="file" accept="image/*" capture={facing} onChange={onShot} tabIndex={-1} aria-hidden />
-      <input ref={galleryInput} className={css.hidden} type="file" accept={acceptPhotos} multiple onChange={onPicked} tabIndex={-1} aria-hidden />
-    </div>
+        <div className={css.textDock}>
+          <div className={css.fontRow} role="radiogroup" aria-label="Pilih gaya huruf">
+            {TEXT_CARD_FONTS.map(font => (
+              <button
+                key={font.id}
+                type="button"
+                role="radio"
+                aria-checked={fontId === font.id}
+                className={css.fontPill}
+                style={{
+                  fontFamily: font.family,
+                  fontWeight: font.weight,
+                  fontStyle: font.italic ? "italic" : "normal",
+                  textTransform: font.uppercase ? "uppercase" : "none",
+                  letterSpacing: font.letterSpacing,
+                }}
+                onClick={() => setFontId(font.id)}
+              >
+                {font.label}
+              </button>
+            ))}
+          </div>
+          <div className={css.swatchRow} role="radiogroup" aria-label="Pilih warna latar">
+            {TEXT_CARD_PRESETS.map(preset => (
+              <button
+                key={preset.id}
+                type="button"
+                role="radio"
+                aria-checked={presetId === preset.id}
+                aria-label={`Latar ${preset.label}`}
+                className={css.swatch}
+                style={{ background: preset.bg }}
+                onClick={() => setPresetId(preset.id)}
+              />
+            ))}
+          </div>
+          <Button block loading={renderingCard} disabled={!cardText.trim() || renderingCard} onClick={() => void continueTextCard()}>
+            Lanjut
+          </Button>
+        </div>
+      </>
+    ) : (
+      <>
+        <div className={css.stage}><div className={css.stageInner}>
+          <div className={css.view}>
+            <i className={`${css.hud} ${css.hudA}`} aria-hidden /><i className={`${css.hud} ${css.hudB}`} aria-hidden /><i className={`${css.hud} ${css.hudC}`} aria-hidden /><i className={`${css.hud} ${css.hudD}`} aria-hidden />
+            {live === "menyala" && !demo && <video ref={video} className={`${css.video} ${facing === "user" ? css.mirror : ""}`} playsInline muted autoPlay aria-label={facing === "user" ? t("momen.cam.viewfinderFront") : t("momen.cam.viewfinderBack")} />}
+            {(live === "menyala" && demo) && <span role="img" aria-label={t("momen.cam.viewfinderBack")}><PhotoFill tone={5} className={css.fill} /></span>}
+            {live === "hp" && (last
+              // eslint-disable-next-line @next/next/no-img-element -- a photo on this phone (object URL)
+              ? <img className={css.still} src={last} alt={t("momen.cam.lastSent")} />
+              : <div className={css.off}><IconBox icon={Camera} size={64} round /><p className={css.offBody}>{t("momen.cam.phoneCamera")}</p></div>)}
+            {live === "memuat" && <div className={css.off} role="status" aria-label={t("momen.cam.preparing")} />}
+            {live === "ditolak" && <div className={css.off} role="status">
+              <IconBox icon={CameraOff} size={64} round />
+              <h1 className={css.offTitle}>{t("momen.cam.notAllowed")}</h1>
+              <p className={css.offBody}>{t("momen.cam.orGallery")}</p>
+              <Button icon={Camera} className={css.offAction} onClick={askAgain}>{t("momen.cam.allow")}</Button>
+            </div>}
+            {live === "menunggu" && <div className={css.off} role="status">
+              <IconBox icon={Hourglass} size={64} round />
+              <h1 className={css.offTitle}>{t("peserta.waiting.title")}</h1>
+              <p className={css.offBody}>{t("momen.cam.waitingBody")}</p>
+            </div>}
+            {showPill && <Pill tone="onmedia" icon={<CloudOff />} className={css.status}>{queuedPill(waiting, offline, lang)}</Pill>}
+          </div>
+        </div></div>
+
+        <div className={css.dock}>
+          <div className={css.controls}>
+            <button type="button" className={css.gallery} aria-label={t("momen.cam.pickGallery")} onClick={() => galleryInput.current?.click()} disabled={live === "menunggu"}>
+              {last
+                // eslint-disable-next-line @next/next/no-img-element -- the photo just sent (object URL)
+                ? <img className={css.galleryImg} src={last} alt="" />
+                : <PhotoFill tone={1} className={css.fill} />}
+            </button>
+            <button type="button" className={css.shutter} aria-label={shutterLabel} disabled={!canShoot} onClick={shutter} />
+            <IconButton variant="tonal" icon={SwitchCamera} label={t("momen.cam.flip")} pressed={facing === "user"} disabled={!canShoot} onClick={flip} />
+          </div>
+          {(live === "menyala" || live === "hp") && <p className={css.next}>{t("momen.cam.nextNote")}</p>}
+        </div>
+      </>
+    )}
+    <input ref={shutterInput} className={css.hidden} type="file" accept="image/*" capture={facing} onChange={onShot} tabIndex={-1} aria-hidden />
+    <input ref={galleryInput} className={css.hidden} type="file" accept={acceptPhotos} multiple onChange={onPicked} tabIndex={-1} aria-hidden />
 
     {edit && <PhotoEditor photos={edit.photos} pending={edit.pending} candidates={candidates} lang={lang} taken={edit.takenAt} ask={tagAsk} onAskChange={askTags} keep={keep} onKeepChange={keepOriginal}
       canKeep={!edit.fromGallery} geo={detect && !edit.fromGallery ? { mode: geo.mode, toggle: geo.toggle } : null} sending={edit.sending}

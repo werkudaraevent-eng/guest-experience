@@ -20,7 +20,7 @@ export default async function KuisAdminPage() {
   const [{ quizzes, migrated }, settings] = await Promise.all([adminQuizzes(), mainWamSettingsState()]);
   return <WamAcaraFrame current="kuis">
     <PageHeader crumbs={wamAcaraCrumbs("kuis")} title="Kuis live" subtitle="Kuis pilihan ganda bersama: soal di layar besar dan HP, peserta menjawab sebagai tokohnya, juara dibuka di podium." />
-    <PageTabs tabs={mainWamModuleTabs} current="kuis" label="Modul acara" />
+    <PageTabs tabs={mainWamModuleTabs} current="kuis" label="Game dan WLM" />
     <QuizList initial={quizzes} migrated={migrated} moduleOn={settings.modules.kuis} />
   </WamAcaraFrame>;
 }

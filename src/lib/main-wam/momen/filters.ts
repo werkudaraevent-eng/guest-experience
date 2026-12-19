@@ -76,6 +76,8 @@ export const MAX_TILE_BYTES = 60 * 1024;
 /** How many photos one person may send: per 10 minutes and per day (RISET §11). */
 export const PHOTOS_PER_10_MINUTES = 30;
 export const PHOTOS_PER_DAY = 200;
+/** Max characters for photo status/caption and text-card posts. */
+export const CAPTION_MAX = 200;
 /** How many reports one person may send per 10 minutes (RISET §8: an attack is not a report). */
 export const REPORTS_PER_10_MINUTES = 10;
 /** Different reporters that hide a photo for everyone until panitia decide (task: ≥ 3). */
@@ -102,10 +104,12 @@ export const photoStartSchema = z.object({
   tileSize: size(MAX_TILE_BYTES),
   /** Optional: the people in the photo (employee ids), chosen in "Periksa fotomu". No limit on how many (KONTRAK §40); the server keeps each person once. */
   tags: z.array(z.string().regex(UUID, "Orang yang ditandai tidak dikenali.")).default([]),
-  /** Optional: the coarse position, kept only for matching missions. */
+    /** Optional: the coarse position, kept only for matching missions. */
   geo: photoGeoSchema.nullable().default(null),
   /** Picked from the gallery (not the camera): never a "foto langsung", and no position is kept. */
   gallery: z.boolean().default(false),
+  /** Optional status or description attached to the post. */
+  caption: z.string().trim().max(CAPTION_MAX, "Status maksimal 200 karakter.").nullable().optional(),
 });
 /** What the phone sends (tags, geo and gallery may be left out: the schema fills them in). */
 export type PhotoStart = z.input<typeof photoStartSchema>;
@@ -118,6 +122,13 @@ export type PhotoConfirm = z.input<typeof photoConfirmSchema>;
 export const photoDeleteSchema = z.object({ clientId: z.string().regex(UUID).optional() });
 /** PUT reaction: the emoji, only from the app's list (reactions.ts). */
 export const reactionSchema = z.object({ emoji: z.string().refine(isReactionEmoji, "Reaksi ini belum tersedia.") });
+/** Rate limit for adding comments per person per 10 minutes. */
+export const COMMENTS_PER_10_MINUTES = 40;
+/** POST comment: body required, optional reply parentId. */
+export const commentBodySchema = z.object({
+  body: z.string().trim().min(1, "Tulis komentar dulu.").max(500, "Komentar terlalu panjang (maks. 500 karakter)."),
+  parentId: z.string().regex(UUID).nullable().optional(),
+});
 export const photosSeenSchema = z.object({ ids: z.array(z.string().regex(UUID)).min(1).max(100) });
 export const reportSchema = z.object({
   reason: z.enum(REPORT_REASONS, "Pilih satu alasan."),

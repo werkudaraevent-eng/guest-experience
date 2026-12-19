@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type RefObject, type SyntheticEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, type SyntheticEvent } from "react";
 
 /*
  * What Sheet and ConfirmDialog share: a native <dialog> opened with showModal() (the page under it
@@ -213,7 +213,9 @@ export function useModal({ open, onClose, history = true, locked = false, initia
   const record = useRef<Opened | null>(null);
   const closeRef = useRef(onClose);
   const lockedRef = useRef(locked);
+  const pointerDownOnBackdropRef = useRef<boolean | null>(null);
   useEffect(() => { closeRef.current = onClose; lockedRef.current = locked; });
+  useEffect(() => { pointerDownOnBackdropRef.current = null; }, [open]);
   useEffect(trackModality, []);
 
   // Show and hide the dialog; focus in on open, back to the opener on close.
@@ -300,10 +302,17 @@ export function useModal({ open, onClose, history = true, locked = false, initia
     if (!lockedRef.current) closeRef.current();
   }
 
+  function onBackdropPointerDown(event: ReactPointerEvent<HTMLDialogElement>) {
+    pointerDownOnBackdropRef.current = event.target === dialogRef.current;
+  }
+
   /** A tap on the dimmed page (the dialog's backdrop) closes it. */
   function onBackdropClick(event: MouseEvent<HTMLDialogElement>) {
+    const startedOnBackdrop = pointerDownOnBackdropRef.current;
+    pointerDownOnBackdropRef.current = null;
+    if (startedOnBackdrop === false) return;
     if (event.target === dialogRef.current && !lockedRef.current) closeRef.current();
   }
 
-  return { dialogRef, titleRef, onKeyDown, onCancel, onBackdropClick };
+  return { dialogRef, titleRef, onKeyDown, onCancel, onBackdropPointerDown, onBackdropClick };
 }

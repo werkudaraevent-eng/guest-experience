@@ -54,7 +54,12 @@ export type StackScreen = {
   nowIso: string;
 };
 
-export async function stackScreen(context: MainWamContext, search: Search, now = new Date()): Promise<StackScreen> {
+export async function stackScreen(
+  context: MainWamContext,
+  search: Search,
+  now = new Date(),
+  options: { feedMode?: "baru" | "semua"; fallbackAll?: boolean } = {},
+): Promise<StackScreen> {
   const { viewer, settings } = context;
   const lang = await readLang();
   const view = "semua" as const;
@@ -94,7 +99,15 @@ export async function stackScreen(context: MainWamContext, search: Search, now =
     const page = await listFeed(context, { view, session, mode: "semua", limit: STACK_PAGE });
     return { ...base, mode: "sesi", items: page.items, next: page.next, total: page.total, startIndex: 0, offset: 0, migrated: settings.migrated && page.migrated };
   }
+  if (options.feedMode === "semua") {
+    const page = await listFeed(context, { view, session: null, mode: "semua", limit: STACK_PAGE });
+    return { ...base, mode: "sesi", items: page.items, next: page.next, total: page.total, startIndex: 0, offset: 0, migrated: settings.migrated && page.migrated };
+  }
   const page = await listFeed(context, { view, session: null, mode: "baru", limit: STACK_PAGE });
+  if (options.fallbackAll && !page.items.length && base.anyPhotos) {
+    const all = await listFeed(context, { view, session: null, mode: "semua", limit: STACK_PAGE });
+    return { ...base, mode: "sesi", items: all.items, next: all.next, total: all.total, startIndex: 0, offset: 0, migrated: settings.migrated && all.migrated };
+  }
   return { ...base, mode: "baru", items: page.items, next: page.next, total: page.total, startIndex: 0, offset: 0, migrated: settings.migrated && page.migrated };
 }
 

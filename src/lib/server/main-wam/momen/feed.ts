@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { canReport, canSee } from "@/lib/main-wam/momen/access";
 import { isReactionEmoji, parseReactions, type ReactionCount } from "@/lib/main-wam/momen/reactions";
 import { encodeCursor, MOMEN_AREA_MIGRATION, REPORT_THRESHOLD, REPORTS_PER_10_MINUTES, type FeedMode, type ReportInput } from "@/lib/main-wam/momen/filters";
-import { UMUM, type FeedPhoto, type PhotoDetail, type Reactor, type FeedView, type SessionCount, type SessionFilter } from "@/lib/main-wam/momen/types";
+import { UMUM, type FeedPhoto, type PhotoComment, type PhotoDetail, type Reactor, type FeedView, type SessionCount, type SessionFilter } from "@/lib/main-wam/momen/types";
 import { PHOTO_AUDIENCES, PHOTO_STATUSES, type MainWamViewer, type MwPhoto } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
 import { rateLimitSecret, ServiceError } from "../../config";
@@ -33,6 +33,7 @@ const waiting = () => mwWaiting(MOMEN_AREA_MIGRATION);
 /** The feed answers `reactions` from this migration on; before it the feed itself is "waiting" (audit R13: the name goes to the log only). */
 const REACTIONS_MIGRATION = "202611210001_main_wam_reactions.sql";
 const REACTORS_MIGRATION = "202611230001_main_wam_reactors.sql";
+const TIMELINE_MIGRATION = "202612190001_main_wam_momen_timeline.sql";
 
 export type FeedRow = {
   id: string; owner_id: string; audience: string; group_id: string | null; session_id: string | null; width: number; height: number;
@@ -57,10 +58,37 @@ async function reactorPreviews(ids: string[], viewerId: string): Promise<Map<str
   return found;
 }
 
+/**
+ * Optional caption and visible comment counts for a page of photos. Gracefully returns empty maps if
+ * migration 202612190001 has not been applied yet.
+ */
+async function photoExtras(ids: string[]): Promise<{ captions: Map<string, string | null>; commentCounts: Map<string, number> }> {
+  const captions = new Map<string, string | null>();
+  const commentCounts = new Map<string, number>();
+  try {
+    const [capRes, comRes] = await Promise.all([
+      db().from("mw_photos").select("id,caption").in("id", ids),
+      db().from("mw_photo_comments").select("photo_id").in("photo_id", ids).eq("status", "tampil"),
+    ]);
+    if (!capRes.error) {
+      for (const row of (capRes.data ?? []) as { id: string; caption?: string | null }[]) {
+        captions.set(row.id, row.caption ?? null);
+      }
+    }
+    if (!comRes.error) {
+      for (const row of (comRes.data ?? []) as { photo_id: string }[]) {
+        commentCounts.set(row.photo_id, (commentCounts.get(row.photo_id) ?? 0) + 1);
+      }
+    }
+  } catch { /* older schema or partial mock: fall back to empty extras */ }
+  return { captions, commentCounts };
+}
+
 /** Rows of the feed as the app shows them: nama panggilan, view addresses. */
 export async function feedPhotos(rows: FeedRow[], context: MainWamContext, now = Date.now()): Promise<FeedPhoto[]> {
   if (!rows.length) return [];
-  const [people, previews] = await Promise.all([mainWamPeople(), reactorPreviews(rows.map(row => row.id), context.viewer.id)]);
+  const ids = rows.map(row => row.id);
+  const [people, previews, extras] = await Promise.all([mainWamPeople(), reactorPreviews(ids, context.viewer.id), photoExtras(ids)]);
   return Promise.all(rows.map(async row => {
     const person = people.get(row.owner_id);
     // The small copy keeps its address for the hour (the grid stays cached); the large one closes within 15 minutes (audit L5).
@@ -71,6 +99,8 @@ export async function feedPhotos(rows: FeedRow[], context: MainWamContext, now =
       takenAt: row.taken_at, visibleAt: row.visible_at, status: oneOf(PHOTO_STATUSES, row.status, "tampil"),
       reactions: parseReactions(row.reactions),
       reactors: (previews.get(row.id) ?? []).map(id => ({ id, name: people.get(id)?.name ?? "Rekan", photo: people.get(id)?.photo ?? null })),
+      caption: extras.captions.get(row.id) ?? null,
+      commentCount: extras.commentCounts.get(row.id) ?? 0,
       seen: !!row.seen, mine: row.owner_id === context.viewer.id, src: { kecil, besar },
     } satisfies FeedPhoto;
   }));
@@ -203,6 +233,77 @@ export async function photoReactors(viewer: MainWamViewer, id: string): Promise<
     reactors.push({ person: { id: row.employee_id, name: person?.name ?? "Rekan", photo: person?.photo ?? null, department: person?.department ?? "" }, emoji: row.emoji, mine: row.employee_id === viewer.id, at: row.created_at });
   }
   return { reactors };
+}
+
+/** GET comments for a visible photo (empty list before migration 202612190001). */
+export async function photoComments(viewer: MainWamViewer, photoId: string): Promise<{ comments: PhotoComment[] }> {
+  const photo = await photoRecord(photoId);
+  if (!photo || !canSee(viewer, photo)) throw notFound();
+  const [{ data, error }, people] = await Promise.all([
+    db().from("mw_photo_comments").select("id,photo_id,employee_id,parent_id,body,created_at").eq("photo_id", photo.id).eq("status", "tampil").order("created_at", { ascending: true }).limit(200),
+    mainWamPeople(),
+  ]);
+  if (error) {
+    if (mwMissing(error)) return { comments: [] };
+    mwFail(error as DbError, TIMELINE_MIGRATION);
+  }
+  const rows = (data ?? []) as { id: string; photo_id: string; employee_id: string; parent_id: string | null; body: string; created_at: string }[];
+  const byId = new Map(rows.map(row => [row.id, row]));
+  const comments: PhotoComment[] = rows.map(row => {
+    const author = people.get(row.employee_id);
+    const parent = row.parent_id ? byId.get(row.parent_id) : null;
+    const replyTo = parent ? people.get(parent.employee_id)?.name ?? "Rekan" : null;
+    return {
+      id: row.id,
+      photoId: row.photo_id,
+      author: { id: row.employee_id, name: author?.name ?? "Rekan", photo: author?.photo ?? null },
+      body: row.body,
+      createdAt: row.created_at,
+      replyTo,
+      mine: row.employee_id === viewer.id,
+    };
+  });
+  return { comments };
+}
+
+/** POST a comment on a visible photo. Returns the saved comment and updated visible count. */
+export async function addPhotoComment(
+  viewer: MainWamViewer,
+  photoId: string,
+  input: { body: string; parentId?: string | null },
+): Promise<{ comment: PhotoComment; count: number }> {
+  const photo = await photoRecord(photoId);
+  if (!photo || !canSee(viewer, photo)) throw notFound();
+  const body = input.body.trim();
+  const { data, error } = await db().from("mw_photo_comments").insert({
+    photo_id: photo.id,
+    employee_id: viewer.id,
+    parent_id: input.parentId ?? null,
+    body,
+    status: "tampil",
+  }).select("id,photo_id,employee_id,parent_id,body,created_at").single();
+  if (error) {
+    if (mwMissing(error)) throw new ServiceError(503, "Komentar belum tersedia saat ini.");
+    mwFail(error as DbError, TIMELINE_MIGRATION);
+  }
+  const [{ count }, people] = await Promise.all([
+    db().from("mw_photo_comments").select("id", { count: "exact", head: true }).eq("photo_id", photo.id).eq("status", "tampil"),
+    mainWamPeople(),
+  ]);
+  const row = data as { id: string; photo_id: string; employee_id: string; parent_id: string | null; body: string; created_at: string };
+  const author = people.get(row.employee_id);
+  return {
+    comment: {
+      id: row.id,
+      photoId: row.photo_id,
+      author: { id: row.employee_id, name: author?.name ?? viewer.name, photo: author?.photo ?? viewer.photo ?? null },
+      body: row.body,
+      createdAt: row.created_at,
+      replyTo: null,
+      mine: true,
+    },
+    count: count ?? 1,
+  };
 }
 
 /** A limit per person (not per network: at the venue everyone shares one address). */

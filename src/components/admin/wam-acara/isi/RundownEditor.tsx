@@ -223,7 +223,6 @@ function SessionRow({ session, names, clash, busy, showDate = false, prepOf, onE
         <div className={css.chips}>
           <Pill tone={statusTone[session.status]}>{sessionStatusLabels[session.status]}</Pill>
           {session.kind !== "sesi" && <Pill tone="neutral">{sessionKindLabels[session.kind]}</Pill>}
-          {session.usesAttendance && <Pill tone="blue">Absen</Pill>}
           {session.required && <Pill tone="brass">Wajib</Pill>}
           {session.optional && <Pill>Opsional</Pill>}
           {session.module && <Pill tone="purple">{sessionModuleLabels[session.module]}</Pill>}

@@ -27,10 +27,10 @@ const modeHints: Record<MainWamMode, string> = {
   uji: "Penguji yang membuka /wam langsung masuk WAM 2026; yang lain tetap di Pra WAM dan tidak melihat WAM 2026.",
   semua: "Semua orang yang membuka /wam masuk WAM 2026. Pra WAM tetap bisa dibuka lewat alamatnya.",
 };
-/** Default colours of the neutral theme (DESIGN_SYSTEM.md), shown while nothing is set. */
+/** Default colours of WAM 2026 FigCraft A Krem theme, shown while nothing is set. */
 const COLOR_FIELDS = [
-  { key: "primary", label: "Warna utama", fallback: "#2F6FEB" },
-  { key: "accent", label: "Warna aksen acara", fallback: "#1E3A5F" },
+  { key: "primary", label: "Warna utama", fallback: "#CC3206" },
+  { key: "accent", label: "Warna aksen acara", fallback: "#7A1A22" },
 ] as const;
 const fontLabels: Record<string, string> = { "barlow-condensed": "Barlow Condensed (bawaan)", "plus-jakarta-sans": "Plus Jakarta Sans" };
 
@@ -99,7 +99,7 @@ function ModeCard({ id, mode, locked, busy, onSave }: { id: string; mode: MainWa
     </fieldset>
     {confirming && <Notice tone="warning" role="alert">Semua orang yang membuka /wam akan masuk WAM 2026, dan notifikasi WAM 2026 sampai ke semua orang. Lanjutkan?</Notice>}
     <div className={css.actions}>
-      <ConsoleButton variant="primary" disabled={locked || choice === mode} onClick={submit}>{busy ? "Menyimpan…" : confirming ? "Ya, buka untuk semua" : "Pakai mode ini"}</ConsoleButton>
+      <ConsoleButton variant="primary" disabled={locked || choice === mode} onClick={submit}>{busy ? "Menyimpan" : confirming ? "Ya, buka untuk semua" : "Pakai mode ini"}</ConsoleButton>
       {confirming && <ConsoleButton onClick={() => setConfirming(false)}>Batal</ConsoleButton>}
     </div>
   </Card>;
@@ -134,7 +134,7 @@ function TestersCard({ id, initial, migrated, people, onMessage }: { id: string;
         <datalist id={`${id}-orang`}>{options.map(option => <option key={option.id} value={option.label} />)}</datalist>
       </div>
       <ConsoleButton variant="primary" icon={<UserPlus size={16} aria-hidden />} disabled={busy || !migrated || !picked}
-        onClick={() => picked && void act(() => adminRequest<{ testers: Tester[] }>(mainWamAdminApi.testers, { method: "POST", body: JSON.stringify({ employeeId: picked.id }) }))}>{busy ? "Menyimpan…" : "Tambah"}</ConsoleButton>
+        onClick={() => picked && void act(() => adminRequest<{ testers: Tester[] }>(mainWamAdminApi.testers, { method: "POST", body: JSON.stringify({ employeeId: picked.id }) }))}>{busy ? "Menyimpan" : "Tambah"}</ConsoleButton>
     </div>
   </Card>;
 }
@@ -146,7 +146,7 @@ function ModulesCard({ id, settings, forms, locked, busy, onSave }: { id: string
   return <Card title="Modul" id={id}>
     <p className={css.note}>Modul yang mati tidak meninggalkan jejak di aplikasi: tanpa kartu di Beranda, aksi di sesi, atau aksi lain di aplikasi.</p>
     <ul className={css.rows}>
-      {MAIN_WAM_MODULES.map(key => <li key={key} className={css.row}>
+      {MAIN_WAM_MODULES.filter(key => key !== "silent" && key !== "absen" && key !== "voting").map(key => <li key={key} className={css.row}>
         <span className={css.rowText}><span>{moduleInfo[key].label}</span><span>{moduleInfo[key].hint}</span>{moduleInfo[key].note && <span>{moduleInfo[key].note}</span>}{appHidden(key) && <span><em>{APP_HIDDEN_NOTE}</em></span>}</span>
         <label className={css.switch}>
           <input type="checkbox" role="switch" checked={modules[key]} disabled={locked} aria-label={moduleInfo[key].label} onChange={change => setModules({ ...modules, [key]: change.target.checked })} />
@@ -162,7 +162,7 @@ function ModulesCard({ id, settings, forms, locked, busy, onSave }: { id: string
       </select>
     </div>}
     <div className={css.actions}>
-      <ConsoleButton variant={changed ? "primary" : "secondary"} disabled={locked || !changed} onClick={() => onSave(modules, formSlug)}>{busy ? "Menyimpan…" : "Simpan modul"}</ConsoleButton>
+      <ConsoleButton variant={changed ? "primary" : "secondary"} disabled={locked || !changed} onClick={() => onSave(modules, formSlug)}>{busy ? "Menyimpan" : "Simpan modul"}</ConsoleButton>
     </div>
   </Card>;
 }
@@ -211,13 +211,13 @@ function ThemeCard({ id, settings, locked, busy, storage, run, onSaved }: {
       <div className="field">
         <label htmlFor={`${id}-font`}>Huruf judul</label>
         <select id={`${id}-font`} className="select" value={font} disabled={locked} onChange={change => setFont(change.target.value)}>
-          <option value="">Bawaan (Plus Jakarta Sans)</option>
+          <option value="">Bawaan (Montserrat &amp; Source Sans 3)</option>
           {DISPLAY_FONTS.map(key => <option key={key} value={key}>{fontLabels[key] ?? key}</option>)}
         </select>
       </div>
     </div>
     <div className={css.actions}>
-      <ConsoleButton variant={changed ? "primary" : "secondary"} disabled={locked || !changed || COLOR_FIELDS.some(field => !valid(colors[field.key]))} onClick={() => void saveTheme()}>{busy === "tema" ? "Menyimpan…" : "Simpan tema"}</ConsoleButton>
+      <ConsoleButton variant={changed ? "primary" : "secondary"} disabled={locked || !changed || COLOR_FIELDS.some(field => !valid(colors[field.key]))} onClick={() => void saveTheme()}>{busy === "tema" ? "Menyimpan" : "Simpan tema"}</ConsoleButton>
     </div>
     <h3 className={css.note}>Gambar KV</h3>
     {!storage && <Notice tone="warning">Gambar KV belum bisa diunggah karena penyimpanan berkas belum disiapkan. Hubungi tim CoE.</Notice>}
@@ -230,7 +230,7 @@ function ThemeCard({ id, settings, locked, busy, storage, run, onSaved }: {
           <span className={css.thumb}>{image ? <img src={mainWamApi.themeImage(slot, image.version)} alt={`Gambar ${themeImageLabels[slot]}`} /> : "Kosong"}</span>
           <span className={css.slotActions}>
             <label className={`${css.file} ${buttonClass("secondary")}`} aria-disabled={locked || !storage}>
-              <ImagePlus size={16} aria-hidden />{busy === slot ? "Mengunggah…" : image ? "Ganti" : "Unggah"}
+              <ImagePlus size={16} aria-hidden />{busy === slot ? "Mengunggah" : image ? "Ganti" : "Unggah"}
               <input type="file" accept="image/webp,image/png,image/jpeg" disabled={locked || !storage} aria-label={`Unggah gambar ${themeImageLabels[slot]}`}
                 onChange={change => { const file = change.target.files?.[0]; change.target.value = ""; if (file) void run(slot, async () => { onSaved(await uploadThemeImage(slot, file)); return `Gambar ${themeImageLabels[slot]} dipakai.`; }); }} />
             </label>

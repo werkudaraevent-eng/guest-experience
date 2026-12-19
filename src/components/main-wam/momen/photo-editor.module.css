@@ -59,6 +59,23 @@
 .tile[aria-checked="true"] .tileName { font-weight: 800; }
 .tile:disabled { opacity: 0.5; cursor: default; }
 
+/* Optional status or description line above the chips. */
+.captionWrap {
+  flex: none; display: flex; align-items: center; gap: var(--mw-space-8); width: 100%; min-height: 44px;
+  box-sizing: border-box; padding: 0 var(--mw-space-12); border: 1px solid var(--mw-outline);
+  border-radius: var(--mw-radius-12); background: var(--mw-surface);
+}
+.captionWrap:focus-within { border-color: var(--mw-focus); }
+.captionInput {
+  flex: 1 1 auto; min-width: 0; height: 42px; padding: 0; border: 0; outline: none;
+  background: transparent; color: var(--mw-text-1); font: var(--mw-type-body-small);
+}
+.captionInput::placeholder { color: var(--mw-text-2); }
+.captionInput:disabled { color: var(--mw-disabled-fg); }
+.captionCount {
+  flex: none; font: var(--mw-type-caption); color: var(--mw-text-2); font-variant-numeric: tabular-nums;
+}
+
 /* The chips (40 tall, wrapping): Tag orang (tonal when people are chosen, with a small stack of avatars), the two toggles with a check when on. */
 .chips { flex: none; display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
 .chip { position: relative; min-height: 40px; max-width: 100%; display: inline-flex; align-items: center; gap: var(--mw-space-8); padding: 4px var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-full); background: none; color: var(--mw-text-1); font: 600 14px/18px var(--mw-font-sans); text-align: left; overflow-wrap: anywhere; cursor: pointer; -webkit-tap-highlight-color: transparent; }

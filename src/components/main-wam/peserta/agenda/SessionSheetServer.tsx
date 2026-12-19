@@ -5,7 +5,7 @@ import { moduleOn } from "@/lib/main-wam/modules";
 import { sessionMapLink } from "@/lib/main-wam/peta/session-place";
 import { denahHrefOf } from "@/lib/main-wam/peserta/guides";
 import { hhmm } from "@/lib/main-wam/peserta/format";
-import { SessionAbsen, SessionModuleAction } from "@/components/main-wam/modul/SessionModule";
+import { SessionModuleAction } from "@/components/main-wam/modul/SessionModule";
 import { SessionPhotos } from "@/components/main-wam/momen/SessionPhotos";
 import { mainWamPath } from "@/lib/routes";
 import type { MainWamContext } from "@/lib/server/main-wam/gate";
@@ -35,7 +35,7 @@ export async function SessionSheetServer({ id, context, behind = false }: { id: 
     <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref}
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{
-        absen: <SessionAbsen session={data.session} context={context} now={now} />,
+        absen: null,
         action: <SessionModuleAction session={data.session} context={context} now={now} />,
         photos: <SessionPhotos session={data.session} context={context} />,
       }} />

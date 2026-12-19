@@ -1,0 +1,76 @@
+/**
+ * Shared types and default Indonesian system prompts for WAM 2026 AI photo verification.
+ * Uses the AI provider keys configured centrally in Super Admin -> Asisten AI.
+ */
+
+export const AI_PROMPT_TASKS = ["misi_foto", "night_bingo", "wahana_jtp1"] as const;
+export type AiPromptTask = (typeof AI_PROMPT_TASKS)[number];
+
+export type AiPromptConfig = {
+  taskKey: AiPromptTask;
+  label: string;
+  description: string;
+  enabled: boolean;
+  systemPrompt: string;
+  autoPassPct: number;
+  reviewPct: number;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+};
+
+export const AI_PROMPT_META: Record<AiPromptTask, { label: string; description: string }> = {
+  misi_foto: {
+    label: "Misi Foto",
+    description: "Memeriksa foto misi kelompok dan mandiri sesuai syarat lokasi, objek, atau jumlah orang.",
+  },
+  night_bingo: {
+    label: "Night Bingo (BNS)",
+    description: "Memeriksa bukti foto 16 kotak misi Batu Night Spectacular.",
+  },
+  wahana_jtp1: {
+    label: "Wahana Jatim Park 1",
+    description: "Memeriksa foto bukti kelompok telah naik atau berada di wahana Jatim Park 1.",
+  },
+};
+
+export const DEFAULT_AI_PROMPTS: Record<AiPromptTask, Omit<AiPromptConfig, "updatedAt" | "updatedBy">> = {
+  misi_foto: {
+    taskKey: "misi_foto",
+    ...AI_PROMPT_META.misi_foto,
+    enabled: true,
+    autoPassPct: 85,
+    reviewPct: 50,
+    systemPrompt: [
+      "Anda adalah verifikator foto misi untuk acara Werkudara Annual Meeting (WAM) 2026 di Kota Batu.",
+      "Periksa foto bukti dibandingkan dengan judul misi, deskripsi, dan aturan tambahan yang diberikan.",
+      "Berikan penilaian jujur dan ketat terhadap manipulasi layar, foto ulang dari HP lain, atau foto buram tanpa objek utama.",
+      'Jawab hanya dalam JSON valid tanpa teks tambahan: {"putusan":"lolos"|"ragu"|"gagal","skor":0-100,"alasan":["alasan singkat bahasa Indonesia"]}.',
+    ].join("\n"),
+  },
+  night_bingo: {
+    taskKey: "night_bingo",
+    ...AI_PROMPT_META.night_bingo,
+    enabled: true,
+    autoPassPct: 85,
+    reviewPct: 50,
+    systemPrompt: [
+      "Anda adalah verifikator bukti foto Night Bingo di Batu Night Spectacular (BNS) untuk WAM 2026.",
+      "Cocokkan foto peserta dengan kategori (Rides, Arcade, Landmark, Chill) dan instruksi kotak Bingo.",
+      "Pastikan ada peserta atau indikator lokasi nyata di area BNS, bukan foto tangkapan layar atau gambar stok.",
+      'Jawab hanya dalam JSON valid tanpa teks tambahan: {"putusan":"lolos"|"ragu"|"gagal","skor":0-100,"alasan":["alasan singkat bahasa Indonesia"]}.',
+    ].join("\n"),
+  },
+  wahana_jtp1: {
+    taskKey: "wahana_jtp1",
+    ...AI_PROMPT_META.wahana_jtp1,
+    enabled: true,
+    autoPassPct: 85,
+    reviewPct: 50,
+    systemPrompt: [
+      "Anda adalah verifikator foto bukti wahana Jatim Park 1 untuk WAM 2026.",
+      "Pastikan foto memperlihatkan nama/bangunan wahana sesuai target dan minimal satu peserta kelompok.",
+      "Jika pencahayaan gelap, sudut terlalu jauh, atau nama wahana tidak terbaca jelas, kembalikan putusan ragu.",
+      'Jawab hanya dalam JSON valid tanpa teks tambahan: {"putusan":"lolos"|"ragu"|"gagal","skor":0-100,"alasan":["alasan singkat bahasa Indonesia"]}.',
+    ].join("\n"),
+  },
+};

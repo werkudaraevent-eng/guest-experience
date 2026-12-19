@@ -30,7 +30,7 @@ describe("Rundown", () => {
     const day = screen.getByRole("list", { name: /Rundown Hari 2/ });
     const pemaparan = within(day).getByRole("article", { name: /Pemaparan departemen/ });
     expect(within(pemaparan).getByText("Terbit")).toBeTruthy();
-    expect(within(pemaparan).getByText("Absen")).toBeTruthy();
+    expect(within(pemaparan).queryByText("Absen")).toBeNull();
     expect(within(pemaparan).getByText("Wajib")).toBeTruthy();
     expect(within(pemaparan).getByText(/diubah Dimas Contoh · 10\.20/)).toBeTruthy();
     expect(within(day).getByRole("article", { name: /Batu Night Spectacular/ }).textContent).toContain("Batal");
@@ -126,9 +126,8 @@ describe("Rundown", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: "Tambah sesi" }));
     expect(within(sheet).getByText("Jam selesai harus setelah jam mulai.")).toBeTruthy();
     expect(request).not.toHaveBeenCalled();
-    // Wajib switches absen on with it.
-    fireEvent.click(within(sheet).getByRole("switch", { name: /Wajib hadir/ }));
-    expect((within(sheet).getByRole("switch", { name: /Pakai absen/ }) as HTMLInputElement).checked).toBe(true);
+    expect(within(sheet).queryByRole("switch", { name: /Pakai absen/ })).toBeNull();
+    expect(within(sheet).queryByRole("switch", { name: /Wajib hadir/ })).toBeNull();
   });
 
   it("previews a pasted rundown row by row and saves only when every row is right", async () => {

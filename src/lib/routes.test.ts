@@ -94,6 +94,8 @@ describe("Main WAM addresses (docs/main-wam/KONTRAK.md §5)", () => {
     expect(mainWamPath.travel("pulang")).toBe("/wam2026/saya/perjalanan?arah=pulang");
     expect(mainWamPath.moments()).toBe("/wam2026/momen");
     expect(mainWamPath.moments({ sesi: "s1", foto: "p1" })).toBe("/wam2026/momen?sesi=s1&foto=p1");
+    expect(mainWamPath.instan()).toBe("/wam2026/momen/instan");
+    expect(mainWamPath.instan({ sesi: "s1" })).toBe("/wam2026/momen/instan?sesi=s1");
     expect(mainWamPath.camera({ sesi: "umum" })).toBe("/wam2026/momen/kamera?sesi=umum");
     expect(mainWamPath.mosaic(true)).toBe("/wam2026/momen/mozaik?tandai=1");
     expect(mainWamPath.gallery()).toBe("/wam2026/momen/galeri");
@@ -117,6 +119,7 @@ describe("Main WAM addresses (docs/main-wam/KONTRAK.md §5)", () => {
     expect(mainWamApi.themeImage("splash", "17")).toBe("/api/wam/acara/tema/splash?v=17");
     expect(mainWamApi.photos({ lihat: "saya", sebelum: "x" })).toBe("/api/wam/acara/momen?lihat=saya&sebelum=x");
     expect(mainWamApi.photoReaction("p1")).toBe("/api/wam/acara/momen/p1/reaksi");
+    expect(mainWamApi.photoComments("p1")).toBe("/api/wam/acara/momen/p1/komentar");
     expect(mainWamApi.photoFile("p1", "kecil")).toBe("/api/wam/acara/momen/p1/berkas?ukuran=kecil");
     expect(mainWamApi.vote("c1")).toBe("/api/wam/acara/awarding/c1/suara");
     for (const value of Object.values(mainWamApi)) {

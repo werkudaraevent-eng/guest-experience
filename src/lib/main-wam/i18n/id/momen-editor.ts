@@ -4,7 +4,7 @@
  */
 export const idMomenEditor = {
   "momen.cam.nextNote": "Sign, warna, dan tag diatur di langkah berikutnya.",
-  "momen.edit.title": "Foto baru",
+  "momen.edit.title": "Posting baru",
   "momen.edit.back": "Ulangi, kembali ke kamera",
   "momen.edit.photoOf": "Foto {n} dari {total}",
   "momen.edit.photo": "Pratinjau fotomu",

@@ -5,6 +5,7 @@ import { Check, ChevronLeft, Download, MapPin, Send, Tag } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
 import { Button, IconButton, Segmented, Skeleton, SkeletonGroup } from "@/components/main-wam/ui";
 import { useModal } from "@/components/main-wam/ui/useModal";
+import { CAPTION_MAX } from "@/lib/main-wam/momen/filters";
 import type { Lang } from "@/lib/main-wam/i18n";
 import type { TagCandidate } from "@/lib/main-wam/misi/rules";
 import { CAMERA_TONE_IDS, cssFilter, toneTint, type CameraToneId } from "@/lib/main-wam/momen/camera-filters";
@@ -31,7 +32,7 @@ import css from "./photo-editor.module.css";
  */
 
 export type EditorPhoto = { id: string; /** What is shown: an object URL of the plain picture (or a sample in the preview). */ url: string; fromGallery: boolean };
-export type EditorResult = { /** One look per photo, in the order of `photos`. */ looks: Look[]; /** The people chosen, each once. */ tags: string[] };
+export type EditorResult = { /** One look per photo, in the order of `photos`. */ looks: Look[]; /** The people chosen, each once. */ tags: string[]; /** Optional status or caption for the post. */ caption: string };
 export type EditorGeo = { mode: ShareMode; toggle: () => void };
 type Panel = "sign" | "filter";
 
@@ -70,6 +71,7 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
   const [looks, setLooks] = useState<Record<string, Look>>(() => Object.fromEntries((demo?.looks ?? []).flatMap((look, index) => (photos[index] ? [[photos[index].id, look]] : []))));
   const [tags, setTags] = useState<string[]>(demo?.tags ?? []);
   const [panel, setPanel] = useState<Panel>(demo?.panel ?? "sign");
+  const [caption, setCaption] = useState("");
   const [sheet, setSheet] = useState(false);
   const thumbs = useRef<HTMLButtonElement | null>(null);
   const hasTags = candidates.length > 0;
@@ -90,7 +92,7 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
   const applyAll = () => { const on = !all; setAll(on); if (on) store(lookToAll(items, at)); };
   useEffect(() => { thumbs.current?.scrollIntoView?.({ inline: "center", block: "nearest" }); }, [at]);
 
-  const send = () => onSend({ looks: items.map(item => ({ sign: item.sign, tone: item.tone })), tags: knownIds(tags, candidates) });
+  const send = () => onSend({ looks: items.map(item => ({ sign: item.sign, tone: item.tone })), tags: knownIds(tags, candidates), caption: caption.trim() });
   const sendLabel = total > 1 ? t("momen.edit.sendMany", { n: total }) : t("momen.edit.send");
   const ready = pending === 0 && items.length > 0;
   const tone = photo?.tone ?? DEFAULT_LOOK.tone;
@@ -144,6 +146,20 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
                 : CAMERA_TONE_IDS.map(id => <Tile key={id} label={t(`momen.cam.tone.${id}`)} checked={tone === id} disabled={!photo || sending} onClick={() => pick({ tone: id as CameraToneId })}
                   url={photo?.url} tone={id} sign={DEFAULT_SIGN} lang={lang} taken={taken} />)}
             </div>
+          </div>
+
+          <div className={css.captionWrap}>
+            <input
+              type="text"
+              className={css.captionInput}
+              value={caption}
+              maxLength={CAPTION_MAX}
+              onChange={event => setCaption(event.target.value)}
+              placeholder="Tulis status atau cerita (opsional)"
+              aria-label="Status atau deskripsi"
+              disabled={sending}
+            />
+            <span className={css.captionCount} aria-hidden>{caption.length}/{CAPTION_MAX}</span>
           </div>
 
           <div className={css.chips}>

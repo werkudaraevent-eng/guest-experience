@@ -76,7 +76,7 @@ export const sampleViewer = (role?: string | null): MainWamViewer => sampleViewe
 
 type SessionSeed = [key: string, date: string, start: string, end: string | null, title: string, place: string, extra?: Partial<MwSession> & { kind?: SessionKind }];
 const SESSIONS: SessionSeed[] = [
-  ["kumpul", D1, "05:30", "06:15", "Kumpul di Stasiun Tugu", "Stasiun Tugu · pintu selatan", { kind: "perjalanan", usesAttendance: true, required: true, bring: "KTP, kaos WAM, obat pribadi" }],
+  ["kumpul", D1, "05:30", "06:15", "Kumpul di Stasiun Tugu", "Stasiun Tugu Yogyakarta · Pintu Timur", { kind: "perjalanan", usesAttendance: true, required: true, bring: "KTP, kaos WAM, obat pribadi" }],
   ["kereta-pergi", D1, "06:30", "14:00", "Kereta Yogyakarta → Malang", "Stasiun Tugu", { kind: "perjalanan" }],
   ["shuttle", D1, "14:30", null, "Shuttle ke hotel", "Stasiun Malang", { kind: "perjalanan" }],
   ["checkin", D1, "15:30", "16:30", "Check-in & penyambutan", "Lobby hotel", { meal: "Live sate", description: "Penyambutan Reog Ponorogo." }],
@@ -148,7 +148,7 @@ export const sampleActivityGroups: MwActivityGroup[] = [
 ];
 
 export const sampleTrips: MwTrip[] = [
-  { id: uid(7, 1), direction: "berangkat", kind: "kumpul", title: "Kumpul", place: "Stasiun Tugu Yogyakarta · pintu selatan", startsAt: at(D1, "05:30"), endsAt: null, detail: "", note: "", mapUrl: "https://maps.google.com/?q=Stasiun+Tugu", coordinatorId: person("bima").id, sessionId: sampleSessionIds.kumpul, distanceKm: null, vehicles: null, sort: 1 },
+  { id: uid(7, 1), direction: "berangkat", kind: "kumpul", title: "Kumpul", place: "Stasiun Tugu Yogyakarta · Pintu Timur", startsAt: at(D1, "05:30"), endsAt: null, detail: "", note: "", mapUrl: "https://www.google.com/maps/dir/?api=1&destination=-7.7891618,110.3646626&travelmode=driving", coordinatorId: person("bima").id, sessionId: sampleSessionIds.kumpul, distanceKm: null, vehicles: null, sort: 1 },
   { id: uid(7, 2), direction: "berangkat", kind: "kereta", title: "Kereta", place: "Yogyakarta → Malang", startsAt: at(D1, "06:30"), endsAt: at(D1, "14:00"), detail: "KA (contoh) · Ekonomi", note: "Tunjukkan KTP saat naik kereta.", mapUrl: "", coordinatorId: person("bima").id, sessionId: sampleSessionIds["kereta-pergi"], distanceKm: 350, vehicles: null, sort: 2 },
   { id: uid(7, 3), direction: "berangkat", kind: "bus", title: "Shuttle", place: "St. Malang → hotel", startsAt: at(D1, "14:30"), endsAt: null, detail: "±45 menit", note: "", mapUrl: "", coordinatorId: person("bima").id, sessionId: sampleSessionIds.shuttle, distanceKm: 22, vehicles: 4, sort: 3 },
   { id: uid(7, 4), direction: "berangkat", kind: "tiba", title: "Tiba di hotel", place: "Hotel (contoh), Kota Batu", startsAt: at(D1, "15:30"), endsAt: null, detail: "Check-in 15.30", note: "", mapUrl: "", coordinatorId: null, sessionId: sampleSessionIds.checkin, distanceKm: null, vehicles: null, sort: 4 },

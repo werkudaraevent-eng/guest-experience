@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Camera, Images } from "lucide-react";
+import { Images, Plus } from "lucide-react";
 import { Words } from "@/components/main-wam/i18n";
 import { Button, Card, EyebrowLabel, PhotoFill, Pill, PulseDot } from "@/components/main-wam/ui";
 import { newPhotosText, uploadedByText } from "@/lib/main-wam/momen/stack";
@@ -43,6 +43,6 @@ export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true }:
     </span>
     <span className={css.line}>{by ?? sub}</span>
     </Link>
-    <Button variant="tonal" size="m" block icon={Camera} href={mainWamPath.camera()}><Words k="momen.takePhoto" /></Button>
+    <Button variant="tonal" size="m" block icon={Plus} href={mainWamPath.camera()}><Words k="momen.takePhoto" /></Button>
   </Card>;
 }

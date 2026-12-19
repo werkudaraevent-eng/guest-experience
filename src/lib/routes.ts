@@ -601,6 +601,8 @@ export const mainWamPath = {
   /* B · momen */
   /** M01–M03 Momen, the stack: Semua or Kelompokku, one session, opening at one photo. */
   moments: (filter: MainWamMomentsFilter = {}) => `${MAIN_WAM_PATH}/momen${mwQuery(filter)}`,
+  /** M01 Instan (tumpukan foto swipe penuh layar, tanpa bar bawah). */
+  instan: (filter: MainWamMomentsFilter = {}) => `${MAIN_WAM_PATH}/momen/instan${mwQuery(filter)}`,
   /** U01–U05 Kamera: `sesi` overrides the automatic tag ("umum" = no tag). */
   camera: (filter: { sesi?: string } = {}) => `${MAIN_WAM_PATH}/momen/kamera${mwQuery(filter)}`,
   /** M05 Galeri (the icon in Momen's bar): the tabs Fotoku (default), Ditandai (the photos others tagged me in) and Fotografer (the photographers' albums); `album` opens one album of Fotografer. */
@@ -714,6 +716,8 @@ export const mainWamApi = {
   photographerAlbumIds: (id: string, before?: string) => `${MAIN_WAM_API}/fotografer/album/${enc(id)}/daftar-id${mwQuery({ sebelum: before })}`,
   /** GET: siapa bereaksi apa (daftar); PUT: bereaksi; DELETE: batal bereaksi. */
   photoReaction: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/reaksi`,
+  /** GET: daftar komentar postingan; POST {body, parentId?}: kirim komentar. */
+  photoComments: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/komentar`,
   /** POST {reason, note}: Laporkan foto (M04); DELETE: Tampilkan lagi (for the reporter). */
   photoReport: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/laporan`,
   /** GET: the mosaic's tiles and progress. */
@@ -823,8 +827,16 @@ export const mainWamAdminPath = {
   photographer: (id: string) => `${MAIN_WAM_ADMIN}/fotografer/${enc(id)}`,
   /** Peta sekitar hotel: the places of the 3 km map, the event's centre point, and where the data comes from. */
   map: `${MAIN_WAM_ADMIN}/peta`,
-  /** Kelompok (KONTRAK 49): the 11 kelompok, their names, koordinator, and who moves where. */
+  /** Kelompok (KONTRAK 49): 6 kelompok, nama, koordinator, dan pemindahan peserta. */
   groups: `${MAIN_WAM_ADMIN}/kelompok`,
+  /** Game dan WLM: CRUD GTS, Karaoke, Bingo, Wahana JTP1, Vote, Kuis (cadangan), WLM. */
+  game: `${MAIN_WAM_ADMIN}/game`,
+  /** Peserta & MBTI: data peserta, tipe MBTI, dan jawaban kuesioner Pra WAM. */
+  participants: `${MAIN_WAM_ADMIN}/peserta`,
+  /** Verifikasi AI: status kunci Super Admin dan System Prompt untuk Misi, Bingo, Wahana. */
+  ai: `${MAIN_WAM_ADMIN}/ai`,
+  /** Moderasi & Acara: moderasi Momen/komentar, ranking/Award Night, Kru Intern, Karbon. */
+  operations: `${MAIN_WAM_ADMIN}/operasi`,
 };
 const MAIN_WAM_ADMIN_API = "/api/admin/wam2026";
 export const mainWamAdminApi = {
@@ -949,6 +961,12 @@ export const mainWamAdminApi = {
   mapPlace: (id: string) => `${MAIN_WAM_ADMIN_API}/peta/${enc(id)}`,
   /** PUT {name, lat, lng}: replace the centre point (the hotel). */
   mapCenter: `${MAIN_WAM_ADMIN_API}/peta/pusat`,
+  /* Game CRUD, Peserta & MBTI, Verifikasi AI, Moderasi & Acara */
+  game: `${MAIN_WAM_ADMIN_API}/game`,
+  participants: `${MAIN_WAM_ADMIN_API}/peserta`,
+  ai: `${MAIN_WAM_ADMIN_API}/ai`,
+  aiTest: `${MAIN_WAM_ADMIN_API}/ai/uji`,
+  operations: `${MAIN_WAM_ADMIN_API}/operasi`,
 };
 
 /**

@@ -61,11 +61,11 @@ describe("the list", () => {
     ui({ force: { view: "daftar", base: loaded } });
     expect(screen.getByText("Di luar peta")).toBeTruthy();
     expect(screen.getByText("Stasiun Malang Kota Baru")).toBeTruthy();
-    expect(screen.getByText("Stasiun Tugu Yogyakarta")).toBeTruthy();
+    expect(screen.getByText("Stasiun Tugu Yogyakarta · Pintu Timur")).toBeTruthy();
     const arahMalang = screen.getByRole("link", { name: "Arah naik mobil ke Stasiun Malang Kota Baru" }) as HTMLAnchorElement;
     expect(arahMalang.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=-7.97778,112.6374&travelmode=driving");
-    const arahTugu = screen.getByRole("link", { name: "Arah naik mobil ke Stasiun Tugu Yogyakarta" }) as HTMLAnchorElement;
-    expect(arahTugu.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=-7.7892,110.3635&travelmode=driving");
+    const arahTugu = screen.getByRole("link", { name: "Arah naik mobil ke Stasiun Tugu Yogyakarta · Pintu Timur" }) as HTMLAnchorElement;
+    expect(arahTugu.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=-7.7891618,110.3646626&travelmode=driving");
   });
 
   it("filters by a chip, and says so when a category has nothing", () => {
@@ -126,6 +126,16 @@ describe("the place sheet", () => {
     first.unmount();
     ui({ initialPlace: "tidak-ada", force: { view: "peta", base: loaded } });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the place sheet open after pointerDown, pointerUp, and click on a map pin", () => {
+    ui({ force: { view: "peta", base: loaded } });
+    const pin = screen.getByRole("button", { name: /^Warung Lengkap,/ });
+    fireEvent.pointerDown(pin, { pointerId: 1, pointerType: "touch", clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(pin, { pointerId: 1, pointerType: "touch", clientX: 100, clientY: 100 });
+    fireEvent.click(pin);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Warung Lengkap")).toBeTruthy();
   });
 
   it("writes the sheet in English", () => {

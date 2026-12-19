@@ -82,10 +82,10 @@ describe("Fotoku", () => {
     expect(request).toHaveBeenCalledWith(mainWamApi.photo(sampleGalleryMine[0].id), { method: "DELETE" });
   });
 
-  it("is a friendly empty state with Ambil foto, in the grid's place", () => {
+  it("is a friendly empty state with Buat posting, in the grid's place", () => {
     ui({ own: none });
     expect(screen.getByRole("heading", { name: "Kamu belum punya foto" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ambil foto" }).getAttribute("href")).toBe("/wam2026/momen/kamera");
+    expect(screen.getByRole("link", { name: "Buat posting" }).getAttribute("href")).toBe("/wam2026/momen/kamera");
     expect(screen.queryByRole("list", { name: "Fotomu" })).toBeNull();
   });
 

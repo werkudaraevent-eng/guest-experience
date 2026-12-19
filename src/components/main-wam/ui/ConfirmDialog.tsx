@@ -39,10 +39,10 @@ export function ConfirmDialog({ open, onCancel, onConfirm, title, body, confirmL
 }) {
   const t = useT();
   const cancelRef = useRef<HTMLElement>(null);
-  const { dialogRef, titleRef, onKeyDown, onCancel: onDialogCancel, onBackdropClick } = useModal({ open, onClose: onCancel, history, locked: busy, initialFocus: cancelRef });
+  const { dialogRef, titleRef, onKeyDown, onCancel: onDialogCancel, onBackdropPointerDown, onBackdropClick } = useModal({ open, onClose: onCancel, history, locked: busy, initialFocus: cancelRef });
   const id = useId();
   return <dialog ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={body ? `${id}-body` : undefined}
-    className={cx(css.dialog, className)} onKeyDown={onKeyDown} onCancel={onDialogCancel} onClick={onBackdropClick}>
+    className={cx(css.dialog, className)} onKeyDown={onKeyDown} onCancel={onDialogCancel} onPointerDown={onBackdropPointerDown} onClick={onBackdropClick}>
     {open && <div className={css.dialogInner}>
       {tone === "danger" && <IconBox icon={icon ?? Trash2} tone="error" size={48} round />}
       <h2 ref={titleRef} id={`${id}-title`} tabIndex={-1} className={css.dialogTitle}>{title}</h2>

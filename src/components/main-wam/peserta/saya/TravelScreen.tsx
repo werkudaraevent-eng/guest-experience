@@ -30,6 +30,9 @@ export type TravelProps = {
  * coach and seat, the shuttle with their bus, arriving at the hotel to Kamar), a changed
  * gathering time on top, and the coordinator to call.
  */
+const STASIUN_TUGU_MAPS = "https://www.google.com/maps/dir/?api=1&destination=-7.7891618,110.3646626&travelmode=driving";
+const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|stasiun\s+yogyakarta|pintu\s+timur)\b/i.test(text ?? "");
+
 export function TravelScreen({ initial, labels, steps, coordinators, changed, migrated }: TravelProps) {
   const t = useT();
   const [direction, setDirection] = useState<TripDirection>(initial);
@@ -45,6 +48,8 @@ export function TravelScreen({ initial, labels, steps, coordinators, changed, mi
       : <ol className={css.stepper} aria-label={t(direction === "berangkat" ? "peserta.travel.stepsOut" : "peserta.travel.stepsBack")}>
         {list.map(step => {
           const Mark = MARK[step.kind];
+          const tugu = step.kind === "kumpul" && isStasiunTugu(step.line);
+          const mapHref = tugu && (!step.mapUrl || step.mapUrl.includes("maps.google.com/?q=")) ? STASIUN_TUGU_MAPS : step.mapUrl;
           return <li key={step.id} className={css.step}>
             <span className={css.stepMark} aria-hidden><Mark /></span>
             <div className={css.stepBody}>
@@ -57,6 +62,13 @@ export function TravelScreen({ initial, labels, steps, coordinators, changed, mi
                   <span className={css.stepTitle}>{step.title}</span>
                   {step.line && <span className={css.stepLine}>{step.line}</span>}
                   {step.sub && <span className={css.stepSub}>{step.sub}</span>}
+                  {tugu && (
+                    <figure className={css.landmarkCard}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- static local landmark photo under /wam */}
+                      <img src="/wam/stasiun-tugu-pintu-timur.jpg" alt="Stasiun Tugu Yogyakarta Pintu Timur" className={css.landmarkPhoto} />
+                      <figcaption className={css.landmarkCap}>Titik kumpul: Pintu Timur · Jl. P. Mangkubumi</figcaption>
+                    </figure>
+                  )}
                   {step.ticket && <Card className={css.ticket} aria-label={t("peserta.travel.ticket", { from: step.ticket.from, to: step.ticket.to })}>
                     <div className={css.ticketRoute}>
                       <div className={css.ticketStop}><span className={css.ticketCity}>{step.ticket.from}</span><span className={css.ticketTime}>{step.ticket.depart}</span></div>
@@ -71,7 +83,7 @@ export function TravelScreen({ initial, labels, steps, coordinators, changed, mi
                     </>}
                     {step.ticket.note && <p className={css.ticketNote}>{step.ticket.note}</p>}
                   </Card>}
-                  {step.mapUrl && <Button variant="text" size="m" icon={<MapIcon />} href={step.mapUrl} external className={css.stepAction}>{t("peserta.travel.map")}</Button>}
+                  {mapHref && <Button variant="text" size="m" icon={<MapIcon />} href={mapHref} external className={css.stepAction}>{t("peserta.travel.map")}</Button>}
                 </>}
             </div>
           </li>;

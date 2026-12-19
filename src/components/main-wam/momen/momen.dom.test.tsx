@@ -84,11 +84,11 @@ describe("the stack", () => {
   const quick = (emoji: string) => screen.getByRole("button", { name: `Reaksi ${emoji}` });
   const mineQuick = (emoji: string) => quick(emoji).getAttribute("aria-pressed") === "true";
 
-  it("has only Foto in the bar (Galeri removed per 9ac), nothing to Mozaik, and no filter at all (no Semua / Kelompokku, no session chip)", () => {
+  it("has only Posting in the bar (Galeri removed per 9ac), nothing to Mozaik, and no filter at all (no Semua / Kelompokku, no session chip)", () => {
     const slot = document.createElement("div");
     document.body.append(slot);
     render(<ActionsSlotContext.Provider value={slot}><ToastProvider><MomenStack {...props} /></ToastProvider></ActionsSlotContext.Provider>);
-    expect([...slot.querySelectorAll("a")].map(link => [link.getAttribute("aria-label") ?? link.textContent, link.getAttribute("href")])).toEqual([["Foto", "/wam2026/momen/kamera"]]);
+    expect([...slot.querySelectorAll("a")].map(link => [link.getAttribute("aria-label") ?? link.textContent, link.getAttribute("href")])).toEqual([["Posting", "/wam2026/momen/kamera"]]);
     expect(within(slot).queryByRole("link", { name: "Galeri" })).toBeNull();
     expect(slot.querySelector('a[href*="mozaik"]')).toBeNull();
     expect(screen.queryByRole("radiogroup")).toBeNull();
@@ -293,7 +293,7 @@ describe("the stack", () => {
     render(<ToastProvider><MomenStack {...props} items={[]} total={0} anyPhotos={false} startIndex={0} /></ToastProvider>);
     expect(screen.getByText("Belum ada foto")).toBeTruthy();
     expect(screen.getByText("Jadilah yang pertama memotret WAM 2026.")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Ambil foto" })[0].getAttribute("href")).toBe("/wam2026/momen/kamera");
+    expect(screen.getAllByRole("link", { name: "Buat posting" })[0].getAttribute("href")).toBe("/wam2026/momen/kamera");
   });
 
   it("says there is nothing new when every photo was seen: an invitation to the camera only (no Galeri, and the Mozaik is not repeated here: owner 25 Nov)", () => {
@@ -302,7 +302,17 @@ describe("the stack", () => {
     expect(screen.getByText("Foto baru dari rekan muncul di sini.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Buka Galeri" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Lihat Mozaik" })).toBeNull();
-    expect(screen.getAllByRole("link", { name: "Ambil foto" }).some(link => link.getAttribute("href") === "/wam2026/momen/kamera")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Buat posting" }).some(link => link.getAttribute("href") === "/wam2026/momen/kamera")).toBe(true);
+  });
+
+  it("shows caption and comment pill on the front card in Instan and opens shared CommentsSheet", () => {
+    render(<ToastProvider><MomenStack {...props} startIndex={0} /></ToastProvider>);
+    const first = sampleFeedSemua[0];
+    const front = screen.getByRole("group", { name: /^Foto ke-1 dari 24 foto baru/ });
+    if (first.caption) expect(within(front).getByText(first.caption)).toBeTruthy();
+    const commentBtn = within(front).getByRole("button", { name: /\d+ komentar/ });
+    fireEvent.click(commentBtn);
+    expect(screen.getByRole("dialog", { name: "Komentar" })).toBeTruthy();
   });
 
   it("a photo the server still sends as seen is not in the stack (an older database), and the start follows the photos left", () => {
@@ -321,11 +331,11 @@ describe("the stack", () => {
     expect(screen.queryByText("Sudah dilihat")).toBeNull();
   });
 
-  it("has no message or comment anywhere (postponed): no field, no button, no word", () => {
+  it("shows comment pill (icon + count only, no inline input) on the front card in Instan", () => {
     const { container } = render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
     expect(container.querySelector("textarea, input[type=text], input:not([type])")).toBeNull();
-    expect(screen.queryByRole("button", { name: /komentar|pesan|balas|kirim/i })).toBeNull();
-    expect(container.textContent).not.toMatch(/komentar|pesan|balas/i);
+    const commentBtn = screen.getByRole("button", { name: /\d+ komentar/ });
+    expect(commentBtn.textContent).toMatch(/^\d+$/);
   });
 });
 
@@ -409,10 +419,10 @@ describe("the camera", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps only the shutter, the flip and the gallery button under the viewfinder: Sign and Warna moved to the editor (KONTRAK §40), and nothing is drawn over the picture", () => {
+  it("keeps only the Foto|Teks mode switch above and shutter/flip/gallery under the viewfinder: Sign and Warna moved to the editor", () => {
     const { container } = render(camera({ phase: "kamera", live: "contoh" }));
-    expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.queryByRole("radio")).toBeNull();
+    const modeSwitch = screen.getByRole("radiogroup", { name: "Jenis posting" });
+    expect(within(modeSwitch).getAllByRole("radio").map(r => r.textContent)).toEqual(["Foto", "Teks"]);
     expect(container.querySelector("svg[data-sign]")).toBeNull();
     expect((container.querySelector("[role=img]") as HTMLElement).style.filter).toBe("");
     expect(screen.getByRole("button", { name: "Pilih dari galeri" })).toBeTruthy();

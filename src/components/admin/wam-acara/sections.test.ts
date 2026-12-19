@@ -16,20 +16,21 @@ describe("Admin WAM 2026 sections", () => {
     expect(wamAcaraSections[0].href).toBe("/admin/wam2026");
   });
 
-  it("hold every page Main WAM had in Admin WAM, plus Panitia WAM", () => {
-    expect(wamAcaraSections.map(section => section.key)).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kamar", "perjalanan", "panduan", "info", "kelompok", "modul", "silent", "kuis", "game", "misi", "fotografer", "peta"]);
+  it("hold every page Main WAM needs in Admin WAM, without old Awarding and Silent Meeting", () => {
+    expect(wamAcaraSections.map(section => section.key)).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kamar", "perjalanan", "panduan", "info", "kelompok", "peserta", "game", "kuis", "misi", "ai", "operasi", "fotografer", "peta"]);
     const groups = wamAcaraGroups();
     expect(groups.map(group => group.label)).toEqual(["Ikhtisar", "Persiapan", "Untuk peserta"]);
-    expect(groups.flatMap(group => group.sections.map(section => section.key))).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kelompok", "modul", "misi", "fotografer", "peta"]);
+    expect(groups.flatMap(group => group.sections.map(section => section.key))).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kelompok", "peserta", "game", "misi", "ai", "operasi", "fotografer", "peta"]);
     expect(wamAcaraMenuKey("kamar")).toBe("isi");
-    expect(wamAcaraMenuKey("kuis")).toBe("modul");
+    expect(wamAcaraMenuKey("kuis")).toBe("game");
+    expect(wamAcaraMenuKey("game")).toBe("game");
     for (const section of wamAcaraSections) if (section.owner) expect(wamAcaraSection(section.owner).owner).toBeUndefined();
     expect(wamAcaraNavGroups().flatMap(group => group.items.map(item => item.href))).toContain(mainWamAdminPath.committee);
   });
 
   it("build the breadcrumb under its name, one constant", () => {
     expect(wamAcaraCrumbs("panitia")).toEqual([{ label: "WAM", href: "/admin/wam2026" }, { label: "Persiapan" }, { label: "Panitia WAM" }]);
-    expect(wamAcaraCrumbs("kuis", "Kuis WAM").map(step => step.label)).toEqual(["WAM", "Untuk peserta", "Modul acara", "Kuis live", "Kuis WAM"]);
+    expect(wamAcaraCrumbs("kuis", "Kuis WAM").map(step => step.label)).toEqual(["WAM", "Untuk peserta", "Game dan WLM", "Kuis live", "Kuis WAM"]);
   });
 
   it("find the section of a path, one quiz included", () => {

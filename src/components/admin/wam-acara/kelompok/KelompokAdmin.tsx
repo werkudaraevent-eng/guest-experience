@@ -127,7 +127,7 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
 
   return <SheetError.Provider value={message?.tone === "error" ? message.text : null}><div className={css.page}>
     <PageHeader crumbs={crumbs} title={title}
-      subtitle="Ganti nama, atur koordinator, dan pindahkan peserta antar kelompok. Setiap perubahan langsung tersimpan."
+      subtitle="6 kelompok x 10 orang (toleransi 9 sampai 11 orang, Intern di luar kelompok). Ganti nama, atur koordinator opsional, dan pindahkan peserta."
       actions={<ConsoleButton variant="primary" icon={<ClipboardPaste size={18} aria-hidden />} disabled={!migrated || working} onClick={() => setImportOpen(true)}>Tempel kelompok</ConsoleButton>} />
     {!migrated && <Waiting what="Kelompok" />}
     <MessageLine message={message} />

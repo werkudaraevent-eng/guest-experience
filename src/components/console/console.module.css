@@ -43,8 +43,20 @@
     --cs-scrim: rgba(0, 0, 0, .6); --cs-raise: none; color-scheme: dark;
   }
 }
-.themeAdmin, .themePw { --color-focus: var(--cs-primary); color: var(--cs-text); }
-.themeAdmin.canvas, .themePw.canvas { background: var(--cs-canvas); }
+.themeWam2026 {
+  --cs-canvas: #FBF6EF; --cs-surface: #FFFFFF; --cs-surface-2: #F5ECE1; --cs-fill: #F5ECE1; --cs-line: #EADFD3;
+  --cs-text: #2B2220; --cs-muted: #6A5B53; --cs-subtle: #6A5B53;
+  --cs-primary: #CC3206; --cs-primary-hover: #B82C05; --cs-on-primary: #FFFFFF; --cs-primary-soft: #FBE6DC;
+  --cs-strong: #7A1A22; --cs-on-strong: #FFFFFF; --cs-hover: rgba(43, 34, 32, .05);
+  --cs-ok-bg: #E3F0E6; --cs-ok-fg: #1B6E45; --cs-warn-bg: #FBEFD2; --cs-warn-fg: #7A4500;
+  --cs-bad-bg: #F6E4E6; --cs-bad-fg: #7A1A22; --cs-blue-bg: #E4ECF6; --cs-blue-fg: #1551A0;
+  --cs-brass-bg: #FBEFD2; --cs-brass-fg: #6B4F14; --cs-purple-bg: #F6E4E6; --cs-purple-fg: #7A1A22;
+  --cs-teal-bg: #E3F0E6; --cs-teal-fg: #1B6E45; --cs-neutral-bg: #F5ECE1; --cs-neutral-fg: #6A5B53;
+  --cs-scrim: rgba(42, 13, 5, .4); --cs-shadow: 0 24px 64px rgba(42, 13, 5, .24); --cs-raise: 0 1px 2px rgba(42, 13, 5, .08);
+  color-scheme: light;
+}
+.themeAdmin, .themePw, .themeWam2026 { --color-focus: var(--cs-primary); color: var(--cs-text); }
+.themeAdmin.canvas, .themePw.canvas, .themeWam2026.canvas { background: var(--cs-canvas); }
 
 /* Pills, icons and blocks pick their pair with data-tone. */
 .toned { --tone-bg: var(--cs-neutral-bg); --tone-fg: var(--cs-neutral-fg); }

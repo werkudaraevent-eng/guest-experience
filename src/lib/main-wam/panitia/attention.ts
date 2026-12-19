@@ -13,8 +13,8 @@ import { clock, count } from "./format";
 export type KelolaTile = { key: "rundown" | "absen" | "pengumuman" | "kelompok" | "moderasi"; label: string; href: string; badge?: number };
 
 export function kelolaTiles(modules: ModuleSwitches, reported: number): KelolaTile[] {
+  void modules;
   const tiles: KelolaTile[] = [{ key: "rundown", label: "Rundown live", href: mainWamPath.rundownLive() }];
-  if (modules.absen) tiles.push({ key: "absen", label: "Absen", href: mainWamPath.attendanceManual() });
   tiles.push({ key: "pengumuman", label: "Pengumuman", href: mainWamPath.announce });
   tiles.push({ key: "kelompok", label: "Kelompok", href: mainWamPath.groupsManage });
   tiles.push({ key: "moderasi", label: "Moderasi", href: mainWamPath.moderation(), badge: reported > 0 ? reported : undefined });
@@ -39,12 +39,6 @@ export const silentWaitingToday = (session: Pick<MwSession, "startsAt" | "status
 export function attentionItems(input: { modules: ModuleSwitches; reported: number; required: readonly Required[]; silent: readonly SilentWaiting[] }): AttentionItem[] {
   const items: AttentionItem[] = [];
   if (input.reported > 0) items.push({ key: "foto", icon: "flag", title: `${count(input.reported)} foto dilaporkan`, href: mainWamPath.moderation() });
-  if (input.modules.absen) {
-    for (const { session, present, expected } of input.required) {
-      const missing = expected - present;
-      if (missing > 0) items.push({ key: `absen-${session.id}`, icon: "user-check", title: `${count(missing)} orang belum absen`, sub: `${session.title} · wajib`, href: mainWamPath.attendanceManual(session.id) });
-    }
-  }
   if (input.modules.silent) {
     for (const { session, day } of input.silent) {
       const opens = `Buka otomatis ${clock(session.startsAt)}`;

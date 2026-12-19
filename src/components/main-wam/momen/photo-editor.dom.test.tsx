@@ -79,7 +79,7 @@ const mount = async (props: Parameters<typeof camera>[0] = {}) => { const view =
 const file = (name = "foto.jpg") => new File(["x"], name, { type: "image/jpeg" });
 const shoot = async () => { await act(async () => { fireEvent.change(document.querySelector<HTMLInputElement>("input[type=file][capture]")!, { target: { files: [file()] } }); }); };
 const pick = async (count: number) => { await act(async () => { fireEvent.change(document.querySelector<HTMLInputElement>("input[type=file][multiple]")!, { target: { files: Array.from({ length: count }, (_, index) => file(`g${index}.jpg`)) } }); }); };
-const editor = () => screen.getByRole("dialog", { name: "Foto baru" });
+const editor = () => screen.getByRole("dialog", { name: "Posting baru" });
 const control = (name: string | RegExp) => within(editor()).getByRole("button", { name });
 const toggle = (name: string) => within(editor()).getByRole("switch", { name });
 const send = async () => { await act(async () => { fireEvent.click(control(/^Kirim/)); }); };
@@ -100,7 +100,7 @@ describe("the layout", () => {
     await mount({ candidates: MANY, detect: true, ask: false });
     await shoot();
     const dialog = editor();
-    expect(within(dialog).getByRole("heading", { name: "Foto baru" })).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { name: "Posting baru" })).toBeTruthy();
     expect(control("Ulangi, kembali ke kamera")).toBeTruthy();
     expect(control("Simpan asli di HP").getAttribute("aria-pressed")).toBe("true");
     expect(within(dialog).queryByRole("button", { name: "Batal" })).toBeNull(); // no ✕: back is the way out
@@ -196,7 +196,7 @@ describe("opening", () => {
   it("a file that is not a photo is left out with the reason, and the editor does not open when none is left", async () => {
     await mount();
     await act(async () => { fireEvent.change(document.querySelector<HTMLInputElement>("input[type=file][multiple]")!, { target: { files: [new File(["x"], "a.pdf", { type: "application/pdf" })] } }); });
-    expect(screen.queryByRole("dialog", { name: "Foto baru" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Posting baru" })).toBeNull();
     expect(screen.getByText("Pilih foto JPG, PNG, WebP, atau HEIC.")).toBeTruthy();
   });
 });
@@ -252,7 +252,7 @@ describe("sign and filter", () => {
     expect(compress.looks).toEqual([["jaringan", "mono"]]);
     expect(compress.taken).toHaveLength(1);
     expect(Date.parse(compress.taken[0] as string)).toBeGreaterThan(0);
-    expect(screen.queryByRole("dialog", { name: "Foto baru" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Posting baru" })).toBeNull();
   });
 
   it("with several photos the change goes to the chosen photo only; the chip Terapkan ke semua foto (beside [Sign | Filter]) copies it to all and keeps applying", async () => {
@@ -463,7 +463,7 @@ describe("Ulangi", () => {
     await mount();
     await shoot();
     await act(async () => { fireEvent.click(control("Ulangi, kembali ke kamera")); });
-    expect(screen.queryByRole("dialog", { name: "Foto baru" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Posting baru" })).toBeNull();
     expect(screen.getByRole("button", { name: /Ambil foto/ })).toBeTruthy();
     expect(queue.added).toEqual([]);
     expect(saved.files).toEqual([]);
@@ -476,7 +476,7 @@ describe("Ulangi", () => {
     await mount();
     await shoot();
     await act(async () => { fireEvent.keyDown(editor(), { key: "Escape" }); });
-    expect(screen.queryByRole("dialog", { name: "Foto baru" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Posting baru" })).toBeNull();
     expect(queue.added).toEqual([]);
   });
 });

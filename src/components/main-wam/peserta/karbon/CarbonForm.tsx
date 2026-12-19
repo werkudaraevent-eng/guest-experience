@@ -10,10 +10,10 @@ import { Banner, Button, Segmented, Sheet, SwitchRow, TextField } from "@/compon
 import css from "./karbon.module.css";
 
 const NEW_TRIP: OwnTrip = { from: "", mode: "mobil", km: 0, roundTrip: true };
-const EXTRA: { key: ExtraKey; icon: LucideIcon; label: "bottles" | "laptop" | "phone"; unit: "bottles" | "hours" | "times"; tile: "botol" | "laptop" | "hp" }[] = [
-  { key: "bottles", icon: CupSoda, label: "bottles", unit: "bottles", tile: "botol" },
-  { key: "laptopHours", icon: Laptop, label: "laptop", unit: "hours", tile: "laptop" },
-  { key: "phoneCharges", icon: Smartphone, label: "phone", unit: "times", tile: "hp" },
+const EXTRA: { key: ExtraKey; icon: LucideIcon; label: "bottles" | "laptop" | "phone"; unit: "bottles" | "hours" | "times"; tile: "botol" | "laptop" | "hp"; presets: { value: number; text: string }[] }[] = [
+  { key: "bottles", icon: CupSoda, label: "bottles", unit: "bottles", tile: "botol", presets: [{ value: 0, text: "0 · Tumbler" }, { value: 1, text: "1" }, { value: 2, text: "2" }, { value: 4, text: "4" }] },
+  { key: "laptopHours", icon: Laptop, label: "laptop", unit: "hours", tile: "laptop", presets: [{ value: 0, text: "0" }, { value: 2, text: "2" }, { value: 4, text: "4" }, { value: 8, text: "8" }] },
+  { key: "phoneCharges", icon: Smartphone, label: "phone", unit: "times", tile: "hp", presets: [{ value: 1, text: "1" }, { value: 2, text: "2" }, { value: 3, text: "3" }, { value: 5, text: "5" }] },
 ];
 
 /**
@@ -85,6 +85,21 @@ export function CarbonForm({ result, draft, onDraft, open, storage, saving, erro
           <TextField label={label} icon={item.icon} suffix={unit} type="number" inputMode="decimal" min={0} max={limit} placeholder="0" disabled={!editable}
             value={draft[item.key]} onChange={event => onDraft({ ...draft, [item.key]: event.target.value })}
             error={over ? t("peserta.carbon.form.max", { n: number(lang, limit), unit }) : undefined} />
+          {editable && (
+            <div className={css.quickRow} role="group" aria-label={`Pilihan cepat ${label}`}>
+              {item.presets.map(preset => (
+                <button
+                  key={preset.value}
+                  type="button"
+                  className={css.quickChip}
+                  aria-pressed={draft[item.key] === String(preset.value)}
+                  onClick={() => onDraft({ ...draft, [item.key]: String(preset.value) })}
+                >
+                  {preset.text}
+                </button>
+              ))}
+            </div>
+          )}
           <span className={css.ftFoot}><span className={css.ftKg}>{kgText(tiles[item.tile], lang)}</span></span>
         </div>;
       })}

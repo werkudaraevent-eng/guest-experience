@@ -11,7 +11,7 @@ export const SAMPLE_V2_EVENT = {
   endDate: "2027-01-08",
   venue: "Kota Batu",
   hotel: "Klub Bunga Theme Park Hotel",
-  departure: "Stasiun Tugu Yogyakarta",
+  departure: "Stasiun Tugu Yogyakarta · Pintu Timur",
   awardNightTime: "18.00",
 } as const;
 

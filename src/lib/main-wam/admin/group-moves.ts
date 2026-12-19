@@ -11,19 +11,19 @@ import { fold } from "./tsv";
  * it reads fresh, so the screen and the database never disagree about what a move means.
  */
 
-/** WAM 2026's size of a kelompok (owner, 15 Des 2026: 5 to 7 people). Outside it is a warning, never a block. */
-export const GROUP_SIZE = { min: 5, max: 7 } as const;
+/** WAM 2026's size of a kelompok (6 kelompok x 10 orang, toleransi 9 sampai 11). Outside it is a warning, never a block. */
+export const GROUP_SIZE = { min: 9, max: 11 } as const;
 export type SizeState = "kurang" | "pas" | "lebih";
 
 export function sizeState(size: number): SizeState {
   return size < GROUP_SIZE.min ? "kurang" : size > GROUP_SIZE.max ? "lebih" : "pas";
 }
-/** "Di bawah 5" or "Di atas 7" for a size outside the range, else null. */
+/** "Di bawah 9" or "Di atas 11" for a size outside the range, else null. */
 export function sizeNote(size: number): string | null {
   const state = sizeState(size);
   return state === "kurang" ? `Di bawah ${GROUP_SIZE.min}` : state === "lebih" ? `Di atas ${GROUP_SIZE.max}` : null;
 }
-/** "Kelompok 3 · Coban Rondo jadi 4 orang, di bawah 5." when a size leaves the range, else null. */
+/** "Kelompok 3 · Tugu jadi 8 orang, di bawah 9." when a size leaves the range, else null. */
 export function sizeWarning(group: Pick<MwGroup, "number" | "name">, size: number): string | null {
   const state = sizeState(size);
   if (state === "pas") return null;
@@ -234,7 +234,7 @@ export type ImportSize = { number: number; name: string; before: number; after: 
  * What a checked paste leaves (the import's own rule): each listed kelompok ends with exactly its rows,
  * the ones it does not list keep their people minus anyone who moved into a listed one. Only the
  * kelompok that change are listed, by number, with each size before and after and the warning when it
- * leaves 5 to 7; `moved` counts people who change kelompok.
+ * leaves 9 to 11; `moved` counts people who change kelompok.
  */
 export function importPlan(existing: readonly MwGroup[], pasted: readonly { number: number; name: string; employeeIds: readonly string[] }[]): { sizes: ImportSize[]; moved: number } {
   const listed = new Set(pasted.map(group => group.number));

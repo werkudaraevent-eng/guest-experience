@@ -94,8 +94,8 @@ export function categoryCounts(places: readonly Pick<PetaPlace, "category">[]): 
  * Each row opens Google Maps Directions directly to the exact station pin, by car.
  */
 export const OUTSIDE_PLACES = [
-  { id: "stasiun-malang", name: "Stasiun Malang Kota Baru", address: "Jl. Trunojoyo No.79, Klojen, Kota Malang", lat: -7.97778, lng: 112.6374, distance: "19 sampai 21" },
-  { id: "stasiun-tugu", name: "Stasiun Tugu Yogyakarta", address: "Jl. Pasar Kembang, Gedong Tengen, Kota Yogyakarta", lat: -7.7892, lng: 110.3635, distance: "320" },
+  { id: "stasiun-malang", name: "Stasiun Malang Kota Baru", address: "Jl. Trunojoyo No.79, Klojen, Kota Malang", lat: -7.97778, lng: 112.6374, distance: "19 sampai 21", photo: null as string | null },
+  { id: "stasiun-tugu", name: "Stasiun Tugu Yogyakarta · Pintu Timur", address: "Jl. P. Mangkubumi, Sosromenduran, Gedong Tengen, Kota Yogyakarta", lat: -7.7891618, lng: 110.3646626, distance: "320", photo: "/wam/stasiun-tugu-pintu-timur.jpg" as string | null },
 ] as const;
 export type OutsidePlace = (typeof OUTSIDE_PLACES)[number];
 

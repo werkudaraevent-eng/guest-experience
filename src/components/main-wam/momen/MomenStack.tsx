@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, CircleCheck, CloudOff, Ellipsis, EyeOff, Hourglass, Images, MoveHorizontal } from "lucide-react";
+import { CircleCheck, CloudOff, Ellipsis, EyeOff, Hourglass, Images, MoveHorizontal, Plus } from "lucide-react";
 import { useKnown, useLang, useT } from "@/components/main-wam/i18n";
 import { ShellActions, ShellChrome } from "@/components/main-wam/shell";
 import { Banner, Button, IconBox, IconButton, Spinner, TopBar, useToast } from "@/components/main-wam/ui";
@@ -14,6 +14,8 @@ import { type FeedAnswer, type FeedPhoto, type Reactor, type SessionFilter } fro
 import type { PhotoStatus } from "@/lib/main-wam/types";
 import { viewerFile } from "@/lib/main-wam/momen/viewer";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
+import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
+import { CommentsSheet } from "./CommentsSheet";
 import { DeletePhotoDialog, PhotoOptionsSheet, refusedForGood, ReportSheet } from "./MomenSheets";
 import { QuickReactions, ReactorsSheet } from "./Reactions";
 import { StackDeck } from "./StackDeck";
@@ -101,7 +103,8 @@ export function MomenStack(props: MomenStackProps) {
   const reactionRuns = useRef(new Map<string, number>());
   const demo = props.demo;
   const [hiddenForMe, setHiddenForMe] = useState<Set<string>>(() => new Set(demo?.hiddenForMe && props.items[props.startIndex] ? [props.items[props.startIndex].id] : []));
-  const [sheet, setSheet] = useState<"pilihan" | "lapor" | "hapus" | "daftar" | null>(demo?.sheet ?? null);
+  const [sheet, setSheet] = useState<"pilihan" | "lapor" | "hapus" | "daftar" | "komentar" | null>(demo?.sheet ?? null);
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [deleting, setDeleting] = useState(false);
   const [spoken, setSpoken] = useState("");
   const [hintSeen, setHintSeen] = useState(true);
@@ -117,6 +120,7 @@ export function MomenStack(props: MomenStackProps) {
 
   const current = index < items.length ? items[index] : null;
   const reactionsOf = useCallback((photo: FeedPhoto) => given[photo.id] ?? photo.reactions, [given]);
+  const commentCountOf = useCallback((photo: FeedPhoto) => commentCounts[photo.id] ?? photo.commentCount ?? (demo ? SAMPLE_MOMEN_COMMENTS.length : 0), [commentCounts, demo]);
   const chosen = current ? myReaction(reactionsOf(current)) : null;
 
   /*
@@ -297,7 +301,7 @@ export function MomenStack(props: MomenStackProps) {
       {session
         ? <Button variant="tonal" size="m" onClick={allSessions}>{t("momen.allSessions")}</Button>
         : <><p className={css.panelBody}>{t("momen.stack.beFirst", { event: props.eventName })}</p>
-          <Button variant="tonal" size="m" icon={Camera} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button></>}</>;
+          <Button variant="tonal" size="m" icon={Plus} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button></>}</>;
   } else if (!current && next) {
     panel = loadError
       ? <><IconBox icon={CloudOff} size={64} round /><h2 className={css.panelTitle}>{t("momen.stack.loadFailed")}</h2><Button variant="tonal" size="m" onClick={() => { setLoadError(false); void loadMore(); }}>{t("shell.retry")}</Button></>
@@ -307,7 +311,7 @@ export function MomenStack(props: MomenStackProps) {
     panel = <><IconBox icon={CircleCheck} size={64} round /><h2 className={css.panelTitle}>{t("momen.stack.seenAll")}</h2>
       <p className={css.panelBody}>{t("momen.stack.seenAllBody")}</p>
       <div className={css.panelActions}>
-        <Button block icon={Camera} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button>
+        <Button block icon={Plus} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button>
       </div></>;
   }
 
@@ -327,7 +331,7 @@ export function MomenStack(props: MomenStackProps) {
           onBack={event => { if (window.history.length > 1) { event.preventDefault(); router.back(); } }} />
       </div>
     </> : <ShellActions>
-      <Button size="m" icon={<Camera />} href={mainWamPath.camera()} className={css.photoBtn}><span className={css.photoLabel}>{t("momen.photoShort")}</span></Button>
+      <Button size="m" icon={<Plus />} href={mainWamPath.camera()} className={css.photoBtn}><span className={css.photoLabel}>{t("momen.photoShort")}</span></Button>
     </ShellActions>}
 
     <div className={css.view}>
@@ -335,7 +339,7 @@ export function MomenStack(props: MomenStackProps) {
 
       <div className={css.stage}>
       <StackDeck items={noCard ? [] : items} index={noCard ? 0 : index} onIndex={move} onLike={photo => { if (myReaction(reactionsOf(photo)) !== HEART) void react(photo, HEART); }}
-        onReactors={() => setSheet("daftar")} onOptions={photoActions ? () => setSheet("pilihan") : undefined} reactionsOf={reactionsOf} me={props.me} now={now} panel={panel}
+        onReactors={() => setSheet("daftar")} onComments={photoActions ? () => setSheet("komentar") : undefined} onOptions={photoActions ? () => setSheet("pilihan") : undefined} reactionsOf={reactionsOf} commentCountOf={commentCountOf} me={props.me} now={now} panel={panel}
         label={t("ui.moments")} describe={at => stackCountSpoken(mode, props.offset + at, total, lang)} seenTag={mode === "galeri"} />
 
       <p className={css.hint}>{hint}</p>
@@ -350,6 +354,8 @@ export function MomenStack(props: MomenStackProps) {
 
     {current && <ReactorsSheet open={sheet === "daftar"} onClose={() => setSheet(null)} photoId={current.id} demo={demo?.reactors}
       onRemove={async emoji => { if (!current.mine && myReaction(reactionsOf(current)) === emoji) await react(current, emoji); }} />}
+    <CommentsSheet open={sheet === "komentar"} onClose={() => setSheet(null)} photo={current} me={props.me} demo={!!demo}
+      onCountChange={(photoId, count) => setCommentCounts(prev => ({ ...prev, [photoId]: count }))} />
     {current && <PhotoOptionsSheet open={sheet === "pilihan"} onClose={() => setSheet(null)} owner={current.owner.name} mine={current.mine} save={saveOf(current)}
       onReport={() => setSheet("lapor")} onDelete={() => setSheet("hapus")} />}
     <ReportSheet open={sheet === "lapor"} onClose={() => setSheet(null)} onSubmit={report} />

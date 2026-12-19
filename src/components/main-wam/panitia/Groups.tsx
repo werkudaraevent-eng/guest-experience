@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Search, UserPlus } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Banner, List, ListRow, Pill, SrOnly, TextField, useToast } from "@/components/main-wam/ui";
-import { coordinatorOf, findPeopleWithGroup, reverseMoves, sizeNote, sizeSummary } from "@/lib/main-wam/admin/group-moves";
+import { coordinatorOf, findPeopleWithGroup, GROUP_SIZE, reverseMoves, sizeNote, sizeSummary } from "@/lib/main-wam/admin/group-moves";
 import { groupByPerson, ungrouped } from "@/lib/main-wam/admin/groups";
 import type { MwGroup } from "@/lib/main-wam/types";
 import type { GroupPerson, GroupsBoard } from "@/lib/server/main-wam/panitia/groups";
@@ -119,7 +119,7 @@ export function GroupsPanitia(props: GroupsBoard) {
           <span role="status">{groups.length} kelompok · {total} peserta</span>
           {summary && <Pill tone={outside.length ? "warning" : "success"}>{summary}</Pill>}
         </div>
-        {outside.length > 0 && <Banner tone="warning" title={`${outside.length} kelompok di luar 5 sampai 7 orang`}>
+        {outside.length > 0 && <Banner tone="warning" title={`${outside.length} kelompok di luar ${GROUP_SIZE.min} sampai ${GROUP_SIZE.max} orang`}>
           {outside.map(item => `${item.name}, ${item.members.length} orang`).join(". ")}. Tetap boleh disimpan.
         </Banner>}
 

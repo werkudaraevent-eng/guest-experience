@@ -43,6 +43,14 @@ it("switches a module on and saves it with the survey's questionnaire", async ()
   expect(body.moduleConfig).toEqual({ survei: { formSlug: "survei-wam" } });
 });
 
+it("does not display Silent Meeting, Absen wajah, or Voting Awarding switches in Modul", () => {
+  draw();
+  const card = screen.getByRole("region", { name: "Modul" });
+  expect(within(card).queryByRole("switch", { name: "Silent Meeting" })).toBeNull();
+  expect(within(card).queryByRole("switch", { name: "Absen wajah" })).toBeNull();
+  expect(within(card).queryByRole("switch", { name: "Voting Awarding" })).toBeNull();
+});
+
 it("lists penguji, adds one picked by name and removes one", async () => {
   request.mockResolvedValueOnce({ message: "Penguji ditambahkan.", data: { testers: [tester, { ...tester, employeeId: people[0].id, fullName: "Rani Contoh", department: "CoE" }] } });
   draw();
@@ -69,7 +77,7 @@ it("waits for the migration: nothing can be saved", () => {
   expect(screen.queryByText(/202611200001|migrasi/)).toBeNull();
   // The radios sit in a disabled fieldset.
   expect(screen.getByRole("radio", { name: /WAM 2026 \(uji\)/ }).matches(":disabled")).toBe(true);
-  expect((screen.getByRole("switch", { name: "Absen wajah" }) as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByRole("switch", { name: "Mozaik" }) as HTMLInputElement).disabled).toBe(true);
 });
 
 it("shows Mode demo, off by default, and saves it on its own without touching the modules", async () => {

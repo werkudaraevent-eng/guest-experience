@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, ImageDown, KeyRound, LifeBuoy, MessageCircle, Sparkles, SquarePlus, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, ImageDown, KeyRound, LifeBuoy, MessageCircle, SquarePlus, type LucideIcon } from "lucide-react";
 import { passwordRules } from "@/lib/pra-wam/password";
 import type { MessageKey } from "@/lib/main-wam/i18n";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
@@ -50,15 +50,12 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
   const [open, setOpen] = useState<Panel | null>(preview?.open ?? null);
   const [installed, setInstalled] = useState(preview?.installed ?? false);
   const [saveGallery, setSaveGallery] = useState(true);
-  const [wrappedOptIn, setWrappedOptIn] = useState(true);
   // Opened from its icon or from a browser tab: only the phone knows, after the first paint.
   useEffect(() => {
     try {
       const g = window.localStorage.getItem("mw-save-gallery");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from browser storage after hydration
       if (g === "0") setSaveGallery(false);
-      const w = window.localStorage.getItem("mw-wrapped-optin");
-      if (w === "0") setWrappedOptIn(false);
     } catch { /* storage blocked */ }
     if (preview?.installed !== undefined) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the browser after the first paint
@@ -66,7 +63,6 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
   }, [preview?.installed]);
   void mode;
   const toggleGallery = (next: boolean) => { setSaveGallery(next); try { window.localStorage.setItem("mw-save-gallery", next ? "1" : "0"); } catch { /* ignore */ } };
-  const toggleWrapped = (next: boolean) => { setWrappedOptIn(next); try { window.localStorage.setItem("mw-wrapped-optin", next ? "1" : "0"); } catch { /* ignore */ } };
   const words = pushWords[push.state];
   const close = () => setOpen(null);
   return <ScreenContent>
@@ -77,7 +73,6 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
           <SettingRow icon={Globe} title={t("peserta.settings.language")}><LanguageSetting inline /></SettingRow>
           <SettingRow icon={Activity} title={t("peserta.settings.reduceMotion")}>{id => <MainWamMotionSwitch initial={reduceMotion} labelledBy={id} />}</SettingRow>
           <SettingRow icon={ImageDown} title="Simpan salinan foto ke galeri HP">{id => <Switch checked={saveGallery} onChange={toggleGallery} labelledBy={id} />}</SettingRow>
-          <SettingRow icon={Sparkles} title="Ikut WAM Wrapped">{id => <Switch checked={wrappedOptIn} onChange={toggleWrapped} labelledBy={id} />}</SettingRow>
         </RowGroup>
         <p className={css2.note}>WAM 2026 memakai satu tema terang A Krem.</p>
       </section>

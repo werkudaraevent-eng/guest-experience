@@ -32,7 +32,7 @@ export function WamAcaraNav({ current, superAdmin = false, wide = false, classNa
     const Icon = section.icon;
     return { key: section.key, label: section.label, href: section.href, sub: wamAcaraSection(section.owner!).label, icon: <Icon size={20} /> };
   });
-  return <ConsoleShell theme="admin" back={{ label: "Menu utama", href: ADMIN_HOME }} area={WAM_EVENT_ADMIN_LABEL} storageKey="admin-wam-acara" className={className} wide={wide}
+  return <ConsoleShell theme="wam2026" back={{ label: "Menu utama", href: ADMIN_HOME }} area={WAM_EVENT_ADMIN_LABEL} storageKey="admin-wam-acara" className={className} wide={wide}
     person={{ name: personName ?? (superAdmin ? "Super admin" : "Admin"), sub: "Werkudara" }}
     groups={wamAcaraNavGroups()} current={wamAcaraMenuKey(current)} pageTitle={wamAcaraSection(wamAcaraMenuKey(current)).label}
     footerLinks={footerLinks} searchItems={tabs}

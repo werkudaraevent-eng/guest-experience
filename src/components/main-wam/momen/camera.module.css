@@ -12,7 +12,7 @@
 /* The kit's toasts sit on the bottom of the viewfinder here, above the chips and the shutter. */
 :global(:root):has(.screen) { --mw-toast-bottom: 200px; }
 
-.bar { display: flex; align-items: center; gap: var(--mw-space-12); height: var(--mw-topbar-h); margin: 0 calc(-1 * var(--mw-space-8)); }
+.bar { display: flex; align-items: center; gap: var(--mw-space-8); min-height: var(--mw-topbar-h); padding: var(--mw-space-8) 0; margin: 0 calc(-1 * var(--mw-space-8)); }
 .stage { position: relative; flex: 1 1 auto; min-height: 220px; }
 .stageInner { position: absolute; inset: 0; container-type: size; }
 .view {
@@ -20,10 +20,9 @@
   position: relative; width: var(--w); aspect-ratio: 4 / 5; margin: calc((100cqh - var(--w) * 1.25) / 2) 0 0 calc((100cqw - var(--w)) / 2); border-radius: var(--mw-radius-24); overflow: hidden;
   background: var(--mw-photo-bg);
 }
-/* Title beside the close button (prototipe SC.cam .hdr) and the four viewfinder corners (.hud). */
-.barText { min-width: 0; display: flex; flex-direction: column; }
-.barEyebrow { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-gold-ink); }
-.barTitle { font: 800 24px/26px var(--mw-display-font); letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+/* Clean title beside close button with Foto | Teks switch at the right end. */
+.barTitle { flex: 1 1 0; min-width: 0; font: 700 20px/24px var(--mw-font-sans); letter-spacing: -0.01em; color: var(--mw-text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modeSwitch { flex: none; min-height: 40px; }
 .hud { position: absolute; z-index: 2; width: 22px; height: 22px; border: 2px solid var(--mw-media-on); opacity: 0.85; pointer-events: none; }
 .hudA { left: 12px; top: 12px; border-right: 0; border-bottom: 0; }
 .hudB { right: 12px; top: 12px; border-left: 0; border-bottom: 0; }
@@ -83,5 +82,50 @@
 
 .steps { margin: 0; padding-left: var(--mw-space-20); display: flex; flex-direction: column; gap: var(--mw-space-8); font: var(--mw-type-body); color: var(--mw-text-1); }
 .note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }
+
+/* Text-card composer ("kata-kata yang jadi foto") with 6 quote fonts and 6 color presets. */
+.textCardView { display: flex; align-items: stretch; justify-content: stretch; padding: var(--mw-space-20); box-sizing: border-box; }
+.textCardFrame {
+  flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: var(--mw-space-20); border: 1px solid; border-radius: var(--mw-radius-16); gap: var(--mw-space-12);
+}
+.textCardAccent { width: 40px; height: 4px; border-radius: var(--mw-radius-full); opacity: 0.8; flex: none; }
+.textCardInput {
+  flex: 1 1 auto; width: 100%; border: 0; background: transparent; resize: none; outline: none;
+  text-align: center; font-size: 22px; line-height: 1.35; align-content: center;
+}
+.textCardInput::placeholder { color: currentColor; opacity: 0.6; }
+.textCardFoot {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8);
+  font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); opacity: 0.9; font-variant-numeric: tabular-nums;
+}
+.textDock {
+  display: flex; flex-direction: column; gap: var(--mw-space-12);
+  padding: var(--mw-space-12) 0 calc(var(--mw-safe-bottom) + var(--mw-space-20));
+}
+.fontRow {
+  display: flex; gap: var(--mw-space-8); overflow-x: auto; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--mw-space-16)); padding: 2px var(--mw-space-16);
+}
+.fontRow::-webkit-scrollbar { display: none; }
+.fontPill {
+  flex: none; min-height: 44px; padding: 0 var(--mw-space-16);
+  border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-full);
+  background: var(--mw-surface); color: var(--mw-text-1); font-size: 15px; line-height: 1;
+  cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+}
+.fontPill[aria-checked="true"] {
+  background: var(--mw-primary-container); border-color: var(--mw-gold); color: var(--mw-brand-deep);
+}
+.fontPill:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 2px; }
+.swatchRow { display: flex; align-items: center; justify-content: center; gap: var(--mw-space-12); }
+.swatch {
+  width: var(--mw-touch); height: var(--mw-touch); padding: 0; border-radius: var(--mw-radius-full);
+  border: 2px solid var(--mw-outline); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 3px var(--mw-bg), 0 0 0 5px var(--mw-text-1);
+}
+.swatch:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) { .shutter::before { transition: none; } }

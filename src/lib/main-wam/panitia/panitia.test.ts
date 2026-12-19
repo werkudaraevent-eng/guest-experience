@@ -103,13 +103,13 @@ describe("Moderasi Momen (K08)", () => {
 });
 
 describe("Panitia hub (K01)", () => {
-  it("shows five shortcuts (Absen only with module Absen QR), Kelompok before Moderasi, and the reports badge", () => {
-    expect(kelolaTiles(modules, 3).map(tile => [tile.label, tile.badge])).toEqual([["Rundown live", undefined], ["Absen", undefined], ["Pengumuman", undefined], ["Kelompok", undefined], ["Moderasi", 3]]);
+  it("shows four shortcuts (no Absen), Kelompok before Moderasi, and the reports badge", () => {
+    expect(kelolaTiles(modules, 3).map(tile => [tile.label, tile.badge])).toEqual([["Rundown live", undefined], ["Pengumuman", undefined], ["Kelompok", undefined], ["Moderasi", 3]]);
     expect(kelolaTiles({ ...modules, absen: false }, 0).map(tile => tile.label)).toEqual(["Rundown live", "Pengumuman", "Kelompok", "Moderasi"]);
     expect(kelolaTiles(modules, 0).find(tile => tile.key === "kelompok")!.href).toBe(mainWamPath.groupsManage);
   });
 
-  it("lists what needs attention, only what there is (prototype K01)", () => {
+  it("lists what needs attention without per-session absen", () => {
     const pemaparan = sampleSession("pemaparan"), silent = sampleSession("silent");
     expect(requiredOpen(sampleSessions, at("10:15")).map(session => session.title)).toEqual(["Pemaparan departemen"]);
     expect(requiredOpen(sampleSessions, at("07:45"))).toEqual([]);
@@ -117,9 +117,9 @@ describe("Panitia hub (K01)", () => {
     expect(silentWaitingToday(silent, "belum", at("10:15", "2027-01-04"))).toBe(false);
     const items = attentionItems({ modules, reported: 3, required: [{ session: pemaparan, present: 112, expected: 120 }], silent: [{ session: silent, day: 2 }] });
     expect(items.map(item => [item.title, item.sub ?? null])).toEqual([
-      ["3 foto dilaporkan", null], ["8 orang belum absen", "Pemaparan departemen · wajib"], ["Silent Meeting belum dibuka", "Buka otomatis 13.00"],
+      ["3 foto dilaporkan", null], ["Silent Meeting belum dibuka", "Buka otomatis 13.00"],
     ]);
-    expect(items[2].href).toBe(`${mainWamPath.rundownLive(2)}#sesi-${silent.id}`);
+    expect(items[1].href).toBe(`${mainWamPath.rundownLive(2)}#sesi-${silent.id}`);
     expect(attentionItems({ modules: { ...modules, absen: false, silent: false }, reported: 0, required: [{ session: pemaparan, present: 112, expected: 120 }], silent: [{ session: silent, day: 2 }] })).toEqual([]);
     expect(attentionItems({ modules, reported: 0, required: [{ session: pemaparan, present: 120, expected: 120 }], silent: [] })).toEqual([]);
   });

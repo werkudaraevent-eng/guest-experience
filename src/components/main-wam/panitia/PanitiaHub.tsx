@@ -1,4 +1,4 @@
-import { Gamepad2, Leaf, Radio, ScanFace } from "lucide-react";
+import { Gamepad2, Leaf, Radio } from "lucide-react";
 import { BracketCard, IconBox, List, ListRow, PulseDot } from "@/components/main-wam/ui";
 import { ScreenContent } from "@/components/main-wam/shell";
 import type { AttentionItem, KelolaTile, RunningSession } from "@/lib/main-wam/panitia/attention";
@@ -8,7 +8,7 @@ import css from "./panitia.module.css";
 
 /**
  * K01 Panitia, the hub behind the fifth tab: Sedang berjalan, Kelola, Game dan misi,
- * Atur absen per sesi, Jejak karbon peserta, saklar peringkat, dan Perlu perhatian.
+ * Jejak karbon peserta, saklar peringkat, dan Perlu perhatian.
  */
 export function PanitiaHub({ tiles, attention, running = [], rankingOpen }: { tiles: KelolaTile[]; attention: AttentionItem[]; running?: RunningSession[]; rankingOpen?: boolean }) {
   return <ScreenContent>
@@ -21,7 +21,6 @@ export function PanitiaHub({ tiles, attention, running = [], rankingOpen }: { ti
     {rankingOpen !== undefined && <RankingSwitch initial={rankingOpen} />}
     <List>
       <ListRow leading={<IconBox icon={<Gamepad2 />} tone="primary" />} title="Game dan misi" sub="Spot, Bingo, Karaoke, Wahana, Vote, Misi, Award Night" href="/wam2026/kelola/game" />
-      <ListRow leading={<IconBox icon={<ScanFace />} tone="neutral" />} title="Atur absen per sesi" sub="Nyalakan absen hanya di sesi yang diperlukan" href="/wam2026/kelola/absen/atur" />
       <ListRow leading={<IconBox icon={<Leaf />} tone="emisi" />} title="Jejak karbon peserta" sub="Daftar pengisian dan bantu isi per orang" href="/wam2026/kelola/karbon" />
     </List>
     <KelolaCards tiles={tiles} attention={attention} />

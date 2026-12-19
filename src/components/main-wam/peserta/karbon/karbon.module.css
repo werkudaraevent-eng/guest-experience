@@ -118,6 +118,17 @@
 .ftSub { font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .ftLock { display: flex; align-items: center; gap: 4px; font: var(--mw-type-caption); color: var(--mw-text-2); }
 .ftLock > svg { flex: none; width: 12px; height: 12px; }
+.quickRow { display: flex; flex-wrap: wrap; gap: var(--mw-space-4); }
+.quickChip {
+  min-height: 36px; padding: 0 var(--mw-space-12); border: 1px solid var(--mw-outline);
+  border-radius: var(--mw-radius-full); background: var(--mw-surface-2); color: var(--mw-text-1);
+  font: var(--mw-type-caption-strong); font-variant-numeric: tabular-nums; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.quickChip[aria-pressed="true"] {
+  background: var(--mw-primary-container); border-color: var(--mw-gold); color: var(--mw-brand-deep);
+}
+.quickChip:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 2px; }
 .ftFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--mw-space-8); margin-top: auto; }
 .ftKg { font: 800 20px/28px var(--mw-font-condensed); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: var(--mw-emisi-accent); }
 .saveError { margin: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-16); background: var(--mw-error-container); color: var(--mw-on-error-container); font: var(--mw-type-body-small); overflow-wrap: anywhere; }

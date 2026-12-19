@@ -107,9 +107,11 @@ export function ShortcutTile({ icon, label, badge, badgeLabel = "menunggu", href
   className?: string;
 }) {
   return <Pressable href={href} onClick={onClick} asButton className={cx(css.tile, className)}>
-    <IconBox icon={icon} />
+    <span className={css.tileTop}>
+      <IconBox icon={icon} />
+      {!!badge && <Badge count={badge} className={css.tileBadge} />}
+    </span>
     <span className={css.tileLabel}>{label}{!!badge && <span className={shared.srOnly}>{`, ${badge} ${badgeLabel}`}</span>}</span>
-    {!!badge && <Badge count={badge} className={css.tileBadge} />}
   </Pressable>;
 }
 

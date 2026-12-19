@@ -45,6 +45,8 @@ export type QueueItem = {
   geo?: { latitude: number; longitude: number; accuracy: number } | null;
   /** Picked from the gallery. */
   gallery?: boolean;
+  /** Optional status or description written with this post. */
+  caption?: string | null;
 };
 
 /** Backoff with full jitter (AWS): random(0, min(5 minutes, 2 s × 2^attempt)). */

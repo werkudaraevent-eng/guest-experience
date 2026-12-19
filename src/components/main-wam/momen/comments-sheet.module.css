@@ -1,0 +1,52 @@
+/* Shared CommentsSheet for Timeline and Instan. Tokens only. */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--mw-space-12) 0;
+  border-bottom: 1px solid var(--mw-outline);
+}
+.row:last-child { border-bottom: 0; }
+.meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mw-space-8);
+}
+.author { font: var(--mw-type-label); color: var(--mw-text-1); }
+.time { font: var(--mw-type-caption); color: var(--mw-text-2); }
+.body { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.empty {
+  margin: 0;
+  padding: var(--mw-space-24) 0;
+  text-align: center;
+  font: var(--mw-type-body-small);
+  color: var(--mw-text-2);
+}
+.form {
+  display: flex;
+  gap: var(--mw-space-8);
+  align-items: flex-end;
+  padding-top: var(--mw-space-12);
+}
+.field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-12);
+  padding: var(--mw-space-8) 0;
+}
+.skeletonRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-4);
+}
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mw-space-12);
+}

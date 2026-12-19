@@ -77,20 +77,20 @@ a.session:active, button.session:active { background-image: linear-gradient(var(
   50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--mw-gold) 10%, transparent); }
 }
 
-/* ShortcutTile: Kelola 2 × 2, icon + label in a row, 64 tall, badge on the right. */
+/* ShortcutTile: Kelola 2 x 2, icon (+ badge) di atas dan label penuh di bawah agar tidak terpotong. */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-8); }
-/* On a narrow phone (320, 360) two tiles side by side cut "Pengumuman" and "Moderasi": one per row instead, nothing clipped. */
-@media (max-width: 379.98px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 299.98px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
 .tile {
-  position: relative; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: var(--mw-space-8);
-  padding: var(--mw-space-12) var(--mw-space-8) var(--mw-space-12) var(--mw-space-12); border-radius: 18px;
+  position: relative; min-width: 0; min-height: 92px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: var(--mw-space-12);
+  padding: var(--mw-space-12); border-radius: 18px;
   background: var(--mw-surface); box-shadow: inset 0 0 0 1px var(--mw-outline), var(--mw-elev-card); color: var(--mw-text-1); text-align: left;
   cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--mw-motion-press);
 }
 .tile:active { background-image: linear-gradient(var(--mw-press), var(--mw-press)); }
 @media (hover: hover) { .tile:hover { background-image: linear-gradient(var(--mw-press), var(--mw-press)); } }
-.tileLabel { flex: 1 1 auto; min-width: 0; font: var(--mw-type-label); overflow-wrap: anywhere; }
-.tileBadge { flex: none; margin-right: var(--mw-space-4); }
+.tileTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mw-space-8); width: 100%; }
+.tileLabel { width: 100%; min-width: 0; font: var(--mw-type-label); overflow-wrap: break-word; word-break: normal; }
+.tileBadge { flex: none; }
 
 /* StackPreview: three small tilted photos, the words, a tonal "Lihat". */
 /* When the words do not fit beside the photos (zoom 200 %), they go under them, then "Lihat"; nothing leaves the card. */

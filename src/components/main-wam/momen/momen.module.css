@@ -74,6 +74,25 @@
 }
 .mineTag { position: absolute; left: var(--mw-space-12); top: 52px; z-index: 3; pointer-events: none; }
 .options { position: absolute; top: var(--mw-space-4); right: var(--mw-space-4); z-index: 5; }
+.cardCaption {
+  position: absolute; left: var(--mw-space-12); right: var(--mw-space-12); bottom: calc(var(--mw-touch) + var(--mw-space-8)); z-index: 3;
+  margin: 0; padding: 6px 10px; border-radius: var(--mw-radius-12);
+  background: var(--mw-media-scrim); color: var(--mw-media-on); font: 600 13px/18px var(--mw-font-sans);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  pointer-events: none; backdrop-filter: blur(6px);
+}
+.commentPill {
+  position: absolute; right: var(--mw-space-4); bottom: var(--mw-space-4); z-index: 4;
+  display: inline-flex; align-items: center; height: var(--mw-touch); margin: 0; padding: 0 var(--mw-space-4); border: 0; background: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: var(--mw-radius-full); transition: transform var(--mw-motion-press);
+}
+.commentPill:active { transform: scale(0.97); }
+.commentPill:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 2px; }
+.commentPillInner {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--mw-space-12);
+  border-radius: var(--mw-radius-full); background: var(--mw-media-scrim); color: var(--mw-media-on);
+  font: 800 15px/1 var(--mw-display-font); font-variant-numeric: tabular-nums;
+}
 .who { min-width: 0; display: flex; align-items: baseline; font: 600 12px/16px var(--mw-font-sans); white-space: nowrap; overflow: hidden; }
 .name { overflow: hidden; text-overflow: ellipsis; }
 .meta { flex: none; }

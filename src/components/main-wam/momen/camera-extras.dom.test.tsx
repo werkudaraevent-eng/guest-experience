@@ -82,7 +82,7 @@ const shoot = async () => {
 /** A shot and Kirim, with the editor's defaults. */
 const shootAndSend = async () => {
   await shoot();
-  await act(async () => { fireEvent.click(within(screen.getByRole("dialog", { name: "Foto baru" })).getByRole("button", { name: /^Kirim/ })); });
+  await act(async () => { fireEvent.click(within(screen.getByRole("dialog", { name: "Posting baru" })).getByRole("button", { name: /^Kirim/ })); });
 };
 
 describe("the extras of a photo", () => {
@@ -91,14 +91,14 @@ describe("the extras of a photo", () => {
     expect(screen.queryByRole("group", { name: "Pilihan untuk misi" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Tag teman" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Tandai lokasi" })).toBeNull();
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Jenis posting" })).toBeTruthy();
     expect(screen.getByText("Sign, warna, dan tag diatur di langkah berikutnya.")).toBeTruthy();
   });
 
   it("when no mission takes detection the editor has no Tandai lokasi chip, and with nobody to tag it has no Tag orang chip", async () => {
     render(camera({ candidates: [], detect: false, demo: { phase: "kamera", live: "hp" } }));
     await shoot();
-    const editor = screen.getByRole("dialog", { name: "Foto baru" });
+    const editor = screen.getByRole("dialog", { name: "Posting baru" });
     expect(within(editor).queryByRole("switch", { name: "Tandai lokasi" })).toBeNull();
     expect(within(editor).queryByRole("button", { name: /^Tag orang/ })).toBeNull();
     expect(within(editor).getByRole("button", { name: "Simpan asli di HP" })).toBeTruthy();
@@ -252,7 +252,7 @@ describe("accessibility", () => {
     unmount();
     setActiveLang("en");
     render(<LangProvider lang="en"><ToastProvider><CameraScreen sessions={sampleSessions} nowIso="2027-01-05T15:20:00+07:00" absen migrated initialSession={null} candidates={[SARI, BIMA]} detect demo={{ phase: "kamera", live: "hp", geo: "ditolak", editor: { photos: 1, ask: false } }} /></ToastProvider></LangProvider>);
-    expect(screen.getByRole("dialog", { name: "New photo" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "New post" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Location blocked" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Keep the original on my phone" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tag people" })).toBeTruthy();

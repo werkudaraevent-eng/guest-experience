@@ -42,6 +42,8 @@ export type SessionBodyProps = {
  * lainnya". A cancelled session keeps its facts but loses absen, actions and the checklist's ticking
  * stays (it is only a list). Shared by the sheet (the app) and the page (previews, tests).
  */
+const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|stasiun\s+yogyakarta|pintu\s+timur)\b/i.test(text ?? "");
+
 export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, openInfo, withTitle = true }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
@@ -74,6 +76,13 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
           {mapLink && <Button variant="text" size="m" href={mapLink.href} external={mapLink.external} className={own.infoAction}
             aria-label={t(mapLink.external ? "peta.session.openLabel" : "peta.session.seeLabel", { place: view.place })}>{t(mapLink.external ? "peta.session.open" : "peta.session.see")}</Button>}
         </div>}
+        {isStasiunTugu(view.place) && (
+          <figure className={own.landmarkCard}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- static local landmark photo under /wam */}
+            <img src="/wam/stasiun-tugu-pintu-timur.jpg" alt="Stasiun Tugu Yogyakarta Pintu Timur" className={own.landmarkPhoto} />
+            <figcaption className={own.landmarkCap}>Titik kumpul: Pintu Timur · Jl. P. Mangkubumi</figcaption>
+          </figure>
+        )}
         {view.description && <div className={own.info}><FileText aria-hidden /><span className={own.lead}>{view.description}</span></div>}
       </div>
       {isAwardNight && !cancelled && (

@@ -5,8 +5,9 @@ import { isSessionSheetPath, mainWamScreen, mainWamTabs, mainWamTabsFor, showsBe
 const at = (path: string) => mainWamScreen(path.split("?")[0]);
 
 describe("Main WAM's frame, from the address alone", () => {
-  it("Momen's root titles Terbaru under a small Momen label (eyebrow); other tab roots have none", () => {
-    expect(at(mainWamPath.moments())).toMatchObject({ title: "Terbaru", eyebrow: "Momen" });
+  it("Momen's root titles Momen with no eyebrow; other tab roots have none", () => {
+    expect(at(mainWamPath.moments())).toMatchObject({ title: "Momen" });
+    expect(at(mainWamPath.moments())?.eyebrow).toBeUndefined();
     expect(at(mainWamPath.agenda())?.eyebrow).toBeUndefined();
   });
 
@@ -51,6 +52,7 @@ describe("Main WAM's frame, from the address alone", () => {
   it("drops the bottom bar on every detail screen (a page opened from a tab), which keeps its tab as a family and has a way back", () => {
     const cases: [string, string, string, string][] = [
       [mainWamPath.notifications, "beranda", "Notifikasi", mainWamPath.home],
+      [mainWamPath.instan(), "momen", "Instan", mainWamPath.moments()],
       [mainWamPath.mosaic(), "momen", "Mozaik WAM 2026", mainWamPath.moments()],
       [mainWamPath.gallery(), "momen", "Galeri", mainWamPath.moments()],
       [mainWamPath.gallery("ditandai"), "momen", "Galeri", mainWamPath.moments()],
@@ -79,7 +81,7 @@ describe("Main WAM's frame, from the address alone", () => {
 
   it("shows the bottom bar on the tab roots alone, and the bell on Beranda's root alone, for every address the app has", () => {
     const addresses = [mainWamPath.home, mainWamPath.agenda(), mainWamPath.agenda(2), mainWamPath.agendaPrep(3), mainWamPath.moments(), mainWamPath.me, mainWamPath.committee,
-      mainWamPath.notifications, mainWamPath.missions, mainWamPath.mosaic(), mainWamPath.gallery(), mainWamPath.camera(), mainWamPath.room, mainWamPath.travel("pulang"), mainWamPath.guides, mainWamPath.guide("denah-venue"),
+      mainWamPath.notifications, mainWamPath.missions, mainWamPath.instan(), mainWamPath.mosaic(), mainWamPath.gallery(), mainWamPath.camera(), mainWamPath.room, mainWamPath.travel("pulang"), mainWamPath.guides, mainWamPath.guide("denah-venue"),
       mainWamPath.settings, mainWamPath.help, mainWamPath.carbon(), mainWamPath.carbon("saya"), mainWamPath.awards, mainWamPath.scan, mainWamPath.silentMeeting(), mainWamPath.rundownLive(2), mainWamPath.announce];
     const roots = new Set([mainWamPath.home, mainWamPath.agenda(), mainWamPath.agenda(2), mainWamPath.agendaPrep(3), mainWamPath.moments(), mainWamPath.me, mainWamPath.committee]);
     for (const path of addresses) {

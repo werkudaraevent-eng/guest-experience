@@ -1,26 +1,22 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import { Camera, ChevronRight, Grid2x2, Heart, Images, MessageCircle, PartyPopper, Smile, Sparkles, ThumbsUp } from "lucide-react";
+import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronLeft, Grid2x2, Images, MessageCircle, Plus, SmilePlus } from "lucide-react";
+import { useKnown, useT } from "@/components/main-wam/i18n";
 import { ShellActions } from "@/components/main-wam/shell";
-import { Avatar, Button, EmptyState, PhotoFill, Segmented, Sheet, TextField, useToast } from "@/components/main-wam/ui";
-import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
+import { Button, EmptyState, IconButton, PhotoFill, useToast } from "@/components/main-wam/ui";
+import { errorText, praWamRequest } from "@/components/pra-wam/api";
+import { myReaction, withReaction, type ReactionCount } from "@/lib/main-wam/momen/reactions";
+import { sampleReactors } from "@/lib/main-wam/momen/sample";
 import type { FeedPhoto } from "@/lib/main-wam/momen/types";
-import { mainWamPath } from "@/lib/routes";
-import { MomenStack, type MomenStackProps } from "./MomenStack";
+import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
+import { localizeMainWamHref } from "@/lib/main-wam/takeover";
+import { mainWamApi, mainWamPath } from "@/lib/routes";
+import { CommentsSheet } from "./CommentsSheet";
+import type { MomenStackProps } from "./MomenStack";
+import { QuickReactions, ReactionSummary, ReactorsSheet } from "./Reactions";
 import css from "./momen-timeline.module.css";
-
-type ViewMode = "timeline" | "instan";
-type ReactionKey = "suka" | "tepuk" | "keren" | "lucu";
-type CommentItem = { id: string; author: string; time: string; body: string; replyTo?: string };
-
-const REACTIONS: { key: ReactionKey; label: string; Icon: typeof Heart }[] = [
-  { key: "suka", label: "Suka", Icon: Heart },
-  { key: "tepuk", label: "Tepuk tangan", Icon: PartyPopper },
-  { key: "keren", label: "Keren", Icon: Sparkles },
-  { key: "lucu", label: "Lucu", Icon: Smile },
-];
 
 function formatTime(iso: string): string {
   try {
@@ -31,196 +27,205 @@ function formatTime(iso: string): string {
 }
 
 /**
- * Momen (FigCraft halaman 13): sakelar Timeline (bawaan) atau Instan, tanpa mode Galeri.
- * Timeline menampilkan kartu posting dengan reaksi 4 pilihan, sheet komentar, dan tautan Mozaik.
- * Instan memakai kembali tumpukan swipe MomenStack yang sudah ada.
+ * Momen (Timeline bawaan, tanpa sakelar tab di atas).
+ * Mozaik berada di bar atas sebagai tombol ikon di sebelah kiri tombol Posting.
+ * Kartu foto tampil tanpa header seperti Instagram: nama, status/caption, dan waktu di bawah foto,
+ * ringkasan reaksi di pojok kiri bawah foto, dan pilihan 8 emoji serta komentar sama dengan Instan.
+ * Pemicu Instan di tepi kanan layar membuka halaman detail `/wam2026/momen/instan` tanpa bar bawah.
  */
-export function MomenFeed(props: MomenStackProps & { initialView?: ViewMode }) {
-  const [view, setView] = useState<ViewMode>(props.initialView ?? "timeline");
-  const [picked, setPicked] = useState<Record<string, ReactionKey | null>>({});
-  const [pickerFor, setPickerFor] = useState<string | null>(null);
-  const [commentFor, setCommentFor] = useState<FeedPhoto | null>(null);
-  const [comments, setComments] = useState<Record<string, CommentItem[]>>({});
-  const [draft, setDraft] = useState("");
+export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const t = useT();
+  const known = useKnown();
   const toast = useToast();
 
-  function toggleReaction(photoId: string, key: ReactionKey) {
-    setPicked(prev => ({ ...prev, [photoId]: prev[photoId] === key ? null : key }));
+  const [given, setGiven] = useState<Record<string, ReactionCount[]>>({});
+  const reactionRuns = useRef(new Map<string, number>());
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [reactorsFor, setReactorsFor] = useState<FeedPhoto | null>(null);
+  const [commentFor, setCommentFor] = useState<FeedPhoto | null>(null);
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
+  const swipeStartX = useRef<number | null>(null);
+  const didSwipe = useRef(false);
+
+  const targetInstanHref = props.instanHref ?? localizeMainWamHref(mainWamPath.instan({ sesi: props.session ?? undefined }), pathname);
+  const reactionsOf = useCallback((photo: FeedPhoto) => given[photo.id] ?? photo.reactions, [given]);
+  const commentCountOf = useCallback((photo: FeedPhoto) => commentCounts[photo.id] ?? photo.commentCount ?? (props.demo ? SAMPLE_MOMEN_COMMENTS.length : 0), [commentCounts, props.demo]);
+
+  async function react(photo: FeedPhoto, emoji: string) {
+    if (photo.mine) return;
+    const before = reactionsOf(photo);
+    const want = myReaction(before) === emoji ? null : emoji;
+    const run = (reactionRuns.current.get(photo.id) ?? 0) + 1;
+    reactionRuns.current.set(photo.id, run);
+    setGiven(map => ({ ...map, [photo.id]: withReaction(before, want) }));
     setPickerFor(null);
+    if (props.demo) return;
+    try {
+      const { data } = await praWamRequest<{ reactions: ReactionCount[] }>(
+        mainWamApi.photoReaction(photo.id),
+        want ? { method: "PUT", json: { emoji: want } } : { method: "DELETE" },
+      );
+      if (reactionRuns.current.get(photo.id) === run) {
+        setGiven(map => ({ ...map, [photo.id]: data.reactions }));
+      }
+    } catch (error) {
+      if (reactionRuns.current.get(photo.id) === run) {
+        setGiven(map => ({ ...map, [photo.id]: before }));
+      }
+      toast.show({ text: known(errorText(error)), tone: "error" });
+    }
   }
 
-  function listComments(photoId: string): CommentItem[] {
-    return comments[photoId] ?? [...SAMPLE_MOMEN_COMMENTS];
+  function openInstan() {
+    router.push(targetInstanHref);
   }
 
-  function submitComment() {
-    if (!commentFor || !draft.trim()) return;
-    const item: CommentItem = {
-      id: `c-${Date.now()}`,
-      author: props.me?.name ?? "Peserta",
-      time: "Baru saja",
-      body: draft.trim(),
-    };
-    setComments(prev => ({ ...prev, [commentFor.id]: [...listComments(commentFor.id), item] }));
-    setDraft("");
-    toast.show({ text: "Komentar ditambahkan", tone: "success" });
+  function onPeekPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    swipeStartX.current = event.clientX;
+    didSwipe.current = false;
   }
+
+  function onPeekPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    const startX = swipeStartX.current;
+    swipeStartX.current = null;
+    if (startX !== null && event.clientX - startX < -24) {
+      didSwipe.current = true;
+      openInstan();
+    }
+  }
+
+  function onPeekClick() {
+    if (didSwipe.current) {
+      didSwipe.current = false;
+      return;
+    }
+    openInstan();
+  }
+
+  const peekPhoto = props.items.find(item => !item.seen) ?? props.items[0] ?? null;
 
   return (
     <>
-      <div className={css.switchRow}>
-        <Segmented<ViewMode>
-          label="Tampilan Momen"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "timeline", label: "Timeline" },
-            { value: "instan", label: "Instan" },
-          ]}
-        />
-      </div>
+      <ShellActions>
+        {props.mozaik && <IconButton variant="tonal" icon={<Grid2x2 />} label="Mozaik" href={mainWamPath.mosaic()} />}
+        <Button size="m" icon={<Plus />} href={mainWamPath.camera()}>{t("momen.photoShort")}</Button>
+      </ShellActions>
 
-      {view === "instan" ? (
-        <MomenStack {...props} />
-      ) : (
-        <>
-          <ShellActions>
-            <Button size="m" icon={<Camera />} href={mainWamPath.camera()}>Foto</Button>
-          </ShellActions>
-          <div className={css.wrap}>
-            {props.mozaik && (
-              <Link href={mainWamPath.mosaic()} className={css.mozaikCard}>
-                <span className={css.mozaikText}>
-                  <span className={css.mozaikTitle}>Mozaik WAM 2026</span>
-                  <span className={css.mozaikSub}>Disusun dari semua foto Momen untuk semua peserta</span>
-                </span>
-                <ChevronRight aria-hidden />
-              </Link>
-            )}
-
-            {props.items.length === 0 ? (
-              <EmptyState
-                icon={<Images />}
-                title="Belum ada momen"
-                action={<Button icon={<Camera />} href={mainWamPath.camera()}>Ambil foto pertama</Button>}
-              >
-                Abadikan kebersamaan selama WAM 2026 di Kota Batu.
-              </EmptyState>
-            ) : (
-              <div className={css.feed}>
-                {props.items.map((photo, idx) => {
-                  const chosen = picked[photo.id] ?? null;
-                  const totalReacts = photo.reactions.reduce((sum, r) => sum + r.count, 0) + (chosen ? 1 : 0);
-                  const photoComments = listComments(photo.id);
-                  const subtitle = [props.sessionTitle ?? null, formatTime(photo.takenAt)].filter(Boolean).join(" · ");
-                  return (
-                    <article key={photo.id} className={css.post}>
-                      <div className={css.postHead}>
-                        <Avatar name={photo.owner.name} photo={photo.owner.photo} size={40} />
-                        <div className={css.postMeta}>
-                          <span className={css.postAuthor}>{photo.mine ? "Fotomu" : photo.owner.name}</span>
-                          <span className={css.postSub}>{subtitle}</span>
-                        </div>
-                      </div>
-                      <div className={css.photoBox}>
-                        <PhotoFill photo={photo.src.besar ? { src: photo.src.besar, alt: `Foto oleh ${photo.owner.name}` } : null} tone={((idx % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6} />
-                      </div>
-                      <div className={css.postBody}>
-                        <div className={css.actions}>
-                          <button
-                            type="button"
-                            className={css.reactBtn}
-                            aria-pressed={chosen === "suka"}
-                            onClick={() => toggleReaction(photo.id, "suka")}
-                          >
-                            <Heart size={16} aria-hidden />
-                            <span>{totalReacts}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className={css.reactBtn}
-                            aria-expanded={pickerFor === photo.id}
-                            onClick={() => setPickerFor(pickerFor === photo.id ? null : photo.id)}
-                          >
-                            <ThumbsUp size={16} aria-hidden />
-                            <span>{chosen ? REACTIONS.find(r => r.key === chosen)?.label : "Reaksi"}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className={css.reactBtn}
-                            onClick={() => setCommentFor(photo)}
-                          >
-                            <MessageCircle size={16} aria-hidden />
-                            <span>{photoComments.length} komentar</span>
-                          </button>
-                        </div>
-                        {pickerFor === photo.id && (
-                          <div className={css.reactPicker} role="group" aria-label="Pilih reaksi">
-                            {REACTIONS.map(({ key, label, Icon }) => (
-                              <button
-                                key={key}
-                                type="button"
-                                className={css.reactBtn}
-                                aria-pressed={chosen === key}
-                                onClick={() => toggleReaction(photo.id, key)}
-                              >
-                                <Icon size={16} aria-hidden />
-                                <span>{label}</span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-
-            {props.mozaik && props.items.length > 0 && (
-              <Link href={mainWamPath.mosaic()} className={css.mozaikCard}>
-                <span className={css.mozaikText}>
-                  <span className={css.mozaikTitle}>Lihat Mozaik lengkap</span>
-                  <span className={css.mozaikSub}>842 dari 1.200 kotak terisi pada data contoh</span>
-                </span>
-                <Grid2x2 aria-hidden />
-              </Link>
-            )}
-          </div>
-
-          <Sheet
-            open={!!commentFor}
-            onClose={() => { setCommentFor(null); setDraft(""); }}
-            title="Komentar"
-            subtitle={commentFor ? `Foto oleh ${commentFor.owner.name}` : undefined}
+      <div className={css.wrap}>
+        {props.items.length === 0 ? (
+          <EmptyState
+            icon={<Images />}
+            title="Belum ada momen"
+            action={<Button icon={<Plus />} href={mainWamPath.camera()}>Buat posting pertama</Button>}
           >
-            {commentFor && (
-              <div>
-                {listComments(commentFor.id).map(item => (
-                  <div key={item.id} className={css.commentRow}>
-                    <div className={css.commentMeta}>
-                      <span className={css.commentAuthor}>{item.author}{item.replyTo ? ` membalas ${item.replyTo}` : ""}</span>
-                      <span className={css.commentTime}>{item.time}</span>
-                    </div>
-                    <p className={css.commentBody}>{item.body}</p>
-                  </div>
-                ))}
-                <div className={css.commentForm}>
-                  <div style={{ flex: 1 }}>
-                    <TextField
-                      label="Tulis komentar"
-                      value={draft}
-                      onChange={e => setDraft(e.target.value)}
-                      placeholder="Bagikan tanggapanmu"
+            Bagikan foto atau cerita selama WAM 2026 di Kota Batu.
+          </EmptyState>
+        ) : (
+          <div className={css.feed}>
+            {props.items.map((photo, idx) => {
+              const photoReactions = reactionsOf(photo);
+              const chosen = myReaction(photoReactions);
+              const count = commentCountOf(photo);
+              const subtitle = [props.sessionTitle ?? null, formatTime(photo.takenAt)].filter(Boolean).join(" · ");
+              return (
+                <article key={photo.id} className={css.post}>
+                  <div className={css.photoBox}>
+                    <PhotoFill
+                      photo={photo.src.besar ? { src: photo.src.besar, alt: photo.caption || `Posting oleh ${photo.owner.name}` } : null}
+                      tone={((idx % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6}
+                    />
+                    <ReactionSummary
+                      reactions={photoReactions}
+                      preview={photo.reactors}
+                      me={props.me}
+                      mine={!!chosen}
+                      own={photo.mine}
+                      onOpen={() => setReactorsFor(photo)}
                     />
                   </div>
-                  <Button size="m" onClick={submitComment} disabled={!draft.trim()}>Kirim</Button>
-                </div>
-              </div>
-            )}
-          </Sheet>
-        </>
-      )}
+                  <div className={css.postBody}>
+                    <div className={css.actions}>
+                      {!photo.mine && (
+                        <button
+                          type="button"
+                          className={css.reactBtn}
+                          aria-label={chosen ? `Ubah reaksi, pilihanmu ${chosen}` : "Tambah reaksi"}
+                          aria-expanded={pickerFor === photo.id}
+                          aria-pressed={!!chosen}
+                          onClick={() => setPickerFor(pickerFor === photo.id ? null : photo.id)}
+                        >
+                          {chosen ? <span className={css.chosenEmoji} aria-hidden>{chosen}</span> : <SmilePlus size={20} aria-hidden />}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={css.reactBtn}
+                        aria-label={`${count} komentar`}
+                        onClick={() => setCommentFor(photo)}
+                      >
+                        <MessageCircle size={20} aria-hidden />
+                        <span>{count}</span>
+                      </button>
+                    </div>
+                    {pickerFor === photo.id && !photo.mine && (
+                      <div className={css.reactPicker}>
+                        <QuickReactions chosen={chosen} onPick={emoji => void react(photo, emoji)} />
+                      </div>
+                    )}
+                    <div className={css.igMeta}>
+                      <p className={css.igCaption}>
+                        <span className={css.postAuthor}>{photo.mine ? "Fotomu" : photo.owner.name}</span>
+                        {photo.caption && <> <span className={css.postCaption}>{photo.caption}</span></>}
+                      </p>
+                      {subtitle && <span className={css.postSub}>{subtitle}</span>}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className={css.instanPeek}
+        aria-label="Buka Momen Instan"
+        onClick={onPeekClick}
+        onPointerDown={onPeekPointerDown}
+        onPointerUp={onPeekPointerUp}
+        onPointerCancel={() => { swipeStartX.current = null; }}
+      >
+        <span className={css.instanPeekCard}>
+          <PhotoFill photo={peekPhoto?.src.besar ? { src: peekPhoto.src.besar, alt: "" } : null} tone={2} />
+          <span className={css.instanPeekCue} aria-hidden>
+            <ChevronLeft size={16} />
+          </span>
+        </span>
+      </button>
+
+      <ReactorsSheet
+        open={!!reactorsFor}
+        onClose={() => setReactorsFor(null)}
+        photoId={reactorsFor?.id ?? null}
+        demo={props.demo && reactorsFor ? sampleReactors(reactionsOf(reactorsFor)) : undefined}
+        onRemove={async emoji => {
+          if (reactorsFor && !reactorsFor.mine && myReaction(reactionsOf(reactorsFor)) === emoji) {
+            await react(reactorsFor, emoji);
+          }
+        }}
+      />
+
+      <CommentsSheet
+        open={!!commentFor}
+        onClose={() => setCommentFor(null)}
+        photo={commentFor}
+        me={props.me}
+        demo={!!props.demo}
+        onCountChange={(photoId, count) => setCommentCounts(prev => ({ ...prev, [photoId]: count }))}
+      />
     </>
   );
 }

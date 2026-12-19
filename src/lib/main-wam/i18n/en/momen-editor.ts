@@ -1,7 +1,7 @@
 /** English of id/momen-editor.ts: the same keys and {variables}. */
 export const enMomenEditor = {
   "momen.cam.nextNote": "Frame, tone and tags are set in the next step.",
-  "momen.edit.title": "New photo",
+  "momen.edit.title": "New post",
   "momen.edit.back": "Retake, back to the camera",
   "momen.edit.photoOf": "Photo {n} of {total}",
   "momen.edit.photo": "Preview of your photo",

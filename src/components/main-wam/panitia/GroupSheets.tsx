@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { Crown } from "lucide-react";
 import { Avatar, Banner, Button, ConfirmDialog, List, Pill, Sheet, SrOnly, TextField } from "@/components/main-wam/ui";
-import { applyMoves, coordinatorOf, groupNameProblem, moveLine, sizeNote, type Move } from "@/lib/main-wam/admin/group-moves";
+import { applyMoves, coordinatorOf, GROUP_SIZE, groupNameProblem, moveLine, sizeNote, type Move } from "@/lib/main-wam/admin/group-moves";
 import { groupByPerson } from "@/lib/main-wam/admin/groups";
 import type { MwGroup } from "@/lib/main-wam/types";
 import type { GroupPerson } from "@/lib/server/main-wam/panitia/groups";
@@ -242,7 +242,7 @@ export function MoveSheet({ open, personId, groups, person, api, onClose, onMove
   const note = plain?.ok
     ? plain.plan.warnings.length
       ? `${plain.plan.warnings.join(" ")} Tetap boleh disimpan.`
-      : `${plain.plan.sizes.map(item => `${item.group.name} jadi ${item.after} orang.`).join(" ")} ${plain.plan.sizes.length > 1 ? "Keduanya" : "Ini"} masih di 5 sampai 7.`
+      : `${plain.plan.sizes.map(item => `${item.group.name} jadi ${item.after} orang.`).join(" ")} ${plain.plan.sizes.length > 1 ? "Keduanya" : "Ini"} masih di ${GROUP_SIZE.min} sampai ${GROUP_SIZE.max}.`
     : null;
   const partnerName = partner ? person(partner).name : "";
   const question = plan?.ok && who ? [

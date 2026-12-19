@@ -99,8 +99,8 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
               <span className={css2.miniSub}>Klasemen sementara</span>
             </Link>
             <Link href="/wam2026/bod/data" className={css2.miniTile}>
-              <span className={css2.miniLabel}>KEHADIRAN</span>
-              <span className={css2.miniValue}>Per sesi</span>
+              <span className={css2.miniLabel}>JEJAK KARBON</span>
+              <span className={css2.miniValue}>7.740 kg</span>
               <span className={css2.miniSub}>Lihat ringkasan</span>
             </Link>
           </>

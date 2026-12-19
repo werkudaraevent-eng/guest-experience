@@ -1,11 +1,12 @@
 "use client";
 
-import { Bus, CalendarDays, CloudSun, Gamepad2, ListChecks, QrCode, ScanFace, Sparkles, Trophy, Utensils, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { Bus, CalendarDays, ChevronRight, Cloud, CloudRain, CloudSun, ListChecks, Sparkles, Sun, Trophy, Utensils, type LucideIcon } from "lucide-react";
 import type { AgendaKind, AgendaRow } from "@/lib/main-wam/peserta/agenda";
-import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
 import { mainWamPath } from "@/lib/routes";
 import { useT } from "@/components/main-wam/i18n";
-import { Button, Pressable, SrOnly, StatusPill, cx } from "@/components/main-wam/ui";
+import { Pressable, SrOnly, cx } from "@/components/main-wam/ui";
+import css from "./agenda.module.css";
 
 function gameHrefOf(title: string): string | null {
   const lower = title.toLowerCase();
@@ -16,58 +17,85 @@ function gameHrefOf(title: string): string | null {
   if (lower.includes("vote")) return "/wam2026/game/vote";
   return null;
 }
-import css from "./agenda.module.css";
 
-/** The icon of each kind of entry: in its tag on the timeline and, larger, at the top of Detail sesi (prototipe TAGS). */
+/** The icon of each kind of entry (still exported for SessionScreen kicker). */
 export const KIND_ICONS: Record<AgendaKind, LucideIcon> = { sesi: CalendarDays, makan: Utensils, perjalanan: Bus, jeda: Sparkles };
 
+function tempFor(row: AgendaRow, dayNumber: number): { icon: "sun" | "cloud" | "rain" | "partly"; label: string } | null {
+  if (dayNumber === 0 || row.kind === "perjalanan") return null;
+  const lowerTitle = row.title.toLowerCase();
+  const lowerPlace = (row.place ?? "").toLowerCase();
+  if (lowerTitle.includes("siapkan untuk award night") || lowerPlace.includes("kamarmu")) return null;
+  if (lowerTitle.includes("night bingo") || lowerTitle.includes("karaoke") || lowerTitle.includes("batu night")) return null;
+  if (lowerTitle.includes("wahana") || lowerTitle.includes("jatim park")) return null;
+  const hour = Number.parseInt(row.start.split(".")[0] ?? row.start.split(":")[0] ?? "12", 10);
+  if (dayNumber === 1) return hour < 17 ? null : hour < 20 ? { icon: "rain", label: "18°C" } : { icon: "partly", label: "18°C" };
+  if (dayNumber === 4) return { icon: "sun", label: hour < 8 ? "18°C" : "21°C" };
+  if (dayNumber === 3) return { icon: hour >= 18 ? "partly" : "cloud", label: hour < 8 ? "18°C" : hour < 10 ? "21°C" : hour >= 18 ? "19°C" : "24°C" };
+  if (hour < 8) return { icon: "cloud", label: "19°C" };
+  if (hour < 12) return { icon: "cloud", label: "21°C" };
+  if (hour < 14) return { icon: "partly", label: "24°C" };
+  if (hour < 16) return { icon: "rain", label: "22°C" };
+  return { icon: "rain", label: "20°C" };
+}
+
+function SmallWeather({ kind }: { kind: "sun" | "cloud" | "rain" | "partly" }) {
+  if (kind === "sun") return <Sun aria-hidden />;
+  if (kind === "rain") return <CloudRain aria-hidden />;
+  if (kind === "cloud") return <Cloud aria-hidden />;
+  return <CloudSun aria-hidden />;
+}
+
 /**
- * One day of the agenda as a timeline (prototipe .ags/.agr): the start hour in big Barlow on the left, a
- * rail whose node is a ring (blue), filled green once done and a gold glowing dot while it runs, then the
- * title, the place and small tags (kind, "Wajib absen", "Ceklis 0/2"). The running one
- * also says "Sedang berlangsung", the next one "Berikutnya", a moved one "Jam berubah"; past ones are
- * softened, a cancelled one is struck through and not openable. Under 300 px (zoom 200 %) the hour sits on
- * a line of its own and the rail steps aside.
+ * Daftar sesi harian sesuai FigCraft (8150, 8240, 8289, 8338):
+ * Kolom kiri jam + cuaca ringan (tanpa rel/dot), kolom kanan kartu putih membulat (border merah saat live),
+ * chip status & jenis lembut tanpa ikon/huruf besar, tombol Buka game penuh untuk baris game.
  */
-export function AgendaTimeline({ rows, label }: { rows: AgendaRow[]; label: string }) {
+export function AgendaTimeline({ rows, label, dayNumber = 2 }: { rows: AgendaRow[]; label: string; dayNumber?: number }) {
   const t = useT();
   return <ol className={css.timeline} aria-label={label}>
     {rows.map(row => {
       const cancelled = row.status === "cancelled";
-      const KindIcon = KIND_ICONS[row.kind];
       const gameHref = gameHrefOf(row.title);
+      const isPrep = row.title.toLowerCase().includes("siapkan untuk award night");
+      const kindLabel = gameHref ? "Game" : isPrep ? "Persiapan" : t(`peserta.session.kind.${row.kind}`);
+      const weather = tempFor(row, dayNumber);
       return <li key={row.id} className={css.item} data-status={row.status} data-kind={row.kind} data-next={row.next || undefined}>
-        <Pressable href={cancelled ? undefined : mainWamPath.session(row.id)} className={css.row}>
+        <div className={css.timeCol}>
           <span className={css.time}>
             {row.start}
-            {row.kind !== "perjalanan" && (
-              <span className={css.kt} aria-label="Perkiraan suhu 21 derajat"><CloudSun aria-hidden />21°</span>
-            )}
             {row.end && <SrOnly>{t("ui.untilSr")}{row.end}</SrOnly>}
           </span>
-          <span className={css.node} aria-hidden />
-          <span className={css.body}>
-            <span className={css.title}>{row.title}</span>
+          {weather && (
+            <span className={css.miniWeather} aria-label={`Perkiraan suhu ${weather.label}`}>
+              <SmallWeather kind={weather.icon} />
+              <span>{weather.label}</span>
+            </span>
+          )}
+        </div>
+        <div className={css.card}>
+          <Pressable href={cancelled ? undefined : mainWamPath.session(row.id)} className={css.cardLink}>
+            <span className={css.cardHead}>
+              <span className={css.title}>{row.title}</span>
+              {!cancelled && <ChevronRight className={css.chev} aria-hidden />}
+            </span>
             {row.place && <span className={css.place}>{row.place}</span>}
             <span className={css.tags}>
-              {row.status === "live" && <StatusPill status="live" className={css.status} />}
-              {row.next && <StatusPill status="next" className={css.status} />}
-              {cancelled && <StatusPill status="cancelled" className={css.status} />}
-              {row.changed && <StatusPill status="changed" className={css.status} />}
-              <span className={css.kt}><KindIcon aria-hidden />{t(`peserta.session.kind.${row.kind}`)}</span>
-              {row.kuis && <span className={cx(css.kt, css.ktQuiz)}><Trophy aria-hidden />{t("peserta.agenda.kuis")}</span>}
-              {row.absen && <span className={cx(css.kt, row.absen === "wajib" && css.ktGold)}>{QR_ABSEN_VISIBLE ? <QrCode aria-hidden /> : <ScanFace aria-hidden />}{t(row.absen === "wajib" ? "peserta.agenda.absenRequired" : "peserta.agenda.absen")}</span>}
-              {row.ceklis && <span className={cx(css.kt, css.ktGold)}><ListChecks aria-hidden />{t("ceklis.chip", { n: `${row.ceklis.done}/${row.ceklis.total}` })}</span>}
-              {row.misi ? <span className={cx(css.kt, css.ktGold)}><Trophy aria-hidden />{t("peserta.agenda.misi", { n: row.misi })}</span> : null}
+              {row.status === "done" && <span className={cx(css.pill, css.pillDone)}>Selesai</span>}
+              {row.status === "live" && <span className={cx(css.pill, css.pillLive)}>Sedang berlangsung</span>}
+              {row.next && <span className={cx(css.pill, css.pillNext)}>Berikutnya</span>}
+              {cancelled && <span className={cx(css.pill, css.pillErr)}>Dibatalkan</span>}
+              {row.changed && <span className={cx(css.pill, css.pillWarn)}>Jam berubah</span>}
+              <span className={cx(css.pill, css.pillKind)}>{kindLabel}</span>
+              {row.kuis && <span className={cx(css.pill, css.pillKind)}><Trophy aria-hidden />{t("peserta.agenda.kuis")}</span>}
+              {row.ceklis && <span className={cx(css.pill, css.pillKind)}><ListChecks aria-hidden />{t("ceklis.chip", { n: `${row.ceklis.done}/${row.ceklis.total}` })}</span>}
+              {row.misi ? <span className={cx(css.pill, css.pillKind)}>{t("peserta.agenda.misi", { n: row.misi })}</span> : null}
             </span>
-            {row.status === "done" && <SrOnly>{t("pill.done")}</SrOnly>}
-          </span>
-        </Pressable>
-        {gameHref && !cancelled && (
-          <div style={{ paddingLeft: 86, paddingBottom: 12 }}>
-            <Button size="m" variant="secondary" block icon={<Gamepad2 />} href={gameHref}>Buka game</Button>
-          </div>
-        )}
+          </Pressable>
+          {gameHref && !cancelled && (
+            <Link href={gameHref} className={css.gameBtn}>Buka game</Link>
+          )}
+        </div>
       </li>;
     })}
   </ol>;

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CalendarDays, CheckCircle2, Clock, MailOpen, MapPin, Shirt } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
+import { Banner, Button, useToast } from "@/components/main-wam/ui";
 import css from "../v2.module.css";
 
 /** Undangan Award Night (FigCraft B8): amplop maroon segel emas lalu kartu undangan nama lengkap. */
@@ -50,7 +50,7 @@ export function AwardNightScreen({ fullName, venue }: { fullName: string; venue:
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Shirt size={18} aria-hidden />
-                <span>Dress code: Batik formal atau Space Crew</span>
+                <span>Dress code: Wastra Couture (menunggu detail final)</span>
               </div>
             </div>
             {status !== "belum" && (
@@ -62,7 +62,7 @@ export function AwardNightScreen({ fullName, venue }: { fullName: string; venue:
               <Button onClick={() => confirm("hadir")}>Hadir</Button>
               <Button variant="secondary" onClick={() => confirm("menyesuaikan")}>Perlu menyesuaikan</Button>
             </div>
-            <Pill tone="warning">Pengiriman undangan server menunggu migrasi 202612190003</Pill>
+            <Banner tone="info">Draf undangan sementara. Desain VIP bertema Wastra Couture menunggu referensi final.</Banner>
           </section>
         )}
       </div>

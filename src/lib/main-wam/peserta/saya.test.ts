@@ -54,7 +54,7 @@ describe("Perjalanan", () => {
   it("the steps: kumpul, the ticket with coach and seat, the shuttle with the bus, arriving to the room", () => {
     const steps = travelSteps(sampleTrips, seats, "berangkat", "208");
     expect(steps.map(step => step.kind)).toEqual(["kumpul", "kereta", "bus", "tiba"]);
-    expect(steps[0]).toMatchObject({ title: "Kumpul", line: "Stasiun Tugu Yogyakarta · pintu selatan", sub: "05.30", ticket: null });
+    expect(steps[0]).toMatchObject({ title: "Kumpul", line: "Stasiun Tugu Yogyakarta · Pintu Timur", sub: "05.30", ticket: null });
     expect(steps[1].ticket).toEqual({
       from: "Yogyakarta", to: "Malang", depart: "06.30", arrive: "14.00", duration: "±7,5 jam", note: "Tunjukkan KTP saat naik kereta.",
       cols: [{ label: "Kereta", value: "KA (contoh)" }, { label: "Kelas", value: "Ekonomi" }, { label: "Gerbong", value: "3" }, { label: "Kursi", value: "12A" }],

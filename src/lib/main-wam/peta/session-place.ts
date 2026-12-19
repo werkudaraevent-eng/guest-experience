@@ -30,7 +30,7 @@ const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]+/g, "
 const headOf = (text: string) => text.split(/\s[·|]\s|\(/)[0].trim();
 
 /** Verified coordinates for event venues and railway stations. */
-const STASIUN_TUGU = { lat: -7.7892, lng: 110.3635 };
+const STASIUN_TUGU = { lat: -7.7891618, lng: 110.3646626 };
 const STASIUN_MALANG = { lat: -7.97778, lng: 112.6374 };
 const BNS = { lat: -7.8965741, lng: 112.5345361 };
 
@@ -40,7 +40,7 @@ export function sessionMapLink(placeText: string | null | undefined, places: rea
   if (NOT_ON_MAP.test(text) && !STATION.test(text)) return null;
   const head = headOf(text);
   const lower = head.toLowerCase();
-  if (/\bstasiun\s+(tugu|yogyakarta)\b/.test(lower)) return { kind: "maps", url: directionsUrl(STASIUN_TUGU, "driving") };
+  if (/\bstasiun\s+(tugu|yogyakarta)\b/.test(lower) || (lower.includes("pintu timur") && /\b(stasiun|tugu|yogyakarta)\b/.test(text.toLowerCase()))) return { kind: "maps", url: directionsUrl(STASIUN_TUGU, "driving") };
   if (/\bstasiun\s+malang\b/.test(lower)) return { kind: "maps", url: directionsUrl(STASIUN_MALANG, "driving") };
   if (STATION.test(text)) return { kind: "maps", url: directionsUrl({ name: head }, "driving") };
   if (lower.includes("batu night spectacular") || /\bbns\b/.test(lower)) {
