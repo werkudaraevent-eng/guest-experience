@@ -1,0 +1,108 @@
+/*
+ * Submenu Saya (desain 15): Kamar, Perjalanan, Panduan, Bantuan.
+ * Bingkai frame: kolom, gap 12, pad 16 (atas 52 di desain = bilah status 44 + 8).
+ */
+.layar { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-8) var(--w-space-16) var(--w-space-24); }
+.redup { color: var(--w-text-2); }
+
+/* Bilah: tombol kembali 44 bergaris + judul Montserrat 26/600, ls -1% */
+.bilah { display: flex; align-items: center; gap: var(--w-space-8); min-height: 44px; }
+.judulLayar { font-family: var(--w-font-display); font-weight: 600; font-size: 26px; line-height: 1.23; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+
+/* Kartu surface bergaris radius 20 */
+.kartu { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.kartuDaftar { display: flex; flex-direction: column; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); overflow: hidden; }
+.kartuDaftar > * + * { border-top: 1px solid var(--w-line); }
+
+.caption { color: var(--w-text-2); margin-top: var(--w-space-4); }
+.kicker { color: var(--w-primary-teks); }
+
+/* Kartu kamar */
+.judulKamar { display: flex; align-items: center; gap: var(--w-space-12); }
+.judulKamarTeks { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.kotakIkon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: var(--w-radius-card); background: var(--w-surface-2); color: var(--w-text-1); }
+
+/* Baris orang (avatar 40, nama, info) */
+.orang { display: flex; align-items: center; gap: var(--w-space-12); width: 100%; min-height: 66px; padding: var(--w-space-12) var(--w-space-16); background: transparent; border: 0; text-align: left; color: inherit; font: inherit; }
+button.orang { cursor: pointer; }
+button.orang:active { background: var(--w-surface-2); }
+.orangTeks { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+/* Check-in dan check-out */
+.duaKolom { display: grid; grid-template-columns: 1fr 1fr; gap: var(--w-space-12); }
+.kartuKecil { display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); min-width: 0; }
+
+/* Sheet lokal: judul Montserrat 18 + tombol tutup, sesuai frame 35194 dan 35582 */
+.sheetIsi { display: flex; flex-direction: column; gap: var(--w-space-16); }
+.sheetOrang { display: flex; align-items: center; gap: var(--w-space-12); }
+.tombolKontak {
+  display: flex; align-items: center; gap: var(--w-space-12); width: 100%; min-height: 48px; padding: var(--w-space-12) var(--w-space-16);
+  border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.tombolKontak:active { background: var(--w-surface-2); }
+.tombolKontak > span { flex: 1 1 auto; }
+.panah { color: var(--w-text-1); flex: none; }
+
+/* Profil teman */
+.kartuTokoh { display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.kenalan { display: flex; flex-direction: column; gap: var(--w-space-16); }
+.tanyaJawab { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.jawaban { display: flex; flex-direction: column; }
+.bannerAksi { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-8); flex-wrap: wrap; }
+.tautanAksi { min-height: 44px; margin: -12px -8px -12px 0; padding: 0 var(--w-space-8); border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--w-text-1); cursor: pointer; }
+
+/* Keadaan kosong di dalam kartu: lingkaran 72 krem, judul Montserrat 16, kalimat 14 */
+.kosongKartu { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-8); padding: var(--w-space-24) var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); text-align: center; }
+.lingkar72 { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; margin-bottom: var(--w-space-8); border-radius: 50%; background: var(--w-surface-2); color: var(--w-text-2); }
+.kosongJudul { font-family: var(--w-font-display); font-weight: 600; font-size: 16px; line-height: 1.38; }
+
+/* Skeleton baris: lingkaran 40 + dua batang */
+.skelBaris { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.skelBatang { display: flex; flex-direction: column; gap: var(--w-space-8); flex: 1 1 auto; }
+.skelDaftar { display: flex; flex-direction: column; gap: var(--w-space-12); }
+
+/* Perjalanan: langkah bergaris */
+.langkah { display: flex; flex-direction: column; }
+.langkahBaris { display: flex; gap: var(--w-space-12); }
+.penanda { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-4); flex: none; width: 40px; }
+.lingkarIkon { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: var(--w-radius-card); background: var(--w-surface-2); color: var(--w-text-1); }
+.jalur { flex: 1 1 auto; width: 2px; min-height: 8px; background: var(--w-line); }
+.langkahIsi { display: flex; flex-direction: column; gap: var(--w-space-4); flex: 1 1 auto; min-width: 0; padding-bottom: var(--w-space-16); overflow-wrap: anywhere; }
+.langkahIsi[data-akhir="true"] { padding-bottom: 0; }
+.tautanPeta { display: inline-flex; align-items: center; gap: var(--w-space-8); align-self: flex-start; min-height: 44px; padding: var(--w-space-8) 0; color: var(--w-primary-teks); }
+.tautanPeta svg { color: var(--w-primary); }
+.langkahTautan { display: flex; align-items: center; gap: var(--w-space-8); min-height: 50px; color: inherit; }
+.langkahTautan > span { display: flex; flex-direction: column; gap: var(--w-space-4); flex: 1 1 auto; min-width: 0; }
+
+/* Tiket kereta */
+.tiket { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface-2); }
+.rute { display: flex; align-items: center; gap: var(--w-space-12); }
+.ruteUjung { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.ruteUjung[data-kanan="true"] { align-items: flex-end; text-align: right; }
+.ruteTengah { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-4); flex: none; color: var(--w-primary); text-align: center; }
+.jamTiket { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; }
+.sobekan { height: 1px; background: var(--w-line); }
+.kolomTiket { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--w-space-12); }
+.kolomTiket > div { display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; }
+
+/* Kontak (koordinator, panitia) */
+.kontak { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.kontak .orangTeks { flex: 1 1 auto; }
+
+/* Panduan */
+.barisPanduan { display: flex; align-items: center; gap: var(--w-space-12); min-height: 72px; padding: var(--w-space-16); color: inherit; }
+.barisPanduan:active { background: var(--w-surface-2); }
+.barisPanduanTeks { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.chipOffline { margin-top: var(--w-space-8); }
+.judulPanduan { font-family: var(--w-font-display); font-weight: 600; font-size: 22px; line-height: 1.27; }
+.denah { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 358 / 220; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface-2); color: var(--w-text-2); }
+.paragraf { display: flex; flex-direction: column; gap: var(--w-space-12); }
+
+/* Bantuan */
+.caraPakai { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.caraBaris { display: flex; align-items: center; gap: var(--w-space-12); }
+.caraBaris > span:last-child { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.tautanTeks { display: inline-flex; align-items: center; gap: var(--w-space-8); align-self: flex-start; min-height: 44px; color: var(--w-primary-teks); }
+.faq { display: flex; flex-direction: column; gap: var(--w-space-20); }
+.faqButir { display: flex; flex-direction: column; gap: var(--w-space-4); }

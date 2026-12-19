@@ -1,0 +1,81 @@
+/* Pengaturan (halaman 16): [37133] utama, [37294] memuat, [37360] offline, sheet [37690] sampai [41726]. */
+
+.layar { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-8) var(--w-space-16) var(--w-space-24); }
+
+/* Bilah: Kembali 44 bergaris + judul Montserrat 26 */
+.bilah { display: flex; align-items: center; gap: var(--w-space-8); min-height: 44px; }
+.judul { font-family: var(--w-font-display); font-weight: 600; font-size: 26px; line-height: 1.23; letter-spacing: -0.01em; }
+
+.grup { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.caption { color: var(--w-text-2); }
+.catatan { color: var(--w-text-2); }
+
+.daftar { display: flex; flex-direction: column; border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface); overflow: hidden; }
+.daftar > * + * { border-top: 1px solid var(--w-line); }
+
+.baris {
+  display: flex; align-items: center; gap: var(--w-space-12); width: 100%; min-height: 48px;
+  padding: var(--w-space-12) var(--w-space-16); background: transparent; border: 0; text-align: left; color: var(--w-text-1);
+}
+button.baris, a.baris { cursor: pointer; transition: background-color var(--w-durasi-cepat) var(--w-ease-standar); }
+button.baris:hover, a.baris:hover { background: var(--w-bg); }
+button.baris:active, a.baris:active { background: var(--w-surface-2); }
+.baris:focus-visible { outline-offset: -3px; }
+.barisTeks { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.info { color: var(--w-text-2); }
+.nilai { display: inline-flex; align-items: center; gap: var(--w-space-4); color: var(--w-text-2); flex: none; }
+.panah { color: var(--w-text-2); flex: none; }
+.versi { text-align: center; color: var(--w-text-2); padding-top: var(--w-space-4); }
+
+/* Skeleton [37294]: satu kartu per baris, lingkaran 40 dan dua batang */
+.skeletonGrup { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.skeletonBaris { display: flex; align-items: center; gap: var(--w-space-12); min-height: 66px; padding: var(--w-space-12) var(--w-space-16); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface); }
+.skeletonTeks { display: flex; flex-direction: column; gap: var(--w-space-8); flex: 1 1 auto; }
+
+/* Sheet lokal: judul Montserrat 18 + tombol tutup 44, pad 12 16 24 */
+.scrim { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; background: var(--w-scrim); animation: pudar var(--w-durasi-sedang) var(--w-ease-standar); }
+.sheet {
+  position: relative; width: 100%; max-height: 92%; overflow-y: auto; display: flex; flex-direction: column; gap: var(--w-space-16);
+  padding: var(--w-space-12) var(--w-space-16) var(--w-space-24); border-radius: var(--w-radius-sheet) var(--w-radius-sheet) 0 0;
+  background: var(--w-surface); box-shadow: var(--w-shadow-sheet); animation: naik var(--w-durasi-lambat) var(--w-ease-keluar);
+}
+.sheet:focus { outline: none; }
+.pegangan { display: flex; justify-content: center; }
+.pegangan span { width: 40px; height: 4px; border-radius: var(--w-radius-pill); background: var(--w-line); }
+.sheetKepala { display: flex; align-items: center; gap: var(--w-space-12); }
+.sheetJudul { flex: 1 1 auto; font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; }
+@keyframes naik { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pudar { from { opacity: 0; } to { opacity: 1; } }
+
+/* Isi sheet Notifikasi */
+.perangkat { display: flex; align-items: center; gap: var(--w-space-8); color: var(--w-text-2); }
+.kartuSaklar { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface); }
+.hasil { display: flex; align-items: center; gap: var(--w-space-12); min-height: 56px; padding: var(--w-space-8) var(--w-space-16); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface); box-shadow: var(--w-shadow-toast); font-weight: 600; font-size: 14px; line-height: 1.43; }
+.hasilGagal { border: 1.5px solid var(--w-danger); box-shadow: none; }
+.kotakKrem { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface-2); }
+.hitung { display: flex; align-items: flex-end; gap: var(--w-space-8); }
+.angkaDetik { color: var(--w-primary-teks); }
+.kotakInfo, .kotakPeringatan { display: flex; align-items: flex-start; gap: var(--w-space-12); padding: var(--w-space-12); border-radius: var(--w-radius-card); }
+.kotakInfo { background: var(--w-info-container); }
+.kotakInfo svg { color: var(--w-info); }
+.kotakPeringatan { background: var(--w-warning-container); }
+.kotakPeringatan svg { color: var(--w-warning); }
+.status { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-8); }
+.aksi { display: flex; flex-direction: column; gap: var(--w-space-16); }
+
+/* Langkah bernomor (komponen Langkah) */
+.langkah { display: flex; flex-direction: column; gap: var(--w-space-12); margin: 0; padding: 0; list-style: none; }
+.langkah li { display: flex; gap: var(--w-space-12); align-items: flex-start; }
+.nomor { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: var(--w-radius-pill); background: var(--w-primary); color: var(--w-on-primary); }
+.langkahTeks { display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; overflow-wrap: anywhere; }
+
+/* Sheet Pasang */
+.peramban { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.subjudul { font-family: var(--w-font-display); font-weight: 600; font-size: 16px; line-height: 1.38; }
+
+/* Sheet Ganti password: daftar aturan */
+.aturan { display: flex; flex-direction: column; gap: var(--w-space-8); margin: 0; padding: 0; list-style: none; }
+.aturan li { display: flex; align-items: center; gap: var(--w-space-8); color: var(--w-text-1); }
+.aturanBelum svg { color: var(--w-text-2); }
+.aturanLolos svg { color: var(--w-success); }
+.kolom { display: flex; flex-direction: column; gap: var(--w-space-16); }

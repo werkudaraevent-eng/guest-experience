@@ -1,0 +1,85 @@
+/* Klasemen WAM dan Award Night versi peserta, desain 24: 79112, 79229, 79355, 79496. */
+.isi { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-16) var(--w-space-16) var(--w-space-24); }
+.redup { color: var(--w-text-2); }
+
+/* Kartu putih bergaris (Kartu terkunci, kartu game, rincian, anggota) */
+.kartu {
+  display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16);
+  border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface);
+}
+.ikonBesar {
+  display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; flex: none;
+  border-radius: var(--w-radius-pill); background: var(--w-surface-2); color: var(--w-text-1);
+}
+.ikonKecil {
+  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none;
+  border-radius: var(--w-radius-pill); background: var(--w-surface-2); color: var(--w-text-2);
+}
+
+/* Status 32 px (pill), tidak bisa diketuk: hanya penanda keadaan */
+.status {
+  display: inline-flex; align-items: center; gap: var(--w-space-8); align-self: flex-start;
+  min-height: 32px; padding: 0 var(--w-space-12); border-radius: var(--w-radius-pill);
+  background: var(--w-surface-2); color: var(--w-text-1);
+}
+.status svg { color: var(--w-text-2); }
+.statusPrimary { background: var(--w-primary-container); color: var(--w-brand-deep); }
+.statusPrimary svg { color: var(--w-brand-deep); }
+.statusSukses { background: var(--w-success-container); color: var(--w-success); }
+.statusSukses svg { color: var(--w-success); }
+.barisStatus { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+
+/* Daftar bergaris di dalam satu kartu (P01a) */
+.daftar { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); overflow: hidden; }
+.daftarItem { display: flex; flex-direction: column; gap: var(--w-space-8); padding: var(--w-space-12) var(--w-space-16); }
+.daftarItem + .daftarItem { border-top: 1px solid var(--w-line); }
+.teksBlok { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.keadaan { display: flex; align-items: center; gap: var(--w-space-8); }
+.keadaan svg { color: var(--w-text-2); }
+.keadaan .ikonSukses { color: var(--w-success); }
+
+/* Pesan latar surface-2 (Hadiah, Aturan WLM) */
+.pesan {
+  display: flex; align-items: flex-start; gap: var(--w-space-12); padding: var(--w-space-12);
+  border-radius: var(--w-radius-card); background: var(--w-surface-2);
+}
+
+/* Baris juara dan kelompokmu (P01b) */
+.barisKelompok { display: flex; align-items: center; gap: var(--w-space-12); }
+.barisKelompok .teksBlok { flex: 1 1 auto; }
+.garis { height: 1px; background: var(--w-line); }
+.poin { flex: none; white-space: nowrap; }
+
+/* Rapor (P02) */
+.kepalaRapor { display: flex; align-items: center; gap: var(--w-space-12); }
+.lencanaBesar > span { font-family: var(--w-font-display); font-size: 18px; }
+.skor { display: flex; align-items: flex-end; gap: var(--w-space-8); flex-wrap: wrap; }
+.satuan { padding-bottom: 4px; }
+.daftarRincian { margin: 0; list-style: none; }
+.rincian { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.rincian + .rincian { border-top: 1px solid var(--w-line); padding-top: var(--w-space-12); }
+.rincianKepala { display: flex; align-items: center; gap: var(--w-space-8); }
+.rincianKepala > :first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.bilah { height: 8px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); overflow: hidden; }
+.bilah span { display: block; height: 100%; border-radius: var(--w-radius-pill); background: var(--w-primary); }
+.anggota { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: var(--w-space-12); column-gap: var(--w-space-8); margin: 0; padding: 0; list-style: none; }
+.anggota li { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-4); text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.avatar {
+  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none;
+  border-radius: var(--w-radius-pill); background: var(--w-primary-container); color: var(--w-text-1);
+  font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1;
+}
+
+/* Klasemen lengkap (P03) */
+.barisKlasemen {
+  display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12);
+  border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); color: inherit;
+}
+.barisKlasemen[data-saya="true"] { background: var(--w-primary-container); border-color: var(--w-primary); }
+a.barisKlasemen { cursor: pointer; transition: background-color var(--w-durasi-cepat) var(--w-ease-standar); }
+a.barisKlasemen:active { background: var(--w-cream); }
+.peringkat { flex: none; min-width: 11px; text-align: center; }
+.barisKlasemen .teksBlok { flex: 1 1 auto; gap: var(--w-space-4); }
+.penanda { color: var(--w-brand-deep); }
+.rincianSkor span { display: block; }
+.daftarKlasemen { display: flex; flex-direction: column; gap: var(--w-space-8); margin: 0; padding: 0; list-style: none; }

@@ -1,0 +1,193 @@
+/* Misi peserta, halaman 19 (frame 23111, 119802, 23434, 23379, 24350, 24504, 24709, 24522, 24576, keadaan kosong). */
+
+/* ---------- Header game [23112]: hero-bg, radius bawah 28, pad 52 20 20 ---------- */
+.header {
+  display: flex; flex-direction: column; gap: 8px; padding: 52px 20px 20px;
+  background: var(--w-hero-bg); border-radius: 0 0 var(--w-radius-sheet) var(--w-radius-sheet);
+}
+.headerAtas { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.chipHeader {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--w-radius-pill);
+  background: var(--w-surface); color: var(--w-brand-deep); font-family: var(--w-font-teks); font-weight: 600; font-size: 13px;
+}
+.eyebrow { color: var(--w-kicker-on-red); }
+.sapaan { color: var(--w-on-hero); }
+.angkaHeader { color: var(--w-on-hero); }
+.ringkas { color: var(--w-on-hero-2); }
+
+/* ---------- Isi daftar [23125]: gap 12, pad 12 16 24 ---------- */
+.isi { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 24px; }
+.isiDetail { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 24px; }
+
+.kartu {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--w-radius-card);
+  border: 1px solid var(--w-line); background: var(--w-surface); color: inherit; text-decoration: none;
+}
+.identitas { display: flex; align-items: center; gap: 12px; }
+.identitasTeks { display: flex; flex-direction: column; min-width: 0; }
+.redup { color: var(--w-text-2); }
+.anggota { display: flex; gap: 4px; flex-wrap: wrap; }
+.lebih {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--w-radius-pill);
+  background: var(--w-surface); border: 1px solid var(--w-line); color: var(--w-text-1);
+}
+
+/* Filter 32 tinggi, area ketuk 44 */
+.filter { display: flex; gap: 8px; flex-wrap: wrap; padding: 6px 0; margin: -6px 0; }
+.chipFilter {
+  position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--w-radius-pill);
+  background: var(--w-surface); border: 1px solid var(--w-line); color: var(--w-text-1); cursor: pointer;
+}
+.chipFilter::before { content: ""; position: absolute; inset: -6px 0; }
+.chipFilter[aria-pressed="true"] { background: var(--w-primary-container); border-color: var(--w-primary-container); color: var(--w-brand-deep); }
+
+.seksi { display: flex; flex-direction: column; gap: 12px; }
+.kepalaSeksi { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Kartu misi: grad-kartu, radius 20, pad 16, gap 8 */
+.kartuMisi {
+  display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--w-radius-card);
+  border: 1px solid var(--w-line); background: var(--w-grad-kartu); color: var(--w-text-1); text-decoration: none;
+}
+a.kartuMisi:active { background: var(--w-surface-2); }
+.barisJudul { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.poin { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; color: var(--w-primary-teks); flex: none; }
+.poin[data-redup="true"] { color: var(--w-text-2); }
+.keterangan { color: var(--w-text-2); line-height: 1.45; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.chipMisi {
+  display: inline-flex; align-items: center; padding: 4px 12px; border-radius: var(--w-radius-pill);
+  background: var(--w-bg); border: 1px solid var(--w-line); color: var(--w-text-2);
+}
+
+/* Status pil: pad 4 12, gap 8, ikon 16 */
+.pil { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 4px 12px; border-radius: var(--w-radius-pill); }
+.pilBelum { background: var(--w-surface-2); color: var(--w-text-2); }
+.pilTerkunci { background: var(--w-surface-2); color: var(--w-text-2); }
+.pilDitolak { background: var(--w-danger-container); color: var(--w-danger); }
+.pilMenunggu { background: var(--w-info-container); color: var(--w-text-1); }
+.pilBerhasil { background: var(--w-success-container); color: var(--w-success); }
+
+/* Kotak kosong di seksi [34837] dan Kontribusimu [23375] */
+.kotakLembut {
+  position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--w-radius-card);
+  border: 1px solid var(--w-line); background: var(--w-surface-2);
+}
+.kotakLembut[data-hias="true"] { padding-right: 64px; }
+.gelembungKotak { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; background: var(--w-tint-hijau); }
+.kickerDeep { color: var(--w-brand-deep); }
+.teks1 { color: var(--w-text-1); }
+
+.duaKolom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.kolom { display: flex; flex-direction: column; gap: 4px; }
+
+/* Catatan pindah kelompok [23598]: info-container, garis info */
+.catatanPindah {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 16px; border-radius: var(--w-radius-card);
+  background: var(--w-info-container); border: 1px solid var(--w-info); color: var(--w-text-1);
+}
+.tombolMengerti { color: var(--w-brand-deep); }
+
+/* ---------- Top bar aksi tanpa bingkai (gear) ---------- */
+.aksiPolos { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--w-text-1); border-radius: var(--w-radius-card); }
+
+/* ---------- Detail misi [24350] ---------- */
+.kepala { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.kicker2 { color: var(--w-text-2); }
+.kickerPrimary { color: var(--w-primary-teks); }
+.poinDetail { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.poinBesar { color: var(--w-primary); }
+.kotakStatus { display: flex; flex-direction: column; gap: 8px; margin: 4px 16px 4px; padding: 16px; border-radius: var(--w-radius-card); color: var(--w-text-1); }
+.kotakDitolak { background: var(--w-danger-container); }
+.kotakDitolak .judulStatus { color: var(--w-danger); }
+.kotakMenunggu { background: var(--w-warning-container); }
+.contoh { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; }
+.judulContoh { display: flex; align-items: center; gap: 8px; }
+.draf { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: var(--w-radius-pill); background: var(--w-warning-container); color: var(--w-text-1); }
+.foto { display: block; width: 100%; height: 200px; object-fit: cover; object-position: 70% 50%; border-radius: var(--w-radius-card); background: var(--w-surface-2); }
+.syarat { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.daftarSyarat { display: flex; flex-direction: column; gap: 16px; list-style: none; margin: 0; padding: 0; }
+.barisSyarat { display: flex; gap: 12px; align-items: flex-start; }
+.ikonBulat { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); color: var(--w-text-1); }
+.kolomSyarat { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bawah { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.catatanBawah { color: var(--w-text-2); text-align: center; }
+
+/* ---------- Kamera [24504] ---------- */
+.kamera { display: flex; flex-direction: column; min-height: 100%; background: var(--w-brand-dark); color: var(--w-on-primary); }
+.kameraAtas { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.tutupKamera { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; color: var(--w-on-primary); border-radius: var(--w-radius-card); }
+.kameraJudul { flex: 1; min-width: 0; }
+.kameraPoin { color: var(--w-kicker-on-dark); }
+.bidik { position: relative; height: 440px; background: var(--w-surface-2); overflow: hidden; }
+.bidik img { width: 100%; height: 100%; object-fit: cover; object-position: 84% 50%; display: block; }
+.kameraStatus { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; text-align: center; }
+.chipLokasi { display: inline-flex; padding: 4px 12px; border-radius: var(--w-radius-pill); background: var(--w-bg); color: var(--w-text-1); }
+.rana { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; }
+.ranaTombol {
+  display: inline-flex; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 50%;
+  border: 3px solid var(--w-on-primary); background: transparent; cursor: pointer; padding: 0;
+}
+.ranaTombol span { width: 60px; height: 60px; border-radius: 50%; background: var(--w-on-primary); transition: transform var(--w-durasi-cepat) ease; }
+.ranaTombol:active span { transform: scale(0.92); }
+
+/* ---------- Tandai anggota [24709] ---------- */
+.hitung { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px 0; }
+.daftarOrang { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0 16px; }
+.barisOrang {
+  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 66px; padding: 8px 0; border: 0; background: transparent;
+  text-align: left; color: var(--w-text-1); cursor: pointer;
+}
+.barisOrang:disabled { cursor: default; }
+.barisOrang .kolomSyarat { flex: 1; gap: 4px; }
+.centang {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--w-text-2); background: var(--w-bg); color: var(--w-on-primary);
+}
+.centang[data-pilih="true"] { border-color: var(--w-primary); background: var(--w-primary); }
+.bannerGalat { display: flex; align-items: center; gap: 12px; margin: 4px 16px 0; padding: 12px 16px; border-radius: var(--w-radius-card); background: var(--w-danger-container); color: var(--w-text-1); }
+.bannerGalat > svg { color: var(--w-danger); }
+.bannerGalat p { flex: 1; margin: 0; }
+.ganti { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--w-text-1); cursor: pointer; }
+
+/* ---------- Periksa [24522] ---------- */
+.periksaFoto { padding: 0 16px; }
+.labelSeksi { padding: 12px 16px 0; color: var(--w-text-2); }
+.daftarPeriksa { display: flex; flex-direction: column; gap: 16px; list-style: none; margin: 0; padding: 12px 16px 0; }
+
+/* ---------- Dari fotomu [23379] ---------- */
+.pengantar { color: var(--w-text-2); }
+.kartuFoto { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.isiFoto { display: flex; gap: 12px; align-items: flex-start; }
+.ikonFoto { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--w-primary-container); color: var(--w-text-1); }
+.teksFoto { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.chipFoto { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--w-radius-pill); flex: none; }
+.chipCocok { background: var(--w-warning-container); color: var(--w-warning); }
+.chipDiajukan { background: var(--w-success-container); color: var(--w-success); }
+.chipSudah { background: var(--w-surface); border: 1px solid var(--w-line); color: var(--w-text-1); }
+.aksiFoto { display: flex; gap: 8px; }
+.aksiFoto > * { flex: 1; }
+
+/* ---------- Progres [23434] ---------- */
+.kartuKunci { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); color: inherit; text-decoration: none; }
+.tileKunci { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: var(--w-radius-small); background: var(--w-surface-2); color: var(--w-text-1); }
+.rincian { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.barisRincian { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--w-text-1); }
+.garis { height: 1px; background: var(--w-line); }
+
+/* ---------- Keadaan kosong misi [34789]: lingkaran 140, ikon 64, gelembung ---------- */
+.keadaan { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 56px 16px 24px; text-align: center; }
+.panggung { position: relative; width: 100%; max-width: 358px; height: 140px; display: flex; justify-content: center; }
+.lingkar { display: inline-flex; align-items: center; justify-content: center; width: 140px; height: 140px; border-radius: 50%; background: var(--w-cream); color: var(--w-text-1); }
+.lingkar[data-nada="hijau"] { background: var(--w-success-container); }
+.lingkar[data-nada="kuning"] { background: var(--w-tint-kuning); }
+.lingkar[data-nada="deep"] { color: var(--w-brand-deep); }
+.gelembung { position: absolute; border-radius: 50%; }
+.gelembungKecil { width: 36px; height: 36px; left: calc(50% - 95px); top: 102px; }
+.gelembungBesar { width: 72px; height: 72px; left: calc(50% + 71px); top: 4px; }
+.gelembung[data-nada="hijau"] { background: var(--w-tint-hijau); }
+.gelembung[data-nada="kuning"] { background: var(--w-tint-kuning); }
+.gelembung[data-nada="rose"] { background: var(--w-tint-rose); }
+.judulKeadaan { margin: 0; color: var(--w-text-1); letter-spacing: -0.01em; }
+.isiKeadaan { margin: 0; max-width: 300px; color: var(--w-text-2); line-height: 1.5; }
+.aksiKeadaan { padding-top: 4px; }
