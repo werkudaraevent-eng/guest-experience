@@ -1,0 +1,39 @@
+/* Night Bingo 95425: kartu jam (dua isian + tombol), papan 460 + kartu misi, kotak 100x88 radius-small pad 8, garis kategori 4. */
+
+.kartuJam { gap: var(--w-space-12); }
+.barisJam { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--w-space-16); align-items: end; }
+@media (max-width: 760px) { .barisJam { grid-template-columns: 1fr; } }
+
+.duaKartu { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: var(--w-space-16); align-items: start; }
+@media (max-width: 1100px) { .duaKartu { grid-template-columns: minmax(0, 1fr); } }
+
+.kartuPapan { gap: var(--w-space-12); }
+.kartuMisi { gap: var(--w-space-12); }
+.kepalaPapan { display: flex; align-items: center; gap: var(--w-space-12); flex-wrap: wrap; }
+.kepalaTeks { flex: 1 1 240px; display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; }
+.redup { color: var(--w-text-2); }
+
+.papan { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.barisPapan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--w-space-8); }
+.sel { min-width: 0; }
+.kotak {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--w-space-4); width: 100%; min-height: 88px;
+  padding: var(--w-space-8); padding-top: 10px; border-radius: var(--w-radius-small); background: var(--w-surface-2); border: 0; overflow: hidden;
+  text-align: left; cursor: pointer; font-family: var(--w-font-teks);
+}
+.kotak:hover { box-shadow: inset 0 0 0 1px var(--w-line); }
+.kotakSorot { background: var(--w-danger-container); }
+.kotakKosong { background: var(--w-surface); box-shadow: inset 0 0 0 1.5px var(--w-line); }
+.kotakPilih, .kotakPilih:hover { box-shadow: inset 0 0 0 2px var(--w-primary); }
+.garisKategori { position: absolute; left: 0; right: 0; top: 0; height: 4px; }
+.gRides { background: var(--w-sunset-orange); }
+.gLandmark { background: var(--w-success-accent); }
+.gArcade { background: var(--w-honorable-blue); }
+.gChill { background: var(--w-electric-magenta); }
+.kotakJudul { font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); overflow-wrap: anywhere; }
+.kotakKategori { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+
+/* Tabel misi: baris 52 (pad 4 16), kepala teks text-2 */
+.tabel th { color: var(--w-text-2); }
+.tabel td { height: 52px; padding-top: 4px; padding-bottom: 4px; }
+.aksi { display: flex; gap: var(--w-space-8); }

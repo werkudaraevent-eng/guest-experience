@@ -1,0 +1,33 @@
+/* Admin · Fotografer (56427, 56931): kartu gap 12, info tiga kolom, aksi gap 8; detail album dan kisi foto. */
+
+.kartu { gap: var(--w-space-12); }
+.kepala { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.kepalaTeks { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.chip { display: flex; flex-wrap: wrap; gap: var(--w-space-8); list-style: none; margin: 0; padding: 0; }
+.info { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--w-space-12) var(--w-space-16); margin: 0; }
+.info dd { margin: 0; color: var(--w-text-1); }
+.aksi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--w-space-8); }
+
+.medan { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.medanLabel { font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+.tautan {
+  padding: var(--w-space-12); border-radius: var(--w-radius-field); border: 1px solid var(--w-line); background: var(--w-surface-2);
+  font-size: 16px; line-height: 1.5; color: var(--w-text-1); overflow-wrap: anywhere; user-select: all;
+}
+
+/* Detail */
+.chipKepala { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.judulBagian { margin-top: var(--w-space-8); }
+.album { list-style: none; margin: 0; padding: 0; }
+.barisAlbum { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16); flex-wrap: wrap; min-height: 72px; }
+.barisAlbum + .barisAlbum { border-top: 1px solid var(--w-line); }
+.albumTeks { flex: 1 1 280px; display: flex; flex-direction: column; min-width: 0; }
+.albumAksi { display: flex; align-items: center; gap: var(--w-space-12); flex-wrap: wrap; }
+
+.kisi { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--w-space-12); list-style: none; margin: 0; padding: 0; }
+.foto { display: flex; flex-direction: column; gap: var(--w-space-8); min-width: 0; }
+.gambar { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--w-radius-small); background: var(--w-surface-2); }
+.gambarRedup { opacity: 0.55; }
+.fotoTeks { color: var(--w-text-2); }
+.fotoAksi { display: flex; gap: var(--w-space-8); }
+.chipFoto { align-self: flex-start; }

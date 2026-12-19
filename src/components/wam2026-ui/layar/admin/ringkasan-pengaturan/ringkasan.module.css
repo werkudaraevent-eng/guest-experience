@@ -1,0 +1,19 @@
+/* Admin · Ringkasan (57349): kartu Semua bagian gap 8, dua kolom gap 24, baris pad 12 16 gap 12, ikon 40 primary-container. */
+
+.semua { gap: var(--w-space-8); }
+.duaKolom { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); column-gap: var(--w-space-24); }
+.kolom { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
+.butir + .butir { border-top: 1px solid var(--w-line); }
+.baris {
+  display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16); min-height: 66px;
+  color: var(--w-text-1); text-decoration: none; border-radius: var(--w-radius-small);
+}
+.baris:hover { background: var(--w-surface-2); }
+.baris:active { background: var(--w-primary-container); }
+.ikon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--w-primary-container); color: var(--w-primary); }
+.teks { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.panah { flex: none; color: var(--w-text-2); }
+
+@media (max-width: 720px) {
+  .duaKolom > .kolom + .kolom { border-top: 1px solid var(--w-line); }
+}

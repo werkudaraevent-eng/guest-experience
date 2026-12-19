@@ -1,0 +1,13 @@
+/* Kirim poin ke WLM 98453: pil status, kartu rumus dengan faktor kanan, tabel angka rata kanan (baris 41). */
+.pil { display: flex; }
+.rumus { display: flex; align-items: center; gap: var(--w-space-16); }
+.rumusTeks { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; }
+.redup { color: var(--w-text-2); }
+.faktor { flex: none; font-weight: 600; font-size: 18px; line-height: 1.33; color: var(--w-text-1); }
+.kartuTabel { gap: var(--w-space-12); }
+.tabel { min-width: 560px; }
+.tabel th { color: var(--w-text-2); }
+.tabel td { height: 41px; padding-top: 8px; padding-bottom: 8px; }
+.kanan { text-align: right; font-variant-numeric: tabular-nums; }
+.total { font-weight: 600; }
+.catatan { font-size: 16px; line-height: 1.5; color: var(--w-text-1); }

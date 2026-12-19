@@ -1,0 +1,85 @@
+/* Komponen lokal admin modul (34, 34b). Token --w-*. */
+
+.medan { display: flex; flex-direction: column; gap: var(--w-space-8); min-width: 0; flex: 1 1 auto; }
+.medanLabel { font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+.tersembunyi { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.galat { display: flex; align-items: center; gap: var(--w-space-4); color: var(--w-danger); font-size: 14px; line-height: 1.43; }
+
+/* Isian berpenghitung: kotak 72, isi 16 di atas, "14 dari 80" 14 text-2 kanan bawah */
+.hitungKotak {
+  display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-12) var(--w-space-12) var(--w-space-8);
+  border: 1.5px solid var(--w-line); border-radius: var(--w-radius-field); background: var(--w-surface);
+}
+.hitungKotak:focus-within { border: 2px solid var(--w-primary); padding: calc(var(--w-space-12) - 0.5px) calc(var(--w-space-12) - 0.5px) calc(var(--w-space-8) - 0.5px); }
+.hitungGalat, .hitungGalat:focus-within { border: 2px solid var(--w-danger); }
+.hitungIsi {
+  border: 0; outline: none; background: transparent; padding: 0; width: 100%; resize: vertical;
+  font-family: var(--w-font-teks); font-size: 16px; line-height: 1.5; color: var(--w-text-1);
+}
+.hitungAngka { align-self: flex-end; font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+
+/* Kotak cari 48, ikon 24 kiri */
+.cari { position: relative; flex: 1 1 280px; min-width: 0; }
+.cariIkon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--w-text-2); pointer-events: none; }
+.cariIsi {
+  width: 100%; min-height: 48px; padding: 0 var(--w-space-16) 0 44px; border-radius: var(--w-radius-field); border: 1.5px solid var(--w-line);
+  background: var(--w-surface); font-family: var(--w-font-teks); font-size: 16px; line-height: 1.5; color: var(--w-text-1);
+}
+.cariIsi::placeholder { color: var(--w-text-2); }
+.cariIsi:focus { outline: none; border: 2px solid var(--w-primary); }
+
+/* Opsi bulat 24: kosong garis text-2, terpilih primary dengan centang putih. Baris 44 */
+.opsi { display: flex; align-items: center; gap: var(--w-space-12); min-height: 44px; cursor: pointer; position: relative; }
+.opsiAsli { position: absolute; opacity: 0; width: 24px; height: 24px; margin: 0; cursor: pointer; }
+.opsiBulat {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--w-text-2); display: inline-flex;
+  align-items: center; justify-content: center; color: var(--w-on-primary); background: var(--w-surface);
+}
+.opsiAsli:checked + .opsiBulat { background: var(--w-primary); border-color: var(--w-primary); }
+.opsiAsli:focus-visible + .opsiBulat { outline: 2px solid var(--w-primary); outline-offset: 3px; }
+.opsiTeks { font-size: 16px; line-height: 1.5; color: var(--w-text-1); }
+.opsiTeksPilih { font-size: 16px; line-height: 1.5; color: var(--w-text-2); }
+.opsi:hover .opsiBulat { border-color: var(--w-text-1); }
+
+/* Keadaan kosong admin: kartu putih, pad 40, lingkaran 64 surface-2 */
+.kosong {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--w-space-12);
+  padding: var(--w-space-40) var(--w-space-24); background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card);
+}
+.kosongPutus { border-style: dashed; }
+.kosongLingkar { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--w-surface-2); color: var(--w-text-2); }
+.kosongJudul { color: var(--w-text-1); }
+.kosongIsi { font-size: 16px; line-height: 1.5; color: var(--w-text-2); max-width: 680px; }
+.kosongAksi { margin-top: var(--w-space-4); }
+
+/* Kotak foto */
+.foto { display: block; object-fit: cover; border-radius: var(--w-radius-small); flex: none; background: var(--w-surface-2); }
+.fotoKosong {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--w-space-8); flex: none;
+  border-radius: var(--w-radius-small); background: var(--w-surface-2); color: var(--w-text-2);
+}
+.fotoBesar { border-radius: var(--w-radius-card); }
+.fotoTeks { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+
+/* Banner */
+.banner {
+  display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16);
+  border-radius: var(--w-radius-card); background: var(--w-danger-container); color: var(--w-text-1);
+}
+.bannerIkon { color: var(--w-danger); }
+.bannerTeks { flex: 1 1 auto; font-size: 14px; line-height: 1.43; min-width: 0; }
+.bannerKuning {
+  display: flex; align-items: flex-start; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-12);
+  border-radius: var(--w-radius-card); background: var(--w-warning-container); color: var(--w-text-1);
+}
+.bannerKuningIkon { color: var(--w-warning); }
+
+/* Tombol teks */
+.tombolTeks {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--w-space-12);
+  border: 0; background: transparent; border-radius: var(--w-radius-button); cursor: pointer; text-decoration: none;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38; color: var(--w-primary-teks); white-space: nowrap;
+}
+.tombolTeks:hover { background: var(--w-primary-container); }
+.tombolTeks:disabled { color: var(--w-text-2); cursor: not-allowed; background: transparent; }
+.tombolTeksGelap { color: var(--w-brand-deep); }

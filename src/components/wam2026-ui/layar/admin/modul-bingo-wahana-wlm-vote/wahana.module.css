@@ -1,0 +1,10 @@
+/* Wahana 97177: kartu jam tiga isian + Simpan, tabel wahana utama dan cadangan (baris 52, kepala text-2). */
+.kartuJam { gap: var(--w-space-12); }
+.barisJam { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: var(--w-space-16); align-items: end; }
+@media (max-width: 900px) { .barisJam { grid-template-columns: 1fr; } }
+.kartuTabel { gap: var(--w-space-12); }
+.tabel { min-width: 760px; }
+.tabel th { color: var(--w-text-2); }
+.tabel td { height: 52px; padding-top: 4px; padding-bottom: 4px; }
+.aksi { display: flex; gap: var(--w-space-8); }
+.catatan { font-size: 14px; line-height: 1.43; color: var(--w-text-2); overflow-wrap: anywhere; }

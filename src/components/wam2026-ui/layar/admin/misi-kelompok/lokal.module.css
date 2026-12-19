@@ -1,0 +1,48 @@
+/* Komponen kecil lokal (Lokal.tsx). Ukuran dari desain 64316 (centang 24, isian berhitung), 99701 (kosong kecil), 65584 (banner). */
+
+/* Centang bulat: area ketuk 44, lingkaran 24 */
+.centang { position: relative; display: flex; align-items: flex-start; gap: var(--w-space-12); min-height: 44px; padding: 10px 0; cursor: pointer; }
+.centangSaja { justify-content: center; min-width: 44px; padding: 10px; }
+.centangAsli { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.centangBulat {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 1.5px solid var(--w-text-2); background: var(--w-surface); color: var(--w-on-primary);
+  transition: background var(--w-durasi-cepat) var(--w-ease-standar), border-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.centangAsli:checked + .centangBulat { background: var(--w-primary); border-color: var(--w-primary); }
+.centangAsli:focus-visible + .centangBulat { outline: 2px solid var(--w-primary); outline-offset: 2px; }
+.centang:hover .centangBulat { border-color: var(--w-text-1); }
+.centangTeks { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 1px; }
+.centangLabel { font-size: 16px; line-height: 1.38; color: var(--w-text-1); }
+.centangKet { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+
+/* Isian dengan penghitung */
+.isianWadah { position: relative; }
+.isianSatu { min-height: 48px; }
+.isianTeks { display: block; min-height: 64px; resize: vertical; }
+.isianBerhitung .isianTeks, .isianBerhitung .isianSatu { padding-bottom: 28px; min-height: 72px; }
+.isianBerhitung .isianSatu { padding-top: 12px; }
+.isianBerhitung .isianTeks:focus, .isianBerhitung .isianSatu:focus { padding: 11.5px 15.5px 27.5px; }
+.isianTeks:focus { padding: 11.5px 15.5px; }
+.isianBerikon .isianSatu { padding-left: 48px; }
+.isianBerikon .isianSatu:focus { padding-left: 47.5px; }
+.isianIkon { position: absolute; left: 14px; top: 12px; color: var(--w-text-2); pointer-events: none; }
+.hitung { position: absolute; right: 12px; bottom: 8px; font-size: 14px; line-height: 1.43; color: var(--w-text-2); pointer-events: none; }
+
+/* Kosong kecil dalam kartu */
+.kosong { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-12); padding: 40px var(--w-space-24); text-align: center; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); }
+.kosongLingkar { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--w-cream); color: var(--w-text-2); }
+.kosongJudul { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; color: var(--w-text-1); }
+.kosongIsi { font-size: 16px; line-height: 1.5; color: var(--w-text-2); }
+
+/* Banner */
+.bannerKuning, .bannerGalat { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-12); border-radius: var(--w-radius-card); flex-wrap: wrap; }
+.bannerKuning { background: var(--w-warning-container); }
+.bannerKuningIkon { color: var(--w-warning); flex: none; }
+.bannerGalat { background: var(--w-danger-container); }
+.bannerGalatIkon { color: var(--w-danger); flex: none; }
+.bannerTeks { flex: 1 1 240px; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+
+.foto { display: block; object-fit: cover; border-radius: var(--w-radius-small); background: var(--w-foto-kosong); flex: none; }
+
+@media (prefers-reduced-motion: reduce) { .centangBulat { transition: none; } }

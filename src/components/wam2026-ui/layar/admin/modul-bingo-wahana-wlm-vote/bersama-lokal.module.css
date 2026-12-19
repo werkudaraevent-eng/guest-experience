@@ -1,0 +1,101 @@
+/* Komponen lokal Modul acara 34b. Ukuran dari 96413 (status), 95803 (chip kategori), 97085 (kosong), 109978 (info). */
+
+/* Status pill 32: pad 0 12, gap 8, ikon 24, label 12/600 text-1 */
+.status {
+  display: inline-flex; align-items: center; gap: var(--w-space-8); min-height: 32px; padding: 4px var(--w-space-12);
+  border-radius: var(--w-radius-pill); font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33;
+  letter-spacing: 0.02em; color: var(--w-text-1); width: fit-content; max-width: 100%;
+}
+.statusIkon { flex: none; }
+.statusLabel { min-width: 0; }
+.stSukses { background: var(--w-success-container); }
+.stSukses .statusIkon { color: var(--w-success); }
+.stBahaya { background: var(--w-danger-container); }
+.stBahaya .statusIkon { color: var(--w-danger); }
+.stNetral { background: var(--w-surface-2); }
+.stNetral .statusIkon { color: var(--w-text-2); }
+.stPeringatan { background: var(--w-warning-container); }
+.stPeringatan .statusIkon { color: var(--w-text-1); }
+.stPrimary { background: var(--w-primary-container); }
+.stPrimary .statusIkon { color: var(--w-brand-deep); }
+
+/* Chip pilihan: label 12 text-2, chip 32 pad 12, 12/600, garis line; aktif primary-container brand-deep */
+.chipGrup { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.chipLabel { font-size: 12px; line-height: 1.33; color: var(--w-text-2); font-weight: 600; letter-spacing: 0.02em; }
+.chipBaris { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.chip {
+  position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--w-space-12);
+  border-radius: var(--w-radius-pill); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em; cursor: pointer;
+}
+.chip::before { content: ""; position: absolute; inset: -6px 0; }
+.chip:hover { background: var(--w-surface-2); }
+.chipAktif, .chipAktif:hover { background: var(--w-primary-container); border-color: var(--w-primary-container); color: var(--w-brand-deep); }
+
+/* Kartu kosong: pad 40 24, ikon di lingkaran 64 surface-2 */
+.kosong {
+  display: flex; flex-direction: column; align-items: center; gap: var(--w-space-12); padding: var(--w-space-40) var(--w-space-24);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); text-align: center;
+}
+.kosongLingkar { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--w-surface-2); color: var(--w-text-2); }
+.kosongJudul { color: var(--w-text-1); }
+.kosongIsi { font-size: 16px; line-height: 1.5; color: var(--w-text-2); max-width: 720px; }
+
+/* Banner: radius-card, pad 12, gap 12, ikon 24, teks 14 text-1, aksi teks 14/600 di kanan */
+.banner { display: flex; align-items: flex-start; gap: var(--w-space-12); padding: var(--w-space-12); border-radius: var(--w-radius-card); }
+.bannerIkon { flex: none; }
+.bannerTeks { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.43; color: var(--w-text-1); padding-top: 2px; }
+.bannerAksi {
+  flex: none; align-self: center; min-height: 44px; padding: 0 var(--w-space-4); background: none; border: 0; cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1);
+}
+.bannerAksi:hover { text-decoration: underline; }
+.bnInfo { background: var(--w-surface-2); }
+.bnInfo .bannerIkon { color: var(--w-text-2); }
+.bnGalat { background: var(--w-danger-container); }
+.bnGalat .bannerIkon { color: var(--w-danger); }
+.bnSukses { background: var(--w-success-container); }
+.bnSukses .bannerIkon { color: var(--w-success); }
+.bnPeringatan { background: var(--w-warning-container); }
+.bnPeringatan .bannerIkon { color: var(--w-warning); }
+
+/* Centang bulat 24 */
+.centang { position: relative; display: inline-flex; align-items: center; gap: var(--w-space-12); min-height: 44px; cursor: pointer; }
+.centangAsli { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.centangBulat {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid var(--w-text-2); background: var(--w-surface); color: var(--w-on-primary); flex: none;
+}
+.centangAktif { background: var(--w-primary); border-color: var(--w-primary); }
+.centangAsli:focus-visible + .centangBulat { outline: 2px solid var(--w-primary); outline-offset: 2px; }
+.centangTeks { font-size: 16px; line-height: 1.5; color: var(--w-text-2); }
+
+/* Baris saklar */
+.saklarJudul { font-weight: 600; font-size: 16px; line-height: 1.38; color: var(--w-text-1); }
+.saklarKet { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+
+/* Daftar sunting: baris pad 8 0, garis antar baris, teks 16 */
+.sunting { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.suntingDaftar { display: flex; flex-direction: column; }
+.suntingBingkai { border: 1px solid var(--w-line); border-radius: var(--w-radius-card); }
+.suntingBaris { display: flex; align-items: center; gap: var(--w-space-8); padding: var(--w-space-8) 0; min-height: 60px; }
+.suntingBingkai .suntingBaris { padding: 4px var(--w-space-12); min-height: 52px; }
+.suntingBaris + .suntingBaris { border-top: 1px solid var(--w-line); }
+.suntingTeks { flex: 1 1 auto; min-width: 0; font-size: 16px; line-height: 1.5; color: var(--w-text-1); overflow-wrap: anywhere; }
+.suntingTebal { font-weight: 600; }
+.suntingKanan { flex: none; font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.suntingInput {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 var(--w-space-12); border-radius: var(--w-radius-field);
+  border: 2px solid var(--w-primary); background: var(--w-surface); color: var(--w-text-1); font-family: var(--w-font-teks); font-size: 16px;
+}
+.suntingInput:focus { outline: none; }
+
+/* Isian banyak baris */
+.area { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.areaLabel { font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+.areaIsi {
+  width: 100%; min-height: 48px; padding: 11px var(--w-space-16); border-radius: var(--w-radius-field); border: 1.5px solid var(--w-line);
+  background: var(--w-surface); color: var(--w-text-1); font-family: var(--w-font-teks); font-size: 16px; line-height: 1.45; resize: vertical;
+}
+.areaIsi::placeholder { color: var(--w-text-2); }
+.areaIsi:focus { outline: none; border: 2px solid var(--w-primary); padding: 10.5px calc(var(--w-space-16) - 0.5px); }

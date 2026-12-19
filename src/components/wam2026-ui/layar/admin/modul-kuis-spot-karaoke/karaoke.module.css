@@ -1,0 +1,20 @@
+/* Karaoke Battle · Daftar (94140, 94367, 94718, 95076, 95313) */
+.redup { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.tersembunyi { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.labelKecil { font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+
+.kotakBaris { list-style: none; margin: 0; padding: 0; border: 1px solid var(--w-line); border-radius: var(--w-radius-card); overflow: hidden; }
+
+.selPegangan { width: 44px; padding-right: 0; }
+.pegangan {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: var(--w-radius-small);
+  background: transparent; color: var(--w-text-2); cursor: grab;
+}
+.pegangan:hover { background: var(--w-surface-2); color: var(--w-text-1); }
+.pegangan:active { cursor: grabbing; }
+.barisSeret { opacity: 0.5; }
+
+.daftarJuri { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; }
+
+.bacaSaja { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.bacaSajaNilai { min-height: 48px; display: flex; align-items: center; padding: 0 var(--w-space-16); border-radius: var(--w-radius-field); background: var(--w-surface-2); color: var(--w-text-1); font-size: 16px; }

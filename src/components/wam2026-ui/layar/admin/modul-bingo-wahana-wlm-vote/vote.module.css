@@ -1,0 +1,27 @@
+/* Vote 109896: tabel sesi (judul 16/600 + sub 14), status pil, aksi ikon + Duplikat quiet; laci sesi vote. */
+.kartuTabel { gap: var(--w-space-12); }
+.tabel { min-width: 860px; }
+.tabel th { color: var(--w-text-2); }
+.tabel td { padding-top: var(--w-space-8); padding-bottom: var(--w-space-8); }
+.sesiJudul { font-weight: 600; font-size: 16px; line-height: 1.38; color: var(--w-text-1); }
+.sesiSub { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.aksi { display: flex; align-items: center; gap: var(--w-space-4); }
+.memuat { display: flex; flex-direction: column; gap: var(--w-space-12); }
+
+.bagian { display: flex; flex-direction: column; gap: var(--w-space-12); scroll-margin-top: var(--w-space-16); }
+.label { font-size: 12px; line-height: 1.33; font-weight: 600; letter-spacing: 0.02em; color: var(--w-text-2); }
+.catatan { font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+.catatanKecil { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.barisPemilih { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.tigaKolom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--w-space-12); }
+
+.daftarOrang { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.chipBaris { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.chip {
+  position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--w-space-12);
+  border-radius: var(--w-radius-pill); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em; cursor: pointer;
+}
+.chip::before { content: ""; position: absolute; inset: -6px 0; }
+.chip:hover { background: var(--w-surface-2); }
+.chipAktif, .chipAktif:hover { background: var(--w-primary-container); border-color: var(--w-primary-container); color: var(--w-brand-deep); }

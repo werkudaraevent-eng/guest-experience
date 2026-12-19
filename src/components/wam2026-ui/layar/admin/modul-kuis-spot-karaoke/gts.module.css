@@ -1,0 +1,81 @@
+/* Guess the Spot · Daftar dan Slot (91827 sampai 103044) */
+.redup { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.galat { font-size: 14px; line-height: 1.43; color: var(--w-danger); }
+.labelKecil { font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); padding: 0; }
+
+.saringBaris { display: flex; align-items: center; gap: var(--w-space-12); flex-wrap: wrap; }
+.segmen { flex: 0 1 360px; min-width: 260px; }
+
+.selFoto { width: 88px; }
+.selNama { font-weight: 600; color: var(--w-text-1); }
+.selKosong { text-align: center; color: var(--w-text-2); }
+.kakiTabel { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-12); flex-wrap: wrap; }
+
+/* Laci spot */
+.fotoBaris { display: flex; align-items: center; gap: var(--w-space-12); flex-wrap: wrap; }
+.fotoBaris > p { flex: 1 1 220px; }
+.kelompokIsian { display: flex; flex-direction: column; gap: var(--w-space-8); border: 0; margin: 0; padding: 0; min-width: 0; }
+.opsiBaris { display: flex; align-items: center; gap: var(--w-space-12); }
+.opsiRadio { position: relative; flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.opsiRadio input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.radioBulat { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--w-text-2); background: var(--w-surface); }
+.opsiRadio input:checked + .radioBulat { border: 7px solid var(--w-primary); }
+.opsiRadio input:focus-visible + .radioBulat { outline: 2px solid var(--w-primary); outline-offset: 3px; }
+.opsiIsi, .opsiIsiPilih {
+  flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0 var(--w-space-16); border-radius: var(--w-radius-field);
+  border: 1.5px solid var(--w-line); background: var(--w-surface); font-family: var(--w-font-teks); font-size: 16px; line-height: 1.5; color: var(--w-text-1);
+}
+.opsiIsiPilih { border: 2px solid var(--w-primary); }
+.opsiIsi:focus, .opsiIsiPilih:focus { outline: none; border: 2px solid var(--w-primary); }
+
+/* Slot */
+.slotKepala { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--w-space-12); flex-wrap: wrap; }
+.slotKepalaTeks { display: flex; flex-direction: column; gap: var(--w-space-4); flex: 1 1 320px; min-width: 0; }
+.slotAlat { display: flex; align-items: center; gap: var(--w-space-12); flex-wrap: wrap; }
+.slotAlat > :first-child { flex: 0 1 280px; min-width: 220px; }
+.tingkat { font-weight: 600; color: var(--w-text-1); }
+.kotakPutus {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--w-space-12);
+  padding: var(--w-space-40) var(--w-space-24); border: 1.5px dashed var(--w-line); border-radius: var(--w-radius-card);
+}
+.kotakPutusLingkar { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--w-surface-2); color: var(--w-text-2); }
+
+/* Poin dan target */
+.poinWadah { overflow-x: auto; }
+.poin { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+.poin th { text-align: left; font-weight: 600; font-size: 12px; line-height: 1.33; color: var(--w-text-2); padding: 0 var(--w-space-8) var(--w-space-8) 0; }
+.poin td { padding: var(--w-space-4) var(--w-space-8) var(--w-space-4) 0; vertical-align: middle; }
+.poin td:first-child { font-weight: 600; white-space: nowrap; }
+.poinIsi {
+  width: 100%; min-width: 64px; min-height: 44px; padding: 0 var(--w-space-12); border-radius: var(--w-radius-field); border: 1.5px solid var(--w-line);
+  background: var(--w-surface); font-family: var(--w-font-teks); font-size: 16px; color: var(--w-text-1);
+}
+.poinIsi:focus { outline: none; border: 2px solid var(--w-primary); }
+.poinTeks { min-width: 120px; }
+
+/* Unggah */
+.dropzone {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--w-space-12);
+  padding: var(--w-space-32) var(--w-space-24); border: 1.5px dashed var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface);
+  transition: border-color var(--w-durasi-cepat) var(--w-ease-standar), background-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.dropzoneAktif { border-color: var(--w-primary); background: var(--w-primary-container); }
+.dropLingkar { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--w-primary-container); color: var(--w-primary-teks); }
+.dropJudul { font-weight: 600; font-size: 16px; line-height: 1.5; color: var(--w-text-1); }
+.berkasDaftar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--w-space-8); }
+.berkasBaris { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); flex-wrap: wrap; }
+.berkasBarisGagal { border-color: var(--w-danger); }
+.berkasTeks { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+.berkasNama { font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); overflow-wrap: anywhere; }
+.berkasBar { display: flex; align-items: center; gap: var(--w-space-8); }
+.berkasBar > :first-child { flex: 1 1 auto; }
+.berkasPersen { font-size: 12px; line-height: 1.33; font-weight: 600; color: var(--w-text-2); min-width: 32px; text-align: right; }
+.berkasGalat { font-size: 14px; line-height: 1.43; color: var(--w-danger); }
+.berkasStatus { display: flex; align-items: center; gap: var(--w-space-8); }
+
+/* Ubah slot */
+.fotoSlot { display: flex; align-items: flex-start; gap: var(--w-space-16); flex-wrap: wrap; }
+.fotoSlotAksi { display: flex; flex-direction: column; gap: var(--w-space-8); flex: 1 1 200px; min-width: 0; }
+.fotoSlotTombol { display: flex; gap: var(--w-space-8); flex-wrap: wrap; align-items: center; }
+.bacaSaja { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.bacaSajaNilai { min-height: 48px; display: flex; align-items: center; padding: 0 var(--w-space-16); border-radius: var(--w-radius-field); background: var(--w-surface-2); color: var(--w-text-1); font-size: 16px; }

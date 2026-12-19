@@ -1,0 +1,13 @@
+/* Kuis live · Daftar (65660, 65756) */
+.cara { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--w-space-12); }
+.caraBaris { display: flex; gap: var(--w-space-12); font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+.caraNo { flex: none; width: 20px; color: var(--w-text-2); }
+
+.baruBaris { display: flex; align-items: flex-start; gap: var(--w-space-12); flex-wrap: wrap; }
+.baruBaris > :first-child { flex: 1 1 320px; }
+/* Tombol sejajar kotak isian (label 20 + jarak 8 di atas kotak) */
+.baruTombol { margin-top: 28px; }
+
+.kuisKepala { display: flex; align-items: center; gap: var(--w-space-12); flex-wrap: wrap; justify-content: space-between; }
+.chipBaris { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.ringkas { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }

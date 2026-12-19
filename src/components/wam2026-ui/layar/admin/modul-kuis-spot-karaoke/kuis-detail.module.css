@@ -1,0 +1,56 @@
+/* Kuis live · Detail (65822, 66298, 66851, 66972, 67120) */
+.jangkar { scroll-margin-top: var(--w-space-24); }
+.redup { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.tersembunyi { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.judulBaris { display: flex; align-items: flex-start; gap: var(--w-space-12); flex-wrap: wrap; }
+.judulBaris > :first-child { flex: 1 1 320px; }
+.judulTombol { margin-top: 28px; }
+
+/* Level: judul 18 kiri, "15 detik per soal · 5 soal" 14/600 text-2 kanan */
+.level { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.levelKepala { display: flex; align-items: baseline; justify-content: space-between; gap: var(--w-space-12); flex-wrap: wrap; }
+.levelInfo { font-size: 14px; line-height: 1.43; font-weight: 600; color: var(--w-text-2); }
+
+/* Daftar soal: bingkai line radius-card, baris pad 16, garis antar baris */
+.soalDaftar { list-style: none; margin: 0; padding: 0; border: 1px solid var(--w-line); border-radius: var(--w-radius-card); overflow: hidden; }
+.soalBaris { display: flex; align-items: flex-start; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16); flex-wrap: wrap; }
+.soalBaris + .soalBaris { border-top: 1px solid var(--w-line); }
+.soalNo { flex: none; width: 24px; font-weight: 600; font-size: 16px; line-height: 1.38; color: var(--w-text-1); }
+.soalIsi { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+.opsiGrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--w-space-24); row-gap: 4px; }
+.opsi, .opsiBenar { display: flex; align-items: center; gap: var(--w-space-8); font-size: 14px; line-height: 1.43; color: var(--w-text-2); min-width: 0; }
+.opsiBenar { color: var(--w-success); }
+.opsiHuruf { flex: none; width: 12px; font-weight: 600; font-size: 12px; line-height: 1.33; color: var(--w-text-1); text-align: center; }
+@media (max-width: 600px) { .opsiGrid { grid-template-columns: 1fr; } }
+
+/* Laci soal */
+.pilihanDaftar { display: flex; flex-direction: column; gap: var(--w-space-16); }
+.pilihanBaris { display: flex; align-items: flex-start; gap: var(--w-space-8); }
+.tanda, .tandaBenar {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-top: -6px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--w-text-2); cursor: pointer;
+}
+.tandaBenar { color: var(--w-success); }
+.tanda:hover { background: var(--w-surface-2); color: var(--w-text-1); }
+.bantu { font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.bantuGalat { font-size: 14px; line-height: 1.43; color: var(--w-danger); }
+
+/* Pengendali dan permainan: baris di kotak berbingkai */
+.kotakBaris { list-style: none; margin: 0; padding: 0; border: 1px solid var(--w-line); border-radius: var(--w-radius-card); overflow: hidden; }
+.tambahBaris { display: flex; align-items: flex-end; gap: var(--w-space-12); flex-wrap: wrap; }
+.tambahBaris > :first-child { flex: 1 1 320px; }
+.tambahTombol { flex: none; }
+
+/* Layar besar */
+.url { padding: var(--w-space-8) var(--w-space-12); border-radius: var(--w-radius-small); background: var(--w-surface-2); font-size: 14px; line-height: 1.43; color: var(--w-text-1); overflow-wrap: anywhere; }
+.tombolBaris { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+
+/* Tabel hasil: kepala 12/600 renggang text-2, tiap baris kotak radius-card */
+.pilWadah { overflow-x: auto; }
+.pil { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin: -8px 0; font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+.pilLebar { max-width: none; }
+.pil th { text-align: left; padding: 0 var(--w-space-12); font-family: var(--w-font-display); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.12em; color: var(--w-text-2); }
+.pil td { padding: var(--w-space-12); border-top: 1px solid var(--w-line); border-bottom: 1px solid var(--w-line); background: var(--w-surface); overflow-wrap: break-word; }
+.pil td:first-child { border-left: 1px solid var(--w-line); border-radius: var(--w-radius-card) 0 0 var(--w-radius-card); }
+.pil td:last-child { border-right: 1px solid var(--w-line); border-radius: 0 var(--w-radius-card) var(--w-radius-card) 0; }
