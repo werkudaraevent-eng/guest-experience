@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const jalur = "/wam2026/admin/misi";
+const jalur = "/dev-preview/wam2026-ui/admin/misi";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }),

@@ -16,29 +16,18 @@ const config: NextConfig = {
   // Panduan ke Werkudara: the office's public guide for every visitor, a finished page served as it
   // was designed (public/panduan-ke-werkudara), not an event.
   async rewrites() {
-    // beforeFiles, not the default afterFiles: the address must be rewritten before the folders are tried, else
-    // /wam2026/... would never reach the page behind it (and the real app's intercepting sheet needs the same order).
-    // 19 Des 2026, the owner's decision: /wam2026 shows the dummy WAM 2026 app (src/components/wam2026-ui, folder
-    // src/app/dev-preview/wam2026-ui), gated in production like the real app. The real app (src/app/wam/acara) stays in the
-    // repo; only its sign-in page and its share image keep their address, so people can still sign in.
-    // The photographers' upload page (keputusan 43) has no sign-in, no frame and no gate: its own page (src/app/fotografer).
-    return {
-      beforeFiles: [
-        { source: "/wam2026/fotografer/:link", destination: "/fotografer/:link" },
-        { source: "/wam2026/opengraph-image", destination: "/wam/acara/opengraph-image" },
-        { source: "/wam2026/masuk", destination: "/wam/acara/masuk" },
-        { source: "/wam2026/masuk/:path*", destination: "/wam/acara/masuk/:path*" },
-        { source: "/wam2026/daftar-layar", destination: "/dev-preview/wam2026-ui" },
-        { source: "/wam2026/admin", destination: "/dev-preview/wam2026-ui/admin" },
-        { source: "/wam2026/admin/:path*", destination: "/dev-preview/wam2026-ui/admin/:path*" },
-        { source: "/wam2026", destination: "/dev-preview/wam2026-ui/app" },
-        { source: "/wam2026/:path*", destination: "/dev-preview/wam2026-ui/app/:path*" },
-      ],
-    };
+    // beforeFiles, not the default afterFiles: Next adds the intercepting routes ((app)/@sheet/(.)agenda/[id], Detail sesi as a
+    // sheet over the screen) as beforeFiles rewrites whose source is the folder's address (/wam/acara/agenda/:id). The address
+    // /wam2026/agenda/x must already be /wam/acara/agenda/x when they are tried, else the sheet is never intercepted: a tap on a
+    // session went to the full Agenda page (its skeleton behind the sheet, and Beranda left behind).
+    // The photographers' upload page (keputusan 43) is not part of Main WAM: it has no sign-in, no frame and no gate, so it is served from
+    // its own page (src/app/fotografer) before the general rule below sends /wam2026/* into the app.
+    return { beforeFiles: [{ source: "/wam2026/fotografer/:link", destination: "/fotografer/:link" }, { source: "/wam2026", destination: "/wam/acara" }, { source: "/wam2026/:path*", destination: "/wam/acara/:path*" }] };
   },
   async redirects() {
     return [
-      // The real app's old address (/wam/acara) lands on /wam2026, which since 19 Des 2026 serves the dummy app (rewrites above).
+      // WAM 2026 (the event app) is published as /wam2026; the folder stays src/app/wam/acara (it shares /wam's layout) and
+      // the rewrite below serves it. The old address keeps working for links already sent.
       { source: "/wam/acara", destination: "/wam2026", permanent: true },
       { source: "/wam/acara/:path*", destination: "/wam2026/:path*", permanent: true },
       // Ringkasan panitia/BOD in the event app was removed on 23 Nov 2026 (the owner's ask); old links land on Beranda, not a 404.

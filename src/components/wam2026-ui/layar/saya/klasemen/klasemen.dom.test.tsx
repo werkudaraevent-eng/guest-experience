@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/wam2026/saya/klasemen";
+let jalur = "/dev-preview/wam2026-ui/app/saya/klasemen";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 async function buka(path: string, hari = "hari-3") {
-  jalur = `/wam2026/${path}`;
+  jalur = `/dev-preview/wam2026-ui/app/${path}`;
   sessionStorage.setItem("wam2026-ui-demo", JSON.stringify({ peran: "peserta", keadaan: hari }));
   const galat = vi.spyOn(console, "error").mockImplementation(() => {});
   await act(async () => {
@@ -68,7 +68,7 @@ describe("layar klasemen peserta", () => {
     ada("Kelompokmu");
     ada("Hadiah diumumkan malam ini oleh MC");
     const tautan = screen.getByRole("link", { name: /Buka Rapor Kelompokku/ });
-    expect(tautan.getAttribute("href")).toBe("/wam2026/saya/klasemen/rapor");
+    expect(tautan.getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/saya/klasemen/rapor");
   });
 
   it("Award Night sebelum waktunya: undangan, tanpa hasil (B2)", async () => {
@@ -99,7 +99,7 @@ describe("layar klasemen peserta", () => {
     ada("Anggota 10 orang");
     ada("HOD");
     ada("Leader");
-    expect(screen.getByRole("link", { name: "Lihat klasemen lengkap" }).getAttribute("href")).toBe("/wam2026/saya/klasemen/lengkap");
+    expect(screen.getByRole("link", { name: "Lihat klasemen lengkap" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/saya/klasemen/lengkap");
     expect(document.body.textContent).not.toMatch(teksLarangan);
   });
 

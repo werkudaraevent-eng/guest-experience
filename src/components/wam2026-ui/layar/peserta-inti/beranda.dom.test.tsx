@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/wam2026", useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/dev-preview/wam2026-ui/app", useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
 
 import type { KeadaanHari } from "../../data/types";
 import { PenyediaDemo } from "../../shell/Demo";
@@ -52,7 +52,7 @@ describe("Beranda peserta", () => {
     keadaanDemo = "sesudah";
     await tampilkan();
     expect(screen.getByText("WAM Wrapped sudah dibuka")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Lihat ceritamu" }).getAttribute("href")).toBe("/wam2026/momen/wrapped");
+    expect(screen.getByRole("link", { name: "Lihat ceritamu" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/momen/wrapped");
     expect(screen.getByText(/Misi ke-2 dari 6 kelompok\s+·\s+4 dari 13 misi/)).toBeTruthy();
     expect(screen.getByText("Kamar 73%, Perjalanan 9%, Makan 18%")).toBeTruthy();
     expect(screen.getByText("12 baru")).toBeTruthy();

@@ -7,7 +7,7 @@ export type PropsLayar = { param: Record<string, string> };
 
 export type Area = "peserta-inti" | "momen" | "saya" | "game" | "peran" | "admin";
 
-/** Satu layar di aplikasi HP (rute `/wam2026/<pola>`). */
+/** Satu layar di aplikasi HP (rute `/dev-preview/wam2026-ui/app/<pola>`). */
 export type EntriLayar = {
   /** Pola rute relatif terhadap app/, tanpa garis miring di depan. "" = Beranda. Segmen `:nama` jadi param. */
   pola: string;
@@ -26,7 +26,7 @@ export type EntriLayar = {
   keadaan?: KeadaanHari;
 };
 
-/** Satu layar admin desktop (rute `/wam2026/admin/<pola>`). */
+/** Satu layar admin desktop (rute `/dev-preview/wam2026-ui/admin/<pola>`). */
 export type EntriAdmin = {
   pola: string;
   judul: string;

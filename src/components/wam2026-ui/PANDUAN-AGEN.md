@@ -1,9 +1,6 @@
 # Panduan agen layar wam2026-ui
 
-Aplikasi WAM 2026 klik-tembus dari desain FigCraft, data dummy. Sejak 19 Des 2026 (keputusan pemilik) tampil di `/wam2026`
-(admin `/wam2026/admin`, daftar layar `/wam2026/daftar-layar`), ditulis ulang di `next.config.ts` ke folder
-`src/app/dev-preview/wam2026-ui`. Di produksi bergerbang seperti aplikasi asli (`gerbang.ts`). Alur masuk contoh di
-`contoh-masuk`, karena `/wam2026/masuk` adalah login asli. Tautan selalu lewat `app()`/`admin()` dari `layar/rute.ts`.
+Aplikasi WAM 2026 klik-tembus dari desain FigCraft, data dummy, di `/dev-preview/wam2026-ui`. Tertutup di produksi.
 Aplikasi asli `/wam/acara` (components/main-wam) **tidak** disentuh.
 
 ## Aturan utama

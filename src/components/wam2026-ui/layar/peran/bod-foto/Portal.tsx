@@ -11,7 +11,6 @@ import {
   ALBUM_PORTAL, ANTREAN_GAGAL, ANTREAN_MENGUNGGAH, ANTREAN_OFFLINE, ANTREAN_SELESAI, FOTO_PORTAL, FOTO_TERKIRIM, ID_ALBUM_OPENING,
   OFFLINE_HITUNG, TEKS_PORTAL, type Album, type Berkas, type FotoTerkirim,
 } from "./data-lokal";
-import { DAFTAR_LAYAR } from "../../rute";
 import s from "./portal.module.css";
 
 /*
@@ -411,7 +410,7 @@ export function LapisDesktop({ children }: { children: ReactNode }) {
     <div className={s.lapis} role="region" aria-label="Portal fotografer, desktop">
       <div className={s.lapisBilah}>
         <span className={`${teks.bodyS} ${s.redup}`}>Portal fotografer · desktop 1024</span>
-        <Link className={s.tutup} href={DAFTAR_LAYAR}>Tutup layar</Link>
+        <Link className={s.tutup} href="/dev-preview/wam2026-ui">Tutup layar</Link>
       </div>
       <div className={s.kanvas}>{children}</div>
     </div>

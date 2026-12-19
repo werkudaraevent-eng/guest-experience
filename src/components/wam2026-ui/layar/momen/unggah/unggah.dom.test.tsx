@@ -5,7 +5,7 @@ const dorong = vi.fn();
 const perkecil = vi.hoisted(() => vi.fn());
 vi.mock("./berkas", async (asli) => ({ ...(await asli<typeof import("./berkas")>()), perkecilFoto: perkecil }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/wam2026/momen/kamera",
+  usePathname: () => "/dev-preview/wam2026-ui/app/momen/kamera",
   useRouter: () => ({ back: vi.fn(), push: dorong }),
 }));
 
@@ -106,7 +106,7 @@ describe("unggah foto: interaksi", () => {
     tampil(LAYAR_UNGGAH.find((e) => e.frame === "13419")!);
     fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
     await act(async () => { vi.advanceTimersByTime(400); });
-    expect(dorong).toHaveBeenCalledWith("/wam2026/momen");
+    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/momen");
     expect(screen.getByText("Terkirim. Salinan asli juga tersimpan di HP.")).toBeTruthy();
     vi.useRealTimers();
   });
@@ -149,7 +149,7 @@ describe("unggah foto: interaksi", () => {
     tampil(LAYAR_UNGGAH.find((e) => e.frame === "13660")!);
     const heic = new File([new Uint8Array([0])], "IMG_0002.heic", { type: "" });
     await act(async () => { fireEvent.change(screen.getByTestId("pilih-foto"), { target: { files: [heic] } }); });
-    expect(dorong).toHaveBeenCalledWith("/wam2026/momen/editor");
+    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/momen/editor");
     cleanup();
     tampil(LAYAR_UNGGAH.find((e) => e.frame === "44997")!);
     expect((screen.getByAltText(/Foto pilihanmu/) as HTMLImageElement).getAttribute("src")).toBe("blob:uji-1");

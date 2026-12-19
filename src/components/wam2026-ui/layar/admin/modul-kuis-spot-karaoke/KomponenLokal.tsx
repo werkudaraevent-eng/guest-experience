@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { teks } from "../../../theme/Tema";
 import { Ikon, type IconName } from "../../../ui";
-import { admin, jalurKanonis } from "../../rute";
+import { admin } from "../../rute";
 import { gayaAdmin, type TabAdmin } from "../bersama/Kerangka";
 import l from "./komponen-lokal.module.css";
 
@@ -18,7 +18,7 @@ const gabung = (...x: (string | false | undefined | null)[]) => x.filter(Boolean
 
 /** Tab Modul acara yang tetap menyala di rute turunan (mis. kuis-live/:id, guess-the-spot/slot/1). */
 export function TabModul({ tab }: { tab: TabAdmin[] }) {
-  const jalur = jalurKanonis(usePathname()).replace(/\/$/, "");
+  const jalur = (usePathname() ?? "").replace(/\/$/, "");
   return (
     <nav className={gayaAdmin.tabIsi} aria-label="Modul acara">
       {tab.map((t) => {

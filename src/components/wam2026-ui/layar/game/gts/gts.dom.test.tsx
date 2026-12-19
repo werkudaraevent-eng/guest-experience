@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const push = vi.fn();
 const back = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/wam2026/game/guess-the-spot",
+  usePathname: () => "/dev-preview/wam2026-ui/app/game/guess-the-spot",
   useRouter: () => ({ push, back }),
 }));
 
@@ -24,7 +24,7 @@ import { RangkumanGtsDenganBonus, RangkumanGtsTanpaBonus } from "./RangkumanGts"
 import { LAYAR_GTS } from "./registri";
 import { TebakGtsLayar } from "./TebakGts";
 
-const APP = "/wam2026/";
+const APP = "/dev-preview/wam2026-ui/app/";
 
 function pasang(K: ComponentType<PropsLayar>, param: Record<string, string> = {}) {
   return render(

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/wam2026/momen";
+let jalur = "/dev-preview/wam2026-ui/app/momen";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -16,7 +16,7 @@ afterEach(() => cleanup());
 async function tampilkan(pola: string) {
   const entri = LAYAR_MOMEN.find((x) => x.pola === pola);
   if (!entri) throw new Error(`entri ${pola} tidak ada`);
-  jalur = `/wam2026/${pola}`;
+  jalur = `/dev-preview/wam2026-ui/app/${pola}`;
   const Komponen = entri.komponen;
   const galat = vi.spyOn(console, "error").mockImplementation(() => {});
   await act(async () => {
@@ -122,7 +122,7 @@ describe("Momen dan Mozaik (desain 13, 14, 26)", () => {
   it("Mozaik tidak lagi tampil di Timeline dan Instan (pindah ke Galeri)", async () => {
     await tampilkan("momen");
     expect(screen.queryByText("Mozaik WAM 2026")).toBeNull();
-    expect(screen.getByRole("link", { name: "Galeri" }).getAttribute("href")).toBe("/wam2026/momen/fotoku");
+    expect(screen.getByRole("link", { name: "Galeri" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/momen/fotoku");
     fireEvent.click(screen.getByRole("tab", { name: "Instan" }));
     expect(screen.queryByText("Mozaik WAM 2026")).toBeNull();
   });

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/wam2026/panitia",
+  usePathname: () => "/dev-preview/wam2026-ui/app/panitia",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 
@@ -116,7 +116,7 @@ describe("interaksi", () => {
     expect(screen.getByText("Speed & Gravity · Rides 150 · dikirim 20.21")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Lolos AI 34" }));
     const ubin = screen.getByRole("link", { name: /Detail Lampion Check, Paralayang/ });
-    expect(ubin.getAttribute("href")).toBe("/wam2026/panitia/night-bingo/audit/paralayang/lampion-check");
+    expect(ubin.getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/panitia/night-bingo/audit/paralayang/lampion-check");
     fireEvent.click(screen.getByRole("button", { name: "Aturan pemeriksa otomatis" }));
     expect(screen.getByText("Keyakinan AI minimal 85%")).toBeTruthy();
   });
@@ -129,7 +129,7 @@ describe("interaksi", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Batalkan persetujuan Lampion Check" });
     expect(within(dialog).getByText(/Poin tim turun dari 750 menjadi 350/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Batalkan persetujuan" }));
-    expect(push).toHaveBeenCalledWith("/wam2026/panitia/night-bingo/audit");
+    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/night-bingo/audit");
   });
 
   it("Wahana: tolak tanpa alasan memberi galat, dengan alasan mengeluarkan foto", async () => {
@@ -163,13 +163,13 @@ describe("interaksi", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lihat 2 orang" }));
     expect(screen.getByRole("dialog", { name: "2 HP belum tersinkron" })).toBeTruthy();
     expect(screen.getByText("Rina")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Buka antrean" }).getAttribute("href")).toBe("/wam2026/panitia/wahana");
+    expect(screen.getByRole("link", { name: "Buka antrean" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/panitia/wahana");
     cleanup();
     const siap = entri("79823").e;
     await act(async () => { pasang(siap.komponen); });
     fireEvent.click(screen.getByRole("button", { name: "Kunci skor final" }));
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Kunci sekarang" }));
-    expect(push).toHaveBeenCalledWith("/wam2026/panitia/award-night/layar");
+    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/award-night/layar");
   });
 
   it("Kendali: buka tahap 3 lewat konfirmasi, tahap 4 jadi berikutnya", async () => {

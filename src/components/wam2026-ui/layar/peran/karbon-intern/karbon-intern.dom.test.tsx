@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/wam2026",
+  usePathname: () => "/dev-preview/wam2026-ui/app",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 
@@ -91,7 +91,7 @@ describe("interaksi", () => {
     await buka("81931", { id: "rani" });
     fireEvent.click(screen.getByRole("button", { name: "Simpan untuk Rani" }));
     expect(screen.getByText("Tersimpan untuk Rani · 129 kg")).toBeTruthy();
-    expect(push).toHaveBeenCalledWith("/wam2026/panitia/jejak-karbon");
+    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/jejak-karbon");
     cleanup();
     await buka("81827");
     expect(screen.getByText("49 dari 60 terisi")).toBeTruthy();
@@ -123,7 +123,7 @@ describe("interaksi", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Bus" }));
     expect((screen.getByLabelText("Orang per kendaraan") as HTMLInputElement).value).toBe("30");
     fireEvent.click(screen.getByRole("button", { name: "Simpan perjalanan rombongan" }));
-    expect(push).toHaveBeenCalledWith("/wam2026/panitia/jejak-karbon");
+    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/jejak-karbon");
   });
 
   it("daftar: cari nama dan pindah tab", async () => {

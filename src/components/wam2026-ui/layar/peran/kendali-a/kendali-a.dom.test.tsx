@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/wam2026",
+  usePathname: () => "/dev-preview/wam2026-ui/app",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 
@@ -138,7 +138,7 @@ describe("interaksi kendali", () => {
     const tutup = screen.getByRole("dialog", { name: "Tutup vote Kostum terbaik?" });
     fireEvent.click(within(tutup).getByRole("button", { name: "Tutup vote" }));
     expect(screen.getByText("Vote Kostum terbaik ditutup. Hasil siap dibuka MC.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Buka hasil di layar besar" }).getAttribute("href")).toBe("/wam2026/tv/vote/hasil");
+    expect(screen.getByRole("link", { name: "Buka hasil di layar besar" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/tv/vote/hasil");
     cleanup();
     tampil(entri("109810"));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Coba lagi" })); });
