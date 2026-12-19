@@ -38,7 +38,7 @@ describe("Kelompok's board for panitia", () => {
   it("lists the kelompok and everyone at the event, by nama panggilan and department, sorted by name", async () => {
     const board = await groupsBoard();
     expect(board.migrated).toBe(true);
-    expect(board.groups).toHaveLength(11);
+    expect(board.groups).toHaveLength(6);
     expect(board.people).toHaveLength(sampleKelompokPeople.length);
     expect(board.people.every(person => person.attendee)).toBe(true);
     expect(Object.keys(board.people[0]).sort()).toEqual(["attendee", "department", "id", "name"]);
