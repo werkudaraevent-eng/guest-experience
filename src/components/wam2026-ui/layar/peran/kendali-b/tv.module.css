@@ -1,0 +1,71 @@
+/* Layar besar 16:9 (1920 x 1080): 77591 Night Bingo, 80124 Reveal juara, 80180 Grand Reveal. Disusun pada ukuran desain (px). */
+
+.tv { width: 1920px; height: 1080px; display: flex; flex-direction: column; gap: 24px; padding: 40px; background: var(--w-bg); color: var(--w-text-1); }
+.tv p, .tv h1, .tv h2 { margin: 0; }
+.redup { color: var(--w-text-2); }
+
+.kepala { display: flex; align-items: center; gap: 16px; }
+.merek { display: flex; align-items: center; gap: 16px; flex: 1; }
+.tanda { width: 56px; height: 56px; border-radius: var(--w-radius-card); background: var(--w-primary); color: var(--w-on-primary); display: grid; place-items: center; }
+.namaMerek { font-family: var(--w-font-display); font-weight: 600; font-size: 32px; }
+.pil {
+  display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; border-radius: var(--w-radius-pill);
+  background: var(--w-surface); border: 1px solid var(--w-line); font-family: var(--w-font-display); font-weight: 600; font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.kicker { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; letter-spacing: 0.18em; text-transform: uppercase; color: var(--w-text-2); }
+
+/* Night Bingo S01 */
+.momen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.kartuMomen { display: flex; flex-direction: column; gap: 20px; padding: 20px; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); }
+.kartuMomen img { display: block; width: 100%; height: 380px; object-fit: cover; border-radius: var(--w-radius-card); background: var(--w-foto-kosong); }
+.momenTeks { display: flex; align-items: center; gap: 16px; }
+.momenTeks > div { display: flex; flex-direction: column; gap: 4px; }
+.momenNama { font-family: var(--w-font-display); font-weight: 600; font-size: 32px; line-height: 1.2; }
+.momenInfo { font-family: var(--w-font-teks); font-weight: 600; font-size: 22px; color: var(--w-text-2); }
+.progres { display: flex; flex-direction: column; gap: 24px; padding: 40px; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); margin-top: 32px; }
+.angkaBaris { display: flex; align-items: center; gap: 36px; }
+.angka120 { font-family: var(--w-font-display); font-weight: 600; font-size: 120px; line-height: 1; letter-spacing: -0.03em; }
+.besar52 { font-family: var(--w-font-display); font-weight: 600; font-size: 52px; line-height: 1.15; }
+.sedang32 { font-family: var(--w-font-display); font-weight: 600; font-size: 32px; color: var(--w-text-2); }
+.jalur { height: 16px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); overflow: hidden; }
+.jalur span { display: block; height: 100%; background: var(--w-primary); border-radius: var(--w-radius-pill); }
+.kaki { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.kunci { display: inline-flex; align-items: center; gap: 12px; padding: 12px 24px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); font-family: var(--w-font-display); font-weight: 600; font-size: 24px; }
+.sumber { font-family: var(--w-font-teks); font-weight: 600; font-size: 22px; color: var(--w-text-2); }
+
+/* Award Night S01 */
+.reveal { display: grid; grid-template-columns: 1000px 1fr; gap: 40px; flex: 1; min-height: 0; }
+.kiri { display: flex; flex-direction: column; }
+.gameBesar { font-family: var(--w-font-display); font-weight: 600; font-size: 120px; line-height: 1.1; letter-spacing: -0.03em; margin-top: 8px; }
+.podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: end; flex: 1; }
+.tiang { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.tiangNama { font-family: var(--w-font-display); font-weight: 600; font-size: 36px; line-height: 1.15; }
+.tiangPoin { font-family: var(--w-font-display); font-weight: 600; font-size: 52px; line-height: 1.1; }
+.tiangPoin small { font-size: 24px; color: var(--w-text-2); margin-left: 10px; font-weight: 500; }
+.balok { width: 100%; border-radius: var(--w-radius-card); background: var(--w-surface-2); display: grid; place-items: center; font-family: var(--w-font-display); font-weight: 600; font-size: 120px; margin-top: 4px; }
+.balok[data-juara="true"] { background: var(--w-primary-container); color: var(--w-burgundy); }
+.kanan { display: flex; flex-direction: column; gap: 24px; padding-top: 180px; }
+.panel { display: flex; flex-direction: column; gap: 16px; padding: 32px; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); }
+.panelJudul { font-family: var(--w-font-display); font-weight: 600; font-size: 36px; }
+.panelTeks { font-family: var(--w-font-teks); font-weight: 600; font-size: 22px; line-height: 1.35; color: var(--w-text-2); }
+.panel img { display: block; width: 100%; height: 286px; object-fit: cover; border-radius: var(--w-radius-card); background: var(--w-foto-kosong); }
+.panelAngka { font-family: var(--w-font-display); font-weight: 600; font-size: 32px; }
+.catatanKaki { font-family: var(--w-font-teks); font-weight: 600; font-size: 22px; color: var(--w-text-2); }
+
+/* Grand Reveal S02 */
+.grand { display: grid; grid-template-columns: 640px 1fr; gap: 40px; flex: 1; min-height: 0; }
+.judulGrand { font-family: var(--w-font-display); font-weight: 600; font-size: 52px; line-height: 1.15; margin-top: 8px; }
+.podiumKecil .tiangNama { font-size: 32px; }
+.podiumKecil .balok { font-size: 120px; }
+.tabel { padding: 32px; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); }
+.tabel table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tabel th { font-family: var(--w-font-display); font-weight: 500; font-size: 24px; color: var(--w-text-2); text-align: right; padding: 0 0 20px; border-bottom: 1px solid var(--w-line); }
+.tabel th.kiriSel, .tabel td.kiriSel { text-align: left; }
+.tabel td { font-family: var(--w-font-display); font-weight: 600; font-size: 32px; text-align: right; padding: 24px 0; border-bottom: 1px solid var(--w-line); }
+.tabel tr:last-child td { border-bottom: 0; }
+.tabel td.total { font-size: 36px; }
+.namaSel { display: inline-flex; align-items: center; gap: 12px; }
+.tabel .catatanTabel { font-family: var(--w-font-teks); font-weight: 600; font-size: 22px; color: var(--w-text-2); margin-top: 8px; }
+.hadiah { display: flex; align-items: center; gap: 20px; padding: 24px 32px; border-radius: var(--w-radius-card); background: var(--w-surface-2); font-family: var(--w-font-display); font-weight: 600; font-size: 36px; }
+.olPolos { list-style: none; margin: 0; padding: 0; }

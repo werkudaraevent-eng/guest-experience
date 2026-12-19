@@ -1,0 +1,118 @@
+/* Absen sesi dan Atur absen di HP panitia (halaman 29, frame 49383 dst., 124145). */
+
+.layar { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-8) var(--w-space-16) var(--w-space-24); }
+.layar[data-atur="true"] { padding-top: 2px; }
+.isi { display: flex; flex-direction: column; gap: var(--w-space-12); }
+
+.kepala { display: flex; align-items: center; gap: var(--w-space-8); min-height: 44px; }
+.judul { font-family: var(--w-font-display); font-weight: 600; font-size: 26px; line-height: 1.23; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+
+.redup { color: var(--w-text-2); }
+.info { font-family: var(--w-font-teks); font-weight: 400; font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.teks { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.nama { font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38; color: var(--w-text-1); overflow-wrap: anywhere; }
+.namaSukses { font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38; color: var(--w-success); }
+.ikonSukses { color: var(--w-success); }
+
+/* Isian Sesi */
+.medan { display: flex; flex-direction: column; gap: var(--w-space-4); }
+.label { font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; }
+.kotakPilih {
+  display: flex; align-items: center; gap: var(--w-space-8); width: 100%; min-height: 50px; padding: var(--w-space-12);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-field); cursor: pointer; text-align: left;
+}
+.kotakPilih:hover { background: var(--w-surface-2); }
+.isiPilih { flex: 1 1 auto; min-width: 0; font-size: 16px; line-height: 1.5; }
+
+/* Ringkasan hadir */
+.ringkasan { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.hitungan { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; }
+.bilah { height: 8px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); overflow: hidden; }
+.bilah span { display: block; height: 100%; border-radius: var(--w-radius-pill); background: var(--w-primary); transition: width var(--w-durasi-lambat) var(--w-ease-keluar); }
+
+/* Segmen Belum hadir / Hadir */
+.segmen { display: flex; gap: var(--w-space-4); min-height: 44px; padding: var(--w-space-4); background: var(--w-surface-2); border-radius: var(--w-radius-field); }
+.segmen button {
+  flex: 1 1 0; min-height: 36px; border: 0; border-radius: var(--w-radius-small); background: transparent; cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-2);
+  position: relative;
+}
+.segmen button::after { content: ""; position: absolute; inset: -4px 0; }
+.segmen button[aria-selected="true"] { background: var(--w-surface); color: var(--w-text-1); }
+
+/* Cari nama */
+.cari {
+  display: flex; align-items: center; gap: var(--w-space-8); min-height: 50px; padding: 0 var(--w-space-12);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-field);
+}
+.cari:focus-within { outline: 3px solid var(--w-info); outline-offset: 2px; }
+.cari input { flex: 1 1 auto; min-width: 0; min-height: 44px; border: 0; background: transparent; font: inherit; font-size: 16px; color: var(--w-text-1); }
+.cari input::placeholder { color: var(--w-text-2); opacity: 1; }
+.cari input:focus { outline: none; }
+
+/* Daftar orang */
+.daftar { list-style: none; margin: 0; padding: 0; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); overflow: hidden; }
+.daftar > li + li, .daftar > div + div { border-top: 1px solid var(--w-line); }
+.orang, .orangTombol { display: flex; align-items: center; gap: var(--w-space-12); min-height: 68px; padding: var(--w-space-12) var(--w-space-16); }
+.orangTombol { width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.orangTombol:hover { background: var(--w-surface-2); }
+.catat {
+  position: relative; flex: none; min-height: 36px; padding: var(--w-space-8) var(--w-space-12); border: 0; border-radius: var(--w-radius-field);
+  background: var(--w-primary-container); color: var(--w-brand-deep); cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43;
+}
+.catat::after { content: ""; position: absolute; inset: -4px 0; }
+.catat:hover { background: var(--w-cream); }
+.catat:active { transform: scale(0.98); }
+
+/* Semua sudah hadir dan Belum ada sesi */
+.semuaHadir, .kosong {
+  display: flex; flex-direction: column; align-items: center; gap: var(--w-space-12); text-align: center;
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card);
+}
+.semuaHadir { padding: var(--w-space-32) var(--w-space-24) 40px; }
+.kosong { padding: var(--w-space-32) var(--w-space-24); }
+.lingkar, .lingkarSukses { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: var(--w-radius-pill); }
+.lingkar { background: var(--w-surface-2); color: var(--w-text-2); }
+.lingkarSukses { background: var(--w-success-container); color: var(--w-success); }
+.kosongJudul { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; }
+.kosongIsi { font-size: 16px; line-height: 1.5; color: var(--w-text-2); }
+
+/* Skeleton Memuat */
+.skeletonRingkas { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-4) 0; }
+.barisSkeleton { display: flex; align-items: center; gap: var(--w-space-12); min-height: 64px; padding: var(--w-space-12) var(--w-space-16); }
+.teksSkeleton { display: flex; flex-direction: column; gap: var(--w-space-8); flex: 1 1 auto; }
+
+/* Toast Dicatat hadir dengan Urungkan */
+.toast {
+  position: absolute; left: 16px; right: 16px; bottom: 88px; z-index: 40;
+  display: flex; align-items: center; gap: var(--w-space-12); min-height: 50px; padding: var(--w-space-4) var(--w-space-16);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); box-shadow: var(--w-shadow-toast);
+  animation: masuk var(--w-durasi-sedang) var(--w-ease-keluar);
+}
+.toastPesan { flex: 1 1 auto; font-size: 14px; line-height: 1.43; }
+.toastAksi {
+  min-height: 44px; padding: 0 var(--w-space-4); border: 0; background: transparent; cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-primary-teks);
+}
+.toastAksi:hover { text-decoration: underline; }
+@keyframes masuk { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Sheet Pilih sesi dan konfirmasi */
+.sheetSesi { padding-left: var(--w-space-16); padding-right: var(--w-space-16); }
+.sesiDipilih {
+  display: flex; align-items: center; gap: var(--w-space-12); width: 100%; min-height: 66px; padding: var(--w-space-12) var(--w-space-16);
+  border: 0; background: transparent; text-align: left; cursor: pointer;
+}
+.sesiDipilih:hover { background: var(--w-surface-2); }
+.konfirmasiIsi { font-size: 16px; line-height: 1.5; color: var(--w-text-2); }
+
+/* Atur absen */
+.kartuAktif {
+  display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card);
+}
+.kartuAktif .teks { gap: var(--w-space-8); }
+.kicker, .kickerLuar { font-family: var(--w-font-display); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.18em; text-transform: uppercase; color: var(--w-text-2); }
+.kickerLuar { padding-top: var(--w-space-8); }
+.barisSesi { display: flex; align-items: center; gap: var(--w-space-12); min-height: 67px; padding: var(--w-space-12) var(--w-space-16); }

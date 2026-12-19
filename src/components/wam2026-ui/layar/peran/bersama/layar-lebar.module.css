@@ -1,0 +1,19 @@
+/* Lapisan penuh untuk layar tablet dan TV. Skala dihitung di LayarLebar.tsx. */
+.lapis {
+  position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center;
+  gap: 8px; padding: 0 0 16px; background: var(--w-surface-2); overflow: auto;
+}
+.lapis[data-gelap="true"] { background: #0b0b0d; }
+.bilah {
+  width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 16px; background: var(--w-surface); border-bottom: 1px solid var(--w-line);
+}
+.bilahLabel { font-family: var(--w-font-teks); font-size: 14px; color: var(--w-text-2); }
+.tutup {
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: var(--w-radius-button);
+  border: 1px solid var(--w-line); color: var(--w-text-1); font-family: var(--w-font-teks); font-size: 14px; font-weight: 600;
+  text-decoration: none; cursor: pointer;
+}
+.tutup:hover { background: var(--w-surface-2); }
+.wadah { position: relative; flex: none; overflow: hidden; border-radius: 12px; }
+.kanvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; overflow: hidden; background: var(--w-bg); }

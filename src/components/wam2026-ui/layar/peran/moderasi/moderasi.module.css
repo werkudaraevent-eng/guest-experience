@@ -1,0 +1,103 @@
+/* Moderasi Momen, halaman 29 (frame 51032 dan keadaannya). Ukuran dari spec FigCraft. */
+.layar { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-8) var(--w-space-16) var(--w-space-16); }
+
+.bilah { display: flex; align-items: center; gap: var(--w-space-8); min-height: 44px; }
+.judul { font-family: var(--w-font-display); font-weight: 600; font-size: 26px; line-height: 1.23; letter-spacing: -0.01em; color: var(--w-text-1); overflow-wrap: anywhere; }
+
+/* Segmen 44: surface-2, radius field, pad 4, pilihan radius small */
+.segmen { display: flex; gap: var(--w-space-4); padding: var(--w-space-4); min-height: 44px; border-radius: var(--w-radius-field); background: var(--w-surface-2); }
+.segmenItem {
+  flex: 1 1 0; min-height: 36px; padding: 0 var(--w-space-8); border: 0; border-radius: var(--w-radius-small); background: transparent;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-2); cursor: pointer;
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.segmenItem:hover { color: var(--w-text-1); }
+.segmenItem[aria-selected="true"] { background: var(--w-surface); color: var(--w-text-1); }
+
+.daftar { display: flex; flex-direction: column; gap: var(--w-space-12); }
+
+/* Kartu laporan: surface, garis, radius card, pad 16, gap 12 */
+.kartu { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.isi { display: flex; gap: var(--w-space-12); align-items: flex-start; }
+.teks { display: flex; flex-direction: column; gap: var(--w-space-8); flex: 1 1 auto; min-width: 0; }
+.pemilik { font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38; color: var(--w-text-1); }
+.status { display: flex; align-items: center; flex-wrap: wrap; gap: var(--w-space-4) var(--w-space-8); }
+.redup { font-family: var(--w-font-teks); font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+.kutipan { font-family: var(--w-font-teks); font-size: 14px; line-height: 1.43; color: var(--w-text-1); }
+
+/* Foto laporan 96 x 120, radius small; potongan foto contoh seperti desain */
+.thumb { position: relative; flex: none; width: 96px; height: 120px; padding: 0; border: 0; border-radius: var(--w-radius-small); overflow: hidden; background: var(--w-surface-2); cursor: pointer; }
+.thumb:active { transform: scale(0.98); }
+.potong { position: absolute; max-width: none; display: block; }
+
+/* Komentar: avatar 40 primary-container, kutipan surface-2 */
+.kepala { display: flex; align-items: center; gap: var(--w-space-12); }
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: var(--w-radius-pill);
+  background: var(--w-primary-container); color: var(--w-brand-deep); font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1;
+}
+.kepalaTeks { display: flex; flex-direction: column; min-width: 0; }
+.kutipanKotak { padding: var(--w-space-12); border-radius: var(--w-radius-small); background: var(--w-surface-2); font-family: var(--w-font-teks); font-size: 16px; line-height: 1.5; color: var(--w-text-1); overflow-wrap: anywhere; }
+
+.aksi { display: flex; gap: var(--w-space-8); }
+.aksi > * { flex: 1 1 0; }
+
+/* Tombol/Bahaya garis: garis danger 1.5, teks danger */
+.bahayaGaris {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--w-space-8); min-height: 48px; padding: 0 var(--w-space-24);
+  border-radius: var(--w-radius-button); border: 1.5px solid var(--w-danger); background: transparent; color: var(--w-danger);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38; cursor: pointer; width: 100%;
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar), transform var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.bahayaGaris:hover { background: var(--w-danger-container); }
+.bahayaGaris:active { transform: scale(0.98); }
+
+/* Keadaan kosong di kartu: lingkaran 64 surface-2, ikon 32 text-2 */
+.kosong { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-12); padding: var(--w-space-32) var(--w-space-24); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); text-align: center; }
+.kosongLingkar { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); color: var(--w-text-2); }
+.kosongJudul { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; color: var(--w-text-1); }
+.kosongIsi { font-family: var(--w-font-teks); font-size: 16px; line-height: 1.5; color: var(--w-text-2); }
+
+/* Memuat: kartu dengan blok surface-2 */
+.kartuMemuat { display: flex; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.blok { flex: none; width: 96px; height: 120px; border-radius: var(--w-radius-small); background: var(--w-surface-2); }
+.garisMemuat { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.garisMemuat span { display: block; border-radius: var(--w-radius-small); background: var(--w-surface-2); }
+
+/* Sheet: scrim penuh di bingkai ponsel, radius sheet atas, pad 12 16 24, gap 16 */
+.scrim { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; background: var(--w-scrim); animation: pudar var(--w-durasi-sedang) var(--w-ease-standar); }
+.sheet {
+  position: relative; width: 100%; max-height: 92%; overflow-y: auto; display: flex; flex-direction: column; gap: var(--w-space-16);
+  padding: var(--w-space-12) var(--w-space-16) var(--w-space-24); border-radius: var(--w-radius-sheet) var(--w-radius-sheet) 0 0;
+  background: var(--w-surface); box-shadow: var(--w-shadow-sheet); animation: naik var(--w-durasi-lambat) var(--w-ease-keluar);
+}
+.sheet:focus { outline: none; }
+.pegangan { display: flex; justify-content: center; }
+.pegangan span { width: 40px; height: 4px; border-radius: var(--w-radius-pill); background: var(--w-line); }
+.sheetKepala { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.sheetJudulGrup { display: flex; flex-direction: column; gap: var(--w-space-4); flex: 1 1 auto; min-width: 0; }
+.sheetJudul { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; color: var(--w-text-1); }
+.sheetAksi { display: flex; flex-direction: column; gap: var(--w-space-16); }
+
+.grup { display: flex; flex-direction: column; gap: var(--w-space-8); border: 0; padding: 0; margin: 0; min-width: 0; }
+.labelMedan { font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-text-1); padding: 0; }
+.chipBaris { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+
+.medan { display: flex; flex-direction: column; gap: var(--w-space-4); }
+.kotak { display: flex; flex-direction: column; gap: var(--w-space-4); min-height: 88px; padding: var(--w-space-12); border-radius: var(--w-radius-field); border: 1px solid var(--w-line); background: var(--w-surface); }
+.kotak:focus-within { border-color: var(--w-primary); box-shadow: 0 0 0 1px var(--w-primary); }
+.kotak textarea {
+  flex: 1 1 auto; min-height: 24px; width: 100%; resize: none; padding: 0; border: 0; background: transparent; outline: none;
+  font-family: var(--w-font-teks); font-size: 16px; line-height: 1.5; color: var(--w-text-1);
+}
+.kotak textarea::placeholder { color: var(--w-text-2); }
+.hitung { text-align: right; font-family: var(--w-font-teks); font-size: 14px; line-height: 1.43; color: var(--w-text-2); }
+
+.fotoBesar { position: relative; width: 100%; height: 280px; border-radius: var(--w-radius-card); overflow: hidden; background: var(--w-surface-2); }
+
+@keyframes naik { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pudar { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .scrim, .sheet { animation: none; }
+  .thumb:active, .bahayaGaris:active { transform: none; }
+}
