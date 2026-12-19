@@ -6,6 +6,6 @@ export const dynamic = "force-dynamic";
 
 /** Shell admin desktop dengan menu samping. Tertutup di produksi. */
 export default function WamUiAdminLayout({ children }: { children: ReactNode }) {
-  if (process.env.NODE_ENV === "production") notFound();
+  if (process.env.VERCEL_ENV === "production") notFound();
   return <AdminShell>{children}</AdminShell>;
 }

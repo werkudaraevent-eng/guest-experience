@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
  * Tertutup di produksi seperti /dev-preview lain. Aplikasi asli /wam/acara tidak tersentuh.
  */
 export default function WamUiIndeksPage() {
-  if (process.env.NODE_ENV === "production") notFound();
+  if (process.env.VERCEL_ENV === "production") notFound();
   return <Indeks />;
 }
