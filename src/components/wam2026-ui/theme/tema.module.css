@@ -1,0 +1,178 @@
+/*
+ * Token WAM 2026, palet A Krem (mode bawaan dokumen FigCraft, halaman 01 Fondasi).
+ * Semua variabel tinggal di dalam kelas .tema supaya tidak bocor ke aplikasi lain.
+ * Nama variabel = nama variabel desain dengan awalan --w- (mis. WAM/Warna/text-1 jadi --w-text-1).
+ */
+.tema {
+  /* Warna inti */
+  --w-bg: #FBF6EF;
+  --w-surface: #FFFFFF;
+  --w-surface-2: #F5ECE1;
+  --w-line: #EADFD3;
+  --w-text-1: #2B2220;
+  --w-text-2: #6A5B53;
+  --w-primary: #CC3206;
+  --w-primary-teks: #B82C05;
+  --w-on-primary: #FFFFFF;
+  --w-primary-container: #FBE6DC;
+  --w-brand: #D9532F;
+  --w-brand-deep: #7A1A22;
+  --w-brand-dark: #7A1A02;
+  --w-accent-glow: #EE7A5A;
+  --w-cream: #F3E4DE;
+  --w-kicker-on-red: #B02A0C;
+  --w-kicker-on-dark: #F0A58A;
+  --w-scrim: rgba(42, 13, 5, 0.4);
+
+  /* Status */
+  --w-success: #1B6E45;
+  --w-success-accent: #72C29C;
+  --w-success-container: #E3F0E6;
+  --w-warning: #975700;
+  --w-warning-accent: #F9BC4E;
+  --w-warning-container: #FBEFD2;
+  --w-danger: #9A273D;
+  --w-danger-container: #F6E4E6;
+  --w-info: #1551A0;
+  --w-info-container: #E4ECF6;
+
+  /* Hero, angka, tint */
+  --w-hero-bg: #F3E4DE;
+  --w-on-hero: #7A1A22;
+  --w-on-hero-2: #5E3E36;
+  --w-angka-besar: #7A1A22;
+  --w-tint-kuning: #FBEFD2;
+  --w-tint-hijau: #E3F0E6;
+  --w-tint-biru: #E4ECF6;
+  --w-tint-rose: #F6E4E6;
+  --w-on-media-jalur: rgba(255, 255, 255, 0.6);
+  --w-chip-hero: rgba(255, 255, 255, 0.5);
+  --w-media-chip: rgba(43, 34, 32, 0.7);
+  --w-foto-isi: #D7B5A3;
+  --w-foto-kosong: #EADBCB;
+  --w-dot-mati: #DCCDBF;
+  --w-switch-mati: #A89B91;
+  --w-kv-pintu: #D93E12;
+
+  /* Award Night */
+  --w-award-ivory: #FBF3E4;
+  --w-award-foil: #C9A24A;
+  --w-foil-gelap: #8F6F26;
+  --w-foil-teks: #6B4F14;
+  --w-amplop-badan: #8F1F02;
+  --w-amplop-lipat: #B52B05;
+
+  /* Palet sekunder (lencana kelompok, kategori peta) */
+  --w-honorable-blue: #1551A0;
+  --w-royal-blue: #306FB6;
+  --w-ice-blue: #00A3E9;
+  --w-ocean: #65C6F2;
+  --w-sky: #C3E6F5;
+  --w-burgundy: #9A273D;
+  --w-electric-magenta: #DD1A7E;
+  --w-sunset-orange: #ED7333;
+  --w-sunrise-yellow: #F9BC4E;
+  --w-lime-green: #72C29C;
+
+  /* Peta */
+  --w-peta-daratan: #F4EBE4;
+  --w-peta-jalan: #FFFFFF;
+  --w-peta-tepi-jalan: #E4D5CB;
+  --w-peta-air: #CBE4F2;
+  --w-peta-taman: #D3E9D8;
+  --w-peta-bangunan: #EADFD6;
+  --w-peta-luar: #FCF9F7;
+
+  /* Skeleton dan kontrol mati */
+  --w-skeleton: #F6EEEA;
+  --w-skeleton-lingkar: #EFE4DD;
+  --w-skeleton-kontrol: #EBDFD8;
+  --w-tombol-mati: #EDE3DD;
+
+  /* Ruang dan target sentuh */
+  --w-space-4: 4px;
+  --w-space-8: 8px;
+  --w-space-12: 12px;
+  --w-space-16: 16px;
+  --w-space-20: 20px;
+  --w-space-24: 24px;
+  --w-space-32: 32px;
+  --w-space-40: 40px;
+  --w-target-sentuh: 44px;
+
+  /* Radius */
+  --w-radius-small: 12px;
+  --w-radius-field: 14px;
+  --w-radius-button: 16px;
+  --w-radius-card: 20px;
+  --w-radius-sheet: 28px;
+  --w-radius-pill: 999px;
+
+  /* Bayangan: hanya Sheet dan Toast (elevasi di atas halaman) */
+  --w-shadow-sheet: 0 -6px 24px rgba(42, 13, 5, 0.133);
+  --w-shadow-toast: 0 6px 24px rgba(42, 13, 5, 0.133);
+
+  /* Gradasi kartu dan baris daftar */
+  --w-grad-kartu: linear-gradient(90deg, #F5ECE1 0%, #FFFFFF 100%);
+
+  /* Gerak */
+  --w-durasi-cepat: 120ms;
+  --w-durasi-sedang: 220ms;
+  --w-durasi-lambat: 360ms;
+  --w-durasi-kilau: 1400ms;
+  --w-ease-keluar: cubic-bezier(0.22, 1, 0.36, 1);
+  --w-ease-masuk: cubic-bezier(0.4, 0, 1, 1);
+  --w-ease-standar: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Tipografi */
+  --w-font-display: "Montserrat", system-ui, sans-serif;
+  --w-font-teks: "Source Sans 3", system-ui, sans-serif;
+
+  background: var(--w-bg);
+  color: var(--w-text-1);
+  font-family: var(--w-font-teks);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tema :where(h1, h2, h3, p) { margin: 0; color: inherit; letter-spacing: normal; }
+.tema :where(button) { font: inherit; color: inherit; }
+.tema :where(a) { color: inherit; text-decoration: none; }
+.tema :focus-visible { outline: 3px solid var(--w-info); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tema {
+    --w-durasi-cepat: 0ms;
+    --w-durasi-sedang: 0ms;
+    --w-durasi-lambat: 0ms;
+    --w-durasi-kilau: 0ms;
+  }
+}
+
+/*
+ * Gaya teks (Text styles desain). Pakai sebagai kelas: <p className={teks.headingSatu}>.
+ * Line height dan letter spacing persis desain.
+ */
+.numeralXl { font-family: var(--w-font-display); font-weight: 500; font-size: 72px; line-height: 1; letter-spacing: -0.03em; }
+.numeralL { font-family: var(--w-font-display); font-weight: 500; font-size: 56px; line-height: 1; letter-spacing: -0.02em; }
+.numeralM { font-family: var(--w-font-display); font-weight: 500; font-size: 40px; line-height: 1; letter-spacing: -0.01em; }
+.numeralS { font-family: var(--w-font-display); font-weight: 500; font-size: 28px; line-height: 1.14; }
+.numeralTile { font-family: var(--w-font-display); font-weight: 500; font-size: 24px; line-height: 1.17; }
+.displayXl { font-family: var(--w-font-display); font-weight: 600; font-size: 48px; line-height: 1.08; letter-spacing: -0.02em; }
+.displayL { font-family: var(--w-font-display); font-weight: 600; font-size: 36px; line-height: 1.11; letter-spacing: -0.02em; }
+.displayM { font-family: var(--w-font-display); font-weight: 600; font-size: 28px; line-height: 1.14; letter-spacing: -0.01em; }
+.heading1 { font-family: var(--w-font-display); font-weight: 600; font-size: 22px; line-height: 1.27; }
+.heading2 { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.33; }
+.heading3 { font-family: var(--w-font-display); font-weight: 600; font-size: 16px; line-height: 1.38; }
+.title { font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38; }
+.titleS { font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; }
+.bodyL { font-family: var(--w-font-teks); font-weight: 400; font-size: 18px; line-height: 1.5; }
+.bodyM { font-family: var(--w-font-teks); font-weight: 400; font-size: 16px; line-height: 1.5; }
+.bodyS { font-family: var(--w-font-teks); font-weight: 400; font-size: 14px; line-height: 1.43; }
+.label { font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em; }
+.kicker { font-family: var(--w-font-display); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.18em; text-transform: uppercase; }
+/* Varian yang dipakai di beberapa layar */
+.mont28 { font-family: var(--w-font-display); font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.01em; }
+.mont22 { font-family: var(--w-font-display); font-weight: 600; font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+.mont12ls8 { font-family: var(--w-font-display); font-weight: 600; font-size: 12px; line-height: 1.25; letter-spacing: 0.08em; text-transform: uppercase; }
