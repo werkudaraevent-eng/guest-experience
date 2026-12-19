@@ -1,0 +1,40 @@
+/*
+ * Lupa password (87428 sampai 87550) dan Buat password baru (87559 sampai 87609), halaman 05.
+ * Frame: auto layout vertikal gap 12, pad 40 16 16 16. Bilah status 44 digambar shell, jadi pad atas 8.
+ */
+.layar {
+  display: flex; flex-direction: column; gap: var(--w-space-12); min-height: 100%;
+  padding: var(--w-space-8) var(--w-space-16) var(--w-space-16); background: var(--w-bg);
+}
+.redup { color: var(--w-text-2); }
+
+.bilah { display: flex; align-items: center; gap: var(--w-space-8); }
+.judul {
+  flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere;
+  font-family: var(--w-font-display); font-weight: 600; font-size: 26px; line-height: 1.23; letter-spacing: -0.01em; color: var(--w-text-1);
+}
+
+.catatan { display: flex; flex-direction: column; gap: var(--w-space-4); }
+/* Keadaan mengirim tetap merah dengan spinner (87470). */
+.tombol.tombol[aria-busy="true"] { background: var(--w-primary); color: var(--w-on-primary); cursor: progress; }
+
+/* Hasil: Kepala hasil pad atas 40, ikon status 48, judul Heading 1, pesan Body M. */
+.kepalaHasil { display: flex; flex-direction: column; gap: var(--w-space-12); padding-top: var(--w-space-40); }
+.ikonSukses { color: var(--w-success); }
+.ikonPeringatan { color: var(--w-warning); }
+.ikonRedup { color: var(--w-text-2); }
+
+.kartuLangkah {
+  display: flex; flex-direction: column; gap: var(--w-space-16); margin: 0; padding: var(--w-space-16);
+  list-style: none; border: 1px solid var(--w-line); border-radius: var(--w-radius-card); background: var(--w-surface);
+}
+.langkah { display: flex; align-items: flex-start; gap: var(--w-space-12); color: var(--w-text-1); }
+.nomor {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px;
+  border-radius: var(--w-radius-pill); background: var(--w-primary); color: var(--w-on-primary);
+  font-family: var(--w-font-display); font-weight: 600; font-size: 16px; line-height: 1.38;
+}
+
+/* Aturan password: baris ikon 24 + Body M, gap 8. */
+.aturan { display: flex; flex-direction: column; gap: var(--w-space-8); margin: 0; padding: 0; list-style: none; }
+.aturanBaris { display: flex; align-items: center; gap: var(--w-space-8); color: var(--w-text-1); }

@@ -1,0 +1,81 @@
+/* Agenda peserta, halaman desain 08 (frame 8150 dan keadaannya). */
+.layar { display: flex; flex-direction: column; min-height: 100%; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.redup { color: var(--w-text-2); }
+.pre { white-space: pre-wrap; }
+
+/* Header: hero-bg, radius bawah 28, pad 0 20 24, gap 4 (status bar digambar shell). */
+.header {
+  display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-4) var(--w-space-20) var(--w-space-24);
+  background: var(--w-hero-bg); border-radius: 0 0 var(--w-radius-sheet) var(--w-radius-sheet);
+}
+.eyebrow { margin: 0; min-height: 28px; display: flex; align-items: center; color: var(--w-kicker-on-red); white-space: pre-wrap; }
+.tabHari { display: flex; gap: var(--w-space-8); }
+.tab {
+  flex: 1 1 0; min-width: 0; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--w-space-4);
+  border: 0; border-radius: var(--w-radius-card); background: var(--w-chip-hero); color: var(--w-on-hero); cursor: pointer;
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.tab:hover { background: var(--w-surface); }
+.tab:active { transform: scale(0.97); }
+.tab[aria-pressed="true"] { background: var(--w-primary); color: var(--w-on-primary); }
+.tabLabel { font-family: var(--w-font-display); font-weight: 600; font-size: 18px; line-height: 1.2; }
+.tabSub { white-space: nowrap; }
+
+/* Daftar: pad 20 16 16, gap 12. */
+.daftar { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-20) var(--w-space-16) var(--w-space-16); }
+.daftarSesi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--w-space-12); }
+
+/* Kartu perkiraan cuaca (Agenda/Perkiraan cuaca). */
+.cuacaKartu {
+  display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16); min-height: 44px;
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); color: var(--w-text-1);
+}
+.cuacaKartu:hover { border-color: var(--w-text-2); }
+.cuacaIkon { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: var(--w-surface-2); border-radius: var(--w-radius-small); }
+.cuacaTeks { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+
+/* Baris sesi: kolom waktu 54 + kartu. */
+.baris { display: flex; gap: var(--w-space-12); align-items: flex-start; }
+.waktu { flex: none; width: 54px; display: flex; flex-direction: column; gap: var(--w-space-4); padding-top: var(--w-space-16); }
+.jam { font-family: var(--w-font-display); font-weight: 600; font-size: 16px; line-height: 1.25; color: var(--w-text-1); }
+.jam[data-redup] { color: var(--w-text-2); }
+.jam[data-coret] { text-decoration: line-through; }
+.jamLama { color: var(--w-text-2); text-decoration: line-through; }
+.cuacaBaris { display: flex; align-items: center; gap: var(--w-space-4); color: var(--w-text-1); }
+
+.kartu {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-8); padding: var(--w-space-16);
+  background: var(--w-grad-kartu); border: 1px solid var(--w-line); border-radius: var(--w-radius-card);
+}
+.kartu[data-status="berlangsung"] { border: 2px solid var(--w-primary); padding: 15px; }
+.kartu[data-status="batal"] { background: var(--w-surface-2); }
+.kartuTautan { display: flex; gap: var(--w-space-8); align-items: flex-start; color: var(--w-text-1); min-height: 44px; border-radius: var(--w-radius-small); }
+.kartuTautan:hover .kartuJudul { text-decoration: underline; text-underline-offset: 3px; }
+.kartuIsi { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-8); }
+.kartuJudul { overflow-wrap: anywhere; }
+.kartuJudul[data-redup] { color: var(--w-text-2); }
+.kartuJudul[data-coret] { text-decoration: line-through; }
+.panah { flex: none; color: var(--w-text-2); display: flex; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.chipUbah {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--w-space-8); border-radius: var(--w-radius-pill);
+  background: var(--w-warning-container); color: var(--w-text-1); font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em;
+}
+.chipUbah[data-batal] { background: var(--w-danger-container); color: var(--w-danger); }
+.tombolGame { min-height: 48px; }
+
+/* Memuat: 4 kartu skeleton (kicker 80, angka 160x32, isi 240). */
+.daftarSkeleton { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.skeletonKartu { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); }
+
+/* Empty state: ikon 64 dalam lingkaran krem 140. */
+.kosong { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-12); padding: var(--w-space-24); text-align: center; }
+.kosongLingkar { width: 140px; height: 140px; border-radius: var(--w-radius-pill); background: var(--w-cream); color: var(--w-brand-deep); display: grid; place-items: center; }
+.kosongJudul { margin: 0; color: var(--w-text-1); }
+.kosongIsi { margin: 0; max-width: 300px; color: var(--w-text-2); line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tab { transition: none; }
+  .tab:active { transform: none; }
+}

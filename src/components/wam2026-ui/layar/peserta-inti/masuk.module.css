@@ -1,0 +1,36 @@
+/*
+ * Masuk, frame 6536 dan keadaannya (halaman 05). Bilah status 44 px digambar shell, jadi posisi di header
+ * = posisi desain dikurangi 44 (judul 72 jadi 28, wordmark 108 jadi 64, pintu 150 jadi 106, formulir 330 jadi 286).
+ */
+.layar { display: flex; flex-direction: column; min-height: 100%; background: var(--w-surface); }
+
+/* Header 390 x 380 desain: KV/Header tekstur, isi hero-bg (mode Krem tanpa gambar), radius bawah tertutup formulir. */
+.hero { position: relative; flex: none; height: 336px; overflow: hidden; background: var(--w-hero-bg); }
+.judul {
+  position: absolute; top: 28px; left: 24px; right: 24px; margin: 0;
+  font-family: var(--w-font-display); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--w-on-hero);
+}
+.wordmark { position: absolute; top: 36px; left: -6px; width: 256px; height: 80px; max-width: none; display: block; }
+/* Pintu 240 x 195 di x 170 desain: menjorok 20 px melewati tepi kanan, terpotong header. */
+.pintu { position: absolute; top: 106px; right: -20px; width: 240px; height: 195px; display: block; pointer-events: none; }
+
+/* Formulir: sheet putih yang menumpuk 50 px di atas header. Bayangan sheet = elevasi di atas hero. */
+.formulir {
+  position: relative; z-index: 1; flex: 1 0 auto; margin-top: -50px;
+  display: flex; flex-direction: column; gap: var(--w-space-16);
+  padding: var(--w-space-32) var(--w-space-20) var(--w-space-24);
+  border-radius: var(--w-radius-sheet) var(--w-radius-sheet) 0 0;
+  background: var(--w-surface); box-shadow: var(--w-shadow-sheet);
+}
+
+.slotTombol { display: flex; }
+/* Tombol Masuk di desain memakai radius-card 20; keadaan memuat tetap merah dengan spinner (6640). */
+.tombol.tombol { border-radius: var(--w-radius-card); }
+.tombol.tombol[aria-busy="true"] { background: var(--w-primary); color: var(--w-on-primary); cursor: progress; }
+
+.lupa {
+  display: flex; align-items: center; justify-content: center; min-height: var(--w-target-sentuh);
+  border-radius: var(--w-radius-small);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-primary-teks);
+}
+.lupa:active { background: var(--w-primary-container); color: var(--w-brand-deep); }

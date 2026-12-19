@@ -1,0 +1,163 @@
+/*
+ * Peta sekitar hotel (desain 11, id 2537). Token lokal --wl-* untuk nilai yang belum ada di tema:
+ * warna kategori (dari palet merek), lingkar akurasi Lokasiku, tirai label atribusi.
+ */
+.layar {
+  --wl-kat-makan: var(--w-sunset-orange);
+  --wl-kat-belanja: var(--w-sunrise-yellow);
+  --wl-kat-kesehatan: var(--w-burgundy);
+  --wl-kat-atm: var(--w-honorable-blue);
+  --wl-kat-ibadah: var(--w-lime-green);
+  --wl-kat-wisata: var(--w-ice-blue);
+  --wl-kat-lainnya: var(--w-text-2);
+  --wl-akurasi-isi: rgb(21 81 160 / 0.15);
+  --wl-akurasi-garis: rgb(21 81 160 / 0.4);
+  --wl-atribusi: rgb(255 255 255 / 0.9);
+  --wl-gerak: 220ms;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  background: var(--w-peta-luar);
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .layar { --wl-gerak: 0ms; }
+}
+
+/* ---------- Bilah atas (desain: 148 dengan status bar; status bar digambar shell) ---------- */
+.bilah { flex: none; display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-4) 0 var(--w-space-8); background: var(--w-surface); border-bottom: 1px solid var(--w-line); position: relative; z-index: 2; }
+.barisJudul { display: flex; align-items: center; gap: var(--w-space-12); padding: 0 var(--w-space-16); min-height: 44px; }
+.judul { flex: 1 1 auto; min-width: 0; color: var(--w-text-1); }
+.segmen { flex: none; width: 164px; }
+.chips { display: flex; gap: var(--w-space-8); padding: 0 var(--w-space-16); overflow-x: auto; scrollbar-width: none; min-height: 44px; align-items: center; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: var(--w-space-8); min-height: 40px; padding: 0 var(--w-space-16) 0 var(--w-space-12); border-radius: var(--w-radius-pill); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1); cursor: pointer; white-space: nowrap; position: relative; }
+.chip::after { content: ""; position: absolute; inset: -2px 0; }
+.chipSemua { padding: 0 var(--w-space-16); }
+.chip:hover { background: var(--w-surface-2); }
+.chip:active { transform: scale(0.98); }
+.chip[aria-pressed="true"] { background: var(--w-text-1); border-color: var(--w-text-1); color: var(--w-surface); }
+.chipJumlah { font-weight: 400; color: var(--w-text-2); }
+.chip[aria-pressed="true"] .chipJumlah { color: var(--w-surface); }
+.titikKat { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--w-text-1); }
+
+.k-makan { background: var(--wl-kat-makan); }
+.k-belanja { background: var(--wl-kat-belanja); }
+.k-kesehatan { background: var(--wl-kat-kesehatan); }
+.k-atm { background: var(--wl-kat-atm); }
+.k-ibadah { background: var(--wl-kat-ibadah); }
+.k-wisata { background: var(--wl-kat-wisata); }
+.k-lainnya { background: var(--wl-kat-lainnya); }
+
+/* ---------- Pita offline ---------- */
+.pitaOffline { flex: none; display: flex; align-items: center; gap: var(--w-space-8); min-height: 40px; padding: var(--w-space-8) var(--w-space-16); background: var(--w-primary-container); border-bottom: 1px solid var(--w-line); color: var(--w-text-1); position: relative; z-index: 2; }
+
+/* ---------- Area peta ---------- */
+.peta { position: relative; flex: 1 1 auto; min-height: 220px; overflow: hidden; background: var(--w-peta-luar); }
+.kanvas { position: absolute; inset: 0; display: block; }
+.dunia { transition: transform var(--wl-gerak) ease-out; }
+.lapisPin { position: absolute; inset: 0; pointer-events: none; }
+.posisi { position: absolute; left: 0; top: 0; transition: transform var(--wl-gerak) ease-out; }
+
+/* Titik tempat: 8 di skala awal, 10 saat diperbesar */
+.titik { display: block; border-radius: 50%; border: 1px solid var(--w-text-1); }
+.titikTombol, .pinTombol { pointer-events: auto; position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.titikTombol:hover .titik, .pinTombol:hover .pinSvg { filter: brightness(0.92); }
+.titikTombol:active, .pinTombol:active { transform: scale(0.94); }
+.titikHias { position: absolute; left: 0; top: 0; }
+.pinHias { position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.pinSvg { display: block; }
+.lencana { position: absolute; right: 2px; top: 0; min-width: 20px; height: 20px; padding: 0 4px; border-radius: var(--w-radius-small); background: var(--w-text-1); box-shadow: 0 0 0 1.5px var(--w-bg); color: var(--w-surface); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+
+/* Pin Hotel 48 */
+.hotel { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+.hotelLingkar { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--w-primary); box-shadow: 0 0 0 3px var(--w-surface); }
+.hotelLabel { position: absolute; left: -6px; top: 54px; width: 60px; min-height: 22px; display: flex; align-items: center; justify-content: center; border-radius: var(--w-radius-small); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1); }
+
+/* Titik Lokasiku */
+.akurasi { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--wl-akurasi-isi); border: 1px solid var(--wl-akurasi-garis); }
+.akuTitik { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--w-info); box-shadow: 0 0 0 3px var(--w-surface); }
+
+/* Kontrol peta */
+.kontrol { position: absolute; right: var(--w-space-16); bottom: 40px; display: flex; flex-direction: column; gap: var(--w-space-12); z-index: 1; }
+.zoom { display: flex; flex-direction: column; width: 44px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); overflow: hidden; }
+.zoomTombol { display: flex; align-items: center; justify-content: center; width: 42px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--w-text-1); cursor: pointer; }
+.zoomTombol + .zoomTombol { border-top: 1px solid var(--w-line); }
+.zoomTombol:hover:not(:disabled) { background: var(--w-surface-2); }
+.zoomTombol:active:not(:disabled) { background: var(--w-cream); }
+.zoomTombol:disabled { color: var(--w-text-2); opacity: 0.45; cursor: not-allowed; }
+.lokasiku { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1); cursor: pointer; }
+.lokasiku:hover { background: var(--w-surface-2); }
+.lokasiku:active { transform: scale(0.96); }
+.lokasiku[aria-pressed="true"] { background: var(--w-info-container); border: 1.5px solid var(--w-info); color: var(--w-info); }
+
+.atribusi { position: absolute; left: var(--w-space-16); bottom: 12px; padding: var(--w-space-4) var(--w-space-8); border-radius: var(--w-radius-small); background: var(--wl-atribusi); color: var(--w-text-2); z-index: 1; }
+.adaSheet .atribusi { bottom: 32px; }
+.skala { position: absolute; left: var(--w-space-16); bottom: 52px; display: flex; flex-direction: column; gap: 2px; color: var(--w-text-1); z-index: 1; }
+.adaSheet .skala { bottom: 62px; }
+.skalaGaris { position: relative; height: 7px; border-bottom: 2px solid var(--w-text-1); }
+.skalaGaris::before, .skalaGaris::after { content: ""; position: absolute; bottom: -2px; width: 2px; height: 7px; background: var(--w-text-1); }
+.skalaGaris::before { left: 0; }
+.skalaGaris::after { right: 0; }
+
+/* Memuat: kerangka peta */
+.kerangka { position: absolute; inset: 0; background: var(--w-skeleton); }
+.kerangkaLingkar { position: absolute; width: 354px; height: 354px; margin: -177px 0 0 -177px; border-radius: 50%; background: var(--w-skeleton-lingkar); }
+.kerangkaHotel { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: var(--w-skeleton-kontrol); }
+.kerangkaZoom { width: 44px; height: 89px; border-radius: var(--w-radius-card); background: var(--w-skeleton-kontrol); }
+.kerangkaLokasi { width: 44px; height: 44px; border-radius: var(--w-radius-card); background: var(--w-skeleton-kontrol); }
+
+/* Gagal: peta kosong dengan ikon */
+.petaGagal { position: absolute; inset: 0 0 28px; display: flex; align-items: center; justify-content: center; color: var(--w-text-2); }
+
+/* ---------- Sheet ---------- */
+.scrim { position: absolute; inset: 0; z-index: 3; background: var(--w-scrim); border: 0; padding: 0; cursor: pointer; }
+.sheet { position: relative; z-index: 4; flex: none; margin-top: -28px; max-height: 78%; overflow-y: auto; display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-12) var(--w-space-20, 20px) var(--w-space-24); border-radius: var(--w-radius-sheet) var(--w-radius-sheet) 0 0; background: var(--w-surface); box-shadow: var(--w-shadow-sheet); }
+.pegangan { align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--w-line); flex: none; }
+.sheetKepala { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.sheetJudul { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+.kicker { color: var(--w-primary-teks); }
+.namaTempat { color: var(--w-text-1); overflow-wrap: anywhere; }
+.tutup { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -8px -12px 0 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--w-text-1); cursor: pointer; }
+.tutup:hover { background: var(--w-surface-2); }
+.jarak { display: flex; align-items: center; gap: var(--w-space-12); }
+.jarakAngka { flex: none; font-family: var(--w-font-display); font-weight: 500; font-size: 40px; line-height: 1; letter-spacing: -0.01em; color: var(--w-primary); }
+.jarakTeks { color: var(--w-text-2); }
+.info { display: flex; flex-direction: column; gap: var(--w-space-12); margin: 0; padding: 0; list-style: none; }
+.infoBaris { display: flex; align-items: flex-start; gap: var(--w-space-12); color: var(--w-text-1); }
+.infoBaris > svg { flex: none; color: var(--w-text-2); }
+.infoTautan { color: var(--w-text-1); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--w-line); }
+.aksi { display: flex; gap: var(--w-space-12); }
+.arah { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--w-space-8); min-height: 48px; padding: 0 var(--w-space-16); border-radius: var(--w-radius-card); border: 0; background: var(--w-primary); color: var(--w-surface); font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; text-decoration: none; cursor: pointer; }
+.arah:hover { background: var(--w-primary-teks); }
+.arah:active { transform: scale(0.98); }
+.arahMati, .arahMati:hover { background: var(--w-tombol-mati); color: var(--w-text-2); cursor: not-allowed; }
+.salin { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--w-space-8); min-height: 48px; padding: 0 var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface-2); color: var(--w-text-1); font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; cursor: pointer; }
+.salin:hover { background: var(--w-cream); }
+.salin:active { transform: scale(0.98); }
+.gmaps { align-self: flex-start; display: inline-flex; align-items: center; gap: var(--w-space-4); min-height: 44px; color: var(--w-text-1); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Sheet pesan: desain memberi isian bg pada bingkai teks dan aksi */
+.pesanTeks { display: flex; flex-direction: column; gap: var(--w-space-8); background: var(--w-bg); }
+.pesanIsi { color: var(--w-text-2); }
+.pesanAksi { display: flex; flex-direction: column; gap: var(--w-space-8); background: var(--w-bg); }
+.utama { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--w-space-16); border-radius: var(--w-radius-card); border: 0; background: var(--w-primary); color: var(--w-surface); font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; text-decoration: none; cursor: pointer; }
+.utama:hover { background: var(--w-primary-teks); }
+.kedua { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface-2); color: var(--w-text-1); font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; cursor: pointer; }
+.kedua:hover { background: var(--w-cream); }
+.utama:active, .kedua:active { transform: scale(0.98); }
+
+/* ---------- Daftar urut jarak ---------- */
+.daftar { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: var(--w-space-4) 0 var(--w-space-24); list-style: none; background: var(--w-bg); }
+.baris { position: relative; display: flex; align-items: center; gap: var(--w-space-12); width: 100%; min-height: 71px; padding: var(--w-space-12) var(--w-space-16); border: 0; background: transparent; color: var(--w-text-1); text-align: left; cursor: pointer; }
+.baris:hover { background: var(--w-surface-2); }
+.baris:active { background: var(--w-cream); }
+li + li > .baris::before { content: ""; position: absolute; top: 0; left: var(--w-space-16); right: var(--w-space-16); border-top: 1px solid var(--w-line); }
+.barisTeks { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.barisNama { overflow-wrap: anywhere; }
+.barisKat { color: var(--w-text-2); }
+.barisJarak { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.barisMenit { color: var(--w-text-2); }
+.daftarKosong { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--w-space-12); padding: var(--w-space-24); text-align: center; background: var(--w-bg); }

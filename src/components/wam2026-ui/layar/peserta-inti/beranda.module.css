@@ -32,3 +32,62 @@
 .foto { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .foto img { width: 100%; aspect-ratio: 75 / 76; object-fit: cover; border-radius: var(--w-radius-small); background: var(--w-foto-kosong); display: block; }
 .ajakan { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: -12px; margin-top: -4px; color: var(--w-text-1); }
+
+/* Halaman 07 Beranda keadaan, 11 kartu Sekitar hotel. */
+.sapaan { position: relative; }
+/* Gumpalan jambu (tint-rose) di kepala, hiasan desain halaman 07: 28 px di x 264, y 70 dalam blok sapaan. */
+.gumpalan { position: absolute; left: 264px; top: 70px; width: 28px; height: 28px; border-radius: 999px; background: var(--w-tint-rose); pointer-events: none; }
+.sapaanTeks, .kanan { position: relative; }
+
+/* Kartu Pengumuman 358 x 78 (7713, 7921, absen). */
+.info { display: flex; align-items: center; gap: 12px; padding: 16px; min-height: 78px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1); }
+.infoIkon { flex: 0 0 40px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--w-radius-card); background: var(--w-primary-container); color: var(--w-text-1); }
+.infoTeks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.infoJudul { color: var(--w-text-1); }
+
+/* Kartu Sekitar hotel (6230): miniatur 56 dengan lingkaran 3 km. */
+.sekitar { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1); }
+.miniatur {
+  --wl-kat-makan: var(--w-sunset-orange); --wl-kat-wisata: var(--w-ice-blue); --wl-kat-ibadah: var(--w-lime-green); --wl-kat-atm: var(--w-honorable-blue);
+  position: relative; flex: 0 0 56px; width: 56px; height: 56px;
+}
+.lingkar { position: absolute; left: 4px; top: 4px; width: 48px; height: 48px; border-radius: 999px; border: 1px solid var(--w-text-2); }
+.titikHotel { position: absolute; left: 23px; top: 23px; width: 10px; height: 10px; border-radius: 999px; background: var(--w-text-1); }
+.titikKat { position: absolute; width: 8px; height: 8px; border-radius: 999px; border: 1px solid var(--w-text-1); }
+.titikKat[data-kat="makan"] { left: 11px; top: 17px; background: var(--wl-kat-makan); }
+.titikKat[data-kat="wisata"] { left: 37px; top: 13px; background: var(--wl-kat-wisata); }
+.titikKat[data-kat="ibadah"] { left: 38px; top: 36px; background: var(--wl-kat-ibadah); }
+.titikKat[data-kat="atm"] { left: 15px; top: 38px; background: var(--wl-kat-atm); }
+
+/* Kartu Kereta (7360): surface, pad 20, gap 12. */
+.kereta { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.rute { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ruteGaris { flex: 1 1 12px; min-width: 12px; height: 1px; background: var(--w-line); }
+.hitung { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.hitung > span:last-child { padding-bottom: 8px; }
+.detailKereta { display: flex; gap: 24px; margin: 0; }
+.detailKereta div { display: flex; flex-direction: column; gap: 4px; }
+.detailKereta dd { margin: 0; }
+
+/* Kartu Guess the Spot sebelum dibuka (7360): surface, pad 16, gap 12. */
+.kartuGame { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.tim { display: flex; align-items: center; gap: 12px; }
+
+/* Memuat (7152). */
+.memuat { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
+.skelHero { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; height: 220px; padding: 24px; border-radius: var(--w-radius-card); background: var(--w-surface-2); }
+.skelKartu { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.skelPasangan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.skelFoto { height: 130px; border-radius: var(--w-radius-card); background: var(--w-surface-2); }
+
+/* Banner slot (7984, 7992). */
+.bannerSlot { padding: 8px 16px 4px; }
+.bannerGagal { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--w-radius-card); background: var(--w-danger-container); color: var(--w-text-1); }
+.ikonGagal { flex: 0 0 auto; color: var(--w-danger); }
+.bannerPesan { flex: 1; min-width: 0; }
+.bannerAksi { min-height: 44px; min-width: 44px; margin: -12px 0; padding: 0 4px; border: 0; background: none; color: var(--w-text-1); cursor: pointer; border-radius: var(--w-radius-small); }
+.bannerAksi:hover { text-decoration: underline; }
+.bannerAksi:active { opacity: 0.7; }
+.bannerAksi:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 2px; }
+.gagalTengah { display: flex; align-items: center; justify-content: center; min-height: 495px; padding: 0 16px; }
+.gagalKotak { width: 100%; border-radius: var(--w-radius-card); background: var(--w-surface); }

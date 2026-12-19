@@ -1,0 +1,28 @@
+/* Blok ceklis di sheet Detail sesi (desain 10385, 10569, 10716, 10100). */
+.blok { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); margin: 0 calc(var(--w-space-20) * -1); background: var(--w-bg); outline-offset: -3px; }
+.kepala { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-12); min-height: 48px; }
+.kicker { margin: 0; color: var(--w-primary-teks); }
+.siap { color: var(--w-success); }
+.jalur { height: 8px; border-radius: var(--w-radius-pill); background: var(--w-line); overflow: hidden; }
+.jalur span { display: block; height: 100%; border-radius: var(--w-radius-pill); background: var(--w-primary); transition: width var(--w-durasi-sedang) var(--w-ease-standar); }
+.daftar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.butir {
+  width: 100%; min-height: 48px; display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) 0;
+  background: none; border: 0; text-align: left; color: var(--w-text-1); cursor: pointer; border-radius: var(--w-radius-small);
+}
+.butir:hover .lingkar:not([data-centang]) { border-color: var(--w-primary); }
+.butir:active .lingkar { transform: scale(0.92); }
+.lingkar {
+  flex: none; width: 24px; height: 24px; border-radius: var(--w-radius-small); border: 2px solid var(--w-text-2);
+  display: grid; place-items: center; color: var(--w-on-primary);
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar), transform var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.lingkar[data-centang] { background: var(--w-primary); border-color: var(--w-primary); }
+.teks { line-height: 1.5; overflow-wrap: anywhere; }
+.teks[data-centang] { color: var(--w-text-2); }
+.info { margin: 0; display: flex; align-items: center; gap: var(--w-space-8); color: var(--w-text-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .jalur span, .lingkar { transition: none; }
+  .butir:active .lingkar { transform: none; }
+}

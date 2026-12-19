@@ -1,0 +1,33 @@
+/* Batu hari ini (desain 12, id 86408). Bingkai desain: pad 40 16 16, gap 12; status bar digambar shell. */
+.layar { display: flex; flex-direction: column; gap: var(--w-space-12); min-height: 100%; padding: var(--w-space-4) var(--w-space-16) var(--w-space-24); background: var(--w-bg); color: var(--w-text-1); }
+.kepala { display: flex; align-items: center; gap: var(--w-space-8); min-height: 44px; }
+/* Judul 26/600, ls -1% (tidak ada di skala teks tema) */
+.judul { font-family: var(--w-font-display); font-weight: 600; font-size: 26px; line-height: 1.23; letter-spacing: -0.01em; color: var(--w-text-1); }
+.meta { color: var(--w-text-2); }
+.redup { color: var(--w-text-2); }
+.dalam { color: var(--w-brand-deep); display: inline-flex; }
+
+.sekarang { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); background: var(--w-primary-container); }
+.sekarangBaris { display: flex; align-items: center; flex-wrap: wrap; gap: var(--w-space-16); }
+.kondisi { display: flex; flex-direction: column; gap: var(--w-space-4); }
+.peluang { display: flex; align-items: center; gap: var(--w-space-8); }
+
+.kartu { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.kartuKepala { display: flex; align-items: baseline; justify-content: space-between; gap: var(--w-space-12); }
+.perJam { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.jam { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-8); padding: var(--w-space-8) 0; border-radius: var(--w-radius-small); text-align: center; }
+.jamKini { background: var(--w-surface-2); }
+.jamHujan { display: inline-flex; align-items: center; gap: 2px; color: var(--w-text-2); }
+
+.rincianJudul { margin-top: var(--w-space-4); }
+.rincian { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--w-space-12); }
+.petak { display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-12); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); min-width: 0; }
+.petakLebar { grid-column: 1 / -1; }
+.petakKepala { display: flex; align-items: center; gap: var(--w-space-8); color: var(--w-text-2); }
+
+.tengah { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding-bottom: var(--w-space-40); }
+
+.kerangka { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.kerangkaKartu { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.kerangkaBaris { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-8) 0; }
+.kerangkaTeks { display: flex; flex-direction: column; gap: var(--w-space-8); }

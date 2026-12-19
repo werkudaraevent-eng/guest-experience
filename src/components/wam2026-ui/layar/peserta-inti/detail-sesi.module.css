@@ -1,0 +1,109 @@
+/* Detail sesi sebagai sheet bawah di atas Agenda (desain 09 dan 10). */
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.redup { color: var(--w-text-2); }
+
+/* Scrim dan sheet: posisinya terhadap bingkai ponsel, sama seperti Sheet fondasi. */
+.scrim {
+  position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; background: var(--w-scrim);
+  animation: pudar var(--w-durasi-sedang) var(--w-ease-standar);
+}
+.sheet {
+  position: relative; width: 100%; max-height: 92%; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--w-space-16);
+  padding: var(--w-space-12) var(--w-space-20) 28px; border-radius: var(--w-radius-sheet) var(--w-radius-sheet) 0 0;
+  background: var(--w-surface); box-shadow: var(--w-shadow-sheet); animation: naik var(--w-durasi-lambat) var(--w-ease-keluar);
+}
+.sheet:focus { outline: none; }
+.sheet:focus-visible { outline: 3px solid var(--w-info); outline-offset: -3px; }
+@keyframes pudar { from { opacity: 0; } }
+@keyframes naik { from { transform: translateY(24px); opacity: 0; } }
+
+/* Pegangan 40 x 4 dalam area 16; area ketuk diperluas ke 44. */
+.pegangan {
+  position: relative; flex: none; align-self: stretch; height: 16px; display: flex; align-items: center; justify-content: center;
+  border: 0; background: none; padding: 0; cursor: pointer; border-radius: var(--w-radius-small);
+}
+.pegangan::before { content: ""; position: absolute; left: 30%; right: 30%; top: -14px; bottom: -14px; }
+.pegangan span { width: 40px; height: 4px; border-radius: var(--w-radius-pill); background: var(--w-line); transition: background-color var(--w-durasi-cepat) var(--w-ease-standar); }
+.pegangan:hover span { background: var(--w-text-2); }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.chipUbah {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--w-space-8); border-radius: var(--w-radius-pill);
+  background: var(--w-warning-container); color: var(--w-text-1); font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em;
+}
+.chipUbah[data-batal] { background: var(--w-danger-container); color: var(--w-danger); }
+.judul { margin: 0; color: var(--w-text-1); overflow-wrap: anywhere; }
+.judul[data-batal] { color: var(--w-text-2); text-decoration: line-through; }
+
+/* Baris info: ikon 24 + teks, tinggi minimal 44. */
+.baris { display: flex; align-items: center; gap: var(--w-space-12); min-height: 44px; color: var(--w-text-1); }
+.baris[data-nada="sukses"] { color: var(--w-success); }
+.baris[data-nada="peringatan"] { color: var(--w-warning); }
+.barisIkon { flex: none; display: flex; align-self: flex-start; padding-top: 10px; }
+.barisTeks { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.barisTeks[data-batal] { color: var(--w-text-2); text-decoration: line-through; }
+.isi { margin: 0; line-height: 1.45; padding-top: 10px; }
+.barisTombol {
+  display: flex; align-items: center; gap: var(--w-space-12); min-height: 44px; width: 100%; padding: 0; text-align: left;
+  border: 0; background: none; color: var(--w-text-1); cursor: pointer; border-radius: var(--w-radius-small);
+}
+.barisTombol .barisIkon { align-self: center; padding-top: 0; }
+.barisTombol:hover .barisTeks { color: var(--w-text-1); text-decoration: underline; text-underline-offset: 3px; }
+.tautan {
+  flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; color: var(--w-primary-teks); border-radius: var(--w-radius-small);
+}
+.tautan:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Ubin Dress code dan Yang perlu dibawa: 110 tinggi, gap 12. */
+.ubin { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--w-space-12); }
+.ubinKartu {
+  min-height: 110px; display: flex; flex-direction: column; gap: var(--w-space-4); padding: var(--w-space-16);
+  background: var(--w-grad-kartu); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); color: var(--w-text-1);
+}
+.ubinLabel { color: var(--w-primary-teks); }
+
+/* Kartu game di sheet. */
+.kartuGame {
+  display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); color: var(--w-text-1);
+}
+.kartuGame p, .kartuGame h3 { margin: 0; }
+.statusGame { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.chipLangsung, .chipSisa {
+  display: inline-flex; align-items: center; gap: var(--w-space-8); min-height: 32px; padding: 0 var(--w-space-12); border-radius: var(--w-radius-pill);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em;
+}
+.chipLangsung { background: var(--w-primary-container); color: var(--w-brand-deep); }
+.chipSisa { background: var(--w-surface-2); color: var(--w-text-2); }
+.gameLabel { margin: 0; }
+.gameJudul { overflow-wrap: anywhere; }
+.kelompok { display: flex; align-items: center; gap: var(--w-space-12); }
+.kelompokTeks { display: flex; flex-direction: column; min-width: 0; }
+.bingo { display: flex; align-items: center; gap: var(--w-space-16); }
+.bingoTeks { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+.papan { flex: none; display: grid; grid-template-columns: repeat(4, 14px); gap: var(--w-space-4); }
+.papan span { width: 14px; height: 14px; border-radius: 4px; background: var(--w-surface-2); border: 1px solid var(--w-line); }
+.papan span[data-status="sah"] { background: var(--w-primary); border-color: var(--w-primary); }
+.papan span[data-status="ditinjau"] { background: var(--w-warning-accent); border-color: var(--w-warning-accent); }
+.penonton { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.jalur { height: 8px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); overflow: hidden; }
+.jalur span { display: block; height: 100%; border-radius: var(--w-radius-pill); background: var(--w-primary); }
+.skor { display: flex; align-items: flex-end; gap: var(--w-space-8); }
+.skor > span:last-child { padding-bottom: 4px; }
+.slot { color: var(--w-primary-teks); }
+
+/* Memuat: enam baris skeleton (avatar 40 dan dua garis). */
+.skeleton { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.skeletonBaris {
+  display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card);
+}
+.skeletonTeks { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--w-space-8); }
+
+.kecilIsi { margin: 0; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim, .sheet { animation: none; }
+  .pegangan span { transition: none; }
+}
