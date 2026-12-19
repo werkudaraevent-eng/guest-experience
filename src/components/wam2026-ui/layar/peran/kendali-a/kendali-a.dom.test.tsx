@@ -46,7 +46,7 @@ const TEKS_KUNCI: Record<string, string[]> = {
   "109810": ["Vote belum ditutup. Periksa sinyal, lalu coba lagi.", "Coba lagi"],
   "108811": ["Ide 2 dari 5 · vote dibuka", "Ide Kelompok Paralayang", "Bisa langsung dipakai", "Rata-rata penilaianmu", "85"],
   "109038": ["Vote WAM", "VOTE DIBUKA", "Kostum terbaik", "peserta sudah memilih", "Pilihan tetap rahasia", "63%"],
-  "109073": ["HASIL VOTE", "57", "Nanda", "Juara 1 · Jodipan", "Vote ini tidak masuk klasemen WAM"],
+  "109073": ["HASIL VOTE", "57", "Nanda", "Juara 1 · Paralayang", "Vote ini tidak masuk klasemen WAM"],
 };
 
 describe("registri kendali-a", () => {

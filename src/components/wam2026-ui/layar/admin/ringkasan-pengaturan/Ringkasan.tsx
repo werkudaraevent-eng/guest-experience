@@ -41,14 +41,21 @@ export function Ringkasan(_: PropsLayar) {
 }
 
 function BarisBagian({ b }: { b: BagianRingkasan }) {
+  const isi = (
+    <>
+      <span className={r.ikon} aria-hidden><Ikon nama={b.ikon} ukuran={24} /></span>
+      <span className={r.teks}>
+        <span className={teks.title}>{b.judul}</span>
+        <span className={`${teks.bodyS} ${l.redup}`}>{b.keterangan}</span>
+      </span>
+    </>
+  );
+  // Layar yang belum dibuat tampil sebagai info tanpa tautan, supaya tidak ada tautan mati.
+  if (b.pola === null) return <li className={r.butir}><div className={`${r.baris} ${r.barisInfo}`}>{isi}</div></li>;
   return (
     <li className={r.butir}>
       <Link href={admin(b.pola)} className={r.baris}>
-        <span className={r.ikon} aria-hidden><Ikon nama={b.ikon} ukuran={24} /></span>
-        <span className={r.teks}>
-          <span className={teks.title}>{b.judul}</span>
-          <span className={`${teks.bodyS} ${l.redup}`}>{b.keterangan}</span>
-        </span>
+        {isi}
         <Ikon nama="caret-right" ukuran={24} className={r.panah} />
       </Link>
     </li>

@@ -1,5 +1,5 @@
 /*
- * Mulai: izin notifikasi (6777, 6847, 6965) dan izin kamera (6812), halaman 05.
+ * Mulai: izin notifikasi (6777, 6847, 6965, 41899 sampai 42258) dan izin kamera (6812), halaman 05 dan 16.
  * Frame: auto layout vertikal gap 16, pad 56 20 24 20. Bilah status 44 digambar shell, jadi pad atas 12.
  */
 .layar {
@@ -55,9 +55,9 @@
 .sheetPanduan { display: contents; }
 .sheetPanduan [role="dialog"] h2 { font-size: 18px; line-height: 1.33; letter-spacing: 0; align-self: center; }
 
-.peramban { display: flex; gap: var(--w-space-8); }
+.peramban { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
 .chip {
-  position: relative; flex: 1 1 0; min-width: 0; min-height: 32px; padding: 0 var(--w-space-12); text-align: left;
+  position: relative; flex: none; min-height: 32px; padding: 0 var(--w-space-12); text-align: left;
   border: 1px solid var(--w-line); border-radius: var(--w-radius-pill); background: var(--w-surface); color: var(--w-text-1);
   font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em; cursor: pointer;
 }
@@ -73,4 +73,12 @@
   border-radius: var(--w-radius-pill); background: var(--w-primary); color: var(--w-on-primary);
   font-family: var(--w-font-display); font-weight: 600; font-size: 16px; line-height: 1.38;
 }
-.belumAda { margin: 0; padding: var(--w-space-12) var(--w-space-16); border-radius: var(--w-radius-small); background: var(--w-surface-2); color: var(--w-text-2); }
+/* Subjudul Cara memasang di (Title 16 semibold), 41968 sampai 42258. */
+.subjudul { margin: 0; font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38; color: var(--w-text-1); }
+
+/* Izin ditolak (41933): warning-container, radius 20, pad 16, ikon warning-circle 20, gap 12. */
+.ditolak {
+  display: flex; align-items: flex-start; gap: var(--w-space-12);
+  padding: var(--w-space-16); border-radius: var(--w-radius-card); background: var(--w-warning-container);
+}
+.ditolakIkon { flex: none; color: var(--w-warning); }

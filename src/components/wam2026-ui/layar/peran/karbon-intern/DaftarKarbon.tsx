@@ -8,7 +8,7 @@ import { Avatar, Banner, Chip, Ikon, KeadaanKosong, TabSegmen, TopBar, useToast 
 import { app } from "../../rute";
 import { RP } from "../bersama/rute-peran";
 import { BarisIkon, LencanaIntern, Ringkasan, SkeletonBaris, SkeletonRingkas, gabung } from "./Bersama";
-import { BELUM_PANITIA, DAFTAR_INTERN, TEKS_KARBON, TERISI_PANITIA, type BarisIsian } from "./data-lokal";
+import { BELUM_PANITIA, DAFTAR_INTERN, TEKS_KARBON, TERISI_PANITIA, cariBarisIsian, type BarisIsian } from "./data-lokal";
 import { lihatBukaTerisi, lupakanBukaTerisi, simpanKarbon, useToko } from "./toko";
 import s from "./karbon-intern.module.css";
 
@@ -21,8 +21,7 @@ import s from "./karbon-intern.module.css";
 export type AwalDaftar = "normal" | "tersimpan" | "offline" | "memuat" | "semua";
 type Tab = "belum" | "terisi" | "kelompok" | "semua";
 
-const SEMUA_BARIS = [...BELUM_PANITIA, ...TERISI_PANITIA, ...DAFTAR_INTERN];
-const cariBaris = (orang: string) => SEMUA_BARIS.find((b) => b.orang === orang);
+const cariBaris = cariBarisIsian;
 export const hrefIsi = (orang: string) => app(`${RP.karbon}/isi/${orang}`);
 
 function BarisOrang({ baris, offline }: { baris: BarisIsian; offline?: boolean }) {
@@ -75,7 +74,8 @@ export function DaftarKarbon({ awal = "normal", mode = "panitia" }: { awal?: Awa
     });
     const belum = BELUM_PANITIA.filter((b) => !(b.orang in karbon));
     const terisi = [...tersimpan, ...TERISI_PANITIA.filter((b) => !(b.orang in karbon))];
-    const tambah = BELUM_PANITIA.filter((b) => b.orang in karbon).length;
+    // Orang yang baru disimpan dan sebelumnya belum lengkap (termasuk Rani di bawah lipatan) menambah hitungan Terisi.
+    const tambah = Object.keys(karbon).filter((o) => cariBaris(o)?.kg === undefined).length;
     const kelompok = DAFTAR_INTERN.map((b) => (b.orang in karbon ? { ...b, kg: karbon[b.orang], belum: undefined } : b));
     const tambahKelompok = DAFTAR_INTERN.filter((b) => b.belum && b.orang in karbon).length;
     return { belum, terisi, kelompok, terisiTotal: REKAP_ISIAN.terisiAwal + tambah, belumTotal: REKAP_ISIAN.total - REKAP_ISIAN.terisiAwal - tambah, terisiKelompok: TEKS_KARBON.internTerisiAwal + tambahKelompok };

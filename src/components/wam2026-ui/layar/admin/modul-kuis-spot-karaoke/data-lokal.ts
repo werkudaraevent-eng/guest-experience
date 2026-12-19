@@ -1,4 +1,4 @@
-import { GTS_ATURAN_TINGKAT, GTS_SPOT_SESI_1, KARAOKE_JURI_BOD, KARAOKE_URUTAN, cariOrang, type IdKelompok } from "../../../data";
+import { GTS_ATURAN_TINGKAT, GTS_SPOT_SESI_1, KARAOKE_JURI_BOD, KARAOKE_URUTAN, KUIS_SKOR_AKHIR, anggotaKelompok, cariKelompok, cariOrang, type IdKelompok } from "../../../data";
 
 /*
  * Data dummy layar admin Kuis live (desain 34: 65660 sampai 67120), Guess the Spot dan Karaoke Battle (34b).
@@ -79,14 +79,13 @@ export type BarisPerSoal = { soal: string; benar: number; salah: number; tidak: 
 // 66972 Hasil permainan 1
 export const HASIL_PERMAINAN_1 = {
   judul: "Hasil permainan 1 · 6 kelompok, 60 anggota",
-  kelompok: [
-    { peringkat: 1, kelompok: "Jodipan", anggota: "10 anggota", skor: "57.420" },
-    { peringkat: 2, kelompok: "Paralayang", anggota: "10 anggota", skor: "56.180" },
-    { peringkat: 3, kelompok: "Tugu", anggota: "10 anggota", skor: "55.040" },
-    { peringkat: 4, kelompok: "Kayutangan", anggota: "10 anggota", skor: "53.260" },
-    { peringkat: 5, kelompok: "Coban Rondo", anggota: "10 anggota", skor: "52.870" },
-    { peringkat: 6, kelompok: "Cangar", anggota: "10 anggota", skor: "47.910" },
-  ] as BarisHasilKelompok[],
+  // Satu sumber dengan layar peserta dan TV: KUIS_SKOR_AKHIR (data/game-kuis.ts). Tiap kelompok 10 anggota.
+  kelompok: KUIS_SKOR_AKHIR.map((b) => ({
+    peringkat: b.peringkat,
+    kelompok: cariKelompok(b.kelompok).nama,
+    anggota: `${anggotaKelompok(b.kelompok).length} anggota`,
+    skor: b.skor.toLocaleString("id-ID"),
+  })) as BarisHasilKelompok[],
   labelSumbangan: "Sumbangan per anggota · Jodipan, juara 1 · total 57.420",
   // Angka dari desain 66972. Nama di desain berasal dari kelompok lain; di sini dipakai 10 anggota Jodipan dari orang.ts.
   sumbangan: [

@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 
 import { Tema } from "../../../theme/Tema";
 import type { PropsLayar } from "../../tipe";
+import { BukaWrapped } from "./BukaWrapped";
 import { NightBingo } from "./NightBingo";
 import { PengaturanAiBingo } from "./PengaturanAiBingo";
 import { PoinWlm } from "./PoinWlm";
@@ -33,8 +34,8 @@ afterEach(() => {
 
 describe("registri 34b", () => {
   it("28 entri, satu per frame, tanpa menu", () => {
-    expect(LAYAR_MODUL_B).toHaveLength(28);
-    expect(new Set(LAYAR_MODUL_B.map((e) => e.frame)).size).toBe(28);
+    expect(LAYAR_MODUL_B).toHaveLength(29);
+    expect(new Set(LAYAR_MODUL_B.map((e) => e.frame)).size).toBe(29);
     expect(LAYAR_MODUL_B.every((e) => !e.menu)).toBe(true);
   });
 });
@@ -185,5 +186,23 @@ describe("Vote", () => {
     cleanup();
     await tampil(Vote, "kosong");
     expect(screen.getByText("Belum ada sesi vote")).toBeTruthy();
+  });
+});
+
+describe("Buka Wrapped (12441)", () => {
+  it("belum dibuka, angka peserta, saklar membuka, tautan dari Poin WLM", async () => {
+    await tampil(BukaWrapped);
+    expect(screen.getByRole("heading", { level: 1, name: "Buka Wrapped" })).toBeTruthy();
+    expect(screen.getByText("Belum dibuka")).toBeTruthy();
+    for (const t of ["60", "57", "3", "Peserta", "Ikut", "Tidak ikut", "Kartu pembuka untuk Rani"]) expect(screen.getAllByText(t).length, t).toBeGreaterThan(0);
+    expect(screen.getByRole("img", { name: "Pratinjau kartu pembuka WAM Wrapped untuk Rani Wijaya" })).toBeTruthy();
+    const saklar = screen.getByRole("switch", { name: "Buka Wrapped untuk peserta" });
+    expect(saklar.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(saklar);
+    expect(saklar.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("Sudah dibuka")).toBeTruthy();
+    cleanup();
+    await tampil(PoinWlm);
+    expect(screen.getByRole("link", { name: "Buka Wrapped" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/admin/modul-acara/poin-wlm/buka-wrapped");
   });
 });

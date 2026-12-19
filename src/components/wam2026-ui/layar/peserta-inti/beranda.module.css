@@ -91,3 +91,10 @@
 .bannerAksi:focus-visible { outline: 2px solid var(--w-primary); outline-offset: 2px; }
 .gagalTengah { display: flex; align-items: center; justify-content: center; min-height: 495px; padding: 0 16px; }
 .gagalKotak { width: 100%; border-radius: var(--w-radius-card); background: var(--w-surface); }
+
+/* Kartu Jejak karbon ringkas (732, 12193): angka 40 dan satuan, gap 4, rata bawah. */
+.angkaKecil { display: flex; align-items: flex-end; gap: var(--w-space-4); flex-wrap: wrap; }
+.angkaKecil > :last-child { padding-bottom: 2px; }
+/* 12193: konten pad atas 8, pasangan Jejak karbon dan Momen dua kolom gap 12. */
+.kontenWrapped { padding-top: var(--w-space-8); }
+.pasangan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--w-space-12); align-items: start; }

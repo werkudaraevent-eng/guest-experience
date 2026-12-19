@@ -1,3 +1,4 @@
+import { KUIS_SKOR_AKHIR } from "../../../data/game-kuis";
 import type { IdKelompok } from "../../../data/types";
 
 /*
@@ -90,14 +91,18 @@ export const JUDUL_KUIS = (anggota: number) => `Kuis WAM 2026 · permainan 1 · 
 
 /* ---------- TV ---------- */
 
-/** 43731 Lobi: anggota masuk per kelompok. `sorot` = kartu bertepi merah (baru penuh). */
+/**
+ * 43731 Lobi: anggota masuk per kelompok. `sorot` = kartu bertepi merah (baru penuh).
+ * Tiap kelompok 10 anggota (orang.ts). Desain menulis Cangar 6 dari 9 dan Coban Rondo 10 dari 11; di sini
+ * Cangar 7 dari 10 dan Coban Rondo 9 dari 10 supaya jumlah tetap 53 dan daftar "sudah penuh" tetap tiga kelompok.
+ */
 export const LOBI_TV: { kelompok: IdKelompok; masuk: number; dari: number; sorot?: boolean }[] = [
   { kelompok: "paralayang", masuk: 10, dari: 10 },
   { kelompok: "jodipan", masuk: 10, dari: 10, sorot: true },
   { kelompok: "tugu", masuk: 10, dari: 10, sorot: true },
   { kelompok: "kayutangan", masuk: 7, dari: 10 },
-  { kelompok: "cangar", masuk: 6, dari: 9 },
-  { kelompok: "coban-rondo", masuk: 10, dari: 11 },
+  { kelompok: "cangar", masuk: 7, dari: 10 },
+  { kelompok: "coban-rondo", masuk: 9, dari: 10 },
 ];
 export const LOBI_TV_MASUK = 53;
 export const LOBI_TV_PENUH: IdKelompok[] = ["tugu", "jodipan", "paralayang"];
@@ -127,12 +132,11 @@ export const PAPAN_SKOR_TV: { kelompok: IdKelompok; tambah: string; skor: string
 ];
 export const PAPAN_SKOR_SUB = "Setelah babak Sulit, 15 dari 18 soal. Berikutnya babak Sangat sulit, 40 detik per soal.";
 
-/** 44200 Juara. Desain menulis Paralayang sebagai Juara 2 (data/game-kuis.ts: Kayutangan); ikut desain. */
-export const JUARA_TV: { juara: 1 | 2 | 3; kelompok: IdKelompok; poin: string }[] = [
-  { juara: 2, kelompok: "paralayang", poin: "56.180" },
-  { juara: 1, kelompok: "jodipan", poin: "57.420" },
-  { juara: 3, kelompok: "tugu", poin: "55.040" },
-];
+/** 44200 Juara. Satu sumber dengan layar peserta dan admin: KUIS_SKOR_AKHIR (data/game-kuis.ts). Urutan podium 2, 1, 3. */
+export const JUARA_TV: { juara: 1 | 2 | 3; kelompok: IdKelompok; poin: string }[] = ([2, 1, 3] as const).map((p) => {
+  const b = KUIS_SKOR_AKHIR.find((x) => x.peringkat === p)!;
+  return { juara: p, kelompok: b.kelompok, poin: b.skor.toLocaleString("id-ID") };
+});
 
 /* ---------- Kerjakan misi (lapangan) ---------- */
 

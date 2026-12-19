@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EVENT, cariSesi, sesiHari } from "../../data/agenda";
 import { RANI_ANGKA, RANI_PERJALANAN } from "../../data/rani";
+import { BERANDA_WRAPPED } from "../../data/wrapped";
 import { cariKelompok } from "../../data/orang";
 import { PETA } from "../../data/batu";
 import { GTS_INFO } from "../../data/game-gts";
@@ -26,15 +27,18 @@ import s from "./beranda.module.css";
  * Beranda peserta (Rani). Sumber: halaman 06 (613 Sedang berlangsung, 833 Kosong, 732 Hari ini selesai),
  * halaman 07 Beranda keadaan (7672 H-minus, 7360 hari berangkat, 7568 absen menyala, 7880 kumpul besok berubah,
  * 7464 malam Night Bingo, 7776 acara berakhir, 7256 gagal, 7152 memuat, 7048 offline), halaman 11 (5892 kartu
- * Sekitar hotel), halaman 14 (45892 kartu Jejak karbon, komponen area momen) dan kartu Beranda tiap game
+ * Sekitar hotel), halaman 14 (45892 kartu Jejak karbon, komponen area momen), halaman 27 (12193 WAM Wrapped dibuka)
+ * dan kartu Beranda tiap game
  * (73672 GTS, 76281 Night Bingo, 75024 Karaoke, 108755 Vote, 77679 Wahana; komponen area game).
  *
  * `tampil` "otomatis" memilih dari keadaan hari demo: H-3 = H-minus, Hari 1 = hari berangkat, Hari 2 sampai 4 =
- * kartu sesi dari data/keadaan.ts, sesudah acara = acara berakhir. Keadaan lain dibuka lewat sub-rute beranda/...
+ * kartu sesi dari data/keadaan.ts, sesudah acara = WAM Wrapped dibuka (12193). 7776 acara berakhir lewat
+ * beranda/berakhir. Keadaan lain dibuka lewat sub-rute beranda/...
+ * Kartu Jejak karbon versi ringkas (129 kg CO₂e dan persentase) dipakai di 732, 7464, 7776, dan 12193.
  */
 
 export type TampilBeranda =
-  | "otomatis" | "kosong" | "selesai" | "kumpul-berubah" | "absen" | "malam"
+  | "otomatis" | "kosong" | "selesai" | "kumpul-berubah" | "absen" | "malam" | "berakhir"
   | "gts" | "karaoke" | "vote" | "gagal" | "memuat" | "offline";
 
 const FOTO_PAGI = [1, 2, 3, 4].map((n) => `/dev/wam2026-ui/foto-beranda-${n}.jpg`);
@@ -229,12 +233,27 @@ function KartuSekitarHotel() {
   );
 }
 
-/** Kartu bawah halaman 06: Misi, Jejak karbon (komponen momen), Momen, Sekitar hotel. */
-function KartuBawah({ malam, tanpaPeta }: { malam?: boolean; tanpaPeta?: boolean }) {
+/** Kartu Jejak karbon ringkas (732, 7464, 7776, 12193): angka total dan persentase per bagian. */
+function KartuKarbonRingkas() {
+  const k = RANI_ANGKA.jejakKarbon;
+  return (
+    <Link href={app(RUTE.jejakKarbon)} className={s.kartu} aria-label={`Jejak karbon ${k.totalKg} ${k.satuan}`}>
+      <span className={`${teks.kicker} ${s.redup}`}>JEJAK KARBON</span>
+      <span className={s.angkaKecil}>
+        <span className={teks.numeralM}>{k.totalKg}</span>
+        <span className={`${teks.titleS} ${s.redup}`}>{k.satuan}</span>
+      </span>
+      <span className={`${teks.bodyS} ${s.redup}`}>{k.rincian.map((r) => `${r.bagian} ${r.persen}%`).join(", ")}</span>
+    </Link>
+  );
+}
+
+/** Kartu bawah halaman 06: Misi, Jejak karbon (rincian kg dari komponen momen, atau ringkas), Momen, Sekitar hotel. */
+function KartuBawah({ malam, tanpaPeta, karbonRingkas }: { malam?: boolean; tanpaPeta?: boolean; karbonRingkas?: boolean }) {
   return (
     <>
       <KartuMisi />
-      <KartuJejakKarbonBeranda keadaan="terisi" />
+      {karbonRingkas ? <KartuKarbonRingkas /> : <KartuJejakKarbonBeranda keadaan="terisi" />}
       <KartuMomen foto={malam ? FOTO_MALAM : FOTO_PAGI} />
       {tanpaPeta ? null : <KartuSekitarHotel />}
     </>
@@ -376,7 +395,46 @@ function BerandaBerakhir() {
       <div className={s.carousel}>
         <Hero kicker={b.kicker} judul={b.judul} sub={b.isi} pecah />
       </div>
-      <div className={s.konten}><KartuBawah tanpaPeta /></div>
+      <div className={s.konten}><KartuBawah tanpaPeta karbonRingkas /></div>
+    </>
+  );
+}
+
+/** Sesudah acara (12193): kartu WAM Wrapped, Misi dengan peringkat Misi, pasangan Jejak karbon dan Momen. */
+function BerandaWrapped() {
+  const w = BERANDA_WRAPPED;
+  const kelompok = cariKelompok("paralayang");
+  return (
+    <>
+      <Kepala salam={w.salam} label={w.label} />
+      <div className={`${s.konten} ${s.kontenWrapped}`}>
+        <section className={s.kartu} aria-labelledby="beranda-wrapped">
+          <p className={`${teks.label} ${s.redup}`}>{w.kartuLabel}</p>
+          <h2 id="beranda-wrapped" className={teks.heading2}>{w.kartuJudul}</h2>
+          <p className={`${teks.bodyS} ${s.redup}`}>{w.kartuIsi}</p>
+          <TombolTautan penuh href={app(RUTE.wrapped)}>{w.kartuTombol}</TombolTautan>
+        </section>
+        <section className={s.kartu} aria-label="Misi kelompok">
+          <div className={s.barisJudul}>
+            <p className={`${teks.kicker} ${s.redup}`}>MISI  ·  {kelompok.nama.toUpperCase()}</p>
+            <Link href={app(RUTE.misi)} className={`${teks.titleS} ${s.tautan}`}>Lihat misi</Link>
+          </div>
+          <div className={s.angka}>
+            <span className={`${teks.numeralL} ${s.angkaPrimary}`}>{RANI_ANGKA.poinKelompok}</span>
+            <span className={`${teks.mont12ls8} ${s.redup} ${s.satuan}`}>{w.misiSatuan}</span>
+          </div>
+          <Progres nilai={RANI_ANGKA.misiKelompokSelesai / RANI_ANGKA.misiKelompokTotal} label="Misi kelompok selesai" />
+          <p className={`${teks.bodyS} ${s.redup}`}>{w.misiRingkas}</p>
+        </section>
+        <div className={s.pasangan}>
+          <KartuKarbonRingkas />
+          <Link href={app(RUTE.momen)} className={s.kartu} aria-label={`Momen, ${w.momenJumlah}`}>
+            <span className={`${teks.kicker} ${s.redup}`}>MOMEN</span>
+            <span className={teks.displayM}>{w.momenJumlah}</span>
+            <span className={`${teks.bodyS} ${s.redup}`}>{w.momenIsi}</span>
+          </Link>
+        </div>
+      </div>
     </>
   );
 }
@@ -482,7 +540,7 @@ export function BerandaPeserta({ tampil = "otomatis" }: Partial<PropsLayar> & { 
           <div className={s.carousel}>
             <Hero kicker="HARI KE-2" judul="Hari ini selesai" sub={`Besok ${besok.mulai}  ·  ${besok.judul}`} href={app(RUTE.sesi(besok.id))} />
           </div>
-          <div className={s.konten}><KartuBawah /></div>
+          <div className={s.konten}><KartuBawah karbonRingkas /></div>
         </>
       );
     }
@@ -503,7 +561,7 @@ export function BerandaPeserta({ tampil = "otomatis" }: Partial<PropsLayar> & { 
       return (
         <Halaman salam="SELAMAT MALAM" label="Hari 2/4  ·  Kota Batu" kartu={kartuTetap(sesi("h2-bingo"), "SEDANG BERLANGSUNG", { sebelum: "h2-rehat", progres: PROGRES_DESAIN })}>
           <KartuBerandaBingo />
-          <KartuBawah malam />
+          <KartuBawah malam karbonRingkas />
         </Halaman>
       );
     case "gts":
@@ -521,10 +579,12 @@ export function BerandaPeserta({ tampil = "otomatis" }: Partial<PropsLayar> & { 
           <KartuBawah malam />
         </Halaman>
       );
+    case "berakhir":
+      return <BerandaBerakhir />;
     default:
       if (keadaan === "h-3") return <BerandaHMinus />;
       if (keadaan === "hari-1") return <BerandaBerangkat />;
-      if (keadaan === "sesudah") return <BerandaBerakhir />;
+      if (keadaan === "sesudah") return <BerandaWrapped />;
       return <BerandaHari keadaan={keadaan} />;
   }
 }

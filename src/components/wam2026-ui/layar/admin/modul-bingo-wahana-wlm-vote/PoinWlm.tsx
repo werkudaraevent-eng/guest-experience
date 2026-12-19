@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { teks } from "../../../theme/Tema";
-import { Tombol } from "../../../ui/dasar";
+import { WRAPPED_ADMIN } from "../../../data/wrapped";
+import { Tombol, TombolTautan } from "../../../ui/dasar";
+import { admin } from "../../rute";
 import type { PropsLayar } from "../../tipe";
 import { Dialog, HalamanKelola, KartuAdmin, TAB_MODUL_ACARA, gayaAdmin, simpanTiruan, useKeadaanDemo, useTos } from "../bersama/Kerangka";
 import { BannerLokal, StatusIkon } from "./BersamaLokal";
@@ -121,6 +123,17 @@ export function PoinWlm(_: PropsLayar) {
         </div>
         <p className={s.catatan}>{TEKS_WLM.catatan}</p>
         <p className={gabung(teks.bodyS, s.redup)}>{catatanBawah}</p>
+      </KartuAdmin>
+
+      {/* Jalan masuk admin Buka Wrapped (12441), urusan sesudah acara seperti poin WLM. */}
+      <KartuAdmin aria-labelledby="judul-wrapped-wlm">
+        <div className={s.rumus}>
+          <div className={s.rumusTeks}>
+            <h2 id="judul-wrapped-wlm" className={teks.heading2}>WAM Wrapped</h2>
+            <p className={gabung(teks.bodyS, s.redup)}>{WRAPPED_ADMIN.teks}</p>
+          </div>
+          <TombolTautan varian="secondary" href={admin("modul-acara/poin-wlm/buka-wrapped")}>{WRAPPED_ADMIN.judul}</TombolTautan>
+        </div>
       </KartuAdmin>
 
       <Dialog

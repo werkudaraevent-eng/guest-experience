@@ -14,7 +14,7 @@ import s from "./kendali-a.module.css";
 
 /*
  * Vote TV 1920 x 1080: S01 Penghitung tanpa nilai (109038) dan S02 Hasil dibuka MC (109073), contoh Kostum terbaik.
- * Nama juara memakai panggilan dari data orang; keterangan kelompok persis desain (data VOTE_KOSTUM.hasil).
+ * Nama juara memakai panggilan dari data orang; kelompok di keterangan ikut orang.ts (data VOTE_KOSTUM.hasil).
  */
 
 const JUDUL = VOTE_SESI[0].judul;

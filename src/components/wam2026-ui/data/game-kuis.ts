@@ -78,13 +78,19 @@ export const KUIS_SKOR_SOAL_7: { peringkat: number; kelompok: IdKelompok; skor: 
   { peringkat: 6, kelompok: "cangar", skor: 18470 },
 ];
 
-/** Skor akhir. Desain Akhir hanya menampilkan 3 juara dan Paralayang; Coban Rondo dan Cangar tidak tampil. */
-// 16648 Akhir
+/**
+ * Skor akhir 6 kelompok, satu sumber untuk layar peserta (16648), admin Hasil permainan 1 (66972), dan Juara TV (44200).
+ * Urutan ikut hasil peserta 16648 (Kayutangan juara 2, Paralayang ke-4). Coban Rondo dan Cangar dari 66972.
+ * Layar peserta hanya menampilkan 3 juara dan Paralayang.
+ */
+// 16648 Akhir, 66972 Hasil permainan 1, 44200 Juara TV
 export const KUIS_SKOR_AKHIR: { peringkat: number; kelompok: IdKelompok; skor: number }[] = [
   { peringkat: 1, kelompok: "jodipan", skor: 57420 },
   { peringkat: 2, kelompok: "kayutangan", skor: 56180 },
   { peringkat: 3, kelompok: "tugu", skor: 55040 },
   { peringkat: 4, kelompok: "paralayang", skor: 53260 },
+  { peringkat: 5, kelompok: "coban-rondo", skor: 52870 },
+  { peringkat: 6, kelompok: "cangar", skor: 47910 },
 ];
 
 // 16449 Lobi, 16502 Pertanyaan, 16648 Akhir

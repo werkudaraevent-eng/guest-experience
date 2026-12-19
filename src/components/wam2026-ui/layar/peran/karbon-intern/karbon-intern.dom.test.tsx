@@ -133,7 +133,7 @@ describe("interaksi", () => {
     expect(screen.queryByText("Bagas")).toBeNull();
     fireEvent.change(screen.getByLabelText("Cari nama"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("tab", { name: "Terisi (48)" }));
-    expect(screen.getByText("Coban Rondo · 136 kg")).toBeTruthy();
+    expect(screen.getByText("Cangar · 136 kg")).toBeTruthy();
   });
 
   it("intern: tab Semua memakai hitungan seluruh peserta", async () => {

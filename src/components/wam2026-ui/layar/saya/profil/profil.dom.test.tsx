@@ -71,6 +71,9 @@ describe("Saya", () => {
     expect(screen.getByText("Skor game")).toBeTruthy();
     expect(screen.getByText("Lihat daftar hadir")).toBeTruthy();
     expect(screen.getByText("Hanya untuk BOD")).toBeTruthy();
+    // B11: tautan ke rute BOD yang terdaftar di registri peran.
+    expect(screen.getByText("Skor game").closest("a")?.getAttribute("href")).toBe(DASAR + "bod/skor");
+    expect(screen.getByText("Lihat daftar hadir").closest("a")?.getAttribute("href")).toBe(DASAR + "bod/kehadiran");
   });
 
   it("keadaan memuat, offline, galat, sheet foto profil", async () => {

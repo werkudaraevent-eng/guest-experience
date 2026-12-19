@@ -84,14 +84,14 @@ export function KelompokBagi(_: PropsLayar) {
             </div>
           ))}
         </div>
-        <p className={g.redupKecil}>Pimpinan disebar rata. Kalau GM, BOD, HOD, atau Leader rapat dan tidak ikut game, tiap kelompok tetap seimbang.</p>
+        <p className={g.redupKecil}>Pimpinan disebar rata. Kalau GM, HOD, atau Leader rapat dan tidak ikut game, tiap kelompok tetap seimbang. BOD di luar kelompok.</p>
       </KartuAdmin>
 
       <div className={k.tabelWadah}>
         <table className={k.tabel}>
           <thead>
             <tr>
-              <th scope="col">Kelompok</th><th scope="col">Orang</th><th scope="col">I dan E</th><th scope="col">GM</th><th scope="col">BOD</th>
+              <th scope="col">Kelompok</th><th scope="col">Orang</th><th scope="col">I dan E</th><th scope="col">GM</th>
               <th scope="col">HOD</th><th scope="col">Leader</th><th scope="col">Kuesioner</th><th scope="col"><span className={g.sr}>Aksi</span></th>
             </tr>
           </thead>
@@ -105,7 +105,6 @@ export function KelompokBagi(_: PropsLayar) {
                   <td><Chip nada={ukuranWajar(n) ? "sukses" : "peringatan"}>{n} orang</Chip></td>
                   <td>{b.ie}</td>
                   <td className={g.angka}>{b.gm}</td>
-                  <td className={g.angka}>{b.bod}</td>
                   <td className={g.angka}>{b.hod}</td>
                   <td className={g.angka}>{b.leader}</td>
                   <td className={g.angka}>{b.kuesioner}</td>
@@ -115,7 +114,7 @@ export function KelompokBagi(_: PropsLayar) {
             })}
             <tr className={g.barisTotal}>
               <td>Total</td><td>{total} orang</td><td>{TOTAL_BAGI.ie}</td>
-              <td className={g.angka}>{TOTAL_BAGI.gm}</td><td className={g.angka}>{TOTAL_BAGI.bod}</td><td className={g.angka}>{TOTAL_BAGI.hod}</td>
+              <td className={g.angka}>{TOTAL_BAGI.gm}</td><td className={g.angka}>{TOTAL_BAGI.hod}</td>
               <td className={g.angka}>{TOTAL_BAGI.leader}</td><td className={g.angka}>{TOTAL_BAGI.kuesioner}</td><td />
             </tr>
           </tbody>

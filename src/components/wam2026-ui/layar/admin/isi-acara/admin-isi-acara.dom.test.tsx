@@ -42,10 +42,11 @@ describe("registri isi-acara", () => {
 });
 
 describe("Panitia WAM", () => {
-  it("daftar 12, chip seksi, tab permintaan reset", async () => {
+  it("daftar 7 tokoh panitia orang.ts, chip seksi, tab permintaan reset", async () => {
     await tampil(PanitiaWam);
-    expect(screen.getByText("Panitia WAM (12)")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Acara · 3" })).toBeTruthy();
+    expect(screen.getByText("Panitia WAM (7)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Acara · 2" })).toBeTruthy();
+    for (const n of ["Eko", "Salsa", "Maya", "Vina", "Bima"]) expect(screen.queryByText(n)).toBeNull();
     expect(screen.getByRole("link", { name: "Permintaan reset (3)" })).toBeTruthy();
     expect(screen.getByText("Belum punya akun WAM")).toBeTruthy();
   });
@@ -56,15 +57,15 @@ describe("Panitia WAM", () => {
     fireEvent.click(screen.getByRole("button", { name: "Konsumsi" }));
     fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
     expect(screen.getByText("Ditambahkan ke Panitia WAM.")).toBeTruthy();
-    expect(screen.getByText("Panitia WAM (13)")).toBeTruthy();
+    expect(screen.getByText("Panitia WAM (8)")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Ubah seksi Hana" }));
     fireEvent.change(screen.getByLabelText("Seksi Hana"), { target: { value: "Konsumsi" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
-    expect(screen.getByRole("button", { name: "Konsumsi · 4" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Konsumsi · 2" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Hapus Tiara" }));
-    expect(screen.getByText("Panitia WAM (12)")).toBeTruthy();
+    expect(screen.getByText("Panitia WAM (7)")).toBeTruthy();
   });
 
   it("BOD ditolak", async () => {
@@ -82,7 +83,7 @@ describe("Panitia WAM", () => {
 
   it("intern: izin skor menyala", async () => {
     await tampil(PanitiaIntern);
-    expect(screen.getByText("Panitia dan intern (14)")).toBeTruthy();
+    expect(screen.getByText("Panitia dan intern (9)")).toBeTruthy();
     expect(screen.getByText("Intern · Acara")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: "Intern boleh melihat skor sebelum Award Night" }));
     expect(screen.getByText("Izin disimpan. Intern sekarang bisa melihat skor game sebelum Award Night.")).toBeTruthy();
@@ -115,6 +116,9 @@ describe("Rundown", () => {
     await tampil(Rundown);
     expect(screen.getByText("11 sesi · 10 terbit · 1 draf")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Persiapan (2)" })).toBeTruthy();
+    // Absen hanya di Pemaparan departemen (Hari 2): Hari 1 tanpa chip Absen dan Wajib; Opsional di Check-in.
+    expect(screen.queryByText("Wajib")).toBeNull();
+    expect(screen.getAllByText("Opsional").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Ubah Wall of Gratitude" }));
     const laci = screen.getByRole("dialog");

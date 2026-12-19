@@ -6,7 +6,7 @@ import type { FotograferAdmin } from "../../../data/peran";
 import { teks } from "../../../theme/Tema";
 import { Chip, Tombol, TombolTautan, type NadaChip } from "../../../ui/dasar";
 import type { PropsLayar } from "../../tipe";
-import { RUTE, admin, app } from "../../rute";
+import { admin, app } from "../../rute";
 import { Dialog, HalamanKelola, IkonAksi, KartuAdmin, Laci, simpanTiruan, useKeadaanDemo, useTos } from "../bersama/Kerangka";
 import { FOTOGRAFER_AWAL, FOTOGRAFER_TEKS as T } from "./data-lokal";
 import { KosongAdmin, LabelKecil, MedanTeks, Pemberitahuan, TombolBahaya, gayaLokal as l } from "./Lokal";
@@ -241,6 +241,12 @@ function KartuFotografer({ x, onUbah, onTautanBaru, onCabut, onHapus }: { x: Bar
   );
 }
 
+/**
+ * Portal fotografer terdaftar di registri peran (layar/peran/bod-foto/registri.tsx) dengan pola "" dan peran
+ * fotografer (55872 Portal, masuk lewat tautan). Peran dipasang lewat URL seperti tautan di indeks.
+ */
+const PORTAL_FOTOGRAFER = `${app("")}?${new URLSearchParams({ peran: "fotografer", hari: "hari-1" })}`;
+
 function IsiTautan({ x, onSalin }: { x: BarisFotografer; onSalin: () => void }) {
   const url = `${T.tautanDasar}${x.token}`;
   async function salin() {
@@ -256,7 +262,7 @@ function IsiTautan({ x, onSalin }: { x: BarisFotografer; onSalin: () => void }) 
       </div>
       <div className={f.aksi}>
         <Tombol varian="secondary" onClick={salin}>Salin tautan</Tombol>
-        <TombolTautan varian="quiet" href={app(RUTE.fotografer)}>Buka halamannya</TombolTautan>
+        <TombolTautan varian="quiet" href={PORTAL_FOTOGRAFER}>Buka halamannya</TombolTautan>
       </div>
       <p className={gabung(teks.bodyS, l.redup)}>{T.tautanCatatan(x.nama)}</p>
     </>

@@ -101,7 +101,7 @@ export const BINGO_MISI: MisiBingo[] = [
   { id: "bumper-collision", judul: "Bumper Collision", kategori: "Rides", poin: 150, baris: 3, kolom: 4 },
   { id: "hidden-corner", judul: "Hidden Corner", kategori: "Landmark", poin: 100, baris: 4, kolom: 1 },
   { id: "4d-cinema", judul: "4D Cinema", kategori: "Rides", poin: 150, baris: 4, kolom: 2 },
-  { id: "2027-squad-shot", judul: "2027 Squad Shot", kategori: "Chill", poin: 75, baris: 4, kolom: 3 },
+  { id: "2026-squad-shot", judul: "2026 Squad Shot", kategori: "Chill", poin: 75, baris: 4, kolom: 3 },
   { id: "sync-jump", judul: "Sync Jump", kategori: "Arcade", poin: 125, baris: 4, kolom: 4 },
 ];
 
@@ -149,7 +149,7 @@ export const BINGO_PAPAN_PARALAYANG: KotakBingo[] = [
   { misi: "bumper-collision", status: "belum" },
   { misi: "hidden-corner", status: "belum" },
   { misi: "4d-cinema", status: "belum" },
-  { misi: "2027-squad-shot", status: "belum" },
+  { misi: "2026-squad-shot", status: "belum" },
   { misi: "sync-jump", status: "belum" },
 ];
 

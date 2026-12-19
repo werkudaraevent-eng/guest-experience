@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HARI, SESI, sesiHari } from "./agenda";
+import { cariKondisiBatu } from "./batu";
 import { RINCIAN_WLM_RANI } from "./klasemen";
 import { nomorHari, progresSesi, sesiBerikutnya, sesiSekarang, sorotanBeranda, statusSesi } from "./keadaan";
 import { MOZAIK } from "./momen";
@@ -51,6 +52,15 @@ describe("angka kunci", () => {
 });
 
 describe("agenda", () => {
+  it("Kondisi Batu Hari 3 memakai tanggal dan cuaca Hari 3", () => {
+    const k = cariKondisiBatu(3);
+    expect(k.tanggal).toBe("Kam 7 Jan");
+    expect(k.peluangHujan).toContain("40%");
+    expect(HARI[3].cuaca?.suhu).toContain("40%");
+  });
+  it("absen opsional: hanya Pemaparan departemen yang menyala (K10)", () => {
+    expect(SESI.filter((x) => x.absen).map((x) => x.id)).toEqual(["h2-pemaparan"]);
+  });
   it("tab H-3 dan 4 hari, jumlah sesi per hari seperti desain 08", () => {
     expect(HARI.map((h) => h.tab)).toEqual(["H-3", "5", "6", "7", "8"]);
     expect([0, 1, 2, 3, 4].map((n) => sesiHari(n).length)).toEqual([1, 13, 7, 8, 7]);

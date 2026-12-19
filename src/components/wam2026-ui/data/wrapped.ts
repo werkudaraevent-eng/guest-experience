@@ -104,7 +104,7 @@ export const WRAPPED_RANI: KartuWrapped[] = [
   {
     id: "misi", frame: 11810, jenis: "misi", latar: "kv",
     label: "WAM WRAPPED  ·  MISI", judul: "Kelompokmu\nmengumpulkan", angka: "320", satuan: "POIN",
-    teks: ["Paralayang ke-2 dari 6 kelompok", "4 dari 13 misi berhasil"],
+    teks: ["Misi: Paralayang ke-2 dari 6 kelompok", "4 dari 13 misi berhasil"],
     baris: [{ label: "Misi paling berkesan  ·  +90", isi: "Foto kelompok lengkap" }],
   },
   // 11839 Wrapped 07 / Jejak karbon
@@ -247,3 +247,18 @@ export const WRAPPED_ADMIN = {
     teks: "Contoh satu peserta. Kartu lain mengikuti data masing-masing dan dilewati bila datanya kosong.",
   },
 } as const;
+
+// 12193 Beranda / WAM Wrapped dibuka (keadaan demo Sesudah acara). Peringkat di kartu Misi diberi label "Misi"
+// supaya tidak terbaca sebagai peringkat klasemen (klasemen: ke-3).
+export const BERANDA_WRAPPED = {
+  salam: "SELAMAT MALAM",
+  label: "Acara selesai  ·  Kota Batu",
+  kartuLabel: "WAM Wrapped",
+  kartuJudul: "WAM Wrapped sudah dibuka",
+  kartuIsi: "Foto, sesi, dan poinmu dalam satu cerita.",
+  kartuTombol: "Lihat ceritamu",
+  misiSatuan: "POIN",
+  misiRingkas: "Misi ke-2 dari 6 kelompok  ·  4 dari 13 misi",
+  momenJumlah: "12 baru",
+  momenIsi: "Sari mengunggah di Aula Utama, 2 mnt lalu",
+};

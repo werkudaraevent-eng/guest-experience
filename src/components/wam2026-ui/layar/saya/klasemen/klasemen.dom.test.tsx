@@ -71,8 +71,15 @@ describe("layar klasemen peserta", () => {
     expect(tautan.getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/saya/klasemen/rapor");
   });
 
+  it("Award Night sebelum waktunya: undangan, tanpa hasil (B2)", async () => {
+    await buka("saya/award-night", "hari-3");
+    ada("Ketuk segel untuk membuka");
+    expect(screen.queryByText("Award Night berlangsung")).toBeNull();
+    expect(screen.queryByText("Sudah dibuka")).toBeNull();
+  });
+
   it("P01b Award Night, dua tahap dibuka (79229)", async () => {
-    await buka("saya/award-night");
+    await buka("saya/award-night", "hari-4");
     ada("Award Night berlangsung");
     ada("2 dari 5 tahap dibuka");
     expect(screen.getAllByText("Sudah dibuka")).toHaveLength(2);

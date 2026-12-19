@@ -49,8 +49,10 @@ describe("Ringkasan", () => {
     expect(screen.getByText("WAM 2026 · 5 sampai 8 Jan 2027")).toBeTruthy();
     expect(screen.getByText("Terpisah dari panitia Pra WAM")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Isi acara · Kamar/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/admin/isi-acara/kamar");
-    expect(screen.getByRole("link", { name: /Modul acara · Silent Meeting/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/admin/modul-acara/silent-meeting");
-    expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.includes("/admin/")).length).toBeGreaterThanOrEqual(14);
+    // Silent Meeting belum punya layar: kartu tampil sebagai info, tanpa tautan mati.
+    expect(screen.getByText("Modul acara · Silent Meeting")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Modul acara · Silent Meeting/ })).toBeNull();
+    expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.includes("/admin/")).length).toBeGreaterThanOrEqual(13);
   });
 
   it("belum ada acara", async () => {
@@ -126,6 +128,8 @@ describe("Fotografer", () => {
     cleanup();
     await tampil(Fotografer, "fotografer", "tautan");
     expect(screen.getByText(/fg_k4Qz8Wm2Xr7Lp0Vd1Nb6Ty3Hs5Jc9Ae4Gu2Fo8Ri/)).toBeTruthy();
+    // Buka halamannya menuju portal fotografer yang terdaftar (pola "" peran fotografer), bukan path mati.
+    expect(screen.getByRole("link", { name: "Buka halamannya" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app?peran=fotografer&hari=hari-1");
   });
 
   it("detail: album dan foto", async () => {

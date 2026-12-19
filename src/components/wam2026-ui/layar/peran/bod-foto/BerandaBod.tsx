@@ -1,6 +1,5 @@
 "use client";
 
-import { KLASEMEN_FINAL } from "../../../data/klasemen";
 import { cariOrang } from "../../../data/orang";
 import { BERANDA_BOD } from "../../../data/peran";
 import { teks } from "../../../theme/Tema";
@@ -8,9 +7,10 @@ import { TombolTautan } from "../../../ui";
 import { app } from "../../rute";
 import { RP } from "../bersama/rute-peran";
 import { BarisPeringkat, ChipBod, ChipHanyaBod, ChipSementara, IkonBod, angka } from "./bersama";
+import { KLASEMEN_SEMENTARA_BOD } from "./data-lokal";
 import s from "./bod.module.css";
 
-/* 84616 BOD · Beranda (Hari 3). Desain menyapa Pak Hendra dan menulis 3.920 dst.; ikut data: Pak Surya, klasemen 4.170 dst. */
+/* 84616 BOD · Beranda (Hari 3). Desain menyapa Pak Hendra; ikut data: Pak Surya. Klasemen sementara 3.920 dst. persis desain. */
 export function BerandaBod() {
   const b = BERANDA_BOD;
   const orang = cariOrang(b.orang);
@@ -47,7 +47,7 @@ export function BerandaBod() {
         </div>
         <p className={`${teks.bodyS} ${s.redup}`}>{b.klasemen.teks}</p>
         <ol className={s.daftar} aria-label="Tiga teratas">
-          {KLASEMEN_FINAL.slice(0, 3).map((k) => (
+          {KLASEMEN_SEMENTARA_BOD.map((k) => (
             <BarisPeringkat key={k.kelompok} nomor={k.peringkat} kelompok={k.kelompok} poin={angka(k.total)} />
           ))}
         </ol>

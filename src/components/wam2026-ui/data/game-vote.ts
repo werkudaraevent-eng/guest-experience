@@ -1,3 +1,4 @@
+import { cariKelompok, cariOrang } from "./orang";
 import type { IdKelompok } from "./types";
 import type { InfoGame, KeadaanGame, LayarGame } from "./game-tipe";
 
@@ -72,13 +73,20 @@ export const VOTE_SESI: SesiVote[] = [
 
 export type KandidatVote = { idOrang: string; /** Baris kedua persis seperti di desain. */ keterangan: string; bisaDipilih: boolean };
 
-// 109196 P03 Pilih satu orang (keterangan kelompok persis seperti desain, lihat pertentangan di laporan)
+/** Kelompok orang diambil dari orang.ts (tabel tokoh menang atas desain 109196 dan 109073). */
+const namaKelompokOrang = (idOrang: string) => {
+  const k = cariOrang(idOrang).kelompok;
+  return k ? cariKelompok(k).nama : "";
+};
+const kandidat = (idOrang: string): KandidatVote => ({ idOrang, keterangan: `Kelompok ${namaKelompokOrang(idOrang)}`, bisaDipilih: true });
+
+// 109196 P03 Pilih satu orang. Desain menulis Bagas Tugu, Nanda Jodipan, Raka Cangar; kelompok ikut orang.ts.
 export const VOTE_KOSTUM_KANDIDAT: KandidatVote[] = [
-  { idOrang: "rani", keterangan: "Kelompok Paralayang", bisaDipilih: true },
-  { idOrang: "bagas", keterangan: "Kelompok Tugu", bisaDipilih: true },
-  { idOrang: "dimas", keterangan: "Kelompok Paralayang", bisaDipilih: true },
-  { idOrang: "nanda", keterangan: "Kelompok Jodipan", bisaDipilih: true },
-  { idOrang: "raka", keterangan: "Kelompok Cangar", bisaDipilih: true },
+  kandidat("rani"),
+  kandidat("bagas"),
+  kandidat("dimas"),
+  kandidat("nanda"),
+  kandidat("raka"),
   { idOrang: "yoga", keterangan: "Kamu · tidak bisa memilih diri sendiri", bisaDipilih: false },
 ];
 
@@ -90,11 +98,10 @@ export const VOTE_KOSTUM = {
   persen: 63,
   pilihanYoga: { idOrang: "nanda", jam: "21.14", sisaUbah: "03:40", suaraSesudah: 39 },
   akhir: { suara: 57, dari: 60 },
-  hasil: [
-    { juara: 1, idOrang: "nanda", keterangan: "Juara 1 · Jodipan" },
-    { juara: 2, idOrang: "dimas", keterangan: "Juara 2 · Paralayang" },
-    { juara: 3, idOrang: "rani", keterangan: "Juara 3 · Kayutangan" },
-  ],
+  // 109073 TV S02. Desain menulis Nanda Jodipan dan Rani Kayutangan; kelompok ikut orang.ts (Paralayang).
+  hasil: ([["nanda", 1], ["dimas", 2], ["rani", 3]] as const).map(([idOrang, juara]) => ({
+    juara, idOrang, keterangan: `Juara ${juara} · ${namaKelompokOrang(idOrang)}`,
+  })),
   catatanHasil: "Vote ini tidak masuk klasemen WAM",
 } as const;
 

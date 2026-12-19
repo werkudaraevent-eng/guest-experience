@@ -21,6 +21,13 @@ export const RUTE_MASUK = {
   mulaiNotifikasi: `${RUTE.masuk}/mulai/notifikasi`,
   mulaiIphone: `${RUTE.masuk}/mulai/iphone`,
   mulaiAndroid: `${RUTE.masuk}/mulai/android`,
+  mulaiIphoneBelum: `${RUTE.masuk}/mulai/iphone-belum-dipasang`,
+  mulaiDitolak: `${RUTE.masuk}/mulai/izin-ditolak`,
+  mulaiChromeIphone: `${RUTE.masuk}/mulai/iphone-chrome`,
+  mulaiSamsung: `${RUTE.masuk}/mulai/samsung-internet`,
+  mulaiChromeLaptop: `${RUTE.masuk}/mulai/laptop-chrome`,
+  mulaiEdge: `${RUTE.masuk}/mulai/laptop-edge`,
+  mulaiSafariMac: `${RUTE.masuk}/mulai/laptop-safari`,
   mulaiKamera: `${RUTE.masuk}/mulai/kamera`,
 } as const;
 

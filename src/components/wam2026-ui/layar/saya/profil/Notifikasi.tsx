@@ -8,6 +8,7 @@ import { Ikon, IkonTombol, KeadaanGalat, KeadaanKosong, Skeleton, Tombol, Tombol
 import type { PropsLayar } from "../../tipe";
 import { RUTE, app } from "../../rute";
 import { SheetKecil } from "./SheetKecil";
+import { RUTE_UNDANGAN } from "../undangan/Undangan";
 import s from "./profil.module.css";
 
 /*
@@ -25,7 +26,7 @@ const NADA: Record<JenisNotifikasi, "primary" | "kuning" | "hijau" | "netral"> =
 };
 
 const TUJUAN: Record<Exclude<JenisNotifikasi, "pengumuman">, string> = {
-  undangan: app(RUTE.awardNight),
+  undangan: app(RUTE_UNDANGAN),
   jadwal: app(RUTE.agenda),
   kumpul: app(RUTE.perjalanan),
   misi: app(RUTE.misi),

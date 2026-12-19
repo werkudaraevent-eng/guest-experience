@@ -12,7 +12,10 @@ import { namaTampil } from "./data-lokal";
 import { useToko } from "./toko";
 import s from "./km.module.css";
 
-/* Panitia · Cari peserta (20886), halaman 18. Contoh desain membuka dengan kata "ra". */
+/*
+ * Panitia · Cari peserta (20886), halaman 18. Contoh desain membuka dengan kata "ra".
+ * Hasil dan kelompok ikut orang.ts (15 orang cocok), bukan 6 di desain yang salah kelompok untuk Rangga, Putra, Indra.
+ */
 
 export function CariPeserta({ awal = "" }: { awal?: string }) {
   const toko = useToko();

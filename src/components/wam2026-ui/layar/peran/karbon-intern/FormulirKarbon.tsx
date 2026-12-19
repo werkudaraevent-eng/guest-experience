@@ -12,7 +12,7 @@ import { app } from "../../rute";
 import type { PropsLayar } from "../../tipe";
 import { RP } from "../bersama/rute-peran";
 import { BarisIkon, Kicker, angkaId, gabung } from "./Bersama";
-import { ANGKA_FORMULIR, BELUM_PANITIA, DAFTAR_INTERN, TEKS_KARBON, TERISI_PANITIA } from "./data-lokal";
+import { ANGKA_FORMULIR, TEKS_KARBON, cariBarisIsian } from "./data-lokal";
 import { simpanKarbon } from "./toko";
 import s from "./karbon-intern.module.css";
 
@@ -51,8 +51,6 @@ export function hitungKarbon(i: { mode: Mode; botol: string; laptop: string; hp:
   return { botol, laptop, hp, laptopGalat, km, sendiri: Math.round(sendiri), total };
 }
 
-const BARIS = [...BELUM_PANITIA, ...TERISI_PANITIA, ...DAFTAR_INTERN];
-
 function cariAman(id: string): Orang | null {
   try {
     return cariOrang(id);
@@ -67,7 +65,7 @@ export function FormulirKarbon({ id, awal = "normal" }: { id: string; awal?: "no
   const { peran } = useDemo();
   const kembali = app(peran === "intern" ? RP.internKarbon : RP.karbon);
   const orang = cariAman(id);
-  const baris = BARIS.find((b) => b.orang === id);
+  const baris = cariBarisIsian(id);
   const rani = id === KARBON_RANI.orang;
   const nanda = id === BERANGKAT_SENDIRI.orang;
   const modeAwal: Mode = awal === "sendiri" || baris?.belum?.includes("Berangkat sendiri") ? "sendiri" : "rombongan";

@@ -4,53 +4,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { teks } from "../../theme/Tema";
 import { Ikon, Sheet, TabSegmen, Tombol, type IconName } from "../../ui";
+import { PERAMBAN, SHEET_PASANG, type IdPerangkat } from "../saya/pengaturan/teks";
 import type { PropsLayar } from "../tipe";
 import { RUTE, app } from "../rute";
 import { PANGGILAN_RANI, RUTE_MASUK } from "./masuk-alur";
 import s from "./masuk-mulai.module.css";
 
 /*
- * Mulai (halaman 05): 6777 izin notifikasi (Android), 6847 dan 6965 cara pasang di layar utama
- * (sheet di atas layar izin notifikasi versi iPhone), 6812 izin kamera.
+ * Mulai (halaman 05 dan 16): 6777 izin notifikasi (Android), 41899 iPhone belum dipasang, 41933 izin ditolak,
+ * sheet cara pasang di atas layar versi iPhone: 6847 Safari di iPhone, 6965 Chrome Android, 41968 Chrome di iPhone,
+ * 42044 Samsung Internet, 42114 Chrome di laptop, 42186 Edge, 42258 Safari di Mac. 6812 izin kamera.
  * Izinkan dan Nanti hanya melanjutkan alur demo; tidak ada izin peramban yang diminta.
+ * Langkah per peramban sama dengan sheet Pasang di Pengaturan (layar/saya/pengaturan/teks.ts).
  */
-
-type Perangkat = "iphone" | "android" | "laptop";
-type Langkah = { judul: string; isi: string };
-
-const PERANGKAT: { nilai: Perangkat; label: string }[] = [
-  { nilai: "iphone", label: "iPhone" },
-  { nilai: "android", label: "Android" },
-  { nilai: "laptop", label: "Laptop" },
-];
-
-/** Peramban per perangkat dan langkahnya. `null` = langkah belum ada di desain. Laptop belum punya pilihan peramban. */
-const PANDUAN: Record<Perangkat, { peramban: string; langkah: Langkah[] | null }[]> = {
-  iphone: [
-    {
-      peramban: "Safari",
-      langkah: [
-        { judul: "Buka WAM di Safari, ketuk •••", isi: "Tombol ••• ada di samping alamat. Kalau tata letak Tab-mu Bawah atau Atas, langsung ketuk tombol Bagikan (kotak dengan panah ke atas)." },
-        { judul: "Ketuk Bagikan", isi: "Daftar pilihan berbagi akan terbuka (Share)." },
-        { judul: "Ketuk Tambah ke Layar Utama", isi: "Gulir daftarnya ke bawah (Add to Home Screen). Tidak ada? Di paling bawah ketuk Edit Tindakan, lalu tambahkan Tambah ke Layar Utama." },
-        { judul: "Nyalakan Buka sebagai App Web, ketuk Tambah", isi: "Sakelar Buka sebagai App Web (Open as Web App) harus menyala, lalu ketuk Tambah (Add). Ikon WAM muncul di Layar Utama." },
-      ],
-    },
-    { peramban: "Chrome", langkah: null },
-  ],
-  android: [
-    {
-      peramban: "Chrome",
-      langkah: [
-        { judul: "Buka WAM di Chrome, ketuk ⋮", isi: "Tombol Lainnya (⋮) ada di sebelah kanan kolom alamat." },
-        { judul: "Ketuk Instal dan buat pintasan", isi: "Pilih Instal dan buat pintasan (Install and create shortcut). Tidak ada? Perbarui Chrome dulu di Play Store." },
-        { judul: "Ketuk Instal", isi: "Ikuti petunjuk di layar. WAM muncul di layar utama dan di daftar aplikasi." },
-      ],
-    },
-    { peramban: "Samsung Internet", langkah: null },
-  ],
-  laptop: [],
-};
 
 const KABAR: { ikon: IconName; label: string }[] = [
   { ikon: "calendar-blank", label: "Jadwal berubah" },
@@ -77,9 +43,17 @@ function AksiIzin({ lanjut }: { lanjut: string }) {
   );
 }
 
-/** Layar izin notifikasi. `iphone` menampilkan kartu Tips iPhone; `panduan` membuka sheet cara pasang sejak awal. */
-export function MulaiNotifikasi({ iphone = false, panduan }: PropsLayar & { iphone?: boolean; panduan?: Perangkat }) {
-  const [sheet, setSheet] = useState<Perangkat | null>(panduan ?? null);
+/**
+ * Layar izin notifikasi. `iphone` menampilkan kartu Tips iPhone, `ditolak` menampilkan peringatan izin ditolak (41933).
+ * `panduan` membuka sheet cara pasang sejak awal, `peramban` memilih chip peramban (id dari PERAMBAN).
+ */
+export function MulaiNotifikasi({
+  iphone = false,
+  ditolak = false,
+  panduan,
+  peramban,
+}: PropsLayar & { iphone?: boolean; ditolak?: boolean; panduan?: IdPerangkat; peramban?: string }) {
+  const [sheet, setSheet] = useState<IdPerangkat | null>(panduan ?? null);
   return (
     <div className={s.layar}>
       <p className={`${teks.kicker} ${s.eyebrow}`}>Selamat datang, {PANGGILAN_RANI}</p>
@@ -91,7 +65,12 @@ export function MulaiNotifikasi({ iphone = false, panduan }: PropsLayar & { ipho
           <span className={`${teks.bodyS} ${s.redup}`}>Sesi kelompok mundur ke 14.30.</span>
         </span>
       </div>
-      {iphone ? (
+      {ditolak ? (
+        <div className={s.ditolak} role="status">
+          <Ikon nama="warning-circle" className={s.ditolakIkon} />
+          <p className={s.tipsTeks}>HP ini menolak notifikasi. Coba lagi, atau periksa izin notifikasi WAM.</p>
+        </div>
+      ) : iphone ? (
         <div className={s.tips}>
           <p className={s.tipsTeks}>Di iPhone, pasang WAM ke layar utama dulu supaya notifikasi bisa masuk.</p>
           <button type="button" className={s.tautan} onClick={() => setSheet("iphone")} aria-haspopup="dialog">Lihat caranya</button>
@@ -103,47 +82,42 @@ export function MulaiNotifikasi({ iphone = false, panduan }: PropsLayar & { ipho
       <div className={s.spasi} />
       <AksiIzin lanjut={RUTE_MASUK.mulaiKamera} />
       <div className={s.sheetPanduan}>
-        <Sheet terbuka={sheet !== null} onTutup={() => setSheet(null)} judul="Pasang WAM ke layar utama" varian="formulir">
-          {sheet ? <IsiPanduan awal={sheet} /> : null}
+        <Sheet terbuka={sheet !== null} onTutup={() => setSheet(null)} judul={SHEET_PASANG.judul} varian="formulir">
+          {sheet ? <IsiPanduan awal={sheet} perambanAwal={peramban} /> : null}
         </Sheet>
       </div>
     </div>
   );
 }
 
-function IsiPanduan({ awal }: { awal: Perangkat }) {
-  const [perangkat, setPerangkat] = useState<Perangkat>(awal);
-  const [pilihan, setPilihan] = useState(0);
-  const daftar = PANDUAN[perangkat];
-  const aktif = daftar[pilihan] ?? null;
+function IsiPanduan({ awal, perambanAwal }: { awal: IdPerangkat; perambanAwal?: string }) {
+  const [perangkat, setPerangkat] = useState<IdPerangkat>(awal);
+  const [pilihan, setPilihan] = useState<string | undefined>(perambanAwal);
+  const daftar = PERAMBAN[perangkat];
+  const aktif = daftar.find((d) => d.id === pilihan) ?? daftar[0];
   return (
     <>
-      <TabSegmen label="Perangkat" pilihan={PERANGKAT} nilai={perangkat} onPilih={(p) => { setPerangkat(p); setPilihan(0); }} />
-      {daftar.length > 0 ? (
-        <div className={s.peramban} role="group" aria-label="Peramban">
-          {daftar.map((d, i) => (
-            <button key={d.peramban} type="button" className={s.chip} aria-pressed={i === pilihan} onClick={() => setPilihan(i)}>
-              {d.peramban}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {aktif?.langkah ? (
-        <ol className={s.langkah}>
-          {aktif.langkah.map((l, i) => (
-            <li key={l.judul} className={s.langkahBaris}>
-              <span className={s.nomor} aria-hidden>{i + 1}</span>
-              <span className={s.langkahTeks}>
-                <span className={teks.title}>{l.judul}</span>
-                <span className={`${teks.bodyS} ${s.redup}`}>{l.isi}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className={`${teks.bodyS} ${s.belumAda}`}>Langkah untuk pilihan ini belum ada di desain.</p>
-      )}
-      <p className={`${teks.bodyS} ${s.redup}`}>Lalu buka WAM dari ikonnya, masuk, dan izinkan notifikasi.</p>
+      <TabSegmen label="Perangkat" pilihan={SHEET_PASANG.perangkat} nilai={perangkat} onPilih={(p) => { setPerangkat(p); setPilihan(undefined); }} />
+      <div className={s.peramban} role="group" aria-label="Peramban">
+        {daftar.map((d) => (
+          <button key={d.id} type="button" className={s.chip} aria-pressed={d.id === aktif.id} onClick={() => setPilihan(d.id)}>
+            {d.label}
+          </button>
+        ))}
+      </div>
+      <h3 className={s.subjudul}>{SHEET_PASANG.subjudul(aktif.nama)}</h3>
+      <ol className={s.langkah}>
+        {aktif.langkah.map((l, i) => (
+          <li key={l.judul} className={s.langkahBaris}>
+            <span className={s.nomor} aria-hidden>{i + 1}</span>
+            <span className={s.langkahTeks}>
+              <span className={teks.title}>{l.judul}</span>
+              <span className={`${teks.bodyS} ${s.redup}`}>{l.isi}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className={`${teks.bodyS} ${s.redup}`}>{SHEET_PASANG.penutup}</p>
     </>
   );
 }

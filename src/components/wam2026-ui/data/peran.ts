@@ -1,4 +1,5 @@
 import { KLASEMEN_FINAL } from "./klasemen";
+import { PANITIA } from "./orang";
 import type { IdKelompok } from "./types";
 
 /*
@@ -146,8 +147,8 @@ export const PENGUMUMAN_PANITIA = {
     catatan: "Notifikasi HP belum disiapkan di server, jadi pengumuman hanya masuk ke lonceng.",
   },
   terkirim: [
-    { judul: "Jadwal pemaparan bergeser", isi: "Pemaparan departemen kini 08.30-12.30, tadinya 08.00-12.00. Makan siang ikut bergeser 30 menit.", pengirim: "dimas", waktu: "10.28", tersemat: true, perangkat: 52, gagal: 0, tanpaPerangkat: 8 },
-    { judul: "Kumpul di lobi pukul 06.30", pengirim: "dimas", waktu: "Sel, 5 Jan · 19.40", tersemat: false, perangkat: 50, gagal: 2, tanpaPerangkat: 8 },
+    { judul: "Jadwal pemaparan bergeser", isi: "Pemaparan departemen kini 08.30-12.30, tadinya 08.00-12.00. Makan siang ikut bergeser 30 menit.", pengirim: "galih", waktu: "10.28", tersemat: true, perangkat: 52, gagal: 0, tanpaPerangkat: 8 },
+    { judul: "Kumpul di lobi pukul 06.30", pengirim: "galih", waktu: "Sel, 5 Jan · 19.40", tersemat: false, perangkat: 50, gagal: 2, tanpaPerangkat: 8 },
   ] as PengumumanTerkirim[],
 } as const;
 
@@ -496,7 +497,8 @@ export const RINGKASAN_ADMIN = {
   angka: [
     { label: "Mode acara", nilai: "Pra WAM", keterangan: "WAM 2026 belum dibuka" },
     { label: "Modul aktif", nilai: "1", keterangan: "Peta sekitar hotel" },
-    { label: "Panitia WAM", nilai: "12", keterangan: "Terpisah dari panitia Pra WAM" },
+    // Sama dengan isi daftar Panitia WAM: tokoh panitia di orang.ts (keputusan K10).
+    { label: "Panitia WAM", nilai: String(PANITIA.length), keterangan: "Terpisah dari panitia Pra WAM" },
     { label: "Penguji", nilai: "3", keterangan: "Di luar Panitia WAM" },
   ],
   kartu: [
@@ -517,19 +519,15 @@ export const RINGKASAN_ADMIN = {
   ] as ButirMenu[],
 } as const;
 
-// 59668 Admin · Panitia WAM · Daftar (angka seksi persis desain)
+// 59668 Admin · Panitia WAM · Daftar. Isi = tokoh panitia di orang.ts (keputusan K10), bukan 12 seperti desain.
 export const PANITIA_WAM_ADMIN = {
-  jumlah: 12,
+  jumlah: PANITIA.length,
   permintaanReset: 3,
   pilihanSeksi: ["Acara", "Kamar", "Konsumsi", "Dokumentasi", "Transportasi", "Perlengkapan"],
-  perSeksi: [
-    { seksi: "Acara", jumlah: 3 },
-    { seksi: "Kamar", jumlah: 2 },
-    { seksi: "Konsumsi", jumlah: 2 },
-    { seksi: "Dokumentasi", jumlah: 2 },
-    { seksi: "Transportasi", jumlah: 1 },
-    { seksi: "Tanpa seksi", jumlah: 1 },
-  ],
+  perSeksi: [...new Set(PANITIA.map((o) => o.seksi ?? "Tanpa seksi"))].map((seksi) => ({
+    seksi,
+    jumlah: PANITIA.filter((o) => (o.seksi ?? "Tanpa seksi") === seksi).length,
+  })),
   teks: "Panitia WAM mendapat tab Panitia di aplikasi WAM 2026 (Rundown live, Absen manual, Pengumuman, Moderasi) dan selalu menjadi penguji. Seksi hanya label; semua seksi punya hak yang sama. BOD tidak bisa menjadi panitia.",
 } as const;
 

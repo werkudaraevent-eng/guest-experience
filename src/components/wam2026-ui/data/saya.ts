@@ -82,8 +82,6 @@ export const SAYA_KEPALA = {
   labelTemanSekamar: "TEMAN SEKAMAR",
 };
 export const PROFIL_BOD = { orang: "surya", sub: "Direksi", lencana: "BOD" };
-/** [40200] tautan di bawah menu BOD. */
-export const TAUTAN_BOD = { label: "Akses MCP", ikon: "arrow-square-out" as IconName };
 
 // [40699] Dialog Keluar; [40561] Sheet Foto profil.
 export const DIALOG_KELUAR = { judul: "Keluar dari WAM?", isi: "Kamu perlu masuk lagi untuk membuka WAM.", ya: "Keluar", batal: "Batal" };
@@ -353,4 +351,22 @@ export const LAYAR_PENGATURAN = {
   },
   /** [37690] baris perangkat di sheet Notifikasi di HP. */
   perangkatContoh: "HP ini · iPhone · iOS 17.2 · Safari",
+};
+
+// [1905] Undangan, amplop tersegel; [1917] kartu terbuka (halaman 06). Dibuka dari notifikasi undangan.
+export const UNDANGAN_AWARD = {
+  kicker: "Undangan khusus",
+  judulGaris: "AWARD",
+  judul: "Night",
+  petunjuk: "Ketuk segel untuk membuka",
+  hurufSegel: "W",
+  tanggal: "Kamis, 7 Januari 2027",
+  untuk: "Untuk",
+  acara: "AWARD NIGHT",
+  rincian: "Kamis, 7 Januari 2027  ·  18.00 WIB  ·  Aula Utama",
+  pesan: "Rani, lebih dari lima tahun bersama Werkudara, dan Divisi Kreatif tidak sama tanpamu. Kursimu sudah kami siapkan.",
+  konfirmasi: "Konfirmasi hadir",
+  /** Tidak ada frame sesudah konfirmasi; dua teks ini tambahan aplikasi. */
+  terkonfirmasi: "Kehadiran terkonfirmasi",
+  toast: "Kehadiranmu tercatat. Sampai jumpa di Award Night.",
 };

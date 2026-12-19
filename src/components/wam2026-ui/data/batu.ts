@@ -9,7 +9,7 @@ import type { IkonCuaca } from "./types";
 export type CuacaPerJam = { jam: string; ikon: IkonCuaca; suhu: string; peluangHujan: string };
 
 export type KondisiBatu = {
-  /** Nomor hari agenda. Desain hanya punya sampel Hari 1, 2, dan 4. */
+  /** Nomor hari agenda. Desain punya sampel Hari 1, 2, dan 4; Hari 3 memakai cuaca Agenda Hari 3. */
   hari: 1 | 2 | 3 | 4;
   keadaan: "normal" | "hujan" | "cerah";
   tanggal: string;
@@ -58,6 +58,19 @@ export const KONDISI_BATU: KondisiBatu[] = [
     indeksUv: "7 · Tinggi", catatanUv: "Paling tinggi sekitar 12.00",
   },
   {
+    // Hari 3 tidak punya frame sendiri: tata letak 86409, angka dari cuaca Agenda Hari 3 (berawan, 18 sampai 24°C, 40%).
+    hari: 3, keadaan: "normal", tanggal: "Kam 7 Jan", diperbarui: "10.45",
+    suhuSekarang: "21°C", ikon: "cloud", kondisi: "Berawan", peluangHujan: "Peluang hujan hari ini 40%",
+    hariIni: "Hari ini 18 sampai 24°C",
+    perJam: [
+      jam("Kini", "cloud", "21°", "20%"), jam("12.00", "cloud", "23°", "30%"), jam("14.00", "cloud", "24°", "40%"),
+      jam("16.00", "cloud", "22°", "40%"), jam("18.00", "cloud", "19°", "30%"), jam("20.00", "cloud-moon", "18°", "20%"),
+    ],
+    catatanPerJam: "Berawan sepanjang hari.",
+    angin: "7 km/jam", kelembapan: "78%", matahariTerbit: "05.21", matahariTerbenam: "17.57",
+    indeksUv: "6 · Tinggi", catatanUv: "Paling tinggi sekitar 12.00",
+  },
+  {
     hari: 4, keadaan: "cerah", tanggal: "Jum 8 Jan", diperbarui: "07.10",
     suhuSekarang: "18°C", ikon: "sun", kondisi: "Cerah", peluangHujan: "Peluang hujan hari ini 10%",
     hariIni: "Hari ini 18 sampai 25°C",
@@ -82,7 +95,7 @@ export const TEKS_KEADAAN_BATU = {
   belumTeks: "Prakiraan Kota Batu muncul di sini menjelang acara.",
 };
 
-/** Kondisi Batu untuk satu hari. Hari tanpa sampel (Hari 3) memakai sampel normal Rab 6 Jan. */
+/** Kondisi Batu untuk satu hari. Hari tanpa sampel memakai sampel normal Rab 6 Jan. */
 export function cariKondisiBatu(hari: number): KondisiBatu {
   return KONDISI_BATU.find((k) => k.hari === hari) ?? KONDISI_BATU[1];
 }

@@ -1,3 +1,4 @@
+import { anggotaKelompok } from "../../../data/orang";
 import type { IdKelompok } from "../../../data/types";
 
 /*
@@ -221,8 +222,9 @@ export const TINJAUAN_AWAL: KirimanTinjau[] = [
     ditandai: "Ditandai: 2 dari 10 anggota", pemeriksa: "Pemeriksa: Ragu · skor 0,55.", posisiFoto: "60% 90%",
   },
   {
-    id: "t4", misi: "pagi-sejuk", judul: "Pagi sejuk di Batu", poin: 40, otomatisMomen: false, kelompok: "coban-rondo",
-    info: "Kelompok Coban Rondo, 10 orang · dikirim Rab, 6 Jan 07.20 · percobaan 1 dari 2",
+    // Keputusan S8 9ai-b: Pagi sejuk menunggu 1 dari Paralayang, sama dengan Misi peserta 23111 (desain 64948 menulis Coban Rondo).
+    id: "t4", misi: "pagi-sejuk", judul: "Pagi sejuk di Batu", poin: 40, otomatisMomen: false, kelompok: "paralayang",
+    info: "Kelompok Paralayang, 10 orang · dikirim Rab, 6 Jan 07.20 · percobaan 1 dari 2",
     syarat: [
       { status: "terpenuhi", teks: "Foto langsung dari kamera aplikasi" },
       { status: "terpenuhi", teks: "Lokasi aktif saat foto diambil" },
@@ -261,20 +263,28 @@ export const HITUNGAN_BUKTI = { menunggu: 3, semua: 31, ditolak: 2, disetujui: 2
 
 /* ---------- Bagi kelompok ---------- */
 
-export const DASAR_BAGI = ["MBTI", "Kuesioner", "GM", "BOD", "HOD", "Leader"] as const;
+/** BOD (Pak Surya) di luar kelompok, jadi bukan dasar pembagian (desain 73201 masih menulis BOD). */
+export const DASAR_BAGI = ["MBTI", "Kuesioner", "GM", "HOD", "Leader"] as const;
 
-export type BarisBagi = { kelompok: IdKelompok; ie: string; gm: number; bod: number; hod: number; leader: number; kuesioner: number };
+export type BarisBagi = { kelompok: IdKelompok; ie: string; gm: number; hod: number; leader: number; kuesioner: number };
 
-// [73201] Admin · Bagi kelompok · Dasar dan pratinjau. Angka keseimbangan masih DRAF di desain.
-export const BAGI_KELOMPOK: BarisBagi[] = [
-  { kelompok: "paralayang", ie: "I 5 · E 5", gm: 1, bod: 1, hod: 1, leader: 2, kuesioner: 84 },
-  { kelompok: "jodipan", ie: "I 5 · E 5", gm: 1, bod: 1, hod: 1, leader: 2, kuesioner: 81 },
-  { kelompok: "tugu", ie: "I 4 · E 6", gm: 0, bod: 1, hod: 2, leader: 2, kuesioner: 86 },
-  { kelompok: "kayutangan", ie: "I 5 · E 5", gm: 0, bod: 1, hod: 2, leader: 2, kuesioner: 83 },
-  { kelompok: "cangar", ie: "I 5 · E 5", gm: 0, bod: 1, hod: 1, leader: 2, kuesioner: 79 },
-  { kelompok: "coban-rondo", ie: "I 5 · E 5", gm: 0, bod: 1, hod: 2, leader: 1, kuesioner: 85 },
+const hitungJabatan = (id: IdKelompok, jabatan: string) => anggotaKelompok(id).filter((o) => o.jabatan === jabatan).length;
+
+// [73201] Admin · Bagi kelompok · Dasar dan pratinjau. I dan E serta kuesioner masih DRAF di desain;
+// GM, HOD, dan Leader dihitung dari orang.ts.
+const DESAIN_BAGI: { kelompok: IdKelompok; ie: string; kuesioner: number }[] = [
+  { kelompok: "paralayang", ie: "I 5 · E 5", kuesioner: 84 },
+  { kelompok: "jodipan", ie: "I 5 · E 5", kuesioner: 81 },
+  { kelompok: "tugu", ie: "I 4 · E 6", kuesioner: 86 },
+  { kelompok: "kayutangan", ie: "I 5 · E 5", kuesioner: 83 },
+  { kelompok: "cangar", ie: "I 5 · E 5", kuesioner: 79 },
+  { kelompok: "coban-rondo", ie: "I 5 · E 5", kuesioner: 85 },
 ];
-export const TOTAL_BAGI = { orang: "60 orang", ie: "I 29 · E 31", gm: 2, bod: 6, hod: 9, leader: 11, kuesioner: 83 };
+export const BAGI_KELOMPOK: BarisBagi[] = DESAIN_BAGI.map((b) => ({
+  ...b, gm: hitungJabatan(b.kelompok, "GM"), hod: hitungJabatan(b.kelompok, "HOD"), leader: hitungJabatan(b.kelompok, "Leader"),
+}));
+const jumlah = (k: "gm" | "hod" | "leader") => BAGI_KELOMPOK.reduce((t, b) => t + b[k], 0);
+export const TOTAL_BAGI = { orang: "60 orang", ie: "I 29 · E 31", gm: jumlah("gm"), hod: jumlah("hod"), leader: jumlah("leader"), kuesioner: 83 };
 
 /* ---------- Impor kelompok ---------- */
 

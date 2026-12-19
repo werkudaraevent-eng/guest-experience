@@ -8,14 +8,17 @@ import { FOTOGRAFER_ADMIN, RINGKASAN_ADMIN, type FotograferAdmin } from "../../.
 
 /* ------------------------------- Ringkasan ------------------------------- */
 
-/** Kartu "Semua bagian" (57349): ikon desain dan tujuan tautan tiap bagian. Teks dari RINGKASAN_ADMIN.kartu. */
-const TUJUAN_BAGIAN: Record<string, { ikon: IconName; pola: string }> = {
+/**
+ * Kartu "Semua bagian" (57349): ikon desain dan tujuan tautan tiap bagian. Teks dari RINGKASAN_ADMIN.kartu.
+ * `pola: null` = layarnya belum dibuat: kartu tetap tampil sebagai info, tanpa tautan.
+ */
+const TUJUAN_BAGIAN: Record<string, { ikon: IconName; pola: string | null }> = {
   Pengaturan: { ikon: "gear-six", pola: "pengaturan" },
   Kelompok: { ikon: "users-three", pola: "kelompok" },
   "Panitia WAM": { ikon: "users-three", pola: "panitia-wam" },
   "Modul acara": { ikon: "sliders-horizontal", pola: "modul-acara/kuis-live" },
   "Isi acara": { ikon: "calendar-blank", pola: "isi-acara" },
-  "Modul acara · Silent Meeting": { ikon: "speaker-simple-slash", pola: "modul-acara/silent-meeting" },
+  "Modul acara · Silent Meeting": { ikon: "speaker-simple-slash", pola: null },
   "Isi acara · Kamar": { ikon: "buildings", pola: "isi-acara/kamar" },
   "Modul acara · Kuis live": { ikon: "play", pola: "modul-acara/kuis-live" },
   "Isi acara · Perjalanan": { ikon: "bus", pola: "isi-acara/perjalanan" },
@@ -26,7 +29,7 @@ const TUJUAN_BAGIAN: Record<string, { ikon: IconName; pola: string }> = {
   "Peta sekitar hotel": { ikon: "map-pin", pola: "peta-sekitar-hotel" },
 };
 
-export type BagianRingkasan = { judul: string; keterangan: string; ikon: IconName; pola: string };
+export type BagianRingkasan = { judul: string; keterangan: string; ikon: IconName; pola: string | null };
 
 /** Dua kolom seperti desain: kolom kiri Pengaturan sampai Info acara, kanan Kelompok sampai Peta. */
 export const BAGIAN_RINGKASAN: { kiri: BagianRingkasan[]; kanan: BagianRingkasan[] } = (() => {

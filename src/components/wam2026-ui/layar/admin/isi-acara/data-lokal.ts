@@ -1,5 +1,5 @@
 import { HARI, SESI } from "../../../data/agenda";
-import { cariOrang } from "../../../data/orang";
+import { PANITIA, cariOrang } from "../../../data/orang";
 import { PANITIA_WAM_ADMIN } from "../../../data/peran";
 import type { JenisSesi, NomorHari } from "../../../data/types";
 
@@ -20,24 +20,24 @@ export type BarisPanitia = { orang: string; peran: PeranPanitia; seksi: string; 
 export const PILIHAN_SEKSI: readonly string[] = PANITIA_WAM_ADMIN.pilihanSeksi;
 export const BATAS_SEKSI = 40;
 
+/** Penambah tiap panitia (kolom "Ditambahkan oleh" 59668). */
+const DITAMBAHKAN_OLEH: Record<string, string> = { dedi: "galih", reza: "galih", hana: "galih", yudha: "dedi", tiara: "dedi", dian: "galih", galih: "yudha" };
+/** Urutan desain 59668 (lima baris pertama), lalu tokoh panitia lain. */
+const URUTAN_PANITIA = ["dedi", "reza", "hana", "yudha", "tiara", "dian", "galih"];
+
 /**
- * 12 Panitia WAM (59668). Lima baris pertama persis desain; tujuh berikutnya melengkapi hitungan per seksi
- * (Acara 3, Kamar 2, Konsumsi 2, Dokumentasi 2, Transportasi 1, Tanpa seksi 1) ditambah Galih sebagai koordinator.
+ * Panitia WAM (59668): hanya tokoh panitia di orang.ts (keputusan K10), seksi juga dari orang.ts.
+ * Desain menulis 12 orang dan Yudha seksi Konsumsi; di sini 7 orang dan Yudha seksi Admin.
  */
-export const PANITIA_AWAL: BarisPanitia[] = [
-  { orang: "dedi", peran: "panitia", seksi: "Acara", olehId: "galih" },
-  { orang: "reza", peran: "panitia", seksi: "Acara", olehId: "galih" },
-  { orang: "hana", peran: "panitia", seksi: "Kamar", olehId: "galih" },
-  { orang: "yudha", peran: "panitia", seksi: "Konsumsi", olehId: "dedi", belumAkun: true },
-  { orang: "tiara", peran: "panitia", seksi: "", olehId: "dedi" },
-  { orang: "eko", peran: "panitia", seksi: "Acara", olehId: "galih" },
-  { orang: "dian", peran: "panitia", seksi: "Kamar", olehId: "galih" },
-  { orang: "salsa", peran: "panitia", seksi: "Konsumsi", olehId: "dedi" },
-  { orang: "maya", peran: "panitia", seksi: "Dokumentasi", olehId: "galih" },
-  { orang: "vina", peran: "panitia", seksi: "Dokumentasi", olehId: "galih" },
-  { orang: "bima", peran: "panitia", seksi: "Transportasi", olehId: "dedi" },
-  { orang: "galih", peran: "panitia", seksi: "Koordinator", olehId: "yudha" },
-];
+export const PANITIA_AWAL: BarisPanitia[] = [...PANITIA]
+  .sort((a, b) => URUTAN_PANITIA.indexOf(a.id) - URUTAN_PANITIA.indexOf(b.id))
+  .map((o) => ({
+    orang: o.id,
+    peran: "panitia" as const,
+    seksi: o.seksi && o.seksi !== "Tanpa seksi" ? o.seksi : "",
+    olehId: DITAMBAHKAN_OLEH[o.id] ?? "galih",
+    ...(o.id === "yudha" ? { belumAkun: true } : {}),
+  }));
 
 /** Dua intern (83872, DRAF izin). */
 export const INTERN_AWAL: BarisPanitia[] = [
@@ -160,16 +160,21 @@ const sesi = (s: Partial<SesiAdmin> & Pick<SesiAdmin, "id" | "hari" | "mulai" | 
   status: "Terbit", absen: false, wajib: false, opsional: false, ceklis: [], riwayat: [], ...s, urutan,
 });
 
-/** Hari 1 persis 60150 (11 sesi, 10 terbit, 1 draf). */
+/**
+ * Hari 1 persis 60150 (11 sesi, 10 terbit, 1 draf), dengan keputusan pemilik "absen opsional, hanya sesi tertentu":
+ * Absen hanya menyala di Pemaparan departemen (Hari 2, dari data/agenda.ts). Wajib hadir selalu menyalakan Absen,
+ * jadi chip Wajib di Kumpul, Opening, Wall of Gratitude, dan Closing pada desain ikut mati. Opsional di Check-in
+ * dan Ceklis 3 di Opening ikut desain. Ceklis Kereta tetap ada karena Ceklis persiapan 61743 membuka sesi Kereta.
+ */
 type BarisAwal = Partial<SesiAdmin> & Pick<SesiAdmin, "id" | "hari" | "mulai" | "judul" | "tempat" | "jenis">;
 const HARI_1: SesiAdmin[] = ([
   { id: "a1-kumpul", hari: 1, mulai: "09.00", selesai: "10.00", judul: "Kumpul di titik keberangkatan", tempat: "Stasiun Tugu Yogyakarta", jenis: "Perjalanan", dresscode: "Kaos WAM" },
   { id: "a1-kereta", hari: 1, mulai: "10.00", selesai: "17.00", judul: "Kereta ke Malang", tempat: "Kereta · Stasiun Tugu ke Stasiun Malang", jenis: "Perjalanan", dresscode: "Kaos WAM", ceklis: CEKLIS_KERETA },
   { id: "a1-tiba", hari: 1, mulai: "17.00", selesai: "17.30", judul: "Tiba di Stasiun Malang", tempat: "Stasiun Malang, lalu bus ke hotel", jenis: "Perjalanan", dresscode: "Kaos WAM" },
-  { id: "a1-checkin", hari: 1, mulai: "17.30", selesai: "18.30", judul: "Check-in hotel dan istirahat", tempat: "Lobi hotel · pembagian kamar", jenis: "Jeda", dresscode: "Bebas rapi" },
+  { id: "a1-checkin", hari: 1, mulai: "17.30", selesai: "18.30", judul: "Check-in hotel dan istirahat", tempat: "Lobi hotel · pembagian kamar", jenis: "Jeda", dresscode: "Bebas rapi", opsional: true },
   {
     id: "a1-welcome", hari: 1, mulai: "18.30", selesai: "19.00", judul: "Welcome Experience", tempat: "Taman belakang · Reog Ponorogo, live grilling S(a)tay", jenis: "Makan", dresscode: "Bebas rapi",
-    riwayat: ["diubah Yudha · Sel, 5 Jan 10.15 · dikabarkan ke 60 orang", "diubah Dimas · Sel, 5 Jan 08.40 · tanpa kabar"],
+    riwayat: ["diubah Yudha · Sel, 5 Jan 10.15 · dikabarkan ke 60 orang", "diubah Galih · Sel, 5 Jan 08.40 · tanpa kabar"],
   },
   { id: "a1-dinner", hari: 1, mulai: "19.00", selesai: "20.00", judul: "Dinner Experience", tempat: "Restoran hotel", jenis: "Makan", dresscode: "Smart casual" },
   {

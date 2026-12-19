@@ -48,11 +48,21 @@ describe("Beranda peserta", () => {
     expect(gts.disabled).toBe(true);
   });
 
-  it("sesudah acara: survei evaluasi", async () => {
+  it("sesudah acara: WAM Wrapped dibuka (12193), peringkat berlabel Misi", async () => {
     keadaanDemo = "sesudah";
     await tampilkan();
+    expect(screen.getByText("WAM Wrapped sudah dibuka")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Lihat ceritamu" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/momen/wrapped");
+    expect(screen.getByText(/Misi ke-2 dari 6 kelompok\s+·\s+4 dari 13 misi/)).toBeTruthy();
+    expect(screen.getByText("Kamar 73%, Perjalanan 9%, Makan 18%")).toBeTruthy();
+    expect(screen.getByText("12 baru")).toBeTruthy();
+  });
+
+  it("acara berakhir (7776): survei evaluasi dan kartu karbon ringkas", async () => {
+    await tampilkan("berakhir");
     expect(screen.getByText("ACARA SELESAI")).toBeTruthy();
     expect(screen.getByText("5 menit · dibuka sampai 9 Jan")).toBeTruthy();
+    expect(screen.getByText("Kamar 73%, Perjalanan 9%, Makan 18%")).toBeTruthy();
   });
 
   it.each<[TampilBeranda, string]>([

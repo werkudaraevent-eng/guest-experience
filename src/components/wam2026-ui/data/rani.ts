@@ -52,8 +52,8 @@ export const RANI_WRAPPED = {
   poinKelompok: 320,
   peringkatKelompok: 2,
   jumlahKelompok: 6,
-  /** "Paralayang ke-2 dari 6 kelompok". */
-  teksPeringkat: "Paralayang ke-2 dari 6 kelompok",
+  /** Peringkat Misi (bukan klasemen, yang ke-3): "Misi: Paralayang ke-2 dari 6 kelompok". */
+  teksPeringkat: "Misi: Paralayang ke-2 dari 6 kelompok",
   penutup: "Sampai jumpa, Rani",
   karbon: "Jejak karbonmu 129 kg CO₂e, sekitar rata-rata peserta.",
 };

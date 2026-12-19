@@ -1,0 +1,31 @@
+/*
+ * Admin Buka Wrapped 12441: dua kartu (saklar 560, pratinjau 576) gap 48 di 1280, rata atas.
+ * Pratinjau ponsel 195 x 422 radius 20: kartu pembuka 390 x 844 diperkecil setengah (teks tetap 12 px ke atas di kanvas).
+ */
+
+.dua { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: var(--w-space-24) var(--w-space-48, 48px); align-items: start; }
+.kartuSaklar { padding: var(--w-space-32, 32px); gap: var(--w-space-24); }
+.saklar { display: flex; align-items: flex-start; gap: var(--w-space-16); }
+.saklarTeks { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; }
+.redup { color: var(--w-text-2); }
+
+.angka { display: flex; justify-content: space-between; gap: var(--w-space-16); flex-wrap: wrap; margin: 0; }
+.angkaSel { display: flex; flex-direction: column-reverse; gap: var(--w-space-4); }
+.angkaSel dd { margin: 0; color: var(--w-text-1); font-variant-numeric: tabular-nums; }
+.ikut.ikut { color: var(--w-primary); }
+
+.kartuPratinjau { flex-direction: row; align-items: flex-start; gap: var(--w-space-24); padding: var(--w-space-32, 32px); flex-wrap: wrap; }
+.pratinjauTeks { flex: 1 1 200px; display: flex; flex-direction: column; gap: var(--w-space-8); min-width: 0; }
+
+.ponsel { flex: none; position: relative; width: 195px; height: 422px; border-radius: 20px; overflow: hidden; background: #6B1A04; }
+.kanvas { position: absolute; top: 0; left: 0; width: 390px; height: 844px; transform: scale(0.5); transform-origin: 0 0; color: #FFFFFF; }
+.latar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(122, 30, 3, 0.6) 0%, rgba(75, 18, 1, 0.25) 50%, rgba(75, 18, 1, 0.55) 100%); }
+.lapis { position: relative; display: flex; flex-direction: column; height: 100%; padding: 96px 28px 36px; }
+.kicker { margin-bottom: var(--w-space-8); font-family: var(--w-font-display); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.18em; text-transform: uppercase; color: var(--w-kicker-on-dark); }
+.judulWam { font-family: var(--w-font-display); font-weight: 600; font-size: 104px; line-height: 1; letter-spacing: -0.04em; }
+.judulWrapped { margin: 8px 0; font-family: var(--w-font-display); font-weight: 600; font-size: 52px; line-height: 1; letter-spacing: -0.01em; }
+.nama { font-family: var(--w-font-teks); font-weight: 600; font-size: 22px; line-height: 1.3; }
+.kalimat { margin-top: var(--w-space-8); font-family: var(--w-font-teks); font-size: 18px; line-height: 1.4; }
+.lockup { display: block; width: calc(100% + 56px); height: auto; margin: auto -28px 0; }
+.petunjuk { margin-top: var(--w-space-24); font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em; color: var(--w-kicker-on-dark); }

@@ -1,0 +1,94 @@
+/*
+ * Undangan Award Night [1905] [1917], halaman 06.
+ * Warna foil dan ivory belum ada di token tema (desain: gala-ivory #FBF3E4, gala-foil #C9A24A,
+ * segel foil gradien); dipasang lokal di sini, diusulkan ke fondasi.
+ */
+.amplopLayar, .kartuLayar {
+  --u-gala-ivory: #FBF3E4;
+  --u-gala-foil: #C9A24A;
+  --u-foil-terang: #EBD07F;
+  --u-foil-tengah: #C9A24A;
+  --u-foil-gelap: var(--w-foil-gelap);
+  position: relative; min-height: 100%;
+}
+
+/* [1905] Frame 390x844 brand-dark; scrim gradien menggantikan foto KV. */
+.amplopLayar {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 40px var(--w-space-16) var(--w-space-32);
+  background:
+    radial-gradient(120% 60% at 80% 85%, rgba(204, 50, 6, 0.45), transparent 70%),
+    linear-gradient(180deg, #8F2A10 0%, var(--w-brand-dark) 55%, #4A1001 100%);
+  color: var(--w-on-primary); text-align: center;
+}
+.tutup { position: absolute; top: var(--w-space-4); left: var(--w-space-8); z-index: 1; }
+.tutupTerang { color: var(--w-on-primary); }
+.tutupTerang a, .tutupTerang button { color: inherit; }
+
+.kicker { margin: 0; color: var(--w-kicker-on-dark); letter-spacing: 0.18em; }
+.judulBlok { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: var(--w-space-16) 0 0; }
+.judulGaris, .judulPadat {
+  font-family: var(--w-font-display); font-weight: 600; font-size: 60px; line-height: 1; letter-spacing: -0.01em;
+}
+.judulGaris { color: transparent; -webkit-text-stroke: 2px var(--w-surface); }
+.judulPadat { color: var(--w-on-primary); }
+
+/* Amplop 326x230, radius 20, bayangan 0 14 28. Lipatan bawah dan tutup memakai clip-path. */
+.amplop {
+  position: relative; width: min(326px, 100%); aspect-ratio: 326 / 230; margin-top: 82px; overflow: hidden;
+  border-radius: var(--w-radius-card); background: var(--w-amplop-badan);
+  box-shadow: 0 14px 28px rgba(42, 13, 5, 0.6);
+}
+.lipat { position: absolute; inset: 0; background: var(--w-amplop-lipat); clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%); }
+.tutupAmplop { position: absolute; left: 0; right: 0; top: 0; height: 65%; background: var(--w-brand); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
+/* Segel foil 124, cincin 96 garis foil-gelap 2, huruf W 52. Menimpa tepi bawah tutup amplop. */
+.segel {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 124px; height: 124px;
+  margin-top: -110px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 38% 32%, var(--u-foil-terang) 0%, var(--u-foil-tengah) 55%, #9C7A2C 100%);
+  box-shadow: 0 6px 14px rgba(42, 13, 5, 0.33);
+  transition: transform var(--w-durasi-sedang) var(--w-ease-pegas);
+}
+.segel:active { transform: scale(0.96); }
+.cincin { position: absolute; inset: 14px; border: 2px solid var(--u-foil-gelap); border-radius: 50%; }
+.huruf { font-family: var(--w-font-display); font-weight: 600; font-size: 52px; line-height: 1; color: var(--w-foil-teks); }
+
+.petunjuk { margin: 66px 0 0; font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38; }
+.untukBaris { margin: var(--w-space-12) 0 0; font-family: var(--w-font-teks); font-size: 14px; line-height: 1.43; white-space: pre-wrap; }
+
+/* [1917] Frame bg, auto layout vertikal gap 16, pad 64 16 16. */
+.kartuLayar {
+  display: flex; flex-direction: column; gap: var(--w-space-16);
+  padding: 64px var(--w-space-16) var(--w-space-16); background: var(--w-bg);
+}
+.kartuLayar .tutup { color: var(--w-text-1); }
+
+/* Kartu krem: ivory, garis foil 1.5, radius 20, pad 32 24, gap 12, rata tengah, bayangan 0 8. */
+.kartu {
+  display: flex; flex-direction: column; align-items: center; gap: var(--w-space-12);
+  padding: var(--w-space-32) var(--w-space-24); text-align: center;
+  border: 1.5px solid var(--u-gala-foil); border-radius: var(--w-radius-card); background: var(--u-gala-ivory);
+  box-shadow: 0 8px 24px rgba(42, 13, 5, 0.13);
+  animation: muncul var(--w-durasi-lambat) var(--w-ease-pegas) both;
+}
+@keyframes muncul { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+.segelKecil {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, var(--u-foil-terang) 0%, var(--u-foil-tengah) 60%, #9C7A2C 100%);
+}
+.untuk {
+  margin: 0; font-family: var(--w-font-display); font-weight: 600; font-size: 12px; line-height: 1.25;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--w-text-2);
+}
+.nama {
+  margin: 0; font-family: var(--w-font-display); font-weight: 600; font-size: 36px; line-height: 1.2; letter-spacing: -0.01em;
+  color: var(--w-brand-deep); overflow-wrap: anywhere;
+}
+.acara { margin: 0; font-family: var(--w-font-display); font-weight: 600; font-size: 20px; line-height: 1.2; letter-spacing: 0.14em; color: var(--w-text-1); }
+.rincian { margin: 0; font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.45; color: var(--w-text-1); white-space: pre-wrap; }
+.garisFoil { width: 80px; height: 2px; background: var(--u-gala-foil); }
+.pesan { margin: 0; font-family: var(--w-font-teks); font-size: 16px; line-height: 1.55; color: var(--w-text-1); }
+/* Tombol di desain memakai radius-card 20. */
+.tombol.tombol { border-radius: var(--w-radius-card); }

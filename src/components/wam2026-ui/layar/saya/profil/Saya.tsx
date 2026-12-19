@@ -10,6 +10,7 @@ import { teks } from "../../../theme/Tema";
 import { Banner, Chip, Ikon, IkonTombol, KeadaanGalat, Sheet, Skeleton, Tombol, TombolTautan } from "../../../ui";
 import type { PropsLayar } from "../../tipe";
 import { RUTE, app } from "../../rute";
+import { RP } from "../../peran/bersama/rute-peran";
 import { IkonLokal } from "./ikon-lokal";
 import { SheetKecil } from "./SheetKecil";
 import s from "./profil.module.css";
@@ -35,8 +36,8 @@ const TUJUAN: Record<string, string> = {
   notifikasi: app(RUTE.notifikasi),
   bantuan: app(RUTE.bantuan),
   "alat-panitia": app(RUTE.panitia),
-  kelompok: app(RUTE.panitia),
-  "data-bod": app(RUTE.bod),
+  kelompok: app(RP.kelompok),
+  "data-bod": app(RP.dataBod),
 };
 
 type Profil = {
@@ -56,8 +57,8 @@ function profilUntuk(peran: PeranSaya): Profil {
     // [40200] Kartu DATA BOD dan KEHADIRAN menggantikan Kelompokku dan Teman sekamar.
     return {
       nama: o.nama, inisial: o.inisial, sub: PROFIL_BOD.sub, lencana: PROFIL_BOD.lencana,
-      kiri: { label: "DATA BOD", nilai: "Skor game", href: app(RUTE.bod) },
-      kanan: { label: "KEHADIRAN", nilai: "Per sesi", sub: "Lihat daftar hadir", href: app(RUTE.bod) },
+      kiri: { label: "DATA BOD", nilai: "Skor game", href: app(RP.bodSkor) },
+      kanan: { label: "KEHADIRAN", nilai: "Per sesi", sub: "Lihat daftar hadir", href: app(RP.bodKehadiran) },
     };
   }
   if (peran === "panitia") {

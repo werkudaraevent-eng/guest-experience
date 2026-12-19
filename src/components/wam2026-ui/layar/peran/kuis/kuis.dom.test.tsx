@@ -36,7 +36,7 @@ const TEKS_KUNCI: Record<string, string[]> = {
   "44660": ["Podium · menunggu MC", "1 dari 3 kelompok juara dibuka", "Lanjut: Buka kelompok juara #2"],
   "44683": ["Hasil tim dan rincian anggota ada di Admin WAM, Kuis live."],
   "44706": ["Koneksi terputus. Mencoba lagi.", "Soal berjalan sampai waktu habis"],
-  "43731": ["AYO BERGABUNG", "Kuis WAM 2026", "53", "dari 60 anggota sudah bergabung", "Tugu sudah penuh", "6 dari 9", "10 dari 11"],
+  "43731": ["AYO BERGABUNG", "Kuis WAM 2026", "53", "dari 60 anggota sudah bergabung", "Tugu sudah penuh", "7 dari 10", "9 dari 10"],
   "43884": ["Mudah", "15 detik per soal · benar 300 sampai 500 poin", "Bersiap. Tiap anggota menjawab di HP, skor tim adalah jumlah skor anggota."],
   "43914": ["Soal 7 dibuka dalam", "3"],
   "43936": ["WAM 2026 berlangsung di kota mana?", "Yogyakarta", "14", "dari 60 sudah menjawab"],

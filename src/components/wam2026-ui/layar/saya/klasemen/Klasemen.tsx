@@ -6,6 +6,7 @@ import { AwardNightPeserta } from "./AwardNightPeserta";
 import { KlasemenLengkap } from "./KlasemenLengkap";
 import { KlasemenTerkunci } from "./KlasemenTerkunci";
 import { RaporKelompokku } from "./RaporKelompokku";
+import { Undangan } from "../undangan/Undangan";
 
 /** Award Night mulai Hari 3 pukul 18.00; jam demo Hari 3 (10.45) masih sebelum itu. */
 export function klasemenTerbuka(keadaan: KeadaanHari): boolean {
@@ -19,6 +20,13 @@ export function Klasemen() {
 }
 
 export const LayarTerkunci = () => <KlasemenTerkunci />;
-export const LayarAwardNight = () => <AwardNightPeserta dibuka={2} />;
+/**
+ * `saya/award-night` (79229): hasil hanya tampil bila keadaan demo sudah Award Night atau sesudahnya.
+ * Demo tidak punya keadaan Hari 3 malam, jadi hasil tampil mulai Hari 4; sebelum itu peserta melihat undangan (1905).
+ */
+export function LayarAwardNight() {
+  const { keadaan } = useDemo();
+  return klasemenTerbuka(keadaan) ? <AwardNightPeserta dibuka={2} /> : <Undangan />;
+}
 export const LayarRapor = () => <RaporKelompokku />;
 export const LayarLengkap = () => <KlasemenLengkap />;

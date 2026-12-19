@@ -1,4 +1,5 @@
 import type { EntriAdmin } from "../../tipe";
+import { BukaWrapped } from "./BukaWrapped";
 import { NightBingo } from "./NightBingo";
 import { PengaturanAiBingo } from "./PengaturanAiBingo";
 import { PoinWlm } from "./PoinWlm";
@@ -11,6 +12,8 @@ const BINGO = "modul-acara/night-bingo";
 const WAHANA = "modul-acara/wahana";
 const WLM = "modul-acara/poin-wlm";
 const VOTE = "modul-acara/vote";
+/** Buka Wrapped di bawah Poin WLM: sama-sama urusan sesudah acara, tab Poin WLM tetap menyala. */
+const WRAPPED = `${WLM}/buka-wrapped`;
 
 export const LAYAR_MODUL_B: EntriAdmin[] = [
   { pola: BINGO, judul: "Night Bingo · daftar 16 misi", komponen: NightBingo, frame: "95425" },
@@ -34,6 +37,7 @@ export const LAYAR_MODUL_B: EntriAdmin[] = [
   { pola: WLM, judul: "Kirim poin ke WLM · konfirmasi urungkan", komponen: PoinWlm, frame: "98889", contoh: `${WLM}?keadaan=konfirmasi-urungkan` },
   { pola: WLM, judul: "Kirim poin ke WLM · gagal terkirim", komponen: PoinWlm, frame: "99041", contoh: `${WLM}?keadaan=gagal` },
   { pola: WLM, judul: "Kirim poin ke WLM · belum bisa dikirim", komponen: PoinWlm, frame: "99188", contoh: `${WLM}?keadaan=belum-bisa` },
+  { pola: WRAPPED, judul: "Buka Wrapped · belum dibuka", komponen: BukaWrapped, frame: "12441" },
 
   { pola: VOTE, judul: "Vote · daftar", komponen: Vote, frame: "109896" },
   { pola: VOTE, judul: "Vote · sesi baru", komponen: Vote, frame: "110090", contoh: `${VOTE}?keadaan=sesi-baru` },

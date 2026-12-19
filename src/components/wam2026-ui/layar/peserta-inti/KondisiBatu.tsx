@@ -12,7 +12,7 @@ import s from "./kondisi-batu.module.css";
 
 /*
  * Batu hari ini (desain 12, id 86408). Sampel dipilih dari hari demo: hari 1 hujan (86551),
- * hari 2 normal (86409), hari 4 cerah (86693); H-3 belum tersedia (87076).
+ * hari 2 normal (86409), hari 3 tata letak normal dengan cuaca Agenda Hari 3, hari 4 cerah (86693); H-3 belum tersedia (87076).
  * Keadaan lain lewat `tampil`: memuat 86835, offline 86886, gagal 87032, belum tersedia 87076.
  */
 

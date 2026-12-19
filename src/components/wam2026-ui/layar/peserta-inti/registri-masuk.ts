@@ -17,6 +17,13 @@ const LupaTerkirim = (p: PropsLayar) => createElement(LupaPassword, { ...p, tamp
 const LupaHubungiAdmin = (p: PropsLayar) => createElement(LupaPassword, { ...p, tampil: "hubungi-admin" });
 const MulaiIphone = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, iphone: true, panduan: "iphone" });
 const MulaiAndroid = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, iphone: true, panduan: "android" });
+const MulaiIphoneBelum = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, iphone: true });
+const MulaiDitolak = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, ditolak: true });
+const MulaiChromeIphone = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, iphone: true, panduan: "iphone", peramban: "chrome" });
+const MulaiSamsung = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, iphone: true, panduan: "android", peramban: "samsung" });
+const MulaiChromeLaptop = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, iphone: true, panduan: "laptop", peramban: "chrome" });
+const MulaiEdge = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, iphone: true, panduan: "laptop", peramban: "edge" });
+const MulaiSafariMac = (p: PropsLayar) => createElement(MulaiNotifikasi, { ...p, iphone: true, panduan: "laptop", peramban: "safari-mac" });
 
 const peserta: EntriLayar["peran"] = ["peserta"];
 
@@ -34,5 +41,12 @@ export const LAYAR_MASUK: EntriLayar[] = [
   { pola: RUTE_MASUK.mulaiNotifikasi, judul: "Mulai · izin notifikasi (Android)", peran: peserta, tab: null, komponen: MulaiNotifikasi, frame: "6777" },
   { pola: RUTE_MASUK.mulaiIphone, judul: "Mulai · cara pasang (iPhone)", peran: peserta, tab: null, komponen: MulaiIphone, frame: "6847" },
   { pola: RUTE_MASUK.mulaiAndroid, judul: "Mulai · cara pasang (Android)", peran: peserta, tab: null, komponen: MulaiAndroid, frame: "6965" },
+  { pola: RUTE_MASUK.mulaiIphoneBelum, judul: "Mulai · iPhone belum dipasang", peran: peserta, tab: null, komponen: MulaiIphoneBelum, frame: "41899" },
+  { pola: RUTE_MASUK.mulaiDitolak, judul: "Mulai · izin ditolak", peran: peserta, tab: null, komponen: MulaiDitolak, frame: "41933" },
+  { pola: RUTE_MASUK.mulaiChromeIphone, judul: "Mulai · cara pasang (Chrome di iPhone)", peran: peserta, tab: null, komponen: MulaiChromeIphone, frame: "41968" },
+  { pola: RUTE_MASUK.mulaiSamsung, judul: "Mulai · cara pasang (Samsung Internet)", peran: peserta, tab: null, komponen: MulaiSamsung, frame: "42044" },
+  { pola: RUTE_MASUK.mulaiChromeLaptop, judul: "Mulai · cara pasang (Chrome di laptop)", peran: peserta, tab: null, komponen: MulaiChromeLaptop, frame: "42114" },
+  { pola: RUTE_MASUK.mulaiEdge, judul: "Mulai · cara pasang (Edge)", peran: peserta, tab: null, komponen: MulaiEdge, frame: "42186" },
+  { pola: RUTE_MASUK.mulaiSafariMac, judul: "Mulai · cara pasang (Safari di Mac)", peran: peserta, tab: null, komponen: MulaiSafariMac, frame: "42258" },
   { pola: RUTE_MASUK.mulaiKamera, judul: "Mulai · izin kamera", peran: peserta, tab: null, komponen: MulaiKamera, frame: "6812" },
 ];

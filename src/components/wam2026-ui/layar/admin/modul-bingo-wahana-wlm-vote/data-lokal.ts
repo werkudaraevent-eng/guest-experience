@@ -46,7 +46,7 @@ export const PAPAN_AWAL: (string | null)[] = [...BINGO_MISI].sort((a, b) => a.ba
 /** 96315 Papan belum seimbang: Sync Jump dan Speed & Gravity tertukar. */
 export const PAPAN_BELUM_SEIMBANG: (string | null)[] = PAPAN_AWAL.map((id) => (id === "sync-jump" ? "speed-gravity" : id === "speed-gravity" ? "sync-jump" : id));
 /** Kotak yang disorot di 96315. */
-export const SOROT_BELUM_SEIMBANG = ["sync-jump", "2027-squad-shot"];
+export const SOROT_BELUM_SEIMBANG = ["sync-jump", "2026-squad-shot"];
 export const PESAN_BELUM_SEIMBANG =
   "Papan belum seimbang. Baris 2, Kolom 3, dan diagonal kanan punya dua misi Arcade. Baris 4, Kolom 4, dan diagonal kiri punya dua misi Rides. Tukar lagi Sync Jump dan Speed & Gravity.";
 

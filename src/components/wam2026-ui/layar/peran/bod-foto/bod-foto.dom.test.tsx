@@ -36,7 +36,7 @@ const cari = (frame: string, peran: string) => LAYAR_BOD_FOTO.find((e) => e.fram
 
 /** Teks kunci per frame, persis desain (angka klasemen ikut KLASEMEN_FINAL). */
 const TEKS: Record<string, string[]> = {
-  "84616": ["Pak Surya", "Data BOD", "Buka Data BOD", "Klasemen langsung", "4.170", "Lihat klasemen lengkap"],
+  "84616": ["Pak Surya", "Data BOD", "Buka Data BOD", "Klasemen langsung", "3.920", "3.774", "3.704", "Lihat klasemen lengkap"],
   "84724": ["Hanya untuk BOD", "SKOR DAN KEHADIRAN", "Kuesioner peserta", "7.740 kg CO₂e · sementara", "Data pribadi di sini hanya untuk BOD."],
   "85653": ["Data BOD"],
   "85709": ["Offline. Data terakhir 15.10. Skor dan kehadiran belum diperbarui."],

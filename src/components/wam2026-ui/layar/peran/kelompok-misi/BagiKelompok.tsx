@@ -37,7 +37,7 @@ export function BagiKelompok() {
         </ul>
         <p className={`${s.kotak} ${s.kotakLebar}`}>
           <Ikon nama="info" className={s.kotakIkon} />
-          <span>Pimpinan disebar rata. Kalau GM, BOD, HOD, atau Leader rapat dan tidak ikut game, tiap kelompok tetap seimbang.</span>
+          <span>Pimpinan disebar rata. Kalau GM, HOD, atau Leader rapat dan tidak ikut game, tiap kelompok tetap seimbang. BOD di luar kelompok.</span>
         </p>
         <Tombol penuh onClick={() => router.push(app(`${RP.kelompok}/bagi/pratinjau`))}>Bagi otomatis</Tombol>
       </div>

@@ -127,3 +127,13 @@ export const FOTO_TERKIRIM: FotoTerkirim[] = Array.from({ length: 48 }, (_, i) =
   };
 });
 export const FOTO_PORTAL = "/dev/wam2026-ui/kv-shaping-tomorrow.jpg";
+
+/**
+ * 84616 Beranda BOD, kartu "Sementara" pukul 15.10 (keputusan R9): angka sementara desain, bukan klasemen final.
+ * Klasemen final (4.170, 3.934, 3.859) baru dipakai di layar klasemen lengkap dan Award Night.
+ */
+export const KLASEMEN_SEMENTARA_BOD: { peringkat: number; kelompok: IdKelompok; total: number }[] = [
+  { peringkat: 1, kelompok: "tugu", total: 3920 },
+  { peringkat: 2, kelompok: "coban-rondo", total: 3774 },
+  { peringkat: 3, kelompok: "paralayang", total: 3704 },
+];

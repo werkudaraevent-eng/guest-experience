@@ -207,6 +207,7 @@ describe("Kuis dan Vote", () => {
     const akhir = G.KUIS_SKOR_AKHIR;
     expect(akhir.map((p) => p.skor)).toEqual([...akhir.map((p) => p.skor)].sort((a, b) => b - a));
     expect(akhir.find((p) => p.kelompok === "paralayang")!.skor).toBe(k.akhir.skorTim);
+    expect(new Set(akhir.map((p) => p.kelompok)).size).toBe(6);
     expect(jumlah(G.KUIS_SOAL_CONTOH.opsi.map((o) => o.persen))).toBe(100);
   });
 

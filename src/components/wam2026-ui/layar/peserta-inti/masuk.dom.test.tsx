@@ -155,6 +155,26 @@ describe("Mulai", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
+  it("semua peramban punya langkah, tanpa teks pengembang", () => {
+    bungkus(<MulaiNotifikasi param={{}} iphone panduan="laptop" peramban="edge" />);
+    expect(screen.getByText("Cara memasang di Edge")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Safari (Mac)" }));
+    expect(screen.getByText("Cara memasang di Safari (Mac)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Android" }));
+    fireEvent.click(screen.getByRole("button", { name: "Samsung Internet" }));
+    expect(screen.getByText("Pilih layar utama (Home screen)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "iPhone & iPad" }));
+    fireEvent.click(screen.getByRole("button", { name: "Chrome" }));
+    expect(screen.getByText("Buka WAM di Chrome, ketuk Bagikan")).toBeTruthy();
+    expect(screen.queryByText(/belum ada di desain/)).toBeNull();
+  });
+
+  it("izin ditolak menampilkan peringatan, bukan tips iPhone", () => {
+    bungkus(<MulaiNotifikasi param={{}} ditolak />);
+    expect(screen.getByText("HP ini menolak notifikasi. Coba lagi, atau periksa izin notifikasi WAM.")).toBeTruthy();
+    expect(screen.queryByText("Lihat caranya")).toBeNull();
+  });
+
   it("Izinkan notifikasi lanjut ke izin kamera", () => {
     bungkus(<MulaiNotifikasi param={{}} />);
     expect(screen.queryByText("Lihat caranya")).toBeNull();

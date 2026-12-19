@@ -1,12 +1,14 @@
+import { PESERTA, cariKelompok, cariOrang } from "../../../data/orang";
+import type { Orang } from "../../../data/types";
 import type { IconName } from "../../../ui";
 
 /*
  * Data lokal sub-area karbon-intern: teks persis desain 30 (Jejak karbon diisi panitia dan intern) dan
- * 31 (Intern) yang berbeda dari atau belum ada di data/. Nama hanya dari data/orang.ts.
- * Bila desain menulis kelompok orang berbeda dengan orang.ts, teks baris ikut desain (lihat data/README.md).
+ * 31 (Intern) yang berbeda dari atau belum ada di data/. Nama dan kelompok hanya dari data/orang.ts
+ * (tabel tokoh menang atas desain bila kelompok di desain berbeda).
  */
 
-/** Satu baris daftar isian jejak karbon. `kelompok` = teks kelompok di baris desain. */
+/** Satu baris daftar isian jejak karbon. `kelompok` = nama kelompok orang dari orang.ts. */
 export type BarisIsian = {
   orang: string;
   nama: string;
@@ -19,32 +21,52 @@ export type BarisIsian = {
   menungguKirim?: string;
 };
 
-// [81827] Belum lengkap (12): lima baris terlihat di desain. Rani ditambah di bawah lipatan supaya simpan
-// [81931] memindahkannya ke Terisi seperti [82100] (48 menjadi 49).
+const namaKelompok = (o: Orang) => (o.kelompok ? cariKelompok(o.kelompok).nama : "");
+
+/** Baris dari orang.ts: nama panggilan dan kelompok tidak ditulis tangan. */
+const baris = (id: string, isi: Omit<BarisIsian, "orang" | "nama" | "kelompok">): BarisIsian => {
+  const o = cariOrang(id);
+  return { orang: id, nama: o.panggilan, kelompok: namaKelompok(o), ...isi };
+};
+
+// [81827] Belum lengkap (12): lima baris seperti desain.
 export const BELUM_PANITIA: BarisIsian[] = [
-  { orang: "bagas", nama: "Bagas", kelompok: "Paralayang", belum: "Berangkat sendiri, Perangkat belum", menungguKirim: "Perangkat dicatat" },
-  { orang: "dimas", nama: "Dimas", kelompok: "Tugu", belum: "Perangkat belum", menungguKirim: "Perangkat dicatat" },
-  { orang: "eko", nama: "Eko", kelompok: "Cangar", belum: "Perangkat belum" },
-  { orang: "nanda", nama: "Nanda", kelompok: "Jodipan", belum: "Berangkat sendiri, jarak belum" },
-  { orang: "putri", nama: "Putri", kelompok: "Paralayang", belum: "Perangkat belum" },
-  { orang: "rani", nama: "Rani Wijaya", kelompok: "Paralayang", belum: "Perangkat belum" },
+  baris("bagas", { belum: "Berangkat sendiri, Perangkat belum", menungguKirim: "Perangkat dicatat" }),
+  baris("dimas", { belum: "Perangkat belum", menungguKirim: "Perangkat dicatat" }),
+  baris("eko", { belum: "Perangkat belum" }),
+  baris("nanda", { belum: "Berangkat sendiri, jarak belum" }),
+  baris("putri", { belum: "Perangkat belum" }),
 ];
 
 // [82100] Terisi
 export const TERISI_PANITIA: BarisIsian[] = [
-  { orang: "laras", nama: "Laras", kelompok: "Coban Rondo", kg: 136 },
-  { orang: "sari", nama: "Sari", kelompok: "Paralayang", kg: 124 },
-  { orang: "wulan", nama: "Wulan", kelompok: "Tugu", kg: 131 },
-  { orang: "yoga", nama: "Yoga", kelompok: "Cangar", kg: 127 },
+  baris("laras", { kg: 136 }),
+  baris("sari", { kg: 124 }),
+  baris("wulan", { kg: 131 }),
+  baris("yoga", { kg: 127 }),
 ];
 
-// [83349] Intern, kelompok tugasku Tugu dan Cangar (20)
+// [83349] Intern, kelompok tugasku Tugu dan Cangar (20). Desain menulis Dimas, Wulan, Yoga, Nanda yang
+// menurut orang.ts bukan anggota Tugu atau Cangar; diganti anggota Tugu dan Cangar dengan isian yang sama.
 export const DAFTAR_INTERN: BarisIsian[] = [
-  { orang: "dimas", nama: "Dimas", kelompok: "Tugu", belum: "Perangkat belum" },
-  { orang: "wulan", nama: "Wulan", kelompok: "Tugu", kg: 131 },
-  { orang: "yoga", nama: "Yoga", kelompok: "Cangar", belum: "Perangkat belum" },
-  { orang: "nanda", nama: "Nanda", kelompok: "Cangar", belum: "Berangkat sendiri, jarak belum" },
+  baris("rangga", { belum: "Perangkat belum" }),
+  baris("dewi", { kg: 131 }),
+  baris("rina", { belum: "Perangkat belum" }),
+  baris("ardi", { belum: "Berangkat sendiri, jarak belum" }),
 ];
+
+const SEMUA_BARIS = [...BELUM_PANITIA, ...TERISI_PANITIA, ...DAFTAR_INTERN];
+
+/**
+ * Baris isian satu orang. Peserta yang tidak tampil di lima baris pertama (mis. Rani di bawah lipatan 81827)
+ * tetap bisa diisi lewat formulir [81931]; barisnya dibentuk dari orang.ts dengan nama lengkap seperti judul formulir.
+ */
+export function cariBarisIsian(id: string): BarisIsian | undefined {
+  const ada = SEMUA_BARIS.find((b) => b.orang === id);
+  if (ada) return ada;
+  const o = PESERTA.find((x) => x.id === id);
+  return o ? { orang: id, nama: o.nama, kelompok: namaKelompok(o), belum: "Perangkat belum" } : undefined;
+}
 
 export const TEKS_KARBON = {
   judul: "Isi jejak karbon",

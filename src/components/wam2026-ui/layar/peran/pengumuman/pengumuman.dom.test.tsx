@@ -33,7 +33,7 @@ const TEKS_KUNCI: Record<string, string[]> = {
   "50509": ["Kirim ke 21 orang?", "Tidak bisa ditarik setelah terkirim. 19 dengan notifikasi HP aktif, 2 hanya di lonceng."],
   "50589": ["Pengumuman terkirim", "Masuk ke lonceng 21 orang.", "Terkirim ke 19 perangkat · gagal 0 · tanpa perangkat 2", "Lihat siapa yang tanpa perangkat"],
   "50668": ["Tidak ada koneksi. Coba lagi saat sinyal kembali."],
-  "50767": ["Terkirim", "Tersemat", "dikirim Dimas · Sel, 5 Jan · 19.40", "Terkirim ke 50 perangkat · gagal 2 · tanpa perangkat 8"],
+  "50767": ["Terkirim", "Tersemat", "dikirim Galih · Sel, 5 Jan · 19.40", "Terkirim ke 50 perangkat · gagal 2 · tanpa perangkat 8"],
   "50820": ["Lepas dari Beranda", "Hapus"],
   "50863": ["Hapus pengumuman ini?", "Hilang dari lonceng semua orang. Notifikasi yang sudah muncul di HP tetap ada.", "Hapus pengumuman"],
   "50901": ["Tidak ada koneksi. Pengumuman bisa dikirim saat sinyal kembali.", "25/60"],

@@ -1,3 +1,4 @@
+import { anggotaKelompok } from "../../../data/orang";
 import type { IdKelompok, Orang } from "../../../data/types";
 
 /*
@@ -41,20 +42,25 @@ export const DASAR_PEMBAGIAN = [
   { id: "mbti", judul: "MBTI", info: "Campur tipe I dan E di tiap kelompok" },
   { id: "kuesioner", judul: "Kuesioner", info: "Satukan jawaban yang saling melengkapi" },
   { id: "gm", judul: "GM", info: "Disebar rata ke semua kelompok" },
-  { id: "bod", judul: "BOD", info: "Disebar rata ke semua kelompok" },
   { id: "hod", judul: "HOD", info: "Disebar rata ke semua kelompok" },
   { id: "leader", judul: "Leader", info: "Disebar rata ke semua kelompok" },
 ];
 
-// [72956] Pratinjau keseimbangan per kelompok (skor kuesioner DRAF).
-export const PRATINJAU: { kelompok: IdKelompok; mbti: string; pimpinan: number; kuesioner: number; rincian: string }[] = [
-  { kelompok: "paralayang", mbti: "I 5 · E 5", pimpinan: 5, kuesioner: 84, rincian: "GM 1 · BOD 1 · HOD 1 · Leader 2" },
-  { kelompok: "jodipan", mbti: "I 5 · E 5", pimpinan: 5, kuesioner: 81, rincian: "GM 1 · BOD 1 · HOD 1 · Leader 2" },
-  { kelompok: "tugu", mbti: "I 4 · E 6", pimpinan: 5, kuesioner: 86, rincian: "GM 0 · BOD 1 · HOD 2 · Leader 2" },
-  { kelompok: "kayutangan", mbti: "I 5 · E 5", pimpinan: 5, kuesioner: 83, rincian: "GM 0 · BOD 1 · HOD 2 · Leader 2" },
-  { kelompok: "cangar", mbti: "I 5 · E 5", pimpinan: 4, kuesioner: 79, rincian: "GM 0 · BOD 1 · HOD 1 · Leader 2" },
-  { kelompok: "coban-rondo", mbti: "I 5 · E 5", pimpinan: 4, kuesioner: 85, rincian: "GM 0 · BOD 1 · HOD 2 · Leader 1" },
+// [72956] Pratinjau keseimbangan per kelompok (skor kuesioner DRAF). Pimpinan dan rincian GM, HOD, Leader dihitung
+// dari orang.ts; BOD di luar kelompok, jadi tidak ada di rincian (desain menulis BOD 1 per kelompok).
+const MBTI_KUESIONER: { kelompok: IdKelompok; mbti: string; kuesioner: number }[] = [
+  { kelompok: "paralayang", mbti: "I 5 · E 5", kuesioner: 84 },
+  { kelompok: "jodipan", mbti: "I 5 · E 5", kuesioner: 81 },
+  { kelompok: "tugu", mbti: "I 4 · E 6", kuesioner: 86 },
+  { kelompok: "kayutangan", mbti: "I 5 · E 5", kuesioner: 83 },
+  { kelompok: "cangar", mbti: "I 5 · E 5", kuesioner: 79 },
+  { kelompok: "coban-rondo", mbti: "I 5 · E 5", kuesioner: 85 },
 ];
+export const PRATINJAU: { kelompok: IdKelompok; mbti: string; pimpinan: number; kuesioner: number; rincian: string }[] = MBTI_KUESIONER.map((b) => {
+  const anggota = anggotaKelompok(b.kelompok);
+  const n = (j: string) => anggota.filter((o) => o.jabatan === j).length;
+  return { ...b, pimpinan: n("GM") + n("HOD") + n("Leader"), rincian: `GM ${n("GM")} · HOD ${n("HOD")} · Leader ${n("Leader")}` };
+});
 
 // [24262] Lebar isi bar Papan Misi di desain (px dari jalur 330). Tidak sebanding dengan jumlah misi; disalin apa adanya.
 export const LEBAR_BAR_TV: Record<IdKelompok, number> = {
