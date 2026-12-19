@@ -219,18 +219,17 @@ describe("Slide kartu utama Beranda", () => {
     expect(trackEl().scrollLeft).toBe(PITCH);
   });
 
-  it("is a carousel: the card in view about 86 % wide so both neighbours peek in evenly, one snap per card, and every card is one height (the track stretches them, nothing sets a height while swiping)", () => {
+  it("is a carousel: full-width card in view, one snap per card, and every card is one height (the track stretches them, nothing sets a height while swiping)", () => {
     const css = readFileSync(join(process.cwd(), "src/components/main-wam/peserta/beranda/beranda.module.css"), "utf8");
     expect(css).toMatch(/\.panel \{[^}]*flex: 0 0 100%[^}]*scroll-snap-align: center[^}]*scroll-snap-stop: always/);
     expect(css).toMatch(/\.track \{[^}]*align-items: stretch[^}]*scroll-snap-type: x mandatory/);
     expect(css).not.toMatch(/\.track \{[^}]*align-items: flex-start/);
-    expect(css).toMatch(/padding-left: 7\.5%; padding-right: 7\.5%/);
     // The side cards keep their foot (Detail sesi) at the bottom of the taller card and centre the title and place above it; the placeholder centres its text.
     expect(css).toMatch(/\.sideFoot \{[^}]*margin-top: auto/);
     expect(css).toMatch(/\.sideBody \{[^}]*margin-top: auto/);
     expect(css).toMatch(/\.vacantBody \{[^}]*flex: 1 1 auto[^}]*justify-content: center/);
     // The placeholder's segment is dim.
-    expect(css).toMatch(/\.seg\[data-empty\] > i \{[^}]*opacity: 0\.35/);
+    expect(css).toMatch(/\.seg\[data-empty\] > i \{[^}]*opacity: 0\.45/);
     render(<Harness home={data({ slides: full() })} />);
     const track = trackEl();
     expect(track.style.height).toBe("");

@@ -1,11 +1,21 @@
 "use client";
 
-import { Bus, CalendarDays, ListChecks, QrCode, ScanFace, Sparkles, Trophy, Utensils, type LucideIcon } from "lucide-react";
+import { Bus, CalendarDays, CloudSun, Gamepad2, ListChecks, QrCode, ScanFace, Sparkles, Trophy, Utensils, type LucideIcon } from "lucide-react";
 import type { AgendaKind, AgendaRow } from "@/lib/main-wam/peserta/agenda";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
 import { mainWamPath } from "@/lib/routes";
 import { useT } from "@/components/main-wam/i18n";
-import { Pressable, SrOnly, StatusPill, cx } from "@/components/main-wam/ui";
+import { Button, Pressable, SrOnly, StatusPill, cx } from "@/components/main-wam/ui";
+
+function gameHrefOf(title: string): string | null {
+  const lower = title.toLowerCase();
+  if (lower.includes("guess the spot")) return "/wam2026/game/guess-the-spot";
+  if (lower.includes("night bingo") || lower.includes("batu night spectacular")) return "/wam2026/game/night-bingo";
+  if (lower.includes("karaoke")) return "/wam2026/game/karaoke";
+  if (lower.includes("wahana") || lower.includes("jatim park")) return "/wam2026/game/wahana";
+  if (lower.includes("vote")) return "/wam2026/game/vote";
+  return null;
+}
 import css from "./agenda.module.css";
 
 /** The icon of each kind of entry: in its tag on the timeline and, larger, at the top of Detail sesi (prototipe TAGS). */
@@ -25,10 +35,14 @@ export function AgendaTimeline({ rows, label }: { rows: AgendaRow[]; label: stri
     {rows.map(row => {
       const cancelled = row.status === "cancelled";
       const KindIcon = KIND_ICONS[row.kind];
+      const gameHref = gameHrefOf(row.title);
       return <li key={row.id} className={css.item} data-status={row.status} data-kind={row.kind} data-next={row.next || undefined}>
         <Pressable href={cancelled ? undefined : mainWamPath.session(row.id)} className={css.row}>
           <span className={css.time}>
             {row.start}
+            {row.kind !== "perjalanan" && (
+              <span className={css.kt} aria-label="Perkiraan suhu 21 derajat"><CloudSun aria-hidden />21°</span>
+            )}
             {row.end && <SrOnly>{t("ui.untilSr")}{row.end}</SrOnly>}
           </span>
           <span className={css.node} aria-hidden />
@@ -49,6 +63,11 @@ export function AgendaTimeline({ rows, label }: { rows: AgendaRow[]; label: stri
             {row.status === "done" && <SrOnly>{t("pill.done")}</SrOnly>}
           </span>
         </Pressable>
+        {gameHref && !cancelled && (
+          <div style={{ paddingLeft: 86, paddingBottom: 12 }}>
+            <Button size="m" variant="secondary" block icon={<Gamepad2 />} href={gameHref}>Buka game</Button>
+          </div>
+        )}
       </li>;
     })}
   </ol>;

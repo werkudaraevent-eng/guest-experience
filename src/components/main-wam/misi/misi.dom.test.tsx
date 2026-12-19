@@ -66,7 +66,7 @@ async function violations(): Promise<string[]> {
 }
 
 describe("kartu Misi di Beranda", () => {
-  it("is one summary link: points big, my place, missions done of all with a bar, and Lihat misi; never the next mission", () => {
+  it("is one summary link: points big, place shown when leaderboardOpen, missions done of all with a bar, and Lihat misi; never the next mission", () => {
     render(<MisiCard view={viewOf()} />);
     const card = screen.getByRole("link");
     expect(card.getAttribute("href")).toBe(mainWamPath.missions);
@@ -123,11 +123,14 @@ describe("kartu Misi di Beranda", () => {
 });
 
 describe("halaman Misi", () => {
-  it("shows the points, the place, the ring and the three groups (Belum, Menunggu, Selesai) with their counts", async () => {
-    const { container } = render(<MisiScreen view={viewOf()} />);
-    expect(container.textContent).toContain("Poinmu");
+  it("shows the points, the place when leaderboardOpen (and locked notice when off), the ring and the three groups (Belum, Menunggu, Selesai) with their counts", async () => {
+    const { container, rerender } = render(<MisiScreen view={viewOf()} />);
+    expect(container.textContent).toContain("MISI KELOMPOK");
     expect(container.textContent).toContain("3.400");
     expect(container.textContent).toContain("Peringkat 7 dari 118");
+    rerender(<MisiScreen view={viewOf(undefined, { leaderboardOpen: false })} />);
+    expect(container.textContent).toContain("Peringkat dibuka di Award Night, Hari 3 pukul 18.00");
+    rerender(<MisiScreen view={viewOf()} />);
     expect(screen.getByRole("img", { name: "2 dari 12 misi selesai" })).toBeTruthy();
     const todo = screen.getByRole("region", { name: /Belum selesai · 8/ });
     const waiting = screen.getByRole("region", { name: /Menunggu · 2/ });
@@ -274,7 +277,7 @@ describe("halaman Misi", () => {
     expect(fetchMock).toHaveBeenCalledWith(`/api/wam/acara/misi/tag/${sampleTaggedIn[0].photoId}`, expect.objectContaining({ method: "DELETE" }));
   });
 
-  it("has a Peringkat button at the end of the top bar while the Peringkat is open, and none when it is closed", () => {
+  it("has a Peringkat button in the top bar while leaderboardOpen is true, and hides it when false", () => {
     const slot = document.createElement("div");
     document.body.appendChild(slot);
     const { rerender } = render(<ActionsSlotContext.Provider value={slot}><MisiScreen view={viewOf()} /></ActionsSlotContext.Provider>);

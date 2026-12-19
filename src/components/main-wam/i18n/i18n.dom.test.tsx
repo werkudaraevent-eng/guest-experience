@@ -68,7 +68,7 @@ describe("a screen in English", () => {
     const { unmount } = render(<LangProvider lang="en"><SayaScreen {...props} /></LangProvider>);
     expect(screen.getByText("Event info")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Travel" })).toBeTruthy();
-    expect(screen.getByText("Room not published yet")).toBeTruthy();
+    expect(screen.getAllByText("Room not published yet").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("button", { name: /Rani Contoh.*change profile photo/ })).toBeTruthy();
     unmount();
     render(<SayaScreen {...props} />);

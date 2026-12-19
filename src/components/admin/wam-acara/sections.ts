@@ -10,7 +10,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  */
 export type WamAcaraSectionKey = "ringkasan" | "pengaturan" | "panitia"
   | "isi" | "kamar" | "perjalanan" | "panduan" | "info" | "kelompok"
-  | "modul" | "silent" | "kuis" | "misi" | "fotografer" | "peta";
+  | "modul" | "silent" | "kuis" | "game" | "misi" | "fotografer" | "peta";
 export type WamAcaraSection = {
   key: WamAcaraSectionKey;
   label: string;
@@ -37,6 +37,7 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "modul", label: "Modul acara", group: "Untuk peserta", href: mainWamAdminPath.awards, icon: Trophy, summary: "Kategori dan nominasi Awarding, pertanyaan Silent Meeting, Kuis live." },
   { key: "silent", label: "Silent Meeting", group: "Untuk peserta", href: mainWamAdminPath.silent, icon: Trophy, summary: "Pertanyaan Silent Meeting per sesi.", owner: "modul" },
   { key: "kuis", label: "Kuis live", group: "Untuk peserta", href: mainWamAdminPath.quizzes, icon: Trophy, summary: "Soal, pengendali, tautan layar besar, permainan, dan hasil kuis.", owner: "modul" },
+  { key: "game", label: "Game dan WLM", group: "Untuk peserta", href: "/admin/wam2026/game", icon: Trophy, summary: "Guess the Spot, Karaoke Battle, Night Bingo, Wahana, Vote, dan kirim poin WLM.", owner: "modul" },
   { key: "misi", label: "Misi", group: "Untuk peserta", href: mainWamAdminPath.missions, icon: Target, summary: "Misi foto, check-in lokasi, dan sesi; poin, bukti peserta, dan Peringkat." },
   { key: "fotografer", label: "Fotografer", group: "Untuk peserta", href: mainWamAdminPath.photographers, icon: Camera, summary: "Fotografer dari luar: tautan unggah, album, dan foto yang tampil di Galeri aplikasi." },
   { key: "peta", label: "Peta sekitar hotel", group: "Untuk peserta", href: mainWamAdminPath.map, icon: MapIcon, summary: "Tempat di sekitar hotel (radius 3 km), titik pusat acara, dan sumber datanya." },

@@ -18,13 +18,23 @@ import css from "./karbon.module.css";
 export function CarbonCard({ view, from }: { view: PersonalCarbonView; /** Where the page's back goes: Beranda (default) or Saya. */ from?: "saya" }) {
   const t = useT();
   const counted = view.kind === "ada";
+  const ringR = 26;
+  const ringC = 2 * Math.PI * ringR;
   return <Card variant="eco" className={css.tile} href={mainWamPath.carbon(from)}>
     <span className={css.tileHead}><Pill icon={<Leaf />} className={css.tilePill}>{t("peserta.carbon.card.short")}</Pill></span>
     {counted
-      ? <span className={css.tileBody}>
-        <span className={css.tileEnd}><span className={css.tileNumber}>{view.total.value}</span><span className={css.tileUnit}>{view.total.unit}</span></span>
-        <CarbonBar sources={view.sources} />
-        <span className={css.tileSub}><span>{t("peserta.carbon.card.estimate")} ·</span>{" "}<CarbonLegend sources={view.sources} /></span>
+      ? <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden style={{ flex: "none" }}>
+          <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--mw-outline)" strokeWidth="7" />
+          <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--mw-chart-emisi-1)" strokeWidth="7" strokeDasharray={`${ringC * 0.45} ${ringC}`} transform="rotate(-90 32 32)" />
+          <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--mw-chart-emisi-2)" strokeWidth="7" strokeDasharray={`${ringC * 0.35} ${ringC}`} strokeDashoffset={-ringC * 0.45} transform="rotate(-90 32 32)" />
+          <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--mw-chart-emisi-3)" strokeWidth="7" strokeDasharray={`${ringC * 0.2} ${ringC}`} strokeDashoffset={-ringC * 0.8} transform="rotate(-90 32 32)" />
+        </svg>
+        <span className={css.tileBody}>
+          <span className={css.tileEnd}><span className={css.tileNumber}>{view.total.value}</span><span className={css.tileUnit}>{view.total.unit}</span></span>
+          <CarbonBar sources={view.sources} />
+          <span className={css.tileSub}><span>{t("peserta.carbon.card.estimate")} ·</span>{" "}<CarbonLegend sources={view.sources} /></span>
+        </span>
       </span>
       : <span className={css.tileSub}>{t("peserta.carbon.card.waiting")}</span>}
   </Card>;

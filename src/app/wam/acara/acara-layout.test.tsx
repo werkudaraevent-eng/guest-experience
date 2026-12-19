@@ -56,21 +56,21 @@ describe("acara/layout: the theme only for whom Main WAM shows", () => {
   it("theme-color: Main WAM's page colour (light and dark entries) when shown, Pra WAM's otherwise (T-S01)", async () => {
     expect(await generateViewport()).toEqual({});
     shown = true;
-    // Sistem (nothing picked yet): each phone's own scheme.
+    // Single light theme A Krem: #FBF6EF for both light and dark media entries.
     expect(await generateViewport()).toEqual({ themeColor: [
-      { media: "(prefers-color-scheme: light)", color: "#EEF3FB" },
-      { media: "(prefers-color-scheme: dark)", color: "#050914" },
+      { media: "(prefers-color-scheme: light)", color: "#FBF6EF" },
+      { media: "(prefers-color-scheme: dark)", color: "#FBF6EF" },
     ] });
-    // A pick wins over the phone's scheme.
+    // A pick wins over the phone's scheme (still A Krem).
     look = "light";
     expect(await generateViewport()).toEqual({ themeColor: [
-      { media: "(prefers-color-scheme: light)", color: "#EEF3FB" },
-      { media: "(prefers-color-scheme: dark)", color: "#EEF3FB" },
+      { media: "(prefers-color-scheme: light)", color: "#FBF6EF" },
+      { media: "(prefers-color-scheme: dark)", color: "#FBF6EF" },
     ] });
     look = "dark";
     expect(await generateViewport()).toEqual({ themeColor: [
-      { media: "(prefers-color-scheme: light)", color: "#050914" },
-      { media: "(prefers-color-scheme: dark)", color: "#050914" },
+      { media: "(prefers-color-scheme: light)", color: "#FBF6EF" },
+      { media: "(prefers-color-scheme: dark)", color: "#FBF6EF" },
     ] });
   });
 

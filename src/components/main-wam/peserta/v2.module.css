@@ -1,0 +1,237 @@
+/* Gaya bersama layar baru peserta WAM 2026 (A Krem). Tokens only. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-12);
+}
+.heroCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-8);
+  padding: var(--mw-space-20);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+}
+.heroMaroon {
+  background: linear-gradient(150deg, var(--mw-brand-deep) 0%, var(--mw-envelope-body) 100%);
+  color: var(--mw-on-primary);
+  border: 0;
+}
+.heroGold {
+  background: var(--mw-award-ivory);
+  border: 1.5px solid var(--mw-award-foil);
+  color: var(--mw-text-1);
+}
+.kicker {
+  font: var(--mw-type-cap);
+  letter-spacing: var(--mw-ls-cap);
+  text-transform: uppercase;
+  color: var(--mw-text-2);
+}
+.kickerOnDark {
+  font: var(--mw-type-cap);
+  letter-spacing: var(--mw-ls-cap);
+  text-transform: uppercase;
+  color: var(--mw-kicker-on-dark);
+}
+.kickerFoil {
+  font: var(--mw-type-cap);
+  letter-spacing: var(--mw-ls-cap);
+  text-transform: uppercase;
+  color: var(--mw-foil-text);
+}
+.title {
+  font: var(--mw-type-display);
+  letter-spacing: var(--mw-ls-display);
+  overflow-wrap: anywhere;
+}
+.heading {
+  font: var(--mw-type-headline);
+  overflow-wrap: anywhere;
+}
+.body {
+  font: var(--mw-type-body-small);
+  color: var(--mw-text-2);
+  overflow-wrap: anywhere;
+}
+.bodyOnDark {
+  font: var(--mw-type-body-small);
+  color: var(--mw-stage-on-2);
+  overflow-wrap: anywhere;
+}
+.bigNum {
+  font: var(--mw-type-stat-xl);
+  letter-spacing: var(--mw-ls-stat-xl);
+  font-variant-numeric: tabular-nums;
+}
+.medNum {
+  font: var(--mw-type-stat-m);
+  font-variant-numeric: tabular-nums;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-12);
+  padding: var(--mw-space-12) var(--mw-space-16);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+}
+.rowText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rowTitle {
+  font: var(--mw-type-body-strong);
+  color: var(--mw-text-1);
+  overflow-wrap: anywhere;
+}
+.rowSub {
+  font: var(--mw-type-caption);
+  color: var(--mw-text-2);
+  overflow-wrap: anywhere;
+}
+.rowEnd {
+  flex: none;
+  font: var(--mw-type-stat-m);
+  color: var(--mw-primary-strong);
+  font-variant-numeric: tabular-nums;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mw-space-12);
+}
+.statBox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--mw-space-12) var(--mw-space-16);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+}
+.statLabel {
+  font: var(--mw-type-caption);
+  color: var(--mw-text-2);
+}
+.statValue {
+  font: var(--mw-type-headline);
+  color: var(--mw-text-1);
+  font-variant-numeric: tabular-nums;
+}
+.hourly {
+  display: flex;
+  gap: var(--mw-space-8);
+  overflow-x: auto;
+  padding-bottom: var(--mw-space-4);
+}
+.hourChip {
+  flex: 0 0 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mw-space-4);
+  padding: var(--mw-space-12) var(--mw-space-8);
+  border-radius: var(--mw-radius-16);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+  text-align: center;
+}
+.envelope {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mw-space-16);
+  min-height: 260px;
+  padding: var(--mw-space-24);
+  border-radius: var(--mw-radius-28);
+  background: linear-gradient(160deg, var(--mw-envelope-flap) 0%, var(--mw-envelope-body) 100%);
+  color: var(--mw-on-primary);
+  text-align: center;
+}
+.seal {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-award-foil);
+  color: var(--mw-brand-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: var(--mw-type-headline);
+}
+.wrapCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--mw-space-16);
+  min-height: 380px;
+  padding: var(--mw-space-24);
+  border-radius: var(--mw-radius-28);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+}
+.wrapDark {
+  background: linear-gradient(160deg, var(--mw-brand-deep) 0%, var(--mw-stage-bg) 100%);
+  color: var(--mw-stage-on);
+  border: 0;
+}
+.wrapDots {
+  display: flex;
+  gap: 4px;
+}
+.wrapDot {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-outline);
+}
+.wrapDotActive {
+  background: var(--mw-primary);
+}
+.wrapNav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mw-space-12);
+}
+.formulaBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-8);
+  padding: var(--mw-space-16);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface-2);
+}
+.formulaLine {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mw-space-8);
+  font: var(--mw-type-body-small);
+}
+.formulaTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mw-space-8);
+  padding-top: var(--mw-space-8);
+  border-top: 1px solid var(--mw-outline);
+  font: var(--mw-type-body-strong);
+}
+.shareCard {
+  aspect-ratio: 9 / 16;
+  max-width: 280px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--mw-space-24);
+  border-radius: var(--mw-radius-28);
+  background: linear-gradient(165deg, var(--mw-brand-deep) 0%, var(--mw-primary) 100%);
+  color: var(--mw-on-primary);
+}

@@ -1,111 +1,118 @@
-/*
- * Beranda's own pieces (prototipe .mc, .pair2, .foot, .hl): the Sekarang card, the pair of tiles and
- * the contextual card. Everything else comes from the kit. Tokens only.
- */
+/* Beranda — FigCraft A Krem (halaman 06, 07): full-width carousel hero with KV/maroon background & scrim. Tokens only. */
+.now {
+  position: relative;
+  gap: var(--mw-space-12);
+  padding: var(--mw-space-20);
+  min-height: 220px;
+  border-radius: var(--mw-radius-20);
+  border: 0;
+  overflow: hidden;
+  background: var(--mw-image-home-header) center / cover no-repeat, linear-gradient(135deg, var(--mw-brand-deep) 0%, var(--mw-brand) 100%);
+  color: var(--mw-media-on);
+}
+.now::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--mw-scrim-hero);
+  pointer-events: none;
+}
+.now > * { position: relative; z-index: 1; }
+.now :global(svg) { color: var(--mw-media-on); }
 
-/* Sekarang (prototipe .mc): the gold bracket card. */
-.now { gap: var(--mw-space-8); padding: 18px 18px 16px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); flex-wrap: wrap; }
-.state { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-gold-ink); }
-.when { color: var(--mw-gold-ink); }
+.state { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-media-on); }
+.when { color: var(--mw-media-on-2); }
 .link { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; color: inherit; text-decoration: none; border-radius: var(--mw-radius-12); -webkit-tap-highlight-color: transparent; }
-.title { margin: 0; font: var(--mw-type-card); letter-spacing: var(--mw-ls-headline); text-transform: uppercase; color: var(--mw-text-1); overflow-wrap: anywhere; }
+.title { margin: 0; font: var(--mw-type-card); letter-spacing: var(--mw-ls-title); color: var(--mw-media-on); overflow-wrap: anywhere; }
 .meta { display: flex; flex-direction: column; gap: var(--mw-space-4); min-width: 0; }
-.metaItem { display: flex; align-items: flex-start; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-body); color: var(--mw-text-2); }
-.metaItem > svg { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--mw-primary); }
+.metaItem { display: flex; align-items: flex-start; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-body-small); color: var(--mw-media-on-2); }
+.metaItem > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--mw-media-on); }
 .metaItem > span { min-width: 0; overflow-wrap: anywhere; }
 .chevron { width: 20px; height: 20px; color: var(--mw-text-2); }
 
-/* The carousel of exactly three cards: the card in view is about 86 % wide, centred, with the edge of the one before and after peeking in evenly (7.5 % each side less the gap), one snap per card, no scrollbar; it bleeds to the screen edges and every card is as tall as the Sekarang card (the track stretches its cards to one height: the Sekarang card's, or the tallest side card when that one is taller, so it never changes while swiping and no text is cut). It opens on the Sekarang card (NowSlides sets data-ready once it has scrolled there; without script it shows after a moment). */
+/* Carousel lebar penuh (tanpa intipan kartu sebelah) */
 .slides { display: flex; flex-direction: column; min-width: 0; }
 .track {
-  display: flex; align-items: stretch; gap: var(--mw-space-8); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
-  /* bleed to the screen edges (the screen's own side margin, 16) and keep the first and last card centred like the ones between */
-  margin-left: calc(var(--mw-space-16) * -1); margin-right: calc(var(--mw-space-16) * -1); padding-left: 7.5%; padding-right: 7.5%;
-  /* room above and below for the card's glow, which an overflow container would cut */
-  margin-top: calc(var(--mw-space-16) * -1); margin-bottom: calc(var(--mw-space-24) * -1); padding-top: var(--mw-space-16); padding-bottom: var(--mw-space-24);
+  display: flex; align-items: stretch; gap: var(--mw-space-12); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
   opacity: 0; animation: mwSlidesShow 0s linear 600ms forwards;
 }
 .track[data-ready] { opacity: 1; animation: none; }
 .track::-webkit-scrollbar { display: none; }
-.track:focus-visible { outline: 2px solid var(--mw-primary); outline-offset: -2px; }
-/* 100 % of the track's content box = the card (the 7.5 % paddings are the rest, so the neighbours peek by the same amount on both sides) */
+.track:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
 .panel { flex: 0 0 100%; min-width: 0; display: flex; scroll-snap-align: center; scroll-snap-stop: always; }
 .panel > * { flex: 1 1 auto; min-width: 0; }
 @keyframes mwSlidesShow { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }
 
-/* A side place with no session: the same card, calm: tonal surface, a dashed line, no gold, the text and icon centred between the top row and the bottom (the Sekarang card sets the height). */
-.vacant { background: var(--mw-surface-2); box-shadow: none; border-style: dashed; border-color: var(--mw-outline-strong); border-radius: var(--mw-radius-28); padding: 18px 18px 16px; gap: var(--mw-space-8); }
-.vacantBody { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-12); text-align: center; min-width: 0; }
-.vacantText { margin: 0; max-width: 20ch; font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+/* Side cards: A Krem gradient card, crisp hairline border */
+.sideCard {
+  background: var(--mw-grad-card);
+  border: 1px solid var(--mw-outline);
+  color: var(--mw-text-1);
+}
+.sideCard::before { content: none; }
+.sideCard .state, .sideCard .when, .sideCard .title, .sideCard .metaItem, .sideCard :global(svg) { color: inherit; }
+.sideCard .metaItem { color: var(--mw-text-2); }
 
-/* A finished session is a little quieter than the live one; its link to Detail sesi is small. */
+.vacant { background: var(--mw-surface-2); border: 1px dashed var(--mw-outline-2); border-radius: var(--mw-radius-20); padding: var(--mw-space-20); gap: var(--mw-space-8); }
+.vacantBody { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-12); text-align: center; min-width: 0; }
+.vacantText { margin: 0; max-width: 22ch; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
 .sideDone .title { color: var(--mw-text-2); }
-/* In a card taller than its own content (the Sekarang card sets the height) the title and place sit centred between the top row and the foot, which stays at the bottom. */
 .sideBody { margin-top: auto; }
 .sideFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-8) var(--mw-space-12); margin-top: auto; padding-top: var(--mw-space-8); border-top: 1px solid var(--mw-outline); }
-.detailLink { display: inline-flex; align-items: center; gap: var(--mw-space-4); min-height: 44px; margin-left: auto; font: var(--mw-type-label); color: var(--mw-primary); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.detailLink > svg { width: 18px; height: 18px; }
+.detailLink { display: inline-flex; align-items: center; gap: var(--mw-space-4); min-height: 44px; margin-left: auto; font: var(--mw-type-label); color: var(--mw-primary-strong); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.detailLink > svg { width: 18px; height: 18px; color: var(--mw-primary-strong); }
 
-/* The indicator in the head, before the bell: always three segments. Done is a soft green bar, the Sekarang card gold, the next one an outline; the card in view is longer and full strength. */
-.indicator { display: flex; align-items: center; }
-.seg { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; min-height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: var(--mw-radius-8); }
-.seg > i { display: block; width: 20px; height: 4px; border-radius: 4px; box-sizing: border-box; background: var(--mw-outline); opacity: 0.7; transition: width var(--mw-motion-base), opacity var(--mw-motion-base); }
-.seg[data-active] { width: 38px; }
-.seg[data-active] > i { width: 30px; height: 5px; opacity: 1; }
-.seg[data-slot="done"] > i { background: var(--mw-success); }
-.seg[data-slot="now"] > i { background: var(--mw-gold); opacity: 1; }
-.seg[data-slot="upcoming"] > i { background: transparent; border: 1.5px solid var(--mw-outline-strong); height: 5px; }
-.seg[data-empty] > i { background: var(--mw-outline-strong); border: 0; height: 4px; opacity: 0.35; }
-.seg[data-empty][data-active] > i { height: 5px; opacity: 0.6; }
-.seg:focus-visible { outline: 2px solid var(--mw-primary); outline-offset: -2px; }
+/* Indicator dots in header (below bell) */
+.indicator { display: flex; align-items: center; gap: 4px; }
+.seg { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; min-height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: var(--mw-radius-full); }
+.seg > i { display: block; width: 6px; height: 6px; border-radius: var(--mw-radius-full); background: var(--mw-dot-off); transition: width var(--mw-motion-base), background-color var(--mw-motion-base); }
+.seg[data-active] { width: 26px; }
+.seg[data-active] > i { width: 20px; background: var(--mw-primary); }
+.seg[data-empty] > i { opacity: 0.45; }
+.seg:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .seg > i { transition: none; } }
 
-/* The thin gold bar of how far the session has run (prototipe .pbar). */
-.bar { display: block; height: 5px; border-radius: 5px; overflow: hidden; background: var(--mw-outline); }
-.bar > i { display: block; height: 100%; border-radius: inherit; background: var(--mw-gold); box-shadow: var(--mw-glow); }
+/* White progress bar on hero */
+.bar { display: block; height: 6px; border-radius: var(--mw-radius-full); overflow: hidden; background: color-mix(in srgb, var(--mw-media-on) 33%, transparent); margin-top: auto; }
+.bar > i { display: block; height: 100%; border-radius: inherit; background: var(--mw-media-on); }
 
-/* "WAJIB ABSEN · Tutup 08.30" and the gold Absen button (prototipe .foot). */
-.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-12); margin-top: var(--mw-space-4); padding-top: var(--mw-space-12); border-top: 1px solid var(--mw-outline); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-12); margin-top: var(--mw-space-4); padding-top: var(--mw-space-12); border-top: 1px solid color-mix(in srgb, var(--mw-media-on) 24%, transparent); }
 .footText { display: flex; flex-direction: column; gap: var(--mw-space-4); flex: 0 1 auto; min-width: 0; }
-.footSub { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.footSub { font: var(--mw-type-body-small); color: var(--mw-media-on-2); }
 .absen { flex: 1 1 176px; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: var(--mw-space-8); }
 .absen > button, .absen > a { width: 100%; padding-inline: 14px; }
-/* Checked in: the foot says so in one line (prototipe "✓ Hadir · tercatat"). */
-.here { display: inline-flex; align-items: center; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-label); color: var(--mw-on-success-container); overflow-wrap: anywhere; }
-.here > svg { flex: none; width: 20px; height: 20px; color: var(--mw-success); }
+.here { display: inline-flex; align-items: center; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-label); color: var(--mw-media-on); overflow-wrap: anywhere; }
+.here > svg { flex: none; width: 20px; height: 20px; color: var(--mw-media-on); }
 
 .nextStart { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .nextLabel { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
 .nextTime { flex: none; min-width: 54px; font: var(--mw-type-stat-m); letter-spacing: var(--mw-ls-stat-m); font-variant-numeric: tabular-nums; }
 
-/* The pair of tiles under Misi: Jejak karbon and Momen side by side (prototipe .pair2); one alone fills the row. */
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mw-space-12); }
+/* Susunan kartu Beranda satu kolom penuh (Misi, Jejak karbon, Momen, Sekitar hotel) */
+.pair { display: flex; flex-direction: column; gap: var(--mw-space-12); }
 .pair:empty { display: none; }
-.pair > :only-child { grid-column: 1 / -1; }
-@media (max-width: 299.98px) { .pair { grid-template-columns: 1fr; } }
 
-/* A contextual card that is not an announcement (prototipe .mc / .quizcard): eyebrow, big title, one line, one gold button. */
-.ctx { gap: var(--mw-space-8); }
-.ctxTitle { margin: 0; font: var(--mw-type-card); letter-spacing: var(--mw-ls-headline); text-transform: uppercase; overflow-wrap: anywhere; }
-.ctxSub { font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.ctx { gap: var(--mw-space-8); background: var(--mw-surface); border: 1px solid var(--mw-outline); }
+.ctxTitle { margin: 0; font: var(--mw-type-headline); overflow-wrap: anywhere; }
+.ctxSub { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .ctxLead { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); flex-wrap: wrap; }
 .ctxAction { margin-top: var(--mw-space-4); padding-top: var(--mw-space-12); border-top: 1px solid var(--mw-outline); }
 .labelIcon { display: inline-flex; align-items: center; gap: var(--mw-space-8); white-space: nowrap; }
 .labelIcon > svg { flex: none; width: 20px; height: 20px; }
 
-/* The train on the travel card (prototipe .rt, .rtl, .cd, .kv): route dots, both stations, the big countdown, the tiles. */
 .route { display: flex; align-items: center; margin: var(--mw-space-4) 2px 0; }
 .dot, .dotOn { flex: none; width: 10px; height: 10px; border-radius: var(--mw-radius-full); border: 2px solid var(--mw-primary); background: var(--mw-bg); }
-.dotOn { background: var(--mw-gold); border-color: var(--mw-gold); box-shadow: 0 0 0 5px var(--mw-gold-soft); }
-.route u { flex: 1; height: 0; border-top: 2px dotted var(--mw-primary); text-decoration: none; }
-.train { display: flex; margin: 0 6px; color: var(--mw-gold-ink); }
+.dotOn { background: var(--mw-primary); border-color: var(--mw-primary); }
+.route u { flex: 1; height: 0; border-top: 1.5px dashed var(--mw-outline-2); text-decoration: none; }
+.train { display: flex; margin: 0 6px; color: var(--mw-brand-deep); }
 .train > svg { width: 18px; height: 18px; }
-.routeLabels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-12); font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
+.routeLabels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-12); font: var(--mw-type-label); color: var(--mw-text-2); }
 .routeLabels > span { min-width: 0; overflow-wrap: anywhere; }
 .count { display: flex; flex-direction: column; gap: var(--mw-space-4); min-width: 0; }
-.countFigure { font: var(--mw-type-stat-l); letter-spacing: var(--mw-ls-stat-l); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.countFigure { font: var(--mw-type-stat-l); letter-spacing: var(--mw-ls-stat-l); font-variant-numeric: tabular-nums; color: var(--mw-brand-deep); overflow-wrap: anywhere; }
 .countFor { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .tiles { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
 .tiles > * { flex: 1 1 84px; }

@@ -59,7 +59,7 @@ export function EmptyState({ icon, title, children, action, size = "m", headingL
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
   return <div className={cx(css.empty, size === "s" && css.emptySm, className)}>
-    {icon && <IconBox icon={icon} size={64} round tone="neutral" />}
+    {icon && <IconBox icon={icon} size={size === "s" ? 64 : 140} round tone="neutral" />}
     <Heading className={css.emptyTitle}>{title}</Heading>
     {children && <p className={css.emptyBody}>{children}</p>}
     {action && <div className={css.emptyAction}>{action}</div>}

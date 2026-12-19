@@ -1,6 +1,7 @@
 import { PanitiaHub } from "@/components/main-wam/panitia/PanitiaHub";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
+import { missionSettings } from "@/lib/server/main-wam/misi/read";
 import { panitiaHome } from "@/lib/server/main-wam/panitia/summary";
 import { kelolaTiles } from "@/lib/main-wam/panitia/attention";
 
@@ -14,6 +15,9 @@ export const metadata = { title: "Panitia · WAM", robots: { index: false } };
 export default async function PanitiaPage() {
   const context = await requireActionPage("kelola", mainWamPath.committee);
   const now = new Date();
-  const home = await panitiaHome(context, now).catch(() => ({ tiles: kelolaTiles(context.settings.modules, 0), attention: [], running: [] }));
-  return <PanitiaHub tiles={home.tiles} attention={home.attention} running={home.running} />;
+  const [home, misiCfg] = await Promise.all([
+    panitiaHome(context, now).catch(() => ({ tiles: kelolaTiles(context.settings.modules, 0), attention: [], running: [] })),
+    missionSettings().catch(() => null),
+  ]);
+  return <PanitiaHub tiles={home.tiles} attention={home.attention} running={home.running} rankingOpen={misiCfg?.leaderboardOpen ?? false} />;
 }

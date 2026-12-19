@@ -4,12 +4,14 @@ import { BerandaMisi } from "@/components/main-wam/misi/BerandaMisi";
 import { BerandaMomen } from "@/components/main-wam/momen/BerandaMomen";
 import { BerandaMozaik } from "@/components/main-wam/momen/BerandaMozaik";
 import { BerandaPeta } from "@/components/main-wam/peta/BerandaPeta";
+import { BerandaKlasemen } from "@/components/main-wam/peserta/klasemen/BerandaKlasemen";
 import { BerandaCarbon } from "@/components/main-wam/peserta/karbon/BerandaCarbon";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
+import { missionSettings } from "@/lib/server/main-wam/misi/read";
 import { loadHome } from "@/lib/server/main-wam/peserta/home";
 
 export const dynamic = "force-dynamic";
@@ -25,11 +27,16 @@ export const metadata = { title: "Beranda · WAM", robots: { index: false } };
 export default async function HomePage() {
   const context = await requireMainWamPage(mainWamPath.home);
   const now = new Date();
-  const data = await loadHome(context, now);
-  return <BerandaScreen data={data} serverNow={now.toISOString()} since={hhmm(now.toISOString(), await readLang())} slots={{
+  const [data, lang, misiCfg] = await Promise.all([
+    loadHome(context, now),
+    readLang(),
+    missionSettings().catch(() => null),
+  ]);
+  return <BerandaScreen data={data} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
     absen: data.session ? <SessionAbsen session={data.session} context={context} now={now} home /> : null,
     momen: <BerandaMomen context={context} now={now} />,
     misi: <BerandaMisi context={context} now={now} />,
+    klasemen: <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} />,
     mozaik: moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null,
     carbon: <BerandaCarbon context={context} now={now} />,
     peta: <BerandaPeta context={context} />,

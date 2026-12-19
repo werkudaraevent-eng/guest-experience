@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Medal, Trophy } from "lucide-react";
+import { ChevronRight, Trophy } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
 import { Card, Pill, ProgressBar, Skeleton, SkeletonGroup } from "@/components/main-wam/ui";
 import type { MisiView } from "@/lib/main-wam/misi/missions";
@@ -20,7 +20,6 @@ export function MisiCard({ view }: { view: MisiView }) {
   const num = useNum();
   if (!view.migrated) return null;
   const { summary } = view;
-  const place = view.leaderboardOpen ? view.place : null;
   const hint = !summary.total ? t("misi.card.noneSub") : view.points <= 0 ? t("misi.card.start") : null;
   return <Card as="article" motif="matriks" className={css.tile} href={mainWamPath.missions}>
     <span className={css.top}>
@@ -29,7 +28,9 @@ export function MisiCard({ view }: { view: MisiView }) {
     </span>
     <span className={css.main}>
       <span className={css.points}><b>{num(view.points)}</b><span>{t("misi.card.points")}</span></span>
-      {place && <span className={css.place}><Medal aria-hidden />{t("misi.card.rank", { rank: num(place.rank), total: num(place.of) })}</span>}
+      {view.leaderboardOpen && view.place && (
+        <span className={css.place}>{t("misi.card.rank", { rank: num(view.place.rank), total: num(view.place.of) })}</span>
+      )}
     </span>
     {hint && <span className={css.hint}>{hint}</span>}
     {summary.total > 0 && <ProgressBar thin value={summary.done} max={summary.total} label={t("misi.card.progressLabel")}

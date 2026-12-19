@@ -7,7 +7,12 @@ import { PAGE_COLORS, resolveTheme, themeVars, type DisplayFont, type MainWamThe
 export type { MainWamMode };
 
 /** A display face other than the default is written as a slot; the default needs nothing. */
-const DISPLAY_FONT_VARS: Record<DisplayFont, string | null> = { "barlow-condensed": null, "plus-jakarta-sans": "--mw-font-jakarta" };
+const DISPLAY_FONT_VARS: Record<DisplayFont, string | null> = {
+  montserrat: null,
+  "source-sans-3": "--mw-font-source-sans",
+  "barlow-condensed": "--mw-font-montserrat",
+  "plus-jakarta-sans": "--mw-font-source-sans",
+};
 
 /*
  * The page behind the app (overscroll, the strip under the iPhone's home bar, the space beside the

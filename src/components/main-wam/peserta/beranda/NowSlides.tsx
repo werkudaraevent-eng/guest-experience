@@ -40,7 +40,7 @@ function SideCard({ slot, session }: { slot: "done" | "upcoming"; session: Slide
       <span className={css.metaItem}>{session.place ? <MapPin aria-hidden /> : <Clock aria-hidden />}<span>{place}</span></span>
     </span>
   </>;
-  return <BracketCard as="article" motif="konstelasi" className={done ? `${css.now} ${css.sideDone}` : css.now}>
+  return <BracketCard as="article" motif="konstelasi" className={done ? `${css.now} ${css.sideCard} ${css.sideDone}` : `${css.now} ${css.sideCard}`}>
     <div className={css.top}>
       <span className={css.state}>
         {done ? <EyebrowLabel tone="gold" icon={<CircleCheck />}>{t("peserta.slides.done")}</EyebrowLabel> : <EyebrowLabel tone="gold">{t("peserta.slides.upcoming")}</EyebrowLabel>}

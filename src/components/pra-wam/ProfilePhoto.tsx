@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Camera, Images, Trash2 } from "lucide-react";
+import { convertHeicToJpeg, isHeicFile } from "@/lib/main-wam/momen/heic";
 import { acceptPhotos, encodeWithinLimit, PHOTO_SIDE, sourceProblem, squareCrop, type PhotoMime } from "@/lib/pra-wam/photo";
 import { praWamApi } from "@/lib/routes";
 import { errorText, praWamRequest, PraWamApiError } from "./api";
@@ -24,14 +25,26 @@ import css from "./avatar.module.css";
 
 type Step = { kind: "idle" } | { kind: "busy"; text: string; progress?: number } | { kind: "done"; text: string } | { kind: "error"; text: string };
 
-/** The picture, upright as the camera meant it (EXIF), ready to draw. */
+/** The picture, upright as the camera meant it (EXIF), ready to draw (HEIC falls back to heic-to/next). */
 export async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
   } catch {
+    let target = file;
+    if (isHeicFile(file)) {
+      try {
+        target = await convertHeicToJpeg(file, 0.92);
+        const bitmap = await createImageBitmap(target, { imageOrientation: "from-image" });
+        return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+      } catch {
+        if (target === file) {
+          throw new PraWamApiError("Foto HEIC ini tidak dapat dibuka di browser ini. Pilih foto JPG atau PNG.");
+        }
+      }
+    }
     // Older browsers without createImageBitmap options: an <img> also follows EXIF orientation.
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(target);
     const image = new Image();
     image.src = url;
     try { await image.decode(); } catch {

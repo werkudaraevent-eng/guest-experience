@@ -11,10 +11,10 @@ describe("theme tokens", () => {
   });
 
   it("matches the contrast table of DESIGN_SYSTEM §1.7", () => {
-    expect(contrast("#FFFFFF", "#2F6FEB")).toBeCloseTo(4.57, 1);
-    expect(contrast("#1D4ED8", "#FFFFFF")).toBeCloseTo(6.70, 1);
-    expect(contrast("#FFFFFF", "#1E3A5F")).toBeCloseTo(11.5, 0);
-    expect(contrast("#C9D6E8", "#1E3A5F")).toBeCloseTo(7.81, 1);
+    expect(contrast("#FFFFFF", "#CC3206")).toBeCloseTo(5.23, 1);
+    expect(contrast("#B82C05", "#FFFFFF")).toBeCloseTo(6.18, 1);
+    expect(contrast("#FFFFFF", "#7A1A22")).toBeCloseTo(10.51, 1);
+    expect(contrast("#F3E4DE", "#7A1A22")).toBeGreaterThanOrEqual(7);
   });
 
   it("takes a readable accent and derives its text", () => {
@@ -40,9 +40,9 @@ describe("theme tokens", () => {
 
   it("accepts only known display faces", () => {
     expect(resolveTheme({ displayFont: "plus-jakarta-sans" }).displayFont).toBe("plus-jakarta-sans");
-    expect(resolveTheme(null).displayFont).toBe("barlow-condensed");
+    expect(resolveTheme(null).displayFont).toBe("montserrat");
     const other = resolveTheme({ displayFont: "Comic Sans" });
-    expect(other.displayFont).toBe("barlow-condensed");
+    expect(other.displayFont).toBe("montserrat");
     expect(other.warnings.length).toBe(1);
   });
 

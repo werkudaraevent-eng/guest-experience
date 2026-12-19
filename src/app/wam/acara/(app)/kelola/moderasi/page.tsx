@@ -1,4 +1,5 @@
 import { Moderation } from "@/components/main-wam/panitia/Moderation";
+import { ModerationTabs } from "@/components/main-wam/panitia/ModerationTabs";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { moderationData } from "@/lib/server/main-wam/panitia/moderation";
@@ -12,5 +13,5 @@ export default async function ModerasiPage({ searchParams }: { searchParams: Pro
   const tab = lihat === "disembunyikan" ? "disembunyikan" : "dilaporkan";
   const context = await requireActionPage("kelola", mainWamPath.moderation(tab));
   const data = await moderationData(new Date(), context.viewer);
-  return <Moderation {...data} tab={tab} />;
+  return <ModerationTabs><Moderation {...data} tab={tab} /></ModerationTabs>;
 }

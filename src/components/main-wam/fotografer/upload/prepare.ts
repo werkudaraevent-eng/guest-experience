@@ -1,6 +1,7 @@
 import { exifTimeOfInstant, exifTimeToIso, insertExifTime, readExifTime, DEFAULT_OFFSET, type ExifTime } from "@/lib/main-wam/fotografer/exif";
 import { MAX_SOURCE_BYTES, VARIANT_RULES } from "@/lib/main-wam/fotografer/limits";
 import { fitSide } from "@/lib/main-wam/momen/image";
+import { convertHeicToJpeg, isHeicFile } from "@/lib/main-wam/momen/heic";
 import { activeLang, t } from "@/lib/main-wam/i18n";
 import { drawScaled, jpeg, PhotoProblem, release, type Picture } from "@/components/main-wam/momen/upload/compress";
 import type { Prepared } from "./engine";
@@ -33,7 +34,17 @@ async function decode(file: File): Promise<Picture> {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
   } catch {
-    const url = URL.createObjectURL(file);
+    let target = file;
+    if (isHeicFile(file)) {
+      try {
+        target = await convertHeicToJpeg(file, 0.92);
+        const bitmap = await createImageBitmap(target, { imageOrientation: "from-image" });
+        return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+      } catch {
+        if (target === file) throw new PhotoProblem(t(activeLang(), "fotografer.problem.unreadable"));
+      }
+    }
+    const url = URL.createObjectURL(target);
     const image = new Image();
     image.src = url;
     try { await image.decode(); } catch { URL.revokeObjectURL(url); throw new PhotoProblem(t(activeLang(), "fotografer.problem.unreadable")); }

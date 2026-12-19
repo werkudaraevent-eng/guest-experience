@@ -274,7 +274,7 @@ describe("Pengaturan", () => {
     const { container } = render(screenOf());
     const text = container.textContent ?? "";
     let at = -1;
-    for (const part of ["Tampilan", "Tema", "Bahasa", "Kurangi gerak", "Aplikasi", "Notifikasi", "Pasang ke layar utama", "Akun", "Ganti password", "Bantuan", "Hubungi panitia", "WAM 2026 · versi 0.1.0"]) {
+    for (const part of ["Tampilan", "Bahasa", "Kurangi gerak", "Aplikasi", "Notifikasi", "Pasang ke layar utama", "Akun", "Ganti password", "Bantuan", "Hubungi panitia", "WAM 2026 · versi 0.1.0"]) {
       const next = text.indexOf(part, at + 1); expect(next, part).toBeGreaterThan(at); at = next;
     }
     expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Tampilan", "Aplikasi", "Akun", "Bantuan"]);
@@ -295,14 +295,10 @@ describe("Pengaturan", () => {
     expect(screen.getByRole("button", { name: /^Pasang ke layar utama/ }).textContent).toContain("Sudah terpasang di layar utama.");
   });
 
-  it("Tema: Terang, Gelap, Sistem in the row itself; a pick is painted and kept at once", () => {
+  it("single light theme A Krem: no Tema radio group in Pengaturan", () => {
     render(screenOf({ mode: "system" }));
-    for (const name of ["Terang", "Gelap", "Sistem"]) expect(screen.getByRole("radio", { name })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Sistem" }).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(screen.getByRole("radio", { name: "Gelap" }));
-    expect(document.cookie).toContain("mw_mode=dark");
-    expect(router.refresh).toHaveBeenCalled();
-    expect(screen.getByRole("radio", { name: "Gelap" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("radio", { name: "Gelap" })).toBeNull();
+    expect(screen.getByText("WAM 2026 memakai satu tema terang A Krem.")).toBeTruthy();
   });
 
   it("Bahasa: ID and EN with a flag each, in the row; EN changes the screen at once", () => {

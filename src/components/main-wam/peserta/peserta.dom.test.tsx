@@ -141,9 +141,11 @@ describe("Saya", () => {
     const { unmount } = render(<SayaScreen {...props} />);
     fireEvent.click(screen.getByRole("button", { name: /Rani Contoh.*ganti foto profil/ }));
     expect(screen.getByRole("dialog", { name: "Foto profil" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Kamar 208/ }).getAttribute("href")).toBe(mainWamPath.room);
+    const roomLinks = screen.getAllByRole("link", { name: /Kamar 208/ });
+    expect(roomLinks.length).toBeGreaterThanOrEqual(1);
+    for (const link of roomLinks) expect(link.getAttribute("href")).toBe(mainWamPath.room);
     expect(screen.queryByRole("link", { name: /Jejak karbon/ })).toBeNull();
-    expect(screen.queryByText(/Kelompok/)).toBeNull();
+    expect(screen.getByRole("link", { name: /KELOMPOKKU/ }).getAttribute("href")).toBe("/wam2026/saya/kelompok");
     unmount();
     render(<SayaScreen {...props} carbon />);
     expect(screen.getByRole("link", { name: /Jejak karbon/ }).getAttribute("href")).toBe(mainWamPath.carbon("saya"));

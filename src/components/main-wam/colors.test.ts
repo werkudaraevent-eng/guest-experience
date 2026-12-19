@@ -98,7 +98,7 @@ describe("Main WAM: no literal colours outside the tokens", () => {
       }
     }
     // Set by the theme root from the admin's slots (kv-*, font) or by a component's own style prop (toast-*, reserve, w, badge-ring …).
-    expect([...new Set(unknown)].filter(entry => !/--mw-(kv-|font-jakarta|font-barlow|toast-)|-(w|icon-fg|icon-press|badge-ring|vvh)$/.test(entry))).toEqual([]);
+    expect([...new Set(unknown)].filter(entry => !/--mw-(kv-|font-jakarta|font-barlow|font-montserrat|font-source-sans|toast-)|-(w|icon-fg|icon-press|badge-ring|vvh)$/.test(entry))).toEqual([]);
   });
 });
 

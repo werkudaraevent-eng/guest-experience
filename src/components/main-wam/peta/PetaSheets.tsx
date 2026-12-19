@@ -94,8 +94,8 @@ export function OutsideRows({ online }: { online: boolean }) {
   const t = useT();
   return <>
     {OUTSIDE_PLACES.map(place => <div key={place.id} className={css.outsideRow}>
-      <span className={css.outsideText}><b>{place.name}</b><small>{t("peta.outside.far", { km: place.distance })}</small></span>
-      <div className={css.outsideAction}><DirectionsButton href={directionsUrl({ name: place.name }, "driving")} online={online} name={place.name} variant="secondary" mode="driving" label={t("peta.place.directions")} /></div>
+      <span className={css.outsideText}><b>{place.name}</b><small>{place.address} · {t("peta.outside.far", { km: place.distance })}</small></span>
+      <div className={css.outsideAction}><DirectionsButton href={directionsUrl({ lat: place.lat, lng: place.lng }, "driving")} online={online} name={place.name} variant="secondary" mode="driving" label={t("peta.place.directions")} /></div>
     </div>)}
   </>;
 }

@@ -143,7 +143,11 @@ function demoData(viewer: MainWamViewer, sessions: readonly Pick<MwSession, "id"
   const items = missionItems(missions, sampleCompletions(viewer.id), { sessions, settings, now });
   const board = rankPeople(sampleBoard(viewer.id, viewer.name), viewer.id);
   const mine = board.find(row => row.me);
-  return { migrated: true, sample: true, items, summary: summarize(items), points: mine?.points ?? 0, place: placeOf(board), leaderboardOpen: true, taggedIn: sampleTaggedIn, fromPhotos: sampleFromPhotos(items), autoDetect: true, autoDetectSaved: true, settings };
+  return {
+    migrated: true, sample: true, items, summary: summarize(items), points: mine?.points ?? 0,
+    place: settings.leaderboardOpen ? placeOf(board) : null, leaderboardOpen: settings.leaderboardOpen,
+    taggedIn: sampleTaggedIn, fromPhotos: sampleFromPhotos(items), autoDetect: true, autoDetectSaved: true, settings,
+  };
 }
 
 /** The Peringkat for one person: every row, and whether it is open. Sample while Mode demo stands in. */
@@ -152,7 +156,13 @@ export async function loadLeaderboard(context: MainWamContext): Promise<{ migrat
   const [settings, missions] = await Promise.all([missionSettings(), allMissions()]);
   if (!missions.migrated) return { migrated: false, open: false, rows: [] };
   if (!missions.data.length) {
-    if (await demoOn()) return { migrated: true, open: true, rows: rankPeople(sampleBoard(viewer.id, viewer.name), viewer.id) };
+    if (await demoOn()) {
+      return {
+        migrated: true,
+        open: settings.leaderboardOpen,
+        rows: settings.leaderboardOpen ? rankPeople(sampleBoard(viewer.id, viewer.name), viewer.id) : [],
+      };
+    }
     return { migrated: true, open: settings.leaderboardOpen, rows: [] };
   }
   if (!settings.leaderboardOpen) return { migrated: true, open: false, rows: [] };

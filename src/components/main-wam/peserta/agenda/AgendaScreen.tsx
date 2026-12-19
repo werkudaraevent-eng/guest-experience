@@ -1,11 +1,11 @@
 "use client";
 
-import { CalendarDays, Hourglass } from "lucide-react";
+import { CalendarDays, CloudSun, Hourglass } from "lucide-react";
 import type { AgendaDayTab, AgendaRow } from "@/lib/main-wam/peserta/agenda";
 import { mainWamPath } from "@/lib/routes";
 import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent, ShellChrome } from "@/components/main-wam/shell";
-import { EmptyState, EyebrowLabel, NetworkMotif } from "@/components/main-wam/ui";
+import { Banner, EmptyState, EyebrowLabel, NetworkMotif } from "@/components/main-wam/ui";
 import { OfflineBanner } from "../Live";
 import { AgendaDayTabs } from "./AgendaDayTabs";
 import { AgendaTimeline } from "./AgendaTimeline";
@@ -49,6 +49,11 @@ export function AgendaScreen({ migrated, days, day, tab, rows, anyPublished, sin
       <AgendaDayTabs className={css.dayTabs} current={key} days={days} hrefOf={tabHref} label={t("ui.eventDays")} />
     </div>
     <OfflineBanner since={since} force={forceOffline} />
+    {!current?.prep && (
+      <Banner tone="info" icon={<CloudSun />} title="Perkiraan cuaca · Kota Batu" href="/wam2026/kondisi-batu">
+        {current?.number === 1 ? "Batu sore dan malam: hujan ringan, 18 sampai 25°C" : "Berawan ringan, 18 sampai 25°C · Ketuk untuk rincian"}
+      </Banner>
+    )}
     <DaySwipe prev={prev} next={next} className={css.daySwipe}>
       {!migrated
         ? <EmptyState icon={<Hourglass />} title={t("peserta.waiting.title")}>{t("peserta.waiting.agenda")}</EmptyState>

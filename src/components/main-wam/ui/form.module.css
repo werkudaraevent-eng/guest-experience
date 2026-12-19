@@ -12,8 +12,8 @@
 .countOver { color: var(--mw-on-error-container); }
 
 .box {
-  display: flex; align-items: center; gap: var(--mw-space-8); min-height: 52px; padding: 0 var(--mw-space-16); width: 100%;
-  border-radius: 14px; background: var(--mw-surface); box-shadow: inset 0 0 0 1px var(--mw-outline-strong); color: var(--mw-text-1);
+  display: flex; align-items: center; gap: var(--mw-space-8); min-height: 48px; padding: 0 var(--mw-space-16); width: 100%;
+  border-radius: 14px; background: var(--mw-surface); box-shadow: inset 0 0 0 1.5px var(--mw-outline); color: var(--mw-text-1);
 }
 .box > svg { flex: none; width: 20px; height: 20px; color: var(--mw-primary); }
 /* The box draws the focus ring (inset 2, primary). The control in it draws none (the theme's
@@ -55,6 +55,6 @@
 .tabDate { font: var(--mw-type-stat-m); letter-spacing: var(--mw-ls-stat-m); color: var(--mw-text-1); text-align: center; overflow-wrap: anywhere; }
 .today .tabDay::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--mw-gold); }
 /* Chosen day (prototipe .dtab.on): gold line, gold-soft fill, gold-ink figure. */
-.tab[aria-current], .tab[aria-pressed="true"] { background: var(--mw-gold-soft); box-shadow: inset 0 0 0 1px var(--mw-gold); }
-.tab[aria-current] .tabDate, .tab[aria-pressed="true"] .tabDate { color: var(--mw-gold-ink); }
+.tab[aria-current], .tab[aria-pressed="true"] { background: var(--mw-primary-container); box-shadow: inset 0 0 0 1.5px var(--mw-primary); }
+.tab[aria-current] .tabDate, .tab[aria-pressed="true"] .tabDate { color: var(--mw-brand-deep); }
 @media (prefers-reduced-motion: reduce) { .tab { transition: none; } }

@@ -9,7 +9,6 @@ import { Card, CardHead } from "@/components/main-wam/ui";
 import { OfflineBanner, RefreshAt, RetryBanner } from "../Live";
 import { HomeCard } from "./HomeCard";
 import { NowSlides } from "./NowSlides";
-import { PegasusMark } from "../PegasusMark";
 import css from "./beranda.module.css";
 
 /**
@@ -24,14 +23,13 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
   serverNow: string;
   /** "07.38": when the data was read, for the offline banner. */
   since: string;
-  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; mozaik?: ReactNode; peta?: ReactNode };
+  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; klasemen?: ReactNode; mozaik?: ReactNode; peta?: ReactNode };
   /** Refresh by itself when a card changes (off in previews, where time stands still). */
   live?: boolean;
   forceOffline?: boolean;
 }) {
   const t = useT();
   return <ScreenContent>
-    <PegasusMark />
     <OfflineBanner since={since} force={forceOffline} />
     {data.failed && <RetryBanner>{t("peserta.live.agendaFailed")}</RetryBanner>}
     {!data.migrated
@@ -39,6 +37,7 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
       : !data.failed && <NowSlides data={data} absen={slots.absen} serverNow={serverNow} />}
     {data.card && <HomeCard card={data.card} serverNow={serverNow} />}
     {slots.misi}
+    {slots.klasemen}
     {/* Prototipe .pair2: Jejak karbon (green) and Momen side by side; one alone fills the row. */}
     <div className={css.pair}>{slots.carbon}{slots.momen}</div>
     {slots.mozaik}

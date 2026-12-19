@@ -1,50 +1,50 @@
-/* Banner (.wam-banner), EmptyState (.wam-empty), Skeleton (.wam-skel), Spinner. Tokens only. */
+/* Banner, EmptyState (140 cream circle, keputusan A14), Skeleton, Spinner. Tokens only. */
 .banner {
-  display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--mw-space-8) var(--mw-space-12); padding: var(--mw-space-12) var(--mw-space-16); border-radius: 18px;
-  background: var(--mw-surface); color: var(--mw-text-1); box-shadow: inset 0 0 0 1px var(--mw-outline); border-left: 3px solid var(--mw-gold); text-align: left; width: 100%;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--mw-space-8) var(--mw-space-12); padding: var(--mw-space-12) var(--mw-space-16); border-radius: var(--mw-radius-20);
+  background: var(--mw-surface); color: var(--mw-text-1); border: 1px solid var(--mw-outline); text-align: left; width: 100%;
 }
 .banner > svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
 a.banner, button.banner { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 a.banner:active, button.banner:active { background-image: linear-gradient(var(--mw-press), var(--mw-press)); }
 @media (hover: hover) { a.banner:hover, button.banner:hover { background-image: linear-gradient(var(--mw-press), var(--mw-press)); } }
 .bannerText { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
-.bannerTitle { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.bannerTitle { font: var(--mw-type-label); color: var(--mw-text-1); }
 .bannerBody { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .bannerTitle + .bannerBody { margin-top: 2px; }
 .bannerAction {
   flex: none; align-self: center; max-width: 100%; display: inline-flex; align-items: center; justify-content: center; min-height: var(--mw-touch); min-width: var(--mw-touch);
-  margin: -12px -8px -12px auto; padding: 0 var(--mw-space-8); border-radius: var(--mw-radius-8); font: var(--mw-type-label); color: inherit; text-align: right; overflow-wrap: anywhere; cursor: pointer;
+  margin: -12px -8px -12px auto; padding: 0 var(--mw-space-8); border-radius: var(--mw-radius-8); font: var(--mw-type-label); color: var(--mw-primary-strong); text-align: right; overflow-wrap: anywhere; cursor: pointer;
 }
 .bannerAction:active { background: var(--mw-press); }
-.bannerChevron { flex: none; align-self: center; width: 20px; height: 20px; color: var(--mw-text-3); }
-/* Info (prototipe .ann): the panel with a gold left edge and a gold icon; the rest keep their container colours. */
-.info { background: var(--mw-surface); color: var(--mw-text-1); }
-.info > svg { color: var(--mw-gold-ink); }
-.offline, .warning { background: var(--mw-warning-container); color: var(--mw-on-warning-container); box-shadow: none; border-left-color: var(--mw-warning); }
-.error { background: var(--mw-error-container); color: var(--mw-on-error-container); box-shadow: none; border-left-color: var(--mw-error); }
-.success { background: var(--mw-success-container); color: var(--mw-on-success-container); box-shadow: none; border-left-color: var(--mw-success); }
+.bannerChevron { flex: none; align-self: center; width: 20px; height: 20px; color: var(--mw-text-2); }
+.info { background: var(--mw-wellbeing-container); border-color: transparent; color: var(--mw-text-1); }
+.info > svg { color: var(--mw-wellbeing); }
+.offline, .warning { background: var(--mw-warning-container); border-color: transparent; color: var(--mw-on-warning-container); }
+.offline > svg, .warning > svg { color: var(--mw-warning); }
+.error { background: var(--mw-error-container); border-color: transparent; color: var(--mw-on-error-container); }
+.error > svg { color: var(--mw-error); }
+.success { background: var(--mw-success-container); border-color: transparent; color: var(--mw-on-success-container); }
+.success > svg { color: var(--mw-success); }
 
-.empty { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-48) var(--mw-space-24); text-align: center; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-32) var(--mw-space-24); text-align: center; }
 .emptySm { padding: var(--mw-space-24) var(--mw-space-16); }
-.emptyTitle { font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); text-transform: uppercase; color: var(--mw-text-1); text-wrap: balance; }
-.emptyBody { max-width: 296px; font: var(--mw-type-body); color: var(--mw-text-2); text-wrap: balance; }
+.emptyTitle { font: var(--mw-type-headline); letter-spacing: -0.01em; color: var(--mw-text-1); text-wrap: balance; }
+.emptyBody { max-width: 300px; font: var(--mw-type-body-small); color: var(--mw-text-2); text-wrap: balance; }
 .emptyAction { margin-top: var(--mw-space-4); }
 
-.skel { position: relative; display: block; overflow: hidden; border-radius: var(--mw-radius-8); background: var(--mw-surface-2); flex: none; }
+.skel { position: relative; display: block; overflow: hidden; border-radius: var(--mw-radius-12); background: var(--mw-outline); flex: none; }
 .skel::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, var(--mw-outline), transparent); animation: mw-shimmer 1.2s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, var(--mw-surface-2), transparent); animation: mw-shimmer 1.4s ease-in-out infinite;
 }
-.line { height: 14px; border-radius: var(--mw-radius-4); }
-.title { height: 20px; border-radius: var(--mw-radius-4); }
+.line { height: 12px; border-radius: var(--mw-radius-full); }
+.title { height: 20px; border-radius: var(--mw-radius-8); }
 .circle { border-radius: 50%; }
 .box { width: 40px; height: 40px; border-radius: var(--mw-radius-12); }
 .photo { width: 100%; aspect-ratio: 1; border-radius: 0; }
-.card { width: 100%; height: 96px; border-radius: var(--mw-radius-16); }
+.card { width: 100%; height: 96px; border-radius: var(--mw-radius-20); }
 @keyframes mw-shimmer { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .skel::after { display: none; } }
 
-.spinner { flex: none; width: 24px; height: 24px; color: var(--mw-gold-ink); }
+.spinner { flex: none; width: 24px; height: 24px; color: var(--mw-primary); }
 .spinnerSm { width: 20px; height: 20px; }
-
-/* The banner's action keeps beside the text only while the text keeps 160 px; otherwise it drops under it, at the end. */

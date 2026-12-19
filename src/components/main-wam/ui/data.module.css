@@ -9,9 +9,9 @@
 .progressSubtitle .progressLabel, .progressSubtitle .progressValue { font: var(--mw-type-subtitle); color: var(--mw-text-1); }
 .progressSubtitle .progressLabel > svg { width: 20px; height: 20px; }
 /* Prototipe .pbar: a 4–8 high track, the gold bar. */
-.progress { position: relative; display: block; height: 6px; border-radius: var(--mw-radius-full); background: var(--mw-outline); overflow: hidden; }
-.thin { height: 4px; }
-.bar { display: block; height: 100%; border-radius: inherit; background: var(--mw-gold); transition: width var(--mw-motion-expand); }
+.progress { position: relative; display: block; height: 8px; border-radius: var(--mw-radius-full); background: var(--mw-outline); overflow: hidden; }
+.thin { height: 6px; }
+.bar { display: block; height: 100%; border-radius: inherit; background: var(--mw-primary); transition: width var(--mw-motion-expand); }
 .momen .bar { background: var(--mw-momen); }
 .emisi .bar { background: var(--mw-emisi); }
 .awarding .bar { background: var(--mw-awarding); }
@@ -112,12 +112,12 @@ a.peek, button.peek { cursor: pointer; -webkit-tap-highlight-color: transparent;
 a.peek:active .peekCta, button.peek:active .peekCta { background-image: linear-gradient(var(--mw-press), var(--mw-press)); }
 
 /* Text: the 15 styles (DS §2) as a component. */
-.t-hero { font: var(--mw-type-hero); letter-spacing: var(--mw-ls-display); text-transform: uppercase; }
+.t-hero { font: var(--mw-type-hero); letter-spacing: var(--mw-ls-display); }
 .t-cap { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; }
 .t-cap-lg { font: var(--mw-type-cap-lg); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; }
-.t-display { font: var(--mw-type-display); letter-spacing: var(--mw-ls-display); text-transform: uppercase; }
-.t-title { font: var(--mw-type-title); letter-spacing: var(--mw-ls-title); text-transform: uppercase; }
-.t-headline { font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); text-transform: uppercase; }
+.t-display { font: var(--mw-type-display); letter-spacing: var(--mw-ls-display); }
+.t-title { font: var(--mw-type-title); letter-spacing: var(--mw-ls-title); }
+.t-headline { font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); }
 .t-subtitle { font: var(--mw-type-subtitle); }
 .t-body { font: var(--mw-type-body); }
 .t-body-strong { font: var(--mw-type-body-strong); }

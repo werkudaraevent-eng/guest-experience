@@ -10,24 +10,24 @@
  * display face must be one of the faces this app loads (DISPLAY_FONTS).
  */
 
-/** The neutral theme of DESIGN_SYSTEM.md (§1.2 brand, §1.5 acara). */
+/** The default A Krem theme of FigCraft (WAM 2026 · UI baru, halaman 01 Fondasi). */
 export const DEFAULT_THEME = {
-  primary: "#2F6FEB",
-  primaryStrong: "#1D4ED8",
+  primary: "#CC3206",
+  primaryStrong: "#B82C05",
   onPrimary: "#FFFFFF",
-  primaryContainer: "#E3ECFD",
-  onPrimaryContainer: "#1D4ED8",
-  accent: "#1E3A5F",
+  primaryContainer: "#FBE6DC",
+  onPrimaryContainer: "#7A1A22",
+  accent: "#7A1A22",
   onAccent: "#FFFFFF",
-  onAccent2: "#C9D6E8",
-  accentContainer: "#E6EDF5",
-  onAccentContainer: "#1E3A5F",
+  onAccent2: "#F3E4DE",
+  accentContainer: "#F3E4DE",
+  onAccentContainer: "#7A1A22",
 } as const;
 
 export type ThemeColors = { -readonly [K in keyof typeof DEFAULT_THEME]: string };
 
 /** Display faces the app loads (font.ts). A theme names one by key, never by a free font-family. */
-export const DISPLAY_FONTS = ["barlow-condensed", "plus-jakarta-sans"] as const;
+export const DISPLAY_FONTS = ["montserrat", "source-sans-3", "barlow-condensed", "plus-jakarta-sans"] as const;
 export type DisplayFont = (typeof DISPLAY_FONTS)[number];
 
 /** Image slots of the KV. `icon` feeds the manifest and is not a CSS value. */
@@ -94,7 +94,7 @@ export function readableOn(background: string): string {
 
 const TEXT_CONTRAST = 4.5;
 const SURFACE = "#FFFFFF";
-const BG = "#EEF3FB";
+const BG = "#FBF6EF";
 
 /**
  * Image address for CSS url(): https anywhere, or a path on this site. Quotes, brackets, spaces and
@@ -211,11 +211,10 @@ export function themeVars(theme: ResolvedTheme): Record<string, string> {
 }
 
 /**
- * The page behind the app in each mode (theme.module.css --mw-bg).
- * Fixed, not a theme slot: the body's colour (MainWamTheme) and the phone's status bar
- * (theme-color, mainWamThemeColor) both read it, so the bar and the page are one surface.
+ * The page behind the app (theme.module.css --mw-bg).
+ * WAM 2026 uses a single light theme (A Krem), so both light and dark entries share #FBF6EF.
  */
-export const PAGE_COLORS = { light: "#EEF3FB", dark: "#050914" } as const;
+export const PAGE_COLORS = { light: "#FBF6EF", dark: "#FBF6EF" } as const;
 
 /**
  * `theme-color` for the phone's status and address bar (Next's Viewport.themeColor), one entry per

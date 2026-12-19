@@ -1,0 +1,22 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--mw-radius-full);
+  color: var(--mw-on-primary);
+  font: 600 16px/1 var(--mw-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.s { width: 28px; height: 28px; font-size: 13px; }
+.l { width: 48px; height: 48px; font-size: 20px; }
+.rounded { border-radius: var(--mw-radius-12); }
+
+.g1 { background: var(--mw-group-1); }
+.g2 { background: var(--mw-group-2); }
+.g3 { background: var(--mw-group-3); }
+.g4 { background: var(--mw-group-4); }
+.g5 { background: var(--mw-group-5); }
+.g6 { background: var(--mw-group-6); }

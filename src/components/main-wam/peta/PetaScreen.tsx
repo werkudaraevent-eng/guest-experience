@@ -1,13 +1,13 @@
 "use client";
 
-import { List, Map as MapIcon, MapPin } from "lucide-react";
+import { CloudSun, List, Map as MapIcon, MapPin } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useT } from "@/components/main-wam/i18n";
 import { useOnline } from "@/components/main-wam/modul/useOnline";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, ChipRow, FilterChip, Segmented } from "@/components/main-wam/ui";
 import type { MapCenter } from "@/lib/main-wam/peta/geo";
-import { categoryCounts, filterPlaces, PETA_CATEGORIES, type PetaFilter, type PlacedPlace } from "@/lib/main-wam/peta/places";
+import { categoryCounts, filterPlaces, OUTSIDE_PLACES, PETA_CATEGORIES, type PetaFilter, type PlacedPlace } from "@/lib/main-wam/peta/places";
 import { HOTEL_ID } from "@/lib/main-wam/peta/session-place";
 import { CATEGORY_ICON } from "./icons";
 import { PetaList } from "./PetaList";
@@ -95,7 +95,7 @@ export function PetaScreen({ center, places, initialPlace = null, force }: {
     : base.state.status === "gagal" ? <MapFailed onList={() => changeMode("daftar")} onRetry={base.retry} />
     : <div className={css.mapWrap}>
       <PetaMap ref={mapRef} base={base.state.base} center={center} places={visible} selected={selected} user={user} location={state.kind}
-        outsideCount={1} onSelect={pick} onLocation={onLocation} onOutside={() => setOutsideOpen(true)} />
+        outsideCount={OUTSIDE_PLACES.length} onSelect={pick} onLocation={onLocation} onOutside={() => setOutsideOpen(true)} />
       {visible.length === 0 && <div className={css.emptyNotice} role="status">
         <MapPin aria-hidden />
         <span className={css.emptyText}><b>{t("peta.empty.title")}</b><span>{t("peta.empty.body")}</span></span>
@@ -104,6 +104,9 @@ export function PetaScreen({ center, places, initialPlace = null, force }: {
     </div>;
 
   return <ScreenContent><div className={css.screen}>
+    <Banner tone="info" icon={<CloudSun />} title="Kondisi Batu hari ini" href="/wam2026/kondisi-batu">
+      Berawan ringan, 21°C · Ketuk untuk prakiraan per jam
+    </Banner>
     <Segmented<View> label={t("peta.view")} value={mode} onChange={changeMode}
       options={[{ value: "peta", label: t("peta.view.map"), icon: MapIcon }, { value: "daftar", label: t("peta.view.list"), icon: List }]} />
     <ChipRow scroll label={t("peta.chips")}>

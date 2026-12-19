@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, KeyRound, LifeBuoy, MessageCircle, Sun, SquarePlus, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, ImageDown, KeyRound, LifeBuoy, MessageCircle, Sparkles, SquarePlus, type LucideIcon } from "lucide-react";
 import { passwordRules } from "@/lib/pra-wam/password";
 import type { MessageKey } from "@/lib/main-wam/i18n";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
@@ -9,8 +9,8 @@ import { mainWamPath, praWamApi, praWamPath } from "@/lib/routes";
 import type { MainWamMode } from "@/lib/main-wam/appearance";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { AutoSwitch } from "@/components/main-wam/misi/AutoSwitch";
-import { MainWamModeSetting, MainWamMotionSwitch } from "@/components/main-wam/theme";
-import { Banner, Button, EyebrowLabel, KitIcon, List, Pill, Sheet, TextField, useToast } from "@/components/main-wam/ui";
+import { MainWamMotionSwitch } from "@/components/main-wam/theme";
+import { Banner, Button, EyebrowLabel, KitIcon, List, Pill, Sheet, Switch, TextField, useToast } from "@/components/main-wam/ui";
 import { LanguageSetting, useKnown, useT } from "@/components/main-wam/i18n";
 import { ContactSheet } from "../ContactSheet";
 import { InstallSteps } from "../InstallSteps";
@@ -49,12 +49,24 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
   const push = usePushDevice({ preview: preview?.push, previewUserAgent: preview?.ua, previewStandalone: preview?.installed });
   const [open, setOpen] = useState<Panel | null>(preview?.open ?? null);
   const [installed, setInstalled] = useState(preview?.installed ?? false);
+  const [saveGallery, setSaveGallery] = useState(true);
+  const [wrappedOptIn, setWrappedOptIn] = useState(true);
   // Opened from its icon or from a browser tab: only the phone knows, after the first paint.
   useEffect(() => {
+    try {
+      const g = window.localStorage.getItem("mw-save-gallery");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from browser storage after hydration
+      if (g === "0") setSaveGallery(false);
+      const w = window.localStorage.getItem("mw-wrapped-optin");
+      if (w === "0") setWrappedOptIn(false);
+    } catch { /* storage blocked */ }
     if (preview?.installed !== undefined) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the browser after the first paint
     setInstalled(isStandalone());
   }, [preview?.installed]);
+  void mode;
+  const toggleGallery = (next: boolean) => { setSaveGallery(next); try { window.localStorage.setItem("mw-save-gallery", next ? "1" : "0"); } catch { /* ignore */ } };
+  const toggleWrapped = (next: boolean) => { setWrappedOptIn(next); try { window.localStorage.setItem("mw-wrapped-optin", next ? "1" : "0"); } catch { /* ignore */ } };
   const words = pushWords[push.state];
   const close = () => setOpen(null);
   return <ScreenContent>
@@ -62,11 +74,12 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
       <section className={css2.section}>
         <EyebrowLabel as="h2">{t("peserta.settings.groupLook")}</EyebrowLabel>
         <RowGroup>
-          <SettingRow icon={Sun} title={t("peserta.settings.theme")}><MainWamModeSetting initial={mode} /></SettingRow>
           <SettingRow icon={Globe} title={t("peserta.settings.language")}><LanguageSetting inline /></SettingRow>
           <SettingRow icon={Activity} title={t("peserta.settings.reduceMotion")}>{id => <MainWamMotionSwitch initial={reduceMotion} labelledBy={id} />}</SettingRow>
+          <SettingRow icon={ImageDown} title="Simpan salinan foto ke galeri HP">{id => <Switch checked={saveGallery} onChange={toggleGallery} labelledBy={id} />}</SettingRow>
+          <SettingRow icon={Sparkles} title="Ikut WAM Wrapped">{id => <Switch checked={wrappedOptIn} onChange={toggleWrapped} labelledBy={id} />}</SettingRow>
         </RowGroup>
-        <p className={css2.note}>{t("peserta.appearance.note")}</p>
+        <p className={css2.note}>WAM 2026 memakai satu tema terang A Krem.</p>
       </section>
       <section className={css2.section}>
         <EyebrowLabel as="h2">{t("peserta.settings.groupApp")}</EyebrowLabel>

@@ -4,6 +4,7 @@ import { applyFilterToPixels, cssFilter, DEFAULT_CAMERA_TONE, toneTint, type Cam
 import { drawTemplate, loadTemplateAssets } from "@/lib/main-wam/momen/camera-template-draw";
 import { DEFAULT_SIGN, templateLayout, type SignId } from "@/lib/main-wam/momen/camera-templates";
 import { MAX_LARGE_BYTES } from "@/lib/main-wam/momen/filters";
+import { convertHeicToJpeg, isHeicFile } from "@/lib/main-wam/momen/heic";
 import { sourceProblem } from "@/lib/pra-wam/photo";
 
 /*
@@ -22,7 +23,7 @@ export type Prepared = { besar: Blob; kecil: Blob; ubin: Blob; width: number; he
 
 const unreadable = () => new PhotoProblem(t(activeLang(), "srv.momen.unreadableFormat"));
 
-/** A picked or captured file, upright as the camera meant it. */
+/** A picked or captured file, upright as the camera meant it (HEIC falls back to heic-to/next). */
 export async function decodeFile(file: File): Promise<Picture> {
   const problem = sourceProblem(file);
   if (problem) throw new PhotoProblem(problem);
@@ -30,8 +31,18 @@ export async function decodeFile(file: File): Promise<Picture> {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
   } catch {
+    let target = file;
+    if (isHeicFile(file)) {
+      try {
+        target = await convertHeicToJpeg(file, 0.92);
+        const bitmap = await createImageBitmap(target, { imageOrientation: "from-image" });
+        return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+      } catch {
+        if (target === file) throw unreadable();
+      }
+    }
     // Older browsers without the options: an <img> follows EXIF orientation too.
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(target);
     const image = new Image();
     image.src = url;
     try { await image.decode(); } catch { URL.revokeObjectURL(url); throw unreadable(); }

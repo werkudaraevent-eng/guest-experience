@@ -1,0 +1,142 @@
+/* Momen Timeline & switch Timeline/Instan — FigCraft A Krem (halaman 13). Tokens only. */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-12);
+  padding: 0 var(--mw-space-16) var(--mw-space-24);
+}
+.switchRow {
+  padding: var(--mw-space-8) var(--mw-space-16) 0;
+}
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-12);
+}
+.post {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+  overflow: hidden;
+}
+.postHead {
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-12);
+  padding: var(--mw-space-12) var(--mw-space-16);
+}
+.postMeta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.postAuthor {
+  font: var(--mw-type-body-strong);
+  color: var(--mw-text-1);
+  overflow-wrap: anywhere;
+}
+.postSub {
+  font: var(--mw-type-caption);
+  color: var(--mw-text-2);
+  overflow-wrap: anywhere;
+}
+.photoBox {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--mw-foto-empty);
+  overflow: hidden;
+}
+.photoBox img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.postBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-8);
+  padding: var(--mw-space-12) var(--mw-space-16) var(--mw-space-16);
+}
+.caption {
+  font: var(--mw-type-body-small);
+  color: var(--mw-text-1);
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mw-space-8);
+}
+.reactBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mw-space-4);
+  min-height: 40px;
+  padding: 0 var(--mw-space-12);
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-surface-2);
+  color: var(--mw-text-1);
+  font: var(--mw-type-caption-strong);
+  cursor: pointer;
+}
+.reactBtn[aria-pressed="true"] {
+  background: var(--mw-primary-container);
+  color: var(--mw-brand-deep);
+}
+.reactPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mw-space-8);
+  padding: var(--mw-space-8);
+  border-radius: var(--mw-radius-16);
+  background: var(--mw-surface-2);
+}
+.commentRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--mw-space-12) 0;
+  border-bottom: 1px solid var(--mw-outline);
+}
+.commentRow:last-child { border-bottom: 0; }
+.commentMeta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mw-space-8);
+}
+.commentAuthor { font: var(--mw-type-label); color: var(--mw-text-1); }
+.commentTime { font: var(--mw-type-caption); color: var(--mw-text-2); }
+.commentBody { font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.commentForm {
+  display: flex;
+  gap: var(--mw-space-8);
+  align-items: flex-end;
+  padding-top: var(--mw-space-8);
+}
+.mozaikCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mw-space-12);
+  padding: var(--mw-space-16);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-cream);
+  color: var(--mw-brand-deep);
+  text-decoration: none;
+}
+.mozaikText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mozaikTitle { font: var(--mw-type-headline); color: var(--mw-brand-deep); }
+.mozaikSub { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.captionInputWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-4);
+}

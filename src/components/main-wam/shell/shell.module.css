@@ -1,34 +1,16 @@
-/*
- * Main WAM's frame (prototipe final: .ph, .hdr, .nav): one phone-wide column, the top
- * bar and the bottom bar drawn once, the screen in between. On a wide screen the column stays phone
- * wide in the middle (the app is a phone app; sheets open from the right from 1024). Tokens only.
- */
+/* Shell frame & bottom TabBar — FigCraft A Krem (halaman 02 Komponen). Tokens only. */
 .app { min-height: 100dvh; background: var(--mw-bg); color: var(--mw-text-1); }
 .column {
   position: relative; display: flex; flex-direction: column; min-height: 100dvh; width: 100%; max-width: var(--mw-column); margin: 0 auto;
   background: var(--mw-bg); padding-left: var(--mw-safe-left); padding-right: var(--mw-safe-right);
-  /* Own stacking context so the page art (::before, z-index -1) sits above the column's colour and under every screen. */
   isolation: isolate;
 }
-/*
- * Page art (prototipe .mot): a network motif (konstelasi, Kit Visual) in the empty space at the bottom
- * right, fixed while the screen scrolls, above the bottom bar's height. Soft; it never carries
- * information. The art is light or dark with the theme (--mw-motif-*).
- */
-.column::before {
-  content: ""; position: fixed; z-index: -1; bottom: calc(var(--mw-nav-h) + var(--mw-safe-bottom)); left: 50%; width: min(100%, var(--mw-column)); height: 300px;
-  transform: translateX(-50%); pointer-events: none; background: var(--mw-motif-konstelasi) right bottom / 100% auto no-repeat;
-  opacity: var(--mw-motif-opacity); filter: var(--mw-motif-filter);
-}
-.app:not([data-mw-nav]) .column::before, .app:has([data-mw-hide-nav]) .column::before { bottom: 0; }
-/* A screen that draws the pegasus watermark (PegasusMark) takes the place of the konstelasi art. */
-.app:has([data-mw-pegasus]) .column::before { display: none; }
+.column::before { content: none; }
 @media (min-width: 600px) {
   .app { background: var(--mw-surface-2); }
   .column { box-shadow: 1px 0 0 var(--mw-outline), -1px 0 0 var(--mw-outline); }
 }
 
-/* Skip link: first stop for keyboard users, visible only when focused. */
 .skip {
   position: absolute; left: var(--mw-space-16); top: calc(var(--mw-safe-top) + var(--mw-space-8)); z-index: 80; transform: translateY(-200%);
   display: inline-flex; align-items: center; min-height: 44px;
@@ -36,75 +18,71 @@
 }
 .skip:focus { transform: none; }
 
-/* Mode demo: a slim strip over the top bar (it carries the safe area, so the bar under it does not add it twice). */
 .demo {
   display: flex; align-items: center; justify-content: center; gap: var(--mw-space-8); min-height: 24px; padding: calc(var(--mw-safe-top) + var(--mw-space-4)) var(--mw-space-16) var(--mw-space-4);
-  background: var(--mw-warning-container); color: var(--mw-on-warning-container); font: var(--mw-type-caption); text-align: center;
+  background: var(--mw-warning-container); color: var(--mw-on-warning-container); font: var(--mw-type-caption-strong); text-align: center;
 }
 .demo > svg { flex: none; width: 14px; height: 14px; }
 .app[data-mw-demo] .top, .app[data-mw-demo] .compact { padding-top: 0; }
 .app[data-mw-demo] .compact { top: 0; }
 
-/* Top bars. The safe area above the first bar is the bar's own colour. */
-.top { position: relative; z-index: 20; padding-top: var(--mw-safe-top); }
+.top { position: relative; z-index: 20; padding-top: var(--mw-safe-top); background: var(--mw-bg); }
 .topSticky { position: sticky; top: 0; transition: background-color var(--mw-motion-fast), box-shadow var(--mw-motion-fast); }
 .topSticky[data-scrolled] { background: var(--mw-bg); box-shadow: inset 0 -1px 0 var(--mw-outline); }
-/* A compact bar that appears once a large title has scrolled away (iOS-like). */
 .compact {
   position: fixed; top: 0; left: 50%; transform: translate(-50%, -100%); z-index: 21; width: min(100%, var(--mw-column));
   padding-top: var(--mw-safe-top); background: var(--mw-bg); box-shadow: inset 0 -1px 0 var(--mw-outline);
   opacity: 0; pointer-events: none; transition: transform var(--mw-motion-base), opacity var(--mw-motion-base);
 }
 .compact[data-shown] { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-.compactTitle { display: flex; align-items: center; justify-content: center; min-height: var(--mw-topbar-h); padding: var(--mw-space-8) var(--mw-space-48); font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); text-transform: uppercase; text-align: center; overflow-wrap: anywhere; }
+.compactTitle { display: flex; align-items: center; justify-content: center; min-height: var(--mw-topbar-h); padding: var(--mw-space-8) var(--mw-space-48); font: var(--mw-type-headline); text-align: center; overflow-wrap: anywhere; }
 .actions { display: contents; }
 .indicator { display: contents; }
 .indicator:empty { display: none; }
 
-/* Hidden by the screen itself (<ShellChrome hideTopBar />, the camera, the QR scanner): CSS only, so no flash. */
 .app:has([data-mw-hide-topbar]) .top, .app:has([data-mw-hide-topbar]) .compact { display: none; }
 
 .main { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; outline: none; padding-bottom: var(--mw-safe-bottom); }
 .app[data-mw-nav] .main { padding-bottom: calc(var(--mw-nav-h) + var(--mw-safe-bottom) + var(--mw-space-8)); }
 .app:has([data-mw-hide-nav]) .main { padding-bottom: 0; }
 
-/* Bottom bar (prototipe .nav): 4 tabs (5 for panitia), 64 + the home bar's safe area, fixed under the column. Flat on the page colour, no pill, no line: the lit tab is ink with a gold dot under its label. */
+/* Bottom bar: white surface, 1 px top border, red top indicator bar (24x3) on active tab. */
 .nav {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 30; width: min(100%, var(--mw-column));
-  display: flex; padding: 0 var(--mw-safe-right) var(--mw-safe-bottom) var(--mw-safe-left);
-  background: color-mix(in srgb, var(--mw-bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  display: flex; padding: 0 var(--mw-space-8) var(--mw-safe-bottom);
+  background: var(--mw-surface); border-top: 1px solid var(--mw-outline);
 }
 .app:has([data-mw-hide-nav]) .nav { display: none; }
 .item {
-  position: relative; flex: 1 1 0; min-width: 0; height: var(--mw-nav-h); display: flex; flex-direction: column; align-items: center; padding-top: var(--mw-space-8); gap: var(--mw-space-4);
+  position: relative; flex: 1 1 0; min-width: 0; height: var(--mw-nav-h); display: flex; flex-direction: column; align-items: center; padding-top: 1px; gap: var(--mw-space-4);
   color: var(--mw-text-2); text-decoration: none; -webkit-tap-highlight-color: transparent;
 }
+.item::before {
+  content: ""; width: 24px; height: 3px; border-radius: 2px; background: transparent;
+  transition: background-color var(--mw-motion-fast);
+}
 .item:focus-visible { outline-offset: -4px; border-radius: var(--mw-radius-12); }
-.ind { position: relative; width: 56px; height: 32px; border-radius: var(--mw-radius-full); display: flex; align-items: center; justify-content: center; transition: background-color var(--mw-motion-base); }
-.ind > svg { width: 24px; height: 24px; }
-.label { position: relative; font: 600 11px/16px var(--mw-font-sans); white-space: nowrap; }
-.item[aria-current="page"] { color: var(--mw-text-1); }
-.item[aria-current="page"] .label { font: 700 11px/16px var(--mw-font-sans); color: var(--mw-text-1); }
-.item[aria-current="page"] .label::after { content: ""; position: absolute; left: 50%; top: calc(100% + 1px); width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--mw-gold); box-shadow: var(--mw-glow); }
-.item:active .ind { background-image: linear-gradient(var(--mw-press), var(--mw-press)); }
-.badge { position: absolute; left: 38px; top: 4px; transform: translate(-50%, -50%); }
-/* Under 240 px (zoom 200 % on a small phone) four words do not fit: icons only, the words stay for screen readers (T-P03). */
+.ind { position: relative; width: 48px; height: 28px; display: flex; align-items: center; justify-content: center; margin-top: 4px; }
+.ind > svg { width: 24px; height: 24px; stroke-width: 1.75; }
+.label { position: relative; font: var(--mw-type-caption-strong); letter-spacing: 0.02em; white-space: nowrap; }
+.item[aria-current="page"] { color: var(--mw-primary-strong); }
+.item[aria-current="page"]::before { background: var(--mw-primary); }
+.item[aria-current="page"] .label { color: var(--mw-primary-strong); }
+.item:active .ind { opacity: 0.72; }
+.badge { position: absolute; left: 36px; top: 2px; transform: translate(-50%, -50%); }
 @media (max-width: 239.98px) {
   .item { justify-content: center; padding-top: 0; }
-  .ind { width: 100%; max-width: 56px; }
+  .ind { width: 100%; max-width: 56px; margin-top: 0; }
   .label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .badge { top: 12px; left: min(38px, 80%); }
+  .badge { top: 10px; left: min(36px, 80%); }
 }
 
-/* Screen layout helpers (prototipe .wam-content, .wam-section, .wam-stack). */
-.content { display: flex; flex-direction: column; gap: var(--mw-space-24); padding: var(--mw-space-8) var(--mw-space-16) var(--mw-space-24); }
+.content { display: flex; flex-direction: column; gap: var(--mw-space-16); padding: var(--mw-space-12) var(--mw-space-16) var(--mw-space-24); }
 .contentFlush { padding-left: 0; padding-right: 0; }
 .section { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
-
-/* ScreenFailed: Coba lagi, then the way back to Beranda; one under the other when narrow. */
 .failedActions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--mw-space-8); }
 
 @media (prefers-reduced-motion: reduce) {
-  .topSticky, .compact, .ind { transition: none; }
+  .topSticky, .compact, .item::before { transition: none; }
 }

@@ -1,15 +1,17 @@
-import { Barlow_Condensed, Plus_Jakarta_Sans } from "next/font/google";
+import { Montserrat, Source_Sans_3 } from "next/font/google";
 
 /*
- * Main WAM's type (prototipe final): Barlow Condensed for display (titles, numbers, the small
- * letter-spaced capitals that label things) and Plus Jakarta Sans for everything you read. Both are
- * served from this site by next/font (no request to Google from the browser, fallback metrics
- * adjusted so text does not jump when it loads). Same approach as Wellbeing
- * (src/components/wellbeing/font.ts); theme.module.css reads --mw-font-jakarta and --mw-font-barlow.
+ * Main WAM's type (FigCraft A Krem): Montserrat for display (titles, headings, numbers, kickers)
+ * and Source Sans 3 for body text and UI labels. Both are served from this site by next/font.
+ * theme.module.css reads --mw-font-montserrat and --mw-font-source-sans.
  * Tests mock this module: next/font only runs inside Next's compiler.
  */
-export const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--mw-font-jakarta", display: "swap" });
-export const barlow = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--mw-font-barlow", display: "swap" });
+export const montserrat = Montserrat({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--mw-font-montserrat", display: "swap" });
+export const sourceSans = Source_Sans_3({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--mw-font-source-sans", display: "swap" });
+
+/** Compatibility aliases for any legacy imports. */
+export const jakarta = sourceSans;
+export const barlow = montserrat;
 
 /** Class names to put on the theme root so the font variables exist under it. */
-export const mainWamFontVars = `${jakarta.variable} ${barlow.variable}`;
+export const mainWamFontVars = `${montserrat.variable} ${sourceSans.variable}`;

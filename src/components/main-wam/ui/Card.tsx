@@ -76,7 +76,7 @@ const BOX_TONE: Record<IconBoxTone, string | undefined> = {
 export function IconBox({ icon, tone = "neutral", size = 40, round, smallIcon, className }: {
   icon: IconProp;
   tone?: IconBoxTone;
-  size?: 40 | 48 | 64 | 96;
+  size?: 40 | 48 | 64 | 96 | 140;
   round?: boolean;
   /** Icon 20 instead of 24 (40 box). */
   smallIcon?: boolean;

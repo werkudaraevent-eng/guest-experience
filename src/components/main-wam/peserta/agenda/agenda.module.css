@@ -7,7 +7,7 @@
 .screen { position: relative; gap: var(--mw-space-12); padding-top: var(--mw-space-4); }
 .head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); padding: var(--mw-safe-top) 0 0 var(--mw-space-4); }
 .headText { display: flex; flex-direction: column; gap: var(--mw-space-4); min-width: 0; }
-.headTitle { margin: 0; font: 800 44px/44px var(--mw-display-font); letter-spacing: var(--mw-ls-title); text-transform: uppercase; color: var(--mw-text-1); overflow-wrap: anywhere; }
+.headTitle { margin: 0; font: var(--mw-type-display); letter-spacing: var(--mw-ls-display); color: var(--mw-text-1); overflow-wrap: anywhere; }
 
 /* ── Day tabs (prototipe .dtabs): a big number over "Sel Jan" ── */
 .dtabs { display: flex; gap: var(--mw-space-8); min-width: 0; }
@@ -84,7 +84,7 @@ a.row:active .body { opacity: 0.7; }
   font: 700 10px/1 var(--mw-display-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--mw-text-2);
 }
 .kind > svg { flex: none; width: 10px; height: 10px; }
-.dh { margin: 0; font: var(--mw-type-display); letter-spacing: var(--mw-ls-display); text-transform: uppercase; color: var(--mw-text-1); overflow-wrap: anywhere; }
+.dh { margin: 0; font: var(--mw-type-display); letter-spacing: var(--mw-ls-display); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .infos { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
 .info { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .info > svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--mw-primary); }

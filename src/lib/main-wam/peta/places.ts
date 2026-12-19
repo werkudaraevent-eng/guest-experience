@@ -90,10 +90,13 @@ export function categoryCounts(places: readonly Pick<PetaPlace, "category">[]): 
 }
 
 /**
- * Where "Di luar peta" lists the station: it is 19 to 21 km away (the deck), so it is never drawn. It has a row with an
- * "Arah" button that opens by its name, by car (no coordinates: none were collected, and none are invented).
+ * Where "Di luar peta" lists stations outside the 3 km circle (coordinates verified from OpenStreetMap/Google Maps).
+ * Each row opens Google Maps Directions directly to the exact station pin, by car.
  */
-export const OUTSIDE_PLACES = [{ id: "stasiun-malang", name: "Stasiun Malang Kota Baru", distance: "19–21" }] as const;
+export const OUTSIDE_PLACES = [
+  { id: "stasiun-malang", name: "Stasiun Malang Kota Baru", address: "Jl. Trunojoyo No.79, Klojen, Kota Malang", lat: -7.97778, lng: 112.6374, distance: "19 sampai 21" },
+  { id: "stasiun-tugu", name: "Stasiun Tugu Yogyakarta", address: "Jl. Pasar Kembang, Gedong Tengen, Kota Yogyakarta", lat: -7.7892, lng: 110.3635, distance: "320" },
+] as const;
 export type OutsidePlace = (typeof OUTSIDE_PLACES)[number];
 
 /** Rows from the database or the seed in their stored shape → places; anything unusable is dropped (never a half place). */

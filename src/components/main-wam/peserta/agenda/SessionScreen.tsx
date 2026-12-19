@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Backpack, CalendarClock, CircleX, Clock, FileText, MapPin, Shirt } from "lucide-react";
+import { Backpack, CalendarClock, CircleX, Clock, FileText, Gamepad2, MailOpen, MapPin, Shirt } from "lucide-react";
 import type { ChecklistItemView } from "@/lib/main-wam/ceklis/ceklis";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
 import type { SessionView } from "@/lib/main-wam/peserta/session";
@@ -45,6 +45,20 @@ export type SessionBodyProps = {
 export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, openInfo, withTitle = true }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
+  const lowerTitle = view.title.toLowerCase();
+  const isAwardNight = lowerTitle.includes("award night") || lowerTitle.includes("gala");
+  const gameLink = lowerTitle.includes("guess the spot")
+    ? { label: "Guess the Spot", href: "/wam2026/game/guess-the-spot" }
+    : lowerTitle.includes("night bingo") || lowerTitle.includes("batu night spectacular")
+      ? { label: "Night Bingo", href: "/wam2026/game/night-bingo" }
+      : lowerTitle.includes("karaoke")
+        ? { label: "Karaoke Battle", href: "/wam2026/game/karaoke" }
+        : lowerTitle.includes("wahana") || lowerTitle.includes("jatim park")
+          ? { label: "Wahana Jatim Park 1", href: "/wam2026/game/wahana" }
+          : lowerTitle.includes("vote")
+            ? { label: "Vote", href: "/wam2026/game/vote" }
+            : null;
+  void denahHref;
   return <>
     <Stack>
       {view.change && <Banner tone="warning" icon={<CalendarClock />} title={view.change} />}
@@ -59,10 +73,17 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
           <span>{view.place}</span>
           {mapLink && <Button variant="text" size="m" href={mapLink.href} external={mapLink.external} className={own.infoAction}
             aria-label={t(mapLink.external ? "peta.session.openLabel" : "peta.session.seeLabel", { place: view.place })}>{t(mapLink.external ? "peta.session.open" : "peta.session.see")}</Button>}
-          {denahHref && <Button variant="text" size="m" href={denahHref} className={own.infoAction} aria-label={t("peserta.session.mapOf", { place: view.place })}>{t("peserta.session.map")}</Button>}
         </div>}
         {view.description && <div className={own.info}><FileText aria-hidden /><span className={own.lead}>{view.description}</span></div>}
       </div>
+      {isAwardNight && !cancelled && (
+        <Banner tone="info" icon={<MailOpen />} title="Undanganmu" href="/wam2026/award-night">
+          Buka kartu undangan Award Night pukul 18.00 dan konfirmasi kehadiranmu.
+        </Banner>
+      )}
+      {gameLink && !cancelled && (
+        <Button block icon={<Gamepad2 />} href={gameLink.href}>Buka {gameLink.label}</Button>
+      )}
       {checklist && checklist.items.length > 0 && <Checklist {...checklist} />}
       {!cancelled && slots.absen}
       {!cancelled && slots.action}
@@ -72,7 +93,6 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
       </div>}
     </Stack>
     <div className={info.list}>
-      {slots.photos}
       {view.infoSub && <InfoLainnya sub={view.infoSub} lineup={view.lineup} meal={view.meal} contact={contact} defaultOpen={openInfo} />}
     </div>
   </>;

@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Camera, FileText, Images, KeyRound, Leaf, LifeBuoy, LogOut, Map as MapIcon, Settings, Trophy, TrainFront } from "lucide-react";
+import { Camera, CloudSun, FileText, Images, KeyRound, Leaf, LifeBuoy, Lock, LogOut, Map as MapIcon, Settings, ShieldCheck, Trophy, TrainFront, Users } from "lucide-react";
 import { mainWamPath, praWamApi } from "@/lib/routes";
 import { ScreenContent, ScreenSection, ShellActions } from "@/components/main-wam/shell";
 import { Avatar, ConfirmDialog, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
@@ -34,6 +35,14 @@ export type SayaProps = {
   carbon?: boolean;
   /** Module Peta sekitar hotel is on: its row under Info acara. */
   map?: boolean;
+  /** Group name to show on Kelompokku tile (fallback: Paralayang when demo). */
+  groupName?: string | null;
+  groupSize?: number | null;
+  /** Role helpers for Alat panitia / Data BOD rows. */
+  isCommittee?: boolean;
+  isBod?: boolean;
+  /** Controlled by panitia switch (`mw_mission_settings.leaderboard_open`). */
+  rankingOpen?: boolean;
   /** Mode demo, for a penguji: the role drawn now; shows "Lihat sebagai" (Peserta, Panitia, BOD). Null/absent = no switch. */
   demo?: DemoRole | null;
   /** Previews: a sheet or the dialog open. */
@@ -46,7 +55,7 @@ export type SayaProps = {
  * Keluar (a dialog). Pengaturan is the gear at the top right of the bar, only there (final prototype). Akses MCP (BOD with
  * access) is at the foot of Pengaturan.
  */
-export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null }: SayaProps) {
+export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
   const [sheet, setSheet] = useState<"foto" | "keluar" | null>(open);
@@ -81,6 +90,35 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {fullName !== name && <SrOnly>{`, ${fullName}`}</SrOnly>}
         <SrOnly>{`, ${t("peserta.me.changePhoto")}`}</SrOnly>
       </button>
+      <div className={css2.pairTiles}>
+        {isBod ? (
+          <>
+            <Link href="/wam2026/bod" className={css2.miniTile}>
+              <span className={css2.miniLabel}>DATA BOD</span>
+              <span className={css2.miniValue}>Skor game</span>
+              <span className={css2.miniSub}>Klasemen sementara</span>
+            </Link>
+            <Link href="/wam2026/bod/data" className={css2.miniTile}>
+              <span className={css2.miniLabel}>KEHADIRAN</span>
+              <span className={css2.miniValue}>Per sesi</span>
+              <span className={css2.miniSub}>Lihat ringkasan</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link href="/wam2026/saya/kelompok" className={css2.miniTile}>
+              <span className={css2.miniLabel}>KELOMPOKKU</span>
+              <span className={css2.miniValue}>{groupName ?? "Paralayang"}</span>
+              <span className={css2.miniSub}>{groupSize ? `${groupSize} orang` : "10 orang"}</span>
+            </Link>
+            <a href={mainWamPath.room} className={css2.miniTile}>
+              <span className={css2.miniLabel}>TEMAN SEKAMAR</span>
+              <span className={css2.miniValue}>{room ? room.title : "Kamar"}</span>
+              <span className={css2.miniSub}>{room ? room.sub : t("peserta.me.roomWaiting")}</span>
+            </a>
+          </>
+        )}
+      </div>
       <RowGroup>
         {room
           ? <Row icon={<KeyRound />} title={room.title} sub={room.sub} href={mainWamPath.room} />
@@ -90,11 +128,20 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
       <EyebrowLabel as="h2">{t("peserta.me.eventInfo")}</EyebrowLabel>
       <RowGroup label={t("peserta.me.eventInfo")}>
         <Row icon={<FileText />} title={t("screen.guides")} href={mainWamPath.guides} />
+        {map && <Row icon={<MapIcon />} title={t("peta.me.row")} value="3 km" href={mainWamPath.map({ from: "saya" })} />}
+        <Row icon={<CloudSun />} title="Kondisi Batu" value="21°C" href="/wam2026/kondisi-batu" />
+        <Row icon={<Lock />} title="Klasemen WAM" value={rankingOpen ? "Terbuka" : isBod || isCommittee ? "Sementara" : "Terkunci"} href="/wam2026/klasemen" />
         {mosaic && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
         {points !== null && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
         {carbon && <Row icon={<Leaf />} title={t("peserta.me.carbon")} href={mainWamPath.carbon("saya")} />}
-        {map && <Row icon={<MapIcon />} title={t("peta.me.row")} value={t("peta.me.value")} href={mainWamPath.map({ from: "saya" })} />}
       </RowGroup>
+      {(isCommittee || isBod) && (
+        <RowGroup>
+          {isCommittee && <Row icon={<ShieldCheck />} title="Alat panitia" href={mainWamPath.committee} />}
+          {isCommittee && <Row icon={<Users />} title="Kelompok" href={mainWamPath.groupsManage} />}
+          {isBod && <Row icon={<ShieldCheck />} title="Data BOD" href="/wam2026/bod" />}
+        </RowGroup>
+      )}
       <RowGroup>
         <Row icon={<LifeBuoy />} title={t("peserta.me.help")} href={mainWamPath.help} />
         <Row icon={<LogOut />} title={t("peserta.me.signOut")} danger chevron={false} onClick={() => setSheet("keluar")} aria-haspopup="dialog" />

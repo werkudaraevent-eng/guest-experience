@@ -57,12 +57,15 @@ describe("the list", () => {
     expect(rows[0]).toMatch(/^Warung Lengkap, Makan dan minum, \d+ m, \d+ menit jalan kaki$/);
   });
 
-  it("lists the station under Di luar peta, with Arah by name and by car and no coordinates", () => {
+  it("lists both stations under Di luar peta, with Arah by verified coordinates and by car", () => {
     ui({ force: { view: "daftar", base: loaded } });
     expect(screen.getByText("Di luar peta")).toBeTruthy();
     expect(screen.getByText("Stasiun Malang Kota Baru")).toBeTruthy();
-    const arah = screen.getByRole("link", { name: "Arah naik mobil ke Stasiun Malang Kota Baru" }) as HTMLAnchorElement;
-    expect(arah.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=Stasiun%20Malang%20Kota%20Baru&travelmode=driving");
+    expect(screen.getByText("Stasiun Tugu Yogyakarta")).toBeTruthy();
+    const arahMalang = screen.getByRole("link", { name: "Arah naik mobil ke Stasiun Malang Kota Baru" }) as HTMLAnchorElement;
+    expect(arahMalang.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=-7.97778,112.6374&travelmode=driving");
+    const arahTugu = screen.getByRole("link", { name: "Arah naik mobil ke Stasiun Tugu Yogyakarta" }) as HTMLAnchorElement;
+    expect(arahTugu.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=-7.7892,110.3635&travelmode=driving");
   });
 
   it("filters by a chip, and says so when a category has nothing", () => {

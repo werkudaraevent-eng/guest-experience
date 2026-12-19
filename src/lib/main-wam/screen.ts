@@ -87,18 +87,55 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       return { tab: "momen", level: "detail", title: say("screen.moments"), back: momen };
     case "saya": {
       if (!second) return { tab: "saya", level: "akar", title: say("screen.me") };
-      const titles: Record<string, string> = { kamar: say("screen.room"), perjalanan: say("screen.travel"), panduan: say("screen.guides"), pengaturan: say("screen.settings"), bantuan: say("screen.help") };
+      const titles: Record<string, string> = { kamar: say("screen.room"), perjalanan: say("screen.travel"), panduan: say("screen.guides"), pengaturan: say("screen.settings"), bantuan: say("screen.help"), kelompok: "Kelompokku" };
       if (second === "panduan" && third) return { tab: "saya", level: "detail", title: say("screen.guides"), back: { href: href(mainWamPath.guides), title: say("screen.guides") } };
       return { tab: "saya", level: "detail", title: titles[second] ?? say("screen.me"), back: saya };
+    }
+    case "kondisi-batu": return { tab: "saya", level: "detail", title: "Kondisi Batu", back: saya };
+    case "award-night": return { tab: "beranda", level: "detail", title: "Undangan Award Night", back: home };
+    case "klasemen": return { tab: "saya", level: "detail", title: "Klasemen WAM", back: saya };
+    case "wrapped": return { tab: "beranda", level: "tugas", title: "WAM Wrapped", back: home };
+    case "game": {
+      const gameTitles: Record<string, string> = {
+        "guess-the-spot": "Guess the Spot",
+        "night-bingo": "Night Bingo",
+        karaoke: "Karaoke Battle",
+        wahana: "Wahana Jatim Park 1",
+        vote: "Vote",
+      };
+      return { tab: "agenda", level: "detail", title: gameTitles[second ?? ""] ?? "Game", back: agenda };
+    }
+    case "intern": {
+      const internHub = { href: href("/wam2026/intern"), title: "Intern" };
+      if (!second) return { tab: "beranda", level: "detail", title: "Beranda Intern", back: home };
+      const internTitles: Record<string, string> = { agenda: "Agenda Kru", tugas: "Tugasku", karbon: "Isi Jejak Karbon", saya: "Saya Intern" };
+      return { tab: "beranda", level: "detail", title: internTitles[second] ?? "Intern", back: internHub };
+    }
+    case "bod": {
+      if (!second) return { tab: "saya", level: "detail", title: "Beranda BOD", back: saya };
+      return { tab: "saya", level: "detail", title: "Data BOD", back: { href: href("/wam2026/bod"), title: "Beranda BOD" } };
     }
     // The panitia hub is the root of the fifth tab; its tools are details of it (back goes to the hub).
     case "kelola": {
       const hub = { href: href(mainWamPath.committee), title: say("screen.committee") };
       if (!second) return { tab: "panitia", level: "akar", title: say("screen.committee") };
       if (second === "pengumuman") return { tab: "panitia", level: "tugas", title: "Pengumuman baru", back: hub };
-      // Absen mode tablet draws its own bars (the tablet is full screen, the camera is the screen): no top bar, no bottom bar.
       if (second === "absen" && third === "tablet") return { tab: "panitia", level: "tugas", title: say("tablet.title"), back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" }, camera: true };
-      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok" };
+      if (second === "absen" && third === "atur") return { tab: "panitia", level: "detail", title: "Atur absen per sesi", back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" } };
+      if (second === "game") {
+        if (!third) return { tab: "panitia", level: "detail", title: "Game dan misi", back: hub };
+        const ctrlTitles: Record<string, string> = {
+          gts: "Kendali Guess the Spot",
+          bingo: "Tinjauan Night Bingo",
+          karaoke: "Ruang kontrol Karaoke",
+          wahana: "Kendali Wahana",
+          vote: "Kendali Vote",
+          misi: "Persetujuan Misi",
+          "award-night": "Kendali Award Night",
+        };
+        return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? "Game dan misi", back: { href: href("/wam2026/kelola/game"), title: "Game dan misi" } };
+      }
+      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon" };
       return { tab: "panitia", level: "detail", title: titles[second] ?? say("screen.committee"), back: hub };
     }
     case "absen": return { tab: "agenda", level: "tugas", title: say("screen.checkIn"), back: agenda };

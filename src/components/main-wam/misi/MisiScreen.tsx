@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Camera, Check, CheckCircle2, ChevronRight, Hourglass, ListFilter, Lock, Medal, Tag, Target } from "lucide-react";
+import { Camera, Check, CheckCircle2, ChevronRight, Hourglass, ListFilter, Lock, Tag, Target } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent, ShellActions } from "@/components/main-wam/shell";
-import { Banner, Button, EmptyState, EyebrowLabel, IconBox, List, ListRow, Pill, Sheet, SrOnly, Text } from "@/components/main-wam/ui";
+import { Banner, Button, EmptyState, EyebrowLabel, GroupBadge, IconBox, List, ListRow, Pill, Segmented, Sheet, SrOnly, Text } from "@/components/main-wam/ui";
+import { Trophy } from "lucide-react";
+import { SAMPLE_MISSIONS_KELOMPOK, SAMPLE_MISSIONS_MANDIRI } from "@/lib/main-wam/sample-v2";
 import { canStart, MISSION_FILTERS, rulesOf, sections, whenOf, type MisiView, type MissionFilter, type MissionItem, type MissionSort } from "@/lib/main-wam/misi/missions";
 import { canResend } from "@/lib/main-wam/misi/verify";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
@@ -49,6 +51,7 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
   const [sort, setSort] = useState<MissionSort>("desc");
   const [sortOpen, setSortOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(initialOpen);
+  const [scope, setScope] = useState<"kelompok" | "mandiri">("kelompok");
   const { items, summary } = view;
   const shown = useMemo(() => sections(items, filter, sort), [items, filter, sort]);
   const todoCount = items.filter(item => item.status !== "done").length;
@@ -57,18 +60,59 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
 
   if (!view.migrated) return <ScreenContent><EmptyState icon={<Hourglass />} title={t("peserta.waiting.title")}>{t("misi.waiting")}</EmptyState></ScreenContent>;
 
+  const sampleList = scope === "kelompok" ? SAMPLE_MISSIONS_KELOMPOK : SAMPLE_MISSIONS_MANDIRI;
+  const useSampleTabs = items.length === 0 && view.sample;
+
   return <ScreenContent className={css.page}>
-    {view.leaderboardOpen && <ShellActions><Button variant="tonal" size="m" icon={<Medal />} href={mainWamPath.missionRank} className={css.rankButton}>{t("misi.page.rankButton")}</Button></ShellActions>}
+    {view.leaderboardOpen && (
+      <ShellActions>
+        <Button size="m" variant="secondary" icon={<Trophy />} href={mainWamPath.missionRank}>{t("misi.page.rankButton")}</Button>
+      </ShellActions>
+    )}
+    <Segmented<"kelompok" | "mandiri">
+      label="Jenis misi"
+      value={scope}
+      onChange={setScope}
+      options={[
+        { value: "kelompok", label: "Kelompok" },
+        { value: "mandiri", label: "Mandiri" },
+      ]}
+    />
     <section className={css.hero}>
       <div className={css.heroText}>
-        <EyebrowLabel tone="gold">{t("misi.page.yourPoints")}</EyebrowLabel>
-        <p className={css.bigPoints}><span className={css.bigNumber}>{num(view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
-        {view.leaderboardOpen && <p className={css.place}><Medal aria-hidden />{view.place ? t("misi.page.place", { rank: view.place.rank, total: view.place.of }) : t("misi.page.placeNone")}</p>}
+        <EyebrowLabel tone="gold">{scope === "kelompok" ? "MISI KELOMPOK" : "MISI MANDIRI"}</EyebrowLabel>
+        <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? 320 : 170) : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
+        <p className={css.place}>
+          {view.leaderboardOpen && view.place
+            ? t("misi.page.place", { rank: num(view.place.rank), total: num(view.place.of) })
+            : <><Lock aria-hidden />Peringkat dibuka di Award Night, Hari 3 pukul 18.00</>}
+        </p>
       </div>
-      <Ring done={summary.done} total={summary.total} />
+      {scope === "kelompok" && <GroupBadge number={1} size="l" label="Kelompok 1 Paralayang" />}
+      <Ring done={useSampleTabs ? (scope === "kelompok" ? 4 : 3) : summary.done} total={useSampleTabs ? (scope === "kelompok" ? 13 : 6) : summary.total} />
     </section>
 
-    {!items.length
+    {useSampleTabs || (scope === "mandiri" && items.length > 0 && view.sample) ? (
+      <ul className={css.rows}>
+        {sampleList.map(m => (
+          <li key={m.id}>
+            <div className={css.mrow} data-state={m.status}>
+              <IconBox icon={m.status === "done" ? <Check /> : m.status === "locked" ? <Lock /> : <Camera />} className={css.mIcon} />
+              <span className={css.mText}><b>{m.title}</b></span>
+              <span className={css.rowPoints}>+{num(m.points)}</span>
+              <span className={css.mMore}>
+                <span className={css.mDesc}>{m.description}</span>
+                <span className={css.mStatus}>
+                  <Pill tone={m.status === "done" ? "success" : m.status === "pending" ? "warning" : m.status === "rejected" ? "error" : "neutral"}>
+                    {m.status === "done" ? "Selesai" : m.status === "pending" ? "Menunggu" : m.status === "rejected" ? "Perlu ulang" : m.status === "locked" ? "Terkunci" : "Belum"}
+                  </Pill>
+                </span>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    ) : !items.length
       ? <EmptyState icon={<Target />} title={t("misi.empty.title")}>{t("misi.empty.body")}</EmptyState>
       : <>
         <div role="group" aria-label={t("misi.filter.label")} className={css.chipBar}>

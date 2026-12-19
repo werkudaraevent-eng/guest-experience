@@ -10,5 +10,7 @@ export const metadata = { title: "Peringkat · WAM", robots: { index: false } };
 export default async function RankPage() {
   const context = await requireActionPage("misi", mainWamPath.missionRank);
   const board = await loadLeaderboard(context);
-  return <RankScreen migrated={board.migrated} open={board.open} rows={board.rows} />;
+  const mayPeek = context.viewer.roles.includes("bod") || context.viewer.roles.includes("panitia");
+  const visible = board.open || mayPeek;
+  return <RankScreen migrated={board.migrated} open={visible} rows={visible ? board.rows : []} />;
 }

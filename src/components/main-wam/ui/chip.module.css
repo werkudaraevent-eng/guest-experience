@@ -20,7 +20,7 @@
 .filter > svg { flex: none; width: 16px; height: 16px; }
 .filter:has(> svg:first-child) { padding-left: var(--mw-space-8); }
 /* Selected (prototipe .fchip.on): ink on light, gold on dark. */
-.filter[aria-pressed="true"], .selected { background: var(--mw-select-bg); color: var(--mw-select-fg); box-shadow: none; }
+.filter[aria-pressed="true"], .selected { background: var(--mw-select-bg); color: var(--mw-select-fg); box-shadow: inset 0 0 0 1px var(--mw-primary); }
 .filter:active { background-image: linear-gradient(var(--mw-press), var(--mw-press)); }
 @media (hover: hover) { .filter:not(:disabled):hover { background-image: linear-gradient(var(--mw-press), var(--mw-press)); } }
 .filter:disabled { color: var(--mw-disabled-fg); cursor: default; background-image: none; }

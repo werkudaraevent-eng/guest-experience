@@ -11,7 +11,8 @@ import type { SignId } from "@/lib/main-wam/momen/camera-templates";
 import type { CameraToneId } from "@/lib/main-wam/momen/camera-filters";
 import { originalName } from "@/lib/main-wam/momen/editor";
 import { demoPicture } from "@/lib/main-wam/momen/viewer";
-import { sourceProblem } from "@/lib/pra-wam/photo";
+import { ensureDisplayableFile, isHeicFile } from "@/lib/main-wam/momen/heic";
+import { acceptPhotos, sourceProblem } from "@/lib/pra-wam/photo";
 import { GALLERY_PICK_MAX } from "@/lib/main-wam/momen/filters";
 import { UMUM } from "@/lib/main-wam/momen/types";
 import type { QueueItem } from "@/lib/main-wam/momen/queue";
@@ -381,7 +382,24 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     const key = begin(files.length, fromGallery);
     const problems = files.map(file => sourceProblem(file));
     const good = files.filter((_, index) => !problems[index]);
-    addShots(key, good, files.length - good.length, problems.find(Boolean) ?? null);
+    const firstProblem = problems.find(Boolean) ?? null;
+    if (!good.some(isHeicFile)) {
+      addShots(key, good, files.length - good.length, firstProblem);
+      return;
+    }
+    void (async () => {
+      const ready: File[] = [];
+      let failed = files.length - good.length;
+      let err = firstProblem;
+      for (const file of good) {
+        try { ready.push(await ensureDisplayableFile(file)); }
+        catch {
+          failed += 1;
+          err ??= t("momen.cam.unreadable");
+        }
+      }
+      addShots(key, ready, failed, err);
+    })();
   }
   function onShot(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -459,7 +477,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
       </div>
       {(live === "menyala" || live === "hp") && <p className={css.next}>{t("momen.cam.nextNote")}</p>}
       <input ref={shutterInput} className={css.hidden} type="file" accept="image/*" capture={facing} onChange={onShot} tabIndex={-1} aria-hidden />
-      <input ref={galleryInput} className={css.hidden} type="file" accept="image/*" multiple onChange={onPicked} tabIndex={-1} aria-hidden />
+      <input ref={galleryInput} className={css.hidden} type="file" accept={acceptPhotos} multiple onChange={onPicked} tabIndex={-1} aria-hidden />
     </div>
 
     {edit && <PhotoEditor photos={edit.photos} pending={edit.pending} candidates={candidates} lang={lang} taken={edit.takenAt} ask={tagAsk} onAskChange={askTags} keep={keep} onKeepChange={keepOriginal}

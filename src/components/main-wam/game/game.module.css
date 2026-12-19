@@ -1,0 +1,313 @@
+/* Gaya bersama Game WAM 2026 (Guess the Spot, Night Bingo, Karaoke Battle 9aj, Wahana JTP1, Vote). Tokens only. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-12);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-12);
+  padding: var(--mw-space-16);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+}
+.cardDark {
+  background: var(--mw-stage-bg);
+  color: var(--mw-stage-on);
+  border-color: var(--mw-stage-surface);
+}
+.cardWarn {
+  background: var(--mw-warning-container);
+  color: var(--mw-on-warning-container);
+  border-color: transparent;
+}
+.cardSuccess {
+  background: var(--mw-success-container);
+  color: var(--mw-on-success-container);
+  border-color: transparent;
+}
+.kicker {
+  font: var(--mw-type-cap);
+  letter-spacing: var(--mw-ls-cap);
+  text-transform: uppercase;
+  color: var(--mw-text-2);
+}
+.kickerDark {
+  font: var(--mw-type-cap);
+  letter-spacing: var(--mw-ls-cap);
+  text-transform: uppercase;
+  color: var(--mw-stage-accent);
+}
+.title {
+  font: var(--mw-type-display);
+  letter-spacing: var(--mw-ls-display);
+  overflow-wrap: anywhere;
+}
+.heading {
+  font: var(--mw-type-headline);
+  overflow-wrap: anywhere;
+}
+.body {
+  font: var(--mw-type-body-small);
+  color: var(--mw-text-2);
+  overflow-wrap: anywhere;
+}
+.bodyDark {
+  font: var(--mw-type-body-small);
+  color: var(--mw-stage-on-2);
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mw-space-12);
+}
+.rowWrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mw-space-8);
+}
+.numL {
+  font: var(--mw-type-stat-l);
+  letter-spacing: var(--mw-ls-stat-l);
+  font-variant-numeric: tabular-nums;
+}
+.numM {
+  font: var(--mw-type-stat-m);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Guess the Spot puzzle grid */
+.puzzleGrid {
+  display: grid;
+  gap: 2px;
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: var(--mw-radius-12);
+  overflow: hidden;
+  background: var(--mw-outline);
+  padding: 2px;
+}
+.tileBtn {
+  border: 0;
+  border-radius: 4px;
+  background: var(--mw-cream);
+  color: var(--mw-brand-deep);
+  font: var(--mw-type-caption-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  min-height: 28px;
+}
+.tileSelected {
+  background: var(--mw-primary);
+  color: var(--mw-on-primary);
+}
+.tileCorrect {
+  background: var(--mw-success-container);
+  color: var(--mw-on-success-container);
+}
+
+/* Night Bingo 4x4 grid */
+.bingoGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mw-space-8);
+}
+.bingoCell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--mw-space-4);
+  min-height: 92px;
+  padding: var(--mw-space-8);
+  border-radius: var(--mw-radius-16);
+  background: var(--mw-surface);
+  border: 1.5px solid var(--mw-outline);
+  text-align: left;
+  cursor: pointer;
+  color: var(--mw-text-1);
+}
+.bingoSah {
+  background: var(--mw-success-container);
+  border-color: var(--mw-success);
+}
+.bingoDitinjau {
+  background: var(--mw-warning-container);
+  border-color: var(--mw-warning);
+}
+.bingoUlangi {
+  background: var(--mw-error-container);
+  border-color: var(--mw-error);
+}
+.bingoCat {
+  font: 600 10px/1.2 var(--mw-display-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mw-text-2);
+}
+.bingoTitle {
+  font: 600 12px/1.25 var(--mw-font-sans);
+  overflow-wrap: anywhere;
+}
+.bingoPts {
+  font: 600 11px/1.2 var(--mw-font-sans);
+  color: var(--mw-primary-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Karaoke Battle (9aj): 16:9 dark TV stage & quick score buttons */
+.stage16x9 {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mw-space-8);
+  padding: var(--mw-space-16);
+  border-radius: var(--mw-radius-20);
+  background: linear-gradient(155deg, var(--mw-stage-bg) 0%, var(--mw-stage-surface) 100%);
+  color: var(--mw-stage-on);
+  text-align: center;
+}
+.stageBig {
+  font: var(--mw-type-headline);
+  color: var(--mw-stage-on);
+}
+.stageVotes {
+  font: var(--mw-type-stat-l);
+  color: var(--mw-stage-accent);
+  font-variant-numeric: tabular-nums;
+}
+.stageBar {
+  width: 80%;
+  height: 8px;
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-stage-surface);
+  overflow: hidden;
+}
+.stageBarFill {
+  height: 100%;
+  background: var(--mw-stage-accent);
+  border-radius: var(--mw-radius-full);
+}
+.quickRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mw-space-8);
+}
+.quickBtn {
+  min-height: 44px;
+  border-radius: var(--mw-radius-12);
+  border: 1px solid var(--mw-outline);
+  background: var(--mw-surface-2);
+  color: var(--mw-text-1);
+  font: var(--mw-type-label);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.quickBtnActive {
+  background: var(--mw-primary);
+  color: var(--mw-on-primary);
+  border-color: var(--mw-primary);
+}
+.scoreInputRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-8);
+  padding: var(--mw-space-12);
+  border-radius: var(--mw-radius-16);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+}
+.scoreVal {
+  font: var(--mw-type-stat-m);
+  color: var(--mw-primary-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vote 1-5 boxes */
+.scale5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--mw-space-8);
+}
+.scaleBtn {
+  min-height: 48px;
+  border-radius: var(--mw-radius-12);
+  border: 1.5px solid var(--mw-outline);
+  background: var(--mw-surface);
+  color: var(--mw-text-1);
+  font: var(--mw-type-headline);
+  cursor: pointer;
+}
+.scaleBtnActive {
+  background: var(--mw-primary);
+  border-color: var(--mw-primary);
+  color: var(--mw-on-primary);
+}
+
+/* Wahana member chips & cards */
+.memberStrip {
+  display: flex;
+  gap: var(--mw-space-8);
+  overflow-x: auto;
+  padding-bottom: var(--mw-space-4);
+}
+.memberChip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mw-space-4);
+  min-height: 36px;
+  padding: 0 var(--mw-space-12);
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+  font: var(--mw-type-caption-strong);
+  white-space: nowrap;
+}
+.rideGrid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mw-space-8);
+}
+.rideCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mw-space-12);
+  padding: var(--mw-space-12) var(--mw-space-16);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+  text-align: left;
+  cursor: pointer;
+  color: var(--mw-text-1);
+}
+.rideCardOff {
+  opacity: 0.65;
+  cursor: default;
+}
+.rideText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rideName {
+  font: var(--mw-type-body-strong);
+  overflow-wrap: anywhere;
+}
+.rideMeta {
+  font: var(--mw-type-caption);
+  color: var(--mw-text-2);
+}

@@ -28,9 +28,9 @@ export async function BerandaMomen({ context, now }: { context: MainWamContext; 
   return <MomenCard photos={news.latest.map(photo => photo.src.kecil)} unseen={news.unseen} by={by} sub={news.migrated ? newPhotosText(news.unseen, news.total, lang) : t(lang, "momen.noneYet")} />;
 }
 
-/** The tile itself (also for previews): the pill, three small photos, one line. */
-export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true }: { photos: (string | null)[]; sub: string; /** "Sari mengunggah di Aula Utama · 2 mnt lalu": replaces `sub` when there is a photo of someone else. */ by?: string | null; /** How many are new: the gold "12 baru" at the top right. */ unseen?: number; runner?: boolean }) {
-  const three = [0, 1, 2].map(index => photos[index] ?? null);
+/** The tile itself (also for previews): the pill, four small photos, one line. */
+export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true }: { photos: (string | null)[]; sub: string; /** "Sari mengunggah di Aula Utama · 2 mnt lalu": replaces `sub` when there is a photo of someone else. */ by?: string | null; /** How many are new: the "12 baru" at the top right. */ unseen?: number; runner?: boolean }) {
+  const four = [0, 1, 2, 3].map(index => photos[index] ?? null);
   return <Card as="article" className={css.tile}>
     {runner && <MomenQueueRunner />}
     <Link href={mainWamPath.moments()} className={css.open}>
@@ -39,7 +39,7 @@ export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true }:
       {unseen > 0 && <EyebrowLabel tone="gold" className={css.fresh}><PulseDot /><Words k="momen.card.new" vars={{ n: unseen }} /></EyebrowLabel>}
     </span>
     <span className={css.fan} aria-hidden>
-      {three.map((src, index) => <PhotoFill key={index} photo={src ? { src } : null} tone={(index + 2) as 2 | 3 | 4} className={css.photo} />)}
+      {four.map((src, index) => <PhotoFill key={index} photo={src ? { src } : null} tone={((index % 4) + 1) as 1 | 2 | 3 | 4} className={css.photo} />)}
     </span>
     <span className={css.line}>{by ?? sub}</span>
     </Link>
