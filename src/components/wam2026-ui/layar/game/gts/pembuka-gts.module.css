@@ -1,0 +1,35 @@
+/* P03 Pembuka sesi (73903, 74421) */
+.layar { display: flex; flex-direction: column; min-height: 100%; }
+.isi { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-16) var(--w-space-16) var(--w-space-24); }
+.judul { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.redup { color: var(--w-text-2); }
+
+.kartu {
+  display: flex; flex-direction: column; gap: var(--w-space-16); margin: 0; padding: var(--w-space-16);
+  list-style: none; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface);
+}
+.langkah { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.nomor {
+  display: flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--w-primary-container); color: var(--w-brand-deep); font-weight: 600; font-size: 16px; line-height: 1.38;
+}
+
+.poin { gap: var(--w-space-8); }
+.lipatan {
+  display: inline-flex; align-items: center; gap: var(--w-space-4); align-self: flex-start; min-height: 44px; padding: 0;
+  border: 0; background: none; color: var(--w-primary-teks); cursor: pointer;
+}
+.lipatan:active { color: var(--w-brand-deep); }
+
+.rincian { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.tabel { width: 100%; border-collapse: collapse; }
+.tabel th, .tabel td { padding: var(--w-space-8) 0; text-align: left; font-weight: inherit; vertical-align: middle; }
+.tabel thead th { color: var(--w-text-2); }
+.tabel tbody th, .tabel tbody td { color: var(--w-text-1); }
+.tabel tr { border-bottom: 1px solid var(--w-line); }
+.tabel tbody tr:last-child { border-bottom: 0; }
+.tabel th + th, .tabel th + td, .tabel td + td { padding-left: var(--w-space-8); }
+.tabel thead th:nth-child(2) { width: 48px; }
+.tabel thead th:nth-child(3) { width: 64px; }
+.tabel thead th:nth-child(4) { width: 40px; }
+.tabel .kanan { text-align: right; }

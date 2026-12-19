@@ -1,0 +1,8 @@
+/* P01 kartu Guess the Spot di Beranda (73672): surface, garis, radius 20, padding 16, jarak 12 */
+.kartu {
+  display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16);
+  border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface);
+}
+.redup { color: var(--w-text-2); }
+.tim { display: flex; align-items: center; gap: var(--w-space-12); }
+.timTeks { display: flex; flex-direction: column; min-width: 0; }

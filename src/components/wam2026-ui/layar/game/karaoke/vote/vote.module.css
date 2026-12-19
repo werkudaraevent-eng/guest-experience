@@ -1,0 +1,63 @@
+/* Layar Vote (desain 21b). Ukuran dari spec frame. */
+
+.keterangan { display: flex; flex-direction: column; gap: var(--w-space-8); }
+
+/* Daftar kandidat, pilih satu (109196) */
+.kandidat { display: flex; flex-direction: column; margin: 0; padding: 0; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); overflow: hidden; }
+.kandidat > * + * { border-top: 1px solid var(--w-line); }
+.baris {
+  display: flex; align-items: center; gap: var(--w-space-12); width: 100%; min-height: 62px;
+  padding: var(--w-space-8) var(--w-space-16); background: var(--w-surface); border: 0; text-align: left; color: var(--w-text-1);
+}
+button.baris { cursor: pointer; transition: background-color var(--w-durasi-cepat) var(--w-ease-standar); }
+button.baris:hover { background: var(--w-bg); }
+button.baris:active { background: var(--w-surface-2); }
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px;
+  border-radius: var(--w-radius-pill); background: var(--w-primary-container); color: var(--w-brand-deep);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43;
+}
+.kolom { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+.redup { color: var(--w-text-2); }
+.radio {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; box-sizing: border-box;
+  border-radius: var(--w-radius-pill); background: var(--w-bg); border: 2px solid var(--w-text-2); color: var(--w-on-primary);
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar), border-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.radio[data-pilih="true"] { background: var(--w-primary); border-color: var(--w-primary); }
+
+/* Banner galat (109433) */
+.galat { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-4) var(--w-space-4) var(--w-space-4) var(--w-space-16); border-radius: var(--w-radius-card); background: var(--w-danger-container); }
+.galat > svg { flex: none; color: var(--w-danger); }
+.galat > p { flex: 1 1 auto; min-width: 0; padding: var(--w-space-8) 0; }
+.kirimLagi {
+  flex: none; min-height: 44px; padding: 0 var(--w-space-12); border: 0; border-radius: var(--w-radius-small);
+  background: transparent; color: var(--w-text-1); cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43;
+}
+.kirimLagi:hover { background: rgba(154, 39, 61, 0.08); }
+
+/* Kartu foto, skala 1 sampai 5 (109265) */
+.foto { display: flex; align-items: center; justify-content: center; height: 128px; border-radius: var(--w-radius-small); background: var(--w-surface-2); color: var(--w-text-2); }
+.skala { display: flex; gap: var(--w-space-8); }
+.skala > button {
+  display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none;
+  border-radius: var(--w-radius-field); background: var(--w-surface); border: 1px solid var(--w-line); color: var(--w-text-1); cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 16px; line-height: 1.38;
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.skala > button:hover { background: var(--w-surface-2); }
+.skala > button[data-isi="true"] { background: var(--w-primary-container); border-color: var(--w-primary-container); color: var(--w-brand-deep); }
+.nilaiKet { color: var(--w-text-2); }
+
+/* Kartu keadaan (109316, 109363) */
+.keadaan { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.keadaan > div { display: flex; flex-direction: column; min-width: 0; }
+.aturan { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); }
+.aturan > li { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16); }
+.aturan > li + li { border-top: 1px solid var(--w-line); }
+.aturan > li > div { display: flex; flex-direction: column; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  button.baris, .radio, .skala > button { transition: none; }
+}

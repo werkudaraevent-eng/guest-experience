@@ -1,0 +1,9 @@
+/* Kartu Wahana di Beranda (77679 / 116386): surface, pad 16, jarak 12, radius 20 */
+.kartu { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.redup { color: var(--w-text-2); }
+.status { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.chip { display: inline-flex; align-items: center; gap: var(--w-space-8); min-height: 32px; padding: 0 var(--w-space-12); border-radius: var(--w-radius-pill); white-space: nowrap; }
+.berlangsung { background: var(--w-primary-container); color: var(--w-brand-deep); }
+.tutup { background: var(--w-surface-2); color: var(--w-text-2); }
+.skor { display: flex; align-items: flex-end; gap: var(--w-space-8); }
+.slotmu { color: var(--w-primary-teks); }

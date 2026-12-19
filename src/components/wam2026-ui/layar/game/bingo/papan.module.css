@@ -1,0 +1,86 @@
+/* Papan Night Bingo: frame 77070 (Kepala papan 114275, Isi 114297, Keterangan 114441). */
+
+.layar { display: flex; flex-direction: column; min-height: 100%; background: var(--w-bg); }
+.redup { color: var(--w-text-2); }
+
+/* Kepala papan: pad 12 16 4, gap 12 */
+.kepala { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16) var(--w-space-4); background: var(--w-bg); }
+.barisAtas { display: flex; align-items: center; gap: var(--w-space-12); }
+.judul { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.judul h1 { color: var(--w-text-1); }
+
+/* Chip Sisa waktu: 32 tinggi, primary-container, teks brand-deep, area ketuk 44 dari padding luar */
+.sisa {
+  flex: none; display: inline-flex; align-items: center; gap: var(--w-space-8); min-height: 32px; padding: 0 var(--w-space-12);
+  border-radius: var(--w-radius-pill); background: var(--w-primary-container); color: var(--w-brand-deep);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* Angka tim: tiga kartu 66 tinggi, gap 8 */
+.angka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--w-space-8); margin: 0; }
+.angkaKartu {
+  display: flex; flex-direction: column-reverse; align-items: center; padding: var(--w-space-8);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); text-align: center;
+}
+.angkaKartu dd { margin: 0; color: var(--w-text-1); }
+
+/* Isi: pad 8 16 24, gap 16 */
+.isi { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-8) var(--w-space-16) var(--w-space-24); }
+
+/* Papan 4 x 4: gap 4, kotak 84 tinggi radius 12 */
+.papan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--w-space-4); }
+.kotak {
+  position: relative; display: flex; min-height: 84px; padding: 0; overflow: hidden; text-align: left;
+  border-radius: var(--w-radius-small); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
+  cursor: pointer; transition: transform var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.kotak:active { transform: scale(0.97); }
+.kotak:hover { border-color: var(--w-text-2); }
+/* Garis kategori 4 px di tepi atas, di dalam bingkai */
+.kotak::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--kategori); z-index: 2; }
+.isiKotak {
+  position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--w-space-4);
+  padding: calc(var(--w-space-4) + 4px) var(--w-space-8) var(--w-space-8);
+}
+.nama { font-family: var(--w-font-teks); font-weight: 600; line-height: 1.3; overflow-wrap: break-word; hyphens: manual; }
+.bawah { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-4); min-height: 16px; }
+.keadaan { font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em; color: var(--w-text-2); }
+
+.tanda { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--w-radius-pill); color: var(--w-on-primary); }
+.tanda[data-status="sah"] { background: var(--w-success); }
+.tanda[data-status="ditinjau"] { background: var(--w-warning); }
+.tanda[data-status="ditolak"] { background: var(--w-danger); }
+
+/* Sah: foto tim + lapis gelap media-chip, bingkai success 1 px */
+.kotak[data-status="sah"] { border-color: var(--w-success); background: var(--w-text-1); color: var(--w-on-primary); }
+.kotak[data-status="sah"] .keadaan { color: var(--w-on-primary); }
+.foto, .fotoKosong { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.kotak[data-status="sah"]::after { content: ""; position: absolute; inset: 0; background: var(--w-media-chip); }
+/* Bagian garis: bingkai primary 3 px */
+.kotak[data-garis] { border: 3px solid var(--w-primary); }
+.kotak[data-garis] .isiKotak { padding-inline: var(--w-space-4); }
+
+/* Ditinjau: warning-container, bingkai warning */
+.kotak[data-status="ditinjau"] { background: var(--w-warning-container); border-color: var(--w-warning); }
+.kotak[data-status="ditinjau"] .keadaan { color: var(--w-warning); }
+/* Ulangi (ditolak): bingkai danger 2 px */
+.kotak[data-status="ditolak"] { border: 2px solid var(--w-danger); }
+.kotak[data-status="ditolak"] .keadaan { color: var(--w-danger); }
+/* Diperiksa: surface-2 */
+.kotak[data-status="diperiksa"] { background: var(--w-surface-2); }
+
+/* Keterangan: kategori gap 12, tanda gap 12, baris gap 8 */
+.keterangan { display: flex; flex-direction: column; gap: var(--w-space-8); }
+.legenda { display: flex; flex-wrap: wrap; gap: var(--w-space-4) var(--w-space-12); margin: 0; padding: 0; list-style: none; color: var(--w-text-1); }
+.legenda li { display: inline-flex; align-items: center; gap: var(--w-space-4); }
+.legendaBaris { flex-basis: 100%; }
+.titik { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ikonSah { display: inline-flex; color: var(--w-success); }
+.ikonTinjau { display: inline-flex; color: var(--w-warning); }
+.ikonUlangi { display: inline-flex; color: var(--w-danger); }
+.bingkai { width: 12px; height: 12px; border: 2px solid var(--w-primary); flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kotak { transition: none; }
+  .kotak:active { transform: none; }
+}

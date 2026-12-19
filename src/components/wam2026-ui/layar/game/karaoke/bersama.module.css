@@ -1,0 +1,139 @@
+/* Bagian bersama layar Karaoke Battle dan Vote (desain 21 dan 21b). Ukuran dari spec frame, token --w-*. */
+
+.layar { display: flex; flex-direction: column; min-height: 100%; }
+.isi { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-16) var(--w-space-16) var(--w-space-24); }
+.isiRapat { gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16); }
+
+/* Tombol info di Top bar: 44 x 44 tanpa bingkai (desain 75181 Aksi) */
+.tombolInfo {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none;
+  border: 0; border-radius: var(--w-radius-card); background: transparent; color: var(--w-text-1); cursor: pointer;
+}
+.tombolInfo:hover { background: var(--w-surface-2); }
+.tombolInfo:active { background: var(--w-line); }
+
+/* Kartu putih bergaris */
+.kartu {
+  display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card);
+}
+
+/* Chip status 32, ikon 24, label 12 (komponen Status) */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--w-space-8); align-self: flex-start; flex: none;
+  min-height: 32px; padding: 0 var(--w-space-12); border-radius: var(--w-radius-pill);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em;
+}
+.chip[data-nada="primary"] { background: var(--w-primary-container); color: var(--w-brand-deep); }
+.chip[data-nada="krem"] { background: var(--w-surface-2); color: var(--w-text-1); }
+.chip[data-nada="kremRedup"] { background: var(--w-surface-2); color: var(--w-text-2); }
+.chip[data-nada="sukses"] { background: var(--w-success-container); color: var(--w-success); }
+.barisChip { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+
+/* Kartu penampilan (P02a) */
+.tim { display: flex; align-items: center; gap: var(--w-space-12); }
+.lencanaBesar { display: inline-flex; flex: none; }
+.lencanaBesar > * { font-family: var(--w-font-display); font-size: 18px; }
+.redup { color: var(--w-text-2); }
+
+/* Penghitung suara (P02b, P03, P03b, P06) */
+.eyebrow { color: var(--w-text-2); }
+.angka { display: flex; align-items: flex-end; gap: var(--w-space-8); }
+.angkaBesar { font-family: var(--w-font-display); font-weight: 500; font-size: 56px; line-height: 1; letter-spacing: -0.02em; }
+.satuan { flex: 1 1 auto; min-width: 0; color: var(--w-text-2); }
+.bilah { height: 8px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); overflow: hidden; }
+.bilah > span { display: block; height: 100%; border-radius: var(--w-radius-pill); background: var(--w-primary); }
+
+/* Kartu kriteria slider */
+.kepala { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.kepalaTeks { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+.kriteria { font-family: var(--w-font-display); font-weight: 600; font-size: 16px; line-height: 1.38; }
+.nilaiAngka { font-family: var(--w-font-display); font-weight: 500; font-size: 40px; line-height: 1; letter-spacing: -0.01em; }
+.belum { color: var(--w-text-2); white-space: nowrap; }
+
+.range {
+  --isi: 0%;
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0;
+  background: transparent; cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 8px; border-radius: var(--w-radius-pill);
+  background: linear-gradient(to right, var(--w-primary) var(--isi), var(--w-surface-2) var(--isi));
+}
+.range::-moz-range-track { height: 8px; border-radius: var(--w-radius-pill); background: var(--w-surface-2); }
+.range::-moz-range-progress { height: 8px; border-radius: var(--w-radius-pill); background: var(--w-primary); }
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -8px; box-sizing: border-box;
+  border-radius: 50%; background: var(--w-primary); border: 2px solid var(--w-surface);
+  transition: transform var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.range::-moz-range-thumb { width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; background: var(--w-primary); border: 2px solid var(--w-surface); }
+.range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.range[data-kosong="true"]::-webkit-slider-thumb { background: var(--w-surface); border-color: var(--w-line); }
+.range[data-kosong="true"]::-moz-range-thumb { background: var(--w-surface); border-color: var(--w-line); }
+.range[data-kosong="true"]::-moz-range-progress { background: transparent; }
+.range:focus-visible { outline: 3px solid var(--w-info); outline-offset: 2px; border-radius: var(--w-radius-small); }
+
+.skala { display: flex; justify-content: space-between; color: var(--w-text-2); }
+.ketuk { display: flex; gap: var(--w-space-8); }
+.ketuk > button {
+  flex: 1 1 0; min-width: 0; min-height: 44px; border-radius: var(--w-radius-pill);
+  background: var(--w-surface); border: 1px solid var(--w-line); color: var(--w-text-1); cursor: pointer;
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43;
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar), border-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.ketuk > button:hover { background: var(--w-surface-2); }
+.ketuk > button[aria-pressed="true"] { background: var(--w-primary-container); border-color: var(--w-primary); color: var(--w-brand-deep); }
+
+/* Kaki kirim, menempel di bawah layar */
+.kaki {
+  position: sticky; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: var(--w-space-12);
+  padding: var(--w-space-16) var(--w-space-16) var(--w-space-24);
+  background: var(--w-surface); border-top: 1px solid var(--w-line);
+}
+.kakiRapat { gap: var(--w-space-8); padding: var(--w-space-12) var(--w-space-16); }
+.rata { display: flex; align-items: center; gap: var(--w-space-12); color: var(--w-text-2); }
+.rata > :first-child { flex: 1 1 auto; }
+.rataAngka { font-family: var(--w-font-display); font-weight: 500; font-size: 28px; line-height: 1.14; color: var(--w-text-1); }
+
+/* Sheet cara penilaian */
+.aturan { display: flex; flex-direction: column; gap: var(--w-space-16); }
+.aturanBaris { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.aturanIkon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px;
+  border-radius: var(--w-radius-pill); background: var(--w-surface-2); color: var(--w-text-1);
+}
+.aturanTeks { display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; }
+
+/* Daftar urutan tampil */
+.subjudul { font-family: var(--w-font-display); font-weight: 600; font-size: 16px; line-height: 1.38; }
+.daftar { list-style: none; margin: 0; padding: 0; background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); overflow: hidden; }
+.daftar > li + li { border-top: 1px solid var(--w-line); }
+.urutan { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12); }
+.urutan[data-keadaan="dinilai"] { background: var(--w-primary-container); }
+.nomor { flex: none; min-width: 20px; font-family: var(--w-font-display); font-weight: 500; font-size: 28px; line-height: 1.14; color: var(--w-text-2); }
+.urutanTeks { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+.status { display: flex; align-items: center; gap: var(--w-space-8); }
+.status > svg { flex: none; }
+.ikonSukses { color: var(--w-success); }
+.ikonDalam { color: var(--w-brand-deep); }
+
+/* Banner pesan (P03b) */
+.pesan { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12); border-radius: var(--w-radius-card); background: var(--w-surface-2); }
+.pesan > :last-child { flex: 1 1 auto; min-width: 0; }
+
+/* Kartu terkirim (P03, P06) */
+.terkirim { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16); border-radius: var(--w-radius-card); background: var(--w-success-container); }
+.terkirimBaris { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.terkirimBaris > div { display: flex; flex-direction: column; gap: var(--w-space-4); min-width: 0; }
+
+/* Ikon dalam lingkaran (P02b 48, P07 dan P08 40) */
+.lingkar { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: var(--w-radius-pill); background: var(--w-surface-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .range::-webkit-slider-thumb { transition: none; }
+  .range:active::-webkit-slider-thumb { transform: none; }
+}
+
+/* Penghitung dan bilah di kartu Beranda (75024, 108755): jarak 8 */
+.suaraMasuk { display: flex; flex-direction: column; gap: var(--w-space-8); }

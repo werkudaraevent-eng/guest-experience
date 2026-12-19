@@ -1,0 +1,38 @@
+/* 76869 P05 Kamera layar penuh: latar text-1, Atas pad 12 16, Bidik 358 x 560 radius 20, Rana pad 16 32 32 */
+
+.kamera { display: flex; flex-direction: column; min-height: 100%; background: var(--w-text-1); color: var(--w-on-primary); }
+.atas { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12) var(--w-space-16); }
+.judul { flex: 1 1 auto; min-width: 0; }
+
+.area { flex: 1 1 auto; display: flex; padding: 0 var(--w-space-16); }
+.bidik { position: relative; flex: 1 1 auto; min-height: 360px; max-height: 560px; overflow: hidden; border-radius: var(--w-radius-card); background: var(--w-brand-dark); }
+.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform var(--w-durasi-sedang) var(--w-ease-standar); }
+.foto[data-balik] { transform: scaleX(-1); }
+
+.petunjuk {
+  position: absolute; top: var(--w-space-12); left: var(--w-space-12); right: var(--w-space-12);
+  padding: var(--w-space-12); border-radius: var(--w-radius-small); background: var(--w-media-chip); color: var(--w-on-primary);
+}
+.lokasi {
+  position: absolute; left: 50%; bottom: var(--w-space-16); transform: translateX(-50%); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--w-space-8); padding: var(--w-space-4) var(--w-space-12);
+  border-radius: var(--w-radius-pill); background: var(--w-media-chip); color: var(--w-on-primary);
+}
+.titik { width: 8px; height: 8px; border-radius: 50%; background: var(--w-success-accent); flex: none; }
+
+.rana { display: flex; align-items: center; justify-content: space-between; padding: var(--w-space-16) var(--w-space-32) var(--w-space-32); margin-top: auto; }
+.bulat {
+  width: 56px; height: 56px; border-radius: var(--w-radius-pill); border: 0; background: var(--w-text-2); color: var(--w-on-primary); cursor: pointer;
+}
+.bulat[aria-pressed="true"] { background: var(--w-on-primary); color: var(--w-text-1); }
+.jepret {
+  width: 76px; height: 76px; border-radius: var(--w-radius-pill); border: 4px solid var(--w-on-primary); background: transparent;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+}
+.jepret span { width: 60px; height: 60px; border-radius: 50%; background: var(--w-on-primary); transition: transform var(--w-durasi-cepat) var(--w-ease-standar); }
+.jepret:active span { transform: scale(0.9); }
+.kamera :focus-visible { outline-color: var(--w-on-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .foto, .jepret span { transition: none; }
+}

@@ -1,0 +1,25 @@
+/* P06 Tebak (90754, 90773, 90799): isi padding 24 16, jarak 16 */
+.layar { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-24) var(--w-space-16); }
+.judul { display: flex; flex-direction: column; gap: var(--w-space-4); }
+.redup { color: var(--w-text-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; border: 0; }
+
+.foto { display: block; width: 100%; height: auto; aspect-ratio: 358 / 280; object-fit: cover; border-radius: var(--w-radius-card); background: var(--w-foto-isi); }
+
+/* Kartu pilihan: surface, padding 12, jarak 8; tiap pilihan 48, radius field */
+.pilihan {
+  display: flex; flex-direction: column; gap: var(--w-space-8); margin: 0; min-width: 0; padding: var(--w-space-12);
+  border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface);
+}
+.opsi {
+  display: flex; align-items: center; gap: var(--w-space-12); min-height: 48px; padding: var(--w-space-8) var(--w-space-16);
+  border-radius: var(--w-radius-field); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
+  text-align: left; cursor: pointer;
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar), border-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.opsi:active:not(:disabled) { background: var(--w-primary-container); border-color: var(--w-primary); }
+.opsi:disabled { cursor: default; }
+.nama { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.tanda { display: inline-flex; align-items: center; gap: var(--w-space-4); flex: none; }
+.benar { border: 2px solid var(--w-success); background: var(--w-success-container); color: var(--w-success); padding: 7px 15px; }
+.salah { border: 2px solid var(--w-danger); background: var(--w-danger-container); color: var(--w-danger); padding: 7px 15px; }

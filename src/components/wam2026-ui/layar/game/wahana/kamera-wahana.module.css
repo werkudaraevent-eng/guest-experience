@@ -1,0 +1,42 @@
+/* P05a / P05b Kamera bukti (78307, 117353): latar text-1, pad 16 16 24, jarak 16 */
+.layar {
+  display: flex; flex-direction: column; gap: var(--w-space-16); min-height: 100%;
+  padding: var(--w-space-16) var(--w-space-16) var(--w-space-24); background: var(--w-text-1); color: var(--w-on-primary);
+}
+.atas { display: flex; align-items: center; gap: var(--w-space-12); }
+.kembali {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px;
+  border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-media-chip); color: var(--w-on-primary); cursor: pointer;
+}
+.kembali:active { background: var(--w-text-2); }
+.judul { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+.pesan { display: flex; align-items: center; gap: var(--w-space-8); padding: var(--w-space-12); border-radius: var(--w-radius-card); background: var(--w-warning-container); color: var(--w-text-1); }
+.pesanIkon { color: var(--w-warning); }
+
+/* Bidikan 358 x 496, radius 20 */
+.bidik { position: relative; width: 100%; aspect-ratio: 358 / 496; max-height: 60vh; border-radius: var(--w-radius-card); overflow: hidden; background: var(--w-brand-dark); }
+.bidik img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 89% 50%; transform-origin: 75% 75%; transition: transform var(--w-durasi-sedang) var(--w-ease-keluar); }
+.bidik img[data-zoom="2"] { transform: scale(2); }
+.zoom { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: var(--w-space-8); }
+.zoomItem {
+  width: 44px; height: 44px; border-radius: var(--w-radius-pill); border: 0; cursor: pointer;
+  background: var(--w-media-chip); color: var(--w-on-primary);
+}
+.zoomItem[aria-pressed="true"] { background: var(--w-surface); color: var(--w-text-1); }
+.lokasi {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: var(--w-space-8);
+  padding: var(--w-space-8) var(--w-space-12); border-radius: var(--w-radius-pill); background: var(--w-media-chip); color: var(--w-on-primary); white-space: nowrap;
+}
+.titik { width: 8px; height: 8px; border-radius: 50%; background: var(--w-success-accent); }
+
+/* Rana 76, cincin putih 4, isi 60 */
+.baris { display: flex; justify-content: center; }
+.rana {
+  display: inline-flex; align-items: center; justify-content: center; width: 76px; height: 76px; padding: 0;
+  border-radius: var(--w-radius-pill); border: 4px solid var(--w-on-primary); background: transparent; cursor: pointer;
+}
+.rana span { width: 60px; height: 60px; border-radius: 50%; background: var(--w-surface); transition: transform var(--w-durasi-cepat) var(--w-ease-standar); }
+.rana:active span { transform: scale(0.92); }
+/* Fokus di atas latar gelap: garis putih supaya tetap terlihat */
+.layar :focus-visible { outline-color: var(--w-on-primary); }

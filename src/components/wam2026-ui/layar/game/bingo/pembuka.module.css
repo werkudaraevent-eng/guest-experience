@@ -1,0 +1,43 @@
+/* 77181 P02 / 112455 P02b Pembuka Night Bingo */
+
+.layar { display: flex; flex-direction: column; min-height: 100%; background: var(--w-bg); color: var(--w-text-1); }
+.redup { color: var(--w-text-2); }
+
+/* Kepala: pad 12 16 0, gap 8 */
+.kepala { display: flex; flex-direction: column; gap: var(--w-space-8); padding: var(--w-space-12) var(--w-space-16) 0; }
+.kicker { color: var(--w-primary-teks); white-space: pre-wrap; }
+
+/* Isi: pad 16 16 24, gap 16 */
+.isi { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-16) var(--w-space-16) var(--w-space-24); }
+.kartu {
+  display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card);
+}
+
+/* Langkah: lingkaran nomor 28 primary-container, teks brand-deep */
+.langkah { display: flex; flex-direction: column; gap: var(--w-space-12); margin: 0; padding: 0; list-style: none; }
+.langkah li { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.nomor {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--w-primary-container); color: var(--w-brand-deep);
+}
+
+.legenda { display: flex; flex-wrap: wrap; gap: var(--w-space-8) var(--w-space-16); margin: 0; padding: 0; list-style: none; }
+.legenda li { display: inline-flex; align-items: center; gap: var(--w-space-4); }
+.titik { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* Saklar rincian: garis atas, pad 12 0, teks 14 600 primary + caret 20 */
+.saklar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-8); min-height: var(--w-target-sentuh);
+  padding: var(--w-space-12) 0 0; border: 0; border-top: 1px solid var(--w-line); background: none; color: var(--w-primary-teks);
+  font-weight: 600; text-align: left; cursor: pointer;
+}
+.saklar span { font-weight: 600; }
+.saklar:hover span { text-decoration: underline; }
+
+.rincianWadah { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.rincianWadah[hidden] { display: none; }
+.rincian { display: flex; flex-direction: column; margin: 0; }
+.rincian div { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-12); padding: var(--w-space-8) 0; }
+.rincian div + div { border-top: 1px solid var(--w-line); }
+.rincian dd { margin: 0; flex: none; text-align: right; }

@@ -1,0 +1,72 @@
+/* P04 Menyusun, P04b sampai P04g, P05 Foto utuh: isi padding 24 16, jarak 12 */
+.layar { display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-24) var(--w-space-16); }
+.redup { color: var(--w-text-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Tangga tingkat: 5 kotak 52 tinggi, radius small */
+.tangga { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--w-space-8); margin: 0; padding: 0; list-style: none; }
+.anakTangga {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; height: 52px;
+  border-radius: var(--w-radius-small); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
+}
+.selesai { border-color: var(--w-success); background: var(--w-success-container); color: var(--w-success); }
+.aktif { border-color: var(--w-primary); background: var(--w-primary-container); color: var(--w-brand-deep); }
+
+/* Stat: tiga kartu, numeral 24, label Body S */
+.statBaris { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--w-space-8); }
+.stat {
+  display: flex; flex-direction: column; align-items: center; gap: var(--w-space-4); padding: var(--w-space-12) var(--w-space-4);
+  border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); text-align: center;
+}
+
+.target {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-12);
+  padding: var(--w-space-12) var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface);
+}
+.pil {
+  display: inline-flex; align-items: center; flex: none; padding: var(--w-space-4) var(--w-space-12); border-radius: var(--w-radius-pill);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43;
+}
+.pilAktif { background: var(--w-primary-container); color: var(--w-brand-deep); }
+.pilMati { background: var(--w-surface-2); color: var(--w-text-2); }
+
+/* Papan: garis antar keping dari stroke 1 line, keping terpilih stroke 4 primary */
+.areaPapan { display: flex; justify-content: center; }
+.papan { position: relative; aspect-ratio: 1; border-radius: var(--w-radius-card); overflow: hidden; background: var(--w-line); }
+.grid { display: grid; }
+.keping {
+  position: relative; overflow: hidden; padding: 0; border: 0; margin: 0; background: var(--w-foto-isi); cursor: pointer;
+  aspect-ratio: 1; touch-action: manipulation;
+}
+.keping img { position: absolute; max-width: none; object-fit: cover; pointer-events: none; user-select: none; }
+.keping::after {
+  content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px var(--w-line); pointer-events: none;
+  transition: box-shadow var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.keping[data-terpilih]::after { box-shadow: inset 0 0 0 4px var(--w-primary); }
+.keping:focus-visible { outline: 3px solid var(--w-info); outline-offset: -3px; z-index: 1; }
+.keping:active::after { box-shadow: inset 0 0 0 2px var(--w-primary); }
+
+.fotoPenuh { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.jalurIntip { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--w-media-chip); }
+.jalurIntip span { display: block; height: 100%; background: var(--w-on-primary); transition: width 100ms linear; }
+.labelUtuh {
+  position: absolute; left: 50%; bottom: var(--w-space-16); transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: var(--w-space-4); padding: var(--w-space-4) var(--w-space-12);
+  border-radius: var(--w-radius-pill); background: var(--w-success); color: var(--w-on-primary);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 14px; line-height: 1.43; white-space: nowrap;
+}
+
+/* Tahan untuk lihat foto: 52 tinggi, surface; sesudah dipakai surface-2 dan teks redup */
+.intip {
+  display: flex; align-items: center; justify-content: center; gap: var(--w-space-8); min-height: 52px; padding: 0 var(--w-space-16);
+  border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
+  cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+  transition: background-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+.intip[data-ditahan], .intip:active:not(:disabled) { background: var(--w-surface-2); }
+.intipMati, .intip:disabled { background: var(--w-surface-2); color: var(--w-text-2); cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jalurIntip span { transition: none; }
+}

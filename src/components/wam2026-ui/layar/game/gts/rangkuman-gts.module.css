@@ -1,0 +1,24 @@
+/* P08 Rangkuman sesi (74141, 74354): isi padding 24 16, jarak 16 */
+.layar { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-24) var(--w-space-16); }
+.judul { display: flex; flex-direction: column; gap: var(--w-space-4); }
+.redup { color: var(--w-text-2); }
+
+.kartu { padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); }
+.kartuTabel { padding: var(--w-space-8) var(--w-space-16); }
+.angka { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--w-space-8); }
+
+.tabel { width: 100%; border-collapse: collapse; }
+.tabel th, .tabel td { padding: var(--w-space-8) 0; text-align: left; font-weight: inherit; }
+.tabel thead th { color: var(--w-text-2); }
+.tabel tbody th, .tabel tbody td { color: var(--w-text-1); }
+.tabel tr { border-bottom: 1px solid var(--w-line); }
+.tabel tbody tr:last-child { border-bottom: 0; }
+.tabel th + th, .tabel th + td, .tabel td + td { padding-left: var(--w-space-8); }
+.tabel thead th:nth-child(2) { width: 56px; }
+.tabel thead th:nth-child(3), .tabel thead th:nth-child(4) { width: 44px; }
+.tabel .kanan { text-align: right; }
+
+.status {
+  display: flex; align-items: center; gap: var(--w-space-8); padding: var(--w-space-16);
+  border-radius: var(--w-radius-card); background: var(--w-success-container); color: var(--w-success);
+}

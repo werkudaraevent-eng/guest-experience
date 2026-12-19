@@ -1,0 +1,17 @@
+/* 76281 Kartu Night Bingo: surface, garis 1, radius card, pad 16, gap 12 */
+.kartu {
+  display: flex; flex-direction: column; gap: var(--w-space-12); padding: var(--w-space-16);
+  background: var(--w-surface); border: 1px solid var(--w-line); border-radius: var(--w-radius-card); color: var(--w-text-1);
+}
+.redup { color: var(--w-text-2); }
+.status { display: flex; flex-wrap: wrap; gap: var(--w-space-8); }
+.chip { display: inline-flex; align-items: center; gap: var(--w-space-8); min-height: 32px; padding: 0 var(--w-space-12); border-radius: var(--w-radius-pill); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.berlangsung { background: var(--w-primary-container); color: var(--w-brand-deep); }
+.sisa { background: var(--w-surface-2); color: var(--w-text-2); }
+.isi { display: flex; align-items: flex-start; gap: var(--w-space-16); }
+.teks { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--w-space-4); }
+/* Papan mini 68 x 68: kotak 14, gap 4 */
+.mini { flex: none; display: grid; grid-template-columns: repeat(4, 14px); gap: var(--w-space-4); }
+.mini span { width: 14px; height: 14px; border-radius: 4px; background: var(--w-surface-2); border: 1px solid var(--w-line); }
+.mini span[data-keadaan="garis"] { background: var(--w-primary); border-color: var(--w-primary); }
+.mini span[data-keadaan="ditinjau"] { background: var(--w-warning); border-color: var(--w-warning); }

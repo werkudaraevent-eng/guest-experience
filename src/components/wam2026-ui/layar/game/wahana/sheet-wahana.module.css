@@ -1,0 +1,15 @@
+/* Sheet Wahana: pad 12 16 24, jarak 16 (spec Sheet 117091 dst.) */
+/* Kelas digandakan supaya menang atas .sheet fondasi tanpa bergantung urutan muat CSS. */
+.sheet.sheet { padding: var(--w-space-12) var(--w-space-16) var(--w-space-24); gap: var(--w-space-16); }
+.sheet.sheet:focus { outline: none; }
+.pegangan { display: flex; justify-content: center; height: 4px; }
+.pegangan span { width: 40px; height: 4px; border-radius: var(--w-radius-pill); background: var(--w-line); }
+.kepala { display: flex; align-items: flex-start; gap: var(--w-space-12); }
+.judul { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--w-space-4); min-height: 44px; overflow-wrap: anywhere; }
+
+/* Label tingkat: titik 8, Label 12/600 */
+.tingkat {
+  display: inline-flex; align-items: center; gap: var(--w-space-4);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em;
+}
+.titik { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }

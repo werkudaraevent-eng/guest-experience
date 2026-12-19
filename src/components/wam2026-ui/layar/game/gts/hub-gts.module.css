@@ -1,0 +1,63 @@
+/* P02 Hub Guess the Spot (73732, 74537, 74604) */
+.layar { display: flex; flex-direction: column; min-height: 100%; }
+
+/* Kepala game: hero-bg krem, sudut bawah radius sheet, padding 52 20 20 20, jarak 8 */
+.kepala {
+  display: flex; flex-direction: column; gap: var(--w-space-8);
+  padding: 52px var(--w-space-20) var(--w-space-20);
+  background: var(--w-hero-bg); border-radius: 0 0 var(--w-radius-sheet) var(--w-radius-sheet);
+}
+.barisAtas { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-12); min-height: 44px; }
+.pilKelompok {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--w-space-16);
+  border-radius: var(--w-radius-pill); background: var(--w-surface); color: var(--w-brand-deep);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 13px; line-height: 1.2;
+}
+.eyebrow { color: var(--w-kicker-on-red); white-space: pre-wrap; }
+.judul { color: var(--w-on-hero); }
+.ringkas { color: var(--w-on-hero-2); }
+
+.isi { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-16) var(--w-space-16) var(--w-space-24); }
+.linimasa { display: flex; flex-direction: column; gap: var(--w-space-12); }
+
+.kartu {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--w-space-8);
+  padding: var(--w-space-16); border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface);
+}
+.kartu > * { max-width: 100%; }
+.redup { color: var(--w-text-2); }
+.sukses { color: var(--w-success); }
+.peringatan { color: var(--w-warning); }
+
+/* Status sesi: pill 32, ikon 24, label 12 */
+.status {
+  display: inline-flex; align-items: center; gap: var(--w-space-8); min-height: 32px; padding: 0 var(--w-space-12);
+  border-radius: var(--w-radius-pill);
+}
+.statusDibuka { background: var(--w-primary-container); color: var(--w-brand-deep); }
+.statusTutup { background: var(--w-surface-2); color: var(--w-text-2); }
+
+/* Anggota tim: 2 baris x 5, avatar 44 dengan lencana status 20 */
+.anggota {
+  list-style: none; margin: 0; padding: var(--w-space-8) 0; width: 100%;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: var(--w-space-8); row-gap: var(--w-space-12);
+}
+.orang { display: flex; flex-direction: column; align-items: center; gap: var(--w-space-4); min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.avatarBungkus { position: relative; width: 46px; height: 46px; }
+.avatar {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--w-primary-container); color: var(--w-brand-deep);
+  font-family: var(--w-font-display); font-weight: 600; font-size: 18px;
+}
+.lencanaStatus {
+  position: absolute; left: 26px; top: 26px; display: flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%; background: var(--w-surface);
+}
+
+.keterangan {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: var(--w-space-16); row-gap: var(--w-space-8);
+}
+.keterangan li { display: inline-flex; align-items: center; gap: var(--w-space-8); }
+
+.galat { background: var(--w-surface); }
+.caraMain { display: flex; }

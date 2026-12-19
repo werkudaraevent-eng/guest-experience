@@ -1,0 +1,2 @@
+/* 16826: Banner Offline selebar layar 390 x 48 tepat di bawah Top bar (radius 20 dari komponen Banner) */
+.banner > * { align-items: center; }

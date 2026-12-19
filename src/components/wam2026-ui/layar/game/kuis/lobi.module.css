@@ -1,0 +1,6 @@
+/* 16449 isi: pad 16 gap 16; kartu Kelompokmu surface-2 radius 20 pad 16 gap 8; Cara menilai gap 12, daftar gap 16 */
+.isi { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-16); color: var(--w-text-1); }
+.redup { color: var(--w-text-2); }
+.kamu { display: flex; flex-direction: column; gap: var(--w-space-8); padding: var(--w-space-16); border-radius: var(--w-radius-card); background: var(--w-surface-2); }
+.nilai { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.daftar { display: flex; flex-direction: column; gap: var(--w-space-16); margin: 0; padding: 0; list-style: none; }

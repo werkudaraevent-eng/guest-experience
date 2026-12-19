@@ -1,0 +1,6 @@
+/* 16653: kepala pad 12 16 gap 8; daftar pad 16 gap 16 mengisi sisa tinggi; aksi pad 16, tombol di dasar */
+.layar { display: flex; flex-direction: column; min-height: 100%; color: var(--w-text-1); }
+.redup { color: var(--w-text-2); }
+.kepala { display: flex; flex-direction: column; gap: var(--w-space-8); padding: var(--w-space-12) var(--w-space-16); }
+.daftar { display: flex; flex-direction: column; gap: var(--w-space-16); flex: 1 1 auto; margin: 0; padding: var(--w-space-16); list-style: none; }
+.aksi { position: sticky; bottom: 0; padding: var(--w-space-16); background: var(--w-bg); }

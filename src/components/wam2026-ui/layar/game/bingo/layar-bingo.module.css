@@ -1,0 +1,62 @@
+/* Isi sheet Night Bingo: P04 syarat dan petunjuk, P06 tandai anggota, P07 pindai, P08 sampai P11 status. */
+
+.redup { color: var(--w-text-2); }
+
+/* P04 Syarat: gap 8, ikon centang 16 success */
+.syarat { display: flex; flex-direction: column; gap: var(--w-space-8); margin: 0; padding: 0; list-style: none; color: var(--w-text-1); }
+.syarat li { display: flex; align-items: flex-start; gap: var(--w-space-8); }
+.cek { display: inline-flex; flex: none; padding-top: 2px; color: var(--w-success); }
+
+/* P04 Petunjuk garis: primary-container, radius card, pad 12, gap 8, teks brand-deep */
+.petunjuk {
+  display: flex; align-items: flex-start; gap: var(--w-space-8); padding: var(--w-space-12);
+  border-radius: var(--w-radius-card); background: var(--w-primary-container); color: var(--w-brand-deep);
+}
+.petunjuk svg { flex: none; }
+
+/* P08, P10: baris status, chip + keterangan */
+.status { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-12); flex-wrap: wrap; }
+
+/* P06 Tandai anggota */
+.anggota { display: flex; flex-direction: column; gap: var(--w-space-4); }
+.chipAnggota { display: flex; flex-wrap: wrap; gap: var(--w-space-8); padding-top: var(--w-space-8); }
+.chip {
+  display: inline-flex; align-items: center; gap: var(--w-space-4); min-height: 32px; padding: 0 var(--w-space-12);
+  border-radius: var(--w-radius-pill); border: 1px solid var(--w-line); background: var(--w-surface); color: var(--w-text-1);
+  font-family: var(--w-font-teks); font-weight: 600; font-size: 12px; line-height: 1.33; letter-spacing: 0.02em; cursor: pointer;
+  position: relative; transition: background-color var(--w-durasi-cepat) var(--w-ease-standar);
+}
+/* Area ketuk 44 tanpa membesarkan chip */
+.chip::after { content: ""; position: absolute; inset: -6px -2px; }
+.chip:hover { border-color: var(--w-text-2); }
+.chip[aria-pressed="true"] { background: var(--w-success-container); border-color: var(--w-success-container); color: var(--w-success); }
+
+/* P07 Pita pindai di atas foto: pita on-media-jalur 40 tinggi, garis primary 2 px */
+.pita {
+  position: absolute; left: 0; right: 0; top: 42%; height: 20%; background: var(--w-on-media-jalur); opacity: 0.4;
+  animation: pindai 1.6s var(--w-ease-standar) infinite alternate;
+}
+.garisPindai {
+  position: absolute; left: 0; right: 0; top: 62%; height: 2px; background: var(--w-primary);
+  animation: pindai 1.6s var(--w-ease-standar) infinite alternate;
+}
+.teksPeriksa { display: flex; flex-direction: column; gap: var(--w-space-4); color: var(--w-text-1); }
+
+/* P09 Papan mini 140 x 140, kotak 32 gap 4 */
+.papanMini { align-self: center; display: grid; grid-template-columns: repeat(4, 32px); gap: var(--w-space-4); }
+.papanMini span { width: 32px; height: 32px; border-radius: var(--w-radius-small); background: var(--w-surface-2); border: 1px solid var(--w-line); }
+.papanMini span[data-garis] { background: var(--w-primary); border-color: var(--w-primary); }
+.judulGaris { display: flex; flex-direction: column; gap: var(--w-space-4); color: var(--w-text-1); }
+
+/* P11 Alasan tolak: danger-container, radius card, pad 12, gap 8 */
+.alasan {
+  display: flex; align-items: flex-start; gap: var(--w-space-8); padding: var(--w-space-12);
+  border-radius: var(--w-radius-card); background: var(--w-danger-container); color: var(--w-text-1);
+}
+.alasan > span:first-child { display: inline-flex; flex: none; color: var(--w-danger); }
+
+@keyframes pindai { from { transform: translateY(-120%); } to { transform: translateY(120%); } }
+@media (prefers-reduced-motion: reduce) {
+  .pita, .garisPindai { animation: none; }
+  .chip { transition: none; }
+}

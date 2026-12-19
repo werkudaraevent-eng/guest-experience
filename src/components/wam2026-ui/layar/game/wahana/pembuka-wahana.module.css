@@ -1,0 +1,34 @@
+/* P02a / P02b Pembuka Wahana (78637, 116488) */
+.kepala { display: flex; padding: var(--w-space-8) 0 var(--w-space-8) var(--w-space-4); }
+.isi { display: flex; flex-direction: column; gap: var(--w-space-16); padding: var(--w-space-8) var(--w-space-16) var(--w-space-24); }
+.redup { color: var(--w-text-2); }
+
+.kartu {
+  display: flex; flex-direction: column; gap: var(--w-space-16); margin: 0; padding: var(--w-space-16);
+  list-style: none; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface);
+}
+.kartuPoin { gap: var(--w-space-12); }
+.langkah { display: flex; gap: var(--w-space-12); align-items: flex-start; }
+.nomor {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px;
+  border-radius: var(--w-radius-pill); background: var(--w-primary-container); color: var(--w-brand-deep);
+}
+
+.poin { display: flex; flex-direction: column; gap: var(--w-space-12); margin: 0; }
+.barisPoin { display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-12); }
+.barisPoin dd { margin: 0; }
+.garis { height: 1px; background: var(--w-line); }
+
+.pemicu {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--w-space-8); width: 100%; min-height: 44px;
+  padding: 0; border: 0; background: transparent; cursor: pointer; text-align: left; color: var(--w-primary-teks);
+}
+.pemicu:active { opacity: 0.7; }
+
+.rincian { display: flex; flex-direction: column; gap: var(--w-space-12); }
+.rincian[hidden] { display: none; }
+.daftar { margin: 0; border-radius: var(--w-radius-card); border: 1px solid var(--w-line); background: var(--w-surface); overflow: hidden; }
+.barisAturan { display: flex; align-items: center; gap: var(--w-space-12); padding: var(--w-space-12); }
+.barisAturan + .barisAturan { border-top: 1px solid var(--w-line); }
+.barisAturan dt { flex: 1 1 auto; min-width: 0; }
+.barisAturan dd { margin: 0; flex: none; }
