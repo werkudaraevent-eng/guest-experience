@@ -39,14 +39,25 @@ export function HalamanKelola({ remah, judul, keterangan, aksi, tab, children }:
   );
 }
 
-/** Tab isi (pill 36): tautan antar layar, tab aktif dari path. Pola dibandingkan persis. */
+/**
+ * Pola tab yang menyala untuk `pathname`: pola terpanjang yang sama dengan path atau menjadi awalannya,
+ * jadi subrute (isi-acara/kamar, guess-the-spot/slot/1) menyalakan tabnya sendiri, bukan tab induk.
+ */
+export function tabAktif(tab: TabAdmin[], pathname: string): string | undefined {
+  const jalur = pathname.replace(/\/$/, "");
+  return tab
+    .filter((t) => jalur === admin(t.pola) || jalur.startsWith(`${admin(t.pola)}/`))
+    .sort((a, b) => b.pola.length - a.pola.length)[0]?.pola;
+}
+
+/** Tab isi (pill 36): tautan antar layar, tab aktif dari awalan path (lihat `tabAktif`). */
 export function TabIsi({ tab, label = "Bagian" }: { tab: TabAdmin[]; label?: string }) {
   const pathname = usePathname() ?? "";
-  const aktif = pathname.replace(/\/$/, "");
+  const aktif = tabAktif(tab, pathname);
   return (
     <nav className={k.tabIsi} aria-label={label}>
       {tab.map((t) => (
-        <Link key={t.pola} href={admin(t.pola)} className={k.tabItem} aria-current={aktif === admin(t.pola) ? "page" : undefined}>
+        <Link key={t.pola} href={admin(t.pola)} className={k.tabItem} aria-current={aktif === t.pola ? "page" : undefined}>
           {t.label}
         </Link>
       ))}
@@ -63,10 +74,11 @@ export const TAB_ISI_ACARA: TabAdmin[] = [
   { label: "Info acara", pola: "isi-acara/info-acara" },
 ];
 
-/** Tab Modul acara (91827). Awarding dan Silent Meeting tidak punya frame di 34/34b: membuka keadaan belum dibuat. */
+/**
+ * Tab Modul acara (91827). Desain juga memuat Awarding dan Silent Meeting di depan, tetapi keduanya tidak punya
+ * frame di 34/34b; tab itu disembunyikan supaya tidak ada tautan mati.
+ */
 export const TAB_MODUL_ACARA: TabAdmin[] = [
-  { label: "Awarding", pola: "modul-acara/awarding" },
-  { label: "Silent Meeting", pola: "modul-acara/silent-meeting" },
   { label: "Kuis live", pola: "modul-acara/kuis-live" },
   { label: "Guess the Spot", pola: "modul-acara/guess-the-spot" },
   { label: "Karaoke Battle", pola: "modul-acara/karaoke-battle" },
@@ -128,14 +140,17 @@ export function Pilihan({ label, bantuan, pilihan, ...rest }: { label: string; b
 
 function useLapisan(terbuka: boolean, onTutup: () => void) {
   const ref = useRef<HTMLDivElement>(null);
+  // onTutup di ref: fungsi baru tiap render tidak boleh menjalankan ulang efek fokus.
+  const tutupRef = useRef(onTutup);
+  useEffect(() => { tutupRef.current = onTutup; });
   useEffect(() => {
     if (!terbuka) return;
     const pemicu = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const tekan = (e: KeyboardEvent) => { if (e.key === "Escape") onTutup(); };
+    const tekan = (e: KeyboardEvent) => { if (e.key === "Escape") tutupRef.current(); };
     document.addEventListener("keydown", tekan);
     return () => { document.removeEventListener("keydown", tekan); pemicu?.focus?.(); };
-  }, [terbuka, onTutup]);
+  }, [terbuka]);
   return ref;
 }
 

@@ -29,7 +29,13 @@ describe("klasemen", () => {
     expect(KLASEMEN_FINAL.map((b) => b.kelompok).sort()).toEqual(KELOMPOK.map((k) => k.id).sort());
   });
 
-  it("total = Spot + Karaoke + Bingo + Wahana + Misi", () => {
+  it("urutan game: 1 Guess the Spot, 2 Night Bingo, 3 Karaoke, 4 Wahana", () => {
+    expect(KOMPONEN_KLASEMEN.filter((k) => k.nomorGame).map((k) => [k.nomorGame, k.id])).toEqual([[1, "spot"], [2, "bingo"], [3, "karaoke"], [4, "wahana"]]);
+    expect(TAHAP_AWARD_NIGHT.slice(0, 4).map((t) => t.komponen)).toEqual(["spot", "bingo", "karaoke", "wahana"]);
+    expect(RAPOR_PARALAYANG.rincian.map((r) => r.komponen)).toEqual(["spot", "bingo", "karaoke", "wahana", "misi"]);
+  });
+
+  it("total = Spot + Bingo + Karaoke + Wahana + Misi", () => {
     for (const b of KLASEMEN_FINAL) expect(komponen.reduce((s, k) => s + b.skor[k], 0)).toBe(b.total);
   });
 
@@ -54,7 +60,8 @@ describe("klasemen", () => {
       expect(baris(p.kelompok).skor.karaoke).toBe(p.poin);
     });
     expect(AWARD_NIGHT_PESERTA.dibuka[0].kelompokmu.poin).toBe(baris("paralayang").skor.spot);
-    expect(AWARD_NIGHT_PESERTA.dibuka[1].kelompokmu.poin).toBe(baris("paralayang").skor.karaoke);
+    expect(AWARD_NIGHT_PESERTA.dibuka[1].kelompokmu.poin).toBe(baris("paralayang").skor.bingo);
+    expect(AWARD_NIGHT_PESERTA.dibuka[1].juara.poin).toBe(baris(AWARD_NIGHT_PESERTA.dibuka[1].juara.kelompok).skor.bingo);
   });
 
   it("rapor Paralayang sama dengan klasemen, peringkat per game benar", () => {

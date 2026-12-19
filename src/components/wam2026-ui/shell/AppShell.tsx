@@ -6,7 +6,8 @@ import { pakaiShellPonsel } from "../data/keadaan";
 import { SEMUA_LAYAR_APP, cariEntri } from "../layar";
 import { DASAR_APP } from "../layar/rute";
 import { Tema } from "../theme/Tema";
-import { BilahStatus, TabBar } from "../ui/shell";
+import type { Peran } from "../data/types";
+import { BilahStatus, TabBar, type IdTab } from "../ui/shell";
 import { PenyediaToast } from "../ui/Toast";
 import { PenyediaDemo, useDemo } from "./Demo";
 import { PanelDemo } from "./PanelDemo";
@@ -20,6 +21,22 @@ export function segmenDari(pathname: string | null, dasar: string): string[] {
   return sisa.split("/").filter(Boolean);
 }
 
+/**
+ * Rute tab bar khusus peran. Dipakai hanya bila registri memang punya layar untuk peran itu di rute tersebut;
+ * selain itu tab membuka rute bawaan (layar peserta).
+ */
+const TAB_PERAN: Partial<Record<Peran, Partial<Record<IdTab, string>>>> = {
+  intern: { agenda: "intern/agenda", saya: "intern/saya" },
+};
+
+export function tujuanTab(peran: Peran): Partial<Record<IdTab, string>> {
+  const hasil: Partial<Record<IdTab, string>> = {};
+  for (const [tab, pola] of Object.entries(TAB_PERAN[peran] ?? {}) as [IdTab, string][]) {
+    if (SEMUA_LAYAR_APP.some((e) => e.pola === pola && e.peran?.includes(peran))) hasil[tab] = pola;
+  }
+  return hasil;
+}
+
 function Bingkai({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { peran, jam } = useDemo();
@@ -30,7 +47,7 @@ function Bingkai({ children }: { children: ReactNode }) {
       <BilahStatus jam={jam} className={s.hanyaBingkai} />
       <PenyediaToast>
         <main className={s.isi} id="isi">{children}</main>
-        {tab !== null || !hasil ? <TabBar aktif={tab} dasar={DASAR_APP} /> : null}
+        {tab !== null || !hasil ? <TabBar aktif={tab} dasar={DASAR_APP} tujuan={tujuanTab(peran)} /> : null}
       </PenyediaToast>
       {pakaiShellPonsel(peran) ? null : <p className={s.catatanPeran}>Admin memakai layar desktop. Buka Admin dari daftar layar.</p>}
     </div>

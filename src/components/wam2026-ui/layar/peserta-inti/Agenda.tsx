@@ -9,7 +9,6 @@ import { useDemo } from "../../shell/Demo";
 import { teks } from "../../theme/Tema";
 import { Banner, ChipJenis, ChipStatus, Ikon, Skeleton, TombolTautan } from "../../ui";
 import { RUTE, app } from "../rute";
-import { IKON_AGENDA, type NamaIkonAgenda } from "./ikon-agenda";
 import s from "./agenda.module.css";
 
 /*
@@ -58,21 +57,12 @@ export const TEKS_AGENDA = {
   ceklisKosong: { judul: "Belum ada ceklis", isi: "Panitia akan menambahkan butir persiapan sebelum acara." },
 } as const;
 
-/** Ikon lokal (ikon-agenda.ts) dengan ukuran dan warna seperti Ikon fondasi. */
-export function IkonAgenda({ nama, ukuran = 24 }: { nama: NamaIkonAgenda; ukuran?: number }) {
-  return (
-    <svg width={ukuran} height={ukuran} viewBox="0 0 256 256" fill="currentColor" aria-hidden focusable="false">
-      <path d={IKON_AGENDA[nama]} />
-    </svg>
-  );
-}
-
 /** Empty state Agenda: ikon 64 di lingkaran krem 140, judul Montserrat 22, satu kalimat (desain 8436, 8485, 10860). */
-export function KosongAgenda({ ikon, judul, isi }: { ikon: "calendar-blank" | NamaIkonAgenda; judul: string; isi: string }) {
+export function KosongAgenda({ ikon, judul, isi }: { ikon: "calendar-blank" | "list-checks"; judul: string; isi: string }) {
   return (
     <div className={s.kosong}>
       <div className={s.kosongLingkar} aria-hidden>
-        {ikon === "calendar-blank" ? <Ikon nama="calendar-blank" ukuran={64} /> : <IkonAgenda nama={ikon} ukuran={64} />}
+        <Ikon nama={ikon} ukuran={64} />
       </div>
       <h2 className={`${teks.mont22} ${s.kosongJudul}`}>{judul}</h2>
       <p className={`${teks.bodyS} ${s.kosongIsi}`}>{isi}</p>

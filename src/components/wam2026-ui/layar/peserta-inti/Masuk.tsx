@@ -7,8 +7,11 @@ import { Banner, Input, Tombol } from "../../ui";
 import type { PropsLayar } from "../tipe";
 import { app } from "../rute";
 import { EMAIL_CONTOH, JEDA_MEMUAT, PASSWORD_TIRUAN, RUTE_MASUK, akunDemo, ruteMulai, sedangLuring } from "./masuk-alur";
-import { GAMBAR_PINTU, GAMBAR_WORDMARK } from "./masuk-gambar";
 import s from "./masuk.module.css";
+
+/* Gambar header (halaman 05, frame 6536): KV/Pintu (node 11195) dan KV/Wordmark maroon (node 34245), WebP skala 2. */
+const GAMBAR_PINTU = "/dev/wam2026-ui/masuk/pintu.webp";
+const GAMBAR_WORDMARK = "/dev/wam2026-ui/masuk/wordmark.webp";
 
 /*
  * Masuk (halaman 05): 6536 kosong, 87401 password awal, 6640 memuat, 6614 tanpa internet,

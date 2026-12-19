@@ -17,17 +17,23 @@ export const TAB: { id: IdTab; label: string; ikon: IconName; href: string }[] =
   { id: "saya", label: "Saya", ikon: "tab-saya", href: "saya" },
 ];
 
-/** Tab bar bawah: Beranda, Agenda, Momen, Saya. `dasar` = awalan rute app. */
-export function TabBar({ aktif, dasar }: { aktif: IdTab | null; dasar: string }) {
+/**
+ * Tab bar bawah: Beranda, Agenda, Momen, Saya. `dasar` = awalan rute app.
+ * `tujuan` mengganti rute tab tertentu (mis. tab Agenda intern ke `intern/agenda`).
+ */
+export function TabBar({ aktif, dasar, tujuan }: { aktif: IdTab | null; dasar: string; tujuan?: Partial<Record<IdTab, string>> }) {
   return (
     <nav className={s.tabBar} aria-label="Navigasi utama">
-      {TAB.map((t) => (
-        <Link key={t.id} href={t.href ? `${dasar}/${t.href}` : dasar} className={s.tab} aria-current={aktif === t.id ? "page" : undefined}>
+      {TAB.map((t) => {
+        const href = tujuan?.[t.id] ?? t.href;
+        return (
+        <Link key={t.id} href={href ? `${dasar}/${href}` : dasar} className={s.tab} aria-current={aktif === t.id ? "page" : undefined}>
           <span className={s.tabIndikator} aria-hidden />
           <Ikon nama={t.ikon} />
           <span>{t.label}</span>
         </Link>
-      ))}
+        );
+      })}
     </nav>
   );
 }

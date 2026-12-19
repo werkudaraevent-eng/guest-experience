@@ -42,7 +42,7 @@ src/app/dev-preview/wam2026-ui/
   app/[[...layar]]/page.tsx semua layar HP lewat registri
   admin/layout.tsx          shell admin
   admin/[[...layar]]/page.tsx
-public/dev/wam2026-ui/      foto dari desain (JPG terkompresi), URL /dev/wam2026-ui/<nama>.jpg
+public/dev/wam2026-ui/      foto dari desain (JPG terkompresi), URL /dev/wam2026-ui/<nama>.jpg; subfolder masuk/, wrapped/
 ```
 
 ## Mendaftarkan layar
@@ -87,11 +87,15 @@ import { RUTE, app } from "../rute";                  // <Link href={app(RUTE.mi
   `Switch`, `Input` (label, galat, bantuan, multibaris), `TabSegmen`, `LencanaKelompok`, `Avatar`, `Progres`, `Kartu`,
   `BarisDaftar`, `Banner` (offline, galat, info, kunci), `KeadaanKosong` (ikon di lingkaran krem), `KeadaanGalat`,
   `Skeleton`, `SkeletonKartu`, `Sheet` (biasa, konfirmasi, formulir), `useToast()`, `TopBar`, `HeaderLabel`, `TabBar`.
+  `KeadaanKosong` menerima `ukuranIkon`, `Avatar` menerima `className`. Rute tab bar per peran ada di `shell/AppShell.tsx`
+  (`TAB_PERAN`, mis. Agenda dan Saya intern).
 - Sheet dan toast tampil di dalam bingkai ponsel. Skeleton per bagian, bukan satu layar penuh.
 - Navigasi selalu `next/link` atau `router.push`, tanpa muat ulang. Kembali: `TopBar` (pakai `kembaliKe` bila jelas).
 - Ikon: `<Ikon nama="bell" />`, nama dari `ui/icons.ts` (Phosphor Regular, diekspor dari desain). Ikon yang belum ada:
   buat `ikon-lokal.ts` di folder areamu dengan path SVG yang diekspor dari desain, dan sebutkan di laporan.
 - Foto: `<img src="/dev/wam2026-ui/x.jpg" width height alt>`; selalu beri ukuran atau `aspect-ratio`.
+  Gambar selalu lewat path `public/`, jangan `new URL(..., import.meta.url)` atau data URI besar di kode.
+- Teks khusus pembaca layar: `teks.srOnly`. Gerak pegas: `var(--w-ease-pegas)`.
 
 ## Membaca desain dengan figcraft-cli
 

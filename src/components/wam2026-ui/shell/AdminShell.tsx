@@ -43,11 +43,13 @@ export function menuAdmin(): { grup: string; item: ItemMenu[] }[] {
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [buka, setBuka] = useState(false);
-  const aktif = segmenDari(pathname, DASAR_ADMIN).join("/");
+  const segmen = segmenDari(pathname, DASAR_ADMIN);
+  // Menu menyala menurut segmen pertama path: subrute (isi-acara/kamar, modul-acara/wahana) ikut menyalakan menunya.
+  const awal = segmen[0] ?? "ringkasan";
   return (
     <Tema className={s.adminHalaman}>
       <PenyediaDemo peranAwal="admin">
-        <PenyediaToast>
+        <PenyediaToast posisi="layar">
           <button type="button" className={s.adminPemicu} aria-expanded={buka} aria-controls="menu-admin" onClick={() => setBuka((b) => !b)}>
             <Ikon nama={buka ? "x" : "dots-six-vertical"} ukuran={20} />
             Menu
@@ -61,7 +63,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <div key={g.grup} className={s.adminGrup}>
                 <span className={s.adminGrupLabel}>{g.grup}</span>
                 {g.item.map((i) => (
-                  <Link key={i.label} href={`${DASAR_ADMIN}/${i.pola}`} className={s.adminItem} aria-current={aktif === i.pola ? "page" : undefined} onClick={() => setBuka(false)}>
+                  <Link key={i.label} href={`${DASAR_ADMIN}/${i.pola}`} className={s.adminItem} aria-current={awal === i.pola.split("/")[0] ? "page" : undefined} onClick={() => setBuka(false)}>
                     {i.label}
                   </Link>
                 ))}

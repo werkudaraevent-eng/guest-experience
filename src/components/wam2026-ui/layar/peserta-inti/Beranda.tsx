@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { EVENT, HARI, cariSesi, sesiHari } from "../../data/agenda";
+import { EVENT, cariSesi, sesiHari } from "../../data/agenda";
 import { RANI_ANGKA, RANI_PERJALANAN } from "../../data/rani";
 import { cariKelompok } from "../../data/orang";
 import { PETA } from "../../data/batu";
 import { GTS_INFO } from "../../data/game-gts";
-import { labelHari, nomorHari, progresSesi, rentangJam, sapaan, sorotanBeranda } from "../../data/keadaan";
+import { HARI_LAGI_SEBELUM_ACARA, labelHari, nomorHari, progresSesi, rentangJam, sapaan, sorotanBeranda } from "../../data/keadaan";
 import type { KeadaanHari, Sesi } from "../../data/types";
 import { useDemo } from "../../shell/Demo";
 import { teks } from "../../theme/Tema";
@@ -334,16 +334,11 @@ function kartuTetap(sekarang: Sesi, kicker: string, opsi: { sebelum?: string; na
   return [...samping(opsi.sebelum ? sesi(opsi.sebelum) : undefined, "SELESAI"), utama, ...samping(opsi.nanti ? sesi(opsi.nanti) : undefined, "AKAN DATANG")];
 }
 
-/** Hari demo H-minus: jumlah hari dari tab H-3 (2 Jan) ke hari pertama (5 Jan). */
-function hariLagi(): number {
-  return Number(EVENT.tanggalMulai.slice(8)) - Number(HARI[0].subTab.split(" ")[0]);
-}
-
 /** Lebar isi jalur kemajuan di sampel desain (104 dari 318) untuk keadaan dengan jam tetap. */
 const PROGRES_DESAIN = 104 / 318;
 
 function BerandaHMinus() {
-  const n = hariLagi();
+  const n = HARI_LAGI_SEBELUM_ACARA;
   return (
     <>
       <Kepala salam="SELAMAT PAGI" label={`${n} hari lagi  ·  ${EVENT.kota}`} />

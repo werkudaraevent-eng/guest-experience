@@ -11,8 +11,11 @@ const KELAS: Record<JenisToast, string> = { sukses: s.toastSukses, galat: s.toas
 
 const KonteksToast = createContext<(pesan: string, jenis?: JenisToast) => void>(() => {});
 
-/** Penyedia toast. Sudah dipasang oleh shell app; layar cukup memanggil `useToast()`. */
-export function PenyediaToast({ children }: { children: ReactNode }) {
+/**
+ * Penyedia toast. Sudah dipasang oleh shell app; layar cukup memanggil `useToast()`.
+ * `posisi="layar"` (shell admin): wadah fixed di kanan bawah jendela, bukan absolut di dalam bingkai ponsel.
+ */
+export function PenyediaToast({ children, posisi = "bingkai" }: { children: ReactNode; posisi?: "bingkai" | "layar" }) {
   const [daftar, setDaftar] = useState<ItemToast[]>([]);
   const nomor = useRef(0);
   const tampil = useCallback((pesan: string, jenis: JenisToast = "sukses") => {
@@ -23,7 +26,7 @@ export function PenyediaToast({ children }: { children: ReactNode }) {
   return (
     <KonteksToast.Provider value={tampil}>
       {children}
-      <div className={s.toastWadah} aria-live="polite">
+      <div className={posisi === "layar" ? `${s.toastWadah} ${s.toastWadahLayar}` : s.toastWadah} aria-live="polite">
         {daftar.map((t) => (
           <div key={t.id} className={`${s.toast} ${KELAS[t.jenis]}`} role={t.jenis === "galat" ? "alert" : "status"}>
             <Ikon nama={IKON[t.jenis]} className={s.bannerIkon} />

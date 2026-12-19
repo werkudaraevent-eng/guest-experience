@@ -23,14 +23,18 @@ type Props = {
 export function Sheet({ terbuka, onTutup, judul, varian = "biasa", children, aksi }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const idJudul = useId();
+  // onTutup disimpan di ref: pemanggil sering memberi fungsi baru tiap render, dan efek fokus
+  // tidak boleh berjalan ulang karenanya (fokus akan terebut dari isian di dalam sheet).
+  const tutupRef = useRef(onTutup);
+  useEffect(() => { tutupRef.current = onTutup; });
   useEffect(() => {
     if (!terbuka) return;
     const pemicu = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const tekan = (e: KeyboardEvent) => { if (e.key === "Escape") onTutup(); };
+    const tekan = (e: KeyboardEvent) => { if (e.key === "Escape") tutupRef.current(); };
     document.addEventListener("keydown", tekan);
     return () => { document.removeEventListener("keydown", tekan); pemicu?.focus?.(); };
-  }, [terbuka, onTutup]);
+  }, [terbuka]);
   if (!terbuka) return null;
   return (
     <div className={s.scrim} onClick={onTutup}>

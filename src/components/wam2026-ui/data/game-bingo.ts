@@ -212,7 +212,7 @@ export const BINGO_TINJAUAN_PANITIA = {
     { kelompok: "jodipan", misi: "trick-eye", jam: "20.18", ai: 61 },
     { kelompok: "cangar", misi: "street-food", jam: "20.19", ai: 55 },
   ] as AntreanBingo[],
-  catatanAi: "Terlihat 2 orang tertawa, tetapi foto gelap sehingga wajah sulit dipastikan. Ditandai di aplikasi: Rani (FIN) dan Sari (HR).",
+  catatanAi: "Terlihat 2 orang tertawa, tetapi foto gelap sehingga wajah sulit dipastikan. Ditandai di aplikasi: Rani (CRE) dan Sari (HR).",
   ditandai: ["rani", "sari"],
   fotoTinjauan: "/dev/wam2026-ui/bingo-tinjau-candid.jpg",
   alasanTolak: ["Salah lokasi", "Foto buram", "Anggota kurang", "Foto layar HP", "Wajah sulit dikenali"],

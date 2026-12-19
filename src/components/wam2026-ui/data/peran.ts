@@ -236,8 +236,8 @@ export const GAME_INTERN = {
   teks: "Kamu bertugas sebagai petugas game. Intern tidak ikut bermain dan tidak masuk kelompok.",
   jadwal: [
     { judul: "Game 1 · Guess the Spot", keterangan: "Hari 1 · di kereta · bantu panitia kereta", chip: "Selesai" },
-    { judul: "Game 2 · Karaoke Battle", keterangan: "Hari 2 malam · dokumentasi", chip: "Selesai" },
-    { judul: "Game 3 · Night Bingo", keterangan: "Hari 2 · 19.30 · jaga pos 3", chip: "Tugasmu" },
+    { judul: "Game 2 · Night Bingo", keterangan: "Hari 2 · 19.30 · jaga pos 3", chip: "Selesai" },
+    { judul: "Game 3 · Karaoke Battle", keterangan: "Hari 2 malam · dokumentasi", chip: "Tugasmu" },
     { judul: "Game 4 · Wahana Jatim Park 1", keterangan: "Hari 3 · 09.00 · jaga pos Sky Ride", chip: "Tugasmu" },
   ],
   terkunci: {

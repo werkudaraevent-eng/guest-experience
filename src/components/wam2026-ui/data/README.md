@@ -42,7 +42,7 @@ Impor dari `@/components/wam2026-ui/data` (index.ts mengekspor semua berkas).
 | Night Bingo | 4 dari 16 kotak sah, 1 garis, 750 poin; 38 kotak sah malam ini |
 | Karaoke | 41 dari 50 penonton menilai; 288 suara = 276 penonton + 12 BOD |
 | Wahana | Paralayang 413 = 338 (3.380 / 10) + 75 bonus jelajah; 17 wahana sah |
-| Klasemen final | Tugu 4.170, Coban Rondo 3.934, Paralayang 3.859, Jodipan 3.480, Kayutangan 3.410, Cangar 3.324 (Spot + Karaoke + Bingo + Wahana + Misi) |
+| Klasemen final | Tugu 4.170, Coban Rondo 3.934, Paralayang 3.859, Jodipan 3.480, Kayutangan 3.410, Cangar 3.324 (Spot + Bingo + Karaoke + Wahana + Misi) |
 | WLM Rani | 1.420 + 2.520 / 10 = +1.672 poin WLM |
 | Wrapped | Rani 8 foto, hadir 14 dari 16, undangan 017 / 060 |
 
@@ -55,7 +55,8 @@ Kartu Akan datang di Beranda memilih game berikutnya hari itu (frame 613: Night 
 ## Pertentangan desain yang sudah diputuskan
 
 - Klasemen BOD 15.10: catatan lama 3.920 / 3.774 / 3.704, desain 84616 dan 79596 memakai 4.170 / 3.934 / 3.859. Ikut desain.
-- Urutan game ikut keputusan 17 Des (Bingo Game 2, Karaoke Game 3); frame 80124 dan 83525 masih menulis sebaliknya.
+- Urutan game ikut keputusan 17 Des: Game 1 Guess the Spot, Game 2 Night Bingo, Game 3 Karaoke Battle, Game 4 Wahana
+  (klasemen.ts, TAHAP_AWARD_NIGHT, Award Night peserta, finalisasi, rapor). Frame 83525 masih menulis sebaliknya.
 - Poin misi tersedia: 06 menulis +480, 19 menulis +400. Dipakai +400.
 - Nama di desain yang bukan tokoh 9ai-b dipetakan ke tokoh: Pak Hendra jadi Pak Surya (BOD), Tika jadi Maya, fotografer Maya Anindita dan Dimas Arsana jadi Lina dan Arif.
 - Beberapa frame menulis kelompok atau departemen orang berbeda dengan TABEL TOKOH (Bagas, Nanda, Laras, Yoga, dan lain). Data ikut orang.ts; teks yang tertulis di desain disimpan apa adanya bila memang bagian layar.
@@ -63,3 +64,5 @@ Kartu Akan datang di Beranda memilih game berikutnya hari itu (frame 613: Night 
 - Cuaca Hari 1: halaman 12 menulis 18 sampai 25°C, agenda 08 menulis 18 sampai 19°C. Agenda ikut 08.
 - Progres kartu Sedang berlangsung dihitung dari jam (08.20 dari 08.00 sampai 12.00 = 8%); gambar desain 613 kira-kira 33%.
 - Halaman 17 Seru tidak ada di salinan desain.
+- Keadaan demo "Sebelum acara" (id `h-3`): Beranda menulis "21 hari lagi" persis frame 7672 (`HARI_LAGI_SEBELUM_ACARA`),
+  tidak dihitung dari tab H-3 di Agenda.

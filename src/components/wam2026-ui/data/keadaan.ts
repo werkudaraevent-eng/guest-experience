@@ -16,13 +16,19 @@ export const DAFTAR_PERAN: { id: Peran; label: string }[] = [
 ];
 
 export const DAFTAR_KEADAAN: { id: KeadaanHari; label: string }[] = [
-  { id: "h-3", label: "H-3" },
+  { id: "h-3", label: "Sebelum acara" },
   { id: "hari-1", label: "Hari 1" },
   { id: "hari-2", label: "Hari 2" },
   { id: "hari-3", label: "Hari 3" },
   { id: "hari-4", label: "Hari 4" },
   { id: "sesudah", label: "Sesudah acara" },
 ];
+
+/**
+ * Hitung mundur Beranda sebelum acara (frame 7672 menulis "21 hari lagi"). Angka desain, tidak dihitung
+ * dari tab H-3 di Agenda: keadaan demo "Sebelum acara" mewakili masa persiapan mana pun sebelum 5 Jan.
+ */
+export const HARI_LAGI_SEBELUM_ACARA = 21;
 
 /** Keadaan bawaan demo: Hari 2 pukul 08.20 (sampel Beranda 613). */
 export const KEADAAN_AWAL: { peran: Peran; keadaan: KeadaanHari } = { peran: "peserta", keadaan: "hari-2" };

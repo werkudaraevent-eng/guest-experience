@@ -1,15 +1,6 @@
-/*
- * Ikon yang belum ada di ui/icons.ts. Path diekspor (SVG) dari salinan desain, halaman 24, instance 79245.
- * Usul fondasi: pindahkan "list-checks" ke ui/icons.ts.
- */
-const LIST_CHECKS =
-  "M18 8.25C18 8.665 17.665 9 17.25 9L9 9C8.586 9 8.25 8.665 8.25 8.25C8.25 7.836 8.586 7.5 9 7.5L17.25 7.5C17.665 7.5 18 7.836 18 8.25ZM9 3L17.25 3C17.665 3 18 2.665 18 2.25C18 1.836 17.665 1.5 17.25 1.5L9 1.5C8.586 1.5 8.25 1.836 8.25 2.25C8.25 2.665 8.586 3 9 3ZM17.25 13.5L9 13.5C8.586 13.5 8.25 13.836 8.25 14.25C8.25 14.665 8.586 15 9 15L17.25 15C17.665 15 18 14.665 18 14.25C18 13.836 17.665 13.5 17.25 13.5ZM4.72 0.22L2.25 2.69L1.281 1.72C0.988 1.427 0.513 1.427 0.22 1.72C-0.073 2.013 -0.073 2.488 0.22 2.781L1.72 4.281C1.86 4.422 2.051 4.501 2.25 4.501C2.449 4.501 2.64 4.422 2.781 4.281L5.781 1.281C6.074 0.988 6.074 0.513 5.781 0.22C5.488 -0.073 5.013 -0.073 4.72 0.22ZM4.72 6.22L2.25 8.69L1.281 7.72C0.988 7.427 0.513 7.427 0.22 7.72C-0.073 8.013 -0.073 8.488 0.22 8.781L1.72 10.281C1.86 10.422 2.051 10.501 2.25 10.501C2.449 10.501 2.64 10.422 2.781 10.281L5.781 7.281C6.074 6.988 6.074 6.513 5.781 6.22C5.488 5.927 5.013 5.927 4.72 6.22ZM4.72 12.22L2.25 14.69L1.281 13.72C0.988 13.427 0.513 13.427 0.22 13.72C-0.073 14.013 -0.073 14.488 0.22 14.781L1.72 16.281C1.86 16.422 2.051 16.501 2.25 16.501C2.449 16.501 2.64 16.422 2.781 16.281L5.781 13.281C6.074 12.988 6.074 12.513 5.781 12.22C5.488 11.927 5.013 11.927 4.72 12.22Z";
+import { Ikon } from "../../../ui/Ikon";
 
-/** Ikon list-checks (Phosphor Regular) dekoratif, warna dari `color` induk. */
+/** Ikon list-checks (ui/icons.ts, instance desain 79245) dekoratif, warna dari `color` induk. */
 export function IkonListChecks({ ukuran = 24 }: { ukuran?: number }) {
-  return (
-    <svg width={ukuran} height={ukuran} viewBox="0 0 24 24" fill="currentColor" aria-hidden focusable="false" style={{ flex: "none" }}>
-      <path d={LIST_CHECKS} transform="translate(3 3.75)" />
-    </svg>
-  );
+  return <Ikon nama="list-checks" ukuran={ukuran} />;
 }

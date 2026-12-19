@@ -34,6 +34,7 @@ describe("Beranda peserta", () => {
     keadaanDemo = "h-3";
     await tampilkan();
     expect(screen.getByText("WERKUDARA ANNUAL MEETING")).toBeTruthy();
+    expect(screen.getByText("21 hari lagi")).toBeTruthy();
     expect(screen.getByText("Persiapan berangkat").closest("a")?.getAttribute("href")).toContain("h0-persiapan");
   });
 

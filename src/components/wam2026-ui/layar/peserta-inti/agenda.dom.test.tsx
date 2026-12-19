@@ -94,6 +94,14 @@ describe("Detail sesi", () => {
     expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/agenda");
   });
 
+  it("sub-rute memaksa chip Berikutnya (9299) dan Sedang berlangsung (10100), lepas dari jam demo", async () => {
+    await tampilkan(detail("h2-pemaparan", "berikutnya"), "hari-1");
+    expect(within(screen.getByRole("dialog", { name: "Pemaparan departemen" })).getByText("Berikutnya")).toBeTruthy();
+    cleanup();
+    await tampilkan(detail("h3-siapkan-award", "berlangsung"), "hari-3");
+    expect(within(screen.getByRole("dialog", { name: "Siapkan untuk Award Night" })).getByText("Sedang berlangsung")).toBeTruthy();
+  });
+
   it("hadir, tidak hadir dengan sheet hubungi panitia, dibatalkan, jadwal berubah, memuat", async () => {
     await tampilkan(detail("h2-pemaparan", "hadir"));
     expect(screen.getByText("Hadir 07.52")).toBeTruthy();

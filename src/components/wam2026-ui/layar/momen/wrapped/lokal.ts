@@ -3,10 +3,10 @@ import { WRAPPED_RANI, type KartuWrapped } from "../../../data/wrapped";
 /*
  * Data lokal Wrapped: urutan kartu untuk URL, tema bilah, dan gambar latar dari desain 27.
  * Gambar latar diekspor dari frame desain (11643, 11811, 11973, 12111, 12137, 12309, 30530) dan disimpan
- * di folder aset/ area ini (usulan: pindahkan ke public/dev/wam2026-ui/ lewat fondasi).
+ * di public/dev/wam2026-ui/wrapped/.
  */
 
-const url = (nama: string) => new URL(`./aset/${nama}`, import.meta.url).href;
+const url = (nama: string) => `/dev/wam2026-ui/wrapped/${nama}`;
 
 export const ASET_WRAPPED = {
   kvPembuka: url("kv-pembuka.jpg"),

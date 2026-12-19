@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { KELOMPOK_SAYA, KLASEMEN_FINAL, KLASEMEN_LENGKAP_PESERTA } from "../../../data/klasemen";
+import { KELOMPOK_SAYA, KLASEMEN_FINAL, KLASEMEN_LENGKAP_PESERTA, RUMUS_TOTAL } from "../../../data/klasemen";
 import { cariKelompok } from "../../../data/orang";
 import { teks } from "../../../theme/Tema";
 import { LencanaKelompok, TopBar } from "../../../ui";
 import { RUTE, app } from "../../rute";
 import { Pesan, Status } from "./bagian";
-import { RUMUS_TOTAL_DESAIN, angka, barisRincian, namaKelompok } from "./data-lokal";
+import { angka, barisRincian, namaKelompok } from "./data-lokal";
 import s from "./klasemen.module.css";
 
 /**
@@ -21,7 +21,7 @@ export function KlasemenLengkap() {
       <TopBar judul="Klasemen WAM" kembaliKe={app(RUTE.saya)} />
       <div className={s.isi}>
         <Status nada="sukses" ikon="check-circle">{k.status}</Status>
-        <p className={`${teks.bodyS} ${s.redup}`}>{RUMUS_TOTAL_DESAIN}</p>
+        <p className={`${teks.bodyS} ${s.redup}`}>{RUMUS_TOTAL}</p>
         <ol className={s.daftarKlasemen} aria-label="Klasemen 6 kelompok">
           {KLASEMEN_FINAL.map((b) => {
             const saya = b.kelompok === KELOMPOK_SAYA;

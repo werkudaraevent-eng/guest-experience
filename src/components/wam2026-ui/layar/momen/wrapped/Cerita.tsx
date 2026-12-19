@@ -8,6 +8,7 @@ import { cariOrang } from "../../../data/orang";
 import {
   BATANG_HARI_RAMAI, KAKI_WRAPPED, KARTU_BAGIKAN, KOTAK_HADIR_RANI, SALAM_BOD_KEADAAN, WRAPPED_PENGANTAR,
 } from "../../../data/wrapped";
+import { teks } from "../../../theme/Tema";
 import { Avatar, Banner, Chip, Ikon, Tombol } from "../../../ui";
 import type { PropsLayar } from "../../tipe";
 import { RUTE, app } from "../../rute";
@@ -545,7 +546,7 @@ export function PenampilCerita({ kodeAwal, tanpaFoto = false, bagikanTerbuka = f
 
   return (
     <section className={s.cerita} aria-roledescription="cerita" aria-label="WAM Wrapped">
-      <p className={s.srOnly} aria-live="polite">Kartu {indeks + 1} dari {total}</p>
+      <p className={teks.srOnly} aria-live="polite">Kartu {indeks + 1} dari {total}</p>
       <div key={`${indeks}-${bod}`} className={`${s.kartu} ${latar}`} onClick={ketuk} onPointerDown={mulaiGeser} onPointerUp={akhirGeser}>
         {isi}
       </div>

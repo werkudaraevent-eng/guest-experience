@@ -27,7 +27,7 @@ import s from "./detail-sesi.module.css";
  * dan halaman 10 (10385, 10569, 10716, sheet kecil 10933 dan 11054).
  */
 
-export type TampilDetail = "memuat" | "dibatalkan" | "jadwal-berubah" | "hadir" | "tidak-hadir" | "berlangsung";
+export type TampilDetail = "memuat" | "dibatalkan" | "jadwal-berubah" | "hadir" | "tidak-hadir" | "berlangsung" | "berikutnya";
 export type TampilCeklis = "biasa" | "offline" | "semua";
 
 /** Teks tetap layar Detail sesi, persis seperti desain. */
@@ -243,7 +243,8 @@ export function DetailSesi({ param, tampil, ceklis }: PropsLayar & { tampil?: Ta
   const batal = tampil === "dibatalkan" && SESI_DIBATALKAN.has(asli.id);
   const ubah = tampil === "jadwal-berubah" ? JADWAL_BERUBAH[asli.id] : undefined;
   const sesi: Sesi = ubah ? { ...asli, mulai: ubah.jam ?? asli.mulai, tempat: ubah.tempat ?? asli.tempat } : asli;
-  const status: StatusSesi = tampil === "berlangsung" ? "berlangsung" : statusSesi(asli, keadaan);
+  // Sub-rute berlangsung dan berikutnya memaksa chip status (9299, 10100) supaya terbuka dari indeks, lepas dari jam demo.
+  const status: StatusSesi = tampil === "berlangsung" || tampil === "berikutnya" ? tampil : statusSesi(asli, keadaan);
   const game = Boolean(sesi.game);
   const persiapan = sesi.jenis === "Persiapan";
   const lokasi = persiapan ? sesi.tempat.split(" · ")[0] : sesi.tempat;
@@ -361,6 +362,7 @@ export const DetailSesiJadwalBerubah = (p: PropsLayar) => <DetailSesi {...p} tam
 export const DetailSesiHadir = (p: PropsLayar) => <DetailSesi {...p} tampil="hadir" />;
 export const DetailSesiTidakHadir = (p: PropsLayar) => <DetailSesi {...p} tampil="tidak-hadir" />;
 export const DetailSesiBerlangsung = (p: PropsLayar) => <DetailSesi {...p} tampil="berlangsung" />;
+export const DetailSesiBerikutnya = (p: PropsLayar) => <DetailSesi {...p} tampil="berikutnya" />;
 export const CeklisLayar = (p: PropsLayar) => <DetailSesi {...p} ceklis="biasa" />;
 export const CeklisOffline = (p: PropsLayar) => <DetailSesi {...p} ceklis="offline" />;
 export const CeklisSemua = (p: PropsLayar) => <DetailSesi {...p} ceklis="semua" />;

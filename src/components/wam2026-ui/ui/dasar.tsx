@@ -175,9 +175,9 @@ export function LencanaKelompok({ kelompok, ukuran = 40 }: { kelompok: Pick<Kelo
 }
 
 /** Avatar inisial 44 px. `foto` opsional (URL di /dev/wam2026-ui). */
-export function Avatar({ inisial, nama, foto, ukuran = 44 }: { inisial: string; nama: string; foto?: string; ukuran?: number }) {
+export function Avatar({ inisial, nama, foto, ukuran = 44, className }: { inisial: string; nama: string; foto?: string; ukuran?: number; className?: string }) {
   return (
-    <span className={s.avatar} style={{ width: ukuran, height: ukuran, fontSize: Math.round(ukuran * 0.41) }} role="img" aria-label={nama}>
+    <span className={gabung(s.avatar, className)} style={{ width: ukuran, height: ukuran, fontSize: Math.round(ukuran * 0.41) }} role="img" aria-label={nama}>
       {foto ? <img src={foto} alt="" width={ukuran} height={ukuran} /> : inisial}
     </span>
   );
@@ -253,11 +253,14 @@ export function Banner({ jenis, children }: { jenis: JenisBanner; children: Reac
 
 /* ---------- Empty state dan galat ---------- */
 
-/** Empty state berikon: ikon garis di lingkaran krem 140, judul, satu kalimat, tombol opsional. */
-export function KeadaanKosong({ ikon, judul, isi, aksi }: { ikon: IconName; judul: string; isi: string; aksi?: ReactNode }) {
+/**
+ * Empty state berikon: ikon garis di lingkaran krem 140, judul, satu kalimat, tombol opsional.
+ * `ukuranIkon` bawaan 56; beberapa frame memakai 64.
+ */
+export function KeadaanKosong({ ikon, judul, isi, aksi, ukuranIkon = 56 }: { ikon: IconName; judul: string; isi: string; aksi?: ReactNode; ukuranIkon?: number }) {
   return (
     <div className={s.kosong}>
-      <div className={s.kosongLingkar} aria-hidden><Ikon nama={ikon} ukuran={56} /></div>
+      <div className={s.kosongLingkar} aria-hidden><Ikon nama={ikon} ukuran={ukuranIkon} /></div>
       <h2 className={s.kosongJudul}>{judul}</h2>
       <p className={s.kosongIsi}>{isi}</p>
       {aksi ? <div className={s.kosongAksi}>{aksi}</div> : null}

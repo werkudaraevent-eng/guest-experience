@@ -3,7 +3,7 @@ import {
   AgendaBelumTerbit, AgendaCeklisKosong, AgendaDibatalkan, AgendaJadwalBerubah, AgendaLayar, AgendaMemuat, AgendaOffline, AgendaTanpaSesi,
 } from "./Agenda";
 import {
-  CeklisLayar, CeklisOffline, CeklisSemua, DetailSesiBerlangsung, DetailSesiDibatalkan, DetailSesiHadir, DetailSesiJadwalBerubah, DetailSesiLayar,
+  CeklisLayar, CeklisOffline, CeklisSemua, DetailSesiBerikutnya, DetailSesiBerlangsung, DetailSesiDibatalkan, DetailSesiHadir, DetailSesiJadwalBerubah, DetailSesiLayar,
   DetailSesiMemuat, DetailSesiTidakHadir,
 } from "./DetailSesi";
 
@@ -34,6 +34,8 @@ export const LAYAR_AGENDA: EntriLayar[] = [
   { pola: "agenda/:id/jadwal-berubah", judul: "Detail sesi · jadwal berubah", peran: P, tab: "agenda", komponen: DetailSesiJadwalBerubah, frame: "9773", contoh: "agenda/h2-sesi-kelompok/jadwal-berubah", keadaan: "hari-2" },
   { pola: "agenda/:id/hadir", judul: "Detail sesi · hadir tercatat", peran: P, tab: "agenda", komponen: DetailSesiHadir, frame: "9555", contoh: "agenda/h2-pemaparan/hadir", keadaan: "hari-2" },
   { pola: "agenda/:id/tidak-hadir", judul: "Detail sesi · tidak tercatat hadir, sheet hubungi panitia", peran: P, tab: "agenda", komponen: DetailSesiTidakHadir, frame: "9664, 11054", contoh: "agenda/h2-pemaparan/tidak-hadir", keadaan: "hari-3" },
+  { pola: "agenda/:id/berikutnya", judul: "Detail sesi · berikutnya, absen menyala, sheet jendela absen", peran: P, tab: "agenda", komponen: DetailSesiBerikutnya, frame: "9299, 10933", contoh: "agenda/h2-pemaparan/berikutnya", keadaan: "hari-2" },
+  { pola: "agenda/:id/berlangsung", judul: "Detail sesi · dengan ceklis, sedang berlangsung", peran: P, tab: "agenda", komponen: DetailSesiBerlangsung, frame: "10100", contoh: "agenda/h3-siapkan-award/berlangsung", keadaan: "hari-3" },
   { pola: "agenda/:id/berlangsung", judul: "Detail sesi · game Night Bingo berlangsung", peran: P, tab: "agenda", komponen: DetailSesiBerlangsung, frame: "123218", contoh: "agenda/h2-bingo/berlangsung", keadaan: "hari-2" },
   { pola: "agenda/:id/berlangsung", judul: "Detail sesi · game Karaoke Battle berlangsung", peran: P, tab: "agenda", komponen: DetailSesiBerlangsung, frame: "123374", contoh: "agenda/h2-karaoke/berlangsung", keadaan: "hari-2" },
   // 10 Ceklis
@@ -41,9 +43,7 @@ export const LAYAR_AGENDA: EntriLayar[] = [
   { pola: "agenda/:idSesi/ceklis/semua", judul: "Ceklis · semua tercentang", peran: P, tab: "agenda", komponen: CeklisSemua, frame: "10569", contoh: "agenda/h0-persiapan/ceklis/semua", keadaan: "h-3" },
   { pola: "agenda/:idSesi/ceklis", judul: "Ceklis · persiapan berangkat (2 dari 5)", peran: P, tab: "agenda", komponen: CeklisLayar, frame: "10385", contoh: "agenda/h0-persiapan/ceklis", keadaan: "h-3" },
   // 09 Detail sesi biasa
-  { pola: "agenda/:id", judul: "Detail sesi · mendatang, absen menyala, sheet jendela absen", peran: P, tab: "agenda", komponen: DetailSesiLayar, frame: "9299, 10933", contoh: "agenda/h2-pemaparan", keadaan: "hari-1" },
   { pola: "agenda/:id", judul: "Detail sesi · game Guess the Spot", peran: P, tab: "agenda", komponen: DetailSesiLayar, frame: "123089", contoh: "agenda/h1-gts-1", keadaan: "hari-1" },
   { pola: "agenda/:id", judul: "Detail sesi · game Wahana Jatim Park 1", peran: P, tab: "agenda", komponen: DetailSesiLayar, frame: "123510", contoh: "agenda/h3-wahana", keadaan: "hari-3" },
   { pola: "agenda/:id", judul: "Detail sesi · makan malam, absen mati", peran: P, tab: "agenda", komponen: DetailSesiLayar, frame: "10209", contoh: "agenda/h1-dinner", keadaan: "hari-1" },
-  { pola: "agenda/:id", judul: "Detail sesi · dengan ceklis", peran: P, tab: "agenda", komponen: DetailSesiLayar, frame: "10100", contoh: "agenda/h3-siapkan-award", keadaan: "hari-3" },
 ];

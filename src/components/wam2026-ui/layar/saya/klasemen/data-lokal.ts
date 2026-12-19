@@ -3,24 +3,18 @@ import { cariKelompok } from "../../../data/orang";
 import type { IdKelompok } from "../../../data/types";
 
 /*
- * Turunan data klasemen untuk layar peserta, mengikuti desain 24 terbaru (desain-ba).
- * Desain sudah memakai urutan game 17 Des: Game 2 Night Bingo, Game 3 Karaoke Battle, dan rumus
- * "Spot + Bingo + Karaoke + Wahana + Misi". data/klasemen.ts masih menulis urutan lama
- * (Karaoke Game 2) di KOMPONEN_KLASEMEN, KLASEMEN_TERKUNCI.progres, AWARD_NIGHT_PESERTA, dan RUMUS_TOTAL.
- * Angka tetap diambil dari data; hanya urutan dan nomor game yang disusun ulang di sini.
- * Usul fondasi: perbarui urutan di data/klasemen.ts lalu hapus berkas ini.
+ * Turunan data klasemen untuk layar peserta (desain 24). Urutan game dan rumus diambil dari data/klasemen.ts
+ * (Game 1 Guess the Spot, Game 2 Night Bingo, Game 3 Karaoke Battle, Game 4 Wahana Jatim Park 1).
  */
 
-/** Urutan game di Award Night menurut desain 79112, 79229, 79355, 79496. */
-export const URUTAN_GAME: Exclude<IdKomponenKlasemen, "misi">[] = ["spot", "bingo", "karaoke", "wahana"];
-export const URUTAN_KOMPONEN: IdKomponenKlasemen[] = [...URUTAN_GAME, "misi"];
+/** Urutan game di Award Night (79112, 79229, 79355, 79496), dari nomor game di data. */
+export const URUTAN_GAME = KOMPONEN_KLASEMEN.filter((k) => k.nomorGame !== null).map((k) => k.id) as Exclude<IdKomponenKlasemen, "misi">[];
 export const JUMLAH_TAHAP = 5;
-export const RUMUS_TOTAL_DESAIN = "Total = Spot + Bingo + Karaoke + Wahana + Misi";
 
 const komponen = (id: IdKomponenKlasemen) => KOMPONEN_KLASEMEN.find((k) => k.id === id)!;
 export const namaKomponen = (id: IdKomponenKlasemen) => komponen(id).nama;
 export const labelKomponen = (id: IdKomponenKlasemen) => komponen(id).label;
-export const nomorGame = (id: IdKomponenKlasemen) => URUTAN_GAME.indexOf(id as (typeof URUTAN_GAME)[number]) + 1;
+export const nomorGame = (id: IdKomponenKlasemen) => komponen(id).nomorGame ?? 0;
 
 /** Angka gaya Indonesia: 1400 jadi "1.400". */
 export const angka = (n: number) => n.toLocaleString("id-ID");
@@ -38,14 +32,9 @@ export function hasilKomponen(id: IdKomponenKlasemen, kelompokSaya: IdKelompok =
   };
 }
 
-/** P01a: progres yang sudah diikuti, urut seperti desain. Keterangan dicari dari data per nama game. */
+/** P01a: progres yang sudah diikuti, urut seperti data (dan desain). */
 export function progresTerkunci() {
-  const game = URUTAN_GAME.map((id) => {
-    const p = KLASEMEN_TERKUNCI.progres.find((x) => x.judul.includes(namaKomponen(id)))!;
-    return { ...p, judul: `Game ${nomorGame(id)} · ${namaKomponen(id)}`, misi: false };
-  });
-  const misi = KLASEMEN_TERKUNCI.progres.find((x) => x.judul === "Misi kelompok")!;
-  return [...game, { ...misi, misi: true }];
+  return KLASEMEN_TERKUNCI.progres.map((p) => ({ ...p, misi: p.judul === "Misi kelompok" }));
 }
 
 /** P01b: tahap yang belum dibuka saat `dibuka` tahap sudah tampil. */
@@ -61,8 +50,8 @@ export function tahapMenunggu(dibuka: number) {
 /** P02: rincian rapor urut seperti desain; Spot berlabel "rata-rata kelompok". */
 export function rincianRapor() {
   const maks = Math.max(...RAPOR_PARALAYANG.rincian.map((r) => r.poin));
-  return URUTAN_KOMPONEN.map((id) => {
-    const r = RAPOR_PARALAYANG.rincian.find((x) => x.komponen === id)!;
+  return RAPOR_PARALAYANG.rincian.map((r) => {
+    const id = r.komponen;
     return {
       ...r,
       judul: id === "spot" ? `${namaKomponen(id)}, rata-rata kelompok` : namaKomponen(id),

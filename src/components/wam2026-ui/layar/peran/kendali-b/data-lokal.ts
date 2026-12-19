@@ -2,12 +2,12 @@ import type { IdKelompok } from "../../../data/types";
 import { anggotaKelompok, cariKelompok, cariOrang } from "../../../data/orang";
 import { BINGO_MISI, BINGO_SKOR_KELOMPOK, BINGO_TINJAUAN_PANITIA, type AntreanBingo, type MisiBingo } from "../../../data/game-bingo";
 import { WAHANA_DAFTAR, WAHANA_TINJAUAN_PANITIA, type Wahana } from "../../../data/game-wahana";
-import { FINALISASI_AWARD_NIGHT, JUARA_PER_GAME, KLASEMEN_FINAL, KOMPONEN_KLASEMEN, type ButirFinalisasi, type IdKomponenKlasemen } from "../../../data/klasemen";
+import { FINALISASI_AWARD_NIGHT, JUARA_PER_GAME, KLASEMEN_FINAL, KOMPONEN_KLASEMEN, type IdKomponenKlasemen } from "../../../data/klasemen";
 
 /*
  * Data tambahan sub-area kendali-b (halaman 22 Night Bingo, 23 Wahana, 24 Award Night). Dummy.
- * Urutan game ikut keputusan 17 Des dan desain 79733, 79959, 80124: Game 2 Night Bingo, Game 3 Karaoke Battle.
- * data/klasemen.ts masih menulis Karaoke sebagai Game 2, jadi judul tahap dan butir finalisasi disusun ulang di sini.
+ * Urutan game ikut keputusan 17 Des dan desain 79733, 79959, 80124: Game 2 Night Bingo, Game 3 Karaoke Battle
+ * (sama dengan data/klasemen.ts).
  */
 
 /** 1400 jadi "1.400". */
@@ -106,17 +106,8 @@ export const SLOT_WAHANA = {
 
 /* ---------- Award Night (24) ---------- */
 
-/** Susun butir finalisasi ke urutan desain 79733: Game 2 Night Bingo, Game 3 Karaoke Battle. */
-function urutDesain(butir: readonly ButirFinalisasi[]): ButirFinalisasi[] {
-  const [spot, karaoke, bingo, ...sisa] = butir;
-  return [spot, { ...bingo, judul: "Game 2 · Night Bingo" }, { ...karaoke, judul: "Game 3 · Karaoke Battle" }, ...sisa];
-}
-
-export const FINALISASI = {
-  ...FINALISASI_AWARD_NIGHT,
-  antrean: { ...FINALISASI_AWARD_NIGHT.antrean, butir: urutDesain(FINALISASI_AWARD_NIGHT.antrean.butir) },
-  siap: { ...FINALISASI_AWARD_NIGHT.siap, butir: urutDesain(FINALISASI_AWARD_NIGHT.siap.butir) },
-};
+/** Finalisasi 79733 dan 79823: data/klasemen.ts sudah memakai urutan desain. */
+export const FINALISASI = FINALISASI_AWARD_NIGHT;
 
 export type StatusTahap = "sudah-dibuka" | "sedang-tampil" | "terkunci";
 

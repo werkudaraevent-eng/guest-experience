@@ -184,7 +184,7 @@ export function SheetKomentar({ pos, daftar, setDaftar, awal = "biasa", onTutup 
         ) : null}
         <form className={s.penulis} onSubmit={(e) => { e.preventDefault(); kirim(); }}>
           <AvatarInisial id={PEMIRSA_KOMENTAR} ukuran={32} />
-          <label className={s.srOnly} htmlFor="tulis-komentar">{T.tulisKomentar}</label>
+          <label className={teks.srOnly} htmlFor="tulis-komentar">{T.tulisKomentar}</label>
           <input ref={medan} id="tulis-komentar" className={s.medanKomentar} placeholder={T.tulisKomentar} value={isi} onChange={(e) => setIsi(e.target.value)} autoComplete="off" />
           <button type="submit" className={s.kirim} aria-label="Kirim komentar" disabled={!isi.trim()}><Ikon nama="paper-plane-tilt" /></button>
         </form>

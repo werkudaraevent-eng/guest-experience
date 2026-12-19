@@ -3,7 +3,8 @@ import type { IdKelompok } from "./types";
 /*
  * Klasemen WAM, Award Night, rapor kelompok, dan poin WLM. Sumber: desain 24 Award Night dan Klasemen,
  * 27 Wrapped (rincian poin WLM), 34b Admin game (Kirim poin ke WLM). Angka persis seperti di desain.
- * Total = Spot + Karaoke + Bingo + Wahana + Misi (urutan kolom seperti di desain).
+ * Urutan game ikut keputusan 17 Des dan desain 24 terbaru: Game 1 Guess the Spot, Game 2 Night Bingo,
+ * Game 3 Karaoke Battle, Game 4 Wahana Jatim Park 1. Total = Spot + Bingo + Karaoke + Wahana + Misi.
  */
 
 /** Komponen klasemen: 4 game dan Misi kelompok. */
@@ -28,16 +29,16 @@ export type BarisKlasemen = {
 
 export type JuaraGame = { komponen: IdKomponenKlasemen; kelompok: IdKelompok; poin: number };
 
-// 80180 Grand Reveal (kolom) dan 79496 rumus
+// 79112, 79229, 79355, 79496 urutan game; urut nomor game, Misi terakhir
 export const KOMPONEN_KLASEMEN: KomponenKlasemen[] = [
   { id: "spot", label: "Spot", nama: "Guess the Spot", nomorGame: 1 },
-  { id: "karaoke", label: "Karaoke", nama: "Karaoke Battle", nomorGame: 2 },
-  { id: "bingo", label: "Bingo", nama: "Night Bingo", nomorGame: 3 },
+  { id: "bingo", label: "Bingo", nama: "Night Bingo", nomorGame: 2 },
+  { id: "karaoke", label: "Karaoke", nama: "Karaoke Battle", nomorGame: 3 },
   { id: "wahana", label: "Wahana", nama: "Wahana Jatim Park 1", nomorGame: 4 },
   { id: "misi", label: "Misi", nama: "Misi", nomorGame: null },
 ];
 
-export const RUMUS_TOTAL = "Total = Spot + Karaoke + Bingo + Wahana + Misi";
+export const RUMUS_TOTAL = "Total = Spot + Bingo + Karaoke + Wahana + Misi";
 
 // 79496 Klasemen lengkap, 80180 Grand Reveal, 79596 BOD (angka sama)
 export const KLASEMEN_FINAL: BarisKlasemen[] = [
@@ -55,8 +56,8 @@ export const KELOMPOK_SAYA: IdKelompok = "paralayang";
 // 79596 BOD · Juara per game
 export const JUARA_PER_GAME: JuaraGame[] = [
   { komponen: "spot", kelompok: "tugu", poin: 895 },
-  { komponen: "karaoke", kelompok: "tugu", poin: 982 },
   { komponen: "bingo", kelompok: "tugu", poin: 1400 },
+  { komponen: "karaoke", kelompok: "tugu", poin: 982 },
   { komponen: "wahana", kelompok: "paralayang", poin: 655 },
   { komponen: "misi", kelompok: "coban-rondo", poin: 460 },
 ];
@@ -74,8 +75,8 @@ export const KLASEMEN_TERKUNCI = {
   judulProgres: "Yang sudah diikuti Paralayang",
   progres: [
     { judul: "Game 1 · Guess the Spot", keterangan: "Hari 1 · 2 sesi", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
-    { judul: "Game 2 · Karaoke Battle", keterangan: "Hari 2 malam · Paralayang tampil ke-4", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
-    { judul: "Game 3 · Night Bingo", keterangan: "Hari 2 malam · Batu Night Spectacular", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
+    { judul: "Game 2 · Night Bingo", keterangan: "Hari 2 malam · Batu Night Spectacular", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
+    { judul: "Game 3 · Karaoke Battle", keterangan: "Hari 2 malam · Paralayang tampil ke-4", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
     { judul: "Game 4 · Wahana Jatim Park 1", keterangan: "Hari 3 · 09.00 sampai 13.00", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
     { judul: "Misi kelompok", keterangan: "Misi kelompok yang disetujui panitia", ikut: "Ikut dihitung", status: "Menunggu pengumuman" },
   ],
@@ -97,8 +98,8 @@ export type TahapAwardNight = {
 // 79959 A02 Kendali layar Award Night (5 tahap; Misi tampil sebagai kolom di Grand Reveal)
 export const TAHAP_AWARD_NIGHT: TahapAwardNight[] = [
   { nomor: 1, judul: "Game 1 · Guess the Spot", komponen: "spot", keterangan: "Juara Kelompok Tugu · 895 poin" },
-  { nomor: 2, judul: "Game 2 · Karaoke Battle", komponen: "karaoke", keterangan: "Layar besar dan HP peserta menampilkan podium Karaoke." },
-  { nomor: 3, judul: "Game 3 · Night Bingo", komponen: "bingo", keterangan: "Buka Game 3 di layar" },
+  { nomor: 2, judul: "Game 2 · Night Bingo", komponen: "bingo", keterangan: "Layar besar dan HP peserta menampilkan podium Night Bingo." },
+  { nomor: 3, judul: "Game 3 · Karaoke Battle", komponen: "karaoke", keterangan: "Buka Game 3 di layar" },
   { nomor: 4, judul: "Game 4 · Wahana Jatim Park 1", komponen: "wahana", keterangan: "Bisa dibuka setelah tahap 3" },
   { nomor: 5, judul: "Grand Reveal · Juara umum WAM 2026", komponen: null, keterangan: "Podium juara umum dan klasemen 6 kelompok, termasuk kolom Misi." },
 ];
@@ -116,8 +117,8 @@ export const KENDALI_AWARD_NIGHT = {
   catatanMisi: "Misi tidak punya tahap sendiri. Poinnya tampil sebagai kolom di Grand Reveal.",
   syaratTahap5: "Bisa dibuka setelah tahap 4",
   konfirmasi: {
-    judul: "Buka Game 3 Night Bingo",
-    teks: "Layar besar dan HP 60 peserta langsung menampilkan juara Night Bingo. Tahap yang sudah dibuka tidak bisa ditutup lagi.",
+    judul: "Buka Game 3 Karaoke Battle",
+    teks: "Layar besar dan HP 60 peserta langsung menampilkan juara Karaoke Battle. Tahap yang sudah dibuka tidak bisa ditutup lagi.",
     aksi: "Buka sekarang",
     batal: "Batal",
   },
@@ -130,21 +131,22 @@ export const AWARD_NIGHT_PESERTA = {
   petunjuk: "Juara dibuka bersamaan dengan layar besar. Tahap berikutnya menunggu aba-aba MC.",
   dibuka: [
     { label: "GAME 1 · GUESS THE SPOT", juara: { kelompok: "tugu" as IdKelompok, poin: 895 }, kelompokmu: { teks: "Kelompokmu · ke-3 dari 6", poin: 836 } },
-    { label: "GAME 2 · KARAOKE BATTLE", juara: { kelompok: "tugu" as IdKelompok, poin: 982 }, kelompokmu: { teks: "Kelompokmu · ke-2 dari 6", poin: 923 } },
+    { label: "GAME 2 · NIGHT BINGO", juara: { kelompok: "tugu" as IdKelompok, poin: 1400 }, kelompokmu: { teks: "Kelompokmu · ke-3 dari 6", poin: 1125 } },
   ],
   menunggu: [
-    { judul: "Game 3 · Night Bingo", tahap: "Tahap 3 dari 5" },
+    { judul: "Game 3 · Karaoke Battle", tahap: "Tahap 3 dari 5" },
     { judul: "Game 4 · Wahana Jatim Park 1", tahap: "Tahap 4 dari 5" },
     { judul: "Juara umum WAM 2026", tahap: "Tahap terakhir · total 4 game ditambah Misi" },
   ],
   labelMenunggu: "Menunggu dibuka di panggung",
 } as const;
 
-// 80124 S01 Layar besar, reveal juara Karaoke
+// Layar besar, reveal juara Karaoke (Game 3). Frame 80124 sekarang memuat reveal Game 2 Night Bingo
+// (lihat layar/peran/kendali-b); nomor tahap di sini mengikuti urutan game baru.
 export const LAYAR_REVEAL_KARAOKE = {
   judul: "Award Night WAM 2026",
-  tahap: "Tahap 2 dari 5",
-  label: "JUARA GAME 2",
+  tahap: "Tahap 3 dari 5",
+  label: "JUARA GAME 3",
   game: "Karaoke Battle",
   caraMenilai: "BOD 60% · Penonton 40%",
   catatanMenilai: "Suara penonton dipangkas 10% terendah dan tertinggi. Nilai tiap penilai tidak ditampilkan.",
@@ -154,7 +156,7 @@ export const LAYAR_REVEAL_KARAOKE = {
     { peringkat: 3, kelompok: "jodipan" as IdKelompok, poin: 868 },
   ],
   sorotan: "288 suara masuk dari 6 penampilan",
-  berikutnya: "Game 3 Night Bingo dibuka berikutnya. Klasemen lengkap tampil di Grand Reveal.",
+  berikutnya: "Game 4 Wahana Jatim Park 1 dibuka berikutnya. Klasemen lengkap tampil di Grand Reveal.",
 } as const;
 
 // 80180 S02 Grand Reveal
@@ -163,7 +165,7 @@ export const LAYAR_GRAND_REVEAL = {
   tahap: "Tahap 5 dari 5",
   label: "GRAND REVEAL",
   judulBesar:"Juara umum WAM 2026",
-  catatan: "Total = Spot + Karaoke + Bingo + Wahana + Misi.",
+  catatan: `${RUMUS_TOTAL}.`,
   hadiah: "Hadiah untuk para juara diumumkan malam ini oleh MC",
 } as const;
 
@@ -198,8 +200,8 @@ export const RAPOR_PARALAYANG = {
   selisih: "Selisih 75 poin dari Coban Rondo di peringkat ke-2",
   rincian: [
     { komponen: "spot", poin: 836, peringkat: 3, keterangan: "Ke-3 dari 6 · Sesi 1 410 · Sesi 2 426" },
-    { komponen: "karaoke", poin: 923, peringkat: 2, keterangan: "Ke-2 dari 6 · BOD 60% · penonton 40%" },
     { komponen: "bingo", poin: 1125, peringkat: 3, keterangan: "Ke-3 dari 6 · 6 kotak sah · 1 garis" },
+    { komponen: "karaoke", poin: 923, peringkat: 2, keterangan: "Ke-2 dari 6 · BOD 60% · penonton 40%" },
     { komponen: "wahana", poin: 655, peringkat: 1, keterangan: "Ke-1 dari 6 · 23 wahana sah" },
     { komponen: "misi", poin: 320, peringkat: 2, keterangan: "Ke-2 dari 6  ·  320 poin" },
   ] as RincianRapor[],
@@ -223,8 +225,8 @@ export const FINALISASI_AWARD_NIGHT = {
     siap: "3 dari 5 siap",
     butir: [
       { judul: "Game 1 · Guess the Spot", chip: "55 dari 57 tersinkron", keterangan: "2 HP belum buka aplikasi setelah kereta: Bagas (Paralayang), Rina (Cangar). 3 tidak ikut (izin).", aksi: "Lihat 2 orang", siap: false },
-      { judul: "Game 2 · Karaoke Battle", chip: "Siap", keterangan: "6 dari 6 kelompok dinilai · BOD 2 dari 2", siap: true },
-      { judul: "Game 3 · Night Bingo", chip: "Siap", keterangan: "0 antrean tinjauan · 44 kotak sah", siap: true },
+      { judul: "Game 2 · Night Bingo", chip: "Siap", keterangan: "0 antrean tinjauan · 44 kotak sah", siap: true },
+      { judul: "Game 3 · Karaoke Battle", chip: "Siap", keterangan: "6 dari 6 kelompok dinilai · BOD 2 dari 2", siap: true },
       { judul: "Game 4 · Wahana Jatim Park 1", chip: "2 foto perlu ditinjau", keterangan: "Antrean dari Tugu dan Cangar, dikirim sebelum 13.00", aksi: "Buka antrean", siap: false },
       { judul: "Misi kelompok", chip: "Siap", keterangan: "0 antrean", siap: true },
     ] as ButirFinalisasi[],
@@ -237,8 +239,8 @@ export const FINALISASI_AWARD_NIGHT = {
     siap: "5 dari 5 siap",
     butir: [
       { judul: "Game 1 · Guess the Spot", chip: "57 dari 57 tersinkron", keterangan: "Semua yang ikut sudah tersinkron · 3 tidak ikut (izin)", siap: true },
-      { judul: "Game 2 · Karaoke Battle", chip: "Siap", keterangan: "6 dari 6 kelompok dinilai · BOD 2 dari 2", siap: true },
-      { judul: "Game 3 · Night Bingo", chip: "Siap", keterangan: "0 antrean tinjauan · 44 kotak sah", siap: true },
+      { judul: "Game 2 · Night Bingo", chip: "Siap", keterangan: "0 antrean tinjauan · 44 kotak sah", siap: true },
+      { judul: "Game 3 · Karaoke Battle", chip: "Siap", keterangan: "6 dari 6 kelompok dinilai · BOD 2 dari 2", siap: true },
       { judul: "Game 4 · Wahana Jatim Park 1", chip: "Siap", keterangan: "0 antrean tinjauan · 129 wahana sah", siap: true },
       { judul: "Misi kelompok", chip: "Siap", keterangan: "0 antrean", siap: true },
     ] as ButirFinalisasi[],
