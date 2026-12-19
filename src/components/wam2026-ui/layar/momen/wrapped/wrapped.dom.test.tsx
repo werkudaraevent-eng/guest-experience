@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/app/momen/wrapped";
+let jalur = "/wam2026/momen/wrapped";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
@@ -18,7 +18,7 @@ afterEach(() => {
 async function tampilkan(contoh: string) {
   const entri = LAYAR_WRAPPED.find((e) => (e.contoh ?? e.pola) === contoh);
   if (!entri) throw new Error(`entri ${contoh} tidak ada`);
-  jalur = `/dev-preview/wam2026-ui/app/${contoh}`;
+  jalur = `/wam2026/${contoh}`;
   const kartu = contoh.startsWith("momen/wrapped/cerita/") ? contoh.split("/").pop()! : undefined;
   const Komponen = entri.komponen;
   const galat = vi.spyOn(console, "error").mockImplementation(() => {});

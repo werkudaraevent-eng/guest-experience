@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/masuk",
+  usePathname: () => "/wam2026/contoh-masuk",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 

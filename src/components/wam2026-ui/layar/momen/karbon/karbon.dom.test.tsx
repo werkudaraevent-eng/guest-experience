@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/momen/jejak-karbon",
+  usePathname: () => "/wam2026/momen/jejak-karbon",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 
@@ -152,7 +152,7 @@ describe("Isi jejak karbon oleh peserta", () => {
     await act(async () => {
       pasang(LAYAR_KARBON[0]);
     });
-    expect(screen.getByRole("link", { name: /Isi perjalananmu/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/momen/jejak-karbon/isi");
+    expect(screen.getByRole("link", { name: /Isi perjalananmu/ }).getAttribute("href")).toBe("/wam2026/momen/jejak-karbon/isi");
   });
 
   it("pilih motor 90 km, simpan, angka halaman dan kartu Beranda ikut berubah", async () => {
@@ -164,7 +164,7 @@ describe("Isi jejak karbon oleh peserta", () => {
     fireEvent.change(screen.getByLabelText("Jarak sekali jalan (km)"), { target: { value: "90" } });
     expect(screen.getByText("138")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/momen/jejak-karbon");
+    expect(push).toHaveBeenCalledWith("/wam2026/momen/jejak-karbon");
     expect(sessionStorage.getItem(KUNCI_SIMPAN)).toContain("motor");
     cleanup();
 

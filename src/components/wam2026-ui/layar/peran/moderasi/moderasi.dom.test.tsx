@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/panitia/moderasi",
+  usePathname: () => "/wam2026/panitia/moderasi",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 
@@ -138,6 +138,6 @@ describe("Moderasi Momen: interaksi", () => {
 
   it("tombol Kembali menuju hub panitia", async () => {
     await act(async () => { tampil(entri("51032")); });
-    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/panitia");
+    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe("/wam2026/panitia");
   });
 });

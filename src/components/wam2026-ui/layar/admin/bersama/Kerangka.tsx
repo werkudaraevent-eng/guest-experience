@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ComponentProps, t
 import { teks } from "../../../theme/Tema";
 import { Ikon, type IconName } from "../../../ui/Ikon";
 import { IkonTombol, Skeleton } from "../../../ui/dasar";
-import { admin } from "../../rute";
+import { admin, jalurKanonis } from "../../rute";
 import k from "./kerangka.module.css";
 
 /*
@@ -44,7 +44,7 @@ export function HalamanKelola({ remah, judul, keterangan, aksi, tab, children }:
  * jadi subrute (isi-acara/kamar, guess-the-spot/slot/1) menyalakan tabnya sendiri, bukan tab induk.
  */
 export function tabAktif(tab: TabAdmin[], pathname: string): string | undefined {
-  const jalur = pathname.replace(/\/$/, "");
+  const jalur = jalurKanonis(pathname).replace(/\/$/, "");
   return tab
     .filter((t) => jalur === admin(t.pola) || jalur.startsWith(`${admin(t.pola)}/`))
     .sort((a, b) => b.pola.length - a.pola.length)[0]?.pola;
@@ -248,10 +248,17 @@ type ItemTos = { id: number; pesan: string; galat?: boolean };
 /** Tos admin di kanan bawah layar, hilang sendiri sesudah 4 detik. Kembalikan [elemen, tampilkan]. */
 export function useTos(): [ReactNode, (pesan: string, galat?: boolean) => void] {
   const [daftar, setDaftar] = useState<ItemTos[]>([]);
+  const pewaktu = useRef(new Set<ReturnType<typeof setTimeout>>());
+  // Pewaktu yang tersisa dibatalkan saat layar ditutup, supaya tidak mengubah state sesudah unmount.
+  useEffect(() => {
+    const semua = pewaktu.current;
+    return () => { semua.forEach(clearTimeout); semua.clear(); };
+  }, []);
   const tampilkan = useCallback((pesan: string, galat?: boolean) => {
     const id = Date.now() + Math.random();
     setDaftar((d) => [...d, { id, pesan, galat }]);
-    setTimeout(() => setDaftar((d) => d.filter((x) => x.id !== id)), 4000);
+    const t = setTimeout(() => { pewaktu.current.delete(t); setDaftar((d) => d.filter((x) => x.id !== id)); }, 4000);
+    pewaktu.current.add(t);
   }, []);
   const elemen = (
     <div className={k.tosWadah} aria-live="polite">

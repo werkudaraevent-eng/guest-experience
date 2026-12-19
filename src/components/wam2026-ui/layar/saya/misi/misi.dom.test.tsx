@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/saya/misi",
+  usePathname: () => "/wam2026/saya/misi",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 
@@ -69,11 +69,11 @@ describe("daftar misi", () => {
 
   it("kartu misi yang bisa dikerjakan membuka detail; terkunci dan berhasil tidak", async () => {
     await tampil(<DaftarMisi param={{}} />);
-    expect(screen.getByText("Tiga kelompok, satu foto").closest("a")?.getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/saya/misi/tiga-kelompok");
+    expect(screen.getByText("Tiga kelompok, satu foto").closest("a")?.getAttribute("href")).toBe("/wam2026/saya/misi/tiga-kelompok");
     expect(screen.getByText("Jajan khas Batu").closest("a")).toBeNull();
     expect(screen.getByText("Foto bareng BOD").closest("a")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Mandiri" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/saya/misi/mandiri");
+    expect(push).toHaveBeenCalledWith("/wam2026/saya/misi/mandiri");
   });
 
   it("mandiri [119802]: poin pribadi", async () => {
@@ -133,7 +133,7 @@ describe("detail misi", () => {
     ada("Kata panitia: Rekan dari kelompok lain belum terlihat jelas. Coba ambil lagi di tempat yang lebih terang. Tenang, kelompokmu masih punya 2 kesempatan kirim.");
     ada("Tandai 2 rekan dari kelompok lain");
     ada("Percobaan kelompok 1 dari 3");
-    expect(screen.getByRole("link", { name: "Kirim ulang" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/saya/misi/tiga-kelompok/kamera");
+    expect(screen.getByRole("link", { name: "Kirim ulang" }).getAttribute("href")).toBe("/wam2026/saya/misi/tiga-kelompok/kamera");
   });
 
   it("dikirim anggota lain [24630] dan belum dikirim [24350]", async () => {
@@ -161,7 +161,7 @@ describe("alur kirim bukti", () => {
     fireEvent.click(screen.getByRole("button", { name: "Oke, siap" }));
     expect(screen.queryByText("Soal foto dan kenyamanan")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ambil foto" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/saya/misi/foto-kelompok-lengkap/tandai");
+    expect(push).toHaveBeenCalledWith("/wam2026/saya/misi/foto-kelompok-lengkap/tandai");
   });
 
   it("tandai kelompok penuh [24709]: 8 dari 9, lalu lengkap dan lanjut", async () => {
@@ -174,7 +174,7 @@ describe("alur kirim bukti", () => {
     ada("9 dari 9 dipilih");
     expect(lanjut.disabled).toBe(false);
     fireEvent.click(lanjut);
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/saya/misi/foto-kelompok-lengkap/periksa");
+    expect(push).toHaveBeenCalledWith("/wam2026/saya/misi/foto-kelompok-lengkap/periksa");
   });
 
   it("tandai dua teman [34514] dan kelompok lain [24780]", async () => {
@@ -199,7 +199,7 @@ describe("alur kirim bukti", () => {
     ada("9 dari 9 teman ditandai.");
     ada("Gaya kompak yang menggambarkan nama kelompok");
     fireEvent.click(screen.getByRole("button", { name: /Kirim untuk Paralayang/ }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/saya/misi/terkirim");
+    expect(push).toHaveBeenCalledWith("/wam2026/saya/misi/terkirim");
   });
 });
 

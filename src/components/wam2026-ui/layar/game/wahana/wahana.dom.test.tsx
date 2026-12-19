@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/game/wahana/daftar",
+  usePathname: () => "/wam2026/game/wahana/daftar",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 
@@ -63,7 +63,7 @@ describe("Wahana Jatim Park 1", () => {
     expect(screen.getByRole("button", { name: /Tutup rincian aturan/ }).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Batas memegang slot tanpa foto")).toBeTruthy();
     expect(screen.getByText("45 menit")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Pilih wahana" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/game/wahana/daftar");
+    expect(screen.getByRole("link", { name: "Pilih wahana" }).getAttribute("href")).toBe("/wam2026/game/wahana/daftar");
   });
 
   it("daftar: skor tim 413, 17 wahana sah, bonus, saringan tingkat", async () => {
@@ -93,14 +93,14 @@ describe("Wahana Jatim Park 1", () => {
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByText("Buka kamera, lalu titip HP-mu ke teman sebelum naik. Ia memotretmu dari luar pagar.")).toBeTruthy();
     fireEvent.click(within(sheet).getByRole("button", { name: "Buka kamera bukti" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/game/wahana/kamera/flying-tornado");
+    expect(push).toHaveBeenCalledWith("/wam2026/game/wahana/kamera/flying-tornado");
     cleanup();
 
     // kiriman pertama ditolak (rute ditolak menerapkan kiriman pertama)
     await tampil(<DitolakBuktiLayar param={{ wahana: "flying-tornado" }} />);
     expect(screen.getByText("Slot tetap dipegang. Kesempatan kirim ulang: 4 dari 5")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Foto ulang" }));
-    expect(push).toHaveBeenLastCalledWith("/dev-preview/wam2026-ui/app/game/wahana/kamera/flying-tornado");
+    expect(push).toHaveBeenLastCalledWith("/wam2026/game/wahana/kamera/flying-tornado");
     cleanup();
 
     await tampil(<PratinjauBuktiLayar param={{ wahana: "flying-tornado" }} />);
@@ -139,7 +139,7 @@ describe("Wahana Jatim Park 1", () => {
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByText("Kamu masih memegang slot Flying Tornado. Kirim foto atau lepas dulu.")).toBeTruthy();
     fireEvent.click(within(sheet).getByRole("button", { name: /Nadia/ }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/game/wahana/kamera/froggy/untuk/nadia");
+    expect(push).toHaveBeenCalledWith("/wam2026/game/wahana/kamera/froggy/untuk/nadia");
     cleanup();
 
     await tampil(<KameraTemanLayar param={{ wahana: "froggy", teman: "nadia" }} />);
@@ -148,7 +148,7 @@ describe("Wahana Jatim Park 1", () => {
     fireEvent.click(screen.getByRole("button", { name: "2x" }));
     expect(screen.getByRole("button", { name: "2x" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Ambil foto" }));
-    expect(push).toHaveBeenLastCalledWith("/dev-preview/wam2026-ui/app/game/wahana/daftar/bukti/froggy");
+    expect(push).toHaveBeenLastCalledWith("/wam2026/game/wahana/daftar/bukti/froggy");
     cleanup();
 
     await tampil(<PratinjauBuktiLayar param={{ wahana: "froggy" }} />);

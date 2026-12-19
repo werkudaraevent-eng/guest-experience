@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/app/saya/undangan";
+let jalur = "/wam2026/saya/undangan";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 async function buka(path: string, hari = "hari-3") {
-  jalur = `/dev-preview/wam2026-ui/app/${path}`;
+  jalur = `/wam2026/${path}`;
   sessionStorage.setItem("wam2026-ui-demo", JSON.stringify({ peran: "peserta", keadaan: hari }));
   await act(async () => {
     render(<AppShell><LayarApp /></AppShell>);
@@ -38,6 +38,6 @@ describe("Undangan Award Night (1905, 1917)", () => {
   it("notifikasi undangan membuka layar Undangan, bukan hasil Award Night", async () => {
     await buka("saya/notifikasi");
     const judul = NOTIFIKASI.find((n) => n.jenis === "undangan")!.judul;
-    expect(screen.getByText(judul).closest("a")?.getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/saya/undangan");
+    expect(screen.getByText(judul).closest("a")?.getAttribute("href")).toBe("/wam2026/saya/undangan");
   });
 });

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/panitia/kuis",
+  usePathname: () => "/wam2026/panitia/kuis",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 

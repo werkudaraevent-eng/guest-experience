@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/agenda",
+  usePathname: () => "/wam2026/agenda",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 
@@ -39,11 +39,11 @@ describe("Agenda", () => {
     expect(screen.getByRole("button", { name: "Rab, 6 Jan, Hari 2" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("Pemaparan departemen")).toBeTruthy();
     expect(screen.getByText("Sedang berlangsung")).toBeTruthy();
-    expect(screen.getByText("Berawan, hujan sore").closest("a")?.getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/kondisi-batu");
+    expect(screen.getByText("Berawan, hujan sore").closest("a")?.getAttribute("href")).toBe("/wam2026/kondisi-batu");
 
     fireEvent.click(screen.getByRole("button", { name: "Kam, 7 Jan, Hari 3" }));
     expect(screen.getByText("Wahana Jatim Park 1")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Buka game" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/game/wahana");
+    expect(screen.getByRole("link", { name: "Buka game" }).getAttribute("href")).toBe("/wam2026/game/wahana");
 
     fireEvent.click(screen.getByRole("button", { name: "H-3, 2 Jan" }));
     expect(screen.getByText("Persiapan berangkat")).toBeTruthy();
@@ -92,7 +92,7 @@ describe("Detail sesi", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mengerti" }));
     expect(screen.queryByRole("dialog", { name: "Kapan absen dibuka?" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tutup detail sesi" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/agenda");
+    expect(push).toHaveBeenCalledWith("/wam2026/agenda");
   });
 
   it("sub-rute memaksa chip Berikutnya (9299) dan Sedang berlangsung (10100), lepas dari jam demo", async () => {
@@ -112,7 +112,7 @@ describe("Detail sesi", () => {
     expect(screen.getAllByText("Selesai").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Hubungi panitia" }));
     expect(screen.getByText("Galih · Panitia")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Hubungi" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/saya/bantuan");
+    expect(screen.getByRole("link", { name: "Hubungi" }).getAttribute("href")).toBe("/wam2026/saya/bantuan");
     cleanup();
     await tampilkan(detail("h2-sesi-kelompok", "dibatalkan"));
     expect(screen.getByText("Sesi ini dibatalkan.")).toBeTruthy();
@@ -135,16 +135,16 @@ describe("Detail sesi", () => {
     cleanup();
     await tampilkan(detail("h2-bingo", "berlangsung"));
     expect(screen.getByText("Sisa 00:42:40")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Buka papan" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/game/night-bingo");
+    expect(screen.getByRole("link", { name: "Buka papan" }).getAttribute("href")).toBe("/wam2026/game/night-bingo");
     cleanup();
     await tampilkan(detail("h2-karaoke", "berlangsung"));
     expect(screen.getByText("41 dari 50 penonton sudah menilai")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Beri penilaian" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/game/karaoke");
+    expect(screen.getByRole("link", { name: "Beri penilaian" }).getAttribute("href")).toBe("/wam2026/game/karaoke");
     cleanup();
     await tampilkan(detail("h3-wahana"), "hari-3");
     expect(screen.getByText("Tutup 13.00")).toBeTruthy();
     // Jatim Park 1 di luar hotel: Lihat di peta langsung ke tandanya.
-    expect(screen.getByRole("link", { name: "Lihat di peta" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/peta?titik=jatim-park-1");
+    expect(screen.getByRole("link", { name: "Lihat di peta" }).getAttribute("href")).toBe("/wam2026/peta?titik=jatim-park-1");
     expect(screen.getByText("413")).toBeTruthy();
   });
 

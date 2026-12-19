@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 let cari = new URLSearchParams();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/peta",
+  usePathname: () => "/wam2026/peta",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
   useSearchParams: () => cari,
 }));
@@ -218,7 +218,7 @@ describe("Peta: gerak jari, tanda Hotel, ?titik", () => {
     for (const sesi of SESI) {
       if (dalamHotel.test(sesi.tempat) && !/^Lalu bus/.test(sesi.tempat)) expect(TITIK_SESI[sesi.id], sesi.id).toBeUndefined();
     }
-    expect(tautanPeta("jatim-park-1")).toBe("/dev-preview/wam2026-ui/app/peta?titik=jatim-park-1");
+    expect(tautanPeta("jatim-park-1")).toBe("/wam2026/peta?titik=jatim-park-1");
   });
 
   it("geometri: zoom di sekitar kursor menjaga titik di bawahnya, batas zoom 1 sampai 4", () => {

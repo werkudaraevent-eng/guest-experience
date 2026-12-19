@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ComponentType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/admin/modul-acara/kuis-live";
+let jalur = "/wam2026/admin/modul-acara/kuis-live";
 const dorong = vi.fn();
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
@@ -59,7 +59,7 @@ describe("Kuis live", () => {
   });
 
   it("detail: ubah soal lalu simpan", async () => {
-    jalur = "/dev-preview/wam2026-ui/admin/modul-acara/kuis-live/kuis-wam-2026";
+    jalur = "/wam2026/admin/modul-acara/kuis-live/kuis-wam-2026";
     await tampil(KuisDaftar);
     cleanup();
     await tampil(KuisDetail, { id: "kuis-wam-2026" });
@@ -89,7 +89,7 @@ describe("Kuis live", () => {
 
 describe("Guess the Spot", () => {
   it("daftar: sesi, bank foto, hapus spot", async () => {
-    jalur = "/dev-preview/wam2026-ui/admin/modul-acara/guess-the-spot";
+    jalur = "/wam2026/admin/modul-acara/guess-the-spot";
     await tampil(GtsDaftar);
     expect(screen.getByText("Bank foto · 30 spot")).toBeTruthy();
     expect(screen.getByText("Menampilkan 6 dari 30 spot")).toBeTruthy();
@@ -116,7 +116,7 @@ describe("Guess the Spot", () => {
   });
 
   it("slot: lima tingkat, kosongkan, unggah gagal", async () => {
-    jalur = "/dev-preview/wam2026-ui/admin/modul-acara/guess-the-spot/slot/1";
+    jalur = "/wam2026/admin/modul-acara/guess-the-spot/slot/1";
     await tampil(GtsSlot, { sesi: "1" });
     expect(screen.getByText("Tingkat bonus · 64 keping")).toBeTruthy();
     expect(screen.getByText(/5 dari 5 slot terisi/)).toBeTruthy();
@@ -135,7 +135,7 @@ describe("Guess the Spot", () => {
 
 describe("Karaoke Battle", () => {
   it("urutan, ubah, hapus", async () => {
-    jalur = "/dev-preview/wam2026-ui/admin/modul-acara/karaoke-battle";
+    jalur = "/wam2026/admin/modul-acara/karaoke-battle";
     await tampil(KaraokeDaftar);
     expect(screen.getByText("Urutan tampil · 6 kelompok")).toBeTruthy();
     expect(screen.getByText("Bobot 60% dibagi rata, 30% per juri.")).toBeTruthy();

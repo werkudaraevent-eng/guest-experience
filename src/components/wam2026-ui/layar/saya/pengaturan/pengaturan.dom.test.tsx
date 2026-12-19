@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/app/saya/pengaturan";
+let jalur = "/wam2026/saya/pengaturan";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
@@ -11,7 +11,7 @@ import { AppShell, LayarApp } from "../../../shell";
 import { LAYAR_PENGATURAN } from "./registri";
 import { cekAturan } from "./SheetPassword";
 
-const DASAR = "/dev-preview/wam2026-ui/app/";
+const DASAR = "/wam2026/";
 
 async function buka(path: string, peran = "peserta") {
   jalur = DASAR + path;
@@ -57,7 +57,7 @@ describe("Pengaturan utama [37133]", () => {
     expect(screen.getByText("Aktif")).toBeTruthy();
     expect(screen.getByText("WAM 2026 · versi 1.0")).toBeTruthy();
     expect(screen.getByText("Pukul 21.00 sampai 06.00 hanya pengumuman panitia dan perubahan jadwal yang dikirim ke HP.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Hubungi panitia/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/saya/bantuan");
+    expect(screen.getByRole("link", { name: /Hubungi panitia/ }).getAttribute("href")).toBe("/wam2026/saya/bantuan");
   });
 
   it("sakelar berubah saat diketuk", async () => {

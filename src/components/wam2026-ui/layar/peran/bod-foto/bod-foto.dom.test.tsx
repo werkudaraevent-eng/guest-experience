@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const jalur = "/dev-preview/wam2026-ui/app";
+const jalur = "/wam2026";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
@@ -103,13 +103,13 @@ describe("interaksi BOD", () => {
     expect(screen.getByText("Kelompok Tugu")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Cari nama" }), { target: { value: "sari" } });
     expect(screen.getByRole("list", { name: "Hasil cari" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Sari/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/bod/profil/sari");
+    expect(screen.getByRole("link", { name: /Sari/ }).getAttribute("href")).toBe("/wam2026/bod/profil/sari");
   });
 
   it("Data BOD: menu menaut ke rute BOD", async () => {
     await tampil(cari("84724", "bod"));
-    expect(screen.getByRole("link", { name: /Klasemen langsung/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/bod/klasemen");
-    expect(screen.getByRole("link", { name: /Jejak karbon acara/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/bod/jejak-karbon");
+    expect(screen.getByRole("link", { name: /Klasemen langsung/ }).getAttribute("href")).toBe("/wam2026/bod/klasemen");
+    expect(screen.getByRole("link", { name: /Jejak karbon acara/ }).getAttribute("href")).toBe("/wam2026/bod/jejak-karbon");
   });
 });
 

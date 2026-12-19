@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/app/saya";
+let jalur = "/wam2026/saya";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
@@ -12,7 +12,7 @@ import { AppShell, LayarApp } from "../../../shell";
 import { LAYAR_PROFIL } from "./registri";
 import { anggotaKelompok } from "../../../data/orang";
 
-const DASAR = "/dev-preview/wam2026-ui/app/";
+const DASAR = "/wam2026/";
 
 async function buka(path: string, peran = "peserta") {
   jalur = DASAR + path;
@@ -53,7 +53,7 @@ describe("Saya", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keluar" }));
     expect(screen.getByRole("dialog", { name: "Keluar dari WAM?" })).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Keluar" }).at(-1)!);
-    expect(push).toHaveBeenCalledWith(DASAR + "masuk");
+    expect(push).toHaveBeenCalledWith(DASAR + "contoh-masuk");
   });
 
   it("kartu Kelompok dan Kamar simetris: susunan sama (label, nilai, sub)", async () => {

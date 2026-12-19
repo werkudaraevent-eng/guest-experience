@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { ComponentType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/admin/ringkasan";
+let jalur = "/wam2026/admin/ringkasan";
 const dorong = vi.fn();
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
@@ -22,7 +22,7 @@ import { Ringkasan } from "./Ringkasan";
 const tunggu = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
 
 async function tampil(K: ComponentType<PropsLayar>, pola: string, keadaan?: string, param: Record<string, string> = {}) {
-  jalur = `/dev-preview/wam2026-ui/admin/${pola}`;
+  jalur = `/wam2026/admin/${pola}`;
   window.history.replaceState({}, "", keadaan ? `/x?keadaan=${keadaan}` : "/x");
   await act(async () => {
     render(<Tema><K param={param} /></Tema>);
@@ -48,7 +48,7 @@ describe("Ringkasan", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Ringkasan" })).toBeTruthy();
     expect(screen.getByText("WAM 2026 · 5 sampai 8 Jan 2027")).toBeTruthy();
     expect(screen.getByText("Terpisah dari panitia Pra WAM")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Isi acara · Kamar/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/admin/isi-acara/kamar");
+    expect(screen.getByRole("link", { name: /Isi acara · Kamar/ }).getAttribute("href")).toBe("/wam2026/admin/isi-acara/kamar");
     // Silent Meeting belum punya layar: kartu tampil sebagai info, tanpa tautan mati.
     expect(screen.getByText("Modul acara · Silent Meeting")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Modul acara · Silent Meeting/ })).toBeNull();
@@ -129,7 +129,7 @@ describe("Fotografer", () => {
     await tampil(Fotografer, "fotografer", "tautan");
     expect(screen.getByText(/fg_k4Qz8Wm2Xr7Lp0Vd1Nb6Ty3Hs5Jc9Ae4Gu2Fo8Ri/)).toBeTruthy();
     // Buka halamannya menuju portal fotografer yang terdaftar (pola "" peran fotografer), bukan path mati.
-    expect(screen.getByRole("link", { name: "Buka halamannya" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app?peran=fotografer&hari=hari-1");
+    expect(screen.getByRole("link", { name: "Buka halamannya" }).getAttribute("href")).toBe("/wam2026?peran=fotografer&hari=hari-1");
   });
 
   it("detail: album dan foto", async () => {
@@ -189,7 +189,7 @@ describe("Jejak karbon", () => {
     await tampil(JejakKarbon, "jejak-karbon", "belum-diatur");
     expect(screen.getByRole("link", { name: "Pengaturan acara · Perlu diisi" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Isi sekarang" }));
-    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/admin/jejak-karbon/pengaturan-acara");
+    expect(dorong).toHaveBeenCalledWith("/wam2026/admin/jejak-karbon/pengaturan-acara");
   });
 
   it("berangkat sendiri: kembalikan ke rombongan", async () => {

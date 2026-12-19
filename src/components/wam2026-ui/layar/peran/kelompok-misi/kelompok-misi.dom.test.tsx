@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/app";
+let jalur = "/wam2026";
 const dorong = vi.fn();
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 async function buka(path: string) {
-  jalur = `/dev-preview/wam2026-ui/app/${path}`;
+  jalur = `/wam2026/${path}`;
   sessionStorage.setItem("wam2026-ui-demo", JSON.stringify({ peran: "panitia", keadaan: "hari-2" }));
   const galat = vi.spyOn(console, "error").mockImplementation(() => {});
   await act(async () => {
@@ -115,14 +115,14 @@ describe("interaksi", () => {
     expect(within(dialog).getByText("Rani dari Paralayang ke Kayutangan.")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Pindahkan" }));
     expect(ambilToko().anggota.kayutangan).toContain("rani");
-    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/kelompok/paralayang");
+    expect(dorong).toHaveBeenCalledWith("/wam2026/panitia/kelompok/paralayang");
   });
 
   it("Coban Rondo di luar batas membuka layar tukar", async () => {
     await buka("panitia/kelompok/paralayang/pindah/rani");
     fireEvent.click(screen.getByRole("radio", { name: /Coban Rondo/ }));
     fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
-    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/kelompok/paralayang/pindah/rani/tukar/coban-rondo");
+    expect(dorong).toHaveBeenCalledWith("/wam2026/panitia/kelompok/paralayang/pindah/rani/tukar/coban-rondo");
   });
 
   it("tukar dengan Yoga menjaga ukuran kedua kelompok", async () => {
@@ -165,12 +165,12 @@ describe("interaksi", () => {
     fireEvent.click(mbti);
     expect(mbti.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Bagi otomatis" }));
-    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/kelompok/bagi/pratinjau");
+    expect(dorong).toHaveBeenCalledWith("/wam2026/panitia/kelompok/bagi/pratinjau");
     cleanup();
     await buka("panitia/kelompok/bagi/pratinjau");
     fireEvent.click(screen.getByRole("button", { name: "Terbitkan kelompok" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Terbitkan" }));
-    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/kelompok");
+    expect(dorong).toHaveBeenCalledWith("/wam2026/panitia/kelompok");
   });
 
   it("setuju kiriman mengurangi antrean dan bisa dibatalkan", async () => {
@@ -190,7 +190,7 @@ describe("interaksi", () => {
     expect(alasan.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(within(dialog).getByRole("button", { name: "Tolak untuk Paralayang" }));
     expect(ambilToko().antrean).toHaveLength(4);
-    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/misi");
+    expect(dorong).toHaveBeenCalledWith("/wam2026/panitia/misi");
   });
 
   it("toast disetujui: Batalkan mengembalikan kiriman", async () => {

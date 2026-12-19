@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/game/night-bingo",
+  usePathname: () => "/wam2026/game/night-bingo",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 
@@ -23,7 +23,7 @@ import { PembukaBingo, PembukaBingoRincian } from "./Pembuka";
 import { Pratinjau } from "./Pratinjau";
 import { LayarMisi } from "./SheetMisi";
 
-const A = "/dev-preview/wam2026-ui/app/";
+const A = "/wam2026/";
 
 function bungkus(isi: ReactNode) {
   return render(

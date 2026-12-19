@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { MENU_SAMPING_ADMIN } from "../data/peran";
 import { SEMUA_LAYAR_ADMIN, cariEntri } from "../layar";
-import { DASAR_ADMIN_RUTE } from "../layar/rute";
+import { DAFTAR_LAYAR, DASAR_ADMIN_RUTE } from "../layar/rute";
 import { Tema, teks } from "../theme/Tema";
 import { Ikon } from "../ui/Ikon";
 import { KeadaanKosong, TombolTautan } from "../ui/dasar";
@@ -89,7 +89,7 @@ export function LayarAdmin() {
         ikon="hourglass-medium"
         judul="Layar ini belum dibuat"
         isi="Agen admin sedang menyusunnya dari desain FigCraft halaman 34 dan 34b."
-        aksi={<TombolTautan href="/dev-preview/wam2026-ui" varian="secondary">Daftar layar</TombolTautan>}
+        aksi={<TombolTautan href={DAFTAR_LAYAR} varian="secondary">Daftar layar</TombolTautan>}
       />
     );
   }

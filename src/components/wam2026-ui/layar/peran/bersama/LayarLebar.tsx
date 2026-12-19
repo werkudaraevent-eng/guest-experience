@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { DAFTAR_LAYAR } from "../../rute";
 import s from "./layar-lebar.module.css";
 
 /*
@@ -49,7 +50,7 @@ export function LayarLebar({ jenis, label, kembaliKe, gelap, children }: {
     <div ref={ref} className={s.lapis} data-gelap={gelap ? "true" : undefined} role="region" aria-label={label}>
       <div className={s.bilah}>
         <span className={s.bilahLabel}>{label} · {jenis === "tablet" ? "tablet 1180 × 820" : "layar TV 1920 × 1080"}</span>
-        <Link className={s.tutup} href={kembaliKe ?? "/dev-preview/wam2026-ui"}>Tutup layar</Link>
+        <Link className={s.tutup} href={kembaliKe ?? DAFTAR_LAYAR}>Tutup layar</Link>
       </div>
       <div className={s.wadah} style={{ width: w * skala, height: h * skala }}>
         <div className={s.kanvas} style={{ width: w, height: h, transform: `scale(${skala})` }} data-jenis={jenis}>

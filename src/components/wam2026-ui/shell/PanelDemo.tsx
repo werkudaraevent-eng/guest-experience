@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { DAFTAR_KEADAAN, DAFTAR_PERAN } from "../data/keadaan";
+import { DAFTAR_LAYAR } from "../layar/rute";
 import { Ikon } from "../ui/Ikon";
 import { useDemo } from "./Demo";
 import s from "./shell.module.css";
@@ -29,7 +30,7 @@ export function PanelDemo({ tanpaPeran }: { tanpaPeran?: boolean }) {
               <button key={k.id} type="button" aria-pressed={keadaan === k.id} onClick={() => setKeadaan(k.id)}>{k.label}</button>
             ))}
           </fieldset>
-          <Link className={s.panelTautan} href="/dev-preview/wam2026-ui">Daftar layar</Link>
+          <Link className={s.panelTautan} href={DAFTAR_LAYAR}>Daftar layar</Link>
         </div>
       ) : null}
       <button type="button" className={s.panelPemicu} aria-expanded={buka} aria-controls="panel-demo" onClick={() => setBuka((b) => !b)}>

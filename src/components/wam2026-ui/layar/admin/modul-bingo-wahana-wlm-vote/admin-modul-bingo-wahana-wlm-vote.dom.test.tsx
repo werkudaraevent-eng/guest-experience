@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { ComponentType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/admin/modul-acara/night-bingo";
+let jalur = "/wam2026/admin/modul-acara/night-bingo";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }),
@@ -86,7 +86,7 @@ describe("Night Bingo", () => {
   });
 
   it("pengaturan AI: alasan tolak cepat bisa ditambah", async () => {
-    jalur = "/dev-preview/wam2026-ui/admin/modul-acara/night-bingo/pengaturan-ai";
+    jalur = "/wam2026/admin/modul-acara/night-bingo/pengaturan-ai";
     await tampil(PengaturanAiBingo);
     expect(screen.getByText("Lokasi di luar area Batu Night Spectacular")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Night Bingo" }).getAttribute("aria-current")).toBe("page");
@@ -95,7 +95,7 @@ describe("Night Bingo", () => {
     fireEvent.change(isian, { target: { value: "Wajah tertutup" } });
     fireEvent.keyDown(isian, { key: "Enter" });
     expect(screen.getByText("Wajah tertutup")).toBeTruthy();
-    jalur = "/dev-preview/wam2026-ui/admin/modul-acara/night-bingo";
+    jalur = "/wam2026/admin/modul-acara/night-bingo";
   });
 });
 
@@ -203,6 +203,6 @@ describe("Buka Wrapped (12441)", () => {
     expect(screen.getByText("Sudah dibuka")).toBeTruthy();
     cleanup();
     await tampil(PoinWlm);
-    expect(screen.getByRole("link", { name: "Buka Wrapped" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/admin/modul-acara/poin-wlm/buka-wrapped");
+    expect(screen.getByRole("link", { name: "Buka Wrapped" }).getAttribute("href")).toBe("/wam2026/admin/modul-acara/poin-wlm/buka-wrapped");
   });
 });

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/panitia/pengumuman",
+  usePathname: () => "/wam2026/panitia/pengumuman",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 

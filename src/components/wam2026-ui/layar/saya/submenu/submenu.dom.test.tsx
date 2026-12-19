@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/saya",
+  usePathname: () => "/wam2026/saya",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 
@@ -113,7 +113,7 @@ describe("interaksi", () => {
   it("Panduan: baris tertaut ke isi panduan dan Jejak karbon", async () => {
     await buka("saya/panduan");
     const href = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(href).toContain("/dev-preview/wam2026-ui/app/saya/panduan/denah-venue");
-    expect(href).toContain("/dev-preview/wam2026-ui/app/momen/jejak-karbon");
+    expect(href).toContain("/wam2026/saya/panduan/denah-venue");
+    expect(href).toContain("/wam2026/momen/jejak-karbon");
   });
 });

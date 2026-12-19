@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/game/karaoke",
+  usePathname: () => "/wam2026/game/karaoke",
   useRouter: () => ({ back: vi.fn(), push }),
 }));
 
@@ -74,7 +74,7 @@ describe("Karaoke Battle", () => {
     expect(screen.getByText("79")).toBeTruthy();
 
     fireEvent.click(kirim);
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/game/karaoke/terkirim");
+    expect(push).toHaveBeenCalledWith("/wam2026/game/karaoke/terkirim");
     expect(JSON.parse(sessionStorage.getItem("wam2026-ui-karaoke-nilai")!)).toEqual({ vokal: 82, aksi: 85, kekompakan: 70 });
   });
 
@@ -115,7 +115,7 @@ describe("Karaoke Battle", () => {
     expect(screen.getByText("Sedang dinilai · kamu sudah menilai · 42 dari 50 suara")).toBeTruthy();
     expect(screen.getByText("Kelompokmu · tampil berikutnya")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ubah penilaian" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/game/karaoke/terisi");
+    expect(push).toHaveBeenCalledWith("/wam2026/game/karaoke/terisi");
   });
 
   it("P03b: vote ditutup, suara masuk akhir 48", async () => {
@@ -129,7 +129,7 @@ describe("Karaoke Battle", () => {
   it("kartu Beranda Karaoke menuju penilaian", async () => {
     await tampil(KartuBerandaKaraoke);
     expect(screen.getByText("Penampilan 4 dari 6 · Kelompok Paralayang")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Beri penilaian" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/game/karaoke");
+    expect(screen.getByRole("link", { name: "Beri penilaian" }).getAttribute("href")).toBe("/wam2026/game/karaoke");
   });
 });
 
@@ -144,7 +144,7 @@ describe("Vote", () => {
     expect(screen.getByRole("radio", { name: /Dimas/ }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: /Nanda/ }).getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Kirim pilihan" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/game/vote/terkirim");
+    expect(push).toHaveBeenCalledWith("/wam2026/game/vote/terkirim");
     expect(sessionStorage.getItem("wam2026-ui-vote-kostum")).toBe("dimas");
   });
 
@@ -152,7 +152,7 @@ describe("Vote", () => {
     await tampil(PilihKostumGagal);
     expect(screen.getByRole("alert").textContent).toContain("Pilihan belum terkirim. Periksa sinyal, lalu kirim lagi.");
     fireEvent.click(screen.getByRole("button", { name: "Kirim lagi" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/game/vote/terkirim");
+    expect(push).toHaveBeenCalledWith("/wam2026/game/vote/terkirim");
   });
 
   it("P06: terkirim rahasia dengan nama pilihan dan 39 suara masuk", async () => {
@@ -163,14 +163,14 @@ describe("Vote", () => {
     expect(screen.getByText("39")).toBeTruthy();
     expect(screen.getByText("dari 60 peserta sudah memilih")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ubah pilihan" }));
-    expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/game/vote");
+    expect(push).toHaveBeenCalledWith("/wam2026/game/vote");
   });
 
   it("P07 ditutup dan P08 belum dibuka", async () => {
     await tampil(VoteDitutup);
     expect(screen.getByText("Vote sudah ditutup")).toBeTruthy();
     expect(screen.getByText("57 dari 60 peserta memilih. Pilihanmu tetap rahasia.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Kembali ke Agenda" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/agenda");
+    expect(screen.getByRole("link", { name: "Kembali ke Agenda" }).getAttribute("href")).toBe("/wam2026/agenda");
     cleanup();
     await tampil(VoteBelumDibuka);
     expect(screen.getByText("Vote belum dibuka")).toBeTruthy();
@@ -203,6 +203,6 @@ describe("Vote", () => {
   it("kartu Beranda Vote menuju pilih", async () => {
     await tampil(KartuBerandaVote);
     expect(screen.getByText("38 dari 60 peserta sudah memilih")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Pilih sekarang" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/game/vote");
+    expect(screen.getByRole("link", { name: "Pilih sekarang" }).getAttribute("href")).toBe("/wam2026/game/vote");
   });
 });

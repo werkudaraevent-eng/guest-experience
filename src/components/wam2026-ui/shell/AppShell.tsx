@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { pakaiShellPonsel } from "../data/keadaan";
 import { SEMUA_LAYAR_APP, cariEntri } from "../layar";
-import { DASAR_APP } from "../layar/rute";
+import { DASAR_APP, jalurKanonis } from "../layar/rute";
 import { Tema } from "../theme/Tema";
 import type { Peran } from "../data/types";
 import { BilahStatus, TabBar, type IdTab } from "../ui/shell";
@@ -15,10 +15,14 @@ import s from "./shell.module.css";
 
 export { DASAR_APP };
 
-/** Segmen rute sesudah /app, mis. "/dev-preview/wam2026-ui/app/agenda/x" jadi ["agenda", "x"]. */
+/**
+ * Segmen rute sesudah dasar, mis. "/wam2026/agenda/x" jadi ["agenda", "x"]. Pathname boleh memakai alamat folder
+ * ("/dev-preview/wam2026-ui/app/agenda/x"): disamakan dulu dengan `jalurKanonis`, karena usePathname mengikuti alamat di browser.
+ */
 export function segmenDari(pathname: string | null, dasar: string): string[] {
-  const sisa = (pathname ?? "").startsWith(dasar) ? (pathname ?? "").slice(dasar.length) : "";
-  return sisa.split("/").filter(Boolean);
+  const jalur = jalurKanonis(pathname);
+  if (jalur !== dasar && !jalur.startsWith(`${dasar}/`)) return [];
+  return jalur.slice(dasar.length).split("/").filter(Boolean);
 }
 
 /**

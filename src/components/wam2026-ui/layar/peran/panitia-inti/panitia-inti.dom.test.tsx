@@ -3,7 +3,7 @@ import type { ComponentType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/panitia",
+  usePathname: () => "/wam2026/panitia",
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
 
@@ -198,8 +198,8 @@ describe("Hub panitia", () => {
 
   it("tautan Hub menuju layar area peran", async () => {
     await tampil(layar("47681").komponen);
-    expect(screen.getByRole("link", { name: /Rundown live/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/panitia/rundown");
-    expect(screen.getByRole("link", { name: /3 foto dilaporkan/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/panitia/moderasi");
-    expect(screen.getByRole("link", { name: /6 orang belum absen/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/panitia/absen");
+    expect(screen.getByRole("link", { name: /Rundown live/ }).getAttribute("href")).toBe("/wam2026/panitia/rundown");
+    expect(screen.getByRole("link", { name: /3 foto dilaporkan/ }).getAttribute("href")).toBe("/wam2026/panitia/moderasi");
+    expect(screen.getByRole("link", { name: /6 orang belum absen/ }).getAttribute("href")).toBe("/wam2026/panitia/absen");
   });
 });

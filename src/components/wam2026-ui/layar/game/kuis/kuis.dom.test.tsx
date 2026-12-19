@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const push = vi.fn();
 const back = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/dev-preview/wam2026-ui/app/game/kuis",
+  usePathname: () => "/wam2026/game/kuis",
   useRouter: () => ({ push, back }),
 }));
 
@@ -23,7 +23,7 @@ import { LAYAR_KUIS } from "./registri";
 import { TerjawabKuis } from "./Terjawab";
 import { TerputusKuis } from "./Terputus";
 
-const DASAR = "/dev-preview/wam2026-ui/app/game/kuis";
+const DASAR = "/wam2026/game/kuis";
 
 function pasang(K: ComponentType<PropsLayar>, param: Record<string, string> = {}) {
   return render(
