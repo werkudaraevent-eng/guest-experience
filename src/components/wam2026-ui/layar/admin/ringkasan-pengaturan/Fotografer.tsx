@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { cariOrang } from "../../../data/orang";
 import type { FotograferAdmin } from "../../../data/peran";
 import { teks } from "../../../theme/Tema";
@@ -59,12 +59,14 @@ export function Fotografer(_: PropsLayar) {
   const [tos, tampilkanTos] = useTos();
   const gagalPertama = useRef(true);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "kosong") setDaftar([]);
     else if (keadaan === "tambah") setLaci({ jenis: "tambah", isian: ISIAN_CONTOH });
     else if (keadaan === "tautan") setLaci({ jenis: "tautan", id: "rizky", baru: true });
     else if (keadaan === "cabut") setCabut("rizky");
-  }, [keadaan]);
+  }
 
   const tutup = () => { setLaci(null); setGalat(undefined); };
   const cari = (id: string) => daftar.find((x) => x.id === id);

@@ -507,7 +507,11 @@ function BerandaHari({ keadaan, info, offline }: { keadaan: KeadaanHari; info?: 
 export function BerandaPeserta({ tampil = "otomatis" }: Partial<PropsLayar> & { tampil?: TampilBeranda }) {
   const { keadaan } = useDemo();
   const [mode, setMode] = useState<TampilBeranda>(tampil);
-  useEffect(() => setMode(tampil), [tampil]);
+  const [tampilLalu, setTampilLalu] = useState(tampil);
+  if (tampil !== tampilLalu) {
+    setTampilLalu(tampil);
+    setMode(tampil);
+  }
 
   // Coba lagi di keadaan gagal: skeleton sebentar, lalu Beranda Hari 2.
   useEffect(() => {

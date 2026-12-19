@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { PESERTA } from "../../../data/orang";
 import { teks } from "../../../theme/Tema";
 import { Chip, Tombol } from "../../../ui";
@@ -40,14 +40,16 @@ export function InfoAcara() {
   const [menyimpan, setMenyimpan] = useState<Kartu | null>(null);
   const [banner, setBanner] = useState<{ jenis: "sukses" | "galat"; teks: string } | null>(null);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "tersimpan") setBanner({ jenis: "sukses", teks: TEKS_INFO.tersimpan });
     if (keadaan === "galat") {
       setIsi((x) => ({ ...x, nama: "", checkOut: "Sen, 4 Jan 2027", final: true }));
       setCoba({ acara: true, hotel: true, kontak: false, tagihan: true });
       setBanner({ jenis: "galat", teks: TEKS_INFO.galat });
     }
-  }, [keadaan]);
+  }
 
   const set = <K extends keyof Info>(kunci: K, nilai: Info[K]) => setIsi((x) => ({ ...x, [kunci]: nilai }));
   const kotor = (kartu: Kartu) => KUNCI[kartu].some((x) => isi[x] !== tersimpan[x]);

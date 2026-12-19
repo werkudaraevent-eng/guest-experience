@@ -60,6 +60,7 @@ export function Vote(_: PropsLayar) {
   useEffect(() => {
     if (sudahDemo.current === keadaan) return;
     sudahDemo.current = keadaan;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); dijaga ref sudahDemo dan memanggil gandakan()
     if (keadaan === "sesi-baru") setLaci({ mode: "baru" });
     else if (keadaan === "ubah-karaoke") setLaci({ mode: "ubah", id: "karaoke-battle", bagian: "cara" });
     else if (keadaan === "ubah-karaoke-pemilih") setLaci({ mode: "ubah", id: "karaoke-battle", bagian: "pemilih" });

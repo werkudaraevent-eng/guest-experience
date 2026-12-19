@@ -50,10 +50,16 @@ export function KuisDetail({ param }: PropsLayar) {
   const [dialogHapus, setDialogHapus] = useState(false);
   const [menghapus, setMenghapus] = useState(false);
 
-  useEffect(() => { if (kuis) setJudul(kuis.judul); }, [kuis?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Judul ikut kuis saat kuis berganti (disesuaikan saat render).
+  const [idLalu, setIdLalu] = useState(kuis?.id);
+  if (kuis?.id !== idLalu) {
+    setIdLalu(kuis?.id);
+    if (kuis) setJudul(kuis.judul);
+  }
 
   useEffect(() => {
     if (!keadaan || !kuis) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); efek ini juga menggulir ke bagian lewat requestAnimationFrame
     if (keadaan === "ubah-soal" && kuis.soal[0]) setLaci({ soal: urutkan(kuis.soal)[0] });
     if (keadaan === "hasil") setHasilTerbuka(1);
     if (keadaan === "hapus") setDialogHapus(true);
@@ -151,7 +157,6 @@ export function KuisDetail({ param }: PropsLayar) {
     tampilTos("Hasil permainan 1 diunduh.");
   };
 
-  let nomor = 0;
   const nomorSoal = laci?.soal ? soalUrut.findIndex((x) => x.id === laci.soal!.id) + 1 : soalUrut.length + 1;
 
   return (
@@ -177,6 +182,7 @@ export function KuisDetail({ param }: PropsLayar) {
         {LEVEL.map((lv) => {
           const grup = soalUrut.filter((x) => x.level === lv);
           if (grup.length === 0) return null;
+          const sebelum = LEVEL.slice(0, LEVEL.indexOf(lv)).reduce((n, l) => n + soalUrut.filter((x) => x.level === l).length, 0);
           return (
             <section key={lv} className={g.level} aria-label={`Soal ${lv}`}>
               <div className={g.levelKepala}>
@@ -185,7 +191,7 @@ export function KuisDetail({ param }: PropsLayar) {
               </div>
               <ol className={g.soalDaftar}>
                 {grup.map((x, i) => {
-                  nomor += 1;
+                  const nomor = sebelum + i + 1;
                   return (
                     <li key={x.id} className={g.soalBaris}>
                       <span className={g.soalNo}>{nomor}</span>

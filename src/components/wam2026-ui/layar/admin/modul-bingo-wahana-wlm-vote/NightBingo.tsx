@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { KELOMPOK, type KategoriBingo } from "../../../data";
 import { teks } from "../../../theme/Tema";
 import { Input, Tombol, TombolTautan } from "../../../ui/dasar";
@@ -41,13 +41,15 @@ export function NightBingo(_: PropsLayar) {
   const [hapus, setHapus] = useState<string | null>(null);
   const [pilihKotak, setPilihKotak] = useState<number | null>(null);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "ubah") setLaci({ mode: "ubah", id: "candid-duo" });
     else if (keadaan === "baru") setLaci({ mode: "baru" });
     else if (keadaan === "hapus") setHapus("team-power-up");
     else if (keadaan === "belum-seimbang") setPapan(PAPAN_BELUM_SEIMBANG);
     else if (keadaan === "kosong") { setMisi([]); setPapan(Array(16).fill(null)); }
-  }, [keadaan]);
+  }
 
   const cari = (id: string) => misi.find((m) => m.id === id);
   const seimbang = papanSeimbang(papan, (id) => cari(id)?.kategori);

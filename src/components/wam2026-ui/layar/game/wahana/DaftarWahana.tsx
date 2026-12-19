@@ -253,9 +253,14 @@ function IsiBukti({ k, id, tahap, onTahap, onTutup }: { k: KeadaanWahana; id: st
   const pemilik = pemilikFoto(k, id);
   const kamera = () => router.push(app(RUTE_WAHANA.kamera(id, pemilik !== PESERTA_DEMO ? pemilik : undefined)));
   const [isi, setIsi] = useState(false);
+  // Masuk tahap Memeriksa: bilah mulai kosong (disesuaikan saat render), lalu terisi sesudah 30 ms.
+  const [tahapLalu, setTahapLalu] = useState(tahap);
+  if (tahap !== tahapLalu) {
+    setTahapLalu(tahap);
+    if (tahap === "memeriksa") setIsi(false);
+  }
   useEffect(() => {
     if (tahap !== "memeriksa") return;
-    setIsi(false);
     const t = window.setTimeout(() => setIsi(true), 30);
     return () => window.clearTimeout(t);
   }, [tahap]);
@@ -350,8 +355,6 @@ export function DaftarWahana({ sheetAwal = null, siapkan }: PropsDaftar) {
   const k = useWahana();
   const [sheet, setSheet] = useState<SheetDaftar | null>(sheetAwal);
   const [saring, setSaring] = useState<Saring>("semua");
-  const sheetRef = useRef(sheet);
-  sheetRef.current = sheet;
   const siapkanRef = useRef(siapkan);
 
   useEffect(() => {

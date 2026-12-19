@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PANITIA } from "../../../data/orang";
 import type { JenisSesi, NomorHari } from "../../../data/types";
 import { teks } from "../../../theme/Tema";
@@ -69,12 +69,16 @@ export function FormSesi({ terbuka, sesi, asal, isiAwal, hariAwal, onTutup, onSi
   const [kabari, setKabari] = useState(true);
   const [coba, setCoba] = useState(false);
 
-  useEffect(() => {
-    if (!terbuka) return;
-    setIsi(sesi ? dariSesi({ ...sesi, ...isiAwal }) : { ...KOSONG, hari: String(hariAwal), mulai: hariAwal === 0 ? "" : "08.00" });
-    setKabari(true);
-    setCoba(false);
-  }, [terbuka, sesi, isiAwal, hariAwal]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, sesi, isiAwal, hariAwal });
+  if (lalu.terbuka !== terbuka || lalu.sesi !== sesi || lalu.isiAwal !== isiAwal || lalu.hariAwal !== hariAwal) {
+    setLalu({ terbuka, sesi, isiAwal, hariAwal });
+    if (terbuka) {
+      setIsi(sesi ? dariSesi({ ...sesi, ...isiAwal }) : { ...KOSONG, hari: String(hariAwal), mulai: hariAwal === 0 ? "" : "08.00" });
+      setKabari(true);
+      setCoba(false);
+    }
+  }
 
   const set = <K extends keyof Isi>(kunci: K, nilai: Isi[K]) => setIsi((x) => ({ ...x, [kunci]: nilai }));
 

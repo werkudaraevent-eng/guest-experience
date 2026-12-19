@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { SEMUA_ORANG, cariOrang } from "../../../data/orang";
 import { teks } from "../../../theme/Tema";
 import { Chip, TabSegmen, Tombol } from "../../../ui";
@@ -48,13 +48,15 @@ function LayarPanitia({ intern }: { intern: boolean }) {
   const [acaraAda, setAcaraAda] = useState(true);
 
   // Keadaan demo dari ?keadaan= (frame keadaan desain).
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "kosong") { setDaftar([]); setAcaraAda(false); }
     if (keadaan === "ubah-seksi") { setBanner({ jenis: "sukses", teks: TEKS_PANITIA.ditambahkan }); setUbahId("hana"); setNilaiUbah("Konsumsi"); }
     if (keadaan === "ditambahkan") setBanner({ jenis: "sukses", teks: TEKS_PANITIA.ditambahkan });
     if (keadaan === "bod-ditolak") { setNamaKaryawan("Pak Surya"); setSeksi("Acara"); setBanner({ jenis: "galat", teks: TEKS_PANITIA.bodDitolak }); }
     if (keadaan === "izin-nyala") { setIzinSkor(true); setBanner({ jenis: "sukses", teks: TEKS_PANITIA.izinDisimpan }); }
-  }, [keadaan]);
+  }
 
   const hitung = useMemo(() => {
     const m = new Map<string, number>();

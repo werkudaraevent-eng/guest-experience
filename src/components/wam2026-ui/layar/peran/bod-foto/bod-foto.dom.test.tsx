@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-let jalur = "/dev-preview/wam2026-ui/app";
+const jalur = "/dev-preview/wam2026-ui/app";
 vi.mock("next/navigation", () => ({
   usePathname: () => jalur,
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),

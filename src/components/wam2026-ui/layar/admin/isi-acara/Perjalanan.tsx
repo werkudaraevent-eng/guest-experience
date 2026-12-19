@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PESERTA } from "../../../data/orang";
 import { teks } from "../../../theme/Tema";
 import { Chip, Ikon, Tombol, type IconName } from "../../../ui";
@@ -31,7 +31,12 @@ const kosong = (arah: LangkahAdmin["arah"]): IsiLangkah => ({
 function LaciLangkah({ terbuka, awal, ubahId, onTutup, onSimpan }: { terbuka: boolean; awal: IsiLangkah; ubahId: string | null; onTutup: () => void; onSimpan: (isi: IsiLangkah) => void }) {
   const [isi, setIsi] = useState<IsiLangkah>(awal);
   const [coba, setCoba] = useState(false);
-  useEffect(() => { if (terbuka) { setIsi(awal); setCoba(false); } }, [terbuka, awal]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, awal });
+  if (lalu.terbuka !== terbuka || lalu.awal !== awal) {
+    setLalu({ terbuka, awal });
+    if (terbuka) { setIsi(awal); setCoba(false); }
+  }
   const set = <K extends keyof IsiLangkah>(kunci: K, nilai: IsiLangkah[K]) => setIsi((x) => ({ ...x, [kunci]: nilai }));
 
   const galatJudul = !isi.judul.trim() ? "Tulis judul langkah" : undefined;
@@ -85,7 +90,12 @@ function LaciKursi({ langkah, terbuka, awal, onTutup, onSimpan }: { langkah: Lan
   const [orangBaru, setOrangBaru] = useState("");
   const [tempelBuka, setTempelBuka] = useState(false);
   const [tempel, setTempel] = useState("");
-  useEffect(() => { if (terbuka) { setBaris(awal); setOrangBaru(""); setTempelBuka(false); setTempel(""); } }, [terbuka, awal]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, awal });
+  if (lalu.terbuka !== terbuka || lalu.awal !== awal) {
+    setLalu({ terbuka, awal });
+    if (terbuka) { setBaris(awal); setOrangBaru(""); setTempelBuka(false); setTempel(""); }
+  }
   if (!langkah) return null;
 
   const sisa = PESERTA.filter((o) => !baris.some((b) => b.orang === o.id));
@@ -157,10 +167,12 @@ export function Perjalanan() {
   const [laci, setLaci] = useState<Laci>(null);
   const [hapusId, setHapusId] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "tambah") setLaci({ jenis: "langkah", awal: { ...CONTOH_LANGKAH, urutan: String(CONTOH_LANGKAH.urutan) }, ubahId: null });
     if (keadaan === "kursi") setLaci({ jenis: "kursi", id: "l2" });
-  }, [keadaan]);
+  }
 
   const tanpaKm = langkah.filter((l) => l.jenis !== "Titik kumpul" && !l.jarak).length;
   const karbon = useMemo(() => langkah.filter((l) => l.jarak).map((l) => `${l.judul} (${l.arah.toLowerCase()}): ${l.jarak} km · ${l.kendaraan || "1"} kendaraan`), [langkah]);

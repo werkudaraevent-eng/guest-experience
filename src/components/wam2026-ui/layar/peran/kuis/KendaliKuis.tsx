@@ -30,17 +30,17 @@ export function KendaliKuis({ awal = "belum", offline = false, konfirmasiBatal =
   const k = KENDALI[tahap];
 
   // Lobi: anggota bergabung sampai 60, lalu siap mulai.
+  if (tahap === "lobi-menunggu" && masuk >= 60) setTahap("lobi-siap");
   useEffect(() => {
-    if (tahap !== "lobi-menunggu") return;
-    if (masuk >= 60) { setTahap("lobi-siap"); return; }
+    if (tahap !== "lobi-menunggu" || masuk >= 60) return;
     const t = window.setTimeout(() => setMasuk((m) => Math.min(60, m + 12)), 900);
     return () => window.clearTimeout(t);
   }, [tahap, masuk]);
 
   // Soal berjalan sampai waktu habis, lalu jawaban dibuka. Berhenti saat dijeda, offline, atau sheet terbuka.
+  if (tahap === "soal" && !offline && !sheetBatal && detik <= 0) setTahap("jawaban");
   useEffect(() => {
-    if (tahap !== "soal" || offline || sheetBatal) return;
-    if (detik <= 0) { setTahap("jawaban"); return; }
+    if (tahap !== "soal" || offline || sheetBatal || detik <= 0) return;
     const t = window.setTimeout(() => setDetik((d) => d - 1), 1000);
     return () => window.clearTimeout(t);
   }, [tahap, offline, sheetBatal, detik]);

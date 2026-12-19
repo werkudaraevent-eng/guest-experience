@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { DAFTAR_KEADAAN, DAFTAR_PERAN } from "../data/keadaan";
 import { Ikon } from "../ui/Ikon";
@@ -28,7 +29,7 @@ export function PanelDemo({ tanpaPeran }: { tanpaPeran?: boolean }) {
               <button key={k.id} type="button" aria-pressed={keadaan === k.id} onClick={() => setKeadaan(k.id)}>{k.label}</button>
             ))}
           </fieldset>
-          <a className={s.panelTautan} href="/dev-preview/wam2026-ui">Daftar layar</a>
+          <Link className={s.panelTautan} href="/dev-preview/wam2026-ui">Daftar layar</Link>
         </div>
       ) : null}
       <button type="button" className={s.panelPemicu} aria-expanded={buka} aria-controls="panel-demo" onClick={() => setBuka((b) => !b)}>

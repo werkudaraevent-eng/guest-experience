@@ -42,6 +42,7 @@ function DaftarMisi({ jenis }: { jenis: JenisMisiAdmin }) {
   useEffect(() => {
     gagalBerikut.current = keadaan === "gagal-simpan";
     const cari = (id: string) => tokoMisi.ambil().misi.find((x) => x.id === id) ?? null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); efek ini juga mengisi ref dan membaca toko misi
     if (keadaan === "hapus") setHapus(cari("foto-kelompok-lengkap"));
     if (keadaan === "ubah") setLaci({ misi: cari("tiga-kelompok"), kunci: Date.now() });
     if (keadaan === "ubah-lokasi") setLaci({ misi: cari("alun-alun-batu"), kunci: Date.now() });

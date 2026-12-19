@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { KELOMPOK, cariKelompok } from "../../../data/orang";
 import type { IdKelompok } from "../../../data/types";
@@ -27,7 +27,11 @@ export function KelompokBagi(_: PropsLayar) {
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [memuat, setMemuat] = useState<"bagi" | "terbit" | null>(null);
 
-  useEffect(() => { if (keadaan === "terbitkan") setKonfirmasi(true); }, [keadaan]);
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
+    if (keadaan === "terbitkan") setKonfirmasi(true);
+  }
 
   const ukuran = KELOMPOK.map((x) => s.anggota[x.id].length);
   const total = ukuran.reduce((a, n) => a + n, 0);

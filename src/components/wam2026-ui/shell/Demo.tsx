@@ -35,6 +35,7 @@ export function PenyediaDemo({ children, peranAwal }: { children: ReactNode; per
       const url = new URLSearchParams(window.location.search);
       const p = url.get("peran") ?? simpan.peran;
       const k = url.get("hari") ?? simpan.keadaan;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- peran dan hari dari URL/sessionStorage baru terbaca sesudah mount (hidrasi)
       if (peranSah(p) && !peranAwal) setPeranState(p);
       if (keadaanSah(k)) setKeadaanState(k);
     } catch {

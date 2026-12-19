@@ -1,18 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import { cariOrang, VOTE_INFO, VOTE_KOSTUM } from "../../../../data";
 import { app } from "../../../rute";
 import { gayaBersama as b, KartuTerkirim, PenghitungSuara, TopBarGame } from "../bersama";
 import { POLA, TEKS_VOTE } from "../teks-lokal";
-import { bacaPilihanVote } from "./PilihSatuOrang";
+import { usePilihanVoteTersimpan } from "./PilihSatuOrang";
 
 /* 108913 Vote P06 Terkirim rahasia: nama pilihan, Ubah pilihan, hitungan suara masuk 39 dari 60. */
 export function TerkirimVote() {
   const router = useRouter();
-  const [pilih, setPilih] = useState<string>(VOTE_KOSTUM.pilihanYoga.idOrang);
-  useEffect(() => setPilih(bacaPilihanVote()), []);
+  const pilih = usePilihanVoteTersimpan();
   const v = VOTE_KOSTUM;
   return (
     <div className={b.layar}>

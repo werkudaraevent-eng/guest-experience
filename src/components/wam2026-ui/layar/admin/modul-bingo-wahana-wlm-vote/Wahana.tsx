@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { TingkatWahana } from "../../../data";
 import { Input, Switch, Tombol } from "../../../ui/dasar";
 import type { PropsLayar } from "../../tipe";
@@ -31,12 +31,14 @@ export function Wahana(_: PropsLayar) {
   const [laci, setLaci] = useState<LaciBuka>(null);
   const [hapus, setHapus] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "ubah" || keadaan === "gagal-simpan") setLaci({ mode: "ubah", id: "flying-tornado" });
     else if (keadaan === "baru") setLaci({ mode: "baru" });
     else if (keadaan === "hapus") setHapus("flying-tornado");
     else if (keadaan === "kosong") setDaftar([]);
-  }, [keadaan]);
+  }
 
   const utama = daftar.filter((w) => !w.cadangan);
   const cadangan = daftar.filter((w) => w.cadangan);

@@ -61,6 +61,7 @@ export function GtsDaftar() {
     if (keadaan === "ubah" || keadaan === "gagal-simpan") {
       const sp = awal.bank.find((b) => b.id === "coban-rondo");
       if (sp) bukaUbah(sp);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); efek ini juga mengubah toko GTS lewat terapkanDemoGts
       if (keadaan === "gagal-simpan") setGagal(true);
     }
     if (keadaan === "hapus") setHapus(awal.bank.find((b) => b.id === "selecta") ?? null);

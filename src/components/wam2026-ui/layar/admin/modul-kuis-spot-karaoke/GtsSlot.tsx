@@ -48,6 +48,7 @@ export function GtsSlot({ param }: PropsLayar) {
   useEffect(() => {
     if (keadaan === "kosong") terapkanDemoGts("kosong-slot", kosongkanSemua);
     else terapkanDemoGts(null, null);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); efek ini juga mengubah toko GTS lewat terapkanDemoGts
     if (keadaan === "kosongkan") setKosongkan(1);
     if (keadaan === "poin") setLaciPoin(true);
     if (keadaan === "unggah") setUnggahDi(2);
@@ -237,7 +238,12 @@ function LaciPoin({ terbuka, sesi, onTutup, onSimpan }: { terbuka: boolean; sesi
   const [poin, setPoin] = useState<AturanPoin[]>(d.poin[sesi]);
   const [satuKali, setSatuKali] = useState(d.satuKali);
   const [memuat, setMemuat] = useState(false);
-  useEffect(() => { if (terbuka) { setPoin(tokoGts.ambil().poin[sesi].map((p) => ({ ...p }))); setSatuKali(tokoGts.ambil().satuKali); } }, [terbuka, sesi]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, sesi });
+  if (lalu.terbuka !== terbuka || lalu.sesi !== sesi) {
+    setLalu({ terbuka, sesi });
+    if (terbuka) { setPoin(d.poin[sesi].map((p) => ({ ...p }))); setSatuKali(d.satuKali); }
+  }
 
   const ubah = (i: number, k: keyof AturanPoin, v: string) => setPoin((p) => p.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const simpan = async () => {
@@ -383,7 +389,12 @@ function LaciUbahSlot({ terbuka, sesi, tingkat, slot, onTutup, onSimpan }: {
   const [pilihBank, setPilihBank] = useState(false);
   const [coba, setCoba] = useState(false);
   const [memuat, setMemuat] = useState(false);
-  useEffect(() => { if (terbuka) { setD(slot ? { ...slot, pengecoh: [...slot.pengecoh] as SlotGts["pengecoh"] } : null); setPilihBank(false); setCoba(false); } }, [terbuka, slot]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, slot });
+  if (lalu.terbuka !== terbuka || lalu.slot !== slot) {
+    setLalu({ terbuka, slot });
+    if (terbuka) { setD(slot ? { ...slot, pengecoh: [...slot.pengecoh] as SlotGts["pengecoh"] } : null); setPilihBank(false); setCoba(false); }
+  }
 
   const semua = d ? [d.nama, ...d.pengecoh].map((x) => x.trim().toLowerCase()) : [];
   const sah = !!d && semua.every(Boolean) && new Set(semua).size === 4;

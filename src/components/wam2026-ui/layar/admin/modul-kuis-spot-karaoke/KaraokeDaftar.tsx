@@ -32,6 +32,7 @@ export function KaraokeDaftar() {
   const [coba, setCoba] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); memanggil bukaUbah() yang memakai daftar awal
     if (keadaan === "kosong") setDaftar([]);
     const jodipan = PENAMPILAN_AWAL.find((p) => p.kelompok === "jodipan");
     if (keadaan === "ubah" && jodipan) bukaUbah(jodipan, PENAMPILAN_AWAL);
@@ -235,7 +236,12 @@ function LaciJuri({ terbuka, juri, bobot, onTutup, onSimpan }: { terbuka: boolea
   const [cari, setCari] = useState("");
   const [memuat, setMemuat] = useState(false);
   const [coba, setCoba] = useState(false);
-  useEffect(() => { if (terbuka) { setPilih(juri); setBobotTeks(`${bobot}%`); setCari(""); setCoba(false); } }, [terbuka, juri, bobot]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, juri, bobot });
+  if (lalu.terbuka !== terbuka || lalu.juri !== juri || lalu.bobot !== bobot) {
+    setLalu({ terbuka, juri, bobot });
+    if (terbuka) { setPilih(juri); setBobotTeks(`${bobot}%`); setCari(""); setCoba(false); }
+  }
 
   const nilaiBobot = Number(bobotTeks.replace("%", "").trim());
   const bobotSah = Number.isFinite(nilaiBobot) && nilaiBobot >= 0 && nilaiBobot <= 100;

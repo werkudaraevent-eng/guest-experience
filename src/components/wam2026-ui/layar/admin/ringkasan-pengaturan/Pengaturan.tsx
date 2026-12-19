@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { PESERTA, cariOrang } from "../../../data/orang";
 import { teks } from "../../../theme/Tema";
 import { Chip, Switch, Tombol, TombolTautan } from "../../../ui/dasar";
@@ -177,9 +177,12 @@ function ModulAcara({ simpan, diubah }: { simpan: Simpan; diubah: boolean }) {
   const [kuesioner, setKuesioner] = useState(PILIHAN_KUESIONER[0]);
   const [memuat, setMemuat] = useState(false);
 
-  useEffect(() => {
+  // ?keadaan=modul-diubah: nyalakan modul contoh saat penanda berubah (disesuaikan saat render).
+  const [diubahLalu, setDiubahLalu] = useState(false);
+  if (diubah !== diubahLalu) {
+    setDiubahLalu(diubah);
     if (diubah) setNyala((n) => ({ ...n, ...Object.fromEntries(MODUL_DIUBAH.map((id) => [id, true])) }));
-  }, [diubah]);
+  }
 
   const berubah = MODUL.some((m) => nyala[m.id] !== tersimpan[m.id]);
 

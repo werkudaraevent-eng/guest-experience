@@ -13,7 +13,7 @@ export function SheetModerasi({ judul, subjudul, onTutup, children, aksi }: { ju
   const ref = useRef<HTMLDivElement>(null);
   const idJudul = useId();
   const tutupRef = useRef(onTutup);
-  tutupRef.current = onTutup;
+  useEffect(() => { tutupRef.current = onTutup; });
   useEffect(() => {
     const pemicu = document.activeElement as HTMLElement | null;
     ref.current?.focus();

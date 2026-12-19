@@ -230,6 +230,7 @@ export function useKeadaanDemo(): string | null {
   const pathname = usePathname();
   const [nilai, setNilai] = useState<string | null>(null);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ?keadaan= dibaca dari URL sesudah mount supaya render server dan klien sama; dibaca ulang saat path berganti
     try { setNilai(new URLSearchParams(window.location.search).get("keadaan")); } catch { setNilai(null); }
   }, [pathname]);
   return nilai;

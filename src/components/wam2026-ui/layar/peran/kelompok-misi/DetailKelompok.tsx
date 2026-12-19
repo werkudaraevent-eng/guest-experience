@@ -26,7 +26,12 @@ const idSah = (id: string | undefined): IdKelompok => (KELOMPOK.some((k) => k.id
 function SheetGantiNama({ id, terbuka, onTutup, awalNilai }: { id: IdKelompok; terbuka: boolean; onTutup: () => void; awalNilai: string }) {
   const toko = useToko();
   const [nilai, setNilai] = useState(awalNilai);
-  useEffect(() => { if (terbuka) setNilai(awalNilai); }, [terbuka, awalNilai]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, awalNilai });
+  if (lalu.terbuka !== terbuka || lalu.awalNilai !== awalNilai) {
+    setLalu({ terbuka, awalNilai });
+    if (terbuka) setNilai(awalNilai);
+  }
   const bersih = nilai.trim();
   const dipakai = KELOMPOK.some((k) => k.id !== id && toko.nama[k.id].toLowerCase() === bersih.toLowerCase());
   const bisa = bersih.length > 0 && !dipakai;
@@ -73,7 +78,12 @@ function SheetKoordinator({ id, terbuka, onTutup, awalPilih }: { id: IdKelompok;
   const toko = useToko();
   const kelompok = useKelompok(id);
   const [pilih, setPilih] = useState<string | null>(awalPilih);
-  useEffect(() => { if (terbuka) setPilih(awalPilih); }, [terbuka, awalPilih]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, awalPilih });
+  if (lalu.terbuka !== terbuka || lalu.awalPilih !== awalPilih) {
+    setLalu({ terbuka, awalPilih });
+    if (terbuka) setPilih(awalPilih);
+  }
   return (
     <SheetTutup
       terbuka={terbuka}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { teks } from "../../../theme/Tema";
 import { Chip, Ikon, Tombol } from "../../../ui";
 import { HalamanKelola, KartuAdmin, TAB_ISI_ACARA, gayaAdmin as k, simpanTiruan, useKeadaanDemo, useTos } from "../bersama/Kerangka";
@@ -27,7 +27,9 @@ export function Kamar() {
   const [filter, setFilter] = useState<"semua" | "tanpa-lantai" | "kosong">("semua");
   const [terbit, setTerbit] = useState(true);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "belum-terbit") { setTerbit(false); setKamar([]); }
     if (keadaan === "mengubah") {
       // 62255: Kamar 201 baru tersimpan, catatan Kamar 305 sedang diubah.
@@ -35,7 +37,7 @@ export function Kamar() {
       setBanner("Kamar 201 tersimpan");
       setKamar((d) => d.map((x) => (x.nomor === "305" ? { ...x, catatan: "" } : x)));
     }
-  }, [keadaan]);
+  }
 
   const kotor = (x: KamarAdmin) => {
     const d = draf[x.nomor];

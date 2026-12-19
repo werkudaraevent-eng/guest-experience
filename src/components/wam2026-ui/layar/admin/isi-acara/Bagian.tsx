@@ -107,7 +107,7 @@ export function LaciLebar({ terbuka, onTutup, judul, keterangan, children, kaki,
   const ref = useRef<HTMLDivElement>(null);
   const idJudul = useId();
   const tutupRef = useRef(onTutup);
-  tutupRef.current = onTutup;
+  useEffect(() => { tutupRef.current = onTutup; });
   useEffect(() => {
     if (!terbuka) return;
     const pemicu = document.activeElement as HTMLElement | null;

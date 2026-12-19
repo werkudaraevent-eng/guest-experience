@@ -33,6 +33,7 @@ export function SheetNotifikasi({ terbuka, onTutup, keadaan, onUbah, onCaraPasan
   useEffect(() => {
     if (!terbuka || keadaan !== "hitung") return;
     let sisa: number = T.hitungDetik;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hitung mundur tes dimulai ulang bersama timer-nya
     setDetik(sisa);
     const id = window.setInterval(() => {
       sisa -= 1;

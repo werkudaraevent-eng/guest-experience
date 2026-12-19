@@ -29,6 +29,7 @@ function PenilaianKaraoke({ awal, sheetAwal = false }: { awal: "kosong" | "teris
     if (awal !== "terisi") return;
     try {
       const simpan = JSON.parse(sessionStorage.getItem(KUNCI_NILAI_KARAOKE) ?? "null") as NilaiKriteria | null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- nilai terakhir dari sessionStorage baru terbaca sesudah mount (hidrasi), lalu tetap bisa diubah
       if (simpan && semuaTerisi(simpan, ID)) setNilai(simpan);
     } catch { /* pakai nilai desain */ }
   }, [awal]);

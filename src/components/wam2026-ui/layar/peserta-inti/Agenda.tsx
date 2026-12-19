@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { EVENT, HARI, cariHari, sesiHari } from "../../data/agenda";
 import { nomorHari, statusSesi } from "../../data/keadaan";
 import type { NomorHari, Sesi, StatusSesi } from "../../data/types";
@@ -147,7 +147,12 @@ export function Agenda({ tampil, hariPaksa }: { tampil?: TampilAgenda; hariPaksa
   const { keadaan } = useDemo();
   const hariAwal: NomorHari = hariPaksa ?? (tampil ? HARI_KEADAAN[tampil] : nomorHari(keadaan));
   const [pilihan, setPilihan] = useState<NomorHari | null>(null);
-  useEffect(() => setPilihan(null), [keadaan, hariAwal]);
+  // Pilihan tab kembali ke hari awal saat keadaan atau hari awal berganti (disesuaikan saat render).
+  const [lalu, setLalu] = useState({ keadaan, hariAwal });
+  if (lalu.keadaan !== keadaan || lalu.hariAwal !== hariAwal) {
+    setLalu({ keadaan, hariAwal });
+    setPilihan(null);
+  }
   const hari = pilihan ?? hariAwal;
 
   const berlaku = tampil && (KEADAAN_GLOBAL.includes(tampil) || HARI_KEADAAN[tampil] === hari) ? tampil : undefined;

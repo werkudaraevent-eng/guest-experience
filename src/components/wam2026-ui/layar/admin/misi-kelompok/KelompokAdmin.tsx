@@ -62,6 +62,7 @@ export function KelompokAdmin(_: PropsLayar) {
   const refBaris = useRef<Partial<Record<IdKelompok, HTMLDivElement | null>>>({});
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); efek ini juga mengubah toko kelompok
     setDraf({}); setCentang([]); setPopover(false); setMassal(false); setSeret(null);
     if (keadaan === "pindah-satu") {
       tokoKelompok.atur((x) => ({ ...x, terpilih: "paralayang" }));

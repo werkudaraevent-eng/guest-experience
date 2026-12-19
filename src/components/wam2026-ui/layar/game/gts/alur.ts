@@ -106,6 +106,7 @@ function tulis(s: Simpanan) {
  */
 export function useSimpanan(): Simpanan {
   const [s, setS] = useState<Simpanan>(KOSONG);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage dibaca sekali sesudah mount supaya hidrasi sama
   useEffect(() => setS(bacaSimpanan()), []);
   return s;
 }

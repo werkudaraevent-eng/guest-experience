@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Ikon, Tombol } from "../../../ui";
 import { Laci, Pilihan, gayaAdmin, simpanTiruan } from "../bersama/Kerangka";
 import { HURUF, LEVEL, type Level, type Soal } from "./data-lokal";
@@ -20,12 +20,16 @@ export function LaciSoal({ terbuka, onTutup, soal, nomor, onSimpan }: {
   const [memuat, setMemuat] = useState(false);
   const [coba, setCoba] = useState(false);
 
-  useEffect(() => {
-    if (!terbuka) return;
-    setD(soal ? { level: soal.level, teks: soal.teks, pilihan: [...soal.pilihan], benar: soal.benar } : kosong("Mudah"));
-    setCoba(false);
-    setMemuat(false);
-  }, [terbuka, soal]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, soal });
+  if (lalu.terbuka !== terbuka || lalu.soal !== soal) {
+    setLalu({ terbuka, soal });
+    if (terbuka) {
+      setD(soal ? { level: soal.level, teks: soal.teks, pilihan: [...soal.pilihan], benar: soal.benar } : kosong("Mudah"));
+      setCoba(false);
+      setMemuat(false);
+    }
+  }
 
   const isi = d.pilihan.map((p) => p.trim().toLowerCase());
   const pilihanSah = isi.every(Boolean) && new Set(isi).size === 4;

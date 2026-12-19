@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { teks } from "../../../theme/Tema";
 import { Chip, Ikon, Tombol } from "../../../ui";
 import { Dialog, HalamanKelola, IkonAksi, KartuAdmin, Pilihan, TAB_ISI_ACARA, gayaAdmin as k, useKeadaanDemo, useTos } from "../bersama/Kerangka";
@@ -20,7 +20,12 @@ const PRATINJAU = "Pratinjau berkas belum tersedia di prototipe ini.";
 function LaciPanduan({ terbuka, awal, onTutup, onSimpan, onInfo }: { terbuka: boolean; awal: PanduanAdmin | null; onTutup: () => void; onSimpan: (p: PanduanAdmin) => void; onInfo: (pesan: string) => void }) {
   const [isi, setIsi] = useState<PanduanAdmin | null>(awal);
   const [coba, setCoba] = useState(false);
-  useEffect(() => { if (terbuka) { setIsi(awal); setCoba(false); } }, [terbuka, awal]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, awal });
+  if (lalu.terbuka !== terbuka || lalu.awal !== awal) {
+    setLalu({ terbuka, awal });
+    if (terbuka) { setIsi(awal); setCoba(false); }
+  }
   if (!isi) return null;
   const set = <K extends keyof PanduanAdmin>(kunci: K, nilai: PanduanAdmin[K]) => setIsi((x) => (x ? { ...x, [kunci]: nilai } : x));
   const baru = isi.id.startsWith("baru");
@@ -73,10 +78,12 @@ export function Panduan() {
   const [ubah, setUbah] = useState<PanduanAdmin | null>(null);
   const [hapusId, setHapusId] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "kosong") setDaftar([]);
     if (keadaan === "ubah") setUbah(PANDUAN_AWAL[0]);
-  }, [keadaan]);
+  }
 
   const tambahBaru = () => setUbah({ id: `baru-${Date.now()}`, jenis: "Denah", judul: "", isi: "", urutan: daftar.length + 1, terbit: false });
 

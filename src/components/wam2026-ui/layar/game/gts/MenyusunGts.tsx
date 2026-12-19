@@ -142,9 +142,11 @@ export function MenyusunGts({ tingkat, mode = "main" }: { tingkat: TingkatGts; m
     };
   }, [mengintip, akhiriIntip]);
 
-  useEffect(() => {
-    if (intipSisa === 0) akhiriIntip();
-  }, [intipSisa, akhiriIntip]);
+  // Jalur waktu intip habis: akhiri intip (disesuaikan saat render).
+  if (intipSisa === 0) {
+    setIntipSisa(null);
+    setIntipDipakai(true);
+  }
 
   const mulaiIntip = () => {
     if (intipDipakai || mengintip || utuh) return;

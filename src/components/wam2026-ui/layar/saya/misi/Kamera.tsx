@@ -28,6 +28,7 @@ export function Kamera({ param, idMisi, kenyamanan }: PropsLayar & { idMisi?: st
   useEffect(() => {
     if (kenyamanan) return;
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- penanda sheet di sessionStorage baru terbaca sesudah mount (hidrasi)
       if (!sessionStorage.getItem(KUNCI_SHEET)) setSheet(true);
     } catch {
       /* sessionStorage tidak tersedia: sheet tidak ditampilkan */

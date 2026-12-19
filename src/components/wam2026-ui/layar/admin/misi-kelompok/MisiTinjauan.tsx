@@ -28,7 +28,11 @@ function KartuTinjau({ k, contohAlasan, tolakTerbuka, onBukaTolak, onTutupTolak,
 }) {
   const [alasan, setAlasan] = useState("");
   // 65063: contoh alasan dari desain saat dibuka lewat ?keadaan=tolak.
-  useEffect(() => { if (contohAlasan) setAlasan("Foto kurang jelas, wajah di belakang tertutup."); }, [contohAlasan]);
+  const [contohLalu, setContohLalu] = useState(false);
+  if (contohAlasan !== contohLalu) {
+    setContohLalu(contohAlasan);
+    if (contohAlasan) setAlasan("Foto kurang jelas, wajah di belakang tertutup.");
+  }
   const [galat, setGalat] = useState("");
   const [memuat, setMemuat] = useState<"setuju" | "tolak" | null>(null);
 
@@ -93,6 +97,7 @@ export function MisiTinjauan(_: PropsLayar) {
 
   useEffect(() => {
     gagalBerikut.current = keadaan === "gagal-simpan";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); efek ini juga mengisi ref gagalBerikut
     if (keadaan === "tolak") setTolak("t2");
   }, [keadaan]);
 

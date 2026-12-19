@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { teks } from "../../../theme/Tema";
 import { Chip, Tombol, type NadaChip } from "../../../ui/dasar";
 import type { PropsLayar } from "../../tipe";
@@ -41,10 +41,12 @@ export function PetaSekitarHotel(_: PropsLayar) {
   const [tos, tampilkanTos] = useTos();
   const gagalPertama = useRef(true);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "tambah") setLaci({ mode: "tambah", isian: { ...P.contohDalam } });
     else if (keadaan === "luar-3-km") setLaci({ mode: "tambah", isian: { ...ISIAN_KOSONG, tautan: P.contohLuar.tautan } });
-  }, [keadaan]);
+  }
 
   const isian = laci?.isian;
   const koordinat = isian?.tautan.trim() ? bacaKoordinat(isian.tautan) : null;

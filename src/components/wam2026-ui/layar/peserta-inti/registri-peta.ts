@@ -10,8 +10,8 @@ import { Peta, type TampilPeta } from "./Peta";
  * Pola literal didahulukan, pola berparam `peta/:idTempat` paling akhir.
  */
 
-const peta = (tampil: TampilPeta) => (p: PropsLayar) => createElement(Peta, { ...p, tampil });
-const kondisi = (tampil: "hujan" | "cerah" | "memuat" | "offline" | "gagal" | "belum") => (p: PropsLayar) => createElement(KondisiBatu, { ...p, tampil });
+const peta = (tampil: TampilPeta) => function LayarPeta(p: PropsLayar) { return createElement(Peta, { ...p, tampil }); };
+const kondisi = (tampil: "hujan" | "cerah" | "memuat" | "offline" | "gagal" | "belum") => function LayarKondisiBatu(p: PropsLayar) { return createElement(KondisiBatu, { ...p, tampil }); };
 
 const peserta: EntriLayar["peran"] = ["peserta"];
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { cariOrang, VOTE_GAGAL, VOTE_INFO, VOTE_KOSTUM, VOTE_KOSTUM_KANDIDAT } from "../../../../data";
 import { teks } from "../../../../theme/Tema";
 import { Tombol } from "../../../../ui";
@@ -27,10 +27,19 @@ export function bacaPilihanVote(): string {
   return VOTE_KOSTUM.pilihanYoga.idOrang;
 }
 
+const tanpaLangganan = () => () => {};
+const pilihanAwal = () => VOTE_KOSTUM.pilihanYoga.idOrang;
+
+/** Pilihan tersimpan di sessionStorage; render server dan hidrasi memakai pilihan desain. */
+export function usePilihanVoteTersimpan(): string {
+  return useSyncExternalStore(tanpaLangganan, bacaPilihanVote, pilihanAwal);
+}
+
 function PilihSatuOrang({ gagal = false }: { gagal?: boolean }) {
   const router = useRouter();
-  const [pilih, setPilih] = useState<string>(VOTE_KOSTUM.pilihanYoga.idOrang);
-  useEffect(() => setPilih(bacaPilihanVote()), []);
+  const tersimpan = usePilihanVoteTersimpan();
+  const [pilihan, setPilih] = useState<string | null>(null);
+  const pilih = pilihan ?? tersimpan;
 
   const kirim = () => {
     try { sessionStorage.setItem(KUNCI_PILIHAN_VOTE, pilih); } catch { /* abaikan */ }

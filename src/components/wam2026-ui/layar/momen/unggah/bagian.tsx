@@ -148,7 +148,12 @@ export function LembarTag({ terbuka, onTutup, dipilihAwal, onSelesai }: { terbuk
   const [dipilih, setDipilih] = useState<string[]>(dipilihAwal);
   const [cari, setCari] = useState("");
   const [tanya, setTanya] = useState(true);
-  useEffect(() => { if (terbuka) setDipilih(dipilihAwal); }, [terbuka, dipilihAwal]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, dipilihAwal });
+  if (lalu.terbuka !== terbuka || lalu.dipilihAwal !== dipilihAwal) {
+    setLalu({ terbuka, dipilihAwal });
+    if (terbuka) setDipilih(dipilihAwal);
+  }
 
   const daftar = useMemo(() => {
     const q = cari.trim().toLowerCase();

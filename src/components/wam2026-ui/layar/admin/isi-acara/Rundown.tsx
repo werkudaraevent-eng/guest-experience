@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { JenisSesi, NomorHari } from "../../../data/types";
 import { teks } from "../../../theme/Tema";
 import { Chip, Ikon, Tombol } from "../../../ui";
@@ -85,7 +85,12 @@ function bacaTempelan(teksTempel: string): BarisImpor[] {
 
 function LaciImpor({ terbuka, awal, onTutup, onSimpan }: { terbuka: boolean; awal: string; onTutup: () => void; onSimpan: (sesi: SesiAdmin[]) => void }) {
   const [tempel, setTempel] = useState(awal);
-  useEffect(() => { if (terbuka) setTempel(awal); }, [terbuka, awal]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, awal });
+  if (lalu.terbuka !== terbuka || lalu.awal !== awal) {
+    setLalu({ terbuka, awal });
+    if (terbuka) setTempel(awal);
+  }
   const hasil = useMemo(() => bacaTempelan(tempel), [tempel]);
   const salah = hasil.filter((b) => b.galat).length;
 
@@ -146,6 +151,9 @@ function LaciImpor({ terbuka, awal, onTutup, onSimpan }: { terbuka: boolean; awa
 
 /* ---------- Geser jam ---------- */
 
+/** Id unik untuk salinan sesi; dipanggil dari tombol Salin, bukan saat render. */
+const idSalinan = () => `salin-${Date.now()}`;
+
 const PILIHAN_GESER = [-60, -30, -15, 15, 30, 60];
 const labelGeser = (m: number) => `${m < 0 ? "−" : "+"}${Math.abs(m) === 60 ? "1 jam" : `${Math.abs(m)} menit`}`;
 
@@ -155,7 +163,12 @@ function LaciGeser({ terbuka, hari, sesiHari, pilihAwal, onTutup, onGeser }: {
   const [teksMenit, setTeksMenit] = useState("30");
   const [pilih, setPilih] = useState<string[]>(pilihAwal);
   const [kabari, setKabari] = useState(true);
-  useEffect(() => { if (terbuka) { setPilih(pilihAwal); setTeksMenit("30"); setKabari(true); } }, [terbuka, pilihAwal]);
+  // Isi ulang saat laci dibuka atau sumbernya berganti: disesuaikan saat render, bukan di efek.
+  const [lalu, setLalu] = useState({ terbuka: false, pilihAwal });
+  if (lalu.terbuka !== terbuka || lalu.pilihAwal !== pilihAwal) {
+    setLalu({ terbuka, pilihAwal });
+    if (terbuka) { setPilih(pilihAwal); setTeksMenit("30"); setKabari(true); }
+  }
 
   const geser = Number(teksMenit.replace("−", "-"));
   const geserSah = Number.isFinite(geser) && geser !== 0 && Math.abs(geser) <= 720;
@@ -236,7 +249,9 @@ export function Rundown() {
   const [laci, setLaci] = useState<Laci>(null);
   const [hapusId, setHapusId] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "tambah") setLaci({ jenis: "tambah" });
     if (keadaan === "ubah") {
       const asal = RUNDOWN_AWAL.find((x) => x.id === "a1-welcome");
@@ -245,7 +260,7 @@ export function Rundown() {
     if (keadaan === "ceklis") setLaci({ jenis: "ubah", id: "a1-kereta" });
     if (keadaan === "impor") setLaci({ jenis: "impor", awal: CONTOH_IMPOR });
     if (keadaan === "geser") setLaci({ jenis: "geser", pilih: ["a1-opening", "a1-gratitude", "a1-closing"] });
-  }, [keadaan]);
+  }
 
   const bentrok = useMemo(() => cariBentrok(daftar), [daftar]);
   const sesiHari = useMemo(() => daftar.filter((x) => String(x.hari) === hari).sort(urutkan), [daftar, hari]);
@@ -267,7 +282,7 @@ export function Rundown() {
   }
 
   function salin(x: SesiAdmin) {
-    const salinan: SesiAdmin = { ...x, id: `salin-${Date.now()}`, judul: `${x.judul} (salinan)`, status: "Draf", riwayat: [], labelDiubah: undefined, urutan: x.urutan + 1 };
+    const salinan: SesiAdmin = { ...x, id: idSalinan(), judul: `${x.judul} (salinan)`, status: "Draf", riwayat: [], labelDiubah: undefined, urutan: x.urutan + 1 };
     setDaftar((d) => [...d, salinan]);
     tampilkanTos(`${x.judul} disalin sebagai draf.`);
   }

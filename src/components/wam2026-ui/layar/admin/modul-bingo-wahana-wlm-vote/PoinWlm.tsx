@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { teks } from "../../../theme/Tema";
 import { WRAPPED_ADMIN } from "../../../data/wrapped";
 import { Tombol, TombolTautan } from "../../../ui/dasar";
@@ -33,14 +33,16 @@ export function PoinWlm(_: PropsLayar) {
   /** Keadaan gagal: kiriman pertama gagal, kiriman berikutnya berhasil. */
   const [akanGagal, setAkanGagal] = useState(false);
 
-  useEffect(() => {
+  const [keadaanLalu, setKeadaanLalu] = useState<string | null>(null);
+  if (keadaan !== keadaanLalu) {
+    setKeadaanLalu(keadaan);
     if (keadaan === "konfirmasi-kirim") setDialog("kirim");
     else if (keadaan === "terkirim") setStatus("terkirim");
     else if (keadaan === "konfirmasi-urungkan") { setStatus("terkirim"); setDialog("urungkan"); }
     else if (keadaan === "gagal") setStatus("gagal");
     else if (keadaan === "belum-bisa") setStatus("belum-bisa");
     else if (keadaan === "akan-gagal") setAkanGagal(true);
-  }, [keadaan]);
+  }
 
   const kirim = async () => {
     setMemuat(true);

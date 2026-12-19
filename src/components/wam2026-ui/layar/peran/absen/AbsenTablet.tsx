@@ -69,7 +69,7 @@ function DialogTablet({ judul, onTutup, lebar, ikon, tutupBerikon = true, childr
   const idJudul = useId();
   // onTutup dibuat ulang tiap render; simpan di ref supaya fokus tidak direbut saat mengetik di Cari nama.
   const tutupRef = useRef(onTutup);
-  tutupRef.current = onTutup;
+  useEffect(() => { tutupRef.current = onTutup; });
   useEffect(() => {
     const pemicu = document.activeElement as HTMLElement | null;
     ref.current?.focus();

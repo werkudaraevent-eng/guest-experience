@@ -27,6 +27,7 @@ export function PermintaanReset() {
   const [memuat, setMemuat] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); tangani() juga memasang tos ber-timer
     if (keadaan === "kosong") { setMenunggu([]); setSelesai([]); }
     if (keadaan === "konfirmasi") setKonfirmasi(RESET_MENUNGGU[0]);
     if (keadaan === "selesai") tangani(RESET_MENUNGGU[0], "Direset");
