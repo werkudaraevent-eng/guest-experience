@@ -59,6 +59,11 @@
   --mw-dot-off: #DCCDBF;
   --mw-switch-off: #A89B91;
   --mw-scrim-hero: rgb(42 13 5 / 0.4);
+  /* Kartu utama Beranda: Vermilion KV dan objek Shaping Tomorrow (batch 9ak). Scrim hanya bila Admin memasang gambar kepala Beranda. */
+  --mw-hero-from: #781E0C;
+  --mw-hero-to: #C4401A;
+  --mw-hero-object: url("/wam/kv/objek-shaping-tomorrow.webp");
+  --mw-hero-scrim: transparent;
   --mw-media-chip: rgb(43 34 32 / 0.72);
   --mw-foto-fill: #D7B5A3;
   --mw-foto-empty: #EADBCB;

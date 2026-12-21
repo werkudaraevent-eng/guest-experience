@@ -207,6 +207,8 @@ export function themeVars(theme: ResolvedTheme): Record<string, string> {
     const url = theme.images[key];
     if (url) vars[IMAGE_VARS[key]] = `url("${url}")`;
   }
+  // An Admin image on the Beranda main card covers the Vermilion object; it needs the scrim for white text.
+  if (theme.images.homeHeader) vars["--mw-hero-scrim"] = "var(--mw-scrim-hero)";
   return vars;
 }
 

@@ -1,4 +1,4 @@
-/* Beranda — FigCraft A Krem (halaman 06, 07): full-width carousel hero with KV/maroon background & scrim. Tokens only. */
+/* Beranda — FigCraft A Krem (halaman 06, 07): full-width carousel hero, Vermilion KV with the Shaping Tomorrow object (batch 9ak); an Admin KV image covers it, with a scrim. Tokens only. */
 .now {
   position: relative;
   gap: var(--mw-space-12);
@@ -7,14 +7,14 @@
   border-radius: var(--mw-radius-20);
   border: 0;
   overflow: hidden;
-  background: var(--mw-image-home-header) center / cover no-repeat, linear-gradient(135deg, var(--mw-brand-deep) 0%, var(--mw-brand) 100%);
+  background: var(--mw-image-home-header) center / cover no-repeat, var(--mw-hero-object) right -30px top -10px / auto 114% no-repeat, linear-gradient(135deg, var(--mw-hero-from) 0%, var(--mw-hero-to) 100%);
   color: var(--mw-media-on);
 }
 .now::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--mw-scrim-hero);
+  background: var(--mw-hero-scrim);
   pointer-events: none;
 }
 .now > * { position: relative; z-index: 1; }
