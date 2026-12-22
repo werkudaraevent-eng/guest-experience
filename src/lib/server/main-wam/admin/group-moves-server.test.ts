@@ -162,7 +162,7 @@ describe("names (Admin and Panitia, KONTRAK 49)", () => {
   });
 
   it("refuses a name another kelompok has, whatever its case and accents, without writing", async () => {
-    await expect(renameGroup(group(4), "  coban RONDO ")).rejects.toMatchObject({ status: 409, message: `Nama ini sudah dipakai Kelompok 6 · ${groups[5].name}. Pakai nama lain.` });
+    await expect(renameGroup(group(4), "  luNA ")).rejects.toMatchObject({ status: 409, message: `Nama ini sudah dipakai Kelompok 6 · ${groups[5].name}. Pakai nama lain.` });
     await expect(updateGroup(group(4), { number: 4, name: groups[0].name })).rejects.toMatchObject({ status: 409 });
     await expect(createGroup({ number: 12, name: groups[0].name })).rejects.toMatchObject({ status: 409 });
     expect(db.calls.some(call => call.table === "mw_groups" && call.op !== "select")).toBe(false);
