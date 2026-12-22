@@ -121,6 +121,17 @@ export type FromPhoto = {
 };
 
 /** What the Beranda card and the Misi page get (JSON-safe, nothing about where a mission is or who else did it). */
+/**
+ * The kelompok's points: the Misi kelompok it has done (approved), plus the Misi mandiri points of
+ * every member. A Misi mandiri counts twice on purpose: for the person (Peringkat, WLM) and for the
+ * kelompok (Klasemen). A Misi kelompok counts only for the kelompok.
+ */
+export function groupPointsOf(items: readonly Pick<MissionItem, "scope" | "status" | "points">[], memberMandiri: readonly number[]): { total: number; kelompok: number; mandiri: number } {
+  const kelompok = items.filter(item => item.scope === "kelompok" && item.status === "done").reduce((sum, item) => sum + item.points, 0);
+  const mandiri = memberMandiri.reduce((sum, points) => sum + points, 0);
+  return { total: kelompok + mandiri, kelompok, mandiri };
+}
+
 export type MisiView = {
   migrated: boolean;
   /** The person's kelompok (published), shown on the Kelompok tab. */
@@ -131,6 +142,8 @@ export type MisiView = {
   summary: MissionSummary;
   /** The person's points: the ledger's sum, manual rows too. */
   points: number;
+  /** The kelompok's points (groupPointsOf); null without a published kelompok. */
+  groupPoints?: { total: number; kelompok: number; mandiri: number } | null;
   place: { rank: number; of: number } | null;
   leaderboardOpen: boolean;
   /** Photos I am tagged in (still on). */

@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { demoSample } from "@/lib/main-wam/demo-sample";
-import { missionItems, summarize, withGroupProofs, type MisiView, type MissionSummary } from "@/lib/main-wam/misi/missions";
+import { groupPointsOf, missionItems, summarize, withGroupProofs, type MisiView, type MissionSummary } from "@/lib/main-wam/misi/missions";
 import { myPlace, rankPeople, type RankPerson, type RankRow } from "@/lib/main-wam/misi/rank";
 import { COMPLETION_COLUMNS, COMPLETION_COLUMNS_BASE, completionFromRow, MISSION_COLUMNS, MISSION_COLUMNS_BASE, MISSION_COLUMNS_RULES, MISSION_COLUMNS_SCOPE, missionFromRow, SETTINGS_COLUMNS, settingsFromRow } from "@/lib/main-wam/misi/rows";
 import { sampleBoard, sampleCompletions, sampleFromPhotos, sampleMissions, sampleTaggedIn } from "@/lib/main-wam/misi/sample";
@@ -68,24 +68,33 @@ export async function completionsOf(employeeId: string): Promise<Read<MwCompleti
  * The proofs of the person's groupmates for the kelompok missions (not the person's own): a kelompok
  * mission is done, waiting or turned down for everyone in the kelompok at once.
  */
-export async function groupmateCompletions(groupId: string, viewerId: string, missionIds: readonly string[]): Promise<MwCompletion[]> {
-  if (!missionIds.length || !isSupabaseConfigured()) return [];
+/** The members of one kelompok (employee ids); none when the list cannot be read. */
+export async function groupMemberIds(groupId: string): Promise<string[]> {
+  if (!isSupabaseConfigured()) return [];
   const members = await db().from("mw_group_members").select("employee_id").eq("group_id", groupId);
   if (members.error) return [];
-  const others = ((members.data ?? []) as { employee_id: string }[]).map(row => row.employee_id).filter(id => id !== viewerId);
+  return ((members.data ?? []) as { employee_id: string }[]).map(row => row.employee_id);
+}
+
+export async function groupmateCompletions(groupId: string, viewerId: string, missionIds: readonly string[]): Promise<MwCompletion[]> {
+  if (!missionIds.length || !isSupabaseConfigured()) return [];
+  const others = (await groupMemberIds(groupId)).filter(id => id !== viewerId);
   if (!others.length) return [];
   const { data, error } = await db().from("mw_mission_completions").select(COMPLETION_COLUMNS).in("employee_id", others).in("mission_id", [...missionIds]).limit(2000);
   if (error) return [];
   return ((data ?? []) as unknown as Record<string, unknown>[]).map(row => completionFromRow(row));
 }
 
+/** One person's points: all personal points, missions done, and the points of those Misi mandiri. */
+export type PersonPoints = { points: number; missions: number; misiPoints: number };
+
 /**
  * Personal points and missions done per person: the ledger's sum, without the Misi kelompok rows. A
  * kelompok mission's points belong to the kelompok (groupMissionPoints), so they never add to the
  * personal points of the groupmate who happened to send the proof.
  */
-export async function pointTotals(): Promise<Read<Map<string, { points: number; missions: number }>>> {
-  const out = new Map<string, { points: number; missions: number }>();
+export async function pointTotals(): Promise<Read<Map<string, PersonPoints>>> {
+  const out = new Map<string, PersonPoints>();
   const early = notConfigured(out);
   if (early) return early;
   const missions = await allMissions();
@@ -96,9 +105,9 @@ export async function pointTotals(): Promise<Read<Map<string, { points: number; 
     if (failed) return failed;
     for (const row of (data ?? []) as { employee_id: string; points: number; kind: string; mission_id: string | null }[]) {
       if (row.mission_id && shared.has(row.mission_id)) continue;
-      const sum = out.get(row.employee_id) ?? { points: 0, missions: 0 };
+      const sum = out.get(row.employee_id) ?? { points: 0, missions: 0, misiPoints: 0 };
       sum.points += row.points ?? 0;
-      if (row.kind === "misi") sum.missions += 1;
+      if (row.kind === "misi") { sum.missions += 1; sum.misiPoints += row.points ?? 0; }
       out.set(row.employee_id, sum);
     }
     if ((data?.length ?? 0) < 1000) break;
@@ -152,9 +161,9 @@ export async function loadMisi(context: MainWamContext, now: Date): Promise<Misi
   const credited = await creditFromAbsen(viewer.id, missions.data, first.data);
   const own = [...first.data, ...credited];
   const shared = missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id);
-  const [groupmates, people] = viewer.group
-    ? await Promise.all([groupmateCompletions(viewer.group.id, viewer.id, shared), mainWamPeople()])
-    : [[], new Map<string, { name: string }>()];
+  const [groupmates, people, memberIds] = viewer.group
+    ? await Promise.all([groupmateCompletions(viewer.group.id, viewer.id, shared), mainWamPeople(), groupMemberIds(viewer.group.id)])
+    : [[], new Map<string, { name: string }>(), [] as string[]];
   const completions = withGroupProofs(own, groupmates, missions.data, viewer.id, id => people.get(id)?.name ?? "Anggota kelompok");
   const totals = await pointTotals();
   const board = rankPeople(await rankPool(totals.data), viewer.id);
@@ -162,6 +171,8 @@ export async function loadMisi(context: MainWamContext, now: Date): Promise<Misi
   const mine = await fromMyPhotos(context, items).catch(() => ({ auto: false, saved: false, list: [] }));
   return {
     migrated: true, sample: false, group: viewer.group ? { number: viewer.group.number, name: viewer.group.name } : null,
+    // The kelompok's points: its Misi kelompok, plus every member's Misi mandiri (which also stay theirs).
+    groupPoints: viewer.group ? groupPointsOf(items, memberIds.map(id => totals.data.get(id)?.misiPoints ?? 0)) : null,
     items, summary: summarize(items), points: totals.data.get(viewer.id)?.points ?? 0, taggedIn: await taggedInOf(viewer.id).catch(() => []),
     fromPhotos: mine.list, autoDetect: mine.auto, autoDetectSaved: mine.saved,
     // While the Peringkat is closed nobody learns their place, not even from the API.

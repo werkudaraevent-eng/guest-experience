@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missionItems, withGroupProofs } from "./missions";
+import { groupPointsOf, missionItems, withGroupProofs } from "./missions";
 import type { MwCompletion, MwMission } from "./types";
 
 /*
@@ -42,5 +42,16 @@ describe("withGroupProofs", () => {
     expect(items.map(item => [item.id, item.scope, item.status, item.sentBy])).toEqual([
       ["k1", "kelompok", "done", "Teman Satu"], ["k2", "kelompok", "todo", null], ["m1", "mandiri", "todo", null],
     ]);
+  });
+});
+
+describe("groupPointsOf", () => {
+  it("adds every member's Misi mandiri to the kelompok's own approved Misi kelompok", () => {
+    const items = [
+      { scope: "kelompok" as const, status: "done" as const, points: 100 },
+      { scope: "kelompok" as const, status: "pending" as const, points: 80 },
+      { scope: "mandiri" as const, status: "done" as const, points: 50 },
+    ];
+    expect(groupPointsOf(items, [50, 40, 0])).toEqual({ total: 190, kelompok: 100, mandiri: 90 });
   });
 });

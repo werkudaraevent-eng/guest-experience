@@ -86,7 +86,8 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
     <section className={css.hero}>
       <div className={css.heroText}>
         <EyebrowLabel tone="gold">{scope === "kelompok" ? "MISI KELOMPOK" : "MISI MANDIRI"}</EyebrowLabel>
-        <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? 320 : 170) : scope === "kelompok" ? tabPoints : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
+        <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? 320 : 170) : scope === "kelompok" ? (view.groupPoints?.total ?? tabPoints) : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
+        {!useSampleTabs && scope === "kelompok" && view.groupPoints && view.groupPoints.mandiri > 0 && <Text variant="caption" color="2">Termasuk {num(view.groupPoints.mandiri)} poin misi mandiri anggota</Text>}
         <p className={css.place}>
           {view.leaderboardOpen && view.place
             ? t("misi.page.place", { rank: num(view.place.rank), total: num(view.place.of) })
