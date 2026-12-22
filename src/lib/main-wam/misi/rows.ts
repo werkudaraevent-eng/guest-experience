@@ -20,6 +20,8 @@ export const MISSION_COLUMNS_BASE = "id,title,description,kind,points,place_name
 export const MISSION_COLUMNS_RULES = `${MISSION_COLUMNS_BASE},rules`;
 /** With the detection mode too (migration 202611300003). */
 export const MISSION_COLUMNS = `${MISSION_COLUMNS_RULES},auto_detect`;
+/** With the scope too (migration 202612190002: Misi kelompok and mandiri). */
+export const MISSION_COLUMNS_SCOPE = `${MISSION_COLUMNS},scope`;
 export function missionFromRow(row: Row): MwMission {
   return {
     id: text(row.id), title: text(row.title), description: text(row.description), kind: oneOf(MISSION_KINDS, row.kind, "foto"), points: num(row.points),
@@ -27,6 +29,7 @@ export function missionFromRow(row: Row): MwMission {
     sessionId: textOrNull(row.session_id), credit: oneOf(MISSION_CREDITS, row.credit, "panitia"), review: row.review === true,
     opensAt: textOrNull(row.opens_at), closesAt: textOrNull(row.closes_at), sort: num(row.sort), active: row.active === true,
     rules: parseRules(row.rules), autoDetect: AUTO_DETECT_MODES.find(mode => mode === row.auto_detect) ?? null,
+    scope: row.scope === "kelompok" ? "kelompok" : "mandiri",
   };
 }
 

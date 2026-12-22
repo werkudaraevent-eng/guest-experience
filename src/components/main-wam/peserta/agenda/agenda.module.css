@@ -11,8 +11,12 @@
   background: var(--mw-cream);
   border-radius: 0 0 24px 24px;
   padding: calc(var(--mw-safe-top) + var(--mw-space-12)) var(--mw-space-16) var(--mw-space-16);
-  margin: calc(-1 * var(--mw-space-12)) calc(-1 * var(--mw-space-16)) 0;
+  /* Top margin 0: .screen already drops the content's top padding, so a negative top margin would pull
+     the block above the screen's edge and the eyebrow under the status bar or the demo strip. */
+  margin: 0 calc(-1 * var(--mw-space-16)) 0;
 }
+/* The demo strip above already clears the status bar (as the shell's own top bar does in demo). */
+:global([data-mw-demo]) .agendaHeader { padding-top: var(--mw-space-12); }
 .eyebrow {
   margin: 0;
   font: var(--mw-type-cap);
@@ -171,7 +175,7 @@ a.cardLink:active { opacity: 0.72; }
   justify-content: space-between;
   gap: var(--mw-space-8);
 }
-.title { font: 700 15px/20px var(--mw-font-sans); color: var(--mw-text-1); overflow-wrap: break-word; }
+.title { flex: 1 1 auto; min-width: 0; font: 700 15px/20px var(--mw-font-sans); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .chev { flex: none; width: 18px; height: 18px; color: var(--mw-text-2); margin-top: 1px; }
 .place { font: 400 13px/18px var(--mw-font-sans); color: var(--mw-text-2); overflow-wrap: break-word; }
 

@@ -43,10 +43,17 @@ export type TravelStep = {
   toRoom: boolean;
 };
 
+/** The two ends of a ride: "Yogyakarta → Malang", and as the admin now types it, "Stasiun Tugu Yogyakarta ke Stasiun Malang". */
+const ROUTE_CUT = /\s*→\s*|\s+(?:ke|to)\s+/i;
+function routeEnds(place: string): [string, string] {
+  const cut = ROUTE_CUT.exec(place);
+  return cut ? [place.slice(0, cut.index).trim(), place.slice(cut.index + cut[0].length).trim()] : [place.trim(), ""];
+}
+
 /** "KA (contoh) · Ekonomi" → train and class; "Gerbong 3 · Kursi 12A" → coach and seat. */
 export function ticketOf(trip: MwTrip, seat: MwTripSeat | undefined, lang: Lang = "id"): Ticket | null {
   if (trip.kind !== "kereta" || !trip.startsAt) return null;
-  const [from = "", to = ""] = trip.place.split("→").map(part => part.trim());
+  const [from, to] = routeEnds(trip.place);
   const [train = "", klass = ""] = trip.detail.split("·").map(part => part.trim());
   const seatText = seat?.seat.trim() ?? "";
   const coach = /gerbong\s*([\w-]+)/i.exec(seatText)?.[1] ?? "";

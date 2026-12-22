@@ -14,6 +14,8 @@ export type AutoDetectMode = (typeof AUTO_DETECT_MODES)[number];
 /** sesi missions: who credits them (panitia by hand, or automatically from the session's absen). */
 export const MISSION_CREDITS = ["panitia", "absen"] as const;
 export type MissionCredit = (typeof MISSION_CREDITS)[number];
+export const MISSION_SCOPES = ["kelompok", "mandiri"] as const;
+export type MissionScope = (typeof MISSION_SCOPES)[number];
 /*
  * A proof's road: dikirim (kept) → diperiksa (the rules the server can check, then the verifier) →
  * disetujui (points in) | perlu_ditinjau (the verifier doubts: panitia or admin decide) | ditolak (the
@@ -55,6 +57,8 @@ export type MwMission = {
   rules: MissionRule[];
   /** Detection from Momen photos: null = by default (on when the rules give evidence), else the admin's choice. */
   autoDetect?: AutoDetectMode | null;
+  /** kelompok: one proof counts for the whole kelompok; mandiri: each person's own (migration 202612190002). Absent before it: mandiri. */
+  scope?: MissionScope;
 };
 
 export type MwCompletion = {

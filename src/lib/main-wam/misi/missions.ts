@@ -2,7 +2,7 @@ import { clock, shortDate, t, type Lang } from "@/lib/main-wam/i18n";
 import { wibDate, wibTime } from "@/lib/main-wam/rundown";
 import type { MwSession } from "@/lib/main-wam/types";
 import { effectiveRules, publicRules, ruleDisplays, timesOf, type PublicRule } from "./rules";
-import type { MissionKind, MissionSettings, MwCompletion, MwMission } from "./types";
+import type { MissionKind, MissionScope, MissionSettings, MwCompletion, MwMission } from "./types";
 import { canResend } from "./verify";
 
 /*
@@ -41,6 +41,10 @@ export type MissionItem = {
   /** Proofs sent so far, and the limit (batas_kali; null = none). */
   attempts: number;
   maxAttempts: number | null;
+  /** kelompok: one proof counts for the whole kelompok; mandiri (or absent): the person's own. */
+  scope?: MissionScope;
+  /** kelompok: the groupmate whose proof stands for the kelompok (null: the person's own, or none). */
+  sentBy?: string | null;
 };
 
 export function availabilityOf(mission: Pick<MwMission, "opensAt" | "closesAt">, now: Date): MissionAvailability {
@@ -62,7 +66,7 @@ const statusOf = (completion: Pick<MwCompletion, "status"> | undefined): Mission
 /** The active missions in the admin's order, each with this person's state. */
 export function missionItems(
   missions: readonly MwMission[],
-  completions: readonly (Pick<MwCompletion, "missionId" | "status" | "reviewNote"> & { attempts?: number })[],
+  completions: readonly (Pick<MwCompletion, "missionId" | "status" | "reviewNote"> & { attempts?: number; sentBy?: string | null })[],
   context: { sessions: readonly Pick<MwSession, "id" | "title">[]; settings: Pick<MissionSettings, "defaultRadiusM">; now: Date },
 ): MissionItem[] {
   const byMission = new Map(completions.map(completion => [completion.missionId, completion]));
@@ -81,6 +85,7 @@ export function missionItems(
         credit: mission.credit, review: mission.review, opensAt: mission.opensAt, closesAt: mission.closesAt,
         rejectedNote: completion?.status === "ditolak" ? completion.reviewNote : "",
         rules: mission.kind === "foto" ? publicRules(rules) : [], attempts: completion?.attempts ?? (completion ? 1 : 0), maxAttempts: timesOf(rules),
+        scope: mission.scope ?? "mandiri", sentBy: completion?.sentBy ?? null,
       };
     });
 }
@@ -118,6 +123,8 @@ export type FromPhoto = {
 /** What the Beranda card and the Misi page get (JSON-safe, nothing about where a mission is or who else did it). */
 export type MisiView = {
   migrated: boolean;
+  /** The person's kelompok (published), shown on the Kelompok tab. */
+  group?: { number: number; name: string } | null;
   /** Mode demo's sample stands in: nothing can be saved. */
   sample: boolean;
   items: MissionItem[];
@@ -216,4 +223,31 @@ export function abbreviateDepartment(name: string): string {
   const words = clean.split(/\s+/).filter(word => !/^(&|dan|and|\/|-)$/i.test(word));
   if (words.length <= 1) return clean.length <= 8 ? clean : clean.slice(0, 4).toUpperCase();
   return words.map(word => (/^[a-z]/.test(word) ? word[0] : word[0].toUpperCase())).join("").slice(0, 5);
+}
+
+const STANDING: Record<MwCompletion["status"], number> = { disetujui: 0, perlu_ditinjau: 1, menunggu: 1, diperiksa: 1, dikirim: 1, ditolak: 2 };
+
+/**
+ * Misi kelompok: one proof stands for the whole kelompok. Per kelompok mission the best proof of
+ * anyone in it counts (approved, then waiting, then turned down; the latest on a tie), and the sends
+ * add up, since the limit is the kelompok's. `sentBy` names the groupmate when the proof is not the
+ * person's own. Misi mandiri keep the person's own proof.
+ */
+export function withGroupProofs(
+  own: readonly MwCompletion[],
+  groupmates: readonly MwCompletion[],
+  missions: readonly Pick<MwMission, "id" | "scope">[],
+  viewerId: string,
+  nameOf: (employeeId: string) => string,
+): (MwCompletion & { sentBy: string | null })[] {
+  const shared = new Set(missions.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
+  const out: (MwCompletion & { sentBy: string | null })[] = own.filter(row => !shared.has(row.missionId)).map(row => ({ ...row, sentBy: null }));
+  for (const missionId of shared) {
+    const rows = [...own, ...groupmates].filter(row => row.missionId === missionId);
+    if (!rows.length) continue;
+    const best = [...rows].sort((a, b) => STANDING[a.status] - STANDING[b.status] || b.createdAt.localeCompare(a.createdAt))[0];
+    const attempts = rows.reduce((sum, row) => sum + (row.attempts ?? 1), 0);
+    out.push({ ...best, attempts, sentBy: best.employeeId === viewerId ? null : nameOf(best.employeeId) });
+  }
+  return out;
 }

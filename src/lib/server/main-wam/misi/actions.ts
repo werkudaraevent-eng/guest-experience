@@ -13,7 +13,7 @@ import { createPrivilegedClient } from "../../supabase/admin";
 import { mwFail, mwMissing, type DbError } from "../errors";
 import type { MainWamContext } from "../gate";
 import { limitPerson } from "../modul/rate";
-import { allMissions, missionSettings } from "./read";
+import { allMissions, groupmateCompletions, missionSettings } from "./read";
 import { createMissionPhoto } from "../momen/mission-photo";
 import { checkProofUploaded, keepProof, proofAddress, proofIdFor, proofToken, proofTokenMatches, proofUploadAddresses, removeProofFiles, removeProofKeys, removeProofUploads } from "./storage";
 import { afterApproval } from "./review";
@@ -62,6 +62,14 @@ export async function doableMission(context: MainWamContext, missionId: string, 
   if (existing?.status === "disetujui") throw refuse(409, "Misi ini sudah selesai.");
   if (existing && existing.status !== "ditolak") throw refuse(409, "Kirimanmu sedang ditinjau.");
   if (existing && !canResend("ditolak", existing.attempts, timesOf(effectiveRules(mission, settings.defaultRadiusM)))) throw refuse(409, "Batas kirim misi ini sudah tercapai.");
+  if (mission.scope === "kelompok" && context.viewer.group) {
+    // A kelompok mission is one proof for the kelompok: a groupmate's proof done or waiting stops a second one, and the sends count together.
+    const others = await groupmateCompletions(context.viewer.group.id, context.viewer.id, [mission.id]);
+    if (others.some(other => other.status === "disetujui")) throw refuse(409, "Kelompokmu sudah menyelesaikan misi ini.");
+    if (others.some(other => other.status !== "ditolak")) throw refuse(409, "Kiriman kelompokmu sedang ditinjau.");
+    const sent = (existing?.attempts ?? 0) + others.reduce((sum, other) => sum + (other.attempts ?? 1), 0);
+    if (sent > 0 && !canResend("ditolak", sent, timesOf(effectiveRules(mission, settings.defaultRadiusM)))) throw refuse(409, "Batas kirim kelompokmu untuk misi ini sudah tercapai.");
+  }
   const target = mission.latitude !== null && mission.longitude !== null ? { latitude: mission.latitude, longitude: mission.longitude } : null;
   // The kept files of an earlier, rejected proof: a new proof replaces them, so they are removed then.
   const oldProof = [row?.proof_key, row?.proof_thumb_key, typeof row?.proof_key === "string" ? row.proof_key.replace(/\.jpg$/, "-ubin.jpg") : null].filter((key): key is string => typeof key === "string" && !!key);

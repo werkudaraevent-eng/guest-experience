@@ -51,17 +51,22 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
   const [sort, setSort] = useState<MissionSort>("desc");
   const [sortOpen, setSortOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(initialOpen);
-  const [scope, setScope] = useState<"kelompok" | "mandiri">("kelompok");
-  const { items, summary } = view;
+  // Opens on Kelompok, unless there are only the person's own missions (an older list, before the scopes).
+  const [scope, setScope] = useState<"kelompok" | "mandiri">(() => view.items.length > 0 && !view.items.some(item => item.scope === "kelompok") ? "mandiri" : "kelompok");
+  // Each tab holds its own missions: Kelompok (one proof for the kelompok) or Mandiri (the person's own).
+  const items = useMemo(() => view.items.filter(item => (item.scope ?? "mandiri") === scope), [view.items, scope]);
   const shown = useMemo(() => sections(items, filter, sort), [items, filter, sort]);
-  const todoCount = items.filter(item => item.status !== "done").length;
-  const counts: Record<MissionFilter, number> = { all: items.length, todo: todoCount, done: summary.done };
+  const doneItems = items.filter(item => item.status === "done");
+  const todoCount = items.length - doneItems.length;
+  const counts: Record<MissionFilter, number> = { all: items.length, todo: todoCount, done: doneItems.length };
+  const tabPoints = doneItems.reduce((sum, item) => sum + item.points, 0);
   const selected = items.find(item => item.id === openId) ?? null;
 
   if (!view.migrated) return <ScreenContent><EmptyState icon={<Hourglass />} title={t("peserta.waiting.title")}>{t("misi.waiting")}</EmptyState></ScreenContent>;
 
   const sampleList = scope === "kelompok" ? SAMPLE_MISSIONS_KELOMPOK : SAMPLE_MISSIONS_MANDIRI;
   const useSampleTabs = items.length === 0 && view.sample;
+  const group = view.group ?? null;
 
   return <ScreenContent className={css.page}>
     {view.leaderboardOpen && (
@@ -81,18 +86,18 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
     <section className={css.hero}>
       <div className={css.heroText}>
         <EyebrowLabel tone="gold">{scope === "kelompok" ? "MISI KELOMPOK" : "MISI MANDIRI"}</EyebrowLabel>
-        <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? 320 : 170) : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
+        <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? 320 : 170) : scope === "kelompok" ? tabPoints : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
         <p className={css.place}>
           {view.leaderboardOpen && view.place
             ? t("misi.page.place", { rank: num(view.place.rank), total: num(view.place.of) })
             : <><Lock aria-hidden />Peringkat dibuka di Award Night, Hari 3 pukul 18.00</>}
         </p>
       </div>
-      {scope === "kelompok" && <GroupBadge number={1} size="l" label="Kelompok 1 OPUS" />}
-      <Ring done={useSampleTabs ? (scope === "kelompok" ? 4 : 3) : summary.done} total={useSampleTabs ? (scope === "kelompok" ? 13 : 6) : summary.total} />
+      {scope === "kelompok" && (useSampleTabs ? <GroupBadge number={1} size="l" label="Kelompok 1 OPUS" /> : group ? <GroupBadge number={group.number} size="l" label={`Kelompok ${group.number} ${group.name}`} /> : null)}
+      <Ring done={useSampleTabs ? (scope === "kelompok" ? 4 : 3) : doneItems.length} total={useSampleTabs ? (scope === "kelompok" ? 13 : 6) : items.length} />
     </section>
 
-    {useSampleTabs || (scope === "mandiri" && items.length > 0 && view.sample) ? (
+    {useSampleTabs ? (
       <ul className={css.rows}>
         {sampleList.map(m => (
           <li key={m.id}>
@@ -238,6 +243,7 @@ function MissionSheet({ item, index, total, onClose, lang }: { item: MissionItem
         <p className={css.sheetPoints}><b aria-hidden>+{num(item.points)}</b><span aria-hidden>{t("misi.page.points")}</span><SrOnly>{t("misi.sheet.points", { points: num(item.points) })}</SrOnly></p>
       </div>
       {item.description && <Text variant="body-long" color="2">{item.description}</Text>}
+      {item.sentBy && item.status !== "todo" && <Text variant="caption" color="2">Dikirim {item.sentBy} untuk kelompokmu.</Text>}
       {item.status === "pending" && <Banner tone="info" title={t("misi.status.pending")}>{t("misi.sheet.pendingBody")}</Banner>}
       {item.status === "review" && <Banner tone="info" title={t("misi.status.review")}>{t("misi.sheet.reviewBody")}</Banner>}
       {item.status === "done" && <Banner tone="success" title={t("misi.status.approved", { points: num(item.points) })} />}

@@ -69,6 +69,11 @@ describe("Perjalanan", () => {
     expect(ticketOf(sampleTrips[1], { tripId: sampleTrips[1].id, employeeId: rani.id, seat: "Bebas", vehicle: "" })?.cols.at(-1)).toEqual({ label: "Kursi", value: "Bebas" });
     expect(ticketOf(sampleTrips[0], undefined)).toBeNull();
   });
+
+  it("a route typed with \"ke\" still gives both ends of the ticket", () => {
+    const ticket = ticketOf({ ...sampleTrips[1], place: "Stasiun Tugu Yogyakarta ke Stasiun Malang" }, undefined);
+    expect(ticket).toMatchObject({ from: "Stasiun Tugu Yogyakarta", to: "Stasiun Malang" });
+  });
 });
 
 describe("Panduan", () => {
