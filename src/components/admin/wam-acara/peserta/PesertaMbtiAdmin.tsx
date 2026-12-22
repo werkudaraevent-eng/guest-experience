@@ -120,7 +120,7 @@ export function PesertaMbtiAdmin({ initial = SAMPLE_ADMIN_PARTICIPANTS, preview 
             </select>
           </label>
         </div>
-        <p className={css.subText}>Data kuesioner dan MBTI ditampilkan untuk BOD dan Admin sebagai informasi pengenalan tim (tidak dipakai untuk membagi kelompok).</p>
+        <p className={css.subText}>Data kuesioner dan MBTI untuk Admin dan BOD: bahan pembagian kelompok, kamar, dan tempat duduk. Data kesehatan tidak ditampilkan.</p>
       </div>
 
       <div className={css.tableWrap}>
@@ -186,14 +186,23 @@ export function PesertaMbtiAdmin({ initial = SAMPLE_ADMIN_PARTICIPANTS, preview 
                           </div>
                           {row.dietNote && <div className={css.subText}>Catatan makanan: {row.dietNote}</div>}
                         </div>
-                        <div className={css.formGrid}>
-                          {row.answers.map(ans => (
-                            <div key={ans.question} className={css.card} style={{ padding: "10px 14px" }}>
-                              <span className={css.subText}>{ans.question}</span>
-                              <span style={{ fontSize: 13 }}>{ans.answer}</span>
+                        {[undefined, "Kamar", "Kelompok & tempat duduk", "Logistik"].map(section => {
+                          const items = row.answers.filter(ans => ans.group === section);
+                          if (!items.length) return null;
+                          return (
+                            <div key={section ?? "profil"} className={css.wrap} style={{ gap: 6 }}>
+                              {section && <div className={css.bold}>{section}</div>}
+                              <div className={css.formGrid}>
+                                {items.map(ans => (
+                                  <div key={ans.question} className={css.card} style={{ padding: "10px 14px" }}>
+                                    <span className={css.subText}>{ans.question}</span>
+                                    <span style={{ fontSize: 13 }}>{ans.answer}</span>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
-                          ))}
-                        </div>
+                          );
+                        })}
                       </div>
                     </td>
                   </tr>

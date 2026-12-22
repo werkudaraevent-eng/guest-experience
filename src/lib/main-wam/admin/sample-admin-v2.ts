@@ -45,6 +45,8 @@ export const MBTI_SUMMARY: Record<string, string> = {
 export type QuestionnaireAnswerEntry = {
   question: string;
   answer: string;
+  /** Where it helps: Kamar, Kelompok & tempat duduk, or Logistik (none: profile). */
+  group?: string;
 };
 
 export type AdminParticipantRow = {
