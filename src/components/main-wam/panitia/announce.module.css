@@ -68,6 +68,33 @@
 .fact[data-tone="warn"] b { color: var(--mw-warning); }
 .deliveryLine { display: block; margin-top: 2px; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
 
+/* Pilihan peserta (21c): "Paling banyak N", the options (each opens its sheet), and "Tutup pilihan". */
+.fieldLabel { padding: 0; font: var(--mw-type-label); color: var(--mw-text-1); }
+.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-8) var(--mw-space-12); padding: var(--mw-space-8) var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.stepperLabel { flex: 1 1 160px; min-width: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.stepperValue { min-width: 32px; text-align: center; font: var(--mw-type-stat-m); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
+.choiceList { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.choiceHeading { margin: 0; font: var(--mw-type-label); color: var(--mw-text-1); }
+.optionCard { display: flex; flex-direction: column; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-12); background: var(--mw-surface); overflow: hidden; }
+.optionRow, .addRow { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; width: 100%; min-height: 48px; padding: var(--mw-space-12) var(--mw-space-16); border: 0; background: none; color: var(--mw-text-1); text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--mw-motion-press); }
+.optionRow + .optionRow, .optionRow + .addRow, .optionRow + .hint { border-top: 1px solid var(--mw-outline); }
+.optionRow:active, .addRow:active { background-color: var(--mw-press); }
+@media (hover: hover) { .optionRow:hover, .addRow:hover { background-color: var(--mw-press); } }
+.optionRow:focus-visible, .addRow:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
+.optionTitle { font: var(--mw-type-body-strong); overflow-wrap: anywhere; }
+.optionStock { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.optionDetail { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.addRow { flex-direction: row; align-items: center; gap: var(--mw-space-4); color: var(--mw-primary); font: var(--mw-type-body-strong); }
+.addRow > svg { flex: none; width: 18px; height: 18px; }
+.optionCard > .hint { padding: var(--mw-space-12) var(--mw-space-16); }
+.closes { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; margin: 0; padding: 0; border: 0; }
+.closes > legend { margin-bottom: var(--mw-space-8); }
+.closesRow { display: flex; flex-wrap: wrap; gap: var(--mw-space-12); }
+.closesDay { flex: 1 1 180px; min-width: 0; }
+.closesTime { flex: 1 1 120px; min-width: 0; }
+.dayCheck { width: 20px; height: 20px; color: var(--mw-primary); }
+@media (prefers-reduced-motion: reduce) { .optionRow, .addRow { transition: none; } }
+
 /* Short phones: the search, the quick actions and the chips scroll away with the list, so the list has the whole sheet to itself. */
 @media (max-height: 700px) {
   .sheet { height: min(92dvh, calc(var(--mw-vvh, 100dvh) - 24px)); }

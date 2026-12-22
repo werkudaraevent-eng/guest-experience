@@ -1,0 +1,369 @@
+import "server-only";
+import {
+  answerProblem, choiceClosed, optionView, CHOICE_MODES,
+  type ChoiceAnswerInput, type ChoiceInput, type ChoiceMode, type ChoiceResult, type ChoiceView,
+} from "@/lib/main-wam/pilihan";
+import { dayWord, wibDate, wibTime } from "@/lib/main-wam/rundown";
+import { mainWamPath } from "@/lib/routes";
+import { ServiceError } from "../config";
+import { databaseError } from "../http";
+import { csvCell } from "../responses";
+import { createPrivilegedClient } from "../supabase/admin";
+import { mwFail, mwMissing, mwWaiting, type DbError } from "./errors";
+import type { MainWamContext } from "./gate";
+import { sendMainWamNote } from "./notes";
+import { mainWamPeople } from "./people";
+
+/*
+ * Pilihan peserta on the server (FigCraft 21c): a choice that rides on a panitia's Pengumuman
+ * (mw_choices, keyed by the announcement's id). Who may answer is who the announcement reached (its
+ * receipts); the answer is saved by mw_choice_answer under a lock, so a stock is never overrun. The
+ * readers say `migrated: false` (or null, for one choice) before 202612220001 runs; the writers say
+ * "menunggu pembaruan sistem" (503). Shapes and pure rules: src/lib/main-wam/pilihan.ts.
+ */
+
+export const CHOICE_MIGRATION = "202612220001_main_wam_pilihan.sql";
+
+const db = () => createPrivilegedClient();
+const PAGE = 1000;
+
+type Base = {
+  id: string; title: string; body: string; mode: ChoiceMode; maxPicks: number;
+  closesAt: string; closedAt: string | null; createdAt: string; createdBy: string | null; audience: string;
+};
+type OptionRow = { id: string; announcement_id: string; label: string; detail: string; stock: number | null; sort: number };
+type AnswerRow = { announcement_id: string; option_id: string; employee_id: string; created_at: string };
+type ReceiptRow = { announcement_id: string; employee_id: string };
+type Details = { options: Map<string, OptionRow[]>; answers: Map<string, AnswerRow[]>; reached: Map<string, string[]> };
+
+const one = <T,>(value: T | T[] | null | undefined): T | null => (Array.isArray(value) ? value[0] ?? null : value ?? null);
+const modeOf = (value: string): ChoiceMode => ((CHOICE_MODES as readonly string[]).includes(value) ? value as ChoiceMode : "satu");
+const group = <T extends { announcement_id: string }>(rows: readonly T[]) => {
+  const out = new Map<string, T[]>();
+  for (const row of rows) out.set(row.announcement_id, [...(out.get(row.announcement_id) ?? []), row]);
+  return out;
+};
+
+/** Every row of a read past PostgREST's 1000-row page (receipts and answers of many choices). */
+async function every<T>(read: (from: number, to: number) => PromiseLike<{ data: unknown; error: DbError | null }>): Promise<{ rows: T[]; error: DbError | null }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await read(from, from + PAGE - 1);
+    if (error) return { rows, error };
+    const page = (data ?? []) as T[];
+    rows.push(...page);
+    if (page.length < PAGE) return { rows, error: null };
+  }
+}
+
+/** The options, the answers and who it reached, for these choices (three reads at once). Throws the database's error. */
+async function detailsOf(ids: string[]): Promise<Details> {
+  if (!ids.length) return { options: new Map(), answers: new Map(), reached: new Map() };
+  const [options, answers, receipts] = await Promise.all([
+    db().from("mw_choice_options").select("id,announcement_id,label,detail,stock,sort").in("announcement_id", ids).order("sort").order("id"),
+    every<AnswerRow>((from, to) => db().from("mw_choice_answers").select("announcement_id,option_id,employee_id,created_at").in("announcement_id", ids)
+      .order("announcement_id").order("option_id").order("employee_id").range(from, to)),
+    every<ReceiptRow>((from, to) => db().from("pw_notification_receipts").select("announcement_id,employee_id").in("announcement_id", ids)
+      .order("announcement_id").order("employee_id").range(from, to)),
+  ]);
+  const failed = options.error ?? answers.error ?? receipts.error;
+  if (failed) throw failed;
+  const reached = new Map<string, string[]>();
+  for (const row of receipts.rows) reached.set(row.announcement_id, [...(reached.get(row.announcement_id) ?? []), row.employee_id]);
+  return { options: group((options.data ?? []) as OptionRow[]), answers: group(answers.rows), reached };
+}
+
+const takersOf = (answers: readonly AnswerRow[]) => {
+  const out = new Map<string, string[]>();
+  for (const answer of answers) out.set(answer.option_id, [...(out.get(answer.option_id) ?? []), answer.employee_id]);
+  return out;
+};
+
+function viewOf(base: Base, details: Details, me: string, now: Date): ChoiceView {
+  const answers = details.answers.get(base.id) ?? [];
+  const takers = takersOf(answers);
+  const mine = answers.filter(answer => answer.employee_id === me).map(answer => answer.created_at).sort();
+  return {
+    id: base.id, title: base.title, body: base.body, mode: base.mode, maxPicks: base.maxPicks, closesAt: base.closesAt,
+    closed: choiceClosed(base, now),
+    options: (details.options.get(base.id) ?? []).map(option => optionView(option, takers.get(option.id) ?? [], me)),
+    answeredAt: mine.at(-1) ?? null,
+    answered: new Set(answers.map(answer => answer.employee_id)).size,
+    reached: details.reached.get(base.id)?.length ?? 0,
+  };
+}
+
+/* ── Peserta ─────────────────────────────────────────────────────────────────────────────────── */
+
+type MineRow = {
+  id: string; title: string; body: string; created_at: string; created_by: string | null; audience_label: string;
+  mw_choices: ChoiceMeta | ChoiceMeta[] | null;
+};
+type ChoiceMeta = { mode: string; max_picks: number; closes_at: string; closed_at: string | null };
+const MINE = "id,title,body,created_at,created_by,audience_label,pw_notification_receipts!inner(employee_id),mw_choices!inner(mode,max_picks,closes_at,closed_at)";
+
+function baseOfMine(row: MineRow): Base | null {
+  const meta = one(row.mw_choices);
+  if (!meta) return null;
+  return {
+    id: row.id, title: row.title, body: row.body, mode: modeOf(meta.mode), maxPicks: meta.max_picks, closesAt: meta.closes_at, closedAt: meta.closed_at,
+    createdAt: row.created_at, createdBy: row.created_by, audience: row.audience_label,
+  };
+}
+
+/** The choices that reached me (newest first, at most `limit`), optionally only the open ones. */
+async function readMine(me: string, opts: { id?: string; openAt?: Date; limit: number }): Promise<{ migrated: boolean; bases: Base[] }> {
+  let query = db().from("pw_announcements").select(MINE).eq("pw_notification_receipts.employee_id", me);
+  if (opts.id) query = query.eq("id", opts.id);
+  if (opts.openAt) query = query.is("mw_choices.closed_at", null).gt("mw_choices.closes_at", opts.openAt.toISOString());
+  const { data, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(opts.limit);
+  if (error) {
+    if (mwMissing(error)) return { migrated: false, bases: [] };
+    databaseError({ message: error.message ?? "", code: error.code });
+  }
+  return { migrated: true, bases: ((data ?? []) as unknown as MineRow[]).map(baseOfMine).filter((base): base is Base => !!base) };
+}
+
+async function viewsOf(bases: Base[], me: string, now: Date): Promise<{ migrated: boolean; views: ChoiceView[] }> {
+  try {
+    const details = await detailsOf(bases.map(base => base.id));
+    return { migrated: true, views: bases.map(base => viewOf(base, details, me, now)) };
+  } catch (error) {
+    if (mwMissing(error as DbError)) return { migrated: false, views: [] };
+    return databaseError({ message: (error as DbError).message ?? "", code: (error as DbError).code });
+  }
+}
+
+/** The choices that reached me: open ones first (soonest closing first), then closed ones newest first; at most 30. */
+export async function choicesForMe(context: MainWamContext, now = new Date()): Promise<{ migrated: boolean; choices: ChoiceView[] }> {
+  const read = await readMine(context.viewer.id, { limit: 60 });
+  if (!read.migrated) return { migrated: false, choices: [] };
+  const created = new Map(read.bases.map(base => [base.id, Date.parse(base.createdAt)]));
+  const { migrated, views } = await viewsOf(read.bases, context.viewer.id, now);
+  const choices = views.sort((a, b) => {
+    if (a.closed !== b.closed) return a.closed ? 1 : -1;
+    if (!a.closed) return Date.parse(a.closesAt) - Date.parse(b.closesAt);
+    return (created.get(b.id) ?? 0) - (created.get(a.id) ?? 0);
+  }).slice(0, 30);
+  return { migrated, choices };
+}
+
+/** One choice as I see it; null when there is none, it did not reach me, or before the migration. */
+export async function choiceForMe(context: MainWamContext, id: string, now = new Date()): Promise<ChoiceView | null> {
+  const read = await readMine(context.viewer.id, { id, limit: 1 });
+  const base = read.bases[0];
+  if (!base) return null;
+  const { views } = await viewsOf([base], context.viewer.id, now);
+  return views[0] ?? null;
+}
+
+/**
+ * Beranda's card: the open choices that reached me, the ones I have not answered first, then the
+ * soonest to close; at most 3. Never fails Beranda: an error or a database before the migration is [].
+ */
+export async function choicesForHome(context: MainWamContext, now = new Date()): Promise<ChoiceView[]> {
+  try {
+    const read = await readMine(context.viewer.id, { openAt: now, limit: 20 });
+    if (!read.bases.length) return [];
+    const { views } = await viewsOf(read.bases, context.viewer.id, now);
+    return views.filter(view => !view.closed)
+      .sort((a, b) => Number(!!a.answeredAt) - Number(!!b.answeredAt) || Date.parse(a.closesAt) - Date.parse(b.closesAt))
+      .slice(0, 3);
+  } catch { return []; }
+}
+
+/** Why the database refused an answer, in words. */
+function answerRefusal(error: DbError & { details?: string }, view: ChoiceView): never {
+  if (mwMissing(error)) throw mwWaiting(CHOICE_MIGRATION);
+  switch (error.message) {
+    case "CHOICE_GONE": throw new ServiceError(404, "Pilihan tidak ditemukan.");
+    case "CHOICE_CLOSED": throw new ServiceError(409, "Pilihan sudah ditutup.");
+    case "CHOICE_COUNT": throw new ServiceError(422, view.mode === "satu" ? "Pilih satu saja." : `Pilih 1 sampai ${view.maxPicks}.`);
+    case "CHOICE_OPTION": throw new ServiceError(422, "Pilihan tidak dikenali. Muat ulang halaman.");
+    case "CHOICE_FULL": {
+      const option = view.options.find(item => item.id === error.details);
+      throw new ServiceError(409, `${option?.label ?? "Pilihan ini"} baru saja penuh. Pilih yang lain.`);
+    }
+  }
+  return databaseError({ message: error.message ?? "", code: error.code });
+}
+
+/** Saves my answer (replacing an earlier one) and answers the choice as it is now. */
+export async function answerChoice(context: MainWamContext, id: string, input: ChoiceAnswerInput, now = new Date()): Promise<ChoiceView> {
+  const view = await choiceForMe(context, id, now);
+  if (!view) throw new ServiceError(404, "Pilihan tidak ditemukan.");
+  if (view.closed) throw new ServiceError(409, "Pilihan sudah ditutup.");
+  const problem = answerProblem(view, input.optionIds);
+  if (problem) throw new ServiceError(/penuh/.test(problem) ? 409 : 422, problem);
+  const { error } = await db().rpc("mw_choice_answer", { p_announcement: id, p_employee: context.viewer.id, p_options: input.optionIds });
+  if (error) answerRefusal(error, view);
+  const fresh = await choiceForMe(context, id, new Date());
+  if (!fresh) throw new ServiceError(404, "Pilihan tidak ditemukan.");
+  return fresh;
+}
+
+/* ── Panitia ─────────────────────────────────────────────────────────────────────────────────── */
+
+/** Whether the choice's tables are there (Kirim pengumuman asks before it sends one with a choice). */
+export async function choicesReady(): Promise<boolean> {
+  const { error } = await db().from("mw_choices").select("announcement_id").limit(1);
+  if (!error) return true;
+  if (mwMissing(error)) return false;
+  return databaseError({ message: error.message ?? "", code: error.code });
+}
+
+/** Stores the choice of an announcement just sent (Kirim pengumuman). Throws (503 before the migration). */
+export async function createChoice(announcementId: string, input: ChoiceInput, by: string): Promise<void> {
+  const { error } = await db().from("mw_choices").insert({
+    announcement_id: announcementId, mode: input.mode, max_picks: input.mode === "satu" ? 1 : input.maxPicks, closes_at: input.closesAt, created_by: by,
+  });
+  if (error) mwFail(error, CHOICE_MIGRATION);
+  const { error: optionError } = await db().from("mw_choice_options").insert(input.options.map((option, sort) => ({
+    announcement_id: announcementId, label: option.label, detail: option.detail, stock: option.stock, sort,
+  })));
+  if (optionError) {
+    await db().from("mw_choices").delete().eq("announcement_id", announcementId);
+    if (optionError.code === "23505") throw new ServiceError(422, "Nama pilihan sudah ada.", { "choice.options": ["Nama pilihan sudah ada."] });
+    mwFail(optionError, CHOICE_MIGRATION);
+  }
+}
+
+type ResultRow = {
+  announcement_id: string; mode: string; max_picks: number; closes_at: string; closed_at: string | null; created_by: string | null; created_at: string;
+  pw_announcements: { title: string; body: string; audience_label: string } | { title: string; body: string; audience_label: string }[] | null;
+};
+const RESULT = "announcement_id,mode,max_picks,closes_at,closed_at,created_by,created_at,pw_announcements!inner(title,body,audience_label)";
+
+function baseOfResult(row: ResultRow): Base {
+  const announcement = one(row.pw_announcements);
+  return {
+    id: row.announcement_id, title: announcement?.title ?? "", body: announcement?.body ?? "", mode: modeOf(row.mode), maxPicks: row.max_picks,
+    closesAt: row.closes_at, closedAt: row.closed_at, createdAt: row.created_at, createdBy: row.created_by, audience: announcement?.audience_label ?? "",
+  };
+}
+
+type People = Awaited<ReturnType<typeof mainWamPeople>>;
+type Person = { id: string; name: string; department: string };
+const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, "id");
+const personOf = (people: People, id: string): Person => {
+  const person = people.get(id);
+  return { id, name: person?.name ?? "Tanpa nama", department: person?.department.trim() ?? "" };
+};
+
+function resultOf(base: Base, details: Details, people: People, now: Date): ChoiceResult {
+  const answers = details.answers.get(base.id) ?? [];
+  const takers = takersOf(answers);
+  const answeredIds = new Set(answers.map(answer => answer.employee_id));
+  const reachedIds = details.reached.get(base.id) ?? [];
+  return {
+    id: base.id, title: base.title, mode: base.mode, maxPicks: base.maxPicks, closesAt: base.closesAt, closed: choiceClosed(base, now), createdAt: base.createdAt,
+    by: base.createdBy ? people.get(base.createdBy)?.name ?? null : null,
+    audience: base.audience,
+    options: (details.options.get(base.id) ?? []).map(option => {
+      const ids = takers.get(option.id) ?? [];
+      return { ...optionView(option, ids, null), mine: false as const, people: ids.map(id => personOf(people, id)).sort(byName) };
+    }),
+    answered: answeredIds.size,
+    reached: reachedIds.length,
+    waiting: reachedIds.filter(id => !answeredIds.has(id)).map(id => personOf(people, id)).sort(byName),
+  };
+}
+
+/** Every choice sent, newest first (at most 50), with its numbers. */
+export async function choiceResults(_context: MainWamContext, now = new Date()): Promise<{ migrated: boolean; choices: ChoiceResult[] }> {
+  const { data, error } = await db().from("mw_choices").select(RESULT).order("created_at", { ascending: false }).limit(50);
+  if (error) {
+    if (mwMissing(error)) return { migrated: false, choices: [] };
+    databaseError({ message: error.message ?? "", code: error.code });
+  }
+  const bases = ((data ?? []) as unknown as ResultRow[]).map(baseOfResult);
+  let details: Details;
+  try { details = await detailsOf(bases.map(base => base.id)); } catch (failed) {
+    if (mwMissing(failed as DbError)) return { migrated: false, choices: [] };
+    return databaseError({ message: (failed as DbError).message ?? "", code: (failed as DbError).code });
+  }
+  const people = await mainWamPeople();
+  return { migrated: true, choices: bases.map(base => resultOf(base, details, people, now)) };
+}
+
+/** One choice, its base and its raw answers (for the result and the download). Null when there is none or before the migration. */
+async function loadOne(id: string): Promise<{ base: Base; details: Details; people: People } | null> {
+  const { data, error } = await db().from("mw_choices").select(RESULT).eq("announcement_id", id).maybeSingle();
+  if (error) {
+    if (mwMissing(error)) return null;
+    databaseError({ message: error.message ?? "", code: error.code });
+  }
+  if (!data) return null;
+  const base = baseOfResult(data as unknown as ResultRow);
+  try {
+    const [details, people] = await Promise.all([detailsOf([base.id]), mainWamPeople()]);
+    return { base, details, people };
+  } catch (failed) {
+    if (mwMissing(failed as DbError)) return null;
+    return databaseError({ message: (failed as DbError).message ?? "", code: (failed as DbError).code });
+  }
+}
+
+/** One choice's result with who picked what and who has not answered; null when there is none. */
+export async function choiceResult(_context: MainWamContext, id: string, now = new Date()): Promise<ChoiceResult | null> {
+  const loaded = await loadOne(id);
+  return loaded && resultOf(loaded.base, loaded.details, loaded.people, now);
+}
+
+const notFound = () => new ServiceError(404, "Pilihan tidak ditemukan.");
+
+/** Tutup sekarang: nobody can answer any more (already closed: left as it is). */
+export async function closeChoice(context: MainWamContext, id: string, now = new Date()): Promise<ChoiceResult> {
+  const result = await choiceResult(context, id, now);
+  if (!result) throw notFound();
+  if (result.closed) return result;
+  const { error } = await db().from("mw_choices").update({ closed_at: now.toISOString() }).eq("announcement_id", id).is("closed_at", null);
+  if (error) mwFail(error, CHOICE_MIGRATION);
+  return { ...result, closed: true };
+}
+
+/** "hari ini 18.00 WIB", "Sen, 4 Jan 18.00 WIB". */
+export function closingWords(closesAt: string, now: Date): string {
+  const day = dayWord(wibDate(closesAt), wibDate(now.toISOString()));
+  return `${day.includes(",") ? day : day.toLocaleLowerCase("id")} ${wibTime(closesAt).replace(":", ".")} WIB`;
+}
+
+/** Ingatkan: a note to the people it reached who have not answered (only them). */
+export async function remindChoice(context: MainWamContext, id: string, now = new Date()): Promise<{ count: number }> {
+  const result = await choiceResult(context, id, now);
+  if (!result) throw notFound();
+  if (result.closed) throw new ServiceError(409, "Pilihan sudah ditutup.");
+  if (!result.waiting.length) throw new ServiceError(422, "Semua sudah memilih.");
+  const count = await sendMainWamNote({
+    kind: "pengumuman",
+    title: `Pengingat: ${result.title}`.slice(0, 150),
+    body: `Kamu belum memilih. Ditutup ${closingWords(result.closesAt, now)}.`,
+    to: { people: result.waiting.map(person => person.id), label: "Belum memilih" },
+    link: mainWamPath.choice(id),
+    by: context.viewer.id,
+    tag: `pilihan-${id}`,
+  });
+  return { count };
+}
+
+const fileSlug = (title: string) => title.toLocaleLowerCase("id").normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "pilihan";
+const wibStamp = (iso: string) => `${wibDate(iso)} ${wibTime(iso).replace(":", ".")}`;
+
+/** Unduh: one row per person per picked option, then the people who have not answered. UTF-8 with BOM, comma, CRLF (as the repo's other exports). */
+export async function choiceCsv(_context: MainWamContext, id: string, now = new Date()): Promise<{ filename: string; csv: string }> {
+  const loaded = await loadOne(id);
+  if (!loaded) throw notFound();
+  const { base, details, people } = loaded;
+  const result = resultOf(base, details, people, now);
+  const at = new Map((details.answers.get(base.id) ?? []).map(answer => [`${answer.option_id}\0${answer.employee_id}`, answer.created_at]));
+  const lines: string[][] = [["Pilihan", "Nama", "Departemen", "Waktu memilih (WIB)"]];
+  for (const option of result.options) {
+    for (const person of option.people) {
+      const when = at.get(`${option.id}\0${person.id}`);
+      lines.push([option.label, person.name, person.department, when ? wibStamp(when) : ""]);
+    }
+  }
+  for (const person of result.waiting) lines.push(["Belum memilih", person.name, person.department, ""]);
+  const csv = `\uFEFF${lines.map(line => line.map(cell => csvCell(cell)).join(",")).join("\r\n")}\r\n`;
+  return { filename: `pilihan-${fileSlug(base.title)}-${wibDate(now.toISOString())}.csv`, csv };
+}

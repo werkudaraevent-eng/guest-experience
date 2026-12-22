@@ -10,6 +10,7 @@ import { wibDate } from "@/lib/main-wam/rundown";
 import type { MwSession } from "@/lib/main-wam/types";
 import { myChecks, readChecklists } from "../ceklis/data";
 import { pinnedForMe } from "../notes";
+import { choicesForHome } from "../pilihan";
 import { attendanceOf, awardCategories, listTrips, seatsOf, shownSessions, silentQuestions, votedCategories } from "../read";
 import type { MainWamContext } from "../gate";
 import { readLang } from "../lang";
@@ -44,7 +45,7 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
   const today = wibDate(now.toISOString());
   const travelDay = today === settings.event.startDate || today === settings.event.endDate;
 
-  const [sessionsRead, attendance, pinned, questions, categories, voted, trips, seats] = await Promise.all([
+  const [sessionsRead, attendance, pinned, questions, categories, voted, trips, seats, choices] = await Promise.all([
     shownSessions().then(read => ({ ...read, failed: false })).catch(() => ({ data: [] as MwSession[], migrated: true, failed: true })),
     absenOn ? attendanceOf({ employeeId: viewer.id }).then(read => read.data).catch(none([])) : Promise.resolve([]),
     pinnedForMe(viewer.id, now).catch(none([])),
@@ -53,6 +54,8 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
     modules.voting && mainWamCan(viewer, "voting") ? votedCategories(viewer.id).then(read => read.data).catch(none(new Set<string>())) : Promise.resolve(new Set<string>()),
     travelDay ? listTrips().then(read => read.data).catch(none([])) : Promise.resolve([]),
     travelDay ? seatsOf(viewer.id).then(read => read.data).catch(none([])) : Promise.resolve([]),
+    // Pilihan peserta: never fails Beranda ([] on any error or before the migration).
+    choicesForHome(context, now).catch(none([])),
   ]);
   // Module Ceklis off: the Persiapan agendas (before the first day) do not exist for participants.
   const sessions = visibleSessions(sessionsRead.data, settings.event, modules.ceklis);
@@ -70,6 +73,6 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
     ...[travelCandidate(trips, seats, now, lang), surveyCandidate(survey, lang)].filter((card): card is HomeCandidate => !!card),
   ];
   const picked = pickCard(candidates, modules, now);
-  const refreshAt = nextChangeAt(sessions, now, [...pinned.map(note => note.pinnedUntil), ...candidates.map(card => card.until)]);
-  return { migrated: sessionsRead.migrated && settings.migrated, now: view, slides: homeSlides(sessions, now, view, lang), session, card: picked ? homeCardView(picked, now, lang) : null, refreshAt, serverNow: now.toISOString(), failed: sessionsRead.failed, ceklis };
+  const refreshAt = nextChangeAt(sessions, now, [...pinned.map(note => note.pinnedUntil), ...candidates.map(card => card.until), ...choices.map(choice => choice.closesAt)]);
+  return { migrated: sessionsRead.migrated && settings.migrated, now: view, slides: homeSlides(sessions, now, view, lang), session, card: picked ? homeCardView(picked, now, lang) : null, refreshAt, serverNow: now.toISOString(), failed: sessionsRead.failed, ceklis, choices };
 }

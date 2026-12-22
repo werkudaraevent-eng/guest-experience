@@ -18,6 +18,7 @@ import type { MessageKey } from "./id";
 import { enFotografer } from "./en/fotografer";
 import { enUnduh } from "./en/unduh";
 import { enPeta } from "./en/peta";
+import { enPilihan } from "./en/pilihan";
 
 /*
  * Main WAM's texts in English: a translation of id.ts with exactly the same keys and the same
@@ -25,4 +26,4 @@ import { enPeta } from "./en/peta";
  * Group; Check in; Mosaic; Silent Meeting; Awarding. Texts that admins write (session titles,
  * announcements, guides) are never in here.
  */
-export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta };
+export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan };

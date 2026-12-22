@@ -1,6 +1,7 @@
 import "server-only";
 import type { AnnounceInput } from "@/lib/main-wam/panitia/schemas";
 import type { DeliveryResult, Recipient } from "@/lib/main-wam/panitia/recipients";
+import { closesAtProblem } from "@/lib/main-wam/pilihan";
 import { mainWamPath } from "@/lib/routes";
 import { peopleWithPhone, pushPublicKey, sendPush } from "../../pra-wam/push";
 import { sampleOnlyFor } from "@/lib/main-wam/demo";
@@ -13,6 +14,7 @@ import { mwMissing } from "../errors";
 import type { MainWamContext } from "../gate";
 import { mainWamAudience, sendMainWamNoteDetailed } from "../notes";
 import { mainWamEventPeople, mainWamPeople } from "../people";
+import { choicesReady, createChoice } from "../pilihan";
 import { db } from "./common";
 import { waitingUpdate } from "./rundown";
 
@@ -32,6 +34,8 @@ export type SentAnnouncement = {
   id: string; title: string; body: string; at: string; by: string | null; audience: string; pinnedUntil: string | null;
   /** What it reached when it went out: only on an announcement sent in this session (nothing is stored). */
   delivery?: DeliveryResult;
+  /** It carries a Pilihan peserta (21c): the list shows "Lihat hasil" (mainWamPath.choiceManage(id)). */
+  choice?: boolean;
 };
 export type AnnounceData = {
   migrated: boolean; counts: AudienceCounts; sent: SentAnnouncement[];
@@ -67,14 +71,27 @@ async function sentAnnouncements(limit = 20): Promise<{ migrated: boolean; sent:
     if (mwMissing(error) || error.code === "PGRST200") return { migrated: false, sent: [] };
     databaseError(error);
   }
-  const people = await mainWamPeople();
+  const rows = (data ?? []) as unknown as SentRow[];
+  const [people, withChoice] = await Promise.all([mainWamPeople(), choiceIds(rows.map(row => row.id))]);
   return {
     migrated: true,
-    sent: ((data ?? []) as unknown as SentRow[]).map(row => {
+    sent: rows.map(row => {
       const note = Array.isArray(row.mw_notes) ? row.mw_notes[0] : row.mw_notes;
-      return { id: row.id, title: row.title, body: row.body, at: row.created_at, by: row.created_by ? people.get(row.created_by)?.name ?? null : null, audience: row.audience_label, pinnedUntil: note?.pinned_until ?? null };
+      return {
+        id: row.id, title: row.title, body: row.body, at: row.created_at, by: row.created_by ? people.get(row.created_by)?.name ?? null : null, audience: row.audience_label, pinnedUntil: note?.pinned_until ?? null,
+        ...(withChoice.has(row.id) ? { choice: true } : {}),
+      };
     }),
   };
+}
+
+/** Which of these announcements carry a choice (none before the choice's migration, or when the read fails). */
+async function choiceIds(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  try {
+    const { data, error } = await db().from("mw_choices").select("announcement_id").in("announcement_id", ids);
+    return error ? new Set() : new Set(((data ?? []) as { announcement_id: string }[]).map(row => row.announcement_id));
+  } catch { return new Set(); }
 }
 
 /** Everyone the announcement can reach (the same set as mainWamAudience), with their phones. Demo: the sample's made-up people. */
@@ -115,11 +132,32 @@ function checkPin(pinnedUntil: string | null, now: Date) {
  * Sends it now: how many got it in the bell, and what reached the phones (counted while sending,
  * nothing stored). The panitia's own announcement always goes to the phone, also in quiet hours.
  */
-export async function sendAnnouncement(context: MainWamContext, input: AnnounceInput, now = new Date()): Promise<{ id: string; audience: string; count: number; delivery: DeliveryResult | null }> {
+export async function sendAnnouncement(context: MainWamContext, input: AnnounceInput, now = new Date()): Promise<{ id: string; audience: string; count: number; delivery: DeliveryResult | null; choiceId?: string }> {
   checkPin(input.pinnedUntil, now);
   const audience: AnnouncementAudience = input.audience;
+  const { choice } = input;
+  if (choice) {
+    // Checked before anything goes out: a bad closing time, or a database without the choice's tables, sends nothing.
+    const problem = closesAtProblem(choice.closesAt, now);
+    if (problem) throw new ServiceError(422, problem, { "choice.closesAt": [problem] });
+    if (!(await choicesReady())) throw waitingUpdate();
+  }
   try {
-    return await sendMainWamNoteDetailed({ kind: "pengumuman", title: input.title, body: input.body, to: { audience }, pinnedUntil: input.pinnedUntil, by: context.viewer.id, awaitPush: true });
+    const sent = await sendMainWamNoteDetailed({
+      kind: "pengumuman", title: input.title, body: input.body, to: { audience }, pinnedUntil: input.pinnedUntil, by: context.viewer.id, awaitPush: true,
+      // The choice's own id is the announcement's, known only after it is written: the tap opens the list of choices.
+      ...(choice ? { link: mainWamPath.choices } : {}),
+    });
+    if (!choice) return sent;
+    try {
+      await createChoice(sent.id, choice, context.viewer.id);
+    } catch (error) {
+      // No announcement that asks for an answer nobody can give: take it back (its receipts and note go with it).
+      await db().from("pw_announcements").delete().eq("id", sent.id);
+      if (error instanceof ServiceError && error.status === 422) throw error;
+      throw new ServiceError(error instanceof ServiceError ? error.status : 500, "Pilihan gagal disimpan, pengumuman dibatalkan. Coba kirim lagi.");
+    }
+    return { ...sent, choiceId: sent.id };
   } catch (error) {
     if (error instanceof ServiceError) {
       if (error.status === 503 && /migrasi/.test(error.message)) throw waitingUpdate();

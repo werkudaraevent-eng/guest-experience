@@ -1,4 +1,5 @@
-import { Gamepad2, Leaf, Radio } from "lucide-react";
+import { Gamepad2, Leaf, ListChecks, Radio } from "lucide-react";
+import { mainWamPath } from "@/lib/routes";
 import { BracketCard, IconBox, List, ListRow, PulseDot } from "@/components/main-wam/ui";
 import { ScreenContent } from "@/components/main-wam/shell";
 import type { AttentionItem, KelolaTile, RunningSession } from "@/lib/main-wam/panitia/attention";
@@ -22,6 +23,7 @@ export function PanitiaHub({ tiles, attention, running = [], rankingOpen }: { ti
     <List>
       <ListRow leading={<IconBox icon={<Gamepad2 />} tone="primary" />} title="Game dan misi" sub="Spot, Bingo, Karaoke, Wahana, Vote, Misi, Award Night" href="/wam2026/kelola/game" />
       <ListRow leading={<IconBox icon={<Leaf />} tone="emisi" />} title="Jejak karbon peserta" sub="Daftar pengisian dan bantu isi per orang" href="/wam2026/kelola/karbon" />
+      <ListRow leading={<IconBox icon={<ListChecks />} tone="neutral" />} title="Hasil pilihan" sub="Jawaban peserta dari pengumuman dengan pilihan" href={mainWamPath.choicesManage} />
     </List>
     <KelolaCards tiles={tiles} attention={attention} />
   </ScreenContent>;

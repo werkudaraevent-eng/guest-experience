@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BellOff, Building2, Clock, Megaphone, Send, ShieldCheck, Smartphone, Trash2, UserCheck, Users } from "lucide-react";
+import { BellOff, Building2, Clock, ListChecks, Megaphone, Send, ShieldCheck, Smartphone, Trash2, UserCheck, Users } from "lucide-react";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
 import { useT } from "@/components/main-wam/i18n";
 import { ActionBar, Banner, Button, ConfirmDialog, IconBox, List, ListRow, Pill, SectionHeader, Sheet, SwitchRow, Text, TextField, useToast, type IconProp } from "@/components/main-wam/ui";
@@ -13,6 +13,8 @@ import { mainWamPath } from "@/lib/routes";
 import type { AnnounceData, SentAnnouncement } from "@/lib/server/main-wam/panitia/announce";
 import { errorText, PanitiaError, usePanitiaApi } from "./api";
 import { CheckboxRow } from "./parts";
+import { checkChoice, ChoiceFields, ClosesField, defaultChoiceDraft, type ChoiceErrors } from "./ChoiceFields";
+import type { ChoiceInput } from "@/lib/main-wam/pilihan";
 import { RecipientPicker, asCandidate } from "./RecipientPicker";
 import { Person } from "@/components/main-wam/momen/EditorTagSheet";
 import css from "./panitia.module.css";
@@ -43,7 +45,7 @@ export type AnnouncePreview = {
   query?: string;
   title?: string;
   body?: string;
-  result?: { count: number; delivery: DeliveryResult | null };
+  result?: { count: number; delivery: DeliveryResult | null; choice?: boolean };
 };
 
 /**
@@ -67,10 +69,13 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
   const [chosen, setChosen] = useState<string[]>(preview?.chosen ?? []);
   const [picker, setPicker] = useState<"departemen" | "orang" | null>(preview?.open === "pilih" ? "orang" : null);
   const [who, setWho] = useState<string[] | null>(preview?.open === "siapa" ? people.filter(person => !person.phone).map(person => person.id) : null);
-  const [result, setResult] = useState<{ count: number; delivery: DeliveryResult | null } | null>(preview?.open === "hasil" ? preview.result ?? null : null);
+  const [result, setResult] = useState<{ count: number; delivery: DeliveryResult | null; choice?: boolean } | null>(preview?.open === "hasil" ? preview.result ?? null : null);
   const [pin, setPin] = useState(false);
   const [until, setUntil] = useState(() => defaultPinTime(now));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Pilihan peserta (21c): an optional choice sent with the announcement, and its errors per field.
+  const [draft, setDraft] = useState(() => defaultChoiceDraft(now));
+  const [choiceErrors, setChoiceErrors] = useState<ChoiceErrors>({});
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -86,7 +91,7 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
   const pinAt = pin ? pinInstant(until, now) : null;
   const names = (ids: readonly string[]) => sortPeople(ids.flatMap(id => byId.get(id) ?? []));
 
-  function input(): AnnounceInput | null {
+  function input(): { value: AnnounceInput; choice: ChoiceInput | null } | null {
     const audienceInput = type === "departemen" ? { type, departments: [...departments] } : type === "orang" ? { type, ids: chosen } : { type };
     const found: Record<string, string> = {};
     if (pin && !pinAt) found.until = t("announce.untilError");
@@ -96,28 +101,35 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
       found[key] ??= issue.message;
     }
     if (!found.audience && type !== "semua" && reach.total === 0) found.audience = t("announce.noRecipients");
+    // The closing time is checked against the later of the page's clock and the phone's (the form may stay open a while).
+    const checked = checkChoice(draft, new Date(Math.max(Date.now(), now.getTime())), t("announce.untilError"));
     setErrors(found);
-    if (Object.keys(found).length) {
+    setChoiceErrors(checked.errors);
+    const choiceFailed = draft.mode !== "tanpa" && !checked.choice;
+    if (Object.keys(found).length || choiceFailed) {
       if (found.title) document.getElementById("mw-judul")?.focus();
       return null;
     }
-    return parsed.success ? parsed.data : null;
+    return parsed.success ? { value: parsed.data, choice: checked.choice } : null;
   }
 
   async function send() {
-    const value = input();
-    if (!value || sending) return;
+    const checked = input();
+    if (!checked || sending) return;
+    const { value, choice } = checked;
     setSending(true);
     try {
-      const answer = await api.announce(value);
+      const answer = await api.announce(choice ? { ...value, choice } : value);
       setConfirming(false);
       // What it just reached stays on the line of the sent list for this session (no column stores it).
       setSent(current => [{ id: answer.id, title: value.title, body: value.body, at: new Date().toISOString(), by: me ?? null, audience: answer.audience, pinnedUntil: value.pinnedUntil, ...(answer.delivery ? { delivery: answer.delivery } : {}) }, ...current]);
-      setResult({ count: answer.count, delivery: answer.delivery });
+      setResult({ count: answer.count, delivery: answer.delivery, choice: !!choice });
       setTitle(""); setBody(""); setPin(false); setType("semua"); setChosen([]); setDepartments(new Set()); setErrors({});
+      setDraft(defaultChoiceDraft(now)); setChoiceErrors({});
     } catch (error) {
       setConfirming(false);
       if (error instanceof PanitiaError && error.fieldErrors?.pinnedUntil) setErrors({ until: error.fieldErrors.pinnedUntil[0] });
+      else if (error instanceof PanitiaError && error.fieldErrors?.choice) setChoiceErrors({ options: error.fieldErrors.choice[0] });
       else toast.show({ text: errorText(error), tone: "error" });
     } finally { setSending(false); }
   }
@@ -176,6 +188,7 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
       <TextField id="mw-judul" label={t("announce.title")} value={title} onChange={event => { setTitle(event.target.value); setErrors(current => ({ ...current, title: "" })); }}
         showCount countMax={ANNOUNCE_TITLE_MAX} maxLength={ANNOUNCE_TITLE_MAX} error={errors.title || undefined} autoComplete="off" enterKeyHint="next" />
       <TextField multiline rows={4} label={t("announce.body")} value={body} onChange={event => setBody(event.target.value)} showCount countMax={ANNOUNCE_BODY_MAX} maxLength={ANNOUNCE_BODY_MAX} error={errors.body || undefined} />
+      <ChoiceFields draft={draft} errors={choiceErrors} onChange={next => { setDraft(next); setChoiceErrors({}); }} />
       <fieldset className={css.radios} aria-describedby={errors.audience ? "mw-penerima-galat" : undefined}>
         <legend>{t("announce.audience")}</legend>
         {options.map(option => <label key={option.value} className={css.radio}>
@@ -200,6 +213,7 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
           onBlur={() => { const minutes = parseClock(until); if (minutes !== null) setUntil(formatMinutes(minutes)); }}
           error={errors.until || undefined} help={!errors.until && pinAt?.tomorrow ? t("announce.tomorrow") : undefined} />}
       </div>
+      {draft.mode !== "tanpa" && <ClosesField draft={draft} now={now} error={choiceErrors.closes} onChange={next => { setDraft(next); setChoiceErrors(current => ({ ...current, closes: undefined })); }} />}
       <div className={own.testRow}>
         <Button variant="secondary" icon={<Smartphone />} loading={testing} loadingLabel={t("announce.test.busy")} onClick={sendTest}>{t("announce.test")}</Button>
         <p className={own.hint}>{t("announce.test.hint")}</p>
@@ -246,6 +260,7 @@ export function AnnounceForm({ migrated, counts, sent: initialSent, people, me, 
 
     <Sheet open={result !== null && who === null} onClose={() => setResult(null)} title={t("announce.result.title")}
       footer={<>
+        {result?.choice && <Button block variant="secondary" icon={<ListChecks />} onClick={() => { setResult(null); api.navigate(mainWamPath.choicesManage); }}>{t("announce.result.choices")}</Button>}
         <Button block onClick={() => { setResult(null); api.navigate(mainWamPath.committee); }}>{t("announce.result.close")}</Button>
       </>}>
       {result && <div className={own.stack}>

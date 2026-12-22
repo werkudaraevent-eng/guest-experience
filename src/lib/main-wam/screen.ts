@@ -77,6 +77,10 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       return { tab: "beranda", level: "tugas", title: say("screen.missionDo"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
     case "mulai": return { tab: null, level: "tugas", title: say("screen.notifications") };
     case "notifikasi": return { tab: "beranda", level: "detail", title: say("screen.notifications"), back: home };
+    // Pilihan peserta (21c): the list, and one choice whose own title the screen draws (the address does not know it).
+    case "pilihan": return second
+      ? { tab: "beranda", level: "detail", title: "", label: say("pilihan.screen"), back: { href: href(mainWamPath.choices), title: say("pilihan.screen") } }
+      : { tab: "beranda", level: "detail", title: say("pilihan.screen"), back: home };
     // P04 Detail sesi is a bottom sheet over Agenda (the sheet has its own title and close button), so the frame behind it is Agenda's own.
     case "agenda": return { tab: "agenda", level: "akar", title: say("screen.agenda") };
     case "momen":
@@ -121,6 +125,9 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       const hub = { href: href(mainWamPath.committee), title: say("screen.committee") };
       if (!second) return { tab: "panitia", level: "akar", title: say("screen.committee") };
       if (second === "pengumuman") return { tab: "panitia", level: "tugas", title: "Pengumuman baru", back: hub };
+      if (second === "pilihan") return third
+        ? { tab: "panitia", level: "detail", title: "Hasil pilihan", back: { href: href(mainWamPath.choicesManage), title: "Hasil pilihan" } }
+        : { tab: "panitia", level: "detail", title: "Hasil pilihan", back: hub };
       if (second === "absen" && third === "tablet") return { tab: "panitia", level: "tugas", title: say("tablet.title"), back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" }, camera: true };
       if (second === "absen" && third === "atur") return { tab: "panitia", level: "detail", title: "Atur absen per sesi", back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" } };
       if (second === "game") {

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mainWamPath } from "@/lib/routes";
 import type { MainWamContext } from "../gate";
 
 /*
@@ -24,11 +25,15 @@ vi.mock("../notes", () => ({ mainWamAudience: async () => ["a", "b", "c"], sendM
 vi.mock("../../pra-wam/push", () => ({ peopleWithPhone: (ids: string[]) => peopleWithPhone(ids), pushPublicKey: () => keys, sendPush: (...args: unknown[]) => sendPush(...args) }));
 vi.mock("./rundown", () => ({ waitingUpdate: () => new Error("waiting") }));
 vi.mock("../demo", () => ({ demoOn: async () => false }));
+const createChoice = vi.fn();
+const choicesReady = vi.fn(async () => true);
+vi.mock("../pilihan", () => ({ createChoice: (...args: unknown[]) => createChoice(...args), choicesReady: () => choicesReady() }));
+const deleted: string[] = [];
 
 const { sendAnnouncement, sendAnnouncementTest } = await import("./announce");
 const context = { viewer: { id: "p1", name: "Dimas", demo: undefined }, settings: { migrated: true } } as unknown as MainWamContext;
 
-beforeEach(() => { sendDetailed.mockReset(); sendPush.mockReset(); keys = "public-key"; });
+beforeEach(() => { sendDetailed.mockReset(); sendPush.mockReset(); createChoice.mockReset(); choicesReady.mockReset(); choicesReady.mockResolvedValue(true); deleted.length = 0; keys = "public-key"; });
 
 describe("the people Pilih orang lists", () => {
   it("is everyone Main WAM is on for, with their department, role and whether a phone is on", async () => {
@@ -60,6 +65,45 @@ describe("sendAnnouncement", () => {
     await expect(sendAnnouncement(context, { title: "Kumpul", body: "", audience: { type: "semua" }, pinnedUntil: "2027-01-05T02:00:00Z" }, now)).rejects.toMatchObject({ status: 422 });
     await expect(sendAnnouncement(context, { title: "Kumpul", body: "", audience: { type: "semua" }, pinnedUntil: "2027-01-08T03:00:00Z" }, now)).rejects.toMatchObject({ status: 422 });
     expect(sendDetailed).not.toHaveBeenCalled();
+  });
+});
+
+describe("sendAnnouncement with a choice (Pilihan peserta)", () => {
+  const now = new Date("2027-01-05T03:00:00Z");
+  const choice = { mode: "satu" as const, maxPicks: 1, closesAt: "2027-01-05T11:00:00Z", options: [{ label: "Ayam", detail: "", stock: null }, { label: "Sapi", detail: "", stock: null }] };
+  const input = { title: "Makan malam", body: "Pilih menu.", audience: { type: "semua" as const }, pinnedUntil: null, choice };
+  const withDb = async () => {
+    vi.doMock("./common", async importOriginal => ({ ...(await importOriginal<typeof import("./common")>()), db: () => ({ from: () => ({ delete: () => ({ eq: async (_column: string, id: string) => { deleted.push(id); return { error: null }; } }) }) }) }));
+    vi.resetModules();
+    return import("./announce");
+  };
+
+  it("refuses a closing time in the past or too far, before sending anything", async () => {
+    await expect(sendAnnouncement(context, { ...input, choice: { ...choice, closesAt: "2027-01-05T02:00:00Z" } }, now)).rejects.toMatchObject({ status: 422, fieldErrors: { "choice.closesAt": ["Pilih jam setelah sekarang."] } });
+    await expect(sendAnnouncement(context, { ...input, choice: { ...choice, closesAt: "2027-01-20T02:00:00Z" } }, now)).rejects.toMatchObject({ status: 422 });
+    expect(sendDetailed).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing while the choice's tables are not there yet", async () => {
+    choicesReady.mockResolvedValue(false);
+    await expect(sendAnnouncement(context, input, now)).rejects.toThrow("waiting");
+    expect(sendDetailed).not.toHaveBeenCalled();
+  });
+
+  it("links the note to the choices and stores the choice under the announcement's id", async () => {
+    sendDetailed.mockResolvedValue({ id: "n1", audience: "Semua peserta", count: 3, delivery: null });
+    const answer = await sendAnnouncement(context, input, now);
+    expect(sendDetailed).toHaveBeenCalledWith(expect.objectContaining({ link: mainWamPath.choices }));
+    expect(createChoice).toHaveBeenCalledWith("n1", choice, "p1");
+    expect(answer.choiceId).toBe("n1");
+  });
+
+  it("takes the announcement back when the choice cannot be stored", async () => {
+    const fresh = await withDb();
+    sendDetailed.mockResolvedValue({ id: "n2", audience: "Semua peserta", count: 3, delivery: null });
+    createChoice.mockRejectedValue(new Error("boom"));
+    await expect(fresh.sendAnnouncement(context, input, now)).rejects.toMatchObject({ status: 500 });
+    expect(deleted).toEqual(["n2"]);
   });
 });
 

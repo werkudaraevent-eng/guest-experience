@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Move } from "@/lib/main-wam/admin/group-moves";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { DeliveryResult } from "@/lib/main-wam/panitia/recipients";
+import type { ChoiceInput } from "@/lib/main-wam/pilihan";
 import type { AnnounceInput, ModerateRequest, PresentInput, RundownChangeInput } from "@/lib/main-wam/panitia/schemas";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { mainWamApi } from "@/lib/routes";
@@ -58,7 +59,8 @@ export type PanitiaApi = {
   silent: (questionId: string, action: "buka" | "tutup") => Promise<void>;
   attendance: (sessionId: string) => Promise<{ rows: AttendeeRow[] }>;
   setPresent: (sessionId: string, input: PresentInput) => Promise<{ rows: AttendeeRow[] }>;
-  announce: (input: AnnounceInput) => Promise<AnnounceAnswer>;
+  /** With `choice` (21c) when the announcement asks people to pick. */
+  announce: (input: AnnounceInput & { choice?: ChoiceInput }) => Promise<AnnounceAnswer>;
   announceTest: (input: { title: string; body: string }) => Promise<AnnounceTestAnswer>;
   unpin: (id: string) => Promise<void>;
   removeAnnouncement: (id: string) => Promise<void>;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { choiceInputSchema } from "../pilihan";
 import { PHOTO_STATUSES } from "../types";
 
 /*
@@ -52,6 +53,8 @@ export const announceSchema = z.object({
   ], { message: "Pilih penerima." }),
   /** Sematkan di Beranda until then; null = not pinned. */
   pinnedUntil: instant.nullable().default(null),
+  /** Pilihan peserta (21c): options the people it reaches answer; none = a plain announcement. */
+  choice: choiceInputSchema.optional(),
 });
 export type AnnounceInput = z.infer<typeof announceSchema>;
 

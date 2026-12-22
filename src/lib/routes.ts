@@ -597,6 +597,9 @@ export const mainWamPath = {
   settings: `${MAIN_WAM_PATH}/saya/pengaturan`,
   /** Bantuan: how to use the app, common questions and the panitia contact. A page of its own, not a sheet. */
   help: `${MAIN_WAM_PATH}/saya/bantuan`,
+  /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
+  choices: `${MAIN_WAM_PATH}/pilihan`,
+  choice: (id: string) => `${MAIN_WAM_PATH}/pilihan/${enc(id)}`,
 
   /* B · momen */
   /** M01–M03 Momen, the stack: Semua or Kelompokku, one session, opening at one photo. */
@@ -621,6 +624,9 @@ export const mainWamPath = {
   attendanceTablet: (sessionId?: string) => `${MAIN_WAM_PATH}/kelola/absen/tablet${mwQuery({ sesi: sessionId })}`,
   /** K06 Kirim pengumuman. */
   announce: `${MAIN_WAM_PATH}/kelola/pengumuman`,
+  /** Pilihan peserta, panitia (21c): every choice sent with its numbers, and one choice's result. */
+  choicesManage: `${MAIN_WAM_PATH}/kelola/pilihan`,
+  choiceManage: (id: string) => `${MAIN_WAM_PATH}/kelola/pilihan/${enc(id)}`,
   /** K08 Moderasi Momen: Dilaporkan (default) or Disembunyikan. */
   moderation: (tab?: "dilaporkan" | "disembunyikan") => `${MAIN_WAM_PATH}/kelola/moderasi${mwQuery({ lihat: tab === "disembunyikan" ? tab : undefined })}`,
   /** K09 Kelompok: the kelompok, their names and koordinator, and who moves where (KONTRAK 49). */
@@ -657,6 +663,10 @@ export const mainWamApi = {
   /* A · peserta (sign-in, password, push and profile photo stay on praWamApi) */
   /** GET: what Beranda shows, for a refresh in place. */
   home: `${MAIN_WAM_API}/beranda`,
+  /** GET: the choices that reached me (21c). */
+  choices: `${MAIN_WAM_API}/pilihan`,
+  /** GET {choice}: one choice as I see it; POST {optionIds} → {choice}: my answer, replacing an earlier one (21c). */
+  choice: (id: string) => `${MAIN_WAM_API}/pilihan/${enc(id)}`,
   /** GET: the rundown of the four days (published sessions). */
   agenda: `${MAIN_WAM_API}/agenda`,
   /** GET: one session's detail (P04). */
@@ -738,6 +748,14 @@ export const mainWamApi = {
   announcementTest: `${MAIN_WAM_API}/kelola/pengumuman/tes`,
   /** PATCH {pinnedUntil}: unpin; DELETE: remove. */
   announcement: (id: string) => `${MAIN_WAM_API}/kelola/pengumuman/${enc(id)}`,
+  /** GET: every choice sent, with its numbers (panitia, 21c). */
+  choicesManage: `${MAIN_WAM_API}/kelola/pilihan`,
+  /** GET {result}: one choice's result with who picked what; PATCH {action: "tutup"} → {result}: close it now (panitia). */
+  choiceManage: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}`,
+  /** POST: a reminder note to everyone it reached who has not answered (panitia). */
+  choiceRemind: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/ingatkan`,
+  /** GET: who picked what as a CSV file (panitia). */
+  choiceExport: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/unduh`,
   /** GET: reported and hidden photos (K08). */
   moderation: `${MAIN_WAM_API}/kelola/moderasi`,
   /** POST {action: "sembunyikan" | "tampilkan" | "hapus", from}: keputusan moderasi (K08), panitia; hapus hanya foto yang sudah disembunyikan. */

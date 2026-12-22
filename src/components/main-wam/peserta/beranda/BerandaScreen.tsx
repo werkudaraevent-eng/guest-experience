@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Hourglass } from "lucide-react";
 import type { HomeData } from "@/lib/main-wam/peserta/home";
+import { ChoiceHomeCard } from "@/components/main-wam/pilihan/ChoiceHomeCard";
 import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Card, CardHead } from "@/components/main-wam/ui";
@@ -36,6 +37,8 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
       ? <Card as="article"><CardHead icon={<Hourglass />} title={t("peserta.waiting.title")} sub={t("peserta.waiting.home")} /></Card>
       : !data.failed && <NowSlides data={data} absen={slots.absen} serverNow={serverNow} />}
     {data.card && <HomeCard card={data.card} serverNow={serverNow} />}
+    {/* Pilihan peserta (21c): open choices that reached me, unanswered first (the server sends at most 3). */}
+    {(data.choices ?? []).map(choice => <ChoiceHomeCard key={choice.id} choice={choice} />)}
     {slots.misi}
     {slots.klasemen}
     {/* Prototipe .pair2: Jejak karbon (green) and Momen side by side; one alone fills the row. */}

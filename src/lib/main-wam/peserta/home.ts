@@ -2,6 +2,7 @@ import { pickHomeCard, type HomeCardCandidate } from "../home-card";
 import { t, type Lang } from "../i18n";
 import { noteTone } from "../notify";
 import { QR_ABSEN_VISIBLE } from "../modules";
+import type { ChoiceView } from "../pilihan";
 import { silentClosesAt, silentState, votingState } from "../module-state";
 import { checkInWindow, dayWord, eventDay, hasEnded, isLive, isRunning, nowCard, sessionEnd, timeRange, wibDate, type NowCard } from "../rundown";
 import type { MainWamEventInfo, ModuleSwitches, MwAwardCategory, MwNotification, MwSession, MwSilentQuestion, MwTrip, MwTripSeat, NoteTone } from "../types";
@@ -357,6 +358,11 @@ export type HomeData = {
   failed: boolean;
   /** Module Ceklis: the Sekarang card's agenda has a checklist the person has not finished (one reminder line on the card). */
   ceklis?: { done: number; total: number } | null;
+  /**
+   * Pilihan peserta (21c): open choices that reached this person, the unanswered first, then the soonest to close;
+   * at most 3. Empty (or left out) before the migration or when the read fails.
+   */
+  choices?: ChoiceView[];
 };
 
 /* ── When Beranda changes by itself ───────────────────────────────────────────────────────────── */
