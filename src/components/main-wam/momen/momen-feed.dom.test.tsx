@@ -44,7 +44,7 @@ const baseProps = {
 };
 
 describe("MomenFeed", () => {
-  it("puts Mozaik icon-only link to the left of Foto in ShellActions and removes feed Mozaik cards and top switch", () => {
+  it("puts the Galeri icon-only link to the left of Posting in ShellActions (Mozaik opens from Galeri) and removes feed Mozaik cards and top switch", () => {
     const slot = document.createElement("div");
     document.body.append(slot);
     render(
@@ -54,7 +54,7 @@ describe("MomenFeed", () => {
     );
     const links = [...slot.querySelectorAll("a")];
     expect(links.map(link => [link.getAttribute("aria-label") ?? link.textContent, link.getAttribute("href")])).toEqual([
-      ["Mozaik", "/wam2026/momen/mozaik"],
+      ["Galeri", "/wam2026/momen/galeri"],
       ["Posting", "/wam2026/momen/kamera"],
     ]);
     expect(screen.queryByRole("radiogroup")).toBeNull();

@@ -88,7 +88,8 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       if (second === "instan") return { tab: "momen", level: "detail", title: "Instan", back: momen };
       if (second === "kamera") return { tab: "momen", level: "tugas", title: say("screen.camera"), back: momen, camera: true };
       if (second === "galeri") return { tab: "momen", level: "detail", title: say("screen.gallery"), back: momen };
-      if (second === "mozaik") return { tab: "momen", level: "detail", title: say("screen.mosaic"), back: momen };
+      // Mozaik is opened from Galeri (Momen's bar: Galeri and Posting only).
+      if (second === "mozaik") return { tab: "momen", level: "detail", title: say("screen.mosaic"), back: { href: href(mainWamPath.gallery()), title: say("screen.gallery") } };
       return { tab: "momen", level: "detail", title: say("screen.moments"), back: momen };
     case "saya": {
       if (!second) return { tab: "saya", level: "akar", title: say("screen.me") };

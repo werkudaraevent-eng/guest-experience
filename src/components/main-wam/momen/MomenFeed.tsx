@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, Grid2x2, Images, MessageCircle, Plus, SmilePlus } from "lucide-react";
+import { ChevronLeft, Images, MessageCircle, Plus, SmilePlus } from "lucide-react";
 import { useKnown, useT } from "@/components/main-wam/i18n";
 import { ShellActions } from "@/components/main-wam/shell";
 import { Button, EmptyState, IconButton, PhotoFill, useToast } from "@/components/main-wam/ui";
@@ -28,7 +28,7 @@ function formatTime(iso: string): string {
 
 /**
  * Momen (Timeline bawaan, tanpa sakelar tab di atas).
- * Mozaik berada di bar atas sebagai tombol ikon di sebelah kiri tombol Posting.
+ * Bar atas: ikon Galeri (Fotoku, Ditandai, Fotografer; Mozaik dibuka dari Galeri) di kiri tombol Posting.
  * Kartu foto tampil tanpa header seperti Instagram: nama, status/caption, dan waktu di bawah foto,
  * ringkasan reaksi di pojok kiri bawah foto, dan pilihan 8 emoji serta komentar sama dengan Instan.
  * Pemicu Instan di tepi kanan layar membuka halaman detail `/wam2026/momen/instan` tanpa bar bawah.
@@ -109,7 +109,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
   return (
     <>
       <ShellActions>
-        {props.mozaik && <IconButton variant="tonal" icon={<Grid2x2 />} label="Mozaik" href={mainWamPath.mosaic()} />}
+        <IconButton variant="tonal" icon={<Images />} label={t("screen.gallery")} href={mainWamPath.gallery()} />
         <Button size="m" icon={<Plus />} href={mainWamPath.camera()}>{t("momen.photoShort")}</Button>
       </ShellActions>
 

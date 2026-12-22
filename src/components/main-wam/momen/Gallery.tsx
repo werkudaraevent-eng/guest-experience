@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Camera, Download, Hourglass, Images, Tag, Trash2, UserRoundX } from "lucide-react";
-import { Button, ConfirmDialog, EmptyState, List, ListRow, Pill, PhotoFill, Segmented, useToast } from "@/components/main-wam/ui";
+import { Camera, Download, Grid2x2, Hourglass, Images, Tag, Trash2, UserRoundX } from "lucide-react";
+import { Button, ConfirmDialog, EmptyState, IconButton, List, ListRow, Pill, PhotoFill, Segmented, useToast } from "@/components/main-wam/ui";
 import { useKnown, useLang, useT } from "@/components/main-wam/i18n";
-import { ScreenContent, Stack } from "@/components/main-wam/shell";
+import { ScreenContent, ShellActions, Stack } from "@/components/main-wam/shell";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import type { QueueItem } from "@/lib/main-wam/momen/queue";
 import { photoAlt } from "@/lib/main-wam/momen/stack";
@@ -282,6 +282,8 @@ export function Gallery(props: GalleryProps) {
       : <PhotographerTab demo={props.demo ? props.photographers ?? { status: "ok", albums: [] } : undefined} initialAlbum={props.album} download={props.download} />;
 
   return <ScreenContent className={css.screen}>
+    {/* Mozaik is opened from here (Momen's bar keeps only Galeri and Posting). */}
+    {props.mozaik && <ShellActions><IconButton variant="tonal" icon={<Grid2x2 />} label="Mozaik" href={mainWamPath.mosaic()} /></ShellActions>}
     {!props.demo && <MomenQueueRunner />}
     <Stack className={css.stack}>
       <Segmented className={css.tabs} label={t("momen.gal.tabsLabel")} value={tab} onChange={choose}

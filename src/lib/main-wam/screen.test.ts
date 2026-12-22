@@ -53,7 +53,7 @@ describe("Main WAM's frame, from the address alone", () => {
     const cases: [string, string, string, string][] = [
       [mainWamPath.notifications, "beranda", "Notifikasi", mainWamPath.home],
       [mainWamPath.instan(), "momen", "Instan", mainWamPath.moments()],
-      [mainWamPath.mosaic(), "momen", "Mozaik WAM 2026", mainWamPath.moments()],
+      [mainWamPath.mosaic(), "momen", "Mozaik WAM 2026", mainWamPath.gallery()],
       [mainWamPath.gallery(), "momen", "Galeri", mainWamPath.moments()],
       [mainWamPath.gallery("ditandai"), "momen", "Galeri", mainWamPath.moments()],
       [mainWamPath.room, "saya", "Kamar", mainWamPath.me],
