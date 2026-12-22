@@ -82,7 +82,7 @@
 @media (hover: hover) { .optionRow:hover, .addRow:hover { background-color: var(--mw-press); } }
 .optionRow:focus-visible, .addRow:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
 .optionTitle { font: var(--mw-type-body-strong); overflow-wrap: anywhere; }
-.optionStock { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.optionStock { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .optionDetail { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .addRow { flex-direction: row; align-items: center; gap: var(--mw-space-4); color: var(--mw-primary); font: var(--mw-type-body-strong); }
 .addRow > svg { flex: none; width: 18px; height: 18px; }
