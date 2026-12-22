@@ -7,6 +7,7 @@ import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { wamAcaraCrumbs } from "@/components/admin/wam-acara/sections";
 import { isSupabaseConfigured } from "@/lib/server/config";
 import { requireAdminPage } from "@/lib/server/admin-session";
+import { loadGameAdmin } from "@/lib/server/main-wam/admin/game";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Game dan WLM · ${WAM_EVENT_ADMIN_LABEL}` };
@@ -14,9 +15,10 @@ export const metadata = { title: `Game dan WLM · ${WAM_EVENT_ADMIN_LABEL}` };
 export default async function GameAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
+  const data = await loadGameAdmin();
   return <WamAcaraFrame current="game">
-    <PageHeader crumbs={wamAcaraCrumbs("game")} title="Game dan WLM" subtitle="Pengelolaan Guess the Spot, Karaoke Battle, Night Bingo, Wahana Jatim Park 1, Vote, dan kirim poin WLM." />
+    <PageHeader crumbs={wamAcaraCrumbs("game")} title="Game dan WLM" subtitle="Guess the Spot, Karaoke Battle, Night Bingo, Wahana Jatim Park 1, Vote, dan poin WLM." />
     <PageTabs tabs={mainWamModuleTabs} current="game" label="Game dan WLM" />
-    <GameAdmin />
+    <GameAdmin initial={data} />
   </WamAcaraFrame>;
 }

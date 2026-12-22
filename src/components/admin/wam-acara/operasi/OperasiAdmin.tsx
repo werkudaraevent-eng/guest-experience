@@ -1,221 +1,289 @@
 "use client";
 
-import { useState } from "react";
-import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ClipboardList, Eye, EyeOff, ImageOff, Leaf, MessageSquareOff, Plus, Trash2 } from "lucide-react";
 import {
-  SAMPLE_CARBON_SUMMARY,
-  SAMPLE_INTERN_TASKS,
-  SAMPLE_MODERATION_POSTS,
-  type InternTaskRow,
-  type ModerationPost,
-} from "@/lib/main-wam/admin/sample-admin-v2";
+  EVENT_DAYS, REVEAL_STAGES,
+  type AdminComment, type EventDay, type InternTask, type OperasiData, type OperasiRequest,
+} from "@/lib/main-wam/admin/operasi";
+import type { ModerationCard } from "@/lib/main-wam/panitia/moderation";
+import { SAMPLE_CARBON_SUMMARY, SAMPLE_INTERN_TASKS, SAMPLE_MODERATION_POSTS } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi } from "@/lib/routes";
 import css from "../game/game-admin.module.css";
 
 type Tab = "momen" | "acara" | "intern";
 
-const STAGES = [
-  "Tahap 1 · Pengantar & rekap foto",
-  "Tahap 2 · Pengumuman juara favorit",
-  "Tahap 3 · Podium klasemen 6 sampai 1",
-  "Tahap 4 · Grand Reveal skor final",
-];
+const NOT_SAVED = "Belum tersimpan. Periksa koneksi lalu coba lagi.";
+const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
-export function OperasiAdmin({ preview = false }: { preview?: boolean }) {
+/** Dev preview only: the sample posts, tasks and footprint in the page's own shape. */
+function sampleData(): OperasiData {
+  const now = new Date().toISOString();
+  const photos: ModerationCard[] = SAMPLE_MODERATION_POSTS.filter(post => post.reported || post.hidden).map(post => ({
+    id: post.id, owner: post.author, createdAt: now, status: post.hidden ? "disembunyikan" : "ditinjau", reports: post.reported ? 3 : 0,
+    reasons: [], notes: [], thumb: post.imageUrl, large: post.imageUrl, hiddenBy: null, hiddenAt: null,
+  }));
+  const comments: AdminComment[] = SAMPLE_MODERATION_POSTS.flatMap(post => post.comments.map(comment => ({
+    id: comment.id, photoId: post.id, author: comment.author, body: comment.body, createdAt: now,
+    status: comment.hidden ? "disembunyikan" as const : "tampil" as const, reports: 1, hiddenReason: "",
+  })));
+  const names = [...new Set(SAMPLE_INTERN_TASKS.map(task => task.assignee))];
+  const interns = names.map((name, index) => ({ id: `intern-${index}`, name }));
+  const tasks: InternTask[] = SAMPLE_INTERN_TASKS.map(task => ({
+    id: task.id, title: task.title, day: (Number(task.dayLabel.replace(/\D/g, "")) || 1) as EventDay, startsAt: now,
+    assigneeId: interns.find(person => person.name === task.assignee)?.id ?? null, assignee: task.assignee, done: task.done,
+  }));
+  const [perjalanan, hotel, makan] = SAMPLE_CARBON_SUMMARY.sources.map(source => source.kg);
+  const kg = perjalanan + hotel + makan;
+  return {
+    photos: { reported: photos.filter(photo => photo.status !== "disembunyikan"), hidden: photos.filter(photo => photo.status === "disembunyikan") },
+    comments, acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0 }, interns, tasks,
+    carbon: { kg, tonnes: Math.round(kg / 100) / 10, parts: { perjalanan, hotel, makan }, hotelFrom: "perkiraan" },
+    migrated: true,
+  };
+}
+
+/** Dev preview only: the change applied to the page's own copy (nothing is sent). */
+function applyLocal(data: OperasiData, input: OperasiRequest): OperasiData {
+  switch (input.section) {
+    case "photo": {
+      const all = [...data.photos.reported, ...data.photos.hidden];
+      const next = input.action === "hapus" ? all.filter(photo => photo.id !== input.photoId)
+        : all.map(photo => (photo.id === input.photoId ? { ...photo, status: input.action === "sembunyikan" ? "disembunyikan" as const : "tampil" as const } : photo));
+      return { ...data, photos: { reported: next.filter(photo => photo.status === "ditinjau"), hidden: next.filter(photo => photo.status === "disembunyikan") } };
+    }
+    case "comment":
+      return { ...data, comments: data.comments.map(comment => (comment.id === input.commentId ? { ...comment, status: input.hidden ? "disembunyikan" : "tampil" } : comment)) };
+    case "acara":
+      return {
+        ...data,
+        acara: {
+          klasemenTampil: input.klasemenTampil ?? data.acara.klasemenTampil,
+          wrappedOpen: input.wrappedOpen ?? data.acara.wrappedOpen,
+          revealStage: input.revealStage ?? data.acara.revealStage,
+        },
+      };
+    case "task_add":
+      return {
+        ...data,
+        tasks: [...data.tasks, {
+          id: `baru-${Date.now()}`, title: input.title, day: input.day, startsAt: new Date().toISOString(), assigneeId: input.assigneeId,
+          assignee: data.interns.find(person => person.id === input.assigneeId)?.name ?? null, done: false,
+        }],
+      };
+    case "task_done":
+      return { ...data, tasks: data.tasks.map(task => (task.id === input.id ? { ...task, done: input.done } : task)) };
+    case "task_delete":
+      return { ...data, tasks: data.tasks.filter(task => task.id !== input.id) };
+  }
+}
+
+function Empty({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
+  return (
+    <div className={css.empty}>
+      {icon}
+      <strong>{title}</strong>
+      <span>{body}</span>
+    </div>
+  );
+}
+
+function PhotoRow({ photo, busy, onDecide }: { photo: ModerationCard; busy: boolean; onDecide: (action: "sembunyikan" | "tampilkan" | "hapus") => void }) {
+  const hidden = photo.status === "disembunyikan";
+  return (
+    <div className={css.card}>
+      <div className={css.cardHead}>
+        <div className={css.thumbCell}>
+          {photo.thumb
+            // eslint-disable-next-line @next/next/no-img-element -- short-lived private storage address
+            ? <img src={photo.thumb} alt={`Foto dari ${photo.owner}`} className={css.thumb} width={48} height={48} />
+            : <span className={css.thumbEmpty} aria-hidden><ImageOff size={18} /></span>}
+          <div>
+            <div className={css.actionRow}>
+              <span className={css.bold}>{photo.owner}</span>
+              {photo.reports > 0 && <span className={css.pillWarn}>{photo.reports} laporan</span>}
+              {hidden && <span className={css.pillWarn}>Disembunyikan</span>}
+            </div>
+            {photo.reasons.length > 0 && <div className={css.cardSub}>{photo.reasons.join(", ")}</div>}
+            {photo.notes.map(note => <div key={note} className={css.subText}>&ldquo;{note}&rdquo;</div>)}
+            {hidden && photo.hiddenReason && <div className={css.subText}>Alasan: {photo.hiddenReason}</div>}
+            <div className={css.subText}>{hidden && photo.hiddenBy ? `Disembunyikan ${photo.hiddenBy}, ${time(photo.hiddenAt)}` : `Diunggah ${time(photo.createdAt)}`}</div>
+          </div>
+        </div>
+        <div className={css.actionRow}>
+          <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => onDecide(hidden ? "tampilkan" : "sembunyikan")}>
+            {hidden ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
+            {hidden ? "Tampilkan lagi" : "Sembunyikan"}
+          </button>
+          {hidden && (
+            <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => onDecide("hapus")} aria-label={`Hapus foto dari ${photo.owner}`}>
+              <Trash2 size={14} aria-hidden /> Hapus
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; initial?: OperasiData | null }) {
   const [tab, setTab] = useState<Tab>("momen");
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [data, setData] = useState<OperasiData | null>(() => (preview ? sampleData() : initial ?? null));
 
-  // Momen & komentar moderation state
-  const [posts, setPosts] = useState<ModerationPost[]>(SAMPLE_MODERATION_POSTS);
-
-  // Award Night / Ranking / Wrapped state
-  const [showRanking, setShowRanking] = useState(false);
-  const [awardStage, setAwardStage] = useState(0);
-  const [wrappedOpen, setWrappedOpen] = useState(false);
-
-  // Kru Intern tasks state
-  const [tasks, setTasks] = useState<InternTaskRow[]>(SAMPLE_INTERN_TASKS);
   const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskAssignee, setNewTaskAssignee] = useState("Hana");
-  const [newTaskDay, setNewTaskDay] = useState("Hari 1");
+  const [newTaskAssignee, setNewTaskAssignee] = useState("");
+  const [newTaskDay, setNewTaskDay] = useState<EventDay>(1);
 
-  async function persist(section: string, payload: unknown, message: string) {
-    setNotice(message);
-    if (preview) return;
+  async function persist(input: OperasiRequest, message: string): Promise<boolean> {
+    setNotice(""); setError("");
+    if (preview) {
+      setData(current => (current ? applyLocal(current, input) : current));
+      setNotice(`${message} Pratinjau saja, tidak disimpan.`);
+      return true;
+    }
+    setBusy(true);
     try {
-      await fetch(mainWamAdminApi.operations, {
+      const response = await fetch(mainWamAdminApi.operations, {
         method: "PUT",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ section, data: payload }),
+        body: JSON.stringify(input),
       });
+      const body = await response.json().catch(() => null) as { ok?: boolean; data?: OperasiData; message?: string } | null;
+      if (!response.ok || !body?.ok || !body.data) { setError(body?.message ?? NOT_SAVED); return false; }
+      setData(body.data);
+      setNotice(message);
+      return true;
     } catch {
-      // Tetap simpan di state lokal bila endpoint belum dimigrasi.
+      setError(NOT_SAVED);
+      return false;
+    } finally {
+      setBusy(false);
     }
   }
 
-  function addTask() {
-    if (!newTaskTitle.trim()) return;
-    const task: InternTaskRow = {
-      id: `it-${Date.now()}`,
-      title: newTaskTitle.trim(),
-      assignee: newTaskAssignee.trim() || "Kru Intern",
-      dayLabel: newTaskDay,
-      done: false,
-    };
-    const next = [...tasks, task];
-    setTasks(next);
-    setNewTaskTitle("");
-    void persist("intern_tasks", next, `Tugas "${task.title}" ditambahkan.`);
+  async function addTask() {
+    const title = newTaskTitle.trim();
+    if (!title) return;
+    const saved = await persist({ section: "task_add", title, assigneeId: newTaskAssignee || null, day: newTaskDay }, `Tugas "${title}" ditambahkan.`);
+    if (saved) setNewTaskTitle("");
   }
+
+  const tabButton = (key: Tab, label: string) => (
+    <button type="button" role="tab" aria-selected={tab === key} className={`${css.tab} ${tab === key ? css.tabActive : ""}`}
+      onClick={() => { setTab(key); setNotice(""); setError(""); }}>{label}</button>
+  );
+
+  if (!data) {
+    return <div className={css.errorNote} role="alert">Data Moderasi &amp; Acara belum bisa dimuat. Muat ulang halaman, atau hubungi tim CoE bila tetap gagal.</div>;
+  }
+
+  const photos = [...data.photos.reported, ...data.photos.hidden];
+  const carbon = data.carbon;
 
   return (
     <div className={css.wrap}>
       <div className={css.tabs} role="tablist" aria-label="Moderasi dan operasional">
-        <button type="button" role="tab" aria-selected={tab === "momen"} className={`${css.tab} ${tab === "momen" ? css.tabActive : ""}`} onClick={() => { setTab("momen"); setNotice(""); }}>Momen &amp; Komentar</button>
-        <button type="button" role="tab" aria-selected={tab === "acara"} className={`${css.tab} ${tab === "acara" ? css.tabActive : ""}`} onClick={() => { setTab("acara"); setNotice(""); }}>Klasemen &amp; Award Night</button>
-        <button type="button" role="tab" aria-selected={tab === "intern"} className={`${css.tab} ${tab === "intern" ? css.tabActive : ""}`} onClick={() => { setTab("intern"); setNotice(""); }}>Kru Intern &amp; Karbon</button>
+        {tabButton("momen", "Momen & Komentar")}
+        {tabButton("acara", "Klasemen & Award Night")}
+        {tabButton("intern", "Kru Intern & Karbon")}
       </div>
 
+      {!data.migrated && <div className={css.statusNote} role="status">Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.</div>}
       {notice && <div className={css.statusNote} role="status">{notice}</div>}
+      {error && <div className={css.errorNote} role="alert">{error}</div>}
 
       {tab === "momen" && (
         <section className={css.wrap}>
           <div className={css.card}>
-            <h2 className={css.cardTitle}>Moderasi Posting Momen &amp; Komentar</h2>
-            <p className={css.cardSub}>Pantau foto, kartu teks, caption (maks. 200 karakter), dan komentar dari Timeline maupun Instan.</p>
+            <h2 className={css.cardTitle}>Foto yang dilaporkan dan disembunyikan</h2>
+            <p className={css.cardSub}>Foto dengan tiga laporan otomatis disembunyikan sampai diputuskan. Keputusan Anda tercatat atas nama akun WAM Anda, dan pengunggah diberi tahu.</p>
           </div>
-          {posts.map(post => (
-            <div key={post.id} className={css.card}>
-              <div className={css.cardHead}>
-                <div className={css.thumbCell}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- static demo preview */}
-                  <img src={post.imageUrl} alt={post.author} className={css.thumb} />
-                  <div>
-                    <div className={css.actionRow}>
-                      <span className={css.bold}>{post.author}</span>
-                      <span className={css.pillNeutral}>{post.kind}</span>
-                      {post.reported && <span className={css.pillWarn}>Dilaporkan</span>}
-                      {post.hidden && <span className={css.pillWarn}>Disembunyikan</span>}
-                    </div>
-                    <div className={css.cardSub}>{post.caption}</div>
-                    <div className={css.subText}>{post.time}</div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={css.secondaryBtn}
-                  onClick={() => {
-                    const next = posts.map(p => (p.id === post.id ? { ...p, hidden: !p.hidden } : p));
-                    setPosts(next);
-                    void persist("moderation", { postId: post.id, hidden: !post.hidden }, post.hidden ? `Posting ${post.author} ditampilkan lagi.` : `Posting ${post.author} disembunyikan.`);
-                  }}
-                >
-                  {post.hidden ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
-                  {post.hidden ? "Tampilkan" : "Sembunyikan"}
-                </button>
-              </div>
-              {post.comments.length > 0 && (
+          {photos.length === 0
+            ? <Empty icon={<ImageOff size={26} aria-hidden />} title="Belum ada foto yang perlu ditinjau" body="Foto yang dilaporkan peserta muncul di sini." />
+            : photos.map(photo => (
+              <PhotoRow key={photo.id} photo={photo} busy={busy} onDecide={action => void persist(
+                { section: "photo", photoId: photo.id, action, from: photo.status },
+                action === "hapus" ? `Foto dari ${photo.owner} dihapus.` : action === "sembunyikan" ? `Foto dari ${photo.owner} disembunyikan.` : `Foto dari ${photo.owner} tampil lagi.`,
+              )} />
+            ))}
+
+          <div className={css.card}>
+            <h2 className={css.cardTitle}>Komentar yang dilaporkan dan disembunyikan</h2>
+            {data.comments.length === 0
+              ? <Empty icon={<MessageSquareOff size={26} aria-hidden />} title="Belum ada komentar yang perlu ditinjau" body="Komentar yang dilaporkan atau disembunyikan muncul di sini." />
+              : (
                 <div className={css.tableWrap}>
                   <table className={css.table}>
                     <thead>
-                      <tr>
-                        <th>Komentar</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                      </tr>
+                      <tr><th>Komentar</th><th>Status</th><th>Aksi</th></tr>
                     </thead>
                     <tbody>
-                      {post.comments.map(c => (
-                        <tr key={c.id}>
-                          <td>
-                            <span className={css.bold}>{c.author}</span> · <span className={css.subText}>{c.time}</span>
-                            <div>{c.body}</div>
-                          </td>
-                          <td><span className={c.hidden ? css.pillWarn : css.pillOk}>{c.hidden ? "Disembunyikan" : "Tampil"}</span></td>
-                          <td>
-                            <button
-                              type="button"
-                              className={css.secondaryBtn}
-                              onClick={() => {
-                                const next = posts.map(p => p.id !== post.id ? p : { ...p, comments: p.comments.map(cm => (cm.id === c.id ? { ...cm, hidden: !cm.hidden } : cm)) });
-                                setPosts(next);
-                                void persist("comment_moderation", { commentId: c.id, hidden: !c.hidden }, c.hidden ? `Komentar ${c.author} ditampilkan.` : `Komentar ${c.author} disembunyikan.`);
-                              }}
-                            >
-                              {c.hidden ? "Tampilkan" : "Sembunyikan"}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {data.comments.map(comment => {
+                        const hidden = comment.status === "disembunyikan";
+                        return (
+                          <tr key={comment.id}>
+                            <td>
+                              <span className={css.bold}>{comment.author}</span> · <span className={css.subText}>{time(comment.createdAt)}</span>
+                              <div>{comment.body}</div>
+                              {comment.reports > 0 && <div className={css.subText}>{comment.reports} laporan</div>}
+                            </td>
+                            <td><span className={hidden ? css.pillWarn : css.pillOk}>{hidden ? "Disembunyikan" : "Tampil"}</span></td>
+                            <td>
+                              <button type="button" className={css.secondaryBtn} disabled={busy}
+                                onClick={() => void persist({ section: "comment", commentId: comment.id, hidden: !hidden }, hidden ? `Komentar ${comment.author} tampil lagi.` : `Komentar ${comment.author} disembunyikan.`)}>
+                                {hidden ? "Tampilkan" : "Sembunyikan"}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               )}
-            </div>
-          ))}
+          </div>
         </section>
       )}
 
       {tab === "acara" && (
         <section className={css.wrap}>
           <div className={css.card}>
-            <h2 className={css.cardTitle}>Kontrol Klasemen &amp; WAM Wrapped</h2>
+            <h2 className={css.cardTitle}>Klasemen dan WAM Wrapped</h2>
             <label className={css.checkRow}>
-              <input
-                type="checkbox"
-                checked={showRanking}
-                onChange={e => {
-                  setShowRanking(e.target.checked);
-                  void persist("ranking", { showRanking: e.target.checked }, e.target.checked ? "Ranking ditampilkan di dashboard peserta." : "Ranking disembunyikan dari dashboard peserta.");
-                }}
-              />
-              Tampilkan ranking di dashboard peserta
+              <input type="checkbox" checked={data.acara.klasemenTampil} disabled={busy}
+                onChange={event => void persist({ section: "acara", klasemenTampil: event.target.checked }, event.target.checked ? "Klasemen tampil di Beranda peserta." : "Klasemen disembunyikan dari Beranda peserta.")} />
+              Tampilkan klasemen di Beranda peserta
             </label>
             <label className={css.checkRow}>
-              <input
-                type="checkbox"
-                checked={wrappedOpen}
-                onChange={e => {
-                  setWrappedOpen(e.target.checked);
-                  void persist("wrapped", { open: e.target.checked }, e.target.checked ? "WAM Wrapped dibuka untuk semua peserta." : "WAM Wrapped dikunci (tetap rahasia).");
-                }}
-              />
-              Buka WAM Wrapped ke semua peserta (bawaan: rahasia sampai selesai acara)
+              <input type="checkbox" checked={data.acara.wrappedOpen} disabled={busy}
+                onChange={event => void persist({ section: "acara", wrappedOpen: event.target.checked }, event.target.checked ? "WAM Wrapped dibuka untuk semua peserta." : "WAM Wrapped dikunci lagi.")} />
+              Buka WAM Wrapped untuk semua peserta (terkunci sampai acara selesai)
             </label>
-            <p className={css.subText}>Semua peserta otomatis mendapatkan WAM Wrapped saat dibuka; tidak ada sakelar opt-in di Pengaturan peserta.</p>
           </div>
 
           <div className={css.card}>
-            <div className={css.cardHead}>
-              <div>
-                <h2 className={css.cardTitle}>Undangan Award Night (Draf)</h2>
-                <p className={css.cardSub}>Desain VIP bertema Wastra Couture masih menunggu referensi final dari tim kreatif.</p>
-              </div>
-              <span className={css.pillWarn}>Draf belum final</span>
-            </div>
+            <h2 className={css.cardTitle}>Layar besar Award Night</h2>
+            <p className={css.cardSub}>Pilih tahap yang tampil di layar besar. Jalankan berurutan dari Tahap 1.</p>
             <div className={css.tableWrap}>
               <table className={css.table}>
                 <thead>
-                  <tr>
-                    <th>Tahap Layar Besar</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
-                  </tr>
+                  <tr><th>Tahap</th><th>Status</th><th>Aksi</th></tr>
                 </thead>
                 <tbody>
-                  {STAGES.map((label, idx) => {
-                    const active = awardStage === idx + 1;
+                  {REVEAL_STAGES.map((label, index) => {
+                    const stage = index + 1;
+                    const active = data.acara.revealStage === stage;
                     return (
                       <tr key={label}>
-                        <td className={css.bold}>{label}</td>
-                        <td><span className={active ? css.pillOk : css.pillNeutral}>{active ? "Tampil" : "Siaga"}</span></td>
+                        <td className={css.bold}>Tahap {stage} · {label}</td>
+                        <td><span className={active ? css.pillOk : css.pillNeutral}>{active ? "Tampil" : data.acara.revealStage > stage ? "Sudah lewat" : "Siaga"}</span></td>
                         <td>
-                          <button
-                            type="button"
-                            className={css.secondaryBtn}
-                            onClick={() => { setAwardStage(idx + 1); setNotice(`Tahap "${label}" diaktifkan (simulasi).`); }}
-                          >
+                          <button type="button" className={css.secondaryBtn} disabled={busy || active}
+                            onClick={() => void persist({ section: "acara", revealStage: stage }, `Tahap ${stage} tampil di layar besar.`)}>
                             Tampilkan
                           </button>
                         </td>
@@ -225,6 +293,11 @@ export function OperasiAdmin({ preview = false }: { preview?: boolean }) {
                 </tbody>
               </table>
             </div>
+            {data.acara.revealStage > 0 && (
+              <div className={css.actionRow}>
+                <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void persist({ section: "acara", revealStage: 0 }, "Layar besar kembali kosong.")}>Kosongkan layar</button>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -232,99 +305,91 @@ export function OperasiAdmin({ preview = false }: { preview?: boolean }) {
       {tab === "intern" && (
         <section className={css.wrap}>
           <div className={css.card}>
-            <h2 className={css.cardTitle}>Checklist Tugas Kru Intern</h2>
+            <h2 className={css.cardTitle}>Tugas Kru Intern</h2>
             <div className={css.formGrid}>
               <label className={css.field}>
                 Tugas baru
-                <input className={css.input} value={newTaskTitle} onChange={e => setNewTaskTitle(e.target.value)} placeholder="Contoh: Cek baterai mic panggung" />
+                <input className={css.input} value={newTaskTitle} maxLength={160} onChange={event => setNewTaskTitle(event.target.value)} placeholder="Contoh: Cek baterai mic panggung" />
               </label>
               <label className={css.field}>
                 Penanggung jawab
-                <input className={css.input} value={newTaskAssignee} onChange={e => setNewTaskAssignee(e.target.value)} />
+                <select className={css.input} value={newTaskAssignee} onChange={event => setNewTaskAssignee(event.target.value)}>
+                  <option value="">Belum ditentukan</option>
+                  {data.interns.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+                </select>
               </label>
               <label className={css.field}>
                 Hari
-                <select className={css.select} value={newTaskDay} onChange={e => setNewTaskDay(e.target.value)}>
-                  <option value="Hari 1">Hari 1</option>
-                  <option value="Hari 2">Hari 2</option>
-                  <option value="Hari 3">Hari 3</option>
+                <select className={css.input} value={newTaskDay} onChange={event => setNewTaskDay(Number(event.target.value) as EventDay)}>
+                  {EVENT_DAYS.map(day => <option key={day} value={day}>Hari {day}</option>)}
                 </select>
               </label>
             </div>
             <div>
-              <button type="button" className={css.primaryBtn} disabled={!newTaskTitle.trim()} onClick={addTask}>
+              <button type="button" className={css.primaryBtn} disabled={busy || !newTaskTitle.trim()} onClick={() => void addTask()}>
                 <Plus size={15} aria-hidden /> Tambah tugas
               </button>
             </div>
-            <div className={css.tableWrap}>
-              <table className={css.table}>
-                <thead>
-                  <tr>
-                    <th>Selesai</th>
-                    <th>Tugas</th>
-                    <th>PIC</th>
-                    <th>Hari</th>
-                    <th>Hapus</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tasks.map(t => (
-                    <tr key={t.id}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          aria-label={`Tandai selesai ${t.title}`}
-                          checked={t.done}
-                          onChange={e => setTasks(prev => prev.map(item => (item.id === t.id ? { ...item, done: e.target.checked } : item)))}
-                        />
-                      </td>
-                      <td className={css.bold} style={{ textDecoration: t.done ? "line-through" : "none" }}>{t.title}</td>
-                      <td>{t.assignee}</td>
-                      <td><span className={css.pillNeutral}>{t.dayLabel}</span></td>
-                      <td>
-                        <button
-                          type="button"
-                          className={css.dangerBtn}
-                          aria-label={`Hapus ${t.title}`}
-                          onClick={() => setTasks(prev => prev.filter(item => item.id !== t.id))}
-                        >
-                          <Trash2 size={14} aria-hidden />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {data.tasks.length === 0
+              ? <Empty icon={<ClipboardList size={26} aria-hidden />} title="Belum ada tugas intern" body="Tugas yang ditambahkan di atas muncul di sini, urut per hari." />
+              : (
+                <div className={css.tableWrap}>
+                  <table className={css.table}>
+                    <thead>
+                      <tr><th>Selesai</th><th>Tugas</th><th>Penanggung jawab</th><th>Hari</th><th>Hapus</th></tr>
+                    </thead>
+                    <tbody>
+                      {data.tasks.map(task => (
+                        <tr key={task.id}>
+                          <td>
+                            <input type="checkbox" aria-label={`Tandai selesai: ${task.title}`} checked={task.done} disabled={busy}
+                              onChange={event => void persist({ section: "task_done", id: task.id, done: event.target.checked }, event.target.checked ? `"${task.title}" selesai.` : `"${task.title}" belum selesai.`)} />
+                          </td>
+                          <td className={css.bold} style={{ textDecoration: task.done ? "line-through" : "none" }}>{task.title}</td>
+                          <td>{task.assignee ?? "Belum ditentukan"}</td>
+                          <td><span className={css.pillNeutral}>Hari {task.day}</span></td>
+                          <td>
+                            <button type="button" className={css.dangerBtn} aria-label={`Hapus tugas: ${task.title}`} disabled={busy}
+                              onClick={() => void persist({ section: "task_delete", id: task.id }, `Tugas "${task.title}" dihapus.`)}>
+                              <Trash2 size={14} aria-hidden />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
           </div>
 
           <div className={css.card}>
-            <h2 className={css.cardTitle}>Rekap Jejak Karbon Acara</h2>
-            <p className={css.cardSub}>
-              Total estimasi: <strong>{SAMPLE_CARBON_SUMMARY.totalKg.toLocaleString("id-ID")} kg CO₂e</strong> ·
-              Rata-rata: <strong>{SAMPLE_CARBON_SUMMARY.avgKg} kg/orang</strong> ·
-              Pengisian mandiri: <strong>{SAMPLE_CARBON_SUMMARY.filledCount}/{SAMPLE_CARBON_SUMMARY.participants} peserta</strong>
-            </p>
-            <div className={css.tableWrap}>
-              <table className={css.table}>
-                <thead>
-                  <tr>
-                    <th>Sumber emisi</th>
-                    <th className={css.num}>kg CO₂e</th>
-                    <th className={css.num}>Porsi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {SAMPLE_CARBON_SUMMARY.sources.map(src => (
-                    <tr key={src.label}>
-                      <td className={css.bold}>{src.label}</td>
-                      <td className={css.num}>{src.kg.toLocaleString("id-ID")}</td>
-                      <td className={css.num}>{src.pct}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <h2 className={css.cardTitle}>Jejak karbon acara</h2>
+            {!carbon
+              ? <Empty icon={<Leaf size={26} aria-hidden />} title="Jejak karbon belum bisa dihitung" body="Angkanya muncul setelah peserta, kamar, perjalanan, atau jadwal makan terisi di Admin WAM." />
+              : (
+                <>
+                  <p className={css.cardSub}>
+                    Total perkiraan: <strong>{carbon.kg.toLocaleString("id-ID")} kg CO₂e</strong> ({carbon.tonnes.toLocaleString("id-ID")} ton).
+                    {" "}Bagian hotel {carbon.hotelFrom === "tagihan" ? "dihitung dari tagihan hotel" : "masih perkiraan per kamar per malam"}.
+                  </p>
+                  <div className={css.tableWrap}>
+                    <table className={css.table}>
+                      <thead>
+                        <tr><th>Sumber</th><th className={css.num}>kg CO₂e</th><th className={css.num}>Porsi</th></tr>
+                      </thead>
+                      <tbody>
+                        {([["Perjalanan", carbon.parts.perjalanan], ["Hotel", carbon.parts.hotel], ["Makan", carbon.parts.makan]] as const).map(([label, kg]) => (
+                          <tr key={label}>
+                            <td className={css.bold}>{label}</td>
+                            <td className={css.num}>{kg.toLocaleString("id-ID")}</td>
+                            <td className={css.num}>{carbon.kg > 0 ? Math.round((kg / carbon.kg) * 100) : 0}%</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
           </div>
         </section>
       )}

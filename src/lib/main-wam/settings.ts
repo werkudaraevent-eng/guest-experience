@@ -64,6 +64,8 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     demo: raw.demo === true,
     // Gantikan Pra WAM di /wam: only `true` turns it on.
     replacePraWam: raw.replacePraWam === true,
+    // Klasemen di Beranda: only `true` turns it on; left out when off.
+    ...(raw.klasemenTampil === true ? { klasemenTampil: true } : {}),
   };
 }
 
@@ -177,6 +179,8 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     mozaik: input.moduleConfig.mozaik ?? current.moduleConfig.mozaik,
     demo: input.moduleConfig.demo ?? current.moduleConfig.demo,
     replacePraWam: input.moduleConfig.replacePraWam ?? current.moduleConfig.replacePraWam ?? false,
+    // Saved from Admin → Moderasi & Acara, never from Pengaturan: kept as it is.
+    ...(current.moduleConfig.klasemenTampil ? { klasemenTampil: true } : {}),
   };
   if (input.theme) {
     const colors = { ...current.theme.colors };

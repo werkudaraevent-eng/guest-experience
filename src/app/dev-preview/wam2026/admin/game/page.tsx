@@ -12,6 +12,6 @@ export default function DevAdminGame() {
   return <AdminPreviewFrame current="game">
     <PageHeader crumbs={wamAcaraCrumbs("game")} title="Game dan WLM" subtitle="Pengelolaan Guess the Spot, Karaoke Battle, Night Bingo, Wahana Jatim Park 1, Vote, dan kirim poin WLM." />
     <PageTabs tabs={mainWamModuleTabs} current="game" label="Game dan WLM" />
-    <GameAdmin />
+    <GameAdmin preview />
   </AdminPreviewFrame>;
 }

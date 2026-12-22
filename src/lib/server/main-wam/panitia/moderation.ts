@@ -68,7 +68,7 @@ export async function moderationData(now = new Date(), viewer?: Pick<MainWamView
   return real.reported.length || real.hidden.length || !(await demoOn()) ? real : sample();
 }
 
-async function realModeration(now: Date): Promise<ModerationData> {
+export async function realModeration(now: Date): Promise<ModerationData> {
   const source = await queueSource();
   if (!source.migrated) return { migrated: false, reported: [], hidden: [], now: now.toISOString() };
   const waiting = waitingPhotos(source.reports, source.decisions);
@@ -110,8 +110,13 @@ async function realModeration(now: Date): Promise<ModerationData> {
 
 /** A panitia's decision on one photo, with the reason they gave (Sembunyikan, Hapus); the uploader is told. */
 export async function moderatePhoto(context: MainWamContext, id: string, input: ModerateInput): Promise<void> {
+  return moderatePhotoBy(context.viewer.id, id, input);
+}
+
+/** The same decision by an employee id: Admin WAM → Moderasi & Acara signs it with the admin's own account. */
+export async function moderatePhotoBy(by: string, id: string, input: ModerateInput): Promise<void> {
   const reason = input.action === "tampilkan" ? "" : moderationReason(input.reason, input.note);
-  const { data, error } = await db().rpc("mw_moderate_photo", { p_photo: id, p_action: input.action, p_from: input.from, p_by: context.viewer.id, p_reason: reason });
+  const { data, error } = await db().rpc("mw_moderate_photo", { p_photo: id, p_action: input.action, p_from: input.from, p_by: by, p_reason: reason });
   if (error) {
     if (mwMissing(error)) throw waitingUpdate();
     if (error.message === "PHOTO_GONE") throw new ServiceError(404, "Foto ini sudah tidak ada.");
@@ -128,6 +133,6 @@ export async function moderatePhoto(context: MainWamContext, id: string, input: 
   if (!result?.out_owner || (input.action === "tampilkan" && input.from === "tampil")) return;
   await trySendMainWamNote({
     kind: "momen", title: "Momen", body: ownerNotice[input.action], to: { people: [result.out_owner], label: "Pengunggah" },
-    link: mainWamPath.moments({ foto: id }), by: context.viewer.id, photoHidden: input.action !== "tampilkan",
+    link: mainWamPath.moments({ foto: id }), by, photoHidden: input.action !== "tampilkan",
   });
 }

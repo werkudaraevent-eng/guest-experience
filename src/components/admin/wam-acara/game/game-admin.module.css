@@ -198,3 +198,38 @@
   background: #F5ECE1;
 }
 .subText { font-size: 12px; color: #6A5B53; }
+
+/* Nothing saved yet: a context icon, a title and one line on what to do. */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  border: 1px dashed #D9CFC4;
+  border-radius: 14px;
+  text-align: center;
+  color: #5C4F45;
+  font-size: 13px;
+}
+.empty svg { color: #8A7B6E; }
+.empty strong { color: #2A1F1A; font-size: 14px; }
+
+.errorNote {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #FBE6E3;
+  color: #A3271B;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.thumbEmpty {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 10px;
+  background: #F1ECE6;
+  color: #8A7B6E;
+}
