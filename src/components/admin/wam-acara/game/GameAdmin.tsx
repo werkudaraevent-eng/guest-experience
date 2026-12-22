@@ -87,12 +87,12 @@ const CATEGORY_LABELS: Record<GtsSpotCategory, string> = {
 const GROUP_NAMES = SAMPLE_GROUPS_V2.map(g => g.name);
 
 const WLM_ROWS = [
-  { name: "Dewi", group: "Tugu", personal: 1307, bonus: 5220, size: 10 },
-  { name: "Wira", group: "Coban Rondo", personal: 1200, bonus: 4934, size: 10 },
-  { name: "Rani", group: "Paralayang", personal: 1420, bonus: 2520, size: 10 },
-  { name: "Putra", group: "Kayutangan", personal: 1129, bonus: 3410, size: 10 },
-  { name: "Ayu", group: "Jodipan", personal: 1084, bonus: 3480, size: 10 },
-  { name: "Yoga", group: "Cangar", personal: 942, bonus: 3324, size: 10 },
+  { name: "Dewi", group: "CARBON", personal: 1307, bonus: 5220, size: 10 },
+  { name: "Wira", group: "LUNA", personal: 1200, bonus: 4934, size: 10 },
+  { name: "Rani", group: "OPUS", personal: 1420, bonus: 2520, size: 10 },
+  { name: "Putra", group: "NEON", personal: 1129, bonus: 3410, size: 10 },
+  { name: "Ayu", group: "HAIKU", personal: 1084, bonus: 3480, size: 10 },
+  { name: "Yoga", group: "ASTRA", personal: 942, bonus: 3324, size: 10 },
 ];
 
 const INITIAL_RIDES: RideRow[] = SAMPLE_WAHANA_RIDES.map((r, idx) => ({
@@ -148,7 +148,7 @@ const INITIAL_VOTES: VoteRow[] = SAMPLE_VOTE_SESSIONS.map(v => ({
   title: v.title,
   durationMin: v.durationMin,
   status: v.status === "dibuka" ? "dibuka" : v.status === "selesai" ? "selesai" : "belum",
-  options: "Paralayang, Jodipan, Tugu, Kayutangan, Cangar, Coban Rondo",
+  options: "OPUS, HAIKU, CARBON, NEON, ASTRA, LUNA",
   votersCount: v.votersCount,
   totalVoters: v.totalVoters,
 }));

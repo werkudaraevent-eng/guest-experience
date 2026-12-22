@@ -41,7 +41,7 @@ export function WahanaScreen() {
         <section className={css.card}>
           <div className={css.row}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <GroupBadge number={1} size="s" label="Kelompok 1 Paralayang" />
+              <GroupBadge number={1} size="s" label="Kelompok 1 OPUS" />
               <div>
                 <p className={css.kicker}>GAME 4 · JATIM PARK 1 · 09.00 sampai 13.00</p>
                 <h2 className={css.heading}>Wahana Jatim Park 1</h2>

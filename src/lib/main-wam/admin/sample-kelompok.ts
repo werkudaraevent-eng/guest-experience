@@ -15,7 +15,7 @@ const FIRST_NAMES = [
 ];
 const DEPARTMENTS = ["Sales & Marketing", "CoE", "HRGA", "Finance", "Art & Creative Support", "Operations", "Production", "Procurement", "Legal"];
 
-const GROUP_NAMES = ["Paralayang", "Jodipan", "Tugu", "Kayutangan", "Cangar", "Coban Rondo"];
+const GROUP_NAMES = ["OPUS", "HAIKU", "CARBON", "NEON", "ASTRA", "LUNA"];
 /** Sizes of the 6 kelompok of 60 people (agreed WAM 2026 layout: 6 x 10). */
 const SIZES = [10, 10, 10, 10, 10, 10];
 
@@ -42,7 +42,7 @@ export function sampleKelompokVariant(kind: "koordinator" | "ukuran"): MwGroup[]
   if (kind === "koordinator") {
     return groups.map((group, index) => (index < 4 ? { ...group, members: group.members.map((member, position) => ({ ...member, coordinator: position === 1 })) } : group));
   }
-  // Kelompok 2 (Jodipan) gives two people to kelompok 5 (Cangar): 8 and 12.
+  // Kelompok 2 (HAIKU) gives two people to kelompok 5 (ASTRA): 8 and 12.
   const moved = groups[1].members.slice(0, 2);
   return groups.map(group => group.number === 2 ? { ...group, members: group.members.slice(2) } : group.number === 5 ? { ...group, members: [...group.members, ...moved] } : group);
 }

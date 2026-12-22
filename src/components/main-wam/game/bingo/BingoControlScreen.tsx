@@ -12,9 +12,9 @@ type Item = { id: string; group: string; cell: string; status: "tinjau" | "sah" 
 export function BingoControlScreen() {
   const [tab, setTab] = useState<"tinjau" | "audit" | "tv">("tinjau");
   const [items, setItems] = useState<Item[]>([
-    { id: "nb-1", group: "Paralayang", cell: "Balap mobil dua orang", status: "tinjau" },
-    { id: "nb-2", group: "Jodipan", cell: "Lampion taman utama", status: "tinjau" },
-    { id: "nb-3", group: "Tugu", cell: "Bianglala berputar", status: "sah" },
+    { id: "nb-1", group: "OPUS", cell: "Balap mobil dua orang", status: "tinjau" },
+    { id: "nb-2", group: "HAIKU", cell: "Lampion taman utama", status: "tinjau" },
+    { id: "nb-3", group: "CARBON", cell: "Bianglala berputar", status: "sah" },
   ]);
   const toast = useToast();
 

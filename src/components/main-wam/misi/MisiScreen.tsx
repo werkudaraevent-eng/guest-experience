@@ -88,7 +88,7 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
             : <><Lock aria-hidden />Peringkat dibuka di Award Night, Hari 3 pukul 18.00</>}
         </p>
       </div>
-      {scope === "kelompok" && <GroupBadge number={1} size="l" label="Kelompok 1 Paralayang" />}
+      {scope === "kelompok" && <GroupBadge number={1} size="l" label="Kelompok 1 OPUS" />}
       <Ring done={useSampleTabs ? (scope === "kelompok" ? 4 : 3) : summary.done} total={useSampleTabs ? (scope === "kelompok" ? 13 : 6) : summary.total} />
     </section>
 

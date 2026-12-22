@@ -43,7 +43,7 @@ export function BingoScreen() {
         <section className={css.card}>
           <div className={css.row}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <GroupBadge number={1} size="s" label="Kelompok 1 Paralayang" />
+              <GroupBadge number={1} size="s" label="Kelompok 1 OPUS" />
               <div>
                 <p className={css.kicker}>MALAM HARI 2 · RAB 6 JAN · BNS · 19.30 sampai 21.00</p>
                 <h2 className={css.heading}>Night Bingo</h2>

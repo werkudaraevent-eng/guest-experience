@@ -29,8 +29,8 @@ describe("the list of kelompok", () => {
   it("shows the 6 kelompok with name, size, koordinator and the people without one", () => {
     draw();
     expect(screen.getAllByRole("row")).toHaveLength(7);
-    expect((screen.getByLabelText("Nama Kelompok 1") as HTMLInputElement).value).toBe("Paralayang");
-    expect((screen.getByLabelText("Nama Kelompok 6") as HTMLInputElement).value).toBe("Coban Rondo");
+    expect((screen.getByLabelText("Nama Kelompok 1") as HTMLInputElement).value).toBe("OPUS");
+    expect((screen.getByLabelText("Nama Kelompok 6") as HTMLInputElement).value).toBe("LUNA");
     expect([1, 2, 3, 4, 5, 6].map(sizeOf)).toEqual(["10", "10", "10", "10", "10", "10"]);
     expect(screen.getAllByText("Belum ada koordinator")).toHaveLength(6);
     const stats = screen.getByRole("list", { name: "Ringkasan kelompok" });
@@ -48,7 +48,7 @@ describe("the list of kelompok", () => {
     draw({ groups: sampleKelompokVariant("ukuran") });
     expect(row(2).textContent).toContain("Di bawah 9");
     expect(row(5).textContent).toContain("Di atas 11");
-    expect(screen.getByText(/Kelompok 2 · Jodipan 8 orang, Kelompok 5 · Cangar 12 orang/).textContent).toContain("peringatan saja, tetap bisa disimpan");
+    expect(screen.getByText(/Kelompok 2 · HAIKU 8 orang, Kelompok 5 · ASTRA 12 orang/).textContent).toContain("peringatan saja, tetap bisa disimpan");
   });
 
   it("says plainly when the list waits for the system update, and when there are no kelompok yet", () => {
@@ -76,7 +76,7 @@ describe("renaming", () => {
     fireEvent.change(input, { target: { value: "Arjuno" } });
     expect(screen.getByRole("button", { name: "Simpan" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
-    expect(input.value).toBe("Kayutangan");
+    expect(input.value).toBe("NEON");
     expect(screen.queryByRole("button", { name: "Simpan" })).toBeNull();
   });
 
@@ -94,7 +94,7 @@ describe("renaming", () => {
     const input = screen.getByLabelText("Nama Kelompok 2");
     fireEvent.change(input, { target: { value: "Arjuno" } });
     fireEvent.keyDown(input, { key: "Escape" });
-    expect((input as HTMLInputElement).value).toBe("Jodipan");
+    expect((input as HTMLInputElement).value).toBe("HAIKU");
     fireEvent.change(input, { target: { value: "Arjuno" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(await screen.findByText("Kelompok 2 sekarang bernama Arjuno.")).toBeTruthy();
@@ -103,8 +103,8 @@ describe("renaming", () => {
   it("refuses a name another kelompok has (any case), an empty name and one over 40 characters, in words, before asking the server", () => {
     draw();
     const input = screen.getByLabelText("Nama Kelompok 4");
-    fireEvent.change(input, { target: { value: "tugu" } });
-    expect(screen.getByRole("alert").textContent).toBe("Nama ini sudah dipakai Kelompok 3 · Tugu. Pakai nama lain.");
+    fireEvent.change(input, { target: { value: "carbon" } });
+    expect(screen.getByRole("alert").textContent).toBe("Nama ini sudah dipakai Kelompok 3 · CARBON. Pakai nama lain.");
     expect((screen.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(input, { target: { value: "x".repeat(41) } });
     expect(screen.getByRole("alert").textContent).toMatch(/40/);
@@ -126,17 +126,17 @@ describe("renaming", () => {
 describe("the people of a kelompok", () => {
   it("lists them with their department and makes one the koordinator", async () => {
     draw();
-    openMembers("Kelompok 2 · Jodipan");
-    const sheet = await screen.findByRole("dialog", { name: "Kelompok 2 · Jodipan" });
+    openMembers("Kelompok 2 · HAIKU");
+    const sheet = await screen.findByRole("dialog", { name: "Kelompok 2 · HAIKU" });
     expect(within(sheet).getAllByRole("listitem")).toHaveLength(10);
     expect(sheet.textContent).toContain("Nadia Contoh");
     expect(sheet.textContent).toContain("Belum ada koordinator");
     fireEvent.click(within(sheet).getByRole("button", { name: "Jadikan Oka Contoh koordinator" }));
-    expect(await screen.findByText("Oka Contoh jadi koordinator Kelompok 2 · Jodipan.")).toBeTruthy();
+    expect(await screen.findByText("Oka Contoh jadi koordinator Kelompok 2 · HAIKU.")).toBeTruthy();
     expect(row(2).textContent).toContain("Oka Contoh");
     expect(within(sheet).getAllByRole("listitem")[0].textContent).toContain("Koordinator");
     fireEvent.click(within(sheet).getByRole("button", { name: "Kosongkan koordinator Oka Contoh" }));
-    expect(await screen.findByText("Kelompok 2 · Jodipan belum punya koordinator.")).toBeTruthy();
+    expect(await screen.findByText("Kelompok 2 · HAIKU belum punya koordinator.")).toBeTruthy();
     expect(row(2).textContent).toContain("Belum ada koordinator");
   });
 });
@@ -152,16 +152,16 @@ describe("moving one person", () => {
 
   it("shows the size of both kelompok before and after, says what it does, and moves", async () => {
     draw();
-    const sheet = await openMove("Kelompok 2 · Jodipan", "Oka Contoh");
-    expect(sheet.textContent).toContain("Sekarang di Kelompok 2 · Jodipan");
+    const sheet = await openMove("Kelompok 2 · HAIKU", "Oka Contoh");
+    expect(sheet.textContent).toContain("Sekarang di Kelompok 2 · HAIKU");
     expect((within(sheet).getByRole("button", { name: "Pindahkan" }) as HTMLButtonElement).disabled).toBe(true);
     chooseTarget(sheet, 5);
     expect(sheet.textContent).toContain("10 → 9 orang");
     expect(sheet.textContent).toContain("10 → 11 orang");
-    expect(sheet.textContent).toContain("Oka Contoh dari Kelompok 2 · Jodipan ke Kelompok 5 · Cangar");
+    expect(sheet.textContent).toContain("Oka Contoh dari Kelompok 2 · HAIKU ke Kelompok 5 · ASTRA");
     expect(within(sheet).queryByText(/Tetap boleh disimpan/)).toBeNull();
     fireEvent.click(within(sheet).getByRole("button", { name: "Pindahkan" }));
-    expect(await screen.findByText("Oka Contoh dari Kelompok 2 · Jodipan ke Kelompok 5 · Cangar.")).toBeTruthy();
+    expect(await screen.findByText("Oka Contoh dari Kelompok 2 · HAIKU ke Kelompok 5 · ASTRA.")).toBeTruthy();
     expect(sizeOf(2)).toBe("9");
     expect(sizeOf(5)).toBe("11");
     expect(screen.queryByRole("dialog", { name: "Pindahkan Oka Contoh" })).toBeNull();
@@ -169,9 +169,9 @@ describe("moving one person", () => {
 
   it("warns when a kelompok ends outside 9 to 11 but still lets it save", async () => {
     draw({ groups: sampleKelompokVariant("ukuran") });
-    const sheet = await openMove("Kelompok 3 · Tugu", "Utari Contoh");
+    const sheet = await openMove("Kelompok 3 · CARBON", "Utari Contoh");
     chooseTarget(sheet, 5);
-    expect(sheet.textContent).toContain("Kelompok 5 · Cangar jadi 13 orang, di atas 11. Tetap boleh disimpan.");
+    expect(sheet.textContent).toContain("Kelompok 5 · ASTRA jadi 13 orang, di atas 11. Tetap boleh disimpan.");
     const button = within(sheet).getByRole("button", { name: "Pindahkan" }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
@@ -181,9 +181,9 @@ describe("moving one person", () => {
 
   it("says which koordinator leaves and that the kelompok has none afterwards", async () => {
     draw({ groups: sampleKelompokVariant("koordinator") });
-    const sheet = await openMove("Kelompok 1 · Paralayang", "Bagas Contoh");
+    const sheet = await openMove("Kelompok 1 · OPUS", "Bagas Contoh");
     chooseTarget(sheet, 2);
-    expect(sheet.textContent).toContain("Bagas Contoh koordinator Kelompok 1 · Paralayang. Setelah pindah, kelompok itu belum punya koordinator.");
+    expect(sheet.textContent).toContain("Bagas Contoh koordinator Kelompok 1 · OPUS. Setelah pindah, kelompok itu belum punya koordinator.");
     fireEvent.click(within(sheet).getByRole("button", { name: "Pindahkan" }));
     await waitFor(() => expect(sizeOf(1)).toBe("9"));
     expect(row(1).textContent).toContain("Belum ada koordinator");
@@ -193,23 +193,23 @@ describe("moving one person", () => {
 
   it("swaps with one member of the other kelompok so both sizes stay", async () => {
     draw();
-    const sheet = await openMove("Kelompok 2 · Jodipan", "Oka Contoh");
+    const sheet = await openMove("Kelompok 2 · HAIKU", "Oka Contoh");
     chooseTarget(sheet, 5);
     fireEvent.click(within(sheet).getByRole("switch", { name: /Tukar dengan satu anggota/ }));
     expect((within(sheet).getByRole("button", { name: "Tukar" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(within(sheet).getByLabelText(/Tukar dengan \(anggota Kelompok 5 · Cangar\)/), { target: { value: P(40) } });
+    fireEvent.change(within(sheet).getByLabelText(/Tukar dengan \(anggota Kelompok 5 · ASTRA\)/), { target: { value: P(40) } });
     expect(sheet.textContent).toContain("10 → 10 orang");
-    expect(sheet.textContent).toContain("Oka Contoh dari Kelompok 2 · Jodipan ke Kelompok 5 · Cangar dan Olive Contoh dari Kelompok 5 · Cangar ke Kelompok 2 · Jodipan");
+    expect(sheet.textContent).toContain("Oka Contoh dari Kelompok 2 · HAIKU ke Kelompok 5 · ASTRA dan Olive Contoh dari Kelompok 5 · ASTRA ke Kelompok 2 · HAIKU");
     fireEvent.click(within(sheet).getByRole("button", { name: "Tukar" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pindahkan Oka Contoh" })).toBeNull());
     expect([sizeOf(2), sizeOf(5)]).toEqual(["10", "10"]);
     fireEvent.change(screen.getByRole("searchbox", { name: "Cari peserta" }), { target: { value: "Olive" } });
-    expect(within(screen.getByRole("list", { name: "Hasil pencarian" })).getByText("Kelompok 2 · Jodipan")).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Hasil pencarian" })).getByText("Kelompok 2 · HAIKU")).toBeTruthy();
   });
 
   it("keeps the sheet open and shows the refusal when the server says no", async () => {
     draw({ fail: "Server belum dapat menyimpan. Coba lagi." });
-    const sheet = await openMove("Kelompok 2 · Jodipan", "Oka Contoh");
+    const sheet = await openMove("Kelompok 2 · HAIKU", "Oka Contoh");
     chooseTarget(sheet, 5);
     fireEvent.click(within(sheet).getByRole("button", { name: "Pindahkan" }));
     await waitFor(() => expect(sheet.textContent).toContain("Server belum dapat menyimpan. Coba lagi."));
@@ -225,7 +225,7 @@ describe("people without a kelompok, search and several at once", () => {
     expect(screen.getByText("Jadi 11 orang.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Masukkan Wahyu Contoh ke kelompok" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Masukkan Ulin Contoh ke kelompok" }));
-    expect(await screen.findByText("Ulin Contoh masuk ke Kelompok 1 · Paralayang.")).toBeTruthy();
+    expect(await screen.findByText("Ulin Contoh masuk ke Kelompok 1 · OPUS.")).toBeTruthy();
     expect(sizeOf(1)).toBe("11");
     expect(within(screen.getByRole("list", { name: "Peserta tanpa kelompok" })).getAllByRole("listitem")).toHaveLength(3);
   });
@@ -240,7 +240,7 @@ describe("people without a kelompok, search and several at once", () => {
     draw();
     const search = screen.getByRole("searchbox", { name: "Cari peserta" });
     fireEvent.change(search, { target: { value: "juwita" } });
-    expect(within(screen.getByRole("list", { name: "Hasil pencarian" })).getByText("Kelompok 6 · Coban Rondo")).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Hasil pencarian" })).getByText("Kelompok 6 · LUNA")).toBeTruthy();
     fireEvent.change(search, { target: { value: "ulin" } });
     expect(within(screen.getByRole("list", { name: "Hasil pencarian" })).getByText("Belum punya kelompok")).toBeTruthy();
     fireEvent.change(search, { target: { value: "zzzz" } });
@@ -260,9 +260,9 @@ describe("people without a kelompok, search and several at once", () => {
     expect(within(sheet).queryByRole("switch")).toBeNull();
     fireEvent.change(within(sheet).getByLabelText("Pindah ke"), { target: { value: G(2) } });
     expect(sheet.textContent).toContain("10 → 12 orang");
-    expect(sheet.textContent).toContain("2 orang ke Kelompok 2 · Jodipan");
+    expect(sheet.textContent).toContain("2 orang ke Kelompok 2 · HAIKU");
     fireEvent.click(within(sheet).getByRole("button", { name: "Pindahkan 2 orang" }));
-    expect(await screen.findByText("2 orang ke Kelompok 2 · Jodipan.")).toBeTruthy();
+    expect(await screen.findByText("2 orang ke Kelompok 2 · HAIKU.")).toBeTruthy();
     expect(sizeOf(2)).toBe("12");
     expect(screen.queryByRole("region", { name: "Orang yang dipilih" })).toBeNull();
   });
@@ -293,16 +293,16 @@ describe("pasting a sheet", () => {
     draw();
     const sheet = await paste("7\tPanderman\tOka Contoh");
     await waitFor(() => expect(sheet.textContent).toContain("1 baris siap disimpan."));
-    expect(sheet.textContent).toContain("Pindah dari Kelompok 2 · Jodipan");
+    expect(sheet.textContent).toContain("Pindah dari Kelompok 2 · HAIKU");
     expect(sheet.textContent).toContain("1 orang pindah dari kelompok lain.");
     expect(sheet.textContent).toContain("10 → 9 orang");
   });
 
   it("refuses a row whose name another kelompok has, and does not let it save", async () => {
     draw();
-    const sheet = await paste("7\tparalayang\tUlin Contoh");
+    const sheet = await paste("7\topus\tUlin Contoh");
     await waitFor(() => expect(sheet.textContent).toContain("perlu diperbaiki"));
-    expect(sheet.textContent).toContain('Nama "paralayang" juga dipakai Kelompok 1.');
+    expect(sheet.textContent).toContain('Nama "opus" juga dipakai Kelompok 1.');
     expect((within(sheet).getByRole("button", { name: /^Simpan/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -74,7 +74,7 @@ export function GtsScreen() {
         <section className={css.card}>
           <div className={css.row}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <GroupBadge number={1} size="s" label="Kelompok 1 Paralayang" />
+              <GroupBadge number={1} size="s" label="Kelompok 1 OPUS" />
               <div>
                 <p className={css.kicker}>GAME 1 · DI KERETA</p>
                 <h2 className={css.heading}>Guess the Spot</h2>

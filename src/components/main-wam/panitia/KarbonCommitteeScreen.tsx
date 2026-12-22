@@ -11,7 +11,7 @@ type Row = { id: string; name: string; group: string; filled: boolean; kg: numbe
 const INITIAL: Row[] = SAMPLE_GROUPS_V2[0].members.map((m, idx) => ({
   id: m.id,
   name: m.name,
-  group: "Paralayang",
+  group: "OPUS",
   filled: idx < 8,
   kg: idx < 8 ? 124 + idx : 0,
 }));

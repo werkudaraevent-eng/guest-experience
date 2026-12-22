@@ -2,7 +2,7 @@ import { cx } from "./Pressable";
 import css from "./group-badge.module.css";
 
 /**
- * Lencana nomor kelompok 1 sampai 6 (Paralayang, Jodipan, Tugu, Kayutangan, Cangar, Coban Rondo).
+ * Lencana nomor kelompok 1 sampai 6 (OPUS, HAIKU, CARBON, NEON, ASTRA, LUNA).
  * Warna diambil dari token --mw-group-1..6 di theme.module.css.
  */
 export function GroupBadge({ number, size = "m", shape = "circle", label, className }: {

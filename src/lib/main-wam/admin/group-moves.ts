@@ -23,7 +23,7 @@ export function sizeNote(size: number): string | null {
   const state = sizeState(size);
   return state === "kurang" ? `Di bawah ${GROUP_SIZE.min}` : state === "lebih" ? `Di atas ${GROUP_SIZE.max}` : null;
 }
-/** "Kelompok 3 · Tugu jadi 8 orang, di bawah 9." when a size leaves the range, else null. */
+/** "Kelompok 3 · CARBON jadi 8 orang, di bawah 9." when a size leaves the range, else null. */
 export function sizeWarning(group: Pick<MwGroup, "number" | "name">, size: number): string | null {
   const state = sizeState(size);
   if (state === "pas") return null;
@@ -71,7 +71,7 @@ export function groupNameProblem(name: string, groups: readonly Pick<MwGroup, "i
 
 /**
  * What an import would leave as names (the kelompok it does not list keep theirs): the names two kelompok
- * would share, each said once, e.g. `"Tugu" dipakai Kelompok 3 dan Kelompok 10.`
+ * would share, each said once, e.g. `"CARBON" dipakai Kelompok 3 dan Kelompok 10.`
  */
 export function sharedNames(existing: readonly Pick<MwGroup, "number" | "name">[], pasted: readonly Pick<MwGroup, "number" | "name">[]): string[] {
   const final = new Map(existing.map(group => [group.number, group.name]));
@@ -175,8 +175,8 @@ export function swapMoves(groups: readonly MwGroup[], a: string, b: string): Mov
 }
 
 /**
- * The line that says what a move does: "Budi dari Kelompok 3 · Coban Rondo ke Kelompok 4 · Kayutangan",
- * or "Budi masuk ke Kelompok 4 · Kayutangan" for someone with no kelompok. Several people: "5 orang ke ...".
+ * The line that says what a move does: "Budi dari Kelompok 3 · LUNA ke Kelompok 4 · NEON",
+ * or "Budi masuk ke Kelompok 4 · NEON" for someone with no kelompok. Several people: "5 orang ke ...".
  */
 export function moveLine(groups: readonly MwGroup[], moves: readonly Move[], nameOf: (employeeId: string) => string): string {
   const byId = new Map(groups.map(group => [group.id, group]));
@@ -259,7 +259,7 @@ export function importPlan(existing: readonly MwGroup[], pasted: readonly { numb
 
 /**
  * A checked paste where a name that another kelompok would also have is refused on its own rows
- * ("Nama "Tugu" juga dipakai Kelompok 10."), so the preview says where to fix it and nothing is saved.
+ * ("Nama "CARBON" juga dipakai Kelompok 10."), so the preview says where to fix it and nothing is saved.
  */
 export function refuseSharedNames(paste: GroupPaste, existing: readonly Pick<MwGroup, "number" | "name">[]): GroupPaste {
   const final = new Map(existing.map(group => [group.number, group.name]));

@@ -28,7 +28,7 @@ export function ImportSheet({ groups, people, directory, busy, onSave, onClose }
   return <PasteSheet<GroupPasteRow, GroupPaste> title="Tempel kelompok"
     subtitle="Satu orang per baris. Kelompok yang ada di tempelan berisi persis orang-orang di tempelan; kelompok lain tidak berubah."
     columns={groupColumnLabels} parse={parse} busy={busy}
-    example={"Kelompok\tNama kelompok\tNama karyawan\tKoordinator\n4\tKayutangan\tRani Contoh\tya\n4\tKayutangan\tSari Contoh\t"}
+    example={"Kelompok\tNama kelompok\tNama karyawan\tKoordinator\n4\tNEON\tRani Contoh\tya\n4\tNEON\tSari Contoh\t"}
     heads={["Kelompok", "Nama karyawan", "Koordinator", "Catatan"]}
     cells={input => {
       const moving = movesOut(input.personId, input.number, groups);

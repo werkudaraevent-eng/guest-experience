@@ -15,14 +15,14 @@ type Scores = { vocal: number | null; stage: number | null; teamwork: number | n
  * Karaoke Battle HP peserta & BOD (desain final 9aj, KARAOKE-BATTLE-FINAL.md).
  * Nilai TIDAK PERNAH tampil di HP maupun layar besar; hanya jumlah suara masuk.
  */
-export function KaraokeScreen({ myGroupName = "Paralayang", isBod = false }: { myGroupName?: string; isBod?: boolean }) {
+export function KaraokeScreen({ myGroupName = "OPUS", isBod = false }: { myGroupName?: string; isBod?: boolean }) {
   const [scores, setScores] = useState<Scores>({ vocal: null, stage: null, teamwork: null });
   const [sent, setSent] = useState(false);
   const [editing, setEditing] = useState(false);
   const toast = useToast();
 
   const activeBattle = SAMPLE_KARAOKE_BATTLES[1];
-  const votingTeam = activeBattle.groupA; // Jodipan sedang dinilai
+  const votingTeam = activeBattle.groupA; // HAIKU sedang dinilai
   const isOwnTeam = votingTeam.toLowerCase() === myGroupName.toLowerCase();
   const ready = scores.vocal !== null && scores.stage !== null && scores.teamwork !== null;
   const showForm = !isOwnTeam && (!sent || editing);

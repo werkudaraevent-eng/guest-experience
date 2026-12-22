@@ -54,32 +54,32 @@ function makeMembers(offset: number): SampleGroupV2["members"] {
 
 export const SAMPLE_GROUPS_V2: SampleGroupV2[] = [
   {
-    id: "00000000-0000-4000-8800-000000000001", number: 1, name: "Paralayang", slug: "paralayang",
+    id: "00000000-0000-4000-8800-000000000001", number: 1, name: "OPUS", slug: "opus",
     members: makeMembers(0), missionDone: 4, missionPoints: 320,
     scores: { gts: 836, karaoke: 923, bingo: 1125, wahana: 655, misi: 320, adjustment: 0 },
   },
   {
-    id: "00000000-0000-4000-8800-000000000002", number: 2, name: "Jodipan", slug: "jodipan",
+    id: "00000000-0000-4000-8800-000000000002", number: 2, name: "HAIKU", slug: "haiku",
     members: makeMembers(1), missionDone: 3, missionPoints: 160,
     scores: { gts: 790, karaoke: 868, bingo: 980, wahana: 682, misi: 160, adjustment: 0 },
   },
   {
-    id: "00000000-0000-4000-8800-000000000003", number: 3, name: "Tugu", slug: "tugu",
+    id: "00000000-0000-4000-8800-000000000003", number: 3, name: "CARBON", slug: "carbon",
     members: makeMembers(2), missionDone: 5, missionPoints: 240,
     scores: { gts: 912, karaoke: 982, bingo: 1210, wahana: 826, misi: 240, adjustment: 0 },
   },
   {
-    id: "00000000-0000-4000-8800-000000000004", number: 4, name: "Kayutangan", slug: "kayutangan",
+    id: "00000000-0000-4000-8800-000000000004", number: 4, name: "NEON", slug: "neon",
     members: makeMembers(3), missionDone: 3, missionPoints: 200,
     scores: { gts: 760, karaoke: 807, bingo: 940, wahana: 703, misi: 170, adjustment: 30 },
   },
   {
-    id: "00000000-0000-4000-8800-000000000005", number: 5, name: "Cangar", slug: "cangar",
+    id: "00000000-0000-4000-8800-000000000005", number: 5, name: "ASTRA", slug: "astra",
     members: makeMembers(4), missionDone: 2, missionPoints: 130,
     scores: { gts: 720, karaoke: 802, bingo: 910, wahana: 762, misi: 130, adjustment: 0 },
   },
   {
-    id: "00000000-0000-4000-8800-000000000006", number: 6, name: "Coban Rondo", slug: "coban-rondo",
+    id: "00000000-0000-4000-8800-000000000006", number: 6, name: "LUNA", slug: "luna",
     members: makeMembers(5), missionDone: 7, missionPoints: 460,
     scores: { gts: 880, karaoke: 836, bingo: 1120, wahana: 638, misi: 430, adjustment: 30 },
   },
@@ -226,9 +226,9 @@ export type KaraokeBattleSample = {
 
 /** Karaoke Battle: Malam Hari 1 (Selasa 5 Jan 2027, 19.30 sampai 21.00). */
 export const SAMPLE_KARAOKE_BATTLES: KaraokeBattleSample[] = [
-  { id: "krk-1", order: 1, day: "Sel 5 Jan", groupA: "Tugu", groupB: "Cangar", time: "19.30", status: "selesai" },
-  { id: "krk-2", order: 2, day: "Sel 5 Jan", groupA: "Jodipan", groupB: "Paralayang", time: "19.50", status: "berlangsung" },
-  { id: "krk-3", order: 3, day: "Sel 5 Jan", groupA: "Kayutangan", groupB: "Coban Rondo", time: "20.10", status: "menunggu" },
+  { id: "krk-1", order: 1, day: "Sel 5 Jan", groupA: "CARBON", groupB: "ASTRA", time: "19.30", status: "selesai" },
+  { id: "krk-2", order: 2, day: "Sel 5 Jan", groupA: "HAIKU", groupB: "OPUS", time: "19.50", status: "berlangsung" },
+  { id: "krk-3", order: 3, day: "Sel 5 Jan", groupA: "NEON", groupB: "LUNA", time: "20.10", status: "menunggu" },
 ];
 
 export type WahanaTier = "Ekstrem" | "Adrenalin" | "Seru" | "Santai";
@@ -262,14 +262,14 @@ export const SAMPLE_WAHANA_RIDES: WahanaRideSample[] = [
 ];
 
 export const SAMPLE_VOTE_SESSIONS = [
-  { id: "vt-1", title: "Kostum terbaik", description: "Pilih kostum paling kreatif malam Award Night.", status: "dibuka" as const, durationMin: 10, votersCount: 41, totalVoters: 60, options: ["Tim Paralayang", "Tim Jodipan", "Tim Tugu", "Tim Kayutangan", "Tim Cangar", "Tim Coban Rondo"] },
+  { id: "vt-1", title: "Kostum terbaik", description: "Pilih kostum paling kreatif malam Award Night.", status: "dibuka" as const, durationMin: 10, votersCount: 41, totalVoters: 60, options: ["Tim OPUS", "Tim HAIKU", "Tim CARBON", "Tim NEON", "Tim ASTRA", "Tim LUNA"] },
   { id: "vt-2", title: "Foto terbaik", description: "Apresiasi karya foto paling berkesan selama acara.", status: "selesai" as const, durationMin: 10, votersCount: 56, totalVoters: 60, options: ["Senja di Batu", "Kereta Pagi", "Tawa di BNS"] },
   { id: "vt-3", title: "Ide terbaik", description: "Gagasan paling berdampak dari sesi lintas tim.", status: "menunggu" as const, durationMin: 10, votersCount: 0, totalVoters: 60, options: ["Karya A", "Karya B", "Karya C"] },
 ];
 
 export const SAMPLE_WRAPPED_RANI = {
   name: "Rani",
-  groupName: "Paralayang",
+  groupName: "OPUS",
   groupNumber: 1,
   photosTaken: 8,
   sessionsSpread: 4,

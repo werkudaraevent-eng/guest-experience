@@ -62,7 +62,7 @@ export type AdminParticipantRow = {
 
 export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
   {
-    id: "p-01", fullName: "Rani Wulandari", department: "CoE", groupName: "Paralayang", role: "Peserta",
+    id: "p-01", fullName: "Rani Wulandari", department: "CoE", groupName: "OPUS", role: "Peserta",
     mbti: "ENFP", questionnaireDone: true, shirtSize: "M", dietNote: "Tidak ada pantangan",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Lebih akrab dengan rekan lintas divisi dan selaras pada target 2027." },
@@ -71,7 +71,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-02", fullName: "Bima Prasetyo", department: "Finance", groupName: "Paralayang", role: "Peserta",
+    id: "p-02", fullName: "Bima Prasetyo", department: "Finance", groupName: "OPUS", role: "Peserta",
     mbti: "INTJ", questionnaireDone: true, shirtSize: "L", dietNote: "Kurangi pedas",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Memahami arah strategis perusahaan tahun depan." },
@@ -80,7 +80,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-03", fullName: "Dewi Kartika", department: "HRGA", groupName: "Tugu", role: "Peserta",
+    id: "p-03", fullName: "Dewi Kartika", department: "HRGA", groupName: "CARBON", role: "Peserta",
     mbti: "ISFJ", questionnaireDone: true, shirtSize: "M", dietNote: "Alergi udang",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Membangun komunikasi hangat antar tim operasional dan support." },
@@ -89,7 +89,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-04", fullName: "Putra Mahendra", department: "Art & Creative", groupName: "Kayutangan", role: "Peserta",
+    id: "p-04", fullName: "Putra Mahendra", department: "Art & Creative", groupName: "NEON", role: "Peserta",
     mbti: "ENTP", questionnaireDone: true, shirtSize: "L", dietNote: "Tidak ada pantangan",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Kolaborasi kreatif yang lebih segar untuk kampanye 2027." },
@@ -98,7 +98,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-05", fullName: "Ayu Lestari", department: "Sales & Marketing", groupName: "Jodipan", role: "Peserta",
+    id: "p-05", fullName: "Ayu Lestari", department: "Sales & Marketing", groupName: "HAIKU", role: "Peserta",
     mbti: "ESTJ", questionnaireDone: true, shirtSize: "S", dietNote: "Tidak minum kopi malam",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Menyelaraskan pipeline penjualan dengan kesiapan produksi." },
@@ -107,7 +107,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-06", fullName: "Yoga Pratama", department: "Operasional", groupName: "Cangar", role: "Peserta",
+    id: "p-06", fullName: "Yoga Pratama", department: "Operasional", groupName: "ASTRA", role: "Peserta",
     mbti: "ISTP", questionnaireDone: true, shirtSize: "XL", dietNote: "Tidak ada pantangan",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Berbagi praktik kerja lapangan yang lebih efisien." },
@@ -116,7 +116,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-07", fullName: "Wira Santoso", department: "Corporate", groupName: "Coban Rondo", role: "GM",
+    id: "p-07", fullName: "Wira Santoso", department: "Corporate", groupName: "LUNA", role: "GM",
     mbti: "ENTJ", questionnaireDone: true, shirtSize: "L", dietNote: "Tidak ada pantangan",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Menumbuhkan kepemimpinan kolaboratif di tiap departemen." },
@@ -125,7 +125,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-08", fullName: "Nadia Rahma", department: "HRGA", groupName: "Tugu", role: "Peserta",
+    id: "p-08", fullName: "Nadia Rahma", department: "HRGA", groupName: "CARBON", role: "Peserta",
     mbti: "INFJ", questionnaireDone: true, shirtSize: "M", dietNote: "Vegetarian fleksibel",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Memahami aspirasi rekan kerja agar program HR makin tepat." },
@@ -134,7 +134,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-09", fullName: "Dimas Saputra", department: "Sales & Marketing", groupName: "Paralayang", role: "Peserta",
+    id: "p-09", fullName: "Dimas Saputra", department: "Sales & Marketing", groupName: "OPUS", role: "Peserta",
     mbti: "ESFP", questionnaireDone: true, shirtSize: "L", dietNote: "Tidak ada pantangan",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Menikmati momen kebersamaan dan pulang dengan semangat baru." },
@@ -143,7 +143,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-10", fullName: "Sinta Permata", department: "Finance", groupName: "Jodipan", role: "Peserta",
+    id: "p-10", fullName: "Sinta Permata", department: "Finance", groupName: "HAIKU", role: "Peserta",
     mbti: "ISTJ", questionnaireDone: true, shirtSize: "M", dietNote: "Tanpa kacang",
     answers: [
       { question: "Harapan utama di WAM 2026", answer: "Koordinasi pelaporan lebih cepat dan minim revisi." },
@@ -152,7 +152,7 @@ export const SAMPLE_ADMIN_PARTICIPANTS: AdminParticipantRow[] = [
     ],
   },
   {
-    id: "p-11", fullName: "Galih Nugroho", department: "Art & Creative", groupName: "Cangar", role: "Peserta",
+    id: "p-11", fullName: "Galih Nugroho", department: "Art & Creative", groupName: "ASTRA", role: "Peserta",
     mbti: "ISFP", questionnaireDone: false, shirtSize: "L", dietNote: null,
     answers: [
       { question: "Status kuesioner", answer: "Belum selesai diisi (menunggu bagian akhir)." },
@@ -217,7 +217,7 @@ export const SAMPLE_MODERATION_POSTS: ModerationPost[] = [
     id: "mod-2", author: "Gilang", kind: "Kartu teks", caption: "Semangat hari kedua WAM 2026 di Kota Batu. Siap kumpul di aula utama.",
     imageUrl: "/wam/demo/foto-02.svg", time: "Hari 2 · 08.15", hidden: false, reported: false,
     comments: [
-      { id: "mc-3", author: "Hana", body: "Gas terus kelompok Cangar.", time: "08.19", hidden: false },
+      { id: "mc-3", author: "Hana", body: "Gas terus kelompok ASTRA.", time: "08.19", hidden: false },
     ],
   },
   {

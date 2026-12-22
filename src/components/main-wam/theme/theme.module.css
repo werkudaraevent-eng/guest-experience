@@ -69,13 +69,13 @@
   --mw-foto-empty: #EADBCB;
   --mw-kicker-on-dark: #F0A58A;
 
-  /* 1.2d Lencana 6 kelompok */
-  --mw-group-1: #CC3206;
-  --mw-group-2: #1551A0;
-  --mw-group-3: #1B6E45;
-  --mw-group-4: #975700;
-  --mw-group-5: #7A1A22;
-  --mw-group-6: #DD1A7E;
+  /* 1.2d Lencana 6 tim: OPUS, HAIKU, CARBON, NEON, ASTRA, LUNA */
+  --mw-group-1: #6B4FA0;
+  --mw-group-2: #B5530F;
+  --mw-group-3: #3E5360;
+  --mw-group-4: #0B7A72;
+  --mw-group-5: #2F5FBF;
+  --mw-group-6: #8C6A0A;
 
   /* 1.2e Layar besar gelap / Vote live */
   --mw-stage-bg: #1B1210;
@@ -346,16 +346,18 @@
   --mw-dot-off: #DCCDBF;
   --mw-switch-off: #A89B91;
   --mw-scrim-hero: rgb(42 13 5 / 0.4);
+  --mw-hero-from: #781E0C;
+  --mw-hero-to: #C4401A;
   --mw-media-chip: rgb(43 34 32 / 0.72);
   --mw-foto-fill: #D7B5A3;
   --mw-foto-empty: #EADBCB;
   --mw-kicker-on-dark: #F0A58A;
-  --mw-group-1: #CC3206;
-  --mw-group-2: #1551A0;
-  --mw-group-3: #1B6E45;
-  --mw-group-4: #975700;
-  --mw-group-5: #7A1A22;
-  --mw-group-6: #DD1A7E;
+  --mw-group-1: #6B4FA0;
+  --mw-group-2: #B5530F;
+  --mw-group-3: #3E5360;
+  --mw-group-4: #0B7A72;
+  --mw-group-5: #2F5FBF;
+  --mw-group-6: #8C6A0A;
   --mw-stage-bg: #1B1210;
   --mw-stage-surface: #2B1E1B;
   --mw-stage-on: #FFFFFF;
@@ -513,16 +515,18 @@
     --mw-dot-off: #DCCDBF;
     --mw-switch-off: #A89B91;
     --mw-scrim-hero: rgb(42 13 5 / 0.4);
+    --mw-hero-from: #781E0C;
+    --mw-hero-to: #C4401A;
     --mw-media-chip: rgb(43 34 32 / 0.72);
     --mw-foto-fill: #D7B5A3;
     --mw-foto-empty: #EADBCB;
     --mw-kicker-on-dark: #F0A58A;
-    --mw-group-1: #CC3206;
-    --mw-group-2: #1551A0;
-    --mw-group-3: #1B6E45;
-    --mw-group-4: #975700;
-    --mw-group-5: #7A1A22;
-    --mw-group-6: #DD1A7E;
+    --mw-group-1: #6B4FA0;
+    --mw-group-2: #B5530F;
+    --mw-group-3: #3E5360;
+    --mw-group-4: #0B7A72;
+    --mw-group-5: #2F5FBF;
+    --mw-group-6: #8C6A0A;
     --mw-stage-bg: #1B1210;
     --mw-stage-surface: #2B1E1B;
     --mw-stage-on: #FFFFFF;

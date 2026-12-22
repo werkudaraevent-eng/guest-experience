@@ -12,12 +12,12 @@ const nameOf = (id: string) => sampleKelompokPeople.find(item => item.id === id)
 const move = (index: number, to: number) => ({ employeeId: person(index), toGroupId: kelompokGroupId(to) });
 
 // 6 kelompok x 10:
-// 1 Paralayang: 0..9
-// 2 Jodipan: 10..19
-// 3 Tugu: 20..29
-// 4 Kayutangan: 30..39
-// 5 Cangar: 40..49
-// 6 Coban Rondo: 50..59
+// 1 OPUS: 0..9
+// 2 HAIKU: 10..19
+// 3 CARBON: 20..29
+// 4 NEON: 30..39
+// 5 ASTRA: 40..49
+// 6 LUNA: 50..59
 // Ungrouped: 60..63
 
 describe("sample", () => {
@@ -35,9 +35,9 @@ describe("size", () => {
     expect(GROUP_SIZE).toEqual({ min: 9, max: 11 });
     expect([8, 9, 11, 12].map(sizeState)).toEqual(["kurang", "pas", "pas", "lebih"]);
     expect([8, 10, 12].map(sizeNote)).toEqual(["Di bawah 9", null, "Di atas 11"]);
-    expect(sizeWarning({ number: 3, name: "Tugu" }, 8)).toBe("Kelompok 3 · Tugu jadi 8 orang, di bawah 9.");
-    expect(sizeWarning({ number: 3, name: "Tugu" }, 12)).toBe("Kelompok 3 · Tugu jadi 12 orang, di atas 11.");
-    expect(sizeWarning({ number: 3, name: "Tugu" }, 10)).toBeNull();
+    expect(sizeWarning({ number: 3, name: "CARBON" }, 8)).toBe("Kelompok 3 · CARBON jadi 8 orang, di bawah 9.");
+    expect(sizeWarning({ number: 3, name: "CARBON" }, 12)).toBe("Kelompok 3 · CARBON jadi 12 orang, di atas 11.");
+    expect(sizeWarning({ number: 3, name: "CARBON" }, 10)).toBeNull();
   });
   it("counts what the page opens with", () => {
     expect(groupStats(sampleKelompokVariant("ukuran"), sampleKelompokPeople)).toMatchObject({ outOfRange: 2, withoutCoordinator: 6 });
@@ -62,7 +62,7 @@ describe("one person moves", () => {
   it("warns when a size leaves 9 to 11, and still allows it", () => {
     const small = sampleKelompokVariant("ukuran");
     const result = applyMoves(small, [{ employeeId: small[1].members[0].employeeId, toGroupId: small[4].id }]);
-    expect(result.ok && result.plan.warnings).toEqual(["Kelompok 2 · Jodipan jadi 7 orang, di bawah 9.", "Kelompok 5 · Cangar jadi 13 orang, di atas 11."]);
+    expect(result.ok && result.plan.warnings).toEqual(["Kelompok 2 · HAIKU jadi 7 orang, di bawah 9.", "Kelompok 5 · ASTRA jadi 13 orang, di atas 11."]);
   });
 
   it("makes a kelompok without its koordinator when the koordinator goes, and a newcomer never leads", () => {
@@ -101,7 +101,7 @@ describe("many people move", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.plan.changed.map(item => [item.number, item.members.length])).toEqual([[1, 9], [2, 9], [3, 13], [4, 9]]);
-    expect(result.plan.warnings).toEqual(["Kelompok 3 · Tugu jadi 13 orang, di atas 11."]);
+    expect(result.plan.warnings).toEqual(["Kelompok 3 · CARBON jadi 13 orang, di atas 11."]);
   });
   it("is checked as a request: at least one, at most 100, nobody twice, real ids", () => {
     expect(groupMovesSchema.safeParse({ moves: [] }).error?.issues[0].message).toBe("Pilih orang yang akan dipindahkan.");
@@ -134,9 +134,9 @@ describe("a swap", () => {
 
 describe("the line that says what happens", () => {
   it("names the person and both kelompok", () => {
-    expect(moveLine(groups, [move(0, 4)], nameOf)).toBe("Ajeng Contoh dari Kelompok 1 · Paralayang ke Kelompok 4 · Kayutangan");
-    expect(moveLine(groups, [{ employeeId: person(60), toGroupId: kelompokGroupId(4) }], nameOf)).toBe(`${nameOf(person(60))} masuk ke Kelompok 4 · Kayutangan`);
-    expect(moveLine(groups, [move(0, 4), move(10, 4), move(20, 4)], nameOf)).toBe("3 orang ke Kelompok 4 · Kayutangan");
+    expect(moveLine(groups, [move(0, 4)], nameOf)).toBe("Ajeng Contoh dari Kelompok 1 · OPUS ke Kelompok 4 · NEON");
+    expect(moveLine(groups, [{ employeeId: person(60), toGroupId: kelompokGroupId(4) }], nameOf)).toBe(`${nameOf(person(60))} masuk ke Kelompok 4 · NEON`);
+    expect(moveLine(groups, [move(0, 4), move(10, 4), move(20, 4)], nameOf)).toBe("3 orang ke Kelompok 4 · NEON");
     expect(moveLine(groups, [move(0, 4), move(10, 5)], nameOf)).toBe("2 orang pindah kelompok");
   });
 });
@@ -145,15 +145,15 @@ describe("names", () => {
   it("refuses an empty name, one over 40 characters, and another kelompok's (any case, accents ignored)", () => {
     expect(groupNameProblem("  ", groups)).toBe("Tulis nama kelompok.");
     expect(groupNameProblem("x".repeat(41), groups)).toBe("Nama kelompok paling panjang 40 karakter.");
-    expect(groupNameProblem("tugu", groups)).toBe("Nama ini sudah dipakai Kelompok 3 · Tugu. Pakai nama lain.");
-    expect(groupNameProblem("  coban   RONDO ", groups)).toBe("Nama ini sudah dipakai Kelompok 6 · Coban Rondo. Pakai nama lain.");
-    expect(groupNameProblem("Tugu", groups, kelompokGroupId(3))).toBeNull();
+    expect(groupNameProblem("carbon", groups)).toBe("Nama ini sudah dipakai Kelompok 3 · CARBON. Pakai nama lain.");
+    expect(groupNameProblem("  luNA ", groups)).toBe("Nama ini sudah dipakai Kelompok 6 · LUNA. Pakai nama lain.");
+    expect(groupNameProblem("CARBON", groups, kelompokGroupId(3))).toBeNull();
     expect(groupNameProblem("Arjuno", groups)).toBeNull();
     expect(groupNameProblem("x".repeat(40), groups)).toBeNull();
   });
   it("finds names two kelompok would share after an import", () => {
-    expect(sharedNames(groups, [{ number: 1, name: "Tugu" }])).toEqual(['"Tugu" dipakai Kelompok 1 dan Kelompok 3.']);
-    expect(sharedNames(groups, [{ number: 1, name: "Arjuno" }, { number: 3, name: "Tugu" }])).toEqual([]);
+    expect(sharedNames(groups, [{ number: 1, name: "CARBON" }])).toEqual(['"CARBON" dipakai Kelompok 1 dan Kelompok 3.']);
+    expect(sharedNames(groups, [{ number: 1, name: "Arjuno" }, { number: 3, name: "CARBON" }])).toEqual([]);
     expect(sharedNames(groups, [{ number: 1, name: "Kawi" }, { number: 2, name: "kawi" }])).toEqual(['"Kawi" dipakai Kelompok 1 dan Kelompok 2.']);
     expect(groupRenameSchema.safeParse({ name: "Arjuno" }).success).toBe(true);
     expect(groupCoordinatorSchema.safeParse({ employeeId: null }).success).toBe(true);
@@ -177,9 +177,9 @@ describe("searching people", () => {
 describe("what an import leaves", () => {
   const ids = (from: number, count: number) => Array.from({ length: count }, (_, index) => person(from + index));
   it("lists only the kelompok that change, with sizes before and after", () => {
-    const same = importPlan(groups, [{ number: 1, name: "Paralayang", employeeIds: ids(0, 10) }]);
+    const same = importPlan(groups, [{ number: 1, name: "OPUS", employeeIds: ids(0, 10) }]);
     expect(same).toEqual({ sizes: [], moved: 0 });
-    const moved = importPlan(groups, [{ number: 2, name: "Jodipan", employeeIds: [...ids(10, 10), person(20)] }]);
+    const moved = importPlan(groups, [{ number: 2, name: "HAIKU", employeeIds: [...ids(10, 10), person(20)] }]);
     expect(moved.moved).toBe(1);
     expect(moved.sizes.map(item => [item.number, item.before, item.after])).toEqual([[2, 10, 11], [3, 10, 9]]);
     expect(moved.sizes.every(item => item.warning === null)).toBe(true);
@@ -188,7 +188,7 @@ describe("what an import leaves", () => {
     const result = importPlan(groups, [{ number: 7, name: "Baru", employeeIds: [person(0), person(1), person(2)] }]);
     expect(result.moved).toBe(3);
     expect(result.sizes.find(item => item.number === 7)).toMatchObject({ before: 0, after: 3, isNew: true, warning: "Kelompok 7 · Baru jadi 3 orang, di bawah 9." });
-    expect(result.sizes.find(item => item.number === 1)).toMatchObject({ before: 10, after: 7, warning: "Kelompok 1 · Paralayang jadi 7 orang, di bawah 9." });
+    expect(result.sizes.find(item => item.number === 1)).toMatchObject({ before: 10, after: 7, warning: "Kelompok 1 · OPUS jadi 7 orang, di bawah 9." });
   });
   it("lists a rename on its own", () => {
     expect(importPlan(groups, [{ number: 1, name: "Arjuno", employeeIds: ids(0, 10) }]).sizes).toEqual([{ number: 1, name: "Arjuno", before: 10, after: 10, isNew: false, warning: null }]);

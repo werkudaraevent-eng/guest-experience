@@ -13,7 +13,7 @@ import {
 import { mainWamAdminApi } from "@/lib/routes";
 import css from "../game/game-admin.module.css";
 
-const GROUPS = ["Semua", "Paralayang", "Jodipan", "Tugu", "Kayutangan", "Cangar", "Coban Rondo", "Intern"] as const;
+const GROUPS = ["Semua", "OPUS", "HAIKU", "CARBON", "NEON", "ASTRA", "LUNA", "Intern"] as const;
 const MBTI_GROUPS: ("Semua" | MbtiGroup)[] = ["Semua", "Analis", "Diplomat", "Penjaga", "Penjelajah"];
 
 export function PesertaMbtiAdmin({ initial = SAMPLE_ADMIN_PARTICIPANTS, preview = false }: {

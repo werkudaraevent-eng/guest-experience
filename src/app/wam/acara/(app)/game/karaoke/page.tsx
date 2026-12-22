@@ -6,5 +6,5 @@ export const metadata = { title: "Karaoke Battle · WAM", robots: { index: false
 
 export default async function KaraokePage() {
   const { viewer } = await requireMainWamPage("/wam2026/game/karaoke");
-  return <KaraokeScreen myGroupName={viewer.group?.name ?? "Paralayang"} isBod={viewer.roles.includes("bod")} />;
+  return <KaraokeScreen myGroupName={viewer.group?.name ?? "OPUS"} isBod={viewer.roles.includes("bod")} />;
 }

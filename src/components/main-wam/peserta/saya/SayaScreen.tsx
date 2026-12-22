@@ -35,7 +35,7 @@ export type SayaProps = {
   carbon?: boolean;
   /** Module Peta sekitar hotel is on: its row under Info acara. */
   map?: boolean;
-  /** Group name to show on Kelompokku tile (fallback: Paralayang when demo). */
+  /** Group name to show on Kelompokku tile (fallback: OPUS when demo). */
   groupName?: string | null;
   groupSize?: number | null;
   /** Role helpers for Alat panitia / Data BOD rows. */
@@ -108,7 +108,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
           <>
             <Link href="/wam2026/saya/kelompok" className={css2.miniTile}>
               <span className={css2.miniLabel}>KELOMPOKKU</span>
-              <span className={css2.miniValue}>{groupName ?? "Paralayang"}</span>
+              <span className={css2.miniValue}>{groupName ?? "OPUS"}</span>
               <span className={css2.miniSub}>{groupSize ? `${groupSize} orang` : "10 orang"}</span>
             </Link>
             <a href={mainWamPath.room} className={css2.miniTile}>

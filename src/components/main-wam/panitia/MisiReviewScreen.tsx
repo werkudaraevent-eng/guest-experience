@@ -9,8 +9,8 @@ import css from "../game/game.module.css";
 type QueueItem = { id: string; scope: "kelompok" | "mandiri"; who: string; title: string; points: number; status: "menunggu" | "disetujui" | "ditolak" };
 
 const INITIAL: QueueItem[] = [
-  { id: "q-1", scope: "kelompok", who: "Paralayang", title: "Sate pertama di Batu", points: 40, status: "menunggu" },
-  { id: "q-2", scope: "kelompok", who: "Jodipan", title: "Alun-Alun Batu", points: 40, status: "menunggu" },
+  { id: "q-1", scope: "kelompok", who: "OPUS", title: "Sate pertama di Batu", points: 40, status: "menunggu" },
+  { id: "q-2", scope: "kelompok", who: "HAIKU", title: "Alun-Alun Batu", points: 40, status: "menunggu" },
   { id: "q-3", scope: "mandiri", who: "Rani", title: "Pose plank 30 detik", points: 50, status: "menunggu" },
 ];
 

@@ -25,5 +25,5 @@ export function KelompokPreview({ screen, crumbs }: { screen: KelompokPreviewScr
     previewRefreshing={screen === "memuat"}
     previewQuery={screen === "cari" ? "tantri" : ""}
     previewError={screen === "galat" ? "Server belum dapat menyimpan. Coba lagi." : undefined}
-    previewToast={screen === "berhasil" ? "Oka Contoh dari Kelompok 3 · Tugu ke Kelompok 5 · Cangar." : undefined} />;
+    previewToast={screen === "berhasil" ? "Oka Contoh dari Kelompok 3 · CARBON ke Kelompok 5 · ASTRA." : undefined} />;
 }
