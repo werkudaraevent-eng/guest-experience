@@ -67,7 +67,7 @@ function profilUntuk(peran: PeranSaya): Profil {
     };
   }
   if (peran === "panitia") {
-    // [40061] Koordinator Galih: Tugu, Kamar 318 bersama Reza.
+    // [40061] Koordinator Galih: CARBON, Kamar 318 bersama Reza.
     const o = cariOrang("galih");
     const kamar = o.kamar ?? "";
     return {

@@ -190,7 +190,7 @@ export const MISI_MANDIRI: Misi[] = [
 
 export const SEMUA_MISI: Misi[] = [...MISI_KELOMPOK, ...MISI_MANDIRI];
 
-// [23111] status Paralayang; ditolak dari [24425], menunggu dari [24630] dan [24016] (Dimas 19.41) dan [23911] (Raka 07.02).
+// [23111] status OPUS; ditolak dari [24425], menunggu dari [24630] dan [24016] (Dimas 19.41) dan [23911] (Raka 07.02).
 export const STATUS_MISI_PARALAYANG: StatusMisiKelompok[] = [
   {
     misi: "tiga-kelompok", status: "ditolak", dikirimOleh: "sari", percobaan: 1,
@@ -210,7 +210,7 @@ export const STATUS_MISI_PARALAYANG: StatusMisiKelompok[] = [
   { misi: "teman-sekamar", status: "berhasil", dikirimOleh: "rani" },
 ];
 
-// [23583] Baru pindah kelompok (Coban Rondo, 460 = 430 misi + 30 tambahan). Tujuh misi tampil Belum;
+// [23583] Baru pindah kelompok (LUNA, 460 = 430 misi + 30 tambahan). Tujuh misi tampil Belum;
 // enam sisanya disimpulkan Berhasil (cocok dengan [24262] "6 dari 13 misi" dan 800 - 370 = 430).
 // Pagi sejuk: [23583] menulis Belum, [23911] dan [24159] menulis menunggu dari Wira 07.20; dipilih menunggu (2 frame).
 export const STATUS_MISI_COBAN_RONDO: StatusMisiKelompok[] = [
@@ -231,8 +231,8 @@ export const STATUS_MISI_COBAN_RONDO: StatusMisiKelompok[] = [
 
 /** Status per kelompok yang lengkap di desain. Kelompok lain hanya punya angka di PAPAN_MISI dan ANTREAN_PERSETUJUAN. */
 export const STATUS_MISI_PER_KELOMPOK: Partial<Record<IdKelompok, StatusMisiKelompok[]>> = {
-  paralayang: STATUS_MISI_PARALAYANG,
-  "coban-rondo": STATUS_MISI_COBAN_RONDO,
+  opus: STATUS_MISI_PARALAYANG,
+  "luna": STATUS_MISI_COBAN_RONDO,
 };
 
 // [119802] status misi mandiri Rani: 2 dari 6 berhasil, +90 poin pribadi.
@@ -254,7 +254,7 @@ export type BarisPapanMisi = {
   poin?: number;
 };
 
-// [24262] TV · Papan Misi kelompok, urut seperti di desain (abjad). Poin Paralayang dari semua frame peserta.
+// [24262] TV · Papan Misi kelompok, urut seperti di desain (abjad). Poin OPUS dari semua frame peserta.
 export const PAPAN_MISI = {
   judul: "PAPAN MISI",
   label: "WAM 2026  ·  MISI KELOMPOK",
@@ -264,17 +264,17 @@ export const PAPAN_MISI = {
   catatan: "Peringkat Misi dibuka di Award Night, Hari 3 pukul 18.00.",
   diperbarui: "08.20",
   baris: [
-    { kelompok: "cangar", misiSelesai: 3, tambahan: 20 },
-    { kelompok: "coban-rondo", misiSelesai: 6, tambahan: 30, poin: 460 },
-    { kelompok: "jodipan", misiSelesai: 2, tambahan: 20 },
-    { kelompok: "kayutangan", misiSelesai: 5, tambahan: 30 },
-    { kelompok: "paralayang", misiSelesai: 4, tambahan: 0, poin: 320 },
-    { kelompok: "tugu", misiSelesai: 4, tambahan: 30 },
+    { kelompok: "astra", misiSelesai: 3, tambahan: 20 },
+    { kelompok: "luna", misiSelesai: 6, tambahan: 30, poin: 460 },
+    { kelompok: "haiku", misiSelesai: 2, tambahan: 20 },
+    { kelompok: "neon", misiSelesai: 5, tambahan: 30 },
+    { kelompok: "opus", misiSelesai: 4, tambahan: 0, poin: 320 },
+    { kelompok: "carbon", misiSelesai: 4, tambahan: 30 },
   ] as BarisPapanMisi[],
 };
 
 // [23434] Progres kelompok, rincian poin (DRAF). Desain menulis Misi kelompok 320, Tambahan +30, Total 320 (tidak cocok);
-// dipilih tambahan 0 sesuai [24262] (Paralayang tanpa tambahan) dan total 320 di semua frame.
+// dipilih tambahan 0 sesuai [24262] (OPUS tanpa tambahan) dan total 320 di semua frame.
 export const RINCIAN_POIN_PARALAYANG = {
   misiKelompok: 320,
   tambahanPanitia: 0,
@@ -297,16 +297,16 @@ export type KirimanAntrean = { kelompok: IdKelompok; misi: string; dikirimOleh: 
 
 // [23911] Panitia · Antrean per kelompok: 5 kiriman dari 4 kelompok. [23854] menu: "5 menunggu dari 4 kelompok".
 export const ANTREAN_PERSETUJUAN: KirimanAntrean[] = [
-  { kelompok: "paralayang", misi: "sate-pertama", dikirimOleh: "dimas", jam: "19.41" },
-  { kelompok: "paralayang", misi: "pagi-sejuk", dikirimOleh: "raka", jam: "07.02" },
-  { kelompok: "jodipan", misi: "tiga-kelompok", dikirimOleh: "ayu", jam: "08.37" },
-  { kelompok: "kayutangan", misi: "teman-sebangku", dikirimOleh: "putra", jam: "08.15" },
-  { kelompok: "coban-rondo", misi: "pagi-sejuk", dikirimOleh: "wira", jam: "07.20" },
+  { kelompok: "opus", misi: "sate-pertama", dikirimOleh: "dimas", jam: "19.41" },
+  { kelompok: "opus", misi: "pagi-sejuk", dikirimOleh: "raka", jam: "07.02" },
+  { kelompok: "haiku", misi: "tiga-kelompok", dikirimOleh: "ayu", jam: "08.37" },
+  { kelompok: "neon", misi: "teman-sebangku", dikirimOleh: "putra", jam: "08.15" },
+  { kelompok: "luna", misi: "pagi-sejuk", dikirimOleh: "wira", jam: "07.20" },
 ];
 
 // [24016] Panitia · Detail kiriman Sate pertama di Batu dari Dimas.
 export const DETAIL_KIRIMAN_CONTOH = {
-  kelompok: "paralayang" as IdKelompok,
+  kelompok: "opus" as IdKelompok,
   misi: "sate-pertama",
   dikirimOleh: "dimas",
   jam: "19.41",

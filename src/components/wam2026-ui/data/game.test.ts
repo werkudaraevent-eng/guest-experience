@@ -66,11 +66,11 @@ describe("Guess the Spot", () => {
     }
   });
 
-  it("status Paralayang sesi 1: 7 selesai dari 9 yang ikut", () => {
+  it("status OPUS sesi 1: 7 selesai dari 9 yang ikut", () => {
     const st = G.GTS_STATUS_PARALAYANG_SESI_1;
     const hitung = (s: string) => st.filter((x) => x.status === s).length;
     const r = G.GTS_RINGKAS_PARALAYANG_SESI_1;
-    expect(st.map((x) => x.idOrang).sort()).toEqual(anggotaKelompok("paralayang").map((o) => o.id).sort());
+    expect(st.map((x) => x.idOrang).sort()).toEqual(anggotaKelompok("opus").map((o) => o.id).sort());
     expect([hitung("selesai"), hitung("menunggu-sinkron"), hitung("belum-main"), hitung("tidak-ikut")]).toEqual([r.selesai, r.menungguSinkron, r.belumMain, r.tidakIkut]);
     expect(st.length - r.tidakIkut).toBe(r.yangIkut);
   });
@@ -97,7 +97,7 @@ describe("Night Bingo", () => {
     for (const x of m) expect(x.poin).toBe(G.BINGO_KATEGORI.find((k) => k.kategori === x.kategori)!.poin);
   });
 
-  it("Paralayang 4 dari 16 kotak sah, 1 garis, 750 poin", () => {
+  it("OPUS 4 dari 16 kotak sah, 1 garis, 750 poin", () => {
     const papan = G.BINGO_PAPAN_PARALAYANG;
     expect(new Set(papan.map((k) => k.misi)).size).toBe(16);
     const sah = papan.filter((k) => k.status === "sah");
@@ -125,7 +125,7 @@ describe("Night Bingo", () => {
 describe("Karaoke Battle", () => {
   it("41 dari 50 penonton menilai penampilan 4", () => {
     const l = G.KARAOKE_LIVE;
-    expect([l.urutan, l.kelompok, l.suara, l.penonton]).toEqual([4, "paralayang", 41, 50]);
+    expect([l.urutan, l.kelompok, l.suara, l.penonton]).toEqual([4, "opus", 41, 50]);
     expect(Math.round((l.suara / l.penonton) * 100)).toBe(l.persen);
     expect(G.KARAOKE_INFO.kartu!.baris).toContain("41 dari 50 penonton sudah menilai");
   });
@@ -154,7 +154,7 @@ describe("Wahana Jatim Park 1", () => {
   const tingkatPoin = (id: string) => G.WAHANA_DAFTAR.find((w) => w.id === id)!.poin;
   const slot = G.WAHANA_SLOT_PARALAYANG;
 
-  it("Paralayang 413 poin tim = rata-rata 338 dari 10 anggota + 75 bonus jelajah, 17 wahana sah", () => {
+  it("OPUS 413 poin tim = rata-rata 338 dari 10 anggota + 75 bonus jelajah, 17 wahana sah", () => {
     const s = G.WAHANA_SKOR_PARALAYANG;
     expect(s.skorTim).toBe(413);
     expect(s.wahanaSah).toBe(17);
@@ -202,11 +202,11 @@ describe("Kuis dan Vote", () => {
     expect(k.sebelumSoal7.skorTim + k.hasilSoal7.tambahTim).toBe(k.hasilSoal7.skorTim);
     const papan = G.KUIS_SKOR_SOAL_7;
     expect(papan.map((p) => p.skor)).toEqual([...papan.map((p) => p.skor)].sort((a, b) => b - a));
-    expect(papan.find((p) => p.kelompok === "paralayang")).toEqual({ peringkat: 5, kelompok: "paralayang", skor: k.hasilSoal7.skorTim });
+    expect(papan.find((p) => p.kelompok === "opus")).toEqual({ peringkat: 5, kelompok: "opus", skor: k.hasilSoal7.skorTim });
     expect(new Set(papan.map((p) => p.kelompok)).size).toBe(6);
     const akhir = G.KUIS_SKOR_AKHIR;
     expect(akhir.map((p) => p.skor)).toEqual([...akhir.map((p) => p.skor)].sort((a, b) => b - a));
-    expect(akhir.find((p) => p.kelompok === "paralayang")!.skor).toBe(k.akhir.skorTim);
+    expect(akhir.find((p) => p.kelompok === "opus")!.skor).toBe(k.akhir.skorTim);
     expect(new Set(akhir.map((p) => p.kelompok)).size).toBe(6);
     expect(jumlah(G.KUIS_SOAL_CONTOH.opsi.map((o) => o.persen))).toBe(100);
   });
@@ -227,17 +227,17 @@ describe("skor semua kelompok per game", () => {
     for (const s of Object.values(skor)) expect(Object.keys(s).sort()).toEqual([...ID_KELOMPOK].sort());
   });
 
-  it("peringkat Paralayang sama dengan Rapor Kelompokku", () => {
-    expect(peringkat(skor.spot, "paralayang")).toBe(G.GTS_RAPOR_PARALAYANG.peringkat);
-    expect(G.GTS_RAPOR_PARALAYANG.sesi1 + G.GTS_RAPOR_PARALAYANG.sesi2).toBe(skor.spot.paralayang);
-    expect(peringkat(skor.karaoke, "paralayang")).toBe(2);
-    expect(peringkat(skor.bingo, "paralayang")).toBe(G.BINGO_RAPOR_PARALAYANG.peringkat);
-    expect(peringkat(skor.wahana, "paralayang")).toBe(G.WAHANA_RAPOR_PARALAYANG.peringkat);
+  it("peringkat OPUS sama dengan Rapor Kelompokku", () => {
+    expect(peringkat(skor.spot, "opus")).toBe(G.GTS_RAPOR_PARALAYANG.peringkat);
+    expect(G.GTS_RAPOR_PARALAYANG.sesi1 + G.GTS_RAPOR_PARALAYANG.sesi2).toBe(skor.spot.opus);
+    expect(peringkat(skor.karaoke, "opus")).toBe(2);
+    expect(peringkat(skor.bingo, "opus")).toBe(G.BINGO_RAPOR_PARALAYANG.peringkat);
+    expect(peringkat(skor.wahana, "opus")).toBe(G.WAHANA_RAPOR_PARALAYANG.peringkat);
   });
 
-  it("juara Karaoke Tugu 982, Paralayang 923, Jodipan 868", () => {
+  it("juara Karaoke CARBON 982, OPUS 923, HAIKU 868", () => {
     const urut = [...ID_KELOMPOK].sort((a, b) => skor.karaoke[b] - skor.karaoke[a]);
-    expect(urut.slice(0, 3).map((k) => [k, skor.karaoke[k]])).toEqual([["tugu", 982], ["paralayang", 923], ["jodipan", 868]]);
+    expect(urut.slice(0, 3).map((k) => [k, skor.karaoke[k]])).toEqual([["carbon", 982], ["opus", 923], ["haiku", 868]]);
   });
 });
 

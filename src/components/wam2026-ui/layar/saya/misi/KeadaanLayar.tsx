@@ -25,9 +25,9 @@ export function KeadaanLayar({ jenis }: PropsLayar & { jenis: JenisKeadaan }) {
       case "tanpa-kelompok":
         return <KeadaanMisi ikon="users-three" nada="deep" judul="Kamu belum masuk kelompok" isi="Hubungi panitia supaya kamu dimasukkan." aksi={<TombolTautan href={app(RUTE.bantuan)}>Hubungi panitia</TombolTautan>} />;
       case "kerja-bagus":
-        return <KeadaanMisi ikon="check-circle" nada="hijau" gelembung={{ kecil: "hijau", besar: "hijau" }} judul="Kerja bagus" isi="Fotomu bikin Paralayang naik poin." aksi={oke} />;
+        return <KeadaanMisi ikon="check-circle" nada="hijau" gelembung={{ kecil: "hijau", besar: "hijau" }} judul="Kerja bagus" isi="Fotomu bikin OPUS naik poin." aksi={oke} />;
       case "berhasil":
-        return <KeadaanMisi ikon="check-circle" nada="hijau" gelembung={{ kecil: "hijau", besar: "hijau" }} judul="Misi berhasil" isi={`+${lengkap.poin} poin masuk ke Paralayang.`} aksi={oke} />;
+        return <KeadaanMisi ikon="check-circle" nada="hijau" gelembung={{ kecil: "hijau", besar: "hijau" }} judul="Misi berhasil" isi={`+${lengkap.poin} poin masuk ke OPUS.`} aksi={oke} />;
       case "terkirim":
         return <KeadaanMisi ikon="paper-plane-tilt" nada="kuning" gelembung={{ kecil: "rose", besar: "kuning" }} judul="Foto terkirim" isi="Panitia akan segera mengecek. Poin masuk setelah disetujui." aksi={<TombolTautan href={KE_DAFTAR}>Kembali ke daftar misi</TombolTautan>} />;
       case "peringkat":

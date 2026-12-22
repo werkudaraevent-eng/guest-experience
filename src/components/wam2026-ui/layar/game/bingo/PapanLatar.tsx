@@ -11,7 +11,7 @@ import { useSisa } from "./useSisa";
 import s from "./papan.module.css";
 
 /*
- * Papan Kelompok Paralayang (frame 76357, 77070, 114471, dan latar semua sheet P04 sampai P11):
+ * Papan Kelompok OPUS (frame 76357, 77070, 114471, dan latar semua sheet P04 sampai P11):
  * kepala (Kembali, NIGHT BINGO, nama kelompok, sisa waktu), tiga angka tim, papan 4 x 4, keterangan.
  * Garis jadi diberi bingkai merah 3 px; kotak sah memakai foto tim dengan lapis gelap.
  */
@@ -65,7 +65,7 @@ function Kotak({ kotak, garis, onKetuk }: { kotak: KotakBingo; garis: boolean; o
   );
 }
 
-/** Kepala papan: Kembali, NIGHT BINGO, Kelompok Paralayang, chip sisa waktu. */
+/** Kepala papan: Kembali, NIGHT BINGO, Kelompok OPUS, chip sisa waktu. */
 export function KepalaPapan({ sisaAwal, kembaliKe = app(RUTE_BINGO.pembuka) }: { sisaAwal: string; kembaliKe?: string }) {
   const sisa = useSisa(sisaAwal);
   return (

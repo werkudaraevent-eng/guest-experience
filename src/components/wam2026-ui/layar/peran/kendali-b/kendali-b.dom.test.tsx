@@ -42,19 +42,19 @@ function entri(frame: string, pola?: string) {
 
 const TEKS_KUNCI: Record<string, string[]> = {
   "77301": ["Tinjauan Bingo", "Perlu ditinjau 3", "Banding 1", "Lolos AI 34", "Candid Duo · Chill 75 · dikirim Rani 20.17", "Foto gelap", "Catatan AI · 62%", "Trick Eye · dikirim 20.18 · AI 61%", "Keputusan terkirim ke HP tim dalam 10 detik."],
-  "77394": ["Tolak kiriman", "Candid Duo · Kelompok Paralayang · 20.17", "Wajah sulit dikenali", "Tim tetap bisa foto ulang, sisa 4 dari 5", "Konfirmasi tolak"],
-  "77458": ["Audit sekilas. Ketuk foto untuk melihat detail dan membatalkan bila ada kecurangan.", "Paralayang · AI 94%", "Kayutangan · AI 87%", "38 kotak sah malam ini", "34 lolos AI, 4 disetujui panitia. Skor dikunci sebelum Award Night."],
-  "77553": ["Detail foto", "Lampion Check", "Landmark · 100 poin", "Kelompok Paralayang · dikirim Rani 20.04", "Lolos AI · 94%", "Bagian dari Baris 1"],
+  "77394": ["Tolak kiriman", "Candid Duo · Kelompok OPUS · 20.17", "Wajah sulit dikenali", "Tim tetap bisa foto ulang, sisa 4 dari 5", "Konfirmasi tolak"],
+  "77458": ["Audit sekilas. Ketuk foto untuk melihat detail dan membatalkan bila ada kecurangan.", "OPUS · AI 94%", "NEON · AI 87%", "38 kotak sah malam ini", "34 lolos AI, 4 disetujui panitia. Skor dikunci sebelum Award Night."],
+  "77553": ["Detail foto", "Lampion Check", "Landmark · 100 poin", "Kelompok OPUS · dikirim Rani 20.04", "Lolos AI · 94%", "Bagian dari Baris 1"],
   "77591": ["Night Bingo", "Ditutup 21.00", "00:42:40", "MOMEN TERBARU YANG SAH", "Street Food · Chill 75 · 20.16", "38", "kotak sah malam ini", "6 kelompok bermain · 16 kotak per papan", "Peringkat dibuka di Award Night Hari 3 pukul 18.00"],
   "78784": ["Tinjauan Wahana", "88", "wahana aktif", "Froggy · Seru · 150 pt", "Foto profil Nadia", "Pemegang slot: Nadia · dikirim 10.52", "CATATAN AI · 71%", "Hanya foto di papan nama", "Gold Mining Coaster · 10.48 · AI 64%", "Sesi tutup 13.00. Foto yang ragu diselesaikan paling lambat 17.00."],
   "78904": ["Status wahana", "3 slot per wahana untuk tiap kelompok", "DRAF", "Science Center dialihkan ke Indonesia Heritage Museum", "13 wahana utama", "Santai · 100 pt · perawatan sejak 09.40", "1 cadangan", "Santai · 100 pt · pengganti Science Center"],
   "79733": ["Finalisasi Award Night", "HARI 3 · 15.10", "3 dari 5 siap", "Batas 18.00", "Game 2 · Night Bingo", "Game 3 · Karaoke Battle", "55 dari 57 tersinkron", "Lihat 2 orang", "Buka antrean", "Aktif setelah 2 HP kereta tersinkron dan 2 foto Wahana selesai ditinjau."],
   "79823": ["HARI 3 · 17.20", "5 dari 5 siap", "0 antrean tinjauan · 129 wahana sah", "Setelah dikunci, skor tidak bisa diubah lagi."],
   "79909": ["Kunci skor final", "Kunci sekarang"],
-  "79959": ["Kendali Layar Award Night", "Skor final terkunci · Layar besar terhubung", "Juara Kelompok Tugu · 895 poin", "Game 2 · Night Bingo", "Sedang tampil", "Layar besar dan HP peserta menampilkan podium Night Bingo.", "Buka Game 3 di layar", "Bisa dibuka setelah tahap 3", "Podium juara umum dan klasemen 6 kelompok, termasuk kolom Misi.", "Bisa dibuka setelah tahap 4"],
+  "79959": ["Kendali Layar Award Night", "Skor final terkunci · Layar besar terhubung", "Juara Kelompok CARBON · 895 poin", "Game 2 · Night Bingo", "Sedang tampil", "Layar besar dan HP peserta menampilkan podium Night Bingo.", "Buka Game 3 di layar", "Bisa dibuka setelah tahap 3", "Podium juara umum dan klasemen 6 kelompok, termasuk kolom Misi.", "Bisa dibuka setelah tahap 4"],
   "80063": ["Buka Game 3 Karaoke Battle", "Layar besar dan HP 60 peserta langsung menampilkan juara Karaoke Battle. Tahap yang sudah dibuka tidak bisa ditutup lagi.", "Buka sekarang"],
-  "79596": ["Klasemen WAM", "Hanya untuk BOD", "Sementara", "Belum final: 2 foto Wahana masih ditinjau panitia dan 2 HP kereta belum tersinkron.", "HARI 3 · 15.10", "4.170", "3.324", "Juara per game", "Wahana Jatim Park 1", "Kelompok Coban Rondo"],
-  "80124": ["Award Night WAM 2026", "Tahap 2 dari 5", "JUARA GAME 2", "Night Bingo", "Kotak sah · garis +300", "44 kotak sah dari 6 papan", "Coban Rondo", "Game 3 Karaoke Battle dibuka berikutnya. Klasemen lengkap tampil di Grand Reveal."],
+  "79596": ["Klasemen WAM", "Hanya untuk BOD", "Sementara", "Belum final: 2 foto Wahana masih ditinjau panitia dan 2 HP kereta belum tersinkron.", "HARI 3 · 15.10", "4.170", "3.324", "Juara per game", "Wahana Jatim Park 1", "Kelompok LUNA"],
+  "80124": ["Award Night WAM 2026", "Tahap 2 dari 5", "JUARA GAME 2", "Night Bingo", "Kotak sah · garis +300", "44 kotak sah dari 6 papan", "LUNA", "Game 3 Karaoke Battle dibuka berikutnya. Klasemen lengkap tampil di Grand Reveal."],
   "80180": ["Tahap 5 dari 5", "GRAND REVEAL", "Juara umum WAM 2026", "Total = Spot + Bingo + Karaoke + Wahana + Misi.", "Hadiah untuk para juara diumumkan malam ini oleh MC"],
 };
 
@@ -85,7 +85,7 @@ describe("registri kendali-b", () => {
 describe("data lokal", () => {
   it("urutan tahap ikut keputusan 17 Des dan podium Bingo dari skor", () => {
     expect(TAHAP.map((t) => t.judul).slice(1, 3)).toEqual(["Game 2 · Night Bingo", "Game 3 · Karaoke Battle"]);
-    expect(podium(BINGO_SKOR_KELOMPOK)).toEqual([{ kelompok: "tugu", poin: 1400 }, { kelompok: "coban-rondo", poin: 1225 }, { kelompok: "paralayang", poin: 1125 }]);
+    expect(podium(BINGO_SKOR_KELOMPOK)).toEqual([{ kelompok: "carbon", poin: 1400 }, { kelompok: "luna", poin: 1225 }, { kelompok: "opus", poin: 1125 }]);
   });
 });
 
@@ -108,15 +108,15 @@ describe("interaksi", () => {
   it("Bingo: Setujui, baris daftar membuka kiriman, segmen Banding dan audit", async () => {
     const { e } = entri("77301");
     await act(async () => { pasang(e.komponen); });
-    fireEvent.click(screen.getByRole("button", { name: /Buka kiriman Kelompok Cangar/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Buka kiriman Kelompok ASTRA/ }));
     expect(screen.getByText("Street Food · Chill 75 · dikirim 20.19")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Setujui" }));
     expect(screen.getByText("Perlu ditinjau 2")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Banding 1" }));
     expect(screen.getByText("Speed & Gravity · Rides 150 · dikirim 20.21")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Lolos AI 34" }));
-    const ubin = screen.getByRole("link", { name: /Detail Lampion Check, Paralayang/ });
-    expect(ubin.getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/panitia/night-bingo/audit/paralayang/lampion-check");
+    const ubin = screen.getByRole("link", { name: /Detail Lampion Check, OPUS/ });
+    expect(ubin.getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/panitia/night-bingo/audit/opus/lampion-check");
     fireEvent.click(screen.getByRole("button", { name: "Aturan pemeriksa otomatis" }));
     expect(screen.getByText("Keyakinan AI minimal 85%")).toBeTruthy();
   });
@@ -139,7 +139,7 @@ describe("interaksi", () => {
     expect(screen.getByText("Pilih alasan bila ditolak dulu.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Kursi tidak terlihat/ }));
     fireEvent.click(screen.getByRole("button", { name: "Tolak" }));
-    expect(screen.getAllByText(/Kelompok Tugu/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Kelompok CARBON/).length).toBeGreaterThan(0);
     expect(screen.queryByText("Froggy · Seru · 150 pt")).toBeNull();
     expect(screen.getByText("Gold Mining Coaster · Adrenalin · 220 pt")).toBeTruthy();
   });
@@ -179,7 +179,7 @@ describe("interaksi", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Buka Game 3 Karaoke Battle" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Buka sekarang" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.getByText("Juara Kelompok Tugu · 1.400 poin")).toBeTruthy();
+    expect(screen.getByText("Juara Kelompok CARBON · 1.400 poin")).toBeTruthy();
     expect(screen.getByText("Layar besar dan HP peserta menampilkan podium Karaoke Battle.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Buka Game 4 di layar" })).toBeTruthy();
   });

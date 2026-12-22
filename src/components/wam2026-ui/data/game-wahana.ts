@@ -4,7 +4,7 @@ import type { InfoGame, KeadaanGame, LayarGame, SkorKelompok } from "./game-tipe
 /*
  * Game 4 Wahana Jatim Park 1: Hari 3, 09.00 sampai 13.00, slot wahana dan foto bukti.
  * Sumber: desain 23 Wahana Jatim Park 1, 09 Detail sesi, 34b Admin game, 24 Klasemen.
- * Keadaan contoh 10.45, peserta contoh Dimas: Paralayang 413 poin tim, 17 wahana sah, rata-rata 338 dari 10 anggota + 75 bonus jelajah.
+ * Keadaan contoh 10.45, peserta contoh Dimas: OPUS 413 poin tim, 17 wahana sah, rata-rata 338 dari 10 anggota + 75 bonus jelajah.
  * Jumlah slot 3 per wahana untuk tiap kelompok masih DRAF.
  */
 
@@ -24,11 +24,11 @@ export const WAHANA_INFO: InfoGame = {
     "Foto sah, poin masuk. Makin ekstrem wahananya, makin besar poinnya.",
   ],
   draf: ["Jumlah slot 3 per wahana untuk tiap kelompok masih DRAF."],
-  kelompokContoh: "paralayang",
+  kelompokContoh: "opus",
   pesertaContoh: "dimas",
   kartu: {
     label: "TANTANGAN WAHANA JATIM PARK 1",
-    judul: "Kelompok Paralayang",
+    judul: "Kelompok OPUS",
     baris: ["413", "poin tim", "17 wahana sah · rata-rata 338 dari 10 anggota", "Slotmu sekarang: Flying Tornado"],
     sisa: "Tutup 13.00",
     tombol: "Buka tantangan",
@@ -110,7 +110,7 @@ export type SlotWahana = {
 };
 
 /**
- * Slot Kelompok Paralayang pukul 10.45 di daftar wahana (P03, tanpa Science Center yang tutup).
+ * Slot Kelompok OPUS pukul 10.45 di daftar wahana (P03, tanpa Science Center yang tutup).
  * Desain hanya menampilkan 15 chip sah; rani di Superman Coaster (tertutup chip "Kamu selesai") dan
  * sari di Rumah Adat Madura ditambahkan supaya cocok dengan hitungan per anggota (Rani 3, Sari 3) dan rata-rata 338.
  */
@@ -210,17 +210,17 @@ export const WAHANA_TINJAUAN_PANITIA = {
   lolosAi: 88,
   wahanaAktif: 13,
   antrean: [
-    { kelompok: "paralayang", wahana: "froggy", jam: "10.52", ai: 71, pemegang: "nadia" },
-    { kelompok: "tugu", wahana: "gold-mining-coaster", jam: "10.48", ai: 64 },
-    { kelompok: "cangar", wahana: "sky-ride", jam: "10.50", ai: 58 },
-    { kelompok: "coban-rondo", wahana: "galeri-etnik", jam: "10.55", ai: 60 },
+    { kelompok: "opus", wahana: "froggy", jam: "10.52", ai: 71, pemegang: "nadia" },
+    { kelompok: "carbon", wahana: "gold-mining-coaster", jam: "10.48", ai: 64 },
+    { kelompok: "astra", wahana: "sky-ride", jam: "10.50", ai: 58 },
+    { kelompok: "luna", wahana: "galeri-etnik", jam: "10.55", ai: 60 },
   ] as AntreanWahana[],
   catatanAi: "Duduk di kursi dengan pengaman terpasang. Wajah agak jauh dari kamera.",
   alasanTolak: ["Hanya foto di papan nama", "Kursi tidak terlihat", "Bukan pemegang slot"],
   catatan: "Sesi tutup 13.00. Foto yang ragu diselesaikan paling lambat 17.00.",
   pengalihan: {
     judul: "Science Center dialihkan ke Indonesia Heritage Museum",
-    teks: "Peserta tidak lagi melihat Science Center. 2 slot yang dipegang dilepas tanpa penalti: Tugu 1, Cangar 1.",
+    teks: "Peserta tidak lagi melihat Science Center. 2 slot yang dipegang dilepas tanpa penalti: CARBON 1, ASTRA 1.",
   },
 } as const;
 
@@ -231,7 +231,7 @@ export const WAHANA_LAYAR: Record<KeadaanGame, LayarGame> = {
     teks: "Hari 3, 09.00 sampai 13.00. Tiap orang maksimal 3 wahana berbeda.", tombol: "Pilih wahana", frame: 78637,
   },
   berlangsung: {
-    chip: "Sedang berlangsung", judul: "Kelompok Paralayang", teks: "17 wahana sah · rata-rata 338 dari 10 anggota", tombol: "Buka tantangan", frame: 77679,
+    chip: "Sedang berlangsung", judul: "Kelompok OPUS", teks: "17 wahana sah · rata-rata 338 dari 10 anggota", tombol: "Buka tantangan", frame: 77679,
   },
   selesai: {
     chip: "Ke-1 dari 6", judul: "Wahana Jatim Park 1", teks: "Ke-1 dari 6 · 23 wahana sah", frame: 79355,
@@ -240,12 +240,12 @@ export const WAHANA_LAYAR: Record<KeadaanGame, LayarGame> = {
 
 // 79496 Klasemen lengkap: kolom Wahana
 export const WAHANA_SKOR_KELOMPOK: SkorKelompok = {
-  paralayang: 655,
-  jodipan: 622,
-  tugu: 653,
-  kayutangan: 545,
-  cangar: 522,
-  "coban-rondo": 617,
+  opus: 655,
+  haiku: 622,
+  carbon: 653,
+  neon: 545,
+  astra: 522,
+  "luna": 617,
 };
 
 // 79355 Rapor Kelompokku: Wahana ke-1 dari 6, 23 wahana sah (akhir sesi)

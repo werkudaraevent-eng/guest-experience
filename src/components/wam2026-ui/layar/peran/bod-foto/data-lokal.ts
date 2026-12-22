@@ -39,17 +39,17 @@ export const KARBON_ACARA_BOD = {
     { label: "Makan", nilai: "1.393 kg · 18%", persen: 18 },
   ],
   perKelompok: [
-    { kelompok: "paralayang" as IdKelompok, kg: "1.300 kg" },
-    { kelompok: "jodipan" as IdKelompok, kg: "1.270 kg" },
-    { kelompok: "tugu" as IdKelompok, kg: "1.310 kg" },
-    { kelompok: "kayutangan" as IdKelompok, kg: "1.290 kg" },
-    { kelompok: "cangar" as IdKelompok, kg: "1.160 kg" },
-    { kelompok: "coban-rondo" as IdKelompok, kg: "1.410 kg" },
+    { kelompok: "opus" as IdKelompok, kg: "1.300 kg" },
+    { kelompok: "haiku" as IdKelompok, kg: "1.270 kg" },
+    { kelompok: "carbon" as IdKelompok, kg: "1.310 kg" },
+    { kelompok: "neon" as IdKelompok, kg: "1.290 kg" },
+    { kelompok: "astra" as IdKelompok, kg: "1.160 kg" },
+    { kelompok: "luna" as IdKelompok, kg: "1.410 kg" },
   ],
   catatan: "Diisi panitia dan intern. Angka berubah sampai semua peserta lengkap.",
 } as const;
 
-/** MBTI fiktif untuk kelompok selain Paralayang (Paralayang ada di data/peran.ts MBTI_PARALAYANG). */
+/** MBTI fiktif untuk kelompok selain OPUS (OPUS ada di data/peran.ts MBTI_PARALAYANG). */
 export const MBTI_LAIN: Record<string, string> = {
   ayu: "ISFJ", citra: "ESFJ", eko: "ESTJ", gilang: "ISTP", wulan: "INFP", indra: "ISTJ", maya: "ENFP", arga: "ESTP", sinta: "ESFP", teddy: "ENTJ",
   dewi: "INFJ", galih: "ESTJ", reza: "ENFP", rangga: "INTP", kirana: "ISTJ", salsa: "ISFJ", joko: "ESFJ", budi: "ISTJ", lukman: "INTJ", vina: "ISFP",
@@ -133,7 +133,7 @@ export const FOTO_PORTAL = "/dev/wam2026-ui/kv-shaping-tomorrow.jpg";
  * Klasemen final (4.170, 3.934, 3.859) baru dipakai di layar klasemen lengkap dan Award Night.
  */
 export const KLASEMEN_SEMENTARA_BOD: { peringkat: number; kelompok: IdKelompok; total: number }[] = [
-  { peringkat: 1, kelompok: "tugu", total: 3920 },
-  { peringkat: 2, kelompok: "coban-rondo", total: 3774 },
-  { peringkat: 3, kelompok: "paralayang", total: 3704 },
+  { peringkat: 1, kelompok: "carbon", total: 3920 },
+  { peringkat: 2, kelompok: "luna", total: 3774 },
+  { peringkat: 3, kelompok: "opus", total: 3704 },
 ];

@@ -74,7 +74,7 @@ describe("Hub", () => {
       pasang(HubGtsDibuka);
     });
     expect(screen.getByText("Perjalanan hari ini")).toBeTruthy();
-    expect(screen.getByText("Kelompok Paralayang")).toBeTruthy();
+    expect(screen.getByText("Kelompok OPUS")).toBeTruthy();
     expect(screen.getByText("Sekitar 1,5 jam sebelum tiba")).toBeTruthy();
     expect(screen.getByText("Selesai 7")).toBeTruthy();
     expect(screen.getByText("Tidak ikut (izin) 1")).toBeTruthy();

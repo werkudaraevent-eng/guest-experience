@@ -26,8 +26,8 @@ describe("penilaian slider", () => {
 });
 
 describe("urutan tampil", () => {
-  it("P03: Paralayang sedang dinilai, Coban Rondo kelompokmu, Kayutangan menunggu", () => {
-    const b = barisUrutan(KARAOKE_URUTAN, { dinilaiKe: 4, kelompokmu: "coban-rondo", suaraSekarang: 42, ditutup: false });
+  it("P03: OPUS sedang dinilai, LUNA kelompokmu, NEON menunggu", () => {
+    const b = barisUrutan(KARAOKE_URUTAN, { dinilaiKe: 4, kelompokmu: "luna", suaraSekarang: 42, ditutup: false });
     expect(b.map((x) => x.status)).toEqual([
       "Selesai · kamu sudah menilai · 46 dari 50 suara",
       "Selesai · kamu sudah menilai · 44 dari 51 suara",
@@ -38,8 +38,8 @@ describe("urutan tampil", () => {
     ]);
   });
 
-  it("P03b: vote ditutup, Paralayang selesai 48 dari 50", () => {
-    const b = barisUrutan(KARAOKE_URUTAN, { dinilaiKe: 4, kelompokmu: "coban-rondo", suaraSekarang: 48, ditutup: true });
+  it("P03b: vote ditutup, OPUS selesai 48 dari 50", () => {
+    const b = barisUrutan(KARAOKE_URUTAN, { dinilaiKe: 4, kelompokmu: "luna", suaraSekarang: 48, ditutup: true });
     expect(b[3].status).toBe("Selesai · kamu sudah menilai · 48 dari 50 suara");
     expect(b[4].status).toBe("Kelompokmu · bersiap tampil");
   });

@@ -21,7 +21,7 @@ import s from "./km.module.css";
 type Awal = "ganti-nama" | "ganti-nama-galat" | "koordinator" | "dipindahkan";
 const MAKS_NAMA = 40;
 
-const idSah = (id: string | undefined): IdKelompok => (KELOMPOK.some((k) => k.id === id) ? (id as IdKelompok) : "paralayang");
+const idSah = (id: string | undefined): IdKelompok => (KELOMPOK.some((k) => k.id === id) ? (id as IdKelompok) : "opus");
 
 function SheetGantiNama({ id, terbuka, onTutup, awalNilai }: { id: IdKelompok; terbuka: boolean; onTutup: () => void; awalNilai: string }) {
   const toko = useToko();
@@ -124,11 +124,11 @@ export function DetailKelompok({ param, awal }: PropsLayar & { awal?: Awal }) {
   const koordinator = toko.koordinator[id];
   const [sheet, setSheet] = useState<"nama" | "koordinator" | null>(awal === "koordinator" ? "koordinator" : awal?.startsWith("ganti-nama") ? "nama" : null);
 
-  // Frame 20592: Rani baru dipindah ke Coban Rondo, toast dengan Batalkan.
+  // Frame 20592: Rani baru dipindah ke LUNA, toast dengan Batalkan.
   useEffect(() => {
-    if (awal !== "dipindahkan" || kelompokDari("rani") !== "paralayang") return;
-    const batal = pindahkan("rani", "coban-rondo");
-    tampilToast(`Dipindahkan. Rani sekarang di ${toko.nama["coban-rondo"]}.`, batal);
+    if (awal !== "dipindahkan" || kelompokDari("rani") !== "opus") return;
+    const batal = pindahkan("rani", "luna");
+    tampilToast(`Dipindahkan. Rani sekarang di ${toko.nama["luna"]}.`, batal);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [awal]);
 
@@ -169,7 +169,7 @@ export function DetailKelompok({ param, awal }: PropsLayar & { awal?: Awal }) {
         </ul>
       </div>
 
-      <SheetGantiNama id={id} terbuka={sheet === "nama"} onTutup={() => setSheet(null)} awalNilai={awal === "ganti-nama-galat" ? "Tugu" : kelompok.nama} />
+      <SheetGantiNama id={id} terbuka={sheet === "nama"} onTutup={() => setSheet(null)} awalNilai={awal === "ganti-nama-galat" ? "CARBON" : kelompok.nama} />
       <SheetKoordinator id={id} terbuka={sheet === "koordinator"} onTutup={() => setSheet(null)} awalPilih={koordinator ?? (awal === "koordinator" ? "bagas" : null)} />
       <ToastBatalkan />
     </>

@@ -21,7 +21,7 @@ export const JEDA_MULAI_MS = 6000;
 export function LobiKuis() {
   const router = useRouter();
   const layar = KUIS_LAYAR["belum-dibuka"];
-  const kelompok = cariKelompok(KUIS_INFO.kelompokContoh ?? "paralayang");
+  const kelompok = cariKelompok(KUIS_INFO.kelompokContoh ?? "opus");
 
   useEffect(() => {
     const t = setTimeout(() => router.push(app(`${RUTE.kuis}/soal`)), JEDA_MULAI_MS);

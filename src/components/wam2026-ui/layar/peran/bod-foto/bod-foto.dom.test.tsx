@@ -44,8 +44,8 @@ const TEKS: Record<string, string[]> = {
   "84981": ["Pemaparan departemen", "58 dari 60 hadir", "BELUM TERCATAT", "Raka", "Laras"],
   "85060": ["57 dari 60 mengisi", "Kamu paling suka ngapain di luar kerjaan?", "Musik", "Lihat jawaban per orang"],
   "85821": ["Belum ada jawaban"],
-  "85158": ["ISTJ", "Paralayang", "E 5 · I 5"],
-  "85313": ["Kelompok Paralayang", "10 orang · 5 pimpinan", "Rani", "ENFP"],
+  "85158": ["ISTJ", "OPUS", "E 5 · I 5"],
+  "85313": ["Kelompok OPUS", "10 orang · 5 pimpinan", "Rani", "ENFP"],
   "85453": ["Sari", "Ada Lovelace", "Kamar 214", "JAWABAN KUESIONER", "ISFJ"],
   "85549": ["7.740", "kg CO₂e", "Kamar", "5.650 kg · 73%", "1.410 kg"],
   "55872": ["Halo, Rizky", "Lensa Kota", "Album tujuan", "Tarik foto atau folder ke sini", "Pilih foto", "Pilih folder"],
@@ -96,11 +96,11 @@ describe("interaksi BOD", () => {
 
   it("Profil: pemilih kelompok membuka sheet dan mengganti daftar; cari nama menyaring", async () => {
     await tampil(cari("85313", "bod"));
-    fireEvent.click(screen.getByRole("button", { name: /Kelompok Paralayang/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Kelompok OPUS/ }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: /Kelompok Tugu/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Kelompok CARBON/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("Kelompok Tugu")).toBeTruthy();
+    expect(screen.getByText("Kelompok CARBON")).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Cari nama" }), { target: { value: "sari" } });
     expect(screen.getByRole("list", { name: "Hasil cari" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Sari/ }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/bod/profil/sari");

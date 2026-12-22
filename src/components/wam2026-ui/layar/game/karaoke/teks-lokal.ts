@@ -84,7 +84,7 @@ export const TEKS_VOTE = {
   toastNilai: "Nilaimu terkirim secara rahasia",
   toastPenilaian: "Penilaianmu terkirim secara rahasia",
   ideChip: VOTE_IDE_TERBAIK.ide,
-  ideJudul: "Ide Kelompok Paralayang",
+  ideJudul: "Ide Kelompok OPUS",
   ideInfo: `Sisa waktu ${VOTE_IDE_TERBAIK.sisa} · BOD ${VOTE_IDE_TERBAIK.bodMenilai} sudah menilai`,
   /** 109265: desain menulis 1 dari 5 foto, kartu yang tampil hanya 2. */
   jumlahFoto: 5,

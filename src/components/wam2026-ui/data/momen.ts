@@ -70,7 +70,7 @@ const KOMENTAR_RANI: Komentar[] = [
 // [106251] v01, [106340] v02, [107760] v15, [122108] i01, [106828] v08, [122197] i02, [14892] m25
 export const POS_MOMEN: PosMomen[] = [
   {
-    id: "rani-kereta", penulis: "rani", kelompok: "paralayang", lokasi: "Kereta ke Malang", waktu: "10.02", hari: 1,
+    id: "rani-kereta", penulis: "rani", kelompok: "opus", lokasi: "Kereta ke Malang", waktu: "10.02", hari: 1,
     // Slide 2 dan 3 tidak terlihat di desain (1/3); diisi foto grup yang paling mirip.
     foto: [FOTO("foto-rani-berangkat"), FOTO("foto-tandai-grup"), FOTO("foto-editor-tim")],
     keterangan: "Foto bareng dulu sebelum naik kereta. Siapa ikut foto lagi di Stasiun Malang nanti sore?",
@@ -80,18 +80,18 @@ export const POS_MOMEN: PosMomen[] = [
     komentar: KOMENTAR_RANI,
   },
   {
-    id: "bagas-stasiun", penulis: "bagas", kelompok: "paralayang", lokasi: "Stasiun Tugu", waktu: "09.48", hari: 1,
+    id: "bagas-stasiun", penulis: "bagas", kelompok: "opus", lokasi: "Stasiun Tugu", waktu: "09.48", hari: 1,
     foto: [FOTO("foto-bagas-stasiun")],
     keterangan: "", reaksi: nol, jumlahKomentar: 0, komentar: [],
   },
   {
-    id: "laras-pagi", penulis: "laras", kelompok: "cangar", lokasi: "Yogyakarta", waktu: "07.05", hari: 1,
+    id: "laras-pagi", penulis: "laras", kelompok: "astra", lokasi: "Yogyakarta", waktu: "07.05", hari: 1,
     foto: [FOTO("foto-laras-sarapan")],
     keterangan: "Pagi cerah sebelum ke stasiun.", reaksi: nol, jumlahKomentar: 0, komentar: [],
   },
   // [14892] m25 dan [1531] Momen lama: foto Sari 10.02 hanya muncul di pemandang foto
   {
-    id: "sari-pemandang", penulis: "sari", kelompok: "paralayang", lokasi: "", waktu: "10.02", hari: 1,
+    id: "sari-pemandang", penulis: "sari", kelompok: "opus", lokasi: "", waktu: "10.02", hari: 1,
     foto: [FOTO("foto-pemandang-sari")],
     keterangan: "", reaksi: nol, jumlahKomentar: 0, komentar: [],
   },
@@ -116,7 +116,7 @@ export const REAKSI_ORANG: { pos: string; orang: string; jenis: JenisReaksi }[] 
   { pos: "rani-kereta", orang: "bima", jenis: "api" },
   { pos: "rani-kereta", orang: "putri", jenis: "suka" },
   { pos: "rani-kereta", orang: "raka", jenis: "senyum" },
-  // "Tika · Jodipan" di desain; di orang.ts tokoh Jodipan bernama Tika adalah Maya Tika.
+  // "Tika · HAIKU" di desain; di orang.ts tokoh HAIKU bernama Tika adalah Maya Tika.
   { pos: "rani-kereta", orang: "maya", jenis: "suka" },
 ];
 

@@ -168,7 +168,7 @@ describe("Night Bingo peserta", () => {
 
   it("P01 kartu Beranda", () => {
     bungkus(<KartuBerandaBingo />);
-    expect(screen.getByText("Papan Kelompok Paralayang")).toBeTruthy();
+    expect(screen.getByText("Papan Kelompok OPUS")).toBeTruthy();
     expect(screen.getByText("4 dari 16 kotak sah · 1 garis · 750 poin")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Buka papan" }).getAttribute("href")).toBe(`${A}game/night-bingo/papan/garis`);
   });

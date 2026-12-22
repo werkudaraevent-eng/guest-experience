@@ -24,7 +24,7 @@ describe("misi", () => {
     expect(PAPAN_MISI.poinTersedia).toBe(MISI_KELOMPOK.reduce((t, m) => t + m.poin, 0));
   });
 
-  it("status Paralayang mencakup 13 misi sekali, angkanya cocok dengan desain", () => {
+  it("status OPUS mencakup 13 misi sekali, angkanya cocok dengan desain", () => {
     expect(STATUS_MISI_PARALAYANG.map((s) => s.misi).sort()).toEqual(MISI_KELOMPOK.map((m) => m.id).sort());
     const berhasil = STATUS_MISI_PARALAYANG.filter((s) => s.status === "berhasil");
     expect(berhasil).toHaveLength(RANI_ANGKA.misiKelompokSelesai);
@@ -34,7 +34,7 @@ describe("misi", () => {
     expect(jumlah(STATUS_MISI_PARALAYANG, BELUM)).toBe(400); // "+400 poin masih tersedia"
     expect(STATUS_MISI_PARALAYANG.filter((s) => BELUM.includes(s.status))).toHaveLength(7);
     expect(jumlah(STATUS_MISI_PARALAYANG, ["menunggu"])).toBe(80); // "+80 poin sedang dicek"
-    expect(PAPAN_MISI.baris.find((b) => b.kelompok === "paralayang")!.misiSelesai).toBe(4);
+    expect(PAPAN_MISI.baris.find((b) => b.kelompok === "opus")!.misiSelesai).toBe(4);
   });
 
   it("kontribusi Rani: 2 dari 4 misi berhasil dikirim Rani", () => {
@@ -50,8 +50,8 @@ describe("misi", () => {
     expect(jumlah(STATUS_MISI_MANDIRI_RANI, BELUM)).toBe(240);
   });
 
-  it("Coban Rondo: 430 dari misi + 30 tambahan = 460, 6 dari 13", () => {
-    const baris = PAPAN_MISI.baris.find((b) => b.kelompok === "coban-rondo")!;
+  it("LUNA: 430 dari misi + 30 tambahan = 460, 6 dari 13", () => {
+    const baris = PAPAN_MISI.baris.find((b) => b.kelompok === "luna")!;
     expect(STATUS_MISI_COBAN_RONDO).toHaveLength(13);
     expect(jumlah(STATUS_MISI_COBAN_RONDO, ["berhasil"]) + baris.tambahan).toBe(baris.poin);
     expect(STATUS_MISI_COBAN_RONDO.filter((s) => s.status === "berhasil")).toHaveLength(baris.misiSelesai);

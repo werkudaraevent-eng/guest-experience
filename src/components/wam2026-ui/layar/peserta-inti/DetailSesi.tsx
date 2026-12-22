@@ -97,7 +97,7 @@ function ChipLangsung({ sisa }: { sisa?: string }) {
 function KartuGame({ sesi, berlangsung }: { sesi: Sesi; berlangsung: boolean }) {
   const rute = sesi.game ? RUTE_GAME[sesi.game] : undefined;
   if (!rute) return null;
-  const paralayang = cariKelompok("paralayang");
+  const opus = cariKelompok("opus");
   let label = "";
   let isi: ReactNode = null;
   let tombol = "";
@@ -110,9 +110,9 @@ function KartuGame({ sesi, berlangsung }: { sesi: Sesi; berlangsung: boolean }) 
         <h3 className={`${teks.heading2} ${s.gameJudul}`}>{GTS_INFO.judul}</h3>
         <p className={`${teks.bodyS} ${s.redup}`}>{TEKS_GAME.gtsIsi}</p>
         <div className={s.kelompok}>
-          <LencanaKelompok kelompok={paralayang} />
+          <LencanaKelompok kelompok={opus} />
           <div className={s.kelompokTeks}>
-            <span className={teks.title}>{`Kelompok ${paralayang.nama}`}</span>
+            <span className={teks.title}>{`Kelompok ${opus.nama}`}</span>
             <span className={`${teks.bodyS} ${s.redup}`}>{TEKS_GAME.gtsProgres}</span>
           </div>
         </div>

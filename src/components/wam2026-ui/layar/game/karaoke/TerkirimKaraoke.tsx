@@ -8,14 +8,14 @@ import { barisUrutan } from "./penilaian";
 import { JUDUL_KARAOKE, POLA, TEKS_TERKIRIM } from "./teks-lokal";
 
 /*
- * 75416 Karaoke P03 Terkirim rahasia dan urutan tampil. Penonton contoh Yoga (Coban Rondo).
+ * 75416 Karaoke P03 Terkirim rahasia dan urutan tampil. Penonton contoh Yoga (LUNA).
  * Suara masuk naik satu sesudah kirim (41 jadi 42). Ubah penilaian membuka P02a terisi.
  */
 export function TerkirimKaraoke() {
   const router = useRouter();
   const p = KARAOKE_PENILAIAN_PENONTON;
   const k = cariKelompok(p.kelompok);
-  const kelompokmu = cariOrang(p.idOrang).kelompok ?? "coban-rondo";
+  const kelompokmu = cariOrang(p.idOrang).kelompok ?? "luna";
   const baris = barisUrutan(KARAOKE_URUTAN, { dinilaiKe: KARAOKE_LIVE.urutan, kelompokmu, suaraSekarang: p.suaraSesudahKirim, ditutup: false });
   return (
     <div className={s.layar}>

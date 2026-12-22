@@ -90,7 +90,7 @@ export function DaftarMisi({ tab = "kelompok", keadaan = "normal" }: PropsLayar 
       <div className={s.isi}>
         {keadaan === "baru-pindah" && !pindahDibaca ? (
           <div className={s.catatanPindah} role="status">
-            <p className={teks.bodyM}>Kamu pindah dari Paralayang ke Coban Rondo. Poin yang sudah masuk tetap milik Paralayang.</p>
+            <p className={teks.bodyM}>Kamu pindah dari OPUS ke LUNA. Poin yang sudah masuk tetap milik OPUS.</p>
             <Tombol varian="quiet" className={s.tombolMengerti} onClick={() => setPindahDibaca(true)}>Mengerti</Tombol>
           </div>
         ) : null}
@@ -103,7 +103,7 @@ export function DaftarMisi({ tab = "kelompok", keadaan = "normal" }: PropsLayar 
           />
         ) : null}
         {keadaan === "offline" ? <Banner jenis="offline">Offline. Poin terakhir 08.20. Kirim foto butuh internet.</Banner> : null}
-        {keadaan === "tanpa-kiriman" ? <Banner jenis="info">Belum ada kiriman dari Paralayang. Anggota mana pun boleh mengirim foto untuk kelompok.</Banner> : null}
+        {keadaan === "tanpa-kiriman" ? <Banner jenis="info">Belum ada kiriman dari OPUS. Anggota mana pun boleh mengirim foto untuk kelompok.</Banner> : null}
 
         {mandiri ? null : keadaan === "baru-pindah" ? (
           <div className={s.kartu}>{kartuKelompok}</div>

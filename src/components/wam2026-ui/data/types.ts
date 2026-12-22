@@ -26,7 +26,7 @@ export type Departemen = "Kreatif" | "Operasional" | "IT" | "HR" | "Sales" | "Ev
 /** Jabatan. Pimpinan kelompok = Leader, HOD, GM. */
 export type Jabatan = "Staf" | "Leader" | "HOD" | "GM";
 
-export type IdKelompok = "paralayang" | "jodipan" | "tugu" | "kayutangan" | "cangar" | "coban-rondo";
+export type IdKelompok = "opus" | "haiku" | "carbon" | "neon" | "astra" | "luna";
 
 /** Bentuk lencana kelompok (komponen Kelompok/Lencana). */
 export type BentukLencana = "bulat" | "kotak" | "lengkung";

@@ -46,8 +46,8 @@ export const TERISI_PANITIA: BarisIsian[] = [
   baris("yoga", { kg: 127 }),
 ];
 
-// [83349] Intern, kelompok tugasku Tugu dan Cangar (20). Desain menulis Dimas, Wulan, Yoga, Nanda yang
-// menurut orang.ts bukan anggota Tugu atau Cangar; diganti anggota Tugu dan Cangar dengan isian yang sama.
+// [83349] Intern, kelompok tugasku CARBON dan ASTRA (20). Desain menulis Dimas, Wulan, Yoga, Nanda yang
+// menurut orang.ts bukan anggota CARBON atau ASTRA; diganti anggota CARBON dan ASTRA dengan isian yang sama.
 export const DAFTAR_INTERN: BarisIsian[] = [
   baris("rangga", { belum: "Perangkat belum" }),
   baris("dewi", { kg: 131 }),
@@ -76,10 +76,10 @@ export const TEKS_KARBON = {
   semuaIsi: "Tidak ada peserta yang menunggu. Angka di kartu peserta sudah lengkap.",
   bukanJudul: "Hanya untuk panitia dan intern",
   bukanIsi: "Peserta melihat Jejak karbon di Beranda. Minta panitia menambahkan peranmu kalau kamu bertugas mencatat.",
-  internKeterangan: "Kamu mencatat untuk Tugu dan Cangar. Panitia bisa melihat dan mengubah catatanmu.",
+  internKeterangan: "Kamu mencatat untuk CARBON dan ASTRA. Panitia bisa melihat dan mengubah catatanmu.",
   internTerisiAwal: 11,
   internTotal: 20,
-  internFilter: "Tugu dan Cangar",
+  internFilter: "CARBON dan ASTRA",
   rombonganKeterangan: "Berlaku untuk semua peserta yang ikut rombongan. Peserta yang berangkat sendiri dicatat terpisah.",
   simpanRombongan: "Simpan perjalanan rombongan",
   toastRombongan: "Perjalanan rombongan tersimpan",

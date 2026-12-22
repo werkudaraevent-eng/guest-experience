@@ -36,7 +36,7 @@ const TEKS_KUNCI: Record<string, string[]> = {
   "75783": ["PENAMPILAN AKTIF · URUTAN 4 DARI 6", "41 dari 50", "Lengkap", "Sedang dinilai · 41 dari 50 penonton · BOD 2 dari 2", "Aktif setelah vote penampilan 6 ditutup."],
   "75917": ["1 dari 2", "Belum lengkap", "BOD 1 dari 2. Tunggu BOD sebelum menutup vote."],
   "76055": ["Semua 6 penampilan selesai dinilai. Total 288 suara masuk.", "Selesai · 48 dari 50 penonton · BOD 2 dari 2"],
-  "75660": ["Penilaian BOD · bobot 60%", "Kelompok Paralayang", "Tugu 91", "Vokal dan harmoni", "Rata-rata nilaimu", "88"],
+  "75660": ["Penilaian BOD · bobot 60%", "Kelompok OPUS", "CARBON 91", "Vokal dan harmoni", "Rata-rata nilaimu", "88"],
   "76166": ["Karaoke Battle WAM", "SEDANG DINILAI", "penonton sudah menilai", "BOD 2 dari 2 sudah menilai", "82%"],
   "76201": ["Semua 6 penampilan selesai dinilai", "288", "276 dari penonton · 12 dari BOD", "Pemenang dan poin diumumkan di Award Night Hari 3 pukul 18.00"],
   "109507": ["Kendali vote", "Dibuka · sisa 04:12", "38 dari 60 sudah memilih", "Buka kendali Karaoke"],
@@ -44,9 +44,9 @@ const TEKS_KUNCI: Record<string, string[]> = {
   "109658": ["Tutup vote Kostum terbaik?", "Sudah 38 dari 60 peserta memilih. Sesudah ditutup, pilihan tidak bisa dikirim atau diubah."],
   "109729": ["Vote Kostum terbaik ditutup. Hasil siap dibuka MC.", "Semua peserta · pilih satu orang · 38 dari 60 memilih"],
   "109810": ["Vote belum ditutup. Periksa sinyal, lalu coba lagi.", "Coba lagi"],
-  "108811": ["Ide 2 dari 5 · vote dibuka", "Ide Kelompok Paralayang", "Bisa langsung dipakai", "Rata-rata penilaianmu", "85"],
+  "108811": ["Ide 2 dari 5 · vote dibuka", "Ide Kelompok OPUS", "Bisa langsung dipakai", "Rata-rata penilaianmu", "85"],
   "109038": ["Vote WAM", "VOTE DIBUKA", "Kostum terbaik", "peserta sudah memilih", "Pilihan tetap rahasia", "63%"],
-  "109073": ["HASIL VOTE", "57", "Nanda", "Juara 1 · Paralayang", "Vote ini tidak masuk klasemen WAM"],
+  "109073": ["HASIL VOTE", "57", "Nanda", "Juara 1 · OPUS", "Vote ini tidak masuk klasemen WAM"],
 };
 
 describe("registri kendali-a", () => {
@@ -125,7 +125,7 @@ describe("interaksi kendali", () => {
     const lipat = screen.getByRole("button", { name: "Kalibrasi nilaimu sebelumnya" });
     fireEvent.click(lipat);
     expect(lipat.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("Tugu 91")).toBeNull();
+    expect(screen.queryByText("CARBON 91")).toBeNull();
   });
 
   it("Vote: buka Foto terbaik lewat konfirmasi, tutup Kostum terbaik, gagal menutup lalu coba lagi", async () => {

@@ -32,7 +32,7 @@ const teksLarangan = /[\u2014\u2013!\u2026]/;
 
 describe("data turunan klasemen", () => {
   it("juara per game dan peringkat kelompokmu sesuai desain 79229", () => {
-    expect(hasilKomponen("spot")).toEqual({ juara: { kelompok: "tugu", poin: 895 }, kelompokmu: { kelompok: "paralayang", poin: 836, peringkat: 3, dari: 6 } });
+    expect(hasilKomponen("spot")).toEqual({ juara: { kelompok: "carbon", poin: 895 }, kelompokmu: { kelompok: "opus", poin: 836, peringkat: 3, dari: 6 } });
     expect(hasilKomponen("bingo").juara.poin).toBe(1400);
     expect(hasilKomponen("bingo").kelompokmu).toMatchObject({ poin: 1125, peringkat: 3 });
   });
@@ -94,7 +94,7 @@ describe("layar klasemen peserta", () => {
     await buka("saya/klasemen/rapor", "hari-4");
     ada("Peringkat ke-3 dari 6");
     ada("3.859");
-    ada("Selisih 75 poin dari Coban Rondo di peringkat ke-2");
+    ada("Selisih 75 poin dari LUNA di peringkat ke-2");
     ada("Guess the Spot, rata-rata kelompok");
     ada("Anggota 10 orang");
     ada("HOD");
@@ -105,9 +105,9 @@ describe("layar klasemen peserta", () => {
 
   it("tautan langsung terkunci dan lengkap", async () => {
     await buka("saya/klasemen/lengkap", "hari-2");
-    ada("Kelompok Cangar");
+    ada("Kelompok ASTRA");
     cleanup();
     await buka("saya/klasemen/terkunci", "sesudah");
-    ada("Yang sudah diikuti Paralayang");
+    ada("Yang sudah diikuti OPUS");
   });
 });

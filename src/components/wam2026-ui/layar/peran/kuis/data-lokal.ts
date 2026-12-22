@@ -93,19 +93,19 @@ export const JUDUL_KUIS = (anggota: number) => `Kuis WAM 2026 · permainan 1 · 
 
 /**
  * 43731 Lobi: anggota masuk per kelompok. `sorot` = kartu bertepi merah (baru penuh).
- * Tiap kelompok 10 anggota (orang.ts). Desain menulis Cangar 6 dari 9 dan Coban Rondo 10 dari 11; di sini
- * Cangar 7 dari 10 dan Coban Rondo 9 dari 10 supaya jumlah tetap 53 dan daftar "sudah penuh" tetap tiga kelompok.
+ * Tiap kelompok 10 anggota (orang.ts). Desain menulis ASTRA 6 dari 9 dan LUNA 10 dari 11; di sini
+ * ASTRA 7 dari 10 dan LUNA 9 dari 10 supaya jumlah tetap 53 dan daftar "sudah penuh" tetap tiga kelompok.
  */
 export const LOBI_TV: { kelompok: IdKelompok; masuk: number; dari: number; sorot?: boolean }[] = [
-  { kelompok: "paralayang", masuk: 10, dari: 10 },
-  { kelompok: "jodipan", masuk: 10, dari: 10, sorot: true },
-  { kelompok: "tugu", masuk: 10, dari: 10, sorot: true },
-  { kelompok: "kayutangan", masuk: 7, dari: 10 },
-  { kelompok: "cangar", masuk: 7, dari: 10 },
-  { kelompok: "coban-rondo", masuk: 9, dari: 10 },
+  { kelompok: "opus", masuk: 10, dari: 10 },
+  { kelompok: "haiku", masuk: 10, dari: 10, sorot: true },
+  { kelompok: "carbon", masuk: 10, dari: 10, sorot: true },
+  { kelompok: "neon", masuk: 7, dari: 10 },
+  { kelompok: "astra", masuk: 7, dari: 10 },
+  { kelompok: "luna", masuk: 9, dari: 10 },
 ];
 export const LOBI_TV_MASUK = 53;
-export const LOBI_TV_PENUH: IdKelompok[] = ["tugu", "jodipan", "paralayang"];
+export const LOBI_TV_PENUH: IdKelompok[] = ["carbon", "haiku", "opus"];
 export const LANGKAH_GABUNG = ["Siapkan HP-mu", "Buka sesi Kuis di Agenda aplikasi WAM.", "Ketuk Ikut di kartu Kuis."];
 
 /** 44048 Jawaban dibuka: jumlah anggota per pilihan (persen dari KUIS_SOAL_CONTOH). */
@@ -113,22 +113,22 @@ export const SEBARAN_ANGGOTA: Record<"A" | "B" | "C" | "D", number> = { A: 43, B
 export const SEBARAN_CATATAN = {
   tertipu: "16% tertipu pilihan B",
   benar: "74% menjawab benar",
-  tercepat: "Tercepat: Kelompok Tugu, 1,2 detik",
-  tercepatKelompok: "tugu" as IdKelompok,
+  tercepat: "Tercepat: Kelompok CARBON, 1,2 detik",
+  tercepatKelompok: "carbon" as IdKelompok,
   jumlah: "58 menjawab · 2 tidak menjawab",
 };
 
 /**
  * 44132 Papan skor setelah babak Sulit. Angka desain, berbeda dengan KUIS_SKOR_SOAL_7 (titik waktu lain).
- * `isi` = panjang bilah desain dari jalur 600 px. Bilah Coban Rondo memakai warna primary seperti desain.
+ * `isi` = panjang bilah desain dari jalur 600 px. Bilah LUNA memakai warna primary seperti desain.
  */
 export const PAPAN_SKOR_TV: { kelompok: IdKelompok; tambah: string; skor: string; isi: number; warna?: string }[] = [
-  { kelompok: "jodipan", tambah: "+8.420", skor: "49.310", isi: 600 },
-  { kelompok: "paralayang", tambah: "+8.160", skor: "48.020", isi: 584 },
-  { kelompok: "tugu", tambah: "+7.930", skor: "47.150", isi: 574 },
-  { kelompok: "coban-rondo", tambah: "+7.410", skor: "46.480", isi: 566, warna: "var(--w-primary)" },
-  { kelompok: "kayutangan", tambah: "+7.690", skor: "45.770", isi: 557 },
-  { kelompok: "cangar", tambah: "+6.880", skor: "41.260", isi: 502 },
+  { kelompok: "haiku", tambah: "+8.420", skor: "49.310", isi: 600 },
+  { kelompok: "opus", tambah: "+8.160", skor: "48.020", isi: 584 },
+  { kelompok: "carbon", tambah: "+7.930", skor: "47.150", isi: 574 },
+  { kelompok: "luna", tambah: "+7.410", skor: "46.480", isi: 566, warna: "var(--w-primary)" },
+  { kelompok: "neon", tambah: "+7.690", skor: "45.770", isi: 557 },
+  { kelompok: "astra", tambah: "+6.880", skor: "41.260", isi: 502 },
 ];
 export const PAPAN_SKOR_SUB = "Setelah babak Sulit, 15 dari 18 soal. Berikutnya babak Sangat sulit, 40 detik per soal.";
 

@@ -58,7 +58,7 @@ describe("registri Karaoke dan Vote", () => {
 describe("Karaoke Battle", () => {
   it("P02a kosong: tombol kirim nonaktif sampai tiga nilai terisi, lalu kirim ke Terkirim", async () => {
     await tampil(PenilaianKaraokeKosong);
-    expect(screen.getByText("Kelompok Paralayang")).toBeTruthy();
+    expect(screen.getByText("Kelompok OPUS")).toBeTruthy();
     expect(screen.getByText("Sisa waktu 00:32 · 41 dari 50 penonton sudah menilai")).toBeTruthy();
     expect(screen.getAllByText("Belum dipilih, geser untuk menilai")).toHaveLength(3);
     expect(screen.getByText("Rata-rata muncul setelah ketiga kriteria terisi")).toBeTruthy();
@@ -110,7 +110,7 @@ describe("Karaoke Battle", () => {
   it("P03: terkirim rahasia, 42 suara, urutan tampil, Ubah penilaian ke terisi", async () => {
     await tampil(TerkirimKaraoke);
     expect(screen.getByText("Penilaianmu terkirim secara rahasia")).toBeTruthy();
-    expect(screen.getByText("Untuk Kelompok Paralayang · 21.14")).toBeTruthy();
+    expect(screen.getByText("Untuk Kelompok OPUS · 21.14")).toBeTruthy();
     expect(screen.getByText("42")).toBeTruthy();
     expect(screen.getByText("Sedang dinilai · kamu sudah menilai · 42 dari 50 suara")).toBeTruthy();
     expect(screen.getByText("Kelompokmu · tampil berikutnya")).toBeTruthy();
@@ -120,7 +120,7 @@ describe("Karaoke Battle", () => {
 
   it("P03b: vote ditutup, suara masuk akhir 48", async () => {
     await tampil(VoteDitutupKaraoke);
-    expect(screen.getByText("Vote untuk Kelompok Paralayang sudah ditutup. Penilaianmu terkunci.")).toBeTruthy();
+    expect(screen.getByText("Vote untuk Kelompok OPUS sudah ditutup. Penilaianmu terkunci.")).toBeTruthy();
     expect(screen.getByText("SUARA MASUK AKHIR")).toBeTruthy();
     expect(screen.getByText("48")).toBeTruthy();
     expect(screen.getByText("Kelompokmu · bersiap tampil")).toBeTruthy();
@@ -128,7 +128,7 @@ describe("Karaoke Battle", () => {
 
   it("kartu Beranda Karaoke menuju penilaian", async () => {
     await tampil(KartuBerandaKaraoke);
-    expect(screen.getByText("Penampilan 4 dari 6 · Kelompok Paralayang")).toBeTruthy();
+    expect(screen.getByText("Penampilan 4 dari 6 · Kelompok OPUS")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Beri penilaian" }).getAttribute("href")).toBe("/dev-preview/wam2026-ui/app/game/karaoke");
   });
 });
@@ -183,8 +183,8 @@ describe("Vote", () => {
     expect(screen.getByText("Nilaimu 4 dari 5")).toBeTruthy();
     expect(screen.getByText("Belum dinilai")).toBeTruthy();
     expect(screen.getByText("Sudah menilai 1 dari 5 foto")).toBeTruthy();
-    const cangar = screen.getByRole("radiogroup", { name: "Nilai Foto Kelompok Cangar" });
-    fireEvent.click(within(cangar).getByRole("radio", { name: "3 dari 5" }));
+    const astra = screen.getByRole("radiogroup", { name: "Nilai Foto Kelompok ASTRA" });
+    fireEvent.click(within(astra).getByRole("radio", { name: "3 dari 5" }));
     expect(screen.getByText("Nilaimu 3 dari 5")).toBeTruthy();
     expect(screen.getByText("Sudah menilai 2 dari 5 foto")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Kirim nilai" }));
@@ -193,7 +193,7 @@ describe("Vote", () => {
 
   it("P05: slider Ide terbaik, rata-rata 85, geser mengubah rata-rata", async () => {
     await tampil(SliderIde);
-    expect(screen.getByText("Ide Kelompok Paralayang")).toBeTruthy();
+    expect(screen.getByText("Ide Kelompok OPUS")).toBeTruthy();
     expect(screen.getByText("Sisa waktu 01:20 · BOD 1 dari 2 sudah menilai")).toBeTruthy();
     expect(screen.getByLabelText("Rata-rata penilaianmu 85")).toBeTruthy();
     fireEvent.change(screen.getByRole("slider", { name: "Kebaruan" }), { target: { value: "100" } });

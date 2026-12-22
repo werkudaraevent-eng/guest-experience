@@ -40,23 +40,23 @@ const KUNCI: Record<string, string[]> = {
   "21116": ["Memuat kelompok"],
   "20886": ["15 orang cocok dengan ra.", "Rani Wijaya", "Rangga", "Kirana", "Putra", "Indra"],
   "20995": ["2 peserta belum masuk kelompok.", "Contoh keadaan. Sekarang semua 60 peserta sudah punya kelompok."],
-  "21055": ["Tiga perubahan terakhir.", "Rani dipindah dari Paralayang ke Coban Rondo", "Yudha, admin · Senin 09.30"],
+  "21055": ["Tiga perubahan terakhir.", "Rani dipindah dari OPUS ke LUNA", "Yudha, admin · Senin 09.30"],
   "72870": ["Campur tipe I dan E di tiap kelompok", "Pilih dasar pembagian. Sistem menyebar 60 peserta ke 6 kelompok berisi 10 orang."],
   "72956": ["Pratinjau pembagian", "GM 0 · HOD 2 · Leader 2", "GM 1 · HOD 2 · Leader 2", "Terbitkan kelompok", "Bagi ulang"],
   "73108": ["Terbitkan 6 kelompok?", "Semua 60 peserta langsung melihat kelompok dan anggotanya. Panitia masih bisa memindahkan orang sesudahnya."],
   "19990": ["Kelompok 1 · 5 pimpinan", "Belum ada koordinator", "Tidak ikut (rapat)", "Anggota"],
-  "20106": ["Ganti nama kelompok", "Harus beda dari kelompok lain.", "10 dari 40"],
-  "20242": ["Nama sudah dipakai", "4 dari 40"],
-  "20705": ["Koordinator Paralayang", "Pilih satu anggota. Satu kelompok punya satu koordinator.", "Finance · HOD"],
-  "20592": ["Dipindahkan. Rani sekarang di Coban Rondo.", "9 orang"],
-  "20382": ["Pindahkan Rani", "Kreatif · sekarang di Paralayang", "Pindah ke", "Sekarang 10 orang"],
-  "20464": ["Rani dari Paralayang ke Coban Rondo", "Coban Rondo jadi 12", "Coban Rondo jadi 12 orang, di luar 9 sampai 11. Tukar dengan satu anggota supaya ukuran tetap.", "Yoga bukan pimpinan, sama seperti Rani. Sebaran pimpinan tetap rata.", "Coban Rondo tetap 11 orang. Paralayang tetap 10 orang.", "Pindahkan tanpa tukar"],
-  "20522": ["Pindahkan Rani?", "Rani dari Paralayang ke Coban Rondo. Yoga ikut pindah ke Paralayang."],
+  "20106": ["Ganti nama kelompok", "Harus beda dari kelompok lain.", "4 dari 40"],
+  "20242": ["Nama sudah dipakai", "6 dari 40"],
+  "20705": ["Koordinator OPUS", "Pilih satu anggota. Satu kelompok punya satu koordinator.", "Finance · HOD"],
+  "20592": ["Dipindahkan. Rani sekarang di LUNA.", "9 orang"],
+  "20382": ["Pindahkan Rani", "Kreatif · sekarang di OPUS", "Pindah ke", "Sekarang 10 orang"],
+  "20464": ["Rani dari OPUS ke LUNA", "LUNA jadi 12", "LUNA jadi 12 orang, di luar 9 sampai 11. Tukar dengan satu anggota supaya ukuran tetap.", "Yoga bukan pimpinan, sama seperti Rani. Sebaran pimpinan tetap rata.", "LUNA tetap 11 orang. OPUS tetap 10 orang.", "Pindahkan tanpa tukar"],
+  "20522": ["Pindahkan Rani?", "Rani dari OPUS ke LUNA. Yoga ikut pindah ke OPUS."],
   "23854": ["Persetujuan Misi", "5 menunggu dari 4 kelompok", "Menu panitia lain belum dirancang."],
   "23911": ["5 kiriman dari 4 kelompok. Poin masuk ke kelompok, bukan ke pengirim.", "2 menunggu", "Dikirim oleh Dimas", "19.41", "Teman sebangku di kereta"],
-  "24159": ["4 kiriman dari 4 kelompok. Poin masuk ke kelompok, bukan ke pengirim.", "Disetujui. +40 poin untuk Paralayang."],
-  "24016": ["Kiriman misi", "Sate pertama di Batu", "Dimas, 19.41", "+40", "2 dari 2", "Lolos", "1 dari 2", "Setuju untuk Paralayang", "Poin +40 masuk ke Paralayang, bukan ke Dimas. Anggota lain tidak perlu mengirim lagi."],
-  "24073": ["Tolak kiriman", "Pilih alasan. Kelompok membacanya dan bisa kirim ulang.", "Wajah belum jelas", "Catatan untuk Paralayang", "Tolak untuk Paralayang"],
+  "24159": ["4 kiriman dari 4 kelompok. Poin masuk ke kelompok, bukan ke pengirim.", "Disetujui. +40 poin untuk OPUS."],
+  "24016": ["Kiriman misi", "Sate pertama di Batu", "Dimas, 19.41", "+40", "2 dari 2", "Lolos", "1 dari 2", "Setuju untuk OPUS", "Poin +40 masuk ke OPUS, bukan ke Dimas. Anggota lain tidak perlu mengirim lagi."],
+  "24073": ["Tolak kiriman", "Pilih alasan. Kelompok membacanya dan bisa kirim ulang.", "Wajah belum jelas", "Catatan untuk OPUS", "Tolak untuk OPUS"],
   "24262": ["PAPAN MISI", "6 dari 13 misi · tambahan +30", "4 dari 13 misi", "Peringkat Misi dibuka di Award Night, Hari 3 pukul 18.00. Diperbarui 08.20"],
 };
 
@@ -82,64 +82,64 @@ describe("tiap layar tampil tanpa galat", () => {
 
 describe("interaksi", () => {
   it("ganti nama: nama kembar memberi galat, nama baru tersimpan", async () => {
-    await buka("panitia/kelompok/paralayang");
+    await buka("panitia/kelompok/opus");
     fireEvent.click(screen.getByRole("button", { name: "Ganti nama" }));
     const dialog = screen.getByRole("dialog");
     const isian = within(dialog).getByLabelText("Nama kelompok");
-    fireEvent.change(isian, { target: { value: "tugu" } });
+    fireEvent.change(isian, { target: { value: "carbon" } });
     expect(within(dialog).getByText("Nama sudah dipakai")).toBeTruthy();
     expect((within(dialog).getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(isian, { target: { value: "Para Terbang" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(ambilToko().nama.paralayang).toBe("Para Terbang");
+    expect(ambilToko().nama.opus).toBe("Para Terbang");
     ada("Para Terbang");
   });
 
   it("atur koordinator: pilih Bagas lalu simpan", async () => {
-    await buka("panitia/kelompok/paralayang");
+    await buka("panitia/kelompok/opus");
     fireEvent.click(screen.getByRole("button", { name: "Atur koordinator" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("radio", { name: /Bagas/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Simpan koordinator" }));
-    expect(ambilToko().koordinator.paralayang).toBe("bagas");
+    expect(ambilToko().koordinator.opus).toBe("bagas");
     expect(screen.queryByText("Belum ada koordinator")).toBeNull();
   });
 
-  it("pindahkan ke Kayutangan: ringkasan, konfirmasi, lalu kembali ke detail", async () => {
-    await buka("panitia/kelompok/paralayang/pindah/rani");
-    fireEvent.click(screen.getByRole("radio", { name: /Kayutangan/ }));
-    ada("Paralayang jadi 9 orang. Kayutangan jadi 11 orang. Keduanya masih di 9 sampai 11.");
+  it("pindahkan ke NEON: ringkasan, konfirmasi, lalu kembali ke detail", async () => {
+    await buka("panitia/kelompok/opus/pindah/rani");
+    fireEvent.click(screen.getByRole("radio", { name: /NEON/ }));
+    ada("OPUS jadi 9 orang. NEON jadi 11 orang. Keduanya masih di 9 sampai 11.");
     fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Rani dari Paralayang ke Kayutangan.")).toBeTruthy();
+    expect(within(dialog).getByText("Rani dari OPUS ke NEON.")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Pindahkan" }));
-    expect(ambilToko().anggota.kayutangan).toContain("rani");
-    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/kelompok/paralayang");
+    expect(ambilToko().anggota.neon).toContain("rani");
+    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/kelompok/opus");
   });
 
-  it("Coban Rondo di luar batas membuka layar tukar", async () => {
-    await buka("panitia/kelompok/paralayang/pindah/rani");
-    fireEvent.click(screen.getByRole("radio", { name: /Coban Rondo/ }));
+  it("LUNA di luar batas membuka layar tukar", async () => {
+    await buka("panitia/kelompok/opus/pindah/rani");
+    fireEvent.click(screen.getByRole("radio", { name: /LUNA/ }));
     fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
-    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/kelompok/paralayang/pindah/rani/tukar/coban-rondo");
+    expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/kelompok/opus/pindah/rani/tukar/luna");
   });
 
   it("tukar dengan Yoga menjaga ukuran kedua kelompok", async () => {
-    await buka("panitia/kelompok/paralayang/pindah/rani/tukar/coban-rondo/konfirmasi");
+    await buka("panitia/kelompok/opus/pindah/rani/tukar/luna/konfirmasi");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Pindahkan" }));
     const t = ambilToko();
-    expect(t.anggota["coban-rondo"]).toContain("rani");
-    expect(t.anggota.paralayang).toContain("yoga");
-    expect(t.anggota.paralayang).toHaveLength(10);
-    expect(t.toast?.pesan).toBe("Dipindahkan. Rani sekarang di Coban Rondo.");
+    expect(t.anggota["luna"]).toContain("rani");
+    expect(t.anggota.opus).toContain("yoga");
+    expect(t.anggota.opus).toHaveLength(10);
+    expect(t.toast?.pesan).toBe("Dipindahkan. Rani sekarang di LUNA.");
   });
 
-  it("toast Batalkan mengembalikan Rani ke Paralayang", async () => {
-    await buka("panitia/kelompok/paralayang/dipindahkan");
-    expect(ambilToko().anggota.paralayang).toHaveLength(9);
+  it("toast Batalkan mengembalikan Rani ke OPUS", async () => {
+    await buka("panitia/kelompok/opus/dipindahkan");
+    expect(ambilToko().anggota.opus).toHaveLength(9);
     fireEvent.click(screen.getByRole("button", { name: "Batalkan" }));
-    expect(ambilToko().anggota.paralayang).toContain("rani");
+    expect(ambilToko().anggota.opus).toContain("rani");
     ada("10 orang");
   });
 
@@ -154,9 +154,9 @@ describe("interaksi", () => {
   it("belum punya kelompok: pilih kelompok untuk Joko", async () => {
     await buka("panitia/kelompok/belum-punya");
     fireEvent.click(screen.getByRole("button", { name: "Pilih kelompok untuk Joko" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Jodipan/ }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /HAIKU/ }));
     ada("1 peserta belum masuk kelompok.");
-    ada("Joko masuk Jodipan.");
+    ada("Joko masuk HAIKU.");
   });
 
   it("bagi kelompok: saklar mati, Bagi otomatis ke pratinjau, Terbitkan membuka konfirmasi", async () => {
@@ -174,21 +174,21 @@ describe("interaksi", () => {
   });
 
   it("setuju kiriman mengurangi antrean dan bisa dibatalkan", async () => {
-    await buka("panitia/misi/paralayang/sate-pertama");
-    fireEvent.click(screen.getByRole("button", { name: "Setuju untuk Paralayang" }));
+    await buka("panitia/misi/opus/sate-pertama");
+    fireEvent.click(screen.getByRole("button", { name: "Setuju untuk OPUS" }));
     expect(ambilToko().antrean).toHaveLength(4);
     ambilToko().toast?.batal?.();
     expect(ambilToko().antrean).toHaveLength(5);
   });
 
   it("tolak kiriman: pilih alasan lalu tolak", async () => {
-    await buka("panitia/misi/paralayang/sate-pertama");
+    await buka("panitia/misi/opus/sate-pertama");
     fireEvent.click(screen.getByRole("button", { name: "Tolak" }));
     const dialog = screen.getByRole("dialog");
     const alasan = within(dialog).getByRole("radio", { name: "Bukan di lokasi" });
     fireEvent.click(alasan);
     expect(alasan.getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Tolak untuk Paralayang" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tolak untuk OPUS" }));
     expect(ambilToko().antrean).toHaveLength(4);
     expect(dorong).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/panitia/misi");
   });

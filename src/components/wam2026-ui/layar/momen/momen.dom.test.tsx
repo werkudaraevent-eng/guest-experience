@@ -28,7 +28,7 @@ async function tampilkan(pola: string) {
 }
 
 const TEKS_KUNCI: Record<string, string[]> = {
-  momen: ["Momen", "Galeri", "Timeline", "Instan", "Rani", "Paralayang · Kereta ke Malang · 10.02", "1/3", "Sari, Laras, dan 22 lainnya", "Lihat semua 12 komentar", "Fotonya keren banget"],
+  momen: ["Momen", "Galeri", "Timeline", "Instan", "Rani", "OPUS · Kereta ke Malang · 10.02", "1/3", "Sari, Laras, dan 22 lainnya", "Lihat semua 12 komentar", "Fotonya keren banget"],
   "momen/pilih-reaksi": ["Suka", "Tepuk tangan", "Keren", "Lucu"],
   "momen/unggahan-baru": ["3 unggahan baru"],
   "momen/mengunggah": ["Mengunggah 2 foto", "Foto 1 dari 2", "Batal"],

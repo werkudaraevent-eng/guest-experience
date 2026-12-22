@@ -20,9 +20,9 @@ describe("orang dan kelompok", () => {
     const id = SEMUA_ORANG.map((o) => o.id);
     expect(new Set(id).size).toBe(id.length);
   });
-  it("Rani di Paralayang, kamar 214 bersama Sari; ada BOD, intern, fotografer, panitia", () => {
+  it("Rani di OPUS, kamar 214 bersama Sari; ada BOD, intern, fotografer, panitia", () => {
     const rani = cariOrang("rani");
-    expect(rani?.kelompok).toBe("paralayang");
+    expect(rani?.kelompok).toBe("opus");
     expect(rani?.kamar).toBe("214");
     expect(BOD.length).toBeGreaterThan(0);
     expect(INTERN.length).toBeGreaterThan(0);
@@ -31,7 +31,7 @@ describe("orang dan kelompok", () => {
   });
   it("nomor kelompok 1 sampai 6 dan warna lencana sesuai desain", () => {
     expect(KELOMPOK.map((k) => k.nomor)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(KELOMPOK.map((k) => k.warnaHex)).toEqual(["#CC3206", "#1551A0", "#9A273D", "#1B6E45", "#975700", "#DD1A7E"]);
+    expect(KELOMPOK.map((k) => k.warnaHex)).toEqual(["#6B4FA0", "#B5530F", "#3E5360", "#0B7A72", "#2F5FBF", "#8C6A0A"]);
   });
 });
 

@@ -178,7 +178,7 @@ function KartuInfo({ ikon, judul, isi, href }: { ikon: IconName; judul: string; 
 }
 
 function KartuMisi() {
-  const kelompok = cariKelompok("paralayang");
+  const kelompok = cariKelompok("opus");
   return (
     <section className={s.kartu} aria-label="Misi kelompok">
       <div className={s.barisJudul}>
@@ -294,7 +294,7 @@ function KartuKereta() {
 
 /** Kartu Guess the Spot sebelum dibuka (7360, desain final): tombol Secondary Nonaktif. */
 function KartuGtsTutup() {
-  const kelompok = cariKelompok("paralayang");
+  const kelompok = cariKelompok("opus");
   return (
     <section className={s.kartuGame} aria-labelledby="beranda-gts-tutup">
       <p className={`${teks.kicker} ${s.redup}`}>{GTS_INFO.nama.toUpperCase()}</p>
@@ -403,7 +403,7 @@ function BerandaBerakhir() {
 /** Sesudah acara (12193): kartu WAM Wrapped, Misi dengan peringkat Misi, pasangan Jejak karbon dan Momen. */
 function BerandaWrapped() {
   const w = BERANDA_WRAPPED;
-  const kelompok = cariKelompok("paralayang");
+  const kelompok = cariKelompok("opus");
   return (
     <>
       <Kepala salam={w.salam} label={w.label} />

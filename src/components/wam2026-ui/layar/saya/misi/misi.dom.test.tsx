@@ -46,7 +46,7 @@ describe("daftar misi", () => {
     await tampil(<DaftarMisi param={{}} />);
     ada("320");
     ada("4 dari 13 selesai");
-    ada("Halo, Paralayang. Ayo kumpulkan poin bareng.");
+    ada("Halo, OPUS. Ayo kumpulkan poin bareng.");
     ada("BELUM DIKERJAKAN · 7");
     ada("+400 poin masih tersedia");
     ada("MENUNGGU DICEK · 2");
@@ -58,7 +58,7 @@ describe("daftar misi", () => {
     expect(screen.getAllByText("Berhasil · dikirim Rani").length).toBe(2);
     expect(screen.getAllByText("Dibuka Kam, 7 Jan, 12.30").length).toBe(3);
     expect(screen.getAllByText("Tag semua anggota").length).toBe(2);
-    ada("Kamu ikut mengirim 2 dari 4 misi yang berhasil. Poinnya milik Paralayang.");
+    ada("Kamu ikut mengirim 2 dari 4 misi yang berhasil. Poinnya milik OPUS.");
     ada("Foto kelompok lengkap dan Teman sekamar.");
     ada("+90 poin");
     ada("Belum 9");
@@ -87,7 +87,7 @@ describe("daftar misi", () => {
     ada("+90 poin sudah masuk");
     expect(screen.getAllByText("Berhasil").length).toBe(2);
     ada("POIN PRIBADI");
-    expect(screen.queryByText("Paralayang")).toBeNull();
+    expect(screen.queryByText("OPUS")).toBeNull();
   });
 
   it("keadaan: tanpa kiriman, filter tanpa isi, offline, baru pindah", async () => {
@@ -95,7 +95,7 @@ describe("daftar misi", () => {
     ada("Belum ada poin");
     ada("0 dari 13 misi berhasil · +800 poin masih tersedia");
     ada("BELUM DIKERJAKAN · 13");
-    ada("Belum ada kiriman dari Paralayang. Anggota mana pun boleh mengirim foto untuk kelompok.");
+    ada("Belum ada kiriman dari OPUS. Anggota mana pun boleh mengirim foto untuk kelompok.");
     ada("Belum ada yang berhasil");
     ada("Coba mulai dari foto bareng teman sekamar.");
     cleanup();
@@ -111,11 +111,11 @@ describe("daftar misi", () => {
     await tampil(<DaftarMisi param={{}} keadaan="baru-pindah" />);
     ada("460");
     ada("430 dari misi kelompok · 30 tambahan panitia");
-    ada("Halo, Coban Rondo. Ayo kumpulkan poin bareng.");
+    ada("Halo, LUNA. Ayo kumpulkan poin bareng.");
     ada("Kelompok 6 · 10 orang");
     ada("+5");
     fireEvent.click(screen.getByRole("button", { name: "Mengerti" }));
-    expect(screen.queryByText(/Kamu pindah dari Paralayang/)).toBeNull();
+    expect(screen.queryByText(/Kamu pindah dari OPUS/)).toBeNull();
   });
 
   it("kiriman di sesi ini mengubah misi belum jadi menunggu dari Rani", async () => {
@@ -138,7 +138,7 @@ describe("detail misi", () => {
 
   it("dikirim anggota lain [24630] dan belum dikirim [24350]", async () => {
     await tampil(<DetailMisi param={{}} idMisi="sate-pertama" />);
-    ada("Dimas mengirim foto ini untuk Paralayang pukul 19.41. Kelompok tidak perlu mengirim lagi.");
+    ada("Dimas mengirim foto ini untuk OPUS pukul 19.41. Kelompok tidak perlu mengirim lagi.");
     expect((screen.getByRole("button", { name: "Menunggu dicek panitia" }) as HTMLButtonElement).disabled).toBe(true);
     ada("Percobaan kelompok 1 dari 2");
     cleanup();
@@ -148,7 +148,7 @@ describe("detail misi", () => {
     ada("Tandai semua anggota");
     ada("Tandai semua teman sekelompok. Semua harus tampak di foto.");
     ada("Belum ada kiriman · Percobaan kelompok 0 dari 3");
-    ada("Ambil foto untuk Paralayang");
+    ada("Ambil foto untuk OPUS");
   });
 });
 
@@ -184,11 +184,11 @@ describe("alur kirim bukti", () => {
     cleanup();
     await tampil(<TandaiAnggota param={{}} idMisi="tiga-kelompok" />);
     ada("Tandai dua rekan dari kelompok lain");
-    ada("Ayu dan Citra sama-sama dari Jodipan. Pilih dua orang dari kelompok yang berbeda.");
+    ada("Ayu dan Citra sama-sama dari HAIKU. Pilih dua orang dari kelompok yang berbeda.");
     ada("Ganti salah satu supaya kelompoknya berbeda.");
     fireEvent.click(screen.getByRole("button", { name: "Ganti" }));
     ada("1 dari 2 dipilih");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Wira, Coban Rondo" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Wira, LUNA" }));
     expect((screen.getByRole("button", { name: "Lanjut ke ringkasan" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -198,7 +198,7 @@ describe("alur kirim bukti", () => {
     ada("TERPENUHI · 2");
     ada("9 dari 9 teman ditandai.");
     ada("Gaya kompak yang menggambarkan nama kelompok");
-    fireEvent.click(screen.getByRole("button", { name: /Kirim untuk Paralayang/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Kirim untuk OPUS/ }));
     expect(push).toHaveBeenCalledWith("/dev-preview/wam2026-ui/app/saya/misi/terkirim");
   });
 });
@@ -219,7 +219,7 @@ describe("layar misi lain", () => {
     expect(screen.queryByText(/DRAF/)).toBeNull();
     cleanup();
     await tampil(<DariFoto param={{}} />);
-    ada("Fotomu 08.12 mungkin cocok. +90 poin untuk Paralayang.");
+    ada("Fotomu 08.12 mungkin cocok. +90 poin untuk OPUS.");
     ada("Foto Nanda cocok, tetapi misi ini sudah diajukan Dimas.");
     fireEvent.click(screen.getByRole("button", { name: "Ajukan" }));
     expect(screen.getAllByText("Diajukan").length).toBe(2);
@@ -228,7 +228,7 @@ describe("layar misi lain", () => {
   it.each<[JenisKeadaan, string, string]>([
     ["tanpa-kelompok", "Kamu belum masuk kelompok", "Hubungi panitia"],
     ["kerja-bagus", "Kerja bagus", "Oke, siap"],
-    ["berhasil", "Misi berhasil", "+90 poin masuk ke Paralayang."],
+    ["berhasil", "Misi berhasil", "+90 poin masuk ke OPUS."],
     ["terkirim", "Foto terkirim", "Kembali ke daftar misi"],
     ["peringkat", "Peringkat belum dibuka", "Peringkat Misi dibuka bersama Klasemen WAM di Award Night, Hari 3 pukul 18.00."],
     ["galat", "Misi belum bisa dimuat", "Coba lagi"],

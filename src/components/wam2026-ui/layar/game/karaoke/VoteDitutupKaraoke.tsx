@@ -8,7 +8,7 @@ import { JUDUL_KARAOKE, TEKS_TERKIRIM } from "./teks-lokal";
 /* 75541 Karaoke P03b Vote ditutup: penilaian terkunci, suara masuk akhir 48 dari 50. */
 export function VoteDitutupKaraoke() {
   const akhir = KARAOKE_URUTAN.find((u) => u.urutan === KARAOKE_LIVE.urutan) ?? KARAOKE_URUTAN[3];
-  const kelompokmu = cariOrang(KARAOKE_PENILAIAN_PENONTON.idOrang).kelompok ?? "coban-rondo";
+  const kelompokmu = cariOrang(KARAOKE_PENILAIAN_PENONTON.idOrang).kelompok ?? "luna";
   const baris = barisUrutan(KARAOKE_URUTAN, { dinilaiKe: akhir.urutan, kelompokmu, suaraSekarang: akhir.suaraAkhir, ditutup: true });
   return (
     <div className={s.layar}>

@@ -22,11 +22,11 @@ export const BINGO_INFO: InfoGame = {
     "Kumpulkan 4 kotak sah berjajar (mendatar, menurun, atau diagonal) untuk bonus garis.",
   ],
   draf: ["Hari 2 malam di Batu Night Spectacular, 19.30 sampai 21.00 (90 menit, DRAF)."],
-  kelompokContoh: "paralayang",
+  kelompokContoh: "opus",
   pesertaContoh: "rani",
   kartu: {
     label: "NIGHT BINGO",
-    judul: "Papan Kelompok Paralayang",
+    judul: "Papan Kelompok OPUS",
     baris: ["10 anggota", "4 dari 16 kotak sah · 1 garis"],
     sisa: "Sisa 00:42:40",
     tombol: "Buka papan",
@@ -208,9 +208,9 @@ export const BINGO_TINJAUAN_PANITIA = {
   perluDitinjau: 3,
   banding: 1,
   antrean: [
-    { kelompok: "paralayang", misi: "candid-duo", jam: "20.17", ai: 62, label: "Foto gelap", dikirimOleh: "rani" },
-    { kelompok: "jodipan", misi: "trick-eye", jam: "20.18", ai: 61 },
-    { kelompok: "cangar", misi: "street-food", jam: "20.19", ai: 55 },
+    { kelompok: "opus", misi: "candid-duo", jam: "20.17", ai: 62, label: "Foto gelap", dikirimOleh: "rani" },
+    { kelompok: "haiku", misi: "trick-eye", jam: "20.18", ai: 61 },
+    { kelompok: "astra", misi: "street-food", jam: "20.19", ai: 55 },
   ] as AntreanBingo[],
   catatanAi: "Terlihat 2 orang tertawa, tetapi foto gelap sehingga wajah sulit dipastikan. Ditandai di aplikasi: Rani (CRE) dan Sari (HR).",
   ditandai: ["rani", "sari"],
@@ -218,17 +218,17 @@ export const BINGO_TINJAUAN_PANITIA = {
   alasanTolak: ["Salah lokasi", "Foto buram", "Anggota kurang", "Foto layar HP", "Wajah sulit dikenali"],
   catatanTolak: "Foto terlalu gelap, wajah sulit dikenali. Coba dekat lampu stan makanan.",
   audit: [
-    { misi: "lampion-check", kelompok: "paralayang", ai: 94 },
-    { misi: "sharpshooter", kelompok: "tugu", ai: 91 },
-    { misi: "maze-escape", kelompok: "jodipan", ai: 89 },
-    { misi: "sky-conqueror", kelompok: "paralayang", ai: 92 },
-    { misi: "street-food", kelompok: "coban-rondo", ai: 96 },
-    { misi: "sync-jump", kelompok: "kayutangan", ai: 87 },
+    { misi: "lampion-check", kelompok: "opus", ai: 94 },
+    { misi: "sharpshooter", kelompok: "carbon", ai: 91 },
+    { misi: "maze-escape", kelompok: "haiku", ai: 89 },
+    { misi: "sky-conqueror", kelompok: "opus", ai: 92 },
+    { misi: "street-food", kelompok: "luna", ai: 96 },
+    { misi: "sync-jump", kelompok: "neon", ai: 87 },
   ] as { misi: string; kelompok: IdKelompok; ai: number }[],
   rekap: { kotakSah: 38, lolosAi: 34, disetujuiPanitia: 4 },
   batalkan: {
     misi: "lampion-check",
-    teks: "Kotak kembali ke Belum dan garis Baris 1 Kelompok Paralayang batal. Poin tim turun dari 750 menjadi 350. Tim menerima pemberitahuan.",
+    teks: "Kotak kembali ke Belum dan garis Baris 1 Kelompok OPUS batal. Poin tim turun dari 750 menjadi 350. Tim menerima pemberitahuan.",
     poinSebelum: 750,
     poinSesudah: 350,
   },
@@ -256,9 +256,9 @@ export const BINGO_TV = {
   kotakSah: 38,
   keterangan: "6 kelompok bermain · 16 kotak per papan",
   momen: [
-    { kelompok: "paralayang", misi: "street-food", teks: "Street Food · Chill 75 · 20.16" },
-    { kelompok: "tugu", misi: "sharpshooter", teks: "Sharpshooter · Arcade 125 · 20.12" },
-    { kelompok: "jodipan", misi: "maze-escape", teks: "Maze Escape · Arcade 125 · 20.16" },
+    { kelompok: "opus", misi: "street-food", teks: "Street Food · Chill 75 · 20.16" },
+    { kelompok: "carbon", misi: "sharpshooter", teks: "Sharpshooter · Arcade 125 · 20.12" },
+    { kelompok: "haiku", misi: "maze-escape", teks: "Maze Escape · Arcade 125 · 20.16" },
   ] as { kelompok: IdKelompok; misi: string; teks: string }[],
   catatan: "Peringkat dibuka di Award Night Hari 3 pukul 18.00",
 };
@@ -269,7 +269,7 @@ export const BINGO_LAYAR: Record<KeadaanGame, LayarGame> = {
     chip: "NIGHT BINGO  ·  BATU NIGHT SPECTACULAR", judul: "Foto misi, bentuk garis", teks: "16 misi di papan 4x4. Waktu 90 menit.", tombol: "Buka papan", frame: 77181,
   },
   berlangsung: {
-    chip: "Sedang berlangsung", judul: "Papan Kelompok Paralayang", teks: "4 dari 16 kotak sah · 1 garis · 750 poin", tombol: "Buka papan", frame: 76281,
+    chip: "Sedang berlangsung", judul: "Papan Kelompok OPUS", teks: "4 dari 16 kotak sah · 1 garis · 750 poin", tombol: "Buka papan", frame: 76281,
   },
   selesai: {
     chip: "Ditutup 21.00", judul: "38 kotak sah malam ini", teks: "Peringkat dibuka di Award Night Hari 3 pukul 18.00", frame: 77591,
@@ -278,12 +278,12 @@ export const BINGO_LAYAR: Record<KeadaanGame, LayarGame> = {
 
 // 79496 Klasemen lengkap: kolom Bingo
 export const BINGO_SKOR_KELOMPOK: SkorKelompok = {
-  paralayang: 1125,
-  jodipan: 1000,
-  tugu: 1400,
-  kayutangan: 1100,
-  cangar: 1000,
-  "coban-rondo": 1225,
+  opus: 1125,
+  haiku: 1000,
+  carbon: 1400,
+  neon: 1100,
+  astra: 1000,
+  "luna": 1225,
 };
 
 // 79355 Rapor Kelompokku: Night Bingo ke-3 dari 6

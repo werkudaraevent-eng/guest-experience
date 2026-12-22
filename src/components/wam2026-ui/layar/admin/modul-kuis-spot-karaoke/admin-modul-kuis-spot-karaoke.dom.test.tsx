@@ -77,7 +77,7 @@ describe("Kuis live", () => {
   it("detail: hasil dan dialog hapus lewat keadaan", async () => {
     await tampil(KuisDetail, { id: "kuis-wam-2026" }, "hasil");
     expect(screen.getByText("Hasil permainan 1 · 6 kelompok, 60 anggota")).toBeTruthy();
-    // Desain final: semua kelompok 10 anggota, sumbangan Jodipan memakai anggota Jodipan.
+    // Desain final: semua kelompok 10 anggota, sumbangan HAIKU memakai anggota HAIKU.
     expect(screen.getAllByText("10 anggota")).toHaveLength(6);
     expect(screen.getByText("Teddy")).toBeTruthy();
     expect(screen.queryByText("Laras")).toBeNull();
@@ -139,7 +139,7 @@ describe("Karaoke Battle", () => {
     await tampil(KaraokeDaftar);
     expect(screen.getByText("Urutan tampil · 6 kelompok")).toBeTruthy();
     expect(screen.getByText("Bobot 60% dibagi rata, 30% per juri.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Hapus penampilan Kelompok Jodipan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hapus penampilan Kelompok HAIKU" }));
     fireEvent.click(screen.getByRole("button", { name: "Hapus penampilan" }));
     expect(screen.getByText("Urutan tampil · 5 kelompok")).toBeTruthy();
   });

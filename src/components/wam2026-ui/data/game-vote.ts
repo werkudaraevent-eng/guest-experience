@@ -5,7 +5,7 @@ import type { InfoGame, KeadaanGame, LayarGame } from "./game-tipe";
 /*
  * Vote umum: satu fitur untuk keperluan apa saja (pilih satu, skala 1 sampai 5, slider kriteria).
  * Karaoke Battle memakai fitur ini; layarnya tetap di game-karaoke.ts.
- * Sumber: desain 21b Vote dan 34b Admin game tab Vote. Pemilih contoh: Yoga (Kelompok Coban Rondo). Nama kandidat adalah contoh.
+ * Sumber: desain 21b Vote dan 34b Admin game tab Vote. Pemilih contoh: Yoga (Kelompok LUNA). Nama kandidat adalah contoh.
  */
 
 // 108755 P01 Beranda kartu vote, 108753 Catatan
@@ -80,7 +80,7 @@ const namaKelompokOrang = (idOrang: string) => {
 };
 const kandidat = (idOrang: string): KandidatVote => ({ idOrang, keterangan: `Kelompok ${namaKelompokOrang(idOrang)}`, bisaDipilih: true });
 
-// 109196 P03 Pilih satu orang. Desain menulis Bagas Tugu, Nanda Jodipan, Raka Cangar; kelompok ikut orang.ts.
+// 109196 P03 Pilih satu orang. Desain menulis Bagas CARBON, Nanda HAIKU, Raka ASTRA; kelompok ikut orang.ts.
 export const VOTE_KOSTUM_KANDIDAT: KandidatVote[] = [
   kandidat("rani"),
   kandidat("bagas"),
@@ -98,7 +98,7 @@ export const VOTE_KOSTUM = {
   persen: 63,
   pilihanYoga: { idOrang: "nanda", jam: "21.14", sisaUbah: "03:40", suaraSesudah: 39 },
   akhir: { suara: 57, dari: 60 },
-  // 109073 TV S02. Desain menulis Nanda Jodipan dan Rani Kayutangan; kelompok ikut orang.ts (Paralayang).
+  // 109073 TV S02. Desain menulis Nanda HAIKU dan Rani NEON; kelompok ikut orang.ts (OPUS).
   hasil: ([["nanda", 1], ["dimas", 2], ["rani", 3]] as const).map(([idOrang, juara]) => ({
     juara, idOrang, keterangan: `Juara ${juara} · ${namaKelompokOrang(idOrang)}`,
   })),
@@ -109,8 +109,8 @@ export const VOTE_KOSTUM = {
 export const VOTE_FOTO_TERBAIK = {
   petunjuk: "Beri nilai 1 sampai 5 untuk tiap foto. Foto kelompokmu tidak ikut dinilai.",
   foto: [
-    { kelompok: "tugu", nilai: 4 },
-    { kelompok: "cangar", nilai: null },
+    { kelompok: "carbon", nilai: 4 },
+    { kelompok: "astra", nilai: null },
   ] as { kelompok: IdKelompok; nilai: number | null }[],
   progres: "Sudah menilai 1 dari 5 foto",
   durasi: "10 menit",
@@ -119,7 +119,7 @@ export const VOTE_FOTO_TERBAIK = {
 // 108811 P05 Slider kriteria, pemilih BOD (contoh Ide terbaik)
 export const VOTE_IDE_TERBAIK = {
   ide: "Ide 2 dari 5 · vote dibuka",
-  kelompok: "paralayang" as IdKelompok,
+  kelompok: "opus" as IdKelompok,
   sisa: "01:20",
   bodMenilai: "1 dari 2",
   kriteria: [

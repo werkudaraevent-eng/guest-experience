@@ -59,22 +59,22 @@ describe("klasemen", () => {
       expect(peringkatDi("karaoke", p.kelompok)).toBe(p.peringkat);
       expect(baris(p.kelompok).skor.karaoke).toBe(p.poin);
     });
-    expect(AWARD_NIGHT_PESERTA.dibuka[0].kelompokmu.poin).toBe(baris("paralayang").skor.spot);
-    expect(AWARD_NIGHT_PESERTA.dibuka[1].kelompokmu.poin).toBe(baris("paralayang").skor.bingo);
+    expect(AWARD_NIGHT_PESERTA.dibuka[0].kelompokmu.poin).toBe(baris("opus").skor.spot);
+    expect(AWARD_NIGHT_PESERTA.dibuka[1].kelompokmu.poin).toBe(baris("opus").skor.bingo);
     expect(AWARD_NIGHT_PESERTA.dibuka[1].juara.poin).toBe(baris(AWARD_NIGHT_PESERTA.dibuka[1].juara.kelompok).skor.bingo);
   });
 
-  it("rapor Paralayang sama dengan klasemen, peringkat per game benar", () => {
-    const p = baris("paralayang");
+  it("rapor OPUS sama dengan klasemen, peringkat per game benar", () => {
+    const p = baris("opus");
     expect(RAPOR_PARALAYANG.total).toBe(p.total);
     expect(RAPOR_PARALAYANG.peringkat).toBe(p.peringkat);
     for (const r of RAPOR_PARALAYANG.rincian) {
       expect(r.poin).toBe(p.skor[r.komponen]);
-      expect(r.peringkat).toBe(peringkatDi(r.komponen, "paralayang"));
+      expect(r.peringkat).toBe(peringkatDi(r.komponen, "opus"));
     }
-    expect(baris("coban-rondo").total - p.total).toBe(75);
+    expect(baris("luna").total - p.total).toBe(75);
     expect(RAPOR_PARALAYANG.selisih).toContain("75");
-    expect([...RAPOR_PARALAYANG.anggota].sort()).toEqual(anggotaKelompok("paralayang").map((o) => o.id).sort());
+    expect([...RAPOR_PARALAYANG.anggota].sort()).toEqual(anggotaKelompok("opus").map((o) => o.id).sort());
   });
 
   it("finalisasi: jumlah butir siap sesuai teks", () => {
@@ -103,10 +103,10 @@ describe("poin WLM", () => {
 });
 
 describe("wrapped", () => {
-  it("memuat +1.672 poin WLM dan angka klasemen Paralayang", () => {
+  it("memuat +1.672 poin WLM dan angka klasemen OPUS", () => {
     const kartu = WRAPPED_RANI.find((k) => k.jenis === "klasemen")!;
     expect(kartu.teks).toContain("+1.672 poin WLM");
-    expect(kartu.angka).toBe(fmt(baris("paralayang").total));
+    expect(kartu.angka).toBe(fmt(baris("opus").total));
     expect(KARTU_BAGIKAN.angka[2].nilai).toBe("3.859");
   });
 
@@ -125,7 +125,7 @@ describe("wrapped", () => {
 
   it("game kelompok sama dengan klasemen", () => {
     const g = WRAPPED_RANI.find((k) => k.jenis === "game-kelompok")!;
-    const p = baris("paralayang");
+    const p = baris("opus");
     expect(g.baris!.map((b) => b.isi)).toEqual([p.skor.spot, p.skor.karaoke, p.skor.bingo, p.skor.wahana].map(fmt));
   });
 

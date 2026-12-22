@@ -8,7 +8,7 @@ import { RUTE, app } from "../../rute";
 import { angka, rincianRapor } from "./data-lokal";
 import s from "./klasemen.module.css";
 
-/** Frame 79355 · Klasemen P02 Rapor Kelompokku (Paralayang), sesudah Grand Reveal. */
+/** Frame 79355 · Klasemen P02 Rapor Kelompokku (OPUS), sesudah Grand Reveal. */
 export function RaporKelompokku() {
   const r = RAPOR_PARALAYANG;
   const kelompok = cariKelompok(r.kelompok);

@@ -21,7 +21,7 @@ const ALAS = { 1: 88, 2: 56, 3: 40 } as const;
 export function AkhirKuis() {
   const layar = KUIS_LAYAR.selesai;
   const akhir = KUIS_KAMU.akhir;
-  const nama = cariKelompok(KUIS_INFO.kelompokContoh ?? "paralayang").nama;
+  const nama = cariKelompok(KUIS_INFO.kelompokContoh ?? "opus").nama;
   const juara = [2, 1, 3].map((p) => KUIS_SKOR_AKHIR.find((b) => b.peringkat === p)).filter((b) => b !== undefined);
 
   return (

@@ -16,7 +16,7 @@ import s from "./kendali-b.module.css";
 
 /*
  * 22 Night Bingo, panitia. 77553 A02b Detail foto lolos AI dan dialog Batalkan persetujuan.
- * Dibuka dari ubin audit (77458). Contoh desain: Lampion Check Kelompok Paralayang, dikirim Rani 20.04.
+ * Dibuka dari ubin audit (77458). Contoh desain: Lampion Check Kelompok OPUS, dikirim Rani 20.04.
  */
 
 const AUDIT = `${RP.tinjauBingo}/audit`;
@@ -38,9 +38,9 @@ export function DetailFotoBingo({ param, awal }: PropsLayar & { awal?: "batalkan
   }
 
   const kelompok = item.kelompok as IdKelompok;
-  const kotak = kelompok === "paralayang" ? BINGO_PAPAN_PARALAYANG.find((k) => k.misi === misi.id) : undefined;
+  const kotak = kelompok === "opus" ? BINGO_PAPAN_PARALAYANG.find((k) => k.misi === misi.id) : undefined;
   const pengirim = kotak?.dikirimOleh ? `dikirim ${cariOrang(kotak.dikirimOleh).panggilan} ${kotak.jamKirim}` : kotak?.jamKirim ? `dikirim ${kotak.jamKirim}` : null;
-  const garis = kelompok === "paralayang" ? BINGO_GARIS_PARALAYANG.find((g) => (g.misi as readonly string[]).includes(misi.id)) : undefined;
+  const garis = kelompok === "opus" ? BINGO_GARIS_PARALAYANG.find((g) => (g.misi as readonly string[]).includes(misi.id)) : undefined;
 
   const batalkan = () => {
     setDialog(false);

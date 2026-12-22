@@ -15,8 +15,8 @@ import g from "./kelompok.module.css";
 
 /*
  * [21189] Admin · Kelompok · Tabel dan panel. Keadaan dari ?keadaan=:
- * pindah-satu (21436, Rani dicentang, pilihan tujuan terbuka), seret (21720, Rani diseret ke Kayutangan),
- * pindah-massal (21977, 3 orang ke Cangar), galat (22348, nama kembar dan ukuran), memuat (22594),
+ * pindah-satu (21436, Rani dicentang, pilihan tujuan terbuka), seret (21720, Rani diseret ke NEON),
+ * pindah-massal (21977, 3 orang ke ASTRA), galat (22348, nama kembar dan ukuran), memuat (22594),
  * berhasil (22702, tos simpan), kosong (22953). Semua perubahan hanya di memori.
  */
 
@@ -53,7 +53,7 @@ export function KelompokAdmin(_: PropsLayar) {
   const [popover, setPopover] = useState(false);
   const [tujuanSatu, setTujuanSatu] = useState<IdKelompok | null>(null);
   const [massal, setMassal] = useState(false);
-  const [tujuanMassal, setTujuanMassal] = useState<IdKelompok>("jodipan");
+  const [tujuanMassal, setTujuanMassal] = useState<IdKelompok>("haiku");
   const [koordinator, setKoordinator] = useState(false);
   const [calonKoord, setCalonKoord] = useState<string | null>(null);
   const [seret, setSeret] = useState<{ orang: string; ke: IdKelompok | null } | null>(null);
@@ -65,21 +65,21 @@ export function KelompokAdmin(_: PropsLayar) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); efek ini juga mengubah toko kelompok
     setDraf({}); setCentang([]); setPopover(false); setMassal(false); setSeret(null);
     if (keadaan === "pindah-satu") {
-      tokoKelompok.atur((x) => ({ ...x, terpilih: "paralayang" }));
-      setCentang(["rani"]); setTujuanSatu("kayutangan"); setPopover(true);
+      tokoKelompok.atur((x) => ({ ...x, terpilih: "opus" }));
+      setCentang(["rani"]); setTujuanSatu("neon"); setPopover(true);
     } else if (keadaan === "seret") {
-      tokoKelompok.atur((x) => ({ ...x, terpilih: "paralayang" }));
-      setCentang(["rani"]); setSeret({ orang: "rani", ke: "kayutangan" });
+      tokoKelompok.atur((x) => ({ ...x, terpilih: "opus" }));
+      setCentang(["rani"]); setSeret({ orang: "rani", ke: "neon" });
     } else if (keadaan === "pindah-massal") {
-      tokoKelompok.atur((x) => ({ ...x, terpilih: "paralayang" }));
-      setCentang(["rani", "bagas", "dimas"]); setTujuanMassal("cangar"); setMassal(true);
+      tokoKelompok.atur((x) => ({ ...x, terpilih: "opus" }));
+      setCentang(["rani", "bagas", "dimas"]); setTujuanMassal("astra"); setMassal(true);
     } else if (keadaan === "galat") {
-      // 22348: Paralayang diberi nama Tugu (kembar); Cangar jadi 9 dan Coban Rondo 12. Desain menjumlah 61 orang,
-      // di sini satu orang Kayutangan ikut pindah supaya total tetap 60 (Kayutangan 9).
+      // 22348: OPUS diberi nama CARBON (kembar); ASTRA jadi 9 dan LUNA 12. Desain menjumlah 61 orang,
+      // di sini satu orang NEON ikut pindah supaya total tetap 60 (NEON 9).
       const st = tokoKelompok.ambil();
-      if (st.anggota["coban-rondo"].length === 10) pindahkanOrang([...st.anggota.cangar.slice(-1), ...st.anggota.kayutangan.slice(-1)], "coban-rondo");
-      tokoKelompok.atur((x) => ({ ...x, terpilih: "paralayang" }));
-      setDraf({ paralayang: "Tugu" });
+      if (st.anggota["luna"].length === 10) pindahkanOrang([...st.anggota.astra.slice(-1), ...st.anggota.neon.slice(-1)], "luna");
+      tokoKelompok.atur((x) => ({ ...x, terpilih: "opus" }));
+      setDraf({ opus: "CARBON" });
     } else if (keadaan === "berhasil") {
       tampilkanTos("Nama kelompok tersimpan.");
     }

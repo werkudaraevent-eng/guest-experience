@@ -11,7 +11,7 @@ import { IsiMisi } from "./SheetMisi";
 import { SISA_FRAME, TEKS } from "./teks-lokal";
 
 /*
- * Papan Kelompok Paralayang yang bisa diketuk: 76357 P03 (3 kotak sah), 77070 P12 (garis dan keadaan),
+ * Papan Kelompok OPUS yang bisa diketuk: 76357 P03 (3 kotak sah), 77070 P12 (garis dan keadaan),
  * 114471 P13 (Candid Duo sah, toast). Dipakai juga oleh P09, P10, P11: sheet hasil terbuka di atas papan
  * tahap itu, dan Tutup atau Kembali ke papan memperlihatkan papannya. Ketuk kotak: ruteKetuk di logika.ts.
  */

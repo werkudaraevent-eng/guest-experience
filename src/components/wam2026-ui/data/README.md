@@ -30,19 +30,19 @@ Impor dari `@/components/wam2026-ui/data` (index.ts mengekspor semua berkas).
 | Data | Angka |
 |---|---|
 | Peserta | 60 = 6 kelompok x 10. Plus BOD Pak Surya, 2 intern, 3 fotografer |
-| Kelompok | 1 Paralayang #CC3206 bulat, 2 Jodipan #1551A0 kotak, 3 Tugu #9A273D lengkung, 4 Kayutangan #1B6E45 bulat, 5 Cangar #975700 kotak, 6 Coban Rondo #DD1A7E lengkung |
+| Kelompok | 1 OPUS #6B4FA0 bulat, 2 HAIKU #B5530F kotak, 3 CARBON #3E5360 lengkung, 4 NEON #0B7A72 bulat, 5 ASTRA #2F5FBF kotak, 6 LUNA #8C6A0A lengkung |
 | Agenda | H-3 1 sesi, Hari 1 13, Hari 2 7, Hari 3 8, Hari 4 7. Jam demo: H-3 08.20, Hari 1 10.20, Hari 2 08.20, Hari 3 10.45, Hari 4 07.20 |
 | Cuaca per hari | H1 hujan ringan 18 sampai 19°C 90%; H2 berawan hujan sore 18 sampai 24°C 70%; H3 berawan 40%; H4 cerah 10% |
 | Beranda Rani (Hari 2) | Misi 320 poin kelompok, 4 dari 13 selesai, misi mandirimu 90. Jejak karbon 129 kg CO₂e: Kamar 73%, Perjalanan 9%, Makan 18% |
-| Misi Paralayang | 320 = 150 + 90 + 50 + 30 (4 berhasil). Belum 7 (+400), menunggu 2 (+80). Misi mandiri Rani 2 dari 6 |
+| Misi OPUS | 320 = 150 + 90 + 50 + 30 (4 berhasil). Belum 7 (+400), menunggu 2 (+80). Misi mandiri Rani 2 dari 6 |
 | Mozaik | 842 dari 1.200 foto, 60 peserta, 8 fotomu |
 | Momen | Foto Rani 24 reaksi (suka 12, tepuk 6, api 4, senyum 2), 12 komentar |
 | Karbon dasbor | total 7,8 t, rata-rata 130 kg; isian 48 lalu 49 dari 60; rombongan 360 km pp, 4 berangkat sendiri |
-| Guess the Spot | Rani 456 (406 + bonus 50); Paralayang 7 dari 9 sudah main |
+| Guess the Spot | Rani 456 (406 + bonus 50); OPUS 7 dari 9 sudah main |
 | Night Bingo | 4 dari 16 kotak sah, 1 garis, 750 poin; 38 kotak sah malam ini |
 | Karaoke | 41 dari 50 penonton menilai; 288 suara = 276 penonton + 12 BOD |
-| Wahana | Paralayang 413 = 338 (3.380 / 10) + 75 bonus jelajah; 17 wahana sah |
-| Klasemen final | Tugu 4.170, Coban Rondo 3.934, Paralayang 3.859, Jodipan 3.480, Kayutangan 3.410, Cangar 3.324 (Spot + Bingo + Karaoke + Wahana + Misi) |
+| Wahana | OPUS 413 = 338 (3.380 / 10) + 75 bonus jelajah; 17 wahana sah |
+| Klasemen final | CARBON 4.170, LUNA 3.934, OPUS 3.859, HAIKU 3.480, NEON 3.410, ASTRA 3.324 (Spot + Bingo + Karaoke + Wahana + Misi) |
 | WLM Rani | 1.420 + 2.520 / 10 = +1.672 poin WLM |
 | Wrapped | Rani 8 foto, hadir 14 dari 16, undangan 017 / 060 |
 

@@ -10,7 +10,7 @@ import { FOTO_KV, PISAH, cariMisi, cariOrang, chipMisi, statusParalayang, syarat
 import s from "./misi.module.css";
 
 /**
- * Detail misi kelompok untuk Paralayang. Belum dikirim [24350], ditolak [24425], dikirim anggota lain [24630].
+ * Detail misi kelompok untuk OPUS. Belum dikirim [24350], ditolak [24425], dikirim anggota lain [24630].
  * `paksaBelum`: frame 24350 memakai Foto kelompok lengkap yang di data sudah berhasil, jadi ditampilkan sebagai belum.
  */
 export function DetailMisi({ param, idMisi, paksaBelum }: PropsLayar & { idMisi?: string; paksaBelum?: boolean }) {
@@ -43,7 +43,7 @@ export function DetailMisi({ param, idMisi, paksaBelum }: PropsLayar & { idMisi?
         </ul>
         <p className={s.poinDetail}>
           <span className={gabung(teks.heading1, s.poinBesar)}>+{misi.poin}</span>
-          <span className={gabung(teks.bodyS, s.redup)}>poin untuk Paralayang kalau disetujui</span>
+          <span className={gabung(teks.bodyS, s.redup)}>poin untuk OPUS kalau disetujui</span>
         </p>
       </div>
 
@@ -56,7 +56,7 @@ export function DetailMisi({ param, idMisi, paksaBelum }: PropsLayar & { idMisi?
       {st.status === "menunggu" ? (
         <div className={gabung(s.kotakStatus, s.kotakMenunggu)} role="status">
           <p className={teks.titleS}>{`Menunggu dicek panitia${PISAH}dikirim ${pengirim}`}</p>
-          <p className={teks.bodyS}>{`${pengirim} mengirim foto ini untuk Paralayang pukul ${st.jamKirim}. Kelompok tidak perlu mengirim lagi.`}</p>
+          <p className={teks.bodyS}>{`${pengirim} mengirim foto ini untuk OPUS pukul ${st.jamKirim}. Kelompok tidak perlu mengirim lagi.`}</p>
         </div>
       ) : null}
 
@@ -81,7 +81,7 @@ export function DetailMisi({ param, idMisi, paksaBelum }: PropsLayar & { idMisi?
         ) : st.status === "ditolak" ? (
           <TombolTautan penuh href={keKamera}>Kirim ulang</TombolTautan>
         ) : (
-          <TombolTautan penuh href={keKamera}>Ambil foto untuk Paralayang</TombolTautan>
+          <TombolTautan penuh href={keKamera}>Ambil foto untuk OPUS</TombolTautan>
         )}
         <p className={gabung(teks.bodyS, s.catatanBawah)}>
           {st.status === "belum"

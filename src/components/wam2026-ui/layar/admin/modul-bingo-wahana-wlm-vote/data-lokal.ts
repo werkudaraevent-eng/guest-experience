@@ -101,7 +101,7 @@ export const JAM_WAHANA: { jamBuka: string; tinjauan: string; slot: string } = {
 
 /** 98453: nama dan kelompok persis seperti tertulis di desain; angka dari KIRIM_WLM. Baris terakhir di desain bernama Laras. */
 const NAMA_DESAIN = ["dewi", "wira", "rani", "ayu", "putra", "laras"];
-const KELOMPOK_DESAIN = ["Tugu", "Coban Rondo", "Paralayang", "Jodipan", "Kayutangan", "Cangar"];
+const KELOMPOK_DESAIN = ["CARBON", "LUNA", "OPUS", "HAIKU", "NEON", "ASTRA"];
 export const BARIS_WLM = KIRIM_WLM.baris.map((b, i) => ({
   nama: cariOrang(NAMA_DESAIN[i]).panggilan,
   kelompok: KELOMPOK_DESAIN[i],

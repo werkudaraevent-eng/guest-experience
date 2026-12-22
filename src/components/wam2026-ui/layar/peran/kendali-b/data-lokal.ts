@@ -49,9 +49,9 @@ export const ANTREAN_BINGO: KirimanBingo[] = BINGO_TINJAUAN_PANITIA.antrean.map(
   catatanAi: i === 0 ? CATATAN_AI_CANDID : undefined,
 }));
 
-/** Isi tab Banding (desain hanya menulis jumlah 1). Dummy dari kotak Speed & Gravity yang ditolak di papan Paralayang. */
+/** Isi tab Banding (desain hanya menulis jumlah 1). Dummy dari kotak Speed & Gravity yang ditolak di papan OPUS. */
 export const BANDING_BINGO: KirimanBingo[] = [
-  { id: "banding-speed-gravity", kelompok: "paralayang", misi: "speed-gravity", jam: "20.21", ai: 48, label: "Banding", banding: true },
+  { id: "banding-speed-gravity", kelompok: "opus", misi: "speed-gravity", jam: "20.21", ai: 48, label: "Banding", banding: true },
 ];
 
 /** Baris info kartu terbuka: "Candid Duo · Chill 75 · dikirim Rani 20.17". */

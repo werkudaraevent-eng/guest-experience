@@ -104,7 +104,7 @@ export const WRAPPED_RANI: KartuWrapped[] = [
   {
     id: "misi", frame: 11810, jenis: "misi", latar: "kv",
     label: "WAM WRAPPED  ·  MISI", judul: "Kelompokmu\nmengumpulkan", angka: "320", satuan: "POIN",
-    teks: ["Misi: Paralayang ke-2 dari 6 kelompok", "4 dari 13 misi berhasil"],
+    teks: ["Misi: OPUS ke-2 dari 6 kelompok", "4 dari 13 misi berhasil"],
     baris: [{ label: "Misi paling berkesan  ·  +90", isi: "Foto kelompok lengkap" }],
   },
   // 11839 Wrapped 07 / Jejak karbon
@@ -120,7 +120,7 @@ export const WRAPPED_RANI: KartuWrapped[] = [
   // 70027 Wrapped 08 / Game kelompok
   {
     id: "game-kelompok", frame: 70027, jenis: "game-kelompok", latar: "krem",
-    label: "WAM WRAPPED  ·  GAME KELOMPOK", judul: "Game Paralayang",
+    label: "WAM WRAPPED  ·  GAME KELOMPOK", judul: "Game OPUS",
     teks: [],
     baris: [
       { label: "Guess the Spot", isi: "836", keterangan: "Peringkat 3 dari 6 kelompok" },
@@ -134,7 +134,7 @@ export const WRAPPED_RANI: KartuWrapped[] = [
     id: "klasemen", frame: 11879, jenis: "klasemen", latar: "krem",
     label: "WAM WRAPPED  ·  KLASEMEN", judul: "Klasemen akhir", angka: "3.859",
     satuan: "poin dari empat game dan Misi kelompok",
-    teks: ["Klasemen WAM  ·  Paralayang", "Peringkat 3 dari 6 kelompok", "+1.672 poin WLM", "Poin pribadi ditambah bagian bonus kelompok"],
+    teks: ["Klasemen WAM  ·  OPUS", "Peringkat 3 dari 6 kelompok", "+1.672 poin WLM", "Poin pribadi ditambah bagian bonus kelompok"],
     baris: [{ label: "Mozaik", isi: "8 foto kamu di Mozaik", keterangan: "dari 1.200 foto di Mozaik WAM" }],
     foto: UBIN_MOZAIK_WRAPPED,
     aksi: ["Lihat rincian"],

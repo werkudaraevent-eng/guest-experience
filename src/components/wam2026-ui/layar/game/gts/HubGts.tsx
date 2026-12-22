@@ -42,7 +42,7 @@ function StatusSesi({ dibuka, label }: { dibuka: boolean; label: string }) {
 
 function AnggotaTim() {
   return (
-    <ul className={s.anggota} aria-label="Status main anggota Kelompok Paralayang">
+    <ul className={s.anggota} aria-label="Status main anggota Kelompok OPUS">
       {GTS_STATUS_PARALAYANG_SESI_1.map(({ idOrang, status }) => {
         const o = cariOrang(idOrang);
         const st = IKON_STATUS[status];
@@ -65,7 +65,7 @@ function AnggotaTim() {
 export function HubGts({ keadaan = "dibuka" }: { keadaan?: KeadaanHub }) {
   const router = useRouter();
   const [mencoba, setMencoba] = useState(false);
-  const kelompok = cariKelompok("paralayang");
+  const kelompok = cariKelompok("opus");
   const sesi1 = GTS_SESI[0];
   const sesi2 = GTS_SESI[1];
   const dibuka = keadaan !== "belum-dibuka";

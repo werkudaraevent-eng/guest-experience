@@ -14,7 +14,7 @@ import s from "./karbon-intern.module.css";
 
 /*
  * Isi jejak karbon, daftar peserta. Panitia: [81827] belum lengkap, [82100] tersimpan, [82402] offline,
- * [82505] memuat, [82567] semua terisi. Intern: [83349] dengan filter Tugu dan Cangar.
+ * [82505] memuat, [82567] semua terisi. Intern: [83349] dengan filter CARBON dan ASTRA.
  * Bukan petugas: [82621]. Simpan di formulir memindahkan orang ke Terisi (state lokal toko.ts).
  */
 

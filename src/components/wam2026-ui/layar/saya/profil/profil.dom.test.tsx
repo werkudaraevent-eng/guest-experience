@@ -45,7 +45,7 @@ describe("Saya", () => {
     await buka("saya");
     expect(screen.getByText("Rani Wijaya")).toBeTruthy();
     expect(screen.getByText("Creative Designer · Divisi Kreatif")).toBeTruthy();
-    expect(screen.getByText("Paralayang")).toBeTruthy();
+    expect(screen.getByText("OPUS")).toBeTruthy();
     expect(screen.getByText("Kamar 214")).toBeTruthy();
     expect(screen.getByText("Klasemen WAM")).toBeTruthy();
     expect(screen.getByText("Terkunci")).toBeTruthy();
@@ -60,15 +60,15 @@ describe("Saya", () => {
     await buka("saya");
     const kartu = [screen.getByRole("link", { name: /KELOMPOKKU/ }), screen.getByRole("link", { name: /TEMAN SEKAMAR/ })];
     for (const k of kartu) expect(k.children.length).toBe(3);
-    expect(kartu[0].textContent).toBe(`KELOMPOKKUParalayang${anggotaKelompok("paralayang").length} orang`);
+    expect(kartu[0].textContent).toBe(`KELOMPOKKUOPUS${anggotaKelompok("opus").length} orang`);
     expect(kartu[1].textContent).toBe("TEMAN SEKAMARKamar 214Sari");
   });
 
-  it("panitia: Galih, Tugu, Kamar 318, bagian PANITIA", async () => {
+  it("panitia: Galih, CARBON, Kamar 318, bagian PANITIA", async () => {
     await buka("saya", "panitia");
     expect(screen.getByText("Galih Saputra")).toBeTruthy();
     expect(screen.getByText("Koordinator · Divisi Operasional")).toBeTruthy();
-    expect(screen.getByText("Tugu")).toBeTruthy();
+    expect(screen.getByText("CARBON")).toBeTruthy();
     expect(screen.getByText("Kamar 318")).toBeTruthy();
     expect(screen.getByText("Lantai 3 · 2 orang")).toBeTruthy();
     expect(screen.getByText("2 perlu perhatian")).toBeTruthy();
@@ -137,7 +137,7 @@ describe("Notifikasi", () => {
 });
 
 describe("Kelompokku", () => {
-  it("Paralayang 10 anggota, Rani ditandai Kamu, pintasan", async () => {
+  it("OPUS 10 anggota, Rani ditandai Kamu, pintasan", async () => {
     await buka("saya/kelompok");
     expect(screen.getByText("Kelompok 1 · 10 orang")).toBeTruthy();
     expect(screen.getByText("Belum ada koordinator")).toBeTruthy();

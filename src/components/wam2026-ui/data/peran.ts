@@ -137,7 +137,7 @@ export const PENGUMUMAN_PANITIA = {
     judul: "Jadwal pemaparan bergeser",
     isi: "Pemaparan departemen kini 08.30-12.30, tadinya 08.00-12.00. Makan siang ikut bergeser 30 menit.",
     departemen: { pilihan: "Finance, IT  ·  21 orang", teks: "Menjangkau 21 orang · 19 dengan notifikasi HP aktif · 2 hanya di lonceng" },
-    kelompok: { pilihan: "Kayutangan, Tugu  ·  20 orang", kelompok: ["kayutangan", "tugu"] as IdKelompok[], teks: "Menjangkau 20 orang  ·  19 dengan notifikasi HP aktif  ·  1 hanya di lonceng" },
+    kelompok: { pilihan: "NEON, CARBON  ·  20 orang", kelompok: ["neon", "carbon"] as IdKelompok[], teks: "Menjangkau 20 orang  ·  19 dengan notifikasi HP aktif  ·  1 hanya di lonceng" },
     sampai: "Kam, 7 Jan",
   },
   hasil: {
@@ -160,7 +160,7 @@ export type TugasIntern = { id: string; hari: 2 | 3; judul: string; jam: string;
 export const TUGAS_INTERN: TugasIntern[] = [
   { id: "loading-aula", hari: 2, judul: "Loading peralatan Aula", jam: "06.30", keterangan: "Pintu samping Aula Utama", selesai: true },
   { id: "dok-pemaparan", hari: 2, judul: "Dokumentasi Pemaparan departemen", jam: "08.00", keterangan: "Unggah ke album Pemaparan departemen", selesai: true },
-  { id: "catat-perangkat", hari: 2, judul: "Catat perangkat Jejak karbon", jam: "sampai 16.00", keterangan: "Kelompok Tugu dan Cangar, 20 peserta", selesai: false },
+  { id: "catat-perangkat", hari: 2, judul: "Catat perangkat Jejak karbon", jam: "sampai 16.00", keterangan: "Kelompok CARBON dan ASTRA, 20 peserta", selesai: false },
   { id: "pos-bingo", hari: 2, judul: "Jaga pos 3 Night Bingo", jam: "19.30", keterangan: "Batu Night Spectacular, area Lampion", selesai: false },
   { id: "pos-sky-ride", hari: 3, judul: "Jaga pos Wahana Sky Ride", jam: "09.00", keterangan: "Jatim Park 1, sampai 13.00", selesai: false },
   { id: "arahkan-award", hari: 3, judul: "Arahkan peserta ke Award Night", jam: "17.30", keterangan: "Aula Utama, pintu timur", selesai: false },
@@ -184,7 +184,7 @@ export const BERANDA_INTERN = {
   menu: [
     { judul: "Tugasku", keterangan: "2 dari 6 selesai" },
     { judul: "Unggah foto", keterangan: "Album dokumentasi" },
-    { judul: "Jejak karbon", keterangan: "Tugu dan Cangar" },
+    { judul: "Jejak karbon", keterangan: "CARBON dan ASTRA" },
   ] as ButirMenu[],
   pengingat: { judul: "Bawa power bank malam ini", keterangan: "Dari Eko · 07.40 · kumpul kru BNS di lobi utama 18.30" },
   offline: "Offline. Data terakhir 08.20. Tugas dan jam tetap bisa dilihat.",
@@ -252,9 +252,9 @@ export const GAME_INTERN = {
     judul: "Klasemen sementara",
     chip: "Dibuka panitia",
     baris: [
-      { peringkat: 1, kelompok: "tugu" as IdKelompok, total: 3150 },
-      { peringkat: 2, kelompok: "paralayang" as IdKelompok, total: 2980 },
-      { peringkat: 3, kelompok: "cangar" as IdKelompok, total: 2760 },
+      { peringkat: 1, kelompok: "carbon" as IdKelompok, total: 3150 },
+      { peringkat: 2, kelompok: "opus" as IdKelompok, total: 2980 },
+      { peringkat: 3, kelompok: "astra" as IdKelompok, total: 2760 },
     ],
     teks: "Hanya untuk petugas. Peserta tetap melihat klasemen di Award Night.",
   },
@@ -298,7 +298,7 @@ export const DATA_BOD = {
     {
       judul: "SKOR DAN KEHADIRAN",
       menu: [
-        { judul: "Klasemen langsung", keterangan: "Tugu di depan · 4.170 · Sementara" },
+        { judul: "Klasemen langsung", keterangan: "CARBON di depan · 4.170 · Sementara" },
         { judul: "Skor per game", keterangan: "4 game, 6 kelompok" },
         { judul: "Kehadiran per sesi", keterangan: "Hanya sesi dengan absen menyala" },
       ] as ButirMenu[],
@@ -333,7 +333,7 @@ export const SKOR_PER_GAME_BOD = {
   ],
 } as const;
 
-// 84981 BOD · Kehadiran per sesi (desain menulis Laras di Jodipan; di orang.ts Laras di Cangar)
+// 84981 BOD · Kehadiran per sesi (desain menulis Laras di HAIKU; di orang.ts Laras di ASTRA)
 export const KEHADIRAN_PER_SESI_BOD = {
   teks: "Hanya sesi yang absennya dinyalakan panitia. Sesi lain tidak dihitung.",
   sesi: [
@@ -391,16 +391,16 @@ export const MBTI_BOD = {
   } as Record<string, number>,
   /** PER KELOMPOK · EKSTROVER DAN INTROVER, persis seperti di desain. */
   perKelompok: [
-    { kelompok: "paralayang" as IdKelompok, e: 5, i: 5 },
-    { kelompok: "jodipan" as IdKelompok, e: 5, i: 5 },
-    { kelompok: "tugu" as IdKelompok, e: 5, i: 5 },
-    { kelompok: "kayutangan" as IdKelompok, e: 5, i: 5 },
-    { kelompok: "cangar" as IdKelompok, e: 4, i: 5 },
-    { kelompok: "coban-rondo" as IdKelompok, e: 6, i: 5 },
+    { kelompok: "opus" as IdKelompok, e: 5, i: 5 },
+    { kelompok: "haiku" as IdKelompok, e: 5, i: 5 },
+    { kelompok: "carbon" as IdKelompok, e: 5, i: 5 },
+    { kelompok: "neon" as IdKelompok, e: 5, i: 5 },
+    { kelompok: "astra" as IdKelompok, e: 4, i: 5 },
+    { kelompok: "luna" as IdKelompok, e: 6, i: 5 },
   ],
 } as const;
 
-// 85313 BOD · Profil peserta, Paralayang (MBTI per orang; label jabatan desain tidak dipakai, ikut orang.ts)
+// 85313 BOD · Profil peserta, OPUS (MBTI per orang; label jabatan desain tidak dipakai, ikut orang.ts)
 export const MBTI_PARALAYANG: Record<string, string> = {
   rani: "ENFP", bima: "ISTJ", dimas: "INTP", sari: "ISFJ", nanda: "ESFP",
   raka: "ESTP", hendra: "ESTJ", nadia: "ENFJ", bagas: "INFP", fajar: "INTJ",
@@ -538,13 +538,13 @@ export const PERINGKAT_MISI_ADMIN = {
     { judul: "Mandiri", jumlah: 6 },
     { judul: "Tinjauan", jumlah: 3 },
   ],
-  poinManual: { kelompok: "cangar" as IdKelompok, poin: 100, alasan: "Bantu panitia di meja registrasi", waktu: "Sel, 5 Jan 16.10" },
+  poinManual: { kelompok: "astra" as IdKelompok, poin: 100, alasan: "Bantu panitia di meja registrasi", waktu: "Sel, 5 Jan 16.10" },
   peringkat: [
-    { peringkat: 1, kelompok: "coban-rondo" as IdKelompok, poin: 460 },
-    { peringkat: 2, kelompok: "paralayang" as IdKelompok, poin: 320 },
-    { peringkat: 3, kelompok: "tugu" as IdKelompok, poin: 240 },
-    { peringkat: 4, kelompok: "kayutangan" as IdKelompok, poin: 200 },
-    { peringkat: 5, kelompok: "jodipan" as IdKelompok, poin: 160 },
-    { peringkat: 6, kelompok: "cangar" as IdKelompok, poin: 130 },
+    { peringkat: 1, kelompok: "luna" as IdKelompok, poin: 460 },
+    { peringkat: 2, kelompok: "opus" as IdKelompok, poin: 320 },
+    { peringkat: 3, kelompok: "carbon" as IdKelompok, poin: 240 },
+    { peringkat: 4, kelompok: "neon" as IdKelompok, poin: 200 },
+    { peringkat: 5, kelompok: "haiku" as IdKelompok, poin: 160 },
+    { peringkat: 6, kelompok: "astra" as IdKelompok, poin: 130 },
   ],
 } as const;

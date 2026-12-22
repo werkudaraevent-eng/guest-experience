@@ -30,7 +30,7 @@ function BarisOrang({ o }: { o: Orang }) {
 }
 
 export function ProfilPeserta() {
-  const [kelompok, setKelompok] = useState<IdKelompok>("paralayang");
+  const [kelompok, setKelompok] = useState<IdKelompok>("opus");
   const [cari, setCari] = useState("");
   const [sheet, setSheet] = useState(false);
   const k = cariKelompok(kelompok);

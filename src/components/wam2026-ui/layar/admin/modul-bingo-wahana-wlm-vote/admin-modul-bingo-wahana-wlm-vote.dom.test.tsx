@@ -46,7 +46,7 @@ describe("Night Bingo", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Night Bingo" })).toBeTruthy();
     expect(screen.getByText("16 misi")).toBeTruthy();
     expect(screen.getByText("Papan seimbang")).toBeTruthy();
-    expect(screen.getByText("Papan Kelompok Paralayang")).toBeTruthy();
+    expect(screen.getByText("Papan Kelompok OPUS")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Night Bingo" }).getAttribute("aria-current")).toBe("page");
   });
 

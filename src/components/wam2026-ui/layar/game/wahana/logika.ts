@@ -18,7 +18,7 @@ import type { IdKelompok } from "../../../data/types";
  */
 
 export const PESERTA_DEMO: string = WAHANA_INFO.pesertaContoh ?? "dimas";
-export const KELOMPOK_DEMO: IdKelompok = WAHANA_INFO.kelompokContoh ?? "paralayang";
+export const KELOMPOK_DEMO: IdKelompok = WAHANA_INFO.kelompokContoh ?? "opus";
 /** Teks kartu dari data, dengan nilai desain bila kosong. */
 export const KARTU_WAHANA = { sisa: WAHANA_INFO.kartu?.sisa ?? "Tutup 13.00", tombol: WAHANA_INFO.kartu?.tombol ?? "Buka tantangan" };
 export const ANGGOTA = WAHANA_ANGGOTA_PARALAYANG.map((a) => a.idOrang);

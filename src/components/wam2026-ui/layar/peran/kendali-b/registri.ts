@@ -18,11 +18,11 @@ export const LAYAR_KENDALI_B: EntriLayar[] = [
   { pola: `${RP.tinjauBingo}/audit`, judul: "Panitia · Night Bingo · A02 Audit lolos AI", peran: ["panitia"], tab: "saya", komponen: TinjauanBingoAudit, frame: "77458", keadaan: "hari-2" },
   {
     pola: `${RP.tinjauBingo}/audit/:kelompok/:misi`, judul: "Panitia · Night Bingo · A02b Detail foto lolos AI", peran: ["panitia"], tab: null,
-    komponen: DetailFotoBingo, frame: "77553", contoh: `${RP.tinjauBingo}/audit/paralayang/lampion-check`, keadaan: "hari-2",
+    komponen: DetailFotoBingo, frame: "77553", contoh: `${RP.tinjauBingo}/audit/opus/lampion-check`, keadaan: "hari-2",
   },
   {
     pola: `${RP.tinjauBingo}/audit/:kelompok/:misi/batalkan`, judul: "Panitia · Night Bingo · A02b Batalkan persetujuan", peran: ["panitia"], tab: null,
-    komponen: DetailFotoBingoBatalkan, frame: "77553", contoh: `${RP.tinjauBingo}/audit/paralayang/lampion-check/batalkan`, keadaan: "hari-2",
+    komponen: DetailFotoBingoBatalkan, frame: "77553", contoh: `${RP.tinjauBingo}/audit/opus/lampion-check/batalkan`, keadaan: "hari-2",
   },
   { pola: RP.tvBingo, judul: "Night Bingo TV · S01 Momen terbaru dan progres", peran: ["panitia"], tab: null, komponen: TvBingo, frame: "77591", keadaan: "hari-2" },
 

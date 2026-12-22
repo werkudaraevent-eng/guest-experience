@@ -42,24 +42,24 @@ export const RUMUS_TOTAL = "Total = Spot + Bingo + Karaoke + Wahana + Misi";
 
 // 79496 Klasemen lengkap, 80180 Grand Reveal, 79596 BOD (angka sama)
 export const KLASEMEN_FINAL: BarisKlasemen[] = [
-  { peringkat: 1, kelompok: "tugu", skor: { spot: 895, karaoke: 982, bingo: 1400, wahana: 653, misi: 240 }, total: 4170 },
-  { peringkat: 2, kelompok: "coban-rondo", skor: { spot: 796, karaoke: 836, bingo: 1225, wahana: 617, misi: 460 }, total: 3934 },
-  { peringkat: 3, kelompok: "paralayang", skor: { spot: 836, karaoke: 923, bingo: 1125, wahana: 655, misi: 320 }, total: 3859 },
-  { peringkat: 4, kelompok: "jodipan", skor: { spot: 830, karaoke: 868, bingo: 1000, wahana: 622, misi: 160 }, total: 3480 },
-  { peringkat: 5, kelompok: "kayutangan", skor: { spot: 758, karaoke: 807, bingo: 1100, wahana: 545, misi: 200 }, total: 3410 },
-  { peringkat: 6, kelompok: "cangar", skor: { spot: 870, karaoke: 802, bingo: 1000, wahana: 522, misi: 130 }, total: 3324 },
+  { peringkat: 1, kelompok: "carbon", skor: { spot: 895, karaoke: 982, bingo: 1400, wahana: 653, misi: 240 }, total: 4170 },
+  { peringkat: 2, kelompok: "luna", skor: { spot: 796, karaoke: 836, bingo: 1225, wahana: 617, misi: 460 }, total: 3934 },
+  { peringkat: 3, kelompok: "opus", skor: { spot: 836, karaoke: 923, bingo: 1125, wahana: 655, misi: 320 }, total: 3859 },
+  { peringkat: 4, kelompok: "haiku", skor: { spot: 830, karaoke: 868, bingo: 1000, wahana: 622, misi: 160 }, total: 3480 },
+  { peringkat: 5, kelompok: "neon", skor: { spot: 758, karaoke: 807, bingo: 1100, wahana: 545, misi: 200 }, total: 3410 },
+  { peringkat: 6, kelompok: "astra", skor: { spot: 870, karaoke: 802, bingo: 1000, wahana: 522, misi: 130 }, total: 3324 },
 ];
 
 /** Kelompok peserta contoh (Rani). */
-export const KELOMPOK_SAYA: IdKelompok = "paralayang";
+export const KELOMPOK_SAYA: IdKelompok = "opus";
 
 // 79596 BOD · Juara per game
 export const JUARA_PER_GAME: JuaraGame[] = [
-  { komponen: "spot", kelompok: "tugu", poin: 895 },
-  { komponen: "bingo", kelompok: "tugu", poin: 1400 },
-  { komponen: "karaoke", kelompok: "tugu", poin: 982 },
-  { komponen: "wahana", kelompok: "paralayang", poin: 655 },
-  { komponen: "misi", kelompok: "coban-rondo", poin: 460 },
+  { komponen: "spot", kelompok: "carbon", poin: 895 },
+  { komponen: "bingo", kelompok: "carbon", poin: 1400 },
+  { komponen: "karaoke", kelompok: "carbon", poin: 982 },
+  { komponen: "wahana", kelompok: "opus", poin: 655 },
+  { komponen: "misi", kelompok: "luna", poin: 460 },
 ];
 
 /** Status klasemen untuk peserta, intern, dan BOD. */
@@ -70,13 +70,13 @@ export const KLASEMEN_TERKUNCI = {
   status: "terkunci" as StatusKlasemen,
   judul: "Diumumkan di Award Night",
   waktu: "Hari 3, Kamis 7 Januari, mulai pukul 18.00",
-  teks: "Sampai saat itu kamu hanya melihat progres Kelompok Paralayang. Juara tiap game dibuka satu per satu di panggung.",
+  teks: "Sampai saat itu kamu hanya melihat progres Kelompok OPUS. Juara tiap game dibuka satu per satu di panggung.",
   chip: "Terkunci sampai 18.00",
-  judulProgres: "Yang sudah diikuti Paralayang",
+  judulProgres: "Yang sudah diikuti OPUS",
   progres: [
     { judul: "Game 1 · Guess the Spot", keterangan: "Hari 1 · 2 sesi", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
     { judul: "Game 2 · Night Bingo", keterangan: "Hari 2 malam · Batu Night Spectacular", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
-    { judul: "Game 3 · Karaoke Battle", keterangan: "Hari 2 malam · Paralayang tampil ke-4", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
+    { judul: "Game 3 · Karaoke Battle", keterangan: "Hari 2 malam · OPUS tampil ke-4", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
     { judul: "Game 4 · Wahana Jatim Park 1", keterangan: "Hari 3 · 09.00 sampai 13.00", ikut: "Selesai diikuti", status: "Menunggu pengumuman" },
     { judul: "Misi kelompok", keterangan: "Misi kelompok yang disetujui panitia", ikut: "Ikut dihitung", status: "Menunggu pengumuman" },
   ],
@@ -97,7 +97,7 @@ export type TahapAwardNight = {
 
 // 79959 A02 Kendali layar Award Night (5 tahap; Misi tampil sebagai kolom di Grand Reveal)
 export const TAHAP_AWARD_NIGHT: TahapAwardNight[] = [
-  { nomor: 1, judul: "Game 1 · Guess the Spot", komponen: "spot", keterangan: "Juara Kelompok Tugu · 895 poin" },
+  { nomor: 1, judul: "Game 1 · Guess the Spot", komponen: "spot", keterangan: "Juara Kelompok CARBON · 895 poin" },
   { nomor: 2, judul: "Game 2 · Night Bingo", komponen: "bingo", keterangan: "Layar besar dan HP peserta menampilkan podium Night Bingo." },
   { nomor: 3, judul: "Game 3 · Karaoke Battle", komponen: "karaoke", keterangan: "Buka Game 3 di layar" },
   { nomor: 4, judul: "Game 4 · Wahana Jatim Park 1", komponen: "wahana", keterangan: "Bisa dibuka setelah tahap 3" },
@@ -130,8 +130,8 @@ export const AWARD_NIGHT_PESERTA = {
   tahapDibuka: "2 dari 5 tahap dibuka",
   petunjuk: "Juara dibuka bersamaan dengan layar besar. Tahap berikutnya menunggu aba-aba MC.",
   dibuka: [
-    { label: "GAME 1 · GUESS THE SPOT", juara: { kelompok: "tugu" as IdKelompok, poin: 895 }, kelompokmu: { teks: "Kelompokmu · ke-3 dari 6", poin: 836 } },
-    { label: "GAME 2 · NIGHT BINGO", juara: { kelompok: "tugu" as IdKelompok, poin: 1400 }, kelompokmu: { teks: "Kelompokmu · ke-3 dari 6", poin: 1125 } },
+    { label: "GAME 1 · GUESS THE SPOT", juara: { kelompok: "carbon" as IdKelompok, poin: 895 }, kelompokmu: { teks: "Kelompokmu · ke-3 dari 6", poin: 836 } },
+    { label: "GAME 2 · NIGHT BINGO", juara: { kelompok: "carbon" as IdKelompok, poin: 1400 }, kelompokmu: { teks: "Kelompokmu · ke-3 dari 6", poin: 1125 } },
   ],
   menunggu: [
     { judul: "Game 3 · Karaoke Battle", tahap: "Tahap 3 dari 5" },
@@ -151,9 +151,9 @@ export const LAYAR_REVEAL_KARAOKE = {
   caraMenilai: "BOD 60% · Penonton 40%",
   catatanMenilai: "Suara penonton dipangkas 10% terendah dan tertinggi. Nilai tiap penilai tidak ditampilkan.",
   podium: [
-    { peringkat: 1, kelompok: "tugu" as IdKelompok, poin: 982 },
-    { peringkat: 2, kelompok: "paralayang" as IdKelompok, poin: 923 },
-    { peringkat: 3, kelompok: "jodipan" as IdKelompok, poin: 868 },
+    { peringkat: 1, kelompok: "carbon" as IdKelompok, poin: 982 },
+    { peringkat: 2, kelompok: "opus" as IdKelompok, poin: 923 },
+    { peringkat: 3, kelompok: "haiku" as IdKelompok, poin: 868 },
   ],
   sorotan: "288 suara masuk dari 6 penampilan",
   berikutnya: "Game 4 Wahana Jatim Park 1 dibuka berikutnya. Klasemen lengkap tampil di Grand Reveal.",
@@ -191,13 +191,13 @@ export const KLASEMEN_BOD = {
 
 export type RincianRapor = { komponen: IdKomponenKlasemen; poin: number; peringkat: number; keterangan: string };
 
-// 79355 P02 Rapor Kelompokku (Paralayang)
+// 79355 P02 Rapor Kelompokku (OPUS)
 export const RAPOR_PARALAYANG = {
-  kelompok: "paralayang" as IdKelompok,
+  kelompok: "opus" as IdKelompok,
   peringkat: 3,
   teksPeringkat: "Peringkat ke-3 dari 6",
   total: 3859,
-  selisih: "Selisih 75 poin dari Coban Rondo di peringkat ke-2",
+  selisih: "Selisih 75 poin dari LUNA di peringkat ke-2",
   rincian: [
     { komponen: "spot", poin: 836, peringkat: 3, keterangan: "Ke-3 dari 6 · Sesi 1 410 · Sesi 2 426" },
     { komponen: "bingo", poin: 1125, peringkat: 3, keterangan: "Ke-3 dari 6 · 6 kotak sah · 1 garis" },
@@ -224,10 +224,10 @@ export const FINALISASI_AWARD_NIGHT = {
     waktu: "HARI 3 · 15.10",
     siap: "3 dari 5 siap",
     butir: [
-      { judul: "Game 1 · Guess the Spot", chip: "55 dari 57 tersinkron", keterangan: "2 HP belum buka aplikasi setelah kereta: Bagas (Paralayang), Rina (Cangar). 3 tidak ikut (izin).", aksi: "Lihat 2 orang", siap: false },
+      { judul: "Game 1 · Guess the Spot", chip: "55 dari 57 tersinkron", keterangan: "2 HP belum buka aplikasi setelah kereta: Bagas (OPUS), Rina (ASTRA). 3 tidak ikut (izin).", aksi: "Lihat 2 orang", siap: false },
       { judul: "Game 2 · Night Bingo", chip: "Siap", keterangan: "0 antrean tinjauan · 44 kotak sah", siap: true },
       { judul: "Game 3 · Karaoke Battle", chip: "Siap", keterangan: "6 dari 6 kelompok dinilai · BOD 2 dari 2", siap: true },
-      { judul: "Game 4 · Wahana Jatim Park 1", chip: "2 foto perlu ditinjau", keterangan: "Antrean dari Tugu dan Cangar, dikirim sebelum 13.00", aksi: "Buka antrean", siap: false },
+      { judul: "Game 4 · Wahana Jatim Park 1", chip: "2 foto perlu ditinjau", keterangan: "Antrean dari CARBON dan ASTRA, dikirim sebelum 13.00", aksi: "Buka antrean", siap: false },
       { judul: "Misi kelompok", chip: "Siap", keterangan: "0 antrean", siap: true },
     ] as ButirFinalisasi[],
     /** Orang di butir Guess the Spot yang belum tersinkron. */
@@ -270,12 +270,12 @@ export type BarisKirimWlm = { orang: string; kelompok: IdKelompok; pribadi: numb
 export const KIRIM_WLM = {
   status: "Grand Reveal selesai · skor final terkunci",
   baris: [
-    { orang: "dewi", kelompok: "tugu", pribadi: 1505, bonus: 324, total: 1829 },
-    { orang: "wira", kelompok: "coban-rondo", pribadi: 1388, bonus: 306, total: 1694 },
-    { orang: "rani", kelompok: "paralayang", pribadi: 1420, bonus: 252, total: 1672 },
-    { orang: "ayu", kelompok: "jodipan", pribadi: 1236, bonus: 196, total: 1432 },
-    { orang: "putra", kelompok: "kayutangan", pribadi: 1310, bonus: 160, total: 1470 },
-    { orang: "yoga", kelompok: "cangar", pribadi: 1162, bonus: 113, total: 1275 },
+    { orang: "dewi", kelompok: "carbon", pribadi: 1505, bonus: 324, total: 1829 },
+    { orang: "wira", kelompok: "luna", pribadi: 1388, bonus: 306, total: 1694 },
+    { orang: "rani", kelompok: "opus", pribadi: 1420, bonus: 252, total: 1672 },
+    { orang: "ayu", kelompok: "haiku", pribadi: 1236, bonus: 196, total: 1432 },
+    { orang: "putra", kelompok: "neon", pribadi: 1310, bonus: 160, total: 1470 },
+    { orang: "yoga", kelompok: "astra", pribadi: 1162, bonus: 113, total: 1275 },
   ] as BarisKirimWlm[],
   catatan: "6 dari 60 orang ditampilkan. Rincian tiap orang ada di Wrapped masing-masing.",
   catatanUrungkan: "Sesudah terkirim, kiriman masih bisa diurungkan dari layar ini.",
@@ -291,7 +291,7 @@ export const RINCIAN_WLM_RANI = {
     { label: "Wahana Jatim Park 1", poin: 370 },
   ],
   totalPribadi: 1420,
-  judulBonus: "Bonus kelompok Paralayang, 10 anggota",
+  judulBonus: "Bonus kelompok OPUS, 10 anggota",
   bonus: [
     { label: "Misi kelompok", poin: 320 },
     { label: "Peringkat 3 klasemen", poin: 2200 },

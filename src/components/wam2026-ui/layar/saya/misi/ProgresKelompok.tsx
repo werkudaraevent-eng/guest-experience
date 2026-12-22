@@ -13,7 +13,7 @@ import s from "./misi.module.css";
 
 /**
  * Progres kelompok, peringkat terkunci [23434]. Dibuka dari kartu kelompok di daftar misi.
- * Baris Tambahan dari panitia dan penanda DRAF tersembunyi di frame; tambahan Paralayang 0.
+ * Baris Tambahan dari panitia dan penanda DRAF tersembunyi di frame; tambahan OPUS 0.
  */
 export function ProgresKelompok(_: PropsLayar) {
   const r = RINCIAN_POIN_PARALAYANG;
@@ -22,7 +22,7 @@ export function ProgresKelompok(_: PropsLayar) {
     <div>
       <HeaderMisi
         kembaliKe={app(RUTE.misi)}
-        chip="Paralayang"
+        chip="OPUS"
         eyebrow={`SHAPING TOMORROW${PISAH}KELOMPOKMU`}
         angka={String(r.total)}
         ringkas={`${RANI_ANGKA.misiKelompokSelesai} dari ${RANI_ANGKA.misiKelompokTotal} selesai${PISAH}misi mandirimu ${RANI_ANGKA.poinMisiMandiri}`}

@@ -21,13 +21,13 @@ export function PersetujuanMisi({ awal }: { awal?: "disetujui" }) {
   const toko = useToko();
   const blok = KELOMPOK.map((k) => ({ k, kiriman: toko.antrean.filter((a) => a.kelompok === k.id) })).filter((b) => b.kiriman.length);
 
-  // Frame 24159: kiriman Sate pertama di Batu dari Paralayang baru disetujui.
+  // Frame 24159: kiriman Sate pertama di Batu dari OPUS baru disetujui.
   useEffect(() => {
     if (awal !== "disetujui") return;
-    const ada = toko.antrean.some((a) => a.kelompok === "paralayang" && a.misi === "sate-pertama");
+    const ada = toko.antrean.some((a) => a.kelompok === "opus" && a.misi === "sate-pertama");
     if (!ada) return;
-    const batal = selesaikanKiriman({ kelompok: "paralayang", misi: "sate-pertama" });
-    tampilToast(`Disetujui. +${poinMisi("sate-pertama")} poin untuk ${toko.nama.paralayang}.`, batal);
+    const batal = selesaikanKiriman({ kelompok: "opus", misi: "sate-pertama" });
+    tampilToast(`Disetujui. +${poinMisi("sate-pertama")} poin untuk ${toko.nama.opus}.`, batal);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [awal]);
 

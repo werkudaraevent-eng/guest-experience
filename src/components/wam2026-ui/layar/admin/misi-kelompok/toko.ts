@@ -98,7 +98,7 @@ const kelompokAwal = (): KeadaanKelompok => ({
   anggota: Object.fromEntries(KELOMPOK.map((k) => [k.id, PESERTA.filter((o) => o.kelompok === k.id).map((o) => o.id)])) as Record<IdKelompok, string[]>,
   nama: Object.fromEntries(KELOMPOK.map((k) => [k.id, k.nama])) as Record<IdKelompok, string>,
   koordinator: Object.fromEntries(KELOMPOK.map((k) => [k.id, null])) as Record<IdKelompok, string | null>,
-  terpilih: "paralayang",
+  terpilih: "opus",
   terbit: false,
 });
 

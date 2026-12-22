@@ -71,7 +71,7 @@ function tambahKiriman(st: StatusMisiKelompok): StatusMisiKelompok {
 const AWAL_TANPA_KIRIMAN = ["teman-sekamar", "foto-kelompok-lengkap", "teman-sebangku"];
 
 export function kelompokDaftar(keadaan: KeadaanDaftar): IdKelompok {
-  return keadaan === "baru-pindah" ? "coban-rondo" : "paralayang";
+  return keadaan === "baru-pindah" ? "luna" : "opus";
 }
 
 export function barisMisi(tab: TabMisi, keadaan: KeadaanDaftar): BarisMisi[] {
@@ -95,7 +95,7 @@ export function seksiStatus(st: StatusMisiKelompok): Seksi {
 
 export const jumlahPoin = (baris: BarisMisi[]) => baris.reduce((n, b) => n + b.misi.poin, 0);
 
-/** Status misi kelompok Paralayang di sesi ini (data plus kiriman dari alur). */
+/** Status misi kelompok OPUS di sesi ini (data plus kiriman dari alur). */
 export function statusParalayang(id: string): StatusMisiKelompok | undefined {
   const st = STATUS_MISI_PARALAYANG.find((s) => s.misi === id);
   return st ? tambahKiriman(st) : undefined;
@@ -105,7 +105,7 @@ export function tambahanPanitia(k: IdKelompok): number {
   return PAPAN_MISI.baris.find((b) => b.kelompok === k)?.tambahan ?? 0;
 }
 
-/** Anggota yang tampil di kartu kelompok. Baru pindah: Rani di depan, lalu anggota Coban Rondo. */
+/** Anggota yang tampil di kartu kelompok. Baru pindah: Rani di depan, lalu anggota LUNA. */
 export function anggotaKartu(k: IdKelompok, keadaan: KeadaanDaftar): Orang[] {
   const anggota = anggotaKelompok(k);
   return keadaan === "baru-pindah" ? [cariOrang("rani"), ...anggota] : anggota;
@@ -128,13 +128,13 @@ export function modeTandai(m: Misi): ModeTandai | null {
 /** Teman sekelompok Rani urut desain [24709]: Bagas, Sari, Dimas, Nanda, Raka, lalu sisanya. */
 const URUT_DESAIN = ["bagas", "sari", "dimas", "nanda", "raka"];
 export function temanSekelompok(): Orang[] {
-  const teman = anggotaKelompok("paralayang").filter((o) => o.id !== "rani");
+  const teman = anggotaKelompok("opus").filter((o) => o.id !== "rani");
   return [...URUT_DESAIN.map((id) => teman.find((o) => o.id === id)!), ...teman.filter((o) => !URUT_DESAIN.includes(o.id))];
 }
 
 /*
- * [24780] calon dari kelompok lain: Wira (Coban Rondo), Putra (Kayutangan), Tari (Tugu), Ayu dan Citra (Jodipan).
- * "Tari" tidak ada di data/orang.ts; diganti anggota pertama Tugu di data (Dewi).
+ * [24780] calon dari kelompok lain: Wira (LUNA), Putra (NEON), Tari (CARBON), Ayu dan Citra (HAIKU).
+ * "Tari" tidak ada di data/orang.ts; diganti anggota pertama CARBON di data (Dewi).
  */
 export function calonKelompokLain(): Orang[] {
   return ["wira", "putra", "dewi", "ayu", "citra"].map((id) => cariOrang(id));

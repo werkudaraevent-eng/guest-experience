@@ -297,7 +297,7 @@ export const LANGKAH_AWAL: LangkahAdmin[] = [
 /** Isian contoh Tambah langkah (62653). */
 export const CONTOH_LANGKAH: Omit<LangkahAdmin, "id"> = {
   arah: "Berangkat", jenis: "Kereta", judul: "Kereta", tempat: "Stasiun Tugu · pintu selatan", hari: "Sel, 5 Jan", berangkat: "10.00", tiba: "17.00",
-  tiket: "KA (contoh) · Ekonomi", catatan: "Tunjukkan KTP saat naik kereta.", peta: "https://maps.google.com/?q=Stasiun+Tugu+Yogyakarta",
+  tiket: "KA (contoh) · Ekonomi", catatan: "Tunjukkan KTP saat naik kereta.", peta: "https://maps.google.com/?q=Stasiun+CARBON+Yogyakarta",
   koordinator: "laras", jarak: "360", kendaraan: "1", urutan: 2,
 };
 

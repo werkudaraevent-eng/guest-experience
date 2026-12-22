@@ -7,12 +7,12 @@ import type { Departemen, IdKelompok, Jabatan, Kelompok, Orang, Peran, SeksiPani
  */
 
 export const KELOMPOK: Kelompok[] = [
-  { id: "paralayang", nomor: 1, nama: "Paralayang", warnaToken: "primary", warnaHex: "#CC3206", bentuk: "bulat", pimpinan: 5 },
-  { id: "jodipan", nomor: 2, nama: "Jodipan", warnaToken: "honorable-blue", warnaHex: "#1551A0", bentuk: "kotak", pimpinan: 5 },
-  { id: "tugu", nomor: 3, nama: "Tugu", warnaToken: "burgundy", warnaHex: "#9A273D", bentuk: "lengkung", pimpinan: 5 },
-  { id: "kayutangan", nomor: 4, nama: "Kayutangan", warnaToken: "success", warnaHex: "#1B6E45", bentuk: "bulat", pimpinan: 5 },
-  { id: "cangar", nomor: 5, nama: "Cangar", warnaToken: "warning", warnaHex: "#975700", bentuk: "kotak", pimpinan: 4 },
-  { id: "coban-rondo", nomor: 6, nama: "Coban Rondo", warnaToken: "electric-magenta", warnaHex: "#DD1A7E", bentuk: "lengkung", pimpinan: 4 },
+  { id: "opus", nomor: 1, nama: "OPUS", warnaToken: "tim-opus", warnaHex: "#6B4FA0", bentuk: "bulat", pimpinan: 5 },
+  { id: "haiku", nomor: 2, nama: "HAIKU", warnaToken: "tim-haiku", warnaHex: "#B5530F", bentuk: "kotak", pimpinan: 5 },
+  { id: "carbon", nomor: 3, nama: "CARBON", warnaToken: "tim-carbon", warnaHex: "#3E5360", bentuk: "lengkung", pimpinan: 5 },
+  { id: "neon", nomor: 4, nama: "NEON", warnaToken: "tim-neon", warnaHex: "#0B7A72", bentuk: "bulat", pimpinan: 5 },
+  { id: "astra", nomor: 5, nama: "ASTRA", warnaToken: "tim-astra", warnaHex: "#2F5FBF", bentuk: "kotak", pimpinan: 4 },
+  { id: "luna", nomor: 6, nama: "LUNA", warnaToken: "tim-luna", warnaHex: "#8C6A0A", bentuk: "lengkung", pimpinan: 4 },
 ];
 
 type Baris = [id: string, nama: string, panggilan: string, departemen: Departemen | null, jabatan: Jabatan | null, extra?: Partial<Orang>];
@@ -24,8 +24,8 @@ function orang(kelompok: IdKelompok | null, [id, nama, panggilan, departemen, ja
 const panitia = (seksi: SeksiPanitia, admin = false): Partial<Orang> => ({ peranLain: admin ? ["panitia", "admin"] : ["panitia"], seksi });
 
 const ANGGOTA: Record<IdKelompok, Baris[]> = {
-  // Urutan Paralayang sama dengan daftar Kelompokku di desain (Rani dulu).
-  paralayang: [
+  // Urutan OPUS sama dengan daftar Kelompokku di desain (Rani dulu).
+  opus: [
     ["rani", "Rani Wijaya", "Rani", "Kreatif", "Staf", { posisi: "Creative Designer", kamar: "214", temanSekamar: "sari" }],
     ["bagas", "Bagas Aji", "Bagas", "Finance", "HOD"],
     ["dimas", "Dimas", "Dimas", "IT", "Staf"],
@@ -37,7 +37,7 @@ const ANGGOTA: Record<IdKelompok, Baris[]> = {
     ["nadia", "Nadia", "Nadia", "Sales", "Leader"],
     ["fajar", "Fajar", "Fajar", "Manajemen", "GM", { catatan: "Tidak ikut (rapat)" }],
   ],
-  jodipan: [
+  haiku: [
     ["ayu", "Ayu", "Ayu", "HR", "Staf"],
     ["citra", "Citra", "Citra", "Sales", "Leader"],
     ["eko", "Eko Wira", "Eko", "Event", "HOD"],
@@ -49,7 +49,7 @@ const ANGGOTA: Record<IdKelompok, Baris[]> = {
     ["sinta", "Sinta", "Sinta", "Sales", "Staf"],
     ["teddy", "Teddy", "Teddy", "Manajemen", "GM"],
   ],
-  tugu: [
+  carbon: [
     ["dewi", "Dewi Lestari", "Dewi", "Kreatif", "Staf"],
     ["galih", "Galih Saputra", "Galih", "Operasional", "Leader", { ...panitia("Koordinator", true), kamar: "318", temanSekamar: "reza" }],
     ["reza", "Reza", "Reza", "Event", "Leader", { ...panitia("Acara"), kamar: "318", temanSekamar: "galih" }],
@@ -61,7 +61,7 @@ const ANGGOTA: Record<IdKelompok, Baris[]> = {
     ["lukman", "Lukman", "Lukman", "Manajemen", "GM"],
     ["vina", "Vina", "Vina", "Kreatif", "Staf"],
   ],
-  kayutangan: [
+  neon: [
     ["putra", "Putra", "Putra", "Sales", "Staf"],
     ["nina", "Nina Tika", "Nina", "Kreatif", "Staf"],
     ["hana", "Hana", "Hana", "Kreatif", "Leader", panitia("Kamar")],
@@ -73,7 +73,7 @@ const ANGGOTA: Record<IdKelompok, Baris[]> = {
     ["sekar", "Sekar", "Sekar", "Event", "Staf"],
     ["harun", "Harun", "Harun", "Manajemen", "GM"],
   ],
-  cangar: [
+  astra: [
     ["laras", "Laras Wati", "Laras", "Operasional", "Staf"],
     ["rina", "Rina", "Rina", "Finance", "Staf"],
     ["putri", "Putri", "Putri", "Sales", "Leader"],
@@ -85,7 +85,7 @@ const ANGGOTA: Record<IdKelompok, Baris[]> = {
     ["ratna", "Ratna", "Ratna", "Finance", "HOD"],
     ["irfan", "Irfan", "Irfan", "Sales", "Staf"],
   ],
-  "coban-rondo": [
+  "luna": [
     ["yoga", "Yoga", "Yoga", "Sales", "Staf"],
     ["wira", "Wira", "Wira", "Operasional", "Staf"],
     ["andi", "Andi", "Andi", "IT", "Leader"],

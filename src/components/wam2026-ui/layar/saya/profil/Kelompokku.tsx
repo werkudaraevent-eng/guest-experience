@@ -12,7 +12,7 @@ import s from "./profil.module.css";
 
 /*
  * Kelompokku versi peserta. Sumber: halaman 18. [23000] Peserta · Kelompokku, [23091] Belum ditentukan.
- * Anggota dan urutannya dari anggotaKelompok("paralayang"); label Leader, HOD, GM untuk pimpinan.
+ * Anggota dan urutannya dari anggotaKelompok("opus"); label Leader, HOD, GM untuk pimpinan.
  */
 
 const BELUM = {

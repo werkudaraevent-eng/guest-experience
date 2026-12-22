@@ -34,7 +34,7 @@ export function NightBingo(_: PropsLayar) {
   const [tos, tampilkanTos] = useTos();
   const [misi, setMisi] = useState<MisiAdmin[]>(MISI_BINGO_AWAL);
   const [papan, setPapan] = useState<(string | null)[]>(PAPAN_AWAL);
-  const [kelompok, setKelompok] = useState("paralayang");
+  const [kelompok, setKelompok] = useState("opus");
   const [jam, setJam] = useState(JAM_BINGO);
   const [simpanJam, setSimpanJam] = useState(false);
   const [laci, setLaci] = useState<LaciBuka>(null);

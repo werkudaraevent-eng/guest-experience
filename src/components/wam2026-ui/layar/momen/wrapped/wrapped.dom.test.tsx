@@ -45,7 +45,7 @@ const TEKS_KUNCI: Record<string, string[]> = {
   "momen/wrapped/cerita/05": ["Fotomu yang paling disukai", "38 reaksi", "11 kali"],
   "momen/wrapped/cerita/06": ["320", "POIN", "Foto kelompok lengkap"],
   "momen/wrapped/cerita/07": ["Jejak karbonmu", "129", "kg CO₂e", "Sekitar rata-rata peserta"],
-  "momen/wrapped/cerita/08": ["Game Paralayang", "836", "Wahana Jatim Park 1"],
+  "momen/wrapped/cerita/08": ["Game OPUS", "836", "Wahana Jatim Park 1"],
   "momen/wrapped/cerita/08b": ["Klasemen akhir", "3.859", "+1.672 poin WLM", "Lihat rincian"],
   "momen/wrapped/cerita/08c": ["Rincian poin WLM", "Guess the Spot, skormu", "Total pribadi", "Total bonus kelompok"],
   "momen/wrapped/cerita/09": ["Award Night-mu", "18.00", "017 / 060"],

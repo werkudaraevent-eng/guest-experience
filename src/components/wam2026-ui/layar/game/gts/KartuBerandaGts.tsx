@@ -11,7 +11,7 @@ import s from "./kartu-beranda-gts.module.css";
  * Hanya komponen; dipasang oleh pemilik Beranda (tidak didaftarkan di registri GTS).
  */
 export function KartuBerandaGts() {
-  const kelompok = cariKelompok("paralayang");
+  const kelompok = cariKelompok("opus");
   const r = GTS_RINGKAS_PARALAYANG_SESI_1;
   return (
     <section className={s.kartu} aria-labelledby="gts-beranda-judul">

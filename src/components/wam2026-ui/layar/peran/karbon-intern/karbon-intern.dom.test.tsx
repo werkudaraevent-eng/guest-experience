@@ -44,17 +44,17 @@ async function buka(frame: string, param: Record<string, string> = {}) {
 }
 
 const TEKS_KUNCI: Record<string, { param?: Record<string, string>; teks: string[] }> = {
-  "81827": { teks: ["Isi jejak karbon", "48 dari 60 terisi", "Belum lengkap (12)", "Terisi (48)", "Paralayang · Berangkat sendiri, Perangkat belum", "Stasiun Tugu Yogyakarta ke Malang · 56 peserta"] },
+  "81827": { teks: ["Isi jejak karbon", "48 dari 60 terisi", "Belum lengkap (12)", "Terisi (48)", "OPUS · Berangkat sendiri, Perangkat belum", "Stasiun Tugu Yogyakarta ke Malang · 56 peserta"] },
   "82621": { teks: ["Hanya untuk panitia dan intern"] },
-  "82100": { teks: ["49 dari 60 terisi", "Terisi (49)", "Belum lengkap (11)", "Paralayang · 129 kg", "Tersimpan untuk Rani · 129 kg"] },
-  "82402": { teks: ["Offline. 2 isian menunggu dikirim, terkirim sendiri saat tersambung.", "Paralayang · Perangkat dicatat"] },
+  "82100": { teks: ["49 dari 60 terisi", "Terisi (49)", "Belum lengkap (11)", "OPUS · 129 kg", "Tersimpan untuk Rani · 129 kg"] },
+  "82402": { teks: ["Offline. 2 isian menunggu dikirim, terkirim sendiri saat tersambung.", "OPUS · Perangkat dicatat"] },
   "82505": { teks: ["Isi jejak karbon"] },
   "82567": { teks: ["60 dari 60 terisi", "Belum lengkap (0)", "Terisi (60)", "Semua sudah terisi", "Tidak ada peserta yang menunggu. Angka di kartu peserta sudah lengkap."] },
   "82218": { teks: ["Perjalanan rombongan", "56 dari 60 peserta. 4 berangkat sendiri.", "Simpan perjalanan rombongan"] },
-  "82028": { param: { id: "nanda" }, teks: ["Nanda", "Paralayang · Sales · Kamar 220", "20", "180 km × 0,11 kg per km. Motor dihitung per kendaraan.", "Simpan untuk Nanda", "Dicatat atas nama Tegar (intern). Panitia bisa mengubahnya lagi."] },
+  "82028": { param: { id: "nanda" }, teks: ["Nanda", "OPUS · Sales · Kamar 220", "20", "180 km × 0,11 kg per km. Motor dihitung per kendaraan.", "Simpan untuk Nanda", "Dicatat atas nama Tegar (intern). Panitia bisa mengubahnya lagi."] },
   "82296": { param: { id: "rani" }, teks: ["Isian Rani belum tersimpan. Periksa kolom merah, lalu simpan lagi.", "Isi 0 sampai 72 jam.", "0 kg"] },
-  "81931": { param: { id: "rani" }, teks: ["Rani Wijaya", "Paralayang · Kreatif · Kamar 214", "129", "Kereta rombongan", "Kamar 214 · 3 malam", "0,5 kg", "0,2 kg", "0,0 kg", "Simpan untuk Rani", "Terakhir dicatat Alya (intern) · Hari 2, 08.40"] },
-  "82668": { teks: ["SELAMAT PAGI", "Tegar", "Jaga pos 3 Night Bingo", "Kumpul kru 18.30, mulai 19.30", "Koordinator Reza", "2 dari 6 selesai", "Album dokumentasi", "Tugu dan Cangar", "Bawa power bank malam ini"] },
+  "81931": { param: { id: "rani" }, teks: ["Rani Wijaya", "OPUS · Kreatif · Kamar 214", "129", "Kereta rombongan", "Kamar 214 · 3 malam", "0,5 kg", "0,2 kg", "0,0 kg", "Simpan untuk Rani", "Terakhir dicatat Alya (intern) · Hari 2, 08.40"] },
+  "82668": { teks: ["SELAMAT PAGI", "Tegar", "Jaga pos 3 Night Bingo", "Kumpul kru 18.30, mulai 19.30", "Koordinator Reza", "2 dari 6 selesai", "Album dokumentasi", "CARBON dan ASTRA", "Bawa power bank malam ini"] },
   "83736": { teks: ["Tegar"] },
   "83791": { teks: ["Offline. Data terakhir 08.20. Tugas dan jam tetap bisa dilihat.", "Lihat tugas"] },
   "82781": { teks: ["Rab, 6 Jan", "Kumpul kru", "Batu Night Spectacular · tutup 21.00", "Sedang berlangsung"] },
@@ -63,9 +63,9 @@ const TEKS_KUNCI: Record<string, { param?: Record<string, string>; teks: string[
   "83062": { param: { id: "pos-bingo" }, teks: ["Detail tugas", "Belum selesai", "Game 2 · kamu bertugas, tidak ikut bermain", "19.30 sampai 21.00", "Arahkan kelompok ke kotak Lampion Check.", "Reza", "Tandai selesai"] },
   "83182": { teks: ["Unggah foto", "Pemaparan departemen", "Sedang mengirim", "12 dari 30", "12 terkirim · 0 gagal · 18 menunggu", "Mengirim 45%", "Ambil foto", "Pilih dari galeri"] },
   "83267": { teks: ["Offline. 18 foto antre, terkirim sendiri saat tersambung.", "IMG_3045.jpg", "Jangan hapus foto dari galeri sebelum statusnya Masuk album."] },
-  "83349": { teks: ["Kamu mencatat untuk Tugu dan Cangar. Panitia bisa melihat dan mengubah catatanmu.", "11 dari 20 terisi", "Tugu dan Cangar (20)", "Semua (60)", "Tugu · 131 kg"] },
+  "83349": { teks: ["Kamu mencatat untuk CARBON dan ASTRA. Panitia bisa melihat dan mengubah catatanmu.", "11 dari 20 terisi", "CARBON dan ASTRA (20)", "Semua (60)", "CARBON · 131 kg"] },
   "83440": { teks: ["Game", "Game 2 · Night Bingo", "Game 3 · Karaoke Battle", "Klasemen WAM", "Terkunci sampai 18.00"] },
-  "83525": { teks: ["Klasemen sementara", "Dibuka panitia", "Kelompok Tugu", "3.150", "2.980", "2.760"] },
+  "83525": { teks: ["Klasemen sementara", "Dibuka panitia", "Kelompok CARBON", "3.150", "2.980", "2.760"] },
   "83620": { teks: ["Saya", "Tegar Pratama", "Intern · seksi Acara", "Lantai 1 · kamar kru", "Kereta rombongan Hari 1", "Panduan intern"] },
 };
 
@@ -96,7 +96,7 @@ describe("interaksi", () => {
     await buka("81827");
     expect(screen.getByText("49 dari 60 terisi")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Terisi (49)" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByText("Paralayang · 129 kg")).toBeTruthy();
+    expect(screen.getByText("OPUS · 129 kg")).toBeTruthy();
   });
 
   it("laptop di atas 72 jam: galat, Tutup menutup pesan", async () => {
@@ -133,7 +133,7 @@ describe("interaksi", () => {
     expect(screen.queryByText("Bagas")).toBeNull();
     fireEvent.change(screen.getByLabelText("Cari nama"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("tab", { name: "Terisi (48)" }));
-    expect(screen.getByText("Cangar · 136 kg")).toBeTruthy();
+    expect(screen.getByText("ASTRA · 136 kg")).toBeTruthy();
   });
 
   it("intern: tab Semua memakai hitungan seluruh peserta", async () => {

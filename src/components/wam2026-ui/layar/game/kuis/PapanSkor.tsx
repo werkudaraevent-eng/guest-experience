@@ -16,12 +16,12 @@ import s from "./papan-skor.module.css";
 export const JEDA_AKHIR_MS = 6000;
 
 /*
- * Kuis / Papan skor (16644), setelah soal 7 dari 18. Baris kelompokmu (Paralayang) bersorot.
+ * Kuis / Papan skor (16644), setelah soal 7 dari 18. Baris kelompokmu (OPUS) bersorot.
  * Dibuka dari Hasil soal: berlanjut sendiri ke Akhir. Dibuka dari Akhir atau indeks: tetap diam.
  */
 export function PapanSkorKuis() {
   const router = useRouter();
-  const idKamu = KUIS_INFO.kelompokContoh ?? "paralayang";
+  const idKamu = KUIS_INFO.kelompokContoh ?? "opus";
   const kamu = KUIS_SKOR_SOAL_7.find((b) => b.kelompok === idKamu);
   const namaKamu = cariKelompok(idKamu).nama;
   const soal = `soal ${KUIS_SOAL_CONTOH.nomor} dari ${KUIS_SOAL_CONTOH.dari}`;

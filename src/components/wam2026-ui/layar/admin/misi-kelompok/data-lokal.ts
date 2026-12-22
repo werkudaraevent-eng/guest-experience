@@ -192,8 +192,8 @@ export type KirimanTinjau = {
 // dan Foto bareng BOD (63949), supaya Tinjauan (5) berisi lima kiriman.
 export const TINJAUAN_AWAL: KirimanTinjau[] = [
   {
-    id: "t1", misi: "foto-kelompok-lengkap", judul: "Foto kelompok lengkap", poin: 90, otomatisMomen: true, kelompok: "kayutangan",
-    info: "Kelompok Kayutangan, 10 orang · dikirim Sel, 5 Jan 19.12 · percobaan 1 dari 3",
+    id: "t1", misi: "foto-kelompok-lengkap", judul: "Foto kelompok lengkap", poin: 90, otomatisMomen: true, kelompok: "neon",
+    info: "Kelompok NEON, 10 orang · dikirim Sel, 5 Jan 19.12 · percobaan 1 dari 3",
     syarat: [
       { status: "terpenuhi", teks: "Foto langsung dari kamera aplikasi" },
       { status: "terpenuhi", teks: "Lokasi aktif saat foto diambil" },
@@ -202,18 +202,18 @@ export const TINJAUAN_AWAL: KirimanTinjau[] = [
     ditandai: "Ditandai: 10 dari 10 anggota", pemeriksa: "Pemeriksa: Ragu · skor 0,62 · satu wajah terpotong di tepi foto.", posisiFoto: "70% 80%",
   },
   {
-    id: "t2", misi: "tiga-kelompok", judul: "Tiga kelompok satu foto", poin: 90, otomatisMomen: false, kelompok: "tugu",
-    info: "Kelompok Tugu, 10 orang · dikirim Sel, 5 Jan 20.40 · percobaan 2 dari 3",
+    id: "t2", misi: "tiga-kelompok", judul: "Tiga kelompok satu foto", poin: 90, otomatisMomen: false, kelompok: "carbon",
+    info: "Kelompok CARBON, 10 orang · dikirim Sel, 5 Jan 20.40 · percobaan 2 dari 3",
     syarat: [
       { status: "terpenuhi", teks: "Foto langsung dari kamera aplikasi" },
       { status: "belum", teks: "Tiga orang dari kelompok lain ditandai (baru 2)" },
       { status: "dinilai", teks: "Foto tampak akrab, bukan foto bersama dari jauh" },
     ],
-    ditandai: "Ditandai: 3 orang dari Kelompok Jodipan dan Cangar", pemeriksa: "Pemeriksa: Gagal · skor 0,31 · baru dua orang dari kelompok lain yang tampak.", posisiFoto: "85% 70%",
+    ditandai: "Ditandai: 3 orang dari Kelompok HAIKU dan ASTRA", pemeriksa: "Pemeriksa: Gagal · skor 0,31 · baru dua orang dari kelompok lain yang tampak.", posisiFoto: "85% 70%",
   },
   {
-    id: "t3", misi: "sate-pertama", judul: "Sate pertama di Batu", poin: 40, otomatisMomen: false, kelompok: "paralayang",
-    info: "Kelompok Paralayang, 10 orang · dikirim Sel, 5 Jan 19.41 · percobaan 2 dari 2",
+    id: "t3", misi: "sate-pertama", judul: "Sate pertama di Batu", poin: 40, otomatisMomen: false, kelompok: "opus",
+    info: "Kelompok OPUS, 10 orang · dikirim Sel, 5 Jan 19.41 · percobaan 2 dari 2",
     syarat: [
       { status: "terpenuhi", teks: "Foto langsung dari kamera aplikasi" },
       { status: "terpenuhi", teks: "Lokasi aktif saat foto diambil" },
@@ -222,9 +222,9 @@ export const TINJAUAN_AWAL: KirimanTinjau[] = [
     ditandai: "Ditandai: 2 dari 10 anggota", pemeriksa: "Pemeriksa: Ragu · skor 0,55.", posisiFoto: "60% 90%",
   },
   {
-    // Keputusan S8 9ai-b: Pagi sejuk menunggu 1 dari Paralayang, sama dengan Misi peserta 23111 (desain 64948 menulis Coban Rondo).
-    id: "t4", misi: "pagi-sejuk", judul: "Pagi sejuk di Batu", poin: 40, otomatisMomen: false, kelompok: "paralayang",
-    info: "Kelompok Paralayang, 10 orang · dikirim Rab, 6 Jan 07.20 · percobaan 1 dari 2",
+    // Keputusan S8 9ai-b: Pagi sejuk menunggu 1 dari OPUS, sama dengan Misi peserta 23111 (desain 64948 menulis LUNA).
+    id: "t4", misi: "pagi-sejuk", judul: "Pagi sejuk di Batu", poin: 40, otomatisMomen: false, kelompok: "opus",
+    info: "Kelompok OPUS, 10 orang · dikirim Rab, 6 Jan 07.20 · percobaan 1 dari 2",
     syarat: [
       { status: "terpenuhi", teks: "Foto langsung dari kamera aplikasi" },
       { status: "terpenuhi", teks: "Lokasi aktif saat foto diambil" },
@@ -233,8 +233,8 @@ export const TINJAUAN_AWAL: KirimanTinjau[] = [
     ditandai: "Ditandai: 4 dari 10 anggota", pemeriksa: "Pemeriksa: Ragu · skor 0,58.", posisiFoto: "40% 60%",
   },
   {
-    id: "t5", misi: "foto-bareng-bod", judul: "Foto bareng BOD", poin: 150, otomatisMomen: false, kelompok: "jodipan",
-    info: "Kelompok Jodipan, 10 orang · dikirim Rab, 6 Jan 08.37 · percobaan 1 dari 2",
+    id: "t5", misi: "foto-bareng-bod", judul: "Foto bareng BOD", poin: 150, otomatisMomen: false, kelompok: "haiku",
+    info: "Kelompok HAIKU, 10 orang · dikirim Rab, 6 Jan 08.37 · percobaan 1 dari 2",
     syarat: [
       { status: "terpenuhi", teks: "Foto langsung dari kamera aplikasi" },
       { status: "dinilai", teks: "2 BOD dan minimal 3 anggota kelompok tampak di foto" },
@@ -250,12 +250,12 @@ export type Bukti = { id: string; judul: string; info: string; status: StatusBuk
 
 // [65236] Admin · Misi · Semua bukti. Dua bukti "Perlu ditinjau" adalah kiriman t1 dan t2 di Tinjauan.
 export const BUKTI_AWAL: Bukti[] = [
-  { id: "b1", judul: "Foto kelompok lengkap", info: "Kelompok Paralayang · Sel, 5 Jan 18.44", status: "disetujui", posisiFoto: "70% 80%" },
-  { id: "b2", judul: "Teman sebangku di kereta", info: "Kelompok Cangar · Sel, 5 Jan 12.02", status: "disetujui", posisiFoto: "85% 70%" },
-  { id: "b3", judul: "Sate pertama di Batu", info: "Kelompok Paralayang · Sel, 5 Jan 19.31", status: "ditolak", alasan: "Satenya belum tampak di foto.", posisiFoto: "75% 90%" },
-  { id: "b4", judul: "Foto kelompok lengkap", info: "Kelompok Kayutangan · Sel, 5 Jan 19.12", status: "perlu", tinjau: "t1", posisiFoto: "70% 85%" },
-  { id: "b5", judul: "Teman sekamar", info: "Kelompok Cangar · Sel, 5 Jan 17.20", status: "disetujui", posisiFoto: "88% 70%" },
-  { id: "b6", judul: "Tiga kelompok satu foto", info: "Kelompok Tugu · Sel, 5 Jan 20.40", status: "perlu", tinjau: "t2", posisiFoto: "72% 88%" },
+  { id: "b1", judul: "Foto kelompok lengkap", info: "Kelompok OPUS · Sel, 5 Jan 18.44", status: "disetujui", posisiFoto: "70% 80%" },
+  { id: "b2", judul: "Teman sebangku di kereta", info: "Kelompok ASTRA · Sel, 5 Jan 12.02", status: "disetujui", posisiFoto: "85% 70%" },
+  { id: "b3", judul: "Sate pertama di Batu", info: "Kelompok OPUS · Sel, 5 Jan 19.31", status: "ditolak", alasan: "Satenya belum tampak di foto.", posisiFoto: "75% 90%" },
+  { id: "b4", judul: "Foto kelompok lengkap", info: "Kelompok NEON · Sel, 5 Jan 19.12", status: "perlu", tinjau: "t1", posisiFoto: "70% 85%" },
+  { id: "b5", judul: "Teman sekamar", info: "Kelompok ASTRA · Sel, 5 Jan 17.20", status: "disetujui", posisiFoto: "88% 70%" },
+  { id: "b6", judul: "Tiga kelompok satu foto", info: "Kelompok CARBON · Sel, 5 Jan 20.40", status: "perlu", tinjau: "t2", posisiFoto: "72% 88%" },
 ];
 
 /** Hitungan chip saring di 65236 (keseluruhan bukti, bukan hanya enam baris contoh). */
@@ -273,12 +273,12 @@ const hitungJabatan = (id: IdKelompok, jabatan: string) => anggotaKelompok(id).f
 // [73201] Admin · Bagi kelompok · Dasar dan pratinjau. I dan E serta kuesioner masih DRAF di desain;
 // GM, HOD, dan Leader dihitung dari orang.ts.
 const DESAIN_BAGI: { kelompok: IdKelompok; ie: string; kuesioner: number }[] = [
-  { kelompok: "paralayang", ie: "I 5 · E 5", kuesioner: 84 },
-  { kelompok: "jodipan", ie: "I 5 · E 5", kuesioner: 81 },
-  { kelompok: "tugu", ie: "I 4 · E 6", kuesioner: 86 },
-  { kelompok: "kayutangan", ie: "I 5 · E 5", kuesioner: 83 },
-  { kelompok: "cangar", ie: "I 5 · E 5", kuesioner: 79 },
-  { kelompok: "coban-rondo", ie: "I 5 · E 5", kuesioner: 85 },
+  { kelompok: "opus", ie: "I 5 · E 5", kuesioner: 84 },
+  { kelompok: "haiku", ie: "I 5 · E 5", kuesioner: 81 },
+  { kelompok: "carbon", ie: "I 4 · E 6", kuesioner: 86 },
+  { kelompok: "neon", ie: "I 5 · E 5", kuesioner: 83 },
+  { kelompok: "astra", ie: "I 5 · E 5", kuesioner: 79 },
+  { kelompok: "luna", ie: "I 5 · E 5", kuesioner: 85 },
 ];
 export const BAGI_KELOMPOK: BarisBagi[] = DESAIN_BAGI.map((b) => ({
   ...b, gm: hitungJabatan(b.kelompok, "GM"), hod: hitungJabatan(b.kelompok, "HOD"), leader: hitungJabatan(b.kelompok, "Leader"),
@@ -290,9 +290,9 @@ export const TOTAL_BAGI = { orang: "60 orang", ie: "I 29 · E 31", gm: jumlah("g
 
 // [22257] contoh tabel yang ditempel: Kelompok, Nama kelompok, Nama karyawan, Koordinator.
 export const CONTOH_IMPOR: string[][] = [
-  ["1", "Paralayang", "Rani Wijaya", ""],
-  ["1", "Paralayang", "Hendra", "ya"],
-  ["3", "Tugu", "Rani Wijaya", ""],
-  ["3", "Tugu", "Yoga", "ya"],
-  ["3", "Tugu", "Wulan", "ya"],
+  ["1", "OPUS", "Rani Wijaya", ""],
+  ["1", "OPUS", "Hendra", "ya"],
+  ["3", "CARBON", "Rani Wijaya", ""],
+  ["3", "CARBON", "Yoga", "ya"],
+  ["3", "CARBON", "Wulan", "ya"],
 ];

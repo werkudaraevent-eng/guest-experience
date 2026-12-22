@@ -5,7 +5,7 @@ import type { IdKelompok, Orang } from "../../../data/types";
  * Data lokal layar Pengumuman (halaman 29). Angka departemen persis desain 55081 (Finance 8, IT 13,
  * Pemasaran 10, Operasional 12, Sales 9, Kreatif 8 = 60). Pembagian "hanya di lonceng" (8 orang, tanpa
  * notifikasi HP) dipilih supaya angka desain cocok: Semua 52 + 8, Finance dan IT 19 + 2,
- * Kayutangan dan Tugu 19 + 1, Rani Bagas Laras 3 + 0. Nama hanya dari data/orang.ts.
+ * NEON dan CARBON 19 + 1, Rani Bagas Laras 3 + 0. Nama hanya dari data/orang.ts.
  */
 
 export type ModePenerima = "semua" | "departemen" | "kelompok" | "panitia" | "orang";
@@ -33,7 +33,7 @@ export const DEPARTEMEN_DESAIN: DepartemenDesain[] = [
 ];
 
 /** Urutan kelompok di sheet Pilih kelompok (55221). */
-export const URUTAN_KELOMPOK: IdKelompok[] = ["kayutangan", "tugu", "paralayang", "jodipan", "coban-rondo", "cangar"];
+export const URUTAN_KELOMPOK: IdKelompok[] = ["neon", "carbon", "opus", "haiku", "luna", "astra"];
 
 /** Urutan orang di sheet Pilih penerima (50374): lima orang desain dulu, sisanya peserta lain. */
 const DEPAN = ["rani", "bagas", "laras", "dimas", "putri"];

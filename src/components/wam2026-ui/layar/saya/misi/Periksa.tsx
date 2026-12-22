@@ -59,7 +59,7 @@ export function Periksa({ param, idMisi }: PropsLayar & { idMisi?: string }) {
         </>
       ) : null}
       <div className={s.bawah}>
-        <Tombol penuh onClick={kirim}>{`Kirim untuk Paralayang${PISAH}+${misi.poin} poin`}</Tombol>
+        <Tombol penuh onClick={kirim}>{`Kirim untuk OPUS${PISAH}+${misi.poin} poin`}</Tombol>
       </div>
     </div>
   );

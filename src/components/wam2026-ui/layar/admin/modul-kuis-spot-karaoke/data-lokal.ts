@@ -86,8 +86,8 @@ export const HASIL_PERMAINAN_1 = {
     anggota: `${anggotaKelompok(b.kelompok).length} anggota`,
     skor: b.skor.toLocaleString("id-ID"),
   })) as BarisHasilKelompok[],
-  labelSumbangan: "Sumbangan per anggota · Jodipan, juara 1 · total 57.420",
-  // Angka dari desain 66972. Nama di desain berasal dari kelompok lain; di sini dipakai 10 anggota Jodipan dari orang.ts.
+  labelSumbangan: "Sumbangan per anggota · HAIKU, juara 1 · total 57.420",
+  // Angka dari desain 66972. Nama di desain berasal dari kelompok lain; di sini dipakai 10 anggota HAIKU dari orang.ts.
   sumbangan: [
     ["ayu", "17 dari 18", "6.420"], ["citra", "16 dari 18", "6.210"], ["eko", "15 dari 18", "5.940"], ["gilang", "15 dari 18", "5.870"],
     ["wulan", "16 dari 18", "5.790"], ["indra", "15 dari 18", "5.680"], ["maya", "15 dari 18", "5.560"], ["arga", "14 dari 18", "5.500"],

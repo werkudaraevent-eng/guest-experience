@@ -7,7 +7,7 @@ import { ChipGame, gabung, gayaBersama as s, IkonLingkar, PenghitungSuara, TopBa
 import { JUDUL_KARAOKE, TEKS_KELOMPOKMU, TEKS_TERKIRIM } from "./teks-lokal";
 
 /*
- * 75352 Karaoke P02b Kelompokmu sedang tampil (penonton anggota Paralayang, mis. Rani).
+ * 75352 Karaoke P02b Kelompokmu sedang tampil (penonton anggota OPUS, mis. Rani).
  * Tidak ada slider: anggota kelompok yang tampil tidak menilai. Penghitung suara masuk tetap tampil.
  */
 export function KelompokmuTampil() {

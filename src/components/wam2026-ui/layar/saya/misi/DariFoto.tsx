@@ -14,8 +14,8 @@ type KartuFoto = { id: string; misi: string; ikon: IconName; isi: string; keadaa
 /* Teks kartu persis frame [23379]. Nama dari data/orang.ts, judul dan poin dari data/misi.ts. */
 const tiga = cariMisi("tiga-kelompok")!;
 const KARTU_AWAL: KartuFoto[] = [
-  { id: "fotomu-0812", misi: tiga.judul, ikon: "camera", keadaan: "cocok", dariku: true, isi: `Fotomu 08.12 mungkin cocok. +${tiga.poin} poin untuk Paralayang.` },
-  { id: "raka-pagi", misi: cariMisi("pagi-sejuk")!.judul, ikon: "hourglass-medium", keadaan: "diajukan", dariku: false, isi: `Foto ${cariOrang("raka").panggilan} diajukan otomatis untuk Paralayang. Menunggu dicek panitia.` },
+  { id: "fotomu-0812", misi: tiga.judul, ikon: "camera", keadaan: "cocok", dariku: true, isi: `Fotomu 08.12 mungkin cocok. +${tiga.poin} poin untuk OPUS.` },
+  { id: "raka-pagi", misi: cariMisi("pagi-sejuk")!.judul, ikon: "hourglass-medium", keadaan: "diajukan", dariku: false, isi: `Foto ${cariOrang("raka").panggilan} diajukan otomatis untuk OPUS. Menunggu dicek panitia.` },
   { id: "nanda-sate", misi: cariMisi("sate-pertama")!.judul, ikon: "camera", keadaan: "sudah", dariku: false, isi: `Foto ${cariOrang("nanda").panggilan} cocok, tetapi misi ini sudah diajukan ${cariOrang("dimas").panggilan}.` },
 ];
 
@@ -44,7 +44,7 @@ export function DariFoto(_: PropsLayar) {
       </div>
       {k.keadaan === "cocok" ? (
         <div className={s.aksiFoto}>
-          <Tombol onClick={() => { ubah(k.id, "diajukan"); toast("Diajukan untuk Paralayang", "sukses"); }}>Ajukan</Tombol>
+          <Tombol onClick={() => { ubah(k.id, "diajukan"); toast("Diajukan untuk OPUS", "sukses"); }}>Ajukan</Tombol>
           <Tombol varian="quiet" onClick={() => abaikan(k)}>Abaikan</Tombol>
         </div>
       ) : k.keadaan === "diajukan" ? (

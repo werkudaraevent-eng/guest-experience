@@ -9,7 +9,7 @@ import { RP } from "../bersama/rute-peran";
 import { Bilah, ChipBod, KepalaBod } from "./bersama";
 import s from "./bod.module.css";
 
-/* 84981 BOD · Kehadiran per sesi. Desain menulis Laras di Jodipan; kelompok diambil dari orang.ts (Cangar). */
+/* 84981 BOD · Kehadiran per sesi. Desain menulis Laras di HAIKU; kelompok diambil dari orang.ts (ASTRA). */
 export function KehadiranSesi() {
   const d = KEHADIRAN_PER_SESI_BOD;
   return (

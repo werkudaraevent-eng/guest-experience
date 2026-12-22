@@ -34,7 +34,7 @@ function useOrang(param: Record<string, string>) {
   const toko = useToko();
   let orang: Orang;
   try { orang = cariOrang(param.orang); } catch { orang = cariOrang("rani"); }
-  const asal = kelompokDari(orang.id) ?? idKelompok(param.id, "paralayang");
+  const asal = kelompokDari(orang.id) ?? idKelompok(param.id, "opus");
   return { toko, orang, asal };
 }
 
@@ -137,7 +137,7 @@ export function PindahTujuan({ param }: PropsLayar) {
 /** 20464 dan 20522: tujuan di luar 9 sampai 11, tukar dengan satu anggota tujuan. */
 export function PindahTukar({ param, awal }: PropsLayar & { awal?: "konfirmasi" }) {
   const { toko, orang, asal } = useOrang(param);
-  const ke = idKelompok(param.ke, "coban-rondo");
+  const ke = idKelompok(param.ke, "luna");
   const p = orang.panggilan;
   const pimpinanSaya = isPimpinan(orang);
   const calon = toko.anggota[ke].map(cariOrang).sort((a, b) => Number(isPimpinan(a) !== pimpinanSaya) - Number(isPimpinan(b) !== pimpinanSaya));

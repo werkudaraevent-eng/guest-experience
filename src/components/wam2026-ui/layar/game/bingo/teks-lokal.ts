@@ -44,7 +44,7 @@ export const LAMA_PERIKSA_MS = 4000;
 
 export const TEKS = {
   kicker: "NIGHT BINGO",
-  kelompok: "Kelompok Paralayang",
+  kelompok: "Kelompok OPUS",
   ambilFoto: "Ambil foto bukti",
   ambilUlang: "Ambil ulang",
   anggotaJudul: "Anggota di foto ini",

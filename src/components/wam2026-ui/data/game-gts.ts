@@ -21,12 +21,12 @@ export const GTS_INFO: InfoGame = {
     "Lanjut ke tingkat berikutnya dengan keping lebih banyak.",
   ],
   draf: ["Angka poin dan target masih draf."],
-  kelompokContoh: "paralayang",
+  kelompokContoh: "opus",
   pesertaContoh: "rani",
   kartu: {
     label: "GUESS THE SPOT",
     judul: "Susun foto, tebak tempatnya",
-    baris: ["Spot Batu · 4 tingkat dan bonus · sekitar 20 menit", "Kelompok Paralayang", "Dibuka panitia setelah kereta berangkat"],
+    baris: ["Spot Batu · 4 tingkat dan bonus · sekitar 20 menit", "Kelompok OPUS", "Dibuka panitia setelah kereta berangkat"],
     tombol: "Buka game",
   },
 };
@@ -229,9 +229,9 @@ export const GTS_PANTAUAN_PANITIA = {
   chip: "Dibuka, sisa 18 menit",
   tambahWaktu: "+15 menit",
   timBelumLengkap: [
-    { kelompok: "jodipan", keterangan: "1 belum main · 1 menunggu sinkron" },
-    { kelompok: "cangar", keterangan: "1 belum main" },
-    { kelompok: "coban-rondo", keterangan: "2 menunggu sinkron" },
+    { kelompok: "haiku", keterangan: "1 belum main · 1 menunggu sinkron" },
+    { kelompok: "astra", keterangan: "1 belum main" },
+    { kelompok: "luna", keterangan: "2 menunggu sinkron" },
   ],
   konfirmasiTutup: {
     judul: "Tutup Sesi 1 dan simpan poin?",
@@ -255,12 +255,12 @@ export const GTS_LAYAR: Record<KeadaanGame, LayarGame> = {
 
 // 79496 Klasemen lengkap dan 79596 BOD Klasemen: kolom Spot
 export const GTS_SKOR_KELOMPOK: SkorKelompok = {
-  paralayang: 836,
-  jodipan: 830,
-  tugu: 895,
-  kayutangan: 758,
-  cangar: 870,
-  "coban-rondo": 796,
+  opus: 836,
+  haiku: 830,
+  carbon: 895,
+  neon: 758,
+  astra: 870,
+  "luna": 796,
 };
 
 // 79355 Rapor Kelompokku: Guess the Spot ke-3 dari 6

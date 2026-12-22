@@ -34,10 +34,10 @@ export function KaraokeDaftar() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- keadaan demo dari ?keadaan= baru ada sesudah mount (hidrasi); memanggil bukaUbah() yang memakai daftar awal
     if (keadaan === "kosong") setDaftar([]);
-    const jodipan = PENAMPILAN_AWAL.find((p) => p.kelompok === "jodipan");
-    if (keadaan === "ubah" && jodipan) bukaUbah(jodipan, PENAMPILAN_AWAL);
+    const haiku = PENAMPILAN_AWAL.find((p) => p.kelompok === "haiku");
+    if (keadaan === "ubah" && haiku) bukaUbah(haiku, PENAMPILAN_AWAL);
     if (keadaan === "juri") setLaciJuri(true);
-    if (keadaan === "hapus" && jodipan) setHapus(jodipan);
+    if (keadaan === "hapus" && haiku) setHapus(haiku);
   }, [keadaan]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function bukaUbah(p: Penampilan, sumber = daftar) {

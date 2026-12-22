@@ -238,7 +238,7 @@ export const NOTIFIKASI: Notifikasi[] = [
   { id: "n-kumpul", jenis: "kumpul", ikon: "users-three", judul: "Panggilan kumpul", isi: "Kumpul besok jadi 08.15. Tadinya 08.30.", waktu: "09.50", dibaca: false },
   {
     id: "n-misi-setuju", jenis: "misi", ikon: "trophy", judul: "Misi kelompokmu disetujui",
-    isi: "Foto di depan tugu apel dari Rani menambah 40 poin untuk Paralayang.", waktu: "09.05", dibaca: true,
+    isi: "Foto di depan tugu apel dari Rani menambah 40 poin untuk OPUS.", waktu: "09.05", dibaca: true,
   },
   {
     id: "n-misi-tolak", jenis: "misi", ikon: "trophy", judul: "Misi kelompokmu belum disetujui",

@@ -26,9 +26,9 @@ async function pasang(el: React.ReactElement) {
 const TEKS_KUNCI: Record<string, string[]> = {
   "50193": ["Pengumuman baru", "0/60", "0/300", "Menjangkau 60 orang · 52 dengan notifikasi HP aktif · 8 hanya di lonceng"],
   "50279": ["25/60", "95/300", "Finance, IT · 21 orang", "Menjangkau 21 orang · 19 dengan notifikasi HP aktif · 2 hanya di lonceng", "Besok"],
-  "54981": ["Kayutangan, Tugu · 20 orang", "Pratinjau notifikasi", "WAM 2026", "sekarang", "Menjangkau 20 orang · 19 dengan notifikasi HP aktif · 1 hanya di lonceng"],
+  "54981": ["NEON, CARBON · 20 orang", "Pratinjau notifikasi", "WAM 2026", "sekarang", "Menjangkau 20 orang · 19 dengan notifikasi HP aktif · 1 hanya di lonceng"],
   "50374": ["Pilih penerima", "Hanya orang yang Main WAM-nya menyala.", "Selesai · 3 dipilih", "Hanya lonceng"],
-  "55221": ["Pilih kelompok", "2 dipilih · 20 orang", "Coban Rondo"],
+  "55221": ["Pilih kelompok", "2 dipilih · 20 orang", "LUNA"],
   "55081": ["Pilih departemen", "2 dipilih · 21 orang", "Pemasaran"],
   "50509": ["Kirim ke 21 orang?", "Tidak bisa ditarik setelah terkirim. 19 dengan notifikasi HP aktif, 2 hanya di lonceng."],
   "50589": ["Pengumuman terkirim", "Masuk ke lonceng 21 orang.", "Terkirim ke 19 perangkat · gagal 0 · tanpa perangkat 2", "Lihat siapa yang tanpa perangkat"],
@@ -63,10 +63,10 @@ describe("registri pengumuman", () => {
 });
 
 describe("angka jangkauan cocok desain", () => {
-  it("Semua, Finance dan IT, Kayutangan dan Tugu, tiga orang", () => {
+  it("Semua, Finance dan IT, NEON dan CARBON, tiga orang", () => {
     expect(hitungJangkauan({ mode: "semua", departemen: [], kelompok: [], orang: [] })).toMatchObject({ orang: 60, notifikasi: 52, lonceng: 8 });
     expect(hitungJangkauan({ mode: "departemen", departemen: ["finance", "it"], kelompok: [], orang: [] })).toMatchObject({ orang: 21, notifikasi: 19, lonceng: 2 });
-    expect(hitungJangkauan({ mode: "kelompok", departemen: [], kelompok: ["kayutangan", "tugu"], orang: [] })).toMatchObject({ orang: 20, notifikasi: 19, lonceng: 1 });
+    expect(hitungJangkauan({ mode: "kelompok", departemen: [], kelompok: ["neon", "carbon"], orang: [] })).toMatchObject({ orang: 20, notifikasi: 19, lonceng: 1 });
     expect(hitungJangkauan({ mode: "orang", departemen: [], kelompok: [], orang: ["rani", "bagas", "laras"] })).toMatchObject({ orang: 3, notifikasi: 3, lonceng: 0 });
   });
 });

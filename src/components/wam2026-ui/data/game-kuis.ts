@@ -25,7 +25,7 @@ export const KUIS_INFO: InfoGame = {
     "Juara dan hadiah. 3 kelompok dengan skor tim tertinggi menjadi juara. Hadiah diumumkan saat Award Night.",
   ],
   draf: ["Semua butir aturan main", "Cara menilai di Lobi", "Juara dan hadiah di layar Akhir"],
-  kelompokContoh: "paralayang",
+  kelompokContoh: "opus",
 };
 
 // 16449 Lobi (Cara menilai), 16653 Aturan main
@@ -60,7 +60,7 @@ export const KUIS_SOAL_CONTOH = {
   teksTerkunci: "Pilihanmu A · terkunci 437. Timmu: 7 dari 10 sudah menjawab.",
 };
 
-// 16449 Lobi, 16502, 16598, 16648 Akhir: skor pemain contoh (Kelompok Paralayang)
+// 16449 Lobi, 16502, 16598, 16648 Akhir: skor pemain contoh (Kelompok OPUS)
 export const KUIS_KAMU = {
   lobi: { masuk: 53, dari: 60, timMasuk: "7 dari 10 anggota sudah masuk. Skor tim adalah jumlah skor semua anggota." },
   sebelumSoal7: { skormu: 1960, skorTim: 17320 },
@@ -70,27 +70,27 @@ export const KUIS_KAMU = {
 
 // 16644 Papan skor setelah soal 7 dari 18
 export const KUIS_SKOR_SOAL_7: { peringkat: number; kelompok: IdKelompok; skor: number }[] = [
-  { peringkat: 1, kelompok: "coban-rondo", skor: 23940 },
-  { peringkat: 2, kelompok: "tugu", skor: 22610 },
-  { peringkat: 3, kelompok: "kayutangan", skor: 21880 },
-  { peringkat: 4, kelompok: "jodipan", skor: 21150 },
-  { peringkat: 5, kelompok: "paralayang", skor: 20730 },
-  { peringkat: 6, kelompok: "cangar", skor: 18470 },
+  { peringkat: 1, kelompok: "luna", skor: 23940 },
+  { peringkat: 2, kelompok: "carbon", skor: 22610 },
+  { peringkat: 3, kelompok: "neon", skor: 21880 },
+  { peringkat: 4, kelompok: "haiku", skor: 21150 },
+  { peringkat: 5, kelompok: "opus", skor: 20730 },
+  { peringkat: 6, kelompok: "astra", skor: 18470 },
 ];
 
 /**
  * Skor akhir 6 kelompok, satu sumber untuk layar peserta (16648), admin Hasil permainan 1 (66972), dan Juara TV (44200).
- * Urutan ikut hasil peserta 16648 (Kayutangan juara 2, Paralayang ke-4). Coban Rondo dan Cangar dari 66972.
- * Layar peserta hanya menampilkan 3 juara dan Paralayang.
+ * Urutan ikut hasil peserta 16648 (NEON juara 2, OPUS ke-4). LUNA dan ASTRA dari 66972.
+ * Layar peserta hanya menampilkan 3 juara dan OPUS.
  */
 // 16648 Akhir, 66972 Hasil permainan 1, 44200 Juara TV
 export const KUIS_SKOR_AKHIR: { peringkat: number; kelompok: IdKelompok; skor: number }[] = [
-  { peringkat: 1, kelompok: "jodipan", skor: 57420 },
-  { peringkat: 2, kelompok: "kayutangan", skor: 56180 },
-  { peringkat: 3, kelompok: "tugu", skor: 55040 },
-  { peringkat: 4, kelompok: "paralayang", skor: 53260 },
-  { peringkat: 5, kelompok: "coban-rondo", skor: 52870 },
-  { peringkat: 6, kelompok: "cangar", skor: 47910 },
+  { peringkat: 1, kelompok: "haiku", skor: 57420 },
+  { peringkat: 2, kelompok: "neon", skor: 56180 },
+  { peringkat: 3, kelompok: "carbon", skor: 55040 },
+  { peringkat: 4, kelompok: "opus", skor: 53260 },
+  { peringkat: 5, kelompok: "luna", skor: 52870 },
+  { peringkat: 6, kelompok: "astra", skor: 47910 },
 ];
 
 // 16449 Lobi, 16502 Pertanyaan, 16648 Akhir
@@ -102,9 +102,9 @@ export const KUIS_LAYAR: Record<KeadaanGame, LayarGame> = {
     chip: "SOAL 7 DARI 18", judul: "Baca soal di layar besar", teks: "14 detik lagi · turun sampai 300", frame: 16502,
   },
   selesai: {
-    chip: "Skor tim 53.260", judul: "4", teks: "Paralayang di peringkat 4 dari 6 kelompok", tombol: "Lihat papan skor lengkap", frame: 16648,
+    chip: "Skor tim 53.260", judul: "4", teks: "OPUS di peringkat 4 dari 6 kelompok", tombol: "Lihat papan skor lengkap", frame: 16648,
   },
 };
 
 // 16648 Akhir
-export const KUIS_JUARA = { teks: "Juara: Jodipan, Kayutangan, Tugu", hadiah: "Hadiah diumumkan saat Award Night." } as const;
+export const KUIS_JUARA = { teks: "Juara: HAIKU, NEON, CARBON", hadiah: "Hadiah diumumkan saat Award Night." } as const;

@@ -26,7 +26,7 @@ export const RUTE_BINGO = {
 } as const;
 
 /**
- * Tahap papan Kelompok Paralayang, urut waktu:
+ * Tahap papan Kelompok OPUS, urut waktu:
  * awal = 3 kotak sah (P03), garis-baru = Street Food melengkapi Baris 1 (P09),
  * ditinjau = Candid Duo menunggu panitia (P10), garis = Speed & Gravity ditolak (P11, P12),
  * candid-sah = Candid Duo sah sesudah ditinjau (P13).

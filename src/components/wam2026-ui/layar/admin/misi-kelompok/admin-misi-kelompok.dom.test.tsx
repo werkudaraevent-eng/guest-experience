@@ -106,7 +106,7 @@ describe("Misi tinjauan dan peringkat", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Setujui" })[0]);
     await tunggu(700);
     expect(screen.getAllByRole("article")).toHaveLength(4);
-    expect(tokoMisi.ambil().poin.kayutangan).toBe(290);
+    expect(tokoMisi.ambil().poin.neon).toBe(290);
     cleanup();
     await tampil(MisiPeringkat);
     expect(screen.getByText("290 poin")).toBeTruthy();
@@ -139,14 +139,14 @@ describe("Misi tinjauan dan peringkat", () => {
 
   it("peringkat: beri poin manual", async () => {
     await tampil(MisiPeringkat);
-    expect(screen.getByText("Kelompok Cangar · +100")).toBeTruthy();
+    expect(screen.getByText("Kelompok ASTRA · +100")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Beri poin" }));
     expect(screen.getByText("Pilih kelompok.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Kelompok"), { target: { value: "tugu" } });
+    fireEvent.change(screen.getByLabelText("Kelompok"), { target: { value: "carbon" } });
     fireEvent.click(screen.getByRole("button", { name: "Beri poin" }));
     await tunggu(700);
-    expect(screen.getByText("Kelompok Tugu · +100")).toBeTruthy();
-    expect(tokoMisi.ambil().poin.tugu).toBe(340);
+    expect(screen.getByText("Kelompok CARBON · +100")).toBeTruthy();
+    expect(tokoMisi.ambil().poin.carbon).toBe(340);
   });
 
   it("pengaturan menunggu sistem menolak simpan", async () => {
@@ -167,38 +167,38 @@ describe("Kelompok", () => {
     expect((screen.getByRole("button", { name: "Pindahkan terpilih" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("pindahkan satu orang ke Kayutangan", async () => {
+  it("pindahkan satu orang ke NEON", async () => {
     await tampil(KelompokAdmin);
     fireEvent.click(screen.getByLabelText("Pilih Rani Wijaya"));
     fireEvent.click(screen.getByRole("button", { name: "Pindahkan 1 orang" }));
     const pop = screen.getByRole("dialog", { name: "Pindahkan Rani ke" });
-    fireEvent.click(within(pop).getByRole("radio", { name: /Kayutangan/ }));
+    fireEvent.click(within(pop).getByRole("radio", { name: /NEON/ }));
     fireEvent.click(within(pop).getByRole("button", { name: "Pindahkan" }));
     await tunggu(500);
-    expect(screen.getByText("Dipindahkan. Rani sekarang di Kayutangan.")).toBeTruthy();
-    expect(tokoKelompok.ambil().anggota.kayutangan).toContain("rani");
+    expect(screen.getByText("Dipindahkan. Rani sekarang di NEON.")).toBeTruthy();
+    expect(tokoKelompok.ambil().anggota.neon).toContain("rani");
   });
 
   it("pindah massal memberi peringatan ukuran", async () => {
     await tampil(KelompokAdmin, "pindah-massal");
-    const dialog = screen.getByRole("alertdialog", { name: "Pindahkan 3 orang ke Cangar" });
+    const dialog = screen.getByRole("alertdialog", { name: "Pindahkan 3 orang ke ASTRA" });
     expect(within(dialog).getByText("Kurang dari 9")).toBeTruthy();
     expect(within(dialog).getByText("Lebih dari 11")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Tetap pindahkan" }));
     await tunggu(500);
-    expect(tokoKelompok.ambil().anggota.cangar).toHaveLength(13);
+    expect(tokoKelompok.ambil().anggota.astra).toHaveLength(13);
   });
 
   it("ganti nama: kembar ditolak, nama baru tersimpan", async () => {
     await tampil(KelompokAdmin);
     const isian = screen.getByLabelText("Nama kelompok 1");
-    fireEvent.change(isian, { target: { value: "Tugu" } });
+    fireEvent.change(isian, { target: { value: "CARBON" } });
     expect(screen.getByText("Nama sudah dipakai")).toBeTruthy();
     expect(screen.getByText(/Perbaiki dulu: 1 nama kembar/)).toBeTruthy();
-    fireEvent.change(isian, { target: { value: "Paralayang Batu" } });
+    fireEvent.change(isian, { target: { value: "OPUS Batu" } });
     fireEvent.blur(isian);
     await tunggu(400);
-    expect(tokoKelompok.ambil().nama.paralayang).toBe("Paralayang Batu");
+    expect(tokoKelompok.ambil().nama.opus).toBe("OPUS Batu");
   });
 
   it("galat, memuat, kosong", async () => {
@@ -220,8 +220,8 @@ describe("Kelompok", () => {
     expect(screen.getByText("Siap disimpan: 3 baris. Perlu diperbaiki: 2 baris.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Simpan impor" }));
     await tunggu(700);
-    expect(tokoKelompok.ambil().anggota.tugu).toContain("yoga");
-    expect(tokoKelompok.ambil().koordinator.tugu).toBe("yoga");
+    expect(tokoKelompok.ambil().anggota.carbon).toContain("yoga");
+    expect(tokoKelompok.ambil().koordinator.carbon).toBe("yoga");
   });
 
   it("bagi kelompok: terbitkan", async () => {

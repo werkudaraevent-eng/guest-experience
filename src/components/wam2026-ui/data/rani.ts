@@ -1,7 +1,7 @@
 import type { IdKelompok } from "./types";
 
 /*
- * Persona demo Rani (id "rani"): Paralayang, Kreatif, Kamar 214 bersama Sari.
+ * Persona demo Rani (id "rani"): OPUS, Kreatif, Kamar 214 bersama Sari.
  * Angka pribadi dari desain 06 Layar peserta, 07 Beranda keadaan, 15 Saya: submenu, 16 Saya, 18 Kelompokku,
  * 19 Misi per kelompok. Angka yang sama tampil di semua keadaan Beranda.
  * Kontak (koordinator, bantuan kamar) ada di saya.ts.
@@ -14,7 +14,7 @@ export const RANI_PROFIL = {
   orang: RANI_ID,
   /** Baris di bawah nama. */
   jabatanTampil: "Creative Designer · Divisi Kreatif",
-  kelompok: "paralayang" as IdKelompok,
+  kelompok: "opus" as IdKelompok,
   kamar: "214",
   temanSekamar: "sari",
   /** Belum ada foto profil: avatar inisial "R". */
@@ -52,8 +52,8 @@ export const RANI_WRAPPED = {
   poinKelompok: 320,
   peringkatKelompok: 2,
   jumlahKelompok: 6,
-  /** Peringkat Misi (bukan klasemen, yang ke-3): "Misi: Paralayang ke-2 dari 6 kelompok". */
-  teksPeringkat: "Misi: Paralayang ke-2 dari 6 kelompok",
+  /** Peringkat Misi (bukan klasemen, yang ke-3): "Misi: OPUS ke-2 dari 6 kelompok". */
+  teksPeringkat: "Misi: OPUS ke-2 dari 6 kelompok",
   penutup: "Sampai jumpa, Rani",
   karbon: "Jejak karbonmu 129 kg CO₂e, sekitar rata-rata peserta.",
 };
@@ -126,9 +126,9 @@ export const RANI_PERJALANAN = {
   dataTerakhir: "08.20",
 };
 
-// [23000] Peserta · Kelompokku. Anggota dan urutannya dari anggotaKelompok("paralayang") di orang.ts.
+// [23000] Peserta · Kelompokku. Anggota dan urutannya dari anggotaKelompok("opus") di orang.ts.
 export const KELOMPOKKU_RANI = {
-  kelompok: "paralayang" as IdKelompok,
+  kelompok: "opus" as IdKelompok,
   sub: "Kelompok 1 · 10 orang",
   koordinator: null as string | null,
   teksTanpaKoordinator: "Belum ada koordinator",

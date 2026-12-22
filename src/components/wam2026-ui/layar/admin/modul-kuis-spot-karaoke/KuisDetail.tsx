@@ -297,7 +297,7 @@ export function KuisDetail({ param }: PropsLayar) {
             <div><Tombol varian="secondary" onClick={unduhHasil}>Unduh Excel</Tombol></div>
             <TabelPil kepala={["Peringkat", "Kelompok", "Anggota", "Skor tim"]} baris={HASIL_PERMAINAN_1.kelompok.map((b) => [b.peringkat, b.kelompok, b.anggota, b.skor])} label="Skor per kelompok" />
             <p className={gayaAdmin.labelBagian}>{HASIL_PERMAINAN_1.labelSumbangan}</p>
-            <TabelPil kepala={["No", "Anggota", "Benar", "Sumbangan"]} baris={HASIL_PERMAINAN_1.sumbangan.map((b) => [b.no, b.anggota, b.benar, b.sumbangan])} label="Sumbangan per anggota Jodipan" />
+            <TabelPil kepala={["No", "Anggota", "Benar", "Sumbangan"]} baris={HASIL_PERMAINAN_1.sumbangan.map((b) => [b.no, b.anggota, b.benar, b.sumbangan])} label="Sumbangan per anggota HAIKU" />
             <p className={gayaAdmin.labelBagian}>Per soal</p>
             <TabelPil kepala={["Soal", "Benar", "Salah", "Tidak menjawab"]} baris={HASIL_PERMAINAN_1.perSoal.map((b) => [b.soal, b.benar, b.salah, b.tidak])} label="Jawaban per soal" lebar />
           </KartuAdmin>
