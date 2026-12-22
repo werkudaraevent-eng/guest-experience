@@ -9,14 +9,14 @@ import { groupByPerson, ungrouped } from "@/lib/main-wam/admin/groups";
 import type { MwGroup } from "@/lib/main-wam/types";
 import type { GroupPerson, GroupsBoard } from "@/lib/server/main-wam/panitia/groups";
 import { errorText, useOnline, usePanitiaApi, useServerState } from "./api";
-import { CoordinatorSheet, GroupNo, GroupSheet, MoveSheet, RenameSheet, UngroupedSheet, type MovedResult } from "./GroupSheets";
+import { CoordinatorSheet, GroupNo, GroupSheet, MoveSheet, UngroupedSheet, type MovedResult } from "./GroupSheets";
 import { EmptyBlock } from "./parts";
 import css from "./panitia.module.css";
 
 /*
  * K09 Kelompok (KONTRAK 49), laid out as FigCraft batch 6a (p01 to p12): the kelompok as a list (number, name, who
  * leads, how many), a search across every kelompok, "Belum punya kelompok" at the end, and the rest in sheets over it:
- * a kelompok (Atur koordinator, Ganti nama, its people with Pindahkan), then Pindahkan with its sizes before and after,
+ * a kelompok (Atur koordinator, its people with Pindahkan; the name is fixed), then Pindahkan with its sizes before and after,
  * Tukar dengan when a size would leave 5 to 7, and a question before anything is saved. Every change says what it did in
  * a toast with Batalkan for a few seconds (put back through the same API; nothing is stored). Panitia see nama panggilan
  * and department only; the rules are Admin's own (src/lib/main-wam/admin/group-moves.ts), so both say the same thing.
@@ -38,7 +38,6 @@ export function GroupsPanitia(props: GroupsBoard) {
   const [groups, setGroups] = useServerState(props.groups);
   const [query, setQuery] = useState("");
   const detail = useSheet<string>();
-  const rename = useSheet<string>();
   const lead = useSheet<string>();
   const move = useSheet<string>();
   const waiting = useSheet<true>();
@@ -60,11 +59,6 @@ export function GroupsPanitia(props: GroupsBoard) {
     } : undefined,
   });
 
-  const renamed = (answer: { groups: MwGroup[] }, before: MwGroup, name: string) => {
-    setGroups(answer.groups);
-    rename.hide();
-    told(`Nama kelompok jadi ${name}`, async () => { setGroups((await api.renameGroup(before.id, before.name)).groups); });
-  };
   const led = (answer: { groups: MwGroup[] }, before: MwGroup, employeeId: string | null) => {
     setGroups(answer.groups);
     lead.hide();
@@ -138,8 +132,7 @@ export function GroupsPanitia(props: GroupsBoard) {
     </ScreenContent>
 
     <GroupSheet open={detail.open} group={group(detail.value)} person={person} onClose={detail.hide}
-      onRename={() => detail.value && rename.show(detail.value)} onLead={() => detail.value && lead.show(detail.value)} onMove={id => move.show(id)} />
-    <RenameSheet open={rename.open} group={group(rename.value)} groups={groups} api={api} onClose={rename.hide} onSaved={renamed} />
+      onLead={() => detail.value && lead.show(detail.value)} onMove={id => move.show(id)} />
     <CoordinatorSheet open={lead.open} group={group(lead.value)} person={person} api={api} onClose={lead.hide} onSaved={led} />
     <MoveSheet open={move.open} personId={move.value} groups={groups} person={person} api={api} onClose={move.hide} onMoved={moved} />
     <UngroupedSheet open={waiting.open} people={unplaced} onClose={waiting.hide} onPick={id => move.show(id)} />

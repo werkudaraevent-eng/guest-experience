@@ -69,7 +69,7 @@ const panitiaCalls: [string, () => Promise<Response>][] = [
   ["POST moderasi", () => moderateRoute.POST(json("POST", { action: "tampilkan", from: "tampil" }), params("id"))],
   ["GET kelompok", () => groupsRoute.GET()],
   ["POST kelompok pindah", () => groupMoveRoute.POST(json("POST", { moves: [{ employeeId: ID, toGroupId: ID }] }))],
-  ["PATCH kelompok", () => groupRoute.PATCH(json("PATCH", { name: "Arjuno" }), params("id"))],
+  ["PATCH kelompok", () => groupRoute.PATCH(json("PATCH", { coordinatorId: null }), params("id"))],
 ];
 
 beforeEach(() => { withModules(); viewer = null; });
@@ -104,7 +104,7 @@ describe("area C's APIs", () => {
     expect((await moderateRoute.POST(json("POST", { action: "blokir", from: "tampil" }), params("id"))).status).toBe(422);
   });
 
-  it("Kelompok takes a move of people by id, a name or a koordinator, from this site only", async () => {
+  it("Kelompok takes a move of people by id or a koordinator, from this site only", async () => {
     viewer = PEOPLE.panitia;
     const foreign = new Request(url, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://example.invalid" }, body: JSON.stringify({ moves: [{ employeeId: ID, toGroupId: ID }] }) });
     expect((await groupMoveRoute.POST(foreign)).status).toBe(403);

@@ -9,7 +9,7 @@ import { changeGroup } from "@/lib/server/main-wam/panitia/groups";
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
-/** PATCH {name?, coordinatorId?} (K09, panitia): rename a kelompok, or say who leads it (null: nobody). The number never changes here. */
+/** PATCH {coordinatorId} (K09, panitia): say who leads a kelompok (null: nobody). A name is refused (409): kelompok names are fixed. */
 export async function PATCH(request: Request, { params }: Params) {
   return handle(async () => {
     const context = apiOnlyFor(await requireMainWamApi(), "kelola");
@@ -18,6 +18,6 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!isId(id)) throw new ServiceError(404, "Kelompok tidak ditemukan.");
     await limitPerPerson("kelompok", context.viewer.id, 120);
     const patch = validate(groupPatchSchema, await readJson(request, 2_000));
-    return success(await changeGroup(id, patch), patch.name !== undefined ? "Nama kelompok tersimpan." : "Koordinator tersimpan.");
+    return success(await changeGroup(id, patch), "Koordinator tersimpan.");
   });
 }

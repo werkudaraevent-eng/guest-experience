@@ -5,7 +5,7 @@ import type { MwGroup } from "@/lib/main-wam/types";
 /*
  * Kelompok for panitia (K09, KONTRAK 49): the board lists the kelompok and the people panitia can offer a
  * kelompok (everyone at the event, plus whoever already sits in one), by nama panggilan and department
- * only. A change goes through Admin's own writers: the name first, then the koordinator.
+ * only. A koordinator change goes through Admin's own writer; a rename is refused (names are fixed).
  */
 
 const state = vi.hoisted(() => ({
@@ -20,7 +20,6 @@ vi.mock("server-only", () => ({}));
 vi.mock("../read", () => ({ listGroupsReal: async () => ({ data: state.groups, migrated: state.migrated }) }));
 vi.mock("../people", () => ({ mainWamPeople: async () => state.people, mainWamAttendees: async () => state.attendees }));
 vi.mock("../admin/groups", () => ({
-  renameGroup: async (id: string, name: string) => { state.calls.push(`nama:${id}:${name}`); return { groups: state.groups }; },
   setGroupCoordinator: async (id: string, employeeId: string | null) => { state.calls.push(`koordinator:${id}:${employeeId}`); return { groups: state.groups }; },
 }));
 
@@ -76,14 +75,16 @@ describe("a change to one kelompok", () => {
   const id = kelompokGroupId(4);
   const leader = kelompokPersonId(19);
 
-  it("renames, then says who leads, when both are sent", async () => {
-    await changeGroup(id, { name: "Arjuno", coordinatorId: leader });
-    expect(state.calls).toEqual([`nama:${id}:Arjuno`, `koordinator:${id}:${leader}`]);
+  it("says who leads, and null empties the koordinator", async () => {
+    await changeGroup(id, { coordinatorId: leader });
+    await changeGroup(id, { coordinatorId: null });
+    expect(state.calls).toEqual([`koordinator:${id}:${leader}`, `koordinator:${id}:null`]);
   });
 
-  it("does only what was sent, and null empties the koordinator", async () => {
-    await changeGroup(id, { name: "Arjuno" });
-    await changeGroup(id, { coordinatorId: null });
-    expect(state.calls).toEqual([`nama:${id}:Arjuno`, `koordinator:${id}:null`]);
+  it("refuses a rename whole, even with a koordinator in the same patch, without writing", async () => {
+    const fixed = { status: 409, message: "Nama kelompok tetap dan tidak bisa diganti." };
+    await expect(changeGroup(id, { name: "Arjuno" })).rejects.toMatchObject(fixed);
+    await expect(changeGroup(id, { name: "Arjuno", coordinatorId: leader })).rejects.toMatchObject(fixed);
+    expect(state.calls).toEqual([]);
   });
 });

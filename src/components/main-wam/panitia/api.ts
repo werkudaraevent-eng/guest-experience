@@ -63,8 +63,7 @@ export type PanitiaApi = {
   unpin: (id: string) => Promise<void>;
   removeAnnouncement: (id: string) => Promise<void>;
   moderate: (id: string, input: ModerateRequest) => Promise<void>;
-  /** K09 Kelompok: a new name, who leads (null: nobody), and people moving between kelompok (all or nothing). */
-  renameGroup: (id: string, name: string) => Promise<GroupsAnswer>;
+  /** K09 Kelompok: who leads (null: nobody), and people moving between kelompok (all or nothing). The name is fixed. */
   setGroupCoordinator: (id: string, employeeId: string | null) => Promise<GroupsAnswer>;
   moveGroupMembers: (moves: Move[]) => Promise<GroupsMoveAnswer>;
   /** The server's latest for this screen (router.refresh). */
@@ -83,7 +82,6 @@ export function httpApi(router: { refresh: () => void; push: (href: string) => v
     unpin: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "PATCH", json: { pinnedUntil: null } }); },
     removeAnnouncement: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "DELETE" }); },
     moderate: async (id, input) => { await panitiaRequest(mainWamApi.moderatePhoto(id), { method: "POST", json: input }); },
-    renameGroup: (id, name) => panitiaRequest(mainWamApi.groupPatch(id), { method: "PATCH", json: { name } }),
     setGroupCoordinator: (id, employeeId) => panitiaRequest(mainWamApi.groupPatch(id), { method: "PATCH", json: { coordinatorId: employeeId } }),
     moveGroupMembers: moves => panitiaRequest(mainWamApi.groupsMove, { method: "POST", json: { moves } }),
     refresh: () => router.refresh(),

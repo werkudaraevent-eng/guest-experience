@@ -2,8 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { Crown } from "lucide-react";
-import { Avatar, Banner, Button, ConfirmDialog, List, Pill, Sheet, SrOnly, TextField } from "@/components/main-wam/ui";
-import { applyMoves, coordinatorOf, GROUP_SIZE, groupNameProblem, moveLine, sizeNote, type Move } from "@/lib/main-wam/admin/group-moves";
+import { Avatar, Banner, Button, ConfirmDialog, List, Pill, Sheet, SrOnly } from "@/components/main-wam/ui";
+import { applyMoves, coordinatorOf, GROUP_SIZE, moveLine, sizeNote, type Move } from "@/lib/main-wam/admin/group-moves";
 import { groupByPerson } from "@/lib/main-wam/admin/groups";
 import type { MwGroup } from "@/lib/main-wam/types";
 import type { GroupPerson } from "@/lib/server/main-wam/panitia/groups";
@@ -12,8 +12,8 @@ import { ErrorLine } from "./parts";
 import css from "./panitia.module.css";
 
 /*
- * The sheets of K09 Kelompok (KONTRAK 49), over the list: a kelompok (koordinator, Ganti nama, its people with
- * Pindahkan), Ganti nama, Atur koordinator, Pindahkan (pick the kelompok, then Tukar dengan when a size would
+ * The sheets of K09 Kelompok (KONTRAK 49), over the list: a kelompok (koordinator, its people with Pindahkan; the
+ * name is fixed and cannot be changed), Atur koordinator, Pindahkan (pick the kelompok, then Tukar dengan when a size would
  * leave 5 to 7, then a question before anything is saved), and the people with no kelompok. Each sheet saves
  * through the API it is given and reports back; the list owns the kelompok and the "Batalkan" toasts.
  * A refusal stays inside the sheet in the server's words; "Muat ulang" when the kelompok changed meanwhile.
@@ -45,12 +45,11 @@ function useFailure(api: PanitiaApi, close: () => void) {
 
 /* ── A kelompok ───────────────────────────────────────────────────────────────────────────────── */
 
-export function GroupSheet({ open, group, person, onClose, onRename, onLead, onMove }: {
+export function GroupSheet({ open, group, person, onClose, onLead, onMove }: {
   open: boolean;
   group: MwGroup | null;
   person: Lookup;
   onClose: () => void;
-  onRename: () => void;
   onLead: () => void;
   onMove: (personId: string) => void;
 }) {
@@ -72,7 +71,6 @@ export function GroupSheet({ open, group, person, onClose, onRename, onLead, onM
         </span>
         <Button variant="text" size="m" onClick={onLead} disabled={size === 0}>Atur koordinator</Button>
       </div>
-      <Button block variant="secondary" onClick={onRename}>Ganti nama</Button>
       <div className={css.group} role="group" aria-labelledby={`mw-anggota-${group.id}`}>
         <span id={`mw-anggota-${group.id}`} className={css.groupLabel}>Anggota</span>
         {size === 0
@@ -94,45 +92,6 @@ export function GroupSheet({ open, group, person, onClose, onRename, onLead, onM
             })}
           </List>}
       </div>
-    </div>
-  </Sheet>;
-}
-
-/* ── Ganti nama ───────────────────────────────────────────────────────────────────────────────── */
-
-export function RenameSheet({ open, group, groups, api, onClose, onSaved }: {
-  open: boolean;
-  group: MwGroup | null;
-  groups: MwGroup[];
-  api: PanitiaApi;
-  onClose: () => void;
-  onSaved: (answer: GroupsAnswer, before: MwGroup, name: string) => void;
-}) {
-  const [draft, setDraft] = useState(group?.name ?? "");
-  const [busy, setBusy] = useState(false);
-  const { banner, fail, clear } = useFailure(api, onClose);
-  useOpenedFor(open, group?.id ?? null, () => { setDraft(group?.name ?? ""); clear(); });
-  const name = draft.trim();
-  const problem = group ? groupNameProblem(name, groups, group.id) : null;
-  const changed = group !== null && name !== group.name;
-  const save = async () => {
-    if (!group || !changed || problem || busy) return;
-    setBusy(true);
-    clear();
-    try { onSaved(await api.renameGroup(group.id, name), group, name); }
-    catch (error) { fail(error); }
-    finally { setBusy(false); }
-  };
-  return <Sheet open={open && group !== null} onClose={onClose} locked={busy} title="Ganti nama kelompok" subtitle={group ? `Kelompok ${group.number}` : undefined}
-    footer={<>
-      <Button block loading={busy} loadingLabel="Menyimpan" disabled={!changed || !!problem} onClick={save}>Simpan</Button>
-      <Button block variant="text" onClick={onClose} disabled={busy}>Batal</Button>
-    </>}>
-    <div className={css.sheetBody}>
-      {banner}
-      <TextField label="Nama kelompok" value={draft} onChange={event => { setDraft(event.target.value); clear(); }} maxLength={40} showCount countMax={40}
-        help="Harus beda dari kelompok lain." error={changed ? problem ?? undefined : undefined} autoComplete="off" enterKeyHint="done"
-        onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void save(); } }} />
     </div>
   </Sheet>;
 }

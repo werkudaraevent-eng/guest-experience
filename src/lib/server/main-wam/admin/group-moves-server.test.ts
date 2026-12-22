@@ -6,8 +6,8 @@ import type { MwGroup } from "@/lib/main-wam/types";
 /*
  * Kelompok's server writers against a stand-in database (KONTRAK 49): people move between kelompok through
  * the import's one transaction with only the kelompok that change, a koordinator who moves out leaves their
- * kelompok without one, a swap keeps both sizes, a koordinator must be a member, no two kelompok share a
- * name, and nothing is written when there is nothing to do or the people are not active employees.
+ * kelompok without one, a swap keeps both sizes, a koordinator must be a member, a kelompok keeps its name
+ * (names are fixed), no two kelompok share a name, and nothing is written when there is nothing to do or the people are not active employees.
  */
 type Call = { table: string; op: string; args: unknown[]; filters: [string, unknown][] };
 const db = vi.hoisted(() => ({
@@ -30,7 +30,7 @@ vi.mock("../../admin-session", () => ({ currentAdmin: async () => ({ kind: "pers
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map() }));
 vi.mock("../../config", async importActual => ({ ...(await importActual<object>()), isSupabaseConfigured: () => true }));
 
-const { moveGroupMembers, setGroupCoordinator, renameGroup, updateGroup, createGroup, importGroups } = await import("./groups");
+const { moveGroupMembers, setGroupCoordinator, updateGroup, createGroup, importGroups } = await import("./groups");
 
 const rowsOf = (groups: readonly MwGroup[]) => groups.map(group => ({
   id: group.id, number: group.number, name: group.name, sort: group.sort,
@@ -154,32 +154,40 @@ describe("setGroupCoordinator", () => {
 });
 
 describe("names (Admin and Panitia, KONTRAK 49)", () => {
-  it("renames one kelompok and keeps its number", async () => {
-    await renameGroup(group(4), "Arjuno");
+  it("refuses a rename, whatever the new name, without writing: kelompok names are fixed", async () => {
+    const fixed = { status: 409, message: "Nama kelompok tetap dan tidak bisa diganti." };
+    await expect(updateGroup(group(4), { number: 4, name: "Arjuno" })).rejects.toMatchObject(fixed);
+    await expect(updateGroup(group(4), { number: 4, name: groups[0].name })).rejects.toMatchObject(fixed);
+    await expect(updateGroup(group(4), { number: 4, name: groups[3].name.toLowerCase() })).rejects.toMatchObject(fixed);
+    expect(db.calls.some(call => call.table === "mw_groups" && call.op !== "select")).toBe(false);
+  });
+
+  it("renumbers a kelompok that keeps its own name, and never writes the name", async () => {
+    await updateGroup(group(4), { number: 14, name: groups[3].name });
     const update = db.calls.find(call => call.table === "mw_groups" && call.op === "update")!;
-    expect(update.args[0]).toEqual({ number: 4, name: "Arjuno", sort: 4 });
+    expect(update.args[0]).toEqual({ number: 14, sort: 14 });
     expect(update.filters).toEqual([["eq:id", group(4)]]);
   });
 
-  it("refuses a name another kelompok has, whatever its case and accents, without writing", async () => {
-    await expect(renameGroup(group(4), "  luNA ")).rejects.toMatchObject({ status: 409, message: `Nama ini sudah dipakai Kelompok 6 · ${groups[5].name}. Pakai nama lain.` });
-    await expect(updateGroup(group(4), { number: 4, name: groups[0].name })).rejects.toMatchObject({ status: 409 });
+  it("refuses a new kelompok with a name another kelompok has, without writing", async () => {
     await expect(createGroup({ number: 12, name: groups[0].name })).rejects.toMatchObject({ status: 409 });
     expect(db.calls.some(call => call.table === "mw_groups" && call.op !== "select")).toBe(false);
   });
 
-  it("lets a kelompok keep its own name (a rename that changes only the case)", async () => {
-    await renameGroup(group(4), groups[3].name.toUpperCase());
-    expect(db.calls.some(call => call.table === "mw_groups" && call.op === "update")).toBe(true);
-  });
-
   it("refuses a kelompok that is gone", async () => {
-    await expect(renameGroup("00000000-0000-4000-8702-000000000099", "Baru")).rejects.toMatchObject({ status: 404 });
+    await expect(updateGroup("00000000-0000-4000-8702-000000000099", { number: 4, name: "Baru" })).rejects.toMatchObject({ status: 404 });
   });
 
   it("refuses an import where two kelompok would share a name, naming them", async () => {
     const a = groups[0], b = groups[1];
     await expect(importGroups({ groups: [{ number: 2, name: a.name, employeeIds: [b.members[0].employeeId], coordinatorId: null }] })).rejects.toMatchObject({ status: 409 });
+    expect(rpc("mw_admin_import_groups")).toHaveLength(0);
+  });
+
+  it("refuses an import that would give an existing kelompok another name, without writing", async () => {
+    const a = groups[0];
+    await expect(importGroups({ groups: [{ number: a.number, name: "Nama Lain", employeeIds: [a.members[0].employeeId], coordinatorId: null }] }))
+      .rejects.toMatchObject({ status: 409, message: expect.stringContaining("Nama kelompok tetap") });
     expect(rpc("mw_admin_import_groups")).toHaveLength(0);
   });
 });

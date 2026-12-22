@@ -1,6 +1,6 @@
 import "server-only";
 import type { ActivityImport, ActivityInput, GroupImport, GroupInput, MembersInput } from "@/lib/main-wam/admin/groups";
-import { applyMoves, groupNameProblem, sharedNames, type GroupMovesInput } from "@/lib/main-wam/admin/group-moves";
+import { applyMoves, GROUP_NAME_FIXED, groupNameProblem, sharedNames, type GroupMovesInput } from "@/lib/main-wam/admin/group-moves";
 import { ACTIVITY_GROUP_COLUMNS, activityGroupFromRow, GROUP_COLUMNS, groupFromRow } from "@/lib/main-wam/rows";
 import type { MwActivityGroup, MwGroup } from "@/lib/main-wam/types";
 import { isSupabaseConfigured, ServiceError } from "../../config";
@@ -28,7 +28,7 @@ async function groupsOrWait(): Promise<MwGroup[]> {
 
 const groupRefusals = (number?: number) => ({
   duplicate: number ? `Nomor kelompok ${number} sudah dipakai.` : "Nomor kelompok sudah dipakai.",
-  inUse: "Kelompok ini sudah punya foto Momen untuk anggotanya, jadi tidak bisa dihapus. Ganti nama atau anggotanya saja.",
+  inUse: "Kelompok ini sudah punya foto Momen untuk anggotanya, jadi tidak bisa dihapus. Pindahkan anggotanya saja.",
   invalid: "Nomor kelompok 1–99 dan nama 1–40 karakter.",
 });
 
@@ -45,19 +45,18 @@ export async function createGroup(input: GroupInput): Promise<{ groups: MwGroup[
   return { groups: await groupsOrWait(), id: data.id as string };
 }
 
+/**
+ * The number of a kelompok. Its name is fixed (GROUP_NAME_FIXED): a name other than the stored one is refused
+ * before anything is written, and the name is never part of the update.
+ */
 export async function updateGroup(id: string, input: GroupInput): Promise<{ groups: MwGroup[] }> {
-  await assertFreeName(input.name, id);
-  const { data, error } = await db().from("mw_groups").update({ number: input.number, name: input.name, sort: input.number }).eq("id", id).select("id");
+  const group = (await groupsOrWait()).find(item => item.id === id);
+  if (!group) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
+  if (input.name !== group.name) throw new ServiceError(409, GROUP_NAME_FIXED);
+  const { data, error } = await db().from("mw_groups").update({ number: input.number, sort: input.number }).eq("id", id).select("id");
   if (error) adminFail(error, groupRefusals(input.number));
   if (!data?.length) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
   return { groups: await groupsOrWait() };
-}
-
-/** Only the name (Admin and Panitia, KONTRAK 49): the number stays, and no other kelompok may have the name. */
-export async function renameGroup(id: string, name: string): Promise<{ groups: MwGroup[] }> {
-  const group = (await groupsOrWait()).find(item => item.id === id);
-  if (!group) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
-  return updateGroup(id, { number: group.number, name });
 }
 
 export async function deleteGroup(id: string): Promise<{ groups: MwGroup[] }> {
@@ -109,7 +108,10 @@ export async function setGroupCoordinator(id: string, employeeId: string | null)
 
 /** Kelompok from a sheet: each listed kelompok gets exactly its rows, in one transaction. */
 export async function importGroups(input: GroupImport): Promise<{ groups: MwGroup[]; saved: number }> {
-  const shared = sharedNames(await groupsOrWait(), input.groups);
+  const stored = await groupsOrWait();
+  const renamed = input.groups.filter(group => stored.some(existing => existing.number === group.number && existing.name !== group.name));
+  if (renamed.length) throw new ServiceError(409, `${GROUP_NAME_FIXED} Kelompok ${renamed.map(group => group.number).join(", ")} harus memakai nama yang sekarang.`);
+  const shared = sharedNames(stored, input.groups);
   if (shared.length) throw new ServiceError(409, `Nama kelompok kembar: ${shared.join(" ")} Ganti salah satunya.`);
   await assertPeople(input.groups.flatMap(group => group.employeeIds));
   const { data, error } = await db().rpc("mw_admin_import_groups", { p_groups: input.groups });

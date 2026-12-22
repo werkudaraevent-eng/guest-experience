@@ -19,7 +19,7 @@ vi.mock("@/lib/server/main-wam/admin/groups", () => ({
   importGroups: async () => { calls.push("import"); return { groups: [], saved: 1 }; },
   updateGroup: async (id: string, input: { name: string }) => {
     calls.push(`update:${id}:${input.name}`);
-    if (input.name === "Tugu") throw new ServiceError(409, "Nama ini sudah dipakai Kelompok 10 · Tugu. Pakai nama lain.");
+    if (input.name !== "NEON") throw new ServiceError(409, "Nama kelompok tetap dan tidak bisa diganti.");
     return { groups: [] };
   },
   deleteGroup: async () => { calls.push("delete"); return { groups: [] }; },
@@ -110,11 +110,11 @@ describe("the admin APIs of kelompok", () => {
     expect(calls).toEqual([`koordinator:${GROUP}:${PERSON}`, `koordinator:${GROUP}:null`]);
   });
 
-  it("rename through the existing PUT, with a name another kelompok has refused in words", async () => {
-    expect((await one.PUT(send("PUT", { number: 4, name: "Arjuno" }), id)).status).toBe(200);
-    const taken = await one.PUT(send("PUT", { number: 4, name: "Tugu" }), id);
-    expect(taken.status).toBe(409);
-    expect(JSON.stringify(await taken.json())).toContain("Nama ini sudah dipakai Kelompok 10 · Tugu. Pakai nama lain.");
+  it("refuse a rename through the PUT in the server's words (names are fixed), and keep a PUT with the same name", async () => {
+    expect((await one.PUT(send("PUT", { number: 4, name: "NEON" }), id)).status).toBe(200);
+    const renamed = await one.PUT(send("PUT", { number: 4, name: "Arjuno" }), id);
+    expect(renamed.status).toBe(409);
+    expect(JSON.stringify(await renamed.json())).toContain("Nama kelompok tetap dan tidak bisa diganti.");
     expect((await one.PUT(send("PUT", { number: 4, name: "x".repeat(41) }), id)).status).toBe(422);
     expect((await one.PUT(send("PUT", { number: 4, name: "" }), id)).status).toBe(422);
   });

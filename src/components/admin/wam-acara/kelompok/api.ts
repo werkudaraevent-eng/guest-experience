@@ -1,5 +1,5 @@
 import { adminRequest, AdminApiError } from "@/components/admin/shared/api";
-import { applyMoves, groupNameProblem, sharedNames, type Move } from "@/lib/main-wam/admin/group-moves";
+import { applyMoves, sharedNames, type Move } from "@/lib/main-wam/admin/group-moves";
 import type { GroupImport } from "@/lib/main-wam/admin/groups";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { mainWamAdminApi } from "@/lib/routes";
@@ -14,7 +14,6 @@ export type MoveAnswer = { groups: MwGroup[]; moved: number; lostCoordinators: n
 
 export type KelompokApi = {
   reload(): Promise<MwGroup[]>;
-  rename(group: Pick<MwGroup, "id" | "number">, name: string): Promise<MwGroup[]>;
   move(moves: Move[]): Promise<MoveAnswer>;
   coordinator(groupId: string, employeeId: string | null): Promise<MwGroup[]>;
   importGroups(groups: GroupImport["groups"]): Promise<MwGroup[]>;
@@ -23,9 +22,6 @@ export type KelompokApi = {
 export const httpApi: KelompokApi = {
   async reload() {
     return (await adminRequest<{ groups: MwGroup[] }>(mainWamAdminApi.groups)).data!.groups;
-  },
-  async rename(group, name) {
-    return (await adminRequest<{ groups: MwGroup[] }>(mainWamAdminApi.group(group.id), { method: "PUT", body: JSON.stringify({ number: group.number, name }) })).data!.groups;
   },
   async move(moves) {
     return (await adminRequest<MoveAnswer>(mainWamAdminApi.groupMove, { method: "POST", body: JSON.stringify({ moves }) })).data!;
@@ -47,13 +43,6 @@ export function localApi(start: readonly MwGroup[], options: { fail?: string; de
   const withMembers = (id: string, members: MwGroup["members"]) => { groups = groups.map(group => (group.id === id ? { ...group, members } : group)); };
   return {
     async reload() { await wait(); return copy(); },
-    async rename(group, name) {
-      await wait(); refuse();
-      const problem = groupNameProblem(name, groups, group.id);
-      if (problem) throw new AdminApiError(problem, undefined, 409);
-      groups = groups.map(item => (item.id === group.id ? { ...item, name } : item));
-      return copy();
-    },
     async move(moves) {
       await wait(); refuse();
       const result = applyMoves(groups, moves);

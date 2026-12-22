@@ -14,7 +14,7 @@ async function groupId(params: Params["params"]): Promise<string> {
   return id;
 }
 
-/** PUT {number, name}: renumber or rename a kelompok. */
+/** PUT {number, name}: renumber a kelompok. The name is fixed: a different one is refused (409). */
 export async function PUT(request: Request, { params }: Params) {
   return handle(async () => {
     await requireApiAdmin();

@@ -21,7 +21,7 @@ const draw = (props: Partial<Parameters<typeof KelompokAdmin>[0]> & { groups?: M
   const groups = props.groups ?? sampleKelompok();
   return render(<KelompokAdmin initial={{ groups, people: sampleKelompokPeople, migrated: true }} crumbs={[]} api={localApi(groups, { fail: props.fail })} {...props} />);
 };
-const row = (number: number) => screen.getByLabelText(`Nama Kelompok ${number}`).closest("tr")!;
+const row = (number: number) => screen.getByRole("rowheader", { name: `Kelompok ${number}` }).closest("tr")!;
 const sizeOf = (number: number) => row(number).querySelector("td[data-label='Anggota'] strong")!.textContent;
 const openMembers = (label: string) => fireEvent.click(screen.getByRole("button", { name: `Lihat anggota ${label}` }));
 
@@ -29,8 +29,8 @@ describe("the list of kelompok", () => {
   it("shows the 6 kelompok with name, size, koordinator and the people without one", () => {
     draw();
     expect(screen.getAllByRole("row")).toHaveLength(7);
-    expect((screen.getByLabelText("Nama Kelompok 1") as HTMLInputElement).value).toBe("OPUS");
-    expect((screen.getByLabelText("Nama Kelompok 6") as HTMLInputElement).value).toBe("LUNA");
+    expect(within(row(1)).getByText("OPUS")).toBeTruthy();
+    expect(within(row(6)).getByText("LUNA")).toBeTruthy();
     expect([1, 2, 3, 4, 5, 6].map(sizeOf)).toEqual(["10", "10", "10", "10", "10", "10"]);
     expect(screen.getAllByText("Belum ada koordinator")).toHaveLength(6);
     const stats = screen.getByRole("list", { name: "Ringkasan kelompok" });
@@ -64,62 +64,19 @@ describe("the list of kelompok", () => {
   it("shows a block where the rows will be while the list is read again", () => {
     draw({ previewRefreshing: true });
     expect(screen.getByRole("status", { busy: true }).textContent).toContain("Memuat kelompok");
-    expect(screen.queryByLabelText("Nama Kelompok 1")).toBeNull();
+    expect(screen.queryByRole("rowheader", { name: "Kelompok 1" })).toBeNull();
   });
 });
 
-describe("renaming", () => {
-  it("offers Simpan and Batal only after a change, and Batal puts the name back", () => {
+describe("names are fixed", () => {
+  it("shows each name as text, with no field, Simpan or Batal to change it", () => {
     draw();
+    expect(screen.queryByRole("textbox", { name: /^Nama Kelompok/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Simpan" })).toBeNull();
-    const input = screen.getByLabelText("Nama Kelompok 4") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "Arjuno" } });
-    expect(screen.getByRole("button", { name: "Simpan" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
-    expect(input.value).toBe("NEON");
-    expect(screen.queryByRole("button", { name: "Simpan" })).toBeNull();
-  });
-
-  it("saves the name, says so in a short message, and keeps the number", async () => {
-    draw();
-    fireEvent.change(screen.getByLabelText("Nama Kelompok 4"), { target: { value: "  Arjuno " } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
-    expect(await screen.findByText("Kelompok 4 sekarang bernama Arjuno.")).toBeTruthy();
-    expect((screen.getByLabelText("Nama Kelompok 4") as HTMLInputElement).value).toBe("Arjuno");
-    expect(screen.queryByRole("button", { name: "Simpan" })).toBeNull();
-  });
-
-  it("saves with Enter and cancels with Escape", async () => {
-    draw();
-    const input = screen.getByLabelText("Nama Kelompok 2");
-    fireEvent.change(input, { target: { value: "Arjuno" } });
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect((input as HTMLInputElement).value).toBe("HAIKU");
-    fireEvent.change(input, { target: { value: "Arjuno" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(await screen.findByText("Kelompok 2 sekarang bernama Arjuno.")).toBeTruthy();
-  });
-
-  it("refuses a name another kelompok has (any case), an empty name and one over 40 characters, in words, before asking the server", () => {
-    draw();
-    const input = screen.getByLabelText("Nama Kelompok 4");
-    fireEvent.change(input, { target: { value: "carbon" } });
-    expect(screen.getByRole("alert").textContent).toBe("Nama ini sudah dipakai Kelompok 3 · CARBON. Pakai nama lain.");
-    expect((screen.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(input, { target: { value: "x".repeat(41) } });
-    expect(screen.getByRole("alert").textContent).toMatch(/40/);
-    fireEvent.change(input, { target: { value: "  " } });
-    expect(screen.getByRole("alert").textContent).toMatch(/Tulis nama|kosong/i);
-    expect((screen.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it("shows a refusal from the server and keeps what was typed", async () => {
-    draw({ fail: "Server belum dapat menyimpan. Coba lagi." });
-    fireEvent.change(screen.getByLabelText("Nama Kelompok 4"), { target: { value: "Arjuno" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
-    expect((await screen.findAllByText("Server belum dapat menyimpan. Coba lagi.")).length).toBeGreaterThan(0);
-    expect((screen.getByLabelText("Nama Kelompok 4") as HTMLInputElement).value).toBe("Arjuno");
-    expect(screen.getByRole("button", { name: "Simpan" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Batal" })).toBeNull();
+    expect(within(row(4)).getByText("NEON")).toBeTruthy();
+    expect(screen.getByText(/Nama kelompok tetap\./)).toBeTruthy();
+    expect(screen.queryByText(/Ganti nama/)).toBeNull();
   });
 });
 
@@ -285,7 +242,7 @@ describe("pasting a sheet", () => {
     expect(sheet.textContent).toContain("Kelompok 7 · Panderman jadi 2 orang, di bawah 9. Tetap boleh disimpan.");
     fireEvent.click(within(sheet).getByRole("button", { name: "Simpan 2 orang" }));
     expect(await screen.findByText("1 kelompok tersimpan dari tempelan.")).toBeTruthy();
-    expect((screen.getByLabelText("Nama Kelompok 7") as HTMLInputElement).value).toBe("Panderman");
+    expect(within(row(7)).getByText("Panderman")).toBeTruthy();
     expect(row(7).textContent).toContain("Vita Contoh");
   });
 

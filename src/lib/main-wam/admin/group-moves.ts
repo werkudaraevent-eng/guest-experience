@@ -51,10 +51,16 @@ export type GroupCoordinatorInput = z.infer<typeof groupCoordinatorSchema>;
 /** The panitia's rename: the name only (the number stays). */
 export const groupRenameSchema = z.object({ name: groupInputSchema.shape.name });
 
-/** Panitia's one PATCH on a kelompok: its name, who leads it, or both (at least one). */
+/**
+ * Panitia's one PATCH on a kelompok: who leads it. `name` is still read so that a rename is refused in words
+ * (GROUP_NAME_FIXED, 409) rather than dropped without a word.
+ */
 export const groupPatchSchema = z.object({ name: groupInputSchema.shape.name.optional(), coordinatorId: z.uuid().nullable().optional() })
-  .refine(value => value.name !== undefined || value.coordinatorId !== undefined, "Tulis nama baru atau pilih koordinator.");
+  .refine(value => value.name !== undefined || value.coordinatorId !== undefined, "Pilih koordinator.");
 export type GroupPatchInput = z.infer<typeof groupPatchSchema>;
+
+/** WAM 2026's kelompok names are fixed (OPUS, HAIKU, CARBON, NEON, ASTRA, LUNA): nobody renames a kelompok, Admin or panitia. */
+export const GROUP_NAME_FIXED = "Nama kelompok tetap dan tidak bisa diganti.";
 
 /* ── Names ────────────────────────────────────────────────────────────────────────────────────── */
 

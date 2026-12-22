@@ -41,7 +41,6 @@ function fakeApi(overrides: Partial<PanitiaApi> = {}): PanitiaApi {
     unpin: vi.fn(async () => undefined),
     removeAnnouncement: vi.fn(async () => undefined),
     moderate: vi.fn(async () => undefined),
-    renameGroup: vi.fn(async (id, name) => ({ groups: sampleKelompok().map(group => group.id === id ? { ...group, name } : group) })),
     setGroupCoordinator: vi.fn(async (id, employeeId) => ({ groups: sampleKelompok().map(group => group.id !== id ? group : { ...group, members: group.members.map(member => ({ ...member, coordinator: member.employeeId === employeeId })) }) })),
     moveGroupMembers: vi.fn(async moves => {
       const result = applyMoves(sampleKelompok(), moves);
@@ -557,36 +556,14 @@ describe("Kelompok (K09)", () => {
     expect(screen.getByText("Tidak ada yang cocok dengan zzz.")).toBeTruthy();
   });
 
-  it("shows a kelompok with its koordinator, Ganti nama, and its people each with Pindahkan", () => {
+  it("shows a kelompok with its koordinator and its people each with Pindahkan, and no way to rename it", () => {
     draw(fakeApi(), { ...board, groups: ledGroup(14) });
     const sheet = openGroup(/Kelompok 2.*HAIKU/, "HAIKU");
     expect(within(sheet).getAllByText("Kelompok 2").length).toBeGreaterThan(0);
     expect(within(sheet).getByRole("button", { name: "Atur koordinator" })).toBeTruthy();
-    expect(within(sheet).getByRole("button", { name: "Ganti nama" })).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: "Ganti nama" })).toBeNull();
     expect(within(sheet).getAllByRole("button", { name: /^Pindahkan / })).toHaveLength(10);
     expect(within(sheet).getAllByText("Koordinator")).toHaveLength(2);
-  });
-
-  it("renames a kelompok, refuses a name another one has, says it saved, and puts the old name back on Batalkan", async () => {
-    const api = fakeApi();
-    draw(api);
-    fireEvent.click(within(openGroup(/Kelompok 2.*HAIKU/, "HAIKU")).getByRole("button", { name: "Ganti nama" }));
-    const sheet = dialog("Ganti nama kelompok");
-    const save = within(sheet).getByRole("button", { name: "Simpan" }) as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
-    const field = within(sheet).getByLabelText("Nama kelompok");
-    fireEvent.change(field, { target: { value: "carbon" } });
-    expect(within(sheet).getByText("Nama ini sudah dipakai Kelompok 3 · CARBON. Pakai nama lain.")).toBeTruthy();
-    expect(save.disabled).toBe(true);
-    fireEvent.change(field, { target: { value: "Arjuno" } });
-    expect(save.disabled).toBe(false);
-    fireEvent.click(save);
-    await waitFor(() => expect(api.renameGroup).toHaveBeenCalledWith(kelompokGroupId(2), "Arjuno"));
-    expect(await screen.findByText("Nama kelompok jadi Arjuno")).toBeTruthy();
-    expect(row(/Kelompok 2.*Arjuno/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Batalkan" }));
-    await waitFor(() => expect(api.renameGroup).toHaveBeenLastCalledWith(kelompokGroupId(2), "HAIKU"));
-    expect(await screen.findByText("Dibatalkan")).toBeTruthy();
   });
 
   it("sets and clears the koordinator from the kelompok's sheet", async () => {

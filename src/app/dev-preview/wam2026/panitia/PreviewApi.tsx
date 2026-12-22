@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useToast, type ToastInput } from "@/components/main-wam/ui";
 import { PanitiaApiContext, PanitiaError, type PanitiaApi } from "@/components/main-wam/panitia/api";
-import { applyMoves, groupNameProblem } from "@/lib/main-wam/admin/group-moves";
+import { applyMoves } from "@/lib/main-wam/admin/group-moves";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { announcePeople } from "./sample";
@@ -47,14 +47,6 @@ export function PreviewApi({ rows = [], groups = [], failGroups, toast, children
     unpin: async () => { await wait(); },
     removeAnnouncement: async () => { await wait(); },
     moderate: async () => { await wait(); },
-    renameGroup: async (id, name) => {
-      await wait();
-      if (failGroups) throw new PanitiaError(failGroups, 500);
-      const problem = groupNameProblem(name, board.current, id);
-      if (problem) throw new PanitiaError(problem, 409);
-      board.current = board.current.map(group => group.id === id ? { ...group, name } : group);
-      return { groups: copyGroups(board.current) };
-    },
     setGroupCoordinator: async (id, employeeId) => {
       await wait();
       if (failGroups) throw new PanitiaError(failGroups, 500);

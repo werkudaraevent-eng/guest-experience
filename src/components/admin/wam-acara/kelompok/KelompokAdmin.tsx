@@ -6,7 +6,7 @@ import { ConsoleButton, PageHeader, SearchField, type Crumb } from "@/components
 import { Notice } from "@/components/ui";
 import { MessageLine, useRun, Waiting, type Message } from "@/components/admin/wam-acara/isi/fields";
 import { SheetError } from "@/components/admin/wam-acara/isi/Sheet";
-import { coordinatorOf, findPeopleWithGroup, groupNameProblem, groupStats, GROUP_SIZE, sizeNote, type Move } from "@/lib/main-wam/admin/group-moves";
+import { coordinatorOf, findPeopleWithGroup, groupStats, GROUP_SIZE, sizeNote, type Move } from "@/lib/main-wam/admin/group-moves";
 import { groupLabel, ungrouped, type GroupPaste } from "@/lib/main-wam/admin/groups";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
 import type { MwGroup } from "@/lib/main-wam/types";
@@ -19,7 +19,7 @@ import css from "@/components/admin/wam-acara/isi/isi.module.css";
 import own from "./kelompok-admin.module.css";
 
 /*
- * Admin WAM 2026 → Kelompok (KONTRAK 49): the kelompok of the event, each with its name (typed in its own row, saved with Simpan),
+ * Admin WAM 2026 → Kelompok (KONTRAK 49): the kelompok of the event, each with its name (fixed: shown, never renamed here),
  * its size against 5 to 7 (a warning, never a block), its koordinator and its people. Admin moves one person, several, or swaps two,
  * says who leads, looks a person up across kelompok, puts people without a kelompok into one, and pastes a whole sheet.
  * Every action saves by itself and the page shows what the server answers (the whole list again); a short message at the bottom
@@ -47,7 +47,6 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
   const setMessage = (next: Message) => { if (next?.tone === "success") { setMessageState(null); say(next.text); } else setMessageState(next); };
   const { busy, run } = useRun(setMessage);
   const [refreshing, setRefreshing] = useState(previewRefreshing);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [query, setQuery] = useState(previewQuery);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [assign, setAssign] = useState<Record<string, string>>({});
@@ -73,19 +72,6 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
     try { setGroups(await api.reload()); } catch { /* the message already says the save did not work */ } finally { setRefreshing(false); }
   }
 
-  const draftOf = (group: MwGroup) => drafts[group.id] ?? group.name;
-  const isDirty = (group: MwGroup) => drafts[group.id] !== undefined && drafts[group.id].trim() !== group.name;
-  const clearDraft = (id: string) => setDrafts(current => { const next = { ...current }; delete next[id]; return next; });
-
-  async function rename(group: MwGroup) {
-    const name = draftOf(group).trim();
-    if (groupNameProblem(name, groups, group.id)) return;
-    await run(`nama-${group.id}`, async () => {
-      setGroups(await api.rename(group, name));
-      clearDraft(group.id);
-      return `Kelompok ${group.number} sekarang bernama ${name}.`;
-    }, () => void refresh());
-  }
   async function lead(group: MwGroup, employeeId: string | null) {
     await run(`koordinator-${group.id}`, async () => {
       setGroups(await api.coordinator(group.id, employeeId));
@@ -127,7 +113,7 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
 
   return <SheetError.Provider value={message?.tone === "error" ? message.text : null}><div className={css.page}>
     <PageHeader crumbs={crumbs} title={title}
-      subtitle="6 kelompok x 10 orang (toleransi 9 sampai 11 orang, Intern di luar kelompok). Ganti nama, atur koordinator opsional, dan pindahkan peserta."
+      subtitle="6 kelompok x 10 orang (toleransi 9 sampai 11 orang, Intern di luar kelompok). Atur koordinator opsional dan pindahkan peserta. Nama kelompok tetap."
       actions={<ConsoleButton variant="primary" icon={<ClipboardPaste size={18} aria-hidden />} disabled={!migrated || working} onClick={() => setImportOpen(true)}>Tempel kelompok</ConsoleButton>} />
     {!migrated && <Waiting what="Kelompok" />}
     <MessageLine message={message} />
@@ -166,25 +152,10 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
             <caption className={own.srOnly}>Kelompok, nama, jumlah anggota, dan koordinator</caption>
             <thead><tr><th scope="col">No</th><th scope="col">Nama kelompok</th><th scope="col">Anggota</th><th scope="col">Koordinator</th><th scope="col"><span className={own.srOnly}>Aksi</span></th></tr></thead>
             <tbody>{groups.map(group => {
-              const draft = draftOf(group);
-              const dirty = isDirty(group);
-              const problem = dirty || draft.trim() === "" ? groupNameProblem(draft.trim(), groups, group.id) : null;
               const leader = coordinatorOf(group);
-              const errorId = `nama-${group.id}-error`;
               return <tr key={group.id} className={own.row}>
                 <th scope="row" className={own.number}><span className={own.srOnly}>Kelompok </span>{group.number}</th>
-                <td className={own.nameCell}>
-                  <div className={own.nameBox}>
-                    <input className="input" value={draft} aria-label={`Nama Kelompok ${group.number}`} aria-invalid={problem ? true : undefined} aria-describedby={problem ? errorId : undefined} autoComplete="off" disabled={!migrated}
-                      onChange={event => setDrafts(current => ({ ...current, [group.id]: event.target.value }))}
-                      onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); if (dirty && !problem && !working) void rename(group); } else if (event.key === "Escape" && dirty) { clearDraft(group.id); } }} />
-                    {problem && <p id={errorId} className={css.error} role="alert">{problem}</p>}
-                    {dirty && <div className={own.nameActions}>
-                      <ConsoleButton variant="primary" disabled={!!problem || working} onClick={() => void rename(group)}>{busy === `nama-${group.id}` ? "Menyimpan…" : "Simpan"}</ConsoleButton>
-                      <ConsoleButton disabled={working} onClick={() => clearDraft(group.id)}>Batal</ConsoleButton>
-                    </div>}
-                  </div>
-                </td>
+                <td className={own.nameCell}><strong>{group.name}</strong></td>
                 <td className={own.cellSize} data-label="Anggota"><SizeCell size={group.members.length} /></td>
                 <td className={own.cellCoord} data-label="Koordinator">
                   <div className={own.coordinator}>{leader ? <span>{nameOf(directory, leader)}</span> : <span className={own.noCoordinator}>Belum ada koordinator</span>}</div>
