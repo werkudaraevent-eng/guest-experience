@@ -10,7 +10,7 @@ import type { MissionInput, SettingsInput } from "@/lib/main-wam/misi/schema";
 import { effectiveRules, publicRules, ruleDisplays } from "@/lib/main-wam/misi/rules";
 import { autoModeOf } from "@/lib/main-wam/misi/detect";
 import { MISSION_TEMPLATES, templateByKey } from "@/lib/main-wam/misi/templates";
-import { AUTO_DETECT_MODES, MISSION_KINDS, type AutoDetectMode, type CompletionStatus, type MissionKind } from "@/lib/main-wam/misi/types";
+import { AUTO_DETECT_MODES, MISSION_KINDS, type AutoDetectMode, type CompletionStatus, type MissionKind, type MissionScope } from "@/lib/main-wam/misi/types";
 import { draftToRules, RulesEditor, rulesToDraft, type RulesDraft } from "./RulesEditor";
 import { ReviewTab } from "./ReviewTab";
 import { statusTone, statusWords } from "./status-words";
@@ -89,9 +89,21 @@ function MissionsTab({ data, busy, run, call }: TabProps) {
   const [editing, setEditing] = useState<string | "baru" | null>(null);
   const [granting, setGranting] = useState<string | null>(null);
   const sessions = useMemo(() => new Map(data.sessions.map(session => [session.id, session])), [data.sessions]);
+  // Misi kelompok and Misi mandiri are kept apart: each list, and a new mission starts in the list shown.
+  const scopeOf = (mission: AdminMissionRow): MissionScope => mission.scope ?? "mandiri";
+  // Opens on Kelompok, unless every mission is a person's own (an older list, before the scopes).
+  const [scope, setScope] = useState<MissionScope>(() => data.missions.length > 0 && !data.missions.some(mission => mission.scope === "kelompok") ? "mandiri" : "kelompok");
+  const shown = data.missions.filter(mission => scopeOf(mission) === scope);
+  const count = (which: MissionScope) => data.missions.filter(mission => scopeOf(mission) === which).length;
   return <>
+    <SegmentedControl<MissionScope> label="Jenis misi" value={scope} onChange={value => { setScope(value); setEditing(null); setGranting(null); }} options={[
+      { value: "kelompok", label: `Misi kelompok (${count("kelompok")})` }, { value: "mandiri", label: `Misi mandiri (${count("mandiri")})` },
+    ]} />
+    <p className={css.note}>{scope === "kelompok"
+      ? "Misi kelompok: satu bukti dari anggota mana pun berlaku untuk seluruh kelompok. Batas kirim dihitung untuk kelompok, dan poinnya masuk ke poin kelompok, bukan poin pribadi pengirim."
+      : "Misi mandiri: tiap peserta mengerjakan sendiri. Poinnya masuk ke poin pribadi."}</p>
     <p className={css.note}>Semua misi baru berupa foto, dengan syarat dan ketentuan (TNC) per misi. Foto dicek otomatis lalu, bila ragu, masuk tab Tinjauan. Poin masuk hanya saat disetujui (saldo = jumlah catatan poin). Misi yang sudah punya penyelesaian tidak bisa dihapus, hanya dimatikan. Jenis check-in dan sesi tetap ada untuk misi lama, tidak dipakai di templat.</p>
-    {data.missions.map(mission => <Card key={mission.id} title={mission.title} id={`misi-${mission.id}`}>
+    {shown.map(mission => <Card key={mission.id} title={mission.title} id={`misi-${mission.id}`}>
       <div className={css.badges}>
         <Pill tone={mission.active ? "ok" : "neutral"}>{mission.active ? "Aktif" : "Mati"}</Pill>
         <Pill tone="blue">{kindWords[mission.kind]}</Pill>
@@ -118,21 +130,22 @@ function MissionsTab({ data, busy, run, call }: TabProps) {
           onClick={() => { if (window.confirm(`Hapus misi ${mission.title}?`)) void run(call(mainWamAdminApi.mission(mission.id), "DELETE")); }}>Hapus</ConsoleButton>
       </div>}
     </Card>)}
-    {!data.missions.length && data.migrated && <p className={css.note}>Belum ada misi. Tambahkan misi pertama.</p>}
+    {!shown.length && data.migrated && <p className={css.note}>Belum ada misi {scope}. Tambahkan yang pertama.</p>}
     {editing === "baru"
-      ? <Card title="Misi baru" id="misi-baru"><MissionForm mission={null} data={data} busy={busy} onCancel={() => setEditing(null)}
+      ? <Card title={`Misi ${scope} baru`} id="misi-baru"><MissionForm mission={null} scope={scope} data={data} busy={busy} onCancel={() => setEditing(null)}
         onSave={input => run(call(mainWamAdminApi.missions, "POST", input)).then(ok => { if (ok) setEditing(null); })} /></Card>
-      : <div><ConsoleButton variant="primary" icon={<Plus size={16} aria-hidden />} disabled={busy || !data.migrated} onClick={() => setEditing("baru")}>Tambah misi</ConsoleButton></div>}
+      : <div><ConsoleButton variant="primary" icon={<Plus size={16} aria-hidden />} disabled={busy || !data.migrated} onClick={() => setEditing("baru")}>Tambah misi {scope}</ConsoleButton></div>}
   </>;
 }
 
-function MissionForm({ mission, data, busy, onSave, onCancel }: { mission: AdminMissionRow | null; data: AdminMisi; busy: boolean; onSave: (input: MissionInput) => void; onCancel: () => void }) {
+function MissionForm({ mission, scope = "kelompok", data, busy, onSave, onCancel }: { mission: AdminMissionRow | null; /** A new mission's list (Kelompok or Mandiri). */ scope?: MissionScope; data: AdminMisi; busy: boolean; onSave: (input: MissionInput) => void; onCancel: () => void }) {
   const id = useId();
   const [form, setForm] = useState(() => ({
     title: mission?.title ?? "", description: mission?.description ?? "", kind: (mission?.kind ?? "foto") as MissionKind, points: String(mission?.points ?? 200),
     placeName: mission?.placeName ?? "", latitude: mission?.latitude?.toString() ?? "", longitude: mission?.longitude?.toString() ?? "", radiusM: mission?.radiusM?.toString() ?? "",
     sessionId: mission?.sessionId ?? "", credit: mission?.credit ?? "panitia" as const, review: mission?.review ?? false, autoDetect: (mission?.autoDetect ?? "") as AutoDetectMode | "",
     opensAt: toLocal(mission?.opensAt ?? null), closesAt: toLocal(mission?.closesAt ?? null), sort: String(mission?.sort ?? data.missions.length + 1), active: mission?.active ?? false,
+    scope: (mission ? mission.scope ?? "mandiri" : scope) as MissionScope,
   }));
   const [draft, setDraft] = useState<RulesDraft>(() => rulesToDraft(mission ? effectiveRules(mission, data.settings.defaultRadiusM) : [{ type: "foto_langsung" }, { type: "batas_kali", times: 3 }]));
   const applyTemplate = (key: string) => {
@@ -149,6 +162,7 @@ function MissionForm({ mission, data, busy, onSave, onCancel }: { mission: Admin
     title: form.title, description: form.description, kind: form.kind, points: Number(form.points), placeName: photo ? "" : form.placeName, latitude: photo ? null : number(form.latitude), longitude: photo ? null : number(form.longitude),
     radiusM: photo ? null : number(form.radiusM), sessionId: form.sessionId || null, credit: form.credit, review: form.review, opensAt: photo ? null : fromLocal(form.opensAt), closesAt: photo ? null : fromLocal(form.closesAt),
     sort: Number(form.sort) || 0, active: form.active, rules: form.kind === "foto" ? draftToRules(draft) : [], autoDetect: photo && form.autoDetect ? form.autoDetect : null,
+    scope: form.scope,
   });
   // What "by default" means for this mission as it is being edited: on when the rules give evidence (a place, a required tag), else off.
   const defaultMode = autoModeOf({ kind: "foto", autoDetect: null, rules: draftToRules(draft) });
@@ -166,6 +180,11 @@ function MissionForm({ mission, data, busy, onSave, onCancel }: { mission: Admin
       <div className="field"><label htmlFor={`${id}-jenis`}>Jenis</label>
         <select id={`${id}-jenis`} className="select" value={form.kind} onChange={event => set("kind", event.target.value as MissionKind)}>
           {MISSION_KINDS.map(kind => <option key={kind} value={kind}>{kindWords[kind]}</option>)}
+        </select></div>
+      <div className="field"><label htmlFor={`${id}-lingkup`}>Untuk</label>
+        <select id={`${id}-lingkup`} className="select" value={form.scope} onChange={event => set("scope", event.target.value as MissionScope)}>
+          <option value="kelompok">Kelompok (satu bukti untuk kelompok)</option>
+          <option value="mandiri">Mandiri (tiap peserta)</option>
         </select></div>
       <div className="field"><label htmlFor={`${id}-poin`}>Poin</label><input id={`${id}-poin`} className="input" type="number" min={0} max={100000} required value={form.points} onChange={event => set("points", event.target.value)} /></div>
     </div>

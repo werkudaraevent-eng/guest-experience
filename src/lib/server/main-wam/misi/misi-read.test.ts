@@ -56,10 +56,15 @@ const mission = (id: string, extra: Record<string, unknown> = {}) => ({ id, titl
 beforeEach(() => {
   state.rows = {
     mw_mission_settings: [{ default_radius_m: 50, max_accuracy_m: 100, leaderboard_open: true }],
-    mw_missions: [mission("m1", { points: 20, sort: 1 }), mission("m2", { points: 50, sort: 2, kind: "sesi", session_id: "s1", credit: "absen" })],
+    mw_missions: [mission("m1", { points: 20, sort: 1 }), mission("m2", { points: 50, sort: 2, kind: "sesi", session_id: "s1", credit: "absen" }), mission("km1", { points: 999, sort: 3, scope: "kelompok", active: false })],
     mw_mission_completions: [],
     mw_attendance: [],
-    mw_point_totals: [{ employee_id: ME, points: 70, missions: 2 }, { employee_id: "a", points: 120, missions: 3 }, { employee_id: "b", points: 70, missions: 1 }],
+    // The ledger: Rani 70 (2 missions), Ayu 120 (3), Bima 70 (1). A Misi kelompok row (km1) never adds to personal points.
+    mw_point_entries: [
+      { id: "e1", employee_id: ME, points: 20, kind: "misi", mission_id: "m1" }, { id: "e2", employee_id: ME, points: 50, kind: "misi", mission_id: "m2" },
+      { id: "e3", employee_id: "a", points: 40, kind: "misi", mission_id: null }, { id: "e4", employee_id: "a", points: 40, kind: "misi", mission_id: null }, { id: "e5", employee_id: "a", points: 40, kind: "misi", mission_id: null },
+      { id: "e6", employee_id: "b", points: 70, kind: "misi", mission_id: null }, { id: "e7", employee_id: ME, points: 999, kind: "misi", mission_id: "km1" },
+    ],
   };
   state.errors = {};
   state.upserts = [];

@@ -79,16 +79,28 @@ export async function groupmateCompletions(groupId: string, viewerId: string, mi
   return ((data ?? []) as unknown as Record<string, unknown>[]).map(row => completionFromRow(row));
 }
 
-/** Points and missions done per person (the ledger's sum), from the view. */
+/**
+ * Personal points and missions done per person: the ledger's sum, without the Misi kelompok rows. A
+ * kelompok mission's points belong to the kelompok (groupMissionPoints), so they never add to the
+ * personal points of the groupmate who happened to send the proof.
+ */
 export async function pointTotals(): Promise<Read<Map<string, { points: number; missions: number }>>> {
   const out = new Map<string, { points: number; missions: number }>();
   const early = notConfigured(out);
   if (early) return early;
+  const missions = await allMissions();
+  const shared = new Set(missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db().from("mw_point_totals").select("employee_id,points,missions").order("employee_id").range(from, from + 999);
+    const { data, error } = await db().from("mw_point_entries").select("id,employee_id,points,kind,mission_id").order("id").range(from, from + 999);
     const failed = settle(error, out);
     if (failed) return failed;
-    for (const row of (data ?? []) as { employee_id: string; points: number; missions: number }[]) out.set(row.employee_id, { points: row.points ?? 0, missions: row.missions ?? 0 });
+    for (const row of (data ?? []) as { employee_id: string; points: number; kind: string; mission_id: string | null }[]) {
+      if (row.mission_id && shared.has(row.mission_id)) continue;
+      const sum = out.get(row.employee_id) ?? { points: 0, missions: 0 };
+      sum.points += row.points ?? 0;
+      if (row.kind === "misi") sum.missions += 1;
+      out.set(row.employee_id, sum);
+    }
     if ((data?.length ?? 0) < 1000) break;
   }
   return { data: out, migrated: true };

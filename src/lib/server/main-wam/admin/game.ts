@@ -16,6 +16,7 @@ import { photoExtension, photoMime, sniffPhoto } from "@/lib/image-signature";
 import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
 import type { DbError } from "../errors";
+import { allMissions } from "../misi/read";
 import { adminFail, db } from "./common";
 
 /*
@@ -71,8 +72,10 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     client.from("mw_vote_options").select("id,session_id,label,sort").order("sort").limit(2000),
     client.from("mw_vote_ballots").select("session_id,voter_id").limit(20_000),
     client.from("mw_group_members").select("employee_id,group_id").limit(2000),
-    client.from("mw_point_entries").select("employee_id,points").limit(50_000),
+    client.from("mw_point_entries").select("employee_id,points,mission_id").limit(50_000),
   ]);
+  // Misi kelompok points belong to the kelompok, never to the personal points sent to WLM.
+  const sharedMissions = new Set((await allMissions()).data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
 
   const groups = rows(groupsR).map(row => ({ id: str(row.id), number: num(row.number), name: str(row.name) }));
   const groupName = new Map(groups.map(group => [group.id, group.name]));
@@ -170,7 +173,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
 
   const members = rows(membersR);
   const personal = new Map<string, number>();
-  for (const entry of rows(pointsR)) personal.set(str(entry.employee_id), (personal.get(str(entry.employee_id)) ?? 0) + num(entry.points));
+  for (const entry of rows(pointsR)) if (!sharedMissions.has(str(entry.mission_id))) personal.set(str(entry.employee_id), (personal.get(str(entry.employee_id)) ?? 0) + num(entry.points));
   const ids = members.map(member => str(member.employee_id));
   const names = new Map<string, string>();
   if (ids.length) {

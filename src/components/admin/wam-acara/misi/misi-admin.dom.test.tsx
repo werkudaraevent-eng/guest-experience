@@ -27,7 +27,7 @@ it("lists the missions with their TNC as chips (the place by name, the BOD tag, 
 it("starts a new mission from a template: name, points and every rule are filled, and the form is sent as photo rules", async () => {
   request.mockResolvedValue({ message: "Misi dibuat.", data: data() });
   render(<MissionsAdmin initial={data({ missions: [] })} />);
-  fireEvent.click(screen.getByRole("button", { name: "Tambah misi" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Tambah misi/ }));
   fireEvent.change(screen.getByLabelText("Mulai dari templat"), { target: { value: "bod-berdua" } });
   expect((screen.getByLabelText("Nama misi") as HTMLInputElement).value).toBe("Foto bareng KEDUA BOD");
   expect((screen.getByLabelText("Poin") as HTMLInputElement).value).toBe("1500");
@@ -43,7 +43,7 @@ it("starts a new mission from a template: name, points and every rule are filled
 it("lets an admin fill the place, the tags, the pose, the hours and the limit of a mission by hand", () => {
   request.mockResolvedValue({ message: "ok", data: data() });
   render(<MissionsAdmin initial={data({ missions: [] })} />);
-  fireEvent.click(screen.getByRole("button", { name: "Tambah misi" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Tambah misi/ }));
   fireEvent.click(screen.getByLabelText("Harus di lokasi tertentu"));
   fireEvent.change(screen.getByLabelText("Nama tempat"), { target: { value: "Jatim Park" } });
   fireEvent.change(screen.getByLabelText("Garis lintang"), { target: { value: "-7,8856" } });
