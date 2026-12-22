@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupPointsOf, missionItems, withGroupProofs } from "./missions";
+import { groupPointsOf, groupShares, missionItems, withGroupProofs } from "./missions";
 import type { MwCompletion, MwMission } from "./types";
 
 /*
@@ -53,5 +53,25 @@ describe("groupPointsOf", () => {
       { scope: "mandiri" as const, status: "done" as const, points: 50 },
     ];
     expect(groupPointsOf(items, [50, 40, 0])).toEqual({ total: 190, kelompok: 100, mandiri: 90 });
+  });
+});
+
+describe("groupShares", () => {
+  it("splits each kelompok's Misi kelompok points evenly, counting a mission once per kelompok", () => {
+    const members = [
+      { employeeId: "a1", groupId: "A" }, { employeeId: "a2", groupId: "A" }, { employeeId: "a3", groupId: "A" },
+      { employeeId: "b1", groupId: "B" }, { employeeId: "b2", groupId: "B" },
+    ];
+    const entries = [
+      { employeeId: "a1", points: 120, missionId: "k1" },
+      { employeeId: "a2", points: 120, missionId: "k1" },
+      { employeeId: "a2", points: 30, missionId: "k2" },
+      { employeeId: "a3", points: 100, missionId: "m1" },
+      { employeeId: "b1", points: 50, missionId: "k2" },
+    ];
+    const shares = groupShares(entries, new Set(["k1", "k2"]), members);
+    expect(shares.get("a1")).toBe(50);
+    expect(shares.get("a3")).toBe(50);
+    expect(shares.get("b2")).toBe(25);
   });
 });

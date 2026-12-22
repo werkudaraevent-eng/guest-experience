@@ -124,12 +124,43 @@ export type FromPhoto = {
 /**
  * The kelompok's points: the Misi kelompok it has done (approved), plus the Misi mandiri points of
  * every member. A Misi mandiri counts twice on purpose: for the person (Peringkat, WLM) and for the
- * kelompok (Klasemen). A Misi kelompok counts only for the kelompok.
+ * kelompok (Klasemen). A Misi kelompok counts for the kelompok, and reaches the members' personal
+ * points only as an even share (groupShares).
  */
 export function groupPointsOf(items: readonly Pick<MissionItem, "scope" | "status" | "points">[], memberMandiri: readonly number[]): { total: number; kelompok: number; mandiri: number } {
   const kelompok = items.filter(item => item.scope === "kelompok" && item.status === "done").reduce((sum, item) => sum + item.points, 0);
   const mandiri = memberMandiri.reduce((sum, points) => sum + points, 0);
   return { total: kelompok + mandiri, kelompok, mandiri };
+}
+
+/**
+ * Each member's even share of the kelompok's Misi kelompok points, added to their personal points
+ * (Peringkat, WLM). A Misi kelompok counts once for its kelompok (the highest approved entry), and the
+ * kelompok's sum is split evenly over its members, rounded to whole points.
+ */
+export function groupShares(
+  entries: readonly { employeeId: string; points: number; missionId: string | null }[],
+  sharedMissions: ReadonlySet<string>,
+  members: readonly { employeeId: string; groupId: string }[],
+): Map<string, number> {
+  const groupOf = new Map(members.map(member => [member.employeeId, member.groupId]));
+  const best = new Map<string, number>();
+  for (const entry of entries) {
+    const group = groupOf.get(entry.employeeId);
+    if (!group || !entry.missionId || !sharedMissions.has(entry.missionId)) continue;
+    const key = `${group}|${entry.missionId}`;
+    best.set(key, Math.max(best.get(key) ?? 0, entry.points));
+  }
+  const pool = new Map<string, number>();
+  for (const [key, points] of best) { const group = key.split("|")[0]; pool.set(group, (pool.get(group) ?? 0) + points); }
+  const size = new Map<string, number>();
+  for (const member of members) size.set(member.groupId, (size.get(member.groupId) ?? 0) + 1);
+  const out = new Map<string, number>();
+  for (const member of members) {
+    const total = pool.get(member.groupId) ?? 0;
+    if (total > 0) out.set(member.employeeId, Math.round(total / (size.get(member.groupId) ?? 1)));
+  }
+  return out;
 }
 
 export type MisiView = {
@@ -142,6 +173,8 @@ export type MisiView = {
   summary: MissionSummary;
   /** The person's points: the ledger's sum, manual rows too. */
   points: number;
+  /** The person's even share of the kelompok's Misi kelompok points, already inside `points`. */
+  groupShare?: number;
   /** The kelompok's points (groupPointsOf); null without a published kelompok. */
   groupPoints?: { total: number; kelompok: number; mandiri: number } | null;
   place: { rank: number; of: number } | null;

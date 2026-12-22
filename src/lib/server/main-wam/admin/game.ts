@@ -17,6 +17,7 @@ import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
 import type { DbError } from "../errors";
 import { allMissions } from "../misi/read";
+import { groupShares } from "@/lib/main-wam/misi/missions";
 import { adminFail, db } from "./common";
 
 /*
@@ -74,7 +75,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     client.from("mw_group_members").select("employee_id,group_id").limit(2000),
     client.from("mw_point_entries").select("employee_id,points,mission_id").limit(50_000),
   ]);
-  // Misi kelompok points belong to the kelompok, never to the personal points sent to WLM.
+  // Misi kelompok points belong to the kelompok; WLM gets each member's even share (below).
   const sharedMissions = new Set((await allMissions()).data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
 
   const groups = rows(groupsR).map(row => ({ id: str(row.id), number: num(row.number), name: str(row.name) }));
@@ -174,6 +175,13 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
   const members = rows(membersR);
   const personal = new Map<string, number>();
   for (const entry of rows(pointsR)) if (!sharedMissions.has(str(entry.mission_id))) personal.set(str(entry.employee_id), (personal.get(str(entry.employee_id)) ?? 0) + num(entry.points));
+  // Misi kelompok points reach WLM as each member's even share of the kelompok's sum.
+  const shares = groupShares(
+    rows(pointsR).map(entry => ({ employeeId: str(entry.employee_id), points: num(entry.points), missionId: str(entry.mission_id) || null })),
+    sharedMissions,
+    members.map(member => ({ employeeId: str(member.employee_id), groupId: str(member.group_id) })),
+  );
+  for (const [id, share] of shares) personal.set(id, (personal.get(id) ?? 0) + share);
   const ids = members.map(member => str(member.employee_id));
   const names = new Map<string, string>();
   if (ids.length) {

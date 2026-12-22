@@ -100,8 +100,8 @@ function MissionsTab({ data, busy, run, call }: TabProps) {
       { value: "kelompok", label: `Misi kelompok (${count("kelompok")})` }, { value: "mandiri", label: `Misi mandiri (${count("mandiri")})` },
     ]} />
     <p className={css.note}>{scope === "kelompok"
-      ? "Misi kelompok: satu bukti dari anggota mana pun berlaku untuk seluruh kelompok. Batas kirim dihitung untuk kelompok, dan poinnya masuk ke poin kelompok, bukan poin pribadi pengirim."
-      : "Misi mandiri: tiap peserta mengerjakan sendiri. Poinnya masuk ke poin pribadi."}</p>
+      ? "Misi kelompok: satu bukti dari anggota mana pun berlaku untuk seluruh kelompok. Batas kirim dihitung untuk kelompok, dan poinnya masuk ke poin kelompok, lalu dibagi rata ke poin pribadi semua anggota."
+      : "Misi mandiri: tiap peserta mengerjakan sendiri. Poinnya masuk ke poin pribadi dan juga menambah poin kelompok."}</p>
     <p className={css.note}>Semua misi baru berupa foto, dengan syarat dan ketentuan (TNC) per misi. Foto dicek otomatis lalu, bila ragu, masuk tab Tinjauan. Poin masuk hanya saat disetujui (saldo = jumlah catatan poin). Misi yang sudah punya penyelesaian tidak bisa dihapus, hanya dimatikan. Jenis check-in dan sesi tetap ada untuk misi lama, tidak dipakai di templat.</p>
     {shown.map(mission => <Card key={mission.id} title={mission.title} id={`misi-${mission.id}`}>
       <div className={css.badges}>
