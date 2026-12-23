@@ -93,9 +93,9 @@ export function ChecklistEditor({ draft, onChange, ready, problems }: { draft: C
         </div>
         <div className={own.fields}>
           <label className={own.label} htmlFor={`${id}-t${item.key}`}>Item {index + 1}</label>
-          <input id={`${id}-t${item.key}`} className="input" value={item.text} maxLength={CHECKLIST_TEXT_MAX} placeholder="mis. Jaket dan baju tebal" onChange={event => patch(item.key, { text: event.target.value })} />
+          <input id={`${id}-t${item.key}`} className="input" value={item.text} maxLength={CHECKLIST_TEXT_MAX} placeholder="mis. Baju olahraga" onChange={event => patch(item.key, { text: event.target.value })} />
           <label className={own.label} htmlFor={`${id}-n${item.key}`}>Keterangan <span className={css.optional}>(boleh kosong)</span></label>
-          <textarea id={`${id}-n${item.key}`} className="textarea" rows={2} value={item.note} maxLength={CHECKLIST_NOTE_MAX} placeholder="mis. Malam di Kota Batu bisa 15–18°C." onChange={event => patch(item.key, { note: event.target.value })} />
+          <textarea id={`${id}-n${item.key}`} className="textarea" rows={2} value={item.note} maxLength={CHECKLIST_NOTE_MAX} placeholder="mis. Untuk kegiatan olahraga ringan setiap hari." onChange={event => patch(item.key, { note: event.target.value })} />
         </div>
         <div className={own.moves}>
           <button type="button" className={css.iconButton} disabled={index === 0} onClick={() => setItems(moveItem(draft.items, index, -1))} aria-label={`Naikkan item ${index + 1}`} title="Naikkan"><ArrowUp size={18} aria-hidden /></button>

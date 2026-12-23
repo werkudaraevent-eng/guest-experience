@@ -19,15 +19,15 @@ export const samplePrepSession: MwSession = {
   id: PREP_ID, title: "Persiapan berangkat", kind: "sesi", status: "terbit", startsAt: "2027-01-01T09:00:00+07:00", endsAt: null,
   place: "Di rumah · selesaikan sebelum 3 Januari", mapGuideId: null, dresscode: "", bring: "", lineup: [], meal: "", contactId: null,
   usesAttendance: false, required: false, optional: false, module: null,
-  description: "Cek perlengkapanmu satu per satu. Kota Batu dingin, terutama malam hari.", sort: 0, changedAt: null, changedBy: null,
+  description: "Bawa seperlunya dan pastikan tidak ada yang ketinggalan.", sort: 0, changedAt: null, changedBy: null,
 };
 
 const ITEMS: [text: string, note: string][] = [
-  ["Jaket dan baju tebal", "Malam di Kota Batu bisa 15–18°C. Bawa jaket yang nyaman dipakai seharian."],
-  ["Perlengkapan ibadah", "Sajadah, mukena atau sarung, atau perlengkapan ibadahmu sendiri."],
-  ["Baju Award Night", "Dresscode Space Crew: silver, putih, navy, atau hitam."],
-  ["Obat pribadi dan tumbler", "Obat rutinmu dan botol minum isi ulang untuk mengurangi sampah."],
-  ["KTP dan tiket digital", "Tiket kereta sudah di HP dan KTP dibawa untuk naik kereta dan check-in."],
+  ["Daftar face recognition KAI", "Wajib. Paling lambat H-7 sebelum acara."],
+  ["Baju olahraga", "Untuk kegiatan olahraga ringan setiap hari."],
+  ["Baju dan sepatu cadangan", "Untuk team building dan berjaga-jaga kalau hujan."],
+  ["Busana Award Night", "Wastra Couture: batik, tenun, lurik, atau songket jadi pusat penampilanmu."],
+  ["Perlengkapan pribadi dan obat-obatan", ""],
 ];
 
 export const sampleChecklistItems: ChecklistItem[] = ITEMS.map(([text, note], index) => ({
