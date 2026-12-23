@@ -28,10 +28,6 @@ import css from "./momen.module.css";
  * Words of Instan n02/n03 that have no key in the dictionary yet (the i18n files belong to another change); both
  * languages here so the screen still follows the person's language.
  */
-const WORDS: Record<Lang, { commentFor: (name: string) => string; comment: string; comments: (n: number) => string; seenToast: string; openTimeline: string }> = {
-  id: { commentFor: name => `Tulis komentar untuk ${name}`, comment: "Tulis komentar", comments: n => `${n} komentar`, seenToast: "Sudah dilihat. Tetap ada di Timeline.", openTimeline: "Buka Timeline" },
-  en: { commentFor: name => `Write a comment for ${name}`, comment: "Write a comment", comments: n => `${n} comments`, seenToast: "Seen. It stays in the Timeline.", openTimeline: "Open Timeline" },
-};
 
 /** The line under the owner's name: the known place (never an exact position) and the time it was taken, HH.MM WIB. */
 function bylineMeta(photo: FeedPhoto, lang: Lang): string {
@@ -237,7 +233,7 @@ export function MomenStack(props: MomenStackProps) {
     // Swiped past (n03): the photo leaves the stack of new ones but stays in the Timeline. Not at the end: the panel says it.
     if (mode === "baru" && to > index && to < items.length) {
       if (seenToast.current !== null) toast.dismiss(seenToast.current);
-      seenToast.current = toast.show({ text: WORDS[lang].seenToast, tone: "plain", duration: 2500 });
+      seenToast.current = toast.show({ text: t("momen.instan.seen"), tone: "plain", duration: 2500 });
     }
     setIndex(to);
     if (how !== "swipe") setSpoken(to >= items.length ? t("momen.stack.seenAll") : stackCountSpoken(mode, props.offset + to, total, lang));
@@ -333,7 +329,7 @@ export function MomenStack(props: MomenStackProps) {
     panel = <><IconBox icon={CircleCheck} size={64} round /><h2 className={css.panelTitle}>{t("momen.stack.seenAll")}</h2>
       <p className={css.panelBody}>{t("momen.stack.seenAllBody")}</p>
       <div className={css.panelActions}>
-        <Button block href={mainWamPath.moments()}>{WORDS[lang].openTimeline}</Button>
+        <Button block href={mainWamPath.moments()}>{t("momen.instan.openTimeline")}</Button>
         <Button block variant="tonal" icon={Plus} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button>
       </div></>;
   }
@@ -345,8 +341,7 @@ export function MomenStack(props: MomenStackProps) {
   const ownHidden = !!props.own && current?.id === props.own.id;
   const photoActions = !!current && !noCard && !panel;
   const ownHiddenOptions = ownHidden && !!current && !photoActions;
-  const words = WORDS[lang];
-  const commentLabel = current ? (current.mine ? words.comment : words.commentFor(current.owner.name)) : "";
+  const commentLabel = current ? (current.mine ? t("momen.instan.comment") : t("momen.instan.commentFor", { name: current.owner.name })) : "";
   return <>
     {!demo && <MomenQueueRunner />}
     <ShellChrome hideTopBar hideNav />
@@ -384,7 +379,7 @@ export function MomenStack(props: MomenStackProps) {
 
       {photoActions && <div className={css.commentRow}>
         <button type="button" className={css.commentField} aria-haspopup="dialog" onClick={() => setSheet("komentar")}>{commentLabel}</button>
-        <button type="button" className={css.commentCount} aria-haspopup="dialog" aria-label={words.comments(commentCountOf(current!))} onClick={() => setSheet("komentar")}>
+        <button type="button" className={css.commentCount} aria-haspopup="dialog" aria-label={t("momen.instan.comments", { n: commentCountOf(current!) })} onClick={() => setSheet("komentar")}>
           <MessageCircle aria-hidden /><span aria-hidden>{commentCountOf(current!)}</span>
         </button>
       </div>}

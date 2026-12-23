@@ -24,6 +24,7 @@ let insertError: { message: string; code?: string } | null = null;
 let recordError: { message: string; code?: string } | null = null;
 let versionAnswer = "fingerprint-1";
 let feedRows: Record<string, unknown>[] = [];
+let takenAnswer: { data: unknown; error: unknown } | null = null;
 let unseenAnswer: { data: unknown; error: { code: string; message: string } | null } = { data: 0, error: null };
 let tileRows: { tile: number; photo_id: string; mw_photos: { owner_id: string; status: string; tile_key: string | null } }[] = [];
 const removed: string[] = [];
@@ -79,6 +80,7 @@ vi.mock("../../supabase/admin", () => ({
       if (name === "mw_photo_react") return Promise.resolve(reactAnswer);
       if (name === "mw_photo_reactors") return Promise.resolve(reactorsAnswer);
       if (name === "mw_photo_feed") return Promise.resolve({ data: feedRows.slice(0, Number(args.p_limit)), error: null });
+      if (name === "mw_photo_feed_taken") return Promise.resolve(takenAnswer ?? { data: null, error: { code: "PGRST202", message: "Could not find the function public.mw_photo_feed_taken" } });
       if (name === "mw_photo_unseen_count") return Promise.resolve(unseenAnswer);
       if (name === "mw_mosaic_version") return Promise.resolve({ data: versionAnswer, error: null });
       return Promise.resolve({ data: [], error: null });
@@ -148,7 +150,7 @@ beforeEach(() => {
   reportAnswer = { data: [{ reporters: 1, hidden: false, owner_id: "sari" }], error: null };
   reactorsAnswer = { data: [], error: null };
   reactAnswer = { data: [{ emoji: HEART, count: 2, mine: true }, { emoji: "😂", count: 1, mine: false }], error: null };
-  deleteError = null; insertError = null; recordError = null; versionAnswer = "fingerprint-1"; tileRows = []; feedRows = []; unseenAnswer = { data: 0, error: null };
+  deleteError = null; insertError = null; recordError = null; versionAnswer = "fingerprint-1"; tileRows = []; feedRows = []; takenAnswer = null; unseenAnswer = { data: 0, error: null };
   uploadsRemoved.length = 0; steps.length = 0; copyFails = false; checkFails = false; duringCheck = null;
 });
 
@@ -544,6 +546,22 @@ describe("the stack holds only photos not seen yet (Momen, tumpukan)", () => {
     expect(others.next).toBe(`b~2027-01-05T03:02:00.123456+00:00~${NEW}`);
     await feed.listFeed(context(), { view: "semua", session: null, mode: "baru", cursor: { at: "2027-01-05T03:02:00.123456+00:00", id: OWN, rest: true }, limit: 20 });
     expect(rpcCalls.at(-1)?.args).toMatchObject({ p_cursor_id: OWN, p_cursor_rest: true });
+  });
+
+  it("the Timeline is ordered by the time taken (mw_photo_feed_taken), and falls back to the older order while that migration waits", async () => {
+    const early = row(NEW, "sari", "2027-01-05T03:02:00+00:00");
+    const taken = { ...early, taken_at: "2027-01-05T01:00:00+00:00" };
+    takenAnswer = { data: [taken], error: null };
+    const page = await feed.listFeed(context(), { view: "semua", session: null, mode: "semua", limit: 1 });
+    expect(rpcCalls.some(call => call.name === "mw_photo_feed")).toBe(false);
+    expect(page.next).toBe(`s~2027-01-05T01:00:00+00:00~${NEW}`);
+    rpcCalls.length = 0;
+    takenAnswer = null;
+    feedRows = [early];
+    const legacy = await feed.listFeed(context(), { view: "semua", session: null, mode: "semua", cursor: { at: "2027-01-05T09:00:00+00:00", legacyAt: "2027-01-05T10:00:00+00:00", id: OWN }, limit: 1 });
+    expect(rpcCalls.map(call => call.name)).toEqual(["mw_photo_feed_taken", "mw_photo_feed"]);
+    expect(rpcCalls[1].args).toMatchObject({ p_cursor_at: "2027-01-05T10:00:00+00:00" });
+    expect(legacy.next).toBe(`s~2027-01-05T03:02:00+00:00~${NEW}`);
   });
 
   it("Beranda counts the others' new photos only (the database's count), and its latest photos are theirs, not the person's own", async () => {

@@ -81,7 +81,7 @@ export async function stackScreen(
       }], context);
       return { ...base, mode: "galeri", items: [item], next: null, total: 1, startIndex: 0, offset: 0, migrated: settings.migrated, own: { id: photo.id, status: photo.status, reason: "" } };
     }
-    const cursor = { at: photo.visibleAt, id: photo.id };
+    const cursor = { at: photo.takenAt, legacyAt: photo.visibleAt, id: photo.id };
     const [older, newer] = await Promise.all([
       listFeed(context, { view, session, mode: "semua", cursor, direction: "older_incl", limit: STACK_PAGE }),
       listFeed(context, { view, session, mode: "semua", cursor, direction: "newer", limit: 60 }),

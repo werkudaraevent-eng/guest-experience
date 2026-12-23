@@ -314,6 +314,16 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                       </button>
                     )}
 
+                    {(photo.latestComments ?? []).length > 0 && (
+                      <ul className={css.latestComments} aria-label={t("momen.tl.latest")}>
+                        {(photo.latestComments ?? []).map((entry, index) => (
+                          <li key={`${index}-${entry.name}`} className={css.latestComment}>
+                            <span className={css.latestName}>{entry.name}</span> {entry.body}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
                     <button
                       type="button"
                       className={css.writeRow}

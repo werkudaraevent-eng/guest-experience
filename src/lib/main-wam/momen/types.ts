@@ -39,6 +39,8 @@ export type FeedPhoto = {
   caption?: string | null;
   /** Number of visible comments on this post; absent before the server sends it. */
   commentCount?: number;
+  /** The two latest top-level comments (oldest of the two first), for the Timeline card; absent before the server sends them. */
+  latestComments?: { name: string; body: string }[];
   seen: boolean;
   mine: boolean;
   /** Short-lived storage addresses: the small copy (grid, stack under it) and the large one. */

@@ -64,13 +64,14 @@ async function reactorPreviews(ids: string[], viewerId: string): Promise<Map<str
  * Optional caption and visible comment counts for a page of photos. Gracefully returns empty maps if
  * migration 202612190001 has not been applied yet.
  */
-async function photoExtras(ids: string[]): Promise<{ captions: Map<string, string | null>; commentCounts: Map<string, number> }> {
+async function photoExtras(ids: string[]): Promise<{ captions: Map<string, string | null>; commentCounts: Map<string, number>; latest: Map<string, { employeeId: string; body: string; at: string }[]> }> {
   const captions = new Map<string, string | null>();
   const commentCounts = new Map<string, number>();
+  const latest = new Map<string, { employeeId: string; body: string; at: string }[]>();
   try {
     const [capRes, comRes] = await Promise.all([
       db().from("mw_photos").select("id,caption").in("id", ids),
-      db().from("mw_photo_comments").select("photo_id").in("photo_id", ids).eq("status", "tampil"),
+      db().from("mw_photo_comments").select("photo_id,employee_id,parent_id,body,created_at").in("photo_id", ids).eq("status", "tampil").order("created_at", { ascending: true }),
     ]);
     if (!capRes.error) {
       for (const row of (capRes.data ?? []) as { id: string; caption?: string | null }[]) {
@@ -78,12 +79,18 @@ async function photoExtras(ids: string[]): Promise<{ captions: Map<string, strin
       }
     }
     if (!comRes.error) {
-      for (const row of (comRes.data ?? []) as { photo_id: string }[]) {
+      for (const row of (comRes.data ?? []) as { photo_id: string; employee_id?: string; parent_id?: string | null; body?: string; created_at?: string }[]) {
         commentCounts.set(row.photo_id, (commentCounts.get(row.photo_id) ?? 0) + 1);
+        // The two latest top-level comments (rows come oldest first), for the Timeline card.
+        if (!row.parent_id && row.employee_id && row.body) {
+          const list = latest.get(row.photo_id) ?? [];
+          list.push({ employeeId: row.employee_id, body: row.body, at: row.created_at ?? "" });
+          latest.set(row.photo_id, list.slice(-2));
+        }
       }
     }
   } catch { /* older schema or partial mock: fall back to empty extras */ }
-  return { captions, commentCounts };
+  return { captions, commentCounts, latest };
 }
 
 /**
@@ -139,6 +146,7 @@ export async function feedPhotos(rows: FeedRow[], context: MainWamContext, now =
       reactors: (previews.get(row.id) ?? []).map(id => ({ id, name: people.get(id)?.name ?? "Rekan", photo: people.get(id)?.photo ?? null })),
       caption: extras.captions.get(row.id) ?? null,
       commentCount: extras.commentCounts.get(row.id) ?? 0,
+      latestComments: (extras.latest.get(row.id) ?? []).map(entry => ({ name: people.get(entry.employeeId)?.name ?? "Rekan", body: entry.body })),
       seen: !!row.seen, mine: row.owner_id === context.viewer.id, src: { kecil, besar },
     } satisfies FeedPhoto;
   }));
@@ -150,7 +158,8 @@ export type FeedQuery = {
   /** baru: the stack (only the photos the person has not seen yet, their own unseen one first); semua: everything in the view, newest first. */
   mode: FeedMode;
   /** `rest`: the cursor is still in the stack's own run (the person's own unseen photo, which comes first). */
-  cursor?: { at: string; id: string; rest?: boolean } | null;
+  /** `legacyAt`: the same photo's visible_at, used only while migration 202612230001 (order by taken_at) has not run. */
+  cursor?: { at: string; id: string; rest?: boolean; legacyAt?: string } | null;
   direction?: "older" | "older_incl" | "newer";
   limit: number;
 };
@@ -159,18 +168,27 @@ export type FeedQuery = {
 export async function listFeed(context: MainWamContext, query: FeedQuery): Promise<{ items: FeedPhoto[]; next: string | null; total: number; migrated: boolean }> {
   const group = context.viewer.group?.id ?? null;
   const direction = query.direction ?? "older";
-  const { data, error } = await db().rpc("mw_photo_feed", {
+  // Owner, 23 Dec 2026: every list but the stack is ordered by when the photo was taken (mw_photo_feed_taken, migration
+  // 202612230001); until it runs, the older function (visible_at order) answers.
+  const args = (at: string | null) => ({
     p_viewer: context.viewer.id, p_group: group, p_view: query.view,
     p_session: query.session && query.session !== UMUM ? query.session : null, p_umum: query.session === UMUM, p_unseen: query.mode === "baru",
-    p_cursor_at: query.cursor?.at ?? null, p_cursor_id: query.cursor?.id ?? null, p_cursor_rest: query.cursor ? !!query.cursor.rest : null, p_direction: direction, p_limit: query.limit,
+    p_cursor_at: at, p_cursor_id: query.cursor?.id ?? null, p_cursor_rest: query.cursor ? !!query.cursor.rest : null, p_direction: direction, p_limit: query.limit,
   });
+  let byTaken = query.mode !== "baru";
+  let answer = byTaken ? await db().rpc("mw_photo_feed_taken", args(query.cursor?.at ?? null)) : null;
+  if (!answer || (answer.error && mwMissing(answer.error))) {
+    byTaken = false;
+    answer = await db().rpc("mw_photo_feed", args(query.cursor ? (query.cursor.legacyAt ?? query.cursor.at) : null));
+  }
+  const { data, error } = answer;
   if (error) { if (mwMissing(error)) return (await demoFeed(context, query)) ?? { items: [], next: null, total: 0, migrated: false }; databaseError({ message: error.message ?? "", code: error.code }); }
   const rows = (data ?? []) as FeedRow[];
   // Mode demo: the sample photos while there is none (demo-momen.ts); null, and nothing changes, when the demo is off.
   if (!rows.length && !query.cursor) { const demo = await demoFeed(context, query); if (demo) return demo; }
   const items = await feedPhotos(rows, context);
   const last = rows.at(-1);
-  const next = direction !== "newer" && last && rows.length >= query.limit ? encodeCursor(query.mode, last.visible_at, last.id, last.owner_id === context.viewer.id) : null;
+  const next = direction !== "newer" && last && rows.length >= query.limit ? encodeCursor(query.mode, byTaken ? last.taken_at : last.visible_at, last.id, last.owner_id === context.viewer.id) : null;
   return { items, next, total: Number(rows[0]?.total ?? 0), migrated: true };
 }
 
