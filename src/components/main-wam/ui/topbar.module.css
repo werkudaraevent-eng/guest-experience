@@ -18,16 +18,16 @@
 .home {
   position: relative;
   min-height: 92px;
-  padding: var(--mw-space-8) var(--mw-space-20) var(--mw-space-16);
+  padding: var(--mw-space-12) var(--mw-space-20);
   gap: var(--mw-space-12);
-  align-items: flex-start;
+  align-items: center;
   border-bottom: 1px solid var(--mw-outline);
 }
 .homeText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .kicker { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); overflow-wrap: anywhere; }
 .name { font: var(--mw-type-display); letter-spacing: var(--mw-ls-display); overflow-wrap: anywhere; color: var(--mw-text-1); }
 .day { margin-top: 2px; font: var(--mw-type-label); color: var(--mw-text-1); overflow-wrap: anywhere; }
-.homeEnd { flex: none; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--mw-space-12); padding-top: var(--mw-space-4); }
+.homeEnd { flex: none; display: flex; flex-direction: row; align-items: center; gap: var(--mw-space-12); }
 .homeEnd .end { gap: var(--mw-space-8); }
 
 .actionbar {
