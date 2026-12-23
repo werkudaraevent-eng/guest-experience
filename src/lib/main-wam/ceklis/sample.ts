@@ -25,7 +25,7 @@ export const samplePrepSession: MwSession = {
 const ITEMS: [text: string, note: string][] = [
   ["Jaket dan baju tebal", "Malam di Kota Batu bisa 15–18°C. Bawa jaket yang nyaman dipakai seharian."],
   ["Perlengkapan ibadah", "Sajadah, mukena atau sarung, atau perlengkapan ibadahmu sendiri."],
-  ["Baju tema dari panitia", "Batik untuk hari pertama dan malam penghargaan, sesuai ketentuan tema WAM."],
+  ["Baju Award Night", "Dresscode Space Crew: silver, putih, navy, atau hitam."],
   ["Obat pribadi dan tumbler", "Obat rutinmu dan botol minum isi ulang untuk mengurangi sampah."],
   ["KTP dan tiket digital", "Tiket kereta sudah di HP dan KTP dibawa untuk naik kereta dan check-in."],
 ];
