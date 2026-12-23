@@ -5,12 +5,12 @@ import { BarChart3, ChevronDown, ChevronUp, Leaf, ShieldCheck, Users } from "luc
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, GroupBadge, Pill, TextField } from "@/components/main-wam/ui";
 import { MBTI_SUMMARY, SAMPLE_ADMIN_PARTICIPANTS, mbtiGroupOf, type AdminParticipantRow, type MbtiGroup } from "@/lib/main-wam/admin/sample-admin-v2";
-import { SAMPLE_GROUPS_V2, groupTotalScore } from "@/lib/main-wam/sample-v2";
+import { sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
 import css from "../game/game.module.css";
 
 /** Beranda BOD (FigCraft D5): tombol utama Buka Data BOD dan Klasemen langsung sementara. */
-export function BodHomeScreen({ name }: { name: string }) {
-  const sorted = [...SAMPLE_GROUPS_V2].sort((a, b) => groupTotalScore(b) - groupTotalScore(a));
+export function BodHomeScreen({ name, groups }: { name: string; groups: GroupStanding[] }) {
+  const sorted = sortStandings(groups);
   return (
     <ScreenContent>
       <div className={css.stack}>
@@ -23,7 +23,7 @@ export function BodHomeScreen({ name }: { name: string }) {
           <Button block icon={<BarChart3 />} href="/wam2026/bod/data">Buka Data BOD</Button>
         </section>
 
-        <Banner tone="warning">Hanya untuk BOD · Klasemen Sementara (data contoh sebelum migrasi game aktif).</Banner>
+        <Banner tone="warning">Hanya untuk BOD · Klasemen sementara, poin terisi saat game dan misi berjalan.</Banner>
 
         <p className={css.kicker}>KLASEMEN LANGSUNG</p>
         {sorted.map((g, idx) => (
@@ -37,7 +37,7 @@ export function BodHomeScreen({ name }: { name: string }) {
                   <p className={css.kicker}>Spot {g.scores.gts} · Karaoke {g.scores.karaoke} · Bingo {g.scores.bingo} · Wahana {g.scores.wahana}</p>
                 </div>
               </div>
-              <span className={css.numM}>{groupTotalScore(g).toLocaleString("id-ID")}</span>
+              <span className={css.numM}>{standingTotal(g).toLocaleString("id-ID")}</span>
             </div>
           </div>
         ))}
@@ -47,8 +47,8 @@ export function BodHomeScreen({ name }: { name: string }) {
 }
 
 /** Data BOD (FigCraft D5): skor per game, jejak karbon, dan daftar lengkap kuesioner/MBTI peserta (info baca-saja). */
-export function BodDataScreen({ participants = SAMPLE_ADMIN_PARTICIPANTS }: { participants?: AdminParticipantRow[] }) {
-  const sorted = [...SAMPLE_GROUPS_V2].sort((a, b) => groupTotalScore(b) - groupTotalScore(a));
+export function BodDataScreen({ participants = SAMPLE_ADMIN_PARTICIPANTS, groups }: { participants?: AdminParticipantRow[]; groups: GroupStanding[] }) {
+  const sorted = sortStandings(groups);
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(participants[0]?.id ?? null);
 
@@ -85,7 +85,7 @@ export function BodDataScreen({ participants = SAMPLE_ADMIN_PARTICIPANTS }: { pa
           {sorted.map(g => (
             <div key={g.id} className={css.row}>
               <span className={css.body}><b>{g.name}</b></span>
-              <Pill tone="neutral">{groupTotalScore(g).toLocaleString("id-ID")} poin</Pill>
+              <Pill tone="neutral">{standingTotal(g).toLocaleString("id-ID")} poin</Pill>
             </div>
           ))}
         </section>

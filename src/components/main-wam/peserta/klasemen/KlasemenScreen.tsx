@@ -3,14 +3,14 @@
 import { Lock, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, EmptyState, GroupBadge, Pill } from "@/components/main-wam/ui";
-import { SAMPLE_GROUPS_V2, groupTotalScore } from "@/lib/main-wam/sample-v2";
+import { noScoresYet, sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
 import css from "../v2.module.css";
 
 /** Klasemen WAM & Rapor Kelompokku (FigCraft B4.6). */
-export function KlasemenScreen({ canPeek, revealed }: { canPeek: boolean; revealed: boolean }) {
+export function KlasemenScreen({ canPeek, revealed, groups, myGroupId }: { canPeek: boolean; revealed: boolean; groups: GroupStanding[]; myGroupId: string | null }) {
   const showTable = revealed || canPeek;
-  const sorted = [...SAMPLE_GROUPS_V2].sort((a, b) => groupTotalScore(b) - groupTotalScore(a));
-  const myGroup = SAMPLE_GROUPS_V2[0];
+  const sorted = sortStandings(groups);
+  const myGroup = groups.find(group => group.id === myGroupId) ?? null;
 
   if (!showTable) {
     return (
@@ -27,10 +27,11 @@ export function KlasemenScreen({ canPeek, revealed }: { canPeek: boolean; reveal
       <div className={css.stack}>
         {!revealed && canPeek && (
           <Banner tone="warning" icon={<Trophy />} title="Hanya untuk BOD dan Panitia">
-            Angka sementara dari data contoh sebelum skor final dikunci di Award Night.
+            Angka sementara sebelum skor final dikunci di Award Night.
           </Banner>
         )}
 
+        {myGroup && (
         <section className={css.heroCard}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <span className={css.kicker}>RAPOR KELOMPOKKU</span>
@@ -42,11 +43,14 @@ export function KlasemenScreen({ canPeek, revealed }: { canPeek: boolean; reveal
             <div className={css.statBox}><span className={css.statLabel}>Night Bingo</span><span className={css.statValue}>{myGroup.scores.bingo}</span></div>
             <div className={css.statBox}><span className={css.statLabel}>Wahana</span><span className={css.statValue}>{myGroup.scores.wahana}</span></div>
             <div className={css.statBox}><span className={css.statLabel}>Misi kelompok</span><span className={css.statValue}>{myGroup.scores.misi}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Total</span><span className={css.statValue}>{groupTotalScore(myGroup)}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Total</span><span className={css.statValue}>{standingTotal(myGroup)}</span></div>
           </div>
         </section>
+        )}
 
-        <h2 className={css.kicker}>KLASEMEN 6 KELOMPOK</h2>
+        {groups.length > 0 && noScoresYet(groups) && <Banner tone="info" icon={<Trophy />} title="Belum ada poin">Poin kelompok mulai terisi saat game dan misi berjalan, 5 sampai 8 Januari 2027.</Banner>}
+        {groups.length === 0 && <EmptyState icon={<Trophy />} title="Kelompok belum diumumkan">Klasemen tampil setelah panitia mengumumkan kelompok.</EmptyState>}
+        {groups.length > 0 && <h2 className={css.kicker}>KLASEMEN {groups.length} KELOMPOK</h2>}
         <div className={css.stack}>
           {sorted.map((g, idx) => (
             <div key={g.id} className={css.row}>
@@ -59,7 +63,7 @@ export function KlasemenScreen({ canPeek, revealed }: { canPeek: boolean; reveal
                   {g.scores.adjustment ? ` · Tambahan panitia ${g.scores.adjustment}` : ""}
                 </span>
               </div>
-              <span className={css.rowEnd}>{groupTotalScore(g).toLocaleString("id-ID")}</span>
+              <span className={css.rowEnd}>{standingTotal(g).toLocaleString("id-ID")}</span>
             </div>
           ))}
         </div>

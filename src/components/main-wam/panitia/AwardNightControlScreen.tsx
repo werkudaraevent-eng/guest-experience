@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Lock, Play } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, ConfirmDialog, Pill, useToast } from "@/components/main-wam/ui";
-import { SAMPLE_GROUPS_V2, groupTotalScore } from "@/lib/main-wam/sample-v2";
+import { sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
 import { RankingSwitch } from "./RankingSwitch";
 import css from "../game/game.module.css";
 
@@ -16,12 +16,12 @@ const STAGES = [
   "Grand Reveal 6 kelompok",
 ] as const;
 
-export function AwardNightControlScreen({ rankingOpen = false }: { rankingOpen?: boolean }) {
+export function AwardNightControlScreen({ rankingOpen = false, groups }: { rankingOpen?: boolean; groups: GroupStanding[] }) {
   const [locked, setLocked] = useState(false);
   const [stage, setStage] = useState(0);
   const [confirmStage, setConfirmStage] = useState<number | null>(null);
   const toast = useToast();
-  const sorted = [...SAMPLE_GROUPS_V2].sort((a, b) => groupTotalScore(b) - groupTotalScore(a));
+  const sorted = sortStandings(groups);
 
   return (
     <ScreenContent>
@@ -41,7 +41,7 @@ export function AwardNightControlScreen({ rankingOpen = false }: { rankingOpen?:
         <section className={css.stage16x9}>
           <span className={css.kickerDark}>LAYAR BESAR AWARD NIGHT</span>
           <p className={css.stageBig}>{stage === 0 ? "Menunggu pembukaan tahap 1" : STAGES[stage - 1]}</p>
-          {stage === 5 && <p className={css.bodyDark}>Juara 1: {sorted[0].name} ({groupTotalScore(sorted[0]).toLocaleString("id-ID")} poin)</p>}
+          {stage === 5 && sorted[0] && <p className={css.bodyDark}>Juara 1: {sorted[0].name} ({standingTotal(sorted[0]).toLocaleString("id-ID")} poin)</p>}
         </section>
 
         <section className={css.card}>

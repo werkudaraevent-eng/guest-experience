@@ -9,6 +9,7 @@ import { BerandaCarbon } from "@/components/main-wam/peserta/karbon/BerandaCarbo
 import { moduleOn } from "@/lib/main-wam/modules";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamPath } from "@/lib/routes";
+import { groupStandings } from "@/lib/server/main-wam/klasemen";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
@@ -32,11 +33,12 @@ export default async function HomePage() {
     readLang(),
     missionSettings().catch(() => null),
   ]);
+  const klasemen = misiCfg?.leaderboardOpen ? await groupStandings().catch(() => []) : [];
   return <BerandaScreen data={data} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
     absen: data.session ? <SessionAbsen session={data.session} context={context} now={now} home /> : null,
     momen: <BerandaMomen context={context} now={now} />,
     misi: <BerandaMisi context={context} now={now} />,
-    klasemen: <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} />,
+    klasemen: <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} />,
     mozaik: moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null,
     carbon: <BerandaCarbon context={context} now={now} />,
     peta: <BerandaPeta context={context} />,
