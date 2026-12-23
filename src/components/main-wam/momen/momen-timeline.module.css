@@ -115,6 +115,13 @@
   font: inherit;
   cursor: pointer;
 }
+/* The top three reactions overlap like a stack (owner, 23 Des): each rides over the last, ringed so the edges stay clear. */
+.reactPill .reactIcons { gap: 0; padding-right: var(--mw-space-4); }
+.reactPill .reactIcon { position: relative; box-shadow: 0 0 0 2px var(--mw-media-on); }
+.reactPill .reactIcon + .reactIcon { margin-left: -8px; }
+.reactPill .reactIcon:nth-child(1) { z-index: 3; }
+.reactPill .reactIcon:nth-child(2) { z-index: 2; }
+.reactPill .reactIcon:nth-child(3) { z-index: 1; }
 .reactCount { min-width: 24px; text-align: left; }
 .reactPill.reactEmpty { padding: 0 var(--mw-space-12); gap: var(--mw-space-8); background: var(--mw-media-scrim); color: var(--mw-media-on); font: var(--mw-type-label); }
 .reactPill.reactEmpty[aria-expanded="true"] { color: var(--mw-media-on); }
