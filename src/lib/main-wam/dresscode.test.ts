@@ -1,0 +1,51 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { mainWamPath } from "@/lib/routes";
+import { DRESSCODE_ACTIVITIES, DRESSCODE_PACK, DRESSCODE_THUMBS, dresscodeActivityFor, say } from "./dresscode";
+
+const publicDir = join(decodeURIComponent(new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "..", "..", "public");
+
+describe("Dresscode dan bawaan (23 Dec 2026)", () => {
+  it("lives at /wam2026/dresscode, one section per activity behind a hash", () => {
+    expect(mainWamPath.dresscode()).toBe("/wam2026/dresscode");
+    expect(mainWamPath.dresscode("award")).toBe("/wam2026/dresscode#award");
+    expect(DRESSCODE_ACTIVITIES.map(activity => activity.id)).toEqual(["jalan", "karaoke", "sport", "tb", "award"]);
+  });
+
+  it("has every photo in public/wam/dresscode, with its size and alt text in both languages", () => {
+    const photos = [...DRESSCODE_ACTIVITIES.flatMap(activity => activity.photos.map(photo => photo.src)), ...DRESSCODE_THUMBS];
+    for (const src of photos) expect(existsSync(join(publicDir, src)), src).toBe(true);
+    for (const photo of DRESSCODE_ACTIVITIES.flatMap(activity => activity.photos)) {
+      expect(photo.width).toBeGreaterThan(0);
+      expect(photo.height).toBeGreaterThan(0);
+      expect(say(photo.alt, "id").length).toBeGreaterThan(0);
+      expect(say(photo.alt, "en").length).toBeGreaterThan(0);
+    }
+  });
+
+  it("says Award Night is Wastra Couture with Do's and Don'ts from the deck (no AI note), the rest AI inspiration", () => {
+    const award = DRESSCODE_ACTIVITIES.find(activity => activity.id === "award")!;
+    expect(say(award.theme, "id")).toContain("Wastra Couture");
+    expect(award.ai).toBe(false);
+    expect(award.photos.filter(photo => photo.tag === "do")).toHaveLength(2);
+    expect(award.photos.filter(photo => photo.tag === "dont")).toHaveLength(2);
+    expect(DRESSCODE_ACTIVITIES.filter(activity => activity.id !== "award").every(activity => activity.ai)).toBe(true);
+    expect(say(DRESSCODE_ACTIVITIES.find(activity => activity.id === "karaoke")!.theme, "id")).toMatch(/Retro 90an/);
+  });
+
+  it("keeps the deadline item first in Yang dibawa", () => {
+    expect(DRESSCODE_PACK[0].must).toBe(true);
+    expect(DRESSCODE_PACK.filter(item => item.must)).toHaveLength(1);
+  });
+
+  it("finds the section of an agenda entry from its title only, and nothing for the rest", () => {
+    expect(dresscodeActivityFor("Award Night")).toBe("award");
+    expect(dresscodeActivityFor("Karaoke Battle")).toBe("karaoke");
+    expect(dresscodeActivityFor("The Time-Bank Race")).toBe("tb");
+    expect(dresscodeActivityFor("Sport Activity")).toBe("sport");
+    expect(dresscodeActivityFor("Berangkat dengan kereta")).toBe("jalan");
+    expect(dresscodeActivityFor("Pemaparan departemen")).toBeNull();
+    expect(dresscodeActivityFor("Transportasi ke hotel")).toBeNull();
+  });
+});

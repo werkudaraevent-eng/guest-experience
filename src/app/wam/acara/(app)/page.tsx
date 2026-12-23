@@ -7,6 +7,9 @@ import { BerandaMozaik } from "@/components/main-wam/momen/BerandaMozaik";
 import { BerandaPeta } from "@/components/main-wam/peta/BerandaPeta";
 import { BerandaKlasemen } from "@/components/main-wam/peserta/klasemen/BerandaKlasemen";
 import { BerandaCarbon } from "@/components/main-wam/peserta/karbon/BerandaCarbon";
+import { BerandaUndanganCard } from "@/components/main-wam/peserta/award-night/BerandaUndanganCard";
+import { DresscodeCard } from "@/components/main-wam/peserta/beranda/DresscodeCard";
+import { BerandaWrappedCard } from "@/components/main-wam/peserta/wrapped/BerandaWrappedCard";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { hhmm } from "@/lib/main-wam/peserta/format";
@@ -16,6 +19,7 @@ import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
 import { loadHome } from "@/lib/server/main-wam/peserta/home";
+import { mySpecialCards } from "@/lib/server/main-wam/kiriman";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Beranda · WAM", robots: { index: false } };
@@ -30,10 +34,12 @@ export const metadata = { title: "Beranda · WAM", robots: { index: false } };
 export default async function HomePage() {
   const context = await requireMainWamPage(mainWamPath.home);
   const now = new Date();
-  const [data, lang, misiCfg] = await Promise.all([
+  const [data, lang, misiCfg, specials] = await Promise.all([
     loadHome(context, now),
     readLang(),
     missionSettings().catch(() => null),
+    // Kiriman spesial (23 Dec 2026): the Undangan Award Night or Wrapped card until opened (a due scheduled one goes out first).
+    mySpecialCards(context.viewer.id, now).catch(() => []),
   ]);
   // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand in Misi's place.
   const navigator = isNavigator(context.viewer);
@@ -48,5 +54,9 @@ export default async function HomePage() {
     mozaik: !navigator && moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null,
     carbon: <BerandaCarbon context={context} now={now} />,
     peta: <BerandaPeta context={context} />,
+    special: specials.length ? <>{specials.map(card => card.kind === "undangan"
+      ? <BerandaUndanganCard key={card.kind} href={card.href} />
+      : <BerandaWrappedCard key={card.kind} href={card.href} />)}</> : null,
+    dresscode: <DresscodeCard />,
   }} />;
 }

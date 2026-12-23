@@ -13,6 +13,7 @@ import type { MainWamContext } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { loadPeta } from "@/lib/server/main-wam/peta/read";
 import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/peserta/agenda";
+import { mySpecial } from "@/lib/server/main-wam/kiriman";
 
 /**
  * Detail sesi on the server (P04): the gate first, then the session; drafts and unknown ids are not found. Used by
@@ -38,9 +39,12 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   const found = moduleOn(context.settings.modules, "peta") && data.view.place ? sessionMapLink(data.view.place, (await loadPeta()).places) : null;
   const mapLink = found ? (found.kind === "peta" ? { href: mainWamPath.map({ place: found.placeId }), external: false } : { href: found.url, external: true }) : null;
   const agenda = behind ? await loadAgenda(context, tab, now) : null;
+  // Kiriman spesial: the Award Night session links to the invitation once it reached this person.
+  const awardNight = /award night|gala/i.test(data.view.title);
+  const invitation = awardNight ? (await mySpecial("undangan", context.viewer.id).catch(() => null))?.received === true : false;
   return <>
     {agenda && <AgendaScreen {...agenda} since={hhmm(now.toISOString(), await readLang())} />}
-    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref}
+    <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null}
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{
         absen: null,

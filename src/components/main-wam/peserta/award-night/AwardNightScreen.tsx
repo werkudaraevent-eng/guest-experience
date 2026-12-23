@@ -1,71 +1,107 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarDays, CheckCircle2, Clock, MailOpen, MapPin, Shirt } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, useToast } from "@/components/main-wam/ui";
-import css from "../v2.module.css";
+import { mainWamApi } from "@/lib/routes";
+import css from "./award-night.module.css";
 
-/** Undangan Award Night (FigCraft B8): amplop maroon segel emas lalu kartu undangan nama lengkap. */
-export function AwardNightScreen({ fullName, venue }: { fullName: string; venue: string }) {
-  const [opened, setOpened] = useState(false);
-  const [status, setStatus] = useState<"belum" | "hadir" | "menyesuaikan">("belum");
-  const toast = useToast();
+export type AwardNightProps = {
+  fullName: string;
+  /** "Kamis\n7 Jan", "18.00\nsampai 23.00", "Klub Bunga Hotel": from the published Award Night session. */
+  day: string;
+  time: string;
+  place: string;
+  /** The session's own dress code line (Detail sesi), or the theme. */
+  dresscode: string;
+  /** Detail sesi of Award Night, when it is published. */
+  sessionHref: string | null;
+  /** The menu Dresscode dan bawaan, at its Award Night part. */
+  dresscodeHref: string;
+  /** "NO. 014 / 060" once the invitation was sent to this person. */
+  serial: string | null;
+  /** Already opened once: no envelope again. */
+  opened: boolean;
+  /** Dev preview: nothing is sent. */
+  preview?: boolean;
+};
 
-  function confirm(next: "hadir" | "menyesuaikan") {
-    setStatus(next);
-    toast.show({ text: next === "hadir" ? "Kehadiran dikonfirmasi" : "Catatan penyesuaian dicatat", tone: "success" });
+const OPEN_MS = 3200;
+
+/**
+ * Undangan Award Night (locked design, FigCraft 24 Award Night U02 to U04, 23 Dec 2026): the envelope with the
+ * Werkudara seal, then the invitation in the KV Shaping Tomorrow and Wastra Couture theme. Everyone attends,
+ * so there is no RSVP: it ends with "Sampai jumpa malam ini." and the session's detail. Opening it tells the
+ * server (its Beranda card goes) and plays the opening once (none under reduced motion).
+ */
+export function AwardNightScreen(props: AwardNightProps) {
+  const { fullName, day, time, place, dresscode, sessionHref, dresscodeHref, serial, preview } = props;
+  const [phase, setPhase] = useState<"amplop" | "buka" | "undangan">(props.opened ? "undangan" : "amplop");
+  const [played, setPlayed] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  function open() {
+    if (phase !== "amplop") return;
+    if (!preview) {
+      void fetch(mainWamApi.specialOpened, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "undangan" }) }).catch(() => undefined);
+    }
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setPlayed(true);
+    if (reduce) { setPhase("undangan"); return; }
+    setPhase("buka");
+    timer.current = setTimeout(() => setPhase("undangan"), OPEN_MS);
   }
 
-  return (
-    <ScreenContent>
-      <div className={css.stack}>
-        {!opened ? (
-          <section className={css.envelope} aria-label="Amplop undangan Award Night">
-            <span className={css.kickerOnDark}>UNDANGAN RESMI</span>
-            <h2 className={css.title}>Award Night</h2>
-            <div className={css.seal} aria-hidden>26</div>
-            <p className={css.bodyOnDark}>Kepada: {fullName}</p>
-            <Button variant="secondary" icon={<MailOpen />} onClick={() => setOpened(true)}>
-              Buka undangan
-            </Button>
-          </section>
-        ) : (
-          <section className={`${css.heroCard} ${css.heroGold}`}>
-            <span className={css.kickerFoil}>SHAPING TOMORROW · AWARD NIGHT</span>
-            <h2 className={css.title}>{fullName}</h2>
-            <p className={css.body}>Dengan hangat mengundangmu hadir pada malam apresiasi dan penentuan juara WAM 2026.</p>
-            <div className={css.stack}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <CalendarDays size={18} aria-hidden />
-                <span>Kamis, 7 Januari 2027</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Clock size={18} aria-hidden />
-                <span>Pukul 18.00 WIB</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <MapPin size={18} aria-hidden />
-                <span>{venue}</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Shirt size={18} aria-hidden />
-                <span>Dress code: Wastra Couture (menunggu detail final)</span>
-              </div>
-            </div>
-            {status !== "belum" && (
-              <Banner tone={status === "hadir" ? "success" : "warning"} icon={<CheckCircle2 />}>
-                {status === "hadir" ? "Kamu sudah mengonfirmasi hadir." : "Kamu menandai perlu penyesuaian jadwal."}
-              </Banner>
-            )}
-            <div className={css.wrapNav}>
-              <Button onClick={() => confirm("hadir")}>Hadir</Button>
-              <Button variant="secondary" onClick={() => confirm("menyesuaikan")}>Perlu menyesuaikan</Button>
-            </div>
-            <Banner tone="info">Draf undangan sementara. Desain VIP bertema Wastra Couture menunggu referensi final.</Banner>
-          </section>
-        )}
-      </div>
-    </ScreenContent>
-  );
+  return <ScreenContent>
+    <section className={`${css.stage} ${phase === "buka" ? css.opening : ""}`} aria-label="Undangan Award Night">
+      {phase !== "amplop" && <article className={`${css.card} ${played ? css.rising : ""}`}>
+        <div className={`${css.band} ${css.bandTop}`} aria-hidden />
+        <img className={css.wordmark} src="/wam/kv/wordmark-shaping-tomorrow.webp" width={1200} height={373} alt="Werkudara Annual Meeting 2026, Shaping Tomorrow" />
+        <div className={css.door} aria-hidden><span className={css.light} /><img src="/wam/kv/pintu-runway.webp" width={1014} height={716} alt="" /></div>
+        <p className={`${css.kick} ${css.center} ${css.kickLine}`}>KHUSUS UNTUKMU</p>
+        <h1 className={css.title}>Undangan Award Night</h1>
+        <p className={css.to}>Dengan hormat, kami mengundang</p>
+        <p className={css.name}>{fullName}</p>
+        <p className={css.msg}>Setahun penuh kamu bekerja keras.<br />Malam ini panggungnya milikmu.</p>
+        <dl className={css.facts}>
+          <div><dt>HARI</dt><dd>{lines(day)}</dd></div>
+          <div><dt>JAM</dt><dd>{lines(time)}</dd></div>
+          <div><dt>TEMPAT</dt><dd>{place || "Diumumkan panitia"}</dd></div>
+        </dl>
+        <div className={css.dress}>
+          <img src="/wam/dresscode/award-hero.webp" width={1000} height={869} loading="lazy" alt="Contoh busana Wastra Couture: batik, tenun, dan songket bergaya runway" />
+          <div className={css.dressText}>
+            <span className={css.kick}>DRESS CODE</span>
+            <p className={css.dressName}>Wastra Couture</p>
+            <p className={css.dressBody}>{dresscode || "Batik, tenun, lurik, atau songket jadi pusat penampilanmu, bergaya runway."}</p>
+            <a className={css.dressLink} href={dresscodeHref}>Lihat contoh gaya ›</a>
+          </div>
+        </div>
+        <p className={css.see}>Sampai jumpa malam ini.</p>
+        {sessionHref && <a className={css.detailBtn} href={sessionHref}>Lihat detail acara</a>}
+        {serial && <p className={css.serial}>{serial}</p>}
+        <div className={`${css.band} ${css.bandBottom}`} aria-hidden />
+      </article>}
+      {phase !== "undangan" && <div className={css.envelope}>
+        <div className={css.flap} aria-hidden />
+        <div className={css.flapLine} aria-hidden />
+        <button type="button" className={css.seal} onClick={open} aria-label="Buka amplop undangan">
+          <img src="/wam/kv/pegasus-putih.webp" width={419} height={477} alt="" />
+        </button>
+        <div className={css.envText}>
+          <span className={css.kick}>UNDANGAN AWARD NIGHT</span>
+          <h1 className={css.envTo}>Kepada {fullName}</h1>
+          <p className={css.envLead}>Ada yang menunggumu malam ini.</p>
+          <button type="button" className={css.openBtn} onClick={open} disabled={phase === "buka"}>Buka undangan</button>
+          <span className={css.hint}>atau ketuk segelnya</span>
+        </div>
+      </div>}
+    </section>
+  </ScreenContent>;
+}
+
+/** "Kamis\n7 Jan" as two lines. */
+function lines(text: string) {
+  const parts = text.split("\n");
+  return parts.map((part, index) => <span key={index}>{part}{index < parts.length - 1 && <br />}</span>);
 }

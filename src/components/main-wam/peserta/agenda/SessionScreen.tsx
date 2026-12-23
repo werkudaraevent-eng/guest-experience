@@ -9,13 +9,11 @@ import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent, Stack } from "@/components/main-wam/shell";
 import { Banner, Button, StatusPill } from "@/components/main-wam/ui";
 import { Checklist } from "../ceklis/Checklist";
+import { DresscodeLink } from "./DresscodeLink";
 import { InfoLainnya } from "./InfoLainnya";
 import { KIND_ICONS } from "./AgendaTimeline";
 import info from "./info.module.css";
 import own from "./agenda.module.css";
-
-/** The Award Night invitation card (owner, 23 Des 2026: hidden for now). */
-const SHOW_INVITATION = false;
 
 /** An agenda's checklist as Detail sesi draws it (module Ceklis; the data is the server's, SessionData.checklist). */
 export type SessionChecklistProps = { sessionId: string; items: ChecklistItemView[]; sample?: boolean };
@@ -34,6 +32,8 @@ export type SessionBodyProps = {
   openInfo?: boolean;
   /** The title as a heading of the body (the page); the sheet has it in its own header. */
   withTitle?: boolean;
+  /** Kiriman spesial: the Undangan Award Night reached this person (its page), else no banner. */
+  invitationHref?: string | null;
 };
 
 /**
@@ -47,7 +47,7 @@ export type SessionBodyProps = {
  */
 const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|stasiun\s+yogyakarta|pintu\s+timur)\b/i.test(text ?? "");
 
-export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, openInfo, withTitle = true }: SessionBodyProps) {
+export function SessionBody({ view, contact, denahHref, mapLink = null, slots, checklist, openInfo, withTitle = true, invitationHref = null }: SessionBodyProps) {
   const t = useT();
   const cancelled = view.status === "cancelled";
   const lowerTitle = view.title.toLowerCase();
@@ -88,9 +88,9 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         )}
         {view.description && <div className={own.info}><FileText aria-hidden /><span className={own.lead}>{view.description}</span></div>}
       </div>
-      {SHOW_INVITATION && isAwardNight && !cancelled && (
-        <Banner tone="info" icon={<MailOpen />} title="Undanganmu" href="/wam2026/award-night">
-          Buka kartu undangan Award Night pukul 18.00 dan konfirmasi kehadiranmu.
+      {invitationHref && isAwardNight && !cancelled && (
+        <Banner tone="info" icon={<MailOpen />} title="Undanganmu" href={invitationHref}>
+          Undangan Award Night khusus untukmu. Buka amplopnya di sini.
         </Banner>
       )}
       {gameLink && !cancelled && (
@@ -100,7 +100,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
       {!cancelled && slots.absen}
       {!cancelled && slots.action}
       {(view.dresscode || view.bring) && <div className={own.tips}>
-        {view.dresscode && <section className={own.tip}><h3 className={own.tipHead}><Shirt aria-hidden />{t("peserta.session.dresscode")}</h3><p className={own.tipText}>{view.dresscode}</p></section>}
+        {view.dresscode && <section className={own.tip}><h3 className={own.tipHead}><Shirt aria-hidden />{t("peserta.session.dresscode")}</h3><p className={own.tipText}>{view.dresscode}</p><DresscodeLink sessionTitle={view.title} /></section>}
         {view.bring && <section className={own.tip}><h3 className={own.tipHead}><Backpack aria-hidden />{t("peserta.session.bring")}</h3><p className={own.tipText}>{view.bring}</p></section>}
       </div>}
     </Stack>

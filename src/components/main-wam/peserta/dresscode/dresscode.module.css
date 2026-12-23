@@ -1,0 +1,50 @@
+/*
+ * Dresscode dan bawaan (locked prototype, 23 Des 2026): a lead line, the "Yang dibawa" card with its chips, a row of
+ * chips that jump to each activity, then one section per activity: when, title, theme pill, description, a
+ * sideways row of photos and, for Award Night, "Cara tampil" and "Hindari". Tokens only; text wraps, never cut.
+ */
+.lead { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+.card { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; padding: var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-20); background: var(--mw-surface); }
+.eyebrow { margin: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-primary); }
+.eyebrowNo { color: var(--mw-error); }
+
+.pack { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.pack li { display: inline-flex; align-items: center; min-height: 36px; max-width: 100%; padding: 6px var(--mw-space-12); border-radius: var(--mw-radius-full); background: var(--mw-surface-2); font: var(--mw-type-label); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.pack li.must { background: var(--mw-primary-container); color: var(--mw-on-primary-container); }
+.note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }
+
+/* The chips that jump to an activity: one line that scrolls sideways, bleeding to the screen's edges. */
+.jump { display: flex; gap: var(--mw-space-8); margin: 0 calc(-1 * var(--mw-space-16)); padding: 0 var(--mw-space-16); overflow-x: auto; scrollbar-width: none; }
+.jump::-webkit-scrollbar { display: none; }
+.jump a { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: var(--mw-space-8) 14px; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-full); background: var(--mw-surface); font: var(--mw-type-label); color: var(--mw-text-1); text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.jump a[aria-current="true"] { background: var(--mw-text-1); border-color: var(--mw-text-1); color: var(--mw-bg); }
+.jump a:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+
+.act { display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: calc(var(--mw-topbar-h) + var(--mw-safe-top) + var(--mw-space-12)); }
+.when { display: flex; align-items: center; gap: 6px; margin: 0; font: var(--mw-type-label); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.when::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--mw-primary); }
+.title { margin: 0; font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.theme { align-self: flex-start; max-width: 100%; padding: 6px var(--mw-space-12); border-radius: var(--mw-radius-full); background: var(--mw-primary-container); color: var(--mw-on-primary-container); font: var(--mw-type-label); overflow-wrap: anywhere; }
+.desc { margin: 0; font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+
+/* Photos: portrait 3:4 frames (the deck's slides wider, 16:10), snapping one by one. */
+.photos { display: flex; gap: 10px; margin: 0 calc(-1 * var(--mw-space-16)); padding: 2px var(--mw-space-16); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; }
+.photos::-webkit-scrollbar { display: none; }
+.photo { position: relative; flex: none; width: 236px; aspect-ratio: 3 / 4; margin: 0; overflow: hidden; border-radius: 18px; background: var(--mw-surface-2); scroll-snap-align: start; }
+.photo.wide { width: 300px; aspect-ratio: 16 / 10; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tag { position: absolute; left: 10px; top: 10px; padding: var(--mw-space-4) 10px; border-radius: var(--mw-radius-full); font: var(--mw-type-caption-strong); }
+.tagDo { background: var(--mw-success-container); color: var(--mw-on-success-container); }
+.tagDont { background: var(--mw-error-container); color: var(--mw-on-error-container); }
+.count { position: absolute; right: 10px; bottom: 10px; padding: var(--mw-space-4) 10px; border-radius: var(--mw-radius-full); background: var(--mw-media-scrim); color: var(--mw-media-on); font: var(--mw-type-caption-strong); font-variant-numeric: tabular-nums; }
+
+.list { display: flex; flex-direction: column; gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; gap: 10px; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.list li > span:last-child { min-width: 0; }
+.mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: var(--mw-type-caption-strong); }
+.mark > svg { width: 14px; height: 14px; }
+.markDo { background: var(--mw-success-container); color: var(--mw-on-success-container); }
+.markDont { background: var(--mw-error-container); color: var(--mw-on-error-container); }
+
+.rule { width: 100%; height: 0; margin: 0; border: 0; border-top: 1px solid var(--mw-outline); }

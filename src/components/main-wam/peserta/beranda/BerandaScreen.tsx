@@ -27,7 +27,11 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
   /** "07.38": when the data was read, for the offline banner. */
   since: string;
   /** `navigator`: Navigator WAM's shortcuts (Cemilan, Bantu isi jejak karbon), in Misi's place; a Navigator has no misi, klasemen or mozaik. */
-  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; klasemen?: ReactNode; mozaik?: ReactNode; peta?: ReactNode; navigator?: ReactNode };
+  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; klasemen?: ReactNode; mozaik?: ReactNode; peta?: ReactNode; navigator?: ReactNode;
+    /** Kiriman spesial (23 Dec 2026): the Undangan Award Night or WAM Wrapped card, first on the page until opened. */
+    special?: ReactNode;
+    /** Before the first day: the card Dresscode dan bawaan under Persiapan berangkat. */
+    dresscode?: ReactNode };
   /** Refresh by itself when a card changes (off in previews, where time stands still). */
   live?: boolean;
   forceOffline?: boolean;
@@ -36,10 +40,11 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
   return <ScreenContent>
     <OfflineBanner since={since} force={forceOffline} />
     {data.failed && <RetryBanner>{t("peserta.live.agendaFailed")}</RetryBanner>}
+    {slots.special}
     {!data.migrated
       ? <Card as="article"><CardHead icon={<Hourglass />} title={t("peserta.waiting.title")} sub={t("peserta.waiting.home")} /></Card>
       : data.countdown
-        ? <><CountdownHero countdown={data.countdown} /><PrepCard prep={data.countdown.prep} /></>
+        ? <><CountdownHero countdown={data.countdown} /><PrepCard prep={data.countdown.prep} />{slots.dresscode}</>
         : !data.failed && <NowSlides data={data} absen={slots.absen} serverNow={serverNow} />}
     {data.card && <HomeCard card={data.card} serverNow={serverNow} />}
     {/* Pilihan peserta (21c): open choices that reached me, unanswered first (the server sends at most 3). */}

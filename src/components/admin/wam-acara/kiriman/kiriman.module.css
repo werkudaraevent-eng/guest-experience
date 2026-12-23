@@ -1,0 +1,32 @@
+/* Admin WAM 2026 → Kiriman spesial: two cards with a KV cover, the facts, the open rate and the actions. */
+.page { display: grid; gap: 16px; }
+.ok { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--cs-good-bg, #E7F4EC); color: var(--cs-good-fg, #1F6B3A); font-weight: 700; font-size: 14px; }
+.bad { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--cs-bad-bg, #FCE8E6); color: var(--cs-bad-fg, #A1261B); font-weight: 700; font-size: 14px; }
+.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); margin: 0; padding: 0; list-style: none; align-items: start; }
+.card { display: grid; overflow: hidden; border: 1px solid var(--cs-line); border-radius: 20px; background: var(--cs-surface); }
+.cover { position: relative; display: grid; align-content: center; gap: 4px; min-height: 140px; padding: 20px 24px; color: #FFFFFF; background-color: #120A08; background-repeat: no-repeat; }
+.coverUndangan { background-image: url("/wam/kv/pintu-runway.webp"), radial-gradient(120% 120% at 85% 20%, #3B1A0F 0%, #120A08 62%); background-size: 260px auto, cover; background-position: right -40px center, center; }
+.coverWrapped { background-image: url("/wam/kv/pintu-runway.webp"), linear-gradient(140deg, #B8401F, #E2763A 55%, #F2C14E); background-size: 260px auto, cover; background-position: right -40px center, center; }
+.coverKick { font-size: 11px; font-weight: 800; letter-spacing: .18em; color: #F59A5C; }
+.coverWrapped .coverKick { color: #FFF4EA; }
+.coverTitle { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.body { display: grid; gap: 14px; padding: 18px 20px 20px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.head h2 { margin: 0; font-size: 18px; font-weight: 800; color: var(--cs-text); }
+.status { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.status_draf { background: var(--cs-fill); color: var(--cs-muted); }
+.status_terjadwal { background: #FBEFD9; color: #7A4A06; }
+.status_terkirim { background: #E7F4EC; color: #1F6B3A; }
+.facts { display: grid; grid-template-columns: minmax(7.5rem, auto) minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: 14px; line-height: 1.45; }
+.facts dt { color: var(--cs-muted); }
+.facts dd { margin: 0; color: var(--cs-text); overflow-wrap: anywhere; }
+.opened { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--cs-surface-2); }
+.openedHead { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--cs-text); }
+.bar { height: 8px; border-radius: 999px; background: var(--cs-fill); overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: inherit; background: #1F6B3A; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.push { display: flex; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--cs-surface-2); border: 1px solid var(--cs-line); }
+.push b { display: block; font-size: 14px; color: var(--cs-text); }
+.push p { margin: 2px 0 0; font-size: 14px; color: var(--cs-muted); line-height: 1.4; overflow-wrap: anywhere; }
+.pushIcon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #E8662C; color: #FFFFFF; font-weight: 800; }

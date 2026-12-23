@@ -239,10 +239,10 @@ describe("Navigator WAM (23 Dec 2026): the game's pages send them to Beranda", (
     for (const here of closed) await expect(gate.requireMainWamPage(here)).rejects.toThrow(`REDIRECT ${mainWamPath.home}`);
   });
 
-  it("lets a Navigator into Beranda, Agenda, Momen, Saya, Kamar and the quiz's control (its own gate decides)", async () => {
+  it("lets a Navigator into Beranda, Agenda, Momen, Saya, Kamar, Dresscode dan bawaan and the quiz's control (its own gate decides)", async () => {
     withMode("semua");
     viewer = navigator();
-    for (const here of [mainWamPath.home, mainWamPath.agenda(), mainWamPath.moments(), mainWamPath.me, mainWamPath.room, mainWamPath.navigatorSnacks, mainWamPath.quizControl("q1")]) {
+    for (const here of [mainWamPath.home, mainWamPath.agenda(), mainWamPath.moments(), mainWamPath.me, mainWamPath.room, mainWamPath.dresscode(), mainWamPath.navigatorSnacks, mainWamPath.quizControl("q1")]) {
       await expect(gate.requireMainWamPage(here)).resolves.toMatchObject({ viewer: { position: "Intern" } });
     }
   });

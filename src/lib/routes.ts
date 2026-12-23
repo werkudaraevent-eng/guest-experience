@@ -586,6 +586,10 @@ export const mainWamPath = {
   room: `${MAIN_WAM_PATH}/saya/kamar`,
   /** Riwayat poin (owner, 23 Dec 2026): every point the person earned, newest first. */
   pointHistory: `${MAIN_WAM_PATH}/saya/poin`,
+  /** Undangan Award Night (Kiriman spesial, 23 Dec 2026): the envelope, then the invitation. */
+  awardNight: `${MAIN_WAM_PATH}/award-night`,
+  /** WAM 2026 Wrapped (Kiriman spesial): the story, then the 9:16 share card. */
+  wrapped: `${MAIN_WAM_PATH}/wrapped`,
   /** Navigator WAM (23 Dec 2026): the participants' favourite snacks, recap and per person (questionnaire 21b and 21c only). */
   navigatorSnacks: `${MAIN_WAM_PATH}/navigator/cemilan`,
   /** Navigator WAM: fill Jejak karbon for participants who have not filled it (never over an existing entry). */
@@ -603,6 +607,8 @@ export const mainWamPath = {
   settings: `${MAIN_WAM_PATH}/saya/pengaturan`,
   /** Bantuan: how to use the app, common questions and the panitia contact. A page of its own, not a sheet. */
   help: `${MAIN_WAM_PATH}/saya/bantuan`,
+  /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
+  dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
   choices: `${MAIN_WAM_PATH}/pilihan`,
   choice: (id: string) => `${MAIN_WAM_PATH}/pilihan/${enc(id)}`,
@@ -679,6 +685,8 @@ export const mainWamApi = {
   session: (id: string) => `${MAIN_WAM_API}/agenda/${enc(id)}`,
   /** GET: one word that changes when a published session or travel step changes (an open app reloads its screen then). */
   scheduleVersion: `${MAIN_WAM_API}/agenda/versi`,
+  /** POST {kind}: the person opened a Kiriman spesial (undangan, wrapped); its Beranda card goes. */
+  specialOpened: `${MAIN_WAM_API}/kiriman/buka`,
   /** POST {itemId, checked} or {all: true}: tick an item of an agenda's checklist, or all of them (module ceklis). */
   checklist: (sessionId: string) => `${MAIN_WAM_API}/ceklis/${enc(sessionId)}`,
   /** GET: an item's photo, a redirect to storage (module ceklis). */
@@ -865,6 +873,8 @@ export const mainWamAdminPath = {
   ai: `${MAIN_WAM_ADMIN}/ai`,
   /** Moderasi & Acara: moderasi Momen/komentar, ranking/Award Night, Kru Intern. */
   operations: `${MAIN_WAM_ADMIN}/operasi`,
+  /** Kiriman spesial (23 Dec 2026): Undangan Award Night and WAM Wrapped, sent as a notification with a Beranda card. */
+  specials: `${MAIN_WAM_ADMIN}/kiriman`,
   /** Jejak karbon: total acara, tiap perjalanan, partisipasi peserta (jumlah saja), dan faktor emisi. */
   carbon: `${MAIN_WAM_ADMIN}/jejak-karbon`,
 };
@@ -997,6 +1007,8 @@ export const mainWamAdminApi = {
   ai: `${MAIN_WAM_ADMIN_API}/ai`,
   aiTest: `${MAIN_WAM_ADMIN_API}/ai/uji`,
   operations: `${MAIN_WAM_ADMIN_API}/operasi`,
+  /** GET: both kiriman; POST {action simpan|kirim|uji|ingatkan, kind}. */
+  specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
 };
 
 /**

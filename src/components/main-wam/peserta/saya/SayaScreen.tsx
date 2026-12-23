@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, CloudSun, FileText, History, Images, KeyRound, Leaf, LifeBuoy, Lock, LogOut, Map as MapIcon, Settings, ShieldCheck, Trophy, TrainFront, Users } from "lucide-react";
+import { Camera, CloudSun, FileText, History, Images, KeyRound, Leaf, LifeBuoy, Lock, LogOut, Map as MapIcon, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
 import { mainWamPath, praWamApi } from "@/lib/routes";
 import { ScreenContent, ScreenSection, ShellActions } from "@/components/main-wam/shell";
 import { Avatar, ConfirmDialog, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
@@ -10,6 +10,7 @@ import { DemoSwitch } from "@/components/main-wam/demo/DemoSwitch";
 import type { DemoRole } from "@/lib/main-wam/types";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { number } from "@/lib/main-wam/i18n";
+import { DRESSCODE_ACTIVITIES } from "@/lib/main-wam/dresscode";
 import { failText, mwRequest } from "../request";
 import { ProfileSheet } from "./ProfileSheet";
 import { Row, RowGroup } from "./Rows";
@@ -115,6 +116,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {/* Kelompokku: the team card (roles, tagline) is reached from here now that the two tiles are gone (owner, 23 Des). */}
         {!navigator && !isBod && <Row icon={<Users />} title={t("peserta.me.myGroup")} value={groupName ?? undefined} sub={groupSize ? t("peserta.me.groupSize", { n: groupSize }) : undefined} href="/wam2026/saya/kelompok" />}
         <Row icon={<TrainFront />} title={t("screen.travel")} href={mainWamPath.travel()} />
+        <Row icon={<Shirt />} title={t("dresscode.screen")} value={t("dresscode.me.sub", { n: DRESSCODE_ACTIVITIES.length })} href={mainWamPath.dresscode()} />
       </RowGroup>
       <EyebrowLabel as="h2">{t("peserta.me.eventInfo")}</EyebrowLabel>
       <RowGroup label={t("peserta.me.eventInfo")}>

@@ -1,0 +1,7 @@
+/* Beranda's Dresscode dan bawaan card (H-minus, locked prototype 23 Des 2026): three small overlapping photos and the chevron at the end. */
+.end { display: flex; align-items: center; gap: var(--mw-space-8); }
+.thumbs { display: flex; }
+.thumbs img { display: block; width: 34px; height: 44px; object-fit: cover; border-radius: var(--mw-radius-8); border: 2px solid var(--mw-surface); background: var(--mw-surface-2); }
+.thumbs img + img { margin-left: -10px; }
+.chevron { flex: none; width: 20px; height: 20px; color: var(--mw-text-2); }
+@media (max-width: 339.98px) { .thumbs { display: none; } }

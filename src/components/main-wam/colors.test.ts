@@ -21,6 +21,8 @@ const EXCEPTIONS: Record<string, string> = {
   "momen/upload/compress.ts": "the white a photo is flattened onto before it becomes a JPEG (data, not interface)",
   "peserta/masuk/masuk.module.css": "Splash and Masuk keep the prototype's own brand palette (pegasus art, gold, blue-black), the only screens that do",
   "momen/momen.module.css": "Instan keeps a fixed dark screen like Instagram (locked design, 23 Dec 2026): its ground and the see-through white and black over photos",
+  "peserta/award-night/beranda-undangan.module.css": "Beranda's Undangan Award Night card: the same fixed KV night as the invitation (locked design, 23 Dec 2026)",
+  "peserta/award-night/award-night.module.css": "Undangan Award Night keeps a fixed dark KV screen (locked design, 23 Dec 2026): night, ember and glow of Shaping Tomorrow and the parang motif, the same in light and dark mode",
   "momen/reactions.module.css": "the reaction buttons over Instan's fixed dark screen: see-through white and the photo shadow",
   "i18n/Flag.tsx": "national flags: their colours are fixed by definition",
   "ui/sheet.module.css": "::backdrop does not inherit the theme root's custom properties in every browser: a fallback behind var(--mw-overlay-scrim)",

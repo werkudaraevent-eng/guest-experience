@@ -1,0 +1,8 @@
+/* "Lihat contoh gaya" under Detail sesi's Dress code tip (locked prototype, 23 Des 2026): a hairline above, three small photos, the words in the primary colour. */
+.link { display: flex; align-items: center; gap: 10px; min-height: var(--mw-touch, 44px); margin-top: var(--mw-space-4); padding-top: 6px; border-top: 1px solid var(--mw-outline); font: var(--mw-type-label-lg); color: var(--mw-primary); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.link:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; border-radius: var(--mw-radius-8); }
+.thumbs { flex: none; display: flex; }
+.thumbs img { display: block; width: 34px; height: 44px; object-fit: cover; border-radius: var(--mw-radius-8); border: 2px solid var(--mw-surface); background: var(--mw-surface-2); }
+.thumbs img + img { margin-left: -10px; }
+.words { min-width: 0; overflow-wrap: anywhere; }
+.chevron { flex: none; width: 18px; height: 18px; }

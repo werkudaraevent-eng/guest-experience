@@ -166,6 +166,27 @@
   --mw-media-on: #FFFFFF;
   --mw-media-on-2: #F3E4DE;
   --mw-media-primary: #F0A58A;
+  /* KV malam (Wrapped): gelap tetap seperti KV, sama di mode terang dan gelap */
+  --mw-media-kv-ink: #120A08;
+  --mw-media-kv-ink-2: #3B1A0F;
+  --mw-media-kv-ember: #E8662C;
+  /* Buttons with white text on the KV night: the ember darkened to read at 4.6:1 (AA). */
+  --mw-media-kv-ember-button: #C4521F;
+  --mw-media-kv-ember-2: #F59A5C;
+  --mw-media-kv-glow: #FFD9B8;
+  --mw-media-kv-on: #FFF4EA;
+  --mw-media-kv-on-2: #D8C3B3;
+  --mw-media-kv-muted: #9C8577;
+  --mw-media-kv-label: #B79A88;
+  --mw-media-kv-bright: #FFFFFF;
+  --mw-media-kv-line: rgb(232 102 44 / 0.3);
+  --mw-media-kv-line-strong: rgb(232 102 44 / 0.5);
+  --mw-media-kv-fill: rgb(255 255 255 / 0.06);
+  --mw-media-kv-track: rgb(255 255 255 / 0.25);
+  --mw-media-kv-halo: rgb(232 102 44 / 0.14);
+  --mw-media-kv-veil: rgb(18 10 8 / 0.72);
+  --mw-media-kv-edge: rgb(255 244 234 / 0.35);
+  --mw-media-kv-parang: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23E8662C' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M-4 10c4-1 6-5 10-6s6 3 10 2 6-5 10-6'/%3E%3Cpath d='M-4 24c4-1 6-5 10-6s6 3 10 2 6-5 10-6'/%3E%3Ccircle cx='6' cy='4.5' r='1.6' fill='%23F59A5C' stroke='none'/%3E%3Ccircle cx='20' cy='18.5' r='1.6' fill='%23F59A5C' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
   --mw-overlay-scrim: rgb(42 13 5 / 0.45);
   --mw-photo-bg: var(--mw-foto-empty);
 
