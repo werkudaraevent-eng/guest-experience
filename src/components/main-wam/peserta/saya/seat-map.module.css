@@ -1,0 +1,54 @@
+/* ── Perjalanan: Detail kursi (denah gerbong kereta) ── tokens only. */
+.stack { display: flex; flex-direction: column; gap: var(--mw-space-16); }
+.ticketAction { align-self: flex-start; }
+
+/* Kursimu and Teman sebangku: the answer people open the sheet for, above the map. */
+.mine { display: flex; flex-direction: column; gap: var(--mw-space-4); margin: 0; }
+.mineSeat { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.mineMate { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--mw-space-8) var(--mw-space-16); margin: 0; padding: 0; list-style: none; font: var(--mw-type-caption); color: var(--mw-text-2); }
+.legendItem { display: inline-flex; align-items: center; gap: var(--mw-space-4); }
+.swatch { flex: none; width: 14px; height: 14px; border-radius: var(--mw-radius-4); }
+
+/* The coach: A B | lorong with the row number | C D. Fixed columns so a long name wraps instead of widening its seat. */
+.grid { width: calc(100% + 2 * var(--mw-space-4)); margin: 0 calc(-1 * var(--mw-space-4)); table-layout: fixed; border-collapse: separate; border-spacing: var(--mw-space-4); }
+.caption { padding: 0 var(--mw-space-4) var(--mw-space-4); text-align: left; font: var(--mw-type-label); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.colAisle { width: 28px; }
+.head { font: var(--mw-type-caption-strong); color: var(--mw-text-2); text-align: center; }
+.aisle { font: var(--mw-type-caption); color: var(--mw-text-2); text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.cell { padding: 0; vertical-align: top; }
+
+.seat {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 52px; height: 100%; margin: 0;
+  padding: 6px; border: 0; border-radius: var(--mw-radius-8); text-align: left; font: inherit; -webkit-tap-highlight-color: transparent;
+  background: var(--mw-surface); color: var(--mw-text-1); box-shadow: inset 0 0 0 1px var(--mw-outline);
+}
+button.seat { cursor: pointer; transition: background-color var(--mw-motion-fast); }
+button.seat:active { background-image: linear-gradient(var(--mw-press), var(--mw-press)); }
+@media (hover: hover) { button.seat:hover { background-image: linear-gradient(var(--mw-press), var(--mw-press)); } }
+.code { font: var(--mw-type-caption-strong); font-variant-numeric: tabular-nums; }
+/* Names wrap, never cut (no ellipsis): a narrow seat gives a second line. */
+.name { font: var(--mw-type-caption); overflow-wrap: anywhere; hyphens: auto; }
+
+/* Kamu: the one filled seat in the primary colour, the focal point of the map. */
+.me { background: var(--mw-primary); color: var(--mw-on-primary); box-shadow: none; }
+.mate { background: var(--mw-primary-container); color: var(--mw-on-primary-container); box-shadow: inset 0 0 0 1px var(--mw-primary); }
+.empty { background: transparent; color: var(--mw-text-2); box-shadow: none; border: 1px dashed var(--mw-outline-2); }
+/* The seat tapped for its name and department. */
+.seat[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--mw-text-1); }
+.me[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--mw-on-primary); }
+
+.swatch.me { box-shadow: none; }
+.swatch.mate { box-shadow: inset 0 0 0 1px var(--mw-primary); }
+.swatch.empty { border-width: 1px; }
+
+.detail { min-height: 40px; margin: 0; padding: var(--mw-space-8) var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.detailName { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+
+.others { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.othersTitle { margin: 0; font: var(--mw-type-label); color: var(--mw-text-1); }
+.othersList { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.othersItem { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-12); padding: var(--mw-space-8) 0; border-top: 1px solid var(--mw-outline); font: var(--mw-type-body-small); overflow-wrap: anywhere; }
+.othersItem:first-child { border-top: 0; }
+.othersSeat { color: var(--mw-text-2); }

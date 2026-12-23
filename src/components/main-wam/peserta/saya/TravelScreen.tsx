@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Building2, Bus, CalendarClock, ChevronRight, Map as MapIcon, MapPin, Phone, TrainFront } from "lucide-react";
+import { Armchair, Building2, Bus, CalendarClock, ChevronRight, Map as MapIcon, MapPin, Phone, TrainFront } from "lucide-react";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
+import type { SeatMap } from "@/lib/main-wam/peserta/seat-map";
 import type { TravelStep } from "@/lib/main-wam/peserta/travel";
 import type { TripDirection, TripKind } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
@@ -12,6 +13,8 @@ import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Banner, Button, Card, EmptyState, Segmented } from "@/components/main-wam/ui";
 import { ContactSheet } from "../ContactSheet";
 import css from "../peserta.module.css";
+import { SeatMapSheet } from "./SeatMapSheet";
+import seatCss from "./seat-map.module.css";
 
 const MARK: Record<TripKind, typeof MapPin> = { kumpul: MapPin, kereta: TrainFront, bus: Bus, tiba: Building2, lain: MapPin };
 
@@ -22,6 +25,8 @@ export type TravelProps = {
   coordinators: Partial<Record<TripDirection, Contact>>;
   changed: Partial<Record<TripDirection, string>>;
   migrated: boolean;
+  /** Detail kursi: the seat map of each train step that has one, by trip id. */
+  seatMaps?: Record<string, SeatMap>;
 };
 
 /**
@@ -33,10 +38,11 @@ export type TravelProps = {
 const STASIUN_TUGU_MAPS = "https://www.google.com/maps/dir/?api=1&destination=-7.7891618,110.3646626&travelmode=driving";
 const isStasiunTugu = (text: string | null | undefined) => /\b(stasiun\s+tugu|stasiun\s+yogyakarta|pintu\s+timur)\b/i.test(text ?? "");
 
-export function TravelScreen({ initial, labels, steps, coordinators, changed, migrated }: TravelProps) {
+export function TravelScreen({ initial, labels, steps, coordinators, changed, migrated, seatMaps = {} }: TravelProps) {
   const t = useT();
   const [direction, setDirection] = useState<TripDirection>(initial);
   const [calling, setCalling] = useState(false);
+  const [seatsOf, setSeatsOf] = useState<TravelStep | null>(null);
   const list = steps[direction];
   const coordinator = coordinators[direction] ?? null;
   return <ScreenContent>
@@ -82,6 +88,7 @@ export function TravelScreen({ initial, labels, steps, coordinators, changed, mi
                       </dl>
                     </>}
                     {step.ticket.note && <p className={css.ticketNote}>{step.ticket.note}</p>}
+                    {seatMaps[step.id] && <Button variant="secondary" size="m" icon={<Armchair />} onClick={() => setSeatsOf(step)} className={seatCss.ticketAction}>{t("peserta.travel.seatMap")}</Button>}
                   </Card>}
                   {mapHref && <Button variant="text" size="m" icon={<MapIcon />} href={mapHref} external className={css.stepAction}>{t("peserta.travel.map")}</Button>}
                 </>}
@@ -96,6 +103,7 @@ export function TravelScreen({ initial, labels, steps, coordinators, changed, mi
         <Button variant="secondary" size="m" icon={<Phone />} onClick={() => setCalling(true)} aria-label={t("peserta.session.contactName", { name: coordinator.name })}>{t("peserta.session.contact")}</Button>
       </div>
     </Card>}
+    {seatsOf?.ticket && seatMaps[seatsOf.id] && <SeatMapSheet map={seatMaps[seatsOf.id]} subtitle={seatsOf.ticket.to ? t("peserta.travel.route", { from: seatsOf.ticket.from, to: seatsOf.ticket.to }) : seatsOf.ticket.from} onClose={() => setSeatsOf(null)} />}
     {coordinator && <ContactSheet contact={coordinator} title={t("peserta.travel.contactCoordinator")} open={calling} onClose={() => setCalling(false)} />}
   </ScreenContent>;
 }

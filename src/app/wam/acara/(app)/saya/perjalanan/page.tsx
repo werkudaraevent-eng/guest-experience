@@ -16,5 +16,5 @@ export default async function TravelPage({ searchParams }: { searchParams: Promi
   const lang = await readLang();
   return <TravelScreen initial={travelDirection(arah, new Date(), context.settings.event)}
     labels={{ berangkat: directionLabel("berangkat", data.trips, lang), pulang: directionLabel("pulang", data.trips, lang) }}
-    steps={data.steps} coordinators={data.coordinators} changed={data.changed} migrated={data.migrated} />;
+    steps={data.steps} coordinators={data.coordinators} changed={data.changed} migrated={data.migrated} seatMaps={data.seatMaps} />;
 }

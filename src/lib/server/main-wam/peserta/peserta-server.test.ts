@@ -34,8 +34,22 @@ vi.mock("../survey", () => ({ surveyFor }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map(samplePeopleList().map(person => [person.id, person])) }));
 vi.mock("../../pra-wam/mcp", () => ({ mcpAccessOf: async () => ({ granted: true, hasKey: true, lastUsedAt: null }) }));
 const phoneQuery = vi.fn();
+/** Everyone's seats on the train steps (Detail kursi), as mw_trip_seats rows. */
+const seatRows = vi.fn((): Record<string, string>[] => []);
 vi.mock("../../supabase/admin", () => ({
-  createPrivilegedClient: () => ({ from: () => ({ select: () => ({ in: (_column: string, ids: string[]) => ({ limit: async () => { phoneQuery(ids); return { data: ids.map(id => ({ id, phone: "0800-0000-0001" })), error: null }; } }) }) }) }),
+  createPrivilegedClient: () => ({
+    from: (table: string) => ({
+      select: () => ({
+        in: (_column: string, ids: string[]) => ({
+          limit: async () => {
+            if (table === "mw_trip_seats") return { data: seatRows().filter(row => ids.includes(row.trip_id)), error: null };
+            phoneQuery(ids);
+            return { data: ids.map(id => ({ id, phone: "0800-0000-0001" })), error: null };
+          },
+        }),
+      }),
+    }),
+  }),
 }));
 
 const { loadHome } = await import("./home");
@@ -137,6 +151,24 @@ describe("Saya's loaders", () => {
     expect(read.seatsOf).toHaveBeenCalledWith(sampleViewers.peserta.id);
     expect(data.steps.berangkat).toHaveLength(4);
     expect(data.coordinators.berangkat).toMatchObject({ name: "Bima" });
+  });
+
+  it("Perjalanan: Detail kursi holds everyone on my train, by name and department only", async () => {
+    const [trainOut] = sampleTrips.filter(trip => trip.kind === "kereta");
+    const [sari, bima] = [samplePeopleList().find(person => person.name === "Sari")!, samplePeopleList().find(person => person.name === "Bima")!];
+    seatRows.mockReturnValueOnce([
+      { trip_id: trainOut.id, employee_id: sari.id, seat: "Gerbong 3 · Kursi 12B", vehicle: "" },
+      { trip_id: trainOut.id, employee_id: bima.id, seat: "Gerbong 3 · Kursi 12C", vehicle: "" },
+    ]);
+    const data = await loadTravel(context(sampleViewers.peserta));
+    const map = data.seatMaps[trainOut.id];
+    expect(map.mine).toEqual({ coach: "3", code: "12A" });
+    expect(map.mate).toEqual({ name: "Sari", department: sari.department });
+    expect(map.coaches[0].rows).toHaveLength(12);
+    expect(map.coaches[0].rows[11].map(cell => cell.person?.name ?? null)).toEqual([sampleViewers.peserta.name, "Sari", "Bima", null]);
+    expect(JSON.stringify(map)).not.toContain(sari.id);
+    // The way back: only my own seat (nobody else on the table), still a map.
+    expect(data.seatMaps[sampleTrips.filter(trip => trip.kind === "kereta")[1].id].mine).toEqual({ coach: "5", code: "8C" });
   });
 
   it("Perjalanan: a Persiapan agenda is left out with module Ceklis off (as in Beranda and Agenda)", async () => {

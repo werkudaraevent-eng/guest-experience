@@ -4,12 +4,16 @@ import { mayUseMcp } from "@/lib/pra-wam/mcp";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
 import { groupNotifications, type NotificationRow } from "@/lib/main-wam/peserta/notifications";
 import { coordinatorOf, travelSteps, type TravelStep } from "@/lib/main-wam/peserta/travel";
+import { seatMapsOf, type SeatMap } from "@/lib/main-wam/peserta/seat-map";
+import { TRIP_SEAT_COLUMNS, tripSeatFromRow } from "@/lib/main-wam/rows";
 import { timeChange } from "@/lib/main-wam/peserta/agenda";
 import { shownGuides } from "@/lib/main-wam/peserta/guides";
 import { hhmm } from "@/lib/main-wam/peserta/format";
-import type { MwGuide, MwTrip, TripDirection } from "@/lib/main-wam/types";
+import type { MwGuide, MwTrip, MwTripSeat, TripDirection } from "@/lib/main-wam/types";
+import { createPrivilegedClient } from "../../supabase/admin";
 import { mcpAccessOf } from "../../pra-wam/mcp";
 import { myMainWamNotifications } from "../notes";
+import { mainWamPeople } from "../people";
 import { guideBySlug, listGuides, listTrips, rundownLog, seatsOf, shownSessions } from "../read";
 import type { MainWamContext } from "../gate";
 import { t } from "@/lib/main-wam/i18n";
@@ -47,7 +51,24 @@ export type TravelData = {
   coordinators: Partial<Record<TripDirection, Contact>>;
   /** "Jam kumpul berubah · tadinya 05.45", per direction. */
   changed: Partial<Record<TripDirection, string>>;
+  /** Detail kursi: the seat map of each train step that has seats on the map, by trip id. */
+  seatMaps: Record<string, SeatMap>;
 };
+
+/** Everyone's seats on the train steps (Detail kursi); a failure leaves the map out. */
+async function trainSeats(tripIds: readonly string[]): Promise<MwTripSeat[]> {
+  if (!tripIds.length) return [];
+  const { data, error } = await createPrivilegedClient().from("mw_trip_seats").select(TRIP_SEAT_COLUMNS).in("trip_id", [...tripIds]).limit(5000);
+  return error ? [] : (data ?? []).map(row => tripSeatFromRow(row as Record<string, unknown>));
+}
+
+/** Detail kursi: the person's own seats first (in mode demo the only ones), then everyone's; names and departments only. */
+async function seatMapsFor(trips: readonly MwTrip[], mine: readonly MwTripSeat[], meId: string): Promise<Record<string, SeatMap>> {
+  const trains = trips.filter(trip => trip.kind === "kereta");
+  if (!trains.length) return {};
+  const [all, people] = await Promise.all([trainSeats(trains.map(trip => trip.id)), mainWamPeople()]);
+  return seatMapsOf(trains, [...mine, ...all], meId, people);
+}
 
 /** L03: both directions (the segmented switches without a request), the person's seats, the coordinators. */
 export async function loadTravel({ viewer, settings }: MainWamContext): Promise<TravelData> {
@@ -58,10 +79,13 @@ export async function loadTravel({ viewer, settings }: MainWamContext): Promise<
     rundownLog(undefined, 500).then(read => read.data).catch(() => []),
   ]);
   const ids = { berangkat: coordinatorOf(trips.data, "berangkat"), pulang: coordinatorOf(trips.data, "pulang") };
-  const contacts = await contactsOf([
-    { id: ids.berangkat ?? settings.contacts.perjalanan, role: t(lang, "peserta.travel.roleCoordinator") },
-    { id: ids.pulang ?? settings.contacts.perjalanan, role: t(lang, "peserta.travel.roleCoordinator") },
-  ]).catch(() => new Map<string, Contact>());
+  const [contacts, seatMaps] = await Promise.all([
+    contactsOf([
+      { id: ids.berangkat ?? settings.contacts.perjalanan, role: t(lang, "peserta.travel.roleCoordinator") },
+      { id: ids.pulang ?? settings.contacts.perjalanan, role: t(lang, "peserta.travel.roleCoordinator") },
+    ]).catch(() => new Map<string, Contact>()),
+    seatMapsFor(trips.data, seats, viewer.id).catch((): Record<string, SeatMap> => ({})),
+  ]);
   const room = viewer.room?.name ?? null;
   const changed: Partial<Record<TripDirection, string>> = {};
   for (const direction of ["berangkat", "pulang"] as const) {
@@ -77,6 +101,7 @@ export async function loadTravel({ viewer, settings }: MainWamContext): Promise<
     steps: { berangkat: travelSteps(trips.data, seats, "berangkat", room, lang), pulang: travelSteps(trips.data, seats, "pulang", room, lang) },
     coordinators: Object.fromEntries((["berangkat", "pulang"] as const).flatMap(direction => { const found = coordinator(direction); return found ? [[direction, found]] : []; })),
     changed,
+    seatMaps,
   };
 }
 
