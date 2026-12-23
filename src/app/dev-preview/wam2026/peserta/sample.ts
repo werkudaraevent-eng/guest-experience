@@ -1,9 +1,10 @@
 import { mainWamCan } from "@/lib/main-wam/access";
 import type { Lang } from "@/lib/main-wam/i18n";
 import {
-  announcementCandidates, homeCardView, homeSlides, nextChangeAt, nowView, pickCard, silentCandidates, surveyCandidate, travelCandidate, votingCandidates,
-  type HomeCandidate, type HomeData,
+  announcementCandidates, homeCardView, homeCountdown, homeSlides, nextChangeAt, nowView, pickCard, prepTarget, silentCandidates, surveyCandidate, travelCandidate,
+  votingCandidates, type HomeCandidate, type HomeData,
 } from "@/lib/main-wam/peserta/home";
+import { sampleChecklists, samplePrepSession } from "@/lib/main-wam/ceklis/sample";
 import { eventEndsAt, surveyOpen, surveyStarted, type SurveyForm } from "@/lib/main-wam/peserta/survey";
 import { wibDate } from "@/lib/main-wam/rundown";
 import {
@@ -16,14 +17,18 @@ import type { MainWamSettings, MainWamViewer, MwNotification, MwSession, Rundown
  * Agen A's preview data (dev-preview only, never in the app): fondasi's sample.ts at a moment in
  * time, so every screen shows what it would at that moment. ?waktu= is a key of sampleTimes
  * (berangkat, pagi, pemaparan, panitia, silent, teamBuilding, bod); ?hari=1–4 with ?jam=07:10 picks
- * any other moment. Nothing that has not happened yet at that moment shows (check-ins, notes,
+ * any other moment; ?saat=hminus (or ?waktu=hminus) is 08.20 three weeks before the first day (Beranda H-minus,
+ * "21 hari lagi"). Nothing that has not happened yet at that moment shows (check-ins, notes,
  * the 10.20 change).
  */
 
 const DAYS = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"];
+/** 21 days before the sample's first day (FigCraft 7672 "21 hari lagi"). */
+const HMINUS = "2026-12-14";
 
 /** The preview's moment. */
-export function previewTime(params: { waktu?: string; hari?: string; jam?: string }): Date {
+export function previewTime(params: { waktu?: string; hari?: string; jam?: string; saat?: string }): Date {
+  if (params.saat === "hminus" || params.waktu === "hminus") return new Date(`${HMINUS}T08:20:00+07:00`);
   const day = Number(params.hari);
   if (params.jam && /^\d{2}:\d{2}$/.test(params.jam)) return new Date(`${DAYS[(day >= 1 && day <= 4 ? day : 2) - 1]}T${params.jam}:00+07:00`);
   return params.waktu && params.waktu in sampleTimes ? sampleTime(params.waktu) : sampleTime("pagi");
@@ -88,6 +93,8 @@ export function previewHome(now: Date, viewer: MainWamViewer, settings: MainWamS
   return {
     migrated: true, now: view, slides: homeSlides(sessions, now, view, lang), session: view.kind === "sesi" ? sessions.find(item => item.id === view.sessionId) ?? null : null,
     card: picked ? homeCardView(picked, now, lang) : null, refreshAt: nextChangeAt(sessions, now), serverNow: now.toISOString(), failed: false,
+    // H-minus: Persiapan berangkat opens the sample Persiapan agenda's checklist (module Ceklis), else Perjalanan.
+    countdown: homeCountdown(now, settings.event, prepTarget({ ceklisOn: settings.modules.ceklis, sessions: [...sessions, samplePrepSession], checklists: sampleChecklists(), checked: new Set(), event: settings.event }), lang),
   };
 }
 

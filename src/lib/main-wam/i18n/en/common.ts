@@ -85,6 +85,8 @@ export const enCommon: Record<keyof typeof idCommon, string> = {
   "fmt.today": "Today",
   "fmt.yesterday": "Yesterday",
   "fmt.tomorrow": "Tomorrow",
+  "fmt.inDays": "{n, plural, one {# day to go} other {# days to go}}",
+  "fmt.dateRange": "{from} to {to}",
   "fmt.dayN": "Day {n}",
   "fmt.dayOf": "Day {day} of {of}",
   "fmt.tripOut": " · Departure",

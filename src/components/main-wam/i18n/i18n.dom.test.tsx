@@ -48,10 +48,13 @@ describe("the frame in English", () => {
     expect(container.querySelector("[lang]")?.getAttribute("lang")).toBe("en");
     expect(greeting("en")).toEqual({ kicker: "Good morning", name: "Rani", day: "Day 2 of 4" });
     expect(greeting("id")).toEqual({ kicker: "Selamat pagi", name: "Rani", day: "Hari ke-2 dari 4" });
-    // Before the event the kicker carries the date.
+    // Before the event the day line counts down to it (H-minus); after it the kicker carries the date.
     const before = (lang: "id" | "en") => homeGreeting(new Date("2026-12-20T07:40:00+07:00"), "Rani", sampleSettings().event, undefined, lang);
-    expect(before("en").kicker).toBe("Good morning · Sun, 20 Dec");
-    expect(before("id").kicker).toBe("Selamat pagi · Min, 20 Des");
+    expect(before("en")).toEqual({ kicker: "Good morning", name: "Rani", day: "15 days to go · Kota Batu" });
+    expect(before("id")).toEqual({ kicker: "Selamat pagi", name: "Rani", day: "15 hari lagi · Kota Batu" });
+    const after = (lang: "id" | "en") => homeGreeting(new Date("2027-01-10T07:40:00+07:00"), "Rani", sampleSettings().event, undefined, lang);
+    expect(after("en").kicker).toBe("Good morning · Sun, 10 Jan");
+    expect(after("id").kicker).toBe("Selamat pagi · Min, 10 Jan");
   });
 
   it("draws screen titles from the address in the language", () => {

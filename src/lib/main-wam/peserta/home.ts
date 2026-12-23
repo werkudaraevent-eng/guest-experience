@@ -1,10 +1,14 @@
+import { mainWamPath } from "@/lib/routes";
+import { checklistProgress } from "../ceklis/ceklis";
+import { daysUntilEvent } from "../greeting";
 import { pickHomeCard, type HomeCardCandidate } from "../home-card";
 import { t, type Lang } from "../i18n";
 import { noteTone } from "../notify";
 import { QR_ABSEN_VISIBLE } from "../modules";
+import { DEFAULT_EVENT } from "../settings";
 import type { ChoiceView } from "../pilihan";
 import { silentClosesAt, silentState, votingState } from "../module-state";
-import { checkInWindow, dayWord, eventDay, hasEnded, isLive, isRunning, nowCard, sessionEnd, timeRange, wibDate, type NowCard } from "../rundown";
+import { addDays, byStart, checkInWindow, dayWord, eventDay, hasEnded, isLive, isPrepDate, isRunning, nowCard, sessionEnd, timeRange, wibDate, type NowCard } from "../rundown";
 import type { MainWamEventInfo, ModuleSwitches, MwAwardCategory, MwNotification, MwSession, MwSilentQuestion, MwTrip, MwTripSeat, NoteTone } from "../types";
 import { hhmm, untilLabel } from "./format";
 import { ticketOf } from "./travel";
@@ -340,6 +344,64 @@ export function homeCardView(card: HomeCandidate, now: Date, lang: Lang = "id"):
   }
 }
 
+/* ── Before the first day (H-minus, FigCraft 7672) ────────────────────────────────────────────── */
+
+const DATE_PARTS = {
+  id: new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+  en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+};
+function dateParts(date: string, lang: Lang) {
+  const parts = Object.fromEntries(DATE_PARTS[lang].formatToParts(new Date(`${date}T12:00:00Z`)).map(part => [part.type, part.value]));
+  return { day: parts.day ?? "", month: (parts.month ?? "").replace(/\./g, ""), year: parts.year ?? "" };
+}
+
+/**
+ * The event's days in one line: "5 sampai 8 Jan 2027" ("5 to 8 Jan 2027"); across months "30 Des 2026
+ * sampai 2 Jan 2027" keeps what differs; one day alone "5 Jan 2027". From WIB dates ("2027-01-05").
+ */
+export function eventDatesText(event: Pick<MainWamEventInfo, "startDate" | "endDate">, lang: Lang = "id"): string {
+  const from = dateParts(event.startDate, lang);
+  const to = dateParts(event.endDate, lang);
+  const full = (part: typeof from) => `${part.day} ${part.month} ${part.year}`;
+  if (event.startDate >= event.endDate) return full(from);
+  const start = from.year !== to.year ? full(from) : from.month !== to.month ? `${from.day} ${from.month}` : from.day;
+  return t(lang, "fmt.dateRange", { from: start, to: full(to) });
+}
+
+/** Where "Persiapan berangkat" leads: the checklist of a Persiapan agenda (module Ceklis), or else Perjalanan. */
+export type PrepTarget = { kind: "ceklis" | "travel"; href: string };
+
+/**
+ * The card under the H-minus hero opens where the participant ticks the preparation checklist: Detail sesi of a
+ * Persiapan agenda (dated before the first day) that has a checklist, the first one not finished yet (else the
+ * first). Module Ceklis off, or no Persiapan agenda with a checklist: Perjalanan (kumpul, kereta, kursi).
+ */
+export function prepTarget({ ceklisOn, sessions, checklists, checked, event }: {
+  ceklisOn: boolean;
+  sessions: readonly MwSession[];
+  checklists: ReadonlyMap<string, { items: readonly { id: string }[] }>;
+  checked: ReadonlySet<string>;
+  event: Pick<MainWamEventInfo, "startDate">;
+}): PrepTarget {
+  const travel: PrepTarget = { kind: "travel", href: mainWamPath.travel() };
+  if (!ceklisOn) return travel;
+  const prep = sessions.filter(session => isLive(session) && isPrepDate(wibDate(session.startsAt), event) && (checklists.get(session.id)?.items.length ?? 0) > 0).sort(byStart);
+  const open = prep.find(session => !checklistProgress(checklists.get(session.id)?.items ?? [], checked).complete) ?? prep[0];
+  return open ? { kind: "ceklis", href: mainWamPath.session(open.id) } : travel;
+}
+
+/** Beranda before the first day: the hero's count, the venue and the days of the event, and where Persiapan berangkat leads. */
+export type HomeCountdown = { days: number; venue: string; dates: string; prep: PrepTarget };
+
+/** The H-minus hero's words (WIB): null on or after the first day. */
+export function homeCountdown(now: Date, event: Pick<MainWamEventInfo, "startDate" | "endDate" | "venue">, prep: PrepTarget, lang: Lang = "id"): HomeCountdown | null {
+  const days = daysUntilEvent(now, event);
+  return days === null ? null : { days, venue: event.venue || DEFAULT_EVENT.venue, dates: eventDatesText(event, lang), prep };
+}
+
+/** The next WIB midnight, when the count goes down by one (Beranda refreshes then). */
+export const nextWibMidnight = (now: Date) => new Date(`${addDays(wibDate(now.toISOString()), 1)}T00:00:00+07:00`).toISOString();
+
 /** Everything Beranda shows of agen A (the page, GET mainWamApi.home, the previews). */
 export type HomeData = {
   /** False before Main WAM's migration: "menunggu pembaruan sistem". */
@@ -363,6 +425,8 @@ export type HomeData = {
    * at most 3. Empty (or left out) before the migration or when the read fails.
    */
   choices?: ChoiceView[];
+  /** Before the first day (WIB): the H-minus hero and Persiapan berangkat take the slide's place. Null (or left out) from day 1 on. */
+  countdown?: HomeCountdown | null;
 };
 
 /* ── When Beranda changes by itself ───────────────────────────────────────────────────────────── */

@@ -20,6 +20,12 @@
 .now > * { position: relative; z-index: 1; }
 .now :global(svg) { color: var(--mw-media-on); }
 
+/* H-minus hero (FigCraft 7672): the same KV card, its words at the top; the count wraps by itself, never cut. */
+.countdown { gap: var(--mw-space-8); justify-content: flex-start; }
+.countdown .countdownEyebrow { color: var(--mw-media-on); overflow-wrap: anywhere; }
+.countdownTitle { margin: var(--mw-space-4) 0 0; font: var(--mw-type-card); letter-spacing: var(--mw-ls-title); color: var(--mw-media-on); overflow-wrap: anywhere; }
+.countdownLine { margin: 0; font: var(--mw-type-label); color: var(--mw-media-on); overflow-wrap: anywhere; }
+
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); flex-wrap: wrap; }
 .state { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-media-on); }
 .when { color: var(--mw-media-on-2); }

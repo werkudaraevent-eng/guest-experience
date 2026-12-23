@@ -80,7 +80,9 @@ describe("Beranda's greeting", () => {
     expect(homeGreeting(new Date("2027-01-05T07:40:00+07:00"), "Rani", { startDate: "2027-01-04", endDate: "2027-01-07" }))
       .toEqual({ kicker: "Selamat pagi", name: "Rani", day: "Hari ke-2 dari 4" });
     expect(homeGreeting(new Date("2026-12-01T07:40:00+07:00"), "Rani", { startDate: "2027-01-04", endDate: "2027-01-07" }))
-      .toEqual({ kicker: "Selamat pagi · Sel, 1 Des", name: "Rani" });
+      .toEqual({ kicker: "Selamat pagi", name: "Rani", day: "34 hari lagi · Kota Batu" });
+    expect(homeGreeting(new Date("2027-01-12T07:40:00+07:00"), "Rani", { startDate: "2027-01-04", endDate: "2027-01-07" }))
+      .toEqual({ kicker: "Selamat pagi · Sel, 12 Jan", name: "Rani" });
     expect(homeGreeting(new Date("2027-01-04T05:05:00+07:00"), "Rani", { startDate: "2027-01-04", endDate: "2027-01-07" }).day).toBe("Hari ke-1 dari 4 · Berangkat");
     expect(homeGreeting(new Date("2027-01-07T09:00:00+07:00"), "Rani", { startDate: "2027-01-04", endDate: "2027-01-07" }).day).toBe("Hari ke-4 dari 4 · Pulang");
   });

@@ -108,6 +108,11 @@ export const idPeserta = {
   "peserta.slides.upcoming": "Akan datang",
   "peserta.slides.starts": "Mulai",
   "peserta.slides.detail": "Detail sesi",
+  // Beranda before the first day (H-minus, FigCraft 7672): the hero and the Persiapan berangkat card.
+  "peserta.hminus.eyebrow": "Werkudara Annual Meeting",
+  "peserta.hminus.prepTitle": "Persiapan berangkat",
+  "peserta.hminus.prepSub": "Ceklis sebelum berangkat",
+  "peserta.hminus.prepSubTravel": "Kumpul, kereta, dan kursimu",
   "peserta.waiting.title": "Menunggu pembaruan sistem",
   "peserta.waiting.home": "Isi acara tampil setelah pembaruan selesai.",
   "peserta.waiting.agenda": "Agenda tampil setelah pembaruan selesai.",

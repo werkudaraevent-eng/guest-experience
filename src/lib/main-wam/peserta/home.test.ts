@@ -7,9 +7,11 @@ import {
 } from "../sample";
 import type { MwSession } from "../types";
 import {
-  announcementCandidates, homeCardView, homeSlides, mealGivesWay, nextChangeAt, nowView, pickCard, silentCandidates, surveyCandidate, travelCandidate, tripTitle, votingCandidates,
-  type HomeCandidate,
+  announcementCandidates, eventDatesText, homeCardView, homeCountdown, homeSlides, mealGivesWay, nextChangeAt, nextWibMidnight, nowView, pickCard, prepTarget, silentCandidates,
+  surveyCandidate, travelCandidate, tripTitle, votingCandidates, type HomeCandidate, type PrepTarget,
 } from "./home";
+import { sampleChecklistItems, sampleChecklists, samplePrepSession } from "../ceklis/sample";
+import { mainWamPath } from "@/lib/routes";
 
 /* Beranda (P01/P02 and P01__status): the Sekarang card and the one contextual card at the prototype's moments. */
 
@@ -263,5 +265,64 @@ describe("the slide of three cards (homeSlides)", () => {
     const overlap = mk("o1", "10:00", "10:45");
     const withOverlap = slides(at(D, "10:30"), [...list, overlap]);
     expect(withOverlap.slots.map(slot => slot.session?.sessionId)).not.toContain("o1");
+  });
+});
+
+/* H-minus (FigCraft 7672): before the first day Beranda counts down; the card under it opens the preparation checklist. */
+describe("Beranda before the first day", () => {
+  const prod = { startDate: "2027-01-05", endDate: "2027-01-08", venue: "Kota Batu" };
+  const travel: PrepTarget = { kind: "travel", href: mainWamPath.travel() };
+
+  it("counts the days to the first day (WIB) with the venue and the event's days", () => {
+    expect(homeCountdown(at("2026-12-15", "08:20"), prod, travel)).toEqual({ days: 21, venue: "Kota Batu", dates: "5 sampai 8 Jan 2027", prep: travel });
+    expect(homeCountdown(at("2026-12-15", "08:20"), prod, travel, "en")?.dates).toBe("5 to 8 Jan 2027");
+    expect(homeCountdown(at("2027-01-04", "23:59"), prod, travel)?.days).toBe(1);
+    expect(homeCountdown(at("2026-12-15", "08:20"), { ...prod, venue: "" }, travel)?.venue).toBe("Kota Batu");
+  });
+
+  it("is null from 00.00 WIB on the first day, during and after the event", () => {
+    expect(homeCountdown(at("2027-01-05", "00:00"), prod, travel)).toBeNull();
+    // 17.00 UTC on 4 Jan is 00.00 WIB on 5 Jan.
+    expect(homeCountdown(new Date("2027-01-04T17:00:00Z"), prod, travel)).toBeNull();
+    expect(homeCountdown(new Date("2027-01-04T16:59:00Z"), prod, travel)?.days).toBe(1);
+    expect(homeCountdown(at("2027-01-07", "10:00"), prod, travel)).toBeNull();
+    expect(homeCountdown(at("2027-01-20", "10:00"), prod, travel)).toBeNull();
+  });
+
+  it("refreshes at the next WIB midnight", () => {
+    expect(nextWibMidnight(at("2026-12-15", "23:10"))).toBe("2026-12-15T17:00:00.000Z");
+    expect(nextWibMidnight(new Date("2026-12-15T17:30:00Z"))).toBe("2026-12-16T17:00:00.000Z");
+  });
+
+  it("writes the event's days across months and years, and one day alone", () => {
+    expect(eventDatesText({ startDate: "2027-01-30", endDate: "2027-02-02" })).toBe("30 Jan sampai 2 Feb 2027");
+    expect(eventDatesText({ startDate: "2026-12-30", endDate: "2027-01-02" }, "en")).toBe("30 Dec 2026 to 2 Jan 2027");
+    expect(eventDatesText({ startDate: "2027-01-05", endDate: "2027-01-05" })).toBe("5 Jan 2027");
+  });
+
+  describe("where Persiapan berangkat leads", () => {
+    const sessions = [...sampleSessions, samplePrepSession];
+    const target = (ceklisOn: boolean, checked = new Set<string>(), lists: ReadonlyMap<string, { items: readonly { id: string }[] }> = sampleChecklists()) => prepTarget({ ceklisOn, sessions, checklists: lists, checked, event });
+
+    it("opens the Persiapan agenda's checklist (Detail sesi) while module Ceklis is on", () => {
+      expect(target(true)).toEqual({ kind: "ceklis", href: mainWamPath.session(samplePrepSession.id) });
+      expect(target(true, new Set(sampleChecklistItems.map(item => item.id)))).toEqual({ kind: "ceklis", href: mainWamPath.session(samplePrepSession.id) });
+    });
+
+    it("goes to Perjalanan when the module is off or no Persiapan agenda has a checklist", () => {
+      expect(target(false)).toEqual(travel);
+      expect(target(true, new Set(), new Map())).toEqual(travel);
+      // An event-day agenda with a checklist is not a Persiapan one.
+      expect(target(true, new Set(), new Map([[sampleSessions[0].id, { items: [{ id: "item-1" }] }]]))).toEqual(travel);
+    });
+
+    it("prefers the first unfinished checklist when there are several", () => {
+      const second = { ...samplePrepSession, id: "00000000-0000-4000-8004-000000000091", startsAt: "2027-01-02T09:00:00+07:00" };
+      const lists = new Map([[samplePrepSession.id, { items: [{ id: "a" }] }], [second.id, { items: [{ id: "b" }] }]]);
+      const pick = (checked: Set<string>) => prepTarget({ ceklisOn: true, sessions: [...sessions, second], checklists: lists, checked, event });
+      expect(pick(new Set()).href).toBe(mainWamPath.session(samplePrepSession.id));
+      expect(pick(new Set(["a"])).href).toBe(mainWamPath.session(second.id));
+      expect(pick(new Set(["a", "b"])).href).toBe(mainWamPath.session(samplePrepSession.id));
+    });
   });
 });

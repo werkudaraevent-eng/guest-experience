@@ -1,10 +1,11 @@
 import "server-only";
 import { mainWamCan } from "@/lib/main-wam/access";
 import {
-  announcementCandidates, homeCardView, homeSlides, nextChangeAt, nowView, pickCard, silentCandidates, surveyCandidate, travelCandidate, votingCandidates,
-  type HomeCandidate, type HomeData,
+  announcementCandidates, homeCardView, homeCountdown, homeSlides, nextChangeAt, nextWibMidnight, nowView, pickCard, prepTarget, silentCandidates, surveyCandidate,
+  travelCandidate, votingCandidates, type HomeCandidate, type HomeData, type PrepTarget,
 } from "@/lib/main-wam/peserta/home";
 import { checklistProgress, visibleSessions } from "@/lib/main-wam/ceklis/ceklis";
+import { daysUntilEvent } from "@/lib/main-wam/greeting";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
 import { wibDate } from "@/lib/main-wam/rundown";
 import type { MwSession } from "@/lib/main-wam/types";
@@ -37,6 +38,17 @@ async function unfinishedChecklist(sessionId: string, employeeId: string): Promi
   } catch { return null; }
 }
 
+/** Before the first day: where Persiapan berangkat leads (a Persiapan agenda's checklist, else Perjalanan). A read that fails leads to Perjalanan. */
+async function prepLink(context: MainWamContext, sessions: readonly MwSession[]): Promise<PrepTarget> {
+  const { viewer, settings } = context;
+  const off = prepTarget({ ceklisOn: false, sessions, checklists: new Map(), checked: new Set(), event: settings.event });
+  if (!settings.modules.ceklis) return off;
+  try {
+    const [lists, checked] = await Promise.all([readChecklists(), myChecks(viewer.id)]);
+    return prepTarget({ ceklisOn: true, sessions, checklists: lists.data, checked, event: settings.event });
+  } catch { return off; }
+}
+
 export async function loadHome(context: MainWamContext, now: Date): Promise<HomeData> {
   const { viewer, settings } = context;
   const lang = await readLang();
@@ -65,6 +77,8 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
   const survey = await surveyFor(context, sessions, now).catch(() => null);
   const session = view.kind === "sesi" ? sessions.find(item => item.id === view.sessionId) ?? null : null;
   const ceklis = session && modules.ceklis ? await unfinishedChecklist(session.id, viewer.id) : null;
+  // H-minus (FigCraft 7672): before the first day the hero counts down instead of the slide.
+  const countdown = daysUntilEvent(now, settings.event) !== null ? homeCountdown(now, settings.event, await prepLink(context, sessions), lang) : null;
 
   const candidates: HomeCandidate[] = [
     ...announcementCandidates(pinned, now),
@@ -73,6 +87,6 @@ export async function loadHome(context: MainWamContext, now: Date): Promise<Home
     ...[travelCandidate(trips, seats, now, lang), surveyCandidate(survey, lang)].filter((card): card is HomeCandidate => !!card),
   ];
   const picked = pickCard(candidates, modules, now);
-  const refreshAt = nextChangeAt(sessions, now, [...pinned.map(note => note.pinnedUntil), ...candidates.map(card => card.until), ...choices.map(choice => choice.closesAt)]);
-  return { migrated: sessionsRead.migrated && settings.migrated, now: view, slides: homeSlides(sessions, now, view, lang), session, card: picked ? homeCardView(picked, now, lang) : null, refreshAt, serverNow: now.toISOString(), failed: sessionsRead.failed, ceklis, choices };
+  const refreshAt = nextChangeAt(sessions, now, [...pinned.map(note => note.pinnedUntil), ...candidates.map(card => card.until), ...choices.map(choice => choice.closesAt), countdown ? nextWibMidnight(now) : null]);
+  return { migrated: sessionsRead.migrated && settings.migrated, now: view, slides: homeSlides(sessions, now, view, lang), session, card: picked ? homeCardView(picked, now, lang) : null, refreshAt, serverNow: now.toISOString(), failed: sessionsRead.failed, ceklis, choices, countdown };
 }

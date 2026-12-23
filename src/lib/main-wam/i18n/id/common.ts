@@ -90,6 +90,8 @@ export const idCommon = {
   "fmt.today": "Hari ini",
   "fmt.yesterday": "Kemarin",
   "fmt.tomorrow": "Besok",
+  "fmt.inDays": "{n} hari lagi",
+  "fmt.dateRange": "{from} sampai {to}",
   "fmt.dayN": "Hari {n}",
   "fmt.dayOf": "Hari ke-{day} dari {of}",
   "fmt.tripOut": " · Berangkat",
