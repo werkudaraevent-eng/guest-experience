@@ -75,6 +75,20 @@ export const sampleViewer = (role?: string | null): MainWamViewer => sampleViewe
 /* ── Rundown ──────────────────────────────────────────────────────────────────────────────────── */
 
 type SessionSeed = [key: string, date: string, start: string, end: string | null, title: string, place: string, extra?: Partial<MwSession> & { kind?: SessionKind }];
+/** The Award Night look, from the Friday deck (s.13 to 15): the same text as the real session. */
+const AWARD_DRESSCODE = "Wastra Couture, tema Wastra Goes Global. Batik, tenun, lurik, atau songket jadi pusat penampilanmu, bergaya runway atau red carpet.";
+const AWARD_GUIDE = [
+  "Malam apresiasi untuk semua tim. Tunjukkan karaktermu lewat gaya.",
+  "",
+  "Cara tampil:",
+  "1. Pilih wastramu: batik, tenun, lurik, atau songket, dari daerah asal, koleksi keluarga, atau pinjaman.",
+  "2. Pilih satu jurus styling: draping, layering, outer statement, atau tailoring. Satu jurus kuat sudah cukup.",
+  "3. Sesuaikan dengan dirimu: jas, gaun, hijab, atau kebaya modern, dengan alas kaki formal yang nyaman.",
+  "4. Tambahkan aksen personal: warna MBTI-mu, aksesori statement, dan siap cerita tentang kainmu.",
+  "",
+  "Hindari gaya sehari-hari: kain dengan kemeja harian dan sneakers, tunik kantor, tenun dengan kaos, outer akhir pekan, batik seragam, dan kebaya klasik tanpa sentuhan baru.",
+].join("\n");
+
 const SESSIONS: SessionSeed[] = [
   ["kumpul", D1, "05:30", "06:15", "Kumpul di Stasiun Tugu", "Stasiun Tugu Yogyakarta · Pintu Timur", { kind: "perjalanan", usesAttendance: true, required: true, bring: "KTP, kaos WAM, obat pribadi" }],
   ["kereta-pergi", D1, "06:30", "14:00", "Kereta Yogyakarta → Malang", "Stasiun Tugu", { kind: "perjalanan" }],
@@ -99,7 +113,7 @@ const SESSIONS: SessionSeed[] = [
   ["makan-siang-3", D3, "12:00", "13:00", "Makan siang", "Resto lantai 1", { kind: "makan" }],
   ["komitmen", D3, "13:00", "15:30", "Penetapan komitmen", "Aula Utama", { usesAttendance: true }],
   ["refleksi", D3, "16:00", "17:30", "Refleksi & arah bersama", "Aula Utama", { usesAttendance: true }],
-  ["gala", D3, "19:00", "22:00", "Gala Dinner & Awarding", "Ballroom", { module: "voting", dresscode: "Batik formal" }],
+  ["gala", D3, "19:00", "22:00", "Gala Dinner & Awarding", "Ballroom", { module: "voting", dresscode: AWARD_DRESSCODE, description: AWARD_GUIDE }],
   ["sarapan-4", D4, "07:00", "08:00", "Sarapan", "Resto lantai 1", { kind: "makan" }],
   ["penutupan", D4, "08:00", "09:30", "Survei evaluasi & penutupan", "Aula Utama", { module: "survei", usesAttendance: true }],
   ["checkout", D4, "10:00", null, "Check-out", "Lobby hotel"],
