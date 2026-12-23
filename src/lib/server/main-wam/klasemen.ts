@@ -15,6 +15,7 @@ import { listGroupsReal } from "./read";
  *   bingo    the points of every Night Bingo cell it has an approved ("sah") photo for, once per cell
  *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride
  *   misi     its Misi kelompok (the highest entry per mission) plus every member's Misi mandiri
+ *   momen    its members' Momen posts and gratitude bonuses; karbon: their Jejak karbon (owner, 23 Dec 2026)
  *   karaoke  only the panitia's adjustments for now: the battle's scoring is not computed by the server yet
  *   each game also takes the panitia's adjustments of its source; "vote" and "lain" go to adjustment
  * A table that is not there yet, or a read that fails, counts as 0: the Klasemen never breaks a screen.
@@ -31,7 +32,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   const groups = (await listGroupsReal().catch(() => ({ data: [] }))).data;
   if (!groups.length) {
     if (!(await demoOn())) return [];
-    return SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })), scores: { ...group.scores } }));
+    return SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })), scores: { ...group.scores, momen: 0, karbon: 0 } }));
   }
 
   const missions = await allMissions().catch(() => ({ data: [] as { id: string; scope?: string }[] }));
@@ -68,6 +69,8 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     if (!group) continue;
     if (row.mission_id && shared.has(row.mission_id)) { const key = `${group}|${row.mission_id}`; best.set(key, Math.max(best.get(key) ?? 0, row.points ?? 0)); continue; }
     if (row.kind === "misi") add(group, "misi", row.points);
+    else if (row.kind === "momen" || row.kind === "gratitude") add(group, "momen", row.points);
+    else if (row.kind === "karbon") add(group, "karbon", row.points);
   }
   for (const [key, points] of best) add(key.split("|")[0], "misi", points);
 

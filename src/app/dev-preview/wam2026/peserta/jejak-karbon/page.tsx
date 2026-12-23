@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { DEFAULT_POINT_RULES } from "@/lib/main-wam/poin";
 import { previewLang } from "@/components/main-wam/dev/lang";
 // The frame (theme) first, so its reset comes before the screen's styles, as the app's layout does.
 import { Frame } from "../Frame";
@@ -38,6 +39,6 @@ export default async function PreviewCarbon({ searchParams }: { searchParams: Pr
   const answer = params.isi === "sendiri" ? sampleCarbonOwnAnswer : params.isi === "1" ? sampleCarbonAnswer : null;
   const model = sampleCarbonModel({ data, overall, answer, open: params.tutup !== "1", storage: params.simpan === "menunggu" ? "waiting" : "ok", now: now.toISOString() });
   return <Frame path={path} now={now} lang={lang}>
-    <CarbonScreen model={model} howOpen={params.cara === "1"} overallOpen={params.detail === "1"} initialSheet={params.sendiri === "1"} sample tour={params.tur ? Math.max(0, (Number(params.tur) || 1) - 1) : "off"} />
+    <CarbonScreen model={model} howOpen={params.cara === "1"} overallOpen={params.detail === "1"} initialSheet={params.sendiri === "1"} sample karbonPoints={DEFAULT_POINT_RULES.karbonPoints} tour={params.tur ? Math.max(0, (Number(params.tur) || 1) - 1) : "off"} />
   </Frame>;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronLeft, Download, MapPin, Send, Tag } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
 import { Button, ConfirmDialog, IconButton, Segmented, Skeleton, SkeletonGroup } from "@/components/main-wam/ui";
@@ -37,7 +37,7 @@ export type EditorResult = { /** One look per photo, in the order of `photos`. *
 export type EditorGeo = { mode: ShareMode; toggle: () => void; explaining?: boolean; proceed?: () => void; later?: () => void };
 type Panel = "sign" | "filter";
 
-export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onAskChange, keep, onKeepChange, canKeep, geo, sending, demo, onSend, onRetake }: {
+export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onAskChange, keep, onKeepChange, canKeep, geo, sending, demo, pointHint, onSend, onRetake }: {
   /** The photos ready to look at (the plain pictures). */
   photos: readonly EditorPhoto[];
   /** How many more are still being made (a skeleton each; Kirim waits). */
@@ -59,6 +59,8 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
   geo: EditorGeo | null;
   /** Kirim was pressed: the photos are being made ready. */
   sending: boolean;
+  /** The one-line points note under the status (MomenPointHint): what this post earns. None: no line. */
+  pointHint?: ReactNode;
   /** Preview only: a state to look at. */
   demo?: { tags?: string[]; cur?: number; all?: boolean; query?: string; looks?: Look[]; panel?: Panel };
   onSend: (result: EditorResult) => void;
@@ -162,6 +164,7 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
             />
             <span className={css.captionCount} aria-hidden>{caption.length}/{CAPTION_MAX}</span>
           </div>
+          {pointHint}
 
           <div className={css.chips}>
             {hasTags && <button type="button" className={css.chip} data-on={chosen.length ? "" : undefined} aria-haspopup="dialog" disabled={sending} onClick={() => setSheet(true)}>

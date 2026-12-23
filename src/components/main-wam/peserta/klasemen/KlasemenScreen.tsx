@@ -42,7 +42,9 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId }: { canPe
             <div className={css.statBox}><span className={css.statLabel}>Karaoke Battle</span><span className={css.statValue}>{myGroup.scores.karaoke}</span></div>
             <div className={css.statBox}><span className={css.statLabel}>Night Bingo</span><span className={css.statValue}>{myGroup.scores.bingo}</span></div>
             <div className={css.statBox}><span className={css.statLabel}>Wahana</span><span className={css.statValue}>{myGroup.scores.wahana}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Misi kelompok</span><span className={css.statValue}>{myGroup.scores.misi}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Misi</span><span className={css.statValue}>{myGroup.scores.misi}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Momen</span><span className={css.statValue}>{myGroup.scores.momen}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Jejak karbon</span><span className={css.statValue}>{myGroup.scores.karbon}</span></div>
             <div className={css.statBox}><span className={css.statLabel}>Total</span><span className={css.statValue}>{standingTotal(myGroup)}</span></div>
           </div>
         </section>
@@ -59,7 +61,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId }: { canPe
               <div className={css.rowText}>
                 <span className={css.rowTitle}>{g.name}</span>
                 <span className={css.rowSub}>
-                  Spot {g.scores.gts} · Karaoke {g.scores.karaoke} · Bingo {g.scores.bingo} · Wahana {g.scores.wahana} · Misi {g.scores.misi}
+                  Spot {g.scores.gts} · Karaoke {g.scores.karaoke} · Bingo {g.scores.bingo} · Wahana {g.scores.wahana} · Misi {g.scores.misi} · Momen {g.scores.momen} · Karbon {g.scores.karbon}
                   {g.scores.adjustment ? ` · Tambahan panitia ${g.scores.adjustment}` : ""}
                 </span>
               </div>

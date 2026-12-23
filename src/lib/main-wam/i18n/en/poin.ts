@@ -1,0 +1,37 @@
+/* Activity points in English: the same keys as id/poin.ts, the same {variables}. */
+export const enPoin = {
+  "screen.points": "Points history",
+
+  "poin.me.row": "Points history",
+
+  "poin.total": "Your total points",
+  "poin.team": "Your points also count for your team in the WAM standings.",
+  "poin.value": "+{n} points",
+  "poin.valueMinus": "{n} points",
+  "poin.list": "Points history",
+  "poin.empty.title": "No points yet",
+  "poin.empty.text": "Points show up here each time you post a Moment, finish a mission or fill in your Carbon footprint.",
+  "poin.waiting": "Points history is waiting for a system update. Your points start counting after that.",
+  "poin.how.title": "How to earn points",
+  "poin.how.momen": "Post a Moment",
+  "poin.how.momenSub": "Points again after a {min} minute pause",
+  "poin.how.gratitude": "A status that shows gratitude",
+  "poin.how.gratitudeSub": "A bonus from the AI, on top of the post's points",
+  "poin.how.gratitudeValue": "+{min} to +{max}",
+  "poin.how.karbon": "Fill in your Carbon footprint",
+  "poin.how.karbonSub": "Once, it need not be complete",
+  "poin.how.misi": "Finish a mission",
+  "poin.how.misiSub": "Points as the mission says",
+  "poin.kind.misi": "Mission",
+  "poin.kind.manual": "Points from the committee",
+  "poin.kind.momen": "Moment post",
+  "poin.kind.gratitude": "Gratitude bonus",
+  "poin.kind.karbon": "Carbon footprint",
+
+  "poin.hint.momen": "+{n} points per post · a bonus of up to +{max} when your status shows gratitude",
+  "poin.hint.momenOnly": "+{n} points per post",
+  "poin.hint.momenPause": "Your next post earns points from {time} · a bonus of up to +{max} when your status shows gratitude",
+  "poin.hint.momenPauseOnly": "Your next post earns points from {time}",
+  "poin.hint.gratitudeOnly": "A bonus of up to +{max} points when your status shows gratitude",
+  "poin.hint.karbon": "+{n} points once you fill it in, it need not be complete",
+} as const;

@@ -584,6 +584,8 @@ export const mainWamPath = {
   me: `${MAIN_WAM_PATH}/saya`,
   /** L01 Kamar (penghuni berapa pun, check-in/out, bantuan kamar). */
   room: `${MAIN_WAM_PATH}/saya/kamar`,
+  /** Riwayat poin (owner, 23 Dec 2026): every point the person earned, newest first. */
+  pointHistory: `${MAIN_WAM_PATH}/saya/poin`,
   /** E01 Jejak karbon (module karbon): total, per person, where it comes from. `from`: the tab it was opened from (Beranda by default, or Saya), so that tab stays lit. */
   carbon: (from?: "saya") => `${MAIN_WAM_PATH}/jejak-karbon${from === "saya" ? "/saya" : ""}`,
   /** Peta sekitar hotel (module peta, KONTRAK 47): the map of the 3 km around the hotel. `from` "saya" keeps the Saya tab lit (the row in Saya); `place` opens one place over the map ("hotel" = the Hotel pin). */

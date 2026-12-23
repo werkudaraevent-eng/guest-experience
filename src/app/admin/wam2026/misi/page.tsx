@@ -7,17 +7,18 @@ import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { isSupabaseConfigured } from "@/lib/server/config";
 import { requireAdminPage } from "@/lib/server/admin-session";
 import { adminMisi } from "@/lib/server/main-wam/misi/admin";
+import { readPointRules } from "@/lib/server/main-wam/poin";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Misi · ${WAM_EVENT_ADMIN_LABEL}` };
 
-/** Admin WAM 2026 → Misi: missions and their points, the proofs people sent, the Peringkat and the settings. */
+/** Admin WAM 2026 → Misi: missions and their points, the proofs people sent, the Peringkat and the settings (with Aturan poin). */
 export default async function MissionsAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
-  const data = await adminMisi();
+  const [data, pointRules] = await Promise.all([adminMisi(), readPointRules()]);
   return <WamAcaraFrame current="misi">
     <PageHeader crumbs={wamAcaraCrumbs("misi")} title="Misi" subtitle="Misi foto, check-in lokasi, dan sesi; poin, bukti dari peserta, dan Peringkat. Nyalakan modul Misi di Pengaturan." />
-    <MissionsAdmin initial={data} />
+    <MissionsAdmin initial={data} pointRules={pointRules} />
   </WamAcaraFrame>;
 }

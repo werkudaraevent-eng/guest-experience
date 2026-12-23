@@ -1,0 +1,54 @@
+/*
+ * Kelompokku (prototipe layar C dan D). The team card wears the KV's vermilion (primary-strong, white text
+ * at 5.6:1) because it is the team's own badge; everything else stays on the cream surfaces. Tokens only.
+ * Names, departments and roles wrap; nothing is cut off at 320 px.
+ */
+
+.stack { display: flex; flex-direction: column; gap: var(--mw-space-12); }
+
+.team { display: flex; flex-direction: column; gap: var(--mw-space-4); padding: var(--mw-space-20); border-radius: var(--mw-radius-20); background: var(--mw-primary-strong); color: var(--mw-on-primary); }
+.team p { margin: 0; }
+.teamKicker { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; }
+.teamName { margin: 0; font: 800 40px/1 var(--mw-display-font); letter-spacing: var(--mw-ls-display); overflow-wrap: anywhere; }
+.teamSub { margin-top: var(--mw-space-4) !important; font: var(--mw-type-body-strong); overflow-wrap: anywhere; }
+.teamSpec { font: var(--mw-type-body-small); overflow-wrap: anywhere; }
+.teamQuote { margin-top: var(--mw-space-8) !important; padding-top: var(--mw-space-12); border-top: 1px solid currentColor; font: var(--mw-type-body); font-style: italic; overflow-wrap: anywhere; }
+.teamStats { margin-top: var(--mw-space-8) !important; font: var(--mw-type-body-small); }
+
+.mine { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--mw-space-12); text-align: left; }
+.mineIcon { background: var(--mw-primary-container); color: var(--mw-on-primary-container); }
+.mineText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.roleName { font: 800 20px/1.2 var(--mw-display-font); color: var(--mw-on-primary-container); overflow-wrap: anywhere; }
+.roleText { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.mineChevron { width: 20px; height: 20px; color: var(--mw-text-2); }
+
+.cap { margin: var(--mw-space-8) 0 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
+.list { margin: 0; padding: 0 var(--mw-space-16); list-style: none; border-radius: var(--mw-radius-20); background: var(--mw-surface); border: 1px solid var(--mw-outline); }
+.member { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-12) 0; border-top: 1px solid var(--mw-outline); }
+.member:first-child { border-top: 0; }
+.memberText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.memberName { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.memberDept { font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.you { font-weight: 400; color: var(--mw-text-2); }
+.roleChip { max-width: 132px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: var(--mw-radius-16); background: var(--mw-primary-container); color: var(--mw-on-primary-container); font: 700 12px/16px var(--mw-font-sans); text-align: right; overflow-wrap: anywhere; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.roleChip:active { transform: scale(0.97); }
+.roleChip:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+@media (max-width: 359.98px) {
+  .member { grid-template-columns: auto minmax(0, 1fr); }
+  .roleChip { grid-column: 2; justify-self: start; max-width: none; text-align: left; }
+}
+
+.sheet { display: flex; flex-direction: column; gap: var(--mw-space-12); }
+.quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.quad li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: var(--mw-radius-16); background: var(--mw-surface-2); min-width: 0; }
+.quad b { font: 800 18px/1 var(--mw-display-font); color: var(--mw-on-primary-container); }
+.quad strong { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.quad span { font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+@media (max-width: 299.98px) { .quad { grid-template-columns: minmax(0, 1fr); } }
+.roles { display: flex; flex-direction: column; margin: 0; }
+.roles div { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); gap: var(--mw-space-12); padding: 10px 0; border-top: 1px solid var(--mw-outline); }
+.roles div:first-child { border-top: 0; }
+.roles dt { font: 700 13px/18px var(--mw-font-sans); color: var(--mw-on-primary-container); overflow-wrap: anywhere; }
+.roles dd { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.roles div[data-mine] dt { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 339.98px) { .roles div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }

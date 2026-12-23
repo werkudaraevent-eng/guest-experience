@@ -3,7 +3,7 @@
  * Uses the AI provider keys configured centrally in Super Admin -> Asisten AI.
  */
 
-export const AI_PROMPT_TASKS = ["misi_foto", "night_bingo", "wahana_jtp1"] as const;
+export const AI_PROMPT_TASKS = ["misi_foto", "night_bingo", "wahana_jtp1", "momen_gratitude"] as const;
 export type AiPromptTask = (typeof AI_PROMPT_TASKS)[number];
 
 export type AiPromptConfig = {
@@ -30,6 +30,10 @@ export const AI_PROMPT_META: Record<AiPromptTask, { label: string; description: 
   wahana_jtp1: {
     label: "Wahana Jatim Park 1",
     description: "Memeriksa foto bukti kelompok telah naik atau berada di wahana Jatim Park 1.",
+  },
+  momen_gratitude: {
+    label: "Gratitude di Momen",
+    description: "Menilai rasa syukur atau terima kasih di status posting Momen. Skor di atas batas tinjau memberi bonus poin gratitude.",
   },
 };
 
@@ -71,6 +75,20 @@ export const DEFAULT_AI_PROMPTS: Record<AiPromptTask, Omit<AiPromptConfig, "upda
       "Pastikan foto memperlihatkan nama/bangunan wahana sesuai target dan minimal satu peserta kelompok.",
       "Jika pencahayaan gelap, sudut terlalu jauh, atau nama wahana tidak terbaca jelas, kembalikan putusan ragu.",
       'Jawab hanya dalam JSON valid tanpa teks tambahan: {"putusan":"lolos"|"ragu"|"gagal","skor":0-100,"alasan":["alasan singkat bahasa Indonesia"]}.',
+    ].join("\n"),
+  },
+  momen_gratitude: {
+    taskKey: "momen_gratitude",
+    ...AI_PROMPT_META.momen_gratitude,
+    enabled: true,
+    autoPassPct: 85,
+    reviewPct: 50,
+    systemPrompt: [
+      "Anda menilai status posting Momen di acara Werkudara Annual Meeting (WAM) 2026.",
+      "Nilai seberapa jelas status itu menunjukkan rasa syukur atau terima kasih: kepada rekan, tim, panitia, keluarga, atau atas pengalaman hari itu.",
+      "Skor 0 bila tidak ada rasa syukur sama sekali, 50 bila ada ucapan terima kasih singkat, 100 bila rasa syukurnya tulus dan spesifik.",
+      "Abaikan status yang hanya berisi emoji, tagar, atau kata acak. Jangan menilai tata bahasa.",
+      'Jawab hanya dalam JSON valid tanpa teks tambahan: {"skor":0-100,"alasan":"satu kalimat singkat bahasa Indonesia"}.',
     ].join("\n"),
   },
 };

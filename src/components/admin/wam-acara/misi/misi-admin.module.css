@@ -2,6 +2,7 @@
 .stack { display: grid; gap: 16px; }
 .note { margin: 0; color: var(--cs-muted); font-size: 14px; }
 .small { color: var(--cs-muted); font-size: 12px; margin: 0; }
+.fieldError { color: var(--cs-bad-fg); font-size: 12px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; color: var(--cs-muted); font-size: 13px; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }

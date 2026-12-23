@@ -219,9 +219,13 @@ export type MwAttendance = { sessionId: string; employeeId: string; checkedInAt:
 
 /* ── Kelompok ─────────────────────────────────────────────────────────────────────────────────── */
 
-export type MwGroupMember = { employeeId: string; coordinator: boolean };
-/** "Kelompok 4 · Arjuno". */
-export type MwGroup = { id: string; number: number; name: string; sort: number; members: MwGroupMember[] };
+/** teamRole: the member's role in the team (Pencetus ide, Eksekutor, ...); absent before migration 202612230002. */
+export type MwGroupMember = { employeeId: string; coordinator: boolean; teamRole?: string };
+/**
+ * "Kelompok 4 · Arjuno". tagline, specialization and motto: the team's identity from the announce deck,
+ * absent before migration 202612230002 (empty strings once it ran and nothing is filled).
+ */
+export type MwGroup = { id: string; number: number; name: string; sort: number; members: MwGroupMember[]; tagline?: string; specialization?: string; motto?: string };
 /** Kelompok kegiatan: a post, a minibus, a table, per session. */
 export const ACTIVITY_GROUP_KINDS = ["pos", "angkot", "meja", "lain"] as const;
 export type ActivityGroupKind = (typeof ACTIVITY_GROUP_KINDS)[number];

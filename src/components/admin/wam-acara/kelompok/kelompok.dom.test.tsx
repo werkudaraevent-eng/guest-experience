@@ -263,3 +263,41 @@ describe("pasting a sheet", () => {
     expect((within(sheet).getByRole("button", { name: /^Simpan/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("the team's identity and roles (migration 202612230002)", () => {
+  const withIdentity = () => sampleKelompok().map(group => ({ ...group, tagline: "", specialization: "", motto: "", members: group.members.map(member => ({ ...member, teamRole: "" })) }));
+
+  it("saves tagline, spesialisasi and motto, keeps the name fixed, and saves a member's role from the nine", async () => {
+    draw({ groups: withIdentity() });
+    openMembers("Kelompok 2 · HAIKU");
+    const sheet = await screen.findByRole("dialog", { name: "Kelompok 2 · HAIKU" });
+    expect(within(sheet).queryByRole("textbox", { name: /Nama kelompok/ })).toBeNull();
+    const save = within(sheet).getByRole("button", { name: "Simpan identitas tim" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(sheet).getByRole("textbox", { name: /Tagline/ }), { target: { value: "Tim Penjelajah" } });
+    fireEvent.change(within(sheet).getByRole("textbox", { name: /Spesialisasi/ }), { target: { value: "Kerja cepat" } });
+    fireEvent.change(within(sheet).getByRole("textbox", { name: /Motto/ }), { target: { value: "Jalan bareng." } });
+    fireEvent.click(save);
+    expect(await screen.findByText("Identitas Kelompok 2 · HAIKU tersimpan.")).toBeTruthy();
+
+    const select = within(sheet).getByRole("combobox", { name: "Peran Oka Contoh" }) as HTMLSelectElement;
+    expect([...select.options].map(option => option.textContent)).toEqual(["Belum ada peran", "Penyusun strategi", "Pencetus ide", "Pengatur langkah", "Teliti soal detail", "Eksekutor", "Penyemangat", "Juru cerita", "Kreator", "Penengah"]);
+    fireEvent.change(select, { target: { value: "Eksekutor" } });
+    expect(await screen.findByText("Oka Contoh jadi Eksekutor.")).toBeTruthy();
+    expect((within(sheet).getByRole("combobox", { name: "Peran Oka Contoh" }) as HTMLSelectElement).value).toBe("Eksekutor");
+    fireEvent.change(within(sheet).getByRole("combobox", { name: "Peran Oka Contoh" }), { target: { value: "" } });
+    expect(await screen.findByText("Peran Oka Contoh dikosongkan.")).toBeTruthy();
+  });
+
+  it("says plainly that identity and roles wait for the migration, and the api refuses with the migration's name", async () => {
+    draw();
+    openMembers("Kelompok 2 · HAIKU");
+    const sheet = await screen.findByRole("dialog", { name: "Kelompok 2 · HAIKU" });
+    expect(sheet.textContent).toContain("baru bisa disimpan setelah migrasi 202612230002 dijalankan");
+    expect((within(sheet).getByRole("textbox", { name: /Tagline/ }) as HTMLInputElement).disabled).toBe(true);
+    expect((within(sheet).getByRole("combobox", { name: "Peran Oka Contoh" }) as HTMLSelectElement).disabled).toBe(true);
+    const api = localApi(sampleKelompok());
+    await expect(api.identity(G(2), { tagline: "x", specialization: "", motto: "" })).rejects.toThrow("menunggu migrasi 202612230002");
+    await expect(api.role(G(2), P(10), "Eksekutor")).rejects.toThrow("menunggu migrasi 202612230002");
+  });
+});

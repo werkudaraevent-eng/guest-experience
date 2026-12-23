@@ -59,7 +59,7 @@ describe("MainWamShell", () => {
   });
 
   it("a detail screen has ‹ and its title in the top bar and no bottom bar (a page opened from a tab)", () => {
-    nav.pathname = mainWamPath.mosaic();
+    nav.pathname = mainWamPath.gallery();
     render(<MainWamShell greeting={greeting}><p>Isi</p></MainWamShell>);
     expect(screen.queryByRole("navigation", { name: "Navigasi utama" })).toBeNull();
     expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe(mainWamPath.moments());

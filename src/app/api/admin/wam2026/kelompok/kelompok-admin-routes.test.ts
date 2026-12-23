@@ -29,6 +29,12 @@ vi.mock("@/lib/server/main-wam/admin/groups", () => ({
     return { groups: [], moved: input.moves.length, lostCoordinators: 0 };
   },
   setGroupCoordinator: async (id: string, employeeId: string | null) => { calls.push(`koordinator:${id}:${employeeId}`); return { groups: [] }; },
+  setGroupIdentity: async (id: string, input: { tagline: string }) => {
+    calls.push(`identitas:${id}:${input.tagline}`);
+    if (input.tagline === "tunggu") throw new ServiceError(503, "Belum bisa disimpan: identitas tim dan peran menunggu migrasi 202612230002.");
+    return { groups: [] };
+  },
+  setMemberRole: async (id: string, input: { employeeId: string; role: string }) => { calls.push(`peran:${id}:${input.employeeId}:${input.role}`); return { groups: [] }; },
 }));
 
 const list = await import("./route");
@@ -117,5 +123,27 @@ describe("the admin APIs of kelompok", () => {
     expect(JSON.stringify(await renamed.json())).toContain("Nama kelompok tetap dan tidak bisa diganti.");
     expect((await one.PUT(send("PUT", { number: 4, name: "x".repeat(41) }), id)).status).toBe(422);
     expect((await one.PUT(send("PUT", { number: 4, name: "" }), id)).status).toBe(422);
+  });
+
+  it("PATCH saves the team's identity or one member's role, never the name, and says when it waits for the migration", async () => {
+    session = 401;
+    expect((await one.PATCH(send("PATCH", { tagline: "a", specialization: "", motto: "" }), id)).status).toBe(401);
+    session = "ok";
+    expect((await one.PATCH(send("PATCH", { tagline: "a", specialization: "", motto: "" }, "https://evil.example"), id)).status).toBe(403);
+    expect((await one.PATCH(send("PATCH", { name: "Lain" }), id)).status).toBe(422);
+    expect((await one.PATCH(send("PATCH", { tagline: "a", specialization: "", motto: "", name: "Lain" }), id)).status).toBe(422);
+    expect((await one.PATCH(send("PATCH", { tagline: "x".repeat(81), specialization: "", motto: "" }), id)).status).toBe(422);
+    expect((await one.PATCH(send("PATCH", { employeeId: PERSON, role: "Kapten" }), id)).status).toBe(422);
+    expect((await one.PATCH(send("PATCH", { tagline: "a", specialization: "" }), bad)).status).toBe(404);
+    expect(calls).toEqual([]);
+    const saved = await one.PATCH(send("PATCH", { tagline: "Tim Penjelajah", specialization: "Kerja cepat", motto: "Jalan bareng." }), id);
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).message).toBe("Identitas tim tersimpan.");
+    expect((await one.PATCH(send("PATCH", { employeeId: PERSON, role: "Eksekutor" }), id)).status).toBe(200);
+    expect((await (await one.PATCH(send("PATCH", { employeeId: OTHER, role: "" }), id)).json()).message).toBe("Peran dikosongkan.");
+    const waiting = await one.PATCH(send("PATCH", { tagline: "tunggu", specialization: "", motto: "" }), id);
+    expect(waiting.status).toBe(503);
+    expect((await waiting.json()).message ?? "").toContain("202612230002");
+    expect(calls).toEqual([`identitas:${GROUP}:Tim Penjelajah`, `peran:${GROUP}:${PERSON}:Eksekutor`, `peran:${GROUP}:${OTHER}:`, `identitas:${GROUP}:tunggu`]);
   });
 });

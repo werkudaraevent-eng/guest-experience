@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TEAM_ROLES } from "../peran-tim";
 import { ACTIVITY_GROUP_KINDS, type ActivityGroupKind, type MwActivityGroup, type MwGroup } from "../types";
 import { activityKindLabels } from "./labels";
 import { matchPerson, type AdminPerson } from "./people";
@@ -27,6 +28,28 @@ export const membersInputSchema = z.object({
   if (value.coordinatorId && !value.employeeIds.includes(value.coordinatorId)) ctx.addIssue({ code: "custom", path: ["coordinatorId"], message: "Koordinator harus anggota kelompok ini." });
 });
 export type MembersInput = z.infer<typeof membersInputSchema>;
+
+/** The team's identity from the announce deck (migration 202612230002); empty is allowed. The name stays fixed. */
+export const groupIdentitySchema = z.object({
+  tagline: z.string().trim().max(80, "Tagline paling panjang 80 karakter."),
+  specialization: z.string().trim().max(80, "Spesialisasi paling panjang 80 karakter."),
+  motto: z.string().trim().max(120, "Motto paling panjang 120 karakter."),
+});
+export type GroupIdentity = z.infer<typeof groupIdentitySchema>;
+
+/** One member's role in the team: one of the nine, or empty (no role). */
+export const memberRoleSchema = z.object({
+  employeeId: z.uuid({ message: "Pilih anggotanya." }),
+  role: z.union([z.enum(TEAM_ROLES, { message: "Pilih salah satu peran." }), z.literal("")]),
+});
+export type MemberRoleInput = z.infer<typeof memberRoleSchema>;
+
+/** PATCH of one kelompok: either its identity, or one member's role. */
+export const groupPatchBodySchema = z.union([memberRoleSchema.strict(), groupIdentitySchema.strict()], { message: "Isi tagline, spesialisasi, dan motto, atau pilih peran anggota." });
+export type GroupPatchBody = z.infer<typeof groupPatchBodySchema>;
+
+/** What Admin says while the identity columns are not there yet. */
+export const GROUP_IDENTITY_WAITING = "Belum bisa disimpan: identitas tim dan peran menunggu migrasi 202612230002.";
 
 /** A kelompok with its people, as the import saves it. */
 export const groupImportSchema = z.object({

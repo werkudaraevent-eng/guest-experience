@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import {
-  ACTIVITY_GROUP_COLUMNS, activityGroupFromRow, AWARD_COLUMNS, awardFromRow, GROUP_COLUMNS, groupFromRow, GUIDE_COLUMNS, guideFromRow, PHOTO_COLUMNS, photoFromRow,
+  ACTIVITY_GROUP_COLUMNS, activityGroupFromRow, AWARD_COLUMNS, awardFromRow, GROUP_COLUMNS, GROUP_COLUMNS_IDENTITY, groupFromRow, GUIDE_COLUMNS, guideFromRow, PHOTO_COLUMNS, photoFromRow,
   RUNDOWN_LOG_COLUMNS, rundownChangeFromRow, SESSION_COLUMNS, sessionFromRow, SILENT_COLUMNS, silentFromRow, TRIP_COLUMNS, TRIP_SEAT_COLUMNS, tripFromRow, tripSeatFromRow,
 } from "@/lib/main-wam/rows";
 import type { SilentResult } from "@/lib/main-wam/module-state";
@@ -117,8 +117,11 @@ export async function attendanceOf(filter: { employeeId?: string; sessionId?: st
 async function listGroupsRealUncached(): Promise<Read<MwGroup[]>> {
   const early = notConfigured<MwGroup[]>([]);
   if (early) return early;
-  const { data, error } = await db().from("mw_groups").select(GROUP_COLUMNS).order("sort").order("number").limit(200);
-  return settle(error, [] as MwGroup[]) ?? { data: (data ?? []).map(row => groupFromRow(row as Record<string, unknown>)), migrated: true };
+  const read = (columns: string) => db().from("mw_groups").select(columns).order("sort").order("number").limit(200);
+  let { data, error } = await read(GROUP_COLUMNS_IDENTITY);
+  // Before migration 202612230002 there is no tagline, specialization, motto or team_role: the kelompok without them.
+  if (error && mwMissing(error)) ({ data, error } = await read(GROUP_COLUMNS));
+  return settle(error, [] as MwGroup[]) ?? { data: ((data ?? []) as unknown as Record<string, unknown>[]).map(row => groupFromRow(row)), migrated: true };
 }
 /** Admin WAM's view: what is saved. */
 export const listGroupsReal = cache(listGroupsRealUncached);

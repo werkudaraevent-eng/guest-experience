@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { LangProvider } from "@/components/main-wam/i18n";
 import { setActiveLang } from "@/lib/main-wam/i18n";
 import type { TagCandidate } from "@/lib/main-wam/misi/rules";
@@ -69,10 +69,10 @@ beforeEach(() => { queue.added = []; saved.files = []; saved.fail = false; compr
 afterEach(() => { cleanup(); setActiveLang("id"); });
 
 /** Not a preview, so what this phone chose before (browser storage) is read; `ask` false = "Tanya setiap foto" off (the Tag sheet does not open by itself). */
-const camera = (props: { candidates?: TagCandidate[]; detect?: boolean; ask?: boolean } = {}) => {
+const camera = (props: { candidates?: TagCandidate[]; detect?: boolean; ask?: boolean; points?: ComponentProps<typeof CameraScreen>["points"] } = {}) => {
   if (props.ask === false) window.localStorage.setItem("mw-momen-tag", "tidak");
   return <LangProvider lang="id"><ToastProvider>
-    <CameraScreen sessions={sampleSessions} nowIso="2027-01-05T15:20:00+07:00" absen migrated initialSession={null} candidates={props.candidates ?? []} detect={props.detect ?? false} />
+    <CameraScreen sessions={sampleSessions} nowIso="2027-01-05T15:20:00+07:00" absen migrated initialSession={null} candidates={props.candidates ?? []} detect={props.detect ?? false} points={props.points} />
   </ToastProvider></LangProvider>;
 };
 const mount = async (props: Parameters<typeof camera>[0] = {}) => { const view = render(camera(props)); await act(async () => undefined); return view; };
@@ -94,6 +94,24 @@ const showSign = () => fireEvent.click(within(within(editor()).getByRole("radiog
 const signs = () => within(editor()).getByRole("radiogroup", { name: "Sign foto" });
 const tones = () => within(editor()).getByRole("radiogroup", { name: "Filter foto" });
 const names = (group: HTMLElement) => within(group).getAllByRole("radio").map(radio => radio.querySelector("[class*='_tileName_']")!.textContent);
+
+describe("the points note", () => {
+  it("says under the status what a post earns, and after a post that earned them, when they come back", async () => {
+    await mount({ ask: false, points: { rules: { momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30 }, nextAt: null } });
+    await shoot();
+    await waitFor(() => expect(control(/^Kirim/).hasAttribute("disabled")).toBe(false));
+    expect(within(editor()).getByText("+20 poin tiap posting · bonus sampai +50 kalau statusmu berisi rasa syukur")).toBeTruthy();
+    await send();
+    await shoot();
+    await waitFor(() => expect(within(editor()).getByText(/^Poin posting berikutnya mulai pukul 16\.2\d · bonus sampai \+50/)).toBeTruthy());
+  });
+
+  it("no rules given: no note", async () => {
+    await mount({ ask: false });
+    await shoot();
+    expect(within(editor()).queryByText(/poin tiap posting/)).toBeNull();
+  });
+});
 
 describe("the layout", () => {
   it("is one screen in the style of a posting app: a plain top bar (back = Ulangi, the title, the Simpan asli di HP toggle at the right), the photo, [Sign | Filter] over ONE row of tiles, the chips, and Kirim alone at the bottom", async () => {

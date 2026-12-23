@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { DEFAULT_POINT_RULES } from "@/lib/main-wam/poin";
 import { notFound } from "next/navigation";
 import { DevFrame } from "@/components/main-wam/dev/DevFrame";
 import { previewLang } from "@/components/main-wam/dev/lang";
@@ -160,7 +161,7 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
   const kamera = mainWamPath.camera();
   const teamNow = sampleTime("teamBuilding");
   const camera = (demo: CameraDemo, over: { initialSession?: string | null; now?: Date } = {}) => <CameraScreen
-    sessions={sessions} nowIso={(over.now ?? teamNow).toISOString()} absen migrated initialSession={over.initialSession ?? null} demo={demo} />;
+    sessions={sessions} nowIso={(over.now ?? teamNow).toISOString()} absen migrated initialSession={over.initialSession ?? null} demo={demo} points={{ rules: DEFAULT_POINT_RULES, nextAt: null }} />;
   switch (layar) {
     case "U01": return at(kamera, camera({ phase: "kamera", live: "contoh" }), "teamBuilding");
     case "U01-teks": return at(kamera, camera({ phase: "kamera", mode: "teks", font: "editorial", text: "Semangat hari kedua WAM 2026 di Kota Batu. Siap kumpul di aula utama." }), "teamBuilding");

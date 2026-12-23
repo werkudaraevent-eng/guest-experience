@@ -40,6 +40,19 @@ function stubSave(response: { ok: boolean; status?: number; body: unknown }) {
 }
 
 describe("Jejak karbon: kalkulator", () => {
+  it("the points note sits under Hitung jejakmu with Admin's number; none without it or once answers are closed", () => {
+    const { unmount } = render(<CarbonScreen model={model()} karbonPoints={30} />);
+    const note = document.querySelector("[data-point-hint='karbon']")!;
+    expect(note.textContent).toBe("+30 poin sekali saat kamu mengisi, tidak harus lengkap");
+    expect(note.closest("section")!.querySelector("h2")!.textContent).toBe("Hitung jejakmu");
+    unmount();
+    const plain = render(<CarbonScreen model={model()} />);
+    expect(document.querySelector("[data-point-hint]")).toBeNull();
+    plain.unmount();
+    render(<CarbonScreen model={{ ...model(), open: false }} karbonPoints={30} />);
+    expect(document.querySelector("[data-point-hint]")).toBeNull();
+  });
+
   it("six tiles: what the event's data fills says so, the person's three are fields, each with its kilograms", () => {
     render(<CarbonScreen model={model()} />);
     expect(screen.getByRole("heading", { level: 2, name: "Hitung jejakmu" })).toBeTruthy();

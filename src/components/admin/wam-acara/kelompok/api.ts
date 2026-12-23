@@ -1,6 +1,6 @@
 import { adminRequest, AdminApiError } from "@/components/admin/shared/api";
 import { applyMoves, sharedNames, type Move } from "@/lib/main-wam/admin/group-moves";
-import type { GroupImport } from "@/lib/main-wam/admin/groups";
+import { GROUP_IDENTITY_WAITING, type GroupIdentity, type GroupImport } from "@/lib/main-wam/admin/groups";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { mainWamAdminApi } from "@/lib/routes";
 
@@ -17,6 +17,10 @@ export type KelompokApi = {
   move(moves: Move[]): Promise<MoveAnswer>;
   coordinator(groupId: string, employeeId: string | null): Promise<MwGroup[]>;
   importGroups(groups: GroupImport["groups"]): Promise<MwGroup[]>;
+  /** The team's tagline, specialization and motto (never the name). */
+  identity(groupId: string, input: GroupIdentity): Promise<MwGroup[]>;
+  /** One member's role; "" clears it. */
+  role(groupId: string, employeeId: string, role: string): Promise<MwGroup[]>;
 };
 
 export const httpApi: KelompokApi = {
@@ -31,6 +35,12 @@ export const httpApi: KelompokApi = {
   },
   async importGroups(groups) {
     return (await adminRequest<{ groups: MwGroup[] }>(mainWamAdminApi.groups, { method: "POST", body: JSON.stringify({ action: "impor", groups }) })).data!.groups;
+  },
+  async identity(groupId, input) {
+    return (await adminRequest<{ groups: MwGroup[] }>(mainWamAdminApi.group(groupId), { method: "PATCH", body: JSON.stringify(input) })).data!.groups;
+  },
+  async role(groupId, employeeId, role) {
+    return (await adminRequest<{ groups: MwGroup[] }>(mainWamAdminApi.group(groupId), { method: "PATCH", body: JSON.stringify({ employeeId, role }) })).data!.groups;
   },
 };
 
@@ -71,6 +81,24 @@ export function localApi(start: readonly MwGroup[], options: { fail?: string; de
         else next.push({ id: `local-${item.number}`, number: item.number, name: item.name, sort: item.number, members });
       }
       groups = next.sort((a, b) => a.number - b.number);
+      return copy();
+    },
+    // Before migration 202612230002 a kelompok has no identity fields at all (undefined): refused like the server does.
+    async identity(groupId, input) {
+      await wait(); refuse();
+      const group = groups.find(item => item.id === groupId);
+      if (!group) throw new AdminApiError("Kelompok tidak ditemukan. Muat ulang halaman.", undefined, 404);
+      if (group.tagline === undefined) throw new AdminApiError(GROUP_IDENTITY_WAITING, undefined, 503);
+      groups = groups.map(item => (item.id === groupId ? { ...item, tagline: input.tagline.trim(), specialization: input.specialization.trim(), motto: input.motto.trim() } : item));
+      return copy();
+    },
+    async role(groupId, employeeId, role) {
+      await wait(); refuse();
+      const group = groups.find(item => item.id === groupId);
+      if (!group) throw new AdminApiError("Kelompok tidak ditemukan. Muat ulang halaman.", undefined, 404);
+      if (group.tagline === undefined) throw new AdminApiError(GROUP_IDENTITY_WAITING, undefined, 503);
+      if (!group.members.some(member => member.employeeId === employeeId)) throw new AdminApiError("Orang ini bukan anggota kelompok ini. Muat ulang halaman.", undefined, 404);
+      withMembers(groupId, group.members.map(member => (member.employeeId === employeeId ? { ...member, teamRole: role } : member)));
       return copy();
     },
   };

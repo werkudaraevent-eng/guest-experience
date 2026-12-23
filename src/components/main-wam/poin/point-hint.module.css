@@ -1,0 +1,3 @@
+/* A one-line point note under a feature's own controls: caption, quiet, wraps on a small phone (never cut). */
+.hint { margin: 0; display: flex; align-items: flex-start; gap: var(--mw-space-4); min-width: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.hint > svg { flex: none; width: 14px; height: 14px; margin-top: 1px; color: var(--mw-gold); }

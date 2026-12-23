@@ -11,6 +11,7 @@ import { useLang, useT } from "@/components/main-wam/i18n";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
 import { Card, EmptyState, EyebrowLabel, IconBox, Pill, TextLink, useToast } from "@/components/main-wam/ui";
+import { KarbonPointHint } from "@/components/main-wam/poin/PointHint";
 import { CarbonBar, swatchClass } from "./CarbonBar";
 import { CarbonForm } from "./CarbonForm";
 import { CarbonTour, tourTarget } from "./CarbonTour";
@@ -30,7 +31,7 @@ const CATALOG_ICON: Record<CatalogKey, LucideIcon> = {
  * numbers and the totals: no other name. No payment, no trees. The bar never stands on colour alone: every
  * segment is a row with its name and percentage. `sample` (previews, demo): "Contoh", and nothing is saved.
  */
-export function CarbonScreen({ model, howOpen = false, overallOpen = false, sample = false, initialSheet = false, tour = "off" }: {
+export function CarbonScreen({ model, howOpen = false, overallOpen = false, sample = false, initialSheet = false, tour = "off", karbonPoints = null }: {
   model: CarbonPageModel;
   /** Previews: "Katalog emisi" already open (which opens "Detail keseluruhan" too). */
   howOpen?: boolean;
@@ -44,6 +45,8 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
    * stop without remembering anything (previews), "off" (default: tests of the calculator) never shows it.
    */
   tour?: "auto" | "off" | number;
+  /** The points for filling it in (Admin's rules): a one-line note under "Hitung jejakmu" while answers are taken. Null/absent: no note. */
+  karbonPoints?: number | null;
 }) {
   const t = useT();
   const { lang } = useLang();
@@ -98,6 +101,7 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
         <div data-tour="ubin" className={tourTarget}>
           <ScreenSection>
             <EyebrowLabel as="h2">{t("peserta.carbon.form.title")}</EyebrowLabel>
+            {karbonPoints !== null && model.open && <KarbonPointHint points={karbonPoints} />}
             <CarbonForm result={result} draft={draft} onDraft={setDraft} open={model.open} storage={model.storage} saving={saving} error={error} onSave={save} sample={sample} initialSheet={initialSheet} />
           </ScreenSection>
         </div>

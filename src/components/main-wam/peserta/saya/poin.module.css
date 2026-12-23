@@ -1,0 +1,7 @@
+/* Riwayat poin (PointHistoryScreen). Tokens only; every text wraps (no ellipsis). */
+.stack { display: flex; flex-direction: column; gap: var(--mw-space-16); min-width: 0; }
+.total { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--mw-space-4); overflow: hidden; }
+.totalIcon { position: absolute; top: var(--mw-space-16); right: var(--mw-space-16); width: 24px; height: 24px; color: var(--mw-gold); }
+.note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.plus { font: var(--mw-type-body-strong); color: var(--mw-success); white-space: nowrap; }
+.plus[data-minus] { color: var(--mw-text-2); }

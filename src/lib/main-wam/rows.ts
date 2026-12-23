@@ -50,12 +50,17 @@ export function rundownChangeFromRow(row: Row): RundownChange {
 }
 
 export const GROUP_COLUMNS = "id,number,name,sort,mw_group_members(employee_id,coordinator)";
+/** With the team's identity and each member's role (migration 202612230002); read GROUP_COLUMNS before it runs. */
+export const GROUP_COLUMNS_IDENTITY = "id,number,name,sort,tagline,specialization,motto,mw_group_members(employee_id,coordinator,team_role)";
 export function groupFromRow(row: Row): MwGroup {
   const members = Array.isArray(row.mw_group_members) ? row.mw_group_members as Row[] : [];
+  const identity = typeof row.tagline === "string" || typeof row.specialization === "string" || typeof row.motto === "string"
+    ? { tagline: str(row.tagline), specialization: str(row.specialization), motto: str(row.motto) } : {};
   return {
-    id: str(row.id), number: num(row.number), name: str(row.name), sort: num(row.sort),
+    id: str(row.id), number: num(row.number), name: str(row.name), sort: num(row.sort), ...identity,
     // The koordinator first (L01), then as stored.
-    members: members.map(member => ({ employeeId: str(member.employee_id), coordinator: member.coordinator === true })).sort((a, b) => Number(b.coordinator) - Number(a.coordinator)),
+    members: members.map(member => ({ employeeId: str(member.employee_id), coordinator: member.coordinator === true, ...(typeof member.team_role === "string" ? { teamRole: member.team_role } : {}) }))
+      .sort((a, b) => Number(b.coordinator) - Number(a.coordinator)),
   };
 }
 

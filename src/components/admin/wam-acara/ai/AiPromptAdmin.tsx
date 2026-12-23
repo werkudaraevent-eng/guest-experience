@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
 import { ExternalLink, FlaskConical, RotateCcw, Save } from "lucide-react";
-import { DEFAULT_AI_PROMPTS, type AiPromptConfig, type AiPromptTask } from "@/lib/main-wam/admin/ai-prompts";
+import { AI_PROMPT_TASKS, DEFAULT_AI_PROMPTS, type AiPromptConfig, type AiPromptTask } from "@/lib/main-wam/admin/ai-prompts";
 import { mainWamAdminApi } from "@/lib/routes";
 import css from "../game/game-admin.module.css";
 
@@ -14,11 +14,13 @@ export type AiStatusSummary = {
   fallbacks: string[];
 };
 
-const DEFAULT_PROMPTS: AiPromptConfig[] = [
-  DEFAULT_AI_PROMPTS.misi_foto,
-  DEFAULT_AI_PROMPTS.night_bingo,
-  DEFAULT_AI_PROMPTS.wahana_jtp1,
-];
+const DEFAULT_PROMPTS: AiPromptConfig[] = AI_PROMPT_TASKS.map(key => DEFAULT_AI_PROMPTS[key]);
+
+/** Tasks that read a status, not a photo: the photo tester skips them, and their thresholds mean something else. */
+const TEXT_TASKS: readonly AiPromptTask[] = ["momen_gratitude"];
+const THRESHOLD_HINT: Partial<Record<AiPromptTask, string>> = {
+  momen_gratitude: "Skor dari ambang tinjauan ke atas memberi bonus gratitude. Ambang lolos otomatis tidak dipakai. Besar bonus diatur di Misi, Pengaturan, Aturan poin.",
+};
 
 export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = false }: {
   initial?: AiPromptConfig[];
@@ -166,6 +168,7 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
               />
             </label>
           </div>
+          {THRESHOLD_HINT[item.taskKey] && <p className={css.subText}>{THRESHOLD_HINT[item.taskKey]}</p>}
           <label className={css.field}>
             System Prompt ({item.label})
             <textarea
@@ -196,7 +199,7 @@ export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = fal
           <label className={css.field}>
             Jenis verifikasi
             <select className={css.select} value={testTask} onChange={e => setTestTask(e.target.value as AiPromptTask)}>
-              {configs.map(c => <option key={c.taskKey} value={c.taskKey}>{c.label}</option>)}
+              {configs.filter(c => !TEXT_TASKS.includes(c.taskKey)).map(c => <option key={c.taskKey} value={c.taskKey}>{c.label}</option>)}
             </select>
           </label>
           <label className={css.field}>

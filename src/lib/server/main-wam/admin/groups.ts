@@ -1,7 +1,7 @@
 import "server-only";
-import type { ActivityImport, ActivityInput, GroupImport, GroupInput, MembersInput } from "@/lib/main-wam/admin/groups";
+import { GROUP_IDENTITY_WAITING, type ActivityImport, type ActivityInput, type GroupIdentity, type GroupImport, type GroupInput, type MemberRoleInput, type MembersInput } from "@/lib/main-wam/admin/groups";
 import { applyMoves, GROUP_NAME_FIXED, groupNameProblem, sharedNames, type GroupMovesInput } from "@/lib/main-wam/admin/group-moves";
-import { ACTIVITY_GROUP_COLUMNS, activityGroupFromRow, GROUP_COLUMNS, groupFromRow } from "@/lib/main-wam/rows";
+import { ACTIVITY_GROUP_COLUMNS, activityGroupFromRow, GROUP_COLUMNS, GROUP_COLUMNS_IDENTITY, groupFromRow } from "@/lib/main-wam/rows";
 import type { MwActivityGroup, MwGroup } from "@/lib/main-wam/types";
 import { isSupabaseConfigured, ServiceError } from "../../config";
 import { mwMissing, type Read } from "../errors";
@@ -16,9 +16,12 @@ import { adminFail, adminWaiting, assertPeople, db, rpcFail } from "./common";
 
 export async function adminGroups(): Promise<Read<MwGroup[]>> {
   if (!isSupabaseConfigured()) return { data: [], migrated: false };
-  const { data, error } = await db().from("mw_groups").select(GROUP_COLUMNS).order("number").limit(200);
+  const read = (columns: string) => db().from("mw_groups").select(columns).order("number").limit(200);
+  let { data, error } = await read(GROUP_COLUMNS_IDENTITY);
+  // Before migration 202612230002: the kelompok without tagline, specialization, motto and roles.
+  if (error && mwMissing(error)) ({ data, error } = await read(GROUP_COLUMNS));
   if (error) { if (mwMissing(error)) return { data: [], migrated: false }; adminFail(error); }
-  return { data: (data ?? []).map(row => groupFromRow(row as Record<string, unknown>)), migrated: true };
+  return { data: ((data ?? []) as unknown as Record<string, unknown>[]).map(row => groupFromRow(row)), migrated: true };
 }
 async function groupsOrWait(): Promise<MwGroup[]> {
   const { data, migrated } = await adminGroups();
@@ -103,6 +106,28 @@ export async function setGroupCoordinator(id: string, employeeId: string | null)
   if (employeeId && !group.members.some(member => member.employeeId === employeeId)) throw new ServiceError(422, "Koordinator harus anggota kelompok ini.");
   const { error } = await db().rpc("mw_admin_set_group_members", { p_group: id, p_members: group.members.map(member => member.employeeId), p_coordinator: employeeId });
   if (error) rpcFail(error);
+  return { groups: await groupsOrWait() };
+}
+
+/** Refused plainly while the identity columns wait for migration 202612230002 (Admin may see the migration's name). */
+function identityFail(error: { code?: string; message?: string }): never {
+  if (mwMissing(error)) throw new ServiceError(503, GROUP_IDENTITY_WAITING);
+  return adminFail(error, { invalid: "Tagline dan spesialisasi paling panjang 80 karakter, motto 120, peran 40." });
+}
+
+/** The team's tagline, specialization and motto. The name is never part of it (GROUP_NAME_FIXED). */
+export async function setGroupIdentity(id: string, input: GroupIdentity): Promise<{ groups: MwGroup[] }> {
+  const { data, error } = await db().from("mw_groups").update({ tagline: input.tagline, specialization: input.specialization, motto: input.motto }).eq("id", id).select("id");
+  if (error) identityFail(error);
+  if (!data?.length) throw new ServiceError(404, "Kelompok tidak ditemukan. Muat ulang halaman.");
+  return { groups: await groupsOrWait() };
+}
+
+/** One member's role in their team; empty clears it. Refused when the person is not in this kelompok. */
+export async function setMemberRole(id: string, input: MemberRoleInput): Promise<{ groups: MwGroup[] }> {
+  const { data, error } = await db().from("mw_group_members").update({ team_role: input.role }).eq("group_id", id).eq("employee_id", input.employeeId).select("employee_id");
+  if (error) identityFail(error);
+  if (!data?.length) throw new ServiceError(404, "Orang ini bukan anggota kelompok ini. Muat ulang halaman.");
   return { groups: await groupsOrWait() };
 }
 

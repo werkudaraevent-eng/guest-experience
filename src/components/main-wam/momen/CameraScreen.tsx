@@ -26,6 +26,8 @@ import type { FromPhoto } from "@/lib/main-wam/misi/missions";
 import type { TagCandidate } from "@/lib/main-wam/misi/rules";
 import { errorText, misiRequest } from "@/components/main-wam/misi/request";
 import { applyLook, decodeFile, frameFile, PhotoProblem, prepareInTurn, prepareMomenPhoto } from "./upload/compress";
+import { MomenPointHint } from "@/components/main-wam/poin/PointHint";
+import type { PointRules } from "@/lib/main-wam/poin";
 import { PhotoEditor, type EditorPhoto, type EditorResult } from "./PhotoEditor";
 import { saveOriginal } from "./saveFile";
 import { useShareLocation, type ShareMode, type SharedFix } from "./useShareLocation";
@@ -84,7 +86,7 @@ const demoEdit = (demo: EditorDemo): Edit => ({
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID()
   : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16)));
 
-export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession, demo, candidates = [], detect = false }: {
+export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession, demo, candidates = [], detect = false, points = null }: {
   sessions: MwSession[];
   nowIso: string;
   absen: boolean;
@@ -97,6 +99,8 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   candidates?: readonly TagCandidate[];
   /** Some mission takes detection from Momen photos: the editor offers "Tandai lokasi" and the camera follows what detection found. */
   detect?: boolean;
+  /** The point rules and when the next post earns points again (null: now), for the editor's one-line note. None: no note. */
+  points?: { rules: PointRules; nextAt: string | null } | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -107,6 +111,8 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   const clockOffset = useRef(0);
   useEffect(() => { clockOffset.current = Date.parse(nowIso) - Date.now(); }, [nowIso]);
   const [now, setNow] = useState(() => new Date(nowIso));
+  // When a post earns points again: from the server, then moved on here after each post sent while it would earn (the pause starts).
+  const [pointsNextAt, setPointsNextAt] = useState<string | null>(points?.nextAt ?? null);
   const [phase, setPhase] = useState<"izin" | "kamera" | null>(demo?.phase ?? null);
   const [live, setLive] = useState<Live>(demo?.live === "contoh" ? "menyala" : demo?.live ?? (migrated ? "memuat" : "menunggu"));
   const [facing, setFacing] = useState<"environment" | "user">("environment");
@@ -287,6 +293,15 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     }
     if (thumb) { setLast(previous => { if (previous) URL.revokeObjectURL(previous); return thumb; }); }
     await deliver(ready, thumb, problem);
+    startPointsPause();
+  }
+
+  /** A post was sent while it would earn points: the note shows when they come back (the server decides the points themselves). */
+  function startPointsPause() {
+    if (!points || points.rules.momenPoints <= 0 || points.rules.momenCooldownMin <= 0) return;
+    const at = Date.now() + clockOffset.current;
+    if (pointsNextAt && Date.parse(pointsNextAt) > at) return;
+    setPointsNextAt(new Date(at + points.rules.momenCooldownMin * 60_000).toISOString());
   }
 
   /**
@@ -586,6 +601,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     {edit && <PhotoEditor photos={edit.photos} pending={edit.pending} candidates={candidates} lang={lang} taken={edit.takenAt} ask={tagAsk} onAskChange={askTags} keep={keep} onKeepChange={keepOriginal}
       canKeep={!edit.fromGallery} geo={detect && !edit.fromGallery ? { mode: geo.mode, toggle: geo.toggle, explaining: geo.explaining, proceed: geo.proceed, later: geo.later } : null} sending={edit.sending}
       demo={demo?.editor ? { tags: demo.editor.tags, query: demo.editor.query, cur: demo.editor.cur, all: demo.editor.all, looks: demo.editor.looks, panel: demo.editor.panel } : undefined}
+      pointHint={points ? <MomenPointHint rules={points.rules} nextAt={pointsNextAt} now={now} /> : undefined}
       onSend={sendEdit} onRetake={() => dismiss("kamera")} />}
     <Sheet open={sheet === "galeri"} onClose={() => setSheet(null)} title={t("momen.gallery")} history={live !== "menyala"}>
       <EmptyState size="s" icon={ImageIcon} title={t("momen.cam.noAccess")} headingLevel={3}

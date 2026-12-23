@@ -13,6 +13,7 @@ import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { errorText, misiRequest } from "./request";
 import { FromPhotos } from "./FromPhotos";
 import { kindIcon, ReqChips, ReqIcon, useNum } from "./MisiParts";
+import { KelompokPoin, MandiriPoin, SAMPLE_POIN } from "./PoinRincian";
 import css from "./misi.module.css";
 
 const RING = 226; // 2π × 36, the ring's circumference
@@ -86,9 +87,7 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
     <section className={css.hero}>
       <div className={css.heroText}>
         <EyebrowLabel tone="gold">{scope === "kelompok" ? "MISI KELOMPOK" : "MISI MANDIRI"}</EyebrowLabel>
-        <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? 320 : 170) : scope === "kelompok" ? (view.groupPoints?.total ?? tabPoints) : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
-        {!useSampleTabs && scope === "kelompok" && view.groupPoints && view.groupPoints.mandiri > 0 && <Text variant="caption" color="2">Termasuk {num(view.groupPoints.mandiri)} poin misi mandiri anggota</Text>}
-        {!useSampleTabs && scope === "mandiri" && (view.groupShare ?? 0) > 0 && <Text variant="caption" color="2">Termasuk {num(view.groupShare ?? 0)} poin bagian dari misi kelompok</Text>}
+        <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? SAMPLE_POIN.kelompok + SAMPLE_POIN.mandiri : SAMPLE_POIN.mine + SAMPLE_POIN.share) : scope === "kelompok" ? (view.groupPoints?.total ?? tabPoints) : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
         <p className={css.place}>
           {view.leaderboardOpen && view.place
             ? t("misi.page.place", { rank: num(view.place.rank), total: num(view.place.of) })
@@ -98,6 +97,9 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
       {scope === "kelompok" && (useSampleTabs ? <GroupBadge number={1} size="l" label="Kelompok 1 OPUS" /> : group ? <GroupBadge number={group.number} size="l" label={`Kelompok ${group.number} ${group.name}`} /> : null)}
       <Ring done={useSampleTabs ? (scope === "kelompok" ? 4 : 3) : doneItems.length} total={useSampleTabs ? (scope === "kelompok" ? 13 : 6) : items.length} />
     </section>
+
+    {/* How the points are made (prototipe layar A dan B), with the way to the history of every point. */}
+    {scope === "kelompok" ? <KelompokPoin view={view} sample={useSampleTabs} /> : <MandiriPoin view={view} sample={useSampleTabs} />}
 
     {useSampleTabs ? (
       <ul className={css.rows}>

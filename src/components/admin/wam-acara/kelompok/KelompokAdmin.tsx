@@ -7,7 +7,7 @@ import { Notice } from "@/components/ui";
 import { MessageLine, useRun, Waiting, type Message } from "@/components/admin/wam-acara/isi/fields";
 import { SheetError } from "@/components/admin/wam-acara/isi/Sheet";
 import { coordinatorOf, findPeopleWithGroup, groupStats, GROUP_SIZE, sizeNote, type Move } from "@/lib/main-wam/admin/group-moves";
-import { groupLabel, ungrouped, type GroupPaste } from "@/lib/main-wam/admin/groups";
+import { groupLabel, ungrouped, type GroupIdentity, type GroupPaste } from "@/lib/main-wam/admin/groups";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { httpApi, type KelompokApi } from "./api";
@@ -24,6 +24,7 @@ import own from "./kelompok-admin.module.css";
  * says who leads, looks a person up across kelompok, puts people without a kelompok into one, and pastes a whole sheet.
  * Every action saves by itself and the page shows what the server answers (the whole list again); a short message at the bottom
  * says what changed. The same rules as the server run before the request (applyMoves), so what the preview says is what is saved.
+ * A kelompok's sheet also holds its tagline, spesialisasi and motto, and each member's role (migration 202612230002).
  */
 
 export type KelompokData = { groups: MwGroup[]; people: AdminPerson[]; migrated: boolean };
@@ -77,6 +78,18 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
       setGroups(await api.coordinator(group.id, employeeId));
       return employeeId ? `${nameOf(directory, employeeId)} jadi koordinator ${groupLabel(group)}.` : `${groupLabel(group)} belum punya koordinator.`;
     }, () => void refresh());
+  }
+  async function identity(group: MwGroup, input: GroupIdentity) {
+    await run(`identitas-${group.id}`, async () => {
+      setGroups(await api.identity(group.id, input));
+      return `Identitas ${groupLabel(group)} tersimpan.`;
+    });
+  }
+  async function role(group: MwGroup, employeeId: string, value: string) {
+    await run(`peran-${employeeId}`, async () => {
+      setGroups(await api.role(group.id, employeeId, value));
+      return value ? `${nameOf(directory, employeeId)} jadi ${value}.` : `Peran ${nameOf(directory, employeeId)} dikosongkan.`;
+    });
   }
   async function move(moves: Move[], summary: string) {
     const ok = await run("pindah", async () => {
@@ -197,9 +210,10 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
       </div>
     </div>}
 
-    {membersGroup && <MembersSheet group={membersGroup} directory={directory} busy={busy} onClose={() => setMembersId(null)}
+    {membersGroup && <MembersSheet key={membersGroup.id} group={membersGroup} directory={directory} busy={busy} onClose={() => setMembersId(null)}
       onCoordinator={employeeId => void lead(membersGroup, employeeId)}
-      onMove={chosen => setMoveSheet({ people: chosen })} />}
+      onMove={chosen => setMoveSheet({ people: chosen })}
+      onIdentity={input => void identity(membersGroup, input)} onRole={(employeeId, value) => void role(membersGroup, employeeId, value)} />}
     {moveSheet && <MoveSheet key={moveSheet.people.map(person => person.id).join()} people={moveSheet.people} groups={groups} directory={directory} busy={busy === "pindah"}
       initialTarget={moveSheet.target} initialSwap={moveSheet.swap} onClose={() => { setMoveSheet(null); setMessageState(null); }} onMove={(moves, summary) => void move(moves, summary)} />}
     {importOpen && <ImportSheet groups={groups} people={people} directory={directory} busy={busy === "impor"} onClose={() => { setImportOpen(false); setMessageState(null); }} onSave={paste => void importPaste(paste)} />}

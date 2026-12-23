@@ -189,6 +189,7 @@ export async function loadMisi(context: MainWamContext, now: Date): Promise<Misi
     migrated: true, sample: false, group: viewer.group ? { number: viewer.group.number, name: viewer.group.name } : null,
     // The kelompok's points: its Misi kelompok, plus every member's Misi mandiri (which also stay theirs).
     groupPoints: viewer.group ? groupPointsOf(items, memberIds.map(id => totals.data.get(id)?.misiPoints ?? 0)) : null,
+    ...(viewer.group && memberIds.length ? { memberCount: memberIds.length } : {}), misiPoints: totals.data.get(viewer.id)?.misiPoints ?? 0,
     items, summary: summarize(items), points: totals.data.get(viewer.id)?.points ?? 0, groupShare: totals.data.get(viewer.id)?.groupShare ?? 0, taggedIn: await taggedInOf(viewer.id).catch(() => []),
     fromPhotos: mine.list, autoDetect: mine.auto, autoDetectSaved: mine.saved,
     // While the Peringkat is closed nobody learns their place, not even from the API.

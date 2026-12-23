@@ -177,6 +177,10 @@ export type MisiView = {
   groupShare?: number;
   /** The kelompok's points (groupPointsOf); null without a published kelompok. */
   groupPoints?: { total: number; kelompok: number; mandiri: number } | null;
+  /** How many people the kelompok has (the Misi kelompok points are split over them); absent without a kelompok. */
+  memberCount?: number;
+  /** The points of the person's own Misi mandiri done (whole, never split); absent in older answers. */
+  misiPoints?: number;
   place: { rank: number; of: number } | null;
   leaderboardOpen: boolean;
   /** Photos I am tagged in (still on). */

@@ -93,7 +93,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       return { tab: "momen", level: "detail", title: say("screen.moments"), back: momen };
     case "saya": {
       if (!second) return { tab: "saya", level: "akar", title: say("screen.me") };
-      const titles: Record<string, string> = { kamar: say("screen.room"), perjalanan: say("screen.travel"), panduan: say("screen.guides"), pengaturan: say("screen.settings"), bantuan: say("screen.help"), kelompok: "Kelompokku" };
+      const titles: Record<string, string> = { kamar: say("screen.room"), perjalanan: say("screen.travel"), panduan: say("screen.guides"), pengaturan: say("screen.settings"), bantuan: say("screen.help"), kelompok: "Kelompokku", poin: say("screen.points") };
       if (second === "panduan" && third) return { tab: "saya", level: "detail", title: say("screen.guides"), back: { href: href(mainWamPath.guides), title: say("screen.guides") } };
       return { tab: "saya", level: "detail", title: titles[second] ?? say("screen.me"), back: saya };
     }

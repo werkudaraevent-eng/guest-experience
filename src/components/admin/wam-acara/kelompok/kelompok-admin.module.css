@@ -108,3 +108,16 @@
   .result, .person { grid-template-columns: auto minmax(0, 1fr); }
   .result > :nth-child(n+3), .person > :nth-child(n+3) { grid-column: 2; justify-self: start; text-align: left; }
 }
+
+/* The team's identity and each member's role (migration 202612230002) in the members sheet. */
+.identity { display: grid; gap: 12px; margin: 0 0 16px; padding: 14px; border: 1px solid var(--cs-line); border-radius: 16px; }
+.identityTitle { margin: 0; font-size: 15px; font-weight: 700; color: var(--cs-text); }
+.identityFields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.role { grid-column: 2; min-width: 0; }
+.role select { width: 100%; max-width: 16rem; min-height: 40px; }
+@media (min-width: 900px) {
+  .member { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .role { grid-column: 3; }
+  .role select { width: 13rem; }
+  .memberActions { grid-column: 4; }
+}

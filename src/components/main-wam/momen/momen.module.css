@@ -7,7 +7,7 @@
 /* The page's column is the height of the screen (the frame's <main> grows to it): the bar, then the stage, which holds the
    cards, the owner, the reactions and the comment row. The cards take whatever height is left (a flex item, no fixed
    number), up to a 5:6 card; on a very tall screen the stage is centred instead of drifting apart. */
-.view { --mw-deck-max: calc((min(100vw, var(--mw-column)) - var(--mw-space-40, 40px)) * 1.2 + var(--mw-space-24)); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--mw-space-20, 20px); }
+.view { --mw-deck-max: calc((min(100vw, var(--mw-column)) - calc(var(--mw-space-20) * 2)) * 1.2 + var(--mw-space-24)); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--mw-space-20, 20px); }
 .stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: calc(var(--mw-space-16) + var(--mw-safe-bottom, 0px)); }
 .banner { margin-top: var(--mw-space-12); }
 
@@ -15,7 +15,7 @@
    outside it and keep the app's theme). */
 .instan {
   --ins-bg: #1c1512;
-  --ins-on: #fff;
+  --ins-on: var(--mw-media-on);
   --ins-muted: rgb(255 255 255 / 0.64);
   --ins-fill: rgb(255 255 255 / 0.1);
   --ins-stroke: rgb(255 255 255 / 0.22);

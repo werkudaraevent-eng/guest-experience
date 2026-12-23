@@ -20,6 +20,8 @@ const EXCEPTIONS: Record<string, string> = {
   "momen/MosaicCanvas.tsx": "canvas cannot take color-mix(): rgba() is built from the value of a token it has just read",
   "momen/upload/compress.ts": "the white a photo is flattened onto before it becomes a JPEG (data, not interface)",
   "peserta/masuk/masuk.module.css": "Splash and Masuk keep the prototype's own brand palette (pegasus art, gold, blue-black), the only screens that do",
+  "momen/momen.module.css": "Instan keeps a fixed dark screen like Instagram (locked design, 23 Dec 2026): its ground and the see-through white and black over photos",
+  "momen/reactions.module.css": "the reaction buttons over Instan's fixed dark screen: see-through white and the photo shadow",
   "i18n/Flag.tsx": "national flags: their colours are fixed by definition",
   "ui/sheet.module.css": "::backdrop does not inherit the theme root's custom properties in every browser: a fallback behind var(--mw-overlay-scrim)",
   "../../app/wam/acara/opengraph-image.tsx": "server-rendered OpenGraph PNG preview (ImageResponse runs outside CSS custom properties)",

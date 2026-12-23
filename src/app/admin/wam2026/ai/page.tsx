@@ -36,7 +36,7 @@ export default async function AiAdminPage() {
   const prompts = await Promise.all(AI_PROMPT_TASKS.map(key => loadAiPrompt(key)));
 
   return <WamAcaraFrame current="ai">
-    <PageHeader crumbs={wamAcaraCrumbs("ai")} title="Verifikasi AI" subtitle="Gunakan kunci AI terpusat dari Super Admin dan atur System Prompt verifikasi foto untuk Misi, Night Bingo, dan Wahana JTP1." />
+    <PageHeader crumbs={wamAcaraCrumbs("ai")} title="Verifikasi AI" subtitle="Gunakan kunci AI terpusat dari Super Admin dan atur System Prompt verifikasi foto untuk Misi, Night Bingo, dan Wahana JTP1, serta penilaian gratitude di Momen." />
     <AiPromptAdmin initial={prompts} status={status} />
   </WamAcaraFrame>;
 }
