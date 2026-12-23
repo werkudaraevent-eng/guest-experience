@@ -14,6 +14,9 @@ import { KIND_ICONS } from "./AgendaTimeline";
 import info from "./info.module.css";
 import own from "./agenda.module.css";
 
+/** The Award Night invitation card (owner, 23 Des 2026: hidden for now). */
+const SHOW_INVITATION = false;
+
 /** An agenda's checklist as Detail sesi draws it (module Ceklis; the data is the server's, SessionData.checklist). */
 export type SessionChecklistProps = { sessionId: string; items: ChecklistItemView[]; sample?: boolean };
 
@@ -85,7 +88,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         )}
         {view.description && <div className={own.info}><FileText aria-hidden /><span className={own.lead}>{view.description}</span></div>}
       </div>
-      {isAwardNight && !cancelled && (
+      {SHOW_INVITATION && isAwardNight && !cancelled && (
         <Banner tone="info" icon={<MailOpen />} title="Undanganmu" href="/wam2026/award-night">
           Buka kartu undangan Award Night pukul 18.00 dan konfirmasi kehadiranmu.
         </Banner>
