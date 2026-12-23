@@ -40,7 +40,7 @@ describe("Saya: Navigator WAM", () => {
   it("shows the role on the profile card and hides Kelompokku, Klasemen, Mozaik, Misi and Riwayat poin; the room, Jejak karbon and Keluar stay", () => {
     render(<SayaScreen {...props} points={340} navigator />);
     expect(screen.getByText("Navigator WAM - CoE")).toBeTruthy();
-    for (const gone of [/KELOMPOKKU/, /Klasemen WAM/, /Mozaik/, /Misi dan poin/, /Riwayat poin/]) expect(screen.queryByRole("link", { name: gone }), String(gone)).toBeNull();
+    for (const gone of [/Kelompokku/, /Klasemen WAM/, /Mozaik/, /Misi dan poin/, /Riwayat poin/]) expect(screen.queryByRole("link", { name: gone }), String(gone)).toBeNull();
     expect(screen.getByRole("link", { name: /Kamar 208/ }).getAttribute("href")).toBe(mainWamPath.room);
     expect(screen.getByRole("link", { name: /Jejak karbon/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Keluar" })).toBeTruthy();
@@ -48,7 +48,7 @@ describe("Saya: Navigator WAM", () => {
 
   it("a participant still sees all of them", () => {
     render(<SayaScreen {...props} line="CoE" points={340} />);
-    for (const shown of [/KELOMPOKKU/, /Klasemen WAM/, /Mozaik/, /Misi dan poin/, /Riwayat poin/]) expect(screen.getByRole("link", { name: shown }), String(shown)).toBeTruthy();
+    for (const shown of [/Kelompokku/, /Klasemen WAM/, /Mozaik/, /Misi dan poin/, /Riwayat poin/]) expect(screen.getByRole("link", { name: shown }), String(shown)).toBeTruthy();
   });
 });
 

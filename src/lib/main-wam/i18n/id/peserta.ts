@@ -231,6 +231,8 @@ export const idPeserta = {
   "peserta.me.changePhoto": "ganti foto profil",
   "peserta.me.roomLabel": "{title}, {sub}, kamar",
   "peserta.me.roomWaiting": "Kamar belum diterbitkan",
+  "peserta.me.myGroup": "Kelompokku",
+  "peserta.me.groupSize": "{n} orang",
   "peserta.me.eventInfo": "Info acara",
   "peserta.me.help": "Bantuan",
   "peserta.me.signOut": "Keluar",

@@ -230,6 +230,8 @@ export const enPeserta: Record<keyof typeof idPeserta, string> = {
   "peserta.me.changePhoto": "change profile photo",
   "peserta.me.roomLabel": "{title}, {sub}, room",
   "peserta.me.roomWaiting": "Room not published yet",
+  "peserta.me.myGroup": "My group",
+  "peserta.me.groupSize": "{n} people",
   "peserta.me.eventInfo": "Event info",
   "peserta.me.help": "Help",
   "peserta.me.signOut": "Sign out",

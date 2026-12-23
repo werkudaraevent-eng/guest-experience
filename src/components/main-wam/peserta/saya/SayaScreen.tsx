@@ -89,45 +89,31 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
             <span className={css2.figureDot} style={{ backgroundImage: `linear-gradient(160deg, ${figure.colors[0]}, ${figure.colors[1]})` }} aria-hidden />
             <SrOnly>{t("peserta.me.figure")}: </SrOnly>{figure.name}
           </span>}
-          {line && <span className={css2.profileLine}>{line}</span>}
+          {/* "CoE - OPUS": the department, then the person's group (owner, 23 Des). */}
+          {(line || groupName) && <span className={css2.profileLine}>{[line, navigator ? null : groupName].filter(Boolean).join(" - ")}</span>}
         </span>
         <Camera aria-hidden className={css2.profileCam} />
         {fullName !== name && <SrOnly>{`, ${fullName}`}</SrOnly>}
         <SrOnly>{`, ${t("peserta.me.changePhoto")}`}</SrOnly>
       </button>
-      {!navigator && <div className={css2.pairTiles}>
-        {isBod ? (
-          <>
-            <Link href="/wam2026/bod" className={css2.miniTile}>
-              <span className={css2.miniLabel}>DATA BOD</span>
-              <span className={css2.miniValue}>Skor game</span>
-              <span className={css2.miniSub}>Klasemen sementara</span>
-            </Link>
-            <Link href="/wam2026/bod/data" className={css2.miniTile}>
-              <span className={css2.miniLabel}>JEJAK KARBON</span>
-              <span className={css2.miniValue}>7.740 kg</span>
-              <span className={css2.miniSub}>Lihat ringkasan</span>
-            </Link>
-          </>
-        ) : (
-          <>
-            <Link href="/wam2026/saya/kelompok" className={css2.miniTile}>
-              <span className={css2.miniLabel}>KELOMPOKKU</span>
-              <span className={css2.miniValue}>{groupName ?? "OPUS"}</span>
-              <span className={css2.miniSub}>{groupSize ? `${groupSize} orang` : "10 orang"}</span>
-            </Link>
-            <a href={mainWamPath.room} className={css2.miniTile}>
-              <span className={css2.miniLabel}>TEMAN SEKAMAR</span>
-              <span className={css2.miniValue}>{room ? room.title : "Kamar"}</span>
-              <span className={css2.miniSub}>{room ? room.sub : t("peserta.me.roomWaiting")}</span>
-            </a>
-          </>
-        )}
+      {!navigator && isBod && <div className={css2.pairTiles}>
+        <Link href="/wam2026/bod" className={css2.miniTile}>
+          <span className={css2.miniLabel}>DATA BOD</span>
+          <span className={css2.miniValue}>Skor game</span>
+          <span className={css2.miniSub}>Klasemen sementara</span>
+        </Link>
+        <Link href="/wam2026/bod/data" className={css2.miniTile}>
+          <span className={css2.miniLabel}>JEJAK KARBON</span>
+          <span className={css2.miniValue}>7.740 kg</span>
+          <span className={css2.miniSub}>Lihat ringkasan</span>
+        </Link>
       </div>}
       <RowGroup>
         {room
           ? <Row icon={<KeyRound />} title={room.title} sub={room.sub} href={mainWamPath.room} />
           : <Row icon={<KeyRound />} title={t("screen.room")} sub={t("peserta.me.roomWaiting")} href={mainWamPath.room} />}
+        {/* Kelompokku: the team card (roles, tagline) is reached from here now that the two tiles are gone (owner, 23 Des). */}
+        {!navigator && !isBod && <Row icon={<Users />} title={t("peserta.me.myGroup")} value={groupName ?? undefined} sub={groupSize ? t("peserta.me.groupSize", { n: groupSize }) : undefined} href="/wam2026/saya/kelompok" />}
         <Row icon={<TrainFront />} title={t("screen.travel")} href={mainWamPath.travel()} />
       </RowGroup>
       <EyebrowLabel as="h2">{t("peserta.me.eventInfo")}</EyebrowLabel>

@@ -145,7 +145,7 @@ describe("Saya", () => {
     expect(roomLinks.length).toBeGreaterThanOrEqual(1);
     for (const link of roomLinks) expect(link.getAttribute("href")).toBe(mainWamPath.room);
     expect(screen.queryByRole("link", { name: /Jejak karbon/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /KELOMPOKKU/ }).getAttribute("href")).toBe("/wam2026/saya/kelompok");
+    expect(screen.getByRole("link", { name: /Kelompokku/ }).getAttribute("href")).toBe("/wam2026/saya/kelompok");
     unmount();
     render(<SayaScreen {...props} carbon />);
     expect(screen.getByRole("link", { name: /Jejak karbon/ }).getAttribute("href")).toBe(mainWamPath.carbon("saya"));
