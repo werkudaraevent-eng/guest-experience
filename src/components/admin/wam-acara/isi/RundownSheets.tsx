@@ -137,7 +137,7 @@ export function SessionSheet({ session, cancel = false, dates, date, people, gui
       <Field id={`${id}-description`} label="Keterangan" optional error={problems.description}>
         <textarea className="textarea" {...described(`${id}-description`, problems.description)} value={draft.description} maxLength={2000} rows={2} onChange={event => set({ description: event.target.value })} />
       </Field>
-      <Field id={`${id}-contact`} label="Kontak panitia" optional hint="Tombol Hubungi di detail sesi." error={problems.contactId}>
+      <Field id={`${id}-contact`} label="PIC sesi" optional hint="Muncul sebagai tombol Hubungi untuk peserta dan Chat PIC untuk intern." error={problems.contactId}>
         <PersonSelect id={`${id}-contact`} people={people} value={draft.contactId} onChange={contactId => set({ contactId })} error={problems.contactId} />
       </Field>
     </fieldset>

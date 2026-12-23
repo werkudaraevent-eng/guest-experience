@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { CalendarPlus, ClipboardPaste, Copy, ListChecks, MapPin, MoveVertical, Pencil, Plus, Shirt, Trash2 } from "lucide-react";
+import { CalendarPlus, ClipboardPaste, Copy, ListChecks, MapPin, MoveVertical, Pencil, Plus, Shirt, Trash2, UserRound } from "lucide-react";
 import { ConsoleButton, PageHeader, Pill, SegmentedControl, type Crumb } from "@/components/console";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
@@ -216,10 +216,11 @@ function SessionRow({ session, names, clash, busy, showDate = false, prepOf, onE
     <article className={`${css.session} ${session.status === "draf" ? css.sessionDraft : ""} ${session.status === "batal" ? css.sessionCancelled : ""}`} aria-label={`${timeRange(session)} ${session.title}`}>
       <div className={css.sessionMain}>
         <button type="button" className={css.sessionTitle} onClick={onEdit}>{session.title}</button>
-        {(session.place || session.dresscode) && <div className={css.meta}>
+        <div className={css.meta}>
           {session.place && <span><MapPin size={14} aria-hidden />{session.place}</span>}
           {session.dresscode && <span><Shirt size={14} aria-hidden />{session.dresscode}</span>}
-        </div>}
+          <span><UserRound size={14} aria-hidden />{session.contactId ? `PIC: ${names.get(session.contactId) ?? "panitia"}` : "Belum ada PIC"}</span>
+        </div>
         <div className={css.chips}>
           <Pill tone={statusTone[session.status]}>{sessionStatusLabels[session.status]}</Pill>
           {session.kind !== "sesi" && <Pill tone="neutral">{sessionKindLabels[session.kind]}</Pill>}
