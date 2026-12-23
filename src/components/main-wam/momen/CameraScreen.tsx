@@ -584,7 +584,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     <input ref={galleryInput} className={css.hidden} type="file" accept={acceptPhotos} multiple onChange={onPicked} tabIndex={-1} aria-hidden />
 
     {edit && <PhotoEditor photos={edit.photos} pending={edit.pending} candidates={candidates} lang={lang} taken={edit.takenAt} ask={tagAsk} onAskChange={askTags} keep={keep} onKeepChange={keepOriginal}
-      canKeep={!edit.fromGallery} geo={detect && !edit.fromGallery ? { mode: geo.mode, toggle: geo.toggle } : null} sending={edit.sending}
+      canKeep={!edit.fromGallery} geo={detect && !edit.fromGallery ? { mode: geo.mode, toggle: geo.toggle, explaining: geo.explaining, proceed: geo.proceed, later: geo.later } : null} sending={edit.sending}
       demo={demo?.editor ? { tags: demo.editor.tags, query: demo.editor.query, cur: demo.editor.cur, all: demo.editor.all, looks: demo.editor.looks, panel: demo.editor.panel } : undefined}
       onSend={sendEdit} onRetake={() => dismiss("kamera")} />}
     <Sheet open={sheet === "galeri"} onClose={() => setSheet(null)} title={t("momen.gallery")} history={live !== "menyala"}>

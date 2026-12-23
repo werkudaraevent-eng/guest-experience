@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, CloudOff, Ellipsis, EyeOff, Hourglass, Images, MoveHorizontal, Plus } from "lucide-react";
+import { Camera, CircleCheck, CloudOff, Ellipsis, EyeOff, Hourglass, Images, MessageCircle, MoveHorizontal, Plus, X } from "lucide-react";
 import { useKnown, useLang, useT } from "@/components/main-wam/i18n";
-import { ShellActions, ShellChrome } from "@/components/main-wam/shell";
-import { Banner, Button, IconBox, IconButton, Spinner, TopBar, useToast } from "@/components/main-wam/ui";
+import { ShellChrome } from "@/components/main-wam/shell";
+import { Avatar, Banner, Button, IconBox, IconButton, Spinner, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
+import { clock, type Lang } from "@/lib/main-wam/i18n";
 import { HEART, myReaction, withReaction, type ReactionCount } from "@/lib/main-wam/momen/reactions";
+import { wibTime } from "@/lib/main-wam/rundown";
 import { createSeenQueue, refusedForGoodStatus, type SeenQueue } from "@/lib/main-wam/momen/seen";
 import { stackCountSpoken, type StackMode } from "@/lib/main-wam/momen/stack";
 import { type FeedAnswer, type FeedPhoto, type Reactor, type SessionFilter } from "@/lib/main-wam/momen/types";
@@ -17,10 +19,24 @@ import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
 import { CommentsSheet } from "./CommentsSheet";
 import { DeletePhotoDialog, PhotoOptionsSheet, refusedForGood, ReportSheet } from "./MomenSheets";
-import { QuickReactions, ReactorsSheet } from "./Reactions";
+import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions";
 import { StackDeck } from "./StackDeck";
 import { MomenQueueRunner } from "./upload/QueueRunner";
 import css from "./momen.module.css";
+
+/*
+ * Words of Instan n02/n03 that have no key in the dictionary yet (the i18n files belong to another change); both
+ * languages here so the screen still follows the person's language.
+ */
+const WORDS: Record<Lang, { commentFor: (name: string) => string; comment: string; comments: (n: number) => string; seenToast: string; openTimeline: string }> = {
+  id: { commentFor: name => `Tulis komentar untuk ${name}`, comment: "Tulis komentar", comments: n => `${n} komentar`, seenToast: "Sudah dilihat. Tetap ada di Timeline.", openTimeline: "Buka Timeline" },
+  en: { commentFor: name => `Write a comment for ${name}`, comment: "Write a comment", comments: n => `${n} comments`, seenToast: "Seen. It stays in the Timeline.", openTimeline: "Open Timeline" },
+};
+
+/** The line under the owner's name: the known place (never an exact position) and the time it was taken, HH.MM WIB. */
+function bylineMeta(photo: FeedPhoto, lang: Lang): string {
+  return [photo.place?.trim(), clock(lang, wibTime(photo.takenAt))].filter(Boolean).join(" · ");
+}
 
 /** Simpan foto in the photo's options: the large file as a download (a sample photo: its local picture). */
 function saveOf(photo: FeedPhoto): { href: string; name: string } {
@@ -66,17 +82,16 @@ function readFlag(key: string): boolean {
 }
 
 /**
- * M01–M04: Momen as a stack of photos to swipe through (Instagram Instants), every photo for everyone. The stack
- * holds only the photos not seen yet (the person's own one shows once, first): a photo that was in front counts as
- * seen and is not in the stack next time (it stays in the Mozaik and in the session's photos); at the end "Kamu sudah lihat semua" (M03), and a
- * photo that comes in later appears there as new (a light poll while that panel is up). The title bar has only the
- * Foto button. There is no counter of photos and no next/previous button: the stack is swiped.
- * Messages under a photo are postponed: there is no comment UI at all.
- * Reactions: eight plain emoji under the photo (4 × 2), a small pill inside the photo (three avatars and the number of
- * reactions; a tap on it opens the list of who reacted with what, where one's own reaction can be taken back); one
- * per person, a tap on the same emoji takes it back, a double tap on the photo is the red heart. "…" on the photo → Laporkan foto (M04) or Hapus foto (one's own). Opened at
- * one photo (`foto`, from a toast or a note), it starts at that photo with ‹ Foto. The server gave the first page; more pages
- * come five cards ahead; seen photos are told to the server in small batches.
+ * Instan (FigCraft n02/n03/n07/n08, locked 23 Dec 2026): a dark screen of its own (no shell bar, no bottom nav).
+ * Top: close, Galeri and Kamera. The photo is a big rounded card with the next unseen one peeking behind it; inside it the
+ * caption and the reactions pill (a tap opens who reacted, n08). Under the card: the owner (name · kelompok, place · time),
+ * the reaction cluster (four emoji and +, which opens every emoji in one grid, n07; not on one's own photo), then the
+ * comment field and the comment count (both open the comments sheet). The stack holds only the photos not seen yet: a
+ * photo that was in front counts as seen, and swiping it away says it stays in the Timeline (n03). At the end
+ * "Kamu sudah lihat semua" with Buka Timeline, and a photo that comes in later appears there as new (a light poll).
+ * One reaction per person, a tap on the same emoji takes it back, a double tap on the photo is the red heart. "…" on the
+ * photo: Laporkan foto (M04) or Hapus foto (one's own). The server gave the first page; more pages come five cards
+ * ahead; seen photos are told to the server in small batches.
  */
 export function MomenStack(props: MomenStackProps) {
   const { mode, session, mozaik, migrated } = props;
@@ -103,7 +118,9 @@ export function MomenStack(props: MomenStackProps) {
   const reactionRuns = useRef(new Map<string, number>());
   const demo = props.demo;
   const [hiddenForMe, setHiddenForMe] = useState<Set<string>>(() => new Set(demo?.hiddenForMe && props.items[props.startIndex] ? [props.items[props.startIndex].id] : []));
-  const [sheet, setSheet] = useState<"pilihan" | "lapor" | "hapus" | "daftar" | "komentar" | null>(demo?.sheet ?? null);
+  const [sheet, setSheet] = useState<"pilihan" | "lapor" | "hapus" | "daftar" | "komentar" | "reaksi" | null>(demo?.sheet ?? null);
+  /** The "Sudah dilihat" toast on screen, so the next swipe replaces it instead of piling them up. */
+  const seenToast = useRef<number | null>(null);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [deleting, setDeleting] = useState(false);
   const [spoken, setSpoken] = useState("");
@@ -217,6 +234,11 @@ export function MomenStack(props: MomenStackProps) {
   useEffect(() => { if (!demo && next && !loading && !loadError && items.length - index <= 5) void loadMore(); }, [items.length, index, next, loading, loadError, loadMore, demo]);
 
   function move(to: number, how: "swipe" | "key") {
+    // Swiped past (n03): the photo leaves the stack of new ones but stays in the Timeline. Not at the end: the panel says it.
+    if (mode === "baru" && to > index && to < items.length) {
+      if (seenToast.current !== null) toast.dismiss(seenToast.current);
+      seenToast.current = toast.show({ text: WORDS[lang].seenToast, tone: "plain", duration: 2500 });
+    }
     setIndex(to);
     if (how !== "swipe") setSpoken(to >= items.length ? t("momen.stack.seenAll") : stackCountSpoken(mode, props.offset + to, total, lang));
     if (!hintSeen) { setHintSeen(true); try { window.localStorage.setItem(HINT_KEY, "1"); } catch { /* not kept */ } }
@@ -311,7 +333,8 @@ export function MomenStack(props: MomenStackProps) {
     panel = <><IconBox icon={CircleCheck} size={64} round /><h2 className={css.panelTitle}>{t("momen.stack.seenAll")}</h2>
       <p className={css.panelBody}>{t("momen.stack.seenAllBody")}</p>
       <div className={css.panelActions}>
-        <Button block icon={Plus} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button>
+        <Button block href={mainWamPath.moments()}>{WORDS[lang].openTimeline}</Button>
+        <Button block variant="tonal" icon={Plus} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button>
       </div></>;
   }
 
@@ -322,33 +345,49 @@ export function MomenStack(props: MomenStackProps) {
   const ownHidden = !!props.own && current?.id === props.own.id;
   const photoActions = !!current && !noCard && !panel;
   const ownHiddenOptions = ownHidden && !!current && !photoActions;
+  const words = WORDS[lang];
+  const commentLabel = current ? (current.mine ? words.comment : words.commentFor(current.owner.name)) : "";
   return <>
     {!demo && <MomenQueueRunner />}
-    {mode === "galeri" ? <>
-      <ShellChrome hideTopBar />
-      <div className={css.ownBar}>
-        <TopBar variant="back" title={t("momen.photoShort")} backHref={backHref}
-          onBack={event => { if (window.history.length > 1) { event.preventDefault(); router.back(); } }} />
-      </div>
-    </> : <ShellActions>
-      <Button size="m" icon={<Plus />} href={mainWamPath.camera()} className={css.photoBtn}><span className={css.photoLabel}>{t("momen.photoShort")}</span></Button>
-    </ShellActions>}
+    <ShellChrome hideTopBar hideNav />
 
-    <div className={css.view}>
+    <div className={`${css.view} ${css.instan}`}>
+      <div className={css.bar}>
+        <IconButton icon={X} label={t("ui.close")} href={backHref}
+          onClick={event => { if (window.history.length > 1) { event.preventDefault(); router.back(); } }} />
+        <span className={css.barEnd}>
+          <IconButton icon={Images} label={t("momen.gallery")} href={mainWamPath.gallery()} />
+          <IconButton icon={Camera} label={t("momen.takePhoto")} href={mainWamPath.camera()} />
+        </span>
+      </div>
       {!online && <Banner tone="offline" className={css.banner}>{t("momen.stack.offline")}</Banner>}
 
       <div className={css.stage}>
       <StackDeck items={noCard ? [] : items} index={noCard ? 0 : index} onIndex={move} onLike={photo => { if (myReaction(reactionsOf(photo)) !== HEART) void react(photo, HEART); }}
-        onReactors={() => setSheet("daftar")} onComments={photoActions ? () => setSheet("komentar") : undefined} onOptions={photoActions ? () => setSheet("pilihan") : undefined} reactionsOf={reactionsOf} commentCountOf={commentCountOf} me={props.me} now={now} panel={panel}
+        onReactors={() => setSheet("daftar")} onOptions={photoActions ? () => setSheet("pilihan") : undefined} reactionsOf={reactionsOf} me={props.me} now={now} panel={panel}
         label={t("ui.moments")} describe={at => stackCountSpoken(mode, props.offset + at, total, lang)} seenTag={mode === "galeri"} />
 
+      {photoActions && <div className={css.byline}>
+        <Avatar name={current!.owner.name} photo={current!.owner.photo} size={32} />
+        <span className={css.bylineText}>
+          <span className={css.bylineName}>{current!.owner.group ? `${current!.owner.name} · ${current!.owner.group}` : current!.owner.name}</span>
+          <span className={css.bylineMeta}>{bylineMeta(current!, lang)}</span>
+        </span>
+      </div>}
       <p className={css.hint}>{hint}</p>
       <p className={css.sr} aria-live="polite">{spoken}</p>
 
       <div className={css.actions}>
-        {photoActions && !current!.mine && <QuickReactions chosen={chosen} onPick={emoji => void react(current!, emoji)} />}
+        {photoActions && !current!.mine && <ReactionCluster chosen={chosen} onPick={emoji => void react(current!, emoji)} onMore={() => setSheet("reaksi")} />}
         {ownHiddenOptions && <IconButton icon={Ellipsis} label={t("momen.photoOptions")} onClick={() => setSheet("pilihan")} />}
       </div>
+
+      {photoActions && <div className={css.commentRow}>
+        <button type="button" className={css.commentField} aria-haspopup="dialog" onClick={() => setSheet("komentar")}>{commentLabel}</button>
+        <button type="button" className={css.commentCount} aria-haspopup="dialog" aria-label={words.comments(commentCountOf(current!))} onClick={() => setSheet("komentar")}>
+          <MessageCircle aria-hidden /><span aria-hidden>{commentCountOf(current!)}</span>
+        </button>
+      </div>}
       </div>
     </div>
 
@@ -358,6 +397,7 @@ export function MomenStack(props: MomenStackProps) {
       onCountChange={(photoId, count) => setCommentCounts(prev => ({ ...prev, [photoId]: count }))} />
     {current && <PhotoOptionsSheet open={sheet === "pilihan"} onClose={() => setSheet(null)} owner={current.owner.name} mine={current.mine} save={saveOf(current)}
       onReport={() => setSheet("lapor")} onDelete={() => setSheet("hapus")} />}
+    {current && !current.mine && <ReactionPickerSheet open={sheet === "reaksi"} onClose={() => setSheet(null)} chosen={chosen} onPick={emoji => void react(current, emoji)} />}
     <ReportSheet open={sheet === "lapor"} onClose={() => setSheet(null)} onSubmit={report} />
     <DeletePhotoDialog open={sheet === "hapus"} busy={deleting} mozaik={mozaik} onCancel={() => setSheet(null)} onConfirm={removeMine} />
   </>;

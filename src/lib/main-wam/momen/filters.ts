@@ -77,7 +77,8 @@ export const MAX_TILE_BYTES = 60 * 1024;
 export const PHOTOS_PER_10_MINUTES = 30;
 export const PHOTOS_PER_DAY = 200;
 /** Max characters for photo status/caption and text-card posts. */
-export const CAPTION_MAX = 200;
+/** Owner, 23 Dec 2026: one limit for Instan and Timeline (the same post shows in both). */
+export const CAPTION_MAX = 120;
 /** How many reports one person may send per 10 minutes (RISET §8: an attack is not a report). */
 export const REPORTS_PER_10_MINUTES = 10;
 /** Different reporters that hide a photo for everyone until panitia decide (task: ≥ 3). */
@@ -109,7 +110,7 @@ export const photoStartSchema = z.object({
   /** Picked from the gallery (not the camera): never a "foto langsung", and no position is kept. */
   gallery: z.boolean().default(false),
   /** Optional status or description attached to the post. */
-  caption: z.string().trim().max(CAPTION_MAX, "Status maksimal 200 karakter.").nullable().optional(),
+  caption: z.string().trim().max(CAPTION_MAX, "Status maksimal 120 karakter.").nullable().optional(),
 });
 /** What the phone sends (tags, geo and gallery may be left out: the schema fills them in). */
 export type PhotoStart = z.input<typeof photoStartSchema>;

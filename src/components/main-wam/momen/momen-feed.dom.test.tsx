@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { QUICK_REACTIONS, reactionTotal } from "@/lib/main-wam/momen/reactions";
-import { sampleFeedSemua } from "@/lib/main-wam/momen/sample";
+import { HEART } from "@/lib/main-wam/momen/reactions";
+import type { FeedPhoto } from "@/lib/main-wam/momen/types";
 import { ToastProvider } from "@/components/main-wam/ui";
 
 const pushMock = vi.fn();
@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/wam2026/momen",
 }));
 
-const { MomenFeed } = await import("./MomenFeed");
+const { MomenFeed, reactorsLine } = await import("./MomenFeed");
 const { ActionsSlotContext } = await import("@/components/main-wam/shell/ShellSlots");
 
 beforeAll(() => {
@@ -25,11 +25,35 @@ beforeAll(() => {
 beforeEach(() => { pushMock.mockClear(); });
 afterEach(() => cleanup());
 
+/** Fake people and posts (public repo: no real names). */
+function post(id: string, extra: Partial<FeedPhoto> = {}): FeedPhoto {
+  return {
+    id,
+    owner: { id: `o-${id}`, name: "Rani", photo: null, group: "OPUS" },
+    place: "Kereta ke Malang",
+    audience: "semua",
+    sessionId: null,
+    width: 1080,
+    height: 1080,
+    takenAt: "2027-01-05T10:02:00+07:00",
+    visibleAt: "2027-01-05T10:02:00+07:00",
+    status: "tampil",
+    reactions: [{ emoji: HEART, count: 14, mine: false }, { emoji: "👏", count: 6, mine: false }, { emoji: "🔥", count: 4, mine: false }],
+    reactors: [{ id: "p1", name: "Sari", photo: null }, { id: "p2", name: "Laras", photo: null }],
+    caption: "Foto bareng dulu sebelum naik kereta.",
+    commentCount: 12,
+    seen: false,
+    mine: false,
+    src: { kecil: null, besar: null },
+    ...extra,
+  };
+}
+
 const baseProps = {
   mode: "baru" as const,
   session: null,
   sessionTitle: "Sesi Pembukaan",
-  items: sampleFeedSemua.slice(0, 2).map(item => ({ ...item, mine: false })),
+  items: [post("a"), post("b", { owner: { id: "o-b", name: "Bagas", photo: null, group: "OPUS" }, place: null, reactions: [], reactors: [], commentCount: 0, seen: true })],
   next: null,
   total: 2,
   startIndex: 0,
@@ -39,12 +63,26 @@ const baseProps = {
   anyPhotos: true,
   own: null,
   eventName: "WAM 2026",
+  me: { name: "Nadia", photo: null },
   nowIso: "2027-01-05T10:05:00+07:00",
   demo: {},
 };
 
+const renderFeed = (props: Partial<typeof baseProps> & { instanHref?: string } = {}) => render(<ToastProvider><MomenFeed {...baseProps} {...props} /></ToastProvider>);
+
+describe("reactorsLine", () => {
+  const words = { and: "dan", others: (n: number) => `${n} lainnya`, count: (n: number) => `${n} reaksi` };
+  it("names two people then the rest, or one, or only the count", () => {
+    expect(reactorsLine(["Sari", "Laras", "Bagas"], 24, words)).toBe("Sari, Laras, dan 22 lainnya");
+    expect(reactorsLine(["Sari"], 4, words)).toBe("Sari dan 3 lainnya");
+    expect(reactorsLine(["Sari", "Laras"], 2, words)).toBe("Sari dan Laras");
+    expect(reactorsLine(["Sari"], 1, words)).toBe("Sari");
+    expect(reactorsLine([], 7, words)).toBe("7 reaksi");
+  });
+});
+
 describe("MomenFeed", () => {
-  it("puts the Galeri icon-only link to the left of Posting in ShellActions (Mozaik opens from Galeri) and removes feed Mozaik cards and top switch", () => {
+  it("puts the Galeri icon-only link to the left of Posting in ShellActions", () => {
     const slot = document.createElement("div");
     document.body.append(slot);
     render(
@@ -57,61 +95,87 @@ describe("MomenFeed", () => {
       ["Galeri", "/wam2026/momen/galeri"],
       ["Posting", "/wam2026/momen/kamera"],
     ]);
-    expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.queryByText(/Mozaik WAM 2026|Lihat Mozaik lengkap/)).toBeNull();
     slot.remove();
   });
 
-  it("navigates to /wam2026/momen/instan (or custom instanHref) from the right-edge peek trigger", () => {
-    const { rerender } = render(<ToastProvider><MomenFeed {...baseProps} /></ToastProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Buka Momen Instan" }));
+  it("opens Instan from the corner stack with the unseen count, and hides it when nothing is unseen", () => {
+    const { rerender } = renderFeed();
+    fireEvent.click(screen.getByRole("button", { name: "Buka Momen Instan, 1 foto belum dilihat" }));
     expect(pushMock).toHaveBeenCalledWith("/wam2026/momen/instan");
 
     pushMock.mockClear();
     rerender(<ToastProvider><MomenFeed {...baseProps} instanHref="/dev-preview/wam2026/momen?layar=M01-instan" /></ToastProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Buka Momen Instan" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Buka Momen Instan/ }));
     expect(pushMock).toHaveBeenCalledWith("/dev-preview/wam2026/momen?layar=M01-instan");
+
+    rerender(<ToastProvider><MomenFeed {...baseProps} items={baseProps.items.map(item => ({ ...item, seen: true }))} /></ToastProvider>);
+    expect(screen.queryByRole("button", { name: /^Buka Momen Instan/ })).toBeNull();
   });
 
-  it("renders headerless IG-style cards with author below photo and reaction summary inside the photo", () => {
-    render(<ToastProvider><MomenFeed {...baseProps} /></ToastProvider>);
-    const firstPhoto = baseProps.items[0];
-    const firstPost = screen.getAllByRole("article")[0];
-    const photoBox = firstPost.firstElementChild as HTMLElement;
-    const bodyBox = firstPost.children[1] as HTMLElement;
-
-    expect(photoBox.querySelector("img, span")).toBeTruthy();
-    expect(within(photoBox).queryByText(firstPhoto.owner.name)).toBeNull();
-    expect(within(bodyBox).getByText(firstPhoto.owner.name)).toBeTruthy();
-    if (firstPhoto.caption) {
-      expect(within(bodyBox).getByText(firstPhoto.caption)).toBeTruthy();
-    }
-
-    const total = reactionTotal(firstPhoto.reactions);
-    if (total > 0) {
-      expect(within(photoBox).getByRole("button", { name: new RegExp(`${total} reaksi`) })).toBeTruthy();
-    }
-    expect(firstPost.textContent).not.toMatch(/Reaksi|komentar/i);
+  it("shows the header with kelompok, place and time, no like or comment icon buttons, and the reactor names", () => {
+    renderFeed();
+    const [first, second] = screen.getAllByRole("article");
+    expect(within(first).getByText("Rani")).toBeTruthy();
+    expect(within(first).getByText("OPUS · Kereta ke Malang · 10.02")).toBeTruthy();
+    // No place: the session's title stands in.
+    expect(within(second).getByText(/^OPUS · Sesi Pembukaan · /)).toBeTruthy();
+    expect(within(first).queryByRole("button", { name: /^(Suka|Komentar|Tambah reaksi|\d+ komentar)$/ })).toBeNull();
+    expect(within(first).getByRole("button", { name: "Sari, Laras, dan 22 lainnya" })).toBeTruthy();
+    expect(within(first).getByText("Foto bareng dulu sebelum naik kereta.")).toBeTruthy();
+    expect(within(first).getByRole("button", { name: "Lihat semua 12 komentar" })).toBeTruthy();
+    // No reactions yet: a small "Beri reaksi" instead of the row; no comments: no "Lihat semua".
+    expect(within(second).getByRole("button", { name: "Beri reaksi" })).toBeTruthy();
+    expect(within(second).queryByRole("button", { name: /Lihat semua/ })).toBeNull();
   });
 
-  it("uses the exact same 8 quick reactions as Instan and updates reaction summary count optimistically", () => {
-    render(<ToastProvider><MomenFeed {...baseProps} /></ToastProvider>);
-    const firstPhoto = baseProps.items[0];
-    const initialTotal = reactionTotal(firstPhoto.reactions);
-    const firstPost = screen.getAllByRole("article")[0];
+  it("opens the row pop-up from the reaction icons, picks a reaction, and opens Lainnya", () => {
+    renderFeed();
+    const first = screen.getAllByRole("article")[0];
+    const icons = within(first).getByRole("button", { name: "Beri reaksi" });
+    fireEvent.click(icons);
+    expect(icons.getAttribute("aria-expanded")).toBe("true");
+    const popup = within(first).getByRole("group", { name: "Reaksi cepat" });
+    expect(within(popup).getByRole("button", { name: "Pilih reaksi lain" }).textContent).toContain("Lainnya");
 
-    fireEvent.click(within(firstPost).getByRole("button", { name: /Tambah reaksi|Ubah reaksi/ }));
-    const picker = within(firstPost).getByRole("group", { name: "Reaksi cepat" });
-    const options = within(picker).getAllByRole("button");
-    expect(options).toHaveLength(QUICK_REACTIONS.length);
-    for (const emoji of QUICK_REACTIONS) {
-      expect(within(picker).getByRole("button", { name: new RegExp(emoji) })).toBeTruthy();
-    }
+    fireEvent.click(within(popup).getByRole("button", { name: "Reaksi 😂" }));
+    expect(within(first).queryByRole("group", { name: "Reaksi cepat" })).toBeNull();
+    expect(within(first).getByRole("button", { name: "Kamu, Sari, dan 23 lainnya" })).toBeTruthy();
+    expect(within(first).getByRole("button", { name: "Ubah reaksi, pilihanmu 😂" })).toBeTruthy();
 
-    fireEvent.click(within(picker).getByRole("button", { name: new RegExp(QUICK_REACTIONS[2]) }));
-    const updatedTotal = initialTotal + 1;
-    expect(within(firstPost).getByRole("button", { name: new RegExp(`${updatedTotal} reaksi`) })).toBeTruthy();
-    expect(within(firstPost).queryByRole("group", { name: "Reaksi cepat" })).toBeNull();
-    expect(within(firstPost).getByRole("button", { name: new RegExp(`Ubah reaksi, pilihanmu ${QUICK_REACTIONS[2]}`) })).toBeTruthy();
+    // Escape closes the pop-up; Lainnya opens the sheet of every reaction.
+    fireEvent.click(within(first).getByRole("button", { name: "Ubah reaksi, pilihanmu 😂" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(within(first).queryByRole("group", { name: "Reaksi cepat" })).toBeNull();
+    fireEvent.click(within(first).getByRole("button", { name: "Ubah reaksi, pilihanmu 😂" }));
+    fireEvent.click(within(first).getByRole("button", { name: "Pilih reaksi lain" }));
+    expect(screen.getByRole("dialog", { name: "Pilih reaksi" })).toBeTruthy();
+  });
+
+  it("opens who reacted from the names", () => {
+    renderFeed();
+    const first = screen.getAllByRole("article")[0];
+    fireEvent.click(within(first).getByRole("button", { name: "Sari, Laras, dan 22 lainnya" }));
+    expect(screen.getByRole("dialog", { name: /^Reaksi/ })).toBeTruthy();
+  });
+
+  it("opens the typing bar from Tulis komentar, sends, updates the count and closes; Escape closes too", () => {
+    renderFeed();
+    const first = screen.getAllByRole("article")[0];
+    fireEvent.click(within(first).getByRole("button", { name: /Tulis komentar/ }));
+    const bar = screen.getByRole("form", { name: "Tulis komentar untuk Rani" });
+    const input = within(bar).getByPlaceholderText("Tulis komentar untuk Rani") as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    const send = within(bar).getByRole("button", { name: "Kirim komentar" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+
+    fireEvent.change(input, { target: { value: "Seru banget" } });
+    fireEvent.click(send);
+    expect(screen.queryByRole("form", { name: "Tulis komentar untuk Rani" })).toBeNull();
+    expect(within(first).getByRole("button", { name: "Lihat semua 13 komentar" })).toBeTruthy();
+
+    fireEvent.click(within(first).getByRole("button", { name: /Tulis komentar/ }));
+    expect(screen.getByRole("form", { name: "Tulis komentar untuk Rani" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("form", { name: "Tulis komentar untuk Rani" })).toBeNull();
   });
 });

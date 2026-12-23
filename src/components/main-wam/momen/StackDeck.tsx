@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Ellipsis, MessageCircle } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Ellipsis } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { IconButton, Pill, PhotoFill } from "@/components/main-wam/ui";
 import { HEART, type ReactionCount } from "@/lib/main-wam/momen/reactions";
-import { photoAlt, photoMeta, pileTilt, swipeDecision, TAP_SLOP } from "@/lib/main-wam/momen/stack";
+import { photoAlt, swipeDecision, TAP_SLOP } from "@/lib/main-wam/momen/stack";
 import type { FeedPhoto } from "@/lib/main-wam/momen/types";
 import { ReactionSummary } from "./Reactions";
 import { useFreshAddress } from "./useFreshAddress";
@@ -14,13 +14,14 @@ import css from "./momen.module.css";
 /*
  * The swipe stack (RISET §4): Pointer Events on the front card with touch-action: pan-y (the page
  * keeps vertical scrolling, the card takes sideways moves), pointer capture only once a move is a
- * swipe (so a tap still reaches the side buttons), pointercancel puts the card back. At most three
+ * swipe (so a tap still reaches the buttons), pointercancel puts the card back. At most three
  * cards in the page; the next large photo is fetched ahead. Swipe left = next, right = previous, and the arrow
- * keys when the stack has focus; there are no next/previous buttons (final prototype: the photo is only swiped).
- * Inside the front card: the owner's pill and the photo's options on top, the reactions it got as a small pill
- * at the bottom left (three avatars and the count; one tap on it opens the list of who reacted with what). The cards behind lie at a
- * tilt of their own (pileTilt, from the photo's id) so it shows there are more; the next one straightens as it
- * comes to the front. Reduced motion: no throw, the next photo fades in (the tilt stays as it is).
+ * keys when the stack has focus; there are no next/previous buttons.
+ * Instan n02 (FigCraft, locked 23 Dec 2026): the front photo is a big rounded card, the next unseen one peeks
+ * behind it at the top (smaller, dimmed) and comes forward when the front one is thrown off (rotate + slide).
+ * Inside the front card, at the bottom on a dark gradient: the caption, centred, and under it the reactions
+ * pill (one tap opens who reacted). The owner, the comments and the reactions to give live under the card
+ * (MomenStack). Reduced motion: no throw, the next photo fades in.
  */
 
 const tone = (id: string) => ((parseInt(id.replace(/[^0-9a-f]/gi, "").slice(-4) || "0", 16) % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6;
@@ -45,7 +46,7 @@ function CardPhoto({ photo, large, alt }: { photo: FeedPhoto; large: boolean; al
   </>;
 }
 
-export function StackDeck({ items, index, onIndex, onLike, onReactors, onComments, onOptions, reactionsOf, commentCountOf, me, now, panel, label, describe, seenTag, children }: {
+export function StackDeck({ items, index, onIndex, onLike, onReactors, onOptions, reactionsOf, me, now, panel, label, describe, seenTag, children }: {
   items: FeedPhoto[];
   index: number;
   onIndex: (next: number, how: "swipe" | "key") => void;
@@ -53,14 +54,10 @@ export function StackDeck({ items, index, onIndex, onLike, onReactors, onComment
   onLike: (photo: FeedPhoto) => void;
   /** A tap on the reaction pills of the front photo: open the list of who reacted with what. */
   onReactors?: (photo: FeedPhoto) => void;
-  /** A tap on the comment pill at the bottom right of the front photo. */
-  onComments?: (photo: FeedPhoto) => void;
   /** The "…" on the front card. */
   onOptions?: (photo: FeedPhoto) => void;
   /** The reactions to show on a photo (the screen keeps the ones just given); the photo's own when left out. */
   reactionsOf?: (photo: FeedPhoto) => ReactionCount[];
-  /** Number of visible comments to show on the comment pill. */
-  commentCountOf?: (photo: FeedPhoto) => number;
   /** The viewer, for their avatar on the reactions pill. */
   me?: { name: string; photo: string | null } | null;
   now: Date;
@@ -181,9 +178,7 @@ export function StackDeck({ items, index, onIndex, onLike, onReactors, onComment
         const isFront = offset === 0;
         if (isFront && showPanel) return null;
         const alt = photoAlt(photo, now, lang);
-        const tilt = isFront ? null : pileTilt(photo.id);
-        const lie = tilt ? { "--tilt": `${tilt.angle}deg`, "--peek-x": `${tilt.x}px`, "--peek-y": `${tilt.y}px`, "--peek-scale": tilt.scale } as CSSProperties : undefined;
-        return <div key={photo.id} ref={isFront ? front : undefined} className={css.card} data-place={place} style={lie}
+        return <div key={photo.id} ref={isFront ? front : undefined} className={css.card} data-place={place}
           role={isFront ? "group" : undefined} aria-roledescription={isFront ? "slide" : undefined} aria-label={isFront ? `${describe(index)}. ${alt}` : undefined}
           aria-hidden={isFront ? undefined : true}
           {...(isFront ? { ...swipe, onClick: onMiddleTap, onClickCapture: swallow } : {})}>
@@ -192,36 +187,14 @@ export function StackDeck({ items, index, onIndex, onLike, onReactors, onComment
           {isFront && photo.mine && <span className={css.mineTag} aria-hidden><Pill tone="onmedia">{t("momen.yourPhoto")}</Pill></span>}
           {isFront && seenTag && photo.seen && !photo.mine && <span className={css.mineTag} aria-hidden><Pill tone="onmedia">{t("momen.seenTag")}</Pill></span>}
           {isFront && onOptions && <IconButton className={css.options} variant="onmedia" icon={Ellipsis} label={t("momen.photoOptions")} onClick={() => onOptions(photo)} />}
-          {isFront && photo.caption && (
-            <p className={css.cardCaption}>{photo.caption}</p>
-          )}
           {isFront && (() => {
             const reactions = reactionsOf ? reactionsOf(photo) : photo.reactions;
-            return <ReactionSummary reactions={reactions} preview={photo.reactors} me={me} mine={reactions.some(entry => entry.mine)} own={photo.mine} onOpen={onReactors ? () => onReactors(photo) : undefined} />;
+            if (!photo.caption && !reactions.length) return null;
+            return <div className={css.cardFoot}>
+              {photo.caption && <p className={css.cardCaption}>{photo.caption}</p>}
+              <ReactionSummary reactions={reactions} preview={photo.reactors} me={me} mine={reactions.some(entry => entry.mine)} own={photo.mine} onOpen={onReactors ? () => onReactors(photo) : undefined} />
+            </div>;
           })()}
-          {isFront && onComments && (() => {
-            const count = commentCountOf ? commentCountOf(photo) : (photo.commentCount ?? 0);
-            return (
-              <button
-                type="button"
-                className={css.commentPill}
-                aria-label={`${count} komentar`}
-                onPointerDown={event => event.stopPropagation()}
-                onClick={event => { event.stopPropagation(); onComments(photo); }}
-              >
-                <span className={css.commentPillInner} aria-hidden>
-                  <MessageCircle size={18} />
-                  <span>{count}</span>
-                </span>
-              </button>
-            );
-          })()}
-          <div className={css.info} aria-hidden>
-            <span className={css.who}>
-              <span className={css.name}>{photo.owner.name}</span>
-              <span className={css.meta}>{photoMeta(photo, now, lang)}</span>
-            </span>
-          </div>
         </div>;
       })}
       {showPanel && <div ref={front} className={`${css.card} ${css.panel}`} data-place="front" role="group" aria-roledescription="slide" aria-label={describe(index)} {...swipe} onClickCapture={swallow}>

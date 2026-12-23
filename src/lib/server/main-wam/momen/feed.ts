@@ -15,7 +15,9 @@ import type { MainWamContext } from "../gate";
 import { trySendMainWamNote } from "../notes";
 import { demoFeed, demoSessionCounts } from "../demo-momen";
 import { mainWamPeople } from "../people";
-import { sessionById } from "../read";
+import { allSessions, listGroups, sessionById } from "../read";
+import { readCenterRow, readPlaceRows } from "../peta/store";
+import { photoPlace, type KnownPoint } from "@/lib/main-wam/momen/place";
 import { viewAddress } from "./storage";
 
 /*
@@ -84,17 +86,53 @@ async function photoExtras(ids: string[]): Promise<{ captions: Map<string, strin
   return { captions, commentCounts };
 }
 
+/**
+ * The owner's kelompok and the place name for a page of photos (owner's decision 23 Dec 2026): the session's place from
+ * the agenda, else the nearest known point (the hotel, the map's places) within 300 m of the position kept with the photo.
+ * The exact position never leaves the server. Any trouble is an empty answer (the photo shows without them).
+ */
+async function photoWhere(rows: FeedRow[]): Promise<{ groups: Map<string, string>; places: Map<string, string> }> {
+  const groups = new Map<string, string>();
+  const places = new Map<string, string>();
+  try {
+    const ids = rows.map(row => row.id);
+    const [groupRead, sessionRead, signals, placeRows, center] = await Promise.all([
+      listGroups().catch(() => ({ data: [] as { name: string; members: { employeeId: string }[] }[] })),
+      allSessions().catch(() => ({ data: [] as { id: string; place: string }[] })),
+      db().from("mw_photo_signals").select("photo_id,geo_lat,geo_lng").in("photo_id", ids).then(answer => (answer.error ? [] : (answer.data ?? []) as { photo_id: string; geo_lat: number | null; geo_lng: number | null }[]), () => []),
+      readPlaceRows().catch(() => ({ data: [] })),
+      readCenterRow().catch(() => ({ data: null })),
+    ]);
+    for (const group of groupRead.data) for (const member of group.members) groups.set(member.employeeId, group.name);
+    const sessionPlace = new Map(sessionRead.data.map(session => [session.id, session.place]));
+    const points: KnownPoint[] = [];
+    const c = center.data as Record<string, unknown> | null;
+    if (c && typeof c.name === "string" && typeof c.lat === "number" && typeof c.lng === "number") points.push({ name: c.name, lat: c.lat, lng: c.lng });
+    for (const raw of placeRows.data as Record<string, unknown>[]) {
+      if (raw.active === false || typeof raw.name !== "string" || typeof raw.lat !== "number" || typeof raw.lng !== "number") continue;
+      points.push({ name: raw.name, lat: raw.lat, lng: raw.lng });
+    }
+    const geo = new Map(signals.filter(row => row.geo_lat !== null && row.geo_lng !== null).map(row => [row.photo_id, { lat: row.geo_lat as number, lng: row.geo_lng as number }]));
+    for (const row of rows) {
+      const place = photoPlace(row.session_id ? sessionPlace.get(row.session_id) : null, geo.get(row.id) ?? null, points);
+      if (place) places.set(row.id, place);
+    }
+  } catch { /* shown without kelompok or place */ }
+  return { groups, places };
+}
+
 /** Rows of the feed as the app shows them: nama panggilan, view addresses. */
 export async function feedPhotos(rows: FeedRow[], context: MainWamContext, now = Date.now()): Promise<FeedPhoto[]> {
   if (!rows.length) return [];
   const ids = rows.map(row => row.id);
-  const [people, previews, extras] = await Promise.all([mainWamPeople(), reactorPreviews(ids, context.viewer.id), photoExtras(ids)]);
+  const [people, previews, extras, where] = await Promise.all([mainWamPeople(), reactorPreviews(ids, context.viewer.id), photoExtras(ids), photoWhere(rows)]);
   return Promise.all(rows.map(async row => {
     const person = people.get(row.owner_id);
     // The small copy keeps its address for the hour (the grid stays cached); the large one closes within 15 minutes (audit L5).
     const [kecil, besar] = await Promise.all([row.thumb_key ? viewAddress(row.thumb_key, "kecil", now) : viewAddress(row.file_key, "besar", now), viewAddress(row.file_key, "besar", now)]);
     return {
-      id: row.id, owner: { id: row.owner_id, name: person?.name ?? "Rekan", photo: person?.photo ?? null },
+      id: row.id, owner: { id: row.owner_id, name: person?.name ?? "Rekan", photo: person?.photo ?? null, group: where.groups.get(row.owner_id) ?? null },
+      place: where.places.get(row.id) ?? null,
       audience: oneOf(PHOTO_AUDIENCES, row.audience, "semua"), sessionId: row.session_id, width: row.width, height: row.height,
       takenAt: row.taken_at, visibleAt: row.visible_at, status: oneOf(PHOTO_STATUSES, row.status, "tampil"),
       reactions: parseReactions(row.reactions),

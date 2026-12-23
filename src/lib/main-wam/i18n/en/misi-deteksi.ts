@@ -1,7 +1,7 @@
 /** English of id/misi-deteksi.ts: the same keys and {variables}. */
 export const enMisiDeteksi = {
   "momen.cam.geo.off": "Tag location",
-  "momen.cam.geo.note": "Location is only used to match missions. Nobody else sees it, and it goes with your photo.",
+  "momen.cam.geo.note": "Location is used for the place name on your photo and to match missions. Nobody else sees your exact position, and it goes with your photo.",
   "momen.cam.geo.blockedNote": "Location is blocked in this browser. Open the site settings to allow it, or send photos without a location.",
   "misi.auto.group": "Missions",
   "misi.auto.sent": "Your photo was submitted for the mission {title}",

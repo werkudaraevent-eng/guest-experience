@@ -1,46 +1,52 @@
 /*
- * Momen (M01–M03): the stack, in the app's theme like every tab (light or dark; no surface of its own).
- * Prototype .wam-stackview, .wam-stackcard, .wam-react, .wam-camerabtn. Tokens only. Only what sits on a
- * photo (the name pill, the options, the reaction pills) keeps the fixed media colours: they sit on a scrim, not on the page. The card takes the height that is left
- * (the deck is a flex item and a size container), from 4:5 up to 9:16, so the actions sit right under it on any screen.
+ * Instan (FigCraft p13 n02/n03, locked 23 Dec 2026): a dark screen of its own, whatever the app's theme. Top bar (close,
+ * Galeri, Kamera), the photo as a big rounded card with the next unseen photo peeking behind it at the top, the owner
+ * under the card, the reaction cluster, then the comment field and the comment count. Only what sits on a photo
+ * (the options, the pills, the caption) uses the fixed media colours on a scrim or gradient.
  */
-/* The page's column is the height of the screen (the frame's <main> grows to it): the title bar (with the camera) above, then the
-   stage, which holds the cards, the line under them and the quick reactions. The cards take whatever height is left
-   (a flex item, no fixed number), up to a 9:16 card; the line and the actions follow right under them, and
-   on a very tall screen the three are centred together instead of drifting apart. */
-.view { --mw-deck-max: calc((min(100vw, var(--mw-column)) - var(--mw-space-48)) * 1.78 + var(--mw-space-16)); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--mw-space-16); }
-.stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+/* The page's column is the height of the screen (the frame's <main> grows to it): the bar, then the stage, which holds the
+   cards, the owner, the reactions and the comment row. The cards take whatever height is left (a flex item, no fixed
+   number), up to a 5:6 card; on a very tall screen the stage is centred instead of drifting apart. */
+.view { --mw-deck-max: calc((min(100vw, var(--mw-column)) - var(--mw-space-40, 40px)) * 1.2 + var(--mw-space-24)); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--mw-space-20, 20px); }
+.stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: calc(var(--mw-space-16) + var(--mw-safe-bottom, 0px)); }
 .banner { margin-top: var(--mw-space-12); }
 
-/* Foto at the end of the bar: 16 px from the screen's edge like the page (the bar keeps 6 px for icon buttons);
-   its word gives way (it stays the button's name for a screen reader) on a narrow screen (under 360 px, or zoom 200%), so "Terbaru" keeps its line. */
-.photoBtn { margin-right: calc(var(--mw-space-8) + 2px); }
-/* Galeri, an icon on its own left of Foto: 44 round, 4 px between the two. */
-.galleryBtn { margin-right: var(--mw-space-4); }
-@media (max-width: 359.98px) { .photoBtn { width: 44px; min-height: 44px; padding-inline: 0; gap: 0; }
-  .photoLabel { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+/* The dark Instan surface: the kit's text and surface tokens turn light-on-dark inside it (the sheets and toasts are
+   outside it and keep the app's theme). */
+.instan {
+  --ins-bg: #1c1512;
+  --ins-on: #fff;
+  --ins-muted: rgb(255 255 255 / 0.64);
+  --ins-fill: rgb(255 255 255 / 0.1);
+  --ins-stroke: rgb(255 255 255 / 0.22);
+  --mw-text-1: var(--ins-on); --mw-text-2: var(--ins-muted); --mw-text-3: var(--ins-muted);
+  --mw-surface: var(--ins-fill); --mw-surface-2: var(--ins-fill); --mw-outline: var(--ins-stroke); --mw-press: rgb(255 255 255 / 0.1);
+  padding-top: var(--mw-safe-top); background: var(--ins-bg); color: var(--ins-on); color-scheme: dark;
+}
+:global([data-main-wam]):has(.instan) { background-color: #1c1512; }
+/* The kit's toast ("Sudah dilihat. Tetap ada di Timeline.") sits just above the comment row. */
+:global(:root):has(.instan) { --mw-toast-bottom: 80px; }
 
-/* Opened at one photo (from Mozaik, a toast, a note): the frame's bar is replaced by ‹ "Foto". */
-.ownBar { padding-top: var(--mw-safe-top); }
+/* Top: close at the left, Galeri and Kamera at the right (44 targets, the bar keeps 8 px to the screen's edge). */
+.bar { display: flex; align-items: center; justify-content: space-between; min-height: var(--mw-topbar-h, 56px); margin: 0 calc(-1 * var(--mw-space-12)); }
+.barEnd { display: inline-flex; align-items: center; gap: var(--mw-space-4); }
 
-/* The deck takes the space between the title bar and the line under it (flex 1), at least 240 and at most
-   a 9:16 card (+16 for the cards peeking behind). Short screens scroll instead of squeezing the card. */
-.deck { position: relative; flex: 1 1 0; min-height: 240px; max-height: var(--mw-deck-max); margin-top: var(--mw-space-12); outline: none; }
+/* The deck takes the space between the bar and the owner's line (flex 1), at least 240 and at most a 5:6 card
+   (+24 at the top for the card peeking behind). Short screens scroll instead of squeezing the card. */
+.deck { position: relative; flex: 1 1 0; min-height: 240px; max-height: var(--mw-deck-max); margin-top: var(--mw-space-8); outline: none; }
 /* The size container is absolutely placed: its height is known before its cards are laid out (a flex
    item's is not, in Chromium, and the cards would resolve 100cqh to 0). */
 .deckInner { position: absolute; inset: 0; container-type: size; }
-.deck:focus-visible { outline-offset: 4px; border-radius: var(--mw-radius-24); }
-/* The pile: centred in the deck (16 and 16 from the screen's edges on the panel; the front card leaves 8 + 8 more for the cards behind, so
-   the margins left and right are equal), as wide as the deck (less 16 for the cards behind) and as tall as it, but never taller than 9:16
-   nor, when the room is short, wider than 4:5 allows. The photo fills it (object-fit: cover). */
+.deck:focus-visible { outline-offset: 4px; border-radius: 64px; }
+/* The pile: centred in the deck, as wide as it, 5:6, never taller than the room (24 kept above for the peek). */
 .pile {
-  --w: min(calc(100cqw - var(--mw-space-16)), calc((100cqh - var(--mw-space-16)) * 0.8));
-  position: relative; width: var(--w); height: min(calc(100cqh - var(--mw-space-16)), calc(var(--w) * 1.78));
-  margin-left: calc((100cqw - var(--w)) / 2);
+  --w: min(100cqw, calc((100cqh - var(--mw-space-24)) / 1.2));
+  position: relative; width: var(--w); height: calc(var(--w) * 1.2);
+  margin: var(--mw-space-24) 0 0 calc((100cqw - var(--w)) / 2);
 }
 
-/* A panel (empty, all seen, hidden, loading) is not a photo: it takes the whole deck, not a 4:5 card, and a short deck drops its icon. */
-.deck[data-panel] .pile { --w: 100cqw; height: calc(100cqh - var(--mw-space-16)); margin-left: 0; }
+/* A panel (empty, all seen, hidden, loading) is not a photo: it takes the whole deck, not a 5:6 card, and a short deck drops its icon. */
+.deck[data-panel] .pile { --w: 100cqw; height: calc(100cqh - var(--mw-space-24)); margin-left: 0; }
 @container (max-height: 300px) {
   .panel { padding: var(--mw-space-16); gap: var(--mw-space-8); }
   .panelInner { gap: var(--mw-space-8); }
@@ -48,55 +54,35 @@
   .panelTitle { font: var(--mw-type-subtitle); }
 }
 
+/* The photo card (n02: radius 64, no frame). The next unseen card peeks behind it at the top, smaller and dimmed; "later"
+   waits behind that one, out of sight, so it can come forward without a jump. */
 .card {
-  position: absolute; inset: 0; z-index: 2; border-radius: var(--mw-radius-28); overflow: hidden; background: var(--mw-photo-bg); border: 6px solid var(--mw-media-on); box-shadow: var(--mw-elev-3);
-  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  position: absolute; inset: 0; z-index: 2; border-radius: 64px; overflow: hidden; background: var(--mw-photo-bg); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  transform-origin: 50% 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   transition: transform 260ms var(--mw-ease-standard), filter 260ms var(--mw-ease-standard), opacity 160ms linear;
 }
-/* The cards behind lie at a tilt of their own (StackDeck sets --tilt, --peek-x/y, --peek-scale from the photo's id: 2 to 7 degrees either
-   way, a small shift, smaller the more it leans so the corners stay on the screen); the front one is straight, so the next card
-   straightens as it comes forward. "later" is a little lower and darker still. */
-.card[data-place="next"] { z-index: 1; transform: translate(var(--peek-x, 6px), var(--peek-y, 8px)) rotate(var(--tilt, 3deg)) scale(var(--peek-scale, 0.95)); filter: brightness(0.88); pointer-events: none; }
-.card[data-place="later"] { z-index: 0; transform: translate(calc(var(--peek-x, 10px) * 1.4), calc(var(--peek-y, 12px) * 1.4)) rotate(var(--tilt, 6deg)) scale(calc(var(--peek-scale, 0.9) - 0.03)); filter: brightness(0.76); pointer-events: none; }
-/* The front photo lies a little crooked, like a print on a table (prototipe .sc.s0); a drag takes over with its own transform. */
-.card[data-place="front"] { transform: rotate(-2deg); }
+.card[data-place="next"] { z-index: 1; transform: translateY(calc(-1 * var(--mw-space-24))) scale(0.84); filter: brightness(0.55); pointer-events: none; }
+.card[data-place="later"] { z-index: 0; transform: translateY(calc(-1 * var(--mw-space-24))) scale(0.7); filter: brightness(0.4); opacity: 0; pointer-events: none; }
 .card[data-dragging] { transition: none; will-change: transform; cursor: grabbing; }
 .fill { position: absolute; inset: 0; }
 .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
 .photo[data-loaded="false"] { opacity: 0; }
 .photo[data-loaded="true"] { opacity: 1; transition: opacity 200ms linear; }
 
-/* The owner's pill sits on top (the reaction pills take the bottom), the options button at the top right. */
-.info {
-  position: absolute; left: var(--mw-space-12); top: var(--mw-space-12); z-index: 3; display: flex; align-items: center;
-  max-width: calc(100% - var(--mw-space-12) * 2 - var(--mw-touch)); padding: 6px 10px;
-  border-radius: var(--mw-radius-full); background: var(--mw-media-scrim); color: var(--mw-media-on); pointer-events: none; backdrop-filter: blur(6px);
+/* On the photo: "Fotomu" / "Sudah dilihat" at the top middle, the options at the top right, inside the 64 corner. */
+.mineTag { position: absolute; left: 50%; top: var(--mw-space-16); z-index: 3; transform: translateX(-50%); pointer-events: none; }
+.options { position: absolute; top: var(--mw-space-16); right: var(--mw-space-16); z-index: 5; }
+/* The bottom of the card: a dark gradient, the caption centred in white (wrapped, never cut), the reactions pill under it. */
+.cardFoot {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-4);
+  padding: 72px var(--mw-space-24) var(--mw-space-16); background: linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0 / 0.72)); pointer-events: none;
 }
-.mineTag { position: absolute; left: var(--mw-space-12); top: 52px; z-index: 3; pointer-events: none; }
-.options { position: absolute; top: var(--mw-space-4); right: var(--mw-space-4); z-index: 5; }
+.cardFoot > * { pointer-events: auto; }
+.card .cardFoot > button, .card .cardFoot > div { position: relative; left: auto; bottom: auto; }
 .cardCaption {
-  position: absolute; left: var(--mw-space-12); right: var(--mw-space-12); bottom: calc(var(--mw-touch) + var(--mw-space-8)); z-index: 3;
-  margin: 0; padding: 6px 10px; border-radius: var(--mw-radius-12);
-  background: var(--mw-media-scrim); color: var(--mw-media-on); font: 600 13px/18px var(--mw-font-sans);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  pointer-events: none; backdrop-filter: blur(6px);
+  margin: 0; max-width: 100%; color: var(--mw-media-on); font: 500 15px/21px var(--mw-font-sans); text-align: center; text-wrap: pretty;
+  overflow-wrap: anywhere; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); pointer-events: none;
 }
-.commentPill {
-  position: absolute; right: var(--mw-space-4); bottom: var(--mw-space-4); z-index: 4;
-  display: inline-flex; align-items: center; height: var(--mw-touch); margin: 0; padding: 0 var(--mw-space-4); border: 0; background: none;
-  cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: var(--mw-radius-full); transition: transform var(--mw-motion-press);
-}
-.commentPill:active { transform: scale(0.97); }
-.commentPill:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 2px; }
-.commentPillInner {
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--mw-space-12);
-  border-radius: var(--mw-radius-full); background: var(--mw-media-scrim); color: var(--mw-media-on);
-  font: 800 15px/1 var(--mw-display-font); font-variant-numeric: tabular-nums;
-}
-.who { min-width: 0; display: flex; align-items: baseline; font: 600 12px/16px var(--mw-font-sans); white-space: nowrap; overflow: hidden; }
-.name { overflow: hidden; text-overflow: ellipsis; }
-.meta { flex: none; }
-.meta::before { content: " · "; white-space: pre; }
 
 .burst { position: absolute; left: 50%; top: 50%; z-index: 4; width: 96px; height: 96px; margin: -48px 0 0 -48px; display: flex; align-items: center; justify-content: center; font-size: 80px; line-height: 1; pointer-events: none; animation: burst 700ms var(--mw-ease-decelerate) forwards; }
 @keyframes burst { 0% { transform: scale(0.4); opacity: 0; } 25% { transform: scale(1.1); opacity: 0.95; } 70% { transform: scale(1); opacity: 0.95; } 100% { transform: scale(1); opacity: 0; } }
@@ -104,31 +90,54 @@
 /* A panel in the card's place: loading, empty, all seen, hidden. */
 .panel {
   position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-12);
-  padding: var(--mw-space-24); border-radius: var(--mw-radius-24); text-align: center; background: var(--mw-surface-2); color: var(--mw-text-1);
+  padding: var(--mw-space-24); border-radius: 48px; text-align: center; background: var(--mw-surface-2); color: var(--mw-text-1);
 }
-.panelTitle { margin: 0; font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); text-wrap: balance; }
-.panelBody { margin: 0; max-width: 280px; font: var(--mw-type-body); color: var(--mw-text-2); text-wrap: balance; }
+.panelTitle { margin: 0; font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); text-wrap: balance; overflow-wrap: anywhere; }
+.panelBody { margin: 0; max-width: 280px; font: var(--mw-type-body); color: var(--mw-text-2); text-wrap: balance; overflow-wrap: anywhere; }
 .panelActions { align-self: stretch; display: flex; flex-direction: column; gap: var(--mw-space-8); margin-top: var(--mw-space-12); }
 
+/* Under the card, centred and small: avatar, "Nama · KELOMPOK" (bold), and "Tempat · 10.02" (muted) under it. */
+.byline { display: flex; align-items: center; justify-content: center; gap: var(--mw-space-8); margin-top: var(--mw-space-16); text-align: left; }
+.byline > :first-child { flex: none; }
+.bylineText { min-width: 0; display: flex; flex-direction: column; }
+.bylineName { font: 700 15px/20px var(--mw-font-sans); color: var(--ins-on, var(--mw-text-1)); overflow-wrap: anywhere; }
+.bylineMeta { font: 400 13px/18px var(--mw-font-sans); color: var(--ins-muted, var(--mw-text-2)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
 .hint {
-  display: flex; align-items: center; justify-content: center; gap: var(--mw-space-8); min-height: var(--mw-space-20); margin-top: var(--mw-space-12);
-  font: var(--mw-type-caption); color: var(--mw-text-2); text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: var(--mw-space-8); min-height: var(--mw-space-20); margin: var(--mw-space-4) 0 0;
+  font: var(--mw-type-caption); color: var(--mw-text-2); text-align: center; overflow-wrap: anywhere;
 }
 .hint > svg { flex: none; width: 16px; height: 16px; }
-.count { display: inline-flex; align-items: center; justify-content: center; gap: var(--mw-space-4); font: var(--mw-type-label); font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; }
-.count > svg { width: 16px; height: 16px; }
+.hint:empty { min-height: var(--mw-space-8); }
 
-/* The row under the photo: the quick reactions (nothing on one's own photo, but its height stays, so the card does not jump). */
-.actions { container-type: inline-size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-4); min-height: var(--mw-touch); padding: var(--mw-space-12) 0; }
+/* The reaction cluster (Reactions.tsx, layout "cluster"). Its height stays on one's own photo (no cluster there), so the card does not jump. */
+.actions { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-4); min-height: 134px; padding: var(--mw-space-8) 0 var(--mw-space-12); }
+
+/* The comment row: a pill that looks like a field (it opens the comments sheet), and the count beside it. */
+.commentRow { display: flex; align-items: center; gap: var(--mw-space-8); }
+.commentField {
+  flex: 1 1 auto; min-width: 0; min-height: 48px; margin: 0; padding: var(--mw-space-12) var(--mw-space-20, 20px); border: 1px solid var(--ins-stroke, var(--mw-outline)); border-radius: var(--mw-radius-full);
+  background: var(--ins-fill, var(--mw-surface-2)); color: var(--ins-muted, var(--mw-text-2)); font: 400 15px/20px var(--mw-font-sans); text-align: center; overflow-wrap: anywhere;
+  cursor: text; -webkit-tap-highlight-color: transparent; transition: background var(--mw-motion-press);
+}
+.commentCount {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 58px; min-height: 48px; margin: 0; padding: 0; border: 1px solid var(--ins-stroke, var(--mw-outline));
+  border-radius: var(--mw-radius-full); background: var(--ins-fill, var(--mw-surface-2)); color: var(--ins-on, var(--mw-text-1)); font: 700 15px/1 var(--mw-font-sans); font-variant-numeric: tabular-nums;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background var(--mw-motion-press), transform var(--mw-motion-press);
+}
+.commentCount > svg { flex: none; width: 22px; height: 22px; }
+.commentField:active, .commentCount:active { background: rgb(255 255 255 / 0.16); }
+.commentField:focus-visible, .commentCount:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 2px; }
 
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  /* No throw: the next photo simply fades in (the cards behind keep their tilt, as a still picture). */
+  /* No throw: the next photo simply fades in (the card behind keeps its place, as a still picture). */
   .card { transition: none; }
   .card[data-place="front"] { animation: fade 120ms linear; }
   .burst { animation: none; opacity: 0; }
   .photo[data-loaded="true"] { transition: none; }
+  .commentField, .commentCount { transition: none; }
 }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 

@@ -5,7 +5,7 @@
  */
 export const idMisiDeteksi = {
   "momen.cam.geo.off": "Tandai lokasi",
-  "momen.cam.geo.note": "Lokasi hanya untuk mencocokkan misi. Tidak terlihat peserta lain, dan dihapus bersama fotomu.",
+  "momen.cam.geo.note": "Lokasi dipakai untuk nama tempat di fotomu dan untuk mencocokkan misi. Posisi persismu tidak terlihat peserta lain, dan dihapus bersama fotomu.",
   "momen.cam.geo.blockedNote": "Izin lokasi ditolak di peramban ini. Buka pengaturan situs untuk mengizinkannya, atau kirim foto tanpa lokasi.",
   "misi.auto.group": "Misi",
   "misi.auto.sent": "Fotomu otomatis diajukan untuk misi {title}",

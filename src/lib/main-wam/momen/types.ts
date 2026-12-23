@@ -18,7 +18,9 @@ export const UMUM = "umum";
 /** A photo as the stack and the gallery show it. */
 export type FeedPhoto = {
   id: string;
-  owner: { id: string; name: string; photo: string | null };
+  owner: { id: string; name: string; photo: string | null; /** The owner's kelompok name ("OPUS"); absent before the server sends it. */ group?: string | null };
+  /** Where it was taken, as a known place name (the session's place or the nearest known point); never the exact position. */
+  place?: string | null;
   /** Always "semua" for a photo sent now; an earlier version could send "kelompok" (then only its kelompok sees it). */
   audience: PhotoAudience;
   sessionId: string | null;

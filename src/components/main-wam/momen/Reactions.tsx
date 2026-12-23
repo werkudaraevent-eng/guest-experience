@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/components/main-wam/i18n";
 import { Avatar, Banner, Button, Sheet, Skeleton } from "@/components/main-wam/ui";
 import { praWamRequest } from "@/components/pra-wam/api";
-import { departmentAbbr, QUICK_REACTIONS, reactionTotal, type ReactionCount } from "@/lib/main-wam/momen/reactions";
+import { Plus } from "lucide-react";
+import { departmentAbbr, HEART, QUICK_REACTIONS, REACTION_EMOJIS, reactionTotal, type ReactionCount } from "@/lib/main-wam/momen/reactions";
 import type { FeedPhoto, Reactor } from "@/lib/main-wam/momen/types";
 import { mainWamApi } from "@/lib/routes";
 import css from "./reactions.module.css";
@@ -65,6 +66,54 @@ export function QuickReactions({ chosen, onPick }: { chosen: string | null; onPi
       <span aria-hidden>{emoji}</span>
     </button>)}
   </div>;
+}
+
+/**
+ * The four reactions shown first (FigCraft p13 n02 and t02, locked 23 Dec 2026): Tepuk tangan, Suka, Keren, Lucu.
+ * The + opens ReactionPickerSheet with every emoji of the app.
+ */
+export const CLUSTER_REACTIONS = ["👏", HEART, "🔥", "😂"] as const;
+
+/**
+ * Instan (n02): the reactions float under the photo like Instagram Instants, top row Tepuk tangan, Suka (raised) and +,
+ * bottom row Keren and Lucu. `layout="row"` is the Timeline's pop-up (t02): the four in one row, then "Lainnya".
+ * One reaction per person: a tap chooses, the same one again takes it back.
+ */
+export function ReactionCluster({ chosen, onPick, onMore, layout = "cluster" }: {
+  chosen: string | null;
+  onPick: (emoji: string) => void;
+  onMore: () => void;
+  layout?: "cluster" | "row";
+}) {
+  const t = useT();
+  const [clap, heart, fire, laugh] = CLUSTER_REACTIONS;
+  const button = (emoji: string, slot: string) => <button key={emoji} type="button" className={css.clusterButton} data-slot={slot} aria-pressed={chosen === emoji}
+    aria-label={t("momen.react.give", { emoji })} onClick={() => onPick(emoji)}><span aria-hidden>{emoji}</span></button>;
+  const more = <button type="button" className={css.clusterButton} data-slot="more" aria-haspopup="dialog" aria-label={t("momen.react.more")} onClick={onMore}>
+    <Plus size={24} aria-hidden />{layout === "row" && <span className={css.clusterMoreLabel}>{t("momen.react.moreShort")}</span>}
+  </button>;
+  return <div className={css.cluster} data-layout={layout} role="group" aria-label={t("momen.react.quick")}>
+    {layout === "row"
+      ? <>{button(heart, "heart")}{button(clap, "clap")}{button(fire, "fire")}{button(laugh, "laugh")}{more}</>
+      : <>{button(clap, "clap")}{button(heart, "heart")}{more}{button(fire, "fire")}{button(laugh, "laugh")}</>}
+  </div>;
+}
+
+/** The + sheet (n07): every emoji of the app in ONE grid (no groups; owner 23 Dec 2026), scrolled when long. */
+export function ReactionPickerSheet({ open, onClose, chosen, onPick }: {
+  open: boolean;
+  onClose: () => void;
+  chosen: string | null;
+  onPick: (emoji: string) => void;
+}) {
+  const t = useT();
+  return <Sheet open={open} onClose={onClose} title={t("momen.react.pickTitle")}>
+    <p className={css.pickHint}>{t("momen.react.pickHint")}</p>
+    <div className={css.pickGrid} role="group" aria-label={t("momen.react.pickTitle")}>
+      {REACTION_EMOJIS.map(emoji => <button key={emoji} type="button" className={css.pickButton} aria-pressed={chosen === emoji}
+        aria-label={t("momen.react.give", { emoji })} onClick={() => { onPick(emoji); onClose(); }}><span aria-hidden>{emoji}</span></button>)}
+    </div>
+  </Sheet>;
 }
 
 type Loaded = { photo: string; state: "memuat" | "siap" | "gagal"; reactors: Reactor[] };

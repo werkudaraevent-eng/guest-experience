@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { HEART, withReaction } from "@/lib/main-wam/momen/reactions";
-import { pileTilt } from "@/lib/main-wam/momen/stack";
 import { sampleFeedSemua, sampleMosaic, sampleReactions, sampleReactors } from "@/lib/main-wam/momen/sample";
 import { sampleSessionIds, sampleSessions } from "@/lib/main-wam/sample";
 import { mainWamApi } from "@/lib/routes";
@@ -31,6 +30,7 @@ const { Mosaic } = await import("./Mosaic");
 const { MosaicCanvas } = await import("./MosaicCanvas");
 const { StackSkeleton } = await import("./Skeletons");
 const { ActionsSlotContext } = await import("@/components/main-wam/shell/ShellSlots");
+const { CLUSTER_REACTIONS } = await import("./Reactions");
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -51,12 +51,11 @@ describe("the stack", () => {
     expect(region.getAttribute("aria-roledescription")).toBe("carousel");
     expect(region.querySelectorAll("[data-place]")).toHaveLength(3);
     expect(screen.getByRole("group", { name: /^3 dari 24./ }).getAttribute("aria-label")).toBe("3 dari 24. Foto oleh Dimas, 10.02");
-    // The cards behind lie at a tilt of their own (2 to 7 degrees, from the photo's id); the front one is straight.
+    // n02: the next unseen photo peeks behind the front one (straight, no tilt); only the front card is spoken.
     const [front, next, later] = [...region.querySelectorAll<HTMLElement>("[data-place]")];
-    expect(front.style.getPropertyValue("--tilt")).toBe("");
-    expect(next.style.getPropertyValue("--tilt")).toBe(`${pileTilt(sampleFeedSemua[3].id).angle}deg`);
-    expect(later.style.getPropertyValue("--tilt")).toBe(`${pileTilt(sampleFeedSemua[4].id).angle}deg`);
-    expect(next.style.getPropertyValue("--tilt")).not.toBe(later.style.getPropertyValue("--tilt"));
+    expect([front, next, later].map(card => card.getAttribute("data-place"))).toEqual(["front", "next", "later"]);
+    expect(next.getAttribute("aria-hidden")).toBe("true");
+    expect(next.style.getPropertyValue("--tilt")).toBe("");
     expect(screen.queryByRole("button", { name: "Foto berikutnya" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Foto sebelumnya" })).toBeNull();
     fireEvent.keyDown(region, { key: "ArrowRight" });
@@ -81,18 +80,20 @@ describe("the stack", () => {
   const pillsButton = () => screen.getByRole("button", { name: /reaksi.*Ketuk untuk melihat siapa saja/ });
   /** Its number: the total of reactions. */
   const total = () => pillsButton().querySelector('[class*="sumCount"]')!.textContent;
-  const quick = (emoji: string) => screen.getByRole("button", { name: `Reaksi ${emoji}` });
+  const quick = (emoji: string) => within(screen.getByRole("group", { name: "Reaksi cepat" })).getByRole("button", { name: `Reaksi ${emoji}` });
   const mineQuick = (emoji: string) => quick(emoji).getAttribute("aria-pressed") === "true";
 
-  it("has only Posting in the bar (Galeri removed per 9ac), nothing to Mozaik, and no filter at all (no Semua / Kelompokku, no session chip)", () => {
+  it("has its own dark bar (n02): close at the left, Galeri and Kamera at the right; nothing in the shell's bar, no filter at all", () => {
     const slot = document.createElement("div");
     document.body.append(slot);
-    render(<ActionsSlotContext.Provider value={slot}><ToastProvider><MomenStack {...props} /></ToastProvider></ActionsSlotContext.Provider>);
-    expect([...slot.querySelectorAll("a")].map(link => [link.getAttribute("aria-label") ?? link.textContent, link.getAttribute("href")])).toEqual([["Posting", "/wam2026/momen/kamera"]]);
-    expect(within(slot).queryByRole("link", { name: "Galeri" })).toBeNull();
-    expect(slot.querySelector('a[href*="mozaik"]')).toBeNull();
+    const { container } = render(<ActionsSlotContext.Provider value={slot}><ToastProvider><MomenStack {...props} /></ToastProvider></ActionsSlotContext.Provider>);
+    expect(slot.children).toHaveLength(0);
+    const bar = container.querySelector('[class*="bar"]')!;
+    expect([...bar.querySelectorAll("a")].map(link => [link.getAttribute("aria-label"), link.getAttribute("href")])).toEqual([
+      ["Tutup", "/wam2026/momen"], ["Galeri", "/wam2026/momen/galeri"], ["Buat posting", "/wam2026/momen/kamera"],
+    ]);
+    expect(container.querySelector('[class*="instan"]')).toBeTruthy();
     expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.queryByRole("radio", { name: "Kelompokku" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Saring sesi/ })).toBeNull();
     expect(document.body.textContent).not.toMatch(/Kelompokku|Untuk:/);
     slot.remove();
@@ -110,19 +111,22 @@ describe("the stack", () => {
     expect(screen.getByRole("group", { name: /^Foto ke-3 dari 24 foto baru/ })).toBeTruthy();
   });
 
-  it("shows the reactions a photo got as one small pill inside it (three avatars and the number), and eight plain emoji under it", () => {
+  it("shows the reactions a photo got as one pill inside it, under the caption, and the cluster of four plus + under the card", () => {
     render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
     const front = screen.getByRole("group", { name: /^Foto ke-3 dari 24 foto baru/ });
     const button = within(front).getByRole("button", { name: "24 reaksi. Ketuk untuk melihat siapa saja" });
     expect(button.getAttribute("aria-haspopup")).toBe("dialog");
     expect(within(button).queryAllByRole("button")).toHaveLength(0);
     expect(total()).toBe("24");
+    // Caption first, the pill under it, both in the card's foot.
+    const foot = button.parentElement!;
+    expect(foot.className).toContain("cardFoot");
+    expect(foot.firstElementChild!.textContent).toBe(sampleFeedSemua[2].caption);
     // The server named nobody here: three round emoji stand in for the avatars.
     expect(button.querySelectorAll('[class*="avs"] > *')).toHaveLength(3);
-    const row = screen.getByRole("group", { name: "Reaksi cepat" });
-    expect(within(row).getAllByRole("button").map(item => item.getAttribute("aria-label"))).toEqual([HEART, "😂", "🔥", "👏", "😮", "🥹", "🎉", "👍"].map(emoji => `Reaksi ${emoji}`));
-    expect(screen.queryByRole("button", { name: "Pilih reaksi lain" })).toBeNull();
-    expect(row.parentElement!.className).toContain("actions");
+    const cluster = screen.getByRole("group", { name: "Reaksi cepat" });
+    expect(within(cluster).getAllByRole("button").map(item => item.getAttribute("aria-label"))).toEqual([...CLUSTER_REACTIONS.slice(0, 2).map(emoji => `Reaksi ${emoji}`), "Pilih reaksi lain", ...CLUSTER_REACTIONS.slice(2).map(emoji => `Reaksi ${emoji}`)]);
+    expect(cluster.parentElement!.className).toContain("actions");
   });
 
   it("the avatars are the people the server named, the viewer first while their reaction is on it (at most three)", () => {
@@ -135,25 +139,23 @@ describe("the stack", () => {
     expect(total()).toBe("8");
   });
 
-  it("reacts at once (optimistic) with one of the eight, the number goes up, the others step back, and the server is asked", async () => {
+  it("reacts at once (optimistic) with one of the cluster, the number goes up, and the server is asked", async () => {
     render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
-    expect(mineQuick("😮")).toBe(false);
-    fireEvent.click(quick("😮"));
+    expect(mineQuick("😂")).toBe(false);
+    fireEvent.click(quick("😂"));
     expect(total()).toBe("25");
-    expect(mineQuick("😮")).toBe(true);
-    expect(quick("🔥").hasAttribute("data-dim")).toBe(true);
-    expect(quick("😮").hasAttribute("data-dim")).toBe(false);
-    expect(document.body.textContent).toContain("Kamu bereaksi 😮");
-    await waitFor(() => expect(request).toHaveBeenCalledWith(mainWamApi.photoReaction(sampleFeedSemua[2].id), { method: "PUT", json: { emoji: "😮" } }));
+    expect(mineQuick("😂")).toBe(true);
+    expect(mineQuick("🔥")).toBe(false);
+    expect(document.body.textContent).toContain("Kamu bereaksi 😂");
+    await waitFor(() => expect(request).toHaveBeenCalledWith(mainWamApi.photoReaction(sampleFeedSemua[2].id), { method: "PUT", json: { emoji: "😂" } }));
   });
 
   it("a second tap on the same emoji takes the reaction back (DELETE)", async () => {
     render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
-    fireEvent.click(quick("😮"));
-    fireEvent.click(quick("😮"));
+    fireEvent.click(quick("😂"));
+    fireEvent.click(quick("😂"));
     expect(total()).toBe("24");
-    expect(mineQuick("😮")).toBe(false);
-    expect(quick("🔥").hasAttribute("data-dim")).toBe(false);
+    expect(mineQuick("😂")).toBe(false);
     expect(document.body.textContent).toContain("Reaksimu dibatalkan");
     await waitFor(() => expect(request).toHaveBeenLastCalledWith(mainWamApi.photoReaction(sampleFeedSemua[2].id), { method: "DELETE" }));
   });
@@ -223,18 +225,24 @@ describe("the stack", () => {
   it("puts the number back and says so when the server refuses (rollback)", async () => {
     request.mockImplementationOnce(async () => { throw new Error("Gagal."); });
     render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
-    fireEvent.click(quick("😮"));
+    fireEvent.click(quick("😂"));
     expect(total()).toBe("25");
     await waitFor(() => expect(total()).toBe("24"));
-    expect(mineQuick("😮")).toBe(false);
+    expect(mineQuick("😂")).toBe(false);
     expect(screen.getByText("Gagal.")).toBeTruthy();
   });
 
-  it("has no \"+\" and no sheet of other emoji: eight, and one tap", () => {
+  it("the cluster's + opens every emoji in one grid (n07), and a pick there reacts and closes it", async () => {
     render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
-    expect(screen.queryByRole("button", { name: "Pilih reaksi lain" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(within(screen.getByRole("group", { name: "Reaksi cepat" })).getAllByRole("button")).toHaveLength(8);
+    fireEvent.click(screen.getByRole("button", { name: "Pilih reaksi lain" }));
+    const sheet = screen.getByRole("dialog", { name: "Pilih reaksi" });
+    const grid = within(sheet).getByRole("group", { name: "Pilih reaksi" });
+    expect(within(grid).getAllByRole("button").length).toBeGreaterThan(CLUSTER_REACTIONS.length);
+    fireEvent.click(within(grid).getByRole("button", { name: "Reaksi 🎉" }));
+    expect(total()).toBe("25");
+    await waitFor(() => expect(request).toHaveBeenCalledWith(mainWamApi.photoReaction(sampleFeedSemua[2].id), { method: "PUT", json: { emoji: "🎉" } }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pilih reaksi" })).toBeNull());
   });
 
   it("a double tap on the photo is the red heart, once (a third tap does not take it back)", async () => {
@@ -274,12 +282,17 @@ describe("the stack", () => {
     expect(container.querySelector('[class*="actions"]')).toBeTruthy();
   });
 
-  it("no kelompok anywhere: the owner's pill says the name and the time, no lock", () => {
-    const { container } = render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
-    expect(container.textContent).not.toMatch(/Kelompok/);
-    const info = container.querySelector('[class*="who"]')!;
-    expect(info.textContent).toBe("Dimas10.02");
+  it("under the card: avatar, Nama · KELOMPOK and Tempat · HH.MM; without kelompok or place only what is known", () => {
+    const items = sampleFeedSemua.map((photo, index) => (index === 2 ? { ...photo, owner: { ...photo.owner, group: "OPUS" }, place: "Stasiun Contoh" } : photo));
+    const { container, unmount } = render(<ToastProvider><MomenStack {...props} items={items} /></ToastProvider>);
+    const byline = () => container.querySelector('[class*="byline"]')!;
+    expect(byline().querySelector('[class*="bylineName"]')!.textContent).toBe("Dimas · OPUS");
+    expect(byline().querySelector('[class*="bylineMeta"]')!.textContent).toBe("Stasiun Contoh · 10.02");
     expect(container.querySelector("svg.lucide-lock")).toBeNull();
+    unmount();
+    const { container: plain } = render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
+    expect(plain.querySelector('[class*="bylineName"]')!.textContent).toBe("Dimas");
+    expect(plain.querySelector('[class*="bylineMeta"]')!.textContent).toBe("10.02");
   });
 
   it("the options (…) sit on the photo, and reporting is still there for another person's photo", () => {
@@ -300,19 +313,31 @@ describe("the stack", () => {
     render(<ToastProvider><MomenStack {...props} items={sampleFeedSemua.slice(0, 5)} startIndex={5} total={5} /></ToastProvider>);
     expect(screen.getByRole("heading", { name: "Kamu sudah lihat semua" })).toBeTruthy();
     expect(screen.getByText("Foto baru dari rekan muncul di sini.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Buka Timeline" }).getAttribute("href")).toBe("/wam2026/momen");
     expect(screen.queryByRole("link", { name: "Buka Galeri" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Lihat Mozaik" })).toBeNull();
     expect(screen.getAllByRole("link", { name: "Buat posting" }).some(link => link.getAttribute("href") === "/wam2026/momen/kamera")).toBe(true);
   });
 
-  it("shows caption and comment pill on the front card in Instan and opens shared CommentsSheet", () => {
+  it("the comment field under the cluster (Tulis komentar untuk <nama>) and the count beside it both open the shared CommentsSheet", async () => {
     render(<ToastProvider><MomenStack {...props} startIndex={0} /></ToastProvider>);
     const first = sampleFeedSemua[0];
     const front = screen.getByRole("group", { name: /^Foto ke-1 dari 24 foto baru/ });
     if (first.caption) expect(within(front).getByText(first.caption)).toBeTruthy();
-    const commentBtn = within(front).getByRole("button", { name: /\d+ komentar/ });
-    fireEvent.click(commentBtn);
+    expect(within(front).queryByRole("button", { name: /komentar/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: `Tulis komentar untuk ${first.owner.name}` }));
     expect(screen.getByRole("dialog", { name: "Komentar" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Komentar" }), { key: "Escape" });
+    cleanup();
+    render(<ToastProvider><MomenStack {...props} startIndex={0} /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /^\d+ komentar$/ }));
+    expect(screen.getByRole("dialog", { name: "Komentar" })).toBeTruthy();
+  });
+
+  it("swiping a photo away says it stays in the Timeline (n03)", async () => {
+    render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
+    fireEvent.keyDown(screen.getByRole("region", { name: "Momen" }), { key: "ArrowRight" });
+    expect(await screen.findByText("Sudah dilihat. Tetap ada di Timeline.")).toBeTruthy();
   });
 
   it("a photo the server still sends as seen is not in the stack (an older database), and the start follows the photos left", () => {
@@ -331,36 +356,42 @@ describe("the stack", () => {
     expect(screen.queryByText("Sudah dilihat")).toBeNull();
   });
 
-  it("shows comment pill (icon + count only, no inline input) on the front card in Instan", () => {
+  it("the comment count is a 58 wide button with the icon and the number only; no inline input on the screen", () => {
     const { container } = render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
     expect(container.querySelector("textarea, input[type=text], input:not([type])")).toBeNull();
-    const commentBtn = screen.getByRole("button", { name: /\d+ komentar/ });
-    expect(commentBtn.textContent).toMatch(/^\d+$/);
+    const count = screen.getByRole("button", { name: /^\d+ komentar$/ });
+    expect(count.textContent).toMatch(/^\d+$/);
+    expect(count.querySelector("svg")).toBeTruthy();
   });
 });
 
-describe("the stack's height (the owner's Pixel 9 Pro: no empty gap between the cards and the actions)", () => {
+describe("the Instan layout (FigCraft n02, locked 23 Dec 2026)", () => {
   const css = readFileSync(join(process.cwd(), "src/components/main-wam/momen/momen.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  it("the deck is a flex item that takes what is left (no fixed reserve), up to a 9:16 card, and the actions follow it", () => {
+  it("the deck is a flex item that takes what is left, up to a 5:6 card with room above it for the photo peeking behind", () => {
     expect(css).not.toMatch(/--mw-reserve|100dvh/);
     expect(css).toMatch(/\.deck \{[^}]*flex: 1 1 0;[^}]*max-height: var\(--mw-deck-max\)/);
-    expect(css).toMatch(/--mw-deck-max: calc\([^;]*\* 1\.78/);
+    expect(css).toMatch(/--mw-deck-max: calc\([^;]*\* 1\.2/);
     expect(css).toMatch(/\.stage \{[^}]*justify-content: center/);
-    expect(css).not.toMatch(/\.actions \{[^}]*margin-top: auto/);
-    expect(css).toMatch(/\.pile \{[^}]*height: min\(calc\(100cqh/);
-  });
-  it("the front card is centred (left margin = right margin) and the eight emoji lie 4 × 2 with even gaps, wrapping by their own width", () => {
-    expect(css).toMatch(/\.pile \{[^}]*margin-left: calc\(\(100cqw - var\(--w\)\) \/ 2\)/);
+    expect(css).toMatch(/\.pile \{[^}]*height: calc\(var\(--w\) \* 1\.2\)/);
+    expect(css).toMatch(/\.pile \{[^}]*margin: var\(--mw-space-24\) 0 0 calc\(\(100cqw - var\(--w\)\) \/ 2\)/);
     expect(css).toMatch(/\.deck\[data-panel\] \.pile \{ --w: 100cqw;/);
-    expect(css).toMatch(/\.actions \{ container-type: inline-size;/);
-    const reactions = readFileSync(join(process.cwd(), "src/components/main-wam/momen/reactions.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    // Plain emoji, no card: no background of their own, 44 targets, 4 columns, then 3 and 2 when the row is narrow (room for three rows).
-    expect(reactions).toMatch(/\.quick \{[^}]*grid-template-columns: repeat\(4, 1fr\);[^}]*justify-items: center/);
-    expect(reactions).toMatch(/\.quickButton \{[^}]*width: var\(--mw-touch\);[^}]*height: var\(--mw-touch\);[^}]*background: none/);
-    expect(reactions).toMatch(/@container \(max-width: 199px\) \{ \.quick \{ grid-template-columns: repeat\(3, 1fr\); \} \}/);
-    expect(reactions).not.toMatch(/\.quickButton \{[^}]*background: var\(--mw-surface/);
   });
-  it("the stack draws its cards, the line and the actions inside one stage", () => {
+  it("the card is rounded 64 with no frame; the next one peeks at the top, smaller and dimmed; the front one is straight", () => {
+    expect(css).toMatch(/\.card \{[^}]*border-radius: 64px;/);
+    expect(css).not.toMatch(/\.card \{[^}]*border: 6px/);
+    expect(css).toMatch(/\.card\[data-place="next"\] \{[^}]*translateY\(calc\(-1 \* var\(--mw-space-24\)\)\) scale\(0\.84\);[^}]*filter: brightness/);
+    expect(css).not.toMatch(/\.card\[data-place="front"\] \{ transform: rotate/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.card \{ transition: none; \}/);
+  });
+  it("the caption wraps (never cut) on a dark gradient at the bottom of the card; the comment field is a 48 high pill", () => {
+    expect(css).toMatch(/\.cardFoot \{[^}]*bottom: 0;[^}]*linear-gradient/);
+    expect(css).toMatch(/\.cardCaption \{[^}]*text-align: center;[^}]*overflow-wrap: anywhere/);
+    expect(css).not.toMatch(/line-clamp|text-overflow|ellipsis/);
+    expect(css).toMatch(/\.commentField \{[^}]*min-height: 48px;[^}]*border: 1px solid[^}]*border-radius: var\(--mw-radius-full\)/);
+    expect(css).toMatch(/\.commentCount \{[^}]*width: 58px;[^}]*min-height: 48px/);
+    expect(css).toMatch(/\.instan \{[^}]*--ins-bg: #1c1512/);
+  });
+  it("the stack draws its cards, the owner, the cluster and the comment row inside one stage", () => {
     const { container } = render(<ToastProvider><MomenStack {...{
       mode: "baru" as const, session: null, sessionTitle: null, items: sampleFeedSemua, next: null, total: 24, startIndex: 2, offset: 0,
       mozaik: true, migrated: true, anyPhotos: true, own: null,
@@ -368,25 +399,9 @@ describe("the stack's height (the owner's Pixel 9 Pro: no empty gap between the 
     }} /></ToastProvider>);
     const stage = container.querySelector('[class*="stage"]')!;
     expect(stage.querySelector('[role="region"]')).toBeTruthy();
+    expect(stage.querySelector('[class*="byline"]')).toBeTruthy();
     expect(stage.querySelector('[class*="actions"]')).toBeTruthy();
-  });
-  it("the reactions sit inside the photo, bottom left, as ONE button: three tightly overlapped avatars and the number; the owner's pill is at the top", () => {
-    const reactions = readFileSync(join(process.cwd(), "src/components/main-wam/momen/reactions.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(reactions).toMatch(/\.sum \{[^}]*position: absolute;[^}]*left: var\(--mw-space-4\);[^}]*bottom: var\(--mw-space-4\)[^}]*height: var\(--mw-touch\)/);
-    expect(reactions).not.toMatch(/wrap-reverse/);
-    expect(reactions).toMatch(/\.avs > \* \+ \* \{ margin-left: -10px; \}/);
-    expect(reactions).toMatch(/\.sumCount \{[^}]*color: var\(--mw-media-on\)/);
-    expect(reactions).toMatch(/\.avs > :nth-child\(1\) \{ z-index: 3; \}/);
-    expect(reactions).toMatch(/@media \(prefers-reduced-motion: reduce\)[^]*\.sum, \.quickButton \{ transition: none; \}/);
-    // The cards behind lie at a tilt of their own; the front one is straight; reduced motion keeps the tilt but not the move.
-    expect(css).toMatch(/\.card\[data-place="next"\] \{[^}]*rotate\(var\(--tilt/);
-    expect(css).toMatch(/\.card\[data-place="later"\] \{[^}]*rotate\(var\(--tilt/);
-    expect(css).toMatch(/\.card\[data-place="front"\] \{ transform: rotate\(-2deg\); \}/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.card \{ transition: none; \}/);
-    expect(css).toMatch(/\.info \{[^}]*top: var\(--mw-space-12\)/);
-    expect(css).not.toMatch(/\.info \{[^}]*bottom:/);
-    expect(css).toMatch(/\.options \{[^}]*top: var\(--mw-space-4\);[^}]*right: var\(--mw-space-4\)/);
-    expect(css).not.toMatch(/\.filter\b|\.camera \{|\.react \{/);
+    expect(stage.querySelector('[class*="commentRow"]')).toBeTruthy();
   });
 });
 

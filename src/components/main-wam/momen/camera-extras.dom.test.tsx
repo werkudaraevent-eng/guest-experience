@@ -104,7 +104,7 @@ describe("the extras of a photo", () => {
     expect(within(editor).getByRole("button", { name: "Simpan asli di HP" })).toBeTruthy();
   });
 
-  it("Tandai lokasi is off until the browser allows it, and turning it on asks the browser then, from the tap (it shows a check when on)", async () => {
+  it("Tandai lokasi is off until the browser allows it; the first time on, the app explains first, and Lanjutkan lets the browser ask, from the tap (a check when on)", async () => {
     render(camera({ candidates: [], detect: true, demo: undefined }));
     await act(async () => undefined);
     expect(watchers).toHaveLength(0);
@@ -112,8 +112,26 @@ describe("the extras of a photo", () => {
     const location = screen.getByRole("switch", { name: "Tandai lokasi" });
     expect(location.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(location);
+    const ask = screen.getByRole("alertdialog", { name: "Izinkan lokasi?" });
+    expect(within(ask).getByText(/nama tempat di fotomu/)).toBeTruthy();
+    expect(watchers).toHaveLength(0);
+    fireEvent.click(within(ask).getByRole("button", { name: "Lanjutkan" }));
     expect(watchers).toHaveLength(1);
     expect(screen.getByRole("switch", { name: "Tandai lokasi" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("alertdialog", { name: "Izinkan lokasi?" })).toBeNull();
+  });
+
+  it("Nanti saja on the explanation leaves it off, and it is shown once: the next tap goes straight to the browser", async () => {
+    render(camera({ candidates: [], detect: true, demo: undefined }));
+    await act(async () => undefined);
+    await shoot();
+    fireEvent.click(screen.getByRole("switch", { name: "Tandai lokasi" }));
+    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Izinkan lokasi?" })).getByRole("button", { name: "Nanti saja" }));
+    expect(watchers).toHaveLength(0);
+    expect(screen.getByRole("switch", { name: "Tandai lokasi" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("switch", { name: "Tandai lokasi" }));
+    expect(screen.queryByRole("alertdialog", { name: "Izinkan lokasi?" })).toBeNull();
+    expect(watchers).toHaveLength(1);
   });
 
   it("when the browser already allows the location it starts on (no long text on the screen: the note is the tooltip), and one tap turns it off (remembered)", async () => {
@@ -123,8 +141,8 @@ describe("the extras of a photo", () => {
     await shoot();
     const location = screen.getByRole("switch", { name: "Tandai lokasi" });
     expect(location.getAttribute("aria-checked")).toBe("true");
-    expect(location.getAttribute("title")).toMatch(/^Lokasi hanya untuk mencocokkan misi/);
-    expect(screen.queryByText(/Lokasi hanya untuk/)).toBeNull();
+    expect(location.getAttribute("title")).toMatch(/^Lokasi dipakai untuk nama tempat di fotomu dan untuk mencocokkan misi/);
+    expect(screen.queryByText(/Lokasi dipakai untuk/)).toBeNull();
     fireEvent.click(location);
     expect(screen.getByRole("switch", { name: "Tandai lokasi" }).getAttribute("aria-checked")).toBe("false");
     expect(cleared).toHaveBeenCalled();

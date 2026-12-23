@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, Download, MapPin, Send, Tag } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
-import { Button, IconButton, Segmented, Skeleton, SkeletonGroup } from "@/components/main-wam/ui";
+import { Button, ConfirmDialog, IconButton, Segmented, Skeleton, SkeletonGroup } from "@/components/main-wam/ui";
 import { useModal } from "@/components/main-wam/ui/useModal";
 import { CAPTION_MAX } from "@/lib/main-wam/momen/filters";
 import type { Lang } from "@/lib/main-wam/i18n";
@@ -33,7 +33,8 @@ import css from "./photo-editor.module.css";
 
 export type EditorPhoto = { id: string; /** What is shown: an object URL of the plain picture (or a sample in the preview). */ url: string; fromGallery: boolean };
 export type EditorResult = { /** One look per photo, in the order of `photos`. */ looks: Look[]; /** The people chosen, each once. */ tags: string[]; /** Optional status or caption for the post. */ caption: string };
-export type EditorGeo = { mode: ShareMode; toggle: () => void };
+/** `explaining`: the app's own word on what the location is for, before the browser asks the first time (Lanjutkan = `proceed`, Nanti saja = `later`). */
+export type EditorGeo = { mode: ShareMode; toggle: () => void; explaining?: boolean; proceed?: () => void; later?: () => void };
 type Panel = "sign" | "filter";
 
 export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onAskChange, keep, onKeepChange, canKeep, geo, sending, demo, onSend, onRetake }: {
@@ -181,6 +182,8 @@ export function PhotoEditor({ photos, pending, candidates, lang, taken, ask, onA
         </div>
       </div>
     </dialog>
+    {geo?.proceed && geo.later && <ConfirmDialog open={!!geo.explaining} onCancel={geo.later} onConfirm={geo.proceed}
+      title={t("momen.geo.ask.title")} body={t("momen.geo.ask.body")} confirmLabel={t("momen.geo.ask.ok")} cancelLabel={t("momen.geo.ask.later")} />}
     {hasTags && <EditorTagSheet open={sheet} onClose={() => setSheet(false)} candidates={candidates} tags={tags} onTags={setTags} ask={ask} onAskChange={onAskChange} initialQuery={demo?.query} />}
   </>;
 }

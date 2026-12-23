@@ -1,27 +1,49 @@
-/* Momen Timeline & pemicu Instan tepi kanan. Tokens only. */
+/* Momen Timeline (FigCraft t01–t03, n01). Tokens only. */
 .wrap {
   display: flex;
   flex-direction: column;
   gap: var(--mw-space-12);
-  padding: var(--mw-space-12) var(--mw-space-16) var(--mw-space-24);
+  padding: var(--mw-space-8) 0 var(--mw-space-24);
 }
 .feed {
   display: flex;
   flex-direction: column;
-  gap: var(--mw-space-12);
+  gap: var(--mw-space-24);
 }
 .post {
   display: flex;
   flex-direction: column;
-  border-radius: var(--mw-radius-20);
-  background: var(--mw-surface);
-  border: 1px solid var(--mw-outline);
-  overflow: hidden;
+  min-width: 0;
 }
+
+/* Header: avatar, name, "KELOMPOK · Tempat · JJ.MM". */
+.postHead {
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-12);
+  padding: 0 var(--mw-space-16) var(--mw-space-8);
+}
+.postHeadText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.postAuthor {
+  font: var(--mw-type-body-strong);
+  color: var(--mw-text-1);
+  overflow-wrap: anywhere;
+}
+.postSub {
+  font: var(--mw-type-caption);
+  color: var(--mw-text-2);
+  overflow-wrap: anywhere;
+}
+
+/* The photo, full width. */
 .photoBox {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1 / 1;
   background: var(--mw-foto-empty);
   overflow: hidden;
 }
@@ -36,148 +58,252 @@
   object-fit: cover;
   display: block;
 }
+
+/* t02: the reactions in one row over the bottom of the photo. */
+.reactPopup {
+  position: absolute;
+  left: var(--mw-space-4);
+  right: var(--mw-space-4);
+  bottom: var(--mw-space-12);
+  display: flex;
+  justify-content: center;
+  animation: popIn var(--mw-motion-fast) var(--mw-ease-decelerate, ease-out);
+}
+.reactPopup [data-layout="row"] {
+  max-width: 100%;
+  min-width: 0;
+}
+.reactPopup [data-slot] {
+  flex: 1 1 0;
+  min-width: var(--mw-touch);
+  max-width: 72px;
+}
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
 .postBody {
   display: flex;
   flex-direction: column;
-  gap: var(--mw-space-8);
-  padding: var(--mw-space-8) var(--mw-space-16) var(--mw-space-16);
+  gap: var(--mw-space-4);
+  padding: var(--mw-space-4) var(--mw-space-16) 0;
 }
-.actions {
+
+/* Reaction row: top emoji (one button) and the names (another button). */
+.reactRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mw-space-8);
+  column-gap: var(--mw-space-4);
 }
-.reactBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--mw-space-4);
+.reactIcons,
+.reactNames,
+.reactEmpty,
+.allComments,
+.writeRow {
   min-height: var(--mw-touch);
-  min-width: var(--mw-touch);
-  padding: 0 var(--mw-space-12);
+  padding: 0;
   border: 0;
-  border-radius: var(--mw-radius-full);
-  background: var(--mw-surface-2);
+  background: none;
   color: var(--mw-text-1);
-  font: var(--mw-type-caption-strong);
-  font-variant-numeric: tabular-nums;
+  text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.reactBtn[aria-pressed="true"] {
-  background: var(--mw-primary-container);
-  color: var(--mw-brand-deep);
+.reactIcons {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mw-space-4);
+  min-width: var(--mw-touch);
+  padding-right: var(--mw-space-4);
 }
-.reactBtn:focus-visible {
-  outline: 3px solid var(--mw-focus);
-  outline-offset: 2px;
-}
-.chosenEmoji {
-  font-size: 20px;
+.reactIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-surface);
+  box-shadow: inset 0 0 0 1px var(--mw-outline);
+  font-size: 14px;
   line-height: 1;
 }
-.reactPicker {
-  container-type: inline-size;
-  padding: var(--mw-space-8);
-  border-radius: var(--mw-radius-16);
-  background: var(--mw-surface-2);
+.reactIcons[aria-expanded="true"] .reactIcon {
+  box-shadow: inset 0 0 0 1.5px var(--mw-primary);
 }
-.igMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.reactNames {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--mw-type-caption-strong);
+  overflow-wrap: anywhere;
 }
-.igCaption {
+.reactEmpty {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mw-space-8);
+  font: var(--mw-type-caption-strong);
+  color: var(--mw-text-2);
+}
+.reactEmpty[aria-expanded="true"] { color: var(--mw-primary); }
+
+.postCaption {
   margin: 0;
-  font: var(--mw-type-body-small);
+  font: var(--mw-type-body);
   color: var(--mw-text-1);
   overflow-wrap: anywhere;
 }
-.postAuthor {
-  font: var(--mw-type-body-strong);
-  color: var(--mw-text-1);
-}
-.postCaption {
+.allComments {
+  align-self: flex-start;
   font: var(--mw-type-body-small);
-  color: var(--mw-text-1);
-}
-.postSub {
-  font: var(--mw-type-caption);
   color: var(--mw-text-2);
   overflow-wrap: anywhere;
 }
-.instanPeek {
+.writeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-12);
+  width: 100%;
+  font: var(--mw-type-body-small);
+  color: var(--mw-text-2);
+}
+.reactIcons:focus-visible,
+.reactNames:focus-visible,
+.reactEmpty:focus-visible,
+.allComments:focus-visible,
+.writeRow:focus-visible {
+  outline: 3px solid var(--mw-focus);
+  outline-offset: 2px;
+  border-radius: var(--mw-radius-8);
+}
+
+/* t03: the typing bar, in place of the tab bar. */
+.writeBar {
   position: fixed;
-  top: 42%;
-  right: max(0px, calc((100vw - var(--mw-column)) / 2));
-  transform: translateY(-50%);
-  z-index: 25;
-  padding: var(--mw-space-4) 0 var(--mw-space-4) var(--mw-space-8);
-  background: transparent;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 31;
+  width: min(100%, var(--mw-column));
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-12);
+  padding: var(--mw-space-12) var(--mw-space-16) calc(var(--mw-space-12) + var(--mw-safe-bottom));
+  background: var(--mw-bg);
+  border-top: 1px solid var(--mw-outline);
+}
+.writeInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  padding: 0 var(--mw-space-16);
+  border: 1.5px solid var(--mw-outline-strong);
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-surface);
+  color: var(--mw-text-1);
+  font: var(--mw-type-body);
+}
+.writeInput::placeholder { color: var(--mw-text-3); }
+.writeInput:focus {
+  outline: none;
+  border-color: var(--mw-primary);
+}
+.writeInput:focus-visible {
+  box-shadow: 0 0 0 3px var(--mw-focus);
+}
+.writeSend {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   border: 0;
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-primary);
+  color: var(--mw-on-primary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.writeSend:disabled {
+  background: var(--mw-disabled-bg);
+  color: var(--mw-disabled-fg);
+  cursor: default;
+}
+.writeSend:focus-visible {
+  outline: 3px solid var(--mw-focus);
+  outline-offset: 2px;
+}
+
+/* n01: Instan as a small stack of the unseen photos, bottom right above the tab bar, with the red count. */
+.instanStack {
+  position: fixed;
+  right: max(var(--mw-space-16), calc((100vw - var(--mw-column)) / 2 + var(--mw-space-16)));
+  bottom: calc(var(--mw-nav-h) + var(--mw-safe-bottom) + var(--mw-space-16));
+  z-index: 25;
+  width: 88px;
+  height: 104px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
 }
-.instanPeekCard {
-  position: relative;
+.instanThumb {
+  position: absolute;
+  inset: 8px 12px;
   display: block;
-  width: 40px;
-  height: 84px;
-  border-radius: var(--mw-radius-16) 0 0 var(--mw-radius-16);
-  border: 2px solid var(--mw-surface);
-  border-right: 0;
+  border-radius: var(--mw-radius-12);
+  border: 3px solid var(--mw-surface);
   overflow: hidden;
-  box-shadow: var(--mw-elev-card);
-  transform: rotate(-4deg) translateX(4px);
-  transform-origin: right center;
-  transition: transform var(--mw-motion-fast);
   background: var(--mw-foto-empty);
+  box-shadow: var(--mw-elev-card);
+  transition: transform var(--mw-motion-fast);
 }
-.instanPeekCard > span {
+.instanThumb > span {
   display: block;
   width: 100%;
   height: 100%;
 }
-.instanPeek:hover .instanPeekCard,
-.instanPeek:active .instanPeekCard,
-.instanPeek:focus-visible .instanPeekCard {
-  transform: rotate(-2deg) translateX(0);
+.instanThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
-.instanPeekCue {
+.instanThumb[data-pos="0"] { transform: rotate(4deg); }
+.instanThumb[data-pos="1"] { transform: rotate(-8deg) translate(-6px, 4px); }
+.instanThumb[data-pos="2"] { transform: rotate(12deg) translate(6px, 6px); }
+.instanStack:hover .instanThumb[data-pos="0"],
+.instanStack:focus-visible .instanThumb[data-pos="0"] { transform: rotate(0deg) translateY(-4px); }
+.instanBadge {
   position: absolute;
-  inset: 0;
-  display: flex;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--mw-space-4);
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  padding-left: var(--mw-space-4);
-  color: var(--mw-on-primary);
-  background: linear-gradient(90deg, var(--mw-scrim-hero), transparent);
+  justify-content: center;
+  border-radius: var(--mw-radius-full);
+  border: 2px solid var(--mw-surface);
+  background: var(--mw-error);
+  color: var(--mw-on-error);
+  font: var(--mw-type-caption-strong);
+  font-variant-numeric: tabular-nums;
 }
-.commentRow {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--mw-space-12) 0;
-  border-bottom: 1px solid var(--mw-outline);
+.instanStack:focus-visible {
+  outline: 3px solid var(--mw-focus);
+  outline-offset: 2px;
+  border-radius: var(--mw-radius-16);
 }
-.commentRow:last-child { border-bottom: 0; }
-.commentMeta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--mw-space-8);
-}
-.commentAuthor { font: var(--mw-type-label); color: var(--mw-text-1); }
-.commentTime { font: var(--mw-type-caption); color: var(--mw-text-2); }
-.commentBody { font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
-.commentForm {
-  display: flex;
-  gap: var(--mw-space-8);
-  align-items: flex-end;
-  padding-top: var(--mw-space-8);
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .instanPeekCard { transition: none; }
+  .reactPopup { animation: none; }
+  .instanThumb { transition: none; }
 }
