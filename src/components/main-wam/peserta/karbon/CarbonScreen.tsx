@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { BedDouble, BookOpen, Bus, Car, ChevronDown, Droplet, Flame, Footprints, Globe2, Info, Laptop, Leaf, Lightbulb, Smartphone, TrainFront, Trash2, Utensils, Zap, Bike, CupSoda, type LucideIcon } from "lucide-react";
+import { BedDouble, BookOpen, Bus, Car, ChevronDown, Droplet, Flame, Footprints, Globe2, Info, Laptop, Leaf, Lightbulb, Smartphone, TrainFront, Trash2, Users, Utensils, Zap, Bike, CupSoda, type LucideIcon } from "lucide-react";
 import { carbonCatalog, type CarbonSourceView, type CatalogKey } from "@/lib/main-wam/peserta/carbon";
 import { answerOfDraft, carbonPageFromModel, draftOf, draftProblems, sameDraft, type CarbonDraft, type CarbonPageModel, type CarbonPageView } from "@/lib/main-wam/peserta/carbon-saya";
 import { CARBON_GUIDE_SLUG } from "@/lib/main-wam/peserta/carbon-training";
@@ -10,7 +10,7 @@ import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
-import { Card, EmptyState, EyebrowLabel, IconBox, Pill, TextLink, useToast } from "@/components/main-wam/ui";
+import { Card, EmptyState, EyebrowLabel, IconBox, List, ListRow, Pill, TextLink, useToast } from "@/components/main-wam/ui";
 import { KarbonPointHint } from "@/components/main-wam/poin/PointHint";
 import { CarbonBar, swatchClass } from "./CarbonBar";
 import { CarbonForm } from "./CarbonForm";
@@ -31,7 +31,7 @@ const CATALOG_ICON: Record<CatalogKey, LucideIcon> = {
  * numbers and the totals: no other name. No payment, no trees. The bar never stands on colour alone: every
  * segment is a row with its name and percentage. `sample` (previews, demo): "Contoh", and nothing is saved.
  */
-export function CarbonScreen({ model, howOpen = false, overallOpen = false, sample = false, initialSheet = false, tour = "off", karbonPoints = null }: {
+export function CarbonScreen({ model, howOpen = false, overallOpen = false, sample = false, initialSheet = false, tour = "off", karbonPoints = null, navigatorHelp = false }: {
   model: CarbonPageModel;
   /** Previews: "Katalog emisi" already open (which opens "Detail keseluruhan" too). */
   howOpen?: boolean;
@@ -47,6 +47,8 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
   tour?: "auto" | "off" | number;
   /** The points for filling it in (Admin's rules): a one-line note under "Hitung jejakmu" while answers are taken. Null/absent: no note. */
   karbonPoints?: number | null;
+  /** Navigator WAM (23 Dec 2026): a row to the list of participants who have not filled theirs, under their own figure. */
+  navigatorHelp?: boolean;
 }) {
   const t = useT();
   const { lang } = useLang();
@@ -77,6 +79,7 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
   }
 
   const guideLink = <div className={css.guideLink} data-tour="panduan"><TextLink href={mainWamPath.guide(CARBON_GUIDE_SLUG)} icon={<BookOpen />} chevron>{t("karbonGuide.link")}</TextLink></div>;
+  const helpRow = navigatorHelp && <List><ListRow icon={Users} title={t("navigator.karbon.help.title")} sub={t("navigator.karbon.help.sub")} href={mainWamPath.navigatorCarbon} /></List>;
 
   return <>
   <ScreenContent>
@@ -97,6 +100,7 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
         </Card>
         </div>
         {guideLink}
+        {helpRow}
 
         <div data-tour="ubin" className={tourTarget}>
           <ScreenSection>
@@ -125,6 +129,7 @@ export function CarbonScreen({ model, howOpen = false, overallOpen = false, samp
       : <>
         <Card><EmptyState size="s" icon={<Footprints />} title={t("peserta.carbon.me.empty.title")}>{t("peserta.carbon.me.empty.text")}</EmptyState></Card>
         {guideLink}
+        {helpRow}
       </>}
 
     {overall.kind === "ada"

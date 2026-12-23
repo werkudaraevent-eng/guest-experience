@@ -24,7 +24,8 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
   serverNow: string;
   /** "07.38": when the data was read, for the offline banner. */
   since: string;
-  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; klasemen?: ReactNode; mozaik?: ReactNode; peta?: ReactNode };
+  /** `navigator`: Navigator WAM's shortcuts (Cemilan, Bantu isi jejak karbon), in Misi's place; a Navigator has no misi, klasemen or mozaik. */
+  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; klasemen?: ReactNode; mozaik?: ReactNode; peta?: ReactNode; navigator?: ReactNode };
   /** Refresh by itself when a card changes (off in previews, where time stands still). */
   live?: boolean;
   forceOffline?: boolean;
@@ -39,6 +40,7 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
     {data.card && <HomeCard card={data.card} serverNow={serverNow} />}
     {/* Pilihan peserta (21c): open choices that reached me, unanswered first (the server sends at most 3). */}
     {(data.choices ?? []).map(choice => <ChoiceHomeCard key={choice.id} choice={choice} />)}
+    {slots.navigator}
     {slots.misi}
     {slots.klasemen}
     {/* Prototipe .pair2: Jejak karbon (green) and Momen side by side; one alone fills the row. */}

@@ -26,7 +26,7 @@ import type { FromPhoto } from "@/lib/main-wam/misi/missions";
 import type { TagCandidate } from "@/lib/main-wam/misi/rules";
 import { errorText, misiRequest } from "@/components/main-wam/misi/request";
 import { applyLook, decodeFile, frameFile, PhotoProblem, prepareInTurn, prepareMomenPhoto } from "./upload/compress";
-import { MomenPointHint } from "@/components/main-wam/poin/PointHint";
+import { MomenPointHint, NavigatorPhotoHint } from "@/components/main-wam/poin/PointHint";
 import type { PointRules } from "@/lib/main-wam/poin";
 import { PhotoEditor, type EditorPhoto, type EditorResult } from "./PhotoEditor";
 import { saveOriginal } from "./saveFile";
@@ -86,7 +86,7 @@ const demoEdit = (demo: EditorDemo): Edit => ({
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID()
   : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16)));
 
-export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession, demo, candidates = [], detect = false, points = null }: {
+export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession, demo, candidates = [], detect = false, points = null, asNavigator = false }: {
   sessions: MwSession[];
   nowIso: string;
   absen: boolean;
@@ -101,6 +101,8 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   detect?: boolean;
   /** The point rules and when the next post earns points again (null: now), for the editor's one-line note. None: no note. */
   points?: { rules: PointRules; nextAt: string | null } | null;
+  /** Navigator WAM (23 Des 2026): their photos earn no points; the editor says so instead of the points note. */
+  asNavigator?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -601,7 +603,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     {edit && <PhotoEditor photos={edit.photos} pending={edit.pending} candidates={candidates} lang={lang} taken={edit.takenAt} ask={tagAsk} onAskChange={askTags} keep={keep} onKeepChange={keepOriginal}
       canKeep={!edit.fromGallery} geo={detect && !edit.fromGallery ? { mode: geo.mode, toggle: geo.toggle, explaining: geo.explaining, proceed: geo.proceed, later: geo.later } : null} sending={edit.sending}
       demo={demo?.editor ? { tags: demo.editor.tags, query: demo.editor.query, cur: demo.editor.cur, all: demo.editor.all, looks: demo.editor.looks, panel: demo.editor.panel } : undefined}
-      pointHint={points ? <MomenPointHint rules={points.rules} nextAt={pointsNextAt} now={now} /> : undefined}
+      pointHint={asNavigator ? <NavigatorPhotoHint /> : points ? <MomenPointHint rules={points.rules} nextAt={pointsNextAt} now={now} /> : undefined}
       onSend={sendEdit} onRetake={() => dismiss("kamera")} />}
     <Sheet open={sheet === "galeri"} onClose={() => setSheet(null)} title={t("momen.gallery")} history={live !== "menyala"}>
       <EmptyState size="s" icon={ImageIcon} title={t("momen.cam.noAccess")} headingLevel={3}

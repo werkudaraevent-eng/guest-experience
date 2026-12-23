@@ -1,0 +1,14 @@
+/* Navigator WAM: Catatanku and Cemilan peserta. Kit components carry the look; this only lays them out. Tokens only. */
+
+/* A field whose label is for screen readers only (the card's head already names it). */
+.noLabel[class] { gap: 0; }
+.noLabel[class] > :first-child { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.retry { align-self: flex-start; }
+
+/* Cemilan peserta: the recap's bars, and one person's answer. */
+.bars { display: flex; flex-direction: column; gap: var(--mw-space-16); }
+.person { align-items: flex-start; }
+.answer { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
+.quote { overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }

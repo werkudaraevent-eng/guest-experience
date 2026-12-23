@@ -111,11 +111,11 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       };
       return { tab: "agenda", level: "detail", title: gameTitles[second ?? ""] ?? "Game", back: agenda };
     }
-    case "intern": {
-      const internHub = { href: href("/wam2026/intern"), title: "Intern" };
-      if (!second) return { tab: "beranda", level: "detail", title: "Beranda Intern", back: home };
-      const internTitles: Record<string, string> = { agenda: "Agenda Kru", tugas: "Tugasku", karbon: "Isi Jejak Karbon", saya: "Saya Intern" };
-      return { tab: "beranda", level: "detail", title: internTitles[second] ?? "Intern", back: internHub };
+    case "intern":
+      return { tab: "beranda", level: "detail", title: say("screen.home"), back: home };
+    case "navigator": {
+      const navigatorTitles: Record<string, string> = { cemilan: say("navigator.screen.snacks"), karbon: say("navigator.screen.carbon") };
+      return { tab: "beranda", level: "detail", title: navigatorTitles[second ?? ""] ?? say("screen.home"), back: home };
     }
     case "bod": {
       if (!second) return { tab: "saya", level: "detail", title: "Beranda BOD", back: saya };

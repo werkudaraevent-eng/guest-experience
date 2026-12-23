@@ -20,6 +20,9 @@ import { enUnduh } from "./en/unduh";
 import { enPeta } from "./en/peta";
 import { enPilihan } from "./en/pilihan";
 import { enPoin } from "./en/poin";
+import { enNavigator } from "./en/navigator";
+import { enNavigatorCatatan } from "./en/navigator-catatan";
+import { enNavigatorKarbon } from "./en/navigator-karbon";
 
 /*
  * Main WAM's texts in English: a translation of id.ts with exactly the same keys and the same
@@ -27,4 +30,4 @@ import { enPoin } from "./en/poin";
  * Group; Check in; Mosaic; Silent Meeting; Awarding. Texts that admins write (session titles,
  * announcements, guides) are never in here.
  */
-export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan, ...enPoin };
+export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan, ...enPoin, ...enNavigator, ...enNavigatorCatatan, ...enNavigatorKarbon };

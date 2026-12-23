@@ -116,3 +116,6 @@
 .countFor { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .tiles { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
 .tiles > * { flex: 1 1 84px; }
+
+/* Navigator WAM (23 Des 2026): its label, the two shortcut rows and the quiet Momen line, stacked like Saya's groups. */
+.navigator { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }

@@ -1,6 +1,7 @@
 import "server-only";
 import { revokePhotoPoints, scheduleMomenPoints } from "../poin";
 import { canDelete, canSee } from "@/lib/main-wam/momen/access";
+import { isNavigator } from "@/lib/main-wam/navigator";
 import { keptTakenAt, MOMEN_AREA_MIGRATION, PHOTOS_PER_10_MINUTES, PHOTOS_PER_DAY, type PhotoConfirm, type PhotoStart } from "@/lib/main-wam/momen/filters";
 import type { UploadDone, UploadStart } from "@/lib/main-wam/momen/types";
 import { wibDate } from "@/lib/main-wam/rundown";
@@ -104,8 +105,8 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
   }
   // Kept: the uploads under tmp/ are no longer needed (if this fails, the lifecycle rule removes them).
   await removeUploads(id);
-  // Its points (Momen, and the gratitude bonus of its status) are given once the answer is sent too.
-  scheduleMomenPoints(context.viewer.id, { id: data.id as string, caption });
+  // Its points (Momen, and the gratitude bonus of its status) are given once the answer is sent too. A Navigator WAM's photo earns none.
+  if (!isNavigator(context.viewer)) scheduleMomenPoints(context.viewer.id, { id: data.id as string, caption });
   // The tags, the position and the missions this photo meets are looked after once the answer is sent: they never slow, or fail, the photo.
   try { scheduleAfterMomenSaved(context, { id: data.id as string, visibleAt: data.visible_at as string }, { tags: input.tags ?? [], geo: input.geo ?? null, gallery: input.gallery ?? false }); }
   catch (error) { console.warn("main-wam: deteksi misi tidak dijadwalkan", error instanceof Error ? error.message : error); }

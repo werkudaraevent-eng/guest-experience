@@ -1,6 +1,7 @@
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { SessionSheetServer } from "@/components/main-wam/peserta/agenda/SessionSheetServer";
+import { NavigatorNoteSlot } from "@/components/main-wam/navigator/NavigatorNoteSlot";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Detail sesi · WAM", robots: { index: false } };
@@ -14,5 +15,5 @@ export const metadata = { title: "Detail sesi · WAM", robots: { index: false } 
 export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const context = await requireMainWamPage(mainWamPath.session(id));
-  return <SessionSheetServer id={id} context={context} behind />;
+  return <SessionSheetServer id={id} context={context} behind note={<NavigatorNoteSlot sessionId={id} viewer={context.viewer} />} />;
 }

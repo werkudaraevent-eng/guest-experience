@@ -1,4 +1,5 @@
 import { BerandaScreen } from "@/components/main-wam/peserta/beranda/BerandaScreen";
+import { NavigatorShortcuts } from "@/components/main-wam/peserta/beranda/NavigatorShortcuts";
 import { SessionAbsen } from "@/components/main-wam/modul/SessionModule";
 import { BerandaMisi } from "@/components/main-wam/misi/BerandaMisi";
 import { BerandaMomen } from "@/components/main-wam/momen/BerandaMomen";
@@ -7,6 +8,7 @@ import { BerandaPeta } from "@/components/main-wam/peta/BerandaPeta";
 import { BerandaKlasemen } from "@/components/main-wam/peserta/klasemen/BerandaKlasemen";
 import { BerandaCarbon } from "@/components/main-wam/peserta/karbon/BerandaCarbon";
 import { moduleOn } from "@/lib/main-wam/modules";
+import { isNavigator } from "@/lib/main-wam/navigator";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamPath } from "@/lib/routes";
 import { groupStandings } from "@/lib/server/main-wam/klasemen";
@@ -23,7 +25,7 @@ export const metadata = { title: "Beranda · WAM", robots: { index: false } };
  * docs/main-wam/KONTRAK.md §6: the gate first, then Sekarang and the contextual card (agen A),
  * BerandaMomen (B) after the contextual card, then Jejak karbon's card (module karbon, everyone).
  * The Sekarang card holds D's SessionAbsen while its absen is open. The greeting and the bell are
- * the frame's.
+ * the frame's. Navigator WAM (23 Dec 2026): the same screen, their shortcuts instead of Misi, Klasemen and Mozaik.
  */
 export default async function HomePage() {
   const context = await requireMainWamPage(mainWamPath.home);
@@ -33,13 +35,17 @@ export default async function HomePage() {
     readLang(),
     missionSettings().catch(() => null),
   ]);
-  const klasemen = misiCfg?.leaderboardOpen ? await groupStandings().catch(() => []) : [];
-  return <BerandaScreen data={data} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
+  // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand in Misi's place.
+  const navigator = isNavigator(context.viewer);
+  const klasemen = !navigator && misiCfg?.leaderboardOpen ? await groupStandings().catch(() => []) : [];
+  const home = navigator && data.card?.kind === "voting" ? { ...data, card: null } : data;
+  return <BerandaScreen data={home} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
     absen: data.session ? <SessionAbsen session={data.session} context={context} now={now} home /> : null,
     momen: <BerandaMomen context={context} now={now} />,
-    misi: <BerandaMisi context={context} now={now} />,
-    klasemen: <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} />,
-    mozaik: moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null,
+    navigator: navigator ? <NavigatorShortcuts /> : null,
+    misi: navigator ? null : <BerandaMisi context={context} now={now} />,
+    klasemen: navigator ? null : <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} />,
+    mozaik: !navigator && moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null,
     carbon: <BerandaCarbon context={context} now={now} />,
     peta: <BerandaPeta context={context} />,
   }} />;

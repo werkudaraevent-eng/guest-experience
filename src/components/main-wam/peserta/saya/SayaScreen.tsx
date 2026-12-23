@@ -47,6 +47,11 @@ export type SayaProps = {
   demo?: DemoRole | null;
   /** Previews: a sheet or the dialog open. */
   open?: "foto" | "keluar" | null;
+  /**
+   * Navigator WAM (23 Des 2026): no kelompok, game, points or awards, so no Kelompokku tile, Klasemen, Mozaik, Misi or
+   * Riwayat poin row (the room stays in its row). The page puts "Navigator WAM" in `line` where the job title goes.
+   */
+  navigator?: boolean;
 };
 
 /**
@@ -55,7 +60,7 @@ export type SayaProps = {
  * Keluar (a dialog). Pengaturan is the gear at the top right of the bar, only there (final prototype). Akses MCP (BOD with
  * access) is at the foot of Pengaturan.
  */
-export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false }: SayaProps) {
+export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
   const [sheet, setSheet] = useState<"foto" | "keluar" | null>(open);
@@ -90,7 +95,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {fullName !== name && <SrOnly>{`, ${fullName}`}</SrOnly>}
         <SrOnly>{`, ${t("peserta.me.changePhoto")}`}</SrOnly>
       </button>
-      <div className={css2.pairTiles}>
+      {!navigator && <div className={css2.pairTiles}>
         {isBod ? (
           <>
             <Link href="/wam2026/bod" className={css2.miniTile}>
@@ -118,7 +123,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
             </a>
           </>
         )}
-      </div>
+      </div>}
       <RowGroup>
         {room
           ? <Row icon={<KeyRound />} title={room.title} sub={room.sub} href={mainWamPath.room} />
@@ -130,11 +135,11 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         <Row icon={<FileText />} title={t("screen.guides")} href={mainWamPath.guides} />
         {map && <Row icon={<MapIcon />} title={t("peta.me.row")} value="3 km" href={mainWamPath.map({ from: "saya" })} />}
         <Row icon={<CloudSun />} title="Kondisi Batu" value="21°C" href="/wam2026/kondisi-batu" />
-        <Row icon={<Lock />} title="Klasemen WAM" value={rankingOpen ? "Terbuka" : isBod || isCommittee ? "Sementara" : "Terkunci"} href="/wam2026/klasemen" />
-        {mosaic && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
-        {points !== null && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
+        {!navigator && <Row icon={<Lock />} title="Klasemen WAM" value={rankingOpen ? "Terbuka" : isBod || isCommittee ? "Sementara" : "Terkunci"} href="/wam2026/klasemen" />}
+        {mosaic && !navigator && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
+        {points !== null && !navigator && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
         {/* Riwayat poin: every row that earned points (Momen, gratitude, Jejak karbon, Misi). The total shows on the Misi row above while Misi is on; not repeated here. */}
-        <Row icon={<History />} title={t("poin.me.row")} href={mainWamPath.pointHistory} />
+        {!navigator && <Row icon={<History />} title={t("poin.me.row")} href={mainWamPath.pointHistory} />}
         {carbon && <Row icon={<Leaf />} title={t("peserta.me.carbon")} href={mainWamPath.carbon("saya")} />}
       </RowGroup>
       {(isCommittee || isBod) && (

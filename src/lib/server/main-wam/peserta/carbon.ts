@@ -1,5 +1,6 @@
 import "server-only";
 import { awardCarbon } from "../poin";
+import { isNavigator } from "@/lib/main-wam/navigator";
 import {
   carbonFormOpen, carbonPageView, personalCarbonDataFrom, personalCarbonEstimate, type CarbonPageModel, type CarbonPageView,
 } from "@/lib/main-wam/peserta/carbon-saya";
@@ -56,7 +57,7 @@ export async function saveMyCarbon(context: MainWamContext, input: unknown, now:
   if (!carbonFormOpen(context.settings.event.endDate, now)) throw new ServiceError(409, "Pengisian sudah ditutup.");
   await limitPerPerson("karbon", context.viewer.id, 40);
   const saved = await writeCarbonAnswer(context.viewer.id, parsed.data, now);
-  // Its points once, when anything is filled (src/lib/main-wam/poin.ts); never fails the save.
-  await awardCarbon(context.viewer.id, saved).catch(() => undefined);
+  // Its points once, when anything is filled (src/lib/main-wam/poin.ts); never fails the save. A Navigator WAM earns no points.
+  if (!isNavigator(context.viewer)) await awardCarbon(context.viewer.id, saved).catch(() => undefined);
   return saved;
 }

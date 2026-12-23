@@ -1,0 +1,36 @@
+/* Navigator WAM, Catatan part (23 Dec 2026). Same keys as id/navigator-catatan.ts. */
+import type { idNavigatorCatatan } from "../id/navigator-catatan";
+
+export const enNavigatorCatatan: Record<keyof typeof idNavigatorCatatan, string> = {
+  "navigator.catatan.title": "My notes",
+  "navigator.catatan.private": "Only you can see this note.",
+  "navigator.catatan.label": "My notes for this session",
+  "navigator.catatan.placeholder": "Write what you need to remember for this session",
+  "navigator.catatan.saving": "Saving",
+  "navigator.catatan.saved": "Saved",
+  "navigator.catatan.failed": "Not saved yet.",
+  "navigator.catatan.retry": "Try again",
+  "navigator.catatan.waiting": "My notes is waiting for a system update.",
+  "navigator.catatan.readFailed": "My notes could not be loaded. Open this session again later.",
+
+  "navigator.cemilan.loading": "Loading participants' snacks",
+  "navigator.cemilan.view": "Snacks view",
+  "navigator.cemilan.tab.rekap": "Summary",
+  "navigator.cemilan.tab.people": "Per person",
+  "navigator.cemilan.source": "From the Pra WAM questionnaire, snack and drink answers only.",
+  "navigator.cemilan.top": "Most picked",
+  "navigator.cemilan.answered": "{n} of {m} participants answered",
+  "navigator.cemilan.count": "{n} people",
+  "navigator.cemilan.search": "Search participant name",
+  "navigator.cemilan.picks": "Snack and drink picks",
+  "navigator.cemilan.noAnswer": "Not filled in yet",
+  "navigator.cemilan.noMatch": "No matching names.",
+  "navigator.cemilan.noPicks": "Nobody has picked from the snack and drink list yet.",
+  "navigator.cemilan.empty.title": "No snack answers yet",
+  "navigator.cemilan.empty.body": "The summary shows up once participants fill in the Pra WAM questionnaire.",
+  "navigator.cemilan.waiting.title": "Questionnaire not available yet",
+  "navigator.cemilan.waiting.body": "Snack data shows up once the Pra WAM questionnaire is set up.",
+  "navigator.cemilan.error.title": "Participants' snacks could not be loaded",
+  "navigator.cemilan.error.body": "Try opening this page again in a moment.",
+  "navigator.cemilan.retry": "Reload",
+};

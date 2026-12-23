@@ -1,6 +1,7 @@
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { SessionSheetServer } from "@/components/main-wam/peserta/agenda/SessionSheetServer";
+import { NavigatorNoteSlot } from "@/components/main-wam/navigator/NavigatorNoteSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -13,5 +14,5 @@ export const dynamic = "force-dynamic";
 export default async function InterceptedSession({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const context = await requireMainWamPage(mainWamPath.session(id));
-  return <SessionSheetServer id={id} context={context} />;
+  return <SessionSheetServer id={id} context={context} note={<NavigatorNoteSlot sessionId={id} viewer={context.viewer} />} />;
 }

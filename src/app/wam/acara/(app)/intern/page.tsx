@@ -1,10 +1,12 @@
-import { InternScreen } from "@/components/main-wam/intern/InternScreen";
+import { redirect } from "next/navigation";
+import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Intern · WAM", robots: { index: false } };
+export const metadata = { title: "Beranda · WAM", robots: { index: false } };
 
+/** The old intern page (sample data) is gone: Navigator WAM lives on Beranda itself (23 Dec 2026). */
 export default async function InternPage() {
-  const { viewer } = await requireMainWamPage("/wam2026/intern");
-  return <InternScreen name={viewer.name} />;
+  await requireMainWamPage("/wam2026/intern");
+  redirect(mainWamPath.home);
 }

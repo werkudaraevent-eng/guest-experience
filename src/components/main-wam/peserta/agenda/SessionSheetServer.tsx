@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { AgendaScreen } from "./AgendaScreen";
 import { SessionSheet } from "./SessionSheet";
@@ -20,7 +21,14 @@ import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/pes
  * screen behind stays as it is). Agen D's SessionAbsen and SessionModuleAction and agen B's SessionPhotos come in as
  * slots, the checklist (module Ceklis) as data. Owner A (peserta).
  */
-export async function SessionSheetServer({ id, context, behind = false }: { id: string; /** From the page's own gate (requireMainWamPage(mainWamPath.session(id))). */ context: MainWamContext; behind?: boolean }) {
+export async function SessionSheetServer({ id, context, behind = false, note = null }: {
+  id: string;
+  /** From the page's own gate (requireMainWamPage(mainWamPath.session(id))). */
+  context: MainWamContext;
+  behind?: boolean;
+  /** Navigator WAM's Catatanku (NavigatorNoteSlot): drawn right after the module's action, nothing for anyone else. */
+  note?: ReactNode;
+}) {
   const now = new Date();
   const data = await loadSession(context, id, now);
   if (!data) notFound();
@@ -36,7 +44,7 @@ export async function SessionSheetServer({ id, context, behind = false }: { id: 
       checklist={data.checklist ? { sessionId: data.session.id, items: data.checklist.items, sample: data.checklist.sample } : null}
       slots={{
         absen: null,
-        action: <SessionModuleAction session={data.session} context={context} now={now} />,
+        action: <><SessionModuleAction session={data.session} context={context} now={now} />{note}</>,
         photos: <SessionPhotos session={data.session} context={context} />,
       }} />
   </>;

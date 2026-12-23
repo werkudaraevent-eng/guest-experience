@@ -1,4 +1,5 @@
 import { CameraScreen } from "@/components/main-wam/momen/CameraScreen";
+import { isNavigator } from "@/lib/main-wam/navigator";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { cameraExtras } from "@/lib/server/main-wam/misi/deteksi";
@@ -18,6 +19,11 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default async function KameraPage({ searchParams }: { searchParams: Promise<Search> }) {
   const search = await searchParams;
   const context = await requireActionPage("foto", mainWamPath.camera({ sesi: one(search.sesi) }));
+  // Navigator WAM: no points and no missions, so no point rules and no mission detection; the editor says "tanpa poin".
+  if (isNavigator(context.viewer)) {
+    const [screen, extras] = await Promise.all([cameraScreen(context, search), cameraExtras(context)]);
+    return <CameraScreen {...screen} candidates={extras.candidates} detect={false} points={null} asNavigator />;
+  }
   // The editor's points note: the rules Admin set and when this person's next post earns again (never fails the camera).
   const [screen, extras, { rules }, pointsNow] = await Promise.all([
     cameraScreen(context, search), cameraExtras(context), readPointRules(), momenPointsNow(context.viewer.id).catch(() => null),

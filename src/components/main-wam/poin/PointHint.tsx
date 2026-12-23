@@ -1,6 +1,6 @@
 "use client";
 
-import { Trophy } from "lucide-react";
+import { Info, Trophy } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { cx } from "@/components/main-wam/ui";
 import { number, type Translate } from "@/lib/main-wam/i18n";
@@ -41,4 +41,13 @@ export function KarbonPointHint({ points, className }: { points: number; classNa
   const { lang } = useLang();
   if (points <= 0) return null;
   return <p className={cx(css.hint, className)} data-point-hint="karbon"><Trophy aria-hidden />{t("poin.hint.karbon", { n: number(lang, points) })}</p>;
+}
+
+/**
+ * Navigator WAM (23 Des 2026): their photos earn no points, so the Momen editor says so in the same caption style.
+ * `beranda`: the quiet line under their shortcuts on Beranda ("tampil di Momen untuk semua orang, tanpa poin").
+ */
+export function NavigatorPhotoHint({ where = "editor", className }: { where?: "editor" | "beranda"; className?: string }) {
+  const t = useT();
+  return <p className={cx(css.hint, className)} data-point-hint="navigator"><Info aria-hidden />{t(where === "beranda" ? "navigator.home.photoNote" : "navigator.photo.hint")}</p>;
 }

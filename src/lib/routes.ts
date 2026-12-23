@@ -586,6 +586,10 @@ export const mainWamPath = {
   room: `${MAIN_WAM_PATH}/saya/kamar`,
   /** Riwayat poin (owner, 23 Dec 2026): every point the person earned, newest first. */
   pointHistory: `${MAIN_WAM_PATH}/saya/poin`,
+  /** Navigator WAM (23 Dec 2026): the participants' favourite snacks, recap and per person (questionnaire 21b and 21c only). */
+  navigatorSnacks: `${MAIN_WAM_PATH}/navigator/cemilan`,
+  /** Navigator WAM: fill Jejak karbon for participants who have not filled it (never over an existing entry). */
+  navigatorCarbon: `${MAIN_WAM_PATH}/navigator/karbon`,
   /** E01 Jejak karbon (module karbon): total, per person, where it comes from. `from`: the tab it was opened from (Beranda by default, or Saya), so that tab stays lit. */
   carbon: (from?: "saya") => `${MAIN_WAM_PATH}/jejak-karbon${from === "saya" ? "/saya" : ""}`,
   /** Peta sekitar hotel (module peta, KONTRAK 47): the map of the 3 km around the hotel. `from` "saya" keeps the Saya tab lit (the row in Saya); `place` opens one place over the map ("hotel" = the Hotel pin). */
@@ -780,6 +784,10 @@ export const mainWamApi = {
   silentFeedback: `${MAIN_WAM_API}/silent-meeting/masukan`,
   /** PUT {own, bottles, laptopHours, phoneCharges}: the person's own part of Jejak karbon (E01), as Pra WAM's calculator. */
   carbon: `${MAIN_WAM_API}/karbon`,
+  /** Navigator WAM: GET/PUT {body} the Navigator's own note on one session (only they see it). */
+  navigatorNote: (sessionId: string) => `${MAIN_WAM_API}/navigator/catatan/${enc(sessionId)}`,
+  /** Navigator WAM: GET who has not filled Jejak karbon; POST {employeeId, answer} fills it for them (never over an entry). */
+  navigatorCarbon: `${MAIN_WAM_API}/navigator/karbon`,
   /** POST {action: "buka" | "tutup"}: panitia opens it early or closes it for good (K02 row); once closed it never opens again. */
   silentControl: (questionId: string) => `${MAIN_WAM_API}/silent-meeting/${enc(questionId)}/kontrol`,
   /** GET: categories, nominees, my votes (and for BOD the counts). */

@@ -227,3 +227,31 @@ describe("/wam (Pra WAM's Beranda)", () => {
     expect(await gate.mainWamHomeTarget({})).toBeNull();
   });
 });
+
+describe("Navigator WAM (23 Dec 2026): the game's pages send them to Beranda", () => {
+  const navigator = (roles: MainWamViewer["roles"] = []): MainWamViewer => ({ ...person(roles, false), position: "Intern" });
+  const closed = [mainWamPath.missions, mainWamPath.missionRank, mainWamPath.missionDo("m1"), "/wam2026/klasemen", "/wam2026/saya/kelompok", mainWamPath.pointHistory,
+    "/wam2026/game/karaoke", "/wam2026/game/vote", mainWamPath.quiz("q1"), mainWamPath.awards, mainWamPath.awardCategory("c1"), "/wam2026/award-night", "/wam2026/wrapped", "/wam2026/intern"];
+
+  it("redirects a Navigator from every page with the game, the kelompok, the points or the awards", async () => {
+    withMode("semua");
+    viewer = navigator();
+    for (const here of closed) await expect(gate.requireMainWamPage(here)).rejects.toThrow(`REDIRECT ${mainWamPath.home}`);
+  });
+
+  it("lets a Navigator into Beranda, Agenda, Momen, Saya, Kamar and the quiz's control (its own gate decides)", async () => {
+    withMode("semua");
+    viewer = navigator();
+    for (const here of [mainWamPath.home, mainWamPath.agenda(), mainWamPath.moments(), mainWamPath.me, mainWamPath.room, mainWamPath.navigatorSnacks, mainWamPath.quizControl("q1")]) {
+      await expect(gate.requireMainWamPage(here)).resolves.toMatchObject({ viewer: { position: "Intern" } });
+    }
+  });
+
+  it("leaves peserta, panitia, BOD and a position that only starts with the word (Internal Audit) as they were", async () => {
+    withMode("semua");
+    for (const someone of [person([], false), person(["panitia"], true), person(["bod"], false), { ...person([], false), position: "Internal Audit" }]) {
+      viewer = someone;
+      for (const here of closed) await expect(gate.requireMainWamPage(here)).resolves.toBeTruthy();
+    }
+  });
+});

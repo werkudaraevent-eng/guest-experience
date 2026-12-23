@@ -297,13 +297,6 @@ export const SAMPLE_WRAPPED_RANI = {
   bodNote: "Terima kasih sudah ikut membentuk hari esok bersama di Kota Batu. Sampai jumpa di langkah berikutnya.",
 } as const;
 
-export const SAMPLE_INTERN_TASKS = [
-  { id: "it-1", time: "07.30", end: "08.00", title: "Siapkan tablet absen wajah", place: "Pintu Aula Utama", done: true },
-  { id: "it-2", time: "08.00", end: "12.00", title: "Dokumentasi Pemaparan departemen", place: "Aula Utama", done: false },
-  { id: "it-3", time: "13.00", end: "14.00", title: "Bantu pendataan jejak karbon", place: "Meja Panitia", done: false },
-  { id: "it-4", time: "19.30", end: "21.00", title: "Kru Night Bingo (Malam Hari 2)", place: "Batu Night Spectacular", done: false },
-];
-
 export const SAMPLE_MOMEN_COMMENTS = [
   { id: "c-1", author: "Dimas", time: "10.05", body: "Suasana gerbong pagi ini ramai sekali." },
   { id: "c-2", author: "Sari", time: "10.07", body: "Siap lanjut foto di Stasiun Malang nanti sore.", replyTo: "Dimas" },

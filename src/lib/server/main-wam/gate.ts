@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { DEMO_WRITE_MESSAGE, isSimulated } from "@/lib/main-wam/demo";
 import { mainWamGate, moduleAllows, opensMainWamHome, type MainWamAction } from "@/lib/main-wam/access";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
+import { isNavigator } from "@/lib/main-wam/navigator";
+import { closedToNavigator } from "@/lib/main-wam/navigator-pages";
 import { toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import type { MainWamModule, MainWamSettings, MainWamViewer } from "@/lib/main-wam/types";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
@@ -33,6 +35,7 @@ const showsRoom = (here: string) =>
 
 /**
  * For pages: the person and the settings, or the sign-in page (coming back here), or not found.
+ * A Navigator WAM on a page closed to them (misi, klasemen, kelompok, poin, game, kuis, awarding, wrapped) goes to Beranda.
  * The viewer's room is filled on Saya and below only (null elsewhere).
  */
 export async function requireMainWamPage(here: string): Promise<MainWamContext> {
@@ -45,6 +48,8 @@ export async function requireMainWamPage(here: string): Promise<MainWamContext> 
     redirect(gate.page === "main" ? toActiveMainWamHref(mainWamPath.login(target), takeover) : praWamPath.login(target));
   }
   if (gate.kind === "tutup" || !viewer) notFound();
+  // Navigator WAM: no game, kelompok, points or awards; those pages send them to Beranda (navigator-pages.ts).
+  if (isNavigator(viewer) && closedToNavigator(here)) redirect(mainWamPath.home);
   if (!showsRoom(here)) return { viewer, settings };
   const room = await viewerRoom(viewer.id);
   // Mode demo: a sample room while HR's pairing is not there.

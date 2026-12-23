@@ -1,0 +1,6 @@
+/* Navigator WAM, Jejak karbon for participants: only spacing; every look comes from the kit and karbon.module.css. */
+.summary { display: flex; flex-direction: column; gap: var(--mw-space-16); min-width: 0; }
+.rowAction { flex: none; }
+.questions { display: flex; flex-direction: column; gap: var(--mw-space-24); }
+.question { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
+.hint { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
