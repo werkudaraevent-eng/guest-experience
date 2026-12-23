@@ -112,15 +112,15 @@ describe("MomenFeed", () => {
     expect(screen.queryByRole("button", { name: /^Buka Momen Instan/ })).toBeNull();
   });
 
-  it("shows the header with kelompok, place and time, no like or comment icon buttons, and the reactor names", () => {
+  it("layout B: under the status the time, place and kelompok; reactions in the photo; no like or comment icon buttons", () => {
     renderFeed();
     const [first, second] = screen.getAllByRole("article");
     expect(within(first).getAllByText("Rani").length).toBeGreaterThan(0);
-    expect(within(first).getByText("OPUS · Kereta ke Malang · 10.02")).toBeTruthy();
+    expect(within(first).getByText("10.02 di Kereta ke Malang · OPUS")).toBeTruthy();
     // No place: the session's title stands in.
-    expect(within(second).getByText(/^OPUS · Sesi Pembukaan · /)).toBeTruthy();
+    expect(within(second).getByText(/ di Sesi Pembukaan · OPUS$/)).toBeTruthy();
     expect(within(first).queryByRole("button", { name: /^(Suka|Komentar|Tambah reaksi|\d+ komentar)$/ })).toBeNull();
-    expect(within(first).getByRole("button", { name: "Sari, Laras, dan 22 lainnya" })).toBeTruthy();
+    expect(within(first).getByRole("button", { name: "24 reaksi, lihat siapa saja" })).toBeTruthy();
     expect(within(first).getByText("Foto bareng dulu sebelum naik kereta.")).toBeTruthy();
     expect(within(first).getByRole("button", { name: "Lihat semua 12 komentar" })).toBeTruthy();
     // No reactions yet: a small "Beri reaksi" instead of the row; no comments: no "Lihat semua".
@@ -139,7 +139,7 @@ describe("MomenFeed", () => {
 
     fireEvent.click(within(popup).getByRole("button", { name: "Reaksi 😂" }));
     expect(within(first).queryByRole("group", { name: "Reaksi cepat" })).toBeNull();
-    expect(within(first).getByRole("button", { name: "Kamu, Sari, dan 23 lainnya" })).toBeTruthy();
+    expect(within(first).getByRole("button", { name: "25 reaksi, lihat siapa saja" })).toBeTruthy();
     expect(within(first).getByRole("button", { name: "Ubah reaksi, pilihanmu 😂" })).toBeTruthy();
 
     // Escape closes the pop-up; Lainnya opens the sheet of every reaction.
@@ -151,11 +151,22 @@ describe("MomenFeed", () => {
     expect(screen.getByRole("dialog", { name: "Pilih reaksi" })).toBeTruthy();
   });
 
-  it("opens who reacted from the names", () => {
+  it("opens who reacted from the count in the photo", () => {
     renderFeed();
     const first = screen.getAllByRole("article")[0];
-    fireEvent.click(within(first).getByRole("button", { name: "Sari, Laras, dan 22 lainnya" }));
+    fireEvent.click(within(first).getByRole("button", { name: "24 reaksi, lihat siapa saja" }));
     expect(screen.getByRole("dialog", { name: /^Reaksi/ })).toBeTruthy();
+  });
+
+  it("shows the tagged count in the photo and lists the names on tap; none tagged, no button", () => {
+    const items = baseProps.items.map((item, index) => (index === 0 ? { ...item, tagged: [{ id: "t1", name: "Bimo", photo: null }, { id: "t2", name: "Dara", photo: null }] } : item));
+    render(<ToastProvider><MomenFeed {...baseProps} items={items} /></ToastProvider>);
+    const [first, second] = screen.getAllByRole("article");
+    expect(within(second).queryByRole("button", { name: /orang ditandai/ })).toBeNull();
+    fireEvent.click(within(first).getByRole("button", { name: "2 orang ditandai, lihat siapa saja" }));
+    const sheet = screen.getByRole("dialog", { name: "Ditandai di foto ini" });
+    expect(within(sheet).getByText("Bimo")).toBeTruthy();
+    expect(within(sheet).getByText("Dara")).toBeTruthy();
   });
 
   it("opens the typing bar from Tulis komentar, sends, updates the count and closes; Escape closes too", () => {

@@ -290,7 +290,8 @@ describe("the stack", () => {
     expect(byline().querySelector('[class*="bylineMeta"]')!.textContent).toBe("Stasiun Contoh · 10.02");
     expect(container.querySelector("svg.lucide-lock")).toBeNull();
     unmount();
-    const { container: plain } = render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
+    const bare = sampleFeedSemua.map(photo => ({ ...photo, owner: { ...photo.owner, group: null }, place: null }));
+    const { container: plain } = render(<ToastProvider><MomenStack {...props} items={bare} /></ToastProvider>);
     expect(plain.querySelector('[class*="bylineName"]')!.textContent).toBe("Dimas");
     expect(plain.querySelector('[class*="bylineMeta"]')!.textContent).toBe("10.02");
   });

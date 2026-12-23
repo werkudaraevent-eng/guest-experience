@@ -41,6 +41,8 @@ export type FeedPhoto = {
   commentCount?: number;
   /** The two latest top-level comments (oldest of the two first), for the Timeline card; absent before the server sends them. */
   latestComments?: { name: string; body: string }[];
+  /** The people tagged in it (Timeline: the count in the photo's corner, their names on tap); absent before the server sends them. */
+  tagged?: { id: string; name: string; photo: string | null }[];
   seen: boolean;
   mine: boolean;
   /** Short-lived storage addresses: the small copy (grid, stack under it) and the large one. */

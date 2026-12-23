@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Images, Plus, Send, SmilePlus } from "lucide-react";
+import { Images, Plus, Send, SmilePlus, UserRound } from "lucide-react";
 import { useKnown, useT } from "@/components/main-wam/i18n";
 import { ShellActions } from "@/components/main-wam/shell";
-import { Avatar, Button, EmptyState, IconButton, PhotoFill, useToast } from "@/components/main-wam/ui";
+import { Avatar, Button, EmptyState, IconButton, PhotoFill, Sheet, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import { myReaction, reactionTotal, withReaction, type ReactionCount } from "@/lib/main-wam/momen/reactions";
 import { sampleReactors } from "@/lib/main-wam/momen/sample";
@@ -65,6 +65,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [moreFor, setMoreFor] = useState<FeedPhoto | null>(null);
   const [reactorsFor, setReactorsFor] = useState<FeedPhoto | null>(null);
+  const [taggedFor, setTaggedFor] = useState<FeedPhoto | null>(null);
   const [commentFor, setCommentFor] = useState<FeedPhoto | null>(null);
   const [writeFor, setWriteFor] = useState<FeedPhoto | null>(null);
   const [draft, setDraft] = useState("");
@@ -211,7 +212,6 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
   }
 
   const unseen = props.items.filter(item => !item.seen);
-  const words = { and: t("momen.tl.and"), others: (n: number) => t("momen.tl.others", { n }), count: (n: number) => t("momen.tl.count", { n }) };
 
   return (
     <>
@@ -237,20 +237,17 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
               const total = reactionTotal(photoReactions);
               const count = commentCountOf(photo);
               const name = photo.owner.name;
-              const subtitle = [photo.owner.group ?? null, photo.place || props.sessionTitle || null, formatTime(photo.takenAt) || null].filter(Boolean).join(" · ");
+              const time = formatTime(photo.takenAt) || null;
+              const place = photo.place || props.sessionTitle || null;
+              // Under the status (revisi 2, owner 23 Des): "10.04 di Stasiun Tugu · HAIKU"; without a place "10.04 · HAIKU".
+              const when = [time, place].filter(Boolean).join(place && time ? ` ${t("momen.tl.at")} ` : "");
+              const subtitle = [when || null, photo.owner.group ?? null].filter(Boolean).join(" · ");
               const topEmojis = photoReactions.slice(0, TOP_EMOJIS).map(entry => entry.emoji);
-              const names = [...(chosen ? [t("momen.react.who.you")] : []), ...(photo.reactors ?? []).map(person => person.name)];
               const pickerOpen = pickerFor === photo.id && !photo.mine;
+              const tagged = photo.tagged ?? [];
               return (
                 <article key={photo.id} className={css.post} aria-label={`${name}${subtitle ? `, ${subtitle}` : ""}`}>
-                  <header className={css.postHead}>
-                    <Avatar name={photo.owner.name} photo={photo.owner.photo} size={40} />
-                    <div className={css.postHeadText}>
-                      <span className={css.postAuthor}>{name}</span>
-                      {subtitle && <span className={css.postSub}>{subtitle}</span>}
-                    </div>
-                  </header>
-
+                  {/* Layout B "Foto dulu": the photo first, the reactions at its bottom left, the tagged people at its bottom right. */}
                   <div className={css.photoBox}>
                     <PhotoFill
                       photo={photo.src.besar ? { src: photo.src.besar, alt: photo.caption || `Posting oleh ${photo.owner.name}` } : null}
@@ -266,11 +263,8 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                         />
                       </div>
                     )}
-                  </div>
-
-                  <div className={css.postBody}>
                     {total > 0 ? (
-                      <div className={css.reactRow}>
+                      <div className={css.reactPill}>
                         <button
                           type="button"
                           className={css.reactIcons}
@@ -285,38 +279,42 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                         >
                           {topEmojis.map(emoji => <span key={emoji} className={css.reactIcon} aria-hidden>{emoji}</span>)}
                         </button>
-                        <button type="button" className={css.reactNames} aria-haspopup="dialog" onClick={() => setReactorsFor(photo)}>
-                          {reactorsLine(names, total, words)}
+                        <button type="button" className={css.reactCount} aria-haspopup="dialog" aria-label={t("momen.tl.whoReacted", { n: total })} onClick={() => setReactorsFor(photo)}>
+                          {total}
                         </button>
                       </div>
-                    ) : photo.mine ? (
-                      <div className={css.reactRow}>
-                        <span className={css.reactNone}>{t("momen.tl.noReactions")}</span>
-                      </div>
-                    ) : (
-                      <div className={css.reactRow}>
-                        <button
-                          type="button"
-                          className={css.reactEmpty}
-                          aria-expanded={pickerOpen}
-                          onClick={event => {
-                            triggerRef.current = event.currentTarget;
-                            setPickerFor(pickerOpen ? null : photo.id);
-                          }}
-                        >
-                          <SmilePlus size={18} aria-hidden />
-                          <span>{t("momen.tl.react")}</span>
-                        </button>
-                      </div>
+                    ) : !photo.mine && (
+                      <button
+                        type="button"
+                        className={`${css.reactPill} ${css.reactEmpty}`}
+                        aria-expanded={pickerOpen}
+                        onClick={event => {
+                          triggerRef.current = event.currentTarget;
+                          setPickerFor(pickerOpen ? null : photo.id);
+                        }}
+                      >
+                        <SmilePlus size={18} aria-hidden />
+                        <span>{t("momen.tl.react")}</span>
+                      </button>
                     )}
-
-                    {photo.caption && (
-                      <div className={css.captionRow}>
-                        <Avatar name={photo.owner.name} photo={photo.owner.photo} size={24} />
-                        <p className={css.postCaption}><span className={css.latestName}>{name}</span> {photo.caption}</p>
-                      </div>
+                    {tagged.length > 0 && (
+                      <button type="button" className={css.tagPill} aria-haspopup="dialog" aria-label={t("momen.tl.taggedOpen", { n: tagged.length })} onClick={() => setTaggedFor(photo)}>
+                        <UserRound size={16} aria-hidden />
+                        <span>{tagged.length}</span>
+                      </button>
                     )}
+                  </div>
 
+                  <header className={css.byline}>
+                    <Avatar name={photo.owner.name} photo={photo.owner.photo} size={40} />
+                    <div className={css.bylineText}>
+                      {/* The name runs straight into the status, one paragraph (owner, 23 Des). */}
+                      <p className={css.postCaption}><span className={css.postAuthor}>{name}</span>{photo.caption ? <> {photo.caption}</> : null}</p>
+                      {subtitle && <span className={css.postSub}>{subtitle}</span>}
+                    </div>
+                  </header>
+
+                  <div className={css.postBody}>
                     {count > 0 && (
                       <button type="button" className={css.allComments} aria-haspopup="dialog" onClick={() => setCommentFor(photo)}>
                         {count === 1 ? t("momen.tl.oneComment") : t("momen.tl.allComments", { n: count })}
@@ -412,6 +410,17 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
           }
         }}
       />
+
+      <Sheet open={!!taggedFor} onClose={() => setTaggedFor(null)} title={t("momen.tl.taggedTitle")}>
+        <ul className={css.taggedList}>
+          {(taggedFor?.tagged ?? []).map(person => (
+            <li key={person.id} className={css.taggedRow}>
+              <Avatar name={person.name} photo={person.photo} size={40} />
+              <span className={css.taggedName}>{person.name}</span>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
 
       <CommentsSheet
         open={!!commentFor}

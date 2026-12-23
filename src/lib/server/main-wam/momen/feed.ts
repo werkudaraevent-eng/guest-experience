@@ -94,6 +94,21 @@ async function photoExtras(ids: string[]): Promise<{ captions: Map<string, strin
   return { captions, commentCounts, latest };
 }
 
+/** Who is tagged in each photo of a page (not removed), oldest tag first. Any trouble is an empty answer. */
+async function photoTags(ids: string[]): Promise<Map<string, string[]>> {
+  const tags = new Map<string, string[]>();
+  try {
+    const { data, error } = await db().from("mw_photo_tags").select("photo_id,employee_id,created_at").in("photo_id", ids).is("removed_at", null).order("created_at", { ascending: true });
+    if (error) return tags;
+    for (const row of (data ?? []) as { photo_id: string; employee_id: string }[]) {
+      const list = tags.get(row.photo_id) ?? [];
+      if (!list.includes(row.employee_id)) list.push(row.employee_id);
+      tags.set(row.photo_id, list);
+    }
+  } catch { /* older schema or partial mock: no tags */ }
+  return tags;
+}
+
 /**
  * The owner's kelompok and the place name for a page of photos (owner's decision 23 Dec 2026): the session's place from
  * the agenda, else the nearest known point (the hotel, the map's places) within 300 m of the position kept with the photo.
@@ -133,7 +148,7 @@ async function photoWhere(rows: FeedRow[]): Promise<{ groups: Map<string, string
 export async function feedPhotos(rows: FeedRow[], context: MainWamContext, now = Date.now()): Promise<FeedPhoto[]> {
   if (!rows.length) return [];
   const ids = rows.map(row => row.id);
-  const [people, previews, extras, where] = await Promise.all([mainWamPeople(), reactorPreviews(ids, context.viewer.id), photoExtras(ids), photoWhere(rows)]);
+  const [people, previews, extras, where, tags] = await Promise.all([mainWamPeople(), reactorPreviews(ids, context.viewer.id), photoExtras(ids), photoWhere(rows), photoTags(ids)]);
   return Promise.all(rows.map(async row => {
     const person = people.get(row.owner_id);
     // The small copy keeps its address for the hour (the grid stays cached); the large one closes within 15 minutes (audit L5).
@@ -148,6 +163,7 @@ export async function feedPhotos(rows: FeedRow[], context: MainWamContext, now =
       caption: extras.captions.get(row.id) ?? null,
       commentCount: extras.commentCounts.get(row.id) ?? 0,
       latestComments: (extras.latest.get(row.id) ?? []).map(entry => ({ name: people.get(entry.employeeId)?.name ?? "Rekan", body: entry.body })),
+      tagged: (tags.get(row.id) ?? []).map(id => ({ id, name: people.get(id)?.name ?? "Rekan", photo: people.get(id)?.photo ?? null })),
       seen: !!row.seen, mine: row.owner_id === context.viewer.id, src: { kecil, besar },
     } satisfies FeedPhoto;
   }));

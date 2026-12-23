@@ -16,22 +16,23 @@
   min-width: 0;
 }
 
-/* Header: avatar, name, "KELOMPOK · Tempat · JJ.MM". */
-.postHead {
+/* Under the photo (layout B): avatar, then the name running into the status, then "KELOMPOK · Tempat". */
+.byline {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--mw-space-12);
-  padding: 0 var(--mw-space-16) var(--mw-space-8);
+  padding: var(--mw-space-12) var(--mw-space-16) 0;
 }
-.postHeadText {
+.bylineText {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
+  padding-top: 2px;
 }
 .postAuthor {
   font: var(--mw-type-body-strong);
   color: var(--mw-text-1);
-  overflow-wrap: anywhere;
 }
 .postSub {
   font: var(--mw-type-caption);
@@ -39,11 +40,12 @@
   overflow-wrap: anywhere;
 }
 
-/* The photo, full width. */
+/* The photo first (layout B), inset with round corners, 4:5. */
 .photoBox {
   position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
+  margin: 0 var(--mw-space-16);
+  aspect-ratio: 4 / 5;
+  border-radius: var(--mw-radius-20);
   background: var(--mw-foto-empty);
   overflow: hidden;
 }
@@ -83,11 +85,50 @@
   to { opacity: 1; transform: none; }
 }
 
+/* In the photo (revisi 2): the reactions at the bottom left, the tagged people at the bottom right, on a scrim. */
+.reactPill,
+.tagPill {
+  position: absolute;
+  bottom: var(--mw-space-12);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mw-space-4);
+  min-height: var(--mw-touch);
+  padding: 0 var(--mw-space-12) 0 var(--mw-space-4);
+  border: 0;
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-media-scrim);
+  color: var(--mw-media-on);
+  font: var(--mw-type-label);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.reactPill { left: var(--mw-space-12); }
+.tagPill { right: var(--mw-space-12); padding: 0 var(--mw-space-12); }
+.reactPill .reactIcons,
+.reactPill .reactCount {
+  min-height: var(--mw-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.reactCount { min-width: 24px; text-align: left; }
+.reactPill.reactEmpty { padding: 0 var(--mw-space-12); gap: var(--mw-space-8); background: var(--mw-media-scrim); color: var(--mw-media-on); font: var(--mw-type-label); }
+.reactPill.reactEmpty[aria-expanded="true"] { color: var(--mw-media-on); }
+
+.taggedList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mw-space-12); }
+.taggedRow { display: flex; align-items: center; gap: var(--mw-space-12); }
+.taggedName { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+
+/* Reactions, comments and the comment field line up with the text, not the avatar (40 + 12). */
 .postBody {
   display: flex;
   flex-direction: column;
   gap: var(--mw-space-4);
-  padding: var(--mw-space-4) var(--mw-space-16) 0;
+  padding: var(--mw-space-4) var(--mw-space-16) 0 calc(var(--mw-space-16) + 52px);
 }
 
 /* Reaction row: top emoji (one button) and the names (another button). */
@@ -149,14 +190,7 @@
 .reactEmpty[aria-expanded="true"] { color: var(--mw-primary); }
 .reactNone { display: inline-flex; align-items: center; min-height: var(--mw-touch); font: var(--mw-type-caption); color: var(--mw-text-2); }
 
-.captionRow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--mw-space-8);
-}
 .postCaption {
-  flex: 1;
-  min-width: 0;
   margin: 0;
   font: var(--mw-type-body);
   color: var(--mw-text-1);

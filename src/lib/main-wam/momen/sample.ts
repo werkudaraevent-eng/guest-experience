@@ -30,19 +30,22 @@ export function sampleReactions(total: number, mine: string | null = null): Reac
   return out;
 }
 
+/** The six WAM 2026 kelompok, so the preview's head reads "OPUS · place · time" as the real feed does. */
+const SAMPLE_GROUPS = ["OPUS", "HAIKU", "CARBON", "NEON", "ASTRA", "LUNA"] as const;
+
 type Seed = [key: string, date: string, time: string, reacted: number, extra?: Partial<FeedPhoto>];
 function photo(n: number, [key, date, time, reacted, extra = {}]: Seed, viewerKey = "rani"): FeedPhoto {
   const person = samplePeople[key];
   return {
-    id: uid(n), owner: { id: person.id, name: person.name, photo: null },
+    id: uid(n), owner: { id: person.id, name: person.name, photo: null, group: SAMPLE_GROUPS[n % SAMPLE_GROUPS.length] },
     audience: "semua", sessionId: sampleSessionIds.pemaparan, width: 1280, height: 1600, takenAt: at(date, time), visibleAt: at(date, time),
     status: "tampil", reactions: sampleReactions(reacted), seen: false, mine: key === viewerKey, src: { kecil: demoPicture(n), besar: demoPicture(n) }, ...extra,
   };
 }
 
 const ALL: Seed[] = [
-  ["putri", D2, "10:04", 3, { caption: "Berangkat bareng dari Stasiun Tugu, gerbong 4 sudah ramai.", commentCount: 2 }],
-  ["gilang", D2, "10:03", 1, { caption: "Kopi hangat dulu sebelum sesi pertama dimulai.", commentCount: 2 }],
+  ["putri", D2, "10:04", 3, { caption: "Berangkat bareng dari Stasiun Tugu, gerbong 4 sudah ramai.", commentCount: 2, place: "Stasiun Tugu", tagged: [{ id: "contoh-kevin", name: "Kevin", photo: null }, { id: "contoh-sari", name: "Sari", photo: null }] }],
+  ["gilang", D2, "10:03", 1, { caption: "Kopi hangat dulu sebelum sesi pertama dimulai.", commentCount: 2, place: "Klub Bunga Hotel" }],
   ["dimas", D2, "10:02", 24, { caption: "Suasana ruang rapat pagi ini penuh semangat.", commentCount: 2 }],
   ["hana", D2, "10:00", 5, { caption: "Pemandangan sejuk Kota Batu dari teras hotel.", commentCount: 2 }],
   ["yoga", D2, "09:58", 7],
