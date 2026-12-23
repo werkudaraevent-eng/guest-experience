@@ -18,6 +18,7 @@ import { mainWamPeople } from "../people";
 import { allSessions, listGroups, sessionById } from "../read";
 import { readCenterRow, readPlaceRows } from "../peta/store";
 import { photoPlace, type KnownPoint } from "@/lib/main-wam/momen/place";
+import { knownPlacesNear } from "../misi/deteksi-store";
 import { viewAddress } from "./storage";
 
 /*
@@ -102,11 +103,9 @@ async function photoWhere(rows: FeedRow[]): Promise<{ groups: Map<string, string
   const groups = new Map<string, string>();
   const places = new Map<string, string>();
   try {
-    const ids = rows.map(row => row.id);
-    const [groupRead, sessionRead, signals, placeRows, center] = await Promise.all([
+    const [groupRead, sessionRead, placeRows, center] = await Promise.all([
       listGroups().catch(() => ({ data: [] as { name: string; members: { employeeId: string }[] }[] })),
       allSessions().catch(() => ({ data: [] as { id: string; place: string }[] })),
-      db().from("mw_photo_signals").select("photo_id,geo_lat,geo_lng").in("photo_id", ids).then(answer => (answer.error ? [] : (answer.data ?? []) as { photo_id: string; geo_lat: number | null; geo_lng: number | null }[]), () => []),
       readPlaceRows().catch(() => ({ data: [] })),
       readCenterRow().catch(() => ({ data: null })),
     ]);
@@ -119,11 +118,13 @@ async function photoWhere(rows: FeedRow[]): Promise<{ groups: Map<string, string
       if (raw.active === false || typeof raw.name !== "string" || typeof raw.lat !== "number" || typeof raw.lng !== "number") continue;
       points.push({ name: raw.name, lat: raw.lat, lng: raw.lng });
     }
-    const geo = new Map(signals.filter(row => row.geo_lat !== null && row.geo_lng !== null).map(row => [row.photo_id, { lat: row.geo_lat as number, lng: row.geo_lng as number }]));
+    // The session's place first; the rest get the nearest map point, worked out where the position is kept (deteksi-store).
     for (const row of rows) {
-      const place = photoPlace(row.session_id ? sessionPlace.get(row.session_id) : null, geo.get(row.id) ?? null, points);
-      if (place) places.set(row.id, place);
+      const own = row.session_id ? photoPlace(sessionPlace.get(row.session_id), null, []) : null;
+      if (own) places.set(row.id, own);
     }
+    const rest = rows.filter(row => !places.has(row.id)).map(row => row.id);
+    for (const [id, name] of await knownPlacesNear(rest, points).catch(() => new Map<string, string>())) places.set(id, name);
   } catch { /* shown without kelompok or place */ }
   return { groups, places };
 }

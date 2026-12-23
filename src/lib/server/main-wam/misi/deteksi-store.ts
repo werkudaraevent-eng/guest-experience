@@ -1,5 +1,6 @@
 import "server-only";
 import { MISSIONS_DETECT_MIGRATION } from "@/lib/main-wam/misi/types";
+import { nearestPlace, type KnownPoint } from "@/lib/main-wam/momen/place";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { mwFail, mwMissing, type DbError } from "../errors";
 
@@ -41,6 +42,24 @@ export async function signalsOf(photoIds: readonly string[]): Promise<Map<string
       photoId: row.photo_id, live: row.live !== false, checkedAt: row.checked_at,
       geo: row.geo_lat !== null && row.geo_lng !== null ? { latitude: row.geo_lat, longitude: row.geo_lng, accuracy: row.geo_acc } : null,
     });
+  }
+  return out;
+}
+
+/**
+ * The name of the known place (map points, within 300 m) each photo was taken near, for the Momen byline. Only the
+ * name leaves this file: the position itself is read here and never handed to a feed (KONTRAK §13). Empty before
+ * migration 202611300003 or on any failure.
+ */
+export async function knownPlacesNear(photoIds: readonly string[], points: readonly KnownPoint[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!photoIds.length || !points.length) return out;
+  const { data, error } = await db().from("mw_photo_signals").select("photo_id,geo_lat,geo_lng").in("photo_id", [...photoIds]).limit(500);
+  if (error) return out;
+  for (const row of (data ?? []) as { photo_id: string; geo_lat: number | null; geo_lng: number | null }[]) {
+    if (row.geo_lat === null || row.geo_lng === null) continue;
+    const name = nearestPlace({ lat: row.geo_lat, lng: row.geo_lng }, points);
+    if (name) out.set(row.photo_id, name);
   }
   return out;
 }

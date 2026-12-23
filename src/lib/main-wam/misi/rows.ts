@@ -22,6 +22,8 @@ export const MISSION_COLUMNS_RULES = `${MISSION_COLUMNS_BASE},rules`;
 export const MISSION_COLUMNS = `${MISSION_COLUMNS_RULES},auto_detect`;
 /** With the scope too (migration 202612190002: Misi kelompok and mandiri). */
 export const MISSION_COLUMNS_SCOPE = `${MISSION_COLUMNS},scope`;
+/** The scope without the detection mode: migration 202612190002 ran but 202611300003 did not (the scope must still be read). */
+export const MISSION_COLUMNS_SCOPE_NO_DETECT = `${MISSION_COLUMNS_RULES},scope`;
 export function missionFromRow(row: Row): MwMission {
   return {
     id: text(row.id), title: text(row.title), description: text(row.description), kind: oneOf(MISSION_KINDS, row.kind, "foto"), points: num(row.points),

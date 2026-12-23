@@ -3,7 +3,7 @@ import { cache } from "react";
 import { demoSample } from "@/lib/main-wam/demo-sample";
 import { groupPointsOf, groupShares, missionItems, summarize, withGroupProofs, type MisiView, type MissionSummary } from "@/lib/main-wam/misi/missions";
 import { myPlace, rankPeople, type RankPerson, type RankRow } from "@/lib/main-wam/misi/rank";
-import { COMPLETION_COLUMNS, COMPLETION_COLUMNS_BASE, completionFromRow, MISSION_COLUMNS, MISSION_COLUMNS_BASE, MISSION_COLUMNS_RULES, MISSION_COLUMNS_SCOPE, missionFromRow, SETTINGS_COLUMNS, settingsFromRow } from "@/lib/main-wam/misi/rows";
+import { COMPLETION_COLUMNS, COMPLETION_COLUMNS_BASE, completionFromRow, MISSION_COLUMNS, MISSION_COLUMNS_BASE, MISSION_COLUMNS_RULES, MISSION_COLUMNS_SCOPE, MISSION_COLUMNS_SCOPE_NO_DETECT, missionFromRow, SETTINGS_COLUMNS, settingsFromRow } from "@/lib/main-wam/misi/rows";
 import { sampleBoard, sampleCompletions, sampleFromPhotos, sampleMissions, sampleTaggedIn } from "@/lib/main-wam/misi/sample";
 import { DEFAULT_MISSION_SETTINGS, MISSIONS_MIGRATION, type MissionSettings, type MwCompletion, type MwMission } from "@/lib/main-wam/misi/types";
 import type { MainWamViewer, MwSession } from "@/lib/main-wam/types";
@@ -46,6 +46,8 @@ export const allMissions = cache(async (): Promise<Read<MwMission[]>> => {
   if (early) return early;
   const read = (columns: string) => db().from("mw_missions").select(columns).order("sort").order("created_at").limit(300);
   let { data, error } = await read(MISSION_COLUMNS_SCOPE);
+  // The scope without auto_detect (migration 202611300003 not run yet): kelompok missions must stay kelompok.
+  if (error && mwMissing(error)) ({ data, error } = await read(MISSION_COLUMNS_SCOPE_NO_DETECT));
   // Before migration 202612190002 there is no `scope` column (every mission is the person's own).
   if (error && mwMissing(error)) ({ data, error } = await read(MISSION_COLUMNS));
   // Before migration 202611300003 there is no `auto_detect` column, before 202611300001 no `rules` column: read the older columns (the rules come from them).
