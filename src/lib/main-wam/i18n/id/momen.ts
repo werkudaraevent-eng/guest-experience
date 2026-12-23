@@ -266,6 +266,7 @@ export const idMomen = {
   "momen.tl.others": "{n} lainnya",
   "momen.tl.count": "{n} reaksi",
   "momen.tl.react": "Beri reaksi",
+  "momen.tl.noReactions": "Belum ada reaksi",
   "momen.tl.reactChange": "Ubah reaksi, pilihanmu {emoji}",
   "momen.tl.allComments": "Lihat semua {n} komentar",
   "momen.tl.oneComment": "Lihat 1 komentar",

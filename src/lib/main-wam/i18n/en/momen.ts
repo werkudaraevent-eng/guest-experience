@@ -267,6 +267,7 @@ export const enMomen: Record<keyof typeof idMomen, string> = {
   "momen.tl.others": "{n} others",
   "momen.tl.count": "{n} reactions",
   "momen.tl.react": "React",
+  "momen.tl.noReactions": "No reactions yet",
   "momen.tl.reactChange": "Change reaction, you chose {emoji}",
   "momen.tl.allComments": "View all {n} comments",
   "momen.tl.oneComment": "View 1 comment",

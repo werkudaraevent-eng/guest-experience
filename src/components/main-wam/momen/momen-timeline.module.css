@@ -147,6 +147,7 @@
   color: var(--mw-text-2);
 }
 .reactEmpty[aria-expanded="true"] { color: var(--mw-primary); }
+.reactNone { display: inline-flex; align-items: center; min-height: var(--mw-touch); font: var(--mw-type-caption); color: var(--mw-text-2); }
 
 .postCaption {
   margin: 0;

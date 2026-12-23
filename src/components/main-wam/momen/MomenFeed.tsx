@@ -236,7 +236,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
               const chosen = myReaction(photoReactions);
               const total = reactionTotal(photoReactions);
               const count = commentCountOf(photo);
-              const name = photo.mine ? "Fotomu" : photo.owner.name;
+              const name = photo.owner.name;
               const subtitle = [photo.owner.group ?? null, photo.place || props.sessionTitle || null, formatTime(photo.takenAt) || null].filter(Boolean).join(" · ");
               const topEmojis = photoReactions.slice(0, TOP_EMOJIS).map(entry => entry.emoji);
               const names = [...(chosen ? [t("momen.react.who.you")] : []), ...(photo.reactors ?? []).map(person => person.name)];
@@ -289,7 +289,11 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                           {reactorsLine(names, total, words)}
                         </button>
                       </div>
-                    ) : !photo.mine && (
+                    ) : photo.mine ? (
+                      <div className={css.reactRow}>
+                        <span className={css.reactNone}>{t("momen.tl.noReactions")}</span>
+                      </div>
+                    ) : (
                       <div className={css.reactRow}>
                         <button
                           type="button"
