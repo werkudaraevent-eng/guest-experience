@@ -310,7 +310,12 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                       </div>
                     )}
 
-                    {photo.caption && <p className={css.postCaption}>{photo.caption}</p>}
+                    {photo.caption && (
+                      <div className={css.captionRow}>
+                        <Avatar name={photo.owner.name} photo={photo.owner.photo} size={24} />
+                        <p className={css.postCaption}><span className={css.latestName}>{name}</span> {photo.caption}</p>
+                      </div>
+                    )}
 
                     {count > 0 && (
                       <button type="button" className={css.allComments} aria-haspopup="dialog" onClick={() => setCommentFor(photo)}>

@@ -115,7 +115,7 @@ describe("MomenFeed", () => {
   it("shows the header with kelompok, place and time, no like or comment icon buttons, and the reactor names", () => {
     renderFeed();
     const [first, second] = screen.getAllByRole("article");
-    expect(within(first).getByText("Rani")).toBeTruthy();
+    expect(within(first).getAllByText("Rani").length).toBeGreaterThan(0);
     expect(within(first).getByText("OPUS · Kereta ke Malang · 10.02")).toBeTruthy();
     // No place: the session's title stands in.
     expect(within(second).getByText(/^OPUS · Sesi Pembukaan · /)).toBeTruthy();

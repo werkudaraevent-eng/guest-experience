@@ -149,7 +149,14 @@
 .reactEmpty[aria-expanded="true"] { color: var(--mw-primary); }
 .reactNone { display: inline-flex; align-items: center; min-height: var(--mw-touch); font: var(--mw-type-caption); color: var(--mw-text-2); }
 
+.captionRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mw-space-8);
+}
 .postCaption {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font: var(--mw-type-body);
   color: var(--mw-text-1);
