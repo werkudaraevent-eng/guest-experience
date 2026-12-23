@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ClipboardList, Eye, EyeOff, ImageOff, Leaf, MessageSquareOff, Plus, Trash2 } from "lucide-react";
+import { ClipboardList, Eye, EyeOff, ImageOff, MessageSquareOff, Plus, Trash2 } from "lucide-react";
 import {
   EVENT_DAYS, REVEAL_STAGES,
   type AdminComment, type EventDay, type InternTask, type OperasiData, type OperasiRequest,
 } from "@/lib/main-wam/admin/operasi";
 import type { ModerationCard } from "@/lib/main-wam/panitia/moderation";
-import { SAMPLE_CARBON_SUMMARY, SAMPLE_INTERN_TASKS, SAMPLE_MODERATION_POSTS } from "@/lib/main-wam/admin/sample-admin-v2";
-import { mainWamAdminApi } from "@/lib/routes";
+import { SAMPLE_INTERN_TASKS, SAMPLE_MODERATION_POSTS } from "@/lib/main-wam/admin/sample-admin-v2";
+import { mainWamAdminApi, mainWamAdminPath } from "@/lib/routes";
 import css from "../game/game-admin.module.css";
 
 type Tab = "momen" | "acara" | "intern";
@@ -16,7 +17,7 @@ type Tab = "momen" | "acara" | "intern";
 const NOT_SAVED = "Belum tersimpan. Periksa koneksi lalu coba lagi.";
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
-/** Dev preview only: the sample posts, tasks and footprint in the page's own shape. */
+/** Dev preview only: the sample posts and tasks in the page's own shape. */
 function sampleData(): OperasiData {
   const now = new Date().toISOString();
   const photos: ModerationCard[] = SAMPLE_MODERATION_POSTS.filter(post => post.reported || post.hidden).map(post => ({
@@ -33,12 +34,9 @@ function sampleData(): OperasiData {
     id: task.id, title: task.title, day: (Number(task.dayLabel.replace(/\D/g, "")) || 1) as EventDay, startsAt: now,
     assigneeId: interns.find(person => person.name === task.assignee)?.id ?? null, assignee: task.assignee, done: task.done,
   }));
-  const [perjalanan, hotel, makan] = SAMPLE_CARBON_SUMMARY.sources.map(source => source.kg);
-  const kg = perjalanan + hotel + makan;
   return {
     photos: { reported: photos.filter(photo => photo.status !== "disembunyikan"), hidden: photos.filter(photo => photo.status === "disembunyikan") },
     comments, acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0 }, interns, tasks,
-    carbon: { kg, tonnes: Math.round(kg / 100) / 10, parts: { perjalanan, hotel, makan }, hotelFrom: "perkiraan" },
     migrated: true,
   };
 }
@@ -182,14 +180,13 @@ export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; 
   }
 
   const photos = [...data.photos.reported, ...data.photos.hidden];
-  const carbon = data.carbon;
 
   return (
     <div className={css.wrap}>
       <div className={css.tabs} role="tablist" aria-label="Moderasi dan operasional">
         {tabButton("momen", "Momen & Komentar")}
         {tabButton("acara", "Klasemen & Award Night")}
-        {tabButton("intern", "Kru Intern & Karbon")}
+        {tabButton("intern", "Kru Intern")}
       </div>
 
       {!data.migrated && <div className={css.statusNote} role="status">Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.</div>}
@@ -362,35 +359,9 @@ export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; 
               )}
           </div>
 
-          <div className={css.card}>
-            <h2 className={css.cardTitle}>Jejak karbon acara</h2>
-            {!carbon
-              ? <Empty icon={<Leaf size={26} aria-hidden />} title="Jejak karbon belum bisa dihitung" body="Angkanya muncul setelah peserta, kamar, perjalanan, atau jadwal makan terisi di Admin WAM." />
-              : (
-                <>
-                  <p className={css.cardSub}>
-                    Total perkiraan: <strong>{carbon.kg.toLocaleString("id-ID")} kg CO₂e</strong> ({carbon.tonnes.toLocaleString("id-ID")} ton).
-                    {" "}Bagian hotel {carbon.hotelFrom === "tagihan" ? "dihitung dari tagihan hotel" : "masih perkiraan per kamar per malam"}.
-                  </p>
-                  <div className={css.tableWrap}>
-                    <table className={css.table}>
-                      <thead>
-                        <tr><th>Sumber</th><th className={css.num}>kg CO₂e</th><th className={css.num}>Porsi</th></tr>
-                      </thead>
-                      <tbody>
-                        {([["Perjalanan", carbon.parts.perjalanan], ["Hotel", carbon.parts.hotel], ["Makan", carbon.parts.makan]] as const).map(([label, kg]) => (
-                          <tr key={label}>
-                            <td className={css.bold}>{label}</td>
-                            <td className={css.num}>{kg.toLocaleString("id-ID")}</td>
-                            <td className={css.num}>{carbon.kg > 0 ? Math.round((kg / carbon.kg) * 100) : 0}%</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-          </div>
+          <p className={css.cardSub}>
+            Jejak karbon acara ada di menu sendiri: <Link href={mainWamAdminPath.carbon} className={css.noteLink}>buka Jejak karbon</Link>.
+          </p>
         </section>
       )}
     </div>

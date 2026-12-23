@@ -863,8 +863,10 @@ export const mainWamAdminPath = {
   participants: `${MAIN_WAM_ADMIN}/peserta`,
   /** Verifikasi AI: status kunci Super Admin dan System Prompt untuk Misi, Bingo, Wahana. */
   ai: `${MAIN_WAM_ADMIN}/ai`,
-  /** Moderasi & Acara: moderasi Momen/komentar, ranking/Award Night, Kru Intern, Karbon. */
+  /** Moderasi & Acara: moderasi Momen/komentar, ranking/Award Night, Kru Intern. */
   operations: `${MAIN_WAM_ADMIN}/operasi`,
+  /** Jejak karbon: total acara, tiap perjalanan, partisipasi peserta (jumlah saja), dan faktor emisi. */
+  carbon: `${MAIN_WAM_ADMIN}/jejak-karbon`,
 };
 const MAIN_WAM_ADMIN_API = "/api/admin/wam2026";
 export const mainWamAdminApi = {

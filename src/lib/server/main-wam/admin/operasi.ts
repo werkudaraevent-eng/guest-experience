@@ -2,11 +2,10 @@ import "server-only";
 import { roleOfPosition } from "../admin-participants";
 import {
   dayOf, dayStart, FALLBACK_FIRST_DAY,
-  type AdminComment, type InternPerson, type InternTask, type OperasiCarbon, type OperasiData, type OperasiInput,
+  type AdminComment, type InternPerson, type InternTask, type OperasiData, type OperasiInput,
 } from "@/lib/main-wam/admin/operasi";
 import { ServiceError } from "../../config";
 import { mainWamPeople } from "../people";
-import { carbonForEvent } from "../panitia/carbon";
 import { moderatePhotoBy, realModeration } from "../panitia/moderation";
 import { mainWamSettingsState, writeSettingsColumns } from "../settings";
 import { adminActor, adminFail, db, WAITING_MESSAGE } from "./common";
@@ -80,20 +79,15 @@ async function acara(): Promise<OperasiData["acara"]> {
   return { klasemenTampil: settings.moduleConfig.klasemenTampil === true, wrappedOpen: row?.wrapped_open ?? false, revealStage: row?.reveal_stage ?? 0 };
 }
 
-async function carbon(): Promise<OperasiCarbon | null> {
-  const result = await carbonForEvent(await mainWamSettingsState());
-  return result ? { kg: result.kg, tonnes: result.tonnes, parts: result.parts, hotelFrom: result.hotelFrom } : null;
-}
-
 /** Everything the page shows. Before the Main WAM tables exist: empty, with migrated false. */
 export async function loadOperasi(now = new Date()): Promise<OperasiData> {
-  const empty: OperasiData = { photos: { reported: [], hidden: [] }, comments: [], acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0 }, interns: [], tasks: [], carbon: null, migrated: false };
+  const empty: OperasiData = { photos: { reported: [], hidden: [] }, comments: [], acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0 }, interns: [], tasks: [], migrated: false };
   try {
     const first = await firstDay();
-    const [moderation, comments, people, state, footprint] = await Promise.all([realModeration(now), moderatedComments(), interns(), acara(), carbon()]);
+    const [moderation, comments, people, state] = await Promise.all([realModeration(now), moderatedComments(), interns(), acara()]);
     return {
       photos: { reported: moderation.reported, hidden: moderation.hidden }, comments, acara: state, interns: people,
-      tasks: await tasks(people, first), carbon: footprint, migrated: moderation.migrated,
+      tasks: await tasks(people, first), migrated: moderation.migrated,
     };
   } catch (error) {
     if (error instanceof ServiceError && error.message === WAITING_MESSAGE) return empty;

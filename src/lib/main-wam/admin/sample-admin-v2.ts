@@ -240,16 +240,3 @@ export const SAMPLE_INTERN_TASKS: InternTaskRow[] = [
   { id: "it-4", title: "Dokumentasi stan Night Bingo BNS", assignee: "Nisa", dayLabel: "Hari 2", done: false },
   { id: "it-5", title: "Cek sound system dan backdrop Award Night", assignee: "Rama", dayLabel: "Hari 3", done: false },
 ];
-
-export const SAMPLE_CARBON_SUMMARY = {
-  totalKg: 7740,
-  participants: 60,
-  filledCount: 48,
-  avgKg: 129,
-  sources: [
-    { label: "Perjalanan kereta Yogyakarta - Malang (PP)", kg: 3960, pct: 51 },
-    { label: "Hotel dan energi kamar (3 malam)", kg: 2140, pct: 28 },
-    { label: "Konsumsi acara", kg: 1290, pct: 17 },
-    { label: "Botol plastik, laptop, dan pengisian HP", kg: 350, pct: 4 },
-  ],
-};

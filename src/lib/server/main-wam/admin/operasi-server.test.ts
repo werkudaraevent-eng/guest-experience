@@ -36,7 +36,6 @@ vi.mock("../settings", () => ({
   mainWamSettingsState: async () => ({ event: { startDate: "2027-01-05" }, moduleConfig: state.moduleConfig }),
   writeSettingsColumns: async (values: Record<string, unknown>) => { state.written.push(values); },
 }));
-vi.mock("../panitia/carbon", () => ({ carbonForEvent: async () => ({ kg: 1200, tonnes: 1.2, parts: { perjalanan: 700, hotel: 300, makan: 200 }, hotelFrom: "perkiraan", empty: false, basis: {} }) }));
 vi.mock("../panitia/moderation", () => ({
   realModeration: async () => ({ migrated: true, reported: [], hidden: [], now: "" }),
   moderatePhotoBy: async (...args: unknown[]) => { state.decided.push(args); },
@@ -83,14 +82,13 @@ describe("event days", () => {
 });
 
 describe("loadOperasi", () => {
-  it("reads interns, tasks, comments, Award Night, Klasemen and the footprint", async () => {
+  it("reads interns, tasks, comments, Award Night and Klasemen", async () => {
     state.moduleConfig = { ...state.moduleConfig, klasemenTampil: true };
     const data = await loadOperasi();
     expect(data.interns).toEqual([{ id: INTERN, name: "Intern Contoh" }]);
     expect(data.tasks).toEqual([{ id: "t1", title: "Cek mic", day: 2, startsAt: "2027-01-06T01:00:00.000Z", assigneeId: INTERN, assignee: "Intern Contoh", done: false }]);
     expect(data.comments).toEqual([expect.objectContaining({ id: COMMENT, author: "Peserta Contoh", reports: 2, status: "tampil" })]);
     expect(data.acara).toEqual({ klasemenTampil: true, wrappedOpen: true, revealStage: 2 });
-    expect(data.carbon).toEqual({ kg: 1200, tonnes: 1.2, parts: { perjalanan: 700, hotel: 300, makan: 200 }, hotelFrom: "perkiraan" });
     expect(data.migrated).toBe(true);
   });
 });

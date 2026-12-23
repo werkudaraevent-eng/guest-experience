@@ -1,0 +1,22 @@
+/* Admin WAM 2026 → Jejak karbon: what game-admin.module.css does not have (the facts list and the skeleton). */
+
+.facts { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; }
+.facts dt { color: var(--cs-muted); }
+.facts dd { margin: 0; color: var(--cs-text); font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 639.98px) {
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .facts dd { margin-bottom: 8px; }
+}
+
+.wrapCell { white-space: normal; overflow-wrap: anywhere; }
+.trip { display: grid; gap: 2px; min-width: 12rem; white-space: normal; overflow-wrap: anywhere; }
+
+.skel { display: grid; gap: 16px; }
+.skelCard { display: grid; gap: 10px; padding: 16px 20px; border: 1px solid var(--cs-line); border-radius: 20px; background: var(--cs-surface); }
+.skelBar { height: 14px; border-radius: 6px; background: var(--cs-line); animation: skelPulse 1.4s ease-in-out infinite; }
+.skelShort { width: 40%; }
+.skelTall { height: 56px; }
+@keyframes skelPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skelBar { animation: none; } }
+
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

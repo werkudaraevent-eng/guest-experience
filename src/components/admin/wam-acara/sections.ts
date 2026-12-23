@@ -1,4 +1,4 @@
-import { Bot, Camera, Gamepad2, LayoutDashboard, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Target, Trophy, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Bot, Camera, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Target, Trophy, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { mainWamAdminPath } from "@/lib/routes";
 
@@ -10,7 +10,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  */
 export type WamAcaraSectionKey = "ringkasan" | "pengaturan" | "panitia"
   | "isi" | "kamar" | "perjalanan" | "panduan" | "info" | "kelompok" | "peserta"
-  | "game" | "kuis" | "misi" | "ai" | "operasi" | "fotografer" | "peta";
+  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta";
 export type WamAcaraSection = {
   key: WamAcaraSectionKey;
   label: string;
@@ -38,8 +38,9 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "game", label: "Game dan WLM", group: "Untuk peserta", href: mainWamAdminPath.game, icon: Gamepad2, summary: "CRUD Guess the Spot, Karaoke Battle, Night Bingo, Wahana JTP1, Vote, Kuis live (cadangan), dan kirim poin WLM." },
   { key: "kuis", label: "Kuis live", group: "Untuk peserta", href: mainWamAdminPath.quizzes, icon: Trophy, summary: "Soal, pengendali, tautan layar besar, permainan, dan hasil kuis cadangan indoor.", owner: "game" },
   { key: "misi", label: "Misi", group: "Untuk peserta", href: mainWamAdminPath.missions, icon: Target, summary: "Misi foto, check-in lokasi, dan sesi; poin, bukti peserta, dan Peringkat." },
+  { key: "karbon", label: "Jejak karbon", group: "Untuk peserta", href: mainWamAdminPath.carbon, icon: Leaf, summary: "Total emisi acara, tiap perjalanan, dan berapa peserta sudah mengisi." },
   { key: "ai", label: "Verifikasi AI", group: "Untuk peserta", href: mainWamAdminPath.ai, icon: Bot, summary: "Koneksi kunci AI Super Admin dan System Prompt untuk Misi Foto, Night Bingo, dan Wahana JTP1." },
-  { key: "operasi", label: "Moderasi & Acara", group: "Untuk peserta", href: mainWamAdminPath.operations, icon: ShieldAlert, summary: "Moderasi Momen/komentar, sakelar ranking & Award Night, WAM Wrapped, Kru Intern, dan Jejak Karbon." },
+  { key: "operasi", label: "Moderasi & Acara", group: "Untuk peserta", href: mainWamAdminPath.operations, icon: ShieldAlert, summary: "Moderasi Momen/komentar, sakelar ranking & Award Night, WAM Wrapped, dan Kru Intern." },
   { key: "fotografer", label: "Fotografer", group: "Untuk peserta", href: mainWamAdminPath.photographers, icon: Camera, summary: "Fotografer dari luar: tautan unggah, album, dan foto yang tampil di Galeri aplikasi." },
   { key: "peta", label: "Peta sekitar hotel", group: "Untuk peserta", href: mainWamAdminPath.map, icon: MapIcon, summary: "Tempat di sekitar hotel (radius 3 km), titik pusat acara, dan sumber datanya." },
 ];

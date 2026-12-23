@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { CarbonResult } from "@/lib/main-wam/panitia/carbon";
 import type { ModerationCard } from "@/lib/main-wam/panitia/moderation";
 import { moderateSchema } from "@/lib/main-wam/panitia/schemas";
 
@@ -7,7 +6,7 @@ import { moderateSchema } from "@/lib/main-wam/panitia/schemas";
  * Admin WAM → Moderasi & Acara: what the page shows (OperasiData) and what it may change (operasiInputSchema).
  * Momen photos go through the panitia's decision (mw_moderate_photo); comments are hidden and shown again on
  * mw_photo_comments; Klasemen sits in mw_settings.module_config.klasemenTampil; Award Night and WAM Wrapped
- * in mw_award_night_state; Kru Intern in mw_intern_tasks; Jejak karbon is counted from Admin WAM's own data.
+ * in mw_award_night_state; Kru Intern in mw_intern_tasks. Jejak karbon has its own page (admin/karbon.ts).
  */
 
 export const EVENT_DAYS = [1, 2, 3, 4] as const;
@@ -45,15 +44,12 @@ export type InternTask = {
   done: boolean;
 };
 
-export type OperasiCarbon = Pick<CarbonResult, "kg" | "tonnes" | "parts" | "hotelFrom">;
-
 export type OperasiData = {
   photos: { reported: ModerationCard[]; hidden: ModerationCard[] };
   comments: AdminComment[];
   acara: { klasemenTampil: boolean; wrappedOpen: boolean; revealStage: number };
   interns: InternPerson[];
   tasks: InternTask[];
-  carbon: OperasiCarbon | null;
   /** False before the Main WAM tables exist: the page says it waits for the update. */
   migrated: boolean;
 };
