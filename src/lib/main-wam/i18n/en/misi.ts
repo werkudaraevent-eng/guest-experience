@@ -17,6 +17,7 @@ export const enMisi: Record<keyof typeof idMisi, string> = {
 
   "misi.page.yourPoints": "Your points",
   "misi.page.points": "points",
+  "misi.page.groupPlace": "Team rank {rank} of {total}",
   "misi.page.place": "Rank {rank} of {total}",
   "misi.page.placeNone": "Rank not available yet",
   "misi.page.ringUnit": "missions",

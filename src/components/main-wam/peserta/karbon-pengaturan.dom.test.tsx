@@ -299,7 +299,8 @@ describe("Pengaturan", () => {
   it("single light theme A Krem: no Tema radio group in Pengaturan", () => {
     render(screenOf({ mode: "system" }));
     expect(screen.queryByRole("radio", { name: "Gelap" })).toBeNull();
-    expect(screen.getByText("WAM 2026 memakai satu tema terang A Krem.")).toBeTruthy();
+    // The internal theme name is not shown to people.
+    expect(screen.queryByText(/A Krem/)).toBeNull();
   });
 
   it("Bahasa: ID and EN with a flag each, in the row; EN changes the screen at once", () => {

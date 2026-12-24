@@ -1,3 +1,4 @@
+import { departmentShort } from "../../employees";
 import { timeRange, wibDate } from "../rundown";
 import type { MainWamViewer, MwSession, ViewerRoom } from "../types";
 import { t, type Lang } from "../i18n";
@@ -8,9 +9,12 @@ import { dayOf, dayTime, hhmm } from "./format";
  * The kelompok are gone from the app (revisi 18 Nov). Colleagues by nama panggilan. Pure.
  */
 
-/** The profile card's second line: "jabatan - nama departemen" ("Creative Designer - Kreatif"); either one alone when the other is empty. */
+/**
+ * The profile card's second line: the department by its short form ("Center of Excellence" → "CoE"), after a position
+ * when one is given ("Navigator WAM - CoE"). Saya passes no job title (owner, 23 Des 2026: "CoE - OPUS", the kelompok added on the card).
+ */
 export function profileLine(viewer: Pick<MainWamViewer, "department" | "position">): string {
-  return [viewer.position?.trim(), viewer.department.trim()].filter(Boolean).join(" - ");
+  return [viewer.position?.trim(), departmentShort(viewer.department.trim())].filter(Boolean).join(" - ");
 }
 
 /** The others in the room, as Saya says it: "bersama Sari, Dewi", "bersama Gilang, Raka, dan 2 lainnya", or "Sendiri". */

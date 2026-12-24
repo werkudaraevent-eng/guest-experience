@@ -23,6 +23,7 @@ export const idMisi = {
   // The Misi page
   "misi.page.yourPoints": "Poinmu",
   "misi.page.points": "poin",
+  "misi.page.groupPlace": "Peringkat tim {rank} dari {total} kelompok",
   "misi.page.place": "Peringkat {rank} dari {total}",
   "misi.page.placeNone": "Peringkat belum tersedia",
   "misi.page.ringUnit": "misi",

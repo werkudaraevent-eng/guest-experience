@@ -88,8 +88,10 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
         <EyebrowLabel tone="gold">{scope === "kelompok" ? "MISI KELOMPOK" : "MISI MANDIRI"}</EyebrowLabel>
         <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? SAMPLE_POIN.kelompok + SAMPLE_POIN.mandiri : SAMPLE_POIN.mine + SAMPLE_POIN.share) : scope === "kelompok" ? (view.groupPoints?.total ?? tabPoints) : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
         <p className={css.place}>
-          {view.leaderboardOpen && view.place
-            ? t("misi.page.place", { rank: num(view.place.rank), total: num(view.place.of) })
+          {view.leaderboardOpen && (scope === "kelompok" ? view.groupPlace : view.place)
+            ? scope === "kelompok"
+              ? t("misi.page.groupPlace", { rank: num(view.groupPlace!.rank), total: num(view.groupPlace!.of) })
+              : t("misi.page.place", { rank: num(view.place!.rank), total: num(view.place!.of) })
             : <><Lock aria-hidden />Peringkat dibuka di Award Night, Hari 3 pukul 18.00</>}
         </p>
       </div>

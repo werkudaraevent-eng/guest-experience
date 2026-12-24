@@ -182,6 +182,8 @@ export type MisiView = {
   /** The points of the person's own Misi mandiri done (whole, never split); absent in older answers. */
   misiPoints?: number;
   place: { rank: number; of: number } | null;
+  /** The kelompok's place among the kelompok by Misi points (the Kelompok tab shows it); null/absent while closed or without a kelompok. */
+  groupPlace?: { rank: number; of: number } | null;
   leaderboardOpen: boolean;
   /** Photos I am tagged in (still on). */
   taggedIn: TaggedIn[];

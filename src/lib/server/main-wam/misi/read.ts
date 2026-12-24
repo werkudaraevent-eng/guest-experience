@@ -185,6 +185,8 @@ export async function loadMisi(context: MainWamContext, now: Date): Promise<Misi
   const board = rankPeople(await rankPool(totals.data), viewer.id);
   const items = missionItems(missions.data, completions, { sessions, settings, now });
   const mine = await fromMyPhotos(context, items).catch(() => ({ auto: false, saved: false, list: [] }));
+  // The Kelompok tab ranks the kelompok among the kelompok (by Misi points), never the person among everyone.
+  const groupPlace = settings.leaderboardOpen && viewer.group ? await groupPlaceOf(viewer.group.id).catch(() => null) : null;
   return {
     migrated: true, sample: false, group: viewer.group ? { number: viewer.group.number, name: viewer.group.name } : null,
     // The kelompok's points: its Misi kelompok, plus every member's Misi mandiri (which also stay theirs).
@@ -193,8 +195,17 @@ export async function loadMisi(context: MainWamContext, now: Date): Promise<Misi
     items, summary: summarize(items), points: totals.data.get(viewer.id)?.points ?? 0, groupShare: totals.data.get(viewer.id)?.groupShare ?? 0, taggedIn: await taggedInOf(viewer.id).catch(() => []),
     fromPhotos: mine.list, autoDetect: mine.auto, autoDetectSaved: mine.saved,
     // While the Peringkat is closed nobody learns their place, not even from the API.
-    place: settings.leaderboardOpen ? placeOf(board) : null, leaderboardOpen: settings.leaderboardOpen, settings,
+    place: settings.leaderboardOpen ? placeOf(board) : null, groupPlace, leaderboardOpen: settings.leaderboardOpen, settings,
   };
+}
+
+/** A kelompok's place by Misi points: 1 + the kelompok with more (ties share a place). Imported late: klasemen reads this file. */
+async function groupPlaceOf(groupId: string): Promise<{ rank: number; of: number } | null> {
+  const { groupStandings } = await import("../klasemen");
+  const groups = await groupStandings();
+  const mine = groups.find(group => group.id === groupId);
+  if (!mine) return null;
+  return { rank: 1 + groups.filter(group => group.scores.misi > mine.scores.misi).length, of: groups.length };
 }
 
 const placeOf = (board: readonly RankRow[]) => { const place = myPlace(board); return place ? { rank: place.rank, of: place.of } : null; };

@@ -83,7 +83,6 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
           <SettingRow icon={Activity} title={t("peserta.settings.reduceMotion")}>{id => <MainWamMotionSwitch initial={reduceMotion} labelledBy={id} />}</SettingRow>
           <SettingRow icon={ImageDown} title="Simpan salinan foto ke galeri HP">{id => <Switch checked={saveGallery} onChange={toggleGallery} labelledBy={id} />}</SettingRow>
         </RowGroup>
-        <p className={css2.note}>WAM 2026 memakai satu tema terang A Krem.</p>
       </section>
       <section className={css2.section}>
         <EyebrowLabel as="h2">{t("peserta.settings.groupApp")}</EyebrowLabel>

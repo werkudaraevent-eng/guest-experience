@@ -29,7 +29,7 @@ export default async function SayaPage() {
     missionSettings().catch(() => null),
     isBod && !navigator ? loadCarbonAdmin().catch(() => null) : null,
   ]);
-  return <SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine(navigator ? { ...viewer, position: t(lang, "navigator.label") } : viewer)} photo={viewer.photo}
+  return <SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine({ department: viewer.department, position: navigator ? t(lang, "navigator.label") : undefined })} photo={viewer.photo}
     room={viewer.room ? roomRow(viewer.room, lang) : null} carbon={moduleOn(settings.modules, "karbon")} map={moduleOn(settings.modules, "peta")} mosaic={moduleOn(settings.modules, "mozaik")}
     figure={alias ? { name: alias.alias, persona: alias.persona, colors: alias.colors } : null}
     points={totals?.migrated ? totals.data.get(viewer.id)?.points ?? 0 : null}
