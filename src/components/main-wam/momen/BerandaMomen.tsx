@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Images, Plus } from "lucide-react";
+import { Camera, Images, Plus } from "lucide-react";
 import { Words } from "@/components/main-wam/i18n";
 import { Button, Card, EyebrowLabel, PhotoFill, Pill, PulseDot } from "@/components/main-wam/ui";
 import { newPhotosText, uploadedByText } from "@/lib/main-wam/momen/stack";
@@ -39,7 +39,10 @@ export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true }:
       {unseen > 0 && <EyebrowLabel tone="gold" className={css.fresh}><PulseDot /><Words k="momen.card.new" vars={{ n: unseen }} /></EyebrowLabel>}
     </span>
     <span className={css.fan} aria-hidden>
-      {four.map((src, index) => <PhotoFill key={index} photo={src ? { src } : null} tone={((index % 4) + 1) as 1 | 2 | 3 | 4} className={css.photo} />)}
+      {/* A slot with no photo yet is a quiet camera tile, never a blank block (owner, 24 Dec 2026). */}
+      {four.map((src, index) => src
+        ? <PhotoFill key={index} photo={{ src }} tone={((index % 4) + 1) as 1 | 2 | 3 | 4} className={css.photo} />
+        : <span key={index} className={`${css.photo} ${css.slot}`}><Camera size={20} strokeWidth={1.75} /></span>)}
     </span>
     <span className={css.line}>{by ?? sub}</span>
     </Link>

@@ -92,7 +92,8 @@ export function AgendaTimeline({ rows, label, dayNumber = 2 }: { rows: AgendaRow
               {row.misi ? <span className={cx(css.pill, css.pillKind)}>{t("peserta.agenda.misi", { n: row.misi })}</span> : null}
             </span>
           </Pressable>
-          {gameHref && !cancelled && (
+          {/* Only while the session runs: before it starts there is nothing to play yet (owner, 24 Dec 2026). */}
+          {gameHref && row.status === "live" && (
             <Link href={gameHref} className={css.gameBtn}>Buka game</Link>
           )}
         </div>
