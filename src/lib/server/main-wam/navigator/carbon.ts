@@ -20,9 +20,13 @@ import { carbonAnswerKeys, carbonAnswerRowKey, insertCarbonAnswerIfNone } from "
  * The karbon points of that entry go to the participant (awardCarbon, once per person); the Navigator gets none.
  */
 
-/** Only a Navigator WAM: 403 for everyone else. */
+/**
+ * A Navigator WAM, or panitia/admin (owner, 24 Dec 2026: Kelola, Jejak karbon peserta uses the same list and the same
+ * add-only save, instead of its old sample rows): 403 for everyone else.
+ */
 export function requireNavigator(context: MainWamContext): MainWamContext {
-  if (!isNavigator(context.viewer)) throw new ServiceError(403, "Halaman ini khusus Navigator WAM.");
+  const committee = context.viewer.roles.includes("panitia") || context.viewer.roles.includes("admin");
+  if (!isNavigator(context.viewer) && !committee) throw new ServiceError(403, "Halaman ini khusus Navigator WAM dan panitia.");
   return context;
 }
 

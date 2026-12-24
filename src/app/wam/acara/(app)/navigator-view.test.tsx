@@ -38,7 +38,14 @@ const { pointTotals } = await import("@/lib/server/main-wam/misi/read");
 
 const person = (position: string): MainWamViewer => ({ id: "p1", name: "Rani", fullName: "Rani Contoh", department: "CoE", position, photo: null, roles: [], tester: false, group: null, room: null });
 type Slots = Record<string, ReactNode>;
-const slotsOf = async () => ((await HomePage()) as ReactElement<{ slots: Slots; data: { card: unknown } }>).props;
+type HomeProps = { slots: Slots; data: { card: unknown } };
+/** Beranda's page returns Ema's button (when ready) beside BerandaScreen: the element that carries the slots. */
+const slotsOf = async () => {
+  const root = (await HomePage()) as ReactElement<{ children?: ReactNode } & Partial<HomeProps>>;
+  if (root.props.slots) return root.props as HomeProps;
+  const kids = ([] as ReactNode[]).concat(root.props.children ?? []);
+  return (kids.find(kid => !!(kid as ReactElement<Partial<HomeProps>> | null)?.props?.slots) as ReactElement<HomeProps>).props;
+};
 const nameOf = (node: ReactNode) => ((node as ReactElement | null)?.type as { name?: string } | undefined)?.name ?? null;
 
 beforeEach(() => { state.card = null; state.standings = 0; vi.mocked(pointTotals).mockClear(); });

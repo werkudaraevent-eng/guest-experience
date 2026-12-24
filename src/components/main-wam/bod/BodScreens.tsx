@@ -47,7 +47,10 @@ export function BodHomeScreen({ name, groups }: { name: string; groups: GroupSta
 }
 
 /** Data BOD (FigCraft D5): skor per game, jejak karbon, dan daftar lengkap kuesioner/MBTI peserta (info baca-saja). */
-export function BodDataScreen({ participants = SAMPLE_ADMIN_PARTICIPANTS, groups }: { participants?: AdminParticipantRow[]; groups: GroupStanding[] }) {
+/** The event's carbon estimate for BOD: kg CO2e and the participants counted; null when it cannot be counted yet. */
+export type BodCarbon = { kg: number; people: number } | null;
+
+export function BodDataScreen({ participants = SAMPLE_ADMIN_PARTICIPANTS, groups, carbon = null }: { participants?: AdminParticipantRow[]; groups: GroupStanding[]; carbon?: BodCarbon }) {
   const sorted = sortStandings(groups);
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(participants[0]?.id ?? null);
@@ -95,8 +98,12 @@ export function BodDataScreen({ participants = SAMPLE_ADMIN_PARTICIPANTS, groups
             <h2 className={css.heading}>Jejak karbon acara</h2>
             <Leaf size={18} aria-hidden />
           </div>
-          <p className={css.numL}>7.740 kg</p>
-          <p className={css.body}>CO₂e total estimasi 60 peserta (perjalanan kereta Yogyakarta sampai Malang, hotel, dan makan).</p>
+          {carbon
+            ? <>
+              <p className={css.numL}>{Math.round(carbon.kg).toLocaleString("id-ID")} kg</p>
+              <p className={css.body}>Estimasi CO₂e acara untuk {carbon.people.toLocaleString("id-ID")} peserta, dari perjalanan, hotel, dan makan.</p>
+            </>
+            : <p className={css.body}>Belum bisa dihitung. Angkanya muncul setelah panitia mengisi jarak perjalanan dan data acara di Admin.</p>}
         </section>
 
         <section className={css.card}>
