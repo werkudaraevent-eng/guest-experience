@@ -30,3 +30,10 @@
 .push b { display: block; font-size: 14px; color: var(--cs-text); }
 .push p { margin: 2px 0 0; font-size: 14px; color: var(--cs-muted); line-height: 1.4; overflow-wrap: anywhere; }
 .pushIcon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #E8662C; color: #FFFFFF; font-weight: 800; }
+/* Video penutup BOD (the Wrapped card): a section of its own under the facts, the player at 16:9. */
+.video { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--cs-line); }
+.videoHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.videoHead h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--cs-text); }
+.videoPreview { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #120A08; object-fit: contain; }
+.fileName strong { overflow-wrap: anywhere; }
+.uploading { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--cs-surface-2); }

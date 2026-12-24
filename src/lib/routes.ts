@@ -459,6 +459,8 @@ export const praWamStayApi = {
   room: (roomId: string) => `${STAY_ADMIN_API}/${roomId}`,
   /** PUT {employeeId, roomId | null}. */
   place: `${STAY_ADMIN_API}/place`,
+  /** PUT {employeeId, otherId}: the two swap beds (one of them may be waiting). */
+  swap: `${STAY_ADMIN_API}/swap`,
   /** POST: fill free beds with a suggestion. */
   suggest: `${STAY_ADMIN_API}/suggest`,
   /** POST: everyone back to waiting. */
@@ -873,6 +875,8 @@ export const mainWamApi = {
   bingoReviewAction: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}`,
   /** GET: one Bingo photo for the panitia (short-lived signed address). */
   bingoReviewPhoto: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}/foto`,
+  /** GET ?v=: Wrapped's closing BOD video (video) or its cover (poster), a redirect to storage; whom Main WAM is on for, and Admin WAM. */
+  wrappedVideo: (part: "video" | "poster", version?: string) => `${MAIN_WAM_API}/kiriman/video/${enc(part)}${mwQuery({ v: version })}`,
 };
 
 /**
@@ -1065,6 +1069,12 @@ export const mainWamAdminApi = {
   specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
   /** GET: Meja Award Night; POST {action tambah-meja|ubah-meja|hapus-meja|pindah|lepas|bagikan}. */
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
+  /** POST {part: video|poster, mime, size, name}: an upload address for Wrapped's closing BOD video or its cover. */
+  wrappedVideoStart: `${MAIN_WAM_ADMIN_API}/kiriman/video/unggah`,
+  /** POST {part, mime, size, name, key, token}: the file is uploaded; check it and use it. */
+  wrappedVideoConfirm: `${MAIN_WAM_ADMIN_API}/kiriman/video/simpan`,
+  /** DELETE: remove the video (with its cover) or only the cover. */
+  wrappedVideoPart: (part: "video" | "poster") => `${MAIN_WAM_ADMIN_API}/kiriman/video/${enc(part)}`,
 };
 
 /**

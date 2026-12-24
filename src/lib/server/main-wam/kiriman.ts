@@ -12,6 +12,7 @@ import { mwMissing, type DbError } from "./errors";
 import { mainWamAudience, sendMainWamNoteDetailed } from "./notes";
 import { mainWamEventPeople, mainWamPeople } from "./people";
 import { testerIds } from "./settings";
+import { wrappedVideoAdmin } from "./wrapped";
 
 /*
  * Kiriman spesial on the server (src/lib/main-wam/kiriman.ts): the admin's settings, the send (a Main WAM note
@@ -63,7 +64,9 @@ async function audienceIds(audience: SpecialAudience): Promise<string[]> {
 /** Admin: both kiriman with their counts. Delivers any that are due first. */
 export async function loadKiriman(): Promise<KirimanData> {
   await deliverDue().catch(() => undefined);
-  const [{ migrated, sends }, penguji, semua] = await Promise.all([rows(), audienceIds("penguji"), audienceIds("semua")]);
+  const [{ migrated, sends }, penguji, semua, video] = await Promise.all([
+    rows(), audienceIds("penguji"), audienceIds("semua"), wrappedVideoAdmin().catch(() => null),
+  ]);
   if (!migrated) return { migrated: false, sends: [], reach: { penguji: penguji.length, semua: semua.length } };
   const { data, error } = await db().from("mw_special_recipients").select("kind,employee_id,seq,test,opened_at").eq("test", false).limit(5000);
   if (error) fail(error);
@@ -80,7 +83,7 @@ export async function loadKiriman(): Promise<KirimanData> {
     };
     return { ...base, status: specialStatus(base) };
   });
-  return { migrated: true, sends: out, reach: { penguji: penguji.length, semua: semua.length } };
+  return { migrated: true, sends: out, reach: { penguji: penguji.length, semua: semua.length }, video };
 }
 
 /** Writes the recipients (running numbers in name order, after the ones already there) and sends the note. */

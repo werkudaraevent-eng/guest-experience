@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { KirimanData } from "@/lib/main-wam/kiriman";
+import type { WrappedVideoAdmin } from "@/lib/main-wam/wrapped";
 import { KirimanAdmin } from "./KirimanAdmin";
 
 /* Admin WAM 2026 → Kiriman spesial: the two cards, the edit sheet, a test to the penguji, and the open rate with a reminder. */
@@ -53,5 +54,72 @@ describe("Kiriman spesial (admin)", () => {
   it("before the migration: says it waits", () => {
     render(<KirimanAdmin initial={{ migrated: false, sends: [], reach: { penguji: 0, semua: 0 } }} />);
     expect(screen.getByText("Menunggu pembaruan sistem")).toBeTruthy();
+  });
+});
+
+/* Video penutup BOD in the Wrapped card: upload, see, replace, remove. */
+const noVideo: WrappedVideoAdmin = { storage: true, video: null, poster: null };
+const withVideo: WrappedVideoAdmin = {
+  storage: true, poster: null,
+  video: { mime: "video/mp4", size: 52_428_800, name: "pesan-bod.mp4", version: "1767225600000", uploadedAt: "2027-01-08T10:00:00.000Z", src: "/api/wam/acara/kiriman/video/video?v=1767225600000" },
+};
+const ok = (body: unknown, message = "") => new Response(JSON.stringify({ ok: true, data: body, message }), { status: 200, headers: { "content-type": "application/json" } });
+
+describe("Video penutup BOD (admin)", () => {
+  it("before an upload: says none is there, and refuses a file that is not MP4 or WebM without calling the server", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch");
+    render(<KirimanAdmin initial={{ ...data(), video: noVideo }} />);
+    expect(screen.getByRole("heading", { name: "Video penutup BOD" })).toBeTruthy();
+    expect(screen.getByText("Belum ada video")).toBeTruthy();
+    const input = screen.getByLabelText("Unggah video penutup BOD");
+    fireEvent.change(input, { target: { files: [new File(["x"], "pesan.mov", { type: "video/quicktime" })] } });
+    await waitFor(() => expect(screen.getByText("Pilih video MP4 atau WebM.")).toBeTruthy());
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("uploads in three steps (agree, put to storage, confirm) and then shows the file", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(ok({ key: "main-wam/wrapped/video-0b6f8f9e-1c2d-4e5f-8a9b-0c1d2e3f4a5b.mp4", uploadUrl: "https://storage.example/put", token: `1767225600.${"a".repeat(64)}` }))
+      .mockResolvedValueOnce(ok(withVideo, "Video penutup terpasang."));
+    const puts: string[] = [];
+    class FakeXhr {
+      upload = { onprogress: null as null | ((event: { lengthComputable: boolean; loaded: number; total: number }) => void) };
+      status = 200; onload: null | (() => void) = null; onerror: null | (() => void) = null;
+      open(method: string, url: string) { puts.push(`${method} ${url}`); }
+      setRequestHeader() { /* signed type */ }
+      send() { this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 2 }); setTimeout(() => this.onload?.(), 0); }
+    }
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    render(<KirimanAdmin initial={{ ...data(), video: noVideo }} />);
+    fireEvent.change(screen.getByLabelText("Unggah video penutup BOD"), { target: { files: [new File(["isi"], "pesan-bod.mp4", { type: "video/mp4" })] } });
+    await waitFor(() => expect(screen.getByText("Video penutup terpasang.")).toBeTruthy());
+    expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ part: "video", mime: "video/mp4", size: 3, name: "pesan-bod.mp4" });
+    expect(puts).toEqual(["PUT https://storage.example/put"]);
+    expect(String(fetcher.mock.calls[1][0])).toBe("/api/admin/wam2026/kiriman/video/simpan");
+    expect(screen.getByText("pesan-bod.mp4")).toBeTruthy();
+    expect(screen.getByLabelText("Pratinjau video penutup BOD").getAttribute("src")).toBe(withVideo.video!.src);
+    vi.unstubAllGlobals();
+  });
+
+  it("shows what is uploaded and removes it after a confirm", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(ok(noVideo, "Video penutup dihapus."));
+    render(<KirimanAdmin initial={{ ...data(), video: withVideo }} />);
+    expect(screen.getByText("pesan-bod.mp4")).toBeTruthy();
+    expect(screen.getByText(/^50 MB · MP4 · diunggah/)).toBeTruthy();
+    expect(screen.getByLabelText("Ganti video penutup BOD")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus video" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(fetcher).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Hapus video" }));
+    await waitFor(() => expect(screen.getByText("Video penutup dihapus.")).toBeTruthy());
+    expect(String(fetcher.mock.calls[0][0])).toBe("/api/admin/wam2026/kiriman/video/video");
+    expect(fetcher.mock.calls[0][1]?.method).toBe("DELETE");
+    expect(screen.getByText("Belum ada video")).toBeTruthy();
+  });
+
+  it("without storage the upload is off and says why", () => {
+    render(<KirimanAdmin initial={{ ...data(), video: { storage: false, video: null, poster: null } }} />);
+    expect(screen.getByText(/Penyimpanan berkas belum disiapkan/)).toBeTruthy();
+    expect((screen.getByLabelText("Unggah video penutup BOD") as HTMLInputElement).disabled).toBe(true);
   });
 });

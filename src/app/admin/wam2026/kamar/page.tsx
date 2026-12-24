@@ -8,22 +8,26 @@ import { isSupabaseConfigured } from "@/lib/server/config";
 import { requireAdminPage } from "@/lib/server/admin-session";
 import { adminRooms } from "@/lib/server/main-wam/admin/rooms";
 import { readMainWamSettings } from "@/lib/server/main-wam/settings";
-import { mainWamAdminPath, wamAdminPath } from "@/lib/routes";
+import { hrUnlocked } from "@/lib/server/pra-wam/hr-lock";
+import { stayBoard } from "@/lib/server/pra-wam/stay";
+import { mainWamAdminPath } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Kamar · ${WAM_EVENT_ADMIN_LABEL}` };
 
 /**
- * Admin WAM 2026 → Kamar (agen E, docs/main-wam/KONTRAK.md §6): HR's room pairing with names
- * (who shares with whom), plus lantai and catatan per room. any Admin WAM 2026 admin; the stay answers
- * (Data HR) are not read.
+ * Admin WAM 2026 → Kamar, the one place for rooms since 24 Dec 2026 (owner: "harusnya taro di WAM
+ * saja"; Kuesioner → Kamar only points here). The pairing reads the stay answers, so it needs Data
+ * HR open, as the Kuesioner page did (hrUnlocked, open for every admin session); lantai and catatan
+ * come from Main WAM (adminRooms).
  */
 export default async function KamarAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
-  const [board, settings] = await Promise.all([adminRooms(), readMainWamSettings()]);
+  const [details, settings, unlock] = await Promise.all([adminRooms(), readMainWamSettings(), hrUnlocked()]);
+  const board = unlock ? await stayBoard(unlock) : null;
   return <WamAcaraFrame current="kamar">
-    <RoomsEditor board={board} eventEnd={settings.event.endDate} stay={stayLine(settings.event)} hrRoomsHref={wamAdminPath.questionnaire.rooms} infoHref={mainWamAdminPath.eventInfo}
+    <RoomsEditor board={board} details={details} eventEnd={settings.event.endDate} stay={stayLine(settings.event)} infoHref={mainWamAdminPath.eventInfo}
       crumbs={wamAcaraCrumbs("kamar")} title="Kamar" />
   </WamAcaraFrame>;
 }

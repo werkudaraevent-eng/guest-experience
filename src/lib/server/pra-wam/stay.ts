@@ -213,6 +213,52 @@ export async function placePerson(unlock: HrUnlock, employeeId: string, roomId: 
   await unreview(unlock.formId, [roomId, ...(current ? [current.room_id] : [])]);
 }
 
+/**
+ * Swaps two people: each takes the other's bed (one of them may be waiting, then the other goes
+ * back to waiting). Refused when both are waiting, already share a room, or either would land with
+ * people of the other "untuk pembagian kamar" answer. Both old rows go first, so neither room is
+ * over its capacity in between; if writing the new rows fails, the old ones are put back.
+ */
+export async function swapPeople(unlock: HrUnlock, employeeId: string, otherId: string) {
+  if (employeeId === otherId) throw new ServiceError(409, "Pilih orang lain untuk ditukar.");
+  const [{ rooms, members }, people] = await Promise.all([readRooms(unlock.formId), stayPeople(unlock.formId)]);
+  const mine = members.find(member => member.employee_id === employeeId);
+  const theirs = members.find(member => member.employee_id === otherId);
+  const person = people.find(item => item.id === employeeId);
+  const other = people.find(item => item.id === otherId);
+  if ((!person && !mine) || (!other && !theirs)) throw new ServiceError(404, "Karyawan tidak ditemukan atau sudah tidak aktif.");
+  if (!mine && !theirs) throw new ServiceError(409, "Keduanya belum dapat kamar.");
+  if (mine && theirs && mine.room_id === theirs.room_id) throw new ServiceError(409, "Keduanya sudah sekamar.");
+  const nameOf = (roomId: string) => rooms.find(room => room.id === roomId)?.name ?? "";
+  // Who would share the room each one moves into, without the one leaving it.
+  const clashIn = (who: StayPerson | undefined, roomId: string | undefined, leaving: string) => {
+    if (!who?.gender || !roomId) return null;
+    const stay = members.filter(member => member.room_id === roomId && member.employee_id !== leaving)
+      .map(member => people.find(item => item.id === member.employee_id)).filter((item): item is StayPerson => !!item);
+    const clash = stay.find(item => item.gender && item.gender !== who.gender);
+    return clash ? blocked(who, clash) ?? `Isian pembagian kamar berbeda di Kamar ${nameOf(roomId)}.` : null;
+  };
+  const refusal = clashIn(person, theirs?.room_id, otherId) ?? clashIn(other, mine?.room_id, employeeId);
+  if (refusal) throw new ServiceError(409, refusal);
+
+  const client = createPrivilegedClient();
+  const now = new Date().toISOString();
+  const { error: removeError } = await client.from("cq_stay_members").delete().eq("form_id", unlock.formId).in("employee_id", [employeeId, otherId]);
+  if (removeError) failed(removeError);
+  const rows = [
+    ...(theirs ? [{ form_id: unlock.formId, employee_id: employeeId, room_id: theirs.room_id, placed_by: unlock.actor.id, placed_at: now }] : []),
+    ...(mine ? [{ form_id: unlock.formId, employee_id: otherId, room_id: mine.room_id, placed_by: unlock.actor.id, placed_at: now }] : []),
+  ];
+  const { error } = await client.from("cq_stay_members").insert(rows);
+  if (error) {
+    const before = [mine, theirs].filter((member): member is MemberRow => !!member)
+      .map(member => ({ form_id: unlock.formId, employee_id: member.employee_id, room_id: member.room_id, placed_by: unlock.actor.id, placed_at: now }));
+    await client.from("cq_stay_members").upsert(before, { onConflict: "form_id,employee_id" });
+    failed(error);
+  }
+  await unreview(unlock.formId, [mine?.room_id, theirs?.room_id].filter((id): id is string => !!id));
+}
+
 /** Fills free beds with a suggestion (see suggestRooms); everyone already placed stays. Returns how many were placed. */
 export async function suggestPlacements(unlock: HrUnlock): Promise<number> {
   const [{ rooms, members }, people] = await Promise.all([readRooms(unlock.formId), stayPeople(unlock.formId)]);

@@ -9,14 +9,16 @@ import {
   BODY_MAX, SPECIAL_LABEL, TITLE_MAX,
   type KirimanData, type KirimanInput, type SpecialAudience, type SpecialKind, type SpecialSend,
 } from "@/lib/main-wam/kiriman";
+import type { WrappedVideoAdmin } from "@/lib/main-wam/wrapped";
 import { mainWamAdminApi, mainWamPath } from "@/lib/routes";
+import { WrappedVideoSlot } from "./WrappedVideoSlot";
 import css from "./kiriman.module.css";
 
 /*
  * Admin WAM 2026 → Kiriman spesial (owner's decision, 23 Dec 2026): the Undangan Award Night and WAM 2026
  * Wrapped. Each card: what the notification says, who and when, until when the Beranda card stays, and after
  * it went out how many opened it (with one reminder for the rest). "Kirim ke penguji" sends a test; "Kirim
- * sekarang" sends for real, once.
+ * sekarang" sends for real, once. The Wrapped card also holds the BOD's closing video (WrappedVideoSlot).
  */
 
 const STATUS_LABEL = { draf: "Draf", terjadwal: "Terjadwal", terkirim: "Terkirim" } as const;
@@ -57,7 +59,9 @@ export function KirimanAdmin({ initial, preview = false }: { initial: KirimanDat
     {message && <p className={message.bad ? css.bad : css.ok} role={message.bad ? "alert" : "status"}>{message.text}</p>}
     <ul className={css.cards}>
       {data.sends.map(send => <KirimanCard key={send.kind} send={send} reach={data.reach} busy={busy}
-        onEdit={() => setEditing(send.kind)} onAct={action => void act({ action, kind: send.kind })} />)}
+        onEdit={() => setEditing(send.kind)} onAct={action => void act({ action, kind: send.kind })}
+        extra={send.kind === "wrapped" ? <WrappedVideoSlot video={data.video} preview={preview}
+          onChange={(video: WrappedVideoAdmin) => setData(current => (current ? { ...current, video } : current))} /> : null} />)}
     </ul>
     {current && <SheetError.Provider value={message?.bad ? message.text : null}>
       <EditSheet send={current} reach={data.reach} busy={busy} onClose={() => setEditing(null)}
@@ -66,9 +70,9 @@ export function KirimanAdmin({ initial, preview = false }: { initial: KirimanDat
   </div>;
 }
 
-function KirimanCard({ send, reach, busy, onEdit, onAct }: {
+function KirimanCard({ send, reach, busy, onEdit, onAct, extra }: {
   send: SpecialSend; reach: KirimanData["reach"]; busy: boolean;
-  onEdit: () => void; onAct: (action: "kirim" | "uji" | "ingatkan") => void;
+  onEdit: () => void; onAct: (action: "kirim" | "uji" | "ingatkan") => void; extra?: React.ReactNode;
 }) {
   const audienceText = send.audience === "semua" ? `Semua peserta (${reach.semua} orang)` : `Penguji saja (${reach.penguji} orang)`;
   const total = send.opened + send.unopened;
@@ -105,6 +109,7 @@ function KirimanCard({ send, reach, busy, onEdit, onAct }: {
           Kirim sekarang
         </ConsoleButton>}
       </div>
+      {extra}
     </div>
   </li>;
 }

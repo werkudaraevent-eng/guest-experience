@@ -1,0 +1,73 @@
+/*
+ * Admin WAM 2026 → Kamar: room cards with their people, the waiting list, and the Pindah and Tukar
+ * pickers. Console variables only (--cs-*), so every console theme works. Every text wraps; no
+ * ellipsis. Targets are at least 44px.
+ */
+
+.search { max-width: 32rem; }
+.search > label { width: 100%; }
+
+.feedback { display: grid; }
+.feedbackRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--cs-ok-bg); color: var(--cs-ok-fg); font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.feedbackRow > span { min-width: 0; flex: 1 1 16rem; }
+.feedbackRow:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.feedbackError { background: var(--cs-bad-bg); color: var(--cs-bad-fg); }
+
+.sectionHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.sectionHead h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 800; color: var(--cs-text); line-height: 1.3; }
+
+.waiting { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--cs-warn-bg); border-radius: 16px; background: color-mix(in srgb, var(--cs-warn-bg) 45%, var(--cs-surface)); }
+.waiting .sectionHead h2 { color: var(--cs-warn-fg); }
+
+.roomsSection { display: grid; gap: 12px; min-width: 0; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.room { display: grid; align-content: start; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); }
+.roomBlocked { border-color: var(--cs-bad-fg); }
+.roomHead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.roomHead > div { min-width: 0; flex: 1 1 10rem; }
+.roomHead h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--cs-text); overflow-wrap: anywhere; }
+
+.people { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.person { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; align-items: start; padding: 10px; border-radius: 12px; background: var(--cs-surface-2); transition: background-color 200ms ease; }
+.personMoved { background: var(--cs-ok-bg); }
+.avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--cs-primary-soft); color: var(--cs-primary); font-size: 13px; font-weight: 800; }
+.who { display: grid; gap: 2px; min-width: 0; font-size: 13px; color: var(--cs-muted); line-height: 1.45; overflow-wrap: anywhere; }
+.who strong { color: var(--cs-text); font-size: 15px; font-weight: 700; }
+.facts { font-size: 12px; }
+.movedTag { display: inline-flex; align-items: center; gap: 4px; color: var(--cs-ok-fg); font-weight: 700; }
+.personActions { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.blocked { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--cs-bad-bg); color: var(--cs-bad-fg); font-size: 13px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.blocked svg { flex: none; margin-top: 2px; }
+.notes { display: grid; gap: 4px; margin: 0; padding: 8px 10px 8px 28px; border-radius: 12px; background: var(--cs-warn-bg); color: var(--cs-warn-fg); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+
+.detail { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) auto; gap: 8px; align-items: end; padding-top: 12px; border-top: 1px solid var(--cs-line); }
+.detailField { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 700; color: var(--cs-text); }
+.detailField :global(.input) { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 10px; }
+
+.roomFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--cs-text); cursor: pointer; }
+.check input { width: 20px; height: 20px; cursor: pointer; }
+.check input:disabled { cursor: not-allowed; }
+
+.pickList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; width: 100%; min-height: 56px; padding: 12px 14px; border: 1px solid var(--cs-line); border-radius: 12px; background: var(--cs-surface); color: var(--cs-text); font: inherit; text-align: left; cursor: pointer; }
+.pick:hover:not(:disabled) { border-color: var(--cs-primary); background: var(--cs-primary-soft); }
+.pick:active:not(:disabled) { background: var(--cs-hover); }
+.pick:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.pick:disabled { cursor: not-allowed; background: var(--cs-surface-2); color: var(--cs-muted); }
+.pickMain { display: grid; gap: 2px; min-width: 0; flex: 1 1 14rem; font-size: 13px; color: var(--cs-muted); line-height: 1.45; overflow-wrap: anywhere; }
+.pickMain strong { color: inherit; font-size: 15px; font-weight: 700; }
+.pick:not(:disabled) .pickMain strong { color: var(--cs-text); }
+
+.errors { margin: 0; padding-left: 20px; color: var(--cs-bad-fg); font-size: 12px; font-weight: 700; }
+
+@media (max-width: 40rem) {
+  .detail { grid-template-columns: minmax(0, 1fr); }
+  .detail > button { justify-self: start; }
+  .personActions { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .person { transition: none; }
+}

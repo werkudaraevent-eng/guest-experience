@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { WrappedVideoAdmin } from "./wrapped";
 
 /*
  * Kiriman spesial (owner's decision, 23 Dec 2026): the Undangan Award Night and WAM Wrapped. Admin WAM 2026
@@ -45,6 +46,8 @@ export type KirimanData = {
   sends: SpecialSend[];
   /** How many each audience reaches now. */
   reach: { penguji: number; semua: number };
+  /** Wrapped's closing BOD video (Video penutup BOD); absent or null when it could not be read. */
+  video?: WrappedVideoAdmin | null;
 };
 
 export function specialStatus(row: { sentAt: string | null; sendAt: string | null }): SpecialStatus {
