@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { GameAdminData } from "@/lib/main-wam/admin/game-data";
 import { mainWamAdminApi } from "@/lib/routes";
 
@@ -10,6 +10,9 @@ import { mainWamAdminApi } from "@/lib/routes";
  */
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 const { GameAdmin } = await import("./GameAdmin");
+// jsdom has no modal dialog: open and close by the attribute, as in the other Admin tests.
+HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -59,16 +62,40 @@ describe("Game dan WLM with real data", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Pilih dua kelompok yang berbeda."));
     expect(screen.getByText("Belum ada pasangan tanding")).toBeTruthy();
   });
+
+  it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {
+    render(<GameAdmin initial={empty()} />);
+    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Guess the Spot", "Karaoke Battle", "Night Bingo", "Wahana JTP1", "Vote", "Poin WLM"]);
+    expect(screen.queryByText(/Kuis live/)).toBeNull();
+  });
+
+  it("asks before every delete, naming the item, and sends nothing on Batal", async () => {
+    const spot = { id: uuid(10), name: "Museum Angkut", category: "lokasi" as const, imageUrl: null, distractors: ["A"], active: true };
+    const fetch = answer({ ok: true, data: empty(), message: "ok" });
+    render(<GameAdmin initial={empty({ spots: [spot] })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hapus Museum Angkut" }));
+    const ask = await screen.findByRole("dialog", { name: "Hapus spot Museum Angkut?" });
+    expect(ask.textContent).toContain("Tidak bisa dibatalkan.");
+    fireEvent.click(within(ask).getByRole("button", { name: "Batal" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus Museum Angkut" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Hapus spot Museum Angkut?" })).getByRole("button", { name: "Hapus spot" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ action: "spot_delete", id: uuid(10) });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("dihapus"));
+  });
 });
 
 describe("Game dan WLM in the dev preview", () => {
-  it("shows the sample data and sends nothing", () => {
+  it("shows the sample data and sends nothing", async () => {
     const fetch = vi.spyOn(globalThis, "fetch");
     render(<GameAdmin preview />);
     expect(screen.queryByText("Belum ada spot")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Vote" }));
     fireEvent.click(screen.getAllByRole("button", { name: /Hapus/ })[0]);
-    expect(screen.getByRole("status").textContent).toBe("Pratinjau: perubahan tidak disimpan.");
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Hapus sesi vote" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Pratinjau: perubahan tidak disimpan."));
     expect(fetch).not.toHaveBeenCalled();
   });
 });

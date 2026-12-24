@@ -20,7 +20,13 @@ const data = (over: Partial<AdminMisi> = {}): AdminMisi => ({
 
 it("tells on every photo mission whether detection from Momen is on: by default when its rules give evidence (a place or a required tag), off for a pose alone", () => {
   render(<MissionsAdmin initial={data()} />);
-  const badge = (title: string) => within(screen.getByRole("heading", { name: title }).closest("section")!).getByText(/Deteksi dari Momen/).textContent;
+  // The list stays short; the mode shows at the top of the Ubah sheet.
+  const badge = (title: string) => {
+    fireEvent.click(screen.getByRole("button", { name: `Ubah ${title}` }));
+    const text = within(screen.getByRole("dialog", { name: `Ubah ${title}` })).getByText(/Deteksi dari Momen/).textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    return text;
+  };
   expect(badge("Foto bareng KEDUA BOD")).toBe("Deteksi dari Momen: Hanya yang pasti cocok (bawaan)");
   expect(badge("Foto plank di Jatim Park")).toBe("Deteksi dari Momen: Hanya yang pasti cocok (bawaan)");
   expect(badge("Petik apel di kebun apel Batu")).toBe("Deteksi dari Momen: Hanya yang pasti cocok (bawaan)");
@@ -29,8 +35,8 @@ it("tells on every photo mission whether detection from Momen is on: by default 
 it("the mode is saved with the mission, with a note on what the default is and why", async () => {
   request.mockResolvedValue({ message: "ok", data: data() });
   render(<MissionsAdmin initial={data()} />);
-  const card = screen.getByRole("heading", { name: "Foto bareng KEDUA BOD" }).closest("section")!;
-  fireEvent.click(within(card).getByRole("button", { name: "Ubah" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ubah Foto bareng KEDUA BOD" }));
+  const card = screen.getByRole("dialog", { name: "Ubah Foto bareng KEDUA BOD" });
   const select = screen.getByLabelText("Deteksi otomatis dari foto Momen") as HTMLSelectElement;
   expect(select.value).toBe("");
   expect(within(select).getAllByRole("option").map(option => option.textContent)).toEqual(["Bawaan: Hanya yang pasti cocok", "Mati", "Hanya yang pasti cocok", "Termasuk yang mungkin cocok"]);
@@ -44,9 +50,9 @@ it("the mode is saved with the mission, with a note on what the default is and w
 
 it("a pose-only mission is off by default, and says so in the form", () => {
   render(<MissionsAdmin initial={data({ missions: [{ ...sampleMissions[0], title: "Hanya pose", rules: [{ type: "foto_langsung" }, { type: "pose", label: "Plank", text: "Plank." }], done: 0, pending: 0, rejected: 0 }] })} />);
-  const card = screen.getByRole("heading", { name: "Hanya pose" }).closest("section")!;
+  fireEvent.click(screen.getByRole("button", { name: "Ubah Hanya pose" }));
+  const card = screen.getByRole("dialog", { name: "Ubah Hanya pose" });
   expect(within(card).getByText(/Deteksi dari Momen/).textContent).toBe("Deteksi dari Momen: Mati (bawaan)");
-  fireEvent.click(within(card).getByRole("button", { name: "Ubah" }));
   expect(screen.getByLabelText("Deteksi otomatis dari foto Momen").textContent).toContain("Bawaan: Mati");
 });
 

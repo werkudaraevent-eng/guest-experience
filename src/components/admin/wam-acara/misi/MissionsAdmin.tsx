@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
+import { CheckCheck, Pencil, Plus, Trash2 } from "lucide-react";
 import { Card, ConsoleButton, FilterChips, Pill, SegmentedControl } from "@/components/console";
+import { Sheet } from "@/components/admin/shared/Sheet";
+import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { Notice } from "@/components/ui";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { adminRange, adminWhen, WAITING_TEXT } from "@/lib/main-wam/modul/admin";
@@ -89,13 +91,20 @@ type TabProps = {
 function MissionsTab({ data, busy, run, call }: TabProps) {
   const [editing, setEditing] = useState<string | "baru" | null>(null);
   const [granting, setGranting] = useState<string | null>(null);
-  const sessions = useMemo(() => new Map(data.sessions.map(session => [session.id, session])), [data.sessions]);
+  const [confirm, confirmDialog] = useConfirm();
   // Misi kelompok and Misi mandiri are kept apart: each list, and a new mission starts in the list shown.
   const scopeOf = (mission: AdminMissionRow): MissionScope => mission.scope ?? "mandiri";
   // Opens on Kelompok, unless every mission is a person's own (an older list, before the scopes).
   const [scope, setScope] = useState<MissionScope>(() => data.missions.length > 0 && !data.missions.some(mission => mission.scope === "kelompok") ? "mandiri" : "kelompok");
   const shown = data.missions.filter(mission => scopeOf(mission) === scope);
   const count = (which: MissionScope) => data.missions.filter(mission => scopeOf(mission) === which).length;
+  const edited = editing && editing !== "baru" ? data.missions.find(mission => mission.id === editing) ?? null : null;
+  const granted = granting ? data.missions.find(mission => mission.id === granting) ?? null : null;
+  const locked = busy || !data.migrated;
+  async function remove(mission: AdminMissionRow) {
+    const ok = await confirm({ title: `Hapus misi ${mission.title}?`, body: "Misi ini hilang dari aplikasi peserta. Misi yang sudah punya penyelesaian tidak bisa dihapus, matikan saja lewat Ubah.", confirmLabel: "Hapus misi", danger: true });
+    if (ok) void run(call(mainWamAdminApi.mission(mission.id), "DELETE"));
+  }
   return <>
     <SegmentedControl<MissionScope> label="Jenis misi" value={scope} onChange={value => { setScope(value); setEditing(null); setGranting(null); }} options={[
       { value: "kelompok", label: `Misi kelompok (${count("kelompok")})` }, { value: "mandiri", label: `Misi mandiri (${count("mandiri")})` },
@@ -109,39 +118,76 @@ function MissionsTab({ data, busy, run, call }: TabProps) {
       Semua misi baru berupa foto, dengan syarat dan ketentuan per misi. Foto dicek otomatis, dan yang meragukan masuk tab Tinjauan.
       Poin masuk saat disetujui. Misi yang sudah punya penyelesaian tidak bisa dihapus, hanya dimatikan.
     </details>
-    {shown.map(mission => <Card key={mission.id} title={mission.title} id={`misi-${mission.id}`}>
-      <div className={css.badges}>
-        <Pill tone={mission.active ? "ok" : "neutral"}>{mission.active ? "Aktif" : "Mati"}</Pill>
-        <Pill tone="blue">{kindWords[mission.kind]}</Pill>
-        <Pill tone="brass">{mission.points.toLocaleString("id-ID")} poin</Pill>
-        {mission.review && <Pill tone="warn">Ditinjau dulu</Pill>}
-        {mission.kind === "foto" && (() => { const mode = autoModeOf({ ...mission, rules: effectiveRules(mission, data.settings.defaultRadiusM) }); return <Pill tone={mode === "mati" ? "neutral" : "ok"}>Deteksi dari Momen: {detectWords[mode]}{mission.autoDetect ? "" : " (bawaan)"}</Pill>; })()}
-      </div>
-      {mission.kind === "foto" && <p className={css.chips}>{ruleDisplays(publicRules(effectiveRules(mission, data.settings.defaultRadiusM)), "id").flatMap(rule => rule.chips).map(chip => <span key={chip} className={css.chip}>{chip}</span>)}</p>}
-      <p className={css.meta}>
-        {mission.latitude !== null && <span>{mission.placeName || "Titik"} · {mission.latitude.toFixed(5)}, {mission.longitude?.toFixed(5)} · radius {mission.radiusM ?? data.settings.defaultRadiusM} m{mission.radiusM === null ? " (bawaan)" : ""}</span>}
-        {mission.kind === "sesi" && <span>Sesi: {mission.sessionId ? sessions.get(mission.sessionId)?.title ?? "–" : "belum dipilih"} · dicatat {mission.credit === "absen" ? "otomatis dari absen" : "panitia"}</span>}
-        {(mission.opensAt || mission.closesAt) && <span>Berlaku {mission.opensAt && mission.closesAt ? adminRange(mission.opensAt, mission.closesAt) : mission.closesAt ? `sampai ${adminWhen(mission.closesAt)}` : `mulai ${adminWhen(mission.opensAt)}`}</span>}
-        <span>Selesai {mission.done} · menunggu {mission.pending} · ditolak {mission.rejected}</span>
-      </p>
-      {mission.description && <p className={css.note}>{mission.description}</p>}
-      {editing === mission.id && <MissionForm mission={mission} data={data} busy={busy} onCancel={() => setEditing(null)}
-        onSave={input => run(call(mainWamAdminApi.mission(mission.id), "PATCH", input)).then(ok => { if (ok) setEditing(null); })} />}
-      {granting === mission.id && <GrantForm mission={mission} data={data} busy={busy} onCancel={() => setGranting(null)}
-        onSave={body => run(call(mainWamAdminApi.missionGrant(mission.id), "POST", body)).then(ok => { if (ok) setGranting(null); })} />}
-      {editing !== mission.id && granting !== mission.id && <div className={css.actions}>
-        <ConsoleButton disabled={busy || !data.migrated} onClick={() => { setGranting(null); setEditing(mission.id); }}>Ubah</ConsoleButton>
-        <ConsoleButton disabled={busy || !data.migrated} onClick={() => { setEditing(null); setGranting(mission.id); }}>Catat selesai</ConsoleButton>
-        <ConsoleButton disabled={busy || !data.migrated} icon={<Trash2 size={16} aria-hidden />}
-          onClick={() => { if (window.confirm(`Hapus misi ${mission.title}?`)) void run(call(mainWamAdminApi.mission(mission.id), "DELETE")); }}>Hapus</ConsoleButton>
-      </div>}
-    </Card>)}
+    <div><ConsoleButton variant="primary" icon={<Plus size={16} aria-hidden />} disabled={locked} onClick={() => { setGranting(null); setEditing("baru"); }}>Tambah misi {scope}</ConsoleButton></div>
+    {/* A compact table (owner, 24 Dec 2026: the tall cards made a very long page). The full rules live in the Ubah sheet. */}
+    {shown.length > 0 && <div className={css.tableWrap}>
+      <table className={css.table} aria-label={`Daftar misi ${scope}`}>
+        <thead><tr><th scope="col">Misi</th><th scope="col" className={css.num}>Poin</th><th scope="col">Status</th><th scope="col">Selesai</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+        <tbody>
+          {shown.map(mission => <tr key={mission.id} id={`misi-${mission.id}`}>
+            <th scope="row" className={css.missionCell}>
+              <span className={css.missionTitle}>{mission.title}</span>
+              <span className={css.missionRule}>{ruleLine(mission, data.settings.defaultRadiusM)}</span>
+            </th>
+            <td className={css.num} data-label="Poin">{mission.points.toLocaleString("id-ID")}</td>
+            <td data-label="Status"><Pill tone={mission.active ? "ok" : "neutral"}>{mission.active ? "Aktif" : "Nonaktif"}</Pill></td>
+            <td data-label="Selesai"><span className={css.done}>{mission.done.toLocaleString("id-ID")}</span>{mission.pending > 0 && <span className={css.waitingCount}> · {mission.pending} menunggu</span>}</td>
+            <td className={css.actionCell}>
+              <span className={css.iconButtons}>
+                <ConsoleButton className={css.iconButton} aria-label={`Ubah ${mission.title}`} title="Ubah" disabled={locked} icon={<Pencil size={18} aria-hidden />} onClick={() => { setGranting(null); setEditing(mission.id); }} />
+                <ConsoleButton className={css.iconButton} aria-label={`Catat selesai ${mission.title}`} title="Catat selesai" disabled={locked} icon={<CheckCheck size={18} aria-hidden />} onClick={() => { setEditing(null); setGranting(mission.id); }} />
+                <ConsoleButton className={`${css.iconButton} ${css.dangerIcon}`} aria-label={`Hapus ${mission.title}`} title="Hapus" disabled={locked} icon={<Trash2 size={18} aria-hidden />} onClick={() => void remove(mission)} />
+              </span>
+            </td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>}
     {!shown.length && data.migrated && <p className={css.note}>Belum ada misi {scope}. Tambahkan yang pertama.</p>}
-    {editing === "baru"
-      ? <Card title={`Misi ${scope} baru`} id="misi-baru"><MissionForm mission={null} scope={scope} data={data} busy={busy} onCancel={() => setEditing(null)}
-        onSave={input => run(call(mainWamAdminApi.missions, "POST", input)).then(ok => { if (ok) setEditing(null); })} /></Card>
-      : <div><ConsoleButton variant="primary" icon={<Plus size={16} aria-hidden />} disabled={busy || !data.migrated} onClick={() => setEditing("baru")}>Tambah misi {scope}</ConsoleButton></div>}
+    {editing === "baru" && <Sheet title={`Misi ${scope} baru`} wide onClose={() => setEditing(null)}>
+      <MissionForm mission={null} scope={scope} data={data} busy={busy} onCancel={() => setEditing(null)}
+        onSave={input => run(call(mainWamAdminApi.missions, "POST", input)).then(ok => { if (ok) setEditing(null); })} />
+    </Sheet>}
+    {edited && <Sheet title={`Ubah ${edited.title}`} wide onClose={() => setEditing(null)}>
+      <MissionSummary mission={edited} data={data} />
+      <MissionForm mission={edited} data={data} busy={busy} onCancel={() => setEditing(null)}
+        onSave={input => run(call(mainWamAdminApi.mission(edited.id), "PATCH", input)).then(ok => { if (ok) setEditing(null); })} />
+    </Sheet>}
+    {granted && <Sheet title={`Catat selesai ${granted.title}`} onClose={() => setGranting(null)}>
+      <GrantForm mission={granted} data={data} busy={busy} onCancel={() => setGranting(null)}
+        onSave={body => run(call(mainWamAdminApi.missionGrant(granted.id), "POST", body)).then(ok => { if (ok) setGranting(null); })} />
+    </Sheet>}
+    {confirmDialog}
   </>;
+}
+
+/** The one short line of a mission's rules in the list: its photo rules without the two every mission has. */
+function ruleLine(mission: AdminMissionRow, defaultRadiusM: number) {
+  if (mission.kind !== "foto") return kindWords[mission.kind];
+  const chips = ruleDisplays(publicRules(effectiveRules(mission, defaultRadiusM)), "id").filter(rule => rule.type !== "foto_langsung").flatMap(rule => rule.chips);
+  return chips.length ? chips.join(" · ") : "Foto langsung, tanpa syarat lain";
+}
+
+/** What the list leaves out, at the top of the Ubah sheet: every rule, Momen detection, the place and hours, the counts. */
+function MissionSummary({ mission, data }: { mission: AdminMissionRow; data: AdminMisi }) {
+  const sessions = new Map(data.sessions.map(session => [session.id, session]));
+  const mode = mission.kind === "foto" ? autoModeOf({ ...mission, rules: effectiveRules(mission, data.settings.defaultRadiusM) }) : null;
+  return <div className={css.summary}>
+    <div className={css.badges}>
+      <Pill tone={mission.active ? "ok" : "neutral"}>{mission.active ? "Aktif" : "Nonaktif"}</Pill>
+      <Pill tone="blue">{kindWords[mission.kind]}</Pill>
+      <Pill tone="brass">{mission.points.toLocaleString("id-ID")} poin</Pill>
+      {mission.review && <Pill tone="warn">Ditinjau dulu</Pill>}
+      {mode && <Pill tone={mode === "mati" ? "neutral" : "ok"} wrap>Deteksi dari Momen: {detectWords[mode]}{mission.autoDetect ? "" : " (bawaan)"}</Pill>}
+    </div>
+    {mission.kind === "foto" && <p className={css.chips}>{ruleDisplays(publicRules(effectiveRules(mission, data.settings.defaultRadiusM)), "id").flatMap(rule => rule.chips).map(chip => <span key={chip} className={css.chip}>{chip}</span>)}</p>}
+    <p className={css.meta}>
+      {mission.latitude !== null && <span>{mission.placeName || "Titik"} · {mission.latitude.toFixed(5)}, {mission.longitude?.toFixed(5)} · radius {mission.radiusM ?? data.settings.defaultRadiusM} m{mission.radiusM === null ? " (bawaan)" : ""}</span>}
+      {mission.kind === "sesi" && <span>Sesi: {mission.sessionId ? sessions.get(mission.sessionId)?.title ?? "–" : "belum dipilih"} · dicatat {mission.credit === "absen" ? "otomatis dari absen" : "panitia"}</span>}
+      {(mission.opensAt || mission.closesAt) && <span>Berlaku {mission.opensAt && mission.closesAt ? adminRange(mission.opensAt, mission.closesAt) : mission.closesAt ? `sampai ${adminWhen(mission.closesAt)}` : `mulai ${adminWhen(mission.opensAt)}`}</span>}
+      <span>Selesai {mission.done} · menunggu {mission.pending} · ditolak {mission.rejected}</span>
+    </p>
+  </div>;
 }
 
 function MissionForm({ mission, scope = "kelompok", data, busy, onSave, onCancel }: { mission: AdminMissionRow | null; /** A new mission's list (Kelompok or Mandiri). */ scope?: MissionScope; data: AdminMisi; busy: boolean; onSave: (input: MissionInput) => void; onCancel: () => void }) {

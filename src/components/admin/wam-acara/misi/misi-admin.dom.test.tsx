@@ -8,6 +8,9 @@ import type { AdminMisi } from "@/lib/server/main-wam/misi/admin";
 const request = vi.fn();
 vi.mock("@/components/admin/shared/api", async importOriginal => ({ ...(await importOriginal<object>()), adminRequest: (...args: unknown[]) => request(...args) }));
 const { MissionsAdmin } = await import("./MissionsAdmin");
+// jsdom has no modal dialog: open and close by the attribute, as in the other Admin tests.
+HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 
 afterEach(() => { cleanup(); request.mockReset(); vi.restoreAllMocks(); });
 
@@ -17,11 +20,33 @@ const data = (over: Partial<AdminMisi> = {}): AdminMisi => ({
 });
 const open = (tab: RegExp) => fireEvent.click(screen.getByRole("button", { name: tab }));
 
-it("lists the missions with their TNC as chips (the place by name, the BOD tag, the tries)", () => {
+it("lists the missions as a compact table: one short rule line, points, status, done, and icon actions; the full rules sit in the Ubah sheet", () => {
   render(<MissionsAdmin initial={data()} />);
-  const card = screen.getByRole("heading", { name: "Foto bareng KEDUA BOD" }).closest("section")!;
-  for (const chip of ["Foto langsung", "Tag 2 BOD", "Wajah jelas", "Maks 3 kali"]) expect(card.textContent).toContain(chip);
-  expect(screen.getByRole("heading", { name: "Foto plank di Jatim Park" }).closest("section")!.textContent).toContain("Di Jatim Park, Batu (contoh)");
+  const row = (title: string) => screen.getByRole("rowheader", { name: new RegExp(`^${title}`) }).closest("tr")!;
+  const bod = row("Foto bareng KEDUA BOD");
+  for (const chip of ["Tag 2 BOD", "Wajah jelas", "Maks 3 kali"]) expect(bod.textContent).toContain(chip);
+  expect(bod.textContent).not.toContain("Foto langsung");
+  expect(bod.textContent).toContain("1.500");
+  expect(within(bod).getByText("Aktif")).toBeTruthy();
+  for (const name of ["Ubah Foto bareng KEDUA BOD", "Catat selesai Foto bareng KEDUA BOD", "Hapus Foto bareng KEDUA BOD"]) expect(within(bod).getByRole("button", { name }).getAttribute("title")).toBeTruthy();
+  expect(row("Foto plank di Jatim Park").textContent).toContain("Di Jatim Park, Batu (contoh)");
+  fireEvent.click(within(bod).getByRole("button", { name: "Ubah Foto bareng KEDUA BOD" }));
+  const sheet = screen.getByRole("dialog", { name: "Ubah Foto bareng KEDUA BOD" });
+  for (const chip of ["Foto langsung", "Tag 2 BOD", "Wajah jelas", "Maks 3 kali"]) expect(sheet.textContent).toContain(chip);
+});
+
+it("asks before deleting a mission, names it, and sends nothing on Batal", async () => {
+  request.mockResolvedValue({ message: "Misi dihapus.", data: data() });
+  render(<MissionsAdmin initial={data()} />);
+  const [first] = sampleMissions;
+  fireEvent.click(screen.getByRole("button", { name: `Hapus ${first.title}` }));
+  const ask = await screen.findByRole("dialog", { name: `Hapus misi ${first.title}?` });
+  fireEvent.click(within(ask).getByRole("button", { name: "Batal" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: `Hapus misi ${first.title}?` })).toBeNull());
+  expect(request).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: `Hapus ${first.title}` }));
+  fireEvent.click(within(await screen.findByRole("dialog", { name: `Hapus misi ${first.title}?` })).getByRole("button", { name: "Hapus misi" }));
+  await waitFor(() => expect(request).toHaveBeenCalledWith(mainWamAdminApi.mission(first.id), expect.objectContaining({ method: "DELETE" })));
 });
 
 it("starts a new mission from a template: name, points and every rule are filled, and the form is sent as photo rules", async () => {

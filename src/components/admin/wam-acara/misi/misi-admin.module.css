@@ -57,3 +57,32 @@
 .markNeutral { color: var(--cs-muted); }
 .people { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 @media (max-width: 640px) { .review { grid-template-columns: minmax(0, 1fr); } .bigPhoto { max-height: 20rem; } }
+
+/* The missions list: a compact table (24 Dec 2026), rows of blocks on a narrow screen. Every text wraps. */
+.tableWrap { border: 1px solid var(--cs-line); border-radius: 14px; background: var(--cs-surface); overflow: hidden; }
+.table { width: 100%; border-collapse: collapse; color: var(--cs-text); font-size: 14px; }
+.table thead th { height: 40px; padding: 0 12px; background: var(--cs-surface-2); color: var(--cs-muted); font-size: 12px; font-weight: 700; text-align: left; }
+.table tbody th, .table td { padding: 8px 12px; border-top: 1px solid var(--cs-line); vertical-align: middle; text-align: left; font-weight: 400; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.missionCell { display: table-cell; min-width: 12rem; }
+.missionTitle { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.missionRule { display: block; margin-top: 2px; color: var(--cs-muted); font-size: 12px; overflow-wrap: anywhere; }
+.done { font-weight: 700; font-variant-numeric: tabular-nums; }
+.waitingCount { color: var(--cs-warn-fg, var(--cs-muted)); font-size: 12px; font-weight: 600; }
+.actionCell { width: 1%; white-space: nowrap; }
+.actionCell .iconButtons { flex-wrap: nowrap; justify-content: flex-end; }
+.iconButton { min-width: 44px; min-height: 44px; padding: 0; }
+.iconButton:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.dangerIcon { color: var(--cs-bad-fg); }
+.summary { display: grid; gap: 4px; }
+@media (max-width: 640px) {
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .table, .table tbody { display: block; }
+  .table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 12px; border-top: 1px solid var(--cs-line); }
+  .table tbody tr:first-child { border-top: 0; }
+  .table tbody th, .table td { display: block; padding: 0; border-top: 0; }
+  .missionCell { flex: 1 1 100%; min-width: 0; }
+  .table td[data-label]::before { content: attr(data-label) " "; color: var(--cs-muted); font-size: 12px; font-weight: 600; }
+  .table .num { text-align: left; }
+  .actionCell { width: auto; margin-left: auto; }
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ChangeEvent, type ReactNode } from "react";
-import { ExternalLink, FerrisWheel, Grid3x3, ImageOff, ImagePlus, MapPin, MicVocal, Pencil, Plus, Trash2, Trophy, Vote } from "lucide-react";
+import { FerrisWheel, Grid3x3, ImageOff, ImagePlus, MapPin, MicVocal, Pencil, Plus, Trash2, Trophy, Vote } from "lucide-react";
 import {
   BINGO_SIZE,
   sampleGameAdminData,
@@ -14,11 +14,13 @@ import {
   type GameStatus,
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
+import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath } from "@/lib/routes";
 import css from "./game-admin.module.css";
 
-type Tab = "gts" | "karaoke" | "bingo" | "wahana" | "vote" | "kuis" | "wlm";
+// Kuis live has its own page tab (tabs.ts, mainWamModuleTabs); it is not repeated here (24 Dec 2026).
+type Tab = "gts" | "karaoke" | "bingo" | "wahana" | "vote" | "wlm";
 
 type SpotDraft = { id?: string; name: string; category: GtsSpotCategory; distractors: string[]; active: boolean; imageUrl: string | null };
 type RideDraft = {
@@ -35,7 +37,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "bingo", label: "Night Bingo" },
   { key: "wahana", label: "Wahana JTP1" },
   { key: "vote", label: "Vote" },
-  { key: "kuis", label: "Kuis live (Cadangan)" },
   { key: "wlm", label: "Poin WLM" },
 ];
 
@@ -64,6 +65,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
   const [tab, setTab] = useState<Tab>("gts");
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
 
   const [editingSpot, setEditingSpot] = useState<SpotDraft | null>(null);
   const [newSession, setNewSession] = useState("");
@@ -191,6 +193,11 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     if (ok) setEditingVote(null);
   }
 
+  /** Every delete asks first, naming the item, in the danger colour. */
+  async function remove(title: string, body: string, confirmLabel: string, action: GameAction, done: string) {
+    if (await confirm({ title, body: `${body} Tidak bisa dibatalkan.`, confirmLabel, danger: true })) await send(action, done);
+  }
+
   const newBattle = (): BattleDraft => ({
     time: "19.30", groupAId: data.groups[0]?.id ?? "", groupBId: data.groups[1]?.id ?? "", status: "menunggu",
   });
@@ -295,7 +302,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                         <td>
                           <div className={css.actionRow}>
                             <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingSpot({ ...spot, distractors: [...spot.distractors, "", "", ""].slice(0, 3) })}><Pencil size={14} aria-hidden /> Ubah</button>
-                            <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void send({ action: "spot_delete", id: spot.id }, `Spot "${spot.name}" dihapus.`)} aria-label={`Hapus ${spot.name}`}><Trash2 size={14} aria-hidden /></button>
+                            <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus spot ${spot.name}?`, "Spot dan fotonya hilang dari bank spot. Slot sesi yang memakainya jadi kosong.", "Hapus spot", { action: "spot_delete", id: spot.id }, `Spot "${spot.name}" dihapus.`)} aria-label={`Hapus ${spot.name}`}><Trash2 size={14} aria-hidden /></button>
                           </div>
                         </td>
                       </tr>
@@ -346,7 +353,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                   >
                     {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
-                  <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void send({ action: "gts_session_delete", id: s.id }, `Sesi "${s.title}" dihapus.`)} aria-label={`Hapus ${s.title}`}><Trash2 size={14} aria-hidden /></button>
+                  <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus sesi ${s.title}?`, "Sesi dan kelima slotnya ikut terhapus.", "Hapus sesi", { action: "gts_session_delete", id: s.id }, `Sesi "${s.title}" dihapus.`)} aria-label={`Hapus ${s.title}`}><Trash2 size={14} aria-hidden /></button>
                 </div>
               </div>
               <div className={css.tableWrap}>
@@ -476,7 +483,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                       <td>
                         <div className={css.actionRow}>
                           <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingBattle({ id: b.id, time: b.time, groupAId: b.groupAId ?? "", groupBId: b.groupBId ?? "", status: b.status })}><Pencil size={14} aria-hidden /> Ubah</button>
-                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void send({ action: "karaoke_delete", id: b.id }, "Pasangan dihapus.")} aria-label={`Hapus ${groupName(b.groupAId)} vs ${groupName(b.groupBId)}`}><Trash2 size={14} aria-hidden /></button>
+                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus pasangan ${groupName(b.groupAId)} vs ${groupName(b.groupBId)}?`, `Jadwal tanding jam ${b.time} hilang dari daftar.`, "Hapus pasangan", { action: "karaoke_delete", id: b.id }, "Pasangan dihapus.")} aria-label={`Hapus ${groupName(b.groupAId)} vs ${groupName(b.groupBId)}`}><Trash2 size={14} aria-hidden /></button>
                         </div>
                       </td>
                     </tr>
@@ -573,7 +580,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                           >
                             {c ? <><Pencil size={14} aria-hidden /> Ubah</> : <><Plus size={14} aria-hidden /> Isi</>}
                           </button>
-                          {c && <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void send({ action: "bingo_cell_clear", row, col }, `Kotak B${row + 1}K${col + 1} dikosongkan.`)} aria-label={`Kosongkan B${row + 1}K${col + 1}`}><Trash2 size={14} aria-hidden /></button>}
+                          {c && <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Kosongkan kotak B${row + 1}K${col + 1}?`, `Misi "${c.title}" di kotak ini dihapus dari papan.`, "Kosongkan", { action: "bingo_cell_clear", row, col }, `Kotak B${row + 1}K${col + 1} dikosongkan.`)} aria-label={`Kosongkan B${row + 1}K${col + 1}`}><Trash2 size={14} aria-hidden /></button>}
                         </div>
                       </td>
                     </tr>
@@ -689,7 +696,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                       <td>
                         <div className={css.actionRow}>
                           <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingRide({ ...r })}><Pencil size={14} aria-hidden /> Ubah</button>
-                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void send({ action: "ride_delete", id: r.id }, `Wahana "${r.name}" dihapus.`)} aria-label={`Hapus ${r.name}`}><Trash2 size={14} aria-hidden /></button>
+                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus wahana ${r.name}?`, "Wahana dan fotonya hilang dari daftar Wahana JTP1.", "Hapus wahana", { action: "ride_delete", id: r.id }, `Wahana "${r.name}" dihapus.`)} aria-label={`Hapus ${r.name}`}><Trash2 size={14} aria-hidden /></button>
                         </div>
                       </td>
                     </tr>
@@ -764,7 +771,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                       <td>
                         <div className={css.actionRow}>
                           <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingVote({ id: v.id, title: v.title, durationMin: v.durationMin, status: v.status, options: v.options.join(", ") })}><Pencil size={14} aria-hidden /> Ubah</button>
-                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void send({ action: "vote_delete", id: v.id }, `Sesi vote "${v.title}" dihapus.`)} aria-label={`Hapus ${v.title}`}><Trash2 size={14} aria-hidden /></button>
+                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus sesi vote ${v.title}?`, "Sesi vote, opsinya, dan semua suara yang masuk ikut terhapus.", "Hapus sesi vote", { action: "vote_delete", id: v.id }, `Sesi vote "${v.title}" dihapus.`)} aria-label={`Hapus ${v.title}`}><Trash2 size={14} aria-hidden /></button>
                         </div>
                       </td>
                     </tr>
@@ -773,25 +780,6 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               </table>
             </div>
           )}
-        </section>
-      )}
-
-      {tab === "kuis" && (
-        <section className={css.wrap}>
-          <div className={css.card}>
-            <div className={css.cardHead}>
-              <div>
-                <h2 className={css.cardTitle}>Kuis live (Cadangan indoor)</h2>
-                <p className={css.cardSub}>Disiapkan sebagai cadangan bila hujan dan sesi luar ruangan harus pindah ke dalam.</p>
-              </div>
-              <span className={css.pillWarn}>Standby</span>
-            </div>
-            <div className={css.actionRow}>
-              <Link href={mainWamAdminPath.quizzes} className={css.primaryBtn}>
-                Buka pengelola soal Kuis live <ExternalLink size={15} aria-hidden />
-              </Link>
-            </div>
-          </div>
         </section>
       )}
 
@@ -826,6 +814,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
           </div>
         </section>
       )}
+      {confirmDialog}
     </div>
   );
 }
