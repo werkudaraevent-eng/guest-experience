@@ -54,6 +54,7 @@ const slide = (name: string, tag: "do" | "dont"): DresscodePhoto => ({
 /** Yang dibawa: `must` is the one with a deadline (shown in the primary tone). */
 export const DRESSCODE_PACK: { text: DresscodeText; must?: boolean }[] = [
   { text: { id: "Face recognition KAI · paling lambat 29 Des", en: "KAI face recognition · by 29 Dec at the latest" }, must: true },
+  { text: { id: "Koper kabin 16 inch atau ransel, tanpa koper besar", en: "A 16-inch cabin suitcase or a backpack, no large suitcase" } },
   { text: { id: "Baju olahraga", en: "Sportswear" } },
   { text: { id: "Baju dan sepatu cadangan", en: "Spare clothes and shoes" } },
   { text: { id: "Busana Award Night", en: "Award Night outfit" } },
@@ -67,8 +68,8 @@ export const DRESSCODE_ACTIVITIES: DresscodeActivity[] = [
     when: { id: "Sel, 5 Jan · kereta ±7,5 jam", en: "Tue, 5 Jan · train, about 7.5 hours" },
     title: { id: "Perjalanan", en: "Travel" },
     theme: { id: "Santai dan nyaman", en: "Relaxed and comfortable" },
-    description: { id: "Jaket ringan, kaos, celana panjang yang nyaman, dan sepatu yang enak dipakai jalan. Tas kecil untuk barang penting.", en: "A light jacket, a T-shirt, comfortable trousers and shoes that are easy to walk in. A small bag for the important things." },
-    photos: [portrait("jalan1", { id: "Contoh pakaian perjalanan", en: "An example of a travel outfit" }), portrait("jalan2", { id: "Contoh pakaian perjalanan", en: "An example of a travel outfit" })],
+    description: { id: "Jaket ringan, kaos, celana panjang yang nyaman, dan sepatu yang enak dipakai jalan. Bawaan secukupnya: koper kabin 16 inch atau ransel yang muat di rak kereta, satu tas jinjing kecil, dan kresek camilan. Koper besar tidak dibawa.", en: "A light jacket, a T-shirt, comfortable trousers and shoes that are easy to walk in. Pack light: a 16-inch cabin suitcase or a backpack that fits the train rack, one small tote, and a bag of snacks. No large suitcases." },
+    photos: [portrait("jalan1", { id: "Contoh pakaian dan bawaan perjalanan: koper kabin kecil, ransel, tas jinjing", en: "An example of a travel outfit and luggage: a small cabin suitcase, a backpack, a tote" }), portrait("jalan2", { id: "Contoh pakaian dan bawaan perjalanan: koper kabin kecil, ransel, tas jinjing", en: "An example of a travel outfit and luggage: a small cabin suitcase, a backpack, a tote" })],
     ai: true,
   },
   {

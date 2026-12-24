@@ -31,7 +31,8 @@ export const metadata: Metadata = {
  * mode this device picked (Saya → Pengaturan → Tampilan; Sistem until it picks). For someone Main WAM is not shown to, nothing here: Pra WAM's stays.
  */
 export async function generateViewport(): Promise<Viewport> {
-  return (await mainWamShown()) ? { themeColor: mainWamThemeColor(await readMainWamMode()) } : {};
+  // No pinch zoom, like a native app (owner, 24 Dec 2026). Fields stay at 16px or more, so iOS does not zoom on focus either.
+  return (await mainWamShown()) ? { themeColor: mainWamThemeColor(await readMainWamMode()), maximumScale: 1, userScalable: false } : {};
 }
 
 /*

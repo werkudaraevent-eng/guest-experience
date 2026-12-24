@@ -199,3 +199,10 @@
   .plinth { animation: none; }
   .stepHead, .tableRow { transition: none; }
 }
+
+/* Rapor kelompokku, under the ranking: the total as the headline, then one box per source. */
+.raporHead { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); }
+.raporTotal { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--mw-space-8); }
+.raporTotalValue { font: var(--mw-type-display); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
+.raporTotalLabel { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.raporWide { grid-column: 1 / -1; }

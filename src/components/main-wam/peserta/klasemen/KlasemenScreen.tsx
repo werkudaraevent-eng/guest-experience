@@ -46,6 +46,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
   const podium = scored ? ranked.slice(0, 3) : [];
   const table = scored ? ranked.slice(3) : ranked;
   const myGroup = groups.find(group => group.id === myGroupId) ?? null;
+  const myRank = scored ? ranked.find(group => group.id === myGroupId)?.rank ?? null : null;
   const opened = groups.find(group => group.id === openId) ?? null;
 
   if (!showTable) {
@@ -67,24 +68,6 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
           </Banner>
         )}
 
-        {myGroup && (
-        <section className={css.heroCard}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <span className={css.kicker}>RAPOR KELOMPOKKU</span>
-            <Pill>{myGroup.name}</Pill>
-          </div>
-          <div className={css.grid2}>
-            <div className={css.statBox}><span className={css.statLabel}>Guess the Spot</span><span className={css.statValue}>{myGroup.scores.gts}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Karaoke Battle</span><span className={css.statValue}>{myGroup.scores.karaoke}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Night Bingo</span><span className={css.statValue}>{myGroup.scores.bingo}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Wahana</span><span className={css.statValue}>{myGroup.scores.wahana}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Misi</span><span className={css.statValue}>{myGroup.scores.misi}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Momen</span><span className={css.statValue}>{myGroup.scores.momen}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Jejak karbon</span><span className={css.statValue}>{myGroup.scores.karbon}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Total</span><span className={css.statValue}>{standingTotal(myGroup)}</span></div>
-          </div>
-        </section>
-        )}
 
         {groups.length > 0 && noScoresYet(groups) && <Banner tone="info" icon={<Trophy />} title="Belum ada poin">Poin kelompok mulai terisi saat game dan misi berjalan, 5 sampai 8 Januari 2027.</Banner>}
         {groups.length === 0 && <EmptyState icon={<Trophy />} title="Kelompok belum diumumkan">Klasemen tampil setelah panitia mengumumkan kelompok.</EmptyState>}
@@ -147,6 +130,29 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
               ))}
             </ol>
           </div>
+        )}
+
+        {/* The ranking first, my kelompok's report under it (owner, 24 Dec 2026). */}
+        {myGroup && (
+        <section className={css.heroCard} aria-label={`Rapor ${myGroup.name}`}>
+          <div className={own.raporHead}>
+            <span className={css.kicker}>RAPOR KELOMPOKKU</span>
+            <Pill>{myGroup.name}</Pill>
+          </div>
+          <div className={own.raporTotal}>
+            <span className={own.raporTotalValue}>{standingTotal(myGroup)}</span>
+            <span className={own.raporTotalLabel}>poin total{myRank ? ` · peringkat ${myRank} dari ${groups.length}` : ""}</span>
+          </div>
+          <div className={css.grid2}>
+            <div className={css.statBox}><span className={css.statLabel}>Guess the Spot</span><span className={css.statValue}>{myGroup.scores.gts}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Karaoke Battle</span><span className={css.statValue}>{myGroup.scores.karaoke}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Night Bingo</span><span className={css.statValue}>{myGroup.scores.bingo}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Wahana</span><span className={css.statValue}>{myGroup.scores.wahana}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Misi</span><span className={css.statValue}>{myGroup.scores.misi}</span></div>
+            <div className={css.statBox}><span className={css.statLabel}>Momen</span><span className={css.statValue}>{myGroup.scores.momen}</span></div>
+            <div className={cx(css.statBox, own.raporWide)}><span className={css.statLabel}>Jejak karbon</span><span className={css.statValue}>{myGroup.scores.karbon}</span></div>
+          </div>
+        </section>
         )}
       </div>
 

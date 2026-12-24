@@ -10,6 +10,7 @@ import { ScreenContent, Stack } from "@/components/main-wam/shell";
 import { Banner, Button, StatusPill } from "@/components/main-wam/ui";
 import { Checklist } from "../ceklis/Checklist";
 import { DresscodeLink } from "./DresscodeLink";
+import { DresscodeCard } from "../beranda/DresscodeCard";
 import { InfoLainnya } from "./InfoLainnya";
 import { KIND_ICONS } from "./AgendaTimeline";
 import info from "./info.module.css";
@@ -99,6 +100,8 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         <Button block icon={<Gamepad2 />} href={gameLink.href}>Buka {gameLink.label}</Button>
       )}
       {checklist && checklist.items.length > 0 && <Checklist {...checklist} />}
+      {/* Dresscode sits in Persiapan berangkat, no longer on Beranda (owner, 24 Dec 2026). */}
+      {checklist && checklist.items.length > 0 && <DresscodeCard />}
       {!cancelled && slots.absen}
       {!cancelled && slots.action}
       {(view.dresscode || view.bring) && <div className={own.tips}>

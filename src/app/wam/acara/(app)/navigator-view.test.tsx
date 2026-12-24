@@ -96,10 +96,10 @@ describe("Saya", () => {
     expect(pointTotals).not.toHaveBeenCalled();
   });
 
-  it("a participant: their own job title and their points", async () => {
+  it("a participant: their department and their points (the job title is left out, 24 Dec 2026)", async () => {
     state.viewer = person("Creative Designer");
     const props = await propsOf();
-    expect(props.line).toBe("Creative Designer - CoE");
+    expect(props.line).toBe("CoE");
     expect(props.navigator).toBe(false);
     expect(props.points).toBe(120);
   });

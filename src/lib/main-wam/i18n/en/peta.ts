@@ -5,7 +5,8 @@ export const enPeta = {
   "peta.card.title": "Around the hotel · 3 km",
   "peta.card.sub": "{n, plural, one {# place} other {# places}}: food, shopping, health, worship, sights",
   "peta.card.open": "Open the map around the hotel",
-  "peta.me.row": "Map around the hotel",
+  "peta.me.row": "Map and Batu weather",
+  "peta.me.rowSub": "Today's weather and places around the hotel",
   "peta.me.value": "3 km",
 
   "peta.view": "View",

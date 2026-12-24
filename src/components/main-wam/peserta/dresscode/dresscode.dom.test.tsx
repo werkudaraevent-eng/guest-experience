@@ -21,7 +21,7 @@ describe("Dresscode dan bawaan", () => {
     expect(screen.getByText("Apa yang dipakai di tiap kegiatan, dan apa yang dibawa dari rumah.")).toBeTruthy();
     const pack = screen.getByRole("region", { name: "Yang dibawa" });
     expect(within(pack).getByText("Face recognition KAI · paling lambat 29 Des")).toBeTruthy();
-    expect(within(pack).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(pack).getAllByRole("listitem")).toHaveLength(6);
 
     const chips = within(screen.getByRole("navigation", { name: "Kegiatan" })).getAllByRole("link");
     expect(chips.map(chip => chip.getAttribute("href"))).toEqual(["#jalan", "#karaoke", "#sport", "#tb", "#award"]);

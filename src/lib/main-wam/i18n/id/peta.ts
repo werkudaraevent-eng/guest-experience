@@ -11,7 +11,8 @@ export const idPeta = {
   "peta.card.title": "Sekitar hotel · 3 km",
   "peta.card.sub": "{n} tempat: makan, belanja, kesehatan, ibadah, wisata",
   "peta.card.open": "Buka peta sekitar hotel",
-  "peta.me.row": "Peta sekitar hotel",
+  "peta.me.row": "Peta dan cuaca Batu",
+  "peta.me.rowSub": "Cuaca hari ini dan tempat sekitar hotel",
   "peta.me.value": "3 km",
 
   // The screen

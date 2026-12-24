@@ -45,20 +45,10 @@ describe("Riwayat poin", () => {
     expect(screen.queryByText(/menunggu pembaruan sistem/)).toBeNull();
   });
 
-  it("says how to earn points with the numbers Admin set (never typed in the screen)", () => {
-    render(<PointHistoryScreen rows={[]} total={0} migrated rules={{ momenPoints: 25, momenCooldownMin: 90, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15 }} />);
-    const how = [...screen.getByLabelText("Cara dapat poin", { selector: "div" }).children].map(row => row.textContent);
-    expect(how[0]).toMatch(/Posting Momen.*jeda 90 menit.*\+25 poin/);
-    expect(how[1]).toMatch(/Status berisi rasa syukur.*\+5 sampai \+40/);
-    expect(how[2]).toMatch(/Mengisi Jejak karbon.*Sekali, tidak harus lengkap.*\+15 poin/);
-    expect(how[3]).toMatch(/Menyelesaikan misi/);
-  });
-
-  it("leaves out a way that earns nothing", () => {
-    render(<PointHistoryScreen rows={[]} total={0} migrated rules={{ ...RULES, momenPoints: 0, gratitudeMax: 0, gratitudeMin: 0 }} />);
-    const how = screen.getByLabelText("Cara dapat poin", { selector: "div" }).textContent;
-    expect(how).not.toMatch(/Posting Momen|rasa syukur/);
-    expect(how).toMatch(/Jejak karbon/);
+  it("points to Cara poin dihitung in Bantuan instead of repeating the rules (24 Dec 2026)", () => {
+    render(<PointHistoryScreen rows={[]} total={0} migrated rules={RULES} />);
+    expect(screen.queryByLabelText("Cara dapat poin", { selector: "div" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Cara poin dihitung/ }).getAttribute("href")).toBe(mainWamPath.pointGuide);
   });
 
   it("empty: says where points come from; before the migration: a calm note", () => {
@@ -83,9 +73,9 @@ describe("Riwayat poin", () => {
     expect(mainWamScreen(mainWamPath.pointHistory, "en")?.title).toBe("Points history");
   });
 
-  it("Saya has a Riwayat poin row that opens it", () => {
+  it("Saya has no Riwayat poin row: it sits behind the icon on Misi (24 Dec 2026)", () => {
     render(<SayaScreen name="Tika" fullName="Tika Contoh" line="Desainer - Kreatif" photo={null} room={null} points={340} />);
-    expect(screen.getByRole("link", { name: "Riwayat poin" }).getAttribute("href")).toBe(mainWamPath.pointHistory);
+    expect(screen.queryByRole("link", { name: "Riwayat poin" })).toBeNull();
     expect(screen.getByRole("link", { name: /Misi dan poin.*340 poin/ })).toBeTruthy();
   });
 });

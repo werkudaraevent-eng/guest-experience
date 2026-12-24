@@ -8,7 +8,6 @@ import { BerandaPeta } from "@/components/main-wam/peta/BerandaPeta";
 import { BerandaKlasemen } from "@/components/main-wam/peserta/klasemen/BerandaKlasemen";
 import { BerandaCarbon } from "@/components/main-wam/peserta/karbon/BerandaCarbon";
 import { BerandaUndanganCard } from "@/components/main-wam/peserta/award-night/BerandaUndanganCard";
-import { DresscodeCard } from "@/components/main-wam/peserta/beranda/DresscodeCard";
 import { BerandaWrappedCard } from "@/components/main-wam/peserta/wrapped/BerandaWrappedCard";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { isNavigator } from "@/lib/main-wam/navigator";
@@ -62,6 +61,5 @@ export default async function HomePage() {
     special: specials.length ? <>{specials.map(card => card.kind === "undangan"
       ? <BerandaUndanganCard key={card.kind} href={card.href} />
       : <BerandaWrappedCard key={card.kind} href={card.href} />)}</> : null,
-    dresscode: <DresscodeCard />,
   }} /></>;
 }

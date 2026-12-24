@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, CloudSun, History, Images, KeyRound, Leaf, LifeBuoy, Lock, Map as MapIcon, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
+import { Camera, CloudSun, Images, KeyRound, Leaf, LifeBuoy, Lock, Map as MapIcon, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
 import { mainWamPath } from "@/lib/routes";
 import { ScreenContent, ScreenSection, ShellChrome } from "@/components/main-wam/shell";
 import { Avatar, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
@@ -114,13 +114,14 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
       </RowGroup>
       <EyebrowLabel as="h2">{t("peserta.me.eventInfo")}</EyebrowLabel>
       <RowGroup label={t("peserta.me.eventInfo")}>
-        {map && <Row icon={<MapIcon />} title={t("peta.me.row")} value="3 km" href={mainWamPath.map({ from: "saya" })} />}
-        <Row icon={<CloudSun />} title="Kondisi Batu" href="/wam2026/kondisi-batu" />
+        {/* Peta and Kondisi Batu are one row (owner, 24 Dec 2026): the map opens with the weather card on top. Without the map, the weather page. */}
+        {map
+          ? <Row icon={<MapIcon />} title={t("peta.me.row")} sub={t("peta.me.rowSub")} href={mainWamPath.map({ from: "saya" })} />
+          : <Row icon={<CloudSun />} title="Kondisi Batu" href="/wam2026/kondisi-batu" />}
         {!navigator && <Row icon={<Lock />} title="Klasemen WAM" value={rankingOpen ? "Terbuka" : isBod || isCommittee ? "Sementara" : "Terkunci"} href="/wam2026/klasemen" />}
         {mosaic && !navigator && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
         {points !== null && !navigator && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
-        {/* Riwayat poin: every row that earned points (Momen, gratitude, Jejak karbon, Misi). The total shows on the Misi row above while Misi is on; not repeated here. */}
-        {!navigator && <Row icon={<History />} title={t("poin.me.row")} href={mainWamPath.pointHistory} />}
+        {/* Riwayat poin lives behind the icon on Misi (owner, 24 Dec 2026), not as a row here. */}
         {carbon && <Row icon={<Leaf />} title={t("peserta.me.carbon")} href={mainWamPath.carbon("saya")} />}
       </RowGroup>
       {/* Alat panitia and Kelompok live in the Panitia tab (owner, 24 Dec 2026), not here. */}

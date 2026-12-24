@@ -1,18 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactElement, ReactNode } from "react";
-import { CalendarCheck, CalendarDays, ChevronRight, CircleCheck, Clock, ListChecks, MapPin, QrCode, TrainFront, Utensils } from "lucide-react";
+import type { ReactNode } from "react";
+import { CalendarCheck, CalendarDays, ChevronRight, CircleCheck, Clock, ListChecks, MapPin, QrCode } from "lucide-react";
 import type { NowView } from "@/lib/main-wam/peserta/home";
-import type { SessionKind } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
 import { useT } from "@/components/main-wam/i18n";
-import { BracketCard, Card, CardHead, EyebrowLabel, Pill, PulseDot, SrOnly } from "@/components/main-wam/ui";
+import { BracketCard, Card, CardHead, EyebrowLabel, PulseDot, SrOnly } from "@/components/main-wam/ui";
 import { Until } from "../Live";
 import css from "./beranda.module.css";
-
-/** The little tag at the top right of the card (prototipe .tag: Sesi, Makan, Santai, Kereta). */
-const KIND_ICON = { sesi: <CalendarDays />, makan: <Utensils />, perjalanan: <TrainFront /> } satisfies Record<SessionKind, ReactElement>;
 
 /**
  * Kartu Sekarang (P01, P01__status, P02; prototipe .mc): the session that matters now, as the gold
@@ -46,13 +42,11 @@ export function NowCard({ view, absen, serverNow, ceklis }: { view: NowView; abs
   const when = view.when && (view.status === "live" || !view.whenAt)
     ? view.when
     : view.when && view.whenAt ? <Until at={view.whenAt} serverNow={serverNow} initial={view.when} /> : null;
-  const kind = view.sessionKind ?? "sesi";
   const place = [view.place, view.time].filter(Boolean).join(" · ");
   const percent = view.progress == null ? null : Math.round(view.progress * 100);
   return <BracketCard as="article" motif="konstelasi" className={css.now}>
     <div className={css.top}>
       <span className={css.state}>{eyebrow}{when && <><span aria-hidden>·</span><span className={css.when}>{when}</span></>}</span>
-      <Pill icon={KIND_ICON[kind]}>{t(`peserta.session.kind.${kind}`)}</Pill>
     </div>
     <Link href={mainWamPath.session(view.sessionId)} className={css.link}>
       <h2 className={css.title}>{view.title}</h2>

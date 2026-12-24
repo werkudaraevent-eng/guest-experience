@@ -39,8 +39,10 @@ export type PetaForce = {
 
 type View = "peta" | "daftar";
 
-export function PetaScreen({ center, places, initialPlace = null, force }: {
+export function PetaScreen({ center, places, initialPlace = null, force, weather = null }: {
   center: MapCenter;
+  /** Kondisi Batu now (the same read as its page); none: the card says only where the forecast is. */
+  weather?: { temp: number; condition: string; low: number; high: number } | null;
   places: PlacedPlace[];
   /** A place id or "hotel" to open on arrival (Detail sesi's "Lihat di peta"). A name that is not a place opens nothing. */
   initialPlace?: string | null;
@@ -104,8 +106,8 @@ export function PetaScreen({ center, places, initialPlace = null, force }: {
     </div>;
 
   return <ScreenContent><div className={css.screen}>
-    <Banner tone="info" icon={<CloudSun />} title="Kondisi Batu hari ini" href="/wam2026/kondisi-batu">
-      Berawan ringan, 21°C · Ketuk untuk prakiraan per jam
+    <Banner tone="info" icon={<CloudSun />} title={weather ? `Batu sekarang ${weather.temp}°C, ${weather.condition.toLowerCase()}` : "Cuaca Batu"} href="/wam2026/kondisi-batu">
+      {weather ? `Hari ini ${weather.low} sampai ${weather.high}°C · Ketuk untuk prakiraan per jam` : "Ketuk untuk prakiraan per jam"}
     </Banner>
     <Segmented<View> label={t("peta.view")} value={mode} onChange={changeMode}
       options={[{ value: "peta", label: t("peta.view.map"), icon: MapIcon }, { value: "daftar", label: t("peta.view.list"), icon: List }]} />

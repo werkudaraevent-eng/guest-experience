@@ -56,7 +56,7 @@ describe("Kartu Sekarang", () => {
     // B10: the check-in is a line in the foot; the eyebrow stays Berikutnya, so the Sesi pill keeps its place beside it.
     expect(screen.getByText("Berikutnya").closest("span")?.textContent).not.toMatch(/Hadir/);
     expect(screen.getByText("Hadir 07.52").closest("div")?.className).toMatch(/foot/);
-    expect(screen.getByText("Sesi")).toBeTruthy();
+    expect(screen.queryByText("Sesi")).toBeNull(); // no kind chip on the card (24 Dec 2026)
   });
 
   it("the day is done: tomorrow's first session, opening that day of the agenda", () => {

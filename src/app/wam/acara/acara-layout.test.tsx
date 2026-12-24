@@ -60,18 +60,18 @@ describe("acara/layout: the theme only for whom Main WAM shows", () => {
     expect(await generateViewport()).toEqual({ themeColor: [
       { media: "(prefers-color-scheme: light)", color: "#FBF6EF" },
       { media: "(prefers-color-scheme: dark)", color: "#FBF6EF" },
-    ] });
+    ], maximumScale: 1, userScalable: false });
     // A pick wins over the phone's scheme (still A Krem).
     look = "light";
     expect(await generateViewport()).toEqual({ themeColor: [
       { media: "(prefers-color-scheme: light)", color: "#FBF6EF" },
       { media: "(prefers-color-scheme: dark)", color: "#FBF6EF" },
-    ] });
+    ], maximumScale: 1, userScalable: false });
     look = "dark";
     expect(await generateViewport()).toEqual({ themeColor: [
       { media: "(prefers-color-scheme: light)", color: "#FBF6EF" },
       { media: "(prefers-color-scheme: dark)", color: "#FBF6EF" },
-    ] });
+    ], maximumScale: 1, userScalable: false });
   });
 
   it("shown: the mode this device picked is drawn from the server (no flash), Sistem by default", async () => {
