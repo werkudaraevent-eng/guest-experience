@@ -1,18 +1,19 @@
 "use client";
 
 import { useCallback, useId, useMemo, useState } from "react";
-import { Armchair, Building2, Bus, ClipboardPaste, Leaf, MapPin, Pencil, Plus, Footprints, TrainFront, Trash2, X } from "lucide-react";
+import { Armchair, Building2, Bus, Leaf, MapPin, Pencil, Plus, Footprints, TrainFront, Trash2 } from "lucide-react";
 import { ConsoleButton, PageHeader, Pill, type Crumb } from "@/components/console";
 import { adminRequest } from "@/components/admin/shared/api";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { shortDate, tripDirectionLabels, tripKindLabels } from "@/lib/main-wam/admin/labels";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
-import { blankTrip, carbonLine, parseSeatPaste, seatColumnLabels, tripInputSchema, tripToInput, type SeatPaste, type SeatsInput, type TripInput } from "@/lib/main-wam/admin/trips";
+import { blankTrip, carbonLine, parseSeatPaste, seatColumnLabels, tripInputSchema, tripToInput, type SeatPaste, type TripInput } from "@/lib/main-wam/admin/trips";
 import { timeRange, wibDate, wibTime } from "@/lib/main-wam/rundown";
 import { TRIP_DIRECTIONS, TRIP_KINDS, type MwSession, type MwTrip, type MwTripSeat, type TripDirection, type TripKind } from "@/lib/main-wam/types";
 import { mainWamAdminApi } from "@/lib/routes";
 import { Choice, ContentTabs, dayOptionLabel, DaySelect, described, Field, MessageLine, NumberInput, PersonSelect, SwitchRow, useRun, Waiting, type Message, type Problems } from "./fields";
 import { PasteSheet } from "./PasteSheet";
+import { SeatsSheet, type SeatRow } from "./SeatsEditor";
 import { Sheet, SheetError } from "./Sheet";
 import css from "./isi.module.css";
 
@@ -27,8 +28,10 @@ const tripTime = (trip: MwTrip) => trip.startsAt ? `${shortDate(wibDate(trip.sta
  * shuttle, tiba) with time, place or route, ticket details, coordinator and rundown session; each
  * person's seat or vehicle (typed or pasted); and the km and buses Jejak karbon is computed from.
  */
-export function TripsEditor({ initial, migrated, sessions, people, dates, crumbs, title }: {
-  initial: Board; migrated: boolean; sessions: readonly MwSession[]; people: readonly AdminPerson[]; dates: readonly string[]; crumbs: readonly Crumb[]; title: string;
+export function TripsEditor({ initial, migrated, sessions, people, travellers, dates, crumbs, title }: {
+  initial: Board; migrated: boolean; sessions: readonly MwSession[]; people: readonly AdminPerson[];
+  /** Who can hold a seat: the event's people; every active employee when absent. */
+  travellers?: readonly AdminPerson[]; dates: readonly string[]; crumbs: readonly Crumb[]; title: string;
 }) {
   const [board, setBoard] = useState(initial);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -92,7 +95,7 @@ export function TripsEditor({ initial, migrated, sessions, people, dates, crumbs
               </div>
             </div>
             <div className={css.actions}>
-              <button type="button" className={css.iconButton} onClick={() => setSheet({ type: "seats", trip })} disabled={busy !== null} aria-label={`Kursi ${trip.title}`} title="Kursi"><Armchair size={18} aria-hidden /></button>
+              <button type="button" className={css.textButton} onClick={() => setSheet({ type: "seats", trip })} disabled={busy !== null} aria-label={`Atur kursi ${trip.title}`}><Armchair size={18} aria-hidden />Atur kursi</button>
               <button type="button" className={css.iconButton} onClick={() => setSheet({ type: "edit", trip, direction })} disabled={busy !== null} aria-label={`Ubah ${trip.title}`} title="Ubah"><Pencil size={18} aria-hidden /></button>
               <button type="button" className={`${css.iconButton} ${css.iconDanger}`} onClick={() => void remove(trip)} disabled={busy !== null} aria-label={`Hapus ${trip.title}`} title="Hapus"><Trash2 size={18} aria-hidden /></button>
             </div>
@@ -109,10 +112,11 @@ export function TripsEditor({ initial, migrated, sessions, people, dates, crumbs
         setSheet(null);
         return result.message;
       })} />}
-    {sheet?.type === "seats" && <SeatsSheet trip={sheet.trip} seats={board.seats.filter(seat => seat.tripId === sheet.trip.id)} people={people} busy={busy === "kursi"}
-      onClose={() => setSheet(null)} onPaste={() => setSheet({ type: "paste", trip: sheet.trip })}
+    {sheet?.type === "seats" && <SeatsSheet trip={sheet.trip} when={tripTime(sheet.trip)} seats={board.seats.filter(seat => seat.tripId === sheet.trip.id)} people={travellers ?? people} busy={busy === "kursi"}
+      confirm={confirm} onClose={() => setSheet(null)} onPaste={() => setSheet({ type: "paste", trip: sheet.trip })}
       onSave={seats => void run("kursi", async () => {
-        const result = await send(mainWamAdminApi.tripSeats(sheet.trip.id), "PUT", { seats, replace: true });
+        // Only the rows that changed: everyone else keeps their seat (a cleared row is sent empty and removed).
+        const result = await send(mainWamAdminApi.tripSeats(sheet.trip.id), "PUT", { seats, replace: false });
         apply(result.data!);
         setSheet(null);
         return result.message;
@@ -209,51 +213,6 @@ function TripSheet({ trip, direction, trips, sessions, people, dates, busy, onCl
   </Sheet>;
 }
 
-type SeatRow = SeatsInput["seats"][number];
-
-function SeatsSheet({ trip, seats, people, busy, onClose, onPaste, onSave }: {
-  trip: MwTrip; seats: readonly MwTripSeat[]; people: readonly AdminPerson[]; busy: boolean; onClose: () => void; onPaste: () => void; onSave: (seats: SeatRow[]) => void;
-}) {
-  const id = useId();
-  const [rows, setRows] = useState<SeatRow[]>(() => seats.map(seat => ({ employeeId: seat.employeeId, seat: seat.seat, vehicle: seat.vehicle })));
-  const [adding, setAdding] = useState<string | null>(null);
-  const names = useMemo(() => new Map(people.map(person => [person.id, person.fullName])), [people]);
-  const taken = new Set(rows.map(row => row.employeeId));
-  const left = people.filter(person => !taken.has(person.id));
-  const sorted = [...rows].sort((a, b) => (names.get(a.employeeId) ?? "").localeCompare(names.get(b.employeeId) ?? "", "id"));
-  const update = (employeeId: string, patch: Partial<SeatRow>) => setRows(current => current.map(row => (row.employeeId === employeeId ? { ...row, ...patch } : row)));
-  return <Sheet title={`Kursi · ${trip.title}`} subtitle={`${tripTime(trip)} · ${rows.length} orang`} wide busy={busy} onClose={onClose}
-    onSubmit={() => onSave(rows.filter(row => row.seat.trim() || row.vehicle.trim()).map(row => ({ ...row, seat: row.seat.trim(), vehicle: row.vehicle.trim() })))}
-    footer={<>
-      <ConsoleButton className={css.push} icon={<ClipboardPaste size={18} aria-hidden />} disabled={busy} onClick={onPaste}>Tempel dari Excel</ConsoleButton>
-      <ConsoleButton disabled={busy} onClick={onClose}>Batal</ConsoleButton>
-      <ConsoleButton type="submit" variant="primary" disabled={busy}>{busy ? "Menyimpan…" : "Simpan kursi"}</ConsoleButton>
-    </>}>
-    <div className={css.pickerTools}>
-      <div className={`${css.field} ${css.grow}`}>
-        <label htmlFor={`${id}-add`}>Tambah orang</label>
-        <PersonSelect id={`${id}-add`} people={left} value={adding} onChange={setAdding} />
-      </div>
-      <ConsoleButton icon={<Plus size={18} aria-hidden />} disabled={!adding} onClick={() => { if (adding) { setRows(current => [...current, { employeeId: adding, seat: "", vehicle: "" }]); setAdding(null); } }}>Tambah</ConsoleButton>
-    </div>
-    {sorted.length ? <div className={css.previewWrap}>
-      <table className={css.preview}>
-        <thead><tr><th scope="col">Nama</th><th scope="col">Kursi</th><th scope="col">Kendaraan</th><th scope="col"><span className="sr-only">Hapus</span></th></tr></thead>
-        <tbody>{sorted.map(row => {
-          const name = names.get(row.employeeId) ?? "Tanpa nama";
-          return <tr key={row.employeeId}>
-            <td>{name}</td>
-            <td><input className="input" value={row.seat} maxLength={60} placeholder="mis. Gerbong 3 · 12A" aria-label={`Kursi ${name}`} onChange={event => update(row.employeeId, { seat: event.target.value })} /></td>
-            <td><input className="input" value={row.vehicle} maxLength={60} placeholder="mis. Bus 2" aria-label={`Kendaraan ${name}`} onChange={event => update(row.employeeId, { vehicle: event.target.value })} /></td>
-            <td><button type="button" className={`${css.iconButton} ${css.iconDanger}`} aria-label={`Hapus kursi ${name}`} onClick={() => setRows(current => current.filter(item => item.employeeId !== row.employeeId))}><X size={18} aria-hidden /></button></td>
-          </tr>;
-        })}</tbody>
-      </table>
-    </div> : <div className={css.empty}><p>Belum ada kursi. Tambah orang satu per satu atau tempel dari Excel.</p></div>}
-    <p className={css.hint}>Baris tanpa kursi dan kendaraan tidak disimpan.</p>
-  </Sheet>;
-}
-
 function SeatPasteSheet({ trip, parse, names, busy, onClose, onSave }: {
   trip: MwTrip; parse: (text: string) => SeatPaste; names: Map<string, string>; busy: boolean; onClose: () => void; onSave: (seats: SeatRow[], replace: boolean) => void;
 }) {
@@ -262,7 +221,7 @@ function SeatPasteSheet({ trip, parse, names, busy, onClose, onSave }: {
     columns={seatColumnLabels} parse={parse} busy={busy}
     example={"Nama karyawan\tKursi\tKendaraan\nRani Contoh\tGerbong 3 · 12A\t\nSari Contoh\t\tBus 2"}
     heads={["Nama", "Kursi", "Kendaraan"]}
-    cells={input => [names.get(input.employeeId) ?? "", input.seat || "—", input.vehicle || "—"]}
+    cells={input => [names.get(input.employeeId) ?? "", input.seat || "Kosong", input.vehicle || "Kosong"]}
     extra={<SwitchRow title="Ganti semua kursi langkah ini" sub="Mati: yang ditempel ditambahkan atau diperbarui, yang lain tetap." checked={replace} onChange={setReplace} />}
     saveLabel={count => `Simpan ${count} kursi`}
     onClose={onClose}

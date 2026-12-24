@@ -4,7 +4,7 @@ import { samplePeople, sampleTrips } from "../sample";
 import { carbonInputSchema, eventInfoColumns, eventInfoSchema, eventInfoOf } from "./event-info";
 import { fileLabel, guideFileKey, guideFileStartSchema, guideInputSchema, guideSlug, isGuideFileKey } from "./guides";
 import { sampleAdminPeople } from "./sample";
-import { blankTrip, carbonLine, parseSeatPaste, seatsInputSchema, tripInputSchema, tripRow, tripToInput } from "./trips";
+import { blankTrip, carbonLine, joinTrainSeat, parseSeatPaste, seatCells, seatClashes, seatFromCells, seatLabel, seatsInputSchema, splitTrainSeat, tripInputSchema, tripRow, tripToInput } from "./trips";
 
 describe("perjalanan", () => {
   const valid = { ...blankTrip("berangkat", "2027-01-04"), kind: "kereta" as const, title: "Kereta", start: "06:30", end: "14:00", distanceKm: 350 };
@@ -81,5 +81,30 @@ describe("info acara", () => {
     expect(eventInfoColumns({ groupsPublished: true }, now, "2026-12-01T00:00:00Z")).toEqual({ groups_published_at: "2026-12-01T00:00:00Z" });
     expect(eventInfoColumns({ groupsPublished: false }, now, "2026-12-01T00:00:00Z")).toEqual({ groups_published_at: null });
     expect(eventInfoOf(defaultSettings())).toMatchObject({ name: "WAM 2026", checkIn: null, contacts: { kamar: null, perjalanan: null, umum: null } });
+  });
+  it("splits a train seat into gerbong and kursi and writes it back the way the ticket reads it", () => {
+    expect(splitTrainSeat("Gerbong 3 · Kursi 12A")).toEqual({ coach: "3", chair: "12A" });
+    expect(splitTrainSeat("Gerbong EKS-4 · 12C")).toEqual({ coach: "EKS-4", chair: "12C" });
+    expect(splitTrainSeat("Bebas")).toEqual({ coach: "", chair: "Bebas" });
+    expect(joinTrainSeat("3", "12a")).toBe("Gerbong 3 · Kursi 12A");
+    expect(joinTrainSeat("", "12A")).toBe("Kursi 12A");
+    expect(joinTrainSeat("", "Bebas")).toBe("Bebas");
+    expect(joinTrainSeat(" ", " ")).toBe("");
+  });
+  it("turns the two cells into what is saved: a train keeps its vehicle, a bus keeps them apart", () => {
+    const saved = { seat: "Gerbong 3 · Kursi 12A", vehicle: "Lama" };
+    expect(seatCells(saved, true)).toEqual({ place: "3", chair: "12A" });
+    expect(seatFromCells("x", { place: "5", chair: "8c" }, true, saved)).toEqual({ employeeId: "x", seat: "Gerbong 5 · Kursi 8C", vehicle: "Lama" });
+    expect(seatCells({ seat: "4", vehicle: "Bus 2" }, false)).toEqual({ place: "Bus 2", chair: "4" });
+    expect(seatFromCells("x", { place: " Bus 3 ", chair: "" }, false)).toEqual({ employeeId: "x", seat: "", vehicle: "Bus 3" });
+    expect(seatLabel({ place: "3", chair: "12A" }, true)).toBe("Gerbong 3, kursi 12A");
+  });
+  it("finds two people on one numbered seat, not people sharing a bus or sitting Bebas", () => {
+    const rows = [
+      { employeeId: "rani", cells: { place: "3", chair: "12A" } }, { employeeId: "arman", cells: { place: " 3", chair: "12a" } },
+      { employeeId: "sari", cells: { place: "4", chair: "12A" } }, { employeeId: "dewi", cells: { place: "Bus 2", chair: "" } },
+      { employeeId: "bima", cells: { place: "Bus 2", chair: "" } }, { employeeId: "ayu", cells: { place: "", chair: "Bebas" } }, { employeeId: "raka", cells: { place: "", chair: "Bebas" } },
+    ];
+    expect(seatClashes(rows)).toEqual([["rani", "arman"]]);
   });
 });

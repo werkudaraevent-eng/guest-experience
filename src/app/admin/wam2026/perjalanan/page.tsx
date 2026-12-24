@@ -9,6 +9,7 @@ import { requireAdminPage } from "@/lib/server/admin-session";
 import { adminPeople } from "@/lib/server/main-wam/admin/common";
 import { adminSessions } from "@/lib/server/main-wam/admin/sessions";
 import { adminTrips } from "@/lib/server/main-wam/admin/trips";
+import { mainWamEventPeople } from "@/lib/server/main-wam/people";
 import { mainWamSettingsState, readMainWamSettings } from "@/lib/server/main-wam/settings";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +20,11 @@ export default async function PerjalananAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
   const [settings, board, sessions, people] = await Promise.all([mainWamSettingsState().catch(() => readMainWamSettings()), adminTrips(), adminSessions({ usage: false }), adminPeople()]);
+  // Seats list only the event's people (an active WAM account), not every employee (owner, 24 Dec 2026).
+  const accounts = await mainWamEventPeople().then(event => new Set(event.accounts)).catch(() => null);
+  const travellers = accounts?.size ? people.filter(person => accounts.has(person.id)) : people;
   return <WamAcaraFrame current="perjalanan">
-    <TripsEditor initial={{ trips: board.trips, seats: board.seats }} migrated={board.migrated && settings.migrated} sessions={sessions.data} people={people}
+    <TripsEditor initial={{ trips: board.trips, seats: board.seats }} migrated={board.migrated && settings.migrated} sessions={sessions.data} people={people} travellers={travellers}
       dates={eventDates(settings.event)} crumbs={wamAcaraCrumbs("perjalanan")} title="Perjalanan" />
   </WamAcaraFrame>;
 }

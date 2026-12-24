@@ -3,7 +3,7 @@ import { wibDate, wibInstant, wibTime } from "../rundown";
 import { TRIP_DIRECTIONS, TRIP_KINDS, type MwTrip } from "../types";
 import { matchPerson, type AdminPerson } from "./people";
 import { DATE, TIME, type ImportRow } from "./rundown";
-import { MAX_PASTE_ROWS, cellAt, parseTsv, readColumns } from "./tsv";
+import { MAX_PASTE_ROWS, cellAt, fold, parseTsv, readColumns } from "./tsv";
 
 /*
  * Admin WAM → Main WAM → Perjalanan (agen E): the steps there and back (titik kumpul, kereta,
@@ -99,6 +99,77 @@ export function parseSeatPaste(paste: string, people: readonly AdminPerson[]): S
   });
   if ((header ? all.length - 1 : all.length) > MAX_PASTE_ROWS) parsed.push({ line: MAX_PASTE_ROWS + 1, cells: [], errors: [`Paling banyak ${MAX_PASTE_ROWS} baris sekali impor.`], input: null });
   return { rows: parsed, header };
+}
+
+/*
+ * Kursi per orang (24 Dec 2026, "mengganti kursi sangat sulit"): the seat sheet edits two cells per
+ * person. On a train the cells are Gerbong and Kursi, both kept in `seat` as "Gerbong 3 · Kursi 12A"
+ * (the text the ticket and the seat map read); `vehicle` stays as it was. On any other step they are
+ * Kendaraan (`vehicle`) and Kursi (`seat`, free text).
+ */
+export type SeatCells = { place: string; chair: string };
+type SeatText = { seat: string; vehicle: string };
+
+/** "Gerbong 3 · Kursi 12A" → coach "3", chair "12A". "Gerbong 3 · 12A" reads the same; text without either word stays whole in chair. */
+export function splitTrainSeat(text: string): { coach: string; chair: string } {
+  let coach = "", chair = "";
+  const rest: string[] = [];
+  for (const part of text.split(/\s*[·,]\s*/).map(piece => piece.trim()).filter(Boolean)) {
+    const gerbong = /^gerbong\s*(.*)$/i.exec(part), kursi = /^kursi\s*(.*)$/i.exec(part);
+    if (gerbong && !coach) coach = gerbong[1].trim();
+    else if (kursi && !chair) chair = kursi[1].trim();
+    else rest.push(part);
+  }
+  if (rest.length) chair = [chair, ...rest].filter(Boolean).join(" · ");
+  return { coach, chair };
+}
+
+/** Coach "3" and chair "12a" → "Gerbong 3 · Kursi 12A"; a chair alone such as "Bebas" stays as typed. */
+export function joinTrainSeat(coach: string, chair: string): string {
+  const c = coach.trim().replace(/^gerbong\s*/i, ""), raw = chair.trim().replace(/^kursi\s*/i, "");
+  const code = /^\d{1,3}[a-d]$/i.test(raw);
+  const k = code ? raw.toUpperCase() : raw;
+  return [c ? `Gerbong ${c}` : "", k ? (c || code ? `Kursi ${k}` : k) : ""].filter(Boolean).join(" · ");
+}
+
+/** The two cells the sheet shows for one person's saved seat (none: both empty). */
+export function seatCells(saved: SeatText | undefined, train: boolean): SeatCells {
+  if (!saved) return { place: "", chair: "" };
+  if (!train) return { place: saved.vehicle, chair: saved.seat };
+  const { coach, chair } = splitTrainSeat(saved.seat);
+  return { place: coach, chair };
+}
+
+/** What is saved for the cells; a train keeps the vehicle it had. Both empty clears the seat. */
+export function seatFromCells(employeeId: string, cells: SeatCells, train: boolean, saved?: SeatText): SeatsInput["seats"][number] {
+  return train
+    ? { employeeId, seat: joinTrainSeat(cells.place, cells.chair), vehicle: (saved?.vehicle ?? "").trim() }
+    : { employeeId, seat: cells.chair.trim(), vehicle: cells.place.trim() };
+}
+
+export const sameCells = (a: SeatCells, b: SeatCells) => a.place.trim() === b.place.trim() && a.chair.trim() === b.chair.trim();
+export const hasSeat = (cells: SeatCells) => !!(cells.place.trim() || cells.chair.trim());
+
+/** "Gerbong 3, kursi 12A" / "Bus 2, kursi 4" / "kursi 12A": one seat, for a warning. */
+export function seatLabel(cells: SeatCells, train: boolean): string {
+  const place = cells.place.trim(), chair = cells.chair.trim();
+  const where = place ? (train ? `Gerbong ${place}` : place) : "";
+  return [where, chair ? `kursi ${chair}` : ""].filter(Boolean).join(", ") || "Tanpa kursi";
+}
+
+/**
+ * Two people or more on the same seat (same gerbong or kendaraan, same kursi): each group of ids.
+ * Only a numbered kursi can clash; many people share one bus, and "Bebas" is no seat.
+ */
+export function seatClashes(rows: readonly { employeeId: string; cells: SeatCells }[]): string[][] {
+  const groups = new Map<string, string[]>();
+  for (const row of rows) {
+    const chair = fold(row.cells.chair);
+    if (!/\d/.test(chair)) continue; // "Bebas" or empty: no numbered seat to share
+    const key = `${fold(row.cells.place)}|${chair}`;
+    groups.set(key, [...(groups.get(key) ?? []), row.employeeId]);
+  }
+  return [...groups.values()].filter(ids => ids.length > 1);
 }
 
 /** "350 km · 4 bus": what Jejak karbon reads off a step. */
