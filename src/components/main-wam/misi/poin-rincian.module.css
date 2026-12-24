@@ -35,3 +35,9 @@
   .flow, .flow[data-count="2"] { grid-template-columns: minmax(0, 1fr); }
   .op { justify-self: center; }
 }
+
+/* The one quiet link under the hero of Misi to Cara poin dihitung: a 44px row, no card. */
+.guideLink { display: flex; align-items: center; gap: var(--mw-space-8); min-height: 44px; padding: 0 var(--mw-space-4); color: var(--mw-primary); font: var(--mw-type-body); font-weight: 600; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.guideLink span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.guideLink svg { flex: none; width: 20px; height: 20px; }
+.guideLink:focus-visible { outline: 2px solid var(--mw-primary); outline-offset: 2px; border-radius: var(--mw-radius-8, 8px); }

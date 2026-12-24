@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { DEFAULT_POINT_RULES } from "@/lib/main-wam/poin";
 import { mainWamPath } from "@/lib/routes";
 import { PointGuideScreen } from "./PointGuideScreen";
-import { PointHistoryScreen } from "./PointHistoryScreen";
 
 /* Cara poin dihitung (24 Des 2026): the one page that explains points; Riwayat poin links to it. */
 
@@ -30,9 +29,12 @@ describe("Cara poin dihitung", () => {
     expect(document.body.textContent).not.toContain("Mengisi Jejak karbon");
   });
 
-  it("is where Riwayat poin sends people, in place of its own rules list", () => {
-    render(<PointHistoryScreen rows={[]} total={0} migrated />);
-    expect(screen.getByRole("link", { name: /Cara poin dihitung/ }).getAttribute("href")).toBe(mainWamPath.pointGuide);
-    expect(document.body.textContent).not.toContain("Cara dapat poin");
+  it("puts the person's own numbers first: Poin tim, the share, Misi mandiri and the total (24 Dec 2026)", () => {
+    render(<PointGuideScreen rules={{ momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30 }} figures={{ team: "CARBON", teamPoints: 1190, share: 18, mine: 60 }} />);
+    const text = document.body.textContent ?? "";
+    expect(text).toMatch(/Poin tim CARBON\s*1\.190/);
+    expect(text).toMatch(/Bagianmu dari misi kelompok\s*18/);
+    expect(text).toMatch(/Poin pribadimu dari Misi\s*78/);
+    expect(mainWamPath.pointGuide).toMatch(/\/misi\/poin$/);
   });
 });

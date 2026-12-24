@@ -45,10 +45,10 @@ describe("Riwayat poin", () => {
     expect(screen.queryByText(/menunggu pembaruan sistem/)).toBeNull();
   });
 
-  it("points to Cara poin dihitung in Bantuan instead of repeating the rules (24 Dec 2026)", () => {
+  it("has no rules list and no link to the rules: those live under Misi (24 Dec 2026)", () => {
     render(<PointHistoryScreen rows={[]} total={0} migrated rules={RULES} />);
     expect(screen.queryByLabelText("Cara dapat poin", { selector: "div" })).toBeNull();
-    expect(screen.getByRole("link", { name: /Cara poin dihitung/ }).getAttribute("href")).toBe(mainWamPath.pointGuide);
+    expect(screen.queryByRole("link", { name: /Cara poin dihitung/ })).toBeNull();
   });
 
   it("empty: says where points come from; before the migration: a calm note", () => {

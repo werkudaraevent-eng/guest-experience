@@ -123,14 +123,15 @@ describe("kartu Misi di Beranda", () => {
 });
 
 describe("halaman Misi", () => {
-  it("shows the points, the place when leaderboardOpen (and locked notice when off), the ring and the three groups (Belum, Menunggu, Selesai) with their counts", async () => {
+  it("shows the points, the place when leaderboardOpen (and no line at all when off, 24 Dec 2026), the ring and the three groups (Belum, Menunggu, Selesai) with their counts", async () => {
     const { container, rerender } = render(<MisiScreen view={viewOf()} />);
     // These sample missions have no scope (the person's own), so the page opens on Mandiri with the personal points.
     expect(container.textContent).toContain("MISI MANDIRI");
     expect(container.textContent).toContain("3.400");
     expect(container.textContent).toContain("Peringkat 7 dari 118");
     rerender(<MisiScreen view={viewOf(undefined, { leaderboardOpen: false })} />);
-    expect(container.textContent).toContain("Peringkat dibuka di Award Night, Hari 3 pukul 18.00");
+    expect(container.textContent).not.toContain("Peringkat dibuka di Award Night");
+    expect(container.textContent).not.toContain("Peringkat 7 dari 118");
     rerender(<MisiScreen view={viewOf()} />);
     expect(screen.getByRole("img", { name: "2 dari 12 misi selesai" })).toBeTruthy();
     const todo = screen.getByRole("region", { name: /Belum selesai · 8/ });

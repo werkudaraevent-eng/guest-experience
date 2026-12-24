@@ -13,7 +13,7 @@ import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { errorText, misiRequest } from "./request";
 import { FromPhotos } from "./FromPhotos";
 import { kindIcon, ReqChips, ReqIcon, useNum } from "./MisiParts";
-import { HistoryAction, KelompokPoin, MandiriPoin, SAMPLE_POIN } from "./PoinRincian";
+import { HistoryAction, PointGuideLink, SAMPLE_POIN } from "./PoinRincian";
 import css from "./misi.module.css";
 
 const RING = 226; // 2π × 36, the ring's circumference
@@ -87,20 +87,19 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
       <div className={css.heroText}>
         <EyebrowLabel tone="gold">{scope === "kelompok" ? "MISI KELOMPOK" : "MISI MANDIRI"}</EyebrowLabel>
         <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? SAMPLE_POIN.kelompok + SAMPLE_POIN.mandiri : SAMPLE_POIN.mine + SAMPLE_POIN.share) : scope === "kelompok" ? (view.groupPoints?.total ?? tabPoints) : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
-        <p className={css.place}>
-          {view.leaderboardOpen && (scope === "kelompok" ? view.groupPlace : view.place)
-            ? scope === "kelompok"
-              ? t("misi.page.groupPlace", { rank: num(view.groupPlace!.rank), total: num(view.groupPlace!.of) })
-              : t("misi.page.place", { rank: num(view.place!.rank), total: num(view.place!.of) })
-            : <><Lock aria-hidden />Peringkat dibuka di Award Night, Hari 3 pukul 18.00</>}
-        </p>
+        {/* The place only once the ranking is open; before that, no line at all (owner, 24 Dec 2026). */}
+        {view.leaderboardOpen && (scope === "kelompok" ? view.groupPlace : view.place) && <p className={css.place}>
+          {scope === "kelompok"
+            ? t("misi.page.groupPlace", { rank: num(view.groupPlace!.rank), total: num(view.groupPlace!.of) })
+            : t("misi.page.place", { rank: num(view.place!.rank), total: num(view.place!.of) })}
+        </p>}
       </div>
       {scope === "kelompok" && (useSampleTabs ? <GroupBadge number={1} size="l" label="Kelompok 1 OPUS" /> : group ? <GroupBadge number={group.number} size="l" label={`Kelompok ${group.number} ${group.name}`} /> : null)}
       <Ring done={useSampleTabs ? (scope === "kelompok" ? 4 : 3) : doneItems.length} total={useSampleTabs ? (scope === "kelompok" ? 13 : 6) : items.length} />
     </section>
 
-    {/* How the points are made (prototipe layar A dan B), with the way to the history of every point. */}
-    {scope === "kelompok" ? <KelompokPoin view={view} sample={useSampleTabs} /> : <MandiriPoin view={view} sample={useSampleTabs} />}
+    {/* One quiet link to Cara poin dihitung: the team and personal numbers and the rules live there (owner, 24 Dec 2026). */}
+    <PointGuideLink />
 
     {useSampleTabs ? (
       <ul className={css.rows}>

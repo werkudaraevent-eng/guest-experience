@@ -64,11 +64,11 @@ describe("tab Misi mandiri", () => {
 });
 
 describe("on the Misi page", () => {
-  it("replaces the old 'Termasuk' captions with the cards", () => {
+  it("shows one quiet link to Cara poin dihitung, no breakdown card (24 Dec 2026)", () => {
     render(<MisiScreen view={base} />);
     expect(document.body.textContent).not.toContain("Termasuk");
-    const page = document.body;
-    expect(within(page).getByRole("heading", { name: "Poin tim CARBON" })).toBeTruthy();
+    expect(within(document.body).queryByRole("heading", { name: "Poin tim CARBON" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Cara poin dihitung/ }).getAttribute("href")).toBe(mainWamPath.pointGuide);
   });
 
   it("opens Riwayat poin from an icon at the top right (24 Dec 2026)", () => {

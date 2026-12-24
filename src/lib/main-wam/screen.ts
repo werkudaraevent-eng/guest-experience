@@ -74,6 +74,8 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "misi":
       if (!second) return { tab: "beranda", level: "detail", title: say("screen.missions"), back: home };
       if (second === "peringkat") return { tab: "beranda", level: "detail", title: say("screen.rank"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
+      // Cara poin dihitung: only from Misi (owner, 24 Dec 2026).
+      if (second === "poin") return { tab: "beranda", level: "detail", title: say("poin.guide.title"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
       return { tab: "beranda", level: "tugas", title: say("screen.missionDo"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
     case "mulai": return { tab: null, level: "tugas", title: say("screen.notifications") };
     case "notifikasi": return { tab: "beranda", level: "detail", title: say("screen.notifications"), back: home };
@@ -94,7 +96,6 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "saya": {
       if (!second) return { tab: "saya", level: "akar", title: say("screen.me") };
       const titles: Record<string, string> = { kamar: say("screen.room"), perjalanan: say("screen.travel"), panduan: say("screen.guides"), pengaturan: say("screen.settings"), bantuan: say("screen.help"), kelompok: "Kelompokku", poin: say("screen.points") };
-      if (second === "bantuan" && third === "poin") return { tab: "saya", level: "detail", title: say("poin.guide.title"), back: { href: href(mainWamPath.help), title: say("screen.help") } };
       if (second === "panduan" && third) return { tab: "saya", level: "detail", title: say("screen.guides"), back: { href: href(mainWamPath.help), title: say("screen.help") } };
       return { tab: "saya", level: "detail", title: titles[second] ?? say("screen.me"), back: saya };
     }

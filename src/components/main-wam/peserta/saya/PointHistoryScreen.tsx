@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Camera, CircleHelp, HandHeart, Leaf, Target, Trophy } from "lucide-react";
+import { Award, Camera, HandHeart, Leaf, Target, Trophy } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
@@ -8,7 +8,6 @@ import { Banner, BigNumber, Card, EmptyState, EyebrowLabel, List, ListRow } from
 import { number } from "@/lib/main-wam/i18n";
 import { dayTime } from "@/lib/main-wam/peserta/format";
 import type { PointHistoryRow, PointKind, PointRules } from "@/lib/main-wam/poin";
-import { mainWamPath } from "@/lib/routes";
 import css from "./poin.module.css";
 
 const KIND_ICON: Record<PointKind, LucideIcon> = { misi: Target, manual: Award, momen: Camera, gratitude: HandHeart, karbon: Leaf };
@@ -46,9 +45,6 @@ export function PointHistoryScreen({ rows, total, migrated }: { rows: readonly P
       </ScreenSection>
 
       {/* The rules and the team split are explained once, in Bantuan (owner, 24 Dec 2026). */}
-      <List label={t("poin.guide.link")}>
-        <ListRow icon={CircleHelp} title={t("poin.guide.link")} sub={t("poin.guide.linkSub")} href={mainWamPath.pointGuide} chevron />
-      </List>
     </div>
   </ScreenContent>;
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { CircleHelp, History } from "lucide-react";
-import { Card, EyebrowLabel, IconButton, ListRow, Pill } from "@/components/main-wam/ui";
+import Link from "next/link";
+import { ChevronRight, CircleHelp, History } from "lucide-react";
+import { Card, EyebrowLabel, IconButton, Pill } from "@/components/main-wam/ui";
 import type { MisiView } from "@/lib/main-wam/misi/missions";
 import { mainWamPath } from "@/lib/routes";
 import { useNum } from "./MisiParts";
@@ -50,9 +51,9 @@ export function HistoryAction() {
   return <IconButton variant="tonal" icon={<History />} label="Riwayat poin" href={mainWamPath.pointHistory} />;
 }
 
-/** "Cara poin dihitung": the whole explanation lives in Bantuan (owner, 24 Dec 2026); Misi shows the numbers and this link. */
+/** "Cara poin dihitung" under the hero of Misi: one quiet line to the page with the numbers and the rules (owner, 24 Dec 2026). */
 export function PointGuideLink() {
-  return <ListRow icon={<CircleHelp />} title="Cara poin dihitung" sub="Poin pribadi, poin tim, dan pembagian misi" href={mainWamPath.pointGuide} chevron />;
+  return <Link href={mainWamPath.pointGuide} className={css.guideLink}><CircleHelp aria-hidden /><span>Cara poin dihitung dan poin timmu</span><ChevronRight aria-hidden /></Link>;
 }
 
 /** Tab Misi kelompok: the team's points from Misi and the person's share, in two rows, then the link to the explanation. */

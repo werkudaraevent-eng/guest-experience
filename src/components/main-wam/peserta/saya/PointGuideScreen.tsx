@@ -7,13 +7,17 @@ import { Card, EyebrowLabel, List, ListRow } from "@/components/main-wam/ui";
 import { number } from "@/lib/main-wam/i18n";
 import type { PointRules } from "@/lib/main-wam/poin";
 import css from "./poin.module.css";
+import sum from "@/components/main-wam/misi/poin-rincian.module.css";
+
+/** The person's own numbers from Misi, shown first (Poin tim and the share, Misi mandiri). */
+export type PointFigures = { team: string | null; teamPoints: number; share: number; mine: number };
 
 /**
- * Cara poin dihitung (Bantuan, 24 Des 2026): the one place that explains points. Misi and Riwayat poin show the numbers
- * and a link here. What earns points (the numbers Admin set), where they count (pribadi and tim), and one worked example
+ * Cara poin dihitung (24 Des 2026), reached from Misi only: the one place that explains points, with the person's own
+ * numbers on top. What earns points (the numbers Admin set), where they count (pribadi and tim), and one worked example
  * of a Misi kelompok split. Navigator WAM earn no points, so their Bantuan has no link here.
  */
-export function PointGuideScreen({ rules }: { rules: PointRules }) {
+export function PointGuideScreen({ rules, figures = null }: { rules: PointRules; figures?: PointFigures | null }) {
   const t = useT();
   const { lang } = useLang();
   const points = (n: number) => t("poin.value", { n: number(lang, n) });
@@ -21,6 +25,18 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
   return <ScreenContent>
     <div className={css.stack}>
       <p className={css.lead}>{t("poin.guide.intro")}</p>
+
+      {figures && <ScreenSection>
+        <EyebrowLabel as="h2">Poinmu dari Misi</EyebrowLabel>
+        <Card>
+          <dl className={sum.sum}>
+            {figures.team && <div className={sum.row}><dt>Poin tim {figures.team}</dt><dd>{number(lang, figures.teamPoints)}</dd></div>}
+            {figures.team && <div className={sum.row}><dt>Bagianmu dari misi kelompok</dt><dd>{number(lang, figures.share)}</dd></div>}
+            <div className={sum.row}><dt>Misi mandiri yang berhasil</dt><dd>{number(lang, figures.mine)}</dd></div>
+            <div className={sum.total}><dt>Poin pribadimu dari Misi</dt><dd>{number(lang, figures.mine + figures.share)}</dd></div>
+          </dl>
+        </Card>
+      </ScreenSection>}
 
       <ScreenSection>
         <EyebrowLabel as="h2">{t("poin.guide.earn")}</EyebrowLabel>

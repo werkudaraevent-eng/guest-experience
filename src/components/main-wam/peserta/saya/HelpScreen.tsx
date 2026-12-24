@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ClipboardList, FileText, GraduationCap, Hotel, Map as MapIcon, MessageCircle, Shirt, Trophy } from "lucide-react";
+import { ChevronDown, ClipboardList, FileText, GraduationCap, Hotel, Map as MapIcon, MessageCircle, Shirt } from "lucide-react";
 import type { MessageKey } from "@/lib/main-wam/i18n";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
 import { useT } from "@/components/main-wam/i18n";
@@ -35,7 +35,7 @@ const questions = [
  * so the page stays short, and the panitia contact (its sheet, as elsewhere in the app). Tanya Ema (24 Dec 2026): a row
  * that opens the same sheet as Beranda's button, while AI is ready.
  */
-export function HelpScreen({ help, karbon = false, guides = [], tanya = null, who, points = false }: {
+export function HelpScreen({ help, karbon = false, guides = [], tanya = null, who }: {
   help: Contact | null;
   /** Module Jejak karbon is on: its training is the first guide (KONTRAK 44). */
   karbon?: boolean;
@@ -45,18 +45,18 @@ export function HelpScreen({ help, karbon = false, guides = [], tanya = null, wh
   tanya?: TanyaRole | null;
   /** Nama panggilan for Ema's greeting. */
   who?: string;
-  /** The person earns points (not a Navigator WAM): "Cara poin dihitung" leads the guides. */
+  /** Unused since 24 Dec 2026 (Cara poin dihitung moved to Misi); kept so callers need no change. */
   points?: boolean;
 }) {
   const t = useT();
   const [calling, setCalling] = useState(false);
   const [asking, setAsking] = useState(false);
-  const hasGuides = points || karbon || guides.length > 0;
+  const hasGuides = karbon || guides.length > 0;
   return <ScreenContent>
     {hasGuides && <ScreenSection>
       <EyebrowLabel as="h2">{t("screen.guides")}</EyebrowLabel>
       <RowGroup>
-        {points && <Row icon={<Trophy />} title={t("poin.guide.link")} sub={t("poin.guide.linkSub")} href={mainWamPath.pointGuide} />}
+        {/* Cara poin dihitung lives under Misi only (owner, 24 Dec 2026). */}
         {karbon && <Row icon={<GraduationCap />} title={t("karbonGuide.list.title")} sub={t("karbonGuide.list.sub")} href={mainWamPath.guide(CARBON_GUIDE_SLUG)} />}
         {guides.map(guide => {
           const Icon = ICONS[guideIcon[guide.kind]];
