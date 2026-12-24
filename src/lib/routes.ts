@@ -607,6 +607,8 @@ export const mainWamPath = {
   settings: `${MAIN_WAM_PATH}/saya/pengaturan`,
   /** Bantuan: how to use the app, common questions and the panitia contact. A page of its own, not a sheet. */
   help: `${MAIN_WAM_PATH}/saya/bantuan`,
+  /** Cara poin dihitung (24 Des 2026): the whole explanation of personal and team points, opened from Misi, Riwayat poin and Bantuan. */
+  pointGuide: `${MAIN_WAM_PATH}/saya/bantuan/poin`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */

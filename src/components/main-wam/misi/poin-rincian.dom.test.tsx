@@ -27,51 +27,39 @@ const base: MisiView = {
 const rows = (card: HTMLElement) => [...card.querySelectorAll("dt")].map(dt => `${dt.textContent} ${dt.nextElementSibling?.textContent}`);
 
 describe("tab Misi kelompok", () => {
-  it("shows the team's points, the estimate of my points and how my share is counted", () => {
+  it("shows the team's points from Misi and my share in two rows, and links to Cara poin dihitung (24 Dec 2026)", () => {
     render(<KelompokPoin view={base} sample={false} />);
     const team = screen.getByRole("heading", { name: "Poin tim CARBON" }).closest("div")!.parentElement!;
-    expect(rows(team)).toEqual(["Misi kelompok yang berhasil 270", "Misi mandiri semua anggota +240", "Poin tim dari Misi 510"]);
-    expect(team.textContent).toContain("Poin ini masuk ke Klasemen WAM bersama poin game.");
-    const flow = screen.getByRole("group", { name: "Bagianmu 30 ditambah misi mandirimu 90 sama dengan poin pribadimu 120" });
-    expect(flow.textContent).toContain("bagianmu dari misi kelompok");
-    expect(document.body.textContent).toContain("Cara hitung bagianmu: poin misi kelompok 270 dibagi rata ke 9 anggota, jadi 30 per orang. Misi mandiri tidak ikut dibagi, tetap utuh milik yang mengerjakan.");
-    expect(screen.queryByRole("link", { name: /Riwayat poin/ })).toBeNull();
+    expect(rows(team)).toEqual(["Dari Misi kelompok dan misi mandiri anggota 510", "Bagianmu dari misi kelompok 30"]);
+    // The long explanation moved to Bantuan.
+    expect(document.body.textContent).not.toContain("Cara hitung bagianmu");
+    expect(screen.getByRole("link", { name: /Cara poin dihitung/ }).getAttribute("href")).toBe(mainWamPath.pointGuide);
     expect(document.body.textContent).not.toContain("Contoh angka");
   });
 
-  it("hides the team card without a kelompok and the estimate without a member count", () => {
+  it("hides the team card without a kelompok", () => {
     render(<KelompokPoin view={{ ...base, group: null, groupPoints: null }} sample={false} />);
     expect(screen.queryByRole("heading", { name: /Poin tim/ })).toBeNull();
-    cleanup();
-    render(<KelompokPoin view={{ ...base, memberCount: undefined }} sample={false} />);
-    expect(screen.getByRole("heading", { name: "Poin tim CARBON" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Perkiraan poinmu dari Misi" })).toBeNull();
   });
 
   it("marks Mode demo's figures as sample figures", () => {
     render(<KelompokPoin view={{ ...base, sample: true }} sample />);
     expect(screen.getByText("Contoh angka")).toBeTruthy();
-    expect(document.body.textContent).toContain("poin misi kelompok 180 dibagi rata ke 10 anggota, jadi 18 per orang");
+    expect(rows(document.body)).toContain("Dari Misi kelompok dan misi mandiri anggota 320");
   });
 });
 
 describe("tab Misi mandiri", () => {
-  it("shows my own points and that a Misi mandiri counts twice", () => {
+  it("shows my own points from Misi and links to Cara poin dihitung", () => {
     render(<MandiriPoin view={base} sample={false} />);
-    const mine = screen.getByRole("heading", { name: "Poin pribadimu" }).closest("div")!.parentElement!;
-    expect(rows(mine)).toEqual(["Misi mandiri yang berhasil 90", "Bagianmu dari misi kelompok +30", "Poin pribadi dari Misi 120"]);
-    const twice = screen.getByRole("group", { name: "90 poin utuh untukmu, dan 90 poin ikut menambah poin tim CARBON" });
-    expect(twice.textContent).toContain("ikut menambah poin tim CARBON");
-    expect(document.body.textContent).toContain("Poin pribadimu dipakai untuk Peringkat Misi dan poin WLM.");
+    const mine = screen.getByRole("heading", { name: "Poin pribadimu dari Misi" }).closest("div")!.parentElement!;
+    expect(rows(mine)).toEqual(["Misi mandiri yang berhasil 90", "Bagianmu dari misi kelompok +30", "Total 120"]);
+    expect(screen.getByRole("link", { name: /Cara poin dihitung/ }).getAttribute("href")).toBe(mainWamPath.pointGuide);
   });
 
-  it("leaves out the team box without a kelompok, and the cards for an older answer without misiPoints", () => {
-    render(<MandiriPoin view={{ ...base, group: null }} sample={false} />);
-    expect(screen.getByRole("heading", { name: "Poin pribadimu" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Poin mandiri dihitung dua kali" })).toBeNull();
-    cleanup();
+  it("leaves out the card for an older answer without misiPoints", () => {
     render(<MandiriPoin view={{ ...base, misiPoints: undefined }} sample={false} />);
-    expect(screen.queryByRole("heading", { name: "Poin pribadimu" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Poin pribadimu dari Misi" })).toBeNull();
   });
 });
 

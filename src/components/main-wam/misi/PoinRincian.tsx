@@ -1,7 +1,7 @@
 "use client";
 
-import { History } from "lucide-react";
-import { Card, EyebrowLabel, IconButton, Pill, Text } from "@/components/main-wam/ui";
+import { CircleHelp, History } from "lucide-react";
+import { Card, EyebrowLabel, IconButton, ListRow, Pill } from "@/components/main-wam/ui";
 import type { MisiView } from "@/lib/main-wam/misi/missions";
 import { mainWamPath } from "@/lib/routes";
 import { useNum } from "./MisiParts";
@@ -45,64 +45,38 @@ function Sum({ rows, total }: { rows: { label: string; value: string }[]; total:
   </dl>;
 }
 
-/** Boxes joined by + or & or =; the last one marked as the person's. */
-function Flow({ boxes, ops, label }: { boxes: { value: string; text: string; me?: boolean }[]; ops: string[]; label: string }) {
-  return <div className={css.flow} data-count={boxes.length} role="group" aria-label={label}>
-    {boxes.flatMap((box, index) => [
-      ...(index > 0 ? [<span key={`op-${index}`} className={css.op} aria-hidden>{ops[index - 1]}</span>] : []),
-      <div key={box.text} className={css.box} data-me={box.me ? "" : undefined}><b>{box.value}</b><span>{box.text}</span></div>,
-    ])}
-  </div>;
-}
-
 /** Riwayat poin: an icon at the top right of Misi (owner, 24 Dec 2026), in place of the link under the cards. */
 export function HistoryAction() {
   return <IconButton variant="tonal" icon={<History />} label="Riwayat poin" href={mainWamPath.pointHistory} />;
 }
 
-/** Tab Misi kelompok (layar A): the team's points, then the person's estimate. */
+/** "Cara poin dihitung": the whole explanation lives in Bantuan (owner, 24 Dec 2026); Misi shows the numbers and this link. */
+export function PointGuideLink() {
+  return <ListRow icon={<CircleHelp />} title="Cara poin dihitung" sub="Poin pribadi, poin tim, dan pembagian misi" href={mainWamPath.pointGuide} chevron />;
+}
+
+/** Tab Misi kelompok: the team's points from Misi and the person's share, in two rows, then the link to the explanation. */
 export function KelompokPoin({ view, sample }: { view: MisiView; sample: boolean }) {
   const num = useNum();
   const f = poinFigures(view, sample);
   if (!f.team) return null;
-  const total = f.kelompok + f.mandiri;
-  return <>
-    <Card className={css.card}>
-      <div className={css.head}><EyebrowLabel tone="gold" as="h2">Poin tim {f.team}</EyebrowLabel><SampleMark on={f.sample} /></div>
-      <Sum rows={[{ label: "Misi kelompok yang berhasil", value: num(f.kelompok) }, { label: "Misi mandiri semua anggota", value: `+${num(f.mandiri)}` }]}
-        total={{ label: "Poin tim dari Misi", value: num(total) }} />
-      <Text variant="caption" color="2">Poin ini masuk ke Klasemen WAM bersama poin game.</Text>
-    </Card>
-    {f.members > 0 && <Card className={css.card}>
-      <div className={css.head}><EyebrowLabel tone="gold" as="h2">Perkiraan poinmu dari Misi</EyebrowLabel></div>
-      <Flow label={`Bagianmu ${num(f.share)} ditambah misi mandirimu ${num(f.mine)} sama dengan poin pribadimu ${num(f.share + f.mine)}`} ops={["+", "="]} boxes={[
-        { value: num(f.share), text: "bagianmu dari misi kelompok" },
-        { value: num(f.mine), text: "misi mandirimu" },
-        { value: num(f.share + f.mine), text: "poin pribadimu", me: true },
-      ]} />
-      <p className={css.note}><b>Cara hitung bagianmu:</b> poin misi kelompok {num(f.kelompok)} dibagi rata ke {num(f.members)} anggota, jadi {num(f.share)} per orang. Misi mandiri tidak ikut dibagi, tetap utuh milik yang mengerjakan.</p>
-    </Card>}
-  </>;
+  return <Card className={css.card}>
+    <div className={css.head}><EyebrowLabel tone="gold" as="h2">Poin tim {f.team}</EyebrowLabel><SampleMark on={f.sample} /></div>
+    <Sum rows={[{ label: "Dari Misi kelompok dan misi mandiri anggota", value: num(f.kelompok + f.mandiri) }]}
+      total={{ label: "Bagianmu dari misi kelompok", value: num(f.share) }} />
+    <PointGuideLink />
+  </Card>;
 }
 
-/** Tab Misi mandiri (layar B): the person's own points, then why a Misi mandiri counts twice. */
+/** Tab Misi mandiri: the person's own points from Misi, then the link to the explanation. */
 export function MandiriPoin({ view, sample }: { view: MisiView; sample: boolean }) {
   const num = useNum();
   if (!sample && view.misiPoints === undefined) return null;
   const f = poinFigures(view, sample);
-  return <>
-    <Card className={css.card}>
-      <div className={css.head}><EyebrowLabel tone="gold" as="h2">Poin pribadimu</EyebrowLabel><SampleMark on={f.sample} /></div>
-      <Sum rows={[{ label: "Misi mandiri yang berhasil", value: num(f.mine) }, { label: "Bagianmu dari misi kelompok", value: `+${num(f.share)}` }]}
-        total={{ label: "Poin pribadi dari Misi", value: num(f.mine + f.share) }} />
-    </Card>
-    {f.team && <Card className={css.card}>
-      <div className={css.head}><EyebrowLabel tone="gold" as="h2">Poin mandiri dihitung dua kali</EyebrowLabel></div>
-      <Flow label={`${num(f.mine)} poin utuh untukmu, dan ${num(f.mine)} poin ikut menambah poin tim ${f.team}`} ops={["&"]} boxes={[
-        { value: num(f.mine), text: "utuh untukmu", me: true },
-        { value: `+${num(f.mine)}`, text: `ikut menambah poin tim ${f.team}` },
-      ]} />
-      <Text variant="caption" color="2">Poin pribadimu dipakai untuk Peringkat Misi dan poin WLM.</Text>
-    </Card>}
-  </>;
+  return <Card className={css.card}>
+    <div className={css.head}><EyebrowLabel tone="gold" as="h2">Poin pribadimu dari Misi</EyebrowLabel><SampleMark on={f.sample} /></div>
+    <Sum rows={[{ label: "Misi mandiri yang berhasil", value: num(f.mine) }, { label: "Bagianmu dari misi kelompok", value: `+${num(f.share)}` }]}
+      total={{ label: "Total", value: num(f.mine + f.share) }} />
+    <PointGuideLink />
+  </Card>;
 }

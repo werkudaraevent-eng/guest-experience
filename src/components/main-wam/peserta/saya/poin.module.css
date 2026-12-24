@@ -5,3 +5,17 @@
 .note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .plus { font: var(--mw-type-body-strong); color: var(--mw-success); white-space: nowrap; }
 .plus[data-minus] { color: var(--mw-text-2); }
+
+/* Cara poin dihitung (PointGuideScreen) and the link to it. */
+.lead { margin: 0; font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-12); }
+@media (max-width: 340px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.where { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
+.whereTitle { margin: 0; font: var(--mw-type-title); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: var(--mw-space-8); }
+.box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 6px; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); text-align: center; min-width: 0; }
+.box b { font: 800 22px/1.1 var(--mw-display-font); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+.box span { font: 400 12px/16px var(--mw-font-sans); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.box[data-me] { background: var(--mw-primary-container); }
+.box[data-me] b, .box[data-me] span { color: var(--mw-on-primary-container); }
+.op { align-self: center; font: 800 16px/1 var(--mw-display-font); color: var(--mw-text-2); white-space: nowrap; }
