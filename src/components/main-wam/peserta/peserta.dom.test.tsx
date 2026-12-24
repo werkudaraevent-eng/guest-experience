@@ -5,6 +5,7 @@ import { ONBOARDED_KEY } from "@/lib/main-wam/peserta/onboarding";
 import { groupNotifications } from "@/lib/main-wam/peserta/notifications";
 import { sampleNotifications, sampleSessionIds } from "@/lib/main-wam/sample";
 import { mainWamApi, mainWamPath, praWamApi } from "@/lib/routes";
+import { SettingsScreen } from "./saya/SettingsScreen";
 import { NowCard } from "./beranda/NowCard";
 import { HomeCard } from "./beranda/HomeCard";
 import { InfoLainnya } from "./agenda/InfoLainnya";
@@ -20,6 +21,7 @@ import { SayaScreen } from "./saya/SayaScreen";
 
 const router = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/wam2026" }));
+vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -181,12 +183,19 @@ describe("Saya", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("Keluar asks first, then signs out and leaves", async () => {
+  it("has no Keluar row and no top bar; Pengaturan is the gear on the profile card (24 Dec 2026)", () => {
+    const { container } = render(<SayaScreen {...props} />);
+    expect(screen.queryByRole("button", { name: "Keluar" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Pengaturan" }).getAttribute("href")).toBe(mainWamPath.settings);
+    expect(container.querySelector("[data-mw-hide-topbar]")).not.toBeNull();
+  });
+
+  it("Keluar (now in Pengaturan) asks first, then signs out and leaves", async () => {
     const fetch = answer(200, { ok: true, data: null });
     vi.stubGlobal("fetch", fetch);
     const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign, pathname: "/wam2026/saya", search: "" });
-    render(<SayaScreen {...props} />);
+    vi.stubGlobal("location", { ...window.location, assign, pathname: "/wam2026/saya/pengaturan", search: "" });
+    render(<SettingsScreen version="0.1.0" preview={{ push: "on", installed: false }} />);
     fireEvent.click(screen.getByRole("button", { name: "Keluar" }));
     const dialog = screen.getByRole("alertdialog", { name: "Keluar dari WAM?" });
     expect(fetch).not.toHaveBeenCalled();

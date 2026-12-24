@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, ImageDown, KeyRound, SquarePlus, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, ImageDown, KeyRound, LogOut, SquarePlus, type LucideIcon } from "lucide-react";
 import { passwordRules } from "@/lib/pra-wam/password";
 import type { MessageKey } from "@/lib/main-wam/i18n";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
@@ -10,7 +10,7 @@ import type { MainWamMode } from "@/lib/main-wam/appearance";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { AutoSwitch } from "@/components/main-wam/misi/AutoSwitch";
 import { MainWamMotionSwitch } from "@/components/main-wam/theme";
-import { Banner, Button, EyebrowLabel, KitIcon, List, Pill, Sheet, Switch, TextField, useToast } from "@/components/main-wam/ui";
+import { Banner, Button, ConfirmDialog, EyebrowLabel, KitIcon, List, Pill, Sheet, Switch, TextField, useToast } from "@/components/main-wam/ui";
 import { LanguageSetting, useKnown, useT } from "@/components/main-wam/i18n";
 import { InstallSteps } from "../InstallSteps";
 import { NotificationPanel, type ClosedPhase } from "./NotificationPanel";
@@ -20,7 +20,7 @@ import { Row, RowGroup } from "./Rows";
 import css2 from "./saya.module.css";
 import css from "../peserta.module.css";
 
-type Panel = "notifikasi" | "pasang" | "password" | "panitia";
+type Panel = "notifikasi" | "pasang" | "password" | "panitia" | "keluar";
 
 /**
  * Pengaturan (S02, final prototype): Tampilan first, its controls inline at the end of each row:
@@ -64,6 +64,16 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
   const toggleGallery = (next: boolean) => { setSaveGallery(next); try { window.localStorage.setItem("mw-save-gallery", next ? "1" : "0"); } catch { /* ignore */ } };
   const words = pushWords[push.state];
   const close = () => setOpen(null);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  async function signOut() {
+    setLeaving(true); setLeaveError(null);
+    try {
+      await mwRequest(praWamApi.logout, { method: "POST" });
+      // A full load: nothing of this person stays in the app's memory.
+      window.location.assign(mainWamPath.login());
+    } catch (problem) { setLeaveError(failText(problem)); setLeaving(false); }
+  }
   return <ScreenContent>
     <div className={css2.settingsStack}>
       <section className={css2.section}>
@@ -91,6 +101,8 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
         <EyebrowLabel as="h2">{t("peserta.settings.groupAccount")}</EyebrowLabel>
         <RowGroup>
           <Row icon={<KeyRound />} title={t("peserta.settings.changePassword")} sub={t("peserta.settings.passwordSub")} onClick={() => setOpen("password")} aria-haspopup="dialog" />
+          {/* Keluar lives here now, not on Saya (owner, 24 Dec 2026). */}
+          <Row icon={<LogOut />} title={t("peserta.me.signOut")} danger chevron={false} onClick={() => setOpen("keluar")} aria-haspopup="dialog" />
         </RowGroup>
       </section>
       {/* Bantuan and Hubungi panitia are in Panduan dan bantuan (Saya) only, not here as well (owner, 24 Dec 2026). */}
@@ -107,6 +119,8 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
       <InstallSteps />
     </Sheet>
     <PasswordSheet open={open === "password"} onClose={close} />
+    <ConfirmDialog open={open === "keluar"} onCancel={() => { close(); setLeaveError(null); }} onConfirm={signOut} tone="danger" icon={<LogOut />}
+      title={t("peserta.me.signOutTitle")} body={leaveError ?? undefined} confirmLabel={t("peserta.me.signOut")} busy={leaving} busyLabel={t("peserta.me.signingOut")} />
   </ScreenContent>;
 }
 

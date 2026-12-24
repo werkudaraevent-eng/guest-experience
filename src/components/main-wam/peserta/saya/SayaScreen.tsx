@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, CloudSun, History, Images, KeyRound, Leaf, LifeBuoy, Lock, LogOut, Map as MapIcon, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
-import { mainWamPath, praWamApi } from "@/lib/routes";
-import { ScreenContent, ScreenSection, ShellActions } from "@/components/main-wam/shell";
-import { Avatar, ConfirmDialog, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
+import { Camera, CloudSun, History, Images, KeyRound, Leaf, LifeBuoy, Lock, Map as MapIcon, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
+import { mainWamPath } from "@/lib/routes";
+import { ScreenContent, ScreenSection, ShellChrome } from "@/components/main-wam/shell";
+import { Avatar, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
 import { DemoSwitch } from "@/components/main-wam/demo/DemoSwitch";
 import type { DemoRole } from "@/lib/main-wam/types";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { number } from "@/lib/main-wam/i18n";
 import { DRESSCODE_ACTIVITIES } from "@/lib/main-wam/dresscode";
-import { failText, mwRequest } from "../request";
 import { ProfileSheet } from "./ProfileSheet";
 import { Row, RowGroup } from "./Rows";
 import css2 from "./saya.module.css";
@@ -64,26 +63,18 @@ export type SayaProps = {
 export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
-  const [sheet, setSheet] = useState<"foto" | "keluar" | null>(open);
-  const [leaving, setLeaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function signOut() {
-    setLeaving(true); setError(null);
-    try {
-      await mwRequest(praWamApi.logout, { method: "POST" });
-      // A full load: nothing of this person stays in the app's memory.
-      window.location.assign(mainWamPath.login());
-    } catch (problem) { setError(failText(problem)); setLeaving(false); }
-  }
+  const [sheet, setSheet] = useState<"foto" | null>(open === "foto" ? "foto" : null);
 
   return <ScreenContent>
-    <ShellActions>
-      <IconButton variant="tonal" icon={Settings} label={t("screen.settings")} href={mainWamPath.settings} />
-    </ShellActions>
-    <div className={css2.stack}>
+    {/* No top bar on Saya (owner, 24 Dec 2026): the profile card leads, Pengaturan is its gear at the right, the camera sits on the avatar. */}
+    <ShellChrome hideTopBar />
+    <div className={`${css2.stack} ${css2.noBar}`}>
+      <div className={css2.profileCard}>
       <button type="button" className={css2.profile} onClick={() => setSheet("foto")} aria-haspopup="dialog">
-        <Avatar name={name} photo={photo} size={64} />
+        <span className={css2.avatarWrap}>
+          <Avatar name={name} photo={photo} size={64} />
+          <span className={css2.avatarCam} aria-hidden><Camera /></span>
+        </span>
         <span className={css2.profileText}>
           <span className={css2.profileName}>{name}</span>
           {figure && <span className={css2.profileFigure}>
@@ -93,10 +84,11 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
           {/* "CoE - OPUS": the department, then the person's group (owner, 23 Des). */}
           {(line || groupName) && <span className={css2.profileLine}>{[line, navigator ? null : groupName].filter(Boolean).join(" - ")}</span>}
         </span>
-        <Camera aria-hidden className={css2.profileCam} />
         {fullName !== name && <SrOnly>{`, ${fullName}`}</SrOnly>}
         <SrOnly>{`, ${t("peserta.me.changePhoto")}`}</SrOnly>
       </button>
+      <IconButton variant="tonal" icon={Settings} label={t("screen.settings")} href={mainWamPath.settings} className={css2.profileGear} />
+      </div>
       {!navigator && isBod && <div className={css2.pairTiles}>
         <Link href="/wam2026/bod" className={css2.miniTile}>
           <span className={css2.miniLabel}>DATA BOD</span>
@@ -137,14 +129,11 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
       )}
       <RowGroup>
         <Row icon={<LifeBuoy />} title={t("peserta.me.help")} href={mainWamPath.help} />
-        <Row icon={<LogOut />} title={t("peserta.me.signOut")} danger chevron={false} onClick={() => setSheet("keluar")} aria-haspopup="dialog" />
       </RowGroup>
     </div>
 
     {demo && <ScreenSection><DemoSwitch role={demo} /></ScreenSection>}
 
     <ProfileSheet open={sheet === "foto"} onClose={() => setSheet(null)} name={name} fullName={fullName} line={line} photo={photo} />
-    <ConfirmDialog open={sheet === "keluar"} onCancel={() => { setSheet(null); setError(null); }} onConfirm={signOut} tone="danger" icon={<LogOut />}
-      title={t("peserta.me.signOutTitle")} body={error ?? undefined} confirmLabel={t("peserta.me.signOut")} busy={leaving} busyLabel={t("peserta.me.signingOut")} />
   </ScreenContent>;
 }

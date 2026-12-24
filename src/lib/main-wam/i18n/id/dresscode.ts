@@ -3,7 +3,7 @@
  * Isi tiap kegiatan ada di src/lib/main-wam/dresscode.ts. en/dresscode.ts memuat kunci yang sama dalam bahasa Inggris.
  */
 export const idDresscode = {
-  "dresscode.screen": "Dresscode dan bawaan",
+  "dresscode.screen": "Dresscode",
   "dresscode.lead": "Apa yang dipakai di tiap kegiatan, dan apa yang dibawa dari rumah.",
   "dresscode.pack": "Yang dibawa",
   "dresscode.packNote": "Bawa seperlunya dan pastikan tidak ada yang ketinggalan.",

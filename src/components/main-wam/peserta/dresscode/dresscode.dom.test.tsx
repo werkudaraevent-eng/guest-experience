@@ -78,7 +78,7 @@ describe("Dresscode dan bawaan", () => {
 describe("the ways into Dresscode dan bawaan", () => {
   it("Beranda's card leads to the menu", () => {
     draw(<DresscodeCard />);
-    const card = screen.getByRole("link", { name: /Dresscode dan bawaan.*Retro 90an, olahraga, Wastra Couture/ });
+    const card = screen.getByRole("link", { name: /Dresscode.*Retro 90an, olahraga, Wastra Couture/ });
     expect(card.getAttribute("href")).toBe(mainWamPath.dresscode());
   });
 

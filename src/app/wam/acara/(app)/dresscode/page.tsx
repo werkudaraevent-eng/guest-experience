@@ -3,7 +3,7 @@ import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Dresscode dan bawaan · WAM", robots: { index: false } };
+export const metadata = { title: "Dresscode · WAM", robots: { index: false } };
 
 /** Dresscode dan bawaan (23 Dec 2026): static content (src/lib/main-wam/dresscode.ts); the gate first, open to everyone signed in. */
 export default async function DresscodePage() {
