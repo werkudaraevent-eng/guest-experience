@@ -3,7 +3,7 @@ import { Bell, CalendarClock, CheckCircle2, Clock, Compass, Info, MapPin, QrCode
 import { AgendaSheet } from "@/components/pra-wam/AgendaSheet";
 import { Avatar } from "@/components/pra-wam/Avatar";
 import { Invitation } from "@/components/pra-wam/invitation/Invitation";
-import { AboutCard, ColleaguesCard, ManageCard, QuestionnaireCard, RoomCard, ShirtCard } from "@/components/pra-wam/BerandaCards";
+import { AboutCard, ColleaguesCard, ManageCard, QuestionnaireCard, ShirtCard } from "@/components/pra-wam/BerandaCards";
 import { SelfCheckIn } from "@/components/pra-wam/SelfCheckIn";
 import { AgendaCarousel } from "@/components/pra-wam/AgendaCarousel";
 import { CarbonHome } from "@/components/pra-wam/carbon/CarbonHome";
@@ -24,7 +24,6 @@ import { myInvitation } from "@/lib/server/pra-wam/invitation";
 import { listDocuments } from "@/lib/server/pra-wam/documents";
 import { myQuestionnaireCard } from "@/lib/server/pra-wam/questionnaire-answers";
 import { cardName } from "@/lib/pra-wam/figures";
-import { myRoom } from "@/lib/server/pra-wam/stay";
 import { myShirt } from "@/lib/server/pra-wam/shirt-size";
 import { bookingOpenFor } from "@/lib/server/pra-wam/events";
 import { myAgenda } from "@/lib/server/pra-wam/quick-actions";
@@ -79,7 +78,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   // 19 Nov 2026: times in the viewer's own zone.
   const zone = await viewerZone();
   const today = wibDate(now.toISOString());
-  const [{ items }, notes, requests, appraisal, docs, about, manage, quest, room, carbon, invitation, shirt] = await Promise.all([
+  const [{ items }, notes, requests, appraisal, docs, about, manage, quest, carbon, invitation, shirt] = await Promise.all([
     // From a week back: the carousel's earlier cards (yesterday too) are a swipe to the left.
     myAgenda(member, daysBefore(today, 7)), myNotifications(member), myOpenRequests(member), bookingOpenFor(member),
     listDocuments(member).catch(() => ({ documents: [], migrated: false, storage: false })),
@@ -88,8 +87,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     seesAllSessions(member) ? (managesSessions(member) ? openRequestCount() : 0) : null,
     // The questionnaire, once HR opens it; never in the way of Beranda when it cannot be read.
     myQuestionnaireCard(member.id).catch(() => null),
-    // The WAM room, once HR publishes the pairing; never in the way of Beranda either.
-    myRoom(member.id).catch(() => null),
+    // No WAM room here: it shows only in the WAM 2026 app (Saya → Kamar), never on Pra WAM's Beranda (owner, 24 Dec 2026).
     // Jejak karbon (24 Nov 2026), for the people in Misi Perjalanan's room list once the panitia set the trip.
     myCarbon(member).catch(() => null),
     // Undangan ITAMxBOD 2026 (14 Des 2026): full-screen on first sight, then a card; never in the way of Beranda.
@@ -155,7 +153,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {invitation && <Invitation data={{ ...invitation, silhouette: quest?.card?.figure?.image ?? null }} />}
         {/* Mandatory until done: first thing under the greeting, on a phone and a desktop alike. */}
         {quest && !quest.progress.done && questCard}
-        {room && <RoomCard room={room} />}
         {shirt?.migrated && <ShirtCard size={shirt.size} state={shirt.state} href={praWamPath.shirt} />}
 
         {items.length === 0 ? <section className={base.card}>
