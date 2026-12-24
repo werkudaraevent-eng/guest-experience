@@ -5,6 +5,7 @@ import { KelompokScreen } from "@/components/main-wam/peserta/kelompok/KelompokS
 import { TEAM_ROLES } from "@/lib/main-wam/peran-tim";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
+import { myTeamPhoto } from "@/lib/server/main-wam/kelompok-foto";
 import { mainWamPeople } from "@/lib/server/main-wam/people";
 import { listGroups } from "@/lib/server/main-wam/read";
 
@@ -17,13 +18,15 @@ export default async function KelompokPage() {
   const groups = await listGroups().catch(() => ({ data: [], migrated: false }));
   const mine = viewer.group ? groups.data.find(g => g.id === viewer.group?.id) : null;
   if (mine && mine.members.length > 0) {
-    const byId = await mainWamPeople().catch(() => null);
+    // The team photo fails soft (before migration 202612240001: no photo, and the button says it waits).
+    const [byId, photo] = await Promise.all([mainWamPeople().catch(() => null), myTeamPhoto(mine.id)]);
     return <KelompokScreen group={{
       number: mine.number,
       name: mine.name,
       // Empty or absent before migration 202612230002: the screen then hides these pieces.
       tagline: mine.tagline, specialization: mine.specialization, motto: mine.motto,
       meId: viewer.id,
+      photo,
       members: mine.members.map(m => {
         const p = byId?.get(m.employeeId);
         return { id: m.employeeId, name: p?.name ?? "Peserta", department: p?.department ?? "", role: m.teamRole };

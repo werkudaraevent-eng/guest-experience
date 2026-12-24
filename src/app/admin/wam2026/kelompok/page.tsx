@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from "@/lib/server/config";
 import { requireAdminPage } from "@/lib/server/admin-session";
 import { adminPeople } from "@/lib/server/main-wam/admin/common";
 import { adminGroups } from "@/lib/server/main-wam/admin/groups";
+import { adminTeamPhotos } from "@/lib/server/main-wam/kelompok-foto";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Kelompok · ${WAM_EVENT_ADMIN_LABEL}` };
@@ -15,8 +16,8 @@ export const metadata = { title: `Kelompok · ${WAM_EVENT_ADMIN_LABEL}` };
 export default async function KelompokAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
-  const [{ data: groups, migrated }, people] = await Promise.all([adminGroups(), adminPeople()]);
+  const [{ data: groups, migrated }, people, photos] = await Promise.all([adminGroups(), adminPeople(), adminTeamPhotos()]);
   return <WamAcaraFrame current="kelompok">
-    <KelompokAdmin initial={{ groups, people, migrated }} crumbs={wamAcaraCrumbs("kelompok")} />
+    <KelompokAdmin initial={{ groups, people, migrated, photos }} crumbs={wamAcaraCrumbs("kelompok")} />
   </WamAcaraFrame>;
 }

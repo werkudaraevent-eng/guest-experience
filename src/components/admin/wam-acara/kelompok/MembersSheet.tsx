@@ -10,6 +10,8 @@ import { groupLabel, type GroupIdentity } from "@/lib/main-wam/admin/groups";
 import { TEAM_ROLES, teamRoleOf } from "@/lib/main-wam/peran-tim";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
 import type { MwGroup } from "@/lib/main-wam/types";
+import type { TeamPhotoView } from "@/lib/main-wam/kelompok-foto";
+import { PhotoSection } from "./PhotoSection";
 import { byName, nameOf } from "./parts";
 import css from "@/components/admin/wam-acara/isi/isi.module.css";
 import own from "./kelompok-admin.module.css";
@@ -21,7 +23,7 @@ import own from "./kelompok-admin.module.css";
  * their role in the team, saved as soon as it is picked. Both wait for migration 202612230002 (the kelompok
  * then has no identity fields at all), and the sheet says so instead of offering a save that cannot work.
  */
-export function MembersSheet({ group, directory, busy, onClose, onCoordinator, onMove, onIdentity, onRole }: {
+export function MembersSheet({ group, directory, busy, onClose, onCoordinator, onMove, onIdentity, onRole, photo, onPhotoUpload, onPhotoReset, onPhotoRemove }: {
   group: MwGroup;
   directory: ReadonlyMap<string, AdminPerson>;
   busy: string | null;
@@ -31,6 +33,11 @@ export function MembersSheet({ group, directory, busy, onClose, onCoordinator, o
   onMove: (people: AdminPerson[]) => void;
   onIdentity: (input: GroupIdentity) => void;
   onRole: (employeeId: string, role: string) => void;
+  /** The team photo (migration 202612240001): null while it waits for the migration; absent: no photo section. */
+  photo?: TeamPhotoView | null;
+  onPhotoUpload?: (file: File) => void;
+  onPhotoReset?: () => void;
+  onPhotoRemove?: () => void;
 }) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const ready = group.tagline !== undefined;
@@ -53,6 +60,8 @@ export function MembersSheet({ group, directory, busy, onClose, onCoordinator, o
       <span className={css.push}>{chosen.length > 0 ? <ConsoleButton variant="primary" disabled={busy !== null} onClick={() => onMove(chosen)}>Pindahkan {chosen.length} orang</ConsoleButton> : <span className={css.small}>Centang beberapa orang untuk memindahkan sekaligus.</span>}</span>
       <ConsoleButton onClick={onClose}>Tutup</ConsoleButton>
     </>}>
+    {photo !== undefined && <PhotoSection groupId={group.id} label={groupLabel(group)} photo={photo} busy={busy}
+      onUpload={file => onPhotoUpload?.(file)} onReset={() => onPhotoReset?.()} onRemove={() => onPhotoRemove?.()} />}
     <section className={own.identity} aria-labelledby={`identitas-${group.id}`}>
       <h3 id={`identitas-${group.id}`} className={own.identityTitle}>Identitas tim</h3>
       {!ready && <Notice tone="warning">Tagline, spesialisasi, motto, dan peran baru bisa disimpan setelah migrasi 202612230002 dijalankan.</Notice>}

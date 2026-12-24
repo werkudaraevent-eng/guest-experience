@@ -1,0 +1,21 @@
+/* Award Night tables in English: the same keys as id/meja-award.ts, the same {variables}. */
+export const enMejaAward = {
+  "mejaAward.title": "Your table",
+  "mejaAward.mySeat": "Table {table} · seat {seat}",
+  "mejaAward.front": "Front table, by the stage",
+  "mejaAward.none": "The committee has not set your table yet.",
+  "mejaAward.open": "See the table plan",
+  "mejaAward.sheet": "Award Night table plan",
+  "mejaAward.stage": "Stage",
+  "mejaAward.frontZone": "Front",
+  "mejaAward.legend": "Plan key",
+  "mejaAward.you": "You",
+  "mejaAward.taken": "Taken seat",
+  "mejaAward.empty": "Empty seat",
+  "mejaAward.mates": "At your table",
+  "mejaAward.seat": "Seat {seat}",
+  "mejaAward.planLabel": "Plan of {n} round tables, the stage at the top. Your table is number {table}.",
+  "mejaAward.planLabelNone": "Plan of {n} round tables, the stage at the top.",
+  "mejaAward.alone": "No one else is at your table yet.",
+  "mejaAward.seatHint": "Seat 1 faces the stage, then clockwise.",
+};

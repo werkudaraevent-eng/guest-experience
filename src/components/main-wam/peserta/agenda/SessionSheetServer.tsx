@@ -14,6 +14,8 @@ import { readLang } from "@/lib/server/main-wam/lang";
 import { loadPeta } from "@/lib/server/main-wam/peta/read";
 import { loadAgenda, loadSession, tabOfSession } from "@/lib/server/main-wam/peserta/agenda";
 import { mySpecial } from "@/lib/server/main-wam/kiriman";
+import { myAwardPlan } from "@/lib/server/main-wam/meja-award";
+import { AwardSeatBox } from "@/components/main-wam/peserta/meja-award/AwardSeat";
 
 /**
  * Detail sesi on the server (P04): the gate first, then the session; drafts and unknown ids are not found. Used by
@@ -42,6 +44,8 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
   // Kiriman spesial: the Award Night session links to the invitation once it reached this person.
   const awardNight = /award night|gala/i.test(data.view.title);
   const invitation = awardNight ? (await mySpecial("undangan", context.viewer.id).catch(() => null))?.received === true : false;
+  // Meja Award Night: the guest's table and the plan; nothing for Navigator WAM or before the plan exists.
+  const seatPlan = awardNight ? await myAwardPlan(context.viewer) : null;
   return <>
     {agenda && <AgendaScreen {...agenda} since={hhmm(now.toISOString(), await readLang())} />}
     <SessionSheet view={data.view} contact={data.contact} denahHref={denahHrefOf(data.denah)} mapLink={mapLink} closeHref={closeHref} invitationHref={invitation ? mainWamPath.awardNight : null}
@@ -50,6 +54,7 @@ export async function SessionSheetServer({ id, context, behind = false, note = n
         absen: null,
         action: <><SessionModuleAction session={data.session} context={context} now={now} />{note}</>,
         photos: <SessionPhotos session={data.session} context={context} />,
+        seat: seatPlan ? <AwardSeatBox plan={seatPlan} /> : null,
       }} />
   </>;
 }

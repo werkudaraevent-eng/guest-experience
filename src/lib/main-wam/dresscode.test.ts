@@ -43,6 +43,7 @@ describe("Dresscode dan bawaan (23 Dec 2026)", () => {
     expect(dresscodeActivityFor("Award Night")).toBe("award");
     expect(dresscodeActivityFor("Karaoke Battle")).toBe("karaoke");
     expect(dresscodeActivityFor("The Time-Bank Race")).toBe("tb");
+    expect(dresscodeActivityFor("Explore Theme Park Klub Bunga")).toBe("tb");
     expect(dresscodeActivityFor("Sport Activity")).toBe("sport");
     expect(dresscodeActivityFor("Berangkat dengan kereta")).toBe("jalan");
     expect(dresscodeActivityFor("Pemaparan departemen")).toBeNull();

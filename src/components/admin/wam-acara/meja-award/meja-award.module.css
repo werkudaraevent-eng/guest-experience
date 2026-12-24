@@ -1,0 +1,28 @@
+/* Admin WAM 2026 → Meja Award Night: a summary bar, one card per round table with its seats, the guests without a table. */
+.page { display: grid; gap: 16px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.summary { margin: 0; font-size: 14px; color: var(--cs-muted); overflow-wrap: anywhere; }
+.summary b { color: var(--cs-text); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ok { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--cs-good-bg, #E7F4EC); color: var(--cs-good-fg, #1F6B3A); font-weight: 700; font-size: 14px; }
+.bad { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--cs-bad-bg, #FCE8E6); color: var(--cs-bad-fg, #A1261B); font-weight: 700; font-size: 14px; }
+
+.tables { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); margin: 0; padding: 0; list-style: none; align-items: start; }
+.table { display: grid; gap: 12px; padding: 16px 18px; border: 1px solid var(--cs-line); border-radius: 20px; background: var(--cs-surface); }
+.tableHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tableHead h2 { margin: 0; font-size: 17px; font-weight: 800; color: var(--cs-text); overflow-wrap: anywhere; }
+.tableLabel { font-weight: 600; color: var(--cs-muted); }
+.zone { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: var(--cs-fill); color: var(--cs-muted); }
+.zoneFront { background: #FBEFD9; color: #7A4A06; }
+
+.seats { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.seat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--cs-line); font-size: 14px; }
+.seat:first-child { border-top: 0; }
+.seatNo { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--cs-surface-2); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--cs-text); }
+.person { display: grid; flex: 1 1 10rem; min-width: 0; color: var(--cs-text); overflow-wrap: anywhere; }
+.meta { font-size: 12px; color: var(--cs-muted); }
+.small { min-height: 36px; padding-block: 4px; font-size: 13px; }
+
+.unseated { display: grid; gap: 8px; padding: 16px 18px; border: 1px dashed var(--cs-line); border-radius: 20px; background: var(--cs-surface-2); }
+.unseated h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--cs-text); }
+.fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }

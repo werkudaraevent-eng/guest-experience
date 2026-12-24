@@ -121,3 +121,13 @@
   .role select { width: 13rem; }
   .memberActions { grid-column: 4; }
 }
+
+/* Foto kelompok (migration 202612240001) in the members sheet: the photo beside its count and actions; stacked on a phone. */
+.photoRow { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 14px; align-items: start; }
+.photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; background: var(--cs-surface-2); }
+.photoEmpty { display: grid; place-items: center; aspect-ratio: 3 / 2; border: 1px dashed var(--cs-line); border-radius: 12px; color: var(--cs-muted); font-size: 13px; text-align: center; padding: 8px; }
+.photoText { display: grid; gap: 8px; min-width: 0; font-size: 14px; color: var(--cs-text); }
+.photoText p { margin: 0; overflow-wrap: anywhere; }
+.photoHint { font-size: 13px; color: var(--cs-muted); }
+.photoActions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 599.98px) { .photoRow { grid-template-columns: minmax(0, 1fr); } }

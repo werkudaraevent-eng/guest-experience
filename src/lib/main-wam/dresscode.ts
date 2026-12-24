@@ -140,7 +140,7 @@ export function dresscodeActivityFor(title: string): DresscodeActivityId | null 
   const text = title.toLowerCase();
   if (/award night|\bgala\b/.test(text)) return "award";
   if (/karaoke/.test(text)) return "karaoke";
-  if (/time-?bank|team building/.test(text)) return "tb";
+  if (/time-?bank|team building|theme park|wahana/.test(text)) return "tb";
   if (/\bsport\b|olahraga|senam|fun run|yoga/.test(text)) return "sport";
   if (/kereta|keberangkatan|berangkat|perjalanan/.test(text)) return "jalan";
   return null;

@@ -317,31 +317,34 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                     {/* Under the photo only the name in bold running straight into the status (owner, 24 Des): no avatar, no time or place. */}
                     <p className={css.postCaption}><span className={css.postAuthor}>{name}</span>{photo.caption ? <> {photo.caption}</> : null}</p>
 
-                    {count > 0 && (
-                      <button type="button" className={css.allComments} aria-haspopup="dialog" onClick={() => setCommentFor(photo)}>
-                        {count === 1 ? t("momen.tl.oneComment") : t("momen.tl.allComments", { n: count })}
+                    {/* Comments sit indented behind a thin rule so they read as replies to the status (owner, 24 Des). */}
+                    <div className={css.thread}>
+                      {count > 0 && (
+                        <button type="button" className={css.allComments} aria-haspopup="dialog" onClick={() => setCommentFor(photo)}>
+                          {count === 1 ? t("momen.tl.oneComment") : t("momen.tl.allComments", { n: count })}
+                        </button>
+                      )}
+
+                      {(photo.latestComments ?? []).length > 0 && (
+                        <ul className={css.latestComments} aria-label={t("momen.tl.latest")}>
+                          {(photo.latestComments ?? []).map((entry, index) => (
+                            <li key={`${index}-${entry.name}`} className={css.latestComment}>
+                              <span className={css.latestName}>{entry.name}</span> {entry.body}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <button
+                        type="button"
+                        className={css.writeRow}
+                        aria-expanded={writeFor?.id === photo.id}
+                        onClick={event => openWrite(photo, event.currentTarget)}
+                      >
+                        <Avatar name={props.me?.name ?? "Kamu"} photo={props.me?.photo ?? null} size={32} />
+                        <span>{t("momen.tl.write")}</span>
                       </button>
-                    )}
-
-                    {(photo.latestComments ?? []).length > 0 && (
-                      <ul className={css.latestComments} aria-label={t("momen.tl.latest")}>
-                        {(photo.latestComments ?? []).map((entry, index) => (
-                          <li key={`${index}-${entry.name}`} className={css.latestComment}>
-                            <span className={css.latestName}>{entry.name}</span> {entry.body}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <button
-                      type="button"
-                      className={css.writeRow}
-                      aria-expanded={writeFor?.id === photo.id}
-                      onClick={event => openWrite(photo, event.currentTarget)}
-                    >
-                      <Avatar name={props.me?.name ?? "Kamu"} photo={props.me?.photo ?? null} size={32} />
-                      <span>{t("momen.tl.write")}</span>
-                    </button>
+                    </div>
                   </div>
                 </article>
               );

@@ -1,7 +1,148 @@
-/* Klasemen WAM: a kelompok row is a button that opens its members (owner, 24 Dec 2026). Tokens only. */
-.rowButton {
-  width: 100%;
+/*
+ * Klasemen WAM (owner, 24 Dec 2026): a podium for the top 3 and a compact league table for places 4 to 6.
+ * Every step and row is a button that opens the kelompok's members. Tokens only; names wrap, never cut.
+ */
+
+/* Podium: DOM order is 1st, 2nd, 3rd (read in rank order); the grid puts 2nd left, 1st centre, 3rd right. */
+.podium {
+  list-style: none;
+  margin: 0;
+  padding: var(--mw-space-16) var(--mw-space-12) 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--mw-space-8);
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+  overflow: hidden;
+}
+.slot { grid-row: 1; min-width: 0; display: flex; }
+.slot1 { grid-column: 2; }
+.slot2 { grid-column: 1; }
+.slot3 { grid-column: 3; }
+
+.step {
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.step:focus-visible {
+  outline: 3px solid var(--mw-focus);
+  outline-offset: 2px;
+  border-radius: var(--mw-radius-12);
+}
+.stepHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mw-space-4);
+  padding: var(--mw-space-8) var(--mw-space-4);
+  border-radius: var(--mw-radius-12) var(--mw-radius-12) 0 0;
+  transition: background-color var(--mw-motion-press);
+}
+.step:active .stepHead { background-color: var(--mw-press); }
+@media (hover: hover) { .step:hover .stepHead { background-color: var(--mw-press); } }
+
+.stepIcon { width: 20px; height: 20px; color: var(--mw-text-2); }
+.place1 .stepIcon {
+  width: 28px;
+  height: 28px;
+  color: var(--mw-awarding);
+}
+.place3 .stepIcon { color: var(--mw-gold-ink); }
+
+.stepName {
+  max-width: 100%;
+  font: var(--mw-type-body-strong);
+  color: var(--mw-text-1);
+  overflow-wrap: anywhere;
+}
+.place1 .stepName { font: var(--mw-type-subtitle); }
+.stepPoints {
+  font: var(--mw-type-caption-strong);
+  color: var(--mw-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.place1 .stepPoints { color: var(--mw-on-awarding-container); }
+.unit { font: var(--mw-type-caption); }
+
+/* The plinth carries the place; 1st is the tallest and wears the award foil. */
+.plinth {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--mw-space-8);
+  border-radius: var(--mw-radius-12) var(--mw-radius-12) 0 0;
+  font: var(--mw-type-stat-m);
+  font-variant-numeric: tabular-nums;
+  transform-origin: bottom;
+  animation: rise var(--mw-motion-expand) both;
+}
+.place1 .plinth {
+  height: 96px;
+  background: var(--mw-awarding-container);
+  border-top: 3px solid var(--mw-award-foil);
+  color: var(--mw-on-awarding-container);
+  animation-delay: 160ms;
+}
+.place2 .plinth {
+  height: 72px;
+  background: var(--mw-surface-2);
+  border-top: 3px solid var(--mw-outline-strong);
+  color: var(--mw-text-1);
+  animation-delay: 80ms;
+}
+.place3 .plinth {
+  height: 56px;
+  background: var(--mw-gold-soft);
+  border-top: 3px solid var(--mw-gold-line);
+  color: var(--mw-gold-ink);
+}
+@keyframes rise {
+  from { transform: scaleY(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* League table for the places after the podium (or every kelompok, unranked, before any point). */
+.table {
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+  overflow: hidden;
+}
+.tableHead,
+.tableRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-12);
+  padding: 0 var(--mw-space-16);
+}
+.tableHead {
+  min-height: 32px;
+  font: var(--mw-type-caption-strong);
+  color: var(--mw-text-2);
+  background: var(--mw-surface-2);
+}
+.tableList { list-style: none; margin: 0; padding: 0; }
+.tableList > li + li { border-top: 1px solid var(--mw-outline); }
+.tableRow {
+  width: 100%;
+  min-height: 56px;
+  padding-block: var(--mw-space-8);
+  border: 0;
+  background: none;
   font: inherit;
   text-align: left;
   color: inherit;
@@ -9,16 +150,52 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--mw-motion-press);
 }
-.rowButton:active { background-color: var(--mw-press); }
-@media (hover: hover) { .rowButton:hover { background-color: var(--mw-press); } }
+.tableRow:active { background-color: var(--mw-press); }
+@media (hover: hover) { .tableRow:hover { background-color: var(--mw-press); } }
+.tableRow:focus-visible {
+  outline: 3px solid var(--mw-focus);
+  outline-offset: -3px;
+}
+.colRank {
+  flex: none;
+  width: 28px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tableRow .colRank { font: var(--mw-type-stat-m); font-size: 20px; color: var(--mw-text-2); }
+.colTeam {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-12);
+}
+.tableName {
+  min-width: 0;
+  font: var(--mw-type-body-strong);
+  color: var(--mw-text-1);
+  overflow-wrap: anywhere;
+}
+.colPoints {
+  flex: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tableRow .colPoints { font: var(--mw-type-body-strong); color: var(--mw-primary-strong); }
 .chevron {
   flex: none;
   width: 20px;
   height: 20px;
   color: var(--mw-text-2);
 }
+
 .empty {
   padding: var(--mw-space-16);
   font: var(--mw-type-caption);
   color: var(--mw-text-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plinth { animation: none; }
+  .stepHead, .tableRow { transition: none; }
 }

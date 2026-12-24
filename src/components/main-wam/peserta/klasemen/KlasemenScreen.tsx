@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Lock, Trophy } from "lucide-react";
+import { ChevronRight, Lock, Medal, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Banner, cx, EmptyState, GroupBadge, List, ListRow, Pill, Sheet } from "@/components/main-wam/ui";
 import { noScoresYet, sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
@@ -10,19 +10,41 @@ import own from "./klasemen.module.css";
 
 type Member = GroupStanding["members"][number];
 
+/**
+ * Standings with their place: a tie shares the place and the next one skips (1, 1, 3). While every kelompok
+ * is still at 0 there is no place at all (rank null), so nobody looks first before a game is played.
+ */
+export function rankedStandings(groups: readonly GroupStanding[]): (GroupStanding & { rank: number | null })[] {
+  const sorted = sortStandings(groups);
+  if (noScoresYet(sorted)) return sorted.map(group => ({ ...group, rank: null }));
+  let rank = 0;
+  return sorted.map((group, index) => {
+    if (index === 0 || standingTotal(group) !== standingTotal(sorted[index - 1])) rank = index + 1;
+    return { ...group, rank };
+  });
+}
+
+const points = (group: Pick<GroupStanding, "scores">) => standingTotal(group).toLocaleString("id-ID");
+
 /** A kelompok's people by name (nama panggilan), for its sheet. */
 export const membersByName = (members: readonly Member[]): Member[] =>
   [...members].sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base" }) || a.id.localeCompare(b.id));
 
 /**
- * Klasemen WAM & Rapor Kelompokku (FigCraft B4.6). A kelompok row opens a sheet with its members only:
+ * Klasemen WAM & Rapor Kelompokku (FigCraft B4.6). Owner, 24 Dec 2026: a podium for the top 3 (2nd left,
+ * 1st centre and tallest with the trophy, 3rd right), then places 4 to 6 as a compact league table.
+ * Before any point there is no podium: the kelompok are listed in their own order without a place.
+ * Every podium step and table row is a button that opens a sheet with that kelompok's members only:
  * photo, name and department (owner, 24 Dec 2026). No points per person, no roles, no MBTI there.
  * `photos` is id → profile photo address, read on the server with the page.
  */
 export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = {} }: { canPeek: boolean; revealed: boolean; groups: GroupStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const showTable = revealed || canPeek;
-  const sorted = sortStandings(groups);
+  const ranked = rankedStandings(groups);
+  const scored = ranked.length > 0 && ranked[0].rank !== null;
+  const podium = scored ? ranked.slice(0, 3) : [];
+  const table = scored ? ranked.slice(3) : ranked;
   const myGroup = groups.find(group => group.id === myGroupId) ?? null;
   const opened = groups.find(group => group.id === openId) ?? null;
 
@@ -67,23 +89,65 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
         {groups.length > 0 && noScoresYet(groups) && <Banner tone="info" icon={<Trophy />} title="Belum ada poin">Poin kelompok mulai terisi saat game dan misi berjalan, 5 sampai 8 Januari 2027.</Banner>}
         {groups.length === 0 && <EmptyState icon={<Trophy />} title="Kelompok belum diumumkan">Klasemen tampil setelah panitia mengumumkan kelompok.</EmptyState>}
         {groups.length > 0 && <h2 className={css.kicker}>KLASEMEN {groups.length} KELOMPOK</h2>}
-        <div className={css.stack}>
-          {sorted.map((g, idx) => (
-            <button key={g.id} type="button" className={cx(css.row, own.rowButton)} aria-haspopup="dialog" onClick={() => setOpenId(g.id)}>
-              <span className={css.medNum}>{idx + 1}</span>
-              <GroupBadge number={g.number} size="s" label={`Kelompok ${g.number}`} />
-              <div className={css.rowText}>
-                <span className={css.rowTitle}>{g.name}</span>
-                <span className={css.rowSub}>
-                  Spot {g.scores.gts} · Karaoke {g.scores.karaoke} · Bingo {g.scores.bingo} · Wahana {g.scores.wahana} · Misi {g.scores.misi} · Momen {g.scores.momen} · Karbon {g.scores.karbon}
-                  {g.scores.adjustment ? ` · Tambahan panitia ${g.scores.adjustment}` : ""}
-                </span>
-              </div>
-              <span className={css.rowEnd}>{standingTotal(g).toLocaleString("id-ID")}</span>
-              <ChevronRight aria-hidden className={own.chevron} />
-            </button>
-          ))}
-        </div>
+        {podium.length > 0 && (
+          <ol className={own.podium} aria-label="Tiga besar">
+            {podium.map((g, idx) => {
+              const place = g.rank ?? idx + 1;
+              const Icon = place === 1 ? Trophy : Medal;
+              return (
+                <li key={g.id} className={cx(own.slot, own[`slot${idx + 1}`])}>
+                  <button
+                    type="button"
+                    className={cx(own.step, own[`place${Math.min(place, 3)}`])}
+                    aria-haspopup="dialog"
+                    aria-label={`Peringkat ${place}, ${g.name}, ${points(g)} poin. Lihat anggota`}
+                    onClick={() => setOpenId(g.id)}
+                  >
+                    <span className={own.stepHead}>
+                      <Icon aria-hidden className={own.stepIcon} />
+                      <GroupBadge number={g.number} size={place === 1 ? "l" : "m"} />
+                      <span className={own.stepName}>{g.name}</span>
+                      <span className={own.stepPoints}>{points(g)} <span className={own.unit}>poin</span></span>
+                    </span>
+                    <span className={own.plinth}>{place}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {table.length > 0 && (
+          <div className={own.table}>
+            <div className={own.tableHead} aria-hidden>
+              {scored && <span className={own.colRank}>Pos</span>}
+              <span className={own.colTeam}>Kelompok</span>
+              <span className={own.colPoints}>Poin</span>
+              <span className={own.chevron} />
+            </div>
+            <ol className={own.tableList} aria-label={scored ? "Peringkat berikutnya" : "Daftar kelompok"}>
+              {table.map(g => (
+                <li key={g.id}>
+                  <button
+                    type="button"
+                    className={own.tableRow}
+                    aria-haspopup="dialog"
+                    aria-label={`${g.rank !== null ? `Peringkat ${g.rank}, ` : ""}${g.name}, ${points(g)} poin. Lihat anggota`}
+                    onClick={() => setOpenId(g.id)}
+                  >
+                    {scored && <span className={own.colRank}>{g.rank}</span>}
+                    <span className={own.colTeam}>
+                      <GroupBadge number={g.number} size="s" />
+                      <span className={own.tableName}>{g.name}</span>
+                    </span>
+                    <span className={own.colPoints}>{points(g)}</span>
+                    <ChevronRight aria-hidden className={own.chevron} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </div>
 
       <Sheet open={!!opened} onClose={() => setOpenId(null)} title={opened?.name ?? ""} subtitle={opened ? `Kelompok ${opened.number} · ${opened.members.length} anggota` : undefined} flush>

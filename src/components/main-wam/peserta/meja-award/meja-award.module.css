@@ -1,0 +1,45 @@
+/* ── Award Night: Mejamu in Detail sesi and the table plan sheet ── tokens only (the train seat map's family). */
+
+/* Mejamu: a soft card like Dress code, the seat as the strong line, the plan one tap away. */
+.box { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; padding: 14px 16px; border: 1px solid var(--mw-outline); border-radius: 18px; background: var(--mw-surface); }
+.head { display: flex; align-items: center; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-label); color: var(--mw-text-1); }
+.head > svg { flex: none; width: 20px; height: 20px; color: var(--mw-text-2); }
+.seatLine { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.action { align-self: flex-start; }
+
+.stack { display: flex; flex-direction: column; gap: var(--mw-space-16); }
+.mine { display: flex; flex-direction: column; gap: var(--mw-space-4); margin: 0; }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--mw-space-8) var(--mw-space-16); margin: 0; padding: 0; list-style: none; font: var(--mw-type-caption); color: var(--mw-text-2); }
+.legendItem { display: inline-flex; align-items: center; gap: var(--mw-space-4); }
+.swatch { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.swatch.me { background: var(--mw-primary); }
+.swatch.mate { background: var(--mw-primary-container); box-shadow: inset 0 0 0 1px var(--mw-primary); }
+.swatch.taken { background: var(--mw-text-2); }
+.swatch.empty { background: transparent; border: 1px dashed var(--mw-outline-2); }
+
+/* The plan: one SVG as wide as the sheet; the stage on top, the front band behind the BOD rows. */
+.plan { display: block; width: 100%; height: auto; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.stage { fill: var(--mw-text-1); }
+.stageText { fill: var(--mw-surface); font: var(--mw-type-caption-strong); text-anchor: middle; dominant-baseline: central; }
+.front { fill: var(--mw-primary-container); opacity: .45; }
+.frontText { fill: var(--mw-on-primary-container); font: var(--mw-type-caption); }
+.table { fill: var(--mw-surface); stroke: var(--mw-outline-2); stroke-width: 1; }
+.table.myTable { fill: var(--mw-primary-container); stroke: var(--mw-primary); stroke-width: 2; }
+.tableText { fill: var(--mw-text-1); font: var(--mw-type-label); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.myTable + .tableText { fill: var(--mw-on-primary-container); }
+.chair { stroke-width: 1; }
+.chair.taken { fill: var(--mw-text-2); stroke: var(--mw-text-2); }
+.chair.empty { fill: var(--mw-surface); stroke: var(--mw-outline-2); stroke-dasharray: 2 2; }
+.chair.mate { fill: var(--mw-primary-container); stroke: var(--mw-primary); }
+.chair.me { fill: var(--mw-primary); stroke: var(--mw-primary); }
+
+.mates { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.matesTitle { margin: 0; font: var(--mw-type-label); color: var(--mw-text-1); }
+.matesList { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.matesItem { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-12); padding: var(--mw-space-8) 0; border-top: 1px solid var(--mw-outline); font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.matesItem:first-child { border-top: 0; }
+.matesMe { font: var(--mw-type-body-strong); }
+.matesSeat { color: var(--mw-text-2); font-variant-numeric: tabular-nums; }
+.hint { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); }

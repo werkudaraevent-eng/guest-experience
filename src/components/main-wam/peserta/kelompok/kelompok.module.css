@@ -52,3 +52,21 @@
 .roles dd { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .roles div[data-mine] dt { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 339.98px) { .roles div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+/*
+ * Foto kelompok (24 Des 2026): the photo leads the team card at 3:2, never cropped by CSS beyond the browser's own 3:2
+ * cut (object-fit only fills the frame it was made for). Without a photo the frame holds the team's name, quietly.
+ * The change button and what is left sit under the card; the count wraps, never cut.
+ */
+.photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--mw-radius-16); background: var(--mw-surface-2); }
+.team .photo { margin-bottom: var(--mw-space-8); }
+.photoEmpty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-4); aspect-ratio: 3 / 2; margin-bottom: var(--mw-space-8); padding: var(--mw-space-16); border-radius: var(--mw-radius-16); border: 1px dashed currentColor; text-align: center; }
+.photoEmptyName { font: 800 32px/1.05 var(--mw-display-font); letter-spacing: var(--mw-ls-display); overflow-wrap: anywhere; opacity: 0.85; }
+.photoEmptyNote { font: var(--mw-type-body-small); }
+.photoControl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-8) var(--mw-space-12); }
+.photoLeft { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; min-width: 0; }
+.photoPreview { margin: 0; }
+.photoActions { display: flex; flex-direction: column; gap: var(--mw-space-8); width: 100%; }
+.photoStatus { margin: 0; min-height: 1lh; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.photoStatus[role="alert"] { color: var(--mw-error); }
+.fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

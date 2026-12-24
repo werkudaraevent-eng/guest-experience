@@ -25,7 +25,8 @@ export type SessionBodyProps = {
   denahHref: string | null;
   /** Module Peta sekitar hotel: "Lihat di peta" (the place is at the hotel) or "Buka di Maps" (outside, with `external`); null when the place is nowhere on the map. */
   mapLink?: { href: string; external: boolean } | null;
-  slots: { absen?: ReactNode; action?: ReactNode; photos?: ReactNode };
+  /** `seat`: Mejamu of Award Night (the server's AwardSeatBox), nothing for anyone without a plan. */
+  slots: { absen?: ReactNode; action?: ReactNode; photos?: ReactNode; seat?: ReactNode };
   /** The agenda's checklist (module Ceklis), when it has one. */
   checklist?: SessionChecklistProps | null;
   /** Previews: Info lainnya open. */
@@ -93,6 +94,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
           Undangan Award Night khusus untukmu. Buka amplopnya di sini.
         </Banner>
       )}
+      {isAwardNight && !cancelled && slots.seat}
       {gameLink && !cancelled && (
         <Button block icon={<Gamepad2 />} href={gameLink.href}>Buka {gameLink.label}</Button>
       )}

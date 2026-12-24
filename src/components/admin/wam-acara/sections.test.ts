@@ -17,10 +17,10 @@ describe("Admin WAM 2026 sections", () => {
   });
 
   it("hold every page Main WAM needs in Admin WAM, without old Awarding and Silent Meeting", () => {
-    expect(wamAcaraSections.map(section => section.key)).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kamar", "perjalanan", "panduan", "info", "kiriman", "kelompok", "peserta", "game", "kuis", "misi", "karbon", "ai", "operasi", "fotografer", "peta"]);
+    expect(wamAcaraSections.map(section => section.key)).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kamar", "perjalanan", "panduan", "info", "kiriman", "meja", "kelompok", "peserta", "game", "kuis", "misi", "karbon", "ai", "operasi", "fotografer", "peta"]);
     const groups = wamAcaraGroups();
     expect(groups.map(group => group.label)).toEqual(["Ikhtisar", "Persiapan", "Untuk peserta"]);
-    expect(groups.flatMap(group => group.sections.map(section => section.key))).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kiriman", "kelompok", "peserta", "game", "misi", "karbon", "ai", "operasi", "fotografer", "peta"]);
+    expect(groups.flatMap(group => group.sections.map(section => section.key))).toEqual(["ringkasan", "pengaturan", "panitia", "isi", "kiriman", "meja", "kelompok", "peserta", "game", "misi", "karbon", "ai", "operasi", "fotografer", "peta"]);
     expect(wamAcaraMenuKey("kamar")).toBe("isi");
     expect(wamAcaraMenuKey("kuis")).toBe("game");
     expect(wamAcaraMenuKey("game")).toBe("game");

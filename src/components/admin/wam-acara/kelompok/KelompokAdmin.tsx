@@ -10,7 +10,7 @@ import { coordinatorOf, findPeopleWithGroup, groupStats, GROUP_SIZE, sizeNote, t
 import { groupLabel, ungrouped, type GroupIdentity, type GroupPaste } from "@/lib/main-wam/admin/groups";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
 import type { MwGroup } from "@/lib/main-wam/types";
-import { httpApi, type KelompokApi } from "./api";
+import { httpApi, type KelompokApi, type TeamPhotos } from "./api";
 import { ImportSheet } from "./ImportSheet";
 import { MembersSheet } from "./MembersSheet";
 import { MoveSheet } from "./MoveSheet";
@@ -27,7 +27,8 @@ import own from "./kelompok-admin.module.css";
  * A kelompok's sheet also holds its tagline, spesialisasi and motto, and each member's role (migration 202612230002).
  */
 
-export type KelompokData = { groups: MwGroup[]; people: AdminPerson[]; migrated: boolean };
+/** `photos`: every kelompok's photo (migration 202612240001); null while it waits; absent: no photo section (older previews). */
+export type KelompokData = { groups: MwGroup[]; people: AdminPerson[]; migrated: boolean; photos?: TeamPhotos | null };
 
 type MoveState = { people: AdminPerson[]; target?: string; swap?: boolean } | null;
 export type KelompokPreviewSheet = "anggota" | "pindah" | "massal" | "tukar" | "impor";
@@ -41,6 +42,7 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
 }) {
   const { people, migrated } = initial;
   const [groups, setGroups] = useState(initial.groups);
+  const [photos, setPhotos] = useState(initial.photos);
   const directory = useMemo(() => new Map(people.map(person => [person.id, person])), [people]);
   const [message, setMessageState] = useState<Message>(previewError ? { tone: "error", text: previewError } : null);
   const [toast, say] = useToastLine(3500, previewToast ?? null);
@@ -90,6 +92,15 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
       setGroups(await api.role(group.id, employeeId, value));
       return value ? `${nameOf(directory, employeeId)} jadi ${value}.` : `Peran ${nameOf(directory, employeeId)} dikosongkan.`;
     });
+  }
+  async function photoUpload(group: MwGroup, file: File) {
+    await run(`foto-${group.id}`, async () => { setPhotos(await api.photoUpload(group.id, file)); return `Foto ${groupLabel(group)} tersimpan.`; });
+  }
+  async function photoReset(group: MwGroup) {
+    await run(`foto-${group.id}`, async () => { setPhotos(await api.photoReset(group.id)); return `Jatah ganti foto ${groupLabel(group)} kembali 2 kali.`; });
+  }
+  async function photoRemove(group: MwGroup) {
+    await run(`foto-${group.id}`, async () => { setPhotos(await api.photoRemove(group.id)); return `Foto ${groupLabel(group)} dihapus.`; });
   }
   async function move(moves: Move[], summary: string) {
     const ok = await run("pindah", async () => {
@@ -213,7 +224,9 @@ export function KelompokAdmin({ initial, crumbs, title = "Kelompok", api = httpA
     {membersGroup && <MembersSheet key={membersGroup.id} group={membersGroup} directory={directory} busy={busy} onClose={() => setMembersId(null)}
       onCoordinator={employeeId => void lead(membersGroup, employeeId)}
       onMove={chosen => setMoveSheet({ people: chosen })}
-      onIdentity={input => void identity(membersGroup, input)} onRole={(employeeId, value) => void role(membersGroup, employeeId, value)} />}
+      onIdentity={input => void identity(membersGroup, input)} onRole={(employeeId, value) => void role(membersGroup, employeeId, value)}
+      photo={photos === undefined ? undefined : photos === null ? null : photos[membersGroup.id] ?? null}
+      onPhotoUpload={file => void photoUpload(membersGroup, file)} onPhotoReset={() => void photoReset(membersGroup)} onPhotoRemove={() => void photoRemove(membersGroup)} />}
     {moveSheet && <MoveSheet key={moveSheet.people.map(person => person.id).join()} people={moveSheet.people} groups={groups} directory={directory} busy={busy === "pindah"}
       initialTarget={moveSheet.target} initialSwap={moveSheet.swap} onClose={() => { setMoveSheet(null); setMessageState(null); }} onMove={(moves, summary) => void move(moves, summary)} />}
     {importOpen && <ImportSheet groups={groups} people={people} directory={directory} busy={busy === "impor"} onClose={() => { setImportOpen(false); setMessageState(null); }} onSave={paste => void importPaste(paste)} />}

@@ -24,6 +24,8 @@ import { enNavigator } from "./en/navigator";
 import { enNavigatorCatatan } from "./en/navigator-catatan";
 import { enNavigatorKarbon } from "./en/navigator-karbon";
 import { enDresscode } from "./en/dresscode";
+import { enMejaAward } from "./en/meja-award";
+import { enKelompokFoto } from "./en/kelompok-foto";
 
 /*
  * Main WAM's texts in English: a translation of id.ts with exactly the same keys and the same
@@ -31,4 +33,4 @@ import { enDresscode } from "./en/dresscode";
  * Group; Check in; Mosaic; Silent Meeting; Awarding. Texts that admins write (session titles,
  * announcements, guides) are never in here.
  */
-export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan, ...enPoin, ...enNavigator, ...enNavigatorCatatan, ...enNavigatorKarbon, ...enDresscode };
+export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan, ...enPoin, ...enNavigator, ...enNavigatorCatatan, ...enNavigatorKarbon, ...enDresscode, ...enKelompokFoto, ...enMejaAward };

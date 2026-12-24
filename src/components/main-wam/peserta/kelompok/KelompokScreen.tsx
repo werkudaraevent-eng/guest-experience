@@ -4,7 +4,9 @@ import { useState } from "react";
 import { ChevronRight, Users } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Card, EyebrowLabel, IconBox, Pill, Sheet, Text } from "@/components/main-wam/ui";
+import type { TeamPhotoView } from "@/lib/main-wam/kelompok-foto";
 import { rolesInTeam, TEAM_ROLE_TEXT, TEAM_RUMPUN, teamRoleOf, type TeamRole } from "@/lib/main-wam/peran-tim";
+import { TeamPhotoControl, TeamPhotoFrame } from "./TeamPhoto";
 import css from "./kelompok.module.css";
 
 export type KelompokView = {
@@ -18,6 +20,8 @@ export type KelompokView = {
   meId?: string;
   members: { id: string; name: string; department: string; role?: string }[];
   sample?: boolean;
+  /** The team photo (migration 202612240001). Absent: no photo frame at all (Mode demo's sample). */
+  photo?: TeamPhotoView;
 };
 
 /**
@@ -29,6 +33,7 @@ export type KelompokView = {
  */
 export function KelompokScreen({ group }: { group: KelompokView }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [photo, setPhoto] = useState(group.photo ?? null);
   const roles = rolesInTeam(group.members.map(member => member.role));
   const me = group.members.find(member => member.id === group.meId) ?? null;
   const myRole = teamRoleOf(me?.role);
@@ -42,6 +47,7 @@ export function KelompokScreen({ group }: { group: KelompokView }) {
     <ScreenContent>
       <div className={css.stack}>
         <section className={css.team} aria-labelledby="kelompokku-nama">
+          {photo && <TeamPhotoFrame name={group.name} url={photo.url} />}
           <p className={css.teamKicker}>Kelompok {group.number}</p>
           <h2 id="kelompokku-nama" className={css.teamName}>{group.name}</h2>
           {tagline && <p className={css.teamSub}>{tagline}</p>}
@@ -50,6 +56,8 @@ export function KelompokScreen({ group }: { group: KelompokView }) {
           <p className={css.teamStats}>{stats}</p>
           {group.sample && <span><Pill tone="warning">Data contoh Mode demo</Pill></span>}
         </section>
+
+        {photo && !group.sample && <TeamPhotoControl name={group.name} photo={photo} onChanged={setPhoto} />}
 
         {myRole && (
           <Card className={css.mine} onClick={() => setSheetOpen(true)} aria-label={`Peranmu di tim: ${myRole}. Lihat penjelasan peran`}>

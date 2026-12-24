@@ -20,7 +20,7 @@ export function KelompokPreview({ screen, crumbs }: { screen: KelompokPreviewScr
     return sampleKelompok();
   }, [screen]);
   const api = useMemo(() => localApi(groups, { delayMs: 350, fail: screen === "galat" ? "Server belum dapat menyimpan. Coba lagi." : undefined }), [groups, screen]);
-  return <KelompokAdmin key={screen} initial={{ groups, people: sampleKelompokPeople, migrated: screen !== "menunggu" }} crumbs={crumbs} api={api}
+  return <KelompokAdmin key={screen} initial={{ groups, people: sampleKelompokPeople, migrated: screen !== "menunggu", photos: screen === "menunggu" ? null : {} }} crumbs={crumbs} api={api}
     previewSheet={SHEETS[screen]}
     previewRefreshing={screen === "memuat"}
     previewQuery={screen === "cari" ? "tantri" : ""}

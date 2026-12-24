@@ -691,6 +691,12 @@ export const mainWamApi = {
   checklist: (sessionId: string) => `${MAIN_WAM_API}/ceklis/${enc(sessionId)}`,
   /** GET: an item's photo, a redirect to storage (module ceklis). */
   checklistPhoto: (itemId: string, version?: string) => `${MAIN_WAM_API}/ceklis/foto/${enc(itemId)}${mwQuery({ v: version })}`,
+  /** POST {size}: an upload address for my kelompok's photo (members only, at most 2 uploads per kelompok, migration 202612240001). */
+  teamPhotoStart: `${MAIN_WAM_API}/kelompok/foto/unggah`,
+  /** POST {key, token, size}: the photo is uploaded; check it, count the change and keep it. */
+  teamPhotoConfirm: `${MAIN_WAM_API}/kelompok/foto/simpan`,
+  /** GET: a kelompok's photo, a redirect to storage; `v` changes with the photo, so caches refresh. */
+  teamPhoto: (groupId: string, version?: string) => `${MAIN_WAM_API}/kelompok/foto/${enc(groupId)}${mwQuery({ v: version })}`,
   /** GET: a roommate's profile (only answers marked "Rekan bisa lihat ini"); 404 unless we share the room (L01 Kamar). */
   roommate: (id: string) => `${MAIN_WAM_API}/kamar/${enc(id)}`,
   /** GET: my notifications; POST {id?}: mark one, or all, read. */
@@ -875,6 +881,8 @@ export const mainWamAdminPath = {
   operations: `${MAIN_WAM_ADMIN}/operasi`,
   /** Kiriman spesial (23 Dec 2026): Undangan Award Night and WAM Wrapped, sent as a notification with a Beranda card. */
   specials: `${MAIN_WAM_ADMIN}/kiriman`,
+  /** Meja Award Night (24 Dec 2026): round tables, who sits where, moves, and Bagikan otomatis. */
+  awardTables: `${MAIN_WAM_ADMIN}/meja-award-night`,
   /** Jejak karbon: total acara, tiap perjalanan, partisipasi peserta (jumlah saja), dan faktor emisi. */
   carbon: `${MAIN_WAM_ADMIN}/jejak-karbon`,
 };
@@ -917,6 +925,10 @@ export const mainWamAdminApi = {
   groupMove: `${MAIN_WAM_ADMIN_API}/kelompok/pindah`,
   /** PUT {employeeId | null}: who leads one kelompok. */
   groupCoordinator: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok/${enc(id)}/koordinator`,
+  /** GET: a kelompok's photo (redirect); PUT {key, token, size}: set it (no count); PATCH {reset: true}: members' count back to 0; DELETE: remove it. */
+  groupPhoto: (id: string, version?: string) => `${MAIN_WAM_ADMIN_API}/kelompok/${enc(id)}/foto${mwQuery({ v: version })}`,
+  /** POST {size}: an upload address for a kelompok's photo (admin). */
+  groupPhotoStart: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok/${enc(id)}/foto/unggah`,
   activityGroups: `${MAIN_WAM_ADMIN_API}/kelompok-kegiatan`,
   activityGroup: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok-kegiatan/${enc(id)}`,
   /** PUT {floor, note}: a room of HR's pairing (Kuesioner → Kamar). */
@@ -1009,6 +1021,8 @@ export const mainWamAdminApi = {
   operations: `${MAIN_WAM_ADMIN_API}/operasi`,
   /** GET: both kiriman; POST {action simpan|kirim|uji|ingatkan, kind}. */
   specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
+  /** GET: Meja Award Night; POST {action tambah-meja|ubah-meja|hapus-meja|pindah|lepas|bagikan}. */
+  awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
 };
 
 /**
