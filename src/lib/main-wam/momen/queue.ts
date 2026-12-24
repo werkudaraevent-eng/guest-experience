@@ -47,6 +47,8 @@ export type QueueItem = {
   gallery?: boolean;
   /** Optional status or description written with this post. */
   caption?: string | null;
+  /** The words of a text-card post, for the gratitude bonus (not stored on the server). */
+  cardText?: string | null;
 };
 
 /** Backoff with full jitter (AWS): random(0, min(5 minutes, 2 s × 2^attempt)). */

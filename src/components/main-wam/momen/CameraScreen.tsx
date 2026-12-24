@@ -78,7 +78,7 @@ function store(kind: "local" | "session", key: string, value?: string): string |
 /** A shot in the editor: the plain picture as a file (shown by an object URL, kept for the sending and for "Simpan asli"). */
 type Shot = EditorPhoto & { file: File | null };
 /** Photos being looked at before Kirim. `pending` = still being made (a skeleton in the editor); `at`/`where` = when and where the shutter was pressed. */
-type Edit = { key: string; photos: Shot[]; pending: number; fromGallery: boolean; takenAt: string; where: SharedFix | null; sending: boolean };
+type Edit = { key: string; photos: Shot[]; pending: number; fromGallery: boolean; takenAt: string; where: SharedFix | null; sending: boolean; /** The words of a text card (Tulis teks), for the gratitude bonus. */ cardText?: string | null };
 const demoEdit = (demo: EditorDemo): Edit => ({
   key: "demo", pending: demo.pending ?? 0, fromGallery: demo.gallery ?? false, takenAt: "2027-01-05T15:20:00+07:00", where: null, sending: false,
   photos: Array.from({ length: demo.photos ?? 1 }, (_, index) => ({ id: `demo-${index}`, url: demoPicture(index === 0 ? 4 : index * 2 + 1), fromGallery: demo.gallery ?? false, file: null })),
@@ -233,9 +233,9 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   const tagSession = sessions.find(session => session.id === tag) ?? null;
 
   /* Taking: the editor opens at once (the frame is still being made: a skeleton), the shot is only a plain picture until Kirim. */
-  function begin(count: number, fromGallery: boolean): string {
+  function begin(count: number, fromGallery: boolean, cardText: string | null = null): string {
     const key = newId();
-    put({ key, photos: [], pending: count, fromGallery, takenAt: new Date(nowMs() + clockOffset.current).toISOString(), where: fromGallery ? null : geo.fixNow(), sending: false });
+    put({ key, photos: [], pending: count, fromGallery, takenAt: new Date(nowMs() + clockOffset.current).toISOString(), where: fromGallery ? null : geo.fixNow(), sending: false, cardText });
     return key;
   }
   /** Leaves the editor: the pictures it showed are dropped, the camera comes back (Ulangi) or the screen closes (Batal, Kirim). */
@@ -281,7 +281,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
           clientId: newId(), batch, sessionId: tag, takenAt: session.takenAt, createdAt: nowMs() + ready.length,
           width: prepared.width, height: prepared.height, besar, kecil, ubin, state: "antre", attempts: 0, nextAt: 0, error: null, offline: false, photoId: null,
           deferred: navigator.onLine === false, tags: result.tags, geo: where, gallery: session.fromGallery,
-          caption: result.caption?.trim() || null,
+          caption: result.caption?.trim() || null, cardText: session.cardText?.trim() || null,
         });
       } catch (error) {
         problem = error instanceof PhotoProblem ? error.message : t("momen.cam.unreadable");
@@ -401,9 +401,9 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     shutterInput.current?.click();
   }
   /** Files from the phone's own camera or the gallery: the editor opens at once; a file that is not a photo is left out, with the reason. */
-  function open(files: File[], fromGallery: boolean) {
+  function open(files: File[], fromGallery: boolean, cardText: string | null = null) {
     if (!files.length || editRef.current) return;
-    const key = begin(files.length, fromGallery);
+    const key = begin(files.length, fromGallery, cardText);
     const problems = files.map(file => sourceProblem(file));
     const good = files.filter((_, index) => !problems[index]);
     const firstProblem = problems.find(Boolean) ?? null;
@@ -446,7 +446,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     setRenderingCard(true);
     try {
       const file = await renderTextCardFile(cardText, presetId, fontId, now.toISOString());
-      open([file], false);
+      open([file], false, cardText);
     } catch (error) {
       toast.show({ text: error instanceof Error ? error.message : "Gagal menyiapkan kartu teks.", tone: "error" });
     } finally {

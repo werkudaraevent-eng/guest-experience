@@ -1,7 +1,7 @@
 "use client";
 
 import { History } from "lucide-react";
-import { Card, EyebrowLabel, Pill, Text, TextLink } from "@/components/main-wam/ui";
+import { Card, EyebrowLabel, IconButton, Pill, Text } from "@/components/main-wam/ui";
 import type { MisiView } from "@/lib/main-wam/misi/missions";
 import { mainWamPath } from "@/lib/routes";
 import { useNum } from "./MisiParts";
@@ -55,15 +55,16 @@ function Flow({ boxes, ops, label }: { boxes: { value: string; text: string; me?
   </div>;
 }
 
-export function HistoryLink() {
-  return <TextLink href={mainWamPath.pointHistory} icon={<History />} chevron className={css.history}>Riwayat poin</TextLink>;
+/** Riwayat poin: an icon at the top right of Misi (owner, 24 Dec 2026), in place of the link under the cards. */
+export function HistoryAction() {
+  return <IconButton variant="tonal" icon={<History />} label="Riwayat poin" href={mainWamPath.pointHistory} />;
 }
 
 /** Tab Misi kelompok (layar A): the team's points, then the person's estimate. */
 export function KelompokPoin({ view, sample }: { view: MisiView; sample: boolean }) {
   const num = useNum();
   const f = poinFigures(view, sample);
-  if (!f.team) return <HistoryLink />;
+  if (!f.team) return null;
   const total = f.kelompok + f.mandiri;
   return <>
     <Card className={css.card}>
@@ -81,14 +82,13 @@ export function KelompokPoin({ view, sample }: { view: MisiView; sample: boolean
       ]} />
       <p className={css.note}><b>Cara hitung bagianmu:</b> poin misi kelompok {num(f.kelompok)} dibagi rata ke {num(f.members)} anggota, jadi {num(f.share)} per orang. Misi mandiri tidak ikut dibagi, tetap utuh milik yang mengerjakan.</p>
     </Card>}
-    <HistoryLink />
   </>;
 }
 
 /** Tab Misi mandiri (layar B): the person's own points, then why a Misi mandiri counts twice. */
 export function MandiriPoin({ view, sample }: { view: MisiView; sample: boolean }) {
   const num = useNum();
-  if (!sample && view.misiPoints === undefined) return <HistoryLink />;
+  if (!sample && view.misiPoints === undefined) return null;
   const f = poinFigures(view, sample);
   return <>
     <Card className={css.card}>
@@ -104,6 +104,5 @@ export function MandiriPoin({ view, sample }: { view: MisiView; sample: boolean 
       ]} />
       <Text variant="caption" color="2">Poin pribadimu dipakai untuk Peringkat Misi dan poin WLM.</Text>
     </Card>}
-    <HistoryLink />
   </>;
 }

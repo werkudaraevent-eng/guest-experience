@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { summarize, type MisiView } from "@/lib/main-wam/misi/missions";
 import { mainWamPath } from "@/lib/routes";
-import { KelompokPoin, MandiriPoin } from "./PoinRincian";
+import { HistoryAction, KelompokPoin, MandiriPoin } from "./PoinRincian";
 import { MisiScreen } from "./MisiScreen";
 
 /* Rincian poin Misi (prototipe layar A dan B): the team's points, the person's estimate, and the history link. */
@@ -35,14 +35,13 @@ describe("tab Misi kelompok", () => {
     const flow = screen.getByRole("group", { name: "Bagianmu 30 ditambah misi mandirimu 90 sama dengan poin pribadimu 120" });
     expect(flow.textContent).toContain("bagianmu dari misi kelompok");
     expect(document.body.textContent).toContain("Cara hitung bagianmu: poin misi kelompok 270 dibagi rata ke 9 anggota, jadi 30 per orang. Misi mandiri tidak ikut dibagi, tetap utuh milik yang mengerjakan.");
-    expect(screen.getByRole("link", { name: /Riwayat poin/ }).getAttribute("href")).toBe(mainWamPath.pointHistory);
+    expect(screen.queryByRole("link", { name: /Riwayat poin/ })).toBeNull();
     expect(document.body.textContent).not.toContain("Contoh angka");
   });
 
-  it("hides the team card without a kelompok and the estimate without a member count, keeping the history link", () => {
+  it("hides the team card without a kelompok and the estimate without a member count", () => {
     render(<KelompokPoin view={{ ...base, group: null, groupPoints: null }} sample={false} />);
     expect(screen.queryByRole("heading", { name: /Poin tim/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /Riwayat poin/ })).toBeTruthy();
     cleanup();
     render(<KelompokPoin view={{ ...base, memberCount: undefined }} sample={false} />);
     expect(screen.getByRole("heading", { name: "Poin tim CARBON" })).toBeTruthy();
@@ -64,7 +63,6 @@ describe("tab Misi mandiri", () => {
     const twice = screen.getByRole("group", { name: "90 poin utuh untukmu, dan 90 poin ikut menambah poin tim CARBON" });
     expect(twice.textContent).toContain("ikut menambah poin tim CARBON");
     expect(document.body.textContent).toContain("Poin pribadimu dipakai untuk Peringkat Misi dan poin WLM.");
-    expect(screen.getByRole("link", { name: /Riwayat poin/ }).getAttribute("href")).toBe(mainWamPath.pointHistory);
   });
 
   it("leaves out the team box without a kelompok, and the cards for an older answer without misiPoints", () => {
@@ -74,7 +72,6 @@ describe("tab Misi mandiri", () => {
     cleanup();
     render(<MandiriPoin view={{ ...base, misiPoints: undefined }} sample={false} />);
     expect(screen.queryByRole("heading", { name: "Poin pribadimu" })).toBeNull();
-    expect(screen.getByRole("link", { name: /Riwayat poin/ })).toBeTruthy();
   });
 });
 
@@ -84,6 +81,10 @@ describe("on the Misi page", () => {
     expect(document.body.textContent).not.toContain("Termasuk");
     const page = document.body;
     expect(within(page).getByRole("heading", { name: "Poin tim CARBON" })).toBeTruthy();
-    expect(within(page).getByRole("link", { name: /Riwayat poin/ })).toBeTruthy();
+  });
+
+  it("opens Riwayat poin from an icon at the top right (24 Dec 2026)", () => {
+    render(<HistoryAction />);
+    expect(screen.getByRole("link", { name: "Riwayat poin" }).getAttribute("href")).toBe(mainWamPath.pointHistory);
   });
 });

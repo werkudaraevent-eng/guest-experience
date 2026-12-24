@@ -33,7 +33,7 @@ export const AI_PROMPT_META: Record<AiPromptTask, { label: string; description: 
   },
   momen_gratitude: {
     label: "Gratitude di Momen",
-    description: "Menilai rasa syukur atau terima kasih di status posting Momen. Skor di atas batas tinjau memberi bonus poin gratitude.",
+    description: "Menilai rasa syukur atau terima kasih di status posting Momen, termasuk tulisan di kartu teks. Skor di atas batas tinjau memberi bonus poin gratitude.",
   },
 };
 

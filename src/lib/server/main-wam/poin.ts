@@ -81,23 +81,27 @@ async function gratitudeScore(caption: string): Promise<{ score: number; thresho
   } catch { return null; }
 }
 
+/** A kept Momen post as the points read it: its status and, for a text card, the words drawn into it. */
+export type MomenPointPost = { id: string; caption: string | null; cardText?: string | null };
+
 /**
  * A Momen post was kept: its points when the pause has passed, then the gratitude bonus when its status shows
  * gratitude. Runs after the answer is sent (never slows the post).
  */
-export async function awardMomenPost(employeeId: string, photo: { id: string; caption: string | null }, now = new Date()): Promise<void> {
+export async function awardMomenPost(employeeId: string, photo: MomenPointPost, now = new Date()): Promise<void> {
   const { rules, migrated } = await readPointRules();
   if (!migrated) return;
   const last = await lastMomenEarnedAt(employeeId);
   if (momenEarns(last, now, rules)) await addEntry(employeeId, "momen", photo.id, rules.momenPoints, "Posting Momen");
-  const caption = photo.caption?.trim() ?? "";
+  // A text card's words (drawn into the picture) are read with the status (owner, 24 Dec 2026).
+  const caption = [photo.cardText, photo.caption].map(text => text?.trim() ?? "").filter(Boolean).join("\n");
   if (caption.length < 3 || rules.gratitudeMax <= 0) return;
   const judged = await gratitudeScore(caption).catch(() => null);
   if (!judged) return;
   await addEntry(employeeId, "gratitude", photo.id, gratitudePoints(judged.score, rules, judged.threshold), "Gratitude di status Momen");
 }
 
-export function scheduleMomenPoints(employeeId: string, photo: { id: string; caption: string | null }): void {
+export function scheduleMomenPoints(employeeId: string, photo: MomenPointPost): void {
   try { after(() => awardMomenPost(employeeId, photo)); } catch { /* not inside a request */ }
 }
 

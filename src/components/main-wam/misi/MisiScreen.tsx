@@ -13,7 +13,7 @@ import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { errorText, misiRequest } from "./request";
 import { FromPhotos } from "./FromPhotos";
 import { kindIcon, ReqChips, ReqIcon, useNum } from "./MisiParts";
-import { KelompokPoin, MandiriPoin, SAMPLE_POIN } from "./PoinRincian";
+import { HistoryAction, KelompokPoin, MandiriPoin, SAMPLE_POIN } from "./PoinRincian";
 import css from "./misi.module.css";
 
 const RING = 226; // 2π × 36, the ring's circumference
@@ -70,11 +70,10 @@ export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** D
   const group = view.group ?? null;
 
   return <ScreenContent className={css.page}>
-    {view.leaderboardOpen && (
-      <ShellActions>
-        <Button size="m" variant="secondary" icon={<Trophy />} href={mainWamPath.missionRank}>{t("misi.page.rankButton")}</Button>
-      </ShellActions>
-    )}
+    <ShellActions>
+      <HistoryAction />
+      {view.leaderboardOpen && <Button size="m" variant="secondary" icon={<Trophy />} href={mainWamPath.missionRank}>{t("misi.page.rankButton")}</Button>}
+    </ShellActions>
     <Segmented<"kelompok" | "mandiri">
       label="Jenis misi"
       value={scope}

@@ -53,6 +53,6 @@ describe("a Momen photo's points", () => {
 
   it("a participant's photo earns its points as before", async () => {
     await upload.confirmUpload(context("Creative Designer"), photo);
-    expect(points.calls).toEqual([{ employeeId: "p1", photo: { id: `p1-${photo.clientId}`, caption: "Terima kasih" } }]);
+    expect(points.calls).toEqual([{ employeeId: "p1", photo: { id: `p1-${photo.clientId}`, caption: "Terima kasih", cardText: null } }]);
   });
 });

@@ -35,3 +35,11 @@ describe("photoStartSchema's extras", () => {
     expect(photoStartSchema.safeParse({ ...base, geo: { latitude: 0, longitude: 0, accuracy: 5, altitude: 3 } }).success).toBe(false);
   });
 });
+
+describe("photoStartSchema's text-card words (24 Dec 2026)", () => {
+  it("carries a text card's words for the gratitude bonus, trimmed, and leaves them out of a photo", () => {
+    expect(photoStartSchema.parse({ ...base, cardText: "  Terima kasih tim  " }).cardText).toBe("Terima kasih tim");
+    expect(photoStartSchema.parse(base).cardText).toBeUndefined();
+    expect(photoStartSchema.safeParse({ ...base, cardText: "x".repeat(121) }).success).toBe(false);
+  });
+});

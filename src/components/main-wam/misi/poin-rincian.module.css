@@ -30,7 +30,6 @@
 .note { margin: 0; padding: 12px 14px; border-radius: var(--mw-radius-16); background: var(--mw-surface-2); font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .note b { color: var(--mw-text-1); }
 
-.history { align-self: flex-start; }
 
 @media (max-width: 299.98px) {
   .flow, .flow[data-count="2"] { grid-template-columns: minmax(0, 1fr); }

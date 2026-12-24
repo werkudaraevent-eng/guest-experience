@@ -111,6 +111,11 @@ export const photoStartSchema = z.object({
   gallery: z.boolean().default(false),
   /** Optional status or description attached to the post. */
   caption: z.string().trim().max(CAPTION_MAX, "Status maksimal 120 karakter.").nullable().optional(),
+  /**
+   * The words of a text-card post (Tulis teks), which the photo carries only as pixels (owner, 24 Dec 2026): read with
+   * the status for the gratitude bonus, never stored.
+   */
+  cardText: z.string().trim().max(CAPTION_MAX, "Teks kartu maksimal 120 karakter.").nullable().optional(),
 });
 /** What the phone sends (tags, geo and gallery may be left out: the schema fills them in). */
 export type PhotoStart = z.input<typeof photoStartSchema>;
