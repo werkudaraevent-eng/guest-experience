@@ -1,10 +1,12 @@
 import { VoteControlScreen } from "@/components/main-wam/game/vote/VoteControlScreen";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
+import { voteBoard } from "@/lib/server/main-wam/vote";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kendali Vote · WAM", robots: { index: false } };
 
 export default async function VoteControlPage() {
   await requireActionPage("kelola", "/wam2026/kelola/game/vote");
-  return <VoteControlScreen />;
+  const initial = await voteBoard(new Date());
+  return <VoteControlScreen initial={initial} />;
 }

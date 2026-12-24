@@ -1,0 +1,21 @@
+/* Wahana Jatim Park 1: the ride photo, a sent photo and its preview. Tokens only; the rest is game.module.css. */
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--mw-radius-16);
+  background: var(--mw-surface-2);
+}
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.status {
+  font: var(--mw-type-body-small);
+  color: var(--mw-text-2);
+  min-height: 1em;
+}

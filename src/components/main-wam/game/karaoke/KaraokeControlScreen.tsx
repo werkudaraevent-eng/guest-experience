@@ -4,114 +4,128 @@ import { useState } from "react";
 import { Pencil, Plus, Shuffle, Trash2, TriangleAlert } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, Segmented, Sheet, TextField, useToast } from "@/components/main-wam/ui";
-import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_BATTLES, type KaraokeBattleSample, type KaraokeScreenMode } from "@/lib/main-wam/sample-v2";
+import { errorText, praWamRequest } from "@/components/pra-wam/api";
+import {
+  activeBattle,
+  applyKaraokeStep,
+  KaraokeRefusal,
+  performerName,
+  stepOf,
+  type KaraokeBattle,
+  type KaraokeControlInput,
+  type KaraokeScreenMode,
+  type KaraokeView,
+} from "@/lib/main-wam/karaoke";
+import { mainWamApi } from "@/lib/routes";
+import { useKaraokeView } from "./useKaraokeView";
 import css from "../game.module.css";
 
-type VoteStep = "idle" | "voteA" | "voteB" | "done";
-const GROUP_NAMES = SAMPLE_GROUPS_V2.map(g => g.name);
-
 /**
- * Ruang kontrol panitia Karaoke Battle (desain final 9aj, satu halaman HP).
- * Pratinjau layar besar 16:9 gelap, segmen Tampilkan di layar, Acak pasangan,
- * kartu battle aktif dengan satu tombol besar berurutan, dan jadwal battle.
+ * Ruang kontrol panitia Karaoke Battle (desain final 9aj, satu halaman HP), dari data tersimpan
+ * (src/lib/server/main-wam/karaoke.ts): pratinjau layar besar 16:9 gelap, segmen Tampilkan di layar,
+ * Acak pasangan, kartu battle aktif dengan satu tombol besar berurutan, dan jadwal battle. Tiap langkah
+ * dikirim ke server; Mode demo tanpa battle tersimpan menjalankan langkah yang sama di HP saja.
  */
-export function KaraokeControlScreen() {
-  const [screenMode, setScreenMode] = useState<KaraokeScreenMode>("tim");
-  const [battles, setBattles] = useState<KaraokeBattleSample[]>(SAMPLE_KARAOKE_BATTLES);
-  const [activeIdx, setActiveIdx] = useState(1);
-  const [voteStep, setVoteStep] = useState<VoteStep>("idle");
+export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
+  const [view, setView] = useKaraokeView(mainWamApi.karaokeControl, initial);
+  const [busy, setBusy] = useState(false);
   const [shuffling, setShuffling] = useState(false);
-  const [started, setStarted] = useState(false);
-  const [editItem, setEditItem] = useState<KaraokeBattleSample | null>(null);
+  const [editItem, setEditItem] = useState<KaraokeBattle | null>(null);
   const [editA, setEditA] = useState("");
   const [editB, setEditB] = useState("");
   const [editTime, setEditTime] = useState("");
   const [formError, setFormError] = useState("");
   const toast = useToast();
 
-  const audienceVotes = voteStep === "idle" ? 0 : voteStep === "voteA" ? 34 : 41;
-  const bodVotes = voteStep === "idle" ? 0 : voteStep === "voteA" ? 1 : 2;
-  const active = battles[activeIdx] ?? battles[0];
-  const votingTeam = voteStep === "voteB" ? active?.groupB : active?.groupA;
+  const battles = view.battles;
+  const groupNames = view.groups.map(g => g.name);
+  const screenMode = view.live.screenMode;
+  const active = activeBattle(battles, view.live);
+  const voteStep = stepOf(active, view.live);
+  const started = battles.some(b => b.status !== "menunggu");
+  const { audience, audienceTotal, bod: bodVotes, bodTotal } = view.counts;
+  const votingTeam = active && view.live.votingTeam ? performerName(active, view.live.votingTeam) : active?.groupA;
 
-  function triggerShuffle() {
-    if (started) return;
+  /** One step: on the server, or on this phone for Mode demo's sample. True when it went through. */
+  async function run(input: KaraokeControlInput, done?: string): Promise<boolean> {
+    if (view.demo) {
+      try {
+        const next = applyKaraokeStep(view, input, { groups: view.groups, newId: () => `krk-${Date.now()}` });
+        setView({ ...view, ...next });
+      } catch (error) {
+        toast.show({ text: error instanceof KaraokeRefusal ? error.message : "Langkah belum dapat dijalankan.", tone: "error" });
+        return false;
+      }
+      if (done) toast.show({ text: done, tone: "success" });
+      return true;
+    }
+    if (busy) return false;
+    setBusy(true);
+    try {
+      const { data } = await praWamRequest<KaraokeView>(mainWamApi.karaokeControl, { method: "POST", json: input });
+      setView(data);
+      if (done) toast.show({ text: done, tone: "success" });
+      return true;
+    } catch (error) {
+      toast.show({ text: errorText(error), tone: "error" });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function triggerShuffle() {
+    if (started || shuffling) return;
     setShuffling(true);
-    setScreenMode("tim");
     const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const finish = () => {
-      const shuffled = [...GROUP_NAMES].sort(() => Math.random() - 0.5);
-      setBattles([
-        { id: "krk-1", order: 1, day: "Sel 5 Jan", groupA: shuffled[0], groupB: shuffled[1], time: "19.30", status: "menunggu" },
-        { id: "krk-2", order: 2, day: "Sel 5 Jan", groupA: shuffled[2], groupB: shuffled[3], time: "19.50", status: "menunggu" },
-        { id: "krk-3", order: 3, day: "Sel 5 Jan", groupA: shuffled[4], groupB: shuffled[5], time: "20.10", status: "menunggu" },
-      ]);
-      setShuffling(false);
-      toast.show({ text: "Pasangan battle diacak", tone: "success" });
-    };
-    if (reduced) finish();
-    else window.setTimeout(finish, 900);
+    const wait = new Promise(resolve => window.setTimeout(resolve, reduced ? 0 : 900));
+    const [ok] = await Promise.all([run({ action: "shuffle" }), wait]);
+    setShuffling(false);
+    if (ok) toast.show({ text: "Pasangan battle diacak", tone: "success" });
   }
 
   function advanceVote() {
     if (!active) return;
-    if (voteStep === "idle") {
-      setStarted(true);
-      setVoteStep("voteA");
-      setScreenMode("vote");
-      setBattles(prev => prev.map((b, i) => i === activeIdx ? { ...b, status: "berlangsung" } : b));
-    } else if (voteStep === "voteA") {
-      setVoteStep("voteB");
-      setScreenMode("vote");
-    } else if (voteStep === "voteB") {
-      setVoteStep("done");
-      setScreenMode("selesai");
-      setBattles(prev => prev.map((b, i) => i === activeIdx ? { ...b, status: "selesai" } : b));
-    } else {
-      const next = (activeIdx + 1) % battles.length;
-      setActiveIdx(next);
-      setVoteStep("idle");
-      setScreenMode("vs");
-    }
+    if (voteStep === "idle") void run({ action: "vote_open", team: "a" });
+    else if (voteStep === "voteA") void run({ action: "vote_open", team: "b" });
+    else if (voteStep === "voteB") void run({ action: "finish" });
+    else void run({ action: "next" });
   }
 
-  function openEdit(b: KaraokeBattleSample) {
-    setEditItem(b);
-    setEditA(b.groupA);
-    setEditB(b.groupB);
-    setEditTime(b.time);
+  function openEdit(b: KaraokeBattle | null) {
+    setEditItem(b ?? { id: "", order: battles.length + 1, time: "20.30", status: "menunggu", groupAId: null, groupBId: null, groupA: groupNames[0] ?? "", groupB: groupNames[1] ?? "" });
+    setEditA(b?.groupA ?? groupNames[0] ?? "");
+    setEditB(b?.groupB ?? groupNames[1] ?? "");
+    setEditTime(b?.time ?? "20.30");
     setFormError("");
   }
 
-  function saveEdit() {
+  async function saveEdit() {
     if (!editItem) return;
-    if (!editA.trim() || !editB.trim() || editA.trim() === editB.trim()) {
+    if (!editA.trim() || !editB.trim() || editA.trim().toLowerCase() === editB.trim().toLowerCase()) {
       setFormError("Kelompok A dan Kelompok B tidak boleh sama.");
       return;
     }
-    setBattles(prev => prev.map(b => b.id === editItem.id ? { ...b, groupA: editA.trim(), groupB: editB.trim(), time: editTime.trim() || b.time } : b));
-    setEditItem(null);
-    toast.show({ text: "Battle diperbarui", tone: "success" });
+    const idOf = (name: string) => view.groups.find(g => g.name.toLowerCase() === name.trim().toLowerCase())?.id;
+    const groupAId = idOf(editA);
+    const groupBId = idOf(editB);
+    if (!groupAId || !groupBId) {
+      setFormError(`Tulis nama kelompok seperti di daftar: ${groupNames.join(", ")}.`);
+      return;
+    }
+    const time = editTime.trim() || editItem.time;
+    if (!/^([01]\d|2[0-3])[.:][0-5]\d$/.test(time)) {
+      setFormError("Tulis jam seperti 19.30.");
+      return;
+    }
+    const ok = await run({ action: "battle_save", ...(editItem.id ? { id: editItem.id } : {}), groupAId, groupBId, time }, editItem.id ? "Battle diperbarui" : "Battle ditambahkan");
+    if (ok) setEditItem(null);
   }
 
-  function addBattle() {
-    const next: KaraokeBattleSample = {
-      id: `krk-${Date.now()}`,
-      order: battles.length + 1,
-      day: "Sel 5 Jan",
-      groupA: GROUP_NAMES[0],
-      groupB: GROUP_NAMES[1],
-      time: "20.30",
-      status: "menunggu",
-    };
-    setBattles(prev => [...prev, next]);
-    openEdit(next);
-  }
-
-  function removeBattle(id: string) {
-    setBattles(prev => prev.filter(b => b.id !== id));
-    setEditItem(null);
-    toast.show({ text: "Battle dihapus", tone: "info" });
+  async function removeBattle(id: string) {
+    if (!id) { setEditItem(null); return; }
+    const ok = await run({ action: "battle_delete", id }, "Battle dihapus");
+    if (ok) setEditItem(null);
   }
 
   const nextActionLabel = voteStep === "idle"
@@ -136,7 +150,7 @@ export function KaraokeControlScreen() {
             <>
               <span className={css.kickerDark}>SIAPA MELAWAN SIAPA?</span>
               <div className={css.rowWrap} style={{ justifyContent: "center" }}>
-                {GROUP_NAMES.map(name => <Pill key={name} tone="onmedia">{name}</Pill>)}
+                {groupNames.map(name => <Pill key={name} tone="onmedia">{name}</Pill>)}
               </div>
             </>
           ) : screenMode === "jadwal" ? (
@@ -152,9 +166,9 @@ export function KaraokeControlScreen() {
           ) : screenMode === "vote" ? (
             <>
               <span className={css.kickerDark}>NILAI {votingTeam?.toUpperCase()}</span>
-              <p className={css.stageVotes}>{audienceVotes} / 50</p>
-              <p className={css.bodyDark}>penonton sudah menilai · BOD {bodVotes} / 2</p>
-              <div className={css.stageBar}><div className={css.stageBarFill} style={{ width: `${Math.min(100, (audienceVotes / 50) * 100)}%` }} /></div>
+              <p className={css.stageVotes}>{audience} / {audienceTotal}</p>
+              <p className={css.bodyDark}>penonton sudah menilai · BOD {bodVotes} / {bodTotal}</p>
+              <div className={css.stageBar}><div className={css.stageBarFill} style={{ width: `${audienceTotal ? Math.min(100, (audience / audienceTotal) * 100) : 0}%` }} /></div>
               <p className={css.bodyDark}>Buka aplikasi WAM untuk menilai</p>
             </>
           ) : screenMode === "selesai" ? (
@@ -173,7 +187,7 @@ export function KaraokeControlScreen() {
           <Segmented<KaraokeScreenMode>
             label="Mode layar besar"
             value={screenMode}
-            onChange={setScreenMode}
+            onChange={mode => void run({ action: "screen", mode })}
             options={[
               { value: "tim", label: "Tim" },
               { value: "jadwal", label: "Jadwal" },
@@ -191,7 +205,7 @@ export function KaraokeControlScreen() {
             <h2 className={css.heading}>Acak pasangan</h2>
             <Pill tone={started ? "neutral" : "success"}>{started ? "Terkunci" : "Siap"}</Pill>
           </div>
-          <Button block variant="secondary" icon={<Shuffle />} disabled={started || shuffling} onClick={triggerShuffle}>
+          <Button block variant="secondary" icon={<Shuffle />} disabled={started || shuffling || busy} onClick={triggerShuffle}>
             {started ? "Terkunci setelah battle 1 mulai" : "Acak pasangan"}
           </Button>
         </section>
@@ -205,13 +219,13 @@ export function KaraokeControlScreen() {
                 {voteStep === "idle" ? "Siap" : voteStep === "voteA" ? `Vote ${active.groupA}` : voteStep === "voteB" ? `Vote ${active.groupB}` : "Selesai"}
               </Pill>
             </div>
-            <p className={css.body}>Penonton {audienceVotes}/50 · BOD {bodVotes}/2</p>
-            {(voteStep === "voteA" || voteStep === "voteB") && bodVotes < 2 && (
-              <Banner tone="warning" icon={<TriangleAlert />}>Penilaian BOD belum lengkap ({bodVotes} dari 2).</Banner>
+            <p className={css.body}>Penonton {audience}/{audienceTotal} · BOD {bodVotes}/{bodTotal}</p>
+            {(voteStep === "voteA" || voteStep === "voteB") && bodVotes < bodTotal && (
+              <Banner tone="warning" icon={<TriangleAlert />}>Penilaian BOD belum lengkap ({bodVotes} dari {bodTotal}).</Banner>
             )}
-            <Button block onClick={advanceVote}>{nextActionLabel}</Button>
+            <Button block disabled={busy} onClick={advanceVote}>{nextActionLabel}</Button>
             {(voteStep === "voteA" || voteStep === "voteB") && (
-              <Button block variant="text" onClick={() => { setVoteStep("idle"); setScreenMode("jeda"); }}>
+              <Button block variant="text" disabled={busy} onClick={() => void run({ action: "pause" })}>
                 Tutup vote tanpa lanjut
               </Button>
             )}
@@ -222,7 +236,7 @@ export function KaraokeControlScreen() {
         <section className={css.card}>
           <div className={css.row}>
             <h2 className={css.heading}>Jadwal battle</h2>
-            <Button size="m" variant="secondary" icon={<Plus />} onClick={addBattle}>Tambah</Button>
+            <Button size="m" variant="secondary" icon={<Plus />} disabled={view.groups.length < 2} onClick={() => openEdit(null)}>Tambah</Button>
           </div>
           {battles.map(b => (
             <div key={b.id} className={css.row}>
@@ -241,6 +255,8 @@ export function KaraokeControlScreen() {
           ))}
         </section>
 
+        {!view.demo && !view.migrated && <Banner tone="warning">Karaoke Battle menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+
         <Sheet open={!!editItem} onClose={() => setEditItem(null)} title="Ubah battle">
           {editItem && (
             <div className={css.stack}>
@@ -248,8 +264,8 @@ export function KaraokeControlScreen() {
               <TextField label="Kelompok A" value={editA} onChange={e => setEditA(e.target.value)} />
               <TextField label="Kelompok B" value={editB} onChange={e => setEditB(e.target.value)} />
               <TextField label="Jam (DRAF)" value={editTime} onChange={e => setEditTime(e.target.value)} />
-              <Button block onClick={saveEdit}>Simpan perubahan</Button>
-              <Button block variant="danger-outline" icon={<Trash2 />} onClick={() => removeBattle(editItem.id)}>Hapus battle</Button>
+              <Button block disabled={busy} onClick={saveEdit}>Simpan perubahan</Button>
+              <Button block variant="danger-outline" icon={<Trash2 />} disabled={busy} onClick={() => removeBattle(editItem.id)}>Hapus battle</Button>
             </div>
           )}
         </Sheet>

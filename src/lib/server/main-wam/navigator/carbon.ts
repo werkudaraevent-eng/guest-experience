@@ -25,7 +25,8 @@ import { carbonAnswerKeys, carbonAnswerRowKey, insertCarbonAnswerIfNone } from "
  * add-only save, instead of its old sample rows): 403 for everyone else.
  */
 export function requireNavigator(context: MainWamContext): MainWamContext {
-  const committee = context.viewer.roles.includes("panitia") || context.viewer.roles.includes("admin");
+  const roles = context.viewer.roles ?? [];
+  const committee = roles.includes("panitia") || roles.includes("admin");
   if (!isNavigator(context.viewer) && !committee) throw new ServiceError(403, "Halaman ini khusus Navigator WAM dan panitia.");
   return context;
 }

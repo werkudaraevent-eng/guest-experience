@@ -1,0 +1,21 @@
+import { bingoPhotoConfirmSchema } from "@/lib/main-wam/bingo";
+import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { confirmBingoPhoto } from "@/lib/server/main-wam/bingo";
+import { requireMainWamApi } from "@/lib/server/main-wam/gate";
+
+export const dynamic = "force-dynamic";
+/** The AI looks at the photo before the answer (25 seconds per provider at most). */
+export const maxDuration = 60;
+
+/** POST {cellId, size, key, token}: the photo is in storage; check it, save it as the next try, let the AI look. */
+export async function POST(request: Request) {
+  return handle(async () => {
+    const context = await requireMainWamApi();
+    checkOrigin(request);
+    const input = validate(bingoPhotoConfirmSchema, await readJson(request, 1_000));
+    await enforceRateLimit(request, "mw-bingo-foto-kirim", 60);
+    const outcome = await confirmBingoPhoto(context, input);
+    const message = outcome.status === "sah" ? "Kotak sah." : outcome.status === "ulangi" ? "Foto belum sesuai. Silakan kirim ulang." : "Foto dikirim untuk diperiksa panitia.";
+    return success(outcome, message);
+  });
+}

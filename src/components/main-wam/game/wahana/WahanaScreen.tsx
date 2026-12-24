@@ -1,38 +1,73 @@
 "use client";
 
-import { useState } from "react";
-import { Camera, Filter } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Filter, Send } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, ChipRow, FilterChip, GroupBadge, Pill, Sheet, useToast } from "@/components/main-wam/ui";
-import { SAMPLE_WAHANA_RIDES, type WahanaRideSample, type WahanaTier } from "@/lib/main-wam/sample-v2";
+import { Banner, Button, ChipRow, FilterChip, GroupBadge, Pill, ProgressBar, Sheet, useToast, type PillTone } from "@/components/main-wam/ui";
+import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
+import { acceptPhotos } from "@/lib/pra-wam/photo";
+import { mainWamApi } from "@/lib/routes";
+import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, type WahanaRideView, type WahanaStatus, type WahanaTierName, type WahanaView } from "@/lib/main-wam/wahana";
+import { prepareWahanaPhoto, uploadWahanaPhoto, type WahanaTicket } from "./wahanaFoto";
 import css from "../game.module.css";
+import wcss from "./wahana.module.css";
 
-const TIERS: ("Semua" | WahanaTier)[] = ["Semua", "Ekstrem", "Adrenalin", "Seru", "Santai"];
-const TEAM_PROGRESS = [
-  { name: "Rani", count: 2 },
-  { name: "Bima", count: 3 },
-  { name: "Dimas", count: 2 },
-  { name: "Sari", count: 1 },
-  { name: "Nanda", count: 2 },
-  { name: "Raka", count: 2 },
-];
+const TIERS: ("Semua" | WahanaTierName)[] = ["Semua", "Ekstrem", "Adrenalin", "Seru", "Santai"];
+const STATUS: Record<WahanaStatus, { tone: PillTone; label: string }> = {
+  sah: { tone: "success", label: "Sah" },
+  ditinjau: { tone: "warning", label: "Ditinjau" },
+  ditolak: { tone: "error", label: "Ditolak" },
+};
+const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false });
+const clock = (iso: string | null) => (iso ? WIB.format(new Date(iso)).replace(":", ".") : "");
 
-/** Tantangan Wahana Jatim Park 1 (FigCraft halaman 23): satu halaman tanpa tab. */
-export function WahanaScreen() {
-  const [tier, setTier] = useState<"Semua" | WahanaTier>("Semua");
-  const [rides, setRides] = useState<WahanaRideSample[]>(SAMPLE_WAHANA_RIDES.filter(r => !r.reserve));
-  const [picked, setPicked] = useState<WahanaRideSample | null>(null);
-  const [mySlotId, setMySlotId] = useState<string | null>(null);
+/** Tantangan Wahana Jatim Park 1 (FigCraft halaman 23): satu halaman tanpa tab. Mode demo: data contoh, tidak ada yang dikirim. */
+export function WahanaScreen({ initial }: { initial: WahanaView }) {
+  const [view, setView] = useState(initial);
+  const [tier, setTier] = useState<"Semua" | WahanaTierName>("Semua");
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [camera, setCamera] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const toast = useToast();
 
-  const shown = rides.filter(r => tier === "Semua" || r.tier === tier);
+  const picked = view.rides.find(r => r.id === pickedId) ?? null;
+  const shown = view.rides.filter(r => tier === "Semua" || r.tier === tier);
+  const canPlay = view.sample || !!view.group;
 
-  function claimSlot(ride: WahanaRideSample) {
-    if (!ride.active) return;
-    setMySlotId(ride.id);
-    setRides(prev => prev.map(r => r.id === ride.id ? { ...r, slotsTaken: Math.min(r.slotsTotal, r.slotsTaken + 1) } : r));
-    setPicked(null);
-    toast.show({ text: `Slot ${ride.name} dipegang (otomatis lepas 45 menit)`, tone: "success" });
+  function close() {
+    setPickedId(null);
+    setCamera(false);
+  }
+
+  async function claimSlot(ride: WahanaRideView) {
+    if (!ride.active || busy) return;
+    if (view.sample) {
+      setView(prev => ({ ...prev, rides: prev.rides.map(r => r.id === ride.id ? { ...r, mine: true, slotsTaken: Math.min(r.slotsTotal, r.slotsTaken + 1) } : { ...r, mine: false }) }));
+      close();
+      toast.show({ text: `Slot ${ride.name} dipegang (otomatis lepas ${WAHANA_HOLD_MINUTES} menit)`, tone: "success" });
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data } = await mwRequest<WahanaView>(mainWamApi.wahanaSlot(ride.id), { method: "POST" });
+      setView(data);
+      close();
+      toast.show({ text: `Slot ${ride.name} dipegang (otomatis lepas ${WAHANA_HOLD_MINUTES} menit)`, tone: "success" });
+    } catch (error) {
+      toast.show({ text: failText(error), tone: "error" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openCamera() {
+    if (view.sample) {
+      close();
+      toast.show({ text: "Kamera untuk teman siap digunakan", tone: "info" });
+      return;
+    }
+    setCamera(true);
   }
 
   return (
@@ -41,27 +76,32 @@ export function WahanaScreen() {
         <section className={css.card}>
           <div className={css.row}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <GroupBadge number={1} size="s" label="Kelompok 1 OPUS" />
+              {view.group && <GroupBadge number={view.group.number} size="s" label={`Kelompok ${view.group.number} ${view.group.name}`} />}
               <div>
                 <p className={css.kicker}>GAME 4 · JATIM PARK 1 · 09.00 sampai 13.00</p>
                 <h2 className={css.heading}>Wahana Jatim Park 1</h2>
               </div>
             </div>
-            <Pill tone="primary">655 poin</Pill>
+            <Pill tone="primary">{view.points} poin</Pill>
           </div>
-          <div className={css.rowWrap}>
-            <Pill tone="success">Bonus kompak +100</Pill>
-            <Pill tone="success">Bonus jelajah +75</Pill>
-          </div>
-          <p className={css.body}>Maksimal 3 wahana berbeda per orang, 1 slot dipegang sekaligus. Pemotret berdiri di luar pagar wahana.</p>
-          <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>
+          {view.sample && (
+            <div className={css.rowWrap}>
+              <Pill tone="success">Bonus kompak +100</Pill>
+              <Pill tone="success">Bonus jelajah +75</Pill>
+            </div>
+          )}
+          <p className={css.body}>Maksimal {WAHANA_RIDES_PER_PERSON} wahana berbeda per orang, 1 slot dipegang sekaligus. Pemotret berdiri di luar pagar wahana.</p>
+          {view.sample && <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>}
+          {!view.sample && !view.group && <Banner tone="info">Kamu belum masuk kelompok. Slot dan foto wahana terbuka setelah kelompok diumumkan.</Banner>}
         </section>
 
-        <div className={css.memberStrip} aria-label="Progres anggota kelompok">
-          {TEAM_PROGRESS.map(m => (
-            <span key={m.name} className={css.memberChip}>{m.name} · {m.count}/3</span>
-          ))}
-        </div>
+        {view.members.length > 0 && (
+          <div className={css.memberStrip} aria-label="Progres anggota kelompok">
+            {view.members.map(m => (
+              <span key={m.id} className={css.memberChip}>{m.name} · {m.count}/{WAHANA_RIDES_PER_PERSON}</span>
+            ))}
+          </div>
+        )}
 
         <ChipRow scroll label="Saring tingkat wahana">
           {TIERS.map(t => (
@@ -71,50 +111,172 @@ export function WahanaScreen() {
           ))}
         </ChipRow>
 
+        {!view.rides.length && <Banner tone="info">Daftar wahana belum disiapkan panitia.</Banner>}
+
         <div className={css.rideGrid}>
           {shown.map(r => (
             <button
               key={r.id}
               type="button"
               className={`${css.rideCard} ${!r.active ? css.rideCardOff : ""}`}
-              onClick={() => setPicked(r)}
+              onClick={() => { setCamera(false); setPickedId(r.id); }}
             >
               <span className={css.rideText}>
                 <span className={css.rideName}>{r.name}</span>
-                <span className={css.rideMeta}>{r.tier} · {r.heightReq} · +{r.points} poin</span>
+                <span className={css.rideMeta}>{[r.tier, r.heightReq, `+${r.points} poin`].filter(Boolean).join(" · ")}</span>
               </span>
-              <Pill tone={!r.active ? "neutral" : mySlotId === r.id ? "active" : r.slotsTaken >= r.slotsTotal ? "warning" : "success"}>
-                {!r.active ? "Nonaktif" : mySlotId === r.id ? "Slotmu" : `${r.slotsTaken}/${r.slotsTotal} slot`}
-              </Pill>
+              <RidePill ride={r} />
             </button>
           ))}
         </div>
 
+        {view.submissions.length > 0 && (
+          <section className={css.stack} aria-label="Foto wahana kelompok">
+            <p className={css.kicker}>Foto kelompok</p>
+            {view.submissions.map(s => (
+              <div key={s.id} className={css.card}>
+                <div className={css.row}>
+                  <span className={css.rideText}>
+                    <span className={css.rideName}>{s.rideName}</span>
+                    <span className={css.rideMeta}>{[s.riderName, clock(s.at), s.status === "ditolak" ? s.note : ""].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <Pill tone={STATUS[s.status].tone}>{STATUS[s.status].label}</Pill>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
         <Sheet
           open={!!picked}
-          onClose={() => setPicked(null)}
+          onClose={close}
+          locked={busy || sending}
           title={picked?.name ?? "Wahana"}
-          subtitle={picked ? `${picked.tier} · +${picked.points} poin · ${picked.heightReq}` : undefined}
+          subtitle={picked ? [picked.tier, `+${picked.points} poin`, picked.heightReq].filter(Boolean).join(" · ") : undefined}
         >
           {picked && (
             <div className={css.stack}>
+              {picked.imageUrl && (
+                // A private photo behind a short-lived storage address: a plain <img> (next/image would fetch it through the optimizer).
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className={wcss.photo} src={picked.imageUrl} alt={`Foto ${picked.name}`} decoding="async" />
+              )}
+              {picked.photoRule && <p className={css.body}>{picked.photoRule}</p>}
               <p className={css.body}>Slot kelompok: {picked.slotsTaken} dari {picked.slotsTotal} terpakai.</p>
-              {picked.active ? (
+              {picked.mine && picked.myExpiresAt && <p className={css.body}>Slotmu lepas otomatis pukul {clock(picked.myExpiresAt)}.</p>}
+              {!picked.active ? (
+                <Banner tone="warning">Wahana ini sedang dinonaktifkan sementara oleh panitia.</Banner>
+              ) : camera ? (
+                <PhotoPanel ride={picked} ready={view.ready} onBusy={setSending} onBack={() => setCamera(false)}
+                  onSent={next => { setView(next); close(); toast.show({ text: "Foto terkirim. Panitia akan meninjau.", tone: "success" }); }} />
+              ) : (
                 <>
-                  <Button block onClick={() => claimSlot(picked)} disabled={mySlotId === picked.id}>
-                    {mySlotId === picked.id ? "Kamu sedang memegang slot" : "Ambil slot wahana"}
+                  <Button block onClick={() => void claimSlot(picked)} loading={busy}
+                    disabled={!canPlay || picked.mine || (!picked.mine && picked.slotsTaken >= picked.slotsTotal)}>
+                    {picked.mine ? "Kamu sedang memegang slot" : picked.slotsTaken >= picked.slotsTotal ? "Slot kelompok penuh" : "Ambil slot wahana"}
                   </Button>
-                  <Button block variant="secondary" icon={<Camera />} onClick={() => { setPicked(null); toast.show({ text: "Kamera untuk teman siap digunakan", tone: "info" }); }}>
+                  <Button block variant="secondary" icon={<Camera />} disabled={!canPlay || busy} onClick={openCamera}>
                     Kamera untuk teman
                   </Button>
                 </>
-              ) : (
-                <Banner tone="warning">Wahana ini sedang dinonaktifkan sementara oleh panitia.</Banner>
               )}
             </div>
           )}
         </Sheet>
       </div>
     </ScreenContent>
+  );
+}
+
+function RidePill({ ride }: { ride: WahanaRideView }) {
+  if (!ride.active) return <Pill tone="neutral">Nonaktif</Pill>;
+  if (ride.mine) return <Pill tone="active">Slotmu</Pill>;
+  if (ride.groupStatus === "sah") return <Pill tone="success">Sah</Pill>;
+  return <Pill tone={ride.slotsTaken >= ride.slotsTotal ? "warning" : "success"}>{`${ride.slotsTaken}/${ride.slotsTotal} slot`}</Pill>;
+}
+
+type Step = { kind: "idle" } | { kind: "busy"; text: string; share: number | null } | { kind: "error"; text: string };
+
+/** "Kamera untuk teman": whom the photo is of (a member holding a slot here), the photo, then send it for review. */
+function PhotoPanel({ ride, ready, onBusy, onBack, onSent }: { ride: WahanaRideView; ready: boolean; onBusy: (busy: boolean) => void; onBack: () => void; onSent: (view: WahanaView) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [riderId, setRiderId] = useState<string | null>(() => (ride.holders.find(h => !h.me) ?? ride.holders[0])?.id ?? null);
+  const [picked, setPicked] = useState<{ blob: Blob; url: string } | null>(null);
+  const [step, setStep] = useState<Step>({ kind: "idle" });
+  const busy = step.kind === "busy";
+
+  useEffect(() => () => { if (picked) URL.revokeObjectURL(picked.url); }, [picked]);
+  useEffect(() => { onBusy(busy); }, [busy, onBusy]);
+
+  if (!ready) return <Banner tone="warning">Pengiriman foto belum tersedia. Hubungi panitia.</Banner>;
+  if (!ride.holders.length) {
+    return (
+      <>
+        <Banner tone="info">Belum ada anggota kelompok yang memegang slot wahana ini. Ambil slot dulu, lalu kirim fotonya.</Banner>
+        <Button block variant="text" onClick={onBack}>Kembali</Button>
+      </>
+    );
+  }
+
+  async function choose(file: File | undefined) {
+    if (input.current) input.current.value = "";
+    if (!file) return;
+    setStep({ kind: "busy", text: "Menyiapkan foto", share: null });
+    try {
+      const blob = await prepareWahanaPhoto(file);
+      setPicked({ blob, url: URL.createObjectURL(blob) });
+      setStep({ kind: "idle" });
+    } catch (error) {
+      setStep({ kind: "error", text: error instanceof Error && error.message ? error.message : failText(error) });
+    }
+  }
+
+  async function send() {
+    if (!picked || !riderId) return;
+    setStep({ kind: "busy", text: "Mengunggah 0%", share: 0 });
+    try {
+      const view = await uploadWahanaPhoto(picked.blob,
+        async size => (await mwRequest<WahanaTicket>(mainWamApi.wahanaPhotoStart(ride.id), { method: "POST", json: { size, riderId } })).data,
+        async body => (await mwRequest<WahanaView>(mainWamApi.wahanaPhotoConfirm(ride.id), { method: "POST", json: { ...body, riderId } })).data,
+        share => setStep({ kind: "busy", text: share < 1 ? `Mengunggah ${Math.round(share * 100)}%` : "Menyimpan", share }));
+      setPicked(null);
+      setStep({ kind: "idle" });
+      onSent(view);
+    } catch (error) {
+      setStep({ kind: "error", text: error instanceof MwRequestError || !(error instanceof Error) || !error.message ? failText(error) : error.message });
+    }
+  }
+
+  return (
+    <>
+      <ChipRow scroll label="Foto untuk">
+        {ride.holders.map(h => (
+          <FilterChip key={h.id} selected={riderId === h.id} disabled={busy} onClick={() => setRiderId(h.id)}>
+            {h.me ? "Kamu" : h.name}
+          </FilterChip>
+        ))}
+      </ChipRow>
+      {picked && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className={wcss.photo} src={picked.url} alt="Pratinjau foto wahana" />
+      )}
+      {step.kind === "busy" && step.share !== null && <ProgressBar value={Math.round(step.share * 100)} label={step.text} thin />}
+      <p className={wcss.status} role={step.kind === "error" ? "alert" : "status"}>
+        {step.kind === "error" ? step.text : step.kind === "busy" && step.share === null ? step.text : ""}
+      </p>
+      {picked ? (
+        <>
+          <Button block icon={<Send />} loading={busy} loadingLabel={step.kind === "busy" ? step.text : undefined} disabled={!riderId} onClick={() => void send()}>Kirim foto</Button>
+          <Button block variant="text" disabled={busy} onClick={() => input.current?.click()}>Ambil ulang</Button>
+        </>
+      ) : (
+        <>
+          <Button block icon={<Camera />} loading={busy} loadingLabel={step.kind === "busy" ? step.text : undefined} onClick={() => input.current?.click()}>Ambil foto</Button>
+          <Button block variant="text" disabled={busy} onClick={onBack}>Kembali</Button>
+        </>
+      )}
+      <input ref={input} type="file" accept={acceptPhotos} capture="environment" className={wcss.fileInput} tabIndex={-1} aria-hidden
+        onChange={event => void choose(event.target.files?.[0])} />
+    </>
   );
 }

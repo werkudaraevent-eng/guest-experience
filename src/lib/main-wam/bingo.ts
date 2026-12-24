@@ -1,0 +1,167 @@
+import { z } from "zod";
+
+/*
+ * Night Bingo (BNS, Malam Hari 2): a 4x4 board of photo missions per kelompok. Pure rules here, shared by the
+ * server (src/lib/server/main-wam/bingo.ts), the screens and the tests. Tables from migration 202612190003:
+ * mw_bingo_cells (16 squares), mw_bingo_submissions (one row per photo sent, status ditinjau, sah or ulangi,
+ * `attempt` counted per kelompok and square) and mw_bingo_settings (id 1: AI thresholds, max_retries, quick
+ * reject reasons). The Klasemen counts a square's points once per kelompok when one of its photos is "sah".
+ */
+
+export const BINGO_MIGRATION = "202612190003_main_wam_games.sql";
+
+export type BingoCategory = "Rides" | "Arcade" | "Landmark" | "Chill";
+export type BingoCellStatus = "kosong" | "ditinjau" | "sah" | "ulangi";
+export type BingoSubmissionStatus = "ditinjau" | "sah" | "ulangi";
+
+/** One square of a kelompok's board, as the participant sees it. */
+export type BingoBoardCell = {
+  id: string;
+  row: number;
+  col: number;
+  category: BingoCategory;
+  title: string;
+  description?: string;
+  points: number;
+  status: BingoCellStatus;
+  /** Photos this kelompok sent for this square. */
+  attempts?: number;
+  maxAttempts?: number;
+  /** Why the panitia (or the AI) asked for another photo. */
+  note?: string;
+};
+
+/**
+ * The board of the viewer's kelompok. `mode`: nyata (saved squares), demo (Mode demo's sample, nothing is sent),
+ * kosong (no squares saved yet), menunggu (the tables are not there yet).
+ */
+export type BingoBoard = {
+  mode: "nyata" | "demo" | "kosong" | "menunggu";
+  group: { id: string; number: number; name: string } | null;
+  cells: BingoBoardCell[];
+  maxRetries: number;
+  /** The viewer may send photos (a member of a saved kelompok, storage ready). */
+  canSubmit: boolean;
+};
+
+/** One photo in the panitia's queue. */
+export type BingoReviewItem = {
+  id: string;
+  group: string;
+  groupNumber: number;
+  cell: string;
+  category: BingoCategory;
+  points: number;
+  status: "tinjau" | "sah";
+  attempt: number;
+  /** The AI's doubt, for the panitia (never shown to participants while waiting). */
+  note: string | null;
+  /** Where the panitia opens the photo (null in Mode demo). */
+  photoUrl: string | null;
+  at: string;
+};
+
+export type BingoReview = {
+  mode: "nyata" | "demo" | "menunggu";
+  items: BingoReviewItem[];
+  reasons: string[];
+  /** For the TV preview: squares sah (once per kelompok and square) and kelompok playing. */
+  sahCells: number;
+  groups: number;
+};
+
+export const BINGO_DEFAULT_SETTINGS = { aiPass: 85, aiReview: 50, maxRetries: 5 } as const;
+
+/** Quick reasons when mw_bingo_settings.quick_reject_reasons is empty. */
+export const BINGO_DEFAULT_REASONS = [
+  "Foto kurang terang, ulangi dekat lampu.",
+  "Objek misi tidak terlihat jelas.",
+  "Anggota kelompok tidak terlihat di foto.",
+  "Foto bukan di area BNS.",
+  "Foto buram, ambil ulang.",
+] as const;
+
+/** Night Bingo: Malam Hari 2 (Rabu 6 Jan 2027, 19.30 sampai 21.00, Batu Night Spectacular). */
+export const BINGO_SCHEDULE = {
+  venue: "Batu Night Spectacular",
+  lat: -7.8965741,
+  lng: 112.5345361,
+  start: "2027-01-06T19:30:00+07:00",
+  end: "2027-01-06T21:00:00+07:00",
+} as const;
+
+/** Before, during (minutes left, rounded up) or after the game. */
+export function bingoTimeLeft(now: number = Date.now()): { kind: "belum" } | { kind: "jalan"; minutes: number } | { kind: "selesai" } {
+  const start = Date.parse(BINGO_SCHEDULE.start), end = Date.parse(BINGO_SCHEDULE.end);
+  if (now < start) return { kind: "belum" };
+  if (now >= end) return { kind: "selesai" };
+  return { kind: "jalan", minutes: Math.max(1, Math.ceil((end - now) / 60_000)) };
+}
+
+/** Straight lines of 4 sah squares: rows, columns and both diagonals. */
+export function countBingoLines(cells: readonly Pick<BingoBoardCell, "row" | "col" | "status">[]): number {
+  const isSah = (r: number, c: number) => cells.some(x => x.row === r && x.col === c && x.status === "sah");
+  let lines = 0;
+  for (let i = 0; i < 4; i++) {
+    if ([0, 1, 2, 3].every(j => isSah(i, j))) lines++;
+    if ([0, 1, 2, 3].every(j => isSah(j, i))) lines++;
+  }
+  if ([0, 1, 2, 3].every(i => isSah(i, i))) lines++;
+  if ([0, 1, 2, 3].every(i => isSah(i, 3 - i))) lines++;
+  return lines;
+}
+
+/** Why a kelompok may not send another photo for this square, or null when it may. */
+export function bingoSubmitBlock(cell: Pick<BingoBoardCell, "status" | "attempts">, maxRetries: number): "sah" | "ditinjau" | "habis" | null {
+  if (cell.status === "sah") return "sah";
+  if (cell.status === "ditinjau") return "ditinjau";
+  if ((cell.attempts ?? 0) >= maxRetries) return "habis";
+  return null;
+}
+
+type SubmissionLike = { cell_id: string; status: string; attempt: number | null; review_note: string | null; created_at?: string | null };
+
+/** A square's state for one kelompok from its photos: sah if any is sah, otherwise the latest one's. */
+export function cellStateOf(subs: readonly SubmissionLike[]): Pick<BingoBoardCell, "status" | "attempts" | "note"> {
+  if (!subs.length) return { status: "kosong", attempts: 0 };
+  const attempts = subs.reduce((max, sub) => Math.max(max, Number(sub.attempt ?? 0)), 0) || subs.length;
+  if (subs.some(sub => sub.status === "sah")) return { status: "sah", attempts };
+  const latest = [...subs].sort((a, b) => Number(b.attempt ?? 0) - Number(a.attempt ?? 0) || String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")))[0];
+  if (latest.status === "ulangi") return { status: "ulangi", attempts, ...(latest.review_note ? { note: latest.review_note } : {}) };
+  return { status: "ditinjau", attempts };
+}
+
+/* ── Photo ────────────────────────────────────────────────────────────────────────────────────── */
+
+/** What the browser tries, widest first, each at these qualities, until the file is within `bytes`. */
+export const BINGO_PHOTO_RULE = { sides: [1600, 1280], qualities: [0.82, 0.72, 0.62], bytes: 600 * 1024 } as const;
+/** What the server accepts at most. */
+export const BINGO_PHOTO_BYTES = 800 * 1024;
+
+/** Where a Bingo photo lives in private storage (always chosen by the server). */
+export const bingoPhotoKey = (groupId: string, cellId: string, id: string) => `main-wam/bingo/${groupId}/${cellId}/${id}.jpg`;
+const KEY = /^main-wam\/bingo\/([0-9a-f-]{36})\/([0-9a-f-]{36})\/[0-9a-f-]{36}\.jpg$/;
+/** The key is this kelompok's photo for this square: nobody confirms an upload into another folder. */
+export function isBingoPhotoKeyOf(key: string, groupId: string, cellId: string): boolean {
+  const match = KEY.exec(key);
+  return !!match && match[1] === groupId && match[2] === cellId;
+}
+
+export const bingoPhotoStartSchema = z.object({
+  cellId: z.uuid("Kotak Bingo tidak dikenali."),
+  size: z.number().int().min(1, "Berkas kosong.").max(BINGO_PHOTO_BYTES, "Foto lebih dari 800 KB."),
+}).strict();
+export type BingoPhotoStart = z.infer<typeof bingoPhotoStartSchema>;
+
+export const bingoPhotoConfirmSchema = bingoPhotoStartSchema.extend({
+  key: z.string().min(1).max(240),
+  token: z.string().regex(/^\d{10,13}\.[0-9a-f]{64}$/, "Unggahan tidak dikenali. Ulangi dari awal."),
+}).strict();
+export type BingoPhotoConfirm = z.infer<typeof bingoPhotoConfirmSchema>;
+
+/** Panitia: sah, ulangi (with a reason), or batal (take an approval back to the queue). */
+export const bingoReviewSchema = z.object({
+  action: z.enum(["sah", "ulangi", "batal"]),
+  reason: z.string().trim().max(200, "Alasan terlalu panjang.").optional(),
+}).strict().refine(value => value.action !== "ulangi" || !!value.reason, { message: "Pilih alasan.", path: ["reason"] });
+export type BingoReviewInput = z.infer<typeof bingoReviewSchema>;

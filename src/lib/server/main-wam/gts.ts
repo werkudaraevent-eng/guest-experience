@@ -1,0 +1,307 @@
+import "server-only";
+import { levelLabel, type GameStatus } from "@/lib/main-wam/admin/game-data";
+import {
+  GTS_EXTRA_MINUTES,
+  GTS_OPEN_MINUTES,
+  gtsGuessRight,
+  gtsOptions,
+  gtsPoints,
+  gtsSessionOpen,
+  sampleGtsControlView,
+  sampleGtsView,
+  type GtsAttemptView,
+  type GtsControlInput,
+  type GtsControlView,
+  type GtsPlayInput,
+  type GtsView,
+} from "@/lib/main-wam/gts";
+import { isNavigator } from "@/lib/main-wam/navigator";
+import { ServiceError } from "../config";
+import { isR2Configured, presignDownload } from "../r2";
+import { createPrivilegedClient } from "../supabase/admin";
+import { demoOn } from "./demo";
+import { mwFail, mwMissing, type DbError } from "./errors";
+import type { MainWamContext } from "./gate";
+import { listGroupsReal } from "./read";
+
+/*
+ * Guess the Spot on the server (migration 202612190003). The participant starts a level (a row in
+ * mw_gts_attempts, its created_at is the clock) and gives one guess; the server works out the time,
+ * whether the guess is right and the points from the slot (points_fast within target_sec, points_slow
+ * after, guess_bonus for a right guess), and writes group_id with them, the two columns the Klasemen
+ * sums (klasemen.ts). The unique (session_id, level, employee_id) keeps it one try per level.
+ * Photos and choices of a session go out only while it is open. Panitia open and close a session
+ * (status, opens_at, closes_at) and read each kelompok's progress.
+ */
+
+const db = () => createPrivilegedClient();
+type Row = Record<string, unknown>;
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+const num = (value: unknown, fallback = 0) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+const strOrNull = (value: unknown) => str(value) || null;
+
+const SESSION_COLUMNS = "id,title,sort,status,opens_at,closes_at";
+const SLOT_COLUMNS = "session_id,level,spot_id,grid_size,target_sec,points_fast,points_slow,guess_bonus";
+
+const notFound = () => new ServiceError(404, "Halaman tidak ditemukan.");
+const NOT_OPEN = "Sesi ini belum dibuka atau sudah ditutup.";
+const NOT_READY = "Foto spot tingkat ini belum disiapkan panitia.";
+
+/** A read that fails for anything but a missing table is a real failure (an empty list must mean "nothing yet"). */
+function readRows(result: { data: unknown; error: DbError | null }): Row[] {
+  if (result.error) mwFail(result.error, "202612190003_main_wam_games");
+  return (result.data ?? []) as Row[];
+}
+
+async function imageUrl(key: unknown): Promise<string | null> {
+  const value = str(key);
+  if (!value) return null;
+  if (value.startsWith("/") || /^https:\/\//.test(value)) return value;
+  if (!isR2Configured()) return null;
+  try { return await presignDownload(value, { seconds: 3600 }); } catch { return null; }
+}
+
+const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false });
+const clock = (iso: string | null) => (iso ? WIB.format(new Date(iso)).replace(":", ".") : "");
+function windowOf(opens: string | null, closes: string | null): string {
+  const valid = closes && (!opens || Date.parse(closes) > Date.parse(opens)) ? closes : null;
+  const from = clock(opens);
+  const to = clock(valid);
+  if (from && to) return `${from} sampai ${to}`;
+  return from ? `Mulai ${from}` : "";
+}
+
+type Slot = { level: number; spotId: string | null; grid: number; targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number };
+const slotOf = (row: Row): Slot => ({
+  level: num(row.level), spotId: strOrNull(row.spot_id), grid: num(row.grid_size, 4), targetSec: num(row.target_sec, 60),
+  pointsFast: num(row.points_fast), pointsSlow: num(row.points_slow), guessBonus: num(row.guess_bonus),
+});
+type Spot = { name: string; imageKey: string | null; distractors: string[] };
+const spotOf = (row: Row): Spot => ({
+  name: str(row.name), imageKey: strOrNull(row.image_key),
+  distractors: Array.isArray(row.distractors) ? (row.distractors as unknown[]).map(str).filter(Boolean) : [],
+});
+const sessionOpen = (row: Row, now: Date) => gtsSessionOpen({ status: str(row.status), opensAt: strOrNull(row.opens_at), closesAt: strOrNull(row.closes_at) }, now);
+
+function attemptOf(row: Row | undefined, answer: string): GtsAttemptView | null {
+  if (!row) return null;
+  const done = row.guessed_spot != null;
+  return { started: true, done, guessed: strOrNull(row.guessed_spot), correct: row.guess_correct === true, points: num(row.points), answer: done ? answer : null };
+}
+
+/** The person's kelompok as saved (mw_group_members), whatever is published: the id the Klasemen counts by. */
+async function groupIdOf(employeeId: string): Promise<string | null> {
+  const { data, error } = await db().from("mw_group_members").select("group_id").eq("employee_id", employeeId).maybeSingle();
+  if (error) mwFail(error);
+  return strOrNull((data as Row | null)?.group_id);
+}
+
+/* ── Peserta ──────────────────────────────────────────────────────────────────────────────────── */
+
+/** The sessions, their levels and this person's tries. Mode demo with no session saved: the sample. */
+export async function loadGts(context: MainWamContext, now = new Date()): Promise<GtsView> {
+  const { viewer } = context;
+  const group = viewer.group ? { number: viewer.group.number, name: viewer.group.name } : null;
+  const sessionsR = await db().from("mw_gts_sessions").select(SESSION_COLUMNS).order("sort").limit(50);
+  if (sessionsR.error && mwMissing(sessionsR.error)) return { sample: false, migrated: false, group, canPlay: false, points: 0, sessions: [] };
+  const sessions = readRows(sessionsR);
+  if (!sessions.length && (await demoOn())) return sampleGtsView(group);
+  if (!sessions.length) return { sample: false, migrated: true, group, canPlay: false, points: 0, sessions: [] };
+
+  const ids = sessions.map(row => str(row.id));
+  const [slotsR, attemptsR, groupId] = await Promise.all([
+    db().from("mw_gts_slots").select(SLOT_COLUMNS).in("session_id", ids).limit(500),
+    db().from("mw_gts_attempts").select("session_id,level,guessed_spot,guess_correct,points").eq("employee_id", viewer.id).limit(100),
+    groupIdOf(viewer.id),
+  ]);
+  const slots = readRows(slotsR);
+  const attempts = readRows(attemptsR);
+  const spotIds = [...new Set(slots.map(row => str(row.spot_id)).filter(Boolean))];
+  const spots = new Map<string, Spot>();
+  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select("id,name,image_key,distractors").in("id", spotIds))) spots.set(str(row.id), spotOf(row));
+
+  const views = await Promise.all(sessions.map(async row => {
+    const id = str(row.id);
+    const open = sessionOpen(row, now);
+    const own = slots.filter(slot => slot.session_id === id).map(slotOf).sort((a, b) => a.level - b.level);
+    const levels = await Promise.all(own.map(async slot => {
+      const spot = slot.spotId ? spots.get(slot.spotId) : undefined;
+      const attempt = attemptOf(attempts.find(item => item.session_id === id && num(item.level) === slot.level), spot?.name ?? "");
+      // The photo and the choices go out while the session is open (or once this level is answered), never before.
+      const shown = open || attempt?.done === true;
+      const url = shown && spot ? await imageUrl(spot.imageKey) : null;
+      return {
+        level: slot.level, label: levelLabel(slot.level), grid: slot.grid, targetSec: slot.targetSec,
+        pointsFast: slot.pointsFast, pointsSlow: slot.pointsSlow, guessBonus: slot.guessBonus,
+        imageUrl: url,
+        ready: Boolean(spot?.name && spot.imageKey),
+        options: shown && spot ? gtsOptions(spot.name, spot.distractors) : [],
+        attempt,
+      };
+    }));
+    return { id, title: str(row.title), status: (str(row.status) || "belum") as GameStatus, open, window: windowOf(strOrNull(row.opens_at), strOrNull(row.closes_at)), levels };
+  }));
+
+  return {
+    sample: false,
+    migrated: true,
+    group,
+    canPlay: groupId !== null && !isNavigator(viewer),
+    points: attempts.reduce((sum, row) => sum + num(row.points), 0),
+    sessions: views,
+  };
+}
+
+export type GtsPlayResult = { attempt: GtsAttemptView; durationSec: number | null; message: string };
+
+/**
+ * Start a level or give its one guess. Everything that decides the points is read here: the session
+ * must be open, the slot must have a spot with a photo, the person must be in a kelompok; the time is
+ * the server's (from the row's created_at to now).
+ */
+export async function playGts(context: MainWamContext, input: GtsPlayInput, now = new Date()): Promise<GtsPlayResult> {
+  const { viewer } = context;
+  if (isNavigator(viewer)) throw notFound();
+
+  const [sessionR, slotR, groupId] = await Promise.all([
+    db().from("mw_gts_sessions").select("id,status,opens_at,closes_at").eq("id", input.sessionId).maybeSingle(),
+    db().from("mw_gts_slots").select(SLOT_COLUMNS).eq("session_id", input.sessionId).eq("level", input.level).maybeSingle(),
+    groupIdOf(viewer.id),
+  ]);
+  if (sessionR.error) mwFail(sessionR.error);
+  if (slotR.error) mwFail(slotR.error);
+  const session = sessionR.data as Row | null;
+  if (!session) throw new ServiceError(404, "Sesi Guess the Spot tidak ditemukan. Muat ulang halaman.");
+  if (!groupId) throw new ServiceError(403, "Guess the Spot dimainkan oleh anggota kelompok. Hubungi panitia bila kelompokmu belum tercatat.");
+  if (!sessionOpen(session, now)) throw new ServiceError(409, NOT_OPEN);
+  const slotRow = slotR.data as Row | null;
+  const slot = slotRow ? slotOf(slotRow) : null;
+  if (!slot?.spotId) throw new ServiceError(409, NOT_READY);
+  const spotR = await db().from("mw_gts_spots").select("id,name,image_key,distractors").eq("id", slot.spotId).maybeSingle();
+  if (spotR.error) mwFail(spotR.error);
+  const spot = spotR.data ? spotOf(spotR.data as Row) : null;
+  if (!spot?.name || !spot.imageKey) throw new ServiceError(409, NOT_READY);
+
+  const mine = () => db().from("mw_gts_attempts").select("id,created_at,guessed_spot,guess_correct,points")
+    .eq("session_id", input.sessionId).eq("level", input.level).eq("employee_id", viewer.id).maybeSingle();
+
+  if (input.action === "mulai") {
+    // An existing row stays as it is: starting again does not restart the clock.
+    const insert = await db().from("mw_gts_attempts").upsert(
+      { session_id: input.sessionId, level: input.level, employee_id: viewer.id, group_id: groupId },
+      { onConflict: "session_id,level,employee_id", ignoreDuplicates: true },
+    );
+    if (insert.error) mwFail(insert.error);
+    const row = await mine();
+    if (row.error) mwFail(row.error);
+    const attempt = attemptOf((row.data as Row | null) ?? undefined, spot.name) ?? { started: true, done: false, guessed: null, correct: false, points: 0, answer: null };
+    return { attempt, durationSec: null, message: attempt.done ? "Tingkat ini sudah dijawab." : "Waktu berjalan. Susun fotonya." };
+  }
+
+  const options = gtsOptions(spot.name, spot.distractors);
+  if (!options.some(option => gtsGuessRight(input.guess, option))) throw new ServiceError(422, "Pilihan jawaban tidak dikenali. Muat ulang halaman.");
+  const found = await mine();
+  if (found.error) mwFail(found.error);
+  const row = found.data as Row | null;
+  if (!row) throw new ServiceError(409, "Mulai tingkat ini dulu sebelum menebak.");
+  if (row.guessed_spot != null) throw new ServiceError(409, "Tingkat ini sudah dijawab. Satu kali jawab per tingkat.");
+
+  const started = Date.parse(str(row.created_at));
+  const durationSec = Number.isFinite(started) ? Math.max(0, Math.floor((now.getTime() - started) / 1000)) : slot.targetSec + 1;
+  const correct = gtsGuessRight(input.guess, spot.name);
+  const points = gtsPoints(slot, durationSec, correct);
+  const saved = await db().from("mw_gts_attempts")
+    .update({ duration_sec: durationSec, guessed_spot: input.guess, guess_correct: correct, points, group_id: groupId })
+    .eq("id", str(row.id)).is("guessed_spot", null).select("id");
+  if (saved.error) mwFail(saved.error);
+  if (!((saved.data as unknown[] | null) ?? []).length) throw new ServiceError(409, "Tingkat ini sudah dijawab. Satu kali jawab per tingkat.");
+  return {
+    attempt: { started: true, done: true, guessed: input.guess, correct, points, answer: spot.name },
+    durationSec,
+    message: correct ? `Benar, +${points} poin` : `Kurang tepat, +${points} poin susun`,
+  };
+}
+
+/* ── Panitia ──────────────────────────────────────────────────────────────────────────────────── */
+
+/** Every session with its slots and each kelompok's progress. Mode demo with no session saved: the sample. */
+export async function loadGtsControl(now = new Date()): Promise<GtsControlView> {
+  const sessionsR = await db().from("mw_gts_sessions").select(SESSION_COLUMNS).order("sort").limit(50);
+  if (sessionsR.error && mwMissing(sessionsR.error)) return { sample: false, migrated: false, sessions: [] };
+  const sessions = readRows(sessionsR);
+  if (!sessions.length && (await demoOn())) return sampleGtsControlView();
+  if (!sessions.length) return { sample: false, migrated: true, sessions: [] };
+
+  const ids = sessions.map(row => str(row.id));
+  const [slotsR, attemptsR, groupsRead] = await Promise.all([
+    db().from("mw_gts_slots").select(SLOT_COLUMNS).in("session_id", ids).limit(500),
+    db().from("mw_gts_attempts").select("session_id,level,employee_id,group_id,guessed_spot,points").in("session_id", ids).limit(20_000),
+    listGroupsReal(),
+  ]);
+  const slots = readRows(slotsR);
+  const attempts = readRows(attemptsR);
+  const spotIds = [...new Set(slots.map(row => str(row.spot_id)).filter(Boolean))];
+  const spots = new Map<string, Spot>();
+  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select("id,name,image_key,distractors").in("id", spotIds))) spots.set(str(row.id), spotOf(row));
+  const groups = groupsRead.data;
+
+  return {
+    sample: false,
+    migrated: true,
+    sessions: sessions.map(row => {
+      const id = str(row.id);
+      const own = attempts.filter(item => item.session_id === id);
+      return {
+        id,
+        title: str(row.title),
+        status: (str(row.status) || "belum") as GameStatus,
+        open: sessionOpen(row, now),
+        window: windowOf(strOrNull(row.opens_at), strOrNull(row.closes_at)),
+        levels: slots.filter(slot => slot.session_id === id).map(slotOf).sort((a, b) => a.level - b.level).map(slot => {
+          const spot = slot.spotId ? spots.get(slot.spotId) : undefined;
+          return { level: slot.level, label: levelLabel(slot.level), grid: slot.grid, spot: spot?.name || null, hasPhoto: Boolean(spot?.imageKey) };
+        }),
+        groups: groups.map(group => {
+          const theirs = own.filter(item => str(item.group_id) === group.id);
+          const done = theirs.filter(item => item.guessed_spot != null);
+          return {
+            id: group.id, number: group.number, name: group.name, members: group.members.length,
+            players: new Set(done.map(item => str(item.employee_id))).size,
+            levelsDone: done.length,
+            points: theirs.reduce((sum, item) => sum + num(item.points), 0),
+          };
+        }),
+      };
+    }),
+  };
+}
+
+/** Buka 1 jam, +15 menit, Tutup dan simpan; the answer is the whole view again. */
+export async function controlGts(input: GtsControlInput, now = new Date()): Promise<{ view: GtsControlView; message: string }> {
+  const { data, error } = await db().from("mw_gts_sessions").select("id,title,status,opens_at,closes_at").eq("id", input.id).maybeSingle();
+  if (error) mwFail(error);
+  const row = data as Row | null;
+  if (!row) throw new ServiceError(404, "Sesi Guess the Spot tidak ditemukan. Muat ulang halaman.");
+  const title = str(row.title) || "Sesi";
+  const at = (minutes: number, from = now) => new Date(from.getTime() + minutes * 60_000).toISOString();
+
+  let values: Row;
+  let message: string;
+  if (input.action === "buka") {
+    values = { status: "dibuka", opens_at: now.toISOString(), closes_at: at(GTS_OPEN_MINUTES) };
+    message = `${title} dibuka 1 jam`;
+  } else if (input.action === "tambah") {
+    if (str(row.status) !== "dibuka") throw new ServiceError(409, "Sesi ini tidak sedang dibuka.");
+    const closes = Date.parse(str(row.closes_at));
+    const opens = Date.parse(str(row.opens_at));
+    const base = Number.isFinite(closes) && closes > now.getTime() && (!Number.isFinite(opens) || closes > opens) ? new Date(closes) : now;
+    values = { closes_at: at(GTS_EXTRA_MINUTES, base) };
+    message = `Ditambah ${GTS_EXTRA_MINUTES} menit`;
+  } else {
+    values = { status: "selesai", closes_at: now.toISOString() };
+    message = `${title} ditutup`;
+  }
+  const saved = await db().from("mw_gts_sessions").update(values).eq("id", input.id);
+  if (saved.error) mwFail(saved.error);
+  return { view: await loadGtsControl(now), message };
+}

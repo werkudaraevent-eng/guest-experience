@@ -1,0 +1,197 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { gtsOptions, gtsPoints, gtsSessionOpen } from "@/lib/main-wam/gts";
+import { defaultSettings } from "@/lib/main-wam/settings";
+import type { MainWamViewer } from "@/lib/main-wam/types";
+import { callsOf, fake, newRequest, type Query } from "./fake-db.test-helper";
+
+/*
+ * Guess the Spot on the server, against the stand-in database: the points come from the slot and the
+ * server's clock (created_at of the try to now), never from the phone; one guess per level; a closed
+ * session, a level without a photo and someone outside a kelompok are refused. The panitia's Buka and
+ * Tutup write status, opens_at and closes_at. Names are invented.
+ */
+
+vi.mock("server-only", () => ({}));
+vi.mock("react", async original => (await import("./fake-db.test-helper")).reactMock(original as () => Promise<typeof import("react")>));
+vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
+vi.mock("../r2", () => ({ isR2Configured: () => true, presignDownload: async (key: string) => `https://storage.test/${key}` }));
+vi.mock("./demo", () => ({ demoOn: async () => false }));
+vi.mock("./read", () => ({ listGroupsReal: async () => ({ migrated: true, data: [{ id: GROUP, number: 3, name: "NEBULA", sort: 3, members: [{ employeeId: ME }, { employeeId: OTHER }] }] }) }));
+
+const ME = "22222222-2222-4222-8222-222222222222";
+const OTHER = "33333333-3333-4333-8333-333333333333";
+const GROUP = "44444444-4444-4444-8444-444444444444";
+const SESSION = "55555555-5555-4555-8555-555555555555";
+const SPOT = "66666666-6666-4666-8666-666666666666";
+const ATTEMPT = "77777777-7777-4777-8777-777777777777";
+const NOW = new Date("2027-01-05T04:00:00.000Z");
+const ago = (sec: number) => new Date(NOW.getTime() - sec * 1000).toISOString();
+
+const viewer = (extra: Partial<MainWamViewer> = {}): MainWamViewer => ({ id: ME, name: "Sekar", fullName: "Sekar Contoh", department: "CoE", photo: null, roles: [], tester: false, group: null, room: null, ...extra });
+const context = (extra: Partial<MainWamViewer> = {}) => ({ viewer: viewer(extra), settings: defaultSettings() });
+
+let session: Record<string, unknown> | null;
+let slot: Record<string, unknown> | null;
+let spot: Record<string, unknown> | null;
+let member: Record<string, unknown> | null;
+let attempt: Record<string, unknown> | null;
+let updated: unknown[];
+
+const first = (q: Query) => q.calls[0]?.[0];
+function answer(q: Query) {
+  switch (q.table) {
+    case "mw_gts_sessions": return first(q) === "update" ? { data: null } : { data: session ? [session] : [] };
+    case "mw_gts_slots": return { data: slot ? [slot] : [] };
+    case "mw_gts_spots": return { data: spot ? [spot] : [] };
+    case "mw_group_members": return { data: member ? [member] : [] };
+    case "mw_gts_attempts":
+      if (first(q) === "update") return { data: updated };
+      if (first(q) === "upsert") return { data: null };
+      return { data: attempt ? [attempt] : [] };
+    default: return { data: [] };
+  }
+}
+
+beforeEach(() => {
+  newRequest(false);
+  fake.answer = answer;
+  session = { id: SESSION, title: "Sesi Uji", status: "dibuka", opens_at: ago(600), closes_at: new Date(NOW.getTime() + 3_000_000).toISOString() };
+  slot = { session_id: SESSION, level: 2, spot_id: SPOT, grid_size: 5, target_sec: 120, points_fast: 60, points_slow: 36, guess_bonus: 50 };
+  spot = { id: SPOT, name: "Taman Kenanga", image_key: "wam/gts/kenanga.jpg", distractors: ["Bukit Lembayung", "Danau Sunyi", "Pasar Embun"] };
+  member = { group_id: GROUP };
+  attempt = { id: ATTEMPT, session_id: SESSION, level: 2, created_at: ago(45), guessed_spot: null, guess_correct: false, points: 0 };
+  updated = [{ id: ATTEMPT }];
+});
+
+const updateOf = () => {
+  const q = fake.queries.find(item => item.table === "mw_gts_attempts" && first(item) === "update");
+  return q ? (q.calls[0][1] as Record<string, unknown>) : null;
+};
+
+describe("scoring", () => {
+  const level = { targetSec: 120, pointsFast: 60, pointsSlow: 36, guessBonus: 50 };
+  it("gives the fast points within the target and the bonus for a right guess", () => {
+    expect(gtsPoints(level, 120, true)).toBe(110);
+    expect(gtsPoints(level, 121, true)).toBe(86);
+    expect(gtsPoints(level, 30, false)).toBe(60);
+    expect(gtsPoints(level, 500, false)).toBe(36);
+  });
+  it("opens only while dibuka and before closes_at; a stale closes_at does not close it", () => {
+    expect(gtsSessionOpen({ status: "dibuka", opensAt: ago(60), closesAt: ago(-60) }, NOW)).toBe(true);
+    expect(gtsSessionOpen({ status: "dibuka", opensAt: ago(600), closesAt: ago(10) }, NOW)).toBe(false);
+    expect(gtsSessionOpen({ status: "dibuka", opensAt: ago(60), closesAt: ago(3600) }, NOW)).toBe(true);
+    expect(gtsSessionOpen({ status: "selesai", opensAt: null, closesAt: null }, NOW)).toBe(false);
+  });
+  it("offers the answer among the distractors in name order, without repeats", () => {
+    expect(gtsOptions("Taman Kenanga", ["Danau Sunyi", "taman kenanga", "Bukit Lembayung", "Pasar Embun", "Lembah Lima"])).toEqual(["Bukit Lembayung", "Danau Sunyi", "Pasar Embun", "Taman Kenanga"]);
+  });
+});
+
+describe("playGts", () => {
+  it("scores a right guess within the target from the server's clock and saves it with the kelompok", async () => {
+    const { playGts } = await import("./gts");
+    const result = await playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Taman Kenanga" }, NOW);
+    expect(result.attempt).toMatchObject({ done: true, correct: true, points: 110, answer: "Taman Kenanga" });
+    expect(result.durationSec).toBe(45);
+    expect(updateOf()).toEqual({ duration_sec: 45, guessed_spot: "Taman Kenanga", guess_correct: true, points: 110, group_id: GROUP });
+    const q = fake.queries.find(item => item.table === "mw_gts_attempts" && first(item) === "update")!;
+    expect(callsOf(q, "is")).toEqual([["guessed_spot", null]]);
+  });
+
+  it("gives only the slow points for a late, wrong guess", async () => {
+    attempt = { ...attempt, created_at: ago(400) };
+    const { playGts } = await import("./gts");
+    const result = await playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Danau Sunyi" }, NOW);
+    expect(result.attempt).toMatchObject({ correct: false, points: 36 });
+    expect(updateOf()).toMatchObject({ duration_sec: 400, guess_correct: false, points: 36 });
+  });
+
+  it("starts a level without restarting the clock of an earlier start", async () => {
+    attempt = null;
+    const { playGts } = await import("./gts");
+    await playGts(context(), { action: "mulai", sessionId: SESSION, level: 2 }, NOW);
+    const q = fake.queries.find(item => item.table === "mw_gts_attempts" && first(item) === "upsert")!;
+    expect(q.calls[0][1]).toEqual({ session_id: SESSION, level: 2, employee_id: ME, group_id: GROUP });
+    expect(q.calls[0][2]).toEqual({ onConflict: "session_id,level,employee_id", ignoreDuplicates: true });
+  });
+
+  it("refuses a second guess, a guess off the list, and a guess before the start", async () => {
+    const { playGts } = await import("./gts");
+    attempt = { ...attempt, guessed_spot: "Danau Sunyi" };
+    await expect(playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Taman Kenanga" }, NOW)).rejects.toMatchObject({ status: 409 });
+    attempt = { ...attempt, guessed_spot: null };
+    await expect(playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Kota Lain" }, NOW)).rejects.toMatchObject({ status: 422 });
+    attempt = null;
+    await expect(playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Taman Kenanga" }, NOW)).rejects.toMatchObject({ status: 409 });
+    updated = [];
+    attempt = { id: ATTEMPT, created_at: ago(45), guessed_spot: null };
+    await expect(playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Taman Kenanga" }, NOW)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("refuses a closed session, a level without a photo, someone outside a kelompok and a Navigator", async () => {
+    const { playGts } = await import("./gts");
+    const guess = { action: "tebak" as const, sessionId: SESSION, level: 2, guess: "Taman Kenanga" };
+    session = { ...session, status: "selesai" };
+    await expect(playGts(context(), guess, NOW)).rejects.toMatchObject({ status: 409 });
+    session = { ...session, status: "dibuka", closes_at: ago(5) };
+    await expect(playGts(context(), guess, NOW)).rejects.toMatchObject({ status: 409 });
+    session = { ...session, closes_at: null };
+    spot = { ...spot, image_key: null };
+    await expect(playGts(context(), guess, NOW)).rejects.toMatchObject({ status: 409 });
+    spot = { ...spot, image_key: "wam/gts/kenanga.jpg" };
+    member = null;
+    await expect(playGts(context(), guess, NOW)).rejects.toMatchObject({ status: 403 });
+    member = { group_id: GROUP };
+    await expect(playGts(context({ position: "Intern" }), guess, NOW)).rejects.toMatchObject({ status: 404 });
+    expect(updateOf()).toBeNull();
+  });
+});
+
+describe("loadGts", () => {
+  it("sends photos and choices only while the session is open, and never the answer before the guess", async () => {
+    const { loadGts } = await import("./gts");
+    let view = await loadGts(context(), NOW);
+    const level = view.sessions[0].levels[0];
+    expect(level).toMatchObject({ ready: true, imageUrl: "https://storage.test/wam/gts/kenanga.jpg" });
+    expect(level.options).toHaveLength(4);
+    expect(level.attempt).toMatchObject({ started: true, done: false, answer: null });
+    expect(view.canPlay).toBe(true);
+    session = { ...session, status: "belum" };
+    view = await loadGts(context(), NOW);
+    expect(view.sessions[0].levels[0]).toMatchObject({ imageUrl: null, options: [] });
+  });
+});
+
+describe("controlGts", () => {
+  it("opens for an hour, adds 15 minutes, and closes", async () => {
+    const { controlGts } = await import("./gts");
+    session = { ...session, status: "belum", opens_at: null, closes_at: null };
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    let q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
+    expect(q.calls[0][1]).toEqual({ status: "dibuka", opens_at: NOW.toISOString(), closes_at: new Date(NOW.getTime() + 3_600_000).toISOString() });
+
+    newRequest(false);
+    session = { ...session, status: "dibuka", opens_at: ago(600), closes_at: new Date(NOW.getTime() + 600_000).toISOString() };
+    await controlGts({ id: SESSION, action: "tambah" }, NOW);
+    q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
+    expect(q.calls[0][1]).toEqual({ closes_at: new Date(NOW.getTime() + 600_000 + 900_000).toISOString() });
+
+    newRequest(false);
+    await controlGts({ id: SESSION, action: "tutup" }, NOW);
+    q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
+    expect(q.calls[0][1]).toEqual({ status: "selesai", closes_at: NOW.toISOString() });
+  });
+
+  it("counts each kelompok's finished levels and points", async () => {
+    const { loadGtsControl } = await import("./gts");
+    const rows = [
+      { session_id: SESSION, level: 1, employee_id: ME, group_id: GROUP, guessed_spot: "Taman Kenanga", points: 95 },
+      { session_id: SESSION, level: 2, employee_id: ME, group_id: GROUP, guessed_spot: null, points: 0 },
+      { session_id: SESSION, level: 1, employee_id: OTHER, group_id: GROUP, guessed_spot: "Danau Sunyi", points: 27 },
+    ];
+    fake.answer = q => (q.table === "mw_gts_attempts" ? { data: rows } : answer(q));
+    const view = await loadGtsControl(NOW);
+    expect(view.sessions[0].groups).toEqual([{ id: GROUP, number: 3, name: "NEBULA", members: 2, players: 2, levelsDone: 2, points: 122 }]);
+    expect(view.sessions[0].levels[0]).toMatchObject({ spot: "Taman Kenanga", hasPhoto: true });
+  });
+});

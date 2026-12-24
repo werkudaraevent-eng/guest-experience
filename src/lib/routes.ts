@@ -681,6 +681,10 @@ export const mainWamApi = {
   choices: `${MAIN_WAM_API}/pilihan`,
   /** GET {choice}: one choice as I see it; POST {optionIds} → {choice}: my answer, replacing an earlier one (21c). */
   choice: (id: string) => `${MAIN_WAM_API}/pilihan/${enc(id)}`,
+  /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */
+  generalVote: `${MAIN_WAM_API}/vote`,
+  /** GET: every Vote umum session, its count of voters and (closed) its three winners; POST {id, action: buka | tutup} → the same (panitia). */
+  generalVoteControl: `${MAIN_WAM_API}/kelola/vote`,
   /** GET: the rundown of the four days (published sessions). */
   agenda: `${MAIN_WAM_API}/agenda`,
   /** GET: one session's detail (P04). */
@@ -789,6 +793,18 @@ export const mainWamApi = {
   /** PATCH {name?, coordinatorId?}: rename a kelompok, or say who leads it (K09). */
   groupPatch: (id: string) => `${MAIN_WAM_API}/kelola/kelompok/${enc(id)}`,
 
+  /* Game · Wahana Jatim Park 1 (migrations 202612190003 and 0005) */
+  /** GET: the rides, my kelompok's slots and photos. */
+  wahana: `${MAIN_WAM_API}/wahana`,
+  /** POST: take a slot on a ride for 45 minutes → the screen again. */
+  wahanaSlot: (rideId: string) => `${MAIN_WAM_API}/wahana/${enc(rideId)}/slot`,
+  /** POST {size, riderId?}: an upload address for a ride photo. */
+  wahanaPhotoStart: (rideId: string) => `${MAIN_WAM_API}/wahana/${enc(rideId)}/foto/unggah`,
+  /** POST {key, token, size, riderId?}: the photo is uploaded; keep it for review → the screen again. */
+  wahanaPhotoConfirm: (rideId: string) => `${MAIN_WAM_API}/wahana/${enc(rideId)}/foto/simpan`,
+  /** GET: rides and photos waiting; POST {action: "tinjau" | "aktif", …}: review a photo or switch a ride (panitia). */
+  wahanaControl: `${MAIN_WAM_API}/kelola/wahana`,
+
   /* D · modul */
   /** POST: check in with a session's QR token (A01 → A02/A03/A04). */
   checkIn: (token: string) => `${MAIN_WAM_API}/absen/${enc(token)}`,
@@ -819,6 +835,10 @@ export const mainWamApi = {
   quizAnswer: (quizId: string) => `${MAIN_WAM_API}/kuis/${enc(quizId)}/jawab`,
   /** GET: the MC's view; POST {runId, rev, action}: Lanjut, Jeda, Lanjutkan, Batalkan soal, Papan skor sekarang. */
   quizControl: (quizId: string) => `${MAIN_WAM_API}/kuis/${enc(quizId)}/kendali`,
+  /** Karaoke Battle. GET: battles, live state, vote counts, my scores; POST {battleId, team, vocal, stage, teamwork}: my scores for the kelompok on stage. */
+  karaoke: `${MAIN_WAM_API}/karaoke`,
+  /** Karaoke Battle, panitia. GET: the ruang kontrol; POST {action, ...}: one step (vote, finish, next, pause, screen, shuffle, battle_save, battle_delete). */
+  karaokeControl: `${MAIN_WAM_API}/kelola/karaoke`,
   /** GET: my points, my place and the missions with my state (module misi; BOD 404). */
   missions: `${MAIN_WAM_API}/misi`,
   /** GET: the Peringkat (name, department, points; never an id). */
@@ -833,6 +853,24 @@ export const mainWamApi = {
   missionPhotoConfirm: (id: string) => `${MAIN_WAM_API}/misi/${enc(id)}/foto/simpan`,
   /** DELETE: lift my own tag off a mission photo (the Momen photo's id). */
   missionUntag: (photoId: string) => `${MAIN_WAM_API}/misi/tag/${enc(photoId)}`,
+  /* Guess the Spot */
+  /** GET: the sessions, levels and my tries; POST {action: "mulai" | "tebak", sessionId, level, guess?}: start a level, then the one guess (points on the server). */
+  gts: `${MAIN_WAM_API}/gts`,
+  /** GET: sessions with slots and each kelompok's progress; PUT {id, action: "buka" | "tambah" | "tutup"} (panitia). */
+  gtsControl: `${MAIN_WAM_API}/kelola/gts`,
+  /* Night Bingo */
+  /** GET: my kelompok's Bingo board. */
+  bingo: `${MAIN_WAM_API}/bingo`,
+  /** POST {cellId, size}: where to upload a Bingo photo, and a token (members only; 409 when sah, waiting or out of tries). */
+  bingoPhotoStart: `${MAIN_WAM_API}/bingo/foto/unggah`,
+  /** POST {cellId, size, key, token}: the photo is in storage; check it, save it, let the AI look. */
+  bingoPhotoConfirm: `${MAIN_WAM_API}/bingo/foto/kirim`,
+  /** GET: the panitia's Bingo queue and approved photos (kelola). */
+  bingoReview: `${MAIN_WAM_API}/kelola/bingo`,
+  /** POST {action: "sah" | "ulangi" | "batal", reason?}: a panitia's decision on one photo. */
+  bingoReviewAction: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}`,
+  /** GET: one Bingo photo for the panitia (short-lived signed address). */
+  bingoReviewPhoto: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}/foto`,
 };
 
 /**
