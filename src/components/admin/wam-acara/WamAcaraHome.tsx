@@ -1,4 +1,4 @@
-import { UsersRound } from "lucide-react";
+import { CircleAlert, CircleCheck, UsersRound } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { Card, ListRow, PageHeader, RowList, StatCard, StatRow } from "@/components/console";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
@@ -6,7 +6,8 @@ import { activeModules, moduleInfo } from "@/lib/main-wam/modules";
 import { mainWamModeLabels, type MainWamSettings } from "@/lib/main-wam/types";
 import { dateRange } from "@/lib/pra-wam/about";
 import { mainWamAdminPath } from "@/lib/routes";
-import { wamAcaraCrumbs, wamAcaraSection, wamAcaraSections } from "./sections";
+import { wamAcaraCrumbs, wamAcaraSection } from "./sections";
+import type { ReadinessItem } from "@/lib/server/main-wam/admin/readiness";
 
 export type WamAcaraHomeView = {
   settings: Pick<MainWamSettings, "mode" | "modules" | "event">;
@@ -14,6 +15,8 @@ export type WamAcaraHomeView = {
   staff: { count: number; migrated: boolean };
   /** Main WAM shown in the app by the super admin (KONTRAK §14). */
   shown: boolean;
+  /** "Yang belum beres": what participants would miss, counted from the database (absent in previews). */
+  todo?: ReadinessItem[];
 };
 
 /**
@@ -21,7 +24,7 @@ export type WamAcaraHomeView = {
  * penguji; a note while it is hidden in the app) and a way into every part. The page reads; this draws (and the
  * dev-preview draws it with sample numbers).
  */
-export function WamAcaraHome({ settings, testers, staff, shown }: WamAcaraHomeView) {
+export function WamAcaraHome({ settings, testers, staff, shown, todo = [] }: WamAcaraHomeView) {
   const on = activeModules(settings.modules).filter(key => key !== "silent" && key !== "absen" && key !== "voting");
   const modulesNote = on.length ? on.map(key => moduleInfo[key].label).join(", ") : "Belum ada modul";
   const event = settings.event;
@@ -38,11 +41,11 @@ export function WamAcaraHome({ settings, testers, staff, shown }: WamAcaraHomeVi
       <StatCard label="Penguji" value={testers} note="Di luar Panitia WAM" href={mainWamAdminPath.settings} />
     </StatRow>
 
-    <Card title="Semua bagian" id="semua-bagian">
-      <RowList label={`Bagian ${WAM_EVENT_ADMIN_LABEL}`}>{wamAcaraSections.filter(section => section.key !== "ringkasan").map(section => {
-        const Icon = section.icon;
-        return <ListRow key={section.key} icon={<Icon size={18} />} tone="neutral" title={section.owner ? `${wamAcaraSection(section.owner).label} · ${section.label}` : section.label} sub={section.summary} href={section.href} />;
-      })}</RowList>
-    </Card>
+    {/* In place of "Semua bagian", which repeated the side menu (owner, 24 Dec 2026): what is still missing, open items first. */}
+    {todo.length > 0 && <Card title="Yang belum beres" id="belum-beres">
+      <RowList label="Yang belum beres">{[...todo].sort((a, b) => Number(a.done) - Number(b.done)).map(item =>
+        <ListRow key={item.key} icon={item.done ? <CircleCheck size={18} /> : <CircleAlert size={18} />} tone={item.done ? "ok" : "warn"} title={item.title} sub={item.note} href={item.href} />)}
+      </RowList>
+    </Card>}
   </>;
 }

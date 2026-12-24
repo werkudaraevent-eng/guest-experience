@@ -1,19 +1,16 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { ImagePlus, Trash2, UserPlus } from "lucide-react";
+import { Trash2, UserPlus } from "lucide-react";
 import { Notice } from "@/components/ui";
-import { buttonClass, Card, ConsoleButton, PageHeader, type Crumb } from "@/components/console";
-import { AdminApiError, adminRequest, errorMessage } from "@/components/admin/shared/api";
-import { putFile, putProblem } from "@/components/pra-wam/photoUpload";
-import { DISPLAY_FONTS } from "@/components/main-wam/theme/tokens";
+import { Card, ConsoleButton, PageHeader, type Crumb } from "@/components/console";
+import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { APP_HIDDEN_NOTE, appHidden, moduleInfo } from "@/lib/main-wam/modules";
-import { THEME_IMAGE_BYTES, THEME_IMAGE_TYPES, type ThemeImageMime } from "@/lib/main-wam/theme-image";
 import {
-  MAIN_WAM_MODES, MAIN_WAM_MODULES, THEME_IMAGE_SLOTS, mainWamModeLabels, themeImageLabels,
-  type MainWamMode, type MainWamSettings as Settings, type ModuleSwitches, type ThemeImageSlot,
+  MAIN_WAM_MODES, MAIN_WAM_MODULES, mainWamModeLabels,
+  type MainWamMode, type MainWamSettings as Settings, type ModuleSwitches,
 } from "@/lib/main-wam/types";
-import { mainWamAdminApi, mainWamApi } from "@/lib/routes";
+import { mainWamAdminApi } from "@/lib/routes";
 import type { Tester } from "@/lib/server/main-wam/settings";
 import { CommitteeCard, DemoCard, ReplacePraWamCard } from "./DemoCards";
 import css from "./main-wam-settings.module.css";
@@ -22,18 +19,12 @@ type Message = { tone: "success" | "error"; text: string } | null;
 export type PersonOption = { id: string; fullName: string; department: string };
 export type FormOption = { slug: string; name: string };
 
+// One short line per mode (owner, 24 Dec 2026: Admin was too wordy).
 const modeHints: Record<MainWamMode, string> = {
-  pra: "Semua orang memakai Pra WAM. WAM 2026 hanya bisa dibuka penguji lewat alamatnya, untuk menyiapkan isinya.",
-  uji: "Penguji yang membuka /wam langsung masuk WAM 2026; yang lain tetap di Pra WAM dan tidak melihat WAM 2026.",
-  semua: "Semua orang yang membuka /wam masuk WAM 2026. Pra WAM tetap bisa dibuka lewat alamatnya.",
+  pra: "Semua orang di Pra WAM. Hanya penguji yang bisa membuka WAM 2026.",
+  uji: "Penguji masuk WAM 2026, yang lain tetap di Pra WAM.",
+  semua: "Semua orang masuk WAM 2026.",
 };
-/** Default colours of WAM 2026 FigCraft A Krem theme, shown while nothing is set. */
-const COLOR_FIELDS = [
-  { key: "primary", label: "Warna utama", fallback: "#CC3206" },
-  { key: "accent", label: "Warna aksen acara", fallback: "#7A1A22" },
-] as const;
-const fontLabels: Record<string, string> = { "barlow-condensed": "Barlow Condensed (bawaan)", "plus-jakarta-sans": "Plus Jakarta Sans" };
-
 async function save(body: unknown): Promise<{ settings: Settings; message: string }> {
   const result = await adminRequest<Settings>(mainWamAdminApi.settings, { method: "PUT", body: JSON.stringify(body) });
   return { settings: result.data!, message: result.message };
@@ -41,10 +32,10 @@ async function save(body: unknown): Promise<{ settings: Settings; message: strin
 
 /**
  * Admin WAM 2026 → Pengaturan (fondasi): mode acara (who sees Main WAM, where /wam goes),
- * the penguji list, the modules on or off, and the theme (colours, display face, a KV image per
- * slot, to be filled once the KV is chosen). Every change is saved on its own.
+ * the penguji list and the modules on or off. The theme card is gone (owner, 24 Dec 2026: one fixed
+ * theme, the card was unused). Every change is saved on its own.
  */
-export function MainWamSettings({ initial, testers: firstTesters, testersMigrated, people, forms, storage, crumbs = [], title = "Pengaturan", hidden = false }: {
+export function MainWamSettings({ initial, testers: firstTesters, testersMigrated, people, forms, crumbs = [], title = "Pengaturan", hidden = false }: {
   initial: Settings; testers: Tester[]; testersMigrated: boolean; people: PersonOption[]; forms: FormOption[]; storage: boolean; crumbs?: readonly Crumb[]; title?: string;
   /** Main WAM hidden from Journey by the super admin (20 Nov 2026): said here, so the WAM team knows what it means. */
   hidden?: boolean;
@@ -64,8 +55,7 @@ export function MainWamSettings({ initial, testers: firstTesters, testersMigrate
   const apply = (body: unknown) => async () => { const { settings: next, message: text } = await save(body); setSettings(next); return text; };
 
   return <div className="stack">
-    <PageHeader crumbs={crumbs} title={title}
-      subtitle="Aplikasi selama acara WAM 2026, tersembunyi sampai modenya diubah di sini." />
+    <PageHeader crumbs={crumbs} title={title} subtitle="Siapa yang bisa membuka WAM 2026, penguji, dan modul." />
     {hidden && <Notice tone="info"><strong>WAM 2026 tersembunyi di aplikasi</strong> sampai super admin menampilkannya (Super admin → Halaman utama). Selama itu /wam selalu membuka Pra WAM, dan notifikasi WAM 2026 hanya sampai ke penguji (daftar di bawah dan Panitia WAM). Admin ini tetap terbuka, dan mode acara tetap berlaku untuk tautan langsung /wam/acara.</Notice>}
     {!settings.migrated && <Notice tone="warning">Pengaturan WAM 2026 menunggu pembaruan sistem. Sampai saat itu WAM 2026 tersembunyi untuk semua orang dan pengaturan belum bisa disimpan. Hubungi tim CoE.</Notice>}
     <div aria-live="polite">{message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</Notice>}</div>
@@ -79,7 +69,6 @@ export function MainWamSettings({ initial, testers: firstTesters, testersMigrate
       <CommitteeCard id={`${id}-panitia`} />
       <ModulesCard id={`${id}-modul`} settings={settings} forms={forms} locked={locked} busy={busy === "modul"}
         onSave={(modules, formSlug) => run("modul", apply({ modules, moduleConfig: { survei: { formSlug } } }))} />
-      <ThemeCard id={`${id}-tema`} settings={settings} locked={locked} busy={busy} storage={storage} run={run} onSaved={setSettings} />
     </div>
   </div>;
 }
@@ -144,7 +133,7 @@ function ModulesCard({ id, settings, forms, locked, busy, onSave }: { id: string
   const [formSlug, setFormSlug] = useState(settings.moduleConfig.survei.formSlug);
   const changed = JSON.stringify(modules) !== JSON.stringify(settings.modules) || formSlug !== settings.moduleConfig.survei.formSlug;
   return <Card title="Modul" id={id}>
-    <p className={css.note}>Modul yang mati tidak meninggalkan jejak di aplikasi: tanpa kartu di Beranda, aksi di sesi, atau aksi lain di aplikasi.</p>
+    <p className={css.note}>Modul yang mati tidak tampil di aplikasi.</p>
     <ul className={css.rows}>
       {MAIN_WAM_MODULES.filter(key => key !== "silent" && key !== "absen" && key !== "voting").map(key => <li key={key} className={css.row}>
         <span className={css.rowText}><span>{moduleInfo[key].label}</span><span>{moduleInfo[key].hint}</span>{moduleInfo[key].note && <span>{moduleInfo[key].note}</span>}{appHidden(key) && <span><em>{APP_HIDDEN_NOTE}</em></span>}</span>
@@ -164,81 +153,5 @@ function ModulesCard({ id, settings, forms, locked, busy, onSave }: { id: string
     <div className={css.actions}>
       <ConsoleButton variant={changed ? "primary" : "secondary"} disabled={locked || !changed} onClick={() => onSave(modules, formSlug)}>{busy ? "Menyimpan" : "Simpan modul"}</ConsoleButton>
     </div>
-  </Card>;
-}
-
-/** One KV image into its slot: the server agrees key and size, the browser stores it, the server checks it. */
-async function uploadThemeImage(slot: ThemeImageSlot, file: File): Promise<Settings> {
-  const mime = file.type as ThemeImageMime;
-  if (!(mime in THEME_IMAGE_TYPES)) throw new AdminApiError("Pilih gambar WebP, PNG, atau JPG.");
-  if (file.size > THEME_IMAGE_BYTES) throw new AdminApiError("Gambar lebih dari 4 MB. Perkecil dulu, lalu unggah lagi.");
-  const agreed = { slot, mime, size: file.size };
-  const start = await adminRequest<{ key: string; uploadUrl: string; token: string }>(mainWamAdminApi.themeImageStart, { method: "POST", body: JSON.stringify(agreed) });
-  const problem = putProblem(await putFile(start.data!.uploadUrl, file, mime));
-  if (problem) throw new AdminApiError(problem);
-  const done = await adminRequest<Settings>(mainWamAdminApi.themeImageConfirm, { method: "POST", body: JSON.stringify({ ...agreed, key: start.data!.key, token: start.data!.token }) });
-  return done.data!;
-}
-
-function ThemeCard({ id, settings, locked, busy, storage, run, onSaved }: {
-  id: string; settings: Settings; locked: boolean; busy: string | null; storage: boolean;
-  run: (what: string, action: () => Promise<string>) => Promise<void>; onSaved: (settings: Settings) => void;
-}) {
-  const [colors, setColors] = useState<Record<string, string>>(() => Object.fromEntries(COLOR_FIELDS.map(field => [field.key, settings.theme.colors[field.key] ?? ""])));
-  const [font, setFont] = useState(settings.theme.displayFont ?? "");
-  const valid = (value: string) => value === "" || /^#[0-9A-Fa-f]{6}$/.test(value);
-  const changed = COLOR_FIELDS.some(field => (colors[field.key] || null) !== (settings.theme.colors[field.key] ?? null)) || (font || null) !== settings.theme.displayFont;
-  const saveTheme = () => run("tema", async () => {
-    const result = await save({ theme: { colors: Object.fromEntries(COLOR_FIELDS.map(field => [field.key, colors[field.key] ? colors[field.key].toUpperCase() : null])), displayFont: font || null } });
-    onSaved(result.settings);
-    return "Tema WAM 2026 tersimpan.";
-  });
-  return <Card title="Tema" id={id}>
-    <p className={css.note}>Warna acara, huruf judul, dan gambar KV dibaca semua layar WAM 2026. Kosong berarti tema netral. Warna yang kurang terbaca otomatis kembali ke bawaan.</p>
-    <div className={css.colors}>
-      {COLOR_FIELDS.map(field => {
-        const value = colors[field.key];
-        return <div key={field.key} className="field">
-          <label htmlFor={`${id}-${field.key}`}>{field.label}</label>
-          <div className={css.color}>
-            <input type="color" aria-label={`${field.label}, pilih warna`} value={valid(value) && value ? value : field.fallback} disabled={locked} onChange={change => setColors({ ...colors, [field.key]: change.target.value.toUpperCase() })} />
-            <input id={`${id}-${field.key}`} className="input" value={value} placeholder={field.fallback} disabled={locked} aria-invalid={!valid(value)} onChange={change => setColors({ ...colors, [field.key]: change.target.value.trim() })} />
-            <span className={css.swatch} style={{ background: valid(value) && value ? value : field.fallback }}>Aa</span>
-          </div>
-          {!valid(value) && <p className="field-error">Tulis warna sebagai #RRGGBB, misalnya {field.fallback}.</p>}
-        </div>;
-      })}
-      <div className="field">
-        <label htmlFor={`${id}-font`}>Huruf judul</label>
-        <select id={`${id}-font`} className="select" value={font} disabled={locked} onChange={change => setFont(change.target.value)}>
-          <option value="">Bawaan (Montserrat &amp; Source Sans 3)</option>
-          {DISPLAY_FONTS.map(key => <option key={key} value={key}>{fontLabels[key] ?? key}</option>)}
-        </select>
-      </div>
-    </div>
-    <div className={css.actions}>
-      <ConsoleButton variant={changed ? "primary" : "secondary"} disabled={locked || !changed || COLOR_FIELDS.some(field => !valid(colors[field.key]))} onClick={() => void saveTheme()}>{busy === "tema" ? "Menyimpan" : "Simpan tema"}</ConsoleButton>
-    </div>
-    <h3 className={css.note}>Gambar KV</h3>
-    {!storage && <Notice tone="warning">Gambar KV belum bisa diunggah karena penyimpanan berkas belum disiapkan. Hubungi tim CoE.</Notice>}
-    <ul className={css.slots}>
-      {THEME_IMAGE_SLOTS.map(slot => {
-        const image = settings.theme.images[slot];
-        return <li key={slot} className={css.slot}>
-          <strong>{themeImageLabels[slot]}</strong>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a private image served by this site */}
-          <span className={css.thumb}>{image ? <img src={mainWamApi.themeImage(slot, image.version)} alt={`Gambar ${themeImageLabels[slot]}`} /> : "Kosong"}</span>
-          <span className={css.slotActions}>
-            <label className={`${css.file} ${buttonClass("secondary")}`} aria-disabled={locked || !storage}>
-              <ImagePlus size={16} aria-hidden />{busy === slot ? "Mengunggah" : image ? "Ganti" : "Unggah"}
-              <input type="file" accept="image/webp,image/png,image/jpeg" disabled={locked || !storage} aria-label={`Unggah gambar ${themeImageLabels[slot]}`}
-                onChange={change => { const file = change.target.files?.[0]; change.target.value = ""; if (file) void run(slot, async () => { onSaved(await uploadThemeImage(slot, file)); return `Gambar ${themeImageLabels[slot]} dipakai.`; }); }} />
-            </label>
-            {image && <ConsoleButton disabled={locked} icon={<Trash2 size={16} aria-hidden />}
-              onClick={() => void run(slot, async () => { const result = await adminRequest<Settings>(mainWamAdminApi.themeImage(slot), { method: "DELETE" }); onSaved(result.data!); return result.message; })}>Hapus</ConsoleButton>}
-          </span>
-        </li>;
-      })}
-    </ul>
   </Card>;
 }

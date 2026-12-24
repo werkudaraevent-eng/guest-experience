@@ -8,6 +8,7 @@ import { requireAdminPage } from "@/lib/server/admin-session";
 import { getMainWamVisibility } from "@/lib/server/main-wam-visibility";
 import { listTesters, mainWamSettingsState } from "@/lib/server/main-wam/settings";
 import { listWamStaff } from "@/lib/server/main-wam/staff";
+import { readinessItems } from "@/lib/server/main-wam/admin/readiness";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: WAM_EVENT_ADMIN_LABEL };
@@ -16,13 +17,14 @@ export const metadata = { title: WAM_EVENT_ADMIN_LABEL };
 export default async function WamAcaraHomePage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
-  const [settings, testers, staff, visibility] = await Promise.all([
+  const [settings, testers, staff, visibility, todo] = await Promise.all([
     mainWamSettingsState().catch(() => defaultSettings()),
     listTesters().catch(() => ({ testers: [], migrated: false })),
     listWamStaff().catch(() => ({ staff: [], migrated: false, event: null })),
     getMainWamVisibility(),
+    readinessItems().catch(() => []),
   ]);
   return <WamAcaraFrame current="ringkasan">
-    <WamAcaraHome settings={settings} testers={testers.testers.length} staff={{ count: staff.staff.length, migrated: staff.migrated }} shown={visibility.shown} />
+    <WamAcaraHome settings={settings} testers={testers.testers.length} staff={{ count: staff.staff.length, migrated: staff.migrated }} shown={visibility.shown} todo={todo} />
   </WamAcaraFrame>;
 }

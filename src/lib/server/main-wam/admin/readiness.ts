@@ -1,0 +1,46 @@
+import "server-only";
+import { mainWamAdminPath } from "@/lib/routes";
+import { createPrivilegedClient } from "../../supabase/admin";
+
+/**
+ * Admin WAM 2026 → Ringkasan, "Yang belum beres" (owner, 24 Dec 2026): what participants would miss today, counted
+ * from the database, each with the page where it is filled in. A count that cannot be read is left out (never a guess).
+ */
+export type ReadinessItem = { key: string; title: string; note: string; href: string; done: boolean };
+
+const db = () => createPrivilegedClient();
+
+async function count(query: PromiseLike<{ count: number | null; error: unknown }>): Promise<number | null> {
+  const { count: n, error } = await query;
+  return error ? null : n ?? 0;
+}
+
+export async function readinessItems(): Promise<ReadinessItem[]> {
+  const [sessions, noPic, spots, spotsNoPhoto, rides, ridesNoPhoto, roomsPublished] = await Promise.all([
+    count(db().from("mw_sessions").select("id", { count: "exact", head: true }).eq("status", "terbit")),
+    count(db().from("mw_sessions").select("id", { count: "exact", head: true }).eq("status", "terbit").is("contact_id", null)),
+    count(db().from("mw_gts_spots").select("id", { count: "exact", head: true })),
+    count(db().from("mw_gts_spots").select("id", { count: "exact", head: true }).or("image_key.is.null,image_key.eq.")),
+    count(db().from("mw_wahana_rides").select("id", { count: "exact", head: true })),
+    count(db().from("mw_wahana_rides").select("id", { count: "exact", head: true }).or("image_key.is.null,image_key.eq.")),
+    count(db().from("cq_forms").select("id", { count: "exact", head: true }).not("rooms_published_at", "is", null)),
+  ]);
+  const items: ReadinessItem[] = [];
+  if (sessions !== null && noPic !== null && sessions > 0) items.push({
+    key: "pic", title: "PIC tiap sesi", href: mainWamAdminPath.rundown, done: noPic === 0,
+    note: noPic === 0 ? `Semua ${sessions} sesi punya PIC.` : `${noPic} dari ${sessions} sesi belum punya PIC.`,
+  });
+  if (spots !== null && spotsNoPhoto !== null && spots > 0) items.push({
+    key: "spot", title: "Foto spot Guess the Spot", href: mainWamAdminPath.game, done: spotsNoPhoto === 0,
+    note: spotsNoPhoto === 0 ? `Semua ${spots} spot sudah berfoto.` : `${spotsNoPhoto} dari ${spots} spot belum berfoto. Game belum bisa dimainkan.`,
+  });
+  if (rides !== null && ridesNoPhoto !== null && rides > 0) items.push({
+    key: "wahana", title: "Foto wahana", href: mainWamAdminPath.game, done: ridesNoPhoto === 0,
+    note: ridesNoPhoto === 0 ? `Semua ${rides} wahana sudah berfoto.` : `${ridesNoPhoto} dari ${rides} wahana belum berfoto.`,
+  });
+  if (roomsPublished !== null) items.push({
+    key: "kamar", title: "Pembagian kamar", href: mainWamAdminPath.rooms, done: roomsPublished > 0,
+    note: roomsPublished > 0 ? "Sudah terbit untuk peserta." : "Belum terbit. Peserta melihat \"Kamar belum diterbitkan\".",
+  });
+  return items;
+}
