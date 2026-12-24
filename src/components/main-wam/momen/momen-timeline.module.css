@@ -16,28 +16,39 @@
   min-width: 0;
 }
 
-/* Under the photo (layout B): avatar, then the name running into the status, then "KELOMPOK · Tempat". */
-.byline {
+/* In the photo, top left (owner, 24 Des): avatar, name, and under it "JJ.MM di Tempat · KELOMPOK".
+   The scrim is laid twice (about 80% dark) through the text and fades out below it, so white text keeps AA on a white photo. */
+.photoHead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
-  align-items: flex-start;
-  gap: var(--mw-space-12);
-  padding: var(--mw-space-12) var(--mw-space-16) 0;
+  align-items: center;
+  gap: var(--mw-space-8);
+  padding: var(--mw-space-12) var(--mw-space-12) var(--mw-space-32);
+  background:
+    linear-gradient(to bottom, var(--mw-media-scrim), var(--mw-media-scrim) calc(100% - var(--mw-space-32)), transparent),
+    linear-gradient(to bottom, var(--mw-media-scrim), var(--mw-media-scrim) calc(100% - var(--mw-space-32)), transparent);
+  color: var(--mw-media-on);
+  pointer-events: none;
 }
-.bylineText {
+.photoHeadText {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
-  padding-top: 2px;
+}
+.photoHeadName {
+  font: var(--mw-type-body-strong);
+  overflow-wrap: anywhere;
+}
+.photoHeadSub {
+  font: var(--mw-type-caption);
+  overflow-wrap: anywhere;
 }
 .postAuthor {
   font: var(--mw-type-body-strong);
   color: var(--mw-text-1);
-}
-.postSub {
-  font: var(--mw-type-caption);
-  color: var(--mw-text-2);
-  overflow-wrap: anywhere;
 }
 
 /* The photo first (layout B), inset with round corners, 4:5. */
@@ -54,7 +65,7 @@
   width: 100%;
   height: 100%;
 }
-.photoBox img {
+.photoBox > span:first-child img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -130,12 +141,12 @@
 .taggedRow { display: flex; align-items: center; gap: var(--mw-space-12); }
 .taggedName { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
 
-/* Reactions, comments and the comment field line up with the text, not the avatar (40 + 12). */
+/* Under the photo: the status, comments and the comment field, lined up with the photo's edge (no avatar here any more). */
 .postBody {
   display: flex;
   flex-direction: column;
   gap: var(--mw-space-4);
-  padding: var(--mw-space-4) var(--mw-space-16) 0 calc(var(--mw-space-16) + 52px);
+  padding: var(--mw-space-12) var(--mw-space-16) 0;
 }
 
 /* Reaction row: top emoji (one button) and the names (another button). */
@@ -358,6 +369,6 @@
 }
 
 /* The two latest comments under "Lihat semua" (t01): name in bold, then the comment; wraps, never cut. */
-.latestComments { list-style: none; margin: 0; padding: 0 var(--mw-space-16); display: flex; flex-direction: column; gap: var(--mw-space-4); }
+.latestComments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mw-space-4); }
 .latestComment { font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .latestName { font: var(--mw-type-body-strong); }

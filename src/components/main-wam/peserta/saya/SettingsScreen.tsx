@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, ImageDown, KeyRound, LifeBuoy, MessageCircle, SquarePlus, type LucideIcon } from "lucide-react";
+import { Activity, Bell, Check, CircleAlert, CircleCheck, ExternalLink, Eye, EyeOff, Globe, ImageDown, KeyRound, SquarePlus, type LucideIcon } from "lucide-react";
 import { passwordRules } from "@/lib/pra-wam/password";
 import type { MessageKey } from "@/lib/main-wam/i18n";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
@@ -12,7 +12,6 @@ import { AutoSwitch } from "@/components/main-wam/misi/AutoSwitch";
 import { MainWamMotionSwitch } from "@/components/main-wam/theme";
 import { Banner, Button, EyebrowLabel, KitIcon, List, Pill, Sheet, Switch, TextField, useToast } from "@/components/main-wam/ui";
 import { LanguageSetting, useKnown, useT } from "@/components/main-wam/i18n";
-import { ContactSheet } from "../ContactSheet";
 import { InstallSteps } from "../InstallSteps";
 import { NotificationPanel, type ClosedPhase } from "./NotificationPanel";
 import { MwRequestError, failText, mwRequest } from "../request";
@@ -31,13 +30,13 @@ type Panel = "notifikasi" | "pasang" | "password" | "panitia";
  * Bantuan (the Bantuan page, Hubungi panitia). At the bottom the version and, for a BOD with access,
  * Akses MCP. Quiet hours still hold (aturan-wam §7a). The same Web Push and password API as WAM.
  */
-export function SettingsScreen({ version, mode = "system", reduceMotion = false, help = null, mcp = false, missionDetect = null, preview }: {
+export function SettingsScreen({ version, mode = "system", reduceMotion = false, mcp = false, missionDetect = null, preview }: {
   version: string;
   /** This device's "Kurangi gerak" (cookie, read by the page). */
   reduceMotion?: boolean;
   /** This device's pick (cookie, read by the page). */
   mode?: MainWamMode;
-  /** The panitia contact for "Hubungi panitia"; none = no such row. */
+  /** Kept for callers: the panitia contact is shown in Panduan dan bantuan now, not here. */
   help?: Contact | null;
   /** BOD with Akses MCP (Pra WAM's Pengaturan holds McpCard). */
   mcp?: boolean;
@@ -94,13 +93,7 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
           <Row icon={<KeyRound />} title={t("peserta.settings.changePassword")} sub={t("peserta.settings.passwordSub")} onClick={() => setOpen("password")} aria-haspopup="dialog" />
         </RowGroup>
       </section>
-      <section className={css2.section}>
-        <EyebrowLabel as="h2">{t("peserta.settings.groupHelp")}</EyebrowLabel>
-        <RowGroup>
-          <Row icon={<LifeBuoy />} title={t("peserta.me.help")} sub={t("peserta.settings.helpSub")} href={mainWamPath.help} />
-          {help && <Row icon={<MessageCircle />} title={t("peserta.settings.contact")} sub={t("peserta.settings.contactSub")} onClick={() => setOpen("panitia")} aria-haspopup="dialog" />}
-        </RowGroup>
-      </section>
+      {/* Bantuan and Hubungi panitia are in Panduan dan bantuan (Saya) only, not here as well (owner, 24 Dec 2026). */}
       <div className={css2.foot}>
         <p className={css.version}>{t("peserta.settings.version", { version })}</p>
         {mcp && <a className={css.footLink} href={`${praWamPath.settings}#mcp`}>{t("peserta.me.mcp")}<ExternalLink aria-hidden /></a>}
@@ -114,7 +107,6 @@ export function SettingsScreen({ version, mode = "system", reduceMotion = false,
       <InstallSteps />
     </Sheet>
     <PasswordSheet open={open === "password"} onClose={close} />
-    {help && <ContactSheet contact={help} title={t("peserta.session.contactCommittee")} open={open === "panitia"} onClose={close} />}
   </ScreenContent>;
 }
 

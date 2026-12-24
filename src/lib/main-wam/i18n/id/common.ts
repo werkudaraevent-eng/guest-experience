@@ -69,7 +69,7 @@ export const idCommon = {
   "screen.travel": "Perjalanan",
   "screen.guides": "Panduan",
   "screen.settings": "Pengaturan",
-  "screen.help": "Bantuan",
+  "screen.help": "Panduan dan bantuan",
   "screen.checkIn": "Absen",
   "screen.silent": "Silent Meeting",
   "screen.quiz": "Kuis live",

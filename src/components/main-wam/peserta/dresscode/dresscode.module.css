@@ -31,9 +31,25 @@
 /* Photos: portrait 3:4 frames (the deck's slides wider, 16:10), snapping one by one. */
 .photos { display: flex; gap: 10px; margin: 0 calc(-1 * var(--mw-space-16)); padding: 2px var(--mw-space-16); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; }
 .photos::-webkit-scrollbar { display: none; }
+/* Each frame takes its photo's own shape (set inline), so the photo shows whole (contain), never cut (24 Dec 2026). */
 .photo { position: relative; flex: none; width: 236px; aspect-ratio: 3 / 4; margin: 0; overflow: hidden; border-radius: 18px; background: var(--mw-surface-2); scroll-snap-align: start; }
-.photo.wide { width: 300px; aspect-ratio: 16 / 10; }
-.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo.wide { width: 300px; }
+.photoButton { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.photoButton:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; border-radius: 18px; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo .tag, .photo .count { pointer-events: none; }
+
+/* The photo large: over a dark scrim, whole, with close and previous/next buttons (44px). */
+.view { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; background: var(--mw-media-scrim); display: grid; place-items: center; }
+.view::backdrop { background: var(--mw-media-scrim); }
+.viewImage { display: block; max-width: 100%; max-height: calc(100dvh - 120px); width: auto; height: auto; object-fit: contain; }
+.viewButton { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--mw-radius-full); background: var(--mw-media-chip); color: var(--mw-media-on); cursor: pointer; }
+.viewButton svg { width: 22px; height: 22px; }
+.viewButton:focus-visible { outline: 2px solid var(--mw-media-on); outline-offset: 2px; }
+.viewClose { top: calc(var(--mw-safe-top, 0px) + var(--mw-space-12)); right: var(--mw-space-12); }
+.viewPrev { left: var(--mw-space-12); top: 50%; transform: translateY(-50%); }
+.viewNext { right: var(--mw-space-12); top: 50%; transform: translateY(-50%); }
+.viewCount { position: absolute; bottom: calc(var(--mw-safe-bottom, 0px) + var(--mw-space-16)); left: 50%; transform: translateX(-50%); padding: var(--mw-space-4) 10px; border-radius: var(--mw-radius-full); background: var(--mw-media-chip); color: var(--mw-media-on); font: var(--mw-type-caption-strong); font-variant-numeric: tabular-nums; }
 .tag { position: absolute; left: 10px; top: 10px; padding: var(--mw-space-4) 10px; border-radius: var(--mw-radius-full); font: var(--mw-type-caption-strong); }
 .tagDo { background: var(--mw-success-container); color: var(--mw-on-success-container); }
 .tagDont { background: var(--mw-error-container); color: var(--mw-on-error-container); }

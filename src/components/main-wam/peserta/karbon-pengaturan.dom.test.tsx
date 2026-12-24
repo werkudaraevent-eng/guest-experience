@@ -270,15 +270,16 @@ describe("Pengaturan", () => {
   const help = { id: samplePeople.putri.id, name: "Putri", role: "Panitia", photo: null, ...contactLinks("0800-0000-0002") };
   const screenOf = (extra: Partial<Parameters<typeof SettingsScreen>[0]> = {}) => <SettingsScreen version="0.1.0" help={help} preview={{ push: "on", installed: false }} {...extra} />;
 
-  it("four groups in order, Tampilan first with its controls inline", () => {
+  it("three groups in order, Tampilan first with its controls inline; Bantuan lives in Saya only (24 Dec 2026)", () => {
     const { container } = render(screenOf());
     const text = container.textContent ?? "";
     let at = -1;
-    for (const part of ["Tampilan", "Bahasa", "Kurangi gerak", "Aplikasi", "Notifikasi", "Pasang ke layar utama", "Akun", "Ganti password", "Bantuan", "Hubungi panitia", "WAM 2026 · versi 0.1.0"]) {
+    for (const part of ["Tampilan", "Bahasa", "Kurangi gerak", "Aplikasi", "Notifikasi", "Pasang ke layar utama", "Akun", "Ganti password", "WAM 2026 · versi 0.1.0"]) {
       const next = text.indexOf(part, at + 1); expect(next, part).toBeGreaterThan(at); at = next;
     }
-    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Tampilan", "Aplikasi", "Akun", "Bantuan"]);
-    expect(screen.getByRole("link", { name: /^Bantuan/ }).getAttribute("href")).toBe(mainWamPath.help);
+    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Tampilan", "Aplikasi", "Akun"]);
+    expect(screen.queryByRole("link", { name: /Bantuan/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Hubungi panitia/ })).toBeNull();
     expect(screen.getByRole("button", { name: /^Notifikasi/ }).textContent).toContain("Aktif");
   });
 
@@ -322,17 +323,10 @@ describe("Pengaturan", () => {
     expect(container.querySelector("[data-main-wam]")?.hasAttribute("data-mw-reduce")).toBe(false);
   });
 
-  it("Ganti password and Hubungi panitia open their sheets; without a contact there is no such row", () => {
-    const { unmount } = render(screenOf());
+  it("Ganti password opens its sheet", () => {
+    render(screenOf());
     fireEvent.click(screen.getByRole("button", { name: /^Ganti password/ }));
     expect(screen.getByRole("dialog", { name: "Ganti password" })).toBeTruthy();
-    unmount();
-    const second = render(screenOf());
-    fireEvent.click(screen.getByRole("button", { name: /^Hubungi panitia/ }));
-    expect(screen.getByRole("dialog", { name: "Hubungi panitia" })).toBeTruthy();
-    second.unmount();
-    render(screenOf({ help: null }));
-    expect(screen.queryByRole("button", { name: /^Hubungi panitia/ })).toBeNull();
   });
 
   it("Akses MCP at the foot only with access", () => {

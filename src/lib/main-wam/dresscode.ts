@@ -96,9 +96,10 @@ export const DRESSCODE_ACTIVITIES: DresscodeActivity[] = [
     chip: { id: "Team building", en: "Team building" },
     when: { id: "Kam, 7 Jan · 09.00 · The Time-Bank Race", en: "Thu, 7 Jan · 09.00 · The Time-Bank Race" },
     title: { id: "Team building", en: "Team building" },
-    theme: { id: "Siap kotor dan siap hujan", en: "Ready for mud and rain" },
-    description: { id: "Kaos, jaket tipis anti air, celana yang leluasa, dan sepatu olahraga. Bawa baju dan sepatu cadangan.", en: "A T-shirt, a thin waterproof jacket, trousers you can move in and sports shoes. Bring spare clothes and shoes." },
-    photos: [portrait("tb1", { id: "Contoh pakaian team building", en: "An example of a team building outfit" }), portrait("tb2", { id: "Contoh pakaian team building", en: "An example of a team building outfit" })],
+    // Owner, 24 Dec 2026: team building is rides in a theme park, so everyday casual clothes in each person's own style.
+    theme: { id: "Santai, gayamu sendiri", en: "Casual, your own style" },
+    description: { id: "Pakaian jalan santai yang nyaman untuk naik wahana, dengan gayamu sendiri, dan sepatu yang enak dipakai jalan. Bawa baju dan sepatu cadangan kalau hujan.", en: "Easy everyday clothes that are comfortable on the rides, in your own style, and shoes you can walk in all day. Bring spare clothes and shoes in case it rains." },
+    photos: [portrait("tb1", { id: "Contoh pakaian santai untuk team building", en: "An example of casual clothes for team building" }), portrait("tb2", { id: "Contoh pakaian santai untuk team building", en: "An example of casual clothes for team building" })],
     ai: true,
   },
   {

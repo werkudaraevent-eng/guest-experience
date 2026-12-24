@@ -368,11 +368,16 @@ export function eventDatesText(event: Pick<MainWamEventInfo, "startDate" | "endD
   return t(lang, "fmt.dateRange", { from: start, to: full(to) });
 }
 
-/** Where "Persiapan berangkat" leads: the checklist of a Persiapan agenda (module Ceklis), or else Perjalanan. */
-export type PrepTarget = { kind: "ceklis" | "travel"; href: string };
+/**
+ * Where "Persiapan berangkat" leads: the checklist of a Persiapan agenda (module Ceklis), with what the H-minus card
+ * shows of it (its title, its place line such as "Di rumah · selesaikan sebelum 3 Januari", the ticks so far), or else Perjalanan.
+ */
+export type PrepTarget =
+  | { kind: "ceklis"; href: string; title: string; place: string | null; done: number; total: number }
+  | { kind: "travel"; href: string };
 
 /**
- * The card under the H-minus hero opens where the participant ticks the preparation checklist: Detail sesi of a
+ * The lower part of the H-minus card opens where the participant ticks the preparation checklist: Detail sesi of a
  * Persiapan agenda (dated before the first day) that has a checklist, the first one not finished yet (else the
  * first). Module Ceklis off, or no Persiapan agenda with a checklist: Perjalanan (kumpul, kereta, kursi).
  */
@@ -387,7 +392,9 @@ export function prepTarget({ ceklisOn, sessions, checklists, checked, event }: {
   if (!ceklisOn) return travel;
   const prep = sessions.filter(session => isLive(session) && isPrepDate(wibDate(session.startsAt), event) && (checklists.get(session.id)?.items.length ?? 0) > 0).sort(byStart);
   const open = prep.find(session => !checklistProgress(checklists.get(session.id)?.items ?? [], checked).complete) ?? prep[0];
-  return open ? { kind: "ceklis", href: mainWamPath.session(open.id) } : travel;
+  if (!open) return travel;
+  const { done, total } = checklistProgress(checklists.get(open.id)?.items ?? [], checked);
+  return { kind: "ceklis", href: mainWamPath.session(open.id), title: open.title, place: open.place?.trim() || null, done, total };
 }
 
 /** Beranda before the first day: the hero's count, the venue and the days of the event, and where Persiapan berangkat leads. */

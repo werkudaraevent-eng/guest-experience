@@ -112,13 +112,27 @@ describe("MomenFeed", () => {
     expect(screen.queryByRole("button", { name: /^Buka Momen Instan/ })).toBeNull();
   });
 
-  it("layout B: under the status the time, place and kelompok; reactions in the photo; no like or comment icon buttons", () => {
-    renderFeed();
+  it("layout B: avatar, name, time, place and kelompok at the top of the photo; under it only the bold name and the status", () => {
+    const { container } = renderFeed();
     const [first, second] = screen.getAllByRole("article");
-    expect(within(first).getAllByText("Rani").length).toBeGreaterThan(0);
-    expect(within(first).getByText("10.02 di Kereta ke Malang · OPUS")).toBeTruthy();
+    const head = first.querySelector('[class*="photoHead"]')!;
+    expect(head.closest('[class*="photoBox"]')).toBeTruthy();
+    expect(head.querySelector('[class*="avatar"]')).toBeTruthy();
+    expect(head.querySelector('[class*="photoHeadName"]')!.textContent).toBe("Rani");
+    expect(head.querySelector('[class*="photoHeadSub"]')!.textContent).toBe("10.02 di Kereta ke Malang · OPUS");
     // No place: the session's title stands in.
-    expect(within(second).getByText(/ di Sesi Pembukaan · OPUS$/)).toBeTruthy();
+    expect(second.querySelector('[class*="photoHeadSub"]')!.textContent).toMatch(/ di Sesi Pembukaan · OPUS$/);
+
+    // Under the photo: the name in bold runs into the status in one paragraph; no avatar and no time or place there.
+    const body = first.querySelector('[class*="postBody"]')!;
+    const caption = body.querySelector('[class*="postCaption"]')!;
+    expect(caption.textContent).toBe("Rani Foto bareng dulu sebelum naik kereta.");
+    expect(caption.querySelector('[class*="postAuthor"]')!.textContent).toBe("Rani");
+    expect(within(body as HTMLElement).queryByText(/Kereta ke Malang/)).toBeNull();
+    expect(body.querySelector('[class*="postCaption"] [class*="avatar"]')).toBeNull();
+    expect(body.firstElementChild).toBe(caption);
+    expect(container.querySelector('[class*="byline"]')).toBeNull();
+
     expect(within(first).queryByRole("button", { name: /^(Suka|Komentar|Tambah reaksi|\d+ komentar)$/ })).toBeNull();
     expect(within(first).getByRole("button", { name: "24 reaksi, lihat siapa saja" })).toBeTruthy();
     expect(within(first).getByText("Foto bareng dulu sebelum naik kereta.")).toBeTruthy();

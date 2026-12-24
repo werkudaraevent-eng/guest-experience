@@ -1,0 +1,24 @@
+/* Klasemen WAM: a kelompok row is a button that opens its members (owner, 24 Dec 2026). Tokens only. */
+.rowButton {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--mw-motion-press);
+}
+.rowButton:active { background-color: var(--mw-press); }
+@media (hover: hover) { .rowButton:hover { background-color: var(--mw-press); } }
+.chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--mw-text-2);
+}
+.empty {
+  padding: var(--mw-space-16);
+  font: var(--mw-type-caption);
+  color: var(--mw-text-2);
+}

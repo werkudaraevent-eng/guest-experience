@@ -17,4 +17,8 @@ export const idDresscode = {
   "dresscode.me.sub": "{n} kegiatan",
   "dresscode.home.sub": "Retro 90an, olahraga, Wastra Couture",
   "dresscode.session.link": "Lihat contoh gaya",
+  "dresscode.view.open": "Perbesar foto {n} dari {total}",
+  "dresscode.view.close": "Tutup foto",
+  "dresscode.view.prev": "Foto sebelumnya",
+  "dresscode.view.next": "Foto berikutnya",
 } as const;

@@ -1,14 +1,14 @@
 import { HelpScreen } from "@/components/main-wam/peserta/saya/HelpScreen";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
-import { loadMe } from "@/lib/server/main-wam/peserta/saya";
+import { loadGuides, loadMe } from "@/lib/server/main-wam/peserta/saya";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Bantuan · WAM", robots: { index: false } };
+export const metadata = { title: "Panduan dan bantuan · WAM", robots: { index: false } };
 
-/** Bantuan: how to use the app, common questions and the panitia contact. Owner A (peserta); the gate first. */
+/** Panduan dan bantuan: every guide, the common questions and the panitia contact, in one page (24 Dec 2026). Owner A (peserta); the gate first. */
 export default async function HelpPage() {
   const context = await requireMainWamPage(mainWamPath.help);
-  const { help } = await loadMe(context);
-  return <HelpScreen help={help} karbon={context.settings.modules.karbon} />;
+  const [{ help }, guides] = await Promise.all([loadMe(context), loadGuides().catch(() => ({ migrated: true, guides: [] }))]);
+  return <HelpScreen help={help} karbon={context.settings.modules.karbon} guides={guides.guides} />;
 }

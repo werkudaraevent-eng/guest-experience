@@ -14,4 +14,8 @@ export const enDresscode = {
   "dresscode.me.sub": "{n, plural, one {# activity} other {# activities}}",
   "dresscode.home.sub": "90s retro, sportswear, Wastra Couture",
   "dresscode.session.link": "See style examples",
+  "dresscode.view.open": "Enlarge photo {n} of {total}",
+  "dresscode.view.close": "Close photo",
+  "dresscode.view.prev": "Previous photo",
+  "dresscode.view.next": "Next photo",
 };

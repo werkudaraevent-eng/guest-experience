@@ -2,6 +2,7 @@ import { KlasemenScreen } from "@/components/main-wam/peserta/klasemen/KlasemenS
 import { groupStandings } from "@/lib/server/main-wam/klasemen";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
+import { mainWamPeople } from "@/lib/server/main-wam/people";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Klasemen WAM · WAM", robots: { index: false } };
@@ -13,5 +14,13 @@ export default async function KlasemenPage() {
   const revealed = misiCfg?.leaderboardOpen ?? false;
   // Nothing is read while the Klasemen is closed to this person.
   const groups = revealed || canPeek ? await groupStandings().catch(() => []) : [];
-  return <KlasemenScreen canPeek={canPeek} revealed={revealed} groups={groups} myGroupId={viewer.group?.id ?? null} />;
+  // A kelompok row opens its members (owner, 24 Dec 2026): their profile photos, nothing more. The people
+  // map is the one groupStandings already read this request; a failed read leaves the initials.
+  const people = groups.length ? await mainWamPeople().catch(() => null) : null;
+  const photos: Record<string, string> = {};
+  for (const group of groups) for (const member of group.members) {
+    const photo = people?.get(member.id)?.photo;
+    if (photo) photos[member.id] = photo;
+  }
+  return <KlasemenScreen canPeek={canPeek} revealed={revealed} groups={groups} myGroupId={viewer.group?.id ?? null} photos={photos} />;
 }

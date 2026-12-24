@@ -40,7 +40,7 @@ export const dynamic = "force-dynamic";
  * ?survei=terisi (the survey already sent: no card), ?karbon=mati|belum (Jejak karbon's card: module off, nothing counted yet),
  * ?mozaik=mati (the Mozaik card: module off), ?misi=mati (the Misi card: module off), ?peta=mati (the Sekitar hotel card: module off),
  * ?qr=1 (the QR check-in shown again: "Wajib absen" and the Absen button; the default follows QR_ABSEN_VISIBLE, KONTRAK 41, hidden),
- * ?saat=hminus (before the first day, FigCraft 7672: "21 hari lagi", the KV hero and Persiapan berangkat; with ?ceklis=mati it leads to Perjalanan).
+ * ?saat=hminus (before the first day, FigCraft 7672: "21 hari lagi", one KV card with Persiapan berangkat inside it; with ?ceklis=mati it leads to Perjalanan).
  */
 /** The Mozaik card with a sample: "WAM 2026" on 50 × 36, most letter cells already holding a photo. */
 function MozaikStandIn({ lang }: { lang: Lang }) {

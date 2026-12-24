@@ -1,16 +1,30 @@
 "use client";
 
-import { Lock, Trophy } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, Lock, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, EmptyState, GroupBadge, Pill } from "@/components/main-wam/ui";
+import { Avatar, Banner, cx, EmptyState, GroupBadge, List, ListRow, Pill, Sheet } from "@/components/main-wam/ui";
 import { noScoresYet, sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
 import css from "../v2.module.css";
+import own from "./klasemen.module.css";
 
-/** Klasemen WAM & Rapor Kelompokku (FigCraft B4.6). */
-export function KlasemenScreen({ canPeek, revealed, groups, myGroupId }: { canPeek: boolean; revealed: boolean; groups: GroupStanding[]; myGroupId: string | null }) {
+type Member = GroupStanding["members"][number];
+
+/** A kelompok's people by name (nama panggilan), for its sheet. */
+export const membersByName = (members: readonly Member[]): Member[] =>
+  [...members].sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base" }) || a.id.localeCompare(b.id));
+
+/**
+ * Klasemen WAM & Rapor Kelompokku (FigCraft B4.6). A kelompok row opens a sheet with its members only:
+ * photo, name and department (owner, 24 Dec 2026). No points per person, no roles, no MBTI there.
+ * `photos` is id → profile photo address, read on the server with the page.
+ */
+export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = {} }: { canPeek: boolean; revealed: boolean; groups: GroupStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
+  const [openId, setOpenId] = useState<string | null>(null);
   const showTable = revealed || canPeek;
   const sorted = sortStandings(groups);
   const myGroup = groups.find(group => group.id === myGroupId) ?? null;
+  const opened = groups.find(group => group.id === openId) ?? null;
 
   if (!showTable) {
     return (
@@ -55,7 +69,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId }: { canPe
         {groups.length > 0 && <h2 className={css.kicker}>KLASEMEN {groups.length} KELOMPOK</h2>}
         <div className={css.stack}>
           {sorted.map((g, idx) => (
-            <div key={g.id} className={css.row}>
+            <button key={g.id} type="button" className={cx(css.row, own.rowButton)} aria-haspopup="dialog" onClick={() => setOpenId(g.id)}>
               <span className={css.medNum}>{idx + 1}</span>
               <GroupBadge number={g.number} size="s" label={`Kelompok ${g.number}`} />
               <div className={css.rowText}>
@@ -66,10 +80,23 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId }: { canPe
                 </span>
               </div>
               <span className={css.rowEnd}>{standingTotal(g).toLocaleString("id-ID")}</span>
-            </div>
+              <ChevronRight aria-hidden className={own.chevron} />
+            </button>
           ))}
         </div>
       </div>
+
+      <Sheet open={!!opened} onClose={() => setOpenId(null)} title={opened?.name ?? ""} subtitle={opened ? `Kelompok ${opened.number} · ${opened.members.length} anggota` : undefined} flush>
+        {opened && (opened.members.length > 0
+          ? <List as="ul" plain label={`Anggota ${opened.name}`}>
+              {membersByName(opened.members).map(member => (
+                <li key={member.id}>
+                  <ListRow leading={<Avatar name={member.name} photo={photos[member.id] ?? null} size={40} />} title={member.name} sub={member.department || undefined} />
+                </li>
+              ))}
+            </List>
+          : <p className={own.empty}>Anggota kelompok ini belum diisi panitia.</p>)}
+      </Sheet>
     </ScreenContent>
   );
 }

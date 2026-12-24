@@ -174,9 +174,10 @@ describe("Saya", () => {
     expect(screen.getByRole("link", { name: /Misi dan poin.*3\.400 poin/ })).toBeTruthy();
   });
 
-  it("Bantuan is a page of its own (a link, not a sheet)", () => {
+  it("Panduan dan bantuan is one page of its own (a link, not a sheet); no separate Panduan row (24 Dec 2026)", () => {
     render(<SayaScreen {...props} />);
-    expect(screen.getByRole("link", { name: "Bantuan" }).getAttribute("href")).toBe(mainWamPath.help);
+    expect(screen.getByRole("link", { name: "Panduan dan bantuan" }).getAttribute("href")).toBe(mainWamPath.help);
+    expect(screen.queryByRole("link", { name: "Panduan" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -196,10 +197,11 @@ describe("Saya", () => {
 });
 
 describe("Bantuan", () => {
-  it("has the how-to, the common questions and the panitia contact", () => {
+  it("has the guides, the common questions folded and the panitia contact", () => {
     const help = { id: "p1", name: "Dimas", role: "Panitia", photo: null, tel: "tel:0800", whatsapp: "https://wa.me/62800" };
-    render(<HelpScreen help={help} />);
-    for (const name of ["Cara pakai", "Pertanyaan umum", "Masih butuh bantuan?"]) expect(screen.getByRole("heading", { name })).toBeTruthy();
+    render(<HelpScreen help={help} karbon />);
+    for (const name of ["Panduan", "Pertanyaan umum", "Masih butuh bantuan?"]) expect(screen.getByRole("heading", { name })).toBeTruthy();
+    expect(document.querySelectorAll("details")).toHaveLength(4);
     for (const text of ["Bagaimana cara absen?", "Bagaimana cara mengirim foto?", "Notifikasi tidak muncul", "Cara memasang WAM ke layar utama"]) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Buka Pengaturan/ }).getAttribute("href")).toBe(mainWamPath.settings);
     fireEvent.click(screen.getByRole("button", { name: "Hubungi Dimas" }));
@@ -209,7 +211,7 @@ describe("Bantuan", () => {
   it("speaks English when the language is English", () => {
     const help = { id: "p1", name: "Dimas", role: "Panitia", photo: null, tel: "tel:0800", whatsapp: "https://wa.me/62800" };
     render(<LangProvider lang="en"><HelpScreen help={help} /></LangProvider>);
-    for (const name of ["How to use", "Common questions", "Still need help?"]) expect(screen.getByRole("heading", { name })).toBeTruthy();
+    for (const name of ["Common questions", "Still need help?"]) expect(screen.getByRole("heading", { name })).toBeTruthy();
     expect(screen.getByText("How do I check in?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Contact Dimas" }));
     expect(screen.getByRole("dialog", { name: "Contact the committee" })).toBeTruthy();

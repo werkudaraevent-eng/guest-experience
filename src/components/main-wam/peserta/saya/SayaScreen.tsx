@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, CloudSun, FileText, History, Images, KeyRound, Leaf, LifeBuoy, Lock, LogOut, Map as MapIcon, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
+import { Camera, CloudSun, History, Images, KeyRound, Leaf, LifeBuoy, Lock, LogOut, Map as MapIcon, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
 import { mainWamPath, praWamApi } from "@/lib/routes";
 import { ScreenContent, ScreenSection, ShellActions } from "@/components/main-wam/shell";
 import { Avatar, ConfirmDialog, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
@@ -120,7 +120,6 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
       </RowGroup>
       <EyebrowLabel as="h2">{t("peserta.me.eventInfo")}</EyebrowLabel>
       <RowGroup label={t("peserta.me.eventInfo")}>
-        <Row icon={<FileText />} title={t("screen.guides")} href={mainWamPath.guides} />
         {map && <Row icon={<MapIcon />} title={t("peta.me.row")} value="3 km" href={mainWamPath.map({ from: "saya" })} />}
         <Row icon={<CloudSun />} title="Kondisi Batu" value="21°C" href="/wam2026/kondisi-batu" />
         {!navigator && <Row icon={<Lock />} title="Klasemen WAM" value={rankingOpen ? "Terbuka" : isBod || isCommittee ? "Sementara" : "Terkunci"} href="/wam2026/klasemen" />}
@@ -130,11 +129,10 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {!navigator && <Row icon={<History />} title={t("poin.me.row")} href={mainWamPath.pointHistory} />}
         {carbon && <Row icon={<Leaf />} title={t("peserta.me.carbon")} href={mainWamPath.carbon("saya")} />}
       </RowGroup>
-      {(isCommittee || isBod) && (
+      {/* Alat panitia and Kelompok live in the Panitia tab (owner, 24 Dec 2026), not here. */}
+      {isBod && (
         <RowGroup>
-          {isCommittee && <Row icon={<ShieldCheck />} title="Alat panitia" href={mainWamPath.committee} />}
-          {isCommittee && <Row icon={<Users />} title="Kelompok" href={mainWamPath.groupsManage} />}
-          {isBod && <Row icon={<ShieldCheck />} title="Data BOD" href="/wam2026/bod" />}
+          <Row icon={<ShieldCheck />} title="Data BOD" href="/wam2026/bod" />
         </RowGroup>
       )}
       <RowGroup>

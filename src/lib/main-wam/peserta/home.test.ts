@@ -305,8 +305,17 @@ describe("Beranda before the first day", () => {
     const target = (ceklisOn: boolean, checked = new Set<string>(), lists: ReadonlyMap<string, { items: readonly { id: string }[] }> = sampleChecklists()) => prepTarget({ ceklisOn, sessions, checklists: lists, checked, event });
 
     it("opens the Persiapan agenda's checklist (Detail sesi) while module Ceklis is on", () => {
-      expect(target(true)).toEqual({ kind: "ceklis", href: mainWamPath.session(samplePrepSession.id) });
-      expect(target(true, new Set(sampleChecklistItems.map(item => item.id)))).toEqual({ kind: "ceklis", href: mainWamPath.session(samplePrepSession.id) });
+      const total = sampleChecklistItems.length;
+      const open = { kind: "ceklis", href: mainWamPath.session(samplePrepSession.id), title: samplePrepSession.title, place: samplePrepSession.place };
+      expect(target(true)).toEqual({ ...open, done: 0, total });
+      expect(target(true, new Set([sampleChecklistItems[0].id]))).toEqual({ ...open, done: 1, total });
+      expect(target(true, new Set(sampleChecklistItems.map(item => item.id)))).toEqual({ ...open, done: total, total });
+    });
+
+    it("leaves the place line out when the agenda has none", () => {
+      const bare = { ...samplePrepSession, place: "  " };
+      const pick = prepTarget({ ceklisOn: true, sessions: [...sampleSessions, bare], checklists: sampleChecklists(), checked: new Set(), event });
+      expect(pick.kind === "ceklis" && pick.place).toBeNull();
     });
 
     it("goes to Perjalanan when the module is off or no Persiapan agenda has a checklist", () => {

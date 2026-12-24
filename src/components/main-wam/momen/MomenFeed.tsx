@@ -47,10 +47,10 @@ export function reactorsLine(names: readonly string[], total: number, words: { a
 }
 
 /**
- * Momen Timeline (FigCraft t01–t03 and n01, locked 23 Dec 2026). One card per post, top to bottom: header (avatar, name,
- * "KELOMPOK · Tempat · JJ.MM"), the photo full width, the reaction row (top emoji as one button that opens the pop-up of
- * reactions over the photo, then "Sari, Laras, dan 22 lainnya" that opens who reacted), the caption, "Lihat semua N
- * komentar", and "Tulis komentar" that opens a typing bar in place of the tab bar. No like or comment icon row.
+ * Momen Timeline (FigCraft t01–t03 and n01, locked 23 Dec 2026; revised 24 Dec). One card per post: the photo with, at
+ * its top left, the avatar, the name and "JJ.MM di Tempat · KELOMPOK" on a soft gradient, and at its bottom the reactions
+ * and the tagged count; under it the name in bold running into the status, "Lihat semua N komentar", and "Tulis komentar"
+ * that opens a typing bar in place of the tab bar. No like or comment icon row.
  * Instan opens from a small stack of the unseen photos at the bottom right with a red count.
  */
 export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
@@ -253,6 +253,14 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                       photo={photo.src.besar ? { src: photo.src.besar, alt: photo.caption || `Posting oleh ${photo.owner.name}` } : null}
                       tone={((idx % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6}
                     />
+                    {/* In the photo, top left (owner, 24 Des): avatar and name, and under the name the time, place and kelompok. */}
+                    <header className={css.photoHead}>
+                      <Avatar name={photo.owner.name} photo={photo.owner.photo} size={32} />
+                      <div className={css.photoHeadText}>
+                        <span className={css.photoHeadName}>{name}</span>
+                        {subtitle && <span className={css.photoHeadSub}>{subtitle}</span>}
+                      </div>
+                    </header>
                     {pickerOpen && (
                       <div className={css.reactPopup} ref={popupRef}>
                         <ReactionCluster
@@ -305,16 +313,10 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                     )}
                   </div>
 
-                  <header className={css.byline}>
-                    <Avatar name={photo.owner.name} photo={photo.owner.photo} size={40} />
-                    <div className={css.bylineText}>
-                      {/* The name runs straight into the status, one paragraph (owner, 23 Des). */}
-                      <p className={css.postCaption}><span className={css.postAuthor}>{name}</span>{photo.caption ? <> {photo.caption}</> : null}</p>
-                      {subtitle && <span className={css.postSub}>{subtitle}</span>}
-                    </div>
-                  </header>
-
                   <div className={css.postBody}>
+                    {/* Under the photo only the name in bold running straight into the status (owner, 24 Des): no avatar, no time or place. */}
+                    <p className={css.postCaption}><span className={css.postAuthor}>{name}</span>{photo.caption ? <> {photo.caption}</> : null}</p>
+
                     {count > 0 && (
                       <button type="button" className={css.allComments} aria-haspopup="dialog" onClick={() => setCommentFor(photo)}>
                         {count === 1 ? t("momen.tl.oneComment") : t("momen.tl.allComments", { n: count })}

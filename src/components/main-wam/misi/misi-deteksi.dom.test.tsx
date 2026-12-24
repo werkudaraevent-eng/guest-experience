@@ -171,14 +171,14 @@ describe("the switch in Pengaturan", () => {
 
   it("has its own group, Misi, between Aplikasi and Akun, for someone who takes part in Misi", () => {
     settings({ on: true, saved: true });
-    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Tampilan", "Aplikasi", "Misi", "Akun", "Bantuan"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Tampilan", "Aplikasi", "Misi", "Akun"]);
     expect(screen.getByRole("switch", { name: "Deteksi misi otomatis" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("is not there for a BOD or when Misi is off (no such row)", () => {
     settings(null);
     expect(screen.queryByRole("switch", { name: "Deteksi misi otomatis" })).toBeNull();
-    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Tampilan", "Aplikasi", "Akun", "Bantuan"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Tampilan", "Aplikasi", "Akun"]);
   });
 
   it("in the dev preview it flips without asking the server", () => {

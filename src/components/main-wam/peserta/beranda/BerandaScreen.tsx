@@ -8,7 +8,7 @@ import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Card, CardHead } from "@/components/main-wam/ui";
 import { OfflineBanner, RefreshAt, RetryBanner } from "../Live";
-import { CountdownHero, PrepCard } from "./Countdown";
+import { CountdownHero } from "./Countdown";
 import { HomeCard } from "./HomeCard";
 import { NowSlides } from "./NowSlides";
 import css from "./beranda.module.css";
@@ -17,8 +17,8 @@ import css from "./beranda.module.css";
  * Beranda (P01/P02; prototipe SC.beranda), the head being the shell's: first the carousel of three (Selesai, Sekarang, Akan datang; the Sekarang one is the gold
  * bracket card; nothing sits above it, not even Kuis live, owner 25 Nov), one contextual
  * card, Misi, the pair Jejak karbon (green, while its module is on) and Momen side by side, and the Mozaik card
- * (module Mozaik), then the neutral card Sekitar hotel (module Peta). Before the first day (H-minus, FigCraft 7672) the KV hero
- * with the count and the card Persiapan berangkat take the slide's place; the rest stays. Other areas come in as slots, already rendered by the page. The pegasus watermark sits behind.
+ * (module Mozaik), then the neutral card Sekitar hotel (module Peta). Before the first day (H-minus, FigCraft 7672) one KV card
+ * with the count and Persiapan berangkat inside it (owner 24 Dec 2026) takes the slide's place, the card Dresscode dan bawaan right after; the rest stays. Other areas come in as slots, already rendered by the page. The pegasus watermark sits behind.
  */
 export function BerandaScreen({ data, serverNow, since, slots, live = true, forceOffline }: {
   data: HomeData;
@@ -30,7 +30,7 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
   slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; klasemen?: ReactNode; mozaik?: ReactNode; peta?: ReactNode; navigator?: ReactNode;
     /** Kiriman spesial (23 Dec 2026): the Undangan Award Night or WAM Wrapped card, first on the page until opened. */
     special?: ReactNode;
-    /** Before the first day: the card Dresscode dan bawaan under Persiapan berangkat. */
+    /** Before the first day: the card Dresscode dan bawaan right after the countdown card. */
     dresscode?: ReactNode };
   /** Refresh by itself when a card changes (off in previews, where time stands still). */
   live?: boolean;
@@ -44,7 +44,7 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
     {!data.migrated
       ? <Card as="article"><CardHead icon={<Hourglass />} title={t("peserta.waiting.title")} sub={t("peserta.waiting.home")} /></Card>
       : data.countdown
-        ? <><CountdownHero countdown={data.countdown} /><PrepCard prep={data.countdown.prep} />{slots.dresscode}</>
+        ? <><CountdownHero countdown={data.countdown} />{slots.dresscode}</>
         : !data.failed && <NowSlides data={data} absen={slots.absen} serverNow={serverNow} />}
     {data.card && <HomeCard card={data.card} serverNow={serverNow} />}
     {/* Pilihan peserta (21c): open choices that reached me, unanswered first (the server sends at most 3). */}

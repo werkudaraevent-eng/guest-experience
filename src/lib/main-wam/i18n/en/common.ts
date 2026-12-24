@@ -65,7 +65,7 @@ export const enCommon: Record<keyof typeof idCommon, string> = {
   "screen.travel": "Travel",
   "screen.guides": "Guides",
   "screen.settings": "Settings",
-  "screen.help": "Help",
+  "screen.help": "Guides and help",
   "screen.checkIn": "Check in",
   "screen.silent": "Silent Meeting",
   "screen.quiz": "Live quiz",

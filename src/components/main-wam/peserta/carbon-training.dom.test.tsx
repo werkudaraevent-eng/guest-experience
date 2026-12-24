@@ -169,12 +169,12 @@ describe("Panduan list, Bantuan and the Jejak karbon screen link to it", () => {
     expect(screen.queryByRole("link", { name: /Jejak karbon/ })).toBeNull();
   });
 
-  it("Bantuan names it in one line when the module is on", () => {
+  it("Panduan dan bantuan lists it first among the guides when the module is on", () => {
     render(<HelpScreen help={null} karbon />);
-    expect(screen.getByRole("link", { name: "Buka panduan Jejak karbon" }).getAttribute("href")).toBe(mainWamPath.guide(CARBON_GUIDE_SLUG));
+    expect(screen.getByRole("link", { name: /^Jejak karbon/ }).getAttribute("href")).toBe(mainWamPath.guide(CARBON_GUIDE_SLUG));
     cleanup();
     render(<HelpScreen help={null} />);
-    expect(screen.queryByRole("link", { name: "Buka panduan Jejak karbon" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Jejak karbon/ })).toBeNull();
   });
 
   it("the Jejak karbon screen has a small Panduan link", () => {

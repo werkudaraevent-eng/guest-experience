@@ -81,6 +81,16 @@
 .faqItem { display: flex; flex-direction: column; gap: var(--mw-space-4); margin: 0; }
 .faqQuestion { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
 .faqAnswer { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); }
+/* Panduan dan bantuan: the questions fold, so the page stays short (24 Dec 2026). */
+.faqList { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--mw-radius-20); background: var(--mw-surface); border: 1px solid var(--mw-outline); }
+.faqFold + .faqFold { border-top: 1px solid var(--mw-outline); }
+.faqSummary { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); min-height: 48px; padding: var(--mw-space-12) var(--mw-space-16); font: var(--mw-type-body-strong); color: var(--mw-text-1); cursor: pointer; list-style: none; }
+.faqSummary::-webkit-details-marker { display: none; }
+.faqSummary:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
+.faqChevron { flex: none; width: 20px; height: 20px; color: var(--mw-text-3); transition: transform var(--mw-motion-fast); }
+.faqFold[open] .faqChevron { transform: rotate(180deg); }
+.faqFold .faqAnswer { padding: 0 var(--mw-space-16) var(--mw-space-16); }
+@media (prefers-reduced-motion: reduce) { .faqChevron { transition: none; } }
 .sheetStack { display: flex; flex-direction: column; gap: var(--mw-space-16); }
 .sheetPerson { display: flex; align-items: center; gap: var(--mw-space-12); }
 .fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

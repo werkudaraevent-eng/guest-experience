@@ -90,3 +90,23 @@ describe("the ways into Dresscode dan bawaan", () => {
     expect(screen.getByRole("link", { name: /Lihat contoh gaya/ }).getAttribute("href")).toBe("/wam2026/dresscode");
   });
 });
+
+describe("Dresscode photos (24 Dec 2026)", () => {
+  it("each photo shows whole in its own shape and opens large, with previous, next and close", () => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); };
+    draw(<DresscodeScreen />);
+    const tb = screen.getByRole("region", { name: "Team building" });
+    const first = within(tb).getByRole("button", { name: "Perbesar foto 1 dari 2" });
+    expect((first.closest("li") as HTMLElement).style.aspectRatio).toBe("600 / 800");
+    fireEvent.click(first);
+    const view = screen.getByRole("dialog");
+    expect(within(view).getByText("1/2")).toBeTruthy();
+    fireEvent.click(within(view).getByRole("button", { name: "Foto berikutnya" }));
+    expect(within(view).getByText("2/2")).toBeTruthy();
+    expect((within(view).getByRole("img") as HTMLImageElement).getAttribute("src")).toBe("/wam/dresscode/tb2.webp");
+    fireEvent.click(within(view).getByRole("button", { name: "Tutup foto" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(within(tb).getByText("Santai, gayamu sendiri")).toBeTruthy();
+  });
+});

@@ -1,16 +1,11 @@
-import { GuidesScreen } from "@/components/main-wam/peserta/panduan/GuidesScreen";
-import { hhmm } from "@/lib/main-wam/peserta/format";
+import { redirect } from "next/navigation";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
-import { readLang } from "@/lib/server/main-wam/lang";
-import { loadGuides } from "@/lib/server/main-wam/peserta/saya";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Panduan · WAM", robots: { index: false } };
 
-/** L04 Panduan. Owner A (peserta); the gate first. Published guides only. */
+/** The guides list lives in Panduan dan bantuan now (24 Dec 2026); an old link lands there. A guide's own page stays at /saya/panduan/[slug]. */
 export default async function GuidesPage() {
-  const { settings } = await requireMainWamPage(mainWamPath.guides);
-  const data = await loadGuides();
-  return <GuidesScreen {...data} since={hhmm(new Date().toISOString(), await readLang())} carbonTraining={settings.modules.karbon} />;
+  await requireMainWamPage(mainWamPath.guides);
+  redirect(mainWamPath.help);
 }
