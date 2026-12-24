@@ -42,7 +42,7 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "misi", label: "Misi", group: "Untuk peserta", href: mainWamAdminPath.missions, icon: Target, summary: "Misi foto, check-in lokasi, dan sesi; poin, bukti peserta, dan Peringkat." },
   { key: "karbon", label: "Jejak karbon", group: "Untuk peserta", href: mainWamAdminPath.carbon, icon: Leaf, summary: "Total emisi acara, tiap perjalanan, dan berapa peserta sudah mengisi." },
   { key: "ai", label: "Verifikasi AI", group: "Untuk peserta", href: mainWamAdminPath.ai, icon: Bot, summary: "Koneksi kunci AI Super Admin dan System Prompt untuk Misi Foto, Night Bingo, dan Wahana JTP1." },
-  { key: "operasi", label: "Moderasi & Acara", group: "Untuk peserta", href: mainWamAdminPath.operations, icon: ShieldAlert, summary: "Moderasi Momen/komentar, sakelar ranking & Award Night, WAM Wrapped, dan Kru Intern." },
+  { key: "operasi", label: "Moderasi & Acara", group: "Untuk peserta", href: mainWamAdminPath.operations, icon: ShieldAlert, summary: "Moderasi Momen/komentar, sakelar ranking & Award Night, WAM Wrapped, dan tugas Navigator WAM." },
   { key: "fotografer", label: "Fotografer", group: "Untuk peserta", href: mainWamAdminPath.photographers, icon: Camera, summary: "Fotografer dari luar: tautan unggah, album, dan foto yang tampil di Galeri aplikasi." },
   { key: "peta", label: "Peta sekitar hotel", group: "Untuk peserta", href: mainWamAdminPath.map, icon: MapIcon, summary: "Tempat di sekitar hotel (radius 3 km), titik pusat acara, dan sumber datanya." },
 ];

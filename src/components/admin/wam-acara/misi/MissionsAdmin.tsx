@@ -100,10 +100,15 @@ function MissionsTab({ data, busy, run, call }: TabProps) {
     <SegmentedControl<MissionScope> label="Jenis misi" value={scope} onChange={value => { setScope(value); setEditing(null); setGranting(null); }} options={[
       { value: "kelompok", label: `Misi kelompok (${count("kelompok")})` }, { value: "mandiri", label: `Misi mandiri (${count("mandiri")})` },
     ]} />
+    {/* One short line; the rest folds away (owner, 24 Dec 2026: Admin was too wordy). */}
     <p className={css.note}>{scope === "kelompok"
-      ? "Misi kelompok: satu bukti dari anggota mana pun berlaku untuk seluruh kelompok. Batas kirim dihitung untuk kelompok, dan poinnya masuk ke poin kelompok, lalu dibagi rata ke poin pribadi semua anggota."
-      : "Misi mandiri: tiap peserta mengerjakan sendiri. Poinnya masuk ke poin pribadi dan juga menambah poin kelompok."}</p>
-    <p className={css.note}>Semua misi baru berupa foto, dengan syarat dan ketentuan (TNC) per misi. Foto dicek otomatis lalu, bila ragu, masuk tab Tinjauan. Poin masuk hanya saat disetujui (saldo = jumlah catatan poin). Misi yang sudah punya penyelesaian tidak bisa dihapus, hanya dimatikan. Jenis check-in dan sesi tetap ada untuk misi lama, tidak dipakai di templat.</p>
+      ? "Satu bukti dari anggota mana pun berlaku untuk seluruh kelompok. Poinnya dibagi rata ke semua anggota."
+      : "Tiap peserta mengerjakan sendiri. Poinnya utuh untuk peserta dan ikut menambah poin kelompok."}</p>
+    <details className={css.note}>
+      <summary>Cara kerja misi</summary>
+      Semua misi baru berupa foto, dengan syarat dan ketentuan per misi. Foto dicek otomatis, dan yang meragukan masuk tab Tinjauan.
+      Poin masuk saat disetujui. Misi yang sudah punya penyelesaian tidak bisa dihapus, hanya dimatikan.
+    </details>
     {shown.map(mission => <Card key={mission.id} title={mission.title} id={`misi-${mission.id}`}>
       <div className={css.badges}>
         <Pill tone={mission.active ? "ok" : "neutral"}>{mission.active ? "Aktif" : "Mati"}</Pill>

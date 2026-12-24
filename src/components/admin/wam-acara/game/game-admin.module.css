@@ -108,7 +108,7 @@
 }
 
 .checkRow { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #2B2220; }
-.actionRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.actionRow { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; white-space: nowrap; }
 
 .formGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #2B2220; }

@@ -186,7 +186,7 @@ export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; 
       <div className={css.tabs} role="tablist" aria-label="Moderasi dan operasional">
         {tabButton("momen", "Momen & Komentar")}
         {tabButton("acara", "Klasemen & Award Night")}
-        {tabButton("intern", "Kru Intern")}
+        {tabButton("intern", "Navigator WAM")}
       </div>
 
       {!data.migrated && <div className={css.statusNote} role="status">Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.</div>}
@@ -302,7 +302,7 @@ export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; 
       {tab === "intern" && (
         <section className={css.wrap}>
           <div className={css.card}>
-            <h2 className={css.cardTitle}>Tugas Kru Intern</h2>
+            <h2 className={css.cardTitle}>Tugas Navigator WAM</h2>
             <div className={css.formGrid}>
               <label className={css.field}>
                 Tugas baru
