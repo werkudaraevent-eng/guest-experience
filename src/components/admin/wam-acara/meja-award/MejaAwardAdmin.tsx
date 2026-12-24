@@ -14,13 +14,13 @@ import css from "./meja-award.module.css";
 
 /*
  * Admin WAM 2026 → Meja Award Night (owner, 24 Dec 2026): the round tables with who sits where by seat, the guests
- * without a table, and the changes: add, label or remove a table, its zone (depan nearest the stage, umum), move a
- * guest to another table and seat (a taken seat is swapped), take a guest off, and Bagikan otomatis (BOD in front,
- * each kelompok at neighbouring tables), which replaces the whole plan after a confirm.
+ * without a table, and the changes: add, label or remove a table, whether it stands dekat panggung (the plan's first
+ * places; all tables are the same), move a guest to another table and seat (a taken seat is swapped), take a guest
+ * off, and Bagikan otomatis (BOD nearest the stage, each kelompok at neighbouring tables), which replaces the whole
+ * plan after a confirm.
  */
 
 const NOT_SAVED = "Belum tersimpan. Periksa koneksi lalu coba lagi.";
-const ZONE_LABEL: Record<AwardZone, string> = { depan: "Depan", umum: "Umum" };
 
 type Moving = { person: AwardAdminPerson; table: number | null; seat: number | null };
 
@@ -53,7 +53,7 @@ export function MejaAwardAdmin({ initial, preview = false }: { initial: AwardAdm
   const seatedCount = data.tables.reduce((sum, table) => sum + table.seats.length, 0);
   const deal = () => {
     const replacing = data.tables.length ? ` Denah sekarang (${data.tables.length} meja, ${seatedCount} tamu) diganti seluruhnya.` : "";
-    if (window.confirm(`Bagikan ${data.guests} tamu ke meja secara otomatis? BOD di meja depan, tiap kelompok di meja yang berdekatan.${replacing}`)) void act({ action: "bagikan" });
+    if (window.confirm(`Bagikan ${data.guests} tamu ke meja secara otomatis? BOD di meja dekat panggung, tiap kelompok di meja yang berdekatan.${replacing}`)) void act({ action: "bagikan" });
   };
   const sheetError = message?.bad ? message.text : null;
   return <div className={css.page}>
@@ -73,7 +73,7 @@ export function MejaAwardAdmin({ initial, preview = false }: { initial: AwardAdm
         {data.tables.map(table => <li key={table.number} className={css.table}>
           <div className={css.tableHead}>
             <h2>Meja {table.number}{table.label && <span className={css.tableLabel}> · {table.label}</span>}</h2>
-            <span className={`${css.zone} ${table.zone === "depan" ? css.zoneFront : ""}`}>{ZONE_LABEL[table.zone]}</span>
+            {table.zone === "depan" && <span className={css.zone}>Dekat panggung</span>}
           </div>
           {table.seats.length
             ? <ol className={css.seats}>
@@ -139,7 +139,7 @@ function TableSheet({ table, busy, onClose, onSave }: { table: AwardAdminTable |
     <fieldset className={`${isi.field} ${css.fieldset}`}>
       <legend className={isi.label}>Letak</legend>
       <div className={isi.segmentedField}>
-        <label className={isi.segment}><input type="radio" name={`${id}-zone`} checked={zone === "depan"} onChange={() => setZone("depan")} />Depan, dekat panggung</label>
+        <label className={isi.segment}><input type="radio" name={`${id}-zone`} checked={zone === "depan"} onChange={() => setZone("depan")} />Dekat panggung</label>
         <label className={isi.segment}><input type="radio" name={`${id}-zone`} checked={zone === "umum"} onChange={() => setZone("umum")} />Umum</label>
       </div>
     </fieldset>

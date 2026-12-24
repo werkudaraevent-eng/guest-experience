@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import type { AwardPlanView } from "@/lib/main-wam/award-seating";
 import { AwardSeatBox } from "./AwardSeat";
 
-/* Mejamu in Detail sesi of Award Night: the table and seat, and the plan with the stage, the guest's chair and their tablemates. Fake names. */
+/* Mejamu in Detail sesi of Award Night: the table and seat, and the round-hall plan with the stage, the guest's chair and their tablemates. Fake names. */
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/wam2026/agenda/s-1",
@@ -46,8 +46,18 @@ describe("Mejamu", () => {
     expect(screen.queryByRole("heading", { name: "Teman semeja" })).toBeNull();
   });
 
-  it("a front table says so", () => {
+  it("draws the hall like the venue: stage, dance floor and entrance, a BOD table with no front note or band", () => {
     render(<AwardSeatBox plan={{ ...plan, mine: { table: 1, seat: 1, label: "BOD", zone: "depan" } }} />);
-    expect(screen.getByText("Meja depan, dekat panggung")).toBeTruthy();
+    expect(screen.getByText("Meja 1 · kursi 1 · BOD")).toBeTruthy();
+    expect(screen.queryByText(/Meja depan/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Lihat denah meja" }));
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByText("Lantai dansa")).toBeTruthy();
+    expect(within(sheet).getByText("Pintu masuk")).toBeTruthy();
+    expect(within(sheet).queryByText("Depan")).toBeNull();
+    // Every table drawn alike: one round table of the same size each.
+    const radii = [...sheet.querySelectorAll("[data-table] > circle:not([data-seat])")].map(circle => circle.getAttribute("r"));
+    expect(radii).toHaveLength(3);
+    expect(new Set(radii).size).toBe(1);
   });
 });

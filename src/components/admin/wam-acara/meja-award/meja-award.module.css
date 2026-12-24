@@ -13,7 +13,6 @@
 .tableHead h2 { margin: 0; font-size: 17px; font-weight: 800; color: var(--cs-text); overflow-wrap: anywhere; }
 .tableLabel { font-weight: 600; color: var(--cs-muted); }
 .zone { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: var(--cs-fill); color: var(--cs-muted); }
-.zoneFront { background: #FBEFD9; color: #7A4A06; }
 
 .seats { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .seat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--cs-line); font-size: 14px; }

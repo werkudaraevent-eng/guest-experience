@@ -19,7 +19,6 @@ export function AwardSeatBox({ plan }: { plan: AwardPlanView }) {
     {plan.mine
       ? <>
         <p className={css.seatLine}>{t("mejaAward.mySeat", { table: plan.mine.table, seat: plan.mine.seat })}{plan.mine.label && ` · ${plan.mine.label}`}</p>
-        {plan.mine.zone === "depan" && <p className={css.note}>{t("mejaAward.front")}</p>}
       </>
       : <p className={css.note}>{t("mejaAward.none")}</p>}
     <Button variant="secondary" size="m" icon={<Armchair />} onClick={() => setOpen(true)} className={css.action}>{t("mejaAward.open")}</Button>
@@ -28,12 +27,13 @@ export function AwardSeatBox({ plan }: { plan: AwardPlanView }) {
 }
 
 /**
- * Denah meja: the stage at the top, the front tables nearest to it, every round table with its chairs (taken, empty,
- * the guest's own, their tablemates'), and the first names at the guest's table listed by seat under the plan.
+ * Denah meja, after the venue sketch: the round hall with the stage at the top, the dance floor under it and the
+ * entrance at the bottom; every round table the same size with its chairs (taken, empty, the guest's own, their
+ * tablemates'), and the first names at the guest's table listed by seat under the plan.
  */
 export function AwardTableSheet({ plan, onClose, subtitle }: { plan: AwardPlanView; onClose: () => void; subtitle?: string }) {
   const t = useT();
-  const floor = awardFloorPlan(plan.tables.map(table => ({ number: table.number, zone: table.zone, label: table.label, seats: table.taken })));
+  const floor = awardFloorPlan(plan.tables.map((table, index) => ({ number: table.number, zone: table.zone, label: table.label, sort: index, seats: table.taken })));
   const byNumber = new Map(plan.tables.map(table => [table.number, table]));
   const label = plan.mine
     ? t("mejaAward.planLabel", { n: plan.tables.length, table: plan.mine.table })
@@ -44,7 +44,6 @@ export function AwardTableSheet({ plan, onClose, subtitle }: { plan: AwardPlanVi
         {plan.mine
           ? <>
             <p className={css.seatLine}>{t("mejaAward.mySeat", { table: plan.mine.table, seat: plan.mine.seat })}{plan.mine.label && ` · ${plan.mine.label}`}</p>
-            {plan.mine.zone === "depan" && <p className={css.note}>{t("mejaAward.front")}</p>}
           </>
           : <p className={css.note}>{t("mejaAward.none")}</p>}
       </div>
@@ -57,12 +56,13 @@ export function AwardTableSheet({ plan, onClose, subtitle }: { plan: AwardPlanVi
       </ul>
 
       <svg className={css.plan} viewBox={`0 0 ${floor.width} ${floor.height}`} role="img" aria-label={label}>
-        {floor.front && <>
-          <rect className={css.front} x={0} y={floor.front.y} width={floor.width} height={floor.front.height} />
-          <text className={css.frontText} x={6} y={floor.front.y + 12}>{t("mejaAward.frontZone")}</text>
-        </>}
-        <rect className={css.stage} x={floor.stage.x} y={floor.stage.y} width={floor.stage.width} height={floor.stage.height} rx={6} />
-        <text className={css.stageText} x={floor.stage.x + floor.stage.width / 2} y={floor.stage.y + floor.stage.height / 2}>{t("mejaAward.stage")}</text>
+        <circle className={css.hall} cx={floor.hall.cx} cy={floor.hall.cy} r={floor.hall.r} />
+        <path className={css.wall} d={floor.hall.wall} />
+        <path className={css.stage} d={floor.stage.path} />
+        <text className={css.stageText} x={floor.stage.labelX} y={floor.stage.labelY}>{t("mejaAward.stage")}</text>
+        <rect className={css.dance} x={floor.dance.x} y={floor.dance.y} width={floor.dance.width} height={floor.dance.height} rx={8} />
+        <text className={css.danceText} x={floor.dance.x + floor.dance.width / 2} y={floor.dance.y + floor.dance.height / 2}>{t("mejaAward.dance")}</text>
+        <text className={css.entranceText} x={floor.entrance.x} y={floor.entrance.y}>{t("mejaAward.entrance")}</text>
         {floor.tables.map(table => {
           const info = byNumber.get(table.number);
           const mine = !!info?.mine;

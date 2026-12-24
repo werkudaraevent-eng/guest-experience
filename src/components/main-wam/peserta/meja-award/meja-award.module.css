@@ -19,15 +19,20 @@
 .swatch.taken { background: var(--mw-text-2); }
 .swatch.empty { background: transparent; border: 1px dashed var(--mw-outline-2); }
 
-/* The plan: one SVG as wide as the sheet; the stage on top, the front band behind the BOD rows. */
+/* The plan: one SVG as wide as the sheet, after the venue sketch: the round hall, the stage across its top, the dance
+   floor under it, the entrance at the bottom. Its words are set larger than the tokens' sizes because the SVG shrinks
+   to the phone (a plan of 13 tables draws at about 0.85). */
 .plan { display: block; width: 100%; height: auto; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.hall { fill: var(--mw-surface); }
+.wall { fill: none; stroke: var(--mw-outline-strong); stroke-width: 2; stroke-linecap: round; }
 .stage { fill: var(--mw-text-1); }
-.stageText { fill: var(--mw-surface); font: var(--mw-type-caption-strong); text-anchor: middle; dominant-baseline: central; }
-.front { fill: var(--mw-primary-container); opacity: .45; }
-.frontText { fill: var(--mw-on-primary-container); font: var(--mw-type-caption); }
+.stageText { fill: var(--mw-surface); font: var(--mw-type-caption-strong); font-size: 16px; text-anchor: middle; dominant-baseline: central; }
+.dance { fill: var(--mw-surface-2); stroke: var(--mw-outline-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.danceText { fill: var(--mw-text-2); font: var(--mw-type-caption-strong); font-size: 15px; text-anchor: middle; dominant-baseline: central; }
+.entranceText { fill: var(--mw-text-2); font: var(--mw-type-caption); font-size: 15px; text-anchor: middle; dominant-baseline: central; }
 .table { fill: var(--mw-surface); stroke: var(--mw-outline-2); stroke-width: 1; }
 .table.myTable { fill: var(--mw-primary-container); stroke: var(--mw-primary); stroke-width: 2; }
-.tableText { fill: var(--mw-text-1); font: var(--mw-type-label); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.tableText { fill: var(--mw-text-1); font: var(--mw-type-label); font-size: 17px; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
 .myTable + .tableText { fill: var(--mw-on-primary-container); }
 .chair { stroke-width: 1; }
 .chair.taken { fill: var(--mw-text-2); stroke: var(--mw-text-2); }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { awardFloorPlan, awardInputSchema, awardPlanFor, chairsFor, dealAwardSeats, firstName, freeSeatOf, type DealPerson } from "./award-seating";
 
-/* Meja Award Night: the dealer (BOD in front, kelompok together, 4 or 5 a table), the floor plan, and what the phone gets. Fake people only. */
+/* Meja Award Night: the dealer (BOD nearest the stage, kelompok together, 4 or 5 a table), the round-hall plan, and what the phone gets. Fake people only. */
 
 const NAMES = ["Rani", "Budi", "Sari", "Dewi", "Agus", "Tono", "Wati", "Joko", "Lina", "Rudi", "Maya", "Eko", "Fitri", "Hadi", "Indah", "Yogi"];
 let serial = 0;
@@ -12,7 +12,7 @@ const person = (groupId: string | null, bod = false): DealPerson => {
 const many = (count: number, groupId: string | null, bod = false) => Array.from({ length: count }, () => person(groupId, bod));
 
 describe("dealAwardSeats", () => {
-  it("puts the BOD at the front tables first, then each kelompok at neighbouring tables of 4 or 5", () => {
+  it("puts the BOD at the first tables (nearest the stage), then each kelompok at neighbouring tables of 4 or 5", () => {
     const people = [...many(5, null, true), ...many(10, "opus"), ...many(9, "haiku"), ...many(10, "carbon")];
     const tables = dealAwardSeats(people, { groupOrder: ["opus", "haiku", "carbon"] });
     expect(tables[0]).toMatchObject({ number: 1, zone: "depan", groupId: null });
@@ -34,7 +34,7 @@ describe("dealAwardSeats", () => {
     expect(again).toEqual(once);
   });
 
-  it("splits the BOD over more front tables when there are many, and keeps the leftovers near their kelompok", () => {
+  it("splits the BOD over more first tables when there are many, and keeps the leftovers near their kelompok", () => {
     const people = [...many(8, null, true), ...many(11, "a"), ...many(1, null)];
     const tables = dealAwardSeats(people, { groupOrder: ["a"] });
     expect(tables.filter(table => table.zone === "depan").map(table => table.members.length)).toEqual([5, 5]);
@@ -67,25 +67,67 @@ describe("dealAwardSeats", () => {
 });
 
 describe("awardFloorPlan", () => {
-  it("draws the stage on top, the front tables in the first row, then the rest; neighbouring numbers side by side", () => {
-    const plan = awardFloorPlan([
-      { number: 1, zone: "depan", seats: [1, 2, 3, 4, 5] },
-      ...[2, 3, 4, 5, 6, 7].map(number => ({ number, zone: "umum" as const, seats: [1, 2, 3, 4] })),
-    ], 4);
-    const at = (number: number) => plan.tables.find(table => table.number === number)!;
-    expect(plan.width).toBe(400);
-    expect(at(1).y).toBeGreaterThan(plan.stage.y + plan.stage.height);
-    expect(at(2).y).toBeGreaterThan(at(1).y);
-    expect(plan.front).not.toBeNull();
-    // Row 2 runs back (a snake): 5 is right under 6's neighbour, 6 next to 5.
-    expect([at(2).y, at(3).y, at(4).y, at(5).y]).toEqual([at(2).y, at(2).y, at(2).y, at(2).y]);
-    expect(at(6).y).toBeGreaterThan(at(5).y);
-    expect(Math.abs(at(6).x - at(5).x)).toBe(0);
-    expect(plan.height).toBeGreaterThan(at(7).y);
-    // Seat 1 at the top of its table.
-    expect(at(1).chairs[0]).toMatchObject({ seat: 1 });
-    expect(at(1).chairs[0].y).toBeLessThan(at(1).y);
-    expect(at(1).chairs).toHaveLength(5);
+  const tablesOf = (count: number, front = 1) => Array.from({ length: count }, (_, index) => ({
+    number: index + 1, zone: index < front ? "depan" as const : "umum" as const, seats: [1, 2, 3, 4, 5],
+  }));
+  const gap = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+  /** A table with its chairs reaches 37 from its centre (chair ring 31 + chair 6). */
+  const REACH = 37;
+
+  it("draws the round hall, the stage at the top, the dance floor under it and the entrance at the bottom", () => {
+    const plan = awardFloorPlan(tablesOf(13));
+    const { cx, cy, r } = plan.hall;
+    expect(plan.width).toBeCloseTo(2 * cx, 0);
+    expect(plan.height).toBeGreaterThan(cy + r);
+    expect(plan.stage.labelY).toBeLessThan(plan.dance.y);
+    expect(plan.dance.y + plan.dance.height).toBeLessThan(cy);
+    expect(plan.dance.x + plan.dance.width / 2).toBeCloseTo(cx, 0);
+    expect(plan.entrance.y).toBeGreaterThan(cy + r);
+    expect(plan.stage.path.startsWith("M ")).toBe(true);
+    expect(plan.hall.wall).toContain(" A ");
+  });
+
+  for (const count of [8, 10, 13, 16, 20]) {
+    it(`places ${count} tables of the same size inside the hall, clear of each other, the stage and the dance floor`, () => {
+      const plan = awardFloorPlan(tablesOf(count));
+      expect(plan.tables).toHaveLength(count);
+      const centre = { x: plan.hall.cx, y: plan.hall.cy };
+      for (const table of plan.tables) {
+        expect(gap(table, centre) + REACH).toBeLessThanOrEqual(plan.hall.r);
+        const { dance } = plan;
+        const dx = Math.max(dance.x - table.x, 0, table.x - (dance.x + dance.width));
+        const dy = Math.max(dance.y - table.y, 0, table.y - (dance.y + dance.height));
+        expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(REACH);
+        expect(table.y - REACH).toBeGreaterThan(plan.stage.labelY);
+      }
+      for (let i = 0; i < plan.tables.length; i += 1) for (let j = i + 1; j < plan.tables.length; j += 1) {
+        expect(gap(plan.tables[i], plan.tables[j])).toBeGreaterThanOrEqual(2 * REACH);
+      }
+      // Numbers that follow each other stand side by side (one table apart at most, with a little slack along a ring).
+      const byNumber = [...plan.tables].sort((a, b) => a.number - b.number);
+      for (let index = 1; index < byNumber.length; index += 1) expect(gap(byNumber[index], byNumber[index - 1])).toBeLessThan(2 * REACH * 1.75);
+    });
+  }
+
+  it("puts the tables dekat panggung first, table 1 by the stage, and is the same every time", () => {
+    const tables = [{ number: 3, zone: "depan" as const, seats: [1] }, ...tablesOf(12).filter(table => table.number !== 3).map(table => ({ ...table, zone: "umum" as const }))];
+    const plan = awardFloorPlan(tables);
+    expect(plan.tables[0].number).toBe(3);
+    const nearest = Math.min(...plan.tables.map(table => table.y));
+    expect(plan.tables[0].y).toBeCloseTo(nearest, 0);
+    expect(awardFloorPlan(tables)).toEqual(plan);
+    // No band and no front row: every table is drawn the same way.
+    expect(plan).not.toHaveProperty("front");
+  });
+
+  it("turns seat 1 towards the stage, then clockwise, and draws an empty hall for no tables", () => {
+    const plan = awardFloorPlan(tablesOf(13));
+    for (const table of plan.tables) {
+      expect(table.chairs[0]).toMatchObject({ seat: 1 });
+      expect(table.chairs[0].y).toBeLessThan(table.y);
+    }
+    expect(plan.tables[0].chairs).toHaveLength(5);
+    expect(awardFloorPlan([]).tables).toEqual([]);
   });
 
   it("gives a table 4 to 8 chairs", () => {

@@ -32,6 +32,10 @@ describe("Meja Award Night (admin)", () => {
     expect(screen.getByText("BOD · Finance")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Belum punya meja (1)" })).toBeTruthy();
     expect(screen.getByText("Sari Dewi")).toBeTruthy();
+    // Only the BOD's table carries a plain "Dekat panggung"; no Depan or Umum pill.
+    expect(screen.getAllByText("Dekat panggung")).toHaveLength(1);
+    expect(screen.queryByText("Depan")).toBeNull();
+    expect(screen.queryByText("Umum")).toBeNull();
   });
 
   it("Bagikan otomatis asks first, then replaces the plan", async () => {
@@ -43,6 +47,7 @@ describe("Meja Award Night (admin)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bagikan otomatis" }));
     await waitFor(() => expect(screen.getByText("3 tamu dibagikan ke 2 meja.")).toBeTruthy());
     expect(confirm.mock.calls[1][0]).toContain("diganti seluruhnya");
+    expect(confirm.mock.calls[1][0]).toContain("BOD di meja dekat panggung");
     expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ action: "bagikan" });
   });
 

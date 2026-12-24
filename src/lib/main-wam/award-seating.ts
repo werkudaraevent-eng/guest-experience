@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 /*
- * Meja Award Night (owner, 24 Dec 2026): round tables of 4 to 5 guests at Award Night, the BOD at the tables in front
- * of the stage, each kelompok at tables next to each other. Every guest sees their own table and seat in Detail sesi
+ * Meja Award Night (owner, 24 Dec 2026): round tables of 4 to 5 guests at Award Night, all the same size and spread
+ * evenly over the round hall (the venue sketch); the BOD at the tables nearest the stage, each kelompok at tables
+ * next to each other. Every guest sees their own table and seat in Detail sesi
  * (like the train seat map) and a floor plan; Admin WAM 2026 edits the plan or deals it again. Navigator WAM (interns)
  * are not guests. Shared by the admin page, its API, the server and the phone. Pure.
  */
@@ -15,6 +16,7 @@ export const DEAL_TABLE_SIZE = 5;
 export const DEAL_TABLE_MIN = 4;
 const DEAL_TABLE_STRETCH = 6;
 
+/** "depan" is a table dekat panggung (the BOD's): it takes the first places on the plan, drawn like any other. */
 export const AWARD_ZONES = ["depan", "umum"] as const;
 export type AwardZone = (typeof AWARD_ZONES)[number];
 export type AwardTable = { number: number; label: string; zone: AwardZone; sort: number };
@@ -55,7 +57,7 @@ function groupTables(count: number): { sizes: number[]; left: number } {
 
 /**
  * Deals Award Night's guests to round tables, the same answer for the same people every time:
- *  1. the BOD fill the "depan" tables first (tables 1, 2, ...);
+ *  1. the BOD fill the first tables (1, 2, ..., zone "depan"), the ones the plan puts nearest the stage;
  *  2. then each kelompok, in `groupOrder`, at tables that follow each other (a kelompok of 9 or 10 is two tables
  *     of 4 or 5, numbered one after the other, and the floor plan keeps neighbouring numbers side by side);
  *  3. whoever is left (no kelompok, or a kelompok that does not split into whole tables) fills the free seats of
@@ -123,22 +125,40 @@ export function dealAwardSeats(people: readonly DealPerson[], opts: DealOptions 
 
 /* ── Denah: the floor plan ────────────────────────────────────────────────────────────────────── */
 
-/** The plan's units: one cell per table, the stage across the top. Drawn as an SVG viewBox. */
-export const PLAN_CELL = 100;
-export const PLAN_TABLE_R = 22;
-export const PLAN_CHAIR_R = 7;
-const PLAN_CHAIR_RING = 35;
-const PLAN_STAGE_H = 34;
-const PLAN_GAP = 18;
+/*
+ * The hall (owner's venue sketch, 24 Dec 2026): a round room, the stage across the top with a curved front, the
+ * dance floor right under it, and every table the same size spread over the rest of the room in rings that follow
+ * the wall. Drawn as an SVG viewBox; the hall grows with the number of tables so a table never shrinks.
+ */
+export const PLAN_TABLE_R = 20;
+export const PLAN_CHAIR_R = 6;
+const PLAN_CHAIR_RING = 31;
+/** A table with its chairs, as a circle. */
+const PLAN_CELL_R = PLAN_CHAIR_RING + PLAN_CHAIR_R;
+/** Centre to centre along a ring, and between two rings. */
+const PLAN_STEP = 2 * PLAN_CELL_R + 8;
+const PLAN_RING_GAP = 2 * PLAN_CELL_R + 6;
+/** Room left between a table's chairs and a wall, the stage or the dance floor. */
+const PLAN_CLEAR = 6;
+const PLAN_PAD = 10;
+/** Below the hall: the entrance's words. */
+const PLAN_FOOT = 30;
+const PLAN_HALL_MIN = 160;
+const PLAN_DANCE_MIN_W = 116;
+const PLAN_DANCE_MIN_H = 50;
 
 export type PlanChair = { seat: number; x: number; y: number };
 export type PlanTable = { number: number; zone: AwardZone; label: string; x: number; y: number; chairs: PlanChair[] };
 export type FloorPlan = {
   width: number;
   height: number;
-  stage: { x: number; y: number; width: number; height: number };
-  /** The band behind the "depan" rows, when there are any. */
-  front: { y: number; height: number } | null;
+  /** The round hall: its wall (a path with the entrance open at the bottom), centre and radius. */
+  hall: { cx: number; cy: number; r: number; wall: string };
+  /** The stage: a path (the hall's top cut by a curved front edge) and where its word sits. */
+  stage: { path: string; labelX: number; labelY: number };
+  dance: { x: number; y: number; width: number; height: number };
+  /** Where "Pintu masuk" sits, under the gap in the wall. */
+  entrance: { x: number; y: number };
   tables: PlanTable[];
 };
 
@@ -150,47 +170,141 @@ export function chairsFor(seats: readonly number[]): number {
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
+/** The hall's shapes for radius `r`, centred on (0, 0): the stage's front is the parabola y = top + bulge·(1 − (x/half)²). */
+function hallShape(r: number) {
+  const chordY = -0.78 * r;
+  const half = Math.sqrt(r * r - chordY * chordY);
+  const bulge = 0.08 * r;
+  const front = chordY + bulge;
+  // Never narrower than its words ("Lantai dansa" at the plan's label size).
+  const width = Math.max(0.5 * r, PLAN_DANCE_MIN_W);
+  const dance = { x: -width / 2, y: front + 0.05 * r, width, height: Math.max(0.26 * r, PLAN_DANCE_MIN_H) };
+  const edge = Array.from({ length: 33 }, (_, index) => {
+    const s = (index / 32) * 2 - 1;
+    return { x: s * half, y: chordY + bulge * (1 - s * s) };
+  });
+  return { chordY, half, bulge, front, dance, edge };
+}
+
+const distanceToSegment = (px: number, py: number, a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+};
+
+/** True when a table centred at (x, y) keeps clear of the stage and the dance floor. */
+function clearOf(shape: ReturnType<typeof hallShape>, x: number, y: number): boolean {
+  const room = PLAN_CELL_R + PLAN_CLEAR;
+  if (Math.abs(x) < shape.half && y < shape.chordY + shape.bulge * (1 - (x / shape.half) ** 2)) return false;
+  for (let index = 1; index < shape.edge.length; index += 1) if (distanceToSegment(x, y, shape.edge[index - 1], shape.edge[index]) < room) return false;
+  const { dance } = shape;
+  const dx = Math.max(dance.x - x, 0, x - (dance.x + dance.width));
+  const dy = Math.max(dance.y - y, 0, y - (dance.y + dance.height));
+  return Math.hypot(dx, dy) >= room;
+}
+
 /**
- * Places the tables on a simple floor plan: the stage at the top, the "depan" tables in the row(s) nearest to it,
- * then the rest in rows of `perRow`. Rows run left to right, then right to left (a snake), so two tables that follow
- * each other always stand side by side. Chairs ring each table, seat 1 at the top (towards the stage), clockwise.
+ * One ring of tables: its radius, the free stretch of it (angles clockwise from the top, the stretch always runs
+ * through the bottom), and how many tables fit. A ring that clears the stage all the way round is a whole circle.
  */
-export function awardFloorPlan(tables: readonly { number: number; zone: AwardZone; label?: string; sort?: number; seats: readonly number[] }[], perRow = 4): FloorPlan {
-  const columns = Math.max(1, Math.min(perRow, tables.length || 1));
-  const width = columns * PLAN_CELL;
-  const order = (a: { number: number; sort?: number }, b: { number: number; sort?: number }) => (a.sort ?? 0) - (b.sort ?? 0) || a.number - b.number;
-  const front = tables.filter(table => table.zone === "depan").sort(order);
-  const rest = tables.filter(table => table.zone !== "depan").sort(order);
-  const stage = { x: round(width * 0.2), y: 8, width: round(width * 0.6), height: PLAN_STAGE_H };
-  let top = stage.y + stage.height + PLAN_GAP;
-  const placed: PlanTable[] = [];
-  const place = (zoneTables: typeof tables) => {
-    const rows = Math.ceil(zoneTables.length / columns);
-    for (let row = 0; row < rows; row += 1) {
-      const inRow = zoneTables.slice(row * columns, row * columns + columns);
-      // A zone of one row sits in the middle; in a longer zone a short last row starts where the row above ended.
-      const offset = rows === 1 ? ((columns - inRow.length) * PLAN_CELL) / 2 : 0;
-      inRow.forEach((table, index) => {
-        const column = row % 2 === 0 ? index : columns - 1 - index;
-        const x = round(offset + column * PLAN_CELL + PLAN_CELL / 2);
-        const y = round(top + row * PLAN_CELL + PLAN_CELL / 2);
-        const count = chairsFor(table.seats);
-        const chairs = Array.from({ length: count }, (_, seat) => {
-          const angle = -Math.PI / 2 + (seat * 2 * Math.PI) / count;
-          return { seat: seat + 1, x: round(x + PLAN_CHAIR_RING * Math.cos(angle)), y: round(y + PLAN_CHAIR_RING * Math.sin(angle)) };
-        });
-        placed.push({ number: table.number, zone: table.zone, label: table.label ?? "", x, y, chairs });
-      });
+type Ring = { r: number; from: number; to: number; whole: boolean; fits: number };
+const SAMPLES = 720;
+
+function ringsOf(hallR: number): Ring[] {
+  const shape = hallShape(hallR);
+  const rings: Ring[] = [];
+  for (let k = 0; ; k += 1) {
+    const r = hallR - PLAN_CLEAR - PLAN_CELL_R - k * PLAN_RING_GAP;
+    if (r < 0) break;
+    if (r < PLAN_CELL_R / 2) {
+      // The middle: room for one table, when it clears the dance floor.
+      if (clearOf(shape, 0, 0)) rings.push({ r: 0, from: Math.PI, to: Math.PI, whole: false, fits: 1 });
+      break;
     }
-    const height = rows * PLAN_CELL;
-    top += height;
-    return height;
+    const free = (angle: number) => clearOf(shape, r * Math.sin(angle), -r * Math.cos(angle));
+    const stepAngle = 2 * Math.asin(Math.min(1, PLAN_STEP / (2 * r)));
+    let whole = true;
+    for (let index = 0; index < SAMPLES && whole; index += 1) whole = free((index / SAMPLES) * 2 * Math.PI);
+    if (whole) { rings.push({ r, from: 0, to: 2 * Math.PI, whole: true, fits: PLAN_STEP > 2 * r ? 1 : Math.floor((2 * Math.PI) / stepAngle) }); continue; }
+    if (!free(Math.PI)) continue;
+    let from = Math.PI, to = Math.PI;
+    const step = (2 * Math.PI) / SAMPLES;
+    while (from - step > 0 && free(from - step)) from -= step;
+    while (to + step < 2 * Math.PI && free(to + step)) to += step;
+    // A ring too small for two tables side by side holds one.
+    rings.push({ r, from, to, whole: false, fits: PLAN_STEP > 2 * r ? 1 : Math.floor((to - from) / stepAngle + 1e-9) + 1 });
+  }
+  return rings;
+}
+
+/** `count` angles on a ring, evenly spread; `leftFirst` walks from the left side through the bottom to the right. */
+function anglesOn(ring: Ring, count: number, leftFirst: boolean): number[] {
+  if (ring.whole) {
+    const start = leftFirst ? 1.5 * Math.PI : 0.5 * Math.PI;
+    return Array.from({ length: count }, (_, index) => start + (leftFirst ? -1 : 1) * (index * 2 * Math.PI) / count);
+  }
+  // One table: at the end the ring is walked from, next to the table before it.
+  if (count === 1) return [leftFirst ? ring.to : ring.from];
+  return Array.from({ length: count }, (_, index) => {
+    const along = (index * (ring.to - ring.from)) / (count - 1);
+    return leftFirst ? ring.to - along : ring.from + along;
+  });
+}
+
+/**
+ * Places the tables in the round hall. The tables "dekat panggung" (zone depan: the BOD) come first, then the rest,
+ * each in sort and number order. Table 1 stands by the wall at the stage's left end; the numbers run down the left
+ * wall, along the back and up the right wall, then the next ring in turns back the other way (a snake), so two
+ * numbers that follow each other always stand side by side. Each table is the same size; chairs ring it, seat 1
+ * facing the stage, then clockwise. The hall is the smallest that holds every table.
+ */
+export function awardFloorPlan(tables: readonly { number: number; zone: AwardZone; label?: string; sort?: number; seats: readonly number[] }[]): FloorPlan {
+  const order = (a: { number: number; sort?: number }, b: { number: number; sort?: number }) => (a.sort ?? 0) - (b.sort ?? 0) || a.number - b.number;
+  const ordered = [...tables.filter(table => table.zone === "depan").sort(order), ...tables.filter(table => table.zone !== "depan").sort(order)];
+  let hallR = PLAN_HALL_MIN;
+  let rings = ringsOf(hallR);
+  while (rings.reduce((sum, ring) => sum + ring.fits, 0) < ordered.length) { hallR += 4; rings = ringsOf(hallR); }
+
+  const shape = hallShape(hallR);
+  const cx = hallR + PLAN_PAD;
+  const cy = hallR + PLAN_PAD;
+  const spots: { x: number; y: number }[] = [];
+  let leftFirst = true;
+  for (const ring of rings) {
+    const count = Math.min(ring.fits, ordered.length - spots.length);
+    if (count <= 0) break;
+    for (const angle of anglesOn(ring, count, leftFirst)) spots.push({ x: ring.r * Math.sin(angle), y: -ring.r * Math.cos(angle) });
+    leftFirst = !leftFirst;
+  }
+
+  const stageX = 0, stageY = shape.front;
+  const placed = ordered.map((table, index) => {
+    const spot = spots[index];
+    const x = round(cx + spot.x);
+    const y = round(cy + spot.y);
+    const facing = Math.atan2(stageY - spot.y, stageX - spot.x);
+    const count = chairsFor(table.seats);
+    const chairs = Array.from({ length: count }, (_, seat) => {
+      const angle = facing + (seat * 2 * Math.PI) / count;
+      return { seat: seat + 1, x: round(x + PLAN_CHAIR_RING * Math.cos(angle)), y: round(y + PLAN_CHAIR_RING * Math.sin(angle)) };
+    });
+    return { number: table.number, zone: table.zone, label: table.label ?? "", x, y, chairs };
+  });
+
+  const door = 0.09 * hallR;
+  const doorY = Math.sqrt(hallR * hallR - door * door);
+  const wall = `M ${round(cx - door)} ${round(cy + doorY)} A ${hallR} ${hallR} 0 1 1 ${round(cx + door)} ${round(cy + doorY)}`;
+  const stage = `M ${round(cx - shape.half)} ${round(cy + shape.chordY)} A ${hallR} ${hallR} 0 0 1 ${round(cx + shape.half)} ${round(cy + shape.chordY)}`
+    + ` Q ${round(cx)} ${round(cy + shape.chordY + 2 * shape.bulge)} ${round(cx - shape.half)} ${round(cy + shape.chordY)} Z`;
+  return {
+    width: round(2 * cx),
+    height: round(cy + hallR + PLAN_FOOT),
+    hall: { cx: round(cx), cy: round(cy), r: hallR, wall },
+    stage: { path: stage, labelX: round(cx), labelY: round(cy + (shape.front - hallR) / 2) },
+    dance: { x: round(cx + shape.dance.x), y: round(cy + shape.dance.y), width: round(shape.dance.width), height: round(shape.dance.height) },
+    entrance: { x: round(cx), y: round(cy + hallR + PLAN_FOOT / 2 + 2) },
+    tables: placed,
   };
-  const frontTop = top;
-  const frontHeight = place(front);
-  if (front.length && rest.length) top += PLAN_GAP / 2;
-  place(rest);
-  return { width, height: round(top + PLAN_GAP / 2), stage, front: front.length ? { y: frontTop, height: frontHeight } : null, tables: placed };
 }
 
 /* ── What the phone gets ──────────────────────────────────────────────────────────────────────── */
