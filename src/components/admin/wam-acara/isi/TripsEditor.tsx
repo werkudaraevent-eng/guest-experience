@@ -95,7 +95,8 @@ export function TripsEditor({ initial, migrated, sessions, people, travellers, d
               </div>
             </div>
             <div className={css.actions}>
-              <button type="button" className={css.textButton} onClick={() => setSheet({ type: "seats", trip })} disabled={busy !== null} aria-label={`Atur kursi ${trip.title}`}><Armchair size={18} aria-hidden />Atur kursi</button>
+              {/* A meeting point or the hotel arrival has no seats (owner, 24 Dec 2026), unless some were set there before. */}
+              {(trip.kind === "kereta" || trip.kind === "bus" || trip.kind === "lain" || seats > 0) && <button type="button" className={css.textButton} onClick={() => setSheet({ type: "seats", trip })} disabled={busy !== null} aria-label={`Atur kursi ${trip.title}`}><Armchair size={18} aria-hidden />Atur kursi</button>}
               <button type="button" className={css.iconButton} onClick={() => setSheet({ type: "edit", trip, direction })} disabled={busy !== null} aria-label={`Ubah ${trip.title}`} title="Ubah"><Pencil size={18} aria-hidden /></button>
               <button type="button" className={`${css.iconButton} ${css.iconDanger}`} onClick={() => void remove(trip)} disabled={busy !== null} aria-label={`Hapus ${trip.title}`} title="Hapus"><Trash2 size={18} aria-hidden /></button>
             </div>
