@@ -10,7 +10,8 @@
 .inner { position: relative; }
 .canvas { display: block; width: 100%; height: 100%; }
 .zoom { position: absolute; right: var(--mw-space-4); top: var(--mw-space-4); z-index: 2; }
-.zoomBtn { background: var(--mw-surface); box-shadow: var(--mw-elev-1); }
+/* Doubled class: beats the kit button variant background whatever order the CSS loads in. */
+.zoomBtn.zoomBtn { background: var(--mw-surface); box-shadow: var(--mw-elev-1); }
 .tag {
   position: absolute; z-index: 1; transform: translate(-50%, calc(-100% - 4px)); min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--mw-radius-full);
   display: inline-flex; align-items: center; justify-content: center; background: var(--mw-primary); color: var(--mw-on-primary); font: var(--mw-type-caption-strong); pointer-events: none;

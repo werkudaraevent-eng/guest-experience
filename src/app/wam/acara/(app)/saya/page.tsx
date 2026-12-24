@@ -9,6 +9,7 @@ import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { figureAlias } from "@/lib/server/main-wam/kuis/alias";
 import { missionSettings, pointTotals } from "@/lib/server/main-wam/misi/read";
 import { readLang } from "@/lib/server/main-wam/lang";
+import { loadCarbonAdmin } from "@/lib/server/main-wam/admin/carbon";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Saya · WAM", robots: { index: false } };
@@ -21,10 +22,12 @@ export default async function SayaPage() {
   // Navigator WAM: their role where the job title goes, and no points (they earn none).
   const navigator = isNavigator(viewer);
   // Tokoh (the questionnaire card's, as the quiz uses it) and the points: only what is really there; nothing is made up.
-  const [alias, totals, misiCfg] = await Promise.all([
+  const isBod = viewer.roles.includes("bod");
+  const [alias, totals, misiCfg, carbonData] = await Promise.all([
     moduleOn(settings.modules, "kuis") ? figureAlias(viewer.id) : null,
     !navigator && moduleAllows(viewer, "misi", settings.modules) ? pointTotals().catch(() => null) : null,
     missionSettings().catch(() => null),
+    isBod && !navigator ? loadCarbonAdmin().catch(() => null) : null,
   ]);
   return <SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine(navigator ? { ...viewer, position: t(lang, "navigator.label") } : viewer)} photo={viewer.photo}
     room={viewer.room ? roomRow(viewer.room, lang) : null} carbon={moduleOn(settings.modules, "karbon")} map={moduleOn(settings.modules, "peta")} mosaic={moduleOn(settings.modules, "mozaik")}
@@ -33,7 +36,8 @@ export default async function SayaPage() {
     groupName={viewer.group?.name ?? null}
     groupSize={viewer.group?.size ?? null}
     isCommittee={viewer.roles.includes("panitia")}
-    isBod={viewer.roles.includes("bod")}
+    isBod={isBod}
+    bodCarbonKg={carbonData?.total?.kg ?? null}
     rankingOpen={misiCfg?.leaderboardOpen ?? false}
     navigator={navigator}
     demo={viewer.demo?.canSwitch ? viewer.demo.role : null} />;

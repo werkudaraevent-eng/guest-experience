@@ -71,7 +71,8 @@
 
 /* On the photo: "Fotomu" / "Sudah dilihat" at the top middle, the options at the top right, inside the 64 corner. */
 .mineTag { position: absolute; left: 50%; top: var(--mw-space-16); z-index: 3; transform: translateX(-50%); pointer-events: none; }
-.options { position: absolute; top: var(--mw-space-16); right: var(--mw-space-16); z-index: 5; }
+/* Doubled class: beats the kit button rule (position: relative) whatever order the CSS loads in. */
+.options.options { position: absolute; top: var(--mw-space-16); right: var(--mw-space-16); z-index: 5; }
 /* The bottom of the card: a dark gradient, the caption centred in white (wrapped, never cut), the reactions pill under it. */
 .cardFoot {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-4);

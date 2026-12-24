@@ -37,7 +37,8 @@ a.row:active, button.row:active { background-color: var(--mw-press); }
 .profileLine { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .profileCard { position: relative; }
 .profileCard .profile { padding-right: calc(var(--mw-space-16) + 48px); }
-.profileGear { position: absolute; top: 50%; right: var(--mw-space-12); transform: translateY(-50%); }
+/* Doubled class: in production the kit button CSS can load after this file and its position: relative would win. */
+.profileGear.profileGear { position: absolute; top: 50%; right: var(--mw-space-12); transform: translateY(-50%); }
 .avatarWrap { position: relative; flex: none; display: inline-flex; }
 .avatarCam { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--mw-surface); border: 1px solid var(--mw-outline); color: var(--mw-text-1); }
 .avatarCam svg { width: 14px; height: 14px; }

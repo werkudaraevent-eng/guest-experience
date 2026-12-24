@@ -52,6 +52,8 @@ export type SayaProps = {
    * Riwayat poin row (the room stays in its row). The page puts "Navigator WAM" in `line` where the job title goes.
    */
   navigator?: boolean;
+  /** BOD: the event's carbon total so far (kg), read from Jejak karbon; null while nothing is counted yet. */
+  bodCarbonKg?: number | null;
 };
 
 /**
@@ -60,7 +62,7 @@ export type SayaProps = {
  * Keluar (a dialog). Pengaturan is the gear at the top right of the bar, only there (final prototype). Akses MCP (BOD with
  * access) is at the foot of Pengaturan.
  */
-export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false }: SayaProps) {
+export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
   const [sheet, setSheet] = useState<"foto" | null>(open === "foto" ? "foto" : null);
@@ -97,7 +99,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         </Link>
         <Link href="/wam2026/bod/data" className={css2.miniTile}>
           <span className={css2.miniLabel}>JEJAK KARBON</span>
-          <span className={css2.miniValue}>7.740 kg</span>
+          <span className={css2.miniValue}>{bodCarbonKg !== null ? `${number(lang, Math.round(bodCarbonKg))} kg` : "Belum ada"}</span>
           <span className={css2.miniSub}>Lihat ringkasan</span>
         </Link>
       </div>}
@@ -113,7 +115,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
       <EyebrowLabel as="h2">{t("peserta.me.eventInfo")}</EyebrowLabel>
       <RowGroup label={t("peserta.me.eventInfo")}>
         {map && <Row icon={<MapIcon />} title={t("peta.me.row")} value="3 km" href={mainWamPath.map({ from: "saya" })} />}
-        <Row icon={<CloudSun />} title="Kondisi Batu" value="21°C" href="/wam2026/kondisi-batu" />
+        <Row icon={<CloudSun />} title="Kondisi Batu" href="/wam2026/kondisi-batu" />
         {!navigator && <Row icon={<Lock />} title="Klasemen WAM" value={rankingOpen ? "Terbuka" : isBod || isCommittee ? "Sementara" : "Terkunci"} href="/wam2026/klasemen" />}
         {mosaic && !navigator && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
         {points !== null && !navigator && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
