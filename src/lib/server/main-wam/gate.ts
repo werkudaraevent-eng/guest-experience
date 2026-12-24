@@ -84,15 +84,18 @@ export async function mainWamShown(): Promise<boolean> {
   } catch { return false; }
 }
 
-/** For APIs: 401 without a session, 404 when Main WAM is not on for the person. */
-export async function requireMainWamApi(): Promise<MainWamContext> {
+/**
+ * For APIs: 401 without a session, 404 when Main WAM is not on for the person. `readOnly`: a POST that saves
+ * nothing (Tanya AI asks with a POST), so Mode demo's write refusal does not apply to it.
+ */
+export async function requireMainWamApi(options: { readOnly?: boolean } = {}): Promise<MainWamContext> {
   if (!praWamSecret()) throw new ServiceError(503, "Login WAM belum disiapkan. Isi WAM_SESSION_SECRET (acak, minimal 32 karakter) pada server.");
   const read = readMainWamSettings();
   const [settings, viewer] = await Promise.all([read, mainWamViewer(read)]);
   const gate = mainWamGate(settings.mode, viewer);
   if (gate.kind === "login") throw new ServiceError(401, "Sesi berakhir. Masuk kembali sebelum melanjutkan.");
   if (gate.kind === "tutup" || !viewer) throw notThere();
-  await refuseDemoWrite(viewer, settings);
+  if (!options.readOnly) await refuseDemoWrite(viewer, settings);
   return { viewer, settings };
 }
 

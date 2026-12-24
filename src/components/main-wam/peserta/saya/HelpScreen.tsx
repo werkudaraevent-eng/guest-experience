@@ -8,11 +8,14 @@ import { useT } from "@/components/main-wam/i18n";
 import { CARBON_GUIDE_SLUG } from "@/lib/main-wam/peserta/carbon-training";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
 import { guideIcon, guideLine } from "@/lib/main-wam/peserta/guides";
+import { EMA_NAME, type TanyaRole } from "@/lib/main-wam/tanya";
 import type { MwGuide } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
 import { ScreenContent, ScreenSection } from "@/components/main-wam/shell";
 import { Avatar, Button, EyebrowLabel, List, ListRow, TextLink } from "@/components/main-wam/ui";
 import { ContactSheet } from "../ContactSheet";
+import { EmaAvatar } from "../tanya/EmaAvatar";
+import { TanyaSheet } from "../tanya/TanyaAi";
 import { Row, RowGroup } from "./Rows";
 import css from "../peserta.module.css";
 
@@ -29,17 +32,23 @@ const questions = [
 /**
  * Panduan dan bantuan (owner, 24 Dec 2026: one entry in Saya instead of Panduan, Bantuan and Bantuan in Pengaturan):
  * every guide in one list (the Jejak karbon training first while that module is on), the common questions folded
- * so the page stays short, and the panitia contact (its sheet, as elsewhere in the app).
+ * so the page stays short, and the panitia contact (its sheet, as elsewhere in the app). Tanya Ema (24 Dec 2026): a row
+ * that opens the same sheet as Beranda's button, while AI is ready.
  */
-export function HelpScreen({ help, karbon = false, guides = [] }: {
+export function HelpScreen({ help, karbon = false, guides = [], tanya = null, who }: {
   help: Contact | null;
   /** Module Jejak karbon is on: its training is the first guide (KONTRAK 44). */
   karbon?: boolean;
   /** Published guides of Admin WAM (Denah venue, Hotel dan fasilitas, ...). */
   guides?: MwGuide[];
+  /** Tanya AI is ready: the asker's role (its starters); null hides the row. */
+  tanya?: TanyaRole | null;
+  /** Nama panggilan for Ema's greeting. */
+  who?: string;
 }) {
   const t = useT();
   const [calling, setCalling] = useState(false);
+  const [asking, setAsking] = useState(false);
   const hasGuides = karbon || guides.length > 0;
   return <ScreenContent>
     {hasGuides && <ScreenSection>
@@ -50,6 +59,11 @@ export function HelpScreen({ help, karbon = false, guides = [] }: {
           const Icon = ICONS[guideIcon[guide.kind]];
           return <Row key={guide.id} icon={<Icon />} title={guide.title} sub={guideLine(guide) || undefined} href={mainWamPath.guide(guide.slug)} />;
         })}
+      </RowGroup>
+    </ScreenSection>}
+    {tanya && <ScreenSection>
+      <RowGroup>
+        <Row icon={<EmaAvatar size={24} />} title={t("tanya.help.row", { name: EMA_NAME })} sub={t("tanya.help.rowSub")} onClick={() => setAsking(true)} />
       </RowGroup>
     </ScreenSection>}
     <ScreenSection>
@@ -70,5 +84,6 @@ export function HelpScreen({ help, karbon = false, guides = [] }: {
       </List>
     </ScreenSection>}
     {help && <ContactSheet contact={help} title={t("peserta.session.contactCommittee")} open={calling} onClose={() => setCalling(false)} />}
+    {tanya && <TanyaSheet open={asking} onClose={() => setAsking(false)} role={tanya} who={who} />}
   </ScreenContent>;
 }

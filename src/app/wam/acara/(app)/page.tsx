@@ -20,6 +20,9 @@ import { readLang } from "@/lib/server/main-wam/lang";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
 import { loadHome } from "@/lib/server/main-wam/peserta/home";
 import { mySpecialCards } from "@/lib/server/main-wam/kiriman";
+import { TanyaAiAction } from "@/components/main-wam/peserta/tanya/TanyaAi";
+import { tanyaRoleOf } from "@/lib/main-wam/tanya";
+import { tanyaWamReady } from "@/lib/server/ai/tugas/tanya-wam-ready";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Beranda · WAM", robots: { index: false } };
@@ -34,18 +37,20 @@ export const metadata = { title: "Beranda · WAM", robots: { index: false } };
 export default async function HomePage() {
   const context = await requireMainWamPage(mainWamPath.home);
   const now = new Date();
-  const [data, lang, misiCfg, specials] = await Promise.all([
+  const [data, lang, misiCfg, specials, tanya] = await Promise.all([
     loadHome(context, now),
     readLang(),
     missionSettings().catch(() => null),
     // Kiriman spesial (23 Dec 2026): the Undangan Award Night or Wrapped card until opened (a due scheduled one goes out first).
     mySpecialCards(context.viewer.id, now).catch(() => []),
+    // Tanya AI (24 Dec 2026): its top-bar button shows only while an AI provider is ready and Admin WAM has it on.
+    tanyaWamReady(),
   ]);
   // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand in Misi's place.
   const navigator = isNavigator(context.viewer);
   const klasemen = !navigator && misiCfg?.leaderboardOpen ? await groupStandings().catch(() => []) : [];
   const home = navigator && data.card?.kind === "voting" ? { ...data, card: null } : data;
-  return <BerandaScreen data={home} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
+  return <>{tanya && <TanyaAiAction role={tanyaRoleOf(context.viewer)} who={context.viewer.name} />}<BerandaScreen data={home} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
     absen: data.session ? <SessionAbsen session={data.session} context={context} now={now} home /> : null,
     momen: <BerandaMomen context={context} now={now} />,
     navigator: navigator ? <NavigatorShortcuts /> : null,
@@ -58,5 +63,5 @@ export default async function HomePage() {
       ? <BerandaUndanganCard key={card.kind} href={card.href} />
       : <BerandaWrappedCard key={card.kind} href={card.href} />)}</> : null,
     dresscode: <DresscodeCard />,
-  }} />;
+  }} /></>;
 }

@@ -675,6 +675,8 @@ export const mainWamApi = {
   /* A · peserta (sign-in, password, push and profile photo stay on praWamApi) */
   /** GET: what Beranda shows, for a refresh in place. */
   home: `${MAIN_WAM_API}/beranda`,
+  /** POST {question, history (at most the last 2 turns)} → {answer}: Tanya AI, read-only, as the signed-in person (24 Dec 2026). */
+  ask: `${MAIN_WAM_API}/tanya`,
   /** GET: the choices that reached me (21c). */
   choices: `${MAIN_WAM_API}/pilihan`,
   /** GET {choice}: one choice as I see it; POST {optionIds} → {choice}: my answer, replacing an earlier one (21c). */

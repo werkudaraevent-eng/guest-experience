@@ -3,7 +3,7 @@
  * Uses the AI provider keys configured centrally in Super Admin -> Asisten AI.
  */
 
-export const AI_PROMPT_TASKS = ["misi_foto", "night_bingo", "wahana_jtp1", "momen_gratitude"] as const;
+export const AI_PROMPT_TASKS = ["misi_foto", "night_bingo", "wahana_jtp1", "momen_gratitude", "tanya_wam"] as const;
 export type AiPromptTask = (typeof AI_PROMPT_TASKS)[number];
 
 export type AiPromptConfig = {
@@ -34,6 +34,10 @@ export const AI_PROMPT_META: Record<AiPromptTask, { label: string; description: 
   momen_gratitude: {
     label: "Gratitude di Momen",
     description: "Menilai rasa syukur atau terima kasih di status posting Momen, termasuk tulisan di kartu teks. Skor di atas batas tinjau memberi bonus poin gratitude.",
+  },
+  tanya_wam: {
+    label: "Tanya Ema (asisten di aplikasi)",
+    description: "Menjawab pertanyaan peserta, panitia, BOD, dan Navigator WAM tentang acara dan cara pakai aplikasi, hanya dari data yang boleh dilihat penanya. Aturan sumber, privasi, dan batas WAM selalu berlaku dan tidak bisa diubah di sini.",
   },
 };
 
@@ -89,6 +93,18 @@ export const DEFAULT_AI_PROMPTS: Record<AiPromptTask, Omit<AiPromptConfig, "upda
       "Skor 0 bila tidak ada rasa syukur sama sekali, 50 bila ada ucapan terima kasih singkat, 100 bila rasa syukurnya tulus dan spesifik.",
       "Abaikan status yang hanya berisi emoji, tagar, atau kata acak. Jangan menilai tata bahasa.",
       'Jawab hanya dalam JSON valid tanpa teks tambahan: {"skor":0-100,"alasan":"satu kalimat singkat bahasa Indonesia"}.',
+    ].join("\n"),
+  },
+  tanya_wam: {
+    taskKey: "tanya_wam",
+    ...AI_PROMPT_META.tanya_wam,
+    enabled: true,
+    autoPassPct: 85,
+    reviewPct: 50,
+    systemPrompt: [
+      "Jawab seperti panitia yang ramah dan sigap: kalimat pendek, sapaan cukup sekali bila perlu, tanpa basa-basi.",
+      "Mulai dari jawaban intinya (jam, tempat, nama, nomor meja), lalu satu langkah berikutnya bila membantu, misalnya menu yang perlu dibuka.",
+      "Sebut nama menu persis seperti di aplikasi: Beranda, Agenda, Momen, Misi, Klasemen, Saya, Kamar, Perjalanan, Dresscode, Panduan dan bantuan.",
     ].join("\n"),
   },
 };

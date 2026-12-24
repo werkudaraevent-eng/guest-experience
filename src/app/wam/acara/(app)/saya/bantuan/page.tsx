@@ -1,5 +1,7 @@
 import { HelpScreen } from "@/components/main-wam/peserta/saya/HelpScreen";
+import { tanyaRoleOf } from "@/lib/main-wam/tanya";
 import { mainWamPath } from "@/lib/routes";
+import { tanyaWamReady } from "@/lib/server/ai/tugas/tanya-wam-ready";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { loadGuides, loadMe } from "@/lib/server/main-wam/peserta/saya";
 
@@ -9,6 +11,6 @@ export const metadata = { title: "Panduan dan bantuan · WAM", robots: { index: 
 /** Panduan dan bantuan: every guide, the common questions and the panitia contact, in one page (24 Dec 2026). Owner A (peserta); the gate first. */
 export default async function HelpPage() {
   const context = await requireMainWamPage(mainWamPath.help);
-  const [{ help }, guides] = await Promise.all([loadMe(context), loadGuides().catch(() => ({ migrated: true, guides: [] }))]);
-  return <HelpScreen help={help} karbon={context.settings.modules.karbon} guides={guides.guides} />;
+  const [{ help }, guides, tanya] = await Promise.all([loadMe(context), loadGuides().catch(() => ({ migrated: true, guides: [] })), tanyaWamReady()]);
+  return <HelpScreen help={help} karbon={context.settings.modules.karbon} guides={guides.guides} tanya={tanya ? tanyaRoleOf(context.viewer) : null} who={context.viewer.name} />;
 }
