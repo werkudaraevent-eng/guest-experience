@@ -140,7 +140,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
             <Pill>{myGroup.name}</Pill>
           </div>
           <div className={own.raporTotal}>
-            <span className={own.raporTotalValue}>{standingTotal(myGroup)}</span>
+            <span className={own.raporTotalValue}>{points(myGroup)}</span>
             <span className={own.raporTotalLabel}>poin total{myRank ? ` · peringkat ${myRank} dari ${groups.length}` : ""}</span>
           </div>
           <div className={css.grid2}>
