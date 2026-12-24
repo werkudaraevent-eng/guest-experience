@@ -127,8 +127,8 @@ export function dealAwardSeats(people: readonly DealPerson[], opts: DealOptions 
 
 /*
  * The hall (owner's venue sketch, 24 Dec 2026): a round room, the stage across the top with a curved front, the
- * dance floor right under it, and every table the same size spread over the rest of the room in rings that follow
- * the wall. Drawn as an SVG viewBox; the hall grows with the number of tables so a table never shrinks.
+ * dance floor right under it, the entrance at the bottom, and every table the same size spread below the stage's
+ * front in rings that follow the wall (none beside the stage, owner 24 Dec). Drawn as an SVG viewBox; the hall grows with the number of tables so a table never shrinks.
  */
 export const PLAN_TABLE_R = 20;
 export const PLAN_CHAIR_R = 6;
@@ -146,16 +146,19 @@ const PLAN_FOOT = 30;
 const PLAN_HALL_MIN = 160;
 const PLAN_DANCE_MIN_W = 116;
 const PLAN_DANCE_MIN_H = 50;
+/** Half the entrance's width (and of the free walk from it). */
+const PLAN_DOOR_MIN = 16;
+const PLAN_DOOR_MAX = 22;
 
 export type PlanChair = { seat: number; x: number; y: number };
 export type PlanTable = { number: number; zone: AwardZone; label: string; x: number; y: number; chairs: PlanChair[] };
 export type FloorPlan = {
   width: number;
   height: number;
-  /** The round hall: its wall (a path with the entrance open at the bottom), centre and radius. */
-  hall: { cx: number; cy: number; r: number; wall: string };
-  /** The stage: a path (the hall's top cut by a curved front edge) and where its word sits. */
-  stage: { path: string; labelX: number; labelY: number };
+  /** The round hall: its wall (a path with the entrance open at the bottom), centre, radius and the entrance's edges. */
+  hall: { cx: number; cy: number; r: number; wall: string; door: { left: number; right: number } };
+  /** The stage: a path (the hall's top cut by a curved front edge), where its word sits, and its front's lowest point. */
+  stage: { path: string; labelX: number; labelY: number; front: number };
   dance: { x: number; y: number; width: number; height: number };
   /** Where "Pintu masuk" sits, under the gap in the wall. */
   entrance: { x: number; y: number };
@@ -179,35 +182,34 @@ function hallShape(r: number) {
   // Never narrower than its words ("Lantai dansa" at the plan's label size).
   const width = Math.max(0.5 * r, PLAN_DANCE_MIN_W);
   const dance = { x: -width / 2, y: front + 0.05 * r, width, height: Math.max(0.26 * r, PLAN_DANCE_MIN_H) };
-  const edge = Array.from({ length: 33 }, (_, index) => {
-    const s = (index / 32) * 2 - 1;
-    return { x: s * half, y: chordY + bulge * (1 - s * s) };
-  });
-  return { chordY, half, bulge, front, dance, edge };
+  // The entrance: a gap in the wall at the bottom, with a free walk in from it.
+  const door = Math.min(PLAN_DOOR_MAX, Math.max(PLAN_DOOR_MIN, 0.09 * r));
+  return { chordY, half, bulge, front, dance, door };
 }
 
-const distanceToSegment = (px: number, py: number, a: { x: number; y: number }, b: { x: number; y: number }) => {
-  const dx = b.x - a.x, dy = b.y - a.y;
-  const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
-};
+const distanceToRect = (x: number, y: number, rect: { x: number; y: number; width: number; height: number }) =>
+  Math.hypot(Math.max(rect.x - x, 0, x - (rect.x + rect.width)), Math.max(rect.y - y, 0, y - (rect.y + rect.height)));
 
-/** True when a table centred at (x, y) keeps clear of the stage and the dance floor. */
-function clearOf(shape: ReturnType<typeof hallShape>, x: number, y: number): boolean {
+/**
+ * True when a table centred at (x, y) stands wholly below the stage's front edge (none beside the stage), clear of the
+ * dance floor, and out of the walk in from the entrance.
+ */
+function clearOf(shape: ReturnType<typeof hallShape>, r: number, x: number, y: number): boolean {
   const room = PLAN_CELL_R + PLAN_CLEAR;
-  if (Math.abs(x) < shape.half && y < shape.chordY + shape.bulge * (1 - (x / shape.half) ** 2)) return false;
-  for (let index = 1; index < shape.edge.length; index += 1) if (distanceToSegment(x, y, shape.edge[index - 1], shape.edge[index]) < room) return false;
-  const { dance } = shape;
-  const dx = Math.max(dance.x - x, 0, x - (dance.x + dance.width));
-  const dy = Math.max(dance.y - y, 0, y - (dance.y + dance.height));
-  return Math.hypot(dx, dy) >= room;
+  if (y - room < shape.front) return false;
+  if (distanceToRect(x, y, shape.dance) < room) return false;
+  // The walk runs in from the door past the ring along the wall; further in, the rings leave aisles of their own.
+  const walkTop = r - PLAN_CLEAR - 2 * PLAN_CELL_R - PLAN_RING_GAP / 2;
+  return distanceToRect(x, y, { x: -shape.door, y: walkTop, width: 2 * shape.door, height: r - walkTop }) >= PLAN_CELL_R + 2;
 }
 
 /**
- * One ring of tables: its radius, the free stretch of it (angles clockwise from the top, the stretch always runs
- * through the bottom), and how many tables fit. A ring that clears the stage all the way round is a whole circle.
+ * One ring of tables: its radius and its free stretches, each with how many tables it holds. A stretch is measured
+ * as u = 2π − angle (the angle clockwise from the top), so u grows from the top down the left wall, along the back
+ * and up the right wall; the walk from the entrance cuts a ring into a left and a right stretch.
  */
-type Ring = { r: number; from: number; to: number; whole: boolean; fits: number };
+type Run = { from: number; to: number; fits: number; whole?: boolean };
+type Ring = { r: number; runs: Run[]; fits: number };
 const SAMPLES = 720;
 
 function ringsOf(hallR: number): Ring[] {
@@ -217,46 +219,58 @@ function ringsOf(hallR: number): Ring[] {
     const r = hallR - PLAN_CLEAR - PLAN_CELL_R - k * PLAN_RING_GAP;
     if (r < 0) break;
     if (r < PLAN_CELL_R / 2) {
-      // The middle: room for one table, when it clears the dance floor.
-      if (clearOf(shape, 0, 0)) rings.push({ r: 0, from: Math.PI, to: Math.PI, whole: false, fits: 1 });
+      if (clearOf(shape, hallR, 0, 0)) rings.push({ r: 0, runs: [{ from: Math.PI, to: Math.PI, fits: 1 }], fits: 1 });
       break;
     }
-    const free = (angle: number) => clearOf(shape, r * Math.sin(angle), -r * Math.cos(angle));
-    const stepAngle = 2 * Math.asin(Math.min(1, PLAN_STEP / (2 * r)));
-    let whole = true;
-    for (let index = 0; index < SAMPLES && whole; index += 1) whole = free((index / SAMPLES) * 2 * Math.PI);
-    if (whole) { rings.push({ r, from: 0, to: 2 * Math.PI, whole: true, fits: PLAN_STEP > 2 * r ? 1 : Math.floor((2 * Math.PI) / stepAngle) }); continue; }
-    if (!free(Math.PI)) continue;
-    let from = Math.PI, to = Math.PI;
     const step = (2 * Math.PI) / SAMPLES;
-    while (from - step > 0 && free(from - step)) from -= step;
-    while (to + step < 2 * Math.PI && free(to + step)) to += step;
-    // A ring too small for two tables side by side holds one.
-    rings.push({ r, from, to, whole: false, fits: PLAN_STEP > 2 * r ? 1 : Math.floor((to - from) / stepAngle + 1e-9) + 1 });
+    const free = Array.from({ length: SAMPLES }, (_, index) => {
+      const u = (index + 0.5) * step;
+      return clearOf(shape, hallR, -r * Math.sin(u), -r * Math.cos(u));
+    });
+    const runs: { from: number; to: number }[] = [];
+    for (let index = 0; index < SAMPLES; index += 1) {
+      if (!free[index]) continue;
+      const start = index;
+      while (index + 1 < SAMPLES && free[index + 1]) index += 1;
+      runs.push({ from: (start + 0.5) * step, to: (index + 0.5) * step });
+    }
+    // A stretch through the top (a small ring below the dance floor): the last joins the first.
+    if (runs.length > 1 && free[0] && free[SAMPLES - 1]) { const last = runs.pop()!; runs[0] = { from: last.from - 2 * Math.PI, to: runs[0].to }; }
+    if (!runs.length) continue;
+    const stepAngle = 2 * Math.asin(Math.min(1, PLAN_STEP / (2 * r)));
+    if (free.every(Boolean)) {
+      // Free all the way round (a small ring behind the dance floor): evenly round it.
+      const fits = PLAN_STEP > 2 * r ? 1 : Math.floor((2 * Math.PI) / stepAngle + 1e-9);
+      rings.push({ r, runs: [{ from: 0, to: 2 * Math.PI, fits, whole: true }], fits });
+      continue;
+    }
+    const counted = runs.map(run => ({ ...run, fits: PLAN_STEP > 2 * r ? 0 : Math.floor((run.to - run.from) / stepAngle + 1e-9) + 1 }));
+    // A ring too small for two tables side by side holds one, in its longest stretch.
+    if (PLAN_STEP > 2 * r) counted.reduce((best, run) => (run.to - run.from > best.to - best.from ? run : best)).fits = 1;
+    rings.push({ r, runs: counted.filter(run => run.fits > 0), fits: counted.reduce((sum, run) => sum + run.fits, 0) });
   }
   return rings;
 }
 
-/** `count` angles on a ring, evenly spread; `leftFirst` walks from the left side through the bottom to the right. */
-function anglesOn(ring: Ring, count: number, leftFirst: boolean): number[] {
-  if (ring.whole) {
-    const start = leftFirst ? 1.5 * Math.PI : 0.5 * Math.PI;
-    return Array.from({ length: count }, (_, index) => start + (leftFirst ? -1 : 1) * (index * 2 * Math.PI) / count);
-  }
-  // One table: at the end the ring is walked from, next to the table before it.
-  if (count === 1) return [leftFirst ? ring.to : ring.from];
-  return Array.from({ length: count }, (_, index) => {
-    const along = (index * (ring.to - ring.from)) / (count - 1);
-    return leftFirst ? ring.to - along : ring.from + along;
-  });
+/** Every place on a ring in walk order: from the left (top down the left wall, round the back) or from the right. */
+function ringWalk(ring: Ring, leftFirst: boolean): { x: number; y: number }[] {
+  const at = (u: number) => ({ x: -ring.r * Math.sin(u), y: -ring.r * Math.cos(u) });
+  // A whole ring starts at its left or right side and goes round by the back, like the others.
+  const whole = ring.runs[0]?.whole ? ring.runs[0] : null;
+  if (whole) return Array.from({ length: whole.fits }, (_, index) => at(leftFirst ? Math.PI / 2 + (index * 2 * Math.PI) / whole.fits : 1.5 * Math.PI - (index * 2 * Math.PI) / whole.fits));
+  const spots = ring.runs.flatMap(run => Array.from({ length: run.fits }, (_, index) =>
+    at(run.fits === 1 ? (run.from + run.to) / 2 : run.from + (index * (run.to - run.from)) / (run.fits - 1))));
+  return leftFirst ? spots : spots.reverse();
 }
 
 /**
  * Places the tables in the round hall. The tables "dekat panggung" (zone depan: the BOD) come first, then the rest,
- * each in sort and number order. Table 1 stands by the wall at the stage's left end; the numbers run down the left
- * wall, along the back and up the right wall, then the next ring in turns back the other way (a snake), so two
- * numbers that follow each other always stand side by side. Each table is the same size; chairs ring it, seat 1
- * facing the stage, then clockwise. The hall is the smallest that holds every table.
+ * each in sort and number order. No table stands beside the stage: all are below its front edge, round the dance
+ * floor and in the back of the hall, with the walk from the entrance kept free. The numbers follow the rings, each
+ * walked from the top down the left, along the back and up the right, the next ring turning back the other way (a
+ * snake), so two numbers that follow each other stand side by side; table 1 is the wall ring's top left end, just
+ * below the stage front. Each table is the same size; chairs ring it, seat 1 facing the stage, then clockwise. The
+ * hall is the smallest that holds every table; the innermost ring fills from where the walk enters it.
  */
 export function awardFloorPlan(tables: readonly { number: number; zone: AwardZone; label?: string; sort?: number; seats: readonly number[] }[]): FloorPlan {
   const order = (a: { number: number; sort?: number }, b: { number: number; sort?: number }) => (a.sort ?? 0) - (b.sort ?? 0) || a.number - b.number;
@@ -266,23 +280,18 @@ export function awardFloorPlan(tables: readonly { number: number; zone: AwardZon
   while (rings.reduce((sum, ring) => sum + ring.fits, 0) < ordered.length) { hallR += 4; rings = ringsOf(hallR); }
 
   const shape = hallShape(hallR);
+  const stageFront = { x: 0, y: shape.front };
+  // From the wall in: table 1 just below the stage's front at the left, by the dance floor.
+  const spots: { x: number; y: number }[] = [];
+  rings.forEach((ring, index) => spots.push(...ringWalk(ring, index % 2 === 0)));
+
   const cx = hallR + PLAN_PAD;
   const cy = hallR + PLAN_PAD;
-  const spots: { x: number; y: number }[] = [];
-  let leftFirst = true;
-  for (const ring of rings) {
-    const count = Math.min(ring.fits, ordered.length - spots.length);
-    if (count <= 0) break;
-    for (const angle of anglesOn(ring, count, leftFirst)) spots.push({ x: ring.r * Math.sin(angle), y: -ring.r * Math.cos(angle) });
-    leftFirst = !leftFirst;
-  }
-
-  const stageX = 0, stageY = shape.front;
   const placed = ordered.map((table, index) => {
     const spot = spots[index];
     const x = round(cx + spot.x);
     const y = round(cy + spot.y);
-    const facing = Math.atan2(stageY - spot.y, stageX - spot.x);
+    const facing = Math.atan2(stageFront.y - spot.y, stageFront.x - spot.x);
     const count = chairsFor(table.seats);
     const chairs = Array.from({ length: count }, (_, seat) => {
       const angle = facing + (seat * 2 * Math.PI) / count;
@@ -291,16 +300,15 @@ export function awardFloorPlan(tables: readonly { number: number; zone: AwardZon
     return { number: table.number, zone: table.zone, label: table.label ?? "", x, y, chairs };
   });
 
-  const door = 0.09 * hallR;
-  const doorY = Math.sqrt(hallR * hallR - door * door);
-  const wall = `M ${round(cx - door)} ${round(cy + doorY)} A ${hallR} ${hallR} 0 1 1 ${round(cx + door)} ${round(cy + doorY)}`;
+  const doorY = Math.sqrt(hallR * hallR - shape.door * shape.door);
+  const wall = `M ${round(cx - shape.door)} ${round(cy + doorY)} A ${hallR} ${hallR} 0 1 1 ${round(cx + shape.door)} ${round(cy + doorY)}`;
   const stage = `M ${round(cx - shape.half)} ${round(cy + shape.chordY)} A ${hallR} ${hallR} 0 0 1 ${round(cx + shape.half)} ${round(cy + shape.chordY)}`
     + ` Q ${round(cx)} ${round(cy + shape.chordY + 2 * shape.bulge)} ${round(cx - shape.half)} ${round(cy + shape.chordY)} Z`;
   return {
     width: round(2 * cx),
     height: round(cy + hallR + PLAN_FOOT),
-    hall: { cx: round(cx), cy: round(cy), r: hallR, wall },
-    stage: { path: stage, labelX: round(cx), labelY: round(cy + (shape.front - hallR) / 2) },
+    hall: { cx: round(cx), cy: round(cy), r: hallR, wall, door: { left: round(cx - shape.door), right: round(cx + shape.door) } },
+    stage: { path: stage, labelX: round(cx), labelY: round(cy + (shape.front - hallR) / 2), front: round(cy + shape.front) },
     dance: { x: round(cx + shape.dance.x), y: round(cy + shape.dance.y), width: round(shape.dance.width), height: round(shape.dance.height) },
     entrance: { x: round(cx), y: round(cy + hallR + PLAN_FOOT / 2 + 2) },
     tables: placed,

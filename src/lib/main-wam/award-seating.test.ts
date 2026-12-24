@@ -79,7 +79,10 @@ describe("awardFloorPlan", () => {
     const { cx, cy, r } = plan.hall;
     expect(plan.width).toBeCloseTo(2 * cx, 0);
     expect(plan.height).toBeGreaterThan(cy + r);
-    expect(plan.stage.labelY).toBeLessThan(plan.dance.y);
+    expect(plan.stage.labelY).toBeLessThan(plan.stage.front);
+    expect(plan.stage.front).toBeLessThan(plan.dance.y);
+    expect(plan.hall.door.left).toBeLessThan(plan.hall.cx);
+    expect(plan.hall.door.right).toBeGreaterThan(plan.hall.cx);
     expect(plan.dance.y + plan.dance.height).toBeLessThan(cy);
     expect(plan.dance.x + plan.dance.width / 2).toBeCloseTo(cx, 0);
     expect(plan.entrance.y).toBeGreaterThan(cy + r);
@@ -88,7 +91,7 @@ describe("awardFloorPlan", () => {
   });
 
   for (const count of [8, 10, 13, 16, 20]) {
-    it(`places ${count} tables of the same size inside the hall, clear of each other, the stage and the dance floor`, () => {
+    it(`places ${count} tables of the same size inside the hall, below the stage, clear of each other, the dance floor and the entrance`, () => {
       const plan = awardFloorPlan(tablesOf(count));
       expect(plan.tables).toHaveLength(count);
       const centre = { x: plan.hall.cx, y: plan.hall.cy };
@@ -98,7 +101,13 @@ describe("awardFloorPlan", () => {
         const dx = Math.max(dance.x - table.x, 0, table.x - (dance.x + dance.width));
         const dy = Math.max(dance.y - table.y, 0, table.y - (dance.y + dance.height));
         expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(REACH);
-        expect(table.y - REACH).toBeGreaterThan(plan.stage.labelY);
+        // None beside the stage: the whole table (chairs too) is below the stage's front edge.
+        expect(table.y - REACH).toBeGreaterThan(plan.stage.front);
+        // None in the entrance: the walk in from the door gap, a table deep, stays free.
+        const walk = { x: plan.hall.door.left, y: plan.hall.cy + plan.hall.r - 2 * REACH - 6, width: plan.hall.door.right - plan.hall.door.left, height: 2 * REACH + 6 };
+        const wx = Math.max(walk.x - table.x, 0, table.x - (walk.x + walk.width));
+        const wy = Math.max(walk.y - table.y, 0, table.y - (walk.y + walk.height));
+        expect(Math.hypot(wx, wy)).toBeGreaterThanOrEqual(REACH);
       }
       for (let i = 0; i < plan.tables.length; i += 1) for (let j = i + 1; j < plan.tables.length; j += 1) {
         expect(gap(plan.tables[i], plan.tables[j])).toBeGreaterThanOrEqual(2 * REACH);
@@ -115,6 +124,9 @@ describe("awardFloorPlan", () => {
     expect(plan.tables[0].number).toBe(3);
     const nearest = Math.min(...plan.tables.map(table => table.y));
     expect(plan.tables[0].y).toBeCloseTo(nearest, 0);
+    // Just below the stage's front, not beside it.
+    expect(plan.tables[0].y - REACH - plan.stage.front).toBeGreaterThan(0);
+    expect(plan.tables[0].y - REACH - plan.stage.front).toBeLessThan(REACH);
     expect(awardFloorPlan(tables)).toEqual(plan);
     // No band and no front row: every table is drawn the same way.
     expect(plan).not.toHaveProperty("front");
