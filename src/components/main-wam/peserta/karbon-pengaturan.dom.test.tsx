@@ -57,25 +57,33 @@ describe("Jejak karbon: kartu Beranda", () => {
     expect(card.getAttribute("aria-label")).toBeNull();
   });
 
-  it("a thin stacked bar (decoration) and a one-line legend that says every source with its percentage", () => {
+  it("a ring cut by the real percentages (decoration) and a legend that says every source with its percentage", () => {
+    const sources = (view() as Extract<ReturnType<typeof view>, { kind: "ada" }>).sources;
     const { container } = render(<CarbonCard view={view()} />);
-    const bar = container.querySelector('[aria-hidden="true"][class*="bar"]');
-    expect(bar).toBeTruthy();
-    expect(bar!.querySelectorAll("span").length).toBe(3);
-    const legend = container.querySelector("ul")!;
-    expect(legend.querySelectorAll("li").length).toBe(3);
-    expect(legend.textContent).toMatch(/Hotel\s*\d+%/);
-    expect(legend.textContent).toMatch(/Perjalanan\s*\d+%/);
-    expect(legend.textContent).toMatch(/Makan & minum\s*\d+%/);
+    const ring = container.querySelector('svg[class*="ring"]')!;
+    expect(ring.getAttribute("aria-hidden")).toBe("true");
+    const arcs = [...ring.querySelectorAll("circle")] as unknown as HTMLElement[];
+    expect(arcs.length).toBe(sources.length);
+    // Each arc is its source's share (less the thin gap), starting where the ones before it end.
+    const sum = sources.reduce((total, source) => total + source.percent, 0);
+    let before = 0;
+    sources.forEach((source, index) => {
+      expect(Number(arcs[index].style.getPropertyValue("--arc"))).toBeCloseTo((source.percent / sum) * 100 - 1.5);
+      expect(Number(arcs[index].style.getPropertyValue("--start"))).toBeCloseTo(-(before / sum) * 100);
+      before += source.percent;
+    });
+    const rows = [...container.querySelectorAll("li")];
+    expect(rows.map(row => row.textContent)).toEqual(sources.map(source => `${source.title} ${source.percent}%`));
+    expect(rows.map(row => row.getAttribute("data-swatch"))).toEqual(arcs.map(arc => arc.getAttribute("data-swatch")));
   });
 
-  it("a green tile: leaf icon, one line 'perkiraan · sources', the total at the end, no second link", () => {
+  it("leaf icon, 'perkiraanmu' with the sources, the total in the ring, no second link", () => {
     const { container } = render(<CarbonCard view={view()} />);
     const link = screen.getByRole("link", { name: /Jejak karbon/ });
     expect(container.querySelectorAll("a").length).toBe(1);
     expect(link.querySelector("svg.lucide-leaf")).toBeTruthy();
-    expect(link.textContent).toMatch(/perkiraanmu\s·\sHotel\s\d+%\sPerjalanan\s\d+%\sMakan & minum\s\d+%/);
-    expect(link.querySelector('[class*="tileNumber"]')!.textContent).toBe("113");
+    expect(link.textContent).toMatch(/perkiraanmu\sHotel\s\d+%/);
+    expect(link.querySelector('[class*="number"]')!.textContent).toBe("113");
   });
 
   it("nothing counted yet: says so kindly and still opens the page; from Saya it keeps Saya's address", () => {

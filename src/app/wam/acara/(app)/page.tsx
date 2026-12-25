@@ -54,7 +54,7 @@ export default async function HomePage() {
     momen: <BerandaMomen context={context} now={now} />,
     navigator: navigator ? <NavigatorShortcuts /> : null,
     misi: navigator ? null : <BerandaMisi context={context} now={now} />,
-    klasemen: navigator ? null : <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} />,
+    klasemen: navigator ? null : <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} myGroupId={context.viewer.group?.id ?? null} />,
     mozaik: !navigator && moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null,
     carbon: <BerandaCarbon context={context} now={now} />,
     peta: <BerandaPeta context={context} />,
