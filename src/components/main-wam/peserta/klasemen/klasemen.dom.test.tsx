@@ -27,11 +27,14 @@ const groups: GroupStanding[] = [
   { id: "g2", number: 2, name: "HAIKU", scores: { ...EMPTY_SCORES, misi: 10 }, members: [{ id: "p4", name: "Sari", department: "Operasional" }] },
 ];
 
+/** A kelompok's row in the full list (the top 3 also have a podium step). */
+const rowOf = (name: RegExp) => within(screen.getByRole("list", { name: "Peringkat semua kelompok" })).getByRole("button", { name });
+
 describe("Klasemen WAM", () => {
   it("makes every kelompok row a button and opens a sheet with its members by name, nothing else", () => {
     render(<KlasemenScreen canPeek={false} revealed groups={groups} myGroupId={null} photos={{ p1: "https://example.test/rani.jpg" }} />);
     expect(screen.queryByRole("dialog", { name: "OPUS" })).toBeNull();
-    const row = screen.getByRole("button", { name: /OPUS/ });
+    const row = rowOf(/OPUS/);
     expect(row.getAttribute("type")).toBe("button");
     expect(row.getAttribute("aria-haspopup")).toBe("dialog");
     // Still the ranking: place, name and total in the button's name.
@@ -55,10 +58,10 @@ describe("Klasemen WAM", () => {
 
   it("closes the sheet with its close button and opens another kelompok's members", () => {
     render(<KlasemenScreen canPeek={false} revealed groups={groups} myGroupId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: /OPUS/ }));
+    fireEvent.click(rowOf(/OPUS/));
     fireEvent.click(within(screen.getByRole("dialog", { name: "OPUS" })).getByRole("button", { name: /tutup|close/i }));
     expect(screen.queryByRole("dialog", { name: "OPUS" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /HAIKU/ }));
+    fireEvent.click(rowOf(/HAIKU/));
     const sheet = screen.getByRole("dialog", { name: "HAIKU" });
     expect(sheet.textContent).toContain("Sari");
     expect(sheet.textContent).not.toContain("Rani");
@@ -69,7 +72,7 @@ describe("Klasemen WAM", () => {
     scores: { ...EMPTY_SCORES, misi: [30, 50, 10, 50, 5, 0][index] },
   }));
 
-  it("puts the top 3 on a podium in rank order and places 4 to 6 in the league table, every one a button to the members", () => {
+  it("puts the top 3 on a podium in rank order and lists all 6 kelompok under it, every one a button to the members", () => {
     const { container } = render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId={null} />);
     const podium = screen.getByRole("list", { name: "Tiga besar" });
     const steps = within(podium).getAllByRole("button");
@@ -86,9 +89,12 @@ describe("Klasemen WAM", () => {
     expect(slots[2]).toMatch(/slot3/);
     expect(container.querySelectorAll("svg.lucide-trophy").length).toBeGreaterThan(0);
 
-    const table = screen.getByRole("list", { name: "Peringkat berikutnya" });
+    const table = screen.getByRole("list", { name: "Peringkat semua kelompok" });
     const rows = within(table).getAllByRole("button");
     expect(rows.map(row => row.getAttribute("aria-label"))).toEqual([
+      "Peringkat 1, HAIKU, 50 poin. Lihat anggota",
+      "Peringkat 1, NEON, 50 poin. Lihat anggota",
+      "Peringkat 3, OPUS, 30 poin. Lihat anggota",
       "Peringkat 4, CARBON, 10 poin. Lihat anggota",
       "Peringkat 5, ASTRA, 5 poin. Lihat anggota",
       "Peringkat 6, LUNA, 0 poin. Lihat anggota",
@@ -97,10 +103,16 @@ describe("Klasemen WAM", () => {
       expect(button.getAttribute("type")).toBe("button");
       expect(button.getAttribute("aria-haspopup")).toBe("dialog");
     }
-    fireEvent.click(rows[1]);
+    fireEvent.click(rows[4]);
     expect(within(screen.getByRole("dialog", { name: "ASTRA" })).getByText("Rani 5")).toBeTruthy();
     fireEvent.click(steps[0]);
     expect(within(screen.getByRole("dialog", { name: "HAIKU" })).getByText("Rani 2")).toBeTruthy();
+  });
+
+  it("marks the viewer's own kelompok in the list, in words, and only that one", () => {
+    render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId="t4" />);
+    expect(rowOf(/kelompokmu/).getAttribute("aria-label")).toBe("Peringkat 1, NEON, kelompokmu, 50 poin. Lihat anggota");
+    expect(screen.getAllByText("Kelompokmu")).toHaveLength(1);
   });
 
   it("shows no podium and no place while every kelompok is at 0", () => {

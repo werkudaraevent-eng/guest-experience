@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Lock, Medal, Trophy } from "lucide-react";
+import { ChevronRight, Lock, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Banner, cx, EmptyState, GroupBadge, List, ListRow, Pill, Sheet } from "@/components/main-wam/ui";
 import { noScoresYet, sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
@@ -30,9 +30,21 @@ const points = (group: Pick<GroupStanding, "scores">) => standingTotal(group).to
 export const membersByName = (members: readonly Member[]): Member[] =>
   [...members].sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base" }) || a.id.localeCompare(b.id));
 
+/** The rapor's rows, in the order the games are played. */
+const SOURCES = [
+  ["gts", "Guess the Spot"],
+  ["karaoke", "Karaoke Battle"],
+  ["bingo", "Night Bingo"],
+  ["wahana", "Wahana"],
+  ["misi", "Misi"],
+  ["momen", "Momen"],
+  ["karbon", "Jejak karbon"],
+] as const;
+
 /**
  * Klasemen WAM & Rapor Kelompokku (FigCraft B4.6). Owner, 24 Dec 2026: a podium for the top 3 (2nd left,
- * 1st centre and tallest with the trophy, 3rd right), then places 4 to 6 as a compact league table.
+ * 1st centre and tallest with the trophy, 3rd right). Owner, 26 Dec 2026: under it, in the same card, the
+ * full list of every kelompok (the top 3 too), with the viewer's own kelompok marked.
  * Before any point there is no podium: the kelompok are listed in their own order without a place.
  * Every podium step and table row is a button that opens a sheet with that kelompok's members only:
  * photo, name and department (owner, 24 Dec 2026). No points per person, no roles, no MBTI there.
@@ -44,7 +56,6 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
   const ranked = rankedStandings(groups);
   const scored = ranked.length > 0 && ranked[0].rank !== null;
   const podium = scored ? ranked.slice(0, 3) : [];
-  const table = scored ? ranked.slice(3) : ranked;
   const myGroup = groups.find(group => group.id === myGroupId) ?? null;
   const myRank = scored ? ranked.find(group => group.id === myGroupId)?.rank ?? null : null;
   const opened = groups.find(group => group.id === openId) ?? null;
@@ -68,66 +79,70 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
           </Banner>
         )}
 
-
         {groups.length > 0 && noScoresYet(groups) && <Banner tone="info" icon={<Trophy />} title="Belum ada poin">Poin kelompok mulai terisi saat game dan misi berjalan, 5 sampai 8 Januari 2027.</Banner>}
         {groups.length === 0 && <EmptyState icon={<Trophy />} title="Kelompok belum diumumkan">Klasemen tampil setelah panitia mengumumkan kelompok.</EmptyState>}
         {groups.length > 0 && <h2 className={css.kicker}>KLASEMEN {groups.length} KELOMPOK</h2>}
-        {podium.length > 0 && (
-          <ol className={own.podium} aria-label="Tiga besar">
-            {podium.map((g, idx) => {
-              const place = g.rank ?? idx + 1;
-              const Icon = place === 1 ? Trophy : Medal;
-              return (
-                <li key={g.id} className={cx(own.slot, own[`slot${idx + 1}`])}>
-                  <button
-                    type="button"
-                    className={cx(own.step, own[`place${Math.min(place, 3)}`])}
-                    aria-haspopup="dialog"
-                    aria-label={`Peringkat ${place}, ${g.name}, ${points(g)} poin. Lihat anggota`}
-                    onClick={() => setOpenId(g.id)}
-                  >
-                    <span className={own.stepHead}>
-                      <Icon aria-hidden className={own.stepIcon} />
-                      <GroupBadge number={g.number} size={place === 1 ? "l" : "m"} />
-                      <span className={own.stepName}>{g.name}</span>
-                      <span className={own.stepPoints}>{points(g)} <span className={own.unit}>poin</span></span>
-                    </span>
-                    <span className={own.plinth}>{place}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+        {ranked.length > 0 && (
+          <div className={own.board}>
+            {podium.length > 0 && (
+              <ol className={own.podium} aria-label="Tiga besar">
+                {podium.map((g, idx) => {
+                  const place = g.rank ?? idx + 1;
+                  return (
+                    <li key={g.id} className={cx(own.slot, own[`slot${idx + 1}`])}>
+                      <button
+                        type="button"
+                        className={cx(own.step, own[`place${Math.min(place, 3)}`])}
+                        aria-haspopup="dialog"
+                        aria-label={`Peringkat ${place}, ${g.name}, ${points(g)} poin. Lihat anggota`}
+                        onClick={() => setOpenId(g.id)}
+                      >
+                        <span className={own.stepHead}>
+                          {place === 1 && <Trophy aria-hidden className={own.stepIcon} />}
+                          <GroupBadge number={g.number} size={place === 1 ? "l" : "m"} />
+                          <span className={own.stepName}>{g.name}</span>
+                          <span className={own.stepPoints}>{points(g)} <span className={own.unit}>poin</span></span>
+                        </span>
+                        <span className={own.plinth}>{place}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
 
-        {table.length > 0 && (
-          <div className={own.table}>
             <div className={own.tableHead} aria-hidden>
               {scored && <span className={own.colRank}>Pos</span>}
               <span className={own.colTeam}>Kelompok</span>
               <span className={own.colPoints}>Poin</span>
               <span className={own.chevron} />
             </div>
-            <ol className={own.tableList} aria-label={scored ? "Peringkat berikutnya" : "Daftar kelompok"}>
-              {table.map(g => (
-                <li key={g.id}>
-                  <button
-                    type="button"
-                    className={own.tableRow}
-                    aria-haspopup="dialog"
-                    aria-label={`${g.rank !== null ? `Peringkat ${g.rank}, ` : ""}${g.name}, ${points(g)} poin. Lihat anggota`}
-                    onClick={() => setOpenId(g.id)}
-                  >
-                    {scored && <span className={own.colRank}>{g.rank}</span>}
-                    <span className={own.colTeam}>
-                      <GroupBadge number={g.number} size="s" />
-                      <span className={own.tableName}>{g.name}</span>
-                    </span>
-                    <span className={own.colPoints}>{points(g)}</span>
-                    <ChevronRight aria-hidden className={own.chevron} />
-                  </button>
-                </li>
-              ))}
+            <ol className={own.tableList} aria-label={scored ? "Peringkat semua kelompok" : "Daftar kelompok"}>
+              {ranked.map(g => {
+                const mine = g.id === myGroupId;
+                return (
+                  <li key={g.id}>
+                    <button
+                      type="button"
+                      className={cx(own.tableRow, mine && own.mine)}
+                      aria-haspopup="dialog"
+                      aria-label={`${g.rank !== null ? `Peringkat ${g.rank}, ` : ""}${g.name}${mine ? ", kelompokmu" : ""}, ${points(g)} poin. Lihat anggota`}
+                      onClick={() => setOpenId(g.id)}
+                    >
+                      {scored && <span className={own.colRank}>{g.rank}</span>}
+                      <span className={own.colTeam}>
+                        <GroupBadge number={g.number} size="s" />
+                        <span className={own.tableText}>
+                          <span className={own.tableName}>{g.name}</span>
+                          {mine && <span className={own.mineLabel}>Kelompokmu</span>}
+                        </span>
+                      </span>
+                      <span className={own.colPoints}>{points(g)}</span>
+                      <ChevronRight aria-hidden className={own.chevron} />
+                    </button>
+                  </li>
+                );
+              })}
             </ol>
           </div>
         )}
@@ -143,15 +158,14 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
             <span className={own.raporTotalValue}>{points(myGroup)}</span>
             <span className={own.raporTotalLabel}>poin total{myRank ? ` · peringkat ${myRank} dari ${groups.length}` : ""}</span>
           </div>
-          <div className={css.grid2}>
-            <div className={css.statBox}><span className={css.statLabel}>Guess the Spot</span><span className={css.statValue}>{myGroup.scores.gts}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Karaoke Battle</span><span className={css.statValue}>{myGroup.scores.karaoke}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Night Bingo</span><span className={css.statValue}>{myGroup.scores.bingo}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Wahana</span><span className={css.statValue}>{myGroup.scores.wahana}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Misi</span><span className={css.statValue}>{myGroup.scores.misi}</span></div>
-            <div className={css.statBox}><span className={css.statLabel}>Momen</span><span className={css.statValue}>{myGroup.scores.momen}</span></div>
-            <div className={cx(css.statBox, own.raporWide)}><span className={css.statLabel}>Jejak karbon</span><span className={css.statValue}>{myGroup.scores.karbon}</span></div>
-          </div>
+          <dl className={own.raporList}>
+            {SOURCES.map(([key, label]) => (
+              <div key={key} className={own.raporRow}>
+                <dt>{label}</dt>
+                <dd>{myGroup.scores[key].toLocaleString("id-ID")}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
         )}
       </div>

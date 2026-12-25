@@ -1,7 +1,14 @@
 /*
- * Klasemen WAM (owner, 24 Dec 2026): a podium for the top 3 and a compact league table for places 4 to 6.
+ * Klasemen WAM (owner, 24 and 26 Dec 2026): one card, a podium for the top 3 over the full list of every kelompok.
  * Every step and row is a button that opens the kelompok's members. Tokens only; names wrap, never cut.
  */
+
+.board {
+  border-radius: var(--mw-radius-20);
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-outline);
+  overflow: hidden;
+}
 
 /* Podium: DOM order is 1st, 2nd, 3rd (read in rank order); the grid puts 2nd left, 1st centre, 3rd right. */
 .podium {
@@ -12,10 +19,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
   gap: var(--mw-space-8);
-  border-radius: var(--mw-radius-20);
-  background: var(--mw-surface);
-  border: 1px solid var(--mw-outline);
-  overflow: hidden;
 }
 .slot { grid-row: 1; min-width: 0; display: flex; }
 .slot1 { grid-column: 2; }
@@ -55,13 +58,7 @@
 .step:active .stepHead { background-color: var(--mw-press); }
 @media (hover: hover) { .step:hover .stepHead { background-color: var(--mw-press); } }
 
-.stepIcon { width: 20px; height: 20px; color: var(--mw-text-2); }
-.place1 .stepIcon {
-  width: 28px;
-  height: 28px;
-  color: var(--mw-awarding);
-}
-.place3 .stepIcon { color: var(--mw-gold-ink); }
+.stepIcon { width: 28px; height: 28px; color: var(--mw-awarding); }
 
 .stepName {
   max-width: 100%;
@@ -78,50 +75,29 @@
 .place1 .stepPoints { color: var(--mw-on-awarding-container); }
 .unit { font: var(--mw-type-caption); }
 
-/* The plinth carries the place; 1st is the tallest and wears the award foil. */
+/* The plinth carries the place: only 1st is gold, 2nd and 3rd stay neutral and differ by height and number. */
 .plinth {
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding-top: var(--mw-space-8);
   border-radius: var(--mw-radius-12) var(--mw-radius-12) 0 0;
+  background: var(--mw-surface-2);
+  color: var(--mw-text-1);
   font: var(--mw-type-stat-m);
   font-variant-numeric: tabular-nums;
   transform-origin: bottom;
   animation: rise var(--mw-motion-expand) both;
 }
-.place1 .plinth {
-  height: 96px;
-  background: var(--mw-awarding-container);
-  border-top: 3px solid var(--mw-award-foil);
-  color: var(--mw-on-awarding-container);
-  animation-delay: 160ms;
-}
-.place2 .plinth {
-  height: 72px;
-  background: var(--mw-surface-2);
-  border-top: 3px solid var(--mw-outline-strong);
-  color: var(--mw-text-1);
-  animation-delay: 80ms;
-}
-.place3 .plinth {
-  height: 56px;
-  background: var(--mw-gold-soft);
-  border-top: 3px solid var(--mw-gold-line);
-  color: var(--mw-gold-ink);
-}
+.place1 .plinth { height: 88px; background: var(--mw-award-foil); animation-delay: 160ms; }
+.place2 .plinth { height: 64px; animation-delay: 80ms; }
+.place3 .plinth { height: 48px; }
 @keyframes rise {
   from { transform: scaleY(0.6); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 
-/* League table for the places after the podium (or every kelompok, unranked, before any point). */
-.table {
-  border-radius: var(--mw-radius-20);
-  background: var(--mw-surface);
-  border: 1px solid var(--mw-outline);
-  overflow: hidden;
-}
+/* The full list: every kelompok by place (unranked before any point). */
 .tableHead,
 .tableRow {
   display: flex;
@@ -133,8 +109,9 @@
   min-height: 32px;
   font: var(--mw-type-caption-strong);
   color: var(--mw-text-2);
-  background: var(--mw-surface-2);
+  border-bottom: 1px solid var(--mw-outline);
 }
+.podium + .tableHead { border-top: 1px solid var(--mw-outline); }
 .tableList { list-style: none; margin: 0; padding: 0; }
 .tableList > li + li { border-top: 1px solid var(--mw-outline); }
 .tableRow {
@@ -156,6 +133,8 @@
   outline: 3px solid var(--mw-focus);
   outline-offset: -3px;
 }
+/* The viewer's own kelompok: tinted, and said in words. */
+.mine { background-color: var(--mw-primary-container); }
 .colRank {
   flex: none;
   width: 28px;
@@ -170,8 +149,9 @@
   align-items: center;
   gap: var(--mw-space-12);
 }
+.tableText { min-width: 0; display: flex; flex-direction: column; }
+.mineLabel { font: var(--mw-type-caption); color: var(--mw-on-primary-container); }
 .tableName {
-  min-width: 0;
   font: var(--mw-type-body-strong);
   color: var(--mw-text-1);
   overflow-wrap: anywhere;
@@ -181,7 +161,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.tableRow .colPoints { font: var(--mw-type-body-strong); color: var(--mw-primary-strong); }
+.tableRow .colPoints { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
 .chevron {
   flex: none;
   width: 20px;
@@ -200,9 +180,20 @@
   .stepHead, .tableRow { transition: none; }
 }
 
-/* Rapor kelompokku, under the ranking: the total as the headline, then one box per source. */
+/* Rapor kelompokku, under the ranking: the total as the headline, then one row per source. */
 .raporHead { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); }
 .raporTotal { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--mw-space-8); }
 .raporTotalValue { font: var(--mw-type-display); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
 .raporTotalLabel { font: var(--mw-type-body-small); color: var(--mw-text-2); }
-.raporWide { grid-column: 1 / -1; }
+.raporList { margin: 0; }
+.raporRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mw-space-12);
+  padding-block: var(--mw-space-8);
+}
+.raporRow + .raporRow { border-top: 1px solid var(--mw-outline); }
+.raporRow:last-child { padding-bottom: 0; }
+.raporRow dt { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.raporRow dd { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
