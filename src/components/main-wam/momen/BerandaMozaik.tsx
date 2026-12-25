@@ -1,19 +1,19 @@
-import { ChevronRight, Images } from "lucide-react";
-import { Words } from "@/components/main-wam/i18n";
-import { Card, EyebrowLabel, Pill, PulseDot } from "@/components/main-wam/ui";
+import { LayoutGrid } from "lucide-react";
+import { Card } from "@/components/main-wam/ui";
 import { number, t } from "@/lib/main-wam/i18n";
-import { miniMosaic, mosaicPercent, mosaicText, paletteIndex } from "@/lib/main-wam/momen/mosaic";
+import { miniMosaic, mosaicText, paletteIndex } from "@/lib/main-wam/momen/mosaic";
 import { mainWamPath } from "@/lib/routes";
 import type { MainWamContext } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { mosaicSummary, type MosaicSummary } from "@/lib/server/main-wam/momen/mosaic";
+import { HomeHead } from "../peserta/beranda/HomeHead";
 import css from "./beranda-mozaik.module.css";
 
 /**
  * P01: the Mozaik WAM 2026 card on Beranda (module Mozaik; the page only calls it while the module
  * is on). SLOT after the Momen card, owner agen B: a preview of the mosaic (the event's letters, the
- * cells that already hold a photo lit), "842 dari 1.200 foto · 8 fotomu", a progress bar; a tap opens
- * the Mozaik page. Theme tokens only (no fixed dark colours). Hidden while the mosaic is not ready.
+ * cells that already hold a photo lit), "842 dari 1.200 foto · 8 fotomu"; the cells that
+ * light up are the progress, so there is no bar beside them. A tap opens the Mozaik page. Theme tokens only (no fixed dark colours). Hidden while the mosaic is not ready.
  */
 export async function BerandaMozaik({ context, now }: { context: MainWamContext; now: Date }) {
   const summary = await mosaicSummary(context, now).catch(() => null);
@@ -27,18 +27,10 @@ export async function BerandaMozaik({ context, now }: { context: MainWamContext;
 
 /** The card itself (also for previews). `filled` and `rest` are already in the language's number style. */
 export function MozaikCard({ summary, title, filled, rest, text }: { summary: MosaicSummary; title: string; filled: string; rest: string; text?: string }) {
-  const percent = mosaicPercent(summary.filled, summary.total);
   return <Card href={mainWamPath.mosaic()} className={css.card}>
-    <span className={css.head}>
-      <Pill icon={<Images />}>{title}</Pill>
-      <EyebrowLabel tone="gold" className={css.live}><PulseDot /><Words k="momen.card.live" /></EyebrowLabel>
-    </span>
+    <HomeHead icon={<LayoutGrid aria-hidden />} title={title} />
     <MosaicPreview summary={summary} text={text} />
-    <span className={css.foot}>
-      <span className={css.counts}><b className={css.figure}>{filled}</b><span className={css.rest}>{rest}</span></span>
-      <ChevronRight aria-hidden className={css.chevron} />
-    </span>
-    <span className={css.bar} aria-hidden><i style={{ width: `${percent}%` }} /></span>
+    <span className={css.counts}><b>{filled}</b> {rest}</span>
   </Card>;
 }
 

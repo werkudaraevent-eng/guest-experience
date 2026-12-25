@@ -25,7 +25,6 @@ export const idMomen = {
   "momen.ago.min": "{n} mnt lalu",
   "momen.ago.hour": "{n} jam lalu",
   "momen.ago.day": "{n} hari lalu",
-  "momen.card.live": "Live",
   "momen.seenAll": "Sudah kamu lihat semua",
   "momen.noneYet": "Belum ada foto",
   "momen.photosN": "{n} foto",

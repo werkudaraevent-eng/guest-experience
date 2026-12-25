@@ -20,6 +20,9 @@ import { MozaikCard } from "@/components/main-wam/momen/BerandaMozaik";
 import { letterCells } from "@/lib/main-wam/momen/mosaic";
 import { number } from "@/lib/main-wam/i18n";
 import { MisiCard } from "@/components/main-wam/misi/MisiCard";
+import { BerandaKlasemen } from "@/components/main-wam/peserta/klasemen/BerandaKlasemen";
+import { EMPTY_SCORES, type GroupStanding } from "@/lib/main-wam/klasemen";
+import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
 import { PetaCard } from "@/components/main-wam/peta/PetaCard";
 import { HOTEL_DEFAULT } from "@/lib/main-wam/peta/geo";
 import { participantPlaces } from "@/lib/main-wam/peta/places";
@@ -52,6 +55,12 @@ function MozaikStandIn({ lang }: { lang: Lang }) {
     rest={`${lang === "en" ? "of" : "dari"} ${number(lang, summary.total)} ${lang === "en" ? "photos" : "foto"} · 8 ${lang === "en" ? "yours" : "fotomu"}`} />;
 }
 
+/** The Klasemen card with the six sample kelompok and made-up totals: ?poin=nol (no points yet), ?poin=seri (a tie on top); ?tim=1..6|tanpa (my kelompok). */
+function klasemenStandIn(mode?: string): GroupStanding[] {
+  const totals = mode === "nol" ? [0, 0, 0, 0, 0, 0] : mode === "seri" ? [1400, 1080, 1400, 910, 1290, 640] : [1570, 1080, 1330, 910, 1190, 640];
+  return SAMPLE_GROUPS_V2.slice(0, 6).map((group, index) => ({ id: group.id, number: group.number, name: group.name, members: [], scores: { ...EMPTY_SCORES, misi: totals[index] } }));
+}
+
 /** The Misi card with sample missions (3.400 points, the next one open). */
 function misiStandIn(now: Date, mode?: string): React.ReactNode {
   if (mode === "mati") return null;
@@ -79,6 +88,7 @@ export default async function PreviewBeranda({ searchParams }: { searchParams: P
   return <Frame path={mainWamPath.home} peran={params.peran} now={now} lang={lang} unread={params.waktu === "berangkat" ? 0 : 3}>
     <BerandaScreen data={data} serverNow={now.toISOString()} since={hhmm(new Date(now.getTime() - 2 * 60_000).toISOString(), lang)} live={false} forceOffline={params.status === "offline"}
       slots={{ absen: <AbsenStandIn home qr={params.qr === "1" ? true : undefined} />, misi: misiStandIn(now, params.misi),
+        klasemen: <BerandaKlasemen open={params.klasemen !== "tutup"} groups={klasemenStandIn(params.poin)} myGroupId={params.tim === "tanpa" ? null : SAMPLE_GROUPS_V2[Number(params.tim ?? 3) - 1]?.id ?? null} />,
         momen: <MomenCard photos={[demoPicture(5), demoPicture(0), demoPicture(2)]} unseen={params.waktu === "berangkat" ? 3 : 12} by={uploadedByText("Sari", "Aula Utama", new Date(now.getTime() - 2 * 60_000).toISOString(), now, lang)} sub={`${params.waktu === "berangkat" ? 3 : 12} foto baru`} runner={false} />,
         mozaik: params.mozaik === "mati" ? null : <MozaikStandIn lang={lang} />,
         peta: params.peta === "mati" ? null : <PetaCard points={participantPlaces(seedPlaces(), HOTEL_DEFAULT).map(place => place.point)} count={participantPlaces(seedPlaces(), HOTEL_DEFAULT).length} />,
