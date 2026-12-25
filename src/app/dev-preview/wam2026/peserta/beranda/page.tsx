@@ -91,7 +91,7 @@ function gatheringMoved(now: Date, lang: Lang) {
   const until = new Date(now.getTime() + 2 * 3_600_000).toISOString();
   const [card] = announcementCandidates([{
     id: "00000000-0000-4000-8009-000000000010", kind: "pengumuman", title: "Kumpul jadi 05.30", body: "Tadinya 05.45.", createdAt: now.toISOString(),
-    readAt: null, link: null, pinnedUntil: until, fromPraWam: false, tone: "warning",
+    readAt: null, link: null, pinnedUntil: until, tone: "warning",
   }], now);
   return card ? homeCardView(card, now, lang) : null;
 }

@@ -127,32 +127,54 @@ const announcement = (row: Row) => ({
   mw_notes: row.note ? { kind: row.note.kind, link: row.note.link ?? "", pinned_until: row.note.pinned_until ?? null, tone: row.note.tone ?? null } : null,
 });
 
-describe("the inbox newest first (S8)", () => {
-  it("reads the announcements through the person's receipts, by time, newest 100; the unread count apart", async () => {
+/** The unread count is a head-only select; the list is the other read of pw_announcements. */
+const isCount = (q: { calls: unknown }) => !!(callsOf(q as never, "select")[0]?.[1] as { head?: boolean } | undefined)?.head;
+
+describe("the inbox: WAM 2026's own notes only, newest first (S8, owner 25 Dec 2026)", () => {
+  it("reads only announcements with mw_notes (never Pra WAM's), by time, newest 100; the unread count apart and just as narrow", async () => {
     fake.answer = q => (q.table === "pw_announcements"
-      ? { data: [announcement({ id: id(91), title: "Jadwal berubah", created_at: "2027-01-05T03:20:00Z", note: { kind: "jadwal" } })] }
-      : q.table === "pw_notification_receipts" ? { data: [], count: 7 } : answer(q));
+      ? isCount(q) ? { data: [], count: 7 } : { data: [announcement({ id: id(91), title: "Jadwal berubah", created_at: "2027-01-05T03:20:00Z", note: { kind: "jadwal" } })] }
+      : answer(q));
     const inbox = await notes.myMainWamNotifications(ME);
-    const query = fake.queries.find(q => q.table === "pw_announcements")!;
-    expect(callsOf(query, "select")[0][0]).toContain("pw_notification_receipts!inner(read_at)");
-    expect(callsOf(query, "eq")).toContainEqual(["pw_notification_receipts.employee_id", ME]);
-    expect(callsOf(query, "order")[0]).toEqual(["created_at", { ascending: false }]);
-    expect(callsOf(query, "limit")).toEqual([[100]]);
+    const reads = fake.queries.filter(q => q.table === "pw_announcements");
+    const list = reads.find(q => !isCount(q))!, count = reads.find(isCount)!;
+    // Inner joins: a Pra WAM announcement (no mw_notes row) is in neither the list nor the bell.
+    for (const query of [list, count]) {
+      expect(callsOf(query, "select")[0][0]).toContain("pw_notification_receipts!inner(read_at)");
+      expect(callsOf(query, "select")[0][0]).toContain("mw_notes!inner(");
+      expect(callsOf(query, "eq")).toContainEqual(["pw_notification_receipts.employee_id", ME]);
+    }
+    expect(callsOf(count, "is")).toEqual([["pw_notification_receipts.read_at", null]]);
+    expect(callsOf(list, "order")[0]).toEqual(["created_at", { ascending: false }]);
+    expect(callsOf(list, "limit")).toEqual([[100]]);
     // No cut of receipts in no order any more (the bug: .limit(1000) then .slice(0, 300)).
-    expect(callsOf(query, "in")).toEqual([]);
-    expect(inbox).toMatchObject({ unread: 7, migrated: true, items: [{ kind: "jadwal", tone: "warning", fromPraWam: false }] });
+    expect(callsOf(list, "in")).toEqual([]);
+    expect(inbox).toMatchObject({ unread: 7, migrated: true, items: [{ kind: "jadwal", tone: "warning" }] });
     // The list and the count side by side.
     expect(fake.deepest).toBe(1);
   });
 
-  it("before Main WAM's migration: Pra WAM's notes, plainly", async () => {
+  it("before Main WAM's migration: empty and said so, never Pra WAM's notes; the bell is 0", async () => {
+    fake.answer = () => ({ error: { code: "PGRST200", message: "Could not find a relationship between 'pw_announcements' and 'mw_notes' in the schema cache" } });
+    expect(await notes.myMainWamNotifications(ME)).toEqual({ items: [], unread: 0, migrated: false });
+    expect(await notes.mainWamUnread(ME)).toBe(0);
+  });
+
+  it("marking all read touches only WAM 2026's unread notes: Pra WAM's bell keeps its own", async () => {
+    const updates: { in: unknown[][]; eq: unknown[][] }[] = [];
     fake.answer = q => {
-      if (q.table !== "pw_announcements") return { data: [], count: 0 };
-      if ((callsOf(q, "select")[0][0] as string).includes("mw_notes")) return { error: { code: "PGRST200", message: "Could not find a relationship between 'pw_announcements' and 'mw_notes' in the schema cache" } };
-      return { data: [{ ...announcement({ id: id(92), title: "Selamat datang", created_at: "2026-11-10T00:00:00Z" }), mw_notes: undefined }] };
+      if (callsOf(q, "update").length) { updates.push({ in: callsOf(q, "in"), eq: callsOf(q, "eq") }); return { data: [] }; }
+      return q.table === "pw_announcements" ? { data: [{ id: id(91) }, { id: id(92) }] } : answer(q);
     };
-    const inbox = await notes.myMainWamNotifications(ME);
-    expect(inbox.items).toMatchObject([{ title: "Selamat datang", kind: "lain", fromPraWam: true, tone: "info" }]);
+    await notes.markMainWamRead(ME);
+    expect(callsOf(fake.queries.find(q => q.table === "pw_announcements")!, "select")[0][0]).toContain("mw_notes!inner(");
+    expect(updates).toEqual([{ eq: [["employee_id", ME]], in: [["announcement_id", [id(91), id(92)]]] }]);
+  });
+
+  it("marking all read with nothing unread writes nothing", async () => {
+    fake.answer = q => (q.table === "pw_announcements" ? { data: [] } : answer(q));
+    await notes.markMainWamRead(ME);
+    expect(fake.queries.some(q => callsOf(q, "update").length)).toBe(false);
   });
 });
 

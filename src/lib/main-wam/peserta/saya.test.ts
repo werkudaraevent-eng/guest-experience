@@ -112,15 +112,14 @@ describe("Notifikasi", () => {
   });
 
   it("T-P01: a title that only names the kind gives way to the text; a title that says something stays", () => {
-    const note = (kind: MwNotification["kind"], title: string, body: string, fromPraWam = false) => ({ kind, title, body, fromPraWam });
+    const note = (kind: MwNotification["kind"], title: string, body: string) => ({ kind, title, body });
     expect(noteLine(note("jadwal", "Jadwal berubah", "Pemaparan departemen: 08.00–12.30 (tadinya 08.00–12.00). Makan siang mundur."))).toBe("Pemaparan departemen: 08.00–12.30 (tadinya 08.00–12.00)");
     expect(noteLine(note("jadwal", "Tempat berubah", "Makan siang pindah ke Resto Lawn."))).toBe("Makan siang pindah ke Resto Lawn");
     expect(noteLine(note("jadwal", "Sesi dibatalkan", "Trekking (Rab, 6 Jan 06.00–09.00) dibatalkan."))).toBe("Trekking (Rab, 6 Jan 06.00–09.00) dibatalkan");
     expect(noteLine(note("momen", "Fotomu disembunyikan sementara", "Ada rekan yang melaporkan fotomu."))).toBe("Fotomu disembunyikan sementara");
     expect(noteLine(note("silent", "Silent Meeting dibuka", "Apa yang perlu diubah? Kirim masukan tanpa nama."))).toBe("Silent Meeting dibuka");
     expect(noteLine(note("pengumuman", "Kumpul di lobby", "Bawa jaket."))).toBe("Kumpul di lobby");
-    expect(noteLine(note("lain", "Kabar", "", false))).toBe("Kabar");
-    expect(noteLine(note("lain", "Info", "Kartu tokoh sudah keluar.", true))).toBe("Info");
+    expect(noteLine(note("lain", "Kabar", ""))).toBe("Kabar");
     expect(firstSentence("Apa yang perlu diubah? Kirim masukan.")).toBe("Apa yang perlu diubah?");
     expect(firstSentence("Mulai 12.30 di Aula")).toBe("Mulai 12.30 di Aula");
   });
@@ -129,8 +128,6 @@ describe("Notifikasi", () => {
     expect(noteTarget(mainWamPath.session("abc"))).toBe(mainWamPath.session("abc"));
     expect(noteTarget(mainWamPath.home)).toBe(mainWamPath.home);
     for (const link of [null, "", "https://evil.example", "//evil.example/wam2026", praWamPath.home, `${mainWamPath.home}x`, `${mainWamPath.home}/a b`]) expect(noteTarget(link)).toBeNull();
-    const fromPra: MwNotification = { ...sampleNotifications[0], fromPraWam: true };
-    expect(groupNotifications([fromPra], at("2027-01-05", "11:00")).today[0].meta).toBe("Pra WAM · 10.30");
     expect(noteHash("abc")).toBe("kabar-abc");
   });
 });
