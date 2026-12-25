@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { drawTemplate } from "./camera-template-draw";
 import { CAMERA_TEMPLATES, DEFAULT_SIGN, EVENT_DAYS, isSign, LOGO_ASPECT, photoStamp, SIGN_IDS, templateLayout, toSign, type SignId, type TemplateOp } from "./camera-templates";
 
@@ -17,8 +17,8 @@ describe("the signs", () => {
     expect(templateLayout("tanpa", 400, 500)).toEqual([]);
   });
 
-  it("carry no filter: only their own shapes, lines, words, mark and art", () => {
-    for (const id of SIGN_IDS) for (const op of ops(id)) expect(["rect", "grad", "frame", "path", "text", "logo", "net"]).toContain(op.k);
+  it("carry no filter and never darken the photo: only their own shapes, lines, words, mark and art", () => {
+    for (const id of SIGN_IDS) for (const op of ops(id)) expect(["rect", "frame", "path", "text", "logo", "net"]).toContain(op.k);
   });
 
   it("print the photo's date and time on the WIB clock, in both languages", () => {
@@ -65,12 +65,12 @@ describe("the signs", () => {
     expect(texts(list).map(text => text.align)).toEqual(["start", "middle", "end"]);
   });
 
-  it("Poster: SHAPING and TOMORROW stretched to 360 wide over a dark fade, the event small above", () => {
+  it("Poster: SHAPING and TOMORROW stretched to 360 wide with a shadow on the letters, the event small above", () => {
     const list = ops("poster");
     const big = texts(list).filter(text => text.stretchW);
     expect(big.map(text => [text.text, text.size, text.stretchW])).toEqual([["SHAPING", 112, 360], ["TOMORROW", 100, 360]]);
     expect(texts(list).map(text => text.text)).toEqual(["WAM 2026", "KOTA BATU · 5–8 JAN 2027", "SHAPING", "TOMORROW"]);
-    expect(list.some(op => op.k === "grad" && op.a0 === 0.78)).toBe(true);
+    expect(texts(list).every(text => text.shadow)).toBe(true);
   });
 
   it("Polaroid: a paper mount, handwriting turned two degrees, the long date, and the mark in navy at the bottom right", () => {
@@ -84,7 +84,7 @@ describe("the signs", () => {
     expect(list.filter(op => op.k === "rect" && op.fill === "#F4F2EC")).toHaveLength(4);
   });
 
-  it("Jaringan: the network art, a fade, the title and the place with the days, and the mark in the top right", () => {
+  it("Jaringan: the network art, the title and the place with the days, and the mark in the top right", () => {
     const list = ops("jaringan");
     expect(list.some(op => op.k === "net" && op.opacity === 0.24)).toBe(true);
     expect(texts(list).map(text => text.text)).toEqual(["WERKUDARA ANNUAL MEETING 2026", `KOTA BATU · ${EVENT_DAYS.id.long}`]);
@@ -110,12 +110,12 @@ describe("the signs", () => {
         }
         const mark = logoOf(list);
         if (mark) { expect(mark.w / mark.h).toBeCloseTo(LOGO_ASPECT, 3); expect(mark.x).toBeGreaterThanOrEqual(0); expect(mark.x + mark.w).toBeLessThanOrEqual(width + 0.01); expect(mark.y + mark.h).toBeLessThanOrEqual(height + 0.01); }
-        const colours = new Set(list.flatMap(op => (op.k === "text" || op.k === "path" || op.k === "frame" || op.k === "logo" || op.k === "grad" ? [(op as { color: string }).color] : op.k === "rect" ? [op.fill, ...(op.stroke ? [op.stroke.color] : [])] : [])));
+        const colours = new Set(list.flatMap(op => (op.k === "text" || op.k === "path" || op.k === "frame" || op.k === "logo" ? [(op as { color: string }).color] : op.k === "rect" ? [op.fill, ...(op.stroke ? [op.stroke.color] : [])] : [])));
         for (const colour of colours) expect(["#F5C542", "#0B1638", "#46D2FF", "#F4F2EC", "#FFFFFF", "#4A5578", "#050914", "#F5821F"], colour).toContain(colour);
       });
     }
     it(`${id} scales with the photo's width: 1200 wide is 400 wide times three`, () => {
-      const norm = (value: unknown, k: number): unknown => (typeof value === "number" ? Math.round((value / k) * 1e4) / 1e4 : Array.isArray(value) ? value.map(item => norm(item, k)) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, key === "ls" || key === "weight" || key === "opacity" || key === "a0" || key === "a1" || key === "rotate" || key === "stroke" ? item : norm(item, k)])) : value);
+      const norm = (value: unknown, k: number): unknown => (typeof value === "number" ? Math.round((value / k) * 1e4) / 1e4 : Array.isArray(value) ? value.map(item => norm(item, k)) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, key === "ls" || key === "weight" || key === "opacity" || key === "rotate" || key === "stroke" ? item : norm(item, k)])) : value);
       const base = ops(id, 400, 500), big = ops(id, 1200, 1500);
       expect(big.length).toBe(base.length);
       expect(norm(big.map(op => (op.k === "rect" && op.stroke ? { ...op, stroke: { ...op.stroke, w: op.stroke.w / 3 } } : op)), 3)).toEqual(norm(base, 1));
@@ -130,7 +130,7 @@ function fakeContext() {
     save: record("save"), restore: record("restore"), fillRect: record("fillRect"), strokeRect: record("strokeRect"), fillText: record("fillText"), drawImage: record("drawImage"),
     beginPath: record("beginPath"), moveTo: record("moveTo"), lineTo: record("lineTo"), arcTo: record("arcTo"), closePath: record("closePath"), fill: record("fill"), stroke: record("stroke"),
     translate: record("translate"), rotate: record("rotate"), scale: record("scale"),
-    createLinearGradient: () => ({ addColorStop: vi.fn() }), measureText: (text: string) => ({ width: text.length * 6 }),
+    measureText: (text: string) => ({ width: text.length * 6 }),
     fillStyle: "", strokeStyle: "", lineWidth: 0, lineCap: "", lineJoin: "", globalAlpha: 1, font: "", textAlign: "", textBaseline: "", shadowColor: "", shadowBlur: 0, shadowOffsetY: 0, globalCompositeOperation: "", imageSmoothingQuality: "",
   };
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };

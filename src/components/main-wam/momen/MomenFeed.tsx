@@ -48,8 +48,8 @@ export function reactorsLine(names: readonly string[], total: number, words: { a
 
 /**
  * Momen Timeline (FigCraft t01–t03 and n01, locked 23 Dec 2026; revised 24 Dec). One card per post: the photo with, at
- * its top left, the avatar, the name and "JJ.MM di Tempat · KELOMPOK" on a soft gradient, and at its bottom the reactions
- * and the tagged count; under it the name in bold running into the status, "Lihat semua N komentar", and "Tulis komentar"
+ * its top left, the avatar, the name and "JJ.MM di Tempat · KELOMPOK" straight on the photo, and at its bottom the reactions
+ * and the tagged count; under it the name in bold running into the status, "Lihat semua N komentar" when there are more than the ones shown, and "Tulis komentar"
  * that opens a typing bar in place of the tab bar. No like or comment icon row.
  * Instan opens from a small stack of the unseen photos at the bottom right with a red count.
  */
@@ -245,6 +245,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
               const topEmojis = photoReactions.slice(0, TOP_EMOJIS).map(entry => entry.emoji);
               const pickerOpen = pickerFor === photo.id && !photo.mine;
               const tagged = photo.tagged ?? [];
+              const latest = photo.latestComments ?? [];
               return (
                 <article key={photo.id} className={css.post} aria-label={`${name}${subtitle ? `, ${subtitle}` : ""}`}>
                   {/* Layout B "Foto dulu": the photo first, the reactions at its bottom left, the tagged people at its bottom right. */}
@@ -319,15 +320,16 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
 
                     {/* Comments sit indented behind a thin rule so they read as replies to the status (owner, 24 Des). */}
                     <div className={css.thread}>
-                      {count > 0 && (
+                      {/* Only when there are comments beyond the ones already shown below (owner, 25 Dec). */}
+                      {count > latest.length && (
                         <button type="button" className={css.allComments} aria-haspopup="dialog" onClick={() => setCommentFor(photo)}>
                           {count === 1 ? t("momen.tl.oneComment") : t("momen.tl.allComments", { n: count })}
                         </button>
                       )}
 
-                      {(photo.latestComments ?? []).length > 0 && (
+                      {latest.length > 0 && (
                         <ul className={css.latestComments} aria-label={t("momen.tl.latest")}>
-                          {(photo.latestComments ?? []).map((entry, index) => (
+                          {latest.map((entry, index) => (
                             <li key={`${index}-${entry.name}`} className={css.latestComment}>
                               <span className={css.latestName}>{entry.name}</span> {entry.body}
                             </li>
