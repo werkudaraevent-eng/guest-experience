@@ -1,4 +1,5 @@
 import { KlasemenScreen } from "@/components/main-wam/peserta/klasemen/KlasemenScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { groupStandings } from "@/lib/server/main-wam/klasemen";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
@@ -22,5 +23,5 @@ export default async function KlasemenPage() {
     const photo = people?.get(member.id)?.photo;
     if (photo) photos[member.id] = photo;
   }
-  return <KlasemenScreen canPeek={canPeek} revealed={revealed} groups={groups} myGroupId={viewer.group?.id ?? null} photos={photos} />;
+  return <KeepScreen><KlasemenScreen canPeek={canPeek} revealed={revealed} groups={groups} myGroupId={viewer.group?.id ?? null} photos={photos} /></KeepScreen>;
 }

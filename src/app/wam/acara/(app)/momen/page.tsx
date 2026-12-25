@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { MomenFeed } from "@/components/main-wam/momen/MomenFeed";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { stackScreen } from "@/lib/server/main-wam/momen/screens";
@@ -20,5 +21,5 @@ export default async function MomenPage({ searchParams }: { searchParams: Promis
   }
   const context = await requireMainWamPage(mainWamPath.moments({ sesi }));
   const screen = await stackScreen(context, search, new Date(), { feedMode: "semua" });
-  return <MomenFeed key={`${screen.mode}|${screen.session ?? ""}`} {...screen} />;
+  return <KeepScreen><MomenFeed key={`${screen.mode}|${screen.session ?? ""}`} {...screen} /></KeepScreen>;
 }

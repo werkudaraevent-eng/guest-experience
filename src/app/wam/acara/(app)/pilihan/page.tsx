@@ -1,4 +1,5 @@
 import { ChoicesScreen } from "@/components/main-wam/pilihan/ChoicesScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { choicesForMe } from "@/lib/server/main-wam/pilihan";
@@ -10,5 +11,5 @@ export const metadata = { title: "Pilihan · WAM", robots: { index: false } };
 export default async function ChoicesPage() {
   const context = await requireMainWamPage(mainWamPath.choices);
   const data = await choicesForMe(context, new Date());
-  return <ChoicesScreen migrated={data.migrated} choices={data.choices} />;
+  return <KeepScreen><ChoicesScreen migrated={data.migrated} choices={data.choices} /></KeepScreen>;
 }

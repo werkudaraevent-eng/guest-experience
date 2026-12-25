@@ -1,4 +1,5 @@
 import { RoomScreen } from "@/components/main-wam/peserta/saya/RoomScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { roomSub, stayTime } from "@/lib/main-wam/peserta/saya";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
@@ -14,8 +15,8 @@ export default async function RoomPage() {
   const { viewer, settings } = context;
   const data = await loadRoom(context);
   const lang = await readLang();
-  return <RoomScreen
+  return <KeepScreen><RoomScreen
     room={viewer.room ? { name: viewer.room.name, sub: roomSub(viewer.room, lang), note: viewer.room.note, people: viewer.room.people } : null}
     stay={{ checkIn: stayTime(settings.event.checkInAt, lang), checkOut: stayTime(settings.event.checkOutAt, lang) }}
-    {...data} />;
+    {...data} /></KeepScreen>;
 }

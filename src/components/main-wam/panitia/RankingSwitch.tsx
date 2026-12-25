@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Card, SwitchRow, useToast } from "@/components/main-wam/ui";
+import { useServerState } from "./api";
 
 /**
  * Saklar panitia untuk menampilkan atau menyembunyikan peringkat di seluruh dashboard peserta
@@ -11,7 +12,7 @@ import { Card, SwitchRow, useToast } from "@/components/main-wam/ui";
 export function RankingSwitch({ initial }: { initial: boolean }) {
   const router = useRouter();
   const toast = useToast();
-  const [open, setOpen] = useState(initial);
+  const [open, setOpen] = useServerState(initial);
   const [busy, setBusy] = useState(false);
 
   async function toggle(next: boolean) {

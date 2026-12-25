@@ -1,4 +1,5 @@
 import { PointGuideScreen } from "@/components/main-wam/peserta/saya/PointGuideScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { loadMisi } from "@/lib/server/main-wam/misi/read";
@@ -15,10 +16,10 @@ export default async function PointGuidePage() {
   const context = await requireActionPage("misi", mainWamPath.pointGuide);
   const [{ settings, ...view }, { rules }] = await Promise.all([loadMisi(context, new Date()), readPointRules()]);
   void settings;
-  return <PointGuideScreen rules={rules} figures={{
+  return <KeepScreen><PointGuideScreen rules={rules} figures={{
     team: view.group?.name ?? null,
     teamPoints: (view.groupPoints?.kelompok ?? 0) + (view.groupPoints?.mandiri ?? 0),
     share: view.groupShare ?? 0,
     mine: view.misiPoints ?? 0,
-  }} />;
+  }} /></KeepScreen>;
 }
