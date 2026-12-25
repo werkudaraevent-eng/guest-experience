@@ -90,6 +90,9 @@ export const groupTotalScore = (g: SampleGroupV2) =>
 
 export const RANK_BONUS_POINTS = [3000, 2600, 2200, 1800, 1400, 1000] as const;
 
+/** Mode demo's points from Misi: OPUS's 320 of the sample, 10 members. */
+export const SAMPLE_POIN = { team: "OPUS", kelompok: 180, mandiri: 140, share: 18, mine: 60 } as const;
+
 export const SAMPLE_MISSIONS_KELOMPOK = [
   { id: "mk-1", theme: "Seru bareng kelompok", title: "Foto kelompok lengkap", description: "Foto bersama seluruh anggota kelompok di Kota Batu.", points: 90, status: "done" as const, maxAttempts: 3, attempts: 1 },
   { id: "mk-2", theme: "Seru bareng kelompok", title: "Sate pertama di Batu", description: "Abadikan momen makan sate pertama bersama tim.", points: 40, status: "pending" as const, maxAttempts: 2, attempts: 1 },

@@ -6,7 +6,7 @@ import { defaultSettings } from "@/lib/main-wam/settings";
 import { MAIN_WAM_MODULES } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
 import { distanceMeters, judgePosition, type Fix } from "./geo";
-import { abbreviateDepartment, availabilityOf, canStart, chipsOf, filterItems, missionItems, rulesOf, sections, sortItems, summarize, whenOf } from "./missions";
+import { abbreviateDepartment, availabilityOf, canStart, chipsOf, missionItems, rulesOf, sections, sharedOpening, summarize, whenOf } from "./missions";
 import { medalOf, myPlace, rankOrder, rankPeople } from "./rank";
 import { completionFromRow, missionFromRow, settingsFromRow } from "./rows";
 import { sampleBoard, sampleCompletions, sampleMissions } from "./sample";
@@ -128,27 +128,31 @@ describe("the missions a person sees", () => {
     expect(summarize(closed).availablePoints).toBe(0);
   });
 
-  it("filters Semua, Belum (everything not done) and Berhasil, and orders by points keeping the admin's order for ties", () => {
-    const items = missionItems([...list, mission({ id: "f", title: "Sama", points: 20, sort: 9 })], [done("a"), done("b", "menunggu")], ctx);
-    expect(filterItems(items, "all")).toHaveLength(5);
-    expect(filterItems(items, "todo").map(item => item.id)).toEqual(["b", "c", "d", "f"]);
-    expect(filterItems(items, "done").map(item => item.id)).toEqual(["a"]);
-    expect(sortItems(items, "desc").map(item => item.points)).toEqual([50, 40, 30, 20, 20]);
-    expect(sortItems(items, "desc").slice(3).map(item => item.id)).toEqual(["a", "f"]);
-    expect(sortItems(items, "asc").map(item => item.points)).toEqual([20, 20, 30, 40, 50]);
-    const split = sections(items, "all", "desc");
-    expect(split.todo.every(item => item.status !== "done")).toBe(true);
+  it("splits the page into Belum dikerjakan, Sedang diperiksa and Selesai, by points, keeping the admin's order for ties and points as big as tens of thousands", () => {
+    const items = missionItems([...list, mission({ id: "f", title: "Sama", points: 40, sort: 9 }), mission({ id: "g", title: "Besar", points: 25000, sort: 10 })], [done("a"), done("b", "menunggu")], ctx);
+    const split = sections(items);
     expect(split.done.map(item => item.id)).toEqual(["a"]);
+    expect(split.waiting.map(item => item.id)).toEqual(["b"]);
+    expect(split.todo.map(item => item.id)).toEqual(["g", "c", "f", "d"]);
+    expect(summarize(items).availablePoints).toBe(25000 + 50 + 40 + 30 + 40);
   });
 
-  it("splits the page into Belum, Menunggu and Selesai, and keeps points as big as tens of thousands", () => {
-    const items = missionItems([...list, mission({ id: "g", title: "Besar", points: 25000, sort: 10 })], [done("a"), done("b", "menunggu"), done("c", "ditolak")], ctx);
-    const split = sections(items, "all", "desc");
-    expect(split.waiting.map(item => item.id)).toEqual(["b"]);
-    expect(split.todo.map(item => item.id)).toEqual(["g", "c", "d"]);
-    expect(sections(items, "todo", "desc").done).toEqual([]);
-    expect(sections(items, "done", "desc").todo).toEqual([]);
-    expect(summarize(items).availablePoints).toBe(25000 + 50 + 40 + 30);
+  it("puts a turned down mission that can be sent again on top, then the open ones, the ones not open yet, and last what nobody can send", () => {
+    const later = "2027-01-06T08:00:00+07:00", past = "2027-01-05T09:00:00+07:00";
+    const items = missionItems([
+      mission({ id: "closed", title: "Tutup", points: 900, closesAt: past }), mission({ id: "later", title: "Nanti", points: 800, opensAt: later }),
+      mission({ id: "open", title: "Buka", points: 10 }), mission({ id: "again", title: "Ulang", points: 5 }),
+    ], [done("again", "ditolak")], ctx);
+    expect(sections(items).todo.map(item => item.id)).toEqual(["again", "open", "later", "closed"]);
+  });
+
+  it("says one opening time for a list only when nothing in it is open and they all open together", () => {
+    const at = "2027-01-06T00:00:00+07:00";
+    const of = (...opens: (string | null)[]) => missionItems(opens.map((opensAt, index) => mission({ id: `o${index}`, title: `M${index}`, opensAt })), [], ctx);
+    expect(sharedOpening(of(at, at))).toBe(at);
+    expect(sharedOpening(of(at, "2027-01-07T00:00:00+07:00"))).toBeNull();
+    expect(sharedOpening(of(at, null))).toBeNull();
+    expect(sharedOpening([])).toBeNull();
   });
 });
 

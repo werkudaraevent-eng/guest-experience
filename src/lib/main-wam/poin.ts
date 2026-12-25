@@ -78,5 +78,9 @@ export function carbonFilled(answer: { own: unknown; bottles: number; laptopHour
   return Boolean(answer.own) || answer.bottles > 0 || answer.laptopHours > 0 || answer.phoneCharges > 0;
 }
 
-/** One row of Riwayat poin. */
+/** What the person's points are made of; together they are the total. `share` = the even share of the kelompok's Misi kelompok. */
+export type PointParts = { mandiri: number; share: number; momen: number; karbon: number; manual: number };
+export const NO_POINT_PARTS: PointParts = { mandiri: 0, share: 0, momen: 0, karbon: 0, manual: 0 };
+
+/** One row of the history in Rincian poin. */
 export type PointHistoryRow = { id: string; kind: PointKind; points: number; label: string; at: string };

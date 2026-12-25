@@ -27,11 +27,11 @@ export const dynamic = "force-dynamic";
  * ?layar=beranda|misi|peringkat|foto|checkin  (foto is the demo version: nothing is read or saved)
  * &langkah=tag|ringkas  (foto: start at the Tag or the Ringkasan step with the stand-in photo)
  * &misi=<judul, bagian awal>  (foto: which mission; default the BOD one)  &tag=wulan,arman  (people already tagged)
- * &lembar=<judul misi, bagian awal>  (the mission's sheet open on Misi)  &status=semua|kosong|batas
+ * &lembar=<judul misi, bagian awal>  (the mission's sheet open on Misi)  &status=semua|kosong|batas|belum (belum: every mission opens at one later time)  &peringkat=tutup
  * &mode=dark  &lang=en
  * Detection from Momen photos (KONTRAK §13): ?layar=kamera (the Momen camera; &langkah=tag opens "Periksa fotomu" with two people
  * tagged and Tandai lokasi, &lokasi=aktif|mati|ditolak), ?layar=toast (the toast "otomatis diajukan" with Tarik; &jenis=saran for a
- * suggestion with Ajukan), ?layar=misi shows "Dari fotomu" (&status=kosong: nothing yet; &otomatis=mati: the switch off).
+ * suggestion with Ajukan), ?layar=misi has the row "Cocok dari fotomu" (&status=kosong: nothing yet; &otomatis=mati: the switch off).
  */
 export default async function PreviewMisi({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -42,10 +42,11 @@ export default async function PreviewMisi({ searchParams }: { searchParams: Prom
   const base = sampleCompletions(me);
   const completions = params.status === "semua" ? sampleMissions.map((mission, index) => ({ ...base[0], id: `c${index}`, missionId: mission.id }))
     : params.status === "batas" ? [...base.filter(item => item.status !== "ditolak"), { ...base[4], id: "r2", missionId: sampleMissionOf("plank-jatim-park").id, attempts: 2, reviewNote: "Pose bukan plank." }]
-      : params.status === "kosong" ? [] : base;
-  const items = missionItems(params.status === "kosong" ? [] : sampleMissions, completions, { sessions: [], settings: { defaultRadiusM: 50 }, now });
+      : params.status === "kosong" || params.status === "belum" ? [] : base;
+  const missions = params.status === "kosong" ? [] : params.status === "belum" ? sampleMissions.map(mission => ({ ...mission, opensAt: "2027-01-06T00:00:00+07:00" })) : sampleMissions;
+  const items = missionItems(missions, completions, { sessions: [], settings: { defaultRadiusM: 50 }, now });
   const view: MisiView = {
-    migrated: true, sample: true, items, summary: summarize(items), points: params.status === "kosong" ? 0 : 3400, place: params.status === "kosong" ? null : { rank: 7, of: 118 }, leaderboardOpen: true, taggedIn: params.status === "kosong" ? [] : sampleTaggedIn,
+    migrated: true, sample: true, items, summary: summarize(items), points: params.status === "kosong" ? 0 : 3400, place: params.status === "kosong" ? null : { rank: 7, of: 118 }, leaderboardOpen: params.peringkat !== "tutup", taggedIn: params.status === "kosong" ? [] : sampleTaggedIn,
     fromPhotos: params.status === "kosong" ? [] : sampleFromPhotos(items), autoDetect: params.otomatis !== "mati", autoDetectSaved: true,
   };
   const board = rankPeople(sampleBoard(me, "Rani"), me);

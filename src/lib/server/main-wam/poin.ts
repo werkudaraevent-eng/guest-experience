@@ -4,12 +4,13 @@ import { after } from "next/server";
 import { loadAiPrompt } from "@/lib/server/main-wam/misi/ai-verifier";
 import {
   carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
-  POINT_KINDS, type PointHistoryRow, type PointKind, type PointRules,
+  NO_POINT_PARTS, POINT_KINDS, type PointHistoryRow, type PointKind, type PointParts, type PointRules,
 } from "@/lib/main-wam/poin";
 import { ServiceError } from "../config";
 import { askAssistant } from "../ai/assistant";
 import { createPrivilegedClient } from "../supabase/admin";
 import { mwMissing, type DbError } from "./errors";
+import { allMissions, pointTotals } from "./misi/read";
 
 /*
  * Points for activities (src/lib/main-wam/poin.ts has the rules). Every row goes to mw_point_entries with a `ref`
@@ -120,21 +121,28 @@ export async function awardCarbon(employeeId: string, answer: Parameters<typeof 
 
 const LABELS: Record<PointKind, string> = { misi: "Misi", manual: "Poin dari panitia", momen: "Posting Momen", gratitude: "Bonus gratitude", karbon: "Jejak karbon" };
 
-/** Riwayat poin: the person's own rows, newest first (at most 300), with the mission's title for Misi. */
-export async function pointHistory(employeeId: string): Promise<{ rows: PointHistoryRow[]; total: number; migrated: boolean }> {
-  const { data, error } = await db().from("mw_point_entries").select("id,kind,points,note,mission_id,created_at").eq("employee_id", employeeId).order("created_at", { ascending: false }).limit(300);
-  if (error) return { rows: [], total: 0, migrated: !mwMissing(error as DbError) };
-  const list = (data ?? []) as { id: string; kind: string; points: number; note: string | null; mission_id: string | null; created_at: string }[];
-  const missionIds = [...new Set(list.map(row => row.mission_id).filter((id): id is string => Boolean(id)))];
-  const titles = new Map<string, string>();
-  if (missionIds.length) {
-    const missions = await db().from("mw_missions").select("id,title").in("id", missionIds);
-    for (const row of (missions.data ?? []) as { id: string; title: string }[]) titles.set(row.id, row.title);
-  }
-  const rows = list.filter(row => (POINT_KINDS as readonly string[]).includes(row.kind)).map(row => {
+/**
+ * Rincian poin: the person's own rows, newest first (at most 300), with the mission's title for Misi, and what the total
+ * is made of. A Misi kelompok is not a row of the person who sent it: it reaches everyone in the kelompok as an even
+ * share (`parts.share`), so the total is the same number as on Misi, Saya and the Peringkat (pointTotals).
+ */
+export async function pointHistory(employeeId: string): Promise<{ rows: PointHistoryRow[]; total: number; parts: PointParts; migrated: boolean }> {
+  const [{ data, error }, missions, totals] = await Promise.all([
+    db().from("mw_point_entries").select("id,kind,points,note,mission_id,created_at").eq("employee_id", employeeId).order("created_at", { ascending: false }).limit(300),
+    allMissions(),
+    pointTotals(),
+  ]);
+  if (error) return { rows: [], total: 0, parts: { ...NO_POINT_PARTS }, migrated: !mwMissing(error as DbError) };
+  const byId = new Map(missions.data.map(mission => [mission.id, mission]));
+  const list = ((data ?? []) as { id: string; kind: string; points: number; note: string | null; mission_id: string | null; created_at: string }[])
+    .filter(row => (POINT_KINDS as readonly string[]).includes(row.kind) && !(row.mission_id && byId.get(row.mission_id)?.scope === "kelompok"));
+  const rows = list.map(row => {
     const kind = row.kind as PointKind;
-    const label = kind === "misi" ? (row.mission_id && titles.get(row.mission_id)) || "Misi" : kind === "manual" ? row.note?.trim() || LABELS.manual : LABELS[kind];
+    const label = kind === "misi" ? (row.mission_id && byId.get(row.mission_id)?.title) || "Misi" : kind === "manual" ? row.note?.trim() || LABELS.manual : LABELS[kind];
     return { id: row.id, kind, points: row.points, label, at: row.created_at };
   });
-  return { rows, total: rows.reduce((sum, row) => sum + row.points, 0), migrated: true };
+  const sum = (...kinds: PointKind[]) => rows.reduce((all, row) => (kinds.includes(row.kind) ? all + row.points : all), 0);
+  const mine = totals.data.get(employeeId);
+  const parts: PointParts = { mandiri: sum("misi"), share: mine?.groupShare ?? 0, momen: sum("momen", "gratitude"), karbon: sum("karbon"), manual: sum("manual") };
+  return { rows, total: mine?.points ?? 0, parts, migrated: true };
 }

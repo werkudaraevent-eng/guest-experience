@@ -45,7 +45,7 @@ export function HelpScreen({ help, karbon = false, guides = [], tanya = null, wh
   tanya?: TanyaRole | null;
   /** Nama panggilan for Ema's greeting. */
   who?: string;
-  /** Unused since 24 Dec 2026 (Cara poin dihitung moved to Misi); kept so callers need no change. */
+  /** Unused since 24 Dec 2026 (how points count is in Panduan misi); kept so callers need no change. */
   points?: boolean;
 }) {
   const t = useT();
@@ -56,7 +56,7 @@ export function HelpScreen({ help, karbon = false, guides = [], tanya = null, wh
     {hasGuides && <ScreenSection>
       <EyebrowLabel as="h2">{t("screen.guides")}</EyebrowLabel>
       <RowGroup>
-        {/* Cara poin dihitung lives under Misi only (owner, 24 Dec 2026). */}
+        {/* How points count is in Panduan misi, under Misi only (owner, 24 Dec 2026). */}
         {karbon && <Row icon={<GraduationCap />} title={t("karbonGuide.list.title")} sub={t("karbonGuide.list.sub")} href={mainWamPath.guide(CARBON_GUIDE_SLUG)} />}
         {guides.map(guide => {
           const Icon = ICONS[guideIcon[guide.kind]];

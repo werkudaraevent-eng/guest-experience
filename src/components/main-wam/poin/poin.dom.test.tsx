@@ -5,12 +5,12 @@ import { LangProvider } from "@/components/main-wam/i18n";
 import { PointHistoryScreen } from "@/components/main-wam/peserta/saya/PointHistoryScreen";
 import { SayaScreen } from "@/components/main-wam/peserta/saya/SayaScreen";
 import { setActiveLang } from "@/lib/main-wam/i18n";
-import { DEFAULT_POINT_RULES, type PointHistoryRow, type PointRules } from "@/lib/main-wam/poin";
+import { DEFAULT_POINT_RULES, NO_POINT_PARTS, type PointHistoryRow, type PointParts, type PointRules } from "@/lib/main-wam/poin";
 import { mainWamScreen, showsBottomBar } from "@/lib/main-wam/screen";
 import { mainWamPath } from "@/lib/routes";
 import { KarbonPointHint, MomenPointHint } from "./PointHint";
 
-/* Riwayat poin, its row in Saya and the one-line points notes on Momen and Jejak karbon (23 Des 2026). Fake names only. */
+/* Rincian poin and the one-line points notes on Momen and Jejak karbon (23 Des 2026). Fake names only. */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026/saya/poin" }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -27,55 +27,75 @@ const ROWS: PointHistoryRow[] = [
 const RULES: PointRules = { ...DEFAULT_POINT_RULES };
 const text = () => document.body.textContent ?? "";
 
-describe("Riwayat poin", () => {
-  it("shows the total, then every row with its icon, what it was, +N poin and the WIB time; the mission and the panitia keep their own words", () => {
-    render(<PointHistoryScreen rows={ROWS} total={1295} migrated rules={RULES} />);
-    const total = screen.getByRole("region", { name: "Total poinmu" });
-    expect(total.textContent).toContain("1.295");
-    expect(total.textContent).toContain("Poinmu juga dihitung untuk tim di Klasemen WAM.");
-    const list = screen.getByLabelText("Riwayat poin", { selector: "div" });
-    const rows = [...list.children].map(row => row.textContent);
+const PARTS: PointParts = { mandiri: 1200, share: 18, momen: 55, karbon: 30, manual: 10 };
+const TEAM = { name: "CARBON", kelompok: 180, mandiri: 1240 };
+const pairs = (region: HTMLElement) => [...region.querySelectorAll("dt")].map(dt => `${dt.textContent} ${dt.nextElementSibling?.textContent}`);
+
+describe("Rincian poin", () => {
+  it("shows what my points are made of, adding up to the total, then the kelompok's points from Misi", () => {
+    render(<PointHistoryScreen rows={ROWS} total={1313} parts={PARTS} team={TEAM} migrated />);
+    const mine = screen.getByRole("region", { name: "Poinmu" });
+    expect(mine.textContent).toContain("1.313");
+    expect(pairs(mine)).toEqual(["Misi mandiri 1.200", "Bagian misi kelompok 18", "Momen dan rasa syukur 55", "Jejak karbon 30", "Poin dari panitia 10"]);
+    expect(Object.values(PARTS).reduce((sum, points) => sum + points, 0)).toBe(1313);
+    const team = screen.getByRole("region", { name: "Poin tim CARBON dari Misi" });
+    expect(team.textContent).toContain("1.420");
+    expect(pairs(team)).toEqual(["Misi kelompok 180", "Misi mandiri semua anggota 1.240"]);
+    expect(text()).not.toContain("Contoh angka");
+  });
+
+  it("lists every row that earned points: what it was, the WIB time and +N; the mission and the panitia keep their own words", () => {
+    render(<PointHistoryScreen rows={ROWS} total={1313} parts={PARTS} migrated />);
+    const rows = [...screen.getByLabelText("Riwayat poinmu", { selector: "div" }).children].map(row => row.textContent);
     expect(rows).toHaveLength(5);
-    expect(rows[0]).toMatch(/Bonus rasa syukur.*Sel, 5 Jan · 15\.24.*\+35 poin/);
-    expect(rows[1]).toMatch(/Posting Momen.*15\.22.*\+20 poin/);
-    expect(rows[2]).toMatch(/Foto tim di taman kota.*\+1\.200 poin/);
-    expect(rows[3]).toMatch(/Jejak karbon.*09\.05.*\+30 poin/);
-    expect(rows[4]).toMatch(/Bantu registrasi.*\+10 poin/);
-    expect(list.querySelectorAll("svg").length).toBeGreaterThanOrEqual(5);
+    expect(rows[0]).toMatch(/Bonus rasa syukur.*Sel, 5 Jan · 15\.24.*\+35/);
+    expect(rows[1]).toMatch(/Posting Momen.*15\.22.*\+20/);
+    expect(rows[2]).toMatch(/Foto tim di taman kota.*\+1\.200/);
+    expect(rows[3]).toMatch(/Jejak karbon.*09\.05.*\+30/);
+    expect(rows[4]).toMatch(/Bantu registrasi.*\+10/);
     expect(screen.queryByText(/menunggu pembaruan sistem/)).toBeNull();
   });
 
-  it("has no rules list and no link to the rules: those live under Misi (24 Dec 2026)", () => {
-    render(<PointHistoryScreen rows={[]} total={0} migrated rules={RULES} />);
-    expect(screen.queryByLabelText("Cara dapat poin", { selector: "div" })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Cara poin dihitung/ })).toBeNull();
+  it("leaves out the team without a kelompok, the panitia's points when there are none, and marks Mode demo's figures", () => {
+    const { rerender } = render(<PointHistoryScreen rows={ROWS} total={1303} parts={{ ...PARTS, manual: 0 }} migrated />);
+    expect(screen.queryByRole("region", { name: /Poin tim/ })).toBeNull();
+    expect(pairs(screen.getByRole("region", { name: "Poinmu" })).join()).not.toContain("panitia");
+    rerender(<PointHistoryScreen rows={ROWS} total={1303} parts={PARTS} team={{ ...TEAM, sample: true }} migrated />);
+    expect(screen.getByText("Contoh angka")).toBeTruthy();
   });
 
-  it("empty: says where points come from; before the migration: a calm note", () => {
-    const { unmount } = render(<PointHistoryScreen rows={[]} total={0} migrated rules={RULES} />);
+  it("explains nothing: how points count is in Panduan misi (25 Dec 2026)", () => {
+    render(<PointHistoryScreen rows={ROWS} total={1313} parts={PARTS} team={TEAM} migrated />);
+    expect(text()).not.toMatch(/Dibagi rata|Cara poin dihitung|Cara dapat poin/);
+  });
+
+  it("empty: says where points come from; only a share so far: no empty note; before the migration: a calm note", () => {
+    const { rerender } = render(<PointHistoryScreen rows={[]} total={0} parts={NO_POINT_PARTS} migrated />);
     expect(screen.getByRole("heading", { name: "Belum ada poin" })).toBeTruthy();
     expect(text()).toContain("Poin muncul di sini setiap kamu posting Momen, menyelesaikan misi, atau mengisi Jejak karbon.");
-    unmount();
-    render(<PointHistoryScreen rows={[]} total={0} migrated={false} rules={RULES} />);
+    rerender(<PointHistoryScreen rows={[]} total={18} parts={{ ...NO_POINT_PARTS, share: 18 }} migrated />);
+    expect(screen.queryByText("Belum ada poin")).toBeNull();
+    rerender(<PointHistoryScreen rows={[]} total={0} parts={NO_POINT_PARTS} migrated={false} />);
     expect(screen.getByRole("status").textContent).toContain("Riwayat poin menunggu pembaruan sistem.");
   });
 
   it("speaks English with the same numbers", () => {
-    render(<LangProvider lang="en"><PointHistoryScreen rows={ROWS.slice(1, 2)} total={20} migrated rules={RULES} /></LangProvider>);
-    expect(screen.getByRole("region", { name: "Your total points" })).toBeTruthy();
-    expect(text()).toMatch(/Moment post.*\+20 points/);
+    render(<LangProvider lang="en"><PointHistoryScreen rows={ROWS.slice(1, 2)} total={1313} parts={PARTS} team={TEAM} migrated /></LangProvider>);
+    expect(screen.getByRole("region", { name: "Your points" }).textContent).toContain("1,313");
+    expect(screen.getByRole("region", { name: "Team CARBON points from Missions" })).toBeTruthy();
+    expect(text()).toMatch(/Moment post.*\+20/);
   });
 
-  it("is a detail screen under Saya: its title, back to Saya, no bottom bar", () => {
+  it("is a detail screen: its title, no bottom bar, and Saya as the way back when it was not opened from Misi", () => {
     const frame = mainWamScreen(mainWamPath.pointHistory);
-    expect(frame).toMatchObject({ tab: "saya", level: "detail", title: "Riwayat poin", back: { title: "Saya" } });
+    expect(frame).toMatchObject({ tab: "saya", level: "detail", title: "Rincian poin", back: { title: "Saya" } });
     expect(showsBottomBar(frame)).toBe(false);
-    expect(mainWamScreen(mainWamPath.pointHistory, "en")?.title).toBe("Points history");
+    expect(mainWamScreen(mainWamPath.pointHistory, "en")?.title).toBe("Points details");
   });
 
-  it("Saya has no Riwayat poin row: it sits behind the icon on Misi (24 Dec 2026)", () => {
+  it("Saya has no row for it: the points on Misi open it (24 and 25 Dec 2026)", () => {
     render(<SayaScreen name="Tika" fullName="Tika Contoh" line="Desainer - Kreatif" photo={null} room={null} points={340} />);
-    expect(screen.queryByRole("link", { name: "Riwayat poin" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Riwayat poin|Rincian poin/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Misi dan poin.*340 poin/ })).toBeTruthy();
   });
 });

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { previewLang } from "@/components/main-wam/dev/lang";
 // The frame (theme) first, so its reset comes before the screen's styles, as the app's layout does.
 import { Frame } from "../Frame";
 import { PointGuideScreen } from "@/components/main-wam/peserta/saya/PointGuideScreen";
@@ -8,11 +9,11 @@ import { previewTime } from "../sample";
 
 export const dynamic = "force-dynamic";
 
-/** Cara poin dihitung (under Misi) with sample numbers (dev-preview): ?kelompok=tanpa (no kelompok). */
+/** Panduan misi (under Misi) with the default rules (dev-preview): ?lang=en. */
 export default async function PreviewPointGuide({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { kelompok } = await searchParams;
-  return <Frame path={mainWamPath.pointGuide} now={previewTime({ waktu: "pemaparan" })}>
-    <PointGuideScreen rules={DEFAULT_POINT_RULES} figures={{ team: kelompok === "tanpa" ? null : "OPUS", teamPoints: 320, share: 18, mine: 60 }} />
+  const lang = previewLang(await searchParams);
+  return <Frame path={mainWamPath.pointGuide} now={previewTime({ waktu: "pemaparan" })} lang={lang}>
+    <PointGuideScreen rules={DEFAULT_POINT_RULES} />
   </Frame>;
 }
