@@ -114,7 +114,6 @@ describe("the view", () => {
     expect(view.sources.map(s => [s.key, s.amount, s.swatch])).toEqual([["hotel", "≈63 kg", 1], ["perjalanan", "28 kg", 2], ["makan", "23 kg", 3]]);
     expect(view.sources.reduce((sum, s) => sum + s.percent, 0)).toBe(100);
     expect(view.compare).toEqual({ state: "lower", average: "145 kg", text: "22% di bawah rata-rata peserta" });
-    expect(view.tips).toHaveLength(3);
     expect(view.complete).toBe(true);
     expect(view.updated).toBe("Sen, 4 Jan · 21.00");
   });

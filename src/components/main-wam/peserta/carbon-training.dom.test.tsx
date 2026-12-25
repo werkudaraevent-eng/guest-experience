@@ -3,18 +3,19 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { CARBON_FACTORS } from "@/lib/main-wam/panitia/carbon";
-import { CARBON_GUIDE_SLUG, CARBON_TOUR_KEY, TRAINING_STEPS } from "@/lib/main-wam/peserta/carbon-training";
+import { CARBON_GUIDE_SLUG } from "@/lib/main-wam/peserta/carbon-training";
 import { sampleCarbonModel } from "@/lib/main-wam/peserta/sample";
-import { dictionaries, setActiveLang } from "@/lib/main-wam/i18n";
+import { setActiveLang } from "@/lib/main-wam/i18n";
 import { LangProvider } from "@/components/main-wam/i18n";
+import { ActionsSlotContext } from "@/components/main-wam/shell/ShellSlots";
 import { mainWamPath } from "@/lib/routes";
 import { CarbonScreen } from "./karbon/CarbonScreen";
-import { resetTour } from "./karbon/tour-state";
+import { requestTour, takeTourRequest } from "./karbon/tour-state";
 import { CarbonGuideScreen } from "./panduan/CarbonGuide";
 import { GuidesScreen } from "./panduan/GuidesScreen";
 import { HelpScreen } from "./saya/HelpScreen";
 
-/* KONTRAK 44: the Jejak karbon training: the Panduan topic (nine screens) and the first-time tour on the Jejak karbon screen. */
+/* KONTRAK 44: Panduan Jejak karbon (one page) and the tour it opens on the Jejak karbon screen. */
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push, refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026" }));
@@ -26,12 +27,11 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   Element.prototype.scrollIntoView = vi.fn();
 });
-beforeEach(() => { window.history.replaceState(null, "", "/wam2026"); window.localStorage.clear(); resetTour(); push.mockClear(); });
+beforeEach(() => { window.history.replaceState(null, "", "/wam2026"); takeTourRequest(); push.mockClear(); });
 afterEach(() => { cleanup(); setActiveLang("id"); vi.unstubAllGlobals(); });
 
 const NOW = "2027-01-04T21:00:00+07:00";
 const model = (over: Partial<Parameters<typeof sampleCarbonModel>[0]> = {}) => sampleCarbonModel({ now: NOW, ...over });
-const h2 = () => screen.getByRole("heading", { level: 2 }).textContent;
 const next = () => fireEvent.click(screen.getByRole("button", { name: /^(Berikutnya|Next)$/ }));
 
 async function violations(): Promise<string[]> {
@@ -39,117 +39,84 @@ async function violations(): Promise<string[]> {
   return result.violations.map(violation => `${violation.id}: ${violation.nodes.map(node => node.html.slice(0, 160)).join(" | ")}`);
 }
 
-describe("Panduan: Jejak karbon (nine screens)", () => {
-  it("starts at the first screen: one idea, no Sebelumnya, the progress said in words", () => {
+describe("Panduan Jejak karbon (one page)", () => {
+  it("is one page in reading order: what it is, how to fill it in, how it is counted, small steps, questions, the catalogue", () => {
     render(<CarbonGuideScreen />);
-    expect(h2()).toBe("Apa itu jejak karbon");
-    expect(screen.getAllByText("Bagian 1 dari 9").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Sebelumnya" })).toBeNull();
-    expect(screen.getByText(/Tidak ada yang dibayar dan tidak ada yang disalahkan/)).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Apa itu jejak karbon", "Cara mengisi", "Cara angkamu dihitung", "Langkah kecil", "Pertanyaan umum", "Katalog emisi"]);
+    expect(screen.getByText(/bukan nilai, dan tidak ada yang dibayar/)).toBeTruthy();
   });
 
-  it("walks through all nine screens with Berikutnya and Sebelumnya; the last one opens Jejak karbon", () => {
+  it("the steps use the screen's own words, and lead to Bantuan", () => {
     render(<CarbonGuideScreen />);
-    for (let i = 1; i < TRAINING_STEPS.length; i += 1) { next(); expect(h2()).toBe(dictionaries.id[`karbonGuide.step.${TRAINING_STEPS[i]}`]); }
-    expect(screen.queryByRole("button", { name: "Berikutnya" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Buka Jejak karbon" }).getAttribute("href")).toBe(mainWamPath.carbon());
-    fireEvent.click(screen.getByRole("button", { name: "Sebelumnya" }));
-    expect(h2()).toBe("Pertanyaan umum");
-  });
-
-  it("Semua bagian lists the nine and jumps to the one tapped", () => {
-    render(<CarbonGuideScreen />);
-    fireEvent.click(screen.getByRole("button", { name: "Semua bagian" }));
-    const sheet = screen.getByRole("dialog");
-    expect(within(sheet).getAllByRole("button").filter(button => /^\d\./.test(button.textContent ?? "")).length).toBe(9);
-    fireEvent.click(within(sheet).getByRole("button", { name: /Berangkat sendiri/ }));
-    expect(h2()).toBe("Berangkat sendiri");
-  });
-
-  it("the numbers come from the calculation: factors and kilograms of the worked example, in Indonesian style", () => {
-    const f = CARBON_FACTORS;
-    const { container } = render(<CarbonGuideScreen initialStep={3} />);
-    const text = container.textContent ?? "";
-    expect(text).toContain(`5 botol × ${String(f.botolPerBuah).replace(".", ",")} kg`);
-    expect(text).toContain("0,5 kg");
-    expect(text).toContain(`20 jam × ${String(f.laptopKwhPerJam).replace(".", ",")} kWh × ${String(f.listrikPerKwh).replace(".", ",")} kg per kWh`);
-    expect(text).toContain(`${(Math.round(20 * f.laptopKwhPerJam * f.listrikPerKwh * 10) / 10).toString().replace(".", ",")} kg`);
-    expect(text).toContain(`6 kali isi × ${String(f.hpKwhPerIsi).replace(".", ",")} kWh`);
-    // the screen's own words for the buttons and marks
-    for (const word of ["Simpan", "Belum disimpan", "Botol plastik"]) expect(text, word).toContain(word);
-    expect(text).toContain("Batasnya: Botol plastik sampai 50 botol, Laptop sampai 72 jam, Isi daya HP sampai 20 kali.");
-  });
-
-  it("the locked tiles show the event's own sums (train, room shared by two, meals)", () => {
-    const f = CARBON_FACTORS;
-    const { container } = render(<CarbonGuideScreen initialStep={2} />);
-    const text = container.textContent ?? "";
-    expect(text).toContain(`${Math.round(1040 * f.keretaPerPenumpangKm)} kg`);
-    expect(text).toContain(`${Math.round((3 * f.hotelPerKamarMalam) / 2)} kg`);
-    expect(text).toContain(`${Math.round(8 * f.makanPerPorsi)} kg`);
-    expect(text).toContain("62,7");
-    expect(text).toContain("Dari data acara");
+    const steps = screen.getByRole("region", { name: "Cara mengisi" });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(4);
+    for (const word of ["Botol plastik", "Laptop", "Isi daya HP", "Berangkat sendiri", "Ikut rombongan", "Ketuk Simpan"]) expect(steps.textContent, word).toContain(word);
     expect(screen.getByRole("link", { name: "Buka Bantuan" }).getAttribute("href")).toBe(mainWamPath.help);
   });
 
-  it("Berangkat sendiri: the four steps use the real button names, the example counts both ways, and the way back is named", () => {
+  it("the worked example is the calculation's own: every line, the total and the own trip, in Indonesian style", () => {
     const f = CARBON_FACTORS;
-    const { container } = render(<CarbonGuideScreen initialStep={4} />);
-    const text = container.textContent ?? "";
-    for (const word of ["Berangkat sendiri?", "Pakai perjalanan ini", "Pulang-pergi", "Jarak sekali jalan", "Ikut rombongan", "Ubah"]) expect(text, word).toContain(word);
-    expect(text).toContain(`240 km × ${String(f.mobilPerKm).replace(".", ",")} kg per km`);
-    expect(text).toContain(`${Math.round(240 * f.mobilPerKm)} kg`);
-    expect(text).toContain("1 sampai 3.000 km");
+    const id = (value: number) => String(value).replace(".", ",");
+    render(<CarbonGuideScreen />);
+    const text = screen.getByRole("region", { name: "Cara angkamu dihitung" }).textContent ?? "";
+    expect(text).toContain(`3 malam × ${id(f.hotelPerKamarMalam)} kg, dibagi 2 penghuni${Math.round((3 * f.hotelPerKamarMalam) / 2)} kg`);
+    expect(text).toContain(`Kereta 1.040 km × ${id(f.keretaPerPenumpangKm)} kg${Math.round(1040 * f.keretaPerPenumpangKm)} kg`);
+    expect(text).toContain(`8 porsi × ${id(f.makanPerPorsi)} kg${Math.round(8 * f.makanPerPorsi)} kg`);
+    expect(text).toContain(`5 botol × ${id(f.botolPerBuah)} kg0,5 kg`);
+    expect(text).toContain(`20 jam × ${id(f.laptopKwhPerJam)} kWh × ${id(f.listrikPerKwh)} kg${id(Math.round(20 * f.laptopKwhPerJam * f.listrikPerKwh * 10) / 10)} kg`);
+    expect(text).toContain(`6 kali × ${id(f.hpKwhPerIsi)} kWh × ${id(f.listrikPerKwh)} kg0,1 kg`);
+    expect(text).toContain("Jumlah127 kg");
+    expect(text).toContain(`240 km × ${id(f.mobilPerKm)} kg menjadi ${Math.round(240 * f.mobilPerKm)} kg`);
   });
 
-  it("Detail keseluruhan and Katalog: four factors with their values, 13 in all", () => {
-    const { container } = render(<CarbonGuideScreen initialStep={5} />);
-    const text = container.textContent ?? "";
-    expect(text).toContain("13 faktor");
-    for (const value of ["0,0164", "0,21007", "1,9", "0,87"]) expect(text, value).toContain(value);
-    expect(text).toContain("Perlu dicek");
-  });
-
-  it("Pertanyaan umum: the answers are hidden until their question is tapped", () => {
-    render(<CarbonGuideScreen initialStep={7} />);
+  it("questions fold open one by one; the answers are hidden until tapped", () => {
+    render(<CarbonGuideScreen />);
     const question = screen.getByRole("button", { name: /Kenapa angkaku beda dengan temanku/ });
+    const answer = screen.getByText(/Beda angka bukan beda nilai/);
     expect(question.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText(/Beda angka bukan beda nilai/).hasAttribute("hidden")).toBe(true);
+    expect(answer.closest("[hidden]")).not.toBeNull();
     fireEvent.click(question);
     expect(question.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText(/Beda angka bukan beda nilai/).hasAttribute("hidden")).toBe(false);
-    expect(screen.getAllByRole("button").filter(button => button.hasAttribute("aria-expanded")).length).toBe(5);
+    expect(answer.closest("[hidden]")).toBeNull();
+    expect(screen.getAllByRole("button").filter(button => button.hasAttribute("aria-expanded"))).toHaveLength(6);
   });
 
-  it("Cek pemahaman: three questions that reveal an answer, no score, and Lihat tur lagi forgets the tour and opens Jejak karbon", () => {
-    window.localStorage.setItem(CARBON_TOUR_KEY, "1");
-    const { container } = render(<CarbonGuideScreen initialStep={8} />);
-    const questions = screen.getAllByRole("button").filter(button => button.hasAttribute("aria-expanded"));
-    expect(questions.length).toBe(3);
-    expect(container.textContent).not.toMatch(/skor|nilai:|poin|score|points/i);
-    fireEvent.click(questions[1]);
-    expect(screen.getByText(/Pilih Motor, lalu isi dari mana dan berapa km/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lihat tur lagi" }));
-    expect(window.localStorage.getItem(CARBON_TOUR_KEY)).toBeNull();
+  it("Katalog emisi: closed at first; every factor with its unit, sources that open safely, Perlu dicek, no offsetting", () => {
+    render(<CarbonGuideScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Lihat 13 faktor emisi" }));
+    const rows = within(screen.getByRole("list", { name: "Faktor emisi (kg CO₂e)" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(13);
+    expect(rows[0].textContent).toBe("Keretakg per penumpang-km0,0164");
+    expect(rows[6].textContent).toContain("62,7");
+    const catalogue = screen.getByRole("region", { name: "Katalog emisi" });
+    const sources = within(catalogue).getAllByRole("link");
+    expect(sources.length).toBeGreaterThan(0);
+    for (const link of sources) { expect(link.getAttribute("href")).toMatch(/^https:/); expect(link.getAttribute("rel")).toContain("noopener"); }
+    expect(within(catalogue).getByText("Perlu dicek")).toBeTruthy();
+    expect(within(catalogue).getByText(/tanpa penebusan, pohon, atau kontribusi/)).toBeTruthy();
+  });
+
+  it("Tunjukkan di layar opens Jejak karbon with its tour", () => {
+    render(<CarbonGuideScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Tunjukkan di layar" }));
     expect(push).toHaveBeenCalledWith(mainWamPath.carbon());
+    cleanup();
+    render(<CarbonScreen model={model()} tour="auto" />);
+    expect(screen.getByRole("region", { name: "Tur Jejak karbon" })).toBeTruthy();
   });
 
-  it("English: the same nine screens, English labels and decimal points", () => {
-    const { container } = render(<LangProvider lang="en"><CarbonGuideScreen initialStep={3} /></LangProvider>);
-    expect(h2()).toBe("What you fill in yourself");
-    const text = container.textContent ?? "";
-    expect(text).toContain("5 bottles × 0.1 kg");
-    expect(text).toContain("0.5 kg");
-    expect(text).toContain("Tap Save.");
-    expect(text).toContain("Plastic bottles");
-    expect(screen.getByRole("button", { name: "All parts" })).toBeTruthy();
+  it("English: the same page, English words and decimal points", () => {
+    render(<LangProvider lang="en"><CarbonGuideScreen /></LangProvider>);
+    expect(screen.getByRole("heading", { level: 2, name: "How to fill it in" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "How your number is counted" }).textContent).toContain("20 hours × 0.032 kWh × 0.87 kg");
   });
 
-  it("no screen has a rule broken: axe is clean on each, in both languages", async () => {
-    for (const lang of ["id", "en"] as const) for (let i = 0; i < TRAINING_STEPS.length; i += 1) {
-      const view = render(<LangProvider lang={lang}><CarbonGuideScreen initialStep={i} /></LangProvider>);
-      expect(await violations(), `${lang} ${TRAINING_STEPS[i]}`).toEqual([]);
-      view.unmount();
+  it("no text shows a raw {variable}, and axe is clean in both languages", async () => {
+    for (const lang of ["id", "en"] as const) {
+      const { container } = render(<LangProvider lang={lang}><CarbonGuideScreen /></LangProvider>);
+      expect(container.textContent).not.toMatch(/[{}]/);
+      expect(await violations()).toEqual([]);
+      cleanup();
     }
   });
 });
@@ -159,7 +126,7 @@ describe("Panduan list, Bantuan and the Jejak karbon screen link to it", () => {
     render(<GuidesScreen migrated guides={[]} since="10.00" carbonTraining />);
     const row = screen.getByRole("link", { name: /Jejak karbon/ });
     expect(row.getAttribute("href")).toBe(mainWamPath.guide(CARBON_GUIDE_SLUG));
-    expect(row.textContent).toContain("Cara membaca dan mengisi angkamu, langkah demi langkah");
+    expect(row.textContent).toContain("Cara mengisi dan cara angkamu dihitung");
     expect(row.querySelector("svg")).toBeTruthy();
     expect(screen.queryByText("Belum ada panduan")).toBeNull();
   });
@@ -177,81 +144,71 @@ describe("Panduan list, Bantuan and the Jejak karbon screen link to it", () => {
     expect(screen.queryByRole("link", { name: /^Jejak karbon/ })).toBeNull();
   });
 
-  it("the Jejak karbon screen has a small Panduan link", () => {
-    render(<CarbonScreen model={model()} />);
-    expect(screen.getByRole("link", { name: "Panduan Jejak karbon" }).getAttribute("href")).toBe(mainWamPath.guide(CARBON_GUIDE_SLUG));
+  it("the Jejak karbon screen has Panduan in its top bar", () => {
+    const slot = document.body.appendChild(document.createElement("div"));
+    render(<ActionsSlotContext.Provider value={slot}><CarbonScreen model={model()} /></ActionsSlotContext.Provider>);
+    expect(within(slot).getByRole("link", { name: "Panduan" }).getAttribute("href")).toBe(mainWamPath.guide(CARBON_GUIDE_SLUG));
+    cleanup();
+    slot.remove();
   });
 });
 
 describe("Tur Jejak karbon", () => {
   const tour = () => screen.queryByRole("region", { name: "Tur Jejak karbon" });
 
-  it("opens once on a first visit: four stops, each ringing its part, ending with Selesai", () => {
-    const { container } = render(<CarbonScreen model={model()} tour="auto" />);
-    const card = tour()!;
-    expect(card).toBeTruthy();
-    expect(within(card).getAllByText("1 dari 4").length).toBeGreaterThan(0);
-    expect(within(card).getByRole("heading", { name: "Ini angka kamu" })).toBeTruthy();
-    expect(container.querySelector('[data-tour="angka"]')!.hasAttribute("data-tour-on")).toBe(true);
-    expect(window.localStorage.getItem(CARBON_TOUR_KEY)).toBe("1");
+  it("never starts by itself; asked for from the guide it shows once: three stops, each ringing its part, ending with Selesai", () => {
+    const quiet = render(<CarbonScreen model={model()} tour="auto" />);
+    expect(tour()).toBeNull();
+    quiet.unmount();
 
+    requestTour();
+    const { container, unmount } = render(<CarbonScreen model={model()} tour="auto" />);
+    const ringed = () => [...container.querySelectorAll("[data-tour-on]")].map(element => element.getAttribute("data-tour"));
+    expect(within(tour()!).getAllByText("1 dari 3").length).toBeGreaterThan(0);
+    expect(within(tour()!).getByRole("heading", { name: "Ini angka kamu" })).toBeTruthy();
+    expect(ringed()).toEqual(["angka"]);
     next();
-    expect(within(tour()!).getByRole("heading", { name: "Ketuk ubin untuk mengisi" })).toBeTruthy();
-    expect(tour()!.textContent).toContain("Perjalanan, Kamar, dan Makan sudah dari panitia. Botol plastik, Laptop, dan Isi daya HP kamu isi sendiri, lalu ketuk Simpan.");
-    expect(container.querySelector('[data-tour="ubin"]')!.hasAttribute("data-tour-on")).toBe(true);
-    expect(container.querySelector('[data-tour="angka"]')!.hasAttribute("data-tour-on")).toBe(false);
-
+    expect(within(tour()!).getByRole("heading", { name: "Ini yang kamu isi" })).toBeTruthy();
+    expect(ringed()).toEqual(["isi"]);
     next();
-    expect(within(tour()!).getByRole("heading", { name: "Rincian menjelaskan angkanya" })).toBeTruthy();
-    expect(container.querySelector('[data-tour="rincian"]')!.hasAttribute("data-tour-on")).toBe(true);
-
-    next();
-    expect(within(tour()!).getByRole("heading", { name: "Panduan lengkap di sini" })).toBeTruthy();
-    expect(container.querySelector('[data-tour="panduan"]')!.hasAttribute("data-tour-on")).toBe(true);
+    expect(tour()!.textContent).toContain("Kamar, Perjalanan, dan Makan sudah terisi.");
+    expect(ringed()).toEqual(["data"]);
     expect(screen.queryByRole("button", { name: "Berikutnya" })).toBeNull();
-
     fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
     expect(tour()).toBeNull();
-    expect(container.querySelector("[data-tour-on]")).toBeNull();
-  });
-
-  it("is not shown again once seen, on a new visit", () => {
-    const first = render(<CarbonScreen model={model()} tour="auto" />);
-    expect(tour()).toBeTruthy();
-    first.unmount();
+    expect(ringed()).toEqual([]);
+    unmount();
     render(<CarbonScreen model={model()} tour="auto" />);
     expect(tour()).toBeNull();
   });
 
-  it("can be skipped at any stop, with the button or Esc, and then is not shown again", () => {
-    const first = render(<CarbonScreen model={model()} tour="auto" />);
+  it("can be skipped at any stop, with the button or Esc", () => {
+    const first = render(<CarbonScreen model={model()} tour={0} />);
     next();
     fireEvent.click(screen.getByRole("button", { name: "Lewati tur" }));
     expect(tour()).toBeNull();
     first.unmount();
-    render(<CarbonScreen model={model()} tour="auto" />);
-    expect(tour()).toBeNull();
-
-    resetTour();
-    window.localStorage.clear();
-    cleanup();
-    render(<CarbonScreen model={model()} tour="auto" />);
-    expect(tour()).toBeTruthy();
+    render(<CarbonScreen model={model()} tour={0} />);
     fireEvent.keyDown(within(tour()!).getByRole("heading"), { key: "Escape" });
     expect(tour()).toBeNull();
   });
 
-  it("starts again after Lihat tur lagi (the mark is forgotten)", () => {
-    const first = render(<CarbonScreen model={model()} tour="auto" />);
-    fireEvent.click(screen.getByRole("button", { name: "Lewati tur" }));
-    first.unmount();
-    resetTour();
-    render(<CarbonScreen model={model()} tour="auto" />);
-    expect(tour()).toBeTruthy();
+  it("with nothing counted yet there is nothing to show, so no tour", () => {
+    requestTour();
+    render(<CarbonScreen model={model({ data: null, overall: null })} tour="auto" />);
+    expect(tour()).toBeNull();
+  });
+
+  it("a number starts at that stop (previews); off never shows it", () => {
+    const view = render(<CarbonScreen model={model()} tour={2} />);
+    expect(within(tour()!).getByRole("heading", { name: "Ini dari panitia" })).toBeTruthy();
+    view.unmount();
+    render(<CarbonScreen model={model()} tour="off" />);
+    expect(tour()).toBeNull();
   });
 
   it("never blocks the form: it is not a dialog, and typing and Simpan work while it is open", () => {
-    render(<CarbonScreen model={model()} tour="auto" />);
+    render(<CarbonScreen model={model()} tour={0} />);
     expect(tour()).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(tour()!.closest("[aria-modal]")).toBeNull();
@@ -261,36 +218,13 @@ describe("Tur Jejak karbon", () => {
     expect((screen.getByRole("button", { name: "Simpan" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("with nothing counted yet there is no card or tiles: only the stop for the guide is shown", () => {
-    render(<CarbonScreen model={model({ data: null, overall: null })} tour="auto" />);
-    const card = tour()!;
-    expect(within(card).getAllByText("1 dari 1").length).toBeGreaterThan(0);
-    expect(within(card).getByRole("heading", { name: "Panduan lengkap di sini" })).toBeTruthy();
-    expect(within(card).getByRole("button", { name: "Selesai" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Panduan Jejak karbon" })).toBeTruthy();
-  });
-
-  it("with answers already saved it works the same", () => {
-    render(<CarbonScreen model={model({ answer: { own: null, bottles: 6, laptopHours: 14, phoneCharges: 5, answeredAt: NOW } })} tour="auto" />);
-    expect(within(tour()!).getByRole("heading", { name: "Ini angka kamu" })).toBeTruthy();
-  });
-
-  it("a number starts at that stop and writes nothing (previews); off never shows it", () => {
-    const view = render(<CarbonScreen model={model()} tour={2} />);
-    expect(within(tour()!).getByRole("heading", { name: "Rincian menjelaskan angkanya" })).toBeTruthy();
-    expect(window.localStorage.getItem(CARBON_TOUR_KEY)).toBeNull();
-    view.unmount();
-    render(<CarbonScreen model={model()} tour="off" />);
-    expect(tour()).toBeNull();
-  });
-
   it("is keyboard and screen-reader friendly: a named region, its title takes focus, the buttons are reachable", () => {
-    render(<CarbonScreen model={model()} tour="auto" />);
+    render(<CarbonScreen model={model()} tour={0} />);
     const card = tour()!;
     expect(card.tagName).toBe("SECTION");
     expect(document.activeElement).toBe(within(card).getByRole("heading", { name: "Ini angka kamu" }));
     next();
-    expect(document.activeElement).toBe(within(tour()!).getByRole("heading", { name: "Ketuk ubin untuk mengisi" }));
+    expect(document.activeElement).toBe(within(tour()!).getByRole("heading", { name: "Ini yang kamu isi" }));
     for (const name of ["Lewati tur", "Berikutnya"]) expect(within(card).getByRole("button", { name }).getAttribute("tabindex")).not.toBe("-1");
   });
 
@@ -298,26 +232,23 @@ describe("Tur Jejak karbon", () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() }));
-    render(<CarbonScreen model={model()} tour="auto" />);
+    render(<CarbonScreen model={model()} tour={0} />);
     expect(scroll).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
   });
 
   it("English: the tour speaks English", () => {
-    render(<LangProvider lang="en"><CarbonScreen model={model()} tour="auto" /></LangProvider>);
+    render(<LangProvider lang="en"><CarbonScreen model={model()} tour={0} /></LangProvider>);
     const card = screen.getByRole("region", { name: "Carbon footprint tour" });
     expect(within(card).getByRole("heading", { name: "This is your number" })).toBeTruthy();
-    expect(within(card).getAllByText("1 of 4").length).toBeGreaterThan(0);
+    expect(within(card).getAllByText("1 of 3").length).toBeGreaterThan(0);
     fireEvent.click(within(card).getByRole("button", { name: "Next" }));
-    expect(screen.getByRole("region", { name: "Carbon footprint tour" }).textContent).toContain("Travel, Room and Meals already come from the committee.");
+    expect(screen.getByRole("region", { name: "Carbon footprint tour" }).textContent).toContain("Then tap Save.");
   });
 
-  it("axe is clean with the tour open, on a person with and without a count", async () => {
-    const view = render(<CarbonScreen model={model()} tour="auto" />);
+  it("axe is clean with the tour open", async () => {
+    const view = render(<CarbonScreen model={model()} tour={0} />);
     expect(await violations()).toEqual([]);
     view.unmount();
-    resetTour();
-    render(<CarbonScreen model={model({ data: null, overall: null })} tour="auto" />);
-    expect(await violations()).toEqual([]);
     await act(async () => undefined);
   });
 });

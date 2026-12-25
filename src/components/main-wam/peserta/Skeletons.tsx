@@ -121,21 +121,17 @@ export function CarbonCardSkeleton() {
   </SkeletonGroup>;
 }
 
-/** Jejak karbon (E01) while it loads: the main card, the bar and three rows. */
+/** Jejak karbon (E01) while it loads: the figure and its bar, then the rows of "Kamu isi". */
 export function CarbonSkeleton() {
   return <ScreenContent>
     <SkeletonGroup label="Memuat jejak karbon" className={css.skeletonStack}>
-      <Card>
-        <Skeleton width="40%" />
-        <Skeleton shape="title" width="55%" />
-        <Skeleton width="35%" />
-      </Card>
-      <Skeleton width="45%" />
-      <Skeleton shape="block" height={16} />
-      <List>
-        {[0, 1, 2].map(row => <div key={row} className={css.skeletonListRow}>
-          <Skeleton shape="box" width={40} height={40} />
-          <span><Skeleton width="55%" /><Skeleton width="35%" /></span>
+      <Skeleton width="35%" />
+      <Skeleton shape="title" width="45%" />
+      <Skeleton width="65%" />
+      <Skeleton shape="block" height={12} />
+      <List inset={16}>
+        {[0, 1, 2, 3].map(row => <div key={row} className={css.skeletonListRow}>
+          <span><Skeleton width="45%" /><Skeleton width="30%" /></span>
         </div>)}
       </List>
     </SkeletonGroup>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CARBON_FACTORS } from "../panitia/carbon";
 import { dictionaries, variablesOf, type MessageKey } from "../i18n";
 import { calculatorTiles } from "@/lib/pra-wam/carbon";
-import { EXAMPLE_ANSWER, EXAMPLE_DATA, EXAMPLE_OWN, FAQ_KEYS, QUIZ_KEYS, TOUR_STEPS, TRAINING_STEPS, tourStepsFor, trainingExample } from "./carbon-training";
+import { EXAMPLE_ANSWER, EXAMPLE_DATA, EXAMPLE_OWN, FAQ_KEYS, TOUR_STEPS, tourStepsFor, trainingExample } from "./carbon-training";
 import { carbonCatalog } from "./carbon";
 import { kgText, personalCarbonEstimate } from "./carbon-saya";
 
@@ -79,11 +79,9 @@ describe("the guide's example matches the calculation", () => {
 describe("the guide's words", () => {
   const ids = Object.keys(dictionaries.id).filter(key => key.startsWith("karbonGuide.")) as MessageKey[];
 
-  it("have a text for every part, question and tour stop in both languages", () => {
+  it("have a text for every question and tour stop in both languages", () => {
     const need = [
-      ...TRAINING_STEPS.map(step => `karbonGuide.step.${step}`),
       ...FAQ_KEYS.flatMap(key => [`karbonGuide.tanya.${key}.q`, `karbonGuide.tanya.${key}.a`]),
-      ...QUIZ_KEYS.flatMap(key => [`karbonGuide.cek.${key}.q`, `karbonGuide.cek.${key}.a`]),
       ...TOUR_STEPS.flatMap(step => [`karbonGuide.tour.${step}.title`, `karbonGuide.tour.${step}.text`]),
     ];
     for (const key of need) { expect(ids, key).toContain(key); expect(dictionaries.en[key as MessageKey], key).toBeTruthy(); }
@@ -103,17 +101,16 @@ describe("the guide's words", () => {
   });
 
   it("every variable a text uses is one the screens pass (a stray {name} would show as written)", () => {
-    const known = new Set(["n", "total", "km", "factor", "nights", "people", "kwh", "grid", "kg", "min", "max", "from", "oneWay", "train", "car",
-      "maxBottles", "maxHours", "maxCharges", "parts", "fromData", "trip", "room", "meals", "bottles", "laptop", "phone", "save", "unsaved", "ownTrip", "edit",
-      "group", "done", "by", "round", "modes", "motor", "other", "all", "catalog", "check"]);
+    const known = new Set(["n", "total", "km", "factor", "nights", "people", "kwh", "grid", "kg", "train", "car",
+      "trip", "room", "meals", "bottles", "laptop", "phone", "save", "own", "group", "other"]);
     for (const key of ids) for (const name of variablesOf(dictionaries.id[key])) expect(known.has(name), `${key} {${name}}`).toBe(true);
   });
 });
 
 describe("the tour", () => {
   it("lists its stops in order and leaves out those whose part is not on the screen", () => {
-    expect(tourStepsFor({ angka: true, ubin: true, rincian: true, panduan: true })).toEqual(["angka", "ubin", "rincian", "panduan"]);
-    expect(tourStepsFor({ panduan: true })).toEqual(["panduan"]);
+    expect(tourStepsFor({ angka: true, isi: true, data: true })).toEqual(["angka", "isi", "data"]);
+    expect(tourStepsFor({ data: true })).toEqual(["data"]);
     expect(tourStepsFor({})).toEqual([]);
   });
 });

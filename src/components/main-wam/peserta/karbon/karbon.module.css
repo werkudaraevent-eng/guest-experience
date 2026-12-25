@@ -22,52 +22,62 @@
 .legendPercent { font-variant-numeric: tabular-nums; }
 .dot { flex: none; width: 8px; height: 8px; border-radius: var(--mw-radius-full); }
 
-/* The main card on the page: the green card (prototipe .eco): eyebrow chip, the figure in Barlow, the estimate dot */
-.main { position: relative; gap: var(--mw-space-8); padding: var(--mw-space-20, 20px); border-radius: var(--mw-radius-28); overflow: hidden; }
-.mainLeaf { position: absolute; right: -26px; top: -20px; width: 150px; height: 150px; opacity: 0.16; pointer-events: none; }
-.mainHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-8); }
-.eyebrow { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--mw-radius-full); background: color-mix(in srgb, var(--mw-on-eco) 16%, transparent); border: 1px solid color-mix(in srgb, var(--mw-on-eco) 40%, transparent); font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; min-width: 0; }
-.eyebrow > svg { flex: none; width: 14px; height: 14px; }
-.estimate { display: inline-flex; align-items: center; gap: 5px; font: 700 10px/12px var(--mw-font-condensed); letter-spacing: 0.16em; text-transform: uppercase; color: var(--mw-eco-bar); }
-.estimate i { width: 6px; height: 6px; border-radius: 50%; background: var(--mw-eco-bar); }
-.figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--mw-space-8); margin-top: var(--mw-space-8); }
-.number { font: 800 64px/56px var(--mw-font-condensed); letter-spacing: var(--mw-ls-stat-xl); font-variant-numeric: tabular-nums; }
-.unit { font: 600 14px/20px var(--mw-font-sans); opacity: 0.9; }
-.perPerson { font: 700 15px/22px var(--mw-font-sans); }
-.updated { font: 400 12px/16px var(--mw-font-sans); opacity: 0.85; }
+/* The page (E01, 26 Dec 2026): one figure on the page's own ground, then plain lists. */
+.page { gap: var(--mw-space-24); }
+.section { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
+.sectionTitle { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.figure { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
+.figureHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-8); }
+.figureLabel { font: var(--mw-type-label); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--mw-space-8); margin: 0; }
+.total b { font: var(--mw-type-hero); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+.total span { font: var(--mw-type-body); color: var(--mw-text-2); }
+.compare { margin: 0 0 var(--mw-space-8); font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.assumed { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 
-/* Dari mana hematnya: the bar, then a card of rows with a thin bar each */
-.sources { display: flex; flex-direction: column; gap: var(--mw-space-12); }
+/* The bar and its parts in words */
 .bar { display: flex; gap: 2px; height: 8px; margin: 0; padding: 0; border-radius: var(--mw-radius-full); overflow: hidden; list-style: none; }
 .barTall { height: 12px; }
 .seg { height: 100%; min-width: 4px; flex: var(--share, 1) 1 0; }
 .seg1 { background: var(--mw-chart-emisi-1); }
 .seg2 { background: var(--mw-chart-emisi-2); }
 .seg3 { background: var(--mw-chart-emisi-3); }
-.srcList { display: flex; flex-direction: column; margin: 0; padding: 6px var(--mw-space-16); list-style: none; border-radius: var(--mw-radius-20); background: var(--mw-surface); border: 1px solid var(--mw-outline); box-shadow: var(--mw-elev-card); }
-.source { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; }
-.source + .source { border-top: 1px solid var(--mw-outline); }
-.sourceTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mw-space-8); }
-.sourceName { display: flex; align-items: center; gap: var(--mw-space-8); min-width: 0; font: 600 13px/18px var(--mw-font-sans); }
 .swatch { flex: none; width: 10px; height: 10px; border-radius: var(--mw-radius-full); }
-.sourceValue { flex: none; font: 800 15px/18px var(--mw-font-condensed); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--mw-emisi-accent); }
+.parts { display: flex; flex-wrap: wrap; gap: var(--mw-space-4) var(--mw-space-16); margin: 0; padding: 0; list-style: none; }
+.parts li { display: inline-flex; align-items: center; gap: 6px; font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.parts b { font: var(--mw-type-label); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+
+/* Kamu isi: a count per row */
+.count { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-8) var(--mw-space-12); min-height: 56px; padding: var(--mw-space-12) var(--mw-space-16); }
+.countText { flex: 1 1 96px; min-width: 0; display: flex; flex-direction: column; }
+.countLabel { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.countSub { font: var(--mw-type-body-small); font-variant-numeric: tabular-nums; color: var(--mw-text-2); overflow-wrap: anywhere; }
+.stepper { flex: none; display: flex; align-items: center; margin-left: auto; border-radius: var(--mw-radius-full); background: var(--mw-surface-2); }
+.stepper button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--mw-radius-full); background: none; color: var(--mw-primary); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stepper button:active { background: var(--mw-press); }
+.stepper button:disabled { color: var(--mw-disabled-fg); cursor: default; background: none; }
+.stepper svg { width: 20px; height: 20px; }
+.stepper input { width: 48px; height: 44px; padding: 0; border: 0; border-radius: var(--mw-radius-8, 8px); background: none; font: var(--mw-type-body-strong); font-variant-numeric: tabular-nums; text-align: center; color: var(--mw-text-1); appearance: textfield; -moz-appearance: textfield; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+.stepper input::placeholder { color: var(--mw-text-2); opacity: 1; }
+.stepper[data-error] { box-shadow: inset 0 0 0 2px var(--mw-error); }
+.countError { flex: 1 1 100%; font: var(--mw-type-body-small); color: var(--mw-error); text-align: right; overflow-wrap: anywhere; }
+
+/* Seluruh acara (the sheet) */
+.stats { margin: 0; }
+.stats > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--mw-space-12); padding: var(--mw-space-12) 0; border-top: 1px solid var(--mw-outline); }
+.stats > div:first-child { padding-top: 0; border-top: 0; }
+.stats dt { min-width: 0; font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.stats dd { flex: none; margin: 0 0 0 auto; font: var(--mw-type-body-strong); font-variant-numeric: tabular-nums; }
+.sources { display: flex; flex-direction: column; gap: var(--mw-space-16); margin: 0; padding: 0; list-style: none; }
+.sources li { display: flex; flex-direction: column; gap: 6px; }
+.sourceTop { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--mw-space-8); font: var(--mw-type-body); font-variant-numeric: tabular-nums; }
+.sourceTop b { font: var(--mw-type-body-strong); }
 .sourceBar { display: block; height: 6px; border-radius: 6px; background: var(--mw-outline); overflow: hidden; }
 .sourceBar > i { display: block; height: 100%; border-radius: 6px; }
 .sourceNote { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 
-/* Katalog emisi (closed until opened) */
-.how { padding: 0; border-radius: var(--mw-radius-20); }
-.howRow { display: flex; align-items: center; gap: var(--mw-space-12); width: 100%; min-height: 56px; padding: var(--mw-space-8) var(--mw-space-16); border: 0; background: none; color: var(--mw-text-1); font: var(--mw-type-body-strong); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: var(--mw-radius-16); }
-.howText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.howLabel { min-width: 0; overflow-wrap: anywhere; font: 800 20px/20px var(--mw-font-condensed); letter-spacing: 0.03em; text-transform: uppercase; }
-.howSub { font: var(--mw-type-body-small); font-weight: 400; color: var(--mw-text-2); overflow-wrap: anywhere; }
-.howChevron { flex: none; width: 20px; height: 20px; color: var(--mw-text-3); transition: transform var(--mw-motion-base); }
-.howChevron[data-open] { transform: rotate(180deg); }
-.howBody { display: flex; flex-direction: column; gap: var(--mw-space-12); padding: var(--mw-space-4) var(--mw-space-16) var(--mw-space-16); font: var(--mw-type-body); color: var(--mw-text-2); }
-.howBody[hidden] { display: none; }
-.howBody p { margin: 0; }
-.howLead { color: var(--mw-text-1); font: var(--mw-type-body-strong); }
-.factorHead { margin: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
+/* Katalog emisi (in the guide) */
 .catalog { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .catRow { display: flex; align-items: center; gap: var(--mw-space-12); min-height: 48px; }
 .catRow + .catRow { border-top: 1px solid var(--mw-outline); }
@@ -80,44 +90,11 @@
 .catNote { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--mw-space-8); font: var(--mw-type-body-small); }
 .catNote > span:last-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 
-/* Tips and "Detail keseluruhan" */
-.tips { display: flex; flex-direction: column; gap: var(--mw-space-12); margin: 0; padding: 0; list-style: none; }
-.tip { display: flex; align-items: flex-start; gap: var(--mw-space-12); font: var(--mw-type-body); color: var(--mw-text-1); }
-.tip > svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--mw-emisi-accent); }
-.tip > span { min-width: 0; overflow-wrap: anywhere; }
-.allBody { display: flex; flex-direction: column; gap: var(--mw-space-12); padding: var(--mw-space-4) var(--mw-space-16) var(--mw-space-16); }
-.allBody[hidden] { display: none; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: var(--mw-space-8); margin: 0; padding: 0; }
-.stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-16); background: var(--mw-surface-2, var(--mw-outline)); }
-.statLabel { font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
-.statValue { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--mw-space-4); margin: 0; font: 800 24px/26px var(--mw-font-condensed); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
-.statUnit { font: var(--mw-type-caption-strong); color: var(--mw-text-2); white-space: nowrap; }
-.nestedHow { box-shadow: none; border: 1px solid var(--mw-outline); }
-
-.auto { display: flex; align-items: flex-start; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }
-.auto > svg { flex: none; width: 20px; height: 20px; }
-
-@media (prefers-reduced-motion: reduce) { .howChevron { transition: none; } }
-
 /* The fourth part (a person's devices) is the gold accent: the three greens are taken. */
 .seg4 { background: var(--mw-gold-ink); }
 .tile .seg4 { background: color-mix(in srgb, var(--mw-on-eco) 14%, transparent); }
 
-/* Hitung jejakmu: tiles (24 Nov 2026, as Pra WAM's calculator). One column on a narrow phone, two from ~310 px of content. */
-.form { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
-.formLead, .formNote { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(152px, 1fr)); gap: var(--mw-space-8); }
-.ft { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-20); background: var(--mw-surface); border: 1px solid var(--mw-outline); box-shadow: var(--mw-elev-card); }
-.ftHead { display: flex; align-items: center; gap: var(--mw-space-8); min-width: 0; }
-.ftIcon { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--mw-radius-full); background: var(--mw-primary-container, var(--mw-surface-2)); color: var(--mw-primary); }
-.ftIcon > svg { width: 16px; height: 16px; }
-.ftLabel { min-width: 0; font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); overflow-wrap: anywhere; }
-.ftBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ftValue { font: 800 28px/30px var(--mw-font-condensed); font-variant-numeric: tabular-nums; color: var(--mw-text-1); overflow-wrap: anywhere; }
-.ftValue small { font: var(--mw-type-caption-strong); color: var(--mw-text-2); }
-.ftSub { font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
-.ftLock { display: flex; align-items: center; gap: 4px; font: var(--mw-type-caption); color: var(--mw-text-2); }
-.ftLock > svg { flex: none; width: 12px; height: 12px; }
+/* The tap chips of Navigator WAM's form (NavigatorCarbonScreen) */
 .quickRow { display: flex; flex-wrap: wrap; gap: var(--mw-space-4); }
 .quickChip {
   min-height: 36px; padding: 0 var(--mw-space-12); border: 1px solid var(--mw-outline);
@@ -129,14 +106,12 @@
   background: var(--mw-primary-container); border-color: var(--mw-gold); color: var(--mw-brand-deep);
 }
 .quickChip:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 2px; }
-.ftFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--mw-space-8); margin-top: auto; }
-.ftKg { font: 800 20px/28px var(--mw-font-condensed); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: var(--mw-emisi-accent); }
+
+/* The form's notes and the "Berangkat sendiri" sheet */
+.formNote { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .saveError { margin: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-16); background: var(--mw-error-container); color: var(--mw-on-error-container); font: var(--mw-type-body-small); overflow-wrap: anywhere; }
 .sheetBody { display: flex; flex-direction: column; gap: var(--mw-space-16); }
 .sheetGroup { display: flex; flex-direction: column; gap: var(--mw-space-8); }
 .sheetLabel { font: var(--mw-type-cap); letter-spacing: var(--mw-ls-cap); text-transform: uppercase; color: var(--mw-text-2); }
 .refs { margin: 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .refs a { color: var(--mw-primary); text-decoration: underline; }
-
-/* The small "Panduan" link under the green card (KONTRAK 44), tucked close to it. */
-.guideLink { display: flex; justify-content: flex-start; margin-top: calc(var(--mw-space-12) * -1); }

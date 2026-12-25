@@ -40,11 +40,11 @@ function stubSave(response: { ok: boolean; status?: number; body: unknown }) {
 }
 
 describe("Jejak karbon: kalkulator", () => {
-  it("the points note sits under Hitung jejakmu with Admin's number; none without it or once answers are closed", () => {
+  it("the points note sits under Kamu isi with Admin's number; none without it or once answers are closed", () => {
     const { unmount } = render(<CarbonScreen model={model()} karbonPoints={30} />);
     const note = document.querySelector("[data-point-hint='karbon']")!;
     expect(note.textContent).toBe("+30 poin sekali saat kamu mengisi, tidak harus lengkap");
-    expect(note.closest("section")!.querySelector("h2")!.textContent).toBe("Hitung jejakmu");
+    expect(note.closest("form")!.querySelector("h2")!.textContent).toBe("Kamu isi");
     unmount();
     const plain = render(<CarbonScreen model={model()} />);
     expect(document.querySelector("[data-point-hint]")).toBeNull();
@@ -53,17 +53,32 @@ describe("Jejak karbon: kalkulator", () => {
     expect(document.querySelector("[data-point-hint]")).toBeNull();
   });
 
-  it("six tiles: what the event's data fills says so, the person's three are fields, each with its kilograms", () => {
-    render(<CarbonScreen model={model()} />);
-    expect(screen.getByRole("heading", { level: 2, name: "Hitung jejakmu" })).toBeTruthy();
-    for (const name of ["Perjalanan", "Kamar", "Makan"]) {
-      const tile = screen.getByRole("region", { name });
-      expect(within(tile).getByText("Dari data acara")).toBeTruthy();
-      expect(tile.textContent).toMatch(/\d(,\d)? kg|\d+ kg/);
-    }
-    expect(screen.getByRole("region", { name: "Kamar" }).textContent).toContain("Sekamar 3 orang");
+  it("each thing in one place: what the person fills in (with Simpan under it), then what the event's data filled in", () => {
+    const { container } = render(<CarbonScreen model={model()} />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Kamu isi", "Dari data acara"]);
+    const form = screen.getByRole("form", { name: "Kamu isi" });
     for (const name of ["Botol plastik", "Laptop", "Isi daya HP"]) expect(field(name).value).toBe("");
-    expect(screen.getByRole("button", { name: "Simpan" })).toBeTruthy();
+    expect(within(form).getByRole("button", { name: /^Berangkat sendiri/ })).toBeTruthy();
+    expect(within(form).getByRole("button", { name: "Simpan" })).toBeTruthy();
+    const data = screen.getByRole("region", { name: "Dari data acara" });
+    expect(data.textContent).toBe("Dari data acaraKamar3 malam, sekamar 3 orang63 kgPerjalananKereta 1.040 km · Shuttle 360 km28 kgMakan12 porsi23 kg");
+    expect(within(data).queryByRole("button")).toBeNull();
+    // Nothing is said twice, and nothing that explains is on this screen: that is the guide's.
+    expect(container.textContent?.match(/Shuttle 360 km/g)).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/Langkah kecil|Katalog emisi|faktor/);
+  });
+
+  it("minus and plus count in whole steps, from 0 to the limit; the number can be typed too", () => {
+    render(<CarbonScreen model={model()} />);
+    const less = screen.getByRole("button", { name: "Kurangi Isi daya HP" }) as HTMLButtonElement;
+    const more = screen.getByRole("button", { name: "Tambah Isi daya HP" }) as HTMLButtonElement;
+    expect(less.disabled).toBe(true);
+    fireEvent.click(more); fireEvent.click(more);
+    expect(field("Isi daya HP").value).toBe("2");
+    fireEvent.click(less);
+    expect(field("Isi daya HP").value).toBe("1");
+    fireEvent.change(field("Isi daya HP"), { target: { value: "20" } });
+    expect(more.disabled).toBe(true);
   });
 
   it("typing counts at once: the total on top and the tile follow, before anything is saved", () => {
@@ -71,7 +86,7 @@ describe("Jejak karbon: kalkulator", () => {
     const before = total();
     fireEvent.change(field("Botol plastik"), { target: { value: "20" } });
     expect(total()).not.toBe(before);
-    expect(screen.getByText("2,0 kg", { selector: "span" })).toBeTruthy();
+    expect(screen.getByText("botol · 2,0 kg")).toBeTruthy();
     expect(screen.getByText("Belum disimpan")).toBeTruthy();
     fireEvent.change(field("Botol plastik"), { target: { value: "" } });
     expect(total()).toBe(before);
@@ -99,7 +114,7 @@ describe("Jejak karbon: kalkulator", () => {
   it("Berangkat sendiri opens a sheet; an incomplete trip is refused in words, a complete one replaces the group's trip", () => {
     render(<CarbonScreen model={model()} />);
     const before = total();
-    fireEvent.click(screen.getByRole("button", { name: "Berangkat sendiri?" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Berangkat sendiri/ }));
     const sheet = screen.getByRole("dialog");
     fireEvent.click(within(sheet).getByRole("button", { name: "Pakai perjalanan ini" }));
     expect(within(sheet).getAllByText("Isi asal dan jarak 1–3.000 km.").length).toBeGreaterThan(0);
@@ -108,17 +123,16 @@ describe("Jejak karbon: kalkulator", () => {
     fireEvent.change(within(sheet).getByRole("spinbutton", { name: /Jarak sekali jalan/ }), { target: { value: "410" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Pakai perjalanan ini" }));
     expect(total()).not.toBe(before);
-    expect(screen.getByRole("region", { name: "Perjalanan" }).textContent).toContain("Berangkat sendiri dari Magelang");
-    expect(screen.getByRole("region", { name: "Perjalanan" }).textContent).toContain("820");
-    expect(screen.getByRole("button", { name: "Ubah" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Berangkat sendiri/ }).textContent).toBe("Berangkat sendiriDari Magelang · Mobil 820 km172 kg");
+    expect(screen.getByRole("region", { name: "Dari data acara" }).textContent).not.toContain("Perjalanan");
   });
 
   it("Ikut rombongan in the sheet takes the person back to the group's trip", () => {
     render(<CarbonScreen model={model({ answer: sampleCarbonOwnAnswer })} />);
-    expect(screen.getByRole("region", { name: "Perjalanan" }).textContent).toContain("Magelang");
-    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    expect(screen.getByRole("button", { name: /^Berangkat sendiri/ }).textContent).toContain("Magelang");
+    fireEvent.click(screen.getByRole("button", { name: /^Berangkat sendiri/ }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Ikut rombongan" }));
-    expect(screen.getByRole("region", { name: "Perjalanan" }).textContent).toContain("Kereta 1.040 km");
+    expect(screen.getByRole("region", { name: "Dari data acara" }).textContent).toContain("Kereta 1.040 km");
   });
 
   it("Lainnya is not counted and says so", () => {
@@ -154,8 +168,9 @@ describe("Jejak karbon: kalkulator", () => {
   it("closed: the fields are read-only, no Simpan, and it says so", () => {
     render(<CarbonScreen model={model({ open: false, answer: sampleCarbonAnswer })} />);
     expect(screen.queryByRole("button", { name: "Simpan" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Berangkat sendiri?" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Berangkat sendiri/ })).toBeNull();
     expect(field("Botol plastik").disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Tambah Botol plastik" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Pengisian sudah ditutup.")).toBeTruthy();
   });
 
@@ -178,30 +193,31 @@ describe("Jejak karbon: kalkulator", () => {
   });
 
   it("privacy: no other person's name anywhere on the page", () => {
-    const { container } = render(<CarbonScreen model={model({ answer: sampleCarbonOwnAnswer })} howOpen />);
+    const { container } = render(<CarbonScreen model={model({ answer: sampleCarbonOwnAnswer })} overallOpen />);
     for (const person of Object.values(samplePeople)) expect(container.textContent, person.name).not.toContain(person.name);
   });
 
-  it("no cut text: nothing on the page is clipped by ellipsis or nowrap, and the tiles wrap in a grid that folds to one column", () => {
+  it("no cut text: nothing on the page is clipped by ellipsis or nowrap, and a count's control drops under its words", () => {
     const { container } = render(<CarbonScreen model={model()} />);
     expect(container.querySelectorAll("form").length).toBe(1);
     // Text is never given a fixed single line: the stylesheet has no ellipsis or clamp (the kit's rule 15).
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const cssText = require("node:fs").readFileSync(require("node:path").join(process.cwd(), "src/components/main-wam/peserta/karbon/karbon.module.css"), "utf8") as string;
     expect(cssText).not.toMatch(/text-overflow:\s*ellipsis|line-clamp/);
-    expect(cssText).toMatch(/\.tiles\s*{[^}]*repeat\(auto-fit,\s*minmax\(152px/);
+    expect(cssText).toMatch(/\.count\s*{[^}]*flex-wrap:\s*wrap/);
   });
 
   it("in English", () => {
     render(<LangProvider lang="en"><CarbonScreen model={model()} /></LangProvider>);
-    expect(screen.getByRole("heading", { level: 2, name: "Count your footprint" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Travelling on your own?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "You fill in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Travelling on your own/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
-    expect(screen.getAllByText("From the event's data").length).toBe(3);
+    expect(screen.getByRole("region", { name: "From the event's data" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More: Laptop use" })).toBeTruthy();
   });
 
   it("axe finds nothing to fix (page, sheet open, closed)", async () => {
-    render(<CarbonScreen model={model({ answer: sampleCarbonOwnAnswer })} howOpen />);
+    render(<CarbonScreen model={model({ answer: sampleCarbonOwnAnswer })} overallOpen />);
     expect(await violations()).toEqual([]);
     cleanup();
     render(<CarbonScreen model={model()} initialSheet />);
