@@ -19,7 +19,7 @@ import css from "./momen.module.css";
  * keys when the stack has focus; there are no next/previous buttons.
  * Instan n02 (FigCraft, locked 23 Dec 2026): the front photo is a big rounded card, the next unseen one peeks
  * behind it at the top (smaller, dimmed) and comes forward when the front one is thrown off (rotate + slide).
- * Inside the front card, at the bottom on a dark gradient: the caption, centred, and under it the reactions
+ * Inside the front card, at the bottom on a light fade: the caption, centred, and under it the reactions
  * pill (one tap opens who reacted). The owner, the comments and the reactions to give live under the card
  * (MomenStack). Reduced motion: no throw, the next photo fades in.
  */
