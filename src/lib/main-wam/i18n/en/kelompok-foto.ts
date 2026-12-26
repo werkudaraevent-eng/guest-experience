@@ -4,8 +4,7 @@ import type { idKelompokFoto } from "../id/kelompok-foto";
 export const enKelompokFoto: Record<keyof typeof idKelompokFoto, string> = {
   "kelompokFoto.alt": "Group photo of {name}",
   "kelompokFoto.empty": "No group photo yet",
-  "kelompokFoto.standard": "Standard picture, until the team adds its photo",
-  "kelompokFoto.standardAlt": "Standard picture of team {name}",
+  "kelompokFoto.pictureAlt": "Picture of team {name}",
   "kelompokFoto.add": "Add a group photo",
   "kelompokFoto.change": "Change group photo",
   "kelompokFoto.left": "{n, plural, one {# change left} other {# changes left}}",

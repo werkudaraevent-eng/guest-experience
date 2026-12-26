@@ -12,7 +12,7 @@ import { failText, mwRequest, MwRequestError } from "../request";
 import { prepareTeamPhoto, uploadTeamPhoto, type TeamPhotoTicket } from "./fotoUnggah";
 import css from "./kelompok.module.css";
 
-/** The photo at the top of the team card. While there is none: the team's standard picture, said to be that (or its name, for a kelompok without a picture). */
+/** The photo at the top of the team card. While there is none: the team's own picture, without a caption (or its name, for a kelompok without a picture). */
 export function TeamPhotoFrame({ number, name, url }: { number: number; name: string; url: string | null }) {
   const t = useT();
   if (url) {
@@ -22,11 +22,8 @@ export function TeamPhotoFrame({ number, name, url }: { number: number; name: st
   }
   const picture = teamPicture(number, "lebar");
   if (picture) {
-    return <figure className={css.photoStandard}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={css.photo} src={picture} alt={t("kelompokFoto.standardAlt", { name })} width={1024} height={683} decoding="async" />
-      <figcaption>{t("kelompokFoto.standard")}</figcaption>
-    </figure>;
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className={css.photo} src={picture} alt={t("kelompokFoto.pictureAlt", { name })} width={1024} height={683} decoding="async" />;
   }
   return <div className={css.photoEmpty} role="img" aria-label={t("kelompokFoto.empty")}>
     <span className={css.photoEmptyName} aria-hidden>{name}</span>

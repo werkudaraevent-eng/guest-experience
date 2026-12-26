@@ -36,10 +36,9 @@ export function PhotoSection({ groupId, number, label, photo, busy, onUpload, on
         ? <img className={own.photo} src={photo.url} alt={`Foto ${label}`} width={240} height={160} />
         : picture
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img className={own.photo} src={picture} alt={`Gambar standar ${label}`} width={240} height={160} />
+          ? <img className={own.photo} src={picture} alt={`Gambar ${label}`} width={240} height={160} />
           : <div className={own.photoEmpty}>Belum ada foto</div>}
       <div className={own.photoText}>
-        {!photo.url && picture && <p>Belum ada foto. Aplikasi dan layar TV memakai gambar standar ini.</p>}
         <p>Anggota sudah memakai <strong>{used} dari {TEAM_PHOTO_MAX_CHANGES}</strong> kali ganti foto.{photo.left === 0 ? " Mereka tidak bisa mengganti lagi sampai jatahnya dikembalikan." : ""}</p>
         <p className={own.photoHint}>Foto yang dipasang panitia tidak mengurangi jatah anggota.</p>
         {!photo.ready && <p className={own.photoHint}>Penyimpanan foto belum disiapkan, jadi foto belum bisa diunggah.</p>}

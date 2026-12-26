@@ -814,7 +814,7 @@ Klasemen bisa memakai foto masing-masing.
   `LayarView.teamPhotos`. TV membuka foto lewat `/api/layar/{key}/tim/{nomor}` dengan kunci layarnya sendiri.
 - **Beban**: daftar foto dibaca paling banyak dua kali semenit per server; peramban memakai ulang pengalihan foto 50 menit. Foto baru
   tampil di layar lain paling lambat sekitar 30 detik setelah layar itu mengambil data lagi.
-- Selama belum ada foto, Kelompokku dan Admin menulis bahwa yang tampil adalah gambar standar.
+- Layar tidak menjelaskan bahwa itu gambar standar (pemilik, 26 Des 2026): cukup gambarnya, terserah tim mau mengganti atau tidak.
 
 ## Profil teman sekamar (Kamar, 24 Nov 2026)
 
