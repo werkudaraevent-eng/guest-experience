@@ -777,7 +777,9 @@ Ringkasan BOD/panitia di aplikasi WAM 2026 tidak ada lagi: kartu "Ringkasan" di 
 Pemilik: "harusnya di bawah podium list lengkap kelompoknya ada 6 jadi tampilkan saja". `KlasemenScreen` memakai satu kartu:
 podium tiga besar, lalu daftar **semua** kelompok (peringkat 1 sampai 6, tiga besar ikut lagi), menggantikan tabel 4 sampai 6 (24 Des).
 Kelompok sendiri diberi latar dan tulisan "Kelompokmu". Sebelum ada poin: tanpa podium dan tanpa peringkat. Rapor kelompokku tetap di
-bawahnya, satu baris per sumber poin.
+bawahnya, satu baris per sumber poin, ditambah **Penyesuaian** bila panitia memberi poin di luar sumber itu (bukan nol), supaya
+rincian selalu cocok dengan total. Lingkaran kelompok di layar ini berisi huruf awal nama, bukan nomor kelompok (`GroupBadge mark`),
+supaya nomor tidak terbaca sebagai peringkat.
 
 ## Profil teman sekamar (Kamar, 24 Nov 2026)
 

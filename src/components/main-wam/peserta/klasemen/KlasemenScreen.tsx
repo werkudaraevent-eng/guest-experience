@@ -26,6 +26,9 @@ export function rankedStandings(groups: readonly GroupStanding[]): (GroupStandin
 
 const points = (group: Pick<GroupStanding, "scores">) => standingTotal(group).toLocaleString("id-ID");
 
+/** The badge's letter here: a kelompok number next to a place reads as a second ranking (owner, 26 Dec 2026). */
+const initial = (name: string) => name.trim().charAt(0).toLocaleUpperCase("id-ID") || undefined;
+
 /** A kelompok's people by name (nama panggilan), for its sheet. */
 export const membersByName = (members: readonly Member[]): Member[] =>
   [...members].sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base" }) || a.id.localeCompare(b.id));
@@ -99,7 +102,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                       >
                         <span className={own.stepHead}>
                           {place === 1 && <Trophy aria-hidden className={own.stepIcon} />}
-                          <GroupBadge number={g.number} size={place === 1 ? "l" : "m"} />
+                          <GroupBadge number={g.number} mark={initial(g.name)} size={place === 1 ? "l" : "m"} />
                           <span className={own.stepName}>{g.name}</span>
                           <span className={own.stepPoints}>{points(g)} <span className={own.unit}>poin</span></span>
                         </span>
@@ -131,7 +134,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                     >
                       {scored && <span className={own.colRank}>{g.rank}</span>}
                       <span className={own.colTeam}>
-                        <GroupBadge number={g.number} size="s" />
+                        <GroupBadge number={g.number} mark={initial(g.name)} size="s" />
                         <span className={own.tableText}>
                           <span className={own.tableName}>{g.name}</span>
                           {mine && <span className={own.mineLabel}>Kelompokmu</span>}
@@ -165,6 +168,13 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                 <dd>{myGroup.scores[key].toLocaleString("id-ID")}</dd>
               </div>
             ))}
+            {/* Points from the panitia outside the sources above, so the rows always add up to the total. */}
+            {myGroup.scores.adjustment !== 0 && (
+              <div className={own.raporRow}>
+                <dt>Penyesuaian</dt>
+                <dd>{myGroup.scores.adjustment.toLocaleString("id-ID")}</dd>
+              </div>
+            )}
           </dl>
         </section>
         )}

@@ -17,7 +17,7 @@ export default async function PreviewKlasemen({ searchParams }: { searchParams: 
   const groups: GroupStanding[] = SAMPLE_GROUPS_V2.slice(0, 6).map((group, index) => {
     const [gts, karaoke, bingo, wahana, misi, momen, karbon] = params.poin === "nol" ? [0, 0, 0, 0, 0, 0, 0] : points[index % points.length];
     return { id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })),
-      scores: { ...EMPTY_SCORES, gts, karaoke, bingo, wahana, misi, momen, karbon } };
+      scores: { ...EMPTY_SCORES, gts, karaoke, bingo, wahana, misi, momen, karbon, adjustment: params.poin === "nol" ? 0 : [0, 0, 50, 0, 0, 0][index] } };
   });
   const locked = params.tampil === "terkunci";
   return <Frame path="/wam2026/klasemen" now={previewTime({ waktu: "pemaparan" })}>

@@ -115,6 +115,24 @@ describe("Klasemen WAM", () => {
     expect(screen.getAllByText("Kelompokmu")).toHaveLength(1);
   });
 
+  it("puts the kelompok's letter in its badge, never its number, so only the place is a number", () => {
+    render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId={null} />);
+    expect(rowOf(/ASTRA/).textContent).toBe("5AASTRA5");
+    const first = within(screen.getByRole("list", { name: "Tiga besar" })).getAllByRole("button")[1];
+    expect(first.textContent).toBe("NNEON50 poin1");
+  });
+
+  it("shows the panitia's adjustment in the rapor only when there is one, so the rows add up to the total", () => {
+    const adjusted = six.map(group => group.id === "t1" ? { ...group, scores: { ...group.scores, adjustment: -20 } } : group);
+    const { rerender } = render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId="t1" />);
+    const rapor = () => screen.getByRole("region", { name: "Rapor OPUS" });
+    expect(within(rapor()).queryByText("Penyesuaian")).toBeNull();
+    rerender(<KlasemenScreen canPeek={false} revealed groups={adjusted} myGroupId="t1" />);
+    expect(within(rapor()).getByText("Penyesuaian").nextElementSibling?.textContent).toBe("-20");
+    const sum = within(rapor()).getAllByRole("definition").reduce((total, item) => total + Number(item.textContent), 0);
+    expect(sum).toBe(10);
+  });
+
   it("shows no podium and no place while every kelompok is at 0", () => {
     const zero = six.map(group => ({ ...group, scores: EMPTY_SCORES }));
     expect(rankedStandings(zero).map(group => group.rank)).toEqual([null, null, null, null, null, null]);
