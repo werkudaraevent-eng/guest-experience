@@ -827,6 +827,15 @@ Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing puny
 - Suara Vote dibaca per halaman (`readAllPages`), juga untuk kendali panitia, supaya juara di TV dan di panitia selalu sama walau suara lebih dari 1.000 baris.
 - Tanpa migrasi. Pratinjau: `/dev-preview/wam2026/layar?g=vote&tahap=hasil`, `&live=1` untuk tampilan HP.
 
+## Night Bingo di HP peserta: papan dan momen Bingo (26 Des 2026, permintaan pemilik)
+
+- Tombol "Arah ke BNS" dihapus: papan dibuka saat peserta sudah di BNS.
+- **Papan** mengikuti desain halaman 22: nama kelompok, tiga angka (Poin tim, Garis, Kotak sah), lalu 4 x 4 kotak. Kotak bagian garis jadi berwarna merah penuh dan bertanda "Garis"; status lain punya ikon dan teks, bukan warna saja.
+- **Momen Bingo** (`BingoMoment.tsx`): satu layar penuh saat garis baru jadi ("Bingo", garisnya menyala berurutan, +300 per garis) atau saat 16 kotak sah ("Papan penuh", +500). Garis yang jadi bersamaan ditampilkan sekali jalan. Gerak dimatikan bila HP meminta gerak dikurangi.
+- Muncul **sekali per HP** (`useBingoSeen.ts`, `mw-bingo-garis:{kelompok}` di penyimpanan HP), juga untuk anggota yang baru membuka papan sesudah garisnya jadi. Menunggu sheet kotak ditutup dan foto selesai terkirim.
+- Papan membaca ulang tiap 15 detik selama terbuka, supaya keputusan panitia sampai ke semua anggota tanpa menutup aplikasi; berhenti saat papan penuh.
+- Aturan garis dan poin di satu tempat (`lib/main-wam/bingo.ts`: `BINGO_LINES`, `bingoTotal`, `bingoNews`). Bonus garis dan papan penuh **belum** masuk Klasemen; menunggu keputusan pemilik.
+
 ## Deteksi misi otomatis dari foto Momen (25 Nov 2026, permintaan pemilik)
 
 Masalah pemilik: misi dan Momen terasa terpisah; foto Momen biasa yang kebetulan memenuhi syarat sebuah misi tidak dikenali. Sekarang arahnya dua: foto misi tetap ikut ke Momen, dan foto Momen biasa yang memenuhi syarat dikenali dan **diajukan dari foto yang sama** (tanpa unggah ulang).
