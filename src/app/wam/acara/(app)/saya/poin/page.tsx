@@ -1,4 +1,5 @@
 import { PointHistoryScreen, type TeamPoints } from "@/components/main-wam/peserta/saya/PointHistoryScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { moduleAllows } from "@/lib/main-wam/access";
 import { NO_POINT_PARTS } from "@/lib/main-wam/poin";
 import { SAMPLE_POIN } from "@/lib/main-wam/sample-v2";
@@ -25,5 +26,5 @@ export default async function PointHistoryPage() {
     pointHistory(context.viewer.id).catch(() => ({ rows: [], total: 0, parts: NO_POINT_PARTS, migrated: false })),
     teamPoints(context).catch(() => null),
   ]);
-  return <PointHistoryScreen rows={history.rows} total={history.total} parts={history.parts} team={team} migrated={history.migrated} />;
+  return <KeepScreen><PointHistoryScreen rows={history.rows} total={history.total} parts={history.parts} team={team} migrated={history.migrated} /></KeepScreen>;
 }

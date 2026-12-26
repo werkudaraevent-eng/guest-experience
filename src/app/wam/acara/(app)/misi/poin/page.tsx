@@ -1,4 +1,5 @@
 import { PointGuideScreen } from "@/components/main-wam/peserta/saya/PointGuideScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { readPointRules } from "@/lib/server/main-wam/poin";
@@ -10,5 +11,5 @@ export const metadata = { title: "Panduan misi · WAM", robots: { index: false }
 export default async function PointGuidePage() {
   await requireActionPage("misi", mainWamPath.pointGuide);
   const { rules } = await readPointRules();
-  return <PointGuideScreen rules={rules} />;
+  return <KeepScreen><PointGuideScreen rules={rules} /></KeepScreen>;
 }
