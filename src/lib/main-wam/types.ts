@@ -33,7 +33,13 @@ export type ModuleConfig = {
   replacePraWam?: boolean;
   /** Klasemen di Beranda peserta: Admin → Moderasi & Acara menyalakannya; tidak ada (false) sampai dinyalakan. */
   klasemenTampil?: boolean;
+  /**
+   * Layar TV of the games: `versi` is part of the links' key ("Ganti tautan" raises it, so the old links stop), and
+   * `voteHasil` the closed Vote session whose winners the panitia shows. Left out while both are at their start.
+   */
+  layar?: LayarSettings;
 };
+export type LayarSettings = { versi: number; voteHasil: string | null };
 
 /** Theme colour slots (the UI kit's DEFAULT_THEME keys, src/components/main-wam/theme/tokens.ts). */
 export const THEME_COLOR_KEYS = [
@@ -305,8 +311,6 @@ export type MwNotification = {
   link: string | null;
   /** Pinned on Beranda until (pengumuman penting); null = not pinned. */
   pinnedUntil: string | null;
-  /** A Pra WAM note (no Main WAM metadata): shown plainly. */
-  fromPraWam: boolean;
   /** Info or warning (a schedule change, or a panitia's announcement marked so); filled by the readers in notes.ts. */
   tone?: NoteTone;
 };

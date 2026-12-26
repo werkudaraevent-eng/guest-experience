@@ -1,0 +1,55 @@
+/* Momen Bingo: satu layar penuh, malam KV Shaping Tomorrow, sama di mode terang dan gelap. Tokens only. */
+.moment {
+  box-sizing: border-box; width: min(100%, var(--mw-column)); max-width: none; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0;
+  background: var(--mw-media-kv-ink); color: var(--mw-media-kv-on); overflow-y: auto; overscroll-behavior: contain;
+}
+.moment::backdrop { background: var(--mw-media-kv-ink); }
+.inner {
+  box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: var(--mw-space-16);
+  padding: calc(var(--mw-space-24) + var(--mw-safe-top)) var(--mw-space-24) calc(var(--mw-space-24) + var(--mw-safe-bottom));
+}
+.group { display: flex; align-items: center; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-body); font-weight: 600; color: var(--mw-media-kv-on-2); }
+
+/* Selebar papan: lima huruf satu baris, "Papan penuh" dua baris. Lebar papan juga dibatasi tinggi layar. */
+.moment { container-type: inline-size; }
+.word { margin: 0; font: 800 clamp(64px, 23cqw, 104px) / 0.95 var(--mw-display-font); letter-spacing: -0.035em; color: var(--mw-media-kv-bright); outline: none; }
+.wordFull { font-size: clamp(48px, 16.5cqw, 76px); line-height: 1; max-width: 6em; }
+
+.board { position: relative; width: min(100%, 44dvh); aspect-ratio: 1; display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 6px; }
+.chains { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chains line { stroke: var(--mw-media-kv-ember-2); stroke-width: 0.22; stroke-dasharray: 1; }
+.square { position: relative; display: grid; place-items: center; min-width: 0; padding: 4px; border-radius: var(--mw-radius-12); background: var(--mw-media-kv-fill); overflow: hidden; }
+.square svg { width: 20px; height: 20px; color: var(--mw-media-kv-ember-2); }
+.sah, .old { background: var(--mw-media-kv-ink-2); }
+.lit { background: var(--mw-media-kv-ember-button); }
+.square b { max-width: 100%; font: 600 11px/1.2 var(--mw-font-sans); text-align: center; color: var(--mw-media-kv-bright); overflow-wrap: break-word; }
+
+.text { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-media-kv-on); text-wrap: balance; }
+.points { margin: 0; display: flex; flex-direction: column; gap: var(--mw-space-4); }
+.points > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mw-space-12); }
+.points dt { font: var(--mw-type-body); color: var(--mw-media-kv-on-2); }
+.points dd { margin: 0; font: var(--mw-type-subtitle); font-variant-numeric: tabular-nums; color: var(--mw-media-kv-ember-2); }
+.points .total dd { font: var(--mw-type-stat-l); font-weight: 700; color: var(--mw-media-kv-bright); }
+.action { flex: none; position: sticky; bottom: calc(var(--mw-space-16) + var(--mw-safe-bottom)); background: var(--mw-media-kv-on); color: var(--mw-media-kv-ink); }
+
+/* HP pendek: papan dan judul mengecil supaya poin dan tombolnya tetap terlihat. */
+@media (max-height: 700px) {
+  .inner { gap: var(--mw-space-12); padding-block: calc(var(--mw-space-16) + var(--mw-safe-top)) calc(var(--mw-space-16) + var(--mw-safe-bottom)); }
+  .word { font-size: clamp(48px, 17cqw, 72px); }
+  .wordFull { max-width: none; font-size: clamp(36px, 13cqw, 56px); }
+}
+
+/* Kotak menyala berurutan sepanjang garis, lalu kalimat dan poinnya. */
+@media (prefers-reduced-motion: no-preference) {
+  .moment[open] { animation: moment-in 220ms ease-out; }
+  .word { animation: moment-word 520ms 120ms var(--mw-ease-decelerate) both; }
+  .lit { animation: moment-lit 360ms calc(420ms + var(--turn) * 130ms) var(--mw-ease-decelerate) both; }
+  .chains line { animation: moment-chain 560ms 420ms linear both; }
+  .text, .points { animation: moment-rise 320ms 1050ms var(--mw-ease-decelerate) both; }
+  .points { animation-delay: 1170ms; }
+}
+@keyframes moment-in { from { opacity: 0; } }
+@keyframes moment-word { from { opacity: 0; transform: translateY(28px); } }
+@keyframes moment-lit { from { background: var(--mw-media-kv-ink-2); transform: scale(0.86); } 60% { transform: scale(1.06); } }
+@keyframes moment-chain { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes moment-rise { from { opacity: 0; transform: translateY(12px); } }

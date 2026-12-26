@@ -234,6 +234,11 @@ export function votingCandidates(categories: readonly MwAwardCategory[], voted: 
     .map(category => ({ kind: "voting" as const, categoryId: category.id, title: category.title, closesAt: category.closesAt, until: category.closesAt }));
 }
 
+/** The Vote umum open now that this person may vote in and has not (openVoteFor on the server). */
+export function voteCandidate(open: { id: string; title: string; closesAt: string | null } | null): HomeCandidate | null {
+  return open ? { kind: "vote", sessionId: open.id, title: open.title, closesAt: open.closesAt, until: open.closesAt } : null;
+}
+
 const TICKET_KINDS = ["kereta", "bus"] as const;
 /** The travel card shows from this long before the day's first step. */
 export const TRAVEL_CARD_HOURS = 3;
@@ -308,7 +313,7 @@ export const pickCard = (candidates: readonly HomeCandidate[], modules: ModuleSw
 
 export type HomeCardView =
   | { kind: "pengumuman"; id: string; title: string; body: string; tone: NoteTone }
-  | { kind: "silent" | "voting" | "berangkat" | "survei"; title: string; sub: string; action: string; target: { silentSession?: string; survey?: string; direction?: "berangkat" | "pulang" };
+  | { kind: "vote" | "silent" | "voting" | "berangkat" | "survei"; title: string; sub: string; action: string; target: { silentSession?: string; survey?: string; direction?: "berangkat" | "pulang" };
     /** Berangkat only: the route, countdown and tiles of a train (null for a bus); `count` is the countdown's words on the server's clock. */
     trip?: TripCardView | null };
 
@@ -323,6 +328,10 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export function homeCardView(card: HomeCandidate, now: Date, lang: Lang = "id"): HomeCardView {
   switch (card.kind) {
     case "pengumuman": return { kind: "pengumuman", id: card.id, title: card.title, body: card.body, tone: card.tone ?? "info" };
+    case "vote": {
+      const until = untilWords(now, card.until, lang);
+      return { kind: "vote", title: card.title, sub: until ? t(lang, "peserta.home.voteSub", { until }) : t(lang, "peserta.home.voteSubBare"), action: t(lang, "peserta.home.voteAction"), target: {} };
+    }
     case "silent": {
       const until = untilWords(now, card.until, lang);
       return { kind: "silent", title: t(lang, "peserta.home.silentTitle"), sub: until ? t(lang, "peserta.home.silentSub", { until }) : t(lang, "peserta.home.silentSubBare"), action: t(lang, "peserta.home.silentAction"), target: { silentSession: card.sessionId } };

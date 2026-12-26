@@ -1,4 +1,5 @@
 import { SayaScreen } from "@/components/main-wam/peserta/saya/SayaScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { profileLine, roomRow } from "@/lib/main-wam/peserta/saya";
 import { moduleAllows } from "@/lib/main-wam/access";
 import { t } from "@/lib/main-wam/i18n";
@@ -29,7 +30,7 @@ export default async function SayaPage() {
     missionSettings().catch(() => null),
     isBod && !navigator ? loadCarbonAdmin().catch(() => null) : null,
   ]);
-  return <SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine({ department: viewer.department, position: navigator ? t(lang, "navigator.label") : undefined })} photo={viewer.photo}
+  return <KeepScreen><SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine({ department: viewer.department, position: navigator ? t(lang, "navigator.label") : undefined })} photo={viewer.photo}
     room={viewer.room ? roomRow(viewer.room, lang) : null} carbon={moduleOn(settings.modules, "karbon")} map={moduleOn(settings.modules, "peta")} mosaic={moduleOn(settings.modules, "mozaik")}
     figure={alias ? { name: alias.alias, persona: alias.persona, colors: alias.colors } : null}
     points={totals?.migrated ? totals.data.get(viewer.id)?.points ?? 0 : null}
@@ -40,5 +41,5 @@ export default async function SayaPage() {
     bodCarbonKg={carbonData?.total?.kg ?? null}
     rankingOpen={misiCfg?.leaderboardOpen ?? false}
     navigator={navigator}
-    demo={viewer.demo?.canSwitch ? viewer.demo.role : null} />;
+    demo={viewer.demo?.canSwitch ? viewer.demo.role : null} /></KeepScreen>;
 }

@@ -21,7 +21,7 @@ vi.mock("@/lib/server/main-wam/gate", async () => {
 });
 // The real role check (apiOnlyFor, moduleAllows "kelola"); the rate limit is stubbed.
 vi.mock("@/lib/server/main-wam/panitia/common", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/server/main-wam/panitia/common")>()), limitPerPerson: async () => undefined }));
-vi.mock("@/lib/server/http", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/server/http")>()), enforceRateLimit: async () => undefined }));
+vi.mock("@/lib/server/http", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/server/http")>()), enforceRateLimit: async () => undefined, enforcePersonRateLimit: async () => undefined }));
 vi.mock("@/lib/server/supabase/admin", () => ({ createPrivilegedClient: () => { throw new Error("no database in this test"); } }));
 vi.mock("@/lib/server/main-wam/bingo", () => ({
   bingoBoard: async () => { state.calls.push("board"); return { mode: "nyata", group: null, cells: [], maxRetries: 5, canSubmit: false }; },

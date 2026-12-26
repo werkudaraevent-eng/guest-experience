@@ -14,12 +14,14 @@ export async function GET() {
   });
 }
 
-/** POST {id, action: buka | tutup}: open a session (for its duration) or close it (panitia); the answer is the board again. */
+const DONE = { buka: "Vote dibuka.", tutup: "Vote ditutup.", tampilkan: "Juara tampil di layar.", sembunyikan: "Juara disembunyikan dari layar." } as const;
+
+/** POST {id, action}: buka (for its duration) or tutup a session, tampilkan or sembunyikan its winners on the big screen (panitia); the answer is the board again. */
 export async function POST(request: Request) {
   return handle(async () => {
     apiOnlyFor(await requireMainWamApi(), "kelola");
     checkOrigin(request);
     const input = validate(voteControlSchema, await readJson(request, 1_000));
-    return success(await controlVote(input, new Date()), input.action === "buka" ? "Vote dibuka." : "Vote ditutup.");
+    return success(await controlVote(input, new Date()), DONE[input.action]);
   });
 }

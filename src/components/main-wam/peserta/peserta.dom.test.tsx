@@ -171,6 +171,18 @@ describe("Saya", () => {
     expect(screen.getByRole("link", { name: /Misi dan poin.*340 poin/ }).getAttribute("href")).toBe(mainWamPath.missions);
   });
 
+  it("lists Klasemen WAM for a peserta only once the ranking is open, for BOD and Panitia always", () => {
+    const row = () => screen.queryByRole("link", { name: /Klasemen WAM/ });
+    const { rerender } = render(<SayaScreen {...props} />);
+    expect(row()).toBeNull();
+    rerender(<SayaScreen {...props} isBod />);
+    expect(row()).toBeTruthy();
+    rerender(<SayaScreen {...props} isCommittee />);
+    expect(row()).toBeTruthy();
+    rerender(<SayaScreen {...props} rankingOpen />);
+    expect(row()?.getAttribute("href")).toBe("/wam2026/klasemen");
+  });
+
   it("writes the Misi points with the thousands dot, like the Misi page (3.400, not 3400)", () => {
     render(<SayaScreen {...props} points={3400} />);
     expect(screen.getByRole("link", { name: /Misi dan poin.*3\.400 poin/ })).toBeTruthy();
@@ -427,5 +439,16 @@ describe("Agenda (T-P03, T-P04)", () => {
     render(<AgendaScreen migrated days={agendaDays({ startDate: "2027-01-04", endDate: "2027-01-07" }, "2027-01-05")} day={2} rows={[]} anyPublished since="07.38" />);
     expect(screen.getByRole("navigation", { name: "Hari acara" }).className).toMatch(/dayTabs/);
     expect(screen.getAllByRole("link", { name: /Hari \d/ })).toHaveLength(4);
+  });
+
+  it("a Persiapan tab shows its own date like the other tabs, never \"H-8\" (it read as another countdown next to Beranda's)", async () => {
+    const { AgendaScreen } = await import("./agenda/AgendaScreen");
+    const { agendaDays } = await import("@/lib/main-wam/peserta/agenda");
+    const days = agendaDays({ startDate: "2027-01-05", endDate: "2027-01-08" }, "2026-12-25", "id", ["2026-12-28"]);
+    render(<AgendaScreen migrated days={days} day={0} tab="h8" rows={[]} anyPublished since="07.38" />);
+    const tab = screen.getByRole("link", { name: "Persiapan, Sen, 28 Des" });
+    expect(tab.textContent).toContain("28Sen Des");
+    expect(tab.getAttribute("aria-current")).toBe("page");
+    expect(document.body.textContent).not.toMatch(/H-\d/);
   });
 });

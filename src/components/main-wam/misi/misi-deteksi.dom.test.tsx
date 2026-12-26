@@ -13,7 +13,7 @@ import { AutoSwitch } from "./AutoSwitch";
 import { SettingsScreen } from "@/components/main-wam/peserta/saya/SettingsScreen";
 
 /*
- * "Dari fotomu" on the Misi page and the switch "Deteksi misi otomatis" (docs/main-wam/KONTRAK.md §13): what was sent by itself (with Tarik while
+ * "Cocok dari fotomu" on the Misi page (a row that opens a sheet) and the switch "Deteksi misi otomatis" (docs/main-wam/KONTRAK.md §13): what was sent by itself (with Tarik while
  * nobody has decided), what is only suggested (Ajukan, Abaikan), "Periksa fotoku", and the switch that makes detection only suggest.
  */
 
@@ -37,15 +37,22 @@ const page = (over: Partial<MisiView> = {}): MisiView => {
   const items = missionItems(sampleMissions, sampleCompletions(ME), { sessions: [], settings: { defaultRadiusM: 50 }, now: NOW });
   return { migrated: true, sample: false, items, summary: summarize(items), points: 3400, place: { rank: 7, of: 118 }, leaderboardOpen: true, taggedIn: [], fromPhotos: sampleFromPhotos(items), autoDetect: true, autoDetectSaved: true, ...over };
 };
-const screenOf = (view: MisiView) => render(<LangProvider lang="id"><MisiScreen view={view} /></LangProvider>);
-const section = () => screen.getByRole("region", { name: /Dari fotomu/ });
+/** The Misi page with the sheet open that its row "Cocok dari fotomu" opens. */
+const screenOf = (view: MisiView) => {
+  const page = render(<LangProvider lang="id"><MisiScreen view={view} /></LangProvider>);
+  const row = screen.queryByRole("button", { name: /Cocok dari fotomu/ });
+  if (row) fireEvent.click(row);
+  return page;
+};
+const section = () => screen.getByRole("dialog", { name: "Cocok dari fotomu" });
 
-describe("Dari fotomu", () => {
+describe("Cocok dari fotomu", () => {
   it("lists my Momen photos that meet a mission: the picture, the mission and its points, what was done and how sure it is", () => {
     screenOf(page());
     const rows = within(section()).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
-    expect(within(section()).getByRole("heading", { name: /Dari fotomu · 3/ })).toBeTruthy();
+    // The row on the page says how many there are.
+    expect(screen.getByRole("button", { name: /Cocok dari fotomu.*3/ })).toBeTruthy();
     const sent = rows[0];
     expect(sent.textContent).toContain("Sunrise dari hotel");
     expect(sent.textContent).toContain("+500");
@@ -117,7 +124,8 @@ describe("Dari fotomu", () => {
 
   it("is not on the page before detection exists (an older server answer)", () => {
     screenOf(page({ fromPhotos: undefined }));
-    expect(screen.queryByRole("region", { name: /Dari fotomu/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Cocok dari fotomu/ })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("in Mode demo nothing is sent to the server", async () => {
@@ -135,7 +143,7 @@ describe("Dari fotomu", () => {
     cleanup();
     setActiveLang("en");
     render(<LangProvider lang="en"><MisiScreen view={page()} /></LangProvider>);
-    expect(screen.getByRole("heading", { name: /From your photos · 3/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Matches from your photos.*3/ }));
     expect(screen.getAllByRole("button", { name: "Take back" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Check my photos" })).toBeTruthy();
   });

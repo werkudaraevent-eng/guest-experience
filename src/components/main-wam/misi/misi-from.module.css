@@ -1,4 +1,4 @@
-/* "Dari fotomu" on the Misi page. Tokens only (--mw-*); words wrap, targets are at least 44 tall. */
+/* "Cocok dari fotomu", a sheet of the Misi page. Tokens only (--mw-*); words wrap, targets are at least 44 tall. */
 .lead { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: var(--mw-space-8) var(--mw-space-12); padding: var(--mw-space-12); border: 1px solid var(--mw-outline); border-left: 3px solid var(--mw-gold); border-radius: var(--mw-radius-16); background: var(--mw-surface); }
 .item[data-kind="saran"] { border-left-color: var(--mw-outline-2); }

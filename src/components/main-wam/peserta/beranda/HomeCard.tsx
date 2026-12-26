@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactElement } from "react";
-import { CalendarClock, ClipboardList, ExternalLink, Lock, Megaphone, TrainFront, Trophy } from "lucide-react";
+import { CalendarClock, ClipboardList, ExternalLink, Lock, Megaphone, Star, TrainFront, Trophy } from "lucide-react";
 import type { HomeCardView, TripCardView } from "@/lib/main-wam/peserta/home";
 import { noteHash } from "@/lib/main-wam/peserta/notifications";
 import { mainWamPath, praWamPath } from "@/lib/routes";
@@ -11,6 +11,7 @@ import { Until } from "../Live";
 import css from "./beranda.module.css";
 
 const LOOK = {
+  vote: { icon: <Star /> },
   silent: { icon: <Lock /> },
   voting: { icon: <Trophy /> },
   berangkat: { icon: <TrainFront /> },
@@ -20,7 +21,7 @@ const LOOK = {
 /**
  * The one contextual card under Sekarang (P01__status): a pinned announcement as a banner (to its
  * sheet in Notifikasi; a change such as "Kumpul jadi 05.30" as a warning with the schedule icon,
- * P02__status), or Silent Meeting / voting / the travel day / the survey as a bracket card (prototipe
+ * P02__status), or Vote umum / Silent Meeting / voting / the travel day / the survey as a bracket card (prototipe
  * .mc): a gold eyebrow with the live dot and the kind as a pill, the title in big capitals, one line,
  * and one gold button.
  */
@@ -31,7 +32,8 @@ export function HomeCard({ card, serverNow }: { card: HomeCardView; /** The serv
     return <Banner tone={warning ? "warning" : "info"} icon={warning ? <CalendarClock /> : <Megaphone />} title={card.title} href={`${mainWamPath.notifications}#${noteHash(card.id)}`}>{card.body}</Banner>;
   }
   const look = LOOK[card.kind];
-  const href = card.kind === "silent" ? mainWamPath.silentMeeting(card.target.silentSession)
+  const href = card.kind === "vote" ? mainWamPath.game("vote")
+    : card.kind === "silent" ? mainWamPath.silentMeeting(card.target.silentSession)
     : card.kind === "voting" ? mainWamPath.awards
       : card.kind === "berangkat" ? mainWamPath.travel(card.target.direction)
         : praWamPath.questionnaire(card.target.survey ?? "");

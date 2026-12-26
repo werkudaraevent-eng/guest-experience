@@ -16,9 +16,9 @@ import { notifyTagged } from "./tags";
 
 /*
  * The review of mission photos: the queue of proofs the automatic check could not decide, and the
- * decision on one (Setujui / Tolak with a reason). Admin WAM → Misi → Tinjauan uses it today; panitia's
- * screen (not decided yet) takes the same two functions. The callers have already passed their own gate
- * (requireApiAdmin, or the panitia gate later); nothing here checks who asks.
+ * decision on one (Setujui / Tolak with a reason). Admin WAM → Misi → Tinjauan and the panitia's
+ * Persetujuan Misi (panitia/misi-review.ts) use the same two functions. The callers have already passed
+ * their own gate (requireApiAdmin, or the panitia gate); nothing here checks who asks.
  */
 
 const db = () => createPrivilegedClient();
@@ -58,7 +58,7 @@ export async function listReviewQueue(): Promise<ReviewItem[]> {
     const rules = reviewRuleLines(mission, settings.defaultRadiusM);
     return [{
       id: completion.id, missionId: mission.id, missionTitle: mission.title, points: mission.points,
-      person: person?.fullName ?? "Karyawan (tidak aktif)", department: person?.department ?? "", status: completion.status, submittedAt: completion.createdAt,
+      personId: completion.employeeId, person: person?.fullName ?? "Karyawan (tidak aktif)", department: person?.department ?? "", status: completion.status, submittedAt: completion.createdAt,
       attempts: completion.attempts, maxAttempts: mission.rules.find(rule => rule.type === "batas_kali")?.times ?? null,
       photo: completion.hasProof || completion.checkResult?.auto ? mainWamAdminApi.missionProof(completion.id) : null,
       tags: completion.photoId ? tagged.get(completion.photoId) ?? [] : [], rules,

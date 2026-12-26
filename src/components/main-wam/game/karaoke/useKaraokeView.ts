@@ -5,14 +5,14 @@ import { praWamRequest } from "@/components/pra-wam/api";
 import type { KaraokeView } from "@/lib/main-wam/karaoke";
 
 /**
- * The Karaoke view from the server, kept fresh: every 4 seconds while a vote is open, every 12 seconds
+ * The Karaoke view from the server, kept fresh: every 4 seconds while a kelompok is being scored, every 12 seconds
  * otherwise, never while the tab is hidden. Mode demo's sample and a database before its migration
  * are not polled (nothing changes there).
  */
 export function useKaraokeView(url: string, initial: KaraokeView) {
   const [view, setView] = useState(initial);
-  const voting = useRef(initial.live.votingTeam !== null);
-  useEffect(() => { voting.current = view.live.votingTeam !== null; }, [view.live.votingTeam]);
+  const voting = useRef(initial.live.voting);
+  useEffect(() => { voting.current = view.live.voting; }, [view.live.voting]);
 
   useEffect(() => {
     if (initial.demo || !initial.migrated) return;

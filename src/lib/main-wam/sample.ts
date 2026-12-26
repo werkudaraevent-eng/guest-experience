@@ -185,12 +185,12 @@ export const sampleGuides: MwGuide[] = [
 /* ── Notifikasi ───────────────────────────────────────────────────────────────────────────────── */
 
 export const sampleNotifications: MwNotification[] = [
-  { id: uid(9, 1), kind: "pengumuman", title: "Team building mulai 15.00 di Lawn", body: "Pakai kaos tim dan sepatu olahraga. Kumpul per kelompok di pos masing-masing.", createdAt: at(D2, "10:30"), readAt: null, link: null, pinnedUntil: at(D2, "15:00"), fromPraWam: false },
-  { id: uid(9, 2), kind: "jadwal", title: "Jadwal berubah", body: "Pemaparan selesai 12.30. Makan siang dan Silent Meeting mundur 30 menit.", createdAt: at(D2, "10:20"), readAt: null, link: null, pinnedUntil: null, fromPraWam: false },
-  { id: uid(9, 3), kind: "momen", title: "Momen", body: "Dimas dan 4 lainnya bereaksi di fotomu.", createdAt: at(D2, "10:08"), readAt: null, link: null, pinnedUntil: null, fromPraWam: false },
-  { id: uid(9, 4), kind: "absen", title: "Absen", body: "Absen tercatat: Pemaparan departemen.", createdAt: at(D2, "07:52"), readAt: at(D2, "08:00"), link: null, pinnedUntil: null, fromPraWam: false },
-  { id: uid(9, 5), kind: "pengumuman", title: "Jalan ke Aula Utama lewat lobby timur", body: "Lift barat sedang dirawat.", createdAt: at(D2, "07:10"), readAt: at(D2, "07:20"), link: null, pinnedUntil: null, fromPraWam: false },
-  { id: uid(9, 6), kind: "kamar", title: "Kamar", body: "Kamarmu siap: Kamar 208, lantai 2.", createdAt: at(D1, "15:10"), readAt: at(D1, "15:30"), link: null, pinnedUntil: null, fromPraWam: false },
+  { id: uid(9, 1), kind: "pengumuman", title: "Team building mulai 15.00 di Lawn", body: "Pakai kaos tim dan sepatu olahraga. Kumpul per kelompok di pos masing-masing.", createdAt: at(D2, "10:30"), readAt: null, link: null, pinnedUntil: at(D2, "15:00") },
+  { id: uid(9, 2), kind: "jadwal", title: "Jadwal berubah", body: "Pemaparan selesai 12.30. Makan siang dan Silent Meeting mundur 30 menit.", createdAt: at(D2, "10:20"), readAt: null, link: null, pinnedUntil: null },
+  { id: uid(9, 3), kind: "momen", title: "Momen", body: "Dimas dan 4 lainnya bereaksi di fotomu.", createdAt: at(D2, "10:08"), readAt: null, link: null, pinnedUntil: null },
+  { id: uid(9, 4), kind: "absen", title: "Absen", body: "Absen tercatat: Pemaparan departemen.", createdAt: at(D2, "07:52"), readAt: at(D2, "08:00"), link: null, pinnedUntil: null },
+  { id: uid(9, 5), kind: "pengumuman", title: "Jalan ke Aula Utama lewat lobby timur", body: "Lift barat sedang dirawat.", createdAt: at(D2, "07:10"), readAt: at(D2, "07:20"), link: null, pinnedUntil: null },
+  { id: uid(9, 6), kind: "kamar", title: "Kamar", body: "Kamarmu siap: Kamar 208, lantai 2.", createdAt: at(D1, "15:10"), readAt: at(D1, "15:30"), link: null, pinnedUntil: null },
 ];
 
 /* ── Momen ────────────────────────────────────────────────────────────────────────────────────── */

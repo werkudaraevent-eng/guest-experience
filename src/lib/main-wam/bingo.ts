@@ -42,6 +42,7 @@ export type BingoBoard = {
   maxRetries: number;
   /** The viewer may send photos (a member of a saved kelompok, storage ready). */
   canSubmit: boolean;
+  hours: BingoHours;
 };
 
 /** One photo in the panitia's queue. */
@@ -63,6 +64,7 @@ export type BingoReviewItem = {
 
 export type BingoReview = {
   mode: "nyata" | "demo" | "menunggu";
+  hours: BingoHours;
   items: BingoReviewItem[];
   reasons: string[];
   /** For the TV preview: squares sah (once per kelompok and square) and kelompok playing. */
@@ -81,34 +83,66 @@ export const BINGO_DEFAULT_REASONS = [
   "Foto buram, ambil ulang.",
 ] as const;
 
-/** Night Bingo: Malam Hari 2 (Rabu 6 Jan 2027, 19.30 sampai 21.00, Batu Night Spectacular). */
+/** When Night Bingo is played: its session in the rundown (bingoHours on the server), or BINGO_SCHEDULE without one. */
+export type BingoHours = { startsAt: string; endsAt: string };
+
+/** Night Bingo: Rabu 6 Jan 2027 at Batu Night Spectacular. The hours only stand in when the rundown has no Night Bingo. */
 export const BINGO_SCHEDULE = {
   venue: "Batu Night Spectacular",
   lat: -7.8965741,
   lng: 112.5345361,
-  start: "2027-01-06T19:30:00+07:00",
-  end: "2027-01-06T21:00:00+07:00",
+  start: "2027-01-06T16:30:00+07:00",
+  end: "2027-01-06T19:30:00+07:00",
 } as const;
 
 /** Before, during (minutes left, rounded up) or after the game. */
-export function bingoTimeLeft(now: number = Date.now()): { kind: "belum" } | { kind: "jalan"; minutes: number } | { kind: "selesai" } {
-  const start = Date.parse(BINGO_SCHEDULE.start), end = Date.parse(BINGO_SCHEDULE.end);
+export function bingoTimeLeft(hours: BingoHours, now: number = Date.now()): { kind: "belum" } | { kind: "jalan"; minutes: number } | { kind: "selesai" } {
+  const start = Date.parse(hours.startsAt), end = Date.parse(hours.endsAt);
   if (now < start) return { kind: "belum" };
   if (now >= end) return { kind: "selesai" };
   return { kind: "jalan", minutes: Math.max(1, Math.ceil((end - now) / 60_000)) };
 }
 
-/** Straight lines of 4 sah squares: rows, columns and both diagonals. */
-export function countBingoLines(cells: readonly Pick<BingoBoardCell, "row" | "col" | "status">[]): number {
-  const isSah = (r: number, c: number) => cells.some(x => x.row === r && x.col === c && x.status === "sah");
-  let lines = 0;
-  for (let i = 0; i < 4; i++) {
-    if ([0, 1, 2, 3].every(j => isSah(i, j))) lines++;
-    if ([0, 1, 2, 3].every(j => isSah(j, i))) lines++;
-  }
-  if ([0, 1, 2, 3].every(i => isSah(i, i))) lines++;
-  if ([0, 1, 2, 3].every(i => isSah(i, 3 - i))) lines++;
-  return lines;
+/** Bonus points, on the board and in the Klasemen: every straight line, and all 16 squares (owner, 26 Dec 2026). */
+export const BINGO_LINE_POINTS = 100;
+export const BINGO_FULL_POINTS = 500;
+
+export type BingoLine = { id: string; name: string; squares: readonly (readonly [row: number, col: number])[] };
+const FOUR = [0, 1, 2, 3] as const;
+/** The ten straight lines of the board: 4 rows, 4 columns, 2 diagonals. */
+export const BINGO_LINES: readonly BingoLine[] = [
+  ...FOUR.map(row => ({ id: `baris-${row + 1}`, name: `Baris ${row + 1}`, squares: FOUR.map(col => [row, col] as const) })),
+  ...FOUR.map(col => ({ id: `kolom-${col + 1}`, name: `Kolom ${col + 1}`, squares: FOUR.map(row => [row, col] as const) })),
+  { id: "diagonal-1", name: "Diagonal", squares: FOUR.map(i => [i, i] as const) },
+  { id: "diagonal-2", name: "Diagonal", squares: FOUR.map(i => [i, 3 - i] as const) },
+];
+
+type Square = Pick<BingoBoardCell, "row" | "col" | "status">;
+export const bingoSquare = (row: number, col: number) => `${row}-${col}`;
+
+/** The lines whose 4 squares are all sah. */
+export function bingoLines(cells: readonly Square[]): BingoLine[] {
+  const sah = new Set(cells.filter(cell => cell.status === "sah").map(cell => bingoSquare(cell.row, cell.col)));
+  return BINGO_LINES.filter(line => line.squares.every(([row, col]) => sah.has(bingoSquare(row, col))));
+}
+export const countBingoLines = (cells: readonly Square[]): number => bingoLines(cells).length;
+export const bingoFull = (cells: readonly Square[]): boolean => cells.length === 16 && cells.every(cell => cell.status === "sah");
+
+/** The kelompok's Night Bingo points, on its board and in the Klasemen: sah squares, lines and the full board. */
+export function bingoTotal(cells: readonly (Square & Pick<BingoBoardCell, "points">)[]): number {
+  const squares = cells.reduce((sum, cell) => sum + (cell.status === "sah" ? cell.points : 0), 0);
+  return squares + countBingoLines(cells) * BINGO_LINE_POINTS + (bingoFull(cells) ? BINGO_FULL_POINTS : 0);
+}
+
+/** The full board's mark among the lines a phone has already celebrated. */
+export const BINGO_FULL_MARK = "penuh";
+export const bingoMarks = (cells: readonly Square[]): string[] => [...bingoLines(cells).map(line => line.id), ...(bingoFull(cells) ? [BINGO_FULL_MARK] : [])];
+export type BingoNews = { lines: BingoLine[]; full: boolean };
+/** Lines (and the full board) this phone has not celebrated yet, or null. */
+export function bingoNews(cells: readonly Square[], seen: readonly string[]): BingoNews | null {
+  const lines = bingoLines(cells).filter(line => !seen.includes(line.id));
+  const full = bingoFull(cells) && !seen.includes(BINGO_FULL_MARK);
+  return lines.length || full ? { lines, full } : null;
 }
 
 /** Why a kelompok may not send another photo for this square, or null when it may. */

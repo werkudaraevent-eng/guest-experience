@@ -1,4 +1,5 @@
 import { TravelScreen } from "@/components/main-wam/peserta/saya/TravelScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { directionLabel, travelDirection } from "@/lib/main-wam/peserta/travel";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
@@ -14,7 +15,7 @@ export default async function TravelPage({ searchParams }: { searchParams: Promi
   const context = await requireMainWamPage(mainWamPath.travel(arah === "pulang" ? "pulang" : undefined));
   const data = await loadTravel(context);
   const lang = await readLang();
-  return <TravelScreen initial={travelDirection(arah, new Date(), context.settings.event)}
+  return <KeepScreen><TravelScreen initial={travelDirection(arah, new Date(), context.settings.event)}
     labels={{ berangkat: directionLabel("berangkat", data.trips, lang), pulang: directionLabel("pulang", data.trips, lang) }}
-    steps={data.steps} coordinators={data.coordinators} changed={data.changed} migrated={data.migrated} seatMaps={data.seatMaps} />;
+    steps={data.steps} coordinators={data.coordinators} changed={data.changed} migrated={data.migrated} seatMaps={data.seatMaps} /></KeepScreen>;
 }

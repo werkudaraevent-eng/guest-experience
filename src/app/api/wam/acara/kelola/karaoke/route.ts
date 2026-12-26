@@ -5,7 +5,7 @@ import { controlKaraoke, karaokeControlView } from "@/lib/server/main-wam/karaok
 
 export const dynamic = "force-dynamic";
 
-/** GET: the ruang kontrol Karaoke (battles, live state, vote counts of the kelompok on stage). Panitia only. */
+/** GET: the ruang kontrol Karaoke (performances, live state, vote counts of the kelompok on stage). Panitia only. */
 export async function GET() {
   return handle(async () => {
     await requireActionApi("kelola");
@@ -13,7 +13,7 @@ export async function GET() {
   });
 }
 
-/** POST {action, ...}: one step (open vote A or B, finish, next battle, pause, screen mode, shuffle, save or delete a battle). Panitia only. */
+/** POST {action, ...}: one step (open or close the scoring, next kelompok, pause, screen mode, shuffle the order, save or delete a performance). Panitia only. */
 export async function POST(request: Request) {
   return handle(async () => {
     await requireActionApi("kelola");

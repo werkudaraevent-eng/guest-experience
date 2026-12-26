@@ -15,8 +15,10 @@ import {
   type GtsPlayInput,
   type GtsView,
 } from "@/lib/main-wam/gts";
+import { teamAverage } from "@/lib/main-wam/klasemen";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { ServiceError } from "../config";
+import { readAllPages } from "../postgrest";
 import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
@@ -152,6 +154,11 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
   };
 }
 
+/** A level already answered: its saved result, never scored again. A phone that lost the first answer (no signal on the train) sends the guess again and gets this. */
+function answered(row: Row, answer: string): GtsPlayResult {
+  return { attempt: attemptOf(row, answer)!, durationSec: null, message: "Tingkat ini sudah dijawab. Hasil pertamamu yang dihitung." };
+}
+
 export type GtsPlayResult = { attempt: GtsAttemptView; durationSec: number | null; message: string };
 
 /**
@@ -204,7 +211,7 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
   if (found.error) mwFail(found.error);
   const row = found.data as Row | null;
   if (!row) throw new ServiceError(409, "Mulai tingkat ini dulu sebelum menebak.");
-  if (row.guessed_spot != null) throw new ServiceError(409, "Tingkat ini sudah dijawab. Satu kali jawab per tingkat.");
+  if (row.guessed_spot != null) return answered(row, spot.name);
 
   const started = Date.parse(str(row.created_at));
   const durationSec = Number.isFinite(started) ? Math.max(0, Math.floor((now.getTime() - started) / 1000)) : slot.targetSec + 1;
@@ -214,7 +221,14 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
     .update({ duration_sec: durationSec, guessed_spot: input.guess, guess_correct: correct, points, group_id: groupId })
     .eq("id", str(row.id)).is("guessed_spot", null).select("id");
   if (saved.error) mwFail(saved.error);
-  if (!((saved.data as unknown[] | null) ?? []).length) throw new ServiceError(409, "Tingkat ini sudah dijawab. Satu kali jawab per tingkat.");
+  if (!((saved.data as unknown[] | null) ?? []).length) {
+    // Another send of the same guess was saved in between.
+    const again = await mine();
+    if (again.error) mwFail(again.error);
+    const kept = again.data as Row | null;
+    if (kept?.guessed_spot != null) return answered(kept, spot.name);
+    throw new ServiceError(409, "Tebakanmu belum tersimpan. Coba lagi.");
+  }
   return {
     attempt: { started: true, done: true, guessed: input.guess, correct, points, answer: spot.name },
     durationSec,
@@ -235,7 +249,7 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
   const ids = sessions.map(row => str(row.id));
   const [slotsR, attemptsR, groupsRead] = await Promise.all([
     db().from("mw_gts_slots").select(SLOT_COLUMNS).in("session_id", ids).limit(500),
-    db().from("mw_gts_attempts").select("session_id,level,employee_id,group_id,guessed_spot,points").in("session_id", ids).limit(20_000),
+    readAllPages<Row>((from, to) => db().from("mw_gts_attempts").select("session_id,level,employee_id,group_id,guessed_spot,points").in("session_id", ids).order("id").range(from, to)),
     listGroupsReal(),
   ]);
   const slots = readRows(slotsR);
@@ -268,7 +282,7 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
             id: group.id, number: group.number, name: group.name, members: group.members.length,
             players: new Set(done.map(item => str(item.employee_id))).size,
             levelsDone: done.length,
-            points: theirs.reduce((sum, item) => sum + num(item.points), 0),
+            points: teamAverage(theirs.reduce((sum, item) => sum + num(item.points), 0), group.members.length),
           };
         }),
       };

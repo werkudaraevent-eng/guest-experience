@@ -1,0 +1,25 @@
+import { mainWamPath } from "@/lib/routes";
+
+/*
+ * Which game a rundown session holds, so Agenda ("Buka game") and Detail sesi ("Buka Guess the Spot")
+ * agree. The title decides first; when it names no game, the description does, but only by a game's full
+ * name: on 5 Jan Guess the Spot is played on the train, whose title is "Kereta Yogyakarta ke Malang". Pure.
+ */
+
+export type SessionGame = { key: "guess-the-spot" | "night-bingo" | "karaoke" | "wahana" | "vote"; label: string; href: string };
+
+const GAMES: readonly { key: SessionGame["key"]; label: string; title: readonly string[]; description: readonly string[] }[] = [
+  { key: "guess-the-spot", label: "Guess the Spot", title: ["guess the spot"], description: ["guess the spot"] },
+  { key: "night-bingo", label: "Night Bingo", title: ["night bingo", "batu night spectacular"], description: ["night bingo"] },
+  { key: "karaoke", label: "Karaoke Battle", title: ["karaoke"], description: ["karaoke battle"] },
+  { key: "wahana", label: "Wahana Jatim Park 1", title: ["wahana", "jatim park"], description: ["wahana jatim park 1"] },
+  { key: "vote", label: "Vote", title: ["vote"], description: [] },
+];
+
+export function gameOfSession(session: { title: string; description?: string | null }): SessionGame | null {
+  const title = session.title.toLowerCase();
+  const description = (session.description ?? "").toLowerCase();
+  const found = GAMES.find(game => game.title.some(word => title.includes(word)))
+    ?? GAMES.find(game => game.description.some(name => description.includes(name)));
+  return found ? { key: found.key, label: found.label, href: mainWamPath.game(found.key) } : null;
+}

@@ -1,40 +1,47 @@
+import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { LangProvider } from "@/components/main-wam/i18n";
 import { DEFAULT_POINT_RULES } from "@/lib/main-wam/poin";
+import { mainWamScreen } from "@/lib/main-wam/screen";
 import { mainWamPath } from "@/lib/routes";
 import { PointGuideScreen } from "./PointGuideScreen";
 
-/* Cara poin dihitung (24 Des 2026): the one page that explains points; Riwayat poin links to it. */
+/* Panduan misi (25 Des 2026): the one page that explains the missions and the points. */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026/saya/bantuan/poin" }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 afterEach(cleanup);
 
-describe("Cara poin dihitung", () => {
-  it("lists what earns points with the numbers Admin set, where they count, and one split example", () => {
-    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, momenPoints: 25 }} />);
-    const text = document.body.textContent ?? "";
-    expect(text).toContain("Posting Momen");
-    expect(text).toContain("+25 poin");
-    expect(text).toContain("+10 sampai +50");
-    expect(screen.getByRole("heading", { name: "Poin pribadimu" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Poin tim" })).toBeTruthy();
-    expect(text).toContain("tiap anggota mendapat bagian 10 poin");
-    expect(text).not.toMatch(/—|!/);
+const row = (name: string) => [...screen.getByRole("rowheader", { name: new RegExp(`^${name}`) }).closest("tr")!.children].map(cell => cell.textContent);
+
+describe("Panduan misi", () => {
+  it("is one guide: the steps of a mission, then how points count, with the numbers Admin set", async () => {
+    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, momenPoints: 25, momenCooldownMin: 45, karbonPoints: 30 }} />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Cara mengerjakan", "Cara poin dihitung"]);
+    expect(screen.getAllByRole("listitem").map(item => item.querySelector("b")?.textContent)).toEqual(["Pilih misi", "Ambil foto dari aplikasi", "Tandai teman, lalu kirim", "Tunggu diperiksa"]);
+    expect(row("Misi kelompok")).toEqual(["Misi kelompok", "Dibagi rata", "Utuh"]);
+    expect(row("Misi mandiri")).toEqual(["Misi mandiri", "Utuh", "Rata-rata anggota"]);
+    expect(row("Posting Momen")).toEqual(["Posting MomenJeda 45 menit", "+25", "Rata-rata anggota"]);
+    expect(row("Status rasa syukur")).toEqual(["Status rasa syukur", "+10 sampai +50", "Rata-rata anggota"]);
+    expect(row("Jejak karbon")).toEqual(["Jejak karbonSekali", "+30", "Rata-rata anggota"]);
+    expect(row("Game")).toEqual(["Game", "Tidak ada", "Utuh"]);
+    expect(document.body.textContent).toContain("Tim dapat 100, kamu dapat 10.");
+    expect(document.body.textContent).not.toMatch(/—|!/);
+    const result = await axe.run(document.body, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
+    expect(result.violations.map(violation => violation.id)).toEqual([]);
   });
 
   it("hides a rule Admin set to 0", () => {
-    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, karbonPoints: 0 }} />);
-    expect(document.body.textContent).not.toContain("Mengisi Jejak karbon");
+    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, karbonPoints: 0, momenPoints: 0, gratitudeMin: 0, gratitudeMax: 0 }} />);
+    expect(screen.getAllByRole("rowheader").map(cell => cell.textContent)).toEqual(["Misi kelompok", "Misi mandiri", "Game"]);
   });
 
-  it("puts the person's own numbers first: Poin tim, the share, Misi mandiri and the total (24 Dec 2026)", () => {
-    render(<PointGuideScreen rules={{ momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30 }} figures={{ team: "CARBON", teamPoints: 1190, share: 18, mine: 60 }} />);
-    const text = document.body.textContent ?? "";
-    expect(text).toMatch(/Poin tim CARBON\s*1\.190/);
-    expect(text).toMatch(/Bagianmu dari misi kelompok\s*18/);
-    expect(text).toMatch(/Poin pribadimu dari Misi\s*78/);
+  it("is a detail screen under Misi, in both languages", () => {
     expect(mainWamPath.pointGuide).toMatch(/\/misi\/poin$/);
+    expect(mainWamScreen(mainWamPath.pointGuide)).toMatchObject({ level: "detail", title: "Panduan misi", back: { title: "Misi" } });
+    render(<LangProvider lang="en"><PointGuideScreen rules={DEFAULT_POINT_RULES} /></LangProvider>);
+    expect(row("Team mission")).toEqual(["Team mission", "Split evenly", "In full"]);
   });
 });

@@ -112,7 +112,7 @@ function MissionsTab({ data, busy, run, call }: TabProps) {
     {/* One short line; the rest folds away (owner, 24 Dec 2026: Admin was too wordy). */}
     <p className={css.note}>{scope === "kelompok"
       ? "Satu bukti dari anggota mana pun berlaku untuk seluruh kelompok. Poinnya dibagi rata ke semua anggota."
-      : "Tiap peserta mengerjakan sendiri. Poinnya utuh untuk peserta dan ikut menambah poin kelompok."}</p>
+      : "Tiap peserta mengerjakan sendiri. Poinnya utuh untuk peserta, dan masuk poin kelompok sebagai rata-rata semua anggota."}</p>
     <details className={css.note}>
       <summary>Cara kerja misi</summary>
       Semua misi baru berupa foto, dengan syarat dan ketentuan per misi. Foto dicek otomatis, dan yang meragukan masuk tab Tinjauan.

@@ -586,7 +586,7 @@ export const mainWamPath = {
   me: `${MAIN_WAM_PATH}/saya`,
   /** L01 Kamar (penghuni berapa pun, check-in/out, bantuan kamar). */
   room: `${MAIN_WAM_PATH}/saya/kamar`,
-  /** Riwayat poin (owner, 23 Dec 2026): every point the person earned, newest first. */
+  /** Rincian poin (owner, 25 Dec 2026): what the person's points and the kelompok's are made of, and every row that earned them. */
   pointHistory: `${MAIN_WAM_PATH}/saya/poin`,
   /** Undangan Award Night (Kiriman spesial, 23 Dec 2026): the envelope, then the invitation. */
   awardNight: `${MAIN_WAM_PATH}/award-night`,
@@ -609,7 +609,7 @@ export const mainWamPath = {
   settings: `${MAIN_WAM_PATH}/saya/pengaturan`,
   /** Bantuan: how to use the app, common questions and the panitia contact. A page of its own, not a sheet. */
   help: `${MAIN_WAM_PATH}/saya/bantuan`,
-  /** Cara poin dihitung (24 Des 2026): the whole explanation of personal and team points, opened from Misi, Riwayat poin and Bantuan. */
+  /** Panduan misi (owner, 25 Dec 2026): how to do a mission and how points count, opened from Misi. */
   pointGuide: `${MAIN_WAM_PATH}/misi/poin`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
@@ -665,6 +665,12 @@ export const mainWamPath = {
   missionRank: `${MAIN_WAM_PATH}/misi/peringkat`,
   /** Kerjakan misi: the camera (foto) or the check-in (checkin) of one mission. */
   missionDo: (id: string) => `${MAIN_WAM_PATH}/misi/${enc(id)}/kerjakan`,
+  /* Game: guess-the-spot, night-bingo, karaoke, wahana, vote (LAYAR_GAMES, src/lib/main-wam/layar.ts). */
+  /** A game's screen for participants. */
+  game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
+  /** What the game's big screen shows, on a phone ("Lihat live"). */
+  gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
+
   /* F · kuis (Kuis live, module kuis; docs/rancangan-kuis-wam.md) */
   /** A player's game: join, answer, see the result (Beranda's card "Kuis dimulai · Ikut"). */
   quiz: (quizId: string) => `${MAIN_WAM_PATH}/kuis/${enc(quizId)}`,
@@ -685,9 +691,11 @@ export const mainWamApi = {
   choices: `${MAIN_WAM_API}/pilihan`,
   /** GET {choice}: one choice as I see it; POST {optionIds} → {choice}: my answer, replacing an earlier one (21c). */
   choice: (id: string) => `${MAIN_WAM_API}/pilihan/${enc(id)}`,
+  /** GET: one game's live view (counts and progress, never points), the phone's copy of its big screen. */
+  layar: (game: string) => `${MAIN_WAM_API}/layar/${enc(game)}`,
   /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */
   generalVote: `${MAIN_WAM_API}/vote`,
-  /** GET: every Vote umum session, its count of voters and (closed) its three winners; POST {id, action: buka | tutup} → the same (panitia). */
+  /** GET: every Vote umum session, its count of voters and (closed) its three winners; POST {id, action: buka | tutup | tampilkan | sembunyikan} → the same (panitia). */
   generalVoteControl: `${MAIN_WAM_API}/kelola/vote`,
   /** GET: the rundown of the four days (published sessions). */
   agenda: `${MAIN_WAM_API}/agenda`,
@@ -875,6 +883,12 @@ export const mainWamApi = {
   bingoReviewAction: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}`,
   /** GET: one Bingo photo for the panitia (short-lived signed address). */
   bingoReviewPhoto: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}/foto`,
+  /** GET (panitia): the mission photos waiting for a decision. */
+  missionQueue: `${MAIN_WAM_API}/kelola/misi`,
+  /** POST {status, note} (panitia): approve or reject one; answers the queue that is left. */
+  missionDecision: (completionId: string) => `${MAIN_WAM_API}/kelola/misi/${enc(completionId)}`,
+  /** GET (panitia): one mission photo, a short-lived address. */
+  missionProofPhoto: (completionId: string) => `${MAIN_WAM_API}/kelola/misi/${enc(completionId)}/foto`,
   /** GET ?v=: Wrapped's closing BOD video (video) or its cover (poster), a redirect to storage; whom Main WAM is on for, and Admin WAM. */
   wrappedVideo: (part: "video" | "poster", version?: string) => `${MAIN_WAM_API}/kiriman/video/${enc(part)}${mwQuery({ v: version })}`,
 };
@@ -1084,6 +1098,13 @@ export const mainWamAdminApi = {
  */
 export const kuisScreenPath = (key: string) => `/kuis/${enc(key)}`;
 export const kuisScreenApi = (key: string) => `/api/kuis/${enc(key)}`;
+
+/**
+ * Layar TV of the five games: /layar/{key}/{game}, opened on a TV without a sign-in. The key is made by the server
+ * (src/lib/server/main-wam/layar.ts); Admin WAM 2026, Game dan WLM, shows the links and can replace them all.
+ */
+export const layarPath = (key: string, game: string) => `/layar/${enc(key)}/${enc(game)}`;
+export const layarApi = (key: string, game: string) => `/api/layar/${enc(key)}/${enc(game)}`;
 
 /**
  * The photographer portal (keputusan 43): /wam2026/fotografer/{link}, no sign-in, for photographers from outside. The link

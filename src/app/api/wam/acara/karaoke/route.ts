@@ -6,7 +6,7 @@ import { limitPerson } from "@/lib/server/main-wam/peserta/limit";
 
 export const dynamic = "force-dynamic";
 
-/** GET: Karaoke Battle as my phone sees it (battles, live state, vote counts, my own scores for the kelompok on stage). */
+/** GET: Karaoke Battle as my phone sees it (performances, live state, vote counts, my own scores for the kelompok on stage). */
 export async function GET() {
   return handle(async () => {
     const context = await requireMainWamApi({ readOnly: true });
@@ -14,7 +14,7 @@ export async function GET() {
   });
 }
 
-/** POST {battleId, team, vocal, stage, teamwork}: my scores for the kelompok on stage, replacing mine while the vote is open. */
+/** POST {turnId, vocal, stage, teamwork}: my scores for the kelompok on stage, replacing mine while the vote is open. */
 export async function POST(request: Request) {
   return handle(async () => {
     const context = await requireMainWamApi();

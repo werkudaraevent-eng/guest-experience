@@ -52,9 +52,9 @@ export function firstSentence(text: string): string {
 }
 
 /** The row's words: the title, unless it only names the kind and the text says what happened. */
-export function noteLine(note: Pick<MwNotification, "kind" | "title" | "body" | "fromPraWam">): string {
+export function noteLine(note: Pick<MwNotification, "kind" | "title" | "body">): string {
   const title = note.title.trim();
-  if (note.kind === "pengumuman" || note.fromPraWam || !note.body.trim()) return title;
+  if (note.kind === "pengumuman" || !note.body.trim()) return title;
   return !title || KIND_TITLES.has(title.toLowerCase()) ? firstSentence(note.body) || title : title;
 }
 
@@ -73,7 +73,7 @@ export function groupNotifications(items: readonly MwNotification[], now: Date, 
     return {
       row: {
         id: item.id, kind: item.kind, title: item.title, body: item.body, line: noteLine(item), time, unread: !item.readAt, href: noteTarget(item.link),
-        meta: `${item.fromPraWam ? t(lang, "peserta.notes.fromPra") : t(lang, `peserta.notes.kind.${item.kind}`)} · ${sameDay ? time : `${time} · ${hhmm(item.createdAt, lang)}`}`,
+        meta: `${t(lang, `peserta.notes.kind.${item.kind}`)} · ${sameDay ? time : `${time} · ${hhmm(item.createdAt, lang)}`}`,
       } satisfies NotificationRow,
       sameDay,
     };

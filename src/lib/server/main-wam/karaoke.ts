@@ -1,22 +1,25 @@
 import "server-only";
 import {
-  activeBattle,
+  activeTurn,
   applyKaraokeStep,
-  countedTeam,
+  countedGroup,
   EMPTY_COUNTS,
+  inOrder,
   KARAOKE_SCREEN_MODES,
   KaraokeRefusal,
   karaokeVoteRefusal,
-  performerId,
   sampleKaraokeView,
+  secondTurnId,
+  turnsOf,
   UNSET_GROUP,
-  type KaraokeBattle,
   type KaraokeControlInput,
   type KaraokeCounts,
   type KaraokeGroup,
   type KaraokeLive,
+  type KaraokeRow,
   type KaraokeScores,
   type KaraokeScreenMode,
+  type KaraokeTurn,
   type KaraokeView,
   type KaraokeVoteInput,
 } from "@/lib/main-wam/karaoke";
@@ -30,87 +33,96 @@ import { listGroupsReal } from "./read";
 
 /*
  * Karaoke Battle on the server (migration 202612190003). Readers never throw for a table that is not
- * there yet (an empty view, migrated false); writers answer 503 then. Mode demo with no battle saved
+ * there yet (an empty view, migrated false); writers answer 503 then. Mode demo with nothing saved
  * gives the sample (src/lib/main-wam/karaoke.ts), and writes in Mode demo are refused by the gate.
  * The live row mw_karaoke_state (id 1) is made by the first step when Admin has not saved it yet;
  * a step writes only its own columns, so Admin's "Ikut klasemen" and BOD weight stay.
+ *
+ * A row is one performance: its kelompok is group_a_id, group_b_id stays empty, voting_team "a" means
+ * the scoring is open. Rows saved as pairs before 26 Dec 2026 are read as two performances (turnsOf)
+ * and get a row each at the panitia's or Admin's first step (splitKaraokePairs). screen_mode "tampil"
+ * is saved as "vs", the word the table's check allows.
  */
 
 const MIGRATION = "202612190003_main_wam_games.sql";
 const db = () => createPrivilegedClient();
 type Row = Record<string, unknown>;
 const str = (value: unknown) => (typeof value === "string" ? value : "");
-const DEFAULT_LIVE: KaraokeLive = { screenMode: "tim", activeBattleId: null, votingTeam: null };
+const DEFAULT_LIVE: KaraokeLive = { screenMode: "tim", activeId: null, voting: false };
 
-type Base = { migrated: boolean; battles: KaraokeBattle[]; live: KaraokeLive; bodWeight: number; groups: MwGroup[] };
+/** The saved rows as they are, pairs included. */
+export const karaokeRowOf = (row: Row): KaraokeRow => {
+  const status = str(row.status);
+  return { id: str(row.id), groupAId: str(row.group_a_id) || null, groupBId: str(row.group_b_id) || null, time: str(row.scheduled_time), status: status === "berlangsung" || status === "selesai" ? status : "menunggu" };
+};
+const readRows = () => db().from("mw_karaoke_battles").select("id,sort,group_a_id,group_b_id,scheduled_time,status").order("sort").limit(200);
+
+type Base = { migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number; groups: MwGroup[] };
 
 async function readBase(): Promise<Base> {
   const groupsRead = listGroupsReal().catch(() => ({ data: [] as MwGroup[], migrated: false }));
-  const [battlesR, stateR, groupsR] = await Promise.all([
-    db().from("mw_karaoke_battles").select("id,sort,group_a_id,group_b_id,scheduled_time,status").order("sort").limit(200),
+  const [rowsR, stateR, groupsR] = await Promise.all([
+    readRows(),
     db().from("mw_karaoke_state").select("screen_mode,active_battle_id,voting_team,bod_weight_pct").eq("id", 1).maybeSingle(),
     groupsRead,
   ]);
   const groups = groupsR.data;
-  if (battlesR.error) {
-    if (mwMissing(battlesR.error as DbError)) return { migrated: false, battles: [], live: DEFAULT_LIVE, bodWeight: 60, groups };
-    mwFail(battlesR.error as DbError, MIGRATION);
+  if (rowsR.error) {
+    if (mwMissing(rowsR.error as DbError)) return { migrated: false, turns: [], live: DEFAULT_LIVE, bodWeight: 60, groups };
+    mwFail(rowsR.error as DbError, MIGRATION);
   }
-  const name = (id: string | null) => (id ? groups.find(g => g.id === id)?.name ?? UNSET_GROUP : UNSET_GROUP);
-  const battles = ((battlesR.data ?? []) as Row[]).map((row, i): KaraokeBattle => {
-    const status = str(row.status);
-    const a = str(row.group_a_id) || null;
-    const b = str(row.group_b_id) || null;
-    return { id: str(row.id), order: i + 1, time: str(row.scheduled_time), status: status === "berlangsung" || status === "selesai" ? status : "menunggu", groupAId: a, groupBId: b, groupA: name(a), groupB: name(b) };
-  });
   const state = stateR.error ? null : (stateR.data as Row | null);
-  const mode = str(state?.screen_mode) as KaraokeScreenMode;
-  const team = str(state?.voting_team);
+  const activeId = str(state?.active_battle_id) || null;
+  const second = str(state?.voting_team) === "b" ? activeId : null;
+  const turns = inOrder(turnsOf(((rowsR.data ?? []) as Row[]).map(karaokeRowOf), second)).map((turn): KaraokeTurn => ({ ...turn, group: groups.find(g => g.id === turn.groupId)?.name ?? UNSET_GROUP }));
+  const mode = state?.screen_mode === "vs" ? "tampil" : (str(state?.screen_mode) as KaraokeScreenMode);
   const live: KaraokeLive = {
     screenMode: KARAOKE_SCREEN_MODES.includes(mode) ? mode : "tim",
-    activeBattleId: str(state?.active_battle_id) || null,
-    votingTeam: team === "a" || team === "b" ? team : null,
+    activeId: second ? secondTurnId(second) : activeId,
+    voting: !!str(state?.voting_team),
   };
   const weight = Number(state?.bod_weight_pct);
-  return { migrated: true, battles, live, bodWeight: Number.isFinite(weight) ? weight : 60, groups };
+  return { migrated: true, turns, live, bodWeight: Number.isFinite(weight) ? weight : 60, groups };
 }
 
 const groupList = (groups: MwGroup[]): KaraokeGroup[] => groups.map(g => ({ id: g.id, name: g.name }));
 const groupOfPerson = (groups: MwGroup[], employeeId: string) => groups.find(g => g.members.some(m => m.employeeId === employeeId)) ?? null;
 
-/** Votes in for the performance now (or just) scored, and who may vote: everyone in another kelompok, and the BOD. */
+/**
+ * Votes in for the performance now (or just) scored, and who may vote. A BOD counts only as jury, never as
+ * audience, and not while their own kelompok performs, so both counts can reach their total.
+ */
 async function countsFor(base: Base): Promise<KaraokeCounts> {
-  const battle = activeBattle(base.battles, base.live);
-  const team = countedTeam(battle, base.live);
-  const performer = battle && team ? performerId(battle, team) : null;
-  const audienceTotal = base.groups.filter(g => g.id !== performer).reduce((sum, g) => sum + g.members.length, 0);
+  const turn = activeTurn(base.turns, base.live);
+  const performer = countedGroup(turn);
   const [votesR, bodR] = await Promise.all([
-    battle && performer ? db().from("mw_karaoke_votes").select("is_bod").eq("battle_id", battle.id).eq("team_group_id", performer).limit(1000) : Promise.resolve({ data: [], error: null }),
+    turn && performer ? db().from("mw_karaoke_votes").select("is_bod").eq("battle_id", turn.id).eq("team_group_id", performer).limit(1000) : Promise.resolve({ data: [], error: null }),
     db().from("pw_roles").select("employee_id").eq("role", "bod").limit(100),
   ]);
   const votes = votesR.error ? [] : ((votesR.data ?? []) as Row[]);
   const bod = votes.filter(v => v.is_bod === true).length;
-  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: bodR.error ? 0 : (bodR.data ?? []).length };
+  const jury = new Set(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(r => String(r.employee_id)));
+  const performers = new Set(base.groups.find(g => g.id === turn?.groupId)?.members.map(m => m.employeeId));
+  const audienceTotal = base.groups.flatMap(g => g.members).filter(m => !performers.has(m.employeeId) && !jury.has(m.employeeId)).length;
+  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: [...jury].filter(id => !performers.has(id)).length };
 }
 
-/** The participant's view: the battles, the live state, the counts and my own scores for the kelompok on stage. */
+/** The participant's view: the performances, the live state, the counts and my own scores for the kelompok on stage. */
 export async function karaokeView(context: MainWamContext): Promise<KaraokeView> {
   const { viewer } = context;
   const isBod = viewer.roles.includes("bod");
   const base = await readBase();
-  if (!base.battles.length && (await demoOn())) return sampleKaraokeView({ groupName: viewer.group?.name ?? "OPUS", isBod });
+  if (!base.turns.length && (await demoOn())) return sampleKaraokeView({ groupName: viewer.group?.name ?? "OPUS", isBod });
   const mineGroup = groupOfPerson(base.groups, viewer.id);
-  const battle = activeBattle(base.battles, base.live);
-  const team = base.live.votingTeam;
-  const performer = battle && team && battle.id === base.live.activeBattleId ? performerId(battle, team) : null;
+  const turn = base.live.voting ? activeTurn(base.turns, base.live) : null;
   const [counts, mineR] = await Promise.all([
     base.migrated ? countsFor(base) : Promise.resolve(EMPTY_COUNTS),
-    battle && performer ? db().from("mw_karaoke_votes").select("vocal,stage,teamwork").eq("battle_id", battle.id).eq("team_group_id", performer).eq("voter_id", viewer.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    turn?.groupId ? db().from("mw_karaoke_votes").select("vocal,stage,teamwork").eq("battle_id", turn.id).eq("team_group_id", turn.groupId).eq("voter_id", viewer.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
   const row = mineR.error ? null : (mineR.data as Row | null);
   const mine: KaraokeScores | null = row ? { vocal: Number(row.vocal), stage: Number(row.stage), teamwork: Number(row.teamwork) } : null;
   return {
-    demo: false, migrated: base.migrated, battles: base.battles, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight,
+    demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight,
     me: { groupId: mineGroup?.id ?? null, groupName: mineGroup?.name ?? viewer.group?.name ?? "", isBod, mine },
   };
 }
@@ -123,14 +135,14 @@ export async function karaokeView(context: MainWamContext): Promise<KaraokeView>
 export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInput): Promise<KaraokeView> {
   const base = await readBase();
   if (!base.migrated) throw new ServiceError(503, "Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.");
-  const battle = base.battles.find(b => b.id === input.battleId) ?? null;
+  const turn = base.turns.find(t => t.id === input.turnId) ?? null;
   const isBod = context.viewer.roles.includes("bod");
   const voterGroup = groupOfPerson(base.groups, context.viewer.id);
-  const refusal = karaokeVoteRefusal({ battle, live: base.live, team: input.team, voter: { groupId: voterGroup?.id ?? null, isBod } });
+  const refusal = karaokeVoteRefusal({ turn, live: base.live, voter: { groupId: voterGroup?.id ?? null, isBod } });
   if (refusal) throw new ServiceError(409, refusal);
   const { error } = await db().from("mw_karaoke_votes").upsert({
-    battle_id: battle!.id,
-    team_group_id: performerId(battle!, input.team),
+    battle_id: turn!.id,
+    team_group_id: turn!.groupId,
     voter_id: context.viewer.id,
     is_bod: isBod,
     vocal: input.vocal,
@@ -142,56 +154,84 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
   return karaokeView(context);
 }
 
-/** The panitia's view: the same, with every kelompok to pair and no "me". */
+/** The panitia's view: the same, without "me". */
 export async function karaokeControlView(): Promise<KaraokeView> {
   const base = await readBase();
-  if (!base.battles.length && (await demoOn())) return sampleKaraokeView();
+  if (!base.turns.length && (await demoOn())) return sampleKaraokeView();
   const counts = base.migrated ? await countsFor(base) : EMPTY_COUNTS;
-  return { demo: false, migrated: base.migrated, battles: base.battles, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight };
+  return { demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight };
 }
 
 const check = (result: { error: unknown }) => { if (result.error) mwFail(result.error as DbError, MIGRATION); };
+const valuesOf = (turn: Pick<KaraokeTurn, "groupId" | "time" | "status">) => ({ group_a_id: turn.groupId, group_b_id: null, scheduled_time: turn.time, status: turn.status });
 
-/** One step of the panitia, applied to what is saved: the changed battles, then the live row. */
+async function insertTurn(turn: Pick<KaraokeTurn, "groupId" | "time" | "status">, sort: number): Promise<string> {
+  const { data, error } = await db().from("mw_karaoke_battles").insert({ ...valuesOf(turn), sort }).select("id").single();
+  if (error) mwFail(error as DbError, MIGRATION);
+  return str((data as Row | null)?.id);
+}
+
+/**
+ * Gives every performance of a saved pair its own row, before a step or a change in Admin; answers the
+ * new id of each second performance. Clearing group_b_id is the claim: when two panitia step at the
+ * same moment only one clears it, the other is asked to try again, so no kelompok is added twice.
+ */
+export async function splitKaraokePairs(): Promise<Map<string, string>> {
+  const ids = new Map<string, string>();
+  const rowsR = await readRows();
+  if (rowsR.error) return ids;
+  const rows = ((rowsR.data ?? []) as Row[]).map(karaokeRowOf);
+  const pairs = rows.filter(row => row.groupBId);
+  if (!pairs.length) return ids;
+  const turns = turnsOf(rows);
+  let sort = Math.max(...((rowsR.data ?? []) as Row[]).map(row => Number(row.sort) || 0));
+  for (const row of pairs) {
+    const claimed = await db().from("mw_karaoke_battles").update({ group_b_id: null }).eq("id", row.id).eq("group_b_id", row.groupBId!).select("id");
+    check(claimed);
+    if (!(claimed.data ?? []).length) throw new ServiceError(409, "Jadwal baru saja diubah panitia lain. Coba lagi.");
+    const second = turns.find(turn => turn.id === secondTurnId(row.id))!;
+    ids.set(second.id, await insertTurn(second, ++sort));
+  }
+  return ids;
+}
+
+/** One step of the panitia, applied to what is saved: the changed performances, then the live row. */
 export async function controlKaraoke(input: KaraokeControlInput): Promise<KaraokeView> {
+  const split = await splitKaraokePairs();
   const base = await readBase();
   if (!base.migrated) throw new ServiceError(503, "Fitur ini menunggu pembaruan sistem. Hubungi tim CoE.");
-  let next: { battles: KaraokeBattle[]; live: KaraokeLive };
+  const step = "id" in input && input.id ? { ...input, id: split.get(input.id) ?? input.id } : input;
+  let next: { turns: KaraokeTurn[]; live: KaraokeLive };
   try {
-    next = applyKaraokeStep({ battles: base.battles, live: base.live }, input, { groups: groupList(base.groups) });
+    next = applyKaraokeStep({ turns: base.turns, live: base.live }, step, { groups: groupList(base.groups) });
   } catch (error) {
     if (error instanceof KaraokeRefusal) throw new ServiceError(409, error.message);
     throw error;
   }
 
-  const before = new Map(base.battles.map(b => [b.id, b]));
-  const kept = new Set(next.battles.map(b => b.id));
-  for (const old of base.battles) if (!kept.has(old.id)) check(await db().from("mw_karaoke_battles").delete().eq("id", old.id));
-  let lastSort = base.battles.length;
-  const inserted: string[] = [];
-  for (const battle of next.battles) {
-    const values = { group_a_id: battle.groupAId, group_b_id: battle.groupBId, scheduled_time: battle.time, status: battle.status };
-    const old = battle.id ? before.get(battle.id) : undefined;
+  const before = new Map(base.turns.map(t => [t.id, t]));
+  const kept = new Set(next.turns.map(t => t.id));
+  for (const old of base.turns) if (!kept.has(old.id)) check(await db().from("mw_karaoke_battles").delete().eq("id", old.id));
+  let firstId: string | null = null;
+  for (const turn of next.turns) {
+    const old = before.get(turn.id);
     if (!old) {
-      const { data, error } = await db().from("mw_karaoke_battles").insert({ ...values, sort: ++lastSort }).select("id").single();
-      if (error) mwFail(error as DbError, MIGRATION);
-      inserted.push(str((data as Row | null)?.id));
-      continue;
-    }
-    if (old.groupAId !== battle.groupAId || old.groupBId !== battle.groupBId || old.time !== battle.time || old.status !== battle.status) {
-      check(await db().from("mw_karaoke_battles").update(values).eq("id", battle.id));
+      const id = await insertTurn(turn, turn.order);
+      firstId ??= id;
+    } else {
+      firstId ??= old.id;
+      if (old.groupId !== turn.groupId || old.time !== turn.time || old.status !== turn.status) check(await db().from("mw_karaoke_battles").update(valuesOf(turn)).eq("id", turn.id));
     }
   }
 
-  // A shuffle that made the first battle new points the live row at the inserted one.
-  const activeId = next.live.activeBattleId || (input.action === "shuffle" ? inserted[0] ?? null : null);
-  const liveChanged = activeId !== base.live.activeBattleId || next.live.screenMode !== base.live.screenMode || next.live.votingTeam !== base.live.votingTeam;
-  if (liveChanged || input.action === "shuffle") {
+  // A shuffle on an empty schedule makes the first performance: the live row points at it.
+  const activeId = input.action === "shuffle" ? firstId : next.live.activeId;
+  if (input.action === "shuffle" || activeId !== base.live.activeId || next.live.screenMode !== base.live.screenMode || next.live.voting !== base.live.voting) {
     check(await db().from("mw_karaoke_state").upsert({
       id: 1,
-      screen_mode: next.live.screenMode,
+      screen_mode: next.live.screenMode === "tampil" ? "vs" : next.live.screenMode,
       active_battle_id: activeId,
-      voting_team: next.live.votingTeam,
+      voting_team: next.live.voting ? "a" : null,
       ...(input.action === "shuffle" ? { shuffled_at: new Date().toISOString() } : {}),
       updated_at: new Date().toISOString(),
     }, { onConflict: "id" }));

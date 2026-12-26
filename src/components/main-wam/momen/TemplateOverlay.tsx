@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import type { Lang } from "@/lib/main-wam/i18n";
-import { FONT_CSS, hasTemplate, hexRgb, LOGO_SRC, NET_SRC, withAlpha, SHADOW, templateLayout, type SignId } from "@/lib/main-wam/momen/camera-templates";
+import { FONT_CSS, hasTemplate, hexRgb, LOGO_SRC, NET_SRC, SHADOW, templateLayout, type SignId } from "@/lib/main-wam/momen/camera-templates";
 
 /*
  * The live preview of a camera sign: the same ops the sent photo draws (templateLayout), as an SVG over
@@ -27,10 +27,6 @@ export function TemplateOverlay({ sign, lang, taken, className }: { sign: SignId
         <feMerge><feMergeNode in="shade" /><feMergeNode in="SourceGraphic" /></feMerge>
       </filter>
       {ops.map((op, i) => {
-        if (op.k === "grad") return <linearGradient key={i} id={`${uid}-g${i}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={withAlpha(op.color, 1)} stopOpacity={op.dir === "down" ? op.a0 : op.a1} />
-          <stop offset="1" stopColor={withAlpha(op.color, 1)} stopOpacity={op.dir === "down" ? op.a1 : op.a0} />
-        </linearGradient>;
         if (op.k === "logo") {
           const [r, g, b] = hexRgb(op.color).map(v => (v / 255).toFixed(4));
           return <filter key={i} id={`${uid}-t${i}`} x="-20%" y="-20%" width="140%" height="150%">
@@ -51,7 +47,6 @@ export function TemplateOverlay({ sign, lang, taken, className }: { sign: SignId
       switch (op.k) {
         case "rect": return <rect key={i} x={op.x} y={op.y} width={op.w} height={op.h} rx={op.r} fill={op.fill} fillOpacity={op.opacity ?? 1} stroke={op.stroke?.color} strokeWidth={op.stroke?.w} strokeOpacity={op.stroke?.opacity} />;
         case "path": return <path key={i} d={op.points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join(" ")} fill="none" stroke={op.color} strokeWidth={op.line} strokeLinecap="square" strokeLinejoin="miter" />;
-        case "grad": return <rect key={i} x={op.x} y={op.y} width={op.w} height={op.h} fill={`url(#${uid}-g${i})`} />;
         case "frame": return <rect key={i} x={op.x} y={op.y} width={op.w} height={op.h} fill="none" stroke={op.color} strokeWidth={op.line} strokeOpacity={op.opacity ?? 1} />;
         case "text": return <text key={i} x={op.x} y={op.y} style={{ fontFamily: FONT_CSS[op.font] }} fontSize={op.size} fontWeight={op.weight} fill={op.color} opacity={op.opacity} textAnchor={op.align} letterSpacing={op.ls * op.size}
           transform={op.rotate ? `rotate(${op.rotate} ${op.x} ${op.y})` : undefined} textLength={op.stretchW} lengthAdjust={op.stretchW ? "spacingAndGlyphs" : undefined} filter={op.shadow ? `url(#${uid}-shadow)` : undefined}>{op.text}</text>;

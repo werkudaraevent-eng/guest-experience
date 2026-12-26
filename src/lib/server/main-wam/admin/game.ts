@@ -4,7 +4,6 @@ import {
   GTS_LEVEL_DEFAULTS,
   KARAOKE_DEFAULTS,
   levelLabel,
-  type BattleStatus,
   type BingoCategory,
   type GameAction,
   type GameAdminData,
@@ -18,11 +17,14 @@ import { isR2Configured, presignDownload, putObject, removeObjects } from "../..
 import type { DbError } from "../errors";
 import { allMissions } from "../misi/read";
 import { groupShares } from "@/lib/main-wam/misi/missions";
+import { inOrder, turnsOf } from "@/lib/main-wam/karaoke";
+import { karaokeRowOf, splitKaraokePairs } from "../karaoke";
+import { layarLinks, replaceLayarLinks } from "../layar";
 import { adminFail, db } from "./common";
 
 /*
  * Admin WAM 2026 → Game dan WLM, from the game tables of migrations 202612190003 and 0005. Every
- * change is one item (a spot, a slot, a ride, a Bingo square, a karaoke pair, a vote) and every
+ * change is one item (a spot, a slot, a ride, a Bingo square, a karaoke performance, a vote) and every
  * answer is the whole page again, so the page never keeps an id or a value the database refused.
  */
 
@@ -59,7 +61,7 @@ function windowOf(opens: unknown, closes: unknown): string {
 
 export async function loadGameAdmin(): Promise<GameAdminData> {
   const client = db();
-  const [spotsR, sessionsR, slotsR, ridesR, bingoR, bingoSetR, groupsR, battlesR, karaokeR, votesR, optionsR, ballotsR, membersR, pointsR] = await Promise.all([
+  const [spotsR, sessionsR, slotsR, ridesR, bingoR, bingoSetR, groupsR, turnsR, karaokeR, votesR, optionsR, ballotsR, membersR, pointsR] = await Promise.all([
     client.from("mw_gts_spots").select("id,name,category,image_key,distractors,active").order("name").limit(500),
     client.from("mw_gts_sessions").select("id,title,sort,status,opens_at,closes_at").order("sort").limit(50),
     client.from("mw_gts_slots").select("session_id,level,spot_id,grid_size,target_sec,points_fast,points_slow,guess_bonus").limit(500),
@@ -143,13 +145,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     ? { aiPass: num(bingoSet.ai_auto_pass_pct, BINGO_DEFAULTS.aiPass), aiReview: num(bingoSet.ai_review_pct, BINGO_DEFAULTS.aiReview), maxRetries: num(bingoSet.max_retries, BINGO_DEFAULTS.maxRetries) }
     : BINGO_DEFAULTS;
 
-  const battles = rows(battlesR).map(row => ({
-    id: str(row.id),
-    time: str(row.scheduled_time),
-    groupAId: str(row.group_a_id) || null,
-    groupBId: str(row.group_b_id) || null,
-    status: (str(row.status) || "menunggu") as BattleStatus,
-  }));
+  const turns = inOrder(turnsOf(rows(turnsR).map(karaokeRowOf))).map(({ id, time, groupId, status }) => ({ id, time, groupId, status }));
   if (karaokeR.error) adminFail(karaokeR.error);
   const karaokeRow = karaokeR.data as Row | null;
   const karaoke = karaokeRow
@@ -197,7 +193,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     }))
     .sort((a, b) => b.personal - a.personal || a.name.localeCompare(b.name, "id"));
 
-  return { spots, gtsSessions, rides, bingo, bingoSettings, groups, battles, karaoke, votes, totalVoters: members.length, wlm };
+  return { spots, gtsSessions, rides, bingo, bingoSettings, groups, turns, karaoke, votes, totalVoters: members.length, wlm, layar: await layarLinks() };
 }
 
 const IN_USE = "Masih dipakai di bagian lain (jawaban atau setoran peserta), jadi tidak bisa dihapus. Nonaktifkan saja.";
@@ -211,6 +207,10 @@ async function nextSort(table: "mw_gts_sessions" | "mw_wahana_rides" | "mw_karao
 export async function saveGameAction(input: GameAction): Promise<GameAdminData> {
   const client = db();
   switch (input.action) {
+    case "layar_ganti": {
+      const layar = await replaceLayarLinks();
+      return { ...(await loadGameAdmin()), layar };
+    }
     case "spot_save": {
       const values = { name: input.name, category: input.category, distractors: input.distractors.filter(Boolean), active: input.active };
       if (input.id) {
@@ -290,14 +290,17 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       check(await client.from("mw_bingo_settings").upsert({ id: 1, ai_auto_pass_pct: input.aiPass, ai_review_pct: input.aiReview, max_retries: input.maxRetries }, { onConflict: "id" }));
       break;
     case "karaoke_save": {
-      const values = { scheduled_time: input.time.replace(":", "."), group_a_id: input.groupAId, group_b_id: input.groupBId, status: input.status };
-      if (input.id) check(await client.from("mw_karaoke_battles").update(values).eq("id", input.id));
+      const split = await splitKaraokePairs();
+      const values = { scheduled_time: input.time.replace(":", "."), group_a_id: input.groupId, group_b_id: null, status: input.status };
+      if (input.id) check(await client.from("mw_karaoke_battles").update(values).eq("id", split.get(input.id) ?? input.id));
       else check(await client.from("mw_karaoke_battles").insert({ ...values, sort: await nextSort("mw_karaoke_battles") }));
       break;
     }
-    case "karaoke_delete":
-      check(await client.from("mw_karaoke_battles").delete().eq("id", input.id), { inUse: IN_USE });
+    case "karaoke_delete": {
+      const split = await splitKaraokePairs();
+      check(await client.from("mw_karaoke_battles").delete().eq("id", split.get(input.id) ?? input.id), { inUse: IN_USE });
       break;
+    }
     case "karaoke_state":
       check(await client.from("mw_karaoke_state").upsert({ id: 1, include_standings: input.includeStandings, bod_weight_pct: input.bodWeight, updated_at: new Date().toISOString() }, { onConflict: "id" }));
       break;

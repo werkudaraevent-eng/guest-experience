@@ -1,4 +1,5 @@
 import { MisiScreen } from "@/components/main-wam/misi/MisiScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { loadMisi } from "@/lib/server/main-wam/misi/read";
@@ -11,5 +12,5 @@ export default async function MissionsPage() {
   const context = await requireActionPage("misi", mainWamPath.missions);
   const { settings, ...view } = await loadMisi(context, new Date());
   void settings;
-  return <MisiScreen view={view} />;
+  return <KeepScreen><MisiScreen view={view} /></KeepScreen>;
 }

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShirtWindowCard } from "./ShirtWindowCard";
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+// The card reads the clock after saving: the test's day is 18 Dec 2026, whatever today is.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-18T00:00:00Z") }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const closed = { enabled: false, opensAt: null, closesAt: null };
 const answer = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));

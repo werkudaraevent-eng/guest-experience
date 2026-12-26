@@ -1,0 +1,142 @@
+import { upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
+
+/*
+ * Layar TV dan tampilan live lima game (26 Des 2026): what a big screen (/layar/{key}/{game}, no sign-in) and the
+ * participants' live page (/wam2026/game/{game}/live) read. One shape per game, filled by the server
+ * (src/lib/server/main-wam/layar.ts). Rules for what may be in it: counts and progress only, never points, ranks,
+ * scores, a person's name, a spot's photo or an answer. Vote's three winners only after the panitia shows them.
+ */
+
+export const LAYAR_GAMES = ["guess-the-spot", "karaoke", "night-bingo", "wahana", "vote"] as const;
+export type LayarGame = (typeof LAYAR_GAMES)[number];
+export const isLayarGame = (value: unknown): value is LayarGame => (LAYAR_GAMES as readonly unknown[]).includes(value);
+
+export const LAYAR_TITLES: Record<LayarGame, string> = {
+  "guess-the-spot": "Guess the Spot",
+  karaoke: "Karaoke Battle",
+  "night-bingo": "Night Bingo",
+  wahana: "Wahana Jatim Park 1",
+  vote: "Vote",
+};
+
+/** A game's big screen as Admin links to it. */
+export type LayarLink = { game: LayarGame; title: string; path: string };
+
+export type LayarPhase = "belum" | "jalan" | "selesai";
+/** Participation of one kelompok, in the kelompok's own order (never sorted by it). */
+export type LayarTeam = { number: number; name: string; done: number; total: number };
+export type LayarPhoto = { id: string; url: string; title: string; team: { number: number; name: string } | null };
+type Base = {
+  /** The server's clock when this was read (ISO). */
+  now: string;
+  /** Mode demo's sample, not saved data. */
+  sample: boolean;
+};
+
+export type GtsLayar = Base & {
+  game: "guess-the-spot";
+  phase: LayarPhase;
+  /** The session's title; empty while none is made. */
+  title: string;
+  closesAt: string | null;
+  /** Members who answered at least one level, per kelompok. */
+  teams: LayarTeam[];
+  /** Levels answered, of every member times every level. */
+  levelsDone: number;
+  levelsTotal: number;
+};
+
+export type LayarTurn = { id: string; order: number; time: string; status: KaraokeStatus; team: { number: number | null; name: string } };
+export type KaraokeLayar = Base & {
+  game: "karaoke";
+  mode: KaraokeScreenMode;
+  teams: { number: number; name: string }[];
+  turns: LayarTurn[];
+  activeId: string | null;
+  /** The kelompok on stage is being scored now. */
+  voting: boolean;
+  counts: { audience: number; audienceTotal: number; bod: number; bodTotal: number };
+};
+
+export type BingoLayar = Base & {
+  game: "night-bingo";
+  phase: LayarPhase;
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+  /** Squares sah, once per kelompok and square. */
+  done: number;
+  total: number;
+  waiting: number;
+  photos: LayarPhoto[];
+};
+
+export type WahanaLayar = Base & {
+  game: "wahana";
+  /** Rides with a photo sah, once per kelompok and ride. */
+  done: number;
+  waiting: number;
+  rides: number;
+  /** Rides with members holding a slot now, most people first. */
+  riding: { id: string; name: string; people: number }[];
+  photos: LayarPhoto[];
+};
+
+export type VoteStage = "kosong" | "siap" | "buka" | "tutup" | "hasil";
+export type VoteLayar = Base & {
+  game: "vote";
+  stage: VoteStage;
+  title: string;
+  description: string;
+  session: { index: number; total: number };
+  options: { id: string; name: string; group: number | null }[];
+  voters: number;
+  total: number;
+  teams: LayarTeam[];
+  bod: { done: number; total: number };
+  closesAt: string | null;
+  /** Option ids, Juara 1, 2, 3; empty until the panitia shows the result. */
+  winners: string[];
+};
+
+export type LayarView = GtsLayar | KaraokeLayar | BingoLayar | WahanaLayar | VoteLayar;
+
+/** How many photos a screen shows. */
+export const LAYAR_PHOTOS = 3;
+
+/** Seconds from `now` to `end`; null without an end. */
+export function secondsUntil(end: string | null, now: number): number | null {
+  const at = end ? Date.parse(end) : NaN;
+  return Number.isFinite(at) ? Math.max(0, Math.ceil((at - now) / 1000)) : null;
+}
+
+/** 252 gives "04:12"; from an hour up "1:04:12". */
+export function countdownText(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hours = Math.floor(s / 3600);
+  return hours ? `${hours}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+}
+
+const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false });
+/** An instant as "20.41" (WIB). */
+export const wibClock = (iso: string | null): string => (iso && Number.isFinite(Date.parse(iso)) ? WIB.format(new Date(iso)).replace(":", ".") : "");
+
+/** The session a screen shows: the open one, else the last one that ended, else the next. */
+export function layarSession<T extends { phase: LayarPhase }>(sessions: readonly T[]): T | null {
+  return sessions.find(s => s.phase === "jalan") ?? [...sessions].reverse().find(s => s.phase === "selesai") ?? sessions[0] ?? null;
+}
+
+/** The performance the Karaoke screen is about: the active one, else the first not finished, else the last. */
+export const layarTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
+  view.turns.find(t => t.id === view.activeId) ?? view.turns.find(t => t.status !== "selesai") ?? view.turns[view.turns.length - 1] ?? null;
+/** The one after it. */
+export const nextTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
+  upcomingTurn(view.turns, layarTurn(view)?.id ?? null);
+
+/** Photo addresses are signed anew on every read: keep the one already on screen, so an unchanged photo is not fetched again. */
+export function keepPhotoUrls<T extends LayarView>(before: LayarView | null, next: T): T {
+  if (!before || !("photos" in before) || !("photos" in next)) return next;
+  const old = new Map(before.photos.map(photo => [photo.id, photo.url]));
+  return { ...next, photos: next.photos.map(photo => ({ ...photo, url: old.get(photo.id) ?? photo.url })) };
+}

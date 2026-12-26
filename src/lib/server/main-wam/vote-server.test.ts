@@ -231,3 +231,18 @@ describe("the panitia", () => {
     await expect(server.controlVote({ id: "00000000-0000-4000-a000-000000000599", action: "buka" }, NOW)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe("the open vote for Beranda's card", () => {
+  it("shows the open session to a member until they voted, and nothing once its time is over", async () => {
+    expect(await server.openVoteFor(contextOf(), NOW)).toEqual({ id: S1, title: "Kostum terbaik", closesAt: "2027-01-06T13:05:00Z" });
+    expect(await server.openVoteFor(contextOf(), new Date("2027-01-06T13:06:00Z"))).toBeNull();
+    ballots = [{ session_id: S1, option_id: OB, voter_id: "p1", score: 4 }];
+    expect(await server.openVoteFor(contextOf(), NOW)).toBeNull();
+    expect(await server.openVoteFor(contextOf({ id: "p2" }), NOW)).not.toBeNull();
+  });
+
+  it("is for those who may vote: a BOD juror without a kelompok yes, someone without a kelompok no", async () => {
+    expect(await server.openVoteFor(contextOf({ group: null }), NOW)).toBeNull();
+    expect(await server.openVoteFor(contextOf({ group: null, roles: ["bod"] }), NOW)).not.toBeNull();
+  });
+});

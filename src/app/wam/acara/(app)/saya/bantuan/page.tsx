@@ -1,4 +1,5 @@
 import { HelpScreen } from "@/components/main-wam/peserta/saya/HelpScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { tanyaRoleOf } from "@/lib/main-wam/tanya";
 import { mainWamPath } from "@/lib/routes";
@@ -13,5 +14,5 @@ export const metadata = { title: "Panduan dan bantuan · WAM", robots: { index: 
 export default async function HelpPage() {
   const context = await requireMainWamPage(mainWamPath.help);
   const [{ help }, guides, tanya] = await Promise.all([loadMe(context), loadGuides().catch(() => ({ migrated: true, guides: [] })), tanyaWamReady()]);
-  return <HelpScreen help={help} karbon={context.settings.modules.karbon} guides={guides.guides} tanya={tanya ? tanyaRoleOf(context.viewer) : null} who={context.viewer.name} points={!isNavigator(context.viewer)} />;
+  return <KeepScreen><HelpScreen help={help} karbon={context.settings.modules.karbon} guides={guides.guides} tanya={tanya ? tanyaRoleOf(context.viewer) : null} who={context.viewer.name} points={!isNavigator(context.viewer)} /></KeepScreen>;
 }

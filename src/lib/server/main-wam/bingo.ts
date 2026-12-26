@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
-  BINGO_DEFAULT_REASONS, BINGO_DEFAULT_SETTINGS, BINGO_MIGRATION, bingoPhotoKey, bingoSubmitBlock, cellStateOf, isBingoPhotoKeyOf,
+  BINGO_DEFAULT_REASONS, BINGO_DEFAULT_SETTINGS, BINGO_MIGRATION, BINGO_SCHEDULE, bingoPhotoKey, bingoSubmitBlock, cellStateOf, isBingoPhotoKeyOf,
   type BingoBoard, type BingoBoardCell, type BingoCategory, type BingoPhotoConfirm, type BingoPhotoStart, type BingoReview,
   type BingoReviewInput, type BingoReviewItem, type BingoSubmissionStatus,
 } from "@/lib/main-wam/bingo";
@@ -14,6 +14,7 @@ import { ServiceError } from "../config";
 import { databaseError } from "../http";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
+import { bingoHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import { mwMissing, mwWaiting, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
@@ -120,22 +121,22 @@ export function demoBoard(context: Pick<MainWamContext, "viewer">, maxRetries: n
   return {
     mode: "demo", group: group ? { id: group.id, number: group.number, name: group.name } : { id: "demo", number: 1, name: "OPUS" },
     cells: SAMPLE_BINGO_CELLS.map(cell => ({ ...cell, maxAttempts: cell.maxAttempts ?? maxRetries, attempts: cell.attempts ?? (cell.status === "kosong" ? 0 : 1) })),
-    maxRetries, canSubmit: true,
+    maxRetries, canSubmit: true, hours: { startsAt: BINGO_SCHEDULE.start, endsAt: BINGO_SCHEDULE.end },
   };
 }
 
 /** The viewer's kelompok board. A saved kelompok's member may send; anyone else reads the squares only. */
 export async function bingoBoard(context: MainWamContext): Promise<BingoBoard> {
-  const [{ migrated, cells }, settings] = await Promise.all([readCells(), bingoSettings()]);
+  const [{ migrated, cells }, settings, hours] = await Promise.all([readCells(), bingoSettings(), bingoHours()]);
   const group = context.viewer.group;
   const realGroup = group && UUID.test(group.id) ? { id: group.id, number: group.number, name: group.name } : null;
   if (!cells.length || (!realGroup && group)) {
-    if (await demoOn()) return demoBoard(context, settings.maxRetries);
+    if (await demoOn()) return { ...demoBoard(context, settings.maxRetries), hours };
   }
-  if (!cells.length) return { mode: migrated ? "kosong" : "menunggu", group: realGroup, cells: [], maxRetries: settings.maxRetries, canSubmit: false };
-  if (!realGroup) return { mode: "nyata", group: null, cells: boardCells(cells, [], settings.maxRetries), maxRetries: settings.maxRetries, canSubmit: false };
+  if (!cells.length) return { mode: migrated ? "kosong" : "menunggu", group: realGroup, cells: [], maxRetries: settings.maxRetries, canSubmit: false, hours };
+  if (!realGroup) return { mode: "nyata", group: null, cells: boardCells(cells, [], settings.maxRetries), maxRetries: settings.maxRetries, canSubmit: false, hours };
   const subs = await groupSubmissions(realGroup.id).catch(() => [] as SubRow[]);
-  return { mode: "nyata", group: realGroup, cells: boardCells(cells, subs, settings.maxRetries), maxRetries: settings.maxRetries, canSubmit: isR2Configured() };
+  return { mode: "nyata", group: realGroup, cells: boardCells(cells, subs, settings.maxRetries), maxRetries: settings.maxRetries, canSubmit: isR2Configured(), hours };
 }
 
 /* ── Upload token ─────────────────────────────────────────────────────────────────────────────── */
@@ -271,12 +272,12 @@ const SAMPLE_REVIEW: BingoReviewItem[] = [
 
 /** The panitia's queue (waiting first, oldest first) and the approved photos, with the TV numbers. */
 export async function bingoReview(): Promise<BingoReview> {
-  const [{ migrated, cells }, settings, groupsRead] = await Promise.all([readCells(), bingoSettings(), listGroupsReal().catch(() => ({ data: [] as { id: string; number: number; name: string }[], migrated: false }))]);
+  const [{ migrated, cells }, settings, groupsRead, hours] = await Promise.all([readCells(), bingoSettings(), listGroupsReal().catch(() => ({ data: [] as { id: string; number: number; name: string }[], migrated: false })), bingoHours()]);
   const groups = groupsRead.data;
-  if (!cells.length && (await demoOn())) return { mode: "demo", items: SAMPLE_REVIEW, reasons: settings.reasons, sahCells: 42, groups: 6 };
-  if (!migrated) return { mode: "menunggu", items: [], reasons: settings.reasons, sahCells: 0, groups: groups.length };
+  if (!cells.length && (await demoOn())) return { mode: "demo", hours, items: SAMPLE_REVIEW, reasons: settings.reasons, sahCells: 42, groups: 6 };
+  if (!migrated) return { mode: "menunggu", hours, items: [], reasons: settings.reasons, sahCells: 0, groups: groups.length };
   const { data, error } = await db().from("mw_bingo_submissions").select(SUB_COLUMNS).in("status", ["ditinjau", "sah"]).order("created_at", { ascending: true }).limit(2000);
-  if (error) { if (mwMissing(error)) return { mode: "menunggu", items: [], reasons: settings.reasons, sahCells: 0, groups: groups.length }; fail(error); }
+  if (error) { if (mwMissing(error)) return { mode: "menunggu", hours, items: [], reasons: settings.reasons, sahCells: 0, groups: groups.length }; fail(error); }
   const rows = (data ?? []) as SubRow[];
   const cellById = new Map(cells.map(row => [row.id, cellOf(row)]));
   const groupById = new Map(groups.map(group => [group.id, group]));
@@ -292,7 +293,7 @@ export async function bingoReview(): Promise<BingoReview> {
     };
   });
   const sahCells = new Set(rows.filter(row => row.status === "sah").map(row => `${row.group_id}|${row.cell_id}`)).size;
-  return { mode: "nyata", items, reasons: settings.reasons, sahCells, groups: groups.length };
+  return { mode: "nyata", hours, items, reasons: settings.reasons, sahCells, groups: groups.length };
 }
 
 /** A panitia's decision on one photo; guarded on the status it expects (409 when someone else was faster). */

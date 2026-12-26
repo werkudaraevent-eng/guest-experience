@@ -21,7 +21,7 @@ vi.mock("@/lib/server/main-wam/gate", () => ({
     return { viewer: { id: "peserta-contoh", roles: [] }, settings: {} };
   },
 }));
-vi.mock("@/lib/server/http", async () => ({ ...(await vi.importActual<typeof import("@/lib/server/http")>("@/lib/server/http")), enforceRateLimit: async (_request: Request, scope: string, limit: number) => { state.limits.push([scope, limit]); } }));
+vi.mock("@/lib/server/http", async () => ({ ...(await vi.importActual<typeof import("@/lib/server/http")>("@/lib/server/http")), enforceRateLimit: async (_request: Request, scope: string, limit: number) => { state.limits.push([scope, limit]); }, enforcePersonRateLimit: async (scope: string, person: string, limit: number) => { state.limits.push([`${scope}:${person}`, limit]); } }));
 vi.mock("@/lib/server/ai/tugas/tanya-wam", () => ({ tanyaWam: async (_context: unknown, input: unknown) => { state.asked.push(input); return state.answer; } }));
 
 const ORIGIN = "https://journey.test";
@@ -36,7 +36,7 @@ describe("POST /api/wam/acara/tanya", () => {
     const response = await post(valid);
     expect(response.status).toBe(200);
     expect((await json(response)).data).toEqual({ answer: "Kumpul 05.30." });
-    expect(state.limits).toEqual([["main-wam-tanya", 200], ["main-wam-tanya:peserta-contoh", 20]]);
+    expect(state.limits).toEqual([["main-wam-tanya:peserta-contoh", 20], ["main-wam-tanya", 600]]);
     expect(state.asked).toEqual([valid]);
     expect(state.gateOptions).toEqual([{ readOnly: true }]);
   });

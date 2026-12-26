@@ -10,9 +10,9 @@ const at = (date: string, time: string) => new Date(`${date}T${time}:00+07:00`);
 const all = [...sampleSessions, samplePrepSession];
 
 describe("Persiapan tabs in Agenda", () => {
-  it("puts the H-n tabs first, then the days", () => {
+  it("puts the Persiapan tabs first, then the days", () => {
     const days = agendaDays(event, "2027-01-05", "id", ["2027-01-01", "2027-01-03"]);
-    expect(days.map(day => [day.key, day.day])).toEqual([["h3", "H-3"], ["h1", "H-1"], ["1", "Hari 1"], ["2", "Hari 2"], ["3", "Hari 3"], ["4", "Hari 4"]]);
+    expect(days.map(day => [day.key, day.day])).toEqual([["h3", "Persiapan"], ["h1", "Persiapan"], ["1", "Hari 1"], ["2", "Hari 2"], ["3", "Hari 3"], ["4", "Hari 4"]]);
     expect(days[0]).toMatchObject({ prep: true, number: 0 });
     expect(agendaDays(event, "2027-01-05").map(day => day.key)).toEqual(["1", "2", "3", "4"]);
   });

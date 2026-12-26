@@ -1,18 +1,32 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { CheckCircle2, Eye, ImageOff, MapPinned, Play, RotateCcw, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, useToast } from "@/components/main-wam/ui";
 import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
+import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
+
+/** The list of sessions asks again this often: the panitia opens a session while everyone waits on this screen. */
+const HUB_POLL_MS = 15_000;
 
 function shuffleBoard(n: number): number[] {
   const arr = Array.from({ length: n }, (_, i) => i);
   // Acak deterministik ringan supaya tidak hydration mismatch
   return arr.map((_, i) => (i + 3) % n);
+}
+
+/** The level's photo in the phone's cache before the clock starts; false when it cannot be loaded. */
+function photoLoaded(url: string): Promise<boolean> {
+  return new Promise(resolve => {
+    const image = new Image();
+    image.onload = () => resolve(true);
+    image.onerror = () => resolve(false);
+    image.src = url;
+  });
 }
 
 type PlayResult = { attempt: GtsAttemptView; durationSec: number | null };
@@ -76,6 +90,20 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     } catch { /* the screen keeps what it has */ }
   }
 
+  // Only on the list: a level being played is never replaced under the player.
+  const waiting = !playing && !view.sample && view.migrated;
+  useEffect(() => {
+    if (!waiting) return;
+    let left = false;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      mwRequest<GtsView>(mainWamApi.gts).then(({ data }) => { if (!left) setView(data); }).catch(() => undefined);
+    };
+    const timer = window.setInterval(check, HUB_POLL_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => { left = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, [waiting]);
+
   function resetBoard(target: GtsLevelView) {
     setBoard(shuffleBoard(target.grid * target.grid));
     setSelected(null);
@@ -88,7 +116,18 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   async function startLevel(sIdx: number, nextLevelIdx: number) {
     const target = view.sessions[sIdx]?.levels[nextLevelIdx];
-    if (!target) return;
+    if (!target || busy) return;
+    // On a weak signal the photo comes first: an empty board must not cost the player time.
+    if (!view.sample && target.ready && target.imageUrl && !target.attempt?.done) {
+      setBusy(true);
+      const loaded = await photoLoaded(target.imageUrl);
+      setBusy(false);
+      if (!loaded) {
+        toast.show({ text: "Foto belum bisa dimuat. Periksa sinyal, lalu coba lagi.", tone: "error" });
+        void refresh();
+        return;
+      }
+    }
     setSessionIdx(sIdx);
     setLevelIdx(nextLevelIdx);
     resetBoard(target);
@@ -158,6 +197,8 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     try {
       const { data, message } = await mwRequest<PlayResult>(mainWamApi.gts, { method: "POST", json: { action: "tebak", sessionId: session.id, level: level.level, guess: choice } });
       keepAttempt(sessionIdx, levelIdx, data.attempt);
+      // The saved guess, which is the earlier one when this level was answered before.
+      setGuessed(data.attempt.guessed);
       setAnswer(data.attempt.answer);
       toast.show({ text: message, tone: data.attempt.correct ? "success" : "info" });
     } catch (error) {
@@ -178,6 +219,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   return (
     <ScreenContent>
+      <LiveLink game="guess-the-spot" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>
@@ -227,7 +269,8 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
                   </p>
                   <Button
                     block
-                    disabled={!canStart || busy}
+                    disabled={!canStart}
+                    loading={busy}
                     icon={<Play />}
                     onClick={() => { void startLevel(idx, firstOpenLevel(s)); }}
                   >

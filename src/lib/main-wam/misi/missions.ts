@@ -1,4 +1,5 @@
 import { clock, shortDate, t, type Lang } from "@/lib/main-wam/i18n";
+import { teamAverage } from "@/lib/main-wam/klasemen";
 import { wibDate, wibTime } from "@/lib/main-wam/rundown";
 import type { MwSession } from "@/lib/main-wam/types";
 import { effectiveRules, publicRules, ruleDisplays, timesOf, type PublicRule } from "./rules";
@@ -122,14 +123,14 @@ export type FromPhoto = {
 
 /** What the Beranda card and the Misi page get (JSON-safe, nothing about where a mission is or who else did it). */
 /**
- * The kelompok's points: the Misi kelompok it has done (approved), plus the Misi mandiri points of
- * every member. A Misi mandiri counts twice on purpose: for the person (Peringkat, WLM) and for the
- * kelompok (Klasemen). A Misi kelompok counts for the kelompok, and reaches the members' personal
+ * The kelompok's points: the Misi kelompok it has done (approved), plus the average of ALL its members'
+ * Misi mandiri points (teamAverage, as in the Klasemen). A Misi mandiri counts twice on purpose: in full for
+ * the person (Peringkat, WLM) and in that average for the kelompok (Klasemen). A Misi kelompok counts for the kelompok, and reaches the members' personal
  * points only as an even share (groupShares).
  */
 export function groupPointsOf(items: readonly Pick<MissionItem, "scope" | "status" | "points">[], memberMandiri: readonly number[]): { total: number; kelompok: number; mandiri: number } {
   const kelompok = items.filter(item => item.scope === "kelompok" && item.status === "done").reduce((sum, item) => sum + item.points, 0);
-  const mandiri = memberMandiri.reduce((sum, points) => sum + points, 0);
+  const mandiri = teamAverage(memberMandiri.reduce((sum, points) => sum + points, 0), memberMandiri.length);
   return { total: kelompok + mandiri, kelompok, mandiri };
 }
 
@@ -187,7 +188,7 @@ export type MisiView = {
   leaderboardOpen: boolean;
   /** Photos I am tagged in (still on). */
   taggedIn: TaggedIn[];
-  /** "Dari fotomu": my Momen photos that meet a mission (sent or offered). Absent before detection exists. */
+  /** "Cocok dari fotomu": my Momen photos that meet a mission (sent or offered). Absent before detection exists. */
   fromPhotos?: FromPhoto[];
   /** My switch "Deteksi misi otomatis" (default on); false = only suggestions. */
   autoDetect?: boolean;
@@ -195,27 +196,33 @@ export type MisiView = {
   autoDetectSaved?: boolean;
 };
 
-export const MISSION_FILTERS = ["all", "todo", "done"] as const;
-export type MissionFilter = (typeof MISSION_FILTERS)[number];
-export const MISSION_SORTS = ["desc", "asc"] as const;
-export type MissionSort = (typeof MISSION_SORTS)[number];
-
-/** "Belum" = everything not done (waiting for approval and turned down too); "Berhasil" = done. */
-export const filterItems = (items: readonly MissionItem[], filter: MissionFilter): MissionItem[] =>
-  items.filter(item => (filter === "all" ? true : filter === "done" ? item.status === "done" : item.status !== "done"));
-
-/** By points, the admin's order kept for equal points (the sort is stable). */
-export const sortItems = (items: readonly MissionItem[], sort: MissionSort): MissionItem[] =>
-  [...items].sort((a, b) => (sort === "desc" ? b.points - a.points : a.points - b.points));
+/**
+ * Where a mission not done yet stands in its list: a turned down one that can be sent again first (it asks for
+ * something), then the open ones, then the ones not open yet, and last what nobody can send any more.
+ */
+const todoRank = (item: MissionItem): number => {
+  if (item.status === "rejected") return canResend("ditolak", item.attempts, item.maxAttempts) && item.availability !== "tutup" ? 0 : 3;
+  return item.availability === "buka" ? 1 : item.availability === "belum" ? 2 : 3;
+};
 
 /**
- * The three groups of the page: "Belum" (not sent, or turned down), "Menunggu" (sent: being checked or
- * waiting for panitia) and "Selesai" (approved).
+ * The three groups of the page: "Belum dikerjakan" (not sent, or turned down), "Sedang diperiksa" (sent: being checked
+ * or waiting for panitia) and "Selesai" (approved). Highest points first; the admin's order is kept for equal points.
  */
-export function sections(items: readonly MissionItem[], filter: MissionFilter, sort: MissionSort): { todo: MissionItem[]; waiting: MissionItem[]; done: MissionItem[] } {
-  const shown = sortItems(filterItems(items, filter), sort);
+export function sections(items: readonly MissionItem[]): { todo: MissionItem[]; waiting: MissionItem[]; done: MissionItem[] } {
+  const shown = [...items].sort((a, b) => b.points - a.points);
   const waits = (item: MissionItem) => item.status === "pending" || item.status === "review";
-  return { todo: shown.filter(item => item.status !== "done" && !waits(item)), waiting: shown.filter(waits), done: shown.filter(item => item.status === "done") };
+  return {
+    todo: shown.filter(item => item.status !== "done" && !waits(item)).sort((a, b) => todoRank(a) - todoRank(b)),
+    waiting: shown.filter(waits),
+    done: shown.filter(item => item.status === "done"),
+  };
+}
+
+/** The one opening time of a list where nothing is open yet, to say it once above the list; null when they differ. */
+export function sharedOpening(items: readonly Pick<MissionItem, "availability" | "opensAt">[]): string | null {
+  const opensAt = items[0]?.opensAt ?? null;
+  return opensAt && items.every(item => item.availability === "belum" && item.opensAt === opensAt) ? opensAt : null;
 }
 
 /** Can the person start it now from the app (a sesi mission is done at its session, not here)? */

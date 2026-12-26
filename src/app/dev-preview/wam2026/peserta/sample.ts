@@ -60,7 +60,7 @@ export function previewNotifications(now: Date, readAll = false): MwNotification
   const notes = sampleNotifications.map(note => note.id === sampleNotifications[4].id
     ? { ...note, title: "Ke Aula Utama lewat lobby timur", pinnedUntil: at(DAYS[1], "12:00") } : note);
   const extra: MwNotification[] = [
-    { id: "00000000-0000-4000-8009-000000000007", kind: "lain", title: "Kumpul di Stasiun Tugu", body: "Kumpul 05.30 di pintu selatan. Bawa KTP.", createdAt: at(DAYS[0], "04:30"), readAt: at(DAYS[0], "04:40"), link: null, pinnedUntil: null, fromPraWam: false },
+    { id: "00000000-0000-4000-8009-000000000007", kind: "lain", title: "Kumpul di Stasiun Tugu", body: "Kumpul 05.30 di pintu selatan. Bawa KTP.", createdAt: at(DAYS[0], "04:30"), readAt: at(DAYS[0], "04:40"), link: null, pinnedUntil: null },
   ];
   return [...notes, ...extra].filter(note => Date.parse(note.createdAt) <= now.getTime())
     .map(note => (readAll ? { ...note, readAt: note.readAt ?? now.toISOString() } : note));

@@ -114,53 +114,31 @@
   color: var(--mw-on-success-container);
 }
 
-/* Night Bingo 4x4 grid */
-.bingoGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--mw-space-8);
-}
+/* Night Bingo: kepala papan, tiga angka tim, papan 4 x 4 */
+.bingoHead { display: flex; align-items: center; gap: var(--mw-space-12); }
+.bingoStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--mw-outline); }
+.bingoStats > div { display: flex; flex-direction: column-reverse; padding: var(--mw-space-12) 0; }
+.bingoStats > div + div { padding-left: var(--mw-space-12); border-left: 1px solid var(--mw-outline); }
+.bingoStats dt { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.bingoStats dd { margin: 0; font: var(--mw-type-stat-m); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+.bingoGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--mw-space-4); }
 .bingoCell {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--mw-space-4);
-  min-height: 92px;
-  padding: var(--mw-space-8);
-  border-radius: var(--mw-radius-16);
-  background: var(--mw-surface);
-  border: 1.5px solid var(--mw-outline);
-  text-align: left;
-  cursor: pointer;
-  color: var(--mw-text-1);
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--mw-space-4); min-width: 0; min-height: 100px; padding: var(--mw-space-8) 6px;
+  border-radius: var(--mw-radius-12); border: 1.5px solid var(--mw-outline); background: var(--mw-surface); color: var(--mw-text-1); text-align: left; cursor: pointer;
 }
-.bingoSah {
-  background: var(--mw-success-container);
-  border-color: var(--mw-success);
-}
-.bingoDitinjau {
-  background: var(--mw-warning-container);
-  border-color: var(--mw-warning);
-}
-.bingoUlangi {
-  background: var(--mw-error-container);
-  border-color: var(--mw-error);
-}
-.bingoCat {
-  font: 600 10px/1.2 var(--mw-display-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mw-text-2);
-}
-.bingoTitle {
-  font: 600 12px/1.25 var(--mw-font-sans);
-  overflow-wrap: anywhere;
-}
-.bingoPts {
-  font: 600 11px/1.2 var(--mw-font-sans);
-  color: var(--mw-primary-strong);
-  font-variant-numeric: tabular-nums;
-}
+.bingoCat { font: 500 11px/1.2 var(--mw-font-sans); color: var(--mw-text-2); }
+.bingoTitle { flex: 1; font: 600 12px/1.25 var(--mw-font-sans); overflow-wrap: break-word; }
+.bingoPts { display: flex; align-items: center; gap: 3px; font: 600 11px/1.2 var(--mw-font-sans); color: var(--mw-primary-strong); font-variant-numeric: tabular-nums; }
+.bingoPts svg { flex: none; width: 13px; height: 13px; stroke-width: 2.5; }
+.bingoSah { background: var(--mw-success-container); border-color: var(--mw-success); }
+.bingoSah .bingoPts { color: var(--mw-on-success-container); }
+.bingoDitinjau { background: var(--mw-warning-container); border-color: var(--mw-warning); }
+.bingoDitinjau .bingoPts { color: var(--mw-on-warning-container); }
+.bingoUlangi { background: var(--mw-error-container); border-color: var(--mw-error); }
+.bingoUlangi .bingoPts { color: var(--mw-on-error-container); }
+/* Bagian garis jadi: merah penuh, seperti papan mini di desain halaman 22 */
+.bingoLine { background: var(--mw-primary); border-color: var(--mw-primary); color: var(--mw-on-primary); }
+.bingoLine .bingoCat, .bingoLine .bingoPts { color: var(--mw-on-primary); }
 
 /* Karaoke Battle (9aj): 16:9 dark TV stage & quick score buttons */
 .stage16x9 {
@@ -176,6 +154,13 @@
   background: linear-gradient(155deg, var(--mw-stage-bg) 0%, var(--mw-stage-surface) 100%);
   color: var(--mw-stage-on);
   text-align: center;
+}
+.stageList {
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: var(--mw-space-4) var(--mw-space-24);
+  text-align: left;
 }
 .stageBig {
   font: var(--mw-type-headline);
@@ -211,6 +196,7 @@
   color: var(--mw-text-1);
   font: var(--mw-type-label);
   font-variant-numeric: tabular-nums;
+  text-align: center;
   cursor: pointer;
 }
 .quickBtnActive {
@@ -246,6 +232,7 @@
   background: var(--mw-surface);
   color: var(--mw-text-1);
   font: var(--mw-type-headline);
+  text-align: center;
   cursor: pointer;
 }
 .scaleBtnActive {

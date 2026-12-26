@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { layarPath } from "../../routes";
+import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "../layar";
 import { SAMPLE_GTS_SPOTS, type GtsSpotCategory } from "./sample-admin-v2";
 import {
   SAMPLE_BINGO_CELLS,
   SAMPLE_GROUPS_V2,
   SAMPLE_GTS_SESSIONS,
-  SAMPLE_KARAOKE_BATTLES,
+  SAMPLE_KARAOKE_TURNS,
   SAMPLE_VOTE_SESSIONS,
   SAMPLE_WAHANA_RIDES,
 } from "../sample-v2";
@@ -31,7 +33,8 @@ export type GameRide = {
 export type GameBingoCell = { id: string; row: number; col: number; category: BingoCategory; title: string; description: string; points: number };
 export type GameBingoSettings = { aiPass: number; aiReview: number; maxRetries: number };
 export type GameGroup = { id: string; number: number; name: string };
-export type GameBattle = { id: string; time: string; groupAId: string | null; groupBId: string | null; status: BattleStatus };
+/** One Karaoke performance: one kelompok on stage. */
+export type GameTurn = { id: string; time: string; groupId: string | null; status: BattleStatus };
 export type GameKaraokeState = { includeStandings: boolean; bodWeight: number };
 export type GameVote = { id: string; title: string; durationMin: number; status: GameStatus; options: string[]; voters: number };
 export type GameWlmRow = { employeeId: string; name: string; group: string; personal: number };
@@ -43,12 +46,14 @@ export type GameAdminData = {
   bingo: GameBingoCell[];
   bingoSettings: GameBingoSettings;
   groups: GameGroup[];
-  battles: GameBattle[];
+  turns: GameTurn[];
   karaoke: GameKaraokeState;
   votes: GameVote[];
   /** Everyone in a kelompok (the people who can vote). */
   totalVoters: number;
   wlm: GameWlmRow[];
+  /** Each game's big screen; empty while the server has no secret to sign the links with. */
+  layar: LayarLink[];
 };
 
 /** The five slots of a Guess the Spot session as they start: level 5 is the bonus round. */
@@ -66,6 +71,8 @@ export const BINGO_DEFAULTS: GameBingoSettings = { aiPass: 85, aiReview: 50, max
 export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: 60 };
 
 const id = z.string().uuid();
+/** A performance: a row, or the second kelompok of a row still saved as a pair (secondTurnId). */
+const turnId = z.string().min(1).max(64);
 const text = (max: number) => z.string().trim().max(max);
 const name = (max: number) => z.string().trim().min(1).max(max);
 const status = z.enum(["belum", "dibuka", "selesai"]);
@@ -124,13 +131,12 @@ export const gameActionSchema = z.discriminatedUnion("action", [
   }).refine(value => value.aiReview < value.aiPass, { message: "Ambang tinjau harus lebih kecil dari ambang lolos." }),
   z.object({
     action: z.literal("karaoke_save"),
-    id: id.optional(),
+    id: turnId.optional(),
     time: z.string().trim().regex(/^([01]\d|2[0-3])[.:][0-5]\d$/, "Tulis jam seperti 20.15."),
-    groupAId: id,
-    groupBId: id,
+    groupId: id,
     status: z.enum(["menunggu", "berlangsung", "selesai"]),
-  }).refine(value => value.groupAId !== value.groupBId, { message: "Pilih dua kelompok yang berbeda." }),
-  z.object({ action: z.literal("karaoke_delete"), id }),
+  }),
+  z.object({ action: z.literal("karaoke_delete"), id: turnId }),
   z.object({ action: z.literal("karaoke_state"), includeStandings: z.boolean(), bodWeight: z.number().int().min(0).max(100) }),
   z.object({
     action: z.literal("vote_save"),
@@ -141,6 +147,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     options: z.array(name(60)).min(2).max(12),
   }),
   z.object({ action: z.literal("vote_delete"), id }),
+  z.object({ action: z.literal("layar_ganti") }),
 ]);
 export type GameAction = z.infer<typeof gameActionSchema>;
 
@@ -186,10 +193,7 @@ export function sampleGameAdminData(): GameAdminData {
     })),
     bingoSettings: BINGO_DEFAULTS,
     groups,
-    battles: SAMPLE_KARAOKE_BATTLES.map(battle => ({
-      id: battle.id, time: battle.time, groupAId: groupId(battle.groupA), groupBId: groupId(battle.groupB),
-      status: battle.status === "berlangsung" ? "berlangsung" : battle.status === "selesai" ? "selesai" : "menunggu",
-    })),
+    turns: SAMPLE_KARAOKE_TURNS.map(turn => ({ id: turn.id, time: turn.time, groupId: groupId(turn.group), status: turn.status })),
     karaoke: KARAOKE_DEFAULTS,
     votes: SAMPLE_VOTE_SESSIONS.map(vote => ({
       id: vote.id, title: vote.title, durationMin: vote.durationMin,
@@ -198,5 +202,6 @@ export function sampleGameAdminData(): GameAdminData {
     })),
     totalVoters: 57,
     wlm: [],
+    layar: LAYAR_GAMES.map(game => ({ game, title: LAYAR_TITLES[game], path: layarPath("contoh", game) })),
   };
 }

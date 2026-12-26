@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import type { VoteForMe, VoteStatus } from "@/lib/main-wam/vote";
 import { mainWamApi } from "@/lib/routes";
 import { failText, MwRequestError, mwRequest } from "../../peserta/request";
+import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
 
 const PILL: Record<VoteStatus, { tone: "success" | "warning" | "neutral"; text: string }> = {
@@ -14,6 +15,9 @@ const PILL: Record<VoteStatus, { tone: "success" | "warning" | "neutral"; text: 
   menunggu: { tone: "warning", text: "Menunggu" },
   selesai: { tone: "neutral", text: "Selesai" },
 };
+
+/** An open screen asks again this often, so "Buka" and "Tutup" of the panitia reach it without a reload. */
+const VOTE_POLL_MS = 15_000;
 
 /**
  * Vote umum (FigCraft halaman 21b): penilaian skala 1 sampai 5 kotak angka, satu penilaian per orang per
@@ -27,6 +31,25 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
   const [sent, setSent] = useState(!!active?.mine);
   const [saving, setSaving] = useState(false);
   const toast = useToast();
+
+  // The panitia opened, closed or changed the vote. Scores not sent yet stay while it is the same vote.
+  const follows = view.migrated && !view.demo;
+  const shownId = active?.id ?? null;
+  useEffect(() => {
+    if (!follows) return;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      mwRequest<VoteForMe>(mainWamApi.generalVote).then(({ data }) => {
+        setView(data);
+        if ((data.vote?.id ?? null) === shownId) return;
+        setScores(data.vote?.mine ?? {});
+        setSent(!!data.vote?.mine);
+      }).catch(() => undefined);
+    };
+    const timer = window.setInterval(check, VOTE_POLL_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, [follows, shownId]);
 
   async function reread() {
     try {
@@ -59,6 +82,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
   if (!active) {
     return (
       <ScreenContent>
+        <LiveLink game="vote" />
         <div className={css.stack}>
           <section className={css.card}>
             <span className={css.kicker}>VOTE UMUM</span>
@@ -76,6 +100,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
 
   return (
     <ScreenContent>
+      <LiveLink game="vote" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>

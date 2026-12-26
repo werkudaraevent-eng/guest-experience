@@ -134,77 +134,74 @@ describe("kartu Misi di Beranda", () => {
 });
 
 describe("halaman Misi", () => {
-  it("shows the points, the place when leaderboardOpen (and no line at all when off, 24 Dec 2026), the ring and the three groups (Belum, Menunggu, Selesai) with their counts", async () => {
-    const { container, rerender } = render(<MisiScreen view={viewOf()} />);
+  it("shows the points as the way into Rincian poin, the place only while leaderboardOpen, the missions done, and the three lists with their counts", async () => {
+    const { rerender } = render(<MisiScreen view={viewOf()} />);
     // These sample missions have no scope (the person's own), so the page opens on Mandiri with the personal points.
-    expect(container.textContent).toContain("MISI MANDIRI");
-    expect(container.textContent).toContain("3.400");
-    expect(container.textContent).toContain("Peringkat 7 dari 118");
-    rerender(<MisiScreen view={viewOf(undefined, { leaderboardOpen: false })} />);
-    expect(container.textContent).not.toContain("Peringkat dibuka di Award Night");
-    expect(container.textContent).not.toContain("Peringkat 7 dari 118");
-    rerender(<MisiScreen view={viewOf()} />);
-    expect(screen.getByRole("img", { name: "2 dari 12 misi selesai" })).toBeTruthy();
-    const todo = screen.getByRole("region", { name: /Belum selesai · 8/ });
-    const waiting = screen.getByRole("region", { name: /Menunggu · 2/ });
-    const done = screen.getByRole("region", { name: /Selesai · 2/ });
+    const points = () => screen.getByRole("link", { name: /Poinmu/ });
+    expect(points().getAttribute("href")).toBe(mainWamPath.pointHistory);
+    expect(points().textContent).toContain("3.400");
+    expect(points().textContent).toContain("Peringkat 7 dari 118");
+    const bar = within(points()).getByRole("progressbar", { name: "Misi selesai" });
+    expect(bar.getAttribute("aria-valuetext")).toBe("2 dari 12");
+    const todo = screen.getByRole("region", { name: "Belum dikerjakan 8" });
+    const waiting = screen.getByRole("region", { name: "Sedang diperiksa 2" });
+    const done = screen.getByRole("region", { name: "Selesai 2" });
     expect(todo.compareDocumentPosition(waiting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(waiting.compareDocumentPosition(done) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(todo).getAllByRole("button")).toHaveLength(8);
     expect(within(waiting).getAllByRole("button")).toHaveLength(2);
     expect(within(done).getAllByRole("button")).toHaveLength(2);
-    expect(done.textContent).toContain("+800 poin diraih");
     expect(await violations()).toEqual([]);
+    rerender(<MisiScreen view={viewOf(undefined, { leaderboardOpen: false })} />);
+    expect(document.body.textContent).not.toContain("Peringkat");
   });
 
-  it("lists the photo missions with their TNC as chips, on the card, wrapping instead of cutting", () => {
+  it("a row is the title, one sentence and the points: no rule on it, no filter and no sort (owner, 25 Dec 2026)", () => {
     render(<MisiScreen view={viewOf()} />);
-    const cross = screen.getByRole("button", { name: /Foto lintas departemen/ });
-    // Only the three most important chips and "+N" for the rest; the whole list is in the sheet.
-    for (const chip of ["Foto langsung", "Lokasi aktif", "Tag 2 lintas departemen"]) expect(cross.textContent).toContain(chip);
-    expect(cross.textContent).not.toContain("Maks 3 kali");
-    expect(cross.textContent).toContain("+2");
-    expect(cross.textContent).toContain("2 syarat lainnya ada di rincian misi");
     const plank = screen.getByRole("button", { name: new RegExp(PLANK) });
-    for (const chip of ["Foto langsung", "Lokasi aktif", "Di Jatim Park, Batu (contoh)"]) expect(plank.textContent).toContain(chip);
-    expect(plank.textContent).not.toContain("Pose plank");
-    expect(plank.textContent).toContain("+4");
-    expect(plank.textContent).toContain("+800");
-    expect(screen.getByRole("button", { name: /Foto kelompok lengkap di Lawn/ }).textContent).toContain("Di Lawn hotel (contoh)");
-    // The row never shows the full rule text: that is in the sheet.
-    expect(plank.textContent).not.toContain("Batas: ");
+    expect(plank.textContent).toBe(`Belum dikerjakan. ${PLANK}Plank bersama, di Jatim Park. Boleh mengajak teman.+800`);
+    for (const rule of ["Foto langsung", "Lokasi aktif", "Pose plank", "syarat"]) expect(document.body.textContent).not.toContain(rule);
+    expect(screen.queryByRole("group", { name: "Saring misi" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Urutkan/ })).toBeNull();
   });
 
-  it("says each state of a proof in words on its row: waiting to be checked, for panitia's review, turned down", () => {
+  it("says each state of a proof on its row: waiting to be checked, for panitia's review, turned down, done", () => {
     render(<MisiScreen view={viewOf()} />);
     expect(screen.getByRole("button", { name: new RegExp(APEL) }).textContent).toContain("Menunggu pemeriksaan");
     expect(screen.getByRole("button", { name: new RegExp(SUNRISE) }).textContent).toContain("Perlu ditinjau panitia");
     expect(screen.getByRole("button", { name: new RegExp(BOD) }).textContent).toContain("Ditolak, kirim ulang");
     expect(within(screen.getByRole("region", { name: /Selesai/ })).getByRole("button", { name: new RegExp(SEKAMAR) }).textContent).toContain("Selesai");
-    expect(within(screen.getByRole("region", { name: /Menunggu/ })).getAllByRole("button")).toHaveLength(2);
   });
 
-  it("filters Semua, Belum and Berhasil, with the counts in the words", () => {
+  it("puts the turned down mission first, then the highest points, and what cannot be done yet or any more after those", () => {
     render(<MisiScreen view={viewOf()} />);
-    const chips = screen.getByRole("group", { name: "Saring misi" });
-    expect(within(chips).getByRole("button", { name: "Semua 12" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(within(chips).getByRole("button", { name: "Berhasil 2" }));
-    expect(screen.queryByRole("region", { name: /Belum selesai ·/ })).toBeNull();
-    expect(screen.getByRole("region", { name: /Selesai · 2/ })).toBeTruthy();
-    fireEvent.click(within(chips).getByRole("button", { name: "Belum 10" }));
-    expect(screen.queryByRole("region", { name: /Selesai/ })).toBeNull();
-    expect(screen.getByRole("region", { name: /Belum selesai · 8/ })).toBeTruthy();
-    expect(screen.getByRole("region", { name: /Menunggu · 2/ })).toBeTruthy();
+    const rows = within(screen.getByRole("region", { name: /Belum dikerjakan/ })).getAllByRole("button").map(row => row.textContent ?? "");
+    expect(rows[0]).toContain(BOD);
+    const points = rows.map(row => Number(/\+([\d.]+)$/.exec(row)![1].replace(".", "")));
+    const open = rows.flatMap((row, index) => (row.startsWith("Belum dikerjakan.") ? [index] : []));
+    expect(open.length).toBeGreaterThan(1);
+    expect(open).toEqual(open.map((_, index) => index + 1));
+    expect(open.map(index => points[index])).toEqual(open.map(index => points[index]).sort((a, b) => b - a));
+    expect(rows.slice(1 + open.length).every(row => /^(Belum dibuka|Sudah ditutup)\./.test(row))).toBe(true);
   });
 
-  it("orders by points, highest first (the BOD photo), and the other way from the sort sheet", () => {
-    render(<MisiScreen view={viewOf()} />);
-    const titles = () => within(screen.getByRole("region", { name: /Belum selesai ·/ })).getAllByRole("button").map(row => row.textContent ?? "");
-    expect(titles()[0]).toContain(BOD);
-    fireEvent.click(screen.getByRole("button", { name: /Urutkan poin/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Terendah dulu" }));
-    expect(titles()[0]).toContain("Foto dengan panitia");
-    expect(screen.getByRole("button", { name: /Poin, terendah dulu/ })).toBeTruthy();
+  it("before the missions open, says the shared opening time once and keeps what each mission asks; a time of its own stays on the row", () => {
+    const opensAt = "2027-01-07T00:00:00+07:00";
+    const { rerender } = render(<MisiScreen view={viewOf([], {}, sampleMissions.map(mission => ({ ...mission, opensAt })))} />);
+    const list = screen.getByRole("region", { name: "Belum dikerjakan 12" });
+    expect(list.textContent!.match(/Dibuka /g)).toHaveLength(1);
+    expect(list.textContent).toContain("Dibuka Kam, 7 Jan 00.00");
+    expect(within(list).getByRole("button", { name: new RegExp(PLANK) }).textContent).toContain("Plank bersama, di Jatim Park.");
+    rerender(<MisiScreen view={viewOf([], {}, sampleMissions.map((mission, index) => (index ? mission : { ...mission, opensAt })))} />);
+    expect(screen.getByRole("button", { name: new RegExp(sampleMissions[0].title) }).textContent).toContain("Dibuka Kam, 7 Jan 00.00");
+  });
+
+  it("on the Kelompok tab, the points are the kelompok's and carry its name", () => {
+    const kelompok = sampleMissions.map(mission => ({ ...mission, scope: "kelompok" as const }));
+    render(<MisiScreen view={viewOf([], { group: { number: 3, name: "CARBON" }, groupPoints: { total: 1510, kelompok: 270, mandiri: 1240 }, leaderboardOpen: false }, kelompok)} />);
+    const link = screen.getByRole("link", { name: /Poin tim CARBON/ });
+    expect(link.textContent).toContain("1.510");
+    expect(link.getAttribute("href")).toBe(mainWamPath.pointHistory);
   });
 
   it("opens a sheet with the description, the whole TNC and one button (no camera in it)", async () => {
@@ -275,28 +272,37 @@ describe("halaman Misi", () => {
     expect(screen.getByRole("dialog").textContent).toContain("Dilakukan di sesi Team building");
   });
 
-  it("lists the photos I was tagged in, and lifts a tag (the sample keeps nothing, a real one asks the server)", async () => {
+  it("opens the photos I was tagged in from a row, and lifts a tag (the sample keeps nothing, a real one asks the server)", async () => {
     const view = viewOf(undefined, { taggedIn: sampleTaggedIn });
+    const openTagged = () => fireEvent.click(screen.getByRole("button", { name: /Kamu ditandai/ }));
     render(<MisiScreen view={{ ...view, sample: true }} />);
-    expect(screen.getByRole("region", { name: "Kamu ditandai" }).textContent).toContain("Sari menandaimu di foto misi Selfie dengan teman sekamar");
+    openTagged();
+    expect(screen.getByRole("dialog", { name: "Kamu ditandai" }).textContent).toContain("Sari menandaimu di foto misi Selfie dengan teman sekamar");
+    expect(await violations()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Lepas tag" }));
     expect(screen.queryByRole("button", { name: "Lepas tag" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Kamu ditandai" }).textContent).toContain("Tag dilepas.");
+    // Nothing left to lift: the row is gone from the page.
+    expect(screen.queryByRole("button", { name: /Kamu ditandai/ })).toBeNull();
     cleanup();
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true, data: null, message: "Tag dilepas." }) });
     vi.stubGlobal("fetch", fetchMock);
     render(<MisiScreen view={view} />);
+    openTagged();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lepas tag" })); });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Lepas tag" })).toBeNull());
     expect(fetchMock).toHaveBeenCalledWith(`/api/wam/acara/misi/tag/${sampleTaggedIn[0].photoId}`, expect.objectContaining({ method: "DELETE" }));
   });
 
-  it("has a Peringkat button in the top bar while leaderboardOpen is true, and hides it when false", () => {
+  it("has Panduan in the top bar, and Peringkat beside it only while leaderboardOpen", () => {
     const slot = document.createElement("div");
     document.body.appendChild(slot);
     const { rerender } = render(<ActionsSlotContext.Provider value={slot}><MisiScreen view={viewOf()} /></ActionsSlotContext.Provider>);
     expect(within(slot).getByRole("link", { name: "Peringkat" }).getAttribute("href")).toBe(mainWamPath.missionRank);
+    expect(within(slot).getByRole("link", { name: "Panduan" }).getAttribute("href")).toBe(mainWamPath.pointGuide);
     rerender(<ActionsSlotContext.Provider value={slot}><MisiScreen view={viewOf(undefined, { leaderboardOpen: false })} /></ActionsSlotContext.Provider>);
     expect(within(slot).queryByRole("link", { name: "Peringkat" })).toBeNull();
+    expect(within(slot).getByRole("link", { name: "Panduan" }).getAttribute("href")).toBe(mainWamPath.pointGuide);
     expect(document.body.textContent).not.toContain("Peringkat 7 dari 118");
   });
 
@@ -307,14 +313,15 @@ describe("halaman Misi", () => {
     expect(screen.getByText("Belum ada misi")).toBeTruthy();
   });
 
-  it("speaks English: chips and TNC", () => {
+  it("speaks English", () => {
     setActiveLang("en");
     render(<LangProvider lang="en"><MisiScreen view={viewOf()} /></LangProvider>);
-    const plank = screen.getByRole("button", { name: new RegExp(PLANK) });
-    for (const chip of ["Live photo", "Location on"]) expect(plank.textContent).toContain(chip);
-    expect(plank.textContent).toContain("4 more rules are in the mission details");
+    expect(screen.getByRole("region", { name: "To do 8" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Your points.*Details/ }).textContent).toContain("2 of 12");
     expect(screen.getByRole("button", { name: new RegExp(APEL) }).textContent).toContain("Waiting to be checked");
     expect(screen.getByRole("button", { name: new RegExp(SUNRISE) }).textContent).toContain("Needs a committee review");
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(PLANK) }));
+    expect(screen.getByRole("dialog").textContent).toContain("Live photo from the camera");
   });
 });
 

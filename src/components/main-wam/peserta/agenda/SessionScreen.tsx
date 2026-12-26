@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Backpack, CalendarClock, CircleX, Clock, FileText, Gamepad2, MailOpen, MapPin, Shirt } from "lucide-react";
 import type { ChecklistItemView } from "@/lib/main-wam/ceklis/ceklis";
+import { gameOfSession } from "@/lib/main-wam/games";
 import type { Contact } from "@/lib/main-wam/peserta/contact";
 import type { SessionView } from "@/lib/main-wam/peserta/session";
 import { useT } from "@/components/main-wam/i18n";
@@ -54,17 +55,7 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
   const cancelled = view.status === "cancelled";
   const lowerTitle = view.title.toLowerCase();
   const isAwardNight = lowerTitle.includes("award night") || lowerTitle.includes("gala");
-  const gameLink = lowerTitle.includes("guess the spot")
-    ? { label: "Guess the Spot", href: "/wam2026/game/guess-the-spot" }
-    : lowerTitle.includes("night bingo") || lowerTitle.includes("batu night spectacular")
-      ? { label: "Night Bingo", href: "/wam2026/game/night-bingo" }
-      : lowerTitle.includes("karaoke")
-        ? { label: "Karaoke Battle", href: "/wam2026/game/karaoke" }
-        : lowerTitle.includes("wahana") || lowerTitle.includes("jatim park")
-          ? { label: "Wahana Jatim Park 1", href: "/wam2026/game/wahana" }
-          : lowerTitle.includes("vote")
-            ? { label: "Vote", href: "/wam2026/game/vote" }
-            : null;
+  const game = gameOfSession(view);
   void denahHref;
   return <>
     <Stack>
@@ -96,8 +87,8 @@ export function SessionBody({ view, contact, denahHref, mapLink = null, slots, c
         </Banner>
       )}
       {isAwardNight && !cancelled && slots.seat}
-      {gameLink && !cancelled && (
-        <Button block icon={<Gamepad2 />} href={gameLink.href}>Buka {gameLink.label}</Button>
+      {game && !cancelled && (
+        <Button block icon={<Gamepad2 />} href={game.href}>Buka {game.label}</Button>
       )}
       {checklist && checklist.items.length > 0 && <Checklist {...checklist} />}
       {/* Dresscode sits in Persiapan berangkat, no longer on Beranda (owner, 24 Dec 2026). */}

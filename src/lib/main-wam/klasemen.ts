@@ -4,7 +4,14 @@
  * Before any game is played every score is 0 (owner, 23 Dec 2026: no sample numbers outside Mode demo).
  */
 
-/** momen: Momen posts and their gratitude bonus; karbon: Jejak karbon (the members' own points, counted for the team too). */
+/**
+ * What each person earns alone (Guess the Spot, Misi mandiri, Momen, Jejak karbon) reaches the team as the average of
+ * ALL its members (owner, 26 Dec 2026), so 9 and 10 people weigh the same and a member who did nothing counts as 0.
+ * What a team does together (Karaoke, Night Bingo, Wahana, Misi kelompok) counts in full. `total`: the members' points added up.
+ */
+export const teamAverage = (total: number, members: number): number => (members > 0 ? Math.round(total / members) : 0);
+
+/** momen: Momen posts and their gratitude bonus; karbon: Jejak karbon (both the members' own points, as their average). */
 export type GroupScores = { gts: number; karaoke: number; bingo: number; wahana: number; misi: number; momen: number; karbon: number; adjustment: number };
 export type GroupStanding = {
   id: string;

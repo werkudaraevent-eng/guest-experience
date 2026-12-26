@@ -1,5 +1,5 @@
 import { bingoPhotoStartSchema } from "@/lib/main-wam/bingo";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
 import { startBingoPhoto } from "@/lib/server/main-wam/bingo";
 import { requireMainWamApi } from "@/lib/server/main-wam/gate";
 
@@ -11,7 +11,8 @@ export async function POST(request: Request) {
     const context = await requireMainWamApi();
     checkOrigin(request);
     const input = validate(bingoPhotoStartSchema, await readJson(request, 500));
-    await enforceRateLimit(request, "mw-bingo-foto-unggah", 60);
+    // Per person, not per network: at the venue everyone shares one Wi-Fi address.
+    await enforcePersonRateLimit("mw-bingo-foto-unggah", context.viewer.id, 60);
     return success(await startBingoPhoto(context, input), "Siap diunggah.");
   });
 }

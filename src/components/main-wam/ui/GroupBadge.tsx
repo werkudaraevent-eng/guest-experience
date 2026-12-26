@@ -4,9 +4,11 @@ import css from "./group-badge.module.css";
 /**
  * Lencana nomor kelompok 1 sampai 6 (OPUS, HAIKU, CARBON, NEON, ASTRA, LUNA).
  * Warna diambil dari token --mw-group-1..6 di theme.module.css.
+ * `mark` mengganti angka di dalamnya, untuk layar yang juga menampilkan peringkat (Klasemen).
  */
-export function GroupBadge({ number, size = "m", shape = "circle", label, className }: {
+export function GroupBadge({ number, mark, size = "m", shape = "circle", label, className }: {
   number: number;
+  mark?: string;
   size?: "s" | "m" | "l";
   shape?: "circle" | "rounded";
   label?: string;
@@ -20,7 +22,7 @@ export function GroupBadge({ number, size = "m", shape = "circle", label, classN
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      {number}
+      {mark ?? number}
     </span>
   );
 }

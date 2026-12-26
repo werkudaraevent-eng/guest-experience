@@ -7,7 +7,7 @@ import type { Lang } from "@/lib/main-wam/i18n";
  * date and time the photo was taken. A sign carries no filter: the photo is filtered first and the sign is drawn over it. One pure
  * `templateLayout(id, width, height)` turns a sign into a list of drawing ops; the preview draws them as an SVG (TemplateOverlay) and the photo that is
  * sent draws the same list on its canvas (camera-template-draw.ts), so what the person sees is what is sent. Everything is placed in the 400-wide design
- * and scaled by the photo's width. The colours live here (the kit's gold, deep blue and light blue, ink, paper, film orange), the one place of this feature.
+ * and scaled by the photo's width. No sign darkens the photo (owner, 25 Dec 2026): text on the bare photo has only a shadow on its own letters. The colours live here (the kit's gold, deep blue and light blue, ink, paper, film orange), the one place of this feature.
  */
 
 export const TEMPLATE_TITLE = "Werkudara Annual Meeting 2026";
@@ -50,8 +50,6 @@ export const toSign = (value: unknown): SignId => (isSign(value) ? value : DEFAU
 export type TemplateOp =
   /** A filled rectangle (rounded with `r`), with an optional outline that has its own opacity. */
   | { k: "rect"; x: number; y: number; w: number; h: number; fill: string; opacity?: number; r?: number; stroke?: { color: string; w: number; opacity: number } }
-  /** A fade of one colour: strongest (a0) on the bottom edge for "up", on the top edge for "down", to a1 at the other. */
-  | { k: "grad"; x: number; y: number; w: number; h: number; color: string; a0: number; a1: number; dir: "up" | "down" }
   | { k: "frame"; x: number; y: number; w: number; h: number; line: number; color: string; opacity?: number }
   /** An open line through points, with square ends (the corners of Bingkai). */
   | { k: "path"; points: [number, number][]; color: string; line: number }
@@ -112,7 +110,6 @@ export function templateLayout(id: TemplateId, width: number, height: number, la
   const days = EVENT_DAYS[lang];
   const rect = (x: number, y: number, w: number, h: number, fill: string, extra: { opacity?: number; r?: number; stroke?: { color: string; w: number; opacity: number } } = {}): TemplateOp =>
     ({ k: "rect", x: x * s, y: y * s, w: w * s, h: h * s, fill, opacity: extra.opacity, r: extra.r === undefined ? undefined : extra.r * s, stroke: extra.stroke && { ...extra.stroke, w: extra.stroke.w * s } });
-  const scrim = (y: number, h: number, a: number): TemplateOp => ({ k: "grad", x: 0, y: y * s, w: width, h: h * s, color: NAVY, a0: a, a1: 0, dir: "up" });
   const text = (t: string, x: number, y: number, size: number, weight: number, color: string, align: "start" | "middle" | "end", lsPx: number, font: FontKind,
     extra: { shadow?: boolean; opacity?: number; rotate?: number; stretchW?: number; maxW?: number } = {}): TemplateOp => {
     const room = extra.maxW ?? (align === "start" ? W - x - 12 : align === "end" ? x - 12 : Math.min(x, W - x) * 2 - 12);
@@ -125,14 +122,12 @@ export function templateLayout(id: TemplateId, width: number, height: number, la
   switch (id) {
     case "tanpa": return [];
     case "tanda": return [
-      scrim(H - 120, 120, 0.55),
       rect(20, H - 64, 3, 40, GOLD, { r: 1.5 }),
       logo(32, H - 64, 38, WHITE, true),
       text(EVENT_NAME, 74, H - 38, 26, 800, WHITE, "start", 1.5, "display", { shadow: true }),
       text(`${stamp.short} · ${stamp.time}`, 75, H - 22, 9.5, 700, WHITE, "start", 1.2, "sans", { shadow: true, opacity: 0.9 }),
     ];
     case "label": return [
-      scrim(H - 170, 170, 0.5),
       rect(16, H - 104, W - 32, 80, NAVY, { opacity: 0.62, r: 14, stroke: { color: WHITE, w: 1, opacity: 0.22 } }),
       rect(16, H - 104, 5, 80, GOLD, { r: 2.5 }),
       text(EVENT_TAGLINE, 36, H - 82, 10, 800, GOLD, "start", 2.6, "sans", { maxW: 190 }),
@@ -161,12 +156,11 @@ export function templateLayout(id: TemplateId, width: number, height: number, la
       return ops;
     }
     case "poster": return [
-      scrim(H - 290, 290, 0.78),
       text(EVENT_NAME, 22, 38, 11, 800, WHITE, "start", 4, "sans", { shadow: true, maxW: 170 }),
       text(`${EVENT_PLACE} · ${days.short}`, W - 22, 38, 9.5, 700, WHITE, "end", 1.6, "sans", { shadow: true, maxW: 190 }),
       rect(22, H - 236, 64, 4, GOLD),
-      text("SHAPING", 20, H - 128, 112, 800, WHITE, "start", 0, "display", { opacity: 0.9, stretchW: 360 }),
-      text("TOMORROW", 20, H - 36, 100, 800, WHITE, "start", 0, "display", { opacity: 0.9, stretchW: 360 }),
+      text("SHAPING", 20, H - 128, 112, 800, WHITE, "start", 0, "display", { shadow: true, opacity: 0.9, stretchW: 360 }),
+      text("TOMORROW", 20, H - 36, 100, 800, WHITE, "start", 0, "display", { shadow: true, opacity: 0.9, stretchW: 360 }),
     ];
     case "polaroid": return [
       rect(0, 0, W, 20, PAPER), rect(0, H - 92, W, 92, PAPER), rect(0, 20, 20, H - 112, PAPER), rect(W - 20, 20, 20, H - 112, PAPER),
@@ -177,7 +171,6 @@ export function templateLayout(id: TemplateId, width: number, height: number, la
     ];
     case "jaringan": return [
       { k: "net", x: (W - 215) * s, y: (H - 285) * s, w: 250 * s, h: 295 * s, opacity: 0.24 },
-      scrim(H - 130, 130, 0.72),
       rect(20, H - 66, 26, 3, CYAN),
       text(TEMPLATE_TITLE.toUpperCase(), 20, H - 40, 12, 800, WHITE, "start", 1.6, "sans", { shadow: true }),
       text(`${EVENT_PLACE} · ${days.long}`, 20, H - 22, 9.5, 700, CYAN, "start", 1.6, "sans", { shadow: true }),

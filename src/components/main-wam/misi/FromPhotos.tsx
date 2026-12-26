@@ -15,7 +15,7 @@ import page from "./misi.module.css";
 import css from "./misi-from.module.css";
 
 /**
- * "Dari fotomu" on the Misi page (docs/main-wam/KONTRAK.md §13): my Momen photos that meet a mission. One that was sent by itself shows where it
+ * "Cocok dari fotomu", a sheet of the Misi page (docs/main-wam/KONTRAK.md §13): my Momen photos that meet a mission. One that was sent by itself shows where it
  * stands and "Tarik" while nobody has decided; one that is only suggested has "Ajukan" and "Abaikan". Below: my switch "Deteksi misi
  * otomatis" and "Periksa fotoku" (the newest photos that were never looked at, at most 30). Mode demo (`view.sample`) changes nothing on the server.
  */
@@ -59,12 +59,7 @@ export function FromPhotos({ view }: { view: MisiView }) {
     return row.state === "done" ? t("misi.row.doneSr") : row.state === "pending" ? t("misi.row.pending") : row.state === "review" ? t("misi.row.review") : row.state === "rejected" ? t("misi.status.rejected") : "";
   };
 
-  const title = t("misi.from.title", { n: rows.length });
-  const split = title.indexOf(" · ") < 0 ? title.length : title.indexOf(" · ");
-  return <section aria-labelledby="misi-from" className={page.section}>
-    <div className={page.sectionHead}>
-      <h2 id="misi-from" className={page.secTitle}><b>{title.slice(0, split)}</b>{title.slice(split)}</h2>
-    </div>
+  return <div className={page.section}>
     <p className={css.lead}>{t("misi.from.lead")}</p>
     {problem && <Banner tone="error">{problem}</Banner>}
     {rows.length > 0
@@ -104,5 +99,5 @@ export function FromPhotos({ view }: { view: MisiView }) {
       <Button variant="secondary" icon={<ScanSearch />} loading={checking} loadingLabel={t("misi.from.checking")} onClick={() => void check()}>{t("misi.from.check")}</Button>
       {report && <p className={css.report} role="status">{report}</p>}
     </div>
-  </section>;
+  </div>;
 }

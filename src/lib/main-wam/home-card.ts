@@ -3,6 +3,7 @@ import type { MainWamModule, ModuleSwitches, NoteTone } from "./types";
 /*
  * Beranda's one contextual card (P01 revisi 16 Nov): at most one card under Sekarang, the first that
  * applies in this order (SPEC P01__status):
+ *   0. Vote umum dibuka → "Beri nilai" (26 Dec 2026): it lasts minutes and goes once they voted, so it comes first
  *   1. pengumuman penting tersemat (banner)
  *   2. Silent Meeting dibuka → "Kirim masukan" (T01)
  *   3. voting Awarding dibuka → "Pilih nominasi" (V01)
@@ -12,6 +13,8 @@ import type { MainWamModule, ModuleSwitches, NoteTone } from "./types";
  */
 
 export type HomeCardCandidate =
+  /** Vote umum (game/vote), not the Awarding nominations of `voting`; a game, so behind no module. */
+  | { kind: "vote"; sessionId: string; title: string; closesAt: string | null }
   /** `tone` from pinnedForMe: the banner's tone (warning: "Jam kumpul berubah", P02__status). */
   | { kind: "pengumuman"; id: string; title: string; body: string; pinnedUntil: string; tone?: NoteTone }
   | { kind: "silent"; questionId: string; sessionId: string; closesAt: string }
@@ -20,8 +23,8 @@ export type HomeCardCandidate =
   | { kind: "survei"; formSlug: string; title: string };
 export type HomeCardKind = HomeCardCandidate["kind"];
 
-export const HOME_CARD_ORDER: readonly HomeCardKind[] = ["pengumuman", "silent", "voting", "berangkat", "survei"];
-/** The module a card needs on; pengumuman and berangkat are core (always there). */
+export const HOME_CARD_ORDER: readonly HomeCardKind[] = ["vote", "pengumuman", "silent", "voting", "berangkat", "survei"];
+/** The module a card needs on; vote, pengumuman and berangkat need none. */
 export const homeCardModule: Partial<Record<HomeCardKind, MainWamModule>> = { silent: "silent", voting: "voting", survei: "survei" };
 
 /**

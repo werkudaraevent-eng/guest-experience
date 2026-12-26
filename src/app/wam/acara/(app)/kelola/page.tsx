@@ -1,4 +1,5 @@
 import { PanitiaHub } from "@/components/main-wam/panitia/PanitiaHub";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
@@ -19,5 +20,5 @@ export default async function PanitiaPage() {
     panitiaHome(context, now).catch(() => ({ tiles: kelolaTiles(context.settings.modules, 0), attention: [], running: [] })),
     missionSettings().catch(() => null),
   ]);
-  return <PanitiaHub tiles={home.tiles} attention={home.attention} running={home.running} rankingOpen={misiCfg?.leaderboardOpen ?? false} />;
+  return <KeepScreen><PanitiaHub tiles={home.tiles} attention={home.attention} running={home.running} rankingOpen={misiCfg?.leaderboardOpen ?? false} /></KeepScreen>;
 }

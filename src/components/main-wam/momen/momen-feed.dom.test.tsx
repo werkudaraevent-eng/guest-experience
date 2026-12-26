@@ -142,6 +142,23 @@ describe("MomenFeed", () => {
     expect(within(second).queryByRole("button", { name: /Lihat semua/ })).toBeNull();
   });
 
+  it("offers the comment list only when there are more comments than the ones already shown", () => {
+    const latest = (n: number) => Array.from({ length: n }, (_, index) => ({ name: "Sari", body: `Komentar ${index + 1}` }));
+    renderFeed({ items: [post("one", { commentCount: 1, latestComments: latest(1) }), post("two", { commentCount: 2, latestComments: latest(2) }), post("three", { commentCount: 3, latestComments: latest(2) }), post("unseen", { commentCount: 1, latestComments: [] })] });
+    const [one, two, three, unseen] = screen.getAllByRole("article");
+    expect(within(one).getByText("Komentar 1")).toBeTruthy();
+    expect(within(one).queryByRole("button", { name: /^Lihat/ })).toBeNull();
+    expect(within(two).queryByRole("button", { name: /^Lihat/ })).toBeNull();
+    expect(within(three).getByRole("button", { name: "Lihat semua 3 komentar" })).toBeTruthy();
+    expect(within(unseen).getByRole("button", { name: "Lihat 1 komentar" })).toBeTruthy();
+
+    // A comment just sent is not in the shown ones yet: the way to it comes back.
+    fireEvent.click(within(one).getByRole("button", { name: /Tulis komentar/ }));
+    fireEvent.change(screen.getByPlaceholderText("Tulis komentar untuk Rani"), { target: { value: "Seru" } });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim komentar" }));
+    expect(within(one).getByRole("button", { name: "Lihat semua 2 komentar" })).toBeTruthy();
+  });
+
   it("opens the row pop-up from the reaction icons, picks a reaction, and opens Lainnya", () => {
     renderFeed();
     const first = screen.getAllByRole("article")[0];

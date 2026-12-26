@@ -81,18 +81,17 @@ export function ListSkeleton({ label, groups = [2, 2, 3] }: { label: string; gro
   </ScreenContent>;
 }
 
-/** Riwayat poin: the total's card (as tall as the real one), then a card of rows. */
+/** Rincian poin: the total's card with its parts, then a card of rows. */
 export function PointHistorySkeleton() {
   return <ScreenContent>
-    <SkeletonGroup label="Memuat riwayat poin" className={css.skeletonStack}>
+    <SkeletonGroup label="Memuat rincian poin" className={css.skeletonStack}>
       <Card>
         <Skeleton width="35%" />
         <Skeleton shape="title" width="40%" height={40} />
-        <Skeleton width="70%" />
+        {[0, 1, 2, 3].map(row => <Skeleton key={row} width="100%" />)}
       </Card>
-      <List>
+      <List inset={16}>
         {[0, 1, 2, 3].map(row => <div key={row} className={css.skeletonListRow}>
-          <Skeleton shape="box" width={40} height={40} />
           <span><Skeleton width="55%" /><Skeleton width="35%" /></span>
         </div>)}
       </List>

@@ -1,34 +1,33 @@
 import { z } from "zod";
-import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_BATTLES, type KaraokeScreenMode } from "./sample-v2";
+import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_TURNS, type KaraokeScreenMode } from "./sample-v2";
 
 /*
- * Karaoke Battle as the screens see it (final design 9aj, KARAOKE-BATTLE-FINAL.md), from the tables of
- * migration 202612190003: mw_karaoke_battles (pairs, time, status), mw_karaoke_state (the one live row:
- * screen mode, active battle, which team is being scored, BOD weight) and mw_karaoke_votes (one row per
- * person per performance, three scores 0 to 100, is_bod for the jury). The server reads and writes them
- * (src/lib/server/main-wam/karaoke.ts); this file is what both sides share: the shapes, the bodies the
- * APIs take, the panitia's steps (the server applies them to what is saved; Mode demo's sample applies
- * them on the phone, nothing is saved), the vote rules and the points for the Klasemen.
- * Scores are never shown, on a phone or the big screen: only how many votes came in.
+ * Karaoke Battle as the screens see it, from the tables of migration 202612190003: mw_karaoke_battles
+ * (one row per performance: the kelompok, its time, its status), mw_karaoke_state (the one live row:
+ * screen mode, the performance on stage, whether it is being scored, BOD weight) and mw_karaoke_votes
+ * (one row per person per performance, three scores 0 to 100, is_bod for the jury). The kelompok sing in
+ * turns and each is scored right after singing; nobody is paired against anybody (owner, 26 Dec 2026).
+ * The server reads and writes them (src/lib/server/main-wam/karaoke.ts); this file is what both sides
+ * share: the shapes, the bodies the APIs take, the panitia's steps (the server applies them to what is
+ * saved; Mode demo's sample applies them on the phone, nothing is saved), the vote rules and the points
+ * for the Klasemen. Scores are never shown, on a phone or the big screen: only how many votes came in.
  */
 
 export type KaraokeStatus = "menunggu" | "berlangsung" | "selesai";
-export type KaraokeTeamSide = "a" | "b";
-export const KARAOKE_SCREEN_MODES = ["tim", "jadwal", "vs", "vote", "selesai", "jeda"] as const satisfies readonly KaraokeScreenMode[];
+export const KARAOKE_SCREEN_MODES = ["tim", "jadwal", "tampil", "vote", "selesai", "jeda"] as const satisfies readonly KaraokeScreenMode[];
 export type { KaraokeScreenMode };
 
-export type KaraokeBattle = {
+/** One performance: one kelompok on stage. */
+export type KaraokeTurn = {
   id: string;
-  /** 1, 2, 3 in schedule order. */
+  /** 1, 2, 3 in the order of the times. */
   order: number;
   time: string;
   status: KaraokeStatus;
-  groupAId: string | null;
-  groupBId: string | null;
-  groupA: string;
-  groupB: string;
+  groupId: string | null;
+  group: string;
 };
-export type KaraokeLive = { screenMode: KaraokeScreenMode; activeBattleId: string | null; votingTeam: KaraokeTeamSide | null };
+export type KaraokeLive = { screenMode: KaraokeScreenMode; activeId: string | null; voting: boolean };
 export type KaraokeCounts = { audience: number; audienceTotal: number; bod: number; bodTotal: number };
 export type KaraokeScores = { vocal: number; stage: number; teamwork: number };
 export type KaraokeGroup = { id: string; name: string };
@@ -38,7 +37,7 @@ export type KaraokeView = {
   demo: boolean;
   /** false before migration 202612190003. */
   migrated: boolean;
-  battles: KaraokeBattle[];
+  turns: KaraokeTurn[];
   live: KaraokeLive;
   /** For the performance now (or just) scored: votes in and who may vote. */
   counts: KaraokeCounts;
@@ -54,8 +53,7 @@ export const EMPTY_COUNTS: KaraokeCounts = { audience: 0, audienceTotal: 0, bod:
 const score = z.number().int().min(0).max(100);
 /** POST /karaoke: my three scores for the kelompok on stage (replacing mine while the vote is open). */
 export const karaokeVoteSchema = z.object({
-  battleId: z.string().min(1).max(64),
-  team: z.enum(["a", "b"]),
+  turnId: z.string().min(1).max(64),
   vocal: score,
   stage: score,
   teamwork: score,
@@ -66,14 +64,14 @@ const uuid = z.uuid();
 const time = z.string().trim().regex(/^([01]\d|2[0-3])[.:][0-5]\d$/, "Tulis jam seperti 19.30.");
 /** POST /kelola/karaoke: one step of the panitia. */
 export const karaokeControlSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("vote_open"), team: z.enum(["a", "b"]) }).strict(),
+  z.object({ action: z.literal("vote_open") }).strict(),
   z.object({ action: z.literal("finish") }).strict(),
   z.object({ action: z.literal("next") }).strict(),
   z.object({ action: z.literal("pause") }).strict(),
   z.object({ action: z.literal("screen"), mode: z.enum(KARAOKE_SCREEN_MODES) }).strict(),
   z.object({ action: z.literal("shuffle") }).strict(),
-  z.object({ action: z.literal("battle_save"), id: z.string().min(1).max(64).optional(), groupAId: uuid, groupBId: uuid, time }).strict(),
-  z.object({ action: z.literal("battle_delete"), id: z.string().min(1).max(64) }).strict(),
+  z.object({ action: z.literal("turn_save"), id: z.string().min(1).max(64).optional(), groupId: uuid, time }).strict(),
+  z.object({ action: z.literal("turn_delete"), id: z.string().min(1).max(64) }).strict(),
 ]);
 export type KaraokeControlInput = z.infer<typeof karaokeControlSchema>;
 
@@ -82,103 +80,131 @@ export class KaraokeRefusal extends Error {
   constructor(message: string) { super(message); this.name = "KaraokeRefusal"; }
 }
 
-/** The battle on the control card: the one set live, else the first not finished, else the last. */
-export function activeBattle(battles: readonly KaraokeBattle[], live: KaraokeLive): KaraokeBattle | null {
-  return battles.find(b => b.id === live.activeBattleId) ?? battles.find(b => b.status !== "selesai") ?? battles[battles.length - 1] ?? null;
+const minutes = (value: string) => { const [h, m] = value.split(/[.:]/).map(Number); return h * 60 + m; };
+const clock = (total: number) => `${String(Math.floor(total / 60) % 24).padStart(2, "0")}.${String(total % 60).padStart(2, "0")}`;
+/** Minutes from one kelompok to the next while the schedule does not say it. */
+const TURN_MINUTES = 8;
+const FIRST_TIME = "20.40";
+
+/** The time a new performance starts with: as long after the last one as the last came after the one before. */
+export function nextTurnTime(turns: readonly { time: string }[]): string {
+  const times = turns.map(turn => minutes(turn.time)).filter(Number.isFinite).sort((a, b) => a - b);
+  const last = times[times.length - 1];
+  if (last === undefined) return FIRST_TIME;
+  const gap = times.length > 1 ? last - times[times.length - 2] : 0;
+  return clock(last + (gap > 0 ? gap : TURN_MINUTES));
 }
 
-export type KaraokeStep = "idle" | "voteA" | "voteB" | "done";
-/** Where the one big button stands. A vote closed without going on ("Tutup vote tanpa lanjut") is idle again. */
-export function stepOf(battle: KaraokeBattle | null, live: KaraokeLive): KaraokeStep {
-  if (!battle) return "idle";
-  if (battle.id === live.activeBattleId && live.votingTeam) return live.votingTeam === "a" ? "voteA" : "voteB";
-  return battle.status === "selesai" ? "done" : "idle";
+/** The order on stage is the order of the times; 1, 2, 3 follow from it. */
+export const inOrder = <T extends { time: string }>(turns: readonly T[]): (T & { order: number })[] =>
+  [...turns].sort((a, b) => minutes(a.time) - minutes(b.time)).map((turn, i) => ({ ...turn, order: i + 1 }));
+
+export type KaraokeRow = { id: string; groupAId: string | null; groupBId: string | null; time: string; status: KaraokeStatus };
+/** The second performance of a saved pair, until it has a row of its own. */
+export const secondTurnId = (rowId: string) => `${rowId}-b`;
+
+/**
+ * The saved rows as performances. A row from when the kelompok sang in pairs holds two: the first keeps
+ * the row and its time, the second starts halfway to the next row. `scoringSecond` is the row whose
+ * second kelompok was being scored.
+ */
+export function turnsOf(rows: readonly KaraokeRow[], scoringSecond: string | null = null): (Omit<KaraokeTurn, "group" | "order">)[] {
+  const sorted = inOrder(rows);
+  let half = TURN_MINUTES;
+  return sorted.flatMap((row, i) => {
+    if (!row.groupBId) return [{ id: row.id, time: row.time, status: row.status, groupId: row.groupAId }];
+    const until = sorted[i + 1] ? Math.floor((minutes(sorted[i + 1].time) - minutes(row.time)) / 2) : 0;
+    if (until > 0) half = until;
+    const running = row.status === "berlangsung";
+    const second = scoringSecond === row.id;
+    return [
+      { id: row.id, time: row.time, status: running && second ? "selesai" as const : row.status, groupId: row.groupAId },
+      { id: secondTurnId(row.id), time: clock(minutes(row.time) + half), status: running && !second ? "menunggu" as const : row.status, groupId: row.groupBId },
+    ];
+  });
 }
 
-/** Which team's votes the counts are about: the one being scored, or B once the battle is over. */
-export function countedTeam(battle: KaraokeBattle | null, live: KaraokeLive): KaraokeTeamSide | null {
-  if (!battle) return null;
-  if (battle.id === live.activeBattleId && live.votingTeam) return live.votingTeam;
-  return battle.status === "selesai" ? "b" : null;
+/** The performance on the control card: the one set live, else the first not finished, else the last. */
+export function activeTurn(turns: readonly KaraokeTurn[], live: KaraokeLive): KaraokeTurn | null {
+  return turns.find(t => t.id === live.activeId) ?? turns.find(t => t.status !== "selesai") ?? turns[turns.length - 1] ?? null;
 }
 
-export const performerId = (battle: KaraokeBattle, team: KaraokeTeamSide) => (team === "a" ? battle.groupAId : battle.groupBId);
-export const performerName = (battle: KaraokeBattle, team: KaraokeTeamSide) => (team === "a" ? battle.groupA : battle.groupB);
+/** The performance after this one: the next still waiting, else an earlier one that was skipped. */
+export function upcomingTurn<T extends { id: string; status: KaraokeStatus }>(turns: readonly T[], activeId: string | null): T | null {
+  const from = turns.findIndex(t => t.id === activeId);
+  return turns.slice(from + 1).find(t => t.status === "menunggu") ?? turns.find(t => t.status === "menunggu" && t.id !== activeId) ?? null;
+}
 
-type State = { battles: KaraokeBattle[]; live: KaraokeLive };
+export type KaraokeStep = "idle" | "vote" | "done";
+/** Where the one big button stands. A vote paused without finishing is idle again. */
+export function stepOf(turn: KaraokeTurn | null, live: KaraokeLive): KaraokeStep {
+  if (!turn) return "idle";
+  if (turn.id === live.activeId && live.voting) return "vote";
+  return turn.status === "selesai" ? "done" : "idle";
+}
+
+/** Whose votes the counts are about: the kelompok on stage from its first vote on. */
+export const countedGroup = (turn: KaraokeTurn | null): string | null => (turn && turn.status !== "menunggu" ? turn.groupId : null);
+
+type State = { turns: KaraokeTurn[]; live: KaraokeLive };
 type StepContext = { groups: readonly KaraokeGroup[]; random?: () => number; newId?: () => string };
-const SHUFFLE_TIMES = ["19.30", "19.50", "20.10", "20.30", "20.50", "21.10"];
-const renumber = (battles: KaraokeBattle[]) => battles.map((b, i) => ({ ...b, order: i + 1 }));
-const nameOf = (groups: readonly KaraokeGroup[], id: string | null) => groups.find(g => g.id === id)?.name ?? UNSET_GROUP;
 
 /** One step of the panitia on the live state; throws KaraokeRefusal when the state does not allow it. */
 export function applyKaraokeStep(state: State, input: KaraokeControlInput, context: StepContext): State {
-  const { battles, live } = state;
-  const voting = live.votingTeam !== null;
-  const active = activeBattle(battles, live);
+  const { turns, live } = state;
+  const active = activeTurn(turns, live);
+  const mark = (id: string, status: KaraokeStatus) => turns.map(t => (t.id === id ? { ...t, status } : t));
   switch (input.action) {
     case "vote_open": {
-      if (!active) throw new KaraokeRefusal("Belum ada battle di jadwal.");
-      if (active.status === "selesai") throw new KaraokeRefusal("Battle ini sudah selesai. Siapkan battle berikutnya.");
-      if (!performerId(active, input.team)) throw new KaraokeRefusal("Atur kedua kelompok battle ini dulu.");
-      return {
-        battles: battles.map(b => (b.id === active.id ? { ...b, status: "berlangsung" } : b)),
-        live: { screenMode: "vote", activeBattleId: active.id, votingTeam: input.team },
-      };
+      if (!active) throw new KaraokeRefusal("Belum ada kelompok di jadwal tampil.");
+      if (active.status === "selesai") throw new KaraokeRefusal("Kelompok ini sudah selesai dinilai. Siapkan kelompok berikutnya.");
+      if (!active.groupId) throw new KaraokeRefusal("Atur kelompok yang tampil dulu.");
+      return { turns: mark(active.id, "berlangsung"), live: { screenMode: "vote", activeId: active.id, voting: true } };
     }
     case "finish": {
-      if (!active || active.status !== "berlangsung") throw new KaraokeRefusal("Belum ada battle yang berlangsung.");
-      return {
-        battles: battles.map(b => (b.id === active.id ? { ...b, status: "selesai" } : b)),
-        live: { screenMode: "selesai", activeBattleId: active.id, votingTeam: null },
-      };
+      if (!active || active.status !== "berlangsung") throw new KaraokeRefusal("Belum ada kelompok yang sedang dinilai.");
+      return { turns: mark(active.id, "selesai"), live: { screenMode: "selesai", activeId: active.id, voting: false } };
     }
     case "next": {
-      if (voting) throw new KaraokeRefusal("Tutup vote dulu sebelum pindah battle.");
-      const from = active ? battles.findIndex(b => b.id === active.id) : -1;
-      const next = battles.slice(from + 1).find(b => b.status === "menunggu") ?? battles.find(b => b.status === "menunggu" && b.id !== active?.id);
-      if (!next) throw new KaraokeRefusal("Semua battle sudah selesai.");
-      return { battles, live: { screenMode: "vs", activeBattleId: next.id, votingTeam: null } };
+      if (live.voting) throw new KaraokeRefusal("Tutup penilaian dulu sebelum pindah kelompok.");
+      const next = upcomingTurn(turns, active?.id ?? null);
+      if (!next) throw new KaraokeRefusal("Semua kelompok sudah tampil.");
+      return { turns, live: { screenMode: "tampil", activeId: next.id, voting: false } };
     }
     case "pause":
-      return { battles, live: { ...live, screenMode: "jeda", votingTeam: null } };
+      return { turns, live: { ...live, screenMode: "jeda", voting: false } };
     case "screen":
-      if (input.mode === "vote" && !voting) throw new KaraokeRefusal("Layar Vote hanya saat vote dibuka.");
-      return { battles, live: { ...live, screenMode: input.mode } };
+      if (input.mode === "vote" && !live.voting) throw new KaraokeRefusal("Layar Nilai hanya saat penilaian dibuka.");
+      return { turns, live: { ...live, screenMode: input.mode } };
     case "shuffle": {
-      if (battles.some(b => b.status !== "menunggu")) throw new KaraokeRefusal("Pasangan terkunci setelah battle 1 mulai.");
-      if (context.groups.length < 2) throw new KaraokeRefusal("Butuh paling sedikit dua kelompok.");
+      if (turns.some(t => t.status !== "menunggu")) throw new KaraokeRefusal("Urutan terkunci setelah kelompok pertama dinilai.");
+      const planned = turns.flatMap(t => context.groups.find(g => g.id === t.groupId) ?? []);
+      const pool = [...planned, ...context.groups.filter(g => !planned.includes(g))];
+      if (pool.length < 2) throw new KaraokeRefusal("Butuh paling sedikit dua kelompok.");
       const random = context.random ?? Math.random;
-      const pool = [...context.groups];
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-      const pairs = Math.floor(pool.length / 2);
-      const shuffled: KaraokeBattle[] = [];
-      for (let i = 0; i < Math.max(pairs, battles.length); i++) {
-        const old = battles[i];
-        if (i >= pairs) { shuffled.push(old); continue; }
-        const [a, b] = [pool[i * 2], pool[i * 2 + 1]];
-        shuffled.push({
-          ...(old ?? { id: context.newId?.() ?? "", order: 0, time: SHUFFLE_TIMES[i] ?? SHUFFLE_TIMES[SHUFFLE_TIMES.length - 1], status: "menunggu" as const }),
-          groupAId: a.id, groupBId: b.id, groupA: a.name, groupB: b.name,
-        });
-      }
-      return { battles: renumber(shuffled), live: { screenMode: "tim", activeBattleId: shuffled[0]?.id ?? null, votingTeam: null } };
+      const shuffled: KaraokeTurn[] = [...turns];
+      pool.forEach((group, i) => {
+        const slot = shuffled[i] ?? { id: context.newId?.() ?? "", order: i + 1, time: nextTurnTime(shuffled), status: "menunggu" as const };
+        shuffled[i] = { ...slot, groupId: group.id, group: group.name };
+      });
+      return { turns: inOrder(shuffled), live: { screenMode: "tim", activeId: shuffled[0].id || null, voting: false } };
     }
-    case "battle_save": {
-      if (input.groupAId === input.groupBId) throw new KaraokeRefusal("Kelompok A dan Kelompok B tidak boleh sama.");
-      if (!context.groups.some(g => g.id === input.groupAId) || !context.groups.some(g => g.id === input.groupBId)) throw new KaraokeRefusal("Kelompok tidak ditemukan.");
-      const values = { groupAId: input.groupAId, groupBId: input.groupBId, groupA: nameOf(context.groups, input.groupAId), groupB: nameOf(context.groups, input.groupBId), time: input.time.replace(":", ".") };
-      if (!input.id) return { battles: renumber([...battles, { id: context.newId?.() ?? "", order: 0, status: "menunggu", ...values }]), live };
-      const old = battles.find(b => b.id === input.id);
-      if (!old) throw new KaraokeRefusal("Battle tidak ditemukan.");
-      if (old.status !== "menunggu") throw new KaraokeRefusal("Battle yang sudah jalan tidak bisa diubah.");
-      return { battles: battles.map(b => (b.id === old.id ? { ...b, ...values } : b)), live };
+    case "turn_save": {
+      const group = context.groups.find(g => g.id === input.groupId);
+      if (!group) throw new KaraokeRefusal("Kelompok tidak ditemukan.");
+      const values = { groupId: group.id, group: group.name, time: input.time.replace(":", ".") };
+      if (!input.id) return { turns: inOrder([...turns, { id: context.newId?.() ?? "", order: 0, status: "menunggu", ...values }]), live };
+      const old = turns.find(t => t.id === input.id);
+      if (!old) throw new KaraokeRefusal("Penampilan tidak ditemukan.");
+      if (old.status !== "menunggu") throw new KaraokeRefusal("Kelompok yang sudah dinilai tidak bisa diubah.");
+      return { turns: inOrder(turns.map(t => (t.id === old.id ? { ...t, ...values } : t))), live };
     }
-    case "battle_delete": {
-      const old = battles.find(b => b.id === input.id);
-      if (!old) throw new KaraokeRefusal("Battle tidak ditemukan.");
-      if (old.status !== "menunggu") throw new KaraokeRefusal("Battle yang sudah jalan tidak bisa dihapus.");
-      return { battles: renumber(battles.filter(b => b.id !== old.id)), live: live.activeBattleId === old.id ? { ...live, activeBattleId: null } : live };
+    case "turn_delete": {
+      const old = turns.find(t => t.id === input.id);
+      if (!old) throw new KaraokeRefusal("Penampilan tidak ditemukan.");
+      if (old.status !== "menunggu") throw new KaraokeRefusal("Kelompok yang sudah dinilai tidak bisa dihapus.");
+      return { turns: inOrder(turns.filter(t => t.id !== old.id)), live: live.activeId === old.id ? { ...live, activeId: null } : live };
     }
   }
 }
@@ -188,12 +214,10 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
  * scores itself; outside a kelompok only BOD score (as the jury). One row per person per performance:
  * sending again replaces it while the vote is open (the design's "Ubah nilai").
  */
-export function karaokeVoteRefusal(input: { battle: KaraokeBattle | null; live: KaraokeLive; team: KaraokeTeamSide; voter: { groupId: string | null; isBod: boolean } }): string | null {
-  const { battle, live, team, voter } = input;
-  if (!battle || live.activeBattleId !== battle.id || live.votingTeam !== team || battle.status !== "berlangsung") return "Vote untuk penampilan ini belum dibuka atau sudah ditutup.";
-  const performer = performerId(battle, team);
-  if (!performer) return "Vote untuk penampilan ini belum dibuka atau sudah ditutup.";
-  if (voter.groupId && voter.groupId === performer) return "Kelompokmu tidak menilai dirinya sendiri.";
+export function karaokeVoteRefusal(input: { turn: KaraokeTurn | null; live: KaraokeLive; voter: { groupId: string | null; isBod: boolean } }): string | null {
+  const { turn, live, voter } = input;
+  if (!turn?.groupId || !live.voting || live.activeId !== turn.id || turn.status !== "berlangsung") return "Penilaian untuk penampilan ini belum dibuka atau sudah ditutup.";
+  if (voter.groupId === turn.groupId) return "Kelompokmu tidak menilai dirinya sendiri.";
   if (!voter.groupId && !voter.isBod) return "Penilaian hanya untuk peserta kelompok dan BOD.";
   return null;
 }
@@ -204,7 +228,7 @@ export type KaraokePointSettings = { includeStandings: boolean; bodWeight: numbe
 export const KARAOKE_POINTS_PER_SCORE = 10;
 
 /**
- * The Karaoke points of each kelompok for the Klasemen. One performance (a battle and the kelompok on
+ * The Karaoke points of each kelompok for the Klasemen. One performance (a row and the kelompok on
  * stage): each vote is the average of its three scores; the audience's average and the BOD's average
  * are mixed by the BOD weight (Admin game, 60% by default); with only one of the two, that one counts.
  * Points = combined x 10, rounded. A kelompok on stage more than once gets the average of its
@@ -232,14 +256,14 @@ export function karaokePoints(votes: readonly KaraokeVoteRow[], settings: Karaok
   return result;
 }
 
-/** Mode demo with no battle saved: the sample, battle 2 with HAIKU being scored (31 of 50, BOD 1 of 2). */
+/** Mode demo with nothing saved: the sample, the third kelompok being scored (31 of 50, BOD 1 of 2). */
 export function sampleKaraokeView(me?: { groupName: string; isBod: boolean }): KaraokeView {
   const groups = SAMPLE_GROUPS_V2.map(g => ({ id: g.id, name: g.name }));
   const idOf = (name: string) => groups.find(g => g.name.toLowerCase() === name.toLowerCase())?.id ?? null;
-  const battles = SAMPLE_KARAOKE_BATTLES.map(b => ({ id: b.id, order: b.order, time: b.time, status: b.status, groupAId: idOf(b.groupA), groupBId: idOf(b.groupB), groupA: b.groupA, groupB: b.groupB }));
+  const turns = inOrder(SAMPLE_KARAOKE_TURNS.map(t => ({ ...t, groupId: idOf(t.group) })));
   return {
-    demo: true, migrated: true, battles, groups, bodWeight: 60,
-    live: { screenMode: "vote", activeBattleId: battles[1]?.id ?? null, votingTeam: "a" },
+    demo: true, migrated: true, turns, groups, bodWeight: 60,
+    live: { screenMode: "vote", activeId: turns.find(t => t.status === "berlangsung")?.id ?? null, voting: true },
     counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 },
     ...(me ? { me: { groupId: idOf(me.groupName), groupName: me.groupName, isBod: me.isBod, mine: null } } : {}),
   };

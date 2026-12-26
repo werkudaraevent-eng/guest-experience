@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FlaskConical } from "lucide-react";
 import { useT } from "@/components/main-wam/i18n";
+import { useForgetScreens } from "@/components/main-wam/shell";
 import { Card, Segmented, useToast } from "@/components/main-wam/ui";
 import { demoRoleCookie } from "@/lib/main-wam/demo";
 import { DEMO_ROLES, type DemoRole } from "@/lib/main-wam/types";
@@ -19,6 +20,7 @@ export function DemoSwitch({ role }: { role: DemoRole }) {
   const t = useT();
   const router = useRouter();
   const toast = useToast();
+  const forgetScreens = useForgetScreens();
   const [value, setValue] = useState(role);
 
   function choose(next: DemoRole) {
@@ -26,6 +28,8 @@ export function DemoSwitch({ role }: { role: DemoRole }) {
     try {
       document.cookie = demoRoleCookie(next, location.protocol === "https:");
       toast.show({ text: t("demo.switched", { role: t(`demo.role.${next}`) }), tone: "success" });
+      // The other tabs were drawn for the role before.
+      forgetScreens();
       router.refresh();
     } catch {
       setValue(role);

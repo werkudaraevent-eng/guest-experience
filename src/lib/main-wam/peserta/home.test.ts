@@ -8,7 +8,7 @@ import {
 import type { MwSession } from "../types";
 import {
   announcementCandidates, eventDatesText, homeCardView, homeCountdown, homeSlides, mealGivesWay, nextChangeAt, nextWibMidnight, nowView, pickCard, prepTarget, silentCandidates,
-  surveyCandidate, travelCandidate, tripTitle, votingCandidates, type HomeCandidate, type PrepTarget,
+  surveyCandidate, travelCandidate, tripTitle, voteCandidate, votingCandidates, type HomeCandidate, type PrepTarget,
 } from "./home";
 import { sampleChecklistItems, sampleChecklists, samplePrepSession } from "../ceklis/sample";
 import { mainWamPath } from "@/lib/routes";
@@ -124,6 +124,14 @@ describe("the contextual card", () => {
     expect(homeCardView(cards[0], now)).toMatchObject({ title: "Voting Awarding dibuka", sub: "Sampai 15.00", action: "Pilih nominasi" });
     expect(votingCandidates(sampleAwards, new Set(sampleAwards.map(award => award.id)), now)).toEqual([]);
     expect(votingCandidates(sampleAwards, new Set(), at("2027-01-06", "16:00"))).toEqual([]);
+  });
+
+  it("Vote umum open: its title, Beri nilai, and until when", () => {
+    const now = at("2027-01-07", "19:40");
+    const card = voteCandidate({ id: "v1", title: "Kostum terbaik", closesAt: "2027-01-07T19:50:00+07:00" })!;
+    expect(homeCardView(card, now)).toEqual({ kind: "vote", title: "Kostum terbaik", sub: "Beri nilai 1 sampai 5 · sampai 19.50", action: "Beri nilai", target: {} });
+    expect(homeCardView(card, now, "en")).toMatchObject({ sub: "Score from 1 to 5 · until 19:50", action: "Give scores" });
+    expect(voteCandidate(null)).toBeNull();
   });
 
   it("travel day (P02): the train and the seat, from three hours before the day's first step", () => {

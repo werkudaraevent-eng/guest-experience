@@ -14,7 +14,7 @@ vi.mock("@/lib/pra-wam/session-token", () => ({ praWamSecret: () => "x".repeat(4
 vi.mock("@/lib/server/main-wam/settings", () => ({ readMainWamSettings: async () => state.settings }));
 vi.mock("@/lib/server/main-wam/viewer", () => ({ mainWamViewer: async () => state.viewer, testsMainWam: async () => false }));
 vi.mock("@/lib/server/pra-wam/session", () => ({ currentMember: async () => state.viewer }));
-vi.mock("@/lib/server/http", async original => ({ ...(await original<typeof import("@/lib/server/http")>()), enforceRateLimit: async () => undefined }));
+vi.mock("@/lib/server/http", async original => ({ ...(await original<typeof import("@/lib/server/http")>()), enforceRateLimit: async () => undefined, enforcePersonRateLimit: async () => undefined }));
 const record = (name: string, value: unknown = {}) => async () => { state.calls.push(name); return value; };
 vi.mock("@/lib/server/main-wam/wahana", () => ({
   wahanaControlView: record("wahanaControlView", { sample: false, ready: true, rides: [], queue: [] }),

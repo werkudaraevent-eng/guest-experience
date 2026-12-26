@@ -74,7 +74,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "misi":
       if (!second) return { tab: "beranda", level: "detail", title: say("screen.missions"), back: home };
       if (second === "peringkat") return { tab: "beranda", level: "detail", title: say("screen.rank"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
-      // Cara poin dihitung: only from Misi (owner, 24 Dec 2026).
+      // Panduan misi: how to do a mission and how points count, one page (owner, 25 Dec 2026).
       if (second === "poin") return { tab: "beranda", level: "detail", title: say("poin.guide.title"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
       return { tab: "beranda", level: "tugas", title: say("screen.missionDo"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
     case "mulai": return { tab: null, level: "tugas", title: say("screen.notifications") };
@@ -114,7 +114,9 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
         wahana: "Wahana Jatim Park 1",
         vote: "Vote",
       };
-      return { tab: "agenda", level: "detail", title: gameTitles[second ?? ""] ?? "Game", back: agenda };
+      const gameTitle = gameTitles[second ?? ""] ?? "Game";
+      if (second && third === "live") return { tab: "agenda", level: "detail", title: `${gameTitle} live`, back: { href: href(mainWamPath.game(second)), title: gameTitle } };
+      return { tab: "agenda", level: "detail", title: gameTitle, back: agenda };
     }
     case "intern":
       return { tab: "beranda", level: "detail", title: say("screen.home"), back: home };

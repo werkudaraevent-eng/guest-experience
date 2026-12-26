@@ -17,6 +17,9 @@ import {
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath } from "@/lib/routes";
+import { nextTurnTime } from "@/lib/main-wam/karaoke";
+import type { LayarGame } from "@/lib/main-wam/layar";
+import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
 
 // Kuis live has its own page tab (tabs.ts, mainWamModuleTabs); it is not repeated here (24 Dec 2026).
@@ -28,7 +31,7 @@ type RideDraft = {
   slotsPerGroup: number; active: boolean; reserve: boolean; imageUrl: string | null;
 };
 type CellDraft = { row: number; col: number; category: BingoCategory; title: string; description: string; points: number; saved: boolean };
-type BattleDraft = { id?: string; time: string; groupAId: string; groupBId: string; status: BattleStatus };
+type TurnDraft = { id?: string; time: string; groupId: string; status: BattleStatus };
 type VoteDraft = { id?: string; title: string; durationMin: number; status: GameStatus; options: string };
 
 const TABS: { key: Tab; label: string }[] = [
@@ -39,6 +42,8 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "vote", label: "Vote" },
   { key: "wlm", label: "Poin WLM" },
 ];
+
+const TAB_LAYAR: Partial<Record<Tab, LayarGame>> = { gts: "guess-the-spot", karaoke: "karaoke", bingo: "night-bingo", wahana: "wahana", vote: "vote" };
 
 const CATEGORY_LABELS: Record<GtsSpotCategory, string> = { lokasi: "Lokasi", meme: "Meme", teman: "Foto teman", lainnya: "Lainnya" };
 const STATUS_LABELS: Record<GameStatus, string> = { belum: "Belum dibuka", dibuka: "Dibuka", selesai: "Selesai" };
@@ -73,7 +78,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
   const [editingCell, setEditingCell] = useState<CellDraft | null>(null);
   const [bingoSettings, setBingoSettings] = useState(data.bingoSettings);
   const [karaoke, setKaraoke] = useState(data.karaoke);
-  const [editingBattle, setEditingBattle] = useState<BattleDraft | null>(null);
+  const [editingTurn, setEditingTurn] = useState<TurnDraft | null>(null);
   const [editingVote, setEditingVote] = useState<VoteDraft | null>(null);
 
   const groupName = (id: string | null) => data.groups.find(group => group.id === id)?.name ?? "-";
@@ -175,12 +180,12 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     if (ok) setEditingCell(null);
   }
 
-  async function saveBattle(draft: BattleDraft) {
+  async function saveTurn(draft: TurnDraft) {
     const ok = await send(
-      { action: "karaoke_save", id: draft.id, time: draft.time, groupAId: draft.groupAId, groupBId: draft.groupBId, status: draft.status },
-      `Pasangan ${groupName(draft.groupAId)} vs ${groupName(draft.groupBId)} disimpan.`,
+      { action: "karaoke_save", id: draft.id, time: draft.time, groupId: draft.groupId, status: draft.status },
+      `Penampilan ${groupName(draft.groupId)} disimpan.`,
     );
-    if (ok) setEditingBattle(null);
+    if (ok) setEditingTurn(null);
   }
 
   async function saveVote(draft: VoteDraft) {
@@ -198,8 +203,19 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     if (await confirm({ title, body: `${body} Tidak bisa dibatalkan.`, confirmLabel, danger: true })) await send(action, done);
   }
 
-  const newBattle = (): BattleDraft => ({
-    time: "19.30", groupAId: data.groups[0]?.id ?? "", groupBId: data.groups[1]?.id ?? "", status: "menunggu",
+  async function replaceLinks() {
+    const ok = await confirm({
+      title: "Ganti tautan layar TV?", body: "Tautan kelima game berubah. TV yang sedang memakai tautan lama berhenti dan harus dibuka ulang dengan yang baru.",
+      confirmLabel: "Ganti tautan", danger: true,
+    });
+    if (ok) await send({ action: "layar_ganti" }, "Tautan layar TV kelima game diganti.");
+  }
+
+  const layar = data.layar.find(link => link.game === TAB_LAYAR[tab]);
+
+  /** The first kelompok not on the schedule yet, right after the last one. */
+  const newTurn = (): TurnDraft => ({
+    time: nextTurnTime(data.turns), groupId: (data.groups.find(group => !data.turns.some(turn => turn.groupId === group.id)) ?? data.groups[0])?.id ?? "", status: "menunggu",
   });
 
   return (
@@ -220,6 +236,8 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
       </div>
 
       {notice && <div className={notice.error ? css.errorNote : css.statusNote} role={notice.error ? "alert" : "status"}>{notice.text}</div>}
+
+      {layar && <LayarCard key={layar.path} link={layar} busy={busy} onReplace={() => void replaceLinks()} />}
 
       {tab === "gts" && (
         <section className={css.wrap}>
@@ -414,11 +432,11 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               <div>
                 <h2 className={css.cardTitle}>Karaoke Battle</h2>
                 <p className={css.cardSub}>
-                  Kendali saat acara memakai <Link href="/wam2026/kelola/game/karaoke" className={css.noteLink}>Ruang kontrol HP panitia</Link>.
+                  Kelompok tampil bergiliran menurut jam dan langsung dinilai. Kendali saat acara memakai <Link href="/wam2026/kelola/game/karaoke" className={css.noteLink}>Ruang kontrol HP panitia</Link>.
                 </p>
               </div>
-              <button type="button" className={css.primaryBtn} disabled={busy || data.groups.length < 2} onClick={() => setEditingBattle(newBattle())}>
-                <Plus size={16} aria-hidden /> Tambah pasangan
+              <button type="button" className={css.primaryBtn} disabled={busy || !data.groups.length} onClick={() => setEditingTurn(newTurn())}>
+                <Plus size={16} aria-hidden /> Tambah penampilan
               </button>
             </div>
             <div className={css.actionRow}>
@@ -434,56 +452,49 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void send({ action: "karaoke_state", ...karaoke }, "Pengaturan Karaoke disimpan.")}>Simpan pengaturan</button>
             </div>
 
-            {editingBattle && (
+            {editingTurn && (
               <div className={css.editPanel}>
                 <div className={css.formGrid}>
                   <label className={css.field}>
                     Jam tampil
-                    <input className={css.input} value={editingBattle.time} onChange={e => setEditingBattle({ ...editingBattle, time: e.target.value })} placeholder="20.15" />
+                    <input className={css.input} value={editingTurn.time} onChange={e => setEditingTurn({ ...editingTurn, time: e.target.value })} placeholder="20.15" />
                   </label>
                   <label className={css.field}>
-                    Kelompok A
-                    <select className={css.select} value={editingBattle.groupAId} onChange={e => setEditingBattle({ ...editingBattle, groupAId: e.target.value })}>
-                      {data.groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
-                    </select>
-                  </label>
-                  <label className={css.field}>
-                    Kelompok B
-                    <select className={css.select} value={editingBattle.groupBId} onChange={e => setEditingBattle({ ...editingBattle, groupBId: e.target.value })}>
+                    Kelompok
+                    <select className={css.select} value={editingTurn.groupId} onChange={e => setEditingTurn({ ...editingTurn, groupId: e.target.value })}>
                       {data.groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
                     </select>
                   </label>
                   <label className={css.field}>
                     Status
-                    <select className={css.select} value={editingBattle.status} onChange={e => setEditingBattle({ ...editingBattle, status: e.target.value as BattleStatus })}>
+                    <select className={css.select} value={editingTurn.status} onChange={e => setEditingTurn({ ...editingTurn, status: e.target.value as BattleStatus })}>
                       {Object.entries(BATTLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </label>
                 </div>
                 <div className={css.actionRow}>
-                  <button type="button" className={css.primaryBtn} disabled={busy || editingBattle.groupAId === editingBattle.groupBId} onClick={() => void saveBattle(editingBattle)}>Simpan pasangan</button>
-                  <button type="button" className={css.secondaryBtn} onClick={() => setEditingBattle(null)}>Batal</button>
-                  {editingBattle.groupAId === editingBattle.groupBId && <span className={css.subText}>Pilih dua kelompok yang berbeda.</span>}
+                  <button type="button" className={css.primaryBtn} disabled={busy || !editingTurn.groupId} onClick={() => void saveTurn(editingTurn)}>Simpan penampilan</button>
+                  <button type="button" className={css.secondaryBtn} onClick={() => setEditingTurn(null)}>Batal</button>
                 </div>
               </div>
             )}
           </div>
-          {data.battles.length === 0 ? (
-            <Empty icon={<MicVocal size={28} aria-hidden />} title="Belum ada pasangan tanding">Tambah pasangan kelompok dan jam tampilnya.</Empty>
+          {data.turns.length === 0 ? (
+            <Empty icon={<MicVocal size={28} aria-hidden />} title="Belum ada jadwal tampil">Tambah kelompok dan jam tampilnya.</Empty>
           ) : (
             <div className={css.tableWrap}>
               <table className={css.table}>
-                <thead><tr><th>Jam</th><th>Pasangan</th><th>Status</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Jam</th><th>Kelompok</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
-                  {data.battles.map(b => (
-                    <tr key={b.id}>
-                      <td>{b.time}</td>
-                      <td className={css.bold}>{groupName(b.groupAId)} vs {groupName(b.groupBId)}</td>
-                      <td><span className={css.pillNeutral}>{BATTLE_LABELS[b.status] ?? b.status}</span></td>
+                  {data.turns.map(turn => (
+                    <tr key={turn.id}>
+                      <td>{turn.time}</td>
+                      <td className={css.bold}>{groupName(turn.groupId)}</td>
+                      <td><span className={css.pillNeutral}>{BATTLE_LABELS[turn.status] ?? turn.status}</span></td>
                       <td>
                         <div className={css.actionRow}>
-                          <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingBattle({ id: b.id, time: b.time, groupAId: b.groupAId ?? "", groupBId: b.groupBId ?? "", status: b.status })}><Pencil size={14} aria-hidden /> Ubah</button>
-                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus pasangan ${groupName(b.groupAId)} vs ${groupName(b.groupBId)}?`, `Jadwal tanding jam ${b.time} hilang dari daftar.`, "Hapus pasangan", { action: "karaoke_delete", id: b.id }, "Pasangan dihapus.")} aria-label={`Hapus ${groupName(b.groupAId)} vs ${groupName(b.groupBId)}`}><Trash2 size={14} aria-hidden /></button>
+                          <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingTurn({ id: turn.id, time: turn.time, groupId: turn.groupId ?? "", status: turn.status })}><Pencil size={14} aria-hidden /> Ubah</button>
+                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus penampilan ${groupName(turn.groupId)}?`, `Jadwal tampil jam ${turn.time} hilang dari daftar.`, "Hapus penampilan", { action: "karaoke_delete", id: turn.id }, "Penampilan dihapus.")} aria-label={`Hapus ${groupName(turn.groupId)}`}><Trash2 size={14} aria-hidden /></button>
                         </div>
                       </td>
                     </tr>

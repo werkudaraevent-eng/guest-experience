@@ -8,16 +8,6 @@ import { useT } from "@/components/main-wam/i18n";
 import { Pressable, SrOnly, cx } from "@/components/main-wam/ui";
 import css from "./agenda.module.css";
 
-function gameHrefOf(title: string): string | null {
-  const lower = title.toLowerCase();
-  if (lower.includes("guess the spot")) return "/wam2026/game/guess-the-spot";
-  if (lower.includes("night bingo") || lower.includes("batu night spectacular")) return "/wam2026/game/night-bingo";
-  if (lower.includes("karaoke")) return "/wam2026/game/karaoke";
-  if (lower.includes("wahana") || lower.includes("jatim park")) return "/wam2026/game/wahana";
-  if (lower.includes("vote")) return "/wam2026/game/vote";
-  return null;
-}
-
 /** The icon of each kind of entry (still exported for SessionScreen kicker). */
 export const KIND_ICONS: Record<AgendaKind, LucideIcon> = { sesi: CalendarDays, makan: Utensils, perjalanan: Bus, jeda: Sparkles };
 
@@ -56,9 +46,9 @@ export function AgendaTimeline({ rows, label, dayNumber = 2 }: { rows: AgendaRow
   return <ol className={css.timeline} aria-label={label}>
     {rows.map(row => {
       const cancelled = row.status === "cancelled";
-      const gameHref = gameHrefOf(row.title);
       const isPrep = row.title.toLowerCase().includes("siapkan untuk award night");
-      const kindLabel = gameHref ? "Game" : isPrep ? "Persiapan" : t(`peserta.session.kind.${row.kind}`);
+      // The train keeps "Perjalanan" though a game is played on board.
+      const kindLabel = row.game && row.kind !== "perjalanan" ? "Game" : isPrep ? "Persiapan" : t(`peserta.session.kind.${row.kind}`);
       const weather = tempFor(row, dayNumber);
       return <li key={row.id} className={css.item} data-status={row.status} data-kind={row.kind} data-next={row.next || undefined}>
         <div className={css.timeCol}>
@@ -93,8 +83,8 @@ export function AgendaTimeline({ rows, label, dayNumber = 2 }: { rows: AgendaRow
             </span>
           </Pressable>
           {/* Only while the session runs: before it starts there is nothing to play yet (owner, 24 Dec 2026). */}
-          {gameHref && row.status === "live" && (
-            <Link href={gameHref} className={css.gameBtn}>Buka game</Link>
+          {row.game && row.status === "live" && (
+            <Link href={row.game.href} className={css.gameBtn}>Buka game</Link>
           )}
         </div>
       </li>;
