@@ -217,8 +217,9 @@ describe("Lokasiku", () => {
     expect(watchPosition).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Lokasiku" }));
     expect(await screen.findByText("Lokasimu hanya dipakai di HP ini dan tidak dikirim ke server.")).toBeTruthy();
+    const allow = await screen.findByRole("button", { name: "Izinkan lokasi" }); // reachable once the dialog is open
     expect(watchPosition).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Izinkan lokasi" }));
+    fireEvent.click(allow);
     expect(watchPosition).toHaveBeenCalledTimes(1);
   });
 
