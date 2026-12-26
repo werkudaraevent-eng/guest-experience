@@ -2,7 +2,7 @@
 
 import { cx } from "@/components/main-wam/ui";
 import { layarTurn, nextTurn, type KaraokeLayar } from "@/lib/main-wam/layar";
-import { Badge, Count, teamStyle, TvFrame } from "./TvFrame";
+import { Badge, Count, TvFrame } from "./TvFrame";
 import css from "./tv.module.css";
 
 const HOW = { lead: "Cara menilai", text: "Buka Agenda di aplikasi WAM, tekan Buka game, lalu nilai kelompok yang sedang tampil.", end: "Nilai tidak ditayangkan" };
@@ -17,9 +17,12 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
     <TvFrame game="Karaoke Battle" sub={sub} tag={tag} band={band} stale={stale}>{body}</TvFrame>
   );
   const plate = (label: string, foot: string) => turn && (
-    <div className={css.stagePlate} style={teamStyle(turn.team.number)}>
+    <div className={css.stagePlate}>
       <p className={css.plateLabel}>{label}</p>
-      <h1 className={cx(css.plateName, turn.team.name.length > 9 && css.plateNameLong)}>{turn.team.name}</h1>
+      <div className={css.plateWho}>
+        <Badge group={turn.team.number} size="xl" />
+        <h1 className={cx(css.plateName, turn.team.name.length > 9 && css.plateNameLong)}>{turn.team.name}</h1>
+      </div>
       <p className={css.plateSub}>{foot}</p>
     </div>
   );

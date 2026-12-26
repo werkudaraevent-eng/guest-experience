@@ -81,20 +81,20 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
     <ScreenContent>
       <div className={css.stack}>
         {stale && <Banner tone="warning">Sambungan terputus. Angka terakhir tetap tampil sampai tersambung lagi.</Banner>}
-        <section className={`${css.card} ${css.cardDark}`} aria-live="polite">
+        <section className={live.head} aria-live="polite">
           <div className={css.row}>
-            <span className={css.bodyDark}>{LAYAR_TITLES[view.game]}</span>
+            <p>{LAYAR_TITLES[view.game]}</p>
             <Pill tone="onmedia">{head.pill}</Pill>
           </div>
-          <h2 className={css.heading}>{head.title}</h2>
+          <h2 className={live.title}>{head.title}</h2>
           {head.count && (
             <>
               <p className={live.count}><b>{head.count.value}</b> {head.count.of}</p>
               {head.count.total > 0 && <div className={live.meter} aria-hidden="true"><i style={{ width: `${Math.min(100, (head.count.value / head.count.total) * 100)}%` }} /></div>}
             </>
           )}
-          {left !== null && <p className={css.bodyDark}>Sisa waktu <b className={live.time}>{countdownText(left)}</b></p>}
-          {head.text && <p className={css.bodyDark}>{head.text}</p>}
+          {left !== null && <p>Sisa waktu <b className={live.time}>{countdownText(left)}</b></p>}
+          {head.text && <p>{head.text}</p>}
           {view.sample && <div><Pill tone="onmedia">Data contoh</Pill></div>}
         </section>
 

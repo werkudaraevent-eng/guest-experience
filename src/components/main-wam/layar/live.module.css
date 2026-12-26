@@ -1,9 +1,19 @@
 /* Tampilan live peserta: angka layar TV, disusun untuk HP. Tokens only. */
-.count { font: var(--mw-type-body); color: var(--mw-stage-on-2); font-variant-numeric: tabular-nums; }
-.count b { font: var(--mw-type-stat-l); letter-spacing: var(--mw-ls-stat-l); color: var(--mw-stage-on); }
-.meter { height: 8px; border-radius: var(--mw-radius-full); background: var(--mw-stage-surface); overflow: hidden; }
-.meter i { display: block; height: 100%; border-radius: inherit; background: var(--mw-stage-accent); transition: width 600ms var(--mw-ease-standard); }
-.time { color: var(--mw-stage-on); font-variant-numeric: tabular-nums; }
+/* Kepala: KV yang sama dengan kartu utama Beranda, termasuk gambar KV dari Admin bila ada. */
+.head {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--mw-space-12); min-height: 220px; padding: var(--mw-space-20); border-radius: var(--mw-radius-20);
+  background: var(--mw-image-home-header) center / cover no-repeat, var(--mw-hero-object) right -30px top -10px / auto 114% no-repeat, linear-gradient(135deg, var(--mw-hero-from) 0%, var(--mw-hero-to) 100%);
+  color: var(--mw-media-on);
+}
+.head::before { content: ""; position: absolute; inset: 0; background: var(--mw-hero-scrim); pointer-events: none; }
+.head > * { position: relative; }
+.head p { margin: 0; font: var(--mw-type-body-small); color: var(--mw-media-on); overflow-wrap: anywhere; }
+.title { margin: 0; font: var(--mw-type-card); letter-spacing: var(--mw-ls-title); color: var(--mw-media-on); overflow-wrap: anywhere; }
+.head .count { font: var(--mw-type-body); font-variant-numeric: tabular-nums; }
+.count b { font: var(--mw-type-stat-l); letter-spacing: var(--mw-ls-stat-l); }
+.meter { height: 8px; border-radius: var(--mw-radius-full); background: color-mix(in srgb, var(--mw-media-on) 33%, transparent); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: inherit; background: var(--mw-media-on); transition: width 600ms var(--mw-ease-standard); }
+.time { font-variant-numeric: tabular-nums; }
 .team { display: flex; align-items: center; gap: var(--mw-space-12); }
 .bar { flex: 1; min-width: 0; }
 .photo { margin: 0; display: flex; flex-direction: column; gap: var(--mw-space-8); }
