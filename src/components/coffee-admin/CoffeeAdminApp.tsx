@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Check, TriangleAlert, X } from "lucide-react";
 import admin from "@/components/admin/admin.module.css";
 import { errorMessage } from "@/components/admin/shared/api";
@@ -78,7 +78,8 @@ export function CoffeeAdminApp({ view: firstView, initial = {}, now: startedAt, 
   const toastTimer = useRef<number | undefined>(undefined);
   /** The message on screen, for `notify` to look at without being made anew. */
   const shownToast = useRef<Toast | null>(null);
-  useEffect(() => { shownToast.current = toast; }, [toast]);
+  // Layout effect: set together with the message on screen, so news that arrives right after it sees it.
+  useLayoutEffect(() => { shownToast.current = toast; }, [toast]);
   const notify = useCallback((next: Toast, quiet = false) => {
     // News that only informs never takes away a message that still offers Urungkan.
     if (quiet && shownToast.current?.undo) return;
