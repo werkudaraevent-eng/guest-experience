@@ -8,7 +8,6 @@ import { criteriaText, sidesText } from "@/lib/main-wam/penilaian";
 import { nextTurnOption, VOTE_EXTRA_MINUTES, type VoteBoard, type VoteBoardOption, type VoteBoardSession, type VoteControlInput, type VoteSaveInput, type VoteStatus } from "@/lib/main-wam/vote";
 import { editDraft, type VoteDraft } from "@/lib/main-wam/vote-draft";
 import { mainWamApi } from "@/lib/routes";
-import { LiveLink } from "../../layar/LiveLink";
 import { failText, MwRequestError, mwRequest } from "../../peserta/request";
 import { clockText, useRemaining } from "./useRemaining";
 import { VoteEditSheet } from "./VoteEditSheet";
@@ -192,7 +191,6 @@ export function VoteControlScreen({ initial }: { initial: VoteBoard }) {
 
   return <>
     <ScreenContent>
-      <LiveLink game="vote" />
       {stale && <Banner tone="offline" title="Sambungan terputus">Angka di layar ini mungkin belum yang terbaru.</Banner>}
       {vote ? (
         <Card as="section" aria-label={vote.title}>

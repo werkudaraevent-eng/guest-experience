@@ -1,4 +1,5 @@
 import { BingoControlScreen } from "@/components/main-wam/game/bingo/BingoControlScreen";
+import { PanitiaTvLink } from "@/components/main-wam/layar/PanitiaTvLink";
 import { bingoReview } from "@/lib/server/main-wam/bingo";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 
@@ -7,5 +8,5 @@ export const metadata = { title: "Tinjauan Night Bingo · WAM", robots: { index:
 
 export default async function BingoControlPage() {
   await requireActionPage("kelola", "/wam2026/kelola/game/bingo");
-  return <BingoControlScreen initial={await bingoReview()} />;
+  return <><PanitiaTvLink game="night-bingo" /><BingoControlScreen initial={await bingoReview()} /></>;
 }
