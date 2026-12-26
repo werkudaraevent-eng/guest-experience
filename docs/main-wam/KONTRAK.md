@@ -811,6 +811,10 @@ Ketuk **satu kotak** foto di Mozaik membuka sheet `PhotoViewerSheet` (`component
 - **Jejak karbon:** angka di dalam cincin; potongan cincin dari persentase sumber yang sebenarnya (sebelumnya angka tetap 45/35/20).
 - **Momen:** tiga foto terbaru (satu besar, dua kecil), tanpa lapisan gelap. **Mozaik** jadi bagian bawah kartu Momen (pemilik, 26 Des 2026): garis tipis, nama dan jumlah, gambar mozaik; tautannya sendiri ke halaman Mozaik. Modul Mozaik mati, belum siap, atau Navigator WAM: bagian itu tidak ada. **Sekitar hotel:** tetap netral, denahnya lebih besar.
 
+## Poin tim Guess the Spot: rata-rata semua anggota (26 Des 2026, keputusan pemilik)
+
+Poin Guess the Spot sebuah kelompok = jumlah poin anggotanya dibagi **semua** anggota kelompok, dibulatkan; yang tidak main dihitung 0 (`gtsTeamPoints`, `lib/main-wam/gts.ts`). Dipakai Klasemen (gabungan semua sesi) dan kendali panitia (per sesi). Penyesuaian panitia untuk Guess the Spot ditambahkan sesudah rata-rata, tidak ikut dibagi. Poin yang dilihat peserta di layar game tetap poinnya sendiri. Menggantikan penjumlahan biasa, yang membuat game ini bernilai sekitar 11 kali Karaoke.
+
 ## Deteksi misi otomatis dari foto Momen (25 Nov 2026, permintaan pemilik)
 
 Masalah pemilik: misi dan Momen terasa terpisah; foto Momen biasa yang kebetulan memenuhi syarat sebuah misi tidak dikenali. Sekarang arahnya dua: foto misi tetap ikut ke Momen, dan foto Momen biasa yang memenuhi syarat dikenali dan **diajukan dari foto yang sama** (tanpa unggah ulang).

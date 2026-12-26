@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { gtsTeamPoints } from "@/lib/main-wam/gts";
 import { karaokePoints, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
 import { EMPTY_SCORES, type GroupScores, type GroupStanding } from "@/lib/main-wam/klasemen";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
@@ -12,7 +13,7 @@ import { listGroupsReal } from "./read";
 /*
  * The Klasemen kelompok from what is saved (owner, 23 Dec 2026: the screens showed sample numbers; they must
  * start empty). Per kelompok:
- *   gts      the sum of its members' Guess the Spot attempts (mw_gts_attempts.points)
+ *   gts      its members' Guess the Spot attempts (mw_gts_attempts.points) averaged over all its members (gtsTeamPoints)
  *   bingo    the points of every Night Bingo cell it has an approved ("sah") photo for, once per cell
  *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride
  *   misi     its Misi kelompok (the highest entry per mission) plus every member's Misi mandiri
@@ -60,7 +61,9 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     if (sum && points) sum[key] += points;
   };
 
-  for (const row of gts) add(row.group_id, "gts", row.points);
+  const gtsTotals = new Map<string, number>();
+  for (const row of gts) if (row.group_id) gtsTotals.set(row.group_id, (gtsTotals.get(row.group_id) ?? 0) + (row.points ?? 0));
+  for (const group of groups) add(group.id, "gts", gtsTeamPoints(gtsTotals.get(group.id) ?? 0, group.members.length));
   const cellPoints = new Map(bingoCells.map(cell => [cell.id, cell.points ?? 0]));
   for (const key of new Set(bingo.map(row => `${row.group_id}|${row.cell_id}`))) { const [group, cell] = key.split("|"); add(group, "bingo", cellPoints.get(cell)); }
   const ridePoints = new Map(rides.map(ride => [ride.id, ride.points ?? 0]));

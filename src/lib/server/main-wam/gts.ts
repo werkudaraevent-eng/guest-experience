@@ -6,6 +6,7 @@ import {
   gtsGuessRight,
   gtsOptions,
   gtsPoints,
+  gtsTeamPoints,
   gtsSessionOpen,
   sampleGtsControlView,
   sampleGtsView,
@@ -268,7 +269,7 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
             id: group.id, number: group.number, name: group.name, members: group.members.length,
             players: new Set(done.map(item => str(item.employee_id))).size,
             levelsDone: done.length,
-            points: theirs.reduce((sum, item) => sum + num(item.points), 0),
+            points: gtsTeamPoints(theirs.reduce((sum, item) => sum + num(item.points), 0), group.members.length),
           };
         }),
       };
