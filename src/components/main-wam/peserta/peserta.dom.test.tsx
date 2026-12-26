@@ -171,6 +171,14 @@ describe("Saya", () => {
     expect(screen.getByRole("link", { name: /Misi dan poin.*340 poin/ }).getAttribute("href")).toBe(mainWamPath.missions);
   });
 
+  it("lists Klasemen WAM only once the ranking is open, also for BOD", () => {
+    const row = () => screen.queryByRole("link", { name: /Klasemen WAM/ });
+    const { rerender } = render(<SayaScreen {...props} isBod />);
+    expect(row()).toBeNull();
+    rerender(<SayaScreen {...props} rankingOpen />);
+    expect(row()?.getAttribute("href")).toBe("/wam2026/klasemen");
+  });
+
   it("writes the Misi points with the thousands dot, like the Misi page (3.400, not 3400)", () => {
     render(<SayaScreen {...props} points={3400} />);
     expect(screen.getByRole("link", { name: /Misi dan poin.*3\.400 poin/ })).toBeTruthy();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Lock, Trophy } from "lucide-react";
+import { ChevronRight, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Banner, cx, EmptyState, GroupBadge, List, ListRow, Pill, Sheet } from "@/components/main-wam/ui";
 import { noScoresYet, sortStandings, standingTotal, type GroupStanding } from "@/lib/main-wam/klasemen";
@@ -51,11 +51,12 @@ const SOURCES = [
  * Before any point there is no podium: the kelompok are listed in their own order without a place.
  * Every podium step and table row is a button that opens a sheet with that kelompok's members only:
  * photo, name and department (owner, 24 Dec 2026). No points per person, no roles, no MBTI there.
+ * While the ranking switch is off everyone gets the same empty state, BOD and Panitia too (owner, 26 Dec 2026):
+ * they read the running scores in Data BOD and Kendali Award Night.
  * `photos` is id → profile photo address, read on the server with the page.
  */
-export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = {} }: { canPeek: boolean; revealed: boolean; groups: GroupStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
+export function KlasemenScreen({ revealed, groups, myGroupId, photos = {} }: { revealed: boolean; groups: GroupStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const showTable = revealed || canPeek;
   const ranked = rankedStandings(groups);
   const scored = ranked.length > 0 && ranked[0].rank !== null;
   const podium = scored ? ranked.slice(0, 3) : [];
@@ -63,12 +64,10 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
   const myRank = scored ? ranked.find(group => group.id === myGroupId)?.rank ?? null : null;
   const opened = groups.find(group => group.id === openId) ?? null;
 
-  if (!showTable) {
+  if (!revealed) {
     return (
       <ScreenContent>
-        <EmptyState icon={<Lock />} title="Klasemen terkunci">
-          Peringkat antar kelompok dibuka di Award Night, Kamis 7 Januari 2027 pukul 18.00 WIB.
-        </EmptyState>
+        <EmptyState icon={<Trophy />} title="Klasemen belum dibuka">Peringkat kelompok akan tampil di sini.</EmptyState>
       </ScreenContent>
     );
   }
@@ -78,13 +77,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
       <div className={css.stack}>
         {groups.length > 0 && noScoresYet(groups) && <Banner tone="info" icon={<Trophy />} title="Belum ada poin">Poin kelompok mulai terisi saat game dan misi berjalan, 5 sampai 8 Januari 2027.</Banner>}
         {groups.length === 0 && <EmptyState icon={<Trophy />} title="Kelompok belum diumumkan">Klasemen tampil setelah panitia mengumumkan kelompok.</EmptyState>}
-        {groups.length > 0 && (
-          <div className={own.heading}>
-            <h2 className={css.kicker}>KLASEMEN {groups.length} KELOMPOK</h2>
-            {/* BOD and Panitia peek before the switch is on; gone for everyone once it is (owner, 26 Dec 2026: no box, no Award Night). */}
-            {!revealed && <p className={own.closedNote}><Lock aria-hidden />Belum dibuka untuk peserta</p>}
-          </div>
-        )}
+        {groups.length > 0 && <h2 className={css.kicker}>KLASEMEN {groups.length} KELOMPOK</h2>}
         {ranked.length > 0 && (
           <div className={own.board}>
             {podium.length > 0 && (

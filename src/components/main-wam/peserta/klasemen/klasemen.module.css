@@ -3,17 +3,6 @@
  * Every step and row is a button that opens the kelompok's members. Tokens only; names wrap, never cut.
  */
 
-.heading { display: flex; flex-direction: column; gap: var(--mw-space-4); }
-.closedNote {
-  display: flex;
-  align-items: center;
-  gap: var(--mw-space-4);
-  margin: 0;
-  font: var(--mw-type-caption);
-  color: var(--mw-text-2);
-}
-.closedNote svg { flex: none; width: 14px; height: 14px; }
-
 .board {
   border-radius: var(--mw-radius-20);
   background: var(--mw-surface);

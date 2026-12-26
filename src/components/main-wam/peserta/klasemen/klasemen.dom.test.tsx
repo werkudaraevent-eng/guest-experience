@@ -32,7 +32,7 @@ const rowOf = (name: RegExp) => within(screen.getByRole("list", { name: "Peringk
 
 describe("Klasemen WAM", () => {
   it("makes every kelompok row a button and opens a sheet with its members by name, nothing else", () => {
-    render(<KlasemenScreen canPeek={false} revealed groups={groups} myGroupId={null} photos={{ p1: "https://example.test/rani.jpg" }} />);
+    render(<KlasemenScreen revealed groups={groups} myGroupId={null} photos={{ p1: "https://example.test/rani.jpg" }} />);
     expect(screen.queryByRole("dialog", { name: "OPUS" })).toBeNull();
     const row = rowOf(/OPUS/);
     expect(row.getAttribute("type")).toBe("button");
@@ -57,7 +57,7 @@ describe("Klasemen WAM", () => {
   });
 
   it("closes the sheet with its close button and opens another kelompok's members", () => {
-    render(<KlasemenScreen canPeek={false} revealed groups={groups} myGroupId={null} />);
+    render(<KlasemenScreen revealed groups={groups} myGroupId={null} />);
     fireEvent.click(rowOf(/OPUS/));
     fireEvent.click(within(screen.getByRole("dialog", { name: "OPUS" })).getByRole("button", { name: /tutup|close/i }));
     expect(screen.queryByRole("dialog", { name: "OPUS" })).toBeNull();
@@ -73,7 +73,7 @@ describe("Klasemen WAM", () => {
   }));
 
   it("puts the top 3 on a podium in rank order and lists all 6 kelompok under it, every one a button to the members", () => {
-    const { container } = render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId={null} />);
+    const { container } = render(<KlasemenScreen revealed groups={six} myGroupId={null} />);
     const podium = screen.getByRole("list", { name: "Tiga besar" });
     const steps = within(podium).getAllByRole("button");
     // HAIKU and NEON tie at 50: both 1st (kelompok order), OPUS 3rd; the next place after a tie skips.
@@ -110,13 +110,13 @@ describe("Klasemen WAM", () => {
   });
 
   it("marks the viewer's own kelompok in the list, in words, and only that one", () => {
-    render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId="t4" />);
+    render(<KlasemenScreen revealed groups={six} myGroupId="t4" />);
     expect(rowOf(/kelompokmu/).getAttribute("aria-label")).toBe("Peringkat 1, NEON, kelompokmu, 50 poin. Lihat anggota");
     expect(screen.getAllByText("Kelompokmu")).toHaveLength(1);
   });
 
   it("puts the kelompok's letter in its badge, never its number, so only the place is a number", () => {
-    render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId={null} />);
+    render(<KlasemenScreen revealed groups={six} myGroupId={null} />);
     expect(rowOf(/ASTRA/).textContent).toBe("5AASTRA5");
     const first = within(screen.getByRole("list", { name: "Tiga besar" })).getAllByRole("button")[1];
     expect(first.textContent).toBe("NNEON50 poin1");
@@ -124,27 +124,19 @@ describe("Klasemen WAM", () => {
 
   it("shows the panitia's adjustment in the rapor only when there is one, so the rows add up to the total", () => {
     const adjusted = six.map(group => group.id === "t1" ? { ...group, scores: { ...group.scores, adjustment: -20 } } : group);
-    const { rerender } = render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId="t1" />);
+    const { rerender } = render(<KlasemenScreen revealed groups={six} myGroupId="t1" />);
     const rapor = () => screen.getByRole("region", { name: "Rapor OPUS" });
     expect(within(rapor()).queryByText("Penyesuaian")).toBeNull();
-    rerender(<KlasemenScreen canPeek={false} revealed groups={adjusted} myGroupId="t1" />);
+    rerender(<KlasemenScreen revealed groups={adjusted} myGroupId="t1" />);
     expect(within(rapor()).getByText("Penyesuaian").nextElementSibling?.textContent).toBe("-20");
     const sum = within(rapor()).getAllByRole("definition").reduce((total, item) => total + Number(item.textContent), 0);
     expect(sum).toBe(10);
   });
 
-  it("tells BOD and Panitia in one line that peserta cannot see it yet, and drops the line once it is open", () => {
-    const { rerender } = render(<KlasemenScreen canPeek revealed={false} groups={six} myGroupId={null} />);
-    expect(screen.getByText("Belum dibuka untuk peserta")).toBeTruthy();
-    expect(document.body.textContent).not.toContain("Award Night");
-    rerender(<KlasemenScreen canPeek revealed groups={six} myGroupId={null} />);
-    expect(screen.queryByText("Belum dibuka untuk peserta")).toBeNull();
-  });
-
   it("shows no podium and no place while every kelompok is at 0", () => {
     const zero = six.map(group => ({ ...group, scores: EMPTY_SCORES }));
     expect(rankedStandings(zero).map(group => group.rank)).toEqual([null, null, null, null, null, null]);
-    render(<KlasemenScreen canPeek revealed={false} groups={zero} myGroupId={null} />);
+    render(<KlasemenScreen revealed groups={zero} myGroupId={null} />);
     expect(screen.getByText("Belum ada poin")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Tiga besar" })).toBeNull();
     const rows = within(screen.getByRole("list", { name: "Daftar kelompok" })).getAllByRole("button");
@@ -156,9 +148,10 @@ describe("Klasemen WAM", () => {
     expect(membersByName(groups[0].members).map(member => member.name)).toEqual(["bima", "Rani", "Wulan"]);
   });
 
-  it("shows no table and no rows while the Klasemen is closed", () => {
-    render(<KlasemenScreen canPeek={false} revealed={false} groups={[]} myGroupId={null} />);
-    expect(screen.queryByRole("button", { name: /OPUS/ })).toBeNull();
-    expect(screen.getByText("Klasemen terkunci")).toBeTruthy();
+  it("shows only the empty state while the ranking is closed, whatever it is handed, without naming Award Night", () => {
+    render(<KlasemenScreen revealed={false} groups={six} myGroupId="t1" />);
+    expect(screen.getByText("Klasemen belum dibuka")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/OPUS|Rapor|Award Night/i);
   });
 });

@@ -47,7 +47,7 @@ describe("Saya: Navigator WAM", () => {
   });
 
   it("a participant still sees all of them", () => {
-    render(<SayaScreen {...props} line="CoE" points={340} />);
+    render(<SayaScreen {...props} line="CoE" points={340} rankingOpen />);
     for (const shown of [/Kelompokku/, /Klasemen WAM/, /Mozaik/, /Misi dan poin/]) expect(screen.getByRole("link", { name: shown }), String(shown)).toBeTruthy();
   });
 });

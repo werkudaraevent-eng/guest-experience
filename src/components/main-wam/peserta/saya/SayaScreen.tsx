@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, CloudSun, Images, KeyRound, Leaf, LifeBuoy, Lock, Map as MapIcon, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
+import { Camera, CloudSun, Images, KeyRound, Leaf, LifeBuoy, Map as MapIcon, Medal, Settings, ShieldCheck, Shirt, Trophy, TrainFront, Users } from "lucide-react";
 import { mainWamPath } from "@/lib/routes";
 import { ScreenContent, ScreenSection, ShellChrome } from "@/components/main-wam/shell";
 import { Avatar, EyebrowLabel, IconButton, SrOnly } from "@/components/main-wam/ui";
@@ -38,8 +38,7 @@ export type SayaProps = {
   /** Group name to show on Kelompokku tile (fallback: OPUS when demo). */
   groupName?: string | null;
   groupSize?: number | null;
-  /** Role helpers for Alat panitia / Data BOD rows. */
-  isCommittee?: boolean;
+  /** Role helper for the Data BOD rows. */
   isBod?: boolean;
   /** Controlled by panitia switch (`mw_mission_settings.leaderboard_open`). */
   rankingOpen?: boolean;
@@ -62,7 +61,7 @@ export type SayaProps = {
  * Keluar (a dialog). Pengaturan is the gear at the top right of the bar, only there (final prototype). Akses MCP (BOD with
  * access) is at the foot of Pengaturan.
  */
-export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
+export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
   const [sheet, setSheet] = useState<"foto" | null>(open === "foto" ? "foto" : null);
@@ -118,7 +117,8 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {map
           ? <Row icon={<MapIcon />} title={t("peta.me.row")} sub={t("peta.me.rowSub")} href={mainWamPath.map({ from: "saya" })} />
           : <Row icon={<CloudSun />} title="Kondisi Batu" href="/wam2026/kondisi-batu" />}
-        {!navigator && <Row icon={<Lock />} title="Klasemen WAM" value={rankingOpen ? "Terbuka" : isBod || isCommittee ? "Sementara" : "Terkunci"} href="/wam2026/klasemen" />}
+        {/* Only once the panitia opens the ranking (owner, 26 Dec 2026). */}
+        {!navigator && rankingOpen && <Row icon={<Medal />} title="Klasemen WAM" href="/wam2026/klasemen" />}
         {mosaic && !navigator && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
         {points !== null && !navigator && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
         {/* Riwayat poin lives behind the icon on Misi (owner, 24 Dec 2026), not as a row here. */}
