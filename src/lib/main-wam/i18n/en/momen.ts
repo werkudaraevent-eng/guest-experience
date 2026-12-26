@@ -26,7 +26,6 @@ export const enMomen: Record<keyof typeof idMomen, string> = {
   "momen.ago.min": "{n} min ago",
   "momen.ago.hour": "{n} h ago",
   "momen.ago.day": "{n} d ago",
-  "momen.card.live": "Live now",
   "momen.seenAll": "You have seen them all",
   "momen.noneYet": "No photos yet",
   "momen.photosN": "{n, plural, one {# photo} other {# photos}}",
