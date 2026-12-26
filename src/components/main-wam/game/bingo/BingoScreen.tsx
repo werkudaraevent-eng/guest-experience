@@ -7,6 +7,7 @@ import { Banner, Button, cx, GroupBadge, Sheet, useToast } from "@/components/ma
 import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
 import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks, bingoNews, bingoSquare, bingoSubmitBlock, bingoTotal, type BingoBoard, type BingoBoardCell, type BingoCellStatus } from "@/lib/main-wam/bingo";
+import { dayTime, hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamApi } from "@/lib/routes";
 import { prepareBingoPhoto, sendBingoPhoto } from "./fotoBingo";
 import { LiveLink } from "../../layar/LiveLink";
@@ -113,7 +114,7 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
             {board.group && groupLabel && <GroupBadge number={board.group.number} label={groupLabel} />}
             <div>
               <h2 className={css.heading}>{board.group ? `Kelompok ${board.group.name}` : "Papan Night Bingo"}</h2>
-              <p className={css.body}>Rab 6 Jan, 19.30 sampai 21.00</p>
+              <p className={css.body}>{dayTime(board.hours.startsAt)} sampai {hhmm(board.hours.endsAt)}</p>
             </div>
           </div>
           <dl className={css.bingoStats}>

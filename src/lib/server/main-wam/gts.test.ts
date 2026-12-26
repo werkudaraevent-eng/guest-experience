@@ -115,11 +115,30 @@ describe("playGts", () => {
     expect(q.calls[0][2]).toEqual({ onConflict: "session_id,level,employee_id", ignoreDuplicates: true });
   });
 
-  it("refuses a second guess, a guess off the list, and a guess before the start", async () => {
+  it("answers a guess sent again with the saved result, and scores nothing twice", async () => {
     const { playGts } = await import("./gts");
-    attempt = { ...attempt, guessed_spot: "Danau Sunyi" };
-    await expect(playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Taman Kenanga" }, NOW)).rejects.toMatchObject({ status: 409 });
-    attempt = { ...attempt, guessed_spot: null };
+    attempt = { ...attempt, guessed_spot: "Danau Sunyi", guess_correct: false, points: 60 };
+    const again = await playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Taman Kenanga" }, NOW);
+    expect(again.attempt).toEqual({ started: true, done: true, guessed: "Danau Sunyi", correct: false, points: 60, answer: "Taman Kenanga" });
+    expect(updateOf()).toBeNull();
+  });
+
+  it("two sends at the same moment: the one that saved nothing gives the saved result", async () => {
+    const { playGts } = await import("./gts");
+    updated = [];
+    let reads = 0;
+    const usual = fake.answer;
+    fake.answer = q => {
+      if (q.table !== "mw_gts_attempts" || first(q) !== "select") return usual(q);
+      reads += 1;
+      return { data: [reads === 1 ? attempt! : { ...attempt, guessed_spot: "Taman Kenanga", guess_correct: true, points: 110 }] };
+    };
+    const result = await playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Taman Kenanga" }, NOW);
+    expect(result.attempt).toMatchObject({ done: true, correct: true, points: 110 });
+  });
+
+  it("refuses a guess off the list, a guess before the start, and a guess that was not saved", async () => {
+    const { playGts } = await import("./gts");
     await expect(playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Kota Lain" }, NOW)).rejects.toMatchObject({ status: 422 });
     attempt = null;
     await expect(playGts(context(), { action: "tebak", sessionId: SESSION, level: 2, guess: "Taman Kenanga" }, NOW)).rejects.toMatchObject({ status: 409 });

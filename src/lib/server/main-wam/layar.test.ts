@@ -14,8 +14,8 @@ vi.mock("./demo", () => ({ demoOn: async () => false }));
 vi.mock("../config", async original => ({ ...(await original<typeof import("../config")>()), isSupabaseConfigured: () => true }));
 vi.mock("../r2", async original => ({ ...(await original<typeof import("../r2")>()), isR2Configured: () => true, presignDownload: async (key: string) => `https://foto.test/${key}` }));
 vi.mock("../pra-wam/events", () => ({ listEvents: async () => ({ events: [] }) }));
-const store = vi.hoisted(() => ({ groups: [] as { id: string; number: number; name: string; sort: number; members: { employeeId: string }[] }[] }));
-vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: store.groups, migrated: true }) }));
+const store = vi.hoisted(() => ({ groups: [] as { id: string; number: number; name: string; sort: number; members: { employeeId: string }[] }[], sessions: [] as Record<string, unknown>[] }));
+vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: store.groups, migrated: true }), shownSessions: async () => ({ data: store.sessions, migrated: true }) }));
 vi.stubEnv("WAM_SESSION_SECRET", "x".repeat(40));
 
 const server = await import("./layar");
@@ -50,6 +50,7 @@ beforeEach(() => {
   settings = { mode: "uji", module_config: {} };
   store.groups = [1, 2].map(n => ({ id: `g${n}`, number: n, name: n === 1 ? "BINTANG" : "RIMBA", sort: n, members: [1, 2, 3].map(i => ({ employeeId: `p${n}${i}` })) }));
   tables = {};
+  store.sessions = [{ id: "s-bingo", title: "Night Bingo di BNS", description: "", status: "terbit", startsAt: "2027-01-06T19:00:00+07:00", endsAt: "2027-01-06T20:30:00+07:00" }];
 });
 
 const keyOf = (path: string) => path.split("/")[2];
@@ -108,9 +109,14 @@ describe("what a screen counts", () => {
       ],
     };
     const view = await server.layarView("night-bingo", NOW) as BingoLayar;
-    expect(view).toMatchObject({ phase: "jalan", done: 2, total: 4, waiting: 1 });
+    expect(view).toMatchObject({ phase: "jalan", done: 2, total: 4, waiting: 1, startsAt: "2027-01-06T19:00:00+07:00", endsAt: "2027-01-06T20:30:00+07:00" });
     expect(view.photos.map(photo => photo.id)).toEqual(["f4", "f2"]);
     expect(view.photos[0]).toMatchObject({ title: "Kotak c1", team: { number: 1, name: "BINTANG" }, url: "https://foto.test/f4.jpg" });
+  });
+
+  it("Night Bingo without a session in the rundown keeps the planned hours, 16.30 to 19.30", async () => {
+    store.sessions = [{ id: "s-batal", title: "Night Bingo", description: "", status: "batal", startsAt: "2027-01-06T19:00:00+07:00", endsAt: "2027-01-06T22:00:00+07:00" }];
+    expect(await server.layarView("night-bingo", NOW)).toMatchObject({ phase: "selesai", startsAt: "2027-01-06T16:30:00+07:00", endsAt: "2027-01-06T19:30:00+07:00" });
   });
 
   it("Wahana: people on each ride now, most first, without names", async () => {

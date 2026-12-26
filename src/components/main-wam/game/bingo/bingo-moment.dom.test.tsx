@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/wam2026/game/night-bing
 // A kelompok of its own per test: what a phone celebrated is also kept in memory.
 let kelompok = 0;
 const board = (sah: number[]): BingoBoard => ({
-  mode: "nyata", group: { id: `g-${kelompok}`, number: 1, name: "OPUS" }, maxRetries: 5, canSubmit: true,
+  mode: "nyata", group: { id: `g-${kelompok}`, number: 1, name: "OPUS" }, maxRetries: 5, canSubmit: true, hours: { startsAt: "2027-01-06T17:00:00+07:00", endsAt: "2027-01-06T20:00:00+07:00" },
   cells: Array.from({ length: 16 }, (_, i) => ({ id: `c-${i}`, row: Math.floor(i / 4), col: i % 4, category: "Chill", title: `Misi ${i + 1}`, points: 100, status: sah.includes(i) ? "sah" : "kosong" })),
 });
 const moment = () => screen.queryByRole("dialog", { name: /Bingo|Papan penuh/ });

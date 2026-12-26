@@ -133,6 +133,18 @@ export async function voteForMe(context: MainWamContext, now: Date): Promise<Vot
   };
 }
 
+/** The session open now that this person may vote in and has not yet, for Beranda's card; one small read while nothing is open. */
+export async function openVoteFor(context: MainWamContext, now: Date): Promise<{ id: string; title: string; closesAt: string | null } | null> {
+  if (!mayVote(context)) return null;
+  const read = await db().from("mw_vote_sessions").select(SESSION_COLUMNS).eq("status", "dibuka").limit(20);
+  if (read.error) return null;
+  const open = ((read.data ?? []) as Record<string, unknown>[]).map(sessionOf).find(session => effectiveStatus(session, now) === "dibuka");
+  if (!open) return null;
+  const mine = await db().from("mw_vote_ballots").select("option_id").eq("session_id", open.id).eq("voter_id", context.viewer.id).limit(1);
+  if (mine.error || mine.data?.length) return null;
+  return { id: open.id, title: open.title, closesAt: open.closesAt };
+}
+
 /** My ballot for one session: every option on my ballot scored 1 to 5, while the session is open; replaces an earlier one. */
 export async function castBallot(context: MainWamContext, input: BallotInput, now: Date): Promise<VoteForMe> {
   if (!mayVote(context)) throw new ServiceError(403, "Vote ini untuk anggota kelompok dan juri BOD.");

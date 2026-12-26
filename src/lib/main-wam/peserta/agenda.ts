@@ -1,6 +1,7 @@
 import { checklistProgress, type ChecklistProgress, type SessionChecklist } from "../ceklis/ceklis";
 import { addDays, agendaDay, byStart, daysBeforeEvent, eventDates, hasEnded, isRunning, timeRange, wibDate } from "../rundown";
 import type { MainWamEventInfo, MwSession, RundownChange } from "../types";
+import { gameOfSession, type SessionGame } from "../games";
 import { t, type Lang } from "../i18n";
 import { dateLabel, hhmm } from "./format";
 import { placeLine } from "./home";
@@ -133,6 +134,8 @@ export type AgendaRow = {
   kuis?: boolean;
   /** Module Misi: points of the missions tied to this entry ("Misi +50" tag); absent when none. */
   misi?: number;
+  /** The game played in this session ("Buka game" while it runs); absent when none. */
+  game?: SessionGame;
 };
 
 /** What the other modules tie to agenda items: sessions that have a quiz, and the points of the missions tied to each session. */
@@ -165,6 +168,7 @@ function rowsOfDate(sessions: readonly MwSession[], date: string, now: Date, log
   const shown = sessions.filter(session => session.status !== "draf");
   const isToday = date === wibDate(now.toISOString());
   const rows: AgendaRow[] = shown.filter(session => wibDate(session.startsAt) === date).sort(byStart).map(session => ({
+    ...gameOf(session),
     ...(ceklis ? ceklisOf(session, ceklis) : {}),
     id: session.id,
     start: hhmm(session.startsAt, lang),
@@ -192,6 +196,11 @@ export function movedInRundown(session: Pick<MwSession, "id" | "startsAt" | "end
   if (timeChange(session, log)) return true;
   return !!session.changedAt && !log.some(entry => entry.sessionId === session.id);
 }
+
+const gameOf = (session: MwSession): { game?: SessionGame } => {
+  const game = session.status === "batal" ? null : gameOfSession(session);
+  return game ? { game } : {};
+};
 
 /** What a row says about checklists: its own progress. */
 function ceklisOf(session: MwSession, { lists, checked }: AgendaCeklis): Pick<AgendaRow, "ceklis"> {

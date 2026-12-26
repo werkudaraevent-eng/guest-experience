@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { gameOfSession } from "./games";
+
+const key = (title: string, description = "") => gameOfSession({ title, description })?.key ?? null;
+
+describe("the game a rundown session holds", () => {
+  it("reads the title", () => {
+    expect(key("Night Bingo di BNS")).toBe("night-bingo");
+    expect(key("Karaoke Battle 6 Kelompok")).toBe("karaoke");
+    expect(key("Wahana Jatim Park 1")).toBe("wahana");
+    expect(key("Vote kostum")).toBe("vote");
+  });
+
+  it("reads a game's full name in the description when the title names none", () => {
+    expect(gameOfSession({ title: "Kereta ke Malang", description: "Games on board: Guess the Spot di awal perjalanan." })).toEqual({ key: "guess-the-spot", label: "Guess the Spot", href: "/wam2026/game/guess-the-spot" });
+    expect(key("Team Building", "Dimainkan: Wahana Jatim Park 1.")).toBe("wahana");
+  });
+
+  it("does not guess from loose words in the description, and the title wins", () => {
+    expect(key("Sarapan", "Setelah ini naik bus ke Jatim Park untuk karaoke dan vote.")).toBeNull();
+    expect(key("Karaoke Battle", "Lanjutan Night Bingo.")).toBe("karaoke");
+    expect(key("Makan malam")).toBeNull();
+  });
+});

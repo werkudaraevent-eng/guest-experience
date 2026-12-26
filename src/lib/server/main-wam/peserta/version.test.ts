@@ -12,13 +12,14 @@ import { mainWamPath } from "@/lib/routes";
 
 type Answer = { data: { updated_at: string }[] | null; count: number | null; error: { message?: string; code?: string } | null };
 let sessions: Answer, trips: Answer;
+let vote: { data: { id: string; closes_at: string }[] | null; error: Answer["error"] };
 const seen: { table: string; ops: [string, unknown[]][] }[] = [];
 function from(table: string) {
   const call = { table, ops: [] as [string, unknown[]][] };
   seen.push(call);
   const chain: Record<string | symbol, unknown> = new Proxy({}, {
     get(_t, prop) {
-      if (prop === "then") return (resolve: (value: unknown) => void) => resolve(table === "mw_sessions" ? sessions : trips);
+      if (prop === "then") return (resolve: (value: unknown) => void) => resolve(table === "mw_sessions" ? sessions : table === "mw_vote_sessions" ? vote : trips);
       return (...args: unknown[]) => { call.ops.push([String(prop), args]); return chain; };
     },
   });
@@ -39,7 +40,7 @@ const { scheduleVersion } = await import("./version");
 const route = await import("@/app/api/wam/acara/agenda/versi/route");
 
 const ok = (count: number, at: string): Answer => ({ data: [{ updated_at: at }], count, error: null });
-beforeEach(() => { seen.length = 0; gate = "masuk"; sessions = ok(40, "2027-01-05T01:00:00+00:00"); trips = ok(6, "2026-12-01T00:00:00+00:00"); });
+beforeEach(() => { seen.length = 0; gate = "masuk"; vote = { data: [], error: null }; sessions = ok(40, "2027-01-05T01:00:00+00:00"); trips = ok(6, "2026-12-01T00:00:00+00:00"); });
 
 describe("scheduleVersion", () => {
   it("changes when a session is saved, added or taken away, or a travel step is saved", async () => {
@@ -61,6 +62,14 @@ describe("scheduleVersion", () => {
     const call = seen.find(item => item.table === "mw_sessions")!;
     expect(call.ops).toContainEqual(["neq", ["status", "draf"]]);
     expect(call.ops).toContainEqual(["limit", [1]]);
+  });
+
+  it("changes when the panitia opens a Vote umum and again when it is over; a vote that cannot be read says nothing", async () => {
+    const base = await scheduleVersion();
+    vote = { data: [{ id: "v1", closes_at: "2027-01-06T13:10:00+00:00" }], error: null };
+    expect(await scheduleVersion()).not.toBe(base);
+    vote = { data: null, error: { message: "boom", code: "XX000" } };
+    expect(await scheduleVersion()).toBe(base);
   });
 
   it("a table that does not exist yet is just 'nothing'; any other failure is an error (the phone ignores it)", async () => {

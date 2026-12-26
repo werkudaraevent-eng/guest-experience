@@ -9,7 +9,8 @@ import { mwMissing } from "../errors";
  * whenever a published session or a travel step is saved (time, place, status, a new or removed one), so
  * the phone reloads its screen only when there is something new. Two small reads, no person's data.
  * A draft does not count (the admin's draft is not the participant's news); publishing or taking one
- * back does (its status moves the row's version and the count of published ones).
+ * back does (its status moves the row's version and the count of published ones). An open Vote umum is
+ * part of the word too: Beranda then shows its card on every open phone while the few minutes last.
  */
 
 const db = () => createPrivilegedClient();
@@ -23,11 +24,18 @@ const word = (read: Latest, table: string): string => {
   return `${table}${read.count ?? 0}@${read.data?.[0]?.updated_at ?? ""}`;
 };
 
-export async function scheduleVersion(): Promise<string> {
+/** The Vote umum open now, or nothing. It never fails the word: the schedule matters more. */
+const voteWord = (read: { data: { id: string; closes_at: string | null }[] | null; error: unknown }): string => {
+  const open = read.error ? undefined : read.data?.[0];
+  return open ? `|v${open.id}@${open.closes_at ?? ""}` : "";
+};
+
+export async function scheduleVersion(now = new Date()): Promise<string> {
   if (!isSupabaseConfigured()) return "-";
-  const [sessions, trips] = await Promise.all([
+  const [sessions, trips, vote] = await Promise.all([
     db().from("mw_sessions").select("updated_at", { count: "exact" }).neq("status", "draf").order("updated_at", { ascending: false }).limit(1),
     db().from("mw_trips").select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1),
+    db().from("mw_vote_sessions").select("id,closes_at").eq("status", "dibuka").gt("closes_at", now.toISOString()).limit(1),
   ]);
-  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}`;
+  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${voteWord(vote)}`;
 }

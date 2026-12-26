@@ -42,6 +42,7 @@ export type BingoBoard = {
   maxRetries: number;
   /** The viewer may send photos (a member of a saved kelompok, storage ready). */
   canSubmit: boolean;
+  hours: BingoHours;
 };
 
 /** One photo in the panitia's queue. */
@@ -63,6 +64,7 @@ export type BingoReviewItem = {
 
 export type BingoReview = {
   mode: "nyata" | "demo" | "menunggu";
+  hours: BingoHours;
   items: BingoReviewItem[];
   reasons: string[];
   /** For the TV preview: squares sah (once per kelompok and square) and kelompok playing. */
@@ -81,18 +83,21 @@ export const BINGO_DEFAULT_REASONS = [
   "Foto buram, ambil ulang.",
 ] as const;
 
-/** Night Bingo: Malam Hari 2 (Rabu 6 Jan 2027, 19.30 sampai 21.00, Batu Night Spectacular). */
+/** When Night Bingo is played: its session in the rundown (bingoHours on the server), or BINGO_SCHEDULE without one. */
+export type BingoHours = { startsAt: string; endsAt: string };
+
+/** Night Bingo: Rabu 6 Jan 2027 at Batu Night Spectacular. The hours only stand in when the rundown has no Night Bingo. */
 export const BINGO_SCHEDULE = {
   venue: "Batu Night Spectacular",
   lat: -7.8965741,
   lng: 112.5345361,
-  start: "2027-01-06T19:30:00+07:00",
-  end: "2027-01-06T21:00:00+07:00",
+  start: "2027-01-06T16:30:00+07:00",
+  end: "2027-01-06T19:30:00+07:00",
 } as const;
 
 /** Before, during (minutes left, rounded up) or after the game. */
-export function bingoTimeLeft(now: number = Date.now()): { kind: "belum" } | { kind: "jalan"; minutes: number } | { kind: "selesai" } {
-  const start = Date.parse(BINGO_SCHEDULE.start), end = Date.parse(BINGO_SCHEDULE.end);
+export function bingoTimeLeft(hours: BingoHours, now: number = Date.now()): { kind: "belum" } | { kind: "jalan"; minutes: number } | { kind: "selesai" } {
+  const start = Date.parse(hours.startsAt), end = Date.parse(hours.endsAt);
   if (now < start) return { kind: "belum" };
   if (now >= end) return { kind: "selesai" };
   return { kind: "jalan", minutes: Math.max(1, Math.ceil((end - now) / 60_000)) };

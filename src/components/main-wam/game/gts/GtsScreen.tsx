@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { CheckCircle2, Eye, ImageOff, MapPinned, Play, RotateCcw, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, useToast } from "@/components/main-wam/ui";
@@ -9,6 +9,9 @@ import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
 import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
+
+/** The list of sessions asks again this often: the panitia opens a session while everyone waits on this screen. */
+const HUB_POLL_MS = 15_000;
 
 function shuffleBoard(n: number): number[] {
   const arr = Array.from({ length: n }, (_, i) => i);
@@ -76,6 +79,20 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
       setView(data);
     } catch { /* the screen keeps what it has */ }
   }
+
+  // Only on the list: a level being played is never replaced under the player.
+  const waiting = !playing && !view.sample && view.migrated;
+  useEffect(() => {
+    if (!waiting) return;
+    let left = false;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      mwRequest<GtsView>(mainWamApi.gts).then(({ data }) => { if (!left) setView(data); }).catch(() => undefined);
+    };
+    const timer = window.setInterval(check, HUB_POLL_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => { left = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, [waiting]);
 
   function resetBoard(target: GtsLevelView) {
     setBoard(shuffleBoard(target.grid * target.grid));
@@ -159,6 +176,8 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     try {
       const { data, message } = await mwRequest<PlayResult>(mainWamApi.gts, { method: "POST", json: { action: "tebak", sessionId: session.id, level: level.level, guess: choice } });
       keepAttempt(sessionIdx, levelIdx, data.attempt);
+      // The saved guess, which is the earlier one when this level was answered before.
+      setGuessed(data.attempt.guessed);
       setAnswer(data.attempt.answer);
       toast.show({ text: message, tone: data.attempt.correct ? "success" : "info" });
     } catch (error) {

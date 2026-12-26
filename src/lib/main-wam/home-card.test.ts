@@ -5,14 +5,16 @@ import { DEFAULT_MODULES } from "./settings";
 const now = new Date("2027-01-05T13:45:00+07:00");
 const on = { ...DEFAULT_MODULES, silent: true, voting: true, survei: true };
 const pengumuman: HomeCardCandidate = { kind: "pengumuman", id: "a1", title: "Team building mulai 15.00 di Lawn", body: "Pakai kaos tim.", pinnedUntil: "2027-01-05T15:00:00+07:00" };
+const vote: HomeCardCandidate = { kind: "vote", sessionId: "v1", title: "Kostum terbaik", closesAt: "2027-01-05T13:55:00+07:00" };
 const silent: HomeCardCandidate = { kind: "silent", questionId: "q1", sessionId: "s1", closesAt: "2027-01-05T15:00:00+07:00" };
 const voting: HomeCardCandidate = { kind: "voting", categoryId: "c1", title: "Rekan paling suportif", closesAt: "2027-01-06T15:00:00+07:00" };
 const berangkat: HomeCardCandidate = { kind: "berangkat", direction: "berangkat", tripId: "t1", title: "Kereta ke Malang", startsAt: "2027-01-04T06:30:00+07:00", seat: "Gerbong 3 · Kursi 12A" };
 const survei: HomeCardCandidate = { kind: "survei", formSlug: "survei-wam", title: "Survei evaluasi" };
 
 describe("Beranda's one contextual card", () => {
-  it("follows the order: pengumuman penting, Silent Meeting, voting, hari berangkat, survei", () => {
-    expect(HOME_CARD_ORDER).toEqual(["pengumuman", "silent", "voting", "berangkat", "survei"]);
+  it("follows the order: Vote umum, pengumuman penting, Silent Meeting, voting, hari berangkat, survei", () => {
+    expect(HOME_CARD_ORDER).toEqual(["vote", "pengumuman", "silent", "voting", "berangkat", "survei"]);
+    expect(pickHomeCard([survei, voting, pengumuman, vote], on, now)).toBe(vote);
     const all = [survei, berangkat, voting, silent, pengumuman];
     expect(pickHomeCard(all, on, now)).toBe(pengumuman);
     expect(pickHomeCard([survei, berangkat, voting, silent], on, now)).toBe(silent);
@@ -25,6 +27,8 @@ describe("Beranda's one contextual card", () => {
   it("leaves no trace of a module that is off", () => {
     expect(pickHomeCard([silent, voting, survei], DEFAULT_MODULES, now)).toBeNull();
     expect(pickHomeCard([silent, voting, berangkat], { ...DEFAULT_MODULES, voting: true }, now)).toBe(voting);
+    // Vote umum is a game: the switch of Awarding's voting does not hide it.
+    expect(pickHomeCard([vote, voting], DEFAULT_MODULES, now)).toBe(vote);
     // Pengumuman and hari berangkat are the handbook's own: never behind a module.
     expect(pickHomeCard([berangkat], DEFAULT_MODULES, now)).toBe(berangkat);
     expect(pickHomeCard([pengumuman], DEFAULT_MODULES, now)).toBe(pengumuman);

@@ -17,6 +17,7 @@ import { isSupabaseConfigured, ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
 import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
+import { bingoHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { karaokeControlView } from "./karaoke";
@@ -122,7 +123,7 @@ async function karaokeLayar(now: Date): Promise<KaraokeLayar> {
 async function bingoLayar(now: Date): Promise<BingoLayar> {
   const cells = first(await db().from("mw_bingo_cells").select("id,title").limit(16)) ?? [];
   if (!cells.length && (await demoOn())) return sampleLayar("night-bingo", now) as BingoLayar;
-  const { data: groups } = await listGroupsReal();
+  const [{ data: groups }, hours] = await Promise.all([listGroupsReal(), bingoHours()]);
   const rows = cells.length
     ? await all((from, to) => db().from("mw_bingo_submissions").select("id,cell_id,group_id,file_key,status,created_at").in("status", ["sah", "ditinjau"])
       .order("created_at", { ascending: false }).order("id").range(from, to))
@@ -130,8 +131,8 @@ async function bingoLayar(now: Date): Promise<BingoLayar> {
   const sah = rows.filter(row => row.status === "sah");
   const title = new Map(cells.map(cell => [str(cell.id), str(cell.title)]));
   return {
-    game: "night-bingo", now: now.toISOString(), sample: false, phase: bingoTimeLeft(now.getTime()).kind,
-    startsAt: BINGO_SCHEDULE.start, endsAt: BINGO_SCHEDULE.end, venue: BINGO_SCHEDULE.venue,
+    game: "night-bingo", now: now.toISOString(), sample: false, phase: bingoTimeLeft(hours, now.getTime()).kind,
+    startsAt: hours.startsAt, endsAt: hours.endsAt, venue: BINGO_SCHEDULE.venue,
     done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.cell_id)}`)).size, total: cells.length * groups.length,
     waiting: rows.length - sah.length,
     photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "Night Bingo", groups),

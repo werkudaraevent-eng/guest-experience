@@ -5,15 +5,16 @@ import { Check, Image as ImageIcon, RotateCcw } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, Segmented, Sheet, useToast } from "@/components/main-wam/ui";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
-import { bingoTimeLeft, type BingoReview, type BingoReviewItem } from "@/lib/main-wam/bingo";
+import { bingoTimeLeft, type BingoHours, type BingoReview, type BingoReviewItem } from "@/lib/main-wam/bingo";
+import { hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamApi } from "@/lib/routes";
 import css from "../game.module.css";
 
 type Action = "sah" | "ulangi" | "batal";
 
-function timeLeftText(now: number): string {
-  const left = bingoTimeLeft(now);
-  return left.kind === "jalan" ? `Sisa waktu ${left.minutes} menit` : left.kind === "belum" ? "Mulai 19.30" : "Waktu habis";
+function timeLeftText(hours: BingoHours, now: number): string {
+  const left = bingoTimeLeft(hours, now);
+  return left.kind === "jalan" ? `Sisa waktu ${left.minutes} menit` : left.kind === "belum" ? `Mulai ${hhmm(hours.startsAt)}` : "Waktu habis";
 }
 
 /** Kendali panitia Night Bingo: antrean tinjauan, audit lolos, pratinjau layar TV tanpa peringkat. */
@@ -90,7 +91,7 @@ export function BingoControlScreen({ initial }: { initial: BingoReview }) {
             <span className={css.kickerDark}>MALAM HARI 2 · RAB 6 JAN · NIGHT BINGO LIVE</span>
             <p className={css.stageVotes}>{review.sahCells} kotak sah</p>
             <p className={css.bodyDark}>{review.groups} kelompok bermain · Tanpa peringkat</p>
-            <Pill tone="onmedia">{timeLeftText(now)}</Pill>
+            <Pill tone="onmedia">{timeLeftText(review.hours, now)}</Pill>
           </div>
         ) : (
           <div className={css.stack}>
