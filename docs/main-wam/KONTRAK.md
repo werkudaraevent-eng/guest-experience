@@ -804,11 +804,11 @@ Ketuk **satu kotak** foto di Mozaik membuka sheet `PhotoViewerSheet` (`component
 
 ## Kartu Beranda: satu kepala, isi masing-masing (26 Des 2026, permintaan pemilik)
 
-- **Kepala sama** (`peserta/beranda/HomeHead.tsx`): ikon, nama, catatan pendek bila perlu, panah. Seluruh kartu tetap satu tautan (kecuali tombol "Buat posting" di Momen). Isi di bawahnya milik tiap kartu, bukan templat angka besar dan bilah yang sama.
+- **Kepala sama** (`peserta/beranda/HomeHead.tsx`): ikon, nama, catatan pendek bila perlu, panah. Seluruh kartu tetap satu tautan (kecuali kartu Momen: foto, tombol "Buat posting", dan Mozaik diketuk masing-masing). Isi di bawahnya milik tiap kartu, bukan templat angka besar dan bilah yang sama.
 - **Misi:** satu segmen per misi (selesai, sedang diperiksa, belum; lebih dari 30 misi jadi satu bilah), jumlahnya dalam kata, dan "N perlu dikirim ulang" bila ada yang ditolak dan masih bisa dikirim.
 - **Klasemen** (hanya saat dibuka panitia): satu kalimat (posisi kelompokku dan selisih ke kelompok tepat di atasnya; tanpa kelompok: siapa memimpin), lalu keenam kelompok sebagai kolom berwarna lencananya, diukur dari nol (`lib/main-wam/klasemen-race.ts`). Sebelum ada poin: tanpa peringkat dan tanpa piala.
 - **Jejak karbon:** angka di dalam cincin; potongan cincin dari persentase sumber yang sebenarnya (sebelumnya angka tetap 45/35/20).
-- **Momen:** tiga foto terbaru (satu besar, dua kecil), tanpa lapisan gelap. **Mozaik:** gambar mozaik dan satu baris jumlah. **Sekitar hotel:** tetap netral, denahnya lebih besar.
+- **Momen:** tiga foto terbaru (satu besar, dua kecil), tanpa lapisan gelap. **Mozaik** jadi bagian bawah kartu Momen (pemilik, 26 Des 2026): garis tipis, nama dan jumlah, gambar mozaik; tautannya sendiri ke halaman Mozaik. Modul Mozaik mati, belum siap, atau Navigator WAM: bagian itu tidak ada. **Sekitar hotel:** tetap netral, denahnya lebih besar.
 
 ## Deteksi misi otomatis dari foto Momen (25 Nov 2026, permintaan pemilik)
 

@@ -50,6 +50,9 @@ const nameOf = (node: ReactNode) => ((node as ReactElement | null)?.type as { na
 
 beforeEach(() => { state.card = null; state.standings = 0; vi.mocked(pointTotals).mockClear(); });
 
+/** The Mozaik is the lower part of the Momen card (owner, 26 Dec 2026). */
+const mosaicOf = (momen: ReactNode) => (momen as ReactElement<{ mosaic: ReactNode }>).props.mosaic;
+
 describe("Beranda", () => {
   it("a Navigator: the shortcuts in Misi's place; no misi, klasemen or mozaik; the standings are not read", async () => {
     state.viewer = person("Intern");
@@ -57,8 +60,8 @@ describe("Beranda", () => {
     expect(nameOf(slots.navigator)).toBe(NavigatorShortcuts.name);
     expect(slots.misi).toBeNull();
     expect(slots.klasemen).toBeNull();
-    expect(slots.mozaik).toBeNull();
     expect(nameOf(slots.momen)).toBe("BerandaMomen");
+    expect(mosaicOf(slots.momen)).toBeNull();
     expect(nameOf(slots.carbon)).toBe("BerandaCarbon");
     expect(state.standings).toBe(0);
   });
@@ -78,7 +81,7 @@ describe("Beranda", () => {
     expect(slots.navigator).toBeNull();
     expect(nameOf(slots.misi)).toBe("BerandaMisi");
     expect(nameOf(slots.klasemen)).toBe("BerandaKlasemen");
-    expect(nameOf(slots.mozaik)).toBe("BerandaMozaik");
+    expect(nameOf(mosaicOf(slots.momen))).toBe("BerandaMozaik");
     expect(data.card).toMatchObject({ kind: "voting" });
     expect(state.standings).toBe(1);
   });
