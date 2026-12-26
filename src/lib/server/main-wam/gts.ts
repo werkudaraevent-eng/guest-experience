@@ -30,6 +30,7 @@ import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
+import { noteGameOpened } from "./game-notes";
 import type { MainWamContext } from "./gate";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
@@ -375,5 +376,10 @@ export async function controlGts(input: GtsControlInput, now = new Date()): Prom
   const saved = await db().from("mw_gts_sessions").update(values).eq("id", input.id);
   if (saved.error) mwFail(saved.error);
   const view = await loadGtsControl(now);
-  return { view, message: message(view.sessions.find(session => session.id === input.id)?.title ?? "Game") };
+  const title = view.sessions.find(session => session.id === input.id)?.title ?? "Game";
+  // Buka on a game that is still open only moves its closing time: no second note.
+  if (input.action === "buka" && !sessionOpen(row, now)) {
+    await noteGameOpened({ game: "guess-the-spot", id: input.id, title, body: "Terbuka 1 jam. Ketuk untuk main.", minutes: GTS_OPEN_MINUTES });
+  }
+  return { view, message: message(title) };
 }

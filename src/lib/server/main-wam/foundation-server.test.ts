@@ -348,6 +348,11 @@ describe("Pilih orang: an announcement to chosen people (KONTRAK 45)", () => {
     await notes.sendMainWamNote({ kind: "jadwal", title: "Jam berubah", body: "B", to: { people: [ME], label: "x" }, link: "/wam2026/agenda/s1", tag: "sesi-s1", by: null });
     expect(push.schedulePush).toHaveBeenCalledWith([ME], { title: "Jam berubah", body: "B", url: "/wam2026/agenda/s1", tag: "sesi-s1", kind: "jadwal" }, "pengumuman", { ttl: 21_600, urgency: "high" });
   });
+
+  it("a note may set its own time to live: a game open for an hour reaches a phone that gets signal back within it", async () => {
+    await notes.sendMainWamNote({ kind: "kuis", title: "Game sudah dibuka", body: "B", to: { people: [ME], label: "x" }, tag: "game-1", by: null, pushTtl: 3600 });
+    expect(vi.mocked(push.schedulePush).mock.calls[0][3]).toEqual({ ttl: 3600, urgency: "high" });
+  });
 });
 
 describe("readers cached per request (R14)", () => {

@@ -16,12 +16,13 @@ import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
 import { mwWaiting, type DbError } from "../errors";
 import { allMissions } from "../misi/read";
-import { gtsGameName } from "@/lib/main-wam/gts";
+import { gtsGameName, gtsSessionOpen } from "@/lib/main-wam/gts";
 import { exampleTells, peopleIn, peopleText } from "@/lib/main-wam/gts-nama";
 import { groupShares } from "@/lib/main-wam/misi/missions";
 import { inOrder, KARAOKE_CRITERIA, parseKaraokeCriteria, turnsOf } from "@/lib/main-wam/karaoke";
 import { effectiveStatus } from "@/lib/main-wam/vote";
 import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
+import { noteGameOpened } from "../game-notes";
 import { layarLinks, replaceLayarLinks } from "../layar";
 import { controlVote, readBallots, readOptions, readSessions, saveVote, VOTE_SETTINGS_MIGRATION } from "../vote";
 import { adminFail, db } from "./common";
@@ -208,6 +209,8 @@ async function nextSort(table: "mw_gts_sessions" | "mw_wahana_rides" | "mw_karao
 /** One change from the page; the answer is the whole page again. */
 export async function saveGameAction(input: GameAction): Promise<GameAdminData> {
   const client = db();
+  /** The game in the train this opens, which everyone is told about. */
+  let opened: string | null = null;
   switch (input.action) {
     case "layar_ganti": {
       const layar = await replaceLayarLinks();
@@ -247,6 +250,11 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       break;
     case "gts_session_status": {
       const now = new Date().toISOString();
+      if (input.status === "dibuka") {
+        const before = await client.from("mw_gts_sessions").select("status,opens_at,closes_at").eq("id", input.id).maybeSingle();
+        if (before.error) adminFail(before.error as DbError);
+        if (before.data && !gtsSessionOpen({ status: str(before.data.status), opensAt: before.data.opens_at, closesAt: before.data.closes_at }, new Date(now))) opened = input.id;
+      }
       const values: Row = { status: input.status };
       if (input.status === "dibuka") values.opens_at = now;
       if (input.status === "selesai") values.closes_at = now;
@@ -320,7 +328,11 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       check(await client.from("mw_vote_sessions").delete().eq("id", input.id));
       break;
   }
-  return loadGameAdmin();
+  const page = await loadGameAdmin();
+  const game = opened && page.gtsSessions.find(session => session.id === opened);
+  // Opened here a game has no closing time, so the note names none.
+  if (game) await noteGameOpened({ game: "guess-the-spot", id: game.id, title: game.title, body: "Ketuk untuk main." });
+  return page;
 }
 
 const voteStatus = (status: "menunggu" | "dibuka" | "selesai"): GameStatus => (status === "menunggu" ? "belum" : status);

@@ -912,6 +912,7 @@ Dua game dengan nama sendiri di satu layar. **Guess the Spot** menebak tempat de
 - **Nama tidak bocor:** sebelum menjawab, HP hanya menerima jumlah orang dan contoh jawaban dari panitia.
 - **Admin:** kategori Foto teman mengganti pengecoh dengan nama orang di foto (daftar peserta) dan contoh jawaban, dan memotong foto menjadi persegi di browser (papan puzzle persegi, foto tegak akan gepeng).
 - **Tersimpan:** `guessed_spot` memuat JSON `[{typed, score}]`; `guess_correct` = semua orang di foto disebut tepat (nilai 70 ke atas).
+- **Notifikasi saat dibuka** (`game-notes.ts`, pemilik lewat kartu, 26 Des 2026: Guess dan Vote): membuka Guess the Spot, Guess the Person, atau Vote, dari HP panitia maupun Admin, mengirim satu kabar ke lonceng dan HP semua peserta ("Guess the Spot sudah dibuka"); ketukannya membuka game. Menekan Buka pada game yang masih terbuka, menambah waktu, dan menutup tidak mengirim apa pun. Jenisnya `kuis` (tampil sebagai "Game", jadi tanpa migrasi), dan push dicoba selama gamenya terbuka (`pushTtl`) supaya HP yang baru dapat sinyal tetap menerimanya.
 
 ## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
 

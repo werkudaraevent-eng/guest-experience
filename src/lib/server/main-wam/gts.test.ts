@@ -16,6 +16,8 @@ vi.mock("react", async original => (await import("./fake-db.test-helper")).react
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 vi.mock("../r2", () => ({ isR2Configured: () => true, presignDownload: async (key: string) => `https://storage.test/${key}` }));
 vi.mock("./demo", () => ({ demoOn: async () => false }));
+const notes = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[] }));
+vi.mock("./notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { notes.sent.push(note); return 1; } }));
 const people = vi.hoisted(() => new Map([
   ["a", { id: "a", name: "Raka", fullName: "Raka Wiratama", department: "", photo: null, active: true }],
   ["b", { id: "b", name: "Rina", fullName: "Rina Contoh", department: "", photo: null, active: true }],
@@ -68,6 +70,7 @@ beforeEach(() => {
   member = { group_id: GROUP };
   attempt = { id: ATTEMPT, session_id: SESSION, level: 2, created_at: ago(45), guessed_spot: null, guess_correct: false, points: 0 };
   updated = [{ id: ATTEMPT }];
+  notes.sent = [];
 });
 
 const updateOf = () => {
@@ -266,6 +269,40 @@ describe("controlGts", () => {
     await controlGts({ id: SESSION, action: "tutup" }, NOW);
     q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
     expect(q.calls[0][1]).toEqual({ status: "selesai", closes_at: NOW.toISOString() });
+  });
+
+  it("tells everyone once when a game opens, by its own name, and says nothing for +15 menit or Tutup", async () => {
+    const { controlGts } = await import("./gts");
+    session = { ...session, title: "Sesi 1 · Berangkat", status: "belum", opens_at: null, closes_at: null };
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    expect(notes.sent).toEqual([{
+      kind: "kuis", title: "Guess the Spot sudah dibuka", body: "Terbuka 1 jam. Ketuk untuk main.",
+      to: { audience: { type: "semua" } }, link: "/wam2026/game/guess-the-spot", by: null, tag: `game-${SESSION}`, pushTtl: 3600,
+    }]);
+
+    newRequest(false);
+    session = { ...session, status: "dibuka", opens_at: ago(60), closes_at: ago(-3000) };
+    await controlGts({ id: SESSION, action: "tambah" }, NOW);
+    await controlGts({ id: SESSION, action: "tutup" }, NOW);
+    expect(notes.sent).toHaveLength(1);
+  });
+
+  it("does not tell everyone again when Buka is pressed on a game that is still open, but does once its time was over", async () => {
+    const { controlGts } = await import("./gts");
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    expect(notes.sent).toEqual([]);
+    newRequest(false);
+    session = { ...session, opens_at: ago(7200), closes_at: ago(3600) };
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    expect(notes.sent).toHaveLength(1);
+  });
+
+  it("calls a game with colleagues' photos Guess the Person", async () => {
+    const { controlGts } = await import("./gts");
+    session = { ...session, title: "Sesi 2 · Menjelang tiba", status: "belum", opens_at: null, closes_at: null };
+    spot = { ...spot, name: "Raka Wiratama", category: "teman", distractors: [] };
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    expect(notes.sent[0]).toMatchObject({ title: "Guess the Person sudah dibuka" });
   });
 
   it("counts each kelompok's finished levels and its average points per member", async () => {

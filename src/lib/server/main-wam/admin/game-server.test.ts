@@ -29,6 +29,8 @@ function builder(table: string) {
 }
 vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: builder }) }));
 vi.mock("../../admin-session", () => ({ currentAdmin: async () => null }));
+const notes = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[] }));
+vi.mock("../notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { notes.sent.push(note); return 1; } }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map() }));
 vi.mock("../../r2", () => ({
   isR2Configured: () => true,
@@ -46,6 +48,7 @@ beforeEach(() => {
   db.calls = [];
   db.answer = () => ({ data: [], error: null });
   storage.put = [];
+  notes.sent = [];
   storage.removed = [];
 });
 
@@ -96,6 +99,17 @@ describe("saveGameAction", () => {
     const slots = writes("mw_gts_slots")[0].args[0] as { session_id: string; level: number; grid_size: number }[];
     expect(slots.map(slot => [slot.level, slot.grid_size])).toEqual([[1, 4], [2, 5], [3, 6], [4, 7], [5, 8]]);
     expect(slots.every(slot => slot.session_id === uuid(20))).toBe(true);
+  });
+
+  it("tells everyone when Admin opens a game in the train, not when it was open already or is closed", async () => {
+    let row = { id: uuid(20), title: "Sesi 1", sort: 1, status: "belum", opens_at: null as string | null, closes_at: null as string | null };
+    db.answer = call => (call.table === "mw_gts_sessions" ? { data: call.filters.some(([name]) => name === "maybeSingle") ? row : [row], error: null } : { data: [], error: null });
+    await saveGameAction({ action: "gts_session_status", id: uuid(20), status: "dibuka" });
+    expect(notes.sent).toEqual([expect.objectContaining({ title: "Guess the Spot sudah dibuka", body: "Ketuk untuk main.", link: "/wam2026/game/guess-the-spot" })]);
+    row = { ...row, status: "dibuka", opens_at: new Date().toISOString() };
+    await saveGameAction({ action: "gts_session_status", id: uuid(20), status: "dibuka" });
+    await saveGameAction({ action: "gts_session_status", id: uuid(20), status: "selesai" });
+    expect(notes.sent).toHaveLength(1);
   });
 
   it("saves everyone in a colleagues' photo with its example, and refuses an example that gives the answer away", async () => {
