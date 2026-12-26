@@ -1,5 +1,5 @@
 import { teamPhotoStartSchema } from "@/lib/main-wam/kelompok-foto";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
 import { requireMainWamApi } from "@/lib/server/main-wam/gate";
 import { startTeamPhoto } from "@/lib/server/main-wam/kelompok-foto";
 
@@ -11,7 +11,8 @@ export async function POST(request: Request) {
     const context = await requireMainWamApi();
     checkOrigin(request);
     const input = validate(teamPhotoStartSchema, await readJson(request, 500));
-    await enforceRateLimit(request, "mw-kelompok-foto-unggah", 30);
+    // Per person, not per network: at the venue everyone shares one Wi-Fi address.
+    await enforcePersonRateLimit("mw-kelompok-foto-unggah", context.viewer.id, 30);
     return success(await startTeamPhoto(context, input), "Siap diunggah.");
   });
 }
