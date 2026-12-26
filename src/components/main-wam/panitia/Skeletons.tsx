@@ -43,10 +43,9 @@ export function AnnounceSkeleton() {
 export function ModerationSkeleton() {
   return <ScreenContent><SkeletonGroup label="Memuat moderasi"><div style={{ display: "flex", flexDirection: "column", gap: "var(--mw-space-24)" }}>
     <Skeleton shape="block" height={44} style={{ borderRadius: "var(--mw-radius-12)" }} />
-    {[0, 1, 2].map(index => <Card key={index}><div className={css.report}>
-      <Skeleton shape="block" width={96} height={120} style={{ borderRadius: "var(--mw-radius-12)" }} />
-      <span className={css.skelText}><Skeleton shape="line" width="80%" /><Skeleton shape="line" width="40%" style={{ marginTop: 12 }} /><Skeleton shape="line" width="60%" style={{ marginTop: 12 }} /></span>
-    </div><Skeleton shape="block" height={40} style={{ borderRadius: "var(--mw-radius-12)" }} /></Card>)}
+    {[0, 1].map(index => <Card key={index} flush><Skeleton shape="block" style={{ aspectRatio: "1", height: "auto", borderRadius: 0 }} />
+      <div className={css.reportBody}><Skeleton shape="line" width="40%" /><Skeleton shape="line" width="70%" /><Skeleton shape="block" height={48} style={{ borderRadius: "var(--mw-radius-16)" }} /></div>
+    </Card>)}
   </div></SkeletonGroup></ScreenContent>;
 }
 

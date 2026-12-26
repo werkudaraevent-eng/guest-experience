@@ -25,7 +25,8 @@ vi.mock("./rundown", () => ({ rundownLiveData: async () => ({}), changeSession: 
 vi.mock("./attendance", () => ({ attendanceData: async () => ({ session: null }), sessionRows: async () => ({ rows: [], migrated: true }), setAttendance: async () => ({ rows: [] }) }));
 vi.mock("./face-tablet", () => ({ tabletData: async () => ({ migrated: true, sessions: [], sessionId: null, rows: [], enrolled: 0, now: "2027-01-05T03:00:00.000Z" }), identifyFaces: async () => ({ faces: [{ kind: "tidak-dikenali" }], present: 0, total: 0 }) }));
 vi.mock("./announce", () => ({ announceData: async () => ({}), listSent: async () => ({ migrated: true, sent: [] }), sendAnnouncement: async () => 3, unpinAnnouncement: async () => undefined, removeAnnouncement: async () => undefined }));
-vi.mock("./moderation", () => ({ moderationData: async () => ({}), moderatePhoto: async () => undefined, waitingCount: async () => 0 }));
+vi.mock("./moderation", () => ({ moderationData: async () => ({}), moderatePhoto: async () => undefined, waitingCounts: async () => ({ photos: 0, comments: 0 }) }));
+vi.mock("./moderation-comments", () => ({ moderateCommentBy: async () => undefined }));
 vi.mock("./groups", () => ({ groupsBoard: async () => ({ groups: [], people: [], migrated: true }), changeGroup: async () => ({ groups: [] }) }));
 vi.mock("../admin/groups", () => ({ moveGroupMembers: async () => ({ groups: [], moved: 1, lostCoordinators: 0 }) }));
 vi.mock("./summary", () => ({ bodSummary: async () => ({ migrated: true, rows: [] }), attendanceDay: async () => ({}), panitiaHome: async () => ({ tiles: [], attention: [], reported: 0, running: [] }) }));
@@ -48,6 +49,7 @@ const announceRoute = await import("@/app/api/wam/acara/kelola/pengumuman/route"
 const announcementRoute = await import("@/app/api/wam/acara/kelola/pengumuman/[id]/route");
 const moderationRoute = await import("@/app/api/wam/acara/kelola/moderasi/route");
 const moderateRoute = await import("@/app/api/wam/acara/kelola/moderasi/[id]/route");
+const moderateCommentRoute = await import("@/app/api/wam/acara/kelola/moderasi/komentar/[id]/route");
 const faceRoute = await import("@/app/api/wam/acara/kelola/absen/wajah/route");
 const groupsRoute = await import("@/app/api/wam/acara/kelola/kelompok/route");
 const groupRoute = await import("@/app/api/wam/acara/kelola/kelompok/[id]/route");
@@ -67,6 +69,7 @@ const panitiaCalls: [string, () => Promise<Response>][] = [
   ["DELETE pengumuman", () => announcementRoute.DELETE(new Request(url, { method: "DELETE", headers: { Origin: "http://localhost:3100" } }), params("id"))],
   ["GET moderasi", () => moderationRoute.GET()],
   ["POST moderasi", () => moderateRoute.POST(json("POST", { action: "tampilkan", from: "tampil" }), params("id"))],
+  ["POST moderasi komentar", () => moderateCommentRoute.POST(json("POST", { action: "tampilkan", from: "tampil" }), params("id"))],
   ["GET kelompok", () => groupsRoute.GET()],
   ["POST kelompok pindah", () => groupMoveRoute.POST(json("POST", { moves: [{ employeeId: ID, toGroupId: ID }] }))],
   ["PATCH kelompok", () => groupRoute.PATCH(json("PATCH", { coordinatorId: null }), params("id"))],

@@ -1,7 +1,7 @@
 import "server-only";
 import { demoSample, samplePresence } from "@/lib/main-wam/demo-sample";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
-import type { ModerationCard } from "@/lib/main-wam/panitia/moderation";
+import type { CommentCard, ModerationCard } from "@/lib/main-wam/panitia/moderation";
 import { samplePeople, sampleSessions } from "@/lib/main-wam/sample";
 import type { MwSession } from "@/lib/main-wam/types";
 import type { SentAnnouncement } from "./panitia/announce";
@@ -15,8 +15,8 @@ import type { SentAnnouncement } from "./panitia/announce";
 const uuid = (n: number) => `00000000-0000-4000-8700-${String(n).padStart(12, "0")}`;
 const person = (key: string) => samplePeople[key].name;
 
-/** Two photos waiting for a decision and one hidden (no picture: the card draws its own fill). */
-export function demoModeration(now = new Date()): { reported: ModerationCard[]; hidden: ModerationCard[] } {
+/** Two photos and a comment waiting for a decision, and one photo hidden (no picture: the card draws its own fill). */
+export function demoModeration(now = new Date()): { reported: ModerationCard[]; hidden: ModerationCard[]; comments: { reported: CommentCard[]; hidden: CommentCard[] } } {
   const at = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
   const card = (n: number, owner: string, minutes: number, extra: Partial<ModerationCard>): ModerationCard => ({
     id: uuid(n), owner, createdAt: at(minutes), status: "tampil", reports: 1, reasons: [], notes: [], thumb: null, large: null, hiddenBy: null, hiddenAt: null, hiddenReason: "", ...extra,
@@ -27,6 +27,13 @@ export function demoModeration(now = new Date()): { reported: ModerationCard[]; 
       card(2, person("gilang"), 80, { reports: 1, reasons: ["Tidak setuju"] }),
     ],
     hidden: [card(3, person("wawan"), 300, { status: "disembunyikan", reports: 3, reasons: ["Tidak pantas · 3"], hiddenBy: person("dimas"), hiddenAt: at(240), hiddenReason: "Tidak pantas" })],
+    comments: {
+      reported: [{
+        id: uuid(4), author: person("putri"), postOwner: person("hana"), body: "Fotonya diambil waktu lagi tidur ya?", createdAt: at(50), status: "tampil", reports: 2, reportedAt: at(20),
+        reasons: ["Kasar atau menyinggung · 2"], notes: [], thumb: null, large: null, hiddenBy: null, hiddenAt: null, hiddenReason: "",
+      }],
+      hidden: [],
+    },
   };
 }
 

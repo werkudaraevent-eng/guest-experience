@@ -2,7 +2,7 @@ import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { Recipient } from "@/lib/main-wam/panitia/recipients";
 import type { TabletData } from "@/lib/main-wam/panitia/face-tablet";
 import { attentionItems, kelolaTiles, runningSessions } from "@/lib/main-wam/panitia/attention";
-import type { ModerationCard } from "@/lib/main-wam/panitia/moderation";
+import type { CommentCard, ModerationCard } from "@/lib/main-wam/panitia/moderation";
 import { liveOfDay, type LiveSession } from "@/lib/main-wam/panitia/rundown";
 import { checkInWindow, timeRange, wibDate } from "@/lib/main-wam/rundown";
 import { sampleNotifications, samplePeople, sampleSession, sampleSessionIds, sampleSessions, sampleSessionsChanged, sampleSettings, sampleSilentQuestion } from "@/lib/main-wam/sample";
@@ -146,6 +146,14 @@ export const moderationReported: ModerationCard[] = [
 export const moderationHidden: ModerationCard[] = [
   card("nina", 11, at(D2, "08:30"), { status: "disembunyikan", reports: 2, reasons: ["Tidak pantas atau menyinggung · 2"], hiddenBy: "Dimas", hiddenAt: at(D2, "09:05"), hiddenReason: "Tidak pantas" }),
 ];
+
+export const moderationComments: { reported: CommentCard[]; hidden: CommentCard[] } = {
+  reported: [{
+    id: "00000000-0000-4000-8011-000000000001", author: samplePeople.bima.name, postOwner: samplePeople.nina.name, body: "Beli followers murah, chat aku ya!", createdAt: at(D2, "09:50"), status: "tampil", reports: 2, reportedAt: at(D2, "10:05"),
+    reasons: ["Spam atau jualan · 2"], notes: [], thumb: null, large: null, hiddenBy: null, hiddenAt: null,
+  }],
+  hidden: [],
+};
 
 /* ── K01 ──────────────────────────────────────────────────────────────────────────────── */
 

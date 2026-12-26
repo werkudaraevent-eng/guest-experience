@@ -6,7 +6,7 @@ import { mainWamPath } from "@/lib/routes";
 import { sampleSessionIds } from "@/lib/main-wam/sample";
 import { applyMoves } from "@/lib/main-wam/admin/group-moves";
 import { kelompokGroupId, kelompokPersonId, sampleKelompok, sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
-import { announcePeople, announceSample, attendanceData, groupsBoardSample, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays } from "@/app/dev-preview/wam2026/panitia/sample";
+import { announcePeople, announceSample, attendanceData, groupsBoardSample, moderationComments, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays } from "@/app/dev-preview/wam2026/panitia/sample";
 import { ActionsSlotContext } from "@/components/main-wam/shell/ShellSlots";
 import { PanitiaApiContext, PanitiaError, type PanitiaApi } from "./api";
 import { AbsenManual } from "./AbsenManual";
@@ -41,6 +41,7 @@ function fakeApi(overrides: Partial<PanitiaApi> = {}): PanitiaApi {
     unpin: vi.fn(async () => undefined),
     removeAnnouncement: vi.fn(async () => undefined),
     moderate: vi.fn(async () => undefined),
+    moderateComment: vi.fn(async () => undefined),
     setGroupCoordinator: vi.fn(async (id, employeeId) => ({ groups: sampleKelompok().map(group => group.id !== id ? group : { ...group, members: group.members.map(member => ({ ...member, coordinator: member.employeeId === employeeId })) }) })),
     moveGroupMembers: vi.fn(async moves => {
       const result = applyMoves(sampleKelompok(), moves);
@@ -445,43 +446,79 @@ describe("Kirim pengumuman: Pilih orang (K06, KONTRAK 45)", () => {
 });
 
 describe("Moderasi Momen (K08)", () => {
-  it("hides only after asking, with an optional reason, and moves the card to Disembunyikan; shows again at once", async () => {
-    const api = fakeApi();
-    withApi(api, <Moderation migrated now="2027-01-05T10:16:00+07:00" reported={moderationReported} hidden={moderationHidden} />);
-    expect(screen.getByRole("radio", { name: "Dilaporkan (3)" })).toBeTruthy();
+  const NOW = "2027-01-05T10:16:00+07:00";
+
+  it("puts photos and comments in one queue, what everyone still sees first", () => {
+    withApi(fakeApi(), <Moderation migrated now={NOW} reported={moderationReported} hidden={moderationHidden} comments={moderationComments} />);
+    expect(screen.getByRole("radio", { name: "Perlu ditinjau (4)" })).toBeTruthy();
+    const names = screen.getAllByRole("article").map(card => card.getAttribute("aria-label"));
+    expect(names[names.length - 1]).toBe("Foto dari Hana");
+    expect(names).toContain(`Komentar dari ${moderationComments.reported[0].author}`);
+    expect(screen.getByText(moderationComments.reported[0].body)).toBeTruthy();
     expect(screen.getByText("Hana · 09.40")).toBeTruthy();
     expect(screen.getByText("Saya ada di foto ini dan tidak setuju · 2")).toBeTruthy();
+  });
+
+  it("hides a photo with the reason that is tapped, and a note when one is written", async () => {
+    const api = fakeApi();
+    withApi(api, <Moderation migrated now={NOW} reported={moderationReported} hidden={moderationHidden} />);
     fireEvent.click(within(screen.getByRole("article", { name: "Foto dari Hana" })).getByRole("button", { name: "Sembunyikan" }));
     const ask = screen.getByRole("dialog", { name: "Sembunyikan foto ini?" });
-    expect(within(ask).getByText("Pengunggah diberi kabar dengan alasan: Ada rekan yang tidak setuju.")).toBeTruthy();
-    // A quick reason (one at a time) and a note, both optional (audit L8).
-    const reasons = within(ask).getByRole("group", { name: "Alasan (opsional)" });
-    fireEvent.click(within(reasons).getByRole("button", { name: "Data pribadi" }));
-    fireEvent.click(within(reasons).getByRole("button", { name: "Tidak pantas" }));
-    expect(within(reasons).getByRole("button", { name: "Tidak pantas" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(reasons).getByRole("button", { name: "Data pribadi" }).getAttribute("aria-pressed")).toBe("false");
+    expect(api.moderate).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByRole("button", { name: "Tulis catatan" }));
     fireEvent.change(within(ask).getByLabelText(/Catatan/), { target: { value: " Ada nomor kamar " } });
-    fireEvent.click(within(ask).getByRole("button", { name: "Sembunyikan" }));
+    fireEvent.click(within(ask).getByRole("button", { name: "Tidak pantas" }));
     await waitFor(() => expect(screen.getByRole("radio", { name: "Disembunyikan (2)" })).toBeTruthy());
     expect(api.moderate).toHaveBeenCalledWith(moderationReported[0].id, { action: "sembunyikan", from: "ditinjau", reason: "tidak_pantas", note: "Ada nomor kamar" });
     fireEvent.click(screen.getByRole("radio", { name: "Disembunyikan (2)" }));
     expect(screen.getByText(/^Disembunyikan · .+ · Tidak pantas · Ada nomor kamar$/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Dilaporkan (2)" }));
-    fireEvent.click(within(screen.getByRole("article", { name: "Foto dari Putri" })).getByRole("button", { name: "Tampilkan lagi" }));
-    await waitFor(() => expect(screen.getByText("Foto tampil lagi")).toBeTruthy());
-    expect(api.moderate).toHaveBeenLastCalledWith(moderationReported[1].id, { action: "tampilkan", from: "tampil" });
   });
 
-  it("deletes without a reason too, and the hidden card says who hid it and why", async () => {
+  it("leaves a photo up in one tap, and the toast can hide it after all", async () => {
     const api = fakeApi();
-    withApi(api, <Moderation migrated now="2027-01-05T10:16:00+07:00" reported={[]} hidden={moderationHidden} tab="disembunyikan" />);
+    withApi(api, <Moderation migrated now={NOW} reported={moderationReported} hidden={[]} />);
+    fireEvent.click(within(screen.getByRole("article", { name: "Foto dari Putri" })).getByRole("button", { name: "Biarkan tampil" }));
+    await waitFor(() => expect(screen.getByText("Foto tetap tampil")).toBeTruthy());
+    expect(api.moderate).toHaveBeenLastCalledWith(moderationReported[1].id, { action: "tampilkan", from: "tampil" });
+    expect(screen.queryByRole("article", { name: "Foto dari Putri" })).toBeNull();
+    const toast = screen.getByText("Foto tetap tampil").closest("div")!;
+    fireEvent.click(within(toast).getByRole("button", { name: "Sembunyikan" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Sembunyikan foto ini?" })).getByRole("button", { name: "Sembunyikan tanpa alasan" }));
+    await waitFor(() => expect(api.moderate).toHaveBeenLastCalledWith(moderationReported[1].id, { action: "sembunyikan", from: "tampil", reason: null, note: "" }));
+  });
+
+  it("decides on a comment through its own address", async () => {
+    const api = fakeApi();
+    const [comment] = moderationComments.reported;
+    withApi(api, <Moderation migrated now={NOW} reported={[]} hidden={[]} comments={moderationComments} />);
+    fireEvent.click(within(screen.getByRole("article", { name: `Komentar dari ${comment.author}` })).getByRole("button", { name: "Sembunyikan" }));
+    const ask = screen.getByRole("dialog", { name: "Sembunyikan komentar ini?" });
+    expect(within(ask).queryByRole("button", { name: "Ada yang keberatan" })).toBeNull();
+    fireEvent.click(within(ask).getByRole("button", { name: "Spam" }));
+    await waitFor(() => expect(screen.getByText("Komentar disembunyikan")).toBeTruthy());
+    expect(api.moderateComment).toHaveBeenCalledWith(comment.id, { action: "sembunyikan", from: "tampil", reason: "spam", note: "" });
+    expect(api.moderate).not.toHaveBeenCalled();
+    expect(screen.getByRole("radio", { name: "Perlu ditinjau (0)" })).toBeTruthy();
+  });
+
+  it("keeps the card and says why when another panitia was first", async () => {
+    const api = fakeApi({ moderateComment: vi.fn(async () => { throw new PanitiaError("Komentar ini baru saja ditangani panitia lain. Daftar dimuat ulang.", 409); }) });
+    withApi(api, <Moderation migrated now={NOW} reported={[]} hidden={[]} comments={moderationComments} />);
+    fireEvent.click(screen.getByRole("button", { name: "Biarkan tampil" }));
+    expect(await screen.findByText(/ditangani panitia lain/)).toBeTruthy();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(api.refresh).toHaveBeenCalled();
+  });
+
+  it("deletes only after a confirmation, and the hidden card says who hid it and why", async () => {
+    const api = fakeApi();
+    withApi(api, <Moderation migrated now={NOW} reported={[]} hidden={moderationHidden} tab="disembunyikan" />);
     expect(screen.getByText("Disembunyikan Dimas · 09.05 · Tidak pantas")).toBeTruthy();
     const opener = within(screen.getByRole("article", { name: "Foto dari Nina" })).getByRole("button", { name: "Hapus" });
     opener.focus();
     fireEvent.click(opener);
-    const ask = screen.getByRole("dialog", { name: "Hapus foto ini?" });
     // Batal: nothing happens, focus back on Hapus.
-    fireEvent.click(within(ask).getByRole("button", { name: "Batal" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Hapus foto ini?" })).getByRole("button", { name: "Batal" }));
     expect(api.moderate).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(opener);
     fireEvent.click(opener);
@@ -490,9 +527,9 @@ describe("Moderasi Momen (K08)", () => {
     expect(api.moderate).toHaveBeenCalledWith(moderationHidden[0].id, { action: "hapus", from: "disembunyikan", reason: null, note: "" });
   });
 
-  it("says Tidak ada laporan. when the queue is empty", () => {
-    withApi(fakeApi(), <Moderation migrated now="2027-01-05T10:16:00+07:00" reported={[]} hidden={[]} />);
-    expect(screen.getByText("Tidak ada laporan.")).toBeTruthy();
+  it("says every report is handled when the queue is empty", () => {
+    withApi(fakeApi(), <Moderation migrated now={NOW} reported={[]} hidden={[]} />);
+    expect(screen.getByText("Semua laporan sudah ditinjau.")).toBeTruthy();
   });
 });
 

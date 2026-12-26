@@ -766,6 +766,8 @@ export const mainWamApi = {
   photoReaction: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/reaksi`,
   /** GET: daftar komentar postingan; POST {body, parentId?}: kirim komentar. */
   photoComments: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/komentar`,
+  /** POST {reason}: Laporkan komentar, to panitia. */
+  commentReport: (photoId: string, commentId: string) => `${MAIN_WAM_API}/momen/${enc(photoId)}/komentar/${enc(commentId)}/laporan`,
   /** POST {reason, note}: Laporkan foto (M04); DELETE: Tampilkan lagi (for the reporter). */
   photoReport: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/laporan`,
   /** GET: the mosaic's tiles and progress. */
@@ -794,10 +796,12 @@ export const mainWamApi = {
   choiceRemind: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/ingatkan`,
   /** GET: who picked what as a CSV file (panitia). */
   choiceExport: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/unduh`,
-  /** GET: reported and hidden photos (K08). */
+  /** GET: reported and hidden photos and comments (K08). */
   moderation: `${MAIN_WAM_API}/kelola/moderasi`,
   /** POST {action: "sembunyikan" | "tampilkan" | "hapus", from}: keputusan moderasi (K08), panitia; hapus hanya foto yang sudah disembunyikan. */
   moderatePhoto: (id: string) => `${MAIN_WAM_API}/kelola/moderasi/${enc(id)}`,
+  /** POST, the same decision for a comment (K08). */
+  moderateComment: (id: string) => `${MAIN_WAM_API}/kelola/moderasi/komentar/${enc(id)}`,
   /** GET: the kelompok with their people (K09, panitia). */
   groupsBoard: `${MAIN_WAM_API}/kelola/kelompok`,
   /** POST {moves: [{employeeId, toGroupId}]}: people move between kelompok, all or nothing (K09, KONTRAK 49). */

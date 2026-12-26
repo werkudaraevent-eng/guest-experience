@@ -120,6 +120,8 @@ describe("Panitia hub (K01)", () => {
       ["3 foto dilaporkan", null], ["Silent Meeting belum dibuka", "Buka otomatis 13.00"],
     ]);
     expect(items[1].href).toBe(`${mainWamPath.rundownLive(2)}#sesi-${silent.id}`);
+    expect(attentionItems({ modules, reported: 2, reportedComments: 1, required: [], silent: [] })[0].title).toBe("2 foto dan 1 komentar dilaporkan");
+    expect(attentionItems({ modules, reported: 0, reportedComments: 4, required: [], silent: [] })[0].title).toBe("4 komentar dilaporkan");
     expect(attentionItems({ modules: { ...modules, absen: false, silent: false }, reported: 0, required: [{ session: pemaparan, present: 112, expected: 120 }], silent: [{ session: silent, day: 2 }] })).toEqual([]);
     expect(attentionItems({ modules, reported: 0, required: [{ session: pemaparan, present: 120, expected: 120 }], silent: [] })).toEqual([]);
   });

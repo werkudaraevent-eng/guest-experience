@@ -18,7 +18,7 @@ import { sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
 import { PreviewApi } from "./PreviewApi";
 import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
-  announcePeople, announceSample, attendanceData, groupsBoardSample, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays, tabletSample,
+  announcePeople, announceSample, attendanceData, groupsBoardSample, moderationComments, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
 
 export const dynamic = "force-dynamic";
@@ -99,7 +99,7 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
     k08: () => varian === "memuat"
       ? { path: mainWamPath.moderation(), peran: "panitia", body: <ModerationSkeleton /> }
       : { path: mainWamPath.moderation(), peran: "panitia", body: <PreviewApi>
-        <Moderation migrated now={at("10:16")} reported={varian === "kosong" ? [] : moderationReported} hidden={moderationHidden} tab={varian === "disembunyikan" ? "disembunyikan" : "dilaporkan"} />
+        <Moderation migrated now={at("10:16")} reported={varian === "kosong" ? [] : moderationReported} hidden={moderationHidden} comments={varian === "kosong" ? undefined : moderationComments} tab={varian === "disembunyikan" ? "disembunyikan" : "dilaporkan"} />
       </PreviewApi> },
     // K09 Kelompok. ?varian=memuat, kosong (none saved yet), belum (not set up), galat (every save fails), ukuran (two kelompok outside 5 to 7).
     k09: () => {

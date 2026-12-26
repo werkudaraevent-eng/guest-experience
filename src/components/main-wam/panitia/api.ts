@@ -6,7 +6,7 @@ import type { Move } from "@/lib/main-wam/admin/group-moves";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { DeliveryResult } from "@/lib/main-wam/panitia/recipients";
 import type { ChoiceInput } from "@/lib/main-wam/pilihan";
-import type { AnnounceInput, ModerateRequest, PresentInput, RundownChangeInput } from "@/lib/main-wam/panitia/schemas";
+import type { AnnounceInput, ModerateCommentRequest, ModerateRequest, PresentInput, RundownChangeInput } from "@/lib/main-wam/panitia/schemas";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { mainWamApi } from "@/lib/routes";
 
@@ -65,6 +65,7 @@ export type PanitiaApi = {
   unpin: (id: string) => Promise<void>;
   removeAnnouncement: (id: string) => Promise<void>;
   moderate: (id: string, input: ModerateRequest) => Promise<void>;
+  moderateComment: (id: string, input: ModerateCommentRequest) => Promise<void>;
   /** K09 Kelompok: who leads (null: nobody), and people moving between kelompok (all or nothing). The name is fixed. */
   setGroupCoordinator: (id: string, employeeId: string | null) => Promise<GroupsAnswer>;
   moveGroupMembers: (moves: Move[]) => Promise<GroupsMoveAnswer>;
@@ -84,6 +85,7 @@ export function httpApi(router: { refresh: () => void; push: (href: string) => v
     unpin: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "PATCH", json: { pinnedUntil: null } }); },
     removeAnnouncement: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "DELETE" }); },
     moderate: async (id, input) => { await panitiaRequest(mainWamApi.moderatePhoto(id), { method: "POST", json: input }); },
+    moderateComment: async (id, input) => { await panitiaRequest(mainWamApi.moderateComment(id), { method: "POST", json: input }); },
     setGroupCoordinator: (id, employeeId) => panitiaRequest(mainWamApi.groupPatch(id), { method: "PATCH", json: { coordinatorId: employeeId } }),
     moveGroupMembers: moves => panitiaRequest(mainWamApi.groupsMove, { method: "POST", json: { moves } }),
     refresh: () => router.refresh(),

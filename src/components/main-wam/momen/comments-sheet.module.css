@@ -16,6 +16,14 @@
 .author { font: var(--mw-type-label); color: var(--mw-text-1); }
 .time { font: var(--mw-type-caption); color: var(--mw-text-2); }
 .body { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.words { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mw-space-8); }
+.words > .body { flex: 1 1 auto; min-width: 0; }
+/* A quiet mark at the end of the row; the 44 touch area hangs over the row's own padding. */
+.flag { flex: none; margin: calc(-1 * var(--mw-space-8)) calc(-1 * var(--mw-space-12)) calc(-1 * var(--mw-space-12)) 0; --mw-icon-fg: var(--mw-text-2); }
+.flag > svg { width: 18px; height: 18px; }
+.report { display: flex; flex-direction: column; gap: var(--mw-space-8); margin-top: var(--mw-space-8); }
+.reasons { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
+.reportWhy { font: var(--mw-type-label); color: var(--mw-text-1); }
 .empty {
   margin: 0;
   padding: var(--mw-space-24) 0;

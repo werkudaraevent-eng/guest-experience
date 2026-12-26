@@ -327,6 +327,9 @@ export const PHOTO_STATUSES = ["tampil", "ditinjau", "disembunyikan"] as const;
 export type PhotoStatus = (typeof PHOTO_STATUSES)[number];
 export const REPORT_REASONS = ["tidak_setuju", "tidak_pantas", "data_pribadi", "lainnya"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
+/** Why a comment is reported (mw_photo_comment_reports.reason, migration 202612190001). */
+export const COMMENT_REPORT_REASONS = ["kasar", "privasi", "spam", "lainnya"] as const;
+export type CommentReportReason = (typeof COMMENT_REPORT_REASONS)[number];
 export const reportReasonLabels: Record<ReportReason, string> = {
   tidak_setuju: "Saya ada di foto ini dan tidak setuju",
   tidak_pantas: "Tidak pantas atau menyinggung",

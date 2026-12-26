@@ -120,6 +120,8 @@ describe("Main WAM addresses (docs/main-wam/KONTRAK.md §5)", () => {
     expect(mainWamApi.photos({ lihat: "saya", sebelum: "x" })).toBe("/api/wam/acara/momen?lihat=saya&sebelum=x");
     expect(mainWamApi.photoReaction("p1")).toBe("/api/wam/acara/momen/p1/reaksi");
     expect(mainWamApi.photoComments("p1")).toBe("/api/wam/acara/momen/p1/komentar");
+    expect(mainWamApi.commentReport("p1", "k1")).toBe("/api/wam/acara/momen/p1/komentar/k1/laporan");
+    expect(mainWamApi.moderateComment("k1")).toBe("/api/wam/acara/kelola/moderasi/komentar/k1");
     expect(mainWamApi.photoFile("p1", "kecil")).toBe("/api/wam/acara/momen/p1/berkas?ukuran=kecil");
     expect(mainWamApi.vote("c1")).toBe("/api/wam/acara/awarding/c1/suara");
     for (const value of Object.values(mainWamApi)) {
