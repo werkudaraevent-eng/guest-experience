@@ -76,15 +76,15 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
   return (
     <ScreenContent>
       <div className={css.stack}>
-        {!revealed && canPeek && (
-          <Banner tone="warning" icon={<Trophy />} title="Hanya untuk BOD dan Panitia">
-            Angka sementara sebelum skor final dikunci di Award Night.
-          </Banner>
-        )}
-
         {groups.length > 0 && noScoresYet(groups) && <Banner tone="info" icon={<Trophy />} title="Belum ada poin">Poin kelompok mulai terisi saat game dan misi berjalan, 5 sampai 8 Januari 2027.</Banner>}
         {groups.length === 0 && <EmptyState icon={<Trophy />} title="Kelompok belum diumumkan">Klasemen tampil setelah panitia mengumumkan kelompok.</EmptyState>}
-        {groups.length > 0 && <h2 className={css.kicker}>KLASEMEN {groups.length} KELOMPOK</h2>}
+        {groups.length > 0 && (
+          <div className={own.heading}>
+            <h2 className={css.kicker}>KLASEMEN {groups.length} KELOMPOK</h2>
+            {/* BOD and Panitia peek before the switch is on; gone for everyone once it is (owner, 26 Dec 2026: no box, no Award Night). */}
+            {!revealed && <p className={own.closedNote}><Lock aria-hidden />Belum dibuka untuk peserta</p>}
+          </div>
+        )}
         {ranked.length > 0 && (
           <div className={own.board}>
             {podium.length > 0 && (

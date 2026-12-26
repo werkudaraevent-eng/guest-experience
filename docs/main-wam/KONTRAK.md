@@ -779,7 +779,8 @@ podium tiga besar, lalu daftar **semua** kelompok (peringkat 1 sampai 6, tiga be
 Kelompok sendiri diberi latar dan tulisan "Kelompokmu". Sebelum ada poin: tanpa podium dan tanpa peringkat. Rapor kelompokku tetap di
 bawahnya, satu baris per sumber poin, ditambah **Penyesuaian** bila panitia memberi poin di luar sumber itu (bukan nol), supaya
 rincian selalu cocok dengan total. Lingkaran kelompok di layar ini berisi huruf awal nama, bukan nomor kelompok (`GroupBadge mark`),
-supaya nomor tidak terbaca sebagai peringkat.
+supaya nomor tidak terbaca sebagai peringkat. Selama saklar peringkat mati, BOD dan Panitia melihat satu baris kecil "Belum dibuka
+untuk peserta" (tanpa kotak dan tanpa menyebut Award Night); hilang saat saklar menyala.
 
 ## Profil teman sekamar (Kamar, 24 Nov 2026)
 

@@ -8,7 +8,7 @@ import { previewTime } from "../sample";
 
 export const dynamic = "force-dynamic";
 
-/** Klasemen WAM with the six sample kelompok (dev-preview): ?tampil=terkunci (a participant before Award Night), ?poin=nol (no points yet). */
+/** Klasemen WAM with the six sample kelompok (dev-preview): ?tampil=terkunci (a participant before Award Night) or terbuka (the ranking is open to everyone), ?poin=nol (no points yet). */
 export default async function PreviewKlasemen({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
@@ -21,6 +21,6 @@ export default async function PreviewKlasemen({ searchParams }: { searchParams: 
   });
   const locked = params.tampil === "terkunci";
   return <Frame path="/wam2026/klasemen" now={previewTime({ waktu: "pemaparan" })}>
-    <KlasemenScreen canPeek={!locked} revealed={false} groups={locked ? [] : groups} myGroupId={groups[2]?.id ?? null} />
+    <KlasemenScreen canPeek={!locked} revealed={params.tampil === "terbuka"} groups={locked ? [] : groups} myGroupId={groups[2]?.id ?? null} />
   </Frame>;
 }

@@ -133,11 +133,18 @@ describe("Klasemen WAM", () => {
     expect(sum).toBe(10);
   });
 
+  it("tells BOD and Panitia in one line that peserta cannot see it yet, and drops the line once it is open", () => {
+    const { rerender } = render(<KlasemenScreen canPeek revealed={false} groups={six} myGroupId={null} />);
+    expect(screen.getByText("Belum dibuka untuk peserta")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Award Night");
+    rerender(<KlasemenScreen canPeek revealed groups={six} myGroupId={null} />);
+    expect(screen.queryByText("Belum dibuka untuk peserta")).toBeNull();
+  });
+
   it("shows no podium and no place while every kelompok is at 0", () => {
     const zero = six.map(group => ({ ...group, scores: EMPTY_SCORES }));
     expect(rankedStandings(zero).map(group => group.rank)).toEqual([null, null, null, null, null, null]);
     render(<KlasemenScreen canPeek revealed={false} groups={zero} myGroupId={null} />);
-    expect(screen.getByText("Hanya untuk BOD dan Panitia")).toBeTruthy();
     expect(screen.getByText("Belum ada poin")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Tiga besar" })).toBeNull();
     const rows = within(screen.getByRole("list", { name: "Daftar kelompok" })).getAllByRole("button");
