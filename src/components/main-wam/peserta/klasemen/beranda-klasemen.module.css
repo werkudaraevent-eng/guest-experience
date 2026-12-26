@@ -21,7 +21,8 @@
 .bar[data-group="4"] { background: var(--mw-group-4); }
 .bar[data-group="5"] { background: var(--mw-group-5); }
 .bar[data-group="6"] { background: var(--mw-group-6); }
-.name { align-self: stretch; margin: 6px -4px 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.face { margin-top: var(--mw-space-8); }
+.name { align-self: stretch; margin: var(--mw-space-4) -4px 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .lane[data-mine] .name { font: var(--mw-type-caption-strong); color: var(--mw-text-1); }
 .mine { font: var(--mw-type-caption-strong); color: var(--mw-primary-strong); }
 @keyframes rise { from { transform: scaleY(0.4); } to { transform: none; } }

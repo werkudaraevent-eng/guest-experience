@@ -32,6 +32,14 @@ describe("Layar TV", () => {
     expect(screen.getByText("2 dari 3 sudah menilai")).toBeTruthy();
   });
 
+  it("shows each kelompok's own photo once it has one, else its standard picture, never its number", () => {
+    const { container } = tv(vote({ teamPhotos: { 2: "/api/layar/k/tim/2?v=9" } }));
+    const cards = [...container.querySelectorAll("li")].filter(item => item.querySelector("img"));
+    expect([...cards[0].querySelectorAll("img")].map(img => img.getAttribute("src"))).toEqual(["/wam/tim/opus.webp"]);
+    expect([...cards[1].querySelectorAll("img")].map(img => img.getAttribute("src"))).toEqual(["/wam/tim/haiku.webp", "/api/layar/k/tim/2?v=9"]);
+    expect(cards[0].textContent).not.toMatch(/\d/);
+  });
+
   it("Vote, tutup: suara akhir, juara belum disebut", () => {
     const { container } = tv(vote({ stage: "tutup" }));
     expect(screen.getByText("Suara akhir")).toBeTruthy();

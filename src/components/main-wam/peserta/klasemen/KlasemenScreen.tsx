@@ -26,9 +26,6 @@ export function rankedStandings(groups: readonly GroupStanding[]): (GroupStandin
 
 const points = (group: Pick<GroupStanding, "scores">) => standingTotal(group).toLocaleString("id-ID");
 
-/** The badge's letter here: a kelompok number next to a place reads as a second ranking (owner, 26 Dec 2026). */
-const initial = (name: string) => name.trim().charAt(0).toLocaleUpperCase("id-ID") || undefined;
-
 /** A kelompok's people by name (nama panggilan), for its sheet. */
 export const membersByName = (members: readonly Member[]): Member[] =>
   [...members].sort((a, b) => a.name.localeCompare(b.name, "id", { sensitivity: "base" }) || a.id.localeCompare(b.id));
@@ -48,6 +45,7 @@ const SOURCES = [
  * Klasemen WAM & Rapor Kelompokku (FigCraft B4.6). Owner, 24 Dec 2026: a podium for the top 3 (2nd left,
  * 1st centre and tallest with the trophy, 3rd right). Owner, 26 Dec 2026: under it, in the same card, the
  * full list of every kelompok (the top 3 too), with the viewer's own kelompok marked.
+ * Each kelompok shows its photo, or its standard picture until it has one (GroupBadge; owner, 26 Dec 2026).
  * Before any point there is no podium: the kelompok are listed in their own order without a place.
  * Every podium step and table row is a button that opens a sheet with that kelompok's members only:
  * photo, name and department (owner, 24 Dec 2026). No points per person, no roles, no MBTI there.
@@ -95,7 +93,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                       >
                         <span className={own.stepHead}>
                           {place === 1 && <Trophy aria-hidden className={own.stepIcon} />}
-                          <GroupBadge number={g.number} mark={initial(g.name)} size={place === 1 ? "l" : "m"} />
+                          <GroupBadge number={g.number} size={place === 1 ? "xl" : "l"} />
                           <span className={own.stepName}>{g.name}</span>
                           <span className={own.stepPoints}>{points(g)} <span className={own.unit}>poin</span></span>
                         </span>
@@ -127,7 +125,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                     >
                       {scored && <span className={own.colRank}>{g.rank}</span>}
                       <span className={own.colTeam}>
-                        <GroupBadge number={g.number} mark={initial(g.name)} size="s" />
+                        <GroupBadge number={g.number} />
                         <span className={own.tableText}>
                           <span className={own.tableName}>{g.name}</span>
                           {mine && <span className={own.mineLabel}>Kelompokmu</span>}

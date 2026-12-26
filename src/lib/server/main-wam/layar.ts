@@ -12,7 +12,7 @@ import type { MwGroup } from "@/lib/main-wam/types";
 import { effectiveStatus, isOwnOption, topThree } from "@/lib/main-wam/vote";
 import { isLiveSlot } from "@/lib/main-wam/wahana";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
-import { layarPath } from "@/lib/routes";
+import { layarPath, layarTeamPhotoApi } from "@/lib/routes";
 import { isSupabaseConfigured, ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
 import { isR2Configured, presignDownload } from "../r2";
@@ -21,6 +21,7 @@ import { bingoHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { karaokeControlView } from "./karaoke";
+import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
 import { listGroupsReal } from "./read";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
 import { readBallots, readOptions, readSessions, shownVoteResult, VOTE_MIGRATION } from "./vote";
@@ -227,13 +228,24 @@ function keyFor(version: number): string | null {
 }
 const sameText = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-/** A big screen's view, or null: a wrong or replaced key, an unknown game, or WAM 2026 switched off. */
-export async function layarScreen(key: string, game: string): Promise<LayarView | null> {
-  if (!isLayarGame(game) || !/^layar_[A-Za-z0-9_-]{43}$/.test(key) || !isSupabaseConfigured()) return null;
+/** The key opens the big screens now: right, not replaced, and WAM 2026 is on. */
+async function layarOpen(key: string): Promise<boolean> {
+  if (!/^layar_[A-Za-z0-9_-]{43}$/.test(key) || !isSupabaseConfigured()) return false;
   const settings = await mainWamSettingsState();
   const expected = keyFor(settings.moduleConfig.layar?.versi ?? 0);
-  if (settings.mode === "pra" || !expected || !sameText(key, expected)) return null;
-  return layarView(game);
+  return settings.mode !== "pra" && !!expected && sameText(key, expected);
+}
+
+/** A big screen's view with the kelompok's photos, or null: a wrong or replaced key, an unknown game, or WAM 2026 switched off. */
+export async function layarScreen(key: string, game: string): Promise<LayarView | null> {
+  if (!isLayarGame(game) || !(await layarOpen(key))) return null;
+  const [view, teamPhotos] = await Promise.all([layarView(game), teamPhotoUrls((group, version) => layarTeamPhotoApi(key, group.number, version))]);
+  return { ...view, teamPhotos };
+}
+
+/** The storage address of a kelompok's photo for a big screen, or null (same key as the screen itself). */
+export async function layarTeamPhoto(key: string, number: number): Promise<string | null> {
+  return (await layarOpen(key)) ? teamPhotoAddressOf(number) : null;
 }
 
 const linksFor = (version: number): LayarLink[] => {

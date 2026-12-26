@@ -42,10 +42,11 @@ const team = (photo?: TeamPhotoView): KelompokView => ({
 });
 
 describe("Foto kelompok in Kelompokku", () => {
-  it("draws the team's name in the frame without a photo, and offers 2 changes", () => {
+  it("draws the team's standard picture without a photo, says that it is one, and offers 2 changes", () => {
     render(<KelompokScreen group={team(view())} />);
     const card = screen.getByRole("region", { name: "CARBON" });
-    expect(within(card).getByRole("img", { name: "Belum ada foto kelompok" }).textContent).toContain("CARBON");
+    expect(within(card).getByRole("img", { name: "Gambar standar kelompok CARBON" }).getAttribute("src")).toBe("/wam/tim/carbon-lebar.webp");
+    expect(within(card).getByText("Gambar standar, sampai tim memasang fotonya")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pasang foto kelompok" })).toBeTruthy();
     expect(screen.getByText("Sisa 2 kali")).toBeTruthy();
   });

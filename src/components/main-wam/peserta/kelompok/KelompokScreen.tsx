@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useServerState } from "@/components/main-wam/panitia/api";
 import { ChevronRight, Users } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
@@ -33,6 +34,7 @@ export type KelompokView = {
  * type of anyone is shown, nor a count per rumpun.
  */
 export function KelompokScreen({ group }: { group: KelompokView }) {
+  const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [photo, setPhoto] = useServerState(group.photo ?? null);
   const roles = rolesInTeam(group.members.map(member => member.role));
@@ -48,7 +50,7 @@ export function KelompokScreen({ group }: { group: KelompokView }) {
     <ScreenContent>
       <div className={css.stack}>
         <section className={css.team} aria-labelledby="kelompokku-nama">
-          {photo && <TeamPhotoFrame name={group.name} url={photo.url} />}
+          {photo && <TeamPhotoFrame number={group.number} name={group.name} url={photo.url} />}
           <p className={css.teamKicker}>Kelompok {group.number}</p>
           <h2 id="kelompokku-nama" className={css.teamName}>{group.name}</h2>
           {tagline && <p className={css.teamSub}>{tagline}</p>}
@@ -58,7 +60,7 @@ export function KelompokScreen({ group }: { group: KelompokView }) {
           {group.sample && <span><Pill tone="warning">Data contoh Mode demo</Pill></span>}
         </section>
 
-        {photo && !group.sample && <TeamPhotoControl name={group.name} photo={photo} onChanged={setPhoto} />}
+        {photo && !group.sample && <TeamPhotoControl name={group.name} photo={photo} onChanged={next => { setPhoto(next); router.refresh(); /* the frame's photos: every badge of the kelompok */ }} />}
 
         {myRole && (
           <Card className={css.mine} onClick={() => setSheetOpen(true)} aria-label={`Peranmu di tim: ${myRole}. Lihat penjelasan peran`}>

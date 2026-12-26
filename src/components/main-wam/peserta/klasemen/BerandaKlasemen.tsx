@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { Trophy } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
-import { Card, SrOnly } from "@/components/main-wam/ui";
+import { Card, GroupBadge, SrOnly } from "@/components/main-wam/ui";
 import { number } from "@/lib/main-wam/i18n";
 import type { GroupStanding } from "@/lib/main-wam/klasemen";
 import { raceOf, type RaceStory } from "@/lib/main-wam/klasemen-race";
@@ -35,6 +35,7 @@ export function BerandaKlasemen({ open, groups, myGroupId = null }: { open: bool
               <span className={css.total}>{num(row.total)}</span>
               <i className={css.bar} data-group={Math.min(6, Math.max(1, row.number))} style={{ "--share": row.share } as CSSProperties}>{row.rank === 1 && <Trophy />}</i>
             </span>
+            <GroupBadge number={row.number} size="s" className={css.face} />
             <span className={css.name} aria-hidden>{row.name}</span>
             {row.mine && <span className={css.mine}>{t("klasemen.card.mine")}</span>}
           </li>

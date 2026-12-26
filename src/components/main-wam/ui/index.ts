@@ -11,6 +11,7 @@ export { Chip, FilterChip, ChipRow, TagChip, TagChipRow } from "./Chip";
 export { Segmented, type SegmentedOption } from "./Segmented";
 export { Badge, Pill, StatusPill, Avatar, SrOnly, initials, STATUS_PILLS, type PillTone, type SessionStatus } from "./Status";
 export { GroupBadge } from "./GroupBadge";
+export { TeamImage, TeamPhotosProvider } from "./TeamImage";
 export { Switch, SwitchRow } from "./Switch";
 export { Sheet, useHashSheet } from "./Sheet";
 export { ConfirmDialog } from "./ConfirmDialog";

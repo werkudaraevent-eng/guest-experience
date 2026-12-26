@@ -1,3 +1,4 @@
+import type { TeamPhotoUrls } from "./kelompok-gambar";
 import { upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
 
 /*
@@ -31,6 +32,8 @@ type Base = {
   now: string;
   /** Mode demo's sample, not saved data. */
   sample: boolean;
+  /** The kelompok's uploaded photos, for the TV only (a phone has them from the app's frame). */
+  teamPhotos?: TeamPhotoUrls;
 };
 
 export type GtsLayar = Base & {

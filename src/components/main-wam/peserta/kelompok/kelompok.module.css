@@ -60,6 +60,9 @@
  */
 .photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--mw-radius-16); background: var(--mw-surface-2); }
 .team .photo { margin-bottom: var(--mw-space-8); }
+.photoStandard { margin: 0 0 var(--mw-space-8); display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.team .photoStandard .photo { margin-bottom: 0; }
+.photoStandard figcaption { font: var(--mw-type-body-small); }
 .photoEmpty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-4); aspect-ratio: 3 / 2; margin-bottom: var(--mw-space-8); padding: var(--mw-space-16); border-radius: var(--mw-radius-16); border: 1px dashed currentColor; text-align: center; }
 .photoEmptyName { font: 800 32px/1.05 var(--mw-display-font); letter-spacing: var(--mw-ls-display); overflow-wrap: anywhere; opacity: 0.85; }
 .photoEmptyNote { font: var(--mw-type-body-small); }

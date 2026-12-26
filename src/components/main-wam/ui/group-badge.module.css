@@ -1,4 +1,6 @@
 .badge {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -11,7 +13,8 @@
   font-variant-numeric: tabular-nums;
 }
 .s { width: 28px; height: 28px; font-size: 13px; }
-.l { width: 48px; height: 48px; font-size: 20px; }
+.l { width: 56px; height: 56px; font-size: 22px; }
+.xl { width: 72px; height: 72px; font-size: 28px; }
 .rounded { border-radius: var(--mw-radius-12); }
 
 .g1 { background: var(--mw-group-1); }

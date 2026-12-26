@@ -48,6 +48,7 @@ let row: { id: string; photo_key: string | null; photo_changes: number; photo_up
 let losses = 0;
 
 beforeEach(() => {
+  photo.clearTeamPhotoShare();
   db.calls = []; db.removed = []; db.kind = "jpeg"; losses = 0;
   row = { id: GROUP, photo_key: OLD_KEY, photo_changes: 0, photo_updated_at: "2026-12-24T01:00:00Z" };
   db.answer = call => {
@@ -170,5 +171,33 @@ describe("Admin WAM 2026", () => {
     db.answer = call => (call.op === "select" ? { data: [row], error: null } : { data: null, error: null });
     const photos = await photo.adminTeamPhotos();
     expect(photos?.[GROUP]?.url).toContain(`/api/admin/wam2026/kelompok/${GROUP}/foto?v=`);
+  });
+});
+
+describe("the photos every badge shows", () => {
+  const rows = () => [{ ...row, number: 3 }, { id: uuid(2), number: 4, photo_key: null, photo_updated_at: null }];
+  beforeEach(() => {
+    const before = db.answer;
+    db.answer = call => (call.op === "select" && call.filters.length === 0 ? { data: rows(), error: null } : before(call));
+  });
+
+  it("lists only the kelompok with a photo, by number, read once for everyone who asks within a moment", async () => {
+    const [first] = await Promise.all([photo.teamPhotoUrls(), photo.teamPhotoUrls()]);
+    expect(first).toEqual({ 3: `/api/wam/acara/kelompok/foto/${GROUP}?v=${Date.parse("2026-12-24T01:00:00Z")}` });
+    expect(db.calls).toHaveLength(1);
+  });
+
+  it("follows a removed photo at once, and falls back to the standard pictures when the read fails", async () => {
+    await photo.teamPhotoUrls();
+    await photo.adminRemoveTeamPhoto(GROUP, ADMIN);
+    expect(await photo.teamPhotoUrls()).toEqual({});
+    photo.clearTeamPhotoShare();
+    db.answer = () => ({ data: null, error: { message: "putus", code: "08000" } });
+    expect(await photo.teamPhotoUrls()).toEqual({});
+  });
+
+  it("gives the TV a storage address by the kelompok's number, and none without a photo", async () => {
+    expect(await photo.teamPhotoAddressOf(3)).toBe("https://r2.example/view");
+    expect(await photo.teamPhotoAddressOf(4)).toBeNull();
   });
 });

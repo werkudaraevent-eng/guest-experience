@@ -6,9 +6,11 @@ import { Bell, FlaskConical, X } from "lucide-react";
 import { isSessionSheetPath, mainWamScreen, showsBell, showsBottomBar, type MainWamScreen } from "@/lib/main-wam/screen";
 import { activeMainWamBase, localizeMainWamHref, toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import { mainWamPath } from "@/lib/routes";
+import type { TeamPhotoUrls } from "@/lib/main-wam/kelompok-gambar";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { IconButton } from "../ui/Button";
 import { cx } from "../ui/Pressable";
+import { TeamPhotosProvider } from "../ui/TeamImage";
 import { ToastProvider } from "../ui/Toast";
 import { TopBar } from "../ui/TopBar";
 import { BottomNav, type TabBadges } from "./BottomNav";
@@ -44,7 +46,7 @@ export type ShellGreeting = {
  * Safe areas (notch, home bar) are padded; on a wide screen the app is a phone-wide column.
  * Wrap it in <MainWamTheme>. `screen` forces a frame (previews only).
  */
-export function MainWamShell({ children, greeting, unread = 0, badges, committee = false, demo = false, screen: forced }: {
+export function MainWamShell({ children, greeting, unread = 0, badges, committee = false, demo = false, teamPhotos, screen: forced }: {
   children: ReactNode;
   /** Beranda's head (from the layout, on the server). */
   greeting?: ShellGreeting;
@@ -56,6 +58,8 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
   committee?: boolean;
   /** Mode demo is on: a small "Mode demo · data contoh" strip above the top bar, so sample data is never taken for real (Admin WAM → Pengaturan). */
   demo?: boolean;
+  /** The kelompok's uploaded photos: every GroupBadge inside shows them. */
+  teamPhotos?: TeamPhotoUrls;
   /** Preview only: draw this frame instead of the address's. */
   screen?: MainWamScreen | null;
 }) {
@@ -154,6 +158,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
 
   return <div className={css.app} onClickCapture={onClickCapture} data-mw-nav={nav ? "" : undefined} data-mw-demo={demo && !camera ? "" : undefined}
     style={nav ? { ["--mw-toast-bottom" as string]: "calc(var(--mw-nav-h) + var(--mw-space-16))" } : undefined}>
+    <TeamPhotosProvider photos={teamPhotos}>
     <ToastProvider>
       <ActionsSlotContext.Provider value={slot}>
         <IndicatorSlotContext.Provider value={indicatorSlot}>
@@ -167,5 +172,6 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
         </IndicatorSlotContext.Provider>
       </ActionsSlotContext.Provider>
     </ToastProvider>
+    </TeamPhotosProvider>
   </div>;
 }

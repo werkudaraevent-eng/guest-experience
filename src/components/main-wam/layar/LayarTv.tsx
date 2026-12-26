@@ -1,5 +1,6 @@
 "use client";
 
+import { TeamPhotosProvider } from "@/components/main-wam/ui";
 import type { LayarView } from "@/lib/main-wam/layar";
 import { GtsTv } from "./GtsTv";
 import { KaraokeTv } from "./KaraokeTv";
@@ -20,7 +21,7 @@ export function endOf(view: LayarView): string | null {
 export function LayarTv({ initial, feedUrl }: { initial: LayarView; feedUrl: string | null }) {
   const { view, stale, clock } = useLayar(initial, feedUrl, TV_POLL_MS);
   const left = useSecondsLeft(endOf(view), view.now, clock);
-  return <>{view.sample && <p className={css.sample}>Data contoh</p>}{screenOf(view, left, stale)}</>;
+  return <TeamPhotosProvider photos={view.teamPhotos}>{view.sample && <p className={css.sample}>Data contoh</p>}{screenOf(view, left, stale)}</TeamPhotosProvider>;
 }
 
 function screenOf(view: LayarView, left: number | null, stale: boolean) {

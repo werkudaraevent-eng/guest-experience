@@ -19,8 +19,10 @@ vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: store.groups, mi
 vi.stubEnv("WAM_SESSION_SECRET", "x".repeat(40));
 
 const server = await import("./layar");
+const { clearTeamPhotoShare } = await import("./kelompok-foto");
 const { controlVote } = await import("./vote");
 
+const G1 = "00000000-0000-4000-a000-000000000401";
 const V1 = "00000000-0000-4000-a000-000000000501";
 const V2 = "00000000-0000-4000-a000-000000000502";
 const NOW = new Date("2027-01-06T13:00:00Z"); // 20.00 WIB
@@ -46,6 +48,7 @@ function answer(q: Query): Answer {
 beforeEach(() => {
   newRequest(false);
   server.clearLayarCache();
+  clearTeamPhotoShare();
   fake.answer = answer;
   settings = { mode: "uji", module_config: {} };
   store.groups = [1, 2].map(n => ({ id: `g${n}`, number: n, name: n === 1 ? "BINTANG" : "RIMBA", sort: n, members: [1, 2, 3].map(i => ({ employeeId: `p${n}${i}` })) }));
@@ -56,6 +59,15 @@ beforeEach(() => {
 const keyOf = (path: string) => path.split("/")[2];
 
 describe("the TV links", () => {
+  it("carry the kelompok's photos under the screen's own key, and give a photo only to that key", async () => {
+    tables.mw_groups = [{ id: G1, number: 1, photo_key: "main-wam/kelompok/a.jpg", photo_updated_at: "2027-01-05T01:00:00Z" }, { id: "g2", number: 2, photo_key: null, photo_updated_at: null }];
+    const key = keyOf((await server.layarLinks())[0].path);
+    expect((await server.layarScreen(key, "vote"))?.teamPhotos).toEqual({ 1: `/api/layar/${key}/tim/1?v=${Date.parse("2027-01-05T01:00:00Z")}` });
+    expect(await server.layarTeamPhoto(key, 1)).toBe("https://foto.test/main-wam/kelompok/a.jpg");
+    expect(await server.layarTeamPhoto(key, 2)).toBeNull();
+    expect(await server.layarTeamPhoto(`layar_${"A".repeat(43)}`, 1)).toBeNull();
+  });
+
   it("open one game each, and stop for a wrong key, an unknown game, mode pra, or once replaced", async () => {
     const [link] = await server.layarLinks();
     const key = keyOf(link.path);
