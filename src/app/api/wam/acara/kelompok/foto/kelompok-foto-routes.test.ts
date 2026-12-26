@@ -14,7 +14,7 @@ vi.mock("@/lib/server/main-wam/gate", () => ({
     settings: { groupsPublished: state.published },
   }),
 }));
-vi.mock("@/lib/server/http", async importActual => ({ ...(await importActual<object>()), enforceRateLimit: async () => undefined }));
+vi.mock("@/lib/server/http", async importActual => ({ ...(await importActual<object>()), enforceRateLimit: async () => undefined, enforcePersonRateLimit: async () => undefined }));
 vi.mock("@/lib/server/supabase/admin", () => ({
   createPrivilegedClient: () => ({
     from: () => {

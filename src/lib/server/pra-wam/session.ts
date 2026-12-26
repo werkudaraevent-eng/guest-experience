@@ -133,6 +133,27 @@ export async function loginNameAddress(typed: string): Promise<string | null> {
   return null;
 }
 
+const tooManySignIns = (error: Error | { status?: number; code?: string }) => ("status" in error && error.status === 429) || ("code" in error && error.code === "over_request_rate_limit");
+const crowded = () => new ServiceError(429, "Terlalu banyak yang masuk bersamaan. Tunggu sekitar satu menit lalu coba lagi.");
+/** The longest wait before each new try, in milliseconds. */
+const SIGN_IN_WAITS = [2_000, 4_000];
+
+/**
+ * Asks Supabase Auth whether the password is right. Supabase limits sign-ins per address, and every sign-in here
+ * comes from the server's, so a room signing in together can reach the limit. Only then it waits a moment and tries
+ * again (twice at most); the random part keeps the waiting people from coming back all at once.
+ */
+async function checkPassword(email: string, password: string) {
+  const ask = () => createPublicClient().auth.signInWithPassword({ email, password });
+  let answer = await ask();
+  for (const wait of SIGN_IN_WAITS) {
+    if (!answer.error || !tooManySignIns(answer.error)) break;
+    await new Promise(resolve => setTimeout(resolve, wait * (0.5 + Math.random() / 2)));
+    answer = await ask();
+  }
+  return answer;
+}
+
 export async function signIn(email: string, password: string): Promise<{ mustChangePassword: boolean; askNewPassword: boolean }> {
   const secret = praWamSecret();
   if (!secret) throw notReady();
@@ -142,9 +163,9 @@ export async function signIn(email: string, password: string): Promise<{ mustCha
   const byName = isEmailLike(typed) ? null : await loginNameAddress(typed).catch(() => null);
   if (!isEmailLike(typed) && !byName) throw wrong;
   const { address, follow } = byName ? { address: byName, follow: null } : await signInAddress(typed).catch(() => ({ address: typed, follow: null }));
-  const { data: auth, error: authError } = await createPublicClient().auth.signInWithPassword({ email: address, password });
-  // Supabase limits sign-ins per address (the server's), so a room signing in together can reach it (4 Des 2026): say so, never "wrong password".
-  if (authError && (authError.status === 429 || authError.code === "over_request_rate_limit")) throw new ServiceError(429, "Terlalu banyak yang masuk bersamaan. Tunggu sekitar satu menit lalu coba lagi.");
+  const { data: auth, error: authError } = await checkPassword(address, password);
+  // Still over the limit after waiting: say so, never "wrong password" (4 Des 2026).
+  if (authError && tooManySignIns(authError)) throw crowded();
   if (authError && (authError.name === "AuthRetryableFetchError" || (authError.status ?? 0) >= 500)) throw new ServiceError(503, "Layanan masuk sedang sibuk. Coba lagi sebentar.");
   if (authError || !auth.user) throw wrong;
   const client = createPrivilegedClient();
@@ -189,7 +210,8 @@ export async function changePassword(member: Member, current: string, next: stri
   if (!account) throw new ServiceError(401, "Sesi berakhir. Masuk kembali sebelum melanjutkan.");
   const { data: user } = await client.auth.admin.getUserById(account.auth_user_id);
   const email = user?.user?.email;
-  const { error: checkError } = email ? await createPublicClient().auth.signInWithPassword({ email, password: current }) : { error: new Error("no email") };
+  const { error: checkError } = email ? await checkPassword(email, current) : { error: new Error("no email") };
+  if (checkError && tooManySignIns(checkError)) throw crowded();
   if (checkError) throw new ServiceError(422, "Password saat ini tidak cocok.", { current: ["Password saat ini tidak cocok."] });
   const { error: updateError } = await client.auth.admin.updateUserById(account.auth_user_id, { password: next });
   if (updateError) throw new ServiceError(503, "Password belum dapat diganti. Coba lagi sebentar.");

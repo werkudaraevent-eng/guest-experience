@@ -1,6 +1,6 @@
 import "server-only";
 import { ALBUM_UMUM, albumChoices, albumKindOf, albumTitleFor, daySortAt, parseAlbumKey, sessionKey, sessionSortAt } from "@/lib/main-wam/fotografer/album";
-import { MISSES_PER_10_MINUTES, PHOTO_PAGE, PHOTOS_PER_LINK, REQUESTS_PER_10_MINUTES, STARTS_PER_10_MINUTES } from "@/lib/main-wam/fotografer/limits";
+import { MISSES_PER_10_MINUTES, PHOTO_PAGE, PHOTOS_PER_LINK, REQUEST_WINDOW_SECONDS, REQUESTS_PER_WINDOW, STARTS_PER_10_MINUTES } from "@/lib/main-wam/fotografer/limits";
 import { decodePhotoCursor, encodePhotoCursor, keptCaptureTime, photographerStatus, type UploadConfirm, type UploadStart } from "@/lib/main-wam/fotografer/schema";
 import type { AlbumChoice, AlbumKind, PhotographerPhotoItem, PhotoPage } from "@/lib/main-wam/fotografer/types";
 import { autoTag, wibDate } from "@/lib/main-wam/rundown";
@@ -33,7 +33,7 @@ async function usableLink(link: string, now: Date): Promise<PhotographerRow | nu
 
 /** For the APIs: the photographer, or 404 (and a count against the network when the link is wrong). */
 export async function authorizeLink(request: Request, link: string, now = new Date()): Promise<PhotographerRow> {
-  await enforceRateLimit(request, "fotografer", REQUESTS_PER_10_MINUTES);
+  await enforceRateLimit(request, "fotografer", REQUESTS_PER_WINDOW, REQUEST_WINDOW_SECONDS);
   const photographer = await usableLink(link, now);
   if (!photographer) { await enforceRateLimit(request, "fotografer-salah", MISSES_PER_10_MINUTES); throw invalidLink(); }
   return photographer;
@@ -46,7 +46,7 @@ export async function authorizeLink(request: Request, link: string, now = new Da
 export async function authorizeLinkForPage(link: string, headers: Headers, now = new Date()): Promise<PhotographerRow | null> {
   try {
     const request = new Request("https://wam.invalid/", { headers });
-    await enforceRateLimit(request, "fotografer", REQUESTS_PER_10_MINUTES);
+    await enforceRateLimit(request, "fotografer", REQUESTS_PER_WINDOW, REQUEST_WINDOW_SECONDS);
     const photographer = await usableLink(link, now);
     if (!photographer) await enforceRateLimit(request, "fotografer-salah", MISSES_PER_10_MINUTES);
     return photographer;

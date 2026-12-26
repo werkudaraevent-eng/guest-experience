@@ -1,6 +1,6 @@
 import { tanyaSchema } from "@/lib/main-wam/tanya";
 import { ServiceError } from "@/lib/server/config";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, enforceRateLimit, handle, OFFICE_NETWORK_LIMIT, readJson, success, validate } from "@/lib/server/http";
 import { requireMainWamApi } from "@/lib/server/main-wam/gate";
 import { tanyaWam } from "@/lib/server/ai/tugas/tanya-wam";
 
@@ -17,9 +17,10 @@ export async function POST(request: Request) {
     // Saves nothing, so Mode demo may ask too (the demo refuses writes only).
     const context = await requireMainWamApi({ readOnly: true });
     checkOrigin(request);
-    // A model call costs money: a few for each person, a bounded number for the network.
-    await enforceRateLimit(request, "main-wam-tanya", 200);
-    await enforceRateLimit(request, `main-wam-tanya:${context.viewer.id}`, 20);
+    // A model call costs money: a few for each person first, then a bounded number for the network (at the venue
+    // everyone shares one Wi-Fi address, so it leaves room for about 100 people).
+    await enforcePersonRateLimit("main-wam-tanya", context.viewer.id, 20);
+    await enforceRateLimit(request, "main-wam-tanya", OFFICE_NETWORK_LIMIT);
     const input = validate(tanyaSchema, await readJson(request, 20_000));
     const result = await tanyaWam(context, input);
     if (!result.ok) throw new ServiceError(503, result.reason);

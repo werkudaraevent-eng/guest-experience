@@ -25,8 +25,12 @@ export const PHOTOS_PER_LINK = 5000;
 export const STARTS_PER_10_MINUTES = 600;
 /** Wrong or unusable links one network may try per 10 minutes before everything answers "too often". */
 export const MISSES_PER_10_MINUTES = 30;
-/** Any request of one network per 10 minutes (the grid, uploads and deletes included). */
-export const REQUESTS_PER_10_MINUTES = 3000;
+/**
+ * Any request of one network (the grid, uploads and deletes included): 3,000 per 10 minutes, counted as 1,000 per
+ * 200 seconds because consume_rate_limit takes at most 1,000 per window (a bigger number was cut to 1,000).
+ */
+export const REQUESTS_PER_WINDOW = 1000;
+export const REQUEST_WINDOW_SECONDS = 200;
 
 /** How many uploads run at once in the portal. */
 export const PORTAL_PARALLEL = 3;

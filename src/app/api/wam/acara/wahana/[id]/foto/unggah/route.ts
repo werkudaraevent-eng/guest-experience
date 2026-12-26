@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { wahanaPhotoStartSchema } from "@/lib/main-wam/wahana";
-import { checkOrigin, enforceRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
+import { checkOrigin, enforcePersonRateLimit, handle, readJson, success, validate } from "@/lib/server/http";
 import { requireMainWamApi } from "@/lib/server/main-wam/gate";
 import { startWahanaPhoto } from "@/lib/server/main-wam/wahana";
 
@@ -14,7 +14,8 @@ export async function POST(request: Request, { params }: Params) {
     checkOrigin(request);
     const id = validate(z.uuid("Wahana tidak dikenali."), (await params).id);
     const input = validate(wahanaPhotoStartSchema, await readJson(request, 500));
-    await enforceRateLimit(request, "mw-wahana-foto-unggah", 60);
+    // Per person, not per network: at the venue everyone shares one Wi-Fi address.
+    await enforcePersonRateLimit("mw-wahana-foto-unggah", context.viewer.id, 60);
     return success(await startWahanaPhoto(context, id, input), "Siap diunggah.");
   });
 }
