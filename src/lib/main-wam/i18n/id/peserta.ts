@@ -228,7 +228,7 @@ export const idPeserta = {
   "peserta.notes.kind.voting": "Awarding",
   "peserta.notes.kind.survei": "Survei",
   "peserta.notes.kind.lain": "Kabar",
-  "peserta.notes.kind.kuis": "Kuis live",
+  "peserta.notes.kind.kuis": "Game",
   "peserta.guides.none": "Panduan belum tersedia",
   "peserta.guides.openFile": "Buka berkas",
   "peserta.guides.openImage": "{title}, buka gambar penuh",

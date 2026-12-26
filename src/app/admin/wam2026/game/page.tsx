@@ -17,7 +17,7 @@ export default async function GameAdminPage() {
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
   const data = await loadGameAdmin();
   return <WamAcaraFrame current="game">
-    <PageHeader crumbs={wamAcaraCrumbs("game")} title="Game dan WLM" subtitle="Guess the Spot, Karaoke Battle, Night Bingo, Wahana Jatim Park 1, Vote, dan poin WLM." />
+    <PageHeader crumbs={wamAcaraCrumbs("game")} title="Game dan WLM" subtitle="Guess the Spot, Guess the Person, Karaoke Battle, Night Bingo, Wahana Jatim Park 1, Vote, dan poin WLM." />
     <PageTabs tabs={mainWamModuleTabs} current="game" label="Game dan WLM" />
     <GameAdmin initial={data} />
   </WamAcaraFrame>;

@@ -10,6 +10,7 @@ import { readAllPages } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, mwWaiting, type DbError } from "./errors";
+import { noteGameOpened } from "./game-notes";
 import type { MainWamContext } from "./gate";
 import { readNewColumns } from "./kolom-baru";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
@@ -352,6 +353,11 @@ export async function controlVote(input: VoteControlInput, now: Date): Promise<V
     if (result.error) mwFail(result.error as DbError, VOTE_MIGRATION);
     if (!result.data?.length) throw new ServiceError(404, "Sesi vote tidak ditemukan. Muat ulang halaman.");
     await setShownVoteResult(null);
+    const name = /[.!?]$/.test(session.title.trim()) ? session.title.trim() : `${session.title.trim()}.`;
+    await noteGameOpened({
+      game: "vote", id: session.id, title: "Vote", body: `${name}${turns ? "" : ` Terbuka ${session.durationMin} menit.`} Ketuk untuk memberi nilai.`,
+      ...(turns ? {} : { minutes: session.durationMin }),
+    });
     return voteBoard(now, null);
   } else {
     if (session.status !== "dibuka") throw new ServiceError(409, status === "menunggu" ? "Vote ini belum dibuka." : "Vote ini sudah ditutup.");

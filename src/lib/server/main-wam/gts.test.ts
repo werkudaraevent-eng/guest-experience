@@ -16,6 +16,15 @@ vi.mock("react", async original => (await import("./fake-db.test-helper")).react
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 vi.mock("../r2", () => ({ isR2Configured: () => true, presignDownload: async (key: string) => `https://storage.test/${key}` }));
 vi.mock("./demo", () => ({ demoOn: async () => false }));
+const notes = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[] }));
+vi.mock("./notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { notes.sent.push(note); return 1; } }));
+const people = vi.hoisted(() => new Map([
+  ["a", { id: "a", name: "Raka", fullName: "Raka Wiratama", department: "", photo: null, active: true }],
+  ["b", { id: "b", name: "Rina", fullName: "Rina Contoh", department: "", photo: null, active: true }],
+]));
+vi.mock("./people", () => ({ mainWamPeople: async () => people }));
+const ai = vi.hoisted(() => ({ asked: 0, text: '{"nilai": 50}' }));
+vi.mock("../ai/assistant", () => ({ askAssistant: async () => { ai.asked += 1; return { ok: true, text: ai.text, provider: "anthropic", model: "tes", ms: 1, attempts: [] }; } }));
 vi.mock("./read", () => ({ listGroupsReal: async () => ({ migrated: true, data: [{ id: GROUP, number: 3, name: "NEBULA", sort: 3, members: [{ employeeId: ME }, { employeeId: OTHER }] }] }) }));
 
 const ME = "22222222-2222-4222-8222-222222222222";
@@ -61,6 +70,7 @@ beforeEach(() => {
   member = { group_id: GROUP };
   attempt = { id: ATTEMPT, session_id: SESSION, level: 2, created_at: ago(45), guessed_spot: null, guess_correct: false, points: 0 };
   updated = [{ id: ATTEMPT }];
+  notes.sent = [];
 });
 
 const updateOf = () => {
@@ -166,6 +176,66 @@ describe("playGts", () => {
   });
 });
 
+describe("a colleague's photo (Guess the Person)", () => {
+  beforeEach(() => { ai.asked = 0; spot = { id: SPOT, name: "Raka Wiratama", category: "teman", image_key: "wam/gts/a.jpg", distractors: [] }; });
+  const guess = (...names: string[]) => ({ action: "tebak" as const, sessionId: SESSION, level: 2, guess: names });
+
+  it("pays the full bonus for the full name and less for a short one, without the AI", async () => {
+    const { playGts } = await import("./gts");
+    expect(await playGts(context(), guess("raka wiratama"), NOW)).toMatchObject({ attempt: { correct: true, points: 110, answer: "Raka Wiratama" }, message: "Nama lengkap tepat, +110 poin" });
+    const result = await playGts(context(), guess("raka"), NOW);
+    expect(result).toMatchObject({ attempt: { correct: true, points: 95, guessed: "raka", names: [{ typed: "raka", score: 70 }] }, message: "Panggilan tepat, +95 poin" });
+    expect(ai.asked).toBe(0);
+  });
+
+  it("gives part of the bonus for a name the AI calls nearly right, and none for someone else", async () => {
+    const { playGts } = await import("./gts");
+    expect(await playGts(context(), guess("Rakha W"), NOW)).toMatchObject({ attempt: { correct: false, points: 80, names: [{ score: 40 }] }, message: "Hampir tepat, +80 poin" });
+    expect(updateOf()).toMatchObject({ guess_correct: false, points: 80, guessed_spot: '[{"typed":"Rakha W","score":40}]' });
+    expect(ai.asked).toBe(1);
+    expect(await playGts(context(), guess("Rina"), NOW)).toMatchObject({ attempt: { correct: false, points: 60 }, message: "Belum tepat, +60 poin susun" });
+  });
+
+  it("takes several colleagues in any order, and shares the bonus between them", async () => {
+    spot = { ...spot, name: "Raka Wiratama & Rina Contoh" };
+    const { playGts } = await import("./gts");
+    expect(await playGts(context(), guess("rina contoh", "raka"), NOW)).toMatchObject({ attempt: { correct: true, points: 103, answer: "Raka Wiratama dan Rina Contoh" }, message: "2 dari 2 orang tepat, +103 poin" });
+    expect(await playGts(context(), guess("Raka Wiratama", ""), NOW)).toMatchObject({ attempt: { correct: false, points: 85 }, message: "1 dari 2 orang tepat, +85 poin" });
+    await expect(playGts(context(), guess("a b", "c d", "e f"), NOW)).rejects.toMatchObject({ status: 422 });
+  });
+
+  it("refuses an answer without a name in it, before anything is saved", async () => {
+    const { playGts } = await import("./gts");
+    await expect(playGts(context(), guess("123 ?"), NOW)).rejects.toMatchObject({ status: 422 });
+    await expect(playGts(context(), guess("a".repeat(61)), NOW)).rejects.toMatchObject({ status: 422 });
+    expect(updateOf()).toBeNull();
+  });
+
+  it("sends no choices and no name before the guess, reads a saved answer back, and hides a level without a photo", async () => {
+    const { loadGts } = await import("./gts");
+    const empty = { ...slot, level: 3, spot_id: null };
+    fake.answer = q => (q.table === "mw_gts_slots" ? { data: [slot!, empty] } : answer(q));
+    session = { ...session, title: "Sesi 2 · Menjelang tiba" };
+    let view = await loadGts(context(), NOW);
+    expect(view.sessions[0].title).toBe("Guess the Person");
+    expect(view.sessions[0].levels).toHaveLength(1);
+    expect(view.sessions[0].levels[0]).toMatchObject({ person: true, people: 1, options: [], attempt: { done: false, answer: null } });
+    expect(JSON.stringify(view)).not.toMatch(/Raka|Rina/);
+    attempt = { ...attempt, guessed_spot: '[{"typed":"Rakha","score":40}]', duration_sec: 45, points: 80 };
+    view = await loadGts(context(), NOW);
+    expect(view.sessions[0].levels[0].attempt).toMatchObject({ done: true, guessed: "Rakha", names: [{ typed: "Rakha", score: 40 }], answer: "Raka Wiratama" });
+  });
+
+  it("shows the panitia's own example, never one that names the colleague", async () => {
+    const { loadGts } = await import("./gts");
+    spot = { ...spot, distractors: ["Tulis seperti: Sutan Sjahrir"] };
+    expect((await loadGts(context(), NOW)).sessions[0].levels[0].example).toBe("Tulis seperti: Sutan Sjahrir");
+    newRequest(false);
+    spot = { ...spot, distractors: ["Raka"] };
+    expect((await loadGts(context(), NOW)).sessions[0].levels[0].example).toBeUndefined();
+  });
+});
+
 describe("loadGts", () => {
   it("sends photos and choices only while the session is open, and never the answer before the guess", async () => {
     const { loadGts } = await import("./gts");
@@ -199,6 +269,40 @@ describe("controlGts", () => {
     await controlGts({ id: SESSION, action: "tutup" }, NOW);
     q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
     expect(q.calls[0][1]).toEqual({ status: "selesai", closes_at: NOW.toISOString() });
+  });
+
+  it("tells everyone once when a game opens, by its own name, and says nothing for +15 menit or Tutup", async () => {
+    const { controlGts } = await import("./gts");
+    session = { ...session, title: "Sesi 1 · Berangkat", status: "belum", opens_at: null, closes_at: null };
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    expect(notes.sent).toEqual([{
+      kind: "kuis", title: "Guess the Spot sudah dibuka", body: "Terbuka 1 jam. Ketuk untuk main.",
+      to: { audience: { type: "semua" } }, link: "/wam2026/game/guess-the-spot", by: null, tag: `game-${SESSION}`, pushTtl: 3600,
+    }]);
+
+    newRequest(false);
+    session = { ...session, status: "dibuka", opens_at: ago(60), closes_at: ago(-3000) };
+    await controlGts({ id: SESSION, action: "tambah" }, NOW);
+    await controlGts({ id: SESSION, action: "tutup" }, NOW);
+    expect(notes.sent).toHaveLength(1);
+  });
+
+  it("does not tell everyone again when Buka is pressed on a game that is still open, but does once its time was over", async () => {
+    const { controlGts } = await import("./gts");
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    expect(notes.sent).toEqual([]);
+    newRequest(false);
+    session = { ...session, opens_at: ago(7200), closes_at: ago(3600) };
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    expect(notes.sent).toHaveLength(1);
+  });
+
+  it("calls a game with colleagues' photos Guess the Person", async () => {
+    const { controlGts } = await import("./gts");
+    session = { ...session, title: "Sesi 2 · Menjelang tiba", status: "belum", opens_at: null, closes_at: null };
+    spot = { ...spot, name: "Raka Wiratama", category: "teman", distractors: [] };
+    await controlGts({ id: SESSION, action: "buka" }, NOW);
+    expect(notes.sent[0]).toMatchObject({ title: "Guess the Person sudah dibuka" });
   });
 
   it("counts each kelompok's finished levels and its average points per member", async () => {

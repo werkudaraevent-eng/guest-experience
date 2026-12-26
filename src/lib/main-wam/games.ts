@@ -1,15 +1,15 @@
 import { mainWamPath } from "@/lib/routes";
 
 /*
- * Which game a rundown session holds, so Agenda ("Buka game") and Detail sesi ("Buka Guess the Spot")
+ * Which game a rundown session holds, so Agenda ("Buka game") and Detail sesi ("Buka game di kereta")
  * agree. The title decides first; when it names no game, the description does, but only by a game's full
- * name: on 5 Jan Guess the Spot is played on the train, whose title is "Kereta Yogyakarta ke Malang". Pure.
+ * name: on 5 Jan Guess the Spot and Guess the Person are played on the train (one screen holds both), whose title is "Kereta Yogyakarta ke Malang". Pure.
  */
 
 export type SessionGame = { key: "guess-the-spot" | "night-bingo" | "karaoke" | "wahana" | "vote"; label: string; href: string };
 
 const GAMES: readonly { key: SessionGame["key"]; label: string; title: readonly string[]; description: readonly string[] }[] = [
-  { key: "guess-the-spot", label: "Guess the Spot", title: ["guess the spot"], description: ["guess the spot"] },
+  { key: "guess-the-spot", label: "game di kereta", title: ["guess the spot", "guess the person"], description: ["guess the spot", "guess the person"] },
   { key: "night-bingo", label: "Night Bingo", title: ["night bingo", "batu night spectacular"], description: ["night bingo"] },
   { key: "karaoke", label: "Karaoke Battle", title: ["karaoke"], description: ["karaoke battle"] },
   { key: "wahana", label: "Wahana Jatim Park 1", title: ["wahana", "jatim park"], description: ["wahana jatim park 1"] },

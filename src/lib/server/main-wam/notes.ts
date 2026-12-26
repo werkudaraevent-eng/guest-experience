@@ -90,6 +90,8 @@ export type NoteInput = {
   awaitPush?: boolean;
   /** For kind momen: a photo hidden by panitia (pushed; likes are not). */
   photoHidden?: boolean;
+  /** Seconds the push service keeps trying; none = the kind's own (notePushDelivery). */
+  pushTtl?: number;
   /** Beranda's banner: warning for a change to act on; none = the app decides (noteTone). */
   tone?: NoteTone;
 };
@@ -140,7 +142,7 @@ export async function sendMainWamNoteDetailed(input: NoteInput): Promise<{ id: s
   const pushUrl = toActiveMainWamHref(link || `${mainWamPath.notifications}#${noteHash(data.id)}`, takeover);
   const payload = { title: input.title, body: input.body, url: pushUrl, tag: input.tag ?? data.id, kind: input.kind };
   const topic = notePushTopic(input.kind, { photoHidden: input.photoHidden });
-  const how = notePushDelivery(input.kind);
+  const how = { ...notePushDelivery(input.kind), ...(input.pushTtl ? { ttl: input.pushTtl } : {}) };
   if (!input.awaitPush) {
     await schedulePush(ids, payload, topic, how).catch(() => undefined);
     return { id: data.id, audience: resolved.label, count: ids.length, delivery: null };

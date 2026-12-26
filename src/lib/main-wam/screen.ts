@@ -108,7 +108,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "wrapped": return { tab: "beranda", level: "tugas", title: "WAM Wrapped", back: home };
     case "game": {
       const gameTitles: Record<string, string> = {
-        "guess-the-spot": "Guess the Spot",
+        "guess-the-spot": "Game di kereta",
         "night-bingo": "Night Bingo",
         karaoke: "Karaoke Battle",
         wahana: "Wahana Jatim Park 1",
@@ -141,7 +141,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       if (second === "game") {
         if (!third) return { tab: "panitia", level: "detail", title: "Game dan misi", back: hub };
         const ctrlTitles: Record<string, string> = {
-          gts: "Kendali Guess the Spot",
+          gts: "Kendali game di kereta",
           bingo: "Tinjauan Night Bingo",
           karaoke: "Ruang kontrol Karaoke",
           wahana: "Kendali Wahana",
