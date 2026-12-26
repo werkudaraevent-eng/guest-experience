@@ -135,7 +135,7 @@ describe("the states", () => {
   it("says 'Belum ada foto dari fotografer' when there is no album", async () => {
     ui();
     expect(await screen.findByText("Belum ada foto dari fotografer")).toBeTruthy();
-    expect(screen.getByText("Foto dari fotografer acara muncul di sini begitu diunggah.")).toBeTruthy();
+    expect(screen.getByText("Foto dari fotografer acara dan tim WAM muncul di sini begitu diunggah.")).toBeTruthy();
   });
 
   it("is calm and offers a retry when there is no connection, and recovers", async () => {

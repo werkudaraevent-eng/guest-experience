@@ -7,7 +7,7 @@ export const enFotografer: Record<keyof typeof idFotografer, string> = {
   "fotografer.gal.photosN": "{n, plural, one {# photo} other {# photos}}",
   "fotografer.gal.back": "All albums",
   "fotografer.gal.empty": "No photos from photographers yet",
-  "fotografer.gal.emptyBody": "Photos from the event's photographers show up here as soon as they are uploaded.",
+  "fotografer.gal.emptyBody": "Photos from the event's photographers and the WAM team show up here as soon as they are uploaded.",
   "fotografer.gal.waiting": "Photographers' photos can be viewed once the system is updated.",
   "fotografer.gal.offlineTitle": "Albums did not load",
   "fotografer.gal.offlineBody": "Check your connection, then try again.",

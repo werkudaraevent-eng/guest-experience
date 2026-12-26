@@ -1,0 +1,3 @@
+/* Unggah ke Galeri: the queue and grid themselves are the photographer portal's. Tokens only. */
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.quiet { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }

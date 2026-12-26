@@ -229,6 +229,11 @@ describe("Bantuan", () => {
     expect(screen.getByRole("dialog", { name: "Hubungi panitia" })).toBeTruthy();
   });
 
+  it("tells a Navigator WAM how to use the field tools, not how to check in", () => {
+    render(<HelpScreen help={null} navigator />);
+    expect([...document.querySelectorAll("summary")].map(item => item.textContent)).toEqual(["Bagaimana cara membuka game atau vote?", "Bagaimana cara mengunggah foto untuk peserta?", "Bagaimana cara mengirim foto?", "Notifikasi tidak muncul", "Cara memasang WAM ke layar utama"]);
+  });
+
   it("speaks English when the language is English", () => {
     const help = { id: "p1", name: "Dimas", role: "Panitia", photo: null, tel: "tel:0800", whatsapp: "https://wa.me/62800" };
     render(<LangProvider lang="en"><HelpScreen help={help} /></LangProvider>);

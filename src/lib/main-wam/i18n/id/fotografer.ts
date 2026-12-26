@@ -7,7 +7,7 @@ export const idFotografer = {
   "fotografer.gal.photosN": "{n} foto",
   "fotografer.gal.back": "Semua album",
   "fotografer.gal.empty": "Belum ada foto dari fotografer",
-  "fotografer.gal.emptyBody": "Foto dari fotografer acara muncul di sini begitu diunggah.",
+  "fotografer.gal.emptyBody": "Foto dari fotografer acara dan tim WAM muncul di sini begitu diunggah.",
   "fotografer.gal.waiting": "Foto dari fotografer bisa dilihat setelah sistem diperbarui.",
   "fotografer.gal.offlineTitle": "Album belum termuat",
   "fotografer.gal.offlineBody": "Periksa sambunganmu, lalu coba lagi.",

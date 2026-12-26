@@ -647,6 +647,8 @@ export const mainWamPath = {
   moderation: (tab?: "dilaporkan" | "disembunyikan") => `${MAIN_WAM_PATH}/kelola/moderasi${mwQuery({ lihat: tab === "disembunyikan" ? tab : undefined })}`,
   /** K09 Kelompok: the kelompok, their names and koordinator, and who moves where (KONTRAK 49). */
   groupsManage: `${MAIN_WAM_PATH}/kelola/kelompok`,
+  /** Unggah ke Galeri: the team's photos into the participants' Galeri (Navigator WAM and Panitia WAM). */
+  teamGallery: `${MAIN_WAM_PATH}/kelola/galeri`,
 
   /* D · modul */
   /** A01 Scan QR absen in the app. */
@@ -810,6 +812,13 @@ export const mainWamApi = {
   choiceExport: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/unduh`,
   /** GET: reported and hidden photos and comments (K08). */
   moderation: `${MAIN_WAM_API}/kelola/moderasi`,
+  /** GET ?sebelum=<cursor>: photos the team sent to Galeri (a Navigator's own; Panitia WAM: everyone's). */
+  fieldPhotos: (before?: string) => `${MAIN_WAM_API}/kelola/galeri${mwQuery({ sebelum: before })}`,
+  /** POST, then POST: the two steps of an upload, as in the photographer portal. */
+  fieldUpload: `${MAIN_WAM_API}/kelola/galeri/unggah`,
+  fieldUploadConfirm: `${MAIN_WAM_API}/kelola/galeri/simpan`,
+  /** DELETE: one of those photos. */
+  fieldPhoto: (id: string) => `${MAIN_WAM_API}/kelola/galeri/foto/${enc(id)}`,
   /** POST {action: "sembunyikan" | "tampilkan" | "hapus", from}: keputusan moderasi (K08), panitia; hapus hanya foto yang sudah disembunyikan. */
   moderatePhoto: (id: string) => `${MAIN_WAM_API}/kelola/moderasi/${enc(id)}`,
   /** POST, the same decision for a comment (K08). */
