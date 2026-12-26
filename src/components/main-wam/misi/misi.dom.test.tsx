@@ -66,18 +66,22 @@ async function violations(): Promise<string[]> {
 }
 
 describe("kartu Misi di Beranda", () => {
-  it("is one summary link: points big, place shown when leaderboardOpen, missions done of all with a bar, and Lihat misi; never the next mission", () => {
+  it("is one summary link: points big, place shown when leaderboardOpen, one segment per mission; never the next mission", () => {
     render(<MisiCard view={viewOf()} />);
     const card = screen.getByRole("link");
     expect(card.getAttribute("href")).toBe(mainWamPath.missions);
     expect(card.textContent).toContain("3.400");
     expect(card.textContent).toContain("poin");
     expect(card.textContent).toContain("Peringkat 7 dari 118");
-    expect(card.textContent).toContain("Lihat misi");
-    expect(card.textContent).toContain("2 dari 12 misi");
+    expect(card.textContent).toContain("2 dari 12 misi selesai");
     const bar = within(card).getByRole("progressbar");
     expect(bar.getAttribute("aria-valuenow")).toBe("2");
     expect(bar.getAttribute("aria-valuemax")).toBe("12");
+    expect(bar.getAttribute("aria-valuetext")).toBe("2 dari 12 misi selesai");
+    // The sample: two done, two being checked, one turned down that can be sent again.
+    expect([...bar.children].map(segment => segment.getAttribute("data-state"))).toEqual(["done", "done", "checking", "checking", ...Array(8).fill(null)]);
+    expect(card.textContent).toContain("2 sedang diperiksa");
+    expect(card.textContent).toContain("1 perlu dikirim ulang");
     // The old "Misi berikutnya" is gone: no mission title and no chip of a rule on the card.
     expect(card.textContent).not.toContain("Misi berikutnya");
     expect(card.textContent).not.toContain(BOD);
@@ -104,6 +108,14 @@ describe("kartu Misi di Beranda", () => {
     expect(await violations()).toEqual([]);
   });
 
+  it("says nothing about checking or sending again when there is none, and draws one bar when segments would be slivers", () => {
+    const { rerender } = render(<MisiCard view={viewOf([])} />);
+    expect(screen.getByRole("link").textContent).not.toMatch(/diperiksa|dikirim ulang/);
+    rerender(<MisiCard view={{ ...viewOf(), summary: { ...viewOf().summary, total: 60, done: 20, pending: 5 } }} />);
+    const parts = [...screen.getByRole("progressbar").children] as HTMLElement[];
+    expect(parts.map(part => [part.getAttribute("data-state"), part.style.flexGrow])).toEqual([["done", "20"], ["checking", "5"], [null, "35"]]);
+  });
+
   it("writes points of tens of thousands the way the language writes them", () => {
     const { rerender } = render(<MisiCard view={viewOf(undefined, { points: 25400 })} />);
     expect(screen.getByRole("link").textContent).toContain("25.400");
@@ -114,7 +126,6 @@ describe("kartu Misi di Beranda", () => {
   it("speaks English", () => {
     render(<LangProvider lang="en"><MisiCard view={viewOf()} /></LangProvider>);
     const text = screen.getByRole("link").textContent;
-    expect(text).toContain("View missions");
     expect(text).toContain("Rank 7 of 118");
     expect(text).toContain("2 of 12 missions");
     expect(text).toContain("3,400");
@@ -645,11 +656,5 @@ describe("Misi: tata letak lengket dan kartu (audit prototipe vs aplikasi)", () 
     const { readFileSync } = await import("node:fs");
     const css = readFileSync("src/components/main-wam/misi/misi.module.css", "utf8");
     expect(css).toMatch(/\.rankMe \{[^}]*position: sticky; top: calc\(var\(--mw-safe-top\) \+ var\(--mw-topbar-h\)\)/);
-  });
-
-  it("the progress bar on Beranda's Misi card is the gold one, not the awarding orange (B11)", () => {
-    render(<MisiCard view={viewOf()} />);
-    // ProgressBar paints `.awarding .bar` only for tone="awarding"; the default carries no tone class.
-    expect(document.querySelector('[role="progressbar"]')?.className).not.toMatch(/awarding/);
   });
 });

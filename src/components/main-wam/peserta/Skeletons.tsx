@@ -112,10 +112,10 @@ export function RoomSkeleton() {
 export function CarbonCardSkeleton() {
   return <SkeletonGroup label="Memuat jejak karbon">
     <Card>
+      <Skeleton width="45%" height={24} />
       <span className={css.skeletonCarbon}>
-        <Skeleton shape="box" width={44} height={44} />
-        <span className={css.skeletonCarbonText}><Skeleton width="55%" /><Skeleton width="80%" /><Skeleton shape="block" height={6} /></span>
-        <Skeleton shape="title" width={44} />
+        <Skeleton shape="circle" width={116} height={116} />
+        <span className={css.skeletonCarbonText}><Skeleton width="55%" /><Skeleton width="90%" /><Skeleton width="80%" /><Skeleton width="85%" /></span>
       </span>
     </Card>
   </SkeletonGroup>;

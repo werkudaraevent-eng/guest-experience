@@ -1,41 +1,54 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Leaf } from "lucide-react";
 import type { PersonalCarbonView } from "@/lib/main-wam/peserta/carbon-saya";
 import { mainWamPath } from "@/lib/routes";
 import { useT } from "@/components/main-wam/i18n";
-import { Card, Pill } from "@/components/main-wam/ui";
-import { CarbonBar, CarbonLegend } from "./CarbonBar";
-import css from "./karbon.module.css";
+import { Card } from "@/components/main-wam/ui";
+import { HomeHead } from "../beranda/HomeHead";
+import css from "./carbon-card.module.css";
+
+/** The ring's circle is 100 round, so a source's percentage is its length. */
+const R = 100 / (2 * Math.PI);
 
 /**
- * Beranda's Jejak karbon tile (the person's OWN footprint, "perkiraanmu"; the page has the whole event below) (prototipe .ft.gg), the left half of the pair beside Momen, for everyone
- * while the module is on: the green card (Card eco, white text). A "Jejak karbon" pill, the total in
- * big Barlow ("17,4" over "t CO₂e"), "perkiraan" and the sources in one line, and the thin stacked bar
- * (three shades of white on the green). Nothing counted yet: one line, "Perkiraan belum tersedia", no
- * figure, no bar. The whole tile is one link to the page.
+ * Beranda's Jejak karbon card (the person's OWN footprint, "perkiraanmu"; the page has the whole event below), for
+ * everyone while the module is on: the green card. The total stands inside a ring cut by where it comes from, and the
+ * same sources stand beside it as words with their percentage. Nothing counted yet: one line, "Perkiraan belum
+ * tersedia", no figure, no ring. The whole card is one link to the page.
  */
 export function CarbonCard({ view, from }: { view: PersonalCarbonView; /** Where the page's back goes: Beranda (default) or Saya. */ from?: "saya" }) {
   const t = useT();
-  const counted = view.kind === "ada";
-  const ringR = 26;
-  const ringC = 2 * Math.PI * ringR;
-  return <Card variant="eco" className={css.tile} href={mainWamPath.carbon(from)}>
-    <span className={css.tileHead}><Pill icon={<Leaf />} className={css.tilePill}>{t("peserta.carbon.card.short")}</Pill></span>
-    {counted
-      ? <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden style={{ flex: "none" }}>
-          <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--mw-outline)" strokeWidth="7" />
-          <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--mw-chart-emisi-1)" strokeWidth="7" strokeDasharray={`${ringC * 0.45} ${ringC}`} transform="rotate(-90 32 32)" />
-          <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--mw-chart-emisi-2)" strokeWidth="7" strokeDasharray={`${ringC * 0.35} ${ringC}`} strokeDashoffset={-ringC * 0.45} transform="rotate(-90 32 32)" />
-          <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--mw-chart-emisi-3)" strokeWidth="7" strokeDasharray={`${ringC * 0.2} ${ringC}`} strokeDashoffset={-ringC * 0.8} transform="rotate(-90 32 32)" />
-        </svg>
-        <span className={css.tileBody}>
-          <span className={css.tileEnd}><span className={css.tileNumber}>{view.total.value}</span><span className={css.tileUnit}>{view.total.unit}</span></span>
-          <CarbonBar sources={view.sources} />
-          <span className={css.tileSub}><span>{t("peserta.carbon.card.estimate")} ·</span>{" "}<CarbonLegend sources={view.sources} /></span>
+  return <Card className={css.card} href={mainWamPath.carbon(from)}>
+    <HomeHead icon={<Leaf aria-hidden />} title={t("peserta.carbon.card.short")} />
+    {view.kind === "ada"
+      ? <span className={css.body}>
+        <span className={css.dial}>
+          <Ring sources={view.sources} />
+          <span className={css.figure}><b className={css.number}>{view.total.value}</b> <span className={css.unit}>{view.total.unit}</span></span>
+        </span>{" "}
+        <span className={css.side}>
+          <span className={css.note}>{t("peserta.carbon.card.estimate")}</span>{" "}
+          <ul className={css.sources}>
+            {view.sources.map(source => <li key={source.key} className={css.source} data-swatch={source.swatch}>
+              <i aria-hidden /><span className={css.name}>{source.title}</span> <span className={css.percent}>{source.percent}%</span>
+            </li>)}
+          </ul>
         </span>
       </span>
-      : <span className={css.tileSub}>{t("peserta.carbon.card.waiting")}</span>}
+      : <span className={css.note}>{t("peserta.carbon.card.waiting")}</span>}
   </Card>;
+}
+
+/** The sources as arcs of one ring, in the legend's order and colours. Decoration: the legend says it in words. */
+function Ring({ sources }: { sources: (PersonalCarbonView & { kind: "ada" })["sources"] }) {
+  // Rounded percentages can add up to 99 or 101; the ring always closes.
+  const sum = sources.reduce((total, source) => total + source.percent, 0) || 1;
+  const gap = sources.filter(source => source.percent > 0).length > 1 ? 1.5 : 0;
+  const arcs = sources.map((source, index) => ({ source, length: (source.percent / sum) * 100, start: (sources.slice(0, index).reduce((total, before) => total + before.percent, 0) / sum) * 100 }));
+  return <svg viewBox="0 0 36 36" className={css.ring} aria-hidden focusable="false">
+    {arcs.map(({ source, length, start }) => length > 0 && <circle key={source.key} cx="18" cy="18" r={R} data-swatch={source.swatch}
+      style={{ "--arc": Math.max(0.5, length - gap), "--start": -start } as CSSProperties} />)}
+  </svg>;
 }

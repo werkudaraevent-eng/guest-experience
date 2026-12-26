@@ -1,0 +1,9 @@
+/* The shared head row of Beranda's module cards. Tokens only. */
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); min-width: 0; }
+.name { display: inline-flex; align-items: center; gap: var(--mw-space-8); min-width: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); }
+.name > span { min-width: 0; overflow-wrap: anywhere; }
+.name > svg { flex: none; width: 20px; height: 20px; color: var(--home-icon, var(--mw-brand-deep)); }
+.end { flex: none; display: inline-flex; align-items: center; gap: var(--mw-space-8); font: var(--mw-type-label); color: var(--mw-primary-strong); }
+.chevron { flex: none; width: 20px; height: 20px; color: var(--mw-text-2); }
+/* The smallest phones: "Klasemen sementara" keeps its one line. */
+@media (max-width: 359.98px) { .head { gap: var(--mw-space-4); } .name { gap: 6px; } }

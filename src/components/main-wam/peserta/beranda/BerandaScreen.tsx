@@ -16,8 +16,8 @@ import css from "./beranda.module.css";
 /**
  * Beranda (P01/P02; prototipe SC.beranda), the head being the shell's: first the carousel of three (Selesai, Sekarang, Akan datang; the Sekarang one is the gold
  * bracket card; nothing sits above it, not even Kuis live, owner 25 Nov), one contextual
- * card, Misi, the pair Jejak karbon (green, while its module is on) and Momen side by side, and the Mozaik card
- * (module Mozaik), then the neutral card Sekitar hotel (module Peta). Before the first day (H-minus, FigCraft 7672) one KV card
+ * card, then the module cards one under the other: Misi (warm), Klasemen (the kelompok as columns, only while open), Jejak karbon (green),
+ * Momen (photos, the Mozaik as its lower part), and the neutral Sekitar hotel. They share the head row (HomeHead); what is under it is each card's own. Before the first day (H-minus, FigCraft 7672) one KV card
  * with the count and Persiapan berangkat inside it (owner 24 Dec 2026) takes the slide's place, the card Dresscode dan bawaan right after; the rest stays. Other areas come in as slots, already rendered by the page. The pegasus watermark sits behind.
  */
 export function BerandaScreen({ data, serverNow, since, slots, live = true, forceOffline }: {
@@ -27,7 +27,7 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
   /** "07.38": when the data was read, for the offline banner. */
   since: string;
   /** `navigator`: Navigator WAM's shortcuts (Cemilan, Bantu isi jejak karbon), in Misi's place; a Navigator has no misi, klasemen or mozaik. */
-  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; klasemen?: ReactNode; mozaik?: ReactNode; peta?: ReactNode; navigator?: ReactNode;
+  slots: { absen?: ReactNode; momen?: ReactNode; carbon?: ReactNode; misi?: ReactNode; klasemen?: ReactNode; peta?: ReactNode; navigator?: ReactNode;
     /** Kiriman spesial (23 Dec 2026): the Undangan Award Night or WAM Wrapped card, first on the page until opened. */
     special?: ReactNode;
     /** Before the first day: the card Dresscode dan bawaan right after the countdown card. */
@@ -52,9 +52,8 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
     {slots.navigator}
     {slots.misi}
     {slots.klasemen}
-    {/* Prototipe .pair2: Jejak karbon (green) and Momen side by side; one alone fills the row. */}
+    {/* Jejak karbon and Momen; the wrapper goes when both are off. */}
     <div className={css.pair}>{slots.carbon}{slots.momen}</div>
-    {slots.mozaik}
     {/* Sekitar hotel (module Peta): a neutral card, last, so it adds no colour or noise above. */}
     {slots.peta}
     {live && <RefreshAt at={data.refreshAt} serverNow={serverNow} />}
