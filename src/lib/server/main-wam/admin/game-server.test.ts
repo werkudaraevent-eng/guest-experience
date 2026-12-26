@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KARAOKE_CRITERIA } from "@/lib/main-wam/karaoke";
 import { PLAIN_VOTE, STAGE_VOTE } from "@/lib/main-wam/vote";
-import { gameActionSchema, splitOptions } from "@/lib/main-wam/admin/game-data";
+import { gameActionSchema } from "@/lib/main-wam/admin/game-data";
+import { splitOptions } from "@/lib/main-wam/vote-draft";
 
 /*
  * Admin WAM 2026 → Game dan WLM against a stand-in database: the page is read from the game

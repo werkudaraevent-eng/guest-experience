@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { criteriaProblem, CRITERION_LABEL_MAX, evenWeights, weightTotal, type Criterion } from "@/lib/main-wam/penilaian";
+import { addCriterion, criteriaProblem, CRITERION_LABEL_MAX, setEven, weightTotal, type Criterion } from "@/lib/main-wam/penilaian";
 import base from "./game-admin.module.css";
 import css from "./penilaian-editor.module.css";
 
@@ -51,13 +51,6 @@ export function CriteriaFields<T extends Criterion>({ list, even, min = 0, canAd
 }) {
   const problem = criteriaProblem({ list, even });
   const total = weightTotal(list);
-  const add = () => {
-    onChange({ even, list: [...list, { id: newId(), label: "", weight: even ? 0 : Math.max(0, 100 - total) } as T] });
-  };
-  const share = (next: boolean) => {
-    const weights = evenWeights(list.length);
-    onChange({ even: next, list: !next && total !== 100 ? list.map((item, i) => ({ ...item, weight: weights[i] })) : list });
-  };
   return (
     <div className={css.criteria}>
       {list.length > 0 && (
@@ -80,9 +73,9 @@ export function CriteriaFields<T extends Criterion>({ list, even, min = 0, canAd
         </ul>
       )}
       <div className={css.foot}>
-        {canAdd && <button type="button" className={base.secondaryBtn} onClick={add}><Plus size={14} aria-hidden /> Tambah kriteria</button>}
+        {canAdd && <button type="button" className={base.secondaryBtn} onClick={() => onChange(addCriterion({ list, even }, newId()))}><Plus size={14} aria-hidden /> Tambah kriteria</button>}
         {list.length > 1 && (
-          <label className={base.checkRow}><input type="checkbox" checked={!even} onChange={e => share(!e.target.checked)} /> Atur persen tiap kriteria</label>
+          <label className={base.checkRow}><input type="checkbox" checked={!even} onChange={e => onChange(setEven(list, !e.target.checked))} /> Atur persen tiap kriteria</label>
         )}
         {list.length > 1 && !even && <span className={total === 100 ? css.totalOk : css.totalBad}>Jumlah {total}%</span>}
       </div>

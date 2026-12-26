@@ -49,7 +49,7 @@ export async function requireMainWamPage(here: string): Promise<MainWamContext> 
   }
   if (gate.kind === "tutup" || !viewer) notFound();
   // Navigator WAM: no game, kelompok, points or awards; those pages send them to Beranda (navigator-pages.ts).
-  if (isNavigator(viewer) && closedToNavigator(here)) redirect(mainWamPath.home);
+  if (isNavigator(viewer) && closedToNavigator(here, viewer.roles.includes("panitia"))) redirect(mainWamPath.home);
   if (!showsRoom(here)) return { viewer, settings };
   const room = await viewerRoom(viewer.id);
   // Mode demo: a sample room while HR's pairing is not there.

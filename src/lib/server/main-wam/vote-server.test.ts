@@ -233,6 +233,21 @@ describe("the panitia", () => {
     await expect(server.controlVote({ id: S2, action: "tutup" }, NOW)).rejects.toMatchObject({ status: 409, message: "Vote ini belum dibuka." });
   });
 
+  it("Tambah gives an open countdown five more minutes, once per closing time, and nothing else", async () => {
+    await server.controlVote({ id: S1, action: "tambah" }, NOW);
+    expect(sessions[0]).toMatchObject({ status: "dibuka", closes_at: "2027-01-06T13:10:00.000Z" });
+    const guard = fake.queries.find(q => q.table === "mw_vote_sessions" && has(q, "update"))!;
+    expect(eqValue(guard, "closes_at")).toBe("2027-01-06T13:05:00Z");
+    await expect(server.controlVote({ id: S2, action: "tambah" }, NOW)).rejects.toMatchObject({ status: 409 });
+    await expect(server.controlVote({ id: S1, action: "tambah" }, new Date("2027-01-06T13:11:00Z"))).rejects.toMatchObject({ status: 409, message: "Vote ini sudah ditutup." });
+  });
+
+  it("an open vote keeps its way of judging when it is changed from the phone", async () => {
+    const input = { id: S1, title: "Kostum", description: "", durationMin: 10, options: [{ label: "A" }, { label: "B" }], settings: { turns: true, bodWeight: 60, criteria: { list: [], even: true } } };
+    await expect(server.saveVote(input, NOW)).rejects.toMatchObject({ status: 409, message: "Tutup vote ini dulu sebelum mengubah cara menilainya." });
+    expect(fake.queries.some(q => has(q, "update") || has(q, "insert"))).toBe(false);
+  });
+
   it("answers 404 for an unknown session", async () => {
     await expect(server.controlVote({ id: "00000000-0000-4000-a000-000000000599", action: "buka" }, NOW)).rejects.toMatchObject({ status: 404 });
   });

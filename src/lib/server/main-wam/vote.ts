@@ -2,14 +2,14 @@ import "server-only";
 import { SAMPLE_GROUPS_V2, SAMPLE_VOTE_SESSIONS } from "@/lib/main-wam/sample-v2";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import {
-  ballotProblem, effectiveStatus, isOwnOption, optionGroup, parseVoteSettings, pickSession, PLAIN_VOTE, topThree, voterRefusal, VOTE_STATUSES,
-  type BallotInput, type VoteBoard, type VoteBoardSession, type VoteControlInput, type VoteForMe, type VoteOptionView, type VoteSettings, type VoteStatus, type VoteView,
+  ballotProblem, effectiveStatus, isOwnOption, isPlainVote, optionGroup, parseVoteSettings, pickSession, PLAIN_VOTE, topThree, voterRefusal, VOTE_EXTRA_MINUTES, VOTE_STATUSES,
+  type BallotInput, type VoteBoard, type VoteBoardSession, type VoteControlInput, type VoteForMe, type VoteOptionView, type VoteSaveInput, type VoteSettings, type VoteStatus, type VoteView,
 } from "@/lib/main-wam/vote";
 import { ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
-import { mwFail, mwMissing, type DbError } from "./errors";
+import { mwFail, mwMissing, mwWaiting, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
 import { readNewColumns } from "./kolom-baru";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
@@ -92,9 +92,9 @@ async function setShownVoteResult(id: string | null): Promise<void> {
 }
 
 /** The kelompok, for the badge of an option that is one; without them an option is only its name. */
-async function groupNames(): Promise<{ number: number; name: string }[]> {
-  const { data, error } = await db().from("mw_groups").select("number,name").order("number").limit(200);
-  return error ? [] : ((data ?? []) as Record<string, unknown>[]).map(row => ({ number: num(row.number), name: str(row.name) }));
+async function groupNames(): Promise<{ id: string; number: number; name: string }[]> {
+  const { data, error } = await db().from("mw_groups").select("id,number,name").order("number").limit(200);
+  return error ? [] : ((data ?? []) as Record<string, unknown>[]).map(row => ({ id: str(row.id), number: num(row.number), name: str(row.name) }));
 }
 
 /** The BOD jury. */
@@ -229,68 +229,76 @@ export async function castBallot(context: MainWamContext, input: BallotInput, no
 
 /* ── The panitia ─────────────────────────────────────────────────────────────────────────────── */
 
-function sampleBoard(): VoteBoard {
+function sampleBoard(now: Date): VoteBoard {
   return {
     migrated: true,
     demo: true,
     totalVoters: SAMPLE_VOTE_SESSIONS[0]?.totalVoters ?? 0,
     totalBod: 3,
+    teams: SAMPLE_GROUPS.map(group => group.name),
+    flexible: true,
     sessions: SAMPLE_VOTE_SESSIONS.map(session => ({
-      id: session.id, title: session.title, status: session.status, durationMin: session.durationMin, closesAt: null,
+      id: session.id, title: session.title, description: session.description, status: session.status, durationMin: session.durationMin,
+      closesAt: session.status === "dibuka" ? new Date(now.getTime() + session.durationMin * 60_000).toISOString() : null,
       voters: session.votersCount, winners: session.status === "selesai" ? session.options.slice(0, 3) : [], shown: false,
-      settings: PLAIN_VOTE, options: session.options.map(label => ({ id: label, label, group: optionGroup(label, SAMPLE_GROUPS), voters: session.votersCount, bod: 0 })), activeId: null, bod: 0,
+      settings: PLAIN_VOTE, options: session.options.map(label => ({ id: label, label, group: optionGroup(label, SAMPLE_GROUPS), voters: session.votersCount, bod: 0, ownVoters: 0, ownBod: 0 })), activeId: null, bod: 0,
     })),
   };
 }
 
 /** Every session with its count of voters; a closed one with its three winners (labels only, never a score). */
 export async function voteBoard(now: Date, shownNow?: string | null): Promise<VoteBoard> {
-  const { sessions, error } = await readSessions();
+  const { sessions, error, flexible } = await readSessions();
   if (error) {
-    if (mwMissing(error)) return (await demoOn()) ? sampleBoard() : { sessions: [], totalVoters: 0, totalBod: 0, migrated: false, demo: false };
+    if (mwMissing(error)) return (await demoOn()) ? sampleBoard(now) : { sessions: [], totalVoters: 0, totalBod: 0, teams: [], flexible: false, migrated: false, demo: false };
     mwFail(error, VOTE_MIGRATION);
   }
-  if (!sessions.length && (await demoOn())) return sampleBoard();
+  if (!sessions.length && (await demoOn())) return sampleBoard(now);
   const ids = sessions.map(session => session.id);
   const [options, groups, ballotRows, members, jury, shown] = await Promise.all([
     readOptions(ids),
     groupNames(),
     readBallots(ids),
-    db().from("mw_group_members").select("employee_id", { count: "exact" }).limit(1000),
+    db().from("mw_group_members").select("employee_id,group_id", { count: "exact" }).limit(1000),
     juryIds(),
     shownNow === undefined ? shownVoteResult() : shownNow,
   ]);
 
+  const people = ((members.data ?? []) as Record<string, unknown>[]).map(row => ({ group: str(row.group_id), bod: jury.has(str(row.employee_id)) }));
   const board: VoteBoardSession[] = sessions.map(session => {
     const own = ballotRows.filter(row => row.sessionId === session.id);
     const status = effectiveStatus(session, now);
     const choices = options.filter(option => option.sessionId === session.id);
-    const people = (rows: BallotRow[], bod: boolean) => new Set(rows.filter(row => row.bod === bod).map(row => row.voterId)).size;
+    const voted = (rows: BallotRow[], bod: boolean) => new Set(rows.filter(row => row.bod === bod).map(row => row.voterId)).size;
     return {
       id: session.id,
       title: session.title,
+      description: session.description,
       status,
       durationMin: session.durationMin,
       closesAt: session.closesAt,
-      voters: people(own, false),
+      voters: voted(own, false),
       winners: status === "selesai" ? topThree(choices, own, session.settings) : [],
       shown: status === "selesai" && shown === session.id,
       settings: session.settings,
       options: choices.map(({ id, label }) => {
         const rows = own.filter(row => row.optionId === id);
-        return { id, label, group: optionGroup(label, groups), voters: rows.length, bod: rows.filter(row => row.bod).length };
+        const team = groups.find(group => isOwnOption(label, group));
+        const members = team ? people.filter(person => person.group === team.id) : [];
+        const ownBod = members.filter(person => person.bod).length;
+        return { id, label, group: team?.number ?? null, voters: rows.length, bod: rows.filter(row => row.bod).length, ownVoters: members.length - ownBod, ownBod };
       }),
       activeId: status === "dibuka" && session.settings.turns ? session.activeOptionId : null,
-      bod: people(own, true),
+      bod: voted(own, true),
     };
   });
-  const jurors = ((members.data ?? []) as Record<string, unknown>[]).filter(row => jury.has(str(row.employee_id))).length;
-  return { sessions: board, totalVoters: members.error ? 0 : Math.max(0, (members.count ?? 0) - jurors), totalBod: jury.size, migrated: true, demo: false };
+  const jurors = people.filter(person => person.bod).length;
+  return { sessions: board, totalVoters: members.error ? 0 : Math.max(0, (members.count ?? 0) - jurors), totalBod: jury.size, teams: groups.map(group => group.name), flexible, migrated: true, demo: false };
 }
 
 /**
  * Buka (one session open at a time; it closes after its duration, or by hand when judged in turns) or Tutup, by the
- * server's clock; Giliran opens the next option of a session judged in turns, or pauses it; Tampilkan puts a
+ * server's clock; Tambah gives an open countdown more time; Giliran opens the next option of a session judged in turns, or pauses it; Tampilkan puts a
  * closed session's winners on the big screen, until Sembunyikan or the next Buka. The answer is the whole board again.
  */
 export async function controlVote(input: VoteControlInput, now: Date): Promise<VoteBoard> {
@@ -322,6 +330,16 @@ export async function controlVote(input: VoteControlInput, now: Date): Promise<V
     return voteBoard(now);
   }
 
+  if (input.action === "tambah") {
+    if (status !== "dibuka" || !session.closesAt) throw new ServiceError(409, status === "dibuka" ? "Vote ini tidak memakai batas waktu." : "Vote ini sudah ditutup.");
+    const closesAt = new Date(Date.parse(session.closesAt) + VOTE_EXTRA_MINUTES * 60_000).toISOString();
+    // Only from the closing time that was read: two phones pressing at once add it once, not one over the other.
+    const result = await db().from("mw_vote_sessions").update({ closes_at: closesAt }).eq("id", session.id).eq("status", "dibuka").eq("closes_at", session.closesAt).select("id");
+    if (result.error) mwFail(result.error as DbError, VOTE_MIGRATION);
+    if (!result.data?.length) throw new ServiceError(409, "Waktu vote baru saja diubah. Lihat sisa waktunya dulu.");
+    return voteBoard(now);
+  }
+
   if (input.action === "buka") {
     if (status === "dibuka") throw new ServiceError(409, "Vote ini sudah dibuka.");
     if (sessions.some(item => item.id !== session.id && effectiveStatus(item, now) === "dibuka")) {
@@ -344,4 +362,52 @@ export async function controlVote(input: VoteControlInput, now: Date): Promise<V
     if (!result.data?.length) throw new ServiceError(409, "Vote ini sudah ditutup.");
   }
   return voteBoard(now);
+}
+
+/**
+ * Saves a vote's words, settings and options (an option with its id keeps its votes, also under a new name) and
+ * nothing of its status or times. Answers its id and the status it has. `opening`: it is about to be opened, so
+ * another open one refuses it before anything is written.
+ */
+export async function saveVote(input: VoteSaveInput, now: Date, opening = false): Promise<{ id: string; status: VoteStatus }> {
+  const client = db();
+  const check = (result: { error: unknown }) => { if (result.error) mwFail(result.error as DbError, VOTE_MIGRATION); };
+  const values: Record<string, unknown> = { title: input.title, description: input.description || null, duration_min: input.durationMin };
+  const { sessions, error, flexible } = await readSessions();
+  if (error) mwFail(error, VOTE_MIGRATION);
+  if (flexible) values.settings = input.settings;
+  else if (!isPlainVote(input.settings)) throw mwWaiting(VOTE_SETTINGS_MIGRATION);
+  const before = sessions.find(session => session.id === input.id);
+  if (input.id && !before) throw new ServiceError(404, "Sesi vote tidak ditemukan. Muat ulang halaman.");
+  const status = before ? effectiveStatus(before, now) : "menunggu";
+  if (before && status === "dibuka" && before.settings.turns !== input.settings.turns) throw new ServiceError(409, "Tutup vote ini dulu sebelum mengubah cara menilainya.");
+  if (opening && status !== "dibuka" && sessions.some(session => session.id !== input.id && effectiveStatus(session, now) === "dibuka")) {
+    throw new ServiceError(409, "Tutup dulu vote yang sedang dibuka.");
+  }
+
+  let sessionId = input.id ?? "";
+  if (sessionId) check(await client.from("mw_vote_sessions").update(values).eq("id", sessionId).select("id"));
+  else {
+    const created = await client.from("mw_vote_sessions").insert({ ...values, status: "menunggu" }).select("id").single();
+    check(created);
+    sessionId = str((created.data as Record<string, unknown>).id);
+  }
+  const found = await client.from("mw_vote_options").select("id,label").eq("session_id", sessionId);
+  check(found);
+  const existing = (found.data ?? []) as Record<string, unknown>[];
+  const byLabel = new Map(existing.map(option => [str(option.label).toLowerCase(), str(option.id)]));
+  const ids = new Set(existing.map(option => str(option.id)));
+  const claimed = new Set(input.options.flatMap(option => (option.id && ids.has(option.id) ? [option.id] : [])));
+  const keep = new Set<string>();
+  for (const [index, option] of input.options.entries()) {
+    const same = byLabel.get(option.label.toLowerCase());
+    const known = option.id && ids.has(option.id) ? option.id : same && !claimed.has(same) ? same : undefined;
+    if (known) {
+      keep.add(known);
+      check(await client.from("mw_vote_options").update({ label: option.label, sort: index }).eq("id", known));
+    } else check(await client.from("mw_vote_options").insert({ session_id: sessionId, label: option.label, sort: index }));
+  }
+  const gone = [...ids].filter(optionId => !keep.has(optionId));
+  if (gone.length) check(await client.from("mw_vote_options").delete().in("id", gone));
+  return { id: sessionId, status };
 }

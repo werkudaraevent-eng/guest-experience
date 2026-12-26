@@ -26,6 +26,17 @@ export function evenWeights(count: number): number[] {
 
 export const weightTotal = (list: readonly Pick<Criterion, "weight">[]) => list.reduce((sum, item) => sum + item.weight, 0);
 
+/** One more criterion; with percentages set it takes what is missing to 100. */
+export const addCriterion = <T extends Criterion>({ list, even }: { list: T[]; even: boolean }, id: T["id"]): { list: T[]; even: boolean } =>
+  ({ even, list: [...list, { id, label: "", weight: even ? 0 : Math.max(0, 100 - weightTotal(list)) } as T] });
+
+/** Even or chosen shares; chosen ones start from an even split that adds up to 100. */
+export function setEven<T extends Criterion>(list: T[], even: boolean): { list: T[]; even: boolean } {
+  const weights = evenWeights(list.length);
+  return { even, list: !even && weightTotal(list) !== 100 ? list.map((item, i) => ({ ...item, weight: weights[i] })) : list };
+}
+export const newCriterionId = () => `k${Math.random().toString(36).slice(2, 10)}`;
+
 /** What keeps these criteria from being saved, or null. */
 export function criteriaProblem({ list, even }: Criteria): string | null {
   if (list.some(item => !item.label.trim())) return "Isi nama setiap kriteria.";

@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, GroupBadge, Pill, useToast } from "@/components/main-wam/ui";
+import { ActionBar, Banner, Button, GroupBadge, Pill, useToast } from "@/components/main-wam/ui";
 import type { VoteForMe, VoteStatus, VoteView } from "@/lib/main-wam/vote";
 import { mainWamApi } from "@/lib/routes";
 import { failText, MwRequestError, mwRequest } from "../../peserta/request";
 import { LiveLink } from "../../layar/LiveLink";
+import { clockText, useRemaining } from "./useRemaining";
 import css from "../game.module.css";
 
 const PILL: Record<VoteStatus, { tone: "success" | "warning" | "neutral"; text: string }> = {
@@ -42,6 +43,8 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
   const [sent, setSent] = useState(() => isSent(vote));
   const [saving, setSaving] = useState(false);
   const toast = useToast();
+
+  const left = useRemaining(vote?.status === "dibuka" ? vote.closesAt : null);
 
   const start = (data: VoteForMe) => { setMarks(savedMarks(data.vote)); setSent(isSent(data.vote)); };
 
@@ -114,11 +117,17 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
 
   const open = vote.status === "dibuka";
   const rows = vote.criteria.length ? vote.criteria : [{ id: SINGLE, label: "" }];
-  const allFilled = vote.options.length > 0 && vote.options.every(opt => rows.every(row => marks[opt.id]?.[row.id] !== undefined));
+  const filled = vote.options.filter(opt => rows.every(row => marks[opt.id]?.[row.id] !== undefined)).length;
+  const allFilled = vote.options.length > 0 && filled === vote.options.length;
+  // The panitia added an option or a criterion after I sent mine: the form comes back with what I gave, to complete it.
+  const saved = savedMarks(vote);
+  const complete = view.demo || vote.options.every(opt => rows.every(row => saved[opt.id]?.[row.id] !== undefined));
+  const done = sent && complete;
   const pill = PILL[vote.status];
   const current = vote.turns ? vote.active : null;
   const scale = "Nilai 1 paling rendah, 5 paling tinggi.";
-  const say = !open ? "Vote dibuka panitia saat sesinya mulai." : vote.refusal ? vote.refusal
+  const say = open && !vote.refusal && sent && !complete ? "Ada yang baru untuk dinilai. Lengkapi, lalu kirim lagi."
+    : !open ? "Vote dibuka panitia saat sesinya mulai." : vote.refusal ? vote.refusal
     : vote.turns ? "Dinilai satu per satu. Layar ini berganti sendiri saat giliran berikutnya dibuka."
       : vote.ownLeftOut ? `Kelompokmu tidak ikut dinilai. ${scale}` : scale;
 
@@ -150,11 +159,11 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
           ))}
         </section>
       ))}
-      <Button block disabled={!allFilled} loading={saving} loadingLabel="Mengirim" onClick={send}>Kirim penilaian</Button>
     </div>
   );
+  const filling = open && !vote.refusal && !done && !current?.own && !(vote.turns && !current) && vote.options.length > 0;
 
-  return (
+  return <>
     <ScreenContent>
       <LiveLink game="vote" />
       <div className={css.stack}>
@@ -167,6 +176,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
           {vote.description && <p className={css.body}>{vote.description}</p>}
           {isBod && !vote.refusal && <Pill tone="gold"><ShieldCheck size={14} aria-hidden /> Juri BOD{vote.bodWeight ? ` · bobot ${vote.bodWeight}%` : ""}</Pill>}
           <p className={css.body}>{say}</p>
+          {left !== null && <p className={css.body}>Sisa waktu <b className={css.clock}>{clockText(left)}</b></p>}
           {view.demo && <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>}
         </section>
 
@@ -183,7 +193,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
             </div>
             <p className={css.body}>Kelompokmu tidak menilai dirinya sendiri.</p>
           </section>
-        ) : sent ? (
+        ) : done ? (
           <section className={`${css.card} ${css.cardSuccess}`}>
             <h2 className={css.heading}>Penilaian terkirim</h2>
             <p className={css.body}>{current ? `Nilaimu untuk ${current.label} sudah tersimpan.` : `Terima kasih sudah berpartisipasi pada ${vote.title}.`}</p>
@@ -192,5 +202,10 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
         ) : form}
       </div>
     </ScreenContent>
-  );
+    {filling && (
+      <ActionBar className={vote.options.length > 1 ? css.barTall : css.bar} note={vote.options.length > 1 ? `${filled} dari ${vote.options.length} dinilai` : undefined}>
+        <Button block disabled={!allFilled} loading={saving} loadingLabel="Mengirim" onClick={send}>Kirim penilaian</Button>
+      </ActionBar>
+    )}
+  </>;
 }

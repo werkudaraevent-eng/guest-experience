@@ -1,0 +1,50 @@
+/* Kendali Vote di HP panitia: satu vote di depan, angka besar, tombol utama di ActionBar. Tokens only. */
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); }
+.title { font: var(--mw-type-title); overflow-wrap: anywhere; }
+.how { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.time { display: flex; align-items: baseline; justify-content: space-between; gap: var(--mw-space-12); padding: var(--mw-space-12) var(--mw-space-16); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.timeLabel { font: var(--mw-type-label); color: var(--mw-text-2); }
+.timeValue { font: var(--mw-type-stat-l); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+.timeLow { background: var(--mw-warning-container); }
+.timeLow .timeLabel, .timeLow .timeValue { color: var(--mw-on-warning-container); }
+.now { display: grid; gap: var(--mw-space-8); padding: var(--mw-space-16); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.nowLabel { font: var(--mw-type-label); color: var(--mw-text-2); }
+.nowName { display: flex; align-items: center; gap: var(--mw-space-12); font: var(--mw-type-headline); min-width: 0; }
+.nowName > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.counts { display: grid; gap: var(--mw-space-12); }
+.winners { display: grid; gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.winners li { display: flex; align-items: center; gap: var(--mw-space-12); font: var(--mw-type-body-strong); overflow-wrap: anywhere; }
+.place { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--mw-radius-full); background: var(--mw-surface-2); font: var(--mw-type-label); font-variant-numeric: tabular-nums; }
+.winners li:first-child { font: var(--mw-type-headline); }
+.winners li:first-child .place { background: var(--mw-primary); color: var(--mw-on-primary); }
+.section { display: grid; gap: var(--mw-space-8); }
+.sectionTitle { font: var(--mw-type-subtitle); }
+.turns { display: grid; margin: 0; padding: 0; list-style: none; }
+.turn { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); min-height: 56px; padding: var(--mw-space-8) 0; }
+.turn + .turn { border-top: 1px solid var(--mw-outline); }
+.turnWho { display: flex; align-items: center; gap: var(--mw-space-12); min-width: 0; }
+.turnWho > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.turnName { display: block; font: var(--mw-type-body-strong); }
+
+/* Lembar Ubah vote */
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-24); }
+.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.groupTitle { font: var(--mw-type-subtitle); }
+.rows { display: grid; gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.row { display: flex; align-items: center; gap: var(--mw-space-4); }
+.input {
+  flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0 var(--mw-space-12); border: 1px solid var(--mw-outline-strong); border-radius: var(--mw-radius-12);
+  background: var(--mw-surface); color: var(--mw-text-1); font: var(--mw-type-body);
+}
+.chips { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
+.step { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); }
+.stepLabel { min-width: 0; font: var(--mw-type-body); overflow-wrap: anywhere; }
+.stepper { flex: none; display: flex; align-items: center; gap: var(--mw-space-4); }
+.percent { width: 56px; min-height: 44px; border: 0; background: transparent; color: var(--mw-text-1); font: var(--mw-type-stat-m); font-variant-numeric: tabular-nums; text-align: right; appearance: textfield; -moz-appearance: textfield; }
+.percent::-webkit-inner-spin-button, .percent::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.unit { font: var(--mw-type-body); color: var(--mw-text-2); }
+.note { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.problem { font: var(--mw-type-label); color: var(--mw-on-error-container); }
+
+.actionRow { display: flex; gap: var(--mw-space-12); }
+.actionRow > * { flex: 1 1 0; min-width: 0; }

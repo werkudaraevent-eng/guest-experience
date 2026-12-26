@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { layarPath } from "../../routes";
 import { KARAOKE_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
-import { PLAIN_VOTE, voteSettingsSchema, type VoteSettings } from "../vote";
+import { PLAIN_VOTE, voteFields, type VoteSettings } from "../vote";
 import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "../layar";
 import { SAMPLE_GTS_SPOTS, type GtsSpotCategory } from "./sample-admin-v2";
 import {
@@ -82,8 +82,6 @@ const text = (max: number) => z.string().trim().max(max);
 const name = (max: number) => z.string().trim().min(1).max(max);
 const status = z.enum(["belum", "dibuka", "selesai"]);
 
-export const VOTE_OPTIONS_MAX = 12;
-
 /** Every change the page sends (PUT), one item at a time. */
 export const gameActionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -145,36 +143,11 @@ export const gameActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("karaoke_delete"), id: turnId }),
   z.object({ action: z.literal("karaoke_state"), includeStandings: z.boolean(), bodWeight: z.number().int().min(0).max(100), criteria: karaokeCriteriaSchema }),
-  z.object({
-    action: z.literal("vote_save"),
-    id: id.optional(),
-    title: name(80),
-    description: text(200),
-    durationMin: z.number().int().min(1).max(60),
-    status,
-    /** With its id a renamed option keeps its votes. */
-    options: z.array(z.object({ id: id.optional(), label: name(60) })).min(2, "Isi minimal dua pilihan.").max(VOTE_OPTIONS_MAX)
-      .refine(list => new Set(list.map(option => option.label.toLowerCase())).size === list.length, "Ada pilihan yang namanya sama."),
-    settings: voteSettingsSchema,
-  }),
+  z.object({ action: z.literal("vote_save"), ...voteFields, status }),
   z.object({ action: z.literal("vote_delete"), id }),
   z.object({ action: z.literal("layar_ganti") }),
 ]);
 export type GameAction = z.infer<typeof gameActionSchema>;
-
-/** "OPUS, HAIKU , ,NEON" → the options, trimmed, empty ones and repeats left out. */
-export function splitOptions(value: string): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const part of value.split(/[,\n]/)) {
-    const label = part.trim();
-    const key = label.toLowerCase();
-    if (!label || seen.has(key)) continue;
-    seen.add(key);
-    out.push(label);
-  }
-  return out;
-}
 
 /** The dev preview: the same page from the sample data (nothing is saved there). */
 export function sampleGameAdminData(): GameAdminData {

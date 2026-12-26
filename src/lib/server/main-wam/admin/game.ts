@@ -18,10 +18,10 @@ import { mwWaiting, type DbError } from "../errors";
 import { allMissions } from "../misi/read";
 import { groupShares } from "@/lib/main-wam/misi/missions";
 import { inOrder, KARAOKE_CRITERIA, parseKaraokeCriteria, turnsOf } from "@/lib/main-wam/karaoke";
-import { effectiveStatus, isPlainVote } from "@/lib/main-wam/vote";
+import { effectiveStatus } from "@/lib/main-wam/vote";
 import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
 import { layarLinks, replaceLayarLinks } from "../layar";
-import { controlVote, readBallots, readOptions, readSessions, VOTE_SETTINGS_MIGRATION } from "../vote";
+import { controlVote, readBallots, readOptions, readSessions, saveVote, VOTE_SETTINGS_MIGRATION } from "../vote";
 import { adminFail, db } from "./common";
 
 /*
@@ -304,7 +304,7 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       await saveKaraokeState(input);
       break;
     case "vote_save":
-      await saveVote(input);
+      await saveVoteWithStatus(input);
       break;
     case "vote_delete":
       check(await client.from("mw_vote_sessions").delete().eq("id", input.id));
@@ -332,53 +332,15 @@ async function saveKaraokeState(input: Extract<GameAction, { action: "karaoke_st
   check(await client.from("mw_karaoke_state").upsert(values, { onConflict: "id" }));
 }
 
-/**
- * A vote: its words and settings, its options (one with its id keeps its votes, also under a new name), then its
- * status. A status that stays touches no time; opening goes the panitia's way (one open at a time, its own countdown).
- */
-async function saveVote(input: Extract<GameAction, { action: "vote_save" }>): Promise<void> {
+/** A vote as the panitia saves it, then its status. A status that stays touches no time; opening goes the panitia's way (one open at a time, its own countdown). */
+async function saveVoteWithStatus({ status: wanted, ...input }: Extract<GameAction, { action: "vote_save" }>): Promise<void> {
   const client = db();
   const now = new Date();
-  const values: Row = { title: input.title, description: input.description || null, duration_min: input.durationMin };
-  const { sessions, error, flexible } = await readSessions();
-  if (error) adminFail(error);
-  if (flexible) values.settings = input.settings;
-  else if (!isPlainVote(input.settings)) throw mwWaiting(VOTE_SETTINGS_MIGRATION);
-  const before = sessions.find(session => session.id === input.id);
-  if (input.id && !before) throw new ServiceError(404, "Sesi vote tidak ditemukan. Muat ulang halaman.");
-  const status = before ? effectiveStatus(before, now) : "menunggu";
-  if (before && status === "dibuka" && before.settings.turns !== input.settings.turns) throw new ServiceError(409, "Tutup vote ini dulu sebelum mengubah cara menilainya.");
-  if (input.status === "dibuka" && status !== "dibuka" && sessions.some(session => session.id !== input.id && effectiveStatus(session, now) === "dibuka")) {
-    throw new ServiceError(409, "Tutup dulu vote yang sedang dibuka.");
-  }
-
-  let sessionId = input.id;
-  if (sessionId) check(await client.from("mw_vote_sessions").update(values).eq("id", sessionId).select("id"));
-  else {
-    const created = await client.from("mw_vote_sessions").insert({ ...values, status: "menunggu" }).select("id").single();
-    check(created);
-    sessionId = str((created.data as Row).id);
-  }
-  const existing = rows(await client.from("mw_vote_options").select("id,label").eq("session_id", sessionId));
-  const byLabel = new Map(existing.map(option => [str(option.label).toLowerCase(), str(option.id)]));
-  const ids = new Set(existing.map(option => str(option.id)));
-  const claimed = new Set(input.options.flatMap(option => (option.id && ids.has(option.id) ? [option.id] : [])));
-  const keep = new Set<string>();
-  for (const [index, option] of input.options.entries()) {
-    const same = byLabel.get(option.label.toLowerCase());
-    const known = option.id && ids.has(option.id) ? option.id : same && !claimed.has(same) ? same : undefined;
-    if (known) {
-      keep.add(known);
-      check(await client.from("mw_vote_options").update({ label: option.label, sort: index }).eq("id", known));
-    } else check(await client.from("mw_vote_options").insert({ session_id: sessionId, label: option.label, sort: index }));
-  }
-  const gone = [...ids].filter(optionId => !keep.has(optionId));
-  if (gone.length) check(await client.from("mw_vote_options").delete().in("id", gone));
-
-  if (voteStatus(status) === input.status) return;
-  if (input.status === "dibuka") await controlVote({ id: sessionId, action: "buka" }, now);
-  else if (input.status === "selesai" && status === "dibuka") await controlVote({ id: sessionId, action: "tutup" }, now);
-  else if (input.status === "selesai") check(await client.from("mw_vote_sessions").update({ status: "selesai", closes_at: now.toISOString() }).eq("id", sessionId));
+  const { id: sessionId, status } = await saveVote(input, now, wanted === "dibuka");
+  if (voteStatus(status) === wanted) return;
+  if (wanted === "dibuka") await controlVote({ id: sessionId, action: "buka" }, now);
+  else if (wanted === "selesai" && status === "dibuka") await controlVote({ id: sessionId, action: "tutup" }, now);
+  else if (wanted === "selesai") check(await client.from("mw_vote_sessions").update({ status: "selesai", closes_at: now.toISOString() }).eq("id", sessionId));
   else check(await client.from("mw_vote_sessions").update({ status: "menunggu", opens_at: null, closes_at: null }).eq("id", sessionId));
 }
 

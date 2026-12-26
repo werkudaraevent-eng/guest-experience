@@ -95,7 +95,8 @@ const time = z.string().trim().regex(/^([01]\d|2[0-3])[.:][0-5]\d$/, "Tulis jam 
 export const karaokeControlSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("vote_open") }).strict(),
   z.object({ action: z.literal("finish") }).strict(),
-  z.object({ action: z.literal("next") }).strict(),
+  /** `id`: this waiting kelompok instead of the next in order (one that is ready first). */
+  z.object({ action: z.literal("next"), id: z.string().min(1).max(64).optional() }).strict(),
   z.object({ action: z.literal("pause") }).strict(),
   z.object({ action: z.literal("screen"), mode: z.enum(KARAOKE_SCREEN_MODES) }).strict(),
   z.object({ action: z.literal("shuffle") }).strict(),
@@ -196,8 +197,8 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
     }
     case "next": {
       if (live.voting) throw new KaraokeRefusal("Tutup penilaian dulu sebelum pindah kelompok.");
-      const next = upcomingTurn(turns, active?.id ?? null);
-      if (!next) throw new KaraokeRefusal("Semua kelompok sudah tampil.");
+      const next = input.id ? turns.find(t => t.id === input.id && t.status !== "selesai") : upcomingTurn(turns, active?.id ?? null);
+      if (!next) throw new KaraokeRefusal(input.id ? "Kelompok ini sudah tampil atau tidak ada di jadwal." : "Semua kelompok sudah tampil.");
       return { turns, live: { screenMode: "tampil", activeId: next.id, voting: false } };
     }
     case "pause":

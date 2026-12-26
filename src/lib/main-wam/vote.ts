@@ -93,12 +93,13 @@ export type VoteView = {
 };
 export type VoteForMe = { vote: VoteView | null; migrated: boolean; demo: boolean };
 
-/** `voters` = everyone who judged it, `bod` = the jury among them. */
-export type VoteBoardOption = VoteChoice & { voters: number; bod: number };
+/** `voters` = everyone who judged it, `bod` = the jury among them; `ownVoters`, `ownBod` = its own members, who never judge it. */
+export type VoteBoardOption = VoteChoice & { voters: number; bod: number; ownVoters: number; ownBod: number };
 /** A session as the panitia sees it: counts, never scores; the winners once it is closed. */
 export type VoteBoardSession = {
   id: string;
   title: string;
+  description: string;
   status: VoteStatus;
   durationMin: number;
   closesAt: string | null;
@@ -116,8 +117,11 @@ export type VoteBoardSession = {
   /** How many of the BOD jury voted. */
   bod: number;
 };
-/** `totalVoters` = members of a kelompok who are not BOD, `totalBod` = the jury. */
-export type VoteBoard = { sessions: VoteBoardSession[]; totalVoters: number; totalBod: number; migrated: boolean; demo: boolean };
+/**
+ * `totalVoters` = members of a kelompok who are not BOD, `totalBod` = the jury. `teams`: the kelompok, to fill a new
+ * vote with; `flexible`: the settings can be saved (migration 202612260021 has run).
+ */
+export type VoteBoard = { sessions: VoteBoardSession[]; totalVoters: number; totalBod: number; teams: string[]; flexible: boolean; migrated: boolean; demo: boolean };
 
 const mark = z.int("Nilai harus angka 1 sampai 5.").min(1, "Nilai harus angka 1 sampai 5.").max(5, "Nilai harus angka 1 sampai 5.");
 export const ballotSchema = z.object({
@@ -131,9 +135,28 @@ export const ballotSchema = z.object({
 });
 export type BallotInput = z.infer<typeof ballotSchema>;
 
+export const VOTE_OPTIONS_MAX = 12;
+export const VOTE_MINUTES_MAX = 60;
+/** What "Tambah waktu" adds to the countdown of an open vote. */
+export const VOTE_EXTRA_MINUTES = 5;
+
+/** A vote's words, options and settings, as Admin and the panitia's phone save them. */
+export const voteFields = {
+  id: z.uuid("Sesi vote tidak dikenali.").optional(),
+  title: z.string().trim().min(1, "Isi judul vote.").max(80),
+  description: z.string().trim().max(200),
+  durationMin: z.number().int().min(1, "Durasi 1 sampai 60 menit.").max(VOTE_MINUTES_MAX, "Durasi 1 sampai 60 menit."),
+  /** With its id a renamed option keeps its votes. */
+  options: z.array(z.object({ id: z.uuid("Pilihan tidak dikenali.").optional(), label: z.string().trim().min(1).max(60) })).min(2, "Isi minimal dua pilihan.").max(VOTE_OPTIONS_MAX)
+    .refine(list => new Set(list.map(option => option.label.toLowerCase())).size === list.length, "Ada pilihan yang namanya sama."),
+  settings: voteSettingsSchema,
+};
+export const voteSaveSchema = z.object(voteFields).strict();
+export type VoteSaveInput = z.infer<typeof voteSaveSchema>;
+
 export const voteControlSchema = z.object({
   id: z.uuid("Sesi vote tidak dikenali."),
-  action: z.enum(["buka", "tutup", "tampilkan", "sembunyikan", "giliran"], "Aksi tidak dikenali."),
+  action: z.enum(["buka", "tutup", "tambah", "tampilkan", "sembunyikan", "giliran"], "Aksi tidak dikenali."),
   /** giliran: the option to judge now, or null to pause. */
   optionId: z.uuid("Pilihan tidak dikenali.").nullable().optional(),
 });

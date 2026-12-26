@@ -127,9 +127,9 @@ describe("screens that wait for the panitia", () => {
   });
 
   it("the panitia moves a vote in turns on with one button", async () => {
-    const option = (id: string, label: string, voters: number) => ({ id, label, group: null, voters, bod: 0 });
-    const board = (activeId: string | null, a = 0): VoteBoard => ({ migrated: true, demo: false, totalVoters: 56, totalBod: 2, sessions: [{
-      id: "v1", title: "Yel-yel", status: "dibuka", durationMin: 10, closesAt: null, voters: a, bod: 0, winners: [], shown: false, settings: STAGE_VOTE, activeId, options: [option("a", "RIMBA", a), option("b", "AWAN", 0)],
+    const option = (id: string, label: string, voters: number) => ({ id, label, group: null, voters, bod: 0, ownVoters: 0, ownBod: 0 });
+    const board = (activeId: string | null, a = 0): VoteBoard => ({ migrated: true, demo: false, totalVoters: 56, totalBod: 2, teams: ["RIMBA", "AWAN"], flexible: true, sessions: [{
+      id: "v1", title: "Yel-yel", description: "", status: "dibuka", durationMin: 10, closesAt: null, voters: a, bod: 0, winners: [], shown: false, settings: STAGE_VOTE, activeId, options: [option("a", "RIMBA", a), option("b", "AWAN", 0)],
     }] });
     show(<VoteControlScreen initial={board(null)} />);
     net.answer = async () => ({ data: board("a", 9), message: "" });
@@ -137,6 +137,6 @@ describe("screens that wait for the panitia", () => {
     await wait(0);
     expect(screen.getByText("Sedang dinilai")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Lanjut ke AWAN" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Jeda penilaian" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Jeda" })).toBeTruthy();
   });
 });
