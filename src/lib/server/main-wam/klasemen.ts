@@ -46,14 +46,14 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   const shared = new Set(missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
   const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState] = await Promise.all([
     mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
-    rows<{ group_id: string | null; points: number | null }>(db().from("mw_gts_attempts").select("group_id,points").limit(20_000)),
+    rows<{ group_id: string | null; points: number | null }>(readAllPages<{ group_id: string | null; points: number | null }>((from, to) => db().from("mw_gts_attempts").select("group_id,points").order("id").range(from, to))),
     rows<{ id: string; row_idx: number; col_idx: number; points: number | null }>(db().from("mw_bingo_cells").select("id,row_idx,col_idx,points").order("row_idx").order("col_idx").limit(16)),
     rows<{ group_id: string | null; cell_id: string }>(db().from("mw_bingo_submissions").select("group_id,cell_id").eq("status", "sah").limit(20_000)),
     rows<{ id: string; points: number | null }>(db().from("mw_wahana_rides").select("id,points").limit(500)),
     rows<{ group_id: string | null; ride_id: string }>(db().from("mw_wahana_submissions").select("group_id,ride_id").eq("status", "sah").limit(20_000)),
     rows<EntryRow>(readAllPages<EntryRow>((from, to) => db().from("mw_point_entries").select("employee_id,points,kind,mission_id").order("id").range(from, to))),
     rows<{ group_id: string; source: string; points: number | null }>(db().from("mw_group_point_adjustments").select("group_id,source,points").limit(20_000)),
-    rows<KaraokeVoteRow>(db().from("mw_karaoke_votes").select("battle_id,team_group_id,is_bod,vocal,stage,teamwork").limit(20_000)),
+    rows<KaraokeVoteRow>(readAllPages<KaraokeVoteRow>((from, to) => db().from("mw_karaoke_votes").select("battle_id,team_group_id,is_bod,vocal,stage,teamwork").order("id").range(from, to))),
     rows<{ include_standings: boolean | null; bod_weight_pct: number | null }>(db().from("mw_karaoke_state").select("include_standings,bod_weight_pct").eq("id", 1).limit(1)),
   ]);
 

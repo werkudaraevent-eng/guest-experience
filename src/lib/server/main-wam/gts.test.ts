@@ -194,4 +194,15 @@ describe("controlGts", () => {
     expect(view.sessions[0].groups).toEqual([{ id: GROUP, number: 3, name: "NEBULA", members: 2, players: 2, levelsDone: 2, points: 61 }]);
     expect(view.sessions[0].levels[0]).toMatchObject({ spot: "Taman Kenanga", hasPhoto: true });
   });
+
+  it("counts every attempt past the database's 1,000 rows", async () => {
+    const { loadGtsControl } = await import("./gts");
+    const rows = Array.from({ length: 1200 }, () => ({ session_id: SESSION, level: 1, employee_id: ME, group_id: GROUP, guessed_spot: "Taman Kenanga", points: 10 }));
+    fake.answer = q => {
+      if (q.table !== "mw_gts_attempts") return answer(q);
+      const [from, to] = (callsOf(q, "range")[0] ?? [0, 999]) as [number, number];
+      return { data: rows.slice(from, Math.min(to + 1, from + 1000)) };
+    };
+    expect((await loadGtsControl(NOW)).sessions[0].groups[0]).toMatchObject({ levelsDone: 1200, points: 6000 });
+  });
 });

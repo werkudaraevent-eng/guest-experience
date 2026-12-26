@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { teamAverage } from "@/lib/main-wam/klasemen";
-import { fake, newRequest } from "./fake-db.test-helper";
+import { callsOf, fake, newRequest, type Query } from "./fake-db.test-helper";
 
 /*
  * Guess the Spot in the Klasemen: a kelompok gets the average of all its members (owner, 26 Dec 2026),
@@ -20,13 +20,20 @@ vi.mock("./people", () => ({ mainWamPeople: async () => new Map() }));
 const { groupStandings } = await import("./klasemen");
 /** The first `players` members each finish two levels: 110 + 90 = 200 points. */
 const attempts = (id: string, players: number) => Array.from({ length: players }, () => [{ group_id: id, points: 110 }, { group_id: id, points: 90 }]).flat();
+/** As PostgREST: at most 1,000 rows an answer. */
+const capped = <T,>(q: Query, all: T[]) => { const [from, to] = (callsOf(q, "range")[0] ?? [0, 999]) as [number, number]; return { data: all.slice(from, Math.min(to + 1, from + 1000)) }; };
+let extra: ReturnType<typeof attempts> = [];
+let votes: Record<string, unknown>[] = [];
 let adjustments: { group_id: string; source: string; points: number }[] = [];
 
 beforeEach(() => {
   adjustments = [];
+  extra = [];
+  votes = [];
   newRequest();
   fake.answer = q => {
-    if (q.table === "mw_gts_attempts") return { data: [...attempts("sepuluh", 10), ...attempts("sembilan", 9), ...attempts("sebagian", 3)] };
+    if (q.table === "mw_gts_attempts") return capped(q, [...extra, ...attempts("sepuluh", 10), ...attempts("sembilan", 9), ...attempts("sebagian", 3)]);
+    if (q.table === "mw_karaoke_votes") return capped(q, votes);
     if (q.table === "mw_group_point_adjustments") return { data: adjustments };
     return { data: [] };
   };
@@ -41,6 +48,19 @@ describe("Guess the Spot points in the Klasemen", () => {
   it("adds the panitia's adjustment after the average", async () => {
     adjustments = [{ group_id: "sembilan", source: "gts", points: 50 }];
     expect(await gts()).toMatchObject({ sembilan: 250, sepuluh: 200 });
+  });
+
+  it("loses nothing past 1,000 attempts", async () => {
+    extra = attempts("kosong", 540);
+    expect(await gts()).toEqual({ sepuluh: 200, sembilan: 200, sebagian: 60, kosong: (540 * 200) / 9 });
+  });
+
+  it("loses no Karaoke score past 1,000 votes", async () => {
+    const vote = (team: string) => ({ battle_id: `tampil-${team}`, team_group_id: team, is_bod: false, vocal: 80, stage: 80, teamwork: 80 });
+    votes = [...Array.from({ length: 1000 }, () => vote("sepuluh")), vote("sembilan")];
+    const scores = Object.fromEntries((await groupStandings()).map(item => [item.id, item.scores.karaoke]));
+    expect(scores.sembilan).toBeGreaterThan(0);
+    expect(scores.sembilan).toBe(scores.sepuluh);
   });
 
   it("rounds, and gives 0 to a kelompok without members", () => {

@@ -18,6 +18,7 @@ import {
 import { teamAverage } from "@/lib/main-wam/klasemen";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { ServiceError } from "../config";
+import { readAllPages } from "../postgrest";
 import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
@@ -236,7 +237,7 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
   const ids = sessions.map(row => str(row.id));
   const [slotsR, attemptsR, groupsRead] = await Promise.all([
     db().from("mw_gts_slots").select(SLOT_COLUMNS).in("session_id", ids).limit(500),
-    db().from("mw_gts_attempts").select("session_id,level,employee_id,group_id,guessed_spot,points").in("session_id", ids).limit(20_000),
+    readAllPages<Row>((from, to) => db().from("mw_gts_attempts").select("session_id,level,employee_id,group_id,guessed_spot,points").in("session_id", ids).order("id").range(from, to)),
     listGroupsReal(),
   ]);
   const slots = readRows(slotsR);

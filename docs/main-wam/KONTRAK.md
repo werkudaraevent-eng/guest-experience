@@ -819,7 +819,7 @@ Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijuml
 - **Dikerjakan bersama, masuk utuh sekali per kelompok:** Misi kelompok, Night Bingo (dengan bonus), Wahana. Karaoke sudah rata-rata penilai.
 - Penyesuaian panitia ditambahkan sesudah rata-rata, tidak ikut dibagi.
 - Poin pribadi (Rincian poin, Peringkat Misi, WLM) tidak berubah: tetap utuh. Angka poin tim di Misi (`groupPointsOf`) memakai rata-rata yang sama dengan Klasemen.
-- `mw_point_entries` dibaca per halaman (`readAllPages`): sebelumnya hanya 1.000 baris pertama yang terhitung, sehingga poin sebagian kelompok hilang.
+- `mw_point_entries`, `mw_gts_attempts` (Klasemen dan kendali Guess the Spot), dan `mw_karaoke_votes` dibaca per halaman (`readAllPages`): `.limit(20_000)` tetap dipotong server di 1.000 baris, sehingga poin sebagian kelompok hilang tanpa galat.
 - Anggota yang batal ikut acara harus dikeluarkan dari kelompoknya di admin, karena ia tetap dihitung sebagai pembagi.
 
 ## Karaoke Battle: tampil bergiliran, tanpa lawan
