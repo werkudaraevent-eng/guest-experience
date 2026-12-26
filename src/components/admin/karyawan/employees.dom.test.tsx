@@ -136,6 +136,32 @@ it("changes a person in one panel, their post included, and switches someone off
   expect(await within(screen.getByText("Contoh Satu").closest("tr")!).findByText("Nonaktif")).toBeTruthy();
 });
 
+it("switches off someone whose department was never filled (26 Des 2026)", async () => {
+  const intern: Employee = { ...person, full_name: "Contoh Magang", department: "", position: "Intern", category: "intern" };
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => { void _url; void _init; return reply({ ok: true, message: "Data karyawan disimpan.", data: { ...intern, active: false } }); });
+  vi.stubGlobal("fetch", fetch);
+  render(<EmployeeDirectory initial={[intern]} migrated />);
+  fireEvent.click(screen.getByRole("button", { name: "Ubah Contoh Magang" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Aktif" }));
+  fireEvent.click(screen.getByRole("button", { name: "Simpan perubahan" }));
+  expect(await screen.findByText("Contoh Magang disimpan.")).toBeTruthy();
+  // Only the switch goes to the server; the jobs were not touched.
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toEqual({ active: false });
+});
+
+it("still asks for the department when the job is changed, and goes to the field", () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  render(<EmployeeDirectory initial={[{ ...person, department: "" }]} migrated />);
+  fireEvent.click(screen.getByRole("button", { name: "Ubah Contoh Satu" }));
+  fireEvent.change(screen.getByLabelText("Nama jabatan *"), { target: { value: "Jabatan Baru" } });
+  fireEvent.click(screen.getByRole("button", { name: "Simpan perubahan" }));
+  expect(screen.getByText("Isi departemen.")).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByLabelText("Departemen *"));
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 describe("GM, Tim and Di bawah from the org chart (10 Nov 2026)", () => {
   const gm = { ...person, id: "6a000000-0000-4000-8000-000000000051", full_name: "Etik GM", position: "General Manager Sales & Marketing" };
   const ramadhan = { ...person, id: "6a000000-0000-4000-8000-000000000052", full_name: "Ramadhan", department: "Bali Office", position: "Office Operation" };
