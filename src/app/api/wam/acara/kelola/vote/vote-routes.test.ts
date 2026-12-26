@@ -26,6 +26,7 @@ vi.mock("@/lib/server/main-wam/vote", () => ({
   voteForMe: async () => { state.calls.push("read"); return { vote: null, migrated: true, demo: false }; },
   castBallot: async (_context: unknown, input: { scores: unknown[] }) => { state.calls.push(`ballot:${input.scores.length}`); return { vote: null, migrated: true, demo: false }; },
   voteBoard: async () => { state.calls.push("board"); return { sessions: [], totalVoters: 0, migrated: true, demo: false }; },
+  saveVote: async (input: { title: string }) => { state.calls.push(`save:${input.title}`); return { id: "x", status: "menunggu" }; },
   controlVote: async (input: { action: string }) => { state.calls.push(`control:${input.action}`); return { sessions: [], totalVoters: 0, migrated: true, demo: false }; },
 }));
 
@@ -81,6 +82,19 @@ describe("the panitia's vote API", () => {
     expect((await panitia.POST(req("POST", { id: SESSION, action: "buka" }))).status).toBe(200);
     expect((await panitia.POST(req("POST", { id: SESSION, action: "tutup" }))).status).toBe(200);
     expect(state.calls).toEqual(["board", "control:buka", "control:tutup"]);
+  });
+
+  it("saves a vote for the panitia only, from this site, with the same checks as Admin", async () => {
+    const vote = { title: "Yel-yel", description: "", durationMin: 5, options: [{ label: "A" }, { label: "B" }], settings: { turns: false, bodWeight: null, criteria: { list: [], even: true } } };
+    state.roles = ["peserta"];
+    expect((await panitia.PUT(req("PUT", vote))).status).toBe(404);
+    state.roles = ["panitia"];
+    expect((await panitia.PUT(req("PUT", vote, "https://lain.test"))).status).toBe(403);
+    expect((await panitia.PUT(req("PUT", { ...vote, options: [{ label: "A" }] }))).status).toBe(422);
+    expect((await panitia.PUT(req("PUT", { ...vote, status: "dibuka" }))).status).toBe(422);
+    expect(state.calls).toEqual([]);
+    expect((await panitia.PUT(req("PUT", vote))).status).toBe(200);
+    expect(state.calls).toEqual(["save:Yel-yel", "board"]);
   });
 
   it("refuses another site and an unknown action", async () => {

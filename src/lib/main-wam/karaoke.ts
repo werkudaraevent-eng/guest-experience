@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { criteriaProblem, criterionSchema, mixCriteria, mixSides, parseCriterion, type Criteria } from "./penilaian";
 import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_TURNS, type KaraokeScreenMode } from "./sample-v2";
 
 /*
@@ -32,6 +33,31 @@ export type KaraokeCounts = { audience: number; audienceTotal: number; bod: numb
 export type KaraokeScores = { vocal: number; stage: number; teamwork: number };
 export type KaraokeGroup = { id: string; name: string };
 
+/** The three scores a vote holds; Admin names them, says which are used, and their share (owner, 26 Dec 2026). */
+export const KARAOKE_SCORES = ["vocal", "stage", "teamwork"] as const;
+export type KaraokeScoreKey = (typeof KARAOKE_SCORES)[number];
+export type KaraokeCriteria = Omit<Criteria, "list"> & { list: { id: KaraokeScoreKey; label: string; weight: number }[] };
+export const KARAOKE_CRITERIA: KaraokeCriteria = {
+  even: true,
+  list: [{ id: "vocal", label: "Vokal dan harmoni", weight: 34 }, { id: "stage", label: "Aksi panggung", weight: 33 }, { id: "teamwork", label: "Kekompakan", weight: 33 }],
+};
+const isScoreKey = (id: string): id is KaraokeScoreKey => (KARAOKE_SCORES as readonly string[]).includes(id);
+
+export const karaokeCriteriaSchema = z.object({
+  even: z.boolean(),
+  list: z.array(criterionSchema.extend({ id: z.enum(KARAOKE_SCORES) })).min(1, "Pakai paling sedikit satu kriteria.").max(3),
+}).superRefine((value, context) => {
+  const problem = new Set(value.list.map(item => item.id)).size !== value.list.length ? "Kriteria tidak dikenali." : criteriaProblem(value);
+  if (problem) context.addIssue({ code: "custom", message: problem });
+});
+
+/** The saved criteria (jsonb); nothing saved yet means the three of the design, evenly. */
+export function parseKaraokeCriteria(value: unknown): KaraokeCriteria {
+  const raw = (value ?? {}) as Record<string, unknown>;
+  const list = (Array.isArray(raw.list) ? raw.list : []).map(parseCriterion).flatMap(item => (item && isScoreKey(item.id) ? [{ ...item, id: item.id }] : []));
+  return list.length ? { list, even: raw.even !== false } : KARAOKE_CRITERIA;
+}
+
 export type KaraokeView = {
   /** Mode demo's sample: steps and votes stay on the phone. */
   demo: boolean;
@@ -43,6 +69,8 @@ export type KaraokeView = {
   counts: KaraokeCounts;
   groups: KaraokeGroup[];
   bodWeight: number;
+  /** What a performance is judged on, each 0 to 100. */
+  criteria: { id: KaraokeScoreKey; label: string }[];
   /** The participant's side only. */
   me?: { groupId: string | null; groupName: string; isBod: boolean; mine: KaraokeScores | null };
 };
@@ -54,9 +82,10 @@ const score = z.number().int().min(0).max(100);
 /** POST /karaoke: my three scores for the kelompok on stage (replacing mine while the vote is open). */
 export const karaokeVoteSchema = z.object({
   turnId: z.string().min(1).max(64),
-  vocal: score,
-  stage: score,
-  teamwork: score,
+  /** Only the criteria in use; the server refuses a vote that misses one. */
+  vocal: score.optional(),
+  stage: score.optional(),
+  teamwork: score.optional(),
 }).strict();
 export type KaraokeVoteInput = z.infer<typeof karaokeVoteSchema>;
 
@@ -66,7 +95,8 @@ const time = z.string().trim().regex(/^([01]\d|2[0-3])[.:][0-5]\d$/, "Tulis jam 
 export const karaokeControlSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("vote_open") }).strict(),
   z.object({ action: z.literal("finish") }).strict(),
-  z.object({ action: z.literal("next") }).strict(),
+  /** `id`: this waiting kelompok instead of the next in order (one that is ready first). */
+  z.object({ action: z.literal("next"), id: z.string().min(1).max(64).optional() }).strict(),
   z.object({ action: z.literal("pause") }).strict(),
   z.object({ action: z.literal("screen"), mode: z.enum(KARAOKE_SCREEN_MODES) }).strict(),
   z.object({ action: z.literal("shuffle") }).strict(),
@@ -167,8 +197,8 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
     }
     case "next": {
       if (live.voting) throw new KaraokeRefusal("Tutup penilaian dulu sebelum pindah kelompok.");
-      const next = upcomingTurn(turns, active?.id ?? null);
-      if (!next) throw new KaraokeRefusal("Semua kelompok sudah tampil.");
+      const next = input.id ? turns.find(t => t.id === input.id && t.status !== "selesai") : upcomingTurn(turns, active?.id ?? null);
+      if (!next) throw new KaraokeRefusal(input.id ? "Kelompok ini sudah tampil atau tidak ada di jadwal." : "Semua kelompok sudah tampil.");
       return { turns, live: { screenMode: "tampil", activeId: next.id, voting: false } };
     }
     case "pause":
@@ -223,13 +253,14 @@ export function karaokeVoteRefusal(input: { turn: KaraokeTurn | null; live: Kara
 }
 
 export type KaraokeVoteRow = { battle_id: string; team_group_id: string; is_bod: boolean | null; vocal: number | null; stage: number | null; teamwork: number | null };
-export type KaraokePointSettings = { includeStandings: boolean; bodWeight: number };
+export type KaraokePointSettings = { includeStandings: boolean; bodWeight: number; criteria?: KaraokeCriteria };
 /** Points per 0 to 100 combined score: 92.3 gives 923 (the scale of the Klasemen's sample, "Karaoke 923"). */
 export const KARAOKE_POINTS_PER_SCORE = 10;
 
 /**
  * The Karaoke points of each kelompok for the Klasemen. One performance (a row and the kelompok on
- * stage): each vote is the average of its three scores; the audience's average and the BOD's average
+ * stage): each vote is its scores mixed by the criteria's share (their plain average unless Admin set
+ * percentages); the audience's average and the BOD's average
  * are mixed by the BOD weight (Admin game, 60% by default); with only one of the two, that one counts.
  * Points = combined x 10, rounded. A kelompok on stage more than once gets the average of its
  * performances. With "Ikut klasemen" off, no points at all.
@@ -237,19 +268,19 @@ export const KARAOKE_POINTS_PER_SCORE = 10;
 export function karaokePoints(votes: readonly KaraokeVoteRow[], settings: KaraokePointSettings): Map<string, number> {
   const result = new Map<string, number>();
   if (!settings.includeStandings) return result;
-  const weight = Math.min(100, Math.max(0, settings.bodWeight)) / 100;
+  const criteria = settings.criteria ?? KARAOKE_CRITERIA;
   const perf = new Map<string, { group: string; audience: number[]; bod: number[] }>();
   for (const vote of votes) {
     const key = `${vote.battle_id}|${vote.team_group_id}`;
     const entry = perf.get(key) ?? { group: vote.team_group_id, audience: [], bod: [] };
-    const avg = ((vote.vocal ?? 0) + (vote.stage ?? 0) + (vote.teamwork ?? 0)) / 3;
-    (vote.is_bod ? entry.bod : entry.audience).push(avg);
+    const scores = { vocal: vote.vocal ?? 0, stage: vote.stage ?? 0, teamwork: vote.teamwork ?? 0 };
+    (vote.is_bod ? entry.bod : entry.audience).push(mixCriteria(scores, criteria) ?? 0);
     perf.set(key, entry);
   }
   const mean = (list: number[]) => list.reduce((sum, value) => sum + value, 0) / list.length;
   const byGroup = new Map<string, number[]>();
   for (const { group, audience, bod } of perf.values()) {
-    const combined = audience.length && bod.length ? mean(audience) * (1 - weight) + mean(bod) * weight : audience.length ? mean(audience) : mean(bod);
+    const combined = mixSides(audience, bod, settings.bodWeight) ?? 0;
     byGroup.set(group, [...(byGroup.get(group) ?? []), combined * KARAOKE_POINTS_PER_SCORE]);
   }
   for (const [group, list] of byGroup) result.set(group, Math.round(mean(list)));
@@ -262,7 +293,7 @@ export function sampleKaraokeView(me?: { groupName: string; isBod: boolean }): K
   const idOf = (name: string) => groups.find(g => g.name.toLowerCase() === name.toLowerCase())?.id ?? null;
   const turns = inOrder(SAMPLE_KARAOKE_TURNS.map(t => ({ ...t, groupId: idOf(t.group) })));
   return {
-    demo: true, migrated: true, turns, groups, bodWeight: 60,
+    demo: true, migrated: true, turns, groups, bodWeight: 60, criteria: KARAOKE_CRITERIA.list,
     live: { screenMode: "vote", activeId: turns.find(t => t.status === "berlangsung")?.id ?? null, voting: true },
     counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 },
     ...(me ? { me: { groupId: idOf(me.groupName), groupName: me.groupName, isBod: me.isBod, mine: null } } : {}),

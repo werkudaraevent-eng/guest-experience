@@ -59,6 +59,8 @@ export type KaraokeLayar = Base & {
   /** The kelompok on stage is being scored now. */
   voting: boolean;
   counts: { audience: number; audienceTotal: number; bod: number; bodTotal: number };
+  /** Names of what a performance is judged on. */
+  criteria: string[];
 };
 
 export type BingoLayar = Base & {
@@ -100,6 +102,13 @@ export type VoteLayar = Base & {
   closesAt: string | null;
   /** Option ids, Juara 1, 2, 3; empty until the panitia shows the result. */
   winners: string[];
+  /** Judged in turns: `voters`, `teams` and `bod` are about the option open now. */
+  turns: boolean;
+  activeId: string | null;
+  /** Names of what each option is judged on; empty = one score. */
+  criteria: string[];
+  /** Who judges: a share of 0 or 100 leaves one side out. */
+  judges: "semua" | "bod" | "peserta";
 };
 
 export type LayarView = GtsLayar | KaraokeLayar | BingoLayar | WahanaLayar | VoteLayar;

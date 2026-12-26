@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   return handle(async () => {
     const context = await requireMainWamApi();
     checkOrigin(request);
-    const input = validate(ballotSchema, await readJson(request, 4_000));
+    const input = validate(ballotSchema, await readJson(request, 16_000));
     await limitPerson("vote-umum", context.viewer.id, 30);
     return success(await castBallot(context, input, new Date()), "Vote berhasil dikirim.");
   });

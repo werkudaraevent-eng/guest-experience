@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sampleKaraokeView, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { PLAIN_VOTE, STAGE_VOTE, type VoteBoard, type VoteBoardSession, type VoteForMe } from "@/lib/main-wam/vote";
+
+/*
+ * The panitia's phone on location: the next step is one button, what cannot be taken back asks first, and a vote can
+ * be changed while it is open. Made-up names only.
+ */
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/wam2026/kelola/game/vote", useRouter: () => ({ push() {}, back() {}, refresh() {}, replace() {} }) }));
+type Sent = { method: string; json: Record<string, unknown> };
+const net = vi.hoisted(() => ({ sent: [] as Sent[], answer: (() => null) as (sent: Sent) => unknown }));
+vi.mock("../../peserta/request", async original => ({
+  ...(await original<typeof import("../../peserta/request")>()),
+  mwRequest: async (_url: string, init?: { method?: string; json?: Record<string, unknown> }) => {
+    const sent = { method: init?.method ?? "GET", json: init?.json ?? {} };
+    if (sent.method !== "GET") net.sent.push(sent);
+    return { data: net.answer(sent), message: "" };
+  },
+}));
+
+const { ToastProvider } = await import("@/components/main-wam/ui");
+const { VoteControlScreen } = await import("./VoteControlScreen");
+const { VoteScreen } = await import("./VoteScreen");
+const { KaraokeControlScreen } = await import("../karaoke/KaraokeControlScreen");
+
+const NOW = new Date("2027-01-06T13:00:00Z");
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  net.sent = [];
+  // jsdom has no modal dialogs.
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const tap = async (name: string | RegExp, inside: HTMLElement = document.body) => { fireEvent.click(within(inside).getByRole("button", { name })); await wait(); };
+const dialog = () => document.querySelector<HTMLElement>("dialog[open]")!;
+
+const option = (id: string, label: string, voters = 0) => ({ id, label, group: null, voters, bod: 0, ownVoters: 0, ownBod: 0 });
+const session = (over: Partial<VoteBoardSession> = {}): VoteBoardSession => ({
+  id: "v1", title: "Kostum terbaik", description: "", status: "dibuka", durationMin: 10, closesAt: "2027-01-06T13:04:30Z", voters: 9, bod: 1, winners: [], shown: false,
+  settings: PLAIN_VOTE, activeId: null, options: [option("a", "RIMBA", 9), option("b", "AWAN", 9)], ...over,
+});
+const board = (...sessions: VoteBoardSession[]): VoteBoard => ({ migrated: true, demo: false, totalVoters: 56, totalBod: 2, teams: ["RIMBA", "AWAN"], flexible: true, sessions });
+const show = (value: VoteBoard) => { net.answer = () => value; return render(<ToastProvider><VoteControlScreen initial={value} /></ToastProvider>); };
+
+describe("Kendali Vote on the phone", () => {
+  it("shows the time left and who voted, and closes only after asking", async () => {
+    show(board(session()));
+    await wait(10);
+    expect(screen.getByRole("timer").textContent).toBe("4:30");
+    expect(screen.getByText("9 dari 56")).toBeTruthy();
+    expect(screen.getByText("1 dari 2")).toBeTruthy();
+    await tap("Tutup vote");
+    expect(net.sent).toEqual([]);
+    expect(within(dialog()).getByText(/47 peserta belum menilai/)).toBeTruthy();
+    net.answer = () => board(session({ status: "selesai", winners: ["RIMBA", "AWAN"] }));
+    await tap("Tutup vote", dialog());
+    expect(net.sent).toEqual([{ method: "POST", json: { id: "v1", action: "tutup" } }]);
+    // The same spot now holds Tampilkan juara: a second tap does not put them on the TV.
+    await tap("Tampilkan juara di layar");
+    expect(net.sent).toHaveLength(1);
+    await tap("Tampilkan juara", dialog());
+    expect(net.sent[1].json).toEqual({ id: "v1", action: "tampilkan" });
+  });
+
+  it("asks before leaving an option nobody judged, not after one that was", async () => {
+    const turns = (activeId: string, voters: number) => board(session({ settings: STAGE_VOTE, closesAt: null, activeId, options: [option("a", "RIMBA", voters), option("b", "AWAN")] }));
+    const { unmount } = show(turns("a", 0));
+    await tap("Lanjut ke AWAN");
+    expect(net.sent).toEqual([]);
+    expect(within(dialog()).getByText("Lewati RIMBA?")).toBeTruthy();
+    unmount();
+    show(turns("a", 9));
+    await tap("Lanjut ke AWAN");
+    expect(net.sent.map(item => item.json)).toEqual([{ id: "v1", action: "giliran", optionId: "b" }]);
+  });
+
+  it("changes an open vote in place: options keep their id, and removing one with votes asks first", async () => {
+    show(board(session()));
+    await tap("Ubah");
+    fireEvent.change(within(dialog()).getByRole("textbox", { name: "Pilihan 1" }), { target: { value: "RIMBA RAYA" } });
+    await tap("Tambah pilihan", dialog());
+    fireEvent.change(within(dialog()).getByRole("textbox", { name: "Pilihan 3" }), { target: { value: "Tim tamu" } });
+    net.answer = () => ({ id: "v1", board: board(session()) });
+    await tap("Simpan vote", dialog());
+    expect(net.sent[0]).toMatchObject({ method: "PUT", json: { id: "v1", options: [{ id: "a", label: "RIMBA RAYA" }, { id: "b", label: "AWAN" }, { label: "Tim tamu" }] } });
+    net.answer = () => board(session());
+    await tap("Ubah");
+    await tap("Tambah pilihan", dialog());
+    fireEvent.change(within(dialog()).getByRole("textbox", { name: "Pilihan 3" }), { target: { value: "Tim tamu" } });
+    await tap("Hapus AWAN", dialog());
+    await tap("Simpan vote", dialog());
+    expect(net.sent).toHaveLength(1);
+    expect(screen.getByText("Hapus AWAN?")).toBeTruthy();
+  });
+
+  it("says so when the counts on screen may be old", async () => {
+    show(board(session()));
+    net.answer = () => { throw new Error("offline"); };
+    await wait(5_100);
+    expect(screen.getByText("Sambungan terputus")).toBeTruthy();
+    net.answer = () => board(session());
+    await wait(5_100);
+    expect(screen.queryByText("Sambungan terputus")).toBeNull();
+  });
+});
+
+describe("a vote changed after I sent mine", () => {
+  it("brings the form back with my marks when an option was added", async () => {
+    const view = (extra: boolean): VoteForMe => ({ migrated: true, demo: false, vote: {
+      id: "v1", title: "Kostum terbaik", description: "", status: "dibuka", durationMin: 10, closesAt: null, options: [{ id: "a", label: "RIMBA", group: null }, ...(extra ? [{ id: "c", label: "Tim tamu", group: null }] : [])],
+      ownLeftOut: false, mine: { a: 4 }, criteria: [], marks: {}, turns: false, active: null, bodWeight: null, refusal: null,
+    } });
+    net.answer = () => view(true);
+    render(<ToastProvider><VoteScreen initial={view(false)} /></ToastProvider>);
+    expect(screen.getByText("Penilaian terkirim")).toBeTruthy();
+    await wait(15_100);
+    expect(screen.getByText("1 dari 2 dinilai")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Nilai untuk RIMBA" })).getByRole("button", { name: "4" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("Ruang kontrol Karaoke", () => {
+  it("closes a kelompok only after asking, and can call any waiting one", async () => {
+    const view: KaraokeView = sampleKaraokeView();
+    render(<ToastProvider><KaraokeControlScreen initial={view} /></ToastProvider>);
+    const active = view.turns.find(turn => turn.id === view.live.activeId)!;
+    const last = view.turns.filter(turn => turn.status === "menunggu").at(-1)!;
+    await tap("Tutup penilaian");
+    expect(within(dialog()).getByText(/Juri BOD baru 1 dari 2/)).toBeTruthy();
+    expect(screen.getByText("Sedang dinilai")).toBeTruthy();
+    await tap("Tutup penilaian", dialog());
+    expect(screen.getByRole("heading", { name: active.group })).toBeTruthy();
+    await tap(`Tampilkan ${last.group} sekarang`);
+    expect(screen.getByRole("button", { name: `Buka penilaian ${last.group}` })).toBeTruthy();
+  });
+});

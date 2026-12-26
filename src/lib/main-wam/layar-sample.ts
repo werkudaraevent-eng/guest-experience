@@ -1,4 +1,5 @@
 import { BINGO_SCHEDULE } from "./bingo";
+import { KARAOKE_CRITERIA } from "./karaoke";
 import type { BingoLayar, GtsLayar, KaraokeLayar, LayarGame, LayarPhoto, LayarView, VoteLayar, WahanaLayar } from "./layar";
 import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_TURNS, SAMPLE_VOTE_SESSIONS } from "./sample-v2";
 
@@ -19,7 +20,7 @@ export function sampleKaraokeLayar(now: Date): KaraokeLayar {
   return {
     game: "karaoke", now: now.toISOString(), sample: true, mode: "vote", teams: TEAMS.map(({ number, name }) => ({ number, name })),
     turns: SAMPLE_KARAOKE_TURNS.map((t, i) => ({ id: t.id, order: i + 1, time: t.time, status: t.status, team: side(t.group) })),
-    activeId: SAMPLE_KARAOKE_TURNS[2].id, voting: true, counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 },
+    activeId: SAMPLE_KARAOKE_TURNS[2].id, voting: true, counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 }, criteria: KARAOKE_CRITERIA.list.map(item => item.label),
   };
 }
 export function sampleBingoLayar(now: Date, photos: LayarPhoto[] = []): BingoLayar {
@@ -36,6 +37,7 @@ export function sampleVoteLayar(now: Date): VoteLayar {
   return {
     game: "vote", now: now.toISOString(), sample: true, stage: "buka", title: session.title, description: session.description, session: { index: 1, total: SAMPLE_VOTE_SESSIONS.length },
     options: session.options.map((name, i) => ({ id: name, name, group: i + 1 })), voters: 41, total: 60, teams: teams([8, 7, 6, 7, 5, 8]), bod: { done: 2, total: 3 }, closesAt: later(now, 252), winners: [],
+    turns: false, activeId: null, criteria: [], judges: "semua",
   };
 }
 

@@ -14,12 +14,14 @@ import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { photoExtension, photoMime, sniffPhoto } from "@/lib/image-signature";
 import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
-import type { DbError } from "../errors";
+import { mwWaiting, type DbError } from "../errors";
 import { allMissions } from "../misi/read";
 import { groupShares } from "@/lib/main-wam/misi/missions";
-import { inOrder, turnsOf } from "@/lib/main-wam/karaoke";
-import { karaokeRowOf, splitKaraokePairs } from "../karaoke";
+import { inOrder, KARAOKE_CRITERIA, parseKaraokeCriteria, turnsOf } from "@/lib/main-wam/karaoke";
+import { effectiveStatus } from "@/lib/main-wam/vote";
+import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
 import { layarLinks, replaceLayarLinks } from "../layar";
+import { controlVote, readBallots, readOptions, readSessions, saveVote, VOTE_SETTINGS_MIGRATION } from "../vote";
 import { adminFail, db } from "./common";
 
 /*
@@ -61,7 +63,7 @@ function windowOf(opens: unknown, closes: unknown): string {
 
 export async function loadGameAdmin(): Promise<GameAdminData> {
   const client = db();
-  const [spotsR, sessionsR, slotsR, ridesR, bingoR, bingoSetR, groupsR, turnsR, karaokeR, votesR, optionsR, ballotsR, membersR, pointsR] = await Promise.all([
+  const [spotsR, sessionsR, slotsR, ridesR, bingoR, bingoSetR, groupsR, turnsR, karaokeR, votesR, membersR, pointsR] = await Promise.all([
     client.from("mw_gts_spots").select("id,name,category,image_key,distractors,active").order("name").limit(500),
     client.from("mw_gts_sessions").select("id,title,sort,status,opens_at,closes_at").order("sort").limit(50),
     client.from("mw_gts_slots").select("session_id,level,spot_id,grid_size,target_sec,points_fast,points_slow,guess_bonus").limit(500),
@@ -70,10 +72,8 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     client.from("mw_bingo_settings").select("ai_auto_pass_pct,ai_review_pct,max_retries").eq("id", 1).maybeSingle(),
     client.from("mw_groups").select("id,number,name").order("number").limit(200),
     client.from("mw_karaoke_battles").select("id,sort,group_a_id,group_b_id,scheduled_time,status").order("sort").limit(200),
-    client.from("mw_karaoke_state").select("include_standings,bod_weight_pct").eq("id", 1).maybeSingle(),
-    client.from("mw_vote_sessions").select("id,title,duration_min,status,opens_at").order("opens_at", { ascending: true, nullsFirst: false }).limit(200),
-    client.from("mw_vote_options").select("id,session_id,label,sort").order("sort").limit(2000),
-    client.from("mw_vote_ballots").select("session_id,voter_id").limit(20_000),
+    readKaraokeState("include_standings,bod_weight_pct"),
+    readSessions(),
     client.from("mw_group_members").select("employee_id,group_id").limit(2000),
     client.from("mw_point_entries").select("employee_id,points,mission_id").limit(50_000),
   ]);
@@ -147,25 +147,24 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
 
   const turns = inOrder(turnsOf(rows(turnsR).map(karaokeRowOf))).map(({ id, time, groupId, status }) => ({ id, time, groupId, status }));
   if (karaokeR.error) adminFail(karaokeR.error);
-  const karaokeRow = karaokeR.data as Row | null;
+  const karaokeRow = karaokeR.data;
   const karaoke = karaokeRow
-    ? { includeStandings: karaokeRow.include_standings !== false, bodWeight: num(karaokeRow.bod_weight_pct, KARAOKE_DEFAULTS.bodWeight) }
+    ? { includeStandings: karaokeRow.include_standings !== false, bodWeight: num(karaokeRow.bod_weight_pct, KARAOKE_DEFAULTS.bodWeight), criteria: parseKaraokeCriteria(karaokeRow.criteria) }
     : KARAOKE_DEFAULTS;
 
-  const options = rows(optionsR);
-  const voters = new Map<string, Set<string>>();
-  for (const ballot of rows(ballotsR)) {
-    const set = voters.get(str(ballot.session_id)) ?? new Set<string>();
-    set.add(str(ballot.voter_id));
-    voters.set(str(ballot.session_id), set);
-  }
-  const votes = rows(votesR).map(row => ({
-    id: str(row.id),
-    title: str(row.title),
-    durationMin: num(row.duration_min, 10),
-    status: (str(row.status) === "menunggu" ? "belum" : str(row.status) || "belum") as GameStatus,
-    options: options.filter(option => option.session_id === row.id).map(option => str(option.label)),
-    voters: voters.get(str(row.id))?.size ?? 0,
+  if (votesR.error) adminFail(votesR.error);
+  const voteIds = votesR.sessions.map(session => session.id);
+  const [options, ballots] = await Promise.all([readOptions(voteIds), readBallots(voteIds)]);
+  const now = new Date();
+  const votes = votesR.sessions.map(session => ({
+    id: session.id,
+    title: session.title,
+    description: session.description,
+    durationMin: session.durationMin,
+    status: voteStatus(effectiveStatus(session, now)),
+    options: options.filter(option => option.sessionId === session.id).map(({ id, label }) => ({ id, label })),
+    voters: new Set(ballots.filter(ballot => ballot.sessionId === session.id).map(ballot => ballot.voterId)).size,
+    settings: session.settings,
   }));
 
   const members = rows(membersR);
@@ -193,7 +192,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     }))
     .sort((a, b) => b.personal - a.personal || a.name.localeCompare(b.name, "id"));
 
-  return { spots, gtsSessions, rides, bingo, bingoSettings, groups, turns, karaoke, votes, totalVoters: members.length, wlm, layar: await layarLinks() };
+  return { spots, gtsSessions, rides, bingo, bingoSettings, groups, turns, karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
 }
 
 const IN_USE = "Masih dipakai di bagian lain (jawaban atau setoran peserta), jadi tidak bisa dihapus. Nonaktifkan saja.";
@@ -302,10 +301,10 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       break;
     }
     case "karaoke_state":
-      check(await client.from("mw_karaoke_state").upsert({ id: 1, include_standings: input.includeStandings, bod_weight_pct: input.bodWeight, updated_at: new Date().toISOString() }, { onConflict: "id" }));
+      await saveKaraokeState(input);
       break;
     case "vote_save":
-      await saveVote(input);
+      await saveVoteWithStatus(input);
       break;
     case "vote_delete":
       check(await client.from("mw_vote_sessions").delete().eq("id", input.id));
@@ -314,37 +313,35 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
   return loadGameAdmin();
 }
 
-async function saveVote(input: Extract<GameAction, { action: "vote_save" }>): Promise<void> {
+const voteStatus = (status: "menunggu" | "dibuka" | "selesai"): GameStatus => (status === "menunggu" ? "belum" : status);
+
+/** Karaoke's settings. Once a performance was judged the criteria keep their number (a vote holds only those); names and shares may change. */
+async function saveKaraokeState(input: Extract<GameAction, { action: "karaoke_state" }>): Promise<void> {
   const client = db();
-  const values: Row = { title: input.title, duration_min: input.durationMin, status: input.status === "belum" ? "menunggu" : input.status };
-  if (input.status === "dibuka") {
-    const opens = new Date();
-    values.opens_at = opens.toISOString();
-    values.closes_at = new Date(opens.getTime() + input.durationMin * 60_000).toISOString();
-  }
-  let sessionId = input.id;
-  if (sessionId) {
-    const result = await client.from("mw_vote_sessions").update(values).eq("id", sessionId).select("id");
-    check(result);
-    if (!result.data?.length) throw new ServiceError(404, "Sesi vote tidak ditemukan. Muat ulang halaman.");
-  } else {
-    const created = await client.from("mw_vote_sessions").insert(values).select("id").single();
-    check(created);
-    sessionId = str((created.data as Row).id);
-  }
-  // Options keep their id (and their ballots) when their label stays; only removed ones go.
-  const existing = rows(await client.from("mw_vote_options").select("id,label").eq("session_id", sessionId));
-  const byLabel = new Map(existing.map(option => [str(option.label).toLowerCase(), str(option.id)]));
-  const keep = new Set<string>();
-  for (const [index, label] of input.options.entries()) {
-    const known = byLabel.get(label.toLowerCase());
-    if (known) {
-      keep.add(known);
-      check(await client.from("mw_vote_options").update({ label, sort: index }).eq("id", known));
-    } else check(await client.from("mw_vote_options").insert({ session_id: sessionId, label, sort: index }));
-  }
-  const gone = existing.map(option => str(option.id)).filter(optionId => !keep.has(optionId));
-  if (gone.length) check(await client.from("mw_vote_options").delete().in("id", gone));
+  const values: Row = { id: 1, include_standings: input.includeStandings, bod_weight_pct: input.bodWeight, updated_at: new Date().toISOString() };
+  const before = await readKaraokeState("id");
+  if (before.error) adminFail(before.error);
+  const saved = parseKaraokeCriteria(before.data?.criteria);
+  if (before.fresh) {
+    const used = (list: { id: string }[]) => list.map(item => item.id).sort().join();
+    if (used(saved.list) !== used(input.criteria.list) && rows(await client.from("mw_karaoke_votes").select("id").limit(1)).length) {
+      throw new ServiceError(409, "Sudah ada nilai Karaoke, jadi kriteria tidak bisa ditambah atau dikurangi. Nama dan persennya masih bisa diubah.");
+    }
+    values.criteria = input.criteria;
+  } else if (JSON.stringify(input.criteria) !== JSON.stringify(KARAOKE_CRITERIA)) throw mwWaiting(VOTE_SETTINGS_MIGRATION);
+  check(await client.from("mw_karaoke_state").upsert(values, { onConflict: "id" }));
+}
+
+/** A vote as the panitia saves it, then its status. A status that stays touches no time; opening goes the panitia's way (one open at a time, its own countdown). */
+async function saveVoteWithStatus({ status: wanted, ...input }: Extract<GameAction, { action: "vote_save" }>): Promise<void> {
+  const client = db();
+  const now = new Date();
+  const { id: sessionId, status } = await saveVote(input, now, wanted === "dibuka");
+  if (voteStatus(status) === wanted) return;
+  if (wanted === "dibuka") await controlVote({ id: sessionId, action: "buka" }, now);
+  else if (wanted === "selesai" && status === "dibuka") await controlVote({ id: sessionId, action: "tutup" }, now);
+  else if (wanted === "selesai") check(await client.from("mw_vote_sessions").update({ status: "selesai", closes_at: now.toISOString() }).eq("id", sessionId));
+  else check(await client.from("mw_vote_sessions").update({ status: "menunggu", opens_at: null, closes_at: null }).eq("id", sessionId));
 }
 
 async function removeStored(keys: unknown[]): Promise<void> {

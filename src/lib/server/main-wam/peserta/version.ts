@@ -35,7 +35,7 @@ export async function scheduleVersion(now = new Date()): Promise<string> {
   const [sessions, trips, vote] = await Promise.all([
     db().from("mw_sessions").select("updated_at", { count: "exact" }).neq("status", "draf").order("updated_at", { ascending: false }).limit(1),
     db().from("mw_trips").select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1),
-    db().from("mw_vote_sessions").select("id,closes_at").eq("status", "dibuka").gt("closes_at", now.toISOString()).limit(1),
+    db().from("mw_vote_sessions").select("id,closes_at").eq("status", "dibuka").or(`closes_at.is.null,closes_at.gt.${now.toISOString()}`).limit(1),
   ]);
   return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${voteWord(vote)}`;
 }

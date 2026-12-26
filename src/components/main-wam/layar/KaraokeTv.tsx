@@ -34,8 +34,8 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
         <aside className={css.panel}>
           <Count label="Penonton sudah menilai" value={view.counts.audience} of={`dari ${view.counts.audienceTotal} orang`} total={view.counts.audienceTotal} left="sudah menilai" right={`${Math.max(0, view.counts.audienceTotal - view.counts.audience)} belum`} live />
           <hr className={css.rule} />
-          <p className={css.panelLabel}>Yang dinilai, masing-masing 0 sampai 100</p>
-          <ul className={css.riding}><li><b>Vokal dan harmoni</b></li><li><b>Aksi panggung</b></li><li><b>Kekompakan</b></li></ul>
+          <p className={css.panelLabel}>Yang dinilai, {view.criteria.length > 1 ? "masing-masing " : ""}0 sampai 100</p>
+          <ul className={css.riding}>{view.criteria.map(name => <li key={name}><b>{name}</b></li>)}</ul>
           {view.counts.bodTotal > 0 && <p className={css.bod}><b>Juri BOD</b><span>{view.counts.bod} dari {view.counts.bodTotal} sudah menilai</span></p>}
         </aside>
       </div>

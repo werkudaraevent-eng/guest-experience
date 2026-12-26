@@ -1,132 +1,268 @@
 "use client";
 
-import { useState } from "react";
-import { Tv } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Pencil, Plus } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Button, Pill, Segmented, useToast } from "@/components/main-wam/ui";
-import type { VoteBoard, VoteBoardSession, VoteControlInput, VoteStatus } from "@/lib/main-wam/vote";
+import { ActionBar, Banner, Button, Card, ConfirmDialog, GroupBadge, List, ListRow, Pill, ProgressBar, useToast } from "@/components/main-wam/ui";
+import { criteriaText, sidesText } from "@/lib/main-wam/penilaian";
+import { nextTurnOption, VOTE_EXTRA_MINUTES, type VoteBoard, type VoteBoardOption, type VoteBoardSession, type VoteControlInput, type VoteSaveInput, type VoteStatus } from "@/lib/main-wam/vote";
+import { editDraft, type VoteDraft } from "@/lib/main-wam/vote-draft";
 import { mainWamApi } from "@/lib/routes";
-import { failText, mwRequest } from "../../peserta/request";
-import css from "../game.module.css";
+import { LiveLink } from "../../layar/LiveLink";
+import { failText, MwRequestError, mwRequest } from "../../peserta/request";
+import { clockText, useRemaining } from "./useRemaining";
+import { VoteEditSheet } from "./VoteEditSheet";
+import game from "../game.module.css";
+import css from "./vote-control.module.css";
 
-/** The session the TV tab shows: the open one, else the last closed one, else the first. */
-const onScreen = (sessions: VoteBoardSession[]) =>
-  sessions.find(v => v.status === "dibuka") ?? [...sessions].reverse().find(v => v.status === "selesai") ?? sessions[0] ?? null;
+/** The counts move while a vote is open; otherwise only another panitia's phone changes something. */
+const OPEN_POLL_MS = 5_000;
+const IDLE_POLL_MS = 15_000;
 
-/** Kendali panitia Vote umum & pratinjau layar TV (jumlah suara & 3 juara tanpa nilai). */
+const STATUS: Record<VoteStatus, { tone: "success" | "neutral" | "warning"; text: string }> = {
+  dibuka: { tone: "success", text: "Dibuka" }, menunggu: { tone: "warning", text: "Belum dibuka" }, selesai: { tone: "neutral", text: "Selesai" },
+};
+
+/** How the session is judged, in one line. */
+const howJudged = ({ settings: { turns, bodWeight, criteria }, durationMin }: VoteBoardSession) =>
+  [turns ? "Bergiliran" : `Sekaligus, ${durationMin} menit`, sidesText(bodWeight), ...(criteria.list.length ? [criteriaText(criteria)] : [])].join(" · ");
+
+/** The vote in front: the open one, else the one picked, else the next one to open, else the last. */
+const inFront = (sessions: VoteBoardSession[], picked: string | null) =>
+  sessions.find(v => v.status === "dibuka") ?? sessions.find(v => v.id === picked) ?? sessions.find(v => v.status === "menunggu") ?? sessions.at(-1) ?? null;
+
+type Action = VoteControlInput["action"];
+type Question = { title: string; body: string; confirmLabel: string; action: Action; option?: VoteBoardOption };
+
+/** Who judged so far, participants and jury apart; a side without a share is left out. `option`: only that one, without its own members, who never judge it. */
+function Counts({ session, board, option }: { session: VoteBoardSession; board: VoteBoard; option?: VoteBoardOption }) {
+  const { bodWeight } = session.settings;
+  const people = option ? option.voters - option.bod : session.voters;
+  const jury = option ? option.bod : session.bod;
+  const peopleOf = Math.max(people, board.totalVoters - (option?.ownVoters ?? 0));
+  const juryOf = Math.max(jury, board.totalBod - (option?.ownBod ?? 0));
+  return (
+    <div className={css.counts}>
+      {bodWeight !== 100 && <ProgressBar labelSize="subtitle" label="Peserta" valueText={`${people} dari ${peopleOf}`} value={people} max={peopleOf} />}
+      {bodWeight !== 0 && juryOf > 0 && <ProgressBar labelSize="subtitle" label="Juri BOD" valueText={`${jury} dari ${juryOf}`} value={jury} max={juryOf} />}
+    </div>
+  );
+}
+
+/**
+ * Kendali Vote, for one hand on location: one vote in front with its counts in large, and the step that comes next as
+ * the one main button at the bottom (Buka vote, Lanjut ke the next option, Tutup vote, Tampilkan juara). Closing,
+ * showing the winners and leaving an option nobody judged ask first. Ubah and Vote baru work here too, also while
+ * a vote is open. Several panitia can hold it at once: every phone follows.
+ */
 export function VoteControlScreen({ initial }: { initial: VoteBoard }) {
-  const [tab, setTab] = useState<"kendali" | "tv">("kendali");
   const [board, setBoard] = useState(initial);
-  // Mode demo: the sample sessions change on this screen only.
-  const [states, setStates] = useState<Record<string, VoteStatus>>({});
+  const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState<VoteDraft | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [stale, setStale] = useState(false);
   const toast = useToast();
 
-  const statusOf = (v: VoteBoardSession) => states[v.id] ?? v.status;
-  const anyOpen = board.sessions.some(v => statusOf(v) === "dibuka");
-  const tv = onScreen(board.sessions);
+  const vote = inFront(board.sessions, picked);
+  const others = board.sessions.filter(v => v !== vote);
+  const isOpen = vote?.status === "dibuka";
+  const left = useRemaining(isOpen ? vote.closesAt : null);
+  const timeUp = left === 0;
 
-  async function control(v: VoteBoardSession, action: VoteControlInput["action"]) {
+  const working = busy !== null;
+  const follows = board.migrated && !board.demo;
+  useEffect(() => {
+    if (!follows || working) return;
+    let live = true;
+    const read = () => {
+      if (document.visibilityState !== "visible") return;
+      mwRequest<VoteBoard>(mainWamApi.generalVoteControl).then(({ data }) => { if (live) { setBoard(data); setStale(false); } }).catch(() => { if (live) setStale(true); });
+    };
+    const timer = window.setInterval(read, isOpen ? OPEN_POLL_MS : IDLE_POLL_MS);
+    // Back from a locked phone, or the countdown just ended: at once.
+    const soon = timeUp ? window.setTimeout(read, 800) : undefined;
+    document.addEventListener("visibilitychange", read);
+    return () => { live = false; window.clearInterval(timer); window.clearTimeout(soon); document.removeEventListener("visibilitychange", read); };
+  }, [follows, isOpen, timeUp, working]);
+
+  async function reread() {
+    try { setBoard((await mwRequest<VoteBoard>(mainWamApi.generalVoteControl)).data); } catch { /* the board on screen stays */ }
+  }
+
+  async function act(v: VoteBoardSession, action: Action, option: VoteBoardOption | null = null) {
     if (busy) return;
-    const done = `${v.title} ${{ buka: "dibuka", tutup: "ditutup", tampilkan: "tampil di layar", sembunyikan: "disembunyikan dari layar" }[action]}`;
-    const tone = action === "buka" || action === "tampilkan" ? "success" : "info";
+    // The card itself changes; only more time is easy to miss.
+    const said = () => { if (action === "tambah") toast.show({ text: `Waktu ditambah ${VOTE_EXTRA_MINUTES} menit`, tone: "success" }); };
+    setPicked(v.id);
     if (board.demo) {
-      if (action === "tampilkan" || action === "sembunyikan") {
-        setBoard(p => ({ ...p, sessions: p.sessions.map(s => ({ ...s, shown: s.id === v.id && action === "tampilkan" })) }));
-        toast.show({ text: done, tone });
-        return;
-      }
-      setStates(p => ({ ...p, [v.id]: action === "buka" ? "dibuka" : "selesai" }));
-      toast.show({ text: done, tone });
+      // Mode demo: the sample sessions change on this screen only.
+      setBoard(p => ({ ...p, sessions: p.sessions.map(s => (s.id !== v.id ? { ...s, shown: action === "tampilkan" ? false : s.shown } : {
+        ...s,
+        ...(action === "buka" ? { status: "dibuka" as const, winners: [], shown: false, closesAt: new Date(Date.now() + s.durationMin * 60_000).toISOString() } : {}),
+        ...(action === "tutup" ? { status: "selesai" as const, winners: s.options.slice(0, 3).map(item => item.label) } : {}),
+        ...(action === "tambah" && s.closesAt ? { closesAt: new Date(Date.parse(s.closesAt) + VOTE_EXTRA_MINUTES * 60_000).toISOString() } : {}),
+        ...(action === "tampilkan" || action === "sembunyikan" ? { shown: action === "tampilkan" } : {}),
+        ...(action === "giliran" ? { activeId: option?.id ?? null } : {}),
+      })) }));
+      said();
       return;
     }
-    setBusy(`${v.id}:${action}`);
+    setBusy(action === "giliran" && !option ? "jeda" : action);
     try {
-      const { data } = await mwRequest<VoteBoard>(mainWamApi.generalVoteControl, { method: "POST", json: { id: v.id, action } });
+      const { data } = await mwRequest<VoteBoard>(mainWamApi.generalVoteControl, { method: "POST", json: { id: v.id, action, ...(action === "giliran" ? { optionId: option?.id ?? null } : {}) } });
       setBoard(data);
-      toast.show({ text: done, tone });
+      setStale(false);
+      said();
     } catch (error) {
       toast.show({ text: failText(error), tone: "error" });
-      try { setBoard((await mwRequest<VoteBoard>(mainWamApi.generalVoteControl)).data); } catch { /* the board on screen stays */ }
+      if (error instanceof MwRequestError && !error.offline) await reread();
     } finally { setBusy(null); }
   }
 
-  return (
+  async function save(input: VoteSaveInput) {
+    if (busy) return;
+    if (board.demo) { setSheet(false); toast.show({ text: "Mode demo: vote tidak disimpan", tone: "info" }); return; }
+    setBusy("simpan");
+    try {
+      const { data } = await mwRequest<{ id: string; board: VoteBoard }>(mainWamApi.generalVoteControl, { method: "PUT", json: input });
+      setBoard(data.board);
+      setPicked(data.id);
+      setSheet(false);
+      toast.show({ text: "Vote disimpan", tone: "success" });
+    } catch (error) {
+      toast.show({ text: failText(error), tone: "error" });
+    } finally { setBusy(null); }
+  }
+
+  const ask = (next: Question) => { setQuestion(next); setAsking(true); };
+  const edit = (session: VoteBoardSession | null) => { setEditing(session && editDraft(session)); setSheet(true); };
+
+  if (!board.migrated) {
+    return <ScreenContent><Card as="section"><h2 className={css.title}>Vote belum bisa dipakai</h2><p className={css.how}>Vote menunggu pembaruan sistem. Hubungi tim CoE.</p></Card></ScreenContent>;
+  }
+
+  const turns = !!vote?.settings.turns;
+  const now = isOpen && turns ? vote.options.find(option => option.id === vote.activeId) ?? null : null;
+  const next = isOpen && turns ? nextTurnOption(vote.options, vote.activeId) : null;
+  const judged = vote ? vote.voters + vote.bod : 0;
+
+  /** Opens an option's turn; leaving one nobody judged asks first (a second tap on the same spot would skip it). */
+  function turnTo(option: VoteBoardOption) {
+    if (!vote) return;
+    if (now && !now.voters) ask({ title: `Lewati ${now.label}?`, body: `Belum ada yang menilai ${now.label}. Gilirannya bisa dibuka lagi nanti.`, confirmLabel: `Lanjut ke ${option.label}`, action: "giliran", option });
+    else void act(vote, "giliran", option);
+  }
+
+  function closing(v: VoteBoardSession) {
+    const people = v.settings.bodWeight === 100 ? 0 : Math.max(0, board.totalVoters - v.voters);
+    const waiting = v.settings.turns ? v.options.filter(option => !option.voters).map(option => option.label) : [];
+    ask({
+      title: `Tutup ${v.title}?`, confirmLabel: "Tutup vote", action: "tutup",
+      body: waiting.length ? `Belum dinilai: ${waiting.join(", ")}.` : !v.settings.turns && people ? `${people} peserta belum menilai. Sesudah ditutup, nilai tidak bisa dikirim lagi.` : "Sesudah ditutup, nilai tidak bisa dikirim lagi.",
+    });
+  }
+
+  const button = (label: string, key: string, onClick: () => void, variant: "primary" | "secondary" = "primary") =>
+    <Button block variant={variant} loading={busy === key} disabled={working && busy !== key} onClick={onClick}>{label}</Button>;
+
+  function actions(v: VoteBoardSession) {
+    if (v.status === "menunggu") return button("Buka vote", "buka", () => void act(v, "buka"));
+    if (v.status === "dibuka" && !turns) return <ActionRow>
+      {v.closesAt && button(`Tambah ${VOTE_EXTRA_MINUTES} menit`, "tambah", () => void act(v, "tambah"), "secondary")}
+      {button("Tutup vote", "tutup", () => closing(v))}
+    </ActionRow>;
+    if (v.status === "dibuka") return <>
+      {next && button(`${now ? "Lanjut ke" : "Buka penilaian"} ${next.label}`, "giliran", () => turnTo(next))}
+      <ActionRow>
+        {now && button("Jeda", "jeda", () => void act(v, "giliran", null), "secondary")}
+        {button("Tutup vote", "tutup", () => closing(v), next ? "secondary" : "primary")}
+      </ActionRow>
+    </>;
+    const again = button("Buka lagi", "buka", () => (v.shown ? ask({ title: `Buka lagi ${v.title}?`, body: "Juara di layar TV disembunyikan dan nilai bisa diubah lagi.", confirmLabel: "Buka lagi", action: "buka" }) : void act(v, "buka")), "secondary");
+    if (!v.winners.length) return again;
+    return <>
+      {v.shown ? button("Sembunyikan juara", "sembunyikan", () => void act(v, "sembunyikan"), "secondary")
+        : button("Tampilkan juara di layar", "tampilkan", () => ask({ title: "Tampilkan juara sekarang?", body: "Tiga juara langsung terlihat di layar TV dan di HP yang membuka Lihat live.", confirmLabel: "Tampilkan juara", action: "tampilkan" }))}
+      {again}
+    </>;
+  }
+
+  return <>
     <ScreenContent>
-      <div className={css.stack}>
-        <Segmented<"kendali" | "tv">
-          label="Tab Vote"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "kendali", label: "Kendali" },
-            { value: "tv", label: "Layar TV" },
-          ]}
-        />
-        {tab === "tv" ? (
-          <div className={css.stage16x9}>
-            <span className={css.kickerDark}>VOTE · {(tv?.title ?? "Belum ada vote").toUpperCase()}</span>
-            <p className={css.stageVotes}>{tv?.voters ?? 0} / {board.totalVoters}</p>
-            <p className={css.bodyDark}>Tiga juara diumumkan tanpa menampilkan angka nilai</p>
+      <LiveLink game="vote" />
+      {stale && <Banner tone="offline" title="Sambungan terputus">Angka di layar ini mungkin belum yang terbaru.</Banner>}
+      {vote ? (
+        <Card as="section" aria-label={vote.title}>
+          <div className={css.head}>
+            <Pill tone={STATUS[vote.status].tone} dot={isOpen}>{STATUS[vote.status].text}</Pill>
+            <Button size="m" variant="text" icon={<Pencil />} disabled={working} onClick={() => edit(vote)}>Ubah</Button>
           </div>
-        ) : !board.sessions.length ? (
-          <section className={css.card}>
-            <h2 className={css.heading}>Belum ada sesi vote</h2>
-            <p className={css.body}>{board.migrated ? "Sesi vote dibuat di Admin WAM, menu Game dan WLM." : "Vote menunggu pembaruan sistem. Hubungi tim CoE."}</p>
-          </section>
-        ) : (
-          <div className={css.stack}>
-            {board.sessions.map(v => {
-              const st = statusOf(v);
-              const winners = states[v.id] ? [] : v.winners;
-              return (
-                <section key={v.id} className={css.card}>
-                  <div className={css.row}>
-                    <h2 className={css.heading}>{v.title}</h2>
-                    <Pill tone={st === "dibuka" ? "success" : st === "selesai" ? "neutral" : "warning"}>
-                      {st === "dibuka" ? "Dibuka" : st === "selesai" ? "Selesai" : "Menunggu"}
-                    </Pill>
-                  </div>
-                  <p className={css.body}>{v.voters} / {board.totalVoters} pemilih · Durasi {v.durationMin} menit</p>
-                  {st === "selesai" && winners.length > 0 && (
-                    <p className={css.body}>{winners.map((name, i) => `Juara ${i + 1}: ${name}`).join(" · ")}</p>
-                  )}
-                  <div className={css.rowWrap}>
-                    <Button
-                      size="m"
-                      disabled={st === "dibuka" || anyOpen}
-                      loading={busy === `${v.id}:buka`}
-                      onClick={() => control(v, "buka")}
-                    >
-                      Buka
-                    </Button>
-                    <Button
-                      size="m"
-                      variant="secondary"
-                      disabled={st !== "dibuka"}
-                      loading={busy === `${v.id}:tutup`}
-                      onClick={() => control(v, "tutup")}
-                    >
-                      Tutup
-                    </Button>
-                    {st === "selesai" && winners.length > 0 && (
-                      <Button
-                        size="m"
-                        variant="secondary"
-                        icon={<Tv />}
-                        loading={busy === `${v.id}:tampilkan` || busy === `${v.id}:sembunyikan`}
-                        onClick={() => control(v, v.shown ? "sembunyikan" : "tampilkan")}
-                      >
-                        {v.shown ? "Sembunyikan juara" : "Tampilkan juara di layar"}
-                      </Button>
-                    )}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        )}
-      </div>
+          <h2 className={css.title}>{vote.title}</h2>
+          <p className={css.how}>{howJudged(vote)}</p>
+
+          {isOpen && !turns && <>
+            {vote.closesAt && <div className={`${css.time} ${left !== null && left <= 60 ? css.timeLow : ""}`}><span className={css.timeLabel}>Sisa waktu</span><span className={css.timeValue} role="timer">{left === null ? "" : clockText(left)}</span></div>}
+            <Counts session={vote} board={board} />
+          </>}
+          {isOpen && turns && (
+            <div className={css.now} aria-live="polite">
+              <span className={css.nowLabel}>{now ? "Sedang dinilai" : judged ? "Penilaian dijeda" : "Belum ada yang dinilai"}</span>
+              {now ? <>
+                <h3 className={css.nowName}>{now.group !== null && <GroupBadge number={now.group} />}<span>{now.label}</span></h3>
+                <Counts session={vote} board={board} option={now} />
+              </> : <p className={css.how}>{next ? "Buka penilaian saat penampilan selesai." : "Semua sudah dinilai. Tutup vote untuk menghitung juaranya."}</p>}
+            </div>
+          )}
+          {vote.status === "menunggu" && <p className={css.how}>{vote.options.length ? `${vote.options.length} pilihan: ${vote.options.map(option => option.label).join(", ")}` : "Belum ada pilihan. Tekan Ubah untuk mengisinya."}</p>}
+          {vote.status === "selesai" && (vote.winners.length ? <>
+            <ol className={css.winners} aria-label="Juara">{vote.winners.map((name, i) => <li key={name}><span className={css.place} aria-hidden>{i + 1}</span><span>{name}</span></li>)}</ol>
+            <p className={css.how}>{vote.shown ? "Juara sedang tampil di layar TV." : "Hanya panitia yang melihat ini. Layar TV belum menampilkan juara."}</p>
+          </> : <p className={css.how}>Ditutup tanpa suara.</p>)}
+        </Card>
+      ) : (
+        <Card as="section"><h2 className={css.title}>Belum ada vote</h2><p className={css.how}>Buat vote pertama, lalu buka saat acaranya mulai.</p></Card>
+      )}
+
+      {isOpen && turns && (
+        <Card as="section" aria-labelledby="vote-giliran">
+          <h2 id="vote-giliran" className={css.sectionTitle}>Semua giliran</h2>
+          <ul className={css.turns}>
+            {vote.options.map(option => (
+              <li key={option.id} className={css.turn}>
+                <span className={css.turnWho}>
+                  {option.group !== null && <GroupBadge number={option.group} size="s" />}
+                  <span><span className={css.turnName}>{option.label}</span><span className={css.how}>{option.voters ? `${option.voters} sudah menilai` : "Belum dinilai"}</span></span>
+                </span>
+                {option.id === vote.activeId ? <Pill tone="success">Dibuka</Pill>
+                  : <Button size="m" variant="secondary" disabled={working} aria-label={`${option.voters ? "Buka lagi" : "Nilai"} ${option.label}`} onClick={() => turnTo(option)}>{option.voters ? "Buka lagi" : "Nilai"}</Button>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <section className={css.section} aria-label="Vote lain">
+        {others.length > 0 && <h2 className={css.sectionTitle}>Vote lain</h2>}
+        {isOpen && others.length > 0 && <p className={css.how}>Tutup {vote.title} dulu untuk membuka vote lain.</p>}
+        {others.length > 0 && <List inset={16} label="Vote lain">
+          {others.map(v => <ListRow key={v.id} title={v.title} sub={howJudged(v)} trailing={<Pill tone={STATUS[v.status].tone}>{STATUS[v.status].text}</Pill>}
+            chevron={false} disabled={working} spoken={isOpen ? "ubah" : "pilih"} onClick={() => (isOpen ? edit(v) : setPicked(v.id))} />)}
+        </List>}
+        <Button block variant="secondary" icon={<Plus />} disabled={working} onClick={() => edit(null)}>Vote baru</Button>
+      </section>
     </ScreenContent>
-  );
+
+    {vote && <ActionBar className={(isOpen && next) || (vote.status === "selesai" && vote.winners.length) ? game.barTall : game.bar}>{actions(vote)}</ActionBar>}
+
+    <ConfirmDialog open={asking} title={question?.title ?? ""} body={question?.body} confirmLabel={question?.confirmLabel ?? ""} onCancel={() => setAsking(false)}
+      onConfirm={() => { setAsking(false); if (vote && question) void act(vote, question.action, question.option ?? null); }} />
+    <VoteEditSheet open={sheet} start={editing} editing={board.sessions.find(v => v.id === editing?.id) ?? null} sessions={board.sessions} teams={board.teams} flexible={board.flexible} saving={busy === "simpan"}
+      onSave={input => void save(input)} onClose={() => setSheet(false)} />
+  </>;
 }
+
+/** Two buttons side by side in the bar. */
+const ActionRow = ({ children }: { children: ReactNode }) => <div className={css.actionRow}>{children}</div>;

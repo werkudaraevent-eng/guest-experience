@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { GameAdminData } from "@/lib/main-wam/admin/game-data";
 import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "@/lib/main-wam/layar";
+import { KARAOKE_CRITERIA } from "@/lib/main-wam/karaoke";
+import { STAGE_VOTE } from "@/lib/main-wam/vote";
 import { layarPath, mainWamAdminApi } from "@/lib/routes";
 
 /*
@@ -21,7 +23,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 const empty = (over: Partial<GameAdminData> = {}): GameAdminData => ({
   spots: [], gtsSessions: [], rides: [], bingo: [], bingoSettings: { aiPass: 85, aiReview: 50, maxRetries: 5 },
   groups: [{ id: uuid(1), number: 1, name: "OPUS" }, { id: uuid(2), number: 2, name: "HAIKU" }],
-  turns: [], karaoke: { includeStandings: true, bodWeight: 60 }, votes: [], totalVoters: 0, wlm: [], layar: [], ...over,
+  turns: [], karaoke: { includeStandings: true, bodWeight: 60, criteria: KARAOKE_CRITERIA }, votes: [], flexible: true, totalVoters: 0, wlm: [], layar: [], ...over,
 });
 const answer = (body: unknown, status = 200) => vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
@@ -40,6 +42,72 @@ describe("Game dan WLM with real data", () => {
     expect(JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ action: "layar_ganti" });
     fireEvent.click(screen.getByRole("tab", { name: "Poin WLM" }));
     expect(screen.queryByRole("link", { name: "Buka layar" })).toBeNull();
+  });
+
+  const sentBody = (fetch: ReturnType<typeof answer>) => JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body));
+
+  it("makes a vote of a pasted list, with its own criteria, percentages and jury share", async () => {
+    const fetch = answer({ ok: true, data: empty(), message: "ok" });
+    render(<GameAdmin initial={empty()} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Vote" }));
+    fireEvent.click(screen.getByRole("button", { name: /Tambah vote$/ }));
+    fireEvent.change(screen.getByLabelText("Judul vote"), { target: { value: "Yel-yel" } });
+    expect(screen.getByLabelText("Pilihan 1")).toHaveProperty("value", "OPUS");
+    fireEvent.click(screen.getByRole("button", { name: "Kosongkan" }));
+    fireEvent.paste(screen.getByLabelText("Pilihan 1"), { clipboardData: { getData: () => "Rimba, Awan\nSamudra" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Atur persen juri dan peserta/ }));
+    fireEvent.change(screen.getByLabelText("Peserta (%)"), { target: { value: "70" } });
+    for (const label of ["Suara", "Gerak"]) {
+      fireEvent.click(screen.getByRole("button", { name: /Tambah kriteria/ }));
+      const fields = screen.getAllByPlaceholderText("Nama kriteria");
+      fireEvent.change(fields[fields.length - 1], { target: { value: label } });
+    }
+    fireEvent.click(screen.getByLabelText("Atur persen tiap kriteria"));
+    fireEvent.change(screen.getByLabelText("Persen Suara"), { target: { value: "80" } });
+    expect(screen.getByText("Jumlah 130%")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Simpan vote" })).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("Persen Gerak"), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan vote" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(sentBody(fetch)).toMatchObject({
+      action: "vote_save", title: "Yel-yel", options: [{ label: "Rimba" }, { label: "Awan" }, { label: "Samudra" }],
+      settings: { turns: false, bodWeight: 30, criteria: { even: false, list: [{ label: "Suara", weight: 80 }, { label: "Gerak", weight: 20 }] } },
+    });
+  });
+
+  it("keeps an option's id when it is renamed, and copies a vote without them", async () => {
+    const vote = { id: uuid(30), title: "Penampilan", description: "", durationMin: 5, status: "belum" as const, voters: 0, options: [{ id: uuid(31), label: "OPUS" }, { id: uuid(32), label: "HAIKU" }], settings: STAGE_VOTE };
+    const fetch = answer({ ok: true, data: empty({ votes: [vote] }), message: "ok" });
+    render(<GameAdmin initial={empty({ votes: [vote] })} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Vote" }));
+    expect(screen.getByText(/Bergiliran · Juri BOD 60%, peserta 40%/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Ubah/ }));
+    fireEvent.change(screen.getByLabelText("Pilihan 1"), { target: { value: "Tim OPUS" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan vote" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(sentBody(fetch).options).toEqual([{ id: uuid(31), label: "Tim OPUS" }, { id: uuid(32), label: "HAIKU" }]);
+    fireEvent.click(await screen.findByRole("button", { name: "Salin Penampilan" }));
+    expect(screen.getByLabelText("Judul vote")).toHaveProperty("value", "Penampilan (salinan)");
+  });
+
+  it("before the migration offers only what can be saved", () => {
+    render(<GameAdmin initial={empty({ flexible: false })} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Vote" }));
+    fireEvent.click(screen.getByRole("button", { name: /Tambah vote$/ }));
+    expect(screen.queryByRole("button", { name: "Tambah vote penampilan" })).toBeNull();
+    expect(screen.queryByText("Siapa yang menilai")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Tambah kriteria/ })).toBeNull();
+  });
+
+  it("saves the Karaoke criteria under their own names", async () => {
+    const fetch = answer({ ok: true, data: empty(), message: "ok" });
+    render(<GameAdmin initial={empty()} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Karaoke/ }));
+    fireEvent.change(screen.getByLabelText("Kriteria 2"), { target: { value: "Kostum" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hapus kriteria Kekompakan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan pengaturan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: true, list: [{ id: "vocal", label: "Vokal dan harmoni" }, { id: "stage", label: "Kostum" }] } });
   });
 
   it("shows empty states and no sample content", () => {

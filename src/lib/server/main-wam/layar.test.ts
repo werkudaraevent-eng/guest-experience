@@ -169,6 +169,17 @@ describe("Vote", () => {
     expect(await look()).toMatchObject({ stage: "tutup", winners: [] });
   });
 
+  it("in turns: counts who judged the option open now, without its own kelompok", async () => {
+    const settings = (bodWeight: number) => ({ turns: true, bodWeight, criteria: { even: true, list: [{ id: "k1", label: "Suara", weight: 100 }] } });
+    tables.mw_vote_sessions = [session({ id: V1, title: "Yel-yel", status: "dibuka", active_option_id: "o1", settings: settings(60) })];
+    const view = await look();
+    // p21 and the juror judged BINTANG; p11 only judged RIMBA before.
+    expect(view).toMatchObject({ stage: "buka", turns: true, activeId: "o1", criteria: ["Suara"], judges: "semua", voters: 1, bod: { done: 1, total: 2 } });
+    expect(view.teams.map(team => team.name)).not.toContain("BINTANG");
+    tables.mw_vote_sessions = [session({ id: V1, title: "Yel-yel", status: "dibuka", active_option_id: "o1", settings: settings(100) })];
+    expect(await look()).toMatchObject({ judges: "bod", teams: [], voters: 0, bod: { done: 1, total: 2 } });
+  });
+
   it("shows the next vote as soon as it opens, and does not bring the old result back", async () => {
     await controlVote({ id: V1, action: "tampilkan" }, NOW);
     await controlVote({ id: V2, action: "buka" }, NOW);

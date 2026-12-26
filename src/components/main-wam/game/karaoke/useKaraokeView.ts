@@ -11,6 +11,8 @@ import type { KaraokeView } from "@/lib/main-wam/karaoke";
  */
 export function useKaraokeView(url: string, initial: KaraokeView) {
   const [view, setView] = useState(initial);
+  /** The last reading failed: what is on screen may be old. */
+  const [stale, setStale] = useState(false);
   const voting = useRef(initial.live.voting);
   useEffect(() => { voting.current = view.live.voting; }, [view.live.voting]);
 
@@ -21,7 +23,7 @@ export function useKaraokeView(url: string, initial: KaraokeView) {
     const tick = async () => {
       if (stopped) return;
       if (typeof document === "undefined" || !document.hidden) {
-        try { const { data } = await praWamRequest<KaraokeView>(url); if (!stopped) setView(data); } catch { /* the next tick tries again */ }
+        try { const { data } = await praWamRequest<KaraokeView>(url); if (!stopped) { setView(data); setStale(false); } } catch { if (!stopped) setStale(true); /* the next tick tries again */ }
       }
       if (!stopped) timer = window.setTimeout(tick, voting.current ? 4_000 : 12_000);
     };
@@ -29,5 +31,5 @@ export function useKaraokeView(url: string, initial: KaraokeView) {
     return () => { stopped = true; window.clearTimeout(timer); };
   }, [url, initial.demo, initial.migrated]);
 
-  return [view, setView] as const;
+  return [view, setView, stale] as const;
 }

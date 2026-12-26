@@ -1,16 +1,70 @@
 import { z } from "zod";
+import { bodWeightSchema, criteriaProblem, criterionSchema, CRITERIA_MAX, DEFAULT_BOD_WEIGHT, mixCriteria, mixSides, parseCriterion, type Criteria } from "./penilaian";
 
 /*
  * Vote umum (FigCraft 21b): shapes and pure rules, shared by the screens and the server
- * (src/lib/server/main-wam/vote.ts). A ballot gives every option a score of 1 to 5; one ballot per
- * person per session (a later one replaces it while the session is open). The viewer's own kelompok
- * is never on their ballot. Results show only how many voted and the three winners, never a score.
+ * (src/lib/server/main-wam/vote.ts). A ballot gives every option a score of 1 to 5, or one per criterion;
+ * one ballot per person per session (a later one replaces it while the session is open). The viewer's own
+ * kelompok is never on their ballot. Results show only how many voted and the three winners, never a score.
+ *
+ * Each session has its own settings (owner, 26 Dec 2026): judged all at once or in turns (one option at a
+ * time, the panitia moves on; for a stage show), its criteria, and the BOD jury's share. A session saved
+ * before these settings existed has none of them and counts as it always did.
  */
 
 export const VOTE_STATUSES = ["menunggu", "dibuka", "selesai"] as const;
 export type VoteStatus = (typeof VOTE_STATUSES)[number];
 
 export type VoteOptionView = { id: string; label: string };
+/** `group`: the number of the kelompok this option is, for its badge; null when it is something else. */
+export type VoteChoice = VoteOptionView & { group: number | null };
+
+export type VoteSettings = {
+  /** One option at a time, opened by the panitia; no countdown. */
+  turns: boolean;
+  criteria: Criteria;
+  /** The BOD jury's share of the result, 0 to 100; null = every vote counts the same. */
+  bodWeight: number | null;
+};
+export const PLAIN_VOTE: VoteSettings = { turns: false, criteria: { list: [], even: true }, bodWeight: null };
+/** Where a new vote for a stage show starts, the way Karaoke Battle is judged. */
+export const STAGE_VOTE: VoteSettings = {
+  turns: true, bodWeight: DEFAULT_BOD_WEIGHT,
+  criteria: { even: true, list: [{ id: "k1", label: "Vokal dan harmoni", weight: 34 }, { id: "k2", label: "Aksi panggung", weight: 33 }, { id: "k3", label: "Kekompakan", weight: 33 }] },
+};
+export const isPlainVote = (s: VoteSettings) => !s.turns && !s.criteria.list.length && s.bodWeight === null;
+
+export const voteSettingsSchema = z.object({
+  turns: z.boolean(),
+  criteria: z.object({ list: z.array(criterionSchema).max(CRITERIA_MAX), even: z.boolean() }),
+  bodWeight: bodWeightSchema.nullable(),
+}).superRefine((value, context) => {
+  const problem = criteriaProblem(value.criteria);
+  if (problem) context.addIssue({ code: "custom", message: problem });
+});
+
+/** The saved settings (jsonb); what is missing or unreadable is as before the settings existed. */
+export function parseVoteSettings(value: unknown): VoteSettings {
+  const raw = (value ?? {}) as Record<string, unknown>;
+  const criteria = (raw.criteria ?? {}) as Record<string, unknown>;
+  const weight = bodWeightSchema.safeParse(raw.bodWeight);
+  return {
+    turns: raw.turns === true,
+    criteria: {
+      list: (Array.isArray(criteria.list) ? criteria.list : []).map(parseCriterion).filter(item => item !== null).slice(0, CRITERIA_MAX),
+      even: criteria.even !== false,
+    },
+    bodWeight: weight.success ? weight.data : null,
+  };
+}
+
+/** Why this person does not vote in this session at all (null: they do). A share of 0 or 100 leaves one side out. */
+export function voterRefusal(settings: Pick<VoteSettings, "bodWeight">, voter: { member: boolean; bod: boolean }): string | null {
+  if (!voter.member && !voter.bod) return "Vote ini untuk anggota kelompok dan juri BOD.";
+  if (settings.bodWeight === 100 && !voter.bod) return "Vote ini dinilai juri BOD.";
+  if (settings.bodWeight === 0 && voter.bod) return "Vote ini dinilai peserta.";
+  return null;
+}
 
 /** The session a participant sees: the open one, else the next one. */
 export type VoteView = {
@@ -21,41 +75,90 @@ export type VoteView = {
   durationMin: number;
   closesAt: string | null;
   /** The options on my ballot (my own kelompok left out). */
-  options: VoteOptionView[];
+  options: VoteChoice[];
   /** My own kelompok was left out of the ballot. */
   ownLeftOut: boolean;
   /** My scores, by option id; null before I voted. */
   mine: Record<string, number> | null;
+  /** What each option is judged on; empty = one score. */
+  criteria: { id: string; label: string }[];
+  /** My marks per option and criterion. */
+  marks: Record<string, Record<string, number>>;
+  turns: boolean;
+  /** Judged in turns: the option open now. */
+  active: (VoteChoice & { own: boolean }) | null;
+  bodWeight: number | null;
+  /** I do not vote in this session: why. */
+  refusal: string | null;
 };
 export type VoteForMe = { vote: VoteView | null; migrated: boolean; demo: boolean };
 
+/** `voters` = everyone who judged it, `bod` = the jury among them; `ownVoters`, `ownBod` = its own members, who never judge it. */
+export type VoteBoardOption = VoteChoice & { voters: number; bod: number; ownVoters: number; ownBod: number };
 /** A session as the panitia sees it: counts, never scores; the winners once it is closed. */
 export type VoteBoardSession = {
   id: string;
   title: string;
+  description: string;
   status: VoteStatus;
   durationMin: number;
   closesAt: string | null;
+  /** Participants who voted; the BOD jury is counted apart. */
   voters: number;
   /** Option labels, Juara 1, 2, 3 (empty until the session is closed). */
   winners: string[];
   /** The panitia showed the winners on the big screen and in Lihat live. */
   shown: boolean;
+  settings: VoteSettings;
+  /** In their order, each with how many judged it. */
+  options: VoteBoardOption[];
+  /** Judged in turns: the option open now. */
+  activeId: string | null;
+  /** How many of the BOD jury voted. */
+  bod: number;
 };
-export type VoteBoard = { sessions: VoteBoardSession[]; totalVoters: number; migrated: boolean; demo: boolean };
+/**
+ * `totalVoters` = members of a kelompok who are not BOD, `totalBod` = the jury. `teams`: the kelompok, to fill a new
+ * vote with; `flexible`: the settings can be saved (migration 202612260021 has run).
+ */
+export type VoteBoard = { sessions: VoteBoardSession[]; totalVoters: number; totalBod: number; teams: string[]; flexible: boolean; migrated: boolean; demo: boolean };
 
+const mark = z.int("Nilai harus angka 1 sampai 5.").min(1, "Nilai harus angka 1 sampai 5.").max(5, "Nilai harus angka 1 sampai 5.");
 export const ballotSchema = z.object({
   sessionId: z.uuid("Sesi vote tidak dikenali."),
   scores: z.array(z.object({
     optionId: z.uuid("Pilihan tidak dikenali."),
-    score: z.int("Nilai harus angka 1 sampai 5.").min(1, "Nilai harus angka 1 sampai 5.").max(5, "Nilai harus angka 1 sampai 5."),
-  })).min(1, "Beri nilai untuk setiap pilihan.").max(30, "Terlalu banyak pilihan."),
+    score: mark.optional(),
+    /** By criterion id, when the session has criteria. */
+    marks: z.record(z.string().max(24), mark).optional(),
+  }).refine(item => item.score !== undefined || Object.keys(item.marks ?? {}).length > 0, "Beri nilai untuk setiap pilihan.")).min(1, "Beri nilai untuk setiap pilihan.").max(30, "Terlalu banyak pilihan."),
 });
 export type BallotInput = z.infer<typeof ballotSchema>;
 
+export const VOTE_OPTIONS_MAX = 12;
+export const VOTE_MINUTES_MAX = 60;
+/** What "Tambah waktu" adds to the countdown of an open vote. */
+export const VOTE_EXTRA_MINUTES = 5;
+
+/** A vote's words, options and settings, as Admin and the panitia's phone save them. */
+export const voteFields = {
+  id: z.uuid("Sesi vote tidak dikenali.").optional(),
+  title: z.string().trim().min(1, "Isi judul vote.").max(80),
+  description: z.string().trim().max(200),
+  durationMin: z.number().int().min(1, "Durasi 1 sampai 60 menit.").max(VOTE_MINUTES_MAX, "Durasi 1 sampai 60 menit."),
+  /** With its id a renamed option keeps its votes. */
+  options: z.array(z.object({ id: z.uuid("Pilihan tidak dikenali.").optional(), label: z.string().trim().min(1).max(60) })).min(2, "Isi minimal dua pilihan.").max(VOTE_OPTIONS_MAX)
+    .refine(list => new Set(list.map(option => option.label.toLowerCase())).size === list.length, "Ada pilihan yang namanya sama."),
+  settings: voteSettingsSchema,
+};
+export const voteSaveSchema = z.object(voteFields).strict();
+export type VoteSaveInput = z.infer<typeof voteSaveSchema>;
+
 export const voteControlSchema = z.object({
   id: z.uuid("Sesi vote tidak dikenali."),
-  action: z.enum(["buka", "tutup", "tampilkan", "sembunyikan"], "Aksi tidak dikenali."),
+  action: z.enum(["buka", "tutup", "tambah", "tampilkan", "sembunyikan", "giliran"], "Aksi tidak dikenali."),
+  /** giliran: the option to judge now, or null to pause. */
+  optionId: z.uuid("Pilihan tidak dikenali.").nullable().optional(),
 });
 export type VoteControlInput = z.infer<typeof voteControlSchema>;
 
@@ -83,8 +186,12 @@ export function isOwnOption(label: string, group: { number: number; name: string
   return (!!group.name && name === bare(group.name)) || name === String(group.number);
 }
 
+/** The number of the kelompok an option stands for, or null. */
+export const optionGroup = (label: string, groups: readonly { number: number; name: string }[]): number | null =>
+  groups.find(group => isOwnOption(label, group))?.number ?? null;
+
 /** Why this ballot cannot be saved now, or null. `options` are the ones on the viewer's ballot. */
-export function ballotProblem(session: SessionLike, options: readonly VoteOptionView[], ownIds: readonly string[], input: BallotInput["scores"], now: Date): string | null {
+export function ballotProblem(session: SessionLike, options: readonly VoteOptionView[], ownIds: readonly string[], input: BallotInput["scores"], now: Date, criteria: readonly { id: string }[] = []): string | null {
   const status = effectiveStatus(session, now);
   if (status === "menunggu") return "Vote ini belum dibuka.";
   if (status === "selesai") return "Vote ini sudah ditutup.";
@@ -94,25 +201,36 @@ export function ballotProblem(session: SessionLike, options: readonly VoteOption
   const given = new Set(input.map(item => item.optionId));
   if (given.size !== input.length) return "Setiap pilihan hanya dinilai sekali.";
   if (given.size !== known.size) return "Beri nilai untuk setiap pilihan.";
+  if (criteria.length ? input.some(item => criteria.some(({ id }) => item.marks?.[id] === undefined)) : input.some(item => item.score === undefined)) {
+    return criteria.length ? "Beri nilai untuk setiap kriteria." : "Beri nilai untuk setiap pilihan.";
+  }
   return null;
 }
 
-/** The three winners by average score (ties: more scores, then the option's order); only options someone scored. */
-export function topThree(options: readonly (VoteOptionView & { sort: number })[], ballots: readonly { optionId: string; score: number }[]): string[] {
-  const sum = new Map<string, { total: number; count: number }>();
-  for (const ballot of ballots) {
-    const entry = sum.get(ballot.optionId) ?? { total: 0, count: 0 };
-    entry.total += ballot.score;
-    entry.count += 1;
-    sum.set(ballot.optionId, entry);
-  }
+/** Judged in turns: the next option nobody judged yet, in their order; null when each had its turn. */
+export const nextTurnOption = <T extends { id: string; voters: number }>(options: readonly T[], activeId: string | null): T | null =>
+  options.find(option => option.id !== activeId && !option.voters) ?? null;
+
+export type BallotMark = { optionId: string; score: number; bod?: boolean; marks?: Record<string, number> | null };
+
+/** One ballot row as one number, by the criteria the session has now; a row without them keeps its score. */
+const ballotValue = (ballot: BallotMark, criteria: Criteria) => (ballot.marks ? mixCriteria(ballot.marks, criteria) : null) ?? ballot.score;
+
+/**
+ * The three winners by their result (the criteria mixed per ballot, then the BOD jury and the participants by their
+ * share); ties: more scores, then the option's order. Only options someone scored.
+ */
+export function topThree(options: readonly (VoteOptionView & { sort: number })[], ballots: readonly BallotMark[], settings: VoteSettings = PLAIN_VOTE): string[] {
   return options
-    .filter(option => (sum.get(option.id)?.count ?? 0) > 0)
     .map(option => {
-      const entry = sum.get(option.id)!;
-      return { option, average: entry.total / entry.count, count: entry.count };
+      const own = ballots.filter(ballot => ballot.optionId === option.id);
+      const values = (bod: boolean) => own.filter(ballot => (ballot.bod === true) === bod).map(ballot => ballotValue(ballot, settings.criteria));
+      const result = mixSides(values(false), values(true), settings.bodWeight);
+      // Rounded far below a visible difference, so equal results are a tie and not a rounding remainder.
+      return { option, result: result === null ? null : Math.round(result * 1e9), count: own.length };
     })
-    .sort((a, b) => b.average - a.average || b.count - a.count || a.option.sort - b.option.sort)
+    .filter((item): item is typeof item & { result: number } => item.result !== null)
+    .sort((a, b) => b.result - a.result || b.count - a.count || a.option.sort - b.option.sort)
     .slice(0, 3)
     .map(item => item.option.label);
 }
