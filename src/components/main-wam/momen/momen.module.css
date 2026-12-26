@@ -73,16 +73,16 @@
 .mineTag { position: absolute; left: 50%; top: var(--mw-space-16); z-index: 3; transform: translateX(-50%); pointer-events: none; }
 /* Doubled class: beats the kit button rule (position: relative) whatever order the CSS loads in. */
 .options.options { position: absolute; top: var(--mw-space-16); right: var(--mw-space-16); z-index: 5; }
-/* The bottom of the card: a dark gradient, the caption centred in white (wrapped, never cut), the reactions pill under it. */
+/* The bottom of the card: a light dark fade so the photo stays clear (owner, 25 Dec); the letters carry their own shadow to read on a light photo. The caption centred in white (wrapped, never cut), the reactions pill under it. */
 .cardFoot {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-4);
-  padding: 72px var(--mw-space-24) var(--mw-space-16); background: linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0 / 0.72)); pointer-events: none;
+  padding: 72px var(--mw-space-24) var(--mw-space-16); background: linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0 / 0.36) 72px); pointer-events: none;
 }
 .cardFoot > * { pointer-events: auto; }
 .card .cardFoot > button, .card .cardFoot > div { position: relative; left: auto; bottom: auto; }
 .cardCaption {
   margin: 0; max-width: 100%; color: var(--mw-media-on); font: 500 15px/21px var(--mw-font-sans); text-align: center; text-wrap: pretty;
-  overflow-wrap: anywhere; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); pointer-events: none;
+  overflow-wrap: anywhere; text-shadow: 0 0 2px rgb(0 0 0 / 0.8), 0 1px 4px rgb(0 0 0 / 0.7), 0 0 12px rgb(0 0 0 / 0.5); pointer-events: none;
 }
 
 .burst { position: absolute; left: 50%; top: 50%; z-index: 4; width: 96px; height: 96px; margin: -48px 0 0 -48px; display: flex; align-items: center; justify-content: center; font-size: 80px; line-height: 1; pointer-events: none; animation: burst 700ms var(--mw-ease-decelerate) forwards; }

@@ -17,7 +17,7 @@
 }
 
 /* In the photo, top left (owner, 24 Des): avatar, name, and under it "JJ.MM di Tempat · KELOMPOK".
-   The scrim is laid twice (about 80% dark) through the text and fades out below it, so white text keeps AA on a white photo. */
+   The photo is never darkened (owner, 25 Dec): only the letters carry a shadow, so white text still reads on a light photo. */
 .photoHead {
   position: absolute;
   top: 0;
@@ -26,10 +26,7 @@
   display: flex;
   align-items: center;
   gap: var(--mw-space-8);
-  padding: var(--mw-space-12) var(--mw-space-12) var(--mw-space-32);
-  background:
-    linear-gradient(to bottom, var(--mw-media-scrim), var(--mw-media-scrim) calc(100% - var(--mw-space-32)), transparent),
-    linear-gradient(to bottom, var(--mw-media-scrim), var(--mw-media-scrim) calc(100% - var(--mw-space-32)), transparent);
+  padding: var(--mw-space-12);
   color: var(--mw-media-on);
   pointer-events: none;
 }
@@ -37,6 +34,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  text-shadow: 0 0 2px var(--mw-media-scrim), 0 1px 3px var(--mw-media-scrim), 0 0 8px var(--mw-media-scrim);
 }
 .photoHeadName {
   font: var(--mw-type-body-strong);

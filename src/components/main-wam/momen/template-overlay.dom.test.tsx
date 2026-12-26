@@ -37,7 +37,7 @@ describe("the preview of a sign is its op list", () => {
         if (op.stretchW) { expect(node.getAttribute("textLength")).toBe(String(op.stretchW)); expect(node.getAttribute("lengthAdjust")).toBe("spacingAndGlyphs"); }
         if (op.rotate) expect(node.getAttribute("transform")).toBe(`rotate(${op.rotate} ${op.x} ${op.y})`);
       });
-      expect(svg.querySelectorAll("rect").length).toBe(ops.filter(op => op.k === "rect" || op.k === "grad" || op.k === "frame").length);
+      expect(svg.querySelectorAll("rect").length).toBe(ops.filter(op => op.k === "rect" || op.k === "frame").length);
       expect(svg.querySelectorAll("path").length).toBe(ops.filter(op => op.k === "path").length);
       expect(svg.querySelectorAll("image[data-logo]").length).toBe(ops.filter(op => op.k === "logo").length);
       expect(svg.querySelectorAll("image:not([data-logo])").length).toBe(ops.filter(op => op.k === "net").length);

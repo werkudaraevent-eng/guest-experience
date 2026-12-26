@@ -118,12 +118,6 @@ export function drawTemplate(ctx: CanvasRenderingContext2D, ops: TemplateOp[], a
         ctx.beginPath();
         op.points.forEach(([x, y], index) => (index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
         ctx.stroke();
-      } else if (op.k === "grad") {
-        const gradient = ctx.createLinearGradient(0, op.y, 0, op.y + op.h);
-        gradient.addColorStop(0, withAlpha(op.color, op.dir === "down" ? op.a0 : op.a1));
-        gradient.addColorStop(1, withAlpha(op.color, op.dir === "down" ? op.a1 : op.a0));
-        ctx.fillStyle = gradient;
-        ctx.fillRect(op.x, op.y, op.w, op.h);
       } else if (op.k === "frame") {
         ctx.globalAlpha = op.opacity ?? 1;
         ctx.strokeStyle = op.color;
