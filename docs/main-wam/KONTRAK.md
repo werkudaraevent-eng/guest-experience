@@ -795,10 +795,26 @@ Pemilik: "harusnya di bawah podium list lengkap kelompoknya ada 6 jadi tampilkan
 podium tiga besar, lalu daftar **semua** kelompok (peringkat 1 sampai 6, tiga besar ikut lagi), menggantikan tabel 4 sampai 6 (24 Des).
 Kelompok sendiri diberi latar dan tulisan "Kelompokmu". Sebelum ada poin: tanpa podium dan tanpa peringkat. Rapor kelompokku tetap di
 bawahnya, satu baris per sumber poin, ditambah **Penyesuaian** bila panitia memberi poin di luar sumber itu (bukan nol), supaya
-rincian selalu cocok dengan total. Lingkaran kelompok di layar ini berisi huruf awal nama, bukan nomor kelompok (`GroupBadge mark`),
+rincian selalu cocok dengan total. Lingkaran kelompok berisi foto tim atau gambar standarnya, bukan nomor kelompok (lihat bagian berikut),
 supaya nomor tidak terbaca sebagai peringkat. Selama saklar peringkat mati, peserta
 tidak melihat baris Klasemen WAM di Saya dan halamannya hanya layar kosong "Klasemen belum dibuka" (tanpa menyebut Award Night). BOD
 dan Panitia tetap melihat Klasemen lengkap, tanpa catatan apa pun.
+
+## Gambar standar dan foto tiap kelompok (26 Des 2026, permintaan pemilik)
+
+Pemilik: selama foto tim belum ada, pakai gambar standar yang cocok dengan nama model AI tim itu, supaya layar visual, Vote, dan
+Klasemen bisa memakai foto masing-masing.
+
+- **Gambar** (`lib/main-wam/kelompok-gambar.ts`, berkas `public/wam/tim/`): OPUS piano besar, HAIKU origami bangau, CARBON berlian,
+  NEON tabung neon, ASTRA bintang, LUNA bulan purnama, di atas warna tim. Dibuat dengan model gambar; tanpa logo pembuat model dan
+  tanpa orang. Tiap tim punya versi persegi (lencana) dan 3:2 (`-lebar`, kartu Kelompokku dan admin).
+- **Satu jalan masuk**: `GroupBadge` (HP) dan `Badge` di `TvFrame` (TV) menggambar `TeamImage`: foto tim di atas gambar standar, jadi
+  foto yang belum ada, sedang dimuat, atau gagal selalu menyisakan gambar standar. Layar cukup memberi nomor kelompok.
+- **Alamat foto** datang lewat `TeamPhotosProvider`: di HP dari `(app)/layout` (hanya setelah kelompok terbit), di TV dari
+  `LayarView.teamPhotos`. TV membuka foto lewat `/api/layar/{key}/tim/{nomor}` dengan kunci layarnya sendiri.
+- **Beban**: daftar foto dibaca paling banyak dua kali semenit per server; peramban memakai ulang pengalihan foto 50 menit. Foto baru
+  tampil di layar lain paling lambat sekitar 30 detik setelah layar itu mengambil data lagi.
+- Layar tidak menjelaskan bahwa itu gambar standar (pemilik, 26 Des 2026): cukup gambarnya, terserah tim mau mengganti atau tidak.
 
 ## Profil teman sekamar (Kamar, 24 Nov 2026)
 

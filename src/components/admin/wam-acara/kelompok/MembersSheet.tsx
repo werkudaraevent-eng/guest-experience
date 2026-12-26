@@ -60,7 +60,7 @@ export function MembersSheet({ group, directory, busy, onClose, onCoordinator, o
       <span className={css.push}>{chosen.length > 0 ? <ConsoleButton variant="primary" disabled={busy !== null} onClick={() => onMove(chosen)}>Pindahkan {chosen.length} orang</ConsoleButton> : <span className={css.small}>Centang beberapa orang untuk memindahkan sekaligus.</span>}</span>
       <ConsoleButton onClick={onClose}>Tutup</ConsoleButton>
     </>}>
-    {photo !== undefined && <PhotoSection groupId={group.id} label={groupLabel(group)} photo={photo} busy={busy}
+    {photo !== undefined && <PhotoSection groupId={group.id} number={group.number} label={groupLabel(group)} photo={photo} busy={busy}
       onUpload={file => onPhotoUpload?.(file)} onReset={() => onPhotoReset?.()} onRemove={() => onPhotoRemove?.()} />}
     <section className={own.identity} aria-labelledby={`identitas-${group.id}`}>
       <h3 id={`identitas-${group.id}`} className={own.identityTitle}>Identitas tim</h3>

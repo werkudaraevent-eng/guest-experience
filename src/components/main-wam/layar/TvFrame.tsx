@@ -1,7 +1,8 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { cx } from "@/components/main-wam/ui";
+import { cx, TeamImage } from "@/components/main-wam/ui";
+import { teamPicture } from "@/lib/main-wam/kelompok-gambar";
 import { countdownText } from "@/lib/main-wam/layar";
 import css from "./tv.module.css";
 
@@ -15,10 +16,12 @@ const WORDMARK = "/wam/kv/wordmark-shaping-tomorrow.webp";
 
 export const teamStyle = (group: number | null | undefined) => (group ? ({ "--vt-team": `var(--mw-group-${Math.min(6, Math.max(1, group))})` } as CSSProperties) : undefined);
 
+/** A kelompok's face on the TV: its photo, or its standard picture until it has one; anything else its number. */
 export function Badge({ group, fallback, size }: { group: number | null | undefined; fallback?: ReactNode; size?: "xl" | "l" | "s" }) {
   return (
     <span className={cx(css.badge, !!group && css.badgeTeam, size === "xl" && css.badgeXl, size === "l" && css.badgeL, size === "s" && css.badgeS)} style={teamStyle(group)} aria-hidden="true">
-      {group ?? fallback}
+      {group ? !teamPicture(group) && group : fallback}
+      {!!group && <TeamImage number={group} />}
     </span>
   );
 }

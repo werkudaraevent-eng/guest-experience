@@ -46,7 +46,7 @@
 .optionsDim .option { opacity: 0.72; }
 .optName { min-width: 0; font-size: calc(38 * var(--px)); line-height: calc(44 * var(--px)); font-weight: 700; color: var(--tv-strong); overflow-wrap: anywhere; }
 .badge { flex: none; width: calc(76 * var(--px)); height: calc(76 * var(--px)); border-radius: calc(18 * var(--px)); display: grid; place-items: center; background: var(--mw-primary-container); color: var(--mw-on-primary-container); font: 800 calc(40 * var(--px)) / 1 var(--mw-display-font); font-variant-numeric: tabular-nums; }
-.badgeTeam { background: var(--vt-team); box-shadow: 0 0 0 calc(4 * var(--px)) var(--tv-ring); color: var(--mw-media-on); }
+.badgeTeam { position: relative; overflow: hidden; background: var(--vt-team); box-shadow: 0 0 0 calc(4 * var(--px)) var(--tv-ring); color: var(--mw-media-on); }
 .badgeL { width: calc(104 * var(--px)); height: calc(104 * var(--px)); border-radius: calc(24 * var(--px)); font-size: calc(56 * var(--px)); }
 .badgeXl { width: calc(168 * var(--px)); height: calc(168 * var(--px)); border-radius: calc(36 * var(--px)); font-size: calc(96 * var(--px)); }
 

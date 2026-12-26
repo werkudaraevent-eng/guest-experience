@@ -8,6 +8,7 @@ import { MainWamShell, SignInFirst } from "@/components/main-wam/shell";
 import { mainWamGate, mainWamRole, showsCommitteeTab } from "@/lib/main-wam/access";
 import { homeGreeting } from "@/lib/main-wam/greeting";
 import { QR_ABSEN_VISIBLE, moduleOn } from "@/lib/main-wam/modules";
+import { teamPhotoUrls } from "@/lib/server/main-wam/kelompok-foto";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { mainWamUnread } from "@/lib/server/main-wam/notes";
 import { scheduleVersion } from "@/lib/server/main-wam/peserta/version";
@@ -33,8 +34,8 @@ export default async function MainWamAppLayout({ children, sheet }: { children: 
   if (gate.kind === "tutup") notFound();
   if (gate.kind === "login" || !viewer) return gate.kind === "login" && gate.page === "main" ? children : <SignInFirst />;
   // The schedule's version word as this screen is drawn: ScheduleWatch reloads the screen when it moves (a change by panitia or the admin).
-  const [unread, lang, version] = await Promise.all([mainWamUnread(viewer.id), readLang(), scheduleVersion().catch(() => null)]);
-  return <MainWamShell greeting={homeGreeting(new Date(), viewer.name, settings.event, mainWamRole(viewer), lang)} unread={unread} committee={showsCommitteeTab(viewer)} demo={settings.moduleConfig.demo}>
+  const [unread, lang, version, teamPhotos] = await Promise.all([mainWamUnread(viewer.id), readLang(), scheduleVersion().catch(() => null), settings.groupsPublished ? teamPhotoUrls() : {}]);
+  return <MainWamShell greeting={homeGreeting(new Date(), viewer.name, settings.event, mainWamRole(viewer), lang)} unread={unread} committee={showsCommitteeTab(viewer)} demo={settings.moduleConfig.demo} teamPhotos={teamPhotos}>
     {children}
     {sheet}
     <SessionSheetPending />

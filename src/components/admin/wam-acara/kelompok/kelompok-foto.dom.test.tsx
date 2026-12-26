@@ -36,12 +36,14 @@ describe("Foto kelompok in Admin", () => {
 
   it("sets a photo picked by the admin, and removes it", async () => {
     const section = draw({ [first.id]: view() });
-    expect(section.textContent).toContain("Belum ada foto");
+    // The team's own picture, without a line that explains it (owner, 26 Dec 2026).
+    expect(within(section).getByRole("img").getAttribute("src")).toMatch(/^\/wam\/tim\/\w+-lebar\.webp$/);
+    expect(section.textContent).not.toMatch(/standar|belum ada foto/i);
     const input = section.querySelector("input[type=file]") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "tim.jpg", { type: "image/jpeg" })] } });
     await waitFor(() => expect(within(screen.getByRole("region", { name: "Foto kelompok" })).getByRole("img").getAttribute("src")).toBe("blob:foto"));
     fireEvent.click(within(screen.getByRole("region", { name: "Foto kelompok" })).getByRole("button", { name: "Hapus foto" }));
-    await waitFor(() => expect(screen.getByRole("region", { name: "Foto kelompok" }).textContent).toContain("Belum ada foto"));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "Foto kelompok" })).getByRole("img").getAttribute("src")).toMatch(/^\/wam\/tim\//));
   });
 
   it("says it waits before the migration, with nothing to press", () => {

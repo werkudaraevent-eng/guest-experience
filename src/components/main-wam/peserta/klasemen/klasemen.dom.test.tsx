@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { EMPTY_SCORES, type GroupStanding } from "@/lib/main-wam/klasemen";
+import { TeamPhotosProvider } from "@/components/main-wam/ui";
 import { KlasemenScreen, membersByName, rankedStandings } from "./KlasemenScreen";
 
 /* Klasemen WAM: a kelompok row opens a sheet with its members only (owner, 24 Dec 2026). */
@@ -115,11 +116,15 @@ describe("Klasemen WAM", () => {
     expect(screen.getAllByText("Kelompokmu")).toHaveLength(1);
   });
 
-  it("puts the kelompok's letter in its badge, never its number, so only the place is a number", () => {
-    render(<KlasemenScreen canPeek={false} revealed groups={six} myGroupId={null} />);
-    expect(rowOf(/ASTRA/).textContent).toBe("5AASTRA5");
+  it("shows the kelompok's picture, or its own photo once it has one, and never its number next to the place", () => {
+    render(<TeamPhotosProvider photos={{ 5: "/foto/astra?v=2" }}><KlasemenScreen canPeek={false} revealed groups={six} myGroupId={null} /></TeamPhotosProvider>);
+    expect(rowOf(/ASTRA/).textContent).toBe("5ASTRA5");
+    const sources = (name: RegExp) => [...rowOf(name).querySelectorAll("img")].map(img => img.getAttribute("src"));
+    // The photo lies over the standard picture, which stays in its place while the photo loads or fails.
+    expect(sources(/ASTRA/)).toEqual(["/wam/tim/astra.webp", "/foto/astra?v=2"]);
+    expect(sources(/LUNA/)).toEqual(["/wam/tim/luna.webp"]);
     const first = within(screen.getByRole("list", { name: "Tiga besar" })).getAllByRole("button")[1];
-    expect(first.textContent).toBe("NNEON50 poin1");
+    expect(first.textContent).toBe("NEON50 poin1");
   });
 
   it("shows the panitia's adjustment in the rapor only when there is one, so the rows add up to the total", () => {

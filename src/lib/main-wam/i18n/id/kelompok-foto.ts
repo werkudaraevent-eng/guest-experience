@@ -6,6 +6,7 @@
 export const idKelompokFoto = {
   "kelompokFoto.alt": "Foto kelompok {name}",
   "kelompokFoto.empty": "Belum ada foto kelompok",
+  "kelompokFoto.pictureAlt": "Gambar kelompok {name}",
   "kelompokFoto.add": "Pasang foto kelompok",
   "kelompokFoto.change": "Ganti foto kelompok",
   "kelompokFoto.left": "Sisa {n} kali",

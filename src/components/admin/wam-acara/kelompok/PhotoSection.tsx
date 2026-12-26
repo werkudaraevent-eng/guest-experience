@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { ConsoleButton } from "@/components/console";
 import { Notice } from "@/components/ui";
 import { TEAM_PHOTO_MAX_CHANGES, type TeamPhotoView } from "@/lib/main-wam/kelompok-foto";
+import { teamPicture } from "@/lib/main-wam/kelompok-gambar";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
 import own from "./kelompok-admin.module.css";
 
@@ -12,8 +13,8 @@ import own from "./kelompok-admin.module.css";
  * are used, and the admin's three actions. The admin's own upload never counts; "Kembalikan jatah" sets the
  * count to 0; "Hapus foto" removes the photo and leaves the count. Null `photo`: the migration has not run.
  */
-export function PhotoSection({ groupId, label, photo, busy, onUpload, onReset, onRemove }: {
-  groupId: string; label: string; photo: TeamPhotoView | null; busy: string | null;
+export function PhotoSection({ groupId, number, label, photo, busy, onUpload, onReset, onRemove }: {
+  groupId: string; number: number; label: string; photo: TeamPhotoView | null; busy: string | null;
   onUpload: (file: File) => void; onReset: () => void; onRemove: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -25,6 +26,7 @@ export function PhotoSection({ groupId, label, photo, busy, onUpload, onReset, o
       <Notice tone="warning">Foto kelompok menunggu pembaruan sistem, jadi belum bisa dipasang. Hubungi tim CoE.</Notice>
     </section>;
   }
+  const picture = teamPicture(number, "lebar");
   const used = Math.min(photo.changes, TEAM_PHOTO_MAX_CHANGES);
   return <section className={own.identity} aria-labelledby={`foto-${groupId}`}>
     <h3 id={`foto-${groupId}`} className={own.identityTitle}>Foto kelompok</h3>
@@ -32,7 +34,10 @@ export function PhotoSection({ groupId, label, photo, busy, onUpload, onReset, o
       {photo.url
         // eslint-disable-next-line @next/next/no-img-element
         ? <img className={own.photo} src={photo.url} alt={`Foto ${label}`} width={240} height={160} />
-        : <div className={own.photoEmpty}>Belum ada foto</div>}
+        : picture
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img className={own.photo} src={picture} alt={`Gambar ${label}`} width={240} height={160} />
+          : <div className={own.photoEmpty}>Belum ada foto</div>}
       <div className={own.photoText}>
         <p>Anggota sudah memakai <strong>{used} dari {TEAM_PHOTO_MAX_CHANGES}</strong> kali ganti foto.{photo.left === 0 ? " Mereka tidak bisa mengganti lagi sampai jatahnya dikembalikan." : ""}</p>
         <p className={own.photoHint}>Foto yang dipasang panitia tidak mengurangi jatah anggota.</p>

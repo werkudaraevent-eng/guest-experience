@@ -5,19 +5,25 @@ import { Camera, ImagePlus } from "lucide-react";
 import { Button, ProgressBar, Sheet, Text, useToast } from "@/components/main-wam/ui";
 import { useT } from "@/components/main-wam/i18n";
 import { teamPhotoState, TEAM_PHOTO_MAX_CHANGES, type TeamPhotoView } from "@/lib/main-wam/kelompok-foto";
+import { teamPicture } from "@/lib/main-wam/kelompok-gambar";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest, MwRequestError } from "../request";
 import { prepareTeamPhoto, uploadTeamPhoto, type TeamPhotoTicket } from "./fotoUnggah";
 import css from "./kelompok.module.css";
 
-/** The photo at the top of the team card, or the team's name in its place while there is none. */
-export function TeamPhotoFrame({ name, url }: { name: string; url: string | null }) {
+/** The photo at the top of the team card. While there is none: the team's own picture, without a caption (or its name, for a kelompok without a picture). */
+export function TeamPhotoFrame({ number, name, url }: { number: number; name: string; url: string | null }) {
   const t = useT();
   if (url) {
     // A private photo behind the app's redirect: a plain <img> (next/image would fetch it through the optimizer).
     // eslint-disable-next-line @next/next/no-img-element
     return <img className={css.photo} src={url} alt={t("kelompokFoto.alt", { name })} width={1280} height={853} decoding="async" />;
+  }
+  const picture = teamPicture(number, "lebar");
+  if (picture) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className={css.photo} src={picture} alt={t("kelompokFoto.pictureAlt", { name })} width={1024} height={683} decoding="async" />;
   }
   return <div className={css.photoEmpty} role="img" aria-label={t("kelompokFoto.empty")}>
     <span className={css.photoEmptyName} aria-hidden>{name}</span>

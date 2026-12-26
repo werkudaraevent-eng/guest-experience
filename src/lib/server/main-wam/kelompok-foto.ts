@@ -5,6 +5,7 @@ import {
   canChange, changesLeft, isTeamPhotoKeyOf, TEAM_PHOTO_MIGRATION, teamPhotoKey, teamPhotoVersion,
   type TeamPhotoConfirm, type TeamPhotoStart, type TeamPhotoView,
 } from "@/lib/main-wam/kelompok-foto";
+import type { TeamPhotoUrls } from "@/lib/main-wam/kelompok-gambar";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { mainWamAdminApi, mainWamApi } from "@/lib/routes";
 import { ServiceError } from "../config";
@@ -68,6 +69,44 @@ export async function teamPhotoRecords(): Promise<Map<string, TeamPhotoRecord> |
   } catch { return null; }
 }
 
+const SHARED_MS = 30_000;
+let shared: { at: number; rows: Promise<{ id: string; number: number; version: string }[]> } | null = null;
+/** After a change here the next reader asks again (another server follows within SHARED_MS). */
+export const clearTeamPhotoShare = () => { shared = null; };
+
+/**
+ * The kelompok that have a photo, read at most twice a minute per server: the app's frame and every TV ask for them, and
+ * they change a few times in the whole event. Fails soft (nothing: every kelompok then shows its standard picture).
+ */
+async function uploadedPhotos(): Promise<{ id: string; number: number; version: string }[]> {
+  if (!isR2Configured()) return [];
+  if (!shared || Date.now() - shared.at >= SHARED_MS) {
+    const mine = {
+      at: Date.now(),
+      rows: (async () => {
+        const { data, error } = await db().from("mw_groups").select("id,number,photo_key,photo_updated_at").limit(200);
+        if (error) throw error;
+        return ((data ?? []) as unknown as (Row & { number: number })[]).filter(row => row.photo_key)
+          .map(row => ({ id: row.id, number: Number(row.number), version: teamPhotoVersion(row.photo_updated_at) }));
+      })(),
+    };
+    shared = mine;
+    mine.rows.catch(() => { if (shared === mine) shared = null; });
+  }
+  return shared.rows.catch(() => []);
+}
+
+/** Every uploaded photo's address by kelompok number, for the badges (GroupBadge, the TV's Badge). */
+export async function teamPhotoUrls(address: (group: { id: string; number: number }, version: string) => string = (group, version) => mainWamApi.teamPhoto(group.id, version)): Promise<TeamPhotoUrls> {
+  return Object.fromEntries((await uploadedPhotos()).map(row => [row.number, address(row, row.version)]));
+}
+
+/** The storage address of a kelompok's photo by its number (the TV, which has no sign-in), or null without one. */
+export async function teamPhotoAddressOf(number: number): Promise<string | null> {
+  const row = (await uploadedPhotos()).find(item => item.number === number);
+  return row ? teamPhotoAddress(row.id) : null;
+}
+
 /** What a screen shows, with the app address it opens the photo through (participant or admin). */
 export function teamPhotoView(groupId: string, record: TeamPhotoRecord | null, migrated: boolean, address: (groupId: string, version: string) => string = mainWamApi.teamPhoto): TeamPhotoView {
   const changes = record?.changes ?? 0;
@@ -90,11 +129,14 @@ export async function adminTeamPhotos(): Promise<Record<string, TeamPhotoView> |
   return Object.fromEntries([...records].map(([id, record]) => [id, teamPhotoView(id, record, true, mainWamAdminApi.groupPhoto)]));
 }
 
-/** A short-lived storage address of a kelompok's photo (5 minutes), or null without one. */
+/** How long the storage address works, and how long a browser may reuse the redirect to it (as Momen's small photos). */
+const ADDRESS_SECONDS = 3600;
+export const TEAM_PHOTO_CACHE = "private, max-age=3000";
+/** A short-lived storage address of a kelompok's photo (an hour), or null without one. */
 export async function teamPhotoAddress(groupId: string): Promise<string | null> {
   const { record } = await teamPhotoRecord(groupId);
   if (!record?.key || !isR2Configured()) return null;
-  return presignDownload(record.key, { seconds: 300 }).catch(() => { throw new ServiceError(503, "Foto belum dapat dibuka. Coba lagi sebentar."); });
+  return presignDownload(record.key, { seconds: ADDRESS_SECONDS }).catch(() => { throw new ServiceError(503, "Foto belum dapat dibuka. Coba lagi sebentar."); });
 }
 
 /* ── Upload token ─────────────────────────────────────────────────────────────────────────────── */
@@ -169,6 +211,7 @@ export async function confirmTeamPhoto(context: MainWamContext, input: TeamPhoto
       .eq("id", groupId).eq("photo_changes", record.changes).select("id");
     if (error) { await discard(input.key); fail(error); }
     if (Array.isArray(data) && data.length > 0) {
+      clearTeamPhotoShare();
       if (record.key && record.key !== input.key) await discard(record.key);
       return teamPhotoView(groupId, { groupId, key: input.key, changes: record.changes + 1, updatedAt: at }, true);
     }
@@ -202,6 +245,7 @@ export async function adminSetTeamPhoto(groupId: string, input: TeamPhotoConfirm
   const at = new Date(now).toISOString();
   const { error } = await db().from("mw_groups").update({ photo_key: input.key, photo_updated_at: at, photo_updated_by: actorId }).eq("id", groupId);
   if (error) { await discard(input.key); fail(error); }
+  clearTeamPhotoShare();
   if (before.key && before.key !== input.key) await discard(before.key);
   return { ...before, key: input.key, updatedAt: at };
 }
@@ -214,12 +258,13 @@ export async function adminResetTeamPhotoCount(groupId: string): Promise<TeamPho
   return { ...before, changes: 0 };
 }
 
-/** The photo removed (the count stays): the card shows the team's name again. */
+/** The photo removed (the count stays): the card shows the team's standard picture again. */
 export async function adminRemoveTeamPhoto(groupId: string, actorId: string | null, now = Date.now()): Promise<TeamPhotoRecord> {
   const before = await adminRecord(groupId);
   const at = new Date(now).toISOString();
   const { error } = await db().from("mw_groups").update({ photo_key: null, photo_updated_at: at, photo_updated_by: actorId }).eq("id", groupId);
   if (error) fail(error);
+  clearTeamPhotoShare();
   await discard(before.key);
   return { ...before, key: null, updatedAt: at };
 }
