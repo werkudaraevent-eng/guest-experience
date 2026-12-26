@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Camera, Images, Plus } from "lucide-react";
 import { Words } from "@/components/main-wam/i18n";
@@ -14,21 +15,22 @@ import { MomenQueueRunner } from "./upload/QueueRunner";
 import css from "./beranda-momen.module.css";
 
 /**
- * P01: the Momen tile on Beranda (prototipe .ft.mm), the right half of the pair beside Jejak karbon: X SLOT (fondasi), owner agen B; agen A renders it as it is. It also
+ * P01: the Momen card on Beranda, under Jejak karbon: X SLOT (fondasi), owner agen B; agen A renders it as it is. The mosaic is
+ * made of the same photos, so it is the lower part of this card (`mosaic`), with a link of its own (owner, 26 Dec 2026). The card also
  * starts sending photos still queued on this phone (U03): the app was opened.
  */
-export async function BerandaMomen({ context, now }: { context: MainWamContext; now: Date }) {
+export async function BerandaMomen({ context, now, mosaic }: { context: MainWamContext; now: Date; /** BerandaMozaik while its module is on. */ mosaic?: ReactNode }) {
   const lang = await readLang();
   const news = await newForMe(context).catch(() => ({ unseen: 0, total: 0, latest: [], migrated: false }));
   // "Sari mengunggah di Aula Utama · 2 mnt lalu": the newest photo of someone else, with the name Momen itself shows on it. Never the person's own.
   const latest = news.latest.find(photo => !photo.mine);
   const place = latest?.sessionId ? (await sessionById(latest.sessionId).catch(() => null))?.title ?? null : null;
   const by = latest ? uploadedByText(latest.owner.name, place, latest.visibleAt, now, lang) : null;
-  return <MomenCard photos={news.latest.map(photo => photo.src.kecil)} unseen={news.unseen} by={by} sub={news.migrated ? newPhotosText(news.unseen, news.total, lang) : t(lang, "momen.noneYet")} />;
+  return <MomenCard photos={news.latest.map(photo => photo.src.kecil)} unseen={news.unseen} by={by} sub={news.migrated ? newPhotosText(news.unseen, news.total, lang) : t(lang, "momen.noneYet")} mosaic={mosaic} />;
 }
 
 /** The card itself (also for previews): the photos are never darkened or written on (owner, 25 Dec 2026). */
-export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true }: { photos: (string | null)[]; sub: string; /** "Sari mengunggah di Aula Utama · 2 mnt lalu": replaces `sub` when there is a photo of someone else. */ by?: string | null; /** How many are new: the "12 baru" at the top right. */ unseen?: number; runner?: boolean }) {
+export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true, mosaic }: { photos: (string | null)[]; sub: string; /** "Sari mengunggah di Aula Utama · 2 mnt lalu": replaces `sub` when there is a photo of someone else. */ by?: string | null; /** How many are new: the "12 baru" at the top right. */ unseen?: number; runner?: boolean; /** The mosaic part (MozaikPart), under the button. */ mosaic?: ReactNode }) {
   const three = [0, 1, 2].map(index => photos[index] ?? null);
   return <Card as="article" className={css.tile}>
     {runner && <MomenQueueRunner />}
@@ -43,5 +45,6 @@ export function MomenCard({ photos, sub, by = null, unseen = 0, runner = true }:
     <span className={css.line}>{by ?? sub}</span>
     </Link>
     <Button variant="tonal" size="m" block icon={Plus} href={mainWamPath.camera()}><Words k="momen.takePhoto" /></Button>
+    {mosaic}
   </Card>;
 }

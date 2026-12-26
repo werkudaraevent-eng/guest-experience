@@ -51,11 +51,10 @@ export default async function HomePage() {
   const home = navigator && data.card?.kind === "voting" ? { ...data, card: null } : data;
   return <>{tanya && <TanyaAiAction role={tanyaRoleOf(context.viewer)} who={context.viewer.name} />}<BerandaScreen data={home} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
     absen: data.session ? <SessionAbsen session={data.session} context={context} now={now} home /> : null,
-    momen: <BerandaMomen context={context} now={now} />,
+    momen: <BerandaMomen context={context} now={now} mosaic={!navigator && moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null} />,
     navigator: navigator ? <NavigatorShortcuts /> : null,
     misi: navigator ? null : <BerandaMisi context={context} now={now} />,
     klasemen: navigator ? null : <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} myGroupId={context.viewer.group?.id ?? null} />,
-    mozaik: !navigator && moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null,
     carbon: <BerandaCarbon context={context} now={now} />,
     peta: <BerandaPeta context={context} />,
     special: specials.length ? <>{specials.map(card => card.kind === "undangan"

@@ -16,7 +16,7 @@ import { MomenCard } from "@/components/main-wam/momen/BerandaMomen";
 import { CarbonCard } from "@/components/main-wam/peserta/karbon/CarbonCard";
 import { carbonPageView } from "@/lib/main-wam/peserta/carbon-saya";
 import { sampleCarbon, samplePersonalCarbon } from "@/lib/main-wam/peserta/sample";
-import { MozaikCard } from "@/components/main-wam/momen/BerandaMozaik";
+import { MozaikPart } from "@/components/main-wam/momen/BerandaMozaik";
 import { letterCells } from "@/lib/main-wam/momen/mosaic";
 import { number } from "@/lib/main-wam/i18n";
 import { MisiCard } from "@/components/main-wam/misi/MisiCard";
@@ -51,7 +51,7 @@ function MozaikStandIn({ lang }: { lang: Lang }) {
   const letters = [...cells].map((cell, index) => (cell === "." ? -1 : index)).filter(index => index >= 0);
   const filledCells = letters.filter((_, position) => position % 10 < 7);
   const summary = { columns: 50, rows: 36, cells, filledCells, filled: filledCells.length, total: letters.length, mine: 8, migrated: true };
-  return <MozaikCard summary={summary} title={lang === "en" ? "Mosaic WAM 2026" : "Mozaik WAM 2026"} filled={number(lang, summary.filled)}
+  return <MozaikPart summary={summary} title={lang === "en" ? "Mosaic WAM 2026" : "Mozaik WAM 2026"} filled={number(lang, summary.filled)}
     rest={`${lang === "en" ? "of" : "dari"} ${number(lang, summary.total)} ${lang === "en" ? "photos" : "foto"} · 8 ${lang === "en" ? "yours" : "fotomu"}`} />;
 }
 
@@ -89,8 +89,8 @@ export default async function PreviewBeranda({ searchParams }: { searchParams: P
     <BerandaScreen data={data} serverNow={now.toISOString()} since={hhmm(new Date(now.getTime() - 2 * 60_000).toISOString(), lang)} live={false} forceOffline={params.status === "offline"}
       slots={{ absen: <AbsenStandIn home qr={params.qr === "1" ? true : undefined} />, misi: misiStandIn(now, params.misi),
         klasemen: <BerandaKlasemen open={params.klasemen !== "tutup"} groups={klasemenStandIn(params.poin)} myGroupId={params.tim === "tanpa" ? null : SAMPLE_GROUPS_V2[Number(params.tim ?? 3) - 1]?.id ?? null} />,
-        momen: <MomenCard photos={[demoPicture(5), demoPicture(0), demoPicture(2)]} unseen={params.waktu === "berangkat" ? 3 : 12} by={uploadedByText("Sari", "Aula Utama", new Date(now.getTime() - 2 * 60_000).toISOString(), now, lang)} sub={`${params.waktu === "berangkat" ? 3 : 12} foto baru`} runner={false} />,
-        mozaik: params.mozaik === "mati" ? null : <MozaikStandIn lang={lang} />,
+        momen: <MomenCard photos={[demoPicture(5), demoPicture(0), demoPicture(2)]} unseen={params.waktu === "berangkat" ? 3 : 12} by={uploadedByText("Sari", "Aula Utama", new Date(now.getTime() - 2 * 60_000).toISOString(), now, lang)} sub={`${params.waktu === "berangkat" ? 3 : 12} foto baru`} runner={false}
+          mosaic={params.mozaik === "mati" ? null : <MozaikStandIn lang={lang} />} />,
         peta: params.peta === "mati" ? null : <PetaCard points={participantPlaces(seedPlaces(), HOTEL_DEFAULT).map(place => place.point)} count={participantPlaces(seedPlaces(), HOTEL_DEFAULT).length} />,
         carbon: params.karbon === "mati" ? null : <CarbonCard view={carbonPageView(params.karbon === "belum" ? null : samplePersonalCarbon(), sampleCarbon(), now, lang).mine} /> }} />
   </Frame>;
