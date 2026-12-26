@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { BINGO_SCHEDULE, bingoTimeLeft } from "@/lib/main-wam/bingo";
-import { gtsSessionOpen, gtsShownLevels } from "@/lib/main-wam/gts";
+import { gtsGameName, gtsSessionOpen, gtsShownLevels } from "@/lib/main-wam/gts";
 import {
   LAYAR_GAMES, LAYAR_PHOTOS, LAYAR_TITLES, isLayarGame, layarSession,
   type BingoLayar, type GtsLayar, type KaraokeLayar, type LayarGame, type LayarLink, type LayarPhase, type LayarPhoto, type LayarTeam, type LayarView,
@@ -109,7 +109,7 @@ async function gtsLayar(now: Date): Promise<GtsLayar> {
   const teams = teamsOf(groups, id => played.has(id));
   // A closing time already past while still open means "until it is closed by hand": no countdown to show.
   const closesAt = session.closesAt && Date.parse(session.closesAt) > now.getTime() ? session.closesAt : null;
-  return { ...base, phase: session.phase, title: session.title, person: colleagues.size > 0, closesAt, teams, levelsDone: done.length, levelsTotal: totalOf(teams) * levels.length };
+  return { ...base, phase: session.phase, title: gtsGameName(session.title, colleagues.size > 0), person: colleagues.size > 0, closesAt, teams, levelsDone: done.length, levelsTotal: totalOf(teams) * levels.length };
 }
 
 async function karaokeLayar(now: Date): Promise<KaraokeLayar> {

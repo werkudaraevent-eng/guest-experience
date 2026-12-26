@@ -20,7 +20,7 @@ export function boardAt(placed: number): number[] {
 }
 
 /**
- * Layar TV Guess the Spot. The picture is the KV cut into 16 pieces: it comes together as the whole room answers
+ * Layar TV Guess the Spot and Guess the Person. The picture is the KV cut into 16 pieces: it comes together as the whole room answers
  * levels (never one of the game's own spots, that would give an answer away). Participation per kelompok, no points.
  */
 export function GtsTv({ view, left, stale }: { view: GtsLayar; left: number | null; stale?: boolean }) {
@@ -35,7 +35,7 @@ export function GtsTv({ view, left, stale }: { view: GtsLayar; left: number | nu
       ? { lead: "Bersiap", text: "Panitia membuka sesi ini sebentar lagi. Siapkan aplikasi WAM di HP.", end: "Semua anggota ikut main" }
       : { lead: "Terima kasih", text: "Sesi ini sudah ditutup. Poinnya masuk ke Klasemen kelompok." };
   return (
-    <TvFrame game="Guess the Spot" sub={view.title || undefined} stale={stale} band={band}
+    <TvFrame game={view.title || "Guess the Spot"} stale={stale} band={band}
       clock={running ? <TimeLeft seconds={left} /> : null}
       tag={running ? { text: "Langsung", live: true } : { text: view.phase === "belum" ? "Belum dibuka" : "Selesai" }}>
       <div className={cx(css.main, css.mainPuzzle)}>

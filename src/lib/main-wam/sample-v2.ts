@@ -146,7 +146,7 @@ export const SAMPLE_WEATHER_BATU = {
 export const SAMPLE_GTS_SESSIONS = [
   {
     id: "gts-1",
-    title: "Sesi 1 · Berangkat",
+    title: "Guess the Spot",
     scheduleHint: "Setelah kereta berangkat",
     exampleWindow: "10.30 sampai 11.30",
     status: "open" as const,
@@ -161,7 +161,7 @@ export const SAMPLE_GTS_SESSIONS = [
   },
   {
     id: "gts-2",
-    title: "Sesi 2 · Menjelang tiba",
+    title: "Guess the Person",
     scheduleHint: "Sekitar 1 jam sebelum tiba",
     exampleWindow: "15.30 sampai 16.30",
     /** Guess the Person: invented colleagues, the name is typed. */
@@ -169,8 +169,8 @@ export const SAMPLE_GTS_SESSIONS = [
     person: true,
     levels: [
       { level: 1, label: "Tingkat 1", grid: 4, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, answer: "Raka Wiratama", options: [] as string[] },
-      { level: 2, label: "Tingkat 2", grid: 5, targetSec: 120, pointsFast: 60, pointsSlow: 36, guessBonus: 50, answer: "Sekar Contoh", options: [] as string[] },
-      { level: 3, label: "Tingkat 3", grid: 6, targetSec: 180, pointsFast: 85, pointsSlow: 51, guessBonus: 50, answer: "Dimas Prakoso", options: [] as string[] },
+      { level: 2, label: "Tingkat 2", grid: 5, targetSec: 120, pointsFast: 60, pointsSlow: 36, guessBonus: 50, answer: "Sekar Contoh & Dimas Prakoso", options: [] as string[] },
+      { level: 3, label: "Tingkat 3", grid: 6, targetSec: 180, pointsFast: 85, pointsSlow: 51, guessBonus: 50, answer: "Galih Purnama", options: [] as string[] },
       { level: 4, label: "Tingkat 4", grid: 7, targetSec: 300, pointsFast: 110, pointsSlow: 66, guessBonus: 50, answer: "Laras Anindita", options: [] as string[] },
       { level: 5, label: "Bonus", grid: 8, targetSec: 480, pointsFast: 30, pointsSlow: 18, guessBonus: 20, answer: "Bima Santosa", options: [] as string[] },
     ],

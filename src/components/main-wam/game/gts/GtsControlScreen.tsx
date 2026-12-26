@@ -13,7 +13,7 @@ type Shown = "belum" | "dibuka" | "selesai";
 const people = (s: GtsControlSession) => s.levels.some(l => l.person);
 const shownStatus = (s: GtsControlSession): Shown => (s.open ? "dibuka" : s.status === "belum" ? "belum" : "selesai");
 
-/** Kendali panitia Guess the Spot: Buka 1 jam, +15 menit, Tutup dan simpan, lihat 5 slot foto dan progres kelompok per sesi. */
+/** Kendali panitia Guess the Spot dan Guess the Person: Buka 1 jam, +15 menit, Tutup dan simpan, lihat 5 slot foto dan progres kelompok per sesi. */
 export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
   const [view, setView] = useState<GtsControlView>(initial);
   const [busy, setBusy] = useState<string | null>(null);
@@ -63,11 +63,11 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
       <div className={css.stack}>
         <Banner tone="info">Perubahan slot dan foto dilakukan di Admin WAM 2026 → Game &amp; WLM.</Banner>
         {view.sample && <Banner tone="warning">Mode demo · data contoh. Perubahan tidak disimpan.</Banner>}
-        {!view.migrated && <Banner tone="warning">Guess the Spot menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+        {!view.migrated && <Banner tone="warning">Game di kereta menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
         {view.migrated && view.sessions.length === 0 && (
           <section className={css.card}>
-            <EmptyState icon={MapPinned} size="s" headingLevel={3} title="Belum ada sesi">
-              Tambahkan sesi dan slot foto di Admin WAM 2026 → Game &amp; WLM.
+            <EmptyState icon={MapPinned} size="s" headingLevel={3} title="Belum ada game">
+              Tambahkan game dan slot foto di Admin WAM 2026 → Game &amp; WLM.
             </EmptyState>
           </section>
         )}
@@ -83,7 +83,7 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
                 </Pill>
               </div>
               <p className={css.body}>Jendela: {s.window || "belum dibuka"}</p>
-              {people(s) && <p className={css.body}>Tebak orang: peserta mengetik nama, AI menilai ejaannya. Slot kosong tidak tampil ke peserta.</p>}
+              {people(s) && <p className={css.body}>Peserta mengetik nama orang di foto, AI menilai ejaannya. Slot kosong tidak tampil ke peserta.</p>}
               <div className={css.rowWrap}>
                 {st !== "dibuka" && (
                   <Button size="m" icon={<Play />} disabled={working} onClick={() => { void act({ id: s.id, action: "buka" }, s.title); }}>

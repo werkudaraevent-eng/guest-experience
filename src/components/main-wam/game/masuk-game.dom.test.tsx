@@ -47,38 +47,42 @@ describe("Buka game in Agenda", () => {
 
 const gts = (open: boolean): GtsView => ({
   sample: false, migrated: true, group: { number: 1, name: "BINTANG" }, canPlay: true, points: 0,
-  sessions: [{ id: "g1", title: "Sesi 1", status: open ? "dibuka" : "belum", open, window: "", levels: [{ level: 1, label: "Tingkat 1", grid: 2, targetSec: 60, pointsFast: 60, pointsSlow: 36, guessBonus: 50, imageUrl: "/x.jpg", ready: true, options: ["Taman Kenanga", "Danau Sunyi"], attempt: null }] }],
+  sessions: [{ id: "g1", title: "Guess the Spot", status: open ? "dibuka" : "belum", open, window: "", levels: [{ level: 1, label: "Tingkat 1", grid: 2, targetSec: 60, pointsFast: 60, pointsSlow: 36, guessBonus: 50, imageUrl: "/x.jpg", ready: true, options: ["Taman Kenanga", "Danau Sunyi"], attempt: null }] }],
 });
 
 describe("Guess the Person", () => {
-  it("asks for the name without choices, keeps what was typed when sending fails, and shows the score", async () => {
+  it("asks for a name per colleague with an example, keeps what was typed when sending fails, and shows the score", async () => {
     const view = gts(true);
     const level = view.sessions[0].levels[0];
-    view.sessions[0].levels[0] = { ...level, person: true, options: [], attempt: { started: true, done: false, guessed: null, correct: false, points: 0, answer: null } };
+    view.sessions[0].levels[0] = { ...level, person: true, people: 2, example: "Sutan Sjahrir dan Mohammad Hatta", options: [], attempt: { started: true, done: false, guessed: null, correct: false, points: 0, answer: null } };
     show(<GtsScreen initial={view} />);
-    expect(screen.getByText("Tebak orang: ketik nama temanmu, tanpa pilihan.")).toBeTruthy();
+    expect(screen.getByText("Susun fotonya, lalu ketik nama teman yang ada di foto.")).toBeTruthy();
     net.answer = async () => ({ data: { attempt: view.sessions[0].levels[0].attempt, durationSec: null }, message: "" });
-    fireEvent.click(screen.getByRole("button", { name: "Lanjutkan sesi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lanjutkan main" }));
     await wait(10);
     // The 2 x 2 board starts moved by three: these three swaps put it right.
     for (const tile of [1, 2, 2, 3, 3, 4]) fireEvent.click(screen.getByRole("button", { name: `Keping ${tile}` }));
-    const field = screen.getByRole("textbox", { name: "Siapa orang di foto ini?" }) as HTMLInputElement;
+    const field = screen.getByRole("textbox", { name: "Nama orang 2" }) as HTMLInputElement;
+    expect(screen.getByText("Ada 2 orang di foto ini")).toBeTruthy();
+    expect(screen.getByText("Contoh jawaban: Sutan Sjahrir dan Mohammad Hatta.")).toBeTruthy();
+    expect(screen.getByText(/Semua nama lengkap \+50, semua panggilan \+35/)).toBeTruthy();
     const send = () => fireEvent.click(screen.getByRole("button", { name: "Kirim jawaban" }));
     expect((screen.getByRole("button", { name: "Kirim jawaban" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(field, { target: { value: "Rakha" } });
     net.answer = async () => { throw new Error("putus"); };
     send();
     await wait(10);
-    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("Rakha");
+    expect((screen.getByRole("textbox", { name: "Nama orang 2" }) as HTMLInputElement).value).toBe("Rakha");
     const sent: unknown[] = [];
-    net.answer = async (_url, init) => { sent.push((init as { json?: unknown }).json); return { data: { attempt: { started: true, done: true, guessed: "Rakha", correct: false, points: 85, answer: "Raka Wiratama", score: 50 }, durationSec: 5 }, message: "Hampir tepat, +85 poin" }; };
+    net.answer = async (_url, init) => { sent.push((init as { json?: unknown }).json); return { data: { attempt: { started: true, done: true, guessed: "Rakha", correct: false, points: 70, answer: "Raka Wiratama dan Sekar Contoh", names: [{ typed: "Rakha", score: 40 }] }, durationSec: 5 }, message: "0 dari 2 orang tepat, +70 poin" }; };
     send();
     await wait(10);
-    expect(sent).toEqual([{ action: "tebak", sessionId: "g1", level: 1, guess: "Rakha" }]);
+    expect(sent).toEqual([{ action: "tebak", sessionId: "g1", level: 1, guess: ["Rakha"] }]);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText(/Kamu menjawab: Rakha/)).toBeTruthy();
-    expect(screen.getAllByText(/Hampir tepat · \+85 poin/)).toHaveLength(1);
-    expect(screen.getByText(/Jawaban: Raka Wiratama/)).toBeTruthy();
+    expect(screen.getByText("Hampir tepat")).toBeTruthy();
+    expect(screen.getByText("Poin tingkat ini: +70.")).toBeTruthy();
+    expect(screen.getByText(/Jawaban: Raka Wiratama dan Sekar Contoh/)).toBeTruthy();
   });
 });
 
@@ -88,7 +92,7 @@ describe("screens that wait for the panitia", () => {
     expect((screen.getByRole("button", { name: "Menunggu panitia" }) as HTMLButtonElement).disabled).toBe(true);
     net.answer = async () => ({ data: gts(true), message: "" });
     await wait(15_100);
-    expect((screen.getByRole("button", { name: "Mulai sesi" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Mulai main" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("a photo that does not load does not start the clock: a message, and the player may try again", async () => {
@@ -96,17 +100,17 @@ describe("screens that wait for the panitia", () => {
     const sent: string[] = [];
     net.answer = async (_url, init) => { sent.push(init?.method ?? "GET"); return { data: gts(true), message: "" }; };
     photo = "gagal";
-    fireEvent.click(screen.getByRole("button", { name: "Mulai sesi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mulai main" }));
     await wait(0);
     expect(screen.getByText("Foto belum bisa dimuat. Periksa sinyal, lalu coba lagi.")).toBeTruthy();
     expect(sent).not.toContain("POST");
-    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mulai main" })).toBeTruthy();
   });
 
   it("a guess sent again shows the answer saved the first time", async () => {
     show(<GtsScreen initial={gts(true)} />);
     net.answer = async () => ({ data: { attempt: { started: true, done: false, guessed: null, correct: false, points: 0, answer: null }, durationSec: null }, message: "" });
-    fireEvent.click(screen.getByRole("button", { name: "Mulai sesi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mulai main" }));
     await wait(0);
     // 2 by 2, shifted by three: put every piece in its place.
     const tiles = () => screen.getAllByRole("button").filter(button => /keping/i.test(button.getAttribute("aria-label") ?? ""));

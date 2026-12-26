@@ -174,23 +174,31 @@ describe("playGts", () => {
 });
 
 describe("a colleague's photo (Guess the Person)", () => {
-  beforeEach(() => { ai.asked = 0; spot = { id: SPOT, name: "Raka Wiratama", category: "teman", image_key: "wam/gts/a.jpg", distractors: ["Rina Contoh"] }; });
-  const guess = (name: string) => ({ action: "tebak" as const, sessionId: SESSION, level: 2, guess: name });
+  beforeEach(() => { ai.asked = 0; spot = { id: SPOT, name: "Raka Wiratama", category: "teman", image_key: "wam/gts/a.jpg", distractors: [] }; });
+  const guess = (...names: string[]) => ({ action: "tebak" as const, sessionId: SESSION, level: 2, guess: names });
 
-  it("takes a typed short name for the full bonus, without the AI", async () => {
+  it("pays the full bonus for the full name and less for a short one, without the AI", async () => {
     const { playGts } = await import("./gts");
+    expect(await playGts(context(), guess("raka wiratama"), NOW)).toMatchObject({ attempt: { correct: true, points: 110, answer: "Raka Wiratama" }, message: "Nama lengkap tepat, +110 poin" });
     const result = await playGts(context(), guess("raka"), NOW);
-    expect(result).toMatchObject({ attempt: { correct: true, points: 110, score: 100, answer: "Raka Wiratama" }, message: "Tepat, +110 poin" });
-    expect(updateOf()).toMatchObject({ guessed_spot: "raka", guess_correct: true, points: 110 });
+    expect(result).toMatchObject({ attempt: { correct: true, points: 95, guessed: "raka", names: [{ typed: "raka", score: 70 }] }, message: "Panggilan tepat, +95 poin" });
     expect(ai.asked).toBe(0);
   });
 
-  it("gives half the bonus for a name the AI calls nearly right, and none for someone else", async () => {
+  it("gives part of the bonus for a name the AI calls nearly right, and none for someone else", async () => {
     const { playGts } = await import("./gts");
-    expect(await playGts(context(), guess("Rakha W"), NOW)).toMatchObject({ attempt: { correct: false, points: 85, score: 50 }, message: "Hampir tepat, +85 poin" });
-    expect(updateOf()).toMatchObject({ guess_correct: false, points: 85 });
+    expect(await playGts(context(), guess("Rakha W"), NOW)).toMatchObject({ attempt: { correct: false, points: 80, names: [{ score: 40 }] }, message: "Hampir tepat, +80 poin" });
+    expect(updateOf()).toMatchObject({ guess_correct: false, points: 80, guessed_spot: '[{"typed":"Rakha W","score":40}]' });
     expect(ai.asked).toBe(1);
-    expect(await playGts(context(), guess("Rina"), NOW)).toMatchObject({ attempt: { correct: false, points: 60, score: 0 }, message: "Belum tepat, +60 poin susun" });
+    expect(await playGts(context(), guess("Rina"), NOW)).toMatchObject({ attempt: { correct: false, points: 60 }, message: "Belum tepat, +60 poin susun" });
+  });
+
+  it("takes several colleagues in any order, and shares the bonus between them", async () => {
+    spot = { ...spot, name: "Raka Wiratama & Rina Contoh" };
+    const { playGts } = await import("./gts");
+    expect(await playGts(context(), guess("rina contoh", "raka"), NOW)).toMatchObject({ attempt: { correct: true, points: 103, answer: "Raka Wiratama dan Rina Contoh" }, message: "2 dari 2 orang tepat, +103 poin" });
+    expect(await playGts(context(), guess("Raka Wiratama", ""), NOW)).toMatchObject({ attempt: { correct: false, points: 85 }, message: "1 dari 2 orang tepat, +85 poin" });
+    await expect(playGts(context(), guess("a b", "c d", "e f"), NOW)).rejects.toMatchObject({ status: 422 });
   });
 
   it("refuses an answer without a name in it, before anything is saved", async () => {
@@ -200,17 +208,28 @@ describe("a colleague's photo (Guess the Person)", () => {
     expect(updateOf()).toBeNull();
   });
 
-  it("sends no choices and no name before the guess, reads a saved half score back, and hides a level without a photo", async () => {
+  it("sends no choices and no name before the guess, reads a saved answer back, and hides a level without a photo", async () => {
     const { loadGts } = await import("./gts");
     const empty = { ...slot, level: 3, spot_id: null };
     fake.answer = q => (q.table === "mw_gts_slots" ? { data: [slot!, empty] } : answer(q));
+    session = { ...session, title: "Sesi 2 · Menjelang tiba" };
     let view = await loadGts(context(), NOW);
+    expect(view.sessions[0].title).toBe("Guess the Person");
     expect(view.sessions[0].levels).toHaveLength(1);
-    expect(view.sessions[0].levels[0]).toMatchObject({ person: true, options: [], attempt: { done: false, answer: null } });
+    expect(view.sessions[0].levels[0]).toMatchObject({ person: true, people: 1, example: "Mohammad Hatta (nama lengkap) atau Hatta (panggilan)", options: [], attempt: { done: false, answer: null } });
     expect(JSON.stringify(view)).not.toMatch(/Raka|Rina/);
-    attempt = { ...attempt, guessed_spot: "Rakha", duration_sec: 45, points: 85 };
+    attempt = { ...attempt, guessed_spot: '[{"typed":"Rakha","score":40}]', duration_sec: 45, points: 80 };
     view = await loadGts(context(), NOW);
-    expect(view.sessions[0].levels[0].attempt).toMatchObject({ done: true, score: 50, answer: "Raka Wiratama" });
+    expect(view.sessions[0].levels[0].attempt).toMatchObject({ done: true, guessed: "Rakha", names: [{ typed: "Rakha", score: 40 }], answer: "Raka Wiratama" });
+  });
+
+  it("shows the panitia's own example, never one that names the colleague", async () => {
+    const { loadGts } = await import("./gts");
+    spot = { ...spot, distractors: ["Tulis seperti: Sutan Sjahrir"] };
+    expect((await loadGts(context(), NOW)).sessions[0].levels[0].example).toBe("Tulis seperti: Sutan Sjahrir");
+    newRequest(false);
+    spot = { ...spot, distractors: ["Raka"] };
+    expect((await loadGts(context(), NOW)).sessions[0].levels[0].example).not.toMatch(/Raka/);
   });
 });
 

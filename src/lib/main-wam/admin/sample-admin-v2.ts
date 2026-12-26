@@ -191,8 +191,8 @@ export const SAMPLE_GTS_SPOTS: AdminGtsSpot[] = [
   { id: "spot-6", name: "Meme Rapat Senin Pagi", category: "meme", imageUrl: "/wam/demo/foto-06.svg", distractors: ["Meme Kopi Habis", "Meme Deadline", "Meme Slide 80"], active: true },
   { id: "spot-7", name: "Raka Wiratama", category: "teman", imageUrl: "/wam/demo/foto-07.svg", distractors: [], active: true },
   { id: "spot-8", name: "Logo Lama Werkudara", category: "lainnya", imageUrl: "/wam/demo/foto-08.svg", distractors: ["Logo Baru", "Logo Anak Usaha", "Ikon WAM 2025"], active: true },
-  { id: "spot-9", name: "Sekar Contoh", category: "teman", imageUrl: "/wam/demo/foto-02.svg", distractors: [], active: true },
-  { id: "spot-10", name: "Dimas Prakoso", category: "teman", imageUrl: "/wam/demo/foto-04.svg", distractors: [], active: true },
+  { id: "spot-9", name: "Sekar Contoh & Dimas Prakoso", category: "teman", imageUrl: "/wam/demo/foto-02.svg", distractors: [], active: true },
+  { id: "spot-10", name: "Galih Purnama", category: "teman", imageUrl: "/wam/demo/foto-04.svg", distractors: [], active: true },
 ];
 
 export type ModerationComment = { id: string; author: string; body: string; time: string; hidden: boolean };

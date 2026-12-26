@@ -2,6 +2,7 @@ import { z } from "zod";
 import { layarPath } from "../../routes";
 import { KARAOKE_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
 import { PLAIN_VOTE, voteFields, type VoteSettings } from "../vote";
+import { PHOTO_PEOPLE_MAX } from "../gts-nama";
 import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "../layar";
 import { SAMPLE_GTS_SPOTS, type GtsSpotCategory } from "./sample-admin-v2";
 import {
@@ -87,12 +88,15 @@ export const gameActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("spot_save"),
     id: id.optional(),
-    name: name(80),
+    /** "teman": every colleague in the photo (peopleText); otherwise one name. */
+    name: name(80 * PHOTO_PEOPLE_MAX),
     category: z.enum(["lokasi", "meme", "teman", "lainnya"]),
+    /** "teman": the example answer, when the panitia wrote one. */
     distractors: z.array(text(80)).max(5),
     active: z.boolean(),
   }),
   z.object({ action: z.literal("spot_delete"), id }),
+  z.object({ action: z.literal("gts_session_rename"), id, title: name(80) }),
   z.object({ action: z.literal("gts_session_add"), title: name(80) }),
   z.object({ action: z.literal("gts_session_status"), id, status }),
   z.object({ action: z.literal("gts_session_delete"), id }),

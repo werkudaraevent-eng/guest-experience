@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { NameScore } from "./gts-nama";
+import { exampleAnswer, GUESS_NAME_MAX, peopleIn, PHOTO_PEOPLE_MAX, type NameScore } from "./gts-nama";
 import type { GameStatus } from "./admin/game-data";
 import { SAMPLE_GROUPS_V2, SAMPLE_GTS_SESSIONS } from "./sample-v2";
 
@@ -10,8 +10,12 @@ import { SAMPLE_GROUPS_V2, SAMPLE_GTS_SESSIONS } from "./sample-v2";
  * person per level). The server reads and writes them (src/lib/server/main-wam/gts.ts); this file is
  * what both sides share: the shapes, the bodies the APIs take, and the scoring, which runs on the
  * server only (the client never sends points). Mode demo with no session saved: the sample.
- * A spot of the kategori "teman" is a colleague's photo (Guess the Person): the name is typed, without choices.
+ * The sessions are games of their own on the screen (gtsGameName): a session whose spots have the kategori "teman"
+ * is Guess the Person, where the names of the colleagues in the photo are typed, without choices.
  */
+
+/** One name typed for a colleagues' photo, and how good it was. */
+export type GtsNameAnswer = { typed: string; score: NameScore };
 
 export type GtsAttemptView = {
   /** The level was started (the server's clock runs from then). */
@@ -23,8 +27,8 @@ export type GtsAttemptView = {
   points: number;
   /** The spot's name, only once the guess is given. */
   answer: string | null;
-  /** A colleague's photo only: how near the typed name was. */
-  score?: NameScore;
+  /** A colleagues' photo only: each name typed. */
+  names?: GtsNameAnswer[];
 };
 
 export type GtsLevelView = {
@@ -39,8 +43,11 @@ export type GtsLevelView = {
   imageUrl: string | null;
   /** A spot is set and its photo is there (the sample is always ready, drawn with numbers). */
   ready: boolean;
-  /** A colleague's photo: the name is typed, and `options` stays empty. */
+  /** A colleagues' photo: the names are typed, and `options` stays empty. */
   person?: boolean;
+  /** How many colleagues are in the photo, and an example of an answer; only with the photo. */
+  people?: number;
+  example?: string;
   /** The answer and the distractors, in an order that does not give the answer away. */
   options: string[];
   /** Mode demo's sample only: the answer, checked on the phone (nothing is saved). */
@@ -83,7 +90,7 @@ const level = z.number().int().min(1).max(5);
 /** POST to the participant's API: start a level (the clock starts on the server), then give the one guess. */
 export const gtsPlaySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("mulai"), sessionId, level }).strict(),
-  z.object({ action: z.literal("tebak"), sessionId, level, guess: z.string().trim().min(1).max(120) }).strict(),
+  z.object({ action: z.literal("tebak"), sessionId, level, guess: z.union([z.string().trim().min(1).max(120), z.array(z.string().trim().max(GUESS_NAME_MAX)).min(1).max(PHOTO_PEOPLE_MAX)]) }).strict(),
 ]);
 export type GtsPlayInput = z.infer<typeof gtsPlaySchema>;
 
@@ -94,18 +101,25 @@ export type GtsControlInput = z.infer<typeof gtsControlSchema>;
 export const GTS_OPEN_MINUTES = 60;
 export const GTS_EXTRA_MINUTES = 15;
 
-/** Points of one level: fast (within the slot's target) or slow for the puzzle, plus the bonus for a right guess; a typed name earns the bonus by its score. */
-export function gtsPoints(slot: { targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number }, durationSec: number, guess: boolean | NameScore): number {
+/** Points of one level: fast (within the slot's target) or slow for the puzzle, plus the bonus for a right guess; typed names earn a share of it (namesShare). */
+export function gtsPoints(slot: { targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number }, durationSec: number, guess: boolean | number): number {
   const solve = durationSec <= slot.targetSec ? slot.pointsFast : slot.pointsSlow;
-  const share = typeof guess === "number" ? guess / 100 : guess ? 1 : 0;
-  return Math.max(0, solve) + Math.round(Math.max(0, slot.guessBonus) * share);
+  return Math.max(0, solve) + Math.round(Math.max(0, slot.guessBonus) * Number(guess));
 }
 
-/** What a typed name earned, in words. */
-export function gtsNameText(score: NameScore, points: number): string {
-  if (score === 100) return `Tepat, +${points} poin`;
-  return score === 50 ? `Hampir tepat, +${points} poin` : `Belum tepat, +${points} poin susun`;
+export const NAME_VERDICTS: Record<NameScore, string> = { 100: "Nama lengkap tepat", 70: "Panggilan tepat", 40: "Hampir tepat", 0: "Belum tepat" };
+/** A name that points at the right person, in full or not. */
+export const nameRight = (score: NameScore) => score >= 70;
+
+/** What the typed names earned, in words. */
+export function gtsNameText(scores: readonly NameScore[], people: number, points: number): string {
+  if (people > 1) return `${scores.filter(nameRight).length} dari ${people} orang tepat, +${points} poin`;
+  return `${NAME_VERDICTS[scores[0] ?? 0]}, +${points} poin${scores[0] ? "" : " susun"}`;
 }
+
+/** The two games as players know them. A session still named "Sesi 1 · Berangkat" goes by its game; any other name is the panitia's own. */
+export const gtsGameName = (title: string, person: boolean): string =>
+  !title.trim() || /^sesi\s*\d/i.test(title.trim()) ? (person ? "Guess the Person" : "Guess the Spot") : title.trim();
 
 /** A session with colleagues' photos (Guess the Person) shows only the levels that have a photo set, so the panitia choose how many there are. */
 export const gtsShownLevels = <T>(levels: readonly T[], of: (level: T) => { person: boolean; filled: boolean }): T[] =>
@@ -160,7 +174,8 @@ export function sampleGtsView(group: GtsView["group"]): GtsView {
       levels: session.levels.map(level => ({
         level: level.level, label: level.label, grid: level.grid, targetSec: level.targetSec,
         pointsFast: level.pointsFast, pointsSlow: level.pointsSlow, guessBonus: level.guessBonus,
-        imageUrl: null, ready: true, person: session.person, options: session.person ? [] : [...level.options], sampleAnswer: level.answer, attempt: null,
+        imageUrl: null, ready: true, person: session.person, ...(session.person ? { people: peopleIn(level.answer).length, example: exampleAnswer(level.level, peopleIn(level.answer).length) } : {}),
+        options: session.person ? [] : [...level.options], sampleAnswer: level.answer, attempt: null,
       })),
     })),
   };
