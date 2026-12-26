@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { NameScore } from "./gts-nama";
 import type { GameStatus } from "./admin/game-data";
 import { SAMPLE_GROUPS_V2, SAMPLE_GTS_SESSIONS } from "./sample-v2";
 
@@ -9,6 +10,7 @@ import { SAMPLE_GROUPS_V2, SAMPLE_GTS_SESSIONS } from "./sample-v2";
  * person per level). The server reads and writes them (src/lib/server/main-wam/gts.ts); this file is
  * what both sides share: the shapes, the bodies the APIs take, and the scoring, which runs on the
  * server only (the client never sends points). Mode demo with no session saved: the sample.
+ * A spot of the kategori "teman" is a colleague's photo (Guess the Person): the name is typed, without choices.
  */
 
 export type GtsAttemptView = {
@@ -21,6 +23,8 @@ export type GtsAttemptView = {
   points: number;
   /** The spot's name, only once the guess is given. */
   answer: string | null;
+  /** A colleague's photo only: how near the typed name was. */
+  score?: NameScore;
 };
 
 export type GtsLevelView = {
@@ -35,6 +39,8 @@ export type GtsLevelView = {
   imageUrl: string | null;
   /** A spot is set and its photo is there (the sample is always ready, drawn with numbers). */
   ready: boolean;
+  /** A colleague's photo: the name is typed, and `options` stays empty. */
+  person?: boolean;
   /** The answer and the distractors, in an order that does not give the answer away. */
   options: string[];
   /** Mode demo's sample only: the answer, checked on the phone (nothing is saved). */
@@ -67,7 +73,7 @@ export type GtsView = {
 };
 
 export type GtsGroupProgress = { id: string; number: number; name: string; members: number; players: number; levelsDone: number; points: number };
-export type GtsControlLevel = { level: number; label: string; grid: number; spot: string | null; hasPhoto: boolean };
+export type GtsControlLevel = { level: number; label: string; grid: number; spot: string | null; hasPhoto: boolean; person?: boolean };
 export type GtsControlSession = { id: string; title: string; status: GameStatus; open: boolean; window: string; levels: GtsControlLevel[]; groups: GtsGroupProgress[] };
 export type GtsControlView = { sample: boolean; migrated: boolean; sessions: GtsControlSession[] };
 
@@ -88,11 +94,22 @@ export type GtsControlInput = z.infer<typeof gtsControlSchema>;
 export const GTS_OPEN_MINUTES = 60;
 export const GTS_EXTRA_MINUTES = 15;
 
-/** Points of one level: fast (within the slot's target) or slow for the puzzle, plus the bonus for a right guess. */
-export function gtsPoints(slot: { targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number }, durationSec: number, correct: boolean): number {
+/** Points of one level: fast (within the slot's target) or slow for the puzzle, plus the bonus for a right guess; a typed name earns the bonus by its score. */
+export function gtsPoints(slot: { targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number }, durationSec: number, guess: boolean | NameScore): number {
   const solve = durationSec <= slot.targetSec ? slot.pointsFast : slot.pointsSlow;
-  return Math.max(0, solve) + (correct ? Math.max(0, slot.guessBonus) : 0);
+  const share = typeof guess === "number" ? guess / 100 : guess ? 1 : 0;
+  return Math.max(0, solve) + Math.round(Math.max(0, slot.guessBonus) * share);
 }
+
+/** What a typed name earned, in words. */
+export function gtsNameText(score: NameScore, points: number): string {
+  if (score === 100) return `Tepat, +${points} poin`;
+  return score === 50 ? `Hampir tepat, +${points} poin` : `Belum tepat, +${points} poin susun`;
+}
+
+/** A session with colleagues' photos (Guess the Person) shows only the levels that have a photo set, so the panitia choose how many there are. */
+export const gtsShownLevels = <T>(levels: readonly T[], of: (level: T) => { person: boolean; filled: boolean }): T[] =>
+  levels.some(level => of(level).person) ? levels.filter(level => of(level).filled) : [...levels];
 
 /**
  * Whether a session takes plays now: dibuka, and not past closes_at. A closes_at at or before opens_at
@@ -143,7 +160,7 @@ export function sampleGtsView(group: GtsView["group"]): GtsView {
       levels: session.levels.map(level => ({
         level: level.level, label: level.label, grid: level.grid, targetSec: level.targetSec,
         pointsFast: level.pointsFast, pointsSlow: level.pointsSlow, guessBonus: level.guessBonus,
-        imageUrl: null, ready: true, options: [...level.options], sampleAnswer: level.answer, attempt: null,
+        imageUrl: null, ready: true, person: session.person, options: session.person ? [] : [...level.options], sampleAnswer: level.answer, attempt: null,
       })),
     })),
   };
@@ -160,7 +177,7 @@ export function sampleGtsControlView(): GtsControlView {
       status: session.status === "open" ? "dibuka" : "belum",
       open: session.status === "open",
       window: session.exampleWindow,
-      levels: session.levels.map(level => ({ level: level.level, label: level.label, grid: level.grid, spot: level.answer, hasPhoto: false })),
+      levels: session.levels.map(level => ({ level: level.level, label: level.label, grid: level.grid, spot: level.answer, hasPhoto: false, person: session.person })),
       groups: SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.length, players: 0, levelsDone: 0, points: 0 })),
     })),
   };

@@ -50,6 +50,38 @@ const gts = (open: boolean): GtsView => ({
   sessions: [{ id: "g1", title: "Sesi 1", status: open ? "dibuka" : "belum", open, window: "", levels: [{ level: 1, label: "Tingkat 1", grid: 2, targetSec: 60, pointsFast: 60, pointsSlow: 36, guessBonus: 50, imageUrl: "/x.jpg", ready: true, options: ["Taman Kenanga", "Danau Sunyi"], attempt: null }] }],
 });
 
+describe("Guess the Person", () => {
+  it("asks for the name without choices, keeps what was typed when sending fails, and shows the score", async () => {
+    const view = gts(true);
+    const level = view.sessions[0].levels[0];
+    view.sessions[0].levels[0] = { ...level, person: true, options: [], attempt: { started: true, done: false, guessed: null, correct: false, points: 0, answer: null } };
+    show(<GtsScreen initial={view} />);
+    expect(screen.getByText("Tebak orang: ketik nama temanmu, tanpa pilihan.")).toBeTruthy();
+    net.answer = async () => ({ data: { attempt: view.sessions[0].levels[0].attempt, durationSec: null }, message: "" });
+    fireEvent.click(screen.getByRole("button", { name: "Lanjutkan sesi" }));
+    await wait(10);
+    // The 2 x 2 board starts moved by three: these three swaps put it right.
+    for (const tile of [1, 2, 2, 3, 3, 4]) fireEvent.click(screen.getByRole("button", { name: `Keping ${tile}` }));
+    const field = screen.getByRole("textbox", { name: "Siapa orang di foto ini?" }) as HTMLInputElement;
+    const send = () => fireEvent.click(screen.getByRole("button", { name: "Kirim jawaban" }));
+    expect((screen.getByRole("button", { name: "Kirim jawaban" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(field, { target: { value: "Rakha" } });
+    net.answer = async () => { throw new Error("putus"); };
+    send();
+    await wait(10);
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("Rakha");
+    const sent: unknown[] = [];
+    net.answer = async (_url, init) => { sent.push((init as { json?: unknown }).json); return { data: { attempt: { started: true, done: true, guessed: "Rakha", correct: false, points: 85, answer: "Raka Wiratama", score: 50 }, durationSec: 5 }, message: "Hampir tepat, +85 poin" }; };
+    send();
+    await wait(10);
+    expect(sent).toEqual([{ action: "tebak", sessionId: "g1", level: 1, guess: "Rakha" }]);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText(/Kamu menjawab: Rakha/)).toBeTruthy();
+    expect(screen.getAllByText(/Hampir tepat · \+85 poin/)).toHaveLength(1);
+    expect(screen.getByText(/Jawaban: Raka Wiratama/)).toBeTruthy();
+  });
+});
+
 describe("screens that wait for the panitia", () => {
   it("Guess the Spot opens by itself once the panitia opened the session", async () => {
     show(<GtsScreen initial={gts(false)} />);

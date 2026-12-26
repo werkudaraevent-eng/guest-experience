@@ -1,12 +1,15 @@
 import "server-only";
 import { levelLabel, type GameStatus } from "@/lib/main-wam/admin/game-data";
+import { GUESS_NAME_MAX, plainName, type NameScore, type PersonName } from "@/lib/main-wam/gts-nama";
 import {
   GTS_EXTRA_MINUTES,
   GTS_OPEN_MINUTES,
   gtsGuessRight,
+  gtsNameText,
   gtsOptions,
   gtsPoints,
   gtsSessionOpen,
+  gtsShownLevels,
   sampleGtsControlView,
   sampleGtsView,
   type GtsAttemptView,
@@ -17,6 +20,7 @@ import {
 } from "@/lib/main-wam/gts";
 import { teamAverage } from "@/lib/main-wam/klasemen";
 import { isNavigator } from "@/lib/main-wam/navigator";
+import { scoreName } from "../ai/tugas/nilai-nama";
 import { ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
 import { isR2Configured, presignDownload } from "../r2";
@@ -24,6 +28,7 @@ import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
+import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
 
 /*
@@ -32,6 +37,7 @@ import { listGroupsReal } from "./read";
  * whether the guess is right and the points from the slot (points_fast within target_sec, points_slow
  * after, guess_bonus for a right guess), and writes group_id with them, the two columns the Klasemen
  * sums (klasemen.ts). The unique (session_id, level, employee_id) keeps it one try per level.
+ * A colleague's photo (spot kategori "teman") has no choices: the name is typed and scored (nilai-nama.ts).
  * Photos and choices of a session go out only while it is open. Panitia open and close a session
  * (status, opens_at, closes_at) and read each kelompok's progress.
  */
@@ -47,6 +53,7 @@ const SLOT_COLUMNS = "session_id,level,spot_id,grid_size,target_sec,points_fast,
 
 const notFound = () => new ServiceError(404, "Halaman tidak ditemukan.");
 const NOT_OPEN = "Sesi ini belum dibuka atau sudah ditutup.";
+const SPOT_COLUMNS = "id,name,category,image_key,distractors";
 const NOT_READY = "Foto spot tingkat ini belum disiapkan panitia.";
 
 /** A read that fails for anything but a missing table is a real failure (an empty list must mean "nothing yet"). */
@@ -78,17 +85,36 @@ const slotOf = (row: Row): Slot => ({
   level: num(row.level), spotId: strOrNull(row.spot_id), grid: num(row.grid_size, 4), targetSec: num(row.target_sec, 60),
   pointsFast: num(row.points_fast), pointsSlow: num(row.points_slow), guessBonus: num(row.guess_bonus),
 });
-type Spot = { name: string; imageKey: string | null; distractors: string[] };
+type Spot = { name: string; person: boolean; imageKey: string | null; distractors: string[] };
 const spotOf = (row: Row): Spot => ({
-  name: str(row.name), imageKey: strOrNull(row.image_key),
+  name: str(row.name), person: row.category === "teman", imageKey: strOrNull(row.image_key),
   distractors: Array.isArray(row.distractors) ? (row.distractors as unknown[]).map(str).filter(Boolean) : [],
 });
 const sessionOpen = (row: Row, now: Date) => gtsSessionOpen({ status: str(row.status), opensAt: strOrNull(row.opens_at), closesAt: strOrNull(row.closes_at) }, now);
 
-function attemptOf(row: Row | undefined, answer: string): GtsAttemptView | null {
+function attemptOf(row: Row | undefined, spot: Spot | undefined, slot: Slot): GtsAttemptView | null {
   if (!row) return null;
   const done = row.guessed_spot != null;
-  return { started: true, done, guessed: strOrNull(row.guessed_spot), correct: row.guess_correct === true, points: num(row.points), answer: done ? answer : null };
+  const correct = row.guess_correct === true;
+  const points = num(row.points);
+  const attempt = { started: true, done, guessed: strOrNull(row.guessed_spot), correct, points, answer: done ? spot?.name ?? "" : null };
+  if (!done || !spot?.person) return attempt;
+  // The table keeps right or not; a nearly right name is the one that earned more than the puzzle alone.
+  return { ...attempt, score: correct ? 100 : points > gtsPoints(slot, num(row.duration_sec), false) ? 50 : 0 };
+}
+
+/** The colleague in the photo by the spot's name (nama lengkap, or the nama panggilan), and everyone else at work. */
+async function namesFor(spot: Spot): Promise<{ person: PersonName; others: PersonName[] }> {
+  const people = [...(await mainWamPeople()).values()];
+  const wanted = plainName(spot.name);
+  const byFull = people.filter(person => plainName(person.fullName) === wanted);
+  const found = byFull.length ? byFull : people.filter(person => person.active && plainName(person.name) === wanted);
+  // Two people with that nama panggilan: nobody can say which one is meant, so only the name as written counts.
+  const one = found.length === 1 ? found[0] : null;
+  return {
+    person: one ? { fullName: one.fullName, nickname: one.name } : { fullName: spot.name },
+    others: people.filter(person => person.active && !found.includes(person)).map(person => ({ fullName: person.fullName, nickname: person.name })),
+  };
 }
 
 /** The person's kelompok as saved (mw_group_members), whatever is published: the id the Klasemen counts by. */
@@ -113,22 +139,23 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
   const ids = sessions.map(row => str(row.id));
   const [slotsR, attemptsR, groupId] = await Promise.all([
     db().from("mw_gts_slots").select(SLOT_COLUMNS).in("session_id", ids).limit(500),
-    db().from("mw_gts_attempts").select("session_id,level,guessed_spot,guess_correct,points").eq("employee_id", viewer.id).limit(100),
+    db().from("mw_gts_attempts").select("session_id,level,duration_sec,guessed_spot,guess_correct,points").eq("employee_id", viewer.id).limit(100),
     groupIdOf(viewer.id),
   ]);
   const slots = readRows(slotsR);
   const attempts = readRows(attemptsR);
   const spotIds = [...new Set(slots.map(row => str(row.spot_id)).filter(Boolean))];
   const spots = new Map<string, Spot>();
-  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select("id,name,image_key,distractors").in("id", spotIds))) spots.set(str(row.id), spotOf(row));
+  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select(SPOT_COLUMNS).in("id", spotIds))) spots.set(str(row.id), spotOf(row));
 
   const views = await Promise.all(sessions.map(async row => {
     const id = str(row.id);
     const open = sessionOpen(row, now);
-    const own = slots.filter(slot => slot.session_id === id).map(slotOf).sort((a, b) => a.level - b.level);
+    const all = slots.filter(slot => slot.session_id === id).map(slotOf).sort((a, b) => a.level - b.level);
+    const own = gtsShownLevels(all, slot => ({ person: spots.get(slot.spotId ?? "")?.person === true, filled: slot.spotId !== null }));
     const levels = await Promise.all(own.map(async slot => {
       const spot = slot.spotId ? spots.get(slot.spotId) : undefined;
-      const attempt = attemptOf(attempts.find(item => item.session_id === id && num(item.level) === slot.level), spot?.name ?? "");
+      const attempt = attemptOf(attempts.find(item => item.session_id === id && num(item.level) === slot.level), spot, slot);
       // The photo and the choices go out while the session is open (or once this level is answered), never before.
       const shown = open || attempt?.done === true;
       const url = shown && spot ? await imageUrl(spot.imageKey) : null;
@@ -137,7 +164,8 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
         pointsFast: slot.pointsFast, pointsSlow: slot.pointsSlow, guessBonus: slot.guessBonus,
         imageUrl: url,
         ready: Boolean(spot?.name && spot.imageKey),
-        options: shown && spot ? gtsOptions(spot.name, spot.distractors) : [],
+        person: spot?.person === true,
+        options: shown && spot && !spot.person ? gtsOptions(spot.name, spot.distractors) : [],
         attempt,
       };
     }));
@@ -155,8 +183,8 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
 }
 
 /** A level already answered: its saved result, never scored again. A phone that lost the first answer (no signal on the train) sends the guess again and gets this. */
-function answered(row: Row, answer: string): GtsPlayResult {
-  return { attempt: attemptOf(row, answer)!, durationSec: null, message: "Tingkat ini sudah dijawab. Hasil pertamamu yang dihitung." };
+function answered(row: Row, spot: Spot, slot: Slot): GtsPlayResult {
+  return { attempt: attemptOf(row, spot, slot)!, durationSec: null, message: "Tingkat ini sudah dijawab. Hasil pertamamu yang dihitung." };
 }
 
 export type GtsPlayResult = { attempt: GtsAttemptView; durationSec: number | null; message: string };
@@ -184,12 +212,12 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
   const slotRow = slotR.data as Row | null;
   const slot = slotRow ? slotOf(slotRow) : null;
   if (!slot?.spotId) throw new ServiceError(409, NOT_READY);
-  const spotR = await db().from("mw_gts_spots").select("id,name,image_key,distractors").eq("id", slot.spotId).maybeSingle();
+  const spotR = await db().from("mw_gts_spots").select(SPOT_COLUMNS).eq("id", slot.spotId).maybeSingle();
   if (spotR.error) mwFail(spotR.error);
   const spot = spotR.data ? spotOf(spotR.data as Row) : null;
   if (!spot?.name || !spot.imageKey) throw new ServiceError(409, NOT_READY);
 
-  const mine = () => db().from("mw_gts_attempts").select("id,created_at,guessed_spot,guess_correct,points")
+  const mine = () => db().from("mw_gts_attempts").select("id,created_at,duration_sec,guessed_spot,guess_correct,points")
     .eq("session_id", input.sessionId).eq("level", input.level).eq("employee_id", viewer.id).maybeSingle();
 
   if (input.action === "mulai") {
@@ -201,22 +229,28 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
     if (insert.error) mwFail(insert.error);
     const row = await mine();
     if (row.error) mwFail(row.error);
-    const attempt = attemptOf((row.data as Row | null) ?? undefined, spot.name) ?? { started: true, done: false, guessed: null, correct: false, points: 0, answer: null };
+    const attempt = attemptOf((row.data as Row | null) ?? undefined, spot, slot) ?? { started: true, done: false, guessed: null, correct: false, points: 0, answer: null };
     return { attempt, durationSec: null, message: attempt.done ? "Tingkat ini sudah dijawab." : "Waktu berjalan. Susun fotonya." };
   }
 
-  const options = gtsOptions(spot.name, spot.distractors);
-  if (!options.some(option => gtsGuessRight(input.guess, option))) throw new ServiceError(422, "Pilihan jawaban tidak dikenali. Muat ulang halaman.");
+  const options = spot.person ? [] : gtsOptions(spot.name, spot.distractors);
+  if (spot.person && (!plainName(input.guess) || input.guess.length > GUESS_NAME_MAX)) throw new ServiceError(422, `Tulis nama orangnya, paling panjang ${GUESS_NAME_MAX} huruf.`);
+  if (!spot.person && !options.some(option => gtsGuessRight(input.guess, option))) throw new ServiceError(422, "Pilihan jawaban tidak dikenali. Muat ulang halaman.");
   const found = await mine();
   if (found.error) mwFail(found.error);
   const row = found.data as Row | null;
   if (!row) throw new ServiceError(409, "Mulai tingkat ini dulu sebelum menebak.");
-  if (row.guessed_spot != null) return answered(row, spot.name);
+  if (row.guessed_spot != null) return answered(row, spot, slot);
 
   const started = Date.parse(str(row.created_at));
   const durationSec = Number.isFinite(started) ? Math.max(0, Math.floor((now.getTime() - started) / 1000)) : slot.targetSec + 1;
-  const correct = gtsGuessRight(input.guess, spot.name);
-  const points = gtsPoints(slot, durationSec, correct);
+  let score: NameScore | null = null;
+  if (spot.person) {
+    const { person, others } = await namesFor(spot);
+    score = await scoreName(input.guess, person, others);
+  }
+  const correct = score === null ? gtsGuessRight(input.guess, spot.name) : score === 100;
+  const points = gtsPoints(slot, durationSec, score ?? correct);
   const saved = await db().from("mw_gts_attempts")
     .update({ duration_sec: durationSec, guessed_spot: input.guess, guess_correct: correct, points, group_id: groupId })
     .eq("id", str(row.id)).is("guessed_spot", null).select("id");
@@ -226,13 +260,13 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
     const again = await mine();
     if (again.error) mwFail(again.error);
     const kept = again.data as Row | null;
-    if (kept?.guessed_spot != null) return answered(kept, spot.name);
+    if (kept?.guessed_spot != null) return answered(kept, spot, slot);
     throw new ServiceError(409, "Tebakanmu belum tersimpan. Coba lagi.");
   }
   return {
-    attempt: { started: true, done: true, guessed: input.guess, correct, points, answer: spot.name },
+    attempt: { started: true, done: true, guessed: input.guess, correct, points, answer: spot.name, ...(score === null ? {} : { score }) },
     durationSec,
-    message: correct ? `Benar, +${points} poin` : `Kurang tepat, +${points} poin susun`,
+    message: score !== null ? gtsNameText(score, points) : correct ? `Benar, +${points} poin` : `Kurang tepat, +${points} poin susun`,
   };
 }
 
@@ -256,7 +290,7 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
   const attempts = readRows(attemptsR);
   const spotIds = [...new Set(slots.map(row => str(row.spot_id)).filter(Boolean))];
   const spots = new Map<string, Spot>();
-  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select("id,name,image_key,distractors").in("id", spotIds))) spots.set(str(row.id), spotOf(row));
+  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select(SPOT_COLUMNS).in("id", spotIds))) spots.set(str(row.id), spotOf(row));
   const groups = groupsRead.data;
 
   return {
@@ -273,7 +307,7 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
         window: windowOf(strOrNull(row.opens_at), strOrNull(row.closes_at)),
         levels: slots.filter(slot => slot.session_id === id).map(slotOf).sort((a, b) => a.level - b.level).map(slot => {
           const spot = slot.spotId ? spots.get(slot.spotId) : undefined;
-          return { level: slot.level, label: levelLabel(slot.level), grid: slot.grid, spot: spot?.name || null, hasPhoto: Boolean(spot?.imageKey) };
+          return { level: slot.level, label: levelLabel(slot.level), grid: slot.grid, spot: spot?.name || null, hasPhoto: Boolean(spot?.imageKey), person: spot?.person === true };
         }),
         groups: groups.map(group => {
           const theirs = own.filter(item => str(item.group_id) === group.id);

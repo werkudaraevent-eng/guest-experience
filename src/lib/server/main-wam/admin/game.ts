@@ -211,7 +211,7 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       return { ...(await loadGameAdmin()), layar };
     }
     case "spot_save": {
-      const values = { name: input.name, category: input.category, distractors: input.distractors.filter(Boolean), active: input.active };
+      const values = { name: input.name, category: input.category, distractors: input.category === "teman" ? [] : input.distractors.filter(Boolean), active: input.active };
       if (input.id) {
         const result = await client.from("mw_gts_spots").update(values).eq("id", input.id).select("id");
         check(result);

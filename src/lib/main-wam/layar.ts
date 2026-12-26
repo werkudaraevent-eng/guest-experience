@@ -41,6 +41,8 @@ export type GtsLayar = Base & {
   phase: LayarPhase;
   /** The session's title; empty while none is made. */
   title: string;
+  /** The session shows colleagues (Guess the Person): the name is typed. */
+  person?: boolean;
   closesAt: string | null;
   /** Members who answered at least one level, per kelompok. */
   teams: LayarTeam[];

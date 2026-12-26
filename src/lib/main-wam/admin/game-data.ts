@@ -155,7 +155,7 @@ export function sampleGameAdminData(): GameAdminData {
   const groupId = (label: string) => groups.find(group => group.name === label)?.id ?? null;
   return {
     spots: SAMPLE_GTS_SPOTS.map(spot => ({ ...spot, distractors: [...spot.distractors] })),
-    gtsSessions: SAMPLE_GTS_SESSIONS.map((session, sIdx) => ({
+    gtsSessions: SAMPLE_GTS_SESSIONS.map(session => ({
       id: session.id,
       title: session.title,
       status: session.status === "open" ? "dibuka" : "belum",
@@ -163,7 +163,7 @@ export function sampleGameAdminData(): GameAdminData {
       levels: session.levels.map((level, lIdx) => ({
         level: level.level, label: level.label, grid: level.grid, targetSec: level.targetSec,
         pointsFast: level.pointsFast, pointsSlow: level.pointsSlow, guessBonus: level.guessBonus,
-        spotId: SAMPLE_GTS_SPOTS[(sIdx * 3 + lIdx) % SAMPLE_GTS_SPOTS.length].id,
+        spotId: (session.person ? SAMPLE_GTS_SPOTS.filter(spot => spot.category === "teman")[lIdx]?.id : SAMPLE_GTS_SPOTS[lIdx].id) ?? null,
       })),
     })),
     rides: SAMPLE_WAHANA_RIDES.map((ride, idx) => ({

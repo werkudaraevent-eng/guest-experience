@@ -889,6 +889,21 @@ Diminta pemilik: persen dan apa yang divote bisa diubah, karena bukan hanya Kara
 - HP peserta berganti giliran sendiri dalam sekitar 5 detik.
 - **Migrasi** `202612260021_main_wam_vote_fleksibel.sql` hanya menambah kolom. Sebelum dijalankan (`readNewColumns`), vote biasa dan Karaoke berjalan seperti dulu dan pengaturan barunya tidak ditawarkan.
 
+## Guess the Spot sesi tebak orang, "Guess the Person" (26 Des 2026, permintaan pemilik)
+
+Sesi pertama tetap tebak tempat dengan 4 pilihan. Sesi kedua menebak orang: satu foto berisi satu teman, namanya **diketik**, tanpa pilihan. Ini menggantikan keputusan 18 Des yang meniadakan babak foto teman.
+
+- **Yang menentukan adalah kategori spot.** Spot berkategori `teman` membuat tingkatnya tebak orang; tidak ada pengaturan sesi tersendiri dan **tanpa migrasi**. Sesi yang memuat foto teman hanya menampilkan slot yang terisi, jadi panitia memilih 1 sampai 5 foto (`gtsShownLevels`; angka di TV ikut).
+- **Tetap sama:** menyusun foto, target waktu, poin susun, satu kali jawab per tingkat, rata-rata anggota di Klasemen.
+- **Nilai nama** (`gts-nama.ts`, `ai/tugas/nilai-nama.ts`): 100 = bonus tebak penuh, 50 = setengah, 0 = tanpa bonus.
+  - Diputuskan langsung tanpa AI (`sureName`): nama lengkap, nama panggilan di Data karyawan, atau sebagian namanya = 100. Persis nama rekan lain = 0, atau 50 bila orang di foto juga memuat nama itu. "Pak", "Bu", "Mas" dan huruf besar kecil diabaikan.
+  - Sisanya (salah ejaan, singkatan, kata sangat umum seperti "Muhammad") dinilai AI lewat Super admin, Asisten AI. Yang dikirim hanya nama orang itu dan tebakannya, **bukan fotonya**. Tebakan yang sama mendapat nilai yang sama selama server itu hidup.
+  - AI tidak menjawab dalam 12 detik per penyedia: ejaan yang memutuskan (`closeName`). Peserta tidak pernah menunggu keputusan panitia.
+- **Waktu** dihitung sampai jawaban diterima server, sebelum AI menilai.
+- **Nama tidak bocor:** sebelum menjawab, HP tidak menerima nama, pengecoh, atau pilihan. `spot.name` = nama lengkap orangnya; panggilannya dicari dari Data karyawan saat menilai.
+- **Admin:** kategori Foto teman mengganti pengecoh dengan daftar nama peserta, dan memotong foto menjadi persegi di browser (papan puzzle persegi, foto tegak akan gepeng).
+- Tabel hanya menyimpan benar atau tidak (`guess_correct` = nilai 100); "Hampir tepat" dibaca kembali dari poinnya.
+
 ## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
 
 Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing punya layar besar dan salinannya di HP peserta.

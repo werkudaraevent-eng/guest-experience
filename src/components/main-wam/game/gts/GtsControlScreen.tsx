@@ -10,6 +10,7 @@ import { failText, mwRequest } from "../../peserta/request";
 import css from "../game.module.css";
 
 type Shown = "belum" | "dibuka" | "selesai";
+const people = (s: GtsControlSession) => s.levels.some(l => l.person);
 const shownStatus = (s: GtsControlSession): Shown => (s.open ? "dibuka" : s.status === "belum" ? "belum" : "selesai");
 
 /** Kendali panitia Guess the Spot: Buka 1 jam, +15 menit, Tutup dan simpan, lihat 5 slot foto dan progres kelompok per sesi. */
@@ -82,6 +83,7 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
                 </Pill>
               </div>
               <p className={css.body}>Jendela: {s.window || "belum dibuka"}</p>
+              {people(s) && <p className={css.body}>Tebak orang: peserta mengetik nama, AI menilai ejaannya. Slot kosong tidak tampil ke peserta.</p>}
               <div className={css.rowWrap}>
                 {st !== "dibuka" && (
                   <Button size="m" icon={<Play />} disabled={working} onClick={() => { void act({ id: s.id, action: "buka" }, s.title); }}>
@@ -103,7 +105,7 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
               {s.levels.map(l => (
                 <div key={l.level} className={css.row}>
                   <span className={css.body}>{l.label} · {l.grid}×{l.grid}</span>
-                  <span className={css.body}>{l.spot ? (l.hasPhoto ? l.spot : `${l.spot} · foto belum ada`) : "Spot belum dipilih"}</span>
+                  <span className={css.body}>{l.spot ? (l.hasPhoto ? l.spot : `${l.spot} · foto belum ada`) : people(s) ? "Kosong" : "Spot belum dipilih"}</span>
                 </div>
               ))}
               <p className={css.kicker}>PROGRES KELOMPOK</p>

@@ -16,6 +16,13 @@ vi.mock("react", async original => (await import("./fake-db.test-helper")).react
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 vi.mock("../r2", () => ({ isR2Configured: () => true, presignDownload: async (key: string) => `https://storage.test/${key}` }));
 vi.mock("./demo", () => ({ demoOn: async () => false }));
+const people = vi.hoisted(() => new Map([
+  ["a", { id: "a", name: "Raka", fullName: "Raka Wiratama", department: "", photo: null, active: true }],
+  ["b", { id: "b", name: "Rina", fullName: "Rina Contoh", department: "", photo: null, active: true }],
+]));
+vi.mock("./people", () => ({ mainWamPeople: async () => people }));
+const ai = vi.hoisted(() => ({ asked: 0, text: '{"nilai": 50}' }));
+vi.mock("../ai/assistant", () => ({ askAssistant: async () => { ai.asked += 1; return { ok: true, text: ai.text, provider: "anthropic", model: "tes", ms: 1, attempts: [] }; } }));
 vi.mock("./read", () => ({ listGroupsReal: async () => ({ migrated: true, data: [{ id: GROUP, number: 3, name: "NEBULA", sort: 3, members: [{ employeeId: ME }, { employeeId: OTHER }] }] }) }));
 
 const ME = "22222222-2222-4222-8222-222222222222";
@@ -163,6 +170,47 @@ describe("playGts", () => {
     member = { group_id: GROUP };
     await expect(playGts(context({ position: "Intern" }), guess, NOW)).rejects.toMatchObject({ status: 404 });
     expect(updateOf()).toBeNull();
+  });
+});
+
+describe("a colleague's photo (Guess the Person)", () => {
+  beforeEach(() => { ai.asked = 0; spot = { id: SPOT, name: "Raka Wiratama", category: "teman", image_key: "wam/gts/a.jpg", distractors: ["Rina Contoh"] }; });
+  const guess = (name: string) => ({ action: "tebak" as const, sessionId: SESSION, level: 2, guess: name });
+
+  it("takes a typed short name for the full bonus, without the AI", async () => {
+    const { playGts } = await import("./gts");
+    const result = await playGts(context(), guess("raka"), NOW);
+    expect(result).toMatchObject({ attempt: { correct: true, points: 110, score: 100, answer: "Raka Wiratama" }, message: "Tepat, +110 poin" });
+    expect(updateOf()).toMatchObject({ guessed_spot: "raka", guess_correct: true, points: 110 });
+    expect(ai.asked).toBe(0);
+  });
+
+  it("gives half the bonus for a name the AI calls nearly right, and none for someone else", async () => {
+    const { playGts } = await import("./gts");
+    expect(await playGts(context(), guess("Rakha W"), NOW)).toMatchObject({ attempt: { correct: false, points: 85, score: 50 }, message: "Hampir tepat, +85 poin" });
+    expect(updateOf()).toMatchObject({ guess_correct: false, points: 85 });
+    expect(ai.asked).toBe(1);
+    expect(await playGts(context(), guess("Rina"), NOW)).toMatchObject({ attempt: { correct: false, points: 60, score: 0 }, message: "Belum tepat, +60 poin susun" });
+  });
+
+  it("refuses an answer without a name in it, before anything is saved", async () => {
+    const { playGts } = await import("./gts");
+    await expect(playGts(context(), guess("123 ?"), NOW)).rejects.toMatchObject({ status: 422 });
+    await expect(playGts(context(), guess("a".repeat(61)), NOW)).rejects.toMatchObject({ status: 422 });
+    expect(updateOf()).toBeNull();
+  });
+
+  it("sends no choices and no name before the guess, reads a saved half score back, and hides a level without a photo", async () => {
+    const { loadGts } = await import("./gts");
+    const empty = { ...slot, level: 3, spot_id: null };
+    fake.answer = q => (q.table === "mw_gts_slots" ? { data: [slot!, empty] } : answer(q));
+    let view = await loadGts(context(), NOW);
+    expect(view.sessions[0].levels).toHaveLength(1);
+    expect(view.sessions[0].levels[0]).toMatchObject({ person: true, options: [], attempt: { done: false, answer: null } });
+    expect(JSON.stringify(view)).not.toMatch(/Raka|Rina/);
+    attempt = { ...attempt, guessed_spot: "Rakha", duration_sec: 45, points: 85 };
+    view = await loadGts(context(), NOW);
+    expect(view.sessions[0].levels[0].attempt).toMatchObject({ done: true, score: 50, answer: "Raka Wiratama" });
   });
 });
 

@@ -120,6 +120,19 @@ describe("Game dan WLM with real data", () => {
     expect(screen.getAllByRole("button", { name: /Isi/ })).toHaveLength(16);
   });
 
+  it("asks a colleague's photo for the name only, without pengecoh", async () => {
+    const fetch = answer({ ok: true, data: empty() });
+    render(<GameAdmin initial={empty({ wlm: [{ employeeId: uuid(30), name: "Raka Wiratama", group: "BINTANG", personal: 0 }] })} />);
+    fireEvent.click(screen.getByRole("button", { name: /Tambah spot/ }));
+    fireEvent.change(screen.getByLabelText("Pengecoh 1"), { target: { value: "Bukan orang" } });
+    fireEvent.change(screen.getByLabelText("Kategori"), { target: { value: "teman" } });
+    expect(screen.queryByLabelText("Pengecoh 1")).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Nama lengkap orang di foto/), { target: { value: "Raka Wiratama" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan spot" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ action: "spot_save", name: "Raka Wiratama", category: "teman", distractors: [], active: true });
+  });
+
   it("saves a new spot and shows the server's page", async () => {
     const saved = empty({ spots: [{ id: uuid(10), name: "Museum Angkut", category: "lokasi", imageUrl: null, distractors: ["A"], active: true }] });
     const fetch = answer({ ok: true, data: saved, message: "ok" });
