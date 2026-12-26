@@ -152,6 +152,11 @@ describe("MomenFeed", () => {
     expect(within(three).getByRole("button", { name: "Lihat semua 3 komentar" })).toBeTruthy();
     expect(within(unseen).getByRole("button", { name: "Lihat 1 komentar" })).toBeTruthy();
 
+    // With every comment shown the line itself still opens the list, which is where a comment is reported.
+    fireEvent.click(within(one).getByRole("button", { name: "Sari Komentar 1" }));
+    const sheet = screen.getByRole("dialog");
+    fireEvent.keyDown(sheet, { key: "Escape" });
+
     // A comment just sent is not in the shown ones yet: the way to it comes back.
     fireEvent.click(within(one).getByRole("button", { name: /Tulis komentar/ }));
     fireEvent.change(screen.getByPlaceholderText("Tulis komentar untuk Rani"), { target: { value: "Seru" } });

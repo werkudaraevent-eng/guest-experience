@@ -330,8 +330,11 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                       {latest.length > 0 && (
                         <ul className={css.latestComments} aria-label={t("momen.tl.latest")}>
                           {latest.map((entry, index) => (
-                            <li key={`${index}-${entry.name}`} className={css.latestComment}>
-                              <span className={css.latestName}>{entry.name}</span> {entry.body}
+                            <li key={`${index}-${entry.name}`}>
+                              {/* Opens the comment list too: with every comment already shown there is no other way in, and reporting happens there. */}
+                              <button type="button" className={css.latestComment} aria-haspopup="dialog" onClick={() => setCommentFor(photo)}>
+                                <span className={css.latestName}>{entry.name}</span> {entry.body}
+                              </button>
                             </li>
                           ))}
                         </ul>
