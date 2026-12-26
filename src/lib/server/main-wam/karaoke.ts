@@ -88,18 +88,23 @@ async function readBase(): Promise<Base> {
 const groupList = (groups: MwGroup[]): KaraokeGroup[] => groups.map(g => ({ id: g.id, name: g.name }));
 const groupOfPerson = (groups: MwGroup[], employeeId: string) => groups.find(g => g.members.some(m => m.employeeId === employeeId)) ?? null;
 
-/** Votes in for the performance now (or just) scored, and who may vote: everyone in another kelompok, and the BOD. */
+/**
+ * Votes in for the performance now (or just) scored, and who may vote. A BOD counts only as jury, never as
+ * audience, and not while their own kelompok performs, so both counts can reach their total.
+ */
 async function countsFor(base: Base): Promise<KaraokeCounts> {
   const turn = activeTurn(base.turns, base.live);
   const performer = countedGroup(turn);
-  const audienceTotal = base.groups.filter(g => g.id !== turn?.groupId).reduce((sum, g) => sum + g.members.length, 0);
   const [votesR, bodR] = await Promise.all([
     turn && performer ? db().from("mw_karaoke_votes").select("is_bod").eq("battle_id", turn.id).eq("team_group_id", performer).limit(1000) : Promise.resolve({ data: [], error: null }),
     db().from("pw_roles").select("employee_id").eq("role", "bod").limit(100),
   ]);
   const votes = votesR.error ? [] : ((votesR.data ?? []) as Row[]);
   const bod = votes.filter(v => v.is_bod === true).length;
-  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: bodR.error ? 0 : (bodR.data ?? []).length };
+  const jury = new Set(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(r => String(r.employee_id)));
+  const performers = new Set(base.groups.find(g => g.id === turn?.groupId)?.members.map(m => m.employeeId));
+  const audienceTotal = base.groups.flatMap(g => g.members).filter(m => !performers.has(m.employeeId) && !jury.has(m.employeeId)).length;
+  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: [...jury].filter(id => !performers.has(id)).length };
 }
 
 /** The participant's view: the performances, the live state, the counts and my own scores for the kelompok on stage. */

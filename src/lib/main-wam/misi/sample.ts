@@ -68,16 +68,16 @@ export const sampleReviewQueue = (): ReviewItem[] => {
   const verdict = { provider: "manual", result: { putusan: "ragu" as const, alasan: ["Menunggu tinjauan panitia."] } };
   const check = (ok: (boolean | null)[], types: RuleType[], reasons: string[] = []) => types.map((type, index): RuleCheck => ({ type, ok: ok[index], reason: reasons[index] ?? "" }));
   return [
-    { id: uid(12, 1), missionId: mission("bod-berdua").id, missionTitle: mission("bod-berdua").title, points: mission("bod-berdua").points, person: "Contoh Rani", department: "CoE", status: "perlu_ditinjau",
+    { id: uid(12, 1), missionId: mission("bod-berdua").id, missionTitle: mission("bod-berdua").title, points: mission("bod-berdua").points, personId: uid(1, 1), person: "Contoh Rani", department: "CoE", status: "perlu_ditinjau",
       submittedAt: "2027-01-05T09:12:00+07:00", attempts: 1, maxAttempts: 3, photo: "/wam/demo/foto-05.svg", tags: [{ id: uid(1, 19), name: "Contoh Arman", department: "BOD" }, { id: uid(1, 20), name: "Contoh Wulan", department: "BOD" }],
       rules: reviewRuleLines(mission("bod-berdua")),
       checks: check([true, true, null, true], ["foto_langsung", "tag", "pose", "batas_kali"]), verifier: verdict, reviewNote: "", auto: null },
-    { id: uid(12, 2), missionId: mission("plank-jatim-park").id, missionTitle: mission("plank-jatim-park").title, points: mission("plank-jatim-park").points, person: "Contoh Sari", department: "HRGA", status: "perlu_ditinjau",
+    { id: uid(12, 2), missionId: mission("plank-jatim-park").id, missionTitle: mission("plank-jatim-park").title, points: mission("plank-jatim-park").points, personId: uid(1, 2), person: "Contoh Sari", department: "HRGA", status: "perlu_ditinjau",
       submittedAt: "2027-01-05T10:40:00+07:00", attempts: 1, maxAttempts: 2, photo: "/wam/demo/foto-12.svg", tags: [{ id: uid(1, 3), name: "Contoh Dewi", department: "Art & Creative Support" }],
       rules: reviewRuleLines(mission("plank-jatim-park")),
       checks: check([true, true, true, null, true, true], ["foto_langsung", "lokasi", "tag", "pose", "waktu", "batas_kali"]), verifier: verdict, reviewNote: "",
       auto: { status: "cocok", by: "otomatis", passed: ["Foto dari kamera aplikasi", "Foto diambil di Jatim Park, Batu (contoh) (dalam radius 150 m)", "Waktu foto dalam jam misi", "Batas kirim belum tercapai"], unknown: ["Pose atau objek di foto: dinilai pemeriksa"] } },
-    { id: uid(12, 3), missionId: mission("sunrise").id, missionTitle: mission("sunrise").title, points: mission("sunrise").points, person: "Contoh Bima", department: "Finance", status: "perlu_ditinjau",
+    { id: uid(12, 3), missionId: mission("sunrise").id, missionTitle: mission("sunrise").title, points: mission("sunrise").points, personId: uid(1, 4), person: "Contoh Bima", department: "Finance", status: "perlu_ditinjau",
       submittedAt: "2027-01-05T06:05:00+07:00", attempts: 1, maxAttempts: 2, photo: "/wam/demo/foto-20.svg", tags: [],
       rules: reviewRuleLines(mission("sunrise")),
       checks: check([true, null, null, true, true], ["foto_langsung", "lokasi", "pose", "waktu", "batas_kali"]), verifier: verdict, reviewNote: "",

@@ -12,7 +12,7 @@ import type { VoteForMe } from "@/lib/main-wam/vote";
  */
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/wam2026/game/vote", useRouter: () => ({ push() {}, back() {}, refresh() {}, replace() {} }) }));
-const net = vi.hoisted(() => ({ answer: async (_url: string, _init?: { method?: string }): Promise<{ data: unknown; message: string }> => ({ data: null, message: "" }) }));
+const net = vi.hoisted(() => ({ answer: (async () => ({ data: null, message: "" })) as (url: string, init?: { method?: string }) => Promise<{ data: unknown; message: string }> }));
 vi.mock("../peserta/request", async original => ({ ...(await original<typeof import("../peserta/request")>()), mwRequest: (url: string, init?: { method?: string }) => net.answer(url, init) }));
 
 const { ToastProvider } = await import("@/components/main-wam/ui");
@@ -20,8 +20,14 @@ const { AgendaTimeline } = await import("../peserta/agenda/AgendaTimeline");
 const { GtsScreen } = await import("./gts/GtsScreen");
 const { VoteScreen } = await import("./vote/VoteScreen");
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+/** jsdom loads no pictures: each one answers at once, as `photo` says. */
+let photo: "ada" | "gagal" = "ada";
+beforeEach(() => {
+  vi.useFakeTimers();
+  photo = "ada";
+  vi.stubGlobal("Image", class { onload?: () => void; onerror?: () => void; set src(_url: string) { queueMicrotask(() => (photo === "ada" ? this.onload?.() : this.onerror?.())); } });
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 const show = (node: ReactNode) => render(<ToastProvider>{node}</ToastProvider>);
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
@@ -50,6 +56,18 @@ describe("screens that wait for the panitia", () => {
     net.answer = async () => ({ data: gts(true), message: "" });
     await wait(15_100);
     expect((screen.getByRole("button", { name: "Mulai sesi" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("a photo that does not load does not start the clock: a message, and the player may try again", async () => {
+    show(<GtsScreen initial={gts(true)} />);
+    const sent: string[] = [];
+    net.answer = async (_url, init) => { sent.push(init?.method ?? "GET"); return { data: gts(true), message: "" }; };
+    photo = "gagal";
+    fireEvent.click(screen.getByRole("button", { name: "Mulai sesi" }));
+    await wait(0);
+    expect(screen.getByText("Foto belum bisa dimuat. Periksa sinyal, lalu coba lagi.")).toBeTruthy();
+    expect(sent).not.toContain("POST");
+    expect(screen.getByRole("button", { name: "Mulai sesi" })).toBeTruthy();
   });
 
   it("a guess sent again shows the answer saved the first time", async () => {

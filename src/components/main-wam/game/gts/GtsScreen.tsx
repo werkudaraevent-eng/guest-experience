@@ -19,6 +19,16 @@ function shuffleBoard(n: number): number[] {
   return arr.map((_, i) => (i + 3) % n);
 }
 
+/** The level's photo in the phone's cache before the clock starts; false when it cannot be loaded. */
+function photoLoaded(url: string): Promise<boolean> {
+  return new Promise(resolve => {
+    const image = new Image();
+    image.onload = () => resolve(true);
+    image.onerror = () => resolve(false);
+    image.src = url;
+  });
+}
+
 type PlayResult = { attempt: GtsAttemptView; durationSec: number | null };
 
 /** One piece of the spot's photo: the photo scaled to the grid, shifted to the piece's place. */
@@ -106,7 +116,18 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   async function startLevel(sIdx: number, nextLevelIdx: number) {
     const target = view.sessions[sIdx]?.levels[nextLevelIdx];
-    if (!target) return;
+    if (!target || busy) return;
+    // On a weak signal the photo comes first: an empty board must not cost the player time.
+    if (!view.sample && target.ready && target.imageUrl && !target.attempt?.done) {
+      setBusy(true);
+      const loaded = await photoLoaded(target.imageUrl);
+      setBusy(false);
+      if (!loaded) {
+        toast.show({ text: "Foto belum bisa dimuat. Periksa sinyal, lalu coba lagi.", tone: "error" });
+        void refresh();
+        return;
+      }
+    }
     setSessionIdx(sIdx);
     setLevelIdx(nextLevelIdx);
     resetBoard(target);
@@ -248,7 +269,8 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
                   </p>
                   <Button
                     block
-                    disabled={!canStart || busy}
+                    disabled={!canStart}
+                    loading={busy}
                     icon={<Play />}
                     onClick={() => { void startLevel(idx, firstOpenLevel(s)); }}
                   >

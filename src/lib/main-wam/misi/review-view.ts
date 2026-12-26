@@ -3,7 +3,7 @@ import type { CompletionStatus } from "./types";
 import type { AutoProof } from "./verify";
 
 /*
- * One proof as the review queue shows it (Admin WAM → Misi → Tinjauan now; the panitia's screen later,
+ * One proof as the review queue shows it (Admin WAM → Misi → Tinjauan, and the panitia's Persetujuan Misi
  * through the same server functions): the photo, who sent it, the tagged people, the mission's TNC, what
  * the automatic checks and the verifier said, and the number of tries. JSON-safe; names are full names
  * (admin and panitia only). Pure types.
@@ -14,6 +14,7 @@ export type ReviewItem = {
   missionId: string;
   missionTitle: string;
   points: number;
+  personId: string;
   person: string;
   department: string;
   status: CompletionStatus;

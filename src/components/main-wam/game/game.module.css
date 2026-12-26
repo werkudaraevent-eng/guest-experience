@@ -232,6 +232,7 @@
   background: var(--mw-surface);
   color: var(--mw-text-1);
   font: var(--mw-type-headline);
+  text-align: center;
   cursor: pointer;
 }
 .scaleBtnActive {

@@ -883,6 +883,12 @@ export const mainWamApi = {
   bingoReviewAction: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}`,
   /** GET: one Bingo photo for the panitia (short-lived signed address). */
   bingoReviewPhoto: (id: string) => `${MAIN_WAM_API}/kelola/bingo/${enc(id)}/foto`,
+  /** GET (panitia): the mission photos waiting for a decision. */
+  missionQueue: `${MAIN_WAM_API}/kelola/misi`,
+  /** POST {status, note} (panitia): approve or reject one; answers the queue that is left. */
+  missionDecision: (completionId: string) => `${MAIN_WAM_API}/kelola/misi/${enc(completionId)}`,
+  /** GET (panitia): one mission photo, a short-lived address. */
+  missionProofPhoto: (completionId: string) => `${MAIN_WAM_API}/kelola/misi/${enc(completionId)}/foto`,
   /** GET ?v=: Wrapped's closing BOD video (video) or its cover (poster), a redirect to storage; whom Main WAM is on for, and Admin WAM. */
   wrappedVideo: (part: "video" | "poster", version?: string) => `${MAIN_WAM_API}/kiriman/video/${enc(part)}${mwQuery({ v: version })}`,
 };

@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
+  "buildCommand": "NODE_OPTIONS=--max-old-space-size=5120 npm run build",
   "git": {
     "deploymentEnabled": {
       "main": true,

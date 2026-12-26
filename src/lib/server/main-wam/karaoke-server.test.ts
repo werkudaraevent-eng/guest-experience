@@ -36,6 +36,7 @@ let state: { screen_mode: string; active_battle_id: string | null; voting_team: 
 let battleStatus = "berlangsung";
 let votes: { battle_id: string; team_group_id: string; voter_id: string; is_bod: boolean; vocal: number; stage: number; teamwork: number }[] = [];
 let added: Record<string, unknown>[] = [];
+let jury = ["e-bod-1", "e-bod-2"];
 const has = (q: Query, name: string) => q.calls.some(call => call[0] === name);
 
 function answer(q: Query) {
@@ -63,7 +64,7 @@ function answer(q: Query) {
       const eqs = callsOf(q, "eq") as [string, string][];
       return { data: votes.filter(v => eqs.every(([column, value]) => (v as Record<string, unknown>)[column] === value)) };
     }
-    case "pw_roles": return { data: [{ employee_id: "e-bod-1" }, { employee_id: "e-bod-2" }] };
+    case "pw_roles": return { data: jury.map(employee_id => ({ employee_id })) };
     default: return { data: [] };
   }
 }
@@ -79,6 +80,7 @@ beforeEach(() => {
   votes = [];
   added = [];
   pairedWith = null;
+  jury = ["e-bod-1", "e-bod-2"];
 });
 
 describe("Karaoke vote rules", () => {
@@ -94,6 +96,13 @@ describe("Karaoke vote rules", () => {
     expect(votes[0]).toMatchObject({ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 50 });
     expect(view.me?.mine).toEqual({ vocal: 50, stage: 50, teamwork: 50 });
     expect(view.counts).toEqual({ audience: 1, audienceTotal: 2, bod: 0, bodTotal: 2 });
+  });
+
+  it("counts only who may still vote: a BOD is jury, not audience, and is not waited for while their own kelompok performs", async () => {
+    jury = ["e-merah-2", "e-hijau-1"];
+    await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...scores });
+    const view = await server.voteKaraoke(as("e-hijau-1", ["bod"]), { turnId: BATTLE, ...scores });
+    expect(view.counts).toEqual({ audience: 1, audienceTotal: 1, bod: 1, bodTotal: 1 });
   });
 
   it("stores a BOD's vote as the jury score; outside a kelompok only BOD may score", async () => {
