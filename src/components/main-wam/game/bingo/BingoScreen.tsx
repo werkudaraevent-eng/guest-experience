@@ -122,7 +122,7 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
             <div><dt>Garis</dt><dd>{lines.length}</dd></div>
             <div><dt>Kotak sah</dt><dd>{sahCells.length}/16</dd></div>
           </dl>
-          <p className={css.body}>Tiap garis lurus +{BINGO_LINE_POINTS}, papan penuh +{BINGO_FULL_POINTS}. Peringkat disembunyikan sampai Award Night.</p>
+          <p className={css.body}>Tiap garis lurus +{BINGO_LINE_POINTS}, papan penuh +{BINGO_FULL_POINTS}.</p>
           {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
         </section>
 
