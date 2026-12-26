@@ -66,7 +66,16 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     replacePraWam: raw.replacePraWam === true,
     // Klasemen di Beranda: only `true` turns it on; left out when off.
     ...(raw.klasemenTampil === true ? { klasemenTampil: true } : {}),
+    ...parseLayar(raw.layar),
   };
+}
+
+/** Layar TV: the links' version and the Vote result on screen; nothing while both are at their start. */
+function parseLayar(value: unknown): Pick<ModuleConfig, "layar"> {
+  const raw = isObject(value) ? value : {};
+  const versi = Number.isInteger(raw.versi) && (raw.versi as number) > 0 ? raw.versi as number : 0;
+  const voteHasil = idOrNull(raw.voteHasil);
+  return versi || voteHasil ? { layar: { versi, voteHasil } } : {};
 }
 
 function parseImage(value: unknown): ThemeImageRef | null {
@@ -181,6 +190,8 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     replacePraWam: input.moduleConfig.replacePraWam ?? current.moduleConfig.replacePraWam ?? false,
     // Saved from Admin → Moderasi & Acara, never from Pengaturan: kept as it is.
     ...(current.moduleConfig.klasemenTampil ? { klasemenTampil: true } : {}),
+    // Saved from Game dan WLM and the panitia's Vote screen.
+    ...(current.moduleConfig.layar ? { layar: current.moduleConfig.layar } : {}),
   };
   if (input.theme) {
     const colors = { ...current.theme.colors };

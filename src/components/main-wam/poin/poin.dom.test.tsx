@@ -40,7 +40,7 @@ describe("Rincian poin", () => {
     expect(Object.values(PARTS).reduce((sum, points) => sum + points, 0)).toBe(1313);
     const team = screen.getByRole("region", { name: "Poin tim CARBON dari Misi" });
     expect(team.textContent).toContain("1.420");
-    expect(pairs(team)).toEqual(["Misi kelompok 180", "Misi mandiri semua anggota 1.240"]);
+    expect(pairs(team)).toEqual(["Misi kelompok 180", "Rata-rata misi mandiri anggota 1.240"]);
     expect(text()).not.toContain("Contoh angka");
   });
 

@@ -779,7 +779,7 @@ Semua misi baru **dikonfirmasi lewat foto**. Jenis `checkin` dan `sesi` tetap ad
 Pemilik: "tampilan misi masih terlalu rame", panduan misi dan cara hitung jadi satu panduan, rincian poin terpisah. Menggantikan susunan 24 Des (angka dan cara hitung satu halaman).
 
 - **Misi** (`MisiScreen`): Kelompok/Mandiri, angka poin (diketuk membuka Rincian poin), "Misi selesai N dari M", lalu tiga daftar polos: Belum dikerjakan, Sedang diperiksa, Selesai. Baris = ikon status, judul, satu kalimat, poin. Syarat hanya di sheet misi. Saringan dan urutan dihapus: urutannya tetap (`sections`): ditolak yang bisa dikirim ulang, terbuka, belum dibuka, lalu yang tidak bisa dikirim lagi; di dalamnya poin tertinggi dulu. Jam buka yang sama untuk seluruh daftar ditulis sekali di atasnya (`sharedOpening`). "Cocok dari fotomu" dan "Kamu ditandai" jadi dua baris di bawah yang membuka sheet.
-- **Panduan misi** (`mainWamPath.pointGuide`, `/misi/poin`): cara mengerjakan dan cara poin dihitung (angka dari aturan Admin), tanpa angka pribadi. Dibuka dari tombol Panduan di kanan atas Misi; saat Peringkat dibuka, Panduan menjadi ikon di sebelahnya.
+- **Panduan misi** (`mainWamPath.pointGuide`, `/misi/poin`): cara mengerjakan dan cara poin dihitung (angka dari aturan Admin), tanpa angka pribadi. Kolom Poin tim menulis "Rata-rata anggota" untuk yang dikerjakan sendiri (26 Des 2026, lihat "Poin tim adil untuk 9 dan 10 orang"). Dibuka dari tombol Panduan di kanan atas Misi; saat Peringkat dibuka, Panduan menjadi ikon di sebelahnya.
 - **Rincian poin** (`mainWamPath.pointHistory`, `/saya/poin`): Poinmu dan asalnya, Poin tim dari Misi (hanya bila modul Misi menyala dan punya kelompok), dan riwayat.
 - **Satu hitungan poin:** `pointHistory` tidak lagi memberi pengirim bukti misi kelompok poin utuh; semua anggota mendapat bagian rata (`pointTotals`), jadi totalnya sama dengan Misi, Saya, dan Peringkat. Baris misi kelompok tidak ada di riwayat pribadi, hanya di "Bagian misi kelompok". Data catatan poin tidak diubah.
 
@@ -837,6 +837,48 @@ Ketuk **satu kotak** foto di Mozaik membuka sheet `PhotoViewerSheet` (`component
 - **Klasemen** (hanya saat dibuka panitia): satu kalimat (posisi kelompokku dan selisih ke kelompok tepat di atasnya; tanpa kelompok: siapa memimpin), lalu keenam kelompok sebagai kolom berwarna lencananya, diukur dari nol (`lib/main-wam/klasemen-race.ts`). Sebelum ada poin: tanpa peringkat dan tanpa piala.
 - **Jejak karbon:** angka di dalam cincin; potongan cincin dari persentase sumber yang sebenarnya (sebelumnya angka tetap 45/35/20).
 - **Momen:** tiga foto terbaru (satu besar, dua kecil), tanpa lapisan gelap. **Mozaik** jadi bagian bawah kartu Momen (pemilik, 26 Des 2026): garis tipis, nama dan jumlah, gambar mozaik; tautannya sendiri ke halaman Mozaik. Modul Mozaik mati, belum siap, atau Navigator WAM: bagian itu tidak ada. **Sekitar hotel:** tetap netral, denahnya lebih besar.
+
+## Poin tim adil untuk 9 dan 10 orang (26 Des 2026, keputusan pemilik)
+
+Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijumlah begitu saja (`klasemen.ts`, `teamAverage` di `lib/main-wam/klasemen.ts`).
+
+- **Dikerjakan sendiri-sendiri, masuk sebagai rata-rata SEMUA anggota** (jumlah dibagi banyaknya anggota, dibulatkan; yang tidak ikut dihitung 0): Guess the Spot (gabungan semua sesi), Misi mandiri, Momen dan rasa syukur, Jejak karbon.
+- **Dikerjakan bersama, masuk utuh sekali per kelompok:** Misi kelompok, Night Bingo (dengan bonus), Wahana. Karaoke sudah rata-rata penilai.
+- Penyesuaian panitia ditambahkan sesudah rata-rata, tidak ikut dibagi.
+- Poin pribadi (Rincian poin, Peringkat Misi, WLM) tidak berubah: tetap utuh. Angka poin tim di Misi (`groupPointsOf`) memakai rata-rata yang sama dengan Klasemen.
+- `mw_point_entries`, `mw_gts_attempts` (Klasemen dan kendali Guess the Spot), dan `mw_karaoke_votes` dibaca per halaman (`readAllPages`): `.limit(20_000)` tetap dipotong server di 1.000 baris, sehingga poin sebagian kelompok hilang tanpa galat.
+- Anggota yang batal ikut acara harus dikeluarkan dari kelompoknya di admin, karena ia tetap dihitung sebagai pembagi.
+
+## Karaoke Battle: tampil bergiliran, tanpa lawan
+
+Diminta pemilik 26 Des 2026: "tidak beneran battle tapi tetap menyanyi bergiliran dan langsung dinilai". Nama acara di layar tetap Karaoke Battle.
+
+- **Satu baris `mw_karaoke_battles` = satu penampilan.** Kelompoknya di `group_a_id`, `group_b_id` kosong, `voting_team` `a` = penilaian dibuka. Urutan tampil = urutan jam. Tanpa migrasi; mode layar `tampil` disimpan sebagai `vs`, kata yang diizinkan tabel.
+- **Langkah panitia:** Buka penilaian, Tutup penilaian, Siapkan kelompok berikutnya. "Jeda penilaian" menutup sementara dan bisa dibuka lagi. "Acak urutan" mengacak semua kelompok, terkunci setelah penilaian pertama.
+- **Baris lama yang masih berpasangan** dibaca sebagai dua penampilan (`turnsOf`; yang kedua mulai di tengah menuju baris berikutnya, jadi 20.40, 20.48, 20.56 dan seterusnya) dan mendapat baris sendiri pada langkah pertama panitia atau admin (`splitKaraokePairs`).
+- Aturan menilai dan rumus poin tidak berubah: tiap kelompok mendapat poinnya sendiri. Nilai tidak tampil di HP maupun TV.
+
+## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
+
+Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing punya layar besar dan salinannya di HP peserta.
+
+- **Layar TV** `/layar/{kunci}/{game}`, tanpa login. Tautannya di Admin WAM 2026, Game dan WLM, di atas isi tiap tab: Buka layar, Salin tautan, Ganti tautan. Kunci = HMAC `WAM_SESSION_SECRET` dan `module_config.layar.versi`, jadi tidak disimpan dan bisa ditampilkan lagi; Ganti tautan menaikkan versi dan mematikan tautan lama **kelima** game. Kunci salah, game tidak dikenal, atau mode `pra`: tidak ditemukan.
+- **Lihat live** `/wam2026/game/{game}/live`, dibuka dari ikon TV tanpa teks di pojok kanan atas layar game (hanya pelengkap, jadi bukan kartu dan bukan tombol bertulisan), dengan gerbang halaman WAM yang biasa. Isinya sama dengan layar TV.
+- **Isi** (`lib/main-wam/layar.ts`, satu bentuk per game; pembaca `lib/server/main-wam/layar.ts`): hanya jumlah dan kemajuan. **Tidak pernah** poin, peringkat, nilai, nama orang, foto spot, atau jawaban, karena Klasemen dibuka belakangan. Foto hanya yang sudah sah, tiga terbaru, tanpa nama pengirim; foto yang disahkan AI juga ikut.
+- **Juara Vote** baru tampil setelah panitia menekan **Tampilkan juara di layar** pada vote yang sudah ditutup (`module_config.layar.voteHasil`); Sembunyikan juara atau membuka vote berikutnya menurunkannya.
+- **Tampilan mengikuti KV aplikasi** (pemilik, 26 Des 2026: "gunakan tampilan di live sesuai theme atau kv aplikasi kita"): latar Vermilion dengan pintu Shaping Tomorrow, sama dengan kartu utama Beranda, dan isi di kartu putih A Krem. Bukan latar hitam. Kepala Lihat live juga mengikuti gambar KV dari Admin bila ada; layar TV selalu memakai KV bawaan supaya tulisannya pasti terbaca. Warna kelompok hanya di lencananya. Warna lewat `--tv-*` di `tv.module.css`: satu nilai di atas KV, satu nilai di dalam kartu.
+- **Segar sendiri:** TV membaca tiap 5 detik, HP tiap 10 detik, berhenti saat tab tersembunyi. Satu pembacaan database dipakai bersama selama 3 detik per server. Tiga kali gagal: "Menyambung lagi" dan angka terakhir tetap tampil.
+- Suara Vote dibaca per halaman (`readAllPages`), juga untuk kendali panitia, supaya juara di TV dan di panitia selalu sama walau suara lebih dari 1.000 baris.
+- Tanpa migrasi. Pratinjau: `/dev-preview/wam2026/layar?g=vote&tahap=hasil`, `&live=1` untuk tampilan HP.
+
+## Night Bingo di HP peserta: papan dan momen Bingo (26 Des 2026, permintaan pemilik)
+
+- Tombol "Arah ke BNS" dihapus: papan dibuka saat peserta sudah di BNS.
+- **Papan** mengikuti desain halaman 22: nama kelompok, tiga angka (Poin tim, Garis, Kotak sah), lalu 4 x 4 kotak. Kotak bagian garis jadi berwarna merah penuh dan bertanda "Garis"; status lain punya ikon dan teks, bukan warna saja.
+- **Momen Bingo** (`BingoMoment.tsx`): satu layar penuh saat garis baru jadi ("Bingo", garisnya menyala berurutan, +100 per garis) atau saat 16 kotak sah ("Papan penuh", +500). Garis yang jadi bersamaan ditampilkan sekali jalan. Gerak dimatikan bila HP meminta gerak dikurangi.
+- Muncul **sekali per HP** (`useBingoSeen.ts`, `mw-bingo-garis:{kelompok}` di penyimpanan HP), juga untuk anggota yang baru membuka papan sesudah garisnya jadi. Menunggu sheet kotak ditutup dan foto selesai terkirim.
+- Papan membaca ulang tiap 15 detik selama terbuka, supaya keputusan panitia sampai ke semua anggota tanpa menutup aplikasi; berhenti saat papan penuh.
+- Aturan garis dan poin di satu tempat (`lib/main-wam/bingo.ts`: `BINGO_LINES`, `bingoTotal`, `bingoNews`). Bonus **ikut Klasemen** (pemilik, 26 Des 2026: "Ikut, garis jadi +100"): +100 per garis, +500 papan penuh. `klasemen.ts` memakai `bingoTotal` yang sama dengan papan, jadi angka di HP dan di Klasemen selalu sama.
 
 ## Deteksi misi otomatis dari foto Momen (25 Nov 2026, permintaan pemilik)
 

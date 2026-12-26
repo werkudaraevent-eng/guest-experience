@@ -87,7 +87,7 @@ export function PointRulesCard({ initial }: { initial?: PointRulesState }) {
 
   const migrated = state?.migrated ?? true;
   return <Card title="Aturan poin" id="aturan-poin">
-    <p className={css.small}>Poin ini masuk ke poin pribadi dan poin tim. Bonus gratitude diberi AI saat status posting berisi rasa syukur; batas skornya ada di <Link href={mainWamAdminPath.ai}>Verifikasi AI</Link>.</p>
+    <p className={css.small}>Poin ini masuk utuh ke poin pribadi, dan ke poin tim sebagai rata-rata semua anggota. Bonus gratitude diberi AI saat status posting berisi rasa syukur; batas skornya ada di <Link href={mainWamAdminPath.ai}>Verifikasi AI</Link>.</p>
     {!state && <p className={css.small} role="status">Memuat aturan poin</p>}
     {state && !migrated && <Notice tone="warning">Menunggu migrasi 202612230002. Sampai itu, angka bawaan yang dipakai.</Notice>}
     {problem && <Notice tone="error">{problem}</Notice>}

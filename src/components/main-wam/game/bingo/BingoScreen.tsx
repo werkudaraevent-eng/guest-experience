@@ -1,16 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, Clock, MapPin, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Camera, Check, CheckCircle2, Clock, RotateCcw } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, GroupBadge, Pill, Sheet, useToast } from "@/components/main-wam/ui";
+import { Banner, Button, cx, GroupBadge, Sheet, useToast } from "@/components/main-wam/ui";
 import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
-import { directionsUrl } from "@/lib/main-wam/peta/link";
-import { BINGO_SCHEDULE, bingoSubmitBlock, countBingoLines, type BingoBoard, type BingoBoardCell } from "@/lib/main-wam/bingo";
+import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks, bingoNews, bingoSquare, bingoSubmitBlock, bingoTotal, type BingoBoard, type BingoBoardCell, type BingoCellStatus } from "@/lib/main-wam/bingo";
 import { mainWamApi } from "@/lib/routes";
 import { prepareBingoPhoto, sendBingoPhoto } from "./fotoBingo";
+import { LiveLink } from "../../layar/LiveLink";
+import { BingoMoment } from "./BingoMoment";
+import { useBingoSeen } from "./useBingoSeen";
 import css from "../game.module.css";
+
+/** While this screen is open: how often it asks for the panitia's decisions, so a finished line shows on every member's phone. */
+const BOARD_POLL_MS = 15_000;
+
+const STATUS: Partial<Record<BingoCellStatus, { text: string; icon: typeof Check; css: string }>> = {
+  sah: { text: "Sah", icon: Check, css: css.bingoSah },
+  ditinjau: { text: "Ditinjau", icon: Clock, css: css.bingoDitinjau },
+  ulangi: { text: "Ulangi", icon: RotateCcw, css: css.bingoUlangi },
+};
 
 /** Night Bingo (FigCraft halaman 22): papan 4x4, 16 misi foto, tanpa peringkat antar kelompok. */
 export function BingoScreen({ initial }: { initial: BingoBoard }) {
@@ -24,20 +35,30 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
   const openCell = cells.find(c => c.id === openId) ?? null;
   const demo = board.mode === "demo";
   const sahCells = cells.filter(c => c.status === "sah");
-  const lines = countBingoLines(cells);
-  const basePoints = sahCells.reduce((s, c) => s + c.points, 0);
-  const totalPoints = basePoints + lines * 300 + (sahCells.length === 16 ? 500 : 0);
+  const lines = bingoLines(cells);
+  const inLine = new Set(lines.flatMap(line => line.squares.map(([row, col]) => bingoSquare(row, col))));
+  const totalPoints = bingoTotal(cells);
 
-  // Back on the screen: the panitia may have reviewed meanwhile.
+  // A new line or the full board is celebrated once per phone, after the square's sheet is closed.
+  const [seen, markSeen] = useBingoSeen(board.group?.id ?? null);
+  const news = seen && !openId && !busy ? bingoNews(cells, seen) : null;
+
+  // The panitia's decisions: on coming back to the screen and every 15 seconds while it is open. An answer that
+  // was asked for before a photo was sent is dropped, or the square would fall back to its old state.
+  const sends = useRef(0);
+  const refresh = useCallback(() => {
+    if (document.visibilityState !== "visible") return;
+    const asked = sends.current;
+    mwRequest<BingoBoard>(mainWamApi.bingo).then(({ data }) => { if (asked === sends.current) setBoard(data); }).catch(() => undefined);
+  }, []);
+  const follows = board.mode === "nyata" && !!board.group;
+  const full = bingoFull(cells);
   useEffect(() => {
-    if (board.mode !== "nyata" || !board.group) return;
-    const onVisible = () => {
-      if (document.visibilityState !== "visible") return;
-      mwRequest<BingoBoard>(mainWamApi.bingo).then(({ data }) => setBoard(data)).catch(() => undefined);
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [board.mode, board.group]);
+    if (!follows) return;
+    document.addEventListener("visibilitychange", refresh);
+    const every = full ? undefined : window.setInterval(refresh, BOARD_POLL_MS);
+    return () => { document.removeEventListener("visibilitychange", refresh); window.clearInterval(every); };
+  }, [follows, full, refresh]);
 
   const putCell = (next: BingoBoardCell) => setBoard(prev => ({ ...prev, cells: prev.cells.map(c => (c.id === next.id ? next : c)) }));
 
@@ -55,17 +76,19 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
     if (input.current) input.current.value = "";
     if (!file || !openCell) return;
     const cellId = openCell.id;
+    sends.current += 1;
     setBusy("Menyiapkan foto");
     try {
       const blob = await prepareBingoPhoto(file);
       setBusy("Mengirim 0%");
       const sent = await sendBingoPhoto(cellId, blob, share => setBusy(share < 1 ? `Mengirim ${Math.round(share * 100)}%` : "Memeriksa foto"));
+      sends.current += 1;
       putCell(sent.cell);
       setOpenId(null);
       toast.show({ text: sent.message || "Foto dikirim untuk diperiksa panitia", tone: sent.status === "ulangi" ? "info" : "success" });
     } catch (error) {
       toast.show({ text: error instanceof MwRequestError || !(error instanceof Error) || !error.message ? failText(error) : error.message, tone: "error" });
-      if (error instanceof MwRequestError && error.status === 409) mwRequest<BingoBoard>(mainWamApi.bingo).then(({ data }) => setBoard(data)).catch(() => undefined);
+      if (error instanceof MwRequestError && error.status === 409) refresh();
     } finally {
       setBusy(null);
     }
@@ -83,40 +106,39 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
 
   return (
     <ScreenContent>
+      <LiveLink game="night-bingo" />
       <div className={css.stack}>
         <section className={css.card}>
-          <div className={css.row}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              {board.group && groupLabel && <GroupBadge number={board.group.number} size="s" label={groupLabel} />}
-              <div>
-                <p className={css.kicker}>MALAM HARI 2 · RAB 6 JAN · BNS · 19.30 sampai 21.00</p>
-                <h2 className={css.heading}>Night Bingo</h2>
-              </div>
+          <div className={css.bingoHead}>
+            {board.group && groupLabel && <GroupBadge number={board.group.number} label={groupLabel} />}
+            <div>
+              <h2 className={css.heading}>{board.group ? `Kelompok ${board.group.name}` : "Papan Night Bingo"}</h2>
+              <p className={css.body}>Rab 6 Jan, 19.30 sampai 21.00</p>
             </div>
-            <Pill tone="primary">{totalPoints.toLocaleString("id-ID")} poin</Pill>
           </div>
-          <p className={css.body}>{sahCells.length} / 16 kotak sah · {lines} garis lurus (+300 per garis). Peringkat disembunyikan sampai Award Night.</p>
-          <Button size="m" variant="secondary" icon={<MapPin />} href={directionsUrl({ lat: BINGO_SCHEDULE.lat, lng: BINGO_SCHEDULE.lng }, "driving")} external>
-            Arah ke BNS (Google Maps)
-          </Button>
+          <dl className={css.bingoStats}>
+            <div><dt>Poin tim</dt><dd>{totalPoints.toLocaleString("id-ID")}</dd></div>
+            <div><dt>Garis</dt><dd>{lines.length}</dd></div>
+            <div><dt>Kotak sah</dt><dd>{sahCells.length}/16</dd></div>
+          </dl>
+          <p className={css.body}>Tiap garis lurus +{BINGO_LINE_POINTS}, papan penuh +{BINGO_FULL_POINTS}. Peringkat disembunyikan sampai Award Night.</p>
           {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
         </section>
 
-        <div className={css.bingoGrid} role="grid" aria-label="Papan Night Bingo 4 kali 4">
-          {cells.map(cell => (
-            <button
-              key={cell.id}
-              type="button"
-              className={`${css.bingoCell} ${cell.status === "sah" ? css.bingoSah : cell.status === "ditinjau" ? css.bingoDitinjau : cell.status === "ulangi" ? css.bingoUlangi : ""}`}
-              onClick={() => setOpenId(cell.id)}
-            >
-              <span className={css.bingoCat}>{cell.category}</span>
-              <span className={css.bingoTitle}>{cell.title}</span>
-              <span className={css.bingoPts}>
-                {cell.status === "sah" ? "Sah" : cell.status === "ditinjau" ? "Ditinjau" : cell.status === "ulangi" ? "Ulangi" : `+${cell.points}`}
-              </span>
-            </button>
-          ))}
+        <div className={css.bingoGrid} role="group" aria-label="Papan Night Bingo 4 kali 4">
+          {cells.map(cell => {
+            const status = STATUS[cell.status];
+            const line = inLine.has(bingoSquare(cell.row, cell.col));
+            return (
+              <button key={cell.id} type="button" className={cx(css.bingoCell, status?.css, line && css.bingoLine)} onClick={() => setOpenId(cell.id)}>
+                <span className={css.bingoCat}>{cell.category}</span>
+                <span className={css.bingoTitle}>{cell.title}</span>
+                <span className={css.bingoPts}>
+                  {status ? <><status.icon aria-hidden />{line ? "Garis" : status.text}</> : `+${cell.points}`}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <Sheet
@@ -146,6 +168,7 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
             </div>
           )}
         </Sheet>
+        <BingoMoment news={news} cells={cells} group={board.group} total={totalPoints} onClose={() => markSeen(bingoMarks(cells))} />
       </div>
     </ScreenContent>
   );

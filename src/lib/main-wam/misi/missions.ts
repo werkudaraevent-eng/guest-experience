@@ -1,4 +1,5 @@
 import { clock, shortDate, t, type Lang } from "@/lib/main-wam/i18n";
+import { teamAverage } from "@/lib/main-wam/klasemen";
 import { wibDate, wibTime } from "@/lib/main-wam/rundown";
 import type { MwSession } from "@/lib/main-wam/types";
 import { effectiveRules, publicRules, ruleDisplays, timesOf, type PublicRule } from "./rules";
@@ -122,14 +123,14 @@ export type FromPhoto = {
 
 /** What the Beranda card and the Misi page get (JSON-safe, nothing about where a mission is or who else did it). */
 /**
- * The kelompok's points: the Misi kelompok it has done (approved), plus the Misi mandiri points of
- * every member. A Misi mandiri counts twice on purpose: for the person (Peringkat, WLM) and for the
- * kelompok (Klasemen). A Misi kelompok counts for the kelompok, and reaches the members' personal
+ * The kelompok's points: the Misi kelompok it has done (approved), plus the average of ALL its members'
+ * Misi mandiri points (teamAverage, as in the Klasemen). A Misi mandiri counts twice on purpose: in full for
+ * the person (Peringkat, WLM) and in that average for the kelompok (Klasemen). A Misi kelompok counts for the kelompok, and reaches the members' personal
  * points only as an even share (groupShares).
  */
 export function groupPointsOf(items: readonly Pick<MissionItem, "scope" | "status" | "points">[], memberMandiri: readonly number[]): { total: number; kelompok: number; mandiri: number } {
   const kelompok = items.filter(item => item.scope === "kelompok" && item.status === "done").reduce((sum, item) => sum + item.points, 0);
-  const mandiri = memberMandiri.reduce((sum, points) => sum + points, 0);
+  const mandiri = teamAverage(memberMandiri.reduce((sum, points) => sum + points, 0), memberMandiri.length);
   return { total: kelompok + mandiri, kelompok, mandiri };
 }
 

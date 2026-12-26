@@ -22,10 +22,10 @@ describe("Panduan misi", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Cara mengerjakan", "Cara poin dihitung"]);
     expect(screen.getAllByRole("listitem").map(item => item.querySelector("b")?.textContent)).toEqual(["Pilih misi", "Ambil foto dari aplikasi", "Tandai teman, lalu kirim", "Tunggu diperiksa"]);
     expect(row("Misi kelompok")).toEqual(["Misi kelompok", "Dibagi rata", "Utuh"]);
-    expect(row("Misi mandiri")).toEqual(["Misi mandiri", "Utuh", "Utuh"]);
-    expect(row("Posting Momen")).toEqual(["Posting MomenJeda 45 menit", "+25", "+25"]);
-    expect(row("Status rasa syukur")).toEqual(["Status rasa syukur", "+10 sampai +50", "+10 sampai +50"]);
-    expect(row("Jejak karbon")).toEqual(["Jejak karbonSekali", "+30", "+30"]);
+    expect(row("Misi mandiri")).toEqual(["Misi mandiri", "Utuh", "Rata-rata anggota"]);
+    expect(row("Posting Momen")).toEqual(["Posting MomenJeda 45 menit", "+25", "Rata-rata anggota"]);
+    expect(row("Status rasa syukur")).toEqual(["Status rasa syukur", "+10 sampai +50", "Rata-rata anggota"]);
+    expect(row("Jejak karbon")).toEqual(["Jejak karbonSekali", "+30", "Rata-rata anggota"]);
     expect(row("Game")).toEqual(["Game", "Tidak ada", "Utuh"]);
     expect(document.body.textContent).toContain("Tim dapat 100, kamu dapat 10.");
     expect(document.body.textContent).not.toMatch(/—|!/);

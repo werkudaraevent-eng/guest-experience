@@ -189,7 +189,7 @@ export async function loadMisi(context: MainWamContext, now: Date): Promise<Misi
   const groupPlace = settings.leaderboardOpen && viewer.group ? await groupPlaceOf(viewer.group.id).catch(() => null) : null;
   return {
     migrated: true, sample: false, group: viewer.group ? { number: viewer.group.number, name: viewer.group.name } : null,
-    // The kelompok's points: its Misi kelompok, plus every member's Misi mandiri (which also stay theirs).
+    // The kelompok's points: its Misi kelompok, plus the average of its members' Misi mandiri (which stay theirs in full).
     groupPoints: viewer.group ? groupPointsOf(items, memberIds.map(id => totals.data.get(id)?.misiPoints ?? 0)) : null,
     ...(viewer.group && memberIds.length ? { memberCount: memberIds.length } : {}), misiPoints: totals.data.get(viewer.id)?.misiPoints ?? 0,
     items, summary: summarize(items), points: totals.data.get(viewer.id)?.points ?? 0, groupShare: totals.data.get(viewer.id)?.groupShare ?? 0, taggedIn: await taggedInOf(viewer.id).catch(() => []),

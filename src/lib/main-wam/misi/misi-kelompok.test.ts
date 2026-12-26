@@ -46,13 +46,13 @@ describe("withGroupProofs", () => {
 });
 
 describe("groupPointsOf", () => {
-  it("adds every member's Misi mandiri to the kelompok's own approved Misi kelompok", () => {
+  it("adds the average of all members' Misi mandiri to the kelompok's own approved Misi kelompok", () => {
     const items = [
       { scope: "kelompok" as const, status: "done" as const, points: 100 },
       { scope: "kelompok" as const, status: "pending" as const, points: 80 },
       { scope: "mandiri" as const, status: "done" as const, points: 50 },
     ];
-    expect(groupPointsOf(items, [50, 40, 0])).toEqual({ total: 190, kelompok: 100, mandiri: 90 });
+    expect(groupPointsOf(items, [50, 40, 0])).toEqual({ total: 130, kelompok: 100, mandiri: 30 });
   });
 });
 

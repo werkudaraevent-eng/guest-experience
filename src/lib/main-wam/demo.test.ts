@@ -20,6 +20,15 @@ describe("the flag (module_config.demo, no migration)", () => {
     expect(parseModuleConfig({ demo: true }).demo).toBe(true);
   });
 
+  it("leaves the TV links and the Vote result on screen as they were", () => {
+    const layar = { versi: 3, voteHasil: "00000000-0000-4000-a000-000000000501" };
+    expect(parseModuleConfig({ layar }).layar).toEqual(layar);
+    for (const odd of [undefined, 1, {}, { versi: -1, voteHasil: "x" }]) expect(parseModuleConfig({ layar: odd })).not.toHaveProperty("layar");
+    const current = { ...defaultSettings(), moduleConfig: { ...defaultSettings().moduleConfig, layar } };
+    const patch = settingsPatch(current, settingsInputSchema.parse({ moduleConfig: { demo: true } })) as { module_config: ReturnType<typeof parseModuleConfig> };
+    expect(patch.module_config.layar).toEqual(layar);
+  });
+
   it("is saved by Admin without touching the other module settings, and is checked as a boolean", () => {
     const current = defaultSettings();
     const patch = settingsPatch(current, settingsInputSchema.parse({ moduleConfig: { demo: true } })) as { module_config: ReturnType<typeof parseModuleConfig> };

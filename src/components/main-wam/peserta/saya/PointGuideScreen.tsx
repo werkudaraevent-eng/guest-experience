@@ -16,7 +16,8 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
   const t = useT();
   const { lang } = useLang();
   const plus = (n: number) => `+${number(lang, n)}`;
-  const both = (value: string) => ({ mine: value, team: value });
+  // Done alone: whole for the person, the average of all members for the team (owner, 26 Dec 2026).
+  const alone = (value: string) => ({ mine: value, team: t("poin.guide.average") });
   const gratitude = rules.gratitudeMin === rules.gratitudeMax ? plus(rules.gratitudeMax) : t("poin.how.gratitudeValue", { min: number(lang, rules.gratitudeMin), max: number(lang, rules.gratitudeMax) });
   const steps = [
     [t("poin.guide.step1"), t("poin.guide.step1Text")],
@@ -27,10 +28,10 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
   // A rule Admin set to 0 earns nothing, so it has no row.
   const sources: Source[] = [
     { name: t("poin.guide.misiKelompok"), mine: t("poin.guide.split"), team: t("poin.guide.whole") },
-    { name: t("poin.guide.misiMandiri"), ...both(t("poin.guide.whole")) },
-    ...(rules.momenPoints > 0 ? [{ name: t("poin.how.momen"), note: rules.momenCooldownMin > 0 ? t("poin.guide.pause", { min: number(lang, rules.momenCooldownMin) }) : undefined, ...both(plus(rules.momenPoints)) }] : []),
-    ...(rules.gratitudeMax > 0 ? [{ name: t("poin.guide.gratitude"), ...both(gratitude) }] : []),
-    ...(rules.karbonPoints > 0 ? [{ name: t("poin.kind.karbon"), note: t("poin.guide.once"), ...both(plus(rules.karbonPoints)) }] : []),
+    { name: t("poin.guide.misiMandiri"), ...alone(t("poin.guide.whole")) },
+    ...(rules.momenPoints > 0 ? [{ name: t("poin.how.momen"), note: rules.momenCooldownMin > 0 ? t("poin.guide.pause", { min: number(lang, rules.momenCooldownMin) }) : undefined, ...alone(plus(rules.momenPoints)) }] : []),
+    ...(rules.gratitudeMax > 0 ? [{ name: t("poin.guide.gratitude"), ...alone(gratitude) }] : []),
+    ...(rules.karbonPoints > 0 ? [{ name: t("poin.kind.karbon"), note: t("poin.guide.once"), ...alone(plus(rules.karbonPoints)) }] : []),
     { name: t("poin.guide.game"), mine: t("poin.guide.none"), team: t("poin.guide.whole") },
   ];
 

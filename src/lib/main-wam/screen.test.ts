@@ -102,6 +102,10 @@ describe("Main WAM's frame, from the address alone", () => {
     expect(at(mainWamPath.agendaPrep(3))).toMatchObject({ tab: "agenda", level: "akar" });
   });
 
+  it("Lihat live goes back to its own game", () => {
+    expect(mainWamScreen(mainWamPath.gameLive("vote"))).toMatchObject({ tab: "agenda", level: "detail", title: "Vote live", back: { href: mainWamPath.game("vote"), title: "Vote" } });
+  });
+
   it("drops the bottom bar on task screens (camera, scan, forms)", () => {
     for (const path of [mainWamPath.camera(), mainWamPath.scan, mainWamPath.checkIn("tok"), mainWamPath.silentMeeting(), mainWamPath.awardCategory("c1"), mainWamPath.announce, mainWamPath.onboarding]) {
       expect(at(path)?.level, path).toBe("tugas");
