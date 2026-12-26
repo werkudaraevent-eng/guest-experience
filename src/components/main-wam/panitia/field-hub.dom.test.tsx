@@ -22,12 +22,15 @@ beforeEach(() => { request.mockReset(); request.mockResolvedValue({ data: board,
 afterEach(cleanup);
 
 describe("Lapangan", () => {
-  it("leads with the open game, then what waits, then every control; no tool of the panitia", () => {
+  it("leads with the open game, then one menu that counts what waits; no tool of the panitia", () => {
     draw({ initial: { ...board, items: board.items.map(item => ({ ...item, opener: undefined })) } });
     const headings = screen.getAllByRole("heading", { level: 2 }).map(node => node.textContent);
-    expect(headings).toEqual(["Sekarang", "Perlu dicek", "Alat lain"]);
-    expect(screen.getByRole("link", { name: /Laporan di Momen/ }).getAttribute("href")).toBe(mainWamPath.moderation());
-    for (const name of [/Pengumuman/, /Rundown live/, /Kelompok/, /Lihat live/]) expect(screen.queryByRole("link", { name })).toBeNull();
+    expect(headings).toEqual(["Sekarang", "Menu"]);
+    const menu = within(screen.getByRole("navigation", { name: "Menu" })).getAllByRole("link").map(link => link.textContent);
+    expect(menu).toEqual(["Game di kereta", "Vote", "Karaoke", "Night Bingo", "Wahana", "2Foto misi, 2 menunggu", "3Moderasi, 3 menunggu"]);
+    expect(screen.getByRole("link", { name: /^Moderasi\s*, 3 menunggu$/ }).getAttribute("href")).toBe(mainWamPath.moderation());
+    expect(screen.getByRole("link", { name: /^Game di kereta: / }).getAttribute("href")).toBe(mainWamPath.gameControl("gts"));
+    for (const name of ["Pengumuman", "Rundown live", "Kelompok", "Lihat live"]) expect(screen.queryByRole("link", { name })).toBeNull();
     expect(screen.queryByText(/Dibuka Dimas/)).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
   });
@@ -52,8 +55,8 @@ describe("Lapangan", () => {
 
   it("says plainly when nothing is on and nothing waits", () => {
     draw({ initial: fieldBoardSample(true) });
-    expect(screen.getByText(/Tidak ada game yang berjalan sekarang/)).toBeTruthy();
-    expect(screen.getByText("Tidak ada foto atau laporan yang menunggu.")).toBeTruthy();
+    expect(screen.getByText("Belum ada game yang berjalan.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /menunggu/ })).toBeNull();
   });
 
   it("in mode demo's sample shows no button that would not be saved", () => {
@@ -67,7 +70,7 @@ describe("Monitoring", () => {
     draw({ view: "monitoring", attention: fieldAttention, rankingOpen: false });
     expect(screen.getByText("Dibuka Dimas, jam 10.10")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Pengumuman/ }).getAttribute("href")).toBe(mainWamPath.announce);
-    expect(screen.getByRole("link", { name: /Lihat live di HP peserta/ }).getAttribute("href")).toBe(mainWamPath.liveManage);
+    expect(screen.getByRole("link", { name: "Lihat live" }).getAttribute("href")).toBe(mainWamPath.liveManage);
     expect(screen.getAllByRole("switch").length).toBeGreaterThan(0);
   });
 

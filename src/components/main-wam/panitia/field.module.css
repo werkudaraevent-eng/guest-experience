@@ -5,11 +5,20 @@
 .sessions strong { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .sessions span { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .game { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
-.head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mw-space-8); }
-.title { margin: 0; min-width: 0; font: var(--mw-type-title); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.words { display: grid; gap: var(--mw-space-4); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); }
+.title { margin: 0; min-width: 0; font: var(--mw-type-subtitle); overflow-wrap: anywhere; }
+.title > a { display: flex; align-items: center; gap: var(--mw-space-4); min-height: 48px; padding-block: 10px; margin-block: -10px; color: var(--mw-text-1); text-decoration: none; }
+.title > a > svg { flex: none; width: 20px; height: 20px; color: var(--mw-text-2); }
+.title > a:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; border-radius: var(--mw-radius-12); }
 .status { margin: 0; font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.joined { display: flex; flex-wrap: wrap; column-gap: var(--mw-space-16); margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); }
+.joined strong { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
 .opener { display: flex; align-items: center; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .opener > svg { flex: none; width: 18px; height: 18px; }
+/* Three to a row so the whole menu fits one screen; two on the narrowest phones, where a label would break mid-word. */
+.menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 339.98px) { .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Two equal halves; a label that would not fit whole takes its own row (320 px, zoom). */
 .pair { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
 .pair > * { flex: 1 1 0; min-width: fit-content; }
