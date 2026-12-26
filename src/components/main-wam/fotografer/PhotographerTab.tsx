@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Download, Hourglass, Images, WifiOff } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Download, Hourglass, Images, WifiOff } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
-import { Banner, Button, EmptyState, IconButton, PhotoFill, Pressable, Skeleton } from "@/components/main-wam/ui";
+import { Banner, Button, ChipRow, EmptyState, PhotoFill, Skeleton } from "@/components/main-wam/ui";
 import { PhotoViewerSheet } from "@/components/main-wam/momen/PhotoViewer";
 import { useDownloadHost, type DownloadHost } from "@/components/main-wam/unduh/DownloadSheet";
 import { loadAllIds } from "@/components/main-wam/unduh/idList";
@@ -14,19 +14,19 @@ import type { DownloadDemo } from "@/components/main-wam/unduh/types";
 import { useSelection } from "@/components/main-wam/unduh/useSelection";
 import select from "@/components/main-wam/unduh/unduh.module.css";
 import { praWamRequest } from "@/components/pra-wam/api";
-import { albumTitle, dayHeading, groupAlbums } from "@/lib/main-wam/fotografer/album";
+import { albumCredits, albumKindOf, albumPlaces, albumTitle, ALL_ALBUMS, dayHeading, type AlbumPlace } from "@/lib/main-wam/fotografer/album";
 import type { AlbumSummary, AlbumsAnswer, PhotographerPhotoItem, PhotoPage } from "@/lib/main-wam/fotografer/types";
 import { clock, shortDate } from "@/lib/main-wam/i18n";
-import { wibTime } from "@/lib/main-wam/rundown";
+import { wibDate, wibTime } from "@/lib/main-wam/rundown";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import css from "./photographer-tab.module.css";
 import grid from "@/components/main-wam/momen/gallery.module.css";
 
 /*
- * Galeri, tab "Fotografer" (keputusan 43): the albums photographers from outside uploaded, grouped by day (newest first) and, inside a
- * day, by session. Choose one album and its photos fill a grid of three (the small copies), sixty at a time, more as you scroll
- * ("Muat lagi" stays as the button). A tap opens the same viewer as Fotoku, with Simpan foto saving the 2560 px file. The items are
- * generic (id, the three addresses, the capture time, album, photographer) so a later "Simpan banyak" only needs to add a selection.
+ * Galeri, tab "Acara" (keputusan 43; `?tab=fotografer`): the photos of the event's photographers and of the WAM team. They show at once,
+ * newest first under a heading for each day; the row above them picks a session, a day or Umum without leaving the tab, so there is one
+ * way back only (pemilik, 27 Des 2026). Everyone's albums of one session are one place. Sixty photos at a time, more as you scroll
+ * ("Muat lagi" stays as the button). A tap opens the same viewer as Fotoku, with Simpan foto saving the 2560 px file.
  */
 
 /** Previews and tests: no requests; `albums` and `pages` stand in for the server, `status` forces a state. */
@@ -44,48 +44,48 @@ type PageState = { items: PhotographerPhotoItem[]; next: string | null; total: n
 
 const tone = (id: string) => ((parseInt(id.replace(/[^0-9a-f]/gi, "").slice(-4) || "0", 16) % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6;
 
-/** An album's rows: a small cover, its title, who took them and how many. */
-function AlbumRows({ albums, onOpen, onDownload }: { albums: AlbumSummary[]; onOpen: (album: AlbumSummary) => void; onDownload: (album: AlbumSummary) => void }) {
+/** The albums as one row to slide sideways: Semua first, then a session, day or Umum each, with a small cover and its day. */
+function AlbumStrip({ places, total, value, onPick }: { places: AlbumPlace[]; total: number; value: string; onPick: (id: string) => void }) {
   const t = useT();
   const { lang } = useLang();
-  return <div className={css.days}>
-    {groupAlbums(albums).map(group => <section key={group.day ?? "umum"} className={css.day} aria-label={dayHeading(group.day, lang)}>
-      <h2 className={css.dayHeading}>{dayHeading(group.day, lang)}</h2>
-      <ul className={css.albums} aria-label={t("fotografer.gal.list")}>
-        {group.albums.map(album => <li key={album.id} className={css.albumRow}>
-          <Pressable className={css.album} onClick={() => onOpen(album)} aria-label={t("fotografer.gal.openAlbum", { title: albumTitle(album, lang), name: album.photographer.name, n: album.photos })}>
-            <span className={css.cover} aria-hidden>
-              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived storage addresses from the server */}
-              {album.cover && <img src={album.cover} alt="" loading="lazy" decoding="async" />}
-            </span>
-            <span className={css.albumText}>
-              <span className={css.albumTitle}>{albumTitle(album, lang)}</span>
-              <span className={css.albumSub}>{[album.photographer.name, album.photographer.label].filter(Boolean).join(" · ")}</span>
-              <span className={css.albumCount}>{t("fotografer.gal.photosN", { n: album.photos })}</span>
-            </span>
-          </Pressable>
-          <IconButton icon={Download} className={css.albumDownload} label={t("unduh.allAria", { title: albumTitle(album, lang), n: album.photos })} title={t("unduh.all", { n: album.photos })} onClick={() => onDownload(album)} />
-        </li>)}
-      </ul>
-    </section>)}
+  const current = useRef<HTMLButtonElement>(null);
+  // An album opened from the address, or one half off the edge: the whole of it comes into view.
+  useEffect(() => { current.current?.scrollIntoView?.({ inline: "center", block: "nearest" }); }, [value]);
+  const chip = (id: string, title: string, sub: string, cover: ReactNode) => <button key={id} ref={value === id ? current : undefined} type="button" className={css.place} aria-pressed={value === id} onClick={() => onPick(id)}>
+    <span className={css.cover} aria-hidden>{cover}</span>
+    <span className={css.placeText}><span className={css.placeTitle}>{title}</span><span className={css.placeSub}>{sub}</span></span>
+  </button>;
+  return <ChipRow scroll label={t("fotografer.gal.list")} className={css.strip}>
+    {chip(ALL_ALBUMS, t("fotografer.gal.all"), t("fotografer.gal.photosN", { n: total }), <Images />)}
+    {places.map(place => chip(place.id, albumTitle(place, lang), [place.day ? shortDate(lang, place.day) : null, t("fotografer.gal.photosN", { n: place.photos })].filter(Boolean).join(" · "),
+      // eslint-disable-next-line @next/next/no-img-element -- short-lived storage addresses from the server
+      place.cover && <img src={place.cover} alt="" loading="lazy" decoding="async" />))}
+  </ChipRow>;
+}
+
+const TilesSkeleton = () => <ul className={grid.grid} aria-hidden>{Array.from({ length: 12 }, (_, index) => <li key={index}><Skeleton shape="block" className={css.tileSkeleton} /></li>)}</ul>;
+function TabSkeleton() {
+  return <div className={css.open} aria-hidden data-testid="photographers-skeleton">
+    <div className={css.stripSkeleton}>{[0, 1, 2].map(item => <Skeleton key={item} shape="block" className={css.placeSkeleton} />)}</div>
+    <TilesSkeleton />
   </div>;
 }
 
-function AlbumsSkeleton() {
-  return <div className={css.days} aria-hidden data-testid="photographers-skeleton">
-    {[0, 1].map(day => <section key={day} className={css.day}>
-      <Skeleton width={96} height={16} />
-      <ul className={css.albums}>{[0, 1, 2].map(row => <li key={row}><div className={css.album}><Skeleton shape="block" className={css.coverSkeleton} /><span className={css.albumText}><Skeleton width="60%" height={16} /><Skeleton width="40%" height={14} /></span></div></li>)}</ul>
-    </section>)}
-  </div>;
+/** The demo's photos of these albums as one list, like the server's. */
+function demoPage(demo: PhotographerDemo, albumIds: string[]): PageState {
+  const list = albumIds.map(id => demo.pages?.[id]).filter(page => !!page);
+  return {
+    items: list.flatMap(page => page.items).sort((a, b) => Date.parse(b.takenAt) - Date.parse(a.takenAt)),
+    next: list.find(page => page.next)?.next ?? null, total: list.reduce((sum, page) => sum + (page.total ?? page.items.length), 0), status: "ok",
+  };
 }
 
-/** One album's photos: a grid of three, paged; a tap opens the viewer. */
-function AlbumGrid({ album, demo, download, host, onBack }: { album: AlbumSummary; demo?: PhotographerDemo; download?: DownloadDemo; host: DownloadHost; onBack: () => void }) {
+/** The photos of every album (`place` null, under a heading for each day) or of one place: a grid of three, paged; a tap opens the viewer. */
+function AlbumGrid({ place, names, photos, albumIds: inside, demo, download, host }: { place: AlbumPlace | null; names: string[]; photos: number; albumIds: string[]; demo?: PhotographerDemo; download?: DownloadDemo; host: DownloadHost }) {
   const t = useT();
   const { lang } = useLang();
-  const first = demo?.pages?.[album.id];
-  const [page, setPage] = useState<PageState>(() => first ? { items: first.items, next: first.next ?? null, total: first.total ?? first.items.length, status: "ok" } : { items: [], next: null, total: null, status: demo ? "ok" : "memuat" });
+  const id = place?.id ?? ALL_ALBUMS;
+  const [page, setPage] = useState<PageState>(() => demo ? demoPage(demo, inside) : { items: [], next: null, total: null, status: "memuat" });
   const [open, setOpen] = useState<PhotographerPhotoItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -102,20 +102,20 @@ function AlbumGrid({ album, demo, download, host, onBack }: { album: AlbumSummar
   const load = useCallback((cursor: string | null) => {
     if (demo) return;
     setBusy(true);
-    praWamRequest<PhotoPage>(mainWamApi.photographerAlbum(album.id, cursor ?? undefined))
+    praWamRequest<PhotoPage>(mainWamApi.photographerAlbum(id, cursor ?? undefined))
       .then(({ data }) => applyPage(cursor, data))
       .catch(() => { setFailed(true); setPage(current => (cursor ? current : { ...current, status: "offline" })); })
       .finally(() => setBusy(false));
-  }, [album.id, demo, applyPage]);
+  }, [id, demo, applyPage]);
   // The first page, as soon as the album opens (nothing is set before the answer: the page starts as "memuat").
   useEffect(() => {
     if (demo) return;
     let live = true;
-    praWamRequest<PhotoPage>(mainWamApi.photographerAlbum(album.id))
+    praWamRequest<PhotoPage>(mainWamApi.photographerAlbum(id))
       .then(({ data }) => { if (live) applyPage(null, data); })
       .catch(() => { if (live) { setFailed(true); setPage(current => ({ ...current, status: "offline" })); } });
     return () => { live = false; };
-  }, [album.id, demo, applyPage]);
+  }, [id, demo, applyPage]);
 
   // The next page comes by itself when the end of the grid is near; "Muat lagi" is the button for the same.
   useEffect(() => {
@@ -126,51 +126,61 @@ function AlbumGrid({ album, demo, download, host, onBack }: { album: AlbumSummar
     return () => observer.disconnect();
   }, [page.next, busy, failed, demo, load]);
 
-  const who = [album.photographer.name, album.photographer.label].filter(Boolean).join(" · ");
   const time = (item: PhotographerPhotoItem) => clock(lang, wibTime(item.takenAt));
-  const count = page.total ?? album.photos;
+  const count = page.total ?? photos;
+  const title = place ? albumTitle(place, lang) : t("fotografer.gal.tab");
   const shown = useMemo(() => page.items.map(photographerItem), [page.items]);
-  const zipLabel = [albumTitle(album, lang), album.photographer.name].join(" ");
-  const loadAll = useCallback((signal: AbortSignal) => (demo ? demoList(download, "album", shown, album.id) : loadAllIds(albumIds(album.id), signal)), [demo, download, album.id, shown]);
+  const days = useMemo(() => {
+    if (place) return [{ day: null, from: 0, items: page.items }];
+    const out: { day: string; from: number; items: PhotographerPhotoItem[] }[] = [];
+    page.items.forEach((item, index) => {
+      const day = wibDate(item.takenAt);
+      if (out.at(-1)?.day === day) out.at(-1)!.items.push(item); else out.push({ day, from: index, items: [item] });
+    });
+    return out;
+  }, [place, page.items]);
+  // A file is named for its photographer too when there is only one.
+  const zipLabel = [title, place && names.length === 1 ? page.items[0]?.photographer.name : null].filter(Boolean).join(" ");
+  const loadAll = useCallback((signal: AbortSignal) => (demo ? demoList(download, "album", shown, id) : loadAllIds(albumIds(id), signal)), [demo, download, id, shown]);
   return <div className={css.open}>
-    <button type="button" className={css.back} onClick={onBack}><ChevronLeft aria-hidden />{t("fotografer.gal.back")}</button>
-    <div className={css.openHead}>
-      <h2 className={css.openTitle}>{albumTitle(album, lang)}</h2>
-      <p className={css.openSub}>{[album.day ? shortDate(lang, album.day) : null, who].filter(Boolean).join(" · ")}</p>
-      <div className={select.head}>
-        <p className={css.openCount}>{t("fotografer.gal.photosN", { n: count })}</p>
-        {!picked.active && page.status === "ok" && count > 0 && <Button variant="tonal" size="m" icon={Download} className={select.all} onClick={() => host.start({ label: zipLabel, load: loadAll })}>{t("unduh.all", { n: count })}</Button>}
-      </div>
+    <div className={select.head}>
+      <p className={css.by}>{t("fotografer.gal.by", { names: names.join(", ") })}</p>
+      {!picked.active && page.status === "ok" && count > 0 && <Button variant="tonal" size="m" icon={Download} className={select.all} onClick={() => host.start({ label: zipLabel, load: loadAll })}>{t("unduh.all", { n: count })}</Button>}
     </div>
-    {page.status === "memuat" && <ul className={grid.grid} aria-hidden>{Array.from({ length: 12 }, (_, index) => <li key={index}><Skeleton shape="block" className={css.tileSkeleton} /></li>)}</ul>}
+    {page.status === "memuat" && <TilesSkeleton />}
     {page.status === "offline" && <Banner tone="offline" title={t("fotografer.gal.offlineTitle")} action={{ label: t("shell.retry"), onClick: () => { setPage(current => ({ ...current, status: "memuat" })); load(null); } }}>{t("fotografer.gal.offlineBody")}</Banner>}
     {page.status === "ok" && !page.items.length && <EmptyState icon={Images} title={t("fotografer.gal.empty")} size="s">{t("fotografer.gal.emptyBody")}</EmptyState>}
-    {page.status === "ok" && page.items.length > 0 && <ul className={grid.grid} aria-label={t("fotografer.gal.grid", { title: albumTitle(album, lang) })}>
-      {page.items.map((item, index) => <li key={item.id}>
-        <SelectTile className={grid.tile} label={t("fotografer.gal.photoAlt", { name: item.photographer.name, time: time(item) })} selecting={picked.active} selected={picked.has(item.id)}
-          onOpen={() => setOpen(item)} onToggle={shift => (shift ? picked.range(shown, shown[index]) : picked.toggle(shown[index]))} onEnter={() => picked.enter(shown[index])}>
-          <PhotoFill tone={tone(item.id)} className={grid.fill} />
-          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived storage addresses from the server */}
-          {item.urls.tile && <img className={grid.img} src={item.urls.tile} alt="" loading="lazy" decoding="async" onError={event => { const image = event.currentTarget; if (item.urls.medium && image.src !== item.urls.medium) image.src = item.urls.medium; }} />}
-        </SelectTile>
-      </li>)}
-    </ul>}
+    {page.status === "ok" && days.map(group => <section key={group.day ?? "album"} className={css.day}>
+      {group.day && <h2 className={css.dayHeading}>{dayHeading(group.day, lang)}</h2>}
+      <ul className={grid.grid} aria-label={group.day ? t("fotografer.gal.gridDay", { day: dayHeading(group.day, lang) }) : t("fotografer.gal.grid", { title })}>
+        {group.items.map((item, index) => {
+          const own = shown[group.from + index];
+          return <li key={item.id}>
+            <SelectTile className={grid.tile} label={t("fotografer.gal.photoAlt", { name: item.photographer.name, time: time(item) })} selecting={picked.active} selected={picked.has(item.id)}
+              onOpen={() => setOpen(item)} onToggle={shift => (shift ? picked.range(shown, own) : picked.toggle(own))} onEnter={() => picked.enter(own)}>
+              <PhotoFill tone={tone(item.id)} className={grid.fill} />
+              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived storage addresses from the server */}
+              {item.urls.tile && <img className={grid.img} src={item.urls.tile} alt="" loading="lazy" decoding="async" onError={event => { const image = event.currentTarget; if (item.urls.medium && image.src !== item.urls.medium) image.src = item.urls.medium; }} />}
+            </SelectTile>
+          </li>;
+        })}
+      </ul>
+    </section>)}
     {page.status === "ok" && page.next && <div className={grid.more} ref={sentinel}>
       {failed && <p className={grid.failed} role="alert">{t("momen.gal.loadFailed")}</p>}
       <Button variant="text" loading={busy} loadingLabel={t("momen.loadingShort")} onClick={() => load(page.next)}>{failed ? t("shell.retry") : t("momen.gal.loadMore")}</Button>
     </div>}
-    {page.status === "ok" && <SelectLayer select={picked} shown={shown} host={host} scope={{ allKey: "unduh.menu.allAlbum", total: count, loadAll, zipLabel }} />}
+    {page.status === "ok" && <SelectLayer select={picked} shown={shown} host={host} scope={{ allKey: place ? "unduh.menu.allAlbum" : "unduh.menu.allEvent", total: count, loadAll, zipLabel }} />}
     <PhotoViewerSheet open={!!open} onClose={() => setOpen(null)}
       target={open ? {
         id: open.id, source: { view: open.urls.view, download: open.urls.download, name: open.fileName }, aspect: open.width / open.height,
-        detail: { id: open.id, owner: { name: [open.photographer.name, open.photographer.label].filter(Boolean).join(" · ") }, mine: false, sessionTitle: albumTitle({ kind: album.kind, title: open.album.title }, lang), takenAt: open.takenAt },
+        detail: { id: open.id, owner: { name: [open.photographer.name, open.photographer.label].filter(Boolean).join(" · ") }, mine: false, sessionTitle: albumTitle({ kind: albumKindOf(open.album.key), title: open.album.title }, lang), takenAt: open.takenAt },
       } : null} />
   </div>;
 }
 
 export function PhotographerTab({ demo, initialAlbum, download }: { demo?: PhotographerDemo; /** ?album=<id> in the address. */ initialAlbum?: string | null; /** Previews and tests: a fake fetch and a sample list for "select all". */ download?: DownloadDemo }) {
   const t = useT();
-  const { lang } = useLang();
   const host = useDownloadHost(download);
   const [state, setState] = useState<AlbumsState>(() => demo ? { status: demo.status ?? "ok", albums: demo.albums ?? [] } : { status: "memuat", albums: [] });
   const [albumId, setAlbumId] = useState<string | null>(demo?.open ?? initialAlbum ?? null);
@@ -188,21 +198,26 @@ export function PhotographerTab({ demo, initialAlbum, download }: { demo?: Photo
     return () => { live = false; };
   }, [demo, applyAlbums]);
 
-  function open(album: AlbumSummary | null) {
-    setAlbumId(album?.id ?? null);
+  function pick(id: string) {
+    const album = id === ALL_ALBUMS ? null : id;
+    setAlbumId(album);
     // In the address (Back, a shared link), without a navigation.
-    if (typeof window !== "undefined" && !demo) window.history.replaceState(window.history.state, "", mainWamPath.gallery("fotografer", album?.id));
+    if (!demo) window.history.replaceState(window.history.state, "", mainWamPath.gallery("fotografer", album ?? undefined));
   }
 
-  const album = albumId ? state.albums.find(item => item.id === albumId) ?? null : null;
-  if (state.status === "memuat") return <AlbumsSkeleton />;
-  if (state.status === "menunggu") return <EmptyState icon={Hourglass} title={t("peserta.waiting.title")}>{t("fotografer.gal.waiting")}</EmptyState>;
-  if (state.status === "offline") return <Banner tone="offline" icon={WifiOff} title={t("fotografer.gal.offlineTitle")} action={{ label: t("shell.retry"), onClick: () => load() }}>{t("fotografer.gal.offlineBody")}</Banner>;
-  if (album) return <><AlbumGrid key={album.id} album={album} demo={demo} download={download} host={host} onBack={() => open(null)} />{host.node}</>;
-  if (!state.albums.length) return <EmptyState icon={Images} title={t("fotografer.gal.empty")}>{t("fotografer.gal.emptyBody")}</EmptyState>;
-  const downloadAlbum = (target: AlbumSummary) => host.start({
-    label: [albumTitle(target, lang), target.photographer.name].join(" "),
-    load: signal => (demo ? demoList(download, "album", (demo.pages?.[target.id]?.items ?? []).map(photographerItem), target.id) : loadAllIds(albumIds(target.id), signal)),
-  });
-  return <><AlbumRows albums={state.albums} onOpen={open} onDownload={downloadAlbum} />{host.node}</>;
+  const { albums, status } = state;
+  const places = useMemo(() => albumPlaces(albums), [albums]);
+  if (status === "memuat") return <TabSkeleton />;
+  if (status === "menunggu") return <EmptyState icon={Hourglass} title={t("peserta.waiting.title")}>{t("fotografer.gal.waiting")}</EmptyState>;
+  if (status === "offline") return <Banner tone="offline" icon={WifiOff} title={t("fotografer.gal.offlineTitle")} action={{ label: t("shell.retry"), onClick: () => load() }}>{t("fotografer.gal.offlineBody")}</Banner>;
+  if (!albums.length) return <EmptyState icon={Images} title={t("fotografer.gal.empty")}>{t("fotografer.gal.emptyBody")}</EmptyState>;
+  // An album in the address is its place's; one that is gone (hidden since) falls back to Semua.
+  const place = places.find(item => albumId !== null && item.albumIds.includes(albumId)) ?? null;
+  const value = place?.id ?? ALL_ALBUMS;
+  const total = places.reduce((sum, item) => sum + item.photos, 0);
+  return <div className={css.open}>
+    <AlbumStrip places={places} total={total} value={value} onPick={pick} />
+    <AlbumGrid key={value} place={place} names={place?.names ?? albumCredits(albums)} photos={place?.photos ?? total} albumIds={place?.albumIds ?? albums.map(album => album.id)} demo={demo} download={download} host={host} />
+    {host.node}
+  </div>;
 }

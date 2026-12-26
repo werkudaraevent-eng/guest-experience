@@ -5,7 +5,7 @@ import { appAlbums } from "@/lib/server/main-wam/fotografer/gallery";
 export const dynamic = "force-dynamic";
 
 /**
- * GET: the photographers' albums that have shown photos (Galeri, tab Fotografer), each with its photographer, its number of photos
+ * GET: the photographers' albums that have shown photos (Galeri, tab Acara), each with its photographer, its number of photos
  * and a small cover. The same access as Momen (anyone Main WAM is shown to); before the migration `migrated` is false.
  */
 export async function GET() {

@@ -43,9 +43,9 @@ export type GalleryProps = {
   nowIso: string;
   /** Previews: no requests, no phone queue. */
   demo?: boolean;
-  /** Tab Fotografer: the album open in the address (?album=). */
+  /** Tab Acara: the album open in the address (?album=). */
   album?: string | null;
-  /** Previews of tab Fotografer: sample albums and photos instead of the requests. */
+  /** Previews of tab Acara: sample albums and photos instead of the requests. */
   photographers?: PhotographerDemo;
   /** Previews and tests of selecting and downloading: a fake fetch and a sample "select all" list. */
   download?: DownloadDemo;
@@ -259,7 +259,7 @@ function TaggedTab({ page, sessions, now, demo, download }: { page: TaggedAnswer
 
 /**
  * M05 Galeri (the icon in Momen's bar): three tabs, Fotoku (my photos, with their status), Ditandai (photos of others that tag me) and
- * Fotografer (the albums of photographers from outside, keputusan 43), each a grid of three with "Muat lagi" and a friendly empty state.
+ * Acara (the photos of the event's photographers and the WAM team, keputusan 43), each a grid of three with "Muat lagi" and a friendly empty state.
  * The Mozaik keeps its own small Fotoku section.
  */
 export function Gallery(props: GalleryProps) {

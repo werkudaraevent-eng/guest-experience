@@ -1,17 +1,18 @@
 import type { idFotografer } from "../id/fotografer";
 
 export const enFotografer: Record<keyof typeof idFotografer, string> = {
-  "fotografer.gal.tab": "Photographers",
-  "fotografer.gal.list": "Photographer albums",
-  "fotografer.gal.openAlbum": "{title}, by {name}, {n} photos",
+  "fotografer.gal.tab": "Event",
+  "fotografer.gal.list": "Choose an album",
+  "fotografer.gal.all": "All",
   "fotografer.gal.photosN": "{n, plural, one {# photo} other {# photos}}",
-  "fotografer.gal.back": "All albums",
-  "fotografer.gal.empty": "No photos from photographers yet",
+  "fotografer.gal.by": "By {names}",
+  "fotografer.gal.empty": "No event photos yet",
   "fotografer.gal.emptyBody": "Photos from the event's photographers and the WAM team show up here as soon as they are uploaded.",
-  "fotografer.gal.waiting": "Photographers' photos can be viewed once the system is updated.",
-  "fotografer.gal.offlineTitle": "Albums did not load",
+  "fotografer.gal.waiting": "The event's photos can be viewed once the system is updated.",
+  "fotografer.gal.offlineTitle": "Photos did not load",
   "fotografer.gal.offlineBody": "Check your connection, then try again.",
   "fotografer.gal.grid": "Photos in the album {title}",
+  "fotografer.gal.gridDay": "Photos of {day}",
   "fotografer.gal.photoAlt": "Photo by {name}, {time}",
 
   "fotografer.album.umum": "General",
@@ -26,7 +27,7 @@ export const enFotografer: Record<keyof typeof idFotografer, string> = {
 
   "fotografer.eyebrow": "WAM 2026 · Photographer portal",
   "fotografer.hello": "Hello, {name}",
-  "fotografer.lead": "Upload the event's photos from here. They appear straight away in the WAM app's Gallery, under the Photographers tab.",
+  "fotografer.lead": "Upload the event's photos from here. They appear straight away in the WAM app's Gallery, under the Event tab.",
   "fotografer.expires": "This link works until {date}.",
   "fotografer.storageOff.title": "Storage is not ready",
   "fotografer.storageOff.body": "Uploads cannot start yet. Contact the WAM admin.",

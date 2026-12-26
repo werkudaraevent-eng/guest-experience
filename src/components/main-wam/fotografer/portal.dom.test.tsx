@@ -34,7 +34,7 @@ describe("the page", () => {
     ui({ demo: { photos: [], counts: [] } });
     expect(screen.getByRole("heading", { level: 1, name: "Halo, Rina Lensa" })).toBeTruthy();
     expect(screen.getByText("Studio Aksara")).toBeTruthy();
-    expect(screen.getByText(/tab Fotografer/)).toBeTruthy();
+    expect(screen.getByText(/tab Acara/)).toBeTruthy();
     expect(screen.getByText(/2\.560 px/)).toBeTruthy();
     expect(screen.getByText(/Berkas aslinya tidak disimpan/)).toBeTruthy();
     expect(screen.getByText(/Satu tautan, satu fotografer/)).toBeTruthy();

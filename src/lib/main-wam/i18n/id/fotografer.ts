@@ -1,17 +1,18 @@
 /* Fotografer: the portal for photographers from outside, the Galeri tab and the texts of its server answers. Keys `fotografer.*`, `srv.fotografer.*`. */
 export const idFotografer = {
-  /* Galeri, tab Fotografer */
-  "fotografer.gal.tab": "Fotografer",
-  "fotografer.gal.list": "Album fotografer",
-  "fotografer.gal.openAlbum": "{title}, oleh {name}, {n} foto",
+  /* Galeri, tab Acara */
+  "fotografer.gal.tab": "Acara",
+  "fotografer.gal.list": "Pilih album",
+  "fotografer.gal.all": "Semua",
   "fotografer.gal.photosN": "{n} foto",
-  "fotografer.gal.back": "Semua album",
-  "fotografer.gal.empty": "Belum ada foto dari fotografer",
+  "fotografer.gal.by": "Oleh {names}",
+  "fotografer.gal.empty": "Belum ada foto acara",
   "fotografer.gal.emptyBody": "Foto dari fotografer acara dan tim WAM muncul di sini begitu diunggah.",
-  "fotografer.gal.waiting": "Foto dari fotografer bisa dilihat setelah sistem diperbarui.",
-  "fotografer.gal.offlineTitle": "Album belum termuat",
+  "fotografer.gal.waiting": "Foto acara bisa dilihat setelah sistem diperbarui.",
+  "fotografer.gal.offlineTitle": "Foto belum termuat",
   "fotografer.gal.offlineBody": "Periksa sambunganmu, lalu coba lagi.",
   "fotografer.gal.grid": "Foto di album {title}",
+  "fotografer.gal.gridDay": "Foto {day}",
   "fotografer.gal.photoAlt": "Foto oleh {name}, {time}",
 
   /* Album: shared by the portal's picker and the app */
@@ -28,7 +29,7 @@ export const idFotografer = {
   /* The portal */
   "fotografer.eyebrow": "WAM 2026 · Portal fotografer",
   "fotografer.hello": "Halo, {name}",
-  "fotografer.lead": "Unggah foto acara dari sini. Foto langsung tampil di Galeri aplikasi WAM, di tab Fotografer.",
+  "fotografer.lead": "Unggah foto acara dari sini. Foto langsung tampil di Galeri aplikasi WAM, di tab Acara.",
   "fotografer.expires": "Tautan ini berlaku sampai {date}.",
   "fotografer.storageOff.title": "Penyimpanan belum siap",
   "fotografer.storageOff.body": "Unggahan belum bisa dimulai. Hubungi admin WAM.",

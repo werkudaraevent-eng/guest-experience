@@ -20,8 +20,8 @@ import css from "./unduh.module.css";
  */
 
 export type SelectScope = {
-  /** What the menu calls "all": this album, My photos, or Tagged. */
-  allKey: "unduh.menu.allAlbum" | "unduh.menu.allMine" | "unduh.menu.allTagged";
+  /** What the menu calls "all": the event's photos, this album, My photos, or Tagged. */
+  allKey: "unduh.menu.allEvent" | "unduh.menu.allAlbum" | "unduh.menu.allMine" | "unduh.menu.allTagged";
   /** How many photos there are in all, as far as the screen knows (shown under the menu row). */
   total: number | null;
   /** Reads the ids of all of them (the light id list); previews give a sample list. */

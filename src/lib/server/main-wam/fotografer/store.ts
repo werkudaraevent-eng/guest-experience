@@ -242,6 +242,8 @@ export async function insertPhoto(photo: NewPhoto): Promise<PhotoRow> {
 export type PhotoQuery = {
   /** Only this photographer's, or only this album's (or both). */
   photographerId?: string; albumId?: string;
+  /** Only these albums' (one session's albums of several photographers), or every album's but these (all of them, without the hidden ones). */
+  albumIds?: string[]; notAlbumIds?: string[];
   /** Only the photos whose client id starts with this sender's mark (hex, team.ts). */
   sender?: string;
   /** Hidden photos too (the admin); never deleted ones. */
@@ -254,6 +256,8 @@ export async function listPhotoRows(query: PhotoQuery): Promise<{ data: PhotoRow
   let request = db().from("mw_photographer_photos").select(PHOTO_COLUMNS).is("deleted_at", null);
   if (query.photographerId) request = request.eq("photographer_id", query.photographerId);
   if (query.albumId) request = request.eq("album_id", query.albumId);
+  if (query.albumIds) request = request.in("album_id", query.albumIds);
+  if (query.notAlbumIds?.length) request = request.not("album_id", "in", `(${query.notAlbumIds.join(",")})`);
   if (query.sender) request = request.like("client_id", `${query.sender}%`);
   if (!query.includeHidden) request = request.is("hidden_at", null);
   if (query.cursor) request = request.or(`taken_at.lt.${query.cursor.at},and(taken_at.eq.${query.cursor.at},id.lt.${query.cursor.id})`);

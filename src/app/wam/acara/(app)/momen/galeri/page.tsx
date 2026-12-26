@@ -8,7 +8,7 @@ export const metadata = { title: "Galeri · WAM", robots: { index: false } };
 
 type Search = Record<string, string | string[] | undefined>;
 
-/** M05 Galeri (the icon in Momen's bar): the tabs Fotoku, Ditandai and Fotografer, a grid of three each. Area B. */
+/** M05 Galeri (the icon in Momen's bar): the tabs Fotoku, Ditandai and Acara (?tab=fotografer), a grid of three each. Area B. */
 export default async function GaleriPage({ searchParams }: { searchParams: Promise<Search> }) {
   const search = await searchParams;
   const rawTab = Array.isArray(search.tab) ? search.tab[0] : search.tab;
