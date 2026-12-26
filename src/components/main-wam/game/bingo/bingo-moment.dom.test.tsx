@@ -35,7 +35,7 @@ describe("Night Bingo on the participant's phone", () => {
     expect(moment()).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
     expect(moment()?.textContent).toContain("Baris 1 jadi garis lurus pertama kelompokmu.");
-    expect(moment()?.textContent).toContain("700");
+    expect(moment()?.textContent).toContain("500");
     fireEvent.click(screen.getByRole("button", { name: "Kembali ke papan" }));
     expect(moment()).toBeNull();
     unmount();

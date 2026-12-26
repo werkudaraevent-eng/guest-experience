@@ -12,11 +12,11 @@ describe("Night Bingo lines", () => {
     expect(new Set(BINGO_LINES.map(line => line.id)).size).toBe(10);
   });
 
-  it("counts squares, 300 a line and 500 for the full board; a photo under review counts nothing", () => {
+  it("counts squares, 100 a line and 500 for the full board; a photo under review counts nothing", () => {
     expect(bingoTotal(board([0, 1, 2], "ditinjau"))).toBe(300);
-    expect(bingoTotal(board([0, 1, 2, 3]))).toBe(400 + 300);
-    expect(bingoTotal(board([3, 6, 9, 12]))).toBe(400 + 300);
-    expect(bingoTotal(board(all))).toBe(1600 + 10 * 300 + 500);
+    expect(bingoTotal(board([0, 1, 2, 3]))).toBe(400 + 100);
+    expect(bingoTotal(board([3, 6, 9, 12]))).toBe(400 + 100);
+    expect(bingoTotal(board(all))).toBe(1600 + 10 * 100 + 500);
   });
 
   it("reports only what the phone has not celebrated", () => {

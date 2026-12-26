@@ -811,9 +811,16 @@ Ketuk **satu kotak** foto di Mozaik membuka sheet `PhotoViewerSheet` (`component
 - **Jejak karbon:** angka di dalam cincin; potongan cincin dari persentase sumber yang sebenarnya (sebelumnya angka tetap 45/35/20).
 - **Momen:** tiga foto terbaru (satu besar, dua kecil), tanpa lapisan gelap. **Mozaik** jadi bagian bawah kartu Momen (pemilik, 26 Des 2026): garis tipis, nama dan jumlah, gambar mozaik; tautannya sendiri ke halaman Mozaik. Modul Mozaik mati, belum siap, atau Navigator WAM: bagian itu tidak ada. **Sekitar hotel:** tetap netral, denahnya lebih besar.
 
-## Poin tim Guess the Spot: rata-rata semua anggota (26 Des 2026, keputusan pemilik)
+## Poin tim adil untuk 9 dan 10 orang (26 Des 2026, keputusan pemilik)
 
-Poin Guess the Spot sebuah kelompok = jumlah poin anggotanya dibagi **semua** anggota kelompok, dibulatkan; yang tidak main dihitung 0 (`gtsTeamPoints`, `lib/main-wam/gts.ts`). Dipakai Klasemen (gabungan semua sesi) dan kendali panitia (per sesi). Penyesuaian panitia untuk Guess the Spot ditambahkan sesudah rata-rata, tidak ikut dibagi. Poin yang dilihat peserta di layar game tetap poinnya sendiri. Menggantikan penjumlahan biasa, yang membuat game ini bernilai sekitar 11 kali Karaoke.
+Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijumlah begitu saja (`klasemen.ts`, `teamAverage` di `lib/main-wam/klasemen.ts`).
+
+- **Dikerjakan sendiri-sendiri, masuk sebagai rata-rata SEMUA anggota** (jumlah dibagi banyaknya anggota, dibulatkan; yang tidak ikut dihitung 0): Guess the Spot (gabungan semua sesi), Misi mandiri, Momen dan rasa syukur, Jejak karbon.
+- **Dikerjakan bersama, masuk utuh sekali per kelompok:** Misi kelompok, Night Bingo (dengan bonus), Wahana. Karaoke sudah rata-rata penilai.
+- Penyesuaian panitia ditambahkan sesudah rata-rata, tidak ikut dibagi.
+- Poin pribadi (Rincian poin, Peringkat Misi, WLM) tidak berubah: tetap utuh. Angka poin tim di Misi (`groupPointsOf`) memakai rata-rata yang sama dengan Klasemen.
+- `mw_point_entries` dibaca per halaman (`readAllPages`): sebelumnya hanya 1.000 baris pertama yang terhitung, sehingga poin sebagian kelompok hilang.
+- Anggota yang batal ikut acara harus dikeluarkan dari kelompoknya di admin, karena ia tetap dihitung sebagai pembagi.
 
 ## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
 
@@ -831,10 +838,10 @@ Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing puny
 
 - Tombol "Arah ke BNS" dihapus: papan dibuka saat peserta sudah di BNS.
 - **Papan** mengikuti desain halaman 22: nama kelompok, tiga angka (Poin tim, Garis, Kotak sah), lalu 4 x 4 kotak. Kotak bagian garis jadi berwarna merah penuh dan bertanda "Garis"; status lain punya ikon dan teks, bukan warna saja.
-- **Momen Bingo** (`BingoMoment.tsx`): satu layar penuh saat garis baru jadi ("Bingo", garisnya menyala berurutan, +300 per garis) atau saat 16 kotak sah ("Papan penuh", +500). Garis yang jadi bersamaan ditampilkan sekali jalan. Gerak dimatikan bila HP meminta gerak dikurangi.
+- **Momen Bingo** (`BingoMoment.tsx`): satu layar penuh saat garis baru jadi ("Bingo", garisnya menyala berurutan, +100 per garis) atau saat 16 kotak sah ("Papan penuh", +500). Garis yang jadi bersamaan ditampilkan sekali jalan. Gerak dimatikan bila HP meminta gerak dikurangi.
 - Muncul **sekali per HP** (`useBingoSeen.ts`, `mw-bingo-garis:{kelompok}` di penyimpanan HP), juga untuk anggota yang baru membuka papan sesudah garisnya jadi. Menunggu sheet kotak ditutup dan foto selesai terkirim.
 - Papan membaca ulang tiap 15 detik selama terbuka, supaya keputusan panitia sampai ke semua anggota tanpa menutup aplikasi; berhenti saat papan penuh.
-- Aturan garis dan poin di satu tempat (`lib/main-wam/bingo.ts`: `BINGO_LINES`, `bingoTotal`, `bingoNews`). Bonus garis dan papan penuh **belum** masuk Klasemen; menunggu keputusan pemilik.
+- Aturan garis dan poin di satu tempat (`lib/main-wam/bingo.ts`: `BINGO_LINES`, `bingoTotal`, `bingoNews`). Bonus **ikut Klasemen** (pemilik, 26 Des 2026: "Ikut, garis jadi +100"): +100 per garis, +500 papan penuh. `klasemen.ts` memakai `bingoTotal` yang sama dengan papan, jadi angka di HP dan di Klasemen selalu sama.
 
 ## Deteksi misi otomatis dari foto Momen (25 Nov 2026, permintaan pemilik)
 

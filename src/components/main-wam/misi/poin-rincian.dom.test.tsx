@@ -30,7 +30,7 @@ describe("tab Misi kelompok", () => {
   it("shows the team's points from Misi and my share in two rows, and links to Cara poin dihitung (24 Dec 2026)", () => {
     render(<KelompokPoin view={base} sample={false} />);
     const team = screen.getByRole("heading", { name: "Poin tim CARBON" }).closest("div")!.parentElement!;
-    expect(rows(team)).toEqual(["Dari Misi kelompok dan misi mandiri anggota 510", "Bagianmu dari misi kelompok 30"]);
+    expect(rows(team)).toEqual(["Misi kelompok dan rata-rata misi mandiri anggota 510", "Bagianmu dari misi kelompok 30"]);
     // The long explanation moved to Bantuan.
     expect(document.body.textContent).not.toContain("Cara hitung bagianmu");
     expect(screen.getByRole("link", { name: /Cara poin dihitung/ }).getAttribute("href")).toBe(mainWamPath.pointGuide);
@@ -45,7 +45,7 @@ describe("tab Misi kelompok", () => {
   it("marks Mode demo's figures as sample figures", () => {
     render(<KelompokPoin view={{ ...base, sample: true }} sample />);
     expect(screen.getByText("Contoh angka")).toBeTruthy();
-    expect(rows(document.body)).toContain("Dari Misi kelompok dan misi mandiri anggota 320");
+    expect(rows(document.body)).toContain("Misi kelompok dan rata-rata misi mandiri anggota 320");
   });
 });
 

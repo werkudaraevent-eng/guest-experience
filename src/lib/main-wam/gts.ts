@@ -95,12 +95,6 @@ export function gtsPoints(slot: { targetSec: number; pointsFast: number; pointsS
 }
 
 /**
- * A kelompok's Guess the Spot points: the average of ALL its members (owner, 26 Dec 2026), so 9 and 10
- * people weigh the same and a member who did not play counts as 0. `total`: the members' points added up.
- */
-export const gtsTeamPoints = (total: number, members: number): number => (members > 0 ? Math.round(total / members) : 0);
-
-/**
  * Whether a session takes plays now: dibuka, and not past closes_at. A closes_at at or before opens_at
  * is left from an earlier round (Admin WAM opens without clearing it) and does not count.
  */

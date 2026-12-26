@@ -98,8 +98,8 @@ export function bingoTimeLeft(now: number = Date.now()): { kind: "belum" } | { k
   return { kind: "jalan", minutes: Math.max(1, Math.ceil((end - now) / 60_000)) };
 }
 
-/** Bonus points on the board: every straight line, and all 16 squares. */
-export const BINGO_LINE_POINTS = 300;
+/** Bonus points, on the board and in the Klasemen: every straight line, and all 16 squares (owner, 26 Dec 2026). */
+export const BINGO_LINE_POINTS = 100;
 export const BINGO_FULL_POINTS = 500;
 
 export type BingoLine = { id: string; name: string; squares: readonly (readonly [row: number, col: number])[] };
@@ -123,7 +123,7 @@ export function bingoLines(cells: readonly Square[]): BingoLine[] {
 export const countBingoLines = (cells: readonly Square[]): number => bingoLines(cells).length;
 export const bingoFull = (cells: readonly Square[]): boolean => cells.length === 16 && cells.every(cell => cell.status === "sah");
 
-/** What the board shows as the kelompok's points: sah squares, lines and the full board. */
+/** The kelompok's Night Bingo points, on its board and in the Klasemen: sah squares, lines and the full board. */
 export function bingoTotal(cells: readonly (Square & Pick<BingoBoardCell, "points">)[]): number {
   const squares = cells.reduce((sum, cell) => sum + (cell.status === "sah" ? cell.points : 0), 0);
   return squares + countBingoLines(cells) * BINGO_LINE_POINTS + (bingoFull(cells) ? BINGO_FULL_POINTS : 0);

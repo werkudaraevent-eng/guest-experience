@@ -57,7 +57,7 @@ export const idPoin = {
   "poin.guide.mine": "Poin pribadimu",
   "poin.guide.mineText": "Momen, rasa syukur, Jejak karbon, misi mandiri, dan bagianmu dari misi kelompok. Dipakai untuk Peringkat Misi.",
   "poin.guide.team": "Poin tim",
-  "poin.guide.teamText": "Semua poin pribadi anggota, misi kelompok yang dihitung sekali, dan poin game. Dipakai untuk Klasemen WAM.",
+  "poin.guide.teamText": "Misi kelompok dan poin game, ditambah rata-rata poin Momen, rasa syukur, Jejak karbon, dan misi mandiri semua anggota. Jadi tim 9 dan 10 orang setara. Dipakai untuk Klasemen WAM.",
   "poin.guide.example": "Contoh pembagian misi kelompok",
   "poin.guide.exampleText": "Tim 10 orang menyelesaikan misi kelompok 100 poin. Tim mendapat 100 poin, dan tiap anggota mendapat bagian 10 poin.",
   "poin.guide.exampleTeam": "untuk tim",

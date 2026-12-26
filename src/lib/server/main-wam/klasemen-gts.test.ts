@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { gtsTeamPoints } from "@/lib/main-wam/gts";
+import { teamAverage } from "@/lib/main-wam/klasemen";
 import { fake, newRequest } from "./fake-db.test-helper";
 
 /*
@@ -44,7 +44,7 @@ describe("Guess the Spot points in the Klasemen", () => {
   });
 
   it("rounds, and gives 0 to a kelompok without members", () => {
-    expect(gtsTeamPoints(1000, 9)).toBe(111);
-    expect(gtsTeamPoints(100, 0)).toBe(0);
+    expect(teamAverage(1000, 9)).toBe(111);
+    expect(teamAverage(100, 0)).toBe(0);
   });
 });

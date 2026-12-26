@@ -50,7 +50,7 @@ export const enPoin = {
   "poin.guide.mine": "Your points",
   "poin.guide.mineText": "Moments, gratitude, carbon footprint, solo missions and your share of team missions. Used for the Missions ranking.",
   "poin.guide.team": "Team points",
-  "poin.guide.teamText": "Every member's own points, team missions counted once, and game points. Used for the WAM standings.",
+  "poin.guide.teamText": "Team missions and game points, plus the average of all members' Moments, gratitude, carbon footprint and solo mission points. So teams of 9 and 10 weigh the same. Used for the WAM standings.",
   "poin.guide.example": "Example: a team mission",
   "poin.guide.exampleText": "A team of 10 finishes a 100-point team mission. The team gets 100 points and each member gets a 10-point share.",
   "poin.guide.exampleTeam": "for the team",

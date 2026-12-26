@@ -12,7 +12,7 @@ import css from "./poin-rincian.module.css";
  * Rincian poin Misi (prototipe "Rincian poin dan peran tim", layar A dan B, 23 Des 2026): how the team's
  * points and the person's own points are made, under the hero of each tab. Misi kelompok count once for
  * the team and reach each member as an even share; a Misi mandiri stays whole with the person who did it
- * and also counts for the team. Mode demo shows sample figures marked "Contoh angka".
+ * and counts for the team in its members' average. Mode demo shows sample figures marked "Contoh angka".
  */
 
 /** Mode demo's figures: OPUS's 320 points of the sample, 10 members. */
@@ -63,7 +63,7 @@ export function KelompokPoin({ view, sample }: { view: MisiView; sample: boolean
   if (!f.team) return null;
   return <Card className={css.card}>
     <div className={css.head}><EyebrowLabel tone="gold" as="h2">Poin tim {f.team}</EyebrowLabel><SampleMark on={f.sample} /></div>
-    <Sum rows={[{ label: "Dari Misi kelompok dan misi mandiri anggota", value: num(f.kelompok + f.mandiri) }]}
+    <Sum rows={[{ label: "Misi kelompok dan rata-rata misi mandiri anggota", value: num(f.kelompok + f.mandiri) }]}
       total={{ label: "Bagianmu dari misi kelompok", value: num(f.share) }} />
     <PointGuideLink />
   </Card>;
