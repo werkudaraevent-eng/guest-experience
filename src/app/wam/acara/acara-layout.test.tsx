@@ -107,7 +107,7 @@ describe("(app)/layout: the frame", () => {
     viewer = person(true, ["panitia"]);
     const out = await AppLayout({ children: page, sheet: null }) as ReactElement<{ unread: number; greeting: { name: string } }>;
     expect(typeOf(out)).toBe(MainWamShell);
-    expect(out.props).toMatchObject({ unread: 2, greeting: { name: "Dimas" }, committee: true });
+    expect(out.props).toMatchObject({ unread: 2, greeting: { name: "Dimas" }, field: "monitoring" });
   });
 
   it("draws the @sheet slot (Detail sesi opened from inside the app) next to the screen, inside the frame", async () => {
@@ -120,12 +120,12 @@ describe("(app)/layout: the frame", () => {
     expect(kids.indexOf(sheet)).toBe(kids.indexOf(page) + 1);
   });
 
-  it("the Panitia tab only for the panitia role: not a peserta, a BOD, or an admin who is not panitia", async () => {
+  it("the fifth tab is Monitoring only for the panitia role: not a peserta, a BOD, or an admin who is not panitia", async () => {
     mode = "semua";
-    for (const [roles, tab] of [[[], false], [["bod"], false], [["admin"], false], [["panitia"], true], [["admin", "panitia"], true]] as const) {
+    for (const [roles, tab] of [[[], null], [["bod"], null], [["admin"], null], [["panitia"], "monitoring"], [["admin", "panitia"], "monitoring"]] as const) {
       viewer = person(roles.includes("admin" as never), [...roles]);
-      const out = await AppLayout({ children: page, sheet: null }) as ReactElement<{ committee: boolean }>;
-      expect(out.props.committee, roles.join("+") || "peserta").toBe(tab);
+      const out = await AppLayout({ children: page, sheet: null }) as ReactElement<{ field: string | null }>;
+      expect(out.props.field, roles.join("+") || "peserta").toBe(tab);
     }
   });
 });

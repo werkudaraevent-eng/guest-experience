@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Kendali Wahana · WAM", robots: { index: false } };
 
 export default async function WahanaControlPage() {
-  await requireActionPage("kelola", "/wam2026/kelola/game/wahana");
+  await requireActionPage("lapangan", "/wam2026/kelola/game/wahana");
   return <><PanitiaTvLink game="wahana" /><WahanaControlScreen initial={await wahanaControlView()} /></>;
 }

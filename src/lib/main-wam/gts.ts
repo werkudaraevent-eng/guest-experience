@@ -81,7 +81,7 @@ export type GtsView = {
 
 export type GtsGroupProgress = { id: string; number: number; name: string; members: number; players: number; levelsDone: number; points: number };
 export type GtsControlLevel = { level: number; label: string; grid: number; spot: string | null; hasPhoto: boolean; person?: boolean };
-export type GtsControlSession = { id: string; title: string; status: GameStatus; open: boolean; window: string; levels: GtsControlLevel[]; groups: GtsGroupProgress[] };
+export type GtsControlSession = { id: string; title: string; status: GameStatus; open: boolean; /** When it closes by itself; null while it is not open. */ closesAt: string | null; window: string; levels: GtsControlLevel[]; groups: GtsGroupProgress[] };
 export type GtsControlView = { sample: boolean; migrated: boolean; sessions: GtsControlSession[] };
 
 const sessionId = z.uuid("Sesi tidak dikenali.");
@@ -170,6 +170,7 @@ export function sampleGtsView(group: GtsView["group"]): GtsView {
       title: session.title,
       status: session.status === "open" ? "dibuka" : "belum",
       open: session.status === "open",
+      closesAt: null,
       window: session.exampleWindow,
       levels: session.levels.map(level => ({
         level: level.level, label: level.label, grid: level.grid, targetSec: level.targetSec,
@@ -191,6 +192,7 @@ export function sampleGtsControlView(): GtsControlView {
       title: session.title,
       status: session.status === "open" ? "dibuka" : "belum",
       open: session.status === "open",
+      closesAt: null,
       window: session.exampleWindow,
       levels: session.levels.map(level => ({ level: level.level, label: level.label, grid: level.grid, spot: level.answer, hasPhoto: false, person: session.person })),
       groups: SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.length, players: 0, levelsDone: 0, points: 0 })),

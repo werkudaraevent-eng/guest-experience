@@ -1,7 +1,10 @@
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { Recipient } from "@/lib/main-wam/panitia/recipients";
 import type { TabletData } from "@/lib/main-wam/panitia/face-tablet";
-import { attentionItems, kelolaTiles, runningSessions } from "@/lib/main-wam/panitia/attention";
+import { sampleGtsControlView } from "@/lib/main-wam/gts";
+import { sampleKaraokeView } from "@/lib/main-wam/karaoke";
+import { fieldReviews, fieldSessions, gtsItems, karaokeItem, type FieldBoard } from "@/lib/main-wam/lapangan";
+import { attentionItems } from "@/lib/main-wam/panitia/attention";
 import type { CommentCard, ModerationCard } from "@/lib/main-wam/panitia/moderation";
 import { liveOfDay, type LiveSession } from "@/lib/main-wam/panitia/rundown";
 import { checkInWindow, timeRange, wibDate } from "@/lib/main-wam/rundown";
@@ -157,12 +160,21 @@ export const moderationComments: { reported: CommentCard[]; hidden: CommentCard[
 
 /* ── K01 ──────────────────────────────────────────────────────────────────────────────── */
 
-export const panitiaHome = {
-  // The hub as the app draws it by default: Silent Meeting is off (Pra WAM's), so no row about it.
-  tiles: kelolaTiles(modules, 3),
-  running: runningSessions(sampleSessions, new Date(at(D2, "10:15"))),
-  attention: attentionItems({ modules: { ...modules, silent: false }, reported: 3, required: [{ session: sampleSession("pemaparan"), present: 112, expected: 120 }], silent: [{ session: sampleSession("silent"), day: 2 }] }),
-};
+/** The hub: one open game, a vote waiting for its hour, photos to look at. `quiet`: nothing on, nothing waiting. */
+export function fieldBoardSample(quiet = false): FieldBoard {
+  const now = new Date(at(D2, "10:15"));
+  const gts = sampleGtsControlView();
+  return {
+    now: now.toISOString(), ...fieldSessions(sampleSessions, quiet ? new Date(at(D2, "05:00")) : now), sample: false, missing: [],
+    items: [
+      ...gtsItems({ ...gts, sessions: gts.sessions.map((session, index) => ({ ...session, status: index || quiet ? "belum" as const : "dibuka" as const, open: !index && !quiet, closesAt: index || quiet ? null : at(D2, "10:40"), levels: session.levels.map(level => ({ ...level, hasPhoto: true })), groups: session.groups.map(group => ({ ...group, players: 4 })) })) }, false)
+        .map(item => (item.state === "terbuka" ? { ...item, opener: { name: "Dimas", at: at(D2, "10:10") } } : item)),
+      karaokeItem(quiet ? { ...sampleKaraokeView(), turns: [] } : sampleKaraokeView(), false),
+    ],
+    reviews: quiet ? [] : fieldReviews({ momen: 3, misi: 2, bingo: 0, wahana: 0 }),
+  };
+}
+export const fieldAttention = attentionItems({ modules: { ...modules, silent: false }, reported: 3, required: [{ session: sampleSession("pemaparan"), present: 112, expected: 120 }], silent: [{ session: sampleSession("silent"), day: 2 }] });
 
 export const D3_BOD = at(D3, "16:00");
 export { dimas };

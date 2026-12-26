@@ -1,4 +1,5 @@
 import type { PraWamRole } from "@/lib/pra-wam/roles";
+import { isNavigatorPosition } from "./navigator";
 import type { MainWamMode, MainWamRole, MainWamModule, ModuleSwitches } from "./types";
 
 /*
@@ -18,7 +19,8 @@ import type { MainWamMode, MainWamRole, MainWamModule, ModuleSwitches } from "./
  * here; BOD stays the account's BOD role.
  */
 
-type WithRoles = { roles: readonly PraWamRole[] };
+/** `position`: the job title, which makes someone a Navigator WAM (navigator.ts). */
+type WithRoles = { roles: readonly PraWamRole[]; position?: string };
 const has = (who: WithRoles, ...roles: PraWamRole[]) => roles.some(role => who.roles.includes(role));
 
 /**
@@ -66,11 +68,14 @@ export function mainWamRole(who: WithRoles): MainWamRole {
   return "peserta";
 }
 
+/** The two views behind the fifth tab (owner, 26 Dec 2026). */
+export type FieldView = "monitoring" | "lapangan";
 /**
- * Whether the bottom bar has the fifth tab, Panitia: only for Panitia WAM (20 Nov 2026: not Pra WAM's
- * committee or admins), not a BOD or a peserta. The hub page uses the same "kelola" gate.
+ * The fifth tab: Monitoring for Panitia WAM (every tool), Lapangan for a Navigator WAM (the tools that run the
+ * games, the votes and the photos), none for a BOD or a peserta. An intern who is on Panitia WAM gets Monitoring.
  */
-export const showsCommitteeTab = (who: WithRoles) => has(who, "panitia");
+export const fieldViewOf = (who: WithRoles): FieldView | null =>
+  (mainWamCan(who, "kelola") ? "monitoring" : mainWamCan(who, "lapangan") ? "lapangan" : null);
 
 /** Everything a role may do in Main WAM. Peserta is everyone's base; roles add, they never change the tabs. */
 export const MAIN_WAM_ACTIONS = [
@@ -84,8 +89,10 @@ export const MAIN_WAM_ACTIONS = [
   "voting",
   /** Misi: do missions and see the Peringkat (BOD are not ranked, they do not take part). */
   "misi",
-  /** Panitia's 4 tools: Rundown live, Absen manual, Pengumuman, Moderasi (Panitia WAM only). */
+  /** Panitia WAM only: Rundown live, Absen manual, Pengumuman, Kelompok, Hasil pilihan, the ranking and Lihat live switches. */
   "kelola",
+  /** Alat lapangan: the games' controls, Vote, Karaoke, mission photos and Moderasi. Panitia WAM and every Navigator WAM. */
+  "lapangan",
   /** Open or close a Silent Meeting by hand. */
   "silent-kontrol",
   /** Approve an award's winner. */
@@ -101,6 +108,7 @@ export function mainWamCan(who: WithRoles, action: MainWamAction): boolean {
     case "absen": case "silent-kirim": case "voting": case "misi": return !bod;
     case "foto": return true;
     case "kelola": case "silent-kontrol": return manages;
+    case "lapangan": return manages || (!bod && isNavigatorPosition(who.position));
     case "awarding-setujui": return bod;
   }
 }

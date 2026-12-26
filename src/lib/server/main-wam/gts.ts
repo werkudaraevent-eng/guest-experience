@@ -329,6 +329,8 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
         title: gtsGameName(str(row.title), slots.some(slot => slot.session_id === id && spots.get(str(slot.spot_id))?.person)),
         status: (str(row.status) || "belum") as GameStatus,
         open: sessionOpen(row, now),
+        // A closing time already past while still open means "until it is closed by hand".
+        closesAt: sessionOpen(row, now) && Date.parse(str(row.closes_at)) > now.getTime() ? strOrNull(row.closes_at) : null,
         window: windowOf(strOrNull(row.opens_at), strOrNull(row.closes_at)),
         levels: slots.filter(slot => slot.session_id === id).map(slotOf).sort((a, b) => a.level - b.level).map(slot => {
           const spot = slot.spotId ? spots.get(slot.spotId) : undefined;

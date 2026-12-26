@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Persetujuan Misi · WAM", robots: { index: false } };
 
 export default async function PanitiaMisiReviewPage() {
-  pageNeedsModule(await requireActionPage("kelola", "/wam2026/kelola/game/misi"), "misi");
+  pageNeedsModule(await requireActionPage("lapangan", "/wam2026/kelola/game/misi"), "misi");
   return <MisiReviewScreen initial={await panitiaMisiReview()} />;
 }

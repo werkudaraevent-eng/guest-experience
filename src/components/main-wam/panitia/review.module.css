@@ -1,0 +1,30 @@
+/* Kartu cek foto (Night Bingo, Wahana, Foto misi). Tokens only. */
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-16); padding: var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-20); background: var(--mw-surface); }
+/* Whole, never cropped: what is at the edge may be what the photo is judged on. */
+.photo { display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
+.photo > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+.failed { display: grid; align-content: center; justify-items: center; gap: var(--mw-space-12); aspect-ratio: 1; padding: var(--mw-space-16); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); text-align: center; }
+.words { display: grid; gap: var(--mw-space-4); }
+.title { margin: 0; font: var(--mw-type-title); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.team { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.line { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
+.actions > * { flex: 1 1 0; min-width: fit-content; }
+.reasons { display: grid; gap: var(--mw-space-12); }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-16); }
+
+/* Isi yang jarang dibuka: jawaban foto, rincian kelompok, Layar TV. */
+.fold { border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-20); background: var(--mw-surface); }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); min-height: 56px; padding: var(--mw-space-12) var(--mw-space-16); font: var(--mw-type-body-strong); color: var(--mw-text-1); cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; border-radius: var(--mw-radius-20); }
+.fold > summary > svg { flex: none; width: 20px; height: 20px; color: var(--mw-text-3); transition: transform var(--mw-motion-fast); }
+.fold[open] > summary > svg { transform: rotate(180deg); }
+.foldBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); padding: 0 var(--mw-space-16) var(--mw-space-16); }
+.pairs { display: grid; margin: 0; }
+.pairs > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--mw-space-12); padding: var(--mw-space-8) 0; }
+.pairs > div + div { border-top: 1px solid var(--mw-outline); }
+.pairs dt { font: var(--mw-type-body); color: var(--mw-text-1); }
+.pairs dd { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .fold > summary > svg { transition: none; } }

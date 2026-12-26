@@ -83,7 +83,7 @@ const answersFor = (run: QuizRun, moment: Moment) => {
 
 function Frame({ path, mode, lang, peran, children }: { path: string; mode: "light" | "dark"; lang: Lang; peran?: string; children: ReactNode }) {
   return <MainWamTheme mode={mode}><LangProvider lang={lang}>
-    <MainWamShell screen={mainWamScreen(path, lang)} unread={0} committee={peran === "panitia"} greeting={{ kicker: "Selamat malam", name: "Rani" }}>{children}</MainWamShell>
+    <MainWamShell screen={mainWamScreen(path, lang)} unread={0} field={peran === "panitia" ? "monitoring" : null} greeting={{ kicker: "Selamat malam", name: "Rani" }}>{children}</MainWamShell>
   </LangProvider></MainWamTheme>;
 }
 

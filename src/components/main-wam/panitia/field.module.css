@@ -1,0 +1,16 @@
+/* Lapangan dan Monitoring: yang berjalan sekarang di depan, satu tombol besar per game. Tokens only. */
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.sessions { display: grid; gap: var(--mw-space-8); }
+.sessions p { display: flex; flex-direction: column; margin: 0; }
+.sessions strong { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.sessions span { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.game { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mw-space-8); }
+.title { margin: 0; min-width: 0; font: var(--mw-type-title); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.status { margin: 0; font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.opener { display: flex; align-items: center; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.opener > svg { flex: none; width: 18px; height: 18px; }
+/* Two equal halves; a label that would not fit whole takes its own row (320 px, zoom). */
+.pair { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
+.pair > * { flex: 1 1 0; min-width: fit-content; }
+.quiet { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); }

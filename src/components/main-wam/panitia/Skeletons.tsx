@@ -50,10 +50,9 @@ export function ModerationSkeleton() {
 }
 
 export function PanitiaSkeleton() {
-  return <ScreenContent><SkeletonGroup label="Memuat halaman panitia"><div style={{ display: "flex", flexDirection: "column", gap: "var(--mw-space-12)" }}>
-    <Card><Skeleton shape="title" width="30%" /><div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "var(--mw-space-8)", marginTop: 12 }}>
-      {[0, 1, 2, 3].map(index => <Skeleton key={index} shape="block" height={88} style={{ borderRadius: "var(--mw-radius-12)" }} />)}
-    </div></Card>
+  return <ScreenContent><SkeletonGroup label="Memuat Lapangan"><div style={{ display: "flex", flexDirection: "column", gap: "var(--mw-space-24)" }}>
+    <Card><Skeleton shape="title" width="55%" /><Skeleton shape="line" width="80%" style={{ marginTop: 12 }} /><Skeleton shape="block" height={48} style={{ marginTop: 16, borderRadius: "var(--mw-radius-12)" }} /></Card>
+    <Rows count={6} tall={64} />
   </div></SkeletonGroup></ScreenContent>;
 }
 

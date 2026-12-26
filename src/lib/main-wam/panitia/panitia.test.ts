@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mainWamPath } from "@/lib/routes";
 import { sampleSession, sampleSessionIds, sampleSessions, sampleSettings } from "../sample";
-import { attentionItems, kelolaTiles, requiredOpen, runningSessions, silentWaitingToday } from "./attention";
+import { attentionItems, requiredOpen, runningSessions, silentWaitingToday } from "./attention";
 import { attendeeLine, mayRecord, mayUndo, pickAttendanceSession, presentLine, searchAttendees, splitAttendance, windowCaption, type AttendeeRow } from "./attendance";
 import { clock, dayClock, editedLabel, parseClock, signedDuration } from "./format";
 import { allowedActions, hiddenLine, moderationReason, ownerLine, reasonLines, reportNotes, waitingPhotos, type ModerationReport } from "./moderation";
@@ -102,13 +102,7 @@ describe("Moderasi Momen (K08)", () => {
   });
 });
 
-describe("Panitia hub (K01)", () => {
-  it("shows four shortcuts (no Absen), Kelompok before Moderasi, and the reports badge", () => {
-    expect(kelolaTiles(modules, 3).map(tile => [tile.label, tile.badge])).toEqual([["Rundown live", undefined], ["Pengumuman", undefined], ["Kelompok", undefined], ["Moderasi", 3]]);
-    expect(kelolaTiles({ ...modules, absen: false }, 0).map(tile => tile.label)).toEqual(["Rundown live", "Pengumuman", "Kelompok", "Moderasi"]);
-    expect(kelolaTiles(modules, 0).find(tile => tile.key === "kelompok")!.href).toBe(mainWamPath.groupsManage);
-  });
-
+describe("Perlu perhatian", () => {
   it("lists what needs attention without per-session absen", () => {
     const pemaparan = sampleSession("pemaparan"), silent = sampleSession("silent");
     expect(requiredOpen(sampleSessions, at("10:15")).map(session => session.title)).toEqual(["Pemaparan departemen"]);

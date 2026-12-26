@@ -630,7 +630,7 @@ export const mainWamPath = {
   mosaic: (mark = false) => `${MAIN_WAM_PATH}/momen/mozaik${mwQuery({ tandai: mark ? "1" : undefined })}`,
 
   /* C · panitia and BOD */
-  /** K01 Panitia, the hub behind the fifth tab: Kelola (5 shortcuts, 4 without Absen QR) and Perlu perhatian. Panitia only (the tab); the tools below open from it. */
+  /** The hub behind the fifth tab: Lapangan (Navigator WAM) or Monitoring (Panitia WAM); the tools below open from it. */
   committee: `${MAIN_WAM_PATH}/kelola`,
   /** K02 Rundown live, on a day (1–4). */
   rundownLive: (day?: number) => `${MAIN_WAM_PATH}/kelola/rundown${mwQuery({ hari: day })}`,
@@ -670,6 +670,10 @@ export const mainWamPath = {
   game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
   /** The panitia's control of a game during the event. */
   gameControl: (game: string) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}`,
+  /** Which games show Lihat live to participants (panitia). */
+  liveManage: `${MAIN_WAM_PATH}/kelola/game`,
+  /** Who has filled Jejak karbon, and filling it for someone (panitia). */
+  carbonManage: `${MAIN_WAM_PATH}/kelola/karbon`,
   /** What the game's big screen shows, on a phone ("Lihat live"). */
   gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
 
@@ -697,6 +701,8 @@ export const mainWamApi = {
   layar: (game: string) => `${MAIN_WAM_API}/layar/${enc(game)}`,
   /** GET {games}: the games whose Lihat live is on for participants. */
   liveGames: `${MAIN_WAM_API}/layar`,
+  /** GET: the board behind the fifth tab (what is open now and the next step of each game; Monitoring also who opened it); `fresh` skips the shared copy. */
+  fieldBoard: (fresh = false) => `${MAIN_WAM_API}/kelola/lapangan${mwQuery({ segar: fresh ? 1 : undefined })}`,
   /** PUT {game, on} → {games}: switches a game's Lihat live on or off (panitia). */
   liveControl: `${MAIN_WAM_API}/kelola/live`,
   /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */

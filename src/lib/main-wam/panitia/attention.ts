@@ -5,21 +5,9 @@ import type { ModuleSwitches, MwSession } from "../types";
 import { clock, count } from "./format";
 
 /*
- * Panitia's cards on Beranda (K01): Kelola (4 shortcuts, Absen only with module Absen QR on) and
- * Perlu perhatian, shown only when there is something: photos and comments reported, people not checked in at a
- * wajib session that has started, a Silent Meeting of today not opened yet. Pure.
+ * Perlu perhatian (Monitoring and Tanya WAM), shown only when there is something: photos and comments reported,
+ * people not checked in at a wajib session that has started, a Silent Meeting of today not opened yet. Pure.
  */
-
-export type KelolaTile = { key: "rundown" | "absen" | "pengumuman" | "kelompok" | "moderasi"; label: string; href: string; badge?: number };
-
-export function kelolaTiles(modules: ModuleSwitches, reported: number): KelolaTile[] {
-  void modules;
-  const tiles: KelolaTile[] = [{ key: "rundown", label: "Rundown live", href: mainWamPath.rundownLive() }];
-  tiles.push({ key: "pengumuman", label: "Pengumuman", href: mainWamPath.announce });
-  tiles.push({ key: "kelompok", label: "Kelompok", href: mainWamPath.groupsManage });
-  tiles.push({ key: "moderasi", label: "Moderasi", href: mainWamPath.moderation(), badge: reported > 0 ? reported : undefined });
-  return tiles;
-}
 
 export type AttentionItem = { key: string; icon: "flag" | "user-check" | "lock"; title: string; sub?: string; href: string };
 

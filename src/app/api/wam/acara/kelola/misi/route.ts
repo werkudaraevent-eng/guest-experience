@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** GET: the mission photos waiting for a decision (panitia; anyone else: 404). */
 export async function GET() {
   return handle(async () => {
-    apiOnlyFor(await requireMainWamApi({ readOnly: true }), "kelola", "misi");
+    apiOnlyFor(await requireMainWamApi({ readOnly: true }), "lapangan", "misi");
     return success({ items: await panitiaMisiReview() }, "");
   });
 }

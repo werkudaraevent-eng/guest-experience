@@ -71,6 +71,16 @@
   align-items: center;
   gap: var(--mw-space-8);
 }
+/* Two equal halves; a label that would not fit whole takes its own row (320 px, zoom). */
+.halves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mw-space-8);
+}
+.halves > * {
+  flex: 1 1 0;
+  min-width: fit-content;
+}
 .numL {
   font: var(--mw-type-stat-l);
   letter-spacing: var(--mw-ls-stat-l);

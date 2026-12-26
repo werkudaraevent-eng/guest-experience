@@ -1,5 +1,5 @@
 import "server-only";
-import { attentionItems, kelolaTiles, requiredOpen, runningSessions, type RunningSession, silentWaitingToday, type AttentionItem, type KelolaTile } from "@/lib/main-wam/panitia/attention";
+import { attentionItems, requiredOpen, runningSessions, type RunningSession, silentWaitingToday, type AttentionItem } from "@/lib/main-wam/panitia/attention";
 import { silentState } from "@/lib/main-wam/module-state";
 import { eventDay, wibDate } from "@/lib/main-wam/rundown";
 import type { MwSession } from "@/lib/main-wam/types";
@@ -14,7 +14,7 @@ import { db } from "./common";
 import { waitingCounts } from "./moderation";
 
 /*
- * The panitia hub (K01): aggregates only. Check-ins of a day are read in one query (the day's sessions at once), never per person.
+ * What the panitia should watch: aggregates only. Check-ins of a day are read in one query (the day's sessions at once), never per person.
  * "Orang acara" is fondasi's mainWamAttendees (every active WAM account but BOD), the same count
  * as Absen sesi and Detail sesi (audit R5).
  */
@@ -39,9 +39,9 @@ async function presentBySession(sessionIds: string[]): Promise<{ present: Map<st
 
 /* ── K01 Panitia (hub) ──────────────────────────────────────────────────────────────────────── */
 
-export type PanitiaHome = { tiles: KelolaTile[]; attention: AttentionItem[]; reported: number; running: RunningSession[] };
+export type PanitiaHome = { attention: AttentionItem[]; reported: number; running: RunningSession[] };
 
-/** Kelola, Perlu perhatian and the sessions running now, for the Panitia hub. Fails soft: a part that cannot be read is left out, never the hub. */
+/** Perlu perhatian and the sessions running now, for Monitoring and Tanya WAM. Fails soft: a part that cannot be read is left out, never the hub. */
 export async function panitiaHome(context: MainWamContext, now = new Date()): Promise<PanitiaHome> {
   const { modules, event } = context.settings;
   const [reported, sessions] = await Promise.all([waitingCounts(context.viewer), allSessions().catch(() => ({ data: [] as MwSession[], migrated: false }))]);
@@ -65,6 +65,6 @@ export async function panitiaHome(context: MainWamContext, now = new Date()): Pr
   };
   const [requiredValue, silentValue] = await Promise.all([required().catch(() => []), silent().catch(() => [])]);
   const total = reported.photos + reported.comments;
-  return { reported: total, tiles: kelolaTiles(modules, total), attention: attentionItems({ modules, reported: reported.photos, reportedComments: reported.comments, required: requiredValue, silent: silentValue }), running: runningSessions(sessions.data, now) };
+  return { reported: total, attention: attentionItems({ modules, reported: reported.photos, reportedComments: reported.comments, required: requiredValue, silent: silentValue }), running: runningSessions(sessions.data, now) };
 }
 

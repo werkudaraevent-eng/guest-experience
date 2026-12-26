@@ -1,43 +1,50 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Image as ImageIcon, RotateCcw } from "lucide-react";
-import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, Pill, Segmented, Sheet, useToast } from "@/components/main-wam/ui";
+import { CircleCheck, RotateCcw } from "lucide-react";
+import { ReasonSheet, ReviewCard, ReviewPhoto } from "@/components/main-wam/panitia/ReviewCard";
+import cards from "@/components/main-wam/panitia/review.module.css";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
+import { ScreenContent } from "@/components/main-wam/shell";
+import { Banner, Button, ConfirmDialog, EmptyState, Segmented, useToast } from "@/components/main-wam/ui";
 import { bingoTimeLeft, type BingoHours, type BingoReview, type BingoReviewItem } from "@/lib/main-wam/bingo";
-import { hhmm } from "@/lib/main-wam/peserta/format";
+import { clock, dayClock } from "@/lib/main-wam/panitia/format";
 import { mainWamApi } from "@/lib/routes";
 import css from "../game.module.css";
 
 type Action = "sah" | "ulangi" | "batal";
+type Tab = "cek" | "disetujui";
 
-function timeLeftText(hours: BingoHours, now: number): string {
+function timeText(hours: BingoHours, now: number): string {
   const left = bingoTimeLeft(hours, now);
-  return left.kind === "jalan" ? `Sisa waktu ${left.minutes} menit` : left.kind === "belum" ? `Mulai ${hhmm(hours.startsAt)}` : "Waktu habis";
+  if (left.kind === "belum") return `Mulai sendiri ${dayClock(hours.startsAt, new Date(now))}`;
+  return left.kind === "jalan" ? `Berjalan sampai jam ${clock(hours.endsAt)}, sisa ${left.minutes} menit` : "Waktu bermain sudah habis";
 }
 
-/** Kendali panitia Night Bingo: antrean tinjauan, audit lolos, pratinjau layar TV tanpa peringkat. */
+/** Kendali Night Bingo: foto yang perlu dicek satu per satu, dan yang sudah disetujui untuk dibatalkan bila keliru. Layar TV dibuka dari ikon di kanan atas. */
 export function BingoControlScreen({ initial }: { initial: BingoReview }) {
-  const [tab, setTab] = useState<"tinjau" | "audit" | "tv">("tinjau");
+  const [tab, setTab] = useState<Tab>("cek");
   const [review, setReview] = useState<BingoReview>(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<BingoReviewItem | null>(null);
+  const [undoing, setUndoing] = useState<BingoReviewItem | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const toast = useToast();
-  const items = review.items;
   const demo = review.mode === "demo";
+  const waiting = review.items.filter(item => item.status === "tinjau");
+  const approved = review.items.filter(item => item.status === "sah");
 
   // A live queue: read again every 20 seconds while the screen is in front.
   useEffect(() => {
-    if (review.mode !== "nyata") return;
+    if (review.mode !== "nyata" || busy) return;
+    let stale = false;
     const timer = window.setInterval(() => {
       setNow(Date.now());
       if (document.visibilityState !== "visible") return;
-      mwRequest<BingoReview>(mainWamApi.bingoReview).then(({ data }) => setReview(data)).catch(() => undefined);
+      mwRequest<BingoReview>(mainWamApi.bingoReview).then(({ data }) => { if (!stale) setReview(data); }).catch(() => undefined);
     }, 20_000);
-    return () => window.clearInterval(timer);
-  }, [review.mode]);
+    return () => { stale = true; window.clearInterval(timer); };
+  }, [review.mode, busy]);
 
   function applyLocal(id: string, status: BingoReviewItem["status"] | null) {
     setReview(prev => {
@@ -48,98 +55,52 @@ export function BingoControlScreen({ initial }: { initial: BingoReview }) {
   }
 
   async function decide(item: BingoReviewItem, action: Action, reason?: string) {
-    const msg = action === "sah" ? "Foto disahkan" : action === "ulangi" ? "Diminta ulangi" : "Persetujuan dibatalkan";
+    const msg = action === "sah" ? "Foto disetujui" : action === "ulangi" ? "Foto ditolak, kelompok diminta kirim ulang" : "Persetujuan dibatalkan";
     const next = action === "sah" ? "sah" : action === "batal" ? "tinjau" : null;
-    if (demo) {
-      applyLocal(item.id, next);
-      setRejecting(null);
-      toast.show({ text: msg, tone: action === "sah" ? "success" : "info" });
-      return;
-    }
+    setUndoing(null);
     setBusy(`${item.id}:${action}${reason ? `:${reason}` : ""}`);
     try {
-      await mwRequest(mainWamApi.bingoReviewAction(item.id), { method: "POST", json: reason ? { action, reason } : { action } });
+      if (!demo) await mwRequest(mainWamApi.bingoReviewAction(item.id), { method: "POST", json: reason ? { action, reason } : { action } });
       applyLocal(item.id, next);
       setRejecting(null);
       toast.show({ text: msg, tone: action === "sah" ? "success" : "info" });
     } catch (error) {
       toast.show({ text: failText(error), tone: "error" });
+      setRejecting(null);
       mwRequest<BingoReview>(mainWamApi.bingoReview).then(({ data }) => setReview(data)).catch(() => undefined);
     } finally {
       setBusy(null);
     }
   }
 
-  return (
+  const sending = rejecting && busy?.startsWith(`${rejecting.id}:ulangi:`) ? busy.slice(`${rejecting.id}:ulangi:`.length) : null;
+  return <>
     <ScreenContent>
-      <div className={css.stack}>
-        <Segmented<"tinjau" | "audit" | "tv">
-          label="Tab Night Bingo"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "tinjau", label: "Tinjauan" },
-            { value: "audit", label: "Audit" },
-            { value: "tv", label: "Layar TV" },
-          ]}
-        />
-        {demo && <Banner tone="warning">Mode demo · data contoh, keputusan tidak disimpan.</Banner>}
-        {review.mode === "menunggu" && <Banner tone="warning">Night Bingo menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+      {demo && <Banner tone="warning">Mode demo, data contoh. Keputusan tidak disimpan.</Banner>}
+      {review.mode === "menunggu" && <Banner tone="warning">Night Bingo menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+      <p className={css.body} suppressHydrationWarning>{timeText(review.hours, now)}. {review.sahCells} kotak sudah disetujui.</p>
+      <Segmented<Tab> label="Foto Night Bingo" value={tab} onChange={setTab}
+        options={[{ value: "cek", label: `Perlu dicek (${waiting.length})` }, { value: "disetujui", label: `Disetujui (${approved.length})` }]} />
 
-        {tab === "tv" ? (
-          <div className={css.stage16x9}>
-            <span className={css.kickerDark}>MALAM HARI 2 · RAB 6 JAN · NIGHT BINGO LIVE</span>
-            <p className={css.stageVotes}>{review.sahCells} kotak sah</p>
-            <p className={css.bodyDark}>{review.groups} kelompok bermain · Tanpa peringkat</p>
-            <Pill tone="onmedia">{timeLeftText(review.hours, now)}</Pill>
-          </div>
-        ) : (
-          <div className={css.stack}>
-            {items.filter(i => tab === "tinjau" ? i.status === "tinjau" : i.status === "sah").map(item => (
-              <section key={item.id} className={css.card}>
-                <div className={css.row}>
-                  <div>
-                    <p className={css.kicker}>{item.group}</p>
-                    <h2 className={css.heading}>{item.cell}</h2>
-                  </div>
-                  <Pill tone={item.status === "sah" ? "success" : "warning"}>{item.status === "sah" ? "Sah" : "Menunggu"}</Pill>
-                </div>
-                {item.attempt > 1 && <p className={css.body}>Percobaan ke-{item.attempt}</p>}
-                {item.note && <p className={css.body}>{item.note}</p>}
-                <div className={css.rowWrap}>
-                  {item.photoUrl && <Button size="m" variant="secondary" icon={<ImageIcon />} href={item.photoUrl} external>Lihat foto</Button>}
-                  {tab === "tinjau" ? (
-                    <>
-                      <Button size="m" icon={<Check />} loading={busy === `${item.id}:sah`} disabled={!!busy && busy !== `${item.id}:sah`} onClick={() => void decide(item, "sah")}>Setuju</Button>
-                      <Button size="m" variant="danger-outline" icon={<RotateCcw />} disabled={!!busy} onClick={() => setRejecting(item)}>Ulangi</Button>
-                    </>
-                  ) : (
-                    <Button size="m" variant="danger-outline" icon={<RotateCcw />} loading={busy === `${item.id}:batal`} disabled={!!busy && busy !== `${item.id}:batal`} onClick={() => void decide(item, "batal")}>Batalkan persetujuan</Button>
-                  )}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
-
-        <Sheet
-          open={!!rejecting}
-          onClose={() => setRejecting(null)}
-          locked={!!busy}
-          title="Alasan ulangi"
-          subtitle={rejecting ? `${rejecting.group} · ${rejecting.cell}` : undefined}
-        >
-          {rejecting && (
-            <div className={css.stack}>
-              {review.reasons.map(reason => (
-                <Button key={reason} block variant="secondary" loading={busy === `${rejecting.id}:ulangi:${reason}`} disabled={!!busy && busy !== `${rejecting.id}:ulangi:${reason}`} onClick={() => void decide(rejecting, "ulangi", reason)}>
-                  {reason}
-                </Button>
-              ))}
-            </div>
-          )}
-        </Sheet>
-      </div>
+      {tab === "cek" ? <div className={cards.list}>
+        {!waiting.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Tidak ada foto yang menunggu">Foto baru muncul di sini sendiri.</EmptyState></section>}
+        {waiting.map(item => <ReviewCard key={item.id} photo={item.photoUrl} alt={`Foto ${item.group} untuk ${item.cell}`} title={item.cell} team={item.group}
+          busy={!!busy} approving={busy === `${item.id}:sah`} onApprove={() => void decide(item, "sah")} onReject={() => setRejecting(item)}>
+          {item.attempt > 1 && <p className={cards.line}>Kiriman ke-{item.attempt} untuk kotak ini</p>}
+          {item.note && <p className={cards.line}>Catatan pemeriksa otomatis: {item.note}</p>}
+        </ReviewCard>)}
+      </div> : <div className={cards.list}>
+        {!approved.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Belum ada foto yang disetujui" /></section>}
+        {approved.map(item => <section key={item.id} className={cards.card} aria-label={`${item.group}, ${item.cell}`}>
+          <ReviewPhoto photo={item.photoUrl} alt={`Foto ${item.group} untuk ${item.cell}`} />
+          <div className={cards.words}><h2 className={cards.title}>{item.cell}</h2><p className={cards.team}>{item.group}</p></div>
+          <Button block variant="secondary" icon={<RotateCcw />} loading={busy === `${item.id}:batal`} disabled={!!busy && busy !== `${item.id}:batal`} onClick={() => setUndoing(item)}>Batalkan persetujuan</Button>
+        </section>)}
+      </div>}
     </ScreenContent>
-  );
+    <ReasonSheet open={!!rejecting} subject={rejecting ? `${rejecting.group}, ${rejecting.cell}` : undefined} reasons={review.reasons} busy={!!busy} sending={sending}
+      onClose={() => setRejecting(null)} onPick={reason => { if (rejecting) void decide(rejecting, "ulangi", reason); }} />
+    <ConfirmDialog open={!!undoing} title="Batalkan persetujuan foto ini?" body={`Kotak "${undoing?.cell ?? ""}" milik ${undoing?.group ?? ""} hilang dari papannya, dan fotonya kembali ke Perlu dicek.`} confirmLabel="Batalkan persetujuan" cancelLabel="Tidak jadi"
+      onCancel={() => setUndoing(null)} onConfirm={() => { if (undoing) void decide(undoing, "batal"); }} />
+  </>;
 }

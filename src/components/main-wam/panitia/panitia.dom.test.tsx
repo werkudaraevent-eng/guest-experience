@@ -6,12 +6,11 @@ import { mainWamPath } from "@/lib/routes";
 import { sampleSessionIds } from "@/lib/main-wam/sample";
 import { applyMoves } from "@/lib/main-wam/admin/group-moves";
 import { kelompokGroupId, kelompokPersonId, sampleKelompok, sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
-import { announcePeople, announceSample, attendanceData, groupsBoardSample, moderationComments, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays } from "@/app/dev-preview/wam2026/panitia/sample";
+import { announcePeople, announceSample, attendanceData, groupsBoardSample, moderationComments, moderationHidden, moderationReported, rundownHistory, rundownSessions, sampleDays } from "@/app/dev-preview/wam2026/panitia/sample";
 import { ActionsSlotContext } from "@/components/main-wam/shell/ShellSlots";
 import { PanitiaApiContext, PanitiaError, type PanitiaApi } from "./api";
 import { AbsenManual } from "./AbsenManual";
 import { AnnounceForm } from "./AnnounceForm";
-import { PanitiaHub } from "./PanitiaHub";
 import { GroupsPanitia } from "./Groups";
 import { Moderation } from "./Moderation";
 import { RundownLive } from "./RundownLive";
@@ -530,22 +529,6 @@ describe("Moderasi Momen (K08)", () => {
   it("says every report is handled when the queue is empty", () => {
     withApi(fakeApi(), <Moderation migrated now={NOW} reported={[]} hidden={[]} />);
     expect(screen.getByText("Semua laporan sudah ditinjau.")).toBeTruthy();
-  });
-});
-
-describe("Panitia hub (K01)", () => {
-  it("draws what is running, Kelola and Perlu perhatian as links, with the reports said in words", () => {
-    render(<PanitiaHub tiles={panitiaHome.tiles} attention={panitiaHome.attention} running={panitiaHome.running} />);
-    expect(screen.getByRole("heading", { name: "Sedang berjalan" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Kelola" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^Moderasi\s*, 3 laporan$/ }).getAttribute("href")).toBe(mainWamPath.moderation());
-    expect(screen.getByRole("link", { name: "Kelompok" }).getAttribute("href")).toBe(mainWamPath.groupsManage);
-    expect(screen.queryByRole("link", { name: /belum absen/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Atur absen per sesi/ })).toBeNull();
-    cleanup();
-    render(<PanitiaHub tiles={panitiaHome.tiles} attention={[]} />);
-    expect(screen.queryByText("Perlu perhatian")).toBeNull();
-    expect(screen.queryByText("Sedang berjalan")).toBeNull();
   });
 });
 

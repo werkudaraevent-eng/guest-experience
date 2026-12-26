@@ -18,10 +18,9 @@ describe("closedToNavigator", () => {
     }
   });
 
-  it("on Panitia WAM too: the big screen their controls link to opens, the games themselves stay closed", () => {
-    expect(closedToNavigator(mainWamPath.gameLive("vote"))).toBe(true);
-    expect(closedToNavigator(mainWamPath.gameLive("vote"), true)).toBe(false);
-    for (const here of [mainWamPath.game("vote"), "/wam2026/klasemen", mainWamPath.missions]) expect(closedToNavigator(here, true), here).toBe(true);
-    expect(closedToNavigator(mainWamPath.gameControl("vote"), true)).toBe(false);
+  it("opens the big screen their controls link to; the games themselves stay closed", () => {
+    expect(closedToNavigator(mainWamPath.gameLive("vote"))).toBe(false);
+    for (const here of [mainWamPath.game("vote"), "/wam2026/klasemen", mainWamPath.missions]) expect(closedToNavigator(here), here).toBe(true);
+    expect(closedToNavigator(mainWamPath.gameControl("vote"))).toBe(false);
   });
 });

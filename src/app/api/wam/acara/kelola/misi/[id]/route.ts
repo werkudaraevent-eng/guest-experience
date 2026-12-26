@@ -11,7 +11,7 @@ type Params = { params: Promise<{ id: string }> };
 /** POST {status: "disetujui" | "ditolak", note}: a panitia's decision on one mission photo; answers the queue that is left. */
 export async function POST(request: Request, { params }: Params) {
   return handle(async () => {
-    const context = apiOnlyFor(await requireMainWamApi(), "kelola", "misi");
+    const context = apiOnlyFor(await requireMainWamApi(), "lapangan", "misi");
     checkOrigin(request);
     const id = validate(z.uuid("Kiriman tidak dikenali."), (await params).id);
     await limitPerPerson("misi-tinjau", context.viewer.id, 300);

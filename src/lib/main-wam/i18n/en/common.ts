@@ -36,6 +36,8 @@ export const enCommon: Record<keyof typeof idCommon, string> = {
   "shell.tab.momen": "Moments",
   "shell.tab.saya": "Me",
   "shell.tab.panitia": "Committee",
+  "shell.tab.monitoring": "Monitoring",
+  "shell.tab.lapangan": "Field",
   "shell.badgeDot": ", something new",
   "shell.badgeCount": ", {n} new",
   "shell.bell": "Notifications",

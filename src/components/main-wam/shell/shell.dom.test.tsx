@@ -29,14 +29,14 @@ describe("BottomNav", () => {
   });
 
   it("draws a fifth tab, Panitia, at the right end after Saya, only for panitia (committee)", () => {
-    const { unmount } = render(<BottomNav current="panitia" committee />);
+    const { unmount } = render(<BottomNav current="panitia" field="monitoring" />);
     const links = within(screen.getByRole("navigation", { name: "Navigasi utama" })).getAllByRole("link");
-    expect(links.map(link => link.textContent)).toEqual(["Beranda", "Agenda", "Momen", "Saya", "Panitia"]);
+    expect(links.map(link => link.textContent)).toEqual(["Beranda", "Agenda", "Momen", "Saya", "Monitoring"]);
     expect(links[4].getAttribute("href")).toBe(mainWamPath.committee);
-    expect(links.filter(link => link.getAttribute("aria-current") === "page").map(link => link.textContent)).toEqual(["Panitia"]);
+    expect(links.filter(link => link.getAttribute("aria-current") === "page").map(link => link.textContent)).toEqual(["Monitoring"]);
     unmount();
     render(<BottomNav current="beranda" />);
-    expect(screen.queryByRole("link", { name: "Panitia" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Monitoring" })).toBeNull();
   });
 
   it("says a badge in the tab's name (count or dot) and lights nothing when no tab is current", () => {
@@ -80,7 +80,7 @@ describe("MainWamShell", () => {
       mainWamPath.settings, mainWamPath.help, mainWamPath.carbon(), mainWamPath.awards, mainWamPath.silentMeeting(), mainWamPath.camera(), mainWamPath.rundownLive(2), mainWamPath.moderation()];
     for (const path of pages) {
       nav.pathname = path;
-      const { unmount } = render(<MainWamShell greeting={greeting} committee><p>Isi</p></MainWamShell>);
+      const { unmount } = render(<MainWamShell greeting={greeting} field="monitoring"><p>Isi</p></MainWamShell>);
       expect(screen.queryByRole("navigation", { name: "Navigasi utama" }), path).toBeNull();
       expect(document.querySelector("[data-mw-nav]"), path).toBeNull();
       unmount();
@@ -116,23 +116,23 @@ describe("MainWamShell", () => {
 
   it("lights Panitia on the hub, the only panitia screen with the bar (its tools are pages with ‹ back to the hub); the bar has no Panitia tab otherwise", () => {
     nav.pathname = mainWamPath.committee;
-    const hub = render(<MainWamShell greeting={greeting} committee><p>Isi</p></MainWamShell>);
-    expect(screen.getByRole("link", { name: "Panitia" }).getAttribute("aria-current")).toBe("page");
+    const hub = render(<MainWamShell greeting={greeting} field="monitoring"><p>Isi</p></MainWamShell>);
+    expect(screen.getByRole("link", { name: "Monitoring" }).getAttribute("aria-current")).toBe("page");
     hub.unmount();
     for (const path of [mainWamPath.rundownLive(), mainWamPath.attendanceManual(), mainWamPath.moderation()]) {
       nav.pathname = path;
-      const { unmount } = render(<MainWamShell greeting={greeting} committee><p>Isi</p></MainWamShell>);
-      expect(screen.queryByRole("link", { name: "Panitia" }), path).toBeNull();
+      const { unmount } = render(<MainWamShell greeting={greeting} field="monitoring"><p>Isi</p></MainWamShell>);
+      expect(screen.queryByRole("link", { name: "Monitoring" }), path).toBeNull();
       expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href"), path).toBe(mainWamPath.committee);
       unmount();
     }
     nav.pathname = mainWamPath.committee;
-    render(<MainWamShell greeting={greeting} committee><p>Isi</p></MainWamShell>);
-    expect(screen.getByRole("heading", { level: 1, name: "Panitia" })).toBeTruthy();
+    render(<MainWamShell greeting={greeting} field="monitoring"><p>Isi</p></MainWamShell>);
+    expect(screen.getByRole("heading", { level: 1, name: "Monitoring" })).toBeTruthy();
     cleanup();
     nav.pathname = mainWamPath.home;
     render(<MainWamShell greeting={greeting}><p>Isi</p></MainWamShell>);
-    expect(screen.queryByRole("link", { name: "Panitia" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Monitoring" })).toBeNull();
     expect(within(screen.getByRole("navigation", { name: "Navigasi utama" })).getAllByRole("link")).toHaveLength(4);
   });
 
@@ -152,7 +152,7 @@ describe("MainWamShell", () => {
     first.unmount();
     for (const path of [mainWamPath.moments(), mainWamPath.me, mainWamPath.committee, mainWamPath.missions, mainWamPath.settings, mainWamPath.session("s-1")]) {
       nav.pathname = path;
-      const { unmount } = render(<MainWamShell greeting={greeting} unread={3} committee><p>Isi</p></MainWamShell>);
+      const { unmount } = render(<MainWamShell greeting={greeting} unread={3} field="monitoring"><p>Isi</p></MainWamShell>);
       expect(screen.queryByRole("link", { name: /Notifikasi/ }), path).toBeNull();
       unmount();
     }

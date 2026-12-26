@@ -17,11 +17,13 @@ describe("Main WAM's frame, from the address alone", () => {
     ]);
   });
 
-  it("adds Panitia at the right end, after Saya, only when asked (the viewer is panitia)", () => {
-    expect(mainWamTabsFor(false)).toEqual(mainWamTabs);
-    expect(mainWamTabsFor(true).map(tab => [tab.key, tab.label, tab.href, tab.icon])).toEqual([
-      ...mainWamTabs.map(tab => [tab.key, tab.label, tab.href, tab.icon]), ["panitia", "Panitia", "/wam2026/kelola", "clipboard-list"],
-    ]);
+  it("adds Lapangan or Monitoring at the right end, after Saya, only for who has that view", () => {
+    expect(mainWamTabsFor(null)).toEqual(mainWamTabs);
+    for (const [field, label] of [["lapangan", "Lapangan"], ["monitoring", "Monitoring"]] as const) {
+      expect(mainWamTabsFor(field).map(tab => [tab.key, tab.label, tab.href, tab.icon])).toEqual([
+        ...mainWamTabs.map(tab => [tab.key, tab.label, tab.href, tab.icon]), ["panitia", label, "/wam2026/kelola", "clipboard-list"],
+      ]);
+    }
   });
 
   it("draws the Panitia hub as the root of its tab, and every panitia tool under it with the tab lit and back to the hub", () => {

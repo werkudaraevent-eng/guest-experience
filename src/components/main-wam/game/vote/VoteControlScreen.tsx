@@ -7,6 +7,7 @@ import { ActionBar, Banner, Button, Card, ConfirmDialog, GroupBadge, List, ListR
 import { criteriaText, sidesText } from "@/lib/main-wam/penilaian";
 import { nextTurnOption, VOTE_EXTRA_MINUTES, type VoteBoard, type VoteBoardOption, type VoteBoardSession, type VoteControlInput, type VoteSaveInput, type VoteStatus } from "@/lib/main-wam/vote";
 import { editDraft, type VoteDraft } from "@/lib/main-wam/vote-draft";
+import { openVoteQuestion } from "@/lib/main-wam/lapangan";
 import { mainWamApi } from "@/lib/routes";
 import { failText, MwRequestError, mwRequest } from "../../peserta/request";
 import { clockText, useRemaining } from "./useRemaining";
@@ -168,7 +169,7 @@ export function VoteControlScreen({ initial }: { initial: VoteBoard }) {
     <Button block variant={variant} loading={busy === key} disabled={working && busy !== key} onClick={onClick}>{label}</Button>;
 
   function actions(v: VoteBoardSession) {
-    if (v.status === "menunggu") return button("Buka vote", "buka", () => void act(v, "buka"));
+    if (v.status === "menunggu") return button("Buka vote", "buka", () => ask({ ...openVoteQuestion(v), action: "buka" }));
     if (v.status === "dibuka" && !turns) return <ActionRow>
       {v.closesAt && button(`Tambah ${VOTE_EXTRA_MINUTES} menit`, "tambah", () => void act(v, "tambah"), "secondary")}
       {button("Tutup vote", "tutup", () => closing(v))}

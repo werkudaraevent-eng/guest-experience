@@ -3,7 +3,7 @@ import { DevFrame } from "@/components/main-wam/dev/DevFrame";
 import { previewLang } from "@/components/main-wam/dev/lang";
 import { BerandaScreen } from "@/components/main-wam/peserta/beranda/BerandaScreen";
 import { SayaScreen } from "@/components/main-wam/peserta/saya/SayaScreen";
-import { PanitiaHub } from "@/components/main-wam/panitia/PanitiaHub";
+import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
 import { clock } from "@/lib/main-wam/panitia/format";
 import { profileLine, roomRow } from "@/lib/main-wam/peserta/saya";
 import { sampleTime, sampleViewer } from "@/lib/main-wam/sample";
@@ -11,7 +11,7 @@ import { parseDemoRole } from "@/lib/main-wam/demo";
 import { mainWamPath } from "@/lib/routes";
 import { previewHome } from "../peserta/sample";
 import { AbsenStandIn, MomenStandIn } from "../peserta/standins";
-import { panitiaHome } from "../panitia/sample";
+import { fieldAttention, fieldBoardSample } from "../panitia/sample";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +35,7 @@ export default async function PreviewDemo({ searchParams }: { searchParams: Prom
   }
   if (layar === "panitia") {
     return <DevFrame path={mainWamPath.committee} peran={role} waktu="panitia" lang={lang} demo>
-      <PanitiaHub tiles={panitiaHome.tiles} attention={panitiaHome.attention} running={panitiaHome.running} />
+      <FieldHub view="monitoring" initial={fieldBoardSample()} attention={fieldAttention} rankingOpen={false} />
     </DevFrame>;
   }
   return <DevFrame path={mainWamPath.me} peran={role} waktu="pemaparan" lang={lang} demo>

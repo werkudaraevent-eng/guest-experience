@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Bell, FlaskConical, X } from "lucide-react";
+import type { FieldView } from "@/lib/main-wam/access";
 import { isSessionSheetPath, mainWamScreen, showsBell, showsBottomBar, type MainWamScreen } from "@/lib/main-wam/screen";
 import { activeMainWamBase, localizeMainWamHref, toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import { mainWamPath } from "@/lib/routes";
@@ -46,7 +47,7 @@ export type ShellGreeting = {
  * Safe areas (notch, home bar) are padded; on a wide screen the app is a phone-wide column.
  * Wrap it in <MainWamTheme>. `screen` forces a frame (previews only).
  */
-export function MainWamShell({ children, greeting, unread = 0, badges, committee = false, demo = false, teamPhotos, screen: forced }: {
+export function MainWamShell({ children, greeting, unread = 0, badges, field = null, demo = false, teamPhotos, screen: forced }: {
   children: ReactNode;
   /** Beranda's head (from the layout, on the server). */
   greeting?: ShellGreeting;
@@ -54,8 +55,8 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
   unread?: number;
   /** Counts or dots on the tabs. */
   badges?: TabBadges;
-  /** The viewer is panitia: the bottom bar has the fifth tab, Panitia (decided on the server, showsCommitteeTab). */
-  committee?: boolean;
+  /** Whoever runs the event gets a fifth tab, Monitoring or Lapangan (decided on the server, fieldViewOf); its hub carries the same name. */
+  field?: FieldView | null;
   /** Mode demo is on: a small "Mode demo · data contoh" strip above the top bar, so sample data is never taken for real (Admin WAM → Pengaturan). */
   demo?: boolean;
   /** The kelompok's uploaded photos: every GroupBadge inside shows them. */
@@ -144,7 +145,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
       top = <div className={css.top}><TopBar variant="home" kicker={greeting.kicker} name={greeting.name} day={greeting.day} indicator={indicator} actions={<>{actions}{bell}</>} /></div>;
     } else if (screen.level === "akar") {
       top = <div className={cx(css.top, css.topSticky)} data-scrolled={scrolled || undefined}>
-        <TopBar title={screen.title} eyebrow={screen.eyebrow} actions={actions} />
+        <TopBar title={screen.tab === "panitia" && field ? t(`shell.tab.${field}`) : screen.title} eyebrow={screen.eyebrow} actions={actions} />
       </div>;
     } else {
       const task = screen.level === "tugas";
@@ -167,7 +168,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
           {demo && !camera && <div className={css.demo} role="status"><FlaskConical aria-hidden />{t("demo.banner")}</div>}
           {top}
           <main id="isi" tabIndex={-1} className={css.main}><KeptScreens lang={lang}>{children}</KeptScreens></main>
-          {nav && <BottomNav current={screen?.tab ?? null} badges={badges} committee={committee} />}
+          {nav && <BottomNav current={screen?.tab ?? null} badges={badges} field={field} />}
         </div>
         </IndicatorSlotContext.Provider>
       </ActionsSlotContext.Provider>

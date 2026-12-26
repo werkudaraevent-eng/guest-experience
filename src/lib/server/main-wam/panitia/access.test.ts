@@ -3,7 +3,8 @@ import { defaultSettings } from "@/lib/main-wam/settings";
 import type { MainWamSettings, MainWamViewer, ModuleSwitches } from "@/lib/main-wam/types";
 
 /*
- * Who may open area C (tes wajib): the panitia tools (K02–K08) only Panitia WAM (20 Nov 2026: Main WAM's
+ * Who may open area C (tes wajib): the hub and Moderasi every Navigator WAM too (interns run the event on the
+ * ground, owner 26 Dec 2026); the other panitia tools (K02–K08) only Panitia WAM (20 Nov 2026: Main WAM's
  * "panitia" role, from pw_event_staff; Pra WAM's panitia or admin role is not enough), BOD
  * and everyone else get "not found", on the pages and in the APIs. A tool of a module that is off (Absen) does not exist either. The data
  * readers are stubbed: only the gates are under test.
@@ -29,19 +30,25 @@ vi.mock("./moderation", () => ({ moderationData: async () => ({}), moderatePhoto
 vi.mock("./moderation-comments", () => ({ moderateCommentBy: async () => undefined }));
 vi.mock("./groups", () => ({ groupsBoard: async () => ({ groups: [], people: [], migrated: true }), changeGroup: async () => ({ groups: [] }) }));
 vi.mock("../admin/groups", () => ({ moveGroupMembers: async () => ({ groups: [], moved: 1, lostCoordinators: 0 }) }));
-vi.mock("./summary", () => ({ bodSummary: async () => ({ migrated: true, rows: [] }), attendanceDay: async () => ({}), panitiaHome: async () => ({ tiles: [], attention: [], reported: 0, running: [] }) }));
+vi.mock("./summary", () => ({ bodSummary: async () => ({ migrated: true, rows: [] }), attendanceDay: async () => ({}), panitiaHome: async () => ({ attention: [], reported: 0, running: [] }) }));
+
+vi.mock("./lapangan", () => ({ fieldBoard: async () => ({ now: "", running: [], next: null, items: [], reviews: [], sample: false, missing: [] }) }));
+vi.mock("../misi/read", () => ({ missionSettings: async () => ({ leaderboardOpen: false }) }));
 
 const ID = "00000000-0000-4000-8004-000000000010";
 const person = (roles: MainWamViewer["roles"]): MainWamViewer => ({ id: "11111111-1111-4111-8111-111111111111", name: "Rani", fullName: "Rani Contoh", department: "CoE", photo: null, roles, tester: roles.includes("panitia") || roles.includes("admin"), group: null, room: null });
 const allOn: ModuleSwitches = { absen: true, voting: true, silent: true, survei: true, mozaik: true, karbon: true, kuis: true, ceklis: true, misi: true, peta: true };
 const withModules = (modules: Partial<ModuleSwitches> = {}) => { settings = { ...defaultSettings(), migrated: true, mode: "semua", modules: { ...allOn, ...modules } }; };
 // `admin`: a viewer still carrying Pra WAM's admin role (Main WAM's roles never do, mainWamRolesOf): it opens nothing.
-const PEOPLE = { peserta: person([]), panitia: person(["panitia"]), admin: person(["admin"]), bod: person(["bod"]) };
+const PEOPLE = { peserta: person([]), panitia: person(["panitia"]), admin: person(["admin"]), bod: person(["bod"]), navigator: { ...person([]), position: "Intern Event" }, "bod-magang": { ...person(["bod"]), position: "Intern Event" } };
+/** What a Navigator WAM may use; everything else in the lists below is the panitia's own. */
+const FIELD = new Set(["GET lapangan", "GET moderasi", "POST moderasi", "POST moderasi komentar", "hub", "moderasi"]);
 
 const url = "http://localhost:3100/api/wam/acara/x";
 const json = (method: string, body: unknown) => new Request(url, { method, headers: { "Content-Type": "application/json", Origin: "http://localhost:3100" }, body: JSON.stringify(body) });
 const params = <K extends string>(key: K) => ({ params: Promise.resolve({ [key]: ID } as Record<K, string>) });
 
+const fieldRoute = await import("@/app/api/wam/acara/kelola/lapangan/route");
 const rundownRoute = await import("@/app/api/wam/acara/kelola/rundown/[id]/route");
 const historyRoute = await import("@/app/api/wam/acara/kelola/rundown/riwayat/route");
 const absenRoute = await import("@/app/api/wam/acara/kelola/absen/[sesiId]/route");
@@ -58,6 +65,7 @@ const unitFace = Array.from({ length: 128 }, (_, index) => (index === 0 ? 1 : 0)
 
 /** Every panitia API, called as a well-formed request. */
 const panitiaCalls: [string, () => Promise<Response>][] = [
+  ["GET lapangan", () => fieldRoute.GET(new Request(url))],
   ["PATCH rundown", () => rundownRoute.PATCH(json("PATCH", { action: "batal", version: "2027-01-05T00:00:00+00:00", notify: false }), params("id"))],
   ["GET riwayat", () => historyRoute.GET()],
   ["GET absen", () => absenRoute.GET(new Request(url), params("sesiId"))],
@@ -89,6 +97,13 @@ describe("area C's APIs", () => {
     }
     viewer = PEOPLE.panitia;
     for (const [name, call] of panitiaCalls) expect((await call()).status, `panitia ${name}`).toBe(200);
+  });
+
+  it("give a Navigator WAM Lapangan and Moderasi, and not the panitia's own tools", async () => {
+    viewer = PEOPLE.navigator;
+    for (const [name, call] of panitiaCalls) expect((await call()).status, `navigator ${name}`).toBe(FIELD.has(name) ? 200 : 404);
+    viewer = PEOPLE["bod-magang"];
+    for (const [name, call] of panitiaCalls) expect((await call()).status, `bod ${name}`).toBe(404);
   });
 
   it("Absen manual does not exist while module Absen QR is off", async () => {
@@ -162,6 +177,8 @@ describe("area C's pages", () => {
       expect(await outcome(page()), `panitia ${name}`).toBe("OK");
       viewer = PEOPLE.admin;
       expect(await outcome(page()), `admin ${name}`).toBe("NOT_FOUND");
+      viewer = PEOPLE.navigator;
+      expect(await outcome(page()), `navigator ${name}`).toBe(FIELD.has(name) ? "OK" : "NOT_FOUND");
     }
   });
 
