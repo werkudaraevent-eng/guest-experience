@@ -357,7 +357,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
             )}
 
             {(guessed && answer !== null) || !level.ready ? (
-              <div className={level.ready ? css.cardSuccess : css.stack}>
+              <div className={level.ready ? `${css.card} ${css.cardSuccess}` : css.stack}>
                 {level.ready && <p className={css.heading}><Trophy size={16} aria-hidden /> Jawaban: {answer}</p>}
                 <div className={css.rowWrap}>
                   {levelIdx < session.levels.length - 1 ? (

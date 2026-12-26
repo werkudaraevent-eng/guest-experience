@@ -950,6 +950,7 @@ Masalah pemilik: misi dan Momen terasa terpisah; foto Momen biasa yang kebetulan
 - **Guess the Spot dan Vote** menanyakan keadaan sesi tiap 15 detik selama layarnya terbuka (Guess the Spot hanya di daftar sesi, tidak saat bermain). Nilai vote yang belum dikirim tidak hilang.
 - **Guess the Spot, sinyal putus:** tebakan yang dikirim ulang untuk tingkat yang sudah dijawab mendapat hasil yang tersimpan (dulu 409 dan layar berhenti). Tidak pernah dinilai dua kali.
 - **Jam Night Bingo** (papan, kendali panitia, layar TV) mengikuti sesi Night Bingo yang terbit di rundown (`bingoHours`); tanpa sesi itu 16.30 sampai 19.30.
+- **Jam Wahana** di layar peserta mengikuti sesi yang membuka game Wahana di rundown (`gameHours("wahana")`); tanpa sesi itu jamnya tidak ditulis.
 
 ## Moderasi: satu antrean foto dan komentar (26 Des 2026, permintaan pemilik)
 

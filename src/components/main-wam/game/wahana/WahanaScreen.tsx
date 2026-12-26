@@ -80,7 +80,7 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               {view.group && <GroupBadge number={view.group.number} size="s" label={`Kelompok ${view.group.number} ${view.group.name}`} />}
               <div>
-                <p className={css.kicker}>GAME 4 · JATIM PARK 1 · 09.00 sampai 13.00</p>
+                <p className={css.kicker}>GAME 4 · JATIM PARK 1{view.hours && ` · ${clock(view.hours.startsAt)} sampai ${clock(view.hours.endsAt)}`}</p>
                 <h2 className={css.heading}>Wahana Jatim Park 1</h2>
               </div>
             </div>
