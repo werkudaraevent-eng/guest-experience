@@ -586,7 +586,7 @@ export const mainWamPath = {
   me: `${MAIN_WAM_PATH}/saya`,
   /** L01 Kamar (penghuni berapa pun, check-in/out, bantuan kamar). */
   room: `${MAIN_WAM_PATH}/saya/kamar`,
-  /** Riwayat poin (owner, 23 Dec 2026): every point the person earned, newest first. */
+  /** Rincian poin (owner, 25 Dec 2026): what the person's points and the kelompok's are made of, and every row that earned them. */
   pointHistory: `${MAIN_WAM_PATH}/saya/poin`,
   /** Undangan Award Night (Kiriman spesial, 23 Dec 2026): the envelope, then the invitation. */
   awardNight: `${MAIN_WAM_PATH}/award-night`,
@@ -609,7 +609,7 @@ export const mainWamPath = {
   settings: `${MAIN_WAM_PATH}/saya/pengaturan`,
   /** Bantuan: how to use the app, common questions and the panitia contact. A page of its own, not a sheet. */
   help: `${MAIN_WAM_PATH}/saya/bantuan`,
-  /** Cara poin dihitung (24 Des 2026): the whole explanation of personal and team points, opened from Misi, Riwayat poin and Bantuan. */
+  /** Panduan misi (owner, 25 Dec 2026): how to do a mission and how points count, opened from Misi. */
   pointGuide: `${MAIN_WAM_PATH}/misi/poin`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,

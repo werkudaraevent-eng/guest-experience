@@ -122,7 +122,7 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {!navigator && (rankingOpen || isBod || isCommittee) && <Row icon={<Medal />} title="Klasemen WAM" href="/wam2026/klasemen" />}
         {mosaic && !navigator && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
         {points !== null && !navigator && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
-        {/* Riwayat poin lives behind the icon on Misi (owner, 24 Dec 2026), not as a row here. */}
+        {/* Rincian poin is opened by the points on Misi (owner, 24 and 25 Dec 2026), not from a row here. */}
         {carbon && <Row icon={<Leaf />} title={t("peserta.me.carbon")} href={mainWamPath.carbon("saya")} />}
       </RowGroup>
       {/* Alat panitia and Kelompok live in the Panitia tab (owner, 24 Dec 2026), not here. */}

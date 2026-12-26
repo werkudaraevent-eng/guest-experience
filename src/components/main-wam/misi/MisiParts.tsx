@@ -1,12 +1,9 @@
 "use client";
 
-import { Camera, Clock, Footprints, MapPin, PersonStanding, Repeat, ShieldCheck, Tag, Users } from "lucide-react";
-import { useLang, useT } from "@/components/main-wam/i18n";
-import { SrOnly } from "@/components/main-wam/ui";
+import { Camera, Clock, MapPin, PersonStanding, Repeat, ShieldCheck, Tag, Users } from "lucide-react";
+import { useLang } from "@/components/main-wam/i18n";
 import { number } from "@/lib/main-wam/i18n";
-import { chipsOf, type MissionItem, type RequirementIcon } from "@/lib/main-wam/misi/missions";
-import type { MissionKind } from "@/lib/main-wam/misi/types";
-import css from "./misi.module.css";
+import type { RequirementIcon } from "@/lib/main-wam/misi/missions";
 
 const ICONS = { camera: Camera, "map-pin": MapPin, users: Users, clock: Clock, "shield-check": ShieldCheck, tag: Tag, pose: PersonStanding, repeat: Repeat } as const;
 
@@ -19,23 +16,4 @@ export function ReqIcon({ name }: { name: RequirementIcon }) {
 export function useNum() {
   const { lang } = useLang();
   return (value: number) => number(lang, value);
-}
-
-/** The icon of a kind of mission (a row's leading icon). */
-export const kindIcon = (kind: MissionKind) => (kind === "foto" ? <Camera /> : kind === "checkin" ? <Footprints /> : <Users />);
-
-/**
- * The short requirement chips under a mission's title ("Foto langsung · Lokasi aktif"). `max` keeps the
- * list to the most important ones and says "+N syarat lagi" for the rest (they are all in the sheet).
- */
-export function ReqChips({ item, max }: { item: Pick<MissionItem, "kind" | "rules">; max?: number }) {
-  const { lang } = useLang();
-  const t = useT();
-  const all = chipsOf(item, lang);
-  const shown = max !== undefined ? all.slice(0, max) : all;
-  const rest = all.length - shown.length;
-  return <span className={css.reqs}>
-    {shown.map(chip => <span key={chip.title} className={css.req}><ReqIcon name={chip.icon} />{chip.title}</span>)}
-    {rest > 0 && <span className={css.reqMore}><span aria-hidden>+{rest}</span><SrOnly>{t("misi.row.moreSr", { n: rest })}</SrOnly></span>}
-  </span>;
 }

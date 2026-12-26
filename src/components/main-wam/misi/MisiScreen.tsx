@@ -1,225 +1,172 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { Camera, Check, CheckCircle2, ChevronRight, Hourglass, ListFilter, Lock, Tag, Target } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Camera, Check, CheckCircle2, ChevronRight, Circle, CircleHelp, Hourglass, Lock, RotateCcw, Target, Trophy } from "lucide-react";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent, ShellActions } from "@/components/main-wam/shell";
-import { Banner, Button, EmptyState, EyebrowLabel, GroupBadge, IconBox, List, ListRow, Pill, Segmented, Sheet, SrOnly, Text } from "@/components/main-wam/ui";
-import { Trophy } from "lucide-react";
-import { SAMPLE_MISSIONS_KELOMPOK, SAMPLE_MISSIONS_MANDIRI } from "@/lib/main-wam/sample-v2";
-import { canStart, MISSION_FILTERS, rulesOf, sections, whenOf, type MisiView, type MissionFilter, type MissionItem, type MissionSort } from "@/lib/main-wam/misi/missions";
+import { Banner, Button, EmptyState, EyebrowLabel, IconBox, IconButton, List, ListRow, Pill, ProgressBar, Segmented, Sheet, SrOnly, Text } from "@/components/main-wam/ui";
+import { SAMPLE_MISSIONS_KELOMPOK, SAMPLE_MISSIONS_MANDIRI, SAMPLE_POIN } from "@/lib/main-wam/sample-v2";
+import { canStart, rulesOf, sections, sharedOpening, whenOf, type MisiView, type MissionItem, type TaggedIn } from "@/lib/main-wam/misi/missions";
 import { canResend } from "@/lib/main-wam/misi/verify";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { errorText, misiRequest } from "./request";
 import { FromPhotos } from "./FromPhotos";
-import { kindIcon, ReqChips, ReqIcon, useNum } from "./MisiParts";
-import { HistoryAction, PointGuideLink, SAMPLE_POIN } from "./PoinRincian";
+import { ReqIcon, useNum } from "./MisiParts";
 import css from "./misi.module.css";
 
-const RING = 226; // 2π × 36, the ring's circumference
-
-/** The ring of the hero: n of m missions done. */
-function Ring({ done, total }: { done: number; total: number }) {
-  const t = useT();
-  const share = total > 0 ? Math.min(1, done / total) : 0;
-  return <div className={css.ring} role="img" aria-label={t("misi.page.ringLabel", { done, total })}>
-    <svg width="86" height="86" viewBox="0 0 86 86" aria-hidden>
-      <circle className={css.ringTrack} cx="43" cy="43" r="36" />
-      <circle className={css.ringFill} cx="43" cy="43" r="36" strokeDasharray={RING} strokeDashoffset={RING - RING * share} />
-    </svg>
-    <span className={css.ringText} aria-hidden><b>{done}/{total}</b><small>{t("misi.page.ringUnit")}</small></span>
-  </div>;
-}
-
-/** A section's label: the name in ink, the count after "·" muted (the prototype's .cap with a bold name). */
-function SectionTitle({ id, text }: { id: string; text: string }) {
-  const at = text.indexOf(" · ");
-  return <h2 id={id} className={css.secTitle}>{at < 0 ? <b>{text}</b> : <><b>{text.slice(0, at)}</b>{text.slice(at)}</>}</h2>;
-}
+type Scope = "kelompok" | "mandiri";
 
 /**
- * Halaman Misi (prototipe SC.misi): points as a big figure with the place and a ring of missions done,
- * the filter (Semua, Belum, Berhasil) and the order of points, and the missions: still to do on top as
- * gold-edged cards, done below as quiet rows. A mission opens a sheet with its description and what
- * earns the points, and one button, "Kerjakan misi". The camera is its own page, never inside the
- * sheet. The Peringkat button sits at the end of the top bar.
+ * Halaman Misi (owner, 25 Dec 2026: one figure, one list): the points of the tab, which open Rincian poin, how many
+ * missions are done, and the missions in three plain lists. A row is a title, one sentence and the points; the rules,
+ * the status in full and the button are in the sheet a row opens. How it all works is in Panduan misi (the top bar).
+ * The camera is its own page, never inside the sheet.
  */
 export function MisiScreen({ view, initialOpen = null }: { view: MisiView; /** Dev preview only: a mission whose sheet is open from the start. */ initialOpen?: string | null }) {
   const t = useT();
   const { lang } = useLang();
   const num = useNum();
-  const [filter, setFilter] = useState<MissionFilter>("all");
-  const [sort, setSort] = useState<MissionSort>("desc");
-  const [sortOpen, setSortOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(initialOpen);
+  const [extra, setExtra] = useState<"photos" | "tagged" | null>(null);
+  // Tags lifted here: kept on the page, so the row's count follows and a reopened sheet does not show them again.
+  const [untagged, setUntagged] = useState<ReadonlySet<string>>(new Set());
   // Opens on Kelompok, unless there are only the person's own missions (an older list, before the scopes).
-  const [scope, setScope] = useState<"kelompok" | "mandiri">(() => view.items.length > 0 && !view.items.some(item => item.scope === "kelompok") ? "mandiri" : "kelompok");
+  const [scope, setScope] = useState<Scope>(() => view.items.length > 0 && !view.items.some(item => item.scope === "kelompok") ? "mandiri" : "kelompok");
   // Each tab holds its own missions: Kelompok (one proof for the kelompok) or Mandiri (the person's own).
   const items = useMemo(() => view.items.filter(item => (item.scope ?? "mandiri") === scope), [view.items, scope]);
-  const shown = useMemo(() => sections(items, filter, sort), [items, filter, sort]);
-  const doneItems = items.filter(item => item.status === "done");
-  const todoCount = items.length - doneItems.length;
-  const counts: Record<MissionFilter, number> = { all: items.length, todo: todoCount, done: doneItems.length };
-  const tabPoints = doneItems.reduce((sum, item) => sum + item.points, 0);
+  const shown = useMemo(() => sections(items), [items]);
   const selected = items.find(item => item.id === openId) ?? null;
 
   if (!view.migrated) return <ScreenContent><EmptyState icon={<Hourglass />} title={t("peserta.waiting.title")}>{t("misi.waiting")}</EmptyState></ScreenContent>;
 
-  const sampleList = scope === "kelompok" ? SAMPLE_MISSIONS_KELOMPOK : SAMPLE_MISSIONS_MANDIRI;
-  const useSampleTabs = items.length === 0 && view.sample;
-  const group = view.group ?? null;
+  // Mode demo's sample missions have no scope, so the tab they leave empty gets a sample list of its own (rows only).
+  const sampleList = items.length === 0 && view.sample ? (scope === "kelompok" ? SAMPLE_MISSIONS_KELOMPOK : SAMPLE_MISSIONS_MANDIRI) : null;
+  const team = sampleList ? SAMPLE_POIN.team : view.group?.name ?? "";
+  const doneCount = sampleList ? sampleList.filter(item => item.status === "done").length : shown.done.length;
+  const points = scope === "kelompok"
+    ? sampleList ? SAMPLE_POIN.kelompok + SAMPLE_POIN.mandiri : view.groupPoints?.total ?? shown.done.reduce((sum, item) => sum + item.points, 0)
+    : sampleList ? SAMPLE_POIN.mine + SAMPLE_POIN.share : view.points;
+  // The place only while the ranking is open (owner, 24 Dec 2026).
+  const place = !view.leaderboardOpen ? null
+    : scope === "kelompok" ? view.groupPlace && t("misi.page.groupPlace", { rank: num(view.groupPlace.rank), total: num(view.groupPlace.of) })
+      : view.place && t("misi.page.place", { rank: num(view.place.rank), total: num(view.place.of) });
+  const opensAt = sharedOpening(shown.todo);
+  const tagged = view.taggedIn.filter(row => !untagged.has(row.photoId));
 
   return <ScreenContent className={css.page}>
     <ShellActions>
-      <HistoryAction />
-      {view.leaderboardOpen && <Button size="m" variant="secondary" icon={<Trophy />} href={mainWamPath.missionRank}>{t("misi.page.rankButton")}</Button>}
+      {/* Two buttons with words leave no room for the title on a 320 px phone: beside Peringkat, Panduan is its icon. */}
+      {view.leaderboardOpen
+        ? <IconButton variant="tonal" icon={<CircleHelp />} label={t("misi.page.guideButton")} href={mainWamPath.pointGuide} />
+        : <Button size="m" variant="secondary" icon={<CircleHelp />} href={mainWamPath.pointGuide}>{t("misi.page.guideButton")}</Button>}
+      {view.leaderboardOpen && <Button size="m" variant="secondary" icon={<Trophy />} href={mainWamPath.missionRank} className={css.rankButton}><span className={css.rankLabel}>{t("misi.page.rankButton")}</span></Button>}
     </ShellActions>
-    <Segmented<"kelompok" | "mandiri">
-      label="Jenis misi"
-      value={scope}
-      onChange={setScope}
-      options={[
-        { value: "kelompok", label: "Kelompok" },
-        { value: "mandiri", label: "Mandiri" },
-      ]}
-    />
-    <section className={css.hero}>
-      <div className={css.heroText}>
-        <EyebrowLabel tone="gold">{scope === "kelompok" ? "MISI KELOMPOK" : "MISI MANDIRI"}</EyebrowLabel>
-        <p className={css.bigPoints}><span className={css.bigNumber}>{num(useSampleTabs ? (scope === "kelompok" ? SAMPLE_POIN.kelompok + SAMPLE_POIN.mandiri : SAMPLE_POIN.mine + SAMPLE_POIN.share) : scope === "kelompok" ? (view.groupPoints?.total ?? tabPoints) : view.points)}</span><span className={css.bigUnit}>{t("misi.page.points")}</span></p>
-        {/* The place only once the ranking is open; before that, no line at all (owner, 24 Dec 2026). */}
-        {view.leaderboardOpen && (scope === "kelompok" ? view.groupPlace : view.place) && <p className={css.place}>
-          {scope === "kelompok"
-            ? t("misi.page.groupPlace", { rank: num(view.groupPlace!.rank), total: num(view.groupPlace!.of) })
-            : t("misi.page.place", { rank: num(view.place!.rank), total: num(view.place!.of) })}
-        </p>}
-      </div>
-      {scope === "kelompok" && (useSampleTabs ? <GroupBadge number={1} size="l" label="Kelompok 1 OPUS" /> : group ? <GroupBadge number={group.number} size="l" label={`Kelompok ${group.number} ${group.name}`} /> : null)}
-      <Ring done={useSampleTabs ? (scope === "kelompok" ? 4 : 3) : doneItems.length} total={useSampleTabs ? (scope === "kelompok" ? 13 : 6) : items.length} />
-    </section>
+    <Segmented<Scope> label={t("misi.page.kinds")} value={scope} onChange={setScope}
+      options={[{ value: "kelompok", label: t("misi.page.kelompok") }, { value: "mandiri", label: t("misi.page.mandiri") }]} />
 
-    {/* One quiet link to Cara poin dihitung: the team and personal numbers and the rules live there (owner, 24 Dec 2026). */}
-    <PointGuideLink />
+    <Link href={mainWamPath.pointHistory} className={css.points}>
+      <span className={css.pointsHead}>
+        <span>{scope === "kelompok" ? t("misi.page.teamPoints", { team }).replace(/\s+/g, " ").trim() : t("misi.page.yourPoints")}</span>
+        <span className={css.pointsMore}>{t("misi.page.detail")}<ChevronRight aria-hidden /></span>
+      </span>
+      <b className={css.figure}>{num(points)}</b>
+      {place && <span className={css.place}>{place}</span>}
+      <ProgressBar thin value={doneCount} max={sampleList?.length ?? items.length} label={t("misi.page.progress")} valueText={t("misi.page.progressValue", { done: num(doneCount), total: num(sampleList?.length ?? items.length) })} />
+    </Link>
 
-    {useSampleTabs ? (
-      <ul className={css.rows}>
-        {sampleList.map(m => (
-          <li key={m.id}>
-            <div className={css.mrow} data-state={m.status}>
-              <IconBox icon={m.status === "done" ? <Check /> : m.status === "locked" ? <Lock /> : <Camera />} className={css.mIcon} />
-              <span className={css.mText}><b>{m.title}</b></span>
-              <span className={css.rowPoints}>+{num(m.points)}</span>
-              <span className={css.mMore}>
-                <span className={css.mDesc}>{m.description}</span>
-                <span className={css.mStatus}>
-                  <Pill tone={m.status === "done" ? "success" : m.status === "pending" ? "warning" : m.status === "rejected" ? "error" : "neutral"}>
-                    {m.status === "done" ? "Selesai" : m.status === "pending" ? "Menunggu" : m.status === "rejected" ? "Perlu ulang" : m.status === "locked" ? "Terkunci" : "Belum"}
-                  </Pill>
-                </span>
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    ) : !items.length
-      ? <EmptyState icon={<Target />} title={t("misi.empty.title")}>{t("misi.empty.body")}</EmptyState>
-      : <>
-        <div role="group" aria-label={t("misi.filter.label")} className={css.chipBar}>
-          {MISSION_FILTERS.map(key => <button key={key} type="button" aria-pressed={filter === key} className={css.fchip} onClick={() => setFilter(key)}>{t(`misi.filter.${key}` as const)} <b>{counts[key]}</b></button>)}
-          <button type="button" className={css.sortBtn} aria-haspopup="dialog" aria-expanded={sortOpen} data-active={sort !== "desc" ? "" : undefined} onClick={() => setSortOpen(true)}>
-            <SrOnly>{t("misi.sort.title")}: {sort === "desc" ? t("misi.sort.buttonHigh") : t("misi.sort.buttonLow")}</SrOnly><ListFilter aria-hidden /><span aria-hidden>{t("misi.page.points").replace(/^./, c => c.toUpperCase())} {sort === "desc" ? "▼" : "▲"}</span>
-          </button>
-        </div>
+    {sampleList
+      ? <ul className={css.list}>{sampleList.map(item => <li key={item.id}>
+        <MissionLine state={item.status === "locked" ? "soon" : item.status} title={item.title} points={item.points}
+          sub={item.status === "rejected" ? t("misi.row.rejected") : item.status === "pending" || item.status === "done" ? "" : item.description} />
+      </li>)}</ul>
+      : !items.length
+        ? <EmptyState icon={<Target />} title={t("misi.empty.title")}>{t("misi.empty.body")}</EmptyState>
+        : <>
+          <MissionGroup id="misi-todo" title={t("misi.section.todo")} items={shown.todo} onOpen={setOpenId} opensAt={opensAt} />
+          <MissionGroup id="misi-waiting" title={t("misi.section.waiting")} items={shown.waiting} onOpen={setOpenId} />
+          <MissionGroup id="misi-done" title={t("misi.section.done")} items={shown.done} onOpen={setOpenId} />
+        </>}
 
-        <MissionGroup id="misi-todo" title={t("misi.section.todo", { n: shown.todo.length })} items={shown.todo} onOpen={setOpenId}
-          note={shown.todo.length > 0 ? <span className={css.avail}>{t("misi.section.todoAvailable", { points: num(shown.todo.filter(item => item.availability !== "tutup").reduce((sum, item) => sum + item.points, 0)) })}</span> : null} />
-        <MissionGroup id="misi-waiting" title={t("misi.section.waiting", { n: shown.waiting.length })} items={shown.waiting} onOpen={setOpenId} />
-        <MissionGroup id="misi-done" title={t("misi.section.done", { n: shown.done.length })} items={shown.done} onOpen={setOpenId}
-          note={shown.done.length > 0 ? <span className={css.earned}>{t("misi.section.doneEarned", { points: num(shown.done.reduce((sum, item) => sum + item.points, 0)) })}</span> : null} />
+    {(view.fromPhotos !== undefined || tagged.length > 0) && <List inset={16} label={t("misi.page.more")}>
+      {view.fromPhotos !== undefined && <ListRow title={t("misi.from.title")} sub={t("misi.from.rowSub")} value={num(view.fromPhotos.length)} aria-haspopup="dialog" onClick={() => setExtra("photos")} />}
+      {tagged.length > 0 && <ListRow title={t("misi.tagged.title")} value={num(tagged.length)} aria-haspopup="dialog" onClick={() => setExtra("tagged")} />}
+    </List>}
 
-        {!shown.todo.length && !shown.waiting.length && !shown.done.length && <p className={css.emptyFilter}>{t("misi.emptyFilter")}</p>}
-      </>}
-
-    {view.fromPhotos !== undefined && <FromPhotos view={view} />}
-
-    {view.taggedIn.length > 0 && <TaggedList view={view} />}
-
-    <Sheet open={sortOpen} onClose={() => setSortOpen(false)} title={t("misi.sort.title")}>
-      <List plain>
-        {(["desc", "asc"] as const).map(key => <ListRow key={key} title={t(key === "desc" ? "misi.sort.high" : "misi.sort.low")} aria-pressed={sort === key}
-          trailing={sort === key ? <Check aria-hidden /> : undefined} chevron={false} onClick={() => { setSort(key); setSortOpen(false); }} />)}
-      </List>
+    <Sheet open={extra === "photos"} onClose={() => setExtra(null)} title={t("misi.from.title")}><FromPhotos view={view} /></Sheet>
+    <Sheet open={extra === "tagged"} onClose={() => setExtra(null)} title={t("misi.tagged.title")}>
+      <TaggedList rows={tagged} sample={view.sample} onRemoved={photoId => setUntagged(current => new Set(current).add(photoId))} />
     </Sheet>
     {selected && <MissionSheet item={selected} index={items.indexOf(selected) + 1} total={items.length} onClose={() => setOpenId(null)} lang={lang} />}
   </ScreenContent>;
 }
 
-/** One group of the list ("Belum", "Menunggu", "Selesai") with its count; nothing at all when it is empty. */
-function MissionGroup({ id, title, items, note, onOpen }: { id: string; title: string; items: MissionItem[]; note?: ReactNode; onOpen: (id: string) => void }) {
+/** One list with its name and count; nothing at all when it is empty. `opensAt`: the opening time every row shares, said once here. */
+function MissionGroup({ id, title, items, opensAt = null, onOpen }: { id: string; title: string; items: MissionItem[]; opensAt?: string | null; onOpen: (id: string) => void }) {
+  const t = useT();
+  const { lang } = useLang();
   if (!items.length) return null;
   return <section aria-labelledby={id} className={css.section}>
-    <div className={css.sectionHead}>
-      <SectionTitle id={id} text={title} />
-      {note}
-    </div>
-    <ul className={css.rows}>{items.map(item => <li key={item.id}><MissionRow item={item} onOpen={onOpen} /></li>)}</ul>
+    <h2 id={id} className={css.sectionTitle}>{title} <span>{items.length}</span></h2>
+    {opensAt && <p className={css.sectionNote}><Lock aria-hidden />{t("misi.sheet.soon", { when: whenOf(opensAt, lang) })}</p>}
+    <ul className={css.list}>{items.map(item => <li key={item.id}><MissionRow item={item} openingSaid={opensAt !== null} onOpen={onOpen} /></li>)}</ul>
   </section>;
 }
 
-/**
- * One mission of the list, the same card for every group: the title and the points, a short line, the
- * status, the three most important rules and "+N" for the rest. It only opens the sheet (the rules in
- * full, the status and the button are there); the list never goes to another page for a detail.
- */
-function MissionRow({ item, onOpen }: { item: MissionItem; onOpen: (id: string) => void }) {
+type RowState = "todo" | "soon" | "closed" | "rejected" | "pending" | "review" | "done";
+const ROW_ICON = { todo: Circle, soon: Lock, closed: Lock, rejected: RotateCcw, pending: Hourglass, review: Hourglass, done: Check } as const;
+const ROW_WORD = { todo: "misi.row.statusTodo", soon: "misi.row.soon", closed: "misi.row.closed", rejected: "misi.status.rejected", pending: "misi.row.pending", review: "misi.row.review", done: "misi.row.doneSr" } as const;
+
+/** A mission in the list. What it asks is one sentence while it is still to do; a state that changes what to do takes that line. */
+function MissionRow({ item, openingSaid, onOpen }: { item: MissionItem; openingSaid: boolean; onOpen: (id: string) => void }) {
+  const t = useT();
+  const { lang } = useLang();
+  const state: RowState = item.status !== "todo" ? item.status : item.availability === "tutup" ? "closed" : item.availability === "belum" ? "soon" : "todo";
+  const sub = state === "todo" || (state === "soon" && openingSaid) ? item.description
+    : state === "soon" ? (item.opensAt ? t("misi.sheet.soon", { when: whenOf(item.opensAt, lang) }) : t("misi.row.soon"))
+      : state === "closed" ? t("misi.row.closed")
+        : state === "rejected" ? (canStart(item) ? t("misi.row.rejected") : t("misi.status.rejected"))
+          : "";
+  return <MissionLine state={state} title={item.title} sub={sub} points={item.points} onOpen={() => onOpen(item.id)} />;
+}
+
+/** The line itself: the state as an icon (with its word for a screen reader), the words, the points. Without `onOpen` it is not a button. */
+function MissionLine({ state, title, sub, points, onOpen }: { state: RowState; title: string; sub: string; points: number; onOpen?: () => void }) {
   const t = useT();
   const num = useNum();
-  const status = item.status === "done" ? <Pill tone="success">{t("misi.row.doneSr")}</Pill>
-    : item.status === "pending" ? <Pill tone="warning">{t("misi.row.pending")}</Pill>
-    : item.status === "review" ? <Pill tone="warning">{t("misi.row.review")}</Pill>
-    : item.status === "rejected" ? <Pill tone="error">{canStart(item) ? t("misi.row.rejected") : t("misi.status.rejected")}</Pill>
-    : item.availability === "tutup" ? <Pill>{t("misi.row.closed")}</Pill>
-    : item.availability === "belum" ? <Pill>{t("misi.row.soon")}</Pill>
-    : <Pill>{t("misi.row.statusTodo")}</Pill>;
-  return <button type="button" className={css.mrow} data-state={item.status} onClick={() => onOpen(item.id)}>
-    <IconBox icon={item.status === "done" ? <Check /> : kindIcon(item.kind)} className={css.mIcon} />
-    <span className={css.mText}><b>{item.title}</b></span>
-    <span className={css.rowPoints}>+{num(item.points)}<ChevronRight aria-hidden /></span>
-    <span className={css.mMore}>
-      {item.description && <span className={css.mDesc}>{item.description}</span>}
-      <span className={css.mStatus}>{status}</span>
-      <ReqChips item={item} max={3} />
-    </span>
-  </button>;
+  const Icon = ROW_ICON[state];
+  const body = <>
+    <span className={css.mark}><Icon aria-hidden /><SrOnly>{t(ROW_WORD[state])}. </SrOnly></span>
+    <span className={css.words}><b>{title}</b>{sub && <small>{sub}</small>}</span>
+    <span className={css.worth}>+{num(points)}</span>
+  </>;
+  return onOpen
+    ? <button type="button" className={css.line} data-state={state} onClick={onOpen}>{body}</button>
+    : <div className={css.line} data-state={state}>{body}</div>;
 }
 
 /** The photos I am tagged in, each with "Lepas tag" (only the tagged person lifts a tag). */
-function TaggedList({ view }: { view: MisiView }) {
+function TaggedList({ rows, sample, onRemoved }: { rows: readonly TaggedIn[]; sample: boolean; onRemoved: (photoId: string) => void }) {
   const t = useT();
-  const [gone, setGone] = useState<Set<string>>(new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   async function remove(photoId: string) {
-    if (view.sample) { setGone(current => new Set(current).add(photoId)); return; }
+    if (sample) { onRemoved(photoId); return; }
     setBusy(photoId); setProblem(null);
-    try { await misiRequest(mainWamApi.missionUntag(photoId), { method: "DELETE" }); setGone(current => new Set(current).add(photoId)); }
+    try { await misiRequest(mainWamApi.missionUntag(photoId), { method: "DELETE" }); onRemoved(photoId); }
     catch (error) { setProblem(errorText(error) || t("misi.tagged.failed")); }
     finally { setBusy(null); }
   }
-  const rows = view.taggedIn.filter(row => !gone.has(row.photoId));
-  if (!rows.length && !gone.size) return null;
-  return <section aria-labelledby="misi-tagged" className={css.section}>
-    <div className={css.sectionHead}><SectionTitle id="misi-tagged" text={t("misi.tagged.title")} /></div>
+  return <div className={css.section}>
     {problem && <Banner tone="error">{problem}</Banner>}
-    {!rows.length && <p className={css.emptyFilter}>{t("misi.tagged.removed")}</p>}
+    {!rows.length && <p className={css.note} role="status">{t("misi.tagged.removed")}</p>}
     <ul className={css.rows}>
       {rows.map(row => <li key={row.photoId} className={css.taggedRow}>
-        <IconBox icon={<Tag />} className={css.mIcon} />
         <span className={css.taggedText}>{row.missionTitle ? t("misi.tagged.item", { name: row.byName, mission: row.missionTitle }) : t("misi.tagged.itemMomen", { name: row.byName })}</span>
         <Button variant="secondary" size="m" loading={busy === row.photoId} onClick={() => void remove(row.photoId)}>{t("misi.tagged.remove")}</Button>
       </li>)}
     </ul>
-  </section>;
+  </div>;
 }
 
 /** The sheet of one mission: its description, the TNC (what earns the points), the state of my proof, and one button. */

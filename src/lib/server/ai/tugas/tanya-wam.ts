@@ -116,7 +116,7 @@ export function appHelp(role: TanyaRole): { menu: string; cara: string }[] {
     { menu: "Agenda", cara: `${t("id", "peserta.help.howAgenda")}. Ketuk satu sesi untuk Detail sesi: jam, tempat, dresscode, bawaan, konsumsi, dan kontak panitia (tombol Hubungi).` },
     { menu: "Absen", cara: t("id", QR_ABSEN_VISIBLE ? "peserta.help.q.absen.textQr" : "peserta.help.q.absen.text") },
     { menu: "Momen", cara: `${t("id", "peserta.help.howMoments")}. ${t("id", "peserta.help.q.momen.text")} Galeri memuat semua foto.` },
-    { menu: "Misi", cara: "Daftar misi kelompok dan mandiri beserta poinnya. Ketuk misi untuk mengerjakan dan mengirim bukti. Riwayat poin ada di ikon kanan atas halaman Misi.", navigator: false },
+    { menu: "Misi", cara: "Daftar misi kelompok dan mandiri beserta poinnya. Ketuk misi untuk mengerjakan dan mengirim bukti. Ketuk angka poin di halaman Misi untuk Rincian poin (poinmu, poin tim, dan riwayat). Cara mengerjakan misi dan cara poin dihitung ada di tombol Panduan di kanan atas.", navigator: false },
     { menu: "Poin", cara: `${t("id", "poin.how.momen")}, ${t("id", "poin.how.gratitude").toLowerCase()}, ${t("id", "poin.how.karbon").toLowerCase()}, dan ${t("id", "poin.how.misi").toLowerCase()} memberi poin. ${t("id", "poin.team")}`, navigator: false },
     { menu: "Klasemen", cara: "Urutan poin keenam kelompok, dibuka panitia. Ketuk satu kelompok untuk melihat anggotanya.", navigator: false },
     { menu: "Kelompokku", cara: "Di Saya, Kelompokku: nama kelompok, tagline, motto, dan anggotanya beserta perannya.", navigator: false },
