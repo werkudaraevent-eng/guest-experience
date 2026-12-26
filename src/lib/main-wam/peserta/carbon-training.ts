@@ -6,7 +6,7 @@ import { calculatorTiles, type OwnTrip } from "@/lib/pra-wam/carbon";
 
 /*
  * Training for Jejak karbon (KONTRAK 44, 2 Dec 2026): the Panduan topic "Jejak karbon" (a built-in topic of the Panduan
- * list, the slug below) and the first-time tour on the Jejak karbon screen. Pure.
+ * list, the slug below) and the tour on the Jejak karbon screen, started from it. Pure.
  *
  * Content truth: every number in the guide is computed here from CARBON_FACTORS and the calculator's own functions
  * (personalCarbonEstimate, calculatorTiles), never typed in the texts. The texts take them as {variables}. A test
@@ -17,17 +17,10 @@ import { calculatorTiles, type OwnTrip } from "@/lib/pra-wam/carbon";
 /** The slug of the built-in Panduan topic (/saya/panduan/jejak-karbon). */
 export const CARBON_GUIDE_SLUG = "jejak-karbon";
 
-/** The screens of the guide, one idea each. */
-export const TRAINING_STEPS = ["apa", "kartu", "panitia", "isi", "sendiri", "detail", "langkah", "tanya", "cek"] as const;
-export type TrainingStep = (typeof TRAINING_STEPS)[number];
-
-/** The tour on the Jejak karbon screen: remembered on this phone once seen. */
-export const CARBON_TOUR_KEY = "mw-karbon-tur-v1";
-export const TOUR_STEPS = ["angka", "ubin", "rincian", "panduan"] as const;
+/** The stops of the tour on the Jejak karbon screen (it starts from the guide). */
+export const TOUR_STEPS = ["angka", "isi", "data"] as const;
 export type TourStep = (typeof TOUR_STEPS)[number];
 
-/** The "Cek pemahaman" questions (tap to reveal; no score, no points). */
-export const QUIZ_KEYS = ["own", "trip", "unsaved"] as const;
 /** The common questions. */
 export const FAQ_KEYS = ["different", "change", "use", "approx", "pay"] as const;
 
@@ -111,5 +104,5 @@ export function trainingExample(lang: Lang = "id"): TrainingExample {
   };
 }
 
-/** Which tour steps can be shown: those whose part is on the screen (a person with nothing counted yet has no card or tiles). */
+/** Which tour steps can be shown: those whose part is on the screen (a person with nothing counted yet has none). */
 export const tourStepsFor = (present: Partial<Record<TourStep, boolean>>): TourStep[] => TOUR_STEPS.filter(step => present[step]);

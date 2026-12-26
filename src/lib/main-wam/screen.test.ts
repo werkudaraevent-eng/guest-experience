@@ -62,6 +62,7 @@ describe("Main WAM's frame, from the address alone", () => {
       [mainWamPath.travel("pulang"), "saya", "Perjalanan", mainWamPath.me],
       [mainWamPath.guides, "saya", "Panduan", mainWamPath.me],
       [mainWamPath.guide("denah-venue"), "saya", "Panduan", mainWamPath.help],
+      [mainWamPath.guide("jejak-karbon"), "saya", "Panduan Jejak karbon", mainWamPath.help],
       [mainWamPath.settings, "saya", "Pengaturan", mainWamPath.me],
       [mainWamPath.help, "saya", "Panduan dan bantuan", mainWamPath.me],
       [mainWamPath.rundownLive(2), "panitia", "Rundown live", mainWamPath.committee],

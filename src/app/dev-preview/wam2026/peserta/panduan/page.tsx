@@ -17,8 +17,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * L04 Panduan with sample data (dev-preview): ?status=memuat|offline|kosong, ?isi=<slug> (one guide's page), ?isi=jejak-karbon
- * (the built-in Jejak karbon training, KONTRAK 44) with ?bagian=1..9 (which of its nine screens) and ?semua=1 (the list of parts open),
- * ?tanpa=karbon (the list without the training: module off).
+ * (the built-in Panduan Jejak karbon, KONTRAK 44), ?tanpa=karbon (the list without it: module off).
  */
 export default async function PreviewGuides({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -27,7 +26,7 @@ export default async function PreviewGuides({ searchParams }: { searchParams: Pr
   const now = previewTime({ waktu: "pemaparan" });
   if (params.isi === CARBON_GUIDE_SLUG) {
     return <Frame path={mainWamPath.guide(CARBON_GUIDE_SLUG)} now={now} lang={lang}>
-      <CarbonGuideScreen initialStep={(Number(params.bagian) || 1) - 1} partsOpen={params.semua === "1"} />
+      <CarbonGuideScreen />
     </Frame>;
   }
   const one = params.isi ? sampleGuides.find(guide => guide.slug === params.isi) : null;

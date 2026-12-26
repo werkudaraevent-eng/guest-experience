@@ -107,6 +107,12 @@ describe("the person's data from Admin WAM", () => {
 });
 
 describe("the view", () => {
+  it("a source keeps its colour when another becomes the biggest", () => {
+    const view = personalCarbonView(samplePersonalCarbon({ legs: [{ mode: "bus", km: 9000, sharedBy: 20, listed: true }] }), sampleCarbon(), NOW);
+    if (view.kind !== "ada") throw new Error("expected a number");
+    expect(view.sources.map(s => [s.key, s.swatch])).toEqual([["perjalanan", 2], ["hotel", 1], ["makan", 3]]);
+  });
+
   it("the example: kilograms, biggest source first, tips for the sources, an estimate against the average", () => {
     const view = personalCarbonView(samplePersonalCarbon(), sampleCarbon(), NOW);
     if (view.kind !== "ada") throw new Error("expected a number");
@@ -114,7 +120,6 @@ describe("the view", () => {
     expect(view.sources.map(s => [s.key, s.amount, s.swatch])).toEqual([["hotel", "≈63 kg", 1], ["perjalanan", "28 kg", 2], ["makan", "23 kg", 3]]);
     expect(view.sources.reduce((sum, s) => sum + s.percent, 0)).toBe(100);
     expect(view.compare).toEqual({ state: "lower", average: "145 kg", text: "22% di bawah rata-rata peserta" });
-    expect(view.tips).toHaveLength(3);
     expect(view.complete).toBe(true);
     expect(view.updated).toBe("Sen, 4 Jan · 21.00");
   });

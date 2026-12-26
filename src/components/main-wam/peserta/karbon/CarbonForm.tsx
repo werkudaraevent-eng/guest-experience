@@ -1,30 +1,34 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { BedDouble, Car, Check, CupSoda, Laptop, Lock, Smartphone, Utensils, type LucideIcon } from "lucide-react";
-import { CARBON_EXTRA_LIMIT, CARBON_OWN_MAX_KM, draftProblems, kgText, tripNote, type CarbonDraft, type ExtraKey, type PersonalCarbonResult } from "@/lib/main-wam/peserta/carbon-saya";
+import { useId, useState, type ReactNode } from "react";
+import { Bike, Car, Check, CupSoda, Laptop, Lock, Minus, Plus, Route, Smartphone, TrainFront, type LucideIcon } from "lucide-react";
+import { CARBON_EXTRA_LIMIT, CARBON_OWN_MAX_KM, draftProblems, kgText, stepExtra, tripKinds, tripNote, type CarbonDraft, type ExtraKey, type PersonalCarbonResult } from "@/lib/main-wam/peserta/carbon-saya";
 import { OWN_MODES, ownTripValid, type OwnMode, type OwnTrip } from "@/lib/pra-wam/carbon";
 import { number } from "@/lib/main-wam/i18n";
 import { useLang, useT } from "@/components/main-wam/i18n";
-import { Banner, Button, Segmented, Sheet, SwitchRow, TextField } from "@/components/main-wam/ui";
+import { Banner, Button, List, ListRow, Segmented, Sheet, SwitchRow, TextField } from "@/components/main-wam/ui";
+import { KarbonPointHint } from "@/components/main-wam/poin/PointHint";
+import type { SourceKey } from "@/lib/main-wam/peserta/carbon";
+import { SourceIcon } from "./SourceIcon";
+import { useHold } from "./use-hold";
 import css from "./karbon.module.css";
 
 const NEW_TRIP: OwnTrip = { from: "", mode: "mobil", km: 0, roundTrip: true };
-const EXTRA: { key: ExtraKey; icon: LucideIcon; label: "bottles" | "laptop" | "phone"; unit: "bottles" | "hours" | "times"; tile: "botol" | "laptop" | "hp"; presets: { value: number; text: string }[] }[] = [
-  { key: "bottles", icon: CupSoda, label: "bottles", unit: "bottles", tile: "botol", presets: [{ value: 0, text: "0 · Tumbler" }, { value: 1, text: "1" }, { value: 2, text: "2" }, { value: 4, text: "4" }] },
-  { key: "laptopHours", icon: Laptop, label: "laptop", unit: "hours", tile: "laptop", presets: [{ value: 0, text: "0" }, { value: 2, text: "2" }, { value: 4, text: "4" }, { value: 8, text: "8" }] },
-  { key: "phoneCharges", icon: Smartphone, label: "phone", unit: "times", tile: "hp", presets: [{ value: 1, text: "1" }, { value: 2, text: "2" }, { value: 3, text: "3" }, { value: 5, text: "5" }] },
+const MODE_ICON: Record<OwnMode, LucideIcon> = { mobil: Car, motor: Bike, kereta: TrainFront, lainnya: Route };
+const EXTRA: { key: ExtraKey; icon: LucideIcon; source: SourceKey; label: "bottles" | "laptop" | "phone"; unit: "bottles" | "hours" | "times"; tile: "botol" | "laptop" | "hp" }[] = [
+  { key: "bottles", icon: CupSoda, source: "makan", label: "bottles", unit: "bottles", tile: "botol" },
+  { key: "laptopHours", icon: Laptop, source: "perangkat", label: "laptop", unit: "hours", tile: "laptop" },
+  { key: "phoneCharges", icon: Smartphone, source: "perangkat", label: "phone", unit: "times", tile: "hp" },
 ];
 
 /**
- * Jejak karbon's calculator (24 Nov 2026, owner: "seperti Pra WAM", in WAM 2026's look): a grid of tiles, each with
- * its kilograms. What the event's data already says is filled and said to be so (the trip, the room, the meals);
- * what only the person knows is a field (plastic bottles, laptop hours, phone charges); a person who does not go
- * with the group opens "Berangkat sendiri?" (a sheet: from where, by what, how far, round trip). The total on the
- * page above follows every keystroke; Simpan keeps it and waits for the server, its error right above the button.
- * Closed (a week after the event) it only shows; without storage it counts but says it cannot be saved yet.
+ * "Kamu isi": everything the person fills in, and only that, with Simpan right under it (owner, 26 Dec 2026). Three counts
+ * (plastic bottles, laptop hours, phone charges: minus, the number itself, plus) and "Berangkat sendiri", a row that opens a
+ * sheet (from where, by what, how far, round trip) for a person who does not go with the group. The figure on top follows
+ * every change; Simpan keeps it and waits for the server, its error right above the button. Closed (a week after the
+ * event) it only shows; without storage it counts but says it cannot be saved yet.
  */
-export function CarbonForm({ result, draft, onDraft, open, storage, saving, error, onSave, sample = false, initialSheet = false }: {
+export function CarbonForm({ result, draft, onDraft, open: editable, storage, saving, error, onSave, points = null, sample = false, initialSheet = false }: {
   result: PersonalCarbonResult;
   draft: CarbonDraft;
   onDraft: (draft: CarbonDraft) => void;
@@ -33,18 +37,19 @@ export function CarbonForm({ result, draft, onDraft, open, storage, saving, erro
   saving: boolean;
   error: string;
   onSave: () => void;
+  /** The points for filling it in; null: no note. */
+  points?: number | null;
   sample?: boolean;
   /** Previews: the "Berangkat sendiri" sheet open from the start. */
   initialSheet?: boolean;
 }) {
   const t = useT();
   const { lang } = useLang();
+  const titleId = useId();
   const [sheet, setSheet] = useState(initialSheet);
   const [local, setLocal] = useState<OwnTrip>(draft.own ?? NEW_TRIP);
   const [sheetTried, setSheetTried] = useState(false);
   const problems = draftProblems(draft);
-  const { basis, tiles } = result;
-  const editable = open;
 
   const openSheet = () => { setLocal(draft.own ?? NEW_TRIP); setSheetTried(false); setSheet(true); };
   const applyOwn = () => {
@@ -53,57 +58,21 @@ export function CarbonForm({ result, draft, onDraft, open, storage, saving, erro
     setSheet(false);
   };
   const withGroup = () => { onDraft({ ...draft, own: null }); setSheet(false); };
-  const submit = () => { if (!problems.any) onSave(); };
-
-  const room = result.hotelFrom === "tagihan" ? t("peserta.carbon.form.roomBills")
-    : result.hotelFrom === "rata" ? t("peserta.carbon.form.roomAverage")
-      : basis.roomOccupants > 1 ? t("peserta.carbon.form.roomWith", { n: number(lang, basis.roomOccupants) }) : t("peserta.carbon.form.roomAlone");
-  const km = (value: number) => number(lang, Math.round(value));
   const localBad = sheetTried && !ownTripValid(local);
+  const own = result.basis.own;
 
-  return <form className={css.form} noValidate aria-busy={saving || undefined} onSubmit={event => { event.preventDefault(); if (editable && storage === "ok" && !saving) submit(); }}>
-    <p className={css.formLead}>{t("peserta.carbon.form.lead")}</p>
-    <div className={css.tiles}>
-      <Tile icon={Car} label={t("peserta.carbon.form.trip")} kg={tiles.perjalanan} fromData={!draft.own}
-        action={editable && <Button variant="text" size="m" onClick={openSheet} aria-haspopup="dialog">{draft.own ? t("peserta.carbon.form.ownEdit") : t("peserta.carbon.form.ownTrip")}</Button>}>
-        <Value value={km(basis.legKm)} unit={t("peserta.carbon.form.unit.km")} />
-        <span className={css.ftSub}>{draft.own && ownTripValid(draft.own) ? t("peserta.carbon.form.ownSummary", { from: draft.own.from }) : tripNote(result, lang)}</span>
-      </Tile>
-      <Tile icon={BedDouble} label={t("peserta.carbon.form.room")} kg={tiles.kamar} fromData>
-        <Value value={number(lang, basis.nights)} unit={t("peserta.carbon.form.unit.nights")} />
-        <span className={css.ftSub}>{room}</span>
-      </Tile>
-      <Tile icon={Utensils} label={t("peserta.carbon.form.meals")} kg={tiles.makan} fromData>
-        <Value value={number(lang, basis.meals)} unit={t("peserta.carbon.form.unit.meals")} />
-      </Tile>
-      {EXTRA.map(item => {
-        const label = t(`peserta.carbon.form.${item.label}`);
-        const unit = t(`peserta.carbon.form.unit.${item.unit}`);
-        const limit = CARBON_EXTRA_LIMIT[item.key];
-        const over = problems.extra[item.key];
-        return <div key={item.key} className={css.ft}>
-          <TextField label={label} icon={item.icon} suffix={unit} type="number" inputMode="decimal" min={0} max={limit} placeholder="0" disabled={!editable}
-            value={draft[item.key]} onChange={event => onDraft({ ...draft, [item.key]: event.target.value })}
-            error={over ? t("peserta.carbon.form.max", { n: number(lang, limit), unit }) : undefined} />
-          {editable && (
-            <div className={css.quickRow} role="group" aria-label={`Pilihan cepat ${label}`}>
-              {item.presets.map(preset => (
-                <button
-                  key={preset.value}
-                  type="button"
-                  className={css.quickChip}
-                  aria-pressed={draft[item.key] === String(preset.value)}
-                  onClick={() => onDraft({ ...draft, [item.key]: String(preset.value) })}
-                >
-                  {preset.text}
-                </button>
-              ))}
-            </div>
-          )}
-          <span className={css.ftFoot}><span className={css.ftKg}>{kgText(tiles[item.tile], lang)}</span></span>
-        </div>;
-      })}
+  return <form className={css.section} noValidate aria-labelledby={titleId} aria-busy={saving || undefined} onSubmit={event => { event.preventDefault(); if (editable && storage === "ok" && !saving && !problems.any) onSave(); }}>
+    <div>
+      <h2 id={titleId} className={css.sectionTitle}>{t("peserta.carbon.form.title")}</h2>
+      {points !== null && editable && <KarbonPointHint points={points} />}
     </div>
+    <List>
+      {EXTRA.map(item => <CountRow key={item.key} icon={<SourceIcon of={item.source} icon={item.icon} />} label={t(`peserta.carbon.form.${item.label}`)} unit={t(`peserta.carbon.form.unit.${item.unit}`)} limit={CARBON_EXTRA_LIMIT[item.key]}
+        kg={kgText(result.tiles[item.tile], lang)} value={draft[item.key]} over={problems.extra[item.key]} disabled={!editable} onValue={value => onDraft({ ...draft, [item.key]: value })} />)}
+      {(editable || own) && <ListRow leading={<SourceIcon of="perjalanan" icon={own ? MODE_ICON[own.mode] : Car} />} title={t("peserta.carbon.form.ownTitle")}
+        sub={own ? `${t("peserta.carbon.form.ownSummary", { from: own.from })} · ${tripKinds(result, lang)}` : t("peserta.carbon.form.ownHint")}
+        value={own ? <b className={css.kg}>{kgText(result.tiles.perjalanan, lang)}</b> : undefined} {...(editable ? { onClick: openSheet, "aria-haspopup": "dialog" as const } : {})} />}
+    </List>
 
     {error && <p className={css.saveError} role="alert">{error}</p>}
     {!editable
@@ -137,19 +106,47 @@ export function CarbonForm({ result, draft, onDraft, open, storage, saving, erro
   </form>;
 }
 
-/** The figure of a tile: Barlow, with its unit small beside it (wraps, never cut). */
-function Value({ value, unit }: { value: string; unit: string }) {
-  return <span className={css.ftValue}>{value} <small>{unit}</small></span>;
-}
-
-/** A tile: icon and name, its value, "Dari data acara" when the event's data fills it, and its kilograms. */
-function Tile({ icon: Icon, label, kg, fromData, action, children }: { icon: LucideIcon; label: string; kg: number; fromData?: boolean; action?: ReactNode; children: ReactNode }) {
+/** "Dari data acara": what the committee filled in, one row each with what was counted and its kilograms. The group's trip is not here once the person travels on their own. */
+export function CarbonData({ result }: { result: PersonalCarbonResult }) {
   const t = useT();
   const { lang } = useLang();
-  return <section className={css.ft} aria-label={label}>
-    <span className={css.ftHead}><span className={css.ftIcon}><Icon aria-hidden /></span><span className={css.ftLabel}>{label}</span></span>
-    <div className={css.ftBody}>{children}</div>
-    {fromData && <span className={css.ftLock}><Lock aria-hidden />{t("peserta.carbon.form.fromData")}</span>}
-    <span className={css.ftFoot}><span className={css.ftKg}>{kgText(kg, lang)}</span>{action}</span>
+  const titleId = useId();
+  const { basis, assumed } = result;
+  const nights = number(lang, basis.nights);
+  const room = result.hotelFrom === "tagihan" ? t("peserta.carbon.me.note.hotelBills")
+    : result.hotelFrom === "rata" ? t("peserta.carbon.me.note.hotelAverage")
+      : basis.roomOccupants > 1 ? t("peserta.carbon.me.note.roomShared", { nights, n: number(lang, basis.roomOccupants) }) : t("peserta.carbon.me.note.roomAlone", { nights });
+  const kg = (value: number, estimated = false) => <b className={css.kg}>{estimated && value > 0 ? "≈" : ""}{kgText(value, lang)}</b>;
+  return <section className={css.section} aria-labelledby={titleId}>
+    <h2 id={titleId} className={css.sectionTitle}>{t("peserta.carbon.form.fromData")}<Lock aria-hidden /></h2>
+    <List>
+      <ListRow leading={<SourceIcon of="hotel" />} title={t("peserta.carbon.form.room")} sub={room} value={kg(result.tiles.kamar, assumed.hotel)} />
+      {!basis.own && <ListRow leading={<SourceIcon of="perjalanan" />} title={t("peserta.carbon.form.trip")} sub={tripNote(result, lang)} value={kg(result.tiles.perjalanan, assumed.perjalanan)} />}
+      <ListRow leading={<SourceIcon of="makan" />} title={t("peserta.carbon.form.meals")} sub={t("peserta.carbon.note.meals", { n: number(lang, basis.meals) })} value={kg(result.tiles.makan)} />
+    </List>
   </section>;
+}
+
+/** One count: its name, its unit and kilograms, and minus, the number (it can be typed), plus; held, minus and plus keep counting. On a phone narrower than 390 the control stands under the words. */
+function CountRow({ icon, label, unit, limit, kg, value, over, disabled, onValue }: { icon: ReactNode; label: string; unit: string; limit: number; kg: string; value: string; over: boolean; disabled: boolean; onValue: (value: string) => void }) {
+  const t = useT();
+  const { lang } = useLang();
+  const id = useId();
+  const count = Number(value) || 0;
+  const step = (by: 1 | -1) => () => { const next = stepExtra(value, by, limit); if (Number(next) !== count) onValue(next); return Number(next) > 0 && Number(next) < limit; };
+  const less = useHold(step(-1));
+  const more = useHold(step(1));
+  return <div className={css.count}>
+    {icon}
+    <span className={css.countText}>
+      <label htmlFor={id} className={css.countLabel}>{label}</label>
+      <span id={`${id}-kg`} className={css.countSub}>{unit} · {kg}</span>
+    </span>
+    <span className={css.stepper} data-disabled={disabled || undefined} data-error={over || undefined}>
+      <button type="button" aria-label={t("peserta.carbon.form.less", { what: label })} disabled={disabled || count <= 0} {...less}><Minus aria-hidden /></button>
+      <input id={id} type="number" inputMode="decimal" min={0} max={limit} placeholder="0" disabled={disabled} value={value} aria-invalid={over || undefined} aria-describedby={`${over ? `${id}-salah ` : ""}${id}-kg`} onChange={event => onValue(event.target.value)} />
+      <button type="button" aria-label={t("peserta.carbon.form.more", { what: label })} disabled={disabled || count >= limit} {...more}><Plus aria-hidden /></button>
+    </span>
+    {over && <span id={`${id}-salah`} className={css.countError}>{t("peserta.carbon.form.max", { n: number(lang, limit), unit })}</span>}
+  </div>;
 }

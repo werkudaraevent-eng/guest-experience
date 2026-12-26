@@ -100,87 +100,48 @@ describe("Jejak karbon: kartu Beranda", () => {
 });
 
 describe("Jejak karbon: halaman", () => {
-  it("personal first, then the whole event: the figure and average, where it comes from, tips, Detail keseluruhan, the note", () => {
-    const { container } = render(<CarbonScreen model={model()} overallOpen />);
-    const text = container.textContent ?? "";
-    const order = ["Jejak karbonmu", "Perkiraan", "113", "kg CO₂e", "22% di bawah rata-rata peserta", "Rata-rata peserta: 145 kg", "Diperbarui Sen, 4 Jan · 21.00", "Hitung jejakmu", "Dari mana asalnya", "Hotel", "Perjalanan", "Makan & minum", "Langkah kecil", "Detail keseluruhan", "Total seluruh acara", "17,4", "Jumlah peserta", "120", "Rata-rata per peserta", "Jejakmu", "Katalog emisi", "Dihitung dari tiket"];
-    let at = -1;
-    for (const part of order) { const next = text.indexOf(part, at + 1); expect(next, part).toBeGreaterThan(at); at = next; }
-    expect(screen.getByRole("heading", { level: 2, name: "Dari mana asalnya" })).toBeTruthy();
-  });
-
-  it("every personal source is a row with its name, amount, share and what was counted (not colour alone)", () => {
+  it("one figure on top: the number, against the average, and one bar whose parts are named in words", () => {
     render(<CarbonScreen model={model()} />);
-    const sources = screen.getAllByRole("list", { name: "Sumber emisi" })[0];
-    expect(within(sources).getByText("≈63 kg · 55%")).toBeTruthy();
-    expect(within(sources).getByText("3 malam, sekamar 3 orang")).toBeTruthy();
-    expect(within(sources).getByText("Kereta 1.040 km · Shuttle 360 km")).toBeTruthy();
-    expect(within(sources).getByText("12 porsi")).toBeTruthy();
+    const figure = screen.getByRole("article", { name: "Jejak karbonmu" });
+    expect(figure.textContent).toContain("Perkiraan");
+    expect(figure.textContent).toContain("113 kg CO₂e");
+    expect(figure.textContent).toContain("22% di bawah rata-rata peserta (145 kg)");
+    const parts = within(figure).getByRole("list", { name: "Sumber emisi" });
+    expect(within(parts).getAllByRole("listitem").map(item => item.textContent)).toEqual(["Hotel 55%", "Perjalanan 25%", "Makan & minum 20%"]);
+    expect(screen.queryByText(/masih perkiraan/)).toBeNull();
   });
 
   it("a ticket or room that is not listed yet is said as an estimate, never silently", () => {
     const assumedModel = model({ data: { legs: [{ mode: "kereta", km: 520, sharedBy: 1, listed: false }], roomOccupants: 0 } });
     render(<CarbonScreen model={assumedModel} />);
     expect(screen.getByText("Sebagian angka masih perkiraan sampai tiket dan kamarmu terdata.")).toBeTruthy();
-    expect(screen.getAllByText(/tiketmu belum terdata/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Kereta 520 km · tiketmu belum terdata")).toBeTruthy();
     expect(screen.getByText("Rata-rata peserta, kamarmu belum terdata")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Dari data acara" })).getAllByText(/^≈/)).toHaveLength(2);
   });
 
-  it("Detail keseluruhan is closed and opens on a tap: the event's total, participants, average, its sources and Katalog emisi", () => {
+  it("Seluruh acara is one row; it opens a sheet with the event's total, participants, average and sources", () => {
     render(<CarbonScreen model={model()} />);
-    const all = screen.getByRole("button", { name: /^Detail keseluruhan/ });
-    expect(all.getAttribute("aria-expanded")).toBe("false");
-    const total = screen.getByText("Total seluruh acara");
-    expect(total.closest("[hidden]")).not.toBeNull();
-    fireEvent.click(all);
-    expect(total.closest("[hidden]")).toBeNull();
-    const stats = total.closest("dl")!;
-    expect(stats.textContent).toContain("17,4");
-    expect(stats.textContent).toContain("t CO₂e");
-    expect(stats.textContent).toContain("120");
-    expect(stats.textContent).toContain("145 kg");
-    expect(stats.textContent).toContain("113 kg");
-    const rows = screen.getAllByRole("list", { name: "Sumber emisi" })[1];
-    expect(within(rows).getByText("60 kamar × 3 malam")).toBeTruthy();
-    fireEvent.click(all);
-    expect(total.closest("[hidden]")).not.toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const row = screen.getByRole("button", { name: /^Seluruh acara/ });
+    expect(row.textContent).toContain("17,4 t CO₂e");
+    fireEvent.click(row);
+    const sheet = screen.getByRole("dialog", { name: "Seluruh acara" });
+    const stats = within(sheet).getByText("Total seluruh acara").closest("dl")!;
+    for (const value of ["17,4 t CO₂e", "120", "145 kg"]) expect(stats.textContent, value).toContain(value);
+    expect(within(sheet).getByText("60 kamar × 3 malam")).toBeTruthy();
+    expect(within(sheet).getByText("Diperbarui Sen, 4 Jan · 21.00")).toBeTruthy();
   });
 
-  it("Katalog emisi inside it: the formula, every factor with its unit, Perlu dicek, no offsetting", () => {
-    render(<CarbonScreen model={model()} overallOpen />);
-    const how = screen.getByRole("button", { name: /^Katalog emisi/ });
-    expect(how.getAttribute("aria-expanded")).toBe("false");
-    const formula = screen.getByText("Emisi = data kegiatan × faktor emisi.");
-    expect(formula.closest("[hidden]")).not.toBeNull();
-    fireEvent.click(how);
-    expect(how.getAttribute("aria-expanded")).toBe("true");
-    expect(formula.closest("[hidden]")).toBeNull();
-    const rows = within(how.closest("div")!).getAllByRole("listitem");
-    expect(rows).toHaveLength(13);
-    expect(rows[0].textContent).toContain("Kereta");
-    expect(rows[0].textContent).toContain("0,0164");
-    expect(rows[6].textContent).toContain("62,7");
-    expect(screen.getByText("Perlu dicek")).toBeTruthy();
-    expect(screen.getByText(/tanpa penebusan, pohon, atau kontribusi/)).toBeTruthy();
-    fireEvent.click(how);
-    expect(formula.closest("[hidden]")).not.toBeNull();
-  });
-
-  it("has no tree or payment, only the person's own entries and the sources' links (the catalogue says so: recorded, never offset)", () => {
-    const { container } = render(<CarbonScreen model={model()} howOpen />);
+  it("has no tree or payment, one form, and nothing that explains (the guide does)", () => {
+    const { container } = render(<CarbonScreen model={model()} overallOpen />);
     expect(container.querySelectorAll("form").length).toBe(1);
-    expect(container.textContent).not.toMatch(/bayar|donasi/i);
-    // The one internal link is the small "Panduan Jejak karbon" (KONTRAK 44); every other link is a source, outside, opened safely.
-    for (const link of container.querySelectorAll("a[href]")) {
-      if (link.getAttribute("href") === mainWamPath.guide("jejak-karbon")) continue;
-      expect(link.getAttribute("href")).toMatch(/^https:/); expect(link.getAttribute("rel")).toContain("noopener");
-    }
-    expect(container.textContent).toMatch(/tanpa penebusan, pohon, atau kontribusi/);
-    expect((container.textContent?.match(/penebusan|pohon|kontribusi/gi) ?? []).length).toBe(3);
+    expect(container.textContent).not.toMatch(/bayar|donasi|penebusan|pohon|kontribusi/i);
+    expect(container.querySelectorAll("a[href]").length).toBe(0);
   });
 
   it("privacy: the page carries the person's own numbers and the event's totals, no other person's name", () => {
-    const { container } = render(<CarbonScreen model={model()} howOpen />);
+    const { container } = render(<CarbonScreen model={model()} overallOpen />);
     const names = Object.values(samplePeople).map(person => person.name);
     for (const name of names) expect(container.textContent, name).not.toContain(name);
   });
@@ -189,7 +150,7 @@ describe("Jejak karbon: halaman", () => {
     render(<CarbonScreen model={model({ data: null })} />);
     expect(screen.getByRole("heading", { name: "Jejakmu belum bisa dihitung" })).toBeTruthy();
     expect(screen.getByText(/Menunggu data/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Detail keseluruhan/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Seluruh acara/ })).toBeTruthy();
   });
 
   it("nothing counted at all: a friendly empty state, no numbers", () => {
@@ -197,7 +158,7 @@ describe("Jejak karbon: halaman", () => {
     expect(screen.getByRole("heading", { name: "Jejakmu belum bisa dihitung" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Perkiraan belum tersedia" })).toBeTruthy();
     expect(screen.queryByText(/CO₂e/)).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Detail keseluruhan/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Seluruh acara/ })).toBeNull();
   });
 
   it("a sample is marked 'Contoh'", () => {
@@ -207,13 +168,12 @@ describe("Jejak karbon: halaman", () => {
 
   it("in English", () => {
     render(<LangProvider lang="en"><CarbonScreen model={model()} /></LangProvider>);
-    expect(screen.getByText("Where it comes from")).toBeTruthy();
-    expect(screen.getByText("22% below the participants' average")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Whole-event details/ })).toBeTruthy();
+    expect(screen.getByText("22% below the participants' average (145 kg)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Whole event/ })).toBeTruthy();
   });
 
   it("axe finds nothing to fix (card, page open, empty page)", async () => {
-    render(<><CarbonCard view={view()} /><CarbonScreen model={model()} howOpen /></>);
+    render(<><CarbonCard view={view()} /><CarbonScreen model={model()} overallOpen /></>);
     expect(await violations()).toEqual([]);
     cleanup();
     render(<CarbonScreen model={model({ data: null, overall: null })} />);

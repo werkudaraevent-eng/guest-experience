@@ -40,8 +40,14 @@ export function carbonShort(kg: number, lang: Lang = "id"): string {
 /** Whole kilograms per person, null when nobody is counted. */
 export const perPersonKg = (kg: number, people: number): number | null => (people > 0 && kg > 0 ? Math.max(1, Math.round(kg / people)) : null);
 
+/** A source of a footprint: the event's three, and a person's devices. */
+export type SourceKey = CarbonSource | "perangkat";
+
+/** Each source keeps one colour (--mw-chart-emisi-1…3, the gold accent for devices) whatever its rank, so a colour means the same thing in the bar, the words and the icons, for the person and the event. */
+export const SOURCE_SWATCH: Record<SourceKey, 1 | 2 | 3 | 4> = { hotel: 1, perjalanan: 2, makan: 3, perangkat: 4 };
+
 export type CarbonSourceView = {
-  key: CarbonSource | "perangkat";
+  key: SourceKey;
   /** "Hotel". */
   title: string;
   /** Hotel before the bills are in is an estimate: "≈7,2 t". */
@@ -49,7 +55,7 @@ export type CarbonSourceView = {
   percent: number;
   /** "60 kamar × 3 malam", "Kereta, shuttle", "1.440 porsi". */
   note: string;
-  /** Which of the bar colours (token --mw-chart-emisi-N; the fourth, a person's devices, is the gold accent). */
+  /** Its colour: SOURCE_SWATCH. */
   swatch: 1 | 2 | 3 | 4;
 };
 
@@ -99,7 +105,7 @@ export function carbonView(result: CarbonResult | null, now: Date, lang: Lang = 
   const sources = present.map((key, index): CarbonSourceView => ({
     key, title: t(lang, `peserta.carbon.source.${key}`),
     amount: `${key === "hotel" && result.hotelFrom === "perkiraan" ? "≈" : ""}${carbonShort(parts[key], lang)}`,
-    percent: percents[index], note: noteOf(key, result, lang), swatch: (index + 1) as 1 | 2 | 3,
+    percent: percents[index], note: noteOf(key, result, lang), swatch: SOURCE_SWATCH[key],
   }));
   const per = perPersonKg(result.kg, result.basis.people);
   return {

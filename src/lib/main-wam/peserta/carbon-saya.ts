@@ -3,7 +3,7 @@ import { CARBON_FACTORS, type CarbonResult } from "../panitia/carbon";
 import { clock, number, shortDateOfInstant, t, type Lang } from "../i18n";
 import { wibTime } from "../rundown";
 import type { MwSession, MwTrip } from "../types";
-import { carbonView, perPersonKg, splitPercent, type CarbonSourceView, type CarbonView } from "./carbon";
+import { SOURCE_SWATCH, carbonView, perPersonKg, splitPercent, type CarbonSourceView, type CarbonView } from "./carbon";
 
 /*
  * Jejak karbon PER PERSON in WAM 2026 (24 Nov 2026, owner's request: "per user seperti Pra WAM").
@@ -179,24 +179,28 @@ export type PersonalCarbonView =
     complete: boolean;
     /** "12% di bawah rata-rata peserta"; null when the event has no average yet. */
     compare: { state: CompareState; text: string; average: string } | null;
-    /** "Langkah kecil": the same three habits Pra WAM lists, nothing counted for them. */
-    tips: string[];
     updated: string;
   }
   /** Nothing to count for the person yet ("menunggu data"). */
   | { kind: "belum" };
 
-/** The trip in words: "Kereta 520 km · Shuttle 54 km", "Berangkat sendiri · Mobil 120 km", with "tiketmu belum terdata" when assumed. */
-export function tripNote(result: PersonalCarbonResult, lang: Lang = "id"): string {
-  const { basis } = result;
+/** The km of the trip in words, by vehicle: "Kereta 520 km · Shuttle 54 km", or that the way of travelling is not counted. */
+export function tripKinds({ basis }: PersonalCarbonResult, lang: Lang = "id"): string {
   if (basis.own?.mode === "lainnya") return t(lang, "peserta.carbon.me.note.otherTrip");
   const km = (value: number) => number(lang, Math.round(value));
-  const kinds = [
+  return [
     basis.trainKm > 0 ? t(lang, "peserta.carbon.me.note.train", { km: km(basis.trainKm) }) : "",
     basis.busKm > 0 ? t(lang, "peserta.carbon.me.note.shuttle", { km: km(basis.busKm) }) : "",
     basis.carKm > 0 ? t(lang, "peserta.carbon.me.note.car", { km: km(basis.carKm) }) : "",
     basis.motorKm > 0 ? t(lang, "peserta.carbon.me.note.motor", { km: km(basis.motorKm) }) : "",
   ].filter(Boolean).join(" · ");
+}
+
+/** The trip in words: "Kereta 520 km · Shuttle 54 km", "Berangkat sendiri · Mobil 120 km", with "tiketmu belum terdata" when assumed. */
+export function tripNote(result: PersonalCarbonResult, lang: Lang = "id"): string {
+  const { basis } = result;
+  if (basis.own?.mode === "lainnya") return t(lang, "peserta.carbon.me.note.otherTrip");
+  const kinds = tripKinds(result, lang);
   const line = basis.own ? `${t(lang, "peserta.carbon.me.note.own")} · ${kinds}` : kinds;
   return result.assumed.perjalanan ? `${line} · ${t(lang, "peserta.carbon.me.note.noSeat")}` : line;
 }
@@ -235,7 +239,7 @@ export function personalCarbonView(result: PersonalCarbonResult | null, overall:
     return {
       key, title: personalTitle(key, lang),
       amount: `${assumed ? "≈" : ""}${number(lang, Math.max(1, Math.round(result.parts[key])))} kg`,
-      percent: percents[index], note: personalNote(key, result, lang), swatch: (index + 1) as 1 | 2 | 3 | 4,
+      percent: percents[index], note: personalNote(key, result, lang), swatch: SOURCE_SWATCH[key],
     };
   });
   const averageKg = overall && !overall.empty ? perPersonKg(overall.kg, overall.basis.people) : null;
@@ -247,7 +251,6 @@ export function personalCarbonView(result: PersonalCarbonResult | null, overall:
     compare: compared && averageKg !== null
       ? { state: compared.state, average: `${number(lang, averageKg)} kg`, text: t(lang, `peserta.carbon.me.compare.${compared.state}`, { percent: number(lang, compared.percent) }) }
       : null,
-    tips: (["tumbler", "makan", "hotel"] as const).map(key => t(lang, `peserta.carbon.tip.${key}`)),
     updated: `${shortDateOfInstant(lang, now)} · ${clock(lang, wibTime(now.toISOString()))}`,
   };
 }
@@ -317,6 +320,9 @@ export const draftOf = (answer: CarbonTravel | null): CarbonDraft => ({
   own: answer?.own ?? null,
   bottles: answer?.bottles ? String(answer.bottles) : "", laptopHours: answer?.laptopHours ? String(answer.laptopHours) : "", phoneCharges: answer?.phoneCharges ? String(answer.phoneCharges) : "",
 });
+
+/** One tap on minus or plus: whole steps, never below 0 or over the limit. */
+export const stepExtra = (text: string, by: 1 | -1, limit: number): string => String(Math.min(limit, Math.max(0, Math.round(asNumber(text)) + by)));
 
 /** The draft as an answer (numbers, 0 for an empty field). */
 export const answerOfDraft = (draft: CarbonDraft, now: Date = new Date()): CarbonTravel => ({

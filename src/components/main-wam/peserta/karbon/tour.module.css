@@ -1,8 +1,8 @@
 /* Tur Jejak karbon (KONTRAK 44): a coach card stuck to the bottom of the screen (it never covers the form for good: it sits in the
    page's own flow at the end and the page scrolls under it), and a ring round the part it talks about. Tokens only. */
 
-.target { border-radius: var(--mw-radius-28); scroll-margin-top: calc(var(--mw-topbar-h) + var(--mw-safe-top) + var(--mw-space-12)); }
-.target[data-tour-on] { box-shadow: 0 0 0 3px var(--mw-bg), 0 0 0 5px var(--mw-primary); transition: box-shadow var(--mw-motion-base); }
+.target { border-radius: var(--mw-radius-12); scroll-margin-top: calc(var(--mw-topbar-h) + var(--mw-safe-top) + var(--mw-space-12)); }
+.target[data-tour-on] { box-shadow: 0 0 0 8px var(--mw-bg), 0 0 0 10px var(--mw-primary); transition: box-shadow var(--mw-motion-base); }
 
 .card {
   position: sticky; bottom: calc(var(--mw-space-8) + var(--mw-safe-bottom)); z-index: 6; display: flex; flex-direction: column; gap: var(--mw-space-8);

@@ -244,7 +244,7 @@
 .skeletonDot { flex: none; width: 28px; display: flex; justify-content: center; align-items: flex-start; padding-top: var(--mw-space-8); }
 .skeletonBody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--mw-space-8); padding: var(--mw-space-12) var(--mw-space-16); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); }
 .skeletonListRow { display: flex; align-items: center; gap: var(--mw-space-16); min-height: 64px; padding: var(--mw-space-12) var(--mw-space-16); }
-.skeletonListRow > span { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.skeletonListRow > :last-child { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--mw-space-8); }
 
 /* Guide page */
 .guideImage { display: block; width: 100%; height: auto; border-radius: var(--mw-radius-16); border: 1px solid var(--mw-outline); background: var(--mw-surface-2); }
