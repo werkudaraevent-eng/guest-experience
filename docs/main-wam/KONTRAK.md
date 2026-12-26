@@ -780,6 +780,17 @@ Ringkasan BOD/panitia di aplikasi WAM 2026 tidak ada lagi: kartu "Ringkasan" di 
 - Dihapus: halaman `(app)/ringkasan/**`, API `/api/wam/acara/ringkasan` dan `/api/wam/acara/silent-meeting/rekap`, `mainWamPath.attendanceSummary|silentRecap|awardApproval`, `mainWamApi.summary|silentRecap`, aksi `ringkasan` dan `silent-rekap`, komponen `BerandaBod`, `Kehadiran`, `AwardApproval`, `SilentRecapView`, `lib/main-wam/panitia/summary.ts`, `bodSummary`/`attendanceDay`/`silentRecap` di server, tautan "Lihat rekap" dan "Persetujuan awarding" di Detail sesi dan Silent Meeting.
 - Tetap: Admin WAM 2026 (termasuk menu "Ringkasan"-nya), hub Panitia (Kelola), Absen manual, Awarding admin, Silent Meeting, Jejak karbon, dan API `awarding/{id}/setujui` beserta aksi `awarding-setujui` (kini tanpa layar di aplikasi). Peran BOD memakai Beranda dan Detail sesi seperti peserta, tanpa kartu Ringkasan.
 
+## Klasemen: podium lalu daftar lengkap (26 Des 2026, permintaan pemilik)
+
+Pemilik: "harusnya di bawah podium list lengkap kelompoknya ada 6 jadi tampilkan saja". `KlasemenScreen` memakai satu kartu:
+podium tiga besar, lalu daftar **semua** kelompok (peringkat 1 sampai 6, tiga besar ikut lagi), menggantikan tabel 4 sampai 6 (24 Des).
+Kelompok sendiri diberi latar dan tulisan "Kelompokmu". Sebelum ada poin: tanpa podium dan tanpa peringkat. Rapor kelompokku tetap di
+bawahnya, satu baris per sumber poin, ditambah **Penyesuaian** bila panitia memberi poin di luar sumber itu (bukan nol), supaya
+rincian selalu cocok dengan total. Lingkaran kelompok di layar ini berisi huruf awal nama, bukan nomor kelompok (`GroupBadge mark`),
+supaya nomor tidak terbaca sebagai peringkat. Selama saklar peringkat mati, peserta
+tidak melihat baris Klasemen WAM di Saya dan halamannya hanya layar kosong "Klasemen belum dibuka" (tanpa menyebut Award Night). BOD
+dan Panitia tetap melihat Klasemen lengkap, tanpa catatan apa pun.
+
 ## Profil teman sekamar (Kamar, 24 Nov 2026)
 
 Di Kamar (L01) setiap teman sekamar (bukan diri sendiri) adalah tombol "Lihat profil <nama>". Diketuk, sheet terbuka langsung
