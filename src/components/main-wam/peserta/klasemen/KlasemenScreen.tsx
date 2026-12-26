@@ -65,7 +65,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
   if (!revealed && !canPeek) {
     return (
       <ScreenContent>
-        <EmptyState icon={<Trophy />} title="Klasemen belum dibuka">Peringkat kelompok akan tampil di sini.</EmptyState>
+        <EmptyState icon={<Trophy />} title="Klasemen belum dibuka" />
       </ScreenContent>
     );
   }

@@ -153,11 +153,11 @@ describe("Klasemen WAM", () => {
     expect(membersByName(groups[0].members).map(member => member.name)).toEqual(["bima", "Rani", "Wulan"]);
   });
 
-  it("shows a peserta only the empty state while the ranking is closed, whatever it is handed, without naming Award Night", () => {
+  it("shows a peserta only the empty state while the ranking is closed, whatever it is handed, with no word about when it opens", () => {
     render(<KlasemenScreen canPeek={false} revealed={false} groups={six} myGroupId="t1" />);
-    expect(screen.getByText("Klasemen belum dibuka")).toBeTruthy();
+    // The title alone: no word about when it opens (owner, 26 Dec 2026).
+    expect(document.body.textContent).toBe("Klasemen belum dibuka");
     expect(screen.queryByRole("button")).toBeNull();
-    expect(document.body.textContent).not.toMatch(/OPUS|Rapor|Award Night/i);
   });
 
   it("keeps the whole Klasemen for BOD and Panitia while the ranking is closed, with no note about it", () => {
