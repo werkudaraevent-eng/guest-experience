@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { exampleAnswer, GUESS_NAME_MAX, peopleIn, PHOTO_PEOPLE_MAX, type NameScore } from "./gts-nama";
+import { GUESS_NAME_MAX, peopleIn, PHOTO_PEOPLE_MAX, type NameScore } from "./gts-nama";
 import type { GameStatus } from "./admin/game-data";
 import { SAMPLE_GROUPS_V2, SAMPLE_GTS_SESSIONS } from "./sample-v2";
 
@@ -45,7 +45,7 @@ export type GtsLevelView = {
   ready: boolean;
   /** A colleagues' photo: the names are typed, and `options` stays empty. */
   person?: boolean;
-  /** How many colleagues are in the photo, and an example of an answer; only with the photo. */
+  /** How many colleagues are in the photo, and the panitia's own example for it, if any; only with the photo. */
   people?: number;
   example?: string;
   /** The answer and the distractors, in an order that does not give the answer away. */
@@ -174,7 +174,7 @@ export function sampleGtsView(group: GtsView["group"]): GtsView {
       levels: session.levels.map(level => ({
         level: level.level, label: level.label, grid: level.grid, targetSec: level.targetSec,
         pointsFast: level.pointsFast, pointsSlow: level.pointsSlow, guessBonus: level.guessBonus,
-        imageUrl: null, ready: true, person: session.person, ...(session.person ? { people: peopleIn(level.answer).length, example: exampleAnswer(level.level, peopleIn(level.answer).length) } : {}),
+        imageUrl: null, ready: true, person: session.person, ...(session.person ? { people: peopleIn(level.answer).length } : {}),
         options: session.person ? [] : [...level.options], sampleAnswer: level.answer, attempt: null,
       })),
     })),

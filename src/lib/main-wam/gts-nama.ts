@@ -21,14 +21,8 @@ export const peopleText = (people: readonly string[]): string => people.map(pers
 export const listNames = (names: readonly string[]): string =>
   names.length < 3 ? names.join(" dan ") : `${names.slice(0, -1).join(", ")}, dan ${names[names.length - 1]}`;
 
-/** Names from the history books, so an example never points at a colleague. */
-const EXAMPLES = [["Raden Ajeng Kartini", "Kartini"], ["Mohammad Hatta", "Hatta"], ["Cut Nyak Dien", "Cut Nyak"], ["Ki Hajar Dewantara", "Dewantara"], ["Sutan Sjahrir", "Sjahrir"]] as const;
-/** The example answer of a level's photo when the panitia wrote none: another one for every level, with as many names as people. */
-export function exampleAnswer(level: number, people: number): string {
-  const at = (index: number) => EXAMPLES[(level - 1 + index) % EXAMPLES.length];
-  if (people <= 1) return `${at(0)[0]} (nama lengkap) atau ${at(0)[1]} (panggilan)`;
-  return listNames(Array.from({ length: people }, (_, index) => at(index)[0]));
-}
+/** The example in Cara main: a name from the history books, so it never points at a colleague. */
+export const NAME_EXAMPLE = "Raden Ajeng Kartini, bukan Kartini saja";
 /** An example that names someone in the photo would give the answer away. */
 export function exampleTells(example: string, people: readonly string[]): boolean {
   const own = new Set(people.flatMap(person => plainName(person).split(" ")).filter(word => word.length > 2 && !COMMON.has(word)));

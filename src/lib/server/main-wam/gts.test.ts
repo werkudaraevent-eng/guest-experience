@@ -216,7 +216,7 @@ describe("a colleague's photo (Guess the Person)", () => {
     let view = await loadGts(context(), NOW);
     expect(view.sessions[0].title).toBe("Guess the Person");
     expect(view.sessions[0].levels).toHaveLength(1);
-    expect(view.sessions[0].levels[0]).toMatchObject({ person: true, people: 1, example: "Mohammad Hatta (nama lengkap) atau Hatta (panggilan)", options: [], attempt: { done: false, answer: null } });
+    expect(view.sessions[0].levels[0]).toMatchObject({ person: true, people: 1, options: [], attempt: { done: false, answer: null } });
     expect(JSON.stringify(view)).not.toMatch(/Raka|Rina/);
     attempt = { ...attempt, guessed_spot: '[{"typed":"Rakha","score":40}]', duration_sec: 45, points: 80 };
     view = await loadGts(context(), NOW);
@@ -229,7 +229,7 @@ describe("a colleague's photo (Guess the Person)", () => {
     expect((await loadGts(context(), NOW)).sessions[0].levels[0].example).toBe("Tulis seperti: Sutan Sjahrir");
     newRequest(false);
     spot = { ...spot, distractors: ["Raka"] };
-    expect((await loadGts(context(), NOW)).sessions[0].levels[0].example).not.toMatch(/Raka/);
+    expect((await loadGts(context(), NOW)).sessions[0].levels[0].example).toBeUndefined();
   });
 });
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { levelLabel, type GameStatus } from "@/lib/main-wam/admin/game-data";
-import { exampleAnswer, exampleTells, GUESS_NAME_MAX, listNames, namesShare, peopleIn, plainName, type NameScore, type PersonName } from "@/lib/main-wam/gts-nama";
+import { exampleTells, GUESS_NAME_MAX, listNames, namesShare, peopleIn, plainName, type NameScore, type PersonName } from "@/lib/main-wam/gts-nama";
 import {
   GTS_EXTRA_MINUTES,
   GTS_OPEN_MINUTES,
@@ -130,10 +130,10 @@ async function namesFor(spot: Spot): Promise<{ people: PersonName[]; others: Per
   return { people, others: everyone.filter(person => person.active && !shown.has(person)).map(person => ({ fullName: person.fullName, nickname: person.name })) };
 }
 
-/** What a colleagues' photo asks for: how many names, and an example that never names one of them. */
-function askFor(spot: Spot, level: number): { people: number; example: string } {
+/** What a colleagues' photo asks for: how many names, and the panitia's own example unless it names one of them. */
+function askFor(spot: Spot): { people: number; example?: string } {
   const own = spot.distractors[0] ?? "";
-  return { people: spot.people.length, example: own && !exampleTells(own, spot.people) ? own : exampleAnswer(level, spot.people.length) };
+  return { people: spot.people.length, ...(own && !exampleTells(own, spot.people) ? { example: own } : {}) };
 }
 
 /** The person's kelompok as saved (mw_group_members), whatever is published: the id the Klasemen counts by. */
@@ -184,7 +184,7 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
         imageUrl: url,
         ready: Boolean(spot?.name && spot.imageKey),
         person: spot?.person === true,
-        ...(shown && spot?.person ? askFor(spot, slot.level) : {}),
+        ...(shown && spot?.person ? askFor(spot) : {}),
         options: shown && spot && !spot.person ? gtsOptions(spot.name, spot.distractors) : [],
         attempt,
       };

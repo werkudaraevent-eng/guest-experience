@@ -14,7 +14,7 @@ import {
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
-import { exampleAnswer, listNames, peopleIn, peopleText, PHOTO_PEOPLE_MAX } from "@/lib/main-wam/gts-nama";
+import { listNames, peopleIn, peopleText, PHOTO_PEOPLE_MAX } from "@/lib/main-wam/gts-nama";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
 import { KARAOKE_SCORES, nextTurnTime } from "@/lib/main-wam/karaoke";
@@ -286,7 +286,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                   {editingSpot.category === "teman" && (
                     <label className={css.field}>
                       Contoh jawaban (opsional)
-                      <input className={css.input} value={editingSpot.example} maxLength={80} onChange={e => setEditingSpot({ ...editingSpot, example: e.target.value })} placeholder={exampleAnswer(1, Math.max(1, peopleIn(peopleText(editingSpot.people)).length))} />
+                      <input className={css.input} value={editingSpot.example} maxLength={80} onChange={e => setEditingSpot({ ...editingSpot, example: e.target.value })} placeholder="Contoh: Dari kiri, Sjahrir lalu Hatta" />
                     </label>
                   )}
                   <label className={css.field}>
@@ -312,7 +312,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                   ))}
                 </div>
                 {editingSpot.category === "teman" && (
-                  <p className={css.subText}>Nama lengkap (boleh dua kata dari nama yang panjang) dapat bonus penuh, panggilan 70%, hampir tepat 40%. Ejaan yang meleset dinilai AI. Contoh jawaban tampil di atas isian; kalau kosong, aplikasi memakai nama pahlawan.</p>
+                  <p className={css.subText}>Nama lengkap (boleh dua kata dari nama yang panjang) dapat bonus penuh, panggilan 70%, hampir tepat 40%. Ejaan yang meleset dinilai AI. Contoh umum sudah ada di Cara main. Isi contoh jawaban hanya bila foto ini perlu petunjuk sendiri.</p>
                 )}
                 <label className={css.checkRow}>
                   <input type="checkbox" checked={editingSpot.active} onChange={e => setEditingSpot({ ...editingSpot, active: e.target.checked })} />

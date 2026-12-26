@@ -898,7 +898,9 @@ Dua game dengan nama sendiri di satu layar. **Guess the Spot** menebak tempat de
 - **Tetap sama:** menyusun foto, target waktu, poin susun, satu kali jawab per tingkat, rata-rata anggota di Klasemen.
 - **Isi spot `teman`:** `name` memuat semua orang di foto dipisah " & " (`peopleIn`, 1 sampai 5 orang), `distractors[0]` memuat contoh jawaban dari panitia bila ada.
 - **Beberapa orang dalam satu foto:** satu isian per orang, urutannya bebas, boleh dikosongkan. Tiap orang dihitung sekali (`bestScores`), dan bonus tebak dibagi rata (`namesShare`).
-- **Contoh jawaban** tampil di atas isian, berbeda per tingkat dan mengikuti jumlah orang (`exampleAnswer`, nama pahlawan supaya tidak menunjuk rekan). Panitia bisa menulis contoh sendiri per foto; contoh yang memuat nama orang di foto ditolak.
+- **Cara main di awal saja** (`GtsTips.tsx`, pemilik, 26 Des 2026: "kasi tips di awal di semua game guess agar tidak terlalu rame"): menekan Mulai main membuka satu layar petunjuk, waktu baru berjalan sesudah tombolnya ditekan. Layar main tidak mengulang petunjuk: hanya tingkat, target, sisa intip, foto, dan isian. Melanjutkan game yang sudah dimulai langsung ke fotonya.
+- **Intip foto** (`peeks.ts`, pemilik): 1 kali di papan 4×4 dan 5×5, 2 kali mulai 6×6. Hitungannya diingat di HP, jadi keluar masuk tingkat tidak menambah jatah. Keping tidak bisa ditukar selama mengintip.
+- **Contoh jawaban** umum ada di Cara main dan memakai nama pahlawan supaya tidak menunjuk rekan. Contoh yang ditulis panitia untuk satu foto tampil di foto itu saja; contoh yang memuat nama orang di foto ditolak.
 - **Nilai nama** (`gts-nama.ts`, `ai/tugas/nilai-nama.ts`), bagian dari bonus tebak:
   - 100 = nama lengkap. Dua kata dari nama yang panjang sudah dihitung lengkap.
   - 70 = panggilan di Data karyawan, atau satu kata dari namanya.
@@ -907,7 +909,7 @@ Dua game dengan nama sendiri di satu layar. **Guess the Spot** menebak tempat de
   - Sisanya (salah ejaan, singkatan, kata sangat umum seperti "Muhammad") dinilai AI lewat Super admin, Asisten AI. Yang dikirim hanya nama orang itu dan tebakannya, **bukan fotonya**. Tebakan yang sama mendapat nilai yang sama selama server itu hidup.
   - AI tidak menjawab dalam 12 detik per penyedia: ejaan yang memutuskan (`closeName`). Peserta tidak pernah menunggu keputusan panitia.
 - **Waktu** dihitung sampai jawaban diterima server, sebelum AI menilai.
-- **Nama tidak bocor:** sebelum menjawab, HP hanya menerima jumlah orang dan contoh jawaban.
+- **Nama tidak bocor:** sebelum menjawab, HP hanya menerima jumlah orang dan contoh jawaban dari panitia.
 - **Admin:** kategori Foto teman mengganti pengecoh dengan nama orang di foto (daftar peserta) dan contoh jawaban, dan memotong foto menjadi persegi di browser (papan puzzle persegi, foto tegak akan gepeng).
 - **Tersimpan:** `guessed_spot` memuat JSON `[{typed, score}]`; `guess_correct` = semua orang di foto disebut tepat (nilai 70 ke atas).
 

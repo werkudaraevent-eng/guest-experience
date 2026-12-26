@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestScores, closeName, exampleAnswer, exampleTells, listNames, namesShare, peopleIn, peopleText, plainName, sureName } from "./gts-nama";
+import { bestScores, closeName, exampleTells, listNames, namesShare, peopleIn, peopleText, plainName, sureName } from "./gts-nama";
 
 /* Guess the Person: what the names alone decide. Names are invented. */
 const person = { fullName: "Muhammad Wahyudi Soesanto", nickname: "Yudi" };
@@ -58,11 +58,6 @@ describe("more than one colleague in a photo", () => {
 });
 
 describe("the example answer", () => {
-  it("differs per level and has as many names as people", () => {
-    expect(exampleAnswer(1, 1)).toBe("Raden Ajeng Kartini (nama lengkap) atau Kartini (panggilan)");
-    expect(exampleAnswer(2, 1)).not.toBe(exampleAnswer(1, 1));
-    expect(exampleAnswer(5, 2)).toBe("Sutan Sjahrir dan Raden Ajeng Kartini");
-  });
   it("notices an example that names someone in the photo", () => {
     expect(exampleTells("Tulis: raka", ["Raka Wiratama"])).toBe(true);
     expect(exampleTells("Mohammad Hatta", ["Muhammad Raka", "Mohammad Contoh"])).toBe(false);
