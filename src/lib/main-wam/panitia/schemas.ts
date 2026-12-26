@@ -76,6 +76,18 @@ export const moderateSchema = z.object({
   reason: z.enum(MODERATION_REASONS, { message: "Alasan tidak dikenali." }).nullable().default(null),
   note: z.string().trim().max(MODERATION_NOTE_MAX, `Catatan paling panjang ${MODERATION_NOTE_MAX} karakter.`).default(""),
 });
+/** Quick reasons for hiding a comment. */
+export const COMMENT_MODERATION_REASONS = ["tidak_pantas", "data_pribadi", "spam"] as const;
+export type CommentModerationReason = (typeof COMMENT_MODERATION_REASONS)[number];
+/** POST mainWamApi.moderateComment(id): the same decision for a comment on a Momen post. */
+export const moderateCommentSchema = z.object({
+  action: z.enum(["sembunyikan", "tampilkan", "hapus"], { message: "Tindakan tidak dikenali." }),
+  from: z.enum(["tampil", "disembunyikan"]),
+  reason: z.enum(COMMENT_MODERATION_REASONS, { message: "Alasan tidak dikenali." }).nullable().default(null),
+  note: z.string().trim().max(MODERATION_NOTE_MAX, `Catatan paling panjang ${MODERATION_NOTE_MAX} karakter.`).default(""),
+});
+export type ModerateCommentInput = z.infer<typeof moderateCommentSchema>;
+export type ModerateCommentRequest = z.input<typeof moderateCommentSchema>;
 /** What the server works with (after defaults). */
 export type ModerateInput = z.infer<typeof moderateSchema>;
 /** What a screen sends (reason and note may be left out). */

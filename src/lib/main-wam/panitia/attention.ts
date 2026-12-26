@@ -6,7 +6,7 @@ import { clock, count } from "./format";
 
 /*
  * Panitia's cards on Beranda (K01): Kelola (4 shortcuts, Absen only with module Absen QR on) and
- * Perlu perhatian, shown only when there is something: photos reported, people not checked in at a
+ * Perlu perhatian, shown only when there is something: photos and comments reported, people not checked in at a
  * wajib session that has started, a Silent Meeting of today not opened yet. Pure.
  */
 
@@ -36,9 +36,14 @@ export function requiredOpen<T extends Pick<MwSession, "status" | "usesAttendanc
 export const silentWaitingToday = (session: Pick<MwSession, "startsAt" | "status">, state: SilentState, now: Date) =>
   session.status === "terbit" && state === "belum" && wibDate(session.startsAt) === wibDate(now.toISOString());
 
-export function attentionItems(input: { modules: ModuleSwitches; reported: number; required: readonly Required[]; silent: readonly SilentWaiting[] }): AttentionItem[] {
+/** "3 foto dan 1 komentar dilaporkan", with only the kinds there are. */
+const reportedTitle = (photos: number, comments: number) =>
+  `${[photos > 0 && `${count(photos)} foto`, comments > 0 && `${count(comments)} komentar`].filter(Boolean).join(" dan ")} dilaporkan`;
+
+export function attentionItems(input: { modules: ModuleSwitches; reported: number; reportedComments?: number; required: readonly Required[]; silent: readonly SilentWaiting[] }): AttentionItem[] {
   const items: AttentionItem[] = [];
-  if (input.reported > 0) items.push({ key: "foto", icon: "flag", title: `${count(input.reported)} foto dilaporkan`, href: mainWamPath.moderation() });
+  const comments = input.reportedComments ?? 0;
+  if (input.reported + comments > 0) items.push({ key: "laporan", icon: "flag", title: reportedTitle(input.reported, comments), href: mainWamPath.moderation() });
   if (input.modules.silent) {
     for (const { session, day } of input.silent) {
       const opens = `Buka otomatis ${clock(session.startsAt)}`;

@@ -7,13 +7,14 @@ import {
 import { ServiceError } from "../../config";
 import { mainWamPeople } from "../people";
 import { moderatePhotoBy, realModeration } from "../panitia/moderation";
+import { moderateCommentBy } from "../panitia/moderation-comments";
 import { mainWamSettingsState, writeSettingsColumns } from "../settings";
 import { adminActor, adminFail, db, WAITING_MESSAGE } from "./common";
 
 /*
  * Admin WAM → Moderasi & Acara on the server (see src/lib/main-wam/admin/operasi.ts). Photos are decided through
- * the same database step as the panitia's Moderasi Momen, signed with the admin's own WAM account; comments,
- * Award Night, Kru Intern and the Klasemen switch are written here. Every database refusal is said plainly.
+ * the same database step as the panitia's Moderasi Momen, signed with the admin's own WAM account, comments through
+ * the same function as the panitia's; Award Night, Kru Intern and the Klasemen switch are written here. Every database refusal is said plainly.
  */
 
 type CommentRow = { id: string; photo_id: string; employee_id: string; body: string; created_at: string; status: string; hidden_reason: string | null };
@@ -99,12 +100,9 @@ const notFound = () => new ServiceError(404, "Data ini sudah tidak ada. Muat ula
 
 async function setComment(input: Extract<OperasiInput, { section: "comment" }>): Promise<void> {
   const { employeeId } = await adminActor();
-  const values = input.hidden
-    ? { status: "disembunyikan", hidden_by: employeeId, hidden_at: new Date().toISOString(), hidden_reason: input.reason || null }
-    : { status: "tampil", hidden_by: null, hidden_at: null, hidden_reason: null };
-  const { data, error } = await db().from("mw_photo_comments").update(values).eq("id", input.commentId).eq("status", input.hidden ? "tampil" : "disembunyikan").select("id");
-  if (error) adminFail(error);
-  if (!(data ?? []).length) throw new ServiceError(409, "Komentar ini baru saja diubah. Daftar dimuat ulang.");
+  await moderateCommentBy(employeeId, input.commentId, input.hidden
+    ? { action: "sembunyikan", from: "tampil", reason: null, note: input.reason }
+    : { action: "tampilkan", from: "disembunyikan", reason: null, note: "" });
 }
 
 async function setAcara(input: Extract<OperasiInput, { section: "acara" }>): Promise<void> {

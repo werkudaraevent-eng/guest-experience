@@ -45,6 +45,7 @@ vi.mock("../../r2", () => ({ isR2Configured: () => false, presignDownload: async
 
 const { setAttendance, sessionRows } = await import("./attendance");
 const { moderatePhoto } = await import("./moderation");
+const { commentModeration, moderateCommentBy } = await import("./moderation-comments");
 const context = { viewer: { id: "panitia-1" }, settings: {} } as unknown as MainWamContext;
 const AT = new Date("2027-01-05T03:15:00Z");
 
@@ -97,5 +98,42 @@ describe("Orang acara (audit R5)", () => {
       expect(source, file).not.toMatch(/expectedAttendees|eventPeople\(/);
     }
     for (const file of ["attendance.ts", "summary.ts"]) expect(readFileSync(join(folder, file), "utf8"), file).toContain("mainWamAttendees()");
+  });
+});
+
+describe("Moderasi komentar", () => {
+  const op = (call: Call, name: string) => call.ops.find(([key]) => key === name)?.[1];
+  const COMMENT = { id: "k1", photo_id: "p1", employee_id: "a", body: "Contoh komentar", created_at: "2027-01-05T02:00:00Z", status: "tampil", hidden_by: null, hidden_at: null, hidden_reason: null };
+  const REPORT = { comment_id: "k1", reason: "kasar", note: null, created_at: "2027-01-05T03:00:00Z" };
+  const answers = (decidedAt: string | null) => (call: Call) => {
+    if (call.table === "mw_photo_comment_reports") return { data: [REPORT], error: null };
+    if (call.table === "mw_moderation_log") return { data: decidedAt ? [{ photo_id: "k1", acted_at: decidedAt }] : [], error: null };
+    if (call.table === "mw_photo_comments") return { data: call.ops.some(([name, args]) => name === "eq" && args[1] === "tampil") ? [COMMENT] : [], error: null };
+    if (call.table === "mw_photos") return { data: [{ id: "p1", owner_id: "b", file_key: "x", thumb_key: null }], error: null };
+    return { data: [], error: null };
+  };
+
+  it("lists a reported comment until panitia decide, and again only after a newer report", async () => {
+    answer = answers(null);
+    expect((await commentModeration()).reported).toEqual([expect.objectContaining({ id: "k1", author: "A", postOwner: "B", reports: 1, reasons: ["Kasar atau menyinggung"], status: "tampil" })]);
+    answer = answers("2027-01-05T03:10:00Z");
+    expect((await commentModeration()).reported).toEqual([]);
+    answer = answers("2027-01-05T02:30:00Z");
+    expect((await commentModeration()).reported).toHaveLength(1);
+  });
+
+  it("writes only over the status the panitia saw, and logs who, what and why", async () => {
+    answer = call => ({ data: call.table === "mw_photo_comments" ? [{ id: "k1", employee_id: "a" }] : null, error: null });
+    await moderateCommentBy("panitia-1", "k1", { action: "sembunyikan", from: "tampil", reason: "spam", note: "Jualan" });
+    const update = calls.find(call => call.table === "mw_photo_comments")!;
+    expect(op(update, "update")![0]).toMatchObject({ status: "disembunyikan", hidden_by: "panitia-1", hidden_reason: "Spam · Jualan" });
+    expect(update.ops).toEqual(expect.arrayContaining([["eq", ["id", "k1"]], ["eq", ["status", "tampil"]]]));
+    expect(op(calls.find(call => call.table === "mw_moderation_log")!, "insert")![0]).toMatchObject({ photo_id: "k1", owner_id: "a", action: "sembunyikan", from_status: "tampil", reason: "Spam · Jualan", acted_by: "panitia-1" });
+  });
+
+  it("logs nothing when another panitia was first, and deletes only what is hidden", async () => {
+    await expect(moderateCommentBy("panitia-1", "k1", { action: "tampilkan", from: "tampil", reason: null, note: "" })).rejects.toMatchObject({ status: 409 });
+    expect(calls.some(call => call.table === "mw_moderation_log")).toBe(false);
+    await expect(moderateCommentBy("panitia-1", "k1", { action: "hapus", from: "tampil", reason: null, note: "" })).rejects.toMatchObject({ status: 422 });
   });
 });

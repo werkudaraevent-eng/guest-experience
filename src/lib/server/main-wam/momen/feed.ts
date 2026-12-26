@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { after } from "next/server";
 import { canReport, canSee } from "@/lib/main-wam/momen/access";
 import { isReactionEmoji, parseReactions, type ReactionCount } from "@/lib/main-wam/momen/reactions";
-import { encodeCursor, MOMEN_AREA_MIGRATION, REPORT_THRESHOLD, REPORTS_PER_10_MINUTES, type FeedMode, type ReportInput } from "@/lib/main-wam/momen/filters";
+import { encodeCursor, MOMEN_AREA_MIGRATION, REPORT_THRESHOLD, REPORTS_PER_10_MINUTES, type FeedMode, type CommentReportInput, type ReportInput } from "@/lib/main-wam/momen/filters";
 import { UMUM, type FeedPhoto, type PhotoComment, type PhotoDetail, type Reactor, type FeedView, type SessionCount, type SessionFilter } from "@/lib/main-wam/momen/types";
 import { PHOTO_AUDIENCES, PHOTO_STATUSES, type MainWamViewer, type MwPhoto } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
@@ -414,6 +414,27 @@ export async function reportPhoto(context: MainWamContext, id: string, input: Re
     try { after(notify); } catch { await notify(); }
   }
   return { hiddenForMe: true };
+}
+
+/**
+ * Laporkan komentar: one report per person, for panitia's Moderasi Momen (K08). The comment stays until
+ * panitia decide. Reporting it again changes nothing, so it does not bring back a comment panitia left up.
+ */
+export async function reportComment(viewer: MainWamViewer, photoId: string, commentId: string, input: CommentReportInput): Promise<void> {
+  const photo = await photoRecord(photoId);
+  if (!photo || !canSee(viewer, photo)) throw notFound();
+  const gone = () => new ServiceError(404, "Komentar ini sudah tidak ada.");
+  const { data, error } = await db().from("mw_photo_comments").select("employee_id").eq("id", commentId).eq("photo_id", photo.id).eq("status", "tampil").maybeSingle();
+  if (error) mwFail(error as DbError, TIMELINE_MIGRATION);
+  if (!data) throw gone();
+  if ((data as { employee_id: string }).employee_id === viewer.id) throw new ServiceError(409, "Ini komentarmu sendiri.");
+  await personLimit("mw-komentar-lapor", viewer.id, REPORTS_PER_10_MINUTES);
+  const { error: saveError } = await db().from("mw_photo_comment_reports")
+    .upsert({ comment_id: commentId, reporter_id: viewer.id, reason: input.reason }, { onConflict: "comment_id,reporter_id", ignoreDuplicates: true });
+  if (saveError) {
+    if (saveError.code === "23503") throw gone();
+    mwFail(saveError as DbError, TIMELINE_MIGRATION);
+  }
 }
 
 /** "Tampilkan lagi" for the reporter (the report stays for panitia). */

@@ -11,7 +11,7 @@ import { mainWamAttendees } from "../people";
 import { allSessions, silentQuestions } from "../read";
 import { demoRundown } from "../demo";
 import { db } from "./common";
-import { waitingCount } from "./moderation";
+import { waitingCounts } from "./moderation";
 
 /*
  * The panitia hub (K01): aggregates only. Check-ins of a day are read in one query (the day's sessions at once), never per person.
@@ -44,7 +44,7 @@ export type PanitiaHome = { tiles: KelolaTile[]; attention: AttentionItem[]; rep
 /** Kelola, Perlu perhatian and the sessions running now, for the Panitia hub. Fails soft: a part that cannot be read is left out, never the hub. */
 export async function panitiaHome(context: MainWamContext, now = new Date()): Promise<PanitiaHome> {
   const { modules, event } = context.settings;
-  const [reported, sessions] = await Promise.all([waitingCount(context.viewer), allSessions().catch(() => ({ data: [] as MwSession[], migrated: false }))]);
+  const [reported, sessions] = await Promise.all([waitingCounts(context.viewer), allSessions().catch(() => ({ data: [] as MwSession[], migrated: false }))]);
   const required = async () => {
     if (!modules.absen) return [];
     const open = requiredOpen(sessions.data, now);
@@ -64,6 +64,7 @@ export async function panitiaHome(context: MainWamContext, now = new Date()): Pr
     });
   };
   const [requiredValue, silentValue] = await Promise.all([required().catch(() => []), silent().catch(() => [])]);
-  return { reported, tiles: kelolaTiles(modules, reported), attention: attentionItems({ modules, reported, required: requiredValue, silent: silentValue }), running: runningSessions(sessions.data, now) };
+  const total = reported.photos + reported.comments;
+  return { reported: total, tiles: kelolaTiles(modules, total), attention: attentionItems({ modules, reported: reported.photos, reportedComments: reported.comments, required: requiredValue, silent: silentValue }), running: runningSessions(sessions.data, now) };
 }
 

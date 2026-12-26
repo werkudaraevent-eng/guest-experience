@@ -47,6 +47,7 @@ export function PreviewApi({ rows = [], groups = [], failGroups, toast, children
     unpin: async () => { await wait(); },
     removeAnnouncement: async () => { await wait(); },
     moderate: async () => { await wait(); },
+    moderateComment: async () => { await wait(); },
     setGroupCoordinator: async (id, employeeId) => {
       await wait();
       if (failGroups) throw new PanitiaError(failGroups, 500);

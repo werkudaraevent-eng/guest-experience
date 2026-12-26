@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { REPORT_REASONS } from "../types";
+import { COMMENT_REPORT_REASONS, REPORT_REASONS } from "../types";
 import { isReactionEmoji } from "./reactions";
 import { UMUM, type FeedView, type SessionFilter } from "./types";
 
@@ -141,6 +141,9 @@ export const reportSchema = z.object({
   note: z.string().trim().max(300, "Catatan paling panjang 300 huruf.").default(""),
 }).refine(input => input.reason !== "lainnya" || input.note.length > 0, { path: ["note"], message: "Tulis catatan untuk alasan Lainnya." });
 export type ReportInput = z.infer<typeof reportSchema>;
+/** POST report on a comment: one tap, only the reason. */
+export const commentReportSchema = z.object({ reason: z.enum(COMMENT_REPORT_REASONS, "Pilih satu alasan.") });
+export type CommentReportInput = z.infer<typeof commentReportSchema>;
 
 /** A taken-at time the server keeps: the phone's, unless it is far off (a wrong clock). */
 export function keptTakenAt(given: string, now = new Date()): string {

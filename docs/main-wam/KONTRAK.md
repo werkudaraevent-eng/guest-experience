@@ -935,3 +935,13 @@ Masalah pemilik: misi dan Momen terasa terpisah; foto Momen biasa yang kebetulan
 - **Guess the Spot dan Vote** menanyakan keadaan sesi tiap 15 detik selama layarnya terbuka (Guess the Spot hanya di daftar sesi, tidak saat bermain). Nilai vote yang belum dikirim tidak hilang.
 - **Guess the Spot, sinyal putus:** tebakan yang dikirim ulang untuk tingkat yang sudah dijawab mendapat hasil yang tersimpan (dulu 409 dan layar berhenti). Tidak pernah dinilai dua kali.
 - **Jam Night Bingo** (papan, kendali panitia, layar TV) mengikuti sesi Night Bingo yang terbit di rundown (`bingoHours`); tanpa sesi itu 16.30 sampai 19.30.
+
+## Moderasi: satu antrean foto dan komentar (26 Des 2026, permintaan pemilik)
+
+Pemilik meminta Moderasi Panitia diperbaiki dan dirapikan supaya mudah dipakai di lapangan. Sebelumnya tab Komentar berisi data contoh yang tidak tersimpan, dan peserta tidak punya cara melaporkan komentar.
+
+- **Satu antrean** (`/kelola/moderasi`): tab "Perlu ditinjau (n)" dan "Disembunyikan (n)". Foto dan komentar tampil bersama, yang **masih tampil** untuk semua orang lebih dulu, lalu laporan terbaru (`reviewQueue`). Kartu foto memuat foto utuh dan keterangannya; kartu komentar memuat isi dan postingannya.
+- **Biarkan tampil** satu ketukan; toast-nya menawarkan "Sembunyikan" kalau salah pencet. **Sembunyikan** membuka lembar alasan, dan mengetuk alasan langsung menyembunyikan (catatan opsional, hanya panitia yang melihat). **Hapus** hanya untuk yang sudah disembunyikan, dengan konfirmasi.
+- **Laporkan komentar** (peserta, lembar Komentar; lembarnya juga terbuka dengan mengetuk baris komentar di feed, karena tautan "Lihat semua" tidak muncul bila semua komentar sudah tampil): ikon bendera di komentar orang lain, lalu satu alasan (`kasar`, `privasi`, `spam`, `lainnya`). `POST momen/[id]/komentar/[komentar]/laporan`, 10 laporan per 10 menit, satu laporan per orang per komentar; melapor ulang tidak mengubah apa pun. Komentar tetap tampil sampai panitia memutuskan (tidak disembunyikan otomatis seperti foto pada pelapor ketiga), dan penulisnya tidak diberi kabar.
+- **Keputusan komentar** (`POST kelola/moderasi/komentar/[id]`, `moderateCommentBy`): hanya berlaku bila statusnya masih seperti yang dilihat panitia (409 bila sudah ditangani). Dicatat di `mw_moderation_log` seperti foto, dengan id komentar di kolom `photo_id` (tanpa foreign key), jadi **tanpa migrasi**. Admin WAM 2026, Moderasi & Acara memakai fungsi yang sama.
+- Lencana Moderasi dan "Perlu perhatian" di hub Panitia menghitung foto dan komentar.

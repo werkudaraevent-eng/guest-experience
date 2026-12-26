@@ -177,7 +177,7 @@ describe("a role the account is not reads the sample, never the real data of tha
     const data = await moderation.moderationData(new Date(), drawn([]));
     expect(data.reported.length).toBeGreaterThan(0);
     expect(fake.queries.some(query => query.table === "mw_photo_reports" || query.table === "mw_photos")).toBe(false);
-    expect((await moderation.waitingCount(drawn([]))) > 0).toBe(true);
+    expect(await moderation.waitingCounts(drawn([]))).toEqual({ photos: 2, comments: 1 });
 
     const sent = await announce.listSent(drawn([]));
     expect(sent.sent.length).toBeGreaterThan(0);

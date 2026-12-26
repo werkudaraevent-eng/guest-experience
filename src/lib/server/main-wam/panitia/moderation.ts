@@ -1,5 +1,5 @@
 import "server-only";
-import { moderationReason, reasonLines, reportNotes, waitingPhotos, ownerNotice, type ModerationCard, type ModerationDecision, type ModerationReport } from "@/lib/main-wam/panitia/moderation";
+import { moderationReason, reasonLines, reportNotes, waitingPhotos, ownerNotice, type CommentCard, type ModerationCard, type ModerationDecision, type ModerationReport } from "@/lib/main-wam/panitia/moderation";
 import type { ModerateInput } from "@/lib/main-wam/panitia/schemas";
 import { REPORT_REASONS, type PhotoStatus, type ReportReason } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
@@ -15,6 +15,7 @@ import type { MainWamViewer } from "@/lib/main-wam/types";
 import { trySendMainWamNote } from "../notes";
 import { mainWamPeople } from "../people";
 import { db } from "./common";
+import { commentModeration, waitingComments } from "./moderation-comments";
 import { waitingUpdate } from "./rundown";
 
 /*
@@ -30,7 +31,7 @@ import { waitingUpdate } from "./rundown";
 const LINK_SECONDS = 10 * 60;
 
 type ReportRow = { photo_id: string; reason: string; note: string; created_at: string };
-type PhotoRow = { id: string; owner_id: string; created_at: string; status: PhotoStatus; file_key: string; thumb_key: string | null; hidden_by: string | null; hidden_at: string | null; hidden_reason: string | null };
+type PhotoRow = { id: string; owner_id: string; created_at: string; caption: string | null; status: PhotoStatus; file_key: string; thumb_key: string | null; hidden_by: string | null; hidden_at: string | null; hidden_reason: string | null };
 const asReport = (row: ReportRow): ModerationReport => ({
   photoId: row.photo_id, reason: (REPORT_REASONS as readonly string[]).includes(row.reason) ? row.reason as ReportReason : "lainnya", note: row.note ?? "", createdAt: row.created_at,
 });
@@ -47,28 +48,36 @@ async function queueSource(): Promise<{ reports: ModerationReport[]; decisions: 
   return { reports, decisions: (log ?? []).map(row => ({ photoId: row.photo_id as string, actedAt: row.acted_at as string })), migrated: true };
 }
 
-/** How many photos wait for panitia (K01's badge and Perlu perhatian). Never throws. */
-export async function waitingCount(viewer?: Pick<MainWamViewer, "demo">): Promise<number> {
-  // Mode demo: the sample's two waiting photos, in place of the real queue for a role the account is not, or while the queue is empty.
-  if (viewer && sampleOnlyFor(viewer, "kelola")) return demoModeration().reported.length;
-  try {
-    const { reports, decisions } = await queueSource();
-    const count = waitingPhotos(reports, decisions).size;
-    return count || !(await demoOn()) ? count : demoModeration().reported.length;
-  } catch { return 0; }
+export type WaitingCounts = { photos: number; comments: number };
+
+/** How many photos and comments wait for panitia (K01's badge and Perlu perhatian). Never throws. */
+export async function waitingCounts(viewer?: Pick<MainWamViewer, "demo">): Promise<WaitingCounts> {
+  const sample = (): WaitingCounts => { const demo = demoModeration(); return { photos: demo.reported.length, comments: demo.comments.reported.length }; };
+  // Mode demo: the sample's queue, in place of the real one for a role the account is not, or while the queue is empty.
+  if (viewer && sampleOnlyFor(viewer, "kelola")) return sample();
+  const [photos, comments] = await Promise.all([
+    queueSource().then(({ reports, decisions }) => waitingPhotos(reports, decisions).size).catch(() => 0),
+    waitingComments().then(({ waiting }) => waiting.size).catch(() => 0),
+  ]);
+  return photos || comments || !(await demoOn().catch(() => false)) ? { photos, comments } : sample();
 }
 
-export type ModerationData = { migrated: boolean; reported: ModerationCard[]; hidden: ModerationCard[]; now: string };
+export type ModerationData = {
+  migrated: boolean; reported: ModerationCard[]; hidden: ModerationCard[];
+  comments: { reported: CommentCard[]; hidden: CommentCard[] };
+  now: string;
+};
 
-/** Both tabs of Moderasi Momen: Dilaporkan (waiting, newest report first) and Disembunyikan (newest first). */
+/** Both tabs of Moderasi Momen, photos and comments: Perlu ditinjau (waiting) and Disembunyikan. */
 export async function moderationData(now = new Date(), viewer?: Pick<MainWamViewer, "demo">): Promise<ModerationData> {
   const sample = () => ({ migrated: true, ...demoModeration(now), now: now.toISOString() });
   if (viewer && sampleOnlyFor(viewer, "kelola")) return sample();
-  const real = await realModeration(now);
-  return real.reported.length || real.hidden.length || !(await demoOn()) ? real : sample();
+  const [photos, comments] = await Promise.all([realModeration(now), commentModeration()]);
+  const real = { ...photos, comments };
+  return [real.reported, real.hidden, comments.reported, comments.hidden].some(list => list.length) || !(await demoOn()) ? real : sample();
 }
 
-export async function realModeration(now: Date): Promise<ModerationData> {
+export async function realModeration(now: Date): Promise<Omit<ModerationData, "comments">> {
   const source = await queueSource();
   if (!source.migrated) return { migrated: false, reported: [], hidden: [], now: now.toISOString() };
   const waiting = waitingPhotos(source.reports, source.decisions);
@@ -78,7 +87,7 @@ export async function realModeration(now: Date): Promise<ModerationData> {
   if (!ids.length) return { migrated: true, reported: [], hidden: [], now: now.toISOString() };
 
   const [{ data: photos, error }, { data: allReports, error: reportsError }, people] = await Promise.all([
-    db().from("mw_photos").select("id,owner_id,created_at,status,file_key,thumb_key,hidden_by,hidden_at,hidden_reason").in("id", ids),
+    db().from("mw_photos").select("id,owner_id,created_at,caption,status,file_key,thumb_key,hidden_by,hidden_at,hidden_reason").in("id", ids),
     db().from("mw_photo_reports").select("photo_id,reason,note,created_at").in("photo_id", ids).limit(5000),
     mainWamPeople(),
   ]);
@@ -89,22 +98,22 @@ export async function realModeration(now: Date): Promise<ModerationData> {
   const signed = isR2Configured();
   const link = async (key: string | null) => (signed && key ? presignDownload(key, { seconds: LINK_SECONDS }).catch(() => null) : null);
 
-  const cards = await Promise.all(((photos ?? []) as PhotoRow[]).map(async (photo): Promise<ModerationCard & { latest: number }> => {
+  const cards = await Promise.all(((photos ?? []) as PhotoRow[]).map(async (photo): Promise<ModerationCard> => {
     const reports = reportsOf.get(photo.id) ?? [];
+    const latest = Math.max(0, ...reports.map(report => Date.parse(report.createdAt)));
     const [thumb, large] = await Promise.all([link(photo.thumb_key ?? photo.file_key), link(photo.file_key)]);
     return {
-      id: photo.id, owner: people.get(photo.owner_id)?.name ?? "Tanpa nama", createdAt: photo.created_at, status: photo.status,
+      id: photo.id, owner: people.get(photo.owner_id)?.name ?? "Tanpa nama", createdAt: photo.created_at, caption: photo.caption ?? "", status: photo.status,
       reports: reports.length, reasons: reasonLines(reports), notes: reportNotes(reports), thumb, large,
       hiddenBy: photo.status === "disembunyikan" && photo.hidden_by ? people.get(photo.hidden_by)?.name ?? null : null, hiddenAt: photo.status === "disembunyikan" ? photo.hidden_at : null,
       hiddenReason: photo.status === "disembunyikan" ? photo.hidden_reason ?? "" : "",
-      latest: Math.max(0, ...reports.map(report => Date.parse(report.createdAt))),
+      reportedAt: latest ? new Date(latest).toISOString() : undefined,
     };
   }));
-  const strip = ({ latest: _latest, ...card }: ModerationCard & { latest: number }) => { void _latest; return card; };
   return {
     migrated: true, now: now.toISOString(),
-    reported: cards.filter(card => card.status !== "disembunyikan" && waiting.has(card.id)).sort((a, b) => b.latest - a.latest).map(strip),
-    hidden: cards.filter(card => card.status === "disembunyikan").sort((a, b) => Date.parse(b.hiddenAt ?? "") - Date.parse(a.hiddenAt ?? "")).map(strip),
+    reported: cards.filter(card => card.status !== "disembunyikan" && waiting.has(card.id)).sort((a, b) => Date.parse(b.reportedAt ?? "") - Date.parse(a.reportedAt ?? "")),
+    hidden: cards.filter(card => card.status === "disembunyikan").sort((a, b) => Date.parse(b.hiddenAt ?? "") - Date.parse(a.hiddenAt ?? "")),
   };
 }
 

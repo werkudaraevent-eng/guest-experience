@@ -84,26 +84,36 @@
 .empty { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-16); padding: var(--mw-space-48) var(--mw-space-16); text-align: center; }
 .emptyTitle { font: var(--mw-type-subtitle); color: var(--mw-text-1); }
 
-/* Moderasi Momen: a report card (thumbnail 96 × 120 at the left, the actions under both). */
-/* Narrow (zoom 200%): the text goes under the thumbnail rather than squeezing beside it. */
-.report { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--mw-space-12); }
-.thumb { position: relative; flex: none; width: 96px; height: 120px; border-radius: var(--mw-radius-12); overflow: hidden; padding: 0; border: 0; background: none; cursor: pointer; }
-.thumb > span { position: absolute; inset: 0; }
+/* Moderasi: a report card. The photo is shown whole (never cropped) and large enough to judge, the decisions under it. */
+.reportPhoto { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; padding: 0; border: 0; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: var(--mw-surface-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.reportPhoto > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.reportPhoto > span { position: absolute; inset: 0; }
+.reportPhoto:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
+.reportZoom { position: absolute; right: var(--mw-space-8); bottom: var(--mw-space-8); width: 32px; height: 32px; padding: var(--mw-space-8); border-radius: var(--mw-radius-full); background: var(--mw-media-scrim); color: var(--mw-media-on); }
 .thumbIcon { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); color: var(--mw-text-3); }
-.reportText { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--mw-space-8); }
+.reportBody { display: flex; flex-direction: column; gap: var(--mw-space-12); padding: var(--mw-space-16); }
+.reportHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-8); }
 .reportWho { font: var(--mw-type-label); color: var(--mw-text-1); }
-.reportCount { display: flex; flex-direction: column; }
+.reportWords { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); overflow-wrap: anywhere; white-space: pre-line; }
+.reportPost { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--mw-space-8); min-height: var(--mw-touch); padding: 0; border: 0; background: none; font: var(--mw-type-body-small); color: var(--mw-text-2); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.reportPostThumb { position: relative; flex: none; width: 36px; height: 36px; border-radius: var(--mw-radius-8); overflow: hidden; }
+.reportPostThumb > span { position: absolute; inset: 0; }
+.reportCaption { display: flex; align-items: flex-start; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.reportCaption > svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--mw-text-2); }
+.reportWhy { display: flex; flex-direction: column; gap: 2px; }
 .reportStrong { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
-.reportReason { font: var(--mw-type-body-small); color: var(--mw-text-2); }
-.reportNote { font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.reportReason { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.reportNote { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.reasons { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.emptyText { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }
 /*
- * Two M buttons side by side on a 390 phone (equal halves); when a label would not fit whole (320 px,
+ * Two buttons side by side on a 390 phone (equal halves); when a label would not fit whole (320 px,
  * zoom), the second goes to its own row instead of a word breaking in the middle (KIT §1.6).
  */
 .actions { display: flex; flex-wrap: wrap; gap: var(--mw-space-8); }
 .actions > * { flex: 1 1 0; min-width: fit-content; max-width: 100%; }
-/* Less side padding, so both still fit side by side at 390. */
-.actions > [class] { padding-left: var(--mw-space-8); padding-right: var(--mw-space-8); }
+/* Less side padding and the smaller label, so both still fit side by side at 360. */
+.actions > [class] { padding-left: var(--mw-space-8); padding-right: var(--mw-space-8); font: var(--mw-type-label); }
 .viewer { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
 
 .skelRow { display: flex; align-items: center; gap: var(--mw-space-12); min-height: 84px; padding: var(--mw-space-16); }
