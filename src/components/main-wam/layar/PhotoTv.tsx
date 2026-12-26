@@ -32,7 +32,7 @@ export function BingoTv({ view, left, stale }: { view: BingoLayar; left: number 
   const running = view.phase === "jalan";
   const band = view.phase === "selesai"
     ? { lead: "Terima kasih", text: "Waktu Night Bingo habis. Foto yang menunggu tetap diperiksa panitia." }
-    : { lead: "Cara main", text: "Buka Agenda di aplikasi WAM, tekan Buka game, pilih kotak, lalu kirim fotonya.", end: "Peringkat menunggu Award Night" };
+    : { lead: "Cara main", text: "Buka Agenda di aplikasi WAM, tekan Buka game, pilih kotak, lalu kirim fotonya." };
   return (
     <TvFrame game="Night Bingo" sub={view.venue} stale={stale} band={band}
       clock={running ? <TimeLeft seconds={left} /> : view.phase === "belum" ? <Clock label="Mulai" value={wibClock(view.startsAt)} /> : null}
