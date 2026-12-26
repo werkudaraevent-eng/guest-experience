@@ -127,7 +127,7 @@ export function CarbonData({ result }: { result: PersonalCarbonResult }) {
   </section>;
 }
 
-/** One count: its name, its unit and kilograms, and minus, the number (it can be typed), plus; held, minus and plus keep counting. The control drops under the words when they do not fit side by side. */
+/** One count: its name, its unit and kilograms, and minus, the number (it can be typed), plus; held, minus and plus keep counting. On a phone narrower than 390 the control stands under the words. */
 function CountRow({ icon, label, unit, limit, kg, value, over, disabled, onValue }: { icon: ReactNode; label: string; unit: string; limit: number; kg: string; value: string; over: boolean; disabled: boolean; onValue: (value: string) => void }) {
   const t = useT();
   const { lang } = useLang();

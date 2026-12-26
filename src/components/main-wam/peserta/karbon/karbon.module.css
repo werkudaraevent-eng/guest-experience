@@ -79,6 +79,13 @@
 .stepper input::placeholder { color: var(--mw-text-2); opacity: 1; }
 .stepper[data-error] { box-shadow: inset 0 0 0 2px var(--mw-error); }
 .countError { flex: 1 1 100%; font: var(--mw-type-body-small); color: var(--mw-error); text-align: right; overflow-wrap: anywhere; }
+/* A phone narrower than 390 (owner, 26 Dec 2026): the count stands under the words, as wide as they are, in every row alike. */
+@media (max-width: 389.98px) {
+  .stepper { flex: 1 1 100%; justify-content: space-between; margin-left: calc(40px + var(--mw-space-12)); }
+  .stepper input { flex: 1 1 0; min-width: 0; }
+}
+/* The whole event's row: its name wraps beside the total instead of pushing it to a line of its own. */
+.wholeEvent > * > :nth-child(2) { flex-basis: 0; }
 
 /* Seluruh acara (the sheet) */
 .stats { margin: 0; }

@@ -87,7 +87,7 @@ export function CarbonScreen({ model, overallOpen = false, sample = false, initi
       : <Card><EmptyState size="s" icon={<Footprints />} title={t("peserta.carbon.me.empty.title")}>{t("peserta.carbon.me.empty.text")}</EmptyState></Card>}
 
     {overall.kind === "belum" && mine.kind === "belum" && <Card><EmptyState size="s" icon={<Globe2 />} title={t("peserta.carbon.empty.title")}>{t("peserta.carbon.empty.text")}</EmptyState></Card>}
-    {(overall.kind === "ada" || navigatorHelp) && <List>
+    {(overall.kind === "ada" || navigatorHelp) && <List className={css.wholeEvent}>
       {overall.kind === "ada" && <ListRow leading={<span className={css.sourceIcon}><Globe2 aria-hidden /></span>} title={t("peserta.carbon.all.title")} value={<b className={css.kg}>{`${overall.total.value} ${overall.total.unit}`}</b>} aria-haspopup="dialog" onClick={() => setAllOpen(true)} />}
       {navigatorHelp && <ListRow leading={<span className={css.sourceIcon}><Users aria-hidden /></span>} title={t("navigator.karbon.help.title")} sub={t("navigator.karbon.help.sub")} href={mainWamPath.navigatorCarbon} />}
     </List>}
