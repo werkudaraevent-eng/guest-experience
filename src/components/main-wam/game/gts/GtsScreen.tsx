@@ -4,11 +4,15 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { CheckCircle2, Eye, ImageOff, MapPinned, Play, RotateCcw, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, useToast } from "@/components/main-wam/ui";
-import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
+import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsNameAnswer, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
+import { bestScores, closeName, listNames, namesShare, peopleIn, sureName } from "@/lib/main-wam/gts-nama";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
 import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
+import { GtsTips } from "./GtsTips";
+import { peeksFor, peeksUsed, savePeeks } from "./peeks";
+import { PersonGuess } from "./PersonGuess";
 
 /** The list of sessions asks again this often: the panitia opens a session while everyone waits on this screen. */
 const HUB_POLL_MS = 15_000;
@@ -29,6 +33,8 @@ function photoLoaded(url: string): Promise<boolean> {
   });
 }
 
+/** What the guess earned, for the level on the screen; `names` for a colleagues' photo. */
+type LevelResult = { names: GtsNameAnswer[]; points: number };
 type PlayResult = { attempt: GtsAttemptView; durationSec: number | null };
 
 /** One piece of the spot's photo: the photo scaled to the grid, shifted to the piece's place. */
@@ -45,19 +51,26 @@ function sessionPill(session: GtsSessionView): { tone: "success" | "neutral"; te
   return { tone: "neutral", text: "Ditutup" };
 }
 
-/** Guess the Spot (FigCraft halaman 20): sesi dari panitia, 4 tingkat wajib + 1 bonus, tukar keping + tebak spot 1x jawab. */
+/**
+ * Game di kereta (FigCraft halaman 20): Guess the Spot dan Guess the Person, masing-masing satu kartu dengan namanya
+ * sendiri. Guess the Spot: 4 tingkat wajib + 1 bonus, tukar keping + tebak tempat dari 4 pilihan. Guess the Person:
+ * foto teman, nama orangnya diketik. Satu kali jawab per tingkat. Petunjuknya sekali di Cara main (GtsTips), sebelum waktu berjalan.
+ */
 export function GtsScreen({ initial }: { initial: GtsView }) {
   const [view, setView] = useState<GtsView>(initial);
   const [sessionIdx, setSessionIdx] = useState(0);
   const [levelIdx, setLevelIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
+  /** The game whose Cara main is on the screen, before its first level. */
+  const [tipsFor, setTipsFor] = useState<number | null>(null);
   const [board, setBoard] = useState<number[]>(() => shuffleBoard(16));
   const [selected, setSelected] = useState<number | null>(null);
-  const [peekUsed, setPeekUsed] = useState(false);
+  const [peeksLeft, setPeeksLeft] = useState(1);
   const [peeking, setPeeking] = useState(false);
   const [solved, setSolved] = useState(false);
   const [guessed, setGuessed] = useState<string | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
+  const [result, setResult] = useState<LevelResult | null>(null);
   const [samplePoints, setSamplePoints] = useState(0);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -104,14 +117,22 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     return () => { left = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
   }, [waiting]);
 
-  function resetBoard(target: GtsLevelView) {
+  function resetBoard(target: GtsLevelView, sessionId: string) {
     setBoard(shuffleBoard(target.grid * target.grid));
     setSelected(null);
-    setPeekUsed(false);
+    setPeeksLeft(Math.max(0, peeksFor(target.grid) - (view.sample ? 0 : peeksUsed(sessionId, target.level))));
     setPeeking(false);
     setSolved(false);
     setGuessed(null);
     setAnswer(null);
+    setResult(null);
+  }
+
+  /** The saved answer of a level on the screen. */
+  function showAttempt(attempt: GtsAttemptView) {
+    setGuessed(attempt.guessed);
+    setAnswer(attempt.answer);
+    setResult({ names: attempt.names ?? [], points: attempt.points });
   }
 
   async function startLevel(sIdx: number, nextLevelIdx: number) {
@@ -130,14 +151,14 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     }
     setSessionIdx(sIdx);
     setLevelIdx(nextLevelIdx);
-    resetBoard(target);
+    resetBoard(target, view.sessions[sIdx].id);
     setPlaying(true);
+    setTipsFor(null);
     const done = target.attempt?.done ? target.attempt : null;
     if (done) {
       setBoard(Array.from({ length: target.grid * target.grid }, (_, i) => i));
       setSolved(true);
-      setGuessed(done.guessed);
-      setAnswer(done.answer);
+      showAttempt(done);
       return;
     }
     if (view.sample || !target.ready) return;
@@ -148,8 +169,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
       if (data.attempt.done) {
         setBoard(Array.from({ length: target.grid * target.grid }, (_, i) => i));
         setSolved(true);
-        setGuessed(data.attempt.guessed);
-        setAnswer(data.attempt.answer);
+        showAttempt(data.attempt);
       }
     } catch (error) {
       toast.show({ text: failText(error), tone: "error" });
@@ -165,8 +185,16 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     return idx === -1 ? 0 : idx;
   }
 
+  function togglePeek() {
+    if (peeking) { setPeeking(false); return; }
+    if (!session || !level || peeksLeft < 1) return;
+    setPeeking(true);
+    setPeeksLeft(peeksLeft - 1);
+    if (!view.sample) savePeeks(session.id, level.level, peeksFor(level.grid) - peeksLeft + 1);
+  }
+
   function tapTile(pos: number) {
-    if (solved) return;
+    if (solved || peeking) return;
     if (selected === null) { setSelected(pos); return; }
     if (selected === pos) { setSelected(null); return; }
     const copy = [...board];
@@ -177,30 +205,40 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     setSelected(null);
     if (copy.every((v, i) => v === i)) {
       setSolved(true);
-      toast.show({ text: "Foto tersusun, silakan tebak nama spot", tone: "success" });
+      toast.show({ text: "Foto tersusun", tone: "success" });
     }
   }
 
-  async function submitGuess(choice: string) {
+  async function submitGuess(guess: string | string[]) {
     if (guessed || !session || !level) return;
-    setGuessed(choice);
+    setGuessed(typeof guess === "string" ? guess : listNames(guess));
     if (view.sample) {
       const right = level.sampleAnswer ?? "";
+      if (typeof guess !== "string") {
+        const people = peopleIn(right);
+        const scores = bestScores(guess.map(name => people.map(fullName => sureName(name, { fullName }) ?? closeName(name, { fullName }))));
+        const points = gtsPoints(level, 0, namesShare(scores, people.length));
+        setAnswer(listNames(people));
+        setResult({ names: guess.map((typed, index) => ({ typed, score: scores[index] })), points });
+        setSamplePoints(p => p + points);
+        return;
+      }
+      const choice = guess;
       const ok = gtsGuessRight(choice, right);
       const earned = gtsPoints(level, 0, ok);
       setAnswer(right);
+      setResult({ names: [], points: earned });
       setSamplePoints(p => p + earned);
-      toast.show({ text: ok ? `Benar, +${earned} poin` : `Kurang tepat, +${earned} poin susun`, tone: ok ? "success" : "info" });
       return;
     }
     setBusy(true);
     try {
-      const { data, message } = await mwRequest<PlayResult>(mainWamApi.gts, { method: "POST", json: { action: "tebak", sessionId: session.id, level: level.level, guess: choice } });
+      const { data, message } = await mwRequest<PlayResult>(mainWamApi.gts, { method: "POST", json: { action: "tebak", sessionId: session.id, level: level.level, guess } });
       keepAttempt(sessionIdx, levelIdx, data.attempt);
       // The saved guess, which is the earlier one when this level was answered before.
-      setGuessed(data.attempt.guessed);
-      setAnswer(data.attempt.answer);
-      toast.show({ text: message, tone: data.attempt.correct ? "success" : "info" });
+      showAttempt(data.attempt);
+      // The result stands under the photo; only an answer that was already there needs a word.
+      if (data.durationSec === null) toast.show({ text: message, tone: "info" });
     } catch (error) {
       setGuessed(null);
       toast.show({ text: failText(error), tone: "error" });
@@ -216,36 +254,43 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   const wajib = (s: GtsSessionView) => s.levels.filter(l => l.level < 5).length;
   const bonus = (s: GtsSessionView) => s.levels.some(l => l.level === 5);
+  const people = (s: GtsSessionView | undefined) => s?.levels.some(l => l.person) ?? false;
+  const about = (s: GtsSessionView) => people(s) ? "Tebak teman yang ada di foto." : "Tebak tempat di Kota Batu.";
 
   return (
     <ScreenContent>
       <LiveLink game="guess-the-spot" />
       <div className={css.stack}>
-        <section className={css.card}>
+        {!playing && tipsFor === null && <section className={css.card}>
           <div className={css.row}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               {view.group && <GroupBadge number={view.group.number} size="s" label={`Kelompok ${view.group.number} ${view.group.name}`} />}
               <div>
-                <p className={css.kicker}>GAME 1 · DI KERETA</p>
-                <h2 className={css.heading}>Guess the Spot</h2>
+                <p className={css.kicker}>GAME 1</p>
+                <h2 className={css.heading}>Game di kereta</h2>
               </div>
             </div>
             <Pill tone="primary">{points} poin</Pill>
           </div>
-          <p className={css.body}>Susun foto spot Kota Batu lalu tebak namanya dari 4 pilihan. Satu kali jawab per tingkat.</p>
           {view.sample && <Banner tone="warning">Mode demo · data contoh. Hasil tidak disimpan.</Banner>}
-          {!view.migrated && <Banner tone="warning">Guess the Spot menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+          {!view.migrated && <Banner tone="warning">Game di kereta menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
           {view.migrated && !view.sample && !view.canPlay && view.sessions.length > 0 && (
-            <Banner tone="info">Guess the Spot dimainkan oleh anggota kelompok. Hubungi panitia bila kelompokmu belum tercatat.</Banner>
+            <Banner tone="info">Game ini dimainkan oleh anggota kelompok. Hubungi panitia bila kelompokmu belum tercatat.</Banner>
           )}
-        </section>
+        </section>}
 
-        {!playing || !session || !level ? (
+        {!playing && tipsFor !== null && view.sessions[tipsFor] ? (
+          <GtsTips
+            title={view.sessions[tipsFor].title} person={people(view.sessions[tipsFor])} group={view.sessions[tipsFor].levels.some(l => (l.people ?? 1) > 1)} busy={busy}
+            onStart={() => { void startLevel(tipsFor, firstOpenLevel(view.sessions[tipsFor])); }}
+            onBack={() => setTipsFor(null)}
+          />
+        ) : !playing || !session || !level ? (
           <div className={css.stack}>
             {view.migrated && view.sessions.length === 0 && (
               <section className={css.card}>
-                <EmptyState icon={MapPinned} size="s" headingLevel={3} title="Sesi belum disiapkan">
-                  Panitia sedang menyiapkan sesi dan foto spot. Sesi muncul di sini saat dibuka.
+                <EmptyState icon={MapPinned} size="s" headingLevel={3} title="Game belum disiapkan">
+                  Panitia sedang menyiapkan game dan fotonya. Game muncul di sini saat dibuka.
                 </EmptyState>
               </section>
             )}
@@ -255,24 +300,25 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
               const begun = s.levels.some(l => l.attempt);
               const canStart = s.open && view.canPlay && s.levels.length > 0;
               const label = !s.open
-                ? (s.status === "belum" ? "Menunggu panitia" : "Sesi ditutup")
+                ? (s.status === "belum" ? "Menunggu panitia" : "Sudah ditutup")
                 : !view.canPlay ? "Khusus anggota kelompok"
-                  : allDone ? "Lihat hasil" : begun ? "Lanjutkan sesi" : "Mulai sesi";
+                  : allDone ? "Lihat hasil" : begun ? "Lanjutkan main" : "Mulai main";
               return (
                 <section key={s.id} className={css.card}>
                   <div className={css.row}>
                     <span className={css.heading}>{s.title}</span>
                     <Pill tone={pill.tone}>{pill.text}</Pill>
                   </div>
+                  <p className={css.body}>{about(s)}</p>
                   <p className={css.body}>
-                    {s.window || "Jadwal dari panitia"} · {wajib(s)} tingkat wajib{bonus(s) ? " dan 1 bonus" : ""} · sekitar 20 menit.
+                    {s.window || "Jadwal dari panitia"} · {people(s) ? `${s.levels.length} foto teman.` : `${wajib(s)} tingkat wajib${bonus(s) ? " dan 1 bonus" : ""} · sekitar 20 menit.`}
                   </p>
                   <Button
                     block
                     disabled={!canStart}
                     loading={busy}
                     icon={<Play />}
-                    onClick={() => { void startLevel(idx, firstOpenLevel(s)); }}
+                    onClick={() => { if (begun) void startLevel(idx, firstOpenLevel(s)); else setTipsFor(idx); }}
                   >
                     {label}
                   </Button>
@@ -283,36 +329,35 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
         ) : (
           <section className={css.card}>
             <div className={css.row}>
-              <span className={css.kicker}>{session.title} · {level.label}</span>
-              <Pill>{level.grid}×{level.grid}</Pill>
+              <div>
+                <p className={css.kicker}>{level.label}</p>
+                <h2 className={css.heading}>{session.title}</h2>
+              </div>
+              <Pill tone="primary">{points} poin</Pill>
             </div>
-            <p className={css.body}>Target cepat {Math.floor(level.targetSec / 60)} menit · Susun +{level.pointsFast} · Tebak benar +{level.guessBonus}.</p>
-
             {!level.ready ? (
-              <EmptyState icon={ImageOff} size="s" headingLevel={3} title="Foto spot belum siap">
+              <EmptyState icon={ImageOff} size="s" headingLevel={3} title={level.person ? "Foto belum siap" : "Foto spot belum siap"}>
                 Panitia belum mengunggah foto untuk tingkat ini. Lanjut ke tingkat lain atau coba lagi nanti.
               </EmptyState>
             ) : (
               <>
-                <div className={css.rowWrap}>
+                {!solved && <div className={css.rowWrap}>
                   <Button
                     size="m"
                     variant="secondary"
                     icon={<Eye />}
-                    disabled={(peekUsed && !peeking) || solved}
-                    onClick={() => {
-                      if (peeking) { setPeeking(false); setPeekUsed(true); }
-                      else setPeeking(true);
-                    }}
+                    disabled={peeksLeft < 1 && !peeking}
+                    onClick={togglePeek}
                   >
-                    {peeking ? "Tutup intipan" : peekUsed ? "Intipan terpakai" : "Intip foto"}
+                    {peeking ? "Tutup intipan" : peeksLeft < 1 ? "Intipan habis" : `Intip foto · sisa ${peeksLeft}`}
                   </Button>
+                  <span className={css.body}>Target {level.targetSec % 60 ? `${level.targetSec} detik` : `${level.targetSec / 60} menit`}</span>
                   {view.sample && (
                     <Button size="m" variant="text" icon={<CheckCircle2 />} onClick={() => { setBoard(Array.from({ length: tileCount }, (_, i) => i)); setSolved(true); }}>
                       Selesaikan contoh
                     </Button>
                   )}
-                </div>
+                </div>}
 
                 <div className={css.puzzleGrid} style={{ gridTemplateColumns: `repeat(${level.grid}, minmax(0, 1fr))` }}>
                   {board.slice(0, tileCount).map((val, pos) => {
@@ -337,7 +382,15 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
                   })}
                 </div>
 
-                {solved && (
+                {solved && level.person && (
+                  <PersonGuess
+                    key={`${session.id}-${level.level}`}
+                    busy={busy}
+                    people={level.people ?? 1} example={level.example} result={guessed ? result?.names ?? null : null}
+                    onSend={names => { void submitGuess(names); }}
+                  />
+                )}
+                {solved && !level.person && (
                   <div className={css.stack}>
                     <p className={css.heading}>Tebak nama spot</p>
                     {level.options.map(opt => (
@@ -353,6 +406,12 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
                     ))}
                   </div>
                 )}
+                {guessed && result && answer !== null && (
+                  <div className={css.row}>
+                    <p className={css.body}>Poin foto ini</p>
+                    <Pill tone="success">+{result.points}</Pill>
+                  </div>
+                )}
               </>
             )}
 
@@ -363,10 +422,10 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
                   {levelIdx < session.levels.length - 1 ? (
                     <Button size="m" disabled={busy} onClick={() => { void startLevel(sessionIdx, levelIdx + 1); }}>Lanjut tingkat berikutnya</Button>
                   ) : (
-                    <Button size="m" icon={<RotateCcw />} onClick={backToHub}>Kembali ke hub sesi</Button>
+                    <Button size="m" icon={<RotateCcw />} onClick={backToHub}>Kembali ke daftar game</Button>
                   )}
                   {!level.ready && levelIdx < session.levels.length - 1 && (
-                    <Button size="m" variant="text" icon={<RotateCcw />} onClick={backToHub}>Kembali ke hub sesi</Button>
+                    <Button size="m" variant="text" icon={<RotateCcw />} onClick={backToHub}>Kembali ke daftar game</Button>
                   )}
                 </div>
               </div>

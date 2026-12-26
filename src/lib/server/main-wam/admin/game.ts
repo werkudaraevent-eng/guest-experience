@@ -16,6 +16,8 @@ import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
 import { mwWaiting, type DbError } from "../errors";
 import { allMissions } from "../misi/read";
+import { gtsGameName } from "@/lib/main-wam/gts";
+import { exampleTells, peopleIn, peopleText } from "@/lib/main-wam/gts-nama";
 import { groupShares } from "@/lib/main-wam/misi/missions";
 import { inOrder, KARAOKE_CRITERIA, parseKaraokeCriteria, turnsOf } from "@/lib/main-wam/karaoke";
 import { effectiveStatus } from "@/lib/main-wam/vote";
@@ -93,12 +95,13 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
   })));
 
   const slots = rows(slotsR);
+  const colleagues = new Set(spots.filter(spot => spot.category === "teman").map(spot => spot.id));
   const gtsSessions = rows(sessionsR).map(row => {
     const sessionId = str(row.id);
     const own = new Map(slots.filter(slot => slot.session_id === sessionId).map(slot => [num(slot.level), slot]));
     return {
       id: sessionId,
-      title: str(row.title),
+      title: gtsGameName(str(row.title), [...own.values()].some(slot => colleagues.has(str(slot.spot_id)))),
       status: (str(row.status) || "belum") as GameStatus,
       window: windowOf(row.opens_at, row.closes_at),
       levels: GTS_LEVEL_DEFAULTS.map(base => {
@@ -211,7 +214,11 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       return { ...(await loadGameAdmin()), layar };
     }
     case "spot_save": {
-      const values = { name: input.name, category: input.category, distractors: input.distractors.filter(Boolean), active: input.active };
+      const people = input.category === "teman" ? peopleIn(input.name) : null;
+      if (people && !people.length) throw new ServiceError(422, "Isi nama orang di foto.");
+      const distractors = input.distractors.filter(Boolean);
+      if (people && exampleTells(distractors[0] ?? "", people)) throw new ServiceError(422, "Contoh jawaban memuat nama orang di foto. Pakai nama lain supaya jawabannya tidak bocor.");
+      const values = { name: people ? peopleText(people) : input.name, category: input.category, distractors: people ? distractors.slice(0, 1) : distractors, active: input.active };
       if (input.id) {
         const result = await client.from("mw_gts_spots").update(values).eq("id", input.id).select("id");
         check(result);
@@ -235,6 +242,9 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       }))));
       break;
     }
+    case "gts_session_rename":
+      check(await client.from("mw_gts_sessions").update({ title: input.title }).eq("id", input.id));
+      break;
     case "gts_session_status": {
       const now = new Date().toISOString();
       const values: Row = { status: input.status };

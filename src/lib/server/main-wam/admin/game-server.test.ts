@@ -91,11 +91,22 @@ describe("loadGameAdmin", () => {
 describe("saveGameAction", () => {
   it("adds a Guess the Spot session with its five default slots", async () => {
     db.answer = call => (call.table === "mw_gts_sessions" && call.op === "insert" ? { data: { id: uuid(20) }, error: null } : { data: [], error: null });
-    await saveGameAction({ action: "gts_session_add", title: "Sesi 1 · Berangkat" });
-    expect(writes("mw_gts_sessions")[0].args[0]).toEqual({ title: "Sesi 1 · Berangkat", sort: 1 });
+    await saveGameAction({ action: "gts_session_add", title: "Guess the Spot" });
+    expect(writes("mw_gts_sessions")[0].args[0]).toEqual({ title: "Guess the Spot", sort: 1 });
     const slots = writes("mw_gts_slots")[0].args[0] as { session_id: string; level: number; grid_size: number }[];
     expect(slots.map(slot => [slot.level, slot.grid_size])).toEqual([[1, 4], [2, 5], [3, 6], [4, 7], [5, 8]]);
     expect(slots.every(slot => slot.session_id === uuid(20))).toBe(true);
+  });
+
+  it("saves everyone in a colleagues' photo with its example, and refuses an example that gives the answer away", async () => {
+    db.answer = () => ({ data: [], error: null });
+    const spot = { action: "spot_save" as const, name: "Raka Wiratama &  & Sekar Contoh", category: "teman" as const, active: true };
+    await saveGameAction({ ...spot, distractors: ["Sutan Sjahrir dan Hatta", "sisa"] });
+    expect(writes("mw_gts_spots")[0].args[0]).toEqual({ name: "Raka Wiratama & Sekar Contoh", category: "teman", distractors: ["Sutan Sjahrir dan Hatta"], active: true });
+    await expect(saveGameAction({ ...spot, distractors: ["Contoh: raka"] })).rejects.toMatchObject({ status: 422 });
+    await expect(saveGameAction({ ...spot, name: " & ", distractors: [] })).rejects.toMatchObject({ status: 422 });
+    await saveGameAction({ action: "gts_session_rename", id: uuid(20), title: "Tebak Teman" });
+    expect(writes("mw_gts_sessions")[0].args[0]).toEqual({ title: "Tebak Teman" });
   });
 
   it("keeps a vote option by its id (also renamed) or its label, adds new ones and removes the rest", async () => {

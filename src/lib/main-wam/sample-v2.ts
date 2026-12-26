@@ -146,10 +146,11 @@ export const SAMPLE_WEATHER_BATU = {
 export const SAMPLE_GTS_SESSIONS = [
   {
     id: "gts-1",
-    title: "Sesi 1 · Berangkat",
+    title: "Guess the Spot",
     scheduleHint: "Setelah kereta berangkat",
     exampleWindow: "10.30 sampai 11.30",
     status: "open" as const,
+    person: false,
     levels: [
       { level: 1, label: "Tingkat 1", grid: 4, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, answer: "Alun-Alun Kota Batu", options: ["Alun-Alun Kota Batu", "Taman Selecta", "Coban Talun", "Bukit Paralayang"] },
       { level: 2, label: "Tingkat 2", grid: 5, targetSec: 120, pointsFast: 60, pointsSlow: 36, guessBonus: 50, answer: "Bukit Paralayang", options: ["Bukit Paralayang", "Museum Angkut", "Gunung Panderman", "Cangar"] },
@@ -160,16 +161,18 @@ export const SAMPLE_GTS_SESSIONS = [
   },
   {
     id: "gts-2",
-    title: "Sesi 2 · Menjelang tiba",
+    title: "Guess the Person",
     scheduleHint: "Sekitar 1 jam sebelum tiba",
     exampleWindow: "15.30 sampai 16.30",
-    status: "upcoming" as const,
+    /** Guess the Person: invented colleagues, the name is typed. */
+    status: "open" as const,
+    person: true,
     levels: [
-      { level: 1, label: "Tingkat 1", grid: 4, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, answer: "Taman Selecta", options: ["Taman Selecta", "San Terra", "Songgoriti", "Batu Love Garden"] },
-      { level: 2, label: "Tingkat 2", grid: 5, targetSec: 120, pointsFast: 60, pointsSlow: 36, guessBonus: 50, answer: "Jatim Park 1", options: ["Jatim Park 1", "Jatim Park 3", "BNS", "Flora Wisata"] },
-      { level: 3, label: "Tingkat 3", grid: 6, targetSec: 180, pointsFast: 85, pointsSlow: 51, guessBonus: 50, answer: "Pemandian Cangar", options: ["Pemandian Cangar", "Air Panas Songgoriti", "Coban Rais", "Sumber Sirah"] },
-      { level: 4, label: "Tingkat 4", grid: 7, targetSec: 300, pointsFast: 110, pointsSlow: 66, guessBonus: 50, answer: "Batu Love Garden", options: ["Batu Love Garden", "Selecta", "Museum Tubuh", "Kampung Lumbung"] },
-      { level: 5, label: "Bonus", grid: 8, targetSec: 480, pointsFast: 30, pointsSlow: 18, guessBonus: 20, answer: "Coban Talun", options: ["Coban Talun", "Coban Rondo", "Coban Rais", "Coban Jahe"] },
+      { level: 1, label: "Tingkat 1", grid: 4, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, answer: "Raka Wiratama", options: [] as string[] },
+      { level: 2, label: "Tingkat 2", grid: 5, targetSec: 120, pointsFast: 60, pointsSlow: 36, guessBonus: 50, answer: "Sekar Contoh & Dimas Prakoso", options: [] as string[] },
+      { level: 3, label: "Tingkat 3", grid: 6, targetSec: 180, pointsFast: 85, pointsSlow: 51, guessBonus: 50, answer: "Galih Purnama", options: [] as string[] },
+      { level: 4, label: "Tingkat 4", grid: 7, targetSec: 300, pointsFast: 110, pointsSlow: 66, guessBonus: 50, answer: "Laras Anindita", options: [] as string[] },
+      { level: 5, label: "Bonus", grid: 8, targetSec: 480, pointsFast: 30, pointsSlow: 18, guessBonus: 20, answer: "Bima Santosa", options: [] as string[] },
     ],
   },
 ];

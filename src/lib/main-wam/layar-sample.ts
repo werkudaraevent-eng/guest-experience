@@ -14,7 +14,7 @@ const later = (now: Date, seconds: number) => new Date(now.getTime() + seconds *
 const side = (name: string) => ({ number: TEAMS.find(team => team.name === name)?.number ?? null, name });
 
 export function sampleGtsLayar(now: Date): GtsLayar {
-  return { game: "guess-the-spot", now: now.toISOString(), sample: true, phase: "jalan", title: "Sesi 1 · Berangkat", closesAt: later(now, 2_532), teams: teams([8, 7, 6, 9, 5, 8]), levelsDone: 134, levelsTotal: 300 };
+  return { game: "guess-the-spot", now: now.toISOString(), sample: true, phase: "jalan", title: "Guess the Spot", closesAt: later(now, 2_532), teams: teams([8, 7, 6, 9, 5, 8]), levelsDone: 134, levelsTotal: 300 };
 }
 export function sampleKaraokeLayar(now: Date): KaraokeLayar {
   return {

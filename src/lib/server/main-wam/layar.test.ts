@@ -104,7 +104,7 @@ describe("what a screen counts", () => {
       mw_gts_attempts: [["p11", 1], ["p11", 2], ["p21", 1], ["bukan-anggota", 1]].map(([employee_id, level], i) => ({ id: `a${i}`, session_id: "s2", employee_id, level })),
     };
     const view = await server.layarView("guess-the-spot", NOW) as GtsLayar;
-    expect(view).toMatchObject({ phase: "jalan", title: "Sesi 2", closesAt: "2027-01-06T13:30:00Z", levelsDone: 3, levelsTotal: 18 });
+    expect(view).toMatchObject({ phase: "jalan", title: "Guess the Spot", closesAt: "2027-01-06T13:30:00Z", levelsDone: 3, levelsTotal: 18 });
     expect(view.teams.map(team => [team.done, team.total])).toEqual([[1, 3], [1, 3]]);
     expect(JSON.stringify(view)).not.toMatch(/point|spot_|guessed/);
   });

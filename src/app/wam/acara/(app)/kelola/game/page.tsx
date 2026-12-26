@@ -11,7 +11,7 @@ export default async function PanitiaGameHubPage() {
   return (
     <ScreenContent>
       <List>
-        <ListRow leading={<IconBox icon={<Compass />} />} title="Guess the Spot" sub="Buka 1 jam, +15 menit, tutup sesi, lihat slot foto" href="/wam2026/kelola/game/gts" />
+        <ListRow leading={<IconBox icon={<Compass />} />} title="Game di kereta" sub="Guess the Spot dan Guess the Person: buka 1 jam, +15 menit, tutup" href="/wam2026/kelola/game/gts" />
         <ListRow leading={<IconBox icon={<Gamepad2 />} />} title="Night Bingo" sub="Tinjauan foto, audit lolos, dan pratinjau layar TV" href="/wam2026/kelola/game/bingo" />
         <ListRow leading={<IconBox icon={<Mic />} />} title="Karaoke Battle" sub="Buka penilaian, urutan tampil, dan layar TV" href="/wam2026/kelola/game/karaoke" />
         <ListRow leading={<IconBox icon={<Sparkles />} />} title="Wahana Jatim Park 1" sub="Tinjau foto dan saklar Aktif/Nonaktif per wahana" href="/wam2026/kelola/game/wahana" />

@@ -113,11 +113,27 @@ describe("Game dan WLM with real data", () => {
   it("shows empty states and no sample content", () => {
     render(<GameAdmin initial={empty()} />);
     expect(screen.getByText("Belum ada spot")).toBeTruthy();
-    expect(screen.getByText("Belum ada sesi")).toBeTruthy();
+    expect(screen.getByText("Belum ada game")).toBeTruthy();
     expect(screen.queryByText(/Alun-Alun Kota Batu/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Night Bingo" }));
     expect(screen.getByText("0 dari 16 kotak sudah terisi.")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Isi/ })).toHaveLength(16);
+  });
+
+  it("asks a colleagues' photo for everyone in it and an example, without pengecoh", async () => {
+    const fetch = answer({ ok: true, data: empty() });
+    render(<GameAdmin initial={empty({ wlm: [{ employeeId: uuid(30), name: "Raka Wiratama", group: "BINTANG", personal: 0 }] })} />);
+    fireEvent.click(screen.getByRole("button", { name: /Tambah spot/ }));
+    fireEvent.change(screen.getByLabelText("Pengecoh 1"), { target: { value: "Bukan orang" } });
+    fireEvent.change(screen.getByLabelText("Kategori"), { target: { value: "teman" } });
+    expect(screen.queryByLabelText("Pengecoh 1")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Nama lengkap orang 1"), { target: { value: "Raka Wiratama" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+    fireEvent.change(screen.getByLabelText("Nama lengkap orang 2"), { target: { value: "Sekar Contoh" } });
+    fireEvent.change(screen.getByLabelText("Contoh jawaban (opsional)"), { target: { value: "Sutan Sjahrir dan Hatta" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan spot" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ action: "spot_save", name: "Raka Wiratama & Sekar Contoh", category: "teman", distractors: ["Sutan Sjahrir dan Hatta"], active: true });
   });
 
   it("saves a new spot and shows the server's page", async () => {
@@ -150,7 +166,7 @@ describe("Game dan WLM with real data", () => {
 
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {
     render(<GameAdmin initial={empty()} />);
-    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Guess the Spot", "Karaoke Battle", "Night Bingo", "Wahana JTP1", "Vote", "Poin WLM"]);
+    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Game di kereta", "Karaoke Battle", "Night Bingo", "Wahana JTP1", "Vote", "Poin WLM"]);
     expect(screen.queryByText(/Kuis live/)).toBeNull();
   });
 

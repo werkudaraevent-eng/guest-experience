@@ -12,7 +12,7 @@ describe("the game a rundown session holds", () => {
   });
 
   it("reads a game's full name in the description when the title names none", () => {
-    expect(gameOfSession({ title: "Kereta ke Malang", description: "Games on board: Guess the Spot di awal perjalanan." })).toEqual({ key: "guess-the-spot", label: "Guess the Spot", href: "/wam2026/game/guess-the-spot" });
+    expect(gameOfSession({ title: "Kereta ke Malang", description: "Games on board: Guess the Spot di awal perjalanan." })).toEqual({ key: "guess-the-spot", label: "game di kereta", href: "/wam2026/game/guess-the-spot" });
     expect(key("Team Building", "Dimainkan: Wahana Jatim Park 1.")).toBe("wahana");
   });
 

@@ -889,6 +889,30 @@ Diminta pemilik: persen dan apa yang divote bisa diubah, karena bukan hanya Kara
 - HP peserta berganti giliran sendiri dalam sekitar 5 detik.
 - **Migrasi** `202612260021_main_wam_vote_fleksibel.sql` hanya menambah kolom. Sebelum dijalankan (`readNewColumns`), vote biasa dan Karaoke berjalan seperti dulu dan pengaturan barunya tidak ditawarkan.
 
+## Game di kereta: Guess the Spot dan Guess the Person (26 Des 2026, permintaan pemilik)
+
+Dua game dengan nama sendiri di satu layar. **Guess the Spot** menebak tempat dengan 4 pilihan. **Guess the Person** menebak orang: nama teman di foto **diketik**, tanpa pilihan. Ini menggantikan keputusan 18 Des yang meniadakan babak foto teman, dan nama "Sesi 1 · Berangkat" serta "Sesi 2 · Menjelang tiba".
+
+- **Nama** (`gtsGameName`): baris sesi yang masih berjudul "Sesi N ..." tampil dengan nama gamenya, jadi data lama tidak perlu diubah. Judul lain adalah nama pilihan panitia (Admin, Game dan WLM, Game di kereta). "Game di kereta" adalah nama bersama di Agenda, kendali panitia, tautan layar TV, dan baris Klasemen, karena poin keduanya dijumlah di sana.
+- **Yang menentukan gamenya adalah kategori spot.** Spot berkategori `teman` membuat tingkatnya tebak orang; tidak ada pengaturan tersendiri dan **tanpa migrasi**. Guess the Person hanya menampilkan slot yang terisi, jadi panitia memilih 1 sampai 5 foto (`gtsShownLevels`; angka di TV ikut).
+- **Tetap sama:** menyusun foto, target waktu, poin susun, satu kali jawab per tingkat, rata-rata anggota di Klasemen.
+- **Isi spot `teman`:** `name` memuat semua orang di foto dipisah " & " (`peopleIn`, 1 sampai 5 orang), `distractors[0]` memuat contoh jawaban dari panitia bila ada.
+- **Beberapa orang dalam satu foto:** satu isian per orang, urutannya bebas, boleh dikosongkan. Tiap orang dihitung sekali (`bestScores`), dan bonus tebak dibagi rata (`namesShare`).
+- **Cara main di awal saja** (`GtsTips.tsx`, pemilik, 26 Des 2026: "kasi tips di awal di semua game guess agar tidak terlalu rame"): menekan Mulai main membuka satu layar petunjuk, waktu baru berjalan sesudah tombolnya ditekan. Layar main tidak mengulang petunjuk: hanya tingkat, target, sisa intip, foto, dan isian. Melanjutkan game yang sudah dimulai langsung ke fotonya.
+- **Intip foto** (`peeks.ts`, pemilik): 1 kali di papan 4×4 dan 5×5, 2 kali mulai 6×6. Hitungannya diingat di HP, jadi keluar masuk tingkat tidak menambah jatah. Keping tidak bisa ditukar selama mengintip.
+- **Contoh jawaban** umum ada di Cara main dan memakai nama pahlawan supaya tidak menunjuk rekan. Contoh yang ditulis panitia untuk satu foto tampil di foto itu saja; contoh yang memuat nama orang di foto ditolak.
+- **Nilai nama** (`gts-nama.ts`, `ai/tugas/nilai-nama.ts`), bagian dari bonus tebak:
+  - 100 = nama lengkap. Dua kata dari nama yang panjang sudah dihitung lengkap.
+  - 70 = panggilan di Data karyawan, atau satu kata dari namanya.
+  - 40 = hampir tepat. 0 = nama orang lain atau bukan nama.
+  - Yang jelas dari namanya diputuskan tanpa AI (`sureName`). Persis nama rekan lain = 0, atau 40 bila orang di foto juga memuat nama itu. "Pak", "Bu", "Mas" dan huruf besar kecil diabaikan.
+  - Sisanya (salah ejaan, singkatan, kata sangat umum seperti "Muhammad") dinilai AI lewat Super admin, Asisten AI. Yang dikirim hanya nama orang itu dan tebakannya, **bukan fotonya**. Tebakan yang sama mendapat nilai yang sama selama server itu hidup.
+  - AI tidak menjawab dalam 12 detik per penyedia: ejaan yang memutuskan (`closeName`). Peserta tidak pernah menunggu keputusan panitia.
+- **Waktu** dihitung sampai jawaban diterima server, sebelum AI menilai.
+- **Nama tidak bocor:** sebelum menjawab, HP hanya menerima jumlah orang dan contoh jawaban dari panitia.
+- **Admin:** kategori Foto teman mengganti pengecoh dengan nama orang di foto (daftar peserta) dan contoh jawaban, dan memotong foto menjadi persegi di browser (papan puzzle persegi, foto tegak akan gepeng).
+- **Tersimpan:** `guessed_spot` memuat JSON `[{typed, score}]`; `guess_correct` = semua orang di foto disebut tepat (nilai 70 ke atas).
+
 ## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
 
 Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing punya layar besar dan salinannya di HP peserta.

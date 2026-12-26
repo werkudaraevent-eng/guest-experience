@@ -14,6 +14,7 @@ import {
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
+import { listNames, peopleIn, peopleText, PHOTO_PEOPLE_MAX } from "@/lib/main-wam/gts-nama";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
 import { KARAOKE_SCORES, nextTurnTime } from "@/lib/main-wam/karaoke";
@@ -22,12 +23,14 @@ import type { LayarGame } from "@/lib/main-wam/layar";
 import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
 import { CriteriaFields, SidesFields } from "./PenilaianEditor";
+import { squarePhoto } from "./square-photo";
 import { VoteTab } from "./VoteTab";
 
 // Kuis live has its own page tab (tabs.ts, mainWamModuleTabs); it is not repeated here (24 Dec 2026).
 type Tab = "gts" | "karaoke" | "bingo" | "wahana" | "vote" | "wlm";
 
-type SpotDraft = { id?: string; name: string; category: GtsSpotCategory; distractors: string[]; active: boolean; imageUrl: string | null };
+/** `people` and `example` are for the kategori Foto teman: who is in the photo, and the example answer shown with it. */
+type SpotDraft = { id?: string; name: string; people: string[]; example: string; category: GtsSpotCategory; distractors: string[]; active: boolean; imageUrl: string | null };
 type RideDraft = {
   id?: string; name: string; tier: RideTier; points: number; heightReq: string; photoRule: string;
   slotsPerGroup: number; active: boolean; reserve: boolean; imageUrl: string | null;
@@ -36,7 +39,7 @@ type CellDraft = { row: number; col: number; category: BingoCategory; title: str
 type TurnDraft = { id?: string; time: string; groupId: string; status: BattleStatus };
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: "gts", label: "Guess the Spot" },
+  { key: "gts", label: "Game di kereta" },
   { key: "karaoke", label: "Karaoke Battle" },
   { key: "bingo", label: "Night Bingo" },
   { key: "wahana", label: "Wahana JTP1" },
@@ -58,6 +61,11 @@ function Photo({ url, alt, large = false }: { url: string | null; alt: string; l
   if (!url) return <span className={css.thumbEmpty} style={large ? { width: 120, height: 120 } : undefined} aria-label="Belum ada foto"><ImageOff size={18} aria-hidden /></span>;
   // eslint-disable-next-line @next/next/no-img-element -- signed storage address or a local preview
   return <img src={url} alt={alt} className={large ? css.previewLarge : css.thumb} />;
+}
+
+function spotDraft(spot: GameAdminData["spots"][number]): SpotDraft {
+  const people = spot.category === "teman" ? peopleIn(spot.name) : [];
+  return { ...spot, name: people.length ? "" : spot.name, people: people.length ? people : [""], example: people.length ? spot.distractors[0] ?? "" : "", distractors: people.length ? ["", "", ""] : [...spot.distractors, "", "", ""].slice(0, 3) };
 }
 
 /**
@@ -117,10 +125,11 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     }
   }
 
-  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>, kind: "spot" | "ride", id: string | undefined, onUrl: (url: string | null) => void) {
-    const file = event.target.files?.[0];
+  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>, kind: "spot" | "ride", id: string | undefined, onUrl: (url: string | null) => void, square: boolean) {
+    const picked = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (!picked) return;
+    const file = square ? await squarePhoto(picked) : picked;
     if (preview) { onUrl(URL.createObjectURL(file)); return; }
     if (!id) return;
     setBusy(true);
@@ -146,20 +155,23 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     }
   }
 
-  function photoPicker(kind: "spot" | "ride", id: string | undefined, onUrl: (url: string | null) => void) {
+  function photoPicker(kind: "spot" | "ride", id: string | undefined, onUrl: (url: string | null) => void, square = false) {
     if (!preview && !id) return <span className={css.subText}>Simpan dulu, lalu tambahkan foto.</span>;
     return (
       <label className={css.secondaryBtn} aria-disabled={busy}>
         <ImagePlus size={16} aria-hidden /> Ganti foto
-        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => void uploadPhoto(e, kind, id, onUrl)} />
+        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => void uploadPhoto(e, kind, id, onUrl, square)} />
       </label>
     );
   }
 
   async function saveSpot(draft: SpotDraft) {
+    const people = draft.category === "teman";
+    const name = people ? peopleText(draft.people) : draft.name;
+    const shown = people ? listNames(peopleIn(name)) : name;
     const ok = await send(
-      { action: "spot_save", id: draft.id, name: draft.name, category: draft.category, distractors: draft.distractors.map(d => d.trim()).filter(Boolean), active: draft.active },
-      draft.id ? `Spot "${draft.name}" diperbarui.` : `Spot "${draft.name}" ditambahkan. Sekarang tambahkan fotonya.`,
+      { action: "spot_save", id: draft.id, name, category: draft.category, distractors: (people ? [draft.example] : draft.distractors).map(d => d.trim()).filter(Boolean), active: draft.active },
+      draft.id ? `Spot "${shown}" diperbarui.` : `Spot "${shown}" ditambahkan. Sekarang tambahkan fotonya.`,
     );
     if (ok) setEditingSpot(null);
   }
@@ -234,10 +246,10 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
           <div className={css.card}>
             <div className={css.cardHead}>
               <div>
-                <h2 className={css.cardTitle}>Bank Spot Guess the Spot ({data.spots.length})</h2>
-                <p className={css.cardSub}>Kategori Lokasi, Meme, Foto teman, atau Lainnya. Sesi 2 boleh memakai foto acak di luar lokasi.</p>
+                <h2 className={css.cardTitle}>Bank foto ({data.spots.length})</h2>
+                <p className={css.cardSub}>Guess the Person memakai kategori Foto teman: tulis siapa saja yang ada di foto, peserta mengetik namanya. Guess the Spot memakai kategori lain, dengan nama jawaban dan pengecoh.</p>
               </div>
-              <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => setEditingSpot({ name: "", category: "lokasi", distractors: ["", "", ""], active: true, imageUrl: null })}>
+              <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => setEditingSpot({ name: "", people: [""], example: "", category: "lokasi", distractors: ["", "", ""], active: true, imageUrl: null })}>
                 <Plus size={16} aria-hidden /> Tambah spot
               </button>
             </div>
@@ -247,20 +259,43 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                 <h3 className={css.cardTitle}>{editingSpot.id ? "Ubah spot" : "Spot baru"}</h3>
                 <div className={css.actionRow}>
                   <Photo url={editingSpot.imageUrl} alt={editingSpot.name || "Pratinjau spot"} large />
-                  {photoPicker("spot", editingSpot.id, url => setEditingSpot(current => (current ? { ...current, imageUrl: url } : current)))}
+                  {photoPicker("spot", editingSpot.id, url => setEditingSpot(current => (current ? { ...current, imageUrl: url } : current)), editingSpot.category === "teman")}
+                  {editingSpot.category === "teman" && (preview || editingSpot.id) && <span className={css.subText}>Foto dipotong persegi. Lihat hasilnya di sini, pastikan semua orang yang kamu tulis masih terlihat.</span>}
                 </div>
                 <div className={css.formGrid}>
-                  <label className={css.field}>
-                    Nama jawaban
-                    <input className={css.input} value={editingSpot.name} maxLength={80} onChange={e => setEditingSpot({ ...editingSpot, name: e.target.value })} placeholder="Contoh: Alun-Alun Kota Batu" />
-                  </label>
+                  {editingSpot.category !== "teman" && (
+                    <label className={css.field}>
+                      Nama jawaban
+                      <input className={css.input} value={editingSpot.name} maxLength={80} onChange={e => setEditingSpot({ ...editingSpot, name: e.target.value })} placeholder="Contoh: Alun-Alun Kota Batu" />
+                    </label>
+                  )}
+                  {editingSpot.category === "teman" && editingSpot.people.map((person, i) => (
+                    <label key={i} className={css.field}>
+                      Nama lengkap orang {i + 1}
+                      <input
+                        className={css.input}
+                        value={person}
+                        maxLength={80}
+                        list="gts-nama-peserta"
+                        onChange={e => setEditingSpot({ ...editingSpot, people: editingSpot.people.map((item, at) => (at === i ? e.target.value : item)) })}
+                        placeholder={i ? "Kosongkan untuk menghapus" : "Ketik, lalu pilih dari daftar peserta"}
+                      />
+                    </label>
+                  ))}
+                  <datalist id="gts-nama-peserta">{data.wlm.map(person => <option key={person.employeeId} value={person.name}>{person.group}</option>)}</datalist>
+                  {editingSpot.category === "teman" && (
+                    <label className={css.field}>
+                      Contoh jawaban (opsional)
+                      <input className={css.input} value={editingSpot.example} maxLength={80} onChange={e => setEditingSpot({ ...editingSpot, example: e.target.value })} placeholder="Contoh: Dari kiri, Sjahrir lalu Hatta" />
+                    </label>
+                  )}
                   <label className={css.field}>
                     Kategori
                     <select className={css.select} value={editingSpot.category} onChange={e => setEditingSpot({ ...editingSpot, category: e.target.value as GtsSpotCategory })}>
                       {Object.entries(CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </label>
-                  {[0, 1, 2].map(i => (
+                  {editingSpot.category !== "teman" && [0, 1, 2].map(i => (
                     <label key={i} className={css.field}>
                       Pengecoh {i + 1}
                       <input
@@ -276,12 +311,18 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                     </label>
                   ))}
                 </div>
+                {editingSpot.category === "teman" && (
+                  <p className={css.subText}>Nama lengkap (boleh dua kata dari nama yang panjang) dapat bonus penuh, panggilan 70%, hampir tepat 40%. Ejaan yang meleset dinilai AI. Contoh umum sudah ada di Cara main. Isi contoh jawaban hanya bila foto ini perlu petunjuk sendiri.</p>
+                )}
                 <label className={css.checkRow}>
                   <input type="checkbox" checked={editingSpot.active} onChange={e => setEditingSpot({ ...editingSpot, active: e.target.checked })} />
                   Spot aktif dipakai di sesi
                 </label>
                 <div className={css.actionRow}>
-                  <button type="button" className={css.primaryBtn} disabled={busy || !editingSpot.name.trim()} onClick={() => void saveSpot(editingSpot)}>Simpan spot</button>
+                  <button type="button" className={css.primaryBtn} disabled={busy || !(editingSpot.category === "teman" ? peopleText(editingSpot.people) : editingSpot.name.trim())} onClick={() => void saveSpot(editingSpot)}>Simpan spot</button>
+                  {editingSpot.category === "teman" && editingSpot.people.length < PHOTO_PEOPLE_MAX && (
+                    <button type="button" className={css.secondaryBtn} onClick={() => setEditingSpot({ ...editingSpot, people: [...editingSpot.people, ""] })}><Plus size={14} aria-hidden /> Tambah orang</button>
+                  )}
                   <button type="button" className={css.secondaryBtn} onClick={() => setEditingSpot(null)}>Batal</button>
                 </div>
               </div>
@@ -301,15 +342,15 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                         <td>
                           <div className={css.thumbCell}>
                             <Photo url={spot.imageUrl} alt={spot.name} />
-                            <span className={css.bold}>{spot.name}</span>
+                            <span className={css.bold}>{spot.category === "teman" ? listNames(peopleIn(spot.name)) : spot.name}</span>
                           </div>
                         </td>
                         <td><span className={css.pillNeutral}>{CATEGORY_LABELS[spot.category] ?? spot.category}</span></td>
-                        <td className={css.subText}>{spot.distractors.filter(Boolean).join(", ") || "-"}</td>
+                        <td className={css.subText}>{spot.category === "teman" ? "Diketik peserta" : spot.distractors.filter(Boolean).join(", ") || "-"}</td>
                         <td><span className={spot.active ? css.pillOk : css.pillNeutral}>{spot.active ? "Aktif" : "Nonaktif"}</span></td>
                         <td>
                           <div className={css.actionRow}>
-                            <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingSpot({ ...spot, distractors: [...spot.distractors, "", "", ""].slice(0, 3) })}><Pencil size={14} aria-hidden /> Ubah</button>
+                            <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingSpot(spotDraft(spot))}><Pencil size={14} aria-hidden /> Ubah</button>
                             <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus spot ${spot.name}?`, "Spot dan fotonya hilang dari bank spot. Slot sesi yang memakainya jadi kosong.", "Hapus spot", { action: "spot_delete", id: spot.id }, `Spot "${spot.name}" dihapus.`)} aria-label={`Hapus ${spot.name}`}><Trash2 size={14} aria-hidden /></button>
                           </div>
                         </td>
@@ -322,26 +363,26 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
           </div>
 
           <div className={css.card}>
-            <h2 className={css.cardTitle}>Sesi Guess the Spot ({data.gtsSessions.length})</h2>
-            <p className={css.cardSub}>Setiap sesi punya 5 slot: Tingkat 1 sampai 4 dan Bonus. Pilih spot untuk tiap slot.</p>
+            <h2 className={css.cardTitle}>Game di kereta ({data.gtsSessions.length})</h2>
+            <p className={css.cardSub}>Setiap game punya 5 slot: Tingkat 1 sampai 4 dan Bonus. Pilih foto untuk tiap slot.</p>
             <div className={css.actionRow}>
               <label className={css.field}>
-                Nama sesi baru
-                <input className={css.input} value={newSession} maxLength={80} onChange={e => setNewSession(e.target.value)} placeholder="Contoh: Sesi 1 · Berangkat" />
+                Nama game baru
+                <input className={css.input} value={newSession} maxLength={80} onChange={e => setNewSession(e.target.value)} placeholder="Contoh: Guess the Person" />
               </label>
               <button
                 type="button"
                 className={css.primaryBtn}
                 disabled={busy || !newSession.trim()}
-                onClick={async () => { if (await send({ action: "gts_session_add", title: newSession.trim() }, `Sesi "${newSession.trim()}" ditambahkan.`)) setNewSession(""); }}
+                onClick={async () => { if (await send({ action: "gts_session_add", title: newSession.trim() }, `Game "${newSession.trim()}" ditambahkan.`)) setNewSession(""); }}
               >
-                <Plus size={16} aria-hidden /> Tambah sesi
+                <Plus size={16} aria-hidden /> Tambah game
               </button>
             </div>
           </div>
 
           {data.gtsSessions.length === 0 && (
-            <Empty icon={<MapPin size={28} aria-hidden />} title="Belum ada sesi">Agenda memuat GTS Sesi 1 dan Sesi 2 di kereta. Tambahkan keduanya di atas.</Empty>
+            <Empty icon={<MapPin size={28} aria-hidden />} title="Belum ada game">Agenda memuat Guess the Spot dan Guess the Person di kereta. Tambahkan keduanya di atas.</Empty>
           )}
 
           {data.gtsSessions.map(s => (
@@ -349,6 +390,10 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               <div className={css.cardHead}>
                 <div className={css.actionRow}>
                   <h3 className={css.cardTitle}>{s.title}</h3>
+                  <label className={css.field}>Ubah nama<input
+                    key={`${s.id}-${s.title}`} className={css.input} defaultValue={s.title} maxLength={80} disabled={busy} aria-label={`Ubah nama ${s.title}`}
+                    onBlur={e => { const title = e.target.value.trim(); if (title && title !== s.title) void send({ action: "gts_session_rename", id: s.id, title }, `Nama game menjadi "${title}".`); }}
+                  /></label>
                   {s.window && <span className={css.cardSub}>{s.window}</span>}
                 </div>
                 <div className={css.actionRow}>
@@ -361,9 +406,12 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                   >
                     {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
-                  <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus sesi ${s.title}?`, "Sesi dan kelima slotnya ikut terhapus.", "Hapus sesi", { action: "gts_session_delete", id: s.id }, `Sesi "${s.title}" dihapus.`)} aria-label={`Hapus ${s.title}`}><Trash2 size={14} aria-hidden /></button>
+                  <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus game ${s.title}?`, "Game dan kelima slotnya ikut terhapus.", "Hapus game", { action: "gts_session_delete", id: s.id }, `Game "${s.title}" dihapus.`)} aria-label={`Hapus ${s.title}`}><Trash2 size={14} aria-hidden /></button>
                 </div>
               </div>
+              {s.levels.some(l => l.spotId && spotsById.get(l.spotId)?.category === "teman") && (
+                <p className={css.cardSub}>Peserta mengetik nama orang di foto. Slot tanpa foto tidak tampil ke peserta, jadi jumlah foto mengikuti slot yang kamu isi.</p>
+              )}
               <div className={css.tableWrap}>
                 <table className={css.table}>
                   <thead>
@@ -385,7 +433,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                           <td>
                             <select className={css.select} aria-label={`Spot ${s.title} ${l.label}`} value={l.spotId ?? ""} disabled={busy} onChange={e => slot({ spotId: e.target.value || null })}>
                               <option value="">Belum dipilih</option>
-                              {data.spots.map(sp => <option key={sp.id} value={sp.id}>{sp.name} ({CATEGORY_LABELS[sp.category] ?? sp.category}){sp.active ? "" : " · nonaktif"}</option>)}
+                              {data.spots.map(sp => <option key={sp.id} value={sp.id}>{sp.category === "teman" ? listNames(peopleIn(sp.name)) : sp.name} ({CATEGORY_LABELS[sp.category] ?? sp.category}){sp.active ? "" : " · nonaktif"}</option>)}
                             </select>
                             {chosen && !chosen.imageUrl && <div className={css.subText}>Spot ini belum punya foto.</div>}
                           </td>

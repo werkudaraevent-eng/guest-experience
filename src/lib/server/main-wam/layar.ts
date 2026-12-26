@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { BINGO_SCHEDULE, bingoTimeLeft } from "@/lib/main-wam/bingo";
-import { gtsSessionOpen } from "@/lib/main-wam/gts";
+import { gtsGameName, gtsSessionOpen, gtsShownLevels } from "@/lib/main-wam/gts";
 import {
   LAYAR_GAMES, LAYAR_PHOTOS, LAYAR_TITLES, isLayarGame, layarSession,
   type BingoLayar, type GtsLayar, type KaraokeLayar, type LayarGame, type LayarLink, type LayarPhase, type LayarPhoto, type LayarTeam, type LayarView,
@@ -96,17 +96,20 @@ async function gtsLayar(now: Date): Promise<GtsLayar> {
   const base = { game: "guess-the-spot", now: now.toISOString(), sample: false } as const;
   if (!session) return { ...base, phase: "belum", title: "", closesAt: null, teams: [], levelsDone: 0, levelsTotal: 0 };
   const [slots, attempts] = await Promise.all([
-    db().from("mw_gts_slots").select("level").eq("session_id", session.id).limit(50),
+    db().from("mw_gts_slots").select("level,spot_id").eq("session_id", session.id).limit(50),
     all((from, to) => db().from("mw_gts_attempts").select("id,employee_id").eq("session_id", session.id).not("guessed_spot", "is", null).order("id").range(from, to)),
   ]);
   if (slots.error) mwFail(slots.error as DbError, MIGRATION);
+  const spotIds = (slots.data ?? []).map(slot => str(slot.spot_id)).filter(Boolean);
+  const colleagues = new Set(spotIds.length ? (first(await db().from("mw_gts_spots").select("id").eq("category", "teman").in("id", spotIds)) ?? []).map(row => str(row.id)) : []);
+  const levels = gtsShownLevels(slots.data ?? [], slot => ({ person: colleagues.has(str(slot.spot_id)), filled: Boolean(slot.spot_id) }));
   const members = new Set(groups.flatMap(group => group.members.map(m => m.employeeId)));
   const done = attempts.map(row => str(row.employee_id)).filter(id => members.has(id));
   const played = new Set(done);
   const teams = teamsOf(groups, id => played.has(id));
   // A closing time already past while still open means "until it is closed by hand": no countdown to show.
   const closesAt = session.closesAt && Date.parse(session.closesAt) > now.getTime() ? session.closesAt : null;
-  return { ...base, phase: session.phase, title: session.title, closesAt, teams, levelsDone: done.length, levelsTotal: totalOf(teams) * (slots.data ?? []).length };
+  return { ...base, phase: session.phase, title: gtsGameName(session.title, colleagues.size > 0), person: colleagues.size > 0, closesAt, teams, levelsDone: done.length, levelsTotal: totalOf(teams) * levels.length };
 }
 
 async function karaokeLayar(now: Date): Promise<KaraokeLayar> {
