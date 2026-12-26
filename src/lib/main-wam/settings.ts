@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LAYAR_GAMES } from "./layar";
 import {
   MAIN_WAM_MODES, MAIN_WAM_MODULES, THEME_COLOR_KEYS, THEME_IMAGE_SLOTS,
   type CarbonInputs, type MainWamContacts, type MainWamEventInfo, type MainWamMode, type MainWamModule, type MainWamSettings, type MainWamThemeSettings,
@@ -70,12 +71,13 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
   };
 }
 
-/** Layar TV: the links' version and the Vote result on screen; nothing while both are at their start. */
+/** Layar TV: the links' version, the Vote result on screen and the games with Lihat live on; nothing while all are at their start. */
 function parseLayar(value: unknown): Pick<ModuleConfig, "layar"> {
   const raw = isObject(value) ? value : {};
   const versi = Number.isInteger(raw.versi) && (raw.versi as number) > 0 ? raw.versi as number : 0;
   const voteHasil = idOrNull(raw.voteHasil);
-  return versi || voteHasil ? { layar: { versi, voteHasil } } : {};
+  const live = LAYAR_GAMES.filter(game => Array.isArray(raw.live) && raw.live.includes(game));
+  return versi || voteHasil || live.length ? { layar: { versi, voteHasil, live } } : {};
 }
 
 function parseImage(value: unknown): ThemeImageRef | null {
@@ -190,7 +192,7 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     replacePraWam: input.moduleConfig.replacePraWam ?? current.moduleConfig.replacePraWam ?? false,
     // Saved from Admin → Moderasi & Acara, never from Pengaturan: kept as it is.
     ...(current.moduleConfig.klasemenTampil ? { klasemenTampil: true } : {}),
-    // Saved from Game dan WLM and the panitia's Vote screen.
+    // Saved from Game dan WLM and the panitia's Game screens.
     ...(current.moduleConfig.layar ? { layar: current.moduleConfig.layar } : {}),
   };
   if (input.theme) {

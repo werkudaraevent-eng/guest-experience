@@ -9,7 +9,6 @@ import { acceptPhotos } from "@/lib/pra-wam/photo";
 import { mainWamApi } from "@/lib/routes";
 import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, type WahanaRideView, type WahanaStatus, type WahanaTierName, type WahanaView } from "@/lib/main-wam/wahana";
 import { prepareWahanaPhoto, uploadWahanaPhoto, type WahanaTicket } from "./wahanaFoto";
-import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
 import wcss from "./wahana.module.css";
 
@@ -73,14 +72,13 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
 
   return (
     <ScreenContent>
-      <LiveLink game="wahana" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               {view.group && <GroupBadge number={view.group.number} size="s" label={`Kelompok ${view.group.number} ${view.group.name}`} />}
               <div>
-                <p className={css.kicker}>GAME 4 · JATIM PARK 1 · 09.00 sampai 13.00</p>
+                <p className={css.kicker}>GAME 4 · JATIM PARK 1{view.hours && ` · ${clock(view.hours.startsAt)} sampai ${clock(view.hours.endsAt)}`}</p>
                 <h2 className={css.heading}>Wahana Jatim Park 1</h2>
               </div>
             </div>

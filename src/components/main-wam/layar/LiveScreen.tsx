@@ -1,8 +1,10 @@
 "use client";
 
+import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { countdownText, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
+import { countdownText, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { mainWamPath } from "@/lib/routes";
 import css from "../game/game.module.css";
 import { endOf } from "./LayarTv";
 import live from "./live.module.css";
@@ -75,11 +77,17 @@ function Photos({ photos, empty }: { photos: LayarPhoto[]; empty: string }) {
   );
 }
 
+/** Lihat live while the panitia keeps it off: from an old link, or switched off while watching. */
+export function LiveClosed({ game }: { game: LayarGame }) {
+  return <ScreenContent><EmptyState icon={<Tv />} title="Lihat live sedang ditutup" action={<Button href={mainWamPath.game(game)}>Kembali ke game</Button>}>{`Panitia belum membuka Lihat live untuk ${LAYAR_TITLES[game]}.`}</EmptyState></ScreenContent>;
+}
+
 /** The participants' live view of a game: the big screen's own numbers, laid out for a phone. */
 export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: string | null }) {
-  const { view, stale, clock } = useLayar(initial, feedUrl, PHONE_POLL_MS);
+  const { view, stale, closed, clock } = useLayar(initial, feedUrl, PHONE_POLL_MS);
   const left = useSecondsLeft(endOf(view), view.now, clock);
   const head = headOf(view);
+  if (closed) return <LiveClosed game={view.game} />;
   return (
     <ScreenContent>
       <div className={css.stack}>

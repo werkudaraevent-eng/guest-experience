@@ -10,6 +10,7 @@ import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { ServiceError } from "../config";
 import { isR2Configured, presignDownload, presignUpload, removeObjects, verifyUpload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
+import { gameHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
@@ -100,7 +101,7 @@ async function imageUrl(key: string | null | undefined, seconds = 3600): Promise
 export async function wahanaView(context: MainWamContext, now = Date.now()): Promise<WahanaView> {
   const group = context.viewer.group;
   const realGroup = !!group && UUID.test(group.id);
-  const rides = await readRides();
+  const [rides, hours] = await Promise.all([readRides(), gameHours("wahana")]);
   if ((!rides.rows.length || (group && !realGroup)) && (await demoOn())) return sampleWahanaView();
   const shown = rides.rows.filter(ride => ride.is_reserve !== true);
   const ready = rides.migrated && isR2Configured();
@@ -108,7 +109,7 @@ export async function wahanaView(context: MainWamContext, now = Date.now()): Pro
 
   if (!realGroup || !rides.migrated) {
     return {
-      sample: false, ready, group: null, points: 0, members: [], submissions: [],
+      hours, sample: false, ready, group: null, points: 0, members: [], submissions: [],
       rides: await Promise.all(shown.map(async ride => rideView(ride, await imageUrl(ride.image_key), [], [], me, new Map(), now))),
     };
   }
@@ -131,7 +132,7 @@ export async function wahanaView(context: MainWamContext, now = Date.now()): Pro
   const rideName = new Map(rides.rows.map(ride => [ride.id, ride.name]));
 
   return {
-    sample: false, ready, group: { id: group.id, number: group.number, name: group.name }, points,
+    hours, sample: false, ready, group: { id: group.id, number: group.number, name: group.name }, points,
     members: [...nameOf.keys()].map(id => ({ id, name: name(id), count: personRides(id, play.slots, play.submissions, now).size }))
       .sort((a, b) => a.name.localeCompare(b.name, "id")),
     rides: await Promise.all(shown.map(async ride => rideView(ride, await imageUrl(ride.image_key), play.slots, play.submissions, me, nameOf, now))),

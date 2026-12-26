@@ -7,7 +7,6 @@ import { ActionBar, Banner, Button, GroupBadge, Pill, useToast } from "@/compone
 import type { VoteForMe, VoteStatus, VoteView } from "@/lib/main-wam/vote";
 import { mainWamApi } from "@/lib/routes";
 import { failText, MwRequestError, mwRequest } from "../../peserta/request";
-import { LiveLink } from "../../layar/LiveLink";
 import { clockText, useRemaining } from "./useRemaining";
 import css from "../game.module.css";
 
@@ -103,7 +102,6 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
   if (!vote) {
     return (
       <ScreenContent>
-        <LiveLink game="vote" />
         <div className={css.stack}>
           <section className={css.card}>
             <span className={css.kicker}>VOTE</span>
@@ -165,7 +163,6 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
 
   return <>
     <ScreenContent>
-      <LiveLink game="vote" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>

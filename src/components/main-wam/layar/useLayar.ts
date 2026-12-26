@@ -11,11 +11,12 @@ const STALE_AFTER = 3;
 
 /**
  * A layar's view kept fresh from `url`, never while the tab is hidden. A failed read keeps what is on screen
- * and asks again; after three in a row `stale` is true. No url (a preview): the view stays as given.
+ * and asks again; after three in a row `stale` is true. `closed`: the server answered that the panitia switched it off. No url (a preview): the view stays as given.
  */
-export function useLayar<T extends LayarView>(initial: T, url: string | null, every: number): { view: T; stale: boolean; clock: () => number } {
+export function useLayar<T extends LayarView>(initial: T, url: string | null, every: number): { view: T; stale: boolean; closed: boolean; clock: () => number } {
   const [view, setView] = useState(initial);
   const [misses, setMisses] = useState(0);
+  const [closed, setClosed] = useState(false);
   const offset = useRef<number | null>(null);
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export function useLayar<T extends LayarView>(initial: T, url: string | null, ev
         try {
           const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
           const body = await response.json() as { ok?: boolean; data?: T };
+          if (!stopped) setClosed(response.status === 403);
           if (!response.ok || !body.ok || !body.data) throw new Error("layar");
           if (stopped) return;
           offset.current = Date.parse(body.data.now) - Date.now();
@@ -46,7 +48,7 @@ export function useLayar<T extends LayarView>(initial: T, url: string | null, ev
     if (offset.current === null) offset.current = Date.parse(initial.now) - Date.now();
     return Date.now() + offset.current;
   });
-  return { view, stale: misses >= STALE_AFTER, clock };
+  return { view, stale: misses >= STALE_AFTER, closed, clock };
 }
 
 /** Seconds left to `end` on the server's clock, ticking; the first paint uses the view's own time (no hydration mismatch). */
