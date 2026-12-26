@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
-import { MAX_JOBS, categoryLabels, employeeCategories, jobPostLabels, jobPosts, primaryFields, tidyJob, type Employee, type EmployeeCategory, type EmployeeJob, type JobPost } from "@/lib/employees";
+import { MAX_JOBS, categoryLabels, employeeCategories, jobPostLabels, jobPosts, primaryFields, sameJobs, tidyJob, type Employee, type EmployeeCategory, type EmployeeJob, type JobPost } from "@/lib/employees";
 import { BUSINESS_UNITS, DEFAULT_BUSINESS_UNIT, buCode, leadDepartments, type Leads } from "@/lib/pra-wam/leads";
 import { GENDERS, asGender, genderLabels } from "@/lib/pra-wam/call-name";
 import type { PraWamRole } from "@/lib/pra-wam/roles";
@@ -121,12 +121,21 @@ export function EmployeeEditor({ person, jobs: initialJobs, roles, departments, 
   function submit() {
     const found: typeof problems = {};
     if (draft.full_name.trim().length < 2) found.full_name = "Isi nama lengkap.";
-    jobs.forEach((job, index) => {
+    // Jobs left as they were are not checked: a department HR never filled must not hold back another
+    // change, such as Nonaktif (26 Des 2026).
+    const jobsKept = !!person && !!initialJobs?.length && sameJobs(initialJobs, jobs);
+    if (!jobsKept) jobs.forEach((job, index) => {
       if (!job.department.trim()) found[`job${index}-department`] = "Isi departemen.";
       if (job.post === "staf" && !job.job_title.trim()) found[`job${index}-job_title`] = "Isi nama jabatan.";
     });
     if (draft.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(draft.email.trim())) found.email = "Email tidak valid.";
-    if (Object.keys(found).length) { setProblems(found); return; }
+    if (Object.keys(found).length) {
+      setProblems(found);
+      // The form is long and Simpan stays at the bottom: go to the first field to fix, so it is seen.
+      const fields = Object.keys(found).map(key => document.getElementById(`${id}-${key}`)).filter(field => field !== null);
+      fields.sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)[0]?.focus();
+      return;
+    }
     const saved = jobs.map(tidyJob);
     // The Utama job fills the person's own columns; an empty office takes the BU's code.
     onSave({ ...draft, full_name: draft.full_name.trim(), ...primaryFields(saved, draft.office) }, saved, nextRoles);
