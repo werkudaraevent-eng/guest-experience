@@ -1,76 +1,30 @@
-.card {
-  gap: var(--mw-space-12);
-}
+/* Beranda's Klasemen card: a sentence, then the six kelompok as columns in their own colours. Tokens only. */
+.card { gap: var(--mw-space-12); }
+.story { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.story b { font: var(--mw-type-headline); color: var(--mw-text-1); text-wrap: balance; }
+.story span { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mw-space-8);
-  flex-wrap: wrap;
-}
-
-.titleRow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mw-space-8);
-}
-
-.icon {
-  width: 16px;
-  height: 16px;
-  color: var(--mw-primary-strong);
-  flex: none;
-}
-
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mw-space-4);
-  font: var(--mw-type-label);
-  color: var(--mw-primary-strong);
-}
-
-.link > svg {
-  width: 16px;
-  height: 16px;
-}
-
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--mw-space-8);
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: var(--mw-space-12);
-  padding: var(--mw-space-8) var(--mw-space-12);
-  border-radius: var(--mw-radius-12);
-  background: var(--mw-surface-2);
-}
-
-.rank {
-  min-width: 18px;
-  font: var(--mw-type-label-lg);
-  font-variant-numeric: tabular-nums;
-  color: var(--mw-brand-deep);
-}
-
-.name {
-  flex: 1 1 auto;
-  min-width: 0;
-  font: var(--mw-type-body-strong);
-  color: var(--mw-text-1);
-  overflow-wrap: anywhere;
-}
-
-.score {
-  font: var(--mw-type-label-lg);
-  font-variant-numeric: tabular-nums;
-  color: var(--mw-primary-strong);
-}
+.race { position: relative; list-style: none; margin: var(--mw-space-4) 0 0; padding: 0; display: flex; gap: var(--mw-space-8); }
+/* One line under all the columns. */
+.race::after { content: ""; position: absolute; left: 0; right: 0; top: var(--race-h, 128px); border-top: 1px solid var(--mw-outline-2); }
+/* Nobody has a point yet: no room kept for columns that are not there. */
+.race[data-empty] { --race-h: 28px; }
+.lane { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.column { align-self: stretch; height: var(--race-h, 128px); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--mw-space-4); }
+.total { font: var(--mw-type-caption-strong); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+/* From zero: a column is exactly its share of the highest total; a kelompok with none keeps a thin foot. */
+.bar { width: 100%; max-width: 40px; height: max(4px, calc(var(--share) * 108px)); display: flex; justify-content: center; padding-top: var(--mw-space-8); border-radius: var(--mw-radius-12) var(--mw-radius-12) 0 0; overflow: hidden; color: var(--mw-on-primary); transform-origin: bottom; animation: rise var(--mw-motion-expand) both; }
+.bar > svg { flex: none; width: 18px; height: 18px; }
+.bar[data-group="1"] { background: var(--mw-group-1); }
+.bar[data-group="2"] { background: var(--mw-group-2); }
+.bar[data-group="3"] { background: var(--mw-group-3); }
+.bar[data-group="4"] { background: var(--mw-group-4); }
+.bar[data-group="5"] { background: var(--mw-group-5); }
+.bar[data-group="6"] { background: var(--mw-group-6); }
+.name { align-self: stretch; margin: 6px -4px 0; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.lane[data-mine] .name { font: var(--mw-type-caption-strong); color: var(--mw-text-1); }
+.mine { font: var(--mw-type-caption-strong); color: var(--mw-primary-strong); }
+@keyframes rise { from { transform: scaleY(0.4); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
+/* The smallest phones: the names (up to six letters) stay on one line. */
+@media (max-width: 359.98px) { .race { gap: 3px; } .name.name { font-size: 11px; } }

@@ -175,8 +175,8 @@
 button.offlineAction[aria-disabled="true"] { background: var(--mw-disabled-bg); color: var(--mw-disabled-fg); border-color: var(--mw-outline); box-shadow: none; cursor: not-allowed; }
 
 /* ── Beranda's card and Saya's row ── */
-.tile { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: var(--mw-space-16); }
-.tileThumb { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; border: 1px solid var(--mw-outline); background: var(--mw-map-land); }
+.tile.tile { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: var(--mw-space-16); padding: var(--mw-space-8) var(--mw-space-16) var(--mw-space-8) var(--mw-space-8); }
+.tileThumb { width: 88px; height: 88px; border-radius: var(--mw-radius-12); overflow: hidden; background: var(--mw-map-land); }
 .tileThumb svg { display: block; width: 100%; height: 100%; }
 .tileText { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .tileTitle { font: var(--mw-type-subtitle); color: var(--mw-text-1); }
