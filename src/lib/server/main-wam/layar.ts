@@ -9,7 +9,7 @@ import {
 } from "@/lib/main-wam/layar";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
 import type { MwGroup } from "@/lib/main-wam/types";
-import { effectiveStatus, isOwnOption, topThree } from "@/lib/main-wam/vote";
+import { effectiveStatus, optionGroup, topThree } from "@/lib/main-wam/vote";
 import { isLiveSlot } from "@/lib/main-wam/wahana";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
 import { layarPath } from "@/lib/routes";
@@ -23,7 +23,7 @@ import { mwFail, mwMissing, type DbError } from "./errors";
 import { karaokeControlView } from "./karaoke";
 import { listGroupsReal } from "./read";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
-import { readBallots, readOptions, readSessions, shownVoteResult, VOTE_MIGRATION } from "./vote";
+import { juryIds, readBallots, readOptions, readSessions, shownVoteResult, VOTE_MIGRATION } from "./vote";
 
 /*
  * Layar TV and Lihat live of the five games: one read per game, for the public big screen (/layar/{key}/{game}) and
@@ -116,7 +116,7 @@ async function karaokeLayar(now: Date): Promise<KaraokeLayar> {
     game: "karaoke", now: now.toISOString(), sample: false, mode: view.live.screenMode,
     teams: groups.map(({ number, name }) => ({ number, name })),
     turns: view.turns.map(t => ({ id: t.id, order: t.order, time: t.time, status: t.status, team: { number: groups.find(group => group.id === t.groupId)?.number ?? null, name: t.group } })),
-    activeId: view.live.activeId, voting: view.live.voting, counts: { audience, audienceTotal, bod, bodTotal },
+    activeId: view.live.activeId, voting: view.live.voting, counts: { audience, audienceTotal, bod, bodTotal }, criteria: view.criteria.map(item => item.label),
   };
 }
 
@@ -173,28 +173,35 @@ async function voteLayar(now: Date): Promise<VoteLayar> {
   // The open vote; else the result the panitia shows; else the one closed last; else the next.
   const session = sessions.find(item => status(item) === "dibuka") ?? closed.find(item => item.id === shown) ?? closed[closed.length - 1] ?? sessions[0];
   if (!session) {
-    return { ...base, stage: "kosong", title: "", description: "", session: { index: 0, total: 0 }, options: [], voters: 0, total: 0, teams: [], bod: { done: 0, total: 0 }, closesAt: null, winners: [] };
+    return { ...base, stage: "kosong", title: "", description: "", session: { index: 0, total: 0 }, options: [], voters: 0, total: 0, teams: [], bod: { done: 0, total: 0 }, closesAt: null, winners: [], turns: false, activeId: null, criteria: [], judges: "semua" };
   }
-  const [options, ballots, { data: groups }, bodR] = await Promise.all([
+  const [options, ballots, { data: groups }, jury] = await Promise.all([
     readOptions([session.id]),
     readBallots([session.id]),
     listGroupsReal(),
-    db().from("pw_roles").select("employee_id").eq("role", "bod").limit(100),
+    juryIds(),
   ]);
-  const juries = new Set(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(row => str(row.employee_id)));
-  const voted = new Set(ballots.map(ballot => ballot.voterId));
-  const teams = teamsOf(groups, id => voted.has(id));
+  const { turns, criteria, bodWeight } = session.settings;
   const state = status(session);
+  const groupOf = (label: string) => optionGroup(label, groups);
+  // Judged in turns: who has judged the option open now, and its own kelompok is not waited for.
+  const active = turns && state === "dibuka" ? options.find(option => option.id === session.activeOptionId) : undefined;
+  const voted = new Set(ballots.filter(ballot => !active || ballot.optionId === active.id).map(ballot => ballot.voterId));
+  const own = active ? groupOf(active.label) : null;
+  // The BOD jury is counted on its own line, as on the panitia's control, also for a juror who is in a kelompok.
+  const participants = groups.filter(group => group.number !== own).map(group => ({ ...group, members: group.members.filter(member => !jury.has(member.employeeId)) }));
+  const teams = bodWeight === 100 ? [] : teamsOf(participants, id => voted.has(id));
   const stage = state === "dibuka" ? "buka" : state === "menunggu" ? "siap" : session.id === shown ? "hasil" : "tutup";
   const byLabel = new Map(options.map(option => [option.label, option.id]));
   return {
     ...base, stage, title: session.title, description: session.description,
     session: { index: sessions.indexOf(session) + 1, total: sessions.length },
-    options: options.map(option => ({ id: option.id, name: option.label, group: groups.find(group => isOwnOption(option.label, group))?.number ?? null })),
+    options: options.map(option => ({ id: option.id, name: option.label, group: groupOf(option.label) })),
     voters: teams.reduce((sum, team) => sum + team.done, 0), total: totalOf(teams), teams,
-    bod: { done: [...juries].filter(id => voted.has(id)).length, total: juries.size },
+    bod: bodWeight === 0 ? { done: 0, total: 0 } : { done: [...jury].filter(id => voted.has(id)).length, total: jury.size },
     closesAt: session.closesAt,
-    winners: stage === "hasil" ? topThree(options, ballots).flatMap(label => byLabel.get(label) ?? []) : [],
+    winners: stage === "hasil" ? topThree(options, ballots, session.settings).flatMap(label => byLabel.get(label) ?? []) : [],
+    turns, activeId: active?.id ?? null, criteria: criteria.list.map(item => item.label), judges: bodWeight === 100 ? "bod" : bodWeight === 0 ? "peserta" : "semua",
   };
 }
 

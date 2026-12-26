@@ -14,9 +14,9 @@ export async function GET() {
   });
 }
 
-const DONE = { buka: "Vote dibuka.", tutup: "Vote ditutup.", tampilkan: "Juara tampil di layar.", sembunyikan: "Juara disembunyikan dari layar." } as const;
+const DONE = { buka: "Vote dibuka.", tutup: "Vote ditutup.", tampilkan: "Juara tampil di layar.", sembunyikan: "Juara disembunyikan dari layar.", giliran: "Giliran penilaian diperbarui." } as const;
 
-/** POST {id, action}: buka (for its duration) or tutup a session, tampilkan or sembunyikan its winners on the big screen (panitia); the answer is the board again. */
+/** POST {id, action}: buka (for its duration) or tutup a session, giliran {optionId} for one judged in turns, tampilkan or sembunyikan its winners on the big screen (panitia); the answer is the board again. */
 export async function POST(request: Request) {
   return handle(async () => {
     apiOnlyFor(await requireMainWamApi(), "kelola");

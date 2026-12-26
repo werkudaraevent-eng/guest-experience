@@ -858,6 +858,17 @@ Diminta pemilik 26 Des 2026: "tidak beneran battle tapi tetap menyanyi bergilira
 - **Baris lama yang masih berpasangan** dibaca sebagai dua penampilan (`turnsOf`; yang kedua mulai di tengah menuju baris berikutnya, jadi 20.40, 20.48, 20.56 dan seterusnya) dan mendapat baris sendiri pada langkah pertama panitia atau admin (`splitKaraokePairs`).
 - Aturan menilai dan rumus poin tidak berubah: tiap kelompok mendapat poinnya sendiri. Nilai tidak tampil di HP maupun TV.
 
+## Vote dan Karaoke yang bisa diatur (26 Des 2026, permintaan pemilik)
+
+Diminta pemilik: persen dan apa yang divote bisa diubah, karena bukan hanya Karaoke yang dinilai. Diatur di Admin WAM 2026, Game dan WLM, tab Vote dan Karaoke Battle.
+
+- **Tiap sesi Vote** punya pengaturan sendiri (`mw_vote_sessions.settings`): yang dinilai (2 sampai 12 pilihan, tim atau nama lain), **sekaligus** (dengan durasi) atau **bergiliran** (satu pilihan dibuka panitia, tanpa hitung mundur, `active_option_id`), sampai 5 **kriteria** bernilai 1 sampai 5, dan **bobot juri BOD** 0 sampai 100% (sisanya peserta). Tanpa pengaturan, semua suara setara dan satu nilai, persis seperti sebelumnya.
+- **Hitungan** (`lib/main-wam/penilaian.ts`, dipakai Vote dan Karaoke): kriteria satu orang digabung menurut persennya, lalu rata-rata juri dan rata-rata peserta digabung menurut bobot. Bila hanya satu pihak yang menilai, nilainya dipakai penuh. Bobot 100 atau 0 menutup vote bagi pihak yang lain. Persen dibaca saat menghitung, jadi mengubahnya sesudah ada suara menghitung ulang hasil.
+- **Karaoke** tetap 60% juri BOD dan 40% penonton dengan tiga kriteria rata sampai diubah. Nama, persen, dan jumlah kriterianya (1 sampai 3, kolom `vocal`, `stage`, `teamwork`) disimpan di `mw_karaoke_state.criteria`. Sesudah ada nilai, jumlah kriteria terkunci; nama dan persen tidak. Rumus poin Klasemen tetap nilai gabungan x 10. Vote umum tidak masuk Klasemen.
+- **Pilihan** disimpan menurut id: mengganti nama atau urutan tidak menghilangkan suara, menghapus pilihan menghapus suaranya. Menyimpan vote tanpa mengubah statusnya tidak menggeser jam tutupnya (dulu menggeser).
+- **Panitia di HP** (`kelola/game/vote`): vote yang terbuka di paling atas, satu tombol "Lanjut ke {pilihan}", "Jeda penilaian", dan tombol per pilihan untuk urutan lain. Peserta dan juri BOD dihitung terpisah, juga di TV. HP peserta berganti giliran sendiri dalam sekitar 5 detik.
+- **Migrasi** `202612260021_main_wam_vote_fleksibel.sql` hanya menambah kolom. Sebelum dijalankan (`readNewColumns`), vote biasa dan Karaoke berjalan seperti dulu dan pengaturan barunya tidak ditawarkan.
+
 ## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
 
 Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing punya layar besar dan salinannya di HP peserta.

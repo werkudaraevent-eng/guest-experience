@@ -237,3 +237,6 @@
   background: #F1ECE6;
   color: #8A7B6E;
 }
+
+/* A narrow cell never squeezes a button's icon. */
+.primaryBtn svg, .secondaryBtn svg, .dangerBtn svg { flex: none; }

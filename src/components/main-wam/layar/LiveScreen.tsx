@@ -23,7 +23,10 @@ function headOf(view: LayarView): Head {
     case "vote": {
       const pill = { kosong: "Belum mulai", siap: "Segera dibuka", buka: "Langsung", tutup: "Ditutup", hasil: "Hasil" }[view.stage];
       if (view.stage === "kosong") return { pill, on: false, title: "Belum ada vote", text: "Vote dibuka panitia saat acaranya tiba." };
-      return { pill, on: view.stage === "buka", title: view.title, text: view.stage === "tutup" ? "Tiga juara tampil di sini saat diumumkan." : view.description, count: view.stage === "siap" ? undefined : { value: view.voters, of: `dari ${view.total} pemilih`, total: view.total } };
+      const active = view.options.find(option => option.id === view.activeId);
+      const text = view.stage === "tutup" ? "Tiga juara tampil di sini saat diumumkan." : active ? `Sekarang menilai ${active.name}.` : view.stage === "buka" && view.turns ? "Menunggu giliran berikutnya." : view.description;
+      const count = view.judges === "bod" ? { value: view.bod.done, of: `dari ${view.bod.total} juri BOD sudah menilai`, total: view.bod.total } : { value: view.voters, of: `dari ${view.total} pemilih`, total: view.total };
+      return { pill, on: view.stage === "buka", title: view.title, text, count: view.stage === "siap" || (view.stage === "buka" && view.turns && !active) ? undefined : count };
     }
     case "karaoke": {
       const turn = layarTurn(view);
@@ -99,7 +102,7 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
         </section>
 
         {view.game === "guess-the-spot" && view.teams.length > 0 && <Teams title="Ikut main per kelompok" teams={view.teams} />}
-        {view.game === "vote" && view.stage === "buka" && <Teams title="Sudah memilih per tim" teams={view.teams} />}
+        {view.game === "vote" && view.stage === "buka" && view.teams.length > 0 && (!view.turns || view.activeId) && <Teams title="Sudah memilih per tim" teams={view.teams} />}
         {view.game === "vote" && view.stage === "hasil" && (
           <section className={css.card}>
             {view.winners.map((id, i) => {

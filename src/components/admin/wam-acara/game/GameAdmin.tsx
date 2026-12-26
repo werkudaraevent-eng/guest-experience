@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useState, type ChangeEvent, type ReactNode } from "react";
-import { FerrisWheel, Grid3x3, ImageOff, ImagePlus, MapPin, MicVocal, Pencil, Plus, Trash2, Trophy, Vote } from "lucide-react";
+import { FerrisWheel, Grid3x3, ImageOff, ImagePlus, MapPin, MicVocal, Pencil, Plus, Trash2, Trophy } from "lucide-react";
 import {
   BINGO_SIZE,
   sampleGameAdminData,
-  splitOptions,
   type BattleStatus,
   type BingoCategory,
   type GameAction,
@@ -16,11 +15,14 @@ import {
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
-import { mainWamAdminApi, mainWamAdminPath } from "@/lib/routes";
-import { nextTurnTime } from "@/lib/main-wam/karaoke";
+import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
+import { KARAOKE_SCORES, nextTurnTime } from "@/lib/main-wam/karaoke";
+import { criteriaProblem } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
+import { CriteriaFields, SidesFields } from "./PenilaianEditor";
+import { VoteTab } from "./VoteTab";
 
 // Kuis live has its own page tab (tabs.ts, mainWamModuleTabs); it is not repeated here (24 Dec 2026).
 type Tab = "gts" | "karaoke" | "bingo" | "wahana" | "vote" | "wlm";
@@ -32,7 +34,6 @@ type RideDraft = {
 };
 type CellDraft = { row: number; col: number; category: BingoCategory; title: string; description: string; points: number; saved: boolean };
 type TurnDraft = { id?: string; time: string; groupId: string; status: BattleStatus };
-type VoteDraft = { id?: string; title: string; durationMin: number; status: GameStatus; options: string };
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "gts", label: "Guess the Spot" },
@@ -79,7 +80,6 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
   const [bingoSettings, setBingoSettings] = useState(data.bingoSettings);
   const [karaoke, setKaraoke] = useState(data.karaoke);
   const [editingTurn, setEditingTurn] = useState<TurnDraft | null>(null);
-  const [editingVote, setEditingVote] = useState<VoteDraft | null>(null);
 
   const groupName = (id: string | null) => data.groups.find(group => group.id === id)?.name ?? "-";
   const spotsById = new Map(data.spots.map(spot => [spot.id, spot]));
@@ -186,16 +186,6 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
       `Penampilan ${groupName(draft.groupId)} disimpan.`,
     );
     if (ok) setEditingTurn(null);
-  }
-
-  async function saveVote(draft: VoteDraft) {
-    const options = splitOptions(draft.options);
-    if (options.length < 2) { setNotice({ text: "Isi minimal dua opsi, dipisah koma.", error: true }); return; }
-    const ok = await send(
-      { action: "vote_save", id: draft.id, title: draft.title, durationMin: draft.durationMin, status: draft.status, options },
-      `Sesi vote "${draft.title}" disimpan.`,
-    );
-    if (ok) setEditingVote(null);
   }
 
   /** Every delete asks first, naming the item, in the danger colour. */
@@ -432,24 +422,28 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               <div>
                 <h2 className={css.cardTitle}>Karaoke Battle</h2>
                 <p className={css.cardSub}>
-                  Kelompok tampil bergiliran menurut jam dan langsung dinilai. Kendali saat acara memakai <Link href="/wam2026/kelola/game/karaoke" className={css.noteLink}>Ruang kontrol HP panitia</Link>.
+                  Kelompok tampil bergiliran menurut jam dan langsung dinilai. Kendali saat acara memakai <Link href={mainWamPath.gameControl("karaoke")} className={css.noteLink}>Ruang kontrol HP panitia</Link>.
                 </p>
               </div>
               <button type="button" className={css.primaryBtn} disabled={busy || !data.groups.length} onClick={() => setEditingTurn(newTurn())}>
                 <Plus size={16} aria-hidden /> Tambah penampilan
               </button>
             </div>
+            <label className={css.checkRow}>
+              <input type="checkbox" checked={karaoke.includeStandings} onChange={e => setKaraoke({ ...karaoke, includeStandings: e.target.checked })} />
+              Ikut Klasemen WAM
+            </label>
+            <SidesFields bodWeight={karaoke.bodWeight} onChange={bodWeight => setKaraoke({ ...karaoke, bodWeight })} />
+            {data.flexible ? (
+              <>
+                <h3 className={css.cardTitle}>Kriteria, masing-masing 0 sampai 100</h3>
+                <CriteriaFields list={karaoke.criteria.list} even={karaoke.criteria.even} min={1} canAdd={karaoke.criteria.list.length < KARAOKE_SCORES.length}
+                  newId={() => KARAOKE_SCORES.find(id => !karaoke.criteria.list.some(item => item.id === id)) ?? KARAOKE_SCORES[0]}
+                  onChange={criteria => setKaraoke({ ...karaoke, criteria })} />
+              </>
+            ) : <p className={css.subText}>Kriteria dan persennya bisa diubah sesudah pembaruan sistem (migrasi 202612260021).</p>}
             <div className={css.actionRow}>
-              <label className={css.checkRow}>
-                <input type="checkbox" checked={karaoke.includeStandings} onChange={e => setKaraoke({ ...karaoke, includeStandings: e.target.checked })} />
-                Ikut Klasemen WAM
-              </label>
-              <label className={css.field}>
-                Bobot Juri BOD (%)
-                <input type="number" className={css.input} style={{ width: 92 }} min={0} max={100} value={karaoke.bodWeight} onChange={e => setKaraoke({ ...karaoke, bodWeight: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })} />
-              </label>
-              <span className={css.cardSub}>Bobot Peserta: {100 - karaoke.bodWeight}%</span>
-              <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void send({ action: "karaoke_state", ...karaoke }, "Pengaturan Karaoke disimpan.")}>Simpan pengaturan</button>
+              <button type="button" className={css.secondaryBtn} disabled={busy || !!criteriaProblem(karaoke.criteria)} onClick={() => void send({ action: "karaoke_state", ...karaoke }, "Pengaturan Karaoke disimpan.")}>Simpan pengaturan</button>
             </div>
 
             {editingTurn && (
@@ -719,80 +713,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
         </section>
       )}
 
-      {tab === "vote" && (
-        <section className={css.wrap}>
-          <div className={css.card}>
-            <div className={css.cardHead}>
-              <h2 className={css.cardTitle}>Sesi Vote ({data.votes.length})</h2>
-              <button
-                type="button"
-                className={css.primaryBtn}
-                disabled={busy}
-                onClick={() => setEditingVote({ title: "", durationMin: 5, status: "belum", options: data.groups.map(group => group.name).join(", ") })}
-              >
-                <Plus size={16} aria-hidden /> Tambah sesi vote
-              </button>
-            </div>
-            {editingVote && (
-              <div className={css.editPanel}>
-                <div className={css.formGrid}>
-                  <label className={css.field}>
-                    Judul sesi vote
-                    <input className={css.input} maxLength={80} value={editingVote.title} onChange={e => setEditingVote({ ...editingVote, title: e.target.value })} />
-                  </label>
-                  <label className={css.field}>
-                    Durasi (menit)
-                    <input type="number" className={css.input} min={1} max={60} value={editingVote.durationMin} onChange={e => setEditingVote({ ...editingVote, durationMin: Number(e.target.value) || 0 })} />
-                  </label>
-                  <label className={css.field}>
-                    Status
-                    <select className={css.select} value={editingVote.status} onChange={e => setEditingVote({ ...editingVote, status: e.target.value as GameStatus })}>
-                      {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
-                  </label>
-                </div>
-                <label className={css.field}>
-                  Opsi / kandidat (pisahkan koma)
-                  <textarea className={css.textarea} value={editingVote.options} onChange={e => setEditingVote({ ...editingVote, options: e.target.value })} />
-                </label>
-                {editingVote.id && <p className={css.subText}>Opsi yang dihapus ikut menghapus suara untuk opsi itu.</p>}
-                <div className={css.actionRow}>
-                  <button type="button" className={css.primaryBtn} disabled={busy || !editingVote.title.trim() || editingVote.durationMin < 1} onClick={() => void saveVote(editingVote)}>Simpan sesi vote</button>
-                  <button type="button" className={css.secondaryBtn} onClick={() => setEditingVote(null)}>Batal</button>
-                </div>
-              </div>
-            )}
-          </div>
-          {data.votes.length === 0 ? (
-            <Empty icon={<Vote size={28} aria-hidden />} title="Belum ada sesi vote">Tambah sesi vote dengan judul, durasi, dan opsinya.</Empty>
-          ) : (
-            <div className={css.tableWrap}>
-              <table className={css.table}>
-                <thead><tr><th>Sesi Vote</th><th>Durasi</th><th>Status</th><th className={css.num}>Pemilih</th><th>Aksi</th></tr></thead>
-                <tbody>
-                  {data.votes.map(v => (
-                    <tr key={v.id}>
-                      <td>
-                        <div className={css.bold}>{v.title}</div>
-                        <div className={css.subText}>{v.options.join(", ") || "Belum ada opsi"}</div>
-                      </td>
-                      <td>{v.durationMin} menit</td>
-                      <td><span className={v.status === "dibuka" ? css.pillOk : css.pillNeutral}>{STATUS_LABELS[v.status] ?? v.status}</span></td>
-                      <td className={css.num}>{v.voters} / {data.totalVoters}</td>
-                      <td>
-                        <div className={css.actionRow}>
-                          <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setEditingVote({ id: v.id, title: v.title, durationMin: v.durationMin, status: v.status, options: v.options.join(", ") })}><Pencil size={14} aria-hidden /> Ubah</button>
-                          <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus sesi vote ${v.title}?`, "Sesi vote, opsinya, dan semua suara yang masuk ikut terhapus.", "Hapus sesi vote", { action: "vote_delete", id: v.id }, `Sesi vote "${v.title}" dihapus.`)} aria-label={`Hapus ${v.title}`}><Trash2 size={14} aria-hidden /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
+      {tab === "vote" && <VoteTab data={data} busy={busy} send={send} remove={remove} />}
 
       {tab === "wlm" && (
         <section className={css.wrap}>

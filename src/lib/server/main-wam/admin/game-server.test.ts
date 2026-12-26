@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { KARAOKE_CRITERIA } from "@/lib/main-wam/karaoke";
+import { PLAIN_VOTE, STAGE_VOTE } from "@/lib/main-wam/vote";
 import { gameActionSchema, splitOptions } from "@/lib/main-wam/admin/game-data";
 
 /*
@@ -70,7 +72,7 @@ describe("loadGameAdmin", () => {
     expect(page.gtsSessions[0].levels[0]).toMatchObject({ level: 1, grid: 4, targetSec: 60, spotId: null });
     expect(page.gtsSessions[0].levels[1]).toMatchObject({ level: 2, grid: 6, targetSec: 90, spotId: uuid(10) });
     expect(page.gtsSessions[0].levels[4].label).toBe("Bonus");
-    expect(page.votes[0]).toMatchObject({ status: "belum", options: ["OPUS"], voters: 2 });
+    expect(page.votes[0]).toMatchObject({ status: "belum", options: [{ id: uuid(31), label: "OPUS" }], voters: 2, settings: PLAIN_VOTE });
     expect(page.bingoSettings).toEqual({ aiPass: 85, aiReview: 50, maxRetries: 5 });
     expect(page.totalVoters).toBe(2);
     expect(page.wlm).toEqual([
@@ -95,18 +97,40 @@ describe("saveGameAction", () => {
     expect(slots.every(slot => slot.session_id === uuid(20))).toBe(true);
   });
 
-  it("keeps vote options whose label stays, adds new ones and removes the rest", async () => {
+  it("keeps a vote option by its id (also renamed) or its label, adds new ones and removes the rest", async () => {
     db.answer = call => {
-      if (call.table === "mw_vote_sessions" && call.op === "update") return { data: [{ id: uuid(30) }], error: null };
-      if (call.table === "mw_vote_options" && call.op === "select") return { data: [{ id: uuid(31), label: "OPUS" }, { id: uuid(32), label: "HAIKU" }], error: null };
+      if (call.table === "mw_vote_sessions") return { data: [{ id: uuid(30), title: "Tim favorit", status: "menunggu" }], error: null };
+      if (call.table === "mw_vote_options" && call.op === "select" && call.args[0] === "id,label") return { data: [{ id: uuid(31), label: "OPUS" }, { id: uuid(32), label: "HAIKU" }, { id: uuid(33), label: "ASTRA" }], error: null };
       return { data: [], error: null };
     };
-    await saveGameAction({ action: "vote_save", id: uuid(30), title: "Tim favorit", durationMin: 5, status: "belum", options: ["opus", "NEON"] });
-    expect(writes("mw_vote_sessions")[0].args[0]).toMatchObject({ status: "menunggu" });
+    await saveGameAction({ action: "vote_save", id: uuid(30), title: "Tim favorit", description: "", durationMin: 5, status: "belum", options: [{ label: "opus" }, { label: "NEON" }, { id: uuid(33), label: "Tim ASTRA" }], settings: STAGE_VOTE });
+    // The status stays, so no time of the session is touched.
+    expect(writes("mw_vote_sessions").map(call => call.args[0])).toEqual([{ title: "Tim favorit", description: null, duration_min: 5, settings: STAGE_VOTE }]);
     const options = writes("mw_vote_options");
     expect(options.find(call => call.op === "update")).toMatchObject({ args: [{ label: "opus", sort: 0 }], filters: [["eq:id", uuid(31)]] });
+    expect(options).toContainEqual(expect.objectContaining({ op: "update", args: [{ label: "Tim ASTRA", sort: 2 }], filters: [["eq:id", uuid(33)]] }));
     expect(options.find(call => call.op === "insert")?.args[0]).toEqual({ session_id: uuid(30), label: "NEON", sort: 1 });
     expect(options.find(call => call.op === "delete")?.filters).toEqual([["in:id", [uuid(32)]]]);
+  });
+
+  it("before the settings' migration saves a plain vote as before, and refuses the rest", async () => {
+    db.answer = call => (call.op === "select" && /settings|active_option_id|criteria/.test(String(call.args[0])) ? { data: null, error: { code: "42703", message: "column does not exist" } }
+      : call.table === "mw_vote_sessions" && call.op === "insert" ? { data: { id: uuid(30) }, error: null } : { data: [], error: null });
+    const vote = { action: "vote_save" as const, title: "Kostum", description: "", durationMin: 5, status: "belum" as const, options: [{ label: "OPUS" }, { label: "NEON" }] };
+    await expect(saveGameAction({ ...vote, settings: STAGE_VOTE })).rejects.toMatchObject({ status: 503 });
+    expect(writes("mw_vote_sessions")).toEqual([]);
+    const page = await saveGameAction({ ...vote, settings: PLAIN_VOTE });
+    expect(writes("mw_vote_sessions")[0].args[0]).toEqual({ title: "Kostum", description: null, duration_min: 5, status: "menunggu" });
+    expect(page.flexible).toBe(false);
+  });
+
+  it("keeps the number of Karaoke criteria once a performance was judged, but not their names", async () => {
+    db.answer = call => (call.table === "mw_karaoke_votes" ? { data: [{ id: uuid(70) }], error: null } : { data: call.filters.some(([name]) => name === "maybeSingle") ? null : [], error: null });
+    const save = (list: typeof KARAOKE_CRITERIA.list) => saveGameAction({ action: "karaoke_state", includeStandings: true, bodWeight: 70, criteria: { even: true, list } });
+    await expect(save(KARAOKE_CRITERIA.list.slice(0, 2))).rejects.toMatchObject({ status: 409 });
+    const renamed = KARAOKE_CRITERIA.list.map(item => ({ ...item, label: `${item.label} tim` }));
+    await save(renamed);
+    expect(writes("mw_karaoke_state")[0].args[0]).toMatchObject({ bod_weight_pct: 70, criteria: { list: renamed } });
   });
 
   it("writes a karaoke performance: one kelompok, its time with a dot", async () => {

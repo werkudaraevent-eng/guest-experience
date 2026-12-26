@@ -30,13 +30,57 @@ function Options({ view }: { view: VoteLayar }) {
   );
 }
 
+const Criteria = ({ names }: { names: string[] }) => (
+  <>
+    <p className={css.panelLabel}>Yang dinilai, masing-masing 1 sampai 5</p>
+    <ul className={css.riding}>{names.map(name => <li key={name}><b>{name}</b></li>)}</ul>
+  </>
+);
+
+/** Judged in turns: the option being judged, large, as on the Karaoke screen. */
+function Turn({ view }: { view: VoteLayar }) {
+  const index = view.options.findIndex(option => option.id === view.activeId);
+  const option = view.options[index];
+  if (!option) return null;
+  return (
+    <div className={css.stagePlate}>
+      <p className={css.plateLabel}>Nilai sekarang</p>
+      <div className={css.plateWho}>
+        <Badge group={option.group} fallback={index + 1} size="xl" />
+        <h1 className={cx(css.plateName, option.name.length > 9 && css.plateNameLong)}>{option.name}</h1>
+      </div>
+      <p className={css.plateSub}>{view.title}</p>
+    </div>
+  );
+}
+
 function Panel({ view }: { view: VoteLayar }) {
   const open = view.stage === "buka";
+  const waiting = view.turns && open && !view.activeId;
+  if (waiting) {
+    return (
+      <aside className={css.panel}>
+        <div className={css.counting}>
+          <p className={css.countH}>Dinilai bergiliran</p>
+          <p className={css.countP}>Penilaian dibuka panitia sesudah penampilan selesai.</p>
+        </div>
+        {view.criteria.length > 0 && <><hr className={css.rule} /><Criteria names={view.criteria} /></>}
+      </aside>
+    );
+  }
+  if (view.judges === "bod") {
+    return (
+      <aside className={css.panel}>
+        <Count label={open ? "Juri BOD sudah menilai" : "Penilaian juri BOD"} value={view.bod.done} of={`dari ${view.bod.total} juri`} total={view.bod.total} left="sudah menilai" right={open ? `${Math.max(0, view.bod.total - view.bod.done)} belum` : undefined} live={open} />
+        {view.criteria.length > 0 && <><hr className={css.rule} /><Criteria names={view.criteria} /></>}
+      </aside>
+    );
+  }
   return (
     <aside className={css.panel}>
       <Count label={open ? "Suara masuk" : "Suara akhir"} value={view.voters} of={`dari ${view.total} pemilih`} total={view.total} left="sudah memilih" right={open ? `${Math.max(0, view.total - view.voters)} belum` : undefined} live={open} />
       <hr className={css.rule} />
-      {open ? <TeamBars label="Sudah memilih per tim" teams={view.teams} /> : (
+      {open && view.turns && view.criteria.length > 0 ? <Criteria names={view.criteria} /> : open ? <TeamBars label="Sudah memilih per tim" teams={view.teams} /> : (
         <div className={css.counting}>
           <p className={css.countH}>Vote ditutup</p>
           <p className={css.countP}>Tiga juara tampil di layar ini saat diumumkan pembawa acara.</p>
@@ -86,16 +130,18 @@ export function VoteTv({ view, left, stale }: { view: VoteLayar; left: number | 
   const sub = view.session.total > 1 ? `Sesi ${view.session.index} dari ${view.session.total}` : undefined;
   if (stage === "kosong") {
     return (
-      <TvFrame game="Vote" tag={{ text: "Belum mulai" }} stale={stale} band={{ lead: "Cara memilih", text: "Buka Agenda di aplikasi WAM, tekan Buka game saat vote dibuka." }}>
+      <TvFrame game="Vote" tag={{ text: "Belum mulai" }} stale={stale} band={{ lead: "Cara memilih", text: "Buka Beranda di aplikasi WAM, tekan kartu Vote saat vote dibuka." }}>
         <div className={css.center}><h1 className={css.title}>Vote segera hadir</h1></div>
       </TvFrame>
     );
   }
+  const how = view.judges === "bod" ? "Vote ini dinilai juri BOD lewat aplikasi WAM."
+    : `Buka Beranda di aplikasi WAM, tekan kartu Vote. ${view.turns ? `Nilai ${kind} yang sedang dibuka, 1 sampai 5.` : `Beri nilai 1 sampai 5 untuk setiap ${kind}.`}`;
   const band = stage === "hasil"
-    ? { lead: "Selamat", text: `Tiga juara ${view.title}, dari nilai peserta${view.bod.total ? " dan juri BOD" : ""}.`, end: "Angka nilai tidak ditayangkan" }
+    ? { lead: "Selamat", text: `Tiga juara ${view.title}, dari nilai ${view.judges === "bod" ? "juri BOD" : `peserta${view.bod.total ? " dan juri BOD" : ""}`}.`, end: "Angka nilai tidak ditayangkan" }
     : stage === "tutup"
-      ? { lead: "Terima kasih", text: `${view.voters} orang sudah memilih untuk ${view.title}.`, end: "Hasil menunggu diumumkan" }
-      : { lead: "Cara memilih", text: `Buka Agenda di aplikasi WAM, tekan Buka game. Beri nilai 1 sampai 5 untuk setiap ${kind}.`, end: stage === "siap" ? "Vote dibuka panitia" : "Hasil diumumkan panitia" };
+      ? { lead: "Terima kasih", text: view.judges === "bod" ? `Juri BOD sudah menilai ${view.title}.` : `${view.voters} orang sudah memilih untuk ${view.title}.`, end: "Hasil menunggu diumumkan" }
+      : { lead: "Cara memilih", text: how, end: stage === "siap" ? "Vote dibuka panitia" : "Hasil diumumkan panitia" };
   const clock = stage === "buka" ? <TimeLeft seconds={left} />
     : stage === "tutup" && view.closesAt ? <Clock label="Ditutup pukul" value={wibClock(view.closesAt)} />
       : null;
@@ -104,11 +150,11 @@ export function VoteTv({ view, left, stale }: { view: VoteLayar; left: number | 
     <TvFrame game="Vote" sub={sub} clock={clock} tag={tag} band={band} stale={stale}>
       {stage === "hasil" ? <Result view={view} /> : (
         <div className={cx(css.main, stage === "siap" && css.mainWide)}>
-          <div className={css.left}>
+          {stage === "buka" && view.activeId ? <Turn view={view} /> : <div className={css.left}>
             <h1 className={cx(css.title, view.title.length > 24 && css.titleLong)}>{view.title}</h1>
             {view.description && <p className={css.desc}>{view.description}</p>}
             <Options view={view} />
-          </div>
+          </div>}
           {stage !== "siap" && <Panel view={view} />}
         </div>
       )}

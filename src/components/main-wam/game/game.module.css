@@ -241,6 +241,40 @@
   color: var(--mw-on-primary);
 }
 
+.optionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--mw-space-12);
+  min-width: 0;
+}
+.optionHead > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.criterion {
+  display: grid;
+  gap: var(--mw-space-8);
+}
+.criterionName {
+  font: var(--mw-type-label);
+  color: var(--mw-text-1);
+}
+/* Vote judged in turns, the panitia's control */
+.nowJudged {
+  display: grid;
+  gap: var(--mw-space-8);
+  padding: var(--mw-space-16);
+  border-radius: var(--mw-radius-12);
+  background: var(--mw-surface-2);
+}
+.turnList {
+  display: grid;
+  gap: var(--mw-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* Wahana member chips & cards */
 .memberStrip {
   display: flex;

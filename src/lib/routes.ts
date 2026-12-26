@@ -668,6 +668,8 @@ export const mainWamPath = {
   /* Game: guess-the-spot, night-bingo, karaoke, wahana, vote (LAYAR_GAMES, src/lib/main-wam/layar.ts). */
   /** A game's screen for participants. */
   game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
+  /** The panitia's control of a game during the event. */
+  gameControl: (game: string) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}`,
   /** What the game's big screen shows, on a phone ("Lihat live"). */
   gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
 

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { layarPath } from "../../routes";
+import { KARAOKE_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
+import { PLAIN_VOTE, voteSettingsSchema, type VoteSettings } from "../vote";
 import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "../layar";
 import { SAMPLE_GTS_SPOTS, type GtsSpotCategory } from "./sample-admin-v2";
 import {
@@ -35,8 +37,9 @@ export type GameBingoSettings = { aiPass: number; aiReview: number; maxRetries: 
 export type GameGroup = { id: string; number: number; name: string };
 /** One Karaoke performance: one kelompok on stage. */
 export type GameTurn = { id: string; time: string; groupId: string | null; status: BattleStatus };
-export type GameKaraokeState = { includeStandings: boolean; bodWeight: number };
-export type GameVote = { id: string; title: string; durationMin: number; status: GameStatus; options: string[]; voters: number };
+export type GameKaraokeState = { includeStandings: boolean; bodWeight: number; criteria: KaraokeCriteria };
+export type GameVoteOption = { id: string; label: string };
+export type GameVote = { id: string; title: string; description: string; durationMin: number; status: GameStatus; options: GameVoteOption[]; voters: number; settings: VoteSettings };
 export type GameWlmRow = { employeeId: string; name: string; group: string; personal: number };
 
 export type GameAdminData = {
@@ -49,6 +52,8 @@ export type GameAdminData = {
   turns: GameTurn[];
   karaoke: GameKaraokeState;
   votes: GameVote[];
+  /** Migration 202612260021 has run: a vote's settings and the Karaoke criteria can be saved. */
+  flexible: boolean;
   /** Everyone in a kelompok (the people who can vote). */
   totalVoters: number;
   wlm: GameWlmRow[];
@@ -68,7 +73,7 @@ export const levelLabel = (level: number) => (level === 5 ? "Bonus" : `Tingkat $
 
 export const BINGO_SIZE = 4;
 export const BINGO_DEFAULTS: GameBingoSettings = { aiPass: 85, aiReview: 50, maxRetries: 5 };
-export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: 60 };
+export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: 60, criteria: KARAOKE_CRITERIA };
 
 const id = z.string().uuid();
 /** A performance: a row, or the second kelompok of a row still saved as a pair (secondTurnId). */
@@ -76,6 +81,8 @@ const turnId = z.string().min(1).max(64);
 const text = (max: number) => z.string().trim().max(max);
 const name = (max: number) => z.string().trim().min(1).max(max);
 const status = z.enum(["belum", "dibuka", "selesai"]);
+
+export const VOTE_OPTIONS_MAX = 12;
 
 /** Every change the page sends (PUT), one item at a time. */
 export const gameActionSchema = z.discriminatedUnion("action", [
@@ -137,14 +144,18 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     status: z.enum(["menunggu", "berlangsung", "selesai"]),
   }),
   z.object({ action: z.literal("karaoke_delete"), id: turnId }),
-  z.object({ action: z.literal("karaoke_state"), includeStandings: z.boolean(), bodWeight: z.number().int().min(0).max(100) }),
+  z.object({ action: z.literal("karaoke_state"), includeStandings: z.boolean(), bodWeight: z.number().int().min(0).max(100), criteria: karaokeCriteriaSchema }),
   z.object({
     action: z.literal("vote_save"),
     id: id.optional(),
     title: name(80),
+    description: text(200),
     durationMin: z.number().int().min(1).max(60),
     status,
-    options: z.array(name(60)).min(2).max(12),
+    /** With its id a renamed option keeps its votes. */
+    options: z.array(z.object({ id: id.optional(), label: name(60) })).min(2, "Isi minimal dua pilihan.").max(VOTE_OPTIONS_MAX)
+      .refine(list => new Set(list.map(option => option.label.toLowerCase())).size === list.length, "Ada pilihan yang namanya sama."),
+    settings: voteSettingsSchema,
   }),
   z.object({ action: z.literal("vote_delete"), id }),
   z.object({ action: z.literal("layar_ganti") }),
@@ -196,10 +207,11 @@ export function sampleGameAdminData(): GameAdminData {
     turns: SAMPLE_KARAOKE_TURNS.map(turn => ({ id: turn.id, time: turn.time, groupId: groupId(turn.group), status: turn.status })),
     karaoke: KARAOKE_DEFAULTS,
     votes: SAMPLE_VOTE_SESSIONS.map(vote => ({
-      id: vote.id, title: vote.title, durationMin: vote.durationMin,
+      id: vote.id, title: vote.title, description: vote.description, durationMin: vote.durationMin, settings: PLAIN_VOTE,
       status: vote.status === "dibuka" ? "dibuka" : vote.status === "selesai" ? "selesai" : "belum",
-      options: groups.map(group => group.name), voters: vote.votersCount,
+      options: groups.map(group => ({ id: `${vote.id}-${group.id}`, label: group.name })), voters: vote.votersCount,
     })),
+    flexible: true,
     totalVoters: 57,
     wlm: [],
     layar: LAYAR_GAMES.map(game => ({ game, title: LAYAR_TITLES[game], path: layarPath("contoh", game) })),

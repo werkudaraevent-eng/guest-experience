@@ -5,15 +5,18 @@ import {
   countedGroup,
   EMPTY_COUNTS,
   inOrder,
+  KARAOKE_CRITERIA,
   KARAOKE_SCREEN_MODES,
   KaraokeRefusal,
   karaokeVoteRefusal,
+  parseKaraokeCriteria,
   sampleKaraokeView,
   secondTurnId,
   turnsOf,
   UNSET_GROUP,
   type KaraokeControlInput,
   type KaraokeCounts,
+  type KaraokeCriteria,
   type KaraokeGroup,
   type KaraokeLive,
   type KaraokeRow,
@@ -29,6 +32,7 @@ import { createPrivilegedClient } from "../supabase/admin";
 import type { MainWamContext } from "./gate";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
+import { readNewColumns } from "./kolom-baru";
 import { listGroupsReal } from "./read";
 
 /*
@@ -36,7 +40,7 @@ import { listGroupsReal } from "./read";
  * there yet (an empty view, migrated false); writers answer 503 then. Mode demo with nothing saved
  * gives the sample (src/lib/main-wam/karaoke.ts), and writes in Mode demo are refused by the gate.
  * The live row mw_karaoke_state (id 1) is made by the first step when Admin has not saved it yet;
- * a step writes only its own columns, so Admin's "Ikut klasemen" and BOD weight stay.
+ * a step writes only its own columns, so Admin's "Ikut klasemen", BOD weight and criteria stay.
  *
  * A row is one performance: its kelompok is group_a_id, group_b_id stays empty, voting_team "a" means
  * the scoring is open. Rows saved as pairs before 26 Dec 2026 are read as two performances (turnsOf)
@@ -57,21 +61,25 @@ export const karaokeRowOf = (row: Row): KaraokeRow => {
 };
 const readRows = () => db().from("mw_karaoke_battles").select("id,sort,group_a_id,group_b_id,scheduled_time,status").order("sort").limit(200);
 
-type Base = { migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number; groups: MwGroup[] };
+type Base = { migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number; criteria: KaraokeCriteria; groups: MwGroup[] };
+
+/** Admin's settings on the live row, with the criteria once migration 202612260021 has run. */
+export const readKaraokeState = (columns: string) =>
+  readNewColumns(all => db().from("mw_karaoke_state").select(all).eq("id", 1).maybeSingle(), columns, "criteria") as unknown as Promise<{ data: Row | null; error: DbError | null; fresh: boolean }>;
 
 async function readBase(): Promise<Base> {
   const groupsRead = listGroupsReal().catch(() => ({ data: [] as MwGroup[], migrated: false }));
   const [rowsR, stateR, groupsR] = await Promise.all([
     readRows(),
-    db().from("mw_karaoke_state").select("screen_mode,active_battle_id,voting_team,bod_weight_pct").eq("id", 1).maybeSingle(),
+    readKaraokeState("screen_mode,active_battle_id,voting_team,bod_weight_pct"),
     groupsRead,
   ]);
   const groups = groupsR.data;
   if (rowsR.error) {
-    if (mwMissing(rowsR.error as DbError)) return { migrated: false, turns: [], live: DEFAULT_LIVE, bodWeight: 60, groups };
+    if (mwMissing(rowsR.error as DbError)) return { migrated: false, turns: [], live: DEFAULT_LIVE, bodWeight: 60, criteria: KARAOKE_CRITERIA, groups };
     mwFail(rowsR.error as DbError, MIGRATION);
   }
-  const state = stateR.error ? null : (stateR.data as Row | null);
+  const state = stateR.error ? null : stateR.data;
   const activeId = str(state?.active_battle_id) || null;
   const second = str(state?.voting_team) === "b" ? activeId : null;
   const turns = inOrder(turnsOf(((rowsR.data ?? []) as Row[]).map(karaokeRowOf), second)).map((turn): KaraokeTurn => ({ ...turn, group: groups.find(g => g.id === turn.groupId)?.name ?? UNSET_GROUP }));
@@ -82,9 +90,10 @@ async function readBase(): Promise<Base> {
     voting: !!str(state?.voting_team),
   };
   const weight = Number(state?.bod_weight_pct);
-  return { migrated: true, turns, live, bodWeight: Number.isFinite(weight) ? weight : 60, groups };
+  return { migrated: true, turns, live, bodWeight: Number.isFinite(weight) ? weight : 60, criteria: parseKaraokeCriteria(state?.criteria), groups };
 }
 
+const criteriaList = (criteria: KaraokeCriteria) => criteria.list.map(({ id, label }) => ({ id, label }));
 const groupList = (groups: MwGroup[]): KaraokeGroup[] => groups.map(g => ({ id: g.id, name: g.name }));
 const groupOfPerson = (groups: MwGroup[], employeeId: string) => groups.find(g => g.members.some(m => m.employeeId === employeeId)) ?? null;
 
@@ -122,7 +131,7 @@ export async function karaokeView(context: MainWamContext): Promise<KaraokeView>
   const row = mineR.error ? null : (mineR.data as Row | null);
   const mine: KaraokeScores | null = row ? { vocal: Number(row.vocal), stage: Number(row.stage), teamwork: Number(row.teamwork) } : null;
   return {
-    demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight,
+    demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight, criteria: criteriaList(base.criteria),
     me: { groupId: mineGroup?.id ?? null, groupName: mineGroup?.name ?? viewer.group?.name ?? "", isBod, mine },
   };
 }
@@ -140,14 +149,16 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
   const voterGroup = groupOfPerson(base.groups, context.viewer.id);
   const refusal = karaokeVoteRefusal({ turn, live: base.live, voter: { groupId: voterGroup?.id ?? null, isBod } });
   if (refusal) throw new ServiceError(409, refusal);
+  if (base.criteria.list.some(({ id }) => input[id] === undefined)) throw new ServiceError(422, "Isi nilai setiap kriteria.");
+  const used = (id: "vocal" | "stage" | "teamwork") => (base.criteria.list.some(item => item.id === id) ? input[id] ?? 0 : 0);
   const { error } = await db().from("mw_karaoke_votes").upsert({
     battle_id: turn!.id,
     team_group_id: turn!.groupId,
     voter_id: context.viewer.id,
     is_bod: isBod,
-    vocal: input.vocal,
-    stage: input.stage,
-    teamwork: input.teamwork,
+    vocal: used("vocal"),
+    stage: used("stage"),
+    teamwork: used("teamwork"),
     updated_at: new Date().toISOString(),
   }, { onConflict: "battle_id,team_group_id,voter_id" });
   if (error) mwFail(error as DbError, MIGRATION);
@@ -159,7 +170,7 @@ export async function karaokeControlView(): Promise<KaraokeView> {
   const base = await readBase();
   if (!base.turns.length && (await demoOn())) return sampleKaraokeView();
   const counts = base.migrated ? await countsFor(base) : EMPTY_COUNTS;
-  return { demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight };
+  return { demo: false, migrated: base.migrated, turns: base.turns, live: base.live, counts, groups: groupList(base.groups), bodWeight: base.bodWeight, criteria: criteriaList(base.criteria) };
 }
 
 const check = (result: { error: unknown }) => { if (result.error) mwFail(result.error as DbError, MIGRATION); };

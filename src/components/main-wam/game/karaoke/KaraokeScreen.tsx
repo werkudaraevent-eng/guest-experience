@@ -38,7 +38,8 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const isOwnTeam = !!scoring?.groupId && scoring.groupId === me.groupId;
   const sent = !!performance && (view.demo ? sentLocal === performance : !!me.mine);
   const isEditing = !!performance && editing === performance;
-  const ready = scores.vocal !== null && scores.stage !== null && scores.teamwork !== null;
+  const ready = view.criteria.every(({ id }) => scores[id] !== null);
+  const names = new Intl.ListFormat("id-ID").format(view.criteria.map(item => item.label));
   const showForm = !!scoring && !isOwnTeam && (!sent || isEditing);
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
 
@@ -58,7 +59,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
     }
     setSending(true);
     try {
-      const { data } = await praWamRequest<KaraokeView>(mainWamApi.karaoke, { method: "POST", json: { turnId: scoring.id, vocal: scores.vocal, stage: scores.stage, teamwork: scores.teamwork } });
+      const { data } = await praWamRequest<KaraokeView>(mainWamApi.karaoke, { method: "POST", json: { turnId: scoring.id, ...Object.fromEntries(view.criteria.map(({ id }) => [id, scores[id]])) } });
       setView(data);
       setEditing(null);
       toast.show({ text: "Nilaimu terkirim", tone: "success" });
@@ -96,7 +97,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
               <h2 className={css.heading}>Yang dinilai</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>Kelompok tampil bergiliran dan langsung dinilai. Kriterianya Vokal dan harmoni, Aksi panggung, dan Kekompakan, masing-masing 0 sampai 100. Kelompokmu tidak menilai dirinya sendiri.</p>
+            <p className={css.body}>Kelompok tampil bergiliran dan langsung dinilai. Yang dinilai: {names}, {view.criteria.length > 1 ? "masing-masing " : ""}0 sampai 100. Kelompokmu tidak menilai dirinya sendiri.</p>
           </section>
         ) : isOwnTeam ? (
           <section className={css.card}>
@@ -112,13 +113,9 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
               <h2 className={css.heading}>Nilai {scoring.group}</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>Isi ketiga kriteria (0 sampai 100) lalu kirim. Kamu dapat mengubah nilai selama penilaian dibuka.</p>
+            <p className={css.body}>Isi {view.criteria.length > 1 ? "semua kriteria" : "nilainya"} (0 sampai 100) lalu kirim. Kamu dapat mengubah nilai selama penilaian dibuka.</p>
 
-            {([
-              ["vocal", "Vokal dan harmoni"],
-              ["stage", "Aksi panggung"],
-              ["teamwork", "Kekompakan"],
-            ] as const).map(([key, label]) => (
+            {view.criteria.map(({ id: key, label }) => (
               <div key={key} className={css.scoreInputRow}>
                 <div className={css.row}>
                   <span className={css.body}><b>{label}</b></span>

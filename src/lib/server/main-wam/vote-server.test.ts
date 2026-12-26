@@ -26,9 +26,11 @@ const OC = "00000000-0000-4000-a000-0000000005c1";
 const OD = "00000000-0000-4000-a000-0000000005d1";
 const NOW = new Date("2027-01-06T13:00:00Z"); // 20.00 WIB
 
-type Session = { id: string; title: string; description: string; duration_min: number; status: string; opens_at: string | null; closes_at: string | null; include_standings: boolean };
+type Session = { id: string; title: string; description: string; duration_min: number; status: string; opens_at: string | null; closes_at: string | null; include_standings: boolean; settings?: unknown; active_option_id?: string | null };
 let sessions: Session[] = [];
-let ballots: { session_id: string; option_id: string; voter_id: string; score: number }[] = [];
+let ballots: { session_id: string; option_id: string; voter_id: string; score: number; is_bod?: boolean; marks?: Record<string, number> }[] = [];
+let jury: string[] = [];
+let settled = true; // migration 202612260021 has run
 let missing: Answer["error"] | null = null;
 let upsertError: Answer["error"] | null = null;
 const options = [
@@ -47,6 +49,7 @@ const has = (q: Query, name: string) => q.calls.some(call => call[0] === name);
 const eqValue = (q: Query, column: string) => callsOf(q, "eq").find(args => args[0] === column)?.[1];
 
 function answer(q: Query): Answer {
+  if (!settled && callsOf(q, "select").some(([columns]) => /settings|active_option_id|marks/.test(String(columns)))) return { error: { code: "42703", message: "column does not exist" } };
   if (missing && q.table === "mw_vote_sessions") return { error: missing };
   switch (q.table) {
     case "mw_vote_sessions": {
@@ -67,14 +70,15 @@ function answer(q: Query): Answer {
         const rows = callsOf(q, "upsert")[0][0] as typeof ballots;
         for (const row of rows) {
           ballots = ballots.filter(b => !(b.session_id === row.session_id && b.option_id === row.option_id && b.voter_id === row.voter_id));
-          ballots.push({ session_id: row.session_id, option_id: row.option_id, voter_id: row.voter_id, score: row.score });
+          ballots.push({ session_id: row.session_id, option_id: row.option_id, voter_id: row.voter_id, score: row.score, is_bod: row.is_bod, ...(row.marks ? { marks: row.marks } : {}) });
         }
         return { data: null };
       }
       const voter = eqValue(q, "voter_id");
       return { data: ballots.filter(b => voter === undefined || b.voter_id === voter) };
     }
-    case "mw_group_members": return { data: null, count: 12 };
+    case "mw_group_members": return { data: [], count: 12 };
+    case "pw_roles": return { data: jury.map(employee_id => ({ employee_id })) };
   }
   return { data: [] };
 }
@@ -92,6 +96,8 @@ beforeEach(() => {
   missing = null;
   upsertError = null;
   ballots = [];
+  jury = [];
+  settled = true;
   sessions = [open(), { ...open({ id: S2, title: "Ide terbaik", status: "menunggu", opens_at: null, closes_at: null }) }];
 });
 
@@ -244,5 +250,83 @@ describe("the open vote for Beranda's card", () => {
   it("is for those who may vote: a BOD juror without a kelompok yes, someone without a kelompok no", async () => {
     expect(await server.openVoteFor(contextOf({ group: null }), NOW)).toBeNull();
     expect(await server.openVoteFor(contextOf({ group: null, roles: ["bod"] }), NOW)).not.toBeNull();
+  });
+});
+
+describe("a vote with its own settings", () => {
+  const criteria = { even: false, list: [{ id: "k1", label: "Suara", weight: 75 }, { id: "k2", label: "Gerak", weight: 25 }] };
+  const turns = (over: Partial<Session> = {}) => open({ closes_at: null, settings: { turns: true, bodWeight: 60, criteria }, active_option_id: null, ...over });
+  const marks = (k1: number, k2: number) => ({ k1, k2 });
+
+  it("in turns: opens without a countdown, judges only the option open now, and moves on", async () => {
+    sessions = [turns({ status: "menunggu" })];
+    await server.controlVote({ id: S1, action: "buka" }, NOW);
+    expect(sessions[0]).toMatchObject({ status: "dibuka", closes_at: null, active_option_id: null });
+    expect((await server.voteForMe(contextOf(), NOW)).vote).toMatchObject({ turns: true, active: null, options: [] });
+
+    await server.controlVote({ id: S1, action: "giliran", optionId: OB }, NOW);
+    const view = (await server.voteForMe(contextOf(), NOW)).vote!;
+    expect(view.active).toMatchObject({ id: OB, own: false });
+    expect(view.options.map(o => o.id)).toEqual([OB]);
+    expect(view.criteria).toEqual([{ id: "k1", label: "Suara" }, { id: "k2", label: "Gerak" }]);
+    await expect(server.castBallot(contextOf(), { sessionId: S1, scores: [{ optionId: OC, marks: marks(5, 5) }] }, NOW)).rejects.toMatchObject({ status: 409 });
+    await expect(server.castBallot(contextOf(), { sessionId: S1, scores: [{ optionId: OB, marks: { k1: 5 } }] }, NOW)).rejects.toMatchObject({ status: 409, message: "Beri nilai untuk setiap kriteria." });
+    await server.castBallot(contextOf(), { sessionId: S1, scores: [{ optionId: OB, marks: marks(5, 2) }] }, NOW);
+    expect(ballots).toEqual([{ session_id: S1, option_id: OB, voter_id: "p1", score: 4, is_bod: false, marks: marks(5, 2) }]);
+
+    // The next one keeps the first one's votes.
+    const board = await server.controlVote({ id: S1, action: "giliran", optionId: OC }, NOW);
+    expect(board.sessions[0]).toMatchObject({ activeId: OC });
+    expect(board.sessions[0].options.map(o => o.voters)).toEqual([0, 1, 0, 0]);
+    expect((await server.controlVote({ id: S1, action: "giliran", optionId: null }, NOW)).sessions[0].activeId).toBeNull();
+  });
+
+  it("in turns: the own kelompok on stage is not judged by its members", async () => {
+    sessions = [turns({ active_option_id: OA })];
+    expect((await server.voteForMe(contextOf(), NOW)).vote).toMatchObject({ options: [], active: { id: OA, own: true } });
+    await expect(server.castBallot(contextOf(), { sessionId: S1, scores: [{ optionId: OA, marks: marks(5, 5) }] }, NOW)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("refuses Giliran for a vote that judges all at once, or that is closed", async () => {
+    await expect(server.controlVote({ id: S1, action: "giliran", optionId: OB }, NOW)).rejects.toMatchObject({ status: 409 });
+    sessions = [turns({ status: "selesai" })];
+    await expect(server.controlVote({ id: S1, action: "giliran", optionId: OB }, NOW)).rejects.toMatchObject({ status: 409, message: "Buka vote ini dulu." });
+  });
+
+  it("a share of 100 leaves the voting to the jury, 0 to the participants", async () => {
+    const plain = { turns: false, criteria: { list: [], even: true } };
+    const juror = contextOf({ id: "b1", roles: ["bod"], group: null });
+    sessions = [open({ settings: { ...plain, bodWeight: 100 } })];
+    expect((await server.voteForMe(contextOf(), NOW)).vote?.refusal).toBe("Vote ini dinilai juri BOD.");
+    expect(await server.openVoteFor(contextOf(), NOW)).toBeNull();
+    expect(await server.openVoteFor(juror, NOW)).not.toBeNull();
+    await expect(server.castBallot(contextOf(), { sessionId: S1, scores: scoresFor(OB, OC, OD) }, NOW)).rejects.toMatchObject({ status: 403 });
+    sessions = [open({ settings: { ...plain, bodWeight: 0 } })];
+    await expect(server.castBallot(juror, { sessionId: S1, scores: scoresFor(OA, OB, OC, OD) }, NOW)).rejects.toMatchObject({ status: 403, message: "Vote ini dinilai peserta." });
+  });
+
+  it("counts the jury apart, and picks the winners by the shares", async () => {
+    jury = ["b1"];
+    const row = (option_id: string, voter_id: string, score: number, is_bod = false) => ({ session_id: S1, option_id, voter_id, score, is_bod });
+    // Samudra leads with the participants, Rimba with the jury.
+    ballots = [row(OB, "p1", 5), row(OB, "p2", 5), row(OB, "p3", 5), row(OB, "b1", 1, true), row(OC, "p1", 3), row(OC, "p2", 3), row(OC, "p3", 3), row(OC, "b1", 5, true)];
+    const result = async (bodWeight: number | null) => {
+      sessions = [open({ status: "selesai", settings: { turns: false, criteria: { list: [], even: true }, bodWeight } })];
+      return (await server.voteBoard(NOW)).sessions[0];
+    };
+    expect(await result(null)).toMatchObject({ voters: 3, bod: 1, winners: ["Tim Samudra", "Tim Rimba"] });
+    expect((await result(60)).winners).toEqual(["Tim Rimba", "Tim Samudra"]);
+    expect((await result(20)).winners).toEqual(["Tim Samudra", "Tim Rimba"]);
+  });
+
+  it("before its migration every vote works as it did", async () => {
+    settled = false;
+    expect((await server.voteForMe(contextOf(), NOW)).vote).toMatchObject({ turns: false, criteria: [], bodWeight: null, refusal: null });
+    await server.castBallot(contextOf(), { sessionId: S1, scores: scoresFor(OB, OC, OD) }, NOW);
+    expect(ballots).toHaveLength(3);
+    const written = callsOf(fake.queries.find(q => has(q, "upsert"))!, "upsert")[0][0] as object[];
+    expect(written.some(item => "marks" in item)).toBe(false);
+    expect((await server.controlVote({ id: S1, action: "tutup" }, NOW)).sessions[0].winners).toHaveLength(3);
+    expect(callsOf(fake.queries.find(q => has(q, "update"))!, "update")[0][0]).not.toHaveProperty("active_option_id");
   });
 });

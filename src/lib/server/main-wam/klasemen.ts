@@ -1,13 +1,14 @@
 import "server-only";
 import { cache } from "react";
 import { bingoTotal } from "@/lib/main-wam/bingo";
-import { karaokePoints, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
+import { karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
 import { EMPTY_SCORES, teamAverage, type GroupScores, type GroupStanding } from "@/lib/main-wam/klasemen";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
 import { readAllPages } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { allMissions } from "./misi/read";
+import { readKaraokeState } from "./karaoke";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
 
@@ -20,7 +21,7 @@ import { listGroupsReal } from "./read";
  *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride
  *   misi     its Misi kelompok in full (the highest entry per mission) plus the average of its members' Misi mandiri
  *   momen    the average of its members' Momen posts and gratitude bonuses; karbon: of their Jejak karbon
- *   karaoke  per performance: the audience's average and the BOD's average (each vote = its three scores averaged)
+ *   karaoke  per performance: the audience's average and the BOD's average (each vote = its scores by the criteria's share)
  *            mixed by the BOD weight of mw_karaoke_state, x 10; nothing with "Ikut klasemen" off (karaokePoints)
  *   each game also takes the panitia's adjustments of its source; "vote" and "lain" go to adjustment
  * A table that is not there yet, or a read that fails, counts as 0: the Klasemen never breaks a screen.
@@ -54,7 +55,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     rows<EntryRow>(readAllPages<EntryRow>((from, to) => db().from("mw_point_entries").select("employee_id,points,kind,mission_id").order("id").range(from, to))),
     rows<{ group_id: string; source: string; points: number | null }>(db().from("mw_group_point_adjustments").select("group_id,source,points").limit(20_000)),
     rows<KaraokeVoteRow>(readAllPages<KaraokeVoteRow>((from, to) => db().from("mw_karaoke_votes").select("battle_id,team_group_id,is_bod,vocal,stage,teamwork").order("id").range(from, to))),
-    rows<{ include_standings: boolean | null; bod_weight_pct: number | null }>(db().from("mw_karaoke_state").select("include_standings,bod_weight_pct").eq("id", 1).limit(1)),
+    readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
   ]);
 
   const groupOf = new Map<string, string>();
@@ -91,7 +92,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   for (const group of groups) for (const key of ["misi", "momen", "karbon"] as const) add(group.id, key, teamAverage(own[key].get(group.id) ?? 0, group.members.length));
 
   // Karaoke Battle: the scores saved per performance (src/lib/main-wam/karaoke.ts, karaokePoints).
-  const karaokeSettings = { includeStandings: karaokeState[0]?.include_standings !== false, bodWeight: Number(karaokeState[0]?.bod_weight_pct ?? 60) };
+  const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: Number(karaokeState?.bod_weight_pct ?? 60), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
   for (const [group, points] of karaokePoints(karaokeVotes, karaokeSettings)) add(group, "karaoke", points);
 
   const bySource: Record<string, keyof GroupScores> = { gts: "gts", bingo: "bingo", karaoke: "karaoke", wahana: "wahana", misi: "misi" };

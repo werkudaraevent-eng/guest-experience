@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgendaRow } from "@/lib/main-wam/peserta/agenda";
 import type { GtsView } from "@/lib/main-wam/gts";
-import type { VoteForMe } from "@/lib/main-wam/vote";
+import { STAGE_VOTE, type VoteBoard, type VoteForMe } from "@/lib/main-wam/vote";
 
 /*
  * The way into a game and the screens that wait for the panitia: "Buka game" on a running session, Guess the Spot
@@ -19,6 +19,7 @@ const { ToastProvider } = await import("@/components/main-wam/ui");
 const { AgendaTimeline } = await import("../peserta/agenda/AgendaTimeline");
 const { GtsScreen } = await import("./gts/GtsScreen");
 const { VoteScreen } = await import("./vote/VoteScreen");
+const { VoteControlScreen } = await import("./vote/VoteControlScreen");
 
 /** jsdom loads no pictures: each one answers at once, as `photo` says. */
 let photo: "ada" | "gagal" = "ada";
@@ -86,7 +87,7 @@ describe("screens that wait for the panitia", () => {
   });
 
   it("Vote opens by itself, and keeps scores not sent yet when it asks again", async () => {
-    const vote = (status: "menunggu" | "dibuka"): VoteForMe => ({ migrated: true, demo: false, vote: { id: "v1", title: "Kostum terbaik", description: "", status, durationMin: 10, closesAt: null, options: [{ id: "a", label: "RIMBA" }, { id: "b", label: "AWAN" }], ownLeftOut: true, mine: null } });
+    const vote = (status: "menunggu" | "dibuka"): VoteForMe => ({ migrated: true, demo: false, vote: { id: "v1", title: "Kostum terbaik", description: "", status, durationMin: 10, closesAt: null, options: [{ id: "a", label: "RIMBA", group: null }, { id: "b", label: "AWAN", group: null }], ownLeftOut: true, mine: null, criteria: [], marks: {}, turns: false, active: null, bodWeight: null, refusal: null } });
     show(<VoteScreen initial={vote("menunggu")} />);
     expect(screen.queryByRole("group", { name: "Nilai untuk RIMBA" })).toBeNull();
     net.answer = async () => ({ data: vote("dibuka"), message: "" });
@@ -94,5 +95,48 @@ describe("screens that wait for the panitia", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "4" })[0]);
     await wait(15_100);
     expect(screen.getAllByRole("button", { name: "4" })[0].getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("Vote in turns starts an empty form for the next option, and leaves the own kelompok out", async () => {
+    const criteria = [{ id: "k1", label: "Suara" }, { id: "k2", label: "Gerak" }];
+    const turn = (id: string, label: string, over: Partial<NonNullable<VoteForMe["vote"]>> = {}): VoteForMe => ({ migrated: true, demo: false, vote: {
+      id: "v1", title: "Yel-yel", description: "", status: "dibuka", durationMin: 10, closesAt: null, options: [{ id, label, group: null }], ownLeftOut: true, mine: null, criteria, marks: {}, turns: true,
+      active: { id, label, group: null, own: false }, bodWeight: 60, refusal: null, ...over,
+    } });
+    show(<VoteScreen initial={turn("a", "RIMBA")} />);
+    const mark = (criterion: string, option: string, n: number) => fireEvent.click(within(screen.getByRole("group", { name: `${criterion}, nilai untuk ${option}` })).getByRole("button", { name: String(n) }));
+    const button = () => screen.getByRole("button", { name: "Kirim penilaian" }) as HTMLButtonElement;
+    mark("Suara", "RIMBA", 4);
+    expect(button().disabled).toBe(true);
+    mark("Gerak", "RIMBA", 2);
+    expect(button().disabled).toBe(false);
+    net.answer = async () => ({ data: turn("a", "RIMBA", { mine: { a: 3 }, marks: { a: { k1: 4, k2: 2 } } }), message: "" });
+    fireEvent.click(button());
+    await wait(0);
+    expect(screen.getByText("Nilaimu untuk RIMBA sudah tersimpan.")).toBeTruthy();
+    // The next one: nothing of the first is carried over, though the first stays saved.
+    net.answer = async () => ({ data: turn("b", "AWAN", { mine: { a: 3 }, marks: { a: { k1: 4, k2: 2 } } }), message: "" });
+    await wait(5_100);
+    expect(button().disabled).toBe(true);
+    net.answer = async () => ({ data: turn("c", "BINTANG", { options: [], active: { id: "c", label: "BINTANG", group: null, own: true } }), message: "" });
+    await wait(5_100);
+    expect(screen.getByText("Kelompokmu sedang dinilai")).toBeTruthy();
+    net.answer = async () => ({ data: turn("", "", { options: [], active: null }), message: "" });
+    await wait(5_100);
+    expect(screen.getByText("Menunggu giliran berikutnya")).toBeTruthy();
+  });
+
+  it("the panitia moves a vote in turns on with one button", async () => {
+    const option = (id: string, label: string, voters: number) => ({ id, label, group: null, voters, bod: 0 });
+    const board = (activeId: string | null, a = 0): VoteBoard => ({ migrated: true, demo: false, totalVoters: 56, totalBod: 2, sessions: [{
+      id: "v1", title: "Yel-yel", status: "dibuka", durationMin: 10, closesAt: null, voters: a, bod: 0, winners: [], shown: false, settings: STAGE_VOTE, activeId, options: [option("a", "RIMBA", a), option("b", "AWAN", 0)],
+    }] });
+    show(<VoteControlScreen initial={board(null)} />);
+    net.answer = async () => ({ data: board("a", 9), message: "" });
+    fireEvent.click(screen.getByRole("button", { name: "Buka penilaian RIMBA" }));
+    await wait(0);
+    expect(screen.getByText("Sedang dinilai")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lanjut ke AWAN" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Jeda penilaian" })).toBeTruthy();
   });
 });
