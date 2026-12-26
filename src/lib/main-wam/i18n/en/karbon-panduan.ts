@@ -14,7 +14,7 @@ export const enKarbonPanduan: Record<keyof typeof idKarbonPanduan, string> = {
 
   "karbonGuide.isi.title": "How to fill it in",
   "karbonGuide.isi.angka.title": "Fill in three numbers",
-  "karbonGuide.isi.angka.text": "{bottles}, {laptop} and {phone}. Tap minus or plus, or type the number. Empty means 0.",
+  "karbonGuide.isi.angka.text": "{bottles}, {laptop} and {phone}. Tap minus or plus, hold to go faster, or type the number. Empty means 0.",
   "karbonGuide.isi.sendiri.title": "Not going with the group?",
   "karbonGuide.isi.sendiri.text": "Tap {own}, then fill in where from, by what and how far. Changed your mind? Tap the same row, then {group}.",
   "karbonGuide.isi.simpan.title": "Tap {save}",

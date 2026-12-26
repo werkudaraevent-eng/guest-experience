@@ -3,7 +3,7 @@ import { CARBON_FACTORS, type CarbonResult } from "../panitia/carbon";
 import { clock, number, shortDateOfInstant, t, type Lang } from "../i18n";
 import { wibTime } from "../rundown";
 import type { MwSession, MwTrip } from "../types";
-import { carbonView, perPersonKg, splitPercent, type CarbonSourceView, type CarbonView } from "./carbon";
+import { SOURCE_SWATCH, carbonView, perPersonKg, splitPercent, type CarbonSourceView, type CarbonView } from "./carbon";
 
 /*
  * Jejak karbon PER PERSON in WAM 2026 (24 Nov 2026, owner's request: "per user seperti Pra WAM").
@@ -239,7 +239,7 @@ export function personalCarbonView(result: PersonalCarbonResult | null, overall:
     return {
       key, title: personalTitle(key, lang),
       amount: `${assumed ? "≈" : ""}${number(lang, Math.max(1, Math.round(result.parts[key])))} kg`,
-      percent: percents[index], note: personalNote(key, result, lang), swatch: (index + 1) as 1 | 2 | 3 | 4,
+      percent: percents[index], note: personalNote(key, result, lang), swatch: SOURCE_SWATCH[key],
     };
   });
   const averageKg = overall && !overall.empty ? perPersonKg(overall.kg, overall.basis.people) : null;

@@ -1,6 +1,6 @@
 import axe from "axe-core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { sampleCarbonAnswer, sampleCarbonModel, sampleCarbonOwnAnswer } from "@/lib/main-wam/peserta/sample";
 import { samplePeople } from "@/lib/main-wam/sample";
@@ -66,6 +66,35 @@ describe("Jejak karbon: kalkulator", () => {
     // Nothing is said twice, and nothing that explains is on this screen: that is the guide's.
     expect(container.textContent?.match(/Shuttle 360 km/g)).toHaveLength(1);
     expect(container.textContent).not.toMatch(/Langkah kecil|Katalog emisi|faktor/);
+  });
+
+  it("held, plus keeps counting until released, and the release is not one more tap; it stops at the limit", () => {
+    vi.useFakeTimers();
+    // One frame at a time, as a page draws between two counts.
+    const wait = (ms: number) => { for (let passed = 0; passed < ms; passed += 45) act(() => { vi.advanceTimersByTime(45); }); };
+    try {
+      render(<CarbonScreen model={model()} />);
+      const more = screen.getByRole("button", { name: "Tambah Laptop" });
+      fireEvent.pointerDown(more);
+      wait(450 + 90 * 4);
+      fireEvent.pointerUp(more);
+      fireEvent.click(more, { detail: 1 });
+      expect(field("Laptop").value).toBe("5");
+      wait(2000);
+      expect(field("Laptop").value).toBe("5");
+      fireEvent.pointerDown(more); fireEvent.pointerUp(more); fireEvent.click(more, { detail: 1 });
+      expect(field("Laptop").value).toBe("6");
+      fireEvent.pointerDown(more);
+      wait(20_000);
+      expect(field("Laptop").value).toBe("72");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("every row has its picture in its source's colour, the same colour as in the bar whatever the order of size", () => {
+    const { container } = render(<CarbonScreen model={model()} />);
+    const icon = (words: string) => screen.getByText(words).closest("div, button, li")!.querySelector("[data-swatch]")?.getAttribute("data-swatch");
+    expect(["Botol plastik", "Laptop", "Isi daya HP", "Kamar", "Makan"].map(icon)).toEqual(["3", "4", "4", "1", "3"]);
+    for (const picture of container.querySelectorAll("[data-swatch]")) expect(picture.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("minus and plus count in whole steps, from 0 to the limit; the number can be typed too", () => {

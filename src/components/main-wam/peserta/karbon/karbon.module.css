@@ -25,20 +25,37 @@
 /* The page (E01, 26 Dec 2026): one figure on the page's own ground, then plain lists. */
 .page { gap: var(--mw-space-24); }
 .section { display: flex; flex-direction: column; gap: var(--mw-space-12); min-width: 0; }
-.sectionTitle { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.sectionTitle { display: flex; align-items: center; gap: 6px; margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .figure { display: flex; flex-direction: column; gap: var(--mw-space-8); min-width: 0; }
 .figureHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-8); }
-.figureLabel { font: var(--mw-type-label); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.sectionTitle > svg { flex: none; width: 16px; height: 16px; color: var(--mw-text-3); }
+.figureLabel { display: inline-flex; align-items: center; gap: 6px; font: var(--mw-type-label); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--mw-space-8); margin: 0; }
 .total b { font: var(--mw-type-hero); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
 .total span { font: var(--mw-type-body); color: var(--mw-text-2); }
-.compare { margin: 0 0 var(--mw-space-8); font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.figureLabel > svg { flex: none; width: 20px; height: 20px; color: var(--mw-emisi); }
+.compare { display: flex; gap: 6px; margin: 0 0 var(--mw-space-8); font: var(--mw-type-body); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .assumed { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+
+.compare > svg { flex: none; width: 20px; height: 24px; color: var(--mw-text-2); }
+.compare[data-state="lower"] > svg { color: var(--mw-emisi); }
+.kg { font: var(--mw-type-body-strong); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+
+/* The round icon before a thing that is counted: its source's colour on a light tint of it; without a source, neutral. */
+.sourceIcon { --source: var(--mw-text-2); flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--mw-radius-full); color: var(--source); background: color-mix(in srgb, var(--source) 12%, var(--mw-surface)); }
+.sourceIcon > svg { width: 22px; height: 22px; }
+.sourceIcon[data-small] { width: 32px; height: 32px; }
+.sourceIcon[data-small] > svg { width: 18px; height: 18px; }
+.sourceIcon[data-swatch="1"] { --source: var(--mw-chart-emisi-1); }
+.sourceIcon[data-swatch="2"] { --source: var(--mw-chart-emisi-2); }
+.sourceIcon[data-swatch="3"] { --source: var(--mw-chart-emisi-3); }
+.sourceIcon[data-swatch="4"] { --source: var(--mw-gold-ink); }
 
 /* The bar and its parts in words */
 .bar { display: flex; gap: 2px; height: 8px; margin: 0; padding: 0; border-radius: var(--mw-radius-full); overflow: hidden; list-style: none; }
 .barTall { height: 12px; }
-.seg { height: 100%; min-width: 4px; flex: var(--share, 1) 1 0; }
+.seg { height: 100%; min-width: 4px; flex: var(--share, 1) 1 0; transition: flex-grow var(--mw-motion-base); }
+@media (prefers-reduced-motion: reduce) { .seg { transition: none; } }
 .seg1 { background: var(--mw-chart-emisi-1); }
 .seg2 { background: var(--mw-chart-emisi-2); }
 .seg3 { background: var(--mw-chart-emisi-3); }
@@ -49,11 +66,11 @@
 
 /* Kamu isi: a count per row */
 .count { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mw-space-8) var(--mw-space-12); min-height: 56px; padding: var(--mw-space-12) var(--mw-space-16); }
-.countText { flex: 1 1 96px; min-width: 0; display: flex; flex-direction: column; }
+.countText { flex: 1 1 88px; min-width: 0; display: flex; flex-direction: column; }
 .countLabel { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .countSub { font: var(--mw-type-body-small); font-variant-numeric: tabular-nums; color: var(--mw-text-2); overflow-wrap: anywhere; }
 .stepper { flex: none; display: flex; align-items: center; margin-left: auto; border-radius: var(--mw-radius-full); background: var(--mw-surface-2); }
-.stepper button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--mw-radius-full); background: none; color: var(--mw-primary); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stepper button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--mw-radius-full); background: none; color: var(--mw-primary); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .stepper button:active { background: var(--mw-press); }
 .stepper button:disabled { color: var(--mw-disabled-fg); cursor: default; background: none; }
 .stepper svg { width: 20px; height: 20px; }
@@ -71,8 +88,9 @@
 .stats dd { flex: none; margin: 0 0 0 auto; font: var(--mw-type-body-strong); font-variant-numeric: tabular-nums; }
 .sources { display: flex; flex-direction: column; gap: var(--mw-space-16); margin: 0; padding: 0; list-style: none; }
 .sources li { display: flex; flex-direction: column; gap: 6px; }
-.sourceTop { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--mw-space-8); font: var(--mw-type-body); font-variant-numeric: tabular-nums; }
+.sourceTop { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--mw-space-8); font: var(--mw-type-body); font-variant-numeric: tabular-nums; }
 .sourceTop b { font: var(--mw-type-body-strong); }
+.sourceTop > :last-child { margin-left: auto; }
 .sourceBar { display: block; height: 6px; border-radius: 6px; background: var(--mw-outline); overflow: hidden; }
 .sourceBar > i { display: block; height: 100%; border-radius: 6px; }
 .sourceNote { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }

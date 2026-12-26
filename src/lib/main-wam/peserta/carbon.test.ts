@@ -41,7 +41,7 @@ describe("kilograms and tonnes", () => {
 });
 
 describe("the page's view", () => {
-  it("the design's example: biggest source first, with share, note and the colour in that order", () => {
+  it("the design's example: biggest source first, with share, note and its own colour", () => {
     const view = carbonView(sampleCarbon(), NOW);
     if (view.kind !== "ada") throw new Error("expected a number");
     expect(view.total).toEqual({ value: "17,4", unit: "t CO₂e" });
@@ -68,7 +68,7 @@ describe("the page's view", () => {
     const view = carbonView(sampleCarbon({ people: 6, roomNights: 0, rooms: 0, nights: 0, trainLegs: [], busLegs: [], portions: 12 }), NOW);
     if (view.kind !== "ada") throw new Error("expected a number");
     expect(view.sources.map(source => source.key)).toEqual(["makan"]);
-    expect(view.sources[0]).toMatchObject({ amount: "23 kg", percent: 100, note: "12 porsi", swatch: 1 });
+    expect(view.sources[0]).toMatchObject({ amount: "23 kg", percent: 100, note: "12 porsi", swatch: 3 });
     expect(view.total).toEqual({ value: "23", unit: "kg CO₂e" });
     expect(view.perPerson).toBe("±4 kg per orang");
   });

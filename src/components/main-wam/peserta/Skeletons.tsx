@@ -129,8 +129,9 @@ export function CarbonSkeleton() {
       <Skeleton shape="title" width="45%" />
       <Skeleton width="65%" />
       <Skeleton shape="block" height={12} />
-      <List inset={16}>
+      <List>
         {[0, 1, 2, 3].map(row => <div key={row} className={css.skeletonListRow}>
+          <Skeleton shape="circle" width={40} height={40} />
           <span><Skeleton width="45%" /><Skeleton width="30%" /></span>
         </div>)}
       </List>

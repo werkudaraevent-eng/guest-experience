@@ -2,7 +2,7 @@
 
 import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { BedDouble, Bike, Bus, Car, ChevronDown, CupSoda, Droplet, Flame, Laptop, Smartphone, TrainFront, Trash2, Utensils, Zap, type LucideIcon } from "lucide-react";
+import { BedDouble, Bike, Bus, Car, ChevronDown, CupSoda, Droplet, Flame, Laptop, Lightbulb, Smartphone, TrainFront, Trash2, Utensils, Zap, type LucideIcon } from "lucide-react";
 import type { MessageKey, Vars } from "@/lib/main-wam/i18n";
 import { carbonCatalog, type CatalogKey } from "@/lib/main-wam/peserta/carbon";
 import { FAQ_KEYS, trainingExample } from "@/lib/main-wam/peserta/carbon-training";
@@ -11,6 +11,7 @@ import { mainWamPath } from "@/lib/routes";
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Button, List, Pill, TextLink } from "@/components/main-wam/ui";
+import { SourceIcon } from "../karbon/SourceIcon";
 import { requestTour } from "../karbon/tour-state";
 import karbon from "../karbon/karbon.module.css";
 import css from "./carbon-guide.module.css";
@@ -40,18 +41,18 @@ export function CarbonGuideScreen() {
   const showOnScreen = () => { requestTour(); router.push(mainWamPath.carbon()); };
 
   const sums = [
-    { name: words.room, row: rows.kamar, line: "hitung.kamar" },
-    { name: words.trip, row: rows.perjalanan, line: "hitung.perjalanan" },
-    { name: words.meals, row: rows.makan, line: "hitung.makan" },
-    { name: words.laptop, row: rows.laptop, line: "hitung.laptop" },
-    { name: words.bottles, row: rows.botol, line: "hitung.botol" },
-    { name: words.phone, row: rows.hp, line: "hitung.hp" },
+    { icon: <SourceIcon of="hotel" />, name: words.room, row: rows.kamar, line: "hitung.kamar" },
+    { icon: <SourceIcon of="perjalanan" />, name: words.trip, row: rows.perjalanan, line: "hitung.perjalanan" },
+    { icon: <SourceIcon of="makan" />, name: words.meals, row: rows.makan, line: "hitung.makan" },
+    { icon: <SourceIcon of="perangkat" />, name: words.laptop, row: rows.laptop, line: "hitung.laptop" },
+    { icon: <SourceIcon of="makan" icon={CupSoda} />, name: words.bottles, row: rows.botol, line: "hitung.botol" },
+    { icon: <SourceIcon of="perangkat" icon={Smartphone} />, name: words.phone, row: rows.hp, line: "hitung.hp" },
   ];
-  const habits: { key: string; vars?: Vars }[] = [
-    { key: "tumbler", vars: { factor: facts.factor.botol } },
-    { key: "makan", vars: { factor: facts.factor.makan } },
-    { key: "hotel" },
-    { key: "rombongan", vars: { train: facts.factor.kereta, car: facts.factor.mobil } },
+  const habits: { key: string; icon: ReactNode; vars?: Vars }[] = [
+    { key: "tumbler", icon: <SourceIcon of="makan" icon={CupSoda} />, vars: { factor: facts.factor.botol } },
+    { key: "makan", icon: <SourceIcon of="makan" />, vars: { factor: facts.factor.makan } },
+    { key: "hotel", icon: <SourceIcon of="hotel" icon={Lightbulb} /> },
+    { key: "rombongan", icon: <SourceIcon of="perjalanan" />, vars: { train: facts.factor.kereta, car: facts.factor.mobil } },
   ];
 
   return <ScreenContent className={css.page}>
@@ -70,7 +71,7 @@ export function CarbonGuideScreen() {
     <Part title={say("hitung.title")}>
       <p className={css.text}>{say("hitung.text")}</p>
       <dl className={css.sums}>
-        {sums.map(sum => <div key={sum.row.key}><dt>{sum.name}<small>{say(sum.line, sum.row.vars)}</small></dt><dd>{sum.row.kgText}</dd></div>)}
+        {sums.map(sum => <div key={sum.row.key}><dt>{sum.icon}<span>{sum.name}<small>{say(sum.line, sum.row.vars)}</small></span></dt><dd>{sum.row.kgText}</dd></div>)}
         <div className={css.sumTotal}><dt>{say("hitung.total")}</dt><dd>{example.total.value} kg</dd></div>
       </dl>
       <p className={css.note}><b>{words.own}.</b> {say("hitung.sendiri", { ...rows.sendiri.vars, kg: rows.sendiri.kgText })}</p>
@@ -78,7 +79,7 @@ export function CarbonGuideScreen() {
 
     <Part title={say("langkah.title")}>
       <ul className={css.habits}>
-        {habits.map(habit => <li key={habit.key}><b>{say(`langkah.${habit.key}Title`)}</b><span>{say(`langkah.${habit.key}`, habit.vars)}</span></li>)}
+        {habits.map(habit => <li key={habit.key}>{habit.icon}<div><b>{say(`langkah.${habit.key}Title`)}</b><p>{say(`langkah.${habit.key}`, habit.vars)}</p></div></li>)}
       </ul>
     </Part>
 

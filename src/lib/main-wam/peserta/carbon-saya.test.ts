@@ -107,6 +107,12 @@ describe("the person's data from Admin WAM", () => {
 });
 
 describe("the view", () => {
+  it("a source keeps its colour when another becomes the biggest", () => {
+    const view = personalCarbonView(samplePersonalCarbon({ legs: [{ mode: "bus", km: 9000, sharedBy: 20, listed: true }] }), sampleCarbon(), NOW);
+    if (view.kind !== "ada") throw new Error("expected a number");
+    expect(view.sources.map(s => [s.key, s.swatch])).toEqual([["perjalanan", 2], ["hotel", 1], ["makan", 3]]);
+  });
+
   it("the example: kilograms, biggest source first, tips for the sources, an estimate against the average", () => {
     const view = personalCarbonView(samplePersonalCarbon(), sampleCarbon(), NOW);
     if (view.kind !== "ada") throw new Error("expected a number");

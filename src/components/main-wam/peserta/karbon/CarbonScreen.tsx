@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CircleHelp, Footprints, Globe2, Users } from "lucide-react";
+import { CircleHelp, Equal, Footprints, Globe2, TrendingDown, TrendingUp, Users } from "lucide-react";
 import { answerOfDraft, carbonPageFromModel, draftOf, draftProblems, sameDraft, type CarbonDraft, type CarbonPageModel, type CarbonPageView, type PersonalCarbonView } from "@/lib/main-wam/peserta/carbon-saya";
 import { CARBON_GUIDE_SLUG } from "@/lib/main-wam/peserta/carbon-training";
 import type { CarbonTravel } from "@/lib/pra-wam/carbon";
@@ -13,6 +13,7 @@ import { Button, Card, EmptyState, List, ListRow, Pill, Sheet, useToast } from "
 import { CarbonBar, swatchClass } from "./CarbonBar";
 import { CarbonData, CarbonForm } from "./CarbonForm";
 import { CarbonTour, tourTarget } from "./CarbonTour";
+import { SourceIcon } from "./SourceIcon";
 import css from "./karbon.module.css";
 
 /**
@@ -86,9 +87,9 @@ export function CarbonScreen({ model, overallOpen = false, sample = false, initi
       : <Card><EmptyState size="s" icon={<Footprints />} title={t("peserta.carbon.me.empty.title")}>{t("peserta.carbon.me.empty.text")}</EmptyState></Card>}
 
     {overall.kind === "belum" && mine.kind === "belum" && <Card><EmptyState size="s" icon={<Globe2 />} title={t("peserta.carbon.empty.title")}>{t("peserta.carbon.empty.text")}</EmptyState></Card>}
-    {(overall.kind === "ada" || navigatorHelp) && <List inset={16}>
-      {overall.kind === "ada" && <ListRow title={t("peserta.carbon.all.title")} value={`${overall.total.value} ${overall.total.unit}`} aria-haspopup="dialog" onClick={() => setAllOpen(true)} />}
-      {navigatorHelp && <ListRow icon={Users} title={t("navigator.karbon.help.title")} sub={t("navigator.karbon.help.sub")} href={mainWamPath.navigatorCarbon} />}
+    {(overall.kind === "ada" || navigatorHelp) && <List>
+      {overall.kind === "ada" && <ListRow leading={<span className={css.sourceIcon}><Globe2 aria-hidden /></span>} title={t("peserta.carbon.all.title")} value={<b className={css.kg}>{`${overall.total.value} ${overall.total.unit}`}</b>} aria-haspopup="dialog" onClick={() => setAllOpen(true)} />}
+      {navigatorHelp && <ListRow leading={<span className={css.sourceIcon}><Users aria-hidden /></span>} title={t("navigator.karbon.help.title")} sub={t("navigator.karbon.help.sub")} href={mainWamPath.navigatorCarbon} />}
     </List>}
     {overall.kind === "ada" && <Sheet open={allOpen} onClose={() => setAllOpen(false)} title={t("peserta.carbon.all.title")} subtitle={t("peserta.carbon.updated", { when: overall.updated })}>
       <OverallDetail overall={overall} />
@@ -98,16 +99,19 @@ export function CarbonScreen({ model, overallOpen = false, sample = false, initi
   </>;
 }
 
+const COMPARE_ICON = { lower: TrendingDown, near: Equal, higher: TrendingUp } as const;
+
 /** The person's figure: what it is, the number, where it stands against the average, and one bar whose parts are named in words. */
 function Figure({ mine, status }: { mine: Extract<PersonalCarbonView, { kind: "ada" }>; status: "sample" | "unsaved" | "estimate" }) {
   const t = useT();
+  const Compare = mine.compare && COMPARE_ICON[mine.compare.state];
   return <article className={css.figure} aria-label={t("peserta.carbon.me.eyebrow")}>
     <div className={css.figureHead}>
-      <span className={css.figureLabel}>{t("peserta.carbon.me.eyebrow")}</span>
+      <span className={css.figureLabel}><Footprints aria-hidden />{t("peserta.carbon.me.eyebrow")}</span>
       <Pill tone={status === "unsaved" ? "warning" : "neutral"}>{status === "sample" ? t("peserta.carbon.sample") : status === "unsaved" ? t("peserta.carbon.form.unsaved") : t("peserta.carbon.estimate")}</Pill>
     </div>
     <p className={css.total} aria-live="polite"><b>{mine.total.value}</b> <span>{mine.total.unit}</span></p>
-    {mine.compare && <p className={css.compare}>{mine.compare.text} ({mine.compare.average})</p>}
+    {mine.compare && Compare && <p className={css.compare} data-state={mine.compare.state}><Compare aria-hidden /><span>{mine.compare.text} ({mine.compare.average})</span></p>}
     <CarbonBar sources={mine.sources} tall />
     <ul className={css.parts} aria-label={t("peserta.carbon.sources")}>
       {mine.sources.map(source => <li key={source.key}>
@@ -133,7 +137,7 @@ function OverallDetail({ overall }: { overall: Extract<CarbonPageView["overall"]
     <h3 className={css.sectionTitle}>{t("peserta.carbon.all.sources")}</h3>
     <ul className={css.sources}>
       {overall.sources.map(source => <li key={source.key}>
-        <span className={css.sourceTop}><b>{source.title}</b><span>{source.amount} · {source.percent}%</span></span>
+        <span className={css.sourceTop}><SourceIcon of={source.key} small /><b>{source.title}</b><span>{source.amount} · {source.percent}%</span></span>
         <span className={css.sourceBar} aria-hidden><i className={swatchClass(source.swatch)} style={{ width: `${Math.max(source.percent, 2)}%` }} /></span>
         {source.note && <span className={css.sourceNote}>{source.note}</span>}
       </li>)}

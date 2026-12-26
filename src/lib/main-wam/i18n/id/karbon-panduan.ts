@@ -18,7 +18,7 @@ export const idKarbonPanduan = {
 
   "karbonGuide.isi.title": "Cara mengisi",
   "karbonGuide.isi.angka.title": "Isi tiga angka",
-  "karbonGuide.isi.angka.text": "{bottles}, {laptop}, dan {phone}. Ketuk minus atau plus, atau ketik angkanya. Kosong berarti 0.",
+  "karbonGuide.isi.angka.text": "{bottles}, {laptop}, dan {phone}. Ketuk minus atau plus, tahan supaya cepat, atau ketik angkanya. Kosong berarti 0.",
   "karbonGuide.isi.sendiri.title": "Tidak ikut rombongan?",
   "karbonGuide.isi.sendiri.text": "Ketuk {own}, lalu isi asal, kendaraan, dan jaraknya. Mau kembali? Ketuk baris yang sama, lalu {group}.",
   "karbonGuide.isi.simpan.title": "Ketuk {save}",
