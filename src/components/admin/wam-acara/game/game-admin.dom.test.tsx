@@ -21,7 +21,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 const empty = (over: Partial<GameAdminData> = {}): GameAdminData => ({
   spots: [], gtsSessions: [], rides: [], bingo: [], bingoSettings: { aiPass: 85, aiReview: 50, maxRetries: 5 },
   groups: [{ id: uuid(1), number: 1, name: "OPUS" }, { id: uuid(2), number: 2, name: "HAIKU" }],
-  battles: [], karaoke: { includeStandings: true, bodWeight: 60 }, votes: [], totalVoters: 0, wlm: [], layar: [], ...over,
+  turns: [], karaoke: { includeStandings: true, bodWeight: 60 }, votes: [], totalVoters: 0, wlm: [], layar: [], ...over,
 });
 const answer = (body: unknown, status = 200) => vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
@@ -71,13 +71,13 @@ describe("Game dan WLM with real data", () => {
   });
 
   it("keeps a refusal on screen and changes nothing", async () => {
-    answer({ ok: false, message: "Pilih dua kelompok yang berbeda." }, 422);
+    answer({ ok: false, message: "Kelompok tidak ditemukan." }, 422);
     render(<GameAdmin initial={empty()} />);
     fireEvent.click(screen.getByRole("tab", { name: "Karaoke Battle" }));
-    fireEvent.click(screen.getByRole("button", { name: /Tambah pasangan/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Simpan pasangan" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Pilih dua kelompok yang berbeda."));
-    expect(screen.getByText("Belum ada pasangan tanding")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Tambah penampilan/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan penampilan" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Kelompok tidak ditemukan."));
+    expect(screen.getByText("Belum ada jadwal tampil")).toBeTruthy();
   });
 
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {

@@ -213,22 +213,17 @@ export const SAMPLE_BINGO_CELLS: BingoCellSample[] = [
   { id: "b-16", row: 3, col: 3, category: "Landmark", title: "Air mancur menari", points: 100, status: "kosong" },
 ];
 
-export type KaraokeScreenMode = "tim" | "jadwal" | "vs" | "vote" | "selesai" | "jeda";
-export type KaraokeBattleSample = {
-  id: string;
-  order: number;
-  day: string;
-  groupA: string;
-  groupB: string;
-  time: string;
-  status: "menunggu" | "berlangsung" | "selesai";
-};
+export type KaraokeScreenMode = "tim" | "jadwal" | "tampil" | "vote" | "selesai" | "jeda";
+export type KaraokeTurnSample = { id: string; group: string; time: string; status: "menunggu" | "berlangsung" | "selesai" };
 
-/** Karaoke Battle: Malam Hari 1 (Selasa 5 Jan 2027, 19.30 sampai 21.00). */
-export const SAMPLE_KARAOKE_BATTLES: KaraokeBattleSample[] = [
-  { id: "krk-1", order: 1, day: "Sel 5 Jan", groupA: "CARBON", groupB: "ASTRA", time: "19.30", status: "selesai" },
-  { id: "krk-2", order: 2, day: "Sel 5 Jan", groupA: "HAIKU", groupB: "OPUS", time: "19.50", status: "berlangsung" },
-  { id: "krk-3", order: 3, day: "Sel 5 Jan", groupA: "NEON", groupB: "LUNA", time: "20.10", status: "menunggu" },
+/** Karaoke Battle: Malam Hari 1 (Selasa 5 Jan 2027). One kelompok at a time, each scored after singing. */
+export const SAMPLE_KARAOKE_TURNS: KaraokeTurnSample[] = [
+  { id: "krk-1", group: "CARBON", time: "20.40", status: "selesai" },
+  { id: "krk-2", group: "ASTRA", time: "20.48", status: "selesai" },
+  { id: "krk-3", group: "HAIKU", time: "20.56", status: "berlangsung" },
+  { id: "krk-4", group: "OPUS", time: "21.04", status: "menunggu" },
+  { id: "krk-5", group: "NEON", time: "21.12", status: "menunggu" },
+  { id: "krk-6", group: "LUNA", time: "21.20", status: "menunggu" },
 ];
 
 export type WahanaTier = "Ekstrem" | "Adrenalin" | "Seru" | "Santai";

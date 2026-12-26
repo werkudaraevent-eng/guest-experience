@@ -110,13 +110,12 @@ async function gtsLayar(now: Date): Promise<GtsLayar> {
 async function karaokeLayar(now: Date): Promise<KaraokeLayar> {
   const [view, { data: groups }] = await Promise.all([karaokeControlView(), listGroupsReal()]);
   if (view.demo) return sampleLayar("karaoke", now) as KaraokeLayar;
-  const side = (id: string | null, name: string) => ({ number: groups.find(group => group.id === id)?.number ?? null, name });
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
   return {
     game: "karaoke", now: now.toISOString(), sample: false, mode: view.live.screenMode,
     teams: groups.map(({ number, name }) => ({ number, name })),
-    battles: view.battles.map(b => ({ id: b.id, order: b.order, time: b.time, status: b.status, a: side(b.groupAId, b.groupA), b: side(b.groupBId, b.groupB) })),
-    activeId: view.live.activeBattleId, voting: view.live.votingTeam, counts: { audience, audienceTotal, bod, bodTotal },
+    turns: view.turns.map(t => ({ id: t.id, order: t.order, time: t.time, status: t.status, team: { number: groups.find(group => group.id === t.groupId)?.number ?? null, name: t.group } })),
+    activeId: view.live.activeId, voting: view.live.voting, counts: { audience, audienceTotal, bod, bodTotal },
   };
 }
 

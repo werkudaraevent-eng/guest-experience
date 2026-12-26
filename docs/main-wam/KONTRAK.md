@@ -822,6 +822,15 @@ Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijuml
 - `mw_point_entries` dibaca per halaman (`readAllPages`): sebelumnya hanya 1.000 baris pertama yang terhitung, sehingga poin sebagian kelompok hilang.
 - Anggota yang batal ikut acara harus dikeluarkan dari kelompoknya di admin, karena ia tetap dihitung sebagai pembagi.
 
+## Karaoke Battle: tampil bergiliran, tanpa lawan
+
+Diminta pemilik 26 Des 2026: "tidak beneran battle tapi tetap menyanyi bergiliran dan langsung dinilai". Nama acara di layar tetap Karaoke Battle.
+
+- **Satu baris `mw_karaoke_battles` = satu penampilan.** Kelompoknya di `group_a_id`, `group_b_id` kosong, `voting_team` `a` = penilaian dibuka. Urutan tampil = urutan jam. Tanpa migrasi; mode layar `tampil` disimpan sebagai `vs`, kata yang diizinkan tabel.
+- **Langkah panitia:** Buka penilaian, Tutup penilaian, Siapkan kelompok berikutnya. "Jeda penilaian" menutup sementara dan bisa dibuka lagi. "Acak urutan" mengacak semua kelompok, terkunci setelah penilaian pertama.
+- **Baris lama yang masih berpasangan** dibaca sebagai dua penampilan (`turnsOf`; yang kedua mulai di tengah menuju baris berikutnya, jadi 20.40, 20.48, 20.56 dan seterusnya) dan mendapat baris sendiri pada langkah pertama panitia atau admin (`splitKaraokePairs`).
+- Aturan menilai dan rumus poin tidak berubah: tiap kelompok mendapat poinnya sendiri. Nilai tidak tampil di HP maupun TV.
+
 ## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
 
 Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing punya layar besar dan salinannya di HP peserta.

@@ -1,4 +1,4 @@
-import type { KaraokeScreenMode, KaraokeStatus } from "./karaoke";
+import { upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
 
 /*
  * Layar TV dan tampilan live lima game (26 Des 2026): what a big screen (/layar/{key}/{game}, no sign-in) and the
@@ -46,16 +46,15 @@ export type GtsLayar = Base & {
   levelsTotal: number;
 };
 
-export type LayarBattle = { id: string; order: number; time: string; status: KaraokeStatus; a: LayarSide; b: LayarSide };
-export type LayarSide = { number: number | null; name: string };
+export type LayarTurn = { id: string; order: number; time: string; status: KaraokeStatus; team: { number: number | null; name: string } };
 export type KaraokeLayar = Base & {
   game: "karaoke";
   mode: KaraokeScreenMode;
   teams: { number: number; name: string }[];
-  battles: LayarBattle[];
+  turns: LayarTurn[];
   activeId: string | null;
-  /** The side being scored now. */
-  voting: "a" | "b" | null;
+  /** The kelompok on stage is being scored now. */
+  voting: boolean;
   counts: { audience: number; audienceTotal: number; bod: number; bodTotal: number };
 };
 
@@ -128,11 +127,12 @@ export function layarSession<T extends { phase: LayarPhase }>(sessions: readonly
   return sessions.find(s => s.phase === "jalan") ?? [...sessions].reverse().find(s => s.phase === "selesai") ?? sessions[0] ?? null;
 }
 
-/** The battle the Karaoke screen is about: the active one, else the first not finished, else the last. */
-export const layarBattle = (view: Pick<KaraokeLayar, "battles" | "activeId">): LayarBattle | null =>
-  view.battles.find(b => b.id === view.activeId) ?? view.battles.find(b => b.status !== "selesai") ?? view.battles[view.battles.length - 1] ?? null;
-export const nextBattle = (view: Pick<KaraokeLayar, "battles" | "activeId">): LayarBattle | null =>
-  view.battles.find(b => b.status === "menunggu" && b.id !== view.activeId) ?? null;
+/** The performance the Karaoke screen is about: the active one, else the first not finished, else the last. */
+export const layarTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
+  view.turns.find(t => t.id === view.activeId) ?? view.turns.find(t => t.status !== "selesai") ?? view.turns[view.turns.length - 1] ?? null;
+/** The one after it. */
+export const nextTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
+  upcomingTurn(view.turns, layarTurn(view)?.id ?? null);
 
 /** Photo addresses are signed anew on every read: keep the one already on screen, so an unchanged photo is not fetched again. */
 export function keepPhotoUrls<T extends LayarView>(before: LayarView | null, next: T): T {

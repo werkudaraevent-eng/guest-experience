@@ -109,10 +109,10 @@ describe("saveGameAction", () => {
     expect(options.find(call => call.op === "delete")?.filters).toEqual([["in:id", [uuid(32)]]]);
   });
 
-  it("writes a karaoke time with a dot and refuses a pair of the same kelompok", async () => {
-    await saveGameAction({ action: "karaoke_save", time: "20:15", groupAId: uuid(1), groupBId: uuid(2), status: "menunggu" });
-    expect(writes("mw_karaoke_battles")[0].args[0]).toMatchObject({ scheduled_time: "20.15", sort: 1 });
-    expect(gameActionSchema.safeParse({ action: "karaoke_save", time: "20.15", groupAId: uuid(1), groupBId: uuid(1), status: "menunggu" }).success).toBe(false);
+  it("writes a karaoke performance: one kelompok, its time with a dot", async () => {
+    await saveGameAction({ action: "karaoke_save", time: "20:15", groupId: uuid(1), status: "menunggu" });
+    expect(writes("mw_karaoke_battles")[0].args[0]).toMatchObject({ scheduled_time: "20.15", group_a_id: uuid(1), group_b_id: null, sort: 1 });
+    expect(gameActionSchema.safeParse({ action: "karaoke_save", time: "20.15", groupId: "", status: "menunggu" }).success).toBe(false);
   });
 
   it("says plainly when a spot is still in use", async () => {

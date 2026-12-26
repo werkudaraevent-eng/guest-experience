@@ -137,22 +137,14 @@
 .photoEmpty p { max-width: calc(640 * var(--px)); text-align: center; text-wrap: balance; font: 800 calc(48 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--mw-media-kv-on-2); }
 
 /* Karaoke Battle: dua warna kelompok berhadapan, lalu satu saat dinilai */
-.versus { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(16 * var(--px)); margin-top: calc(40 * var(--px)); }
-.half { display: flex; flex-direction: column; justify-content: space-between; padding: calc(56 * var(--px)) calc(64 * var(--px)); border-radius: calc(32 * var(--px)); background: var(--vt-team, var(--mw-media-kv-ink-2)); min-width: 0; }
-.half:last-child { align-items: flex-end; text-align: right; }
-.half .badge { background: color-mix(in srgb, var(--mw-media-kv-ink-2) 45%, transparent); box-shadow: none; }
-.halfName { max-width: 100%; font: 800 calc(150 * var(--px)) / calc(150 * var(--px)) var(--mw-display-font); letter-spacing: var(--mw-ls-display); color: var(--mw-media-kv-bright); overflow-wrap: anywhere; }
-.halfNameLong { font-size: calc(96 * var(--px)); line-height: calc(100 * var(--px)); }
-.vs { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: calc(208 * var(--px)); height: calc(208 * var(--px)); border-radius: 50%; display: grid; place-items: center; background: var(--mw-media-kv-ink); color: var(--mw-media-kv-bright); font: 800 calc(84 * var(--px)) / 1 var(--mw-display-font); }
 .stagePlate { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: calc(52 * var(--px)) calc(60 * var(--px)); border-radius: calc(32 * var(--px)); background: var(--vt-team, var(--mw-media-kv-ink-2)); color: var(--mw-media-kv-bright); }
 .plateLabel, .plateSub { font-size: calc(44 * var(--px)); line-height: calc(52 * var(--px)); font-weight: 700; }
 .plateName { font: 800 calc(200 * var(--px)) / calc(196 * var(--px)) var(--mw-display-font); letter-spacing: var(--mw-ls-display); overflow-wrap: anywhere; }
 .plateNameLong { font-size: calc(124 * var(--px)); line-height: calc(126 * var(--px)); }
-.schedule { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(20 * var(--px)); margin: 0; padding: 0; list-style: none; }
-.schedule li { flex: 1; max-height: calc(216 * var(--px)); display: grid; grid-template-columns: calc(220 * var(--px)) minmax(0, 1fr) auto; align-items: center; gap: calc(32 * var(--px)); padding: calc(26 * var(--px)) calc(40 * var(--px)); border-radius: calc(24 * var(--px)); background: var(--mw-media-kv-fill); font-size: calc(32 * var(--px)); font-weight: 600; color: var(--mw-media-kv-on-2); }
+.schedule { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(14 * var(--px)); margin: 0; padding: 0; list-style: none; }
+.schedule li { flex: 1; max-height: calc(216 * var(--px)); display: grid; grid-template-columns: calc(220 * var(--px)) minmax(0, 1fr) auto; align-items: center; gap: calc(32 * var(--px)); padding: calc(10 * var(--px)) calc(40 * var(--px)); border-radius: calc(24 * var(--px)); background: var(--mw-media-kv-fill); font-size: calc(32 * var(--px)); font-weight: 600; color: var(--mw-media-kv-on-2); }
 .schedule b { font: 800 calc(64 * var(--px)) / 1 var(--mw-display-font); color: var(--mw-media-kv-bright); font-variant-numeric: tabular-nums; }
-.schedulePair { display: flex; flex-wrap: wrap; align-items: center; gap: calc(12 * var(--px)) calc(20 * var(--px)); font: 800 calc(52 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--mw-media-kv-bright); }
-.schedulePair i { font: 600 calc(30 * var(--px)) / 1 var(--mw-font-sans); color: var(--mw-media-kv-on-2); }
+.scheduleTeam { display: flex; flex-wrap: wrap; align-items: center; gap: calc(12 * var(--px)) calc(20 * var(--px)); font: 800 calc(52 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--mw-media-kv-bright); }
 .scheduleNow { box-shadow: inset 0 0 0 calc(3 * var(--px)) var(--mw-media-kv-ember); }
 .scheduleDone { opacity: 0.6; }
 .resultOne { grid-template-columns: minmax(0, 1fr); }

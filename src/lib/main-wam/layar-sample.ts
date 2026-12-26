@@ -1,6 +1,6 @@
 import { BINGO_SCHEDULE } from "./bingo";
 import type { BingoLayar, GtsLayar, KaraokeLayar, LayarGame, LayarPhoto, LayarView, VoteLayar, WahanaLayar } from "./layar";
-import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_BATTLES, SAMPLE_VOTE_SESSIONS } from "./sample-v2";
+import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_TURNS, SAMPLE_VOTE_SESSIONS } from "./sample-v2";
 
 /*
  * Sample views of the five big screens: Mode demo without saved data, and the previews. Invented numbers;
@@ -18,8 +18,8 @@ export function sampleGtsLayar(now: Date): GtsLayar {
 export function sampleKaraokeLayar(now: Date): KaraokeLayar {
   return {
     game: "karaoke", now: now.toISOString(), sample: true, mode: "vote", teams: TEAMS.map(({ number, name }) => ({ number, name })),
-    battles: SAMPLE_KARAOKE_BATTLES.map(b => ({ id: b.id, order: b.order, time: b.time, status: b.status, a: side(b.groupA), b: side(b.groupB) })),
-    activeId: SAMPLE_KARAOKE_BATTLES[1].id, voting: "a", counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 },
+    turns: SAMPLE_KARAOKE_TURNS.map((t, i) => ({ id: t.id, order: i + 1, time: t.time, status: t.status, team: side(t.group) })),
+    activeId: SAMPLE_KARAOKE_TURNS[2].id, voting: true, counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 },
   };
 }
 export function sampleBingoLayar(now: Date, photos: LayarPhoto[] = []): BingoLayar {

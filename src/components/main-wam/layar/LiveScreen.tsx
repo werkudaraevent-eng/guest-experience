@@ -2,7 +2,7 @@
 
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { countdownText, layarBattle, LAYAR_TITLES, nextBattle, wibClock, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { countdownText, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import css from "../game/game.module.css";
 import { endOf } from "./LayarTv";
 import live from "./live.module.css";
@@ -26,16 +26,17 @@ function headOf(view: LayarView): Head {
       return { pill, on: view.stage === "buka", title: view.title, text: view.stage === "tutup" ? "Tiga juara tampil di sini saat diumumkan." : view.description, count: view.stage === "siap" ? undefined : { value: view.voters, of: `dari ${view.total} pemilih`, total: view.total } };
     }
     case "karaoke": {
-      const battle = layarBattle(view);
-      const next = nextBattle(view);
-      if (view.mode === "vote" && battle && view.voting) {
+      const turn = layarTurn(view);
+      const next = nextTurn(view);
+      if (!turn) return { pill: "Menunggu", on: false, title: "Karaoke Battle", text: "Jadwal tampil belum diatur panitia." };
+      const { name } = turn.team;
+      if (view.mode === "vote" && view.voting) {
         const { audience, audienceTotal, bod, bodTotal } = view.counts;
-        return { pill: "Vote dibuka", on: true, title: `Nilai ${(view.voting === "a" ? battle.a : battle.b).name}`, text: bodTotal ? `Juri BOD: ${bod} dari ${bodTotal} sudah menilai.` : "", count: { value: audience, of: `dari ${audienceTotal} penonton sudah menilai`, total: audienceTotal } };
+        return { pill: "Penilaian dibuka", on: true, title: `Nilai ${name}`, text: bodTotal ? `Juri BOD: ${bod} dari ${bodTotal} sudah menilai.` : "", count: { value: audience, of: `dari ${audienceTotal} penonton sudah menilai`, total: audienceTotal } };
       }
-      const upcoming = next ? `Berikutnya pukul ${next.time}: ${next.a.name} melawan ${next.b.name}.` : "";
-      if (battle?.status === "selesai") return { pill: "Selesai", on: false, title: `${battle.a.name} dan ${battle.b.name} sudah tampil`, text: upcoming || "Semua battle sudah tampil." };
-      if (!battle) return { pill: "Menunggu", on: false, title: "Karaoke Battle", text: "Jadwal battle belum diatur panitia." };
-      return { pill: battle.status === "berlangsung" ? "Sedang tampil" : "Menunggu", on: battle.status === "berlangsung", title: `${battle.a.name} melawan ${battle.b.name}`, text: `Battle ${battle.order} dari ${view.battles.length}, pukul ${battle.time}.` };
+      if (turn.status === "selesai") return { pill: "Selesai", on: false, title: `${name} sudah tampil`, text: next ? `Berikutnya pukul ${next.time}: ${next.team.name}.` : "Semua kelompok sudah tampil." };
+      const on = turn.status === "berlangsung" || (view.mode === "tampil" && turn.id === view.activeId);
+      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `Penampilan ${turn.order} dari ${view.turns.length}, pukul ${turn.time}.` };
     }
   }
 }
@@ -107,13 +108,13 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
             })}
           </section>
         )}
-        {view.game === "karaoke" && view.battles.length > 0 && (
+        {view.game === "karaoke" && view.turns.length > 0 && (
           <section className={css.card}>
-            <h2 className={css.heading}>Jadwal battle</h2>
-            {view.battles.map(battle => (
-              <div key={battle.id} className={css.row}>
-                <p className={css.body}><b>{battle.time}</b> {battle.a.name} melawan {battle.b.name}</p>
-                <Pill tone={battle.status === "berlangsung" ? "active" : battle.status === "selesai" ? "success" : "neutral"}>{battle.status === "berlangsung" ? "Sedang tampil" : battle.status === "selesai" ? "Selesai" : "Menunggu"}</Pill>
+            <h2 className={css.heading}>Urutan tampil</h2>
+            {view.turns.map(turn => (
+              <div key={turn.id} className={css.row}>
+                <p className={css.body}><b>{turn.time}</b> {turn.team.name}</p>
+                <Pill tone={turn.status === "berlangsung" ? "active" : turn.status === "selesai" ? "success" : "neutral"}>{turn.status === "berlangsung" ? "Sedang tampil" : turn.status === "selesai" ? "Selesai" : "Menunggu"}</Pill>
               </div>
             ))}
           </section>
