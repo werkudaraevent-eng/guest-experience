@@ -20,6 +20,7 @@ import { missionSettings } from "@/lib/server/main-wam/misi/read";
 import { loadHome } from "@/lib/server/main-wam/peserta/home";
 import { mySpecialCards } from "@/lib/server/main-wam/kiriman";
 import { TanyaAiAction } from "@/components/main-wam/peserta/tanya/TanyaAi";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { tanyaRoleOf } from "@/lib/main-wam/tanya";
 import { tanyaWamReady } from "@/lib/server/ai/tugas/tanya-wam-ready";
 
@@ -49,7 +50,7 @@ export default async function HomePage() {
   const navigator = isNavigator(context.viewer);
   const klasemen = !navigator && misiCfg?.leaderboardOpen ? await groupStandings().catch(() => []) : [];
   const home = navigator && data.card?.kind === "voting" ? { ...data, card: null } : data;
-  return <>{tanya && <TanyaAiAction role={tanyaRoleOf(context.viewer)} who={context.viewer.name} />}<BerandaScreen data={home} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
+  return <KeepScreen><>{tanya && <TanyaAiAction role={tanyaRoleOf(context.viewer)} who={context.viewer.name} />}<BerandaScreen data={home} serverNow={now.toISOString()} since={hhmm(now.toISOString(), lang)} slots={{
     absen: data.session ? <SessionAbsen session={data.session} context={context} now={now} home /> : null,
     momen: <BerandaMomen context={context} now={now} mosaic={!navigator && moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null} />,
     navigator: navigator ? <NavigatorShortcuts /> : null,
@@ -60,5 +61,5 @@ export default async function HomePage() {
     special: specials.length ? <>{specials.map(card => card.kind === "undangan"
       ? <BerandaUndanganCard key={card.kind} href={card.href} />
       : <BerandaWrappedCard key={card.kind} href={card.href} />)}</> : null,
-  }} /></>;
+  }} /></></KeepScreen>;
 }

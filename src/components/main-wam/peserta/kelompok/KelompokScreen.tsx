@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useServerState } from "@/components/main-wam/panitia/api";
 import { ChevronRight, Users } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Avatar, Card, EyebrowLabel, IconBox, Pill, Sheet, Text } from "@/components/main-wam/ui";
@@ -33,7 +34,7 @@ export type KelompokView = {
  */
 export function KelompokScreen({ group }: { group: KelompokView }) {
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [photo, setPhoto] = useState(group.photo ?? null);
+  const [photo, setPhoto] = useServerState(group.photo ?? null);
   const roles = rolesInTeam(group.members.map(member => member.role));
   const me = group.members.find(member => member.id === group.meId) ?? null;
   const myRole = teamRoleOf(me?.role);

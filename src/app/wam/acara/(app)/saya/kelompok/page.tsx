@@ -1,5 +1,5 @@
 import { Users } from "lucide-react";
-import { ScreenContent } from "@/components/main-wam/shell";
+import { KeepScreen, ScreenContent } from "@/components/main-wam/shell";
 import { EmptyState } from "@/components/main-wam/ui";
 import { KelompokScreen } from "@/components/main-wam/peserta/kelompok/KelompokScreen";
 import { TEAM_ROLES } from "@/lib/main-wam/peran-tim";
@@ -20,7 +20,7 @@ export default async function KelompokPage() {
   if (mine && mine.members.length > 0) {
     // The team photo fails soft (before migration 202612240001: no photo, and the button says it waits).
     const [byId, photo] = await Promise.all([mainWamPeople().catch(() => null), myTeamPhoto(mine.id)]);
-    return <KelompokScreen group={{
+    return <KeepScreen><KelompokScreen group={{
       number: mine.number,
       name: mine.name,
       // Empty or absent before migration 202612230002: the screen then hides these pieces.
@@ -31,20 +31,20 @@ export default async function KelompokPage() {
         const p = byId?.get(m.employeeId);
         return { id: m.employeeId, name: p?.name ?? "Peserta", department: p?.department ?? "", role: m.teamRole };
       }),
-    }} />;
+    }} /></KeepScreen>;
   }
   // Mode demo only: the sample kelompok. Otherwise a person without a kelompok (panitia, BOD) sees that plainly.
   if (!settings.moduleConfig.demo) {
-    return <ScreenContent><EmptyState icon={<Users />} title="Kamu belum masuk kelompok">Kelompok WAM berlaku untuk peserta. Hubungi panitia kalau kamu seharusnya ada di salah satu tim.</EmptyState></ScreenContent>;
+    return <KeepScreen><ScreenContent><EmptyState icon={<Users />} title="Kamu belum masuk kelompok">Kelompok WAM berlaku untuk peserta. Hubungi panitia kalau kamu seharusnya ada di salah satu tim.</EmptyState></ScreenContent></KeepScreen>;
   }
   const sample = SAMPLE_GROUPS_V2[0];
   // Placeholder identity and roles, plainly marked as sample text (the real ones come from Admin WAM 2026, Kelompok).
-  return <KelompokScreen group={{
+  return <KeepScreen><KelompokScreen group={{
     number: sample.number,
     name: sample.name,
     tagline: "Contoh tagline tim", specialization: "Contoh spesialisasi", motto: "Contoh motto tim",
     meId: sample.members[2]?.id,
     members: sample.members.map((m, index) => ({ id: m.id, name: m.name, department: m.department, role: TEAM_ROLES[index % TEAM_ROLES.length] })),
     sample: true,
-  }} />;
+  }} /></KeepScreen>;
 }

@@ -43,6 +43,8 @@
 .app:has([data-mw-hide-topbar]) .top, .app:has([data-mw-hide-topbar]) .compact { display: none; }
 
 .main { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; outline: none; padding-bottom: var(--mw-safe-bottom); }
+/* A kept screen's place (KeptScreens.tsx): one line at the top, taking no room. */
+.keptPlace { flex: none; height: 1px; margin-bottom: -1px; }
 .app[data-mw-nav] .main { padding-bottom: calc(var(--mw-nav-h) + var(--mw-safe-bottom) + var(--mw-space-8)); }
 .app:has([data-mw-hide-nav]) .main { padding-bottom: 0; }
 

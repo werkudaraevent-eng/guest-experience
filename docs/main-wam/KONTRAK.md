@@ -62,6 +62,12 @@ Alasan:
 - **Kerangka terpisah dari Pra WAM**: `(app)` Pra WAM menggambar `PraWamShell`; Main WAM menggambar
   `MainWamShell` di `acara/(app)/layout.tsx`. Tema Main WAM menimpa warna latar Pra WAM hanya selama
   Main WAM tampil (`MainWamTheme`, `body:has([data-main-wam])`).
+- **Layar yang pernah dibuka langsung tampil, isinya diperbarui di tempat** (pemilik, 26 Des 2026: "menu bottomnya
+  hanya load sekali tapi isi nya tetap update jika ada yang baru"). `KeepScreen` membungkus isi halaman, `ScreenLoading`
+  membungkus kerangka di `loading.tsx` (`shell/KeptScreens.tsx`). Kunjungan pertama memakai kerangka; sesudahnya salinan
+  terakhir tampil seketika selagi server ditanya lagi, dan jawabannya mengubah layar yang sama. Salinan hanya di memori,
+  per alamat, paling lama 1 jam. Jangan dipakai di layar yang menyalin data server ke state-nya sendiri (kamera, Galeri,
+  Instan, Jejak karbon, Pengaturan, Peta, game): jawaban baru tidak akan terlihat di sana.
 - **Bukan Proxy**: memutuskan mode butuh baca database; Proxy hanya untuk pemeriksaan optimistis
   (dokumen Next 16 `16-proxy.md`). Keputusan dibuat di server component dan route handler.
 - `acara` ditambahkan ke `reservedSlugs` kuesioner (`/wam/[slug]`), dan `/wam/acara/masuk` tidak boleh

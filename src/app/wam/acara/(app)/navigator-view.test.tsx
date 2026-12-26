@@ -39,9 +39,11 @@ const { pointTotals } = await import("@/lib/server/main-wam/misi/read");
 const person = (position: string): MainWamViewer => ({ id: "p1", name: "Rani", fullName: "Rani Contoh", department: "CoE", position, photo: null, roles: [], tester: false, group: null, room: null });
 type Slots = Record<string, ReactNode>;
 type HomeProps = { slots: Slots; data: { card: unknown } };
+/** What the page wraps in KeepScreen (the frame keeps it for the next visit). */
+const inKeep = (root: ReactNode) => (root as ReactElement<{ children: ReactNode }>).props.children;
 /** Beranda's page returns Ema's button (when ready) beside BerandaScreen: the element that carries the slots. */
 const slotsOf = async () => {
-  const root = (await HomePage()) as ReactElement<{ children?: ReactNode } & Partial<HomeProps>>;
+  const root = inKeep(await HomePage()) as ReactElement<{ children?: ReactNode } & Partial<HomeProps>>;
   if (root.props.slots) return root.props as HomeProps;
   const kids = ([] as ReactNode[]).concat(root.props.children ?? []);
   return (kids.find(kid => !!(kid as ReactElement<Partial<HomeProps>> | null)?.props?.slots) as ReactElement<HomeProps>).props;
@@ -88,7 +90,7 @@ describe("Beranda", () => {
 });
 
 describe("Saya", () => {
-  const propsOf = async () => ((await SayaPage()) as ReactElement<{ line: string; navigator: boolean; points: number | null }>).props;
+  const propsOf = async () => (inKeep(await SayaPage()) as ReactElement<{ line: string; navigator: boolean; points: number | null }>).props;
 
   it("a Navigator: \"Navigator WAM\" where the job title goes, the navigator flag, and no points read", async () => {
     state.viewer = person("Intern");

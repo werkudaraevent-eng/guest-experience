@@ -1,4 +1,5 @@
 import { NotificationsScreen } from "@/components/main-wam/peserta/notifikasi/NotificationsScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { loadNotifications } from "@/lib/server/main-wam/peserta/saya";
@@ -10,5 +11,5 @@ export const metadata = { title: "Notifikasi · WAM", robots: { index: false } }
 export default async function NotificationsPage() {
   const context = await requireMainWamPage(mainWamPath.notifications);
   const data = await loadNotifications(context, new Date());
-  return <NotificationsScreen {...data} />;
+  return <KeepScreen><NotificationsScreen {...data} /></KeepScreen>;
 }

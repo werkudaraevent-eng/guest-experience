@@ -12,6 +12,7 @@ import { cx } from "../ui/Pressable";
 import { ToastProvider } from "../ui/Toast";
 import { TopBar } from "../ui/TopBar";
 import { BottomNav, type TabBadges } from "./BottomNav";
+import { KeptScreens } from "./KeptScreens";
 import { ActionsSlotContext, IndicatorSlotContext } from "./ShellSlots";
 import { setTrailDepth } from "./trail";
 import { useAppBadge, useNotificationOpen } from "./useNativeBridge";
@@ -160,7 +161,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, committee
           <a className={css.skip} href="#isi">{t("shell.skip")}</a>
           {demo && !camera && <div className={css.demo} role="status"><FlaskConical aria-hidden />{t("demo.banner")}</div>}
           {top}
-          <main id="isi" tabIndex={-1} className={css.main}>{children}</main>
+          <main id="isi" tabIndex={-1} className={css.main}><KeptScreens lang={lang}>{children}</KeptScreens></main>
           {nav && <BottomNav current={screen?.tab ?? null} badges={badges} committee={committee} />}
         </div>
         </IndicatorSlotContext.Provider>

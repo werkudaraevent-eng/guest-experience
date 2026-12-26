@@ -1,4 +1,5 @@
 import { AgendaScreen } from "@/components/main-wam/peserta/agenda/AgendaScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
@@ -17,5 +18,5 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const context = await requireMainWamPage(hereOf(Array.isArray(hari) ? hari[0] : hari));
   const now = new Date();
   const data = await loadAgenda(context, hari, now);
-  return <AgendaScreen {...data} since={hhmm(now.toISOString(), await readLang())} />;
+  return <KeepScreen><AgendaScreen {...data} since={hhmm(now.toISOString(), await readLang())} /></KeepScreen>;
 }

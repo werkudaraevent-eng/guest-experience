@@ -1,4 +1,5 @@
 import { RankScreen } from "@/components/main-wam/misi/RankScreen";
+import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { loadLeaderboard } from "@/lib/server/main-wam/misi/read";
@@ -12,5 +13,5 @@ export default async function RankPage() {
   const board = await loadLeaderboard(context);
   const mayPeek = context.viewer.roles.includes("bod") || context.viewer.roles.includes("panitia");
   const visible = board.open || mayPeek;
-  return <RankScreen migrated={board.migrated} open={visible} rows={visible ? board.rows : []} />;
+  return <KeepScreen><RankScreen migrated={board.migrated} open={visible} rows={visible ? board.rows : []} /></KeepScreen>;
 }
