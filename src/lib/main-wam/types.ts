@@ -305,8 +305,6 @@ export type MwNotification = {
   link: string | null;
   /** Pinned on Beranda until (pengumuman penting); null = not pinned. */
   pinnedUntil: string | null;
-  /** A Pra WAM note (no Main WAM metadata): shown plainly. */
-  fromPraWam: boolean;
   /** Info or warning (a schedule change, or a panitia's announcement marked so); filled by the readers in notes.ts. */
   tone?: NoteTone;
 };

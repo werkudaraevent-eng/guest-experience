@@ -24,7 +24,7 @@ vi.mock("@/lib/server/main-wam/gate", () => ({ mainWamShown: async () => shown }
 vi.mock("@/lib/server/main-wam/theme", () => ({ mainWamThemeInput: async () => ({ primary: "#C2410C", images: { homeHeader: "/api/wam/acara/tema/homeHeader?v=1" } }) }));
 vi.mock("@/lib/server/main-wam/settings", () => ({ readMainWamSettings: async () => ({ ...defaultSettings(), migrated: true, mode }) }));
 vi.mock("@/lib/server/main-wam/viewer", () => ({ mainWamViewer: async () => viewer }));
-vi.mock("@/lib/server/pra-wam/announcements", () => ({ unreadCount: async () => 2 }));
+vi.mock("@/lib/server/main-wam/notes", () => ({ mainWamUnread: async () => 2 }));
 vi.mock("@/components/main-wam/momen/upload/QueueRunner", () => ({ MomenQueueRunner: () => null }));
 vi.mock("@/components/main-wam/modul/absen/AbsenQueue", () => ({ AbsenQueue: () => null }));
 

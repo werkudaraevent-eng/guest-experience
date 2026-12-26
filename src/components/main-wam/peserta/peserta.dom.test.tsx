@@ -428,4 +428,15 @@ describe("Agenda (T-P03, T-P04)", () => {
     expect(screen.getByRole("navigation", { name: "Hari acara" }).className).toMatch(/dayTabs/);
     expect(screen.getAllByRole("link", { name: /Hari \d/ })).toHaveLength(4);
   });
+
+  it("a Persiapan tab shows its own date like the other tabs, never \"H-8\" (it read as another countdown next to Beranda's)", async () => {
+    const { AgendaScreen } = await import("./agenda/AgendaScreen");
+    const { agendaDays } = await import("@/lib/main-wam/peserta/agenda");
+    const days = agendaDays({ startDate: "2027-01-05", endDate: "2027-01-08" }, "2026-12-25", "id", ["2026-12-28"]);
+    render(<AgendaScreen migrated days={days} day={0} tab="h8" rows={[]} anyPublished since="07.38" />);
+    const tab = screen.getByRole("link", { name: "Persiapan, Sen, 28 Des" });
+    expect(tab.textContent).toContain("28Sen Des");
+    expect(tab.getAttribute("aria-current")).toBe("page");
+    expect(document.body.textContent).not.toMatch(/H-\d/);
+  });
 });

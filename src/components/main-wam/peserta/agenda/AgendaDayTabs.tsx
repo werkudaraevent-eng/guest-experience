@@ -5,15 +5,15 @@ import { SrOnly, cx } from "@/components/main-wam/ui";
 import css from "./agenda.module.css";
 
 /**
- * What a tab says (prototipe .dtab): a big label ("5", or "H-3" for a Persiapan day) over a small line
- * ("Sel Jan", or "1 Jan"). The date line comes as "Sel, 5 Jan"; anything that does not read that way
+ * What a tab says (prototipe .dtab): a big date ("5") over a small line ("Sel Jan"), a Persiapan day too
+ * ("28" over "Sen Des"). The date line comes as "Sel, 5 Jan"; anything that does not read that way
  * falls back to the whole text.
  */
-export function tabParts(item: Pick<AgendaDayTab, "day" | "date" | "prep">): { big: string; small: string } {
+export function tabParts(item: Pick<AgendaDayTab, "day" | "date">): { big: string; small: string } {
   const match = /^(\S+?),?\s+(\d{1,2})\s+(\S+)$/.exec(item.date.trim());
   if (!match) return { big: item.day, small: item.date };
   const [, weekday, date, month] = match;
-  return item.prep ? { big: item.day, small: `${date} ${month}` } : { big: date, small: `${weekday} ${month}` };
+  return { big: date, small: `${weekday} ${month}` };
 }
 
 /**

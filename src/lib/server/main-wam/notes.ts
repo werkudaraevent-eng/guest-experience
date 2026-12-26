@@ -165,23 +165,23 @@ type NoteMeta = { kind: string; link: string; pinned_until: string | null; tone:
 type NoteRow = {
   id: string; title: string; body: string; created_at: string;
   pw_notification_receipts: { read_at: string | null } | { read_at: string | null }[] | null;
-  mw_notes?: NoteMeta | NoteMeta[] | null;
+  mw_notes: NoteMeta | NoteMeta[] | null;
 };
 const one = <T,>(value: T | T[] | null | undefined): T | null => (Array.isArray(value) ? value[0] ?? null : value ?? null);
-const NOTE_META = "mw_notes(kind,link,pinned_until,tone)";
+const NOTE_META = "mw_notes!inner(kind,link,pinned_until,tone)";
 
 function itemOf(row: NoteRow): MwNotification {
   const note = one(row.mw_notes);
   const kind = note ? NOTE_KIND(note.kind) : "lain";
   return {
     id: row.id, kind, title: row.title, body: row.body, createdAt: row.created_at, readAt: one(row.pw_notification_receipts)?.read_at ?? null,
-    link: linkFromStore(note?.link ?? "") || null, pinnedUntil: note?.pinned_until ?? null, fromPraWam: !note, tone: noteTone({ kind, title: row.title, tone: note?.tone }),
+    link: linkFromStore(note?.link ?? "") || null, pinnedUntil: note?.pinned_until ?? null, tone: noteTone({ kind, title: row.title, tone: note?.tone }),
   };
 }
 
 /**
- * The person's notifications (Main WAM's and Pra WAM's), the newest 100 first, and how many are
- * unread. One query from the announcements through the person's receipts, ordered by the
+ * The person's notifications of WAM 2026, the newest 100 first, and how many are unread. The inbox is
+ * shared with Pra WAM, so only announcements with an mw_notes row count (owner 25 Dec 2026: no Pra WAM here). One query from the announcements through the person's receipts, ordered by the
  * announcement's time (audit S8: never a cut of receipts in no order, which could drop the newest).
  */
 export async function myMainWamNotifications(employeeId: string): Promise<{ items: MwNotification[]; unread: number; migrated: boolean }> {
@@ -192,24 +192,33 @@ export async function myMainWamNotifications(employeeId: string): Promise<{ item
   return { items, unread: items.filter(item => !item.readAt).length, migrated: true };
 }
 
+/** The person's unread notes of WAM 2026 (the bell's dot, the app icon's badge): `mw_notes!inner` leaves Pra WAM's out. */
+const countUnread = (employeeId: string) => db().from("pw_announcements")
+  .select("id,pw_notification_receipts!inner(read_at),mw_notes!inner(kind)", { count: "exact", head: true })
+  .eq("pw_notification_receipts.employee_id", employeeId).is("pw_notification_receipts.read_at", null);
+
+/** The bell's count for the shell; never throws (no dot when it cannot be read). */
+export async function mainWamUnread(employeeId: string): Promise<number> {
+  try {
+    const { count, error } = await countUnread(employeeId);
+    return error ? 0 : count ?? 0;
+  } catch { return 0; }
+}
+
 async function realNotifications(employeeId: string): Promise<{ items: MwNotification[]; unread: number; migrated: boolean }> {
-  const inbox = (withNotes: boolean) => db().from("pw_announcements")
-    .select(`id,title,body,created_at,pw_notification_receipts!inner(read_at)${withNotes ? `,${NOTE_META}` : ""}`)
-    .eq("pw_notification_receipts.employee_id", employeeId)
-    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100);
-  const [first, unread] = await Promise.all([
-    inbox(true),
-    db().from("pw_notification_receipts").select("announcement_id", { count: "exact", head: true }).eq("employee_id", employeeId).is("read_at", null),
+  const [list, unread] = await Promise.all([
+    db().from("pw_announcements")
+      .select(`id,title,body,created_at,pw_notification_receipts!inner(read_at),${NOTE_META}`)
+      .eq("pw_notification_receipts.employee_id", employeeId)
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(100),
+    countUnread(employeeId),
   ]);
-  let { data, error } = first;
-  // Before Main WAM's migration: Pra WAM's notes, plainly.
-  if (error && mwMissing(error)) ({ data, error } = await inbox(false));
-  if (error || unread.error) {
-    const failed = error ?? unread.error!;
+  const failed = list.error ?? unread.error;
+  if (failed) {
     if (mwMissing(failed)) return { items: [], unread: 0, migrated: false };
     databaseError(failed);
   }
-  return { items: ((data ?? []) as unknown as NoteRow[]).map(itemOf), unread: unread.count ?? 0, migrated: true };
+  return { items: ((list.data ?? []) as unknown as NoteRow[]).map(itemOf), unread: unread.count ?? 0, migrated: true };
 }
 
 /**
@@ -235,10 +244,20 @@ async function realPinned(employeeId: string, now: Date): Promise<PinnedNote[]> 
   } catch { return []; }
 }
 
-/** Mark one, or all, read. */
+/** Mark one, or all of WAM 2026's notes, read (Pra WAM's stay unread in Pra WAM). */
 export async function markMainWamRead(employeeId: string, announcementId?: string): Promise<void> {
-  let query = db().from("pw_notification_receipts").update({ read_at: new Date().toISOString() }).eq("employee_id", employeeId).is("read_at", null);
-  if (announcementId) query = query.eq("announcement_id", announcementId);
-  const { error } = await query;
-  if (error) databaseError(error);
+  let ids = announcementId ? [announcementId] : [];
+  if (!announcementId) {
+    const { data, error } = await db().from("pw_announcements")
+      .select("id,pw_notification_receipts!inner(read_at),mw_notes!inner(kind)")
+      .eq("pw_notification_receipts.employee_id", employeeId).is("pw_notification_receipts.read_at", null).limit(1000);
+    if (error) databaseError(error);
+    ids = (data ?? []).map(row => row.id as string);
+  }
+  // In parts: the ids travel in the request's address.
+  for (let at = 0; at < ids.length; at += 100) {
+    const { error } = await db().from("pw_notification_receipts").update({ read_at: new Date().toISOString() })
+      .eq("employee_id", employeeId).in("announcement_id", ids.slice(at, at + 100)).is("read_at", null);
+    if (error) databaseError(error);
+  }
 }

@@ -15,7 +15,8 @@ Gunakan subjek singkat dan jelas dalam bahasa Indonesia dengan awalan Convention
 ## Alur push dan rilis (hemat build Vercel)
 
 Sejak 27 Nov 2026 Vercel hanya membangun branch `main` (`vercel.json` → `git.deploymentEnabled`); branch
-lain tidak pernah dideploy. Setiap build berbayar, jadi:
+lain tidak pernah dideploy, termasuk branch PR (pola `**`, karena `*` tidak mencakup nama bergaris miring seperti `claude/...`).
+Setiap build berbayar, jadi:
 
 - Kerja sehari-hari di-commit lalu di-push ke **`dev`** (`git push <remote> HEAD:dev`, setelah rebase ke
   `<remote>/dev` terbaru). **Jangan push ke `main`.**

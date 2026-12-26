@@ -22,7 +22,7 @@ export const moduleInfo: Record<MainWamModule, { label: string; hint: string; no
   karbon: { label: "Jejak karbon", hint: "Kartu di Beranda, baris di Saya, dan halaman rinciannya; angka dihitung dari data acara." },
   kuis: { label: "Kuis live", hint: "Kuis pilihan ganda bersama: soal di layar besar dan HP, peserta menjawab sebagai tokohnya. Kartu Beranda saat lobi dibuka; soal dan pengendali di Modul acara → Kuis." },
   peta: { label: "Peta sekitar hotel", hint: "Peta 3 km di sekitar hotel: makan, belanja, kesehatan, ATM, ibadah, dan wisata. Kartu di Beranda, baris di Saya, dan tautan di Detail sesi. Menyala sejak awal; titiknya diatur di Peta sekitar hotel." },
-  ceklis: { label: "Ceklis persiapan", hint: "Daftar yang dicentang peserta per agenda (mis. Persiapan berangkat), tab H-n di Agenda, dan tombol Setuju semua. Hanya pengingat: tidak memengaruhi absen." },
+  ceklis: { label: "Ceklis persiapan", hint: "Daftar yang dicentang peserta per agenda (mis. Persiapan berangkat), tab Persiapan di Agenda, dan tombol Setuju semua. Hanya pengingat: tidak memengaruhi absen." },
 };
 
 /**

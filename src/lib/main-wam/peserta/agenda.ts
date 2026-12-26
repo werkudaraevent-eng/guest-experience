@@ -1,5 +1,5 @@
 import { checklistProgress, type ChecklistProgress, type SessionChecklist } from "../ceklis/ceklis";
-import { addDays, agendaDay, byStart, daysBeforeEvent, eventDates, hasEnded, isRunning, prepLabel, timeRange, wibDate } from "../rundown";
+import { addDays, agendaDay, byStart, daysBeforeEvent, eventDates, hasEnded, isRunning, timeRange, wibDate } from "../rundown";
 import type { MainWamEventInfo, MwSession, RundownChange } from "../types";
 import { t, type Lang } from "../i18n";
 import { dateLabel, hhmm } from "./format";
@@ -11,17 +11,18 @@ import { placeLine } from "./home";
  * cancelled sessions (cancelled struck through), never drafts. Pure.
  */
 
-/** `prep`: a Persiapan tab before the first day ("H-3", key "h3", number 0; module Ceklis). */
+/** `prep`: a Persiapan tab before the first day (key "h3" = three days before, number 0; module Ceklis). */
 export type AgendaDayTab = { key: string; day: string; date: string; today: boolean; number: number; prep?: boolean };
 
 /**
  * The day tabs: "Hari 2" · "Sel, 5 Jan", today marked. `prepDates` (the dates before the first day that
- * have published agendas, module Ceklis) come first as "H-3" · "Sab, 1 Jan".
+ * have published agendas, module Ceklis) come first as "Persiapan" · "Sab, 1 Jan":
+ * by date, never "H-3", which reads as a countdown and disagrees with Beranda's "11 hari lagi" (owner 25 Dec 2026).
  */
 export function agendaDays(event: Pick<MainWamEventInfo, "startDate" | "endDate">, today: string, lang: Lang = "id", prepDates: readonly string[] = []): AgendaDayTab[] {
   const prep = prepDates.flatMap((date): AgendaDayTab[] => {
     const days = daysBeforeEvent(date, event);
-    return days ? [{ key: `h${days}`, number: 0, prep: true, day: prepLabel(days), date: dateLabel(date, lang), today: date === today }] : [];
+    return days ? [{ key: `h${days}`, number: 0, prep: true, day: t(lang, "ceklis.tabPrep"), date: dateLabel(date, lang), today: date === today }] : [];
   }).sort((a, b) => Number(b.key.slice(1)) - Number(a.key.slice(1)));
   return [...prep, ...eventDates(event).map((date, index) => ({ key: String(index + 1), number: index + 1, day: t(lang, "fmt.dayN", { n: index + 1 }), date: dateLabel(date, lang), today: date === today }))];
 }

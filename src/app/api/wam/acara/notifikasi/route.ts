@@ -8,7 +8,7 @@ import { loadNotifications } from "@/lib/server/main-wam/peserta/saya";
 export const dynamic = "force-dynamic";
 const markSchema = z.object({ id: z.uuid("Notifikasi tidak dikenal.").optional() }).strict();
 
-/** GET: the person's notifications (Main WAM's and Pra WAM's), grouped Hari ini / Sebelumnya. */
+/** GET: the person's notifications of WAM 2026 (never Pra WAM's), grouped Hari ini / Sebelumnya. */
 export async function GET() {
   return handle(async () => {
     const context = await requireMainWamApi();
