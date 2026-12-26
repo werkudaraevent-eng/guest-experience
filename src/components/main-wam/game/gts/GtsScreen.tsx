@@ -7,6 +7,7 @@ import { Banner, Button, EmptyState, GroupBadge, Pill, useToast } from "@/compon
 import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
+import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
 
 function shuffleBoard(n: number): number[] {
@@ -178,6 +179,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   return (
     <ScreenContent>
+      <LiveLink game="guess-the-spot" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { GameAdminData } from "@/lib/main-wam/admin/game-data";
-import { mainWamAdminApi } from "@/lib/routes";
+import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "@/lib/main-wam/layar";
+import { layarPath, mainWamAdminApi } from "@/lib/routes";
 
 /*
  * Admin WAM 2026 → Game dan WLM: with real data the page shows empty states with a context icon
@@ -20,11 +21,27 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 const empty = (over: Partial<GameAdminData> = {}): GameAdminData => ({
   spots: [], gtsSessions: [], rides: [], bingo: [], bingoSettings: { aiPass: 85, aiReview: 50, maxRetries: 5 },
   groups: [{ id: uuid(1), number: 1, name: "OPUS" }, { id: uuid(2), number: 2, name: "HAIKU" }],
-  battles: [], karaoke: { includeStandings: true, bodWeight: 60 }, votes: [], totalVoters: 0, wlm: [], ...over,
+  battles: [], karaoke: { includeStandings: true, bodWeight: 60 }, votes: [], totalVoters: 0, wlm: [], layar: [], ...over,
 });
 const answer = (body: unknown, status = 200) => vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
 describe("Game dan WLM with real data", () => {
+  it("gives each game its own TV link, and replaces them all after a confirmation", async () => {
+    const link = (game: LayarLink["game"], key: string): LayarLink => ({ game, title: LAYAR_TITLES[game], path: layarPath(key, game) });
+    const fetch = answer({ ok: true, data: empty({ layar: LAYAR_GAMES.map(game => link(game, "baru")) }), message: "ok" });
+    render(<GameAdmin initial={empty({ layar: LAYAR_GAMES.map(game => link(game, "lama")) })} />);
+    expect(screen.getByRole("link", { name: "Buka layar" }).getAttribute("href")).toBe("/layar/lama/guess-the-spot");
+    fireEvent.click(screen.getByRole("tab", { name: "Vote" }));
+    expect(screen.getByRole("link", { name: "Buka layar" }).getAttribute("href")).toBe("/layar/lama/vote");
+    fireEvent.click(screen.getByRole("button", { name: "Ganti tautan" }));
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Ganti tautan" }));
+    await waitFor(() => expect(screen.getByRole("link", { name: "Buka layar" }).getAttribute("href")).toBe("/layar/baru/vote"));
+    expect(JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ action: "layar_ganti" });
+    fireEvent.click(screen.getByRole("tab", { name: "Poin WLM" }));
+    expect(screen.queryByRole("link", { name: "Buka layar" })).toBeNull();
+  });
+
   it("shows empty states and no sample content", () => {
     render(<GameAdmin initial={empty()} />);
     expect(screen.getByText("Belum ada spot")).toBeTruthy();

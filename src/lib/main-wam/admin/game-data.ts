@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { layarPath } from "../../routes";
+import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "../layar";
 import { SAMPLE_GTS_SPOTS, type GtsSpotCategory } from "./sample-admin-v2";
 import {
   SAMPLE_BINGO_CELLS,
@@ -49,6 +51,8 @@ export type GameAdminData = {
   /** Everyone in a kelompok (the people who can vote). */
   totalVoters: number;
   wlm: GameWlmRow[];
+  /** Each game's big screen; empty while the server has no secret to sign the links with. */
+  layar: LayarLink[];
 };
 
 /** The five slots of a Guess the Spot session as they start: level 5 is the bonus round. */
@@ -141,6 +145,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     options: z.array(name(60)).min(2).max(12),
   }),
   z.object({ action: z.literal("vote_delete"), id }),
+  z.object({ action: z.literal("layar_ganti") }),
 ]);
 export type GameAction = z.infer<typeof gameActionSchema>;
 
@@ -198,5 +203,6 @@ export function sampleGameAdminData(): GameAdminData {
     })),
     totalVoters: 57,
     wlm: [],
+    layar: LAYAR_GAMES.map(game => ({ game, title: LAYAR_TITLES[game], path: layarPath("contoh", game) })),
   };
 }

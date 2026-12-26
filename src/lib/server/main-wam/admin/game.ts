@@ -18,6 +18,7 @@ import { isR2Configured, presignDownload, putObject, removeObjects } from "../..
 import type { DbError } from "../errors";
 import { allMissions } from "../misi/read";
 import { groupShares } from "@/lib/main-wam/misi/missions";
+import { layarLinks, replaceLayarLinks } from "../layar";
 import { adminFail, db } from "./common";
 
 /*
@@ -197,7 +198,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     }))
     .sort((a, b) => b.personal - a.personal || a.name.localeCompare(b.name, "id"));
 
-  return { spots, gtsSessions, rides, bingo, bingoSettings, groups, battles, karaoke, votes, totalVoters: members.length, wlm };
+  return { spots, gtsSessions, rides, bingo, bingoSettings, groups, battles, karaoke, votes, totalVoters: members.length, wlm, layar: await layarLinks() };
 }
 
 const IN_USE = "Masih dipakai di bagian lain (jawaban atau setoran peserta), jadi tidak bisa dihapus. Nonaktifkan saja.";
@@ -211,6 +212,10 @@ async function nextSort(table: "mw_gts_sessions" | "mw_wahana_rides" | "mw_karao
 export async function saveGameAction(input: GameAction): Promise<GameAdminData> {
   const client = db();
   switch (input.action) {
+    case "layar_ganti": {
+      const layar = await replaceLayarLinks();
+      return { ...(await loadGameAdmin()), layar };
+    }
     case "spot_save": {
       const values = { name: input.name, category: input.category, distractors: input.distractors.filter(Boolean), active: input.active };
       if (input.id) {

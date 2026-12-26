@@ -17,6 +17,8 @@ import {
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath } from "@/lib/routes";
+import type { LayarGame } from "@/lib/main-wam/layar";
+import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
 
 // Kuis live has its own page tab (tabs.ts, mainWamModuleTabs); it is not repeated here (24 Dec 2026).
@@ -39,6 +41,8 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "vote", label: "Vote" },
   { key: "wlm", label: "Poin WLM" },
 ];
+
+const TAB_LAYAR: Partial<Record<Tab, LayarGame>> = { gts: "guess-the-spot", karaoke: "karaoke", bingo: "night-bingo", wahana: "wahana", vote: "vote" };
 
 const CATEGORY_LABELS: Record<GtsSpotCategory, string> = { lokasi: "Lokasi", meme: "Meme", teman: "Foto teman", lainnya: "Lainnya" };
 const STATUS_LABELS: Record<GameStatus, string> = { belum: "Belum dibuka", dibuka: "Dibuka", selesai: "Selesai" };
@@ -198,6 +202,16 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     if (await confirm({ title, body: `${body} Tidak bisa dibatalkan.`, confirmLabel, danger: true })) await send(action, done);
   }
 
+  async function replaceLinks() {
+    const ok = await confirm({
+      title: "Ganti tautan layar TV?", body: "Tautan kelima game berubah. TV yang sedang memakai tautan lama berhenti dan harus dibuka ulang dengan yang baru.",
+      confirmLabel: "Ganti tautan", danger: true,
+    });
+    if (ok) await send({ action: "layar_ganti" }, "Tautan layar TV kelima game diganti.");
+  }
+
+  const layar = data.layar.find(link => link.game === TAB_LAYAR[tab]);
+
   const newBattle = (): BattleDraft => ({
     time: "19.30", groupAId: data.groups[0]?.id ?? "", groupBId: data.groups[1]?.id ?? "", status: "menunggu",
   });
@@ -220,6 +234,8 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
       </div>
 
       {notice && <div className={notice.error ? css.errorNote : css.statusNote} role={notice.error ? "alert" : "status"}>{notice.text}</div>}
+
+      {layar && <LayarCard key={layar.path} link={layar} busy={busy} onReplace={() => void replaceLinks()} />}
 
       {tab === "gts" && (
         <section className={css.wrap}>

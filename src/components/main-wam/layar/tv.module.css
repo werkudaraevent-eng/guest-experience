@@ -1,9 +1,8 @@
 /*
- * Layar TV Vote: panggung 16:9 yang selalu muat di layar (lebar = min(100vw, 100vh x 16/9)), digambar untuk
- * 1920 x 1080. Ukuran ditulis dalam piksel panggung lewat --px (1/1920 lebar panggung, satuan kontainer),
- * jadi TV 4K, proyektor dan laptop melihat komposisi yang sama tanpa skrip. Warna: malam KV (--mw-media-kv-*),
- * bara untuk hal yang hidup (Langsung, meter, Juara 1), warna tim hanya di lencana nomor. Tanpa gradien atau glow;
- * motif parang hanya di pita bawah dan kartu Juara 1.
+ * Layar TV semua game: panggung 16:9 yang selalu muat di layar, digambar untuk 1920 x 1080. Ukuran ditulis dalam piksel
+ * panggung lewat --px (1/1920 lebar panggung, satuan kontainer), jadi TV 4K, proyektor dan laptop melihat komposisi yang
+ * sama tanpa skrip. Warna: malam KV (--mw-media-kv-*), bara untuk hal yang hidup (Langsung, meter, Juara 1), warna tim
+ * hanya untuk kelompok itu sendiri. Tanpa glow; motif parang hanya di pita bawah dan kartu Juara 1.
  */
 .viewport { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; background: var(--mw-media-kv-ink); }
 .stage { position: relative; container-type: inline-size; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; background: var(--mw-media-kv-ink); color: var(--mw-media-kv-on); font-family: var(--mw-font-sans); }
@@ -62,9 +61,6 @@
 .counting { display: flex; flex-direction: column; gap: calc(12 * var(--px)); }
 .countH { font: 800 calc(52 * var(--px)) / calc(58 * var(--px)) var(--mw-display-font); color: var(--mw-media-kv-bright); }
 .countP { font-size: calc(28 * var(--px)); line-height: calc(36 * var(--px)); color: var(--mw-media-kv-on-2); }
-.scan { position: relative; display: block; margin-top: calc(16 * var(--px)); height: calc(12 * var(--px)); border-radius: calc(6 * var(--px)); background: var(--mw-media-kv-track); overflow: hidden; }
-.scan i { position: absolute; inset: 0 auto 0 0; width: 32%; border-radius: inherit; background: var(--mw-media-kv-ember); animation: scan 1.8s var(--mw-ease-standard) infinite; }
-@keyframes scan { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
 .bod { margin-top: auto; padding-top: calc(24 * var(--px)); border-top: calc(2 * var(--px)) solid var(--mw-media-kv-line); display: flex; justify-content: space-between; align-items: baseline; gap: calc(20 * var(--px)); font-size: calc(26 * var(--px)); line-height: calc(32 * var(--px)); }
 .bod b { font-weight: 800; color: var(--mw-media-kv-bright); }
 .bod span { font-weight: 600; color: var(--mw-media-kv-on-2); text-align: right; }
@@ -94,8 +90,90 @@
 .tickText { flex: 1; min-width: 0; display: flex; align-items: center; padding: calc(12 * var(--px)) calc(36 * var(--px)); font-size: calc(30 * var(--px)); line-height: calc(36 * var(--px)); font-weight: 600; color: var(--mw-media-kv-on); }
 .tickEnd { flex: none; max-width: calc(480 * var(--px)); display: flex; align-items: center; padding: calc(12 * var(--px)) calc(88 * var(--px)) calc(12 * var(--px)) calc(24 * var(--px)); font-size: calc(26 * var(--px)); line-height: calc(32 * var(--px)); font-weight: 600; color: var(--mw-media-kv-on-2); text-align: right; }
 
+/* Bersama: judul sedang, layar tengah, papan satu kolom */
+.titleLong { font-size: calc(96 * var(--px)); line-height: calc(98 * var(--px)); }
+.titleM { font: 800 calc(64 * var(--px)) / calc(68 * var(--px)) var(--mw-display-font); letter-spacing: var(--mw-ls-display); color: var(--mw-media-kv-bright); text-wrap: balance; }
+.mainWide { grid-template-columns: minmax(0, 1fr); }
+.center { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; max-width: calc(1500 * var(--px)); }
+.board { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: calc(36 * var(--px)); margin-top: calc(44 * var(--px)); }
+.side { display: flex; flex-direction: column; justify-content: space-between; gap: calc(32 * var(--px)); min-width: 0; min-height: 0; }
+.side .panel { padding: calc(32 * var(--px)) calc(40 * var(--px)); }
+.side .big { font-size: calc(144 * var(--px)); }
+.side .rule { margin: calc(24 * var(--px)) 0; }
+.badgeS { width: calc(56 * var(--px)); height: calc(56 * var(--px)); border-radius: calc(14 * var(--px)); font-size: calc(30 * var(--px)); }
+.optionsMany { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14 * var(--px)); }
+.optionsMany .option { min-height: calc(84 * var(--px)); padding: calc(10 * var(--px)) calc(16 * var(--px)); gap: calc(14 * var(--px)); }
+.optionsMany .badge { width: calc(52 * var(--px)); height: calc(52 * var(--px)); font-size: calc(28 * var(--px)); }
+.optionsMany .optName { font-size: calc(28 * var(--px)); line-height: calc(32 * var(--px)); }
+.optionsTall { margin-top: 0; }
+.optionsTall .option { min-height: calc(220 * var(--px)); padding-left: calc(40 * var(--px)); gap: calc(32 * var(--px)); }
+.optNameL { min-width: 0; font: 800 calc(64 * var(--px)) / calc(68 * var(--px)) var(--mw-display-font); color: var(--mw-media-kv-bright); overflow-wrap: anywhere; }
+.fact { display: flex; align-items: baseline; gap: calc(18 * var(--px)); font-size: calc(30 * var(--px)); line-height: calc(38 * var(--px)); font-weight: 600; color: var(--mw-media-kv-on-2); }
+.fact b { font: 800 calc(64 * var(--px)) / 1 var(--mw-display-font); color: var(--mw-media-kv-bright); font-variant-numeric: tabular-nums; }
+.riding { display: flex; flex-direction: column; gap: calc(14 * var(--px)); margin-top: calc(16 * var(--px)); padding: 0; list-style: none; }
+.riding li { display: flex; justify-content: space-between; align-items: baseline; gap: calc(24 * var(--px)); font-size: calc(30 * var(--px)); line-height: calc(36 * var(--px)); color: var(--mw-media-kv-on-2); }
+.riding b { font-weight: 700; color: var(--mw-media-kv-bright); overflow-wrap: anywhere; }
+.riding span { flex: none; font-variant-numeric: tabular-nums; }
+
+/* Guess the Spot: papan 16 keping di kiri */
+.mainPuzzle { grid-template-columns: calc(792 * var(--px)) minmax(0, 1fr); gap: calc(88 * var(--px)); }
+.puzzle { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(8 * var(--px)); width: calc(792 * var(--px)); height: calc(792 * var(--px)); }
+.piece { display: block; border-radius: calc(12 * var(--px)); background-color: var(--mw-media-kv-ink-2); background-image: url("/wam/kv/pintu-runway.webp"); background-size: 540% 540%; background-position: calc(9% + var(--col) * 82% / 3) calc(9% + var(--row) * 82% / 3); transition: opacity 600ms var(--mw-ease-standard); }
+.pieceLoose { opacity: 0.42; }
+
+/* Night Bingo dan Wahana: angka di kiri, foto terbaru di kanan */
+.mainPhotos { grid-template-columns: calc(620 * var(--px)) minmax(0, 1fr); gap: calc(64 * var(--px)); }
+.photos { display: grid; grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1.55fr) minmax(0, 1fr); gap: calc(28 * var(--px)); min-height: 0; margin: 0; padding: 0; list-style: none; }
+.photo { display: flex; flex-direction: column; gap: calc(14 * var(--px)); min-width: 0; min-height: 0; }
+.photo:first-child { grid-row: 1 / -1; }
+.photosOne { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.photosTwo { grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); }
+.photo img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: calc(24 * var(--px)); background: var(--mw-media-kv-ink-2); }
+.photoText { flex: none; display: flex; align-items: center; gap: calc(16 * var(--px)); }
+.photoText p { min-width: 0; display: flex; flex-direction: column; }
+.photoText b { font-size: calc(30 * var(--px)); line-height: calc(34 * var(--px)); font-weight: 700; color: var(--mw-media-kv-bright); overflow-wrap: anywhere; }
+.photoText span:not(.badge) { font-size: calc(24 * var(--px)); line-height: calc(30 * var(--px)); font-weight: 600; color: var(--mw-media-kv-on-2); }
+.photoEmpty { display: grid; place-items: center; border-radius: calc(32 * var(--px)); background: var(--mw-media-kv-fill); }
+.photoEmpty p { max-width: calc(640 * var(--px)); text-align: center; text-wrap: balance; font: 800 calc(48 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--mw-media-kv-on-2); }
+
+/* Karaoke Battle: dua warna kelompok berhadapan, lalu satu saat dinilai */
+.versus { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(16 * var(--px)); margin-top: calc(40 * var(--px)); }
+.half { display: flex; flex-direction: column; justify-content: space-between; padding: calc(56 * var(--px)) calc(64 * var(--px)); border-radius: calc(32 * var(--px)); background: var(--vt-team, var(--mw-media-kv-ink-2)); min-width: 0; }
+.half:last-child { align-items: flex-end; text-align: right; }
+.half .badge { background: color-mix(in srgb, var(--mw-media-kv-ink-2) 45%, transparent); box-shadow: none; }
+.halfName { max-width: 100%; font: 800 calc(150 * var(--px)) / calc(150 * var(--px)) var(--mw-display-font); letter-spacing: var(--mw-ls-display); color: var(--mw-media-kv-bright); overflow-wrap: anywhere; }
+.halfNameLong { font-size: calc(96 * var(--px)); line-height: calc(100 * var(--px)); }
+.vs { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: calc(208 * var(--px)); height: calc(208 * var(--px)); border-radius: 50%; display: grid; place-items: center; background: var(--mw-media-kv-ink); color: var(--mw-media-kv-bright); font: 800 calc(84 * var(--px)) / 1 var(--mw-display-font); }
+.stagePlate { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: calc(52 * var(--px)) calc(60 * var(--px)); border-radius: calc(32 * var(--px)); background: var(--vt-team, var(--mw-media-kv-ink-2)); color: var(--mw-media-kv-bright); }
+.plateLabel, .plateSub { font-size: calc(44 * var(--px)); line-height: calc(52 * var(--px)); font-weight: 700; }
+.plateName { font: 800 calc(200 * var(--px)) / calc(196 * var(--px)) var(--mw-display-font); letter-spacing: var(--mw-ls-display); overflow-wrap: anywhere; }
+.plateNameLong { font-size: calc(124 * var(--px)); line-height: calc(126 * var(--px)); }
+.schedule { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(20 * var(--px)); margin: 0; padding: 0; list-style: none; }
+.schedule li { flex: 1; max-height: calc(216 * var(--px)); display: grid; grid-template-columns: calc(220 * var(--px)) minmax(0, 1fr) auto; align-items: center; gap: calc(32 * var(--px)); padding: calc(26 * var(--px)) calc(40 * var(--px)); border-radius: calc(24 * var(--px)); background: var(--mw-media-kv-fill); font-size: calc(32 * var(--px)); font-weight: 600; color: var(--mw-media-kv-on-2); }
+.schedule b { font: 800 calc(64 * var(--px)) / 1 var(--mw-display-font); color: var(--mw-media-kv-bright); font-variant-numeric: tabular-nums; }
+.schedulePair { display: flex; flex-wrap: wrap; align-items: center; gap: calc(12 * var(--px)) calc(20 * var(--px)); font: 800 calc(52 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--mw-media-kv-bright); }
+.schedulePair i { font: 600 calc(30 * var(--px)) / 1 var(--mw-font-sans); color: var(--mw-media-kv-on-2); }
+.scheduleNow { box-shadow: inset 0 0 0 calc(3 * var(--px)) var(--mw-media-kv-ember); }
+.scheduleDone { opacity: 0.6; }
+.resultOne { grid-template-columns: minmax(0, 1fr); }
+
 @media (prefers-reduced-motion: reduce) {
-  .dot, .big, .reveal, .scan i { animation: none; }
-  .meter i, .teamBar i, .option { transition: none; }
-  .scan i { width: 100%; opacity: 0.5; }
+  .dot, .big, .reveal { animation: none; }
+  .meter i, .teamBar i, .option, .piece { transition: none; }
+}
+
+/* Mode demo: the numbers are samples, said on the screen itself. */
+.sample {
+  position: fixed;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 4px 14px 6px;
+  border-radius: 0 0 10px 10px;
+  background: var(--mw-warning-container);
+  color: var(--mw-on-warning-container);
+  font-size: max(14px, 1.1vw);
+  font-weight: 700;
 }

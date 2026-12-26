@@ -39,6 +39,8 @@ export type VoteBoardSession = {
   voters: number;
   /** Option labels, Juara 1, 2, 3 (empty until the session is closed). */
   winners: string[];
+  /** The panitia showed the winners on the big screen and in Lihat live. */
+  shown: boolean;
 };
 export type VoteBoard = { sessions: VoteBoardSession[]; totalVoters: number; migrated: boolean; demo: boolean };
 
@@ -53,7 +55,7 @@ export type BallotInput = z.infer<typeof ballotSchema>;
 
 export const voteControlSchema = z.object({
   id: z.uuid("Sesi vote tidak dikenali."),
-  action: z.enum(["buka", "tutup"], "Aksi tidak dikenali."),
+  action: z.enum(["buka", "tutup", "tampilkan", "sembunyikan"], "Aksi tidak dikenali."),
 });
 export type VoteControlInput = z.infer<typeof voteControlSchema>;
 

@@ -100,6 +100,7 @@ const config: NextConfig = {
       { source: "/wam/absen/:token", headers: personalHeaders },
       { source: "/wam2026/absen/:token", headers: personalHeaders },
       { source: "/kuis/:key", headers: personalHeaders },
+      { source: "/layar/:key/:game", headers: personalHeaders },
       // The door check-in (admin), Admin HR office points, WAM attendance scanner, and WAM 2026
       // missions share camera and self-origin geolocation across SPA transitions.
       { source: "/admin", headers: faceAndPlace },

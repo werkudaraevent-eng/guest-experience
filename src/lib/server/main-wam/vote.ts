@@ -6,10 +6,12 @@ import {
   type BallotInput, type VoteBoard, type VoteBoardSession, type VoteControlInput, type VoteForMe, type VoteOptionView, type VoteStatus,
 } from "@/lib/main-wam/vote";
 import { ServiceError } from "../config";
+import { readAllPages } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import type { MainWamContext } from "./gate";
+import { mainWamSettingsState, writeSettingsColumns } from "./settings";
 
 /*
  * Vote umum on the server (FigCraft 21b, tables of migration 202612190003): what a participant sees
@@ -26,8 +28,8 @@ const str = (value: unknown) => (typeof value === "string" ? value : "");
 const num = (value: unknown, fallback = 0) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
 const statusOf = (value: unknown): VoteStatus => ((VOTE_STATUSES as readonly string[]).includes(str(value)) ? str(value) as VoteStatus : "menunggu");
 
-type SessionRow = { id: string; title: string; description: string; durationMin: number; status: VoteStatus; closesAt: string | null };
-type OptionRow = VoteOptionView & { sessionId: string; sort: number };
+export type SessionRow = { id: string; title: string; description: string; durationMin: number; status: VoteStatus; closesAt: string | null };
+export type OptionRow = VoteOptionView & { sessionId: string; sort: number };
 
 const SESSION_COLUMNS = "id,title,description,duration_min,status,opens_at,closes_at";
 const sessionOf = (row: Record<string, unknown>): SessionRow => ({
@@ -40,17 +42,38 @@ const sessionOf = (row: Record<string, unknown>): SessionRow => ({
 });
 const optionOf = (row: Record<string, unknown>): OptionRow => ({ id: str(row.id), sessionId: str(row.session_id), label: str(row.label), sort: num(row.sort) });
 
-async function readSessions(): Promise<{ sessions: SessionRow[]; error: DbError | null }> {
+export async function readSessions(): Promise<{ sessions: SessionRow[]; error: DbError | null }> {
   const { data, error } = await db().from("mw_vote_sessions").select(SESSION_COLUMNS)
     .order("opens_at", { ascending: true, nullsFirst: false }).order("title").limit(200);
   return { sessions: ((data ?? []) as Record<string, unknown>[]).map(sessionOf), error: error as DbError | null };
 }
 
-async function readOptions(sessionIds: string[]): Promise<OptionRow[]> {
+export async function readOptions(sessionIds: string[]): Promise<OptionRow[]> {
   if (!sessionIds.length) return [];
   const { data, error } = await db().from("mw_vote_options").select("id,session_id,label,sort").in("session_id", sessionIds).order("sort").order("id").limit(2000);
   if (error) mwFail(error as DbError, VOTE_MIGRATION);
   return ((data ?? []) as Record<string, unknown>[]).map(optionOf);
+}
+
+export type BallotRow = { sessionId: string; optionId: string; voterId: string; score: number; bod: boolean };
+/** Every score of these sessions, page by page: one answer of the database stops at 1,000 rows. */
+export async function readBallots(sessionIds: string[]): Promise<BallotRow[]> {
+  if (!sessionIds.length) return [];
+  const { data, error } = await readAllPages<Record<string, unknown>>((from, to) => db().from("mw_vote_ballots")
+    .select("session_id,option_id,voter_id,score,is_bod").in("session_id", sessionIds)
+    .order("session_id").order("option_id").order("voter_id").range(from, to));
+  if (error) mwFail(error, VOTE_MIGRATION);
+  return (data ?? []).map(row => ({ sessionId: str(row.session_id), optionId: str(row.option_id), voterId: str(row.voter_id), score: num(row.score), bod: row.is_bod === true }));
+}
+
+/** The closed session whose winners are on the big screen, or null. */
+export async function shownVoteResult(): Promise<string | null> {
+  return (await mainWamSettingsState()).moduleConfig.layar?.voteHasil ?? null;
+}
+async function setShownVoteResult(id: string | null): Promise<void> {
+  const { moduleConfig } = await mainWamSettingsState();
+  if ((moduleConfig.layar?.voteHasil ?? null) === id) return;
+  await writeSettingsColumns({ module_config: { ...moduleConfig, layar: { versi: moduleConfig.layar?.versi ?? 0, voteHasil: id } } });
 }
 
 /** Who may vote: a member of a kelompok, or a BOD juror; never a Navigator WAM. */
@@ -145,13 +168,13 @@ function sampleBoard(): VoteBoard {
     totalVoters: SAMPLE_VOTE_SESSIONS[0]?.totalVoters ?? 0,
     sessions: SAMPLE_VOTE_SESSIONS.map(session => ({
       id: session.id, title: session.title, status: session.status, durationMin: session.durationMin, closesAt: null,
-      voters: session.votersCount, winners: session.status === "selesai" ? session.options.slice(0, 3) : [],
+      voters: session.votersCount, winners: session.status === "selesai" ? session.options.slice(0, 3) : [], shown: false,
     })),
   };
 }
 
 /** Every session with its count of voters; a closed one with its three winners (labels only, never a score). */
-export async function voteBoard(now: Date): Promise<VoteBoard> {
+export async function voteBoard(now: Date, shownNow?: string | null): Promise<VoteBoard> {
   const { sessions, error } = await readSessions();
   if (error) {
     if (mwMissing(error)) return (await demoOn()) ? sampleBoard() : { sessions: [], totalVoters: 0, migrated: false, demo: false };
@@ -159,17 +182,12 @@ export async function voteBoard(now: Date): Promise<VoteBoard> {
   }
   if (!sessions.length && (await demoOn())) return sampleBoard();
   const ids = sessions.map(session => session.id);
-  const [options, ballots, members] = await Promise.all([
+  const [options, ballotRows, members, shown] = await Promise.all([
     readOptions(ids),
-    ids.length
-      ? db().from("mw_vote_ballots").select("session_id,option_id,voter_id,score").in("session_id", ids).limit(50_000)
-      : Promise.resolve({ data: [], error: null }),
+    readBallots(ids),
     db().from("mw_group_members").select("employee_id", { count: "exact", head: true }),
+    shownNow === undefined ? shownVoteResult() : shownNow,
   ]);
-  if (ballots.error) mwFail(ballots.error as DbError, VOTE_MIGRATION);
-  const ballotRows = ((ballots.data ?? []) as Record<string, unknown>[]).map(row => ({
-    sessionId: str(row.session_id), optionId: str(row.option_id), voterId: str(row.voter_id), score: num(row.score),
-  }));
 
   const board: VoteBoardSession[] = sessions.map(session => {
     const own = ballotRows.filter(row => row.sessionId === session.id);
@@ -182,18 +200,32 @@ export async function voteBoard(now: Date): Promise<VoteBoard> {
       closesAt: session.closesAt,
       voters: new Set(own.map(row => row.voterId)).size,
       winners: status === "selesai" ? topThree(options.filter(option => option.sessionId === session.id), own) : [],
+      shown: status === "selesai" && shown === session.id,
     };
   });
   return { sessions: board, totalVoters: members.error ? 0 : members.count ?? 0, migrated: true, demo: false };
 }
 
-/** Buka (one session open at a time; it closes after its duration) or Tutup, by the server's clock. The answer is the whole board again. */
+/**
+ * Buka (one session open at a time; it closes after its duration) or Tutup, by the server's clock; Tampilkan puts a
+ * closed session's winners on the big screen, until Sembunyikan or the next Buka. The answer is the whole board again.
+ */
 export async function controlVote(input: VoteControlInput, now: Date): Promise<VoteBoard> {
   const { sessions, error } = await readSessions();
   if (error) mwFail(error, VOTE_MIGRATION);
   const session = sessions.find(item => item.id === input.id);
   if (!session) throw new ServiceError(404, "Sesi vote tidak ditemukan. Muat ulang halaman.");
   const status = effectiveStatus(session, now);
+
+  if (input.action === "tampilkan" || input.action === "sembunyikan") {
+    const show = input.action === "tampilkan";
+    if (show && status !== "selesai") throw new ServiceError(409, "Tutup vote ini dulu sebelum menampilkan juaranya.");
+    if (show && !(await readBallots([session.id])).length) throw new ServiceError(409, "Belum ada suara di vote ini.");
+    const before = await shownVoteResult();
+    const after = show ? session.id : before === session.id ? null : before;
+    await setShownVoteResult(after);
+    return voteBoard(now, after);
+  }
 
   if (input.action === "buka") {
     if (status === "dibuka") throw new ServiceError(409, "Vote ini sudah dibuka.");
@@ -206,6 +238,8 @@ export async function controlVote(input: VoteControlInput, now: Date): Promise<V
       .eq("id", session.id).select("id");
     if (result.error) mwFail(result.error as DbError, VOTE_MIGRATION);
     if (!result.data?.length) throw new ServiceError(404, "Sesi vote tidak ditemukan. Muat ulang halaman.");
+    await setShownVoteResult(null);
+    return voteBoard(now, null);
   } else {
     if (session.status !== "dibuka") throw new ServiceError(409, status === "menunggu" ? "Vote ini belum dibuka." : "Vote ini sudah ditutup.");
     // Closed by its time already: keep that moment as the closing time.

@@ -114,7 +114,9 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
         wahana: "Wahana Jatim Park 1",
         vote: "Vote",
       };
-      return { tab: "agenda", level: "detail", title: gameTitles[second ?? ""] ?? "Game", back: agenda };
+      const gameTitle = gameTitles[second ?? ""] ?? "Game";
+      if (second && third === "live") return { tab: "agenda", level: "detail", title: `${gameTitle} live`, back: { href: href(mainWamPath.game(second)), title: gameTitle } };
+      return { tab: "agenda", level: "detail", title: gameTitle, back: agenda };
     }
     case "intern":
       return { tab: "beranda", level: "detail", title: say("screen.home"), back: home };

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DRINKS } from "./coffee/menu";
-import { COFFEE_ADMIN, COFFEE_PATH, JUMPSTART_URL, coffeeAdminApi, coffeeAdminPath, coffeeApi, coffeePath, FRIDAY_SHARING_PATH, WELCOME_PATH, absolute, kuisScreenApi, kuisScreenPath, thanksPath, adminApi, adminEventPath, calendarPath, eventPath, galleryPath, guestApi, invitationPath, mainWamAdminApi, mainWamAdminPath, mainWamApi, mainWamPath, photoDownloadPath, posterPath, praWamPath, ticketPath } from "./routes";
+import { COFFEE_ADMIN, COFFEE_PATH, JUMPSTART_URL, coffeeAdminApi, coffeeAdminPath, coffeeApi, coffeePath, FRIDAY_SHARING_PATH, WELCOME_PATH, absolute, kuisScreenApi, kuisScreenPath, layarApi, layarPath, thanksPath, adminApi, adminEventPath, calendarPath, eventPath, galleryPath, guestApi, invitationPath, mainWamAdminApi, mainWamAdminPath, mainWamApi, mainWamPath, photoDownloadPath, posterPath, praWamPath, ticketPath } from "./routes";
 
 const legacy = { id: "e1", slug: "kunjungan-sinar" };
 const short = { ...legacy, code: "AB23CD" };
@@ -147,6 +147,10 @@ describe("Main WAM addresses (docs/main-wam/KONTRAK.md §5)", () => {
     expect(mainWamAdminApi.quizResults("k1", "r1", true)).toBe("/api/admin/wam2026/kuis/k1/hasil?permainan=r1&unduh=1");
     expect(kuisScreenPath("kuis_abc")).toBe("/kuis/kuis_abc");
     expect(kuisScreenApi("kuis_abc")).toBe("/api/kuis/kuis_abc");
+    expect(layarPath("layar_abc", "night-bingo")).toBe("/layar/layar_abc/night-bingo");
+    expect(layarApi("layar_abc", "vote")).toBe("/api/layar/layar_abc/vote");
+    expect(mainWamPath.gameLive("vote")).toBe("/wam2026/game/vote/live");
+    expect(mainWamApi.layar("vote")).toBe("/api/wam/acara/layar/vote");
   });
 
   it("keep Pra WAM's Beranda reachable while Main WAM is on", () => {

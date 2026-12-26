@@ -815,6 +815,18 @@ Ketuk **satu kotak** foto di Mozaik membuka sheet `PhotoViewerSheet` (`component
 
 Poin Guess the Spot sebuah kelompok = jumlah poin anggotanya dibagi **semua** anggota kelompok, dibulatkan; yang tidak main dihitung 0 (`gtsTeamPoints`, `lib/main-wam/gts.ts`). Dipakai Klasemen (gabungan semua sesi) dan kendali panitia (per sesi). Penyesuaian panitia untuk Guess the Spot ditambahkan sesudah rata-rata, tidak ikut dibagi. Poin yang dilihat peserta di layar game tetap poinnya sendiri. Menggantikan penjumlahan biasa, yang membuat game ini bernilai sekitar 11 kali Karaoke.
 
+## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
+
+Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing punya layar besar dan salinannya di HP peserta.
+
+- **Layar TV** `/layar/{kunci}/{game}`, tanpa login. Tautannya di Admin WAM 2026, Game dan WLM, di atas isi tiap tab: Buka layar, Salin tautan, Ganti tautan. Kunci = HMAC `WAM_SESSION_SECRET` dan `module_config.layar.versi`, jadi tidak disimpan dan bisa ditampilkan lagi; Ganti tautan menaikkan versi dan mematikan tautan lama **kelima** game. Kunci salah, game tidak dikenal, atau mode `pra`: tidak ditemukan.
+- **Lihat live** `/wam2026/game/{game}/live`, dibuka dari ikon TV tanpa teks di pojok kanan atas layar game (hanya pelengkap, jadi bukan kartu dan bukan tombol bertulisan), dengan gerbang halaman WAM yang biasa. Isinya sama dengan layar TV.
+- **Isi** (`lib/main-wam/layar.ts`, satu bentuk per game; pembaca `lib/server/main-wam/layar.ts`): hanya jumlah dan kemajuan. **Tidak pernah** poin, peringkat, nilai, nama orang, foto spot, atau jawaban, karena Klasemen dibuka belakangan. Foto hanya yang sudah sah, tiga terbaru, tanpa nama pengirim; foto yang disahkan AI juga ikut.
+- **Juara Vote** baru tampil setelah panitia menekan **Tampilkan juara di layar** pada vote yang sudah ditutup (`module_config.layar.voteHasil`); Sembunyikan juara atau membuka vote berikutnya menurunkannya.
+- **Segar sendiri:** TV membaca tiap 5 detik, HP tiap 10 detik, berhenti saat tab tersembunyi. Satu pembacaan database dipakai bersama selama 3 detik per server. Tiga kali gagal: "Menyambung lagi" dan angka terakhir tetap tampil.
+- Suara Vote dibaca per halaman (`readAllPages`), juga untuk kendali panitia, supaya juara di TV dan di panitia selalu sama walau suara lebih dari 1.000 baris.
+- Tanpa migrasi. Pratinjau: `/dev-preview/wam2026/layar?g=vote&tahap=hasil`, `&live=1` untuk tampilan HP.
+
 ## Deteksi misi otomatis dari foto Momen (25 Nov 2026, permintaan pemilik)
 
 Masalah pemilik: misi dan Momen terasa terpisah; foto Momen biasa yang kebetulan memenuhi syarat sebuah misi tidak dikenali. Sekarang arahnya dua: foto misi tetap ikut ke Momen, dan foto Momen biasa yang memenuhi syarat dikenali dan **diajukan dari foto yang sama** (tanpa unggah ulang).

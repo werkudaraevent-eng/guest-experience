@@ -665,6 +665,12 @@ export const mainWamPath = {
   missionRank: `${MAIN_WAM_PATH}/misi/peringkat`,
   /** Kerjakan misi: the camera (foto) or the check-in (checkin) of one mission. */
   missionDo: (id: string) => `${MAIN_WAM_PATH}/misi/${enc(id)}/kerjakan`,
+  /* Game: guess-the-spot, night-bingo, karaoke, wahana, vote (LAYAR_GAMES, src/lib/main-wam/layar.ts). */
+  /** A game's screen for participants. */
+  game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
+  /** What the game's big screen shows, on a phone ("Lihat live"). */
+  gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
+
   /* F · kuis (Kuis live, module kuis; docs/rancangan-kuis-wam.md) */
   /** A player's game: join, answer, see the result (Beranda's card "Kuis dimulai · Ikut"). */
   quiz: (quizId: string) => `${MAIN_WAM_PATH}/kuis/${enc(quizId)}`,
@@ -685,9 +691,11 @@ export const mainWamApi = {
   choices: `${MAIN_WAM_API}/pilihan`,
   /** GET {choice}: one choice as I see it; POST {optionIds} → {choice}: my answer, replacing an earlier one (21c). */
   choice: (id: string) => `${MAIN_WAM_API}/pilihan/${enc(id)}`,
+  /** GET: one game's live view (counts and progress, never points), the phone's copy of its big screen. */
+  layar: (game: string) => `${MAIN_WAM_API}/layar/${enc(game)}`,
   /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */
   generalVote: `${MAIN_WAM_API}/vote`,
-  /** GET: every Vote umum session, its count of voters and (closed) its three winners; POST {id, action: buka | tutup} → the same (panitia). */
+  /** GET: every Vote umum session, its count of voters and (closed) its three winners; POST {id, action: buka | tutup | tampilkan | sembunyikan} → the same (panitia). */
   generalVoteControl: `${MAIN_WAM_API}/kelola/vote`,
   /** GET: the rundown of the four days (published sessions). */
   agenda: `${MAIN_WAM_API}/agenda`,
@@ -1084,6 +1092,13 @@ export const mainWamAdminApi = {
  */
 export const kuisScreenPath = (key: string) => `/kuis/${enc(key)}`;
 export const kuisScreenApi = (key: string) => `/api/kuis/${enc(key)}`;
+
+/**
+ * Layar TV of the five games: /layar/{key}/{game}, opened on a TV without a sign-in. The key is made by the server
+ * (src/lib/server/main-wam/layar.ts); Admin WAM 2026, Game dan WLM, shows the links and can replace them all.
+ */
+export const layarPath = (key: string, game: string) => `/layar/${enc(key)}/${enc(game)}`;
+export const layarApi = (key: string, game: string) => `/api/layar/${enc(key)}/${enc(game)}`;
 
 /**
  * The photographer portal (keputusan 43): /wam2026/fotografer/{link}, no sign-in, for photographers from outside. The link

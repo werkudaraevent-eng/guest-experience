@@ -1,0 +1,12 @@
+/* Tampilan live peserta: angka layar TV, disusun untuk HP. Tokens only. */
+.count { font: var(--mw-type-body); color: var(--mw-stage-on-2); font-variant-numeric: tabular-nums; }
+.count b { font: var(--mw-type-stat-l); letter-spacing: var(--mw-ls-stat-l); color: var(--mw-stage-on); }
+.meter { height: 8px; border-radius: var(--mw-radius-full); background: var(--mw-stage-surface); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: inherit; background: var(--mw-stage-accent); transition: width 600ms var(--mw-ease-standard); }
+.time { color: var(--mw-stage-on); font-variant-numeric: tabular-nums; }
+.team { display: flex; align-items: center; gap: var(--mw-space-12); }
+.bar { flex: 1; min-width: 0; }
+.photo { margin: 0; display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--mw-radius-16); background: var(--mw-surface-2); }
+.photo figcaption { display: flex; justify-content: space-between; gap: var(--mw-space-12); font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.photo b { color: var(--mw-text-1); }

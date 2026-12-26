@@ -10,6 +10,7 @@ import { directionsUrl } from "@/lib/main-wam/peta/link";
 import { BINGO_SCHEDULE, bingoSubmitBlock, countBingoLines, type BingoBoard, type BingoBoardCell } from "@/lib/main-wam/bingo";
 import { mainWamApi } from "@/lib/routes";
 import { prepareBingoPhoto, sendBingoPhoto } from "./fotoBingo";
+import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
 
 /** Night Bingo (FigCraft halaman 22): papan 4x4, 16 misi foto, tanpa peringkat antar kelompok. */
@@ -83,6 +84,7 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
 
   return (
     <ScreenContent>
+      <LiveLink game="night-bingo" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>

@@ -1,0 +1,256 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { BINGO_SCHEDULE, bingoTimeLeft } from "@/lib/main-wam/bingo";
+import { gtsSessionOpen } from "@/lib/main-wam/gts";
+import {
+  LAYAR_GAMES, LAYAR_PHOTOS, LAYAR_TITLES, isLayarGame, layarSession,
+  type BingoLayar, type GtsLayar, type KaraokeLayar, type LayarGame, type LayarLink, type LayarPhase, type LayarPhoto, type LayarTeam, type LayarView,
+  type VoteLayar, type WahanaLayar,
+} from "@/lib/main-wam/layar";
+import { sampleLayar } from "@/lib/main-wam/layar-sample";
+import type { MwGroup } from "@/lib/main-wam/types";
+import { effectiveStatus, isOwnOption, topThree } from "@/lib/main-wam/vote";
+import { isLiveSlot } from "@/lib/main-wam/wahana";
+import { praWamSecret } from "@/lib/pra-wam/session-token";
+import { layarPath } from "@/lib/routes";
+import { isSupabaseConfigured, ServiceError } from "../config";
+import { readAllPages } from "../postgrest";
+import { isR2Configured, presignDownload } from "../r2";
+import { createPrivilegedClient } from "../supabase/admin";
+import { demoOn } from "./demo";
+import { mwFail, mwMissing, type DbError } from "./errors";
+import { karaokeControlView } from "./karaoke";
+import { listGroupsReal } from "./read";
+import { mainWamSettingsState, writeSettingsColumns } from "./settings";
+import { readBallots, readOptions, readSessions, shownVoteResult, VOTE_MIGRATION } from "./vote";
+
+/*
+ * Layar TV and Lihat live of the five games: one read per game, for the public big screen (/layar/{key}/{game}) and
+ * the participants' page. What may be in it is written in src/lib/main-wam/layar.ts (counts and progress; never a
+ * point, a rank, a score, a person's name, a spot or an answer).
+ *   - The key is an HMAC of the server's secret and `module_config.layar.versi`, so Admin can always show the links
+ *     again without keeping a key; "Ganti tautan" raises the version and every old link stops.
+ *   - A phone asks every 10 seconds, so one read is shared for a moment (CACHE_MS) by everyone on this server.
+ *   - Photos: only ones already sah, by a storage address that lasts an hour.
+ */
+
+const db = () => createPrivilegedClient();
+type Row = Record<string, unknown>;
+type Pages = Parameters<typeof readAllPages<Row>>[0];
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+const strOrNull = (value: unknown) => str(value) || null;
+const MIGRATION = "202612190003_main_wam_games.sql";
+
+/** Every row, page by page (one answer of the database stops at 1,000). */
+async function all(page: Pages): Promise<Row[]> {
+  const { data, error } = await readAllPages<Row>(page);
+  if (error) mwFail(error, MIGRATION);
+  return data ?? [];
+}
+/** The rows of a game's first table; null before its migration. */
+function first(result: { data: unknown; error: DbError | null }): Row[] | null {
+  if (result.error && mwMissing(result.error)) return null;
+  if (result.error) mwFail(result.error, MIGRATION);
+  return (result.data ?? []) as Row[];
+}
+
+const teamsOf = (groups: readonly MwGroup[], joined: (employeeId: string) => boolean): LayarTeam[] =>
+  groups.map(group => ({ number: group.number, name: group.name, done: group.members.filter(m => joined(m.employeeId)).length, total: group.members.length }));
+const totalOf = (teams: readonly LayarTeam[]) => teams.reduce((sum, team) => sum + team.total, 0);
+
+/** The newest photos sah, one per kelompok and square (or ride). */
+async function newestPhotos(rows: readonly Row[], keyOf: (row: Row) => string, titleOf: (row: Row) => string, groups: readonly MwGroup[]): Promise<LayarPhoto[]> {
+  if (!isR2Configured()) return [];
+  const seen = new Set<string>();
+  const picked: Row[] = [];
+  for (const row of rows) {
+    const key = `${str(row.group_id)}|${keyOf(row)}`;
+    if (!str(row.file_key) || seen.has(key)) continue;
+    seen.add(key);
+    picked.push(row);
+    if (picked.length === LAYAR_PHOTOS) break;
+  }
+  const photos = await Promise.all(picked.map(async (row): Promise<LayarPhoto | null> => {
+    const group = groups.find(g => g.id === row.group_id);
+    try {
+      return { id: str(row.id), url: await presignDownload(str(row.file_key), { seconds: 3600 }), title: titleOf(row), team: group ? { number: group.number, name: group.name } : null };
+    } catch { return null; }
+  }));
+  return photos.filter(photo => photo !== null);
+}
+
+/* ── One game each ────────────────────────────────────────────────────────────────────────────── */
+
+async function gtsLayar(now: Date): Promise<GtsLayar> {
+  const sessions = first(await db().from("mw_gts_sessions").select("id,title,sort,status,opens_at,closes_at").order("sort").limit(50)) ?? [];
+  if (!sessions.length && (await demoOn())) return sampleLayar("guess-the-spot", now) as GtsLayar;
+  const { data: groups } = await listGroupsReal();
+  const session = layarSession(sessions.map(row => {
+    const closesAt = strOrNull(row.closes_at);
+    const open = gtsSessionOpen({ status: str(row.status), opensAt: strOrNull(row.opens_at), closesAt }, now);
+    const phase: LayarPhase = open ? "jalan" : str(row.status) === "belum" ? "belum" : "selesai";
+    return { id: str(row.id), title: str(row.title), closesAt, phase };
+  }));
+  const base = { game: "guess-the-spot", now: now.toISOString(), sample: false } as const;
+  if (!session) return { ...base, phase: "belum", title: "", closesAt: null, teams: [], levelsDone: 0, levelsTotal: 0 };
+  const [slots, attempts] = await Promise.all([
+    db().from("mw_gts_slots").select("level").eq("session_id", session.id).limit(50),
+    all((from, to) => db().from("mw_gts_attempts").select("id,employee_id").eq("session_id", session.id).not("guessed_spot", "is", null).order("id").range(from, to)),
+  ]);
+  if (slots.error) mwFail(slots.error as DbError, MIGRATION);
+  const members = new Set(groups.flatMap(group => group.members.map(m => m.employeeId)));
+  const done = attempts.map(row => str(row.employee_id)).filter(id => members.has(id));
+  const played = new Set(done);
+  const teams = teamsOf(groups, id => played.has(id));
+  // A closing time already past while still open means "until it is closed by hand": no countdown to show.
+  const closesAt = session.closesAt && Date.parse(session.closesAt) > now.getTime() ? session.closesAt : null;
+  return { ...base, phase: session.phase, title: session.title, closesAt, teams, levelsDone: done.length, levelsTotal: totalOf(teams) * (slots.data ?? []).length };
+}
+
+async function karaokeLayar(now: Date): Promise<KaraokeLayar> {
+  const [view, { data: groups }] = await Promise.all([karaokeControlView(), listGroupsReal()]);
+  if (view.demo) return sampleLayar("karaoke", now) as KaraokeLayar;
+  const side = (id: string | null, name: string) => ({ number: groups.find(group => group.id === id)?.number ?? null, name });
+  const { audience, audienceTotal, bod, bodTotal } = view.counts;
+  return {
+    game: "karaoke", now: now.toISOString(), sample: false, mode: view.live.screenMode,
+    teams: groups.map(({ number, name }) => ({ number, name })),
+    battles: view.battles.map(b => ({ id: b.id, order: b.order, time: b.time, status: b.status, a: side(b.groupAId, b.groupA), b: side(b.groupBId, b.groupB) })),
+    activeId: view.live.activeBattleId, voting: view.live.votingTeam, counts: { audience, audienceTotal, bod, bodTotal },
+  };
+}
+
+async function bingoLayar(now: Date): Promise<BingoLayar> {
+  const cells = first(await db().from("mw_bingo_cells").select("id,title").limit(16)) ?? [];
+  if (!cells.length && (await demoOn())) return sampleLayar("night-bingo", now) as BingoLayar;
+  const { data: groups } = await listGroupsReal();
+  const rows = cells.length
+    ? await all((from, to) => db().from("mw_bingo_submissions").select("id,cell_id,group_id,file_key,status,created_at").in("status", ["sah", "ditinjau"])
+      .order("created_at", { ascending: false }).order("id").range(from, to))
+    : [];
+  const sah = rows.filter(row => row.status === "sah");
+  const title = new Map(cells.map(cell => [str(cell.id), str(cell.title)]));
+  return {
+    game: "night-bingo", now: now.toISOString(), sample: false, phase: bingoTimeLeft(now.getTime()).kind,
+    startsAt: BINGO_SCHEDULE.start, endsAt: BINGO_SCHEDULE.end, venue: BINGO_SCHEDULE.venue,
+    done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.cell_id)}`)).size, total: cells.length * groups.length,
+    waiting: rows.length - sah.length,
+    photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "Night Bingo", groups),
+  };
+}
+
+async function wahanaLayar(now: Date): Promise<WahanaLayar> {
+  const rides = first(await db().from("mw_wahana_rides").select("id,name,active,is_reserve").order("sort").limit(200)) ?? [];
+  if (!rides.length && (await demoOn())) return sampleLayar("wahana", now) as WahanaLayar;
+  const [{ data: groups }, rows, slots] = await Promise.all([
+    listGroupsReal(),
+    all((from, to) => db().from("mw_wahana_submissions").select("id,ride_id,group_id,file_key,status,created_at").in("status", ["sah", "ditinjau"])
+      .order("created_at", { ascending: false }).order("id").range(from, to)),
+    all((from, to) => db().from("mw_wahana_slots").select("id,ride_id,employee_id,expires_at,released_at").is("released_at", null).gt("expires_at", now.toISOString())
+      .order("id").range(from, to)),
+  ]);
+  const sah = rows.filter(row => row.status === "sah");
+  const live = slots.filter(row => isLiveSlot({ expires_at: str(row.expires_at), released_at: strOrNull(row.released_at) }, now.getTime()));
+  const name = new Map(rides.map(ride => [str(ride.id), str(ride.name)]));
+  return {
+    game: "wahana", now: now.toISOString(), sample: false,
+    done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.ride_id)}`)).size, waiting: rows.length - sah.length,
+    rides: rides.filter(ride => ride.active !== false && ride.is_reserve !== true).length,
+    riding: rides.map(ride => ({ id: str(ride.id), name: str(ride.name), people: new Set(live.filter(slot => slot.ride_id === ride.id).map(slot => str(slot.employee_id))).size }))
+      .filter(ride => ride.people > 0).sort((a, b) => b.people - a.people),
+    photos: await newestPhotos(sah, row => str(row.ride_id), row => name.get(str(row.ride_id)) ?? "Wahana", groups),
+  };
+}
+
+async function voteLayar(now: Date): Promise<VoteLayar> {
+  const { sessions, error } = await readSessions();
+  if (error && !mwMissing(error)) mwFail(error, VOTE_MIGRATION);
+  if (!sessions.length && (await demoOn())) return sampleLayar("vote", now) as VoteLayar;
+  const base = { game: "vote", now: now.toISOString(), sample: false } as const;
+  const shown = await shownVoteResult();
+  const status = (session: (typeof sessions)[number]) => effectiveStatus(session, now);
+  const closed = sessions.filter(session => status(session) === "selesai").sort((a, b) => str(a.closesAt).localeCompare(str(b.closesAt)));
+  // The open vote; else the result the panitia shows; else the one closed last; else the next.
+  const session = sessions.find(item => status(item) === "dibuka") ?? closed.find(item => item.id === shown) ?? closed[closed.length - 1] ?? sessions[0];
+  if (!session) {
+    return { ...base, stage: "kosong", title: "", description: "", session: { index: 0, total: 0 }, options: [], voters: 0, total: 0, teams: [], bod: { done: 0, total: 0 }, closesAt: null, winners: [] };
+  }
+  const [options, ballots, { data: groups }, bodR] = await Promise.all([
+    readOptions([session.id]),
+    readBallots([session.id]),
+    listGroupsReal(),
+    db().from("pw_roles").select("employee_id").eq("role", "bod").limit(100),
+  ]);
+  const juries = new Set(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(row => str(row.employee_id)));
+  const voted = new Set(ballots.map(ballot => ballot.voterId));
+  const teams = teamsOf(groups, id => voted.has(id));
+  const state = status(session);
+  const stage = state === "dibuka" ? "buka" : state === "menunggu" ? "siap" : session.id === shown ? "hasil" : "tutup";
+  const byLabel = new Map(options.map(option => [option.label, option.id]));
+  return {
+    ...base, stage, title: session.title, description: session.description,
+    session: { index: sessions.indexOf(session) + 1, total: sessions.length },
+    options: options.map(option => ({ id: option.id, name: option.label, group: groups.find(group => isOwnOption(option.label, group))?.number ?? null })),
+    voters: teams.reduce((sum, team) => sum + team.done, 0), total: totalOf(teams), teams,
+    bod: { done: [...juries].filter(id => voted.has(id)).length, total: juries.size },
+    closesAt: session.closesAt,
+    winners: stage === "hasil" ? topThree(options, ballots).flatMap(label => byLabel.get(label) ?? []) : [],
+  };
+}
+
+const READERS: Record<LayarGame, (now: Date) => Promise<LayarView>> = {
+  "guess-the-spot": gtsLayar, karaoke: karaokeLayar, "night-bingo": bingoLayar, wahana: wahanaLayar, vote: voteLayar,
+};
+
+const CACHE_MS = 3_000;
+const shared = new Map<LayarGame, { at: number; view: Promise<LayarView> }>();
+/** Tests start from an empty share. */
+export const clearLayarCache = () => shared.clear();
+
+/** One game's live view, read at most once every few seconds; `now` is always this moment, so a countdown stays exact. */
+export async function layarView(game: LayarGame, now = new Date()): Promise<LayarView> {
+  let entry = shared.get(game);
+  if (!entry || now.getTime() - entry.at >= CACHE_MS || now.getTime() < entry.at) {
+    entry = { at: now.getTime(), view: READERS[game](now) };
+    shared.set(game, entry);
+    const mine = entry;
+    entry.view.catch(() => { if (shared.get(game) === mine) shared.delete(game); });
+  }
+  return { ...(await entry.view), now: now.toISOString() };
+}
+
+/* ── The links ────────────────────────────────────────────────────────────────────────────────── */
+
+function keyFor(version: number): string | null {
+  const secret = praWamSecret();
+  return secret ? `layar_${createHmac("sha256", secret).update(`mw-layar\0${version}`).digest("base64url")}` : null;
+}
+const sameText = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/** A big screen's view, or null: a wrong or replaced key, an unknown game, or WAM 2026 switched off. */
+export async function layarScreen(key: string, game: string): Promise<LayarView | null> {
+  if (!isLayarGame(game) || !/^layar_[A-Za-z0-9_-]{43}$/.test(key) || !isSupabaseConfigured()) return null;
+  const settings = await mainWamSettingsState();
+  const expected = keyFor(settings.moduleConfig.layar?.versi ?? 0);
+  if (settings.mode === "pra" || !expected || !sameText(key, expected)) return null;
+  return layarView(game);
+}
+
+const linksFor = (version: number): LayarLink[] => {
+  const key = keyFor(version);
+  return key ? LAYAR_GAMES.map(game => ({ game, title: LAYAR_TITLES[game], path: layarPath(key, game) })) : [];
+};
+
+/** Admin, Game dan WLM: each game's TV link (none while the server has no secret). */
+export async function layarLinks(): Promise<LayarLink[]> {
+  return linksFor((await mainWamSettingsState()).moduleConfig.layar?.versi ?? 0);
+}
+
+/** New links for every game; the old ones stop at once. */
+export async function replaceLayarLinks(): Promise<LayarLink[]> {
+  if (!praWamSecret()) throw new ServiceError(503, "Tautan layar belum bisa dibuat. Hubungi tim CoE.");
+  const { moduleConfig } = await mainWamSettingsState();
+  const versi = (moduleConfig.layar?.versi ?? 0) + 1;
+  await writeSettingsColumns({ module_config: { ...moduleConfig, layar: { versi, voteHasil: moduleConfig.layar?.voteHasil ?? null } } });
+  return linksFor(versi);
+}

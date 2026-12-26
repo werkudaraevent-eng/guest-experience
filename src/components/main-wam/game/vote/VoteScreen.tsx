@@ -7,6 +7,7 @@ import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import type { VoteForMe, VoteStatus } from "@/lib/main-wam/vote";
 import { mainWamApi } from "@/lib/routes";
 import { failText, MwRequestError, mwRequest } from "../../peserta/request";
+import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
 
 const PILL: Record<VoteStatus, { tone: "success" | "warning" | "neutral"; text: string }> = {
@@ -59,6 +60,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
   if (!active) {
     return (
       <ScreenContent>
+        <LiveLink game="vote" />
         <div className={css.stack}>
           <section className={css.card}>
             <span className={css.kicker}>VOTE UMUM</span>
@@ -76,6 +78,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
 
   return (
     <ScreenContent>
+      <LiveLink game="vote" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>
