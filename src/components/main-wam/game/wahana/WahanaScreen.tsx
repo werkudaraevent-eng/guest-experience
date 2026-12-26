@@ -9,7 +9,6 @@ import { acceptPhotos } from "@/lib/pra-wam/photo";
 import { mainWamApi } from "@/lib/routes";
 import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, type WahanaRideView, type WahanaStatus, type WahanaTierName, type WahanaView } from "@/lib/main-wam/wahana";
 import { prepareWahanaPhoto, uploadWahanaPhoto, type WahanaTicket } from "./wahanaFoto";
-import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
 import wcss from "./wahana.module.css";
 
@@ -73,7 +72,6 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
 
   return (
     <ScreenContent>
-      <LiveLink game="wahana" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>

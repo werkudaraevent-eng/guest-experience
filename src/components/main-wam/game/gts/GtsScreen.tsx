@@ -7,7 +7,6 @@ import { Banner, Button, EmptyState, GroupBadge, Pill, useToast } from "@/compon
 import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
-import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
 
 /** The list of sessions asks again this often: the panitia opens a session while everyone waits on this screen. */
@@ -219,7 +218,6 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   return (
     <ScreenContent>
-      <LiveLink game="guess-the-spot" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.row}>
@@ -358,7 +356,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
             {(guessed && answer !== null) || !level.ready ? (
               <div className={level.ready ? `${css.card} ${css.cardSuccess}` : css.stack}>
-                {level.ready && <p className={css.heading}><Trophy size={16} aria-hidden /> Jawaban: {answer}</p>}
+                {level.ready && <p className={css.heading} style={{ display: "flex", alignItems: "center", gap: 8 }}><Trophy size={16} aria-hidden style={{ flex: "none" }} /> Jawaban: {answer}</p>}
                 <div className={css.rowWrap}>
                   {levelIdx < session.levels.length - 1 ? (
                     <Button size="m" disabled={busy} onClick={() => { void startLevel(sessionIdx, levelIdx + 1); }}>Lanjut tingkat berikutnya</Button>

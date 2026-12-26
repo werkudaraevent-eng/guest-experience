@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
-import { LiveScreen } from "@/components/main-wam/layar/LiveScreen";
+import { LiveClosed, LiveScreen } from "@/components/main-wam/layar/LiveScreen";
 import { isLayarGame } from "@/lib/main-wam/layar";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
-import { layarView } from "@/lib/server/main-wam/layar";
+import { layarView, mayWatchLive } from "@/lib/server/main-wam/layar";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Lihat live · WAM", robots: { index: false } };
@@ -12,6 +12,7 @@ export const metadata = { title: "Lihat live · WAM", robots: { index: false } }
 export default async function GameLivePage({ params }: { params: Promise<{ game: string }> }) {
   const { game } = await params;
   if (!isLayarGame(game)) notFound();
-  await requireMainWamPage(mainWamPath.gameLive(game));
+  const context = await requireMainWamPage(mainWamPath.gameLive(game));
+  if (!(await mayWatchLive(context, game))) return <LiveClosed game={game} />;
   return <LiveScreen key={game} initial={await layarView(game)} feedUrl={mainWamApi.layar(game)} />;
 }

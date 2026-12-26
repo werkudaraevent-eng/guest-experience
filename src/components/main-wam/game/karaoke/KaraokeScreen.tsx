@@ -8,7 +8,6 @@ import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import { activeTurn, type KaraokeView } from "@/lib/main-wam/karaoke";
 import { mainWamApi } from "@/lib/routes";
 import { useKaraokeView } from "./useKaraokeView";
-import { LiveLink } from "../../layar/LiveLink";
 import css from "../game.module.css";
 
 const QUICK = [50, 70, 85, 100] as const;
@@ -75,7 +74,6 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
 
   return (
     <ScreenContent>
-      <LiveLink game="karaoke" />
       <div className={css.stack}>
         <section className={`${css.card} ${css.cardDark}`}>
           <div className={css.row}>

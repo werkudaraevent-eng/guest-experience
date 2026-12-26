@@ -1,7 +1,9 @@
 import { Compass, Gamepad2, Mic, Sparkles, Target, Trophy, Vote } from "lucide-react";
+import { LiveSwitches } from "@/components/main-wam/layar/LiveSwitches";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { IconBox, List, ListRow } from "@/components/main-wam/ui";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
+import { liveGames } from "@/lib/server/main-wam/layar";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Game dan misi · WAM", robots: { index: false } };
@@ -19,6 +21,7 @@ export default async function PanitiaGameHubPage() {
         <ListRow leading={<IconBox icon={<Target />} />} title="Persetujuan Misi" sub="Setuju atau tolak bukti misi Kelompok dan Mandiri" href="/wam2026/kelola/game/misi" />
         <ListRow leading={<IconBox icon={<Trophy />} tone="awarding" />} title="Finalisasi Award Night" sub="Kunci skor final dan kendali layar 5 tahap" href="/wam2026/kelola/game/award-night" />
       </List>
+      <LiveSwitches initial={await liveGames()} />
     </ScreenContent>
   );
 }
