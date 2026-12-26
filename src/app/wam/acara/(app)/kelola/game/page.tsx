@@ -1,4 +1,4 @@
-import { Compass, Gamepad2, Mic, Sparkles, Target, Trophy, Vote } from "lucide-react";
+import { Compass, Gamepad2, Mic, Sparkles, Target, Vote } from "lucide-react";
 import { LiveSwitches } from "@/components/main-wam/layar/LiveSwitches";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { IconBox, List, ListRow } from "@/components/main-wam/ui";
@@ -8,6 +8,7 @@ import { liveGames } from "@/lib/server/main-wam/layar";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Game dan misi · WAM", robots: { index: false } };
 
+/** Finalisasi Award Night is left out until its lock and five stages are saved and reach the big screen (26 Dec 2026); its page stays at kelola/game/award-night. */
 export default async function PanitiaGameHubPage() {
   await requireActionPage("kelola", "/wam2026/kelola/game");
   return (
@@ -19,7 +20,6 @@ export default async function PanitiaGameHubPage() {
         <ListRow leading={<IconBox icon={<Sparkles />} />} title="Wahana Jatim Park 1" sub="Tinjau foto dan saklar Aktif/Nonaktif per wahana" href="/wam2026/kelola/game/wahana" />
         <ListRow leading={<IconBox icon={<Vote />} />} title="Vote umum" sub="Buat, ubah, buka, dan tutup vote" href="/wam2026/kelola/game/vote" />
         <ListRow leading={<IconBox icon={<Target />} />} title="Persetujuan Misi" sub="Setuju atau tolak bukti misi Kelompok dan Mandiri" href="/wam2026/kelola/game/misi" />
-        <ListRow leading={<IconBox icon={<Trophy />} tone="awarding" />} title="Finalisasi Award Night" sub="Kunci skor final dan kendali layar 5 tahap" href="/wam2026/kelola/game/award-night" />
       </List>
       <LiveSwitches initial={await liveGames()} />
     </ScreenContent>

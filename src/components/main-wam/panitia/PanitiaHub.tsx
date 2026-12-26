@@ -21,7 +21,7 @@ export function PanitiaHub({ tiles, attention, running = [], rankingOpen }: { ti
     </BracketCard>}
     {rankingOpen !== undefined && <RankingSwitch initial={rankingOpen} />}
     <List>
-      <ListRow leading={<IconBox icon={<Gamepad2 />} tone="primary" />} title="Game dan misi" sub="Spot, Bingo, Karaoke, Wahana, Vote, Misi, Award Night" href="/wam2026/kelola/game" />
+      <ListRow leading={<IconBox icon={<Gamepad2 />} tone="primary" />} title="Game dan misi" sub="Spot, Bingo, Karaoke, Wahana, Vote, Misi" href="/wam2026/kelola/game" />
       <ListRow leading={<IconBox icon={<Leaf />} tone="emisi" />} title="Jejak karbon peserta" sub="Daftar pengisian dan bantu isi per orang" href="/wam2026/kelola/karbon" />
       <ListRow leading={<IconBox icon={<ListChecks />} tone="neutral" />} title="Hasil pilihan" sub="Jawaban peserta dari pengumuman dengan pilihan" href={mainWamPath.choicesManage} />
     </List>
