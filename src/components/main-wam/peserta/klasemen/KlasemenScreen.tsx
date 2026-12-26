@@ -51,11 +51,11 @@ const SOURCES = [
  * Before any point there is no podium: the kelompok are listed in their own order without a place.
  * Every podium step and table row is a button that opens a sheet with that kelompok's members only:
  * photo, name and department (owner, 24 Dec 2026). No points per person, no roles, no MBTI there.
- * While the ranking switch is off everyone gets the same empty state, BOD and Panitia too (owner, 26 Dec 2026):
- * they read the running scores in Data BOD and Kendali Award Night.
+ * While the ranking switch is off a peserta gets an empty state; BOD and Panitia (`canPeek`) always see the
+ * whole screen, with no note about it (owner, 26 Dec 2026).
  * `photos` is id → profile photo address, read on the server with the page.
  */
-export function KlasemenScreen({ revealed, groups, myGroupId, photos = {} }: { revealed: boolean; groups: GroupStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
+export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = {} }: { canPeek: boolean; revealed: boolean; groups: GroupStanding[]; myGroupId: string | null; photos?: Record<string, string> }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const ranked = rankedStandings(groups);
   const scored = ranked.length > 0 && ranked[0].rank !== null;
@@ -64,7 +64,7 @@ export function KlasemenScreen({ revealed, groups, myGroupId, photos = {} }: { r
   const myRank = scored ? ranked.find(group => group.id === myGroupId)?.rank ?? null : null;
   const opened = groups.find(group => group.id === openId) ?? null;
 
-  if (!revealed) {
+  if (!revealed && !canPeek) {
     return (
       <ScreenContent>
         <EmptyState icon={<Trophy />} title="Klasemen belum dibuka">Peringkat kelompok akan tampil di sini.</EmptyState>

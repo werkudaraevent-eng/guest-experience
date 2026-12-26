@@ -779,9 +779,9 @@ podium tiga besar, lalu daftar **semua** kelompok (peringkat 1 sampai 6, tiga be
 Kelompok sendiri diberi latar dan tulisan "Kelompokmu". Sebelum ada poin: tanpa podium dan tanpa peringkat. Rapor kelompokku tetap di
 bawahnya, satu baris per sumber poin, ditambah **Penyesuaian** bila panitia memberi poin di luar sumber itu (bukan nol), supaya
 rincian selalu cocok dengan total. Lingkaran kelompok di layar ini berisi huruf awal nama, bukan nomor kelompok (`GroupBadge mark`),
-supaya nomor tidak terbaca sebagai peringkat. Selama saklar peringkat mati, baris Klasemen WAM
-di Saya hilang dan halamannya hanya layar kosong "Klasemen belum dibuka", untuk semua orang termasuk BOD dan Panitia; tidak menyebut
-Award Night. Angka sementara tetap ada di Data BOD dan Kendali Award Night.
+supaya nomor tidak terbaca sebagai peringkat. Selama saklar peringkat mati, peserta
+tidak melihat baris Klasemen WAM di Saya dan halamannya hanya layar kosong "Klasemen belum dibuka" (tanpa menyebut Award Night). BOD
+dan Panitia tetap melihat Klasemen lengkap, tanpa catatan apa pun.
 
 ## Profil teman sekamar (Kamar, 24 Nov 2026)
 

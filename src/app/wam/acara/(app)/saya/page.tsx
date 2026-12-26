@@ -35,6 +35,7 @@ export default async function SayaPage() {
     points={totals?.migrated ? totals.data.get(viewer.id)?.points ?? 0 : null}
     groupName={viewer.group?.name ?? null}
     groupSize={viewer.group?.size ?? null}
+    isCommittee={viewer.roles.includes("panitia")}
     isBod={isBod}
     bodCarbonKg={carbonData?.total?.kg ?? null}
     rankingOpen={misiCfg?.leaderboardOpen ?? false}

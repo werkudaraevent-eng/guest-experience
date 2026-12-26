@@ -171,10 +171,14 @@ describe("Saya", () => {
     expect(screen.getByRole("link", { name: /Misi dan poin.*340 poin/ }).getAttribute("href")).toBe(mainWamPath.missions);
   });
 
-  it("lists Klasemen WAM only once the ranking is open, also for BOD", () => {
+  it("lists Klasemen WAM for a peserta only once the ranking is open, for BOD and Panitia always", () => {
     const row = () => screen.queryByRole("link", { name: /Klasemen WAM/ });
-    const { rerender } = render(<SayaScreen {...props} isBod />);
+    const { rerender } = render(<SayaScreen {...props} />);
     expect(row()).toBeNull();
+    rerender(<SayaScreen {...props} isBod />);
+    expect(row()).toBeTruthy();
+    rerender(<SayaScreen {...props} isCommittee />);
+    expect(row()).toBeTruthy();
     rerender(<SayaScreen {...props} rankingOpen />);
     expect(row()?.getAttribute("href")).toBe("/wam2026/klasemen");
   });

@@ -38,8 +38,9 @@ export type SayaProps = {
   /** Group name to show on Kelompokku tile (fallback: OPUS when demo). */
   groupName?: string | null;
   groupSize?: number | null;
-  /** Role helper for the Data BOD rows. */
+  /** Role helpers: the Data BOD rows, and Klasemen WAM before the ranking is open. */
   isBod?: boolean;
+  isCommittee?: boolean;
   /** Controlled by panitia switch (`mw_mission_settings.leaderboard_open`). */
   rankingOpen?: boolean;
   /** Mode demo, for a penguji: the role drawn now; shows "Lihat sebagai" (Peserta, Panitia, BOD). Null/absent = no switch. */
@@ -61,7 +62,7 @@ export type SayaProps = {
  * Keluar (a dialog). Pengaturan is the gear at the top right of the bar, only there (final prototype). Akses MCP (BOD with
  * access) is at the foot of Pengaturan.
  */
-export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
+export function SayaScreen({ name, fullName, line, photo, room, carbon = false, map = false, mosaic = false, figure = null, points = null, demo = null, open = null, groupName = null, groupSize = null, isCommittee = false, isBod = false, rankingOpen = false, navigator = false, bodCarbonKg = null }: SayaProps) {
   const t = useT();
   const { lang } = useLang();
   const [sheet, setSheet] = useState<"foto" | null>(open === "foto" ? "foto" : null);
@@ -117,8 +118,8 @@ export function SayaScreen({ name, fullName, line, photo, room, carbon = false, 
         {map
           ? <Row icon={<MapIcon />} title={t("peta.me.row")} sub={t("peta.me.rowSub")} href={mainWamPath.map({ from: "saya" })} />
           : <Row icon={<CloudSun />} title="Kondisi Batu" href="/wam2026/kondisi-batu" />}
-        {/* Only once the panitia opens the ranking (owner, 26 Dec 2026). */}
-        {!navigator && rankingOpen && <Row icon={<Medal />} title="Klasemen WAM" href="/wam2026/klasemen" />}
+        {/* A peserta gets the row only once the ranking is open; BOD and Panitia always (owner, 26 Dec 2026). */}
+        {!navigator && (rankingOpen || isBod || isCommittee) && <Row icon={<Medal />} title="Klasemen WAM" href="/wam2026/klasemen" />}
         {mosaic && !navigator && <Row icon={<Images />} title={t("peserta.me.mosaic")} href={mainWamPath.mosaic()} />}
         {points !== null && !navigator && <Row icon={<Trophy />} title={t("peserta.me.missions")} value={t("peserta.me.points", { n: number(lang, points) })} href={mainWamPath.missions} />}
         {/* Riwayat poin lives behind the icon on Misi (owner, 24 Dec 2026), not as a row here. */}
