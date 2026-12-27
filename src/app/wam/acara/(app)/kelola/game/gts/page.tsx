@@ -1,4 +1,5 @@
 import { GtsControlScreen } from "@/components/main-wam/game/gts/GtsControlScreen";
+import { PanitiaTvLink } from "@/components/main-wam/layar/PanitiaTvLink";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { loadGtsControl } from "@/lib/server/main-wam/gts";
 
@@ -7,5 +8,5 @@ export const metadata = { title: "Kendali Guess the Spot · WAM", robots: { inde
 
 export default async function GtsControlPage() {
   await requireActionPage("kelola", "/wam2026/kelola/game/gts");
-  return <GtsControlScreen initial={await loadGtsControl()} />;
+  return <><PanitiaTvLink game="guess-the-spot" /><GtsControlScreen initial={await loadGtsControl()} /></>;
 }

@@ -1,4 +1,5 @@
 import { VoteControlScreen } from "@/components/main-wam/game/vote/VoteControlScreen";
+import { PanitiaTvLink } from "@/components/main-wam/layar/PanitiaTvLink";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { voteBoard } from "@/lib/server/main-wam/vote";
 
@@ -8,5 +9,5 @@ export const metadata = { title: "Kendali Vote · WAM", robots: { index: false }
 export default async function VoteControlPage() {
   await requireActionPage("kelola", "/wam2026/kelola/game/vote");
   const initial = await voteBoard(new Date());
-  return <VoteControlScreen initial={initial} />;
+  return <><PanitiaTvLink game="vote" /><VoteControlScreen initial={initial} /></>;
 }

@@ -10,7 +10,6 @@ import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks
 import { dayTime, hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamApi } from "@/lib/routes";
 import { prepareBingoPhoto, sendBingoPhoto } from "./fotoBingo";
-import { LiveLink } from "../../layar/LiveLink";
 import { BingoMoment } from "./BingoMoment";
 import { useBingoSeen } from "./useBingoSeen";
 import css from "../game.module.css";
@@ -107,7 +106,6 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
 
   return (
     <ScreenContent>
-      <LiveLink game="night-bingo" />
       <div className={css.stack}>
         <section className={css.card}>
           <div className={css.bingoHead}>

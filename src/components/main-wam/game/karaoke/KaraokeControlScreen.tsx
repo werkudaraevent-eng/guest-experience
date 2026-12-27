@@ -18,7 +18,6 @@ import {
   type KaraokeView,
 } from "@/lib/main-wam/karaoke";
 import { mainWamApi } from "@/lib/routes";
-import { LiveLink } from "../../layar/LiveLink";
 import { useKaraokeView } from "./useKaraokeView";
 import css from "../game.module.css";
 
@@ -127,7 +126,6 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
 
   return <>
     <ScreenContent>
-      <LiveLink game="karaoke" />
       <div className={css.stack}>
         {stale && <Banner tone="offline" title="Sambungan terputus">Angka di layar ini mungkin belum yang terbaru.</Banner>}
         {!view.demo && !view.migrated && <Banner tone="warning">Karaoke Battle menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}

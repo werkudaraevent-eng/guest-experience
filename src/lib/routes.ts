@@ -695,6 +695,10 @@ export const mainWamApi = {
   choice: (id: string) => `${MAIN_WAM_API}/pilihan/${enc(id)}`,
   /** GET: one game's live view (counts and progress, never points), the phone's copy of its big screen. */
   layar: (game: string) => `${MAIN_WAM_API}/layar/${enc(game)}`,
+  /** GET {games}: the games whose Lihat live is on for participants. */
+  liveGames: `${MAIN_WAM_API}/layar`,
+  /** PUT {game, on} → {games}: switches a game's Lihat live on or off (panitia). */
+  liveControl: `${MAIN_WAM_API}/kelola/live`,
   /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */
   generalVote: `${MAIN_WAM_API}/vote`,
   /** GET: every Vote umum session, its count of voters and (closed) its three winners; POST {id, action: buka | tutup | tampilkan | sembunyikan} → the same (panitia). */

@@ -7,6 +7,7 @@
  * on, in camelCase. Times are ISO instants (timestamptz); dates are "YYYY-MM-DD" in WIB.
  */
 import type { PraWamRole } from "@/lib/pra-wam/roles";
+import type { LayarGame } from "./layar";
 
 /* ── Settings ─────────────────────────────────────────────────────────────────────────────────── */
 
@@ -35,11 +36,12 @@ export type ModuleConfig = {
   klasemenTampil?: boolean;
   /**
    * Layar TV of the games: `versi` is part of the links' key ("Ganti tautan" raises it, so the old links stop), and
-   * `voteHasil` the closed Vote session whose winners the panitia shows. Left out while both are at their start.
+   * `voteHasil` the closed Vote session whose winners the panitia shows, and `live` the games whose Lihat live the
+   * panitia switched on for participants. Left out while all are at their start.
    */
   layar?: LayarSettings;
 };
-export type LayarSettings = { versi: number; voteHasil: string | null };
+export type LayarSettings = { versi: number; voteHasil: string | null; live: LayarGame[] };
 
 /** Theme colour slots (the UI kit's DEFAULT_THEME keys, src/components/main-wam/theme/tokens.ts). */
 export const THEME_COLOR_KEYS = [

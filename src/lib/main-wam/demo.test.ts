@@ -21,7 +21,7 @@ describe("the flag (module_config.demo, no migration)", () => {
   });
 
   it("leaves the TV links and the Vote result on screen as they were", () => {
-    const layar = { versi: 3, voteHasil: "00000000-0000-4000-a000-000000000501" };
+    const layar = { versi: 3, voteHasil: "00000000-0000-4000-a000-000000000501", live: ["vote" as const] };
     expect(parseModuleConfig({ layar }).layar).toEqual(layar);
     for (const odd of [undefined, 1, {}, { versi: -1, voteHasil: "x" }]) expect(parseModuleConfig({ layar: odd })).not.toHaveProperty("layar");
     const current = { ...defaultSettings(), moduleConfig: { ...defaultSettings().moduleConfig, layar } };

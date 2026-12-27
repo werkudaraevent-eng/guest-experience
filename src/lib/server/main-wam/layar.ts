@@ -8,6 +8,7 @@ import {
   type VoteLayar, type WahanaLayar,
 } from "@/lib/main-wam/layar";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
+import { moduleAllows } from "@/lib/main-wam/access";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { effectiveStatus, optionGroup, topThree } from "@/lib/main-wam/vote";
 import { isLiveSlot } from "@/lib/main-wam/wahana";
@@ -19,6 +20,7 @@ import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { bingoHours } from "./bingo-jam";
 import { demoOn } from "./demo";
+import type { MainWamContext } from "./gate";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { karaokeControlView } from "./karaoke";
 import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
@@ -33,6 +35,8 @@ import { juryIds, readBallots, readOptions, readSessions, shownVoteResult, VOTE_
  *   - The key is an HMAC of the server's secret and `module_config.layar.versi`, so Admin can always show the links
  *     again without keeping a key; "Ganti tautan" raises the version and every old link stops.
  *   - A phone asks every 10 seconds, so one read is shared for a moment (CACHE_MS) by everyone on this server.
+ *   - Lihat live is off for participants until the panitia switches a game's on (`module_config.layar.live`); the
+ *     panitia opens it always, from the controls.
  *   - Photos: only ones already sah, by a storage address that lasts an hour.
  */
 
@@ -270,6 +274,27 @@ export async function replaceLayarLinks(): Promise<LayarLink[]> {
   if (!praWamSecret()) throw new ServiceError(503, "Tautan layar belum bisa dibuat. Hubungi tim CoE.");
   const { moduleConfig } = await mainWamSettingsState();
   const versi = (moduleConfig.layar?.versi ?? 0) + 1;
-  await writeSettingsColumns({ module_config: { ...moduleConfig, layar: { versi, voteHasil: moduleConfig.layar?.voteHasil ?? null } } });
+  await writeSettingsColumns({ module_config: { ...moduleConfig, layar: { voteHasil: null, live: [], ...moduleConfig.layar, versi } } });
   return linksFor(versi);
+}
+
+/* ── Lihat live on the participants' phones ───────────────────────────────────────────────────── */
+
+/** The games whose Lihat live the panitia switched on. */
+export async function liveGames(): Promise<LayarGame[]> {
+  return (await mainWamSettingsState()).moduleConfig.layar?.live ?? [];
+}
+
+/** Whether this person may open a game's Lihat live: once it is switched on, and the panitia always. */
+export async function mayWatchLive(context: MainWamContext, game: LayarGame): Promise<boolean> {
+  return moduleAllows(context.viewer, "kelola", context.settings.modules) || (await liveGames()).includes(game);
+}
+
+/** The panitia's switch of one game; the other games stay as they are. */
+export async function setLiveGame(game: LayarGame, on: boolean): Promise<LayarGame[]> {
+  const { moduleConfig } = await mainWamSettingsState();
+  const before = moduleConfig.layar?.live ?? [];
+  const live = LAYAR_GAMES.filter(key => (key === game ? on : before.includes(key)));
+  await writeSettingsColumns({ module_config: { ...moduleConfig, layar: { versi: 0, voteHasil: null, ...moduleConfig.layar, live } } });
+  return live;
 }

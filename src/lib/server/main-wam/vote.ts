@@ -88,7 +88,7 @@ export async function shownVoteResult(): Promise<string | null> {
 async function setShownVoteResult(id: string | null): Promise<void> {
   const { moduleConfig } = await mainWamSettingsState();
   if ((moduleConfig.layar?.voteHasil ?? null) === id) return;
-  await writeSettingsColumns({ module_config: { ...moduleConfig, layar: { versi: moduleConfig.layar?.versi ?? 0, voteHasil: id } } });
+  await writeSettingsColumns({ module_config: { ...moduleConfig, layar: { versi: 0, live: [], ...moduleConfig.layar, voteHasil: id } } });
 }
 
 /** The kelompok, for the badge of an option that is one; without them an option is only its name. */

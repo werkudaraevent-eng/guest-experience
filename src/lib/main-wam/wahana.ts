@@ -89,6 +89,8 @@ export type WahanaRideView = {
 };
 export type WahanaSubmissionView = { id: string; rideId: string; rideName: string; riderName: string; status: WahanaStatus; note: string; at: string };
 export type WahanaView = {
+  /** The Wahana session's hours in the published rundown; null when the rundown has none (the screen then shows no hours). */
+  hours: { startsAt: string; endsAt: string } | null;
   /** Mode demo's sample: the screen acts locally, nothing is sent. */
   sample: boolean;
   /** The tables are there and storage is set up (a photo can be sent). */
@@ -143,6 +145,7 @@ const SAMPLE_PROGRESS = [
 /** The sample the participant screen showed before the wiring (Mode demo only). */
 export function sampleWahanaView(): WahanaView {
   return {
+    hours: { startsAt: "2027-01-07T09:00:00+07:00", endsAt: "2027-01-07T12:30:00+07:00" },
     sample: true, ready: false,
     group: { id: "sample-1", number: 1, name: "OPUS" },
     points: 655,

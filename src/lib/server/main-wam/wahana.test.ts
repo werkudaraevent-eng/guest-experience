@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   kind: "jpeg" as string,
   /** Runs right after an insert into mw_wahana_slots (another member claiming at the same moment). */
   afterSlotInsert: null as null | (() => void),
+  sessions: [] as Row[],
   nextId: 1,
 }));
 
@@ -70,6 +71,7 @@ vi.mock("../r2", () => ({
 }));
 vi.mock("@/lib/pra-wam/session-token", () => ({ praWamSecret: () => "s".repeat(40) }));
 vi.mock("./demo", () => ({ demoOn: async () => false }));
+vi.mock("./read", () => ({ shownSessions: async () => ({ data: state.sessions, migrated: true }) }));
 vi.mock("./people", () => ({
   mainWamPeople: async () => new Map([
     [uuid(11), { name: "Arunika" }], [uuid(12), { name: "Bestari" }], [uuid(13), { name: "Candrika" }], [uuid(14), { name: "Daniswara" }],
@@ -105,7 +107,7 @@ const slots = () => state.tables.mw_wahana_slots;
 const liveSlotsOf = (employee: string) => slots().filter(row => row.employee_id === employee && !row.released_at);
 
 beforeEach(() => {
-  state.removed = []; state.kind = "jpeg"; state.afterSlotInsert = null; state.nextId = 1;
+  state.sessions = []; state.removed = []; state.kind = "jpeg"; state.afterSlotInsert = null; state.nextId = 1;
   state.tables = {
     mw_wahana_rides: [ride(RIDE, 220), ride(RIDE_B, 150), ride(RIDE_C, 100), ride(RIDE_D, 300, { image_key: "main-wam/game/ride/x.jpg" }), ride(RIDE_OFF, 100, { active: false })],
     mw_wahana_slots: [],
@@ -120,6 +122,23 @@ async function refusal(promise: Promise<unknown>): Promise<{ status: number; mes
   try { await promise; } catch (error) { return error as { status: number; message: string }; }
   throw new Error("expected a refusal");
 }
+
+describe("the hours on the Wahana screen", () => {
+  const session = { title: "Team Building: The Time-Bank Race", description: "Game: Wahana Jatim Park 1", status: "terbit", startsAt: "2027-01-07T02:00:00Z", endsAt: "2027-01-07T05:30:00Z" };
+
+  it("follow the session in the rundown, with or without a kelompok", async () => {
+    state.sessions = [session];
+    const hours = { startsAt: session.startsAt, endsAt: session.endsAt };
+    expect((await wahana.wahanaView(context(), NOW)).hours).toEqual(hours);
+    expect((await wahana.wahanaView(context(ME, null), NOW)).hours).toEqual(hours);
+  });
+
+  it("are left out when the rundown has no Wahana session, or it was cancelled", async () => {
+    expect((await wahana.wahanaView(context(), NOW)).hours).toBeNull();
+    state.sessions = [{ ...session, status: "batal" }];
+    expect((await wahana.wahanaView(context(), NOW)).hours).toBeNull();
+  });
+});
 
 describe("claiming a slot", () => {
   it("holds the slot for 45 minutes and shows it as mine", async () => {

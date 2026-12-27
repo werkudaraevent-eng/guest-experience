@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BingoLayar, GtsLayar, VoteLayar, WahanaLayar } from "@/lib/main-wam/layar";
+import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Answer, type Query } from "./fake-db.test-helper";
 
 /*
@@ -90,6 +91,31 @@ describe("the TV links", () => {
     settings.module_config = { klasemenTampil: true, demo: false, layar: { versi: 2, voteHasil: V1 } };
     await server.replaceLayarLinks();
     expect(settings.module_config).toMatchObject({ klasemenTampil: true, layar: { versi: 3, voteHasil: V1 } });
+  });
+});
+
+describe("Lihat live on the participants' phones", () => {
+  const person = (roles: string[]) => ({ viewer: { roles }, settings: { modules: {} } }) as unknown as MainWamContext;
+
+  it("is off for every game until the panitia switches one on, and only for participants", async () => {
+    expect(await server.liveGames()).toEqual([]);
+    expect(await server.mayWatchLive(person(["peserta"]), "vote")).toBe(false);
+    expect(await server.mayWatchLive(person(["peserta", "panitia"]), "vote")).toBe(true);
+    expect(await server.setLiveGame("vote", true)).toEqual(["vote"]);
+    newRequest(false);
+    expect(await server.mayWatchLive(person(["peserta"]), "vote")).toBe(true);
+    expect(await server.mayWatchLive(person(["peserta"]), "karaoke")).toBe(false);
+  });
+
+  it("switches one game and keeps the others, the TV links and the Vote result; and those keep it", async () => {
+    settings.module_config = { klasemenTampil: true, layar: { versi: 2, voteHasil: V1, live: ["karaoke", "bukan-game"] } };
+    expect(await server.setLiveGame("wahana", true)).toEqual(["karaoke", "wahana"]);
+    expect(settings.module_config).toMatchObject({ klasemenTampil: true, layar: { versi: 2, voteHasil: V1 } });
+    newRequest(false);
+    await server.replaceLayarLinks();
+    expect(settings.module_config).toMatchObject({ layar: { versi: 3, voteHasil: V1, live: ["karaoke", "wahana"] } });
+    newRequest(false);
+    expect(await server.setLiveGame("karaoke", false)).toEqual(["wahana"]);
   });
 });
 

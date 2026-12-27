@@ -1,4 +1,5 @@
 import { KaraokeControlScreen } from "@/components/main-wam/game/karaoke/KaraokeControlScreen";
+import { PanitiaTvLink } from "@/components/main-wam/layar/PanitiaTvLink";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { karaokeControlView } from "@/lib/server/main-wam/karaoke";
 
@@ -7,5 +8,5 @@ export const metadata = { title: "Ruang kontrol Karaoke · WAM", robots: { index
 
 export default async function KaraokeControlPage() {
   await requireActionPage("kelola", "/wam2026/kelola/game/karaoke");
-  return <KaraokeControlScreen initial={await karaokeControlView()} />;
+  return <><PanitiaTvLink game="karaoke" /><KaraokeControlScreen initial={await karaokeControlView()} /></>;
 }
