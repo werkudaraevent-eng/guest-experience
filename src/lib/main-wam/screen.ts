@@ -10,7 +10,7 @@ import { toActiveMainWamHref } from "./takeover";
  * with usePathname; every screen of every area is listed here now (KONTRAK §5), so no agent edits it.
  *
  * Levels:
- *   akar    tab root (Beranda, Agenda, Momen, Saya, and Panitia for panitia): top bar (Beranda: greeting and
+ *   akar    tab root (Beranda, Agenda, Momen, Saya, Lapangan or Monitoring, and Unggah for a Navigator WAM): top bar (Beranda: greeting and
  *           bell), the bottom bar. Only a tab root draws the bottom bar.
  *   detail  a page opened from somewhere (revisi 24 Nov): back arrow and title, no bottom bar (its tab is
  *           kept only as the screen's family).
@@ -20,13 +20,13 @@ import { toActiveMainWamHref } from "./takeover";
  * history to go back to (opened from a notification or a QR).
  */
 
-export const MAIN_WAM_TABS = ["beranda", "agenda", "momen", "saya", "panitia"] as const;
+export const MAIN_WAM_TABS = ["beranda", "agenda", "momen", "saya", "unggah", "panitia"] as const;
 export type MainWamTab = (typeof MAIN_WAM_TABS)[number];
 export type MainWamLevel = "akar" | "detail" | "tugas";
 /** `title` "" = a bar without a title (revisi 16 Nov "Kepala tanpa judul"); `label` then names the screen for screen readers. */
 export type MainWamScreen = { tab: MainWamTab | null; level: MainWamLevel; title: string; /** A small capital label over a tab-root title ("MOMEN" over "TERBARU"). */ eyebrow?: string; label?: string; back?: { href: string; title: string }; camera?: boolean };
 
-type TabIcon = "house" | "calendar-days" | "images" | "user-round" | "clipboard-list";
+type TabIcon = "house" | "calendar-days" | "images" | "user-round" | "image-up" | "clipboard-list";
 type TabDef = { key: MainWamTab; label: string; href: string; icon: TabIcon };
 /** The four tabs everyone has, in order: label, address and the Lucide icon name (SPEC §0.3). */
 export const mainWamTabs: TabDef[] = [
@@ -38,8 +38,13 @@ export const mainWamTabs: TabDef[] = [
 
 /** The fifth tab, at the right end after Saya: Monitoring for Panitia WAM, Lapangan for a Navigator WAM (fieldViewOf, access.ts). */
 export const mainWamCommitteeTab: TabDef = { key: "panitia", label: "Lapangan", href: mainWamPath.committee, icon: "clipboard-list" };
-/** The tabs the bar draws: the four, plus the fifth for whoever runs the event. */
-export const mainWamTabsFor = (field: FieldView | null): TabDef[] => (field ? [...mainWamTabs, { ...mainWamCommitteeTab, label: field === "monitoring" ? "Monitoring" : "Lapangan" }] : mainWamTabs);
+/**
+ * Navigator WAM only (owner, 27 Dec 2026: uploading photos needs its own menu, easy to find). Before Lapangan, which stays at
+ * the right end. Monitoring has no room for a sixth and keeps it as a tile in its hub.
+ */
+export const mainWamUploadTab: TabDef = { key: "unggah", label: "Unggah", href: mainWamPath.teamGallery, icon: "image-up" };
+/** The tabs the bar draws: the four, plus those of whoever runs the event. */
+export const mainWamTabsFor = (field: FieldView | null): TabDef[] => (field ? [...mainWamTabs, ...(field === "lapangan" ? [mainWamUploadTab] : []), { ...mainWamCommitteeTab, label: field === "monitoring" ? "Monitoring" : "Lapangan" }] : mainWamTabs);
 
 const strip = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
@@ -154,7 +159,8 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
         };
         return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? say("screen.committee"), back: hub };
       }
-      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon", galeri: "Unggah ke Galeri" };
+      if (second === "galeri") return { tab: "unggah", level: "detail", title: "Unggah ke Galeri", back: hub };
+      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon" };
       return { tab: "panitia", level: "detail", title: titles[second] ?? say("screen.committee"), back: hub };
     }
     case "absen": return { tab: "agenda", level: "tugas", title: say("screen.checkIn"), back: agenda };
@@ -169,6 +175,10 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
   }
   return { tab: null, level: "detail", title: say("screen.fallback"), back: home };
 }
+
+/** The same frame for this person: Unggah ke Galeri is a tab root where it has its own tab (Navigator WAM), a tool of the hub elsewhere. */
+export const mainWamScreenFor = (screen: MainWamScreen | null, field: FieldView | null): MainWamScreen | null =>
+  (screen?.tab === "unggah" && field === "lapangan" ? { ...screen, level: "akar", back: undefined } : screen);
 
 /** Whether the bottom bar shows on this screen: the tab roots only (revisi 24 Nov: every page opened from one hides it; a tab root has no back arrow, a page has). */
 export const showsBottomBar = (screen: MainWamScreen | null) => !!screen && screen.level === "akar";

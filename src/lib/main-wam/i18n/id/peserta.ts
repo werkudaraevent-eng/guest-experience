@@ -531,7 +531,7 @@ export const idPeserta = {
   "peserta.help.q.field.title": "Bagaimana cara membuka game atau vote?",
   "peserta.help.q.field.text": "Ketuk tab paling kanan di bawah layar, lalu ketuk nama gamenya di Menu. Aplikasi selalu bertanya dulu sebelum game atau vote terbuka untuk peserta.",
   "peserta.help.q.upload.title": "Bagaimana cara mengunggah foto untuk peserta?",
-  "peserta.help.q.upload.text": "Ketuk tab paling kanan, lalu Unggah ke Galeri. Periksa albumnya, ketuk Pilih foto, lalu Kirim. Salah kirim? Ketuk fotonya di layar yang sama, lalu Hapus dari Galeri.",
+  "peserta.help.q.upload.text": "Ketuk tab Unggah di bawah. Periksa albumnya, ketuk Pilih foto, lalu Kirim. Salah kirim? Ketuk fotonya di layar yang sama, lalu Hapus dari Galeri.",
   "peserta.help.q.momen.title": "Bagaimana cara mengirim foto?",
   "peserta.help.q.momen.text": "Di tab Momen, ketuk tombol kamera. Foto bisa dibatalkan dalam 5 detik, dan kalau tidak ada sinyal, foto menunggu lalu terkirim sendiri.",
   "peserta.help.q.notif.title": "Notifikasi tidak muncul",

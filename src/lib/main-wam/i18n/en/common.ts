@@ -35,6 +35,7 @@ export const enCommon: Record<keyof typeof idCommon, string> = {
   "shell.tab.agenda": "Agenda",
   "shell.tab.momen": "Moments",
   "shell.tab.saya": "Me",
+  "shell.tab.unggah": "Upload",
   "shell.tab.panitia": "Committee",
   "shell.tab.monitoring": "Monitoring",
   "shell.tab.lapangan": "Field",
