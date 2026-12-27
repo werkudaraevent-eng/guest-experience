@@ -36,7 +36,7 @@ describe("Rincian poin", () => {
     render(<PointHistoryScreen rows={ROWS} total={1313} parts={PARTS} team={TEAM} migrated />);
     const mine = screen.getByRole("region", { name: "Poinmu" });
     expect(mine.textContent).toContain("1.313");
-    expect(pairs(mine)).toEqual(["Misi mandiri 1.200", "Bagian misi kelompok 18", "Momen dan rasa syukur 55", "Jejak karbon 30", "Poin dari panitia 10"]);
+    expect(pairs(mine)).toEqual(["Misi mandiri 1.200", "Bagian misi kelompok 18", "Aktivitas di Momen 55", "Jejak karbon 30", "Poin dari panitia 10"]);
     expect(Object.values(PARTS).reduce((sum, points) => sum + points, 0)).toBe(1313);
     const team = screen.getByRole("region", { name: "Poin tim CARBON dari Misi" });
     expect(team.textContent).toContain("1.420");

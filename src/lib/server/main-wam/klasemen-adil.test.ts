@@ -19,10 +19,11 @@ vi.mock("./people", () => ({ mainWamPeople: async () => new Map() }));
 
 const { groupStandings } = await import("./klasemen");
 type Entry = { employee_id: string; points: number; kind: string; mission_id: string | null };
-/** Everyone does the same: `posts` Momen of 20, one gratitude bonus of 30, Jejak karbon 30 and a Misi mandiri of 50. */
+/** Everyone does the same: `posts` Momen of 20, one gratitude bonus of 30, 12 for reactions and comments, Jejak karbon 30 and a Misi mandiri of 50. */
 const everyone = (posts: number): Entry[] => GROUPS.flatMap(item => item.members.flatMap(({ employeeId: employee_id }) => [
   ...Array.from({ length: posts }, () => ({ employee_id, points: 20, kind: "momen", mission_id: null })),
   { employee_id, points: 30, kind: "gratitude", mission_id: null },
+  { employee_id, points: 12, kind: "interaksi", mission_id: null },
   { employee_id, points: 30, kind: "karbon", mission_id: null },
   { employee_id, points: 50, kind: "misi", mission_id: "sendiri" },
 ]));
@@ -43,7 +44,7 @@ describe("a kelompok of 9 and of 10 in the Klasemen", () => {
   it("get the same points when every member does the same", async () => {
     entries = everyone(3);
     const { sepuluh, sembilan } = await standings();
-    expect(sepuluh.scores).toMatchObject({ misi: 50, momen: 90, karbon: 30 });
+    expect(sepuluh.scores).toMatchObject({ misi: 50, momen: 102, karbon: 30 });
     expect(sembilan.scores).toEqual(sepuluh.scores);
   });
 
@@ -61,7 +62,7 @@ describe("a kelompok of 9 and of 10 in the Klasemen", () => {
     entries = everyone(100);
     expect(entries.length).toBeGreaterThan(1900);
     const { sepuluh, sembilan } = await standings();
-    expect(sepuluh.scores.momen).toBe(100 * 20 + 30);
+    expect(sepuluh.scores.momen).toBe(100 * 20 + 30 + 12);
     expect(standingTotal(sembilan)).toBe(standingTotal(sepuluh));
   });
 });

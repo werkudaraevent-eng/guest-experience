@@ -9,7 +9,7 @@ export const enPoin = {
   "poin.sample": "Sample figures",
   "poin.part.mandiri": "Solo missions",
   "poin.part.share": "Your share of team missions",
-  "poin.part.momen": "Moments and gratitude",
+  "poin.part.momen": "Activity in Moments",
   "poin.part.karbon": "Carbon footprint",
   "poin.part.manual": "Points from the committee",
   "poin.part.teamKelompok": "Team missions",
@@ -36,6 +36,7 @@ export const enPoin = {
   "poin.kind.momen": "Moment post",
   "poin.kind.gratitude": "Gratitude bonus",
   "poin.kind.karbon": "Carbon footprint",
+  "poin.kind.interaksi": "Reactions and comments",
 
   "poin.hint.momen": "+{n} points per post · a bonus of up to +{max} when your status shows gratitude",
   "poin.hint.momenOnly": "+{n} points per post",
@@ -69,6 +70,11 @@ export const enPoin = {
   "poin.guide.none": "None",
   "poin.guide.pause": "{min} minute pause",
   "poin.guide.once": "Once",
+  "poin.guide.reaction": "Reaction in Moments",
+  "poin.guide.comment": "Comment in Moments",
+  "poin.guide.perPhoto": "Once per colleague's photo",
+  "poin.guide.daily": "At most {max} a day",
+  "poin.guide.dailyTogether": "At most {max} a day, together with comments",
   "poin.guide.example": "Example.",
   "poin.guide.exampleText": "A team of 10 finishes a 100-point team mission. The team gets 100, you get 10.",
 } as const;

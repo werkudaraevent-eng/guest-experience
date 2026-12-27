@@ -856,6 +856,17 @@ Ketuk **satu kotak** foto di Mozaik membuka sheet `PhotoViewerSheet` (`component
 - **Jejak karbon:** angka di dalam cincin; potongan cincin dari persentase sumber yang sebenarnya (sebelumnya angka tetap 45/35/20).
 - **Momen:** tiga foto terbaru (satu besar, dua kecil), tanpa lapisan gelap. **Mozaik** jadi bagian bawah kartu Momen (pemilik, 26 Des 2026): garis tipis, nama dan jumlah, gambar mozaik; tautannya sendiri ke halaman Mozaik. Modul Mozaik mati, belum siap, atau Navigator WAM: bagian itu tidak ada. **Sekitar hotel:** tetap netral, denahnya lebih besar.
 
+## Poin reaksi dan komentar di Momen (27 Des 2026, permintaan pemilik)
+
+Pemilik: "berikan point kecil untuk yang reaksi dan komen ... agar bisa jadi mereka update juga". Migrasi `202612270020_main_wam_poin_interaksi.sql`; sebelum dijalankan keduanya tidak memberi poin dan tidak ditulis di layar mana pun.
+
+- **Angka** (diatur di Admin, Misi, Pengaturan, Aturan poin; bawaannya usulan Claude): reaksi 2, komentar 5, paling banyak 30 per orang per hari WIB untuk keduanya. Batas 0 mematikan keduanya.
+- **Yang dihitung:** reaksi pada foto orang lain, dan komentar tampil pertama di tiap foto orang lain. Mengganti emoji, komentar kedua, dan komentar di foto sendiri tidak menambah.
+- **Satu baris per orang per hari** di `mw_point_entries` (`kind = interaksi`), bukan satu baris per ketukan, supaya pembacaan Klasemen dan Misi tidak membengkak.
+- **Selalu dihitung ulang dari isinya** (`mw_refresh_interaction_points`): reaksi yang dicabut atau komentar yang disembunyikan panitia ikut kehilangan poinnya, dan mengubah angka di Admin menghitung ulang semua hari untuk semua orang. Foto yang dihapus pemiliknya membawa reaksi dan komentarnya; poinnya hilang pada hitungan orang itu berikutnya.
+- **Poin tim:** masuk sumber Momen, sebagai rata-rata semua anggota. **Intern** tidak mendapat poin, sama seperti posting Momen mereka.
+- Tes SQL: `tests/backend/main-wam-poin-interaksi-check.sql` (dijalankan di database lokal 27 Des 2026).
+
 ## Poin tim adil untuk 9 dan 10 orang (26 Des 2026, keputusan pemilik)
 
 Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijumlah begitu saja (`klasemen.ts`, `teamAverage` di `lib/main-wam/klasemen.ts`).

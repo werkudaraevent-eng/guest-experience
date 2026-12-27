@@ -16,6 +16,7 @@ import { trySendMainWamNote } from "../notes";
 import { demoFeed, demoSessionCounts } from "../demo-momen";
 import { mainWamPeople } from "../people";
 import { allSessions, listGroups, sessionById } from "../read";
+import { scheduleInteractionPoints } from "../poin";
 import { readCenterRow, readPlaceRows } from "../peta/store";
 import { photoPlace, type KnownPoint } from "@/lib/main-wam/momen/place";
 import { knownPlacesNear } from "../misi/deteksi-store";
@@ -284,6 +285,7 @@ export async function setReaction(viewer: MainWamViewer, id: string, emoji: stri
     if (error.message === "MW_PHOTO_OWN") throw new ServiceError(409, "Ini fotomu sendiri. Reaksi untuk foto rekan.");
     mwFail(error as DbError, REACTIONS_MIGRATION);
   }
+  scheduleInteractionPoints(viewer.id);
   return { reactions: parseReactions(data) };
 }
 
@@ -359,6 +361,7 @@ export async function addPhotoComment(
     if (mwMissing(error)) throw new ServiceError(503, "Komentar belum tersedia saat ini.");
     mwFail(error as DbError, TIMELINE_MIGRATION);
   }
+  scheduleInteractionPoints(viewer.id);
   const [{ count }, people] = await Promise.all([
     db().from("mw_photo_comments").select("id", { count: "exact", head: true }).eq("photo_id", photo.id).eq("status", "tampil"),
     mainWamPeople(),

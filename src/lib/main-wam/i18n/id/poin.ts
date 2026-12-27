@@ -15,7 +15,7 @@ export const idPoin = {
   "poin.sample": "Contoh angka",
   "poin.part.mandiri": "Misi mandiri",
   "poin.part.share": "Bagian misi kelompok",
-  "poin.part.momen": "Momen dan rasa syukur",
+  "poin.part.momen": "Aktivitas di Momen",
   "poin.part.karbon": "Jejak karbon",
   "poin.part.manual": "Poin dari panitia",
   "poin.part.teamKelompok": "Misi kelompok",
@@ -42,6 +42,7 @@ export const idPoin = {
   "poin.kind.momen": "Posting Momen",
   "poin.kind.gratitude": "Bonus rasa syukur",
   "poin.kind.karbon": "Jejak karbon",
+  "poin.kind.interaksi": "Reaksi dan komentar",
 
   // Keterangan satu baris di fitur
   "poin.hint.momen": "+{n} poin tiap posting · bonus sampai +{max} kalau statusmu berisi rasa syukur",
@@ -76,6 +77,11 @@ export const idPoin = {
   "poin.guide.none": "Tidak ada",
   "poin.guide.pause": "Jeda {min} menit",
   "poin.guide.once": "Sekali",
+  "poin.guide.reaction": "Reaksi di Momen",
+  "poin.guide.comment": "Komentar di Momen",
+  "poin.guide.perPhoto": "Sekali tiap foto rekan",
+  "poin.guide.daily": "Paling banyak {max} sehari",
+  "poin.guide.dailyTogether": "Paling banyak {max} sehari, digabung dengan komentar",
   "poin.guide.example": "Contoh.",
   "poin.guide.exampleText": "Tim 10 orang menyelesaikan misi kelompok 100 poin. Tim dapat 100, kamu dapat 10.",
 } as const;

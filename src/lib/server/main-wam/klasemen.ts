@@ -20,7 +20,7 @@ import { listGroupsReal } from "./read";
  *            of every line and of the full board: the same total its board shows (bingoTotal)
  *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride
  *   misi     its Misi kelompok in full (the highest entry per mission) plus the average of its members' Misi mandiri
- *   momen    the average of its members' Momen posts and gratitude bonuses; karbon: of their Jejak karbon
+ *   momen    the average of its members' Momen posts, gratitude bonuses, reactions and comments; karbon: of their Jejak karbon
  *   karaoke  per performance: the audience's average and the BOD's average (each vote = its scores by the criteria's share)
  *            mixed by the BOD weight of mw_karaoke_state, x 10; nothing with "Ikut klasemen" off (karaokePoints)
  *   each game also takes the panitia's adjustments of its source; "vote" and "lain" go to adjustment
@@ -85,7 +85,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     if (!group) continue;
     if (row.mission_id && shared.has(row.mission_id)) { const key = `${group}|${row.mission_id}`; best.set(key, Math.max(best.get(key) ?? 0, row.points ?? 0)); continue; }
     if (row.kind === "misi") addOwn(own.misi, group, row.points);
-    else if (row.kind === "momen" || row.kind === "gratitude") addOwn(own.momen, group, row.points);
+    else if (row.kind === "momen" || row.kind === "gratitude" || row.kind === "interaksi") addOwn(own.momen, group, row.points);
     else if (row.kind === "karbon") addOwn(own.karbon, group, row.points);
   }
   for (const [key, points] of best) add(key.split("|")[0], "misi", points);
