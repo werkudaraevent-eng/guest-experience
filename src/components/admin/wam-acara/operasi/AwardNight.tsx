@@ -65,7 +65,7 @@ export function AwardNight({ initial, preview = false }: { initial: AwardAdminDa
       <div className={css.card}>
         <h2 className={css.cardTitle}>Skor dan layar Award Night</h2>
         <p className={css.cardSub} role="alert">{said?.text ?? NOT_READ}</p>
-        <div className={css.actionRow}><button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void send(null)}><RefreshCw size={16} aria-hidden /> Coba lagi</button></div>
+        <div className={css.tvActions}><button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void send(null)}><RefreshCw size={16} aria-hidden /> Coba lagi</button></div>
       </div>
     );
   }
@@ -124,7 +124,7 @@ export function AwardNight({ initial, preview = false }: { initial: AwardAdminDa
             </table>
           </div>
         ) : <p className={css.cardSub}>Belum ada kelompok.</p>}
-        <div className={css.actionRow}>
+        <div className={css.tvActions}>
           {locked
             ? <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void unlock()}><LockOpen size={16} aria-hidden /> Buka kunci</button>
             : <button type="button" className={css.primaryBtn} disabled={busy || !data.migrated || !data.rows.length} onClick={() => void lock()}><Lock size={16} aria-hidden /> Kunci skor</button>}
@@ -182,7 +182,7 @@ function Encore({ data, scene, busy, locked, show }: Part) {
               );
             })}
           </ul>
-          <div className={css.actionRow}>
+          <div className={css.tvActions}>
             <button type="button" className={css.primaryBtn} disabled={busy || !data.migrated || scene.kind === "karaoke"} onClick={() => show({ kind: "karaoke" })}>Tampilkan Top {data.karaoke.length}</button>
           </div>
         </>
@@ -199,7 +199,7 @@ function Ranking({ data, scene, busy, locked, show }: Part) {
       <h3 className={own.partTitle}><Trophy size={16} aria-hidden /> Peringkat kelompok</h3>
       <p className={css.cardSub}>{locked ? "Dibuka satu per satu dari peringkat terakhir. Peringkat di HP peserta tetap diatur sendiri lewat Monitoring di aplikasi." : "Kunci skor dulu, baru peringkat bisa ditampilkan."}</p>
       {locked && (
-        <div className={css.actionRow}>
+        <div className={css.tvActions}>
           {next ? <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => show(next)}><StepForward size={16} aria-hidden /> Buka {label(next)}</button> : <span className={css.pillOk}>Semua sudah dibuka</span>}
           {back && <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => show(back)}><StepBack size={16} aria-hidden /> Mundur satu langkah</button>}
         </div>
