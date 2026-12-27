@@ -28,18 +28,18 @@ export function Choice<T extends string>({ label, value, options, onChange }: {
   );
 }
 
-/** The BOD jury against the participants, as two linked percentages. */
-export function SidesFields({ bodWeight, onChange }: { bodWeight: number; onChange: (value: number) => void }) {
+/** The BOD jury against the participants (or the COE jury), as two linked percentages. */
+export function SidesFields({ bodWeight, others = "Peserta", onChange }: { bodWeight: number; others?: "Peserta" | "Juri COE"; onChange: (value: number) => void }) {
   return (
     <div className={css.sides}>
       <label className={base.field}>Juri BOD (%)
         <input type="number" inputMode="numeric" className={base.input} min={0} max={100} value={bodWeight} onChange={e => onChange(whole(e.target.value))} />
       </label>
-      <label className={base.field}>Peserta (%)
+      <label className={base.field}>{others} (%)
         <input type="number" inputMode="numeric" className={base.input} min={0} max={100} value={100 - bodWeight} onChange={e => onChange(100 - whole(e.target.value))} />
       </label>
       <p className={base.subText}>
-        {bodWeight === 100 ? "Hanya juri BOD yang nilainya dihitung." : bodWeight === 0 ? "Hanya nilai peserta yang dihitung." : "Rata-rata juri dan rata-rata peserta digabung memakai persen ini."}
+        {bodWeight === 100 ? "Hanya juri BOD yang nilainya dihitung." : bodWeight === 0 ? `Hanya nilai ${others === "Peserta" ? "peserta" : "juri COE"} yang dihitung.` : `Rata-rata juri BOD dan rata-rata ${others === "Peserta" ? "peserta" : "juri COE"} digabung memakai persen ini.`}
       </p>
     </div>
   );

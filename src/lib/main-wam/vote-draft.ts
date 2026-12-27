@@ -1,4 +1,4 @@
-import { criteriaProblem } from "./penilaian";
+import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "./penilaian";
 import { PLAIN_VOTE, STAGE_VOTE, VOTE_MINUTES_MAX, VOTE_OPTIONS_MAX, type VoteSaveInput, type VoteSettings } from "./vote";
 
 /*
@@ -75,3 +75,10 @@ export function pasteOptions(options: readonly DraftOption[], index: number, tex
   const [first, ...rest] = labels;
   return [...options.slice(0, index), { ...options[index], label: first }, ...asOptions(rest), ...options.slice(index + 1)].slice(0, VOTE_OPTIONS_MAX);
 }
+
+/** Who judges, as the forms offer it: everyone the same, participants and BOD by their share, or the COE and BOD juries alone. */
+export type JudgeMode = "setara" | "persen" | "juri";
+export const judgeMode = ({ bodWeight, coe }: VoteSettings): JudgeMode => (bodWeight === null ? "setara" : coe ? "juri" : "persen");
+export const JUDGE_SETTINGS: Record<JudgeMode, Pick<VoteSettings, "bodWeight" | "coe">> = {
+  setara: { bodWeight: null, coe: false }, persen: { bodWeight: DEFAULT_BOD_WEIGHT, coe: false }, juri: { bodWeight: 50, coe: true },
+};

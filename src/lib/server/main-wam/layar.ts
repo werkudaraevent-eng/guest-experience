@@ -26,7 +26,7 @@ import { karaokeControlView } from "./karaoke";
 import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
 import { listGroupsReal } from "./read";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
-import { juryIds, readBallots, readOptions, readSessions, shownVoteResult, VOTE_MIGRATION } from "./vote";
+import { coeIds, juryIds, readBallots, readOptions, readSessions, shownVoteResult, VOTE_MIGRATION } from "./vote";
 
 /*
  * Layar TV and Lihat live of the five games: one read per game, for the public big screen (/layar/{key}/{game}) and
@@ -189,7 +189,9 @@ async function voteLayar(now: Date): Promise<VoteLayar> {
     listGroupsReal(),
     juryIds(),
   ]);
-  const { turns, criteria, bodWeight } = session.settings;
+  const { turns, criteria, bodWeight, coe } = session.settings;
+  // Judged by COE and BOD: both juries as one count, without those whose share is 0.
+  const judges = coe ? new Set([...(bodWeight === 0 ? [] : jury), ...(bodWeight === 100 ? [] : await coeIds())]) : jury;
   const state = status(session);
   const groupOf = (label: string) => optionGroup(label, groups);
   // Judged in turns: who has judged the option open now, and its own kelompok is not waited for.
@@ -198,7 +200,7 @@ async function voteLayar(now: Date): Promise<VoteLayar> {
   const own = active ? groupOf(active.label) : null;
   // The BOD jury is counted on its own line, as on the panitia's control, also for a juror who is in a kelompok.
   const participants = groups.filter(group => group.number !== own).map(group => ({ ...group, members: group.members.filter(member => !jury.has(member.employeeId)) }));
-  const teams = bodWeight === 100 ? [] : teamsOf(participants, id => voted.has(id));
+  const teams = coe || bodWeight === 100 ? [] : teamsOf(participants, id => voted.has(id));
   const stage = state === "dibuka" ? "buka" : state === "menunggu" ? "siap" : session.id === shown ? "hasil" : "tutup";
   const byLabel = new Map(options.map(option => [option.label, option.id]));
   return {
@@ -206,10 +208,10 @@ async function voteLayar(now: Date): Promise<VoteLayar> {
     session: { index: sessions.indexOf(session) + 1, total: sessions.length },
     options: options.map(option => ({ id: option.id, name: option.label, group: groupOf(option.label) })),
     voters: teams.reduce((sum, team) => sum + team.done, 0), total: totalOf(teams), teams,
-    bod: bodWeight === 0 ? { done: 0, total: 0 } : { done: [...jury].filter(id => voted.has(id)).length, total: jury.size },
+    bod: !coe && bodWeight === 0 ? { done: 0, total: 0 } : { done: [...judges].filter(id => voted.has(id)).length, total: judges.size },
     closesAt: session.closesAt,
     winners: stage === "hasil" ? topThree(options, ballots, session.settings).flatMap(label => byLabel.get(label) ?? []) : [],
-    turns, activeId: active?.id ?? null, criteria: criteria.list.map(item => item.label), judges: bodWeight === 100 ? "bod" : bodWeight === 0 ? "peserta" : "semua",
+    turns, activeId: active?.id ?? null, criteria: coe ? [] : criteria.list.map(item => item.label), judges: coe ? "juri" : bodWeight === 100 ? "bod" : bodWeight === 0 ? "peserta" : "semua",
   };
 }
 

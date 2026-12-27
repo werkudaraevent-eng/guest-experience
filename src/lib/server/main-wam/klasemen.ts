@@ -11,6 +11,7 @@ import { allMissions } from "./misi/read";
 import { readKaraokeState } from "./karaoke";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
+import { voteStandings } from "./vote";
 
 /*
  * The Klasemen kelompok from what is saved (owner, 23 Dec 2026: the screens showed sample numbers; they must
@@ -23,7 +24,8 @@ import { listGroupsReal } from "./read";
  *   momen    the average of its members' Momen posts and gratitude bonuses; karbon: of their Jejak karbon
  *   karaoke  per performance: the audience's average and the BOD's average (each vote = its scores by the criteria's share)
  *            mixed by the BOD weight of mw_karaoke_state, x 10; nothing with "Ikut klasemen" off (karaokePoints)
- *   each game also takes the panitia's adjustments of its source; "vote" and "lain" go to adjustment
+ *   vote     every closed vote set to count ("Masuk Klasemen"): its result out of 5, at most 1,000 (voteStandings)
+ *   each game also takes the panitia's adjustments of its source; "lain" goes to adjustment
  * A table that is not there yet, or a read that fails, counts as 0: the Klasemen never breaks a screen.
  * Mode demo with no kelompok saved shows the sample kelompok (the only place the sample numbers remain).
  */
@@ -40,12 +42,12 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   const groups = (await listGroupsReal().catch(() => ({ data: [] }))).data;
   if (!groups.length) {
     if (!(await demoOn())) return [];
-    return SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })), scores: { ...group.scores, momen: 0, karbon: 0 } }));
+    return SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })), scores: { ...group.scores, vote: 0, momen: 0, karbon: 0 } }));
   }
 
   const missions = await allMissions().catch(() => ({ data: [] as { id: string; scope?: string }[] }));
   const shared = new Set(missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
-  const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState] = await Promise.all([
+  const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState, votes] = await Promise.all([
     mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
     rows<{ group_id: string | null; points: number | null }>(readAllPages<{ group_id: string | null; points: number | null }>((from, to) => db().from("mw_gts_attempts").select("group_id,points").order("id").range(from, to))),
     rows<{ id: string; row_idx: number; col_idx: number; points: number | null }>(db().from("mw_bingo_cells").select("id,row_idx,col_idx,points").order("row_idx").order("col_idx").limit(16)),
@@ -56,6 +58,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     rows<{ group_id: string; source: string; points: number | null }>(db().from("mw_group_point_adjustments").select("group_id,source,points").limit(20_000)),
     rows<KaraokeVoteRow>(readAllPages<KaraokeVoteRow>((from, to) => db().from("mw_karaoke_votes").select("battle_id,team_group_id,is_bod,vocal,stage,teamwork").order("id").range(from, to))),
     readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
+    voteStandings(groups, new Date()).catch(() => new Map<string, number>()),
   ]);
 
   const groupOf = new Map<string, string>();
@@ -94,8 +97,9 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   // Karaoke Battle: the scores saved per performance (src/lib/main-wam/karaoke.ts, karaokePoints).
   const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: Number(karaokeState?.bod_weight_pct ?? 60), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
   for (const [group, points] of karaokePoints(karaokeVotes, karaokeSettings)) add(group, "karaoke", points);
+  for (const [group, points] of votes) add(group, "vote", points);
 
-  const bySource: Record<string, keyof GroupScores> = { gts: "gts", bingo: "bingo", karaoke: "karaoke", wahana: "wahana", misi: "misi" };
+  const bySource: Record<string, keyof GroupScores> = { gts: "gts", bingo: "bingo", karaoke: "karaoke", wahana: "wahana", vote: "vote", misi: "misi" };
   for (const row of adjustments) add(row.group_id, bySource[row.source] ?? "adjustment", row.points);
 
   return groups.map(group => ({

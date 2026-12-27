@@ -82,6 +82,11 @@ describe("Vote", () => {
     expect(open.actions.find(action => action.label === "Tutup vote")!.confirm).not.toBeNull();
   });
 
+  it("left to the juries: counts the COE instead of the participants", () => {
+    const juries = { ...board(vote({ status: "dibuka" as never, settings: { bodWeight: 50, coe: true } as never, voters: 3 })), totalCoe: 6 };
+    expect(voteItem(juries, true).joined[0]).toEqual({ label: "Juri COE", done: 3, total: 6 });
+  });
+
   it("judged in turns leads to its own control, where the next option is picked", () => {
     const item = voteItem(board(vote({ status: "dibuka" as never, activeId: "o1", settings: { turns: true, bodWeight: 100 } as never })), true);
     expect(item).toMatchObject({ actions: [], link: "Atur giliran", status: "Dibuka. Sekarang menilai Tim Bromo." });

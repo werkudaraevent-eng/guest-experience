@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ballotProblem, isOwnOption, pickSession, STAGE_VOTE, topThree } from "@/lib/main-wam/vote";
+import { ballotProblem, isOwnOption, pickSession, PLAIN_VOTE, STAGE_VOTE, topThree } from "@/lib/main-wam/vote";
 import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Answer, type Query } from "./fake-db.test-helper";
 
@@ -33,6 +33,7 @@ type Session = { id: string; title: string; description: string; duration_min: n
 let sessions: Session[] = [];
 let ballots: { session_id: string; option_id: string; voter_id: string; score: number; is_bod?: boolean; marks?: Record<string, number> }[] = [];
 let jury: string[] = [];
+let staff: { id: string; department: string; position: string }[] = [];
 let settled = true; // migration 202612260021 has run
 let missing: Answer["error"] | null = null;
 let upsertError: Answer["error"] | null = null;
@@ -81,6 +82,7 @@ function answer(q: Query): Answer {
       return { data: ballots.filter(b => voter === undefined || b.voter_id === voter) };
     }
     case "mw_group_members": return { data: [], count: 12 };
+    case "employees": return { data: staff };
     case "pw_roles": return { data: jury.map(employee_id => ({ employee_id })) };
   }
   return { data: [] };
@@ -101,6 +103,7 @@ beforeEach(() => {
   upsertError = null;
   ballots = [];
   jury = [];
+  staff = [];
   settled = true;
   sessions = [open(), { ...open({ id: S2, title: "Ide terbaik", status: "menunggu", opens_at: null, closes_at: null }) }];
 });
@@ -270,7 +273,7 @@ describe("the panitia", () => {
   });
 
   it("an open vote keeps its way of judging when it is changed from the phone", async () => {
-    const input = { id: S1, title: "Kostum", description: "", durationMin: 10, options: [{ label: "A" }, { label: "B" }], settings: { turns: true, bodWeight: 60, criteria: { list: [], even: true } } };
+    const input = { id: S1, title: "Kostum", description: "", durationMin: 10, options: [{ label: "A" }, { label: "B" }], settings: { ...PLAIN_VOTE, turns: true, bodWeight: 60 } };
     await expect(server.saveVote(input, NOW)).rejects.toMatchObject({ status: 409, message: "Tutup vote ini dulu sebelum mengubah cara menilainya." });
     expect(fake.queries.some(q => has(q, "update") || has(q, "insert"))).toBe(false);
   });
@@ -370,5 +373,72 @@ describe("a vote with its own settings", () => {
     expect(written.some(item => "marks" in item)).toBe(false);
     expect((await server.controlVote({ id: S1, action: "tutup" }, NOW)).sessions[0].winners).toHaveLength(3);
     expect(callsOf(fake.queries.find(q => has(q, "update"))!, "update")[0][0]).not.toHaveProperty("active_option_id");
+  });
+});
+
+describe("a vote left to the COE and BOD juries", () => {
+  const criteria = { even: false, list: [{ id: "k1", label: "Suara", weight: 75 }, { id: "k2", label: "Gerak", weight: 25 }] };
+  const settings = { turns: true, bodWeight: 50, coe: true, standings: true, criteria };
+  const coe = (over: Record<string, unknown> = {}) => contextOf({ id: "c1", department: "Business Transformation (CoE)", ...over });
+  const juror = contextOf({ id: "b1", roles: ["bod"], group: null, department: "Board" });
+  const scored = (option: string, k1: number, k2: number) => ({ sessionId: S1, scores: [{ optionId: option, marks: { k1, k2 } }] });
+  const GROUPS = [{ id: "g1", number: 1, name: "BINTANG" }, { id: "g2", number: 2, name: "SAMUDRA" }];
+  beforeEach(() => {
+    jury = ["b1"];
+    staff = [
+      { id: "c1", department: "Business Transformation (CoE)", position: "Staff" },
+      { id: "c2", department: "Center of Excellence", position: "Lead" },
+      { id: "c3", department: "Center of Excellence", position: "Intern Design" },
+      { id: "p1", department: "Finance", position: "Staff" },
+    ];
+    sessions = [open({ closes_at: null, settings, active_option_id: OA })];
+  });
+
+  it("takes marks from both juries, also for a COE's own kelompok, and from nobody else", async () => {
+    expect((await server.voteForMe(coe(), NOW)).vote).toMatchObject({ refusal: null, coeJuror: true, bodWeight: 50, ownLeftOut: false, active: { id: OA, own: false }, criteria: [{ id: "k1" }, { id: "k2" }] });
+    expect((await server.voteForMe(juror, NOW)).vote).toMatchObject({ refusal: null, coeJuror: false });
+    await server.castBallot(coe(), scored(OA, 5, 5), NOW);
+    await server.castBallot(juror, scored(OA, 3, 3), NOW);
+    expect(ballots.map(b => [b.voter_id, b.is_bod])).toEqual([["c1", false], ["b1", true]]);
+    await expect(server.castBallot(contextOf(), scored(OA, 5, 5), NOW)).rejects.toMatchObject({ status: 403, message: "Penilaian ini dilakukan juri COE dan BOD." });
+    await expect(server.castBallot(coe({ position: "Intern Design" }), scored(OA, 5, 5), NOW)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("never tells a participant what is judged or by which share", async () => {
+    const view = await server.voteForMe(contextOf(), NOW);
+    expect(view.vote).toMatchObject({ refusal: "Penilaian ini dilakukan juri COE dan BOD.", criteria: [], bodWeight: null, coeJuror: false });
+    expect(JSON.stringify(view)).not.toMatch(/Suara|Gerak|75/);
+    expect(await server.openVoteFor(contextOf(), NOW)).toBeNull();
+    expect(await server.openVoteFor(coe({ group: null }), NOW)).toMatchObject({ id: S1 });
+  });
+
+  it("a COE without a kelompok judges only there", async () => {
+    sessions = [open()];
+    expect(await server.openVoteFor(coe({ group: null }), NOW)).toBeNull();
+    await expect(server.castBallot(coe({ group: null }), { sessionId: S1, scores: scoresFor(OA, OB, OC, OD) }, NOW)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("tells only the juries that it opened, and counts them apart", async () => {
+    sessions = [open({ status: "menunggu", closes_at: null, settings })];
+    const board = await server.controlVote({ id: S1, action: "buka" }, NOW);
+    expect(board).toMatchObject({ totalBod: 1, totalCoe: 2 });
+    expect(notes.sent.map(note => note.to)).toEqual([{ people: ["b1", "c1", "c2"], label: "Juri COE dan BOD" }]);
+  });
+
+  it("gives its result to the Klasemen once closed, half from each jury, and only when it counts", async () => {
+    const row = (option_id: string, voter_id: string, k1: number, k2: number, is_bod = false) => ({ session_id: S1, option_id, voter_id, score: 3, is_bod, marks: { k1, k2 } });
+    // BINTANG: COE (5 + 3) / 2 = 4, BOD 2: 3 of 5. SAMUDRA: BOD only, 5 x 75% + 1 x 25% = 4 of 5.
+    ballots = [row(OA, "c1", 5, 5), row(OA, "c2", 3, 3), row(OA, "b1", 2, 2, true), row(OB, "b1", 5, 1, true)];
+    expect((await server.voteStandings(GROUPS, NOW)).size).toBe(0);
+    sessions = [open({ status: "selesai", closes_at: null, settings })];
+    expect(Object.fromEntries(await server.voteStandings(GROUPS, NOW))).toEqual({ g1: 600, g2: 800 });
+    sessions = [open({ status: "selesai", closes_at: null, settings: { ...settings, standings: false } })];
+    expect((await server.voteStandings(GROUPS, NOW)).size).toBe(0);
+  });
+
+  it("keeps its juries once somebody judged", async () => {
+    const input = { id: S1, title: "Karya", description: "", durationMin: 10, options: [{ label: "A" }, { label: "B" }], settings: { ...PLAIN_VOTE, turns: true, bodWeight: 60 } };
+    ballots = [{ session_id: S1, option_id: OA, voter_id: "c1", score: 4 }];
+    await expect(server.saveVote(input, NOW)).rejects.toMatchObject({ status: 409, message: "Vote ini sudah punya suara. Salin vote ini untuk mengganti siapa yang menilai." });
   });
 });

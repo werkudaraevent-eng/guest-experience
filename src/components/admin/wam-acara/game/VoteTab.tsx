@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Copy, Pencil, Plus, Trash2, Vote } from "lucide-react";
 import type { GameAction, GameAdminData, GameStatus } from "@/lib/main-wam/admin/game-data";
-import { criteriaText, CRITERIA_MAX, DEFAULT_BOD_WEIGHT, newCriterionId, sidesText } from "@/lib/main-wam/penilaian";
-import { isPlainVote, VOTE_OPTIONS_MAX, type VoteSettings } from "@/lib/main-wam/vote";
-import { asOptions, copyDraft, draftInput, draftProblem, editDraft, filledOptions, missingTeams, moveItem, newDraft, newKey, pasteOptions, type VoteDraft } from "@/lib/main-wam/vote-draft";
+import { criteriaText, CRITERIA_MAX, newCriterionId } from "@/lib/main-wam/penilaian";
+import { isPlainVote, judgesText, VOTE_OPTIONS_MAX, VOTE_POINTS_MAX, type VoteSettings } from "@/lib/main-wam/vote";
+import { asOptions, copyDraft, draftInput, draftProblem, editDraft, filledOptions, judgeMode, JUDGE_SETTINGS, missingTeams, moveItem, newDraft, newKey, pasteOptions, type VoteDraft } from "@/lib/main-wam/vote-draft";
 import { mainWamPath } from "@/lib/routes";
 import base from "./game-admin.module.css";
 import { Choice, CriteriaFields, SidesFields } from "./PenilaianEditor";
@@ -22,7 +22,7 @@ const STATUS_LABELS: Record<GameStatus, string> = { belum: "Belum dibuka", dibuk
 type Draft = VoteDraft & { status: GameStatus; voters: number };
 const fresh = { status: "belum" as const, voters: 0 };
 const settingsText = (s: VoteSettings) =>
-  [s.turns ? "Bergiliran" : "Sekaligus", sidesText(s.bodWeight), s.criteria.list.length ? criteriaText(s.criteria) : "satu nilai 1 sampai 5"].join(" · ");
+  [s.turns ? "Bergiliran" : "Sekaligus", judgesText(s), s.criteria.list.length ? criteriaText(s.criteria) : "satu nilai 1 sampai 5", ...(s.standings ? ["masuk Klasemen"] : [])].join(" · ");
 
 export function VoteTab({ data, busy, send, remove }: {
   data: GameAdminData;
@@ -142,7 +142,7 @@ function VoteEditor({ draft, teams, flexible, busy, onChange, onSave, onCancel }
           )}
           {options.length > 0 && <button type="button" className={base.secondaryBtn} onClick={() => set({ options: asOptions(["", ""]) })}>Kosongkan</button>}
         </div>
-        <p className={base.subText}>Pilihan bernama sama dengan tim otomatis tidak bisa dinilai anggotanya sendiri. Daftar yang ditempel (dipisah koma atau baris) langsung terbagi.{draft.voters > 0 ? " Menghapus pilihan ikut menghapus suaranya; mengganti nama tidak." : ""}</p>
+        <p className={base.subText}>{settings.coe ? "" : "Pilihan bernama sama dengan tim otomatis tidak bisa dinilai anggotanya sendiri. "}Daftar yang ditempel (dipisah koma atau baris) langsung terbagi.{draft.voters > 0 ? " Menghapus pilihan ikut menghapus suaranya; mengganti nama tidak." : ""}</p>
       </div>
 
       {flexible && (
@@ -159,11 +159,12 @@ function VoteEditor({ draft, teams, flexible, busy, onChange, onSave, onCancel }
 
       {flexible && (
         <>
-          <Choice label="Siapa yang menilai" value={settings.bodWeight === null ? "setara" : "bobot"} onChange={value => setSettings({ bodWeight: value === "setara" ? null : DEFAULT_BOD_WEIGHT })} options={[
+          <Choice label="Siapa yang menilai" value={judgeMode(settings)} onChange={value => setSettings(JUDGE_SETTINGS[value])} options={[
             { value: "setara", title: "Semua suara setara", text: "Satu orang satu suara, juri BOD dan peserta sama besar." },
-            { value: "bobot", title: "Atur persen juri dan peserta", text: "Misalnya juri BOD 60% dan peserta 40%." },
+            { value: "persen", title: "Atur persen juri dan peserta", text: "Misalnya juri BOD 60% dan peserta 40%." },
+            { value: "juri", title: "Juri COE dan BOD saja", text: "Juri menilai semua tim. Peserta tidak ikut menilai dan tidak melihat kriteria atau persennya." },
           ]} />
-          {settings.bodWeight !== null && <SidesFields bodWeight={settings.bodWeight} onChange={bodWeight => setSettings({ bodWeight })} />}
+          {settings.bodWeight !== null && <SidesFields bodWeight={settings.bodWeight} others={settings.coe ? "Juri COE" : "Peserta"} onChange={bodWeight => setSettings({ bodWeight })} />}
 
           <div className={css.group}>
             <h4 className={css.groupTitle}>Kriteria</h4>
@@ -172,6 +173,10 @@ function VoteEditor({ draft, teams, flexible, busy, onChange, onSave, onCancel }
               canAdd={settings.criteria.list.length < CRITERIA_MAX} newId={newCriterionId}
               onChange={criteria => setSettings({ criteria })} />
           </div>
+          <label className={css.choice}>
+            <input type="checkbox" checked={settings.standings} onChange={e => setSettings({ standings: e.target.checked })} />
+            <span><b>Masuk Klasemen</b><span>Dihitung sesudah vote ditutup, paling banyak {VOTE_POINTS_MAX.toLocaleString("id-ID")} poin per tim.</span></span>
+          </label>
           {draft.voters > 0 && !isPlainVote(settings) && <p className={base.subText}>Sudah ada {draft.voters} pemilih. Persen yang diubah langsung dipakai untuk menghitung ulang hasilnya.</p>}
         </>
       )}

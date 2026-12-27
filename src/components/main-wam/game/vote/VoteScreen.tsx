@@ -171,6 +171,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
           </div>
           <h2 className={css.heading}>{vote.title}</h2>
           {vote.description && <p className={css.body}>{vote.description}</p>}
+          {vote.coeJuror && <Pill tone="gold"><ShieldCheck size={14} aria-hidden /> Juri COE{vote.bodWeight === null ? "" : ` · bobot ${100 - vote.bodWeight}%`}</Pill>}
           {isBod && !vote.refusal && <Pill tone="gold"><ShieldCheck size={14} aria-hidden /> Juri BOD{vote.bodWeight ? ` · bobot ${vote.bodWeight}%` : ""}</Pill>}
           <p className={css.body}>{say}</p>
           {left !== null && <p className={css.body}>Sisa waktu <b className={css.clock}>{clockText(left)}</b></p>}

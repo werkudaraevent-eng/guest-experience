@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react";
 import { ChevronUp, Copy, LayoutList, Mic, Minus, Plus, Trash2 } from "lucide-react";
 import { Button, ConfirmDialog, FilterChip, IconButton, List, ListRow, Segmented, Sheet, SwitchRow, TextField } from "@/components/main-wam/ui";
-import { addCriterion, CRITERIA_MAX, CRITERION_LABEL_MAX, DEFAULT_BOD_WEIGHT, newCriterionId, setEven, weightTotal } from "@/lib/main-wam/penilaian";
-import { VOTE_OPTIONS_MAX, type VoteBoardSession, type VoteSaveInput, type VoteSettings } from "@/lib/main-wam/vote";
-import { asOptions, copyDraft, draftInput, draftProblem, filledOptions, missingTeams, moveItem, newDraft, newKey, pasteOptions, type VoteDraft } from "@/lib/main-wam/vote-draft";
+import { addCriterion, CRITERIA_MAX, CRITERION_LABEL_MAX, newCriterionId, setEven, weightTotal } from "@/lib/main-wam/penilaian";
+import { VOTE_OPTIONS_MAX, VOTE_POINTS_MAX, type VoteBoardSession, type VoteSaveInput, type VoteSettings } from "@/lib/main-wam/vote";
+import { asOptions, copyDraft, draftInput, draftProblem, filledOptions, judgeMode, JUDGE_SETTINGS, missingTeams, moveItem, newDraft, newKey, pasteOptions, type JudgeMode, type VoteDraft } from "@/lib/main-wam/vote-draft";
 import css from "./vote-control.module.css";
 
 const MINUTES = [3, 5, 10, 15, 30];
@@ -83,7 +83,7 @@ export function VoteEditSheet({ open, start, editing, sessions, teams, flexible,
 
 function Fields({ draft, live, voted, teams, flexible, onChange }: { draft: VoteDraft; live: boolean; voted: boolean; teams: string[]; flexible: boolean; onChange: (next: VoteDraft) => void }) {
   const { options, settings } = draft;
-  const { criteria, bodWeight, turns } = settings;
+  const { criteria, bodWeight, turns, coe } = settings;
   const set = (over: Partial<VoteDraft>) => onChange({ ...draft, ...over });
   const setSettings = (over: Partial<VoteSettings>) => set({ settings: { ...settings, ...over } });
   const missing = missingTeams(options, teams);
@@ -131,12 +131,13 @@ function Fields({ draft, live, voted, teams, flexible, onChange }: { draft: Vote
 
       {flexible ? <>
         <Group title="Siapa yang menilai">
-          <Segmented<"setara" | "persen"> label="Siapa yang menilai" value={bodWeight === null ? "setara" : "persen"} onChange={value => setSettings({ bodWeight: value === "setara" ? null : DEFAULT_BOD_WEIGHT })}
-            options={[{ value: "setara", label: "Semua setara" }, { value: "persen", label: "Atur persen" }]} />
+          <Segmented<JudgeMode> label="Siapa yang menilai" value={judgeMode(settings)} onChange={value => setSettings(JUDGE_SETTINGS[value])}
+            options={[{ value: "setara", label: "Semua setara" }, { value: "persen", label: "Atur persen" }, { value: "juri", label: "COE dan BOD" }]} />
           {bodWeight === null ? <p className={css.note}>Satu orang satu suara, juri BOD dan peserta sama besar.</p> : <>
             <div className={css.step}><span className={css.stepLabel}>Juri BOD</span><Percent label="juri BOD" value={bodWeight} onChange={value => setSettings({ bodWeight: value })} /></div>
-            <div className={css.step}><span className={css.stepLabel}>Peserta</span><Percent label="peserta" value={100 - bodWeight} onChange={value => setSettings({ bodWeight: 100 - value })} /></div>
-            {(bodWeight === 100 || bodWeight === 0) && <p className={css.note}>{bodWeight ? "Hanya juri BOD yang bisa menilai." : "Hanya peserta yang bisa menilai."}</p>}
+            <div className={css.step}><span className={css.stepLabel}>{coe ? "Juri COE" : "Peserta"}</span><Percent label={coe ? "juri COE" : "peserta"} value={100 - bodWeight} onChange={value => setSettings({ bodWeight: 100 - value })} /></div>
+            {(bodWeight === 100 || bodWeight === 0) && <p className={css.note}>{bodWeight ? "Hanya juri BOD yang bisa menilai." : `Hanya ${coe ? "juri COE" : "peserta"} yang bisa menilai.`}</p>}
+            {coe && <p className={css.note}>Juri menilai semua tim. Peserta tidak ikut menilai dan tidak melihat kriteria atau persennya.</p>}
           </>}
         </Group>
 
@@ -161,6 +162,7 @@ function Fields({ draft, live, voted, teams, flexible, onChange }: { draft: Vote
           {criteria.list.length > 1 && <SwitchRow title="Atur persen tiap kriteria" sub={criteria.even ? "Sekarang semua kriteria sama besar" : `Jumlah ${total}% dari 100%`} checked={!criteria.even} onChange={on => setSettings({ criteria: setEven(criteria.list, !on) })} />}
           {criteria.list.length < CRITERIA_MAX && <div><Button size="m" variant="secondary" icon={<Plus />} onClick={() => setSettings({ criteria: addCriterion(criteria, newCriterionId()) })}>Tambah kriteria</Button></div>}
         </Group>
+        <SwitchRow title="Masuk Klasemen" sub={`Dihitung sesudah vote ditutup, paling banyak ${VOTE_POINTS_MAX.toLocaleString("id-ID")} poin per tim`} checked={settings.standings} onChange={standings => setSettings({ standings })} />
         {voted && <p className={css.note}>Vote ini sudah punya suara. Persen yang diubah langsung menghitung ulang hasilnya.</p>}
       </> : <p className={css.note}>Persen juri, kriteria, dan vote bergiliran menunggu pembaruan sistem. Hubungi tim CoE.</p>}
 
