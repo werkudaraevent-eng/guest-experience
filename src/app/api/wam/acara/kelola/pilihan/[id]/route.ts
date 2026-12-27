@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { choiceManagePatchSchema } from "@/lib/main-wam/pilihan";
+import { choiceEditSchema, choiceManagePatchSchema } from "@/lib/main-wam/pilihan";
 import { ServiceError } from "@/lib/server/config";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
 import { requireMainWamApi } from "@/lib/server/main-wam/gate";
 import { apiOnlyFor, limitPerPerson } from "@/lib/server/main-wam/panitia/common";
-import { choiceResult, closeChoice } from "@/lib/server/main-wam/pilihan";
+import { activateChoice, choiceResult, clearChoice, closeChoice, deactivateChoice, editChoice } from "@/lib/server/main-wam/pilihan";
 
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
@@ -25,15 +25,35 @@ export async function GET(_request: Request, params: Params) {
   });
 }
 
-/** PATCH {action: "tutup"}: close it now; nobody can answer any more (panitia). */
+/**
+ * PATCH {action}: "tutup" (nobody can answer any more), "aktif" (the peserta see it; `notify` sends a
+ * notification too, and `notified` says how many got it), "nonaktif" (hidden), "kosongkan" (every answer gone).
+ */
 export async function PATCH(request: Request, params: Params) {
   return handle(async () => {
     const context = apiOnlyFor(await requireMainWamApi(), "kelola");
     checkOrigin(request);
     const id = await choiceId(params);
-    validate(choiceManagePatchSchema, await readJson(request, 1_000));
+    const input = validate(choiceManagePatchSchema, await readJson(request, 1_000));
     await limitPerPerson("pilihan-ubah", context.viewer.id, 60);
-    const result = await closeChoice(context, id, new Date());
-    return success({ result }, "Pilihan ditutup.");
+    const now = new Date();
+    switch (input.action) {
+      case "tutup": return success({ result: await closeChoice(context, id, now) }, "Pilihan ditutup.");
+      case "aktif": return success(await activateChoice(context, id, input.notify, now), "Pilihan aktif.");
+      case "nonaktif": return success({ result: await deactivateChoice(context, id, now) }, "Pilihan nonaktif.");
+      case "kosongkan": return success({ result: await clearChoice(context, id, now) }, "Jawaban dikosongkan.");
+    }
+  });
+}
+
+/** PUT {total, closesAt, options}: Atur kuota (panitia). */
+export async function PUT(request: Request, params: Params) {
+  return handle(async () => {
+    const context = apiOnlyFor(await requireMainWamApi(), "kelola");
+    checkOrigin(request);
+    const id = await choiceId(params);
+    const input = validate(choiceEditSchema, await readJson(request, 10_000));
+    await limitPerPerson("pilihan-ubah", context.viewer.id, 60);
+    return success({ result: await editChoice(context, id, input, new Date()) }, "Kuota tersimpan.");
   });
 }

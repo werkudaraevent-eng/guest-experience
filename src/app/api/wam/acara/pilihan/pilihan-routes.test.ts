@@ -41,6 +41,10 @@ vi.mock("@/lib/server/main-wam/pilihan", async () => {
     choiceResults: async () => { state.calls.push("results"); return { migrated: true, choices: [] }; },
     choiceResult: async (_context: unknown, id: string) => { state.calls.push("result"); return id === MISSING ? null : { id }; },
     closeChoice: async (_context: unknown, id: string) => { state.calls.push("close"); return { id, closed: true }; },
+    activateChoice: async (_context: unknown, id: string, notify: boolean) => { state.calls.push(`on:${notify}`); return { result: { id, active: true }, notified: notify ? 4 : null }; },
+    deactivateChoice: async (_context: unknown, id: string) => { state.calls.push("off"); return { id, active: false }; },
+    clearChoice: async (_context: unknown, id: string) => { state.calls.push("clear"); return { id, answered: 0 }; },
+    editChoice: async (_context: unknown, id: string, input: { total: number | null }) => { state.calls.push(`edit:${input.total}`); return { id, total: input.total }; },
     remindChoice: async () => { state.calls.push("remind"); return { count: 4 }; },
     choiceCsv: async () => { state.calls.push("csv"); return { filename: "pilihan-makan-malam-2027-01-05.csv", csv: "\uFEFF\"Pilihan\"\r\n" }; },
   };
@@ -49,6 +53,7 @@ vi.mock("@/lib/server/main-wam/pilihan", async () => {
 const ID = "11111111-1111-4111-8111-111111111111";
 const MISSING = "33333333-3333-4333-8333-333333333333";
 const OPTION = "44444444-4444-4444-8444-444444444444";
+const EDIT = { total: 58, closesAt: "2027-01-06T18:00:00+07:00", options: [{ id: OPTION, label: "Zumba", detail: "", stock: 12 }, { label: "Renang", detail: "", stock: 8 }] };
 const ORIGIN = "https://journey.test";
 const req = (method: string, body?: unknown, origin = ORIGIN) => new Request(`${ORIGIN}/api/x`, {
   method, headers: { origin, "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
@@ -97,6 +102,7 @@ describe("the panitia's choice APIs", () => {
     expect((await results.GET()).status).toBe(404);
     expect((await manage.GET(req("GET"), p(ID))).status).toBe(404);
     expect((await manage.PATCH(req("PATCH", { action: "tutup" }), p(ID))).status).toBe(404);
+    expect((await manage.PUT(req("PUT", EDIT), p(ID))).status).toBe(404);
     expect((await remind.POST(req("POST"), p(ID))).status).toBe(404);
     expect((await download.GET(req("GET"), p(ID))).status).toBe(404);
     expect(state.calls).toEqual([]);
@@ -118,8 +124,20 @@ describe("the panitia's choice APIs", () => {
     expect(file.headers.get("content-disposition")).toBe('attachment; filename="pilihan-makan-malam-2027-01-05.csv"');
   });
 
+  it("show it (with a notification only when asked), hide it, empty it, and save the quota", async () => {
+    state.roles = ["panitia"];
+    expect(await (await manage.PATCH(req("PATCH", { action: "aktif" }), p(ID))).json()).toMatchObject({ data: { result: { active: true }, notified: null } });
+    expect(await (await manage.PATCH(req("PATCH", { action: "aktif", notify: true }), p(ID))).json()).toMatchObject({ data: { notified: 4 } });
+    expect((await manage.PATCH(req("PATCH", { action: "nonaktif" }), p(ID))).status).toBe(200);
+    expect((await manage.PATCH(req("PATCH", { action: "kosongkan" }), p(ID))).status).toBe(200);
+    expect(await (await manage.PUT(req("PUT", EDIT), p(ID))).json()).toMatchObject({ data: { result: { total: 58 } }, message: "Kuota tersimpan." });
+    expect((await manage.PUT(req("PUT", { ...EDIT, total: 0 }), p(ID))).status).toBe(422);
+    expect(state.calls).toEqual(["on:false", "on:true", "off", "clear", "edit:58"]);
+  });
+
   it("refuse a change from another site", async () => {
     state.roles = ["panitia"];
+    expect((await manage.PUT(req("PUT", EDIT, "https://evil.example"), p(ID))).status).toBe(403);
     expect((await manage.PATCH(req("PATCH", { action: "tutup" }, "https://evil.example"), p(ID))).status).toBe(403);
     expect((await remind.POST(req("POST", undefined, "https://evil.example"), p(ID))).status).toBe(403);
     expect(state.calls).toEqual([]);

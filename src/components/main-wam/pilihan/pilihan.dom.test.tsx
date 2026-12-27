@@ -7,16 +7,18 @@ import { PanitiaApiContext } from "@/components/main-wam/panitia/api";
 import type { ChoiceOptionView, ChoiceResult, ChoiceView } from "@/lib/main-wam/pilihan";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { ChoiceHomeCard } from "./ChoiceHomeCard";
-import { ChoiceResultsScreen } from "./ChoiceResults";
+import { ChoiceResultScreen, ChoiceResultsScreen } from "./ChoiceResults";
 import { ChoiceScreen } from "./ChoiceScreen";
 import { ChoicesScreen } from "./ChoicesScreen";
+import { QuotaScreen } from "./QuotaScreen";
 
 /* Pilihan peserta (21c) as people use it: Beranda's card, one choice (pick, save, full, closed), and the panitia's results. */
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/wam2026/pilihan" }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace }), usePathname: () => "/wam2026/pilihan" }));
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -37,7 +39,7 @@ function option(id: string, label: string, detail: string, stock: number | null,
 function menuChoice(over: Partial<ChoiceView> = {}): ChoiceView {
   return {
     id: MENU, title: "Menu makan malam Award Night", body: "Pilih satu menu untuk Rabu, 7 Januari.", mode: "satu", maxPicks: 1,
-    closesAt: "2027-01-05T18:00:00+07:00", closed: false, answeredAt: null, answered: 41, reached: 57,
+    closesAt: "2027-01-05T18:00:00+07:00", closed: false, answeredAt: null, answered: 41, reached: 57, allTaken: false,
     options: [option(opt(1), "Ayam bakar madu", "Nasi, tumis sayur, sambal matah", null, 19), option(opt(2), "Sapi lada hitam", "Nasi, tumis sayur, kentang panggang", null, 22)],
     ...over,
   };
@@ -46,7 +48,7 @@ function menuChoice(over: Partial<ChoiceView> = {}): ChoiceView {
 function wellnessChoice(over: Partial<ChoiceView> = {}): ChoiceView {
   return {
     id: WELL, title: "Wellness pagi", body: "Tempat terbatas: yang lebih dulu memilih dapat tempat.", mode: "beberapa", maxPicks: 2,
-    closesAt: "2027-01-06T20:00:00+07:00", closed: false, answeredAt: null, answered: 30, reached: 57,
+    closesAt: "2027-01-06T20:00:00+07:00", closed: false, answeredAt: null, answered: 30, reached: 57, allTaken: false,
     options: [
       option(opt(3), "Yoga di taman", "06.00 · Taman hotel", 15, 12),
       option(opt(4), "Jalan pagi ke Alun-Alun", "06.00 · kumpul di lobi", 20, 8),
@@ -181,10 +183,19 @@ describe("One choice (P02–P06)", () => {
   });
 });
 
+describe("a choice whose total is used up", () => {
+  it("says so and offers nothing to save", () => {
+    withToast(<ChoiceScreen choice={menuChoice({ allTaken: true })} />);
+    expect(screen.getByText("Semua tempat sudah penuh. Kabari panitia.")).toBeTruthy();
+    for (const radio of screen.getAllByRole("radio")) expect((radio as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Simpan pilihan" })).toBeNull();
+  });
+});
+
 describe("Hasil pilihan (panitia)", () => {
   const result = (over: Partial<ChoiceResult> = {}): ChoiceResult => ({
     id: MENU, title: "Menu Award Night", mode: "satu", maxPicks: 1, closesAt: "2027-01-05T18:00:00+07:00", closed: false,
-    createdAt: "2027-01-04T02:00:00Z", by: "Dimas", audience: "Semua peserta", answered: 42, reached: 57,
+    createdAt: "2027-01-04T02:00:00Z", by: "Dimas", audience: "Semua peserta", answered: 42, reached: 57, total: null, active: true, forAll: false, testing: false, editable: false,
     options: [
       { ...option(opt(1), "Ayam", "", null, 19), mine: false, people: [{ id: "p1", name: "Rani Larasati", department: "CoE" }] },
       { ...option(opt(2), "Sapi", "", null, 23), mine: false, people: [{ id: "p2", name: "Bima Sakti", department: "Finance" }] },
@@ -223,5 +234,75 @@ describe("Hasil pilihan (panitia)", () => {
     expect(sentJson(fetchMock)).toEqual({ action: "tutup" });
     expect(screen.queryByRole("button", { name: "Ingatkan 15 orang" })).toBeNull();
     expect(given.refresh).toHaveBeenCalled();
+  });
+
+  /* Olahraga pagi: for every peserta, with a total, prepared before anyone is told. */
+  const sport = (over: Partial<ChoiceResult> = {}) => result({
+    title: "Olahraga pagi", closesAt: "2027-01-06T18:00:00+07:00", answered: 0, reached: 58, total: 58, forAll: true, editable: true, by: null,
+    options: [
+      { ...option(opt(1), "Jalan pagi", "", 50, 0), mine: false, people: [] },
+      { ...option(opt(2), "Zumba", "", 8, 0), mine: false, people: [] },
+    ],
+    waiting: Array.from({ length: 58 }, (_, index) => ({ id: `w${index}`, name: `Orang ${index}`, department: "" })),
+    ...over,
+  });
+  const drawOne = (one: ChoiceResult) => render(<ToastProvider><PanitiaApiContext.Provider value={api()}><ChoiceResultScreen result={one} now="2027-01-04T10:00:00+07:00" /></PanitiaApiContext.Provider></ToastProvider>);
+
+  it("is switched off at once, and on again without a notification unless asked", async () => {
+    const fetchMock = mockFetch(
+      { body: { ok: true, data: { result: sport({ active: false }) } } },
+      { body: { ok: true, data: { result: sport(), notified: 58 } } },
+    );
+    drawOne(sport());
+    await act(async () => { fireEvent.click(screen.getByRole("switch", { name: "Tampil untuk peserta" })); });
+    expect(sentJson(fetchMock)).toEqual({ action: "nonaktif" });
+    expect(await screen.findByText("Nonaktif")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Tampil untuk peserta" }));
+    const notify = screen.getByRole("switch", { name: "Kirim notifikasi" });
+    expect(notify.getAttribute("aria-checked")).toBe("false");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(notify);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Aktifkan dan kirim notifikasi" })); });
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ action: "aktif", notify: true });
+    expect(await screen.findByText("Notifikasi terkirim ke 58 orang")).toBeTruthy();
+  });
+
+  it("offers no quota or switch before the migration", () => {
+    drawOne(sport({ editable: false }));
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Atur kuota" })).toBeNull();
+  });
+
+  describe("Atur kuota", () => {
+    const drawQuota = (one: ChoiceResult) => render(<ToastProvider><QuotaScreen result={one} now="2027-01-04T10:00:00+07:00" /></ToastProvider>);
+    const field = (name: string) => screen.getByRole("textbox", { name }) as HTMLInputElement;
+
+    it("shows how the places add up to the total, and saves everything at once", async () => {
+      const fetchMock = mockFetch({ body: { ok: true, data: { result: sport() } } });
+      drawQuota(sport());
+      expect(field("Total tempat").value).toBe("58");
+      expect(screen.getByText("Kuota terbagi pas, 58 dari 58.")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Kurangi Zumba" }));
+      expect(screen.getByText("Kuota terbagi 57 dari 58. Masih 1 orang yang belum kebagian tempat.")).toBeTruthy();
+      fireEvent.change(field("Total tempat"), { target: { value: "60" } });
+      fireEvent.change(field("Kuota Zumba"), { target: { value: "12" } });
+      expect(screen.getByText("Kuota terbagi 62 untuk 60 orang, lebih 2 tempat.")).toBeTruthy();
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Simpan" })); });
+      expect(fetchMock.mock.calls[0][0]).toBe(mainWamApi.choiceManage(MENU));
+      expect(fetchMock.mock.calls[0][1]?.method).toBe("PUT");
+      expect(sentJson(fetchMock)).toEqual({ total: 60, closesAt: "2027-01-06T11:00:00.000Z", options: [
+        { id: opt(1), label: "Jalan pagi", detail: "", stock: 50 }, { id: opt(2), label: "Zumba", detail: "", stock: 12 },
+      ] });
+      expect(replace).toHaveBeenCalledWith(mainWamPath.choiceManage(MENU));
+    });
+
+    it("does not save a quota below the people who already chose it", async () => {
+      const fetchMock = mockFetch();
+      drawQuota(sport({ answered: 5, options: [{ ...option(opt(1), "Jalan pagi", "", 50, 0), mine: false, people: [] }, { ...option(opt(2), "Zumba", "", 8, 5), mine: false, people: [] }] }));
+      fireEvent.change(field("Kuota Zumba"), { target: { value: "3" } });
+      fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+      expect(screen.getByText("Sudah dipilih 5 orang, jadi kuotanya paling sedikit 5.")).toBeTruthy();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 });

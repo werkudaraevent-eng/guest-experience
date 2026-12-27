@@ -102,6 +102,7 @@ export function ChoiceScreen({ choice: initial }: { choice: ChoiceView }) {
     <ScreenContent>
       <h2 className={css.title}>{choice.title}</h2>
       {problem && <Banner tone="error">{problem}</Banner>}
+      {choice.allTaken && !choice.closed && !problem && <Banner tone="warning">{t("pilihan.allTaken")}</Banner>}
 
       {showSaved ? <>
         <section className={css.saved} aria-labelledby="mw-pilihan-tersimpan">
@@ -143,7 +144,7 @@ export function ChoiceScreen({ choice: initial }: { choice: ChoiceView }) {
             const sub = optionSub(option);
             return <label key={option.id} className={css.option}>
               <input className={css.input} type={many ? "checkbox" : "radio"} name={`mw-pilihan-${choice.id}`} value={option.id} checked={checked}
-                disabled={choice.closed || (option.full && !checked)} onChange={() => toggle(option.id)} />
+                disabled={choice.closed || choice.allTaken || (option.full && !checked)} onChange={() => toggle(option.id)} />
               <span className={css.optionText}>
                 <span className={css.optionTitle}>{option.label}</span>
                 {sub && <span className={css.optionSub}>{sub}</span>}
@@ -156,7 +157,7 @@ export function ChoiceScreen({ choice: initial }: { choice: ChoiceView }) {
       </>}
     </ScreenContent>
 
-    {!choice.closed && !showSaved && <ActionBar row={!!choice.answeredAt}>
+    {!choice.closed && !choice.allTaken && !showSaved && <ActionBar row={!!choice.answeredAt}>
       {choice.answeredAt && <Button variant="secondary" block onClick={cancel} disabled={saving}>{t("pilihan.cancel")}</Button>}
       <Button block onClick={save} loading={saving} loadingLabel={t("pilihan.saving")}>{t("pilihan.save")}</Button>
     </ActionBar>}

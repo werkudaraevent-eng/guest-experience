@@ -17,6 +17,7 @@ export const idPilihan = {
   "pilihan.options": "Daftar pilihan",
   "pilihan.left": "sisa {n} dari {m}",
   "pilihan.full": "Penuh · {m} dari {m} terisi",
+  "pilihan.allTaken": "Semua tempat sudah penuh. Kabari panitia.",
   "pilihan.save": "Simpan pilihan",
   "pilihan.saving": "Menyimpan…",
   "pilihan.saved.title": "Pilihanmu tersimpan",

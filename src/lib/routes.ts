@@ -643,6 +643,8 @@ export const mainWamPath = {
   /** Pilihan peserta, panitia (21c): every choice sent with its numbers, and one choice's result. */
   choicesManage: `${MAIN_WAM_PATH}/kelola/pilihan`,
   choiceManage: (id: string) => `${MAIN_WAM_PATH}/kelola/pilihan/${enc(id)}`,
+  /** Atur kuota: the total, each option's stock, and the closing time of one choice (panitia). */
+  choiceEdit: (id: string) => `${MAIN_WAM_PATH}/kelola/pilihan/${enc(id)}/atur`,
   /** K08 Moderasi Momen: Dilaporkan (default) or Disembunyikan. */
   moderation: (tab?: "dilaporkan" | "disembunyikan") => `${MAIN_WAM_PATH}/kelola/moderasi${mwQuery({ lihat: tab === "disembunyikan" ? tab : undefined })}`,
   /** K09 Kelompok: the kelompok, their names and koordinator, and who moves where (KONTRAK 49). */
@@ -804,7 +806,7 @@ export const mainWamApi = {
   announcement: (id: string) => `${MAIN_WAM_API}/kelola/pengumuman/${enc(id)}`,
   /** GET: every choice sent, with its numbers (panitia, 21c). */
   choicesManage: `${MAIN_WAM_API}/kelola/pilihan`,
-  /** GET {result}: one choice's result with who picked what; PATCH {action: "tutup"} → {result}: close it now (panitia). */
+  /** GET {result}: one choice's result with who picked what; PATCH {action: "tutup" | "aktif" (notify) | "nonaktif" | "kosongkan"} → {result}; PUT the quota → {result} (panitia). */
   choiceManage: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}`,
   /** POST: a reminder note to everyone it reached who has not answered (panitia). */
   choiceRemind: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/ingatkan`,

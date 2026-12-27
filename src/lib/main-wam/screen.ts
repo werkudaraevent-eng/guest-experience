@@ -62,7 +62,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
   const momen = { href: href(mainWamPath.moments()), title: say("screen.moments") };
   const saya = { href: href(mainWamPath.me), title: say("screen.me") };
   if (!sub) return { tab: "beranda", level: "akar", title: say("screen.home") };
-  const [first, second, third] = sub.split("/");
+  const [first, second, third, fourth] = sub.split("/");
   switch (first) {
     case "masuk": return null;
     case "jejak-karbon": return second === "saya"
@@ -134,6 +134,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       const hub = { href: href(mainWamPath.committee), title: say("screen.committee") };
       if (!second) return { tab: "panitia", level: "akar", title: say("screen.committee") };
       if (second === "pengumuman") return { tab: "panitia", level: "tugas", title: "Pengumuman baru", back: hub };
+      if (second === "pilihan" && third && fourth === "atur") return { tab: "panitia", level: "tugas", title: "Atur kuota", back: { href: href(mainWamPath.choiceManage(third)), title: "Hasil pilihan" } };
       if (second === "pilihan") return third
         ? { tab: "panitia", level: "detail", title: "Hasil pilihan", back: { href: href(mainWamPath.choicesManage), title: "Hasil pilihan" } }
         : { tab: "panitia", level: "detail", title: "Hasil pilihan", back: hub };
