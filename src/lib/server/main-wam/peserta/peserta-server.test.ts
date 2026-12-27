@@ -30,6 +30,7 @@ vi.mock("../read", () => read);
 const pinnedForMe = vi.fn(async () => sampleNotifications);
 vi.mock("../notes", () => ({ pinnedForMe, myMainWamNotifications: async () => ({ items: sampleNotifications, unread: 3, migrated: true }) }));
 const surveyFor = vi.fn<(...args: unknown[]) => Promise<{ formSlug: string; sessionId: string; until: string | null; minutes: number | null } | null>>(async () => null);
+vi.mock("../pilihan", () => ({ choicesForHome: async () => [] }));
 vi.mock("../survey", () => ({ surveyFor }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map(samplePeopleList().map(person => [person.id, person])) }));
 vi.mock("../../pra-wam/mcp", () => ({ mcpAccessOf: async () => ({ granted: true, hasKey: true, lastUsedAt: null }) }));

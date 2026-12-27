@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import type { LockedGroup } from "@/lib/main-wam/award-night";
 import { bingoTotal } from "@/lib/main-wam/bingo";
 import { karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
 import { EMPTY_SCORES, teamAverage, type GroupScores, type GroupStanding } from "@/lib/main-wam/klasemen";
@@ -9,6 +10,7 @@ import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { allMissions } from "./misi/read";
 import { readKaraokeState } from "./karaoke";
+import { awardState } from "./kunci-skor";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
 
@@ -25,6 +27,7 @@ import { listGroupsReal } from "./read";
  *            mixed by the BOD weight of mw_karaoke_state, x 10; nothing with "Ikut klasemen" off (karaokePoints)
  *   each game also takes the panitia's adjustments of its source; "vote" and "lain" go to adjustment
  * A table that is not there yet, or a read that fails, counts as 0: the Klasemen never breaks a screen.
+ * Once Admin locks the scores (kunci-skor.ts), groupStandings answers the ones kept then; only liveStandings goes on counting.
  * Mode demo with no kelompok saved shows the sample kelompok (the only place the sample numbers remain).
  */
 
@@ -108,5 +111,23 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   }));
 }
 
-/** Every kelompok with its points, in kelompok order (sort with sortStandings). Once per request. */
-export const groupStandings = cache(standingsUncached);
+/** The points as they are counted right now, also while the scores are locked (Admin compares the two). */
+export const liveStandings = cache(standingsUncached);
+
+/** The locked scores with the members as they are now. */
+async function lockedStandings(locked: readonly LockedGroup[]): Promise<GroupStanding[]> {
+  const [groups, people] = await Promise.all([
+    listGroupsReal().then(({ data }) => data, () => []),
+    mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
+  ]);
+  return locked.map(group => ({
+    ...group,
+    members: (groups.find(item => item.id === group.id)?.members ?? []).map(({ employeeId }) => ({ id: employeeId, name: people.get(employeeId)?.name ?? "Peserta", department: people.get(employeeId)?.department ?? "" })),
+  }));
+}
+
+/** Every kelompok with its points, in kelompok order (sort with sortStandings): the locked scores once Admin locked them. Once per request. */
+export const groupStandings = cache(async (): Promise<GroupStanding[]> => {
+  const { lock } = await awardState();
+  return lock ? lockedStandings(lock.snapshot.groups) : liveStandings();
+});

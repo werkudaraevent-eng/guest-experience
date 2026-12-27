@@ -1106,6 +1106,8 @@ export const mainWamAdminApi = {
   ai: `${MAIN_WAM_ADMIN_API}/ai`,
   aiTest: `${MAIN_WAM_ADMIN_API}/ai/uji`,
   operations: `${MAIN_WAM_ADMIN_API}/operasi`,
+  /** GET: the score lock, the ranking and Award Night's screen; PUT {action kunci|buka|layar, scene?}. */
+  award: `${MAIN_WAM_ADMIN_API}/award-night`,
   /** GET: both kiriman; POST {action simpan|kirim|uji|ingatkan, kind}. */
   specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
   /** GET: Meja Award Night; POST {action tambah-meja|ubah-meja|hapus-meja|pindah|lepas|bagikan}. */

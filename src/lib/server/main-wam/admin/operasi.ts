@@ -73,16 +73,16 @@ async function tasks(people: InternPerson[], first: string): Promise<InternTask[
 async function acara(): Promise<OperasiData["acara"]> {
   const [settings, { data, error }] = await Promise.all([
     mainWamSettingsState(),
-    db().from("mw_award_night_state").select("reveal_stage,wrapped_open").eq("id", 1).maybeSingle(),
+    db().from("mw_award_night_state").select("wrapped_open").eq("id", 1).maybeSingle(),
   ]);
   if (error) adminFail(error);
-  const row = data as { reveal_stage: number; wrapped_open: boolean } | null;
-  return { klasemenTampil: settings.moduleConfig.klasemenTampil === true, wrappedOpen: row?.wrapped_open ?? false, revealStage: row?.reveal_stage ?? 0 };
+  const row = data as { wrapped_open: boolean } | null;
+  return { klasemenTampil: settings.moduleConfig.klasemenTampil === true, wrappedOpen: row?.wrapped_open ?? false };
 }
 
 /** Everything the page shows. Before the Main WAM tables exist: empty, with migrated false. */
 export async function loadOperasi(now = new Date()): Promise<OperasiData> {
-  const empty: OperasiData = { photos: { reported: [], hidden: [] }, comments: [], acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0 }, interns: [], tasks: [], migrated: false };
+  const empty: OperasiData = { photos: { reported: [], hidden: [] }, comments: [], acara: { klasemenTampil: false, wrappedOpen: false }, interns: [], tasks: [], migrated: false };
   try {
     const first = await firstDay();
     const [moderation, comments, people, state] = await Promise.all([realModeration(now), moderatedComments(), interns(), acara()]);
@@ -112,11 +112,8 @@ async function setAcara(input: Extract<OperasiInput, { section: "acara" }>): Pro
     void _old;
     await writeSettingsColumns({ module_config: input.klasemenTampil ? { ...rest, klasemenTampil: true } : rest });
   }
-  if (input.wrappedOpen === undefined && input.revealStage === undefined) return;
-  const values: Record<string, unknown> = { id: 1 };
-  if (input.wrappedOpen !== undefined) values.wrapped_open = input.wrappedOpen;
-  if (input.revealStage !== undefined) values.reveal_stage = input.revealStage;
-  const { error } = await db().from("mw_award_night_state").upsert(values, { onConflict: "id" });
+  if (input.wrappedOpen === undefined) return;
+  const { error } = await db().from("mw_award_night_state").upsert({ id: 1, wrapped_open: input.wrappedOpen }, { onConflict: "id" });
   if (error) adminFail(error);
 }
 

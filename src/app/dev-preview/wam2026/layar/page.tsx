@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { LayarTv } from "@/components/main-wam/layar/LayarTv";
 import { LiveScreen } from "@/components/main-wam/layar/LiveScreen";
 import { MainWamTheme } from "@/components/main-wam/theme";
+import { AWARD_SCREEN } from "@/lib/main-wam/award-night";
+import { sampleAwardLayar } from "@/lib/main-wam/award-night-sample";
 import { isLayarGame, type LayarPhase, type LayarPhoto, type LayarView, type VoteStage } from "@/lib/main-wam/layar";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
 import { KARAOKE_SCREEN_MODES } from "@/lib/main-wam/karaoke";
@@ -14,7 +16,7 @@ export const metadata = { title: "Layar TV · pratinjau", robots: { index: false
 /*
  * The five big screens (and ?live=1, the participants' page) with sample data, 404 in production.
  * ?g=guess-the-spot|karaoke|night-bingo|wahana|vote, ?tahap= a phase (belum, jalan, selesai), a Karaoke mode or a
- * Vote stage, ?foto=1 with sample photos.
+ * Vote stage, ?foto=1 with sample photos. ?g=award-night&tahap=kosong|karaoke|tampil|peringkat:4|final: Award Night.
  */
 const NOW = new Date("2027-01-06T20:12:00+07:00");
 const PHOTOS: LayarPhoto[] = [
@@ -34,6 +36,7 @@ function staged(sample: LayarView, tahap: string | undefined, foto: boolean): La
 export default async function PreviewLayar({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const { g = "guess-the-spot", tahap, foto, live } = await searchParams;
+  if (g === AWARD_SCREEN) return <MainWamTheme mode="dark"><LayarTv initial={sampleAwardLayar(tahap ?? "kosong", NOW)} feedUrl={null} /></MainWamTheme>;
   if (!isLayarGame(g)) notFound();
   const view = staged(sampleLayar(g, NOW), tahap, foto === "1");
   if (live) return <Frame path={mainWamPath.home} now={NOW}><LiveScreen initial={view} feedUrl={null} /></Frame>;
