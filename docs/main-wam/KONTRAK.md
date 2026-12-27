@@ -1008,3 +1008,12 @@ Panitia WAM 2026 di lapangan adalah para intern (rata-rata SMA dan kuliah) ditam
 - **Siapa yang membuka** disimpan di `mw_game_openings` (migrasi `202612260022_main_wam_pembuka_game.sql`). Sebelum dijalankan semua game tetap berjalan dan Monitoring menulis "Pembuka tidak tercatat". Game yang dibuka dari Admin tidak menampilkan nama lama.
 - Papan dibaca ulang tiap 15 detik selama terlihat, dan satu pembacaan dipakai bersama selama 5 detik per server.
 - Mode uji tetap berlaku: intern yang bukan penguji mendapat 404 sampai ditambahkan sebagai Penguji atau mode dibuka ke semua.
+
+## Kontak panitia dan PIC disembunyikan dulu (27 Des 2026, permintaan pemilik)
+
+Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_VISIBLE` (`src/lib/main-wam/contacts-switch.ts`), sekarang `false`.
+
+- **Aplikasi (semua peran):** tombol Hubungi, nama, dan nomor PIC sesi, koordinator perjalanan, serta kontak panitia (umum, kamar, perjalanan) tidak dibaca dari database dan tidak tampil, walau datanya terisi. Pintunya `contactsOf`/`contactOf` dan `panitiaContact`.
+- **Ema:** tidak menyebut PIC, koordinator, atau tombol Hubungi; alat `kontak_bantuan` tidak ditawarkan; pertanyaan awal "Siapa PIC sesi berikutnya?" hilang.
+- **Admin WAM 2026:** isian PIC sesi, Koordinator, dan kartu Kontak panitia disembunyikan; "PIC tiap sesi" tidak dihitung lagi di "Yang belum beres". Nilai yang sudah tersimpan tidak diubah.
+- **Mengembalikan:** ubah saklar menjadi `true`, lalu rilis. Tidak ada kode yang dihapus, tanpa migrasi.

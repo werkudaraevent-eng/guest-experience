@@ -15,7 +15,6 @@ export default async function DevAdminRingkasan({ searchParams }: { searchParams
   const migrated = migrasi !== "belum";
   return <AdminPreviewFrame current="ringkasan">
     <WamAcaraHome settings={settings} testers={3} staff={{ count: migrated ? 6 : 0, migrated }} shown={tampil === "1"} todo={[
-      { key: "pic", title: "PIC tiap sesi", href: mainWamAdminPath.rundown, done: false, note: "37 dari 37 sesi belum punya PIC." },
       { key: "spot", title: "Foto spot Guess the Spot", href: mainWamAdminPath.game, done: false, note: "10 dari 10 spot belum berfoto. Game belum bisa dimainkan." },
       { key: "wahana", title: "Foto wahana", href: mainWamAdminPath.game, done: false, note: "14 dari 14 wahana belum berfoto." },
       { key: "kamar", title: "Pembagian kamar", href: mainWamAdminPath.rooms, done: true, note: "Sudah terbit untuk peserta." },

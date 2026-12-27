@@ -52,6 +52,10 @@ vi.mock("../../supabase/admin", () => ({
   }),
 }));
 
+/** The switch (contacts-switch.ts) is off for now; these tests cover both ways. */
+const shown = vi.hoisted(() => ({ contacts: true }));
+vi.mock("@/lib/main-wam/contacts-switch", () => ({ get CONTACTS_VISIBLE() { return shown.contacts; } }));
+
 const { loadHome } = await import("./home");
 const { loadAgenda, loadSession } = await import("./agenda");
 const { loadRoom, loadMe, loadTravel } = await import("./saya");
@@ -193,5 +197,18 @@ describe("Saya's loaders", () => {
     expect(phoneQuery).toHaveBeenCalledTimes(1);
     expect(phoneQuery).toHaveBeenCalledWith([dimas]);
     expect([...map.values()]).toEqual([expect.objectContaining({ name: "Dimas", role: "Panitia", tel: "tel:+6280000000001" })]);
+  });
+
+  it("contacts hidden: no name or number anywhere, and nobody's number is read", async () => {
+    shown.contacts = false;
+    try {
+      phoneQuery.mockClear();
+      const me = context(sampleViewers.peserta);
+      expect((await loadSession(me, sampleSessions[9].id, at("2027-01-05", "10:05")))?.contact).toBeNull();
+      expect(await loadRoom(me)).toEqual({ roomHelp: null });
+      expect((await loadMe(me)).help).toBeNull();
+      expect(Object.values((await loadTravel(me)).coordinators).filter(Boolean)).toEqual([]);
+      expect(phoneQuery).not.toHaveBeenCalled();
+    } finally { shown.contacts = true; }
   });
 });

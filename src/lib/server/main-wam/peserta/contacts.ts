@@ -1,4 +1,5 @@
 import "server-only";
+import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { contactLinks, type Contact } from "@/lib/main-wam/peserta/contact";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { mainWamPeople } from "../people";
@@ -7,13 +8,13 @@ import { mainWamPeople } from "../people";
  * The people the event names as contacts (a trip's coordinator, a session's panitia, Admin WAM's
  * kamar/perjalanan/umum), with their number from Data karyawan. Only these ids are read: nobody
  * else's number ever reaches a page. One query for all of them; a failure leaves the numbers out
- * (the name still shows, without Telepon/WhatsApp).
+ * (the name still shows, without Telepon/WhatsApp). While contacts are hidden (CONTACTS_VISIBLE) nobody is read.
  */
 
 export async function contactsOf(wanted: readonly { id: string | null | undefined; role: string }[]): Promise<Map<string, Contact>> {
   const ids = [...new Set(wanted.map(entry => entry.id).filter((id): id is string => !!id && /^[0-9a-f-]{36}$/i.test(id)))];
   const out = new Map<string, Contact>();
-  if (!ids.length) return out;
+  if (!CONTACTS_VISIBLE || !ids.length) return out;
   const [people, phones] = await Promise.all([
     mainWamPeople().catch(() => new Map()),
     (async () => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { MessageKey } from "./i18n";
 import { isNavigator } from "./navigator";
+import { CONTACTS_VISIBLE } from "./contacts-switch";
 import type { MainWamViewer } from "./types";
 
 /*
@@ -52,7 +53,7 @@ export const TANYA_STARTERS: Record<TanyaRole, readonly MessageKey[]> = {
   peserta: ["tanya.start.me", "tanya.start.gather", "tanya.start.group", "tanya.start.table"],
   panitia: ["tanya.start.running", "tanya.start.attention", "tanya.start.gather", "tanya.start.checkIn"],
   bod: ["tanya.start.survey", "tanya.start.mbti", "tanya.start.attendance", "tanya.start.standings"],
-  navigator: ["tanya.start.today", "tanya.start.notes", "tanya.start.pic", "tanya.start.gather"],
+  navigator: ["tanya.start.today", "tanya.start.notes", ...(CONTACTS_VISIBLE ? ["tanya.start.pic" as const] : []), "tanya.start.gather"],
 };
 
 /** What goes with the next question: the last 2 turns on screen, oldest first. */

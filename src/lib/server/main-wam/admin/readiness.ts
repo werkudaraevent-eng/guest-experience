@@ -1,4 +1,5 @@
 import "server-only";
+import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { mainWamAdminPath } from "@/lib/routes";
 import { createPrivilegedClient } from "../../supabase/admin";
 
@@ -26,7 +27,7 @@ export async function readinessItems(): Promise<ReadinessItem[]> {
     count(db().from("cq_forms").select("id", { count: "exact", head: true }).not("rooms_published_at", "is", null)),
   ]);
   const items: ReadinessItem[] = [];
-  if (sessions !== null && noPic !== null && sessions > 0) items.push({
+  if (CONTACTS_VISIBLE && sessions !== null && noPic !== null && sessions > 0) items.push({
     key: "pic", title: "PIC tiap sesi", href: mainWamAdminPath.rundown, done: noPic === 0,
     note: noPic === 0 ? `Semua ${sessions} sesi punya PIC.` : `${noPic} dari ${sessions} sesi belum punya PIC.`,
   });
