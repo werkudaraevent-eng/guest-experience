@@ -11,7 +11,7 @@
  */
 export const teamAverage = (total: number, members: number): number => (members > 0 ? Math.round(total / members) : 0);
 
-/** momen: Momen posts, their gratitude bonus, reactions and comments; karbon: Jejak karbon (both the members' own points, as their average). */
+/** momen: Momen posts and their gratitude bonus; karbon: Jejak karbon (both the members' own points, as their average). */
 export type GroupScores = { gts: number; karaoke: number; bingo: number; wahana: number; misi: number; momen: number; karbon: number; adjustment: number };
 export type GroupStanding = {
   id: string;
