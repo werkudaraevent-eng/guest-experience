@@ -13,7 +13,7 @@ export type LayarGame = (typeof LAYAR_GAMES)[number];
 export const isLayarGame = (value: unknown): value is LayarGame => (LAYAR_GAMES as readonly unknown[]).includes(value);
 
 export const LAYAR_TITLES: Record<LayarGame, string> = {
-  "guess-the-spot": "Guess the Spot",
+  "guess-the-spot": "Game di kereta",
   karaoke: "Karaoke Battle",
   "night-bingo": "Night Bingo",
   wahana: "Wahana Jatim Park 1",
@@ -39,8 +39,10 @@ type Base = {
 export type GtsLayar = Base & {
   game: "guess-the-spot";
   phase: LayarPhase;
-  /** The session's title; empty while none is made. */
+  /** The game's name (gtsGameName); empty while none is made. */
   title: string;
+  /** The session shows colleagues (Guess the Person): the name is typed. */
+  person?: boolean;
   closesAt: string | null;
   /** Members who answered at least one level, per kelompok. */
   teams: LayarTeam[];

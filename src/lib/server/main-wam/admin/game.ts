@@ -16,10 +16,13 @@ import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
 import { mwWaiting, type DbError } from "../errors";
 import { allMissions } from "../misi/read";
+import { gtsGameName, gtsSessionOpen } from "@/lib/main-wam/gts";
+import { exampleTells, peopleIn, peopleText } from "@/lib/main-wam/gts-nama";
 import { groupShares } from "@/lib/main-wam/misi/missions";
 import { inOrder, KARAOKE_CRITERIA, parseKaraokeCriteria, turnsOf } from "@/lib/main-wam/karaoke";
 import { effectiveStatus } from "@/lib/main-wam/vote";
 import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
+import { noteGameOpened } from "../game-notes";
 import { layarLinks, replaceLayarLinks } from "../layar";
 import { controlVote, readBallots, readOptions, readSessions, saveVote, VOTE_SETTINGS_MIGRATION } from "../vote";
 import { adminFail, db } from "./common";
@@ -93,12 +96,13 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
   })));
 
   const slots = rows(slotsR);
+  const colleagues = new Set(spots.filter(spot => spot.category === "teman").map(spot => spot.id));
   const gtsSessions = rows(sessionsR).map(row => {
     const sessionId = str(row.id);
     const own = new Map(slots.filter(slot => slot.session_id === sessionId).map(slot => [num(slot.level), slot]));
     return {
       id: sessionId,
-      title: str(row.title),
+      title: gtsGameName(str(row.title), [...own.values()].some(slot => colleagues.has(str(slot.spot_id)))),
       status: (str(row.status) || "belum") as GameStatus,
       window: windowOf(row.opens_at, row.closes_at),
       levels: GTS_LEVEL_DEFAULTS.map(base => {
@@ -205,13 +209,19 @@ async function nextSort(table: "mw_gts_sessions" | "mw_wahana_rides" | "mw_karao
 /** One change from the page; the answer is the whole page again. */
 export async function saveGameAction(input: GameAction): Promise<GameAdminData> {
   const client = db();
+  /** The game in the train this opens, which everyone is told about. */
+  let opened: string | null = null;
   switch (input.action) {
     case "layar_ganti": {
       const layar = await replaceLayarLinks();
       return { ...(await loadGameAdmin()), layar };
     }
     case "spot_save": {
-      const values = { name: input.name, category: input.category, distractors: input.distractors.filter(Boolean), active: input.active };
+      const people = input.category === "teman" ? peopleIn(input.name) : null;
+      if (people && !people.length) throw new ServiceError(422, "Isi nama orang di foto.");
+      const distractors = input.distractors.filter(Boolean);
+      if (people && exampleTells(distractors[0] ?? "", people)) throw new ServiceError(422, "Contoh jawaban memuat nama orang di foto. Pakai nama lain supaya jawabannya tidak bocor.");
+      const values = { name: people ? peopleText(people) : input.name, category: input.category, distractors: people ? distractors.slice(0, 1) : distractors, active: input.active };
       if (input.id) {
         const result = await client.from("mw_gts_spots").update(values).eq("id", input.id).select("id");
         check(result);
@@ -235,8 +245,16 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       }))));
       break;
     }
+    case "gts_session_rename":
+      check(await client.from("mw_gts_sessions").update({ title: input.title }).eq("id", input.id));
+      break;
     case "gts_session_status": {
       const now = new Date().toISOString();
+      if (input.status === "dibuka") {
+        const before = await client.from("mw_gts_sessions").select("status,opens_at,closes_at").eq("id", input.id).maybeSingle();
+        if (before.error) adminFail(before.error as DbError);
+        if (before.data && !gtsSessionOpen({ status: str(before.data.status), opensAt: before.data.opens_at, closesAt: before.data.closes_at }, new Date(now))) opened = input.id;
+      }
       const values: Row = { status: input.status };
       if (input.status === "dibuka") values.opens_at = now;
       if (input.status === "selesai") values.closes_at = now;
@@ -310,7 +328,11 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       check(await client.from("mw_vote_sessions").delete().eq("id", input.id));
       break;
   }
-  return loadGameAdmin();
+  const page = await loadGameAdmin();
+  const game = opened && page.gtsSessions.find(session => session.id === opened);
+  // Opened here a game has no closing time, so the note names none.
+  if (game) await noteGameOpened({ game: "guess-the-spot", id: game.id, title: game.title, body: "Ketuk untuk main." });
+  return page;
 }
 
 const voteStatus = (status: "menunggu" | "dibuka" | "selesai"): GameStatus => (status === "menunggu" ? "belum" : status);

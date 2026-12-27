@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ballotProblem, isOwnOption, pickSession, topThree } from "@/lib/main-wam/vote";
+import { ballotProblem, isOwnOption, pickSession, STAGE_VOTE, topThree } from "@/lib/main-wam/vote";
 import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Answer, type Query } from "./fake-db.test-helper";
 
@@ -15,6 +15,9 @@ vi.mock("react", async original => (await import("./fake-db.test-helper")).react
 vi.mock("../supabase/admin", async () => (await import("./fake-db.test-helper")).supabaseMock());
 const demo = vi.hoisted(() => ({ on: false }));
 vi.mock("./demo", () => ({ demoOn: async () => demo.on }));
+
+const notes = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[] }));
+vi.mock("./notes", () => ({ trySendMainWamNote: async (note: Record<string, unknown>) => { notes.sent.push(note); return 1; } }));
 
 const server = await import("./vote");
 
@@ -93,6 +96,7 @@ beforeEach(() => {
   newRequest(false);
   fake.answer = answer;
   demo.on = false;
+  notes.sent = [];
   missing = null;
   upsertError = null;
   ballots = [];
@@ -214,6 +218,29 @@ describe("the panitia", () => {
     expect(board.sessions.find(s => s.id === S1)?.status).toBe("dibuka");
     await expect(server.controlVote({ id: S2, action: "buka" }, NOW)).rejects.toMatchObject({ status: 409, message: "Tutup dulu vote yang sedang dibuka." });
     await expect(server.controlVote({ id: S1, action: "buka" }, NOW)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("tells everyone once when a vote opens, and not when that is refused or for Tambah and Tutup", async () => {
+    sessions[0].status = "menunggu";
+    sessions[0].closes_at = null;
+    await server.controlVote({ id: S1, action: "buka" }, NOW);
+    const note = {
+      kind: "kuis", title: "Vote sudah dibuka", body: "Kostum terbaik. Terbuka 10 menit. Ketuk untuk memberi nilai.",
+      to: { audience: { type: "semua" } }, link: "/wam2026/game/vote", by: null, tag: `game-${S1}`, pushTtl: 600,
+    };
+    expect(notes.sent).toEqual([note]);
+    await expect(server.controlVote({ id: S1, action: "buka" }, NOW)).rejects.toMatchObject({ status: 409 });
+    await expect(server.controlVote({ id: S2, action: "buka" }, NOW)).rejects.toMatchObject({ status: 409 });
+    await server.controlVote({ id: S1, action: "tambah" }, NOW);
+    await server.controlVote({ id: S1, action: "tutup" }, NOW);
+    expect(notes.sent).toEqual([note]);
+  });
+
+  it("names no minutes for a vote judged in turns, which has no countdown", async () => {
+    sessions[0] = { ...open(), status: "menunggu", closes_at: null, settings: STAGE_VOTE };
+    await server.controlVote({ id: S1, action: "buka" }, NOW);
+    expect(notes.sent[0]).toMatchObject({ body: "Kostum terbaik. Ketuk untuk memberi nilai." });
+    expect(notes.sent[0].pushTtl).toBeUndefined();
   });
 
   it("closes an open session and then shows the count and three winners, never a score", async () => {
