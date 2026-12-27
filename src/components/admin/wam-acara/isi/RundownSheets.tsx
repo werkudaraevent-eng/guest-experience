@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { ConsoleButton } from "@/components/console";
+import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { sessionKindLabels, sessionModuleLabels, sessionStatusLabels } from "@/lib/main-wam/admin/labels";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
 import {
@@ -137,9 +138,9 @@ export function SessionSheet({ session, cancel = false, dates, date, people, gui
       <Field id={`${id}-description`} label="Keterangan" optional error={problems.description}>
         <textarea className="textarea" {...described(`${id}-description`, problems.description)} value={draft.description} maxLength={2000} rows={2} onChange={event => set({ description: event.target.value })} />
       </Field>
-      <Field id={`${id}-contact`} label="PIC sesi" optional hint="Muncul sebagai tombol Hubungi untuk peserta dan Chat PIC untuk intern." error={problems.contactId}>
+      {CONTACTS_VISIBLE && <Field id={`${id}-contact`} label="PIC sesi" optional hint="Muncul sebagai tombol Hubungi untuk peserta dan Chat PIC untuk intern." error={problems.contactId}>
         <PersonSelect id={`${id}-contact`} people={people} value={draft.contactId} onChange={contactId => set({ contactId })} error={problems.contactId} />
-      </Field>
+      </Field>}
     </fieldset>
 
     <fieldset className={css.group}>

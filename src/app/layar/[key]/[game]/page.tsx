@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { LayarTv } from "@/components/main-wam/layar/LayarTv";
 import { MainWamTheme, PAGE_COLORS } from "@/components/main-wam/theme";
 import { byJourney } from "@/lib/app-metadata";
-import { isLayarGame, LAYAR_TITLES } from "@/lib/main-wam/layar";
+import { isTvScreen, TV_TITLES } from "@/lib/main-wam/layar";
 import { layarApi } from "@/lib/routes";
 import { layarScreen } from "@/lib/server/main-wam/layar";
 
@@ -14,8 +14,8 @@ type Props = { params: Promise<{ key: string; game: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { game } = await params;
-  const title = `${isLayarGame(game) ? LAYAR_TITLES[game] : "Layar TV"} · WAM 2026`;
-  const description = "Layar besar game Werkudara Annual Meeting.";
+  const title = `${isTvScreen(game) ? TV_TITLES[game] : "Layar TV"} · WAM 2026`;
+  const description = "Layar besar Werkudara Annual Meeting.";
   return {
     title: { absolute: title },
     description,

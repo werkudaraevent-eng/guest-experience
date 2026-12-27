@@ -5,6 +5,7 @@ import { Armchair, Building2, Bus, Leaf, MapPin, Pencil, Plus, Footprints, Train
 import { ConsoleButton, PageHeader, Pill, type Crumb } from "@/components/console";
 import { adminRequest } from "@/components/admin/shared/api";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
+import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { shortDate, tripDirectionLabels, tripKindLabels } from "@/lib/main-wam/admin/labels";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
 import { blankTrip, carbonLine, parseSeatPaste, seatColumnLabels, tripInputSchema, tripToInput, type SeatPaste, type TripInput } from "@/lib/main-wam/admin/trips";
@@ -85,7 +86,7 @@ export function TripsEditor({ initial, migrated, sessions, people, travellers, d
               <div className={css.meta}>
                 <span>{tripTime(trip)}</span>
                 {trip.detail && <span>{trip.detail}</span>}
-                {trip.coordinatorId && <span>Koordinator {names.get(trip.coordinatorId) ?? "tanpa nama"}</span>}
+                {CONTACTS_VISIBLE && trip.coordinatorId && <span>Koordinator {names.get(trip.coordinatorId) ?? "tanpa nama"}</span>}
               </div>
               <div className={css.chips}>
                 <Pill tone="neutral">{tripKindLabels[trip.kind]}</Pill>
@@ -187,9 +188,9 @@ function TripSheet({ trip, direction, trips, sessions, people, dates, busy, onCl
       {text("detail", "Rincian tiket", 300, { optional: true, placeholder: "mis. KA (contoh) · Ekonomi" })}
       {text("note", "Catatan", 300, { optional: true, placeholder: "mis. Tunjukkan KTP saat naik kereta." })}
       {text("mapUrl", "Tautan peta", 500, { optional: true, placeholder: "https://maps.google.com/…", inputMode: "url" })}
-      <Field id={`${id}-coordinator`} label="Koordinator" optional hint="Tombol Hubungi di Perjalanan peserta." error={problems.coordinatorId}>
+      {CONTACTS_VISIBLE && <Field id={`${id}-coordinator`} label="Koordinator" optional hint="Tombol Hubungi di Perjalanan peserta." error={problems.coordinatorId}>
         <PersonSelect id={`${id}-coordinator`} people={people} value={draft.coordinatorId} onChange={coordinatorId => set({ coordinatorId })} error={problems.coordinatorId} />
-      </Field>
+      </Field>}
       <Field id={`${id}-session`} label="Sesi rundown" optional hint="Misalnya Kumpul di Stasiun Tugu." error={problems.sessionId}>
         <select className="select" {...described(`${id}-session`, problems.sessionId, true)} value={draft.sessionId ?? ""} onChange={event => set({ sessionId: event.target.value || null })}>
           <option value="">Tanpa sesi</option>

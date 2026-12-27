@@ -1,3 +1,4 @@
+import { AWARD_SCREEN, type AwardScreenScene } from "./award-night";
 import type { TeamPhotoUrls } from "./kelompok-gambar";
 import { upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
 
@@ -20,8 +21,13 @@ export const LAYAR_TITLES: Record<LayarGame, string> = {
   vote: "Vote",
 };
 
-/** A game's big screen as Admin links to it. */
-export type LayarLink = { game: LayarGame; title: string; path: string };
+/** Every big screen: the five games and Award Night, which only the TV has (no Lihat live). */
+export type TvScreen = LayarGame | typeof AWARD_SCREEN;
+export const isTvScreen = (value: unknown): value is TvScreen => value === AWARD_SCREEN || isLayarGame(value);
+export const TV_TITLES: Record<TvScreen, string> = { ...LAYAR_TITLES, [AWARD_SCREEN]: "Award Night" };
+
+/** A big screen as Admin links to it. */
+export type LayarLink = { game: TvScreen; title: string; path: string };
 
 export type LayarPhase = "belum" | "jalan" | "selesai";
 /** Participation of one kelompok, in the kelompok's own order (never sorted by it). */
@@ -114,6 +120,9 @@ export type VoteLayar = Base & {
 };
 
 export type LayarView = GtsLayar | KaraokeLayar | BingoLayar | WahanaLayar | VoteLayar;
+/** Award Night, the one screen with points and ranks: from locked scores, only what is revealed (award-night.ts). */
+export type AwardLayar = Base & { game: typeof AWARD_SCREEN; scene: AwardScreenScene };
+export type TvView = LayarView | AwardLayar;
 
 /** How many photos a screen shows. */
 export const LAYAR_PHOTOS = 3;
@@ -149,7 +158,7 @@ export const nextTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarT
   upcomingTurn(view.turns, layarTurn(view)?.id ?? null);
 
 /** Photo addresses are signed anew on every read: keep the one already on screen, so an unchanged photo is not fetched again. */
-export function keepPhotoUrls<T extends LayarView>(before: LayarView | null, next: T): T {
+export function keepPhotoUrls<T extends TvView>(before: TvView | null, next: T): T {
   if (!before || !("photos" in before) || !("photos" in next)) return next;
   const old = new Map(before.photos.map(photo => [photo.id, photo.url]));
   return { ...next, photos: next.photos.map(photo => ({ ...photo, url: old.get(photo.id) ?? photo.url })) };

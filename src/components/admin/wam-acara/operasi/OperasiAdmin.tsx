@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ClipboardList, Eye, EyeOff, ImageOff, MessageSquareOff, Plus, Trash2 } from "lucide-react";
 import {
-  EVENT_DAYS, REVEAL_STAGES,
+  EVENT_DAYS,
   type AdminComment, type EventDay, type InternTask, type OperasiData, type OperasiRequest,
 } from "@/lib/main-wam/admin/operasi";
+import type { AwardAdminData } from "@/lib/main-wam/award-night";
 import type { ModerationCard } from "@/lib/main-wam/panitia/moderation";
 import { SAMPLE_INTERN_TASKS, SAMPLE_MODERATION_POSTS } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath } from "@/lib/routes";
+import { AwardNight } from "./AwardNight";
 import css from "../game/game-admin.module.css";
 
 type Tab = "momen" | "acara" | "intern";
@@ -36,7 +38,7 @@ function sampleData(): OperasiData {
   }));
   return {
     photos: { reported: photos.filter(photo => photo.status !== "disembunyikan"), hidden: photos.filter(photo => photo.status === "disembunyikan") },
-    comments, acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0 }, interns, tasks,
+    comments, acara: { klasemenTampil: false, wrappedOpen: false }, interns, tasks,
     migrated: true,
   };
 }
@@ -58,7 +60,6 @@ function applyLocal(data: OperasiData, input: OperasiRequest): OperasiData {
         acara: {
           klasemenTampil: input.klasemenTampil ?? data.acara.klasemenTampil,
           wrappedOpen: input.wrappedOpen ?? data.acara.wrappedOpen,
-          revealStage: input.revealStage ?? data.acara.revealStage,
         },
       };
     case "task_add":
@@ -124,7 +125,7 @@ function PhotoRow({ photo, busy, onDecide }: { photo: ModerationCard; busy: bool
   );
 }
 
-export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; initial?: OperasiData | null }) {
+export function OperasiAdmin({ preview = false, initial, award = null }: { preview?: boolean; initial?: OperasiData | null; award?: AwardAdminData | null }) {
   const [tab, setTab] = useState<Tab>("momen");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -262,40 +263,7 @@ export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; 
             </label>
           </div>
 
-          <div className={css.card}>
-            <h2 className={css.cardTitle}>Layar besar Award Night</h2>
-            <p className={css.cardSub}>Pilih tahap yang tampil di layar besar. Jalankan berurutan dari Tahap 1.</p>
-            <div className={css.tableWrap}>
-              <table className={css.table}>
-                <thead>
-                  <tr><th>Tahap</th><th>Status</th><th>Aksi</th></tr>
-                </thead>
-                <tbody>
-                  {REVEAL_STAGES.map((label, index) => {
-                    const stage = index + 1;
-                    const active = data.acara.revealStage === stage;
-                    return (
-                      <tr key={label}>
-                        <td className={css.bold}>Tahap {stage} · {label}</td>
-                        <td><span className={active ? css.pillOk : css.pillNeutral}>{active ? "Tampil" : data.acara.revealStage > stage ? "Sudah lewat" : "Siaga"}</span></td>
-                        <td>
-                          <button type="button" className={css.secondaryBtn} disabled={busy || active}
-                            onClick={() => void persist({ section: "acara", revealStage: stage }, `Tahap ${stage} tampil di layar besar.`)}>
-                            Tampilkan
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {data.acara.revealStage > 0 && (
-              <div className={css.actionRow}>
-                <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void persist({ section: "acara", revealStage: 0 }, "Layar besar kembali kosong.")}>Kosongkan layar</button>
-              </div>
-            )}
-          </div>
+          <AwardNight initial={award} preview={preview} />
         </section>
       )}
 

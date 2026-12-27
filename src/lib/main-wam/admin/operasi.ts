@@ -5,21 +5,14 @@ import { moderateSchema } from "@/lib/main-wam/panitia/schemas";
 /*
  * Admin WAM → Moderasi & Acara: what the page shows (OperasiData) and what it may change (operasiInputSchema).
  * Momen photos go through the panitia's decision (mw_moderate_photo); comments are hidden and shown again on
- * mw_photo_comments; Klasemen sits in mw_settings.module_config.klasemenTampil; Award Night and WAM Wrapped
- * in mw_award_night_state; Kru Intern in mw_intern_tasks. Jejak karbon has its own page (admin/karbon.ts).
+ * mw_photo_comments; Klasemen sits in mw_settings.module_config.klasemenTampil; WAM Wrapped in
+ * mw_award_night_state (the score lock and the big screen: ../award-night.ts); Kru Intern in mw_intern_tasks. Jejak karbon has its own page (admin/karbon.ts).
  */
 
 export const EVENT_DAYS = [1, 2, 3, 4] as const;
 export type EventDay = (typeof EVENT_DAYS)[number];
 /** The first day when pw_events has none (WAM 2026: 5 to 8 Januari 2027). */
 export const FALLBACK_FIRST_DAY = "2027-01-05";
-/** Award Night's big screen: 0 = nothing shown yet, then the four stages in order. */
-export const REVEAL_STAGES = [
-  "Pengantar dan rekap foto",
-  "Pengumuman juara favorit",
-  "Podium klasemen 6 sampai 1",
-  "Grand Reveal skor final",
-] as const;
 
 export type AdminComment = {
   id: string;
@@ -47,7 +40,7 @@ export type InternTask = {
 export type OperasiData = {
   photos: { reported: ModerationCard[]; hidden: ModerationCard[] };
   comments: AdminComment[];
-  acara: { klasemenTampil: boolean; wrappedOpen: boolean; revealStage: number };
+  acara: { klasemenTampil: boolean; wrappedOpen: boolean };
   interns: InternPerson[];
   tasks: InternTask[];
   /** False before the Main WAM tables exist: the page says it waits for the update. */
@@ -68,7 +61,6 @@ export const operasiInputSchema = z.discriminatedUnion("section", [
     section: z.literal("acara"),
     klasemenTampil: z.boolean().optional(),
     wrappedOpen: z.boolean().optional(),
-    revealStage: z.number().int().min(0).max(REVEAL_STAGES.length).optional(),
   }),
   z.object({
     section: z.literal("task_add"),

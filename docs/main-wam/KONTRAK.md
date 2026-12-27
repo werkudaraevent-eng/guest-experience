@@ -924,13 +924,27 @@ Guess the Spot, Karaoke Battle, Night Bingo, Wahana, dan Vote masing-masing puny
 - **Lihat live** `/wam2026/game/{game}/live`, dibuka dari ikon TV tanpa teks di pojok kanan atas layar game (hanya pelengkap, jadi bukan kartu dan bukan tombol bertulisan), dengan gerbang halaman WAM yang biasa. Isinya sama dengan layar TV.
 - **Lihat live dibuka panitia** (pemilik, 26 Des 2026: "Tombol live kalo di aktifkan panitia saja"): mati secara bawaan, satu sakelar per game di Monitoring, "Lihat live di HP peserta" (`module_config.layar.live`). Selama mati, ikon tidak tampil di layar game peserta, halaman live menampilkan "Lihat live sedang ditutup", dan API-nya menjawab 403. Layar game yang sedang terbuka menanyakan sakelarnya tiap 60 detik dan saat aplikasi dibuka lagi. Panitia tidak terikat sakelar ini. Layar TV tidak ikut sakelar ini.
 - **Tombol layar TV di kendali panitia** (pemilik, 26 Des 2026: "kasi tombol kecil untuk mengarahkan ke eksternal browser"): ikon TV di ujung bilah atas kelima halaman `kelola/game/*` (`PanitiaTvLink`) membuka layar TV game itu di browser luar. `/layar/` berada di luar cakupan manifest `/wam/`, jadi aplikasi yang terpasang menyerahkannya ke browser HP. Ikon ini menggantikan Lihat live di kendali Karaoke dan Vote; Lihat live hanya dipakai bila tautan TV belum bisa dibuat.
-- **Finalisasi Award Night disembunyikan** dari hub (26 Des 2026): "Kunci skor final" dan kelima tahapnya belum menyimpan apa pun dan belum mengubah layar besar. Halamannya tetap ada di `kelola/game/award-night`; barisnya dikembalikan setelah tersambung. Saklar peringkat ada di Monitoring.
+- **Award Night** punya layar besarnya sendiri di luar lima game ini (27 Des 2026): lihat "Kunci skor dan layar Award Night". Halaman HP `kelola/game/award-night` yang tidak menyimpan apa pun sudah dihapus. Saklar peringkat peserta tetap di Monitoring.
 - **Isi** (`lib/main-wam/layar.ts`, satu bentuk per game; pembaca `lib/server/main-wam/layar.ts`): hanya jumlah dan kemajuan. **Tidak pernah** poin, peringkat, nilai, nama orang, foto spot, atau jawaban, karena Klasemen dibuka belakangan. Foto hanya yang sudah sah, tiga terbaru, tanpa nama pengirim; foto yang disahkan AI juga ikut.
 - **Juara Vote** baru tampil setelah panitia menekan **Tampilkan juara di layar** pada vote yang sudah ditutup (`module_config.layar.voteHasil`); Sembunyikan juara atau membuka vote berikutnya menurunkannya.
 - **Tampilan mengikuti KV aplikasi** (pemilik, 26 Des 2026: "gunakan tampilan di live sesuai theme atau kv aplikasi kita"): latar Vermilion dengan pintu Shaping Tomorrow, sama dengan kartu utama Beranda, dan isi di kartu putih A Krem. Bukan latar hitam. Kepala Lihat live juga mengikuti gambar KV dari Admin bila ada; layar TV selalu memakai KV bawaan supaya tulisannya pasti terbaca. Warna kelompok hanya di lencananya. Warna lewat `--tv-*` di `tv.module.css`: satu nilai di atas KV, satu nilai di dalam kartu.
 - **Segar sendiri:** TV membaca tiap 5 detik, HP tiap 10 detik, berhenti saat tab tersembunyi. Satu pembacaan database dipakai bersama selama 3 detik per server. Tiga kali gagal: "Menyambung lagi" dan angka terakhir tetap tampil.
 - Suara Vote dibaca per halaman (`readAllPages`), juga untuk kendali panitia, supaya juara di TV dan di panitia selalu sama walau suara lebih dari 1.000 baris.
 - Tanpa migrasi. Pratinjau: `/dev-preview/wam2026/layar?g=vote&tahap=hasil`, `&live=1` untuk tampilan HP.
+
+## Kunci skor dan layar Award Night (27 Des 2026, permintaan pemilik)
+
+Admin WAM 2026, Moderasi & Acara, tab "Klasemen & Award Night". Tampilan dan aturan: `lib/main-wam/award-night.ts`; server: `kunci-skor.ts` (pembaca) dan `award-night.ts` (pengubah); API `/api/admin/wam2026/award-night`.
+
+- **Kunci skor** menyimpan poin semua kelompok dan Top 3 Karaoke saat itu di `mw_award_night_state.scores_snapshot`. Sejak itu `groupStandings` menjawab angka terkunci di semua layar (Klasemen, Beranda, BOD, Panitia). Peserta tetap bisa mengirim misi dan foto; hanya peringkat yang berhenti. Admin melihat angka "bila dihitung sekarang" di sebelahnya. Dua admin yang menekan bersamaan: hanya yang pertama yang tersimpan.
+- **Buka kunci** menghapus simpanan itu, Klasemen dihitung langsung lagi, dan peringkat di TV ditutup.
+- Sebelum mengunci, Admin melihat foto misi, Night Bingo, dan Wahana yang belum diputuskan serta Karaoke yang masih dinilai. Itu peringatan, bukan penghalang.
+- Skor terkunci yang tidak terbaca membuat Klasemen gagal dimuat, bukan kembali ke hitungan langsung.
+- **Layar TV** `/layar/{kunci}/award-night`, kunci yang sama dengan kelima game (Ganti tautan di Game dan WLM ikut mengganti). Tidak ada Lihat live. Dibaca tiap 2 detik, tanpa simpanan 3 detik. Satu tampilan pada satu waktu (`screen`): `kosong`, `karaoke`, `tampil:{kelompok}`, `peringkat:{posisi}`, `final`.
+- **Peringkat** dibuka satu per satu dari posisi terakhir, hanya dari skor terkunci. Server hanya mengirim baris yang sudah dibuka. Kelompok dengan poin sama memakai peringkat yang sama. Tampilan `kosong` tidak menjelaskan kapan peringkat dibuka.
+- **Top 3 Karaoke tampil lagi**: tiga nilai Karaoke Battle tertinggi, juga bila Karaoke tidak ikut Klasemen. Di TV ketiganya berurutan menurut nomor kelompok, tanpa peringkat dan nilai. Bisa ditampilkan sebelum skor dikunci. Nilai sama di posisi 3 dan 4: nomor kelompok lebih kecil yang masuk, dan Admin diberi tahu.
+- **Migrasi** `202612270010_main_wam_kunci_skor.sql`. Sebelum dijalankan, Klasemen tetap dihitung langsung dan Admin menulis bahwa fitur ini menunggu pembaruan sistem. `reveal_stage` tidak dipakai lagi.
+- Pratinjau: `/dev-preview/wam2026/layar?g=award-night&tahap=peringkat:4` dan `/dev-preview/wam2026/admin/operasi`.
 
 ## Night Bingo di HP peserta: papan dan momen Bingo (26 Des 2026, permintaan pemilik)
 
@@ -1008,6 +1022,15 @@ Panitia WAM 2026 di lapangan adalah para intern (rata-rata SMA dan kuliah) ditam
 - **Siapa yang membuka** disimpan di `mw_game_openings` (migrasi `202612260022_main_wam_pembuka_game.sql`). Sebelum dijalankan semua game tetap berjalan dan Monitoring menulis "Pembuka tidak tercatat". Game yang dibuka dari Admin tidak menampilkan nama lama.
 - Papan dibaca ulang tiap 15 detik selama terlihat, dan satu pembacaan dipakai bersama selama 5 detik per server.
 - Mode uji tetap berlaku: intern yang bukan penguji mendapat 404 sampai ditambahkan sebagai Penguji atau mode dibuka ke semua.
+
+## Kontak panitia dan PIC disembunyikan dulu (27 Des 2026, permintaan pemilik)
+
+Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_VISIBLE` (`src/lib/main-wam/contacts-switch.ts`), sekarang `false`.
+
+- **Aplikasi (semua peran):** tombol Hubungi, nama, dan nomor PIC sesi, koordinator perjalanan, serta kontak panitia (umum, kamar, perjalanan) tidak dibaca dari database dan tidak tampil, walau datanya terisi. Pintunya `contactsOf`/`contactOf` dan `panitiaContact`.
+- **Ema:** tidak menyebut PIC, koordinator, atau tombol Hubungi; alat `kontak_bantuan` tidak ditawarkan; pertanyaan awal "Siapa PIC sesi berikutnya?" hilang.
+- **Admin WAM 2026:** isian PIC sesi, Koordinator, dan kartu Kontak panitia disembunyikan; "PIC tiap sesi" tidak dihitung lagi di "Yang belum beres". Nilai yang sudah tersimpan tidak diubah.
+- **Mengembalikan:** ubah saklar menjadi `true`, lalu rilis. Tidak ada kode yang dihapus, tanpa migrasi.
 
 ## Pilihan peserta yang bisa diatur (27 Des 2026, permintaan pemilik untuk olahraga pagi)
 

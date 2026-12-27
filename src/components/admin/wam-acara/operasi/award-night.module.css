@@ -1,0 +1,8 @@
+.open { margin: 0; padding: 10px 14px 10px 30px; border-radius: 12px; background: #FBEFD2; color: #7A4B00; font-size: 14px; line-height: 1.5; }
+.warn { margin: 0; color: #7A4B00; font-size: 14px; line-height: 1.45; }
+.part { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid #EADFD3; }
+.partTitle { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 700; color: #2B2220; }
+.list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; max-width: 520px; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #6A5B53; font-size: 14px; }
+.list strong { color: #2B2220; margin-right: 6px; }
+.scores th:nth-child(n + 3) { text-align: right; }

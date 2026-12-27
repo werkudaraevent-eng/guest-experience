@@ -18,7 +18,7 @@ export const idTanya = {
   "tanya.helloName": "Halo {who},",
   "tanya.greeting": "aku {name}. Mau cek jadwal, kamar, kursi, atau poinmu? Tanya saja di sini.",
   "tanya.greetingBod": "aku {name}. Aku bisa merangkum kehadiran, kuesioner, MBTI, kelompok, dan klasemen WAM untukmu.",
-  "tanya.greetingNavigator": "aku {name}. Mau cek jadwal, catatan sesi, atau PIC yang bertugas? Tanya saja di sini.",
+  "tanya.greetingNavigator": "aku {name}. Mau cek jadwal atau catatan sesi? Tanya saja di sini.",
   "tanya.thread": "Percakapan",
   "tanya.loading": "{name} sedang mencari jawaban",
   "tanya.error": "Jawaban belum bisa dimuat. Coba lagi sebentar lagi.",

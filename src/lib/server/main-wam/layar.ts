@@ -3,10 +3,11 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { BINGO_SCHEDULE, bingoTimeLeft } from "@/lib/main-wam/bingo";
 import { gtsGameName, gtsSessionOpen, gtsShownLevels } from "@/lib/main-wam/gts";
 import {
-  LAYAR_GAMES, LAYAR_PHOTOS, LAYAR_TITLES, isLayarGame, layarSession,
+  LAYAR_GAMES, LAYAR_PHOTOS, LAYAR_TITLES, isLayarGame, isTvScreen, layarSession,
   type BingoLayar, type GtsLayar, type KaraokeLayar, type LayarGame, type LayarLink, type LayarPhase, type LayarPhoto, type LayarTeam, type LayarView,
-  type VoteLayar, type WahanaLayar,
+  type TvView, type VoteLayar, type WahanaLayar,
 } from "@/lib/main-wam/layar";
+import { AWARD_SCREEN } from "@/lib/main-wam/award-night";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
 import { moduleAllows } from "@/lib/main-wam/access";
 import type { MwGroup } from "@/lib/main-wam/types";
@@ -18,6 +19,7 @@ import { isSupabaseConfigured, ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
 import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
+import { awardLayar } from "./award-night";
 import { bingoHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import type { MainWamContext } from "./gate";
@@ -251,9 +253,9 @@ async function layarOpen(key: string): Promise<boolean> {
 }
 
 /** A big screen's view with the kelompok's photos, or null: a wrong or replaced key, an unknown game, or WAM 2026 switched off. */
-export async function layarScreen(key: string, game: string): Promise<LayarView | null> {
-  if (!isLayarGame(game) || !(await layarOpen(key))) return null;
-  const [view, teamPhotos] = await Promise.all([layarView(game), teamPhotoUrls((group, version) => layarTeamPhotoApi(key, group.number, version))]);
+export async function layarScreen(key: string, game: string): Promise<TvView | null> {
+  if (!isTvScreen(game) || !(await layarOpen(key))) return null;
+  const [view, teamPhotos] = await Promise.all([isLayarGame(game) ? layarView(game) : awardLayar(), teamPhotoUrls((group, version) => layarTeamPhotoApi(key, group.number, version))]);
   return { ...view, teamPhotos };
 }
 
@@ -270,6 +272,12 @@ const linksFor = (version: number): LayarLink[] => {
 /** Admin, Game dan WLM: each game's TV link (none while the server has no secret). */
 export async function layarLinks(): Promise<LayarLink[]> {
   return linksFor((await mainWamSettingsState()).moduleConfig.layar?.versi ?? 0);
+}
+
+/** Admin, Moderasi & Acara: the address of Award Night's screen (null while the server has no secret). Its key is the games' key. */
+export async function awardScreenPath(): Promise<string | null> {
+  const key = keyFor((await mainWamSettingsState()).moduleConfig.layar?.versi ?? 0);
+  return key ? layarPath(key, AWARD_SCREEN) : null;
 }
 
 /** New links for every game; the old ones stop at once. */

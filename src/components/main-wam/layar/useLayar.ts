@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { keepPhotoUrls, secondsUntil, type LayarView } from "@/lib/main-wam/layar";
+import { keepPhotoUrls, secondsUntil, type TvView } from "@/lib/main-wam/layar";
 
 /** How often a screen asks again: the TV (few of them) and a phone in the live page (many). */
 export const TV_POLL_MS = 5_000;
 export const PHONE_POLL_MS = 10_000;
+/** Award Night follows the MC: a press in Admin is on the screen within a moment. */
+export const AWARD_POLL_MS = 2_000;
 /** Failed reads in a row before the screen says it is reconnecting. */
 const STALE_AFTER = 3;
 
@@ -13,7 +15,7 @@ const STALE_AFTER = 3;
  * A layar's view kept fresh from `url`, never while the tab is hidden. A failed read keeps what is on screen
  * and asks again; after three in a row `stale` is true. `closed`: the server answered that the panitia switched it off. No url (a preview): the view stays as given.
  */
-export function useLayar<T extends LayarView>(initial: T, url: string | null, every: number): { view: T; stale: boolean; closed: boolean; clock: () => number } {
+export function useLayar<T extends TvView>(initial: T, url: string | null, every: number): { view: T; stale: boolean; closed: boolean; clock: () => number } {
   const [view, setView] = useState(initial);
   const [misses, setMisses] = useState(0);
   const [closed, setClosed] = useState(false);
