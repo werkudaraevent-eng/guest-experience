@@ -14,6 +14,7 @@ const db = vi.hoisted(() => ({
   calls: [] as Call[],
   answer: (() => ({ data: [], error: null })) as (call: Call) => { data: unknown; error: unknown; count?: number },
 }));
+const settings = vi.hoisted(() => ({ written: [] as Record<string, unknown>[], guests: null as Record<string, { name: string; seat: string }[]> | null }));
 const notes = vi.hoisted(() => ({ sent: [] as unknown[], recipients: 122 }));
 
 function builder(table: string) {
@@ -30,10 +31,11 @@ vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: 
 vi.mock("../../admin-session", () => ({ currentAdmin: async () => ({ kind: "person", role: "admin", name: "Admin Contoh", employeeId: "33333333-3333-4333-8333-333333333333" }) }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map() }));
 vi.mock("../notes", () => ({ trySendMainWamNote: async (note: unknown) => { notes.sent.push(note); return notes.recipients; } }));
-vi.mock("../settings", () => ({ mainWamSettingsState: async () => sampleAdminSettings(), writeSettingsColumns: async () => sampleAdminSettings() }));
+vi.mock("../settings", () => ({ mainWamSettingsState: async () => { const state = sampleAdminSettings(); return { ...state, moduleConfig: { ...state.moduleConfig, ...(settings.guests ? { kursiTamu: settings.guests } : {}) } }; }, writeSettingsColumns: async (values: Record<string, unknown>) => { settings.written.push(values); return sampleAdminSettings(); } }));
 vi.mock("../../config", async importActual => ({ ...(await importActual<object>()), isSupabaseConfigured: () => true }));
 
 const { adminSessions, copySession, createSession, updateSession, shiftSessions, deleteSession } = await import("./sessions");
+const { setSeats } = await import("./trips");
 const { adminFail, rpcFail, WAITING_MESSAGE } = await import("./common");
 
 const pemaparan = sampleSession("pemaparan");
@@ -44,7 +46,7 @@ const row = (session = pemaparan) => ({
 });
 
 beforeEach(() => {
-  db.calls = []; notes.sent = []; notes.recipients = 122;
+  db.calls = []; settings.written = []; settings.guests = null; notes.sent = []; notes.recipients = 122;
   db.answer = call => {
     if (call.table === "mw_sessions" && call.op === "select") return { data: [row()], error: null };
     if (call.table === "mw_sessions" && call.op === "update") return { data: [{ id: pemaparan.id }], error: null };
@@ -215,5 +217,36 @@ describe("the database's refusals in plain words (audit T-A01)", () => {
     const other = refused({ code: "08006", message: "connection failure" })!;
     expect(other.status).toBe(503);
     for (const message of [other.message, WAITING_MESSAGE]) expect(message).not.toMatch(/migrasi|\.sql|\d{6}|R2|database|Supabase|server/i);
+  });
+});
+
+describe("setSeats: people who are no participant", () => {
+  const trip = "11111111-1111-4111-8111-111111111111", other = "22222222-2222-4222-8222-222222222222";
+  const guest = { name: "Fotografer 1", seat: "Gerbong EKS-3 · Kursi 12A" };
+  const known = (call: Call) => ({ data: call.table === "mw_trips" && call.filters.length ? { id: trip } : [], error: null });
+
+  it("are saved next to the other module settings, the other steps' kept, without touching a participant's seat", async () => {
+    settings.guests = { [other]: [guest] };
+    db.answer = known;
+    const result = await setSeats(trip, { seats: [], replace: false, guests: [guest] });
+    expect(settings.written).toEqual([{ module_config: { ...sampleAdminSettings().moduleConfig, kursiTamu: { [other]: [guest], [trip]: [guest] } } }]);
+    expect(db.calls.some(call => call.table.startsWith("rpc:"))).toBe(false);
+    expect(result).toMatchObject({ saved: 1, guests: { [other]: [guest], [trip]: [guest] } });
+  });
+
+  it("an empty list takes the step out; left out, nothing changes", async () => {
+    settings.guests = { [trip]: [guest] };
+    db.answer = known;
+    await setSeats(trip, { seats: [], replace: false, guests: [] });
+    expect(settings.written).toEqual([{ module_config: sampleAdminSettings().moduleConfig }]);
+    settings.written = [];
+    expect((await setSeats(trip, { seats: [], replace: false })).guests).toEqual({ [trip]: [guest] });
+    expect(settings.written).toEqual([]);
+  });
+
+  it("refuses a step that is gone", async () => {
+    db.answer = () => ({ data: null, error: null });
+    await expect(setSeats(trip, { seats: [], replace: false, guests: [guest] })).rejects.toMatchObject({ status: 404 });
+    expect(settings.written).toEqual([]);
   });
 });

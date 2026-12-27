@@ -9,8 +9,10 @@ import css from "./seat-map.module.css";
 /**
  * Detail kursi (Perjalanan, 23 Dec 2026): the seat map of one train, opened from its ticket. One coach
  * at a time (a switcher when there are more, opening on the viewer's own), columns A B | lorong | C D
- * with the row number in the aisle, every seat a cell with its code and the name. The viewer's seat
- * ("Kamu") and their seatmate stand out; tapping a seat shows the name and department, nothing more.
+ * with the row number in the aisle, every seat a cell with its code and the name. Each seat says whose
+ * it is (27 Dec 2026, "harus ada indikator milik orang lain dan kosong"): Kamu, Teman sebangku,
+ * Rombongan WAM, Kosong, Penumpang lain; a place without a seat stays blank. Tapping one of ours shows
+ * the name and department, nothing more.
  * Seats whose text cannot be read are listed under the map.
  */
 export function SeatMapSheet({ map, subtitle, onClose }: { map: SeatMap; subtitle?: string; onClose: () => void }) {
@@ -30,7 +32,7 @@ export function SeatMapSheet({ map, subtitle, onClose }: { map: SeatMap; subtitl
         {map.mine
           ? <>
             <p className={css.mineSeat}>{t("peserta.travel.mySeat", { coach: map.mine.coach, seat: map.mine.code })}</p>
-            <p className={css.mineMate}>{map.mate ? t("peserta.travel.seatmate", { name: map.mate.name || t("peserta.travel.takenSeat") }) : t("peserta.travel.noSeatmate")}</p>
+            <p className={css.mineMate}>{map.mate ? t("peserta.travel.seatmate", { name: map.mate.name || t("peserta.travel.takenSeat") }) : t(map.single ? "peserta.travel.singleSeat" : "peserta.travel.noSeatmate")}</p>
           </>
           : <p className={css.mineMate}>{t("peserta.travel.noMySeat")}</p>}
       </div>
@@ -42,10 +44,16 @@ export function SeatMapSheet({ map, subtitle, onClose }: { map: SeatMap; subtitl
           {map.coaches.map(item => <FilterChip key={item.coach} selected={item.coach === coach} onClick={() => choose(item.coach)}>{item.coach}</FilterChip>)}
         </ChipRow>)}
 
+      {shown && <p className={css.oursRows}>
+        {t(shown.ours.from === shown.ours.to ? "peserta.travel.oursRow" : "peserta.travel.oursRows", { count: shown.ours.count, from: shown.ours.from, to: shown.ours.to })}
+      </p>}
+
       <ul className={css.legend} aria-label={t("peserta.travel.legend")}>
         <li className={css.legendItem}><span className={cx(css.swatch, css.me)} aria-hidden />{t("peserta.travel.you")}</li>
         <li className={css.legendItem}><span className={cx(css.swatch, css.mate)} aria-hidden />{t("peserta.travel.mate")}</li>
+        <li className={css.legendItem}><span className={cx(css.swatch, css.ours)} aria-hidden />{t("peserta.travel.oursSeat")}</li>
         <li className={css.legendItem}><span className={cx(css.swatch, css.empty)} aria-hidden />{t("peserta.travel.emptySeat")}</li>
+        <li className={css.legendItem}><span className={cx(css.swatch, css.outside)} aria-hidden />{t("peserta.travel.outsideSeat")}</li>
       </ul>
 
       {shown && <table className={css.grid}>
@@ -63,16 +71,19 @@ export function SeatMapSheet({ map, subtitle, onClose }: { map: SeatMap; subtitl
         <tbody>
           {shown.rows.map((row, index) => <tr key={index}>
             {row.map((cell, column) => {
+              const passing = row.every(item => item.status === "outside" || item.status === "none");
               const seat = <td key={cell.code} className={css.cell}>
-                {cell.person
-                  ? <button type="button" className={cx(css.seat, cell.me && css.me, cell.mate && css.mate)} aria-pressed={picked === cell.code}
+                {cell.status === "none" ? null : cell.person
+                  ? <button type="button" className={cx(css.seat, cell.me ? css.me : cell.mate ? css.mate : css.ours)} aria-pressed={picked === cell.code}
                     aria-label={labelOf(cell)} onClick={() => setPicked(value => (value === cell.code ? null : cell.code))}>
                     <span className={css.code} aria-hidden>{cell.code}</span>
                     <span className={css.name} aria-hidden>{nameOf(cell)}</span>
                   </button>
-                  : <span className={cx(css.seat, css.empty)}>
+                  : <span className={cx(css.seat, cell.status === "empty" ? css.empty : css.outside, passing && css.compact)}>
                     <span className={css.code}>{cell.code}</span>
-                    <SrOnly>, {t("peserta.travel.emptySeat")}</SrOnly>
+                    {cell.status === "empty"
+                      ? <span className={css.name}><SrOnly>, </SrOnly>{t("peserta.travel.emptySeat")}</span>
+                      : <SrOnly>, {t("peserta.travel.outsideSeat")}</SrOnly>}
                   </span>}
               </td>;
               return column === 2

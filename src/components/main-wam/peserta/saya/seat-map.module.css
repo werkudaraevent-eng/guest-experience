@@ -7,6 +7,8 @@
 .mineSeat { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .mineMate { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 
+/* Where WAM sits in the coach shown, in words. */
+.oursRows { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--mw-space-8) var(--mw-space-16); margin: 0; padding: 0; list-style: none; font: var(--mw-type-caption); color: var(--mw-text-2); }
 .legendItem { display: inline-flex; align-items: center; gap: var(--mw-space-4); }
 .swatch { flex: none; width: 14px; height: 14px; border-radius: var(--mw-radius-4); }
@@ -34,7 +36,15 @@ button.seat:active { background-image: linear-gradient(var(--mw-press), var(--mw
 /* Kamu: the one filled seat in the primary colour, the focal point of the map. */
 .me { background: var(--mw-primary); color: var(--mw-on-primary); box-shadow: none; }
 .mate { background: var(--mw-primary-container); color: var(--mw-on-primary-container); box-shadow: inset 0 0 0 1px var(--mw-primary); }
+/* Ours: a warm fill, so where WAM sits reads as one block against the hatched seats of other passengers. */
+.ours { background: var(--mw-surface-2); box-shadow: inset 0 0 0 1px var(--mw-outline-strong); }
 .empty { background: transparent; color: var(--mw-text-2); box-shadow: none; border: 1px dashed var(--mw-outline-2); }
+.outside {
+  color: var(--mw-text-2); box-shadow: none;
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--mw-outline-2) 5px 6px);
+}
+/* A row with none of ours is lower, so the way down to our rows stays short. */
+.compact { min-height: 36px; justify-content: center; }
 /* The seat tapped for its name and department. */
 .seat[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--mw-text-1); }
 .me[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--mw-on-primary); }
@@ -42,6 +52,7 @@ button.seat:active { background-image: linear-gradient(var(--mw-press), var(--mw
 .swatch.me { box-shadow: none; }
 .swatch.mate { box-shadow: inset 0 0 0 1px var(--mw-primary); }
 .swatch.empty { border-width: 1px; }
+.swatch.outside { min-height: 0; box-shadow: inset 0 0 0 1px var(--mw-outline-2); }
 
 .detail { min-height: 40px; margin: 0; padding: var(--mw-space-8) var(--mw-space-12); border-radius: var(--mw-radius-12); background: var(--mw-surface-2); font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .detailName { font: var(--mw-type-body-strong); color: var(--mw-text-1); }

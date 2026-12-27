@@ -14,6 +14,16 @@
 .filter:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 1px; }
 .count { min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: var(--cs-surface-2); color: var(--cs-text); font-size: 12px; text-align: center; }
 
+/* Bukan peserta: who else travels on this train, typed by name. */
+.guests { display: grid; justify-items: start; gap: 8px; padding: 12px; border: 1px solid var(--cs-line); border-radius: 12px; }
+.guestsTitle { margin: 0; font-size: 15px; font-weight: 700; color: var(--cs-text); }
+.guestList { display: grid; gap: 12px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.guest { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.guest > label { display: grid; gap: 4px; min-width: 0; font-size: 12px; font-weight: 700; color: var(--cs-muted); }
+.guest :global(.input) { width: 100%; box-sizing: border-box; min-height: 44px; }
+.guest :global(.input)[aria-invalid="true"] { border-color: var(--cs-bad-fg); }
+.guestClash { grid-column: 1 / -1; }
+
 .notice { margin: 0; color: var(--cs-ok-fg); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .notice:empty { display: none; }
 
@@ -58,6 +68,9 @@
   .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1px solid var(--cs-line); }
   .table tbody tr:last-child { border-bottom: 0; }
   .table th, .table td { border-bottom: 0; }
+  .guest { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .guestName, .guest > .action { grid-column: 1 / -1; }
+  .guest > .action { justify-self: start; }
   .who, .rowActions, .swapRow > td { grid-column: 1 / -1; }
   .who { min-width: 0; padding-bottom: 0; }
   .cell { display: grid; gap: 4px; min-width: 0; }
