@@ -1,17 +1,18 @@
 import "server-only";
 import { PHOTO_PAGE } from "@/lib/main-wam/fotografer/limits";
 import { decodePhotoCursor, downloadName, encodePhotoCursor } from "@/lib/main-wam/fotografer/schema";
-import type { AlbumSummary, AlbumsAnswer, PhotoPage, PhotoVariant } from "@/lib/main-wam/fotografer/types";
+import { ALL_ALBUMS } from "@/lib/main-wam/fotografer/album";
+import type { AlbumsAnswer, AlbumSummary, PhotoPage, PhotoVariant } from "@/lib/main-wam/fotografer/types";
 import { ID_PAGE, noIds, type IdPage } from "@/lib/main-wam/unduh/ids";
 import { mainWamApi } from "@/lib/routes";
 import { ServiceError } from "../../config";
 import { redirectSeconds } from "../momen/storage";
 import { photoItems } from "./items";
 import { fileAddress, storageReady } from "./storage";
-import { albumById, albumsOf, albumStats, listPhotographers, listPhotoRows, photoById, photographerById, photosByIds, type AlbumRow, type PhotographerRow } from "./store";
+import { albumById, albumsOf, albumStats, listPhotographers, listPhotoRows, photoById, photosByIds, type AlbumRow, type PhotoQuery } from "./store";
 
 /*
- * The photographers' albums as the app's Galeri shows them (tab "Fotografer"): the same access as Momen (the caller already
+ * The photographers' albums as the app's Galeri shows them (tab "Acara"): the same access as Momen (the caller already
  * passed requireMainWamApi). Only what is shown reaches a participant: an album that is hidden or deleted, a photo that is
  * hidden or deleted, and an album left with no shown photo are not here, for anyone. Photos of a photographer whose link was
  * revoked or has expired stay (the link only stops uploads).
@@ -41,52 +42,59 @@ export async function appAlbums(now = Date.now()): Promise<AlbumsAnswer> {
   return { albums: summaries, migrated: true };
 }
 
-/** One shown album, or 404. */
-async function shownAlbum(id: string): Promise<{ album: AlbumRow; photographer: PhotographerRow }> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw notFound();
-  const album = await albumById(id.toLowerCase());
-  if (!album || album.hiddenAt || album.deletedAt) throw notFound();
-  const photographer = await photographerById(album.photographerId);
-  if (!photographer) throw notFound();
-  return { album, photographer };
+type Scope = { shown: AlbumRow[]; /** Which photos to read. */ of: Pick<PhotoQuery, "albumIds" | "notAlbumIds">; migrated: boolean };
+
+/**
+ * What an address asks for: "semua" (every shown album), or one album's id, which stands for its whole place: the shown albums of
+ * every photographer and of the team for the same session, day or Umum (keputusan 43, 27 Des 2026). A hidden, deleted or unknown album is 404.
+ */
+async function scopeOf(id: string): Promise<Scope> {
+  if (id !== ALL_ALBUMS && !/^[0-9a-f-]{36}$/i.test(id)) throw notFound();
+  const { data, migrated } = await albumsOf(null);
+  const shown = data.filter(album => !album.hiddenAt && !album.deletedAt);
+  if (id === ALL_ALBUMS) return { shown, of: { notAlbumIds: data.filter(album => album.hiddenAt).map(album => album.id) }, migrated };
+  const asked = shown.find(album => album.id === id.toLowerCase());
+  if (!asked) throw notFound();
+  const place = shown.filter(album => album.key === asked.key);
+  return { shown: place, of: { albumIds: place.map(album => album.id) }, migrated };
 }
 
-/** One page (60) of a shown album, newest capture first; the first page carries the album's total. */
-export async function appAlbumPage(id: string, before: string | null, now = Date.now()): Promise<PhotoPage & { album: AlbumSummary | null }> {
+/** How many shown photos these albums have. */
+async function totalOf(albums: AlbumRow[]): Promise<number> {
+  const ids = new Set(albums.map(album => album.id));
+  return (await albumStats()).reduce((sum, stat) => sum + (ids.has(stat.albumId) ? stat.photos : 0), 0);
+}
+
+/** One page (60) of a scope (see scopeOf), newest capture first; the first page carries the total. */
+export async function appAlbumPage(id: string, before: string | null, now = Date.now()): Promise<PhotoPage> {
   const cursor = decodePhotoCursor(before);
   if (cursor === false) throw new ServiceError(422, "Daftar foto tidak dikenali. Muat ulang halaman.");
-  const { album, photographer } = await shownAlbum(id);
-  const [page, stats] = await Promise.all([listPhotoRows({ albumId: album.id, cursor, limit: PHOTO_PAGE }), cursor ? Promise.resolve([]) : albumStats()]);
+  const scope = await scopeOf(id);
+  const [page, photographers, total] = await Promise.all([listPhotoRows({ ...scope.of, cursor, limit: PHOTO_PAGE }), listPhotographers(), cursor ? null : totalOf(scope.shown)]);
   const rows = page.data.slice(0, PHOTO_PAGE);
-  const items = await photoItems(rows, new Map([[album.id, album]]), new Map([[photographer.id, photographer]]), {
+  const items = await photoItems(rows, new Map(scope.shown.map(album => [album.id, album])), new Map(photographers.data.map(photographer => [photographer.id, photographer])), {
     view: photoId => mainWamApi.photographerFile(photoId, "besar"), download: photoId => mainWamApi.photographerDownload(photoId),
   }, now);
   const last = rows.at(-1);
-  const total = cursor ? null : stats.find(stat => stat.albumId === album.id)?.photos ?? rows.length;
-  return {
-    items, next: page.data.length > PHOTO_PAGE && last ? encodePhotoCursor(last) : null, total, migrated: page.migrated,
-    album: { id: album.id, key: album.key, kind: album.kind, title: album.title, day: album.day, sortAt: album.sortAt, photos: total ?? 0, photographer: { id: photographer.id, name: photographer.name, label: photographer.studio }, cover: null },
-  };
+  return { items, next: page.data.length > PHOTO_PAGE && last ? encodePhotoCursor(last) : null, total, migrated: scope.migrated && page.migrated };
 }
 
 /**
- * Every shown photo of one shown album as a light list for "Pilih semua" and "Unduh semua" (keputusan 46): ids, capture times and the
- * 2560 px file's size, 500 a page, newest capture first (the album's own cursor). The same rules as the grid: a hidden or deleted
+ * Every shown photo of a scope (see scopeOf) as a light list for "Pilih semua" and "Unduh semua" (keputusan 46): ids, capture times and
+ * the 2560 px file's size, 500 a page, newest capture first (the grid's own cursor). The same rules as the grid: a hidden or deleted
  * album is 404, a hidden or deleted photo is not in it. No addresses: each file is asked for, with the access check, when it is fetched.
  */
 export async function appAlbumIds(id: string, before: string | null): Promise<IdPage> {
   const cursor = decodePhotoCursor(before);
   if (cursor === false) throw new ServiceError(422, "Daftar foto tidak dikenali. Muat ulang halaman.");
-  const { album } = await shownAlbum(id);
-  const [page, stats] = await Promise.all([listPhotoRows({ albumId: album.id, cursor, limit: ID_PAGE }), cursor ? Promise.resolve([]) : albumStats()]);
-  if (!page.migrated) return noIds(false);
+  const scope = await scopeOf(id);
+  const [page, total] = await Promise.all([listPhotoRows({ ...scope.of, cursor, limit: ID_PAGE }), cursor ? null : totalOf(scope.shown)]);
+  if (!scope.migrated || !page.migrated) return noIds(false);
   const rows = page.data.slice(0, ID_PAGE);
   const last = rows.at(-1);
   return {
     items: rows.map(row => ({ id: row.id, takenAt: row.takenAt, bytes: row.size > 0 ? row.size : null })),
-    next: page.data.length > ID_PAGE && last ? encodePhotoCursor(last) : null,
-    total: cursor ? null : stats.find(stat => stat.albumId === album.id)?.photos ?? rows.length,
-    migrated: true,
+    next: page.data.length > ID_PAGE && last ? encodePhotoCursor(last) : null, total, migrated: true,
   };
 }
 

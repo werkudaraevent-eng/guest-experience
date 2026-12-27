@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Tinjauan Night Bingo · WAM", robots: { index: false } };
 
 export default async function BingoControlPage() {
-  await requireActionPage("kelola", "/wam2026/kelola/game/bingo");
+  await requireActionPage("lapangan", "/wam2026/kelola/game/bingo");
   return <><PanitiaTvLink game="night-bingo" /><BingoControlScreen initial={await bingoReview()} /></>;
 }

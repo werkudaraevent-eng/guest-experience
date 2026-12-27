@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
+import { Fold } from "@/components/main-wam/panitia/Fold";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { ActionBar, Banner, Button, ConfirmDialog, FilterChip, IconButton, Pill, ProgressBar, Sheet, TextField, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
@@ -22,14 +23,15 @@ import { useKaraokeView } from "./useKaraokeView";
 import css from "../game.module.css";
 
 const MODES: { value: KaraokeScreenMode; label: string }[] = [
-  { value: "tim", label: "Tim" }, { value: "jadwal", label: "Jadwal" }, { value: "tampil", label: "Giliran" },
-  { value: "vote", label: "Nilai" }, { value: "selesai", label: "Selesai" }, { value: "jeda", label: "Jeda" },
+  { value: "tim", label: "Semua kelompok" }, { value: "jadwal", label: "Urutan tampil" }, { value: "tampil", label: "Yang sedang tampil" },
+  { value: "vote", label: "Ajakan menilai" }, { value: "selesai", label: "Terima kasih" }, { value: "jeda", label: "Judul acara" },
 ];
 
 /**
  * Ruang kontrol Karaoke Battle, for one hand on location, from the saved data (src/lib/server/main-wam/karaoke.ts):
  * the kelompok in front with its counts, the next step as the one main button at the bottom (buka penilaian, tutup,
- * siapkan kelompok berikutnya), the order, where any waiting kelompok can be called first, and what the TV shows.
+ * panggil kelompok berikutnya) with a line on when to press it, and the order, where any waiting kelompok can be
+ * called first. Changing the order and what the TV shows (it follows the steps by itself) stay closed until needed.
  * Closing asks first: a kelompok closed cannot be scored again. Mode demo without a saved schedule runs the same
  * steps on the phone only.
  */
@@ -41,6 +43,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
   const [editGroup, setEditGroup] = useState("");
   const [editTime, setEditTime] = useState("");
   const [closing, setClosing] = useState(false);
+  const [arranging, setArranging] = useState(false);
   const [formError, setFormError] = useState("");
   const toast = useToast();
 
@@ -123,6 +126,11 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
 
   const main = (label: string, onClick: () => void, variant: "primary" | "secondary" = "primary") => <Button block variant={variant} disabled={busy} onClick={onClick}>{label}</Button>;
   const paused = step === "idle" && active?.status === "berlangsung";
+  const canArrange = arranging || !turns.length;
+  /** When to press the button below. */
+  const hint = step === "vote" ? "Tunggu sampai penonton dan juri selesai menilai, lalu tutup penilaian."
+    : step === "done" ? (next ? `Panggil ${next.group} ke panggung.` : "Semua kelompok sudah tampil dan dinilai.")
+      : paused ? "Penilaian sedang dijeda. Lanjutkan kalau sudah siap." : "Tunggu penampilannya selesai, lalu buka penilaian.";
 
   return <>
     <ScreenContent>
@@ -134,15 +142,14 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
           <section className={css.card} aria-label="Kelompok yang tampil">
             <div className={css.row}>
               <p className={css.body}>Penampilan {active.order} dari {turns.length} · {active.time}</p>
-              <Pill tone={step === "vote" ? "success" : "neutral"} dot={step === "vote"}>{step === "vote" ? "Sedang dinilai" : step === "done" ? "Selesai" : paused ? "Dijeda" : "Siap tampil"}</Pill>
+              <Pill tone={step === "vote" ? "success" : "neutral"} dot={step === "vote"}>{step === "vote" ? "Sedang dinilai" : step === "done" ? "Selesai" : paused ? "Dijeda" : "Belum dinilai"}</Pill>
             </div>
             <h2 className={css.title}>{active.group}</h2>
             {(step !== "idle" || paused) && <>
               <ProgressBar labelSize="subtitle" label="Penonton" valueText={`${audience} dari ${audienceTotal}`} value={audience} max={Math.max(1, audienceTotal)} />
               {bodTotal > 0 && <ProgressBar labelSize="subtitle" label="Juri BOD" valueText={`${bodVotes} dari ${bodTotal}`} value={bodVotes} max={bodTotal} />}
             </>}
-            {step === "idle" && !paused && <p className={css.body}>Buka penilaian saat penampilannya selesai.</p>}
-            {step === "done" && !next && <p className={css.body}>Semua kelompok sudah tampil dan dinilai.</p>}
+            <p className={css.body}>{hint}</p>
           </section>
         ) : (
           <section className={css.card}><h2 className={css.heading}>Belum ada jadwal tampil</h2><p className={css.body}>Tambah kelompok, atau acak urutannya sekaligus.</p></section>
@@ -151,7 +158,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
         <section className={css.card}>
           <div className={css.row}>
             <h2 className={css.heading}>Urutan tampil</h2>
-            <Button size="m" variant="text" icon={<Plus />} disabled={!view.groups.length || busy} onClick={() => openEdit(null)}>Tambah</Button>
+            {turns.length > 0 && <Button size="m" variant="text" onClick={() => setArranging(value => !value)}>{arranging ? "Selesai" : "Ubah"}</Button>}
           </div>
           {turns.length > 0 && (
             <ul className={css.turnList}>
@@ -161,22 +168,22 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
                   {t.id === active?.id && t.status !== "menunggu" || t.status === "selesai" ? (
                     <Pill tone={t.status === "selesai" ? "neutral" : "success"}>{t.status === "selesai" ? "Selesai" : paused ? "Dijeda" : "Dinilai"}</Pill>
                   ) : (
-                    <span className={css.rowWrap}>
-                      <IconButton icon={<Pencil />} label={`Ubah ${t.group}`} disabled={busy || t.status !== "menunggu"} onClick={() => openEdit(t)} />
-                      {t.id === view.live.activeId ? <Pill tone="success">Di depan</Pill>
-                        : <Button size="m" variant="secondary" disabled={busy || step === "vote"} aria-label={`Tampilkan ${t.group} sekarang`} onClick={() => void run({ action: "next", id: t.id })}>Tampil</Button>}
-                    </span>
+                    canArrange ? <IconButton icon={<Pencil />} label={`Ubah ${t.group}`} disabled={busy || t.status !== "menunggu"} onClick={() => openEdit(t)} />
+                      : t.id === active?.id ? <Pill tone="success">Giliran ini</Pill>
+                        : <Button size="m" variant="secondary" disabled={busy || step === "vote"} aria-label={`Panggil ${t.group} dulu`} onClick={() => void run({ action: "next", id: t.id })}>Panggil dulu</Button>
                   )}
                 </li>
               ))}
             </ul>
           )}
-          {started ? null : <Button block variant="secondary" icon={<Shuffle />} disabled={shuffling || busy} onClick={triggerShuffle}>Acak urutan</Button>}
-          {step === "vote" && <p className={css.body}>Tutup atau jeda penilaian dulu untuk memanggil kelompok lain.</p>}
+          {canArrange && <div className={css.halves}>
+            <Button size="m" variant="secondary" icon={<Plus />} disabled={!view.groups.length || busy} onClick={() => openEdit(null)}>Tambah kelompok</Button>
+            {!started && <Button size="m" variant="secondary" icon={<Shuffle />} disabled={shuffling || busy} onClick={triggerShuffle}>Acak urutan</Button>}
+          </div>}
         </section>
 
-        <section className={css.card}>
-          <h2 className={css.heading}>Layar TV</h2>
+        <Fold title="Layar TV">
+          <p className={css.body}>Layar TV mengikuti tombol di bawah dengan sendirinya. Ganti di sini hanya kalau perlu.</p>
           <div className={css.rowWrap} role="group" aria-label="Yang tampil di layar TV">
             {MODES.map(({ value, label }) => (
               <FilterChip key={value} selected={screenMode === value} disabled={busy || (value === "vote" && step !== "vote")} onClick={() => void run({ action: "screen", mode: value })}>{label}</FilterChip>
@@ -223,7 +230,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
               <p className={css.stageBig}>Karaoke Battle</p>
             )}
           </section>
-        </section>
+        </Fold>
       </div>
     </ScreenContent>
 
@@ -233,7 +240,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
           {main("Jeda", () => void run({ action: "pause" }), "secondary")}
           {main("Tutup penilaian", () => setClosing(true))}
         </> : step === "idle" ? main(`${paused ? "Lanjutkan" : "Buka"} penilaian ${active.group}`, () => void run({ action: "vote_open" }))
-          : main(`Siapkan ${next?.group}`, () => void run({ action: "next" }))}
+          : main(`Panggil ${next?.group}`, () => void run({ action: "next" }))}
       </ActionBar>
     )}
 

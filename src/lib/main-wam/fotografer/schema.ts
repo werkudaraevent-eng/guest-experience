@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { photoFileName } from "@/lib/main-wam/unduh/names";
-import { ALBUM_KEY_PATTERN } from "./album";
+import { ALBUM_KEY_PATTERN, ALL_ALBUMS } from "./album";
 import { MAX_BESAR_BYTES, MAX_BESAR_SIDE, MAX_KECIL_BYTES, MAX_SEDANG_BYTES } from "./limits";
 import type { PhotographerStatus } from "./types";
 
@@ -68,6 +68,9 @@ export function keptCaptureTime(given: string, now = new Date()): string {
 
 /** The cursor of a list of photos: "f~<taken_at>~<id>" (ISO with Z, as keptCaptureTime writes it). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** What the app's list may be asked for: every album, or one album's id. */
+export const albumScope = z.union([z.literal(ALL_ALBUMS), z.uuid()], "Album tidak dikenali.");
+
 export type PhotoCursor = { at: string; id: string };
 export const encodePhotoCursor = (row: { takenAt: string; id: string }) => `f~${new Date(row.takenAt).toISOString()}~${row.id}`;
 /** The cursor of a request: null for none, false for one that is not ours (a 422). */

@@ -11,7 +11,7 @@ type Params = { params: Promise<{ id: string }> };
 /** POST {action: "sembunyikan" | "tampilkan" | "hapus", from, reason?, note?}: a panitia's decision on a comment. */
 export async function POST(request: Request, { params }: Params) {
   return handle(async () => {
-    const context = apiOnlyFor(await requireMainWamApi(), "kelola");
+    const context = apiOnlyFor(await requireMainWamApi(), "lapangan");
     checkOrigin(request);
     const { id } = await params;
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ServiceError(404, "Komentar ini sudah tidak ada.");

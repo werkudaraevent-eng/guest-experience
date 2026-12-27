@@ -88,6 +88,26 @@ export function groupAlbums<T extends Pick<AlbumSummary, "id" | "day" | "sortAt"
   }));
 }
 
+/** The address of every shown album together, in place of an album's id. */
+export const ALL_ALBUMS = "semua";
+
+/** A session, a day or Umum in the app's Galeri: the albums of every photographer and of the team for it, as one. */
+export type AlbumPlace = { /** The first album's id: what ?album= and the requests carry. */ id: string; kind: AlbumKind; title: string; day: string | null; photos: number; names: string[]; cover: string | null; albumIds: string[] };
+
+const creditOf = (photographer: AlbumSummary["photographer"]) => [photographer.name, photographer.label].filter(Boolean).join(" · ");
+/** Who took the photos of these albums, each once. */
+export const albumCredits = (albums: readonly Pick<AlbumSummary, "photographer">[]) => [...new Set(albums.map(album => creditOf(album.photographer)))];
+
+/** The places to choose from, in the order of `groupAlbums` (the newest day first, its latest session first, Umum last). */
+export function albumPlaces(albums: readonly AlbumSummary[]): AlbumPlace[] {
+  const places = new Map<string, AlbumSummary[]>();
+  for (const album of groupAlbums(albums).flatMap(group => group.albums)) places.set(album.key, [...(places.get(album.key) ?? []), album]);
+  return [...places.values()].map(list => ({
+    id: list[0].id, kind: list[0].kind, title: list[0].title, day: list[0].day, photos: list.reduce((sum, album) => sum + album.photos, 0),
+    names: albumCredits(list), cover: list.find(album => album.cover)?.cover ?? null, albumIds: list.map(album => album.id),
+  }));
+}
+
 /** The heading of a day group ("Sel, 5 Jan"), or "Umum" for the group without a day. */
 export const dayHeading = (day: string | null, lang: Lang) => (day ? shortDate(lang, day) : t(lang, "fotografer.album.umum"));
 

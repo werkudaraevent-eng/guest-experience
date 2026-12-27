@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTester, liveForEveryone, mainWamCan, mainWamGate, mainWamRole, mainWamRolesOf, moduleAllows, opensMainWamHome, showsCommitteeTab, MAIN_WAM_ACTIONS } from "./access";
+import { isTester, liveForEveryone, mainWamCan, mainWamGate, mainWamRole, mainWamRolesOf, moduleAllows, opensMainWamHome, fieldViewOf, MAIN_WAM_ACTIONS } from "./access";
 import { DEFAULT_MODULES } from "./settings";
 import type { MainWamMode } from "./types";
 
@@ -54,13 +54,32 @@ describe("Main WAM's own roles (20 Nov 2026: Panitia WAM apart from Pra WAM's co
   it("so Pra WAM's panitia or admin is a peserta in Main WAM, without the Panitia tab or its tools, unless on Panitia WAM", () => {
     const praCommittee = { roles: mainWamRolesOf(["panitia", "admin"], false) };
     expect(mainWamRole(praCommittee)).toBe("peserta");
-    expect(showsCommitteeTab(praCommittee)).toBe(false);
+    expect(fieldViewOf(praCommittee)).toBeNull();
     expect(mainWamCan(praCommittee, "kelola")).toBe(false);
     expect(isTester(praCommittee, false)).toBe(false);
     const wamCommittee = { roles: mainWamRolesOf([], true) };
-    expect(showsCommitteeTab(wamCommittee)).toBe(true);
+    expect(fieldViewOf(wamCommittee)).toBe("monitoring");
     expect(mainWamCan(wamCommittee, "kelola")).toBe(true);
     expect(isTester(wamCommittee, false)).toBe(true);
+  });
+});
+
+describe("Lapangan for the interns, Monitoring for the panitia (owner, 26 Dec 2026)", () => {
+  const intern = { roles: mainWamRolesOf([], false), position: "Intern Event" };
+  it("gives every intern the field tools without naming them one by one, and nothing that is the panitia's own", () => {
+    expect(fieldViewOf(intern)).toBe("lapangan");
+    expect(mainWamCan(intern, "lapangan")).toBe(true);
+    expect(mainWamCan(intern, "kelola")).toBe(false);
+    // The mode still decides who gets in at all: an intern is not a penguji by being an intern.
+    expect(isTester(intern, false)).toBe(false);
+  });
+  it("gives Panitia WAM Monitoring, also when they are an intern, and everyone else neither", () => {
+    expect(fieldViewOf({ ...intern, roles: mainWamRolesOf([], true) })).toBe("monitoring");
+    expect(mainWamCan({ roles: ["panitia"] }, "lapangan")).toBe(true);
+    for (const who of [{ roles: [], position: "Staff Finance" }, { roles: [] }, { roles: ["bod" as const], position: "Intern Event" }, { roles: ["bod" as const] }]) {
+      expect(fieldViewOf(who)).toBeNull();
+      expect(mainWamCan(who, "lapangan")).toBe(false);
+    }
   });
 });
 
@@ -129,17 +148,17 @@ describe("what each role may do", () => {
 
 describe("the Panitia tab", () => {
   it("is for someone who really is panitia: not a peserta, a BOD or an admin who is not panitia", () => {
-    expect(showsCommitteeTab({ roles: [] })).toBe(false);
-    expect(showsCommitteeTab({ roles: ["bod"] })).toBe(false);
-    expect(showsCommitteeTab({ roles: ["admin"] })).toBe(false);
-    expect(showsCommitteeTab({ roles: ["ga"] })).toBe(false);
-    expect(showsCommitteeTab({ roles: ["panitia"] })).toBe(true);
-    expect(showsCommitteeTab({ roles: ["admin", "panitia"] })).toBe(true);
+    expect(fieldViewOf({ roles: [] })).toBeNull();
+    expect(fieldViewOf({ roles: ["bod"] })).toBeNull();
+    expect(fieldViewOf({ roles: ["admin"] })).toBeNull();
+    expect(fieldViewOf({ roles: ["ga"] })).toBeNull();
+    expect(fieldViewOf({ roles: ["panitia"] })).toBe("monitoring");
+    expect(fieldViewOf({ roles: ["admin", "panitia"] })).toBe("monitoring");
   });
 
   it("goes with the page's gate: whoever the tab is for may open the hub", () => {
     for (const roles of [["panitia"], ["admin", "panitia"], ["bod", "panitia"]] as const) {
-      expect(showsCommitteeTab({ roles: [...roles] })).toBe(true);
+      expect(fieldViewOf({ roles: [...roles] })).toBe("monitoring");
       expect(mainWamCan({ roles: [...roles] }, "kelola")).toBe(true);
     }
   });

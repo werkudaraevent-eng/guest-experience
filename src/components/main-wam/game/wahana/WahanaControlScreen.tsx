@@ -1,23 +1,39 @@
 "use client";
 
-import { useState } from "react";
-import { Check, X } from "lucide-react";
-import { ScreenContent } from "@/components/main-wam/shell";
-import { Banner, Button, Pill, Switch, useToast } from "@/components/main-wam/ui";
+import { useEffect, useState } from "react";
+import { CircleCheck } from "lucide-react";
+import { ReasonSheet, ReviewCard } from "@/components/main-wam/panitia/ReviewCard";
+import cards from "@/components/main-wam/panitia/review.module.css";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
+import { ScreenContent } from "@/components/main-wam/shell";
+import { Banner, ConfirmDialog, EmptyState, List, Segmented, SwitchRow, useToast } from "@/components/main-wam/ui";
+import { clock } from "@/lib/main-wam/panitia/format";
+import { WAHANA_REJECT_REASONS, type WahanaControlInput, type WahanaControlView, type WahanaQueueItem } from "@/lib/main-wam/wahana";
 import { mainWamApi } from "@/lib/routes";
-import type { WahanaControlInput, WahanaControlView } from "@/lib/main-wam/wahana";
 import css from "../game.module.css";
-import wcss from "./wahana.module.css";
 
-const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false });
-const clock = (iso: string) => WIB.format(new Date(iso)).replace(":", ".");
+type Tab = "foto" | "wahana";
+type Ride = WahanaControlView["rides"][number];
 
-/** Kendali panitia Wahana Jatim Park 1: foto yang menunggu tinjauan (Sah atau Tolak) dan saklar Aktif/Nonaktif per wahana. */
+/** Kendali Wahana Jatim Park 1: foto yang perlu dicek, dan di tab lain wahana mana yang bisa dipilih peserta. */
 export function WahanaControlScreen({ initial }: { initial: WahanaControlView }) {
   const [view, setView] = useState(initial);
+  const [tab, setTab] = useState<Tab>("foto");
   const [busy, setBusy] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<WahanaQueueItem | null>(null);
+  const [closing, setClosing] = useState<Ride | null>(null);
   const toast = useToast();
+
+  // A live queue: read again every 20 seconds while the screen is in front and nothing is being decided.
+  useEffect(() => {
+    if (view.sample || busy) return;
+    let stale = false;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      mwRequest<WahanaControlView>(mainWamApi.wahanaControl).then(({ data }) => { if (!stale) setView(data); }).catch(() => undefined);
+    }, 20_000);
+    return () => { stale = true; window.clearInterval(timer); };
+  }, [view.sample, busy]);
 
   async function send(input: WahanaControlInput, key: string) {
     setBusy(key);
@@ -27,85 +43,48 @@ export function WahanaControlScreen({ initial }: { initial: WahanaControlView })
       toast.show({ text: message, tone: input.action === "tinjau" && input.status === "sah" ? "success" : "info" });
     } catch (error) {
       toast.show({ text: failText(error), tone: "error" });
+      await mwRequest<WahanaControlView>(mainWamApi.wahanaControl).then(({ data }) => setView(data)).catch(() => undefined);
     } finally {
+      setRejecting(null);
       setBusy(null);
     }
   }
 
-  function toggle(id: string, name: string, next: boolean) {
+  function toggle(ride: Ride, active: boolean) {
+    setClosing(null);
     if (view.sample) {
-      setView(prev => ({ ...prev, rides: prev.rides.map(r => r.id === id ? { ...r, active: next } : r) }));
-      toast.show({ text: `${name} ${next ? "diaktifkan" : "dinonaktifkan"}`, tone: "info" });
+      setView(prev => ({ ...prev, rides: prev.rides.map(r => r.id === ride.id ? { ...r, active } : r) }));
+      toast.show({ text: active ? "Wahana dibuka." : "Wahana ditutup.", tone: "info" });
       return;
     }
-    void send({ action: "aktif", rideId: id, active: next }, `ride-${id}`);
+    void send({ action: "aktif", rideId: ride.id, active }, `ride-${ride.id}`);
   }
 
-  return (
+  const sending = rejecting && busy?.startsWith(`tolak-${rejecting.id}:`) ? busy.slice(`tolak-${rejecting.id}:`.length) : null;
+  return <>
     <ScreenContent>
-      <div className={css.stack}>
-        {!view.sample && (
-          <section className={css.stack} aria-label="Foto menunggu tinjauan">
-            <div className={css.row}>
-              <p className={css.kicker}>Menunggu tinjauan</p>
-              <Pill tone={view.queue.length ? "warning" : "neutral"}>{`${view.queue.length} foto`}</Pill>
-            </div>
-            {!view.queue.length && <p className={css.body}>Belum ada foto wahana yang perlu ditinjau.</p>}
-            {view.queue.map(item => (
-              <div key={item.id} className={css.card}>
-                {item.photoUrl ? (
-                  // A private photo behind a short-lived storage address: a plain <img>.
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className={wcss.photo} src={item.photoUrl} alt={`Foto ${item.riderName} di ${item.rideName}`} decoding="async" />
-                ) : (
-                  <Banner tone="warning">Foto belum dapat dibuka. Muat ulang halaman.</Banner>
-                )}
-                <div className={css.row}>
-                  <div>
-                    <p className={css.rideName}>{item.rideName}</p>
-                    <p className={css.rideMeta}>{item.groupLabel} · +{item.points} poin</p>
-                    <p className={css.rideMeta}>
-                      {[item.riderName, item.photographerName && item.photographerName !== item.riderName ? `difoto ${item.photographerName}` : "", clock(item.at)].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                </div>
-                <div className={css.rowWrap}>
-                  <Button icon={<Check />} loading={busy === `sah-${item.id}`} disabled={!!busy}
-                    onClick={() => void send({ action: "tinjau", submissionId: item.id, status: "sah" }, `sah-${item.id}`)}>
-                    Sah
-                  </Button>
-                  <Button variant="secondary" icon={<X />} loading={busy === `tolak-${item.id}`} disabled={!!busy}
-                    onClick={() => void send({ action: "tinjau", submissionId: item.id, status: "ditolak" }, `tolak-${item.id}`)}>
-                    Tolak
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
+      {view.sample && <Banner tone="warning">Mode demo, data contoh. Perubahan tidak disimpan.</Banner>}
+      <Segmented<Tab> label="Wahana Jatim Park 1" value={tab} onChange={setTab}
+        options={[{ value: "foto", label: `Perlu dicek (${view.queue.length})` }, { value: "wahana", label: "Buka tutup wahana" }]} />
 
-        <p className={css.body}>Matikan wahana bila sedang antre panjang atau tutup. Status perawatan tidak ditampilkan ke peserta.</p>
-        {!view.rides.length && <p className={css.body}>Daftar wahana belum disiapkan. Tambahkan dari Admin WAM, menu Game dan WLM.</p>}
-        {view.rides.map(r => (
-          <div key={r.id} className={css.card}>
-            <div className={css.row}>
-              <div>
-                <p className={css.rideName}>{r.name}</p>
-                <p className={css.rideMeta}>{r.tier} · +{r.points} poin{r.reserve ? " · Cadangan" : ""}</p>
-              </div>
-              <div className={css.rowWrap}>
-                <Pill tone={r.active ? "success" : "neutral"}>{r.active ? "Aktif" : "Mati"}</Pill>
-                <Switch
-                  checked={r.active}
-                  label={`Aktifkan ${r.name}`}
-                  disabled={busy === `ride-${r.id}`}
-                  onChange={next => toggle(r.id, r.name, next)}
-                />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {tab === "foto" ? <div className={cards.list}>
+        {!view.queue.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Tidak ada foto yang menunggu">Foto baru muncul di sini sendiri.</EmptyState></section>}
+        {view.queue.map(item => <ReviewCard key={item.id} photo={item.photoUrl} alt={`Foto ${item.riderName} di ${item.rideName}`} title={item.rideName} team={item.groupLabel}
+          busy={!!busy} approving={busy === `sah-${item.id}`} onReject={() => setRejecting(item)}
+          onApprove={() => void send({ action: "tinjau", submissionId: item.id, status: "sah" }, `sah-${item.id}`)}>
+          <p className={cards.line}>{[item.riderName, item.photographerName && item.photographerName !== item.riderName ? `difoto ${item.photographerName}` : "", `jam ${clock(item.at)}`].filter(Boolean).join(", ")}</p>
+        </ReviewCard>)}
+      </div> : <>
+        <p className={css.body}>Tutup wahana yang antre panjang atau sedang berhenti. Peserta tidak bisa memilihnya sampai dibuka lagi.</p>
+        {view.rides.length ? <List>
+          {view.rides.map(ride => <SwitchRow key={ride.id} inList title={ride.name} sub={`${ride.active ? "Bisa dipilih peserta" : "Ditutup"}${ride.reserve ? ", cadangan" : ""}`} checked={ride.active} disabled={!!busy}
+            onChange={next => (next ? toggle(ride, true) : setClosing(ride))} />)}
+        </List> : <p className={css.body}>Daftar wahana belum disiapkan. Tambahkan di Admin WAM 2026, Game dan WLM.</p>}
+      </>}
     </ScreenContent>
-  );
+    <ReasonSheet open={!!rejecting} subject={rejecting ? `${rejecting.groupLabel}, ${rejecting.rideName}` : undefined} reasons={WAHANA_REJECT_REASONS} busy={!!busy} sending={sending} onClose={() => setRejecting(null)}
+      onPick={reason => { if (rejecting) void send({ action: "tinjau", submissionId: rejecting.id, status: "ditolak", note: reason }, `tolak-${rejecting.id}:${reason}`); }} />
+    <ConfirmDialog open={!!closing} title={`Tutup ${closing?.name ?? ""}?`} body="Peserta tidak bisa memilih wahana ini sampai kamu membukanya lagi." confirmLabel="Tutup wahana"
+      onCancel={() => setClosing(null)} onConfirm={() => { if (closing) toggle(closing, false); }} />
+  </>;
 }

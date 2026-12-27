@@ -1,6 +1,6 @@
 /*
  * The photographer gallery (docs/main-wam/KONTRAK.md, keputusan 43): photographers from outside the company upload through
- * a private link (no WAM account), their photos form their own albums, and the albums show in the app's Galeri, tab "Fotografer".
+ * a private link (no WAM account), their photos form their own albums, and the albums show in the app's Galeri, tab "Acara".
  * Kept apart from the participants' photos (mw_photos): never in the Momen stack, the Mozaik, the missions or Fotoku/Ditandai.
  * These are the shapes the portal, the admin and the app share. Pure.
  */

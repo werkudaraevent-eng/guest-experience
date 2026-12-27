@@ -14,6 +14,7 @@ export const enUnduh: Record<keyof typeof idUnduh, string> = {
   "unduh.bar.live": "{n, plural, one {# photo selected} other {# photos selected}}",
 
   "unduh.menu.title": "Selection",
+  "unduh.menu.allEvent": "Select all event photos",
   "unduh.menu.allAlbum": "Select all in this album",
   "unduh.menu.allMine": "Select all in My photos",
   "unduh.menu.allTagged": "Select all in Tagged",
@@ -27,7 +28,6 @@ export const enUnduh: Record<keyof typeof idUnduh, string> = {
   "unduh.menu.done": "{n, plural, one {# photo selected} other {# photos selected}}",
 
   "unduh.all": "Download all ({n, plural, one {# photo} other {# photos}})",
-  "unduh.allAria": "Download all photos in {title}, {n, plural, one {# photo} other {# photos}}",
 
   "unduh.sheet.title": "Download photos",
   "unduh.sheet.counting": "Counting the photos…",

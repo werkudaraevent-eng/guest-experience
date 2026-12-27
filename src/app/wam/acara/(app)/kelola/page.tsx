@@ -1,24 +1,31 @@
-import { PanitiaHub } from "@/components/main-wam/panitia/PanitiaHub";
+import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
 import { KeepScreen } from "@/components/main-wam/shell";
+import { fieldViewOf } from "@/lib/main-wam/access";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
+import { fieldBoard } from "@/lib/server/main-wam/panitia/lapangan";
 import { panitiaHome } from "@/lib/server/main-wam/panitia/summary";
-import { kelolaTiles } from "@/lib/main-wam/panitia/attention";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Panitia · WAM", robots: { index: false } };
+export const metadata = { title: "Lapangan · WAM", robots: { index: false } };
 
 /**
- * K01 Panitia: the hub behind the fifth tab (Kelola, Perlu perhatian, sessions running now). Same gate
- * as the tools under it: panitia and Admin WAM; anyone else, not found. A part that cannot be read is left out.
+ * The hub behind the fifth tab (owner, 26 Dec 2026): Lapangan for every Navigator WAM, Monitoring for Panitia WAM.
+ * Anyone else: not found. The tools under it keep their own gate ("lapangan" or "kelola").
  */
-export default async function PanitiaPage() {
-  const context = await requireActionPage("kelola", mainWamPath.committee);
+export default async function FieldPage() {
+  const context = await requireActionPage("lapangan", mainWamPath.committee);
   const now = new Date();
-  const [home, misiCfg] = await Promise.all([
-    panitiaHome(context, now).catch(() => ({ tiles: kelolaTiles(context.settings.modules, 0), attention: [], running: [] })),
-    missionSettings().catch(() => null),
+  const monitoring = fieldViewOf(context.viewer) === "monitoring";
+  const [board, home, missions] = await Promise.all([
+    fieldBoard(context, now),
+    monitoring ? panitiaHome(context, now).catch(() => null) : null,
+    monitoring ? missionSettings().catch(() => null) : null,
   ]);
-  return <KeepScreen><PanitiaHub tiles={home.tiles} attention={home.attention} running={home.running} rankingOpen={misiCfg?.leaderboardOpen ?? false} /></KeepScreen>;
+  return <KeepScreen>
+    <FieldHub view={monitoring ? "monitoring" : "lapangan"} initial={board} missions={context.settings.modules.misi}
+      // The reports are already counted under Perlu dicek.
+      attention={home?.attention.filter(item => item.key !== "laporan")} rankingOpen={monitoring ? missions?.leaderboardOpen ?? false : undefined} />
+  </KeepScreen>;
 }

@@ -449,56 +449,56 @@ describe("select mode in Ditandai", () => {
   });
 });
 
-describe("select mode in the Fotografer tab", () => {
-  const album = sampleAlbums[3]; // Pemaparan departemen, Rina Lensa, 124 photos
+describe("select mode in the Acara tab", () => {
+  const album = sampleAlbums[2]; // Team building, Rina Lensa, 86 photos
   const pages = sampleAlbumPages();
   const answers = (url: string): unknown => {
     if (url === mainWamApi.photographerAlbums) return { albums: sampleAlbums, migrated: true };
-    if (url === mainWamApi.photographerAlbum(album.id)) return { items: pages[album.id].items, next: null, total: 124, migrated: true };
+    if (url === mainWamApi.photographerAlbum(album.id)) return { items: pages[album.id].items, next: null, total: 86, migrated: true };
     if (url === mainWamApi.photographerAlbumIds(album.id)) {
-      return { items: Array.from({ length: 124 }, (_, n) => ({ id: `00000000-0000-4000-8f02-${String(n).padStart(12, "0")}`, takenAt: new Date(Date.UTC(2027, 0, 5, 1, 0, n * 30)).toISOString(), bytes: 1_500_000 })), next: null, total: 124, migrated: true } satisfies IdPage;
+      return { items: Array.from({ length: 86 }, (_, n) => ({ id: `00000000-0000-4000-8f02-${String(n).padStart(12, "0")}`, takenAt: new Date(Date.UTC(2027, 0, 5, 1, 0, n * 30)).toISOString(), bytes: 1_500_000 })), next: null, total: 86, migrated: true } satisfies IdPage;
     }
     return {};
   };
 
-  it("an album downloads from the album list's own button, in parts of 40, named for the album and its photographer", async () => {
+  it("a picked album downloads with its own button, in parts of 40, named for the album and its photographer", async () => {
     handler = answers;
     const { demo, saved, fetched } = fakeDownload();
-    ui({ tab: "fotografer", download: demo });
-    fireEvent.click(await screen.findByRole("button", { name: "Unduh semua foto di Pemaparan departemen, 124 foto" }));
-    await waitFor(() => expect(saved).toHaveLength(4));
-    expect(saved.map(file => file.name)).toEqual([1, 2, 3, 4].map(n => `WAM-2026_Pemaparan-departemen-Rina-Lensa_bagian-${n}-dari-4.zip`));
+    ui({ tab: "fotografer", album: album.id, download: demo });
+    fireEvent.click(await screen.findByRole("button", { name: "Unduh semua (86 foto)" }));
+    await waitFor(() => expect(saved).toHaveLength(3));
+    expect(saved.map(file => file.name)).toEqual([1, 2, 3].map(n => `WAM-2026_Team-building-Rina-Lensa_bagian-${n}-dari-3.zip`));
     expect(request).toHaveBeenCalledWith(mainWamApi.photographerAlbumIds(album.id));
-    expect(fetched).toHaveLength(124);
+    expect(fetched).toHaveLength(86);
     expect(fetched[0]).toBe(mainWamApi.photographerDownload("00000000-0000-4000-8f02-000000000000"));
     const sizes = await Promise.all(saved.map(async file => Object.keys(await readUnzip(file.blob)).length));
-    expect(sizes).toEqual([40, 40, 40, 4]);
+    expect(sizes).toEqual([40, 40, 6]);
   });
 
-  it("inside an album: Pilih, tiles toggle, 'Pilih semua di album ini' reads the album's id list, 'Unduh semua (124 foto)' says the whole count", async () => {
+  it("inside an album: Pilih, tiles toggle, 'Pilih semua di album ini' reads the album's id list, 'Unduh semua (86 foto)' says the whole count", async () => {
     handler = answers;
     const { demo, saved } = fakeDownload();
     const { slot } = ui({ tab: "fotografer", album: album.id, download: demo });
-    const grid = await screen.findByRole("list", { name: "Foto di album Pemaparan departemen" });
-    expect(screen.getByRole("button", { name: "Unduh semua (124 foto)" })).toBeTruthy();
+    const grid = await screen.findByRole("list", { name: "Foto di album Team building" });
+    expect(screen.getByRole("button", { name: "Unduh semua (86 foto)" })).toBeTruthy();
     fireEvent.click(slot.getByRole("button", { name: "Pilih" }));
     expect(within(grid).getAllByRole("button").every(tile => tile.getAttribute("aria-pressed") === "false")).toBe(true);
     fireEvent.click(within(grid).getAllByRole("button")[0]);
     fireEvent.click(screen.getByRole("button", { name: "Menu pilihan" }));
     const menu = screen.getByRole("dialog", { name: "Pilihan" });
-    expect(within(menu).getByText("124 foto")).toBeTruthy();
+    expect(within(menu).getByText("86 foto")).toBeTruthy();
     fireEvent.click(within(menu).getByRole("button", { name: /Pilih semua di album ini/ }));
-    await waitFor(() => expect(within(screen.getByRole("group", { name: "Pilihan foto" })).getByText("125 dipilih")).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByRole("group", { name: "Pilihan foto" })).getByText("87 dipilih")).toBeTruthy());
     // The photo picked from the grid is not one of the ids (sample ids differ): they add up, nothing is dropped or doubled.
     fireEvent.click(within(screen.getByRole("group", { name: "Pilihan foto" })).getByRole("button", { name: "Unduh" }));
-    await waitFor(() => expect(saved).toHaveLength(4));
-    expect(saved[0].name).toBe("WAM-2026_Pemaparan-departemen-Rina-Lensa_bagian-1-dari-4.zip");
+    await waitFor(() => expect(saved).toHaveLength(3));
+    expect(saved[0].name).toBe("WAM-2026_Team-building-Rina-Lensa_bagian-1-dari-3.zip");
   });
 
   it("is not offered for an album with no photo (nothing to select or download)", async () => {
     handler = url => (url === mainWamApi.photographerAlbums ? { albums: sampleAlbums, migrated: true } : { items: [], next: null, total: 0, migrated: true });
     const { slot } = ui({ tab: "fotografer", album: sampleAlbums[5].id });
-    await screen.findByText("Belum ada foto dari fotografer");
+    await screen.findByText("Belum ada foto acara");
     expect(slot.queryByRole("button", { name: "Pilih" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Unduh semua \(/ })).toBeNull();
   });

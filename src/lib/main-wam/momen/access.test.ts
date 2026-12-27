@@ -38,6 +38,8 @@ describe("one photo's access", () => {
     expect(canOpenFile(panitia, hidden, now)).toBe(true);
     expect(moderates(panitia)).toBe(true);
     expect(moderates(rani)).toBe(false);
+    // The interns run the event on the ground (owner, 26 Dec 2026).
+    expect(moderates({ ...rani, position: "Intern Event" })).toBe(true);
   });
 
   it("lets only the owner delete (panitia go through moderation); anyone who sees it (not the owner) report", () => {

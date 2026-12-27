@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceError } from "@/lib/server/config";
 
 /*
- * The app's side of the photographer gallery (Galeri → Fotografer): the same gate as Momen's reads (no session 401, Main WAM not for the
+ * The app's side of the photographer gallery (Galeri → Acara): the same gate as Momen's reads (no session 401, Main WAM not for the
  * person 404), then only what is shown. The files redirect to a short-lived address; a download is the 2560 px copy.
  */
 
@@ -31,7 +31,7 @@ const url = (path: string) => new Request(`https://wam.example/api/wam/acara/fot
 beforeEach(() => { gate = "ok"; calls.length = 0; });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("Galeri → Fotografer's APIs", () => {
+describe("Galeri → Acara's APIs", () => {
   it("refuse without a session (401) and for someone Main WAM is not for (404), before reading anything", async () => {
     for (const code of [401, 404] as const) {
       gate = code;
@@ -46,7 +46,8 @@ describe("Galeri → Fotografer's APIs", () => {
     expect((await albums.GET()).status).toBe(200);
     const page = await album.GET(url(`/album/${ID}?sebelum=f~x`), { params: Promise.resolve({ id: ID }) });
     expect(page.status).toBe(200);
-    expect(calls).toEqual(["albums", `album:${ID}:f~x`]);
+    expect((await album.GET(url("/album/semua"), { params: Promise.resolve({ id: "semua" }) })).status).toBe(200);
+    expect(calls).toEqual(["albums", `album:${ID}:f~x`, "album:semua:-"]);
   });
 
   it("answer 404 for a hidden album and 422 for an id that is not one", async () => {

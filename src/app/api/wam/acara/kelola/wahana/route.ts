@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** GET: every ride with its switch and the Wahana photos waiting for review (panitia). */
 export async function GET() {
   return handle(async () => {
-    apiOnlyFor(await requireMainWamApi(), "kelola");
+    apiOnlyFor(await requireMainWamApi(), "lapangan");
     return success(await wahanaControlView(), "Kendali Wahana dimuat.");
   });
 }
@@ -17,10 +17,10 @@ export async function GET() {
 /** POST {action: "tinjau", submissionId, status: "sah" | "ditolak", note?} or {action: "aktif", rideId, active} (panitia) → the screen again. */
 export async function POST(request: Request) {
   return handle(async () => {
-    apiOnlyFor(await requireMainWamApi(), "kelola");
+    apiOnlyFor(await requireMainWamApi(), "lapangan");
     checkOrigin(request);
     const input = validate(wahanaControlSchema, await readJson(request, 2_000));
-    const message = input.action === "aktif" ? (input.active ? "Wahana diaktifkan." : "Wahana dinonaktifkan.") : input.status === "sah" ? "Foto sah." : "Foto ditolak.";
+    const message = input.action === "aktif" ? (input.active ? "Wahana dibuka." : "Wahana ditutup.") : input.status === "sah" ? "Foto disetujui." : "Foto ditolak.";
     return success(await wahanaControl(input), message);
   });
 }

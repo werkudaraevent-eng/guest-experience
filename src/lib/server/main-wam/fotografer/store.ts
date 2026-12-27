@@ -4,7 +4,7 @@ import type { PhotoCursor } from "@/lib/main-wam/fotografer/schema";
 import { FOTOGRAFER_MIGRATION } from "@/lib/main-wam/fotografer/limits";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { mwFail, mwMissing, type DbError } from "../errors";
-import { hashLink, linkHint, sameHash } from "./token";
+import { hashLink, linkHint, newLink, sameHash } from "./token";
 
 /*
  * The photographers' tables (migration 202612060001): everything that reads or writes a row is here, so the rest of the code
@@ -88,6 +88,20 @@ export async function updatePhotographer(id: string, patch: { name?: string; stu
   const { data, error } = await db().from("mw_photographers").update(row).eq("id", id).select("id");
   if (error) return fail(error);
   return (data ?? []).length > 0;
+}
+
+/** The team's own entry (team.ts), made the first time someone sends a photo. Its link is a random one nobody has. */
+export async function ensureTeamEntry(id: string, name: string): Promise<PhotographerRow> {
+  const found = await photographerById(id);
+  if (found) return found;
+  const link = newLink();
+  const { data, error } = await db().from("mw_photographers").insert({ id, name, token_hash: hashLink(link), token_hint: linkHint(link), created_by: "Lapangan (otomatis)" }).select(PHOTOGRAPHER_COLUMNS).single();
+  if (error) {
+    // Two first photos at once: the other one made it.
+    if (error.code === "23505") { const again = await photographerById(id); if (again) return again; }
+    return fail(error);
+  }
+  return photographerOf(data as Raw);
 }
 
 /** A new link for a photographer: the old one stops at once, and a revoked or expired state is cleared. */
@@ -199,9 +213,11 @@ export async function photosByIds(ids: string[]): Promise<PhotoRow[]> {
   return ((data ?? []) as Raw[]).map(photoOf);
 }
 
-/** How many photos a photographer's link holds now (deleted ones are not counted). */
-export async function countPhotos(photographerId: string): Promise<number> {
-  const { count, error } = await db().from("mw_photographer_photos").select("id", { count: "exact", head: true }).eq("photographer_id", photographerId).is("deleted_at", null);
+/** How many photos a photographer's link holds now (deleted ones are not counted); `sender`: only those of one sender (team.ts). */
+export async function countPhotos(photographerId: string, sender?: string): Promise<number> {
+  let query = db().from("mw_photographer_photos").select("id", { count: "exact", head: true }).eq("photographer_id", photographerId).is("deleted_at", null);
+  if (sender) query = query.like("client_id", `${sender}%`);
+  const { count, error } = await query;
   if (error) { if (mwMissing(error)) return 0; fail(error); }
   return count ?? 0;
 }
@@ -226,6 +242,10 @@ export async function insertPhoto(photo: NewPhoto): Promise<PhotoRow> {
 export type PhotoQuery = {
   /** Only this photographer's, or only this album's (or both). */
   photographerId?: string; albumId?: string;
+  /** Only these albums' (one session's albums of several photographers), or every album's but these (all of them, without the hidden ones). */
+  albumIds?: string[]; notAlbumIds?: string[];
+  /** Only the photos whose client id starts with this sender's mark (hex, team.ts). */
+  sender?: string;
   /** Hidden photos too (the admin); never deleted ones. */
   includeHidden?: boolean;
   cursor?: PhotoCursor | null; limit: number;
@@ -236,6 +256,9 @@ export async function listPhotoRows(query: PhotoQuery): Promise<{ data: PhotoRow
   let request = db().from("mw_photographer_photos").select(PHOTO_COLUMNS).is("deleted_at", null);
   if (query.photographerId) request = request.eq("photographer_id", query.photographerId);
   if (query.albumId) request = request.eq("album_id", query.albumId);
+  if (query.albumIds) request = request.in("album_id", query.albumIds);
+  if (query.notAlbumIds?.length) request = request.not("album_id", "in", `(${query.notAlbumIds.join(",")})`);
+  if (query.sender) request = request.like("client_id", `${query.sender}%`);
   if (!query.includeHidden) request = request.is("hidden_at", null);
   if (query.cursor) request = request.or(`taken_at.lt.${query.cursor.at},and(taken_at.eq.${query.cursor.at},id.lt.${query.cursor.id})`);
   const { data, error } = await request.order("taken_at", { ascending: false }).order("id", { ascending: false }).limit(query.limit + 1);

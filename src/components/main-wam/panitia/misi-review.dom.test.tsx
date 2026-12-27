@@ -26,13 +26,13 @@ describe("Persetujuan Misi", () => {
   it("is empty while nothing waits: no sample rows", () => {
     show([]);
     expect(screen.getByText("Belum ada foto misi yang perlu diputuskan.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Setuju" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Setujui" })).toBeNull();
   });
 
   it("approves on the server and shows the queue that is left", async () => {
     net.items = [item("dua")];
     show([item("satu"), item("dua")]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Setuju" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Setujui" })[0]);
     await waitFor(() => expect(screen.queryByText("Misi satu")).toBeNull());
     expect(net.calls[0]).toEqual(["/api/wam/acara/kelola/misi/satu", { method: "POST", json: { status: "disetujui", note: "" } }]);
     expect(screen.getByText("Misi dua")).toBeTruthy();

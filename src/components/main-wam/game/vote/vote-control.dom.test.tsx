@@ -135,7 +135,7 @@ describe("Ruang kontrol Karaoke", () => {
     expect(screen.getByText("Sedang dinilai")).toBeTruthy();
     await tap("Tutup penilaian", dialog());
     expect(screen.getByRole("heading", { name: active.group })).toBeTruthy();
-    await tap(`Tampilkan ${last.group} sekarang`);
+    await tap(`Panggil ${last.group} dulu`);
     expect(screen.getByRole("button", { name: `Buka penilaian ${last.group}` })).toBeTruthy();
   });
 });

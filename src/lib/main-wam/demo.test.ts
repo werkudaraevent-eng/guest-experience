@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mainWamCan, mainWamRole, showsCommitteeTab } from "./access";
+import { mainWamCan, mainWamRole, fieldViewOf } from "./access";
 import {
   DEMO_ROLE_COOKIE, DEMO_WRITE_MESSAGE, demoRoleCookie, demoRoles, demoViewer, effectiveModules, isSimulated, ownDemoRole, parseDemoRole, sampleOnlyFor, sampleShiftDays, shiftSample, wibToday,
 } from "./demo";
@@ -71,7 +71,7 @@ describe("the role drawn (Lihat sebagai)", () => {
     const { roles, demo } = demoViewer({ roles: [], tester: true }, "panitia");
     expect(roles).toEqual(["panitia"]);
     expect(demo).toEqual({ canSwitch: true, role: "panitia", simulated: true, realRoles: [] });
-    expect(showsCommitteeTab({ roles })).toBe(true);
+    expect(fieldViewOf({ roles })).toBe("monitoring");
     expect(mainWamCan({ roles }, "kelola")).toBe(true);
     expect(mainWamRole({ roles: demoRoles("bod") })).toBe("bod");
     expect(mainWamCan({ roles: demoRoles("bod") }, "awarding-setujui")).toBe(true);

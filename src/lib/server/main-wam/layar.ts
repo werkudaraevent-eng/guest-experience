@@ -288,9 +288,9 @@ export async function liveGames(): Promise<LayarGame[]> {
   return (await mainWamSettingsState()).moduleConfig.layar?.live ?? [];
 }
 
-/** Whether this person may open a game's Lihat live: once it is switched on, and the panitia always. */
+/** Whether this person may open a game's Lihat live: once it is switched on, and whoever runs the game always. */
 export async function mayWatchLive(context: MainWamContext, game: LayarGame): Promise<boolean> {
-  return moduleAllows(context.viewer, "kelola", context.settings.modules) || (await liveGames()).includes(game);
+  return moduleAllows(context.viewer, "lapangan", context.settings.modules) || (await liveGames()).includes(game);
 }
 
 /** The panitia's switch of one game; the other games stay as they are. */

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Kendali Vote · WAM", robots: { index: false } };
 
 export default async function VoteControlPage() {
-  await requireActionPage("kelola", "/wam2026/kelola/game/vote");
+  await requireActionPage("lapangan", "/wam2026/kelola/game/vote");
   const initial = await voteBoard(new Date());
   return <><PanitiaTvLink game="vote" /><VoteControlScreen initial={initial} /></>;
 }

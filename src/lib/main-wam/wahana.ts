@@ -124,6 +124,14 @@ export const wahanaPhotoConfirmSchema = wahanaPhotoStartSchema.extend({
 });
 export type WahanaPhotoConfirm = z.infer<typeof wahanaPhotoConfirmSchema>;
 
+/** Why a ride photo is refused: the rider reads the sentence (the note of the review). */
+export const WAHANA_REJECT_REASONS = [
+  "Foto kurang jelas. Ambil ulang di tempat terang.",
+  "Orangnya tidak terlihat di foto.",
+  "Wahananya tidak terlihat di foto.",
+  "Foto bukan di wahana ini.",
+] as const;
+
 export const wahanaControlSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("tinjau"),

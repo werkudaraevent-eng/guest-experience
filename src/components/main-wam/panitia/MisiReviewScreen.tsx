@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
-import { Button, Pill, Segmented, Sheet, useToast } from "@/components/main-wam/ui";
+import { Segmented, useToast } from "@/components/main-wam/ui";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { MISI_REJECT_REASONS, type MisiReviewItem } from "@/lib/main-wam/misi/panitia-review";
 import { hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamApi } from "@/lib/routes";
 import css from "../game/game.module.css";
-import photoCss from "../game/wahana/wahana.module.css";
+import { ReasonSheet, ReviewCard } from "./ReviewCard";
+import cards from "./review.module.css";
 
 type Scope = MisiReviewItem["scope"];
 type Queue = { items: MisiReviewItem[] };
 
-/** Persetujuan Misi: foto misi yang menunggu keputusan panitia, antrean yang sama dengan Admin WAM (Misi, Tinjauan). */
+/** Foto misi: foto misi yang menunggu keputusan panitia, antrean yang sama dengan Admin WAM (Misi, Tinjauan). */
 export function MisiReviewScreen({ initial }: { initial: MisiReviewItem[] }) {
   const [items, setItems] = useState(initial);
   const [scope, setScope] = useState<Scope>(() => (initial.length && !initial.some(item => item.scope === "kelompok") ? "mandiri" : "kelompok"));
@@ -54,53 +54,24 @@ export function MisiReviewScreen({ initial }: { initial: MisiReviewItem[] }) {
     <ScreenContent>
       <div className={css.stack}>
         <Segmented<Scope>
-          label="Tab Persetujuan Misi"
+          label="Foto misi"
           value={scope}
           onChange={setScope}
           options={[{ value: "kelompok", label: `Kelompok (${count("kelompok")})` }, { value: "mandiri", label: `Mandiri (${count("mandiri")})` }]}
         />
         {!shown.length && <p className={css.body}>Belum ada foto misi yang perlu diputuskan.</p>}
         {shown.map(item => (
-          <section key={item.id} className={css.card}>
-            {item.hasPhoto && (
-              // A private photo behind a short-lived storage address: a plain <img>.
-              // eslint-disable-next-line @next/next/no-img-element
-              <a href={mainWamApi.missionProofPhoto(item.id)} target="_blank" rel="noreferrer"><img className={photoCss.photo} src={mainWamApi.missionProofPhoto(item.id)} alt={`Foto ${item.person} untuk ${item.title}`} loading="lazy" decoding="async" /></a>
-            )}
-            <div className={css.row}>
-              <div>
-                <p className={css.kicker}>{item.group || "Tanpa kelompok"}</p>
-                <h2 className={css.heading}>{item.title}</h2>
-              </div>
-              <Pill tone="warning">+{item.points}</Pill>
-            </div>
-            <p className={css.body}>{item.person} · dikirim {hhmm(item.submittedAt)}</p>
-            {item.tagged.length > 0 && <p className={css.body}>Ditandai: {item.tagged.join(", ")}</p>}
-            {item.rules.length > 0 && <p className={css.body}>Syarat: {item.rules.join(" · ")}</p>}
-            <div className={css.rowWrap}>
-              <Button size="m" icon={<Check />} loading={busy === `${item.id}:disetujui:`} disabled={!!busy} onClick={() => void decide(item, "disetujui")}>Setuju</Button>
-              <Button size="m" variant="danger-outline" icon={<X />} disabled={!!busy} onClick={() => setRejecting(item)}>Tolak</Button>
-            </div>
-          </section>
+          <ReviewCard key={item.id} photo={item.hasPhoto ? mainWamApi.missionProofPhoto(item.id) : undefined} alt={`Foto ${item.person} untuk ${item.title}`} title={item.title} team={item.group || "Tanpa kelompok"}
+            busy={!!busy} approving={busy === `${item.id}:disetujui:`} onApprove={() => void decide(item, "disetujui")} onReject={() => setRejecting(item)}>
+            <p className={cards.line}>Dikirim {item.person}, jam {hhmm(item.submittedAt)}</p>
+            {item.tagged.length > 0 && <p className={cards.line}>Bersama {item.tagged.join(", ")}</p>}
+            {item.rules.length > 0 && <p className={cards.line}>Syaratnya: {item.rules.join(" · ")}</p>}
+          </ReviewCard>
         ))}
 
-        <Sheet
-          open={!!rejecting}
-          onClose={() => setRejecting(null)}
-          locked={!!busy}
-          title="Alasan menolak"
-          subtitle={rejecting ? `${rejecting.person} · ${rejecting.title}` : undefined}
-        >
-          {rejecting && (
-            <div className={css.stack}>
-              {MISI_REJECT_REASONS.map(reason => (
-                <Button key={reason} block variant="secondary" loading={busy === `${rejecting.id}:ditolak:${reason}`} disabled={!!busy} onClick={() => void decide(rejecting, "ditolak", reason)}>
-                  {reason}
-                </Button>
-              ))}
-            </div>
-          )}
-        </Sheet>
+        <ReasonSheet open={!!rejecting} subject={rejecting ? `${rejecting.person}, ${rejecting.title}` : undefined} reasons={MISI_REJECT_REASONS} busy={!!busy}
+          sending={rejecting && busy?.startsWith(`${rejecting.id}:ditolak:`) ? busy.slice(`${rejecting.id}:ditolak:`.length) : null}
+          onClose={() => setRejecting(null)} onPick={reason => { if (rejecting) void decide(rejecting, "ditolak", reason); }} />
       </div>
     </ScreenContent>
   );

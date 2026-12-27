@@ -630,7 +630,7 @@ export const mainWamPath = {
   mosaic: (mark = false) => `${MAIN_WAM_PATH}/momen/mozaik${mwQuery({ tandai: mark ? "1" : undefined })}`,
 
   /* C · panitia and BOD */
-  /** K01 Panitia, the hub behind the fifth tab: Kelola (5 shortcuts, 4 without Absen QR) and Perlu perhatian. Panitia only (the tab); the tools below open from it. */
+  /** The hub behind the fifth tab: Lapangan (Navigator WAM) or Monitoring (Panitia WAM); the tools below open from it. */
   committee: `${MAIN_WAM_PATH}/kelola`,
   /** K02 Rundown live, on a day (1–4). */
   rundownLive: (day?: number) => `${MAIN_WAM_PATH}/kelola/rundown${mwQuery({ hari: day })}`,
@@ -647,6 +647,8 @@ export const mainWamPath = {
   moderation: (tab?: "dilaporkan" | "disembunyikan") => `${MAIN_WAM_PATH}/kelola/moderasi${mwQuery({ lihat: tab === "disembunyikan" ? tab : undefined })}`,
   /** K09 Kelompok: the kelompok, their names and koordinator, and who moves where (KONTRAK 49). */
   groupsManage: `${MAIN_WAM_PATH}/kelola/kelompok`,
+  /** Unggah ke Galeri: the team's photos into the participants' Galeri (Navigator WAM and Panitia WAM). */
+  teamGallery: `${MAIN_WAM_PATH}/kelola/galeri`,
 
   /* D · modul */
   /** A01 Scan QR absen in the app. */
@@ -670,6 +672,10 @@ export const mainWamPath = {
   game: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}`,
   /** The panitia's control of a game during the event. */
   gameControl: (game: string) => `${MAIN_WAM_PATH}/kelola/game/${enc(game)}`,
+  /** Which games show Lihat live to participants (panitia). */
+  liveManage: `${MAIN_WAM_PATH}/kelola/game`,
+  /** Who has filled Jejak karbon, and filling it for someone (panitia). */
+  carbonManage: `${MAIN_WAM_PATH}/kelola/karbon`,
   /** What the game's big screen shows, on a phone ("Lihat live"). */
   gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
 
@@ -697,6 +703,8 @@ export const mainWamApi = {
   layar: (game: string) => `${MAIN_WAM_API}/layar/${enc(game)}`,
   /** GET {games}: the games whose Lihat live is on for participants. */
   liveGames: `${MAIN_WAM_API}/layar`,
+  /** GET: the board behind the fifth tab (what is open now and the next step of each game; Monitoring also who opened it); `fresh` skips the shared copy. */
+  fieldBoard: (fresh = false) => `${MAIN_WAM_API}/kelola/lapangan${mwQuery({ segar: fresh ? 1 : undefined })}`,
   /** PUT {game, on} → {games}: switches a game's Lihat live on or off (panitia). */
   liveControl: `${MAIN_WAM_API}/kelola/live`,
   /** GET: the open Vote umum session (else the next one) as I see it; POST {sessionId, scores} → the same: my ballot, while it is open (21b). */
@@ -750,10 +758,10 @@ export const mainWamApi = {
   photoDownload: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1" })}`,
   /** GET: the same large file but its bytes through the server (same-origin), for a browser whose storage does not allow reading it (ZIP and capture time). Used only when the direct address fails. */
   photoCopy: (id: string) => `${MAIN_WAM_API}/momen/${enc(id)}/berkas${mwQuery({ ukuran: "besar", unduh: "1", salin: "1" })}`,
-  /* Galeri, tab Fotografer (keputusan 43): the photographers' albums; the same access as Momen. */
+  /* Galeri, tab Acara (keputusan 43): the photographers' and the team's albums; the same access as Momen. `id`: "semua" (ALL_ALBUMS) or an album's id, which stands for every album of the same session or day. */
   /** GET: the albums that have shown photos (with their photographer and a small cover). */
   photographerAlbums: `${MAIN_WAM_API}/fotografer`,
-  /** GET ?sebelum=<cursor "f~…">: one page (60) of a shown album, newest capture first; the first page carries the total. */
+  /** GET ?sebelum=<cursor "f~…">: one page (60) of that scope, newest capture first; the first page carries the total. */
   photographerAlbum: (id: string, before?: string) => `${MAIN_WAM_API}/fotografer/album/${enc(id)}${mwQuery({ sebelum: before })}`,
   /** GET: a photo's file, a redirect to storage: sedang = 640 px, kecil = 320 px, besar = 2560 px. */
   photographerFile: (id: string, size: "kecil" | "sedang" | "besar" = "besar") => `${MAIN_WAM_API}/fotografer/foto/${enc(id)}/berkas${mwQuery({ ukuran: size })}`,
@@ -804,6 +812,13 @@ export const mainWamApi = {
   choiceExport: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/unduh`,
   /** GET: reported and hidden photos and comments (K08). */
   moderation: `${MAIN_WAM_API}/kelola/moderasi`,
+  /** GET ?sebelum=<cursor>: photos the team sent to Galeri (a Navigator's own; Panitia WAM: everyone's). */
+  fieldPhotos: (before?: string) => `${MAIN_WAM_API}/kelola/galeri${mwQuery({ sebelum: before })}`,
+  /** POST, then POST: the two steps of an upload, as in the photographer portal. */
+  fieldUpload: `${MAIN_WAM_API}/kelola/galeri/unggah`,
+  fieldUploadConfirm: `${MAIN_WAM_API}/kelola/galeri/simpan`,
+  /** DELETE: one of those photos. */
+  fieldPhoto: (id: string) => `${MAIN_WAM_API}/kelola/galeri/foto/${enc(id)}`,
   /** POST {action: "sembunyikan" | "tampilkan" | "hapus", from}: keputusan moderasi (K08), panitia; hapus hanya foto yang sudah disembunyikan. */
   moderatePhoto: (id: string) => `${MAIN_WAM_API}/kelola/moderasi/${enc(id)}`,
   /** POST, the same decision for a comment (K08). */

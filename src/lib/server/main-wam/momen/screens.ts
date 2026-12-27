@@ -114,7 +114,7 @@ export async function stackScreen(
 export type GalleryScreenData = {
   /** The tab it opens on (?tab=ditandai, ?tab=fotografer). */
   tab: "fotoku" | "ditandai" | "fotografer";
-  /** Tab Fotografer: the album open in the address (?album=<id>). */
+  /** Tab Acara: the album open in the address (?album=<id>). */
   album: string | null;
   /** Fotoku: the person's own photos (any status), the first page. */
   own: { items: FeedPhoto[]; next: string | null; total: number; migrated: boolean };

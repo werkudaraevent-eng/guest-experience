@@ -15,6 +15,7 @@ export const idUnduh = {
 
   /* Menu pilihan */
   "unduh.menu.title": "Pilihan",
+  "unduh.menu.allEvent": "Pilih semua foto acara",
   "unduh.menu.allAlbum": "Pilih semua di album ini",
   "unduh.menu.allMine": "Pilih semua di Fotoku",
   "unduh.menu.allTagged": "Pilih semua di Ditandai",
@@ -29,7 +30,6 @@ export const idUnduh = {
 
   /* Unduh semua */
   "unduh.all": "Unduh semua ({n} foto)",
-  "unduh.allAria": "Unduh semua foto di {title}, {n} foto",
 
   /* Lembar unduhan */
   "unduh.sheet.title": "Unduh foto",

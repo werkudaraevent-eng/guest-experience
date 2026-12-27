@@ -6,7 +6,7 @@ import { LangProvider } from "@/components/main-wam/i18n";
 import { ToastProvider } from "@/components/main-wam/ui";
 
 /*
- * Galeri, tab Fotografer: albums by day (newest first), one album as a grid of three, paged; the viewer saves the 2560 px file; the empty,
+ * Galeri, tab Acara: every photo by day at once, a row of places to pick from, a grid of three, paged; the viewer saves the 2560 px file; the empty,
  * loading, offline and waiting-for-the-migration states; and the tab inside the Galeri keeps its place in the address.
  */
 
@@ -33,56 +33,63 @@ afterEach(() => cleanup());
 
 const ui = (props: Parameters<typeof PhotographerTab>[0] = {}, lang: "id" | "en" = "id") => render(<LangProvider lang={lang}><ToastProvider><PhotographerTab {...props} /></ToastProvider></LangProvider>);
 const pages = sampleAlbumPages();
-const rinaPemaparan = sampleAlbums[3];
 const demo = (over: Partial<PhotographerDemo> = {}) => ({ demo: { status: "ok" as const, albums: sampleAlbums, pages, ...over } });
-const openAlbum = (title: string, name = "Rina Lensa") => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${title}, oleh ${name}`) }));
+const strip = () => within(screen.getByRole("group", { name: /Pilih album|Choose an album/ }));
+const pick = (title: string) => fireEvent.click(strip().getByRole("button", { name: new RegExp(`^${title}`) }));
 
-describe("the albums", () => {
-  it("are grouped by day, the newest day first and Umum last, each with its photographer and number of photos", () => {
+describe("the photos, straight away", () => {
+  it("show every album's photos under a heading for each day, newest first, with who took them; no list to open first", () => {
     ui(demo());
-    const headings = screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent);
-    expect(headings).toEqual(["Rab, 6 Jan", "Sel, 5 Jan", "Umum"]);
-    const albums = screen.getAllByRole("button").map(button => button.getAttribute("aria-label")).filter(label => !label?.startsWith("Unduh semua"));
-    expect(albums[0]).toBe("Gala Dinner & Awarding, oleh Rina Lensa, 212 foto");
-    expect(albums).toContain("Seluruh hari, oleh Bimo Kamera, 48 foto");
-    expect(albums.at(-1)).toBe("Umum, oleh Rina Lensa, 12 foto");
-    // The studio shows beside the name; two photographers' albums of one session are two rows.
-    expect(screen.getAllByText("Rina Lensa · Studio Aksara").length).toBeGreaterThan(1);
-    expect(albums.filter(label => label?.startsWith("Pemaparan departemen"))).toHaveLength(2);
+    expect(strip().getByRole("button", { name: /^Semua/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(["Rab, 6 Jan", "Sel, 5 Jan"]);
+    const all = Object.values(pages).reduce((sum, page) => sum + page.items.length, 0);
+    expect(within(screen.getByRole("list", { name: "Foto Rab, 6 Jan" })).getAllByRole("button").length + within(screen.getByRole("list", { name: "Foto Sel, 5 Jan" })).getAllByRole("button").length).toBe(all);
+    expect(screen.getByText("Oleh Rina Lensa · Studio Aksara, Bimo Kamera")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unduh semua (519 foto)" })).toBeTruthy();
   });
 
-  it("write the whole-day and Umum albums in the reader's language", () => {
+  it("the row has one place for a session, whoever took its photos: the newest day first, Umum last", () => {
+    ui(demo());
+    expect(strip().getAllByRole("button").map(button => button.textContent)).toEqual([
+      "Semua519 foto", "Gala Dinner & AwardingRab, 6 Jan · 212 foto", "Seluruh hariRab, 6 Jan · 48 foto", "Team buildingSel, 5 Jan · 86 foto", "Pemaparan departemenSel, 5 Jan · 161 foto", "Umum12 foto",
+    ]);
+  });
+
+  it("writes the whole-day and Umum places in the reader's language", () => {
     ui(demo(), "en");
-    expect(screen.getByRole("button", { name: /^Whole day, oleh Bimo Kamera|^Whole day/ })).toBeTruthy();
-    expect(screen.getAllByRole("heading", { level: 2 }).map(heading => heading.textContent).at(-1)).toBe("General");
-  });
-
-  it("show a cover where there is one, and the title (not only the picture) names the album", () => {
-    ui(demo());
-    expect(document.querySelectorAll("img").length).toBe(sampleAlbums.length);
+    expect(strip().getByRole("button", { name: /^Whole day/ })).toBeTruthy();
+    expect(strip().getByRole("button", { name: /^General/ })).toBeTruthy();
   });
 });
 
-describe("one album", () => {
-  it("opens as a grid of three tiles with a way back, its title, who and when, and the count", () => {
+describe("one place", () => {
+  it("is picked in the row, and Semua leads back: there is no second way back", () => {
     ui(demo());
-    openAlbum("Pemaparan departemen");
-    expect(screen.getByRole("heading", { level: 2, name: "Pemaparan departemen" })).toBeTruthy();
-    expect(screen.getByText("Sel, 5 Jan · Rina Lensa · Studio Aksara")).toBeTruthy();
-    expect(screen.getByText("124 foto")).toBeTruthy();
+    pick("Pemaparan departemen");
+    expect(strip().getByRole("button", { name: /^Pemaparan/ }).getAttribute("aria-pressed")).toBe("true");
     const grid = screen.getByRole("list", { name: "Foto di album Pemaparan departemen" });
-    expect(within(grid).getAllByRole("button")).toHaveLength(pages[rinaPemaparan.id].items.length);
-    fireEvent.click(screen.getByRole("button", { name: "Semua album" }));
-    expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(3);
+    expect(within(grid).getAllByRole("button")).toHaveLength(pages[sampleAlbums[3].id].items.length + pages[sampleAlbums[4].id].items.length);
+    expect(screen.getByRole("button", { name: "Unduh semua (161 foto)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Semua album|Kembali/ })).toBeNull();
+    pick("Semua");
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
+  });
+
+  it("an album in the address opens its place, also the second photographer's; one that is gone opens Semua", () => {
+    ui(demo({ open: sampleAlbums[4].id }));
+    expect(strip().getByRole("button", { name: /^Pemaparan/ }).getAttribute("aria-pressed")).toBe("true");
+    cleanup();
+    ui(demo({ open: "00000000-0000-4000-8f01-000000000099" }));
+    expect(strip().getByRole("button", { name: /^Semua/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("keeps its place in the address, and opens from it", () => {
     render(<LangProvider lang="id"><ToastProvider><Gallery tab="fotografer" own={{ items: [], next: null, total: 0, migrated: true }} tagged={{ items: [], next: null, total: 0, migrated: true }} sessions={[]} mozaik migrated nowIso="2027-01-05T03:00:00Z" demo
       photographers={{ status: "ok", albums: sampleAlbums, pages }} /></ToastProvider></LangProvider>);
-    expect(screen.getByRole("radio", { name: "Fotografer" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Acara" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "Fotoku" }));
     expect(window.location.search).toBe("");
-    fireEvent.click(screen.getByRole("radio", { name: "Fotografer" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Acara" }));
     expect(window.location.search).toBe("?tab=fotografer");
   });
 
@@ -91,13 +98,15 @@ describe("one album", () => {
       ? { albums: sampleAlbums, migrated: true }
       : url === mainWamApi.photographerAlbum(sampleAlbums[0].id)
         ? { items: samplePhotos(sampleAlbums[0], 60), next: "f~2027-01-06T02:00:00.000Z~00000000-0000-4000-8f02-000000000001", total: 212, migrated: true }
-        : { items: samplePhotos(sampleAlbums[0], 60, 60), next: null, total: null, migrated: true });
+        : url === mainWamApi.photographerAlbum("semua")
+          ? { items: samplePhotos(sampleAlbums[0], 3), next: null, total: 519, migrated: true }
+          : { items: samplePhotos(sampleAlbums[0], 60, 60), next: null, total: null, migrated: true });
     ui();
-    await waitFor(() => screen.getByRole("button", { name: /^Gala Dinner/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^Gala Dinner/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Gala Dinner/ }));
+    expect(window.location.search).toBe(`?tab=fotografer&album=${sampleAlbums[0].id}`);
     const grid = await screen.findByRole("list", { name: /^Foto di album/ });
     expect(within(grid).getAllByRole("button")).toHaveLength(60);
-    expect(screen.getByText("212 foto")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unduh semua (212 foto)" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Muat lagi" }));
     await waitFor(() => expect(within(screen.getByRole("list", { name: /^Foto di album/ })).getAllByRole("button")).toHaveLength(120));
     expect(request).toHaveBeenCalledWith(mainWamApi.photographerAlbum(sampleAlbums[0].id, "f~2027-01-06T02:00:00.000Z~00000000-0000-4000-8f02-000000000001"));
@@ -106,11 +115,11 @@ describe("one album", () => {
 
   it("opens the viewer on a tap: who took it, the album and time, and Simpan foto saves the 2560 px file under its name", () => {
     ui(demo());
-    openAlbum("Pemaparan departemen");
-    const first = pages[rinaPemaparan.id].items[0];
+    pick("Team building");
+    const first = pages[sampleAlbums[2].id].items[0];
     fireEvent.click(within(screen.getByRole("list", { name: /^Foto di album/ })).getAllByRole("button")[0]);
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Rina Lensa · Studio Aksara")).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByText("Rina Lensa · Studio Aksara")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Simpan foto" }));
     expect(saveFile).toHaveBeenCalledWith(first.urls.download, first.fileName);
     // The frame follows the photo's own proportions, not 4:5.
@@ -119,40 +128,41 @@ describe("one album", () => {
 
   it("says so when an album has no photo to show", () => {
     ui(demo({ open: sampleAlbums[5].id, pages: { [sampleAlbums[5].id]: { items: [], total: 0 } } }));
-    expect(screen.getByText("Belum ada foto dari fotografer")).toBeTruthy();
+    expect(screen.getByText("Belum ada foto acara")).toBeTruthy();
   });
 });
 
 describe("the states", () => {
+  const loaded = (url: string) => (url === mainWamApi.photographerAlbums ? { albums: sampleAlbums, migrated: true } : { items: samplePhotos(sampleAlbums[0], 3), next: null, total: 3, migrated: true });
   it("shows a skeleton while the albums load, then the albums", async () => {
-    handler = () => ({ albums: sampleAlbums, migrated: true });
+    handler = loaded;
     ui();
     expect(screen.getByTestId("photographers-skeleton")).toBeTruthy();
-    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(3));
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(1));
     expect(screen.queryByTestId("photographers-skeleton")).toBeNull();
   });
 
-  it("says 'Belum ada foto dari fotografer' when there is no album", async () => {
+  it("says 'Belum ada foto acara' when there is no album", async () => {
     ui();
-    expect(await screen.findByText("Belum ada foto dari fotografer")).toBeTruthy();
-    expect(screen.getByText("Foto dari fotografer acara muncul di sini begitu diunggah.")).toBeTruthy();
+    expect(await screen.findByText("Belum ada foto acara")).toBeTruthy();
+    expect(screen.getByText("Foto dari fotografer acara dan tim WAM muncul di sini begitu diunggah.")).toBeTruthy();
   });
 
   it("is calm and offers a retry when there is no connection, and recovers", async () => {
     request.mockImplementationOnce(async () => { throw new Error("offline"); });
     ui();
-    expect(await screen.findByText("Album belum termuat")).toBeTruthy();
-    handler = () => ({ albums: sampleAlbums, migrated: true });
+    expect(await screen.findByText("Foto belum termuat")).toBeTruthy();
+    handler = loaded;
     fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
-    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(3));
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).length).toBe(1));
   });
 
   it("says 'menunggu pembaruan sistem', not an error, before the migration", async () => {
     handler = () => ({ albums: [], migrated: false });
     ui();
     expect(await screen.findByText("Menunggu pembaruan sistem")).toBeTruthy();
-    expect(screen.queryByText("Album belum termuat")).toBeNull();
-    expect(screen.getByText("Foto dari fotografer bisa dilihat setelah sistem diperbarui.")).toBeTruthy();
+    expect(screen.queryByText("Foto belum termuat")).toBeNull();
+    expect(screen.getByText("Foto acara bisa dilihat setelah sistem diperbarui.")).toBeTruthy();
   });
 
   it("makes no request in a preview", () => {

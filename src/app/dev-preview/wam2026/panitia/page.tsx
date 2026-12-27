@@ -6,7 +6,7 @@ import { AbsenManual } from "@/components/main-wam/panitia/AbsenManual";
 import { AnnounceForm, type AnnouncePreview } from "@/components/main-wam/panitia/AnnounceForm";
 import { GroupsPanitia } from "@/components/main-wam/panitia/Groups";
 import { Moderation } from "@/components/main-wam/panitia/Moderation";
-import { PanitiaHub } from "@/components/main-wam/panitia/PanitiaHub";
+import { FieldHub } from "@/components/main-wam/panitia/FieldHub";
 import { RundownLive } from "@/components/main-wam/panitia/RundownLive";
 import { AbsenSkeleton, AnnounceSkeleton, GroupsSkeleton, ModerationSkeleton, PanitiaSkeleton, RundownSkeleton } from "@/components/main-wam/panitia/Skeletons";
 import { clock } from "@/lib/main-wam/panitia/format";
@@ -18,7 +18,7 @@ import { sampleKelompokVariant } from "@/lib/main-wam/admin/sample-kelompok";
 import { PreviewApi } from "./PreviewApi";
 import { TabletPreview, type TabletVariant } from "./TabletPreview";
 import {
-  announcePeople, announceSample, attendanceData, groupsBoardSample, moderationComments, moderationHidden, moderationReported, panitiaHome, rundownHistory, rundownSessions, sampleDays, tabletSample,
+  announcePeople, announceSample, attendanceData, groupsBoardSample, moderationComments, moderationHidden, moderationReported, fieldAttention, fieldBoardSample, rundownHistory, rundownSessions, sampleDays, tabletSample,
 } from "./sample";
 
 export const dynamic = "force-dynamic";
@@ -42,11 +42,12 @@ export default async function DevMainWamPanitia({ searchParams }: { searchParams
   if (process.env.NODE_ENV === "production") notFound();
   const { layar = "hub", varian = "" } = await searchParams;
   const screens: Record<string, () => Screen> = {
-    // K01 Panitia, the fifth tab's hub. ?varian=tenang (nothing to watch), kosong (nothing running), memuat.
+    // K01, the fifth tab's hub (Monitoring). ?varian=lapangan (as a Navigator WAM sees it), tenang (nothing on or waiting), memuat.
     hub: () => varian === "memuat"
       ? { path: mainWamPath.committee, peran: "panitia", waktu: "panitia", body: <PanitiaSkeleton /> }
       : { path: mainWamPath.committee, peran: "panitia", waktu: "panitia", body:
-        <PanitiaHub tiles={panitiaHome.tiles} attention={varian === "tenang" ? [] : panitiaHome.attention} running={varian === "tenang" || varian === "kosong" ? [] : panitiaHome.running} /> },
+        varian === "lapangan" ? <FieldHub view="lapangan" initial={fieldBoardSample()} />
+          : <FieldHub view="monitoring" initial={fieldBoardSample(varian === "tenang")} attention={varian === "tenang" ? [] : fieldAttention} rankingOpen={false} /> },
     // Beranda of a panitia: the same as a peserta's, no card of the tools.
     beranda: () => ({ path: mainWamPath.home, peran: "panitia", waktu: "panitia", body: <Beranda peran="panitia" waktu="panitia" /> }),
     k02: () => {

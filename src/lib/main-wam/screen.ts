@@ -1,4 +1,5 @@
 import { MAIN_WAM_PATH, mainWamPath } from "@/lib/routes";
+import type { FieldView } from "./access";
 import { t, type Lang } from "./i18n";
 import { toActiveMainWamHref } from "./takeover";
 
@@ -35,10 +36,10 @@ export const mainWamTabs: TabDef[] = [
   { key: "saya", label: "Saya", href: mainWamPath.me, icon: "user-round" },
 ];
 
-/** The fifth tab, at the right end after Saya: only for people who are panitia (mainWamShowsCommitteeTab). */
-export const mainWamCommitteeTab: TabDef = { key: "panitia", label: "Panitia", href: mainWamPath.committee, icon: "clipboard-list" };
-/** The tabs the bar draws: the four, plus Panitia for someone who is panitia. */
-export const mainWamTabsFor = (committee: boolean): TabDef[] => (committee ? [...mainWamTabs, mainWamCommitteeTab] : mainWamTabs);
+/** The fifth tab, at the right end after Saya: Monitoring for Panitia WAM, Lapangan for a Navigator WAM (fieldViewOf, access.ts). */
+export const mainWamCommitteeTab: TabDef = { key: "panitia", label: "Lapangan", href: mainWamPath.committee, icon: "clipboard-list" };
+/** The tabs the bar draws: the four, plus the fifth for whoever runs the event. */
+export const mainWamTabsFor = (field: FieldView | null): TabDef[] => (field ? [...mainWamTabs, { ...mainWamCommitteeTab, label: field === "monitoring" ? "Monitoring" : "Lapangan" }] : mainWamTabs);
 
 const strip = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") : path);
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
@@ -139,19 +140,20 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       if (second === "absen" && third === "tablet") return { tab: "panitia", level: "tugas", title: say("tablet.title"), back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" }, camera: true };
       if (second === "absen" && third === "atur") return { tab: "panitia", level: "detail", title: "Atur absen per sesi", back: { href: href(mainWamPath.attendanceManual()), title: "Absen sesi" } };
       if (second === "game") {
-        if (!third) return { tab: "panitia", level: "detail", title: "Game dan misi", back: hub };
+        if (!third) return { tab: "panitia", level: "detail", title: "Lihat live", back: hub };
+        // The same names the game has everywhere else in the app, so nobody has to match two names on the spot.
         const ctrlTitles: Record<string, string> = {
-          gts: "Kendali game di kereta",
-          bingo: "Tinjauan Night Bingo",
-          karaoke: "Ruang kontrol Karaoke",
-          wahana: "Kendali Wahana",
-          vote: "Kendali Vote",
-          misi: "Persetujuan Misi",
+          gts: "Game di kereta",
+          bingo: "Night Bingo",
+          karaoke: "Karaoke Battle",
+          wahana: "Wahana Jatim Park 1",
+          vote: "Vote",
+          misi: "Foto misi",
           "award-night": "Kendali Award Night",
         };
-        return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? "Game dan misi", back: { href: href("/wam2026/kelola/game"), title: "Game dan misi" } };
+        return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? say("screen.committee"), back: hub };
       }
-      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon" };
+      const titles: Record<string, string> = { rundown: "Rundown live", absen: "Absen sesi", moderasi: "Moderasi Momen", kelompok: "Kelompok", karbon: "Jejak karbon", galeri: "Unggah ke Galeri" };
       return { tab: "panitia", level: "detail", title: titles[second] ?? say("screen.committee"), back: hub };
     }
     case "absen": return { tab: "agenda", level: "tugas", title: say("screen.checkIn"), back: agenda };

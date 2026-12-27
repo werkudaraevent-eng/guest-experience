@@ -71,9 +71,9 @@ vi.mock("./store", () => {
     },
     hardDeletePhoto: async (id: string) => { calls.push(`delete:${id}`); db.photos = db.photos.filter(photo => photo.id !== id); },
     touchUpload: async () => undefined,
-    listPhotoRows: async (query: { photographerId?: string; albumId?: string; includeHidden?: boolean; cursor?: { at: string; id: string } | null; limit: number }) => ({
+    listPhotoRows: async (query: { photographerId?: string; albumId?: string; albumIds?: string[]; notAlbumIds?: string[]; includeHidden?: boolean; cursor?: { at: string; id: string } | null; limit: number }) => ({
       // The list is newest capture first when it is paged by a cursor (the store's own order; the other tests keep their insertion order).
-      data: db.photos.filter(photo => !photo.deletedAt && (!query.photographerId || photo.photographerId === query.photographerId) && (!query.albumId || photo.albumId === query.albumId) && (query.includeHidden || !photo.hiddenAt)
+      data: db.photos.filter(photo => !photo.deletedAt && (!query.photographerId || photo.photographerId === query.photographerId) && (!query.albumId || photo.albumId === query.albumId) && (!query.albumIds || query.albumIds.includes(photo.albumId)) && !query.notAlbumIds?.includes(photo.albumId) && (query.includeHidden || !photo.hiddenAt)
         && (!query.cursor || photo.takenAt < query.cursor.at || (photo.takenAt === query.cursor.at && photo.id < query.cursor.id))).slice(0, query.limit + 1), migrated: !missing(),
     }),
     replaceLink: async (id: string, link: string, expiresAt?: string | null) => { const row = db.photographers.find(item => item.id === id); if (!row) return false; for (const [key, value] of db.links) if (value === id) db.links.delete(key); db.links.set(link, id); row.revokedAt = null; if (expiresAt !== undefined) row.expiresAt = expiresAt; calls.push(`replace:${expiresAt === undefined ? "keep" : expiresAt}`); return true; },
@@ -349,6 +349,27 @@ describe("what a participant may see", () => {
     expect(JSON.stringify(list)).not.toContain("k/");
   });
 
+  it("one album's id stands for everyone's shown albums of the same session or day; 'semua' for every shown album (27 Des 2026)", async () => {
+    const mine = "00000000-0000-4000-8000-000000000001", team = "00000000-0000-4000-8000-000000000004", hiddenPlace = "00000000-0000-4000-8000-000000000005";
+    db.photographers.push(photographer({ id: "fg-2", name: "Tim WAM", studio: null }));
+    db.albums = [album({ id: mine }), album({ id: team, photographerId: "fg-2" }), album({ id: hiddenPlace, photographerId: "fg-3", hiddenAt: "2027-01-05T05:00:00.000Z" }), album({ id: "00000000-0000-4000-8000-000000000006", key: "umum", kind: "umum", day: null })];
+    const at = (id: string, albumId: string, photographerId = "fg-1") => photo({ id: `00000000-0000-4000-8f02-00000000000${id}`, albumId, photographerId });
+    db.photos = [at("1", mine), at("2", team, "fg-2"), at("3", hiddenPlace, "fg-3"), at("4", "00000000-0000-4000-8000-000000000006")];
+    db.stats = db.albums.map(row => ({ albumId: row.id, photos: 1, hidden: 0, coverId: null }));
+    const ids = (page: { items: { id: string }[] }) => page.items.map(item => item.id.slice(-1));
+    for (const id of [mine, team]) {
+      const place = await gallery.appAlbumPage(id, null);
+      expect(ids(place)).toEqual(["1", "2"]);
+      expect(place.items.map(item => item.photographer.name)).toEqual(["Rina Lensa", "Tim WAM"]);
+      expect(place.total).toBe(2);
+      expect(ids(await gallery.appAlbumIds(id, null))).toEqual(["1", "2"]);
+    }
+    const all = await gallery.appAlbumPage("semua", null);
+    expect(ids(all)).toEqual(["1", "2", "4"]);
+    expect(all.total).toBe(3);
+    expect(await gallery.appAlbumIds("semua", null)).toMatchObject({ total: 3, next: null });
+  });
+
   it("pages that id list by the album's own cursor (500 a page) and carries the total on the first page only", async () => {
     const albumId = "00000000-0000-4000-8000-000000000001";
     db.albums[0].id = albumId;
@@ -412,6 +433,7 @@ describe("before the migration", () => {
 
   it("lists no albums and says the tables are not there yet (the Galeri tab says 'menunggu pembaruan sistem')", async () => {
     expect(await gallery.appAlbums()).toEqual({ albums: [], migrated: false });
+    expect(await gallery.appAlbumPage("semua", null)).toMatchObject({ items: [], next: null, migrated: false });
   });
 
   it("answers the admin with an empty board that says so", async () => {

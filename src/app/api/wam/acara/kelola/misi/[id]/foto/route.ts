@@ -11,7 +11,7 @@ type Params = { params: Promise<{ id: string }> };
 /** GET: one mission photo for the panitia: a short-lived signed address. */
 export async function GET(_request: Request, { params }: Params) {
   return handle(async () => {
-    apiOnlyFor(await requireMainWamApi({ readOnly: true }), "kelola", "misi");
+    apiOnlyFor(await requireMainWamApi({ readOnly: true }), "lapangan", "misi");
     const url = await proofRedirect((await params).id);
     if (!url) throw new ServiceError(404, "Foto tidak ditemukan.");
     return NextResponse.redirect(url, { status: 302, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } });

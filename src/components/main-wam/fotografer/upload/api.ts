@@ -38,11 +38,16 @@ export function putWithProgress(url: string, body: Blob, onProgress: (done: numb
   });
 }
 
-/** The engine's network deps for one link. */
-export function portalNetwork(link: string): Pick<EngineDeps, "start" | "confirm" | "put"> {
+type Network = Pick<EngineDeps, "start" | "confirm" | "put">;
+
+/** The engine's network deps for the two addresses of an upload. */
+export function uploadNetwork(startUrl: string, confirmUrl: string): Network {
   return {
-    start: (input: UploadStart) => portalJson<StartAnswer>(photographerPortalApi.start(link), { method: "POST", json: input }),
-    confirm: (input: UploadConfirm) => portalJson<{ id: string }>(photographerPortalApi.confirm(link), { method: "POST", json: input }),
+    start: (input: UploadStart) => portalJson<StartAnswer>(startUrl, { method: "POST", json: input }),
+    confirm: (input: UploadConfirm) => portalJson<{ id: string }>(confirmUrl, { method: "POST", json: input }),
     put: putWithProgress,
   };
 }
+
+/** The same for one photographer's link. */
+export const portalNetwork = (link: string): Network => uploadNetwork(photographerPortalApi.start(link), photographerPortalApi.confirm(link));

@@ -86,7 +86,7 @@ export async function portalState(photographer: PhotographerRow, lang: Lang, now
 
 /** The photographer's own photos (all of theirs, hidden ones included: it is their work), newest capture first. */
 export type OwnPage = PhotoPage & { /** On the first page: how many photos per album, for the album chips. */ counts: PortalAlbumCount[] | null };
-export async function ownPhotos(photographer: PhotographerRow, query: { album?: string | null; before?: string | null }, now = Date.now()): Promise<OwnPage> {
+export async function ownPhotos(photographer: PhotographerRow, query: { album?: string | null; before?: string | null; /** Only one sender's photos (team.ts): no counts per album then. */ sender?: string }, now = Date.now()): Promise<OwnPage> {
   const cursor = decodePhotoCursor(query.before);
   if (cursor === false) throw new ServiceError(422, "Daftar foto tidak dikenali. Muat ulang halaman.");
   const albums = await albumsOf(photographer.id);
@@ -98,7 +98,7 @@ export async function ownPhotos(photographer: PhotographerRow, query: { album?: 
     if (!found) return { items: [], next: null, total: cursor ? null : 0, migrated: albums.migrated, counts: cursor ? null : [] };
     albumId = found.id;
   }
-  const page = await listPhotoRows({ photographerId: photographer.id, albumId, includeHidden: true, cursor, limit: PHOTO_PAGE });
+  const page = await listPhotoRows({ photographerId: photographer.id, albumId, sender: query.sender, includeHidden: true, cursor, limit: PHOTO_PAGE });
   const rows = page.data.slice(0, PHOTO_PAGE);
   const more = page.data.length > PHOTO_PAGE;
   const own = { id: photographer.id, name: photographer.name, studio: photographer.studio } as PhotographerRow;
@@ -109,6 +109,7 @@ export async function ownPhotos(photographer: PhotographerRow, query: { album?: 
   const shown = items.map(item => ({ ...item, urls: { ...item.urls, view: item.urls.medium ?? item.urls.tile ?? "", download: item.urls.medium ?? "" } } satisfies PhotographerPhotoItem));
   const last = rows.at(-1);
   let counts: PortalAlbumCount[] | null = null;
+  if (query.sender) return { items: shown, next: more && last ? encodePhotoCursor(last) : null, total: cursor ? null : await countPhotos(photographer.id, query.sender), migrated: page.migrated, counts };
   if (!cursor) {
     const stats = new Map((await albumStats()).map(stat => [stat.albumId, stat.photos + stat.hidden]));
     counts = albums.data.map(album => ({ key: album.key, kind: album.kind, title: album.title, photos: stats.get(album.id) ?? 0 })).filter(album => album.photos > 0);
@@ -142,14 +143,14 @@ async function albumDraft(photographerId: string, key: string) {
 
 const agreedOf = (id: string, input: Pick<UploadStart, "size" | "midSize" | "thumbSize" | "width" | "height">) => ({ id, size: input.size, midSize: input.midSize, thumbSize: input.thumbSize, width: input.width, height: input.height });
 
-/** Step one: the photo already kept, or three upload addresses and a token. */
-export async function startPortalUpload(photographer: PhotographerRow, input: UploadStart, now = new Date()): Promise<PortalUploadStart> {
+/** Step one: the photo already kept, or three upload addresses and a token. `limitBy`: whose pace is counted (the link's, or one sender's of the team). */
+export async function startPortalUpload(photographer: PhotographerRow, input: UploadStart, now = new Date(), limitBy = photographer.id): Promise<PortalUploadStart> {
   if (!storageReady()) throw new ServiceError(503, "Penyimpanan foto belum disiapkan. Hubungi admin WAM.");
   const id = photoIdFor(photographer.id, input.clientId);
   // Sent before (also one an admin deleted: it stays deleted, and the sender sees it as done).
   if (await photoById(id)) return { kind: "selesai", id };
   await albumDraft(photographer.id, input.albumKey);
-  await linkLimit("fotografer-mulai", photographer.id, STARTS_PER_10_MINUTES);
+  await linkLimit("fotografer-mulai", limitBy, STARTS_PER_10_MINUTES);
   if ((await countPhotos(photographer.id)) >= PHOTOS_PER_LINK) throw new ServiceError(409, "Batas jumlah foto untuk tautan ini sudah tercapai. Hubungi admin WAM.");
   const uploads = await uploadAddresses(id, input);
   return { kind: "unggah", id, token: uploadToken(agreedOf(id, input), now.getTime()), uploads };

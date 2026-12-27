@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ClipboardList, House, Images, UserRound, type LucideIcon } from "lucide-react";
+import type { FieldView } from "@/lib/main-wam/access";
 import { mainWamTabsFor, type MainWamTab } from "@/lib/main-wam/screen";
 import { localizeMainWamHref } from "@/lib/main-wam/takeover";
 import { useT } from "@/components/main-wam/i18n";
@@ -21,26 +22,26 @@ function badgeWords(badge: number | "dot" | undefined, t: ReturnType<typeof useT
 }
 
 /**
- * The bottom bar (DS #4, revisi 16 Nov): Beranda · Agenda · Momen · Saya, and for panitia a fifth, Panitia, at the right end.
+ * The bottom bar (DS #4, revisi 16 Nov): Beranda · Agenda · Momen · Saya, and for whoever runs the event a fifth at the right end: Monitoring (panitia) or Lapangan (Navigator WAM).
  * Addresses from mainWamTabs (src/lib/main-wam/screen.ts, built on mainWamPath); the lit tab comes
  * from the address (the shell passes `current`), aria-current="page". Links are next/link: no full
  * reload, prefetched.
  */
-export function BottomNav({ current, badges = {}, committee = false, className }: {
+export function BottomNav({ current, badges = {}, field = null, className }: {
   current: MainWamTab | null;
-  /** Draw the fifth tab, Panitia (the viewer is panitia). */
-  committee?: boolean;
+  /** Draw the fifth tab, named after this view. */
+  field?: FieldView | null;
   badges?: TabBadges;
   className?: string;
 }) {
   const pathname = usePathname();
   const t = useT();
   return <nav aria-label={t("shell.nav")} className={cx(css.nav, className)}>
-    {mainWamTabsFor(committee).map(tab => {
+    {mainWamTabsFor(field).map(tab => {
       const Icon = ICONS[tab.icon];
       const badge = badges[tab.key];
       const words = badgeWords(badge, t);
-      const label = t(`shell.tab.${tab.key}`);
+      const label = t(`shell.tab.${tab.key === "panitia" && field ? field : tab.key}`);
       return <Link key={tab.key} href={localizeMainWamHref(tab.href, pathname)} className={css.item} aria-current={tab.key === current ? "page" : undefined} aria-label={words ? `${label}${words}` : undefined}>
         <span className={css.ind}>
           <Icon aria-hidden />

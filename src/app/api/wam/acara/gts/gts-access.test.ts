@@ -78,6 +78,12 @@ describe("Guess the Spot APIs", () => {
     expect(state.calls.at(-1)).toEqual(["controlGts", { id: ID, action: "buka" }]);
   });
 
+  it("serve them to a Navigator WAM (an intern), who runs the games on the ground", async () => {
+    state.viewer = { ...person([]), position: "Intern Event" };
+    const out = await statuses();
+    expect([out.controlView, out.open]).toEqual([200, 200]);
+  });
+
   it("refuse points sent by the phone, unknown actions, bad ids and another site, and save nothing", async () => {
     state.viewer = person(["panitia"]);
     const play = await import("./route");

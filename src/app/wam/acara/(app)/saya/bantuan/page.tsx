@@ -14,5 +14,5 @@ export const metadata = { title: "Panduan dan bantuan · WAM", robots: { index: 
 export default async function HelpPage() {
   const context = await requireMainWamPage(mainWamPath.help);
   const [{ help }, guides, tanya] = await Promise.all([loadMe(context), loadGuides().catch(() => ({ migrated: true, guides: [] })), tanyaWamReady()]);
-  return <KeepScreen><HelpScreen help={help} karbon={context.settings.modules.karbon} guides={guides.guides} tanya={tanya ? tanyaRoleOf(context.viewer) : null} who={context.viewer.name} points={!isNavigator(context.viewer)} /></KeepScreen>;
+  return <KeepScreen><HelpScreen help={help} karbon={context.settings.modules.karbon} guides={guides.guides} tanya={tanya ? tanyaRoleOf(context.viewer) : null} who={context.viewer.name} navigator={isNavigator(context.viewer)} /></KeepScreen>;
 }

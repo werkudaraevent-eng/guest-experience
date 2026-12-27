@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Kendali game di kereta · WAM", robots: { index: false } };
 
 export default async function GtsControlPage() {
-  await requireActionPage("kelola", "/wam2026/kelola/game/gts");
+  await requireActionPage("lapangan", "/wam2026/kelola/game/gts");
   return <><PanitiaTvLink game="guess-the-spot" /><GtsControlScreen initial={await loadGtsControl()} /></>;
 }

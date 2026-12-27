@@ -87,7 +87,7 @@ async function filesOfDrop(event: DragEvent): Promise<File[]> {
 
 /* ── Small pieces ────────────────────────────────────────────────────────────────────────────── */
 
-function QueueRow({ item, onRetry, onRemove }: { item: UploadItem; onRetry: () => void; onRemove: () => void }) {
+export function QueueRow({ item, onRetry, onRemove }: { item: UploadItem; onRetry: () => void; onRemove: () => void }) {
   const t = useT();
   const known = useKnown();
   const words: Record<UploadItem["state"], string> = {
@@ -112,7 +112,7 @@ function QueueRow({ item, onRetry, onRemove }: { item: UploadItem; onRetry: () =
 }
 
 /** The sheet that picks the album: Umum, then each day with its sessions. */
-function AlbumSheet({ open, onClose, choices, value, onPick }: { open: boolean; onClose: () => void; choices: AlbumChoice[]; value: string; onPick: (key: string) => void }) {
+export function AlbumSheet({ open, onClose, choices, value, onPick }: { open: boolean; onClose: () => void; choices: AlbumChoice[]; value: string; onPick: (key: string) => void }) {
   const t = useT();
   const groups = useMemo(() => {
     const out: { heading: string | null; day: string | null; rows: AlbumChoice[] }[] = [];

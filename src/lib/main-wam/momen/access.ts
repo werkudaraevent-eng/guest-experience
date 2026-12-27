@@ -6,11 +6,11 @@ import type { MainWamViewer, MwPhoto } from "../types";
  * the single-photo APIs: file, heart, report, delete). Checked on the server; pure and tested.
  */
 
-type Viewer = Pick<MainWamViewer, "id" | "roles" | "group">;
+type Viewer = Pick<MainWamViewer, "id" | "roles" | "group" | "position">;
 type Photo = Pick<MwPhoto, "ownerId" | "audience" | "groupId" | "status" | "visibleAt">;
 
-/** Panitia and admin moderate (K08): they may open any photo's file (removing goes through moderation). */
-export const moderates = (viewer: Pick<MainWamViewer, "roles">) => mainWamCan(viewer, "kelola");
+/** Panitia and Navigator WAM moderate (K08): they may open any photo's file (removing goes through moderation). */
+export const moderates = (viewer: Pick<MainWamViewer, "roles" | "position">) => mainWamCan(viewer, "lapangan");
 
 /** Shown to this person: their own (any status), or shown, past its 5 seconds, for everyone or their kelompok. */
 export function canSee(viewer: Viewer, photo: Photo, now = new Date()): boolean {

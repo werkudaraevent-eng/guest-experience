@@ -11,7 +11,7 @@ type Params = { params: Promise<{ id: string }> };
 /** GET: one Night Bingo photo for the panitia: a short-lived signed address (5 minutes). */
 export async function GET(_request: Request, { params }: Params) {
   return handle(async () => {
-    apiOnlyFor(await requireMainWamApi({ readOnly: true }), "kelola");
+    apiOnlyFor(await requireMainWamApi({ readOnly: true }), "lapangan");
     const { id } = await params;
     const url = await bingoPhotoAddress(id);
     if (!url) throw new ServiceError(404, "Foto tidak ditemukan.");

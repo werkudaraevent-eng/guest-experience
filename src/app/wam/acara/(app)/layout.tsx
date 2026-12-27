@@ -5,7 +5,7 @@ import { AbsenQueue } from "@/components/main-wam/modul/absen/AbsenQueue";
 import { SessionSheetPending } from "@/components/main-wam/peserta/agenda/SessionSheet";
 import { ScheduleWatch } from "@/components/main-wam/peserta/Live";
 import { MainWamShell, SignInFirst } from "@/components/main-wam/shell";
-import { mainWamGate, mainWamRole, showsCommitteeTab } from "@/lib/main-wam/access";
+import { fieldViewOf, mainWamGate, mainWamRole } from "@/lib/main-wam/access";
 import { homeGreeting } from "@/lib/main-wam/greeting";
 import { QR_ABSEN_VISIBLE, moduleOn } from "@/lib/main-wam/modules";
 import { teamPhotoUrls } from "@/lib/server/main-wam/kelompok-foto";
@@ -17,7 +17,7 @@ import { mainWamViewer } from "@/lib/server/main-wam/viewer";
 
 /*
  * Every signed-in Main WAM screen shares one frame (the UI kit's MainWamShell: top bar, the four
- * tabs (five for panitia), toasts), drawn here once and kept while the screens under it change; each screen has its
+ * tabs (five for whoever runs the event), toasts), drawn here once and kept while the screens under it change; each screen has its
  * own loading.tsx inside it, and error.tsx here catches any screen without its own (in the frame).
  * What the frame draws comes from the address (src/lib/main-wam/screen.ts).
  *
@@ -35,7 +35,7 @@ export default async function MainWamAppLayout({ children, sheet }: { children: 
   if (gate.kind === "login" || !viewer) return gate.kind === "login" && gate.page === "main" ? children : <SignInFirst />;
   // The schedule's version word as this screen is drawn: ScheduleWatch reloads the screen when it moves (a change by panitia or the admin).
   const [unread, lang, version, teamPhotos] = await Promise.all([mainWamUnread(viewer.id), readLang(), scheduleVersion().catch(() => null), settings.groupsPublished ? teamPhotoUrls() : {}]);
-  return <MainWamShell greeting={homeGreeting(new Date(), viewer.name, settings.event, mainWamRole(viewer), lang)} unread={unread} committee={showsCommitteeTab(viewer)} demo={settings.moduleConfig.demo} teamPhotos={teamPhotos}>
+  return <MainWamShell greeting={homeGreeting(new Date(), viewer.name, settings.event, mainWamRole(viewer), lang)} unread={unread} field={fieldViewOf(viewer)} demo={settings.moduleConfig.demo} teamPhotos={teamPhotos}>
     {children}
     {sheet}
     <SessionSheetPending />

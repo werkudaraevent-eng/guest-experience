@@ -21,6 +21,12 @@ import css from "../peserta.module.css";
 
 const ICONS = { map: MapIcon, hotel: Hotel, shirt: Shirt, "clipboard-list": ClipboardList, "file-text": FileText } as const;
 
+/** A Navigator WAM is not checked in and runs the event: their two tools come first instead. */
+const fieldQuestions = [
+  { id: "lapangan", title: "peserta.help.q.field.title", text: "peserta.help.q.field.text" },
+  { id: "unggah", title: "peserta.help.q.upload.title", text: "peserta.help.q.upload.text" },
+] as const satisfies readonly { id: string; title: MessageKey; text: MessageKey }[];
+
 /** Pertanyaan umum: short, in the words of the screens ("Absen", "Momen", "Notifikasi"). */
 const questions = [
   { id: "absen", title: "peserta.help.q.absen.title", text: QR_ABSEN_VISIBLE ? "peserta.help.q.absen.textQr" : "peserta.help.q.absen.text" },
@@ -35,7 +41,7 @@ const questions = [
  * so the page stays short, and the panitia contact (its sheet, as elsewhere in the app). Tanya Ema (24 Dec 2026): a row
  * that opens the same sheet as Beranda's button, while AI is ready.
  */
-export function HelpScreen({ help, karbon = false, guides = [], tanya = null, who }: {
+export function HelpScreen({ help, karbon = false, guides = [], tanya = null, who, navigator = false }: {
   help: Contact | null;
   /** Module Jejak karbon is on: its training is the first guide (KONTRAK 44). */
   karbon?: boolean;
@@ -45,8 +51,8 @@ export function HelpScreen({ help, karbon = false, guides = [], tanya = null, wh
   tanya?: TanyaRole | null;
   /** Nama panggilan for Ema's greeting. */
   who?: string;
-  /** Unused since 24 Dec 2026 (how points count is in Panduan misi); kept so callers need no change. */
-  points?: boolean;
+  /** The reader is a Navigator WAM. */
+  navigator?: boolean;
 }) {
   const t = useT();
   const [calling, setCalling] = useState(false);
@@ -72,7 +78,7 @@ export function HelpScreen({ help, karbon = false, guides = [], tanya = null, wh
     <ScreenSection>
       <EyebrowLabel as="h2">{t("peserta.help.faq")}</EyebrowLabel>
       <div className={css.faqList}>
-        {questions.map(item => <details key={item.id} className={css.faqFold}>
+        {(navigator ? [...fieldQuestions, ...questions.filter(item => item.id !== "absen")] : questions).map(item => <details key={item.id} className={css.faqFold}>
           <summary className={css.faqSummary}><span>{t(item.title)}</span><ChevronDown aria-hidden className={css.faqChevron} /></summary>
           <p className={css.faqAnswer}>{t(item.text)}</p>
         </details>)}
