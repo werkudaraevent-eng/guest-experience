@@ -29,6 +29,16 @@ describe("the flag (module_config.demo, no migration)", () => {
     expect(patch.module_config.layar).toEqual(layar);
   });
 
+  it("keeps the people on a train who are no participant (Atur kursi) when Pengaturan is saved, and drops odd rows", () => {
+    const trip = "00000000-0000-4000-a000-000000000702";
+    const kursiTamu = { [trip]: [{ name: "Fotografer 1", seat: "Gerbong 3 · Kursi 12A" }, { name: "Fotografer 2", seat: "" }] };
+    expect(parseModuleConfig({ kursiTamu }).kursiTamu).toEqual(kursiTamu);
+    expect(parseModuleConfig({ kursiTamu: { [trip]: [{ name: "  " }, 1, { name: "Kru", seat: 3 }], bukan: [{ name: "X" }] } }).kursiTamu).toEqual({ [trip]: [{ name: "Kru", seat: "" }] });
+    for (const odd of [undefined, 1, [], {}, { [trip]: [] }]) expect(parseModuleConfig({ kursiTamu: odd })).not.toHaveProperty("kursiTamu");
+    const current = { ...defaultSettings(), moduleConfig: { ...defaultSettings().moduleConfig, kursiTamu } };
+    expect(settingsPatch(current, { moduleConfig: { demo: true } }).module_config).toMatchObject({ demo: true, kursiTamu });
+  });
+
   it("is saved by Admin without touching the other module settings, and is checked as a boolean", () => {
     const current = defaultSettings();
     const patch = settingsPatch(current, settingsInputSchema.parse({ moduleConfig: { demo: true } })) as { module_config: ReturnType<typeof parseModuleConfig> };

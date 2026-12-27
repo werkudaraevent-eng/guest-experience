@@ -64,7 +64,7 @@ describe("Perjalanan: Detail kursi", () => {
     expect(within(table).getAllByText(", Penumpang lain", { exact: false })).toHaveLength(46);
     expect(within(table).queryByText("1D")).toBeNull();
     expect(within(table).queryByText("13A")).toBeNull();
-    expect(within(dialog).getByText("3 orang WAM di baris 1 sampai 2")).toBeTruthy();
+    expect(within(dialog).getByText("3 kursi rombongan WAM di baris 1 sampai 2")).toBeTruthy();
     const legend = within(dialog).getByRole("list", { name: "Keterangan" });
     expect(within(legend).getAllByRole("listitem").map(item => item.textContent)).toEqual(["Kamu", "Teman sebangku", "Rombongan WAM", "Kosong", "Penumpang lain"]);
     expect(within(table).getAllByRole("button")).toHaveLength(3);

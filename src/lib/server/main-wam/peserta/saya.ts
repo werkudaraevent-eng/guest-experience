@@ -9,7 +9,7 @@ import { TRIP_SEAT_COLUMNS, tripSeatFromRow } from "@/lib/main-wam/rows";
 import { timeChange } from "@/lib/main-wam/peserta/agenda";
 import { shownGuides } from "@/lib/main-wam/peserta/guides";
 import { hhmm } from "@/lib/main-wam/peserta/format";
-import type { MwGuide, MwTrip, MwTripSeat, TripDirection } from "@/lib/main-wam/types";
+import type { ModuleConfig, MwGuide, MwTrip, MwTripSeat, TripDirection } from "@/lib/main-wam/types";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { mcpAccessOf } from "../../pra-wam/mcp";
 import { myMainWamNotifications } from "../notes";
@@ -63,11 +63,11 @@ async function trainSeats(tripIds: readonly string[]): Promise<MwTripSeat[]> {
 }
 
 /** Detail kursi: the person's own seats first (in mode demo the only ones), then everyone's; names and departments only. */
-async function seatMapsFor(trips: readonly MwTrip[], mine: readonly MwTripSeat[], meId: string): Promise<Record<string, SeatMap>> {
+async function seatMapsFor(trips: readonly MwTrip[], mine: readonly MwTripSeat[], meId: string, guests: ModuleConfig["kursiTamu"]): Promise<Record<string, SeatMap>> {
   const trains = trips.filter(trip => trip.kind === "kereta");
   if (!trains.length) return {};
   const [all, people] = await Promise.all([trainSeats(trains.map(trip => trip.id)), mainWamPeople()]);
-  return seatMapsOf(trains, [...mine, ...all], meId, people);
+  return seatMapsOf(trains, [...mine, ...all], meId, people, guests);
 }
 
 /** L03: both directions (the segmented switches without a request), the person's seats, the coordinators. */
@@ -84,7 +84,7 @@ export async function loadTravel({ viewer, settings }: MainWamContext): Promise<
       { id: ids.berangkat ?? settings.contacts.perjalanan, role: t(lang, "peserta.travel.roleCoordinator") },
       { id: ids.pulang ?? settings.contacts.perjalanan, role: t(lang, "peserta.travel.roleCoordinator") },
     ]).catch(() => new Map<string, Contact>()),
-    seatMapsFor(trips.data, seats, viewer.id).catch((): Record<string, SeatMap> => ({})),
+    seatMapsFor(trips.data, seats, viewer.id, settings.moduleConfig.kursiTamu).catch((): Record<string, SeatMap> => ({})),
   ]);
   const room = viewer.room?.name ?? null;
   const changed: Partial<Record<TripDirection, string>> = {};

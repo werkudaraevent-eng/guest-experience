@@ -171,6 +171,12 @@ describe("Saya's loaders", () => {
     expect(data.seatMaps[sampleTrips.filter(trip => trip.kind === "kereta")[1].id].mine).toEqual({ coach: "5", code: "8C" });
   });
 
+  it("Perjalanan: a photographer on my train (Bukan peserta) sits on the map by name", async () => {
+    const [trainOut] = sampleTrips.filter(trip => trip.kind === "kereta");
+    const moduleConfig = { ...sampleSettings().moduleConfig, kursiTamu: { [trainOut.id]: [{ name: "Fotografer 1", seat: "Gerbong 3 · Kursi 12B" }] } };
+    expect((await loadTravel(context(sampleViewers.peserta, { moduleConfig }))).seatMaps[trainOut.id].mate).toEqual({ name: "Fotografer 1", department: "" });
+  });
+
   it("Perjalanan: a Persiapan agenda is left out with module Ceklis off (as in Beranda and Agenda)", async () => {
     const prep = { ...sampleSession("kumpul"), startsAt: "2027-01-02T05:30:00+07:00", endsAt: null };
     const moved = { id: "log1", sessionId: prep.id, changes: [{ field: "startsAt" as const, from: "2027-01-02T05:45:00+07:00", to: prep.startsAt }], notified: false, recipients: 0, changedBy: null, changedAt: "2027-01-01T10:00:00+07:00" };

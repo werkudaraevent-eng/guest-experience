@@ -24,7 +24,7 @@ export default async function PerjalananAdminPage() {
   const accounts = await mainWamEventPeople().then(event => new Set(event.accounts)).catch(() => null);
   const travellers = accounts?.size ? people.filter(person => accounts.has(person.id)) : people;
   return <WamAcaraFrame current="perjalanan">
-    <TripsEditor initial={{ trips: board.trips, seats: board.seats }} migrated={board.migrated && settings.migrated} sessions={sessions.data} people={people} travellers={travellers}
+    <TripsEditor initial={{ trips: board.trips, seats: board.seats, guests: board.guests }} migrated={board.migrated && settings.migrated} sessions={sessions.data} people={people} travellers={travellers}
       dates={eventDates(settings.event)} crumbs={wamAcaraCrumbs("perjalanan")} title="Perjalanan" />
   </WamAcaraFrame>;
 }

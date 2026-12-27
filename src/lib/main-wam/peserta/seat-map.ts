@@ -1,4 +1,4 @@
-import type { MwTrip, MwTripSeat } from "../types";
+import type { MwTrip, MwTripSeat, TripGuest } from "../types";
 
 /*
  * Detail kursi (Perjalanan, 23 Dec 2026): the seat map of one train step, coach by coach, columns
@@ -75,9 +75,10 @@ function coachOf(coach: string, cells: ReadonlyMap<string, SeatCell>, executive:
 
 /**
  * The seat map of one trip: every seat on it, the viewer marked "me", their seatmate marked "mate".
- * `executive`: its coaches may be drawn with KAI's eksekutif layout.
+ * `executive`: its coaches may be drawn with KAI's eksekutif layout. `guests`: who else travels with WAM
+ * (photographers, crew), on the map by name like everyone.
  */
-export function seatMapOf(tripId: string, seats: readonly MwTripSeat[], meId: string, people: ReadonlyMap<string, SeatPerson>, executive = true): SeatMap {
+export function seatMapOf(tripId: string, seats: readonly MwTripSeat[], meId: string, people: ReadonlyMap<string, SeatPerson>, executive = true, guests: readonly TripGuest[] = []): SeatMap {
   const seen = new Set<string>();
   const onTrip = seats.filter(seat => {
     if (seat.tripId !== tripId || !seat.seat.trim() || seen.has(seat.employeeId)) return false;
@@ -88,12 +89,16 @@ export function seatMapOf(tripId: string, seats: readonly MwTripSeat[], meId: st
   const coaches = new Map<string, Map<string, SeatCell>>();
   const others: OtherSeat[] = [];
   let mine: SeatMap["mine"] = null;
-  for (const seat of onTrip) {
-    const me = seat.employeeId === meId;
+  const travellers = [
+    ...onTrip.map(seat => ({ seat: seat.seat, me: seat.employeeId === meId, person: personOf(seat.employeeId) })),
+    ...guests.filter(guest => guest.seat.trim()).map(guest => ({ seat: guest.seat, me: false, person: { name: guest.name, department: "" } })),
+  ];
+  for (const seat of travellers) {
+    const { me, person } = seat;
     const parsed = trainSeatOf(seat.seat);
     const cells = parsed ? coaches.get(parsed.coach) ?? new Map<string, SeatCell>() : null;
-    if (!parsed || !cells || cells.has(parsed.code)) { others.push({ name: personOf(seat.employeeId).name, seat: seat.seat.trim(), me }); continue; }
-    cells.set(parsed.code, { code: parsed.code, row: parsed.row, letter: parsed.letter, status: "ours", person: personOf(seat.employeeId), me, mate: false });
+    if (!parsed || !cells || cells.has(parsed.code)) { others.push({ name: person.name, seat: seat.seat.trim(), me }); continue; }
+    cells.set(parsed.code, { code: parsed.code, row: parsed.row, letter: parsed.letter, status: "ours", person, me, mate: false });
     coaches.set(parsed.coach, cells);
     if (me) mine = { coach: parsed.coach, code: parsed.code };
   }
@@ -119,11 +124,11 @@ export function seatMapOf(tripId: string, seats: readonly MwTripSeat[], meId: st
 const OTHER_CLASS = /\b(ekonomi|bisnis|premium|luxury|panoramic|compartment)\b/i;
 
 /** The seat map of every train step that has at least one seat on the map, by trip id. */
-export function seatMapsOf(trips: readonly MwTrip[], seats: readonly MwTripSeat[], meId: string, people: ReadonlyMap<string, SeatPerson>): Record<string, SeatMap> {
+export function seatMapsOf(trips: readonly MwTrip[], seats: readonly MwTripSeat[], meId: string, people: ReadonlyMap<string, SeatPerson>, guests: Readonly<Record<string, readonly TripGuest[]>> = {}): Record<string, SeatMap> {
   const out: Record<string, SeatMap> = {};
   for (const trip of trips) {
     if (trip.kind !== "kereta") continue;
-    const map = seatMapOf(trip.id, seats, meId, people, !OTHER_CLASS.test(`${trip.title} ${trip.detail}`));
+    const map = seatMapOf(trip.id, seats, meId, people, !OTHER_CLASS.test(`${trip.title} ${trip.detail}`), guests[trip.id]);
     if (map.coaches.length) out[trip.id] = map;
   }
   return out;

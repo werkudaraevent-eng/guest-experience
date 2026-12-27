@@ -22,8 +22,8 @@ const shuttle = sampleAdminTrips[2];
 const board = { trips: sampleAdminTrips, seats: sampleAdminSeats };
 
 /** Opens the seats of the first step with this title (berangkat comes first). */
-function openSeats(title = train.title) {
-  render(<TripsEditor initial={board} migrated sessions={sampleAdminSessions()} people={sampleAdminPeople} dates={eventDates(sampleAdminSettings().event)} crumbs={[]} title="Perjalanan" />);
+function openSeats(title = train.title, guests: Record<string, { name: string; seat: string }[]> = {}) {
+  render(<TripsEditor initial={{ ...board, guests }} migrated sessions={sampleAdminSessions()} people={sampleAdminPeople} dates={eventDates(sampleAdminSettings().event)} crumbs={[]} title="Perjalanan" />);
   fireEvent.click(screen.getAllByRole("button", { name: `Atur kursi ${title}` })[0]);
   return screen.getByRole("dialog", { name: `Kursi · ${title}` });
 }
@@ -129,5 +129,54 @@ describe("Kursi per orang", () => {
     fireEvent.click(within(ask).getByRole("button", { name: "Kembali" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Buang perubahan?" })).toBeNull());
     expect(screen.getByRole("dialog", { name: `Kursi · ${train.title}` })).toBeTruthy();
+  });
+});
+
+describe("Bukan peserta (fotografer, kru)", () => {
+  const two = { [train.id]: [{ name: "Fotografer 1", seat: "Gerbong 3 · Kursi 13A" }, { name: "Fotografer 2", seat: "Gerbong 3 · Kursi 13B" }] };
+  const body = () => JSON.parse((request.mock.calls[0] as [string, { body: string }])[1].body);
+
+  it("adds someone by name with a seat and saves the whole list, no participant touched", async () => {
+    request.mockResolvedValue({ data: { ...board, guests: two }, message: "Kursi 1 orang tersimpan." });
+    const sheet = openSeats();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Tambah orang" }));
+    expect(saveButton(sheet).disabled).toBe(true);
+    type(sheet, "Nama", "Fotografer 1");
+    type(sheet, "Gerbong Fotografer 1", "3");
+    type(sheet, "Kursi Fotografer 1", "13a");
+    expect(saveButton(sheet).textContent).toBe("Simpan 1 perubahan");
+    fireEvent.click(saveButton(sheet));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(body()).toEqual({ seats: [], replace: false, guests: [{ name: "Fotografer 1", seat: "Gerbong 3 · Kursi 13A" }] });
+    await waitFor(() => expect(screen.getByText("2 bukan peserta")).toBeTruthy());
+  });
+
+  it("changes and removes the saved ones", async () => {
+    request.mockResolvedValue({ data: board, message: "Kursi 1 orang tersimpan." });
+    const sheet = openSeats(train.title, two);
+    expect(field(sheet, "Kursi Fotografer 2").value).toBe("13B");
+    expect(saveButton(sheet).disabled).toBe(true);
+    type(sheet, "Kursi Fotografer 1", "14C");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Lepas Fotografer 2" }));
+    fireEvent.click(saveButton(sheet));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(body().guests).toEqual([{ name: "Fotografer 1", seat: "Gerbong 3 · Kursi 14C" }]);
+  });
+
+  it("asks for a name, and flags a seat a participant already has", async () => {
+    const sheet = openSeats();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Tambah orang" }));
+    type(sheet, "Gerbong Orang 1", "3");
+    type(sheet, "Kursi Orang 1", "12A");
+    expect(within(sheet).getByText("Sama dengan Rani Contoh")).toBeTruthy();
+    expect(within(sheet).getByText("Sama dengan Orang 1")).toBeTruthy();
+    fireEvent.click(saveButton(sheet));
+    expect(await within(sheet).findByText("Isi nama untuk tiap orang yang bukan peserta, atau hapus barisnya.")).toBeTruthy();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("is only on a train", () => {
+    const sheet = openSeats(shuttle.title);
+    expect(within(sheet).queryByText("Bukan peserta")).toBeNull();
   });
 });

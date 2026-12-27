@@ -112,6 +112,24 @@ describe("seatMapOf", () => {
   });
 });
 
+describe("people who are no participant", () => {
+  const guests = [{ name: "Fotografer 1", seat: "Gerbong EKS-3 · Kursi 12A" }, { name: "Fotografer 2", seat: "Gerbong EKS-3 · Kursi 12B" }, { name: "Kru", seat: "" }];
+  it("sit on the map by name as part of the group; without a seat they are left out", () => {
+    const map = seatMapOf("t", [seat("me", "Gerbong EKS-3 · Kursi 11C"), seat("a", "Gerbong EKS-3 · Kursi 11D")], "me", people, true, guests);
+    expect(map.coaches[0].rows[11].map(cell => [cell.status, cell.person?.name ?? null])).toEqual([["ours", "Fotografer 1"], ["ours", "Fotografer 2"], ["outside", null], ["outside", null]]);
+    expect(map.coaches[0].ours).toEqual({ count: 4, from: 11, to: 12 });
+    expect(map.others).toEqual([]);
+  });
+  it("on their own step only, and never on a participant's seat", () => {
+    const trips = ["t", "u"].map(id => ({ id, kind: "kereta", title: "Kereta", detail: "" }) as MwTrip);
+    const maps = seatMapsOf(trips, [seat("me", "Gerbong EKS-3 · Kursi 12A"), seat("me", "Gerbong EKS-3 · Kursi 1A", "u")], "me", people, { t: guests });
+    expect(maps.t.mine?.code).toBe("12A");
+    expect(maps.t.others).toEqual([{ name: "Fotografer 1", seat: "Gerbong EKS-3 · Kursi 12A", me: false }]);
+    expect(maps.t.mate?.name).toBe("Fotografer 2");
+    expect(maps.u.coaches[0].ours.count).toBe(1);
+  });
+});
+
 describe("seatMapsOf", () => {
   const trip = (id: string, kind: MwTrip["kind"]) => ({ id, kind }) as MwTrip;
   it("only train steps with at least one seat on the map", () => {

@@ -9,7 +9,7 @@ import { shortDate, tripDirectionLabels, tripKindLabels } from "@/lib/main-wam/a
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
 import { blankTrip, carbonLine, parseSeatPaste, seatColumnLabels, tripInputSchema, tripToInput, type SeatPaste, type TripInput } from "@/lib/main-wam/admin/trips";
 import { timeRange, wibDate, wibTime } from "@/lib/main-wam/rundown";
-import { TRIP_DIRECTIONS, TRIP_KINDS, type MwSession, type MwTrip, type MwTripSeat, type TripDirection, type TripKind } from "@/lib/main-wam/types";
+import { TRIP_DIRECTIONS, TRIP_KINDS, type MwSession, type MwTrip, type MwTripSeat, type TripDirection, type TripGuest, type TripKind } from "@/lib/main-wam/types";
 import { mainWamAdminApi } from "@/lib/routes";
 import { Choice, ContentTabs, dayOptionLabel, DaySelect, described, Field, MessageLine, NumberInput, PersonSelect, SwitchRow, useRun, Waiting, type Message, type Problems } from "./fields";
 import { PasteSheet } from "./PasteSheet";
@@ -17,7 +17,7 @@ import { SeatsSheet, type SeatRow } from "./SeatsEditor";
 import { Sheet, SheetError } from "./Sheet";
 import css from "./isi.module.css";
 
-type Board = { trips: MwTrip[]; seats: MwTripSeat[] };
+type Board = { trips: MwTrip[]; seats: MwTripSeat[]; guests?: Record<string, TripGuest[]> };
 type SheetState = { type: "edit"; trip: MwTrip | null; direction: TripDirection } | { type: "seats"; trip: MwTrip } | { type: "paste"; trip: MwTrip } | null;
 const icons: Record<TripKind, typeof Bus> = { kumpul: Footprints, kereta: TrainFront, bus: Bus, tiba: Building2, lain: MapPin };
 const dot = (time: string) => time.replace(":", ".");
@@ -40,8 +40,9 @@ export function TripsEditor({ initial, migrated, sessions, people, travellers, d
   const [confirm, confirmDialog] = useConfirm();
   const names = useMemo(() => new Map(people.map(person => [person.id, person.fullName])), [people]);
   const seatCount = (tripId: string) => board.seats.filter(seat => seat.tripId === tripId).length;
+  const guestsOf = (tripId: string) => board.guests?.[tripId] ?? [];
   const send = async (url: string, method: string, body?: unknown) => adminRequest<Board>(url, { method, body: body === undefined ? undefined : JSON.stringify(body) });
-  const apply = (answer: Board) => setBoard({ trips: answer.trips, seats: answer.seats });
+  const apply = (answer: Board) => setBoard({ trips: answer.trips, seats: answer.seats, guests: answer.guests });
   const carbon = board.trips.filter(trip => trip.distanceKm !== null || trip.vehicles);
   const missingKm = board.trips.filter(trip => (trip.kind === "kereta" || trip.kind === "bus") && trip.distanceKm === null);
 
@@ -90,6 +91,7 @@ export function TripsEditor({ initial, migrated, sessions, people, travellers, d
               <div className={css.chips}>
                 <Pill tone="neutral">{tripKindLabels[trip.kind]}</Pill>
                 {seats > 0 && <Pill tone="blue">{seats} kursi</Pill>}
+                {guestsOf(trip.id).length > 0 && <Pill>{guestsOf(trip.id).length} bukan peserta</Pill>}
                 {carbonLine(trip) && <Pill>{carbonLine(trip)}</Pill>}
                 {trip.sessionId && <Pill tone="purple">Di rundown</Pill>}
               </div>
@@ -113,11 +115,11 @@ export function TripsEditor({ initial, migrated, sessions, people, travellers, d
         setSheet(null);
         return result.message;
       })} />}
-    {sheet?.type === "seats" && <SeatsSheet trip={sheet.trip} when={tripTime(sheet.trip)} seats={board.seats.filter(seat => seat.tripId === sheet.trip.id)} people={travellers ?? people} busy={busy === "kursi"}
+    {sheet?.type === "seats" && <SeatsSheet trip={sheet.trip} when={tripTime(sheet.trip)} seats={board.seats.filter(seat => seat.tripId === sheet.trip.id)} guests={guestsOf(sheet.trip.id)} people={travellers ?? people} busy={busy === "kursi"}
       confirm={confirm} onClose={() => setSheet(null)} onPaste={() => setSheet({ type: "paste", trip: sheet.trip })}
-      onSave={seats => void run("kursi", async () => {
+      onSave={(seats, guests) => void run("kursi", async () => {
         // Only the rows that changed: everyone else keeps their seat (a cleared row is sent empty and removed).
-        const result = await send(mainWamAdminApi.tripSeats(sheet.trip.id), "PUT", { seats, replace: false });
+        const result = await send(mainWamAdminApi.tripSeats(sheet.trip.id), "PUT", { seats, replace: false, ...(guests ? { guests } : {}) });
         apply(result.data!);
         setSheet(null);
         return result.message;

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { LAYAR_GAMES } from "./layar";
 import {
-  MAIN_WAM_MODES, MAIN_WAM_MODULES, THEME_COLOR_KEYS, THEME_IMAGE_SLOTS,
+  MAIN_WAM_MODES, MAIN_WAM_MODULES, MAX_TRIP_GUESTS, THEME_COLOR_KEYS, THEME_IMAGE_SLOTS,
   type CarbonInputs, type MainWamContacts, type MainWamEventInfo, type MainWamMode, type MainWamModule, type MainWamSettings, type MainWamThemeSettings,
-  type ModuleConfig, type ModuleSwitches, type ThemeImageRef,
+  type ModuleConfig, type ModuleSwitches, type ThemeImageRef, type TripGuest,
 } from "./types";
 
 /*
@@ -68,7 +68,19 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     // Klasemen di Beranda: only `true` turns it on; left out when off.
     ...(raw.klasemenTampil === true ? { klasemenTampil: true } : {}),
     ...parseLayar(raw.layar),
+    ...parseTripGuests(raw.kursiTamu),
   };
+}
+
+/** Kursi "Bukan peserta": rows with a name, by trip id; nothing while there are none. */
+function parseTripGuests(value: unknown): Pick<ModuleConfig, "kursiTamu"> {
+  const trips = Object.entries(isObject(value) ? value : {}).flatMap(([tripId, rows]): [string, TripGuest[]][] => {
+    if (!idOrNull(tripId) || !Array.isArray(rows)) return [];
+    const guests = rows.flatMap((row): TripGuest[] => (isObject(row) && typeof row.name === "string" && row.name.trim()
+      ? [{ name: row.name.trim().slice(0, 40), seat: typeof row.seat === "string" ? row.seat.trim().slice(0, 60) : "" }] : [])).slice(0, MAX_TRIP_GUESTS);
+    return guests.length ? [[tripId, guests]] : [];
+  });
+  return trips.length ? { kursiTamu: Object.fromEntries(trips) } : {};
 }
 
 /** Layar TV: the links' version, the Vote result on screen and the games with Lihat live on; nothing while all are at their start. */
@@ -194,6 +206,8 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     ...(current.moduleConfig.klasemenTampil ? { klasemenTampil: true } : {}),
     // Saved from Game dan WLM and the panitia's Game screens.
     ...(current.moduleConfig.layar ? { layar: current.moduleConfig.layar } : {}),
+    // Saved from Perjalanan → Atur kursi.
+    ...(current.moduleConfig.kursiTamu ? { kursiTamu: current.moduleConfig.kursiTamu } : {}),
   };
   if (input.theme) {
     const colors = { ...current.theme.colors };
