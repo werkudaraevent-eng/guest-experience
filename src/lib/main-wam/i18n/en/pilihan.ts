@@ -14,6 +14,7 @@ export const enPilihan = {
   "pilihan.options": "Options",
   "pilihan.left": "{n} of {m} left",
   "pilihan.full": "Full · {m} of {m} taken",
+  "pilihan.allTaken": "Every place is taken. Please tell the committee.",
   "pilihan.save": "Save my choice",
   "pilihan.saving": "Saving…",
   "pilihan.saved.title": "Your choice is saved",

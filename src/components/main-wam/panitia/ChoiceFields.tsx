@@ -19,7 +19,7 @@ import own from "./announce.module.css";
 
 const DAY = 86_400_000;
 let seq = 0;
-const nextKey = () => `opsi-${++seq}`;
+export const nextKey = () => `opsi-${++seq}`;
 
 export type DraftOption = { key: string; label: string; detail: string; stock: number | null };
 export type ChoiceDraft = { mode: "tanpa" | ChoiceMode; maxPicks: number; options: DraftOption[]; day: string; time: string };
@@ -130,7 +130,7 @@ export function ChoiceFields({ draft, onChange, errors }: { draft: ChoiceDraft; 
 }
 
 /** One option in a sheet: its name, details, and stock (Tanpa batas, or a number of places). */
-function OptionSheet({ open, option, others, onClose, onSave, onRemove }: {
+export function OptionSheet({ open, option, others, onClose, onSave, onRemove }: {
   open: boolean;
   option: DraftOption | null;
   others: DraftOption[];
@@ -182,16 +182,16 @@ function OptionForm({ option, others, onSave, onRemove }: { option: DraftOption 
   </div>;
 }
 
-/** The next eight days (WIB), today first, for "Tutup pilihan". */
-export function closeDays(now: Date): string[] {
-  return Array.from({ length: 8 }, (_, index) => wibDate(new Date(now.getTime() + index * DAY).toISOString()));
+/** The next eight days (WIB), today first, for "Tutup pilihan"; `ahead` for another number of days after today. */
+export function closeDays(now: Date, ahead = 7): string[] {
+  return Array.from({ length: ahead + 1 }, (_, index) => wibDate(new Date(now.getTime() + index * DAY).toISOString()));
 }
 
-/** "Tutup pilihan": the day (a sheet of the next eight days) and the time, typed like Sampai. */
-export function ClosesField({ draft, onChange, error, now }: { draft: ChoiceDraft; onChange: (next: ChoiceDraft) => void; error?: string; now: Date }) {
+/** "Tutup pilihan": the day (a sheet of the next days, eight unless `ahead` says otherwise) and the time, typed like Sampai. */
+export function ClosesField<T extends Pick<ChoiceDraft, "day" | "time">>({ draft, onChange, error, now, ahead }: { draft: T; onChange: (next: T) => void; error?: string; now: Date; ahead?: number }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const days = closeDays(now);
+  const days = closeDays(now, ahead);
   const today = days[0];
   const dayName = (date: string) => date === today ? `${t("announce.closes.today")}, ${shortDate(date)}` : shortDate(date);
   return <fieldset className={own.closes} aria-describedby={error ? "mw-tutup-galat" : "mw-tutup-bantu"}>
