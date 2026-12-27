@@ -29,7 +29,7 @@ export type VoteSettings = {
   criteria: Criteria;
   /** The BOD jury's share of the result, 0 to 100; null = every vote counts the same. */
   bodWeight: number | null;
-  /** The COE jury judges in the participants' place, with the share the BOD jury leaves; only with a `bodWeight`. */
+  /** The COE jury judges in the participants' place: every juror's vote counts the same, or by the share the BOD jury leaves. */
   coe: boolean;
   /** Once closed, the result of each kelompok counts in the Klasemen (votePoints). */
   standings: boolean;
@@ -40,7 +40,7 @@ export const STAGE_VOTE: VoteSettings = {
   turns: true, bodWeight: DEFAULT_BOD_WEIGHT, coe: false, standings: false,
   criteria: { even: true, list: [{ id: "k1", label: "Vokal dan harmoni", weight: 34 }, { id: "k2", label: "Aksi panggung", weight: 33 }, { id: "k3", label: "Kekompakan", weight: 33 }] },
 };
-export const isPlainVote = (s: VoteSettings) => !s.turns && !s.criteria.list.length && s.bodWeight === null && !s.standings;
+export const isPlainVote = (s: VoteSettings) => !s.turns && !s.criteria.list.length && s.bodWeight === null && !s.coe && !s.standings;
 
 export const voteSettingsSchema = z.object({
   turns: z.boolean(),
@@ -49,7 +49,7 @@ export const voteSettingsSchema = z.object({
   coe: z.boolean().default(false),
   standings: z.boolean().default(false),
 }).superRefine((value, context) => {
-  const problem = criteriaProblem(value.criteria) ?? (value.coe && value.bodWeight === null ? "Isi persen juri COE dan BOD." : null);
+  const problem = criteriaProblem(value.criteria);
   if (problem) context.addIssue({ code: "custom", message: problem });
 });
 
@@ -65,14 +65,14 @@ export function parseVoteSettings(value: unknown): VoteSettings {
       even: criteria.even !== false,
     },
     bodWeight: weight.success ? weight.data : null,
-    coe: raw.coe === true && weight.success,
+    coe: raw.coe === true,
     standings: raw.standings === true,
   };
 }
 
 /** Who judges, in one line. */
 export const judgesText = ({ bodWeight, coe }: Pick<VoteSettings, "bodWeight" | "coe">): string =>
-  !coe || bodWeight === null || bodWeight === 100 ? sidesText(bodWeight) : bodWeight === 0 ? "Hanya juri COE" : `Juri COE ${100 - bodWeight}%, juri BOD ${bodWeight}%`;
+  !coe || bodWeight === 100 ? sidesText(bodWeight) : bodWeight === null ? "Juri COE dan BOD, suara setara" : bodWeight === 0 ? "Hanya juri COE" : `Juri COE ${100 - bodWeight}%, juri BOD ${bodWeight}%`;
 
 /** The side beside the BOD jury: the participants, or the COE jury in their place. */
 export const otherSide = ({ coe }: Pick<VoteSettings, "coe">, board: { totalVoters: number; totalCoe: number }) =>

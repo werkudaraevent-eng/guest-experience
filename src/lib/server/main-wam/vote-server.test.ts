@@ -378,7 +378,7 @@ describe("a vote with its own settings", () => {
 
 describe("a vote left to the COE and BOD juries", () => {
   const criteria = { even: false, list: [{ id: "k1", label: "Suara", weight: 75 }, { id: "k2", label: "Gerak", weight: 25 }] };
-  const settings = { turns: true, bodWeight: 50, coe: true, standings: true, criteria };
+  const settings = { turns: true, bodWeight: null, coe: true, standings: true, criteria };
   const coe = (over: Record<string, unknown> = {}) => contextOf({ id: "c1", department: "Business Transformation (CoE)", ...over });
   const juror = contextOf({ id: "b1", roles: ["bod"], group: null, department: "Board" });
   const scored = (option: string, k1: number, k2: number) => ({ sessionId: S1, scores: [{ optionId: option, marks: { k1, k2 } }] });
@@ -395,7 +395,7 @@ describe("a vote left to the COE and BOD juries", () => {
   });
 
   it("takes marks from both juries, also for a COE's own kelompok, and from nobody else", async () => {
-    expect((await server.voteForMe(coe(), NOW)).vote).toMatchObject({ refusal: null, coeJuror: true, bodWeight: 50, ownLeftOut: false, active: { id: OA, own: false }, criteria: [{ id: "k1" }, { id: "k2" }] });
+    expect((await server.voteForMe(coe(), NOW)).vote).toMatchObject({ refusal: null, coeJuror: true, bodWeight: null, ownLeftOut: false, active: { id: OA, own: false }, criteria: [{ id: "k1" }, { id: "k2" }] });
     expect((await server.voteForMe(juror, NOW)).vote).toMatchObject({ refusal: null, coeJuror: false });
     await server.castBallot(coe(), scored(OA, 5, 5), NOW);
     await server.castBallot(juror, scored(OA, 3, 3), NOW);
@@ -425,13 +425,16 @@ describe("a vote left to the COE and BOD juries", () => {
     expect(notes.sent.map(note => note.to)).toEqual([{ people: ["b1", "c1", "c2"], label: "Juri COE dan BOD" }]);
   });
 
-  it("gives its result to the Klasemen once closed, half from each jury, and only when it counts", async () => {
+  it("gives its result to the Klasemen once closed, every juror the same, and only when it counts", async () => {
     const row = (option_id: string, voter_id: string, k1: number, k2: number, is_bod = false) => ({ session_id: S1, option_id, voter_id, score: 3, is_bod, marks: { k1, k2 } });
-    // BINTANG: COE (5 + 3) / 2 = 4, BOD 2: 3 of 5. SAMUDRA: BOD only, 5 x 75% + 1 x 25% = 4 of 5.
-    ballots = [row(OA, "c1", 5, 5), row(OA, "c2", 3, 3), row(OA, "b1", 2, 2, true), row(OB, "b1", 5, 1, true)];
+    // BINTANG: (5 + 3 + 1) / 3 = 3 of 5. SAMUDRA: BOD only, 5 x 75% + 1 x 25% = 4 of 5.
+    ballots = [row(OA, "c1", 5, 5), row(OA, "c2", 3, 3), row(OA, "b1", 1, 1, true), row(OB, "b1", 5, 1, true)];
     expect((await server.voteStandings(GROUPS, NOW)).size).toBe(0);
     sessions = [open({ status: "selesai", closes_at: null, settings })];
     expect(Object.fromEntries(await server.voteStandings(GROUPS, NOW))).toEqual({ g1: 600, g2: 800 });
+    // By share instead: COE 4 and BOD 1, half each.
+    sessions = [open({ status: "selesai", closes_at: null, settings: { ...settings, bodWeight: 50 } })];
+    expect(Object.fromEntries(await server.voteStandings(GROUPS, NOW))).toEqual({ g1: 500, g2: 800 });
     sessions = [open({ status: "selesai", closes_at: null, settings: { ...settings, standings: false } })];
     expect((await server.voteStandings(GROUPS, NOW)).size).toBe(0);
   });

@@ -98,16 +98,26 @@ describe("Kendali Vote on the phone", () => {
     expect(screen.getByText("Hapus AWAN?")).toBeTruthy();
   });
 
-  it("can be left to the COE and BOD juries, half and half, and count in the Klasemen", async () => {
+  it("can be left to the COE and BOD juries, every juror the same, and count in the Klasemen", async () => {
     render(<ToastProvider><VoteControlScreen initial={board(session({ status: "menunggu", voters: 0, bod: 0 }))} /></ToastProvider>);
     await tap("Ubah");
     fireEvent.click(within(dialog()).getByRole("radio", { name: "COE dan BOD" }));
-    expect(within(dialog()).getByLabelText<HTMLInputElement>("Persen juri COE").value).toBe("50");
+    expect(within(dialog()).getByRole("radio", { name: "COE dan BOD" })).toHaveProperty("ariaChecked", "true");
+    expect(within(dialog()).queryByLabelText("Persen juri COE")).toBeNull();
     fireEvent.click(within(dialog()).getByRole("switch", { name: /Masuk Klasemen/ }));
-    net.answer = () => ({ id: "v1", board: board(session({ status: "menunggu", settings: { ...PLAIN_VOTE, bodWeight: 50, coe: true, standings: true } })) });
+    net.answer = () => ({ id: "v1", board: board(session({ status: "menunggu", settings: { ...PLAIN_VOTE, coe: true, standings: true } })) });
     await tap("Simpan vote", dialog());
-    expect(net.sent[0].json.settings).toMatchObject({ bodWeight: 50, coe: true, standings: true });
-    expect(screen.getByText(/Juri COE 50%, juri BOD 50% · masuk Klasemen/)).toBeTruthy();
+    expect(net.sent[0].json.settings).toMatchObject({ bodWeight: null, coe: true, standings: true });
+    expect(screen.getByText(/Juri COE dan BOD, suara setara · masuk Klasemen/)).toBeTruthy();
+  });
+
+  it("can still weigh the two juries by a percentage", async () => {
+    render(<ToastProvider><VoteControlScreen initial={board(session({ status: "menunggu", voters: 0, bod: 0, settings: { ...PLAIN_VOTE, coe: true } }))} /></ToastProvider>);
+    await tap("Ubah");
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "Persen COE dan BOD" }));
+    expect(within(dialog()).getByLabelText<HTMLInputElement>("Persen juri COE").value).toBe("50");
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "Juri setara" }));
+    expect(within(dialog()).queryByLabelText("Persen juri COE")).toBeNull();
   });
 
   it("says so when the counts on screen may be old", async () => {

@@ -5,7 +5,7 @@ import { ChevronUp, Copy, LayoutList, Mic, Minus, Plus, Trash2 } from "lucide-re
 import { Button, ConfirmDialog, FilterChip, IconButton, List, ListRow, Segmented, Sheet, SwitchRow, TextField } from "@/components/main-wam/ui";
 import { addCriterion, CRITERIA_MAX, CRITERION_LABEL_MAX, newCriterionId, setEven, weightTotal } from "@/lib/main-wam/penilaian";
 import { VOTE_OPTIONS_MAX, VOTE_POINTS_MAX, type VoteBoardSession, type VoteSaveInput, type VoteSettings } from "@/lib/main-wam/vote";
-import { asOptions, copyDraft, draftInput, draftProblem, filledOptions, judgeMode, JUDGE_SETTINGS, missingTeams, moveItem, newDraft, newKey, pasteOptions, type JudgeMode, type VoteDraft } from "@/lib/main-wam/vote-draft";
+import { asOptions, copyDraft, draftInput, draftProblem, filledOptions, judgeMode, JUDGE_SETTINGS, JURY_BOD_WEIGHT, missingTeams, moveItem, newDraft, newKey, pasteOptions, type JudgeMode, type VoteDraft } from "@/lib/main-wam/vote-draft";
 import css from "./vote-control.module.css";
 
 const MINUTES = [3, 5, 10, 15, 30];
@@ -133,12 +133,14 @@ function Fields({ draft, live, voted, teams, flexible, onChange }: { draft: Vote
         <Group title="Siapa yang menilai">
           <Segmented<JudgeMode> label="Siapa yang menilai" value={judgeMode(settings)} onChange={value => setSettings(JUDGE_SETTINGS[value])}
             options={[{ value: "setara", label: "Semua setara" }, { value: "persen", label: "Atur persen" }, { value: "juri", label: "COE dan BOD" }]} />
-          {bodWeight === null ? <p className={css.note}>Satu orang satu suara, juri BOD dan peserta sama besar.</p> : <>
+          {coe && <Segmented<"setara" | "persen"> label="Suara juri" value={bodWeight === null ? "setara" : "persen"} onChange={value => setSettings({ bodWeight: value === "setara" ? null : JURY_BOD_WEIGHT })}
+            options={[{ value: "setara", label: "Juri setara" }, { value: "persen", label: "Persen COE dan BOD" }]} />}
+          {bodWeight === null ? <p className={css.note}>Satu orang satu suara, juri BOD dan {coe ? "juri COE" : "peserta"} sama besar.</p> : <>
             <div className={css.step}><span className={css.stepLabel}>Juri BOD</span><Percent label="juri BOD" value={bodWeight} onChange={value => setSettings({ bodWeight: value })} /></div>
             <div className={css.step}><span className={css.stepLabel}>{coe ? "Juri COE" : "Peserta"}</span><Percent label={coe ? "juri COE" : "peserta"} value={100 - bodWeight} onChange={value => setSettings({ bodWeight: 100 - value })} /></div>
             {(bodWeight === 100 || bodWeight === 0) && <p className={css.note}>{bodWeight ? "Hanya juri BOD yang bisa menilai." : `Hanya ${coe ? "juri COE" : "peserta"} yang bisa menilai.`}</p>}
-            {coe && <p className={css.note}>Juri menilai semua tim. Peserta tidak ikut menilai dan tidak melihat kriteria atau persennya.</p>}
           </>}
+          {coe && <p className={css.note}>Juri menilai semua tim. Peserta tidak ikut menilai dan tidak melihat kriteria atau persennya.</p>}
         </Group>
 
         <Group title="Kriteria">

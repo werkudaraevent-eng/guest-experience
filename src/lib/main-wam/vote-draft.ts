@@ -78,7 +78,9 @@ export function pasteOptions(options: readonly DraftOption[], index: number, tex
 
 /** Who judges, as the forms offer it: everyone the same, participants and BOD by their share, or the COE and BOD juries alone. */
 export type JudgeMode = "setara" | "persen" | "juri";
-export const judgeMode = ({ bodWeight, coe }: VoteSettings): JudgeMode => (bodWeight === null ? "setara" : coe ? "juri" : "persen");
+export const judgeMode = ({ bodWeight, coe }: VoteSettings): JudgeMode => (coe ? "juri" : bodWeight === null ? "setara" : "persen");
 export const JUDGE_SETTINGS: Record<JudgeMode, Pick<VoteSettings, "bodWeight" | "coe">> = {
-  setara: { bodWeight: null, coe: false }, persen: { bodWeight: DEFAULT_BOD_WEIGHT, coe: false }, juri: { bodWeight: 50, coe: true },
+  setara: { bodWeight: null, coe: false }, persen: { bodWeight: DEFAULT_BOD_WEIGHT, coe: false }, juri: { bodWeight: null, coe: true },
 };
+/** Where the shares of the COE and BOD juries start once the panitia sets them: half and half. */
+export const JURY_BOD_WEIGHT = 50;

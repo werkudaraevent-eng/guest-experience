@@ -6,7 +6,7 @@ import { ChevronDown, ChevronUp, Copy, Pencil, Plus, Trash2, Vote } from "lucide
 import type { GameAction, GameAdminData, GameStatus } from "@/lib/main-wam/admin/game-data";
 import { criteriaText, CRITERIA_MAX, newCriterionId } from "@/lib/main-wam/penilaian";
 import { isPlainVote, judgesText, VOTE_OPTIONS_MAX, VOTE_POINTS_MAX, type VoteSettings } from "@/lib/main-wam/vote";
-import { asOptions, copyDraft, draftInput, draftProblem, editDraft, filledOptions, judgeMode, JUDGE_SETTINGS, missingTeams, moveItem, newDraft, newKey, pasteOptions, type VoteDraft } from "@/lib/main-wam/vote-draft";
+import { asOptions, copyDraft, draftInput, draftProblem, editDraft, filledOptions, judgeMode, JUDGE_SETTINGS, JURY_BOD_WEIGHT, missingTeams, moveItem, newDraft, newKey, pasteOptions, type VoteDraft } from "@/lib/main-wam/vote-draft";
 import { mainWamPath } from "@/lib/routes";
 import base from "./game-admin.module.css";
 import { Choice, CriteriaFields, SidesFields } from "./PenilaianEditor";
@@ -164,6 +164,12 @@ function VoteEditor({ draft, teams, flexible, busy, onChange, onSave, onCancel }
             { value: "persen", title: "Atur persen juri dan peserta", text: "Misalnya juri BOD 60% dan peserta 40%." },
             { value: "juri", title: "Juri COE dan BOD saja", text: "Juri menilai semua tim. Peserta tidak ikut menilai dan tidak melihat kriteria atau persennya." },
           ]} />
+          {settings.coe && (
+            <Choice label="Suara juri" value={settings.bodWeight === null ? "setara" : "persen"} onChange={value => setSettings({ bodWeight: value === "setara" ? null : JURY_BOD_WEIGHT })} options={[
+              { value: "setara", title: "Juri setara", text: "Satu juri satu suara, COE dan BOD sama besar." },
+              { value: "persen", title: "Persen COE dan BOD", text: "Rata-rata COE dan rata-rata BOD digabung memakai persen yang diisi." },
+            ]} />
+          )}
           {settings.bodWeight !== null && <SidesFields bodWeight={settings.bodWeight} others={settings.coe ? "Juri COE" : "Peserta"} onChange={bodWeight => setSettings({ bodWeight })} />}
 
           <div className={css.group}>
