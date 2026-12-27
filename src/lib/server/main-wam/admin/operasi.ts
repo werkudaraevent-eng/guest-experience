@@ -4,10 +4,12 @@ import {
   dayOf, dayStart, FALLBACK_FIRST_DAY,
   type AdminComment, type InternPerson, type InternTask, type OperasiData, type OperasiInput,
 } from "@/lib/main-wam/admin/operasi";
+import { spillSession, spillTexts } from "@/lib/main-wam/spill";
 import { ServiceError } from "../../config";
 import { mainWamPeople } from "../people";
 import { moderatePhotoBy, realModeration } from "../panitia/moderation";
 import { moderateCommentBy } from "../panitia/moderation-comments";
+import { allSessionsReal } from "../read";
 import { mainWamSettingsState, writeSettingsColumns } from "../settings";
 import { adminActor, adminFail, db, WAITING_MESSAGE } from "./common";
 
@@ -71,18 +73,22 @@ async function tasks(people: InternPerson[], first: string): Promise<InternTask[
 }
 
 async function acara(): Promise<OperasiData["acara"]> {
-  const [settings, { data, error }] = await Promise.all([
+  const [settings, rundown, { data, error }] = await Promise.all([
     mainWamSettingsState(),
+    allSessionsReal(),
     db().from("mw_award_night_state").select("reveal_stage,wrapped_open").eq("id", 1).maybeSingle(),
   ]);
   if (error) adminFail(error);
   const row = data as { reveal_stage: number; wrapped_open: boolean } | null;
-  return { klasemenTampil: settings.moduleConfig.klasemenTampil === true, wrappedOpen: row?.wrapped_open ?? false, revealStage: row?.reveal_stage ?? 0 };
+  const { spill } = settings.moduleConfig;
+  const covered = spill?.texts ?? spillTexts(rundown.data);
+  const sessions = rundown.data.filter(session => covered[session.id]).map(session => spillSession(session, spill)).map(({ id, title, description }) => ({ id, title, description }));
+  return { spill: { closed: !!spill, sessions }, klasemenTampil: settings.moduleConfig.klasemenTampil === true, wrappedOpen: row?.wrapped_open ?? false, revealStage: row?.reveal_stage ?? 0 };
 }
 
 /** Everything the page shows. Before the Main WAM tables exist: empty, with migrated false. */
 export async function loadOperasi(now = new Date()): Promise<OperasiData> {
-  const empty: OperasiData = { photos: { reported: [], hidden: [] }, comments: [], acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0 }, interns: [], tasks: [], migrated: false };
+  const empty: OperasiData = { photos: { reported: [], hidden: [] }, comments: [], acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0, spill: { closed: false, sessions: [] } }, interns: [], tasks: [], migrated: false };
   try {
     const first = await firstDay();
     const [moderation, comments, people, state] = await Promise.all([realModeration(now), moderatedComments(), interns(), acara()]);
@@ -105,6 +111,16 @@ async function setComment(input: Extract<OperasiInput, { section: "comment" }>):
     : { action: "tampilkan", from: "disembunyikan", reason: null, note: "" });
 }
 
+/** Closes the spill with the short texts of the sessions as they are now, or opens it. */
+async function setSpill(closed: boolean): Promise<void> {
+  const { spill: _old, ...rest } = (await mainWamSettingsState()).moduleConfig;
+  void _old;
+  if (!closed) { await writeSettingsColumns({ module_config: rest }); return; }
+  const texts = spillTexts((await allSessionsReal()).data);
+  if (!Object.keys(texts).length) throw new ServiceError(409, "Sesi Gelar Karya tidak ada di Rundown, jadi tidak ada yang ditutup.");
+  await writeSettingsColumns({ module_config: { ...rest, spill: { texts } } });
+}
+
 async function setAcara(input: Extract<OperasiInput, { section: "acara" }>): Promise<void> {
   if (input.klasemenTampil !== undefined) {
     const saved = await mainWamSettingsState();
@@ -112,6 +128,7 @@ async function setAcara(input: Extract<OperasiInput, { section: "acara" }>): Pro
     void _old;
     await writeSettingsColumns({ module_config: input.klasemenTampil ? { ...rest, klasemenTampil: true } : rest });
   }
+  if (input.spillClosed !== undefined) await setSpill(input.spillClosed);
   if (input.wrappedOpen === undefined && input.revealStage === undefined) return;
   const values: Record<string, unknown> = { id: 1 };
   if (input.wrappedOpen !== undefined) values.wrapped_open = input.wrappedOpen;

@@ -5,17 +5,27 @@ import { useState, type ReactNode } from "react";
 import { ClipboardList, Eye, EyeOff, ImageOff, MessageSquareOff, Plus, Trash2 } from "lucide-react";
 import {
   EVENT_DAYS, REVEAL_STAGES,
-  type AdminComment, type EventDay, type InternTask, type OperasiData, type OperasiRequest,
+  type AdminComment, type EventDay, type InternTask, type OperasiData, type OperasiRequest, type SpillState,
 } from "@/lib/main-wam/admin/operasi";
 import type { ModerationCard } from "@/lib/main-wam/panitia/moderation";
+import { spillSession, spillTexts } from "@/lib/main-wam/spill";
 import { SAMPLE_INTERN_TASKS, SAMPLE_MODERATION_POSTS } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath } from "@/lib/routes";
 import css from "../game/game-admin.module.css";
 
-type Tab = "momen" | "acara" | "intern";
+type Tab = "momen" | "spill" | "acara" | "intern";
 
 const NOT_SAVED = "Belum tersimpan. Periksa koneksi lalu coba lagi.";
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+
+/** Dev preview only: two invented sessions, as participants read them with the spill closed or open. */
+const SAMPLE_SPILL = [
+  { id: "bebas", title: "Waktu Bebas dan Theme Park", description: "Contoh keterangan lengkap waktu bebas.", startsAt: "2027-01-06T02:30:00Z" },
+  { id: "karya", title: "Gelar Karya", description: "Contoh keterangan lengkap Gelar Karya.", startsAt: "2027-01-06T07:00:00Z" },
+];
+const sampleSpill = (closed: boolean): SpillState => ({
+  closed, sessions: SAMPLE_SPILL.map(session => spillSession(session, closed ? { texts: spillTexts(SAMPLE_SPILL) } : undefined)),
+});
 
 /** Dev preview only: the sample posts and tasks in the page's own shape. */
 function sampleData(): OperasiData {
@@ -36,7 +46,7 @@ function sampleData(): OperasiData {
   }));
   return {
     photos: { reported: photos.filter(photo => photo.status !== "disembunyikan"), hidden: photos.filter(photo => photo.status === "disembunyikan") },
-    comments, acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0 }, interns, tasks,
+    comments, acara: { klasemenTampil: false, wrappedOpen: false, revealStage: 0, spill: sampleSpill(true) }, interns, tasks,
     migrated: true,
   };
 }
@@ -59,6 +69,7 @@ function applyLocal(data: OperasiData, input: OperasiRequest): OperasiData {
           klasemenTampil: input.klasemenTampil ?? data.acara.klasemenTampil,
           wrappedOpen: input.wrappedOpen ?? data.acara.wrappedOpen,
           revealStage: input.revealStage ?? data.acara.revealStage,
+          spill: input.spillClosed === undefined ? data.acara.spill : sampleSpill(input.spillClosed),
         },
       };
     case "task_add":
@@ -119,6 +130,47 @@ function PhotoRow({ photo, busy, onDecide }: { photo: ModerationCard; busy: bool
             </button>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** The switch before and after the spill, with what participants read right now. Opening asks once more: a text that was read cannot be taken back. */
+function SpillCard({ spill, busy, onSwitch }: { spill: SpillState; busy: boolean; onSwitch: (closed: boolean) => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const none = !spill.sessions.length;
+  return (
+    <div className={css.card}>
+      <div className={css.cardHead}>
+        <h2 className={css.cardTitle}>Spill Gelar Karya</h2>
+        <span className={spill.closed ? css.pillWarn : css.pillOk}>{spill.closed ? "Masih rahasia" : "Terbuka"}</span>
+      </div>
+      <p className={css.cardSub}>
+        {spill.closed
+          ? "Peserta hanya melihat keterangan singkat di Agenda. Buka sesudah spill di malam sebelumnya."
+          : "Peserta melihat keterangan lengkap di Agenda dan Panduan. Rahasiakan bila spill belum dilakukan."}
+      </p>
+      {none && !spill.closed ? <p className={css.cardSub}>Sesi Gelar Karya tidak ada di Rundown.</p> : (
+        <div>
+          <p className={css.cardSub}>Yang dibaca peserta sekarang:</p>
+          <ul className={css.spillList}>
+            {spill.sessions.map(session => <li key={session.id}><strong>{session.title}</strong><span>{session.description || "Tanpa keterangan"}</span></li>)}
+          </ul>
+        </div>
+      )}
+      {confirming && spill.closed && <div className={css.statusNote} role="alert">Semua peserta langsung bisa membaca keterangan lengkapnya. Buka sekarang?</div>}
+      <div className={css.spillActions}>
+        {spill.closed ? (
+          <>
+            <button type="button" className={css.primaryBtn} disabled={busy}
+              onClick={() => { if (!confirming) { setConfirming(true); return; } setConfirming(false); onSwitch(false); }}>
+              <Eye size={15} aria-hidden /> {confirming ? "Ya, buka sekarang" : "Buka untuk peserta"}
+            </button>
+            {confirming && <button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => setConfirming(false)}>Batal</button>}
+          </>
+        ) : (
+          <button type="button" className={css.primaryBtn} disabled={busy || none} onClick={() => onSwitch(true)}><EyeOff size={15} aria-hidden /> Rahasiakan dulu</button>
+        )}
       </div>
     </div>
   );
@@ -185,6 +237,7 @@ export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; 
     <div className={css.wrap}>
       <div className={css.tabs} role="tablist" aria-label="Moderasi dan operasional">
         {tabButton("momen", "Momen & Komentar")}
+        {tabButton("spill", "Spill Gelar Karya")}
         {tabButton("acara", "Klasemen & Award Night")}
         {tabButton("intern", "Navigator WAM")}
       </div>
@@ -243,6 +296,13 @@ export function OperasiAdmin({ preview = false, initial }: { preview?: boolean; 
                 </div>
               )}
           </div>
+        </section>
+      )}
+
+      {tab === "spill" && (
+        <section className={css.wrap}>
+          <SpillCard spill={data.acara.spill} busy={busy}
+            onSwitch={closed => void persist({ section: "acara", spillClosed: closed }, closed ? "Gelar Karya dirahasiakan dari peserta." : "Gelar Karya terbuka untuk peserta.")} />
         </section>
       )}
 

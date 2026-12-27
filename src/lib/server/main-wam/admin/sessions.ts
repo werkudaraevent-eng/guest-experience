@@ -5,6 +5,7 @@ import {
 } from "@/lib/main-wam/admin/rundown";
 import { SESSION_COLUMNS, sessionFromRow } from "@/lib/main-wam/rows";
 import { byStart, eventDates, eventDay, isSessionDate, PREP_WINDOW_DAYS, wibDate } from "@/lib/main-wam/rundown";
+import { spillSession } from "@/lib/main-wam/spill";
 import type { RundownChange } from "@/lib/main-wam/types";
 import { newQrToken } from "@/lib/pra-wam/attendance";
 import { mainWamPath } from "@/lib/routes";
@@ -159,8 +160,9 @@ export async function updateSession(id: string, input: SessionInput, options: { 
   if (!saved?.length) throw new ServiceError(409, "Sesi ini baru saja diubah orang lain (mungkin lewat Rundown live). Tutup lalu buka lagi untuk melihat yang terbaru.");
   if (row.uses_attendance) await ensureQrToken(id);
   const seen = before.status !== "draf";
+  const { spill } = (await mainWamSettingsState()).moduleConfig;
   const told = await logAndTell(changes.length ? [{ session: before, changes }] : [], options.by,
-    options.notify && seen && changes.length ? { ...changeNote(before, after), link: mainWamPath.session(id), tag: `sesi-${id}` } : null);
+    options.notify && seen && changes.length ? { ...changeNote(spillSession(before, spill), spillSession(after, spill)), link: mainWamPath.session(id), tag: `sesi-${id}` } : null);
   return { sessions: await sessionsOrWait(), ...told };
 }
 
@@ -211,7 +213,7 @@ export async function shiftSessions(items: readonly { id: string; version: strin
   const settings = await mainWamSettingsState();
   const day = seen.length ? eventDay(wibDate(seen[0].after.startsAt), settings.event)?.day : undefined;
   const told = await logAndTell(logged, options.by, options.notify && seen.length
-    ? { ...shiftNote(seen.map(({ before }) => before), minutes), link: seen.length === 1 ? mainWamPath.session(seen[0].before.id) : mainWamPath.agenda(day), tag: seen.length === 1 ? `sesi-${seen[0].before.id}` : undefined }
+    ? { ...shiftNote(seen.map(({ before }) => spillSession(before, settings.moduleConfig.spill)), minutes), link: seen.length === 1 ? mainWamPath.session(seen[0].before.id) : mainWamPath.agenda(day), tag: seen.length === 1 ? `sesi-${seen[0].before.id}` : undefined }
     : null);
   return { sessions: await sessionsOrWait(), ...told };
 }

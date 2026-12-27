@@ -9,6 +9,7 @@ import {
 } from "@/lib/main-wam/layar";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
 import { moduleAllows } from "@/lib/main-wam/access";
+import { spillHidesVote } from "@/lib/main-wam/spill";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { effectiveStatus, optionGroup, topThree } from "@/lib/main-wam/vote";
 import { isLiveSlot } from "@/lib/main-wam/wahana";
@@ -26,6 +27,7 @@ import { karaokeControlView } from "./karaoke";
 import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
 import { listGroupsReal } from "./read";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
+import { spillNow } from "./spill";
 import { coeIds, juryIds, readBallots, readOptions, readSessions, shownVoteResult, VOTE_MIGRATION } from "./vote";
 
 /*
@@ -179,7 +181,9 @@ async function voteLayar(now: Date): Promise<VoteLayar> {
   const status = (session: (typeof sessions)[number]) => effectiveStatus(session, now);
   const closed = sessions.filter(session => status(session) === "selesai").sort((a, b) => str(a.closesAt).localeCompare(str(b.closesAt)));
   // The open vote; else the result the panitia shows; else the one closed last; else the next.
-  const session = sessions.find(item => status(item) === "dibuka") ?? closed.find(item => item.id === shown) ?? closed[closed.length - 1] ?? sessions[0];
+  const spill = await spillNow();
+  const session = sessions.find(item => status(item) === "dibuka") ?? closed.find(item => item.id === shown) ?? closed[closed.length - 1]
+    ?? sessions.find(item => !spillHidesVote({ title: item.title, status: status(item) }, spill));
   if (!session) {
     return { ...base, stage: "kosong", title: "", description: "", session: { index: 0, total: 0 }, options: [], voters: 0, total: 0, teams: [], bod: { done: 0, total: 0 }, closesAt: null, winners: [], turns: false, activeId: null, criteria: [], judges: "semua" };
   }

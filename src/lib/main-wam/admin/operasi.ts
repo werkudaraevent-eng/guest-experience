@@ -6,7 +6,7 @@ import { moderateSchema } from "@/lib/main-wam/panitia/schemas";
  * Admin WAM → Moderasi & Acara: what the page shows (OperasiData) and what it may change (operasiInputSchema).
  * Momen photos go through the panitia's decision (mw_moderate_photo); comments are hidden and shown again on
  * mw_photo_comments; Klasemen sits in mw_settings.module_config.klasemenTampil; Award Night and WAM Wrapped
- * in mw_award_night_state; Kru Intern in mw_intern_tasks. Jejak karbon has its own page (admin/karbon.ts).
+ * in mw_award_night_state; the spill of Gelar Karya in module_config.spill (../spill.ts); Kru Intern in mw_intern_tasks. Jejak karbon has its own page (admin/karbon.ts).
  */
 
 export const EVENT_DAYS = [1, 2, 3, 4] as const;
@@ -44,10 +44,13 @@ export type InternTask = {
   done: boolean;
 };
 
+/** Spill Gelar Karya: closed or open, and the sessions it covers as participants read them now (none: no Gelar Karya in the rundown). */
+export type SpillState = { closed: boolean; sessions: { id: string; title: string; description: string }[] };
+
 export type OperasiData = {
   photos: { reported: ModerationCard[]; hidden: ModerationCard[] };
   comments: AdminComment[];
-  acara: { klasemenTampil: boolean; wrappedOpen: boolean; revealStage: number };
+  acara: { klasemenTampil: boolean; wrappedOpen: boolean; revealStage: number; spill: SpillState };
   interns: InternPerson[];
   tasks: InternTask[];
   /** False before the Main WAM tables exist: the page says it waits for the update. */
@@ -67,6 +70,7 @@ export const operasiInputSchema = z.discriminatedUnion("section", [
   z.object({
     section: z.literal("acara"),
     klasemenTampil: z.boolean().optional(),
+    spillClosed: z.boolean().optional(),
     wrappedOpen: z.boolean().optional(),
     revealStage: z.number().int().min(0).max(REVEAL_STAGES.length).optional(),
   }),

@@ -1010,3 +1010,14 @@ Panitia WAM 2026 di lapangan adalah para intern (rata-rata SMA dan kuliah) ditam
 - **Siapa yang membuka** disimpan di `mw_game_openings` (migrasi `202612260022_main_wam_pembuka_game.sql`). Sebelum dijalankan semua game tetap berjalan dan Monitoring menulis "Pembuka tidak tercatat". Game yang dibuka dari Admin tidak menampilkan nama lama.
 - Papan dibaca ulang tiap 15 detik selama terlihat, dan satu pembacaan dipakai bersama selama 5 detik per server.
 - Mode uji tetap berlaku: intern yang bukan penguji mendapat 404 sampai ditambahkan sebagai Penguji atau mode dibuka ke semua.
+
+## Spill Gelar Karya (27 Des 2026)
+
+Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca peserta sebelum diumumkan di malam sebelumnya, lalu dibuka langsung.
+
+- **Tempat**: Admin WAM 2026 → Moderasi & Acara → tab **Spill Gelar Karya**. Kartunya menampilkan yang dibaca peserta sekarang. Membuka meminta satu konfirmasi; merahasiakan tidak.
+- **Data**: `mw_settings.module_config.spill = { texts: { <id sesi>: { title, description } } }`. Ada = tertutup, tidak ada = terbuka (bawaan). Tanpa migrasi. Teks pengganti dibuat saat ditutup (`src/lib/main-wam/spill.ts`): sesi berjudul Gelar Karya, dan "Waktu Bebas" di hari yang sama. Baris `mw_sessions` dan `mw_guides` tidak pernah diubah.
+- **Yang tertutup**: semua pembaca lewat `allSessions` (Agenda, Detail sesi, Beranda, Ema, Momen, Misi, layar panitia lain), paragraf Panduan yang menyebut Gelar Karya, vote Gelar Karya selama masih menunggu (HP dan TV), dan notifikasi perubahan jadwal. Vote yang sudah dibuka selalu sampai ke jurinya.
+- **Yang tetap lengkap**: Rundown di Admin, Rundown live panitia, portal fotografer. Panitia dan Navigator bisa membacanya di sana.
+- **HP yang sedang terbuka** memuat ulang sendiri dalam setengah menit: kata versi jadwal memuat keadaan saklar.
+- Kode baru yang butuh judul atau keterangan sesi untuk peserta membacanya lewat `read.ts`, bukan langsung dari `mw_sessions` (dijaga `spill-server.test.ts`).

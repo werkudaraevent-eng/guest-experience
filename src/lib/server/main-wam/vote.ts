@@ -6,6 +6,7 @@ import {
   ballotProblem, effectiveStatus, isOwnOption, isPlainVote, optionGroup, parseVoteSettings, pickSession, PLAIN_VOTE, topThree, votePoints, voterRefusal, VOTE_EXTRA_MINUTES, VOTE_STATUSES,
   type BallotInput, type VoteBoard, type VoteBoardSession, type VoteControlInput, type VoteForMe, type VoteOptionView, type VoteSaveInput, type VoteSettings, type VoteStatus, type VoteView,
 } from "@/lib/main-wam/vote";
+import { spillHidesVote } from "@/lib/main-wam/spill";
 import { ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -15,6 +16,7 @@ import { noteGameOpened } from "./game-notes";
 import type { MainWamContext } from "./gate";
 import { readNewColumns } from "./kolom-baru";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
+import { spillNow } from "./spill";
 
 /*
  * Vote umum on the server (FigCraft 21b, tables of migration 202612190003): what a participant sees
@@ -147,7 +149,8 @@ export async function voteForMe(context: MainWamContext, now: Date): Promise<Vot
     mwFail(error, VOTE_MIGRATION);
   }
   if (!sessions.length && (await demoOn())) return sampleForMe();
-  const session = pickSession(sessions, now);
+  const spill = await spillNow();
+  const session = pickSession(sessions.filter(item => !spillHidesVote({ title: item.title, status: effectiveStatus(item, now) }, spill)), now);
   if (!session) return { vote: null, migrated: true, demo: false };
 
   const [options, groups, ballots] = await Promise.all([

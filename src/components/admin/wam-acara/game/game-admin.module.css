@@ -201,6 +201,9 @@
   border: 1px solid #EADFD3;
   background: #F5ECE1;
 }
+.spillList { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.spillList li { display: grid; gap: 2px; font-size: 14px; line-height: 1.45; color: #2B2220; overflow-wrap: anywhere; }
+.spillActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .subText { font-size: 12px; color: #6A5B53; }
 
 /* Nothing saved yet: a context icon, a title and one line on what to do. */

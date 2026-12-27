@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   moduleConfig: { survei: { formSlug: null }, mozaik: { columns: 50, rows: 36 }, demo: false, replacePraWam: false } as Record<string, unknown>,
   written: [] as Record<string, unknown>[],
   decided: [] as unknown[][],
+  sessions: [] as { id: string; title: string; description: string; startsAt: string }[],
 }));
 
 function builder(table: string) {
@@ -36,6 +37,7 @@ vi.mock("../settings", () => ({
   mainWamSettingsState: async () => ({ event: { startDate: "2027-01-05" }, moduleConfig: state.moduleConfig }),
   writeSettingsColumns: async (values: Record<string, unknown>) => { state.written.push(values); },
 }));
+vi.mock("../read", () => ({ allSessionsReal: async () => ({ migrated: true, data: state.sessions }) }));
 vi.mock("../panitia/moderation", () => ({
   realModeration: async () => ({ migrated: true, reported: [], hidden: [], now: "" }),
   moderatePhotoBy: async (...args: unknown[]) => { state.decided.push(args); },
@@ -88,7 +90,7 @@ describe("loadOperasi", () => {
     expect(data.interns).toEqual([{ id: INTERN, name: "Intern Contoh" }]);
     expect(data.tasks).toEqual([{ id: "t1", title: "Cek mic", day: 2, startsAt: "2027-01-06T01:00:00.000Z", assigneeId: INTERN, assignee: "Intern Contoh", done: false }]);
     expect(data.comments).toEqual([expect.objectContaining({ id: COMMENT, author: "Peserta Contoh", reports: 2, status: "tampil" })]);
-    expect(data.acara).toEqual({ klasemenTampil: true, wrappedOpen: true, revealStage: 2 });
+    expect(data.acara).toEqual({ klasemenTampil: true, wrappedOpen: true, revealStage: 2, spill: { closed: false, sessions: [] } });
     expect(data.migrated).toBe(true);
   });
 });
@@ -122,6 +124,21 @@ describe("saveOperasi", () => {
     await saveOperasi(parse({ section: "acara", klasemenTampil: false }));
     expect(state.written[1].module_config).not.toHaveProperty("klasemenTampil");
     expect(writes("mw_award_night_state")).toEqual([]);
+  });
+
+  it("closes the spill of Gelar Karya with the short texts, shows what participants read, and opens it again", async () => {
+    await expect(saveOperasi(parse({ section: "acara", spillClosed: true }))).rejects.toMatchObject({ status: 409 });
+    const id = "77777777-7777-4777-8777-777777777777";
+    state.sessions = [{ id, title: "Gelar Karya", description: "Keterangan lengkap.", startsAt: "2027-01-06T07:00:00Z" }];
+    expect((await loadOperasi()).acara.spill).toEqual({ closed: false, sessions: [{ id, title: "Gelar Karya", description: "Keterangan lengkap." }] });
+    await saveOperasi(parse({ section: "acara", spillClosed: true }));
+    state.moduleConfig = state.written[0].module_config as Record<string, unknown>;
+    expect(state.moduleConfig).toMatchObject({ mozaik: { columns: 50, rows: 36 }, spill: { texts: { [id]: { title: "Sesi Kelompok" } } } });
+    expect((await loadOperasi()).acara.spill).toMatchObject({ closed: true, sessions: [{ id, title: "Sesi Kelompok" }] });
+    await saveOperasi(parse({ section: "acara", spillClosed: false }));
+    expect(state.written[1].module_config).not.toHaveProperty("spill");
+    expect(writes("mw_award_night_state")).toEqual([]);
+    state.sessions = [];
   });
 
   it("writes only the Award Night fields that changed", async () => {
