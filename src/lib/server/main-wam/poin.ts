@@ -3,8 +3,8 @@ import { cache } from "react";
 import { after } from "next/server";
 import { loadAiPrompt } from "@/lib/server/main-wam/misi/ai-verifier";
 import {
-  carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
-  NO_POINT_PARTS, POINT_KINDS, type PointHistoryRow, type PointKind, type PointParts, type PointRules,
+  carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
+  NO_INTERACTION_POINTS, NO_POINT_PARTS, POINT_KINDS, type PointHistoryRow, type PointKind, type PointParts, type PointRules,
 } from "@/lib/main-wam/poin";
 import { ServiceError } from "../config";
 import { askAssistant } from "../ai/assistant";
@@ -21,27 +21,46 @@ import { allMissions, pointTotals } from "./misi/read";
 
 const db = () => createPrivilegedClient();
 const RULE_COLUMNS = "momen_points,momen_cooldown_min,gratitude_min,gratitude_max,karbon_points";
+const RULE_COLUMNS_INTERACTION = `${RULE_COLUMNS},reaction_points,comment_points,interaction_daily_max`;
 
-async function readRulesUncached(): Promise<{ rules: PointRules; migrated: boolean }> {
+/** `interaction`: migration 202612270020 is in, so reactions and comments earn points too. */
+export type PointRulesRead = { rules: PointRules; migrated: boolean; interaction: boolean };
+
+async function readRulesUncached(): Promise<PointRulesRead> {
+  const without = (rules: PointRules, migrated: boolean): PointRulesRead => ({ rules: { ...rules, ...NO_INTERACTION_POINTS }, migrated, interaction: false });
   try {
-    const { data, error } = await db().from("mw_point_rules").select(RULE_COLUMNS).eq("id", true).maybeSingle();
-    if (error) return { rules: { ...DEFAULT_POINT_RULES }, migrated: !mwMissing(error as DbError) };
-    return { rules: pointRulesFromRow(data as Record<string, unknown> | null), migrated: true };
-  } catch { return { rules: { ...DEFAULT_POINT_RULES }, migrated: false }; }
+    const read = (columns: string) => db().from("mw_point_rules").select(columns).eq("id", true).maybeSingle();
+    const full = await read(RULE_COLUMNS_INTERACTION);
+    if (!full.error) return { rules: pointRulesFromRow(full.data as Record<string, unknown> | null), migrated: true, interaction: true };
+    if (!mwMissing(full.error as DbError)) return without(DEFAULT_POINT_RULES, true);
+    const { data, error } = await read(RULE_COLUMNS);
+    if (error) return without(DEFAULT_POINT_RULES, !mwMissing(error as DbError));
+    return without(pointRulesFromRow(data as Record<string, unknown> | null), true);
+  } catch { return without(DEFAULT_POINT_RULES, false); }
 }
 /** The rules Admin set (the defaults before the migration). Once per request. */
 export const readPointRules = cache(readRulesUncached);
 
-/** Admin WAM 2026: keep the rules (checked here too). */
-export async function savePointRules(input: unknown): Promise<PointRules> {
+/**
+ * Admin WAM 2026: keep the rules (checked here too). The points for reactions and comments are worked out again for
+ * everyone, so one set of numbers holds for all days. Before migration 202612270020 only the older numbers are kept.
+ */
+export async function savePointRules(input: unknown): Promise<PointRulesRead> {
   const parsed = pointRulesSchema.safeParse(input);
   if (!parsed.success) throw new ServiceError(400, parsed.error.issues[0]?.message ?? "Angka poin belum benar.");
-  const { error } = await db().from("mw_point_rules").upsert({ id: true, ...pointRulesToRow(parsed.data), updated_at: new Date().toISOString() }, { onConflict: "id" });
+  const rules = parsed.data;
+  const keep = (row: Record<string, unknown>) => db().from("mw_point_rules").upsert({ id: true, ...row, updated_at: new Date().toISOString() }, { onConflict: "id" });
+  const { error: fullError } = await keep({ ...pointRulesToRow(rules), ...interactionRulesToRow(rules) });
+  if (!fullError) {
+    if (!(await refreshInteractionPoints(null))) throw new ServiceError(500, "Aturan tersimpan, tetapi poin reaksi dan komentar belum dihitung ulang. Simpan sekali lagi.");
+    return { rules, migrated: true, interaction: true };
+  }
+  const { error } = mwMissing(fullError as DbError) ? await keep(pointRulesToRow(rules)) : { error: fullError };
   if (error) {
     if (mwMissing(error as DbError)) throw new ServiceError(503, "Aturan poin menunggu pembaruan sistem (migrasi 202612230002).");
     throw new ServiceError(500, "Aturan poin gagal disimpan.");
   }
-  return parsed.data;
+  return { rules: { ...rules, ...NO_INTERACTION_POINTS }, migrated: true, interaction: false };
 }
 
 /** One ledger row; a repeat (the same kind and ref) is quietly kept once. Never throws. */
@@ -111,6 +130,23 @@ export async function revokePhotoPoints(photoId: string): Promise<void> {
   try { await db().from("mw_point_entries").delete().in("kind", ["momen", "gratitude"]).eq("ref", photoId); } catch { /* the ledger stays as it was */ }
 }
 
+/**
+ * Works out a person's points for reactions and comments again from what is there now (null: everyone's). The database
+ * holds the rules: once per photo, a cap per day, nothing for an intern. False: not done (also before the migration).
+ */
+export async function refreshInteractionPoints(employeeId: string | null): Promise<boolean> {
+  try {
+    const { error } = await db().rpc("mw_refresh_interaction_points", { p_person: employeeId });
+    if (error && !mwMissing(error as DbError)) console.error("main-wam: poin interaksi gagal dihitung", error.code);
+    return !error;
+  } catch { return false; }
+}
+
+/** The same, after the answer is sent: a reaction or a comment never waits for its points. */
+export function scheduleInteractionPoints(employeeId: string): void {
+  try { after(async () => { await refreshInteractionPoints(employeeId); }); } catch { /* not inside a request */ }
+}
+
 /** Jejak karbon was saved: its points once, when anything in it is filled. */
 export async function awardCarbon(employeeId: string, answer: Parameters<typeof carbonFilled>[0]): Promise<void> {
   if (!carbonFilled(answer)) return;
@@ -119,7 +155,7 @@ export async function awardCarbon(employeeId: string, answer: Parameters<typeof 
   await addEntry(employeeId, "karbon", `karbon:${employeeId}`, rules.karbonPoints, "Mengisi Jejak karbon");
 }
 
-const LABELS: Record<PointKind, string> = { misi: "Misi", manual: "Poin dari panitia", momen: "Posting Momen", gratitude: "Bonus gratitude", karbon: "Jejak karbon" };
+const LABELS: Record<PointKind, string> = { misi: "Misi", manual: "Poin dari panitia", momen: "Posting Momen", gratitude: "Bonus gratitude", karbon: "Jejak karbon", interaksi: "Reaksi dan komentar" };
 
 /**
  * Rincian poin: the person's own rows, newest first (at most 300), with the mission's title for Misi, and what the total
@@ -143,6 +179,6 @@ export async function pointHistory(employeeId: string): Promise<{ rows: PointHis
   });
   const sum = (...kinds: PointKind[]) => rows.reduce((all, row) => (kinds.includes(row.kind) ? all + row.points : all), 0);
   const mine = totals.data.get(employeeId);
-  const parts: PointParts = { mandiri: sum("misi"), share: mine?.groupShare ?? 0, momen: sum("momen", "gratitude"), karbon: sum("karbon"), manual: sum("manual") };
+  const parts: PointParts = { mandiri: sum("misi"), share: mine?.groupShare ?? 0, momen: sum("momen", "gratitude", "interaksi"), karbon: sum("karbon"), manual: sum("manual") };
   return { rows, total: mine?.points ?? 0, parts, migrated: true };
 }

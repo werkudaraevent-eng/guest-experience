@@ -5,7 +5,7 @@ import { readPointRules, savePointRules } from "@/lib/server/main-wam/poin";
 
 export const dynamic = "force-dynamic";
 
-/** GET: the point rules for Momen, gratitude and Jejak karbon, and whether migration 202612230002 is in. */
+/** GET: the point rules for Momen, gratitude, Jejak karbon, reactions and comments, and which migrations are in. */
 export async function GET() {
   return handle(async () => {
     await requireApiAdmin();
@@ -13,12 +13,12 @@ export async function GET() {
   });
 }
 
-/** POST {momenPoints, momenCooldownMin, gratitudeMin, gratitudeMax, karbonPoints}: keep the rules. */
+/** POST {momenPoints, momenCooldownMin, gratitudeMin, gratitudeMax, karbonPoints, reactionPoints, commentPoints, interactionDailyMax}: keep the rules. */
 export async function POST(request: Request) {
   return handle(async () => {
     await requireApiAdmin();
     checkOrigin(request);
     const input = validate(pointRulesSchema, await readJson(request, 1_000));
-    return success({ rules: await savePointRules(input), migrated: true }, "Aturan poin tersimpan.");
+    return success(await savePointRules(input), "Aturan poin tersimpan.");
   });
 }

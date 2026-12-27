@@ -12,11 +12,11 @@ vi.mock("@/lib/server/admin-session", async () => {
 vi.mock("@/lib/server/main-wam/poin", async () => {
   const { ServiceError } = await import("@/lib/server/config");
   return {
-    readPointRules: async () => ({ rules: { ...DEFAULT_POINT_RULES }, migrated: state.migrated }),
+    readPointRules: async () => ({ rules: { ...DEFAULT_POINT_RULES }, migrated: state.migrated, interaction: state.migrated }),
     savePointRules: async (input: unknown) => {
       if (state.saveError) throw new ServiceError(state.saveError.status, state.saveError.message);
       state.saved.push(input);
-      return input;
+      return { rules: input, migrated: true, interaction: true };
     },
   };
 });
@@ -26,7 +26,7 @@ const URL_ = "https://journey.example/api/admin/wam2026/misi/aturan-poin";
 const post = (body: unknown, origin = "https://journey.example") => route.POST(new Request(URL_, {
   method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json", Origin: origin },
 }));
-const good = { momenPoints: 25, momenCooldownMin: 30, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15 };
+const good = { momenPoints: 25, momenCooldownMin: 30, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15, reactionPoints: 1, commentPoints: 3, interactionDailyMax: 20 };
 
 beforeEach(() => { state.actor = true; state.migrated = true; state.saved = []; state.saveError = null; });
 
@@ -67,6 +67,7 @@ describe("POST /api/admin/wam2026/misi/aturan-poin", () => {
     expect(((await negative.json()) as { fieldErrors: Record<string, string[]> }).fieldErrors).toHaveProperty("momenPoints");
     expect((await post({ ...good, momenCooldownMin: 2000 })).status).toBe(422);
     expect((await post({ ...good, karbonPoints: 1.5 })).status).toBe(422);
+    expect((await post({ ...good, commentPoints: 101 })).status).toBe(422);
     const crossed = await post({ ...good, gratitudeMin: 60, gratitudeMax: 50 });
     expect(crossed.status).toBe(422);
     expect(((await crossed.json()) as { fieldErrors: Record<string, string[]> }).fieldErrors.gratitudeMin[0]).toContain("Minimum gratitude");

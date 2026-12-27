@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema } from "./poin";
+import { carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, interactionEarns, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema } from "./poin";
 
 const rules = DEFAULT_POINT_RULES;
 const now = new Date("2027-01-05T10:00:00+07:00");
@@ -28,10 +28,17 @@ describe("Jejak karbon points", () => {
   });
 });
 
+describe("points for reactions and comments", () => {
+  it("are small, and a cap of 0 a day turns both off", () => {
+    expect(interactionEarns(rules)).toEqual({ reaction: 2, comment: 5, dailyMax: 30 });
+    expect(interactionEarns({ ...rules, interactionDailyMax: 0 })).toMatchObject({ reaction: 0, comment: 0 });
+  });
+});
+
 describe("the rules Admin sets", () => {
   it("fall back to the defaults and refuse a minimum above the maximum", () => {
     expect(pointRulesFromRow(null)).toEqual(DEFAULT_POINT_RULES);
-    expect(pointRulesFromRow({ momen_points: 25, momen_cooldown_min: 30, gratitude_min: 5, gratitude_max: 40, karbon_points: 15 })).toEqual({ momenPoints: 25, momenCooldownMin: 30, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15 });
+    expect(pointRulesFromRow({ momen_points: 25, momen_cooldown_min: 30, gratitude_min: 5, gratitude_max: 40, karbon_points: 15, reaction_points: 1, comment_points: 3, interaction_daily_max: 20 })).toEqual({ momenPoints: 25, momenCooldownMin: 30, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15, reactionPoints: 1, commentPoints: 3, interactionDailyMax: 20 });
     expect(pointRulesSchema.safeParse({ ...DEFAULT_POINT_RULES, gratitudeMin: 60 }).success).toBe(false);
   });
 });
