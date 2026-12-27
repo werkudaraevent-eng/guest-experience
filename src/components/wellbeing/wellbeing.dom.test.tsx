@@ -459,6 +459,8 @@ describe("WellbeingApp", () => {
   });
 
   it("logs from a photo on one review screen: everything read is filled and marked, to correct and save (17 Nov 2026)", async () => {
+    // "Hari ini 06.05" is still to come before six in the morning, and is then not saved: held at noon.
+    vi.useFakeTimers({ now: new Date("2026-11-17T05:00:00Z"), toFake: ["Date"] });
     ocr.text = "Morning Run\nHari ini at 6:05 AM\nMoving Time\n28:01\nCalories\n412Cal";
     app();
     await screen.findByText("Total poin");
