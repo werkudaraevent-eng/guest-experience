@@ -1017,3 +1017,14 @@ Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_
 - **Ema:** tidak menyebut PIC, koordinator, atau tombol Hubungi; alat `kontak_bantuan` tidak ditawarkan; pertanyaan awal "Siapa PIC sesi berikutnya?" hilang.
 - **Admin WAM 2026:** isian PIC sesi, Koordinator, dan kartu Kontak panitia disembunyikan; "PIC tiap sesi" tidak dihitung lagi di "Yang belum beres". Nilai yang sudah tersimpan tidak diubah.
 - **Mengembalikan:** ubah saklar menjadi `true`, lalu rilis. Tidak ada kode yang dihapus, tanpa migrasi.
+
+## Pilihan peserta yang bisa diatur (27 Des 2026, permintaan pemilik untuk olahraga pagi)
+
+Pilihan (21c) semula menumpang pengumuman dan tidak bisa diubah sesudah dikirim. Migrasi `202612270001_main_wam_pilihan_atur.sql` menambah tiga kolom di `mw_choices`; sebelum dijalankan semua pilihan berjalan seperti semula dan bagian mengaturnya tidak tampil (`editable: false`).
+
+- **`audience`**: `penerima` (seperti semula, menurut penerima pengumuman) atau `peserta` (semua anggota kelompok saat ini). `peserta` tidak memakai catatan penerima dan tidak punya baris `mw_notes`, jadi bisa tampil tanpa notifikasi. Selama mode uji, penguji di luar kelompok juga bisa mencobanya. "Belum memilih" dihitung dari nama anggota (`waitingCount`), bukan dari selisih.
+- **`active`**: saklar **Tampil untuk peserta** di Hasil pilihan. Nonaktif berarti tidak tampil dan tidak bisa dijawab; jawabannya tetap ada. Menyalakannya menawarkan **Kirim notifikasi**, yang bawaannya mati. Pilihan yang sudah ditutup dibuka lagi lewat jalan yang sama.
+- **`capacity`**: total orang yang bisa memilih, bawaannya jumlah peserta. Kosong berarti tanpa total.
+- **Atur kuota** (`/kelola/pilihan/[id]/atur`, `PUT /api/wam/acara/kelola/pilihan/[id]`): total, kuota dan nama tiap pilihan, tambah atau hapus pilihan, dan jam tutup (paling lama 14 hari ke depan), disimpan sekaligus oleh `mw_choice_edit` di bawah kunci yang sama dengan jawaban. Kuota tidak bisa di bawah jumlah yang sudah memilih, dan pilihan yang sudah dipilih tidak bisa dihapus.
+- **Kosongkan semua jawaban** menghapus jawaban percobaan sebelum dibuka ke semua peserta. Tidak bisa dikembalikan, jadi bertanya dulu.
+- Belum ada layar untuk membuat pilihan `peserta` yang baru: dibuat lewat SQL. Yang dibuat dari Pengumuman tetap `penerima`, dan bisa diatur dengan cara yang sama.

@@ -21,7 +21,11 @@ const people = new Map([
 ]);
 vi.mock("./people", () => ({ mainWamPeople: async () => people }));
 const sendNote = vi.fn(async (input: { to: { people: string[] } }) => input.to.people.length);
-vi.mock("./notes", () => ({ sendMainWamNote: (input: { to: { people: string[] } }) => sendNote(input) }));
+vi.mock("./notes", () => ({
+  sendMainWamNote: (input: { to: { people: string[] } }) => sendNote(input), trySendMainWamNote: (input: { to: { people: string[] } }) => sendNote(input),
+  mainWamAudience: async () => ["p1", "p9"],
+}));
+vi.mock("../main-wam-visibility", () => ({ mainWamHidden: async () => false }));
 
 const server = await import("./pilihan");
 
@@ -29,7 +33,8 @@ const ID = "00000000-0000-4000-a000-000000000c01";
 const AYAM = "00000000-0000-4000-a000-0000000000a1";
 const YOGA = "00000000-0000-4000-a000-0000000000a2";
 const NOW = new Date("2027-01-05T03:00:00Z"); // 10.00 WIB
-const context = { viewer: { id: "p1", name: "Rani" }, settings: { migrated: true } } as unknown as MainWamContext;
+const context = { viewer: { id: "p1", name: "Rani" }, settings: { migrated: true, mode: "semua" } } as unknown as MainWamContext;
+const trial = { ...context, settings: { migrated: true, mode: "uji" } } as unknown as MainWamContext;
 
 let closesAt = "2027-01-05T11:00:00Z"; // 18.00 WIB
 let closedAt: string | null = null;
@@ -37,19 +42,27 @@ let reachesMe = true;
 let answers: { option_id: string; employee_id: string; created_at: string }[] = [];
 let rpcError: Answer["error"] & { details?: string } | null = null;
 let missing: Answer["error"] | null = null;
+/** The columns of 202612270001 on the choice; null = that migration has not run. */
+let added: { audience: string; active: boolean; capacity: number | null } | null = null;
+let members: string[] = [];
+const newColumns = (q: Query) => q.calls.some(call => call[0] === "select" && String(call[1]).includes("capacity")) || has(q, "update") && JSON.stringify(q.calls).includes("active");
 const has = (q: Query, name: string) => q.calls.some(call => call[0] === name);
 
 function answer(q: Query): Answer {
   if (missing && (q.table === "pw_announcements" || q.table === "mw_choices")) return { error: missing };
+  if (!added && newColumns(q)) return { error: { code: "42703", message: "column mw_choices_1.audience does not exist" } };
+  const forAll = callsOf(q, "eq").some(call => call[0] === "mw_choices.audience");
   switch (q.table) {
-    case "pw_announcements": return { data: reachesMe ? [{
+    case "mw_group_members": return { data: members.filter(id => !callsOf(q, "eq").length || callsOf(q, "eq")[0][1] === id).map(employee_id => ({ employee_id })) };
+    case "rpc:mw_choice_edit": return rpcError ? { error: rpcError } : { data: null };
+    case "pw_announcements": return { data: (forAll ? added?.audience === "peserta" && added.active : reachesMe) ? [{
       id: ID, title: "Makan malam", body: "Pilih menu.", created_at: "2027-01-05T01:00:00Z", created_by: "p9", audience_label: "Semua peserta",
-      pw_notification_receipts: [{ employee_id: "p1" }], mw_choices: { mode: "satu", max_picks: 1, closes_at: closesAt, closed_at: closedAt },
+      pw_notification_receipts: [{ employee_id: "p1" }], mw_choices: { mode: "satu", max_picks: 1, closes_at: closesAt, closed_at: closedAt, ...added },
     }] : [] };
     case "mw_choices":
       if (has(q, "update")) return { data: [] };
       return { data: [{
-        announcement_id: ID, mode: "satu", max_picks: 1, closes_at: closesAt, closed_at: closedAt, created_by: "p9", created_at: "2027-01-05T01:00:00Z",
+        announcement_id: ID, mode: "satu", max_picks: 1, closes_at: closesAt, closed_at: closedAt, created_by: "p9", created_at: "2027-01-05T01:00:00Z", ...added,
         pw_announcements: { title: "Makan malam", body: "Pilih menu.", audience_label: "Semua peserta" },
       }] };
     case "mw_choice_options": return { data: [
@@ -66,7 +79,7 @@ function answer(q: Query): Answer {
 beforeEach(() => {
   newRequest(false);
   fake.answer = answer;
-  closesAt = "2027-01-05T11:00:00Z"; closedAt = null; reachesMe = true; rpcError = null; missing = null;
+  closesAt = "2027-01-05T11:00:00Z"; closedAt = null; reachesMe = true; rpcError = null; missing = null; added = null; members = [];
   answers = [
     { option_id: YOGA, employee_id: "p2", created_at: "2027-01-05T02:00:00Z" },
     { option_id: YOGA, employee_id: "p3", created_at: "2027-01-05T02:10:00Z" },
@@ -205,5 +218,91 @@ describe("the panitia's result", () => {
       '"Yoga pagi","Citra","CoE","2027-01-05 09.10"',
       '"Belum memilih","Dodi","HR",""',
     ]);
+  });
+});
+
+describe("a choice for every peserta (202612270001)", () => {
+  const sport = (over: Partial<NonNullable<typeof added>> = {}) => { added = { audience: "peserta", active: true, capacity: 4, ...over }; reachesMe = false; members = ["p1", "p2", "p3", "p4"]; };
+  const updates = () => fake.queries.filter(q => q.table === "mw_choices" && has(q, "update")).map(q => callsOf(q, "update")[0][0]);
+
+  it("is seen by a member of a kelompok without any notification, and by a penguji in mode uji only", async () => {
+    sport();
+    expect(await server.choiceForMe(context, ID, NOW)).toMatchObject({ id: ID, answered: 3, reached: 4, allTaken: false });
+    members = ["p2"]; newRequest(false);
+    expect(await server.choiceForMe(context, ID, NOW)).toBeNull();
+    newRequest(false);
+    expect(await server.choiceForMe(trial, ID, NOW)).toMatchObject({ id: ID });
+  });
+
+  it("is gone while switched off, also for the people an announcement reached", async () => {
+    sport({ active: false });
+    expect(await server.choiceForMe(context, ID, NOW)).toBeNull();
+    added = { audience: "penerima", active: false, capacity: null }; reachesMe = true; newRequest(false);
+    expect(await server.choiceForMe(context, ID, NOW)).toBeNull();
+  });
+
+  it("stops at the total for who has not chosen, not for who has", async () => {
+    sport({ capacity: 3 });
+    expect((await server.choiceForMe(context, ID, NOW))!.allTaken).toBe(false);
+    answers = answers.filter(row => row.employee_id !== "p1");
+    newRequest(false);
+    expect((await server.choiceForMe(context, ID, NOW))!.allTaken).toBe(false);
+    answers.push({ option_id: AYAM, employee_id: "p4", created_at: "2027-01-05T02:20:00Z" });
+    newRequest(false);
+    expect((await server.choiceForMe(context, ID, NOW))!.allTaken).toBe(true);
+    await expect(server.answerChoice(context, ID, { optionIds: [AYAM] }, NOW)).rejects.toMatchObject({ status: 409, message: "Semua tempat sudah penuh. Kabari panitia." });
+  });
+
+  it("counts who waits from the members, whoever else tried it", async () => {
+    sport(); answers.push({ option_id: AYAM, employee_id: "p9", created_at: "2027-01-05T02:20:00Z" });
+    const result = (await server.choiceResult(trial, ID, NOW))!;
+    expect(result).toMatchObject({ total: 4, active: true, forAll: true, testing: true, editable: true, reached: 4, answered: 4 });
+    expect(result.waiting.map(person => person.id)).toEqual(["p4"]);
+  });
+
+  it("switches off and on, and sends a notification only when asked", async () => {
+    sport();
+    await server.deactivateChoice(context, ID, NOW);
+    expect(await server.activateChoice(context, ID, false, NOW)).toMatchObject({ notified: null });
+    expect(updates()).toEqual([{ active: false }, { active: true, closed_at: null }]);
+    expect(sendNote).not.toHaveBeenCalled();
+    expect((await server.activateChoice(context, ID, true, NOW)).notified).toBe(4);
+    expect([...sendNote.mock.calls[0][0].to.people].sort()).toEqual(["p1", "p2", "p3", "p4"]);
+    // Mode uji: the penguji, who are the ones that see it.
+    expect((await server.activateChoice(trial, ID, true, NOW)).notified).toBe(2);
+    expect(sendNote.mock.calls[1][0].to.people).toEqual(["p1", "p9"]);
+  });
+
+  it("does not switch on past its closing time, nor remind while it is off", async () => {
+    sport({ active: false });
+    await expect(server.remindChoice(context, ID, NOW)).rejects.toMatchObject({ status: 409, message: "Pilihan masih nonaktif. Aktifkan dulu." });
+    closesAt = "2027-01-05T02:00:00Z";
+    await expect(server.activateChoice(context, ID, true, NOW)).rejects.toMatchObject({ status: 422 });
+    expect(updates()).toEqual([]);
+  });
+
+  it("saves the quota through mw_choice_edit and reads its refusals in words", async () => {
+    sport();
+    const input = { total: 4, closesAt, options: [{ id: AYAM, label: "Ayam", detail: "", stock: 2 }, { id: YOGA, label: "Yoga pagi", detail: "", stock: 2 }] };
+    expect(await server.editChoice(context, ID, input, NOW)).toMatchObject({ id: ID });
+    await expect(server.editChoice(context, ID, { ...input, closesAt: "2027-02-05T02:00:00Z" }, NOW)).rejects.toMatchObject({ status: 422, message: "Paling lama 14 hari dari sekarang." });
+    expect(fake.queries.filter(q => q.table === "rpc:mw_choice_edit")).toHaveLength(1);
+    rpcError = { code: "P0001", message: "CHOICE_LOW", details: YOGA };
+    await expect(server.editChoice(context, ID, input, NOW)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/^Yoga pagi sudah dipilih lebih banyak/) });
+    rpcError = { code: "P0001", message: "CHOICE_USED", details: AYAM };
+    await expect(server.editChoice(context, ID, input, NOW)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/^Ayam sudah dipilih, jadi tidak bisa dihapus/) });
+  });
+
+  it("empties the answers", async () => {
+    sport();
+    await server.clearChoice(context, ID, NOW);
+    expect(fake.queries.some(q => q.table === "mw_choice_answers" && has(q, "delete"))).toBe(true);
+  });
+
+  it("waits for the migration (503) and leaves the older choices as they were", async () => {
+    expect(await server.choiceResult(context, ID, NOW)).toMatchObject({ editable: false, active: true, total: null, forAll: false });
+    await expect(server.deactivateChoice(context, ID, NOW)).rejects.toMatchObject({ status: 503 });
+    await expect(server.activateChoice(context, ID, true, NOW)).rejects.toMatchObject({ status: 503 });
+    expect(sendNote).not.toHaveBeenCalled();
   });
 });

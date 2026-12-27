@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  answerProblem, choiceAnswerSchema, choiceClosed, choiceInputSchema, choiceManagePatchSchema, closesAtProblem, optionView, resultLine,
+  answerProblem, choiceAnswerSchema, choiceClosed, choiceEditSchema, choiceInputSchema, choiceManagePatchSchema, closesAtProblem, optionView, resultLine, stockBalance,
   type ChoiceOptionView,
 } from "./pilihan";
 
@@ -44,6 +44,16 @@ describe("the answer's schema and the panitia's patch", () => {
     expect(choiceAnswerSchema.safeParse({ optionIds: ["x"] }).success).toBe(false);
     expect(choiceManagePatchSchema.safeParse({ action: "tutup" }).success).toBe(true);
     expect(choiceManagePatchSchema.safeParse({ action: "buka" }).success).toBe(false);
+    expect(choiceManagePatchSchema.parse({ action: "aktif" })).toEqual({ action: "aktif", notify: false });
+  });
+
+  it("Atur kuota takes a total or none, new options without an id, and no name twice", () => {
+    const edit = { total: 58, closesAt: "2027-01-06T18:00:00+07:00", options: [{ id: A, label: "Zumba", detail: "", stock: 12 }, { label: "Renang", detail: "", stock: null }] };
+    expect(choiceEditSchema.parse(edit).options[1].id).toBeNull();
+    expect(choiceEditSchema.safeParse({ ...edit, total: null }).success).toBe(true);
+    expect(choiceEditSchema.safeParse({ ...edit, total: 0 }).success).toBe(false);
+    expect(choiceEditSchema.safeParse({ ...edit, options: edit.options.slice(0, 1) }).success).toBe(false);
+    expect(choiceEditSchema.safeParse({ ...edit, options: [edit.options[0], { label: "zumba", detail: "", stock: 1 }] }).success).toBe(false);
   });
 });
 
@@ -73,6 +83,7 @@ describe("the pure rules", () => {
     expect(answerProblem(one, [A])).toBe("Yoga sudah penuh. Pilih yang lain.");
     expect(answerProblem(one, ["lain"])).toBe("Pilihan tidak dikenali. Muat ulang halaman.");
     expect(answerProblem({ ...one, closed: true }, [B])).toBe("Pilihan sudah ditutup.");
+    expect(answerProblem({ ...one, allTaken: true }, [B])).toBe("Semua tempat sudah penuh. Kabari panitia.");
     expect(answerProblem({ ...one, mode: "beberapa", maxPicks: 1 }, [A, B])).toBe("Pilih paling banyak 1.");
   });
 
@@ -80,6 +91,7 @@ describe("the pure rules", () => {
     expect(closesAtProblem("2027-01-05T11:00:00Z", NOW)).toBeNull();
     expect(closesAtProblem("2027-01-05T02:00:00Z", NOW)).toBe("Pilih jam setelah sekarang.");
     expect(closesAtProblem("2027-01-13T03:00:00Z", NOW)).toBe("Paling lama 7 hari dari sekarang.");
+    expect(closesAtProblem("2027-01-13T03:00:00Z", NOW, 14)).toBeNull();
     expect(closesAtProblem("besok", NOW)).toBe("Jam tidak dikenali.");
   });
 
@@ -88,6 +100,15 @@ describe("the pure rules", () => {
       { id: A, label: "Yoga", detail: "", stock: 2, taken: 2, left: 0, full: true, mine: false as const, people: [] },
       { id: B, label: "Lari", detail: "", stock: null, taken: 1, left: null, full: false, mine: false as const, people: [] },
     ];
-    expect(resultLine({ options, reached: 5, answered: 3 })).toBe("Yoga 2/2 penuh  ·  Lari 1  ·  belum memilih 2");
+    expect(resultLine({ options, reached: 5, answered: 3, forAll: false, waiting: [] })).toBe("Yoga 2/2 penuh  ·  Lari 1  ·  belum memilih 2");
+    // For every peserta the ones who wait are counted by name: a penguji who tried it is not one of the five.
+    expect(resultLine({ options, reached: 5, answered: 3, forAll: true, waiting: ["a", "b", "c"].map(id => ({ id, name: id, department: "" })) })).toMatch(/belum memilih 3$/);
+  });
+
+  it("how the places add up to the total", () => {
+    expect(stockBalance(58, [{ stock: 50 }, { stock: 4 }])).toEqual({ given: 54, left: 4 });
+    expect(stockBalance(58, [{ stock: 50 }, { stock: 12 }])).toEqual({ given: 62, left: -4 });
+    expect(stockBalance(58, [{ stock: 50 }, { stock: null }]).left).toBeNull();
+    expect(stockBalance(null, [{ stock: 50 }]).left).toBeNull();
   });
 });
