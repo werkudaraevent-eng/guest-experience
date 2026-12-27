@@ -32,7 +32,7 @@ const { groupStandings } = await import("./klasemen");
 const BATTLE = "00000000-0000-4000-a000-0000000000b1";
 const SECOND = "00000000-0000-4000-a000-0000000000b2";
 let pairedWith: string | null = null;
-let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number; include_standings?: boolean } | null;
+let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean } | null;
 let battleStatus = "berlangsung";
 let votes: { battle_id: string; team_group_id: string; voter_id: string; is_bod: boolean; vocal: number; stage: number; teamwork: number }[] = [];
 let added: Record<string, unknown>[] = [];
@@ -211,5 +211,11 @@ describe("Karaoke points in the Klasemen", () => {
     const standings = await groupStandings();
     expect(standings.find(g => g.id === G_MERAH)?.scores.karaoke).toBe(855);
     expect(standings.find(g => g.id === G_BIRU)?.scores.karaoke).toBe(0);
+  });
+
+  it("counts every vote the same once the saved share is empty", async () => {
+    votes = [vote(G_MERAH, "e-biru-1", false, 80), vote(G_MERAH, "e-hijau-1", false, 70), vote(G_MERAH, "e-bod-1", true, 90)];
+    state = { screen_mode: "selesai", active_battle_id: BATTLE, voting_team: null, bod_weight_pct: null, include_standings: true };
+    expect((await groupStandings()).find(g => g.id === G_MERAH)?.scores.karaoke).toBe(800);
   });
 });

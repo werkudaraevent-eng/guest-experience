@@ -26,6 +26,6 @@ export default async function DevMisiAdminPage({ searchParams }: { searchParams:
   const initialTab = TABS.find(item => item === tab) ?? "misi";
   return <ConsoleShell theme="admin" area="Admin WAM 2026" storageKey="dev-misi-wam" className={admin.shell} person={{ name: "Admin Contoh", sub: "Werkudara" }}
     groups={[{ label: "Main WAM", items: [{ key: "misi", label: "Misi", href: "/dev-preview/wam2026/admin-misi" }] }]} current="misi" pageTitle="Misi">
-    <MissionsAdmin initial={initial} initialTab={initialTab} pointRules={{ rules: DEFAULT_POINT_RULES, migrated: poin !== "belum" }} />
+    <MissionsAdmin initial={initial} initialTab={initialTab} pointRules={{ rules: DEFAULT_POINT_RULES, migrated: poin !== "belum", interaction: poin !== "belum" }} />
   </ConsoleShell>;
 }

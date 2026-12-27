@@ -38,7 +38,7 @@ export type GameBingoSettings = { aiPass: number; aiReview: number; maxRetries: 
 export type GameGroup = { id: string; number: number; name: string };
 /** One Karaoke performance: one kelompok on stage. */
 export type GameTurn = { id: string; time: string; groupId: string | null; status: BattleStatus };
-export type GameKaraokeState = { includeStandings: boolean; bodWeight: number; criteria: KaraokeCriteria };
+export type GameKaraokeState = { includeStandings: boolean; bodWeight: number | null; criteria: KaraokeCriteria };
 export type GameVoteOption = { id: string; label: string };
 export type GameVote = { id: string; title: string; description: string; durationMin: number; status: GameStatus; options: GameVoteOption[]; voters: number; settings: VoteSettings };
 export type GameWlmRow = { employeeId: string; name: string; group: string; personal: number };
@@ -74,7 +74,7 @@ export const levelLabel = (level: number) => (level === 5 ? "Bonus" : `Tingkat $
 
 export const BINGO_SIZE = 4;
 export const BINGO_DEFAULTS: GameBingoSettings = { aiPass: 85, aiReview: 50, maxRetries: 5 };
-export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: 60, criteria: KARAOKE_CRITERIA };
+export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: null, criteria: KARAOKE_CRITERIA };
 
 const id = z.string().uuid();
 /** A performance: a row, or the second kelompok of a row still saved as a pair (secondTurnId). */
@@ -146,7 +146,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     status: z.enum(["menunggu", "berlangsung", "selesai"]),
   }),
   z.object({ action: z.literal("karaoke_delete"), id: turnId }),
-  z.object({ action: z.literal("karaoke_state"), includeStandings: z.boolean(), bodWeight: z.number().int().min(0).max(100), criteria: karaokeCriteriaSchema }),
+  z.object({ action: z.literal("karaoke_state"), includeStandings: z.boolean(), bodWeight: z.number().int().min(0).max(100).nullable(), criteria: karaokeCriteriaSchema }),
   z.object({ action: z.literal("vote_save"), ...voteFields, status }),
   z.object({ action: z.literal("vote_delete"), id }),
   z.object({ action: z.literal("layar_ganti") }),

@@ -159,6 +159,18 @@
 .scheduleDone { opacity: 0.72; }
 .resultOne { grid-template-columns: minmax(0, 1fr); }
 
+/* Award Night: Top 3 yang tampil lagi, dan klasemen yang dibuka dari bawah; tempat yang belum dibuka tetap kosong */
+.encore { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: calc(28 * var(--px)); margin: 0; padding: 0; list-style: none; }
+.encoreTeam { flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: calc(420 * var(--px)); padding: calc(44 * var(--px)); }
+.plateRank { font: 800 calc(84 * var(--px)) / 1.05 var(--mw-display-font); }
+.places { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.placeRow { flex: 1; min-height: 0; max-height: calc(130 * var(--px)); display: grid; grid-template-columns: calc(56 * var(--px)) auto minmax(0, 1fr) auto; align-items: center; gap: calc(20 * var(--px)); border-top: calc(2 * var(--px)) solid var(--tv-line); }
+.placeRow:first-child { border-top: 0; }
+.placeNo { font: 800 calc(52 * var(--px)) / 1 var(--mw-display-font); color: var(--tv-soft); font-variant-numeric: tabular-nums; }
+.placeName { min-width: 0; font: 800 calc(38 * var(--px)) / calc(44 * var(--px)) var(--mw-display-font); color: var(--tv-strong); overflow-wrap: anywhere; }
+.placePoints, .finalPoints { font-size: calc(32 * var(--px)); font-weight: 700; color: var(--tv-strong); font-variant-numeric: tabular-nums; }
+.placeNow .placeNo { color: var(--tv-live); }
+
 @media (prefers-reduced-motion: reduce) {
   .dot, .big, .reveal { animation: none; }
   .meter i, .teamBar i, .option, .piece { transition: none; }

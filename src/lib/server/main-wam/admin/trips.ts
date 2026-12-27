@@ -1,9 +1,10 @@
 import "server-only";
 import { tripRow, type SeatsInput, type TripInput } from "@/lib/main-wam/admin/trips";
 import { TRIP_COLUMNS, TRIP_SEAT_COLUMNS, tripFromRow, tripSeatFromRow } from "@/lib/main-wam/rows";
-import type { MwTrip, MwTripSeat } from "@/lib/main-wam/types";
+import type { MwTrip, MwTripSeat, TripGuest } from "@/lib/main-wam/types";
 import { isSupabaseConfigured, ServiceError } from "../../config";
 import { mwMissing } from "../errors";
+import { mainWamSettingsState, writeSettingsColumns } from "../settings";
 import { adminFail, adminWaiting, assertPeople, db, rpcFail } from "./common";
 
 /*
@@ -12,16 +13,21 @@ import { adminFail, adminWaiting, assertPeople, db, rpcFail } from "./common";
  * through migration 202611200501's function). Every answer is the whole list again.
  */
 
-export type TripBoard = { trips: MwTrip[]; seats: MwTripSeat[]; migrated: boolean };
+export type TripBoard = {
+  trips: MwTrip[]; seats: MwTripSeat[]; migrated: boolean;
+  /** People on a step who are no participant, by trip id (mw_settings.module_config.kursiTamu). */
+  guests: Record<string, TripGuest[]>;
+};
 
 export async function adminTrips(): Promise<TripBoard> {
-  if (!isSupabaseConfigured()) return { trips: [], seats: [], migrated: false };
-  const [trips, seats] = await Promise.all([
+  if (!isSupabaseConfigured()) return { trips: [], seats: [], guests: {}, migrated: false };
+  const [trips, seats, guests] = await Promise.all([
     db().from("mw_trips").select(TRIP_COLUMNS).order("direction").order("sort").order("starts_at").limit(200),
     db().from("mw_trip_seats").select(TRIP_SEAT_COLUMNS).limit(10_000),
+    mainWamSettingsState().then(settings => settings.moduleConfig.kursiTamu ?? {}).catch(() => ({})),
   ]);
-  for (const result of [trips, seats]) if (result.error) { if (mwMissing(result.error)) return { trips: [], seats: [], migrated: false }; adminFail(result.error); }
-  return { trips: (trips.data ?? []).map(row => tripFromRow(row)), seats: (seats.data ?? []).map(row => tripSeatFromRow(row)), migrated: true };
+  for (const result of [trips, seats]) if (result.error) { if (mwMissing(result.error)) return { trips: [], seats: [], guests: {}, migrated: false }; adminFail(result.error); }
+  return { trips: (trips.data ?? []).map(row => tripFromRow(row)), seats: (seats.data ?? []).map(row => tripSeatFromRow(row)), guests, migrated: true };
 }
 async function boardOrWait(): Promise<TripBoard> {
   const board = await adminTrips();
@@ -62,10 +68,30 @@ export async function deleteTrip(id: string): Promise<TripBoard> {
   return boardOrWait();
 }
 
+/** Saves the people of one step who are no participant, next to the other module settings; an empty list takes the step out. */
+async function setGuests(tripId: string, guests: readonly TripGuest[]): Promise<Record<string, TripGuest[]>> {
+  const { data, error } = await db().from("mw_trips").select("id").eq("id", tripId).maybeSingle();
+  if (error) adminFail(error);
+  if (!data) throw new ServiceError(404, "Langkah perjalanan tidak ditemukan. Muat ulang halaman.");
+  const { kursiTamu = {}, ...rest } = (await mainWamSettingsState()).moduleConfig;
+  const { [tripId]: _old, ...others } = kursiTamu;
+  void _old;
+  const next = guests.length ? { ...others, [tripId]: [...guests] } : others;
+  await writeSettingsColumns({ module_config: Object.keys(next).length ? { ...rest, kursiTamu: next } : rest });
+  return next;
+}
+
 /** Kursi and kendaraan of one step; `replace` clears everyone not listed. */
 export async function setSeats(tripId: string, input: SeatsInput): Promise<TripBoard & { saved: number }> {
   await assertPeople(input.seats.map(seat => seat.employeeId));
-  const { data, error } = await db().rpc("mw_admin_set_trip_seats", { p_trip: tripId, p_seats: input.seats, p_replace: input.replace });
-  if (error) rpcFail(error);
-  return { ...(await boardOrWait()), saved: Number(data ?? input.seats.length) };
+  let saved = 0;
+  if (input.seats.length || input.replace) {
+    const { data, error } = await db().rpc("mw_admin_set_trip_seats", { p_trip: tripId, p_seats: input.seats, p_replace: input.replace });
+    if (error) rpcFail(error);
+    saved = Number(data ?? input.seats.length);
+  }
+  if (!input.guests) return { ...(await boardOrWait()), saved };
+  // The settings are read once per request, so the answer takes the list just written.
+  const guests = await setGuests(tripId, input.guests);
+  return { ...(await boardOrWait()), guests, saved: saved + input.guests.length };
 }

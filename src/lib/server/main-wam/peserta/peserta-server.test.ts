@@ -30,6 +30,7 @@ vi.mock("../read", () => read);
 const pinnedForMe = vi.fn(async () => sampleNotifications);
 vi.mock("../notes", () => ({ pinnedForMe, myMainWamNotifications: async () => ({ items: sampleNotifications, unread: 3, migrated: true }) }));
 const surveyFor = vi.fn<(...args: unknown[]) => Promise<{ formSlug: string; sessionId: string; until: string | null; minutes: number | null } | null>>(async () => null);
+vi.mock("../pilihan", () => ({ choicesForHome: async () => [] }));
 vi.mock("../survey", () => ({ surveyFor }));
 vi.mock("../people", () => ({ mainWamPeople: async () => new Map(samplePeopleList().map(person => [person.id, person])) }));
 vi.mock("../../pra-wam/mcp", () => ({ mcpAccessOf: async () => ({ granted: true, hasKey: true, lastUsedAt: null }) }));
@@ -51,6 +52,10 @@ vi.mock("../../supabase/admin", () => ({
     }),
   }),
 }));
+
+/** The switch (contacts-switch.ts) is off for now; these tests cover both ways. */
+const shown = vi.hoisted(() => ({ contacts: true }));
+vi.mock("@/lib/main-wam/contacts-switch", () => ({ get CONTACTS_VISIBLE() { return shown.contacts; } }));
 
 const { loadHome } = await import("./home");
 const { loadAgenda, loadSession } = await import("./agenda");
@@ -171,6 +176,12 @@ describe("Saya's loaders", () => {
     expect(data.seatMaps[sampleTrips.filter(trip => trip.kind === "kereta")[1].id].mine).toEqual({ coach: "5", code: "8C" });
   });
 
+  it("Perjalanan: a photographer on my train (Bukan peserta) sits on the map by name", async () => {
+    const [trainOut] = sampleTrips.filter(trip => trip.kind === "kereta");
+    const moduleConfig = { ...sampleSettings().moduleConfig, kursiTamu: { [trainOut.id]: [{ name: "Fotografer 1", seat: "Gerbong 3 · Kursi 12B" }] } };
+    expect((await loadTravel(context(sampleViewers.peserta, { moduleConfig }))).seatMaps[trainOut.id].mate).toEqual({ name: "Fotografer 1", department: "" });
+  });
+
   it("Perjalanan: a Persiapan agenda is left out with module Ceklis off (as in Beranda and Agenda)", async () => {
     const prep = { ...sampleSession("kumpul"), startsAt: "2027-01-02T05:30:00+07:00", endsAt: null };
     const moved = { id: "log1", sessionId: prep.id, changes: [{ field: "startsAt" as const, from: "2027-01-02T05:45:00+07:00", to: prep.startsAt }], notified: false, recipients: 0, changedBy: null, changedAt: "2027-01-01T10:00:00+07:00" };
@@ -193,5 +204,18 @@ describe("Saya's loaders", () => {
     expect(phoneQuery).toHaveBeenCalledTimes(1);
     expect(phoneQuery).toHaveBeenCalledWith([dimas]);
     expect([...map.values()]).toEqual([expect.objectContaining({ name: "Dimas", role: "Panitia", tel: "tel:+6280000000001" })]);
+  });
+
+  it("contacts hidden: no name or number anywhere, and nobody's number is read", async () => {
+    shown.contacts = false;
+    try {
+      phoneQuery.mockClear();
+      const me = context(sampleViewers.peserta);
+      expect((await loadSession(me, sampleSessions[9].id, at("2027-01-05", "10:05")))?.contact).toBeNull();
+      expect(await loadRoom(me)).toEqual({ roomHelp: null });
+      expect((await loadMe(me)).help).toBeNull();
+      expect(Object.values((await loadTravel(me)).coordinators).filter(Boolean)).toEqual([]);
+      expect(phoneQuery).not.toHaveBeenCalled();
+    } finally { shown.contacts = true; }
   });
 });

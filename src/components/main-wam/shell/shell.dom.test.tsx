@@ -58,6 +58,19 @@ describe("MainWamShell", () => {
     expect(screen.getByRole("main").textContent).toBe("Isi");
   });
 
+  it("gives a Navigator WAM their own Unggah tab: lit, with the bar and no ‹; Panitia WAM opens the same screen from the hub", () => {
+    nav.pathname = mainWamPath.teamGallery;
+    const { unmount } = render(<MainWamShell greeting={greeting} field="lapangan"><p>Isi</p></MainWamShell>);
+    const links = within(screen.getByRole("navigation", { name: "Navigasi utama" })).getAllByRole("link");
+    expect(links.map(link => link.textContent)).toEqual(["Beranda", "Agenda", "Momen", "Saya", "Unggah", "Lapangan"]);
+    expect(links.filter(link => link.getAttribute("aria-current") === "page").map(link => link.getAttribute("href"))).toEqual([mainWamPath.teamGallery]);
+    expect(screen.queryByRole("link", { name: "Kembali" })).toBeNull();
+    unmount();
+    render(<MainWamShell greeting={greeting} field="monitoring"><p>Isi</p></MainWamShell>);
+    expect(screen.queryByRole("navigation", { name: "Navigasi utama" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Kembali" }).getAttribute("href")).toBe(mainWamPath.committee);
+  });
+
   it("a detail screen has ‹ and its title in the top bar and no bottom bar (a page opened from a tab)", () => {
     nav.pathname = mainWamPath.gallery();
     render(<MainWamShell greeting={greeting}><p>Isi</p></MainWamShell>);

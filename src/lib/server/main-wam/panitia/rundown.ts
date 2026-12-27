@@ -7,6 +7,7 @@ import { describeChange, liveOfDay, placeNotice, planShift, scheduleNotice, type
 import type { RundownChangeInput } from "@/lib/main-wam/panitia/schemas";
 import { agendaDay, eventDates, timeRange, wibDate } from "@/lib/main-wam/rundown";
 import { SESSION_COLUMNS, sessionFromRow } from "@/lib/main-wam/rows";
+import { spillSession } from "@/lib/main-wam/spill";
 import type { MwSession } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
 import { ServiceError } from "../../config";
@@ -147,6 +148,9 @@ export async function changeSession(context: MainWamContext, id: string, input: 
   const { data: all, migrated } = await sessionsWithVersion();
   if (!migrated) throw waitingUpdate();
   const session = all.find(item => item.id === id);
+  // The note goes to everyone: before the spill it names a session as the app does.
+  const { spill } = context.settings.moduleConfig;
+  const told = <T extends VersionedSession>(item: T) => spillSession(item, spill);
   if (!session || session.status === "draf") throw new ServiceError(404, "Sesi ini sudah tidak ada. Muat ulang halaman.");
 
   type Item = { id: string; version: string; startsAt?: string; endsAt?: string | null; place?: string; status?: "terbit" | "batal" };
@@ -169,8 +173,8 @@ export async function changeSession(context: MainWamContext, id: string, input: 
       // Old and new time of each, so the note reads "kini 08.30–12.30, tadinya 08.00–12.00".
       moves = [{ id, start: Date.parse(plan.startsAt) - Date.parse(session.startsAt), end: plan.endsAt && session.endsAt ? Date.parse(plan.endsAt) - Date.parse(session.endsAt) : 0 },
         ...plan.moved.map(move => { const before = all.find(item => item.id === move.id)!; return { id: move.id, start: Date.parse(move.startsAt) - Date.parse(before.startsAt), end: move.endsAt && before.endsAt ? Date.parse(move.endsAt) - Date.parse(before.endsAt) : 0 }; })];
-      notice = [{ title: session.title, was: session, now: { startsAt: plan.startsAt, endsAt: plan.endsAt } },
-        ...plan.moved.map(move => { const before = all.find(item => item.id === move.id)!; return { title: before.title, was: before, now: { startsAt: move.startsAt, endsAt: move.endsAt } }; })];
+      notice = [{ title: told(session).title, was: session, now: { startsAt: plan.startsAt, endsAt: plan.endsAt } },
+        ...plan.moved.map(move => { const before = all.find(item => item.id === move.id)!; return { title: told(before).title, was: before, now: { startsAt: move.startsAt, endsAt: move.endsAt } }; })];
       break;
     }
     case "tempat": items = [{ id, version: input.version, place: input.place }]; break;
@@ -187,9 +191,9 @@ export async function changeSession(context: MainWamContext, id: string, input: 
 
   const range = `${shortDate(wibDate(session.startsAt))} ${timeRange(session)}`;
   const body = input.action === "jam" ? scheduleNotice(notice)
-    : input.action === "tempat" ? placeNotice(session, input.place)
-      : input.action === "batal" ? `${session.title} (${range}) dibatalkan.`
-        : `${session.title} kembali dijadwalkan ${range}.`;
+    : input.action === "tempat" ? placeNotice(told(session), input.place)
+      : input.action === "batal" ? `${told(session).title} (${range}) dibatalkan.`
+        : `${told(session).title} kembali dijadwalkan ${range}.`;
   let recipients = 0;
   try {
     recipients = await sendMainWamNote({

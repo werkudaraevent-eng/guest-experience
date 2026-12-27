@@ -3,7 +3,7 @@
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { number } from "@/lib/main-wam/i18n";
-import type { PointRules } from "@/lib/main-wam/poin";
+import { interactionEarns, type PointRules } from "@/lib/main-wam/poin";
 import css from "./poin.module.css";
 
 type Source = { name: string; note?: string; mine: string; team: string };
@@ -25,12 +25,16 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
     [t("poin.guide.step3"), t("poin.guide.step3Text")],
     [t("poin.guide.step4"), t("poin.guide.step4Text")],
   ];
+  const { reaction, comment, dailyMax } = interactionEarns(rules);
+  const perDay = t(reaction > 0 && comment > 0 ? "poin.guide.dailyTogether" : "poin.guide.daily", { max: number(lang, dailyMax) });
   // A rule Admin set to 0 earns nothing, so it has no row.
   const sources: Source[] = [
     { name: t("poin.guide.misiKelompok"), mine: t("poin.guide.split"), team: t("poin.guide.whole") },
     { name: t("poin.guide.misiMandiri"), ...alone(t("poin.guide.whole")) },
     ...(rules.momenPoints > 0 ? [{ name: t("poin.how.momen"), note: rules.momenCooldownMin > 0 ? t("poin.guide.pause", { min: number(lang, rules.momenCooldownMin) }) : undefined, ...alone(plus(rules.momenPoints)) }] : []),
     ...(rules.gratitudeMax > 0 ? [{ name: t("poin.guide.gratitude"), ...alone(gratitude) }] : []),
+    ...(reaction > 0 ? [{ name: t("poin.guide.reaction"), note: perDay, ...alone(plus(reaction)) }] : []),
+    ...(comment > 0 ? [{ name: t("poin.guide.comment"), note: reaction > 0 ? t("poin.guide.perPhoto") : `${t("poin.guide.perPhoto")}. ${perDay}`, ...alone(plus(comment)) }] : []),
     ...(rules.karbonPoints > 0 ? [{ name: t("poin.kind.karbon"), note: t("poin.guide.once"), ...alone(plus(rules.karbonPoints)) }] : []),
     { name: t("poin.guide.game"), mine: t("poin.guide.none"), team: t("poin.guide.whole") },
   ];

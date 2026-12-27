@@ -15,7 +15,7 @@ export const enTanya = {
   "tanya.helloName": "Hi {who},",
   "tanya.greeting": "I am {name}. Want to check your schedule, room, seat or points? Just ask here.",
   "tanya.greetingBod": "I am {name}. I can sum up WAM attendance, the questionnaire, MBTI, groups and standings for you.",
-  "tanya.greetingNavigator": "I am {name}. Want to check the schedule, your session notes or who is on duty? Just ask here.",
+  "tanya.greetingNavigator": "I am {name}. Want to check the schedule or your session notes? Just ask here.",
   "tanya.thread": "Conversation",
   "tanya.loading": "{name} is looking for the answer",
   "tanya.error": "The answer could not load. Try again in a moment.",

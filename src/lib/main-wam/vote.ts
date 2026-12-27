@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bodWeightSchema, criteriaProblem, criterionSchema, CRITERIA_MAX, DEFAULT_BOD_WEIGHT, mixCriteria, mixSides, parseCriterion, type Criteria } from "./penilaian";
+import { bodWeightSchema, criteriaProblem, criterionSchema, CRITERIA_MAX, DEFAULT_BOD_WEIGHT, mixCriteria, mixSides, parseCriterion, sidesText, type Criteria } from "./penilaian";
 
 /*
  * Vote umum (FigCraft 21b): shapes and pure rules, shared by the screens and the server
@@ -10,6 +10,10 @@ import { bodWeightSchema, criteriaProblem, criterionSchema, CRITERIA_MAX, DEFAUL
  * Each session has its own settings (owner, 26 Dec 2026): judged all at once or in turns (one option at a
  * time, the panitia moves on; for a stage show), its criteria, and the BOD jury's share. A session saved
  * before these settings existed has none of them and counts as it always did.
+ *
+ * A session can also be left to two juries, COE and BOD (owner, 27 Dec 2026): the COE take the participants' side,
+ * nobody else votes, and both juries judge every kelompok because the COE have left theirs for it. What they judge
+ * on stays with them: participants and the big screen never get its criteria.
  */
 
 export const VOTE_STATUSES = ["menunggu", "dibuka", "selesai"] as const;
@@ -25,19 +29,25 @@ export type VoteSettings = {
   criteria: Criteria;
   /** The BOD jury's share of the result, 0 to 100; null = every vote counts the same. */
   bodWeight: number | null;
+  /** The COE jury judges in the participants' place: every juror's vote counts the same, or by the share the BOD jury leaves. */
+  coe: boolean;
+  /** Once closed, the result of each kelompok counts in the Klasemen (votePoints). */
+  standings: boolean;
 };
-export const PLAIN_VOTE: VoteSettings = { turns: false, criteria: { list: [], even: true }, bodWeight: null };
+export const PLAIN_VOTE: VoteSettings = { turns: false, criteria: { list: [], even: true }, bodWeight: null, coe: false, standings: false };
 /** Where a new vote for a stage show starts, the way Karaoke Battle is judged. */
 export const STAGE_VOTE: VoteSettings = {
-  turns: true, bodWeight: DEFAULT_BOD_WEIGHT,
+  turns: true, bodWeight: DEFAULT_BOD_WEIGHT, coe: false, standings: false,
   criteria: { even: true, list: [{ id: "k1", label: "Vokal dan harmoni", weight: 34 }, { id: "k2", label: "Aksi panggung", weight: 33 }, { id: "k3", label: "Kekompakan", weight: 33 }] },
 };
-export const isPlainVote = (s: VoteSettings) => !s.turns && !s.criteria.list.length && s.bodWeight === null;
+export const isPlainVote = (s: VoteSettings) => !s.turns && !s.criteria.list.length && s.bodWeight === null && !s.coe && !s.standings;
 
 export const voteSettingsSchema = z.object({
   turns: z.boolean(),
   criteria: z.object({ list: z.array(criterionSchema).max(CRITERIA_MAX), even: z.boolean() }),
   bodWeight: bodWeightSchema.nullable(),
+  coe: z.boolean().default(false),
+  standings: z.boolean().default(false),
 }).superRefine((value, context) => {
   const problem = criteriaProblem(value.criteria);
   if (problem) context.addIssue({ code: "custom", message: problem });
@@ -55,11 +65,25 @@ export function parseVoteSettings(value: unknown): VoteSettings {
       even: criteria.even !== false,
     },
     bodWeight: weight.success ? weight.data : null,
+    coe: raw.coe === true,
+    standings: raw.standings === true,
   };
 }
 
+/** Who judges, in one line. */
+export const judgesText = ({ bodWeight, coe }: Pick<VoteSettings, "bodWeight" | "coe">): string =>
+  !coe || bodWeight === 100 ? sidesText(bodWeight) : bodWeight === null ? "Juri COE dan BOD, suara setara" : bodWeight === 0 ? "Hanya juri COE" : `Juri COE ${100 - bodWeight}%, juri BOD ${bodWeight}%`;
+
+/** The side beside the BOD jury: the participants, or the COE jury in their place. */
+export const otherSide = ({ coe }: Pick<VoteSettings, "coe">, board: { totalVoters: number; totalCoe: number }) =>
+  coe ? { label: "Juri COE", total: board.totalCoe } : { label: "Peserta", total: board.totalVoters };
+
 /** Why this person does not vote in this session at all (null: they do). A share of 0 or 100 leaves one side out. */
-export function voterRefusal(settings: Pick<VoteSettings, "bodWeight">, voter: { member: boolean; bod: boolean }): string | null {
+export function voterRefusal(settings: Pick<VoteSettings, "bodWeight" | "coe">, voter: { member: boolean; bod: boolean; coe: boolean }): string | null {
+  if (settings.coe) {
+    if (voter.bod ? settings.bodWeight !== 0 : voter.coe && settings.bodWeight !== 100) return null;
+    return settings.bodWeight === 100 ? "Penilaian ini dilakukan juri BOD." : settings.bodWeight === 0 ? "Penilaian ini dilakukan juri COE." : "Penilaian ini dilakukan juri COE dan BOD.";
+  }
   if (!voter.member && !voter.bod) return "Vote ini untuk anggota kelompok dan juri BOD.";
   if (settings.bodWeight === 100 && !voter.bod) return "Vote ini dinilai juri BOD.";
   if (settings.bodWeight === 0 && voter.bod) return "Vote ini dinilai peserta.";
@@ -88,7 +112,9 @@ export type VoteView = {
   /** Judged in turns: the option open now. */
   active: (VoteChoice & { own: boolean }) | null;
   bodWeight: number | null;
-  /** I do not vote in this session: why. */
+  /** I judge it as the COE jury. */
+  coeJuror: boolean;
+  /** I do not vote in this session: why. The criteria and shares are then left out. */
   refusal: string | null;
 };
 export type VoteForMe = { vote: VoteView | null; migrated: boolean; demo: boolean };
@@ -118,10 +144,10 @@ export type VoteBoardSession = {
   bod: number;
 };
 /**
- * `totalVoters` = members of a kelompok who are not BOD, `totalBod` = the jury. `teams`: the kelompok, to fill a new
+ * `totalVoters` = members of a kelompok who are not BOD, `totalBod` and `totalCoe` = the juries. `teams`: the kelompok, to fill a new
  * vote with; `flexible`: the settings can be saved (migration 202612260021 has run).
  */
-export type VoteBoard = { sessions: VoteBoardSession[]; totalVoters: number; totalBod: number; teams: string[]; flexible: boolean; migrated: boolean; demo: boolean };
+export type VoteBoard = { sessions: VoteBoardSession[]; totalVoters: number; totalBod: number; totalCoe: number; teams: string[]; flexible: boolean; migrated: boolean; demo: boolean };
 
 const mark = z.int("Nilai harus angka 1 sampai 5.").min(1, "Nilai harus angka 1 sampai 5.").max(5, "Nilai harus angka 1 sampai 5.");
 export const ballotSchema = z.object({
@@ -216,16 +242,28 @@ export type BallotMark = { optionId: string; score: number; bod?: boolean; marks
 /** One ballot row as one number, by the criteria the session has now; a row without them keeps its score. */
 const ballotValue = (ballot: BallotMark, criteria: Criteria) => (ballot.marks ? mixCriteria(ballot.marks, criteria) : null) ?? ballot.score;
 
-/**
- * The three winners by their result (the criteria mixed per ballot, then the BOD jury and the participants by their
- * share); ties: more scores, then the option's order. Only options someone scored.
- */
+/** One option's result, 1 to 5: the criteria mixed per ballot, then the two sides by their share; null when nobody scored it. */
+function resultOf(own: readonly BallotMark[], settings: VoteSettings): number | null {
+  const values = (bod: boolean) => own.filter(ballot => (ballot.bod === true) === bod).map(ballot => ballotValue(ballot, settings.criteria));
+  return mixSides(values(false), values(true), settings.bodWeight);
+}
+
+/** The most a kelompok gets from one vote in the Klasemen, as much as from one Karaoke performance. */
+export const VOTE_POINTS_MAX = 1000;
+/** A closed vote's points for the Klasemen per option id: the result out of 5, on that scale. Options nobody scored are left out. */
+export function votePoints(options: readonly { id: string }[], ballots: readonly BallotMark[], settings: VoteSettings): Map<string, number> {
+  return new Map(options.flatMap(({ id }) => {
+    const result = resultOf(ballots.filter(ballot => ballot.optionId === id), settings);
+    return result === null ? [] : [[id, Math.round(result / 5 * VOTE_POINTS_MAX)] as const];
+  }));
+}
+
+/** The three winners by their result; ties: more scores, then the option's order. Only options someone scored. */
 export function topThree(options: readonly (VoteOptionView & { sort: number })[], ballots: readonly BallotMark[], settings: VoteSettings = PLAIN_VOTE): string[] {
   return options
     .map(option => {
       const own = ballots.filter(ballot => ballot.optionId === option.id);
-      const values = (bod: boolean) => own.filter(ballot => (ballot.bod === true) === bod).map(ballot => ballotValue(ballot, settings.criteria));
-      const result = mixSides(values(false), values(true), settings.bodWeight);
+      const result = resultOf(own, settings);
       // Rounded far below a visible difference, so equal results are a tie and not a rounding remainder.
       return { option, result: result === null ? null : Math.round(result * 1e9), count: own.length };
     })

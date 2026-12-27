@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
+import type { LockedGroup } from "@/lib/main-wam/award-night";
 import { bingoTotal } from "@/lib/main-wam/bingo";
-import { karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
+import { karaokeBodWeight, karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
 import { EMPTY_SCORES, teamAverage, type GroupScores, type GroupStanding } from "@/lib/main-wam/klasemen";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
 import { readAllPages } from "../postgrest";
@@ -9,8 +10,10 @@ import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { allMissions } from "./misi/read";
 import { readKaraokeState } from "./karaoke";
+import { awardState } from "./kunci-skor";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
+import { voteStandings } from "./vote";
 
 /*
  * The Klasemen kelompok from what is saved (owner, 23 Dec 2026: the screens showed sample numbers; they must
@@ -20,11 +23,14 @@ import { listGroupsReal } from "./read";
  *            of every line and of the full board: the same total its board shows (bingoTotal)
  *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride
  *   misi     its Misi kelompok in full (the highest entry per mission) plus the average of its members' Misi mandiri
- *   momen    the average of its members' Momen posts and gratitude bonuses; karbon: of their Jejak karbon
- *   karaoke  per performance: the audience's average and the BOD's average (each vote = its scores by the criteria's share)
- *            mixed by the BOD weight of mw_karaoke_state, x 10; nothing with "Ikut klasemen" off (karaokePoints)
- *   each game also takes the panitia's adjustments of its source; "vote" and "lain" go to adjustment
+ *   momen    the average of its members' Momen posts, gratitude bonuses, reactions and comments; karbon: of their Jejak karbon
+ *   karaoke  per performance: the average of every vote (its scores by the criteria's share), a BOD's counting the same,
+ *            or the audience's and the BOD's average mixed by the BOD weight of mw_karaoke_state when Admin set one,
+ *            x 10; nothing with "Ikut klasemen" off (karaokePoints)
+ *   vote     every closed vote set to count ("Masuk Klasemen"): its result out of 5, at most 1,000 (voteStandings)
+ *   each game also takes the panitia's adjustments of its source; "lain" goes to adjustment
  * A table that is not there yet, or a read that fails, counts as 0: the Klasemen never breaks a screen.
+ * Once Admin locks the scores (kunci-skor.ts), groupStandings answers the ones kept then; only liveStandings goes on counting.
  * Mode demo with no kelompok saved shows the sample kelompok (the only place the sample numbers remain).
  */
 
@@ -40,12 +46,12 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   const groups = (await listGroupsReal().catch(() => ({ data: [] }))).data;
   if (!groups.length) {
     if (!(await demoOn())) return [];
-    return SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })), scores: { ...group.scores, momen: 0, karbon: 0 } }));
+    return SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })), scores: { ...group.scores, vote: 0, momen: 0, karbon: 0 } }));
   }
 
   const missions = await allMissions().catch(() => ({ data: [] as { id: string; scope?: string }[] }));
   const shared = new Set(missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
-  const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState] = await Promise.all([
+  const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState, votes] = await Promise.all([
     mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
     rows<{ group_id: string | null; points: number | null }>(readAllPages<{ group_id: string | null; points: number | null }>((from, to) => db().from("mw_gts_attempts").select("group_id,points").order("id").range(from, to))),
     rows<{ id: string; row_idx: number; col_idx: number; points: number | null }>(db().from("mw_bingo_cells").select("id,row_idx,col_idx,points").order("row_idx").order("col_idx").limit(16)),
@@ -56,6 +62,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     rows<{ group_id: string; source: string; points: number | null }>(db().from("mw_group_point_adjustments").select("group_id,source,points").limit(20_000)),
     rows<KaraokeVoteRow>(readAllPages<KaraokeVoteRow>((from, to) => db().from("mw_karaoke_votes").select("battle_id,team_group_id,is_bod,vocal,stage,teamwork").order("id").range(from, to))),
     readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
+    voteStandings(groups, new Date()).catch(() => new Map<string, number>()),
   ]);
 
   const groupOf = new Map<string, string>();
@@ -85,17 +92,18 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     if (!group) continue;
     if (row.mission_id && shared.has(row.mission_id)) { const key = `${group}|${row.mission_id}`; best.set(key, Math.max(best.get(key) ?? 0, row.points ?? 0)); continue; }
     if (row.kind === "misi") addOwn(own.misi, group, row.points);
-    else if (row.kind === "momen" || row.kind === "gratitude") addOwn(own.momen, group, row.points);
+    else if (row.kind === "momen" || row.kind === "gratitude" || row.kind === "interaksi") addOwn(own.momen, group, row.points);
     else if (row.kind === "karbon") addOwn(own.karbon, group, row.points);
   }
   for (const [key, points] of best) add(key.split("|")[0], "misi", points);
   for (const group of groups) for (const key of ["misi", "momen", "karbon"] as const) add(group.id, key, teamAverage(own[key].get(group.id) ?? 0, group.members.length));
 
   // Karaoke Battle: the scores saved per performance (src/lib/main-wam/karaoke.ts, karaokePoints).
-  const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: Number(karaokeState?.bod_weight_pct ?? 60), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
+  const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: karaokeBodWeight(karaokeState?.bod_weight_pct), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
   for (const [group, points] of karaokePoints(karaokeVotes, karaokeSettings)) add(group, "karaoke", points);
+  for (const [group, points] of votes) add(group, "vote", points);
 
-  const bySource: Record<string, keyof GroupScores> = { gts: "gts", bingo: "bingo", karaoke: "karaoke", wahana: "wahana", misi: "misi" };
+  const bySource: Record<string, keyof GroupScores> = { gts: "gts", bingo: "bingo", karaoke: "karaoke", wahana: "wahana", vote: "vote", misi: "misi" };
   for (const row of adjustments) add(row.group_id, bySource[row.source] ?? "adjustment", row.points);
 
   return groups.map(group => ({
@@ -108,5 +116,23 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   }));
 }
 
-/** Every kelompok with its points, in kelompok order (sort with sortStandings). Once per request. */
-export const groupStandings = cache(standingsUncached);
+/** The points as they are counted right now, also while the scores are locked (Admin compares the two). */
+export const liveStandings = cache(standingsUncached);
+
+/** The locked scores with the members as they are now. */
+async function lockedStandings(locked: readonly LockedGroup[]): Promise<GroupStanding[]> {
+  const [groups, people] = await Promise.all([
+    listGroupsReal().then(({ data }) => data, () => []),
+    mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
+  ]);
+  return locked.map(group => ({
+    ...group,
+    members: (groups.find(item => item.id === group.id)?.members ?? []).map(({ employeeId }) => ({ id: employeeId, name: people.get(employeeId)?.name ?? "Peserta", department: people.get(employeeId)?.department ?? "" })),
+  }));
+}
+
+/** Every kelompok with its points, in kelompok order (sort with sortStandings): the locked scores once Admin locked them. Once per request. */
+export const groupStandings = cache(async (): Promise<GroupStanding[]> => {
+  const { lock } = await awardState();
+  return lock ? lockedStandings(lock.snapshot.groups) : liveStandings();
+});

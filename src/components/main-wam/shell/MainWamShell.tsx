@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Bell, FlaskConical, X } from "lucide-react";
 import type { FieldView } from "@/lib/main-wam/access";
-import { isSessionSheetPath, mainWamScreen, showsBell, showsBottomBar, type MainWamScreen } from "@/lib/main-wam/screen";
+import { isSessionSheetPath, mainWamScreen, mainWamScreenFor, showsBell, showsBottomBar, type MainWamScreen } from "@/lib/main-wam/screen";
 import { activeMainWamBase, localizeMainWamHref, toActiveMainWamHref } from "@/lib/main-wam/takeover";
 import { mainWamPath } from "@/lib/routes";
 import type { TeamPhotoUrls } from "@/lib/main-wam/kelompok-gambar";
@@ -55,7 +55,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, field = n
   unread?: number;
   /** Counts or dots on the tabs. */
   badges?: TabBadges;
-  /** Whoever runs the event gets a fifth tab, Monitoring or Lapangan (decided on the server, fieldViewOf); its hub carries the same name. */
+  /** Whoever runs the event gets a fifth tab, Monitoring or Lapangan (decided on the server, fieldViewOf); its hub carries the same name. Lapangan comes with Unggah. */
   field?: FieldView | null;
   /** Mode demo is on: a small "Mode demo · data contoh" strip above the top bar, so sample data is never taken for real (Admin WAM → Pengaturan). */
   demo?: boolean;
@@ -74,7 +74,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, field = n
   // directly (a link, a reload) the page is Agenda with the sheet, so the address itself is the frame.
   const [behind, setBehind] = useState(pathname ?? "");
   if (pathname && !isSessionSheetPath(pathname, base) && behind !== pathname) setBehind(pathname);
-  const screen = forced !== undefined ? forced : mainWamScreen(pathname && isSessionSheetPath(pathname, base) ? behind : (pathname ?? ""), lang, base);
+  const screen = mainWamScreenFor(forced !== undefined ? forced : mainWamScreen(pathname && isSessionSheetPath(pathname, base) ? behind : (pathname ?? ""), lang, base), field);
   const camera = !!screen?.camera;
   const nav = showsBottomBar(screen);
   const [slot, setSlot] = useState<HTMLElement | null>(null);

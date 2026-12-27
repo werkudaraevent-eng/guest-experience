@@ -5,6 +5,7 @@ import { CalendarPlus, ClipboardPaste, Copy, ListChecks, MapPin, MoveVertical, P
 import { ConsoleButton, PageHeader, Pill, SegmentedControl, type Crumb } from "@/components/console";
 import { adminRequest, errorMessage } from "@/components/admin/shared/api";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
+import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { sessionKindLabels, sessionModuleLabels, sessionStatusLabels, shortDate } from "@/lib/main-wam/admin/labels";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
 import { keepsData, overlaps, parseRundownPaste, RUNDOWN_COLUMN_ORDER, rundownColumnLabels, usageWords, type AdminSession, type SessionInput } from "@/lib/main-wam/admin/rundown";
@@ -219,7 +220,7 @@ function SessionRow({ session, names, clash, busy, showDate = false, prepOf, onE
         <div className={css.meta}>
           {session.place && <span><MapPin size={14} aria-hidden />{session.place}</span>}
           {session.dresscode && <span><Shirt size={14} aria-hidden />{session.dresscode}</span>}
-          <span><UserRound size={14} aria-hidden />{session.contactId ? `PIC: ${names.get(session.contactId) ?? "panitia"}` : "Belum ada PIC"}</span>
+          {CONTACTS_VISIBLE && <span><UserRound size={14} aria-hidden />{session.contactId ? `PIC: ${names.get(session.contactId) ?? "panitia"}` : "Belum ada PIC"}</span>}
         </div>
         <div className={css.chips}>
           <Pill tone={statusTone[session.status]}>{sessionStatusLabels[session.status]}</Pill>

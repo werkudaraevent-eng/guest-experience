@@ -30,9 +30,11 @@ const seats = [
   seat("me", "Gerbong EKS-4 · Kursi 2C"), seat("a", "Gerbong EKS-4 · Kursi 2D"), seat("b", "Gerbong EKS-4 · Kursi 1A"),
   seat("c", "Gerbong EKS-3 · Kursi 1B"), seat("d", "Bebas"),
 ];
+/* The sample train is Ekonomi; Detail kursi is tried on an eksekutif one. */
+const trains = sampleTrips.map(trip => (trip.kind === "kereta" ? { ...trip, detail: "KA (contoh)" } : trip));
 const mount = (withSeats: boolean) => render(<TravelScreen initial="berangkat" labels={{ berangkat: "Berangkat", pulang: "Pulang" }}
   steps={{ berangkat: travelSteps(sampleTrips, seats.filter(item => item.employeeId === "me"), "berangkat", null), pulang: [] }}
-  coordinators={{}} changed={{}} migrated seatMaps={withSeats ? seatMapsOf(sampleTrips, seats, "me", people) : undefined} />);
+  coordinators={{}} changed={{}} migrated seatMaps={withSeats ? seatMapsOf(trains, seats, "me", people) : undefined} />);
 
 describe("Perjalanan: Detail kursi", () => {
   it("no button without a seat map", () => {
@@ -51,13 +53,20 @@ describe("Perjalanan: Detail kursi", () => {
     expect(within(dialog).getByRole("radio", { name: "EKS-4" }).getAttribute("aria-checked")).toBe("true");
     const table = within(dialog).getByRole("table", { name: "Gerbong EKS-4" });
     expect(within(table).getAllByRole("columnheader").map(cell => cell.textContent)).toEqual(["A", "B", "Lorong", "C", "D"]);
-    expect(within(table).getAllByRole("rowheader")).toHaveLength(2);
+    expect(within(table).getAllByRole("rowheader")).toHaveLength(13);
     expect(within(table).getByRole("rowheader", { name: "Baris 2" })).toBeTruthy();
     expect(within(table).getByRole("button", { name: "2C, Kamu" })).toBeTruthy();
     expect(within(table).getByRole("button", { name: "2D, Contoh Asa, Teman sebangku" })).toBeTruthy();
     expect(within(table).getByRole("button", { name: "1A, Contoh Bayu" })).toBeTruthy();
-    const empty = within(table).getAllByText(", Kosong", { exact: false }).map(node => node.parentElement?.textContent);
-    expect(empty).toEqual(["1B, Kosong", "1C, Kosong", "1D, Kosong", "2A, Kosong", "2B, Kosong"]);
+    const empty = within(table).getAllByText("Kosong").map(node => node.parentElement?.textContent);
+    expect(empty).toEqual(["1B, Kosong"]);
+    // Every other seat is for other passengers: 50 seats, less our 3 and the empty one; 1D and 13A are no seat.
+    expect(within(table).getAllByText(", Penumpang lain", { exact: false })).toHaveLength(46);
+    expect(within(table).queryByText("1D")).toBeNull();
+    expect(within(table).queryByText("13A")).toBeNull();
+    expect(within(dialog).getByText("3 kursi rombongan WAM di baris 1 sampai 2")).toBeTruthy();
+    const legend = within(dialog).getByRole("list", { name: "Keterangan" });
+    expect(within(legend).getAllByRole("listitem").map(item => item.textContent)).toEqual(["Kamu", "Teman sebangku", "Rombongan WAM", "Kosong", "Penumpang lain"]);
     expect(within(table).getAllByRole("button")).toHaveLength(3);
     // Seats that cannot be read are listed under the map.
     const others = within(dialog).getByRole("region", { name: "Kursi lain" });

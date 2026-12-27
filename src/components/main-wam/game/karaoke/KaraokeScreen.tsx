@@ -86,7 +86,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
           ) : (
             <p className={css.bodyDark}>{!turn ? "Jadwal tampil belum diatur panitia." : turn.status === "selesai" ? "Penilaian untuk kelompok ini sudah ditutup." : "Penilaian dibuka panitia saat kelompok ini tampil."}</p>
           )}
-          {me.isBod && <Pill tone="gold"><ShieldCheck size={14} aria-hidden /> Penilaian BOD · bobot {view.bodWeight}%</Pill>}
+          {me.isBod && <Pill tone="gold"><ShieldCheck size={14} aria-hidden /> Penilaian BOD · {view.bodWeight === null ? "suara setara" : `bobot ${view.bodWeight}%`}</Pill>}
         </section>
 
         {!scoring ? (

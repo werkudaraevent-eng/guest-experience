@@ -1,5 +1,6 @@
 import { Armchair, Bot, Camera, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Target, Trophy, Users, UsersRound, type LucideIcon } from "lucide-react";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
+import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { mainWamAdminPath } from "@/lib/routes";
 
 /*
@@ -32,7 +33,7 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "kamar", label: "Kamar", group: "Untuk peserta", href: mainWamAdminPath.rooms, icon: ListChecks, summary: "Lantai dan catatan kamar dari pembagian kamar HR.", owner: "isi" },
   { key: "perjalanan", label: "Perjalanan", group: "Untuk peserta", href: mainWamAdminPath.travel, icon: ListChecks, summary: "Kumpul, kereta, shuttle, dan kursi tiap orang.", owner: "isi" },
   { key: "panduan", label: "Panduan", group: "Untuk peserta", href: mainWamAdminPath.guides, icon: ListChecks, summary: "Denah, hotel dan fasilitas, dress code, tata tertib.", owner: "isi" },
-  { key: "info", label: "Info acara", group: "Untuk peserta", href: mainWamAdminPath.eventInfo, icon: ListChecks, summary: "Hotel, alamat, check-in/out, kontak panitia, tagihan hotel untuk Jejak karbon.", owner: "isi" },
+  { key: "info", label: "Info acara", group: "Untuk peserta", href: mainWamAdminPath.eventInfo, icon: ListChecks, summary: `Hotel, alamat, check-in/out, ${CONTACTS_VISIBLE ? "kontak panitia, " : ""}tagihan hotel untuk Jejak karbon.`, owner: "isi" },
   { key: "kiriman", label: "Kiriman spesial", group: "Untuk peserta", href: mainWamAdminPath.specials, icon: Gift, summary: "Undangan Award Night dan WAM 2026 Wrapped: notifikasi, jadwal kirim, dan kartu khusus di Beranda." },
   { key: "meja", label: "Meja Award Night", group: "Untuk peserta", href: mainWamAdminPath.awardTables, icon: Armchair, summary: "Meja bundar Award Night: BOD di depan, kelompok berdekatan, pindah kursi, dan bagikan otomatis." },
   { key: "kelompok", label: "Kelompok", group: "Untuk peserta", href: mainWamAdminPath.groups, icon: Users, summary: "6 kelompok (10 orang per kelompok): nama, anggota, dan pemindahan peserta. Intern di luar kelompok." },

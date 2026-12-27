@@ -159,6 +159,16 @@ describe("saveGameAction", () => {
     expect(writes("mw_karaoke_state")[0].args[0]).toMatchObject({ bod_weight_pct: 70, criteria: { list: renamed } });
   });
 
+  it("saves equal Karaoke votes as an empty share, and waits for its migration", async () => {
+    db.answer = call => ({ data: call.filters.some(([name]) => name === "maybeSingle") ? null : [], error: null });
+    const equal = { action: "karaoke_state" as const, includeStandings: true, bodWeight: null, criteria: KARAOKE_CRITERIA };
+    await saveGameAction(equal);
+    expect(writes("mw_karaoke_state")[0].args[0]).toMatchObject({ bod_weight_pct: null });
+    const before = db.answer;
+    db.answer = call => (call.op === "upsert" ? { data: null, error: { code: "23502", message: "null value in column" } } : before(call));
+    await expect(saveGameAction(equal)).rejects.toMatchObject({ status: 503 });
+  });
+
   it("writes a karaoke performance: one kelompok, its time with a dot", async () => {
     await saveGameAction({ action: "karaoke_save", time: "20:15", groupId: uuid(1), status: "menunggu" });
     expect(writes("mw_karaoke_battles")[0].args[0]).toMatchObject({ scheduled_time: "20.15", group_a_id: uuid(1), group_b_id: null, sort: 1 });

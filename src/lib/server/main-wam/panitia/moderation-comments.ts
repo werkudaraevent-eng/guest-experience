@@ -7,6 +7,7 @@ import { databaseError } from "../../http";
 import { isR2Configured, presignDownload } from "../../r2";
 import { mwMissing } from "../errors";
 import { mainWamPeople } from "../people";
+import { scheduleInteractionPoints } from "../poin";
 import { db } from "./common";
 import { waitingUpdate } from "./rundown";
 
@@ -97,6 +98,7 @@ export async function moderateCommentBy(by: string | null, id: string, input: Mo
   if (error) { if (mwMissing(error)) throw waitingUpdate(); databaseError(error); }
   const row = ((data ?? []) as { employee_id: string }[])[0];
   if (!row) throw new ServiceError(409, "Komentar ini baru saja ditangani panitia lain. Daftar dimuat ulang.");
+  scheduleInteractionPoints(row.employee_id); // a hidden comment gives no points, one shown again does
   const { count } = await db().from("mw_photo_comment_reports").select("comment_id", { count: "exact", head: true }).eq("comment_id", id);
   const { error: logError } = await db().from("mw_moderation_log").insert({ photo_id: id, owner_id: row.employee_id, action: input.action, from_status: input.from, reason: reason.slice(0, 300), reports: count ?? 0, acted_by: by });
   if (logError) databaseError(logError);

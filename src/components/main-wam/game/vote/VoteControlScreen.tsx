@@ -4,8 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { ActionBar, Banner, Button, Card, ConfirmDialog, GroupBadge, List, ListRow, Pill, ProgressBar, useToast } from "@/components/main-wam/ui";
-import { criteriaText, sidesText } from "@/lib/main-wam/penilaian";
-import { nextTurnOption, VOTE_EXTRA_MINUTES, type VoteBoard, type VoteBoardOption, type VoteBoardSession, type VoteControlInput, type VoteSaveInput, type VoteStatus } from "@/lib/main-wam/vote";
+import { criteriaText } from "@/lib/main-wam/penilaian";
+import { judgesText, nextTurnOption, otherSide, VOTE_EXTRA_MINUTES, type VoteBoard, type VoteBoardOption, type VoteBoardSession, type VoteControlInput, type VoteSaveInput, type VoteStatus } from "@/lib/main-wam/vote";
 import { editDraft, type VoteDraft } from "@/lib/main-wam/vote-draft";
 import { openVoteQuestion } from "@/lib/main-wam/lapangan";
 import { mainWamApi } from "@/lib/routes";
@@ -24,8 +24,8 @@ const STATUS: Record<VoteStatus, { tone: "success" | "neutral" | "warning"; text
 };
 
 /** How the session is judged, in one line. */
-const howJudged = ({ settings: { turns, bodWeight, criteria }, durationMin }: VoteBoardSession) =>
-  [turns ? "Bergiliran" : `Sekaligus, ${durationMin} menit`, sidesText(bodWeight), ...(criteria.list.length ? [criteriaText(criteria)] : [])].join(" · ");
+const howJudged = ({ settings, settings: { turns, criteria }, durationMin }: VoteBoardSession) =>
+  [turns ? "Bergiliran" : `Sekaligus, ${durationMin} menit`, judgesText(settings), ...(settings.standings ? ["masuk Klasemen"] : []), ...(criteria.list.length ? [criteriaText(criteria)] : [])].join(" · ");
 
 /** The vote in front: the open one, else the one picked, else the next one to open, else the last. */
 const inFront = (sessions: VoteBoardSession[], picked: string | null) =>
@@ -34,16 +34,17 @@ const inFront = (sessions: VoteBoardSession[], picked: string | null) =>
 type Action = VoteControlInput["action"];
 type Question = { title: string; body: string; confirmLabel: string; action: Action; option?: VoteBoardOption };
 
-/** Who judged so far, participants and jury apart; a side without a share is left out. `option`: only that one, without its own members, who never judge it. */
+/** Who judged so far, participants (or the COE jury) and the BOD jury apart; a side without a share is left out. `option`: only that one, without its own members, who never judge it. */
 function Counts({ session, board, option }: { session: VoteBoardSession; board: VoteBoard; option?: VoteBoardOption }) {
   const { bodWeight } = session.settings;
+  const others = otherSide(session.settings, board);
   const people = option ? option.voters - option.bod : session.voters;
   const jury = option ? option.bod : session.bod;
-  const peopleOf = Math.max(people, board.totalVoters - (option?.ownVoters ?? 0));
+  const peopleOf = Math.max(people, others.total - (option?.ownVoters ?? 0));
   const juryOf = Math.max(jury, board.totalBod - (option?.ownBod ?? 0));
   return (
     <div className={css.counts}>
-      {bodWeight !== 100 && <ProgressBar labelSize="subtitle" label="Peserta" valueText={`${people} dari ${peopleOf}`} value={people} max={peopleOf} />}
+      {bodWeight !== 100 && <ProgressBar labelSize="subtitle" label={others.label} valueText={`${people} dari ${peopleOf}`} value={people} max={peopleOf} />}
       {bodWeight !== 0 && juryOf > 0 && <ProgressBar labelSize="subtitle" label="Juri BOD" valueText={`${jury} dari ${juryOf}`} value={jury} max={juryOf} />}
     </div>
   );
@@ -157,11 +158,11 @@ export function VoteControlScreen({ initial }: { initial: VoteBoard }) {
   }
 
   function closing(v: VoteBoardSession) {
-    const people = v.settings.bodWeight === 100 ? 0 : Math.max(0, board.totalVoters - v.voters);
+    const people = v.settings.bodWeight === 100 ? 0 : Math.max(0, otherSide(v.settings, board).total - v.voters);
     const waiting = v.settings.turns ? v.options.filter(option => !option.voters).map(option => option.label) : [];
     ask({
       title: `Tutup ${v.title}?`, confirmLabel: "Tutup vote", action: "tutup",
-      body: waiting.length ? `Belum dinilai: ${waiting.join(", ")}.` : !v.settings.turns && people ? `${people} peserta belum menilai. Sesudah ditutup, nilai tidak bisa dikirim lagi.` : "Sesudah ditutup, nilai tidak bisa dikirim lagi.",
+      body: waiting.length ? `Belum dinilai: ${waiting.join(", ")}.` : !v.settings.turns && people ? `${people} ${v.settings.coe ? "juri COE" : "peserta"} belum menilai. Sesudah ditutup, nilai tidak bisa dikirim lagi.` : "Sesudah ditutup, nilai tidak bisa dikirim lagi.",
     });
   }
 

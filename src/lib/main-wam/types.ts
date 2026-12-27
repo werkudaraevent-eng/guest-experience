@@ -22,6 +22,10 @@ export const MAIN_WAM_MODULES = ["absen", "voting", "silent", "survei", "mozaik"
 export type MainWamModule = (typeof MAIN_WAM_MODULES)[number];
 export type ModuleSwitches = Record<MainWamModule, boolean>;
 
+/** Someone on a train who is no participant (a photographer, crew): a name and a seat text like a participant's. */
+export type TripGuest = { name: string; seat: string };
+export const MAX_TRIP_GUESTS = 20;
+
 /** Per-module settings that are not data rows. Every field optional; the reader fills defaults. */
 export type ModuleConfig = {
   /** Survei: the questionnaire (Kuesioner WAM) it links to, by its address; null = not chosen yet. */
@@ -40,7 +44,13 @@ export type ModuleConfig = {
    * panitia switched on for participants. Left out while all are at their start.
    */
   layar?: LayarSettings;
+  /** Spill Gelar Karya ditutup (Admin → Moderasi & Acara): teks pengganti per sesi; tidak ada selama terbuka (spill.ts). */
+  spill?: SpillSettings;
+  /** Kursi "Bukan peserta" of each train step, by trip id (Admin → Perjalanan → Atur kursi). Left out while there are none. */
+  kursiTamu?: Record<string, TripGuest[]>;
 };
+export type SpillText = { title: string; description: string };
+export type SpillSettings = { texts: Record<string, SpillText> };
 export type LayarSettings = { versi: number; voteHasil: string | null; live: LayarGame[] };
 
 /** Theme colour slots (the UI kit's DEFAULT_THEME keys, src/components/main-wam/theme/tokens.ts). */

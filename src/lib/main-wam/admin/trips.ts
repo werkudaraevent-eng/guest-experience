@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { wibDate, wibInstant, wibTime } from "../rundown";
-import { TRIP_DIRECTIONS, TRIP_KINDS, type MwTrip } from "../types";
+import { MAX_TRIP_GUESTS, TRIP_DIRECTIONS, TRIP_KINDS, type MwTrip } from "../types";
 import { matchPerson, type AdminPerson } from "./people";
 import { DATE, TIME, type ImportRow } from "./rundown";
 import { MAX_PASTE_ROWS, cellAt, fold, parseTsv, readColumns } from "./tsv";
@@ -55,7 +55,10 @@ export function tripRow(input: TripInput): Record<string, unknown> {
   };
 }
 
-/** Kursi and kendaraan of one step. `replace`: everyone not listed loses their seat on it. */
+/**
+ * Kursi and kendaraan of one step. `replace`: everyone not listed loses their seat on it. `guests`: the
+ * whole list of people on it who are no participant (photographers, crew); left out, it stays as it is.
+ */
 export const seatsInputSchema = z.object({
   seats: z.array(z.object({
     employeeId: z.uuid(),
@@ -63,6 +66,10 @@ export const seatsInputSchema = z.object({
     vehicle: z.string().trim().max(60, "Kendaraan paling panjang 60 karakter."),
   })).max(MAX_PASTE_ROWS),
   replace: z.boolean(),
+  guests: z.array(z.object({
+    name: z.string().trim().min(1, "Isi nama untuk tiap orang yang bukan peserta, atau hapus barisnya.").max(40, "Nama paling panjang 40 karakter."),
+    seat: z.string().trim().max(60, "Kursi paling panjang 60 karakter."),
+  })).max(MAX_TRIP_GUESTS, `Paling banyak ${MAX_TRIP_GUESTS} orang yang bukan peserta.`).optional(),
 }).refine(value => new Set(value.seats.map(seat => seat.employeeId)).size === value.seats.length, "Ada orang yang tertulis dua kali.");
 export type SeatsInput = z.infer<typeof seatsInputSchema>;
 

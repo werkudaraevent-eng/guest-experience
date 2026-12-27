@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ClipboardList, House, Images, UserRound, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, House, ImageUp, Images, UserRound, type LucideIcon } from "lucide-react";
 import type { FieldView } from "@/lib/main-wam/access";
 import { mainWamTabsFor, type MainWamTab } from "@/lib/main-wam/screen";
 import { localizeMainWamHref } from "@/lib/main-wam/takeover";
@@ -11,7 +11,7 @@ import { Badge } from "../ui/Status";
 import { cx } from "../ui/Pressable";
 import css from "./shell.module.css";
 
-const ICONS: Record<ReturnType<typeof mainWamTabsFor>[number]["icon"], LucideIcon> = { house: House, "calendar-days": CalendarDays, images: Images, "user-round": UserRound, "clipboard-list": ClipboardList };
+const ICONS: Record<ReturnType<typeof mainWamTabsFor>[number]["icon"], LucideIcon> = { house: House, "calendar-days": CalendarDays, images: Images, "user-round": UserRound, "image-up": ImageUp, "clipboard-list": ClipboardList };
 
 export type TabBadges = Partial<Record<MainWamTab, number | "dot">>;
 
@@ -22,14 +22,14 @@ function badgeWords(badge: number | "dot" | undefined, t: ReturnType<typeof useT
 }
 
 /**
- * The bottom bar (DS #4, revisi 16 Nov): Beranda · Agenda · Momen · Saya, and for whoever runs the event a fifth at the right end: Monitoring (panitia) or Lapangan (Navigator WAM).
+ * The bottom bar (DS #4, revisi 16 Nov): Beranda · Agenda · Momen · Saya, and for whoever runs the event a fifth at the right end: Monitoring (panitia) or Lapangan (Navigator WAM, with Unggah before it).
  * Addresses from mainWamTabs (src/lib/main-wam/screen.ts, built on mainWamPath); the lit tab comes
  * from the address (the shell passes `current`), aria-current="page". Links are next/link: no full
  * reload, prefetched.
  */
 export function BottomNav({ current, badges = {}, field = null, className }: {
   current: MainWamTab | null;
-  /** Draw the fifth tab, named after this view. */
+  /** Draw the tabs of this view. */
   field?: FieldView | null;
   badges?: TabBadges;
   className?: string;

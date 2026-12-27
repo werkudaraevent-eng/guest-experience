@@ -13,7 +13,8 @@ import css from "./misi-admin.module.css";
 /** Admin WAM 2026 → Misi → Pengaturan → Aturan poin. Not in routes.ts yet (that file is shared). */
 export const POINT_RULES_API = "/api/admin/wam2026/misi/aturan-poin";
 
-export type PointRulesState = { rules: PointRules; migrated: boolean };
+/** `interaction`: migration 202612270020 is in; before it the numbers for reactions and comments are not asked. */
+export type PointRulesState = { rules: PointRules; migrated: boolean; interaction: boolean };
 type Key = keyof PointRules;
 type Draft = Record<Key, string>;
 
@@ -24,11 +25,17 @@ const FIELDS: { key: Key; label: string; hint: string; max: number }[] = [
   { key: "gratitudeMin", label: "Bonus gratitude minimum", hint: `Bawaan ${DEFAULT_POINT_RULES.gratitudeMin}.`, max: 1000 },
   { key: "gratitudeMax", label: "Bonus gratitude maksimum", hint: `Bawaan ${DEFAULT_POINT_RULES.gratitudeMax}.`, max: 1000 },
   { key: "karbonPoints", label: "Poin Jejak karbon", hint: `Bawaan ${DEFAULT_POINT_RULES.karbonPoints}. Sekali per orang, cukup isi salah satu.`, max: 1000 },
+  { key: "reactionPoints", label: "Poin tiap reaksi", hint: `Bawaan ${DEFAULT_POINT_RULES.reactionPoints}. Untuk foto orang lain di Momen.`, max: 100 },
+  { key: "commentPoints", label: "Poin tiap foto yang dikomentari", hint: `Bawaan ${DEFAULT_POINT_RULES.commentPoints}. Sekali per foto orang lain, berapa pun komentarnya.`, max: 100 },
+  { key: "interactionDailyMax", label: "Batas poin reaksi dan komentar per hari", hint: `Bawaan ${DEFAULT_POINT_RULES.interactionDailyMax} per orang, digabung. Isi 0 untuk mematikan. Perubahan menghitung ulang semua hari.`, max: 1000 },
 ];
+
+const INTERACTION: readonly Key[] = ["reactionPoints", "commentPoints", "interactionDailyMax"];
 
 const toDraft = (rules: PointRules): Draft => ({
   momenPoints: String(rules.momenPoints), momenCooldownMin: String(rules.momenCooldownMin), gratitudeMin: String(rules.gratitudeMin),
   gratitudeMax: String(rules.gratitudeMax), karbonPoints: String(rules.karbonPoints),
+  reactionPoints: String(rules.reactionPoints), commentPoints: String(rules.commentPoints), interactionDailyMax: String(rules.interactionDailyMax),
 });
 
 /** The rules from the form, or what is wrong per field. */
@@ -47,7 +54,7 @@ export function checkPointDraft(draft: Draft): { rules: PointRules; errors: null
 }
 
 /**
- * The points for Momen posts, the AI's gratitude bonus and Jejak karbon. They count for the person and
+ * The points for Momen posts, the AI's gratitude bonus, Jejak karbon, reactions and comments. They count for the person and
  * their team. `initial` comes from the page; without it (the dev preview) the card asks the API.
  */
 export function PointRulesCard({ initial }: { initial?: PointRulesState }) {
@@ -64,7 +71,7 @@ export function PointRulesCard({ initial }: { initial?: PointRulesState }) {
     let live = true;
     adminRequest<PointRulesState>(POINT_RULES_API)
       .then(result => { if (live && result.data) { setState(result.data); setDraft(toDraft(result.data.rules)); } })
-      .catch(error => { if (live) { setState({ rules: { ...DEFAULT_POINT_RULES }, migrated: false }); setProblem(errorMessage(error)); } });
+      .catch(error => { if (live) { setState({ rules: { ...DEFAULT_POINT_RULES }, migrated: false, interaction: false }); setProblem(errorMessage(error)); } });
     return () => { live = false; };
   }, [initial]);
 
@@ -85,15 +92,16 @@ export function PointRulesCard({ initial }: { initial?: PointRulesState }) {
     } finally { setBusy(false); }
   }
 
-  const migrated = state?.migrated ?? true;
+  const migrated = state?.migrated ?? true, interaction = state?.interaction ?? false;
   return <Card title="Aturan poin" id="aturan-poin">
     <p className={css.small}>Poin ini masuk utuh ke poin pribadi, dan ke poin tim sebagai rata-rata semua anggota. Bonus gratitude diberi AI saat status posting berisi rasa syukur; batas skornya ada di <Link href={mainWamAdminPath.ai}>Verifikasi AI</Link>.</p>
     {!state && <p className={css.small} role="status">Memuat aturan poin</p>}
     {state && !migrated && <Notice tone="warning">Menunggu migrasi 202612230002. Sampai itu, angka bawaan yang dipakai.</Notice>}
+    {state && migrated && !interaction && <Notice tone="warning">Poin reaksi dan komentar menunggu migrasi 202612270020. Sampai itu, keduanya belum memberi poin.</Notice>}
     {problem && <Notice tone="error">{problem}</Notice>}
     {state && <form className={css.form} noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
       <div className={css.formGrid}>
-        {FIELDS.map(field => {
+        {FIELDS.filter(field => interaction || !INTERACTION.includes(field.key)).map(field => {
           const error = errors[field.key];
           return <div key={field.key} className="field">
             <label htmlFor={`${id}-${field.key}`}>{field.label}</label>

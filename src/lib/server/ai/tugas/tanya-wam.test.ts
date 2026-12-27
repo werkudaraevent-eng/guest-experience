@@ -14,6 +14,10 @@ vi.mock("../../supabase/admin", () => ({ createPrivilegedClient: () => ({ from: 
 vi.mock("../../pra-wam/mcp-tools", () => ({ mcpTools: [] }));
 vi.mock("../../pra-wam/session", () => ({ currentMember: async () => null }));
 
+/** The switch (contacts-switch.ts) is off for now; these tests cover both ways. */
+const shown = vi.hoisted(() => ({ contacts: true }));
+vi.mock("@/lib/main-wam/contacts-switch", () => ({ get CONTACTS_VISIBLE() { return shown.contacts; } }));
+
 const { appHelp, guardrails, plainAnswer, tanyaTools, tanyaWam, toolNamesFor, OFF_MESSAGE } = await import("./tanya-wam");
 type Sources = import("./tanya-wam").TanyaSources;
 
@@ -127,6 +131,17 @@ describe("Tanya Ema: tools per role", () => {
     expect(JSON.stringify(all)).not.toMatch(/tel:|wa\.me|whatsapp/);
     const one = await execute(tools, "agenda", { tanggal: "2027-01-06" }) as { sesi: unknown[] };
     expect(one.sesi).toHaveLength(1);
+  });
+
+  it("contacts hidden: no PIC, no contact tool, no word about Hubungi", async () => {
+    shown.contacts = false;
+    try {
+      const { tools } = await tanyaTools({ viewer: PEOPLE.navigator, settings }, now, sources());
+      expect(Object.keys(tools)).not.toContain("kontak_bantuan");
+      expect(JSON.stringify(await execute(tools, "agenda"))).not.toMatch(/pic|Sari/);
+      const words = JSON.stringify([appHelp("navigator"), appHelp("peserta"), guardrails("peserta", "Selasa", "Rani")]);
+      expect(words).not.toMatch(/Hubungi|kontak|koordinatornya/);
+    } finally { shown.contacts = true; }
   });
 
   it("a failing read goes back to the model as a sentence", async () => {

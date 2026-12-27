@@ -17,12 +17,14 @@ type GameOpened = {
   body: string;
   /** How long the game stays open: a phone without signal still gets the news within that time. */
   minutes?: number;
+  /** Only these people get it (a vote left to a jury); everyone without it. */
+  only?: { ids: string[]; label: string };
 };
 
 /** Sent after the reply: the panitia's Buka never waits for everyone's phones, and never fails because of them. */
-export async function noteGameOpened({ game, id, title, body, minutes }: GameOpened): Promise<void> {
+export async function noteGameOpened({ game, id, title, body, minutes, only }: GameOpened): Promise<void> {
   const send = () => trySendMainWamNote({
-    kind: "kuis", title: `${title} sudah dibuka`, body, to: { audience: { type: "semua" } },
+    kind: "kuis", title: `${title} sudah dibuka`, body, to: only ? { people: only.ids, label: only.label } : { audience: { type: "semua" } },
     link: mainWamPath.game(game), by: null, tag: `game-${id}`, ...(minutes ? { pushTtl: minutes * 60 } : {}),
   });
   try { after(send); } catch { await send(); }

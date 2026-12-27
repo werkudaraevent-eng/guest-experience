@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mainWamPath } from "@/lib/routes";
-import { isSessionSheetPath, mainWamScreen, mainWamTabs, mainWamTabsFor, showsBell, showsBottomBar } from "./screen";
+import { isSessionSheetPath, mainWamScreen, mainWamScreenFor, mainWamTabs, mainWamTabsFor, showsBell, showsBottomBar } from "./screen";
 
 const at = (path: string) => mainWamScreen(path.split("?")[0]);
 
@@ -17,13 +17,22 @@ describe("Main WAM's frame, from the address alone", () => {
     ]);
   });
 
-  it("adds Lapangan or Monitoring at the right end, after Saya, only for who has that view", () => {
+  it("adds Lapangan or Monitoring at the right end, after Saya, only for who has that view; Lapangan with Unggah before it", () => {
+    const four = mainWamTabs.map(tab => [tab.key, tab.label, tab.href, tab.icon]);
+    const tabs = (field: "lapangan" | "monitoring") => mainWamTabsFor(field).map(tab => [tab.key, tab.label, tab.href, tab.icon]);
     expect(mainWamTabsFor(null)).toEqual(mainWamTabs);
-    for (const [field, label] of [["lapangan", "Lapangan"], ["monitoring", "Monitoring"]] as const) {
-      expect(mainWamTabsFor(field).map(tab => [tab.key, tab.label, tab.href, tab.icon])).toEqual([
-        ...mainWamTabs.map(tab => [tab.key, tab.label, tab.href, tab.icon]), ["panitia", label, "/wam2026/kelola", "clipboard-list"],
-      ]);
-    }
+    expect(tabs("monitoring")).toEqual([...four, ["panitia", "Monitoring", "/wam2026/kelola", "clipboard-list"]]);
+    expect(tabs("lapangan")).toEqual([...four, ["unggah", "Unggah", "/wam2026/kelola/galeri", "image-up"], ["panitia", "Lapangan", "/wam2026/kelola", "clipboard-list"]]);
+  });
+
+  it("draws Unggah ke Galeri as a tab root for a Navigator WAM, and as a tool of the hub for Panitia WAM", () => {
+    const screen = at(mainWamPath.teamGallery);
+    expect(mainWamScreenFor(screen, "lapangan")).toMatchObject({ tab: "unggah", level: "akar", title: "Unggah ke Galeri" });
+    expect(showsBottomBar(mainWamScreenFor(screen, "lapangan"))).toBe(true);
+    expect(mainWamScreenFor(screen, "monitoring")).toMatchObject({ level: "detail", back: { href: mainWamPath.committee } });
+    expect(showsBottomBar(mainWamScreenFor(screen, "monitoring"))).toBe(false);
+    // Every other tool of the hub stays a detail screen for a Navigator WAM too.
+    expect(showsBottomBar(mainWamScreenFor(at(mainWamPath.moderation()), "lapangan"))).toBe(false);
   });
 
   it("draws the Panitia hub as the root of its tab, and every panitia tool under it with the tab lit and back to the hub", () => {

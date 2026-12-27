@@ -25,6 +25,8 @@ describe("Panduan misi", () => {
     expect(row("Misi mandiri")).toEqual(["Misi mandiri", "Utuh", "Rata-rata anggota"]);
     expect(row("Posting Momen")).toEqual(["Posting MomenJeda 45 menit", "+25", "Rata-rata anggota"]);
     expect(row("Status rasa syukur")).toEqual(["Status rasa syukur", "+10 sampai +50", "Rata-rata anggota"]);
+    expect(row("Reaksi di Momen")).toEqual(["Reaksi di MomenPaling banyak 30 sehari, digabung dengan komentar", "+2", "Rata-rata anggota"]);
+    expect(row("Komentar di Momen")).toEqual(["Komentar di MomenSekali tiap foto rekan", "+5", "Rata-rata anggota"]);
     expect(row("Jejak karbon")).toEqual(["Jejak karbonSekali", "+30", "Rata-rata anggota"]);
     expect(row("Game")).toEqual(["Game", "Tidak ada", "Utuh"]);
     expect(document.body.textContent).toContain("Tim dapat 100, kamu dapat 10.");
@@ -34,8 +36,14 @@ describe("Panduan misi", () => {
   });
 
   it("hides a rule Admin set to 0", () => {
-    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, karbonPoints: 0, momenPoints: 0, gratitudeMin: 0, gratitudeMax: 0 }} />);
+    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, karbonPoints: 0, momenPoints: 0, gratitudeMin: 0, gratitudeMax: 0, interactionDailyMax: 0 }} />);
     expect(screen.getAllByRole("rowheader").map(cell => cell.textContent)).toEqual(["Misi kelompok", "Misi mandiri", "Game"]);
+  });
+
+  it("keeps the daily cap in view when only comments earn", () => {
+    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, reactionPoints: 0 }} />);
+    expect(screen.queryByRole("rowheader", { name: /^Reaksi/ })).toBeNull();
+    expect(row("Komentar di Momen")[0]).toBe("Komentar di MomenSekali tiap foto rekan. Paling banyak 30 sehari");
   });
 
   it("is a detail screen under Misi, in both languages", () => {

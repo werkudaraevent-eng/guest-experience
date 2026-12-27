@@ -30,12 +30,19 @@ const voteWord = (read: { data: { id: string; closes_at: string | null }[] | nul
   return open ? `|v${open.id}@${open.closes_at ?? ""}` : "";
 };
 
+/** The spill of Gelar Karya while it is closed: opening it changes texts, not rows, and the open apps must reload for it. */
+const spillWord = (read: { data: unknown; error: unknown }): string => {
+  const config = read.error ? null : (read.data as { module_config?: { spill?: unknown } | null } | null)?.module_config;
+  return config?.spill ? "|g" : "";
+};
+
 export async function scheduleVersion(now = new Date()): Promise<string> {
   if (!isSupabaseConfigured()) return "-";
-  const [sessions, trips, vote] = await Promise.all([
+  const [sessions, trips, vote, settings] = await Promise.all([
     db().from("mw_sessions").select("updated_at", { count: "exact" }).neq("status", "draf").order("updated_at", { ascending: false }).limit(1),
     db().from("mw_trips").select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1),
     db().from("mw_vote_sessions").select("id,closes_at").eq("status", "dibuka").or(`closes_at.is.null,closes_at.gt.${now.toISOString()}`).limit(1),
+    db().from("mw_settings").select("module_config").eq("id", true).maybeSingle(),
   ]);
-  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${voteWord(vote)}`;
+  return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${voteWord(vote)}${spillWord(settings)}`;
 }

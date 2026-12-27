@@ -97,7 +97,7 @@ const names = (group: HTMLElement) => within(group).getAllByRole("radio").map(ra
 
 describe("the points note", () => {
   it("says under the status what a post earns, and after a post that earned them, when they come back", async () => {
-    await mount({ ask: false, points: { rules: { momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30 }, nextAt: null } });
+    await mount({ ask: false, points: { rules: { momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30, reactionPoints: 2, commentPoints: 5, interactionDailyMax: 30 }, nextAt: null } });
     await shoot();
     await waitFor(() => expect(control(/^Kirim/).hasAttribute("disabled")).toBe(false));
     expect(within(editor()).getByText("+20 poin tiap posting · bonus sampai +50 kalau statusmu berisi rasa syukur")).toBeTruthy();

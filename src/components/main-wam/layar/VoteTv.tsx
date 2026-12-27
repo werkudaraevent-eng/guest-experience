@@ -14,6 +14,10 @@ import css from "./tv.module.css";
 
 const noun = (view: VoteLayar) => (view.options.length > 0 && view.options.every(option => option.group) ? "tim" : "pilihan");
 
+/** The jury when only a jury judges; null while the participants vote. */
+const jury = ({ judges }: VoteLayar) => (judges === "bod" ? "Juri BOD" : judges === "juri" ? "Juri COE dan BOD" : null);
+const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
+
 function Options({ view }: { view: VoteLayar }) {
   return (
     <section className={css.list} aria-label="Yang dinilai">
@@ -68,10 +72,10 @@ function Panel({ view }: { view: VoteLayar }) {
       </aside>
     );
   }
-  if (view.judges === "bod") {
+  if (jury(view)) {
     return (
       <aside className={css.panel}>
-        <Count label={open ? "Juri BOD sudah menilai" : "Penilaian juri BOD"} value={view.bod.done} of={`dari ${view.bod.total} juri`} total={view.bod.total} left="sudah menilai" right={open ? `${Math.max(0, view.bod.total - view.bod.done)} belum` : undefined} live={open} />
+        <Count label={open ? `${jury(view)} sudah menilai` : `Penilaian ${lower(jury(view)!)}`} value={view.bod.done} of={`dari ${view.bod.total} juri`} total={view.bod.total} left="sudah menilai" right={open ? `${Math.max(0, view.bod.total - view.bod.done)} belum` : undefined} live={open} />
         {view.criteria.length > 0 && <><hr className={css.rule} /><Criteria names={view.criteria} /></>}
       </aside>
     );
@@ -135,12 +139,12 @@ export function VoteTv({ view, left, stale }: { view: VoteLayar; left: number | 
       </TvFrame>
     );
   }
-  const how = view.judges === "bod" ? "Vote ini dinilai juri BOD lewat aplikasi WAM."
+  const how = jury(view) ? `Penilaian ini dilakukan ${lower(jury(view)!)} lewat aplikasi WAM.`
     : `Buka Beranda di aplikasi WAM, tekan kartu Vote. ${view.turns ? `Nilai ${kind} yang sedang dibuka, 1 sampai 5.` : `Beri nilai 1 sampai 5 untuk setiap ${kind}.`}`;
   const band = stage === "hasil"
-    ? { lead: "Selamat", text: `Tiga juara ${view.title}, dari nilai ${view.judges === "bod" ? "juri BOD" : `peserta${view.bod.total ? " dan juri BOD" : ""}`}.`, end: "Angka nilai tidak ditayangkan" }
+    ? { lead: "Selamat", text: `Tiga juara ${view.title}, dari nilai ${jury(view) ? lower(jury(view)!) : `peserta${view.bod.total ? " dan juri BOD" : ""}`}.`, end: "Angka nilai tidak ditayangkan" }
     : stage === "tutup"
-      ? { lead: "Terima kasih", text: view.judges === "bod" ? `Juri BOD sudah menilai ${view.title}.` : `${view.voters} orang sudah memilih untuk ${view.title}.`, end: "Hasil menunggu diumumkan" }
+      ? { lead: "Terima kasih", text: jury(view) ? `${jury(view)} sudah menilai ${view.title}.` : `${view.voters} orang sudah memilih untuk ${view.title}.`, end: "Hasil menunggu diumumkan" }
       : { lead: "Cara memilih", text: how, end: stage === "siap" ? "Vote dibuka panitia" : "Hasil diumumkan panitia" };
   const clock = stage === "buka" ? <TimeLeft seconds={left} />
     : stage === "tutup" && view.closesAt ? <Clock label="Ditutup pukul" value={wibClock(view.closesAt)} />

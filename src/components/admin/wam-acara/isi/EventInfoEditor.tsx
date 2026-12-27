@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Card, ConsoleButton, PageHeader, Pill, type Crumb } from "@/components/console";
 import { adminRequest } from "@/components/admin/shared/api";
+import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { shortDate } from "@/lib/main-wam/admin/labels";
 import { carbonFilled, carbonInputSchema, eventInfoOf, eventInfoSchema, type EventInfoInput } from "@/lib/main-wam/admin/event-info";
 import type { AdminPerson } from "@/lib/main-wam/admin/people";
@@ -88,7 +89,7 @@ export function EventInfoEditor({ initial, people, crumbs, title }: { initial: M
   const carbonValid = carbonInputSchema.safeParse(carbon).success;
 
   return <div className={css.page}>
-    <PageHeader crumbs={crumbs} title={title} subtitle="Hotel, check-in dan check-out, kontak panitia, dan tagihan hotel untuk Jejak karbon." />
+    <PageHeader crumbs={crumbs} title={title} subtitle={CONTACTS_VISIBLE ? "Hotel, check-in dan check-out, kontak panitia, dan tagihan hotel untuk Jejak karbon." : "Hotel, check-in dan check-out, dan tagihan hotel untuk Jejak karbon."} />
     <ContentTabs current="info" />
     {!settings.migrated && <Waiting what="Info acara" />}
     <MessageLine message={message} />
@@ -120,7 +121,7 @@ export function EventInfoEditor({ initial, people, crumbs, title }: { initial: M
         </div>
       </Card>
 
-      <Card title="Kontak panitia" id={`${id}-kontak`}>
+      {CONTACTS_VISIBLE && <Card title="Kontak panitia" id={`${id}-kontak`}>
         <p className={css.small}>Tombol Hubungi di aplikasi membuka WhatsApp orang ini.</p>
         {CONTACTS.map(contact => <Field key={contact.key} id={`${id}-${contact.key}`} label={contact.label} optional hint={contact.hint}>
           <PersonSelect id={`${id}-${contact.key}`} people={people} value={contacts[contact.key]} onChange={value => setContacts({ ...contacts, [contact.key]: value })} />
@@ -128,7 +129,7 @@ export function EventInfoEditor({ initial, people, crumbs, title }: { initial: M
         <div className={css.cardActions}>
           {saveButton("kontak", () => void save("kontak", { contacts }))}
         </div>
-      </Card>
+      </Card>}
 
       <Card title="Tagihan hotel" id={`${id}-tagihan`}>
         <p className={css.small}>Untuk Jejak karbon, diisi sesudah acara dan tidak wajib. Selama kosong, perkiraan memakai kamar-malam.</p>

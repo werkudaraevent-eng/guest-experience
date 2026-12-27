@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { standingTotal } from "@/lib/main-wam/klasemen";
 import { fake, newRequest } from "./fake-db.test-helper";
 
 /*
@@ -14,6 +15,9 @@ const GROUPS = ["penuh", "garis", "kotak", "kosong"].map((id, i) => ({ id, numbe
 vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: GROUPS, migrated: true }) }));
 vi.mock("./misi/read", () => ({ allMissions: async () => ({ data: [] }) }));
 vi.mock("./people", () => ({ mainWamPeople: async () => new Map() }));
+
+const votes = vi.hoisted(() => ({ points: new Map<string, number>() }));
+vi.mock("./vote", () => ({ voteStandings: async () => votes.points }));
 
 const { groupStandings } = await import("./klasemen");
 const cells = Array.from({ length: 16 }, (_, i) => ({ id: `c${i}`, row_idx: Math.floor(i / 4), col_idx: i % 4, points: 100 }));
@@ -41,4 +45,12 @@ describe("Night Bingo points in the Klasemen", () => {
     adjustments = [{ group_id: "garis", source: "bingo", points: -50 }];
     expect(await bingo()).toMatchObject({ garis: 450 });
   });
+});
+
+it("adds a judged vote's points as their own row and to the total", async () => {
+  votes.points = new Map([["kotak", 640]]);
+  const kotak = (await groupStandings()).find(item => item.id === "kotak")!;
+  expect(kotak.scores).toMatchObject({ bingo: 300, vote: 640 });
+  expect(standingTotal(kotak)).toBe(940);
+  votes.points = new Map();
 });

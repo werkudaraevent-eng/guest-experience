@@ -12,17 +12,20 @@ const { AdminApiError } = await import("@/components/admin/shared/api");
 
 afterEach(() => { cleanup(); request.mockReset(); });
 
-const ready = { rules: { ...DEFAULT_POINT_RULES }, migrated: true };
+const ready = { rules: { ...DEFAULT_POINT_RULES }, migrated: true, interaction: true };
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 const posted = () => request.mock.calls.filter(([url, init]) => url === POINT_RULES_API && init?.method === "POST");
 
-it("shows the five numbers with their defaults as hints", () => {
+it("shows the numbers with their defaults as hints", () => {
   render(<PointRulesCard initial={ready} />);
   expect(field("Poin tiap posting Momen").value).toBe("20");
   expect(field("Jeda antar posting yang dapat poin (menit)").value).toBe("60");
   expect(field("Bonus gratitude minimum").value).toBe("10");
   expect(field("Bonus gratitude maksimum").value).toBe("50");
   expect(field("Poin Jejak karbon").value).toBe("30");
+  expect(field("Poin tiap reaksi").value).toBe("2");
+  expect(field("Poin tiap foto yang dikomentari").value).toBe("5");
+  expect(field("Batas poin reaksi dan komentar per hari").value).toBe("30");
   const hintOf = (label: string) => document.getElementById(field(label).getAttribute("aria-describedby")!)!.textContent;
   expect(hintOf("Poin tiap posting Momen")).toBe("Bawaan 20.");
   expect(hintOf("Jeda antar posting yang dapat poin (menit)")).toMatch(/^Bawaan 60\./);
@@ -32,7 +35,7 @@ it("shows the five numbers with their defaults as hints", () => {
 });
 
 it("saves the rules as numbers and shows a toast", async () => {
-  request.mockResolvedValue({ ok: true, message: "Aturan poin tersimpan.", data: { rules: { ...DEFAULT_POINT_RULES, momenPoints: 25, karbonPoints: 40 }, migrated: true } });
+  request.mockResolvedValue({ ok: true, message: "Aturan poin tersimpan.", data: { rules: { ...DEFAULT_POINT_RULES, momenPoints: 25, karbonPoints: 40 }, migrated: true, interaction: true } });
   render(<PointRulesCard initial={ready} />);
   fireEvent.change(field("Poin tiap posting Momen"), { target: { value: "25" } });
   fireEvent.change(field("Poin Jejak karbon"), { target: { value: "40" } });
@@ -67,8 +70,15 @@ it("says it waits for the migration and keeps the save button off", () => {
   expect((screen.getByRole("button", { name: "Simpan aturan poin" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
+it("keeps the older numbers in reach while reactions and comments wait for their migration", () => {
+  render(<PointRulesCard initial={{ ...ready, interaction: false }} />);
+  expect(screen.getByText(/menunggu migrasi 202612270020/)).toBeTruthy();
+  expect(screen.queryByLabelText("Poin tiap reaksi")).toBeNull();
+  expect((screen.getByRole("button", { name: "Simpan aturan poin" }) as HTMLButtonElement).disabled).toBe(false);
+});
+
 it("puts the defaults back without saving", () => {
-  render(<PointRulesCard initial={{ rules: { ...DEFAULT_POINT_RULES, momenPoints: 99 }, migrated: true }} />);
+  render(<PointRulesCard initial={{ rules: { ...DEFAULT_POINT_RULES, momenPoints: 99 }, migrated: true, interaction: true }} />);
   expect(field("Poin tiap posting Momen").value).toBe("99");
   fireEvent.click(screen.getByRole("button", { name: "Pakai angka bawaan" }));
   expect(field("Poin tiap posting Momen").value).toBe("20");
@@ -76,7 +86,7 @@ it("puts the defaults back without saving", () => {
 });
 
 it("asks the API when the page gave no rules", async () => {
-  request.mockResolvedValue({ ok: true, message: "", data: { rules: { ...DEFAULT_POINT_RULES, gratitudeMax: 45 }, migrated: true } });
+  request.mockResolvedValue({ ok: true, message: "", data: { rules: { ...DEFAULT_POINT_RULES, gratitudeMax: 45 }, migrated: true, interaction: true } });
   render(<PointRulesCard />);
   expect(await screen.findByLabelText("Bonus gratitude maksimum")).toHaveProperty("value", "45");
   expect(request).toHaveBeenCalledWith(POINT_RULES_API);

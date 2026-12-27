@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { GameAdminData } from "@/lib/main-wam/admin/game-data";
-import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "@/lib/main-wam/layar";
+import { LAYAR_GAMES, TV_TITLES, type LayarLink } from "@/lib/main-wam/layar";
 import { KARAOKE_CRITERIA } from "@/lib/main-wam/karaoke";
 import { STAGE_VOTE } from "@/lib/main-wam/vote";
 import { layarPath, mainWamAdminApi } from "@/lib/routes";
@@ -29,7 +29,7 @@ const answer = (body: unknown, status = 200) => vi.spyOn(globalThis, "fetch").mo
 
 describe("Game dan WLM with real data", () => {
   it("gives each game its own TV link, and replaces them all after a confirmation", async () => {
-    const link = (game: LayarLink["game"], key: string): LayarLink => ({ game, title: LAYAR_TITLES[game], path: layarPath(key, game) });
+    const link = (game: LayarLink["game"], key: string): LayarLink => ({ game, title: TV_TITLES[game], path: layarPath(key, game) });
     const fetch = answer({ ok: true, data: empty({ layar: LAYAR_GAMES.map(game => link(game, "baru")) }), message: "ok" });
     render(<GameAdmin initial={empty({ layar: LAYAR_GAMES.map(game => link(game, "lama")) })} />);
     expect(screen.getByRole("link", { name: "Buka layar" }).getAttribute("href")).toBe("/layar/lama/guess-the-spot");
@@ -108,6 +108,19 @@ describe("Game dan WLM with real data", () => {
     fireEvent.click(screen.getByRole("button", { name: "Simpan pengaturan" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: true, list: [{ id: "vocal", label: "Vokal dan harmoni" }, { id: "stage", label: "Kostum" }] } });
+  });
+
+  it("saves equal Karaoke votes, or a share for the BOD jury", async () => {
+    const fetch = answer({ ok: true, data: empty(), message: "ok" });
+    render(<GameAdmin initial={empty()} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Karaoke/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Semua suara setara/ }));
+    expect(screen.queryByLabelText("Juri BOD (%)")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan pengaturan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: null });
+    fireEvent.click(screen.getByRole("radio", { name: /Atur persen/ }));
+    expect(screen.getByLabelText("Juri BOD (%)")).toHaveProperty("value", "60");
   });
 
   it("shows empty states and no sample content", () => {

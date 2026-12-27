@@ -38,7 +38,8 @@ export function TvFrame({ game, sub, clock, tag, band, stale, children }: {
   game: string;
   sub?: string;
   clock?: ReactNode;
-  tag: TvTag;
+  /** Left out on a screen with nothing to say there; "Menyambung lagi" still shows. */
+  tag?: TvTag;
   /** The bottom band: a word, what to do, and a note at the end. */
   band: { lead: string; text: string; end?: string };
   stale?: boolean;
@@ -60,10 +61,12 @@ export function TvFrame({ game, sub, clock, tag, band, stale, children }: {
             </div>
             <div className={css.status}>
               {clock}
-              <span className={cx(css.tag, (!tag.live || stale) && css.tagQuiet)} role={stale ? "status" : undefined}>
-                {tag.live && !stale && <i className={css.dot} aria-hidden="true" />}
-                {stale ? "Menyambung lagi" : tag.text}
-              </span>
+              {(tag || stale) && (
+                <span className={cx(css.tag, (!tag?.live || stale) && css.tagQuiet)} role={stale ? "status" : undefined}>
+                  {tag?.live && !stale && <i className={css.dot} aria-hidden="true" />}
+                  {stale ? "Menyambung lagi" : tag?.text}
+                </span>
+              )}
             </div>
           </header>
           {children}

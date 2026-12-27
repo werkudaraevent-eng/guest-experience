@@ -6,6 +6,7 @@ import {
 } from "@/lib/main-wam/rows";
 import type { SilentResult } from "@/lib/main-wam/module-state";
 import { byStart } from "@/lib/main-wam/rundown";
+import { spillGuide, spillSession } from "@/lib/main-wam/spill";
 import type {
   MwActivityGroup, MwAttendance, MwAwardApproval, MwAwardCategory, MwGroup, MwGuide, MwPhoto, MwSession, MwSilentQuestion, MwTrip, MwTripSeat, RundownChange, TripDirection,
 } from "@/lib/main-wam/types";
@@ -18,6 +19,7 @@ import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn, demoRundown } from "./demo";
 import { mwMissing, mwWaiting, type DbError, type Read } from "./errors";
+import { spillNow } from "./spill";
 
 /*
  * Fondasi's basic readers, one per entity (docs/main-wam/KONTRAK.md §4): plain reads with the
@@ -64,8 +66,11 @@ async function realSessions(): Promise<Read<MwSession[]>> {
 export const allSessionsReal = cache(realSessions);
 async function allSessionsUncached(): Promise<Read<MwSession[]>> {
   const real = await allSessionsReal();
+  // Before the spill, the sessions that would give Gelar Karya away carry their short text (every reader but Admin's and Rundown live).
+  const spill = await spillNow();
+  const told = spill ? { ...real, data: real.data.map(session => spillSession(session, spill)) } : real;
   // Mode demo: no published session yet (drafts do not count), so the sample rundown.
-  return sampleOr(real, !real.data.some(session => session.status !== "draf"), () => [...sampleSessions, samplePrepSession].sort(byStart), demoRundown);
+  return sampleOr(told, !real.data.some(session => session.status !== "draf"), () => [...sampleSessions, samplePrepSession].sort(byStart), demoRundown);
 }
 export const allSessions = cache(allSessionsUncached);
 
@@ -181,7 +186,9 @@ async function listGuidesUncached(all: boolean): Promise<Read<MwGuide[]>> {
   if (!all) query = query.eq("published", true);
   const { data, error } = await query;
   const real = settle(error, [] as MwGuide[]) ?? { data: (data ?? []).map(row => guideFromRow(row)), migrated: true };
-  return all ? real : sampleOr(real, real.data.length === 0, sampleGuidesNoFiles);
+  if (all) return real;
+  const spill = await spillNow();
+  return sampleOr(spill ? { ...real, data: real.data.map(guide => spillGuide(guide, spill)) } : real, real.data.length === 0, sampleGuidesNoFiles);
 }
 const listGuidesCached = cache(listGuidesUncached);
 /** The guides, published only unless `all` (Admin WAM). */
@@ -192,7 +199,7 @@ export async function guideBySlug(slug: string): Promise<MwGuide | null> {
   if (!/^[a-z0-9-]{3,40}$/.test(slug)) return null;
   const { data, error } = await db().from("mw_guides").select(GUIDE_COLUMNS).eq("slug", slug).eq("published", true).maybeSingle();
   if (error && !mwMissing(error)) databaseError(error);
-  if (data) return guideFromRow(data);
+  if (data) return spillGuide(guideFromRow(data), await spillNow());
   // Mode demo: a sample guide while none is published.
   return (await listGuides()).data.find(guide => guide.slug === slug && guide.id.startsWith(SAMPLE_PREFIX)) ?? null;
 }

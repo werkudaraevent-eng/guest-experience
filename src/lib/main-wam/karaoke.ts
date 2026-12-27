@@ -68,7 +68,8 @@ export type KaraokeView = {
   /** For the performance now (or just) scored: votes in and who may vote. */
   counts: KaraokeCounts;
   groups: KaraokeGroup[];
-  bodWeight: number;
+  /** The BOD jury's share in percent; null: every vote counts the same. */
+  bodWeight: number | null;
   /** What a performance is judged on, each 0 to 100. */
   criteria: { id: KaraokeScoreKey; label: string }[];
   /** The participant's side only. */
@@ -253,15 +254,19 @@ export function karaokeVoteRefusal(input: { turn: KaraokeTurn | null; live: Kara
 }
 
 export type KaraokeVoteRow = { battle_id: string; team_group_id: string; is_bod: boolean | null; vocal: number | null; stage: number | null; teamwork: number | null };
-export type KaraokePointSettings = { includeStandings: boolean; bodWeight: number; criteria?: KaraokeCriteria };
+/** Migration 202612270030 lets `bod_weight_pct` be empty. */
+export const KARAOKE_EQUAL_MIGRATION = "202612270030_main_wam_karaoke_setara.sql";
+/** The saved share of the BOD jury; empty, or no settings yet: every vote counts the same (owner, 27 Dec 2026). */
+export const karaokeBodWeight = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+export type KaraokePointSettings = { includeStandings: boolean; bodWeight: number | null; criteria?: KaraokeCriteria };
 /** Points per 0 to 100 combined score: 92.3 gives 923 (the scale of the Klasemen's sample, "Karaoke 923"). */
 export const KARAOKE_POINTS_PER_SCORE = 10;
 
 /**
  * The Karaoke points of each kelompok for the Klasemen. One performance (a row and the kelompok on
  * stage): each vote is its scores mixed by the criteria's share (their plain average unless Admin set
- * percentages); the audience's average and the BOD's average
- * are mixed by the BOD weight (Admin game, 60% by default); with only one of the two, that one counts.
+ * percentages). Every vote counts the same, a BOD's too, unless Admin game sets a BOD weight: then the
+ * audience's average and the BOD's average are mixed by it, and with only one of the two, that one counts.
  * Points = combined x 10, rounded. A kelompok on stage more than once gets the average of its
  * performances. With "Ikut klasemen" off, no points at all.
  */
@@ -293,7 +298,7 @@ export function sampleKaraokeView(me?: { groupName: string; isBod: boolean }): K
   const idOf = (name: string) => groups.find(g => g.name.toLowerCase() === name.toLowerCase())?.id ?? null;
   const turns = inOrder(SAMPLE_KARAOKE_TURNS.map(t => ({ ...t, groupId: idOf(t.group) })));
   return {
-    demo: true, migrated: true, turns, groups, bodWeight: 60, criteria: KARAOKE_CRITERIA.list,
+    demo: true, migrated: true, turns, groups, bodWeight: null, criteria: KARAOKE_CRITERIA.list,
     live: { screenMode: "vote", activeId: turns.find(t => t.status === "berlangsung")?.id ?? null, voting: true },
     counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 },
     ...(me ? { me: { groupId: idOf(me.groupName), groupName: me.groupName, isBod: me.isBod, mine: null } } : {}),

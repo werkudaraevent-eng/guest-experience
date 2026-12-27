@@ -27,7 +27,7 @@ function headOf(view: LayarView): Head {
       if (view.stage === "kosong") return { pill, on: false, title: "Belum ada vote", text: "Vote dibuka panitia saat acaranya tiba." };
       const active = view.options.find(option => option.id === view.activeId);
       const text = view.stage === "tutup" ? "Tiga juara tampil di sini saat diumumkan." : active ? `Sekarang menilai ${active.name}.` : view.stage === "buka" && view.turns ? "Menunggu giliran berikutnya." : view.description;
-      const count = view.judges === "bod" ? { value: view.bod.done, of: `dari ${view.bod.total} juri BOD sudah menilai`, total: view.bod.total } : { value: view.voters, of: `dari ${view.total} pemilih`, total: view.total };
+      const count = view.judges === "bod" || view.judges === "juri" ? { value: view.bod.done, of: `dari ${view.bod.total} juri ${view.judges === "bod" ? "BOD" : "COE dan BOD"} sudah menilai`, total: view.bod.total } : { value: view.voters, of: `dari ${view.total} pemilih`, total: view.total };
       return { pill, on: view.stage === "buka", title: view.title, text, count: view.stage === "siap" || (view.stage === "buka" && view.turns && !active) ? undefined : count };
     }
     case "karaoke": {

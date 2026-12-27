@@ -44,7 +44,7 @@ const session = (over: Partial<VoteBoardSession> = {}): VoteBoardSession => ({
   id: "v1", title: "Kostum terbaik", description: "", status: "dibuka", durationMin: 10, closesAt: "2027-01-06T13:04:30Z", voters: 9, bod: 1, winners: [], shown: false,
   settings: PLAIN_VOTE, activeId: null, options: [option("a", "RIMBA", 9), option("b", "AWAN", 9)], ...over,
 });
-const board = (...sessions: VoteBoardSession[]): VoteBoard => ({ migrated: true, demo: false, totalVoters: 56, totalBod: 2, teams: ["RIMBA", "AWAN"], flexible: true, sessions });
+const board = (...sessions: VoteBoardSession[]): VoteBoard => ({ migrated: true, demo: false, totalVoters: 56, totalBod: 2, totalCoe: 6, teams: ["RIMBA", "AWAN"], flexible: true, sessions });
 const show = (value: VoteBoard) => { net.answer = () => value; return render(<ToastProvider><VoteControlScreen initial={value} /></ToastProvider>); };
 
 describe("Kendali Vote on the phone", () => {
@@ -98,6 +98,28 @@ describe("Kendali Vote on the phone", () => {
     expect(screen.getByText("Hapus AWAN?")).toBeTruthy();
   });
 
+  it("can be left to the COE and BOD juries, every juror the same, and count in the Klasemen", async () => {
+    render(<ToastProvider><VoteControlScreen initial={board(session({ status: "menunggu", voters: 0, bod: 0 }))} /></ToastProvider>);
+    await tap("Ubah");
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "COE dan BOD" }));
+    expect(within(dialog()).getByRole("radio", { name: "COE dan BOD" })).toHaveProperty("ariaChecked", "true");
+    expect(within(dialog()).queryByLabelText("Persen juri COE")).toBeNull();
+    fireEvent.click(within(dialog()).getByRole("switch", { name: /Masuk Klasemen/ }));
+    net.answer = () => ({ id: "v1", board: board(session({ status: "menunggu", settings: { ...PLAIN_VOTE, coe: true, standings: true } })) });
+    await tap("Simpan vote", dialog());
+    expect(net.sent[0].json.settings).toMatchObject({ bodWeight: null, coe: true, standings: true });
+    expect(screen.getByText(/Juri COE dan BOD, suara setara · masuk Klasemen/)).toBeTruthy();
+  });
+
+  it("can still weigh the two juries by a percentage", async () => {
+    render(<ToastProvider><VoteControlScreen initial={board(session({ status: "menunggu", voters: 0, bod: 0, settings: { ...PLAIN_VOTE, coe: true } }))} /></ToastProvider>);
+    await tap("Ubah");
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "Persen COE dan BOD" }));
+    expect(within(dialog()).getByLabelText<HTMLInputElement>("Persen juri COE").value).toBe("50");
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "Juri setara" }));
+    expect(within(dialog()).queryByLabelText("Persen juri COE")).toBeNull();
+  });
+
   it("says so when the counts on screen may be old", async () => {
     show(board(session()));
     net.answer = () => { throw new Error("offline"); };
@@ -113,7 +135,7 @@ describe("a vote changed after I sent mine", () => {
   it("brings the form back with my marks when an option was added", async () => {
     const view = (extra: boolean): VoteForMe => ({ migrated: true, demo: false, vote: {
       id: "v1", title: "Kostum terbaik", description: "", status: "dibuka", durationMin: 10, closesAt: null, options: [{ id: "a", label: "RIMBA", group: null }, ...(extra ? [{ id: "c", label: "Tim tamu", group: null }] : [])],
-      ownLeftOut: false, mine: { a: 4 }, criteria: [], marks: {}, turns: false, active: null, bodWeight: null, refusal: null,
+      ownLeftOut: false, mine: { a: 4 }, criteria: [], marks: {}, turns: false, active: null, bodWeight: null, coeJuror: false, refusal: null,
     } });
     net.answer = () => view(true);
     render(<ToastProvider><VoteScreen initial={view(false)} /></ToastProvider>);
