@@ -1,6 +1,6 @@
 import { mainWamPath } from "@/lib/routes";
 import type { VoteBoard, VoteBoardSession } from "./vote";
-import { VOTE_EXTRA_MINUTES } from "./vote";
+import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
 import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
 import { activeTurn, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
@@ -136,19 +136,20 @@ export const voteInFront = (sessions: readonly VoteBoardSession[]): VoteBoardSes
 /** Asked before a vote opens, here and on its own control. */
 export const openVoteQuestion = (vote: Pick<VoteBoardSession, "title" | "durationMin" | "settings">) => ({
   title: `Buka ${vote.title} sekarang?`, confirmLabel: "Buka vote",
-  body: vote.settings.turns ? "Semua peserta mendapat notifikasi." : `Semua peserta mendapat notifikasi dan bisa memberi nilai selama ${vote.durationMin} menit.`,
+  body: vote.settings.coe ? "Hanya juri COE dan BOD yang mendapat notifikasi dan bisa menilai." : vote.settings.turns ? "Semua peserta mendapat notifikasi." : `Semua peserta mendapat notifikasi dan bisa memberi nilai selama ${vote.durationMin} menit.`,
 });
 
 export function voteItem(board: VoteBoard, on: boolean): FieldItem {
   const vote = voteInFront(board.sessions);
   if (!vote) return emptyItem("vote", LAYAR_TITLES.vote, mainWamPath.gameControl("vote"), "Belum ada vote.");
-  const { turns, bodWeight } = vote.settings;
+  const { turns, bodWeight, coe } = vote.settings;
+  const others = otherSide(vote.settings, board);
   const state: FieldState = vote.status === "dibuka" ? "terbuka" : vote.status === "menunggu" ? "belum" : "selesai";
   const call = (action: "buka" | "tambah" | "tutup"): FieldCall => ({ game: "vote", json: { id: vote.id, action } });
   // Judged in turns: the next option is picked on the control itself, so the card leads there.
   const actions: FieldAction[] = state === "terbuka" && !turns ? [
     ...(vote.closesAt ? [{ label: `Tambah ${VOTE_EXTRA_MINUTES} menit`, kind: "lain" as const, call: call("tambah"), done: `Waktu ditambah ${VOTE_EXTRA_MINUTES} menit`, confirm: null }] : []),
-    { label: "Tutup vote", kind: "lain", call: call("tutup"), done: "Vote ditutup", confirm: { title: `Tutup ${vote.title}?`, body: "Peserta tidak bisa memberi nilai lagi. Juaranya belum tampil di layar.", confirmLabel: "Tutup vote" } },
+    { label: "Tutup vote", kind: "lain", call: call("tutup"), done: "Vote ditutup", confirm: { title: `Tutup ${vote.title}?`, body: `${coe ? "Juri" : "Peserta"} tidak bisa memberi nilai lagi. Juaranya belum tampil di layar.`, confirmLabel: "Tutup vote" } },
   ] : state === "belum" ? [
     { label: "Buka vote", kind: "maju", call: call("buka"), done: "Vote dibuka", confirm: openVoteQuestion(vote) },
   ] : [];
@@ -160,7 +161,7 @@ export function voteItem(board: VoteBoard, on: boolean): FieldItem {
       : state === "belum" ? (on ? READY : "Belum dibuka.") : vote.shown ? "Selesai. Juara sedang tampil di layar." : "Sudah ditutup.",
     front: state === "terbuka" || (on && state === "belum"),
     joined: state === "belum" ? [] : [
-      ...(bodWeight !== 100 ? [{ label: "Peserta", done: vote.voters, total: Math.max(vote.voters, board.totalVoters) }] : []),
+      ...(bodWeight !== 100 ? [{ label: others.label, done: vote.voters, total: Math.max(vote.voters, others.total) }] : []),
       ...(bodWeight !== 0 && totalBod ? [{ label: "Juri BOD", done: vote.bod, total: Math.max(vote.bod, totalBod) }] : []),
     ],
     actions, link: state === "terbuka" && turns ? "Atur giliran" : "Lihat detail",

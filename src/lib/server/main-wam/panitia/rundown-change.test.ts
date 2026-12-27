@@ -39,7 +39,7 @@ const row = (id: string, title: string, from: string, to: string, extra: Record<
 });
 const ROWS = [row("11111111-1111-4111-8111-111111111111", "Pemaparan departemen", "08:00", "12:00"), row("22222222-2222-4222-8222-222222222222", "Makan siang", "12:00", "13:00", { kind: "makan" })];
 const [PEMAPARAN, MAKAN] = ROWS.map(item => item.id);
-const context = { viewer: { id: "panitia-1" }, settings: {} } as unknown as MainWamContext;
+const context = { viewer: { id: "panitia-1" }, settings: { moduleConfig: {} } } as unknown as MainWamContext;
 const VERSION = "2027-01-05T01:00:00.123456+00:00";
 
 beforeEach(() => {

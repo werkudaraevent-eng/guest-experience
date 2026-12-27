@@ -44,9 +44,13 @@ export type ModuleConfig = {
    * panitia switched on for participants. Left out while all are at their start.
    */
   layar?: LayarSettings;
+  /** Spill Gelar Karya ditutup (Admin → Moderasi & Acara): teks pengganti per sesi; tidak ada selama terbuka (spill.ts). */
+  spill?: SpillSettings;
   /** Kursi "Bukan peserta" of each train step, by trip id (Admin → Perjalanan → Atur kursi). Left out while there are none. */
   kursiTamu?: Record<string, TripGuest[]>;
 };
+export type SpillText = { title: string; description: string };
+export type SpillSettings = { texts: Record<string, SpillText> };
 export type LayarSettings = { versi: number; voteHasil: string | null; live: LayarGame[] };
 
 /** Theme colour slots (the UI kit's DEFAULT_THEME keys, src/components/main-wam/theme/tokens.ts). */

@@ -159,6 +159,13 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
                 <dd>{myGroup.scores[key].toLocaleString("id-ID")}</dd>
               </div>
             ))}
+            {/* Only while a vote counts in the Klasemen. */}
+            {myGroup.scores.vote !== 0 && (
+              <div className={own.raporRow}>
+                <dt>Vote</dt>
+                <dd>{myGroup.scores.vote.toLocaleString("id-ID")}</dd>
+              </div>
+            )}
             {/* Points from the panitia outside the sources above, so the rows always add up to the total. */}
             {myGroup.scores.adjustment !== 0 && (
               <div className={own.raporRow}>

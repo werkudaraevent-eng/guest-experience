@@ -1,10 +1,12 @@
 import "server-only";
 import { SAMPLE_GROUPS_V2, SAMPLE_VOTE_SESSIONS } from "@/lib/main-wam/sample-v2";
-import { isNavigator } from "@/lib/main-wam/navigator";
+import { departmentShort } from "@/lib/employees";
+import { isNavigator, isNavigatorPosition } from "@/lib/main-wam/navigator";
 import {
-  ballotProblem, effectiveStatus, isOwnOption, isPlainVote, optionGroup, parseVoteSettings, pickSession, PLAIN_VOTE, topThree, voterRefusal, VOTE_EXTRA_MINUTES, VOTE_STATUSES,
+  ballotProblem, effectiveStatus, isOwnOption, isPlainVote, optionGroup, parseVoteSettings, pickSession, PLAIN_VOTE, topThree, votePoints, voterRefusal, VOTE_EXTRA_MINUTES, VOTE_STATUSES,
   type BallotInput, type VoteBoard, type VoteBoardSession, type VoteControlInput, type VoteForMe, type VoteOptionView, type VoteSaveInput, type VoteSettings, type VoteStatus, type VoteView,
 } from "@/lib/main-wam/vote";
+import { spillHidesVote } from "@/lib/main-wam/spill";
 import { ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -14,6 +16,7 @@ import { noteGameOpened } from "./game-notes";
 import type { MainWamContext } from "./gate";
 import { readNewColumns } from "./kolom-baru";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
+import { spillNow } from "./spill";
 
 /*
  * Vote umum on the server (FigCraft 21b, tables of migration 202612190003): what a participant sees
@@ -104,11 +107,24 @@ export async function juryIds(): Promise<Set<string>> {
   return new Set(error ? [] : ((data ?? []) as Record<string, unknown>[]).map(row => str(row.employee_id)));
 }
 
-/** Why this person does not vote in this session (null: they do): members of a kelompok and the BOD jury, never a Navigator WAM. */
-function refusalFor({ viewer }: MainWamContext, settings: VoteSettings): string | null {
-  const member = !isNavigator(viewer);
-  return voterRefusal(settings, { member: member && !!viewer.group, bod: member && viewer.roles.includes("bod") });
+const inCoe = (department: string | null | undefined) => departmentShort(department ?? "").toLowerCase() === "coe";
+/** The COE jury: the active people of that department, without its interns (a Navigator WAM never votes). */
+export async function coeIds(): Promise<Set<string>> {
+  const { data, error } = await db().from("employees").select("id,department,position").eq("active", true).limit(1000);
+  return new Set(error ? [] : ((data ?? []) as Record<string, unknown>[]).filter(row => inCoe(str(row.department)) && !isNavigatorPosition(str(row.position))).map(row => str(row.id)));
 }
+
+/** Who this person is to a vote: a member of a kelompok, the BOD or the COE jury; a Navigator WAM is none of them. */
+function voterOf({ viewer }: MainWamContext) {
+  const may = !isNavigator(viewer);
+  return { member: may && !!viewer.group, bod: may && viewer.roles.includes("bod"), coe: may && inCoe(viewer.department) };
+}
+/** Why this person does not vote in this session (null: they do). */
+const refusalFor = (context: MainWamContext, settings: VoteSettings) => voterRefusal(settings, voterOf(context));
+/** Why this person votes in no session at all (null: they may in some). */
+const outsiderRefusal = (context: MainWamContext) => (voterOf(context).coe ? null : refusalFor(context, PLAIN_VOTE));
+/** The options this person never judges: their own kelompok, except on a jury of COE and BOD, which judges every one. */
+const ownOptions = ({ viewer }: MainWamContext, options: OptionRow[], { coe }: VoteSettings) => (coe ? [] : options.filter(option => isOwnOption(option.label, viewer.group)));
 
 /* ── The participant ─────────────────────────────────────────────────────────────────────────── */
 
@@ -120,7 +136,7 @@ export function sampleForMe(): VoteForMe {
     vote: {
       id: sample.id, title: sample.title, description: sample.description, status: sample.status, durationMin: sample.durationMin, closesAt: null,
       options: sample.options.map(label => ({ id: label, label, group: optionGroup(label, SAMPLE_GROUPS) })), ownLeftOut: false, mine: null,
-      criteria: [], marks: {}, turns: false, active: null, bodWeight: null, refusal: null,
+      criteria: [], marks: {}, turns: false, active: null, bodWeight: null, coeJuror: false, refusal: null,
     },
   };
 }
@@ -133,7 +149,8 @@ export async function voteForMe(context: MainWamContext, now: Date): Promise<Vot
     mwFail(error, VOTE_MIGRATION);
   }
   if (!sessions.length && (await demoOn())) return sampleForMe();
-  const session = pickSession(sessions, now);
+  const spill = await spillNow();
+  const session = pickSession(sessions.filter(item => !spillHidesVote({ title: item.title, status: effectiveStatus(item, now) }, spill)), now);
   if (!session) return { vote: null, migrated: true, demo: false };
 
   const [options, groups, ballots] = await Promise.all([
@@ -142,14 +159,17 @@ export async function voteForMe(context: MainWamContext, now: Date): Promise<Vot
     readNewColumns(columns => db().from("mw_vote_ballots").select(columns).eq("session_id", session.id).eq("voter_id", context.viewer.id).limit(200) as unknown as PromiseLike<Rows>, "option_id,score", "marks"),
   ]);
   if (ballots.error) mwFail(ballots.error, VOTE_MIGRATION);
-  const own = options.filter(option => isOwnOption(option.label, context.viewer.group));
+  const own = ownOptions(context, options, session.settings);
   const mine: Record<string, number> = {};
   const marks: VoteView["marks"] = {};
   for (const row of ballots.data ?? []) {
     mine[str(row.option_id)] = num(row.score);
     marks[str(row.option_id)] = marksOf(row.marks) ?? {};
   }
-  const { turns, criteria, bodWeight } = session.settings;
+  const { turns, criteria, bodWeight, coe } = session.settings;
+  const refusal = refusalFor(context, session.settings);
+  // What a jury of COE and BOD judges on is not for the participants to see beforehand.
+  const secret = coe && !!refusal;
   const choice = ({ id, label }: VoteOptionView) => ({ id, label, group: optionGroup(label, groups) });
   const active = turns ? options.find(option => option.id === session.activeOptionId) : undefined;
   return {
@@ -166,19 +186,20 @@ export async function voteForMe(context: MainWamContext, now: Date): Promise<Vot
       options: options.filter(option => !own.includes(option) && (!turns || option === active)).map(choice),
       ownLeftOut: own.length > 0,
       mine: Object.keys(mine).length ? mine : null,
-      criteria: criteria.list.map(({ id, label }) => ({ id, label })),
+      criteria: secret ? [] : criteria.list.map(({ id, label }) => ({ id, label })),
       marks,
       turns,
       active: active ? { ...choice(active), own: own.includes(active) } : null,
-      bodWeight,
-      refusal: refusalFor(context, session.settings),
+      bodWeight: secret ? null : bodWeight,
+      coeJuror: coe && !refusal && !voterOf(context).bod,
+      refusal,
     },
   };
 }
 
 /** The session open now that this person may vote in and has not yet, for Beranda's card (judged in turns: all the while); one small read while nothing is open. */
 export async function openVoteFor(context: MainWamContext, now: Date): Promise<{ id: string; title: string; closesAt: string | null } | null> {
-  if (refusalFor(context, PLAIN_VOTE)) return null;
+  if (outsiderRefusal(context)) return null;
   const read = await readNewColumns(columns => db().from("mw_vote_sessions").select(columns).eq("status", "dibuka").limit(20) as unknown as PromiseLike<Rows>, SESSION_COLUMNS, SETTINGS_COLUMNS);
   if (read.error) return null;
   const open = (read.data ?? []).map(sessionOf).find(session => effectiveStatus(session, now) === "dibuka");
@@ -191,7 +212,7 @@ export async function openVoteFor(context: MainWamContext, now: Date): Promise<{
 
 /** My ballot for one session: every option on my ballot scored 1 to 5, while the session is open; replaces an earlier one. */
 export async function castBallot(context: MainWamContext, input: BallotInput, now: Date): Promise<VoteForMe> {
-  const outsider = refusalFor(context, PLAIN_VOTE);
+  const outsider = outsiderRefusal(context);
   if (outsider) throw new ServiceError(403, outsider);
   const read = await readNewColumns(columns => db().from("mw_vote_sessions").select(columns).eq("id", input.sessionId).maybeSingle() as unknown as PromiseLike<{ data: Record<string, unknown> | null; error: DbError | null }>, SESSION_COLUMNS, SETTINGS_COLUMNS);
   if (read.error) mwFail(read.error, VOTE_MIGRATION);
@@ -201,7 +222,7 @@ export async function castBallot(context: MainWamContext, input: BallotInput, no
   const refusal = refusalFor(context, session.settings);
   if (refusal) throw new ServiceError(403, refusal);
   const options = await readOptions([session.id]);
-  const own = options.filter(option => isOwnOption(option.label, context.viewer.group)).map(option => option.id);
+  const own = ownOptions(context, options, session.settings).map(option => option.id);
   if (turns && effectiveStatus(session, now) === "dibuka" && input.scores.some(item => item.optionId !== session.activeOptionId)) {
     throw new ServiceError(409, "Penilaian untuk pilihan ini belum dibuka atau sudah lewat.");
   }
@@ -236,6 +257,7 @@ function sampleBoard(now: Date): VoteBoard {
     demo: true,
     totalVoters: SAMPLE_VOTE_SESSIONS[0]?.totalVoters ?? 0,
     totalBod: 3,
+    totalCoe: 6,
     teams: SAMPLE_GROUPS.map(group => group.name),
     flexible: true,
     sessions: SAMPLE_VOTE_SESSIONS.map(session => ({
@@ -251,17 +273,19 @@ function sampleBoard(now: Date): VoteBoard {
 export async function voteBoard(now: Date, shownNow?: string | null): Promise<VoteBoard> {
   const { sessions, error, flexible } = await readSessions();
   if (error) {
-    if (mwMissing(error)) return (await demoOn()) ? sampleBoard(now) : { sessions: [], totalVoters: 0, totalBod: 0, teams: [], flexible: false, migrated: false, demo: false };
+    if (mwMissing(error)) return (await demoOn()) ? sampleBoard(now) : { sessions: [], totalVoters: 0, totalBod: 0, totalCoe: 0, teams: [], flexible: false, migrated: false, demo: false };
     mwFail(error, VOTE_MIGRATION);
   }
   if (!sessions.length && (await demoOn())) return sampleBoard(now);
   const ids = sessions.map(session => session.id);
-  const [options, groups, ballotRows, members, jury, shown] = await Promise.all([
+  const [options, groups, ballotRows, members, jury, coe, shown] = await Promise.all([
     readOptions(ids),
     groupNames(),
     readBallots(ids),
     db().from("mw_group_members").select("employee_id,group_id", { count: "exact" }).limit(1000),
     juryIds(),
+    // Only a vote with a COE jury needs to know who they are.
+    sessions.some(session => session.settings.coe) ? coeIds() : new Set<string>(),
     shownNow === undefined ? shownVoteResult() : shownNow,
   ]);
 
@@ -285,7 +309,7 @@ export async function voteBoard(now: Date, shownNow?: string | null): Promise<Vo
       options: choices.map(({ id, label }) => {
         const rows = own.filter(row => row.optionId === id);
         const team = groups.find(group => isOwnOption(label, group));
-        const members = team ? people.filter(person => person.group === team.id) : [];
+        const members = team && !session.settings.coe ? people.filter(person => person.group === team.id) : [];
         const ownBod = members.filter(person => person.bod).length;
         return { id, label, group: team?.number ?? null, voters: rows.length, bod: rows.filter(row => row.bod).length, ownVoters: members.length - ownBod, ownBod };
       }),
@@ -294,7 +318,24 @@ export async function voteBoard(now: Date, shownNow?: string | null): Promise<Vo
     };
   });
   const jurors = people.filter(person => person.bod).length;
-  return { sessions: board, totalVoters: members.error ? 0 : Math.max(0, (members.count ?? 0) - jurors), totalBod: jury.size, teams: groups.map(group => group.name), flexible, migrated: true, demo: false };
+  return { sessions: board, totalVoters: members.error ? 0 : Math.max(0, (members.count ?? 0) - jurors), totalBod: jury.size, totalCoe: [...coe].filter(id => !jury.has(id)).length, teams: groups.map(group => group.name), flexible, migrated: true, demo: false };
+}
+
+/** Points per kelompok (id) from the closed votes that count in the Klasemen; an option that is no kelompok gives none. */
+export async function voteStandings(groups: readonly { id: string; number: number; name: string }[], now: Date): Promise<Map<string, number>> {
+  const { sessions } = await readSessions();
+  const counted = sessions.filter(session => session.settings.standings && effectiveStatus(session, now) === "selesai");
+  const ids = counted.map(session => session.id);
+  const [options, ballots] = await Promise.all([readOptions(ids), readBallots(ids)]);
+  const total = new Map<string, number>();
+  for (const session of counted) {
+    const points = votePoints(options.filter(option => option.sessionId === session.id), ballots.filter(ballot => ballot.sessionId === session.id), session.settings);
+    for (const option of options) {
+      const group = points.has(option.id) ? groups.find(item => isOwnOption(option.label, item)) : undefined;
+      if (group) total.set(group.id, (total.get(group.id) ?? 0) + points.get(option.id)!);
+    }
+  }
+  return total;
 }
 
 /**
@@ -357,6 +398,7 @@ export async function controlVote(input: VoteControlInput, now: Date): Promise<V
     await noteGameOpened({
       game: "vote", id: session.id, title: "Vote", body: `${name}${turns ? "" : ` Terbuka ${session.durationMin} menit.`} Ketuk untuk memberi nilai.`,
       ...(turns ? {} : { minutes: session.durationMin }),
+      ...(session.settings.coe ? { only: { ids: [...new Set([...await juryIds(), ...await coeIds()])], label: "Juri COE dan BOD" } } : {}),
     });
     return voteBoard(now, null);
   } else {
@@ -387,6 +429,9 @@ export async function saveVote(input: VoteSaveInput, now: Date, opening = false)
   if (input.id && !before) throw new ServiceError(404, "Sesi vote tidak ditemukan. Muat ulang halaman.");
   const status = before ? effectiveStatus(before, now) : "menunggu";
   if (before && status === "dibuka" && before.settings.turns !== input.settings.turns) throw new ServiceError(409, "Tutup vote ini dulu sebelum mengubah cara menilainya.");
+  if (before && before.settings.coe !== input.settings.coe && (await readBallots([before.id])).length) {
+    throw new ServiceError(409, "Vote ini sudah punya suara. Salin vote ini untuk mengganti siapa yang menilai.");
+  }
   if (opening && status !== "dibuka" && sessions.some(session => session.id !== input.id && effectiveStatus(session, now) === "dibuka")) {
     throw new ServiceError(409, "Tutup dulu vote yang sedang dibuka.");
   }

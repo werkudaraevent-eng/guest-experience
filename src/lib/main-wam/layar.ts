@@ -115,8 +115,8 @@ export type VoteLayar = Base & {
   activeId: string | null;
   /** Names of what each option is judged on; empty = one score. */
   criteria: string[];
-  /** Who judges: a share of 0 or 100 leaves one side out. */
-  judges: "semua" | "bod" | "peserta";
+  /** Who judges: a share of 0 or 100 leaves one side out; "juri" = COE and BOD, counted together in `bod`, no criteria named. */
+  judges: "semua" | "bod" | "peserta" | "juri";
 };
 
 export type LayarView = GtsLayar | KaraokeLayar | BingoLayar | WahanaLayar | VoteLayar;

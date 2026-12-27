@@ -3,7 +3,7 @@ import { LAYAR_GAMES } from "./layar";
 import {
   MAIN_WAM_MODES, MAIN_WAM_MODULES, MAX_TRIP_GUESTS, THEME_COLOR_KEYS, THEME_IMAGE_SLOTS,
   type CarbonInputs, type MainWamContacts, type MainWamEventInfo, type MainWamMode, type MainWamModule, type MainWamSettings, type MainWamThemeSettings,
-  type ModuleConfig, type ModuleSwitches, type ThemeImageRef, type TripGuest,
+  type ModuleConfig, type ModuleSwitches, type SpillSettings, type ThemeImageRef, type TripGuest,
 } from "./types";
 
 /*
@@ -68,8 +68,19 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     // Klasemen di Beranda: only `true` turns it on; left out when off.
     ...(raw.klasemenTampil === true ? { klasemenTampil: true } : {}),
     ...parseLayar(raw.layar),
+    ...parseSpill(raw.spill),
     ...parseTripGuests(raw.kursiTamu),
   };
+}
+
+/** Spill Gelar Karya: there = closed. A text that cannot be read is left out; the spill itself stays closed. */
+function parseSpill(value: unknown): Pick<ModuleConfig, "spill"> {
+  if (!isObject(value)) return {};
+  const texts: SpillSettings["texts"] = {};
+  for (const [id, item] of Object.entries(isObject(value.texts) ? value.texts : {})) {
+    if (idOrNull(id) && isObject(item) && typeof item.title === "string" && item.title && typeof item.description === "string") texts[id] = { title: item.title, description: item.description };
+  }
+  return { spill: { texts } };
 }
 
 /** Kursi "Bukan peserta": rows with a name, by trip id; nothing while there are none. */
@@ -206,6 +217,8 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     ...(current.moduleConfig.klasemenTampil ? { klasemenTampil: true } : {}),
     // Saved from Game dan WLM and the panitia's Game screens.
     ...(current.moduleConfig.layar ? { layar: current.moduleConfig.layar } : {}),
+    // Saved from Admin → Moderasi & Acara.
+    ...(current.moduleConfig.spill ? { spill: current.moduleConfig.spill } : {}),
     // Saved from Perjalanan → Atur kursi.
     ...(current.moduleConfig.kursiTamu ? { kursiTamu: current.moduleConfig.kursiTamu } : {}),
   };

@@ -206,6 +206,13 @@ describe("Vote", () => {
     expect(await look()).toMatchObject({ judges: "bod", teams: [], voters: 0, bod: { done: 1, total: 2 } });
   });
 
+  it("judged by COE and BOD: one count of jurors, and nothing about the criteria", async () => {
+    const settings = { turns: true, bodWeight: 50, coe: true, criteria: { even: true, list: [{ id: "k1", label: "Suara", weight: 100 }] } };
+    tables.mw_vote_sessions = [session({ id: V1, title: "Karya", status: "dibuka", active_option_id: "o1", settings })];
+    tables.employees = [{ id: "p21", department: "Center of Excellence", position: "Staff", active: true }, { id: "p11", department: "Finance", position: "Staff", active: true }];
+    expect(await look()).toMatchObject({ judges: "juri", criteria: [], teams: [], bod: { done: 2, total: 3 } });
+  });
+
   it("shows the next vote as soon as it opens, and does not bring the old result back", async () => {
     await controlVote({ id: V1, action: "tampilkan" }, NOW);
     await controlVote({ id: V2, action: "buka" }, NOW);

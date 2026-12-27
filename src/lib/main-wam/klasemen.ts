@@ -7,12 +7,12 @@
 /**
  * What each person earns alone (Guess the Spot, Misi mandiri, Momen, Jejak karbon) reaches the team as the average of
  * ALL its members (owner, 26 Dec 2026), so 9 and 10 people weigh the same and a member who did nothing counts as 0.
- * What a team does together (Karaoke, Night Bingo, Wahana, Misi kelompok) counts in full. `total`: the members' points added up.
+ * What a team does together (Karaoke, Night Bingo, Wahana, a judged vote, Misi kelompok) counts in full. `total`: the members' points added up.
  */
 export const teamAverage = (total: number, members: number): number => (members > 0 ? Math.round(total / members) : 0);
 
 /** momen: Momen posts and their gratitude bonus; karbon: Jejak karbon (both the members' own points, as their average). */
-export type GroupScores = { gts: number; karaoke: number; bingo: number; wahana: number; misi: number; momen: number; karbon: number; adjustment: number };
+export type GroupScores = { gts: number; karaoke: number; bingo: number; wahana: number; vote: number; misi: number; momen: number; karbon: number; adjustment: number };
 export type GroupStanding = {
   id: string;
   number: number;
@@ -21,10 +21,10 @@ export type GroupStanding = {
   scores: GroupScores;
 };
 
-export const EMPTY_SCORES: GroupScores = { gts: 0, karaoke: 0, bingo: 0, wahana: 0, misi: 0, momen: 0, karbon: 0, adjustment: 0 };
+export const EMPTY_SCORES: GroupScores = { gts: 0, karaoke: 0, bingo: 0, wahana: 0, vote: 0, misi: 0, momen: 0, karbon: 0, adjustment: 0 };
 
 export const standingTotal = (group: Pick<GroupStanding, "scores">): number =>
-  group.scores.gts + group.scores.karaoke + group.scores.bingo + group.scores.wahana + group.scores.misi + group.scores.momen + group.scores.karbon + group.scores.adjustment;
+  group.scores.gts + group.scores.karaoke + group.scores.bingo + group.scores.wahana + group.scores.vote + group.scores.misi + group.scores.momen + group.scores.karbon + group.scores.adjustment;
 
 /** Highest total first; a tie keeps the kelompok order (number). */
 export function sortStandings<T extends Pick<GroupStanding, "scores" | "number">>(groups: readonly T[]): T[] {

@@ -157,7 +157,7 @@ describe("screens that wait for the panitia", () => {
   });
 
   it("Vote opens by itself, and keeps scores not sent yet when it asks again", async () => {
-    const vote = (status: "menunggu" | "dibuka"): VoteForMe => ({ migrated: true, demo: false, vote: { id: "v1", title: "Kostum terbaik", description: "", status, durationMin: 10, closesAt: null, options: [{ id: "a", label: "RIMBA", group: null }, { id: "b", label: "AWAN", group: null }], ownLeftOut: true, mine: null, criteria: [], marks: {}, turns: false, active: null, bodWeight: null, refusal: null } });
+    const vote = (status: "menunggu" | "dibuka"): VoteForMe => ({ migrated: true, demo: false, vote: { id: "v1", title: "Kostum terbaik", description: "", status, durationMin: 10, closesAt: null, options: [{ id: "a", label: "RIMBA", group: null }, { id: "b", label: "AWAN", group: null }], ownLeftOut: true, mine: null, criteria: [], marks: {}, turns: false, active: null, bodWeight: null, coeJuror: false, refusal: null } });
     show(<VoteScreen initial={vote("menunggu")} />);
     expect(screen.queryByRole("group", { name: "Nilai untuk RIMBA" })).toBeNull();
     net.answer = async () => ({ data: vote("dibuka"), message: "" });
@@ -171,7 +171,7 @@ describe("screens that wait for the panitia", () => {
     const criteria = [{ id: "k1", label: "Suara" }, { id: "k2", label: "Gerak" }];
     const turn = (id: string, label: string, over: Partial<NonNullable<VoteForMe["vote"]>> = {}): VoteForMe => ({ migrated: true, demo: false, vote: {
       id: "v1", title: "Yel-yel", description: "", status: "dibuka", durationMin: 10, closesAt: null, options: [{ id, label, group: null }], ownLeftOut: true, mine: null, criteria, marks: {}, turns: true,
-      active: { id, label, group: null, own: false }, bodWeight: 60, refusal: null, ...over,
+      active: { id, label, group: null, own: false }, bodWeight: 60, coeJuror: false, refusal: null, ...over,
     } });
     show(<VoteScreen initial={turn("a", "RIMBA")} />);
     const mark = (criterion: string, option: string, n: number) => fireEvent.click(within(screen.getByRole("group", { name: `${criterion}, nilai untuk ${option}` })).getByRole("button", { name: String(n) }));
@@ -198,7 +198,7 @@ describe("screens that wait for the panitia", () => {
 
   it("the panitia moves a vote in turns on with one button", async () => {
     const option = (id: string, label: string, voters: number) => ({ id, label, group: null, voters, bod: 0, ownVoters: 0, ownBod: 0 });
-    const board = (activeId: string | null, a = 0): VoteBoard => ({ migrated: true, demo: false, totalVoters: 56, totalBod: 2, teams: ["RIMBA", "AWAN"], flexible: true, sessions: [{
+    const board = (activeId: string | null, a = 0): VoteBoard => ({ migrated: true, demo: false, totalVoters: 56, totalBod: 2, totalCoe: 6, teams: ["RIMBA", "AWAN"], flexible: true, sessions: [{
       id: "v1", title: "Yel-yel", description: "", status: "dibuka", durationMin: 10, closesAt: null, voters: a, bod: 0, winners: [], shown: false, settings: STAGE_VOTE, activeId, options: [option("a", "RIMBA", a), option("b", "AWAN", 0)],
     }] });
     show(<VoteControlScreen initial={board(null)} />);

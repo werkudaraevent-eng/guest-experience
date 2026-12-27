@@ -125,7 +125,7 @@ Layout `(app)` juga memeriksa gate (tidak menggambar kerangka untuk orang yang b
 tetap dari peran BOD akun. Jadi "panitia" di bawah ini selalu berarti Panitia WAM, dan "admin" Pra WAM di Main WAM sama
 dengan peserta.
 
-**Hak per peran** (`mainWamCan(who, action)`, `moduleAllows`), peserta adalah dasar semua orang; peran tidak mengubah empat tab pertama. **Tab ke-5** (`fieldViewOf`, `access.ts`) di ujung kanan, setelah Saya: **Lapangan** untuk setiap Navigator WAM (jabatan Intern), **Monitoring** untuk **Panitia WAM** (dicek di server oleh layout; bukan peserta, BOD, atau panitia/admin Pra WAM). Isinya hub `/wam/acara/kelola` (`mainWamPath.committee`, gate `lapangan`), lihat "Lapangan dan Monitoring"; alat lain adalah layar di bawahnya, tombol kembalinya ke hub. Beranda panitia = Beranda peserta (tanpa kartu panitia):
+**Hak per peran** (`mainWamCan(who, action)`, `moduleAllows`), peserta adalah dasar semua orang; peran tidak mengubah empat tab pertama. **Tab ke-5** (`fieldViewOf`, `access.ts`) di ujung kanan, setelah Saya: **Lapangan** untuk setiap Navigator WAM (jabatan Intern, dengan tab **Unggah** tepat sebelumnya), **Monitoring** untuk **Panitia WAM** (dicek di server oleh layout; bukan peserta, BOD, atau panitia/admin Pra WAM). Isinya hub `/wam/acara/kelola` (`mainWamPath.committee`, gate `lapangan`), lihat "Lapangan dan Monitoring"; alat lain adalah layar di bawahnya, tombol kembalinya ke hub. Beranda panitia = Beranda peserta (tanpa kartu panitia):
 
 **Modul disembunyikan di aplikasi (24 Nov 2026, permintaan pemilik).** `APP_HIDDEN_MODULES = ["silent", "voting"]` (`src/lib/main-wam/modules.ts`): `readMainWamSettings` (sisi aplikasi: peserta, panitia, BOD) memaksa saklar dua modul itu mati lewat `appModules()`, apa pun isi pengaturannya. Hasilnya seperti modul mati: halaman 404, API 404, tanpa kartu Beranda, tanpa aksi di Detail sesi, tanpa entri Kelola. Admin tetap membaca saklar apa adanya (`mainWamSettingsState`): saklar modul, Silent Meeting, Awarding (kategori, nominasi, persetujuan pemenang) tetap jalan dan tersimpan; di Modul acara dua saklarnya diberi keterangan "Disembunyikan di aplikasi untuk sementara". Menyalakan lagi: kosongkan konstanta itu.
 
@@ -857,6 +857,17 @@ Ketuk **satu kotak** foto di Mozaik membuka sheet `PhotoViewerSheet` (`component
 - **Jejak karbon:** angka di dalam cincin; potongan cincin dari persentase sumber yang sebenarnya (sebelumnya angka tetap 45/35/20).
 - **Momen:** tiga foto terbaru (satu besar, dua kecil), tanpa lapisan gelap. **Mozaik** jadi bagian bawah kartu Momen (pemilik, 26 Des 2026): garis tipis, nama dan jumlah, gambar mozaik; tautannya sendiri ke halaman Mozaik. Modul Mozaik mati, belum siap, atau Navigator WAM: bagian itu tidak ada. **Sekitar hotel:** tetap netral, denahnya lebih besar.
 
+## Poin reaksi dan komentar di Momen (27 Des 2026, permintaan pemilik)
+
+Pemilik: "berikan point kecil untuk yang reaksi dan komen ... agar bisa jadi mereka update juga". Migrasi `202612270020_main_wam_poin_interaksi.sql`; sebelum dijalankan keduanya tidak memberi poin dan tidak ditulis di layar mana pun.
+
+- **Angka** (diatur di Admin, Misi, Pengaturan, Aturan poin; bawaannya usulan Claude): reaksi 2, komentar 5, paling banyak 30 per orang per hari WIB untuk keduanya. Batas 0 mematikan keduanya.
+- **Yang dihitung:** reaksi pada foto orang lain, dan komentar tampil pertama di tiap foto orang lain. Mengganti emoji, komentar kedua, dan komentar di foto sendiri tidak menambah.
+- **Satu baris per orang per hari** di `mw_point_entries` (`kind = interaksi`), bukan satu baris per ketukan, supaya pembacaan Klasemen dan Misi tidak membengkak.
+- **Selalu dihitung ulang dari isinya** (`mw_refresh_interaction_points`): reaksi yang dicabut atau komentar yang disembunyikan panitia ikut kehilangan poinnya, dan mengubah angka di Admin menghitung ulang semua hari untuk semua orang. Foto yang dihapus pemiliknya membawa reaksi dan komentarnya; poinnya hilang pada hitungan orang itu berikutnya.
+- **Poin tim:** masuk sumber Momen, sebagai rata-rata semua anggota. **Intern** tidak mendapat poin, sama seperti posting Momen mereka.
+- Tes SQL: `tests/backend/main-wam-poin-interaksi-check.sql` (dijalankan di database lokal 27 Des 2026).
+
 ## Poin tim adil untuk 9 dan 10 orang (26 Des 2026, keputusan pemilik)
 
 Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijumlah begitu saja (`klasemen.ts`, `teamAverage` di `lib/main-wam/klasemen.ts`).
@@ -890,6 +901,8 @@ Diminta pemilik: persen dan apa yang divote bisa diubah, karena bukan hanya Kara
 - **Ruang kontrol Karaoke** memakai susunan yang sama. "Tampil" di daftar memanggil kelompok mana pun yang masih menunggu (`next` dengan `id`), bila yang berikutnya belum siap.
 - **Intern** menjalankan Vote dari Lapangan tanpa didaftarkan sebagai Panitia WAM (keputusan pemilik, 26 Des 2026, menggantikan "dijadikan Panitia WAM"). Intern juga bisa membuka Lihat live dari kendali; layar game peserta tetap tertutup baginya.
 - HP peserta berganti giliran sendiri dalam sekitar 5 detik.
+- **Juri COE dan BOD** (`settings.coe`, permintaan pemilik 27 Des 2026): pilihan ketiga di "Siapa yang menilai". Bawaannya **suara setara** (keputusan pemilik 27 Des 2026 malam): `bodWeight: null`, tiap juri satu suara yang sama besar. Persen COE dan BOD tetap bisa dipilih. Juri COE menempati sisi peserta (departemen CoE di Data karyawan, tanpa intern), jadi rumusnya sama. Juri menilai semua tim, juga tim asalnya, karena COE keluar dari kelompok untuk penilaian ini. Peserta tidak bisa menilai. HP peserta, Lihat live, dan TV tidak menerima kriteria atau persennya; notifikasi buka hanya ke juri. Sesudah ada suara, siapa yang menilai tidak bisa diganti (salin vote-nya).
+- **Masuk Klasemen** (`settings.standings`, mati sampai dinyalakan): sesudah vote ditutup, hasil 1 sampai 5 tiap tim menjadi poin, `hasil / 5 x 1.000` (`votePoints`), sebaris "Vote" di rapor tim. Dibuka lagi berarti poinnya hilang sampai ditutup. Pilihan yang bukan tim tidak memberi poin. Kedua pengaturan ada di kolom `settings`, tanpa migrasi.
 - **Migrasi** `202612260021_main_wam_vote_fleksibel.sql` hanya menambah kolom. Sebelum dijalankan (`readNewColumns`), vote biasa dan Karaoke berjalan seperti dulu dan pengaturan barunya tidak ditawarkan.
 
 ## Game di kereta: Guess the Spot dan Guess the Person (26 Des 2026, permintaan pemilik)
@@ -1013,6 +1026,7 @@ Panitia WAM 2026 di lapangan adalah para intern (rata-rata SMA dan kuliah) ditam
 
 - **Lapangan** (semua Navigator WAM, otomatis dari jabatan): "Sekarang" (sesi yang berjalan dan satu kartu per game yang terbuka atau jadwalnya tiba, dengan satu tombol besar untuk langkah berikutnya), lalu "Menu": semua kendali sebagai kotak 3 kolom, dengan angka di kotak yang punya foto atau laporan menunggu (pemilik, 26 Des 2026: daftar sebelumnya terlalu panjang). Tanpa daftar tugas: `mw_intern_tasks` tetap tidak ditampilkan (pemilik: "mereka nanti yang mengurus sendiri").
 - **Monitoring** (Panitia WAM): papan yang sama ditambah siapa yang membuka game dan jamnya, lalu menu "Khusus panitia": Pengumuman, Rundown live, Kelompok, Hasil pilihan, Jejak karbon, Lihat live, dan saklar peringkat. Cadangan pemilik ditambahkan di Admin WAM 2026, Panitia WAM.
+- **Tab Unggah untuk intern** (pemilik, 27 Des 2026: "Bisakah upload foto ada menu sendiri dan mudah di termukan"): Unggah ke Galeri punya tab sendiri di menu bawah Navigator WAM, jadi satu ketukan dari layar utama mana pun, dengan menu bawah dan tanpa tombol kembali (`mainWamUploadTab`, `mainWamScreenFor`). Enam tab hanya untuk intern. Panitia WAM tetap lima tab ("Monitoring" tidak muat sebagai yang keenam) dan membukanya dari kotak di Monitoring. Mengirim foto lewat Momen tidak berubah.
 - **Unggah ke Galeri** (`/kelola/galeri`, pemilik, 26 Des 2026: "intern juga harusnya punya galeri untuk upload agar peserta bisa lihat"): banyak foto sekaligus ke album sesi, hari, atau Umum; bawaannya sesi yang berjalan, lalu hari ini. Satu konfirmasi yang menyebut album, karena peserta langsung melihatnya di Galeri, tab Acara, atas nama **Tim WAM**. Memakai mesin, tabel, dan penyimpanan fotografer (keputusan 43) **tanpa migrasi**: Tim WAM adalah satu baris `mw_photographers` dengan id tetap (`TEAM_ID`, `fotografer/team.ts`), dibuat saat foto pertama. Pengirim ditandai di 16 huruf pertama `client_id`, jadi intern hanya melihat dan menghapus fotonya sendiri, Panitia WAM semua. Pengiriman tetap berjalan saat pindah layar (`teamUploader.ts`). Admin WAM 2026, Fotografer bisa menyembunyikan dan menghapus; "Cabut tautan" pada Tim WAM menghentikan unggahan, "Tautan baru" membukanya lagi.
 - **Galeri, tab Acara** (pemilik, 27 Des 2026: "kenapa ada tombol back lagi, harusnya fotografer dan intern ini jadi 1 tab"; menggantikan daftar album dan nama tab "Fotografer" di keputusan 43 (h) dan unduhan dari baris daftar di keputusan 46): foto fotografer luar dan Tim WAM ada di satu tab, langsung tampil tanpa membuka album dulu, terbaru di atas dengan judul per hari. Di atasnya satu baris yang digeser ke samping: **Semua**, lalu satu kotak per sesi, hari, atau Umum (sampul, judul, tanggal, jumlah foto; `albumPlaces`). Album beberapa pengunggah untuk sesi yang sama menjadi satu kotak. Tidak ada tombol kembali kedua. Alamat tetap `?tab=fotografer&album=<id>`; satu id album mewakili semua album bersesi sama, dan `semua` (`ALL_ALBUMS`) semua album yang tampil, juga untuk Pilih semua dan Unduh semua (`scopeOf`, `fotografer/gallery.ts`). Album dan foto yang disembunyikan tetap tidak ikut. Acuan: OpenTable dan Google Maps (kategori foto digeser di atas foto).
 - **Bukan untuk intern**: Pengaturan tanpa "Deteksi misi otomatis"; Panduan dan bantuan menjelaskan Lapangan dan unggah foto, bukan absen.
@@ -1032,6 +1046,17 @@ Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_
 - **Ema:** tidak menyebut PIC, koordinator, atau tombol Hubungi; alat `kontak_bantuan` tidak ditawarkan; pertanyaan awal "Siapa PIC sesi berikutnya?" hilang.
 - **Admin WAM 2026:** isian PIC sesi, Koordinator, dan kartu Kontak panitia disembunyikan; "PIC tiap sesi" tidak dihitung lagi di "Yang belum beres". Nilai yang sudah tersimpan tidak diubah.
 - **Mengembalikan:** ubah saklar menjadi `true`, lalu rilis. Tidak ada kode yang dihapus, tanpa migrasi.
+
+## Spill Gelar Karya (27 Des 2026)
+
+Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca peserta sebelum diumumkan di malam sebelumnya, lalu dibuka langsung.
+
+- **Tempat**: Admin WAM 2026 → Moderasi & Acara → tab **Spill Gelar Karya**. Kartunya menampilkan yang dibaca peserta sekarang. Membuka meminta satu konfirmasi; merahasiakan tidak.
+- **Data**: `mw_settings.module_config.spill = { texts: { <id sesi>: { title, description } } }`. Ada = tertutup, tidak ada = terbuka (bawaan). Tanpa migrasi. Teks pengganti dibuat saat ditutup (`src/lib/main-wam/spill.ts`): sesi berjudul Gelar Karya, dan "Waktu Bebas" di hari yang sama. Baris `mw_sessions` dan `mw_guides` tidak pernah diubah.
+- **Yang tertutup**: semua pembaca lewat `allSessions` (Agenda, Detail sesi, Beranda, Ema, Momen, Misi, layar panitia lain), paragraf Panduan yang menyebut Gelar Karya, vote Gelar Karya selama masih menunggu (HP dan TV), dan notifikasi perubahan jadwal. Vote yang sudah dibuka selalu sampai ke jurinya.
+- **Yang tetap lengkap**: Rundown di Admin, Rundown live panitia, portal fotografer. Panitia dan Navigator bisa membacanya di sana.
+- **HP yang sedang terbuka** memuat ulang sendiri dalam setengah menit: kata versi jadwal memuat keadaan saklar.
+- Kode baru yang butuh judul atau keterangan sesi untuk peserta membacanya lewat `read.ts`, bukan langsung dari `mw_sessions` (dijaga `spill-server.test.ts`).
 
 ## Pilihan peserta yang bisa diatur (27 Des 2026, permintaan pemilik untuk olahraga pagi)
 
