@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { bingoTotal } from "@/lib/main-wam/bingo";
-import { karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
+import { karaokeBodWeight, karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
 import { EMPTY_SCORES, teamAverage, type GroupScores, type GroupStanding } from "@/lib/main-wam/klasemen";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
 import { readAllPages } from "../postgrest";
@@ -21,8 +21,9 @@ import { listGroupsReal } from "./read";
  *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride
  *   misi     its Misi kelompok in full (the highest entry per mission) plus the average of its members' Misi mandiri
  *   momen    the average of its members' Momen posts and gratitude bonuses; karbon: of their Jejak karbon
- *   karaoke  per performance: the audience's average and the BOD's average (each vote = its scores by the criteria's share)
- *            mixed by the BOD weight of mw_karaoke_state, x 10; nothing with "Ikut klasemen" off (karaokePoints)
+ *   karaoke  per performance: the average of every vote (its scores by the criteria's share), a BOD's counting the same,
+ *            or the audience's and the BOD's average mixed by the BOD weight of mw_karaoke_state when Admin set one,
+ *            x 10; nothing with "Ikut klasemen" off (karaokePoints)
  *   each game also takes the panitia's adjustments of its source; "vote" and "lain" go to adjustment
  * A table that is not there yet, or a read that fails, counts as 0: the Klasemen never breaks a screen.
  * Mode demo with no kelompok saved shows the sample kelompok (the only place the sample numbers remain).
@@ -92,7 +93,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   for (const group of groups) for (const key of ["misi", "momen", "karbon"] as const) add(group.id, key, teamAverage(own[key].get(group.id) ?? 0, group.members.length));
 
   // Karaoke Battle: the scores saved per performance (src/lib/main-wam/karaoke.ts, karaokePoints).
-  const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: Number(karaokeState?.bod_weight_pct ?? 60), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
+  const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: karaokeBodWeight(karaokeState?.bod_weight_pct), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
   for (const [group, points] of karaokePoints(karaokeVotes, karaokeSettings)) add(group, "karaoke", points);
 
   const bySource: Record<string, keyof GroupScores> = { gts: "gts", bingo: "bingo", karaoke: "karaoke", wahana: "wahana", misi: "misi" };

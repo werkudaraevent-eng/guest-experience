@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KARAOKE_CRITERIA, karaokeCriteriaSchema, karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "./karaoke";
+import { KARAOKE_CRITERIA, karaokeCriteriaSchema, karaokeBodWeight, karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "./karaoke";
 import { criteriaProblem, evenWeights, mixCriteria, mixSides, sidesText } from "./penilaian";
 import { parseVoteSettings, PLAIN_VOTE, STAGE_VOTE, topThree, voteSettingsSchema } from "./vote";
 
@@ -64,6 +64,16 @@ describe("Karaoke", () => {
     // 80 from the audience, 95 from the BOD: 80 x 40% + 95 x 60% = 89.
     expect(karaokePoints(votes, { includeStandings: true, bodWeight: 60 }).get("g1")).toBe(890);
     expect(karaokePoints(votes, { includeStandings: true, bodWeight: 60, criteria: parseKaraokeCriteria(null) }).get("g1")).toBe(890);
+  });
+
+  it("counts every vote the same without a BOD weight, however many BOD judged", () => {
+    const equal = (list: KaraokeVoteRow[]) => karaokePoints(list, { includeStandings: true, bodWeight: karaokeBodWeight(null) }).get("g1");
+    const crowd = Array.from({ length: 48 }, () => vote(85, 85, 85, false));
+    // 48 x 85 and one BOD of 60 or 95: one judge moves the result by 7 points, not by 210 as with 60%.
+    expect(equal([...crowd, vote(60, 60, 60, true)])).toBe(845);
+    expect(equal([...crowd, vote(95, 95, 95, true)])).toBe(852);
+    expect(equal([vote(70, 70, 70, true)])).toBe(700);
+    expect([null, undefined, "60", 60, 0].map(karaokeBodWeight)).toEqual([null, null, null, 60, 0]);
   });
 
   it("follows the percentages, and leaves out a criterion that is not used", () => {

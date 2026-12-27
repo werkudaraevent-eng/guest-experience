@@ -19,7 +19,7 @@ import { allMissions } from "../misi/read";
 import { gtsGameName, gtsSessionOpen } from "@/lib/main-wam/gts";
 import { exampleTells, peopleIn, peopleText } from "@/lib/main-wam/gts-nama";
 import { groupShares } from "@/lib/main-wam/misi/missions";
-import { inOrder, KARAOKE_CRITERIA, parseKaraokeCriteria, turnsOf } from "@/lib/main-wam/karaoke";
+import { inOrder, KARAOKE_CRITERIA, KARAOKE_EQUAL_MIGRATION, karaokeBodWeight, parseKaraokeCriteria, turnsOf } from "@/lib/main-wam/karaoke";
 import { effectiveStatus } from "@/lib/main-wam/vote";
 import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
 import { noteGameOpened } from "../game-notes";
@@ -153,7 +153,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
   if (karaokeR.error) adminFail(karaokeR.error);
   const karaokeRow = karaokeR.data;
   const karaoke = karaokeRow
-    ? { includeStandings: karaokeRow.include_standings !== false, bodWeight: num(karaokeRow.bod_weight_pct, KARAOKE_DEFAULTS.bodWeight), criteria: parseKaraokeCriteria(karaokeRow.criteria) }
+    ? { includeStandings: karaokeRow.include_standings !== false, bodWeight: karaokeBodWeight(karaokeRow.bod_weight_pct), criteria: parseKaraokeCriteria(karaokeRow.criteria) }
     : KARAOKE_DEFAULTS;
 
   if (votesR.error) adminFail(votesR.error);
@@ -351,7 +351,10 @@ async function saveKaraokeState(input: Extract<GameAction, { action: "karaoke_st
     }
     values.criteria = input.criteria;
   } else if (JSON.stringify(input.criteria) !== JSON.stringify(KARAOKE_CRITERIA)) throw mwWaiting(VOTE_SETTINGS_MIGRATION);
-  check(await client.from("mw_karaoke_state").upsert(values, { onConflict: "id" }));
+  const { error } = await client.from("mw_karaoke_state").upsert(values, { onConflict: "id" });
+  // 23502: the column still refuses an empty share, so the migration for equal votes has not run.
+  if (error?.code === "23502") throw mwWaiting(KARAOKE_EQUAL_MIGRATION);
+  if (error) adminFail(error);
 }
 
 /** A vote as the panitia saves it, then its status. A status that stays touches no time; opening goes the panitia's way (one open at a time, its own countdown). */

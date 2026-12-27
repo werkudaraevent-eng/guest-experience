@@ -7,6 +7,7 @@ import {
   inOrder,
   KARAOKE_CRITERIA,
   KARAOKE_SCREEN_MODES,
+  karaokeBodWeight,
   KaraokeRefusal,
   karaokeVoteRefusal,
   parseKaraokeCriteria,
@@ -61,7 +62,7 @@ export const karaokeRowOf = (row: Row): KaraokeRow => {
 };
 const readRows = () => db().from("mw_karaoke_battles").select("id,sort,group_a_id,group_b_id,scheduled_time,status").order("sort").limit(200);
 
-type Base = { migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number; criteria: KaraokeCriteria; groups: MwGroup[] };
+type Base = { migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number | null; criteria: KaraokeCriteria; groups: MwGroup[] };
 
 /** Admin's settings on the live row, with the criteria once migration 202612260021 has run. */
 export const readKaraokeState = (columns: string) =>
@@ -76,7 +77,7 @@ async function readBase(): Promise<Base> {
   ]);
   const groups = groupsR.data;
   if (rowsR.error) {
-    if (mwMissing(rowsR.error as DbError)) return { migrated: false, turns: [], live: DEFAULT_LIVE, bodWeight: 60, criteria: KARAOKE_CRITERIA, groups };
+    if (mwMissing(rowsR.error as DbError)) return { migrated: false, turns: [], live: DEFAULT_LIVE, bodWeight: null, criteria: KARAOKE_CRITERIA, groups };
     mwFail(rowsR.error as DbError, MIGRATION);
   }
   const state = stateR.error ? null : stateR.data;
@@ -89,8 +90,7 @@ async function readBase(): Promise<Base> {
     activeId: second ? secondTurnId(second) : activeId,
     voting: !!str(state?.voting_team),
   };
-  const weight = Number(state?.bod_weight_pct);
-  return { migrated: true, turns, live, bodWeight: Number.isFinite(weight) ? weight : 60, criteria: parseKaraokeCriteria(state?.criteria), groups };
+  return { migrated: true, turns, live, bodWeight: karaokeBodWeight(state?.bod_weight_pct), criteria: parseKaraokeCriteria(state?.criteria), groups };
 }
 
 const criteriaList = (criteria: KaraokeCriteria) => criteria.list.map(({ id, label }) => ({ id, label }));

@@ -110,6 +110,19 @@ describe("Game dan WLM with real data", () => {
     expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: true, list: [{ id: "vocal", label: "Vokal dan harmoni" }, { id: "stage", label: "Kostum" }] } });
   });
 
+  it("saves equal Karaoke votes, or a share for the BOD jury", async () => {
+    const fetch = answer({ ok: true, data: empty(), message: "ok" });
+    render(<GameAdmin initial={empty()} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Karaoke/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Semua suara setara/ }));
+    expect(screen.queryByLabelText("Juri BOD (%)")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan pengaturan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: null });
+    fireEvent.click(screen.getByRole("radio", { name: /Atur persen/ }));
+    expect(screen.getByLabelText("Juri BOD (%)")).toHaveProperty("value", "60");
+  });
+
   it("shows empty states and no sample content", () => {
     render(<GameAdmin initial={empty()} />);
     expect(screen.getByText("Belum ada spot")).toBeTruthy();

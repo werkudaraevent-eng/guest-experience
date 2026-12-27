@@ -18,11 +18,11 @@ import { listNames, peopleIn, peopleText, PHOTO_PEOPLE_MAX } from "@/lib/main-wa
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
 import { KARAOKE_SCORES, nextTurnTime } from "@/lib/main-wam/karaoke";
-import { criteriaProblem } from "@/lib/main-wam/penilaian";
+import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
-import { CriteriaFields, SidesFields } from "./PenilaianEditor";
+import { Choice, CriteriaFields, SidesFields } from "./PenilaianEditor";
 import { squarePhoto } from "./square-photo";
 import { VoteTab } from "./VoteTab";
 
@@ -481,7 +481,11 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               <input type="checkbox" checked={karaoke.includeStandings} onChange={e => setKaraoke({ ...karaoke, includeStandings: e.target.checked })} />
               Ikut Klasemen WAM
             </label>
-            <SidesFields bodWeight={karaoke.bodWeight} onChange={bodWeight => setKaraoke({ ...karaoke, bodWeight })} />
+            <Choice label="Siapa yang menilai" value={karaoke.bodWeight === null ? "setara" : "bobot"} onChange={value => setKaraoke({ ...karaoke, bodWeight: value === "setara" ? null : DEFAULT_BOD_WEIGHT })} options={[
+              { value: "setara", title: "Semua suara setara", text: "Satu orang satu suara, juri BOD dan peserta sama besar." },
+              { value: "bobot", title: "Atur persen juri dan peserta", text: "Misalnya juri BOD 60% dan peserta 40%." },
+            ]} />
+            {karaoke.bodWeight !== null && <SidesFields bodWeight={karaoke.bodWeight} onChange={bodWeight => setKaraoke({ ...karaoke, bodWeight })} />}
             {data.flexible ? (
               <>
                 <h3 className={css.cardTitle}>Kriteria, masing-masing 0 sampai 100</h3>
