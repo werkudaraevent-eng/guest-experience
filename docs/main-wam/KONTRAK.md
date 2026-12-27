@@ -798,7 +798,8 @@ bawahnya, satu baris per sumber poin, ditambah **Penyesuaian** bila panitia memb
 rincian selalu cocok dengan total. Lingkaran kelompok berisi foto tim atau gambar standarnya, bukan nomor kelompok (lihat bagian berikut),
 supaya nomor tidak terbaca sebagai peringkat. Selama saklar peringkat mati, peserta
 tidak melihat baris Klasemen WAM di Saya dan halamannya hanya layar kosong "Klasemen belum dibuka" (tanpa menyebut Award Night). BOD
-dan Panitia tetap melihat Klasemen lengkap, tanpa catatan apa pun.
+dan Panitia tetap melihat Klasemen lengkap, tanpa catatan apa pun. Tidak ada layar peserta atau layar TV yang menjelaskan kapan
+Klasemen dibuka; tempatnya dibiarkan kosong (pemilik, 26 Des 2026: "tidak usah disebutkan karena biarkan saja kosong").
 
 ## Gambar standar dan foto tiap kelompok (26 Des 2026, permintaan pemilik)
 
