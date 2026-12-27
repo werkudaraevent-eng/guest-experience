@@ -525,7 +525,7 @@ export const enPeserta: Record<keyof typeof idPeserta, string> = {
   "peserta.help.q.field.title": "How do I open a game or a vote?",
   "peserta.help.q.field.text": "Tap the rightmost tab at the bottom, then tap the game under Menu. The app always asks before a game or a vote opens for participants.",
   "peserta.help.q.upload.title": "How do I upload photos for participants?",
-  "peserta.help.q.upload.text": "Tap the rightmost tab, then Unggah ke Galeri. Check the album, tap Pilih foto, then Kirim. Sent the wrong one? Tap the photo on the same screen, then Hapus dari Galeri.",
+  "peserta.help.q.upload.text": "Tap the Upload tab at the bottom. Check the album, tap Pilih foto, then Kirim. Sent the wrong one? Tap the photo on the same screen, then Hapus dari Galeri.",
   "peserta.help.q.momen.title": "How do I send a photo?",
   "peserta.help.q.momen.text": "In the Moments tab, tap the camera button. You can undo a photo within 5 seconds, and with no signal the photo waits and sends itself.",
   "peserta.help.q.notif.title": "Notifications are not showing",

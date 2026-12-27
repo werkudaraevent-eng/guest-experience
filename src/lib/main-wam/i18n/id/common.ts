@@ -39,6 +39,7 @@ export const idCommon = {
   "shell.tab.agenda": "Agenda",
   "shell.tab.momen": "Momen",
   "shell.tab.saya": "Saya",
+  "shell.tab.unggah": "Unggah",
   "shell.tab.panitia": "Panitia",
   "shell.tab.monitoring": "Monitoring",
   "shell.tab.lapangan": "Lapangan",
