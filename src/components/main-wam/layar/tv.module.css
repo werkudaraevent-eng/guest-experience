@@ -154,10 +154,10 @@
 /* Penilaian: nama kelompok dan satu titik per orang, menyala saat nilainya masuk */
 .voting { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: calc(36 * var(--px)); padding: calc(36 * var(--px)) 0 calc(40 * var(--px)); color: var(--tv-strong); }
 .votingWho { display: flex; align-items: center; gap: calc(40 * var(--px)); min-width: 0; }
-.dots { --dot: min(calc(76 * var(--px)), calc(400 * var(--px) / var(--rows))); display: grid; grid-template-columns: repeat(var(--cols), var(--dot)); justify-content: space-between; gap: calc(24 * var(--px)) 0; }
-.voteDot { display: block; width: var(--dot); height: var(--dot); border-radius: 50%; border: calc(4 * var(--px)) solid var(--tv-line); }
-.voteDotOn { border-color: var(--mw-kicker-on-dark); background: var(--mw-kicker-on-dark); animation: voteIn 520ms var(--mw-ease-decelerate) both; }
-@keyframes voteIn { from { transform: scale(0.3); } 60% { transform: scale(1.18); } }
+.voters {
+  --face: min(calc(100 * var(--px)), calc(400 * var(--px) / var(--rows))); --face-ring: calc(4 * var(--px)); --face-line: var(--tv-line); --face-bg: var(--mw-kicker-on-dark); --face-text: var(--mw-brand-deep);
+  grid-template-columns: repeat(var(--cols), var(--face)); justify-content: space-between; gap: calc(20 * var(--px)) 0;
+}
 .votingCount { font-size: calc(44 * var(--px)); line-height: calc(52 * var(--px)); font-weight: 600; font-variant-numeric: tabular-nums; }
 .votingCount b { font-weight: 800; }
 .schedule { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(14 * var(--px)); margin: 0; padding: 0; list-style: none; }
@@ -186,7 +186,7 @@
 .placeNow .placeNo { color: var(--tv-live); }
 
 @media (prefers-reduced-motion: reduce) {
-  .dot, .big, .reveal, .voteDotOn, .reelStrip { animation: none; }
+  .dot, .big, .reveal, .reelStrip { animation: none; }
   .meter i, .teamBar i, .option, .piece { transition: none; }
 }
 

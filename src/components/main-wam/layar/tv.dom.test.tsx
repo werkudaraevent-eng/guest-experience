@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { LAYAR_GAMES, type KaraokeLayar, type LayarView, type VoteLayar } from "@/lib/main-wam/layar";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
 import { LayarTv } from "./LayarTv";
@@ -32,13 +32,19 @@ describe("Layar TV", () => {
     expect(screen.getByText("2 dari 3 sudah menilai")).toBeTruthy();
   });
 
-  it("Karaoke, penilaian: satu titik per orang, tanpa jam, kriteria, atau nilai", () => {
-    const view = sampleLayar("karaoke", NOW) as KaraokeLayar;
-    const { container } = tv({ ...view, counts: { audience: 40, audienceTotal: 55, bod: 1, bodTotal: 2 } });
-    const dots = screen.getByRole("img", { name: "41 dari 57 sudah menilai" });
-    expect(dots.children).toHaveLength(57);
-    expect([...dots.children].filter(dot => /voteDotOn/.test(dot.className))).toHaveLength(41);
-    expect(container.textContent).not.toMatch(/pukul|\d\d\.\d\d|vokal|lagu|tema|BOD/i);
+  it("Karaoke, penilaian: lingkaran kosong sampai orangnya menilai, lalu fotonya atau inisialnya; BOD tidak dipisah", () => {
+    const voters = [{ id: "a", initials: "AN", photo: "/foto/a" }, { id: "b", initials: "BT", photo: null }];
+    const view: KaraokeLayar = { ...sampleLayar("karaoke", NOW) as KaraokeLayar, voters, total: 58 };
+    for (const { container, unmount } of [() => tv(view), () => render(<LiveScreen initial={view} feedUrl={null} />)].map(show => show())) {
+      const faces = [...within(container).getByRole("img", { name: "2 dari 58 sudah menilai" }).children];
+      expect(faces).toHaveLength(58);
+      expect(faces.map(face => face.textContent).filter(Boolean)).toEqual(["AN", "BT"]);
+      expect(faces.map(face => face.querySelector("img")?.getAttribute("src")).filter(Boolean)).toEqual(["/foto/a"]);
+      expect(container.textContent).not.toMatch(/vokal|lagu|tema|BOD|penonton/i);
+      unmount();
+    }
+    const { container } = tv(view);
+    expect(container.textContent).not.toMatch(/pukul|\d\d\.\d\d/i);
   });
 
   it("Karaoke, urutan: berputar sekali sesudah diacak, dan HP tidak mendahului layar", () => {

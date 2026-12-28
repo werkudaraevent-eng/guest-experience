@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mic, ShieldCheck } from "lucide-react";
+import { Mic } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
@@ -13,8 +13,8 @@ import css from "../game.module.css";
 
 /**
  * Karaoke Battle HP peserta & BOD, dari data tersimpan (src/lib/server/main-wam/karaoke.ts). Kelompok
- * tampil bergiliran dan langsung dinilai, tanpa lawan (pemilik, 26 Des 2026). Peserta memberi satu nilai,
- * juri BOD menilai tiap kriteria, semuanya slider 1 sampai 100 (pemilik, 28 Des 2026). Nilai TIDAK PERNAH tampil di HP maupun layar besar; hanya
+ * tampil bergiliran dan langsung dinilai, tanpa lawan (pemilik, 26 Des 2026). Peserta dan
+ * juri BOD memakai layar yang sama persis, slider 1 sampai 100; hanya bobot akhirnya yang berbeda, dan itu tidak disebut di sini (pemilik, 28 Des 2026). Nilai TIDAK PERNAH tampil di HP maupun layar besar; hanya
  * jumlah suara masuk. Mode demo tanpa jadwal tersimpan: data contoh, nilai tidak dikirim.
  */
 export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
@@ -35,7 +35,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const performance = scoring?.id ?? null;
   const sent = !!performance && (view.demo ? sentLocal === performance : !!me.mine);
   const isEditing = !!performance && editing === performance;
-  const ready = me.isBod ? view.criteria.every(({ id }) => scores[id] !== undefined) : scores.score !== undefined;
+  const ready = view.criteria.every(({ id }) => scores[id] !== undefined);
   const names = new Intl.ListFormat("id-ID").format(view.criteria.map(item => item.label));
   const showForm = !!scoring && (!sent || isEditing);
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
@@ -56,7 +56,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
     }
     setSending(true);
     try {
-      const { data } = await praWamRequest<KaraokeView>(mainWamApi.karaoke, { method: "POST", json: { turnId: scoring.id, ...(me.isBod ? Object.fromEntries(view.criteria.map(({ id }) => [id, scores[id]])) : { score: scores.score }) } });
+      const { data } = await praWamRequest<KaraokeView>(mainWamApi.karaoke, { method: "POST", json: { turnId: scoring.id, ...Object.fromEntries(view.criteria.map(({ id }) => [id, scores[id]])) } });
       setView(data);
       setEditing(null);
       toast.show({ text: "Nilaimu terkirim", tone: "success" });
@@ -80,20 +80,19 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
           </div>
           <h2 className={css.heading}>{view.shuffling ? "Urutan sedang diacak" : turn?.group ?? "Karaoke Battle"}</h2>
           {scoring ? (
-            <p className={css.bodyDark}>Sudah menilai: {audience} / {audienceTotal} penonton · BOD {bod} / {bodTotal}</p>
+            <p className={css.bodyDark}>{audience + bod} dari {audienceTotal + bodTotal} sudah menilai</p>
           ) : (
             <p className={css.bodyDark}>{view.shuffling ? "Lihat putarannya di layar panggung." : !turn ? "Jadwal tampil belum diatur panitia." : turn.status === "selesai" ? "Penilaian untuk kelompok ini sudah ditutup." : "Penilaian dibuka panitia saat kelompok ini tampil."}</p>
           )}
-          {me.isBod && <Pill tone="gold"><ShieldCheck size={14} aria-hidden /> Penilaian BOD · {view.bodWeight === null ? "suara setara" : `bobot ${view.bodWeight}%`}</Pill>}
         </section>
 
         {!scoring ? (
           <section className={css.card}>
             <div className={css.row}>
-              <h2 className={css.heading}>{me.isBod ? "Yang dinilai" : "Cara menilai"}</h2>
+              <h2 className={css.heading}>Cara menilai</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>{me.isBod ? `${names}. ${view.criteria.length > 1 ? "Masing-masing dinilai" : "Dinilai"} 1 sampai ${KARAOKE_SCORE_MAX}.` : `Kelompok tampil bergiliran. Beri satu nilai, 1 sampai ${KARAOKE_SCORE_MAX}, untuk tiap kelompok, termasuk kelompokmu sendiri.`}</p>
+            <p className={css.body}>Kelompok tampil bergiliran. Nilai tiap kelompok, termasuk kelompokmu sendiri. {names}. {view.criteria.length > 1 ? "Masing-masing dinilai" : "Dinilai"} 1 sampai {KARAOKE_SCORE_MAX}.</p>
           </section>
         ) : showForm ? (
           <section className={css.card}>
@@ -101,9 +100,9 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
               <h2 className={css.heading}>Nilai {scoring.group}</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>{me.isBod ? "Geser nilai tiap kriteria, lalu kirim." : `Geser nilainya. 1 paling rendah, ${KARAOKE_SCORE_MAX} paling bagus.`} Bisa diubah selama penilaian dibuka.</p>
+            <p className={css.body}>{view.criteria.length > 1 ? "Geser nilai tiap kriteria, lalu kirim." : "Geser nilainya, lalu kirim."} 1 paling rendah, {KARAOKE_SCORE_MAX} paling bagus. Bisa diubah selama penilaian dibuka.</p>
 
-            {me.isBod ? view.criteria.map(item => {
+            {view.criteria.map(item => {
               const hint = karaokeHint(item);
               return (
                 <div key={item.id} className={css.scoreInputRow}>
@@ -115,7 +114,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
                   <ScoreSlider label={item.label} value={scores[item.id]} onChange={value => setScores(prev => ({ ...prev, [item.id]: value }))} />
                 </div>
               );
-            }) : <ScoreSlider label={`Nilai ${scoring.group}`} value={scores.score} onChange={score => setScores({ score })} />}
+            })}
 
             <Button block disabled={!ready || sending} onClick={submit}>
               {sent ? "Simpan perubahan nilai" : "Kirim nilai"}

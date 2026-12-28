@@ -4,7 +4,7 @@ import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Query } from "./fake-db.test-helper";
 
 /*
- * Karaoke Battle on the server: a participant gives one score 1 to 5, a BOD every criterion 1 to 10; who may score the kelompok on stage (every kelompok, its own too, outside a kelompok
+ * Karaoke Battle on the server: everyone gives every criterion 1 to 100; who may score the kelompok on stage (every kelompok, its own too, outside a kelompok
  * only BOD, only while that vote is open), one row per person per performance (sending again replaces
  * it), a BOD's row marked as the jury, the panitia's steps, and the Karaoke points of the Klasemen.
  * Made-up kelompok and people only.
@@ -71,7 +71,8 @@ function answer(q: Query) {
 
 const as = (id: string, roles: string[] = []) => ({ viewer: { id, name: "Contoh", roles, group: null }, settings: {} }) as unknown as MainWamContext;
 const jurorScores = { vocal: 80, stage: 70, creativity: 60, teamwork: 90 };
-const four = { score: 80 };
+const four = { vocal: 80, stage: 80, creativity: 80, teamwork: 80 };
+const lower = { vocal: 40, stage: 30, creativity: 20, teamwork: 10 };
 
 beforeEach(() => {
   newRequest(false);
@@ -94,10 +95,10 @@ describe("Karaoke vote rules", () => {
 
   it("keeps one row per person per performance: sending again replaces it", async () => {
     await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...four });
-    const view = await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, score: 40 });
+    const view = await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...lower });
     expect(votes).toHaveLength(1);
-    expect(votes[0]).toMatchObject({ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 40, stage: 40, creativity: 40, teamwork: 40 });
-    expect(view.me?.mine).toEqual({ score: 40 });
+    expect(votes[0]).toMatchObject({ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, ...lower });
+    expect(view.me?.mine).toEqual(lower);
     expect(view.counts).toEqual({ audience: 1, audienceTotal: 4, bod: 0, bodTotal: 2 });
   });
 
@@ -114,13 +115,13 @@ describe("Karaoke vote rules", () => {
     await expect(server.voteKaraoke(as("e-tamu-1"), { turnId: BATTLE, ...four })).rejects.toMatchObject({ status: 409, message: "Penilaian hanya untuk peserta kelompok dan BOD." });
   });
 
-  it("asks each side for its own scale: a BOD for every criterion, a participant for the one score", async () => {
-    await expect(server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, score: 50 })).rejects.toMatchObject({ status: 422 });
+  it("asks a participant for the same criteria as a BOD, every one of them", async () => {
     await expect(server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, vocal: 80, stage: 70, teamwork: 90 })).rejects.toMatchObject({ status: 422 });
-    await expect(server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...jurorScores })).rejects.toMatchObject({ status: 422 });
+    await expect(server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, vocal: 80 })).rejects.toMatchObject({ status: 422 });
     expect(votes).toEqual([]);
     const view = await server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, ...jurorScores });
     expect(view.me?.mine).toEqual(jurorScores);
+    expect((await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...jurorScores })).me?.mine).toEqual(jurorScores);
     expect(view.criteria.map(item => item.weight)).toEqual([40, 25, 20, 15]);
   });
 

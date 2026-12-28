@@ -223,7 +223,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
               <>
                 <span className={css.kickerDark}>NILAI {active?.group.toUpperCase()}</span>
                 <p className={css.stageVotes}>{audience + bodVotes} / {audienceTotal + bodTotal}</p>
-                <p className={css.bodyDark}>titik menyala, satu untuk tiap orang yang sudah menilai</p>
+                <p className={css.bodyDark}>foto muncul, satu untuk tiap orang yang sudah menilai</p>
               </>
             ) : screenMode === "selesai" ? (
               <>

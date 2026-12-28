@@ -1136,6 +1136,8 @@ export const layarPath = (key: string, game: string) => `/layar/${enc(key)}/${en
 export const layarApi = (key: string, game: string) => `/api/layar/${enc(key)}/${enc(game)}`;
 /** GET: a kelompok's photo for a big screen (the same key), a redirect to storage; `v` changes with the photo. */
 export const layarTeamPhotoApi = (key: string, number: number, version: string) => `/api/layar/${enc(key)}/tim/${number}${mwQuery({ v: version })}`;
+/** GET: the profile photo of someone who voted, for the Karaoke stage screen (the same key), a redirect to storage. */
+export const layarVoterPhotoApi = (key: string, employeeId: string, version?: string) => `/api/layar/${enc(key)}/orang/${enc(employeeId)}${mwQuery({ v: version })}`;
 
 /**
  * The photographer portal (keputusan 43): /wam2026/fotografer/{link}, no sign-in, for photographers from outside. The link

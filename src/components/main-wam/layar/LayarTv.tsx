@@ -15,6 +15,7 @@ import { VoteTv } from "./VoteTv";
 export function endOf(view: TvView): string | null {
   if (view.game === "guess-the-spot") return view.phase === "jalan" ? view.closesAt : null;
   if (view.game === "vote") return view.stage === "buka" ? view.closesAt : null;
+  if (view.game === "wahana") return view.phase === "jalan" ? view.endsAt : null;
   if (view.game === "night-bingo") return view.phase === "jalan" ? view.endsAt : null;
   return null;
 }
@@ -31,7 +32,7 @@ function screenOf(view: TvView, left: number | null, stale: boolean) {
     case "guess-the-spot": return <GtsTv view={view} left={left} stale={stale} />;
     case "karaoke": return <KaraokeTv view={view} stale={stale} />;
     case "night-bingo": return <BingoTv view={view} left={left} stale={stale} />;
-    case "wahana": return <WahanaTv view={view} stale={stale} />;
+    case "wahana": return <WahanaTv view={view} left={left} stale={stale} />;
     case "award-night": return <AwardTv view={view} stale={stale} />;
     case "vote": return <VoteTv key={`${view.title}|${view.stage === "hasil"}`} view={view} left={left} stale={stale} />;
   }

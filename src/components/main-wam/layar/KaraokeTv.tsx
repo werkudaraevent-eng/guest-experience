@@ -5,20 +5,15 @@ import { cx } from "@/components/main-wam/ui";
 import { justShuffled } from "@/lib/main-wam/karaoke";
 import { layarTurn, nextTurn, type KaraokeLayar } from "@/lib/main-wam/layar";
 import { Badge, TvFrame } from "./TvFrame";
+import { VoterFaces } from "./VoterFaces";
 import css from "./tv.module.css";
 
 const HOW = { lead: "Cara menilai", text: "Buka Agenda di aplikasi WAM, tekan Buka game, lalu nilai kelompok yang sedang tampil.", end: "Nilai tidak ditayangkan" };
 
-/** One dot per person who may score, lit once their vote is in; nobody is named and no score is shown (owner, 28 Dec 2026). */
-function VoteDots({ done, total }: { done: number; total: number }) {
-  const lit = Math.min(done, total);
-  // About 15 a row for a room of 60, so the grid keeps its shape for a smaller or larger one.
-  const columns = Math.max(1, Math.ceil(Math.sqrt(total * 3.75)));
-  return (
-    <div className={css.dots} style={{ "--cols": columns, "--rows": Math.max(1, Math.ceil(total / columns)) } as CSSProperties} role="img" aria-label={`${lit} dari ${total} sudah menilai`}>
-      {Array.from({ length: total }, (_, i) => <i key={i} className={cx(css.voteDot, i < lit && css.voteDotOn)} />)}
-    </div>
-  );
+/** About 15 a row for a room of 60, so the grid keeps its shape for a smaller or larger one. */
+function gridOf(people: number): CSSProperties {
+  const columns = Math.max(1, Math.ceil(Math.sqrt(people * 3.75)));
+  return { "--cols": columns, "--rows": Math.max(1, Math.ceil(people / columns)) } as CSSProperties;
 }
 
 /** How many names pass before the first place stops; every next place turns a little longer. */
@@ -72,15 +67,15 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
   );
 
   if (view.mode === "vote" && turn && view.voting) {
-    const { audience, audienceTotal, bod, bodTotal } = view.counts;
+    const voted = view.voters.length, people = Math.max(view.total, voted);
     return frame({ text: "Penilaian dibuka", live: true }, { lead: "Beri nilaimu", text: "Buka game Karaoke di aplikasi WAM." }, (
       <div className={css.voting}>
         <div className={css.votingWho}>
           <Badge group={turn.team.number} size="xl" />
           <h1 className={cx(css.plateName, turn.team.name.length > 9 && css.plateNameLong)}>{turn.team.name}</h1>
         </div>
-        <VoteDots done={audience + bod} total={audienceTotal + bodTotal} />
-        <p className={css.votingCount} aria-live="polite"><b>{audience + bod}</b> dari {audienceTotal + bodTotal} sudah menilai</p>
+        <VoterFaces className={css.voters} style={gridOf(people)} voters={view.voters} total={people} />
+        <p className={css.votingCount} aria-live="polite"><b>{voted}</b> dari {people} sudah menilai</p>
       </div>
     ));
   }
@@ -101,7 +96,7 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
     return frame({ text: "Sudah tampil" }, { lead: "Terima kasih", text: nextText }, (
       <div className={css.center}>
         <h1 className={css.title}>{turn.team.name}, terima kasih</h1>
-        <p className={css.desc}>Nilai penonton dan juri BOD sudah tersimpan.</p>
+        <p className={css.desc}>Semua nilai sudah tersimpan.</p>
       </div>
     ));
   }

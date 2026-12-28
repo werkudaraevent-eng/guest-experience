@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { keepPhotoUrls, secondsUntil, type TvView } from "@/lib/main-wam/layar";
+import { keepPhotoUrls, keepVoterPlaces, secondsUntil, type TvView } from "@/lib/main-wam/layar";
 
 /** How often a screen asks again: the TV (few of them) and a phone in the live page (many). */
 export const TV_POLL_MS = 5_000;
 export const PHONE_POLL_MS = 10_000;
 /** Award Night follows the MC: a press in Admin is on the screen within a moment. */
 export const AWARD_POLL_MS = 2_000;
-/** Karaoke: a dot per vote, and the shuffle right after the panitia's press. */
+/** Karaoke: a face per vote, and the shuffle right after the panitia's press. */
 export const KARAOKE_POLL_MS = 2_000;
+/** The same on the phones that watch along (many, so less often than the stage screen). */
+export const KARAOKE_PHONE_POLL_MS = 5_000;
 /** Failed reads in a row before the screen says it is reconnecting. */
 const STALE_AFTER = 3;
 
@@ -36,7 +38,7 @@ export function useLayar<T extends TvView>(initial: T, url: string | null, every
           if (!response.ok || !body.ok || !body.data) throw new Error("layar");
           if (stopped) return;
           offset.current = Date.parse(body.data.now) - Date.now();
-          setView(before => keepPhotoUrls(before, body.data!));
+          setView(before => keepVoterPlaces(before, keepPhotoUrls(before, body.data!)));
           setMisses(0);
         } catch { if (!stopped) setMisses(count => count + 1); }
       }

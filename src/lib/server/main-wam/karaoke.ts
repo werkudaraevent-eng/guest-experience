@@ -147,7 +147,7 @@ export async function karaokeView(context: MainWamContext): Promise<KaraokeView>
 }
 
 /**
- * My score for the kelompok on stage (one from a participant, every criterion from a BOD): refused outside a kelompok unless BOD,
+ * My score for the kelompok on stage, criterion by criterion: refused outside a kelompok unless BOD,
  * and when that performance's vote is not open. One row per person per performance (unique in the
  * table): sending again replaces it. A BOD's row is marked is_bod, the jury score.
  */
@@ -159,8 +159,8 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
   const voterGroup = groupOfPerson(base.groups, context.viewer.id);
   const refusal = karaokeVoteRefusal({ turn, live: base.live, voter: { groupId: voterGroup?.id ?? null, isBod } });
   if (refusal) throw new ServiceError(409, refusal);
-  const scores = karaokeVoteScores(input, isBod, base.criteria.list);
-  if (!scores) throw new ServiceError(422, isBod ? "Isi nilai setiap kriteria." : "Pilih nilai 1 sampai 100.");
+  const scores = karaokeVoteScores(input, base.criteria.list);
+  if (!scores) throw new ServiceError(422, "Isi nilai setiap kriteria.");
   const { error } = await db().from("mw_karaoke_votes").upsert({
     battle_id: turn!.id,
     team_group_id: turn!.groupId,

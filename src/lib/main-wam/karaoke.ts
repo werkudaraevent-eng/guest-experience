@@ -6,8 +6,8 @@ import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_TURNS, type KaraokeScreenMode } from "
  * Karaoke Battle as the screens see it, from the tables of migration 202612190003: mw_karaoke_battles
  * (one row per performance: the kelompok, its time, its status), mw_karaoke_state (the one live row:
  * screen mode, the performance on stage, whether it is being scored, BOD weight) and mw_karaoke_votes
- * (one row per person per performance, scores kept as 0 to 100, is_bod for the jury). The BOD jury gives every
- * criterion 1 to 10, a participant gives one score 1 to 5 (owner, 28 Dec 2026). The kelompok sing in
+ * (one row per person per performance, scores kept as 0 to 100, is_bod for the jury). Everyone gives every
+ * criterion 1 to 100, a participant the same ones as the BOD jury; only their share differs (owner, 28 Dec 2026). The kelompok sing in
  * turns and each is scored right after singing; nobody is paired against anybody (owner, 26 Dec 2026).
  * The server reads and writes them (src/lib/server/main-wam/karaoke.ts); this file is what both sides
  * share: the shapes, the bodies the APIs take, the panitia's steps (the server applies them to what is
@@ -36,11 +36,11 @@ export type KaraokeGroup = { id: string; name: string };
 /** The scores a vote holds; Admin names them, says which are used, and their share (owner, 26 Dec 2026). */
 export const KARAOKE_SCORES = ["vocal", "stage", "creativity", "teamwork"] as const;
 export type KaraokeScoreKey = (typeof KARAOKE_SCORES)[number];
-/** Every score is 1 to 100 (owner, 28 Dec 2026): a BOD's for each criterion, a participant's for the whole performance. */
+/** Every score is 1 to 100 (owner, 28 Dec 2026). */
 export const KARAOKE_SCORE_MIN = 1;
 export const KARAOKE_SCORE_MAX = 100;
-/** What one person gives: `score` from a participant, the criteria from a BOD. */
-export type KaraokeMarks = Partial<Record<KaraokeScoreKey | "score", number>>;
+/** What one person gives, criterion by criterion. */
+export type KaraokeMarks = Partial<Record<KaraokeScoreKey, number>>;
 export type KaraokeCriteria = Omit<Criteria, "list"> & { list: { id: KaraokeScoreKey; label: string; weight: number }[] };
 export const KARAOKE_CRITERIA: KaraokeCriteria = {
   even: false,
@@ -55,7 +55,7 @@ const HINTS: Record<KaraokeScoreKey, string> = {
   creativity: "Interpretasi atau aransemen lagu, kostum dan properti sesuai tema, koreografi orisinal",
   teamwork: "Seluruh anggota ikut tampil, gerak dan vokal sinkron, transisi rapi",
 };
-/** What a BOD looks at in a criterion of the owner's list; null once Admin gave it another name. */
+/** What to look at in a criterion of the owner's list; null once Admin gave it another name. */
 export const karaokeHint = ({ id, label }: { id: KaraokeScoreKey; label: string }): string | null =>
   (KARAOKE_CRITERIA.list.some(item => item.id === id && item.label === label) ? HINTS[id] : null);
 const isScoreKey = (id: string): id is KaraokeScoreKey => (KARAOKE_SCORES as readonly string[]).includes(id);
@@ -87,7 +87,7 @@ export type KaraokeView = {
   groups: KaraokeGroup[];
   /** The BOD jury's share in percent; null: every vote counts the same. */
   bodWeight: number | null;
-  /** What the BOD jury judges a performance on; weight in percent, null while every criterion counts the same. */
+  /** What everyone judges a performance on; weight in percent, null while every criterion counts the same. */
   criteria: { id: KaraokeScoreKey; label: string; weight: number | null }[];
   /** The order was shuffled a moment ago and is still turning on the stage screen: a phone waits with it. */
   shuffling?: boolean;
@@ -104,9 +104,7 @@ const mark = z.number().int().min(KARAOKE_SCORE_MIN).max(KARAOKE_SCORE_MAX).opti
 /** POST /karaoke: my score for the kelompok on stage (replacing mine while the vote is open). */
 export const karaokeVoteSchema = z.object({
   turnId: z.string().min(1).max(64),
-  /** A participant's one score. */
-  score: mark,
-  /** A BOD's criteria, only the ones in use; the server refuses a vote that misses one. */
+  /** The criteria, only the ones in use; the server refuses a vote that misses one. */
   vocal: mark,
   stage: mark,
   creativity: mark,
@@ -291,10 +289,8 @@ export type KaraokeVoteScores = Record<KaraokeScoreKey, number>;
 /** `creativity` is empty in a vote from before migration 202612280060. */
 export type KaraokeVoteRow = { battle_id: string; team_group_id: string; is_bod: boolean | null; vocal: number | null; stage: number | null; creativity?: number | null; teamwork: number | null };
 
-/** What one person gave as the saved scores; a participant's one score fills every criterion. Null while something is missing. */
-export function karaokeVoteScores(marks: KaraokeMarks, isBod: boolean, criteria: readonly { id: KaraokeScoreKey }[]): KaraokeVoteScores | null {
-  const { score } = marks;
-  if (!isBod) return score === undefined ? null : { vocal: score, stage: score, creativity: score, teamwork: score };
+/** What one person gave as the saved scores; a criterion not in use is 0. Null while something is missing. */
+export function karaokeVoteScores(marks: KaraokeMarks, criteria: readonly { id: KaraokeScoreKey }[]): KaraokeVoteScores | null {
   if (criteria.some(({ id }) => marks[id] === undefined)) return null;
   const of = (id: KaraokeScoreKey) => (criteria.some(item => item.id === id) ? marks[id] ?? 0 : 0);
   return { vocal: of("vocal"), stage: of("stage"), creativity: of("creativity"), teamwork: of("teamwork") };
@@ -303,7 +299,6 @@ export function karaokeVoteScores(marks: KaraokeMarks, isBod: boolean, criteria:
 /** A saved vote back as what was given, for the form. A vote given in the other role is not mine any more. */
 export function karaokeMarksOf(row: Partial<Record<KaraokeScoreKey | "is_bod", unknown>>, isBod: boolean, criteria: readonly { id: KaraokeScoreKey }[]): KaraokeMarks | null {
   if ((row.is_bod === true) !== isBod) return null;
-  if (!isBod) return { score: Number(row.vocal) };
   return Object.fromEntries(criteria.flatMap(({ id }) => (typeof row[id] === "number" ? [[id, row[id]]] : [])));
 }
 /** Migration 202612270030 lets `bod_weight_pct` be empty. */

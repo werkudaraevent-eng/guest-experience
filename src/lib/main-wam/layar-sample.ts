@@ -12,6 +12,9 @@ const teams = (done: number[]) => TEAMS.map((team, i) => ({ ...team, done: done[
 const later = (now: Date, seconds: number) => new Date(now.getTime() + seconds * 1000).toISOString();
 const side = (name: string) => ({ number: TEAMS.find(team => team.name === name)?.number ?? null, name });
 
+/** Invented initials: a sample shows no photo. */
+const VOTERS = "AN BT CK DW EP FR GS HM IL JN KR LD MY NP OS PA QT RB SF TG UW VC WR XN YD ZA AK BS CM DP EH FT".split(" ");
+
 export function sampleGtsLayar(now: Date): GtsLayar {
   return { game: "guess-the-spot", now: now.toISOString(), sample: true, phase: "jalan", title: "Guess the Spot", closesAt: later(now, 2_532), teams: teams([8, 7, 6, 9, 5, 8]), levelsDone: 134, levelsTotal: 300 };
 }
@@ -19,7 +22,7 @@ export function sampleKaraokeLayar(now: Date): KaraokeLayar {
   return {
     game: "karaoke", now: now.toISOString(), sample: true, mode: "vote", teams: TEAMS.map(({ number, name }) => ({ number, name })),
     turns: SAMPLE_KARAOKE_TURNS.map((t, i) => ({ id: t.id, order: i + 1, time: t.time, status: t.status, team: side(t.group) })),
-    activeId: SAMPLE_KARAOKE_TURNS[2].id, voting: true, counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 }, shuffledAt: null,
+    activeId: SAMPLE_KARAOKE_TURNS[2].id, voting: true, voters: VOTERS.map((initials, i) => ({ id: `contoh-${i}`, initials, photo: null })), total: 52, shuffledAt: null,
   };
 }
 export function sampleBingoLayar(now: Date, photos: LayarPhoto[] = []): BingoLayar {
@@ -27,7 +30,7 @@ export function sampleBingoLayar(now: Date, photos: LayarPhoto[] = []): BingoLay
 }
 export function sampleWahanaLayar(now: Date, photos: LayarPhoto[] = []): WahanaLayar {
   return {
-    game: "wahana", now: now.toISOString(), sample: true, done: 23, waiting: 4, rides: 12, photos,
+    game: "wahana", now: now.toISOString(), sample: true, phase: "jalan", startsAt: now.toISOString(), endsAt: later(now, 7800), done: 23, waiting: 4, rides: 12, photos,
     riding: [{ id: "r1", name: "Himalaya Coaster", people: 5 }, { id: "r2", name: "Pendulum 360", people: 4 }, { id: "r3", name: "Volcano Coaster", people: 2 }, { id: "r4", name: "Bumper Car", people: 1 }],
   };
 }

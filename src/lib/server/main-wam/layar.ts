@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { BINGO_SCHEDULE, bingoTimeLeft } from "@/lib/main-wam/bingo";
+import { activeTurn } from "@/lib/main-wam/karaoke";
 import { gtsGameName, gtsSessionOpen, gtsShownLevels } from "@/lib/main-wam/gts";
 import {
   LAYAR_GAMES, LAYAR_PHOTOS, LAYAR_TITLES, isLayarGame, isTvScreen, layarSession,
@@ -14,19 +15,22 @@ import { spillHidesVote } from "@/lib/main-wam/spill";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { effectiveStatus, optionGroup, topThree } from "@/lib/main-wam/vote";
 import { isLiveSlot } from "@/lib/main-wam/wahana";
+import { initialsOf } from "@/lib/pra-wam/photo";
 import { praWamSecret } from "@/lib/pra-wam/session-token";
-import { layarPath, layarTeamPhotoApi } from "@/lib/routes";
+import { layarPath, layarTeamPhotoApi, layarVoterPhotoApi } from "@/lib/routes";
 import { isSupabaseConfigured, ServiceError } from "../config";
 import { readAllPages } from "../postgrest";
+import { photoViewUrl } from "../pra-wam/photos";
 import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { awardLayar } from "./award-night";
-import { bingoHours } from "./bingo-jam";
+import { bingoHours, gameHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import type { MainWamContext } from "./gate";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { karaokeControlView } from "./karaoke";
 import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
+import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
 import { mainWamSettingsState, writeSettingsColumns } from "./settings";
 import { spillNow } from "./spill";
@@ -123,12 +127,16 @@ async function gtsLayar(now: Date): Promise<GtsLayar> {
 async function karaokeLayar(now: Date): Promise<KaraokeLayar> {
   const [view, { data: groups }] = await Promise.all([karaokeControlView(), listGroupsReal()]);
   if (view.demo) return sampleLayar("karaoke", now) as KaraokeLayar;
-  const { audience, audienceTotal, bod, bodTotal } = view.counts;
+  const turn = view.live.voting ? activeTurn(view.turns, view.live) : null;
+  // Read by the last write: a changed score moves to the end, and a screen keeps the places it already showed.
+  const votes = turn?.groupId ? first(await db().from("mw_karaoke_votes").select("voter_id").eq("battle_id", turn.id).eq("team_group_id", turn.groupId).order("updated_at").order("voter_id").limit(1000)) ?? [] : [];
+  const people = votes.length ? await mainWamPeople() : null;
   return {
     game: "karaoke", now: now.toISOString(), sample: false, mode: view.live.screenMode,
     teams: groups.map(({ number, name }) => ({ number, name })),
     turns: view.turns.map(t => ({ id: t.id, order: t.order, time: t.time, status: t.status, team: { number: groups.find(group => group.id === t.groupId)?.number ?? null, name: t.group } })),
-    activeId: view.live.activeId, voting: view.live.voting, counts: { audience, audienceTotal, bod, bodTotal }, shuffledAt: view.shuffledAt ?? null,
+    activeId: view.live.activeId, voting: view.live.voting, total: view.counts.audienceTotal + view.counts.bodTotal,
+    voters: votes.map(({ voter_id }) => ({ id: String(voter_id), initials: initialsOf(people?.get(String(voter_id))?.name ?? ""), photo: people?.get(String(voter_id))?.photo ?? null })), shuffledAt: view.shuffledAt ?? null,
   };
 }
 
@@ -147,15 +155,15 @@ async function bingoLayar(now: Date): Promise<BingoLayar> {
     startsAt: hours.startsAt, endsAt: hours.endsAt, venue: BINGO_SCHEDULE.venue,
     done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.cell_id)}`)).size, total: cells.length * groups.length,
     waiting: rows.length - sah.length,
-    photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "Night Bingo", groups),
+    photos: await newestPhotos(sah, row => str(row.cell_id), row => title.get(str(row.cell_id)) ?? "BNS DOSE Experience", groups),
   };
 }
 
 async function wahanaLayar(now: Date): Promise<WahanaLayar> {
   const rides = first(await db().from("mw_wahana_rides").select("id,name,active,is_reserve").order("sort").limit(200)) ?? [];
   if (!rides.length && (await demoOn())) return sampleLayar("wahana", now) as WahanaLayar;
-  const [{ data: groups }, rows, slots] = await Promise.all([
-    listGroupsReal(),
+  const [hours, { data: groups }, rows, slots] = await Promise.all([
+    gameHours("wahana"), listGroupsReal(),
     all((from, to) => db().from("mw_wahana_submissions").select("id,ride_id,group_id,file_key,status,created_at").in("status", ["sah", "ditinjau"])
       .order("created_at", { ascending: false }).order("id").range(from, to)),
     all((from, to) => db().from("mw_wahana_slots").select("id,ride_id,employee_id,expires_at,released_at").is("released_at", null).gt("expires_at", now.toISOString())
@@ -166,6 +174,7 @@ async function wahanaLayar(now: Date): Promise<WahanaLayar> {
   const name = new Map(rides.map(ride => [str(ride.id), str(ride.name)]));
   return {
     game: "wahana", now: now.toISOString(), sample: false,
+    phase: hours && bingoTimeLeft(hours, now.getTime()).kind, startsAt: hours?.startsAt ?? null, endsAt: hours?.endsAt ?? null,
     done: new Set(sah.map(row => `${str(row.group_id)}|${str(row.ride_id)}`)).size, waiting: rows.length - sah.length,
     rides: rides.filter(ride => ride.active !== false && ride.is_reserve !== true).length,
     riding: rides.map(ride => ({ id: str(ride.id), name: str(ride.name), people: new Set(live.filter(slot => slot.ride_id === ride.id).map(slot => str(slot.employee_id))).size }))
@@ -226,7 +235,7 @@ const READERS: Record<LayarGame, (now: Date) => Promise<LayarView>> = {
 };
 
 const CACHE_MS = 3_000;
-/** Karaoke's dots and shuffle follow the room: a fresh read more often, still one for every screen together. */
+/** Karaoke's faces and shuffle follow the room: a fresh read more often, still one for every screen together. */
 const KARAOKE_CACHE_MS = 1_500;
 const shared = new Map<LayarGame, { at: number; view: Promise<LayarView> }>();
 /** Tests start from an empty share. */
@@ -264,7 +273,20 @@ async function layarOpen(key: string): Promise<boolean> {
 export async function layarScreen(key: string, game: string): Promise<TvView | null> {
   if (!isTvScreen(game) || !(await layarOpen(key))) return null;
   const [view, teamPhotos] = await Promise.all([isLayarGame(game) ? layarView(game) : awardLayar(), teamPhotoUrls((group, version) => layarTeamPhotoApi(key, group.number, version))]);
-  return { ...view, teamPhotos };
+  return { ...withVoterPhotos(view, key), teamPhotos };
+}
+
+/** The app's own photo addresses ask for a sign-in, which a big screen does not have: the same photos through its key. */
+function withVoterPhotos(view: TvView, key: string): TvView {
+  if (view.game !== "karaoke") return view;
+  return { ...view, voters: view.voters.map(voter => ({ ...voter, photo: voter.photo && layarVoterPhotoApi(key, voter.id, new URLSearchParams(voter.photo.split("?")[1]).get("v") ?? undefined) })) };
+}
+
+/** How long a screen keeps the redirect: less than the storage address behind it lasts. */
+export const VOTER_PHOTO_CACHE = "private, max-age=3600";
+/** The storage address of someone's profile photo for a big screen, or null with a wrong key; without a photo a 404. */
+export async function layarVoterPhoto(key: string, employeeId: string): Promise<string | null> {
+  return (await layarOpen(key)) ? photoViewUrl(employeeId) : null;
 }
 
 /** The storage address of a kelompok's photo for a big screen, or null (same key as the screen itself). */

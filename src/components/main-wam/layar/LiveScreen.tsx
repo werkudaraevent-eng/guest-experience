@@ -9,7 +9,8 @@ import { mainWamPath } from "@/lib/routes";
 import css from "../game/game.module.css";
 import { endOf } from "./LayarTv";
 import live from "./live.module.css";
-import { PHONE_POLL_MS, useLayar, useSecondsLeft } from "./useLayar";
+import { KARAOKE_PHONE_POLL_MS, PHONE_POLL_MS, useLayar, useSecondsLeft } from "./useLayar";
+import { VoterFaces } from "./VoterFaces";
 
 type Head = { pill: string; on: boolean; title: string; text: string; count?: { value: number; of: string; total: number } };
 
@@ -25,7 +26,7 @@ function headOf(view: LayarView): Head {
     case "night-bingo":
       return { pill: view.phase === "jalan" ? "Langsung" : view.phase === "belum" ? `Mulai ${wibClock(view.startsAt)}` : "Selesai", on: view.phase === "jalan", title: "Kotak sah semua kelompok", text: `${view.waiting} foto sedang diperiksa panitia.`, count: { value: view.done, of: `dari ${view.total} kotak`, total: view.total } };
     case "wahana":
-      return { pill: "Langsung", on: true, title: "Wahana sah semua kelompok", text: `${view.waiting} foto sedang diperiksa panitia.`, count: { value: view.done, of: "wahana", total: 0 } };
+      return { pill: view.phase === "belum" && view.startsAt ? `Mulai ${wibClock(view.startsAt)}` : view.phase === "selesai" ? "Selesai" : "Langsung", on: view.phase === null || view.phase === "jalan", title: "Wahana sah semua kelompok", text: `${view.waiting} foto sedang diperiksa panitia.`, count: { value: view.done, of: "wahana", total: 0 } };
     case "vote": {
       const pill = { kosong: "Belum mulai", siap: "Segera dibuka", buka: "Langsung", tutup: "Ditutup", hasil: "Hasil" }[view.stage];
       if (view.stage === "kosong") return { pill, on: false, title: "Belum ada vote", text: "Vote dibuka panitia saat acaranya tiba." };
@@ -41,8 +42,8 @@ function headOf(view: LayarView): Head {
       if (turning(view)) return { pill: "Diacak", on: true, title: "Urutan sedang diacak", text: "Lihat putarannya di layar panggung." };
       const { name } = turn.team;
       if (view.mode === "vote" && view.voting) {
-        const { audience, audienceTotal, bod, bodTotal } = view.counts;
-        return { pill: "Penilaian dibuka", on: true, title: `Nilai ${name}`, text: bodTotal ? `Juri BOD: ${bod} dari ${bodTotal} sudah menilai.` : "", count: { value: audience, of: `dari ${audienceTotal} penonton sudah menilai`, total: audienceTotal } };
+        const voted = view.voters.length, total = Math.max(view.total, voted);
+        return { pill: "Penilaian dibuka", on: true, title: `Nilai ${name}`, text: "", count: { value: voted, of: `dari ${total} sudah menilai`, total } };
       }
       if (turn.status === "selesai") return { pill: "Selesai", on: false, title: `${name} sudah tampil`, text: next ? `Berikutnya pukul ${next.time}: ${next.team.name}.` : "Semua kelompok sudah tampil." };
       const on = turn.status === "berlangsung" || (view.mode === "tampil" && turn.id === view.activeId);
@@ -89,7 +90,7 @@ export function LiveClosed({ game }: { game: LayarGame }) {
 
 /** The participants' live view of a game: the big screen's own numbers, laid out for a phone. */
 export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: string | null }) {
-  const { view, stale, closed, clock } = useLayar(initial, feedUrl, PHONE_POLL_MS);
+  const { view, stale, closed, clock } = useLayar(initial, feedUrl, initial.game === "karaoke" ? KARAOKE_PHONE_POLL_MS : PHONE_POLL_MS);
   const left = useSecondsLeft(endOf(view), view.now, clock);
   const head = headOf(view);
   if (closed) return <LiveClosed game={view.game} />;
@@ -122,6 +123,12 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
               const option = view.options.find(item => item.id === id);
               return option && <div key={id} className={css.row}><span className={i === 0 ? css.title : css.heading}>{option.name}</span><Pill tone={i === 0 ? "primary" : "neutral"}>Juara {i + 1}</Pill></div>;
             })}
+          </section>
+        )}
+        {view.game === "karaoke" && view.mode === "vote" && view.voting && (
+          <section className={css.card}>
+            <h2 className={css.heading}>Yang sudah menilai</h2>
+            <VoterFaces className={live.voters} voters={view.voters} total={view.total} />
           </section>
         )}
         {view.game === "karaoke" && view.turns.length > 0 && !turning(view) && (
