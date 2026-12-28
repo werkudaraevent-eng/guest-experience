@@ -230,7 +230,7 @@ export function fieldReviews(counts: Record<FieldReview["key"], number>): FieldR
   const all: FieldReview[] = [
     { key: "momen", title: "Laporan di Momen", count: counts.momen, href: mainWamPath.moderation() },
     { key: "misi", title: "Foto misi", count: counts.misi, href: mainWamPath.gameControl("misi") },
-    { key: "bingo", title: "Foto Night Bingo", count: counts.bingo, href: mainWamPath.gameControl("bingo") },
+    { key: "bingo", title: "Foto BNS DOSE Experience", count: counts.bingo, href: mainWamPath.gameControl("bingo") },
     { key: "wahana", title: "Foto wahana", count: counts.wahana, href: mainWamPath.gameControl("wahana") },
   ];
   return all.filter(item => item.count > 0);

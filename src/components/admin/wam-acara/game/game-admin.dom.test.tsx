@@ -128,7 +128,7 @@ describe("Game dan WLM with real data", () => {
     expect(screen.getByText("Belum ada spot")).toBeTruthy();
     expect(screen.getByText("Belum ada game")).toBeTruthy();
     expect(screen.queryByText(/Alun-Alun Kota Batu/)).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: "Night Bingo" }));
+    fireEvent.click(screen.getByRole("tab", { name: "BNS DOSE Experience" }));
     expect(screen.getByText("0 dari 16 kotak sudah terisi.")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Isi/ })).toHaveLength(16);
   });
@@ -179,7 +179,7 @@ describe("Game dan WLM with real data", () => {
 
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {
     render(<GameAdmin initial={empty()} />);
-    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Game di kereta", "Karaoke Battle", "Night Bingo", "Wahana JTP1", "Vote", "Poin WLM"]);
+    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Game di kereta", "Karaoke Battle", "BNS DOSE Experience", "The Time Bank Race", "Vote", "Poin WLM"]);
     expect(screen.queryByText(/Kuis live/)).toBeNull();
   });
 

@@ -15,6 +15,7 @@ import { photoExtension, photoMime, sniffPhoto } from "@/lib/image-signature";
 import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
 import { mwWaiting, type DbError } from "../errors";
+import { readNewColumns, withNewColumns } from "../kolom-baru";
 import { allMissions } from "../misi/read";
 import { gtsGameName, gtsSessionOpen } from "@/lib/main-wam/gts";
 import { exampleTells, peopleIn, peopleText } from "@/lib/main-wam/gts-nama";
@@ -70,8 +71,8 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     client.from("mw_gts_spots").select("id,name,category,image_key,distractors,active").order("name").limit(500),
     client.from("mw_gts_sessions").select("id,title,sort,status,opens_at,closes_at").order("sort").limit(50),
     client.from("mw_gts_slots").select("session_id,level,spot_id,grid_size,target_sec,points_fast,points_slow,guess_bonus").limit(500),
-    client.from("mw_wahana_rides").select("id,name,tier,points,height_req,photo_rule,slots_per_group,active,is_reserve,sort,image_key").order("sort").limit(200),
-    client.from("mw_bingo_cells").select("id,row_idx,col_idx,category,title,description,points").order("row_idx").order("col_idx"),
+    readNewColumns(columns => client.from("mw_wahana_rides").select(columns).order("sort").limit(200), "id,name,tier,points,height_req,photo_rule,slots_per_group,active,is_reserve,sort,image_key", "about"),
+    readNewColumns(columns => client.from("mw_bingo_cells").select(columns).order("row_idx").order("col_idx"), "id,row_idx,col_idx,category,title,description,points", "place_name,about,image_key"),
     client.from("mw_bingo_settings").select("ai_auto_pass_pct,ai_review_pct,max_retries").eq("id", 1).maybeSingle(),
     client.from("mw_groups").select("id,number,name").order("number").limit(200),
     client.from("mw_karaoke_battles").select("id,sort,group_a_id,group_b_id,scheduled_time,status").order("sort").limit(200),
@@ -132,9 +133,10 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     active: row.active !== false,
     reserve: row.is_reserve === true,
     imageUrl: await imageUrl(row.image_key),
+    about: str(row.about),
   })));
 
-  const bingo = rows(bingoR).map(row => ({
+  const bingo = await Promise.all(rows(bingoR).map(async row => ({
     id: str(row.id),
     row: num(row.row_idx),
     col: num(row.col_idx),
@@ -142,7 +144,10 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     title: str(row.title),
     description: str(row.description),
     points: num(row.points),
-  }));
+    placeName: str(row.place_name),
+    about: str(row.about),
+    imageUrl: await imageUrl(row.image_key),
+  })));
   if (bingoSetR.error) adminFail(bingoSetR.error);
   const bingoSet = bingoSetR.data as Row | null;
   const bingoSettings = bingoSet
@@ -279,10 +284,14 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
         slots_per_group: input.slotsPerGroup, active: input.active, is_reserve: input.reserve,
       };
       if (input.id) {
-        const result = await client.from("mw_wahana_rides").update(values).eq("id", input.id).select("id");
+        const rideId = input.id;
+        const result = await withNewColumns({ about: input.about || null }, added => client.from("mw_wahana_rides").update({ ...values, ...added }).eq("id", rideId).select("id"));
         check(result);
         if (!result.data?.length) throw new ServiceError(404, "Wahana tidak ditemukan. Muat ulang halaman.");
-      } else check(await client.from("mw_wahana_rides").insert({ ...values, sort: await nextSort("mw_wahana_rides") }));
+      } else {
+        const sort = await nextSort("mw_wahana_rides");
+        check(await withNewColumns({ about: input.about || null }, added => client.from("mw_wahana_rides").insert({ ...values, ...added, sort })));
+      }
       break;
     }
     case "ride_active":
@@ -295,14 +304,17 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       break;
     }
     case "bingo_cell_save":
-      check(await client.from("mw_bingo_cells").upsert({
+      check(await withNewColumns({ place_name: input.placeName || null, about: input.about || null }, added => client.from("mw_bingo_cells").upsert({
         row_idx: input.row, col_idx: input.col, category: input.category, title: input.title,
-        description: input.description || null, points: input.points,
-      }, { onConflict: "row_idx,col_idx" }));
+        description: input.description || null, points: input.points, ...added,
+      }, { onConflict: "row_idx,col_idx" })));
       break;
-    case "bingo_cell_clear":
+    case "bingo_cell_clear": {
+      const cleared = await client.from("mw_bingo_cells").select("*").eq("row_idx", input.row).eq("col_idx", input.col);
       check(await client.from("mw_bingo_cells").delete().eq("row_idx", input.row).eq("col_idx", input.col), { inUse: IN_USE });
+      await removeStored([(cleared.data as Row[] | null)?.[0]?.image_key]);
       break;
+    }
     case "bingo_settings":
       check(await client.from("mw_bingo_settings").upsert({ id: 1, ai_auto_pass_pct: input.aiPass, ai_review_pct: input.aiReview, max_retries: input.maxRetries }, { onConflict: "id" }));
       break;
@@ -377,16 +389,22 @@ async function removeStored(keys: unknown[]): Promise<void> {
 
 export const GAME_PHOTO_MAX_BYTES = 6 * 1024 * 1024;
 
-/** A spot's or a ride's photo (JPG, PNG or WebP), stored privately; the old one is removed. */
-export async function setGamePhoto(kind: "spot" | "ride", id: string, bytes: Uint8Array): Promise<GameAdminData> {
+const PHOTO_OF = {
+  spot: { table: "mw_gts_spots", missing: "Spot tidak ditemukan. Muat ulang halaman." },
+  ride: { table: "mw_wahana_rides", missing: "Wahana tidak ditemukan. Muat ulang halaman." },
+  bingo: { table: "mw_bingo_cells", missing: "Kotak tidak ditemukan. Muat ulang halaman." },
+} as const;
+
+/** The photo of a spot, a ride or a BNS mission's place (JPG, PNG or WebP), stored privately; the old one is removed. */
+export async function setGamePhoto(kind: keyof typeof PHOTO_OF, id: string, bytes: Uint8Array): Promise<GameAdminData> {
   if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan foto belum disiapkan. Hubungi tim CoE.");
   if (!bytes.length || bytes.length > GAME_PHOTO_MAX_BYTES) throw new ServiceError(422, "Foto maksimal 6 MB.");
   const photo = sniffPhoto(bytes);
   if (photo === "heic") throw new ServiceError(422, "Foto HEIC belum bisa dipakai di sini. Simpan sebagai JPG lalu unggah lagi.");
   if (!photo) throw new ServiceError(422, "Berkas ini bukan foto JPG, PNG, atau WebP.");
-  const table = kind === "spot" ? "mw_gts_spots" : "mw_wahana_rides";
+  const { table, missing } = PHOTO_OF[kind];
   const found = rows(await db().from(table).select("image_key").eq("id", id));
-  if (!found.length) throw new ServiceError(404, kind === "spot" ? "Spot tidak ditemukan. Muat ulang halaman." : "Wahana tidak ditemukan. Muat ulang halaman.");
+  if (!found.length) throw new ServiceError(404, missing);
   const key = `main-wam/game/${kind}/${id}-${Date.now()}.${photoExtension[photo]}`;
   await putObject(key, bytes, photoMime[photo]);
   const updated = await db().from(table).update({ image_key: key }).eq("id", id);

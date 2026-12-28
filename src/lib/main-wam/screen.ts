@@ -116,9 +116,9 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "game": {
       const gameTitles: Record<string, string> = {
         "guess-the-spot": "Game di kereta",
-        "night-bingo": "Night Bingo",
+        "night-bingo": "BNS DOSE Experience",
         karaoke: "Karaoke Battle",
-        wahana: "Wahana Jatim Park 1",
+        wahana: "The Time Bank Race",
         vote: "Vote",
       };
       const gameTitle = gameTitles[second ?? ""] ?? "Game";
@@ -151,9 +151,9 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
         // The same names the game has everywhere else in the app, so nobody has to match two names on the spot.
         const ctrlTitles: Record<string, string> = {
           gts: "Game di kereta",
-          bingo: "Night Bingo",
+          bingo: "BNS DOSE Experience",
           karaoke: "Karaoke Battle",
-          wahana: "Wahana Jatim Park 1",
+          wahana: "The Time Bank Race",
           vote: "Vote",
           misi: "Foto misi",
           "award-night": "Kendali Award Night",

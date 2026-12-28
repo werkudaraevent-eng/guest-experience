@@ -8,7 +8,7 @@ import type { MainWamContext } from "./gate";
  * photo, max_retries stops a square, a lost race is 409, and the panitia's decisions are guarded on the
  * status they expect. Made-up kelompok and people only.
  */
-type Call = { table: string; op: string; args: unknown[]; filters: [string, unknown][] };
+type Call = { table: string; op: string; args: unknown[]; columns?: string; filters: [string, unknown][] };
 const db = vi.hoisted(() => ({
   calls: [] as Call[],
   answer: (() => ({ data: null, error: null })) as (call: Call) => { data: unknown; error: unknown },
@@ -20,7 +20,7 @@ function builder(table: string) {
   const call: Call = { table, op: "select", args: [], filters: [] };
   const chain: Record<string, unknown> = {};
   for (const op of ["insert", "update", "upsert", "delete"]) chain[op] = (...args: unknown[]) => { call.op = op; call.args = args; return chain; };
-  chain.select = () => chain;
+  chain.select = (columns?: string) => { call.columns = columns; return chain; };
   for (const name of ["eq", "in"]) chain[name] = (column: string, value: unknown) => { call.filters.push([`${name}:${column}`, value]); return chain; };
   for (const name of ["order", "limit", "single", "maybeSingle"]) chain[name] = () => chain;
   chain.then = (resolve: (value: unknown) => void) => { db.calls.push(call); resolve(db.answer(call)); };
@@ -94,6 +94,29 @@ async function ticket(ctx = context()) {
   return { cellId: CELL, key: start.key, token: start.token, size: 2048 };
 }
 const inserts = () => db.calls.filter(call => call.table === "mw_bingo_submissions" && call.op === "insert");
+
+describe("where a mission is played", () => {
+  const cell = { id: CELL, row_idx: 0, col_idx: 0, category: "Rides", title: "Mega Disco", description: null, points: 150 };
+  const board = (row: object, missing = false) => {
+    const before = db.answer;
+    db.answer = call => (call.table !== "mw_bingo_cells" ? before(call)
+      : missing && String(call.columns).includes("place_name") ? { data: null, error: { code: "42703", message: "column mw_bingo_cells.place_name does not exist" } } : { data: [row], error: null });
+    return bingo.bingoBoard(context());
+  };
+
+  it("comes with the square: its place, a sentence and a signed photo, or no photo yet", async () => {
+    const place = { place_name: "Mega Disco", about: "Cakram besar." };
+    expect((await board({ ...cell, ...place, image_key: "main-wam/game/bingo/a.jpg" })).cells[0].place).toEqual({ name: "Mega Disco", about: "Cakram besar.", imageUrl: "https://r2.example/view" });
+    expect((await board({ ...cell, ...place, image_key: null })).cells[0].place).toMatchObject({ imageUrl: null });
+    expect((await board({ ...cell, place_name: null })).cells[0]).not.toHaveProperty("place");
+  });
+
+  it("is left out before its migration; the board still opens", async () => {
+    const view = await board(cell, true);
+    expect(view.cells[0]).toMatchObject({ title: "Mega Disco" });
+    expect(view.cells[0]).not.toHaveProperty("place");
+  });
+});
 
 describe("a member sends a Bingo photo", () => {
   it("signs a key in the kelompok's own folder for that square", async () => {

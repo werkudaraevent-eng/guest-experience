@@ -11,6 +11,12 @@ describe("the game a rundown session holds", () => {
     expect(key("Vote kostum")).toBe("vote");
   });
 
+  it("knows the games by their new names", () => {
+    expect(key("BNS DOSE Experience")).toBe("night-bingo");
+    expect(key("Team Building: The Time Bank Race", "Game: Wahana Jatim Park 1")).toBe("wahana");
+    expect(key("Team Building: The Time-Bank Race")).toBe("wahana");
+  });
+
   it("reads a game's full name in the description when the title names none", () => {
     expect(gameOfSession({ title: "Kereta ke Malang", description: "Games on board: Guess the Spot di awal perjalanan." })).toEqual({ key: "guess-the-spot", label: "game di kereta", href: "/wam2026/game/guess-the-spot" });
     expect(key("Team Building", "Dimainkan: Wahana Jatim Park 1.")).toBe("wahana");

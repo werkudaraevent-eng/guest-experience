@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
   bestStatus, isLiveSlot, isWahanaPhotoKeyOf, personRides, rideUsers, sampleWahanaControlView, sampleWahanaView,
-  WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, WAHANA_TIERS, wahanaPhotoKey,
+  WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, WAHANA_TIERS, wahanaClosed, wahanaPhotoKey,
   type WahanaControlInput, type WahanaControlView, type WahanaPhotoConfirm, type WahanaPhotoStart, type WahanaSlotRow,
   type WahanaStatus, type WahanaSubmissionRow, type WahanaTierName, type WahanaView,
 } from "@/lib/main-wam/wahana";
@@ -34,7 +34,7 @@ const RIDE_COLUMNS = "id,name,tier,points,height_req,photo_rule,slots_per_group,
 const SLOT_COLUMNS = "id,ride_id,employee_id,claimed_at,expires_at,released_at";
 const SUBMISSION_COLUMNS = "id,ride_id,employee_id,photographer_id,status,review_note,created_at";
 
-type RideRow = { id: string; name: string; tier: string; points: number | null; height_req: string | null; photo_rule: string | null; slots_per_group: number | null; active: boolean | null; is_reserve: boolean | null; sort: number | null; image_key?: string | null };
+type RideRow = { id: string; name: string; tier: string; points: number | null; height_req: string | null; photo_rule: string | null; slots_per_group: number | null; active: boolean | null; is_reserve: boolean | null; sort: number | null; image_key?: string | null; about?: string | null };
 type Result = { data: unknown; error: DbError | null };
 
 const notMember = () => new ServiceError(403, "Kamu belum masuk kelompok. Hubungi panitia.");
@@ -42,6 +42,8 @@ const noRide = () => new ServiceError(404, "Wahana tidak ditemukan. Muat ulang h
 const rideOff = () => new ServiceError(409, "Wahana ini sedang dinonaktifkan panitia.");
 const noStorage = () => new ServiceError(503, "Penyimpanan foto belum disiapkan. Hubungi tim CoE.");
 const unknownUpload = () => new ServiceError(403, "Unggahan tidak dikenali. Ulangi dari awal.");
+const closed = { belum: "Slot baru bisa diambil setelah sesi dimulai.", selesai: "Waktu The Time Bank Race sudah habis. Slot tidak bisa diambil lagi." };
+const trialOf = (context: MainWamContext) => context.settings.mode === "uji";
 const slotGone = () => new ServiceError(409, "Slot wahana ini sudah lepas. Ambil slot lagi lalu kirim foto.");
 
 /** Rows, or 503 (menunggu migrasi) / the database's refusal. */
@@ -60,10 +62,11 @@ function myGroup(context: MainWamContext) {
   return group;
 }
 
-/** Every ride; `migrated: false` before migration 202612190003. Without migration 0005 there is no image_key. */
+/** Every ride; `migrated: false` before migration 202612190003. Without 0005 there is no image_key, without 202612280070 no about. */
 async function readRides(): Promise<{ migrated: boolean; rows: RideRow[] }> {
   const read = (columns: string) => db().from("mw_wahana_rides").select(columns).order("sort").limit(200);
-  let result: Result = await read(`${RIDE_COLUMNS},image_key`);
+  let result: Result = await read(`${RIDE_COLUMNS},image_key,about`);
+  if (result.error && mwMissing(result.error)) result = await read(`${RIDE_COLUMNS},image_key`);
   if (result.error && mwMissing(result.error)) result = await read(RIDE_COLUMNS);
   if (result.error && mwMissing(result.error)) return { migrated: false, rows: [] };
   return { migrated: true, rows: must<RideRow>(result) };
@@ -109,7 +112,7 @@ export async function wahanaView(context: MainWamContext, now = Date.now()): Pro
 
   if (!realGroup || !rides.migrated) {
     return {
-      hours, sample: false, ready, group: null, points: 0, members: [], submissions: [],
+      hours, trial: trialOf(context), sample: false, ready, group: null, points: 0, members: [], submissions: [],
       rides: await Promise.all(shown.map(async ride => rideView(ride, await imageUrl(ride.image_key), [], [], me, new Map(), now))),
     };
   }
@@ -132,7 +135,7 @@ export async function wahanaView(context: MainWamContext, now = Date.now()): Pro
   const rideName = new Map(rides.rows.map(ride => [ride.id, ride.name]));
 
   return {
-    hours, sample: false, ready, group: { id: group.id, number: group.number, name: group.name }, points,
+    hours, trial: trialOf(context), sample: false, ready, group: { id: group.id, number: group.number, name: group.name }, points,
     members: [...nameOf.keys()].map(id => ({ id, name: name(id), count: personRides(id, play.slots, play.submissions, now).size }))
       .sort((a, b) => a.name.localeCompare(b.name, "id")),
     rides: await Promise.all(shown.map(async ride => rideView(ride, await imageUrl(ride.image_key), play.slots, play.submissions, me, nameOf, now))),
@@ -148,7 +151,7 @@ function rideView(ride: RideRow, image: string | null, slots: WahanaSlotRow[], s
   const mine = live.find(slot => slot.employee_id === me) ?? null;
   return {
     id: ride.id, name: ride.name, tier: tierOf(ride.tier), points: ride.points ?? 0,
-    heightReq: ride.height_req ?? "", photoRule: ride.photo_rule ?? "", active: ride.active !== false, imageUrl: image,
+    heightReq: ride.height_req ?? "", ...(ride.about ? { about: ride.about } : {}), photoRule: ride.photo_rule ?? "", active: ride.active !== false, imageUrl: image,
     slotsTotal: Math.max(0, ride.slots_per_group ?? 0), slotsTaken: rideUsers(ride.id, slots, submissions, now).size,
     mine: !!mine, myExpiresAt: mine?.expires_at ?? null,
     holders: [...new Set(live.map(slot => slot.employee_id))].map(id => ({ id, name: names.get(id) ?? "Peserta", me: id === me })),
@@ -159,16 +162,18 @@ function rideView(ride: RideRow, image: string | null, slots: WahanaSlotRow[], s
 /* ── Claiming a slot ──────────────────────────────────────────────────────────────────────────── */
 
 /**
- * Take a slot on a ride for 45 minutes. Refused when I already rode it (photo sent), when I reached 3 rides, or when
+ * Take a slot on a ride for 45 minutes, while the session runs. Refused when I already rode it (photo sent), when I reached 3 rides, or when
  * my kelompok's slots for it are used up. My other live slot is released (one at a time). Holding it already: no change.
  */
 export async function claimWahanaSlot(context: MainWamContext, rideId: string, now = Date.now()): Promise<WahanaView> {
   const group = myGroup(context);
   const me = context.viewer.id;
   const ride = await readRide(rideId);
-  const play = await groupPlay(group.id);
+  const [play, hours] = await Promise.all([groupPlay(group.id), gameHours("wahana")]);
   const live = play.slots.filter(slot => isLiveSlot(slot, now));
   if (live.some(slot => slot.ride_id === ride.id && slot.employee_id === me)) return wahanaView(context, now);
+  const shut = wahanaClosed(hours, now, trialOf(context));
+  if (shut) throw new ServiceError(409, closed[shut]);
   if (play.submissions.some(row => row.ride_id === ride.id && row.employee_id === me && row.status !== "ditolak")) {
     throw new ServiceError(409, "Foto kamu di wahana ini sudah terkirim. Pilih wahana lain.");
   }

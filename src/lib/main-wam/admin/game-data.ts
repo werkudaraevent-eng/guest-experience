@@ -33,8 +33,12 @@ export type GameGtsSession = { id: string; title: string; status: GameStatus; wi
 export type GameRide = {
   id: string; name: string; tier: RideTier; points: number; heightReq: string; photoRule: string;
   slotsPerGroup: number; active: boolean; reserve: boolean; imageUrl: string | null;
+  /** What the ride is, in one sentence. */
+  about: string;
 };
-export type GameBingoCell = { id: string; row: number; col: number; category: BingoCategory; title: string; description: string; points: number };
+export type GameBingoCell = { id: string; row: number; col: number; category: BingoCategory; title: string; description: string; points: number;
+  /** Where the mission is played (empty: anywhere in BNS), what one does there, and its photo. */
+  placeName: string; about: string; imageUrl: string | null };
 export type GameBingoSettings = { aiPass: number; aiReview: number; maxRetries: number };
 export type GameGroup = { id: string; number: number; name: string };
 /** One Karaoke performance: one kelompok on stage. */
@@ -117,6 +121,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     points: z.number().int().min(1).max(10_000),
     heightReq: text(80),
     photoRule: text(300),
+    about: text(200),
     slotsPerGroup: z.number().int().min(1).max(10),
     active: z.boolean(),
     reserve: z.boolean(),
@@ -130,6 +135,8 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     category: z.enum(["Rides", "Arcade", "Landmark", "Chill"]),
     title: name(80),
     description: text(300),
+    placeName: text(80),
+    about: text(200),
     points: z.number().int().min(1).max(10_000),
   }),
   z.object({ action: z.literal("bingo_cell_clear"), row: z.number().int().min(0).max(BINGO_SIZE - 1), col: z.number().int().min(0).max(BINGO_SIZE - 1) }),
@@ -174,11 +181,11 @@ export function sampleGameAdminData(): GameAdminData {
     rides: SAMPLE_WAHANA_RIDES.map((ride, idx) => ({
       id: ride.id, name: ride.name, tier: ride.tier as RideTier, points: ride.points, heightReq: ride.heightReq,
       photoRule: "Foto kelompok terlihat papan nama wahana.", slotsPerGroup: 3, active: ride.active, reserve: Boolean(ride.reserve),
-      imageUrl: `/wam/demo/foto-${String((idx % 8) + 1).padStart(2, "0")}.svg`,
+      about: "", imageUrl: `/wam/demo/foto-${String((idx % 8) + 1).padStart(2, "0")}.svg`,
     })),
     bingo: SAMPLE_BINGO_CELLS.map(cell => ({
       id: cell.id, row: cell.row, col: cell.col, category: cell.category as BingoCategory, title: cell.title,
-      description: `Bukti foto kategori ${cell.category} di area Batu Night Spectacular.`, points: cell.points,
+      description: `Bukti foto kategori ${cell.category} di area Batu Night Spectacular.`, points: cell.points, placeName: "", about: "", imageUrl: null,
     })),
     bingoSettings: BINGO_DEFAULTS,
     groups,

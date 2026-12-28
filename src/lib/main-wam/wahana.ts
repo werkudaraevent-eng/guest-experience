@@ -9,6 +9,8 @@ import { SAMPLE_WAHANA_RIDES } from "./sample-v2";
  *     (45 minutes). A person holds one live slot at a time: taking another ride releases the one before.
  *   - A ride's slots for a kelompok (slots_per_group) are used by its members with a live slot there and its members
  *     with a sent photo there that was not rejected.
+ *   - Slots are taken only during the session in the rundown (wahanaClosed); mode uji leaves them open for the testers,
+ *     and without a session in the rundown nothing is closed. A photo for a slot already held may still be sent after it.
  *   - A person rides at most 3 different rides (the same two kinds of use).
  *   - A photo (mw_wahana_submissions) is of the rider, who holds a live slot on that ride; the sender is the
  *     photographer (often a teammate outside the fence). Sending it releases the rider's slot, so they may take
@@ -65,6 +67,12 @@ export function bestStatus(statuses: readonly string[]): WahanaStatus | null {
   return null;
 }
 
+/** Why no slot may be taken now: the session has not started, or it is over. Null while it runs, without hours, and in a trial. */
+export function wahanaClosed(hours: { startsAt: string; endsAt: string } | null, now: number, trial = false): "belum" | "selesai" | null {
+  if (!hours || trial) return null;
+  return now < Date.parse(hours.startsAt) ? "belum" : now >= Date.parse(hours.endsAt) ? "selesai" : null;
+}
+
 /* ── What the screens get ─────────────────────────────────────────────────────────────────────── */
 
 export type WahanaPerson = { id: string; name: string; me: boolean };
@@ -74,6 +82,8 @@ export type WahanaRideView = {
   tier: WahanaTierName;
   points: number;
   heightReq: string;
+  /** What the ride is, in one sentence. */
+  about?: string;
   photoRule: string;
   active: boolean;
   imageUrl: string | null;
@@ -91,6 +101,8 @@ export type WahanaSubmissionView = { id: string; rideId: string; rideName: strin
 export type WahanaView = {
   /** The Wahana session's hours in the published rundown; null when the rundown has none (the screen then shows no hours). */
   hours: { startsAt: string; endsAt: string } | null;
+  /** Mode uji: the testers may take a slot outside the session's hours too. */
+  trial: boolean;
   /** Mode demo's sample: the screen acts locally, nothing is sent. */
   sample: boolean;
   /** The tables are there and storage is set up (a photo can be sent). */
@@ -154,7 +166,7 @@ const SAMPLE_PROGRESS = [
 export function sampleWahanaView(): WahanaView {
   return {
     hours: { startsAt: "2027-01-07T09:00:00+07:00", endsAt: "2027-01-07T12:30:00+07:00" },
-    sample: true, ready: false,
+    trial: false, sample: true, ready: false,
     group: { id: "sample-1", number: 1, name: "OPUS" },
     points: 655,
     members: SAMPLE_PROGRESS.map((member, index) => ({ id: `sample-m-${index + 1}`, ...member })),

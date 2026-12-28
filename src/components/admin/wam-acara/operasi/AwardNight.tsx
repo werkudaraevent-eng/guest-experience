@@ -23,7 +23,7 @@ function openWork(data: AwardAdminData): string[] {
   if (!data.waiting) return ["Antrean foto belum bisa dibaca. Periksa sendiri sebelum mengunci."];
   const { misi, bingo, wahana } = data.waiting;
   return [
-    ...([[misi, "foto misi"], [bingo, "foto Night Bingo"], [wahana, "foto Wahana"]] as const).flatMap(([count, what]) => (count ? [`${count} ${what} menunggu keputusan.`] : [])),
+    ...([[misi, "foto misi"], [bingo, "foto BNS DOSE Experience"], [wahana, "foto The Time Bank Race"]] as const).flatMap(([count, what]) => (count ? [`${count} ${what} menunggu keputusan.`] : [])),
     ...(data.karaokeOpen ? ["Penilaian Karaoke Battle masih dibuka."] : []),
   ];
 }
