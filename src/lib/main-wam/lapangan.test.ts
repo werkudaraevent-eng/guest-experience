@@ -32,13 +32,14 @@ describe("what is on", () => {
 describe("Game di kereta", () => {
   const first = sampleGtsControlView().sessions[0];
   const view = (patch: Partial<GtsControlSession>, photo = true): GtsControlView =>
-    ({ sample: false, migrated: true, sessions: [{ ...first, id: "g1", title: "Sesi 1", open: false, closesAt: null, status: "belum", levels: first.levels.map(level => ({ ...level, hasPhoto: photo })), ...patch }] });
+    ({ sample: false, migrated: true, closing: { at: at("17:02").toISOString(), arrival: true }, sessions: [{ ...first, id: "g1", title: "Sesi 1", open: false, closesAt: null, status: "belum", levels: first.levels.map(level => ({ ...level, hasPhoto: photo })), ...patch }] });
 
   it("is opened with one button that says what it does to the participants", () => {
     const [item] = gtsItems(view({}), true);
     expect(item).toMatchObject({ key: "guess-the-spot:g1", state: "belum", front: true, joined: [] });
     expect(main(item)).toMatchObject({ label: "Buka game", call: { game: "guess-the-spot", json: { id: "g1", action: "buka" } } });
-    expect(main(item)!.confirm!.body).toMatch(/notifikasi/);
+    expect(main(item)!.confirm!.body).toBe("Semua peserta mendapat notifikasi dan bisa main sampai kereta tiba.");
+    expect(gtsItems(view({ autoOpenAt: at("13:00").toISOString() }), false)[0].status).toBe("Terbuka sendiri jam 13.00.");
     expect(gtsItems(view({}), false)[0].front).toBe(false);
   });
 

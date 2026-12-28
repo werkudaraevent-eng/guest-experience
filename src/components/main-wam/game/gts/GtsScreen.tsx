@@ -4,14 +4,13 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { CheckCircle2, Eye, ImageOff, MapPinned, Play, RotateCcw, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, useToast } from "@/components/main-wam/ui";
-import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsNameAnswer, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
-import { bestScores, closeName, listNames, namesShare, peopleIn, sureName } from "@/lib/main-wam/gts-nama";
+import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsQuestion, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
 import css from "../game.module.css";
+import { ClueGame } from "./ClueGame";
 import { GtsTips } from "./GtsTips";
 import { peeksFor, peeksUsed, savePeeks } from "./peeks";
-import { PersonGuess } from "./PersonGuess";
 
 /** The list of sessions asks again this often: the panitia opens a session while everyone waits on this screen. */
 const HUB_POLL_MS = 15_000;
@@ -32,9 +31,10 @@ function photoLoaded(url: string): Promise<boolean> {
   });
 }
 
-/** What the guess earned, for the level on the screen; `names` for a colleagues' photo. */
-type LevelResult = { names: GtsNameAnswer[]; points: number };
-type PlayResult = { attempt: GtsAttemptView; durationSec: number | null };
+type PlayResult = { attempt: GtsAttemptView; durationSec: number | null; question?: GtsQuestion };
+
+/** What of a level belongs to its question. */
+const asked = ({ id, imageUrl, person, clues, options }: GtsQuestion) => ({ question: id, imageUrl, person, clues, options });
 
 /** One piece of the spot's photo: the photo scaled to the grid, shifted to the piece's place. */
 function pieceStyle(url: string, grid: number, piece: number): CSSProperties {
@@ -52,8 +52,9 @@ function sessionPill(session: GtsSessionView): { tone: "success" | "neutral"; te
 
 /**
  * Game di kereta (FigCraft halaman 20): Guess the Spot dan Guess the Person, masing-masing satu kartu dengan namanya
- * sendiri. Guess the Spot: 4 tingkat wajib + 1 bonus, tukar keping + tebak tempat dari 4 pilihan. Guess the Person:
- * foto teman, nama orangnya diketik. Satu kali jawab per tingkat. Petunjuknya sekali di Cara main (GtsTips), sebelum waktu berjalan.
+ * sendiri. Guess the Spot: 4 tingkat wajib + 1 bonus, tukar keping + tebak tempat dari 4 pilihan, satu kali jawab per
+ * tingkat; petunjuknya sekali di Cara main (GtsTips), sebelum waktu berjalan. Guess the Person: lima clue per orang (ClueGame).
+ * Kapan dimainkan ditulis dengan kata, bukan jam (pemilik, 28 Des 2026).
  */
 export function GtsScreen({ initial }: { initial: GtsView }) {
   const [view, setView] = useState<GtsView>(initial);
@@ -69,7 +70,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   const [solved, setSolved] = useState(false);
   const [guessed, setGuessed] = useState<string | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
-  const [result, setResult] = useState<LevelResult | null>(null);
+  const [result, setResult] = useState<number | null>(null);
   const [samplePoints, setSamplePoints] = useState(0);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -81,15 +82,15 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   const points = view.sample ? samplePoints : view.points;
   const photo = level?.imageUrl ?? null;
 
-  /** The level's state in the view after the server answered. */
-  function keepAttempt(sIdx: number, lIdx: number, attempt: GtsAttemptView) {
+  /** The level's state in the view after the server answered; a start may bring another question than the list had (the panitia changed the bank since). */
+  function keepAttempt(sIdx: number, lIdx: number, attempt: GtsAttemptView, question?: GtsQuestion) {
     setView(prev => {
       const before = prev.sessions[sIdx]?.levels[lIdx]?.attempt;
       const gained = attempt.done && !before?.done ? attempt.points : 0;
       return {
         ...prev,
         points: prev.points + gained,
-        sessions: prev.sessions.map((s, i) => (i !== sIdx ? s : { ...s, levels: s.levels.map((l, j) => (j !== lIdx ? l : { ...l, attempt })) })),
+        sessions: prev.sessions.map((s, i) => (i !== sIdx ? s : { ...s, levels: s.levels.map((l, j) => (j !== lIdx ? l : { ...l, ...(question && (question.person || question.id !== l.question) ? asked(question) : {}), attempt })) })),
       };
     });
   }
@@ -131,7 +132,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   function showAttempt(attempt: GtsAttemptView) {
     setGuessed(attempt.guessed);
     setAnswer(attempt.answer);
-    setResult({ names: attempt.names ?? [], points: attempt.points });
+    setResult(attempt.points);
   }
 
   async function startLevel(sIdx: number, nextLevelIdx: number) {
@@ -164,7 +165,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     setBusy(true);
     try {
       const { data } = await mwRequest<PlayResult>(mainWamApi.gts, { method: "POST", json: { action: "mulai", sessionId: view.sessions[sIdx].id, level: target.level } });
-      keepAttempt(sIdx, nextLevelIdx, data.attempt);
+      keepAttempt(sIdx, nextLevelIdx, data.attempt, data.question);
       if (data.attempt.done) {
         setBoard(Array.from({ length: target.grid * target.grid }, (_, i) => i));
         setSolved(true);
@@ -208,25 +209,14 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     }
   }
 
-  async function submitGuess(guess: string | string[]) {
+  async function submitGuess(guess: string) {
     if (guessed || !session || !level) return;
-    setGuessed(typeof guess === "string" ? guess : listNames(guess));
+    setGuessed(guess);
     if (view.sample) {
       const right = level.sampleAnswer ?? "";
-      if (typeof guess !== "string") {
-        const people = peopleIn(right);
-        const scores = bestScores(guess.map(name => people.map(fullName => sureName(name, { fullName }) ?? closeName(name, { fullName }))));
-        const points = gtsPoints(level, 0, namesShare(scores, people.length));
-        setAnswer(listNames(people));
-        setResult({ names: guess.map((typed, index) => ({ typed, score: scores[index] })), points });
-        setSamplePoints(p => p + points);
-        return;
-      }
-      const choice = guess;
-      const ok = gtsGuessRight(choice, right);
-      const earned = gtsPoints(level, 0, ok);
+      const earned = gtsPoints(level, 0, gtsGuessRight(guess, right));
       setAnswer(right);
-      setResult({ names: [], points: earned });
+      setResult(earned);
       setSamplePoints(p => p + earned);
       return;
     }
@@ -253,8 +243,20 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   const wajib = (s: GtsSessionView) => s.levels.filter(l => l.level < 5).length;
   const bonus = (s: GtsSessionView) => s.levels.some(l => l.level === 5);
-  const people = (s: GtsSessionView | undefined) => s?.levels.some(l => l.person) ?? false;
-  const about = (s: GtsSessionView) => people(s) ? "Tebak teman yang ada di foto." : "Tebak tempat di Kota Batu.";
+  const about = (s: GtsSessionView) => s.person ? "Tebak rekanmu dari kebiasaannya." : "Tebak tempat di Kota Batu.";
+  const size = (s: GtsSessionView) => s.person ? (s.levels.length ? `${s.levels.length} orang, 5 clue per orang.` : "") : `${wajib(s)} tingkat wajib${bonus(s) ? " dan 1 bonus" : ""}, sekitar 20 menit.`;
+
+  if (playing && session?.person) return (
+    <ScreenContent>
+      <ClueGame
+        session={session} sample={view.sample} onExit={backToHub}
+        onStep={(index, attempt, question) => {
+          if (view.sample && attempt.done) setSamplePoints(p => p + attempt.points);
+          keepAttempt(sessionIdx, index, attempt, question);
+        }}
+      />
+    </ScreenContent>
+  );
 
   return (
     <ScreenContent>
@@ -279,7 +281,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
         {!playing && tipsFor !== null && view.sessions[tipsFor] ? (
           <GtsTips
-            title={view.sessions[tipsFor].title} person={people(view.sessions[tipsFor])} group={view.sessions[tipsFor].levels.some(l => (l.people ?? 1) > 1)} busy={busy}
+            title={view.sessions[tipsFor].title} busy={busy}
             onStart={() => { void startLevel(tipsFor, firstOpenLevel(view.sessions[tipsFor])); }}
             onBack={() => setTipsFor(null)}
           />
@@ -308,15 +310,13 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
                     <Pill tone={pill.tone}>{pill.text}</Pill>
                   </div>
                   <p className={css.body}>{about(s)}</p>
-                  <p className={css.body}>
-                    {s.window || "Jadwal dari panitia"} · {people(s) ? `${s.levels.length} foto teman.` : `${wajib(s)} tingkat wajib${bonus(s) ? " dan 1 bonus" : ""} · sekitar 20 menit.`}
-                  </p>
+                  <p className={css.body}>{s.untilArrival ? "Bisa dimainkan sampai kereta tiba." : s.note} {size(s)}</p>
                   <Button
                     block
                     disabled={!canStart}
                     loading={busy}
                     icon={<Play />}
-                    onClick={() => { if (begun) void startLevel(idx, firstOpenLevel(s)); else setTipsFor(idx); }}
+                    onClick={() => { if (s.person) { setSessionIdx(idx); setPlaying(true); } else if (begun) void startLevel(idx, firstOpenLevel(s)); else setTipsFor(idx); }}
                   >
                     {label}
                   </Button>
@@ -334,7 +334,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
               <Pill tone="primary">{points} poin</Pill>
             </div>
             {!level.ready ? (
-              <EmptyState icon={ImageOff} size="s" headingLevel={3} title={level.person ? "Foto belum siap" : "Foto spot belum siap"}>
+              <EmptyState icon={ImageOff} size="s" headingLevel={3} title="Foto spot belum siap">
                 Panitia belum mengunggah foto untuk tingkat ini. Lanjut ke tingkat lain atau coba lagi nanti.
               </EmptyState>
             ) : (
@@ -380,15 +380,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
                   })}
                 </div>
 
-                {solved && level.person && (
-                  <PersonGuess
-                    key={`${session.id}-${level.level}`}
-                    busy={busy}
-                    people={level.people ?? 1} example={level.example} result={guessed ? result?.names ?? null : null}
-                    onSend={names => { void submitGuess(names); }}
-                  />
-                )}
-                {solved && !level.person && (
+                {solved && (
                   <div className={css.stack}>
                     <p className={css.heading}>Tebak nama spot</p>
                     {level.options.map(opt => (
@@ -404,10 +396,10 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
                     ))}
                   </div>
                 )}
-                {guessed && result && answer !== null && (
+                {guessed && result !== null && answer !== null && (
                   <div className={css.row}>
                     <p className={css.body}>Poin foto ini</p>
-                    <Pill tone="success">+{result.points}</Pill>
+                    <Pill tone="success">+{result}</Pill>
                   </div>
                 )}
               </>

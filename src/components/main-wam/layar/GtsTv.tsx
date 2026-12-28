@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { cx } from "@/components/main-wam/ui";
-import type { GtsLayar } from "@/lib/main-wam/layar";
+import { GTS_COUNTDOWN_SEC, type GtsLayar } from "@/lib/main-wam/layar";
 import { Count, TeamBars, TimeLeft, TvFrame } from "./TvFrame";
 import css from "./tv.module.css";
 
@@ -30,13 +30,13 @@ export function GtsTv({ view, left, stale }: { view: GtsLayar; left: number | nu
   const placed = view.phase === "selesai" ? GRID * GRID : Math.floor(share * GRID * GRID);
   const running = view.phase === "jalan";
   const band = running
-    ? { lead: "Cara main", text: "Buka Agenda di aplikasi WAM, tekan Buka game. Susun fotonya, lalu " + (view.person ? "ketik nama orangnya." : "tebak nama tempatnya."), end: "Satu kali jawab per tingkat" }
+    ? { lead: "Cara main", text: "Buka Agenda di aplikasi WAM, tekan Buka game. " + (view.person ? "Baca clue-nya, lalu ketik nama rekanmu." : "Susun fotonya, lalu tebak nama tempatnya."), end: view.person ? "Makin sedikit clue, makin besar poinnya" : "Satu kali jawab per tingkat" }
     : view.phase === "belum"
       ? { lead: "Bersiap", text: "Panitia membuka sesi ini sebentar lagi. Siapkan aplikasi WAM di HP.", end: "Semua anggota ikut main" }
       : { lead: "Terima kasih", text: "Sesi ini sudah ditutup. Poinnya masuk ke Klasemen kelompok." };
   return (
     <TvFrame game={view.title || "Guess the Spot"} stale={stale} band={band}
-      clock={running ? <TimeLeft seconds={left} /> : null}
+      clock={running && left !== null && left <= GTS_COUNTDOWN_SEC ? <TimeLeft seconds={left} /> : null}
       tag={running ? { text: "Langsung", live: true } : { text: view.phase === "belum" ? "Belum dibuka" : "Selesai" }}>
       <div className={cx(css.main, css.mainPuzzle)}>
         <div className={css.puzzle} role="img" aria-label={`Papan foto bersama, ${placed} dari 16 keping sudah pas`}>
@@ -46,9 +46,9 @@ export function GtsTv({ view, left, stale }: { view: GtsLayar; left: number | nu
           ))}
         </div>
         <aside className={css.side}>
-          <h1 className={css.titleM}>{view.phase === "selesai" ? "Semua keping sudah pas" : view.person ? "Susun fotonya, tebak orangnya" : "Susun fotonya, tebak tempatnya"}</h1>
+          <h1 className={css.titleM}>{view.phase === "selesai" ? "Semua keping sudah pas" : view.person ? "Tebak rekanmu dari clue" : "Susun fotonya, tebak tempatnya"}</h1>
           <div className={css.panel}>
-            <Count label="Sudah ikut main" value={players} of={`dari ${members} orang`} total={members} left="sudah ikut" right={`${view.levelsDone} tingkat terjawab`} live={running} />
+            <Count label="Sudah ikut main" value={players} of={`dari ${members} orang`} total={members} left="sudah ikut" right={`${view.levelsDone} ${view.person ? "orang ditebak" : "tingkat terjawab"}`} live={running} />
             <hr className={css.rule} />
             <TeamBars label="Ikut main per kelompok" teams={view.teams} />
           </div>

@@ -2,7 +2,7 @@ import { mainWamPath } from "@/lib/routes";
 import type { VoteBoard, VoteBoardSession } from "./vote";
 import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
-import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
+import { GTS_EXTRA_MINUTES, openFor, type GtsControlSession, type GtsControlView } from "./gts";
 import { activeTurn, isScored, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayClock } from "./panitia/format";
@@ -106,7 +106,7 @@ const emptyItem = (game: FieldGame, title: string, href: string, status: string)
 
 /* ── One game each ────────────────────────────────────────────────────────────────────────────── */
 
-function gtsItem(session: GtsControlSession, on: boolean): FieldItem {
+function gtsItem(session: GtsControlSession, on: boolean, closing: GtsControlView["closing"]): FieldItem {
   const { id, title } = session;
   const photos = session.levels.filter(level => level.hasPhoto).length;
   const state: FieldState = session.open ? "terbuka" : session.status === "belum" ? "belum" : "selesai";
@@ -115,19 +115,19 @@ function gtsItem(session: GtsControlSession, on: boolean): FieldItem {
     { label: `Tambah ${GTS_EXTRA_MINUTES} menit`, kind: "lain", call: call("tambah"), done: `Waktu ditambah ${GTS_EXTRA_MINUTES} menit`, confirm: null },
     { label: "Tutup game", kind: "lain", call: call("tutup"), done: `${title} ditutup`, confirm: { title: `Tutup ${title}?`, body: "Peserta tidak bisa main lagi. Jawaban yang sudah masuk tetap tersimpan.", confirmLabel: "Tutup game" } },
   ] : state === "belum" && photos ? [
-    { label: "Buka game", kind: "maju", call: call("buka"), done: `${title} dibuka`, confirm: { title: `Buka ${title} sekarang?`, body: `Semua peserta mendapat notifikasi dan bisa main selama ${GTS_OPEN_MINUTES} menit.`, confirmLabel: "Buka game" } },
+    { label: "Buka game", kind: "maju", call: call("buka"), done: `${title} dibuka`, confirm: { title: `Buka ${title} sekarang?`, body: `Semua peserta mendapat notifikasi dan bisa main ${openFor(closing)}.`, confirmLabel: "Buka game" } },
   ] : [];
   return {
     key: `guess-the-spot:${id}`, game: "guess-the-spot", title: `Game di kereta: ${title}`, href: mainWamPath.gameControl("gts"), state,
     status: state === "terbuka" ? (session.closesAt ? `Dibuka. Tutup sendiri jam ${clock(session.closesAt)}.` : "Dibuka.")
-      : state === "selesai" ? "Sudah ditutup." : photos ? (on ? READY : "Belum dibuka.") : "Fotonya belum diisi, jadi belum bisa dibuka.",
+      : state === "selesai" ? "Sudah ditutup." : !photos ? `${session.levels.some(level => level.person) ? "Foto atau clue-nya belum lengkap" : "Fotonya belum diisi"}, jadi belum bisa dibuka.` : session.autoOpenAt ? `Terbuka sendiri jam ${clock(session.autoOpenAt)}.` : on ? READY : "Belum dibuka.",
     front: state === "terbuka" || (on && state === "belum"),
     joined: state === "belum" ? [] : [{ label: "Sudah main", done: session.groups.reduce((sum, group) => sum + group.players, 0), total: session.groups.reduce((sum, group) => sum + group.members, 0) }],
     actions, link: "Lihat detail",
   };
 }
 export const gtsItems = (view: GtsControlView, on: boolean): FieldItem[] =>
-  (view.sessions.length ? view.sessions.map(session => gtsItem(session, on)) : [emptyItem("guess-the-spot", LAYAR_TITLES["guess-the-spot"], mainWamPath.gameControl("gts"), "Belum ada game.")]);
+  (view.sessions.length ? view.sessions.map(session => gtsItem(session, on, view.closing)) : [emptyItem("guess-the-spot", LAYAR_TITLES["guess-the-spot"], mainWamPath.gameControl("gts"), "Belum ada game.")]);
 
 /** The vote in front: the open one, else the next to open, else the last. */
 export const voteInFront = (sessions: readonly VoteBoardSession[]): VoteBoardSession | null =>
