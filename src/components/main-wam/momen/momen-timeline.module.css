@@ -70,9 +70,10 @@
   display: block;
 }
 
-/* t02: the reactions in one row over the bottom of the photo. */
+/* t02: the reactions in one row over the bottom of the photo, above the reaction and tag pills (they took the taps on ❤️ and +). */
 .reactPopup {
   position: absolute;
+  z-index: 4;
   left: var(--mw-space-4);
   right: var(--mw-space-4);
   bottom: var(--mw-space-12);
