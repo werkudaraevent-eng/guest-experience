@@ -59,6 +59,7 @@ describe("loadGameAdmin", () => {
       mw_gts_spots: [{ id: uuid(10), name: "Alun-Alun", category: "lokasi", image_key: "main-wam/game/spot/a.jpg", distractors: ["X", "Y"], active: true }],
       mw_gts_sessions: [{ id: uuid(20), title: "Sesi 1", sort: 1, status: "dibuka", opens_at: "2027-01-05T03:30:00Z", closes_at: "2027-01-05T04:30:00Z" }],
       mw_gts_slots: [{ session_id: uuid(20), level: 2, spot_id: uuid(10), grid_size: 6, target_sec: 90, points_fast: 60, points_slow: 36, guess_bonus: 50 }],
+      mw_gts_bank: [{ session_id: uuid(20), spot_id: uuid(10), hard: true }, { session_id: uuid(20), spot_id: uuid(11), hard: false }],
       mw_vote_sessions: [{ id: uuid(30), title: "Tim favorit", duration_min: 5, status: "menunggu", opens_at: null }],
       mw_vote_options: [{ id: uuid(31), session_id: uuid(30), label: "OPUS", sort: 0 }],
       mw_vote_ballots: [{ session_id: uuid(30), voter_id: uuid(100) }, { session_id: uuid(30), voter_id: uuid(100) }, { session_id: uuid(30), voter_id: uuid(101) }],
@@ -76,6 +77,8 @@ describe("loadGameAdmin", () => {
     expect(page.gtsSessions[0].levels[0]).toMatchObject({ level: 1, grid: 4, targetSec: 60, spotId: null });
     expect(page.gtsSessions[0].levels[1]).toMatchObject({ level: 2, grid: 6, targetSec: 90, spotId: uuid(10) });
     expect(page.gtsSessions[0].levels[4].label).toBe("Bonus");
+    // A question that has a slot is not an extra one.
+    expect(page).toMatchObject({ bank: true, gtsSessions: [{ extras: [{ spotId: uuid(11), hard: false }] }] });
     expect(page.votes[0]).toMatchObject({ status: "belum", options: [{ id: uuid(31), label: "OPUS" }], voters: 2, settings: PLAIN_VOTE });
     expect(page.bingoSettings).toEqual({ aiPass: 85, aiReview: 50, maxRetries: 5 });
     expect(page.totalVoters).toBe(2);
@@ -99,6 +102,17 @@ describe("saveGameAction", () => {
     const slots = writes("mw_gts_slots")[0].args[0] as { session_id: string; level: number; grid_size: number }[];
     expect(slots.map(slot => [slot.level, slot.grid_size])).toEqual([[1, 4], [2, 5], [3, 6], [4, 7], [5, 8]]);
     expect(slots.every(slot => slot.session_id === uuid(20))).toBe(true);
+  });
+
+  it("adds a question to a game's bank as easy or hard, takes it out again, and waits for its migration", async () => {
+    await saveGameAction(gameActionSchema.parse({ action: "gts_bank_save", sessionId: uuid(20), spotId: uuid(10), hard: true }));
+    expect(writes("mw_gts_bank")[0]).toMatchObject({ op: "upsert", args: [{ session_id: uuid(20), spot_id: uuid(10), hard: true }, { onConflict: "session_id,spot_id" }] });
+    await saveGameAction(gameActionSchema.parse({ action: "gts_bank_remove", sessionId: uuid(20), spotId: uuid(10) }));
+    expect(writes("mw_gts_bank")[1]).toMatchObject({ op: "delete", filters: [["eq:session_id", uuid(20)], ["eq:spot_id", uuid(10)]] });
+
+    db.answer = call => (call.table === "mw_gts_bank" ? { data: null, error: { code: "PGRST205", message: "no table mw_gts_bank" } } : { data: [], error: null });
+    expect((await loadGameAdmin()).bank).toBe(false);
+    await expect(saveGameAction({ action: "gts_bank_save", sessionId: uuid(20), spotId: uuid(10), hard: true })).rejects.toMatchObject({ status: 503 });
   });
 
   it("tells everyone when Admin opens a game in the train, not when it was open already or is closed", async () => {

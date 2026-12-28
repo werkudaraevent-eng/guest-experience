@@ -14,7 +14,7 @@ import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { photoExtension, photoMime, sniffPhoto } from "@/lib/image-signature";
 import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
-import { mwWaiting, type DbError } from "../errors";
+import { mwMissing, mwWaiting, type DbError } from "../errors";
 import { allMissions } from "../misi/read";
 import { gtsGameName, gtsSessionOpen } from "@/lib/main-wam/gts";
 import { exampleTells, peopleIn, peopleText } from "@/lib/main-wam/gts-nama";
@@ -66,10 +66,11 @@ function windowOf(opens: unknown, closes: unknown): string {
 
 export async function loadGameAdmin(): Promise<GameAdminData> {
   const client = db();
-  const [spotsR, sessionsR, slotsR, ridesR, bingoR, bingoSetR, groupsR, turnsR, karaokeR, votesR, membersR, pointsR] = await Promise.all([
+  const [spotsR, sessionsR, slotsR, bankR, ridesR, bingoR, bingoSetR, groupsR, turnsR, karaokeR, votesR, membersR, pointsR] = await Promise.all([
     client.from("mw_gts_spots").select("id,name,category,image_key,distractors,active").order("name").limit(500),
     client.from("mw_gts_sessions").select("id,title,sort,status,opens_at,closes_at").order("sort").limit(50),
     client.from("mw_gts_slots").select("session_id,level,spot_id,grid_size,target_sec,points_fast,points_slow,guess_bonus").limit(500),
+    client.from("mw_gts_bank").select("session_id,spot_id,hard").order("created_at").limit(1000),
     client.from("mw_wahana_rides").select("id,name,tier,points,height_req,photo_rule,slots_per_group,active,is_reserve,sort,image_key").order("sort").limit(200),
     client.from("mw_bingo_cells").select("id,row_idx,col_idx,category,title,description,points").order("row_idx").order("col_idx"),
     client.from("mw_bingo_settings").select("ai_auto_pass_pct,ai_review_pct,max_retries").eq("id", 1).maybeSingle(),
@@ -96,6 +97,9 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
   })));
 
   const slots = rows(slotsR);
+  // The bank is new (migration 202612280050): the page works without it.
+  const bank = !(bankR.error && mwMissing(bankR.error as DbError));
+  const extras = bank ? rows(bankR) : [];
   const colleagues = new Set(spots.filter(spot => spot.category === "teman").map(spot => spot.id));
   const gtsSessions = rows(sessionsR).map(row => {
     const sessionId = str(row.id);
@@ -105,6 +109,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
       title: gtsGameName(str(row.title), [...own.values()].some(slot => colleagues.has(str(slot.spot_id)))),
       status: (str(row.status) || "belum") as GameStatus,
       window: windowOf(row.opens_at, row.closes_at),
+      extras: extras.filter(item => item.session_id === sessionId && ![...own.values()].some(slot => slot.spot_id === item.spot_id)).map(item => ({ spotId: str(item.spot_id), hard: item.hard === true })),
       levels: GTS_LEVEL_DEFAULTS.map(base => {
         const slot = own.get(base.level);
         return {
@@ -196,7 +201,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
     }))
     .sort((a, b) => b.personal - a.personal || a.name.localeCompare(b.name, "id"));
 
-  return { spots, gtsSessions, rides, bingo, bingoSettings, groups, turns, karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
+  return { spots, gtsSessions, bank, rides, bingo, bingoSettings, groups, turns, karaoke, votes, flexible: votesR.flexible, totalVoters: members.length, wlm, layar: await layarLinks() };
 }
 
 const IN_USE = "Masih dipakai di bagian lain (jawaban atau setoran peserta), jadi tidak bisa dihapus. Nonaktifkan saja.";
@@ -273,6 +278,12 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       }, { onConflict: "session_id,level" }));
       break;
     }
+    case "gts_bank_save":
+      check(await client.from("mw_gts_bank").upsert({ session_id: input.sessionId, spot_id: input.spotId, hard: input.hard }, { onConflict: "session_id,spot_id" }));
+      break;
+    case "gts_bank_remove":
+      check(await client.from("mw_gts_bank").delete().eq("session_id", input.sessionId).eq("spot_id", input.spotId));
+      break;
     case "ride_save": {
       const values = {
         name: input.name, tier: input.tier, points: input.points, height_req: input.heightReq || null, photo_rule: input.photoRule || null,

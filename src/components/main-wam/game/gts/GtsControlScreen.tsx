@@ -82,7 +82,7 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
       {view.sessions.map(s => {
         const st = shownStatus(s);
         const working = busy === s.id;
-        const ready = view.sample || s.levels.some(l => l.hasPhoto);
+        const ready = view.sample || s.questions.some(q => q.hasPhoto);
         const played = s.groups.reduce((sum, g) => sum + g.players, 0);
         const members = s.groups.reduce((sum, g) => sum + g.members, 0);
         return (
@@ -102,9 +102,9 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
             {st !== "belum" && s.groups.length > 0 && <Fold title="Yang sudah main per kelompok">
               <Pairs rows={s.groups.map(g => ({ key: g.id, name: g.name, value: `${g.players} dari ${g.members} orang` }))} />
             </Fold>}
-            {s.levels.length > 0 && <Fold title="Lihat jawaban foto">
-              <p className={css.body}>Jangan dibacakan ke peserta sebelum game ditutup.{people(s) ? " Peserta mengetik nama orang di foto. Foto yang kosong tidak tampil ke mereka." : ""}</p>
-              <Pairs rows={s.levels.map(l => ({ key: String(l.level), name: l.label, value: l.spot ? (l.hasPhoto ? l.spot : `${l.spot}, fotonya belum ada`) : "Kosong" }))} />
+            {s.questions.length > 0 && <Fold title="Lihat jawaban foto">
+              <p className={css.body}>Jangan dibacakan ke peserta sebelum game ditutup.{people(s) ? " Peserta mengetik nama orang di foto." : ""} Fotonya diacak, jadi urutan tiap peserta berbeda.</p>
+              <Pairs rows={[...s.questions].sort((a, b) => Number(a.hard) - Number(b.hard)).map(q => ({ key: q.id, name: q.name, value: q.hasPhoto ? (q.hard ? "Sulit" : "Mudah") : "Fotonya belum ada" }))} />
             </Fold>}
           </section>
         );

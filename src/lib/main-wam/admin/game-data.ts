@@ -28,7 +28,9 @@ export type BattleStatus = "menunggu" | "berlangsung" | "selesai";
 
 export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; active: boolean };
 export type GameSlot = { level: number; label: string; grid: number; targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number; spotId: string | null };
-export type GameGtsSession = { id: string; title: string; status: GameStatus; window: string; levels: GameSlot[] };
+/** A question of a game besides the ones in its slots: the hard boards (from 6 × 6) draw it, or the easy ones. */
+export type GameExtra = { spotId: string; hard: boolean };
+export type GameGtsSession = { id: string; title: string; status: GameStatus; window: string; levels: GameSlot[]; extras: GameExtra[] };
 export type GameRide = {
   id: string; name: string; tier: RideTier; points: number; heightReq: string; photoRule: string;
   slotsPerGroup: number; active: boolean; reserve: boolean; imageUrl: string | null;
@@ -46,6 +48,8 @@ export type GameWlmRow = { employeeId: string; name: string; group: string; pers
 export type GameAdminData = {
   spots: GameSpot[];
   gtsSessions: GameGtsSession[];
+  /** Migration 202612280050 has run: a game can hold more questions than its slots. */
+  bank: boolean;
   rides: GameRide[];
   bingo: GameBingoCell[];
   bingoSettings: GameBingoSettings;
@@ -108,6 +112,8 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     targetSec: z.number().int().min(10).max(1800),
     spotId: id.nullable(),
   }),
+  z.object({ action: z.literal("gts_bank_save"), sessionId: id, spotId: id, hard: z.boolean() }),
+  z.object({ action: z.literal("gts_bank_remove"), sessionId: id, spotId: id }),
   z.object({
     action: z.literal("ride_save"),
     id: id.optional(),
@@ -159,8 +165,10 @@ export function sampleGameAdminData(): GameAdminData {
   const groupId = (label: string) => groups.find(group => group.name === label)?.id ?? null;
   return {
     spots: SAMPLE_GTS_SPOTS.map(spot => ({ ...spot, distractors: [...spot.distractors] })),
+    bank: true,
     gtsSessions: SAMPLE_GTS_SESSIONS.map(session => ({
       id: session.id,
+      extras: [],
       title: session.title,
       status: session.status === "open" ? "dibuka" : "belum",
       window: session.exampleWindow,

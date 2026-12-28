@@ -19,8 +19,10 @@ import {
   type GtsControlView,
   type GtsNameAnswer,
   type GtsPlayInput,
+  type GtsQuestion,
   type GtsView,
 } from "@/lib/main-wam/gts";
+import { assignQuestions, isHard, seatPlace, type GtsPool } from "@/lib/main-wam/gts-soal";
 import { teamAverage } from "@/lib/main-wam/klasemen";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { scoreNames } from "../ai/tugas/nilai-nama";
@@ -29,11 +31,12 @@ import { readAllPages } from "../postgrest";
 import { isR2Configured, presignDownload } from "../r2";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
+import { readNewColumns } from "./kolom-baru";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { noteGameOpened } from "./game-notes";
 import type { MainWamContext } from "./gate";
 import { mainWamPeople } from "./people";
-import { listGroupsReal } from "./read";
+import { listGroupsReal, listTrips, seatsOf } from "./read";
 
 /*
  * Guess the Spot on the server (migration 202612190003). The participant starts a level (a row in
@@ -59,7 +62,8 @@ const SLOT_COLUMNS = "session_id,level,spot_id,grid_size,target_sec,points_fast,
 
 const notFound = () => new ServiceError(404, "Halaman tidak ditemukan.");
 const NOT_OPEN = "Sesi ini belum dibuka atau sudah ditutup.";
-const SPOT_COLUMNS = "id,name,category,image_key,distractors";
+const SPOT_COLUMNS = "id,name,category,image_key,distractors,active";
+const ATTEMPT_COLUMNS = "id,session_id,level,created_at,duration_sec,guessed_spot,guess_correct,points";
 const NOT_READY = "Foto spot tingkat ini belum disiapkan panitia.";
 
 /** A read that fails for anything but a missing table is a real failure (an empty list must mean "nothing yet"). */
@@ -91,12 +95,74 @@ const slotOf = (row: Row): Slot => ({
   level: num(row.level), spotId: strOrNull(row.spot_id), grid: num(row.grid_size, 4), targetSec: num(row.target_sec, 60),
   pointsFast: num(row.points_fast), pointsSlow: num(row.points_slow), guessBonus: num(row.guess_bonus),
 });
-type Spot = { name: string; person: boolean; people: string[]; imageKey: string | null; distractors: string[] };
+type Spot = { active: boolean; name: string; person: boolean; people: string[]; imageKey: string | null; distractors: string[] };
 const spotOf = (row: Row): Spot => ({
+  active: row.active !== false,
   name: str(row.name), person: row.category === "teman", people: row.category === "teman" ? peopleIn(str(row.name)) : [], imageKey: strOrNull(row.image_key),
   distractors: Array.isArray(row.distractors) ? (row.distractors as unknown[]).map(str).filter(Boolean) : [],
 });
 const sessionOpen = (row: Row, now: Date) => gtsSessionOpen({ status: str(row.status), opensAt: strOrNull(row.opens_at), closesAt: strOrNull(row.closes_at) }, now);
+
+/* ── Bank soal ────────────────────────────────────────────────────────────────────────────────── */
+
+type Bank = { slots: Map<string, Slot[]>; extras: Map<string, { spotId: string; hard: boolean }[]>; spots: Map<string, Spot> };
+const usable = (spot: Spot | undefined): spot is Spot => Boolean(spot?.name && spot.imageKey);
+
+/**
+ * The questions of these sessions: the photo of each slot, the extra ones of the bank (mw_gts_bank; none
+ * before migration 202612280050), and `also`, the ones already started that may have left the bank since.
+ */
+async function readBank(sessionIds: string[], also: string[] = []): Promise<Bank> {
+  const [slotsR, extrasR] = await Promise.all([
+    db().from("mw_gts_slots").select(SLOT_COLUMNS).in("session_id", sessionIds).limit(500),
+    db().from("mw_gts_bank").select("session_id,spot_id,hard").in("session_id", sessionIds).limit(1000),
+  ]);
+  const slotRows = readRows(slotsR);
+  const extraRows = extrasR.error && mwMissing(extrasR.error) ? [] : readRows(extrasR);
+  const spotIds = [...new Set([...slotRows, ...extraRows].map(row => str(row.spot_id)).concat(also).filter(Boolean))];
+  const spots = new Map<string, Spot>();
+  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select(SPOT_COLUMNS).in("id", spotIds))) spots.set(str(row.id), spotOf(row));
+  const slots = new Map<string, Slot[]>();
+  const extras = new Map<string, { spotId: string; hard: boolean }[]>();
+  for (const id of sessionIds) {
+    const own = slotRows.filter(row => row.session_id === id).map(slotOf).sort((a, b) => a.level - b.level);
+    slots.set(id, own);
+    // A question that also has a slot counts once, by its slot.
+    extras.set(id, extraRows.filter(row => row.session_id === id && !own.some(slot => slot.spotId === row.spot_id)).map(row => ({ spotId: str(row.spot_id), hard: row.hard === true })));
+  }
+  return { slots, extras, spots };
+}
+
+/** The levels a session shows, whether it asks for colleagues, and what its easy and hard boards draw from. */
+function gameOf(bank: Bank, sessionId: string): { levels: Slot[]; person: boolean; pool: GtsPool } {
+  const own = bank.slots.get(sessionId) ?? [];
+  const personAt = (slot: Slot) => bank.spots.get(slot.spotId ?? "")?.person === true;
+  const pool: GtsPool = { easy: [], hard: [] };
+  for (const slot of own) if (slot.spotId && usable(bank.spots.get(slot.spotId))) pool[isHard(slot.grid) ? "hard" : "easy"].push(slot.spotId);
+  for (const { spotId, hard } of bank.extras.get(sessionId) ?? []) {
+    const spot = bank.spots.get(spotId);
+    if (usable(spot) && spot.active) pool[hard ? "hard" : "easy"].push(spotId);
+  }
+  return { levels: gtsShownLevels(own, slot => ({ person: personAt(slot), filled: slot.spotId !== null })), person: own.some(personAt), pool };
+}
+
+/** The person's seat in the train there, where the games are played; empty without one. */
+async function trainSeat(employeeId: string): Promise<string> {
+  const [trips, seats] = await Promise.all([listTrips("berangkat"), seatsOf(employeeId)]);
+  const trains = new Set(trips.data.filter(trip => trip.kind === "kereta").map(trip => trip.id));
+  return seats.data.find(seat => trains.has(seat.tripId) && seatPlace(seat.seat))?.seat ?? "";
+}
+
+/** The question of each level for one person: the started ones as saved, the others by seat. */
+function questionsFor(sessionId: string, employeeId: string, seat: string, game: ReturnType<typeof gameOf>, attempts: Row[], spots: Bank["spots"]): Map<number, string> {
+  const taken = new Map(attempts.filter(row => row.session_id === sessionId && spots.has(str(row.spot_id))).map(row => [num(row.level), str(row.spot_id)]));
+  return assignQuestions({ sessionId, employeeId, seat, levels: game.levels, pool: game.pool, taken });
+}
+
+/** What the phone gets of a question: never the answer. */
+async function questionView(id: string, spot: Spot): Promise<GtsQuestion> {
+  return { id, imageUrl: await imageUrl(spot.imageKey), person: spot.person, ...(spot.person ? askFor(spot) : {}), options: spot.person ? [] : gtsOptions(spot.name, spot.distractors) };
+}
 
 /** The names of a saved answer to a colleagues' photo. */
 function savedNames(value: string): GtsNameAnswer[] {
@@ -157,40 +223,38 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
   if (!sessions.length) return { sample: false, migrated: true, group, canPlay: false, points: 0, sessions: [] };
 
   const ids = sessions.map(row => str(row.id));
-  const [slotsR, attemptsR, groupId] = await Promise.all([
-    db().from("mw_gts_slots").select(SLOT_COLUMNS).in("session_id", ids).limit(500),
-    db().from("mw_gts_attempts").select("session_id,level,duration_sec,guessed_spot,guess_correct,points").eq("employee_id", viewer.id).limit(100),
+  const [attemptsR, groupId, seat] = await Promise.all([
+    readNewColumns(columns => db().from("mw_gts_attempts").select(columns).eq("employee_id", viewer.id).limit(100), ATTEMPT_COLUMNS, "spot_id"),
     groupIdOf(viewer.id),
+    trainSeat(viewer.id),
   ]);
-  const slots = readRows(slotsR);
   const attempts = readRows(attemptsR);
-  const spotIds = [...new Set(slots.map(row => str(row.spot_id)).filter(Boolean))];
-  const spots = new Map<string, Spot>();
-  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select(SPOT_COLUMNS).in("id", spotIds))) spots.set(str(row.id), spotOf(row));
+  const bank = await readBank(ids, attempts.map(row => str(row.spot_id)));
 
   const views = await Promise.all(sessions.map(async row => {
     const id = str(row.id);
     const open = sessionOpen(row, now);
-    const all = slots.filter(slot => slot.session_id === id).map(slotOf).sort((a, b) => a.level - b.level);
-    const own = gtsShownLevels(all, slot => ({ person: spots.get(slot.spotId ?? "")?.person === true, filled: slot.spotId !== null }));
-    const levels = await Promise.all(own.map(async slot => {
-      const spot = slot.spotId ? spots.get(slot.spotId) : undefined;
+    const game = gameOf(bank, id);
+    const questions = questionsFor(id, viewer.id, seat, game, attempts, bank.spots);
+    const levels = await Promise.all(game.levels.map(async slot => {
+      const question = questions.get(slot.level) ?? null;
+      const spot = question ? bank.spots.get(question) : undefined;
       const attempt = attemptOf(attempts.find(item => item.session_id === id && num(item.level) === slot.level), spot);
       // The photo and the choices go out while the session is open (or once this level is answered), never before.
-      const shown = open || attempt?.done === true;
-      const url = shown && spot ? await imageUrl(spot.imageKey) : null;
+      const shown = question && spot && (open || attempt?.done === true) ? await questionView(question, spot) : null;
       return {
         level: slot.level, label: levelLabel(slot.level), grid: slot.grid, targetSec: slot.targetSec,
         pointsFast: slot.pointsFast, pointsSlow: slot.pointsSlow, guessBonus: slot.guessBonus,
-        imageUrl: url,
-        ready: Boolean(spot?.name && spot.imageKey),
-        person: spot?.person === true,
-        ...(shown && spot?.person ? askFor(spot) : {}),
-        options: shown && spot && !spot.person ? gtsOptions(spot.name, spot.distractors) : [],
+        question,
+        imageUrl: shown?.imageUrl ?? null,
+        ready: usable(spot),
+        person: spot ? spot.person : game.person,
+        ...(shown?.people ? { people: shown.people, ...(shown.example ? { example: shown.example } : {}) } : {}),
+        options: shown?.options ?? [],
         attempt,
       };
     }));
-    return { id, title: gtsGameName(str(row.title), own.some(slot => spots.get(slot.spotId ?? "")?.person)), status: (str(row.status) || "belum") as GameStatus, open, window: windowOf(strOrNull(row.opens_at), strOrNull(row.closes_at)), levels };
+    return { id, title: gtsGameName(str(row.title), game.person), status: (str(row.status) || "belum") as GameStatus, open, window: windowOf(strOrNull(row.opens_at), strOrNull(row.closes_at)), levels };
   }));
 
   return {
@@ -208,7 +272,8 @@ function answered(row: Row, spot: Spot): GtsPlayResult {
   return { attempt: attemptOf(row, spot)!, durationSec: null, message: "Tingkat ini sudah dijawab. Hasil pertamamu yang dihitung." };
 }
 
-export type GtsPlayResult = { attempt: GtsAttemptView; durationSec: number | null; message: string };
+/** `question` comes with a start: the one saved for this level, whatever the phone showed before. */
+export type GtsPlayResult = { attempt: GtsAttemptView; durationSec: number | null; message: string; question?: GtsQuestion };
 
 /**
  * Start a level or give its one guess. Everything that decides the points is read here: the session
@@ -219,39 +284,43 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
   const { viewer } = context;
   if (isNavigator(viewer)) throw notFound();
 
-  const [sessionR, slotR, groupId] = await Promise.all([
+  const [sessionR, attemptsR, groupId, seat] = await Promise.all([
     db().from("mw_gts_sessions").select("id,status,opens_at,closes_at").eq("id", input.sessionId).maybeSingle(),
-    db().from("mw_gts_slots").select(SLOT_COLUMNS).eq("session_id", input.sessionId).eq("level", input.level).maybeSingle(),
+    readNewColumns(columns => db().from("mw_gts_attempts").select(columns).eq("session_id", input.sessionId).eq("employee_id", viewer.id).limit(20), ATTEMPT_COLUMNS, "spot_id"),
     groupIdOf(viewer.id),
+    trainSeat(viewer.id),
   ]);
   if (sessionR.error) mwFail(sessionR.error);
-  if (slotR.error) mwFail(slotR.error);
+  const attempts = readRows(attemptsR);
   const session = sessionR.data as Row | null;
   if (!session) throw new ServiceError(404, "Sesi Guess the Spot tidak ditemukan. Muat ulang halaman.");
   if (!groupId) throw new ServiceError(403, "Guess the Spot dimainkan oleh anggota kelompok. Hubungi panitia bila kelompokmu belum tercatat.");
   if (!sessionOpen(session, now)) throw new ServiceError(409, NOT_OPEN);
-  const slotRow = slotR.data as Row | null;
-  const slot = slotRow ? slotOf(slotRow) : null;
-  if (!slot?.spotId) throw new ServiceError(409, NOT_READY);
-  const spotR = await db().from("mw_gts_spots").select(SPOT_COLUMNS).eq("id", slot.spotId).maybeSingle();
-  if (spotR.error) mwFail(spotR.error);
-  const spot = spotR.data ? spotOf(spotR.data as Row) : null;
-  if (!spot?.name || !spot.imageKey) throw new ServiceError(409, NOT_READY);
+  const bank = await readBank([input.sessionId], attempts.map(row => str(row.spot_id)));
+  const game = gameOf(bank, input.sessionId);
+  const slot = game.levels.find(item => item.level === input.level);
+  const spotId = questionsFor(input.sessionId, viewer.id, seat, game, attempts, bank.spots).get(input.level);
+  const spot = spotId ? bank.spots.get(spotId) : undefined;
+  if (!slot || !spotId || !usable(spot)) throw new ServiceError(409, NOT_READY);
 
-  const mine = () => db().from("mw_gts_attempts").select("id,created_at,duration_sec,guessed_spot,guess_correct,points")
+  const mine = () => db().from("mw_gts_attempts").select(attemptsR.fresh ? `${ATTEMPT_COLUMNS},spot_id` : ATTEMPT_COLUMNS)
     .eq("session_id", input.sessionId).eq("level", input.level).eq("employee_id", viewer.id).maybeSingle();
 
   if (input.action === "mulai") {
-    // An existing row stays as it is: starting again does not restart the clock.
+    // An existing row stays as it is: starting again does not restart the clock, nor change the question.
     const insert = await db().from("mw_gts_attempts").upsert(
-      { session_id: input.sessionId, level: input.level, employee_id: viewer.id, group_id: groupId },
+      { session_id: input.sessionId, level: input.level, employee_id: viewer.id, group_id: groupId, ...(attemptsR.fresh ? { spot_id: spotId } : {}) },
       { onConflict: "session_id,level,employee_id", ignoreDuplicates: true },
     );
     if (insert.error) mwFail(insert.error);
-    const row = await mine();
-    if (row.error) mwFail(row.error);
-    const attempt = attemptOf((row.data as Row | null) ?? undefined, spot) ?? { started: true, done: false, guessed: null, correct: false, points: 0, answer: null };
-    return { attempt, durationSec: null, message: attempt.done ? "Tingkat ini sudah dijawab." : "Waktu berjalan. Susun fotonya." };
+    const read = await mine();
+    if (read.error) mwFail(read.error);
+    const row = (read.data as Row | null) ?? undefined;
+    // Two phones at the same moment: the first one's question is the one that was saved.
+    const savedId = bank.spots.has(str(row?.spot_id)) ? str(row?.spot_id) : spotId;
+    const saved = bank.spots.get(savedId) ?? spot;
+    const attempt = attemptOf(row, saved) ?? { started: true, done: false, guessed: null, correct: false, points: 0, answer: null };
+    return { attempt, durationSec: null, message: attempt.done ? "Tingkat ini sudah dijawab." : "Waktu berjalan. Susun fotonya.", question: await questionView(savedId, saved) };
   }
 
   const options = spot.person ? [] : gtsOptions(spot.name, spot.distractors);
@@ -306,16 +375,14 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
   if (!sessions.length) return { sample: false, migrated: true, sessions: [] };
 
   const ids = sessions.map(row => str(row.id));
-  const [slotsR, attemptsR, groupsRead] = await Promise.all([
-    db().from("mw_gts_slots").select(SLOT_COLUMNS).in("session_id", ids).limit(500),
+  const [bank, attemptsR, groupsRead] = await Promise.all([
+    readBank(ids),
     readAllPages<Row>((from, to) => db().from("mw_gts_attempts").select("session_id,level,employee_id,group_id,guessed_spot,points").in("session_id", ids).order("id").range(from, to)),
     listGroupsReal(),
   ]);
-  const slots = readRows(slotsR);
   const attempts = readRows(attemptsR);
-  const spotIds = [...new Set(slots.map(row => str(row.spot_id)).filter(Boolean))];
-  const spots = new Map<string, Spot>();
-  if (spotIds.length) for (const row of readRows(await db().from("mw_gts_spots").select(SPOT_COLUMNS).in("id", spotIds))) spots.set(str(row.id), spotOf(row));
+  const { spots } = bank;
+  const answerOf = (spot: Spot | undefined) => (spot?.person ? listNames(spot.people) : spot?.name) || null;
   const groups = groupsRead.data;
 
   return {
@@ -324,18 +391,24 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
     sessions: sessions.map(row => {
       const id = str(row.id);
       const own = attempts.filter(item => item.session_id === id);
+      const slots = bank.slots.get(id) ?? [];
+      const inPlay = [
+        ...slots.flatMap(slot => (slot.spotId ? [{ id: slot.spotId, hard: isHard(slot.grid) }] : [])),
+        ...(bank.extras.get(id) ?? []).filter(item => spots.get(item.spotId)?.active).map(item => ({ id: item.spotId, hard: item.hard })),
+      ];
       return {
         id,
-        title: gtsGameName(str(row.title), slots.some(slot => slot.session_id === id && spots.get(str(slot.spot_id))?.person)),
+        title: gtsGameName(str(row.title), gameOf(bank, id).person),
         status: (str(row.status) || "belum") as GameStatus,
         open: sessionOpen(row, now),
         // A closing time already past while still open means "until it is closed by hand".
         closesAt: sessionOpen(row, now) && Date.parse(str(row.closes_at)) > now.getTime() ? strOrNull(row.closes_at) : null,
         window: windowOf(strOrNull(row.opens_at), strOrNull(row.closes_at)),
-        levels: slots.filter(slot => slot.session_id === id).map(slotOf).sort((a, b) => a.level - b.level).map(slot => {
+        levels: slots.map(slot => {
           const spot = slot.spotId ? spots.get(slot.spotId) : undefined;
-          return { level: slot.level, label: levelLabel(slot.level), grid: slot.grid, spot: (spot?.person ? listNames(spot.people) : spot?.name) || null, hasPhoto: Boolean(spot?.imageKey), person: spot?.person === true };
+          return { level: slot.level, label: levelLabel(slot.level), grid: slot.grid, spot: answerOf(spot), hasPhoto: Boolean(spot?.imageKey), person: spot?.person === true };
         }),
+        questions: inPlay.map(item => ({ ...item, name: answerOf(spots.get(item.id)) ?? "", hasPhoto: Boolean(spots.get(item.id)?.imageKey) })),
         groups: groups.map(group => {
           const theirs = own.filter(item => str(item.group_id) === group.id);
           const done = theirs.filter(item => item.guessed_spot != null);

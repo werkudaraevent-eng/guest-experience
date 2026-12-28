@@ -929,6 +929,13 @@ Dua game dengan nama sendiri di satu layar. **Guess the Spot** menebak tempat de
 - **Admin:** kategori Foto teman mengganti pengecoh dengan nama orang di foto (daftar peserta) dan contoh jawaban, dan memotong foto menjadi persegi di browser (papan puzzle persegi, foto tegak akan gepeng).
 - **Tersimpan:** `guessed_spot` memuat JSON `[{typed, score}]`; `guess_correct` = semua orang di foto disebut tepat (nilai 70 ke atas).
 - **Notifikasi saat dibuka** (`game-notes.ts`, pemilik lewat kartu, 26 Des 2026: Guess dan Vote): membuka Guess the Spot, Guess the Person, atau Vote, dari HP panitia maupun Admin, mengirim satu kabar ke lonceng dan HP semua peserta ("Guess the Spot sudah dibuka"); ketukannya membuka game. Menekan Buka pada game yang masih terbuka, menambah waktu, dan menutup tidak mengirim apa pun. Jenisnya `kuis` (tampil sebagai "Game", jadi tanpa migrasi), dan push dicoba selama gamenya terbuka (`pushTtl`) supaya HP yang baru dapat sinyal tetap menerimanya.
+- **Soal acak per peserta** (`gts-soal.ts`, pemilik, 28 Des 2026: "tiap orang soalnya di acak jadi tiap kursi nanti beda agar tidak ada yang nyontek"), migrasi `202612280050_main_wam_bank_soal.sql`:
+  - Bank soal satu game = foto di kelima slot + soal tambahan (`mw_gts_bank`, diisi di Admin, Game dan WLM, Game di kereta). Tiap soal mudah atau sulit; papan 4×4 dan 5×5 mengambil yang mudah, mulai 6×6 yang sulit. Semua orang mendapat jumlah mudah dan sulit yang sama, dengan papan, target, dan poin yang sama, jadi Klasemen tetap adil.
+  - Pembagiannya dari **kursi kereta berangkat** (`mw_trip_seats`), bukan undian: sebangku, seberang lorong, dan depan belakang selalu mendapat foto lain di tingkat yang sama. Bila bank berisi dua kali jumlah tingkatnya (4 mudah dan 6 sulit untuk lima tingkat), dua kursi berdampingan tidak punya satu foto pun yang sama. Yang tanpa kursi dibagi menurut id-nya.
+  - Hasilnya sama setiap kali dimuat. Tingkat yang sudah dimulai menyimpan soalnya (`mw_gts_attempts.spot_id`), jadi tidak berubah walau bank atau kursi berubah. Jawaban `mulai` memuat soal yang tersimpan, dan layar mengikutinya.
+  - Soal nonaktif atau tanpa foto tidak dibagikan. Soal yang sudah dimainkan tidak bisa dihapus, hanya dinonaktifkan.
+  - Sebelum migrasi: foto di slot tetap diacak antar peserta, soal tambahan belum bisa diisi.
+  - Panitia melihat semua jawaban dengan tanda Mudah atau Sulit, bukan per tingkat, karena urutannya berbeda tiap orang.
 
 ## Layar TV dan Lihat live lima game (26 Des 2026, permintaan pemilik)
 

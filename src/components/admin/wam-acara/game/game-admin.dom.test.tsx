@@ -23,7 +23,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 const empty = (over: Partial<GameAdminData> = {}): GameAdminData => ({
   spots: [], gtsSessions: [], rides: [], bingo: [], bingoSettings: { aiPass: 85, aiReview: 50, maxRetries: 5 },
   groups: [{ id: uuid(1), number: 1, name: "OPUS" }, { id: uuid(2), number: 2, name: "HAIKU" }],
-  turns: [], karaoke: { includeStandings: true, bodWeight: 60, criteria: KARAOKE_CRITERIA }, votes: [], flexible: true, totalVoters: 0, wlm: [], layar: [], ...over,
+  turns: [], karaoke: { includeStandings: true, bodWeight: 60, criteria: KARAOKE_CRITERIA }, votes: [], flexible: true, bank: true, totalVoters: 0, wlm: [], layar: [], ...over,
 });
 const answer = (body: unknown, status = 200) => vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
@@ -42,6 +42,38 @@ describe("Game dan WLM with real data", () => {
     expect(JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({ action: "layar_ganti" });
     fireEvent.click(screen.getByRole("tab", { name: "Poin WLM" }));
     expect(screen.queryByRole("link", { name: "Buka layar" })).toBeNull();
+  });
+
+  const spot = (n: number, name: string, over: Partial<GameAdminData["spots"][number]> = {}) => ({ id: uuid(n), name, category: "teman" as const, imageUrl: "/foto.jpg", distractors: [], active: true, ...over });
+  const slots = (ids: number[]) => ids.map((n, i) => ({ level: i + 1, label: `Tingkat ${i + 1}`, grid: 4 + i, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, spotId: uuid(n) }));
+  const person = (over: Partial<GameAdminData> = {}) => empty({
+    spots: [spot(10, "Raka Wiratama"), spot(11, "Rina Contoh"), spot(12, "Dewi Contoh"), spot(13, "Seno Contoh"), spot(14, "Alun-Alun", { category: "lokasi" })],
+    gtsSessions: [{ id: uuid(20), title: "Guess the Person", status: "belum", window: "", levels: slots([10, 11]), extras: [{ spotId: uuid(12), hard: false }] }], ...over,
+  });
+
+  it("adds questions to a game's bank: only ones of its kind that are not in it yet, and says how many keep seatmates apart", async () => {
+    const fetch = answer({ ok: true, data: person(), message: "ok" });
+    render(<GameAdmin initial={person()} />);
+    expect(screen.getByText(/Siap dimainkan: 3 soal mudah, 0 soal sulit/).textContent).toContain("minimal 4 soal mudah");
+    const pick = screen.getByLabelText("Soal baru Guess the Person");
+    expect(within(pick).getAllByRole("option").map(option => option.textContent)).toEqual(["Pilih foto", "Seno Contoh"]);
+    fireEvent.change(pick, { target: { value: uuid(13) } });
+    fireEvent.change(screen.getByLabelText("Tingkat soal baru Guess the Person"), { target: { value: "sulit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tambah soal" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(sentBody(fetch)).toEqual({ action: "gts_bank_save", sessionId: uuid(20), spotId: uuid(13), hard: true });
+  });
+
+  it("takes a question out of the bank, and before the migration shows the bank as waiting", async () => {
+    const fetch = answer({ ok: true, data: person(), message: "ok" });
+    const { unmount } = render(<GameAdmin initial={person()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Lepas Dewi Contoh dari Guess the Person" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(sentBody(fetch)).toEqual({ action: "gts_bank_remove", sessionId: uuid(20), spotId: uuid(12) });
+    unmount();
+    render(<GameAdmin initial={person({ bank: false })} />);
+    expect(screen.queryByRole("button", { name: "Tambah soal" })).toBeNull();
+    expect(screen.getByText(/menunggu pembaruan database/)).toBeTruthy();
   });
 
   const sentBody = (fetch: ReturnType<typeof answer>) => JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body));

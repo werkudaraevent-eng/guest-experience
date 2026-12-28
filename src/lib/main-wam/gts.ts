@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GUESS_NAME_MAX, peopleIn, PHOTO_PEOPLE_MAX, type NameScore } from "./gts-nama";
+import { isHard } from "./gts-soal";
 import type { GameStatus } from "./admin/game-data";
 import { SAMPLE_GROUPS_V2, SAMPLE_GTS_SESSIONS } from "./sample-v2";
 
@@ -13,6 +14,9 @@ import { SAMPLE_GROUPS_V2, SAMPLE_GTS_SESSIONS } from "./sample-v2";
  * The sessions are games of their own on the screen (gtsGameName): a session whose spots have the kategori "teman"
  * is Guess the Person, where the names of the colleagues in the photo are typed, without choices.
  */
+
+/** The photo a level shows this person and what it asks for; the level's points and board are everyone's. */
+export type GtsQuestion = Pick<GtsLevelView, "imageUrl" | "person" | "people" | "example" | "options"> & { id: string };
 
 /** One name typed for a colleagues' photo, and how good it was. */
 export type GtsNameAnswer = { typed: string; score: NameScore };
@@ -39,6 +43,8 @@ export type GtsLevelView = {
   pointsFast: number;
   pointsSlow: number;
   guessBonus: number;
+  /** Which question of the game's bank this person has here (gts-soal.ts); null while the level has none. */
+  question?: string | null;
   /** A short-lived address of the spot's photo; null while none is uploaded. */
   imageUrl: string | null;
   /** A spot is set and its photo is there (the sample is always ready, drawn with numbers). */
@@ -81,7 +87,9 @@ export type GtsView = {
 
 export type GtsGroupProgress = { id: string; number: number; name: string; members: number; players: number; levelsDone: number; points: number };
 export type GtsControlLevel = { level: number; label: string; grid: number; spot: string | null; hasPhoto: boolean; person?: boolean };
-export type GtsControlSession = { id: string; title: string; status: GameStatus; open: boolean; /** When it closes by itself; null while it is not open. */ closesAt: string | null; window: string; levels: GtsControlLevel[]; groups: GtsGroupProgress[] };
+/** A question in play: its answer, and whether the easy or the hard boards draw it. */
+export type GtsControlQuestion = { id: string; name: string; hard: boolean; hasPhoto: boolean };
+export type GtsControlSession = { id: string; title: string; status: GameStatus; open: boolean; /** When it closes by itself; null while it is not open. */ closesAt: string | null; window: string; levels: GtsControlLevel[]; questions: GtsControlQuestion[]; groups: GtsGroupProgress[] };
 export type GtsControlView = { sample: boolean; migrated: boolean; sessions: GtsControlSession[] };
 
 const sessionId = z.uuid("Sesi tidak dikenali.");
@@ -195,6 +203,7 @@ export function sampleGtsControlView(): GtsControlView {
       closesAt: null,
       window: session.exampleWindow,
       levels: session.levels.map(level => ({ level: level.level, label: level.label, grid: level.grid, spot: level.answer, hasPhoto: false, person: session.person })),
+      questions: session.levels.map(level => ({ id: `${session.id}-${level.level}`, name: level.answer, hard: isHard(level.grid), hasPhoto: true })),
       groups: SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.length, players: 0, levelsDone: 0, points: 0 })),
     })),
   };

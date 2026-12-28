@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { CheckCircle2, Eye, ImageOff, MapPinned, Play, RotateCcw, Trophy } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, useToast } from "@/components/main-wam/ui";
-import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsNameAnswer, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
+import { gtsGuessRight, gtsPoints, type GtsAttemptView, type GtsLevelView, type GtsNameAnswer, type GtsQuestion, type GtsSessionView, type GtsView } from "@/lib/main-wam/gts";
 import { bestScores, closeName, listNames, namesShare, peopleIn, sureName } from "@/lib/main-wam/gts-nama";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
@@ -34,7 +34,10 @@ function photoLoaded(url: string): Promise<boolean> {
 
 /** What the guess earned, for the level on the screen; `names` for a colleagues' photo. */
 type LevelResult = { names: GtsNameAnswer[]; points: number };
-type PlayResult = { attempt: GtsAttemptView; durationSec: number | null };
+type PlayResult = { attempt: GtsAttemptView; durationSec: number | null; question?: GtsQuestion };
+
+/** What of a level belongs to its question. */
+const asked = ({ id, imageUrl, person, people, example, options }: GtsQuestion) => ({ question: id, imageUrl, person, people, example, options });
 
 /** One piece of the spot's photo: the photo scaled to the grid, shifted to the piece's place. */
 function pieceStyle(url: string, grid: number, piece: number): CSSProperties {
@@ -81,15 +84,15 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   const points = view.sample ? samplePoints : view.points;
   const photo = level?.imageUrl ?? null;
 
-  /** The level's state in the view after the server answered. */
-  function keepAttempt(sIdx: number, lIdx: number, attempt: GtsAttemptView) {
+  /** The level's state in the view after the server answered; a start may bring another question than the list had (the panitia changed the bank since). */
+  function keepAttempt(sIdx: number, lIdx: number, attempt: GtsAttemptView, question?: GtsQuestion) {
     setView(prev => {
       const before = prev.sessions[sIdx]?.levels[lIdx]?.attempt;
       const gained = attempt.done && !before?.done ? attempt.points : 0;
       return {
         ...prev,
         points: prev.points + gained,
-        sessions: prev.sessions.map((s, i) => (i !== sIdx ? s : { ...s, levels: s.levels.map((l, j) => (j !== lIdx ? l : { ...l, attempt })) })),
+        sessions: prev.sessions.map((s, i) => (i !== sIdx ? s : { ...s, levels: s.levels.map((l, j) => (j !== lIdx ? l : { ...l, ...(question && question.id !== l.question ? asked(question) : {}), attempt })) })),
       };
     });
   }
@@ -164,7 +167,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
     setBusy(true);
     try {
       const { data } = await mwRequest<PlayResult>(mainWamApi.gts, { method: "POST", json: { action: "mulai", sessionId: view.sessions[sIdx].id, level: target.level } });
-      keepAttempt(sIdx, nextLevelIdx, data.attempt);
+      keepAttempt(sIdx, nextLevelIdx, data.attempt, data.question);
       if (data.attempt.done) {
         setBoard(Array.from({ length: target.grid * target.grid }, (_, i) => i));
         setSolved(true);

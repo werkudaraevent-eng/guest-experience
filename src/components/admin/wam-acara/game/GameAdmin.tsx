@@ -20,6 +20,7 @@ import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
 import { KARAOKE_SCORES, nextTurnTime } from "@/lib/main-wam/karaoke";
 import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
+import { GtsBank } from "./GtsBank";
 import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
 import { Choice, CriteriaFields, SidesFields } from "./PenilaianEditor";
@@ -364,7 +365,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
           <div className={css.card}>
             <h2 className={css.cardTitle}>Game di kereta ({data.gtsSessions.length})</h2>
-            <p className={css.cardSub}>Setiap game punya 5 slot: Tingkat 1 sampai 4 dan Bonus. Pilih foto untuk tiap slot.</p>
+            <p className={css.cardSub}>Setiap game punya 5 slot: Tingkat 1 sampai 4 dan Bonus. Fotonya diacak menurut kursi kereta, jadi teman sebangku mendapat foto lain di tingkat yang sama.</p>
             <div className={css.actionRow}>
               <label className={css.field}>
                 Nama game baru
@@ -458,6 +459,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                   </tbody>
                 </table>
               </div>
+              <GtsBank session={s} spots={data.spots} ready={data.bank} busy={busy} send={send} />
             </div>
           ))}
         </section>
