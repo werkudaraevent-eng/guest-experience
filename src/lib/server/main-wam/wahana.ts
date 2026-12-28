@@ -62,7 +62,7 @@ function myGroup(context: MainWamContext) {
   return group;
 }
 
-/** Every ride; `migrated: false` before migration 202612190003. Without 0005 there is no image_key, without 202612280080 no about. */
+/** Every ride; `migrated: false` before migration 202612190003. Without 0005 there is no image_key, without 202612280090 no about. */
 async function readRides(): Promise<{ migrated: boolean; rows: RideRow[] }> {
   const read = (columns: string) => db().from("mw_wahana_rides").select(columns).order("sort").limit(200);
   let result: Result = await read(`${RIDE_COLUMNS},image_key,about`);

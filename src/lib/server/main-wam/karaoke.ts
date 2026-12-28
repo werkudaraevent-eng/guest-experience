@@ -75,7 +75,7 @@ const readRows = () => db().from("mw_karaoke_battles").select("id,sort,group_a_i
 type Base = { migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number | null; criteria: KaraokeCriteria; shuffledAt: string | null; groups: MwGroup[] };
 
 type StateRead = { data: Row | null; error: DbError | null; fresh: boolean };
-/** Admin's settings on the live row, with the criteria once migration 202612260021 has run (`fresh`) and the second round's switch once 202612280080 has. */
+/** Admin's settings on the live row, with the criteria once migration 202612260021 has run (`fresh`) and the second round's switch once 202612280090 has. */
 export async function readKaraokeState(columns: string): Promise<StateRead> {
   const read = (all: string) => db().from("mw_karaoke_state").select(all).eq("id", 1).maybeSingle();
   const full = await readNewColumns(read, `${columns},criteria`, "second_scored") as unknown as StateRead;
