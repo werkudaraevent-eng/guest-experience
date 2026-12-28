@@ -47,7 +47,7 @@ describe("Meja Award Night (admin)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bagikan otomatis" }));
     await waitFor(() => expect(screen.getByText("3 tamu dibagikan ke 2 meja.")).toBeTruthy());
     expect(confirm.mock.calls[1][0]).toContain("diganti seluruhnya");
-    expect(confirm.mock.calls[1][0]).toContain("BOD di meja sendiri, lalu satu meja untuk satu kelompok.");
+    expect(confirm.mock.calls[1][0]).toContain("Satu meja untuk satu kelompok, BOD bersama kelompoknya.");
     expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ action: "bagikan" });
   });
 

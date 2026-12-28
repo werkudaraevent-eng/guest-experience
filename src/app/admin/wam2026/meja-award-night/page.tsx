@@ -16,7 +16,7 @@ export default async function MejaAwardAdminPage() {
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
   const initial = await loadAwardAdmin().catch(() => null);
   return <WamAcaraFrame current="meja">
-    <PageHeader crumbs={wamAcaraCrumbs("meja")} title="Meja Award Night" subtitle="BOD punya meja sendiri di depan, lalu satu meja bundar untuk satu kelompok. Peserta melihat meja dan kursinya di Detail sesi Award Night." />
+    <PageHeader crumbs={wamAcaraCrumbs("meja")} title="Meja Award Night" subtitle="Satu meja bundar untuk satu kelompok, BOD bersama kelompoknya. Peserta melihat meja dan kursinya di Detail sesi Award Night." />
     <MejaAwardAdmin initial={initial} />
   </WamAcaraFrame>;
 }

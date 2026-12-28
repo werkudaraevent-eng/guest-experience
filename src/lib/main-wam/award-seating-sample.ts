@@ -29,12 +29,12 @@ function samplePeople(): SamplePerson[] {
   return people;
 }
 
-/** The plan as stored: the BOD's table, then one per kelompok, labelled with its name, and the seats. */
+/** The plan as stored: one table per kelompok, labelled with its name, and the seats. */
 export function sampleAwardPlan(): { tables: AwardTable[]; seats: AwardSeat[]; names: Map<string, { name: string }>; people: SamplePerson[] } {
   const people = samplePeople();
   const groupName = new Map<string, string>(GROUPS.map(([id, label]) => [id, label]));
   const dealt = dealAwardSeats(people, { groupOrder: GROUPS.map(([id]) => id) });
-  const tables = dealt.map((table, i) => ({ number: table.number, zone: table.zone, sort: i, label: table.zone === "depan" ? "BOD" : groupName.get(table.groupId ?? "") ?? "" }));
+  const tables = dealt.map((table, i) => ({ number: table.number, zone: table.zone, sort: i, label: groupName.get(table.groupId ?? "") ?? "" }));
   const seats = dealt.flatMap(table => table.members.map(member => ({ employeeId: member.id, tableNumber: table.number, seat: member.seat })));
   return { tables, seats, names: new Map(people.map(person => [person.id, { name: person.name }])), people };
 }

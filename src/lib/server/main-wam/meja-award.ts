@@ -108,7 +108,7 @@ async function dealAgain(by: string | null): Promise<string> {
   for (const group of ordered) for (const member of group.members) groupOf.set(member.employeeId, group.id);
   const nameOf = new Map(ordered.map(group => [group.id, group.name]));
   const dealt = dealAwardSeats(guests.ids.map(id => ({ id, name: people.get(id)?.name ?? "", groupId: groupOf.get(id) ?? null, bod: guests.bod.has(id) })), { groupOrder: ordered.map(group => group.id) });
-  const tables = dealt.map(table => ({ number: table.number, zone: table.zone, sort: table.number, label: table.zone === "depan" ? "BOD" : table.groupId ? nameOf.get(table.groupId) ?? "" : "" }));
+  const tables = dealt.map(table => ({ number: table.number, zone: table.zone, sort: table.number, label: table.groupId ? nameOf.get(table.groupId) ?? "" : "" }));
   const seats = dealt.flatMap(table => table.members.map(member => ({ employeeId: member.id, table: table.number, seat: member.seat })));
   const { error } = await db().rpc("mw_award_replace", { p_tables: tables, p_seats: seats, p_by: by });
   if (error) { if (error.code === "42883" || error.code === "PGRST202") throw adminWaiting(); adminFail(error, { ...refusals, invalid: "Meja isi lebih dari 8 baru bisa disimpan setelah pembaruan database dijalankan. Denah lama tidak berubah." }); }
