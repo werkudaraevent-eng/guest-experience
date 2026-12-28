@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeftRight, BedDouble, Check, MoveRight, Pencil, Plus, Send, Sparkles, Trash2, Undo2, UserMinus } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, BedDouble, Check, EyeOff, KeyRound, MoveRight, Pencil, Plus, Send, Sparkles, Trash2, Undo2, UserMinus } from "lucide-react";
 import { ConsoleButton, FilterChips, PageHeader, Pill, SearchField, type Crumb } from "@/components/console";
 import { Notice } from "@/components/ui";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { adminRequest, AdminApiError, errorMessage } from "@/components/admin/shared/api";
+import { roomNumber } from "@/lib/main-wam/peserta/saya";
 import { fold } from "@/lib/main-wam/admin/tsv";
 import type { AdminRoomBoard } from "@/lib/server/main-wam/admin/rooms";
 import type { StayBoard, StayCard, StayRoom } from "@/lib/server/pra-wam/stay";
@@ -34,8 +35,11 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
  * open (hrUnlocked, open for every admin); every change goes to the Pra-WAM stay routes, which
  * check the rules again. The page moves a person at once and then reloads the server's view.
  */
-export function RoomsEditor({ board, details, eventEnd, stay, infoHref, crumbs, title }: {
-  board: StayBoard | null; details: AdminRoomBoard; eventEnd: string; stay: { hotel: string; checkIn: string; checkOut: string };
+export function RoomsEditor({ board, details, numbersShared, eventEnd, stay, infoHref, crumbs, title }: {
+  board: StayBoard | null; details: AdminRoomBoard;
+  /** The numbers are with the participants (shared at check-in); before, they see only who they share a room with. */
+  numbersShared: boolean;
+  eventEnd: string; stay: { hotel: string; checkIn: string; checkOut: string };
   infoHref: string; crumbs: readonly Crumb[]; title: string;
 }) {
   const router = useRouter();
@@ -140,8 +144,17 @@ export function RoomsEditor({ board, details, eventEnd, stay, infoHref, crumbs, 
       if (await confirm({ title: "Tarik kamar dari peserta?", body: "Peserta tidak lagi melihat kamar dan teman sekamarnya sampai diterbitkan lagi.", confirmLabel: "Tarik" })) void act("terbit", send(praWamStayApi.publish, "PUT", { published: false }));
     }}>Tarik dari peserta</ConsoleButton>
     : <ConsoleButton variant="primary" disabled={!!busy || !placed} icon={<Send size={18} aria-hidden />} onClick={async () => {
-      if (await confirm({ title: "Terbitkan kamar ke peserta?", body: `Setiap peserta yang sudah dapat kamar melihat nomor kamar dan teman sekamarnya di aplikasi WAM. Perubahan sesudahnya langsung terlihat.${live.waiting.length ? ` ${live.waiting.length} orang masih menunggu kamar.` : ""}`, confirmLabel: "Terbitkan" })) void act("terbit", send(praWamStayApi.publish, "PUT", { published: true }));
+      if (await confirm({ title: "Terbitkan kamar ke peserta?", body: `Setiap peserta yang sudah dapat kamar melihat ${numbersShared ? "nomor kamar dan " : ""}teman sekamarnya di aplikasi WAM.${numbersShared ? "" : " Nomor kamar tetap tertutup sampai kamu membagikannya."} Perubahan sesudahnya langsung terlihat.${live.waiting.length ? ` ${live.waiting.length} orang masih menunggu kamar.` : ""}`, confirmLabel: "Terbitkan" })) void act("terbit", send(praWamStayApi.publish, "PUT", { published: true }));
     }}>Terbitkan ke peserta</ConsoleButton>;
+
+  const firstNamed = rooms.find(room => room.people.length);
+  const numbers = !live.publishedAt ? null : numbersShared
+    ? <ConsoleButton disabled={!!busy} icon={<EyeOff size={18} aria-hidden />} onClick={async () => {
+      if (await confirm({ title: "Sembunyikan nomor kamar?", body: "Peserta kembali melihat Menunggu pembagian. Teman sekamarnya tetap terlihat.", confirmLabel: "Sembunyikan" })) void act("nomor", send(mainWamAdminApi.roomNumbers, "PUT", { shared: false }));
+    }}>Sembunyikan nomor kamar</ConsoleButton>
+    : <ConsoleButton variant="primary" disabled={!!busy || !placed} icon={<KeyRound size={18} aria-hidden />} onClick={async () => {
+      if (await confirm({ title: "Bagikan nomor kamar?", body: `Semua peserta langsung melihat nomor kamar, lantai, dan catatannya.${firstNamed ? ` Yang tampil adalah nama kamar di halaman ini, misalnya Kamar ${roomNumber(firstNamed.name)}.` : ""} Pastikan semuanya sudah nomor kamar hotel.`, confirmLabel: "Bagikan" })) void act("nomor", send(mainWamAdminApi.roomNumbers, "PUT", { shared: true }));
+    }}>Bagikan nomor kamar</ConsoleButton>;
 
   const personRow = (person: StayCard, room: StayRoom | null) => <li key={person.id} className={`${rc.person} ${moved.includes(person.id) ? rc.personMoved : ""}`}>
     <span className={rc.avatar} aria-hidden>{initials(person.name)}</span>
@@ -167,13 +180,16 @@ export function RoomsEditor({ board, details, eventEnd, stay, infoHref, crumbs, 
       actions={live.migrated ? <>
         <ConsoleButton disabled={!!busy} icon={<Plus size={18} aria-hidden />} onClick={() => { setSheetError(null); setOpen({ kind: "tambah" }); }}>Tambah kamar</ConsoleButton>
         {publish}
+        {numbers}
       </> : undefined} />
     <ContentTabs current="kamar" />
     {!live.migrated && <Notice tone="warning">Pembagian kamar menunggu pembaruan sistem. Hubungi tim CoE.</Notice>}
     {!details.migrated && <Waiting what="Lantai dan catatan kamar" />}
     {purgeSoon && <Notice tone="warning">Pembagian kamar dihapus otomatis pada {day(details.form!.stayDeleteOn!)} (Kuesioner → Pengaturan), sebelum acara selesai. Ubah tanggalnya ke sesudah {day(eventEnd)} supaya peserta tetap melihat kamarnya.</Notice>}
     {live.migrated && (live.publishedAt
-      ? <Notice tone="success">Terbit sejak {when(live.publishedAt)}. Peserta melihat kamarnya di aplikasi, dan setiap perubahan di sini langsung terlihat.</Notice>
+      ? numbersShared
+        ? <Notice tone="success">Terbit sejak {when(live.publishedAt)}. Peserta melihat nomor kamar dan teman sekamarnya, dan setiap perubahan di sini langsung terlihat.</Notice>
+        : <Notice tone="info">Terbit sejak {when(live.publishedAt)}. Peserta melihat teman sekamarnya. Nomor kamar, lantai, dan catatan masih tertutup: ganti nama tiap kamar dengan nomor kamar hotel, lalu tekan Bagikan nomor kamar saat check-in.</Notice>
       : <Notice tone="info">Belum terbit. Peserta belum melihat kamar sampai kamu menekan Terbitkan ke peserta.</Notice>)}
 
     <div aria-live="polite" className={rc.feedback}>

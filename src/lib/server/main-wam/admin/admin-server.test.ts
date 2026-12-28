@@ -36,6 +36,7 @@ vi.mock("../../config", async importActual => ({ ...(await importActual<object>(
 
 const { adminSessions, copySession, createSession, updateSession, shiftSessions, deleteSession } = await import("./sessions");
 const { setSeats } = await import("./trips");
+const { shareRoomNumbers } = await import("./rooms");
 const { adminFail, rpcFail, WAITING_MESSAGE } = await import("./common");
 
 const pemaparan = sampleSession("pemaparan");
@@ -248,5 +249,13 @@ describe("setSeats: people who are no participant", () => {
     db.answer = () => ({ data: null, error: null });
     await expect(setSeats(trip, { seats: [], replace: false, guests: [guest] })).rejects.toMatchObject({ status: 404 });
     expect(settings.written).toEqual([]);
+  });
+});
+
+describe("shareRoomNumbers", () => {
+  it("writes the switch next to the other module settings, and takes it out again", async () => {
+    await shareRoomNumbers(true);
+    await shareRoomNumbers(false);
+    expect(settings.written).toEqual([{ module_config: { ...sampleAdminSettings().moduleConfig, nomorKamar: true } }, { module_config: sampleAdminSettings().moduleConfig }]);
   });
 });

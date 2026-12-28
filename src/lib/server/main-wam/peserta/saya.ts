@@ -86,7 +86,7 @@ export async function loadTravel({ viewer, settings }: MainWamContext): Promise<
     ]).catch(() => new Map<string, Contact>()),
     seatMapsFor(trips.data, seats, viewer.id, settings.moduleConfig.kursiTamu).catch((): Record<string, SeatMap> => ({})),
   ]);
-  const room = viewer.room?.name ?? null;
+  const room = viewer.room;
   const changed: Partial<Record<TripDirection, string>> = {};
   for (const direction of ["berangkat", "pulang"] as const) {
     const gather = trips.data.find(trip => trip.direction === direction && trip.kind === "kumpul" && trip.sessionId);

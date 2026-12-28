@@ -109,8 +109,12 @@
 .roomTop { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--mw-space-12); }
 .roomTop > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .roomTitle { margin: 0; font: var(--mw-type-title); letter-spacing: var(--mw-ls-title); font-family: var(--mw-display-font, inherit); text-transform: uppercase; }
+/* Before the number is shared (check-in): the words stay on their line beside the key, quieter than a number. */
+.roomTopWaiting { flex-wrap: nowrap; align-items: center; }
+.roomWaiting { margin: 0; font: var(--mw-type-subtitle); }
 .roomSub { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .roomKey { flex: none; width: 48px; height: 48px; border-radius: var(--mw-radius-full); display: flex; align-items: center; justify-content: center; background: var(--mw-gold-soft); color: var(--mw-gold-ink); }
+.roomKeyWaiting { background: none; border: 2px dashed var(--mw-outline-strong); color: var(--mw-text-2); }
 .roomKey > svg { width: 24px; height: 24px; }
 .roomDates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-12); }
 .roomDate { display: flex; flex-direction: column; min-width: 0; }

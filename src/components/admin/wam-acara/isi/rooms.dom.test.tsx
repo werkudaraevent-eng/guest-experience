@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { AdminRoomBoard } from "@/lib/server/main-wam/admin/rooms";
 import type { StayBoard } from "@/lib/server/pra-wam/stay";
-import { mainWamAdminPath, praWamStayApi } from "@/lib/routes";
+import { mainWamAdminApi, mainWamAdminPath, praWamStayApi } from "@/lib/routes";
 import { applyMove, applySwap, moveTargets, swapTargets } from "./rooms-moves";
 
 const request = vi.fn();
@@ -34,7 +34,7 @@ const details: AdminRoomBoard = {
   form: { id: "f1", name: "Kuesioner", published: false, stayDeleteOn: null }, stayReady: true, migrated: true,
   rooms: [{ id: "r1", name: "208", kind: "Twin bed", capacity: 2, floor: "Lantai 2", note: "", people: [] }],
 };
-const show = (stay: StayBoard | null = board()) => render(<RoomsEditor board={stay} details={details} eventEnd="2027-01-08"
+const show = (stay: StayBoard | null = board(), numbersShared = false) => render(<RoomsEditor board={stay} details={details} numbersShared={numbersShared} eventEnd="2027-01-08"
   stay={{ hotel: "Hotel Contoh", checkIn: "5 Jan 14.00", checkOut: "8 Jan 12.00" }} infoHref="#info" crumbs={[]} title="Kamar" />);
 const roomCard = (name: string) => screen.getByRole("listitem", { name: `Kamar ${name}` });
 
@@ -51,6 +51,26 @@ describe("Kamar (Admin WAM 2026)", () => {
     expect((within(roomCard("208")).getByLabelText("Lantai") as HTMLInputElement).value).toBe("Lantai 2");
     expect(screen.getByRole("button", { name: "Terbitkan ke peserta" })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/—|!|…/);
+  });
+
+  it("keeps the numbers closed after publishing until they are shared at check-in, and takes them back", async () => {
+    request.mockResolvedValue({ ok: true, message: "Nomor kamar dibagikan ke peserta." });
+    const { unmount } = show();
+    expect(screen.queryByRole("button", { name: "Bagikan nomor kamar" })).toBeNull();
+    unmount();
+    const live = { ...board(), publishedAt: "2026-12-24T16:07:00Z" };
+    const closed = show(live);
+    expect(screen.getByText(/Nomor kamar, lantai, dan catatan masih tertutup/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Bagikan nomor kamar" }));
+    const dialog = await screen.findByRole("dialog", { name: "Bagikan nomor kamar?" });
+    expect(dialog.textContent).toContain("misalnya Kamar 208.");
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Bagikan" }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith(mainWamAdminApi.roomNumbers, expect.objectContaining({ method: "PUT", body: JSON.stringify({ shared: true }) })));
+    closed.unmount();
+    show(live, true);
+    expect(screen.getByRole("button", { name: "Sembunyikan nomor kamar" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Bagikan nomor kamar" })).toBeNull();
   });
 
   it("moves a person from the Pindah sheet, says so, and can undo it", async () => {

@@ -46,6 +46,8 @@ export type ModuleConfig = {
   layar?: LayarSettings;
   /** Spill Gelar Karya ditutup (Admin → Moderasi & Acara): teks pengganti per sesi; tidak ada selama terbuka (spill.ts). */
   spill?: SpillSettings;
+  /** Nomor kamar dibagikan ke peserta (Admin → Kamar, saat check-in); left out until then: they see who they share with, no number. */
+  nomorKamar?: boolean;
   /** Kursi "Bukan peserta" of each train step, by trip id (Admin → Perjalanan → Atur kursi). Left out while there are none. */
   kursiTamu?: Record<string, TripGuest[]>;
 };
@@ -133,8 +135,11 @@ export type MainWamRole = "peserta" | "panitia" | "bod" | "admin";
 
 export type ViewerGroup = { id: string; number: number; name: string; coordinator: boolean; size: number };
 export type RoomPerson = { id: string; name: string; department: string; me: boolean; photo?: string | null };
-/** The person's room from HR's published pairing (Kuesioner → Kamar), everyone in it. */
-export type ViewerRoom = { id: string; name: string; kind: string; floor: string; note: string; people: RoomPerson[] };
+/**
+ * The person's room from HR's published pairing (Admin → Kamar), everyone in it. `name` is the room number, null until
+ * the admin shares the numbers at check-in; floor and note are empty until then too, so none of it reaches the phone.
+ */
+export type ViewerRoom = { id: string; name: string | null; kind: string; floor: string; note: string; people: RoomPerson[] };
 
 /** The roles the "Lihat sebagai" switch offers in Mode demo. */
 export const DEMO_ROLES = ["peserta", "panitia", "bod"] as const;

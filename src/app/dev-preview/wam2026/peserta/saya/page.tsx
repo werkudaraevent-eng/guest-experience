@@ -18,7 +18,7 @@ export default async function PreviewSaya({ searchParams }: { searchParams: Prom
   const viewer = previewViewer(params.peran);
   const lang = previewLang(params);
   if (params.status === "memuat") return <Frame path={mainWamPath.me} peran={params.peran} now={now} lang={lang}><ListSkeleton label="Memuat saya" /></Frame>;
-  const room = params.status === "tanpa-kamar" || !viewer.room ? null : roomRow(viewer.room, lang);
+  const room = params.status === "tanpa-kamar" || !viewer.room ? null : roomRow(params.status === "nomor-belum" ? { ...viewer.room, name: null } : viewer.room, lang);
   const open = params.buka === "foto" || params.buka === "keluar" ? params.buka : null;
   return <Frame path={mainWamPath.me} peran={params.peran} now={now} lang={lang}>
     <SayaScreen name={viewer.name} fullName={viewer.fullName} line={profileLine(viewer)} photo={null} room={room} carbon={params.karbon !== "mati"} map={params.peta !== "mati"} mosaic={params.mozaik !== "mati"} open={open}
