@@ -1,6 +1,6 @@
 import { AWARD_SCREEN, type AwardScreenScene } from "./award-night";
 import type { TeamPhotoUrls } from "./kelompok-gambar";
-import { upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
+import { sameRound, upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
 
 /*
  * Layar TV dan tampilan live lima game (26 Des 2026): what a big screen (/layar/{key}/{game}, no sign-in) and the
@@ -57,7 +57,7 @@ export type GtsLayar = Base & {
   levelsTotal: number;
 };
 
-export type LayarTurn = { id: string; order: number; time: string; status: KaraokeStatus; team: { number: number | null; name: string } };
+export type LayarTurn = { id: string; order: number; /** 2: the second round. */ round: number; time: string; status: KaraokeStatus; team: { number: number | null; name: string } };
 /** Someone who has sent a score: the photo they use in the app, else their initials. Never a name, and nobody who has yet to vote. */
 export type LayarVoter = { id: string; initials: string; photo: string | null };
 export type KaraokeLayar = Base & {
@@ -66,6 +66,8 @@ export type KaraokeLayar = Base & {
   teams: { number: number; name: string }[];
   turns: LayarTurn[];
   activeId: string | null;
+  /** The second round is judged too; else it is for fun. */
+  secondScored: boolean;
   /** The kelompok on stage is being scored now. */
   voting: boolean;
   /** Who sent a score for the kelompok being scored, the first in front; participants and BOD together (owner, 28 Dec 2026). */
@@ -165,6 +167,12 @@ export const layarTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): Layar
 /** The one after it. */
 export const nextTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
   upcomingTurn(view.turns, layarTurn(view)?.id ?? null);
+
+/** The order a screen lists: the round now running, or the second one once the first is done. */
+export function listedTurns(view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn[] {
+  const now = layarTurn(view);
+  return sameRound(view.turns, (now?.status === "selesai" ? nextTurn(view) ?? now : now)?.id);
+}
 
 /** Photo addresses are signed anew on every read: keep the one already on screen, so an unchanged photo is not fetched again. */
 export function keepPhotoUrls<T extends TvView>(before: TvView | null, next: T): T {

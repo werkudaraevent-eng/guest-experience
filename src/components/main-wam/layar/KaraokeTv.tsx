@@ -2,13 +2,14 @@
 
 import { useState, type CSSProperties } from "react";
 import { cx } from "@/components/main-wam/ui";
-import { justShuffled } from "@/lib/main-wam/karaoke";
-import { layarTurn, nextTurn, type KaraokeLayar } from "@/lib/main-wam/layar";
+import { isScoredRound, justShuffled, placeText } from "@/lib/main-wam/karaoke";
+import { layarTurn, listedTurns, nextTurn, type KaraokeLayar } from "@/lib/main-wam/layar";
 import { Badge, TvFrame } from "./TvFrame";
 import { VoterFaces } from "./VoterFaces";
 import css from "./tv.module.css";
 
 const HOW = { lead: "Cara menilai", text: "Buka Agenda di aplikasi WAM, tekan Buka game, lalu nilai kelompok yang sedang tampil.", end: "Nilai tidak ditayangkan" };
+const FREE = { lead: "Putaran kedua", text: "Bernyanyi untuk seru-seruan, tanpa penilaian." };
 
 /** About 15 a row for a room of 60, so the grid keeps its shape for a smaller or larger one. */
 function gridOf(people: number): CSSProperties {
@@ -25,7 +26,7 @@ function Schedule({ view }: { view: KaraokeLayar }) {
   const team = ({ number, name }: { number: number | null; name: string }) => <><Badge group={number} size="s" />{name}</>;
   return (
     <ul className={css.schedule}>
-      {view.turns.map((item, i) => {
+      {listedTurns(view).map((item, i) => {
         const passing = spin && view.teams.length ? Array.from({ length: REEL.first + i * REEL.more }, (_, n) => view.teams[(n + i) % view.teams.length]) : [];
         return (
           <li key={item.id} className={cx(item.status === "selesai" && css.scheduleDone, item.status === "berlangsung" && css.scheduleNow)}>
@@ -51,7 +52,10 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
   const turn = layarTurn(view);
   const next = nextTurn(view);
   const nextText = next ? `Berikutnya pukul ${next.time}: ${next.team.name}.` : "Semua kelompok sudah tampil. Terima kasih.";
-  const sub = turn && view.mode !== "tim" && view.mode !== "jadwal" ? `Penampilan ${turn.order} dari ${view.turns.length}` : undefined;
+  const sub = turn && view.mode !== "tim" && view.mode !== "jadwal" ? placeText(view.turns, turn.id) : undefined;
+  const listed = listedTurns(view)[0]?.round ?? 1;
+  const scored = isScoredRound(turn?.round ?? 1, view.secondScored);
+  const how = (round: number) => (isScoredRound(round, view.secondScored) ? HOW : FREE);
   const frame = (tag: { text: string; live?: boolean }, band: { lead: string; text: string; end?: string }, body: React.ReactNode) => (
     <TvFrame game="Karaoke Battle" sub={sub} tag={tag} band={band} stale={stale}>{body}</TvFrame>
   );
@@ -80,15 +84,15 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
     ));
   }
   if (view.mode === "jadwal") {
-    return frame({ text: "Jadwal" }, HOW, (
+    return frame({ text: "Jadwal" }, how(listed), (
       <div className={css.board}>
-        <h1 className={css.titleM}>Urutan tampil</h1>
+        <h1 className={css.titleM}>Urutan tampil{listed > 1 ? " putaran kedua" : ""}</h1>
         <Schedule key={view.shuffledAt ?? "tetap"} view={view} />
       </div>
     ));
   }
   if (view.mode === "tampil" && turn) {
-    return frame({ text: "Giliran tampil", live: true }, HOW, (
+    return frame({ text: "Giliran tampil", live: true }, how(turn.round), (
       <div className={cx(css.main, css.mainWide)}>{plate("Di panggung", next ? `Setelah ini ${next.team.name}` : "Penampilan terakhir malam ini")}</div>
     ));
   }
@@ -96,7 +100,7 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
     return frame({ text: "Sudah tampil" }, { lead: "Terima kasih", text: nextText }, (
       <div className={css.center}>
         <h1 className={css.title}>{turn.team.name}, terima kasih</h1>
-        <p className={css.desc}>Semua nilai sudah tersimpan.</p>
+        <p className={css.desc}>{scored ? "Semua nilai sudah tersimpan." : `Tepuk tangan untuk ${turn.team.name}!`}</p>
       </div>
     ));
   }

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { applyKaraokeStep, karaokePoints, karaokeVoteRefusal, turnsOf, type KaraokeLive, type KaraokeTurn } from "@/lib/main-wam/karaoke";
+import { applyKaraokeStep, karaokePoints, karaokeVoteRefusal, placeText, turnsOf, withRounds, type KaraokeLive, type KaraokeTurn } from "@/lib/main-wam/karaoke";
 import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Query } from "./fake-db.test-helper";
 
 /*
- * Karaoke Battle on the server: everyone gives every criterion 1 to 100; who may score the kelompok on stage (every kelompok, its own too, outside a kelompok
+ * Karaoke Battle on the server: everyone gives every criterion 1 to 100; who may score the kelompok on stage (never its own, outside a kelompok
  * only BOD, only while that vote is open), one row per person per performance (sending again replaces
  * it), a BOD's row marked as the jury, the panitia's steps, and the Karaoke points of the Klasemen.
  * Made-up kelompok and people only.
@@ -32,7 +32,7 @@ const { groupStandings } = await import("./klasemen");
 const BATTLE = "00000000-0000-4000-a000-0000000000b1";
 const SECOND = "00000000-0000-4000-a000-0000000000b2";
 let pairedWith: string | null = null;
-let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean; shuffled_at?: string } | null;
+let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean; shuffled_at?: string; second_scored?: boolean } | null;
 let battleStatus = "berlangsung";
 let votes: { battle_id: string; team_group_id: string; voter_id: string; is_bod: boolean; vocal: number; stage: number; creativity?: number; teamwork: number }[] = [];
 let added: Record<string, unknown>[] = [];
@@ -86,11 +86,11 @@ beforeEach(() => {
 });
 
 describe("Karaoke vote rules", () => {
-  it("takes a vote from a member of the kelompok on stage", async () => {
-    const view = await server.voteKaraoke(as("e-merah-1"), { turnId: BATTLE, ...four });
-    expect(votes).toHaveLength(1);
-    expect(votes[0]).toMatchObject({ team_group_id: G_MERAH, voter_id: "e-merah-1", is_bod: false });
-    expect(view.me?.mine).toEqual(four);
+  it("refuses a vote for the voter's own kelompok on stage, a BOD's too", async () => {
+    for (const roles of [[], ["bod"]]) {
+      await expect(server.voteKaraoke(as("e-merah-1", roles), { turnId: BATTLE, ...four })).rejects.toMatchObject({ status: 409, message: "Kelompokmu tidak menilai dirinya sendiri." });
+    }
+    expect(votes).toEqual([]);
   });
 
   it("keeps one row per person per performance: sending again replaces it", async () => {
@@ -99,14 +99,14 @@ describe("Karaoke vote rules", () => {
     expect(votes).toHaveLength(1);
     expect(votes[0]).toMatchObject({ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, ...lower });
     expect(view.me?.mine).toEqual(lower);
-    expect(view.counts).toEqual({ audience: 1, audienceTotal: 4, bod: 0, bodTotal: 2 });
+    expect(view.counts).toEqual({ audience: 1, audienceTotal: 2, bod: 0, bodTotal: 2 });
   });
 
-  it("counts a BOD as jury, never as audience, also while their own kelompok performs", async () => {
+  it("counts only who may still vote: a BOD is jury, not audience, and is not waited for while their own kelompok performs", async () => {
     jury = ["e-merah-2", "e-hijau-1"];
     await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...four });
     const view = await server.voteKaraoke(as("e-hijau-1", ["bod"]), { turnId: BATTLE, ...jurorScores });
-    expect(view.counts).toEqual({ audience: 1, audienceTotal: 2, bod: 1, bodTotal: 2 });
+    expect(view.counts).toEqual({ audience: 1, audienceTotal: 1, bod: 1, bodTotal: 1 });
   });
 
   it("stores a BOD's vote as the jury score; outside a kelompok only BOD may score", async () => {
@@ -230,13 +230,71 @@ describe("Karaoke panitia steps", () => {
     expect(added).toEqual([]);
   });
 
-  it("the pure rule agrees: the own kelompok may score, someone outside a kelompok only as BOD", () => {
+  it("the pure rule agrees: no vote for the own kelompok, someone outside a kelompok only as BOD", () => {
     const live: KaraokeLive = { screenMode: "vote", activeId: "k2", voting: true };
     const running = turn("k2", "g2", "20.48", "berlangsung");
-    expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: "g2", isBod: false } })).toBeNull();
+    expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: "g2", isBod: false } })).toBe("Kelompokmu tidak menilai dirinya sendiri.");
     expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: "g1", isBod: false } })).toBeNull();
     expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: null, isBod: false } })).toBe("Penilaian hanya untuk peserta kelompok dan BOD.");
     expect(karaokeVoteRefusal({ turn: running, live, voter: { groupId: null, isBod: true } })).toBeNull();
+  });
+});
+
+describe("Karaoke's second round", () => {
+  const groups = [{ id: "g1", name: "SATU" }, { id: "g2", name: "DUA" }];
+  const turn = (id: string, groupId: string, time: string, status: KaraokeTurn["status"] = "menunggu"): KaraokeTurn => ({ id, order: 0, time, status, groupId, group: groupId });
+  const first = [turn("k1", "g1", "20.40", "selesai"), turn("k2", "g2", "20.48", "selesai")];
+  const live: KaraokeLive = { screenMode: "selesai", activeId: "k2", voting: false };
+  let n = 0;
+  const step = (s: { turns: KaraokeTurn[]; live: KaraokeLive }, input: Parameters<typeof applyKaraokeStep>[1]) => applyKaraokeStep(s, input, { groups, newId: () => `baru-${++n}`, random: () => 0 });
+
+  it("is added once, in the same order, and is not judged: from waiting straight to done", () => {
+    let s = step({ turns: first, live }, { action: "second_add" });
+    expect(s.turns.map(t => `${t.time} ${t.groupId}`)).toEqual(["20.40 g1", "20.48 g2", "20.56 g1", "21.04 g2"]);
+    expect(() => step(s, { action: "second_add" })).toThrow("Putaran kedua sudah ada.");
+    s = step(s, { action: "next" });
+    expect(placeText(withRounds(s.turns), s.live.activeId!)).toBe("Putaran kedua, penampilan 1 dari 2");
+    expect(() => step(s, { action: "vote_open" })).toThrow("Putaran kedua tidak dinilai.");
+    s = step(s, { action: "finish" });
+    expect(s.turns[2].status).toBe("selesai");
+    expect(s.live).toMatchObject({ screenMode: "selesai", voting: false });
+  });
+
+  it("is judged like the first while the switch is on, and the switch stays through the steps", () => {
+    let s = step(step(step({ turns: first, live }, { action: "second_add" }), { action: "second_scored", on: true }), { action: "next" });
+    expect(() => step(s, { action: "finish" })).toThrow("Belum ada kelompok yang sedang dinilai.");
+    s = step(s, { action: "vote_open" });
+    expect(s.live).toMatchObject({ voting: true, secondScored: true });
+    expect(() => step(s, { action: "second_scored", on: false })).toThrow("Tutup penilaian dulu");
+    expect(step(s, { action: "finish" }).live.secondScored).toBe(true);
+  });
+
+  it("keeps each round whole when the order is shuffled", () => {
+    const waiting = [turn("k1", "g1", "20.40"), turn("k2", "g2", "20.48"), turn("k3", "g1", "20.56"), turn("k4", "g2", "21.04")];
+    expect(step({ turns: waiting, live: { ...live, activeId: null } }, { action: "shuffle" }).turns.map(t => t.groupId)).toEqual(["g2", "g1", "g2", "g1"]);
+  });
+
+  it("saves the switch, and says so when its migration has not run", async () => {
+    state = { ...state!, voting_team: null };
+    await server.controlKaraoke({ action: "second_scored", on: true });
+    const saved = fake.queries.find(q => q.table === "mw_karaoke_state" && has(q, "upsert"))!;
+    expect(callsOf(saved, "upsert")[0][0]).toMatchObject({ second_scored: true });
+    const missing = { data: null, error: { code: "42703", message: "column does not exist" } };
+    fake.answer = q => (q.table === "mw_karaoke_state" && (has(q, "upsert") || callsOf(q, "select").some(([columns]) => String(columns).includes("second_scored"))) ? missing : answer(q));
+    expect((await server.karaokeControlView()).live.secondScored).toBe(false);
+    await expect(server.controlKaraoke({ action: "second_scored", on: true })).rejects.toMatchObject({ status: 503 });
+  });
+
+  it("counts in the points only while the switch is on", async () => {
+    const row = (battle_id: string, value: number) => ({ battle_id, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: value, stage: value, creativity: value, teamwork: value });
+    votes = [row(BATTLE, 80), row(SECOND, 40)];
+    added = [{ id: SECOND, sort: 2, group_a_id: G_MERAH, group_b_id: null, scheduled_time: "21.30", status: "selesai" }];
+    state = { screen_mode: "selesai", active_battle_id: SECOND, voting_team: null, bod_weight_pct: 60, include_standings: true, second_scored: false };
+    const points = async () => (await groupStandings()).find(g => g.id === G_MERAH)?.scores.karaoke;
+    expect(await points()).toBe(800);
+    newRequest(false);
+    state = { ...state, second_scored: true };
+    expect(await points()).toBe(600);
   });
 });
 

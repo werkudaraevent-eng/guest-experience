@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { BINGO_SCHEDULE, bingoTimeLeft } from "@/lib/main-wam/bingo";
-import { activeTurn } from "@/lib/main-wam/karaoke";
+import { activeTurn, withRounds } from "@/lib/main-wam/karaoke";
 import { gtsGameName, gtsSessionOpen, gtsShownLevels } from "@/lib/main-wam/gts";
 import {
   LAYAR_GAMES, LAYAR_PHOTOS, LAYAR_TITLES, isLayarGame, isTvScreen, layarSession,
@@ -134,8 +134,8 @@ async function karaokeLayar(now: Date): Promise<KaraokeLayar> {
   return {
     game: "karaoke", now: now.toISOString(), sample: false, mode: view.live.screenMode,
     teams: groups.map(({ number, name }) => ({ number, name })),
-    turns: view.turns.map(t => ({ id: t.id, order: t.order, time: t.time, status: t.status, team: { number: groups.find(group => group.id === t.groupId)?.number ?? null, name: t.group } })),
-    activeId: view.live.activeId, voting: view.live.voting, total: view.counts.audienceTotal + view.counts.bodTotal,
+    turns: withRounds(view.turns).map(t => ({ id: t.id, order: t.order, round: t.round, time: t.time, status: t.status, team: { number: groups.find(group => group.id === t.groupId)?.number ?? null, name: t.group } })),
+    activeId: view.live.activeId, secondScored: view.live.secondScored === true, voting: view.live.voting, total: view.counts.audienceTotal + view.counts.bodTotal,
     voters: votes.map(({ voter_id }) => ({ id: String(voter_id), initials: initialsOf(people?.get(String(voter_id))?.name ?? ""), photo: people?.get(String(voter_id))?.photo ?? null })), shuffledAt: view.shuffledAt ?? null,
   };
 }

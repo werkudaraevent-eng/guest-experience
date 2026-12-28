@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sampleKaraokeView, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { applyKaraokeStep, sampleKaraokeView, type KaraokeView } from "@/lib/main-wam/karaoke";
 import { PLAIN_VOTE, STAGE_VOTE, type VoteBoard, type VoteBoardSession, type VoteForMe } from "@/lib/main-wam/vote";
 
 /*
@@ -25,6 +25,7 @@ const { ToastProvider } = await import("@/components/main-wam/ui");
 const { VoteControlScreen } = await import("./VoteControlScreen");
 const { VoteScreen } = await import("./VoteScreen");
 const { KaraokeControlScreen } = await import("../karaoke/KaraokeControlScreen");
+const { KaraokeScreen } = await import("../karaoke/KaraokeScreen");
 
 const NOW = new Date("2027-01-06T13:00:00Z");
 beforeEach(() => {
@@ -172,5 +173,55 @@ describe("Ruang kontrol Karaoke", () => {
     render(<ToastProvider><KaraokeControlScreen initial={sample} /></ToastProvider>);
     expect(screen.getByRole("button", { name: "Acak urutan" })).toHaveProperty("disabled", true);
     expect(screen.getByText(/Urutan terkunci/)).toBeTruthy();
+  });
+
+  it("adds a second round that is for fun until its switch is on", async () => {
+    const sample = sampleKaraokeView();
+    const over: KaraokeView = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "selesai" as const })), live: { screenMode: "selesai", activeId: sample.turns.at(-1)!.id, voting: false } };
+    render(<ToastProvider><KaraokeControlScreen initial={over} /></ToastProvider>);
+    await tap("Tambah putaran kedua");
+    const first = over.turns[0].group;
+    await tap(`Panggil ${first}`);
+    expect(screen.getAllByText(/^Putaran kedua, penampilan 1 dari 6/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: `Buka penilaian ${first}` })).toBeNull();
+    const judged = screen.getByRole("switch", { name: /Dinilai/ });
+    expect(judged.getAttribute("aria-checked") ?? String((judged as HTMLInputElement).checked)).toBe("false");
+    fireEvent.click(judged);
+    await wait();
+    expect(screen.getByRole("button", { name: `Buka penilaian ${first}` })).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: /Dinilai/ }));
+    await wait();
+    await tap(`${first} selesai tampil`);
+    expect(screen.getByRole("button", { name: `Panggil ${over.turns[1].group}` })).toBeTruthy();
+  });
+});
+
+describe("Karaoke di HP peserta", () => {
+  const sample = sampleKaraokeView();
+  const active = sample.turns.find(turn => turn.id === sample.live.activeId)!;
+  const other = sample.groups.find(group => group.id !== active.groupId)!;
+  const show = (view: KaraokeView, group: { id: string; name: string }, isBod = false) =>
+    render(<ToastProvider><KaraokeScreen initial={{ ...view, me: { groupId: group.id, groupName: group.name, isBod, mine: null } }} /></ToastProvider>);
+
+  it("gives the form to every other kelompok, never to the one on stage", () => {
+    show(sample, other);
+    expect(screen.getAllByRole("slider")).toHaveLength(4);
+    cleanup();
+    for (const isBod of [false, true]) {
+      show(sample, { id: active.groupId!, name: active.group }, isBod);
+      expect(screen.queryAllByRole("slider")).toHaveLength(0);
+      expect(screen.getByText(/Kelompokmu tidak menilai dirinya sendiri/)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("has no form in a second round that is for fun", () => {
+    const over = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "selesai" as const })), live: { screenMode: "selesai" as const, activeId: sample.turns.at(-1)!.id, voting: false } };
+    let n = 0;
+    const context = { groups: sample.groups, newId: () => `ulang-${++n}` };
+    const again = { ...over, ...applyKaraokeStep(over, { action: "second_add" }, context) };
+    show({ ...again, ...applyKaraokeStep(again, { action: "next" }, context) }, other);
+    expect(screen.queryAllByRole("slider")).toHaveLength(0);
+    expect(screen.getByText(/Putaran kedua untuk seru-seruan, tanpa penilaian/)).toBeTruthy();
   });
 });

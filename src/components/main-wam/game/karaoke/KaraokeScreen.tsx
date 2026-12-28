@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Mic } from "lucide-react";
+import { Lock, Mic } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
-import { activeTurn, KARAOKE_SCORE_MAX, karaokeHint, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { activeTurn, isScored, KARAOKE_SCORE_MAX, karaokeHint, placeText, sameRound, SECOND_ROUND_FREE, withRounds, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
 import { mainWamApi } from "@/lib/routes";
 import { ScoreSlider } from "./ScoreSlider";
 import { useKaraokeView } from "./useKaraokeView";
@@ -37,8 +37,12 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const isEditing = !!performance && editing === performance;
   const ready = view.criteria.every(({ id }) => scores[id] !== undefined);
   const names = new Intl.ListFormat("id-ID").format(view.criteria.map(item => item.label));
-  const showForm = !!scoring && (!sent || isEditing);
+  const isOwnTeam = !!scoring?.groupId && scoring.groupId === me.groupId;
+  const showForm = !!scoring && !isOwnTeam && (!sent || isEditing);
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
+  const rounds = withRounds(turns);
+  const listed = sameRound(rounds, turn?.id);
+  const judged = !turn || isScored({ turns, live: view.live }, turn);
 
   const [formFor, setFormFor] = useState<string | null>(null);
   if (performance !== formFor) {
@@ -75,24 +79,32 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
       <div className={css.stack}>
         <section className={`${css.card} ${css.cardDark}`}>
           <div className={css.row}>
-            <span className={css.kickerDark}>{turn ? `PENAMPILAN ${turn.order} DARI ${turns.length}` : "MALAM HARI 1 · SEL 5 JAN"}</span>
+            <span className={css.kickerDark}>{turn ? placeText(rounds, turn.id).toUpperCase() : "MALAM HARI 1 · SEL 5 JAN"}</span>
             <Pill tone="onmedia">{view.shuffling ? "Diacak" : statusPill}</Pill>
           </div>
           <h2 className={css.heading}>{view.shuffling ? "Urutan sedang diacak" : turn?.group ?? "Karaoke Battle"}</h2>
           {scoring ? (
             <p className={css.bodyDark}>{audience + bod} dari {audienceTotal + bodTotal} sudah menilai</p>
           ) : (
-            <p className={css.bodyDark}>{view.shuffling ? "Lihat putarannya di layar panggung." : !turn ? "Jadwal tampil belum diatur panitia." : turn.status === "selesai" ? "Penilaian untuk kelompok ini sudah ditutup." : "Penilaian dibuka panitia saat kelompok ini tampil."}</p>
+            <p className={css.bodyDark}>{view.shuffling ? "Lihat putarannya di layar panggung." : !turn ? "Jadwal tampil belum diatur panitia." : !judged ? SECOND_ROUND_FREE : turn.status === "selesai" ? "Penilaian untuk kelompok ini sudah ditutup." : "Penilaian dibuka panitia saat kelompok ini tampil."}</p>
           )}
         </section>
 
-        {!scoring ? (
+        {!judged ? null : !scoring ? (
           <section className={css.card}>
             <div className={css.row}>
               <h2 className={css.heading}>Cara menilai</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>Kelompok tampil bergiliran. Nilai tiap kelompok, termasuk kelompokmu sendiri. {names}. {view.criteria.length > 1 ? "Masing-masing dinilai" : "Dinilai"} 1 sampai {KARAOKE_SCORE_MAX}.</p>
+            <p className={css.body}>Kelompok tampil bergiliran. Nilai tiap kelompok, kecuali kelompokmu sendiri. {names}. {view.criteria.length > 1 ? "Masing-masing dinilai" : "Dinilai"} 1 sampai {KARAOKE_SCORE_MAX}.</p>
+          </section>
+        ) : isOwnTeam ? (
+          <section className={css.card}>
+            <div className={css.row}>
+              <h2 className={css.heading}>Kelompokmu sedang dinilai</h2>
+              <Lock size={20} aria-hidden />
+            </div>
+            <p className={css.body}>Kelompokmu tidak menilai dirinya sendiri.</p>
           </section>
         ) : showForm ? (
           <section className={css.card}>
@@ -130,8 +142,8 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
 
         {turns.length > 0 && (
           <section className={css.card}>
-            <h2 className={css.heading}>Urutan tampil</h2>
-            {turns.map(t => (
+            <h2 className={css.heading}>Urutan tampil{(listed[0]?.round ?? 1) > 1 ? " putaran kedua" : ""}</h2>
+            {listed.map(t => (
               <div key={t.id} className={css.row}>
                 <p className={css.body}><b>{t.time}</b> · {t.group}</p>
                 <Pill tone={t.status === "berlangsung" ? "active" : t.status === "selesai" ? "success" : "neutral"}>

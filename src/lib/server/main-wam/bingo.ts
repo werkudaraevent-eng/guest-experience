@@ -50,7 +50,7 @@ type SubRow = { id: string; cell_id: string; group_id: string; file_key: string 
 export type BingoSettings = { aiPass: number; aiReview: number; maxRetries: number; reasons: string[] };
 
 const CELL_COLUMNS = "id,row_idx,col_idx,category,title,description,points";
-/** Migration 202612280070: where a mission is played, with its photo. */
+/** Migration 202612280080: where a mission is played, with its photo. */
 const PLACE_COLUMNS = "place_name,about,image_key";
 const SUB_COLUMNS = "id,cell_id,group_id,file_key,status,attempt,review_note,created_at";
 

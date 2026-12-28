@@ -2,6 +2,7 @@
 -- WAM 2026: BNS DOSE Experience (was Night Bingo) and The Time Bank Race (was Wahana Jatim Park 1), owner's decision 28 Dec 2026.
 --   mw_bingo_cells.place_name, about, image_key   where a mission is played, one sentence about it, and its photo.
 --   mw_wahana_rides.about                         what the ride is, in one sentence.
+--   mw_karaoke_state.second_scored                the second Karaoke round is judged too; off, that round is for fun (owner, 28 Dec 2026).
 -- Content: three missions and one ride are replaced (same square or ride, points and kind), the places are filled in,
 -- and the two sessions in the rundown and the rules page take the new names. Every change looks for the old text first,
 -- so running it again, or after an edit in Admin, overwrites nothing. A mission or ride that already has photos is not replaced.
@@ -10,6 +11,7 @@
 -- session title only, so between this and the release that session has no "Buka game". The new version also works without it.
 -- ROLLBACK (by hand): give the four titles, the two sessions and the rules page their old text back in Admin;
 --   alter table public.mw_bingo_cells drop column place_name, drop column about, drop column image_key;
+--   alter table public.mw_karaoke_state drop column second_scored;
 --   alter table public.mw_wahana_rides drop column about;
 begin;
 
@@ -19,6 +21,8 @@ alter table public.mw_bingo_cells
   add column if not exists image_key text;
 alter table public.mw_wahana_rides
   add column if not exists about text check (char_length(about) <= 200);
+alter table public.mw_karaoke_state
+  add column if not exists second_scored boolean not null default false;
 
 update public.mw_bingo_cells c set title = v.title, description = v.description
 from (values
@@ -76,7 +80,7 @@ set body = replace(replace(replace(body,
   'Night Bingo di Batu Night Spectacular:', 'BNS DOSE Experience di Batu Night Spectacular:'),
   'Wahana Jatim Park 1: pilih wahana,', 'The Time Bank Race di Jatim Park 1: ambil slot selama sesi berjalan, pilih wahana,'),
   'Penonton menilai 1 sampai 5 dan tidak menilai kelompoknya sendiri, ditambah nilai juri BoD.',
-  'Semua menilai 4 kriteria dari 1 sampai 100, termasuk kelompok yang sedang tampil.')
+  'Semua menilai 4 kriteria dari 1 sampai 100, kecuali kelompoknya sendiri.')
 where slug = 'aturan-game'
   and (body like '%Night Bingo di Batu Night Spectacular:%' or body like '%Wahana Jatim Park 1: pilih wahana,%'
     or body like '%Penonton menilai 1 sampai 5 dan tidak menilai kelompoknya sendiri%');

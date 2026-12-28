@@ -21,8 +21,8 @@ export function sampleGtsLayar(now: Date): GtsLayar {
 export function sampleKaraokeLayar(now: Date): KaraokeLayar {
   return {
     game: "karaoke", now: now.toISOString(), sample: true, mode: "vote", teams: TEAMS.map(({ number, name }) => ({ number, name })),
-    turns: SAMPLE_KARAOKE_TURNS.map((t, i) => ({ id: t.id, order: i + 1, time: t.time, status: t.status, team: side(t.group) })),
-    activeId: SAMPLE_KARAOKE_TURNS[2].id, voting: true, voters: VOTERS.map((initials, i) => ({ id: `contoh-${i}`, initials, photo: null })), total: 52, shuffledAt: null,
+    turns: SAMPLE_KARAOKE_TURNS.map((t, i) => ({ id: t.id, order: i + 1, round: 1, time: t.time, status: t.status, team: side(t.group) })),
+    activeId: SAMPLE_KARAOKE_TURNS[2].id, secondScored: false, voting: true, voters: VOTERS.map((initials, i) => ({ id: `contoh-${i}`, initials, photo: null })), total: 52, shuffledAt: null,
   };
 }
 export function sampleBingoLayar(now: Date, photos: LayarPhoto[] = []): BingoLayar {

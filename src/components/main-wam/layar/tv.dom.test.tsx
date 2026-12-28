@@ -58,6 +58,18 @@ describe("Layar TV", () => {
     expect(phone.container.textContent).not.toContain("Urutan tampil");
   });
 
+  it("Karaoke, putaran kedua: hanya urutan putaran itu, dan tidak mengajak menilai", () => {
+    const base = sampleLayar("karaoke", NOW) as KaraokeLayar;
+    const again = base.turns.slice(0, 2).map((turn, i) => ({ ...turn, id: `ulang-${i}`, order: 7 + i, round: 2, status: "menunggu" as const }));
+    const view: KaraokeLayar = { ...base, mode: "jadwal", voting: false, voters: [], turns: [...base.turns.map(turn => ({ ...turn, status: "selesai" as const })), ...again], activeId: "ulang-0" };
+    const { container, rerender } = render(<LayarTv initial={view} feedUrl={null} />);
+    expect(container.querySelectorAll("[class*=listRow], li").length).toBeLessThanOrEqual(2);
+    expect(container.textContent).toContain("tanpa penilaian");
+    expect(container.textContent).not.toContain("Cara menilai");
+    rerender(<LayarTv key="nyala" initial={{ ...view, secondScored: true }} feedUrl={null} />);
+    expect(container.textContent).toContain("Cara menilai");
+  });
+
   it("shows each kelompok's own photo once it has one, else its standard picture, never its number", () => {
     const { container } = tv(vote({ teamPhotos: { 2: "/api/layar/k/tim/2?v=9" } }));
     const cards = [...container.querySelectorAll("li")].filter(item => item.querySelector("img"));

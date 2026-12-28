@@ -6,10 +6,12 @@ import {
   EMPTY_COUNTS,
   inOrder,
   isOrderLocked,
+  isScoredRound,
   justShuffled,
   KARAOKE_CRITERIA,
   KARAOKE_JURY_MIGRATION,
   KARAOKE_SCREEN_MODES,
+  KARAOKE_SECOND_MIGRATION,
   karaokeBodWeight,
   karaokeCriteriaView,
   karaokeMarksOf,
@@ -21,6 +23,7 @@ import {
   secondTurnId,
   turnsOf,
   UNSET_GROUP,
+  withRounds,
   type KaraokeControlInput,
   type KaraokeCounts,
   type KaraokeCriteria,
@@ -71,12 +74,24 @@ const readRows = () => db().from("mw_karaoke_battles").select("id,sort,group_a_i
 
 type Base = { migrated: boolean; turns: KaraokeTurn[]; live: KaraokeLive; bodWeight: number | null; criteria: KaraokeCriteria; shuffledAt: string | null; groups: MwGroup[] };
 
-/** Admin's settings on the live row, with the criteria once migration 202612260021 has run. */
-export const readKaraokeState = (columns: string) =>
-  readNewColumns(all => db().from("mw_karaoke_state").select(all).eq("id", 1).maybeSingle(), columns, "criteria") as unknown as Promise<{ data: Row | null; error: DbError | null; fresh: boolean }>;
+type StateRead = { data: Row | null; error: DbError | null; fresh: boolean };
+/** Admin's settings on the live row, with the criteria once migration 202612260021 has run (`fresh`) and the second round's switch once 202612280080 has. */
+export async function readKaraokeState(columns: string): Promise<StateRead> {
+  const read = (all: string) => db().from("mw_karaoke_state").select(all).eq("id", 1).maybeSingle();
+  const full = await readNewColumns(read, `${columns},criteria`, "second_scored") as unknown as StateRead;
+  return full.error ? await readNewColumns(read, columns, "criteria") as unknown as StateRead : { ...full, fresh: true };
+}
 
-/** Every vote for the points, with the fourth score once migration 202612280060 has run. */
-export const readKaraokeVotes = () =>
+/** Every vote that counts, for the points: those of a second round only while its switch is on. */
+export async function readKaraokeVotes() {
+  const [votes, rowsR, state] = await Promise.all([readVotes(), readRows(), readKaraokeState("id")]);
+  if (votes.error || state.data?.second_scored === true) return votes;
+  const free = new Set(withRounds(inOrder(turnsOf(((rowsR.data ?? []) as Row[]).map(karaokeRowOf)))).filter(turn => !isScoredRound(turn.round, false)).map(turn => turn.id));
+  return free.size ? { ...votes, data: (votes.data ?? []).filter(vote => !free.has(vote.battle_id)) } : votes;
+}
+
+/** Every vote, with the fourth score once migration 202612280060 has run. */
+const readVotes = () =>
   readNewColumns(all => readAllPages<KaraokeVoteRow>((from, to) => db().from("mw_karaoke_votes").select(all).order("id").range(from, to) as never), "battle_id,team_group_id,is_bod,vocal,stage,teamwork", "creativity");
 
 async function readBase(): Promise<Base> {
@@ -100,6 +115,7 @@ async function readBase(): Promise<Base> {
     screenMode: KARAOKE_SCREEN_MODES.includes(mode) ? mode : "tim",
     activeId: second ? secondTurnId(second) : activeId,
     voting: !!str(state?.voting_team),
+    secondScored: state?.second_scored === true,
   };
   return { migrated: true, turns, live, bodWeight: karaokeBodWeight(state?.bod_weight_pct), criteria: parseKaraokeCriteria(state?.criteria), shuffledAt: str(state?.shuffled_at) || null, groups };
 }
@@ -109,7 +125,7 @@ const groupOfPerson = (groups: MwGroup[], employeeId: string) => groups.find(g =
 
 /**
  * Votes in for the performance now (or just) scored, and who may vote. A BOD counts only as jury, never as
- * audience. The kelompok on stage counts too: its members score as well (owner, 28 Dec 2026).
+ * audience, and nobody of the kelompok on stage: it does not score itself (owner, 28 Dec 2026).
  */
 async function countsFor(base: Base): Promise<KaraokeCounts> {
   const turn = activeTurn(base.turns, base.live);
@@ -121,8 +137,9 @@ async function countsFor(base: Base): Promise<KaraokeCounts> {
   const votes = votesR.error ? [] : ((votesR.data ?? []) as Row[]);
   const bod = votes.filter(v => v.is_bod === true).length;
   const jury = new Set(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(r => String(r.employee_id)));
-  const audienceTotal = base.groups.flatMap(g => g.members).filter(m => !jury.has(m.employeeId)).length;
-  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: jury.size };
+  const performers = new Set(base.groups.find(g => g.id === turn?.groupId)?.members.map(m => m.employeeId));
+  const audienceTotal = base.groups.flatMap(g => g.members).filter(m => !performers.has(m.employeeId) && !jury.has(m.employeeId)).length;
+  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: [...jury].filter(id => !performers.has(id)).length };
 }
 
 /** The participant's view: the performances, the live state, the counts and what I gave the kelompok on stage. */
@@ -147,7 +164,7 @@ export async function karaokeView(context: MainWamContext): Promise<KaraokeView>
 }
 
 /**
- * My score for the kelompok on stage, criterion by criterion: refused outside a kelompok unless BOD,
+ * My score for the kelompok on stage, criterion by criterion: refused for my own kelompok, outside a kelompok unless BOD,
  * and when that performance's vote is not open. One row per person per performance (unique in the
  * table): sending again replaces it. A BOD's row is marked is_bod, the jury score.
  */
@@ -251,16 +268,19 @@ export async function controlKaraoke(input: KaraokeControlInput): Promise<Karaok
   }
 
   // A shuffle on an empty schedule makes the first performance: the live row points at it.
+  const switched = next.live.secondScored !== base.live.secondScored;
   const activeId = input.action === "shuffle" ? firstId : next.live.activeId;
-  if (input.action === "shuffle" || activeId !== base.live.activeId || next.live.screenMode !== base.live.screenMode || next.live.voting !== base.live.voting) {
-    check(await db().from("mw_karaoke_state").upsert({
+  if (switched || input.action === "shuffle" || activeId !== base.live.activeId || next.live.screenMode !== base.live.screenMode || next.live.voting !== base.live.voting) {
+    const saved = await db().from("mw_karaoke_state").upsert({
       id: 1,
       screen_mode: next.live.screenMode === "tampil" ? "vs" : next.live.screenMode,
       active_battle_id: activeId,
       voting_team: next.live.voting ? "a" : null,
       ...(input.action === "shuffle" ? { shuffled_at: new Date().toISOString() } : {}),
+      ...(switched ? { second_scored: next.live.secondScored === true } : {}),
       updated_at: new Date().toISOString(),
-    }, { onConflict: "id" }));
+    }, { onConflict: "id" });
+    if (saved.error) mwFail(saved.error as DbError, switched ? KARAOKE_SECOND_MIGRATION : MIGRATION);
   }
   return karaokeControlView();
 }

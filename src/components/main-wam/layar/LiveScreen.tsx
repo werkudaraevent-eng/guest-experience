@@ -3,8 +3,8 @@
 import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { justShuffled } from "@/lib/main-wam/karaoke";
-import { countdownText, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { isScoredRound, justShuffled, placeText, SECOND_ROUND_FREE } from "@/lib/main-wam/karaoke";
+import { countdownText, LAYAR_TITLES, layarTurn, listedTurns, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
 import css from "../game/game.module.css";
 import { endOf } from "./LayarTv";
@@ -47,7 +47,7 @@ function headOf(view: LayarView): Head {
       }
       if (turn.status === "selesai") return { pill: "Selesai", on: false, title: `${name} sudah tampil`, text: next ? `Berikutnya pukul ${next.time}: ${next.team.name}.` : "Semua kelompok sudah tampil." };
       const on = turn.status === "berlangsung" || (view.mode === "tampil" && turn.id === view.activeId);
-      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `Penampilan ${turn.order} dari ${view.turns.length}, pukul ${turn.time}.` };
+      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `${placeText(view.turns, turn.id)}, pukul ${turn.time}.${isScoredRound(turn.round, view.secondScored) ? "" : ` ${SECOND_ROUND_FREE}`}` };
     }
   }
 }
@@ -133,8 +133,8 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
         )}
         {view.game === "karaoke" && view.turns.length > 0 && !turning(view) && (
           <section className={css.card}>
-            <h2 className={css.heading}>Urutan tampil</h2>
-            {view.turns.map(turn => (
+            <h2 className={css.heading}>Urutan tampil{(listedTurns(view)[0]?.round ?? 1) > 1 ? " putaran kedua" : ""}</h2>
+            {listedTurns(view).map(turn => (
               <div key={turn.id} className={css.row}>
                 <p className={css.body}><b>{turn.time}</b> {turn.team.name}</p>
                 <Pill tone={turn.status === "berlangsung" ? "active" : turn.status === "selesai" ? "success" : "neutral"}>{turn.status === "berlangsung" ? "Sedang tampil" : turn.status === "selesai" ? "Selesai" : "Menunggu"}</Pill>

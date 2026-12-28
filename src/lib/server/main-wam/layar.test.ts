@@ -188,7 +188,8 @@ describe("Karaoke", () => {
   it("shows who voted by photo or initials, participants and BOD in one count, without a name or a score", async () => {
     const view = await server.layarView("karaoke", NOW) as KaraokeLayar;
     expect(view.voters).toEqual([{ id: P1, initials: "SR", photo: `/api/wam/photo/${P1}?v=7` }, { id: P2, initials: "T", photo: null }]);
-    expect(view.total).toBe(6);
+    // The kelompok on stage does not score itself, so its two members are not in the count.
+    expect(view.total).toBe(4);
     expect(JSON.stringify(view)).not.toMatch(/Sari|Tati|bod|9[1-4]/);
   });
 

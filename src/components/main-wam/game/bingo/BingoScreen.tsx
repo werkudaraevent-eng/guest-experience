@@ -123,7 +123,7 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
             <div><dt>Garis</dt><dd>{lines.length}</dd></div>
             <div><dt>Kotak sah</dt><dd>{sahCells.length}/16</dd></div>
           </dl>
-          <p className={css.body}>Tiap garis lurus +{BINGO_LINE_POINTS}, papan penuh +{BINGO_FULL_POINTS}.</p>
+          <p className={css.body}>Pilih misi mana saja. <b>Lebih bagus kalau 4 kotak membentuk satu garis lurus: bonus +{BINGO_LINE_POINTS} tiap garis</b>, papan penuh +{BINGO_FULL_POINTS}.</p>
           <DoseLegend />
           <p className={css.body}><b>Kamu juga bebas main yang lain di BNS</b>, tanpa aplikasi. Poin hanya dari 16 misi di papan ini.</p>
           {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
