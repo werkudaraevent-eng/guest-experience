@@ -110,6 +110,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "kondisi-batu": return { tab: "saya", level: "detail", title: "Kondisi Batu", back: saya };
     // Dresscode dan bawaan: its row lives in Saya; Beranda's card and Detail sesi open it too (back goes where it came from).
     case "dresscode": return { tab: "saya", level: "detail", title: say("dresscode.screen"), back: saya };
+    case "selamat-datang": return { tab: "beranda", level: "detail", title: "Kartu untukmu", back: home };
     case "award-night": return { tab: "beranda", level: "detail", title: "Undangan Award Night", back: home };
     case "klasemen": return { tab: "saya", level: "detail", title: "Klasemen WAM", back: saya };
     case "wrapped": return { tab: "beranda", level: "tugas", title: "WAM Wrapped", back: home };

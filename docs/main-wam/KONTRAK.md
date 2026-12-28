@@ -1047,6 +1047,19 @@ Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_
 - **Admin WAM 2026:** isian PIC sesi, Koordinator, dan kartu Kontak panitia disembunyikan; "PIC tiap sesi" tidak dihitung lagi di "Yang belum beres". Nilai yang sudah tersimpan tidak diubah.
 - **Mengembalikan:** ubah saklar menjadi `true`, lalu rilis. Tidak ada kode yang dihapus, tanpa migrasi.
 
+## Kiriman spesial: Kartu selamat datang di kamar (28 Des 2026, permintaan pemilik)
+
+Kiriman spesial ketiga, di samping Undangan Award Night dan Wrapped: kartu ucapan personal saat peserta pertama masuk kamar. Urutannya dari pemilik: nama, semoga suka cemilannya, penutup semoga senang selama di Batu. Tanpa nama pengirim ("tidak usah ada panitia nya"); cap pegasus tetap.
+
+- **Alur**: notifikasi HP, lalu `/selamat-datang`. Selama belum dibuka kartunya paling atas di Beranda (`SPECIAL_KINDS` menentukan urutan). Kartu dihitung dibuka saat layarnya tampil di HP, bukan saat tautannya diambil lebih dulu.
+- **Admin WAM 2026 → Kiriman spesial**: kalimat notifikasi dan kartu (dengan pratinjau langsung), penerima, jadwal atau kirim manual, batas kartu Beranda, uji ke penguji, dan pengingat. Bagian kartu yang kosong di database memakai `WELCOME_TEXT`.
+- **Nama**: `{nama}` di notifikasi diisi nama panggilan tiap orang di HP-nya (`textFor` di `sendPush`). Lonceng memakai satu baris bersama, jadi teksnya tanpa nama (`withoutName`).
+- **Intern**: hanya kiriman ini yang bisa sampai ke Navigator WAM, lewat centang di Admin. Bawaannya mati.
+- **Bunyi**: jenis notifikasinya `kamar` (topik "Sesi dari panitia"), jadi tidak berbunyi antara 21.00 dan 06.00 WIB. Undangan dan Wrapped berjenis `lain`, yang hanya masuk lonceng.
+- **Uji coba**: penguji yang sudah membuka kartu uji menerima kartu yang terlipat lagi pada uji berikutnya dan kiriman aslinya.
+- **Data**: migrasi `202612280040_main_wam_kartu_kamar.sql` (kolom `card`, `interns`, baris `kamar`). Sebelum dijalankan dua kiriman lama berjalan seperti semula dan kartunya tertulis "Menunggu pembaruan sistem".
+- Aplikasi tidak tahu kapan seseorang masuk kamar: panitia yang menekan Kirim sekarang, atau dijadwalkan.
+
 ## Spill Gelar Karya (27 Des 2026)
 
 Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca peserta sebelum diumumkan di malam sebelumnya, lalu dibuka langsung.

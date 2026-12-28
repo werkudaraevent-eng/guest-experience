@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kirimanInputSchema, serialLabel, specialStatus } from "./kiriman";
+import { WELCOME_TEXT, fillName, kirimanInputSchema, reachOf, serialLabel, specialStatus, welcomeTextOf, withoutName } from "./kiriman";
 
 describe("Kiriman spesial", () => {
   it("numbers the invitation with three digits, or more when the total needs them", () => {
@@ -22,5 +22,27 @@ describe("Kiriman spesial", () => {
     expect(kirimanInputSchema.safeParse({ ...base, audience: "bod" }).success).toBe(false);
     expect(kirimanInputSchema.safeParse({ action: "kirim", kind: "wrapped" }).success).toBe(true);
     expect(kirimanInputSchema.safeParse({ action: "kirim", kind: "kuis" }).success).toBe(false);
+  });
+
+  it("says each person's name on their phone, and reads well without it in the bell", () => {
+    expect(fillName("{nama}, selamat datang di kamarmu", "Rani")).toBe("Rani, selamat datang di kamarmu");
+    expect(withoutName("{nama}, selamat datang di kamarmu")).toBe("Selamat datang di kamarmu");
+    expect(withoutName("Selamat datang, {nama}!")).toBe("Selamat datang!");
+    expect(withoutName("Halo {nama}, kartumu sudah tiba")).toBe("Halo kartumu sudah tiba");
+    expect(withoutName("Kartumu sudah tiba")).toBe("Kartumu sudah tiba");
+  });
+
+  it("shows the approved wording for a part of the card that is not stored", () => {
+    expect(welcomeTextOf({})).toEqual(WELCOME_TEXT);
+    expect(welcomeTextOf(null)).toEqual(WELCOME_TEXT);
+    expect(welcomeTextOf({ snack: "Ada buah.", wish: " " })).toEqual({ ...WELCOME_TEXT, snack: "Ada buah." });
+  });
+
+  it("the welcome card: refuses an empty sentence, and counts interns only when they receive it", () => {
+    const base = { action: "simpan", kind: "kamar", title: "{nama}, selamat datang", body: "Buka.", audience: "semua", sendAt: null, cardUntil: null, interns: true };
+    expect(kirimanInputSchema.safeParse({ ...base, card: WELCOME_TEXT }).success).toBe(true);
+    expect(kirimanInputSchema.safeParse({ ...base, card: { ...WELCOME_TEXT, snack: " " } }).success).toBe(false);
+    const data = { reach: { penguji: 5, semua: 60 }, internReach: { penguji: 1, semua: 10 } };
+    expect([reachOf(data, "semua"), reachOf(data, "semua", true), reachOf(data, "penguji", true)]).toEqual([60, 70, 6]);
   });
 });

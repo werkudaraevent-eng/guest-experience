@@ -136,12 +136,15 @@ export async function peopleWithPhone(ids: string[]): Promise<Set<string>> {
 export type PushResult = { sent: number; failed: number; removed: number; phones: number; people: number; withoutPhone: string[]; skipped: number; ready: boolean };
 const nothing = (ready: boolean): PushResult => ({ sent: 0, failed: 0, removed: 0, phones: 0, people: 0, withoutPhone: [], skipped: 0, ready });
 
+/** How a send goes out, and the text for one person where it differs from the payload's (their name in it). */
+export type PushSend = PushDelivery & { textFor?: (employeeId: string) => Pick<PushPayload, "title" | "body"> };
+
 /**
  * Sends one notification of this topic to every phone of those of these people whose choices allow
  * it now (see wanting). Never throws; says what happened. A phone the push service no longer knows
  * (404 or 410) is removed from the list at once.
  */
-export async function sendPush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null, now = new Date(), delivery: PushDelivery = {}): Promise<PushResult> {
+export async function sendPush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null, now = new Date(), delivery: PushSend = {}): Promise<PushResult> {
   const keys = vapid();
   if (!keys) return nothing(false);
   const unique = [...new Set(employeeIds)];
@@ -159,11 +162,12 @@ export async function sendPush(employeeIds: string[], payload: PushPayload, topi
   const holders = new Set(rows.map(row => row.employee_id));
   const withoutPhone = ids.filter(id => !holders.has(id));
   if (!rows.length) return { ...nothing(true), withoutPhone, skipped };
-  const body = JSON.stringify(payload);
-  const options = { ...DEFAULT_PUSH_DELIVERY, ...delivery };
+  const shared = JSON.stringify(payload);
+  const { textFor, ...how } = delivery;
+  const options = { ...DEFAULT_PUSH_DELIVERY, ...how };
   const results = await Promise.allSettled(rows.map(row => webpush.sendNotification(
     { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-    body,
+    textFor ? JSON.stringify({ ...payload, ...textFor(row.employee_id) }) : shared,
     { vapidDetails: keys, TTL: options.ttl, urgency: options.urgency, timeout: 8_000 },
   )));
   const gone: string[] = [];
@@ -182,7 +186,7 @@ export async function sendPush(employeeIds: string[], payload: PushPayload, topi
  * Sends after the response has gone (the person who sent it does not wait for the phones). Where
  * there is no request to wait after, it sends right away.
  */
-export async function schedulePush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null, delivery: PushDelivery = {}): Promise<void> {
+export async function schedulePush(employeeIds: string[], payload: PushPayload, topic: PushTopic | null, delivery: PushSend = {}): Promise<void> {
   if (!vapid() || !employeeIds.length || !topic) return;
   try {
     after(async () => { await sendPush(employeeIds, payload, topic, new Date(), delivery); });

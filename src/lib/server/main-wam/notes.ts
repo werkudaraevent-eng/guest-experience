@@ -92,6 +92,8 @@ export type NoteInput = {
   photoHidden?: boolean;
   /** Seconds the push service keeps trying; none = the kind's own (notePushDelivery). */
   pushTtl?: number;
+  /** The phone's text for one person (their name in it); `title` and `body` stay what the bell shows everyone. */
+  pushTextFor?: (employeeId: string) => { title: string; body: string };
   /** Beranda's banner: warning for a change to act on; none = the app decides (noteTone). */
   tone?: NoteTone;
 };
@@ -142,7 +144,7 @@ export async function sendMainWamNoteDetailed(input: NoteInput): Promise<{ id: s
   const pushUrl = toActiveMainWamHref(link || `${mainWamPath.notifications}#${noteHash(data.id)}`, takeover);
   const payload = { title: input.title, body: input.body, url: pushUrl, tag: input.tag ?? data.id, kind: input.kind };
   const topic = notePushTopic(input.kind, { photoHidden: input.photoHidden });
-  const how = { ...notePushDelivery(input.kind), ...(input.pushTtl ? { ttl: input.pushTtl } : {}) };
+  const how = { ...notePushDelivery(input.kind), ...(input.pushTtl ? { ttl: input.pushTtl } : {}), ...(input.pushTextFor ? { textFor: input.pushTextFor } : {}) };
   if (!input.awaitPush) {
     await schedulePush(ids, payload, topic, how).catch(() => undefined);
     return { id: data.id, audience: resolved.label, count: ids.length, delivery: null };

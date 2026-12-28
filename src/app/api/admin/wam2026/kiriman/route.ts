@@ -6,7 +6,7 @@ import { loadKiriman, saveKiriman } from "@/lib/server/main-wam/kiriman";
 
 export const dynamic = "force-dynamic";
 
-/** GET: both Kiriman spesial with their counts (a due scheduled one goes out first). */
+/** GET: every Kiriman spesial with their counts (a due scheduled one goes out first). */
 export function GET() {
   return handle(async () => {
     await requireApiAdmin();

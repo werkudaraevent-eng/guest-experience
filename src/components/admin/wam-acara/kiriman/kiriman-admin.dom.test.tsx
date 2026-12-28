@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { KirimanData } from "@/lib/main-wam/kiriman";
+import { WELCOME_TEXT, type KirimanData } from "@/lib/main-wam/kiriman";
 import type { WrappedVideoAdmin } from "@/lib/main-wam/wrapped";
 import { KirimanAdmin } from "./KirimanAdmin";
 
@@ -54,6 +54,42 @@ describe("Kiriman spesial (admin)", () => {
   it("before the migration: says it waits", () => {
     render(<KirimanAdmin initial={{ migrated: false, sends: [], reach: { penguji: 0, semua: 0 } }} />);
     expect(screen.getByText("Menunggu pembaruan sistem")).toBeTruthy();
+  });
+});
+
+/* Kartu selamat datang di kamar: its text, the interns, and before its migration. */
+const kamar = (over: Partial<KirimanData["sends"][number]> = {}): KirimanData => ({
+  ...data(), internReach: { penguji: 1, semua: 10 },
+  sends: [{ ...data().sends[0], kind: "kamar", title: "{nama}, selamat datang di kamarmu", body: "Ada kartu kecil untukmu.", audience: "semua", card: WELCOME_TEXT, interns: false, ...over }, ...data().sends],
+});
+
+describe("Kartu selamat datang di kamar (admin)", () => {
+  it("saves the card's words and the interns, showing the card as it is written", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ data: kamar(), message: "Kiriman tersimpan." }), { status: 200 }));
+    render(<KirimanAdmin initial={kamar()} />);
+    expect(screen.getByRole("heading", { name: "Kartu selamat datang di kamar" })).toBeTruthy();
+    expect(screen.getByText("Rani, selamat datang di kamarmu")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Ubah kiriman" })[0]);
+    fireEvent.change(screen.getByLabelText("Tentang cemilan"), { target: { value: "Ada buah segar untukmu." } });
+    expect(within(screen.getByRole("group", { name: /Pratinjau kartu/ })).getByText("Ada buah segar untukmu.")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Intern juga menerima kartu ini"));
+    expect(screen.getByLabelText("Semua peserta (70)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(fetcher).toHaveBeenCalled());
+    expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toMatchObject({ action: "simpan", kind: "kamar", interns: true, card: { ...WELCOME_TEXT, snack: "Ada buah segar untukmu." } });
+  });
+
+  it("the other kiriman have no card text or interns to set", () => {
+    render(<KirimanAdmin initial={kamar()} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Ubah kiriman" })[1]);
+    expect(screen.queryByLabelText("Tentang cemilan")).toBeNull();
+    expect(screen.queryByLabelText("Intern juga menerima kartu ini")).toBeNull();
+  });
+
+  it("before its migration: the card says it waits, and the others still work", () => {
+    render(<KirimanAdmin initial={kamar({ waiting: true, title: "", body: "" })} />);
+    expect(screen.getByText(/Menunggu pembaruan sistem/)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Kirim sekarang" })).toHaveLength(2);
   });
 });
 

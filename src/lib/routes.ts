@@ -588,6 +588,8 @@ export const mainWamPath = {
   room: `${MAIN_WAM_PATH}/saya/kamar`,
   /** Rincian poin (owner, 25 Dec 2026): what the person's points and the kelompok's are made of, and every row that earned them. */
   pointHistory: `${MAIN_WAM_PATH}/saya/poin`,
+  /** Kartu selamat datang di kamar (Kiriman spesial, 28 Dec 2026). */
+  roomWelcome: `${MAIN_WAM_PATH}/selamat-datang`,
   /** Undangan Award Night (Kiriman spesial, 23 Dec 2026): the envelope, then the invitation. */
   awardNight: `${MAIN_WAM_PATH}/award-night`,
   /** WAM 2026 Wrapped (Kiriman spesial): the story, then the 9:16 share card. */
@@ -719,7 +721,7 @@ export const mainWamApi = {
   session: (id: string) => `${MAIN_WAM_API}/agenda/${enc(id)}`,
   /** GET: one word that changes when a published session or travel step changes (an open app reloads its screen then). */
   scheduleVersion: `${MAIN_WAM_API}/agenda/versi`,
-  /** POST {kind}: the person opened a Kiriman spesial (undangan, wrapped); its Beranda card goes. */
+  /** POST {kind}: the person opened a Kiriman spesial (kamar, undangan, wrapped); its Beranda card goes. */
   specialOpened: `${MAIN_WAM_API}/kiriman/buka`,
   /** POST {itemId, checked} or {all: true}: tick an item of an agenda's checklist, or all of them (module ceklis). */
   checklist: (sessionId: string) => `${MAIN_WAM_API}/ceklis/${enc(sessionId)}`,
