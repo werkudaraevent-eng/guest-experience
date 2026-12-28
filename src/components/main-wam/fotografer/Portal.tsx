@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
-import { AlertTriangle, Check, ChevronRight, CircleCheck, FolderUp, ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, ImagePlus, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
 import { useKnown, useLang, useT, LanguageSetting } from "@/components/main-wam/i18n";
-import { Banner, Button, ConfirmDialog, EmptyState, EyebrowLabel, Pill, ProgressBar, Segmented, Sheet, Skeleton, ToastProvider, useToast } from "@/components/main-wam/ui";
-import { albumTitle, clockOf } from "@/lib/main-wam/fotografer/album";
+import { Banner, Button, ConfirmDialog, EmptyState, Pill, ProgressBar, Sheet, Skeleton, ToastProvider, useToast } from "@/components/main-wam/ui";
+import { AUTO_ALBUM, clockOf } from "@/lib/main-wam/fotografer/album";
 import type { AlbumChoice, PhotographerPhotoItem } from "@/lib/main-wam/fotografer/types";
 import { clientIdOf } from "@/lib/main-wam/fotografer/client-id";
 import { shortDate } from "@/lib/main-wam/i18n";
+import { wibDate } from "@/lib/main-wam/rundown";
 import { photographerPortalApi } from "@/lib/routes";
 import type { OwnPage, PortalAlbumCount, PortalState } from "@/lib/server/main-wam/fotografer/portal";
 import { portalJson, portalNetwork } from "./upload/api";
@@ -18,9 +19,10 @@ import css from "./portal.module.css";
 
 /*
  * The photographers' portal (keputusan 43): /wam2026/fotografer/<link>, for photographers from outside the company. No
- * account, no app frame. Choose an album (a session, a day, or Umum), drop or pick photos or a whole folder, watch them go three
- * at a time, retry what failed, and see (and delete) what you already sent. Photos show in the app's Galeri at once.
- * Phone and desktop. The kit's tokens and components, like the rest of Main WAM.
+ * account, no app frame. One page with one thing to do (owner, 28 Dec 2026: "buat jadi 1 saja agar fotografer menunya simple dan
+ * mereka tidak lupa"): pick photos (or drop them, folders too). No album to choose: the server files each photo under the day it
+ * was taken. Watch them go three at a time, retry what failed, and see (and delete) what was sent, by day. Photos show in the
+ * app's Galeri at once. Phone and desktop. The kit's tokens and components, like the rest of Main WAM.
  */
 
 /** Previews: no requests; `items` are shown as the queue, `photos` as the grid, `fake` runs a pretend upload. */
@@ -29,6 +31,8 @@ export type PortalDemo = { items?: UploadItem[]; photos?: PhotographerPhotoItem[
 export type PortalProps = { link: string; state: PortalState; demo?: PortalDemo };
 
 const QUEUE_SHOWN = 40;
+/** The rows worth showing: what failed and what is going out now. Finished photos are in the grid below, waiting ones are a number. */
+const needsEyes = (item: UploadItem) => item.state === "gagal" || item.state === "mengirim" || item.state === "disiapkan";
 
 /* ── The engine, once per page ───────────────────────────────────────────────────────────────── */
 
@@ -140,9 +144,16 @@ export function AlbumSheet({ open, onClose, choices, value, onPick }: { open: bo
 
 /* ── The page ────────────────────────────────────────────────────────────────────────────────── */
 
-const subscribeNever = () => () => undefined;
-const albumKey = (link: string) => `mw-fotografer-album:${link.slice(-10)}`;
-function savedAlbumOf(link: string): string | null { try { return localStorage.getItem(albumKey(link)); } catch { return null; } }
+/** The photos in the order they come (newest first), one group per WIB day. */
+function byDay(items: readonly PhotographerPhotoItem[]): { day: string; items: PhotographerPhotoItem[] }[] {
+  const groups: { day: string; items: PhotographerPhotoItem[] }[] = [];
+  for (const item of items) {
+    const day = wibDate(item.takenAt);
+    const last = groups.at(-1);
+    if (last?.day === day) last.items.push(item); else groups.push({ day, items: [item] });
+  }
+  return groups;
+}
 
 function PortalBody({ link, state, demo }: PortalProps) {
   const t = useT();
@@ -159,20 +170,10 @@ function PortalBody({ link, state, demo }: PortalProps) {
     return { items: demoItems, counts, active: counts.menunggu + counts.disiapkan + counts.mengirim, invalid: false };
   }, [demoItems, live]);
 
-  // The album: the one picked now, else the last one picked on this device (only while no session is running), else the suggested one.
-  const savedAlbum = useSyncExternalStore(subscribeNever, () => (isDemo ? null : savedAlbumOf(link)), () => null);
-  const [picked, setPicked] = useState<string | null>(null);
-  const album = picked ?? (state.suggested === "umum" && savedAlbum && state.choices.some(choice => choice.key === savedAlbum) ? savedAlbum : state.suggested);
-  const [sheet, setSheet] = useState(false);
   const [over, setOver] = useState(false);
   const files = useRef<HTMLInputElement>(null);
-  const folder = useRef<HTMLInputElement>(null);
-
-  const pickAlbum = (key: string) => { setPicked(key); try { localStorage.setItem(albumKey(link), key); } catch { /* none */ } };
-  const chosen = state.choices.find(choice => choice.key === album) ?? state.choices[0];
 
   /* The photographer's own photos. */
-  const [filter, setFilter] = useState<string | null>(null);
   const [own, setOwn] = useState<{ items: PhotographerPhotoItem[]; next: string | null; total: number | null; counts: PortalAlbumCount[]; status: "loading" | "ok" | "failed" | "waiting" }>(() => ({
     items: demo?.photos ?? [], next: null, total: demo?.photos ? (demo.counts?.reduce((sum, row) => sum + row.photos, 0) ?? demo.photos.length) : null, counts: demo?.counts ?? state.counts,
     status: demo ? (demo.loading ? "loading" : demo.failed ? "failed" : "ok") : "loading",
@@ -183,22 +184,22 @@ function PortalBody({ link, state, demo }: PortalProps) {
     const page = answer.data;
     setOwn(current => ({ items: page.items, next: page.next, total: page.total, counts: page.counts ?? current.counts, status: page.migrated ? "ok" : "waiting" }));
   }, []);
-  const loadFirst = useCallback((album: string | null) => {
+  const loadFirst = useCallback(() => {
     if (isDemo) return;
-    void portalJson<OwnPage>(photographerPortalApi.photos(link, { album: album ?? undefined })).then(applyFirst);
+    void portalJson<OwnPage>(photographerPortalApi.photos(link, {})).then(applyFirst);
   }, [isDemo, link, applyFirst]);
-  useEffect(() => { loadFirst(filter); }, [loadFirst, filter]);
+  useEffect(() => { loadFirst(); }, [loadFirst]);
   // A photo kept: the grid and the counts catch up (once for a burst).
   useEffect(() => {
     if (!uploader) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const off = uploader.onKept(() => { if (timer) clearTimeout(timer); timer = setTimeout(() => loadFirst(filter), 1500); });
+    const off = uploader.onKept(() => { if (timer) clearTimeout(timer); timer = setTimeout(() => loadFirst(), 1500); });
     return () => { off(); if (timer) clearTimeout(timer); };
-  }, [uploader, loadFirst, filter]);
+  }, [uploader, loadFirst]);
   async function loadMore() {
     if (!own.next || moreBusy || isDemo) return;
     setMoreBusy(true);
-    const answer = await portalJson<OwnPage>(photographerPortalApi.photos(link, { album: filter ?? undefined, before: own.next }));
+    const answer = await portalJson<OwnPage>(photographerPortalApi.photos(link, { before: own.next }));
     setMoreBusy(false);
     if (!answer.data) { toast.show({ text: t("fotografer.own.loadFailed"), tone: "error" }); return; }
     const page = answer.data;
@@ -218,7 +219,7 @@ function PortalBody({ link, state, demo }: PortalProps) {
     setOwn(current => ({ ...current, items: current.items.filter(item => item.id !== open.id), total: current.total === null ? null : Math.max(0, current.total - 1) }));
     setConfirm(false); setOpen(null);
     toast.show({ text: t("fotografer.own.deleted"), tone: "success" });
-    loadFirst(filter);
+    loadFirst();
   }
 
   /* Adding files. */
@@ -227,7 +228,7 @@ function PortalBody({ link, state, demo }: PortalProps) {
     const photos = list.filter(isPhotoFile);
     if (!photos.length) { toast.show({ text: t("fotografer.pick.none"), tone: "error" }); return; }
     if (!uploader) return;
-    const result = await uploader.add(photos, album);
+    const result = await uploader.add(photos, AUTO_ALBUM);
     const text = result.skipped || result.duplicates
       ? t("fotografer.pick.added", { added: result.added, skipped: result.skipped + result.duplicates })
       : t("fotografer.pick.addedAll", { added: result.added });
@@ -249,21 +250,19 @@ function PortalBody({ link, state, demo }: PortalProps) {
   const total = snapshot.items.length;
   const finished = counts.selesai + counts.dilewati;
   const shown = useMemo(() => {
-    const order: Record<UploadItem["state"], number> = { gagal: 0, mengirim: 1, disiapkan: 2, menunggu: 3, selesai: 4, dilewati: 5 };
-    return [...snapshot.items].filter(item => item.state !== "dilewati").sort((a, b) => order[a.state] - order[b.state]).slice(0, QUEUE_SHOWN);
+    const order: Partial<Record<UploadItem["state"], number>> = { gagal: 0, mengirim: 1, disiapkan: 2 };
+    return snapshot.items.filter(needsEyes).sort((a, b) => order[a.state]! - order[b.state]!).slice(0, QUEUE_SHOWN);
   }, [snapshot.items]);
-  const hidden = snapshot.items.filter(item => item.state !== "dilewati").length - shown.length;
+  const hidden = snapshot.items.filter(needsEyes).length - shown.length;
   const expires = state.expiresAt ? shortDate(lang, new Date(new Date(state.expiresAt).getTime() + 7 * 3_600_000).toISOString().slice(0, 10)) : null;
   const ownTotal = own.total ?? own.counts.reduce((sum, row) => sum + row.photos, 0);
 
   return <main className={css.page} data-testid="portal">
     <header className={css.head}>
       <div className={css.headText}>
-        <EyebrowLabel tone="gold">{t("fotografer.eyebrow")}</EyebrowLabel>
-        <h1 className={css.title}>{t("fotografer.hello", { name: state.photographer.name })}</h1>
-        {state.photographer.label && <p className={css.label}>{state.photographer.label}</p>}
+        <h1 className={css.title}>{t("fotografer.title")}</h1>
+        <p className={css.label}>{[state.photographer.name, state.photographer.label].filter(Boolean).join(" · ")}</p>
         <p className={css.lead}>{t("fotografer.lead")}</p>
-        {expires && <p className={css.fine}>{t("fotografer.expires", { date: expires })}</p>}
       </div>
       <div className={css.lang}><LanguageSetting inline /></div>
     </header>
@@ -271,78 +270,55 @@ function PortalBody({ link, state, demo }: PortalProps) {
     {!state.storageReady && <Banner tone="warning" title={t("fotografer.storageOff.title")}>{t("fotografer.storageOff.body")}</Banner>}
     {snapshot.invalid && <Banner tone="error" title={t("fotografer.invalidNow.title")}>{t("fotografer.invalidNow.body")}</Banner>}
 
-    <div className={css.grid}>
-      <div className={css.left}>
-        <section className={css.card} aria-labelledby="fg-album">
-          <h2 id="fg-album" className={css.h2}>{t("fotografer.album.heading")}</h2>
-          <button type="button" className={css.albumButton} onClick={() => setSheet(true)} aria-haspopup="dialog">
-            <span className={css.albumText}><span className={css.albumTitle}>{chosen ? albumTitle({ kind: chosen.kind, title: chosen.title }, lang) : t("fotografer.album.umum")}</span><span className={css.albumSub}>{chosen?.subtitle}</span></span>
-            <span className={css.change}>{t("fotografer.album.change")}<ChevronRight aria-hidden /></span>
-          </button>
-          <p className={css.fine}>{t("fotografer.album.note")}</p>
-        </section>
+    <section className={css.drop} aria-label={t("fotografer.upload.heading")} data-over={over ? "true" : "false"}
+      onDragOver={event => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={event => void onDrop(event)}>
+      <Button block icon={ImagePlus} disabled={!state.storageReady || snapshot.invalid} onClick={() => files.current?.click()}>{t("fotografer.pick.photos")}</Button>
+      <p className={css.dropNote}>{t("fotografer.drop.note")}</p>
+      <p className={css.dragNote}>{t("fotografer.drop.title")}</p>
+      <input ref={files} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple hidden onChange={() => void pickFrom(files.current)()} data-testid="pick-files" />
+    </section>
 
-        <section className={css.card} aria-labelledby="fg-upload">
-          <h2 id="fg-upload" className={css.h2}>{t("fotografer.upload.heading")}</h2>
-          <div className={css.drop} data-over={over ? "true" : "false"}
-            onDragOver={event => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={event => void onDrop(event)}>
-            <ImagePlus aria-hidden className={css.dropIcon} />
-            <p className={css.dropTitle}>{t("fotografer.drop.title")}</p>
-            <p className={css.dropNote}>{t("fotografer.drop.note")}</p>
-            <div className={css.dropActions}>
-              <Button icon={ImagePlus} onClick={() => files.current?.click()}>{t("fotografer.pick.photos")}</Button>
-              <Button variant="secondary" icon={FolderUp} onClick={() => folder.current?.click()}>{t("fotografer.pick.folder")}</Button>
-            </div>
-            <input ref={files} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple hidden onChange={() => void pickFrom(files.current)()} data-testid="pick-files" />
-            <input ref={folder} type="file" multiple hidden onChange={() => void pickFrom(folder.current)()} data-testid="pick-folder" {...{ webkitdirectory: "", directory: "" }} />
-          </div>
-          <p className={css.fine}>{t("fotografer.upload.resume")}</p>
-          <p className={css.fine}>{t("fotografer.upload.size")}</p>
-        </section>
-
-        {total > 0 && <section className={css.card} aria-labelledby="fg-queue" aria-live="polite">
-          <div className={css.row}>
-            <h2 id="fg-queue" className={css.h2}>{counts.gagal && !snapshot.active ? t("fotografer.q.headingFailed") : snapshot.active ? t("fotografer.q.heading") : t("fotografer.q.headingDone")}</h2>
-            {snapshot.active > 0 && <Pill tone="active" dot pulse>{t("fotografer.q.going", { n: snapshot.active })}</Pill>}
-          </div>
-          <ProgressBar value={finished} max={Math.max(1, total)} label={t("fotografer.q.progress")} valueText={t("fotografer.q.of", { done: finished, total })} thin />
-          <p className={css.fine}>{t("fotografer.q.summary", { done: counts.selesai, skipped: counts.dilewati, failed: counts.gagal, left: snapshot.active })}</p>
-          <div className={css.qbuttons}>
-            {counts.gagal > 0 && <Button variant="tonal" size="m" icon={RotateCcw} onClick={() => uploader?.retry()}>{t("fotografer.q.retryAll", { n: counts.gagal })}</Button>}
-            {finished > 0 && <Button variant="text" size="m" onClick={() => uploader?.clearFinished()}>{t("fotografer.q.clear")}</Button>}
-          </div>
-          <ul className={css.queue} aria-label={t("fotografer.q.list")}>
-            {shown.map(item => <QueueRow key={item.id} item={item} onRetry={() => uploader?.retry(item.id)} onRemove={() => uploader?.remove(item.id)} />)}
-          </ul>
-          {hidden > 0 && <p className={css.fine}>{t("fotografer.q.more", { n: hidden })}</p>}
-        </section>}
+    {total > 0 && <section className={css.card} aria-labelledby="fg-queue" aria-live="polite">
+      <div className={css.row}>
+        <h2 id="fg-queue" className={css.h2}>{counts.gagal && !snapshot.active ? t("fotografer.q.headingFailed") : snapshot.active ? t("fotografer.q.heading") : t("fotografer.q.headingDone")}</h2>
+        {snapshot.active > 0 && <Pill tone="active" dot pulse>{t("fotografer.q.going", { n: snapshot.active })}</Pill>}
       </div>
+      <ProgressBar value={finished} max={Math.max(1, total)} label={t("fotografer.q.progress")} valueText={t("fotografer.q.of", { done: finished, total })} thin />
+      <p className={css.fine}>{t("fotografer.q.summary", { done: counts.selesai, skipped: counts.dilewati, failed: counts.gagal, left: snapshot.active })}</p>
+      {(counts.gagal > 0 || (finished > 0 && !snapshot.active)) && <div className={css.qbuttons}>
+        {counts.gagal > 0 && <Button variant="tonal" size="m" icon={RotateCcw} onClick={() => uploader?.retry()}>{t("fotografer.q.retryAll", { n: counts.gagal })}</Button>}
+        {finished > 0 && !snapshot.active && <Button variant="text" size="m" onClick={() => uploader?.clearFinished()}>{t("fotografer.q.clear")}</Button>}
+      </div>}
+      {shown.length > 0 && <ul className={css.queue} aria-label={t("fotografer.q.list")}>
+        {shown.map(item => <QueueRow key={item.id} item={item} onRetry={() => uploader?.retry(item.id)} onRemove={() => uploader?.remove(item.id)} />)}
+      </ul>}
+      {hidden > 0 && <p className={css.fine}>{t("fotografer.q.more", { n: hidden })}</p>}
+    </section>}
 
-      <section className={css.right} aria-labelledby="fg-own">
-        <div className={css.row}>
-          <h2 id="fg-own" className={css.h2}>{t("fotografer.own.heading")}</h2>
-          {own.status === "ok" && <span className={css.count}>{t("fotografer.own.count", { n: ownTotal })}</span>}
-        </div>
-        {own.counts.length > 1 && <Segmented className={css.filters} label={t("fotografer.own.filter")} value={filter ?? "semua"} onChange={value => { setOwn(current => ({ ...current, status: "loading" })); setFilter(value === "semua" ? null : value); }}
-          options={[{ value: "semua", label: t("fotografer.own.all") }, ...own.counts.map(row => ({ value: row.key, label: `${albumTitle({ kind: row.kind, title: row.title }, lang)} (${row.photos})` }))]} />}
-        {own.status === "loading" && <ul className={css.photos} aria-hidden>{Array.from({ length: 12 }, (_, index) => <li key={index}><Skeleton shape="block" className={css.tileSkeleton} /></li>)}</ul>}
-        {own.status === "failed" && <Banner tone="offline" title={t("fotografer.own.failedTitle")} action={{ label: t("shell.retry"), onClick: () => { setOwn(current => ({ ...current, status: "loading" })); loadFirst(filter); } }}>{t("fotografer.own.failedBody")}</Banner>}
-        {own.status === "waiting" && <EmptyState icon={AlertTriangle} title={t("peserta.waiting.title")} size="s">{t("fotografer.own.waiting")}</EmptyState>}
-        {own.status === "ok" && !own.items.length && <EmptyState icon={ImagePlus} title={t("fotografer.own.emptyTitle")} size="s">{t("fotografer.own.emptyBody")}</EmptyState>}
-        {own.status === "ok" && own.items.length > 0 && <ul className={css.photos} aria-label={t("fotografer.own.list")}>
-          {own.items.map(photo => <li key={photo.id}>
-            <button type="button" className={css.tile} onClick={() => setOpen(photo)} aria-label={t("fotografer.own.open", { album: albumTitle({ kind: albumKindFromKey(photo.album.key), title: photo.album.title }, lang), time: clockOf(photo.takenAt, lang) })}>
+    <section className={css.card} aria-labelledby="fg-own">
+      <div className={css.row}>
+        <h2 id="fg-own" className={css.h2}>{t("fotografer.own.heading")}</h2>
+        {own.status === "ok" && <span className={css.count}>{t("fotografer.own.count", { n: ownTotal })}</span>}
+      </div>
+      {own.status === "loading" && <ul className={css.photos} aria-hidden>{Array.from({ length: 12 }, (_, index) => <li key={index}><Skeleton shape="block" className={css.tileSkeleton} /></li>)}</ul>}
+      {own.status === "failed" && <Banner tone="offline" title={t("fotografer.own.failedTitle")} action={{ label: t("shell.retry"), onClick: () => { setOwn(current => ({ ...current, status: "loading" })); loadFirst(); } }}>{t("fotografer.own.failedBody")}</Banner>}
+      {own.status === "waiting" && <EmptyState icon={AlertTriangle} title={t("peserta.waiting.title")} size="s">{t("fotografer.own.waiting")}</EmptyState>}
+      {own.status === "ok" && !own.items.length && <EmptyState icon={ImagePlus} title={t("fotografer.own.emptyTitle")} size="s">{t("fotografer.own.emptyBody")}</EmptyState>}
+      {own.status === "ok" && byDay(own.items).map(group => <div key={group.day} className={css.day}>
+        <h3 className={css.h3}>{shortDate(lang, group.day)}</h3>
+        <ul className={css.photos} aria-label={t("fotografer.own.list", { date: shortDate(lang, group.day) })}>
+          {group.items.map(photo => <li key={photo.id}>
+            <button type="button" className={css.tile} onClick={() => setOpen(photo)} aria-label={t("fotografer.own.open", { date: shortDate(lang, group.day), time: clockOf(photo.takenAt, lang) })}>
               {/* eslint-disable-next-line @next/next/no-img-element -- short-lived storage addresses from the server */}
               {photo.urls.tile && <img src={photo.urls.tile} alt="" loading="lazy" decoding="async" />}
             </button>
           </li>)}
-        </ul>}
-        {own.status === "ok" && own.next && <div className={css.more}><Button variant="text" loading={moreBusy} loadingLabel={t("fotografer.own.loading")} onClick={() => void loadMore()}>{t("fotografer.own.more")}</Button></div>}
-      </section>
-    </div>
+        </ul>
+      </div>)}
+      {own.status === "ok" && own.next && <div className={css.more}><Button variant="text" loading={moreBusy} loadingLabel={t("fotografer.own.loading")} onClick={() => void loadMore()}>{t("fotografer.own.more")}</Button></div>}
+    </section>
 
-    <AlbumSheet open={sheet} onClose={() => setSheet(false)} choices={state.choices} value={album} onPick={pickAlbum} />
-    <Sheet open={!!open && !confirm} onClose={() => setOpen(null)} title={open ? albumTitle({ kind: albumKindFromKey(open.album.key), title: open.album.title }, lang) : ""} subtitle={open ? `${shortDate(lang, open.takenAt.slice(0, 10))} · ${clockOf(open.takenAt, lang)}` : undefined}>
+    <Sheet open={!!open && !confirm} onClose={() => setOpen(null)} title={open ? shortDate(lang, wibDate(open.takenAt)) : ""} subtitle={open ? clockOf(open.takenAt, lang) : undefined}>
       {open && <div className={css.preview}>
         {/* eslint-disable-next-line @next/next/no-img-element -- short-lived storage address */}
         <img className={css.previewImg} src={open.urls.medium ?? open.urls.tile ?? ""} alt={t("fotografer.own.previewAlt")} />
@@ -352,11 +328,9 @@ function PortalBody({ link, state, demo }: PortalProps) {
     </Sheet>
     <ConfirmDialog open={confirm} onCancel={() => setConfirm(false)} onConfirm={() => void removeOpen()} tone="danger" icon={<Trash2 />} title={t("fotografer.own.deleteTitle")}
       body={t("fotografer.own.deleteBody")} confirmLabel={t("fotografer.own.delete")} busy={busy} busyLabel={t("fotografer.own.deleting")} />
-    <p className={css.foot}><CircleCheck aria-hidden />{t("fotografer.foot")}</p>
+    <p className={css.foot}>{t("fotografer.foot")}{expires && ` ${t("fotografer.expires", { date: expires })}`}</p>
   </main>;
 }
-
-const albumKindFromKey = (key: string) => (key === "umum" ? "umum" as const : key.startsWith("hari:") ? "hari" as const : "sesi" as const);
 
 export function Portal(props: PortalProps) {
   return <ToastProvider><PortalBody {...props} /></ToastProvider>;

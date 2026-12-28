@@ -15,6 +15,9 @@ const SESSION_KEY = /^sesi:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 /** Any key the database accepts (the same patterns as its check). */
 export const ALBUM_KEY_PATTERN = /^(umum|hari:\d{4}-\d{2}-\d{2}|sesi:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
+/** What the photographers' portal sends in place of an album: the server files the photo under the day it was taken. Never kept. */
+export const AUTO_ALBUM = "otomatis";
+
 export const dayKey = (date: string): AlbumKey => `hari:${date}`;
 export const sessionKey = (id: string): AlbumKey => `sesi:${id.toLowerCase()}`;
 
@@ -29,6 +32,15 @@ export function parseAlbumKey(key: string): { kind: "umum" } | { kind: "hari"; d
 }
 
 type Event = Pick<MainWamEventInfo, "startDate" | "endDate">;
+
+/**
+ * The album of a photo nobody chose one for: the event day it was taken on (WIB), else Umum. A day and not a session,
+ * because sessions run side by side (Theme Park and the BOD meeting) and a camera's clock is easily minutes off.
+ */
+export function autoAlbumKey(takenAt: string, event: Event): AlbumKey {
+  const date = wibDate(takenAt);
+  return eventDates(event).includes(date) ? dayKey(date) : ALBUM_UMUM;
+}
 type PublishedSession = Pick<MwSession, "id" | "title" | "startsAt" | "endsAt" | "sort" | "status" | "kind">;
 
 /**
