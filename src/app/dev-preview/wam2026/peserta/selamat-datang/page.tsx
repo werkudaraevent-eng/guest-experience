@@ -10,6 +10,7 @@ import { BerandaWelcomeCard } from "@/components/main-wam/peserta/selamat-datang
 import { WelcomeCardScreen } from "@/components/main-wam/peserta/selamat-datang/WelcomeCardScreen";
 import type { HomeData } from "@/lib/main-wam/peserta/home";
 import { hhmm } from "@/lib/main-wam/peserta/format";
+import { WELCOME_TEXT } from "@/lib/main-wam/kiriman";
 import { sampleSettings } from "@/lib/main-wam/sample";
 import { mainWamPath } from "@/lib/routes";
 import css from "./notifikasi.module.css";
@@ -23,7 +24,7 @@ const asPublished = (data: HomeData): HomeData => JSON.parse(JSON.stringify(data
 
 const HERE = "/dev-preview/wam2026/peserta/selamat-datang";
 
-/** Kartu selamat datang di kamar, contoh (dev-preview): the card itself; ?status=notifikasi (the phone's lock screen), ?status=beranda (its card, first on Beranda), ?status=selesai (Beranda once it was opened), ?status=dibuka (no fold), ?nama= any name. */
+/** Kartu selamat datang di kamar (dev-preview): the card itself; ?status=notifikasi (the phone's lock screen), ?status=beranda (its card, first on Beranda), ?status=selesai (Beranda once it was opened), ?status=dibuka (no fold), ?nama= any name. */
 export default async function PreviewWelcomeCard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
@@ -42,10 +43,10 @@ export default async function PreviewWelcomeCard({ searchParams }: { searchParam
     <BerandaScreen data={asPublished(previewHome(now, viewer, sampleSettings(), null, false, "id"))} serverNow={now.toISOString()} since={hhmm(now.toISOString(), "id")} live={false}
       slots={{ special: params.status === "beranda" ? <BerandaWelcomeCard name={name} href={HERE} /> : null }} />
   </Frame>;
-  // Its address is not in lib/routes yet (the owner looks first), so the frame of a detail screen is written here.
+  // The frame is written here: its back button stays inside the preview.
   return <MainWamTheme mode="light"><LangProvider lang="id">
     <MainWamShell screen={{ tab: "beranda", level: "detail", title: "Kartu untukmu", back: { href: `${HERE}?status=selesai`, title: "Beranda" } }} unread={0}>
-    <WelcomeCardScreen name={name} homeHref={`${HERE}?status=selesai`} opened={params.status === "dibuka"} />
+    <WelcomeCardScreen preview name={name} text={WELCOME_TEXT} homeHref={`${HERE}?status=selesai`} opened={params.status === "dibuka"} />
     </MainWamShell>
   </LangProvider></MainWamTheme>;
 }

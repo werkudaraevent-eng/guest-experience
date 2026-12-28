@@ -4,7 +4,7 @@
  * onto the paper, so their brushed edges run into the card instead of ending in a box.
  */
 .card, .home {
-  --paper: #FFFDF8; --paper-shade: #F3E9DA; --ink: #2B2220; --ink-2: #51443D; --seal: #C2320A; --fold: #DDCFBC;
+  --paper: #FFFDF8; --paper-shade: #F3E9DA; --ink: #2B2220; --seal: #C2320A; --fold: #DDCFBC;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .24 0 0 0 .16 -.04'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
   color: var(--ink);
 }
@@ -16,14 +16,12 @@
 .letter { position: relative; padding: 20px 22px 20px; border-radius: 0 0 6px 6px; transform-origin: 50% 0;
   background: linear-gradient(180deg, var(--paper-shade) 0, transparent 22px), var(--grain), var(--paper); }
 .hello { margin: 0; font: 600 21px/28px var(--mw-font-condensed); letter-spacing: -.01em; text-wrap: balance; }
-.name { display: block; margin: 0 0 4px -2px; font: 400 46px/50px var(--mw-font-tulisan), cursive; letter-spacing: 0; color: var(--seal); overflow-wrap: anywhere; }
+.name { display: block; margin: 0 0 4px -2px; font: 400 46px/50px var(--font-tulisan), cursive; letter-spacing: 0; color: var(--seal); overflow-wrap: anywhere; }
 .snack { display: grid; grid-template-columns: minmax(0, 1fr) 116px; align-items: center; gap: 12px; margin-top: 8px; }
 .snack img { display: block; width: 128px; height: auto; margin-right: -12px; mix-blend-mode: multiply; }
 .snack p, .wish { margin: 0; font: 400 17px/25px var(--mw-font-sans); color: var(--ink); text-wrap: pretty; }
 .wish { margin-top: 8px; }
-.sign { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
-.sign p { margin: 0; font: 400 23px/28px var(--mw-font-tulisan), cursive; color: var(--ink-2); }
-.stamp { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #1E3F8F; }
+.stamp { display: grid; margin: 10px 0 0 auto; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #1E3F8F; }
 .stamp img { width: 20px; height: auto; }
 
 .close { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid var(--mw-outline-2); border-radius: 12px; background: var(--mw-surface); color: var(--mw-text-1); font: var(--mw-type-body-strong); text-decoration: none; cursor: pointer; }
@@ -43,7 +41,7 @@
 .homeArt img { display: block; width: 116%; max-width: none; height: auto; margin: -84px 0 0 -8%; mix-blend-mode: multiply; }
 .homeText { display: grid; gap: 14px; padding: 14px 18px 18px; }
 .homeTitle { margin: 0; font: 600 19px/25px var(--mw-font-condensed); letter-spacing: -.01em; }
-.homeName { display: block; margin: 0 0 2px -1px; font: 400 36px/40px var(--mw-font-tulisan), cursive; letter-spacing: 0; color: var(--seal); overflow-wrap: anywhere; }
+.homeName { display: block; margin: 0 0 2px -1px; font: 400 36px/40px var(--font-tulisan), cursive; letter-spacing: 0; color: var(--seal); overflow-wrap: anywhere; }
 .open { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; background: var(--seal); color: #FFFFFF; font: var(--mw-type-body-strong); text-decoration: none; cursor: pointer; }
 .open:hover { filter: brightness(1.07); }
 .open:active { transform: translateY(1px); }
