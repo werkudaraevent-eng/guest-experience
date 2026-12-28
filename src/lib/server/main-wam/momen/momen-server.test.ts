@@ -98,6 +98,8 @@ vi.mock("next/server", () => ({ after: (work: () => unknown) => { void work(); }
 // Mission detection runs after the answer (misi/deteksi.ts); here only that it is asked for, with what the phone sent, and never fails the photo.
 const detection = vi.hoisted(() => ({ calls: [] as { photo: { id: string; visibleAt: string }; input: unknown }[], fails: false }));
 vi.mock("../misi/deteksi", () => ({ scheduleAfterMomenSaved: (_context: unknown, photo: { id: string; visibleAt: string }, input: unknown) => { detection.calls.push({ photo, input }); if (detection.fails) throw new Error("deteksi rusak"); } }));
+const pointsFor = vi.hoisted(() => ({ instan: [] as string[], timeline: [] as string[] }));
+vi.mock("../poin", async original => ({ ...(await original<typeof import("../poin")>()), scheduleInstanPoints: (_owner: string, id: string) => { pointsFor.instan.push(id); }, scheduleMomenPoints: (_owner: string, post: { id: string }) => { pointsFor.timeline.push(post.id); } }));
 vi.mock("./storage", async original => {
   const real = await original<typeof import("./storage")>();
   return {
@@ -192,15 +194,21 @@ describe("sending a photo", () => {
     expect(await statusOf(upload.startUpload(context(), start))).toBe(429);
   });
 
-  it("an Instan: one every five minutes, kept with no status, session, tags, points or missions; a Timeline post is not held up by it", async () => {
+  it("an Instan: one every five minutes, kept with no status, session, tags or missions and with its own small points (an intern: none); a Timeline post is not held up by it", async () => {
     const instan = { ...start, instan: true, caption: "status", sessionId: "00000000-0000-4000-8000-0000000000aa", tags: ["55555555-5555-4555-8555-555555555555"] };
-    detection.calls.length = 0;
+    detection.calls.length = 0; pointsFor.instan.length = 0; pointsFor.timeline.length = 0;
     const begun = await upload.startUpload(context(), instan);
     if (begun.kind !== "unggah") throw new Error("expected an upload");
     await upload.confirmUpload(context(), { ...instan, token: begun.token });
     expect(inserted[0]).toMatchObject({ instan: true, session_id: null });
     expect(inserted[0]).not.toHaveProperty("caption");
     expect(detection.calls).toHaveLength(0);
+    expect(pointsFor).toEqual({ instan: [begun.id], timeline: [] });
+    const intern = context({ id: "66666666-6666-4666-8666-666666666666", position: "Intern Project" });
+    const second = await upload.startUpload(intern, instan);
+    if (second.kind !== "unggah") throw new Error("expected an upload");
+    await upload.confirmUpload(intern, { ...instan, token: second.token });
+    expect(pointsFor.instan).toEqual([begun.id]);
     tileRows = [{ created_at: new Date(Date.now() - 4 * 60_000).toISOString() }] as never;
     await expect(upload.startUpload(context(), instan)).rejects.toMatchObject({ status: 429, message: "Instan berikutnya bisa dikirim 1 menit lagi." });
     expect(await statusOf(upload.confirmUpload(context(), { ...instan, token: begun.token }))).toBe(429);

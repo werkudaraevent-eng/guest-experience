@@ -5,7 +5,7 @@ import { readPointRules, savePointRules } from "@/lib/server/main-wam/poin";
 
 export const dynamic = "force-dynamic";
 
-/** GET: the point rules for Momen, gratitude, Jejak karbon, reactions and comments, and which migrations are in. */
+/** GET: the point rules for Momen, Instan, gratitude, Jejak karbon, reactions and comments, and which migrations are in. */
 export async function GET() {
   return handle(async () => {
     await requireApiAdmin();
@@ -13,7 +13,7 @@ export async function GET() {
   });
 }
 
-/** POST {momenPoints, momenCooldownMin, gratitudeMin, gratitudeMax, karbonPoints, reactionPoints, commentPoints, interactionDailyMax}: keep the rules. */
+/** POST {momenPoints, momenCooldownMin, gratitudeMin, gratitudeMax, karbonPoints, reactionPoints, commentPoints, interactionDailyMax, instanPoints, instanDailyMax}: keep the rules. */
 export async function POST(request: Request) {
   return handle(async () => {
     await requireApiAdmin();

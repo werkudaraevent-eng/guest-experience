@@ -3,10 +3,11 @@ import { cache } from "react";
 import { after } from "next/server";
 import { loadAiPrompt } from "@/lib/server/main-wam/misi/ai-verifier";
 import {
-  carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
-  NO_INTERACTION_POINTS, NO_POINT_PARTS, POINT_KINDS, type PointHistoryRow, type PointKind, type PointParts, type PointRules,
+  carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, instanEarns, instanRulesToRow, interactionRulesToRow, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema, pointRulesToRow,
+  NO_INSTAN_POINTS, NO_INTERACTION_POINTS, NO_POINT_PARTS, POINT_KINDS, type PointHistoryRow, type PointKind, type PointParts, type PointRules,
 } from "@/lib/main-wam/poin";
 import { ServiceError } from "../config";
+import { wibDate } from "@/lib/main-wam/rundown";
 import { askAssistant } from "../ai/assistant";
 import { createPrivilegedClient } from "../supabase/admin";
 import { mwMissing, type DbError } from "./errors";
@@ -23,44 +24,45 @@ const db = () => createPrivilegedClient();
 const RULE_COLUMNS = "momen_points,momen_cooldown_min,gratitude_min,gratitude_max,karbon_points";
 const RULE_COLUMNS_INTERACTION = `${RULE_COLUMNS},reaction_points,comment_points,interaction_daily_max`;
 
-/** `interaction`: migration 202612270020 is in, so reactions and comments earn points too. */
-export type PointRulesRead = { rules: PointRules; migrated: boolean; interaction: boolean };
+const RULE_COLUMNS_INSTAN = `${RULE_COLUMNS_INTERACTION},instan_points,instan_daily_max`;
+
+/** `interaction`: migration 202612270020 is in, so reactions and comments earn points too; `instan`: 202612280030, an Instan as well. */
+export type PointRulesRead = { rules: PointRules; migrated: boolean; interaction: boolean; instan: boolean };
+/** The rules as far as the migrations go: what has no column yet earns nothing. */
+const known = (rules: PointRules, interaction: boolean, instan: boolean): PointRules => ({ ...rules, ...(interaction ? {} : NO_INTERACTION_POINTS), ...(instan ? {} : NO_INSTAN_POINTS) });
 
 async function readRulesUncached(): Promise<PointRulesRead> {
-  const without = (rules: PointRules, migrated: boolean): PointRulesRead => ({ rules: { ...rules, ...NO_INTERACTION_POINTS }, migrated, interaction: false });
+  const none = (migrated: boolean): PointRulesRead => ({ rules: known(DEFAULT_POINT_RULES, false, false), migrated, interaction: false, instan: false });
   try {
-    const read = (columns: string) => db().from("mw_point_rules").select(columns).eq("id", true).maybeSingle();
-    const full = await read(RULE_COLUMNS_INTERACTION);
-    if (!full.error) return { rules: pointRulesFromRow(full.data as Record<string, unknown> | null), migrated: true, interaction: true };
-    if (!mwMissing(full.error as DbError)) return without(DEFAULT_POINT_RULES, true);
-    const { data, error } = await read(RULE_COLUMNS);
-    if (error) return without(DEFAULT_POINT_RULES, !mwMissing(error as DbError));
-    return without(pointRulesFromRow(data as Record<string, unknown> | null), true);
-  } catch { return without(DEFAULT_POINT_RULES, false); }
+    // Newest columns first; each older set only when the newer ones are not there yet.
+    for (const [columns, interaction, instan] of [[RULE_COLUMNS_INSTAN, true, true], [RULE_COLUMNS_INTERACTION, true, false], [RULE_COLUMNS, false, false]] as const) {
+      const { data, error } = await db().from("mw_point_rules").select(columns).eq("id", true).maybeSingle();
+      if (!error) return { rules: known(pointRulesFromRow(data as Record<string, unknown> | null), interaction, instan), migrated: true, interaction, instan };
+      if (!mwMissing(error as DbError)) return none(true);
+    }
+    return none(false);
+  } catch { return none(false); }
 }
 /** The rules Admin set (the defaults before the migration). Once per request. */
 export const readPointRules = cache(readRulesUncached);
 
 /**
  * Admin WAM 2026: keep the rules (checked here too). The points for reactions and comments are worked out again for
- * everyone, so one set of numbers holds for all days. Before migration 202612270020 only the older numbers are kept.
+ * everyone, so one set of numbers holds for all days. Numbers whose migration has not run are left out.
  */
 export async function savePointRules(input: unknown): Promise<PointRulesRead> {
   const parsed = pointRulesSchema.safeParse(input);
   if (!parsed.success) throw new ServiceError(400, parsed.error.issues[0]?.message ?? "Angka poin belum benar.");
   const rules = parsed.data;
-  const keep = (row: Record<string, unknown>) => db().from("mw_point_rules").upsert({ id: true, ...row, updated_at: new Date().toISOString() }, { onConflict: "id" });
-  const { error: fullError } = await keep({ ...pointRulesToRow(rules), ...interactionRulesToRow(rules) });
-  if (!fullError) {
-    if (!(await refreshInteractionPoints(null))) throw new ServiceError(500, "Aturan tersimpan, tetapi poin reaksi dan komentar belum dihitung ulang. Simpan sekali lagi.");
-    return { rules, migrated: true, interaction: true };
+  for (const [interaction, instan] of [[true, true], [true, false], [false, false]] as const) {
+    const row = { ...pointRulesToRow(rules), ...(interaction ? interactionRulesToRow(rules) : {}), ...(instan ? instanRulesToRow(rules) : {}) };
+    const { error } = await db().from("mw_point_rules").upsert({ id: true, ...row, updated_at: new Date().toISOString() }, { onConflict: "id" });
+    if (error && mwMissing(error as DbError)) continue;
+    if (error) throw new ServiceError(500, "Aturan poin gagal disimpan.");
+    if (interaction && !(await refreshInteractionPoints(null))) throw new ServiceError(500, "Aturan tersimpan, tetapi poin reaksi dan komentar belum dihitung ulang. Simpan sekali lagi.");
+    return { rules: known(rules, interaction, instan), migrated: true, interaction, instan };
   }
-  const { error } = mwMissing(fullError as DbError) ? await keep(pointRulesToRow(rules)) : { error: fullError };
-  if (error) {
-    if (mwMissing(error as DbError)) throw new ServiceError(503, "Aturan poin menunggu pembaruan sistem (migrasi 202612230002).");
-    throw new ServiceError(500, "Aturan poin gagal disimpan.");
-  }
-  return { rules: { ...rules, ...NO_INTERACTION_POINTS }, migrated: true, interaction: false };
+  throw new ServiceError(503, "Aturan poin menunggu pembaruan sistem (migrasi 202612230002).");
 }
 
 /** One ledger row; a repeat (the same kind and ref) is quietly kept once. Never throws. */
@@ -125,9 +127,25 @@ export function scheduleMomenPoints(employeeId: string, photo: MomenPointPost): 
   try { after(() => awardMomenPost(employeeId, photo)); } catch { /* not inside a request */ }
 }
 
-/** The photo is gone (its owner deleted it): its Momen and gratitude points go with it. */
+/** An Instan was kept: its small points, up to the day's cap (WIB). Its pause of five minutes is the upload's (momen/instan.ts). */
+export async function awardInstan(employeeId: string, photoId: string, now = new Date()): Promise<void> {
+  const { rules, instan } = await readPointRules();
+  if (!instan || instanEarns(rules) <= 0) return;
+  try {
+    const { data, error } = await db().from("mw_point_entries").select("points").eq("employee_id", employeeId).eq("kind", "instan").gte("created_at", new Date(`${wibDate(now.toISOString())}T00:00:00+07:00`).toISOString());
+    if (error) return;
+    const earned = ((data ?? []) as { points: number }[]).reduce((sum, row) => sum + row.points, 0);
+    await addEntry(employeeId, "instan", photoId, instanEarns(rules, earned), "Posting Instan");
+  } catch { /* the Instan stays, without points */ }
+}
+
+export function scheduleInstanPoints(employeeId: string, photoId: string): void {
+  try { after(() => awardInstan(employeeId, photoId)); } catch { /* not inside a request */ }
+}
+
+/** The photo is gone (its owner deleted it): its own points go with it. */
 export async function revokePhotoPoints(photoId: string): Promise<void> {
-  try { await db().from("mw_point_entries").delete().in("kind", ["momen", "gratitude"]).eq("ref", photoId); } catch { /* the ledger stays as it was */ }
+  try { await db().from("mw_point_entries").delete().in("kind", ["momen", "gratitude", "instan"]).eq("ref", photoId); } catch { /* the ledger stays as it was */ }
 }
 
 /**
@@ -155,7 +173,7 @@ export async function awardCarbon(employeeId: string, answer: Parameters<typeof 
   await addEntry(employeeId, "karbon", `karbon:${employeeId}`, rules.karbonPoints, "Mengisi Jejak karbon");
 }
 
-const LABELS: Record<PointKind, string> = { misi: "Misi", manual: "Poin dari panitia", momen: "Posting Momen", gratitude: "Bonus gratitude", karbon: "Jejak karbon", interaksi: "Reaksi dan komentar" };
+const LABELS: Record<PointKind, string> = { misi: "Misi", manual: "Poin dari panitia", momen: "Posting Momen", gratitude: "Bonus gratitude", karbon: "Jejak karbon", interaksi: "Reaksi dan komentar", instan: "Posting Instan" };
 
 /**
  * Rincian poin: the person's own rows, newest first (at most 300), with the mission's title for Misi, and what the total
@@ -179,6 +197,6 @@ export async function pointHistory(employeeId: string): Promise<{ rows: PointHis
   });
   const sum = (...kinds: PointKind[]) => rows.reduce((all, row) => (kinds.includes(row.kind) ? all + row.points : all), 0);
   const mine = totals.data.get(employeeId);
-  const parts: PointParts = { mandiri: sum("misi"), share: mine?.groupShare ?? 0, momen: sum("momen", "gratitude", "interaksi"), karbon: sum("karbon"), manual: sum("manual") };
+  const parts: PointParts = { mandiri: sum("misi"), share: mine?.groupShare ?? 0, momen: sum("momen", "gratitude", "interaksi", "instan"), karbon: sum("karbon"), manual: sum("manual") };
   return { rows, total: mine?.points ?? 0, parts, migrated: true };
 }

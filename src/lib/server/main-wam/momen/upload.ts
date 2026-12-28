@@ -1,5 +1,5 @@
 import "server-only";
-import { revokePhotoPoints, scheduleMomenPoints } from "../poin";
+import { revokePhotoPoints, scheduleInstanPoints, scheduleMomenPoints } from "../poin";
 import { canDelete, canSee } from "@/lib/main-wam/momen/access";
 import { isNavigator } from "@/lib/main-wam/navigator";
 import { keptTakenAt, MOMEN_AREA_MIGRATION, PHOTOS_PER_10_MINUTES, PHOTOS_PER_DAY, type PhotoConfirm, type PhotoStart } from "@/lib/main-wam/momen/filters";
@@ -109,7 +109,11 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
   }
   // Kept: the uploads under tmp/ are no longer needed (if this fails, the lifecycle rule removes them).
   await removeUploads(id);
-  if (instan) return { id: data.id as string, visibleAt: data.visible_at as string };
+  // An Instan: small points only; no missions, tags or gratitude bonus.
+  if (instan) {
+    if (!isNavigator(context.viewer)) scheduleInstanPoints(context.viewer.id, data.id as string);
+    return { id: data.id as string, visibleAt: data.visible_at as string };
+  }
   // Its points (Momen, and the gratitude bonus of its status) are given once the answer is sent too. A Navigator WAM's photo earns none.
   if (!isNavigator(context.viewer)) scheduleMomenPoints(context.viewer.id, { id: data.id as string, caption, cardText: input.cardText?.trim() || null });
   // The tags, the position and the missions this photo meets are looked after once the answer is sent: they never slow, or fail, the photo.
