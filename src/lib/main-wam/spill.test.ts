@@ -27,6 +27,13 @@ describe("Spill Gelar Karya", () => {
     expect(spillSession({ ...sessions[1], title: "Panggung Karya" }, spill).title).toBe("Sesi Kelompok");
   });
 
+  it("covers the session under its new name too", () => {
+    const renamed = sessions.map(session => session.id === KARYA ? { ...session, title: "Contoh Workshop" } : session);
+    expect(Object.keys(spillTexts(renamed)).sort()).toEqual([KARYA, BEBAS]);
+    expect(spillHidesVote({ title: "Contoh Workshop", status: "menunggu" }, spill)).toBe(true);
+    expect(spillGuide({ body: "Karaoke: tampil.\n\nWorkshop: tiap kelompok memaparkan karya." }, spill).body).toBe("Karaoke: tampil.");
+  });
+
   it("drops only the guide paragraph that names it", () => {
     const guide = { body: "Karaoke Battle: tampil.\n\nGelar Karya: tiap kelompok memaparkan karya.\n\nFoto dari lokasi." };
     expect(spillGuide(guide, spill).body).toBe("Karaoke Battle: tampil.\n\nFoto dari lokasi.");

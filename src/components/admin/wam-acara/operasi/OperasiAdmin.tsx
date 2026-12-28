@@ -23,7 +23,7 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString("id-ID"
 /** Dev preview only: two invented sessions, as participants read them with the spill closed or open. */
 const SAMPLE_SPILL = [
   { id: "bebas", title: "Waktu Bebas dan Theme Park", description: "Contoh keterangan lengkap waktu bebas.", startsAt: "2027-01-06T02:30:00Z" },
-  { id: "karya", title: "Gelar Karya", description: "Contoh keterangan lengkap Gelar Karya.", startsAt: "2027-01-06T07:00:00Z" },
+  { id: "karya", title: "Workshop", description: "Contoh keterangan lengkap Workshop.", startsAt: "2027-01-06T07:00:00Z" },
 ];
 const sampleSpill = (closed: boolean): SpillState => ({
   closed, sessions: SAMPLE_SPILL.map(session => spillSession(session, closed ? { texts: spillTexts(SAMPLE_SPILL) } : undefined)),
@@ -143,7 +143,7 @@ function SpillCard({ spill, busy, onSwitch }: { spill: SpillState; busy: boolean
   return (
     <div className={css.card}>
       <div className={css.cardHead}>
-        <h2 className={css.cardTitle}>Spill Gelar Karya</h2>
+        <h2 className={css.cardTitle}>Spill Workshop</h2>
         <span className={spill.closed ? css.pillWarn : css.pillOk}>{spill.closed ? "Masih rahasia" : "Terbuka"}</span>
       </div>
       <p className={css.cardSub}>
@@ -151,7 +151,7 @@ function SpillCard({ spill, busy, onSwitch }: { spill: SpillState; busy: boolean
           ? "Peserta hanya melihat keterangan singkat di Agenda. Buka sesudah spill di malam sebelumnya."
           : "Peserta melihat keterangan lengkap di Agenda dan Panduan. Rahasiakan bila spill belum dilakukan."}
       </p>
-      {none && !spill.closed ? <p className={css.cardSub}>Sesi Gelar Karya tidak ada di Rundown.</p> : (
+      {none && !spill.closed ? <p className={css.cardSub}>Sesi Workshop tidak ada di Rundown.</p> : (
         <div>
           <p className={css.cardSub}>Yang dibaca peserta sekarang:</p>
           <ul className={css.spillList}>
@@ -238,7 +238,7 @@ export function OperasiAdmin({ preview = false, initial, award = null }: { previ
     <div className={css.wrap}>
       <div className={css.tabs} role="tablist" aria-label="Moderasi dan operasional">
         {tabButton("momen", "Momen & Komentar")}
-        {tabButton("spill", "Spill Gelar Karya")}
+        {tabButton("spill", "Spill Workshop")}
         {tabButton("acara", "Klasemen & Award Night")}
         {tabButton("intern", "Navigator WAM")}
       </div>
@@ -303,7 +303,7 @@ export function OperasiAdmin({ preview = false, initial, award = null }: { previ
       {tab === "spill" && (
         <section className={css.wrap}>
           <SpillCard spill={data.acara.spill} busy={busy}
-            onSwitch={closed => void persist({ section: "acara", spillClosed: closed }, closed ? "Gelar Karya dirahasiakan dari peserta." : "Gelar Karya terbuka untuk peserta.")} />
+            onSwitch={closed => void persist({ section: "acara", spillClosed: closed }, closed ? "Workshop dirahasiakan dari peserta." : "Workshop terbuka untuk peserta.")} />
         </section>
       )}
 

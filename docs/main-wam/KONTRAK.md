@@ -1051,7 +1051,7 @@ Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_
 
 Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca peserta sebelum diumumkan di malam sebelumnya, lalu dibuka langsung.
 
-- **Tempat**: Admin WAM 2026 → Moderasi & Acara → tab **Spill Gelar Karya**. Kartunya menampilkan yang dibaca peserta sekarang. Membuka meminta satu konfirmasi; merahasiakan tidak.
+- **Tempat**: Admin WAM 2026 → Moderasi & Acara → tab **Spill Workshop** (sampai 28 Des bernama Spill Gelar Karya; sesi, vote, dan paragraf Panduan dikenali dari kedua nama). Kartunya menampilkan yang dibaca peserta sekarang. Membuka meminta satu konfirmasi; merahasiakan tidak.
 - **Data**: `mw_settings.module_config.spill = { texts: { <id sesi>: { title, description } } }`. Ada = tertutup, tidak ada = terbuka (bawaan). Tanpa migrasi. Teks pengganti dibuat saat ditutup (`src/lib/main-wam/spill.ts`): sesi berjudul Gelar Karya, dan "Waktu Bebas" di hari yang sama. Baris `mw_sessions` dan `mw_guides` tidak pernah diubah.
 - **Yang tertutup**: semua pembaca lewat `allSessions` (Agenda, Detail sesi, Beranda, Ema, Momen, Misi, layar panitia lain), paragraf Panduan yang menyebut Gelar Karya, vote Gelar Karya selama masih menunggu (HP dan TV), dan notifikasi perubahan jadwal. Vote yang sudah dibuka selalu sampai ke jurinya.
 - **Yang tetap lengkap**: Rundown di Admin, Rundown live panitia, portal fotografer. Panitia dan Navigator bisa membacanya di sana.
