@@ -6,6 +6,8 @@ import type { Employee } from "@/lib/employees";
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const reply = (body: object, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const person: Employee = { id: "6a000000-0000-4000-8000-000000000001", full_name: "Contoh Satu", nickname: "Satu", department: "Sales & Marketing", position: "Business Solutions Manager", office: "WNS", category: "karyawan", phone: "", email: "", active: true, nip: "", business_unit: "WNS" };
+/** What was sent to be saved, in order (the look-up of WAM places is a GET). */
+const patches = (fetch: { mock: { calls: [string, RequestInit][] } }) => fetch.mock.calls.filter(([, init]) => init.method === "PATCH").map(([, init]) => JSON.parse(init.body as string));
 /** One job line of the list, "Departemen · Jabatan" (the department is an <abbr> inside it). */
 const jobLine = (text: string) => (_: string, element: Element | null) => element?.tagName === "LI" && element.textContent === text;
 /** The list's job lines of one row, in order. */
@@ -131,8 +133,8 @@ it("changes a person in one panel, their post included, and switches someone off
   fireEvent.click(active);
   expect(again.getByRole("switch", { name: "Nonaktif" })).toHaveProperty("checked", false);
   fireEvent.click(again.getByRole("button", { name: "Simpan perubahan" }));
-  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-  expect(JSON.parse(fetch.mock.calls[1][1].body as string)).toEqual({ active: false });
+  await vi.waitFor(() => expect(patches(fetch)).toHaveLength(2));
+  expect(patches(fetch)[1]).toEqual({ active: false });
   expect(await within(screen.getByText("Contoh Satu").closest("tr")!).findByText("Nonaktif")).toBeTruthy();
 });
 
@@ -146,8 +148,41 @@ it("switches off someone whose department was never filled (26 Des 2026)", async
   fireEvent.click(screen.getByRole("button", { name: "Simpan perubahan" }));
   expect(await screen.findByText("Contoh Magang disimpan.")).toBeTruthy();
   // Only the switch goes to the server; the jobs were not touched.
-  expect(fetch).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toEqual({ active: false });
+  expect(patches(fetch)).toEqual([{ active: false }]);
+});
+
+describe("Nonaktif names the WAM places still held (28 Des 2026)", () => {
+  const open = (places: () => Response) => {
+    const fetch = vi.fn(async (url: string, _init: RequestInit) => { void _init; return url.endsWith("/penempatan") ? places() : reply({ ok: true, message: "" }); });
+    vi.stubGlobal("fetch", fetch);
+    render(<EmployeeDirectory initial={[person]} migrated />);
+    fireEvent.click(screen.getByRole("button", { name: "Ubah Contoh Satu" }));
+    return fetch;
+  };
+  it("asks only once the switch is off, and links each place", async () => {
+    const fetch = open(() => reply({ ok: true, message: "", data: [{ label: "Kamar 90", href: "/admin/wam/kuesioner/kamar" }, { label: "Meja 9 Award Night, kursi 2", href: "/admin/wam2026/meja-award-night" }] }));
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch", { name: "Aktif" }));
+    expect((await screen.findByRole("link", { name: "Kamar 90" })).getAttribute("href")).toBe("/admin/wam/kuesioner/kamar");
+    expect(screen.getByRole("link", { name: "Meja 9 Award Night, kursi 2" })).toBeTruthy();
+    expect(fetch.mock.calls[0][0]).toBe(`/api/admin/employees/${person.id}/penempatan`);
+    // On again: the warning goes.
+    fireEvent.click(screen.getByRole("switch", { name: "Nonaktif" }));
+    expect(screen.queryByText(/masih tercatat di WAM 2026/)).toBeNull();
+  });
+  it("says so when it could not check, and saving still works", async () => {
+    open(() => reply({ ok: false, message: "Gagal." }, 500));
+    fireEvent.click(screen.getByRole("switch", { name: "Aktif" }));
+    expect(await screen.findByText(/Belum bisa mengecek kamar/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Simpan perubahan" })).toHaveProperty("disabled", false);
+  });
+  it("shows nothing for someone with no place", async () => {
+    const fetch = open(() => reply({ ok: true, message: "", data: [] }));
+    fireEvent.click(screen.getByRole("switch", { name: "Aktif" }));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await new Promise(done => setTimeout(done, 0));
+    expect(screen.queryByText(/WAM 2026/)).toBeNull();
+  });
 });
 
 it("still asks for the department when the job is changed, and goes to the field", () => {

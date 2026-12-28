@@ -23,6 +23,8 @@
 .field :global(.input) { width: 100%; box-sizing: border-box; }
 .hint { margin: 0; font-size: 12px; color: var(--ink-soft, #6b7280); }
 .error { margin: 0; font-size: 12px; font-weight: 600; color: var(--burgundy, #dc2626); }
+.places { margin: 8px 0 0; padding-left: 20px; }
+.places a { display: inline-block; padding: 4px 0; font-weight: 600; text-decoration: underline; }
 .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--page, #f1f3f6); }
 /* Posisi: GM, HOD, Lead, Jabatan (10 Nov 2026); two by two on a narrow phone. */
 .segmentedPosts { grid-template-columns: repeat(4, 1fr); }
