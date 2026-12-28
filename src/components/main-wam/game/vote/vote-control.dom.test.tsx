@@ -160,4 +160,17 @@ describe("Ruang kontrol Karaoke", () => {
     await tap(`Panggil ${last.group} dulu`);
     expect(screen.getByRole("button", { name: `Buka penilaian ${last.group}` })).toBeTruthy();
   });
+
+  it("keeps Acak urutan in sight: it asks first, and says why once someone scored", async () => {
+    const sample = sampleKaraokeView();
+    const fresh: KaraokeView = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "menunggu" as const })), live: { screenMode: "tim", activeId: null, voting: false } };
+    const { unmount } = render(<ToastProvider><KaraokeControlScreen initial={fresh} /></ToastProvider>);
+    await tap("Acak urutan");
+    expect(within(dialog()).getByText(/langsung tampil di layar panggung/)).toBeTruthy();
+    await tap("Acak sekarang", dialog());
+    unmount();
+    render(<ToastProvider><KaraokeControlScreen initial={sample} /></ToastProvider>);
+    expect(screen.getByRole("button", { name: "Acak urutan" })).toHaveProperty("disabled", true);
+    expect(screen.getByText(/Urutan terkunci/)).toBeTruthy();
+  });
 });

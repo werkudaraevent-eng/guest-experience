@@ -104,10 +104,10 @@ describe("Game dan WLM with real data", () => {
     render(<GameAdmin initial={empty()} />);
     fireEvent.click(screen.getByRole("tab", { name: /Karaoke/ }));
     fireEvent.change(screen.getByLabelText("Kriteria 2"), { target: { value: "Kostum" } });
-    fireEvent.click(screen.getByRole("button", { name: "Hapus kriteria Kekompakan" }));
+    fireEvent.change(screen.getByLabelText("Kriteria 4"), { target: { value: "Kompak" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan pengaturan" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: true, list: [{ id: "vocal", label: "Vokal dan harmoni" }, { id: "stage", label: "Kostum" }] } });
+    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: false, list: [{ id: "vocal", label: "Teknik Vokal", weight: 40 }, { id: "stage", label: "Kostum", weight: 25 }, { id: "creativity" }, { id: "teamwork", label: "Kompak", weight: 15 }] } });
   });
 
   it("saves equal Karaoke votes, or a share for the BOD jury", async () => {

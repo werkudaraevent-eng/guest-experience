@@ -17,7 +17,7 @@ import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
 import { listNames, peopleIn, peopleText, PHOTO_PEOPLE_MAX } from "@/lib/main-wam/gts-nama";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
-import { KARAOKE_SCORES, nextTurnTime } from "@/lib/main-wam/karaoke";
+import { KARAOKE_AUDIENCE_MAX, KARAOKE_JURY_MAX, KARAOKE_SCORES, nextTurnTime } from "@/lib/main-wam/karaoke";
 import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { LayarCard } from "./LayarCard";
@@ -482,13 +482,14 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
               Ikut Klasemen WAM
             </label>
             <Choice label="Siapa yang menilai" value={karaoke.bodWeight === null ? "setara" : "bobot"} onChange={value => setKaraoke({ ...karaoke, bodWeight: value === "setara" ? null : DEFAULT_BOD_WEIGHT })} options={[
-              { value: "setara", title: "Semua suara setara", text: "Satu orang satu suara, juri BOD dan peserta sama besar." },
               { value: "bobot", title: "Atur persen juri dan peserta", text: "Misalnya juri BOD 60% dan peserta 40%." },
+              { value: "setara", title: "Semua suara setara", text: "Satu orang satu suara, juri BOD dan peserta sama besar." },
             ]} />
             {karaoke.bodWeight !== null && <SidesFields bodWeight={karaoke.bodWeight} onChange={bodWeight => setKaraoke({ ...karaoke, bodWeight })} />}
             {data.flexible ? (
               <>
-                <h3 className={css.cardTitle}>Kriteria, masing-masing 0 sampai 100</h3>
+                <h3 className={css.cardTitle}>Kriteria juri BOD, masing-masing 1 sampai {KARAOKE_JURY_MAX}</h3>
+                <p className={css.subText}>Peserta memberi satu nilai 1 sampai {KARAOKE_AUDIENCE_MAX} untuk seluruh penampilan.</p>
                 <CriteriaFields list={karaoke.criteria.list} even={karaoke.criteria.even} min={1} canAdd={karaoke.criteria.list.length < KARAOKE_SCORES.length}
                   newId={() => KARAOKE_SCORES.find(id => !karaoke.criteria.list.some(item => item.id === id)) ?? KARAOKE_SCORES[0]}
                   onChange={criteria => setKaraoke({ ...karaoke, criteria })} />

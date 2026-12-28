@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { criteriaProblem, criterionSchema, mixCriteria, mixSides, parseCriterion, type Criteria } from "./penilaian";
+import { criteriaProblem, criterionSchema, DEFAULT_BOD_WEIGHT, mixCriteria, mixSides, parseCriterion, type Criteria } from "./penilaian";
 import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_TURNS, type KaraokeScreenMode } from "./sample-v2";
 
 /*
  * Karaoke Battle as the screens see it, from the tables of migration 202612190003: mw_karaoke_battles
  * (one row per performance: the kelompok, its time, its status), mw_karaoke_state (the one live row:
  * screen mode, the performance on stage, whether it is being scored, BOD weight) and mw_karaoke_votes
- * (one row per person per performance, three scores 0 to 100, is_bod for the jury). The kelompok sing in
+ * (one row per person per performance, scores kept as 0 to 100, is_bod for the jury). The BOD jury gives every
+ * criterion 1 to 10, a participant gives one score 1 to 5 (owner, 28 Dec 2026). The kelompok sing in
  * turns and each is scored right after singing; nobody is paired against anybody (owner, 26 Dec 2026).
  * The server reads and writes them (src/lib/server/main-wam/karaoke.ts); this file is what both sides
  * share: the shapes, the bodies the APIs take, the panitia's steps (the server applies them to what is
@@ -30,28 +31,44 @@ export type KaraokeTurn = {
 };
 export type KaraokeLive = { screenMode: KaraokeScreenMode; activeId: string | null; voting: boolean };
 export type KaraokeCounts = { audience: number; audienceTotal: number; bod: number; bodTotal: number };
-export type KaraokeScores = { vocal: number; stage: number; teamwork: number };
 export type KaraokeGroup = { id: string; name: string };
 
-/** The three scores a vote holds; Admin names them, says which are used, and their share (owner, 26 Dec 2026). */
-export const KARAOKE_SCORES = ["vocal", "stage", "teamwork"] as const;
+/** The scores a vote holds; Admin names them, says which are used, and their share (owner, 26 Dec 2026). */
+export const KARAOKE_SCORES = ["vocal", "stage", "creativity", "teamwork"] as const;
 export type KaraokeScoreKey = (typeof KARAOKE_SCORES)[number];
+/** A BOD gives each criterion 1 to 10, a participant the whole performance 1 to 5. */
+export const KARAOKE_JURY_MAX = 10;
+export const KARAOKE_AUDIENCE_MAX = 5;
+/** What one person gives, on their own scale: `score` from a participant, the criteria from a BOD. */
+export type KaraokeMarks = Partial<Record<KaraokeScoreKey | "score", number>>;
 export type KaraokeCriteria = Omit<Criteria, "list"> & { list: { id: KaraokeScoreKey; label: string; weight: number }[] };
 export const KARAOKE_CRITERIA: KaraokeCriteria = {
-  even: true,
-  list: [{ id: "vocal", label: "Vokal dan harmoni", weight: 34 }, { id: "stage", label: "Aksi panggung", weight: 33 }, { id: "teamwork", label: "Kekompakan", weight: 33 }],
+  even: false,
+  list: [
+    { id: "vocal", label: "Teknik Vokal", weight: 40 }, { id: "stage", label: "Penampilan Panggung", weight: 25 },
+    { id: "creativity", label: "Kreativitas & Konsep", weight: 20 }, { id: "teamwork", label: "Kekompakan Tim", weight: 15 },
+  ],
 };
+const HINTS: Record<KaraokeScoreKey, string> = {
+  vocal: "Pitch dan intonasi tepat, ritme dan tempo sesuai lagu, artikulasi jelas",
+  stage: "Ekspresi dan penjiwaan lagu, penguasaan panggung, interaksi dengan penonton",
+  creativity: "Interpretasi atau aransemen lagu, kostum dan properti sesuai tema, koreografi orisinal",
+  teamwork: "Seluruh anggota ikut tampil, gerak dan vokal sinkron, transisi rapi",
+};
+/** What a BOD looks at in a criterion of the owner's list; null once Admin gave it another name. */
+export const karaokeHint = ({ id, label }: { id: KaraokeScoreKey; label: string }): string | null =>
+  (KARAOKE_CRITERIA.list.some(item => item.id === id && item.label === label) ? HINTS[id] : null);
 const isScoreKey = (id: string): id is KaraokeScoreKey => (KARAOKE_SCORES as readonly string[]).includes(id);
 
 export const karaokeCriteriaSchema = z.object({
   even: z.boolean(),
-  list: z.array(criterionSchema.extend({ id: z.enum(KARAOKE_SCORES) })).min(1, "Pakai paling sedikit satu kriteria.").max(3),
+  list: z.array(criterionSchema.extend({ id: z.enum(KARAOKE_SCORES) })).min(1, "Pakai paling sedikit satu kriteria.").max(KARAOKE_SCORES.length),
 }).superRefine((value, context) => {
   const problem = new Set(value.list.map(item => item.id)).size !== value.list.length ? "Kriteria tidak dikenali." : criteriaProblem(value);
   if (problem) context.addIssue({ code: "custom", message: problem });
 });
 
-/** The saved criteria (jsonb); nothing saved yet means the three of the design, evenly. */
+/** The saved criteria (jsonb); nothing saved yet means the owner's four. */
 export function parseKaraokeCriteria(value: unknown): KaraokeCriteria {
   const raw = (value ?? {}) as Record<string, unknown>;
   const list = (Array.isArray(raw.list) ? raw.list : []).map(parseCriterion).flatMap(item => (item && isScoreKey(item.id) ? [{ ...item, id: item.id }] : []));
@@ -70,23 +87,30 @@ export type KaraokeView = {
   groups: KaraokeGroup[];
   /** The BOD jury's share in percent; null: every vote counts the same. */
   bodWeight: number | null;
-  /** What a performance is judged on, each 0 to 100. */
-  criteria: { id: KaraokeScoreKey; label: string }[];
+  /** What the BOD jury judges a performance on; weight in percent, null while every criterion counts the same. */
+  criteria: { id: KaraokeScoreKey; label: string; weight: number | null }[];
+  /** The order was shuffled a moment ago and is still turning on the stage screen: a phone waits with it. */
+  shuffling?: boolean;
+  /** Someone scored already: the order cannot be shuffled any more. */
+  orderLocked?: boolean;
   /** The participant's side only. */
-  me?: { groupId: string | null; groupName: string; isBod: boolean; mine: KaraokeScores | null };
+  me?: { groupId: string | null; groupName: string; isBod: boolean; mine: KaraokeMarks | null };
 };
 
 export const UNSET_GROUP = "Belum diatur";
 export const EMPTY_COUNTS: KaraokeCounts = { audience: 0, audienceTotal: 0, bod: 0, bodTotal: 0 };
 
-const score = z.number().int().min(0).max(100);
-/** POST /karaoke: my three scores for the kelompok on stage (replacing mine while the vote is open). */
+const juryScore = z.number().int().min(1).max(KARAOKE_JURY_MAX).optional();
+/** POST /karaoke: my score for the kelompok on stage (replacing mine while the vote is open). */
 export const karaokeVoteSchema = z.object({
   turnId: z.string().min(1).max(64),
-  /** Only the criteria in use; the server refuses a vote that misses one. */
-  vocal: score.optional(),
-  stage: score.optional(),
-  teamwork: score.optional(),
+  /** A participant's one score. */
+  score: z.number().int().min(1).max(KARAOKE_AUDIENCE_MAX).optional(),
+  /** A BOD's criteria, only the ones in use; the server refuses a vote that misses one. */
+  vocal: juryScore,
+  stage: juryScore,
+  creativity: juryScore,
+  teamwork: juryScore,
 }).strict();
 export type KaraokeVoteInput = z.infer<typeof karaokeVoteSchema>;
 
@@ -174,11 +198,22 @@ export function stepOf(turn: KaraokeTurn | null, live: KaraokeLive): KaraokeStep
   return turn.status === "selesai" ? "done" : "idle";
 }
 
+/** How long the stage screen may take from the shuffle to the last kelompok landing; until then no phone tells the order. */
+export const SHUFFLE_SECONDS = 16;
+export function justShuffled(shuffledAt: string | null | undefined, now: number): boolean {
+  const passed = shuffledAt ? now - Date.parse(shuffledAt) : NaN;
+  return passed > -5_000 && passed < SHUFFLE_SECONDS * 1000;
+}
+
 /** Whose votes the counts are about: the kelompok on stage from its first vote on. */
 export const countedGroup = (turn: KaraokeTurn | null): string | null => (turn && turn.status !== "menunggu" ? turn.groupId : null);
 
 type State = { turns: KaraokeTurn[]; live: KaraokeLive };
-type StepContext = { groups: readonly KaraokeGroup[]; random?: () => number; newId?: () => string };
+type StepContext = { groups: readonly KaraokeGroup[]; /** Votes are saved for some performance. */ voted?: boolean; random?: () => number; newId?: () => string };
+
+export const ORDER_LOCKED = "Urutan terkunci karena sudah ada kelompok yang dinilai.";
+/** The order may be shuffled until the first score: opening the vote by mistake, without a score, does not lock it. */
+export const isOrderLocked = ({ turns, live }: State, voted: boolean): boolean => voted || live.voting || turns.some(turn => turn.status === "selesai");
 
 /** One step of the panitia on the live state; throws KaraokeRefusal when the state does not allow it. */
 export function applyKaraokeStep(state: State, input: KaraokeControlInput, context: StepContext): State {
@@ -208,7 +243,7 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
       if (input.mode === "vote" && !live.voting) throw new KaraokeRefusal("Layar Nilai hanya saat penilaian dibuka.");
       return { turns, live: { ...live, screenMode: input.mode } };
     case "shuffle": {
-      if (turns.some(t => t.status !== "menunggu")) throw new KaraokeRefusal("Urutan terkunci setelah kelompok pertama dinilai.");
+      if (isOrderLocked(state, context.voted ?? false)) throw new KaraokeRefusal(ORDER_LOCKED);
       const planned = turns.flatMap(t => context.groups.find(g => g.id === t.groupId) ?? []);
       const pool = [...planned, ...context.groups.filter(g => !planned.includes(g))];
       if (pool.length < 2) throw new KaraokeRefusal("Butuh paling sedikit dua kelompok.");
@@ -217,9 +252,9 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
       const shuffled: KaraokeTurn[] = [...turns];
       pool.forEach((group, i) => {
         const slot = shuffled[i] ?? { id: context.newId?.() ?? "", order: i + 1, time: nextTurnTime(shuffled), status: "menunggu" as const };
-        shuffled[i] = { ...slot, groupId: group.id, group: group.name };
+        shuffled[i] = { ...slot, status: "menunggu", groupId: group.id, group: group.name };
       });
-      return { turns: inOrder(shuffled), live: { screenMode: "tim", activeId: shuffled[0].id || null, voting: false } };
+      return { turns: inOrder(shuffled), live: { screenMode: "jadwal", activeId: shuffled[0].id || null, voting: false } };
     }
     case "turn_save": {
       const group = context.groups.find(g => g.id === input.groupId);
@@ -252,20 +287,43 @@ export function karaokeVoteRefusal(input: { turn: KaraokeTurn | null; live: Kara
   return null;
 }
 
-export type KaraokeVoteRow = { battle_id: string; team_group_id: string; is_bod: boolean | null; vocal: number | null; stage: number | null; teamwork: number | null };
+export type KaraokeVoteScores = Record<KaraokeScoreKey, number>;
+/** `creativity` is empty in a vote from before migration 202612280060. */
+export type KaraokeVoteRow = { battle_id: string; team_group_id: string; is_bod: boolean | null; vocal: number | null; stage: number | null; creativity?: number | null; teamwork: number | null };
+const JURY_STEP = 100 / KARAOKE_JURY_MAX;
+const AUDIENCE_STEP = 100 / KARAOKE_AUDIENCE_MAX;
+
+/** What one person gave as the saved scores 0 to 100; a participant's one score fills every criterion. Null while something is missing. */
+export function karaokeVoteScores(marks: KaraokeMarks, isBod: boolean, criteria: readonly { id: KaraokeScoreKey }[]): KaraokeVoteScores | null {
+  const { score } = marks;
+  if (!isBod) return score === undefined ? null : { vocal: score * AUDIENCE_STEP, stage: score * AUDIENCE_STEP, creativity: score * AUDIENCE_STEP, teamwork: score * AUDIENCE_STEP };
+  if (criteria.some(({ id }) => marks[id] === undefined)) return null;
+  const of = (id: KaraokeScoreKey) => (criteria.some(item => item.id === id) ? (marks[id] ?? 0) * JURY_STEP : 0);
+  return { vocal: of("vocal"), stage: of("stage"), creativity: of("creativity"), teamwork: of("teamwork") };
+}
+
+/** A saved vote back on its own scale, for the form. A vote given in the other role is not mine any more. */
+export function karaokeMarksOf(row: Partial<Record<KaraokeScoreKey | "is_bod", unknown>>, isBod: boolean, criteria: readonly { id: KaraokeScoreKey }[]): KaraokeMarks | null {
+  if ((row.is_bod === true) !== isBod) return null;
+  if (!isBod) return { score: Math.round(Number(row.vocal) / AUDIENCE_STEP) };
+  return Object.fromEntries(criteria.flatMap(({ id }) => (typeof row[id] === "number" ? [[id, Math.round(row[id] / JURY_STEP)]] : [])));
+}
 /** Migration 202612270030 lets `bod_weight_pct` be empty. */
 export const KARAOKE_EQUAL_MIGRATION = "202612270030_main_wam_karaoke_setara.sql";
-/** The saved share of the BOD jury; empty, or no settings yet: every vote counts the same (owner, 27 Dec 2026). */
-export const karaokeBodWeight = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+/** Migration 202612280060 adds the fourth score and saves 60% BOD, 40% participants with the owner's four criteria. */
+export const KARAOKE_JURY_MIGRATION = "202612280060_main_wam_karaoke_juri.sql";
+/** The saved share of the BOD jury; empty: every vote counts the same; no settings yet: 60% (owner, 28 Dec 2026). */
+export const karaokeBodWeight = (value: unknown): number | null =>
+  (value === undefined ? DEFAULT_BOD_WEIGHT : typeof value === "number" && Number.isFinite(value) ? value : null);
 export type KaraokePointSettings = { includeStandings: boolean; bodWeight: number | null; criteria?: KaraokeCriteria };
 /** Points per 0 to 100 combined score: 92.3 gives 923 (the scale of the Klasemen's sample, "Karaoke 923"). */
 export const KARAOKE_POINTS_PER_SCORE = 10;
 
 /**
  * The Karaoke points of each kelompok for the Klasemen. One performance (a row and the kelompok on
- * stage): each vote is its scores mixed by the criteria's share (their plain average unless Admin set
- * percentages). Every vote counts the same, a BOD's too, unless Admin game sets a BOD weight: then the
- * audience's average and the BOD's average are mixed by it, and with only one of the two, that one counts.
+ * stage): each vote is its scores mixed by the criteria's share. The audience's average and the BOD's average
+ * are then mixed by the BOD weight, and with only one of the two, that one counts; without a BOD weight every
+ * vote counts the same, a BOD's too.
  * Points = combined x 10, rounded. A kelompok on stage more than once gets the average of its
  * performances. With "Ikut klasemen" off, no points at all.
  */
@@ -277,7 +335,7 @@ export function karaokePoints(votes: readonly KaraokeVoteRow[], settings: Karaok
   for (const vote of votes) {
     const key = `${vote.battle_id}|${vote.team_group_id}`;
     const entry = perf.get(key) ?? { group: vote.team_group_id, audience: [], bod: [] };
-    const scores = { vocal: vote.vocal ?? 0, stage: vote.stage ?? 0, teamwork: vote.teamwork ?? 0 };
+    const scores: Record<string, number> = { vocal: vote.vocal ?? 0, stage: vote.stage ?? 0, teamwork: vote.teamwork ?? 0, ...(typeof vote.creativity === "number" ? { creativity: vote.creativity } : {}) };
     (vote.is_bod ? entry.bod : entry.audience).push(mixCriteria(scores, criteria) ?? 0);
     perf.set(key, entry);
   }
@@ -291,13 +349,15 @@ export function karaokePoints(votes: readonly KaraokeVoteRow[], settings: Karaok
   return result;
 }
 
+export const karaokeCriteriaView = ({ list, even }: KaraokeCriteria): KaraokeView["criteria"] => list.map(({ id, label, weight }) => ({ id, label, weight: even ? null : weight }));
+
 /** Mode demo with nothing saved: the sample, the third kelompok being scored (31 of 50, BOD 1 of 2). */
 export function sampleKaraokeView(me?: { groupName: string; isBod: boolean }): KaraokeView {
   const groups = SAMPLE_GROUPS_V2.map(g => ({ id: g.id, name: g.name }));
   const idOf = (name: string) => groups.find(g => g.name.toLowerCase() === name.toLowerCase())?.id ?? null;
   const turns = inOrder(SAMPLE_KARAOKE_TURNS.map(t => ({ ...t, groupId: idOf(t.group) })));
   return {
-    demo: true, migrated: true, turns, groups, bodWeight: null, criteria: KARAOKE_CRITERIA.list,
+    demo: true, migrated: true, turns, groups, bodWeight: DEFAULT_BOD_WEIGHT, criteria: karaokeCriteriaView(KARAOKE_CRITERIA), orderLocked: true,
     live: { screenMode: "vote", activeId: turns.find(t => t.status === "berlangsung")?.id ?? null, voting: true },
     counts: { audience: 31, audienceTotal: 50, bod: 1, bodTotal: 2 },
     ...(me ? { me: { groupId: idOf(me.groupName), groupName: me.groupName, isBod: me.isBod, mine: null } } : {}),

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { LAYAR_GAMES, type LayarView, type VoteLayar } from "@/lib/main-wam/layar";
+import { LAYAR_GAMES, type KaraokeLayar, type LayarView, type VoteLayar } from "@/lib/main-wam/layar";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
 import { LayarTv } from "./LayarTv";
 import { LiveScreen } from "./LiveScreen";
@@ -30,6 +30,26 @@ describe("Layar TV", () => {
     expect(screen.getByText("04:12")).toBeTruthy();
     expect(screen.getByText("dari 60 pemilih")).toBeTruthy();
     expect(screen.getByText("2 dari 3 sudah menilai")).toBeTruthy();
+  });
+
+  it("Karaoke, penilaian: satu titik per orang, tanpa jam, kriteria, atau nilai", () => {
+    const view = sampleLayar("karaoke", NOW) as KaraokeLayar;
+    const { container } = tv({ ...view, counts: { audience: 40, audienceTotal: 55, bod: 1, bodTotal: 2 } });
+    const dots = screen.getByRole("img", { name: "41 dari 57 sudah menilai" });
+    expect(dots.children).toHaveLength(57);
+    expect([...dots.children].filter(dot => /voteDotOn/.test(dot.className))).toHaveLength(41);
+    expect(container.textContent).not.toMatch(/pukul|\d\d\.\d\d|vokal|lagu|tema|BOD/i);
+  });
+
+  it("Karaoke, urutan: berputar sekali sesudah diacak, dan HP tidak mendahului layar", () => {
+    const order = { ...sampleLayar("karaoke", NOW) as KaraokeLayar, mode: "jadwal" as const, voting: false };
+    const reels = (view: LayarView) => { const { container, unmount } = tv(view); const count = container.querySelectorAll("[class*=reelStrip]").length; unmount(); return count; };
+    expect(reels(order)).toBe(0);
+    expect(reels({ ...order, shuffledAt: new Date(NOW.getTime() - 3_000).toISOString() })).toBe(order.turns.length);
+    expect(reels({ ...order, shuffledAt: new Date(NOW.getTime() - 60_000).toISOString() })).toBe(0);
+    const phone = render(<LiveScreen initial={{ ...order, shuffledAt: new Date(NOW.getTime() - 3_000).toISOString() }} feedUrl={null} />);
+    expect(phone.container.textContent).toContain("Urutan sedang diacak");
+    expect(phone.container.textContent).not.toContain("Urutan tampil");
   });
 
   it("shows each kelompok's own photo once it has one, else its standard picture, never its number", () => {

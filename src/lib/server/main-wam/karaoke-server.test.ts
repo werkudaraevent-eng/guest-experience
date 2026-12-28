@@ -4,7 +4,7 @@ import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Query } from "./fake-db.test-helper";
 
 /*
- * Karaoke Battle on the server: who may score the kelompok on stage (every kelompok, its own too, outside a kelompok
+ * Karaoke Battle on the server: a participant gives one score 1 to 5, a BOD every criterion 1 to 10; who may score the kelompok on stage (every kelompok, its own too, outside a kelompok
  * only BOD, only while that vote is open), one row per person per performance (sending again replaces
  * it), a BOD's row marked as the jury, the panitia's steps, and the Karaoke points of the Klasemen.
  * Made-up kelompok and people only.
@@ -32,9 +32,9 @@ const { groupStandings } = await import("./klasemen");
 const BATTLE = "00000000-0000-4000-a000-0000000000b1";
 const SECOND = "00000000-0000-4000-a000-0000000000b2";
 let pairedWith: string | null = null;
-let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean } | null;
+let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean; shuffled_at?: string } | null;
 let battleStatus = "berlangsung";
-let votes: { battle_id: string; team_group_id: string; voter_id: string; is_bod: boolean; vocal: number; stage: number; teamwork: number }[] = [];
+let votes: { battle_id: string; team_group_id: string; voter_id: string; is_bod: boolean; vocal: number; stage: number; creativity?: number; teamwork: number }[] = [];
 let added: Record<string, unknown>[] = [];
 let jury = ["e-bod-1", "e-bod-2"];
 const has = (q: Query, name: string) => q.calls.some(call => call[0] === name);
@@ -70,7 +70,8 @@ function answer(q: Query) {
 }
 
 const as = (id: string, roles: string[] = []) => ({ viewer: { id, name: "Contoh", roles, group: null }, settings: {} }) as unknown as MainWamContext;
-const scores = { vocal: 80, stage: 70, teamwork: 90 };
+const jurorScores = { vocal: 8, stage: 7, creativity: 6, teamwork: 9 };
+const four = { score: 4 };
 
 beforeEach(() => {
   newRequest(false);
@@ -85,38 +86,58 @@ beforeEach(() => {
 
 describe("Karaoke vote rules", () => {
   it("takes a vote from a member of the kelompok on stage", async () => {
-    const view = await server.voteKaraoke(as("e-merah-1"), { turnId: BATTLE, ...scores });
+    const view = await server.voteKaraoke(as("e-merah-1"), { turnId: BATTLE, ...four });
     expect(votes).toHaveLength(1);
     expect(votes[0]).toMatchObject({ team_group_id: G_MERAH, voter_id: "e-merah-1", is_bod: false });
-    expect(view.me?.mine).toEqual(scores);
+    expect(view.me?.mine).toEqual(four);
   });
 
   it("keeps one row per person per performance: sending again replaces it", async () => {
-    await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...scores });
-    const view = await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, vocal: 50, stage: 50, teamwork: 50 });
+    await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...four });
+    const view = await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, score: 2 });
     expect(votes).toHaveLength(1);
-    expect(votes[0]).toMatchObject({ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 50 });
-    expect(view.me?.mine).toEqual({ vocal: 50, stage: 50, teamwork: 50 });
+    expect(votes[0]).toMatchObject({ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 40, stage: 40, creativity: 40, teamwork: 40 });
+    expect(view.me?.mine).toEqual({ score: 2 });
     expect(view.counts).toEqual({ audience: 1, audienceTotal: 4, bod: 0, bodTotal: 2 });
   });
 
   it("counts a BOD as jury, never as audience, also while their own kelompok performs", async () => {
     jury = ["e-merah-2", "e-hijau-1"];
-    await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...scores });
-    const view = await server.voteKaraoke(as("e-hijau-1", ["bod"]), { turnId: BATTLE, ...scores });
+    await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...four });
+    const view = await server.voteKaraoke(as("e-hijau-1", ["bod"]), { turnId: BATTLE, ...jurorScores });
     expect(view.counts).toEqual({ audience: 1, audienceTotal: 2, bod: 1, bodTotal: 2 });
   });
 
   it("stores a BOD's vote as the jury score; outside a kelompok only BOD may score", async () => {
-    await server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, ...scores });
-    expect(votes[0]).toMatchObject({ voter_id: "e-bod-1", is_bod: true, team_group_id: G_MERAH });
-    await expect(server.voteKaraoke(as("e-tamu-1"), { turnId: BATTLE, ...scores })).rejects.toMatchObject({ status: 409, message: "Penilaian hanya untuk peserta kelompok dan BOD." });
+    await server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, ...jurorScores });
+    expect(votes[0]).toMatchObject({ voter_id: "e-bod-1", is_bod: true, team_group_id: G_MERAH, vocal: 80, stage: 70, creativity: 60, teamwork: 90 });
+    await expect(server.voteKaraoke(as("e-tamu-1"), { turnId: BATTLE, ...four })).rejects.toMatchObject({ status: 409, message: "Penilaian hanya untuk peserta kelompok dan BOD." });
+  });
+
+  it("asks each side for its own scale: a BOD for every criterion, a participant for the one score", async () => {
+    await expect(server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, score: 5 })).rejects.toMatchObject({ status: 422 });
+    await expect(server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, vocal: 8, stage: 7, teamwork: 9 })).rejects.toMatchObject({ status: 422 });
+    await expect(server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...jurorScores })).rejects.toMatchObject({ status: 422 });
+    expect(votes).toEqual([]);
+    const view = await server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, ...jurorScores });
+    expect(view.me?.mine).toEqual(jurorScores);
+    expect(view.criteria.map(item => item.weight)).toEqual([40, 25, 20, 15]);
+  });
+
+  it("waits for its migration instead of losing the fourth score", async () => {
+    const base = answer;
+    const missing = { data: null, error: { code: "42703", message: "column does not exist" } };
+    fake.answer = q => (q.table === "mw_karaoke_votes" && (has(q, "upsert") || callsOf(q, "select").some(([columns]) => String(columns).includes("creativity"))) ? missing : base(q));
+    await expect(server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...four })).rejects.toMatchObject({ status: 503 });
+    votes = [{ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 80, stage: 80, teamwork: 80 }];
+    state = { ...state!, include_standings: true };
+    expect((await groupStandings()).find(g => g.id === G_MERAH)?.scores.karaoke).toBe(800);
   });
 
   it("refuses a vote for a kelompok that is not being scored, or once the vote is closed", async () => {
-    await expect(server.voteKaraoke(as("e-hijau-1"), { turnId: SECOND, ...scores })).rejects.toMatchObject({ status: 409 });
+    await expect(server.voteKaraoke(as("e-hijau-1"), { turnId: SECOND, ...four })).rejects.toMatchObject({ status: 409 });
     state = { screen_mode: "jeda", active_battle_id: BATTLE, voting_team: null, bod_weight_pct: 60 };
-    await expect(server.voteKaraoke(as("e-hijau-1"), { turnId: BATTLE, ...scores })).rejects.toMatchObject({ status: 409 });
+    await expect(server.voteKaraoke(as("e-hijau-1"), { turnId: BATTLE, ...four })).rejects.toMatchObject({ status: 409 });
     expect(votes).toEqual([]);
   });
 });
@@ -144,8 +165,30 @@ describe("Karaoke panitia steps", () => {
     const s = applyKaraokeStep({ turns: [turn("k1", "g1", "20.40"), turn("k2", "g2", "20.50")], live: idle }, { action: "shuffle" }, { groups, random: () => 0, newId: () => "k3" });
     expect(s.turns.map(t => [t.id, t.time])).toEqual([["k1", "20.40"], ["k2", "20.50"], ["k3", "21.00"]]);
     expect(s.turns.map(t => t.groupId).sort()).toEqual(["g1", "g2", "g3"]);
+    expect(s.live).toEqual({ screenMode: "jadwal", activeId: "k1", voting: false });
     const moved = applyKaraokeStep(s, { action: "turn_save", id: "k3", groupId: s.turns[2].groupId!, time: "20:30" }, { groups });
     expect(moved.turns.map(t => [t.id, t.order])).toEqual([["k3", 1], ["k1", 2], ["k2", 3]]);
+  });
+
+  it("still shuffles after a vote was opened and paused without a score, not once someone scored", () => {
+    const opened = { turns: [turn("k1", "g1", "20.40", "berlangsung"), turn("k2", "g2", "20.48")], live: { screenMode: "jeda", activeId: "k1", voting: false } as KaraokeLive };
+    expect(applyKaraokeStep(opened, { action: "shuffle" }, { groups }).turns.map(t => t.status)).toEqual(["menunggu", "menunggu", "menunggu"]);
+    expect(() => applyKaraokeStep(opened, { action: "shuffle" }, { groups, voted: true })).toThrow("terkunci");
+    expect(() => applyKaraokeStep({ ...opened, live: { ...opened.live, voting: true } }, { action: "shuffle" }, { groups })).toThrow("terkunci");
+  });
+
+  it("locks the order for the panitia at the first saved score, and keeps phones waiting while it turns", async () => {
+    state = { ...state!, screen_mode: "jadwal", voting_team: null, shuffled_at: new Date().toISOString() };
+    expect((await server.karaokeControlView()).orderLocked).toBe(false);
+    expect((await server.karaokeView(as("e-biru-1"))).shuffling).toBe(true);
+    // Opened before the last kelompok landed: phones may score at once.
+    state = { ...state!, screen_mode: "vote", voting_team: "a" };
+    expect((await server.karaokeView(as("e-biru-1"))).shuffling).toBe(false);
+    votes = [{ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 80, stage: 80, teamwork: 80 }];
+    state = { ...state!, shuffled_at: new Date(Date.now() - 60_000).toISOString() };
+    expect((await server.karaokeControlView()).orderLocked).toBe(true);
+    expect((await server.karaokeView(as("e-biru-1"))).shuffling).toBe(false);
+    await expect(server.controlKaraoke({ action: "shuffle" })).rejects.toMatchObject({ status: 409 });
   });
 
   it("reads a saved pair as two performances, the second halfway to the next row", () => {

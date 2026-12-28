@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { layarPath } from "../../routes";
 import { KARAOKE_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
+import { DEFAULT_BOD_WEIGHT } from "../penilaian";
 import { PLAIN_VOTE, voteFields, type VoteSettings } from "../vote";
 import { PHOTO_PEOPLE_MAX } from "../gts-nama";
 import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "../layar";
@@ -74,7 +75,7 @@ export const levelLabel = (level: number) => (level === 5 ? "Bonus" : `Tingkat $
 
 export const BINGO_SIZE = 4;
 export const BINGO_DEFAULTS: GameBingoSettings = { aiPass: 85, aiReview: 50, maxRetries: 5 };
-export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: null, criteria: KARAOKE_CRITERIA };
+export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: DEFAULT_BOD_WEIGHT, criteria: KARAOKE_CRITERIA };
 
 const id = z.string().uuid();
 /** A performance: a row, or the second kelompok of a row still saved as a pair (secondTurnId). */

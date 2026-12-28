@@ -67,8 +67,8 @@ export type KaraokeLayar = Base & {
   /** The kelompok on stage is being scored now. */
   voting: boolean;
   counts: { audience: number; audienceTotal: number; bod: number; bodTotal: number };
-  /** Names of what a performance is judged on. */
-  criteria: string[];
+  /** When the order was last shuffled: the order screen turns once for it. */
+  shuffledAt: string | null;
 };
 
 export type BingoLayar = Base & {

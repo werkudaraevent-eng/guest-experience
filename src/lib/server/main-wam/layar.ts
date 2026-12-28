@@ -128,7 +128,7 @@ async function karaokeLayar(now: Date): Promise<KaraokeLayar> {
     game: "karaoke", now: now.toISOString(), sample: false, mode: view.live.screenMode,
     teams: groups.map(({ number, name }) => ({ number, name })),
     turns: view.turns.map(t => ({ id: t.id, order: t.order, time: t.time, status: t.status, team: { number: groups.find(group => group.id === t.groupId)?.number ?? null, name: t.group } })),
-    activeId: view.live.activeId, voting: view.live.voting, counts: { audience, audienceTotal, bod, bodTotal }, criteria: view.criteria.map(item => item.label),
+    activeId: view.live.activeId, voting: view.live.voting, counts: { audience, audienceTotal, bod, bodTotal }, shuffledAt: view.shuffledAt ?? null,
   };
 }
 
@@ -226,6 +226,8 @@ const READERS: Record<LayarGame, (now: Date) => Promise<LayarView>> = {
 };
 
 const CACHE_MS = 3_000;
+/** Karaoke's dots and shuffle follow the room: a fresh read more often, still one for every screen together. */
+const KARAOKE_CACHE_MS = 1_500;
 const shared = new Map<LayarGame, { at: number; view: Promise<LayarView> }>();
 /** Tests start from an empty share. */
 export const clearLayarCache = () => shared.clear();
@@ -233,7 +235,7 @@ export const clearLayarCache = () => shared.clear();
 /** One game's live view, read at most once every few seconds; `now` is always this moment, so a countdown stays exact. */
 export async function layarView(game: LayarGame, now = new Date()): Promise<LayarView> {
   let entry = shared.get(game);
-  if (!entry || now.getTime() - entry.at >= CACHE_MS || now.getTime() < entry.at) {
+  if (!entry || now.getTime() - entry.at >= (game === "karaoke" ? KARAOKE_CACHE_MS : CACHE_MS) || now.getTime() < entry.at) {
     entry = { at: now.getTime(), view: READERS[game](now) };
     shared.set(game, entry);
     const mine = entry;

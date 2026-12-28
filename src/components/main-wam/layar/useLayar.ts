@@ -8,6 +8,8 @@ export const TV_POLL_MS = 5_000;
 export const PHONE_POLL_MS = 10_000;
 /** Award Night follows the MC: a press in Admin is on the screen within a moment. */
 export const AWARD_POLL_MS = 2_000;
+/** Karaoke: a dot per vote, and the shuffle right after the panitia's press. */
+export const KARAOKE_POLL_MS = 2_000;
 /** Failed reads in a row before the screen says it is reconnecting. */
 const STALE_AFTER = 3;
 

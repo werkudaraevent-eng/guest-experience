@@ -7,7 +7,7 @@ import { AwardTv } from "./AwardTv";
 import { GtsTv } from "./GtsTv";
 import { KaraokeTv } from "./KaraokeTv";
 import { BingoTv, WahanaTv } from "./PhotoTv";
-import { AWARD_POLL_MS, TV_POLL_MS, useLayar, useSecondsLeft } from "./useLayar";
+import { AWARD_POLL_MS, KARAOKE_POLL_MS, TV_POLL_MS, useLayar, useSecondsLeft } from "./useLayar";
 import css from "./tv.module.css";
 import { VoteTv } from "./VoteTv";
 
@@ -21,7 +21,7 @@ export function endOf(view: TvView): string | null {
 
 /** One big screen, kept fresh from its feed. */
 export function LayarTv({ initial, feedUrl }: { initial: TvView; feedUrl: string | null }) {
-  const { view, stale, clock } = useLayar(initial, feedUrl, initial.game === AWARD_SCREEN ? AWARD_POLL_MS : TV_POLL_MS);
+  const { view, stale, clock } = useLayar(initial, feedUrl, initial.game === AWARD_SCREEN ? AWARD_POLL_MS : initial.game === "karaoke" ? KARAOKE_POLL_MS : TV_POLL_MS);
   const left = useSecondsLeft(endOf(view), view.now, clock);
   return <TeamPhotosProvider photos={view.teamPhotos}>{view.sample && <p className={css.sample}>Data contoh</p>}{screenOf(view, left, stale)}</TeamPhotosProvider>;
 }

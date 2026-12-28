@@ -9,8 +9,10 @@ import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import {
   activeTurn,
   applyKaraokeStep,
+  isOrderLocked,
   KaraokeRefusal,
   nextTurnTime,
+  ORDER_LOCKED,
   stepOf,
   upcomingTurn,
   type KaraokeControlInput,
@@ -31,7 +33,8 @@ const MODES: { value: KaraokeScreenMode; label: string }[] = [
  * Ruang kontrol Karaoke Battle, for one hand on location, from the saved data (src/lib/server/main-wam/karaoke.ts):
  * the kelompok in front with its counts, the next step as the one main button at the bottom (buka penilaian, tutup,
  * panggil kelompok berikutnya) with a line on when to press it, and the order, where any waiting kelompok can be
- * called first. Changing the order and what the TV shows (it follows the steps by itself) stay closed until needed.
+ * called first. "Acak urutan" is always in sight there and turns the order on the stage screen (owner, 28 Dec 2026).
+ * Editing the order and what the TV shows (it follows the steps by itself) stay closed until needed.
  * Closing asks first: a kelompok closed cannot be scored again. Mode demo without a saved schedule runs the same
  * steps on the phone only.
  */
@@ -43,6 +46,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
   const [editGroup, setEditGroup] = useState("");
   const [editTime, setEditTime] = useState("");
   const [closing, setClosing] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [formError, setFormError] = useState("");
   const toast = useToast();
@@ -53,7 +57,7 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
   const active = activeTurn(turns, view.live);
   const next = upcomingTurn(turns, active?.id ?? null);
   const step = stepOf(active, view.live);
-  const started = turns.some(t => t.status !== "menunggu");
+  const locked = view.demo ? isOrderLocked(view, false) : !!view.orderLocked;
   const { audience, audienceTotal, bod: bodVotes, bodTotal } = view.counts;
 
   /** One step: on the server, or on this phone for Mode demo's sample. True when it went through. */
@@ -85,13 +89,14 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
   }
 
   async function triggerShuffle() {
-    if (started || shuffling) return;
+    setAsking(false);
+    if (locked || shuffling) return;
     setShuffling(true);
-    const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const wait = new Promise(resolve => window.setTimeout(resolve, reduced ? 0 : 900));
     const [ok] = await Promise.all([run({ action: "shuffle" }), wait]);
     setShuffling(false);
-    if (ok) toast.show({ text: "Urutan tampil diacak", tone: "success" });
+    if (ok) toast.show({ text: "Urutan baru berputar di layar panggung", tone: "success" });
   }
 
   function openEdit(turn: KaraokeTurn | null) {
@@ -160,6 +165,8 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
             <h2 className={css.heading}>Urutan tampil</h2>
             {turns.length > 0 && <Button size="m" variant="text" onClick={() => setArranging(value => !value)}>{arranging ? "Selesai" : "Ubah"}</Button>}
           </div>
+          <Button block variant="secondary" icon={<Shuffle />} disabled={locked || shuffling || busy || view.groups.length < 2} onClick={() => setAsking(true)}>{shuffling ? "Mengacak urutan" : "Acak urutan"}</Button>
+          {locked && <p className={css.body}>{ORDER_LOCKED}</p>}
           {turns.length > 0 && (
             <ul className={css.turnList}>
               {turns.map(t => (
@@ -176,9 +183,8 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
               ))}
             </ul>
           )}
-          {canArrange && <div className={css.halves}>
-            <Button size="m" variant="secondary" icon={<Plus />} disabled={!view.groups.length || busy} onClick={() => openEdit(null)}>Tambah kelompok</Button>
-            {!started && <Button size="m" variant="secondary" icon={<Shuffle />} disabled={shuffling || busy} onClick={triggerShuffle}>Acak urutan</Button>}
+          {canArrange && <div>
+            <Button block size="m" variant="secondary" icon={<Plus />} disabled={!view.groups.length || busy} onClick={() => openEdit(null)}>Tambah kelompok</Button>
           </div>}
         </section>
 
@@ -216,10 +222,8 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
             ) : screenMode === "vote" ? (
               <>
                 <span className={css.kickerDark}>NILAI {active?.group.toUpperCase()}</span>
-                <p className={css.stageVotes}>{audience} / {audienceTotal}</p>
-                <p className={css.bodyDark}>penonton sudah menilai · BOD {bodVotes} / {bodTotal}</p>
-                <div className={css.stageBar}><div className={css.stageBarFill} style={{ width: `${audienceTotal ? Math.min(100, (audience / audienceTotal) * 100) : 0}%` }} /></div>
-                <p className={css.bodyDark}>Buka aplikasi WAM untuk menilai</p>
+                <p className={css.stageVotes}>{audience + bodVotes} / {audienceTotal + bodTotal}</p>
+                <p className={css.bodyDark}>titik menyala, satu untuk tiap orang yang sudah menilai</p>
               </>
             ) : screenMode === "selesai" ? (
               <>
@@ -247,6 +251,9 @@ export function KaraokeControlScreen({ initial }: { initial: KaraokeView }) {
     <ConfirmDialog open={closing && step === "vote"} title={`Tutup penilaian ${active?.group ?? ""}?`} confirmLabel="Tutup penilaian" onCancel={() => setClosing(false)}
       body={`${bodVotes < bodTotal ? `Juri BOD baru ${bodVotes} dari ${bodTotal}. ` : ""}${audience < audienceTotal ? `${audienceTotal - audience} penonton belum menilai. ` : ""}Sesudah ditutup, kelompok ini tidak bisa dinilai lagi.`}
       onConfirm={() => { setClosing(false); void run({ action: "finish" }); }} />
+
+    <ConfirmDialog open={asking && !locked} title="Acak urutan tampil?" confirmLabel="Acak sekarang" onCancel={() => setAsking(false)}
+      body="Semua kelompok mendapat urutan baru, dan putarannya langsung tampil di layar panggung." onConfirm={() => void triggerShuffle()} />
 
     <Sheet open={!!editItem} onClose={() => setEditItem(null)} locked={busy} title={editItem?.id ? "Ubah penampilan" : "Tambah penampilan"} footer={<Button block disabled={busy} onClick={saveEdit}>Simpan</Button>}>
       {editItem && (

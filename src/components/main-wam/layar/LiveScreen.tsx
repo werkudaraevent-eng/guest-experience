@@ -3,6 +3,7 @@
 import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
+import { justShuffled } from "@/lib/main-wam/karaoke";
 import { countdownText, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
 import css from "../game/game.module.css";
@@ -11,6 +12,9 @@ import live from "./live.module.css";
 import { PHONE_POLL_MS, useLayar, useSecondsLeft } from "./useLayar";
 
 type Head = { pill: string; on: boolean; title: string; text: string; count?: { value: number; of: string; total: number } };
+
+/** The order is still turning on the stage screen: a phone does not tell it first. */
+const turning = (view: LayarView) => view.game === "karaoke" && !view.voting && justShuffled(view.shuffledAt, Date.parse(view.now));
 
 function headOf(view: LayarView): Head {
   switch (view.game) {
@@ -34,6 +38,7 @@ function headOf(view: LayarView): Head {
       const turn = layarTurn(view);
       const next = nextTurn(view);
       if (!turn) return { pill: "Menunggu", on: false, title: "Karaoke Battle", text: "Jadwal tampil belum diatur panitia." };
+      if (turning(view)) return { pill: "Diacak", on: true, title: "Urutan sedang diacak", text: "Lihat putarannya di layar panggung." };
       const { name } = turn.team;
       if (view.mode === "vote" && view.voting) {
         const { audience, audienceTotal, bod, bodTotal } = view.counts;
@@ -119,7 +124,7 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
             })}
           </section>
         )}
-        {view.game === "karaoke" && view.turns.length > 0 && (
+        {view.game === "karaoke" && view.turns.length > 0 && !turning(view) && (
           <section className={css.card}>
             <h2 className={css.heading}>Urutan tampil</h2>
             {view.turns.map(turn => (
