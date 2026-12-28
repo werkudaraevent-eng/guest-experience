@@ -90,6 +90,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "pilihan": return second
       ? { tab: "beranda", level: "detail", title: "", label: say("pilihan.screen"), back: { href: href(mainWamPath.choices), title: say("pilihan.screen") } }
       : { tab: "beranda", level: "detail", title: say("pilihan.screen"), back: home };
+    case "makan": return { tab: "beranda", level: "detail", title: say("makan.screen"), back: home };
     // P04 Detail sesi is a bottom sheet over Agenda (the sheet has its own title and close button), so the frame behind it is Agenda's own.
     case "agenda": return { tab: "agenda", level: "akar", title: say("screen.agenda") };
     case "momen":

@@ -70,14 +70,14 @@ async function every<T>(read: (from: number, to: number) => PromiseLike<{ data: 
 }
 
 /** Every peserta: the members of the kelompok (interns and the panitia outside a kelompok are not). Throws the database's error. */
-async function pesertaIds(): Promise<string[]> {
+export async function pesertaIds(): Promise<string[]> {
   const { rows, error } = await every<{ employee_id: string }>((from, to) => db().from("mw_group_members").select("employee_id").order("employee_id").range(from, to));
   if (error) throw error;
   return rows.map(row => row.employee_id);
 }
 
 /** Still trying it out: only the penguji are let in, and they may answer a choice for every peserta too. */
-const testing = async (context: MainWamContext) => context.settings.mode !== "semua" || mainWamHidden();
+export const testing = async (context: Pick<MainWamContext, "settings">) => context.settings.mode !== "semua" || mainWamHidden();
 
 /** The options, the answers and who it is for, for these choices (read at once). Throws the database's error. */
 async function detailsOf(bases: readonly Pick<Base, "id" | "forAll">[]): Promise<Details> {
@@ -176,7 +176,7 @@ async function readMine(context: MainWamContext, opts: MineRead): Promise<{ migr
   return { migrated: true, bases: mayAnswer ? [...forAll, ...received] : received };
 }
 
-async function isPeserta(id: string): Promise<boolean> {
+export async function isPeserta(id: string): Promise<boolean> {
   const { data, error } = await db().from("mw_group_members").select("employee_id").eq("employee_id", id).limit(1);
   if (error) databaseError({ message: error.message ?? "", code: error.code });
   return (data ?? []).length > 0;

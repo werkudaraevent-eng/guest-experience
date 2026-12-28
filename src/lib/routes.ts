@@ -618,6 +618,8 @@ export const mainWamPath = {
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
   choices: `${MAIN_WAM_PATH}/pilihan`,
   choice: (id: string) => `${MAIN_WAM_PATH}/pilihan/${enc(id)}`,
+  /** Vote menu makan (28 Dec 2026): what to eat at the three meals, one page. */
+  meals: `${MAIN_WAM_PATH}/makan`,
 
   /* B · momen */
   /** M01–M03 Momen, the stack: Semua or Kelompokku, one session, opening at one photo. */
@@ -703,6 +705,8 @@ export const mainWamApi = {
   choices: `${MAIN_WAM_API}/pilihan`,
   /** GET {choice}: one choice as I see it; POST {optionIds} → {choice}: my answer, replacing an earlier one (21c). */
   choice: (id: string) => `${MAIN_WAM_API}/pilihan/${enc(id)}`,
+  /** GET {meals}: the meal vote with my picks (null: not shown to me); POST {meal, picks} → {meals}: one meal saved. */
+  meals: `${MAIN_WAM_API}/makan`,
   /** GET: one game's live view (counts and progress, never points), the phone's copy of its big screen. */
   layar: (game: string) => `${MAIN_WAM_API}/layar/${enc(game)}`,
   /** GET {games}: the games whose Lihat live is on for participants. */
@@ -972,6 +976,8 @@ export const mainWamAdminPath = {
   specials: `${MAIN_WAM_ADMIN}/kiriman`,
   /** Meja Award Night (24 Dec 2026): round tables, who sits where, moves, and Bagikan otomatis. */
   awardTables: `${MAIN_WAM_ADMIN}/meja-award-night`,
+  /** Menu makan (28 Dec 2026): show or hide the meal vote, until when, and who picked what. */
+  meals: `${MAIN_WAM_ADMIN}/makan`,
   /** Jejak karbon: total acara, tiap perjalanan, partisipasi peserta (jumlah saja), dan faktor emisi. */
   carbon: `${MAIN_WAM_ADMIN}/jejak-karbon`,
 };
@@ -1116,6 +1122,10 @@ export const mainWamAdminApi = {
   specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
   /** GET: Meja Award Night; POST {action tambah-meja|ubah-meja|hapus-meja|pindah|lepas|bagikan}. */
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
+  /** PATCH {active?, closesAt?} → the board: show or hide the meal vote, or change until when it is open. */
+  meals: `${MAIN_WAM_ADMIN_API}/makan`,
+  /** GET: one row per peserta with their meals, as a .csv. */
+  mealsExport: `${MAIN_WAM_ADMIN_API}/makan/unduh`,
   /** POST {part: video|poster, mime, size, name}: an upload address for Wrapped's closing BOD video or its cover. */
   wrappedVideoStart: `${MAIN_WAM_ADMIN_API}/kiriman/video/unggah`,
   /** POST {part, mime, size, name, key, token}: the file is uploaded; check it and use it. */

@@ -1,0 +1,58 @@
+/* Vote menu makan: the days on top, one day's choices as tiles, and what was chosen once all is saved. */
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.days { position: sticky; top: calc(var(--mw-safe-top) + var(--mw-topbar-h)); z-index: 5; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mw-space-8); padding: var(--mw-space-4) var(--mw-space-16) var(--mw-space-12); background: var(--mw-bg); }
+.day { position: relative; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: var(--mw-space-4); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); color: var(--mw-text-1); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.day:active { background: var(--mw-surface-2); }
+.dayName { display: inline-flex; align-items: center; gap: var(--mw-space-4); font: var(--mw-type-body-strong); }
+.dayName svg { width: 16px; height: 16px; color: var(--mw-success); }
+.dayDate { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.day[aria-current] { border-color: var(--mw-primary); box-shadow: inset 0 0 0 1px var(--mw-primary); background: var(--mw-primary-container); }
+.day[aria-current] .dayName, .day[aria-current] .dayDate { color: var(--mw-on-primary-container); }
+
+.meal { display: flex; flex-direction: column; gap: var(--mw-space-16); }
+.head { display: flex; flex-direction: column; gap: var(--mw-space-4); }
+.title { margin: 0 0 var(--mw-space-4); font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.fact { display: flex; align-items: flex-start; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.fact > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--mw-text-2); }
+
+.group { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.groupTitle { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-12); margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.missing { font: var(--mw-type-body-small); color: var(--mw-error); }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-8); }
+.tile { position: relative; min-width: 0; display: flex; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); overflow: hidden; }
+.empty .tile { border-color: var(--mw-error); }
+.tile:has(input:checked) { border-color: var(--mw-primary); box-shadow: inset 0 0 0 1px var(--mw-primary); background: var(--mw-primary-container); }
+.pick { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pick:active { background: var(--mw-press); }
+.pick input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.tile:has(input:focus-visible) { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+.photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--mw-surface-2); }
+.words { flex: 1 1 auto; display: flex; align-items: center; gap: var(--mw-space-8); min-height: 56px; box-sizing: border-box; padding: var(--mw-space-8) var(--mw-space-12); }
+.name { flex: 1 1 auto; min-width: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.detail { display: block; font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.tile:has(input:checked) .name, .tile:has(input:checked) .detail, .tile:has(input:checked) .icon { color: var(--mw-on-primary-container); }
+.icon { flex: none; width: 20px; height: 20px; color: var(--mw-text-2); }
+.mark { flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--mw-outline-strong); color: var(--mw-on-primary); }
+.mark svg { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
+.tile:has(input:checked) .mark { background: var(--mw-primary); box-shadow: none; }
+.tile:has(input:checked) .mark svg { opacity: 1; }
+
+.zoom { position: absolute; top: 0; right: 0; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--mw-media-on); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zoom span { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--mw-media-chip); }
+.zoom svg { width: 18px; height: 18px; }
+.zoom:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
+
+.receipt { display: flex; align-items: center; gap: var(--mw-space-12); padding: var(--mw-space-12); border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); }
+.receiptPhoto { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: var(--mw-radius-8); }
+.receiptText { flex: 1 1 auto; min-width: 0; }
+.receiptText p { margin: 0; overflow-wrap: anywhere; }
+.receiptMeal { font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.receiptPick { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.receiptMore { font: var(--mw-type-body-small); color: var(--mw-text-1); }
+
+/* Beranda's card. */
+.home { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mw-space-12); }
+.homeHead { display: flex; align-items: center; gap: var(--mw-space-12); }
+.homeTitle { margin: 0 0 var(--mw-space-4); font: var(--mw-type-title); letter-spacing: var(--mw-ls-title); color: var(--mw-text-1); overflow-wrap: anywhere; }

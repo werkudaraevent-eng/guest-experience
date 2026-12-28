@@ -18,6 +18,7 @@ import { idFotografer } from "./id/fotografer";
 import { idUnduh } from "./id/unduh";
 import { idPeta } from "./id/peta";
 import { idPilihan } from "./id/pilihan";
+import { idMakan } from "./id/makan";
 import { idPoin } from "./id/poin";
 import { idNavigator } from "./id/navigator";
 import { idNavigatorCatatan } from "./id/navigator-catatan";
@@ -33,6 +34,6 @@ import { idTanya } from "./id/tanya";
  * are `area.name`. en.ts holds the same keys in English (a test keeps them the same). Never change
  * an Indonesian text here without changing the tests that read it.
  */
-export const id = { ...idCommon, ...idPeserta, ...idMomen, ...idMomenViewer, ...idModul, ...idDemo, ...idKuis, ...idCeklis, ...idMisi, ...idMisiAturan, ...idMisiDeteksi, ...idMomenEditor, ...idTablet, ...idPanitiaKirim, ...idNotifikasiHp, ...idKarbonPanduan, ...idFotografer, ...idUnduh, ...idPeta, ...idPilihan, ...idPoin, ...idNavigator, ...idNavigatorCatatan, ...idNavigatorKarbon, ...idDresscode, ...idKelompokFoto, ...idMejaAward, ...idTanya } as const;
+export const id = { ...idCommon, ...idPeserta, ...idMomen, ...idMomenViewer, ...idModul, ...idDemo, ...idKuis, ...idCeklis, ...idMisi, ...idMisiAturan, ...idMisiDeteksi, ...idMomenEditor, ...idTablet, ...idPanitiaKirim, ...idNotifikasiHp, ...idKarbonPanduan, ...idFotografer, ...idUnduh, ...idPeta, ...idPilihan, ...idMakan, ...idPoin, ...idNavigator, ...idNavigatorCatatan, ...idNavigatorKarbon, ...idDresscode, ...idKelompokFoto, ...idMejaAward, ...idTanya } as const;
 
 export type MessageKey = keyof typeof id;
