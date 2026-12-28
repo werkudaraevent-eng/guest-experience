@@ -250,7 +250,7 @@ describe("Game dan WLM with real data", () => {
   });
 
   it("asks before every delete, naming the item, and sends nothing on Batal", async () => {
-    const spot = { id: uuid(10), name: "Museum Angkut", category: "lokasi" as const, imageUrl: null, distractors: ["A"], active: true };
+    const spot = { id: uuid(10), name: "Museum Angkut", category: "lokasi" as const, imageUrl: null, clues: [], distractors: ["A"], active: true };
     const fetch = answer({ ok: true, data: empty(), message: "ok" });
     render(<GameAdmin initial={empty({ spots: [spot] })} />);
     fireEvent.click(screen.getByRole("button", { name: "Hapus Museum Angkut" }));

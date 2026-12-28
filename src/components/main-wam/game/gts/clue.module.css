@@ -21,7 +21,7 @@
 .clue p { min-height: 2.4em; font: 800 27px/1.22 var(--mw-display-font); letter-spacing: -.01em; text-wrap: balance; }
 .start .clue { padding-top: 22px; }
 .detail { overflow: hidden; }
-.clue .detail { margin: 0 -20px; aspect-ratio: 16 / 11; background: rgb(0 0 0 / .18); }
+.clue .detail { margin: 0 -20px; aspect-ratio: 16 / 11; background: var(--mw-ph-shade); }
 .clue .detail + p { min-height: 0; font-size: 21px; }
 
 .guess { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
@@ -39,7 +39,7 @@
 .face[data-photo] { aspect-ratio: 1; }
 .face img { animation: back 1000ms var(--mw-ease-decelerate) both; }
 .face h2 { padding: 22px 20px 4px; font: 800 34px/1.1 var(--mw-display-font); letter-spacing: -.02em; animation: rise 420ms 380ms var(--mw-ease-decelerate) both; }
-.face[data-photo] h2 { position: absolute; inset: auto 0 0; padding: 72px 20px 18px; background: linear-gradient(transparent, rgb(20 8 4 / .78)); color: #fff; }
+.face[data-photo] h2 { position: absolute; inset: auto 0 0; padding: 72px 20px 18px; background: linear-gradient(transparent, var(--mw-media-scrim)), linear-gradient(transparent, var(--mw-media-scrim)); color: var(--mw-media-on); }
 .why { color: var(--mw-text-2); text-wrap: pretty; }
 
 .start ul { display: flex; flex-direction: column; gap: 14px; }

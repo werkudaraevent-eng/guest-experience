@@ -280,9 +280,21 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       check(await client.from("mw_gts_sessions").update(values).eq("id", input.id));
       break;
     }
-    case "gts_session_play":
-      check(await client.from("mw_gts_sessions").update({ play_note: input.note, auto_open_at: input.autoOpenAt }).eq("id", input.id));
+    case "gts_session_play": {
+      const values: Row = { play_note: input.note, auto_open_at: input.autoOpenAt };
+      if (input.autoOpenAt) {
+        const before = await client.from("mw_gts_sessions").select("status,opens_at,closes_at").eq("id", input.id).maybeSingle();
+        if (before.error) adminFail(before.error as DbError);
+        const row = before.data as Row | null;
+        if (row && gtsSessionOpen({ status: str(row.status), opensAt: str(row.opens_at) || null, closesAt: str(row.closes_at) || null }, new Date())) {
+          throw new ServiceError(409, "Game sedang dibuka. Tutup dulu, lalu atur jam buka otomatisnya.");
+        }
+        // Only a game that is "belum" opens by itself: one that was tried before waits again.
+        if (row && str(row.status) !== "belum") Object.assign(values, { status: "belum", opens_at: null, closes_at: null });
+      }
+      check(await client.from("mw_gts_sessions").update(values).eq("id", input.id));
       break;
+    }
     case "gts_session_delete":
       check(await client.from("mw_gts_sessions").delete().eq("id", input.id), { inUse: IN_USE });
       break;

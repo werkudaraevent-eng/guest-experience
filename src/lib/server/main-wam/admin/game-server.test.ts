@@ -152,10 +152,27 @@ describe("saveGameAction", () => {
   });
 
   it("saves when a game is played: its own words, and the time it opens by itself", async () => {
+    db.answer = call => ({ data: call.args[0] === "status,opens_at,closes_at" ? { status: "belum" } : [], error: null });
     await saveGameAction(gameActionSchema.parse({ action: "gts_session_play", id: uuid(20), note: " Setelah makan siang. ", autoOpenAt: "2027-01-05T06:00:00.000Z" }));
     expect(writes("mw_gts_sessions")[0].args[0]).toEqual({ play_note: "Setelah makan siang.", auto_open_at: "2027-01-05T06:00:00.000Z" });
     await saveGameAction({ action: "gts_session_rename", id: uuid(20), title: "Tebak Teman" });
     expect(writes("mw_gts_sessions")[1].args[0]).toEqual({ title: "Tebak Teman" });
+  });
+
+  it("opens a game by itself again after it was tried and closed, but not while people are playing it", async () => {
+    const play = { action: "gts_session_play" as const, id: uuid(20), note: "", autoOpenAt: "2027-01-05T06:00:00.000Z" };
+    let row: Record<string, unknown> = { status: "dibuka", opens_at: "2026-12-28T09:35:00.000Z", closes_at: "2026-12-28T10:35:00.000Z" };
+    db.answer = call => (call.table === "mw_gts_sessions" && call.args[0] === "status,opens_at,closes_at" ? { data: row, error: null } : { data: [], error: null });
+    vi.useFakeTimers({ now: new Date("2026-12-28T12:00:00.000Z"), toFake: ["Date"] });
+    try {
+      await saveGameAction(play);
+      expect(writes("mw_gts_sessions")[0].args[0]).toEqual({ play_note: "", auto_open_at: play.autoOpenAt, status: "belum", opens_at: null, closes_at: null });
+      row = { ...row, closes_at: "2026-12-28T13:00:00.000Z" };
+      await expect(saveGameAction(play)).rejects.toMatchObject({ status: 409 });
+      expect(writes("mw_gts_sessions")).toHaveLength(1);
+      await saveGameAction({ ...play, note: "Sebentar lagi.", autoOpenAt: null });
+      expect(writes("mw_gts_sessions")[1].args[0]).toEqual({ play_note: "Sebentar lagi.", auto_open_at: null });
+    } finally { vi.useRealTimers(); }
   });
 
   it("keeps a vote option by its id (also renamed) or its label, adds new ones and removes the rest", async () => {
