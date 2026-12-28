@@ -355,10 +355,10 @@ describe("where Misi sits in the app", () => {
     expect(moduleAllows({ roles: ["bod"] }, "misi", on)).toBe(false);
   });
 
-  it("has its screens in the frame: Misi under Beranda, Peringkat under Misi, Kerjakan misi as a task (no bottom bar)", () => {
-    expect(mainWamScreen(mainWamPath.missions)).toMatchObject({ tab: "beranda", level: "detail", title: "Misi", back: { href: mainWamPath.home } });
-    expect(mainWamScreen(mainWamPath.missionRank)).toMatchObject({ tab: "beranda", level: "detail", title: "Peringkat", back: { href: mainWamPath.missions } });
-    expect(mainWamScreen(mainWamPath.missionDo("abc"))).toMatchObject({ tab: "beranda", level: "tugas", title: "Kerjakan misi", back: { href: mainWamPath.missions } });
+  it("has its screens in the frame: Misi under Saya, Peringkat under Misi, Kerjakan misi as a task (no bottom bar)", () => {
+    expect(mainWamScreen(mainWamPath.missions)).toMatchObject({ tab: "saya", level: "detail", title: "Misi", back: { href: mainWamPath.me } });
+    expect(mainWamScreen(mainWamPath.missionRank)).toMatchObject({ tab: "saya", level: "detail", title: "Peringkat", back: { href: mainWamPath.missions } });
+    expect(mainWamScreen(mainWamPath.missionDo("abc"))).toMatchObject({ tab: "saya", level: "tugas", title: "Kerjakan misi", back: { href: mainWamPath.missions } });
     expect(mainWamScreen(mainWamPath.missions, "en")?.title).toBe("Missions");
     expect(mainWamScreen(mainWamPath.missionRank, "en")?.title).toBe("Leaderboard");
   });
