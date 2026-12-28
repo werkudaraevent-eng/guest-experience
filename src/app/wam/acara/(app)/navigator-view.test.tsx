@@ -24,7 +24,6 @@ vi.mock("@/lib/server/main-wam/peserta/home", () => ({
 vi.mock("@/components/main-wam/peserta/beranda/BerandaScreen", () => stub("BerandaScreen"));
 vi.mock("@/components/main-wam/peserta/saya/SayaScreen", () => stub("SayaScreen"));
 vi.mock("@/components/main-wam/modul/SessionModule", () => stub("SessionAbsen"));
-vi.mock("@/components/main-wam/misi/BerandaMisi", () => stub("BerandaMisi"));
 vi.mock("@/components/main-wam/momen/BerandaMomen", () => stub("BerandaMomen"));
 vi.mock("@/components/main-wam/momen/BerandaMozaik", () => stub("BerandaMozaik"));
 vi.mock("@/components/main-wam/peta/BerandaPeta", () => stub("BerandaPeta"));
@@ -60,7 +59,7 @@ describe("Beranda", () => {
     state.viewer = person("Intern");
     const { slots } = await slotsOf();
     expect(nameOf(slots.navigator)).toBe(NavigatorShortcuts.name);
-    expect(slots.misi).toBeNull();
+    expect(slots.misi).toBeUndefined();
     expect(slots.klasemen).toBeNull();
     expect(nameOf(slots.momen)).toBe("BerandaMomen");
     expect(mosaicOf(slots.momen)).toBeNull();
@@ -76,12 +75,13 @@ describe("Beranda", () => {
     expect((await slotsOf()).data.card).toMatchObject({ kind: "pengumuman" });
   });
 
-  it("a participant keeps Misi, Klasemen and Mozaik, and has no Navigator shortcuts", async () => {
+  it("a participant keeps Klasemen and Mozaik, without a Misi card or Navigator shortcuts", async () => {
     state.viewer = person("Creative Designer");
     state.card = { kind: "voting", title: "Voting", sub: "", action: "Pilih", target: {} };
     const { slots, data } = await slotsOf();
     expect(slots.navigator).toBeNull();
-    expect(nameOf(slots.misi)).toBe("BerandaMisi");
+    // The Misi card left Beranda (owner, 27 Dec 2026): Misi is opened from Saya.
+    expect(slots.misi).toBeUndefined();
     expect(nameOf(slots.klasemen)).toBe("BerandaKlasemen");
     expect(nameOf(mosaicOf(slots.momen))).toBe("BerandaMozaik");
     expect(data.card).toMatchObject({ kind: "voting" });

@@ -18,7 +18,7 @@ export const moduleInfo: Record<MainWamModule, { label: string; hint: string; no
   silent: { label: "Silent Meeting", hint: "Masukan tanpa nama, dibuka dan ditutup mengikuti jam sesinya.", note: "Silent Meeting dipakai di Pra WAM; nyalakan hanya bila acara WAM memang memakainya." },
   survei: { label: "Survei", hint: "Kartu Beranda yang menaut ke kuesioner yang dipilih." },
   mozaik: { label: "Mozaik", hint: "Tombol Mozaik di Momen: foto untuk semua menyusun tulisan acara." },
-  misi: { label: "Misi dan poin", hint: "Kartu Misi di Beranda, halaman Misi dan Peringkat; misi foto, check-in lokasi, dan sesi bernilai poin." },
+  misi: { label: "Misi dan poin", hint: "Baris Misi dan poin di Saya, halaman Misi dan Peringkat; misi foto, check-in lokasi, dan sesi bernilai poin." },
   karbon: { label: "Jejak karbon", hint: "Kartu di Beranda, baris di Saya, dan halaman rinciannya; angka dihitung dari data acara." },
   kuis: { label: "Kuis live", hint: "Kuis pilihan ganda bersama: soal di layar besar dan HP, peserta menjawab sebagai tokohnya. Kartu Beranda saat lobi dibuka; soal dan pengendali di Modul acara → Kuis." },
   peta: { label: "Peta sekitar hotel", hint: "Peta 3 km di sekitar hotel: makan, belanja, kesehatan, ATM, ibadah, dan wisata. Kartu di Beranda, baris di Saya, dan tautan di Detail sesi. Menyala sejak awal; titiknya diatur di Peta sekitar hotel." },

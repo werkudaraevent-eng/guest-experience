@@ -87,7 +87,7 @@ export const MODUL: Modul[] = [
   { id: "karbon", judul: "Jejak karbon", keterangan: ["Kartu di Beranda, baris di Saya, dan halaman rinciannya; angka dihitung dari data acara."], nyala: false },
   { id: "kuis", judul: "Kuis live", keterangan: ["Kuis pilihan ganda bersama: soal di layar besar dan HP, tiap kelompok bermain sebagai satu tim dan skor tim adalah jumlah skor anggota. Sesi Kuis muncul di Agenda saat lobi dibuka; soal dan pengendali di Modul acara, Kuis."], nyala: false },
   { id: "ceklis", judul: "Ceklis persiapan", keterangan: ["Daftar yang dicentang peserta per agenda (mis. Persiapan berangkat), tab H-n di Agenda, dan tombol Setuju semua. Hanya pengingat: tidak memengaruhi absen."], nyala: false },
-  { id: "misi", judul: "Misi dan poin", keterangan: ["Kartu Misi di Beranda, halaman Misi dan Peringkat; misi foto, check-in lokasi, dan sesi bernilai poin."], nyala: false },
+  { id: "misi", judul: "Misi dan poin", keterangan: ["Baris Misi dan poin di Saya, halaman Misi dan Peringkat; misi foto, check-in lokasi, dan sesi bernilai poin."], nyala: false },
   { id: "peta", judul: "Peta sekitar hotel", keterangan: ["Peta 3 km di sekitar hotel: makan, belanja, kesehatan, ATM, ibadah, dan wisata. Kartu di Beranda, baris di Saya, dan tautan di Detail sesi. Menyala sejak awal; titiknya diatur di Peta sekitar hotel."], nyala: true },
 ];
 

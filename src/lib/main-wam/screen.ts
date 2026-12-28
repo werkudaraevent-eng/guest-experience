@@ -78,11 +78,12 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       ? { tab: "saya", level: "detail", title: say("screen.map"), back: saya }
       : { tab: "beranda", level: "detail", title: say("screen.map"), back: home };
     case "misi":
-      if (!second) return { tab: "beranda", level: "detail", title: say("screen.missions"), back: home };
-      if (second === "peringkat") return { tab: "beranda", level: "detail", title: say("screen.rank"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
+      // Opened from Saya since its card left Beranda (owner, 27 Dec 2026), so back goes there.
+      if (!second) return { tab: "saya", level: "detail", title: say("screen.missions"), back: saya };
+      if (second === "peringkat") return { tab: "saya", level: "detail", title: say("screen.rank"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
       // Panduan misi: how to do a mission and how points count, one page (owner, 25 Dec 2026).
-      if (second === "poin") return { tab: "beranda", level: "detail", title: say("poin.guide.title"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
-      return { tab: "beranda", level: "tugas", title: say("screen.missionDo"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
+      if (second === "poin") return { tab: "saya", level: "detail", title: say("poin.guide.title"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
+      return { tab: "saya", level: "tugas", title: say("screen.missionDo"), back: { href: href(mainWamPath.missions), title: say("screen.missions") } };
     case "mulai": return { tab: null, level: "tugas", title: say("screen.notifications") };
     case "notifikasi": return { tab: "beranda", level: "detail", title: say("screen.notifications"), back: home };
     // Pilihan peserta (21c): the list, and one choice whose own title the screen draws (the address does not know it).

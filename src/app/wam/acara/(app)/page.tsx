@@ -1,7 +1,6 @@
 import { BerandaScreen } from "@/components/main-wam/peserta/beranda/BerandaScreen";
 import { NavigatorShortcuts } from "@/components/main-wam/peserta/beranda/NavigatorShortcuts";
 import { SessionAbsen } from "@/components/main-wam/modul/SessionModule";
-import { BerandaMisi } from "@/components/main-wam/misi/BerandaMisi";
 import { BerandaMomen } from "@/components/main-wam/momen/BerandaMomen";
 import { BerandaMozaik } from "@/components/main-wam/momen/BerandaMozaik";
 import { BerandaPeta } from "@/components/main-wam/peta/BerandaPeta";
@@ -32,7 +31,8 @@ export const metadata = { title: "Beranda · WAM", robots: { index: false } };
  * docs/main-wam/KONTRAK.md §6: the gate first, then Sekarang and the contextual card (agen A),
  * BerandaMomen (B) after the contextual card, then Jejak karbon's card (module karbon, everyone).
  * The Sekarang card holds D's SessionAbsen while its absen is open. The greeting and the bell are
- * the frame's. Navigator WAM (23 Dec 2026): the same screen, their shortcuts instead of Misi, Klasemen and Mozaik.
+ * the frame's. Navigator WAM (23 Dec 2026): the same screen, their shortcuts instead of Klasemen and Mozaik.
+ * No Misi card here (owner, 27 Dec 2026): Misi is opened from Saya, "Misi dan poin".
  */
 export default async function HomePage() {
   const context = await requireMainWamPage(mainWamPath.home);
@@ -46,7 +46,7 @@ export default async function HomePage() {
     // Tanya AI (24 Dec 2026): its top-bar button shows only while an AI provider is ready and Admin WAM has it on.
     tanyaWamReady(),
   ]);
-  // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand in Misi's place.
+  // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand there instead.
   const navigator = isNavigator(context.viewer);
   const klasemen = !navigator && misiCfg?.leaderboardOpen ? await groupStandings().catch(() => []) : [];
   const home = navigator && data.card?.kind === "voting" ? { ...data, card: null } : data;
@@ -54,7 +54,6 @@ export default async function HomePage() {
     absen: data.session ? <SessionAbsen session={data.session} context={context} now={now} home /> : null,
     momen: <BerandaMomen context={context} now={now} mosaic={!navigator && moduleOn(context.settings.modules, "mozaik") ? <BerandaMozaik context={context} now={now} /> : null} />,
     navigator: navigator ? <NavigatorShortcuts /> : null,
-    misi: navigator ? null : <BerandaMisi context={context} now={now} />,
     klasemen: navigator ? null : <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} myGroupId={context.viewer.group?.id ?? null} />,
     carbon: <BerandaCarbon context={context} now={now} />,
     peta: <BerandaPeta context={context} />,

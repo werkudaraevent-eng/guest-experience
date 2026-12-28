@@ -19,7 +19,6 @@ import { sampleCarbon, samplePersonalCarbon } from "@/lib/main-wam/peserta/sampl
 import { MozaikPart } from "@/components/main-wam/momen/BerandaMozaik";
 import { letterCells } from "@/lib/main-wam/momen/mosaic";
 import { number } from "@/lib/main-wam/i18n";
-import { MisiCard } from "@/components/main-wam/misi/MisiCard";
 import { BerandaKlasemen } from "@/components/main-wam/peserta/klasemen/BerandaKlasemen";
 import { EMPTY_SCORES, type GroupStanding } from "@/lib/main-wam/klasemen";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
@@ -27,9 +26,7 @@ import { PetaCard } from "@/components/main-wam/peta/PetaCard";
 import { HOTEL_DEFAULT } from "@/lib/main-wam/peta/geo";
 import { participantPlaces } from "@/lib/main-wam/peta/places";
 import { seedPlaces } from "@/lib/main-wam/peta/resolve";
-import { missionItems, summarize, type MisiView } from "@/lib/main-wam/misi/missions";
-import { sampleCompletions, sampleMissions } from "@/lib/main-wam/misi/sample";
-import { samplePeople, sampleSessionIds, sampleSettings } from "@/lib/main-wam/sample";
+import { sampleSettings } from "@/lib/main-wam/sample";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +38,7 @@ export const dynamic = "force-dynamic";
  * the slide's conditions are real times: ?hari=2&jam=10:05 (three sessions), ?hari=2&jam=06:00 (nothing has ended), ?hari=2&jam=20:30 (a later day: "Sampai jumpa besok"),
  * ?hari=4&jam=16:00 (nothing after it), ?hari=2&jam=22:30 (Hari ini selesai), ?status=kosong (nothing published); ?slide=sendiri: only the Sekarang card (a placeholder on both sides).
  * ?survei=terisi (the survey already sent: no card), ?karbon=mati|belum (Jejak karbon's card: module off, nothing counted yet),
- * ?mozaik=mati (the Mozaik card: module off), ?misi=mati (the Misi card: module off), ?peta=mati (the Sekitar hotel card: module off),
+ * ?mozaik=mati (the Mozaik card: module off), ?peta=mati (the Sekitar hotel card: module off),
  * ?qr=1 (the QR check-in shown again: "Wajib absen" and the Absen button; the default follows QR_ABSEN_VISIBLE, KONTRAK 41, hidden),
  * ?saat=hminus (before the first day, FigCraft 7672: "21 hari lagi", one KV card with Persiapan berangkat inside it; with ?ceklis=mati it leads to Perjalanan).
  */
@@ -61,15 +58,6 @@ function klasemenStandIn(mode?: string): GroupStanding[] {
   return SAMPLE_GROUPS_V2.slice(0, 6).map((group, index) => ({ id: group.id, number: group.number, name: group.name, members: [], scores: { ...EMPTY_SCORES, misi: totals[index] } }));
 }
 
-/** The Misi card with sample missions (3.400 points, the next one open). */
-function misiStandIn(now: Date, mode?: string): React.ReactNode {
-  if (mode === "mati") return null;
-  const me = samplePeople.rani.id;
-  const items = missionItems(sampleMissions, sampleCompletions(me), { sessions: [], settings: { defaultRadiusM: 50 }, now });
-  const view: MisiView = { migrated: true, sample: true, items, summary: summarize(items), points: 3400, place: { rank: 7, of: 118 }, leaderboardOpen: true, taggedIn: [] };
-  return <MisiCard view={view} />;
-}
-
 export default async function PreviewBeranda({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
@@ -87,7 +75,7 @@ export default async function PreviewBeranda({ searchParams }: { searchParams: P
           : alone;
   return <Frame path={mainWamPath.home} peran={params.peran} now={now} lang={lang} unread={params.waktu === "berangkat" ? 0 : 3}>
     <BerandaScreen data={data} serverNow={now.toISOString()} since={hhmm(new Date(now.getTime() - 2 * 60_000).toISOString(), lang)} live={false} forceOffline={params.status === "offline"}
-      slots={{ absen: <AbsenStandIn home qr={params.qr === "1" ? true : undefined} />, misi: misiStandIn(now, params.misi),
+      slots={{ absen: <AbsenStandIn home qr={params.qr === "1" ? true : undefined} />,
         klasemen: <BerandaKlasemen open={params.klasemen !== "tutup"} groups={klasemenStandIn(params.poin)} myGroupId={params.tim === "tanpa" ? null : SAMPLE_GROUPS_V2[Number(params.tim ?? 3) - 1]?.id ?? null} />,
         momen: <MomenCard photos={[demoPicture(5), demoPicture(0), demoPicture(2)]} unseen={params.waktu === "berangkat" ? 3 : 12} by={uploadedByText("Sari", "Aula Utama", new Date(now.getTime() - 2 * 60_000).toISOString(), now, lang)} sub={`${params.waktu === "berangkat" ? 3 : 12} foto baru`} runner={false}
           mosaic={params.mozaik === "mati" ? null : <MozaikStandIn lang={lang} />} />,
