@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { awardFloorPlan, awardInputSchema, awardPlanFor, chairsFor, dealAwardSeats, firstName, freeSeatOf, type DealPerson } from "./award-seating";
 
-/* Meja Award Night: the dealer (BOD nearest the stage, kelompok together, 4 or 5 a table), the round-hall plan, and what the phone gets. Fake people only. */
+/* Meja Award Night: the dealer (one table per kelompok), the round-hall plan (two rows of three, or rings), and what the phone gets. Fake people only. */
 
 const NAMES = ["Rani", "Budi", "Sari", "Dewi", "Agus", "Tono", "Wati", "Joko", "Lina", "Rudi", "Maya", "Eko", "Fitri", "Hadi", "Indah", "Yogi"];
 let serial = 0;
@@ -12,51 +12,36 @@ const person = (groupId: string | null, bod = false): DealPerson => {
 const many = (count: number, groupId: string | null, bod = false) => Array.from({ length: count }, () => person(groupId, bod));
 
 describe("dealAwardSeats", () => {
-  it("puts the BOD at the first tables (nearest the stage), then each kelompok at neighbouring tables of 4 or 5", () => {
-    const people = [...many(5, null, true), ...many(10, "opus"), ...many(9, "haiku"), ...many(10, "carbon")];
-    const tables = dealAwardSeats(people, { groupOrder: ["opus", "haiku", "carbon"] });
-    expect(tables[0]).toMatchObject({ number: 1, zone: "depan", groupId: null });
-    expect(tables[0].members).toHaveLength(5);
-    expect(tables.slice(1).map(table => [table.groupId, table.members.length])).toEqual([["opus", 5], ["opus", 5], ["haiku", 5], ["haiku", 4], ["carbon", 5], ["carbon", 5]]);
-    expect(tables.map(table => table.number)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    // Everyone exactly once, seats 1.. at each table.
-    const ids = tables.flatMap(table => table.members.map(member => member.id));
-    expect(new Set(ids).size).toBe(people.length);
-    for (const table of tables) expect(table.members.map(member => member.seat)).toEqual(table.members.map((_, index) => index + 1));
-    for (const table of tables) expect(table.members.length).toBeGreaterThanOrEqual(4);
-    for (const table of tables) expect(table.members.length).toBeLessThanOrEqual(5);
+  it("gives each kelompok one table of its own, the BOD with their kelompok, and the guest without one the smallest table", () => {
+    const people = [...many(9, "opus"), ...many(1, "opus", true), ...many(9, "haiku"), ...many(1, "haiku", true), ...many(9, "carbon"), ...many(9, "neon"), ...many(10, "astra"), ...many(10, "luna"), ...many(1, null)];
+    const tables = dealAwardSeats(people, { groupOrder: ["opus", "haiku", "carbon", "neon", "astra", "luna"] });
+    expect(tables.map(table => [table.number, table.groupId, table.members.length])).toEqual([[1, "opus", 10], [2, "haiku", 10], [3, "carbon", 10], [4, "neon", 9], [5, "astra", 10], [6, "luna", 10]]);
+    // No table is set apart, and everyone sits once, seats 1.. at each table.
+    expect(tables.every(table => table.zone === "umum")).toBe(true);
+    const groupOf = new Map(people.map(item => [item.id, item.groupId]));
+    for (const table of tables) {
+      expect(table.members.map(member => member.seat)).toEqual(table.members.map((_, index) => index + 1));
+      expect(table.members.filter(member => groupOf.get(member.id) !== table.groupId).map(member => groupOf.get(member.id))).toEqual(table.number === 3 ? [null] : []);
+    }
+    expect(new Set(tables.flatMap(table => table.members.map(member => member.id))).size).toBe(people.length);
+    expect(tables[2].members.at(-1)!.id).toBe(people.at(-1)!.id);
   });
 
   it("is the same every time, whatever the order of the input", () => {
-    const people = [...many(3, null, true), ...many(10, "a"), ...many(7, "b"), ...many(4, null)];
+    const people = [...many(3, "a", true), ...many(8, "a"), ...many(7, "b"), ...many(2, null)];
     const once = dealAwardSeats(people, { groupOrder: ["a", "b"] });
-    const again = dealAwardSeats([...people].reverse(), { groupOrder: ["a", "b"] });
-    expect(again).toEqual(once);
+    expect(dealAwardSeats([...people].reverse(), { groupOrder: ["a", "b"] })).toEqual(once);
   });
 
-  it("splits the BOD over more first tables when there are many, and keeps the leftovers near their kelompok", () => {
-    const people = [...many(8, null, true), ...many(11, "a"), ...many(1, null)];
-    const tables = dealAwardSeats(people, { groupOrder: ["a"] });
-    expect(tables.filter(table => table.zone === "depan").map(table => table.members.length)).toEqual([5, 5]);
-    // 11 is 5 + 5 and one left, who takes the free seat nearest to the kelompok (table 2), not a table alone; the loose guest fills table 1.
-    const lastOfA = people.filter(item => item.groupId === "a").sort((x, y) => x.name.localeCompare(y.name, "id", { numeric: true, sensitivity: "base" }) || (x.id < y.id ? -1 : 1)).at(-1)!;
-    expect(tables[1].members.map(member => member.id)).toContain(lastOfA.id);
-    const all = tables.flatMap(table => table.members);
-    expect(all).toHaveLength(20);
-    expect(tables).toHaveLength(4);
-    for (const table of tables) expect(table.members.length).toBeLessThanOrEqual(5);
+  it("never puts more than 12 at a table: the rest join the smallest table", () => {
+    const tables = dealAwardSeats([...many(14, "a"), ...many(6, "b"), ...many(9, "c")], { groupOrder: ["a", "b", "c"] });
+    expect(tables.map(table => table.members.length)).toEqual([12, 7, 10]);
   });
 
-  it("never seats one guest alone when every table is full", () => {
-    const tables = dealAwardSeats([...many(5, null, true), ...many(5, "a"), ...many(1, null)]);
-    expect(tables).toHaveLength(2);
-    expect(tables.map(table => table.members.length).sort()).toEqual([5, 6]);
-  });
-
-  it("deals guests with no kelompok and no BOD into tables of 4 or 5", () => {
-    const tables = dealAwardSeats(many(14, null));
-    expect(tables.map(table => table.members.length)).toEqual([5, 5, 4]);
-    expect(tables.every(table => table.zone === "umum")).toBe(true);
+  it("gives guests without a kelompok tables of their own when there are more of them than tables", () => {
+    expect(dealAwardSeats([...many(10, "a"), ...many(14, null)]).map(table => [table.groupId, table.members.length])).toEqual([["a", 10], [null, 7], [null, 7]]);
+    expect(dealAwardSeats([...many(12, "a"), ...many(1, null)]).map(table => table.members.length)).toEqual([12, 1]);
+    expect(dealAwardSeats(many(21, null)).map(table => table.members.length)).toEqual([7, 7, 7]);
     expect(dealAwardSeats([])).toEqual([]);
   });
 
@@ -142,11 +127,39 @@ describe("awardFloorPlan", () => {
     expect(awardFloorPlan([]).tables).toEqual([]);
   });
 
-  it("gives a table 4 to 8 chairs", () => {
-    expect(chairsFor([])).toBe(5);
+  for (const count of [1, 2, 3, 4, 5, 6]) {
+    it(`stands ${count} full tables in rows of three below the dance floor, inside the hall and clear of each other and the entrance`, () => {
+      const seats = Array.from({ length: 12 }, (_, index) => index + 1);
+      const plan = awardFloorPlan(Array.from({ length: count }, (_, index) => ({ number: index + 1, zone: "umum" as const, label: "CARBON", seats })));
+      const reach = Math.max(...plan.tables[0].chairs.map(chair => gap(chair, plan.tables[0]))) + plan.chairR;
+      const rows = [...new Set(plan.tables.map(table => table.y))];
+      expect(rows.map(y => plan.tables.filter(table => table.y === y).map(table => table.number))).toEqual([[1, 2, 3], [4, 5, 6]].map(row => row.filter(number => number <= count)).filter(row => row.length));
+      for (const table of plan.tables) {
+        expect(gap(table, { x: plan.hall.cx, y: plan.hall.cy }) + reach).toBeLessThan(plan.hall.r);
+        expect(table.y - reach).toBeGreaterThan(plan.dance.y + plan.dance.height);
+        expect(plan.hall.cy + plan.hall.r - table.y - reach).toBeGreaterThan(plan.hall.door.right - plan.hall.door.left - 1);
+        for (const other of plan.tables) if (other !== table) expect(gap(table, other)).toBeGreaterThan(2 * reach);
+        // Chairs stand apart from each other and from the table.
+        expect(gap(table.chairs[0], table.chairs[1])).toBeGreaterThan(2 * plan.chairR);
+        expect(gap(table.chairs[0], table) - plan.chairR).toBeGreaterThan(plan.tableR);
+      }
+      // Every row is centred in the hall.
+      for (const y of rows) { const xs = plan.tables.filter(table => table.y === y).map(table => table.x); expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(plan.hall.cx, 0); }
+    });
+  }
+
+  it("names a table inside it only where there is room: a short label on the two rows, never on the rings", () => {
+    const named = (count: number, label: string) => awardFloorPlan(Array.from({ length: count }, (_, index) => ({ number: index + 1, zone: "umum" as const, label, seats: [1] }))).tables[0].label;
+    expect(named(6, "CARBON")).toBe("CARBON");
+    expect(named(6, "Meja keluarga")).toBe("");
+    expect(named(13, "CARBON")).toBe("");
+  });
+
+  it("gives a table 4 to 12 chairs", () => {
+    expect(chairsFor([])).toBe(10);
     expect(chairsFor([1, 2])).toBe(4);
     expect(chairsFor([1, 7])).toBe(7);
-    expect(chairsFor([1, 2, 3, 4, 5, 6, 7, 8])).toBe(8);
+    expect(chairsFor([1, 13])).toBe(12);
   });
 });
 
@@ -181,17 +194,18 @@ describe("awardPlanFor (what the phone gets)", () => {
   it("reads first names and free seats", () => {
     expect(firstName("  Rani Ayu ")).toBe("Rani");
     expect(freeSeatOf([1, 2, 4])).toBe(3);
-    expect(freeSeatOf([1, 2, 3, 4, 5, 6, 7, 8])).toBeNull();
+    expect(freeSeatOf([1, 2, 3, 4, 5, 6, 7, 8])).toBe(9);
+    expect(freeSeatOf(Array.from({ length: 12 }, (_, index) => index + 1))).toBeNull();
   });
 });
 
 describe("awardInputSchema", () => {
-  it("takes the admin's actions and refuses a seat past 8 or a table past 40", () => {
+  it("takes the admin's actions and refuses a seat past 12 or a table past 40", () => {
     expect(awardInputSchema.safeParse({ action: "bagikan" }).success).toBe(true);
     expect(awardInputSchema.safeParse({ action: "tambah-meja", label: "BOD", zone: "depan" }).success).toBe(true);
     const id = "8f14e45f-ceea-467f-a8f5-6a7e3c2b1d00";
-    expect(awardInputSchema.safeParse({ action: "pindah", employeeId: id, table: 3, seat: 2 }).success).toBe(true);
-    expect(awardInputSchema.safeParse({ action: "pindah", employeeId: id, table: 3, seat: 9 }).success).toBe(false);
+    expect(awardInputSchema.safeParse({ action: "pindah", employeeId: id, table: 3, seat: 12 }).success).toBe(true);
+    expect(awardInputSchema.safeParse({ action: "pindah", employeeId: id, table: 3, seat: 13 }).success).toBe(false);
     expect(awardInputSchema.safeParse({ action: "hapus-meja", number: 41 }).success).toBe(false);
     expect(awardInputSchema.safeParse({ action: "tambah-meja", label: "x".repeat(41), zone: "umum" }).success).toBe(false);
   });

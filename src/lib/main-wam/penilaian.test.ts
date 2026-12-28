@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KARAOKE_CRITERIA, karaokeCriteriaSchema, karaokeBodWeight, karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "./karaoke";
+import { KARAOKE_CRITERIA, karaokeBodWeight, karaokeCriteriaSchema, karaokeMarksOf, karaokePoints, karaokeVoteSchema, karaokeVoteScores, parseKaraokeCriteria, type KaraokeMarks, type KaraokeVoteRow } from "./karaoke";
 import { criteriaProblem, evenWeights, mixCriteria, mixSides, sidesText } from "./penilaian";
 import { parseVoteSettings, PLAIN_VOTE, STAGE_VOTE, topThree, voteSettingsSchema } from "./vote";
 
@@ -60,10 +60,23 @@ describe("Karaoke", () => {
   const vote = (vocal: number, stage: number, teamwork: number, is_bod: boolean): KaraokeVoteRow => ({ battle_id: "b1", team_group_id: "g1", is_bod, vocal, stage, teamwork });
   const votes = [vote(90, 80, 70, false), vote(100, 85, 100, true)];
 
-  it("counts as before until the criteria are changed", () => {
-    // 80 from the audience, 95 from the BOD: 80 x 40% + 95 x 60% = 89.
-    expect(karaokePoints(votes, { includeStandings: true, bodWeight: 60 }).get("g1")).toBe(890);
-    expect(karaokePoints(votes, { includeStandings: true, bodWeight: 60, criteria: parseKaraokeCriteria(null) }).get("g1")).toBe(890);
+  it("counts 60% BOD and 40% participants, both by the owner's four criteria", () => {
+    const criteria = parseKaraokeCriteria(null);
+    const cast = (marks: KaraokeMarks, is_bod: boolean): KaraokeVoteRow => ({ battle_id: "b1", team_group_id: "g1", is_bod, ...karaokeVoteScores(marks, criteria.list)! });
+    // BOD 90 x 40% + 80 x 25% + 70 x 20% + 100 x 15% = 85; participants 85 (the same marks) and 95 = 90. 85 x 60% + 90 x 40% = 87.
+    const marks = { vocal: 90, stage: 80, creativity: 70, teamwork: 100 };
+    const all = [cast(marks, true), cast(marks, false), cast({ vocal: 95, stage: 95, creativity: 95, teamwork: 95 }, false)];
+    expect(karaokePoints(all, { includeStandings: true, bodWeight: karaokeBodWeight(undefined), criteria }).get("g1")).toBe(870);
+  });
+
+  it("gives everyone their own score back", () => {
+    const list = KARAOKE_CRITERIA.list;
+    const back = (marks: KaraokeMarks, isBod: boolean) => karaokeMarksOf({ ...karaokeVoteScores(marks, list), is_bod: isBod }, isBod, list);
+    const marks = { vocal: 1, stage: 37, creativity: 62, teamwork: 100 };
+    for (const isBod of [true, false]) expect(back(marks, isBod)).toEqual(marks);
+    expect(karaokeMarksOf({ ...karaokeVoteScores(marks, list), is_bod: false }, true, list)).toBeNull();
+    expect(karaokeVoteScores({ vocal: 8 }, list)).toBeNull();
+    for (const body of [{ vocal: 0 }, { stage: 101 }, { creativity: 2.5 }, { score: 80 }]) expect(karaokeVoteSchema.safeParse({ turnId: "t", ...body }).success).toBe(false);
   });
 
   it("counts every vote the same without a BOD weight, however many BOD judged", () => {
@@ -73,18 +86,18 @@ describe("Karaoke", () => {
     expect(equal([...crowd, vote(60, 60, 60, true)])).toBe(845);
     expect(equal([...crowd, vote(95, 95, 95, true)])).toBe(852);
     expect(equal([vote(70, 70, 70, true)])).toBe(700);
-    expect([null, undefined, "60", 60, 0].map(karaokeBodWeight)).toEqual([null, null, null, 60, 0]);
+    expect([null, undefined, "60", 60, 0].map(karaokeBodWeight)).toEqual([null, 60, null, 60, 0]);
   });
 
   it("follows the percentages, and leaves out a criterion that is not used", () => {
-    const list = KARAOKE_CRITERIA.list;
+    const list = KARAOKE_CRITERIA.list.filter(item => item.id !== "creativity");
     const only = (weights: number[]) => ({ even: false, list: weights.map((weight, i) => ({ ...list[i], weight })) });
     // 50/30/20: audience 83, BOD 95.5.
     expect(karaokePoints(votes, { includeStandings: true, bodWeight: 60, criteria: only([50, 30, 20]) }).get("g1")).toBe(905);
     expect(karaokePoints(votes, { includeStandings: true, bodWeight: 0, criteria: only([50, 50]) }).get("g1")).toBe(850);
   });
 
-  it("needs one to three known criteria", () => {
+  it("needs one to four known criteria", () => {
     expect(karaokeCriteriaSchema.safeParse(KARAOKE_CRITERIA).success).toBe(true);
     expect(karaokeCriteriaSchema.safeParse({ even: true, list: [] }).success).toBe(false);
     expect(karaokeCriteriaSchema.safeParse({ even: true, list: [{ id: "lain", label: "Lain", weight: 100 }] }).success).toBe(false);

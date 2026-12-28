@@ -1,22 +1,22 @@
 import { z } from "zod";
 
 /*
- * Meja Award Night (owner, 24 Dec 2026): round tables of 4 to 5 guests at Award Night, all the same size and spread
- * evenly over the round hall (the venue sketch); the BOD at the tables nearest the stage, each kelompok at tables
- * next to each other. Every guest sees their own table and seat in Detail sesi
- * (like the train seat map) and a floor plan; Admin WAM 2026 edits the plan or deals it again. Navigator WAM (interns)
- * are not guests. Shared by the admin page, its API, the server and the phone. Pure.
+ * Meja Award Night (owner, 28 Dec 2026): one round table per kelompok, the BOD with their own kelompok, drawn as three
+ * tables above three so no kelompok sits better than another. Before that (24 Dec) it was tables of 4 or 5 with the
+ * BOD in front; a plan of more than six tables still draws, in rings round the hall. Every guest sees their own table
+ * and seat in Detail sesi (like the train seat map) and a floor plan; Admin WAM 2026 edits the plan or deals it again.
+ * Navigator WAM (interns) are not guests. Shared by the admin page, its API, the server and the phone. Pure.
  */
 
 export const AWARD_TABLE_MAX = 40;
-export const AWARD_SEAT_MAX = 8;
+/** The database checks the same limit (migration 202612280010; 8 before it). */
+export const AWARD_SEAT_MAX = 12;
 export const AWARD_LABEL_MAX = 40;
-/** What a dealt table holds: 4 or 5 (the target), never more than 6 when the numbers do not divide. */
-export const DEAL_TABLE_SIZE = 5;
-export const DEAL_TABLE_MIN = 4;
-const DEAL_TABLE_STRETCH = 6;
+/** A table of guests without a kelompok, and the chairs an empty table draws. */
+export const DEAL_TABLE_SIZE = 10;
+const CHAIRS_MIN = 4;
 
-/** "depan" is a table dekat panggung (the BOD's): it takes the first places on the plan, drawn like any other. */
+/** "depan" is a table dekat panggung (set by hand in Admin): it takes the first places on the plan, drawn like any other. */
 export const AWARD_ZONES = ["depan", "umum"] as const;
 export type AwardZone = (typeof AWARD_ZONES)[number];
 export type AwardTable = { number: number; label: string; zone: AwardZone; sort: number };
@@ -34,104 +34,55 @@ export type DealtTable = { number: number; zone: AwardZone; groupId: string | nu
 const byText = (a: string, b: string) => a.localeCompare(b, "id", { numeric: true, sensitivity: "base" });
 const byPerson = (a: DealPerson, b: DealPerson) => byText(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-/** `count` people in tables of nearly equal size: 10 → 5 + 5, 9 → 5 + 4, 6 → 6, 7 → 4 + 3, 3 → 3. */
+/** `count` people in tables of nearly equal size, at most DEAL_TABLE_SIZE each: 10 → 10, 14 → 7 + 7, 21 → 7 + 7 + 7. */
 function tableSizes(count: number): number[] {
-  if (count <= 0) return [];
-  let tables = Math.ceil(count / DEAL_TABLE_SIZE);
-  if (tables > 1 && count / tables < DEAL_TABLE_MIN && count / (tables - 1) <= DEAL_TABLE_STRETCH) tables -= 1;
-  const base = Math.floor(count / tables);
-  const extra = count % tables;
-  return Array.from({ length: tables }, (_, index) => base + (index < extra ? 1 : 0));
-}
-
-/** A kelompok's own tables: only whole tables of 4 or 5; whoever is left (a kelompok of 6, 7 or 11) joins the rest. */
-function groupTables(count: number): { sizes: number[]; left: number } {
-  let tables = Math.ceil(count / DEAL_TABLE_SIZE);
-  while (tables > 0 && count < tables * DEAL_TABLE_MIN) tables -= 1;
-  if (!tables) return { sizes: [], left: count };
-  const seated = Math.min(count, tables * DEAL_TABLE_SIZE);
-  const base = Math.floor(seated / tables);
-  const extra = seated % tables;
-  return { sizes: Array.from({ length: tables }, (_, index) => base + (index < extra ? 1 : 0)), left: count - seated };
+  const tables = Math.ceil(count / DEAL_TABLE_SIZE);
+  return Array.from({ length: tables }, (_, index) => Math.floor(count / tables) + (index < count % tables ? 1 : 0));
 }
 
 /**
  * Deals Award Night's guests to round tables, the same answer for the same people every time:
- *  1. the BOD fill the first tables (1, 2, ..., zone "depan"), the ones the plan puts nearest the stage;
- *  2. then each kelompok, in `groupOrder`, at tables that follow each other (a kelompok of 9 or 10 is two tables
- *     of 4 or 5, numbered one after the other, and the floor plan keeps neighbouring numbers side by side);
- *  3. whoever is left (no kelompok, or a kelompok that does not split into whole tables) fills the free seats of
- *     tables under 5, nearest to their own kelompok first, then new tables of 4 or 5.
- * Seats are numbered 1, 2, ... in name order at each table.
+ *  1. one table per kelompok, in `groupOrder`, the BOD at their own kelompok's table;
+ *  2. whoever is left (no kelompok, or past a table's last seat) joins the smallest tables, one each; when there are
+ *     more of them than tables, they get tables of their own.
+ * Seats are numbered 1, 2, ... in name order at each table; a guest who joined under 2 sits last.
  */
 export function dealAwardSeats(people: readonly DealPerson[], opts: DealOptions = {}): DealtTable[] {
   const seen = new Set<string>();
   const guests = [...people].sort(byPerson).filter(person => (seen.has(person.id) ? false : (seen.add(person.id), true)));
-  const tables: { zone: AwardZone; groupId: string | null; members: DealPerson[] }[] = [];
 
-  // 1. BOD in front.
-  const bod = guests.filter(person => person.bod);
-  let at = 0;
-  for (const size of tableSizes(bod.length)) { tables.push({ zone: "depan", groupId: null, members: bod.slice(at, at + size) }); at += size; }
-
-  // 2. Each kelompok at its own neighbouring tables.
   const order = new Map((opts.groupOrder ?? []).map((id, index) => [id, index]));
   const groups = new Map<string, DealPerson[]>();
-  const loose: DealPerson[] = [];
-  for (const person of guests) {
-    if (person.bod) continue;
-    if (person.groupId) groups.set(person.groupId, [...(groups.get(person.groupId) ?? []), person]);
-    else loose.push(person);
-  }
+  for (const person of guests) if (person.groupId) groups.set(person.groupId, [...(groups.get(person.groupId) ?? []), person]);
   const groupIds = [...groups.keys()].sort((a, b) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity) || byText(a, b));
-  const left: DealPerson[] = [];
-  for (const groupId of groupIds) {
-    const members = groups.get(groupId)!;
-    const { sizes, left: rest } = groupTables(members.length);
-    let from = 0;
-    for (const size of sizes) { tables.push({ zone: "umum", groupId, members: members.slice(from, from + size) }); from += size; }
-    left.push(...members.slice(members.length - rest));
-  }
+  const tables: { groupId: string | null; members: DealPerson[] }[] = groupIds.map(groupId => ({ groupId, members: groups.get(groupId)!.slice(0, AWARD_SEAT_MAX) }));
 
-  // 3. The rest: a free seat near their kelompok, then new tables.
-  const pool = [...left, ...loose];
-  const stillLeft: DealPerson[] = [];
-  for (const person of pool) {
-    const open = tables.map((table, index) => ({ table, index })).filter(({ table }) => table.members.length < DEAL_TABLE_SIZE);
-    if (!open.length) { stillLeft.push(person); continue; }
-    const own = tables.map((table, index) => ({ table, index })).filter(({ table }) => person.groupId && table.groupId === person.groupId);
-    const near = own.length ? own[own.length - 1].index : Infinity;
-    const pick = open.find(({ table }) => person.groupId && table.groupId === person.groupId)
-      ?? [...open].sort((a, b) => (Number.isFinite(near) ? Math.abs(a.index - near) - Math.abs(b.index - near) : 0) || a.index - b.index)[0];
-    pick.table.members.push(person);
-  }
-  if (stillLeft.length < DEAL_TABLE_MIN && tables.length) {
-    // Two or three left and every table full: they join the smallest tables (up to 6), not a table of their own.
-    for (const person of stillLeft) {
-      const smallest = [...tables].filter(table => table.members.length < DEAL_TABLE_STRETCH).sort((a, b) => a.members.length - b.members.length)[0];
-      if (smallest) smallest.members.push(person);
-      else tables.push({ zone: "umum", groupId: null, members: [person] });
-    }
-  } else {
+  const left = [...groupIds.flatMap(groupId => groups.get(groupId)!.slice(AWARD_SEAT_MAX)), ...guests.filter(person => !person.groupId)];
+  const free = tables.filter(table => table.members.length < AWARD_SEAT_MAX).sort((a, b) => a.members.length - b.members.length);
+  if (left.length <= free.length) left.forEach((person, index) => free[index].members.push(person));
+  else {
     let from = 0;
-    for (const size of tableSizes(stillLeft.length)) { tables.push({ zone: "umum", groupId: null, members: stillLeft.slice(from, from + size) }); from += size; }
+    for (const size of tableSizes(left.length)) { tables.push({ groupId: null, members: left.slice(from, from + size) }); from += size; }
   }
 
   return tables.slice(0, AWARD_TABLE_MAX).map((table, index) => ({
-    number: index + 1, zone: table.zone, groupId: table.groupId,
-    members: table.members.slice(0, AWARD_SEAT_MAX).map((person, seat) => ({ id: person.id, seat: seat + 1 })),
+    number: index + 1, zone: "umum", groupId: table.groupId,
+    members: table.members.map((person, seat) => ({ id: person.id, seat: seat + 1 })),
   }));
 }
 
 /* ── Denah: the floor plan ────────────────────────────────────────────────────────────────────── */
 
 /*
+ * Up to six tables stand in two rows of three below the dance floor (owner, 28 Dec 2026), drawn larger so a table has
+ * room for its kelompok's name. More tables follow the rings below.
+ *
  * The hall (owner's venue sketch, 24 Dec 2026): a round room, the stage across the top with a curved front, the
  * dance floor right under it, the entrance at the bottom, and every table the same size spread below the stage's
  * front in rings that follow the wall (none beside the stage, owner 24 Dec). Drawn as an SVG viewBox; the hall grows with the number of tables so a table never shrinks.
  */
-export const PLAN_TABLE_R = 20;
-export const PLAN_CHAIR_R = 6;
+const PLAN_TABLE_R = 20;
+const PLAN_CHAIR_R = 6;
 const PLAN_CHAIR_RING = 31;
 /** A table with its chairs, as a circle. */
 const PLAN_CELL_R = PLAN_CHAIR_RING + PLAN_CHAIR_R;
@@ -149,6 +100,16 @@ const PLAN_DANCE_MIN_H = 50;
 /** Half the entrance's width (and of the free walk from it). */
 const PLAN_DOOR_MIN = 16;
 const PLAN_DOOR_MAX = 22;
+/** The two rows: a table, its chair ring, a chair, and the space between two tables' chairs. */
+const ROWS_COLUMNS = 3;
+const ROWS_MAX = 2 * ROWS_COLUMNS;
+const ROWS_TABLE_R = 34;
+const ROWS_CHAIR_RING = 47;
+const ROWS_CHAIR_R = 7;
+const ROWS_CELL_R = ROWS_CHAIR_RING + ROWS_CHAIR_R;
+const ROWS_STEP = 2 * ROWS_CELL_R + 8;
+/** The longest label drawn inside a table (a kelompok's name). */
+const ROWS_LABEL_MAX = 7;
 
 export type PlanChair = { seat: number; x: number; y: number };
 export type PlanTable = { number: number; zone: AwardZone; label: string; x: number; y: number; chairs: PlanChair[] };
@@ -162,13 +123,17 @@ export type FloorPlan = {
   dance: { x: number; y: number; width: number; height: number };
   /** Where "Pintu masuk" sits, under the gap in the wall. */
   entrance: { x: number; y: number };
+  /** Every table and every chair on this plan is this big. */
+  tableR: number;
+  chairR: number;
+  /** `label` is empty where the plan has no room for it inside the table. */
   tables: PlanTable[];
 };
 
-/** How many chairs a table draws: its highest seat or its head count, at least 4, at most 8; an empty table 5. */
+/** How many chairs a table draws: its highest seat or its head count, at least 4, at most 12; an empty table 10. */
 export function chairsFor(seats: readonly number[]): number {
   if (!seats.length) return DEAL_TABLE_SIZE;
-  return Math.min(AWARD_SEAT_MAX, Math.max(DEAL_TABLE_MIN, seats.length, ...seats));
+  return Math.min(AWARD_SEAT_MAX, Math.max(CHAIRS_MIN, seats.length, ...seats));
 }
 
 const round = (value: number) => Math.round(value * 10) / 10;
@@ -263,9 +228,32 @@ function ringWalk(ring: Ring, leftFirst: boolean): { x: number; y: number }[] {
   return leftFirst ? spots : spots.reverse();
 }
 
+/** Two rows of three below the dance floor, 1 2 3 above 4 5 6, in the smallest hall that keeps them off the wall and the walk in from the entrance. A short row is centred. */
+function rowsPlan(count: number): { hallR: number; spots: { x: number; y: number }[] } {
+  for (let hallR = PLAN_HALL_MIN; ; hallR += 4) {
+    const shape = hallShape(hallR);
+    const top = shape.dance.y + shape.dance.height + PLAN_CLEAR + ROWS_CELL_R;
+    const spots = Array.from({ length: count }, (_, index) => {
+      const row = Math.floor(index / ROWS_COLUMNS);
+      const inRow = Math.min(ROWS_COLUMNS, count - row * ROWS_COLUMNS);
+      return { x: (index % ROWS_COLUMNS - (inRow - 1) / 2) * ROWS_STEP, y: top + row * ROWS_STEP };
+    });
+    if (spots.every(spot => Math.hypot(spot.x, spot.y) + ROWS_CELL_R + PLAN_CLEAR <= hallR && spot.y + ROWS_CELL_R + 2 * shape.door <= hallR)) return { hallR, spots };
+  }
+}
+
+/** The rings: the smallest hall that holds every table, and the places in number order (see awardFloorPlan). */
+function ringsPlan(count: number): { hallR: number; spots: { x: number; y: number }[] } {
+  let hallR = PLAN_HALL_MIN;
+  let rings = ringsOf(hallR);
+  while (rings.reduce((sum, ring) => sum + ring.fits, 0) < count) { hallR += 4; rings = ringsOf(hallR); }
+  // From the wall in: table 1 just below the stage's front at the left, by the dance floor.
+  return { hallR, spots: rings.flatMap((ring, index) => ringWalk(ring, index % 2 === 0)) };
+}
+
 /**
- * Places the tables in the round hall. The tables "dekat panggung" (zone depan: the BOD) come first, then the rest,
- * each in sort and number order. No table stands beside the stage: all are below its front edge, round the dance
+ * Places the tables in the round hall: up to six in two rows of three (rowsPlan), more in rings. The tables "dekat panggung" (zone depan) come first, then the rest,
+ * each in sort and number order. In rings no table stands beside the stage: all are below its front edge, round the dance
  * floor and in the back of the hall, with the walk from the entrance kept free. The numbers follow the rings, each
  * walked from the top down the left, along the back and up the right, the next ring turning back the other way (a
  * snake), so two numbers that follow each other stand side by side; table 1 is the wall ring's top left end, just
@@ -275,16 +263,12 @@ function ringWalk(ring: Ring, leftFirst: boolean): { x: number; y: number }[] {
 export function awardFloorPlan(tables: readonly { number: number; zone: AwardZone; label?: string; sort?: number; seats: readonly number[] }[]): FloorPlan {
   const order = (a: { number: number; sort?: number }, b: { number: number; sort?: number }) => (a.sort ?? 0) - (b.sort ?? 0) || a.number - b.number;
   const ordered = [...tables.filter(table => table.zone === "depan").sort(order), ...tables.filter(table => table.zone !== "depan").sort(order)];
-  let hallR = PLAN_HALL_MIN;
-  let rings = ringsOf(hallR);
-  while (rings.reduce((sum, ring) => sum + ring.fits, 0) < ordered.length) { hallR += 4; rings = ringsOf(hallR); }
+  const inRows = ordered.length > 0 && ordered.length <= ROWS_MAX;
+  const { hallR, spots } = inRows ? rowsPlan(ordered.length) : ringsPlan(ordered.length);
+  const chairRing = inRows ? ROWS_CHAIR_RING : PLAN_CHAIR_RING;
 
   const shape = hallShape(hallR);
   const stageFront = { x: 0, y: shape.front };
-  // From the wall in: table 1 just below the stage's front at the left, by the dance floor.
-  const spots: { x: number; y: number }[] = [];
-  rings.forEach((ring, index) => spots.push(...ringWalk(ring, index % 2 === 0)));
-
   const cx = hallR + PLAN_PAD;
   const cy = hallR + PLAN_PAD;
   const placed = ordered.map((table, index) => {
@@ -295,9 +279,9 @@ export function awardFloorPlan(tables: readonly { number: number; zone: AwardZon
     const count = chairsFor(table.seats);
     const chairs = Array.from({ length: count }, (_, seat) => {
       const angle = facing + (seat * 2 * Math.PI) / count;
-      return { seat: seat + 1, x: round(x + PLAN_CHAIR_RING * Math.cos(angle)), y: round(y + PLAN_CHAIR_RING * Math.sin(angle)) };
+      return { seat: seat + 1, x: round(x + chairRing * Math.cos(angle)), y: round(y + chairRing * Math.sin(angle)) };
     });
-    return { number: table.number, zone: table.zone, label: table.label ?? "", x, y, chairs };
+    return { number: table.number, zone: table.zone, label: inRows && (table.label ?? "").length <= ROWS_LABEL_MAX ? table.label ?? "" : "", x, y, chairs };
   });
 
   const doorY = Math.sqrt(hallR * hallR - shape.door * shape.door);
@@ -311,6 +295,8 @@ export function awardFloorPlan(tables: readonly { number: number; zone: AwardZon
     stage: { path: stage, labelX: round(cx), labelY: round(cy + (shape.front - hallR) / 2), front: round(cy + shape.front) },
     dance: { x: round(cx + shape.dance.x), y: round(cy + shape.dance.y), width: round(shape.dance.width), height: round(shape.dance.height) },
     entrance: { x: round(cx), y: round(cy + hallR + PLAN_FOOT / 2 + 2) },
+    tableR: inRows ? ROWS_TABLE_R : PLAN_TABLE_R,
+    chairR: inRows ? ROWS_CHAIR_R : PLAN_CHAIR_R,
     tables: placed,
   };
 }
@@ -385,7 +371,7 @@ export const awardInputSchema = z.discriminatedUnion("action", [
 ]);
 export type AwardInput = z.infer<typeof awardInputSchema>;
 
-/** The first free seat of a table (1 to 8), or null when all eight are taken. */
+/** The first free seat of a table (1 to 12), or null when all are taken. */
 export function freeSeatOf(taken: readonly number[]): number | null {
   for (let seat = 1; seat <= AWARD_SEAT_MAX; seat += 1) if (!taken.includes(seat)) return seat;
   return null;

@@ -112,6 +112,14 @@ describe("Karaoke Battle", () => {
     expect(done.front).toBe(true);
   });
 
+  it("does not ask for scores in a second round that is for fun", () => {
+    const again = [...turns.map(turn => ({ ...turn, status: "selesai" as const })), { ...turns[0], id: "ulang", status: "menunggu" as const }];
+    const free = karaokeItem(view({ turns: again, live: { ...base.live, activeId: "ulang", voting: false } }), true);
+    expect(main(free)!.call.json).toEqual({ action: "finish" });
+    expect(main(free)!.confirm).toBeNull();
+    expect(main(karaokeItem(view({ turns: again, live: { ...base.live, activeId: "ulang", voting: false, secondScored: true } }), true))!.call.json).toEqual({ action: "vote_open" });
+  });
+
   it("ends after the last performance, and has a row before any order is made", () => {
     expect(karaokeItem(view({ turns: turns.map(turn => ({ ...turn, status: "selesai" as const })) }), true)).toMatchObject({ state: "selesai", front: false, actions: [] });
     expect(karaokeItem(view({ turns: [] }), true)).toMatchObject({ front: false, status: "Urutan tampil belum dibuat." });

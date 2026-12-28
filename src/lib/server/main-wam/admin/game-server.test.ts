@@ -175,6 +175,29 @@ describe("saveGameAction", () => {
     expect(gameActionSchema.safeParse({ action: "karaoke_save", time: "20.15", groupId: "", status: "menunggu" }).success).toBe(false);
   });
 
+  it("saves where a BNS mission is played and what a ride is, and before their migration saves the rest", async () => {
+    const cell = { action: "bingo_cell_save" as const, row: 2, col: 3, category: "Rides" as const, title: "Mega Disco", description: "", placeName: "Mega Disco", about: "Cakram besar.", points: 150 };
+    const ride = { action: "ride_save" as const, id: uuid(40), name: "Scream Tower", tier: "Seru" as const, points: 150, heightReq: "", photoRule: "", about: "Naik ke puncak menara.", slotsPerGroup: 3, active: true, reserve: false };
+    db.answer = () => ({ data: [{ id: uuid(40) }], error: null });
+    await saveGameAction(gameActionSchema.parse(cell));
+    await saveGameAction(gameActionSchema.parse(ride));
+    expect(writes("mw_bingo_cells").map(call => call.args[0])).toEqual([expect.objectContaining({ place_name: "Mega Disco", about: "Cakram besar." })]);
+    expect(writes("mw_wahana_rides").map(call => call.args[0])).toEqual([expect.objectContaining({ about: "Naik ke puncak menara." })]);
+
+    db.calls = [];
+    db.answer = call => (call.op !== "select" && "about" in (call.args[0] as object) ? { data: null, error: { code: "PGRST204", message: "Could not find the 'about' column" } } : { data: [{ id: uuid(40) }], error: null });
+    await saveGameAction(gameActionSchema.parse(cell));
+    await saveGameAction(gameActionSchema.parse(ride));
+    expect(writes("mw_bingo_cells")[1].args[0]).not.toHaveProperty("place_name");
+    expect(writes("mw_wahana_rides")[1].args[0]).toMatchObject({ name: "Scream Tower" });
+  });
+
+  it("removes a square's photo with the square", async () => {
+    db.answer = call => ({ data: call.table === "mw_bingo_cells" ? [{ id: uuid(50), row_idx: 0, col_idx: 0, image_key: "main-wam/game/bingo/a.jpg" }] : [], error: null });
+    await saveGameAction({ action: "bingo_cell_clear", row: 0, col: 0 });
+    expect(storage.removed).toEqual(["main-wam/game/bingo/a.jpg"]);
+  });
+
   it("says plainly when a spot is still in use", async () => {
     db.answer = call => (call.table === "mw_gts_spots" && call.op === "delete" ? { data: null, error: { code: "23503", message: "fk" } } : { data: [], error: null });
     await expect(saveGameAction({ action: "spot_delete", id: uuid(10) })).rejects.toMatchObject({ status: 409, message: expect.stringContaining("Nonaktifkan") });

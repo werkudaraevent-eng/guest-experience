@@ -16,7 +16,7 @@ function tempFor(row: AgendaRow, dayNumber: number): { icon: "sun" | "cloud" | "
   const lowerTitle = row.title.toLowerCase();
   const lowerPlace = (row.place ?? "").toLowerCase();
   if (lowerTitle.includes("siapkan untuk award night") || lowerPlace.includes("kamarmu")) return null;
-  if (lowerTitle.includes("night bingo") || lowerTitle.includes("karaoke") || lowerTitle.includes("batu night")) return null;
+  if (lowerTitle.includes("bns dose") || lowerTitle.includes("night bingo") || lowerTitle.includes("karaoke") || lowerTitle.includes("batu night")) return null;
   if (lowerTitle.includes("wahana") || lowerTitle.includes("jatim park")) return null;
   const hour = Number.parseInt(row.start.split(".")[0] ?? row.start.split(":")[0] ?? "12", 10);
   if (dayNumber === 1) return hour < 17 ? null : hour < 20 ? { icon: "rain", label: "18°C" } : { icon: "partly", label: "18°C" };

@@ -104,10 +104,10 @@ describe("Game dan WLM with real data", () => {
     render(<GameAdmin initial={empty()} />);
     fireEvent.click(screen.getByRole("tab", { name: /Karaoke/ }));
     fireEvent.change(screen.getByLabelText("Kriteria 2"), { target: { value: "Kostum" } });
-    fireEvent.click(screen.getByRole("button", { name: "Hapus kriteria Kekompakan" }));
+    fireEvent.change(screen.getByLabelText("Kriteria 4"), { target: { value: "Kompak" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan pengaturan" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: true, list: [{ id: "vocal", label: "Vokal dan harmoni" }, { id: "stage", label: "Kostum" }] } });
+    expect(sentBody(fetch)).toMatchObject({ action: "karaoke_state", bodWeight: 60, criteria: { even: false, list: [{ id: "vocal", label: "Teknik Vokal", weight: 40 }, { id: "stage", label: "Kostum", weight: 25 }, { id: "creativity" }, { id: "teamwork", label: "Kompak", weight: 15 }] } });
   });
 
   it("saves equal Karaoke votes, or a share for the BOD jury", async () => {
@@ -128,7 +128,7 @@ describe("Game dan WLM with real data", () => {
     expect(screen.getByText("Belum ada spot")).toBeTruthy();
     expect(screen.getByText("Belum ada game")).toBeTruthy();
     expect(screen.queryByText(/Alun-Alun Kota Batu/)).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: "Night Bingo" }));
+    fireEvent.click(screen.getByRole("tab", { name: "BNS DOSE Experience" }));
     expect(screen.getByText("0 dari 16 kotak sudah terisi.")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Isi/ })).toHaveLength(16);
   });
@@ -179,7 +179,7 @@ describe("Game dan WLM with real data", () => {
 
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {
     render(<GameAdmin initial={empty()} />);
-    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Game di kereta", "Karaoke Battle", "Night Bingo", "Wahana JTP1", "Vote", "Poin WLM"]);
+    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Game di kereta", "Karaoke Battle", "BNS DOSE Experience", "The Time Bank Race", "Vote", "Poin WLM"]);
     expect(screen.queryByText(/Kuis live/)).toBeNull();
   });
 

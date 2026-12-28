@@ -3,15 +3,14 @@ import {
   awardRows, karaokeTop, sceneText, screenScene, snapshotOf, tellsRanking, parseScene,
   type AwardAction, type AwardAdminData, type AwardScene,
 } from "@/lib/main-wam/award-night";
-import { karaokeBodWeight, karaokePoints, parseKaraokeCriteria, type KaraokeVoteRow } from "@/lib/main-wam/karaoke";
+import { karaokeBodWeight, karaokePoints, parseKaraokeCriteria } from "@/lib/main-wam/karaoke";
 import { noScoresYet, standingTotal } from "@/lib/main-wam/klasemen";
 import type { AwardLayar } from "@/lib/main-wam/layar";
 import { REVIEW_STATUSES } from "@/lib/main-wam/misi/verify";
 import { ServiceError } from "../config";
-import { readAllPages } from "../postgrest";
 import { adminActor, adminFail, adminWaiting, db } from "./admin/common";
 import type { DbError } from "./errors";
-import { karaokeControlView, readKaraokeState } from "./karaoke";
+import { karaokeControlView, readKaraokeState, readKaraokeVotes } from "./karaoke";
 import { liveStandings } from "./klasemen";
 import { awardState, type AwardState } from "./kunci-skor";
 import { listGroupsReal } from "./read";
@@ -24,7 +23,7 @@ import { listGroupsReal } from "./read";
 /** The Karaoke result, whether or not it counts in the Klasemen. */
 async function karaokeResult(groups: readonly { id: string; number: number; name: string }[]) {
   const [votes, state] = await Promise.all([
-    readAllPages<KaraokeVoteRow>((from, to) => db().from("mw_karaoke_votes").select("battle_id,team_group_id,is_bod,vocal,stage,teamwork").order("id").range(from, to)),
+    readKaraokeVotes(),
     readKaraokeState("bod_weight_pct"),
   ]);
   const error = votes.error ?? state.error;

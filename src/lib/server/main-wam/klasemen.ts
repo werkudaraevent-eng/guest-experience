@@ -9,7 +9,7 @@ import { readAllPages } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { allMissions } from "./misi/read";
-import { readKaraokeState } from "./karaoke";
+import { readKaraokeState, readKaraokeVotes } from "./karaoke";
 import { awardState } from "./kunci-skor";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
@@ -60,7 +60,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     rows<{ group_id: string | null; ride_id: string }>(db().from("mw_wahana_submissions").select("group_id,ride_id").eq("status", "sah").limit(20_000)),
     rows<EntryRow>(readAllPages<EntryRow>((from, to) => db().from("mw_point_entries").select("employee_id,points,kind,mission_id").order("id").range(from, to))),
     rows<{ group_id: string; source: string; points: number | null }>(db().from("mw_group_point_adjustments").select("group_id,source,points").limit(20_000)),
-    rows<KaraokeVoteRow>(readAllPages<KaraokeVoteRow>((from, to) => db().from("mw_karaoke_votes").select("battle_id,team_group_id,is_bod,vocal,stage,teamwork").order("id").range(from, to))),
+    rows<KaraokeVoteRow>(readKaraokeVotes()),
     readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
     voteStandings(groups, new Date()).catch(() => new Map<string, number>()),
   ]);

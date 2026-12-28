@@ -10,9 +10,9 @@ export type SessionGame = { key: "guess-the-spot" | "night-bingo" | "karaoke" | 
 
 const GAMES: readonly { key: SessionGame["key"]; label: string; title: readonly string[]; description: readonly string[] }[] = [
   { key: "guess-the-spot", label: "game di kereta", title: ["guess the spot", "guess the person"], description: ["guess the spot", "guess the person"] },
-  { key: "night-bingo", label: "Night Bingo", title: ["night bingo", "batu night spectacular"], description: ["night bingo"] },
+  { key: "night-bingo", label: "BNS DOSE Experience", title: ["bns dose", "night bingo", "batu night spectacular"], description: ["night bingo"] },
   { key: "karaoke", label: "Karaoke Battle", title: ["karaoke"], description: ["karaoke battle"] },
-  { key: "wahana", label: "Wahana Jatim Park 1", title: ["wahana", "jatim park"], description: ["wahana jatim park 1"] },
+  { key: "wahana", label: "The Time Bank Race", title: ["time bank race", "time-bank race", "wahana", "jatim park"], description: ["wahana jatim park 1"] },
   { key: "vote", label: "Vote", title: ["vote"], description: [] },
 ];
 

@@ -25,9 +25,9 @@ export function PUT(request: Request) {
   });
 }
 
-const photoFields = z.object({ kind: z.enum(["spot", "ride"]), id: z.string().uuid() });
+const photoFields = z.object({ kind: z.enum(["spot", "ride", "bingo"]), id: z.string().uuid() });
 
-/** POST (multipart: kind, id, file): a spot's or a ride's photo. */
+/** POST (multipart: kind, id, file): the photo of a spot, a ride or a BNS mission's place. */
 export function POST(request: Request) {
   return handle(async () => {
     await requireApiAdmin();

@@ -27,14 +27,14 @@ function Photos({ photos, empty }: { photos: LayarPhoto[]; empty: ReactNode }) {
   );
 }
 
-/** Layar TV Night Bingo: squares sah by everyone together and the newest photos. No ranking, no points. */
+/** Layar TV BNS DOSE Experience: squares sah by everyone together and the newest photos. No ranking, no points. */
 export function BingoTv({ view, left, stale }: { view: BingoLayar; left: number | null; stale?: boolean }) {
   const running = view.phase === "jalan";
   const band = view.phase === "selesai"
-    ? { lead: "Terima kasih", text: "Waktu Night Bingo habis. Foto yang menunggu tetap diperiksa panitia." }
+    ? { lead: "Terima kasih", text: "Waktu BNS DOSE Experience habis. Foto yang menunggu tetap diperiksa panitia." }
     : { lead: "Cara main", text: "Buka Agenda di aplikasi WAM, tekan Buka game, pilih kotak, lalu kirim fotonya." };
   return (
-    <TvFrame game="Night Bingo" sub={view.venue} stale={stale} band={band}
+    <TvFrame game="BNS DOSE Experience" sub={view.venue} stale={stale} band={band}
       clock={running ? <TimeLeft seconds={left} /> : view.phase === "belum" ? <Clock label="Mulai" value={wibClock(view.startsAt)} /> : null}
       tag={running ? { text: "Langsung", live: true } : { text: view.phase === "belum" ? "Belum mulai" : "Selesai" }}>
       <div className={cx(css.main, css.mainPhotos)}>
@@ -53,10 +53,13 @@ export function BingoTv({ view, left, stale }: { view: BingoLayar; left: number 
 }
 
 /** Layar TV Wahana: rides done with a photo sah, who is riding what now, and the newest photos. */
-export function WahanaTv({ view, stale }: { view: WahanaLayar; stale?: boolean }) {
+export function WahanaTv({ view, left, stale }: { view: WahanaLayar; left: number | null; stale?: boolean }) {
+  const phase = view.phase ?? "jalan";
   return (
-    <TvFrame game="Wahana Jatim Park 1" stale={stale} tag={{ text: "Langsung", live: true }}
-      band={{ lead: "Cara main", text: "Ambil slot di aplikasi WAM, naik wahananya, lalu minta teman memotret dari luar pagar.", end: "Paling banyak 3 wahana per orang" }}>
+    <TvFrame game="The Time Bank Race" stale={stale} sub="Jatim Park 1"
+      clock={phase === "jalan" ? <TimeLeft seconds={left} /> : phase === "belum" && view.startsAt ? <Clock label="Mulai" value={wibClock(view.startsAt)} /> : null}
+      tag={phase === "jalan" ? { text: "Langsung", live: true } : { text: phase === "belum" ? "Belum mulai" : "Selesai" }}
+      band={phase === "selesai" ? { lead: "Terima kasih", text: "Waktu habis. Foto yang menunggu tetap diperiksa panitia." } : { lead: "Cara main", text: "Ambil slot di aplikasi WAM, naik wahananya, lalu minta teman memotret dari luar pagar.", end: "Paling banyak 3 wahana per orang" }}>
       <div className={cx(css.main, css.mainPhotos)}>
         <aside className={css.side}>
           <h1 className={css.titleM}>Naik wahana, kirim fotonya</h1>

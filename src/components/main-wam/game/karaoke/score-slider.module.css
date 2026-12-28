@@ -1,0 +1,134 @@
+.slider {
+  --thumb: 32px;
+  --x: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--mw-space-8);
+}
+.track {
+  position: relative;
+  padding-top: 52px;
+}
+.number {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  min-width: 56px;
+  padding: var(--mw-space-4) var(--mw-space-8);
+  border-radius: var(--mw-radius-12);
+  background: var(--mw-primary);
+  color: var(--mw-on-primary);
+  font: var(--mw-type-stat-m);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  transition: transform 0.16s ease-out;
+  pointer-events: none;
+}
+.number::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+.track:has(.range:active) .number {
+  transform: translateX(-50%) scale(1.16);
+}
+.range {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+  /* Up and down still scrolls the page. */
+  touch-action: pan-y;
+}
+.range::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: var(--mw-radius-full);
+  background: linear-gradient(to right, var(--mw-primary) var(--x), var(--mw-outline) var(--x));
+}
+.range::-moz-range-track {
+  height: 12px;
+  border-radius: var(--mw-radius-full);
+  background: linear-gradient(to right, var(--mw-primary) var(--x), var(--mw-outline) var(--x));
+}
+.range::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -10px;
+  border: 4px solid var(--mw-primary);
+  border-radius: 50%;
+  background: var(--mw-surface);
+  appearance: none;
+}
+.range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 4px solid var(--mw-primary);
+  border-radius: 50%;
+  background: var(--mw-surface);
+}
+.range:focus-visible {
+  outline: 2px solid var(--mw-primary);
+  outline-offset: 2px;
+  border-radius: var(--mw-radius-12);
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--mw-space-4);
+  color: var(--mw-text-2);
+  font: var(--mw-type-label);
+  font-variant-numeric: tabular-nums;
+}
+.step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 28px;
+  border: 1px solid var(--mw-outline);
+  border-radius: 50%;
+  background: var(--mw-surface);
+  color: var(--mw-text-1);
+  cursor: pointer;
+}
+.step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Not a score yet: no fill, and the bubble asks for one. */
+.slider[data-empty="true"] .number {
+  border: 1px solid var(--mw-outline);
+  background: var(--mw-surface-2);
+  color: var(--mw-text-1);
+  font: var(--mw-type-label);
+  top: 14px;
+}
+.slider[data-empty="true"] .number::after {
+  display: none;
+}
+.slider[data-empty="true"] .range::-webkit-slider-runnable-track {
+  background: var(--mw-outline);
+}
+.slider[data-empty="true"] .range::-moz-range-track {
+  background: var(--mw-outline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .number {
+    transition: none;
+  }
+}

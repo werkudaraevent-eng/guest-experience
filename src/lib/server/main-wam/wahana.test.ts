@@ -88,8 +88,8 @@ const NOW = Date.parse("2027-01-06T03:00:00Z");
 const MIN = 60_000;
 const iso = (at: number) => new Date(at).toISOString();
 
-const context = (who = ME, group: string | null = GROUP) =>
-  ({ viewer: { id: who, group: group ? { id: group, number: 3, name: "SAMUDRA", coordinator: false, size: 4 } : null }, settings: {} }) as unknown as MainWamContext;
+const context = (who = ME, group: string | null = GROUP, mode = "semua") =>
+  ({ viewer: { id: who, group: group ? { id: group, number: 3, name: "SAMUDRA", coordinator: false, size: 4 } : null }, settings: { mode } }) as unknown as MainWamContext;
 
 const slot = (employee: string, ride: string, claimedMinutesAgo: number, extra: Row = {}): Row => ({
   id: `00000000-0000-4000-7000-${String(state.nextId++).padStart(12, "0")}`, ride_id: ride, group_id: GROUP, employee_id: employee,
@@ -138,6 +138,43 @@ describe("the hours on the Wahana screen", () => {
     state.sessions = [{ ...session, status: "batal" }];
     expect((await wahana.wahanaView(context(), NOW)).hours).toBeNull();
   });
+});
+
+describe("slots are taken only while the session runs", () => {
+  const START = NOW, END = NOW + 210 * MIN;
+  beforeEach(() => { state.sessions = [{ title: "Team Building: The Time Bank Race", description: "", status: "terbit", startsAt: iso(START), endsAt: iso(END) }]; });
+
+  it("refuses a slot before the start and from the end on, and takes one in between", async () => {
+    const early = await refusal(wahana.claimWahanaSlot(context(), RIDE, START - 1));
+    expect(early).toMatchObject({ status: 409, message: "Slot baru bisa diambil setelah sesi dimulai." });
+    const late = await refusal(wahana.claimWahanaSlot(context(), RIDE, END));
+    expect(late).toMatchObject({ status: 409, message: "Waktu The Time Bank Race sudah habis. Slot tidak bisa diambil lagi." });
+    expect(slots()).toHaveLength(0);
+    await wahana.claimWahanaSlot(context(), RIDE, END - 1);
+    expect(liveSlotsOf(ME)).toHaveLength(1);
+  });
+
+  it("keeps a slot taken in time usable after the end, and does not let it change to another ride", async () => {
+    await wahana.claimWahanaSlot(context(), RIDE, END - MIN);
+    expect((await wahana.claimWahanaSlot(context(), RIDE, END + MIN)).rides.find(r => r.id === RIDE)).toMatchObject({ mine: true });
+    await expect(wahana.startWahanaPhoto(context(), RIDE, { size: 2048 }, END + MIN)).resolves.toHaveProperty("key");
+    expect((await refusal(wahana.claimWahanaSlot(context(), RIDE_B, END + MIN))).status).toBe(409);
+    expect(liveSlotsOf(ME).map(row => row.ride_id)).toEqual([RIDE]);
+  });
+
+  it("leaves the slots open to the testers in mode uji, and says so to the screen", async () => {
+    const view = await wahana.claimWahanaSlot(context(ME, GROUP, "uji"), RIDE, START - 60 * MIN);
+    expect(view.trial).toBe(true);
+    expect(liveSlotsOf(ME)).toHaveLength(1);
+    expect((await wahana.wahanaView(context(), NOW)).trial).toBe(false);
+  });
+});
+
+it("shows what a ride is once it is written down", async () => {
+  state.tables.mw_wahana_rides[0].about = "Berputar 360 derajat.";
+  const { rides } = await wahana.wahanaView(context(), NOW);
+  expect(rides.find(r => r.id === RIDE)?.about).toBe("Berputar 360 derajat.");
+  expect(rides.find(r => r.id === RIDE_B)).not.toHaveProperty("about");
 });
 
 describe("claiming a slot", () => {

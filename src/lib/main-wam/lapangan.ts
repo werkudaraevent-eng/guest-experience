@@ -3,7 +3,7 @@ import type { VoteBoard, VoteBoardSession } from "./vote";
 import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
 import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
-import { activeTurn, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
+import { activeTurn, isScored, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
@@ -173,6 +173,7 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   const active = activeTurn(view.turns, view.live);
   if (!active) return emptyItem("karaoke", LAYAR_TITLES.karaoke, mainWamPath.gameControl("karaoke"), "Urutan tampil belum dibuat.");
   const step = stepOf(active, view.live);
+  const scored = isScored(view, active);
   const next = upcomingTurn(view.turns, active.id);
   const started = view.turns.some(turn => turn.status !== "menunggu");
   const over = step === "done" && !next;
@@ -180,6 +181,8 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
   const actions: FieldAction[] = step === "vote" ? [
     { label: "Tutup penilaian", kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `Penilaian ${active.group} ditutup`, confirm: { title: `Tutup penilaian ${active.group}?`, body: `${bod < bodTotal ? `Juri BOD baru ${bod} dari ${bodTotal}. ` : ""}Sesudah ditutup, ${active.group} tidak bisa dinilai lagi.`, confirmLabel: "Tutup penilaian" } },
+  ] : step === "idle" && !scored ? [
+    { label: `${active.group} selesai tampil`, kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `${active.group} selesai tampil`, confirm: null },
   ] : step === "idle" ? [
     { label: `Buka penilaian ${active.group}`, kind: "maju", call: { game: "karaoke", json: { action: "vote_open" } }, done: `${active.group} sedang dinilai`, confirm: { title: `Buka penilaian ${active.group}?`, body: "Buka setelah penampilannya selesai. Peserta langsung bisa memberi nilai.", confirmLabel: "Buka penilaian" } },
   ] : next ? [
@@ -187,9 +190,9 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   ] : [];
   return {
     key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state,
-    status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. Penilaian belum dibuka.` : `Belum mulai. Tampil pertama: ${active.group}.`,
+    status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. ${scored ? "Penilaian belum dibuka." : "Putaran kedua, tanpa penilaian."}` : `Belum mulai. Tampil pertama: ${active.group}.`,
     front: !over && (on || started || step === "vote"),
-    joined: step === "vote" || (step === "done" && !over) ? [
+    joined: step === "vote" || (step === "done" && !over && scored) ? [
       { label: "Penonton", done: audience, total: Math.max(audience, audienceTotal) },
       ...(bodTotal ? [{ label: "Juri BOD", done: bod, total: Math.max(bod, bodTotal) }] : []),
     ] : [],
@@ -230,7 +233,7 @@ export function fieldReviews(counts: Record<FieldReview["key"], number>): FieldR
   const all: FieldReview[] = [
     { key: "momen", title: "Laporan di Momen", count: counts.momen, href: mainWamPath.moderation() },
     { key: "misi", title: "Foto misi", count: counts.misi, href: mainWamPath.gameControl("misi") },
-    { key: "bingo", title: "Foto Night Bingo", count: counts.bingo, href: mainWamPath.gameControl("bingo") },
+    { key: "bingo", title: "Foto BNS DOSE Experience", count: counts.bingo, href: mainWamPath.gameControl("bingo") },
     { key: "wahana", title: "Foto wahana", count: counts.wahana, href: mainWamPath.gameControl("wahana") },
   ];
   return all.filter(item => item.count > 0);

@@ -17,6 +17,7 @@ import { createPrivilegedClient } from "../supabase/admin";
 import { bingoHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import { mwMissing, mwWaiting, type DbError } from "./errors";
+import { readNewColumns } from "./kolom-baru";
 import type { MainWamContext } from "./gate";
 import { loadAiPrompt, parseVerdictJson } from "./misi/ai-verifier";
 import { listGroupsReal } from "./read";
@@ -44,10 +45,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN_SECONDS = 15 * 60;
 const CATEGORIES: readonly BingoCategory[] = ["Rides", "Arcade", "Landmark", "Chill"];
 
-type CellRow = { id: string; row_idx: number; col_idx: number; category: string; title: string; description: string | null; points: number };
+type CellRow = { id: string; row_idx: number; col_idx: number; category: string; title: string; description: string | null; points: number; place_name?: string | null; about?: string | null; image_key?: string | null };
 type SubRow = { id: string; cell_id: string; group_id: string; file_key: string | null; status: string; attempt: number | null; review_note: string | null; created_at: string | null };
 export type BingoSettings = { aiPass: number; aiReview: number; maxRetries: number; reasons: string[] };
 
+const CELL_COLUMNS = "id,row_idx,col_idx,category,title,description,points";
+/** Migration 202612280080: where a mission is played, with its photo. */
+const PLACE_COLUMNS = "place_name,about,image_key";
 const SUB_COLUMNS = "id,cell_id,group_id,file_key,status,attempt,review_note,created_at";
 
 const waiting = () => mwWaiting(BINGO_MIGRATION);
@@ -74,9 +78,9 @@ const cellOf = (row: CellRow): BingoBoardCell => ({
 
 async function readCells(): Promise<{ migrated: boolean; cells: CellRow[] }> {
   try {
-    const { data, error } = await db().from("mw_bingo_cells").select("id,row_idx,col_idx,category,title,description,points").order("row_idx").order("col_idx").limit(16);
+    const { data, error } = await readNewColumns(columns => db().from("mw_bingo_cells").select(columns).order("row_idx").order("col_idx").limit(16), CELL_COLUMNS, PLACE_COLUMNS);
     if (error) { if (mwMissing(error)) return { migrated: false, cells: [] }; fail(error); }
-    return { migrated: true, cells: (data ?? []) as CellRow[] };
+    return { migrated: true, cells: (data ?? []) as unknown as CellRow[] };
   } catch (error) {
     if (error instanceof ServiceError) throw error;
     return { migrated: false, cells: [] };
@@ -99,6 +103,18 @@ export async function bingoSettings(): Promise<BingoSettings> {
     return { aiPass: clampPct(row.ai_auto_pass_pct, fallback.aiPass), aiReview: clampPct(row.ai_review_pct, fallback.aiReview), maxRetries, reasons: reasons.length ? reasons : fallback.reasons };
   } catch { return fallback; }
 }
+
+/** The squares' places, with a short-lived address for each photo (the photos are in private storage). */
+async function placesOf(rows: readonly CellRow[]): Promise<Map<string, NonNullable<BingoBoardCell["place"]>>> {
+  const found = await Promise.all(rows.filter(row => row.place_name).map(async row => {
+    const key = row.image_key;
+    const imageUrl = !key || !isR2Configured() ? null : await presignDownload(key, { seconds: 3600 }).catch(() => null);
+    return [row.id, { name: row.place_name!, about: row.about ?? "", imageUrl }] as const;
+  }));
+  return new Map(found);
+}
+const withPlaces = (cells: BingoBoardCell[], places: Awaited<ReturnType<typeof placesOf>>) =>
+  cells.map(cell => { const place = places.get(cell.id); return place ? { ...cell, place } : cell; });
 
 /** One kelompok's photos (all squares, or one square). */
 async function groupSubmissions(groupId: string, cellId?: string): Promise<SubRow[]> {
@@ -134,9 +150,9 @@ export async function bingoBoard(context: MainWamContext): Promise<BingoBoard> {
     if (await demoOn()) return { ...demoBoard(context, settings.maxRetries), hours };
   }
   if (!cells.length) return { mode: migrated ? "kosong" : "menunggu", group: realGroup, cells: [], maxRetries: settings.maxRetries, canSubmit: false, hours };
-  if (!realGroup) return { mode: "nyata", group: null, cells: boardCells(cells, [], settings.maxRetries), maxRetries: settings.maxRetries, canSubmit: false, hours };
-  const subs = await groupSubmissions(realGroup.id).catch(() => [] as SubRow[]);
-  return { mode: "nyata", group: realGroup, cells: boardCells(cells, subs, settings.maxRetries), maxRetries: settings.maxRetries, canSubmit: isR2Configured(), hours };
+  if (!realGroup) return { mode: "nyata", group: null, cells: withPlaces(boardCells(cells, [], settings.maxRetries), await placesOf(cells)), maxRetries: settings.maxRetries, canSubmit: false, hours };
+  const [subs, places] = await Promise.all([groupSubmissions(realGroup.id).catch(() => [] as SubRow[]), placesOf(cells)]);
+  return { mode: "nyata", group: realGroup, cells: withPlaces(boardCells(cells, subs, settings.maxRetries), places), maxRetries: settings.maxRetries, canSubmit: isR2Configured(), hours };
 }
 
 /* ── Upload token ─────────────────────────────────────────────────────────────────────────────── */
@@ -164,7 +180,7 @@ function myGroupId(context: MainWamContext): string {
 
 /** The square, the kelompok's photos for it, its state and the settings; 404 for an unknown square. */
 async function squareFor(groupId: string, cellId: string) {
-  const { data, error } = await db().from("mw_bingo_cells").select("id,row_idx,col_idx,category,title,description,points").eq("id", cellId).maybeSingle();
+  const { data, error } = await db().from("mw_bingo_cells").select(CELL_COLUMNS).eq("id", cellId).maybeSingle();
   if (error) fail(error);
   if (!data) throw noCell();
   const [subs, settings] = await Promise.all([groupSubmissions(groupId, cellId), bingoSettings()]);

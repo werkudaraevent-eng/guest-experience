@@ -22,6 +22,8 @@ export type BingoBoardCell = {
   category: BingoCategory;
   title: string;
   description?: string;
+  /** The BNS attraction this mission is played at, with its photo; missions done anywhere have none. */
+  place?: { name: string; about: string; imageUrl: string | null };
   points: number;
   status: BingoCellStatus;
   /** Photos this kelompok sent for this square. */

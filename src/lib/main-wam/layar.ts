@@ -1,6 +1,6 @@
 import { AWARD_SCREEN, type AwardScreenScene } from "./award-night";
 import type { TeamPhotoUrls } from "./kelompok-gambar";
-import { upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
+import { sameRound, upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
 
 /*
  * Layar TV dan tampilan live lima game (26 Des 2026): what a big screen (/layar/{key}/{game}, no sign-in) and the
@@ -16,8 +16,8 @@ export const isLayarGame = (value: unknown): value is LayarGame => (LAYAR_GAMES 
 export const LAYAR_TITLES: Record<LayarGame, string> = {
   "guess-the-spot": "Game di kereta",
   karaoke: "Karaoke Battle",
-  "night-bingo": "Night Bingo",
-  wahana: "Wahana Jatim Park 1",
+  "night-bingo": "BNS DOSE Experience",
+  wahana: "The Time Bank Race",
   vote: "Vote",
 };
 
@@ -57,18 +57,25 @@ export type GtsLayar = Base & {
   levelsTotal: number;
 };
 
-export type LayarTurn = { id: string; order: number; time: string; status: KaraokeStatus; team: { number: number | null; name: string } };
+export type LayarTurn = { id: string; order: number; /** 2: the second round. */ round: number; time: string; status: KaraokeStatus; team: { number: number | null; name: string } };
+/** Someone who has sent a score: the photo they use in the app, else their initials. Never a name, and nobody who has yet to vote. */
+export type LayarVoter = { id: string; initials: string; photo: string | null };
 export type KaraokeLayar = Base & {
   game: "karaoke";
   mode: KaraokeScreenMode;
   teams: { number: number; name: string }[];
   turns: LayarTurn[];
   activeId: string | null;
+  /** The second round is judged too; else it is for fun. */
+  secondScored: boolean;
   /** The kelompok on stage is being scored now. */
   voting: boolean;
-  counts: { audience: number; audienceTotal: number; bod: number; bodTotal: number };
-  /** Names of what a performance is judged on. */
-  criteria: string[];
+  /** Who sent a score for the kelompok being scored, the first in front; participants and BOD together (owner, 28 Dec 2026). */
+  voters: LayarVoter[];
+  /** Everyone who may score. */
+  total: number;
+  /** When the order was last shuffled: the order screen turns once for it. */
+  shuffledAt: string | null;
 };
 
 export type BingoLayar = Base & {
@@ -86,6 +93,10 @@ export type BingoLayar = Base & {
 
 export type WahanaLayar = Base & {
   game: "wahana";
+  /** From its session in the rundown; null without one, and then no countdown shows. */
+  phase: LayarPhase | null;
+  startsAt: string | null;
+  endsAt: string | null;
   /** Rides with a photo sah, once per kelompok and ride. */
   done: number;
   waiting: number;
@@ -157,9 +168,23 @@ export const layarTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): Layar
 export const nextTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
   upcomingTurn(view.turns, layarTurn(view)?.id ?? null);
 
+/** The order a screen lists: the round now running, or the second one once the first is done. */
+export function listedTurns(view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn[] {
+  const now = layarTurn(view);
+  return sameRound(view.turns, (now?.status === "selesai" ? nextTurn(view) ?? now : now)?.id);
+}
+
 /** Photo addresses are signed anew on every read: keep the one already on screen, so an unchanged photo is not fetched again. */
 export function keepPhotoUrls<T extends TvView>(before: TvView | null, next: T): T {
   if (!before || !("photos" in before) || !("photos" in next)) return next;
   const old = new Map(before.photos.map(photo => [photo.id, photo.url]));
   return { ...next, photos: next.photos.map(photo => ({ ...photo, url: old.get(photo.id) ?? photo.url })) };
+}
+
+/** A changed score moves its row in the database: whoever is already on screen keeps their place, the newcomers follow. */
+export function keepVoterPlaces<T extends TvView>(before: TvView | null, next: T): T {
+  if (before?.game !== "karaoke" || next.game !== "karaoke" || before.activeId !== next.activeId) return next;
+  const place = new Map(before.voters.map((voter, i) => [voter.id, i]));
+  const at = (id: string) => place.get(id) ?? place.size;
+  return { ...next, voters: [...next.voters].sort((a, b) => at(a.id) - at(b.id)) };
 }

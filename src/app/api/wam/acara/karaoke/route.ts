@@ -14,7 +14,7 @@ export async function GET() {
   });
 }
 
-/** POST {turnId, vocal, stage, teamwork}: my scores for the kelompok on stage, replacing mine while the vote is open. */
+/** POST {turnId, score} from a participant or {turnId, ...criteria} from a BOD: my score for the kelompok on stage, replacing mine while the vote is open. */
 export async function POST(request: Request) {
   return handle(async () => {
     const context = await requireMainWamApi();
