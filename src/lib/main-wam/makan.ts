@@ -4,7 +4,7 @@ import type { MessageKey, Translate } from "./i18n";
 /*
  * Vote menu makan (owner, 28 Dec 2026): every peserta picks what to eat at three meals, on one page. The menus
  * are the owner's own lists, so they live here, not in the database; the database holds who picked what, whether
- * the vote is shown, and until when it is open (202612280070). Names of dishes stay Indonesian in both languages.
+ * the vote is shown, and until when it is open (202612280080). Names of dishes stay Indonesian in both languages.
  * This file is the shared contract: the menus, the shapes the API sends, and the pure rules. The server is
  * src/lib/server/main-wam/makan.ts.
  */

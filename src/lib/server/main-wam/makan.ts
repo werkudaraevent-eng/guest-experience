@@ -14,11 +14,11 @@ import { isPeserta, pesertaIds, testing } from "./pilihan";
 
 /*
  * Vote menu makan on the server (owner, 28 Dec 2026): who may choose (every member of a kelompok; in mode uji the
- * penguji too), one meal saved at a time, and Admin's board. Before 202612280070 runs the vote is simply not shown.
+ * penguji too), one meal saved at a time, and Admin's board. Before 202612280080 runs the vote is simply not shown.
  * The menus, shapes and pure rules: src/lib/main-wam/makan.ts.
  */
 
-export const MEALS_MIGRATION = "202612280070_main_wam_vote_makan.sql";
+export const MEALS_MIGRATION = "202612280080_main_wam_vote_makan.sql";
 
 const db = () => createPrivilegedClient();
 const PAGE = 1000;

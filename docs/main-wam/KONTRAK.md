@@ -1060,7 +1060,7 @@ Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca pesert
 
 ## Vote menu makan (28 Des 2026, permintaan pemilik)
 
-Setiap peserta memilih makan untuk Makan Malam Day 1, Makan Siang Day 2, dan Makan Siang Day 4 di satu halaman (`mainWamPath.meals`, `/wam2026/makan`). Migrasi `202612280070_main_wam_vote_makan.sql`; sebelum dijalankan vote tidak tampil di mana pun.
+Setiap peserta memilih makan untuk Makan Malam Day 1, Makan Siang Day 2, dan Makan Siang Day 4 di satu halaman (`mainWamPath.meals`, `/wam2026/makan`). Migrasi `202612280080_main_wam_vote_makan.sql`; sebelum dijalankan vote tidak tampil di mana pun.
 
 - **Isi menu** ada di kode, `src/lib/main-wam/makan.ts` (`MEALS`): daftar tetap dari pemilik. Mengubahnya perlu rilis. `id` menu adalah yang tersimpan di database, jadi jangan diganti setelah ada yang memilih; pilihan yang `id`-nya sudah tidak ada dihitung belum memilih.
 - **Siapa**: anggota kelompok, sama dengan pilihan `peserta`. Selama mode uji, penguji di luar kelompok juga bisa mencoba, dan pilihannya tidak dihitung di Admin.
