@@ -9,6 +9,7 @@ import { GENDERS, asGender, genderLabels } from "@/lib/pra-wam/call-name";
 import type { PraWamRole } from "@/lib/pra-wam/roles";
 import { PRA_WAM_ADMIN_LABEL } from "@/lib/admin-access";
 import { BirthdayPhoto } from "./BirthdayPhoto";
+import { PlacementWarning } from "./PlacementWarning";
 import css from "./employee-editor.module.css";
 
 export type EmployeeDraft = Omit<Employee, "id">;
@@ -301,6 +302,7 @@ export function EmployeeEditor({ person, jobs: initialJobs, roles, departments, 
             <span>{draft.active ? "Aktif" : "Nonaktif"}</span>
           </label>
           <p className={css.hint}>Karyawan yang keluar dinonaktifkan, bukan dihapus, supaya catatan lamanya tetap terbaca.</p>
+          {!draft.active && <PlacementWarning employeeId={person.id} />}
         </fieldset>}
       </div>
 

@@ -35,6 +35,8 @@ export type Employee = {
   /** The person is cut out of that photo. */
   birthday_photo_cut?: boolean;
 };
+/** A place someone still holds in WAM 2026 (a room, a table, a seat, a group), and the admin page that lets it go. */
+export type EmployeePlacement = { label: string; href: string };
 /** One person as read from HR's sheet; `email` and `nip` only when the sheet has them. */
 export type EmployeeRow = Pick<Employee, "full_name" | "nickname" | "department" | "position" | "office" | "category"> & { email?: string; nip?: string };
 const NIP = /^[0-9A-Za-z.-]{1,30}$/;
