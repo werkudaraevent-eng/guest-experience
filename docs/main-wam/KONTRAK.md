@@ -1069,3 +1069,10 @@ Pilihan (21c) semula menumpang pengumuman dan tidak bisa diubah sesudah dikirim.
 - **Atur kuota** (`/kelola/pilihan/[id]/atur`, `PUT /api/wam/acara/kelola/pilihan/[id]`): total, kuota dan nama tiap pilihan, tambah atau hapus pilihan, dan jam tutup (paling lama 14 hari ke depan), disimpan sekaligus oleh `mw_choice_edit` di bawah kunci yang sama dengan jawaban. Kuota tidak bisa di bawah jumlah yang sudah memilih, dan pilihan yang sudah dipilih tidak bisa dihapus.
 - **Kosongkan semua jawaban** menghapus jawaban percobaan sebelum dibuka ke semua peserta. Tidak bisa dikembalikan, jadi bertanya dulu.
 - Belum ada layar untuk membuat pilihan `peserta` yang baru: dibuat lewat SQL. Yang dibuat dari Pengumuman tetap `penerima`, dan bisa diatur dengan cara yang sama.
+
+## Meja Award Night: satu meja satu kelompok (28 Des 2026)
+
+- Keputusan pemilik: 6 meja, satu kelompok per meja, BOD duduk bersama kelompoknya. Denah: 3 meja di atas dan 3 di bawah, urut nomor kelompok. Menggantikan meja isi 4 sampai 5 dengan meja BOD di depan (24 Des).
+- `dealAwardSeats` (tombol Bagikan otomatis di Admin): tamu tanpa kelompok ikut meja yang paling sedikit isinya; bila jumlahnya melebihi jumlah meja, mereka mendapat meja sendiri.
+- `awardFloorPlan`: sampai 6 meja digambar dua baris berisi tiga dengan nama kelompok di dalam meja; lebih dari itu tetap memakai susunan melingkar.
+- Satu meja paling banyak 12 kursi (`AWARD_SEAT_MAX`, sama dengan pemeriksaan di database: migrasi `202612280010`). Sebelum migrasi itu, Bagikan otomatis ditolak dan denah lama tidak berubah.

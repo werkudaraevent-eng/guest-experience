@@ -21,7 +21,7 @@
 
 /* The plan: one SVG as wide as the sheet, after the venue sketch: the round hall, the stage across its top, the dance
    floor under it, the entrance at the bottom. Its words are set larger than the tokens' sizes because the SVG shrinks
-   to the phone (a plan of 13 tables draws at about 0.85). */
+   to the phone (about 0.8). */
 .plan { display: block; width: 100%; height: auto; border-radius: var(--mw-radius-12); background: var(--mw-surface-2); }
 .hall { fill: var(--mw-surface); }
 .wall { fill: none; stroke: var(--mw-outline-strong); stroke-width: 2; stroke-linecap: round; }
@@ -34,6 +34,9 @@
 .table.myTable { fill: var(--mw-primary-container); stroke: var(--mw-primary); stroke-width: 2; }
 .tableText { fill: var(--mw-text-1); font: var(--mw-type-label); font-size: 17px; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
 .myTable + .tableText { fill: var(--mw-on-primary-container); }
+/* The kelompok's name under the number, only on the plan of two rows of three (drawn at about 0.8 on a phone). */
+.tableName { fill: var(--mw-text-1); font: var(--mw-type-caption-strong); font-size: 15px; text-anchor: middle; dominant-baseline: central; }
+.tableName.myName { fill: var(--mw-on-primary-container); }
 .chair { stroke-width: 1; }
 .chair.taken { fill: var(--mw-text-2); stroke: var(--mw-text-2); }
 .chair.empty { fill: var(--mw-surface); stroke: var(--mw-outline-2); stroke-dasharray: 2 2; }

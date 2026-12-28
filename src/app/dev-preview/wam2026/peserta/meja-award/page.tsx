@@ -8,7 +8,7 @@ import { mainWamPath } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 
-/** Mejamu (Award Night's Detail sesi box) with 60 invented guests (404 in production): ?siapa=bod-1 (a BOD guest at a front table), ?siapa=kosong (no seat yet). */
+/** Mejamu (Award Night's Detail sesi box) with 59 invented guests (404 in production): ?siapa=g1-1 (a BOD guest), ?siapa=tamu-1 (no kelompok), ?siapa=kosong (no seat yet). */
 export default async function PreviewAwardSeat({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;

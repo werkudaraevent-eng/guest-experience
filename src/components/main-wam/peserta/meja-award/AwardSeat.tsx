@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Armchair } from "lucide-react";
-import { awardFloorPlan, PLAN_CHAIR_R, PLAN_TABLE_R, type AwardPlanView } from "@/lib/main-wam/award-seating";
+import { awardFloorPlan, type AwardPlanView } from "@/lib/main-wam/award-seating";
 import { useT } from "@/components/main-wam/i18n";
 import { Button, cx, Sheet } from "@/components/main-wam/ui";
 import css from "./meja-award.module.css";
@@ -71,10 +71,11 @@ export function AwardTableSheet({ plan, onClose, subtitle }: { plan: AwardPlanVi
               const taken = info?.taken.includes(chair.seat) ?? false;
               const me = mine && plan.mine?.seat === chair.seat;
               return <circle key={chair.seat} className={cx(css.chair, me ? css.me : mine && taken ? css.mate : taken ? css.taken : css.empty)}
-                cx={chair.x} cy={chair.y} r={PLAN_CHAIR_R} data-seat={chair.seat} data-state={me ? "me" : taken ? "taken" : "empty"} />;
+                cx={chair.x} cy={chair.y} r={floor.chairR} data-seat={chair.seat} data-state={me ? "me" : taken ? "taken" : "empty"} />;
             })}
-            <circle className={cx(css.table, mine && css.myTable)} cx={table.x} cy={table.y} r={PLAN_TABLE_R} />
-            <text className={css.tableText} x={table.x} y={table.y}>{table.number}</text>
+            <circle className={cx(css.table, mine && css.myTable)} cx={table.x} cy={table.y} r={floor.tableR} />
+            <text className={css.tableText} x={table.x} y={table.label ? table.y - 9 : table.y}>{table.number}</text>
+            {table.label && <text className={cx(css.tableName, mine && css.myName)} x={table.x} y={table.y + 11}>{table.label}</text>}
           </g>;
         })}
       </svg>
