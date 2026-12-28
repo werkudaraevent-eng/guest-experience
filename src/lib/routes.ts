@@ -1112,6 +1112,8 @@ export const mainWamAdminApi = {
   mapCenter: `${MAIN_WAM_ADMIN_API}/peta/pusat`,
   /* Game CRUD, Peserta & MBTI, Verifikasi AI, Moderasi & Acara */
   game: `${MAIN_WAM_ADMIN_API}/game`,
+  /** POST (multipart: id, clue, file): the photo of one clue in Guess the Person. */
+  gameClue: `${MAIN_WAM_ADMIN_API}/game/clue`,
   participants: `${MAIN_WAM_ADMIN_API}/peserta`,
   ai: `${MAIN_WAM_ADMIN_API}/ai`,
   aiTest: `${MAIN_WAM_ADMIN_API}/ai/uji`,

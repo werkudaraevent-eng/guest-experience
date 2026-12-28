@@ -14,7 +14,7 @@ import {
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
-import { CLUE_COUNT, CLUE_TEXT_MAX, cluesReady, playNote, type ClueView } from "@/lib/main-wam/gts-clue";
+import { cluesReady, playNote, type ClueView } from "@/lib/main-wam/gts-clue";
 import { plainName } from "@/lib/main-wam/gts-nama";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
@@ -23,6 +23,7 @@ import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { GtsBank } from "./GtsBank";
 import { GtsPlay } from "./GtsPlay";
+import { cluesText, fiveClues, SpotClues } from "./SpotClues";
 import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
 import { Choice, CriteriaFields, SidesFields } from "./PenilaianEditor";
@@ -42,7 +43,7 @@ type CellDraft = {
   id?: string; row: number; col: number; category: BingoCategory; title: string; description: string; points: number;
   placeName: string; about: string; imageUrl: string | null; saved: boolean;
 };
-type PhotoKind = "spot" | "ride" | "bingo" | "clue";
+type PhotoKind = "spot" | "ride" | "bingo";
 type TurnDraft = { id?: string; time: string; groupId: string; status: BattleStatus };
 
 const TABS: { key: Tab; label: string }[] = [
@@ -69,9 +70,6 @@ function Photo({ url, alt, large = false }: { url: string | null; alt: string; l
   // eslint-disable-next-line @next/next/no-img-element -- signed storage address or a local preview
   return <img src={url} alt={alt} className={large ? css.previewLarge : css.thumb} />;
 }
-
-const fiveClues = (clues: readonly ClueView[] = []): ClueView[] => Array.from({ length: CLUE_COUNT }, (_, index) => clues[index] ?? { text: "", imageUrl: null });
-const cluesText = (clues: readonly ClueView[]) => (cluesReady(clues) ? "5 clue lengkap" : `${clues.filter(clue => clue.text.trim()).length} dari ${CLUE_COUNT} clue, belum dimainkan`);
 
 function spotDraft(spot: GameAdminData["spots"][number]): SpotDraft {
   return { ...spot, clues: fiveClues(spot.clues), distractors: [...spot.distractors, "", "", ""].slice(0, 3) };
@@ -134,7 +132,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     }
   }
 
-  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>, kind: PhotoKind, id: string | undefined, onUrl: (url: string | null) => void, square: boolean, clue = 1) {
+  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>, kind: PhotoKind, id: string | undefined, onUrl: (url: string | null) => void, square: boolean) {
     const picked = event.target.files?.[0];
     event.target.value = "";
     if (!picked) return;
@@ -146,7 +144,6 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
       const form = new FormData();
       form.set("kind", kind);
       form.set("id", id);
-      if (kind === "clue") form.set("clue", String(clue));
       form.set("file", file);
       const response = await fetch(mainWamAdminApi.game, { method: "POST", credentials: "same-origin", body: form });
       const body = await response.json().catch(() => null) as { ok?: boolean; data?: GameAdminData; message?: string } | null;
@@ -155,9 +152,8 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
         return;
       }
       apply(body.data);
-      const list: { id: string; imageUrl: string | null }[] = kind === "ride" ? body.data.rides : kind === "bingo" ? body.data.bingo : body.data.spots;
-      const saved = kind === "clue" ? body.data.spots.find(item => item.id === id)?.clues[clue - 1] : list.find(item => item.id === id);
-      onUrl(saved?.imageUrl ?? null);
+      const list: { id: string; imageUrl: string | null }[] = kind === "spot" ? body.data.spots : kind === "ride" ? body.data.rides : body.data.bingo;
+      onUrl(list.find(item => item.id === id)?.imageUrl ?? null);
       setNotice({ text: "Foto disimpan.", error: false });
     } catch {
       setNotice({ text: "Foto belum tersimpan. Periksa koneksi lalu coba lagi.", error: true });
@@ -166,12 +162,12 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     }
   }
 
-  function photoPicker(kind: PhotoKind, id: string | undefined, onUrl: (url: string | null) => void, square = false, clue = 1) {
-    if (!preview && !id) return kind === "clue" ? null : <span className={css.subText}>Simpan dulu, lalu tambahkan foto.</span>;
+  function photoPicker(kind: PhotoKind, id: string | undefined, onUrl: (url: string | null) => void, square = false) {
+    if (!preview && !id) return <span className={css.subText}>Simpan dulu, lalu tambahkan foto.</span>;
     return (
       <label className={css.secondaryBtn} aria-disabled={busy}>
-        <ImagePlus size={16} aria-hidden /> {kind === "clue" ? `Foto clue ${clue}` : "Ganti foto"}
-        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => void uploadPhoto(e, kind, id, onUrl, square, clue)} />
+        <ImagePlus size={16} aria-hidden /> Ganti foto
+        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => void uploadPhoto(e, kind, id, onUrl, square)} />
       </label>
     );
   }
@@ -311,27 +307,8 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                   ))}
                 </div>
                 {editingSpot.category === "teman" && (
-                  <fieldset className={css.clues}>
-                    <legend>Lima clue, dari yang paling sulit</legend>
-                    {!data.bank && <p className={css.subText}>Clue menunggu pembaruan database.</p>}
-                    {editingSpot.clues.map((clue, i) => {
-                      const set = (patch: Partial<ClueView>) => setEditingSpot(current => (current ? { ...current, clues: current.clues.map((item, at) => (at === i ? { ...item, ...patch } : item)) } : current));
-                      return (
-                        <div key={i} className={css.clueRow}>
-                          <label className={css.field}>
-                            Clue {i + 1}
-                            <input className={css.input} value={clue.text} maxLength={CLUE_TEXT_MAX} disabled={!data.bank} onChange={e => set({ text: e.target.value })} placeholder={i === 0 ? "Kebiasaan yang jarang orang tahu" : i === CLUE_COUNT - 1 ? "Yang hampir pasti langsung dikenali" : ""} />
-                          </label>
-                          {clue.imageUrl && <Photo url={clue.imageUrl} alt={`Foto clue ${i + 1}`} />}
-                          {data.bank && photoPicker("clue", editingSpot.id, url => set({ imageUrl: url }), false, i + 1)}
-                          {clue.imageUrl && (
-                            <button type="button" className={css.dangerBtn} disabled={busy} aria-label={`Lepas foto clue ${i + 1}`} onClick={async () => { if (!editingSpot.id || await send({ action: "clue_photo_remove", id: editingSpot.id, clue: i + 1 }, `Foto clue ${i + 1} dilepas.`)) set({ imageUrl: null }); }}><Trash2 size={14} aria-hidden /></button>
-                          )}
-                        </div>
-                      );
-                    })}
-                    <p className={css.subText}>Nilai mulai 100 poin dan turun 20 tiap clue baru. Nama lengkap nilainya penuh, panggilan 70%. Foto clue boleh kosong; jangan pakai foto yang memperlihatkan wajah atau nama. {editingSpot.id ? "" : "Simpan dulu untuk menambahkan foto."}</p>
-                  </fieldset>
+                  <SpotClues id={editingSpot.id} clues={editingSpot.clues} ready={data.bank} preview={preview} busy={busy} send={send} onSaved={apply} onNotice={setNotice}
+                    onChange={(index, patch) => setEditingSpot(current => (current ? { ...current, clues: current.clues.map((clue, at) => (at === index ? { ...clue, ...patch } : clue)) } : current))} />
                 )}
                 <label className={css.checkRow}>
                   <input type="checkbox" checked={editingSpot.active} onChange={e => setEditingSpot({ ...editingSpot, active: e.target.checked })} />

@@ -64,6 +64,14 @@ describe("Guess the Person", () => {
   const guess = async (name: string) => { fireEvent.change(field(), { target: { value: name } }); fireEvent.click(screen.getByRole("button", { name: "Tebak" })); await wait(10); };
   beforeEach(() => { window.scrollTo = () => undefined; });
 
+  it("cannot be started while nobody has clues yet, also when it is open", () => {
+    const view = person(0);
+    view.sessions = [view.sessions[0]];
+    show(<GtsScreen initial={view} />);
+    expect(screen.getByText("Belum dibuka")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Menunggu panitia" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("goes from the rules to the first clue, opens clues, keeps a near name, and ends with the face and the points", async () => {
     show(<GtsScreen initial={person()} />);
     expect(screen.getByText(/Bisa dimainkan sampai kereta tiba\. 1 orang, 5 clue per orang\./)).toBeTruthy();

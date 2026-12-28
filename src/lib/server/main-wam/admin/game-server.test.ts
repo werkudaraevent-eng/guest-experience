@@ -40,6 +40,7 @@ vi.mock("../../r2", () => ({
 }));
 
 const { loadGameAdmin, saveGameAction, setGamePhoto } = await import("./game");
+const { setCluePhoto } = await import("./kereta");
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const writes = (table: string) => db.calls.filter(call => call.table === table && call.op !== "select");
@@ -143,7 +144,7 @@ describe("saveGameAction", () => {
   it("puts a photo on one clue and takes it off again, without touching the others", async () => {
     const saved = [1, 2, 3, 4, 5].map(n => ({ text: `Clue ${n}`, image_key: n === 2 ? "main-wam/game/clue/dua.jpg" : null }));
     db.answer = call => (call.table === "mw_gts_spots" && call.args[0] === "clues" ? { data: [{ clues: saved }], error: null } : { data: [], error: null });
-    await setGamePhoto("clue", uuid(10), new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]), 4);
+    await setCluePhoto(uuid(10), 4, new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]));
     expect(storage.put[0]).toMatch(new RegExp(`^main-wam/game/clue/${uuid(10)}-4-\\d+\\.jpg$`));
     expect(writes("mw_gts_spots")[0].args[0]).toEqual({ clues: saved.map((clue, index) => (index === 3 ? { ...clue, image_key: storage.put[0] } : clue)) });
     await saveGameAction({ action: "clue_photo_remove", id: uuid(10), clue: 2 });

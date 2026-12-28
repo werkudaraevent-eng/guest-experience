@@ -138,9 +138,6 @@ export type TvView = LayarView | AwardLayar;
 /** How many photos a screen shows. */
 export const LAYAR_PHOTOS = 3;
 
-/** The games in the train stay open until it arrives: only their last hour is counted down. */
-export const GTS_COUNTDOWN_SEC = 3600;
-
 /** Seconds from `now` to `end`; null without an end. */
 export function secondsUntil(end: string | null, now: number): number | null {
   const at = end ? Date.parse(end) : NaN;
