@@ -33,7 +33,7 @@ const SEGO_TEMPONG = ([
 ] as const).map(([id, label, photo]): MealOption => ({ id, label, full: `Sego Tempong ${label}`, image: `/wam/makan/cakuut-${photo ?? id}.webp` }));
 
 export const MEALS: readonly Meal[] = [
-  { id: "d1", day: 1, kind: "malam", place: "Warung Khas Jawa 1985", start: "2027-01-05T18:00:00+07:00", end: "2027-01-05T19:00:00+07:00", groups: [
+  { id: "d1", day: 1, kind: "malam", place: "Warung Khas Jawa 1985", start: "2027-01-05T17:45:00+07:00", end: "2027-01-05T18:45:00+07:00", groups: [
     { id: "d1-makanan", label: "makan.group.food", options: [
       { id: "nasi-campur-ayam", label: "Nasi Campur Ayam", image: "/wam/makan/nasi-campur-ayam.webp" },
       { id: "nasi-campur-daging-bali", label: "Nasi Campur Daging Bali", image: "/wam/makan/nasi-campur-daging-bali.webp" }] },
@@ -45,7 +45,7 @@ export const MEALS: readonly Meal[] = [
       { id: "ayam-geprek", label: "Ayam Geprek", detail: "makan.with.rice" }, { id: "ayam-krispi", label: "Ayam Krispi", detail: "makan.with.rice" },
       { id: "ayam-saus-mayo", label: "Ayam Saus Mayo", detail: "makan.with.rice" }] },
     { id: "d2-menu-2", label: "makan.group.menu2", options: [{ id: "bakso-malang", label: "Bakso Malang" }, { id: "bakso-bakar", label: "Bakso Bakar" }, { id: "sosis-bakar", label: "Sosis Bakar" }] }] },
-  { id: "d4", day: 4, kind: "siang", place: "Sego Tempong Cak Uut", start: "2027-01-08T14:20:00+07:00", end: "2027-01-08T15:20:00+07:00", groups: [
+  { id: "d4", day: 4, kind: "siang", place: "Sego Tempong Cak Uut", start: "2027-01-08T11:30:00+07:00", end: "2027-01-08T13:00:00+07:00", groups: [
     { id: "d4-makanan", label: "makan.group.food", options: SEGO_TEMPONG },
     { id: "d4-minuman", label: "makan.group.drink", options: [{ id: "teh", label: "Teh" }, { id: "setrup-djadoel", label: "Setrup Djadoel" }, { id: "jeruk-nipis", label: "Jeruk Nipis" }, { id: "lemon-tea", label: "Lemon Tea" }] },
     { id: "d4-suhu", label: "makan.group.temperature", temperature: true, options: HOT_OR_COLD }] },
