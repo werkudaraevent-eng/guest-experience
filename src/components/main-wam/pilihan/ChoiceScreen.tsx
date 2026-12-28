@@ -33,7 +33,7 @@ export function CountBar({ value, max }: { value: number; max: number }) {
  * to do, and the options (a radio for "satu", a checkbox up to maxPicks for "beberapa"); an option
  * others filled is dimmed and cannot be picked. Saved, it turns into the green card with what I
  * picked and until when it can change ("Tempatmu sudah aman" when the pick holds a place), and the
- * count under it. When someone took the last place in between, the server's words show on top and the
+ * count under it. An option with a photo (a menu) shows it before its name. When someone took the last place in between, the server's words show on top and the
  * options are read again. Closed: read-only, with my pick.
  */
 export function ChoiceScreen({ choice: initial }: { choice: ChoiceView }) {
@@ -145,6 +145,8 @@ export function ChoiceScreen({ choice: initial }: { choice: ChoiceView }) {
             return <label key={option.id} className={css.option}>
               <input className={css.input} type={many ? "checkbox" : "radio"} name={`mw-pilihan-${choice.id}`} value={option.id} checked={checked}
                 disabled={choice.closed || choice.allTaken || (option.full && !checked)} onChange={() => toggle(option.id)} />
+              {/* eslint-disable-next-line @next/next/no-img-element -- a small static file, already at its size */}
+              {option.image && <img className={css.photo} src={option.image} alt="" width={240} height={240} loading="lazy" decoding="async" />}
               <span className={css.optionText}>
                 <span className={css.optionTitle}>{option.label}</span>
                 {sub && <span className={css.optionSub}>{sub}</span>}

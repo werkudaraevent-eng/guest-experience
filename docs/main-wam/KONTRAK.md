@@ -1068,3 +1068,12 @@ Pilihan (21c) semula menumpang pengumuman dan tidak bisa diubah sesudah dikirim.
 - **Atur kuota** (`/kelola/pilihan/[id]/atur`, `PUT /api/wam/acara/kelola/pilihan/[id]`): total, kuota dan nama tiap pilihan, tambah atau hapus pilihan, dan jam tutup (paling lama 14 hari ke depan), disimpan sekaligus oleh `mw_choice_edit` di bawah kunci yang sama dengan jawaban. Kuota tidak bisa di bawah jumlah yang sudah memilih, dan pilihan yang sudah dipilih tidak bisa dihapus.
 - **Kosongkan semua jawaban** menghapus jawaban percobaan sebelum dibuka ke semua peserta. Tidak bisa dikembalikan, jadi bertanya dulu.
 - Belum ada layar untuk membuat pilihan `peserta` yang baru: dibuat lewat SQL. Yang dibuat dari Pengumuman tetap `penerima`, dan bisa diatur dengan cara yang sama.
+
+### Menu makan di kereta (28 Des 2026, permintaan pemilik)
+
+Dua pilihan `peserta`: Menu kereta berangkat dan Menu kereta pulang. Migrasi `202612280060_main_wam_pilihan_menu.sql` menambah dua kolom; sebelum dijalankan pilihan lain berjalan seperti semula.
+
+- **`mw_choices.trip_id`**: pilihan `peserta` hanya untuk orang yang punya kursi di perjalanan itu (`mw_trip_seats`), dibaca saat itu juga. Memindahkan orang keluar dari kereta langsung mengeluarkannya dari pilihan dan dari "Belum memilih". Kosong berarti semua anggota kelompok. Selama mode uji, penguji tanpa kursi juga bisa mencobanya.
+- **`mw_choice_options.image`**: foto pilihan, berkas di `public/wam/makan/` (240×240). Atur kuota tidak mengubahnya; pilihan yang ditambah lewat Atur kuota tidak berfoto.
+- **Admin WAM 2026 → Pilihan peserta** (`/admin/wam2026/pilihan`): semua pilihan dengan tombol Tampilkan ke peserta atau Sembunyikan (notifikasi hanya bila dicentang), jumlah dan nama per pilihan, yang belum memilih, dan Unduh daftar. Nama menu, kuota, dan jam tutup tetap diatur di aplikasi (Hasil pilihan → Atur kuota). Keputusan pemilik 28 Des: pilihan makan dibuat tersembunyi, lalu ditampilkan dari Admin.
+- Fotografer di kursi tamu (`kursiTamu`) tidak punya akun, jadi tidak ikut memilih dan tidak ikut terhitung.

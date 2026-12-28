@@ -968,6 +968,8 @@ export const mainWamAdminPath = {
   operations: `${MAIN_WAM_ADMIN}/operasi`,
   /** Kiriman spesial (23 Dec 2026): Undangan Award Night and WAM Wrapped, sent as a notification with a Beranda card. */
   specials: `${MAIN_WAM_ADMIN}/kiriman`,
+  /** Pilihan peserta (28 Dec 2026): show or hide each choice (menu di kereta, olahraga pagi), and who picked what. */
+  choices: `${MAIN_WAM_ADMIN}/pilihan`,
   /** Meja Award Night (24 Dec 2026): round tables, who sits where, moves, and Bagikan otomatis. */
   awardTables: `${MAIN_WAM_ADMIN}/meja-award-night`,
   /** Jejak karbon: total acara, tiap perjalanan, partisipasi peserta (jumlah saja), dan faktor emisi. */
@@ -1110,6 +1112,10 @@ export const mainWamAdminApi = {
   award: `${MAIN_WAM_ADMIN_API}/award-night`,
   /** GET: both kiriman; POST {action simpan|kirim|uji|ingatkan, kind}. */
   specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
+  /** PATCH {action: aktif|nonaktif, notify?}: show one choice to the peserta, or hide it. */
+  choice: (id: string) => `${MAIN_WAM_ADMIN_API}/pilihan/${enc(id)}`,
+  /** GET: who picked what, as a .csv. */
+  choiceExport: (id: string) => `${MAIN_WAM_ADMIN_API}/pilihan/${enc(id)}/unduh`,
   /** GET: Meja Award Night; POST {action tambah-meja|ubah-meja|hapus-meja|pindah|lepas|bagikan}. */
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
   /** POST {part: video|poster, mime, size, name}: an upload address for Wrapped's closing BOD video or its cover. */

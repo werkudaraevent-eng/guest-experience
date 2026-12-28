@@ -12,6 +12,7 @@ const LINKS: [string, string][] = [
   ["P05 Saya", "saya"], ["P05 Saya tanpa jejak karbon", "saya?karbon=mati"], ["P05B Saya BOD", "saya?peran=bod"], ["P05 foto profil", "saya?buka=foto"], ["P05 Bantuan", "saya/bantuan"], ["P05 Keluar", "saya?buka=keluar"],
   ["L01 Kamar", "kamar"], ["L01 kamar 5 orang", "kamar?kamar=5"], ["L01 belum terbit", "kamar?status=kamar-belum"],
   ["L03 Perjalanan", "perjalanan"], ["L03 pulang", "perjalanan?arah=pulang"], ["L03 kosong", "perjalanan?status=kosong"],
+  ["Menu kereta berangkat", "pilihan"], ["Menu kereta pulang", "pilihan?arah=pulang"], ["Menu kereta tersimpan", "pilihan?pilih=1"], ["Menu kereta di Beranda", "pilihan?layar=beranda"], ["Menu kereta, hasil panitia", "pilihan?layar=panitia"],
   ["L04 Panduan", "panduan"], ["L04 isi hotel", "panduan?isi=hotel"], ["L04 offline", "panduan?status=offline"],
   ["E01 Jejak karbon", "jejak-karbon"], ["E01 dari Saya", "jejak-karbon?dari=saya"], ["E01 cara menghitung", "jejak-karbon?cara=1"], ["E01 acara kecil", "jejak-karbon?kecil=1"], ["E01 tagihan hotel", "jejak-karbon?tagihan=1"], ["E01 belum ada", "jejak-karbon?status=belum"], ["E01 memuat", "jejak-karbon?status=memuat"], ["P01 jejak karbon belum ada", "beranda?karbon=belum"],
   ["N01 Notifikasi", "notifikasi"], ["N01 pengumuman", "notifikasi?buka=00000000-0000-4000-8009-000000000001"], ["N01 kosong", "notifikasi?status=kosong"],

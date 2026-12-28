@@ -27,6 +27,10 @@ import { mainWamPeople } from "./people";
  * kelompok; no receipts, so nothing in anyone's bell), be switched off (active), hold a total
  * (capacity), and be edited after it was made. Before that migration every choice reads as it always
  * did ("penerima", active, no total) and only the editing waits.
+ *
+ * Since 202612280060 one for every peserta can be only for the people with a seat on one trip (trip_id:
+ * the meal on the train there, or back), read from the seats as they are now; and an option can have a
+ * photo (image). Before that migration there is neither, and everything else works as before.
  */
 
 export const CHOICE_MIGRATION = "202612220001_main_wam_pilihan.sql";
@@ -38,13 +42,17 @@ const PAGE = 1000;
 type Base = {
   id: string; title: string; body: string; mode: ChoiceMode; maxPicks: number;
   closesAt: string; closedAt: string | null; createdAt: string; createdBy: string | null; audience: string;
-  forAll: boolean; active: boolean; total: number | null;
+  forAll: boolean; tripId: string | null; active: boolean; total: number | null;
 };
-/** The columns of 202612270001: not there yet = the choice as it always was. */
-type AddedColumns = { audience?: string; active?: boolean; capacity?: number | null };
+/** The columns of 202612270001 (not there yet = the choice as it always was) and trip_id of 202612280060. */
+type AddedColumns = { audience?: string; active?: boolean; capacity?: number | null; trip_id?: string | null };
 const ADDED = "audience,active,capacity";
-const added = (row: AddedColumns) => ({ forAll: row.audience === "peserta", active: row.active !== false, total: row.capacity ?? null });
-type OptionRow = { id: string; announcement_id: string; label: string; detail: string; stock: number | null; sort: number };
+const TRIP = "trip_id";
+const added = (row: AddedColumns) => {
+  const forAll = row.audience === "peserta";
+  return { forAll, tripId: forAll ? row.trip_id ?? null : null, active: row.active !== false, total: row.capacity ?? null };
+};
+type OptionRow = { id: string; announcement_id: string; label: string; detail: string; stock: number | null; sort: number; image?: string };
 type AnswerRow = { announcement_id: string; option_id: string; employee_id: string; created_at: string };
 type ReceiptRow = { announcement_id: string; employee_id: string };
 type Details = { options: Map<string, OptionRow[]>; answers: Map<string, AnswerRow[]>; reached: Map<string, string[]> };
@@ -56,6 +64,12 @@ const group = <T extends { announcement_id: string }>(rows: readonly T[]) => {
   for (const row of rows) out.set(row.announcement_id, [...(out.get(row.announcement_id) ?? []), row]);
   return out;
 };
+
+/** A read of choices with the columns of both later migrations, each left out on its own while it has not run; `fresh`: 202612270001 is there. */
+async function readChoiceColumns<T extends { error: unknown }>(read: (columns: string) => PromiseLike<T>, base: string): Promise<T & { fresh: boolean }> {
+  const all = await readNewColumns(read, `${base},${ADDED}`, TRIP);
+  return all.error && mwMissing(all.error as DbError) ? { ...(await read(base)), fresh: false } : { ...all, fresh: !all.error };
+}
 
 /** Every row of a read past PostgREST's 1000-row page (receipts and answers of many choices). */
 async function every<T>(read: (from: number, to: number) => PromiseLike<{ data: unknown; error: DbError | null }>): Promise<{ rows: T[]; error: DbError | null }> {
@@ -76,30 +90,42 @@ async function pesertaIds(): Promise<string[]> {
   return rows.map(row => row.employee_id);
 }
 
+/** Who has a seat on these trips (trip → people). Throws the database's error. */
+async function seatedOn(tripIds: readonly string[]): Promise<Map<string, string[]>> {
+  const { rows, error } = await every<{ trip_id: string; employee_id: string }>((from, to) => db().from("mw_trip_seats").select("trip_id,employee_id").in("trip_id", [...tripIds])
+    .order("trip_id").order("employee_id").range(from, to));
+  if (error) throw error;
+  const out = new Map<string, string[]>();
+  for (const row of rows) out.set(row.trip_id, [...(out.get(row.trip_id) ?? []), row.employee_id]);
+  return out;
+}
+
 /** Still trying it out: only the penguji are let in, and they may answer a choice for every peserta too. */
-const testing = async (context: MainWamContext) => context.settings.mode !== "semua" || mainWamHidden();
+const testing = async (context: Pick<MainWamContext, "settings">) => context.settings.mode !== "semua" || mainWamHidden();
 
 /** The options, the answers and who it is for, for these choices (read at once). Throws the database's error. */
-async function detailsOf(bases: readonly Pick<Base, "id" | "forAll">[]): Promise<Details> {
+async function detailsOf(bases: readonly Pick<Base, "id" | "forAll" | "tripId">[]): Promise<Details> {
   const ids = bases.map(base => base.id);
   const sentIds = bases.filter(base => !base.forAll).map(base => base.id);
+  const tripIds = [...new Set(bases.flatMap(base => base.tripId ?? []))];
   if (!ids.length) return { options: new Map(), answers: new Map(), reached: new Map() };
-  const [options, answers, receipts, peserta] = await Promise.all([
-    db().from("mw_choice_options").select("id,announcement_id,label,detail,stock,sort").in("announcement_id", ids).order("sort").order("id"),
+  const [options, answers, receipts, peserta, seated] = await Promise.all([
+    readNewColumns(columns => db().from("mw_choice_options").select(columns).in("announcement_id", ids).order("sort").order("id"), "id,announcement_id,label,detail,stock,sort", "image"),
     every<AnswerRow>((from, to) => db().from("mw_choice_answers").select("announcement_id,option_id,employee_id,created_at").in("announcement_id", ids)
       .order("announcement_id").order("option_id").order("employee_id").range(from, to)),
     sentIds.length
       ? every<ReceiptRow>((from, to) => db().from("pw_notification_receipts").select("announcement_id,employee_id").in("announcement_id", sentIds)
         .order("announcement_id").order("employee_id").range(from, to))
       : { rows: [] as ReceiptRow[], error: null },
-    sentIds.length < ids.length ? pesertaIds() : [],
+    bases.some(base => base.forAll && !base.tripId) ? pesertaIds() : [],
+    tripIds.length ? seatedOn(tripIds) : new Map<string, string[]>(),
   ]);
   const failed = options.error ?? answers.error ?? receipts.error;
   if (failed) throw failed;
   const reached = new Map<string, string[]>();
   for (const row of receipts.rows) reached.set(row.announcement_id, [...(reached.get(row.announcement_id) ?? []), row.employee_id]);
-  for (const base of bases) if (base.forAll) reached.set(base.id, peserta);
-  return { options: group((options.data ?? []) as OptionRow[]), answers: group(answers.rows), reached };
+  for (const base of bases) if (base.forAll) reached.set(base.id, base.tripId ? seated.get(base.tripId) ?? [] : peserta);
+  return { options: group((options.data ?? []) as unknown as OptionRow[]), answers: group(answers.rows), reached };
 }
 
 const takersOf = (answers: readonly AnswerRow[]) => {
@@ -155,14 +181,14 @@ const newest = (query: ReturnType<typeof mineQuery>, limit: number) => query.ord
 
 /**
  * The choices I may see (newest first, at most `limit` of each kind), optionally only the open ones:
- * those an announcement brought me, and those for every peserta when I am one (or a penguji in mode
- * uji). One that is switched off is left out.
+ * those an announcement brought me, and those for every peserta when I am one, or for a trip when I
+ * have a seat on it (a penguji in mode uji sees them all). One that is switched off is left out.
  */
 async function readMine(context: MainWamContext, opts: MineRead): Promise<{ migrated: boolean; bases: Base[] }> {
   const me = context.viewer.id;
   const [sent, all] = await Promise.all([
-    readNewColumns(columns => newest(mineQuery(opts, columns, true).eq("pw_notification_receipts.employee_id", me), opts.limit), META, ADDED),
-    newest(mineQuery(opts, `${META},${ADDED}`, false).eq("mw_choices.audience", "peserta").eq("mw_choices.active", true), opts.limit),
+    readChoiceColumns(columns => newest(mineQuery(opts, columns, true).eq("pw_notification_receipts.employee_id", me), opts.limit), META),
+    readNewColumns(columns => newest(mineQuery(opts, columns, false).eq("mw_choices.audience", "peserta").eq("mw_choices.active", true), opts.limit), `${META},${ADDED}`, TRIP),
   ]);
   if (sent.error) {
     if (mwMissing(sent.error)) return { migrated: false, bases: [] };
@@ -171,9 +197,23 @@ async function readMine(context: MainWamContext, opts: MineRead): Promise<{ migr
   if (all.error && !mwMissing(all.error)) databaseError({ message: all.error.message ?? "", code: all.error.code });
   const basesOf = (data: unknown) => ((data ?? []) as MineRow[]).map(baseOfMine).filter((base): base is Base => !!base && base.active);
   const forAll = all.error ? [] : basesOf(all.data);
-  const mayAnswer = forAll.length > 0 && (await testing(context) || await isPeserta(me));
   const received = basesOf(sent.data).filter(base => !base.forAll);
-  return { migrated: true, bases: mayAnswer ? [...forAll, ...received] : received };
+  return { migrated: true, bases: [...(forAll.length && !await testing(context) ? await forMe(forAll, me) : forAll), ...received] };
+}
+
+/** Of the choices for every peserta, the ones for me: I am in a kelompok, or have a seat on the choice's trip. */
+async function forMe(bases: Base[], me: string): Promise<Base[]> {
+  const [peserta, trips] = await Promise.all([
+    bases.some(base => !base.tripId) && isPeserta(me),
+    bases.some(base => base.tripId) ? tripsOf(me) : new Set<string>(),
+  ]);
+  return bases.filter(base => base.tripId ? trips.has(base.tripId) : peserta);
+}
+
+async function tripsOf(id: string): Promise<Set<string>> {
+  const { data, error } = await db().from("mw_trip_seats").select("trip_id").eq("employee_id", id);
+  if (error) databaseError({ message: error.message ?? "", code: error.code });
+  return new Set(((data ?? []) as { trip_id: string }[]).map(row => row.trip_id));
 }
 
 async function isPeserta(id: string): Promise<boolean> {
@@ -263,6 +303,9 @@ export async function answerChoice(context: MainWamContext, id: string, input: C
 
 /* ── Panitia ─────────────────────────────────────────────────────────────────────────────────── */
 
+/** Who looks after the choices: a panitia in the app, or an admin in Admin WAM 2026 (id null: no employee behind the account). */
+export type ChoiceManager = { viewer: { id: string | null }; settings: MainWamContext["settings"] };
+
 /** Whether the choice's tables are there (Kirim pengumuman asks before it sends one with a choice). */
 export async function choicesReady(): Promise<boolean> {
   const { error } = await db().from("mw_choices").select("announcement_id").limit(1);
@@ -332,8 +375,8 @@ function resultOf(base: Base, details: Details, people: People, now: Date, notes
 }
 
 /** Every choice sent, newest first (at most 50), with its numbers. */
-export async function choiceResults(context: MainWamContext, now = new Date()): Promise<{ migrated: boolean; choices: ChoiceResult[] }> {
-  const { data, error, fresh } = await readNewColumns(columns => db().from("mw_choices").select(columns).order("created_at", { ascending: false }).limit(50), RESULT, ADDED);
+export async function choiceResults(context: ChoiceManager, now = new Date()): Promise<{ migrated: boolean; choices: ChoiceResult[] }> {
+  const { data, error, fresh } = await readChoiceColumns(columns => db().from("mw_choices").select(columns).order("created_at", { ascending: false }).limit(50), RESULT);
   if (error) {
     if (mwMissing(error)) return { migrated: false, choices: [] };
     databaseError({ message: error.message ?? "", code: error.code });
@@ -350,7 +393,7 @@ export async function choiceResults(context: MainWamContext, now = new Date()): 
 
 /** One choice, its base and its raw answers (for the result and the download). Null when there is none or before the migration. */
 async function loadOne(id: string): Promise<{ base: Base; details: Details; people: People; fresh: boolean } | null> {
-  const { data, error, fresh } = await readNewColumns(columns => db().from("mw_choices").select(columns).eq("announcement_id", id).maybeSingle(), RESULT, ADDED);
+  const { data, error, fresh } = await readChoiceColumns(columns => db().from("mw_choices").select(columns).eq("announcement_id", id).maybeSingle(), RESULT);
   if (error) {
     if (mwMissing(error)) return null;
     databaseError({ message: error.message ?? "", code: error.code });
@@ -367,7 +410,7 @@ async function loadOne(id: string): Promise<{ base: Base; details: Details; peop
 }
 
 /** One choice's result with who picked what and who has not answered; null when there is none. */
-export async function choiceResult(context: MainWamContext, id: string, now = new Date()): Promise<ChoiceResult | null> {
+export async function choiceResult(context: ChoiceManager, id: string, now = new Date()): Promise<ChoiceResult | null> {
   const [loaded, trial] = await Promise.all([loadOne(id), testing(context)]);
   return loaded && resultOf(loaded.base, loaded.details, loaded.people, now, { testing: trial, editable: loaded.fresh });
 }
@@ -375,7 +418,7 @@ export async function choiceResult(context: MainWamContext, id: string, now = ne
 const notFound = () => new ServiceError(404, "Pilihan tidak ditemukan.");
 
 /** Tutup sekarang: nobody can answer any more (already closed: left as it is). */
-export async function closeChoice(context: MainWamContext, id: string, now = new Date()): Promise<ChoiceResult> {
+export async function closeChoice(context: ChoiceManager, id: string, now = new Date()): Promise<ChoiceResult> {
   const result = await choiceResult(context, id, now);
   if (!result) throw notFound();
   if (result.closed) return result;
@@ -385,20 +428,20 @@ export async function closeChoice(context: MainWamContext, id: string, now = new
 }
 
 /** The choice to change; 404 when there is none, 503 before 202612270001. */
-async function editableChoice(context: MainWamContext, id: string, now: Date): Promise<ChoiceResult> {
+async function editableChoice(context: ChoiceManager, id: string, now: Date): Promise<ChoiceResult> {
   const result = await choiceResult(context, id, now);
   if (!result) throw notFound();
   if (!result.editable) throw mwWaiting(CHOICE_EDIT_MIGRATION);
   return result;
 }
-const reread = async (context: MainWamContext, id: string, now: Date): Promise<ChoiceResult> => {
+const reread = async (context: ChoiceManager, id: string, now: Date): Promise<ChoiceResult> => {
   const result = await choiceResult(context, id, now);
   if (!result) throw notFound();
   return result;
 };
 
 /** Atur kuota: the total, the options with their stock and the closing time, saved together under the choice's lock. */
-export async function editChoice(context: MainWamContext, id: string, input: ChoiceEditInput, now = new Date()): Promise<ChoiceResult> {
+export async function editChoice(context: ChoiceManager, id: string, input: ChoiceEditInput, now = new Date()): Promise<ChoiceResult> {
   const before = await editableChoice(context, id, now);
   // A closing time left as it was may have passed; a new one has to be ahead.
   if (Date.parse(input.closesAt) !== Date.parse(before.closesAt)) {
@@ -427,7 +470,7 @@ export async function editChoice(context: MainWamContext, id: string, input: Cho
  * Aktifkan: the peserta see it on Beranda and can answer (one that was closed opens again), and, when
  * asked, a notification to everyone it is for. `notified` is null without one, else how many got it (0: it failed).
  */
-export async function activateChoice(context: MainWamContext, id: string, notify: boolean, now = new Date()): Promise<{ result: ChoiceResult; notified: number | null }> {
+export async function activateChoice(context: ChoiceManager, id: string, notify: boolean, now = new Date()): Promise<{ result: ChoiceResult; notified: number | null }> {
   const before = await editableChoice(context, id, now);
   if (Date.parse(before.closesAt) <= now.getTime()) throw new ServiceError(422, "Jam tutupnya sudah lewat. Ubah dulu di Atur kuota.");
   const { error } = await db().from("mw_choices").update({ active: true, closed_at: null }).eq("announcement_id", id);
@@ -447,7 +490,7 @@ export async function activateChoice(context: MainWamContext, id: string, notify
 }
 
 /** Nonaktifkan: gone from the peserta's screens; the answers stay. */
-export async function deactivateChoice(context: MainWamContext, id: string, now = new Date()): Promise<ChoiceResult> {
+export async function deactivateChoice(context: ChoiceManager, id: string, now = new Date()): Promise<ChoiceResult> {
   await editableChoice(context, id, now);
   const { error } = await db().from("mw_choices").update({ active: false }).eq("announcement_id", id);
   if (error) mwFail(error, CHOICE_EDIT_MIGRATION);
@@ -455,7 +498,7 @@ export async function deactivateChoice(context: MainWamContext, id: string, now 
 }
 
 /** Kosongkan jawaban: every answer gone (after a trial), so the places are free again. */
-export async function clearChoice(context: MainWamContext, id: string, now = new Date()): Promise<ChoiceResult> {
+export async function clearChoice(context: ChoiceManager, id: string, now = new Date()): Promise<ChoiceResult> {
   await editableChoice(context, id, now);
   const { error } = await db().from("mw_choice_answers").delete().eq("announcement_id", id);
   if (error) mwFail(error, CHOICE_MIGRATION);
@@ -469,7 +512,7 @@ export function closingWords(closesAt: string, now: Date): string {
 }
 
 /** Ingatkan: a note to the people it reached who have not answered (only them). */
-export async function remindChoice(context: MainWamContext, id: string, now = new Date()): Promise<{ count: number }> {
+export async function remindChoice(context: ChoiceManager, id: string, now = new Date()): Promise<{ count: number }> {
   const result = await choiceResult(context, id, now);
   if (!result) throw notFound();
   if (result.closed) throw new ServiceError(409, "Pilihan sudah ditutup.");
@@ -491,7 +534,7 @@ const fileSlug = (title: string) => title.toLocaleLowerCase("id").normalize("NFK
 const wibStamp = (iso: string) => `${wibDate(iso)} ${wibTime(iso).replace(":", ".")}`;
 
 /** Unduh: one row per person per picked option, then the people who have not answered. UTF-8 with BOM, comma, CRLF (as the repo's other exports). */
-export async function choiceCsv(context: MainWamContext, id: string, now = new Date()): Promise<{ filename: string; csv: string }> {
+export async function choiceCsv(context: ChoiceManager, id: string, now = new Date()): Promise<{ filename: string; csv: string }> {
   const loaded = await loadOne(id);
   if (!loaded) throw notFound();
   const { base, details, people } = loaded;

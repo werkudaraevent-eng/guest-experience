@@ -1,0 +1,49 @@
+/* Vote menu makan: every meal on one page. */
+.intro { display: flex; flex-direction: column; gap: var(--mw-space-12); }
+.text { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.meal { display: flex; flex-direction: column; gap: var(--mw-space-12); }
+.meal + .meal { padding-top: var(--mw-space-24); border-top: 1px solid var(--mw-outline); }
+.head { display: flex; flex-direction: column; gap: var(--mw-space-4); }
+.title { margin: 0 0 var(--mw-space-4); font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.fact { display: flex; align-items: flex-start; gap: var(--mw-space-8); margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.fact > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--mw-text-2); }
+
+.group { display: flex; flex-direction: column; gap: var(--mw-space-8); }
+.group + .group { margin-top: var(--mw-space-8); }
+.groupHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mw-space-4) var(--mw-space-12); }
+.groupTitle { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.savedMark { display: inline-flex; align-items: center; gap: var(--mw-space-4); font: var(--mw-type-body-small); color: var(--mw-success); }
+.savedMark svg { width: 16px; height: 16px; }
+.missing { margin: 0; font: var(--mw-type-body-small); color: var(--mw-error); }
+
+.rows { display: flex; flex-direction: column; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); overflow: hidden; }
+.rows.open { border-color: var(--mw-error); }
+.row { display: flex; align-items: stretch; }
+.row + .row { border-top: 1px solid var(--mw-outline); }
+.row .photo { width: 88px; height: 88px; margin: var(--mw-space-8) 0 var(--mw-space-8) var(--mw-space-8); border-radius: var(--mw-radius-8); }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mw-space-12); }
+.tile { display: flex; flex-direction: column; border: 1px solid var(--mw-outline); border-radius: var(--mw-radius-16); background: var(--mw-surface); overflow: hidden; }
+.tile .photo { width: 100%; aspect-ratio: 1; }
+.tile .pick { flex: 1 1 auto; padding: var(--mw-space-12); align-items: flex-start; }
+.open .tile { border-color: var(--mw-error); }
+.tile:has(input:checked) { border-color: var(--mw-primary); box-shadow: 0 0 0 1px var(--mw-primary); }
+
+.photo { position: relative; flex: none; display: block; padding: 0; border: 0; overflow: hidden; background: var(--mw-surface-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photoZoom { position: absolute; right: 4px; bottom: 4px; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #14100ED9; color: #fff; }
+.photoZoom svg { width: 15px; height: 15px; }
+.tile .photoZoom { right: 8px; bottom: 8px; width: 36px; height: 36px; }
+.tile .photoZoom svg { width: 20px; height: 20px; }
+
+.pick { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--mw-space-12); min-height: 64px; padding: var(--mw-space-12) var(--mw-space-16); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pick:active { background: var(--mw-press); }
+.pick input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.pickText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pickTitle { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.pickSub { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.mark { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--mw-outline-strong); color: var(--mw-on-primary); }
+.mark svg { width: 16px; height: 16px; stroke-width: 3; opacity: 0; }
+.pick:has(input:checked) .mark { background: var(--mw-primary); box-shadow: none; }
+.pick:has(input:checked) .mark svg { opacity: 1; }
+.pick:has(input:focus-visible), .photo:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
