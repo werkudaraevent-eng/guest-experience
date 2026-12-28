@@ -229,6 +229,21 @@ describe("uploading", () => {
     expect(calls).toContain(`removeUploads:${confirm.id}`);
   });
 
+  it("files a photo under the day it was taken when no album was chosen, and under Umum outside the event", async () => {
+    const send = async (clientId: string, takenAt: string) => {
+      const input = { ...startInput, clientId, albumKey: "otomatis", takenAt };
+      const answer = await portal.startPortalUpload(photographer(), input, NOW);
+      if (answer.kind !== "unggah") throw new Error("expected an upload");
+      await portal.confirmPortalUpload(photographer(), { ...input, token: answer.token }, NOW);
+      return db.albums.find(item => item.id === db.photos.at(-1)!.albumId)!.key;
+    };
+    expect(await send("b".repeat(32), "2027-01-05T23:59:00+07:00")).toBe("hari:2027-01-05");
+    expect(await send("c".repeat(32), "2027-01-06T00:10:00+07:00")).toBe("hari:2027-01-06");
+    expect(await send("d".repeat(32), "2026-12-28T10:00:00+07:00")).toBe("umum");
+    // A clock far in the future counts as now, for the album too.
+    expect(await send("e".repeat(32), "2030-01-01T00:00:00+07:00")).toBe("hari:2027-01-06");
+  });
+
   it("refuses a token that was not made for these sizes, or is not a token at all", async () => {
     const confirm = await started();
     await expect(portal.confirmPortalUpload(photographer(), { ...confirm, size: confirm.size + 1 }, NOW)).rejects.toMatchObject({ status: 403 });

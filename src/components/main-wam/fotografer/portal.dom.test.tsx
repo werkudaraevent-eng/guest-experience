@@ -6,7 +6,7 @@ import { photographerPortalApi } from "@/lib/routes";
 import { LangProvider } from "@/components/main-wam/i18n";
 
 /*
- * The photographers' portal: choose an album, drop or pick photos, watch them go, retry what failed, see and delete one's own photos,
+ * The photographers' portal: one page, no album to choose. Pick or drop photos, watch them go, retry what failed, see and delete one's own photos,
  * and every state of it (loading, failed, empty, storage not ready), in both languages, with no accessibility violation.
  */
 
@@ -30,57 +30,35 @@ const ui = (props: Partial<Parameters<typeof Portal>[0]> = {}, lang: "id" | "en"
 const photo = (index = 0) => new File([new Uint8Array(2000 + index)], `IMG_${index}.jpg`, { type: "image/jpeg", lastModified: 1_800_000_000_000 + index });
 
 describe("the page", () => {
-  it("greets the photographer by name and studio, says where photos go and what size they are, and that the link is one person's", () => {
+  it("says what to do, whose link it is, what is kept, and that the link is not to be passed on", () => {
     ui({ demo: { photos: [], counts: [] } });
-    expect(screen.getByRole("heading", { level: 1, name: "Halo, Rina Lensa" })).toBeTruthy();
-    expect(screen.getByText("Studio Aksara")).toBeTruthy();
-    expect(screen.getByText(/tab Acara/)).toBeTruthy();
-    expect(screen.getByText(/2\.560 px/)).toBeTruthy();
-    expect(screen.getByText(/Berkas aslinya tidak disimpan/)).toBeTruthy();
-    expect(screen.getByText(/Satu tautan, satu fotografer/)).toBeTruthy();
-    expect(screen.getByText("Tautan ini berlaku sampai Jum, 8 Jan.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Unggah foto WAM 2026" })).toBeTruthy();
+    expect(screen.getByText("Rina Lensa · Studio Aksara")).toBeTruthy();
+    expect(screen.getByText(/langsung tampil di Galeri peserta dan tersusun sendiri menurut tanggalnya/)).toBeTruthy();
+    expect(screen.getByText(/2\.560 px, jadi simpan berkas aslinya/)).toBeTruthy();
+    expect(screen.getByText(/Jangan dibagikan ke orang lain\. Tautan ini berlaku sampai Jum, 8 Jan\./)).toBeTruthy();
   });
 
-  it("starts on the session running now, and the picker lists Umum, the days and their sessions", () => {
+  it("has one thing to do: a single button for many photos, and no album to choose", () => {
     ui({ demo: { photos: [], counts: [] } });
-    expect(screen.getByText("Pemaparan departemen")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Ganti/ }));
-    const sheet = screen.getByRole("dialog");
-    expect(within(sheet).getByRole("button", { name: /^Umum/ })).toBeTruthy();
-    expect(within(sheet).getAllByRole("button", { name: /^Seluruh hari/ })).toHaveLength(4);
-    expect(within(sheet).getByRole("button", { name: /Pemaparan departemen/ }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(within(sheet).getByRole("button", { name: /Team building/ }));
-    expect(screen.queryByRole("dialog")?.hasAttribute("open") ?? false).toBe(false);
-    expect(screen.getAllByText("Team building").length).toBeGreaterThan(0);
-  });
-
-  it("remembers the album last chosen on this device (when no session is running)", async () => {
-    localStorage.setItem(`mw-fotografer-album:${LINK.slice(-10)}`, "hari:2027-01-06");
-    ui({ state: samplePortalState("id", { suggested: "umum" }) });
-    await waitFor(() => expect(screen.getByText(/Sel, 5 Jan · Semua sesi hari itu|Rab, 6 Jan · Semua sesi hari itu/)).toBeTruthy());
-    expect(screen.getByText("Rab, 6 Jan · Semua sesi hari itu")).toBeTruthy();
-  });
-
-  it("offers photos and a whole folder, and says what is accepted", () => {
-    ui({ demo: { photos: [], counts: [] } });
-    expect(screen.getByRole("button", { name: "Pilih foto" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pilih folder" })).toBeTruthy();
+    const main = within(screen.getByRole("main"));
+    expect(main.getByRole("button", { name: "Pilih foto" })).toBeTruthy();
     expect((screen.getByTestId("pick-files") as HTMLInputElement).multiple).toBe(true);
-    expect(screen.getByTestId("pick-folder").hasAttribute("webkitdirectory")).toBe(true);
-    expect(screen.getByText(/JPEG, PNG, WebP, atau HEIC/)).toBeTruthy();
-    expect(screen.getByText(/Terputus atau halaman dimuat ulang\?/)).toBeTruthy();
+    expect(main.queryByRole("button", { name: /Ganti|folder|album/i })).toBeNull();
+    expect(main.queryByText(/album/i)).toBeNull();
   });
 
   it("is English when the language is", () => {
     ui({ demo: { photos: [], counts: [] } }, "en");
-    expect(screen.getByRole("heading", { level: 1, name: "Hello, Rina Lensa" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Upload WAM 2026 photos" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose photos" })).toBeTruthy();
-    expect(screen.getByText(/never stored|are not stored/)).toBeTruthy();
+    expect(screen.getByText(/keep your originals/)).toBeTruthy();
   });
 
   it("warns when storage is not ready, instead of letting uploads fail one by one", () => {
     ui({ state: samplePortalState("id", { storageReady: false }), demo: { photos: [], counts: [] } });
     expect(screen.getByText("Penyimpanan belum siap")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Pilih foto" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -97,10 +75,10 @@ describe("the queue", () => {
     expect(list.getAllByRole("progressbar").length).toBe(3);
   });
 
-  it("lists only the first 40 and says how many more there are (hundreds of photos stay light)", () => {
+  it("lists what failed and what is going out, not the hundreds that wait or are done", () => {
     ui({ demo: { items: sampleQueue("banyak"), photos: [], counts: [] } });
-    expect(within(screen.getByRole("list", { name: "Antrean pengiriman" })).getAllByRole("listitem").length).toBe(40);
-    expect(screen.getByText(/Dan \d+ foto lain di antrean\./)).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Antrean pengiriman" })).getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.queryByText(/foto lain di antrean/)).toBeNull();
   });
 
   it("offers 'Coba lagi' for each failed photo, with the reason in plain words, and for all of them", () => {
@@ -116,6 +94,7 @@ describe("the queue", () => {
     ui({ demo: { items: sampleQueue("selesai"), photos: [], counts: [] } });
     expect(screen.getByText("Selesai dikirim")).toBeTruthy();
     expect(screen.getByText(/32 terkirim · 4 dilewati · 0 gagal · 0 menunggu/)).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Antrean pengiriman" })).toBeNull();
     expect(screen.getByRole("button", { name: "Bersihkan yang selesai" })).toBeTruthy();
   });
 
@@ -132,7 +111,7 @@ describe("the queue", () => {
 
   it("leaves a folder's other files out (a .DS_Store, a text file) and says so when nothing is a photo", async () => {
     ui({ demo: { fake: true, photos: [], counts: [] } });
-    fireEvent.change(screen.getByTestId("pick-folder"), { target: { files: [new File(["x"], ".DS_Store"), new File(["x"], "catatan.txt", { type: "text/plain" })] } });
+    fireEvent.change(screen.getByTestId("pick-files"), { target: { files: [new File(["x"], ".DS_Store"), new File(["x"], "catatan.txt", { type: "text/plain" })] } });
     expect(await screen.findByText(/Tidak ada foto di pilihan itu/)).toBeTruthy();
     expect(screen.queryByText("Sedang mengirim")).toBeNull();
   });
@@ -141,8 +120,8 @@ describe("the queue", () => {
 describe("the photographer's own photos", () => {
   it("shows a skeleton while they load, a calm failure with a retry, and the empty state", async () => {
     ui({ demo: { loading: true } });
-    expect(screen.getByText("Fotomu yang sudah terkirim")).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Foto yang sudah kamu kirim" })).toBeNull();
+    expect(screen.getByText("Foto terkirim")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: /^Foto terkirim/ })).toBeNull();
     cleanup();
     ui({ demo: { failed: true } });
     expect(screen.getByText("Daftar belum termuat")).toBeTruthy();
@@ -152,28 +131,29 @@ describe("the photographer's own photos", () => {
     expect(screen.getByText("Belum ada foto terkirim")).toBeTruthy();
   });
 
-  it("loads from the API, with counts per album as filter chips", async () => {
-    own = { status: 200, data: { items: sampleOwnPhotos(6), next: null, total: 222, migrated: true, counts: sampleOwnCounts } };
+  it("loads from the API, newest first with a heading per day (WIB), and nothing to filter", async () => {
+    const [first, second] = sampleOwnPhotos(2);
+    own = { status: 200, data: { items: [{ ...first, takenAt: "2027-01-05T17:30:00.000Z" }, { ...second, takenAt: "2027-01-05T16:30:00.000Z" }], next: null, total: 222, migrated: true, counts: sampleOwnCounts } };
     ui();
-    expect(await screen.findByRole("list", { name: "Foto yang sudah kamu kirim" })).toBeTruthy();
+    // 00.30 WIB on the 6th and 23.30 WIB on the 5th.
+    expect(await screen.findByRole("list", { name: "Foto terkirim Rab, 6 Jan" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Foto terkirim Sel, 5 Jan" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 }).map(item => item.textContent)).toEqual(["Rab, 6 Jan", "Sel, 5 Jan"]);
     expect(screen.getByText("222 foto")).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Saring menurut album" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Team building (86)" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: /album/i })).toBeNull();
     expect(json).toHaveBeenCalledWith(photographerPortalApi.photos(LINK, {}), undefined);
-    fireEvent.click(screen.getByRole("radio", { name: "Umum (12)" }));
-    await waitFor(() => expect(json).toHaveBeenCalledWith(photographerPortalApi.photos(LINK, { album: "umum" }), undefined));
   });
 
   it("says the list waits for the migration (and nothing breaks)", async () => {
     own = { status: 200, data: { items: [], next: null, total: 0, migrated: false, counts: [] } };
     ui();
-    expect(await screen.findByText("Daftar fotomu bisa dilihat setelah sistem diperbarui.")).toBeTruthy();
+    expect(await screen.findByText("Daftar foto bisa dilihat setelah sistem diperbarui.")).toBeTruthy();
   });
 
   it("deletes one of its own after asking, then the photo is gone from the grid", async () => {
     own = { status: 200, data: { items: sampleOwnPhotos(4), next: null, total: 4, migrated: true, counts: sampleOwnCounts } };
     ui();
-    const grid = await screen.findByRole("list", { name: "Foto yang sudah kamu kirim" });
+    const grid = await screen.findByRole("list", { name: /^Foto terkirim/ });
     const target = sampleOwnPhotos(4)[1];
     fireEvent.click(within(grid).getAllByRole("button")[1]);
     expect(screen.getByRole("img", { name: "Foto yang sudah kamu kirim" })).toBeTruthy();
@@ -187,20 +167,20 @@ describe("the photographer's own photos", () => {
     own = { status: 200, data: { items: sampleOwnPhotos(4).filter(item => item.id !== target.id), next: null, total: 3, migrated: true, counts: sampleOwnCounts } };
     fireEvent.click(within(dialog).getByRole("button", { name: "Hapus foto" }));
     await waitFor(() => expect(json).toHaveBeenCalledWith(photographerPortalApi.photo(LINK, target.id), { method: "DELETE" }));
-    await waitFor(() => expect(within(screen.getByRole("list", { name: "Foto yang sudah kamu kirim" })).getAllByRole("button")).toHaveLength(3));
+    await waitFor(() => expect(within(screen.getByRole("list", { name: /^Foto terkirim/ })).getAllByRole("button")).toHaveLength(3));
   });
 
   it("keeps the photo and says so when the delete failed", async () => {
     own = { status: 200, data: { items: sampleOwnPhotos(3), next: null, total: 3, migrated: true, counts: sampleOwnCounts } };
     ui();
-    const grid = await screen.findByRole("list", { name: "Foto yang sudah kamu kirim" });
+    const grid = await screen.findByRole("list", { name: /^Foto terkirim/ });
     fireEvent.click(within(grid).getAllByRole("button")[0]);
     fireEvent.click(screen.getByRole("button", { name: "Hapus foto" }));
     own = { status: 503, data: null };
     const dialog = screen.getByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Hapus foto" }));
     expect(await screen.findByText("Foto belum terhapus. Coba lagi.")).toBeTruthy();
-    expect(within(screen.getByRole("list", { name: "Foto yang sudah kamu kirim" })).getAllByRole("button")).toHaveLength(3);
+    expect(within(screen.getByRole("list", { name: /^Foto terkirim/ })).getAllByRole("button")).toHaveLength(3);
   });
 });
 

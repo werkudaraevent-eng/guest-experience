@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { photoFileName } from "@/lib/main-wam/unduh/names";
-import { ALBUM_KEY_PATTERN, ALL_ALBUMS } from "./album";
+import { ALBUM_KEY_PATTERN, ALL_ALBUMS, AUTO_ALBUM } from "./album";
 import { MAX_BESAR_BYTES, MAX_BESAR_SIDE, MAX_KECIL_BYTES, MAX_SEDANG_BYTES } from "./limits";
 import type { PhotographerStatus } from "./types";
 
@@ -19,7 +19,7 @@ const size = (max: number) => z.number("Ukuran berkas tidak dikenali.").int("Uku
 /** POST unggah: what the browser made of one photo, before it sends the three files. */
 export const uploadStartSchema = z.object({
   clientId: z.string().regex(CLIENT_ID, "Foto tidak dikenali. Pilih fotonya lagi."),
-  albumKey: z.string().regex(ALBUM_KEY_PATTERN, "Album tidak dikenali. Pilih albumnya lagi."),
+  albumKey: z.string().refine(key => key === AUTO_ALBUM || ALBUM_KEY_PATTERN.test(key), "Album tidak dikenali. Pilih albumnya lagi."),
   takenAt: z.string().regex(ISO, "Waktu foto tidak dikenali.").refine(isTime, "Waktu foto tidak dikenali."),
   width: z.number().int().min(1).max(MAX_BESAR_SIDE),
   height: z.number().int().min(1).max(MAX_BESAR_SIDE),
