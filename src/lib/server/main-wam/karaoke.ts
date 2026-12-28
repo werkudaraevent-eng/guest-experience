@@ -99,7 +99,7 @@ const groupOfPerson = (groups: MwGroup[], employeeId: string) => groups.find(g =
 
 /**
  * Votes in for the performance now (or just) scored, and who may vote. A BOD counts only as jury, never as
- * audience, and not while their own kelompok performs, so both counts can reach their total.
+ * audience. The kelompok on stage counts too: its members score as well (owner, 28 Dec 2026).
  */
 async function countsFor(base: Base): Promise<KaraokeCounts> {
   const turn = activeTurn(base.turns, base.live);
@@ -111,9 +111,8 @@ async function countsFor(base: Base): Promise<KaraokeCounts> {
   const votes = votesR.error ? [] : ((votesR.data ?? []) as Row[]);
   const bod = votes.filter(v => v.is_bod === true).length;
   const jury = new Set(bodR.error ? [] : ((bodR.data ?? []) as Row[]).map(r => String(r.employee_id)));
-  const performers = new Set(base.groups.find(g => g.id === turn?.groupId)?.members.map(m => m.employeeId));
-  const audienceTotal = base.groups.flatMap(g => g.members).filter(m => !performers.has(m.employeeId) && !jury.has(m.employeeId)).length;
-  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: [...jury].filter(id => !performers.has(id)).length };
+  const audienceTotal = base.groups.flatMap(g => g.members).filter(m => !jury.has(m.employeeId)).length;
+  return { audience: votes.length - bod, audienceTotal, bod, bodTotal: jury.size };
 }
 
 /** The participant's view: the performances, the live state, the counts and my own scores for the kelompok on stage. */
@@ -137,7 +136,7 @@ export async function karaokeView(context: MainWamContext): Promise<KaraokeView>
 }
 
 /**
- * My three scores for the kelompok on stage: refused for my own kelompok, outside a kelompok unless BOD,
+ * My three scores for the kelompok on stage: refused outside a kelompok unless BOD,
  * and when that performance's vote is not open. One row per person per performance (unique in the
  * table): sending again replaces it. A BOD's row is marked is_bod, the jury score.
  */

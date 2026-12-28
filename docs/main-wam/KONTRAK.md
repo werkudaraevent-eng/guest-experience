@@ -886,7 +886,8 @@ Diminta pemilik 26 Des 2026: "tidak beneran battle tapi tetap menyanyi bergilira
 - **Satu baris `mw_karaoke_battles` = satu penampilan.** Kelompoknya di `group_a_id`, `group_b_id` kosong, `voting_team` `a` = penilaian dibuka. Urutan tampil = urutan jam. Tanpa migrasi; mode layar `tampil` disimpan sebagai `vs`, kata yang diizinkan tabel.
 - **Langkah panitia:** Buka penilaian, Tutup penilaian, Siapkan kelompok berikutnya. "Jeda penilaian" menutup sementara dan bisa dibuka lagi. "Acak urutan" mengacak semua kelompok, terkunci setelah penilaian pertama.
 - **Baris lama yang masih berpasangan** dibaca sebagai dua penampilan (`turnsOf`; yang kedua mulai di tengah menuju baris berikutnya, jadi 20.40, 20.48, 20.56 dan seterusnya) dan mendapat baris sendiri pada langkah pertama panitia atau admin (`splitKaraokePairs`).
-- Aturan menilai dan rumus poin tidak berubah: tiap kelompok mendapat poinnya sendiri. Nilai tidak tampil di HP maupun TV.
+- **Yang menilai:** semua anggota kelompok, termasuk kelompok yang sedang tampil, karena sering hanya satu orang yang menyanyi (pemilik, 28 Des 2026; menggantikan "tidak menilai dirinya sendiri"). Di luar kelompok hanya BOD. Vote umum tidak berubah: di sana kelompok sendiri tetap tidak dinilai.
+- Rumus poin tidak berubah: tiap kelompok mendapat poinnya sendiri. Nilai tidak tampil di HP maupun TV.
 
 ## Vote dan Karaoke yang bisa diatur (26 Des 2026, permintaan pemilik)
 

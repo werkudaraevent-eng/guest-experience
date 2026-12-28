@@ -241,14 +241,13 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
 }
 
 /**
- * Why this person may not score this performance now (null: they may). The kelompok on stage never
- * scores itself; outside a kelompok only BOD score (as the jury). One row per person per performance:
+ * Why this person may not score this performance now (null: they may). The kelompok on stage scores
+ * too, since often only one of them sings (owner, 28 Dec 2026); outside a kelompok only BOD score (as the jury). One row per person per performance:
  * sending again replaces it while the vote is open (the design's "Ubah nilai").
  */
 export function karaokeVoteRefusal(input: { turn: KaraokeTurn | null; live: KaraokeLive; voter: { groupId: string | null; isBod: boolean } }): string | null {
   const { turn, live, voter } = input;
   if (!turn?.groupId || !live.voting || live.activeId !== turn.id || turn.status !== "berlangsung") return "Penilaian untuk penampilan ini belum dibuka atau sudah ditutup.";
-  if (voter.groupId === turn.groupId) return "Kelompokmu tidak menilai dirinya sendiri.";
   if (!voter.groupId && !voter.isBod) return "Penilaian hanya untuk peserta kelompok dan BOD.";
   return null;
 }

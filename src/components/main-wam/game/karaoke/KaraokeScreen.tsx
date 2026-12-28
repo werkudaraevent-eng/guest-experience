@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, Mic, ShieldCheck } from "lucide-react";
+import { Mic, ShieldCheck } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
@@ -34,12 +34,11 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const scoring = onStage && view.live.voting ? turn : null;
   // Mine is about one performance: a new kelompok on stage starts empty.
   const performance = scoring?.id ?? null;
-  const isOwnTeam = !!scoring?.groupId && scoring.groupId === me.groupId;
   const sent = !!performance && (view.demo ? sentLocal === performance : !!me.mine);
   const isEditing = !!performance && editing === performance;
   const ready = view.criteria.every(({ id }) => scores[id] !== null);
   const names = new Intl.ListFormat("id-ID").format(view.criteria.map(item => item.label));
-  const showForm = !!scoring && !isOwnTeam && (!sent || isEditing);
+  const showForm = !!scoring && (!sent || isEditing);
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
 
   const [formFor, setFormFor] = useState<string | null>(null);
@@ -95,15 +94,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
               <h2 className={css.heading}>Yang dinilai</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>Kelompok tampil bergiliran dan langsung dinilai. Yang dinilai: {names}, {view.criteria.length > 1 ? "masing-masing " : ""}0 sampai 100. Kelompokmu tidak menilai dirinya sendiri.</p>
-          </section>
-        ) : isOwnTeam ? (
-          <section className={css.card}>
-            <div className={css.row}>
-              <h2 className={css.heading}>Kelompokmu sedang dinilai</h2>
-              <Lock size={20} aria-hidden />
-            </div>
-            <p className={css.body}>Kelompokmu tidak menilai dirinya sendiri. Saat ini {audience} penonton dan {bod} BOD sudah mengirim suara.</p>
+            <p className={css.body}>Kelompok tampil bergiliran dan langsung dinilai. Yang dinilai: {names}, {view.criteria.length > 1 ? "masing-masing " : ""}0 sampai 100. Semua peserta ikut menilai, termasuk anggota kelompok yang tampil.</p>
           </section>
         ) : showForm ? (
           <section className={css.card}>
