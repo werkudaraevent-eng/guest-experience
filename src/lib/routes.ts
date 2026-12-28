@@ -565,7 +565,7 @@ const mwQuery = (values: Record<string, string | number | undefined | null | fal
   return search ? `?${search}` : "";
 };
 export type MainWamMomentsFilter = { sesi?: string; foto?: string };
-export type MainWamPhotosFilter = { lihat?: "semua" | "saya"; sesi?: string };
+export type MainWamPhotosFilter = { lihat?: "semua" | "saya" | "instan"; sesi?: string };
 export const mainWamPath = {
   /* A · peserta */
   /** Beranda (P01/P02; BOD B01 and panitia K01 add their card). */
@@ -622,8 +622,8 @@ export const mainWamPath = {
   moments: (filter: MainWamMomentsFilter = {}) => `${MAIN_WAM_PATH}/momen${mwQuery(filter)}`,
   /** M01 Instan (tumpukan foto swipe penuh layar, tanpa bar bawah). */
   instan: (filter: MainWamMomentsFilter = {}) => `${MAIN_WAM_PATH}/momen/instan${mwQuery(filter)}`,
-  /** U01–U05 Kamera: `sesi` overrides the automatic tag ("umum" = no tag). */
-  camera: (filter: { sesi?: string } = {}) => `${MAIN_WAM_PATH}/momen/kamera${mwQuery(filter)}`,
+  /** U01–U05 Kamera: `sesi` overrides the automatic tag ("umum" = no tag); `ke: "instan"` (from the Instan screen) sends an Instan, otherwise a Timeline post. */
+  camera: (filter: { sesi?: string; ke?: "instan" } = {}) => `${MAIN_WAM_PATH}/momen/kamera${mwQuery(filter)}`,
   /** M05 Galeri (the icon in Momen's bar): the tabs Fotoku (default), Ditandai (the photos others tagged me in) and Fotografer (the photographers' albums); `album` opens one album of Fotografer. */
   gallery: (tab?: "ditandai" | "fotografer", album?: string) => `${MAIN_WAM_PATH}/momen/galeri${mwQuery({ tab: tab === "ditandai" || tab === "fotografer" ? tab : undefined, album: tab === "fotografer" ? album : undefined })}`,
   /** M06 Mozaik; `mark` turns "Tandai fotoku" on. */

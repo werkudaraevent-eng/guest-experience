@@ -39,6 +39,7 @@ const LAYAR = [
   "M02-dari-galeri", "M03", "M04",
   "M05", "M05-status", "M05-kosong", "M05-ditandai", "M05-ditandai-kosong", "M05-ditandai-banyak", "M05-memuat", ...UNDUH_STATES.map(state => `M05-${state}`), "M05-ditandai-pilih", "M05-ditandai-unduh",
   "M06", "M06-fotoku", "M06-fotoku-status", "M06-tandai", "M06-tandai-kosong", "M06-memuat", "M06-lengkap",
+  "M01-instan-belum", "M01-instan-kosong", "M01-posting", "U-instan", "U-instan-jeda",
   "U01", "U01-teks", "U01-umum", "U02", "U02-dibatalkan", "U03", "U03-online", "U04", "U04-ditolak", "U05", "O04", "U-hp", "U-editor", "U-editor-memuat", "U-editor-filter", "U-editor-banyak", "U-editor-banyak-filter", "U-editor-poster", "U-editor-film", "U-editor-sejuk", "U-editor-tag", "U-editor-sheet", "U-editor-cari", "U-editor-mati", "U-editor-galeri", "U-lokasi", "U-diajukan", "U-saran",
   "P01-kartu", "P04-baris", "M01-memuat-halaman",
   ...FOTOGRAFER_LAYAR,
@@ -86,8 +87,11 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
   /* M01–M04: the stack. */
   const momen = mainWamPath.moments();
   switch (layar) {
-    case "M01": return at(momen, <MomenFeed {...stack({ startIndex: 0, demo: {} })} instanHref="/dev-preview/wam2026/momen?layar=M01-instan" />);
-    case "M01-instan": return at(mainWamPath.instan(), <MomenStack {...stack({ startIndex: 0, demo: { hint: true } })} />);
+    case "M01": return at(momen, <MomenFeed {...stack({ startIndex: 0, demo: {} })} peek={{ unseen: 5, thumbs: sampleFeedSemua.filter(photo => !photo.seen && !photo.mine).slice(0, 3) }} instanHref="/dev-preview/wam2026/momen?layar=M01-instan" />);
+    case "M01-instan-belum": return at(momen, <MomenFeed {...stack({ startIndex: 0, demo: {} })} peek={{ unseen: 0, thumbs: [] }} instanHref="/dev-preview/wam2026/momen?layar=M01-instan-kosong" />);
+    case "M01-instan-kosong": return at(mainWamPath.instan(), <MomenStack {...stack({ instan: true, items: [], total: 0, anyPhotos: false, startIndex: 0, demo: {} })} />);
+    case "M01-posting": return at(mainWamPath.moments({ foto: sampleFeedSemua[2].id }), <MomenStack {...stack({ mode: "galeri", demo: {} })} />);
+    case "M01-instan": return at(mainWamPath.instan(), <MomenStack {...stack({ instan: true, items: sampleFeedSemua.map(photo => ({ ...photo, caption: null, place: null })), startIndex: 0, demo: { hint: true } })} />);
     case "M01-sesi": return at(momen, <MomenStack {...stack({ mode: "sesi", session: sampleSessionIds.pemaparan, sessionTitle: "Pemaparan departemen", items: sampleFeedSemua.slice(8), startIndex: 0, demo: {} })} />);
     case "M01-reaksi-saya": return at(momen, <MomenStack {...stack({ items: withReactions(sampleFeedSemua, 2, sampleReactions(24, HEART)), demo: {} })} />);
     case "M01-reaksi-banyak": return at(momen, <MomenStack {...stack({ items: withReactions(sampleFeedSemua, 2, manyReactions), demo: {} })} />);
@@ -166,6 +170,8 @@ export default async function DevMomen({ searchParams }: { searchParams: Promise
     case "U01": return at(kamera, camera({ phase: "kamera", live: "contoh" }), "teamBuilding");
     case "U01-teks": return at(kamera, camera({ phase: "kamera", mode: "teks", font: "editorial", text: "Semangat hari kedua WAM 2026 di Kota Batu. Siap kumpul di aula utama." }), "teamBuilding");
     case "U01-umum": return at(kamera, camera({ phase: "kamera", live: "contoh" }, { now: new Date("2027-01-05T14:45:00+07:00") }), "teamBuilding");
+    case "U-instan": case "U-instan-jeda": return at(mainWamPath.camera({ ke: "instan" }), <CameraScreen sessions={sessions} nowIso={teamNow.toISOString()} absen migrated initialSession={null} demo={{ phase: "kamera", live: "contoh" }}
+      instan={{ nextAt: layar === "U-instan" ? null : new Date(teamNow.getTime() + 272_000).toISOString() }} />, "teamBuilding");
     case "U02": return at(kamera, <>{camera({ phase: "kamera", live: "contoh" })}<DemoToast text={sentText(1, lang)} sub={t(lang, "momen.cam.sentSession", { title: "Team building" })} action={t(lang, "momen.cam.undo")} secondary={t(lang, "ui.see")} timer thumb /></>, "teamBuilding");
     case "U02-dibatalkan": return at(kamera, <>{camera({ phase: "kamera", live: "contoh" })}<DemoToast text={t(lang, "momen.cam.cancelledOne")} tone="info" /></>, "teamBuilding");
     case "U03": return at(kamera, <>{camera({ phase: "kamera", live: "contoh", pill: 2, offline: true })}<DemoToast text={t(lang, "momen.cam.sendsOnline")} action="Batalkan" thumb /></>, "teamBuilding");

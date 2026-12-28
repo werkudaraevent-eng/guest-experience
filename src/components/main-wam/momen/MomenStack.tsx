@@ -10,7 +10,7 @@ import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import { clock, type Lang } from "@/lib/main-wam/i18n";
 import { HEART, myReaction, withReaction, type ReactionCount } from "@/lib/main-wam/momen/reactions";
 import { wibTime } from "@/lib/main-wam/rundown";
-import { createSeenQueue, refusedForGoodStatus, type SeenQueue } from "@/lib/main-wam/momen/seen";
+import type { SeenQueue } from "@/lib/main-wam/momen/seen";
 import { stackCountSpoken, type StackMode } from "@/lib/main-wam/momen/stack";
 import { type FeedAnswer, type FeedPhoto, type Reactor, type SessionFilter } from "@/lib/main-wam/momen/types";
 import type { PhotoStatus } from "@/lib/main-wam/types";
@@ -20,14 +20,10 @@ import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
 import { CommentsSheet } from "./CommentsSheet";
 import { DeletePhotoDialog, PhotoOptionsSheet, refusedForGood, ReportSheet } from "./MomenSheets";
 import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions";
+import { openSeenQueue } from "./seenSender";
 import { StackDeck } from "./StackDeck";
 import { MomenQueueRunner } from "./upload/QueueRunner";
 import css from "./momen.module.css";
-
-/*
- * Words of Instan n02/n03 that have no key in the dictionary yet (the i18n files belong to another change); both
- * languages here so the screen still follows the person's language.
- */
 
 /** The line under the owner's name: the known place (never an exact position) and the time it was taken, HH.MM WIB. */
 function bylineMeta(photo: FeedPhoto, lang: Lang): string {
@@ -42,6 +38,8 @@ function saveOf(photo: FeedPhoto): { href: string; name: string } {
 
 export type MomenStackProps = {
   mode: StackMode;
+  /** The photos are Instan: reactions only, and the camera here sends an Instan. False: Timeline posts opened one by one (comments and status stay). */
+  instan?: boolean;
   session: SessionFilter;
   /** The line's name of the session filter ("Pemaparan departemen", "Umum"). */
   sessionTitle: string | null;
@@ -78,19 +76,22 @@ function readFlag(key: string): boolean {
 }
 
 /**
- * Instan (FigCraft n02/n03/n07/n08, locked 23 Dec 2026): a dark screen of its own (no shell bar, no bottom nav).
- * Top: close, Galeri and Kamera. The photo is a big rounded card with the next unseen one peeking behind it; inside it the
- * caption and the reactions pill (a tap opens who reacted, n08). Under the card: the owner (name · kelompok, place · time),
- * the reaction cluster (four emoji and +, which opens every emoji in one grid, n07; not on one's own photo), then the
- * comment field and the comment count (both open the comments sheet). The stack holds only the photos not seen yet: a
- * photo that was in front counts as seen, and swiping it away says it stays in the Timeline (n03). At the end
- * "Kamu sudah lihat semua" with Buka Timeline, and a photo that comes in later appears there as new (a light poll).
+ * Instan (FigCraft n02/n03/n07/n08, locked 23 Dec 2026; photos of its own since 28 Dec 2026): a dark screen of its own (no
+ * shell bar, no bottom nav). Top: close, Galeri and Kamera (which sends an Instan). The photo is a big rounded card with the
+ * next unseen one peeking behind it; inside it the reactions pill (a tap opens who reacted, n08). Under the card: the owner
+ * (name · kelompok, time) and the reaction cluster (four emoji and +, which opens every emoji in one grid, n07; not on one's
+ * own photo). Nothing else, as Instants in Instagram: no sign, no status, no comments. The stack holds the photos not seen
+ * yet: a photo that was in front counts as seen. At the end "Kamu sudah lihat semua" with Buka Timeline, and a photo that
+ * comes in later appears there as new (a light poll).
+ * The same screen shows a Timeline post opened by itself (a toast, a note, ?foto=): then with its status and comments.
  * One reaction per person, a tap on the same emoji takes it back, a double tap on the photo is the red heart. "…" on the
  * photo: Laporkan foto (M04) or Hapus foto (one's own). The server gave the first page; more pages come five cards
  * ahead; seen photos are told to the server in small batches.
  */
 export function MomenStack(props: MomenStackProps) {
-  const { mode, session, mozaik, migrated } = props;
+  const { mode, session, mozaik, migrated, instan = false } = props;
+  const lihat = instan ? "instan" as const : undefined;
+  const cameraHref = mainWamPath.camera({ ke: lihat });
   const t = useT();
   const known = useKnown();
   const { lang } = useLang();
@@ -115,8 +116,6 @@ export function MomenStack(props: MomenStackProps) {
   const demo = props.demo;
   const [hiddenForMe, setHiddenForMe] = useState<Set<string>>(() => new Set(demo?.hiddenForMe && props.items[props.startIndex] ? [props.items[props.startIndex].id] : []));
   const [sheet, setSheet] = useState<"pilihan" | "lapor" | "hapus" | "daftar" | "komentar" | "reaksi" | null>(demo?.sheet ?? null);
-  /** The "Sudah dilihat" toast on screen, so the next swipe replaces it instead of piling them up. */
-  const seenToast = useRef<number | null>(null);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [deleting, setDeleting] = useState(false);
   const [spoken, setSpoken] = useState("");
@@ -144,14 +143,7 @@ export function MomenStack(props: MomenStackProps) {
    */
   useEffect(() => {
     if (demo) return;
-    let storage: Storage | null = null;
-    try { storage = window.localStorage; } catch { /* blocked: the queue lives in memory only */ }
-    const queue = createSeenQueue(async (ids, keepalive) => {
-      try {
-        const response = await fetch(mainWamApi.photosSeen, { method: "POST", credentials: "same-origin", keepalive, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
-        return response.ok || refusedForGoodStatus(response.status);
-      } catch { return false; }
-    }, storage);
+    const { queue, close } = openSeenQueue();
     seenQueue.current = queue;
     if (mode === "baru") {
       // Only what an earlier visit left queued (read now: the front photo is marked right after this, and stays in the stack).
@@ -165,17 +157,8 @@ export function MomenStack(props: MomenStackProps) {
       }
     }
     void queue.flush();
-    const timer = window.setInterval(() => void queue.flush(), 3000);
-    const away = () => { if (document.visibilityState === "hidden") void queue.flush(true); };
-    const leave = () => void queue.flush(true);
-    const back = () => void queue.flush();
-    document.addEventListener("visibilitychange", away);
-    window.addEventListener("pagehide", leave);
-    window.addEventListener("online", back);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", away); window.removeEventListener("pagehide", leave); window.removeEventListener("online", back);
-      void queue.flush(true);
+      close();
       seenQueue.current = null;
     };
   }, [demo, mode, start.items]);
@@ -196,7 +179,7 @@ export function MomenStack(props: MomenStackProps) {
       if (running || document.visibilityState === "hidden" || navigator.onLine === false) return;
       running = true;
       try {
-        const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ sebelum: "b~" }));
+        const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ lihat, sebelum: "b~" }));
         if (!alive) return;
         const fresh = data.items.filter(item => !item.seen && !marked.current.has(item.id) && !seenQueue.current?.has(item.id));
         if (!fresh.length) return;
@@ -211,30 +194,25 @@ export function MomenStack(props: MomenStackProps) {
     document.addEventListener("visibilitychange", visible);
     window.addEventListener("online", back);
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", visible); window.removeEventListener("online", back); };
-  }, [waitingForNew]);
+  }, [waitingForNew, lihat]);
 
   /* More photos, five cards ahead (keyset cursor from the server). */
   const loadMore = useCallback(async () => {
     if (!next || loading) return;
     setLoading(true);
     try {
-      const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ sesi: session ?? undefined, sebelum: next }));
+      const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ lihat, sesi: session ?? undefined, sebelum: next }));
       // Photos seen meanwhile (this visit, or a mark still queued) do not come back into the stack.
       const stays = (item: FeedPhoto) => mode !== "baru" || (!item.seen && !seenQueue.current?.has(item.id) && !marked.current.has(item.id));
       setItems(list => [...list, ...data.items.filter(item => stays(item) && !list.some(other => other.id === item.id))]);
       setNext(data.next);
       setLoadError(false);
     } catch { setLoadError(true); } finally { setLoading(false); }
-  }, [next, loading, session, mode]);
+  }, [next, loading, session, mode, lihat]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- starts a request (its "loading" flag), not derived state
   useEffect(() => { if (!demo && next && !loading && !loadError && items.length - index <= 5) void loadMore(); }, [items.length, index, next, loading, loadError, loadMore, demo]);
 
   function move(to: number, how: "swipe" | "key") {
-    // Swiped past (n03): the photo leaves the stack of new ones but stays in the Timeline. Not at the end: the panel says it.
-    if (mode === "baru" && to > index && to < items.length) {
-      if (seenToast.current !== null) toast.dismiss(seenToast.current);
-      seenToast.current = toast.show({ text: t("momen.instan.seen"), tone: "plain", duration: 2500 });
-    }
     setIndex(to);
     if (how !== "swipe") setSpoken(to >= items.length ? t("momen.stack.seenAll") : stackCountSpoken(mode, props.offset + to, total, lang));
     if (!hintSeen) { setHintSeen(true); try { window.localStorage.setItem(HINT_KEY, "1"); } catch { /* not kept */ } }
@@ -296,6 +274,7 @@ export function MomenStack(props: MomenStackProps) {
     } finally { setDeleting(false); }
   }
 
+  const takeLabel = t(instan ? "momen.instan.take" : "momen.takePhoto");
   /* What stands in the front card's place. */
   const backHref = mainWamPath.moments({ sesi: session ?? undefined });
   let panel: ReactNode = null;
@@ -318,8 +297,8 @@ export function MomenStack(props: MomenStackProps) {
     panel = <><IconBox icon={Images} size={64} round /><h2 className={css.panelTitle}>{session ? t("momen.stack.sessionEmpty") : t("momen.noneYet")}</h2>
       {session
         ? <Button variant="tonal" size="m" onClick={allSessions}>{t("momen.allSessions")}</Button>
-        : <><p className={css.panelBody}>{t("momen.stack.beFirst", { event: props.eventName })}</p>
-          <Button variant="tonal" size="m" icon={Plus} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button></>}</>;
+        : <><p className={css.panelBody}>{instan ? t("momen.instan.beFirst") : t("momen.stack.beFirst", { event: props.eventName })}</p>
+          <Button variant="tonal" size="m" icon={Plus} href={cameraHref}>{takeLabel}</Button></>}</>;
   } else if (!current && next) {
     panel = loadError
       ? <><IconBox icon={CloudOff} size={64} round /><h2 className={css.panelTitle}>{t("momen.stack.loadFailed")}</h2><Button variant="tonal" size="m" onClick={() => { setLoadError(false); void loadMore(); }}>{t("shell.retry")}</Button></>
@@ -330,7 +309,7 @@ export function MomenStack(props: MomenStackProps) {
       <p className={css.panelBody}>{t("momen.stack.seenAllBody")}</p>
       <div className={css.panelActions}>
         <Button block href={mainWamPath.moments()}>{t("momen.instan.openTimeline")}</Button>
-        <Button block variant="tonal" icon={Plus} href={mainWamPath.camera()}>{t("momen.takePhoto")}</Button>
+        <Button block variant="tonal" icon={Plus} href={cameraHref}>{takeLabel}</Button>
       </div></>;
   }
 
@@ -352,7 +331,7 @@ export function MomenStack(props: MomenStackProps) {
           onClick={event => { if (window.history.length > 1) { event.preventDefault(); router.back(); } }} />
         <span className={css.barEnd}>
           <IconButton icon={Images} label={t("momen.gallery")} href={mainWamPath.gallery()} />
-          <IconButton icon={Camera} label={t("momen.takePhoto")} href={mainWamPath.camera()} />
+          <IconButton icon={Camera} label={takeLabel} href={cameraHref} />
         </span>
       </div>
       {!online && <Banner tone="offline" className={css.banner}>{t("momen.stack.offline")}</Banner>}
@@ -360,7 +339,7 @@ export function MomenStack(props: MomenStackProps) {
       <div className={css.stage}>
       <StackDeck items={noCard ? [] : items} index={noCard ? 0 : index} onIndex={move} onLike={photo => { if (myReaction(reactionsOf(photo)) !== HEART) void react(photo, HEART); }}
         onReactors={() => setSheet("daftar")} onOptions={photoActions ? () => setSheet("pilihan") : undefined} reactionsOf={reactionsOf} me={props.me} now={now} panel={panel}
-        label={t("ui.moments")} describe={at => stackCountSpoken(mode, props.offset + at, total, lang)} seenTag={mode === "galeri"} />
+        label={t(instan ? "momen.instan.title" : "ui.moments")} describe={at => stackCountSpoken(mode, props.offset + at, total, lang)} seenTag={mode === "galeri"} />
 
       {photoActions && <div className={css.byline}>
         <Avatar name={current!.owner.name} photo={current!.owner.photo} size={32} />
@@ -377,7 +356,7 @@ export function MomenStack(props: MomenStackProps) {
         {ownHiddenOptions && <IconButton icon={Ellipsis} label={t("momen.photoOptions")} onClick={() => setSheet("pilihan")} />}
       </div>
 
-      {photoActions && <div className={css.commentRow}>
+      {photoActions && !instan && <div className={css.commentRow}>
         <button type="button" className={css.commentField} aria-haspopup="dialog" onClick={() => setSheet("komentar")}>{commentLabel}</button>
         <button type="button" className={css.commentCount} aria-haspopup="dialog" aria-label={t("momen.instan.comments", { n: commentCountOf(current!) })} onClick={() => setSheet("komentar")}>
           <MessageCircle aria-hidden /><span aria-hidden>{commentCountOf(current!)}</span>
@@ -388,8 +367,8 @@ export function MomenStack(props: MomenStackProps) {
 
     {current && <ReactorsSheet open={sheet === "daftar"} onClose={() => setSheet(null)} photoId={current.id} demo={demo?.reactors}
       onRemove={async emoji => { if (!current.mine && myReaction(reactionsOf(current)) === emoji) await react(current, emoji); }} />}
-    <CommentsSheet open={sheet === "komentar"} onClose={() => setSheet(null)} photo={current} me={props.me} demo={!!demo}
-      onCountChange={(photoId, count) => setCommentCounts(prev => ({ ...prev, [photoId]: count }))} />
+    {!instan && <CommentsSheet open={sheet === "komentar"} onClose={() => setSheet(null)} photo={current} me={props.me} demo={!!demo}
+      onCountChange={(photoId, count) => setCommentCounts(prev => ({ ...prev, [photoId]: count }))} />}
     {current && <PhotoOptionsSheet open={sheet === "pilihan"} onClose={() => setSheet(null)} owner={current.owner.name} mine={current.mine} save={saveOf(current)}
       onReport={() => setSheet("lapor")} onDelete={() => setSheet("hapus")} />}
     {current && !current.mine && <ReactionPickerSheet open={sheet === "reaksi"} onClose={() => setSheet(null)} chosen={chosen} onPick={emoji => void react(current, emoji)} />}

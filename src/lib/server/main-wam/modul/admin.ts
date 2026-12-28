@@ -10,6 +10,7 @@ import { readAllPages, withRange } from "../../postgrest";
 import { isR2Configured, presignDownload } from "../../r2";
 import { createPrivilegedClient } from "../../supabase/admin";
 import { mwFail, mwMissing } from "../errors";
+import { instanAmong } from "../momen/instan";
 import { mainWamPeople } from "../people";
 import { allSessionsReal as allSessions, awardApprovals, awardCategories, listGroupsReal as listGroups, silentQuestions, silentResults } from "../read";
 import { voteCounts } from "./awards";
@@ -54,7 +55,8 @@ async function likedPhotos(limit = 60): Promise<AdminPhoto[]> {
   if (error) return [];
   const people = await mainWamPeople();
   const storage = isR2Configured();
-  const rows = (data ?? []) as { id: string; owner_id: string; thumb_key: string | null; file_key: string }[];
+  const instan = await instanAmong(top); // Foto Momen terbaik is about the Timeline
+  const rows = ((data ?? []) as { id: string; owner_id: string; thumb_key: string | null; file_key: string }[]).filter(row => !instan.has(row.id));
   const photos = await Promise.all(rows.map(async row => ({
     id: row.id, owner: people.get(row.owner_id)?.fullName ?? "Peserta", reactions: counts.get(row.id) ?? 0,
     src: storage ? await presignDownload(row.thumb_key ?? row.file_key, { seconds: 1800 }).catch(() => null) : null,
@@ -129,7 +131,8 @@ async function nominablePhotos(ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
   const { data, error } = await db().from("mw_photos").select("id").in("id", ids).eq("status", "tampil").eq("audience", "semua");
   if (error) mwFail(error);
-  return new Set(((data ?? []) as { id: string }[]).map(row => row.id));
+  const instan = await instanAmong(ids);
+  return new Set(((data ?? []) as { id: string }[]).map(row => row.id).filter(id => !instan.has(id)));
 }
 
 /**

@@ -8,7 +8,7 @@ import { listFeed, sessionCounts } from "@/lib/server/main-wam/momen/feed";
 export const dynamic = "force-dynamic";
 
 /**
- * GET ?lihat=semua|kelompok|saya&sesi=<id>|umum&sebelum=<cursor>: one page of the stack (cursor
+ * GET ?lihat=semua|instan|saya&sesi=<id>|umum&sebelum=<cursor>: one page of the stack (cursor
  * "b~…" or "r~…": every photo, the unseen ones first, then the seen and the person's own) or the gallery (none, or "s~…"). The first page also carries the
  * total and "Saring sesi" counts. Kelompok photos only for the person's own kelompok (server side).
  */
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     const first = !cursor.at;
     const [page, sessions] = await Promise.all([
       listFeed(context, { view, session, mode: cursor.mode, cursor: cursor.at && cursor.id ? { at: cursor.at, id: cursor.id, rest: cursor.rest } : null, limit: cursor.mode === "baru" ? STACK_PAGE : GALLERY_PAGE }),
-      first ? sessionCounts(context, view) : Promise.resolve(null),
+      first && view !== "instan" ? sessionCounts(context, view) : Promise.resolve(null),
     ]);
     return success<FeedAnswer>({ items: page.items, next: page.next, total: first ? page.total : null, sessions, migrated: page.migrated }, "Foto dimuat.");
   });

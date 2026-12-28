@@ -57,7 +57,7 @@ export async function demoFeed(context: MainWamContext, query: DemoQuery): Promi
   // The sample is one page: a request for more (a cursor) or for newer ones finds none.
   if (query.cursor || query.direction === "newer") return { items: [], next: null, total: 0, migrated: true };
   const all = samplePhotoList(context)
-    .filter(photo => (query.view === "saya" ? photo.mine : true))
+    .filter((photo, index) => (query.view === "saya" ? photo.mine : query.view === "instan" ? index % 3 === 0 : true))
     .filter(photo => (query.session === null ? true : query.session === UMUM ? photo.sessionId === null : photo.sessionId === query.session));
   return { items: all.slice(0, query.limit), next: null, total: all.length, migrated: true };
 }

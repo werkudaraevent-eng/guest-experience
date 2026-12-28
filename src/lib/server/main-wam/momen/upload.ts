@@ -12,6 +12,7 @@ import type { MainWamContext } from "../gate";
 import { allSessions } from "../read";
 import { scheduleAfterMomenSaved } from "../misi/deteksi";
 import { personLimit, photoRecord } from "./feed";
+import { INSTAN_MIGRATION, requireInstanGap } from "./instan";
 import { checkUploaded, keepUploaded, photoIdFor, removePhotoFiles, removeUploads, storageReady, tokenMatches, uploadAddresses, uploadToken, type PhotoKeys } from "./storage";
 
 /*
@@ -24,7 +25,7 @@ import { checkUploaded, keepUploaded, photoIdFor, removePhotoFiles, removeUpload
  *      photo's own keys, keeps the photo and removes the uploads; others see it 5 seconds later (Batalkan).
  * Every step can run again: a photo sent twice (a retry, a queue after a lost answer) is kept once.
  * Two optional extras ride along (KONTRAK §13): the friends tagged and, when the person switched "Tandai lokasi" on,
- * a coarse position. After the answer, misi/deteksi.ts keeps them and recognises the missions the photo meets.
+ * a coarse position. An Instan (instan.ts) carries none of it: one every five minutes, no session, status, tags, points or missions. After the answer, misi/deteksi.ts keeps them and recognises the missions the photo meets.
  */
 
 const db = () => createPrivilegedClient();
@@ -54,6 +55,7 @@ export async function startUpload(context: MainWamContext, input: PhotoStart, no
   const id = photoIdFor(context.viewer.id, input.clientId);
   const kept = await photoRecord(id);
   if (kept) return { kind: "selesai", id: kept.id, visibleAt: kept.visibleAt };
+  if (input.instan) await requireInstanGap(context.viewer.id, now);
   await personLimit("mw-foto-unggah", context.viewer.id, PHOTOS_PER_10_MINUTES * 2);
   const recent = await sentRecently(context.viewer.id, now);
   if (recent.tenMinutes >= PHOTOS_PER_10_MINUTES) throw new ServiceError(429, `Paling banyak ${PHOTOS_PER_10_MINUTES} foto per 10 menit. Foto ini menunggu dan terkirim sendiri nanti.`);
@@ -71,7 +73,9 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
   if (!tokenMatches(input.token, { id, ...sizes, width: input.width, height: input.height }, now.getTime())) throw unknownUpload();
   const kept = await photoRecord(id);
   if (kept) return { id: kept.id, visibleAt: kept.visibleAt };
-  const sessionId = await keptSession(input.sessionId);
+  const instan = input.instan ?? false;
+  if (instan) await requireInstanGap(context.viewer.id, now);
+  const sessionId = instan ? null : await keptSession(input.sessionId);
   // A repeat that lost the race (an answer lost, the queue sent it again): the first one kept the
   // photo and removed the uploads, so this one finds them gone. Its answer is the kept photo.
   const keptMeanwhile = async () => { const again = await photoRecord(id); return again ? { id: again.id, visibleAt: again.visibleAt } : null; };
@@ -85,9 +89,9 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
   const baseRow = {
     id, owner_id: context.viewer.id, client_id: input.clientId.toLowerCase(), audience: "semua", group_id: null, session_id: sessionId,
     file_key: keys.besar, thumb_key: keys.kecil, tile_key: keys.ubin, size: input.size, width: input.width, height: input.height,
-    taken_at: keptTakenAt(input.takenAt, now),
+    taken_at: keptTakenAt(input.takenAt, now), ...(instan ? { instan: true } : {}),
   };
-  const caption = input.caption?.trim() || null;
+  const caption = instan ? null : input.caption?.trim() || null;
   let { data, error } = await db().from("mw_photos").insert(caption ? { ...baseRow, caption } : baseRow).select("id,visible_at").single();
   // Backward compatible before 202612190001_main_wam_momen_timeline.sql adds `caption`.
   if (error?.code === "42703" && caption) {
@@ -97,7 +101,7 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
     // The same photo confirmed twice at once: the first one kept it.
     if (error.code === "23505") { const again = await keptMeanwhile(); if (again) { await removeUploads(id); return again; } }
     await removePhotoFiles(id);
-    mwFail(error as DbError, MOMEN_AREA_MIGRATION);
+    mwFail(error as DbError, instan ? INSTAN_MIGRATION : MOMEN_AREA_MIGRATION);
   }
   if (!data) {
     await removePhotoFiles(id);
@@ -105,6 +109,7 @@ export async function confirmUpload(context: MainWamContext, input: PhotoConfirm
   }
   // Kept: the uploads under tmp/ are no longer needed (if this fails, the lifecycle rule removes them).
   await removeUploads(id);
+  if (instan) return { id: data.id as string, visibleAt: data.visible_at as string };
   // Its points (Momen, and the gratitude bonus of its status) are given once the answer is sent too. A Navigator WAM's photo earns none.
   if (!isNavigator(context.viewer)) scheduleMomenPoints(context.viewer.id, { id: data.id as string, caption, cardText: input.cardText?.trim() || null });
   // The tags, the position and the missions this photo meets are looked after once the answer is sent: they never slow, or fail, the photo.

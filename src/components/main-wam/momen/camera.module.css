@@ -60,6 +60,7 @@
 .shutter:disabled::before { background: color-mix(in srgb, var(--mw-text-1) 20%, transparent); }
 /* One quiet line under the controls: where the sign, the colour and the tags are set. */
 .next { margin: calc(-1 * var(--mw-space-8)) 0 0; padding: 0 var(--mw-space-16); text-align: center; font: var(--mw-type-caption); color: var(--mw-text-2); overflow-wrap: anywhere; text-wrap: balance; }
+.next[data-wait] { font: var(--mw-type-label); color: var(--mw-text-1); font-variant-numeric: tabular-nums; }
 .hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 /* O04: the pre-permission, in the app's theme, before the camera. */

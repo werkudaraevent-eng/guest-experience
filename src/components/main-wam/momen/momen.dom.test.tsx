@@ -335,10 +335,16 @@ describe("the stack", () => {
     expect(screen.getByRole("dialog", { name: "Komentar" })).toBeTruthy();
   });
 
-  it("swiping a photo away says it stays in the Timeline (n03)", async () => {
-    render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
-    fireEvent.keyDown(screen.getByRole("region", { name: "Momen" }), { key: "ArrowRight" });
-    expect(await screen.findByText("Sudah dilihat. Tetap ada di Timeline.")).toBeTruthy();
+  it("Instan has reactions and nothing else: no status, no comments, and its camera sends an Instan", () => {
+    const { container } = render(<ToastProvider><MomenStack {...props} instan /></ToastProvider>);
+    expect(screen.getByRole("region", { name: "Instan" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Reaksi cepat" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /komentar/i })).toBeNull();
+    expect(container.querySelector('a[href$="/momen/kamera?ke=instan"]')).toBeTruthy();
+    cleanup();
+    const post = render(<ToastProvider><MomenStack {...props} /></ToastProvider>);
+    expect(post.container.querySelector('a[href*="ke=instan"]')).toBeNull();
+    expect(screen.getAllByRole("button", { name: /komentar/i }).length).toBeGreaterThan(0);
   });
 
   it("a photo the server still sends as seen is not in the stack (an older database), and the start follows the photos left", () => {

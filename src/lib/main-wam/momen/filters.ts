@@ -16,10 +16,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
 const one = (value: string | string[] | undefined | null) => (Array.isArray(value) ? value[0] : value) ?? undefined;
 
-/** ?lihat=: Semua (default) or Fotoku (gallery only). There is no Kelompokku any more: every photo is for everyone. */
+/** ?lihat=: Semua (default), Instan or Fotoku (gallery only). There is no Kelompokku any more: every photo is for everyone. */
 export function parseView(raw: string | string[] | undefined | null, allowSaya = true): FeedView {
   const value = one(raw);
   if (value === "saya" && allowSaya) return "saya";
+  if (value === "instan") return "instan";
   return "semua";
 }
 
@@ -76,8 +77,9 @@ export const MAX_TILE_BYTES = 60 * 1024;
 /** How many photos one person may send: per 10 minutes and per day (RISET §11). */
 export const PHOTOS_PER_10_MINUTES = 30;
 export const PHOTOS_PER_DAY = 200;
-/** Max characters for photo status/caption and text-card posts. */
-/** Owner, 23 Dec 2026: one limit for Instan and Timeline (the same post shows in both). */
+/** Owner, 28 Dec 2026: anyone may send an Instan, one every five minutes. */
+export const INSTAN_GAP_MINUTES = 5;
+/** Max characters for a Timeline post's status and a text card (owner, 23 Dec 2026). */
 export const CAPTION_MAX = 120;
 /** How many reports one person may send per 10 minutes (RISET §8: an attack is not a report). */
 export const REPORTS_PER_10_MINUTES = 10;
@@ -109,6 +111,8 @@ export const photoStartSchema = z.object({
   geo: photoGeoSchema.nullable().default(null),
   /** Picked from the gallery (not the camera): never a "foto langsung", and no position is kept. */
   gallery: z.boolean().default(false),
+  /** An Instan (sent from the Instan screen), not a Timeline post: no status, tags, position or session is kept with it. */
+  instan: z.boolean().default(false),
   /** Optional status or description attached to the post. */
   caption: z.string().trim().max(CAPTION_MAX, "Status maksimal 120 karakter.").nullable().optional(),
   /**
@@ -117,7 +121,7 @@ export const photoStartSchema = z.object({
    */
   cardText: z.string().trim().max(CAPTION_MAX, "Teks kartu maksimal 120 karakter.").nullable().optional(),
 });
-/** What the phone sends (tags, geo and gallery may be left out: the schema fills them in). */
+/** What the phone sends (tags, geo, gallery and instan may be left out: the schema fills them in). */
 export type PhotoStart = z.input<typeof photoStartSchema>;
 export const photoConfirmSchema = photoStartSchema.extend({
   token: z.string().regex(/^\d{10,13}\.[0-9a-f]{64}$/, "Unggahan tidak dikenali. Ulangi dari awal."),

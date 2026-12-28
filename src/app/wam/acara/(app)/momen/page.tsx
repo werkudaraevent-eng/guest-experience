@@ -3,6 +3,7 @@ import { MomenFeed } from "@/components/main-wam/momen/MomenFeed";
 import { KeepScreen } from "@/components/main-wam/shell";
 import { mainWamPath } from "@/lib/routes";
 import { requireMainWamPage } from "@/lib/server/main-wam/gate";
+import { instanPeek } from "@/lib/server/main-wam/momen/instan";
 import { stackScreen } from "@/lib/server/main-wam/momen/screens";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,6 @@ export default async function MomenPage({ searchParams }: { searchParams: Promis
     redirect(mainWamPath.instan({ sesi, foto }));
   }
   const context = await requireMainWamPage(mainWamPath.moments({ sesi }));
-  const screen = await stackScreen(context, search, new Date(), { feedMode: "semua" });
-  return <KeepScreen><MomenFeed key={`${screen.mode}|${screen.session ?? ""}`} {...screen} /></KeepScreen>;
+  const [screen, peek] = await Promise.all([stackScreen(context, search, new Date(), { feedMode: "semua" }), instanPeek(context).catch(() => null)]);
+  return <KeepScreen><MomenFeed key={`${screen.mode}|${screen.session ?? ""}`} {...screen} peek={peek} /></KeepScreen>;
 }

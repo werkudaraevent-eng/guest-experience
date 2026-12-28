@@ -90,6 +90,12 @@ export const flushedText = (count: number, lang: Lang = "id") => (count > 1 ? t(
 /** U03 pill on the viewfinder: "Offline · 2 foto antre", or just the queue while it retries. */
 export const queuedPill = (count: number, offline: boolean, lang: Lang = "id") => t(lang, offline ? "momen.queuedOffline" : "momen.queued", { count });
 
+/** What is left until the next Instan: "4.05" (minutes, seconds). */
+export function instanWait(ms: number): string {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}.${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /** "12 foto baru" on Beranda's card. */
 export function newPhotosText(unseen: number, total: number, lang: Lang = "id"): string {
   if (unseen > 0) return t(lang, "momen.newPhotos", { n: unseen });

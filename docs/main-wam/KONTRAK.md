@@ -1068,3 +1068,16 @@ Pilihan (21c) semula menumpang pengumuman dan tidak bisa diubah sesudah dikirim.
 - **Atur kuota** (`/kelola/pilihan/[id]/atur`, `PUT /api/wam/acara/kelola/pilihan/[id]`): total, kuota dan nama tiap pilihan, tambah atau hapus pilihan, dan jam tutup (paling lama 14 hari ke depan), disimpan sekaligus oleh `mw_choice_edit` di bawah kunci yang sama dengan jawaban. Kuota tidak bisa di bawah jumlah yang sudah memilih, dan pilihan yang sudah dipilih tidak bisa dihapus.
 - **Kosongkan semua jawaban** menghapus jawaban percobaan sebelum dibuka ke semua peserta. Tidak bisa dikembalikan, jadi bertanya dulu.
 - Belum ada layar untuk membuat pilihan `peserta` yang baru: dibuat lewat SQL. Yang dibuat dari Pengumuman tetap `penerima`, dan bisa diatur dengan cara yang sama.
+
+## Instan dipisah dari Timeline (28 Des 2026, permintaan pemilik)
+
+Pemilik: "tidak di samakan dengan yang timeline, instant bebas upload foto dengan jeda 5 menit saja dan tidak ada signature, benar-benar seperti di IG Instant hanya reaction", lalu "alur posting lewat page nya". Menggantikan bagian keputusan 30 yang membuat Instan sebagai tampilan lain dari foto Timeline.
+
+- **Data**: `mw_photos.instan` (migrasi `202612280020_main_wam_instan_terpisah.sql`). `mw_photos_for`: `semua` dan `kelompok` tanpa Instan, `instan` hanya Instan, `saya` keduanya (supaya pemiliknya bisa menyimpan dan menghapus). Mozaik hanya memakai foto Timeline. Foto yang sudah ada tetap di Timeline.
+- **Sebelum migrasi**: Timeline berjalan seperti biasa; pintu Instan di pojok Timeline tidak tampil dan mengirim Instan ditolak (503). Instan tidak pernah tersimpan sebagai posting Timeline.
+- **Posting mengikuti halaman**: tombol Posting di Timeline membuka `/momen/kamera`, tombol kamera di Instan membuka `/momen/kamera?ke=instan`. Tidak ada pilihan tujuan.
+- **Kamera Instan**: foto langsung terkirim, dengan 5 detik untuk membatalkan. Tanpa editor, Sign, warna, status, tag, tag sesi, lokasi, dan kartu Teks. Satu foto tiap kali, dari kamera atau galeri.
+- **Jeda**: 5 menit per orang (`INSTAN_GAP_MINUTES`), diperiksa server saat mulai dan saat menyimpan (429), dihitung dari Instan terakhir yang masih ada. Instan yang dihapus mengembalikan gilirannya.
+- **Hanya reaksi**: tidak ada komentar, juga di API (409). Laporan, sembunyikan, dan hapus tetap ada.
+- **Poin dan misi**: mengirim Instan tidak memberi poin dan tidak dihitung untuk misi; tidak bisa dinominasikan. Reaksi di Instan tetap mendapat poin kecil reaksi.
+- **Timeline**: posting yang terlihat ditandai sudah dilihat (dulu hanya Instan yang menandai), dan **Muat lagi** membuka posting lama. Sebelumnya Timeline berhenti di 20 posting terbaru.
