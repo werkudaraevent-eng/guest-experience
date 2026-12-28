@@ -6,9 +6,9 @@ export const MENU = {
   berangkat: { id: "00000000-0000-4000-8220-000000000001", title: "Menu kereta berangkat", body: "Untuk makan siang di kereta Malioboro, Selasa, 5 Januari.", closesAt: "2027-01-03T18:00:00+07:00", reached: 56,
     menu: [["Nasi Campur Ayam", "nasi-campur-ayam"], ["Nasi Campur Daging Bali", "nasi-campur-daging-bali"]] },
   pulang: { id: "00000000-0000-4000-8220-000000000002", title: "Menu kereta pulang", body: "Untuk makan malam di kereta Malabar, Jumat, 8 Januari. Semua dari Sego Tempong Cak Uut, dan sambal tempongnya pedas.", closesAt: "2027-01-06T18:00:00+07:00", reached: 55,
-    menu: [["Sego Tempong Paru Balado", "cakuut-paru-balado"], ["Sego Tempong Tuna", "cakuut-tuna"], ["Sego Tempong Cumi Hitam", "cakuut-cumi-hitam"], ["Sego Tempong Ayam Goreng", "cakuut-ayam-goreng"],
-      ["Sego Tempong Ndog Cit", "cakuut-ndog-cit"], ["Sego Tempong Ayam Ndog Cit", "cakuut-ayam-ndog-cit"], ["Sego Tempong Ayam Kampung Ndog Cit", "cakuut-ayam-kampung-ndog-cit"], ["Sego Tempong Ayam Kampung", "cakuut-ayam-kampung"],
-      ["Sego Tempong Jeroan Sapi", "cakuut-jeroan-sapi"], ["Sego Tempong Udang Sunduk", "cakuut-udang-sunduk"], ["Sego Tempong Lele", "cakuut-lele"], ["Sego Lodeh Tewel Komplit", "cakuut-lodeh-tewel"]] },
+    menu: [["Sego Tempong Paru Balado", "cakuut-paru-balado"], ["Sego Tempong Tuna", "cakuut-tuna"], ["Sego Tempong Ayam Goreng Pete", "cakuut-ayam-goreng"],
+      ["Sego Tempong Ayam Goreng Ndog Cit", "cakuut-ayam-ndog-cit"], ["Sego Tempong Ayam Kampung", "cakuut-ayam-kampung"],
+      ["Sego Tempong Jeroan Sapi", "cakuut-jeroan-sapi"], ["Sego Tempong Udang Sunduk", "cakuut-udang-sunduk"], ["Sego Tempong Lele", "cakuut-lele"]] },
 } as const;
 
 export type Way = keyof typeof MENU;
