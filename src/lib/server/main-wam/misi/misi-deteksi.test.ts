@@ -30,7 +30,7 @@ const state = vi.hoisted(() => ({
   missions: [] as unknown[], completions: [] as unknown[], pool: new Map<string, unknown>(), signals: new Map<string, unknown>(), detections: [] as unknown[],
   pref: { on: true, stored: true }, photos: new Map<string, unknown>(), kept: [] as { row: Record<string, unknown>; status: string }[], recorded: [] as unknown[], notes: [] as Record<string, unknown>[],
   savedSignals: [] as unknown[], savedTags: [] as unknown[], told: [] as unknown[], checked: [] as unknown[], deletions: [] as unknown[], updates: [] as Record<string, unknown>[], taggedRows: [] as unknown[], keepFails: false, completionRow: null as unknown,
-  jobs: [] as Promise<unknown>[], afterThrows: false, order: [] as string[], removedRows: [] as unknown[],
+  jobs: [] as Promise<unknown>[], afterThrows: false, order: [] as string[], removedRows: [] as unknown[], instan: new Set<string>(),
 }));
 
 vi.mock("next/server", () => ({ after: (work: () => Promise<unknown>) => { if (state.afterThrows) throw new Error("no request"); state.jobs.push(work()); } }));
@@ -53,6 +53,8 @@ vi.mock("./actions", () => ({
     return { id: `c-${state.kept.length}`, missionId: found.mission.id, employeeId: ME, status, attempts: row.attempts, photoId: row.photo_id, checkResult: row.check_result, hasProof: false } as unknown as MwCompletion;
   },
 }));
+// Which of the photos are Instan (momen/instan.ts); an Instan never counts for a mission.
+vi.mock("../momen/instan", () => ({ instanAmong: async (ids: string[]) => new Set(ids.filter(id => state.instan.has(id))) }));
 vi.mock("../momen/feed", () => ({ photoRecord: async (id: string) => state.photos.get(id) ?? null }));
 vi.mock("./storage", () => ({ proofAddress: async (key: string) => `https://r2/${key}?get` }));
 vi.mock("./deteksi-store", () => ({
@@ -285,6 +287,10 @@ describe("Periksa fotoku", () => {
     state.signals.set(rows[0].id, { photoId: rows[0].id, live: true, geo: null, checkedAt: "2027-01-05T08:00:00Z" });
     const answer = await checkMyPhotos(context());
     expect(answer.checked).toBe(2);
+    state.signals.clear();
+    state.instan = new Set(rows.slice(0, 2).map(row => row.id));
+    expect((await checkMyPhotos(context())).checked).toBe(1);
+    state.instan = new Set();
   });
 });
 

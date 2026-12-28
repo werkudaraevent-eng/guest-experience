@@ -49,7 +49,7 @@ beforeEach(() => {
     mw_group_members: [ME, "a", "b", "c"].map(id => ({ employee_id: id, group_id: "g1" })),
     mw_point_entries: [
       entry("e1", "misi", 60, { mission_id: "m1" }), entry("e2", "misi", 100, { mission_id: "km1" }), entry("e3", "momen", 20), entry("e4", "gratitude", 35),
-      entry("e5", "karbon", 30), entry("e8", "interaksi", 12), entry("e6", "manual", 10, { note: "Bantu registrasi" }), entry("e7", "misi", 60, { employee_id: "a", mission_id: "m1" }),
+      entry("e5", "karbon", 30), entry("e8", "interaksi", 12), entry("e9", "instan", 5), entry("e6", "manual", 10, { note: "Bantu registrasi" }), entry("e7", "misi", 60, { employee_id: "a", mission_id: "m1" }),
     ],
   };
 });
@@ -57,10 +57,10 @@ beforeEach(() => {
 describe("pointHistory", () => {
   it("gives the sender of a Misi kelompok the even share, not the whole mission, and the parts add up to the total", async () => {
     const mine = await pointHistory(ME);
-    expect(mine.parts).toEqual({ mandiri: 60, share: 25, momen: 67, karbon: 30, manual: 10 });
-    expect(mine.total).toBe(192);
+    expect(mine.parts).toEqual({ mandiri: 60, share: 25, momen: 72, karbon: 30, manual: 10 });
+    expect(mine.total).toBe(197);
     expect(Object.values(mine.parts).reduce((sum, points) => sum + points, 0)).toBe(mine.total);
-    expect(mine.rows.map(row => row.label)).toEqual(["Tugu apel", "Posting Momen", "Bonus gratitude", "Jejak karbon", "Reaksi dan komentar", "Bantu registrasi"]);
+    expect(mine.rows.map(row => row.label)).toEqual(["Tugu apel", "Posting Momen", "Bonus gratitude", "Jejak karbon", "Reaksi dan komentar", "Posting Instan", "Bantu registrasi"]);
   });
 
   it("gives a groupmate who sent nothing the same share", async () => {

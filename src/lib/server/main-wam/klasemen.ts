@@ -23,7 +23,7 @@ import { voteStandings } from "./vote";
  *            of every line and of the full board: the same total its board shows (bingoTotal)
  *   wahana   the points of every ride it has an approved ("sah") photo for, once per ride
  *   misi     its Misi kelompok in full (the highest entry per mission) plus the average of its members' Misi mandiri
- *   momen    the average of its members' Momen posts, gratitude bonuses, reactions and comments; karbon: of their Jejak karbon
+ *   momen    the average of its members' Momen posts, Instan, gratitude bonuses, reactions and comments; karbon: of their Jejak karbon
  *   karaoke  per performance: the average of every vote (its scores by the criteria's share), a BOD's counting the same,
  *            or the audience's and the BOD's average mixed by the BOD weight of mw_karaoke_state when Admin set one,
  *            x 10; nothing with "Ikut klasemen" off (karaokePoints)
@@ -92,7 +92,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     if (!group) continue;
     if (row.mission_id && shared.has(row.mission_id)) { const key = `${group}|${row.mission_id}`; best.set(key, Math.max(best.get(key) ?? 0, row.points ?? 0)); continue; }
     if (row.kind === "misi") addOwn(own.misi, group, row.points);
-    else if (row.kind === "momen" || row.kind === "gratitude" || row.kind === "interaksi") addOwn(own.momen, group, row.points);
+    else if (row.kind === "momen" || row.kind === "gratitude" || row.kind === "interaksi" || row.kind === "instan") addOwn(own.momen, group, row.points);
     else if (row.kind === "karbon") addOwn(own.karbon, group, row.points);
   }
   for (const [key, points] of best) add(key.split("|")[0], "misi", points);

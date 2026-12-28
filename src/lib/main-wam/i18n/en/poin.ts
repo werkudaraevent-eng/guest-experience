@@ -37,6 +37,7 @@ export const enPoin = {
   "poin.kind.gratitude": "Gratitude bonus",
   "poin.kind.karbon": "Carbon footprint",
   "poin.kind.interaksi": "Reactions and comments",
+  "poin.kind.instan": "Instant post",
 
   "poin.hint.momen": "+{n} points per post · a bonus of up to +{max} when your status shows gratitude",
   "poin.hint.momenOnly": "+{n} points per post",

@@ -261,6 +261,43 @@ describe("what detection found, told after the photo is sent", () => {
   });
 });
 
+describe("the camera opened from Instan", () => {
+  const instan = (nextAt: string | null = null) => <LangProvider lang="id"><ToastProvider>
+    <CameraScreen sessions={sampleSessions} nowIso={new Date().toISOString()} absen migrated initialSession={null} candidates={[SARI]} detect instan={{ nextAt }} /></ToastProvider></LangProvider>;
+  const shutter = () => screen.getByRole<HTMLButtonElement>("button", { name: "Ambil Instan, langsung terkirim ke semua peserta" });
+
+  it("sends the shot at once: no editor, no text card, nothing written on it; then five minutes until the next, and Batalkan gives the turn back", async () => {
+    render(instan());
+    expect(screen.queryByRole("radiogroup", { name: "Jenis posting" })).toBeNull();
+    expect(document.querySelector<HTMLInputElement>("input[type=file]:not([capture])")!.multiple).toBe(false);
+    await waitFor(() => expect(shutter().disabled).toBe(false));
+    await shoot();
+    await waitFor(() => expect(queue.added).toHaveLength(1));
+    expect(screen.queryByRole("dialog", { name: "Posting baru" })).toBeNull();
+    expect(queue.added[0]).toEqual([expect.objectContaining({ instan: true, caption: null, tags: [], geo: null, sessionId: null })]);
+    expect(await screen.findByText("Instan terkirim")).toBeTruthy();
+    expect(screen.getByText(/^Instan berikutnya [45]\.\d\d lagi$/)).toBeTruthy();
+    expect(shutter().disabled).toBe(true);
+    await shoot();
+    expect(queue.added).toHaveLength(1);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Batalkan" })); });
+    expect(queue.cancelled).toHaveLength(1);
+    await waitFor(() => expect(shutter().disabled).toBe(false));
+  });
+
+  it("waits for what is left of the five minutes the server says", async () => {
+    render(instan(new Date(Date.now() + 120_000).toISOString()));
+    expect(await screen.findByText(/^Instan berikutnya (2\.00|1\.5\d) lagi$/)).toBeTruthy();
+    expect(shutter().disabled).toBe(true);
+  });
+
+  it("a Timeline shot stays a Timeline post", async () => {
+    render(camera({}));
+    await shootAndSend();
+    expect((queue.added[0][0] as { instan?: boolean }).instan).toBeFalsy();
+  });
+});
+
 describe("accessibility", () => {
   const violations = async () => (await axe.run(document.body, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } })).violations.map(item => `${item.id}: ${item.nodes.map(node => node.html.slice(0, 120)).join(" | ")}`);
 

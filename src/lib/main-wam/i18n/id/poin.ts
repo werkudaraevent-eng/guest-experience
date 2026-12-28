@@ -43,6 +43,7 @@ export const idPoin = {
   "poin.kind.gratitude": "Bonus rasa syukur",
   "poin.kind.karbon": "Jejak karbon",
   "poin.kind.interaksi": "Reaksi dan komentar",
+  "poin.kind.instan": "Posting Instan",
 
   // Keterangan satu baris di fitur
   "poin.hint.momen": "+{n} poin tiap posting · bonus sampai +{max} kalau statusmu berisi rasa syukur",

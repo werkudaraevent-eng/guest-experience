@@ -80,6 +80,8 @@
 }
 .cardFoot > * { pointer-events: auto; }
 .card .cardFoot > button, .card .cardFoot > div { position: relative; left: auto; bottom: auto; }
+/* No status (every Instan): nothing to darken the photo for, the pill has its own scrim. */
+.cardFoot:not(:has(.cardCaption)) { background: none; }
 .cardCaption {
   margin: 0; max-width: 100%; color: var(--mw-media-on); font: 500 15px/21px var(--mw-font-sans); text-align: center; text-wrap: pretty;
   overflow-wrap: anywhere; text-shadow: 0 0 2px rgb(0 0 0 / 0.8), 0 1px 4px rgb(0 0 0 / 0.7), 0 0 12px rgb(0 0 0 / 0.5); pointer-events: none;
@@ -110,6 +112,8 @@
 }
 .hint > svg { flex: none; width: 16px; height: 16px; }
 .hint:empty { min-height: var(--mw-space-8); }
+/* The heart sits 12 px above its row: keep it off the hint. */
+.hint:not(:empty) ~ .actions { padding-top: var(--mw-space-24); }
 
 /* The reaction cluster (Reactions.tsx, layout "cluster"). Its height stays on one's own photo (no cluster there), so the card does not jump. */
 .actions { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--mw-space-4); min-height: 134px; padding: var(--mw-space-8) 0 var(--mw-space-12); }

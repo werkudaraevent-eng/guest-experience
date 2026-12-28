@@ -45,6 +45,8 @@ export type QueueItem = {
   geo?: { latitude: number; longitude: number; accuracy: number } | null;
   /** Picked from the gallery. */
   gallery?: boolean;
+  /** An Instan (absent or false: a Timeline post). */
+  instan?: boolean;
   /** Optional status or description written with this post. */
   caption?: string | null;
   /** The words of a text-card post, for the gratitude bonus (not stored on the server). */

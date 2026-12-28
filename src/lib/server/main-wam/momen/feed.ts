@@ -193,14 +193,17 @@ export async function listFeed(context: MainWamContext, query: FeedQuery): Promi
     p_session: query.session && query.session !== UMUM ? query.session : null, p_umum: query.session === UMUM, p_unseen: query.mode === "baru",
     p_cursor_at: at, p_cursor_id: query.cursor?.id ?? null, p_cursor_rest: query.cursor ? !!query.cursor.rest : null, p_direction: direction, p_limit: query.limit,
   });
-  let byTaken = query.mode !== "baru";
+  // Instan keeps the order it was shared in, in both modes.
+  let byTaken = query.mode !== "baru" && query.view !== "instan";
   let answer = byTaken ? await db().rpc("mw_photo_feed_taken", args(query.cursor?.at ?? null)) : null;
   if (!answer || (answer.error && mwMissing(answer.error))) {
     byTaken = false;
     answer = await db().rpc("mw_photo_feed", args(query.cursor ? (query.cursor.legacyAt ?? query.cursor.at) : null));
   }
   const { data, error } = answer;
-  if (error) { if (mwMissing(error)) return (await demoFeed(context, query)) ?? { items: [], next: null, total: 0, migrated: false }; databaseError({ message: error.message ?? "", code: error.code }); }
+  // An older mw_photo_feed does not know the view Instan: it waits for migration 202612280020.
+  const waits = mwMissing(error) || (query.view === "instan" && error?.message === "MW_FEED_VIEW");
+  if (error) { if (waits) return (await demoFeed(context, query)) ?? { items: [], next: null, total: 0, migrated: false }; databaseError({ message: error.message ?? "", code: error.code }); }
   const rows = (data ?? []) as FeedRow[];
   // Mode demo: the sample photos while there is none (demo-momen.ts); null, and nothing changes, when the demo is off.
   if (!rows.length && !query.cursor) { const demo = await demoFeed(context, query); if (demo) return demo; }
@@ -221,18 +224,20 @@ export async function sessionCounts(context: MainWamContext, view: FeedView): Pr
 
 /* ── One photo ────────────────────────────────────────────────────────────────────────────────── */
 
-export type PhotoRecord = MwPhoto & { fileKey: string; thumbKey: string | null; tileKey: string | null };
+export type PhotoRecord = MwPhoto & { /** An Instan, not a Timeline post (false before migration 202612280020). */ instan: boolean; fileKey: string; thumbKey: string | null; tileKey: string | null };
 const RECORD_COLUMNS = "id,owner_id,audience,group_id,session_id,width,height,taken_at,created_at,visible_at,status,file_key,thumb_key,tile_key";
 
 /** One photo with its files, any status; null when there is none. */
 export async function photoRecord(id: string): Promise<PhotoRecord | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const { data, error } = await db().from("mw_photos").select(RECORD_COLUMNS).eq("id", id).maybeSingle();
+  const read = (columns: string) => db().from("mw_photos").select(columns).eq("id", id).maybeSingle();
+  let { data, error } = await read(`${RECORD_COLUMNS},instan`);
+  if (error?.code === "42703") ({ data, error } = await read(RECORD_COLUMNS));
   if (error) { if (mwMissing(error)) throw waiting(); databaseError({ message: error.message ?? "", code: error.code }); }
   if (!data) return null;
-  const row = data as Record<string, unknown>;
+  const row = data as unknown as Record<string, unknown>;
   return {
-    id: String(row.id), ownerId: String(row.owner_id), audience: oneOf(PHOTO_AUDIENCES, row.audience, "semua"), groupId: (row.group_id as string | null) ?? null,
+    id: String(row.id), instan: row.instan === true, ownerId: String(row.owner_id), audience: oneOf(PHOTO_AUDIENCES, row.audience, "semua"), groupId: (row.group_id as string | null) ?? null,
     sessionId: (row.session_id as string | null) ?? null, width: Number(row.width), height: Number(row.height), takenAt: String(row.taken_at), createdAt: String(row.created_at),
     visibleAt: String(row.visible_at), status: oneOf(PHOTO_STATUSES, row.status, "tampil"),
     fileKey: String(row.file_key), thumbKey: (row.thumb_key as string | null) ?? null, tileKey: (row.tile_key as string | null) ?? null,
@@ -349,6 +354,7 @@ export async function addPhotoComment(
 ): Promise<{ comment: PhotoComment; count: number }> {
   const photo = await photoRecord(photoId);
   if (!photo || !canSee(viewer, photo)) throw notFound();
+  if (photo.instan) throw new ServiceError(409, "Instan hanya untuk reaksi.");
   const body = input.body.trim();
   const { data, error } = await db().from("mw_photo_comments").insert({
     photo_id: photo.id,
