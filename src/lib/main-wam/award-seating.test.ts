@@ -12,19 +12,20 @@ const person = (groupId: string | null, bod = false): DealPerson => {
 const many = (count: number, groupId: string | null, bod = false) => Array.from({ length: count }, () => person(groupId, bod));
 
 describe("dealAwardSeats", () => {
-  it("gives each kelompok one table of its own, the BOD with their kelompok, and the guest without one the smallest table", () => {
+  it("gives the BOD a table of their own in front, each kelompok one table, and the guest without one the smallest kelompok table", () => {
     const people = [...many(9, "opus"), ...many(1, "opus", true), ...many(9, "haiku"), ...many(1, "haiku", true), ...many(9, "carbon"), ...many(9, "neon"), ...many(10, "astra"), ...many(10, "luna"), ...many(1, null)];
     const tables = dealAwardSeats(people, { groupOrder: ["opus", "haiku", "carbon", "neon", "astra", "luna"] });
-    expect(tables.map(table => [table.number, table.groupId, table.members.length])).toEqual([[1, "opus", 10], [2, "haiku", 10], [3, "carbon", 10], [4, "neon", 9], [5, "astra", 10], [6, "luna", 10]]);
-    // No table is set apart, and everyone sits once, seats 1.. at each table.
-    expect(tables.every(table => table.zone === "umum")).toBe(true);
+    expect(tables.map(table => [table.number, table.groupId, table.members.length])).toEqual([[1, null, 2], [2, "opus", 10], [3, "haiku", 9], [4, "carbon", 9], [5, "neon", 9], [6, "astra", 10], [7, "luna", 10]]);
+    // Only the BOD sit in front, and everyone sits once, seats 1.. at each table.
+    expect(tables.map(table => table.zone)).toEqual(["depan", ...Array(6).fill("umum")]);
+    expect(tables[0].members.map(member => member.id).sort()).toEqual(people.filter(item => item.bod).map(item => item.id).sort());
     const groupOf = new Map(people.map(item => [item.id, item.groupId]));
-    for (const table of tables) {
+    for (const table of tables.slice(1)) {
       expect(table.members.map(member => member.seat)).toEqual(table.members.map((_, index) => index + 1));
-      expect(table.members.filter(member => groupOf.get(member.id) !== table.groupId).map(member => groupOf.get(member.id))).toEqual(table.number === 3 ? [null] : []);
+      expect(table.members.filter(member => groupOf.get(member.id) !== table.groupId).map(member => groupOf.get(member.id))).toEqual(table.number === 2 ? [null] : []);
     }
     expect(new Set(tables.flatMap(table => table.members.map(member => member.id))).size).toBe(people.length);
-    expect(tables[2].members.at(-1)!.id).toBe(people.at(-1)!.id);
+    expect(tables[1].members.at(-1)!.id).toBe(people.at(-1)!.id);
   });
 
   it("is the same every time, whatever the order of the input", () => {
@@ -147,6 +148,20 @@ describe("awardFloorPlan", () => {
       for (const y of rows) { const xs = plan.tables.filter(table => table.y === y).map(table => table.x); expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(plan.hall.cx, 0); }
     });
   }
+
+  it("stands the BOD's table alone in the middle in front of the two rows of three", () => {
+    const seats = Array.from({ length: 12 }, (_, index) => index + 1);
+    const plan = awardFloorPlan(Array.from({ length: 7 }, (_, index) => ({ number: index + 1, zone: index ? "umum" as const : "depan" as const, label: index ? "CARBON" : "BOD", seats })));
+    const reach = Math.max(...plan.tables[0].chairs.map(chair => gap(chair, plan.tables[0]))) + plan.chairR;
+    const rows = [...new Set(plan.tables.map(table => table.y))];
+    expect(rows.map(y => plan.tables.filter(table => table.y === y).map(table => table.number))).toEqual([[1], [2, 3, 4], [5, 6, 7]]);
+    expect(plan.tables[0]).toMatchObject({ x: plan.hall.cx, label: "BOD" });
+    for (const table of plan.tables) {
+      expect(gap(table, { x: plan.hall.cx, y: plan.hall.cy }) + reach).toBeLessThan(plan.hall.r);
+      expect(table.y - reach).toBeGreaterThan(plan.dance.y + plan.dance.height);
+      for (const other of plan.tables) if (other !== table) expect(gap(table, other)).toBeGreaterThan(2 * reach);
+    }
+  });
 
   it("names a table inside it only where there is room: a short label on the two rows, never on the rings", () => {
     const named = (count: number, label: string) => awardFloorPlan(Array.from({ length: count }, (_, index) => ({ number: index + 1, zone: "umum" as const, label, seats: [1] }))).tables[0].label;

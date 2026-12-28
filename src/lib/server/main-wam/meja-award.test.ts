@@ -81,13 +81,14 @@ describe("Admin WAM 2026: Meja Award Night", () => {
     expect((await loadAwardAdmin()).migrated).toBe(false);
   });
 
-  it("Bagikan otomatis replaces the whole plan in one call: one table per kelompok, the BOD at a table like everyone", async () => {
+  it("Bagikan otomatis replaces the whole plan in one call: the BOD's own table in front, then one per kelompok", async () => {
     const message = await saveAward({ action: "bagikan" }, "u-admin");
     expect(state.rpc).toHaveLength(1);
     const { p_tables: tables, p_seats: seats, p_by: by } = state.rpc[0].args as { p_tables: { number: number; zone: string; label: string }[]; p_seats: { employeeId: string; table: number }[]; p_by: string };
     expect(by).toBe("u-admin");
-    expect(tables.every(table => table.zone === "umum" && table.label !== "BOD")).toBe(true);
-    expect(tables[0]).toMatchObject({ number: 1, label: "OPUS" });
+    expect(tables[0]).toMatchObject({ number: 1, label: "BOD", zone: "depan" });
+    expect(tables[1]).toMatchObject({ number: 2, label: "OPUS", zone: "umum" });
+    expect(seats.filter(seat => seat.table === 1).map(seat => seat.employeeId)).toEqual(["u-bos"]);
     expect(seats.map(seat => seat.employeeId)).toContain("u-bos");
     expect(seats.map(seat => seat.employeeId)).not.toContain("u-nav");
     expect(seats).toHaveLength(4);

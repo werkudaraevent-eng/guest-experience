@@ -16,7 +16,7 @@ import css from "./meja-award.module.css";
  * Admin WAM 2026 → Meja Award Night (owner, 24 Dec 2026): the round tables with who sits where by seat, the guests
  * without a table, and the changes: add, label or remove a table, whether it stands dekat panggung (the plan's first
  * places; all tables are the same), move a guest to another table and seat (a taken seat is swapped), take a guest
- * off, and Bagikan otomatis (one table per kelompok, the BOD with their own), which replaces the whole
+ * off, and Bagikan otomatis (the BOD's own table, then one per kelompok), which replaces the whole
  * plan after a confirm.
  */
 
@@ -53,7 +53,7 @@ export function MejaAwardAdmin({ initial, preview = false }: { initial: AwardAdm
   const seatedCount = data.tables.reduce((sum, table) => sum + table.seats.length, 0);
   const deal = () => {
     const replacing = data.tables.length ? ` Denah sekarang (${data.tables.length} meja, ${seatedCount} tamu) diganti seluruhnya.` : "";
-    if (window.confirm(`Bagikan ${data.guests} tamu ke meja secara otomatis? Satu meja untuk satu kelompok, BOD bersama kelompoknya.${replacing}`)) void act({ action: "bagikan" });
+    if (window.confirm(`Bagikan ${data.guests} tamu ke meja secara otomatis? BOD di meja sendiri, lalu satu meja untuk satu kelompok.${replacing}`)) void act({ action: "bagikan" });
   };
   const sheetError = message?.bad ? message.text : null;
   return <div className={css.page}>
