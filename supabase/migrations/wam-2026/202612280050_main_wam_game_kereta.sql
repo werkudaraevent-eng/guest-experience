@@ -9,6 +9,7 @@
 --   mw_gts_spots.clues        Guess the Person: the five clues about a colleague, [{"text": "...", "image_key": "..." or null}].
 --   mw_gts_sessions.auto_open_at  the game opens by itself from then on; null: the panitia open it.
 --   mw_gts_sessions.play_note     what participants read about when to play; empty: the app's own words.
+--   mw_guides aturan-game         the two games as they are now; only the old sentence is replaced, whatever else Admin wrote stays.
 -- Order against the deploy: either order works. Without this migration the app shuffles the photos of the slots, and
 -- Guess the Person has nobody to guess, because the clues live here.
 -- Server only (service role): closed to anon and authenticated.
@@ -37,5 +38,11 @@ alter table public.mw_gts_sessions add column if not exists play_note text not n
 alter table public.mw_gts_bank enable row level security;
 revoke all on public.mw_gts_bank from public, anon, authenticated;
 grant select, insert, update, delete on public.mw_gts_bank to service_role;
+
+update public.mw_guides
+set body = replace(body,
+  'Guess the Spot (di kereta): susun potongan foto, lalu tebak lokasinya di Batu. Makin cepat selesai, makin besar poin. Ada 2 sesi, 5 level per sesi.',
+  E'Guess the Spot (di kereta, awal perjalanan): susun potongan foto, lalu tebak lokasinya di Batu. Makin cepat selesai, makin besar poin.\n\nGuess the Person (di kereta, tengah perjalanan): tebak rekanmu dari lima clue, lalu ketik namanya. Makin sedikit clue yang dibuka, makin besar poin.')
+where slug = 'aturan-game' and body like '%Ada 2 sesi, 5 level per sesi.%';
 
 commit;

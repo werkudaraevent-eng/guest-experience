@@ -24,6 +24,17 @@ describe("Layar TV", () => {
     expect(text).not.toMatch(/\bpoin\b|juara \d/i);
   });
 
+  it("Guess the Person: what each clue is worth in place of the puzzle, also once it is over", () => {
+    const view = { ...sampleLayar("guess-the-spot", NOW), person: true, title: "Guess the Person" } as LayarView;
+    const { unmount } = tv(view);
+    expect(screen.queryByRole("img", { name: /Papan foto/ })).toBeNull();
+    expect(screen.getByRole("list", { name: "Nilai tiap clue" }).textContent).toBe("Clue 1100poinClue 280poinClue 360poinClue 440poinClue 520poin");
+    unmount();
+    const { container } = tv({ ...view, phase: "selesai" } as LayarView);
+    expect(screen.getByText("Semua tebakan sudah masuk")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/keping|susun/i);
+  });
+
   it("Vote, buka: hitung mundur, suara masuk dan partisipasi per tim", () => {
     tv(vote());
     expect(screen.getByText("Langsung")).toBeTruthy();

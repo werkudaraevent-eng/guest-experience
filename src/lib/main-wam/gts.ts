@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { closingOf, playNote, type ClueView, type Closing } from "./gts-clue";
+import { closingOf, GTS_OPEN_MINUTES, playNote, type ClueView, type Closing } from "./gts-clue";
 import type { NameScore } from "./gts-nama";
 import { isHard } from "./gts-soal";
 import type { GameStatus } from "./admin/game-data";
@@ -126,7 +126,8 @@ export function gtsPoints(slot: { targetSec: number; pointsFast: number; pointsS
 }
 
 /** Until when, for the panitia and in the note to everyone. */
-export const openFor = (closing: Closing): string => (closing.arrival ? "sampai kereta tiba" : "selama 60 menit");
+export { GTS_OPEN_MINUTES };
+export const openFor = (closing: Closing): string => (closing.arrival ? "sampai kereta tiba" : `selama ${GTS_OPEN_MINUTES} menit`);
 
 /** The two games as players know them. A session still named "Sesi 1 · Berangkat" goes by its game; any other name is the panitia's own. */
 export const gtsGameName = (title: string, person: boolean): string =>

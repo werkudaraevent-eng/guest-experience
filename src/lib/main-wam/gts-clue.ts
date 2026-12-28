@@ -36,6 +36,8 @@ export const playNote = (note: string, person: boolean): string =>
 
 /** Without a train on the way (a try before the day) a game stays open this long. */
 export const GTS_OPEN_MINUTES = 60;
+/** Open until the train arrives, a game counts down only its last hour (Layar TV, Lihat live). */
+export const GTS_COUNTDOWN_SEC = 3600;
 const BEFORE_TRAIN_MS = 3 * 3600_000;
 export type Closing = { at: string; /** At the arrival of the train, by the ticket. */ arrival: boolean };
 

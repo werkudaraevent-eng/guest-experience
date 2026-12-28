@@ -3,8 +3,9 @@
 import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { countdownText, GTS_COUNTDOWN_SEC, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { countdownText, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
+import { GTS_COUNTDOWN_SEC } from "@/lib/main-wam/gts-clue";
 import css from "../game/game.module.css";
 import { endOf } from "./LayarTv";
 import live from "./live.module.css";

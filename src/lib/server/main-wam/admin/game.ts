@@ -14,20 +14,20 @@ import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { photoExtension, photoMime, sniffPhoto } from "@/lib/image-signature";
 import { ServiceError } from "../../config";
 import { isR2Configured, presignDownload, putObject, removeObjects } from "../../r2";
-import { mwMissing, mwWaiting, type DbError } from "../errors";
+import { mwWaiting, type DbError } from "../errors";
 import { allMissions } from "../misi/read";
-import { gtsGameName, gtsSessionOpen } from "@/lib/main-wam/gts";
-import { CLUE_COUNT, cluesIn, type Closing, type StoredClue } from "@/lib/main-wam/gts-clue";
+import { gtsGameName } from "@/lib/main-wam/gts";
+import { cluesIn, type Closing } from "@/lib/main-wam/gts-clue";
 import { plainName } from "@/lib/main-wam/gts-nama";
 import { groupShares } from "@/lib/main-wam/misi/missions";
 import { inOrder, KARAOKE_CRITERIA, KARAOKE_EQUAL_MIGRATION, karaokeBodWeight, parseKaraokeCriteria, turnsOf } from "@/lib/main-wam/karaoke";
 import { effectiveStatus } from "@/lib/main-wam/vote";
 import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
-import { noteGtsOpened, openDueGames, openingNow } from "../gts";
-import { readNewColumns } from "../kolom-baru";
+import { noteGtsOpened, openDueGames } from "../gts";
 import { layarLinks, replaceLayarLinks } from "../layar";
 import { controlVote, readBallots, readOptions, readSessions, saveVote, VOTE_SETTINGS_MIGRATION } from "../vote";
 import { adminFail, db } from "./common";
+import { clueColumn, openGame, readBank, readGames, readSpots, saveCluePhoto, saveWhen, spotFiles } from "./kereta";
 
 /*
  * Admin WAM 2026 → Game dan WLM, from the game tables of migrations 202612190003 and 0005. Every
@@ -69,11 +69,11 @@ function windowOf(opens: unknown, closes: unknown): string {
 export async function loadGameAdmin(): Promise<GameAdminData> {
   const client = db();
   await openDueGames().catch(() => undefined);
-  const [spotsR, sessionsR, slotsR, bankR, ridesR, bingoR, bingoSetR, groupsR, turnsR, karaokeR, votesR, membersR, pointsR] = await Promise.all([
-    readNewColumns(columns => client.from("mw_gts_spots").select(columns).order("name").limit(500), "id,name,category,image_key,distractors,active", "clues"),
-    readNewColumns(columns => client.from("mw_gts_sessions").select(columns).order("sort").limit(50), "id,title,sort,status,opens_at,closes_at", "auto_open_at,play_note"),
+  const bankRead = readBank();
+  const [spotsR, sessionsR, slotsR, ridesR, bingoR, bingoSetR, groupsR, turnsR, karaokeR, votesR, membersR, pointsR] = await Promise.all([
+    readSpots(),
+    readGames(),
     client.from("mw_gts_slots").select("session_id,level,spot_id,grid_size,target_sec,points_fast,points_slow,guess_bonus").limit(500),
-    client.from("mw_gts_bank").select("session_id,spot_id,hard").order("created_at").limit(1000),
     client.from("mw_wahana_rides").select("id,name,tier,points,height_req,photo_rule,slots_per_group,active,is_reserve,sort,image_key").order("sort").limit(200),
     client.from("mw_bingo_cells").select("id,row_idx,col_idx,category,title,description,points").order("row_idx").order("col_idx"),
     client.from("mw_bingo_settings").select("ai_auto_pass_pct,ai_review_pct,max_retries").eq("id", 1).maybeSingle(),
@@ -101,9 +101,7 @@ export async function loadGameAdmin(): Promise<GameAdminData> {
   })));
 
   const slots = rows(slotsR);
-  // The bank is new (migration 202612280050): the page works without it.
-  const bank = !(bankR.error && mwMissing(bankR.error as DbError));
-  const extras = bank ? rows(bankR) : [];
+  const { ready: bank, extras } = await bankRead;
   const colleagues = new Set(spots.filter(spot => spot.category === "teman").map(spot => spot.id));
   const gtsSessions = rows(sessionsR).map(row => {
     const sessionId = str(row.id);
@@ -231,10 +229,7 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       const person = input.category === "teman";
       if (person && !plainName(input.name)) throw new ServiceError(422, "Isi nama orangnya.");
       const values: Row = { name: input.name, category: input.category, distractors: person ? [] : input.distractors.filter(Boolean), active: input.active };
-      if (person && input.clues) {
-        const saved = input.id ? await savedClues(input.id) : [];
-        values.clues = toColumn(Array.from({ length: CLUE_COUNT }, (_, index) => ({ text: input.clues![index] ?? "", key: saved[index]?.key ?? null })));
-      }
+      if (person && input.clues) values.clues = await clueColumn(input.id, input.clues);
       if (input.id) {
         const result = await client.from("mw_gts_spots").update(values).eq("id", input.id).select("id");
         check(result);
@@ -243,9 +238,9 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       break;
     }
     case "spot_delete": {
-      const found = rows(await readNewColumns(columns => client.from("mw_gts_spots").select(columns).eq("id", input.id), "image_key", "clues"));
+      const files = await spotFiles(input.id);
       check(await client.from("mw_gts_spots").delete().eq("id", input.id), { inUse: IN_USE });
-      await removeStored([found[0]?.image_key, ...cluesIn(found[0]?.clues).map(clue => clue.key)]);
+      await removeStored(files);
       break;
     }
     case "clue_photo_remove":
@@ -268,33 +263,18 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       const now = new Date();
       let values: Row = { status: input.status };
       if (input.status === "dibuka") {
-        const before = await readNewColumns(columns => client.from("mw_gts_sessions").select(columns).eq("id", input.id).maybeSingle(), "status,opens_at,closes_at", "auto_open_at");
-        if (before.error) adminFail(before.error as DbError);
-        const row = before.data as Row | null;
-        const opening = await openingNow(now, before.fresh);
+        const opening = await openGame(input.id, now);
         values = opening.values;
-        if (row && !gtsSessionOpen({ status: str(row.status), opensAt: str(row.opens_at) || null, closesAt: str(row.closes_at) || null }, now)) opened = { id: input.id, closing: opening.closing };
+        if (opening.closing) opened = { id: input.id, closing: opening.closing };
       }
       if (input.status === "selesai") values.closes_at = now.toISOString();
       if (input.status === "belum") { values.opens_at = null; values.closes_at = null; }
       check(await client.from("mw_gts_sessions").update(values).eq("id", input.id));
       break;
     }
-    case "gts_session_play": {
-      const values: Row = { play_note: input.note, auto_open_at: input.autoOpenAt };
-      if (input.autoOpenAt) {
-        const before = await client.from("mw_gts_sessions").select("status,opens_at,closes_at").eq("id", input.id).maybeSingle();
-        if (before.error) adminFail(before.error as DbError);
-        const row = before.data as Row | null;
-        if (row && gtsSessionOpen({ status: str(row.status), opensAt: str(row.opens_at) || null, closesAt: str(row.closes_at) || null }, new Date())) {
-          throw new ServiceError(409, "Game sedang dibuka. Tutup dulu, lalu atur jam buka otomatisnya.");
-        }
-        // Only a game that is "belum" opens by itself: one that was tried before waits again.
-        if (row && str(row.status) !== "belum") Object.assign(values, { status: "belum", opens_at: null, closes_at: null });
-      }
-      check(await client.from("mw_gts_sessions").update(values).eq("id", input.id));
+    case "gts_session_play":
+      await saveWhen(input);
       break;
-    }
     case "gts_session_delete":
       check(await client.from("mw_gts_sessions").delete().eq("id", input.id), { inUse: IN_USE });
       break;
@@ -414,35 +394,15 @@ async function removeStored(keys: unknown[]): Promise<void> {
   try { await removeObjects(stored); } catch { /* the row is gone; a stray file is harmless */ }
 }
 
-const toColumn = (clues: readonly StoredClue[]) => clues.map(clue => ({ text: clue.text, image_key: clue.key }));
-async function savedClues(id: string): Promise<StoredClue[]> {
-  const found = rows(await db().from("mw_gts_spots").select("clues").eq("id", id));
-  if (!found.length) throw new ServiceError(404, "Orangnya tidak ditemukan. Muat ulang halaman.");
-  return cluesIn(found[0].clues);
-}
-/** Puts a photo on one clue, or takes it off; the old file goes. */
-async function saveCluePhoto(id: string, clue: number, key: string | null): Promise<void> {
-  const saved = await savedClues(id);
-  const next = Array.from({ length: CLUE_COUNT }, (_, index) => (index === clue - 1 ? { text: saved[index]?.text ?? "", key } : saved[index] ?? { text: "", key: null }));
-  check(await db().from("mw_gts_spots").update({ clues: toColumn(next) }).eq("id", id));
-  await removeStored([saved[clue - 1]?.key]);
-}
-
 export const GAME_PHOTO_MAX_BYTES = 6 * 1024 * 1024;
 
-/** A spot's, a ride's or a clue's photo (JPG, PNG or WebP), stored privately; the old one is removed. `clue`: which of the five. */
-export async function setGamePhoto(kind: "spot" | "ride" | "clue", id: string, bytes: Uint8Array, clue = 1): Promise<GameAdminData> {
+/** A spot's or a ride's photo (JPG, PNG or WebP), stored privately; the old one is removed. */
+export async function setGamePhoto(kind: "spot" | "ride", id: string, bytes: Uint8Array): Promise<GameAdminData> {
   if (!isR2Configured()) throw new ServiceError(503, "Penyimpanan foto belum disiapkan. Hubungi tim CoE.");
   if (!bytes.length || bytes.length > GAME_PHOTO_MAX_BYTES) throw new ServiceError(422, "Foto maksimal 6 MB.");
   const photo = sniffPhoto(bytes);
   if (photo === "heic") throw new ServiceError(422, "Foto HEIC belum bisa dipakai di sini. Simpan sebagai JPG lalu unggah lagi.");
   if (!photo) throw new ServiceError(422, "Berkas ini bukan foto JPG, PNG, atau WebP.");
-  if (kind === "clue") {
-    const key = `main-wam/game/clue/${id}-${clue}-${Date.now()}.${photoExtension[photo]}`;
-    await putObject(key, bytes, photoMime[photo]);
-    try { await saveCluePhoto(id, clue, key); } catch (cause) { await removeStored([key]); throw cause; }
-    return loadGameAdmin();
-  }
   const table = kind === "spot" ? "mw_gts_spots" : "mw_wahana_rides";
   const found = rows(await db().from(table).select("image_key").eq("id", id));
   if (!found.length) throw new ServiceError(404, kind === "spot" ? "Spot tidak ditemukan. Muat ulang halaman." : "Wahana tidak ditemukan. Muat ulang halaman.");

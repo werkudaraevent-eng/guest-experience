@@ -2,7 +2,7 @@ import { mainWamPath } from "@/lib/routes";
 import type { VoteBoard, VoteBoardSession } from "./vote";
 import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
-import { GTS_EXTRA_MINUTES, openFor, type GtsControlSession, type GtsControlView } from "./gts";
+import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
 import { activeTurn, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayClock } from "./panitia/format";
@@ -115,7 +115,7 @@ function gtsItem(session: GtsControlSession, on: boolean, closing: GtsControlVie
     { label: `Tambah ${GTS_EXTRA_MINUTES} menit`, kind: "lain", call: call("tambah"), done: `Waktu ditambah ${GTS_EXTRA_MINUTES} menit`, confirm: null },
     { label: "Tutup game", kind: "lain", call: call("tutup"), done: `${title} ditutup`, confirm: { title: `Tutup ${title}?`, body: "Peserta tidak bisa main lagi. Jawaban yang sudah masuk tetap tersimpan.", confirmLabel: "Tutup game" } },
   ] : state === "belum" && photos ? [
-    { label: "Buka game", kind: "maju", call: call("buka"), done: `${title} dibuka`, confirm: { title: `Buka ${title} sekarang?`, body: `Semua peserta mendapat notifikasi dan bisa main ${openFor(closing)}.`, confirmLabel: "Buka game" } },
+    { label: "Buka game", kind: "maju", call: call("buka"), done: `${title} dibuka`, confirm: { title: `Buka ${title} sekarang?`, body: `Semua peserta mendapat notifikasi dan bisa main ${closing.arrival ? "sampai kereta tiba" : `selama ${GTS_OPEN_MINUTES} menit`}.`, confirmLabel: "Buka game" } },
   ] : [];
   return {
     key: `guess-the-spot:${id}`, game: "guess-the-spot", title: `Game di kereta: ${title}`, href: mainWamPath.gameControl("gts"), state,
