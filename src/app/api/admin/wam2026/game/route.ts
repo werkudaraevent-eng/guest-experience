@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { gameActionSchema } from "@/lib/main-wam/admin/game-data";
+import { CLUE_COUNT } from "@/lib/main-wam/gts-clue";
 import { requireApiAdmin } from "@/lib/server/admin-session";
 import { ServiceError } from "@/lib/server/config";
 import { checkOrigin, handle, readJson, success, validate } from "@/lib/server/http";
@@ -25,9 +26,9 @@ export function PUT(request: Request) {
   });
 }
 
-const photoFields = z.object({ kind: z.enum(["spot", "ride"]), id: z.string().uuid() });
+const photoFields = z.object({ kind: z.enum(["spot", "ride", "clue"]), id: z.string().uuid(), clue: z.coerce.number().int().min(1).max(CLUE_COUNT) });
 
-/** POST (multipart: kind, id, file): a spot's or a ride's photo. */
+/** POST (multipart: kind, id, file, and clue 1 to 5 for kind "clue"): a spot's, a ride's or a clue's photo. */
 export function POST(request: Request) {
   return handle(async () => {
     await requireApiAdmin();
@@ -36,11 +37,11 @@ export function POST(request: Request) {
     if (length > GAME_PHOTO_MAX_BYTES + 64_000) throw new ServiceError(413, "Foto maksimal 6 MB.");
     const form = await request.formData().catch(() => null);
     if (!form) throw new ServiceError(400, "Kirim foto lewat formulir unggah.");
-    const fields = validate(photoFields, { kind: form.get("kind"), id: form.get("id") });
+    const fields = validate(photoFields, { kind: form.get("kind"), id: form.get("id"), clue: form.get("clue") ?? 1 });
     const file = form.get("file");
     if (!(file instanceof Blob)) throw new ServiceError(422, "Pilih foto dulu.");
     if (file.size > GAME_PHOTO_MAX_BYTES) throw new ServiceError(422, "Foto maksimal 6 MB.");
-    const data = await setGamePhoto(fields.kind, fields.id, new Uint8Array(await file.arrayBuffer()));
+    const data = await setGamePhoto(fields.kind, fields.id, new Uint8Array(await file.arrayBuffer()), fields.clue);
     return success(data, "Foto disimpan.");
   });
 }

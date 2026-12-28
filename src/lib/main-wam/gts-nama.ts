@@ -1,6 +1,5 @@
 /*
- * Guess the Person (pemilik, 26 Des 2026): the photo shows one or more colleagues and the player types their
- * names, without choices. A full name earns more than a nama panggilan. What can be decided from the names alone
+ * Guess the Person (pemilik, 26 Des 2026): the player types the name of a colleague, without choices. A full name earns more than a nama panggilan. What can be decided from the names alone
  * is decided here (right at once, also on a weak signal); the rest is for the AI (server/ai/tugas/nilai-nama.ts),
  * and `closeName` is the answer when no AI is reachable. Pure.
  */
@@ -10,25 +9,6 @@ export type NameScore = 0 | 40 | 70 | 100;
 export type PersonName = { fullName: string; nickname?: string | null };
 
 export const GUESS_NAME_MAX = 60;
-/** The most colleagues one photo asks for. */
-export const PHOTO_PEOPLE_MAX = 5;
-
-const SEPARATOR = " & ";
-/** The colleagues of a photo, saved as one text in the spot's name ("Raka Wiratama & Sekar Contoh"). */
-export const peopleIn = (name: string): string[] => name.split("&").map(person => person.trim()).filter(Boolean).slice(0, PHOTO_PEOPLE_MAX);
-export const peopleText = (people: readonly string[]): string => people.map(person => person.trim()).filter(Boolean).join(SEPARATOR);
-/** "Raka", "Raka dan Sekar", "Raka, Sekar, dan Dimas". */
-export const listNames = (names: readonly string[]): string =>
-  names.length < 3 ? names.join(" dan ") : `${names.slice(0, -1).join(", ")}, dan ${names[names.length - 1]}`;
-
-/** The example in Cara main: a name from the history books, so it never points at a colleague. */
-export const NAME_EXAMPLE = "Raden Ajeng Kartini, bukan Kartini saja";
-/** An example that names someone in the photo would give the answer away. */
-export function exampleTells(example: string, people: readonly string[]): boolean {
-  const own = new Set(people.flatMap(person => plainName(person).split(" ")).filter(word => word.length > 2 && !COMMON.has(word)));
-  return plainName(example).split(" ").some(word => own.has(word));
-}
-
 const HONORIFICS = new Set(["pak", "bu", "bapak", "ibu", "mas", "mbak", "mba", "kak", "kakak", "bang", "abang", "kang", "mr", "mrs", "ms"]);
 /** Names so many people carry that they point at nobody by themselves. */
 const COMMON = new Set(["muhammad", "mohammad", "muhamad", "mohamad", "moh", "muh", "mochamad", "mochammad", "ahmad", "achmad", "abdul", "nur", "siti", "sri"]);
@@ -100,23 +80,3 @@ export function closeName(typed: string, person: PersonName): NameScore {
   if (names.some(name => near(joined(name), joined(guess)))) return 40;
   return words.length > 0 && words.every((word, index) => same[index] || own.some(name => near(name, word))) ? 40 : 0;
 }
-
-/** `scores[guess][person]` → each guess's score when every person is named once, matched so the player earns the most. */
-export function bestScores(scores: readonly (readonly NameScore[])[]): NameScore[] {
-  let best: { total: number; picks: NameScore[] } = { total: -1, picks: [] };
-  const walk = (guess: number, used: ReadonlySet<number>, picks: NameScore[], total: number) => {
-    if (guess === scores.length) {
-      if (total > best.total) best = { total, picks };
-      return;
-    }
-    scores[guess].forEach((score, person) => {
-      if (score > 0 && !used.has(person)) walk(guess + 1, new Set([...used, person]), [...picks, score], total + score);
-    });
-    walk(guess + 1, used, [...picks, 0], total);
-  };
-  walk(0, new Set(), [], 0);
-  return best.picks;
-}
-
-/** The part of the guess bonus the typed names earn: 1 when everyone in the photo is named in full. */
-export const namesShare = (scores: readonly NameScore[], people: number): number => scores.reduce<number>((sum, score) => sum + score, 0) / (100 * Math.max(1, people));

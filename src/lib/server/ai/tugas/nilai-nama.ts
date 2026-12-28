@@ -1,18 +1,18 @@
 import "server-only";
-import { bestScores, closeName, sureName, type NameScore, type PersonName } from "@/lib/main-wam/gts-nama";
+import { closeName, sureName, type NameScore, type PersonName } from "@/lib/main-wam/gts-nama";
 import { askAssistant, type AssistantRequest, type AssistantResult } from "../assistant";
 
 /*
- * Tugas "Nilai nama" (pemilik, 26 Des 2026): Guess the Person, where a player types who is in the photo and the
+ * Tugas "Nilai nama" (pemilik, 26 Des 2026): Guess the Person, where a player types who the clues are about and the
  * AI scores the name: the full name earns more than a nama panggilan. The names decide what is plain (sureName);
  * the AI scores spelling slips, short forms and very common names; without an answer from the AI the spelling decides (closeName), so nobody waits for a verdict
- * on the train. Only this person's name and the typed text are sent, never the photo.
+ * on the train. Only this person's name and the typed text are sent, never the clues or a photo.
  */
 
 const INSTRUCTIONS = [
-  "Kamu menilai permainan tebak nama rekan kerja di Indonesia. Pemain melihat foto seseorang lalu mengetik namanya.",
-  "Kamu menerima JSON: namaLengkap dan panggilan orang di foto, dan tebakan yang diketik pemain.",
-  "Nilai apakah tebakan itu menyebut orang di foto. Nama lengkap bernilai lebih tinggi daripada panggilan:",
+  "Kamu menilai permainan tebak nama rekan kerja di Indonesia. Pemain membaca petunjuk tentang seseorang lalu mengetik namanya.",
+  "Kamu menerima JSON: namaLengkap dan panggilan orang yang dimaksud, dan tebakan yang diketik pemain.",
+  "Nilai apakah tebakan itu menyebut orang yang dimaksud. Nama lengkap bernilai lebih tinggi daripada panggilan:",
   "- 100: nama lengkapnya, atau sedikitnya dua kata dari nama lengkapnya. Salah ketik kecil yang bunyinya tetap sama boleh.",
   "- 70: jelas orang itu, tetapi hanya panggilan, satu kata dari namanya, singkatan, atau bentuk pendek yang lazim (Wahyudi jadi Yudi). Salah ketik kecil yang bunyinya tetap sama boleh.",
   "- 40: hampir. Ejaannya meleset sehingga bisa berarti nama lain, atau hanya kata yang sangat umum dari namanya (Muhammad, Nur, Sri, Siti).",
@@ -44,10 +44,4 @@ export async function scoreName(typed: string, person: PersonName, others: reado
   if (scored.size >= KEPT) scored.clear();
   scored.set(prompt, score);
   return score;
-}
-
-/** The scores of the names typed for one photo, in the order they were typed; each colleague in it counts once, in any order. */
-export async function scoreNames(typed: readonly string[], people: readonly PersonName[], others: readonly PersonName[], ask?: (request: AssistantRequest) => Promise<AssistantResult>): Promise<NameScore[]> {
-  return bestScores(await Promise.all(typed.map(guess => Promise.all(people.map((person, index) =>
-    scoreName(guess, person, [...others, ...people.filter((_, other) => other !== index)], ask))))));
 }

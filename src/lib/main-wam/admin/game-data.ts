@@ -2,11 +2,12 @@ import { z } from "zod";
 import { layarPath } from "../../routes";
 import { KARAOKE_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
 import { PLAIN_VOTE, voteFields, type VoteSettings } from "../vote";
-import { PHOTO_PEOPLE_MAX } from "../gts-nama";
+import { CLUE_COUNT, CLUE_TEXT_MAX, NOTE_MAX, type ClueView } from "../gts-clue";
 import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "../layar";
 import { SAMPLE_GTS_SPOTS, type GtsSpotCategory } from "./sample-admin-v2";
 import {
   SAMPLE_BINGO_CELLS,
+  SAMPLE_CLUES,
   SAMPLE_GROUPS_V2,
   SAMPLE_GTS_SESSIONS,
   SAMPLE_KARAOKE_TURNS,
@@ -26,11 +27,11 @@ export type RideTier = "Ekstrem" | "Adrenalin" | "Seru" | "Santai";
 export type BingoCategory = "Rides" | "Arcade" | "Landmark" | "Chill";
 export type BattleStatus = "menunggu" | "berlangsung" | "selesai";
 
-export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; active: boolean };
+export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; /** Kategori teman: the clues, five once they are all written. */ clues: ClueView[]; active: boolean };
 export type GameSlot = { level: number; label: string; grid: number; targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number; spotId: string | null };
 /** A question of a game besides the ones in its slots: the hard boards (from 6 × 6) draw it, or the easy ones. */
 export type GameExtra = { spotId: string; hard: boolean };
-export type GameGtsSession = { id: string; title: string; status: GameStatus; window: string; levels: GameSlot[]; extras: GameExtra[] };
+export type GameGtsSession = { id: string; title: string; status: GameStatus; window: string; /** What participants read about when to play; empty: the app's own words. */ note: string; /** Opens by itself from then on. */ autoOpenAt: string | null; levels: GameSlot[]; extras: GameExtra[] };
 export type GameRide = {
   id: string; name: string; tier: RideTier; points: number; heightReq: string; photoRule: string;
   slotsPerGroup: number; active: boolean; reserve: boolean; imageUrl: string | null;
@@ -48,7 +49,7 @@ export type GameWlmRow = { employeeId: string; name: string; group: string; pers
 export type GameAdminData = {
   spots: GameSpot[];
   gtsSessions: GameGtsSession[];
-  /** Migration 202612280050 has run: a game can hold more questions than its slots. */
+  /** Migration 202612280050 has run: extra questions, clues, and when a game opens can be saved. */
   bank: boolean;
   rides: GameRide[];
   bingo: GameBingoCell[];
@@ -92,17 +93,19 @@ export const gameActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("spot_save"),
     id: id.optional(),
-    /** "teman": every colleague in the photo (peopleText); otherwise one name. */
-    name: name(80 * PHOTO_PEOPLE_MAX),
+    name: name(80),
     category: z.enum(["lokasi", "meme", "teman", "lainnya"]),
-    /** "teman": the example answer, when the panitia wrote one. */
     distractors: z.array(text(80)).max(5),
+    /** "teman": the five clues, from hard to easy; their photos are sent on their own (POST, kind "clue"). */
+    clues: z.array(text(CLUE_TEXT_MAX)).max(CLUE_COUNT).optional(),
     active: z.boolean(),
   }),
   z.object({ action: z.literal("spot_delete"), id }),
+  z.object({ action: z.literal("clue_photo_remove"), id, clue: z.number().int().min(1).max(CLUE_COUNT) }),
   z.object({ action: z.literal("gts_session_rename"), id, title: name(80) }),
   z.object({ action: z.literal("gts_session_add"), title: name(80) }),
   z.object({ action: z.literal("gts_session_status"), id, status }),
+  z.object({ action: z.literal("gts_session_play"), id, note: text(NOTE_MAX), autoOpenAt: z.iso.datetime({ offset: true }).nullable() }),
   z.object({ action: z.literal("gts_session_delete"), id }),
   z.object({
     action: z.literal("gts_slot_save"),
@@ -164,11 +167,13 @@ export function sampleGameAdminData(): GameAdminData {
   const groups = SAMPLE_GROUPS_V2.map((group, index) => ({ id: `g-${index + 1}`, number: index + 1, name: group.name }));
   const groupId = (label: string) => groups.find(group => group.name === label)?.id ?? null;
   return {
-    spots: SAMPLE_GTS_SPOTS.map(spot => ({ ...spot, distractors: [...spot.distractors] })),
+    spots: SAMPLE_GTS_SPOTS.map(spot => ({ ...spot, distractors: [...spot.distractors], clues: spot.category === "teman" ? SAMPLE_CLUES.map(text => ({ text, imageUrl: null })) : [] })),
     bank: true,
     gtsSessions: SAMPLE_GTS_SESSIONS.map(session => ({
       id: session.id,
       extras: [],
+      note: "",
+      autoOpenAt: null,
       title: session.title,
       status: session.status === "open" ? "dibuka" : "belum",
       window: session.exampleWindow,

@@ -17,6 +17,7 @@ import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
 import { loadHome } from "@/lib/server/main-wam/peserta/home";
+import { openDueGames } from "@/lib/server/main-wam/gts";
 import { mySpecialCards } from "@/lib/server/main-wam/kiriman";
 import { TanyaAiAction } from "@/components/main-wam/peserta/tanya/TanyaAi";
 import { KeepScreen } from "@/components/main-wam/shell";
@@ -45,6 +46,8 @@ export default async function HomePage() {
     mySpecialCards(context.viewer.id, now).catch(() => []),
     // Tanya AI (24 Dec 2026): its top-bar button shows only while an AI provider is ready and Admin WAM has it on.
     tanyaWamReady(),
+    // A game in the train set to open by itself opens for the first one who looks after its time (28 Dec 2026).
+    openDueGames(now).catch(() => undefined),
   ]);
   // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand there instead.
   const navigator = isNavigator(context.viewer);

@@ -3,7 +3,7 @@
 import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { countdownText, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { countdownText, GTS_COUNTDOWN_SEC, LAYAR_TITLES, layarTurn, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
 import css from "../game/game.module.css";
 import { endOf } from "./LayarTv";
@@ -16,7 +16,7 @@ function headOf(view: LayarView): Head {
   switch (view.game) {
     case "guess-the-spot": {
       const done = view.teams.reduce((sum, team) => sum + team.done, 0), total = view.teams.reduce((sum, team) => sum + team.total, 0);
-      return { pill: view.phase === "jalan" ? "Langsung" : view.phase === "belum" ? "Belum dibuka" : "Selesai", on: view.phase === "jalan", title: view.title || "Sesi belum disiapkan", text: `${view.levelsDone} tingkat sudah dijawab semua kelompok.`, count: { value: done, of: `dari ${total} orang sudah ikut main`, total } };
+      return { pill: view.phase === "jalan" ? "Langsung" : view.phase === "belum" ? "Belum dibuka" : "Selesai", on: view.phase === "jalan", title: view.title || "Sesi belum disiapkan", text: view.person ? `${view.levelsDone} kali rekan sudah ditebak oleh semua kelompok.` : `${view.levelsDone} tingkat sudah dijawab semua kelompok.`, count: { value: done, of: `dari ${total} orang sudah ikut main`, total } };
     }
     case "night-bingo":
       return { pill: view.phase === "jalan" ? "Langsung" : view.phase === "belum" ? `Mulai ${wibClock(view.startsAt)}` : "Selesai", on: view.phase === "jalan", title: "Kotak sah semua kelompok", text: `${view.waiting} foto sedang diperiksa panitia.`, count: { value: view.done, of: `dari ${view.total} kotak`, total: view.total } };
@@ -104,7 +104,7 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
               {head.count.total > 0 && <div className={live.meter} aria-hidden="true"><i style={{ width: `${Math.min(100, (head.count.value / head.count.total) * 100)}%` }} /></div>}
             </>
           )}
-          {left !== null && <p>Sisa waktu <b className={live.time}>{countdownText(left)}</b></p>}
+          {left !== null && (view.game !== "guess-the-spot" || left <= GTS_COUNTDOWN_SEC) && <p>Sisa waktu <b className={live.time}>{countdownText(left)}</b></p>}
           {head.text && <p>{head.text}</p>}
           {view.sample && <div><Pill tone="onmedia">Data contoh</Pill></div>}
         </section>

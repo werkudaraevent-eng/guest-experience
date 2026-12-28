@@ -37,18 +37,6 @@ describe("scoreName", () => {
   });
 });
 
-describe("scoreNames", () => {
-  it("scores two colleagues in any order, and asks the AI only about the slip", async () => {
-    const { scoreNames } = await import("./nilai-nama");
-    const people = [person, { fullName: "Sekar Uji", nickname: "Sekar" }];
-    const ask = says('{"nilai": 40}');
-    expect(await scoreNames(["sekar uji", "Yudi"], people, [], ask)).toEqual([100, 70]);
-    expect(ask).not.toHaveBeenCalled();
-    expect(await scoreNames(["Yudi", "Yudi"], people, [], ask)).toEqual([70, 0]);
-    expect(await scoreNames(["Yudi", "Sekkar"], people, [], ask)).toEqual([70, 40]);
-  });
-});
-
 it("reads the four scores only", () => {
   expect([scoreIn('{"nilai": 100}'), scoreIn('{"nilai":"70"}'), scoreIn('{"nilai": 40}'), scoreIn('{ "nilai" : 0 }'), scoreIn('{"nilai": 90}'), scoreIn("100")]).toEqual([100, 70, 40, 0, 100, null]);
 });

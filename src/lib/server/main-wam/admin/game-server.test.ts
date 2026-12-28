@@ -119,22 +119,43 @@ describe("saveGameAction", () => {
     let row = { id: uuid(20), title: "Sesi 1", sort: 1, status: "belum", opens_at: null as string | null, closes_at: null as string | null };
     db.answer = call => (call.table === "mw_gts_sessions" ? { data: call.filters.some(([name]) => name === "maybeSingle") ? row : [row], error: null } : { data: [], error: null });
     await saveGameAction({ action: "gts_session_status", id: uuid(20), status: "dibuka" });
-    expect(notes.sent).toEqual([expect.objectContaining({ title: "Guess the Spot sudah dibuka", body: "Ketuk untuk main.", link: "/wam2026/game/guess-the-spot" })]);
+    expect(notes.sent).toEqual([expect.objectContaining({ title: "Guess the Spot sudah dibuka", body: "Terbuka 1 jam. Ketuk untuk main.", link: "/wam2026/game/guess-the-spot" })]);
     row = { ...row, status: "dibuka", opens_at: new Date().toISOString() };
     await saveGameAction({ action: "gts_session_status", id: uuid(20), status: "dibuka" });
     await saveGameAction({ action: "gts_session_status", id: uuid(20), status: "selesai" });
     expect(notes.sent).toHaveLength(1);
   });
 
-  it("saves everyone in a colleagues' photo with its example, and refuses an example that gives the answer away", async () => {
-    db.answer = () => ({ data: [], error: null });
-    const spot = { action: "spot_save" as const, name: "Raka Wiratama &  & Sekar Contoh", category: "teman" as const, active: true };
-    await saveGameAction({ ...spot, distractors: ["Sutan Sjahrir dan Hatta", "sisa"] });
-    expect(writes("mw_gts_spots")[0].args[0]).toEqual({ name: "Raka Wiratama & Sekar Contoh", category: "teman", distractors: ["Sutan Sjahrir dan Hatta"], active: true });
-    await expect(saveGameAction({ ...spot, distractors: ["Contoh: raka"] })).rejects.toMatchObject({ status: 422 });
-    await expect(saveGameAction({ ...spot, name: " & ", distractors: [] })).rejects.toMatchObject({ status: 422 });
+  it("saves a colleague with five clues, keeps the photo of each clue, and needs a name", async () => {
+    const saved = [{ text: "Lama", image_key: null }, { text: "Lama 2", image_key: "main-wam/game/clue/dua.jpg" }];
+    db.answer = call => (call.table === "mw_gts_spots" && call.args[0] === "clues" ? { data: [{ clues: saved }], error: null } : { data: [{ id: uuid(10) }], error: null });
+    const spot = { action: "spot_save" as const, name: "Raka Wiratama", category: "teman" as const, active: true, distractors: ["sisa"], clues: ["Satu", "Dua", "Tiga", "Empat"] };
+    await saveGameAction({ ...spot, id: uuid(10) });
+    expect(writes("mw_gts_spots")[0].args[0]).toEqual({
+      name: "Raka Wiratama", category: "teman", distractors: [], active: true,
+      clues: [{ text: "Satu", image_key: null }, { text: "Dua", image_key: "main-wam/game/clue/dua.jpg" }, { text: "Tiga", image_key: null }, { text: "Empat", image_key: null }, { text: "", image_key: null }],
+    });
+    await expect(saveGameAction({ ...spot, name: "12" })).rejects.toMatchObject({ status: 422 });
+    await saveGameAction({ action: "spot_save", name: "Taman Kenanga", category: "lokasi", active: true, distractors: ["Danau Sunyi"] });
+    expect(writes("mw_gts_spots")[1].args[0]).not.toHaveProperty("clues");
+  });
+
+  it("puts a photo on one clue and takes it off again, without touching the others", async () => {
+    const saved = [1, 2, 3, 4, 5].map(n => ({ text: `Clue ${n}`, image_key: n === 2 ? "main-wam/game/clue/dua.jpg" : null }));
+    db.answer = call => (call.table === "mw_gts_spots" && call.args[0] === "clues" ? { data: [{ clues: saved }], error: null } : { data: [], error: null });
+    await setGamePhoto("clue", uuid(10), new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]), 4);
+    expect(storage.put[0]).toMatch(new RegExp(`^main-wam/game/clue/${uuid(10)}-4-\\d+\\.jpg$`));
+    expect(writes("mw_gts_spots")[0].args[0]).toEqual({ clues: saved.map((clue, index) => (index === 3 ? { ...clue, image_key: storage.put[0] } : clue)) });
+    await saveGameAction({ action: "clue_photo_remove", id: uuid(10), clue: 2 });
+    expect(writes("mw_gts_spots")[1].args[0]).toEqual({ clues: saved.map(clue => ({ ...clue, image_key: null })) });
+    expect(storage.removed).toEqual(["main-wam/game/clue/dua.jpg"]);
+  });
+
+  it("saves when a game is played: its own words, and the time it opens by itself", async () => {
+    await saveGameAction(gameActionSchema.parse({ action: "gts_session_play", id: uuid(20), note: " Setelah makan siang. ", autoOpenAt: "2027-01-05T06:00:00.000Z" }));
+    expect(writes("mw_gts_sessions")[0].args[0]).toEqual({ play_note: "Setelah makan siang.", auto_open_at: "2027-01-05T06:00:00.000Z" });
     await saveGameAction({ action: "gts_session_rename", id: uuid(20), title: "Tebak Teman" });
-    expect(writes("mw_gts_sessions")[0].args[0]).toEqual({ title: "Tebak Teman" });
+    expect(writes("mw_gts_sessions")[1].args[0]).toEqual({ title: "Tebak Teman" });
   });
 
   it("keeps a vote option by its id (also renamed) or its label, adds new ones and removes the rest", async () => {
