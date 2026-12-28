@@ -16,8 +16,6 @@
 .option:has(input:focus-visible) { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
 .input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .optionText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-/* A menu's photo: square, large enough to tell the dishes apart, its place kept while it loads. */
-.photo { flex: none; width: 88px; height: 88px; border-radius: var(--mw-radius-8); object-fit: cover; background: var(--mw-surface-2); }
 .optionTitle { font: var(--mw-type-body-strong); color: var(--mw-text-1); overflow-wrap: anywhere; }
 .optionSub { font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 .mark { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--mw-outline-strong); color: var(--mw-on-primary); }
@@ -30,7 +28,6 @@
 .option:has(input:disabled):not(:has(input:checked)) .optionTitle,
 .option:has(input:disabled):not(:has(input:checked)) .optionSub { color: var(--mw-text-3); }
 .option:has(input:disabled):not(:has(input:checked)) .mark { visibility: hidden; }
-.option:has(input:disabled):not(:has(input:checked)) .photo { opacity: 0.45; }
 
 /* P03/P06: the green card once the answer is saved. */
 .saved { display: flex; flex-direction: column; gap: var(--mw-space-12); padding: var(--mw-space-16); border-radius: var(--mw-radius-16); background: var(--mw-success-container); color: var(--mw-on-success-container); }

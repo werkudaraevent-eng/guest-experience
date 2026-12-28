@@ -6,6 +6,7 @@ import { t, type Lang } from "../i18n";
 import { noteTone } from "../notify";
 import { QR_ABSEN_VISIBLE } from "../modules";
 import { DEFAULT_EVENT } from "../settings";
+import type { MealsView } from "../makan";
 import type { ChoiceView } from "../pilihan";
 import { silentClosesAt, silentState, votingState } from "../module-state";
 import { addDays, byStart, checkInWindow, dayWord, eventDay, hasEnded, isLive, isPrepDate, isRunning, nowCard, sessionEnd, timeRange, wibDate, type NowCard } from "../rundown";
@@ -441,6 +442,8 @@ export type HomeData = {
    * at most 3. Empty (or left out) before the migration or when the read fails.
    */
   choices?: ChoiceView[];
+  /** Vote menu makan (28 Dec 2026), when it is shown to this person. */
+  meals?: MealsView | null;
   /** Before the first day (WIB): the H-minus hero and Persiapan berangkat take the slide's place. Null (or left out) from day 1 on. */
   countdown?: HomeCountdown | null;
 };

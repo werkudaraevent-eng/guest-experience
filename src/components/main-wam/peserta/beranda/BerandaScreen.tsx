@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Hourglass } from "lucide-react";
 import type { HomeData } from "@/lib/main-wam/peserta/home";
 import { ChoiceHomeCard } from "@/components/main-wam/pilihan/ChoiceHomeCard";
+import { MealsHomeCard } from "@/components/main-wam/makan/MealsHomeCard";
 import { useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Card, CardHead } from "@/components/main-wam/ui";
@@ -47,6 +48,7 @@ export function BerandaScreen({ data, serverNow, since, slots, live = true, forc
         ? <><CountdownHero countdown={data.countdown} />{slots.dresscode}</>
         : !data.failed && <NowSlides data={data} absen={slots.absen} serverNow={serverNow} />}
     {data.card && <HomeCard card={data.card} serverNow={serverNow} />}
+    {data.meals && <MealsHomeCard meals={data.meals} />}
     {/* Pilihan peserta (21c): open choices that reached me, unanswered first (the server sends at most 3). */}
     {(data.choices ?? []).map(choice => <ChoiceHomeCard key={choice.id} choice={choice} />)}
     {slots.navigator}

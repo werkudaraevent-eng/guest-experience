@@ -11,7 +11,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  */
 export type WamAcaraSectionKey = "ringkasan" | "pengaturan" | "panitia"
   | "isi" | "kamar" | "perjalanan" | "panduan" | "info" | "kelompok" | "peserta"
-  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "pilihan" | "meja";
+  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "meja" | "makan";
 export type WamAcaraSection = {
   key: WamAcaraSectionKey;
   label: string;
@@ -35,8 +35,8 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "panduan", label: "Panduan", group: "Untuk peserta", href: mainWamAdminPath.guides, icon: ListChecks, summary: "Denah, hotel dan fasilitas, dress code, tata tertib.", owner: "isi" },
   { key: "info", label: "Info acara", group: "Untuk peserta", href: mainWamAdminPath.eventInfo, icon: ListChecks, summary: `Hotel, alamat, check-in/out, ${CONTACTS_VISIBLE ? "kontak panitia, " : ""}tagihan hotel untuk Jejak karbon.`, owner: "isi" },
   { key: "kiriman", label: "Kiriman spesial", group: "Untuk peserta", href: mainWamAdminPath.specials, icon: Gift, summary: "Undangan Award Night dan WAM 2026 Wrapped: notifikasi, jadwal kirim, dan kartu khusus di Beranda." },
-  { key: "pilihan", label: "Pilihan peserta", group: "Untuk peserta", href: mainWamAdminPath.choices, icon: Utensils, summary: "Menu makan di kereta dan olahraga pagi: tampilkan ke peserta, lihat siapa memilih apa, dan unduh daftarnya." },
   { key: "meja", label: "Meja Award Night", group: "Untuk peserta", href: mainWamAdminPath.awardTables, icon: Armchair, summary: "Meja bundar Award Night: BOD di depan, kelompok berdekatan, pindah kursi, dan bagikan otomatis." },
+  { key: "makan", label: "Menu makan", group: "Untuk peserta", href: mainWamAdminPath.meals, icon: Utensils, summary: "Vote menu makan Day 1, Day 2, dan Day 4: tampilkan, atur batas waktu, dan lihat siapa memilih apa." },
   { key: "kelompok", label: "Kelompok", group: "Untuk peserta", href: mainWamAdminPath.groups, icon: Users, summary: "6 kelompok (10 orang per kelompok): nama, anggota, dan pemindahan peserta. Intern di luar kelompok." },
   { key: "peserta", label: "Peserta & MBTI", group: "Untuk peserta", href: mainWamAdminPath.participants, icon: UsersRound, summary: "Data peserta lengkap, tipe MBTI, dan jawaban kuesioner Pra WAM untuk Admin dan BOD." },
   { key: "game", label: "Game dan WLM", group: "Untuk peserta", href: mainWamAdminPath.game, icon: Gamepad2, summary: "CRUD Guess the Spot, Guess the Person, Karaoke Battle, Night Bingo, Wahana JTP1, Vote, Kuis live (cadangan), dan kirim poin WLM." },

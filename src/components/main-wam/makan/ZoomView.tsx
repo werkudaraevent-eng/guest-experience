@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Minus, Plus, X } from "lucide-react";
+import { useT } from "@/components/main-wam/i18n";
 import { useModal } from "@/components/main-wam/ui/useModal";
 import { clampPan, zoomAt, ZOOM_MAX, type Box, type View } from "@/lib/main-wam/zoom";
 import css from "./zoom.module.css";
@@ -22,6 +23,7 @@ export function ZoomView({ image, onClose }: { image: ZoomImage | null; onClose:
 }
 
 function Stage({ image, onClose, titleRef }: { image: ZoomImage; onClose: () => void; titleRef: React.RefObject<HTMLHeadingElement | null> }) {
+  const t = useT();
   const stage = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ z: 1, x: 0, y: 0 });
   const live = useRef(view);
@@ -85,14 +87,14 @@ function Stage({ image, onClose, titleRef }: { image: ZoomImage; onClose: () => 
 
   return <div className={css.frame}>
     <h2 ref={titleRef} tabIndex={-1} className={css.title}>{image.alt}</h2>
-    <button type="button" className={css.close} onClick={onClose} aria-label="Tutup"><X aria-hidden /></button>
+    <button type="button" className={css.close} onClick={onClose} aria-label={t("makan.zoomClose")}><X aria-hidden /></button>
     <div ref={stage} className={css.stage} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a static file, shown as large as it is */}
       <img src={image.src} alt={image.alt} width={image.width} height={image.height} draggable={false} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }} />
     </div>
     <div className={css.tools}>
-      <button type="button" onClick={() => step(1 / 1.6)} disabled={view.z <= 1} aria-label="Perkecil"><Minus aria-hidden /></button>
-      <button type="button" onClick={() => step(1.6)} disabled={view.z >= ZOOM_MAX} aria-label="Perbesar"><Plus aria-hidden /></button>
+      <button type="button" onClick={() => step(1 / 1.6)} disabled={view.z <= 1} aria-label={t("makan.zoomOut")}><Minus aria-hidden /></button>
+      <button type="button" onClick={() => step(1.6)} disabled={view.z >= ZOOM_MAX} aria-label={t("makan.zoomIn")}><Plus aria-hidden /></button>
     </div>
   </div>;
 }

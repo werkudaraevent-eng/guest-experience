@@ -1069,11 +1069,13 @@ Pilihan (21c) semula menumpang pengumuman dan tidak bisa diubah sesudah dikirim.
 - **Kosongkan semua jawaban** menghapus jawaban percobaan sebelum dibuka ke semua peserta. Tidak bisa dikembalikan, jadi bertanya dulu.
 - Belum ada layar untuk membuat pilihan `peserta` yang baru: dibuat lewat SQL. Yang dibuat dari Pengumuman tetap `penerima`, dan bisa diatur dengan cara yang sama.
 
-### Menu makan di kereta (28 Des 2026, permintaan pemilik)
+## Vote menu makan (28 Des 2026, permintaan pemilik)
 
-Dua pilihan `peserta`: Menu kereta berangkat dan Menu kereta pulang. Migrasi `202612280060_main_wam_pilihan_menu.sql` menambah dua kolom; sebelum dijalankan pilihan lain berjalan seperti semula.
+Setiap peserta memilih makan untuk Makan Malam Day 1, Makan Siang Day 2, dan Makan Siang Day 4 di satu halaman (`mainWamPath.meals`, `/wam2026/makan`). Migrasi `202612280070_main_wam_vote_makan.sql`; sebelum dijalankan vote tidak tampil di mana pun.
 
-- **`mw_choices.trip_id`**: pilihan `peserta` hanya untuk orang yang punya kursi di perjalanan itu (`mw_trip_seats`), dibaca saat itu juga. Memindahkan orang keluar dari kereta langsung mengeluarkannya dari pilihan dan dari "Belum memilih". Kosong berarti semua anggota kelompok. Selama mode uji, penguji tanpa kursi juga bisa mencobanya.
-- **`mw_choice_options.image`**: foto pilihan, berkas di `public/wam/makan/` (240×240). Atur kuota tidak mengubahnya; pilihan yang ditambah lewat Atur kuota tidak berfoto.
-- **Admin WAM 2026 → Pilihan peserta** (`/admin/wam2026/pilihan`): semua pilihan dengan tombol Tampilkan ke peserta atau Sembunyikan (notifikasi hanya bila dicentang), jumlah dan nama per pilihan, yang belum memilih, dan Unduh daftar. Nama menu, kuota, dan jam tutup tetap diatur di aplikasi (Hasil pilihan → Atur kuota). Keputusan pemilik 28 Des: pilihan makan dibuat tersembunyi, lalu ditampilkan dari Admin.
-- Fotografer di kursi tamu (`kursiTamu`) tidak punya akun, jadi tidak ikut memilih dan tidak ikut terhitung.
+- **Isi menu** ada di kode, `src/lib/main-wam/makan.ts` (`MEALS`): daftar tetap dari pemilik. Mengubahnya perlu rilis. `id` menu adalah yang tersimpan di database, jadi jangan diganti setelah ada yang memilih; pilihan yang `id`-nya sudah tidak ada dihitung belum memilih.
+- **Siapa**: anggota kelompok, sama dengan pilihan `peserta`. Selama mode uji, penguji di luar kelompok juga bisa mencoba, dan pilihannya tidak dihitung di Admin.
+- **Simpan per hari**: `POST mainWamApi.meals` menerima satu waktu makan dengan semua pertanyaannya sekaligus. Server menolak yang tidak lengkap atau tidak ada di menu (422) dan yang masuk sesudah batas (409).
+- **Beranda**: `MealsHomeCard`, selama vote tampil dan dibuka. Sesudah ditutup kartunya hanya untuk yang sudah memilih, sampai makan terakhir selesai, supaya mereka bisa melihat pesanannya.
+- **Admin** (`/admin/wam2026/makan`): tampilkan atau sembunyikan, batas memilih (paling lama 14 hari ke depan), jumlah tiap menu (minuman dihitung bersama panas atau dinginnya), siapa memilih apa, dan unduhan .csv satu baris per peserta. Bawaannya tampil, jadi peserta langsung melihatnya saat aplikasi dibuka untuk semua.
+- Tidak memakai mesin Pilihan (`mw_choices`): delapan pertanyaan akan menjadi delapan pilihan terpisah di Beranda dan di Hasil pilihan.

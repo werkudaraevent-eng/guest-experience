@@ -23,8 +23,11 @@ export function dayTime(iso: string, lang: Lang): string {
   return `${parts(iso, lang).weekday} ${timeOf(iso, lang)}`;
 }
 
-/** "Selasa, 6 Januari 18.00" / "Tuesday 6 January 18:00". */
-export function fullDayTime(iso: string, lang: Lang): string {
+/** "Selasa, 6 Januari" / "Tuesday 6 January". */
+export function longDate(iso: string, lang: Lang): string {
   const p = parts(iso, lang);
-  return lang === "en" ? `${p.weekday} ${p.day} ${p.month} ${timeOf(iso, lang)}` : `${p.weekday}, ${p.day} ${p.month} ${timeOf(iso, lang)}`;
+  return `${p.weekday}${lang === "en" ? "" : ","} ${p.day} ${p.month}`;
 }
+
+/** "Selasa, 6 Januari 18.00" / "Tuesday 6 January 18:00". */
+export const fullDayTime = (iso: string, lang: Lang) => `${longDate(iso, lang)} ${timeOf(iso, lang)}`;

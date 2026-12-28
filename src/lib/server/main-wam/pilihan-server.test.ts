@@ -45,36 +45,29 @@ let missing: Answer["error"] | null = null;
 /** The columns of 202612270001 on the choice; null = that migration has not run. */
 let added: { audience: string; active: boolean; capacity: number | null } | null = null;
 let members: string[] = [];
-/** The columns of 202612280060: the trip a choice is for and the photo of Ayam; null = that migration has not run. */
-let menu: { trip_id: string | null; image: string } | null = null;
-let seats: { trip_id: string; employee_id: string }[] = [];
-const menuColumns = (q: Query) => q.calls.some(call => call[0] === "select" && /trip_id|image/.test(String(call[1]))) && q.table !== "mw_trip_seats";
 const newColumns = (q: Query) => q.calls.some(call => call[0] === "select" && String(call[1]).includes("capacity")) || has(q, "update") && JSON.stringify(q.calls).includes("active");
 const has = (q: Query, name: string) => q.calls.some(call => call[0] === name);
 
 function answer(q: Query): Answer {
   if (missing && (q.table === "pw_announcements" || q.table === "mw_choices")) return { error: missing };
   if (!added && newColumns(q)) return { error: { code: "42703", message: "column mw_choices_1.audience does not exist" } };
-  if (!menu && menuColumns(q)) return { error: { code: "42703", message: "column mw_choices_1.trip_id does not exist" } };
-  const trip = menu ? { trip_id: menu.trip_id } : {};
   const forAll = callsOf(q, "eq").some(call => call[0] === "mw_choices.audience");
   switch (q.table) {
     case "mw_group_members": return { data: members.filter(id => !callsOf(q, "eq").length || callsOf(q, "eq")[0][1] === id).map(employee_id => ({ employee_id })) };
-    case "mw_trip_seats": return { data: seats.filter(seat => callsOf(q, "eq").every(call => call[0] !== "employee_id" || call[1] === seat.employee_id)) };
     case "rpc:mw_choice_edit": return rpcError ? { error: rpcError } : { data: null };
     case "pw_announcements": return { data: (forAll ? added?.audience === "peserta" && added.active : reachesMe) ? [{
       id: ID, title: "Makan malam", body: "Pilih menu.", created_at: "2027-01-05T01:00:00Z", created_by: "p9", audience_label: "Semua peserta",
-      pw_notification_receipts: [{ employee_id: "p1" }], mw_choices: { mode: "satu", max_picks: 1, closes_at: closesAt, closed_at: closedAt, ...added, ...trip },
+      pw_notification_receipts: [{ employee_id: "p1" }], mw_choices: { mode: "satu", max_picks: 1, closes_at: closesAt, closed_at: closedAt, ...added },
     }] : [] };
     case "mw_choices":
       if (has(q, "update")) return { data: [] };
       return { data: [{
-        announcement_id: ID, mode: "satu", max_picks: 1, closes_at: closesAt, closed_at: closedAt, created_by: "p9", created_at: "2027-01-05T01:00:00Z", ...added, ...trip,
+        announcement_id: ID, mode: "satu", max_picks: 1, closes_at: closesAt, closed_at: closedAt, created_by: "p9", created_at: "2027-01-05T01:00:00Z", ...added,
         pw_announcements: { title: "Makan malam", body: "Pilih menu.", audience_label: "Semua peserta" },
       }] };
     case "mw_choice_options": return { data: [
-      { id: AYAM, announcement_id: ID, label: "Ayam", detail: "", stock: null, sort: 0, ...(menu ? { image: menu.image } : {}) },
-      { id: YOGA, announcement_id: ID, label: "Yoga pagi", detail: "Kolam renang", stock: 2, sort: 1, ...(menu ? { image: "" } : {}) },
+      { id: AYAM, announcement_id: ID, label: "Ayam", detail: "", stock: null, sort: 0 },
+      { id: YOGA, announcement_id: ID, label: "Yoga pagi", detail: "Kolam renang", stock: 2, sort: 1 },
     ] };
     case "mw_choice_answers": return { data: answers.map(row => ({ announcement_id: ID, ...row })) };
     case "pw_notification_receipts": return { data: ["p1", "p2", "p3", "p4"].map(employee_id => ({ announcement_id: ID, employee_id })) };
@@ -86,7 +79,7 @@ function answer(q: Query): Answer {
 beforeEach(() => {
   newRequest(false);
   fake.answer = answer;
-  closesAt = "2027-01-05T11:00:00Z"; closedAt = null; reachesMe = true; rpcError = null; missing = null; added = null; members = []; menu = null; seats = [];
+  closesAt = "2027-01-05T11:00:00Z"; closedAt = null; reachesMe = true; rpcError = null; missing = null; added = null; members = [];
   answers = [
     { option_id: YOGA, employee_id: "p2", created_at: "2027-01-05T02:00:00Z" },
     { option_id: YOGA, employee_id: "p3", created_at: "2027-01-05T02:10:00Z" },
@@ -311,39 +304,5 @@ describe("a choice for every peserta (202612270001)", () => {
     await expect(server.deactivateChoice(context, ID, NOW)).rejects.toMatchObject({ status: 503 });
     await expect(server.activateChoice(context, ID, true, NOW)).rejects.toMatchObject({ status: 503 });
     expect(sendNote).not.toHaveBeenCalled();
-  });
-});
-
-describe("a menu for the people on one train (202612280060)", () => {
-  const TRAIN = "00000000-0000-4000-a000-0000000000f1";
-  const train = () => {
-    added = { audience: "peserta", active: true, capacity: null }; reachesMe = false; members = ["p1", "p2", "p3", "p4"];
-    menu = { trip_id: TRAIN, image: "/wam/makan/ayam.webp" };
-    seats = [{ trip_id: TRAIN, employee_id: "p1" }, { trip_id: TRAIN, employee_id: "p2" }, { trip_id: TRAIN, employee_id: "p4" }];
-  };
-
-  it("is for who has a seat on it, with the option's photo, and not for a peserta without one", async () => {
-    train();
-    const view = (await server.choiceForMe(context, ID, NOW))!;
-    expect(view.reached).toBe(3);
-    expect(view.options.map(option => option.image)).toEqual(["/wam/makan/ayam.webp", undefined]);
-    seats = seats.filter(seat => seat.employee_id !== "p1"); newRequest(false);
-    expect(await server.choiceForMe(context, ID, NOW)).toBeNull();
-    await expect(server.answerChoice(context, ID, { optionIds: [AYAM] }, NOW)).rejects.toMatchObject({ status: 404 });
-    newRequest(false);
-    expect(await server.choiceForMe(trial, ID, NOW)).toMatchObject({ id: ID });
-  });
-
-  it("waits only for, and reminds only, the people on the train", async () => {
-    train();
-    expect((await server.choiceResult(context, ID, NOW))!.waiting.map(person => person.id)).toEqual(["p4"]);
-    await server.remindChoice(context, ID, NOW);
-    expect(sendNote.mock.calls[0][0].to.people).toEqual(["p4"]);
-  });
-
-  it("leaves a choice for every peserta working before the migration", async () => {
-    train(); menu = null;
-    expect(await server.choiceForMe(context, ID, NOW)).toMatchObject({ id: ID, reached: 4 });
-    expect(await server.choiceResult(context, ID, NOW)).toMatchObject({ editable: true, forAll: true, reached: 4 });
   });
 });

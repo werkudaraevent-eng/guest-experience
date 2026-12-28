@@ -39,8 +39,8 @@
 .tile:has(input:checked) .mark { background: var(--mw-primary); box-shadow: none; }
 .tile:has(input:checked) .mark svg { opacity: 1; }
 
-.zoom { position: absolute; top: 0; right: 0; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.zoom span { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #14100ED9; }
+.zoom { position: absolute; top: 0; right: 0; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--mw-media-on); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.zoom span { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--mw-media-chip); }
 .zoom svg { width: 18px; height: 18px; }
 .zoom:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: -2px; }
 
@@ -51,3 +51,8 @@
 .receiptMeal { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .receiptPick { font: var(--mw-type-body-strong); color: var(--mw-text-1); }
 .receiptMore { font: var(--mw-type-body-small); color: var(--mw-text-1); }
+
+/* Beranda's card. */
+.home { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mw-space-12); }
+.homeHead { display: flex; align-items: center; gap: var(--mw-space-12); }
+.homeTitle { margin: 0 0 var(--mw-space-4); font: var(--mw-type-title); letter-spacing: var(--mw-ls-title); color: var(--mw-text-1); overflow-wrap: anywhere; }

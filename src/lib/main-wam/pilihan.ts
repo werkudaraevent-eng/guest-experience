@@ -106,8 +106,6 @@ export type ChoiceOptionView = {
   /** A stock that is used up by others: I cannot pick it (my own pick keeps its place). */
   full: boolean;
   mine: boolean;
-  /** Its photo (a path under /wam/), when it has one. */
-  image?: string;
 };
 
 /** One choice as a peserta sees it (GET mainWamApi.choice(id), and the list). */
@@ -168,11 +166,11 @@ export function choiceClosed(choice: { closesAt: string; closedAt?: string | nul
 }
 
 /** One option's numbers for a person: places left, and whether it is full for them. */
-export function optionView(option: { id: string; label: string; detail: string; stock: number | null; image?: string }, takenBy: readonly string[], me: string | null): ChoiceOptionView {
+export function optionView(option: { id: string; label: string; detail: string; stock: number | null }, takenBy: readonly string[], me: string | null): ChoiceOptionView {
   const mine = me !== null && takenBy.includes(me);
   const taken = takenBy.length;
   const left = option.stock === null ? null : Math.max(0, option.stock - taken);
-  return { id: option.id, label: option.label, detail: option.detail, stock: option.stock, taken, left, full: left === 0 && !mine, mine, ...(option.image ? { image: option.image } : {}) };
+  return { id: option.id, label: option.label, detail: option.detail, stock: option.stock, taken, left, full: left === 0 && !mine, mine };
 }
 
 /**

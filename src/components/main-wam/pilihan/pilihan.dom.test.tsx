@@ -74,19 +74,6 @@ const sentJson = (fn: ReturnType<typeof mockFetch>, call = 0) => JSON.parse(Stri
 
 const withToast = (node: ReactNode) => render(<ToastProvider>{node}</ToastProvider>);
 
-describe("a menu with photos", () => {
-  it("shows each option's photo beside its name, and none for an option without one", () => {
-    const choice = menuChoice();
-    choice.options[0].image = "/wam/makan/nasi-campur-ayam.webp";
-    withToast(<ChoiceScreen choice={choice} />);
-    const [ayam, sapi] = screen.getAllByRole("radio").map(input => input.closest("label")!);
-    expect(ayam.querySelector("img")!.getAttribute("src")).toBe("/wam/makan/nasi-campur-ayam.webp");
-    expect(sapi.querySelector("img")).toBeNull();
-    // The name says what it is; the photo is not read out twice.
-    expect(screen.getByRole("radio", { name: /^Ayam bakar madu/ })).toBeTruthy();
-  });
-});
-
 describe("Beranda's choice card (P01)", () => {
   it("says it is open, when it closes, how many chose, and leads to the choice", () => {
     render(<ChoiceHomeCard choice={menuChoice()} />);
