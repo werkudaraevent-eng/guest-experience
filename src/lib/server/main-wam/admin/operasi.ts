@@ -117,7 +117,7 @@ async function setSpill(closed: boolean): Promise<void> {
   void _old;
   if (!closed) { await writeSettingsColumns({ module_config: rest }); return; }
   const texts = spillTexts((await allSessionsReal()).data);
-  if (!Object.keys(texts).length) throw new ServiceError(409, "Sesi Gelar Karya tidak ada di Rundown, jadi tidak ada yang ditutup.");
+  if (!Object.keys(texts).length) throw new ServiceError(409, "Sesi Workshop tidak ada di Rundown, jadi tidak ada yang ditutup.");
   await writeSettingsColumns({ module_config: { ...rest, spill: { texts } } });
 }
 

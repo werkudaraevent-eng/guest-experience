@@ -10,6 +10,9 @@ import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks
 import { dayTime, hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamApi } from "@/lib/routes";
 import { prepareBingoPhoto, sendBingoPhoto } from "./fotoBingo";
+import { DoseLegend, DoseTag } from "../dose/Dose";
+import { PlacePhoto } from "../dose/PlacePhoto";
+import { doseOfCategory } from "@/lib/main-wam/dose";
 import { BingoMoment } from "./BingoMoment";
 import { useBingoSeen } from "./useBingoSeen";
 import css from "../game.module.css";
@@ -23,7 +26,7 @@ const STATUS: Partial<Record<BingoCellStatus, { text: string; icon: typeof Check
   ulangi: { text: "Ulangi", icon: RotateCcw, css: css.bingoUlangi },
 };
 
-/** Night Bingo (FigCraft halaman 22): papan 4x4, 16 misi foto, tanpa peringkat antar kelompok. */
+/** BNS DOSE Experience (FigCraft halaman 22): papan 4x4, 16 misi foto, tanpa peringkat antar kelompok. */
 export function BingoScreen({ initial }: { initial: BingoBoard }) {
   const [board, setBoard] = useState<BingoBoard>(initial);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -60,7 +63,7 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
     return () => { document.removeEventListener("visibilitychange", refresh); window.clearInterval(every); };
   }, [follows, full, refresh]);
 
-  const putCell = (next: BingoBoardCell) => setBoard(prev => ({ ...prev, cells: prev.cells.map(c => (c.id === next.id ? next : c)) }));
+  const putCell = (next: BingoBoardCell) => setBoard(prev => ({ ...prev, cells: prev.cells.map(c => (c.id === next.id ? { ...next, ...(c.place ? { place: c.place } : {}) } : c)) }));
 
   function submitProof(id: string) {
     if (demo) {
@@ -96,7 +99,7 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
 
   const groupLabel = board.group ? `Kelompok ${board.group.number} ${board.group.name}` : null;
   const notice = demo ? { tone: "warning" as const, text: "Mode demo · data contoh, foto tidak dikirim." }
-    : board.mode === "menunggu" ? { tone: "warning" as const, text: "Night Bingo menunggu pembaruan sistem. Hubungi tim CoE." }
+    : board.mode === "menunggu" ? { tone: "warning" as const, text: "BNS DOSE Experience menunggu pembaruan sistem. Hubungi tim CoE." }
       : board.mode === "kosong" ? { tone: "info" as const, text: "Papan Bingo belum disiapkan panitia." }
         : !board.group ? { tone: "info" as const, text: "Kamu belum masuk kelompok. Papan ini hanya untuk dilihat." }
           : !board.canSubmit ? { tone: "warning" as const, text: "Penyimpanan foto belum disiapkan. Hubungi admin WAM." }
@@ -111,7 +114,7 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
           <div className={css.bingoHead}>
             {board.group && groupLabel && <GroupBadge number={board.group.number} label={groupLabel} />}
             <div>
-              <h2 className={css.heading}>{board.group ? `Kelompok ${board.group.name}` : "Papan Night Bingo"}</h2>
+              <h2 className={css.heading}>{board.group ? `Kelompok ${board.group.name}` : "Papan BNS DOSE Experience"}</h2>
               <p className={css.body}>{dayTime(board.hours.startsAt)} sampai {hhmm(board.hours.endsAt)}</p>
             </div>
           </div>
@@ -120,17 +123,19 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
             <div><dt>Garis</dt><dd>{lines.length}</dd></div>
             <div><dt>Kotak sah</dt><dd>{sahCells.length}/16</dd></div>
           </dl>
-          <p className={css.body}>Tiap garis lurus +{BINGO_LINE_POINTS}, papan penuh +{BINGO_FULL_POINTS}.</p>
+          <p className={css.body}>Pilih misi mana saja. <b>Lebih bagus kalau 4 kotak membentuk satu garis lurus: bonus +{BINGO_LINE_POINTS} tiap garis</b>, papan penuh +{BINGO_FULL_POINTS}.</p>
+          <DoseLegend />
+          <p className={css.body}><b>Kamu juga bebas main yang lain di BNS</b>, tanpa aplikasi. Poin hanya dari 16 misi di papan ini.</p>
           {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
         </section>
 
-        <div className={css.bingoGrid} role="group" aria-label="Papan Night Bingo 4 kali 4">
+        <div className={css.bingoGrid} role="group" aria-label="Papan BNS DOSE Experience 4 kali 4">
           {cells.map(cell => {
             const status = STATUS[cell.status];
             const line = inLine.has(bingoSquare(cell.row, cell.col));
             return (
               <button key={cell.id} type="button" className={cx(css.bingoCell, status?.css, line && css.bingoLine)} onClick={() => setOpenId(cell.id)}>
-                <span className={css.bingoCat}>{cell.category}</span>
+                <DoseTag dose={doseOfCategory(cell.category)} className={line ? css.bingoLineTag : undefined} />
                 <span className={css.bingoTitle}>{cell.title}</span>
                 <span className={css.bingoPts}>
                   {status ? <><status.icon aria-hidden />{line ? "Garis" : status.text}</> : `+${cell.points}`}
@@ -145,10 +150,11 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
           onClose={() => setOpenId(null)}
           locked={!!busy}
           title={openCell?.title ?? "Misi Bingo"}
-          subtitle={openCell ? `${openCell.category} · +${openCell.points} poin` : undefined}
+          subtitle={openCell ? `${doseOfCategory(openCell.category).name} · +${openCell.points} poin` : undefined}
         >
           {openCell && (
             <div className={css.stack}>
+              {openCell.place && <PlacePhoto src={openCell.place.imageUrl} name={openCell.place.name} about={openCell.place.about} named={openCell.place.name !== openCell.title} />}
               {openCell.description && <p className={css.body}>{openCell.description}</p>}
               {openCell.status === "sah" && <Banner tone="success" icon={<CheckCircle2 />}>Kotak ini sudah sah dan dihitung ke skor kelompok.</Banner>}
               {openCell.status === "ditinjau" && <Banner tone="warning" icon={<Clock />}>Bukti foto sedang diperiksa oleh panitia.</Banner>}

@@ -35,6 +35,8 @@ const titleOf = (session: SessionFilter, sessions: readonly { id: string; title:
 
 export type StackScreen = {
   mode: "baru" | "sesi" | "galeri";
+  /** The photos shown are Instan (reactions only), not Timeline posts. */
+  instan: boolean;
   session: SessionFilter;
   sessionTitle: string | null;
   items: FeedPhoto[];
@@ -58,7 +60,7 @@ export async function stackScreen(
   context: MainWamContext,
   search: Search,
   now = new Date(),
-  options: { feedMode?: "baru" | "semua"; fallbackAll?: boolean } = {},
+  options: { feedMode?: "baru" | "semua"; /** The Instan screen: its own photos, the unseen ones first; all of them again once every one was seen. */ instan?: boolean } = {},
 ): Promise<StackScreen> {
   const { viewer, settings } = context;
   const lang = await readLang();
@@ -67,34 +69,44 @@ export async function stackScreen(
   const foto = parsePhotoId(search.foto);
   const [sessions, counts] = await Promise.all([publishedSessions(context), sessionCounts(context, view)]);
   const base = {
-    session, sessionTitle: titleOf(session, sessions), counts, sessions: sessions.map(entry => sessionChoice(entry, now, lang)),
+    instan: false, session, sessionTitle: titleOf(session, sessions), counts, sessions: sessions.map(entry => sessionChoice(entry, now, lang)),
     mozaik: settings.modules.mozaik, anyPhotos: countTotals(counts ?? []).all > 0, own: null, eventName: settings.event.name, me: { name: viewer.name, photo: viewer.photo }, nowIso: now.toISOString(),
   };
 
   // Opened at one photo (a toast, a note about one's own photo, Foto sesi).
   const photo = foto ? await photoRecord(foto).catch(() => null) : null;
   if (photo && canSee(viewer, photo, now)) {
+    const own = { instan: photo.instan, mozaik: base.mozaik && !photo.instan };
     if (photo.ownerId === viewer.id && photo.status !== "tampil") {
       const [item] = await feedPhotos([{
         id: photo.id, owner_id: photo.ownerId, audience: photo.audience, group_id: photo.groupId, session_id: photo.sessionId, width: photo.width, height: photo.height,
         taken_at: photo.takenAt, visible_at: photo.visibleAt, status: photo.status, file_key: photo.fileKey, thumb_key: photo.thumbKey, reactions: [], seen: true, total: 1,
       }], context);
-      return { ...base, mode: "galeri", items: [item], next: null, total: 1, startIndex: 0, offset: 0, migrated: settings.migrated, own: { id: photo.id, status: photo.status, reason: "" } };
+      return { ...base, ...own, mode: "galeri", items: [item], next: null, total: 1, startIndex: 0, offset: 0, migrated: settings.migrated, own: { id: photo.id, status: photo.status, reason: "" } };
     }
+    const around = { view: photo.instan ? "instan" as const : view, session: photo.instan ? null : session, mode: "semua" as const };
     const cursor = { at: photo.takenAt, legacyAt: photo.visibleAt, id: photo.id };
     const [older, newer] = await Promise.all([
-      listFeed(context, { view, session, mode: "semua", cursor, direction: "older_incl", limit: STACK_PAGE }),
-      listFeed(context, { view, session, mode: "semua", cursor, direction: "newer", limit: 60 }),
+      listFeed(context, { ...around, cursor, direction: "older_incl", limit: STACK_PAGE }),
+      listFeed(context, { ...around, cursor, direction: "newer", limit: 60 }),
     ]);
     if (older.items.some(item => item.id === photo.id)) {
       const before = [...newer.items].reverse();
       return {
-        ...base, mode: "galeri", items: [...before, ...older.items], next: older.next, total: newer.total + older.total, startIndex: before.length,
+        ...base, ...own, mode: "galeri", items: [...before, ...older.items], next: older.next, total: newer.total + older.total, startIndex: before.length,
         offset: Math.max(0, newer.total - before.length), migrated: settings.migrated && older.migrated,
       };
     }
   }
 
+  if (options.instan) {
+    const screen = { ...base, instan: true, mozaik: false, session: null, sessionTitle: null, startIndex: 0, offset: 0 };
+    const fresh = await listFeed(context, { view: "instan", session: null, mode: "baru", limit: STACK_PAGE });
+    const migrated = settings.migrated && fresh.migrated;
+    if (fresh.items.length || !fresh.migrated) return { ...screen, mode: "baru", items: fresh.items, next: fresh.next, total: fresh.total, anyPhotos: fresh.items.length > 0, migrated };
+    const all = await listFeed(context, { view: "instan", session: null, mode: "semua", limit: STACK_PAGE });
+    return { ...screen, mode: "sesi", items: all.items, next: all.next, total: all.total, anyPhotos: all.items.length > 0, migrated };
+  }
   if (session) {
     const page = await listFeed(context, { view, session, mode: "semua", limit: STACK_PAGE });
     return { ...base, mode: "sesi", items: page.items, next: page.next, total: page.total, startIndex: 0, offset: 0, migrated: settings.migrated && page.migrated };
@@ -104,10 +116,6 @@ export async function stackScreen(
     return { ...base, mode: "sesi", items: page.items, next: page.next, total: page.total, startIndex: 0, offset: 0, migrated: settings.migrated && page.migrated };
   }
   const page = await listFeed(context, { view, session: null, mode: "baru", limit: STACK_PAGE });
-  if (options.fallbackAll && !page.items.length && base.anyPhotos) {
-    const all = await listFeed(context, { view, session: null, mode: "semua", limit: STACK_PAGE });
-    return { ...base, mode: "sesi", items: all.items, next: all.next, total: all.total, startIndex: 0, offset: 0, migrated: settings.migrated && all.migrated };
-  }
   return { ...base, mode: "baru", items: page.items, next: page.next, total: page.total, startIndex: 0, offset: 0, migrated: settings.migrated && page.migrated };
 }
 

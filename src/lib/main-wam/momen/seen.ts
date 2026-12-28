@@ -30,16 +30,16 @@ export type SeenQueue = {
   flush: (keepalive?: boolean) => Promise<void>;
 };
 
-export function createSeenQueue(send: SeenSend, storage: SeenStorage | null): SeenQueue {
+export function createSeenQueue(send: SeenSend, storage: SeenStorage | null, key = SEEN_KEY): SeenQueue {
   const waiting = new Set<string>();
   const sending = new Set<string>();
   let busy = false;
   const save = () => {
     const all = [...sending, ...waiting];
-    try { if (all.length) storage?.setItem(SEEN_KEY, JSON.stringify(all)); else storage?.removeItem(SEEN_KEY); } catch { /* storage may throw (private window): the memory queue still works */ }
+    try { if (all.length) storage?.setItem(key, JSON.stringify(all)); else storage?.removeItem(key); } catch { /* storage may throw (private window): the memory queue still works */ }
   };
   try {
-    const stored = JSON.parse(storage?.getItem(SEEN_KEY) ?? "[]") as unknown;
+    const stored = JSON.parse(storage?.getItem(key) ?? "[]") as unknown;
     if (Array.isArray(stored)) for (const id of stored) if (typeof id === "string" && UUID.test(id) && waiting.size < SEEN_MAX) waiting.add(id.toLowerCase());
   } catch { /* nothing usable stored */ }
   return {

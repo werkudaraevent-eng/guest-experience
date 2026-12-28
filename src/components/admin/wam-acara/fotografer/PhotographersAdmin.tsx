@@ -83,7 +83,7 @@ export function PhotographersAdmin({ initial, crumbs, title = "Fotografer", prev
   const photographers = board.photographers;
   const openEdit = (photographer: AdminPhotographer | null) => { setProblems({}); setSheet({ type: "edit", photographer }); };
   return <SheetError.Provider value={message?.tone === "error" ? message.text : null}><div className={css.page}>
-    <PageHeader crumbs={crumbs} title={title} subtitle="Fotografer dari luar mengunggah lewat tautan pribadi, tanpa akun WAM. Fotonya langsung tampil di Galeri aplikasi, tab Acara."
+    <PageHeader crumbs={crumbs} title={title} subtitle="Satu tautan cukup untuk semua fotografer, tanpa akun WAM. Fotonya langsung tampil di Galeri aplikasi, tab Acara, menurut tanggalnya."
       actions={<ConsoleButton variant="primary" icon={<Plus size={18} aria-hidden />} disabled={!migrated} onClick={() => openEdit(null)}>Tambah fotografer</ConsoleButton>} />
     {!migrated && <Waiting what="Fotografer" />}
     {migrated && !storageReady && <Notice tone="warning">Penyimpanan foto belum disiapkan, jadi fotografer belum bisa mengunggah. Hubungi tim CoE.</Notice>}

@@ -11,3 +11,9 @@ export async function readNewColumns<T extends { error: unknown }>(read: (column
   if (!full.error || !mwMissing(full.error as DbError)) return { ...full, fresh: !full.error };
   return { ...(await read(base)), fresh: false };
 }
+
+/** The same for a write: without the new columns it saves the ones that were always there. */
+export async function withNewColumns<T extends { error: unknown }>(added: Record<string, unknown>, write: (added: Record<string, unknown>) => PromiseLike<T>): Promise<T> {
+  const full = await write(added);
+  return full.error && mwMissing(full.error as DbError) ? write({}) : full;
+}

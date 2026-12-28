@@ -1,5 +1,5 @@
 import { wibDate } from "../rundown";
-import type { MainWamEventInfo, MwTrip, MwTripSeat, TripDirection, TripKind } from "../types";
+import type { MainWamEventInfo, MwTrip, MwTripSeat, TripDirection, TripKind, ViewerRoom } from "../types";
 import { t, type Lang } from "../i18n";
 import { dateLabel, durationLabel, hhmm } from "./format";
 
@@ -35,7 +35,7 @@ export type TravelStep = {
   title: string;
   /** The line under the title ("Stasiun Tugu Yogyakarta · pintu selatan", "Bus 2 · St. Malang ke hotel"). */
   line: string;
-  /** "05.30" or "Check-in 15.30 · Kamar 208". */
+  /** "05.30" or "Check-in 15.30 · Kamar 208" (the number once it is shared). */
   sub: string;
   ticket: Ticket | null;
   mapUrl: string;
@@ -69,7 +69,7 @@ export function ticketOf(trip: MwTrip, seat: MwTripSeat | undefined, lang: Lang 
 }
 
 /** The steps of one direction, in order, with the person's seats. */
-export function travelSteps(trips: readonly MwTrip[], seats: readonly MwTripSeat[], direction: TripDirection, roomName: string | null, lang: Lang = "id"): TravelStep[] {
+export function travelSteps(trips: readonly MwTrip[], seats: readonly MwTripSeat[], direction: TripDirection, room: Pick<ViewerRoom, "name"> | null, lang: Lang = "id"): TravelStep[] {
   const seatOf = new Map(seats.map(seat => [seat.tripId, seat]));
   return trips.filter(trip => trip.direction === direction)
     .sort((a, b) => a.sort - b.sort || Date.parse(a.startsAt ?? "") - Date.parse(b.startsAt ?? ""))
@@ -78,7 +78,7 @@ export function travelSteps(trips: readonly MwTrip[], seats: readonly MwTripSeat
       const time = trip.startsAt ? hhmm(trip.startsAt, lang) : "";
       const route = lang === "id" ? trip.place.replace(/\s*→\s*/g, " ke ") : trip.place.replace(/\s*→\s*/g, " to ");
       if (trip.kind === "tiba") {
-        return { id: trip.id, kind: trip.kind, title: trip.title, line: "", sub: [trip.detail.trim() || (time ? t(lang, "peserta.travel.checkIn", { time }) : ""), roomName ? t(lang, "peserta.travel.roomName", { name: roomName }) : ""].filter(Boolean).join(" · "), ticket: null, mapUrl: trip.mapUrl, toRoom: !!roomName };
+        return { id: trip.id, kind: trip.kind, title: trip.title, line: "", sub: [trip.detail.trim() || (time ? t(lang, "peserta.travel.checkIn", { time }) : ""), room?.name ? t(lang, "peserta.travel.roomName", { name: room.name }) : ""].filter(Boolean).join(" · "), ticket: null, mapUrl: trip.mapUrl, toRoom: !!room };
       }
       const ticket = ticketOf(trip, seat, lang);
       const vehicle = [seat?.vehicle.trim(), seat && !ticket ? seat.seat.trim() : ""].filter(Boolean).join(" · ");

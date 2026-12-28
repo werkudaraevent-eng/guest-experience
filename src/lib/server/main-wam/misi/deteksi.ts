@@ -14,6 +14,7 @@ import { demoOn } from "../demo";
 import { mwFail, mwMissing, type DbError } from "../errors";
 import type { MainWamContext } from "../gate";
 import { photoRecord } from "../momen/feed";
+import { instanAmong } from "../momen/instan";
 import { trySendMainWamNote } from "../notes";
 import { limitPerson } from "../modul/rate";
 import { doableMission, keepCompletion } from "./actions";
@@ -227,8 +228,8 @@ export async function checkMyPhotos(context: MainWamContext, now = new Date()): 
   const { data, error } = await db().from("mw_photos").select("id,owner_id,file_key,taken_at").eq("owner_id", context.viewer.id).eq("status", "tampil").is("mission_id", null).order("created_at", { ascending: false }).limit(CHECK_AT_ONCE * 2);
   if (error) mwFail(error as DbError, MISSIONS_DETECT_MIGRATION);
   const all = ((data ?? []) as { id: string; owner_id: string; file_key: string; taken_at: string }[]).map(row => ({ id: row.id, ownerId: row.owner_id, fileKey: row.file_key, takenAt: row.taken_at }));
-  const signals = await signalsOf(all.map(photo => photo.id));
-  const unchecked = all.filter(photo => !signals.get(photo.id)?.checkedAt).slice(0, CHECK_AT_ONCE);
+  const [signals, instan] = await Promise.all([signalsOf(all.map(photo => photo.id)), instanAmong(all.map(photo => photo.id))]);
+  const unchecked = all.filter(photo => !instan.has(photo.id) && !signals.get(photo.id)?.checkedAt).slice(0, CHECK_AT_ONCE);
   const results = await detectPhotos(context, unchecked, { now });
   return { checked: unchecked.length, results };
 }

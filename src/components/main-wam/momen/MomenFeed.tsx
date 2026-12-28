@@ -2,20 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Images, Plus, Send, SmilePlus, UserRound } from "lucide-react";
+import { Camera, Images, Plus, Send, SmilePlus, UserRound } from "lucide-react";
 import { useKnown, useT } from "@/components/main-wam/i18n";
 import { ShellActions } from "@/components/main-wam/shell";
 import { Avatar, Button, EmptyState, IconButton, PhotoFill, Sheet, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
 import { myReaction, reactionTotal, withReaction, type ReactionCount } from "@/lib/main-wam/momen/reactions";
 import { sampleReactors } from "@/lib/main-wam/momen/sample";
-import type { FeedPhoto, PhotoComment } from "@/lib/main-wam/momen/types";
+import type { FeedAnswer, FeedPhoto, InstanPeek, PhotoComment } from "@/lib/main-wam/momen/types";
 import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
 import { localizeMainWamHref } from "@/lib/main-wam/takeover";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { CommentsSheet } from "./CommentsSheet";
 import type { MomenStackProps } from "./MomenStack";
 import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions";
+import { openSeenQueue, TIMELINE_SEEN_KEY } from "./seenSender";
 import css from "./momen-timeline.module.css";
 
 /** The longest comment the server takes (commentBodySchema). */
@@ -51,15 +52,21 @@ export function reactorsLine(names: readonly string[], total: number, words: { a
  * its top left, the avatar, the name and "JJ.MM di Tempat · KELOMPOK" straight on the photo, and at its bottom the reactions
  * and the tagged count; under it the name in bold running into the status, "Lihat semua N komentar" when there are more than the ones shown, and "Tulis komentar"
  * that opens a typing bar in place of the tab bar. No like or comment icon row.
- * Instan opens from a small stack of the unseen photos at the bottom right with a red count.
+ * Instan (photos of its own, never in this list) opens from a small stack at the bottom right: the photos of others not seen
+ * yet with a red count, else the newest ones, else a camera. A post counts as seen once half of it was on the screen.
  */
-export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
+export function MomenFeed(props: MomenStackProps & { instanHref?: string; /** The corner that opens Instan; null (before its migration): no corner. */ peek?: InstanPeek | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const t = useT();
   const known = useKnown();
   const toast = useToast();
 
+  const [items, setItems] = useState(props.items);
+  const [next, setNext] = useState(props.next);
+  const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const feedRef = useRef<HTMLDivElement | null>(null);
   const [given, setGiven] = useState<Record<string, ReactionCount[]>>({});
   const reactionRuns = useRef(new Map<string, number>());
   const [pickerFor, setPickerFor] = useState<string | null>(null);
@@ -79,10 +86,47 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
   const swipeStartX = useRef<number | null>(null);
   const didSwipe = useRef(false);
 
-  const targetInstanHref = props.instanHref ?? localizeMainWamHref(mainWamPath.instan({ sesi: props.session ?? undefined }), pathname);
+  const targetInstanHref = props.instanHref ?? localizeMainWamHref(mainWamPath.instan(), pathname);
   const reactionsOf = useCallback((photo: FeedPhoto) => given[photo.id] ?? photo.reactions, [given]);
   const commentCountOf = useCallback((photo: FeedPhoto) => commentCounts[photo.id] ?? photo.commentCount ?? (props.demo ? SAMPLE_MOMEN_COMMENTS.length : 0), [commentCounts, props.demo]);
   const onCountChange = useCallback((photoId: string, count: number) => setCommentCounts(prev => ({ ...prev, [photoId]: count })), []);
+
+  /* Seen: Beranda's "N foto baru" counts the posts this person has not scrolled past here yet. */
+  const isDemo = !!props.demo;
+  const seenQueue = useRef<ReturnType<typeof openSeenQueue> | null>(null);
+  useEffect(() => {
+    if (isDemo) return;
+    const opened = openSeenQueue(TIMELINE_SEEN_KEY);
+    seenQueue.current = opened;
+    void opened.queue.flush();
+    return () => { opened.close(); seenQueue.current = null; };
+  }, [isDemo]);
+  useEffect(() => {
+    const feed = feedRef.current;
+    if (isDemo || !feed || typeof IntersectionObserver === "undefined") return;
+    const fresh = new Set(items.filter(item => !item.seen).map(item => item.id));
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const id = (entry.target as HTMLElement).dataset.photo;
+        if (!entry.isIntersecting || !id) continue;
+        seenQueue.current?.queue.add(id);
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.5 });
+    feed.querySelectorAll<HTMLElement>("[data-photo]").forEach(node => { if (fresh.has(node.dataset.photo ?? "")) observer.observe(node); });
+    return () => observer.disconnect();
+  }, [items, isDemo]);
+
+  async function loadMore() {
+    if (!next || loading) return;
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ sesi: props.session ?? undefined, sebelum: next }));
+      setItems(list => [...list, ...data.items.filter(item => !list.some(other => other.id === item.id))]);
+      setNext(data.next);
+    } catch { setLoadFailed(true); } finally { setLoading(false); }
+  }
 
   // The reaction pop-up closes on a tap outside it or Escape (focus goes back to the emoji button).
   useEffect(() => {
@@ -211,7 +255,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
     openInstan();
   }
 
-  const unseen = props.items.filter(item => !item.seen);
+  const peek = props.peek ?? null;
 
   return (
     <>
@@ -221,7 +265,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
       </ShellActions>
 
       <div className={css.wrap}>
-        {props.items.length === 0 ? (
+        {items.length === 0 ? (
           <EmptyState
             icon={<Images />}
             title="Belum ada momen"
@@ -230,8 +274,8 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
             Bagikan foto atau cerita selama WAM 2026 di Kota Batu.
           </EmptyState>
         ) : (
-          <div className={css.feed}>
-            {props.items.map((photo, idx) => {
+          <div className={css.feed} ref={feedRef}>
+            {items.map((photo, idx) => {
               const photoReactions = reactionsOf(photo);
               const chosen = myReaction(photoReactions);
               const total = reactionTotal(photoReactions);
@@ -247,7 +291,7 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
               const tagged = photo.tagged ?? [];
               const latest = photo.latestComments ?? [];
               return (
-                <article key={photo.id} className={css.post} aria-label={`${name}${subtitle ? `, ${subtitle}` : ""}`}>
+                <article key={photo.id} data-photo={photo.id} className={css.post} aria-label={`${name}${subtitle ? `, ${subtitle}` : ""}`}>
                   {/* Layout B "Foto dulu": the photo first, the reactions at its bottom left, the tagged people at its bottom right. */}
                   <div className={css.photoBox}>
                     <PhotoFill
@@ -354,26 +398,34 @@ export function MomenFeed(props: MomenStackProps & { instanHref?: string }) {
                 </article>
               );
             })}
+            {next && (
+              <div className={css.more}>
+                {loadFailed && <p role="alert">{t("momen.stack.loadFailed")}</p>}
+                <Button variant="text" loading={loading} loadingLabel={t("momen.loadingShort")} onClick={() => void loadMore()}>{loadFailed ? t("shell.retry") : t("momen.gal.loadMore")}</Button>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {unseen.length > 0 && !writeFor && (
+      {peek && !writeFor && (
         <button
           type="button"
           className={css.instanStack}
-          aria-label={t("momen.tl.instanNew", { n: unseen.length })}
+          aria-label={peek.unseen > 0 ? t("momen.tl.instanNew", { n: peek.unseen }) : t("momen.tl.instan")}
           onClick={onPeekClick}
           onPointerDown={onPeekPointerDown}
           onPointerUp={onPeekPointerUp}
           onPointerCancel={() => { swipeStartX.current = null; }}
         >
-          {unseen.slice(0, STACK_THUMBS).reverse().map((photo, index, list) => (
+          {peek.thumbs.length === 0 && <span className={css.instanThumb} data-pos={0} data-empty=""><Camera size={24} aria-hidden /></span>}
+          {peek.thumbs.slice(0, STACK_THUMBS).reverse().map((photo, index, list) => (
             <span key={photo.id} className={css.instanThumb} data-pos={list.length - 1 - index}>
               <PhotoFill photo={(photo.src.kecil ?? photo.src.besar) ? { src: (photo.src.kecil ?? photo.src.besar) as string, alt: "" } : null} tone={((index % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6} />
             </span>
           ))}
-          <span className={css.instanBadge} aria-hidden>{unseen.length > 99 ? "99+" : unseen.length}</span>
+          {peek.unseen > 0 && <span className={css.instanBadge} aria-hidden>{peek.unseen > 99 ? "99+" : peek.unseen}</span>}
+          <span className={css.instanLabel} aria-hidden>{t("momen.instan.title")}</span>
         </button>
       )}
 

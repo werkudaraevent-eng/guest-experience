@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { albumChoices, albumKindOf, albumTitle, albumTitleFor, ALBUM_KEY_PATTERN, dayHeading, groupAlbums, parseAlbumKey, sessionKey } from "./album";
+import { AUTO_ALBUM, autoAlbumKey, albumChoices, albumKindOf, albumTitle, albumTitleFor, ALBUM_KEY_PATTERN, dayHeading, groupAlbums, parseAlbumKey, sessionKey } from "./album";
 import { clientIdOf, fallbackId } from "./client-id";
 import { decodePhotoCursor, downloadName, encodePhotoCursor, hiddenSchema, keptCaptureTime, newLinkSchema, photographerSchema, photographerStatus, uploadConfirmSchema, uploadStartSchema } from "./schema";
 import { MAX_BESAR_BYTES, TOKEN_PATTERN } from "./limits";
@@ -172,5 +172,22 @@ describe("what the APIs accept", () => {
     expect(TOKEN_PATTERN.test(`fg_${"A".repeat(42)}`)).toBe(false);
     expect(TOKEN_PATTERN.test(`xx_${"A".repeat(43)}`)).toBe(false);
     expect(TOKEN_PATTERN.test(`fg_${"A".repeat(42)}/`)).toBe(false);
+  });
+});
+
+describe("a photo nobody chose an album for", () => {
+  const event = { startDate: "2027-01-05", endDate: "2027-01-08" };
+  it("goes to the event day it was taken on, by the clock in WIB", () => {
+    expect(autoAlbumKey("2027-01-05T02:00:00.000Z", event)).toBe("hari:2027-01-05");
+    expect(autoAlbumKey("2027-01-05T16:59:59.000Z", event)).toBe("hari:2027-01-05");
+    expect(autoAlbumKey("2027-01-05T17:00:00.000Z", event)).toBe("hari:2027-01-06");
+    expect(autoAlbumKey("2027-01-08T23:30:00+07:00", event)).toBe("hari:2027-01-08");
+  });
+  it("goes to Umum outside the event (a trial before it, a camera with a wrong date)", () => {
+    expect(autoAlbumKey("2027-01-04T10:00:00+07:00", event)).toBe("umum");
+    expect(autoAlbumKey("2019-01-01T00:00:00Z", event)).toBe("umum");
+  });
+  it("is a word the upload takes but never a key the database keeps", () => {
+    expect(ALBUM_KEY_PATTERN.test(AUTO_ALBUM)).toBe(false);
   });
 });

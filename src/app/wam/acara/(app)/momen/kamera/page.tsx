@@ -3,6 +3,7 @@ import { isNavigator } from "@/lib/main-wam/navigator";
 import { mainWamPath } from "@/lib/routes";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 import { cameraExtras } from "@/lib/server/main-wam/misi/deteksi";
+import { nextInstanAt } from "@/lib/server/main-wam/momen/instan";
 import { cameraScreen } from "@/lib/server/main-wam/momen/screens";
 import { momenPointsNow, readPointRules } from "@/lib/server/main-wam/poin";
 
@@ -18,7 +19,13 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
  */
 export default async function KameraPage({ searchParams }: { searchParams: Promise<Search> }) {
   const search = await searchParams;
-  const context = await requireActionPage("foto", mainWamPath.camera({ sesi: one(search.sesi) }));
+  const toInstan = one(search.ke) === "instan";
+  const context = await requireActionPage("foto", mainWamPath.camera({ sesi: one(search.sesi), ke: toInstan ? "instan" : undefined }));
+  // Opened from Instan: an Instan, for everyone alike (no tags, missions or points). Before its migration the camera waits.
+  if (toInstan) {
+    const [screen, next] = await Promise.all([cameraScreen(context, {}), nextInstanAt(context.viewer.id).then(nextAt => ({ nextAt }), () => null)]);
+    return <CameraScreen key="instan" {...screen} migrated={screen.migrated && !!next} instan={next ?? { nextAt: null }} />;
+  }
   // Navigator WAM: no points and no missions, so no point rules and no mission detection; the editor says "tanpa poin".
   if (isNavigator(context.viewer)) {
     const [screen, extras] = await Promise.all([cameraScreen(context, search), cameraExtras(context)]);

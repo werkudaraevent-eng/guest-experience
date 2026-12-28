@@ -3,7 +3,7 @@ import type { VoteBoard, VoteBoardSession } from "./vote";
 import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
 import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
-import { activeTurn, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
+import { activeTurn, isScored, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
@@ -106,7 +106,7 @@ const emptyItem = (game: FieldGame, title: string, href: string, status: string)
 
 /* ── One game each ────────────────────────────────────────────────────────────────────────────── */
 
-function gtsItem(session: GtsControlSession, on: boolean): FieldItem {
+function gtsItem(session: GtsControlSession, on: boolean, closing: GtsControlView["closing"]): FieldItem {
   const { id, title } = session;
   const photos = session.levels.filter(level => level.hasPhoto).length;
   const state: FieldState = session.open ? "terbuka" : session.status === "belum" ? "belum" : "selesai";
@@ -115,19 +115,19 @@ function gtsItem(session: GtsControlSession, on: boolean): FieldItem {
     { label: `Tambah ${GTS_EXTRA_MINUTES} menit`, kind: "lain", call: call("tambah"), done: `Waktu ditambah ${GTS_EXTRA_MINUTES} menit`, confirm: null },
     { label: "Tutup game", kind: "lain", call: call("tutup"), done: `${title} ditutup`, confirm: { title: `Tutup ${title}?`, body: "Peserta tidak bisa main lagi. Jawaban yang sudah masuk tetap tersimpan.", confirmLabel: "Tutup game" } },
   ] : state === "belum" && photos ? [
-    { label: "Buka game", kind: "maju", call: call("buka"), done: `${title} dibuka`, confirm: { title: `Buka ${title} sekarang?`, body: `Semua peserta mendapat notifikasi dan bisa main selama ${GTS_OPEN_MINUTES} menit.`, confirmLabel: "Buka game" } },
+    { label: "Buka game", kind: "maju", call: call("buka"), done: `${title} dibuka`, confirm: { title: `Buka ${title} sekarang?`, body: `Semua peserta mendapat notifikasi dan bisa main ${closing.arrival ? "sampai kereta tiba" : `selama ${GTS_OPEN_MINUTES} menit`}.`, confirmLabel: "Buka game" } },
   ] : [];
   return {
     key: `guess-the-spot:${id}`, game: "guess-the-spot", title: `Game di kereta: ${title}`, href: mainWamPath.gameControl("gts"), state,
     status: state === "terbuka" ? (session.closesAt ? `Dibuka. Tutup sendiri jam ${clock(session.closesAt)}.` : "Dibuka.")
-      : state === "selesai" ? "Sudah ditutup." : photos ? (on ? READY : "Belum dibuka.") : "Fotonya belum diisi, jadi belum bisa dibuka.",
+      : state === "selesai" ? "Sudah ditutup." : !photos ? `${session.levels.some(level => level.person) ? "Foto atau clue-nya belum lengkap" : "Fotonya belum diisi"}, jadi belum bisa dibuka.` : session.autoOpenAt ? `Terbuka sendiri jam ${clock(session.autoOpenAt)}.` : on ? READY : "Belum dibuka.",
     front: state === "terbuka" || (on && state === "belum"),
     joined: state === "belum" ? [] : [{ label: "Sudah main", done: session.groups.reduce((sum, group) => sum + group.players, 0), total: session.groups.reduce((sum, group) => sum + group.members, 0) }],
     actions, link: "Lihat detail",
   };
 }
 export const gtsItems = (view: GtsControlView, on: boolean): FieldItem[] =>
-  (view.sessions.length ? view.sessions.map(session => gtsItem(session, on)) : [emptyItem("guess-the-spot", LAYAR_TITLES["guess-the-spot"], mainWamPath.gameControl("gts"), "Belum ada game.")]);
+  (view.sessions.length ? view.sessions.map(session => gtsItem(session, on, view.closing)) : [emptyItem("guess-the-spot", LAYAR_TITLES["guess-the-spot"], mainWamPath.gameControl("gts"), "Belum ada game.")]);
 
 /** The vote in front: the open one, else the next to open, else the last. */
 export const voteInFront = (sessions: readonly VoteBoardSession[]): VoteBoardSession | null =>
@@ -173,6 +173,7 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   const active = activeTurn(view.turns, view.live);
   if (!active) return emptyItem("karaoke", LAYAR_TITLES.karaoke, mainWamPath.gameControl("karaoke"), "Urutan tampil belum dibuat.");
   const step = stepOf(active, view.live);
+  const scored = isScored(view, active);
   const next = upcomingTurn(view.turns, active.id);
   const started = view.turns.some(turn => turn.status !== "menunggu");
   const over = step === "done" && !next;
@@ -180,6 +181,8 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
   const actions: FieldAction[] = step === "vote" ? [
     { label: "Tutup penilaian", kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `Penilaian ${active.group} ditutup`, confirm: { title: `Tutup penilaian ${active.group}?`, body: `${bod < bodTotal ? `Juri BOD baru ${bod} dari ${bodTotal}. ` : ""}Sesudah ditutup, ${active.group} tidak bisa dinilai lagi.`, confirmLabel: "Tutup penilaian" } },
+  ] : step === "idle" && !scored ? [
+    { label: `${active.group} selesai tampil`, kind: "maju", call: { game: "karaoke", json: { action: "finish" } }, done: `${active.group} selesai tampil`, confirm: null },
   ] : step === "idle" ? [
     { label: `Buka penilaian ${active.group}`, kind: "maju", call: { game: "karaoke", json: { action: "vote_open" } }, done: `${active.group} sedang dinilai`, confirm: { title: `Buka penilaian ${active.group}?`, body: "Buka setelah penampilannya selesai. Peserta langsung bisa memberi nilai.", confirmLabel: "Buka penilaian" } },
   ] : next ? [
@@ -187,9 +190,9 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
   ] : [];
   return {
     key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state,
-    status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. Penilaian belum dibuka.` : `Belum mulai. Tampil pertama: ${active.group}.`,
+    status: step === "vote" ? `${active.group} sedang dinilai.` : over ? "Semua kelompok sudah tampil." : step === "done" ? `${active.group} selesai. Berikutnya ${next!.group}.` : started ? `Giliran ${active.group}. ${scored ? "Penilaian belum dibuka." : "Putaran kedua, tanpa penilaian."}` : `Belum mulai. Tampil pertama: ${active.group}.`,
     front: !over && (on || started || step === "vote"),
-    joined: step === "vote" || (step === "done" && !over) ? [
+    joined: step === "vote" || (step === "done" && !over && scored) ? [
       { label: "Penonton", done: audience, total: Math.max(audience, audienceTotal) },
       ...(bodTotal ? [{ label: "Juri BOD", done: bod, total: Math.max(bod, bodTotal) }] : []),
     ] : [],
@@ -230,7 +233,7 @@ export function fieldReviews(counts: Record<FieldReview["key"], number>): FieldR
   const all: FieldReview[] = [
     { key: "momen", title: "Laporan di Momen", count: counts.momen, href: mainWamPath.moderation() },
     { key: "misi", title: "Foto misi", count: counts.misi, href: mainWamPath.gameControl("misi") },
-    { key: "bingo", title: "Foto Night Bingo", count: counts.bingo, href: mainWamPath.gameControl("bingo") },
+    { key: "bingo", title: "Foto BNS DOSE Experience", count: counts.bingo, href: mainWamPath.gameControl("bingo") },
     { key: "wahana", title: "Foto wahana", count: counts.wahana, href: mainWamPath.gameControl("wahana") },
   ];
   return all.filter(item => item.count > 0);

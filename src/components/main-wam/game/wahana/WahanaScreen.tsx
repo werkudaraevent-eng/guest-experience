@@ -7,12 +7,15 @@ import { Banner, Button, ChipRow, FilterChip, GroupBadge, Pill, ProgressBar, She
 import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
 import { mainWamApi } from "@/lib/routes";
-import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, type WahanaRideView, type WahanaStatus, type WahanaTierName, type WahanaView } from "@/lib/main-wam/wahana";
+import { WAHANA_HOLD_MINUTES, WAHANA_RIDES_PER_PERSON, type WahanaRideView, type WahanaStatus, type WahanaView } from "@/lib/main-wam/wahana";
 import { prepareWahanaPhoto, uploadWahanaPhoto, type WahanaTicket } from "./wahanaFoto";
+import { DoseLegend, DoseTag } from "../dose/Dose";
+import { PlacePhoto } from "../dose/PlacePhoto";
+import { SessionTime, useSessionClock } from "../dose/SessionTime";
+import { DOSE, doseOfTier, type DoseKey } from "@/lib/main-wam/dose";
 import css from "../game.module.css";
 import wcss from "./wahana.module.css";
 
-const TIERS: ("Semua" | WahanaTierName)[] = ["Semua", "Ekstrem", "Adrenalin", "Seru", "Santai"];
 const STATUS: Record<WahanaStatus, { tone: PillTone; label: string }> = {
   sah: { tone: "success", label: "Sah" },
   ditinjau: { tone: "warning", label: "Ditinjau" },
@@ -21,10 +24,10 @@ const STATUS: Record<WahanaStatus, { tone: PillTone; label: string }> = {
 const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false });
 const clock = (iso: string | null) => (iso ? WIB.format(new Date(iso)).replace(":", ".") : "");
 
-/** Tantangan Wahana Jatim Park 1 (FigCraft halaman 23): satu halaman tanpa tab. Mode demo: data contoh, tidak ada yang dikirim. */
+/** The Time Bank Race di Jatim Park 1 (FigCraft halaman 23): satu halaman tanpa tab. Mode demo: data contoh, tidak ada yang dikirim. */
 export function WahanaScreen({ initial }: { initial: WahanaView }) {
   const [view, setView] = useState(initial);
-  const [tier, setTier] = useState<"Semua" | WahanaTierName>("Semua");
+  const [dose, setDose] = useState<DoseKey | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,8 +35,11 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
   const toast = useToast();
 
   const picked = view.rides.find(r => r.id === pickedId) ?? null;
-  const shown = view.rides.filter(r => tier === "Semua" || r.tier === tier);
+  const shown = view.rides.filter(r => !dose || doseOfTier(r.tier).key === dose);
   const canPlay = view.sample || !!view.group;
+  // Slots are taken only while the session runs; a photo of a slot already held may still be sent after it.
+  const time = useSessionClock(view.hours);
+  const running = view.sample || view.trial || !time || time.phase === "jalan";
 
   function close() {
     setPickedId(null);
@@ -55,6 +61,8 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
       close();
       toast.show({ text: `Slot ${ride.name} dipegang (otomatis lepas ${WAHANA_HOLD_MINUTES} menit)`, tone: "success" });
     } catch (error) {
+      // The open sheet lies over the toast, so the reason would not be read.
+      close();
       toast.show({ text: failText(error), tone: "error" });
     } finally {
       setBusy(false);
@@ -78,12 +86,13 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               {view.group && <GroupBadge number={view.group.number} size="s" label={`Kelompok ${view.group.number} ${view.group.name}`} />}
               <div>
-                <p className={css.kicker}>GAME 4 · JATIM PARK 1{view.hours && ` · ${clock(view.hours.startsAt)} sampai ${clock(view.hours.endsAt)}`}</p>
-                <h2 className={css.heading}>Wahana Jatim Park 1</h2>
+                <p className={css.kicker}>JATIM PARK 1</p>
+                <h2 className={css.heading}>The Time Bank Race</h2>
               </div>
             </div>
             <Pill tone="primary">{view.points} poin</Pill>
           </div>
+          {view.hours && <SessionTime hours={view.hours} clock={time} />}
           {view.sample && (
             <div className={css.rowWrap}>
               <Pill tone="success">Bonus kompak +100</Pill>
@@ -91,6 +100,9 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
             </div>
           )}
           <p className={css.body}>Maksimal {WAHANA_RIDES_PER_PERSON} wahana berbeda per orang, 1 slot dipegang sekaligus. Pemotret berdiri di luar pagar wahana.</p>
+          <DoseLegend />
+          <p className={css.body}><b>Kamu juga bebas naik wahana lain</b>, tanpa aplikasi. Poin hanya dari wahana di daftar ini.</p>
+          {view.trial && time && time.phase !== "jalan" && <Banner tone="info">Mode uji: slot bisa diambil di luar jam sesi. Setelah aplikasi dibuka untuk semua, slot hanya terbuka selama sesi.</Banner>}
           {view.sample && <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>}
           {!view.sample && !view.group && <Banner tone="info">Kamu belum masuk kelompok. Slot dan foto wahana terbuka setelah kelompok diumumkan.</Banner>}
         </section>
@@ -103,12 +115,9 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
           </div>
         )}
 
-        <ChipRow scroll label="Saring tingkat wahana">
-          {TIERS.map(t => (
-            <FilterChip key={t} selected={tier === t} icon={t === "Semua" ? Filter : undefined} onClick={() => setTier(t)}>
-              {t}
-            </FilterChip>
-          ))}
+        <ChipRow scroll label="Saring wahana">
+          <FilterChip selected={!dose} icon={Filter} onClick={() => setDose(null)}>Semua</FilterChip>
+          {DOSE.map(d => <FilterChip key={d.key} selected={dose === d.key} onClick={() => setDose(d.key)}>{d.name}</FilterChip>)}
         </ChipRow>
 
         {!view.rides.length && <Banner tone="info">Daftar wahana belum disiapkan panitia.</Banner>}
@@ -122,8 +131,9 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
               onClick={() => { setCamera(false); setPickedId(r.id); }}
             >
               <span className={css.rideText}>
+                <DoseTag dose={doseOfTier(r.tier)} />
                 <span className={css.rideName}>{r.name}</span>
-                <span className={css.rideMeta}>{[r.tier, r.heightReq, `+${r.points} poin`].filter(Boolean).join(" · ")}</span>
+                <span className={css.rideMeta}>{[r.heightReq, `+${r.points} poin`].filter(Boolean).join(" · ")}</span>
               </span>
               <RidePill ride={r} />
             </button>
@@ -152,15 +162,11 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
           onClose={close}
           locked={busy || sending}
           title={picked?.name ?? "Wahana"}
-          subtitle={picked ? [picked.tier, `+${picked.points} poin`, picked.heightReq].filter(Boolean).join(" · ") : undefined}
+          subtitle={picked ? [doseOfTier(picked.tier).name, `+${picked.points} poin`, picked.heightReq].filter(Boolean).join(" · ") : undefined}
         >
           {picked && (
             <div className={css.stack}>
-              {picked.imageUrl && (
-                // A private photo behind a short-lived storage address: a plain <img> (next/image would fetch it through the optimizer).
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className={wcss.photo} src={picked.imageUrl} alt={`Foto ${picked.name}`} decoding="async" />
-              )}
+              {!camera && (picked.imageUrl || picked.about) && <PlacePhoto src={picked.imageUrl} name={picked.name} about={picked.about} named={false} />}
               {picked.photoRule && <p className={css.body}>{picked.photoRule}</p>}
               <p className={css.body}>Slot kelompok: {picked.slotsTaken} dari {picked.slotsTotal} terpakai.</p>
               {picked.mine && picked.myExpiresAt && <p className={css.body}>Slotmu lepas otomatis pukul {clock(picked.myExpiresAt)}.</p>}
@@ -172,8 +178,8 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
               ) : (
                 <>
                   <Button block onClick={() => void claimSlot(picked)} loading={busy}
-                    disabled={!canPlay || picked.mine || (!picked.mine && picked.slotsTaken >= picked.slotsTotal)}>
-                    {picked.mine ? "Kamu sedang memegang slot" : picked.slotsTaken >= picked.slotsTotal ? "Slot kelompok penuh" : "Ambil slot wahana"}
+                    disabled={!canPlay || !running || picked.mine || (!picked.mine && picked.slotsTaken >= picked.slotsTotal)}>
+                    {picked.mine ? "Kamu sedang memegang slot" : !running ? (time?.phase === "belum" ? "Sesi belum mulai" : "Waktu habis") : picked.slotsTaken >= picked.slotsTotal ? "Slot kelompok penuh" : "Ambil slot wahana"}
                   </Button>
                   <Button block variant="secondary" icon={<Camera />} disabled={!canPlay || busy} onClick={openCamera}>
                     Kamera untuk teman

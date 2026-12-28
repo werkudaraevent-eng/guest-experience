@@ -1,4 +1,4 @@
-import { Armchair, Bot, Camera, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Target, Trophy, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Armchair, Bot, Camera, Gift, Gamepad2, LayoutDashboard, Leaf, ListChecks, Map as MapIcon, ShieldAlert, SlidersHorizontal, Target, Trophy, Users, UsersRound, Utensils, type LucideIcon } from "lucide-react";
 import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { CONTACTS_VISIBLE } from "@/lib/main-wam/contacts-switch";
 import { mainWamAdminPath } from "@/lib/routes";
@@ -11,7 +11,7 @@ import { mainWamAdminPath } from "@/lib/routes";
  */
 export type WamAcaraSectionKey = "ringkasan" | "pengaturan" | "panitia"
   | "isi" | "kamar" | "perjalanan" | "panduan" | "info" | "kelompok" | "peserta"
-  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "meja";
+  | "game" | "kuis" | "misi" | "karbon" | "ai" | "operasi" | "fotografer" | "peta" | "kiriman" | "meja" | "makan";
 export type WamAcaraSection = {
   key: WamAcaraSectionKey;
   label: string;
@@ -34,15 +34,16 @@ export const wamAcaraSections: readonly WamAcaraSection[] = [
   { key: "perjalanan", label: "Perjalanan", group: "Untuk peserta", href: mainWamAdminPath.travel, icon: ListChecks, summary: "Kumpul, kereta, shuttle, dan kursi tiap orang.", owner: "isi" },
   { key: "panduan", label: "Panduan", group: "Untuk peserta", href: mainWamAdminPath.guides, icon: ListChecks, summary: "Denah, hotel dan fasilitas, dress code, tata tertib.", owner: "isi" },
   { key: "info", label: "Info acara", group: "Untuk peserta", href: mainWamAdminPath.eventInfo, icon: ListChecks, summary: `Hotel, alamat, check-in/out, ${CONTACTS_VISIBLE ? "kontak panitia, " : ""}tagihan hotel untuk Jejak karbon.`, owner: "isi" },
-  { key: "kiriman", label: "Kiriman spesial", group: "Untuk peserta", href: mainWamAdminPath.specials, icon: Gift, summary: "Undangan Award Night dan WAM 2026 Wrapped: notifikasi, jadwal kirim, dan kartu khusus di Beranda." },
+  { key: "kiriman", label: "Kiriman spesial", group: "Untuk peserta", href: mainWamAdminPath.specials, icon: Gift, summary: "Kartu selamat datang di kamar, Undangan Award Night, dan WAM 2026 Wrapped: notifikasi, jadwal kirim, dan kartu khusus di Beranda." },
   { key: "meja", label: "Meja Award Night", group: "Untuk peserta", href: mainWamAdminPath.awardTables, icon: Armchair, summary: "Meja bundar Award Night: BOD di depan, kelompok berdekatan, pindah kursi, dan bagikan otomatis." },
+  { key: "makan", label: "Menu makan", group: "Untuk peserta", href: mainWamAdminPath.meals, icon: Utensils, summary: "Vote menu makan Day 1, Day 2, dan Day 4: tampilkan, atur batas waktu, dan lihat siapa memilih apa." },
   { key: "kelompok", label: "Kelompok", group: "Untuk peserta", href: mainWamAdminPath.groups, icon: Users, summary: "6 kelompok (10 orang per kelompok): nama, anggota, dan pemindahan peserta. Intern di luar kelompok." },
   { key: "peserta", label: "Peserta & MBTI", group: "Untuk peserta", href: mainWamAdminPath.participants, icon: UsersRound, summary: "Data peserta lengkap, tipe MBTI, dan jawaban kuesioner Pra WAM untuk Admin dan BOD." },
-  { key: "game", label: "Game dan WLM", group: "Untuk peserta", href: mainWamAdminPath.game, icon: Gamepad2, summary: "CRUD Guess the Spot, Guess the Person, Karaoke Battle, Night Bingo, Wahana JTP1, Vote, Kuis live (cadangan), dan kirim poin WLM." },
+  { key: "game", label: "Game dan WLM", group: "Untuk peserta", href: mainWamAdminPath.game, icon: Gamepad2, summary: "CRUD Guess the Spot, Guess the Person, Karaoke Battle, BNS DOSE Experience, The Time Bank Race, Vote, Kuis live (cadangan), dan kirim poin WLM." },
   { key: "kuis", label: "Kuis live", group: "Untuk peserta", href: mainWamAdminPath.quizzes, icon: Trophy, summary: "Soal, pengendali, tautan layar besar, permainan, dan hasil kuis cadangan indoor.", owner: "game" },
   { key: "misi", label: "Misi", group: "Untuk peserta", href: mainWamAdminPath.missions, icon: Target, summary: "Misi foto, check-in lokasi, dan sesi; poin, bukti peserta, dan Peringkat." },
   { key: "karbon", label: "Jejak karbon", group: "Untuk peserta", href: mainWamAdminPath.carbon, icon: Leaf, summary: "Total emisi acara, tiap perjalanan, dan berapa peserta sudah mengisi." },
-  { key: "ai", label: "Verifikasi AI", group: "Untuk peserta", href: mainWamAdminPath.ai, icon: Bot, summary: "Koneksi kunci AI Super Admin dan System Prompt untuk Misi Foto, Night Bingo, dan Wahana JTP1." },
+  { key: "ai", label: "Verifikasi AI", group: "Untuk peserta", href: mainWamAdminPath.ai, icon: Bot, summary: "Koneksi kunci AI Super Admin dan System Prompt untuk Misi Foto, BNS DOSE Experience, dan The Time Bank Race." },
   { key: "operasi", label: "Moderasi & Acara", group: "Untuk peserta", href: mainWamAdminPath.operations, icon: ShieldAlert, summary: "Moderasi Momen/komentar, sakelar ranking & Award Night, WAM Wrapped, dan tugas Navigator WAM." },
   { key: "fotografer", label: "Fotografer", group: "Untuk peserta", href: mainWamAdminPath.photographers, icon: Camera, summary: "Fotografer dari luar: tautan unggah, album, dan foto yang tampil di Galeri aplikasi." },
   { key: "peta", label: "Peta sekitar hotel", group: "Untuk peserta", href: mainWamAdminPath.map, icon: MapIcon, summary: "Tempat di sekitar hotel (radius 3 km), titik pusat acara, dan sumber datanya." },

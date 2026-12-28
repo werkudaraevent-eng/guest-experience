@@ -129,6 +129,10 @@
 .puzzle { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(8 * var(--px)); width: calc(792 * var(--px)); height: calc(792 * var(--px)); }
 .piece { display: block; border-radius: calc(12 * var(--px)); background-color: var(--mw-media-kv-ink); background-image: url("/wam/kv/pintu-runway.webp"); background-size: 540% 540%; background-position: calc(9% + var(--col) * 82% / 3) calc(9% + var(--row) * 82% / 3); transition: opacity 600ms var(--mw-ease-standard); }
 .pieceLoose { opacity: 0.42; }
+/* Guess the Person: nilai tiap clue di tempat yang sama */
+.worth { display: grid; grid-template-rows: repeat(5, 1fr); gap: calc(16 * var(--px)); width: calc(792 * var(--px)); height: calc(792 * var(--px)); margin: 0; padding: 0; list-style: none; }
+.worth .panel { display: grid; grid-template-columns: minmax(0, 1fr) auto calc(92 * var(--px)); align-items: center; gap: calc(16 * var(--px)); padding: 0 calc(44 * var(--px)); color: var(--tv-soft); font-size: calc(36 * var(--px)); font-weight: 600; }
+.worth b { font: 800 calc(84 * var(--px)) / 1 var(--mw-display-font); color: var(--tv-strong); font-variant-numeric: tabular-nums; }
 
 /* Night Bingo dan Wahana: angka di kiri, foto terbaru di kanan */
 .mainPhotos { grid-template-columns: calc(620 * var(--px)) minmax(0, 1fr); gap: calc(64 * var(--px)); }
@@ -151,10 +155,24 @@
 .plateWho { display: flex; flex-direction: column; align-items: flex-start; gap: calc(28 * var(--px)); }
 .plateName { font: 800 calc(200 * var(--px)) / calc(196 * var(--px)) var(--mw-display-font); letter-spacing: var(--mw-ls-display); overflow-wrap: anywhere; }
 .plateNameLong { font-size: calc(124 * var(--px)); line-height: calc(126 * var(--px)); }
+/* Penilaian: nama kelompok dan satu titik per orang, menyala saat nilainya masuk */
+.voting { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: calc(36 * var(--px)); padding: calc(36 * var(--px)) 0 calc(40 * var(--px)); color: var(--tv-strong); }
+.votingWho { display: flex; align-items: center; gap: calc(40 * var(--px)); min-width: 0; }
+.voters {
+  --face: min(calc(100 * var(--px)), calc(400 * var(--px) / var(--rows))); --face-ring: calc(4 * var(--px)); --face-line: var(--tv-line); --face-bg: var(--mw-kicker-on-dark); --face-text: var(--mw-brand-deep);
+  grid-template-columns: repeat(var(--cols), var(--face)); justify-content: space-between; gap: calc(20 * var(--px)) 0;
+}
+.votingCount { font-size: calc(44 * var(--px)); line-height: calc(52 * var(--px)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.votingCount b { font-weight: 800; }
 .schedule { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(14 * var(--px)); margin: 0; padding: 0; list-style: none; }
-.schedule li { flex: 1; max-height: calc(216 * var(--px)); display: grid; grid-template-columns: calc(220 * var(--px)) minmax(0, 1fr) auto; align-items: center; gap: calc(32 * var(--px)); padding: calc(10 * var(--px)) calc(40 * var(--px)); border-radius: calc(24 * var(--px)); background: var(--mw-surface); font-size: calc(32 * var(--px)); font-weight: 600; color: var(--tv-soft); }
+.schedule li { flex: 1; min-height: 0; max-height: calc(216 * var(--px)); display: grid; grid-template-columns: calc(220 * var(--px)) minmax(0, 1fr) auto; align-items: center; gap: calc(32 * var(--px)); padding: calc(10 * var(--px)) calc(40 * var(--px)); border-radius: calc(24 * var(--px)); background: var(--mw-surface); font-size: calc(32 * var(--px)); font-weight: 600; color: var(--tv-soft); }
 .schedule b { font: 800 calc(64 * var(--px)) / 1 var(--mw-display-font); color: var(--tv-strong); font-variant-numeric: tabular-nums; }
 .scheduleTeam { display: flex; flex-wrap: wrap; align-items: center; gap: calc(12 * var(--px)) calc(20 * var(--px)); font: 800 calc(52 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--tv-strong); }
+/* Putaran urutan: tiap tempat bergulir di jendelanya sendiri lalu berhenti di kelompoknya */
+.reel { --slot: calc(72 * var(--px)); display: block; height: var(--slot); overflow: hidden; }
+.reelStrip { display: block; transform: translateY(calc(var(--passing) * var(--slot) * -1)); animation: reel var(--turning) cubic-bezier(0.16, 0.7, 0.18, 1) backwards; }
+@keyframes reel { from { transform: none; } }
+.reelTeam { display: flex; align-items: center; gap: calc(20 * var(--px)); height: var(--slot); padding-left: calc(6 * var(--px)); white-space: nowrap; font: 800 calc(52 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--tv-strong); }
 .scheduleNow { box-shadow: inset 0 0 0 calc(6 * var(--px)) var(--mw-brand-dark); }
 .scheduleDone { opacity: 0.72; }
 .resultOne { grid-template-columns: minmax(0, 1fr); }
@@ -172,7 +190,7 @@
 .placeNow .placeNo { color: var(--tv-live); }
 
 @media (prefers-reduced-motion: reduce) {
-  .dot, .big, .reveal { animation: none; }
+  .dot, .big, .reveal, .reelStrip { animation: none; }
   .meter i, .teamBar i, .option, .piece { transition: none; }
 }
 

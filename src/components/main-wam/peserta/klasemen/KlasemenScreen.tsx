@@ -34,8 +34,8 @@ export const membersByName = (members: readonly Member[]): Member[] =>
 const SOURCES = [
   ["gts", "Game di kereta"],
   ["karaoke", "Karaoke Battle"],
-  ["bingo", "Night Bingo"],
-  ["wahana", "Wahana"],
+  ["bingo", "BNS DOSE Experience"],
+  ["wahana", "The Time Bank Race"],
   ["misi", "Misi"],
   ["momen", "Momen"],
   ["karbon", "Jejak karbon"],

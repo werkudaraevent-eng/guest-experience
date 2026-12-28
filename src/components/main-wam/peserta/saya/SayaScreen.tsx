@@ -23,7 +23,7 @@ export type SayaProps = {
   /** "jabatan - nama departemen" ("Creative Designer - Kreatif"); the department alone when there is no job title. */
   line: string;
   photo: string | null;
-  /** "Kamar 208" · "3 orang · bersama Sari, Dewi"; null before HR publishes the rooms. */
+  /** "Kamar 208" · "3 orang · bersama Sari, Dewi" (roomRow; no number until check-in); null before HR publishes the rooms. */
   room: { title: string; sub: string } | null;
   /** The tokoh of the person's questionnaire card ("Marie Curie", persona "Pemikir"): its name shows under the name on the profile card; null/absent while there is no card: no line then. */
   figure?: { name: string; persona: string; colors: [string, string] } | null;

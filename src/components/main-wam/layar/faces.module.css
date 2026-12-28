@@ -1,0 +1,10 @@
+/* Wajah yang sudah menilai. Yang memakai mengisi --face (garis tengah), --face-ring, --face-line, --face-bg, dan --face-text. */
+.faces { display: grid; }
+.face {
+  position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; width: var(--face); height: var(--face); border-radius: 50%;
+  border: var(--face-ring) solid var(--face-line); font: 700 calc(var(--face) * 0.36) / 1 var(--mw-display-font);
+}
+.in { border-color: var(--face-bg); background: var(--face-bg); color: var(--face-text); animation: faceIn 520ms var(--mw-ease-decelerate) both; }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@keyframes faceIn { from { transform: scale(0.3); } 60% { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .in { animation: none; } }

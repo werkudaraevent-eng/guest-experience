@@ -26,7 +26,7 @@ const URL_ = "https://journey.example/api/admin/wam2026/misi/aturan-poin";
 const post = (body: unknown, origin = "https://journey.example") => route.POST(new Request(URL_, {
   method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json", Origin: origin },
 }));
-const good = { momenPoints: 25, momenCooldownMin: 30, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15, reactionPoints: 1, commentPoints: 3, interactionDailyMax: 20 };
+const good = { momenPoints: 25, momenCooldownMin: 30, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15, reactionPoints: 1, commentPoints: 3, interactionDailyMax: 20, instanPoints: 4, instanDailyMax: 12 };
 
 beforeEach(() => { state.actor = true; state.migrated = true; state.saved = []; state.saveError = null; });
 

@@ -13,11 +13,11 @@ import { originalName } from "@/lib/main-wam/momen/editor";
 import { demoPicture } from "@/lib/main-wam/momen/viewer";
 import { ensureDisplayableFile, isHeicFile } from "@/lib/main-wam/momen/heic";
 import { acceptPhotos, sourceProblem } from "@/lib/pra-wam/photo";
-import { CAPTION_MAX, GALLERY_PICK_MAX } from "@/lib/main-wam/momen/filters";
+import { CAPTION_MAX, GALLERY_PICK_MAX, INSTAN_GAP_MINUTES } from "@/lib/main-wam/momen/filters";
 import { DEFAULT_TEXT_CARD_FONT, DEFAULT_TEXT_CARD_PRESET, renderTextCardFile, TEXT_CARD_FONTS, TEXT_CARD_PRESETS, textCardFont, textCardPreset, type TextCardFontId, type TextCardPresetId } from "@/lib/main-wam/momen/text-card";
 import { UMUM } from "@/lib/main-wam/momen/types";
 import type { QueueItem } from "@/lib/main-wam/momen/queue";
-import { queuedPill, sentText } from "@/lib/main-wam/momen/stack";
+import { instanWait, queuedPill, sentText } from "@/lib/main-wam/momen/stack";
 import { autoTag } from "@/lib/main-wam/rundown";
 import type { MwSession } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
@@ -47,6 +47,10 @@ import css from "./camera.module.css";
  * viewfinder (getUserMedia) is used only when the browser already holds the permission ("granted",
  * Chrome on Android remembers it), or right after the person allows it in O04. Galeri: the phone's
  * own picker, up to ten photos at once.
+ *
+ * The camera sends to the page it was opened from (owner, 28 Dec 2026): from Momen a Timeline post (all of the above), from
+ * Instan an Instan (`instan`): the shot or the one picture picked goes at once, with no editor, sign, status, tags or text
+ * card, and the next one waits five minutes (counted down here, kept by the server).
  *
  * A photo is made ready on the phone (4:5 JPEG, three sizes), saved in the queue and sent; the toast
  * "Terkirim ke semua peserta · Batalkan" runs 5 seconds, the server shows the photo to others after
@@ -86,7 +90,7 @@ const demoEdit = (demo: EditorDemo): Edit => ({
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID()
   : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16)));
 
-export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession, demo, candidates = [], detect = false, points = null, asNavigator = false }: {
+export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession, demo, candidates = [], detect = false, points = null, asNavigator = false, instan = null }: {
   sessions: MwSession[];
   nowIso: string;
   absen: boolean;
@@ -103,6 +107,8 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   points?: { rules: PointRules; nextAt: string | null } | null;
   /** Navigator WAM (23 Des 2026): their photos earn no points; the editor says so instead of the points note. */
   asNavigator?: boolean;
+  /** Opened from Instan: what is taken here is an Instan. `nextAt`: when this person may send the next one (null: now). */
+  instan?: { nextAt: string | null } | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -140,6 +146,21 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   useEffect(() => { if (!demo) { if (store("local", TAG_KEY) === "tidak") setTagAsk(false); if (store("local", KEEP_KEY) === "tidak") setKeep(false); } }, [demo]);
   // Leaving the screen while the editor is open drops what it shows (the pictures are only here, nothing was sent).
   useEffect(() => () => { editRef.current?.photos.forEach(shot => { if (!demo) URL.revokeObjectURL(shot.url); }); }, [demo]);
+  // Instan: the five minutes since the last one, from the server, this visit, or one still waiting in the phone's queue.
+  const [instanNext, setInstanNext] = useState<string | null>(instan?.nextAt ?? null);
+  const [clockNow, setClockNow] = useState(() => Date.parse(nowIso));
+  const [sendingInstan, setSendingInstan] = useState(false);
+  const queuedInstan = instan ? Math.max(0, ...queue.items.filter(item => item.instan).map(item => item.createdAt)) : 0;
+  const instanUntil = Math.max(instanNext ? Date.parse(instanNext) : 0, queuedInstan ? queuedInstan + INSTAN_GAP_MINUTES * 60_000 : 0);
+  const instanLeft = instan ? Math.max(0, instanUntil - clockNow) : 0;
+  const counting = instanLeft > 0;
+  useEffect(() => {
+    if (demo || !instanUntil) return;
+    const tick = () => setClockNow(Date.now() + clockOffset.current);
+    tick();
+    const timer = counting ? window.setInterval(tick, 1000) : undefined;
+    return () => window.clearInterval(timer);
+  }, [demo, instanUntil, counting]);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const shutterInput = useRef<HTMLInputElement>(null);
@@ -298,6 +319,32 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     startPointsPause();
   }
 
+  /** Instan: the picture goes as it is, at once; Batalkan (5 seconds) takes it back and gives the turn back too. */
+  async function sendInstan(source: File, fromGallery: boolean) {
+    if (sendingInstan || counting) return;
+    setSendingInstan(true);
+    try {
+      const problem = sourceProblem(source);
+      if (problem) { toast.show({ text: problem, tone: "error" }); return; }
+      const file = isHeicFile(source) ? await ensureDisplayableFile(source) : source;
+      const prepared = await prepareInTurn(async () => prepareMomenPhoto(await decodeFile(file)));
+      const [besar, kecil, ubin] = await Promise.all([prepared.besar.arrayBuffer(), prepared.kecil.arrayBuffer(), prepared.ubin.arrayBuffer()]);
+      const thumb = URL.createObjectURL(prepared.kecil);
+      const at = nowMs();
+      const server = at + clockOffset.current;
+      setLast(previous => { if (previous) URL.revokeObjectURL(previous); return thumb; });
+      setClockNow(server);
+      setInstanNext(new Date(server + INSTAN_GAP_MINUTES * 60_000).toISOString());
+      await deliver([{
+        clientId: newId(), batch: newId(), sessionId: null, takenAt: new Date(server).toISOString(), createdAt: at,
+        width: prepared.width, height: prepared.height, besar, kecil, ubin, state: "antre", attempts: 0, nextAt: 0, error: null, offline: false, photoId: null,
+        deferred: navigator.onLine === false, tags: [], geo: null, gallery: fromGallery, instan: true, caption: null, cardText: null,
+      }], thumb, null);
+    } catch (error) {
+      toast.show({ text: error instanceof PhotoProblem ? error.message : t("momen.cam.unreadableShort"), tone: "error" });
+    } finally { setSendingInstan(false); }
+  }
+
   /** A post was sent while it would earn points: the note shows when they come back (the server decides the points themselves). */
   function startPointsPause() {
     if (!points || points.rules.momenPoints <= 0 || points.rules.momenCooldownMin <= 0) return;
@@ -325,6 +372,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     const ids = ready.map(item => item.clientId);
     const cancel = () => {
       ids.forEach(id => { void momenQueue().cancel(id); });
+      if (instan) setInstanNext(null);
       toast.show({ text: ready.length > 1 ? t("momen.cam.cancelledMany", { n: ready.length }) : t("momen.cam.cancelledOne"), tone: "info", duration: 3000 });
     };
     // eslint-disable-next-line @next/next/no-img-element -- the photo just made on this phone (object URL)
@@ -333,11 +381,12 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     const see = async () => {
       const id = await momenQueue().sentId(ids[0], 3000);
       stop();
-      router.push(id ? mainWamPath.moments({ foto: id }) : mainWamPath.moments());
+      const open = instan ? mainWamPath.instan : mainWamPath.moments;
+      router.push(id ? open({ foto: id }) : open());
     };
     if (ready[0].deferred) toast.show({ text: t("momen.cam.sendsOnline"), thumb: picture, action: { label: t("momen.cam.undo"), onAction: cancel } });
     else toast.show({
-      text: sentText(ready.length, lang), sub: t("momen.cam.sentSession", { title: tagSession?.title ?? t("momen.general") }), thumb: picture, timer: true, duration: 5000,
+      text: instan ? t("momen.instan.sent") : sentText(ready.length, lang), sub: instan ? t("momen.instan.sentTo") : t("momen.cam.sentSession", { title: tagSession?.title ?? t("momen.general") }), thumb: picture, timer: true, duration: 5000,
       action: { label: t("momen.cam.undo"), onAction: cancel }, secondary: { label: t("ui.see"), onAction: () => { void see(); } },
     });
     if (problem) toast.show({ text: problem, tone: "error" });
@@ -385,7 +434,12 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   }
 
   async function shutter() {
-    if (editRef.current) return;
+    if (editRef.current || !canShoot) return;
+    if (instan && live === "menyala" && video.current && stream.current) {
+      try { await sendInstan(await frameFile(video.current), false); }
+      catch (error) { toast.show({ text: error instanceof PhotoProblem ? error.message : t("momen.cam.unreadableShort"), tone: "error" }); }
+      return;
+    }
     if (live === "menyala" && video.current && stream.current) {
       const key = begin(1, false);
       const here = () => editRef.current?.key === key;
@@ -428,11 +482,13 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   function onShot(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (file) open([file], false);
+    if (file && instan) void sendInstan(file, false);
+    else if (file) open([file], false);
   }
   function onPicked(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])];
     event.target.value = "";
+    if (instan) { if (files[0]) void sendInstan(files[0], true); return; }
     if (files.length > GALLERY_PICK_MAX) toast.show({ text: t("momen.cam.pickMax", { max: GALLERY_PICK_MAX }), tone: "info" });
     open(files.slice(0, GALLERY_PICK_MAX), true);
   }
@@ -455,17 +511,17 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   }
   function close() {
     stop();
-    if (window.history.length > 1) router.back(); else router.push(mainWamPath.moments());
+    if (window.history.length > 1) router.back(); else router.push(instan ? mainWamPath.instan() : mainWamPath.moments());
   }
 
   /* Words on the buttons and in the sheets. */
-  const shutterLabel = t("momen.cam.shutterAll");
+  const shutterLabel = t(instan ? "momen.instan.shutter" : "momen.cam.shutterAll");
   const activePreset = textCardPreset(presetId);
   const activeFont = textCardFont(fontId);
   const waiting = demo?.pill ?? queue.summary.waiting;
   const offline = demo?.offline ?? queue.summary.offline;
   const showPill = waiting > 0 && (offline || queue.items.some(item => item.attempts > 0));
-  const canShoot = live !== "ditolak" && live !== "menunggu" && live !== "memuat";
+  const canShoot = live !== "ditolak" && live !== "menunggu" && live !== "memuat" && !counting && !sendingInstan;
 
   if (phase === "izin") return <CameraPermission absen={absen} onAllow={allow} onLater={later} />;
 
@@ -474,17 +530,17 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     {!demo && <MomenQueueRunner />}
     <div className={css.bar}>
       <IconButton variant="tonal" icon={X} label={t("momen.cam.close")} onClick={close} />
-      <span className={css.barTitle}>{t("momen.cam.title")}</span>
-      <Segmented
+      <span className={css.barTitle}>{t(instan ? "momen.instan.title" : "momen.cam.title")}</span>
+      {!instan && <Segmented
         className={css.modeSwitch}
         label="Jenis posting"
         value={createMode}
         onChange={setCreateMode}
         options={[{ value: "foto", label: "Foto" }, { value: "teks", label: "Teks" }]}
-      />
+      />}
     </div>
 
-    {createMode === "teks" ? (
+    {createMode === "teks" && !instan ? (
       <>
         <div className={css.stage}><div className={css.stageInner}>
           <div className={`${css.view} ${css.textCardView}`} style={{ background: activePreset.bg, color: activePreset.fg }}>
@@ -584,21 +640,21 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
 
         <div className={css.dock}>
           <div className={css.controls}>
-            <button type="button" className={css.gallery} aria-label={t("momen.cam.pickGallery")} onClick={() => galleryInput.current?.click()} disabled={live === "menunggu"}>
+            <button type="button" className={css.gallery} aria-label={t("momen.cam.pickGallery")} onClick={() => galleryInput.current?.click()} disabled={live === "menunggu" || counting || sendingInstan}>
               {last
                 // eslint-disable-next-line @next/next/no-img-element -- the photo just sent (object URL)
                 ? <img className={css.galleryImg} src={last} alt="" />
                 : <PhotoFill tone={1} className={css.fill} />}
             </button>
-            <button type="button" className={css.shutter} aria-label={shutterLabel} disabled={!canShoot} onClick={shutter} />
-            <IconButton variant="tonal" icon={SwitchCamera} label={t("momen.cam.flip")} pressed={facing === "user"} disabled={!canShoot} onClick={flip} />
+            <button type="button" className={css.shutter} aria-label={shutterLabel} aria-busy={sendingInstan || undefined} disabled={!canShoot} onClick={shutter} />
+            <IconButton variant="tonal" icon={SwitchCamera} label={t("momen.cam.flip")} pressed={facing === "user"} disabled={live !== "menyala" && live !== "hp"} onClick={flip} />
           </div>
-          {(live === "menyala" || live === "hp") && <p className={css.next}>{t("momen.cam.nextNote")}</p>}
+          {(live === "menyala" || live === "hp") && <p className={css.next} data-wait={counting ? "" : undefined}>{!instan ? t("momen.cam.nextNote") : counting ? t("momen.instan.wait", { time: instanWait(instanLeft) }) : t("momen.instan.note")}</p>}
         </div>
       </>
     )}
     <input ref={shutterInput} className={css.hidden} type="file" accept="image/*" capture={facing} onChange={onShot} tabIndex={-1} aria-hidden />
-    <input ref={galleryInput} className={css.hidden} type="file" accept={acceptPhotos} multiple onChange={onPicked} tabIndex={-1} aria-hidden />
+    <input ref={galleryInput} className={css.hidden} type="file" accept={acceptPhotos} multiple={!instan} onChange={onPicked} tabIndex={-1} aria-hidden />
 
     {edit && <PhotoEditor photos={edit.photos} pending={edit.pending} candidates={candidates} lang={lang} taken={edit.takenAt} ask={tagAsk} onAskChange={askTags} keep={keep} onKeepChange={keepOriginal}
       canKeep={!edit.fromGallery} geo={detect && !edit.fromGallery ? { mode: geo.mode, toggle: geo.toggle, explaining: geo.explaining, proceed: geo.proceed, later: geo.later } : null} sending={edit.sending}

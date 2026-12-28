@@ -1,0 +1,65 @@
+.game { display: flex; flex-direction: column; gap: 14px; color: var(--mw-text-1); font: 400 16px/1.4 var(--mw-font-sans); }
+.game h2, .game p, .game ol, .game ul { margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.game img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.start, .answer, .end { display: flex; flex-direction: column; gap: 18px; }
+
+/* Who is in this game, and what has been earned so far. */
+.faces { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.faces ol { display: flex; flex-wrap: wrap; gap: 6px; }
+.faces li { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 12px; background: var(--mw-surface-2); color: var(--mw-text-2); font: 700 16px/1 var(--mw-font-sans); }
+.faces li[aria-current] { background: var(--mw-surface); color: var(--mw-primary-strong); box-shadow: inset 0 0 0 2px var(--mw-primary); }
+.faces li img { animation: pop 320ms var(--mw-ease-decelerate) both; }
+.faces p { flex: none; color: var(--mw-text-2); }
+.faces b { color: var(--mw-text-1); font: 800 18px/1 var(--mw-display-font); font-variant-numeric: tabular-nums; }
+
+/* One panel carries the turn: one line with the clue number and its worth, then the clue. */
+.panel { overflow: hidden; border-radius: var(--mw-radius-24); background: linear-gradient(160deg, var(--mw-hero-from), var(--mw-hero-to)); color: var(--mw-media-on); }
+.line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 14px 20px; font: 600 16px/1.3 var(--mw-font-sans); }
+.line b { font: 800 20px/1 var(--mw-display-font); font-variant-numeric: tabular-nums; }
+
+.clue { display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px; animation: rise 320ms var(--mw-ease-decelerate) both; }
+.clue p { min-height: 2.4em; font: 800 27px/1.22 var(--mw-display-font); letter-spacing: -.01em; text-wrap: balance; }
+.start .clue { padding-top: 22px; }
+.detail { overflow: hidden; }
+.clue .detail { margin: 0 -20px; aspect-ratio: 16 / 11; background: var(--mw-ph-shade); }
+.clue .detail + p { min-height: 0; font-size: 21px; }
+
+.guess { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+.guess > button { margin-top: 24px; min-height: 50px; }
+
+.earlier { padding-top: 6px; }
+.earlier h2 { padding-bottom: 6px; font: 700 16px/1.3 var(--mw-font-sans); }
+.earlier li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; min-height: 48px; color: var(--mw-text-2); }
+.earlier li > span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.earlier .detail { width: 64px; height: 48px; margin: 6px 0; padding: 0; border: 0; border-radius: 10px; cursor: zoom-in; }
+.earlier li[data-large] .detail { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 16 / 11; border-radius: 16px; cursor: zoom-out; }
+.earlier .detail:focus-visible { outline: 3px solid var(--mw-primary); outline-offset: 2px; }
+
+.face { position: relative; overflow: hidden; }
+.face[data-photo] { aspect-ratio: 1; }
+.face img { animation: back 1000ms var(--mw-ease-decelerate) both; }
+.face h2 { padding: 22px 20px 4px; font: 800 34px/1.1 var(--mw-display-font); letter-spacing: -.02em; animation: rise 420ms 380ms var(--mw-ease-decelerate) both; }
+.face[data-photo] h2 { position: absolute; inset: auto 0 0; padding: 72px 20px 18px; background: linear-gradient(transparent, var(--mw-media-scrim)), linear-gradient(transparent, var(--mw-media-scrim)); color: var(--mw-media-on); }
+.why { color: var(--mw-text-2); text-wrap: pretty; }
+
+.start ul { display: flex; flex-direction: column; gap: 14px; }
+.start li { display: grid; gap: 2px; }
+.start li b { font-size: 17px; }
+.start li span { color: var(--mw-text-2); }
+
+.end .panel { display: flex; flex-direction: column; gap: 12px; padding: 22px 20px; }
+.end h2 { font: 700 21px/1.3 var(--mw-display-font); text-wrap: balance; }
+.sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.sum strong { font: 800 44px/1 var(--mw-display-font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sum span { font: 600 17px/1.2 var(--mw-font-sans); }
+.end li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; }
+.small { width: 56px; height: 56px; overflow: hidden; border-radius: 14px; background: var(--mw-surface-2); }
+.end li p { display: grid; }
+.end li p b { font-size: 17px; }
+.end li p span { color: var(--mw-text-2); font-size: 15px; }
+.end li > strong { text-align: right; font: 800 22px/1 var(--mw-display-font); font-variant-numeric: tabular-nums; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes back { from { transform: scale(1.8); } }
+@media (prefers-reduced-motion: reduce) { .game * { animation: none !important; transition: none !important; } }

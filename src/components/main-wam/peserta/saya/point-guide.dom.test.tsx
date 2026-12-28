@@ -24,6 +24,7 @@ describe("Panduan misi", () => {
     expect(row("Misi kelompok")).toEqual(["Misi kelompok", "Dibagi rata", "Utuh"]);
     expect(row("Misi mandiri")).toEqual(["Misi mandiri", "Utuh", "Rata-rata anggota"]);
     expect(row("Posting Momen")).toEqual(["Posting MomenJeda 45 menit", "+25", "Rata-rata anggota"]);
+    expect(row("Posting Instan")).toEqual(["Posting InstanPaling banyak 30 sehari", "+5", "Rata-rata anggota"]);
     expect(row("Status rasa syukur")).toEqual(["Status rasa syukur", "+10 sampai +50", "Rata-rata anggota"]);
     expect(row("Reaksi di Momen")).toEqual(["Reaksi di MomenPaling banyak 30 sehari, digabung dengan komentar", "+2", "Rata-rata anggota"]);
     expect(row("Komentar di Momen")).toEqual(["Komentar di MomenSekali tiap foto rekan", "+5", "Rata-rata anggota"]);
@@ -36,7 +37,7 @@ describe("Panduan misi", () => {
   });
 
   it("hides a rule Admin set to 0", () => {
-    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, karbonPoints: 0, momenPoints: 0, gratitudeMin: 0, gratitudeMax: 0, interactionDailyMax: 0 }} />);
+    render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, karbonPoints: 0, momenPoints: 0, gratitudeMin: 0, gratitudeMax: 0, interactionDailyMax: 0, instanDailyMax: 0 }} />);
     expect(screen.getAllByRole("rowheader").map(cell => cell.textContent)).toEqual(["Misi kelompok", "Misi mandiri", "Game"]);
   });
 

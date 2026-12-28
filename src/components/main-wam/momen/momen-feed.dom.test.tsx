@@ -1,10 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { HEART } from "@/lib/main-wam/momen/reactions";
-import type { FeedPhoto } from "@/lib/main-wam/momen/types";
+import type { FeedPhoto, InstanPeek } from "@/lib/main-wam/momen/types";
 import { ToastProvider } from "@/components/main-wam/ui";
 
 const pushMock = vi.fn();
+const requestMock = vi.fn(async (): Promise<unknown> => ({ data: {} }));
+vi.mock("@/components/pra-wam/api", () => ({ praWamRequest: (...args: unknown[]) => (requestMock as (...a: unknown[]) => unknown)(...args), errorText: () => "Gagal." }));
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
@@ -68,7 +70,7 @@ const baseProps = {
   demo: {},
 };
 
-const renderFeed = (props: Partial<typeof baseProps> & { instanHref?: string } = {}) => render(<ToastProvider><MomenFeed {...baseProps} {...props} /></ToastProvider>);
+const renderFeed = (props: Partial<typeof baseProps> & { instanHref?: string; peek?: InstanPeek | null } = {}) => render(<ToastProvider><MomenFeed {...baseProps} {...props} /></ToastProvider>);
 
 describe("reactorsLine", () => {
   const words = { and: "dan", others: (n: number) => `${n} lainnya`, count: (n: number) => `${n} reaksi` };
@@ -98,18 +100,30 @@ describe("MomenFeed", () => {
     slot.remove();
   });
 
-  it("opens Instan from the corner stack with the unseen count, and hides it when nothing is unseen", () => {
-    const { rerender } = renderFeed();
+  it("opens Instan from the corner stack: its own photos and count, never the Timeline's; still there with none; gone before the migration", () => {
+    const peek = { unseen: 1, thumbs: [post("i")] };
+    const { rerender } = renderFeed({ peek });
     fireEvent.click(screen.getByRole("button", { name: "Buka Momen Instan, 1 foto belum dilihat" }));
     expect(pushMock).toHaveBeenCalledWith("/wam2026/momen/instan");
 
     pushMock.mockClear();
-    rerender(<ToastProvider><MomenFeed {...baseProps} instanHref="/dev-preview/wam2026/momen?layar=M01-instan" /></ToastProvider>);
+    rerender(<ToastProvider><MomenFeed {...baseProps} peek={peek} instanHref="/dev-preview/wam2026/momen?layar=M01-instan" /></ToastProvider>);
     fireEvent.click(screen.getByRole("button", { name: /^Buka Momen Instan/ }));
     expect(pushMock).toHaveBeenCalledWith("/dev-preview/wam2026/momen?layar=M01-instan");
 
-    rerender(<ToastProvider><MomenFeed {...baseProps} items={baseProps.items.map(item => ({ ...item, seen: true }))} /></ToastProvider>);
+    rerender(<ToastProvider><MomenFeed {...baseProps} peek={{ unseen: 0, thumbs: [] }} /></ToastProvider>);
+    expect(screen.getByRole("button", { name: "Buka Momen Instan" })).toBeTruthy();
+    // Unseen Timeline posts say nothing about Instan.
+    rerender(<ToastProvider><MomenFeed {...baseProps} peek={null} /></ToastProvider>);
     expect(screen.queryByRole("button", { name: /^Buka Momen Instan/ })).toBeNull();
+  });
+
+  it("Muat lagi brings the older posts, and is gone on the last page", async () => {
+    const { container } = renderFeed({ next: "s~2027-01-05T03:02:00+00:00~x" as never });
+    requestMock.mockResolvedValueOnce({ data: { items: [post("a"), post("c")], next: null } });
+    fireEvent.click(screen.getByRole("button", { name: "Muat lagi" }));
+    await waitFor(() => expect(container.querySelectorAll("[data-photo]")).toHaveLength(3));
+    expect(screen.queryByRole("button", { name: "Muat lagi" })).toBeNull();
   });
 
   it("layout B: avatar, name, time, place and kelompok at the top of the photo; under it only the bold name and the status", () => {

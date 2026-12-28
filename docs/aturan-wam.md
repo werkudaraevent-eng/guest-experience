@@ -49,6 +49,7 @@ Super admin memegangnya; Admin WAM hanya membaca.
 | Departemen | Nama departemen di Data karyawan. Label di layar: "Departemen", bukan "Unit". |
 | Atasan langsung | Kolom `reports_to`, hanya untuk cabang di dalam tim. Kosong berarti tempat biasa: di bawah HOD departemennya. |
 | Hapus karyawan | Lewat konfirmasi. Ditolak bila orangnya sudah punya data aplikasi (akun, booking, jawaban); pilihannya: nonaktifkan. |
+| Nonaktifkan karyawan | Hanya mengubah status di Data karyawan (tidak bisa masuk, tidak dihitung peserta). Kamar, meja Award Night, kursi perjalanan, dan kelompok WAM 2026 **tidak** ikut dilepas; Ubah karyawan memperingatkan dengan tautan ke halaman tempat melepasnya (28 Des 2026). |
 | Daftar | Kolom: Karyawan · Departemen & jabatan (mis. "CoE as HOD", chip GA/Intern/Lead BU) · Business Unit · Kontak · Status · Aksi. Filter Departemen dan Business Unit; urut BU lalu nama. Tambah dan Ubah memakai **satu lembar** dengan satu tombol Simpan. |
 
 **Tab Struktur** (dibangun dari Data karyawan saja, `src/lib/org.ts`):

@@ -5,7 +5,7 @@ import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { liveGames } from "@/lib/server/main-wam/layar";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Night Bingo · WAM", robots: { index: false } };
+export const metadata = { title: "BNS DOSE Experience · WAM", robots: { index: false } };
 
 export default async function BingoPage() {
   const context = await requireMainWamPage("/wam2026/game/night-bingo");

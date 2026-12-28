@@ -76,6 +76,10 @@
   --mw-group-4: #0B7A72;
   --mw-group-5: #2F5FBF;
   --mw-group-6: #8C6A0A;
+  --mw-dose-dopamine: #A84B00;
+  --mw-dose-oxytocin: #B0306A;
+  --mw-dose-serotonin: #1F5FA8;
+  --mw-dose-endorphin: #6A3FA3;
 
   /* 1.2e Layar besar gelap / Vote live */
   --mw-stage-bg: #1B1210;
@@ -379,6 +383,10 @@
   --mw-group-4: #0B7A72;
   --mw-group-5: #2F5FBF;
   --mw-group-6: #8C6A0A;
+  --mw-dose-dopamine: #A84B00;
+  --mw-dose-oxytocin: #B0306A;
+  --mw-dose-serotonin: #1F5FA8;
+  --mw-dose-endorphin: #6A3FA3;
   --mw-stage-bg: #1B1210;
   --mw-stage-surface: #2B1E1B;
   --mw-stage-on: #FFFFFF;
@@ -548,6 +556,10 @@
     --mw-group-4: #0B7A72;
     --mw-group-5: #2F5FBF;
     --mw-group-6: #8C6A0A;
+    --mw-dose-dopamine: #A84B00;
+    --mw-dose-oxytocin: #B0306A;
+    --mw-dose-serotonin: #1F5FA8;
+    --mw-dose-endorphin: #6A3FA3;
     --mw-stage-bg: #1B1210;
     --mw-stage-surface: #2B1E1B;
     --mw-stage-on: #FFFFFF;

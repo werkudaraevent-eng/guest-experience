@@ -70,9 +70,10 @@
   display: block;
 }
 
-/* t02: the reactions in one row over the bottom of the photo. */
+/* t02: the reactions in one row over the bottom of the photo, above the reaction and tag pills (they took the taps on ❤️ and +). */
 .reactPopup {
   position: absolute;
+  z-index: 4;
   left: var(--mw-space-4);
   right: var(--mw-space-4);
   bottom: var(--mw-space-12);
@@ -336,6 +337,22 @@
   width: 100%;
   height: 100%;
 }
+.instanThumb[data-empty] { display: flex; align-items: center; justify-content: center; background: var(--mw-surface-2); color: var(--mw-text-1); }
+/* The name on the front card's bottom edge: the corner is another place than this list, so it says which. */
+.instanLabel {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 1;
+  transform: translateX(-50%);
+  padding: 2px var(--mw-space-8);
+  border-radius: var(--mw-radius-full);
+  background: var(--mw-surface);
+  color: var(--mw-text-1);
+  box-shadow: var(--mw-elev-card);
+  font: var(--mw-type-caption-strong);
+  white-space: nowrap;
+}
 .instanThumb img {
   width: 100%;
   height: 100%;
@@ -393,3 +410,7 @@
 }
 .latestComment:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 2px; border-radius: var(--mw-radius-8); }
 .latestName { font: var(--mw-type-body-strong); }
+
+/* "Muat lagi" under the last post. */
+.more { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-4); padding: var(--mw-space-8) 0; }
+.more > p { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); }

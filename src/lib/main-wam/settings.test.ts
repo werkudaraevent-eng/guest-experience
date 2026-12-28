@@ -95,4 +95,10 @@ describe("what Admin WAM saves", () => {
       module_config: { ...current.moduleConfig, replacePraWam: true },
     });
   });
+
+  it("keeps the shared room numbers when Pengaturan saves; only `true` shares them", () => {
+    const shared = settingsFromRow({ module_config: { nomorKamar: true } });
+    expect(settingsPatch(shared, { moduleConfig: { demo: true } }).module_config).toMatchObject({ demo: true, nomorKamar: true });
+    expect(settingsFromRow({ module_config: { nomorKamar: "ya" } }).moduleConfig).not.toHaveProperty("nomorKamar");
+  });
 });

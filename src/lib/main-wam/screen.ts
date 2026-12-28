@@ -90,6 +90,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "pilihan": return second
       ? { tab: "beranda", level: "detail", title: "", label: say("pilihan.screen"), back: { href: href(mainWamPath.choices), title: say("pilihan.screen") } }
       : { tab: "beranda", level: "detail", title: say("pilihan.screen"), back: home };
+    case "makan": return { tab: "beranda", level: "detail", title: say("makan.screen"), back: home };
     // P04 Detail sesi is a bottom sheet over Agenda (the sheet has its own title and close button), so the frame behind it is Agenda's own.
     case "agenda": return { tab: "agenda", level: "akar", title: say("screen.agenda") };
     case "momen":
@@ -110,15 +111,16 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "kondisi-batu": return { tab: "saya", level: "detail", title: "Kondisi Batu", back: saya };
     // Dresscode dan bawaan: its row lives in Saya; Beranda's card and Detail sesi open it too (back goes where it came from).
     case "dresscode": return { tab: "saya", level: "detail", title: say("dresscode.screen"), back: saya };
+    case "selamat-datang": return { tab: "beranda", level: "detail", title: "Kartu untukmu", back: home };
     case "award-night": return { tab: "beranda", level: "detail", title: "Undangan Award Night", back: home };
     case "klasemen": return { tab: "saya", level: "detail", title: "Klasemen WAM", back: saya };
     case "wrapped": return { tab: "beranda", level: "tugas", title: "WAM Wrapped", back: home };
     case "game": {
       const gameTitles: Record<string, string> = {
         "guess-the-spot": "Game di kereta",
-        "night-bingo": "Night Bingo",
+        "night-bingo": "BNS DOSE Experience",
         karaoke: "Karaoke Battle",
-        wahana: "Wahana Jatim Park 1",
+        wahana: "The Time Bank Race",
         vote: "Vote",
       };
       const gameTitle = gameTitles[second ?? ""] ?? "Game";
@@ -151,9 +153,9 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
         // The same names the game has everywhere else in the app, so nobody has to match two names on the spot.
         const ctrlTitles: Record<string, string> = {
           gts: "Game di kereta",
-          bingo: "Night Bingo",
+          bingo: "BNS DOSE Experience",
           karaoke: "Karaoke Battle",
-          wahana: "Wahana Jatim Park 1",
+          wahana: "The Time Bank Race",
           vote: "Vote",
           misi: "Foto misi",
           "award-night": "Kendali Award Night",

@@ -24,6 +24,7 @@ let insertError: { message: string; code?: string } | null = null;
 let recordError: { message: string; code?: string } | null = null;
 let versionAnswer = "fingerprint-1";
 let feedRows: Record<string, unknown>[] = [];
+let feedError: { code: string; message: string } | null = null;
 let takenAnswer: { data: unknown; error: unknown } | null = null;
 let unseenAnswer: { data: unknown; error: { code: string; message: string } | null } = { data: 0, error: null };
 let tileRows: { tile: number; photo_id: string; mw_photos: { owner_id: string; status: string; tile_key: string | null } }[] = [];
@@ -56,7 +57,7 @@ function query(table: string) {
       const found = id ? records.get(id) : undefined;
       return Promise.resolve({ data: found ? {
         id: found.id, owner_id: found.ownerId, audience: found.audience, group_id: found.groupId, session_id: found.sessionId, width: found.width, height: found.height,
-        taken_at: found.takenAt, created_at: found.createdAt, visible_at: found.visibleAt, status: found.status, file_key: found.fileKey, thumb_key: found.thumbKey, tile_key: found.tileKey,
+        taken_at: found.takenAt, created_at: found.createdAt, visible_at: found.visibleAt, status: found.status, file_key: found.fileKey, thumb_key: found.thumbKey, tile_key: found.tileKey, instan: found.instan,
       } : null, error: null });
     },
     insert: (row: Record<string, unknown>) => {
@@ -79,7 +80,7 @@ vi.mock("../../supabase/admin", () => ({
       if (name === "mw_photo_report") return Promise.resolve(reportAnswer);
       if (name === "mw_photo_react") return Promise.resolve(reactAnswer);
       if (name === "mw_photo_reactors") return Promise.resolve(reactorsAnswer);
-      if (name === "mw_photo_feed") return Promise.resolve({ data: feedRows.slice(0, Number(args.p_limit)), error: null });
+      if (name === "mw_photo_feed") return Promise.resolve(feedError ? { data: null, error: feedError } : { data: feedRows.slice(0, Number(args.p_limit)), error: null });
       if (name === "mw_photo_feed_taken") return Promise.resolve(takenAnswer ?? { data: null, error: { code: "PGRST202", message: "Could not find the function public.mw_photo_feed_taken" } });
       if (name === "mw_photo_unseen_count") return Promise.resolve(unseenAnswer);
       if (name === "mw_mosaic_version") return Promise.resolve({ data: versionAnswer, error: null });
@@ -97,6 +98,8 @@ vi.mock("next/server", () => ({ after: (work: () => unknown) => { void work(); }
 // Mission detection runs after the answer (misi/deteksi.ts); here only that it is asked for, with what the phone sent, and never fails the photo.
 const detection = vi.hoisted(() => ({ calls: [] as { photo: { id: string; visibleAt: string }; input: unknown }[], fails: false }));
 vi.mock("../misi/deteksi", () => ({ scheduleAfterMomenSaved: (_context: unknown, photo: { id: string; visibleAt: string }, input: unknown) => { detection.calls.push({ photo, input }); if (detection.fails) throw new Error("deteksi rusak"); } }));
+const pointsFor = vi.hoisted(() => ({ instan: [] as string[], timeline: [] as string[] }));
+vi.mock("../poin", async original => ({ ...(await original<typeof import("../poin")>()), scheduleInstanPoints: (_owner: string, id: string) => { pointsFor.instan.push(id); }, scheduleMomenPoints: (_owner: string, post: { id: string }) => { pointsFor.timeline.push(post.id); } }));
 vi.mock("./storage", async original => {
   const real = await original<typeof import("./storage")>();
   return {
@@ -140,7 +143,7 @@ const HEART = "\u2764\uFE0F";
 const start = { clientId: "22222222-2222-4222-8222-222222222222", sessionId: null, takenAt: new Date().toISOString(), width: 1280, height: 1600, size: 400_000, thumbSize: 40_000, tileSize: 9_000 };
 const record = (over: Partial<PhotoRecord> = {}): PhotoRecord => ({
   id: "33333333-3333-4333-8333-333333333333", ownerId: "sari", audience: "semua", groupId: null, sessionId: null, width: 1280, height: 1600, takenAt: "2026-01-05T03:00:00Z",
-  createdAt: "2026-01-05T03:00:00Z", visibleAt: "2026-01-05T03:00:05Z", status: "tampil",
+  createdAt: "2026-01-05T03:00:00Z", visibleAt: "2026-01-05T03:00:05Z", status: "tampil", instan: false,
   fileKey: "main-wam/momen/33333333-3333-4333-8333-333333333333.jpg", thumbKey: null, tileKey: null, ...over,
 });
 const statusOf = (promise: Promise<unknown>) => promise.then(() => 200, (error: { status?: number }) => error.status ?? 500);
@@ -150,7 +153,7 @@ beforeEach(() => {
   reportAnswer = { data: [{ reporters: 1, hidden: false, owner_id: "sari" }], error: null };
   reactorsAnswer = { data: [], error: null };
   reactAnswer = { data: [{ emoji: HEART, count: 2, mine: true }, { emoji: "😂", count: 1, mine: false }], error: null };
-  deleteError = null; insertError = null; recordError = null; versionAnswer = "fingerprint-1"; tileRows = []; feedRows = []; takenAnswer = null; unseenAnswer = { data: 0, error: null };
+  deleteError = null; insertError = null; recordError = null; versionAnswer = "fingerprint-1"; tileRows = []; feedRows = []; feedError = null; takenAnswer = null; unseenAnswer = { data: 0, error: null };
   uploadsRemoved.length = 0; steps.length = 0; copyFails = false; checkFails = false; duringCheck = null;
 });
 
@@ -189,6 +192,44 @@ describe("sending a photo", () => {
     expect(await statusOf(upload.startUpload(context(), start))).toBe(429);
     counts = { tenMinutes: 0, today: 200 };
     expect(await statusOf(upload.startUpload(context(), start))).toBe(429);
+  });
+
+  it("an Instan: one every five minutes, kept with no status, session, tags or missions and with its own small points (an intern: none); a Timeline post is not held up by it", async () => {
+    const instan = { ...start, instan: true, caption: "status", sessionId: "00000000-0000-4000-8000-0000000000aa", tags: ["55555555-5555-4555-8555-555555555555"] };
+    detection.calls.length = 0; pointsFor.instan.length = 0; pointsFor.timeline.length = 0;
+    const begun = await upload.startUpload(context(), instan);
+    if (begun.kind !== "unggah") throw new Error("expected an upload");
+    await upload.confirmUpload(context(), { ...instan, token: begun.token });
+    expect(inserted[0]).toMatchObject({ instan: true, session_id: null });
+    expect(inserted[0]).not.toHaveProperty("caption");
+    expect(detection.calls).toHaveLength(0);
+    expect(pointsFor).toEqual({ instan: [begun.id], timeline: [] });
+    const intern = context({ id: "66666666-6666-4666-8666-666666666666", position: "Intern Project" });
+    const second = await upload.startUpload(intern, instan);
+    if (second.kind !== "unggah") throw new Error("expected an upload");
+    await upload.confirmUpload(intern, { ...instan, token: second.token });
+    expect(pointsFor.instan).toEqual([begun.id]);
+    tileRows = [{ created_at: new Date(Date.now() - 4 * 60_000).toISOString() }] as never;
+    await expect(upload.startUpload(context(), instan)).rejects.toMatchObject({ status: 429, message: "Instan berikutnya bisa dikirim 1 menit lagi." });
+    expect(await statusOf(upload.confirmUpload(context(), { ...instan, token: begun.token }))).toBe(429);
+    expect((await upload.startUpload(context(), start)).kind).toBe("unggah");
+    tileRows = [{ created_at: new Date(Date.now() - 5 * 60_000 - 1000).toISOString() }] as never;
+    expect((await upload.startUpload(context(), instan)).kind).toBe("unggah");
+  });
+
+  it("an Instan before its migration is refused and leaves no files, never kept as a Timeline post", async () => {
+    const instan = { ...start, instan: true };
+    const begun = await upload.startUpload(context(), instan);
+    if (begun.kind !== "unggah") throw new Error("expected an upload");
+    insertError = { code: "PGRST204", message: "Could not find the 'instan' column" };
+    expect(await statusOf(upload.confirmUpload(context(), { ...instan, token: begun.token }))).toBe(503);
+    expect(inserted).toHaveLength(1);
+    expect(removed).toEqual([begun.id]);
+  });
+
+  it("an Instan takes no comments", async () => {
+    records.set(record().id, record({ instan: true }));
+    expect(await statusOf(feed.addPhotoComment(context().viewer, record().id, { body: "Halo" }))).toBe(409);
   });
 
   it("keeps a photo only with its own token; it is always for everyone (an audience in the request is ignored) and the session comes from the server", async () => {
@@ -518,6 +559,17 @@ describe("view addresses per size (audit L5, R3)", () => {
       file_key: "main-wam/momen/a.jpg", thumb_key: "main-wam/momen/a-kecil.jpg", reactions: [], seen: false, total: 1,
     }], context());
     expect(photo.src).toEqual({ kecil: "https://r2/main-wam/momen/a-kecil.jpg?get&size=kecil", besar: "https://r2/main-wam/momen/a.jpg?get&size=besar" });
+  });
+});
+
+describe("the corner of the Timeline that opens Instan", () => {
+  it("asks for Instan photos only, by when they were shared, and is not there before the migration", async () => {
+    const { instanPeek } = await import("./instan");
+    expect(await instanPeek(context())).toEqual({ unseen: 0, thumbs: [] });
+    const reads = rpcCalls.filter(call => call.name.startsWith("mw_photo_feed"));
+    expect(reads.map(call => [call.name, call.args.p_view, call.args.p_unseen])).toEqual([["mw_photo_feed", "instan", true], ["mw_photo_feed", "instan", false]]);
+    feedError = { code: "P0001", message: "MW_FEED_VIEW" };
+    expect(await instanPeek(context())).toBeNull();
   });
 });
 

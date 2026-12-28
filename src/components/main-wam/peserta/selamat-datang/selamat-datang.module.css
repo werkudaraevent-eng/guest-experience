@@ -1,0 +1,51 @@
+/*
+ * Kartu selamat datang di kamar: a folded card on cotton paper, painted front above, letter below. Paper is paper: the
+ * colours are fixed, the same in light and dark mode, like the Undangan. The pictures are painted on white and multiplied
+ * onto the paper, so their brushed edges run into the card instead of ending in a box.
+ */
+.card, .home {
+  --paper: #FFFDF8; --paper-shade: #F3E9DA; --ink: #2B2220; --seal: #C2320A; --fold: #DDCFBC;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .24 0 0 0 .16 -.04'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+  color: var(--ink);
+}
+
+/* ---------- The card ---------- */
+.card { position: relative; perspective: 1100px; filter: drop-shadow(0 1px 1px rgb(74 48 28 / .16)) drop-shadow(0 14px 22px rgb(74 48 28 / .16)); }
+.front { position: relative; z-index: 1; padding: 10px 10px 4px; border-radius: 6px 6px 0 0; background: var(--grain), var(--paper); border-bottom: 1px solid var(--fold); }
+.front img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+.letter { position: relative; padding: 20px 22px 20px; border-radius: 0 0 6px 6px; transform-origin: 50% 0;
+  background: linear-gradient(180deg, var(--paper-shade) 0, transparent 22px), var(--grain), var(--paper); }
+.hello { margin: 0; font: 600 21px/28px var(--mw-font-condensed); letter-spacing: -.01em; text-wrap: balance; }
+.name { display: block; margin: 0 0 4px -2px; font: 400 46px/50px var(--font-tulisan), cursive; letter-spacing: 0; color: var(--seal); overflow-wrap: anywhere; }
+.snack { display: grid; grid-template-columns: minmax(0, 1fr) 116px; align-items: center; gap: 12px; margin-top: 8px; }
+.snack img { display: block; width: 128px; height: auto; margin-right: -12px; mix-blend-mode: multiply; }
+.snack p, .wish { margin: 0; font: 400 17px/25px var(--mw-font-sans); color: var(--ink); text-wrap: pretty; }
+.wish { margin-top: 8px; }
+.stamp { display: grid; margin: 10px 0 0 auto; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #1E3F8F; }
+.stamp img { width: 20px; height: auto; }
+
+.close { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid var(--mw-outline-2); border-radius: 12px; background: var(--mw-surface); color: var(--mw-text-1); font: var(--mw-type-body-strong); text-decoration: none; cursor: pointer; }
+.close:hover { background: var(--mw-surface-2); }
+.close:active { transform: translateY(1px); }
+.close:focus-visible, .open:focus-visible { outline: 3px solid var(--mw-focus); outline-offset: 3px; }
+
+/* The letter folds down from behind the painting, once. Its shade lifts as it comes to face the reader. */
+.unfold .letter { animation: foldDown 1.05s cubic-bezier(.22, .9, .28, 1) .45s both; }
+.unfold .letter::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #4A301C; opacity: 0; pointer-events: none; animation: shadeOff 1.05s ease-out .45s both; }
+@keyframes foldDown { 0% { transform: rotateX(-92deg); } 72% { transform: rotateX(5deg); } 100% { transform: none; } }
+@keyframes shadeOff { from { opacity: .42; } to { opacity: 0; } }
+
+/* ---------- Beranda ---------- */
+.home { overflow: hidden; border-radius: 16px; background: var(--grain), var(--paper); border: 1px solid var(--fold); }
+.homeArt { height: 168px; overflow: hidden; border-bottom: 1px solid var(--fold); }
+.homeArt img { display: block; width: 116%; max-width: none; height: auto; margin: -84px 0 0 -8%; mix-blend-mode: multiply; }
+.homeText { display: grid; gap: 14px; padding: 14px 18px 18px; }
+.homeTitle { margin: 0; font: 600 19px/25px var(--mw-font-condensed); letter-spacing: -.01em; }
+.homeName { display: block; margin: 0 0 2px -1px; font: 400 36px/40px var(--font-tulisan), cursive; letter-spacing: 0; color: var(--seal); overflow-wrap: anywhere; }
+.open { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; background: var(--seal); color: #FFFFFF; font: var(--mw-type-body-strong); text-decoration: none; cursor: pointer; }
+.open:hover { filter: brightness(1.07); }
+.open:active { transform: translateY(1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .unfold .letter, .unfold .letter::after { animation: none; }
+}

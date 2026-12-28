@@ -228,6 +228,15 @@ describe("Kamar", () => {
     expect(screen.getByRole("heading", { name: "Kamar belum diterbitkan" })).toBeTruthy();
   });
 
+  it("published but the number not shared yet: Menunggu pembagian in its place, the roommates stay", async () => {
+    const { container } = render(<RoomScreen room={{ ...room, name: null, sub: "3 orang", note: "" }} stay={{ checkIn: "Sel, 5 Jan · 19.30", checkOut: "" }} roomHelp={null} />);
+    expect(screen.getByRole("heading", { name: "Menunggu pembagian" })).toBeTruthy();
+    expect(screen.getByText("Dibagikan saat check-in")).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Penghuni kamarmu, 3 orang" }).children.length).toBe(3);
+    expect(container.textContent).not.toMatch(/208|null/);
+    expect(await violations()).toEqual([]);
+  });
+
   it("axe finds nothing to fix", async () => {
     render(<RoomScreen room={room} stay={{ checkIn: "Sen, 4 Jan · 15.30", checkOut: "" }} roomHelp={roomHelp} />);
     expect(await violations()).toEqual([]);

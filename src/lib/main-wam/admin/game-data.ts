@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { layarPath } from "../../routes";
 import { KARAOKE_CRITERIA, karaokeCriteriaSchema, type KaraokeCriteria } from "../karaoke";
+import { DEFAULT_BOD_WEIGHT } from "../penilaian";
 import { PLAIN_VOTE, voteFields, type VoteSettings } from "../vote";
-import { PHOTO_PEOPLE_MAX } from "../gts-nama";
+import { CLUE_COUNT, CLUE_TEXT_MAX, NOTE_MAX, type ClueView } from "../gts-clue";
 import { LAYAR_GAMES, LAYAR_TITLES, type LayarLink } from "../layar";
 import { SAMPLE_GTS_SPOTS, type GtsSpotCategory } from "./sample-admin-v2";
 import {
   SAMPLE_BINGO_CELLS,
+  SAMPLE_CLUES,
   SAMPLE_GROUPS_V2,
   SAMPLE_GTS_SESSIONS,
   SAMPLE_KARAOKE_TURNS,
@@ -26,14 +28,20 @@ export type RideTier = "Ekstrem" | "Adrenalin" | "Seru" | "Santai";
 export type BingoCategory = "Rides" | "Arcade" | "Landmark" | "Chill";
 export type BattleStatus = "menunggu" | "berlangsung" | "selesai";
 
-export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; active: boolean };
+export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; /** Kategori teman: the clues, five once they are all written. */ clues: ClueView[]; active: boolean };
 export type GameSlot = { level: number; label: string; grid: number; targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number; spotId: string | null };
-export type GameGtsSession = { id: string; title: string; status: GameStatus; window: string; levels: GameSlot[] };
+/** A question of a game besides the ones in its slots: the hard boards (from 6 × 6) draw it, or the easy ones. */
+export type GameExtra = { spotId: string; hard: boolean };
+export type GameGtsSession = { id: string; title: string; status: GameStatus; window: string; /** What participants read about when to play; empty: the app's own words. */ note: string; /** Opens by itself from then on. */ autoOpenAt: string | null; levels: GameSlot[]; extras: GameExtra[] };
 export type GameRide = {
   id: string; name: string; tier: RideTier; points: number; heightReq: string; photoRule: string;
   slotsPerGroup: number; active: boolean; reserve: boolean; imageUrl: string | null;
+  /** What the ride is, in one sentence. */
+  about: string;
 };
-export type GameBingoCell = { id: string; row: number; col: number; category: BingoCategory; title: string; description: string; points: number };
+export type GameBingoCell = { id: string; row: number; col: number; category: BingoCategory; title: string; description: string; points: number;
+  /** Where the mission is played (empty: anywhere in BNS), what one does there, and its photo. */
+  placeName: string; about: string; imageUrl: string | null };
 export type GameBingoSettings = { aiPass: number; aiReview: number; maxRetries: number };
 export type GameGroup = { id: string; number: number; name: string };
 /** One Karaoke performance: one kelompok on stage. */
@@ -46,6 +54,8 @@ export type GameWlmRow = { employeeId: string; name: string; group: string; pers
 export type GameAdminData = {
   spots: GameSpot[];
   gtsSessions: GameGtsSession[];
+  /** Migration 202612280050 has run: extra questions, clues, and when a game opens can be saved. */
+  bank: boolean;
   rides: GameRide[];
   bingo: GameBingoCell[];
   bingoSettings: GameBingoSettings;
@@ -74,7 +84,7 @@ export const levelLabel = (level: number) => (level === 5 ? "Bonus" : `Tingkat $
 
 export const BINGO_SIZE = 4;
 export const BINGO_DEFAULTS: GameBingoSettings = { aiPass: 85, aiReview: 50, maxRetries: 5 };
-export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: null, criteria: KARAOKE_CRITERIA };
+export const KARAOKE_DEFAULTS: GameKaraokeState = { includeStandings: true, bodWeight: DEFAULT_BOD_WEIGHT, criteria: KARAOKE_CRITERIA };
 
 const id = z.string().uuid();
 /** A performance: a row, or the second kelompok of a row still saved as a pair (secondTurnId). */
@@ -88,17 +98,19 @@ export const gameActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("spot_save"),
     id: id.optional(),
-    /** "teman": every colleague in the photo (peopleText); otherwise one name. */
-    name: name(80 * PHOTO_PEOPLE_MAX),
+    name: name(80),
     category: z.enum(["lokasi", "meme", "teman", "lainnya"]),
-    /** "teman": the example answer, when the panitia wrote one. */
     distractors: z.array(text(80)).max(5),
+    /** "teman": the five clues, from hard to easy; their photos are sent on their own (POST, kind "clue"). */
+    clues: z.array(text(CLUE_TEXT_MAX)).max(CLUE_COUNT).optional(),
     active: z.boolean(),
   }),
   z.object({ action: z.literal("spot_delete"), id }),
+  z.object({ action: z.literal("clue_photo_remove"), id, clue: z.number().int().min(1).max(CLUE_COUNT) }),
   z.object({ action: z.literal("gts_session_rename"), id, title: name(80) }),
   z.object({ action: z.literal("gts_session_add"), title: name(80) }),
   z.object({ action: z.literal("gts_session_status"), id, status }),
+  z.object({ action: z.literal("gts_session_play"), id, note: text(NOTE_MAX), autoOpenAt: z.iso.datetime({ offset: true }).nullable() }),
   z.object({ action: z.literal("gts_session_delete"), id }),
   z.object({
     action: z.literal("gts_slot_save"),
@@ -108,6 +120,8 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     targetSec: z.number().int().min(10).max(1800),
     spotId: id.nullable(),
   }),
+  z.object({ action: z.literal("gts_bank_save"), sessionId: id, spotId: id, hard: z.boolean() }),
+  z.object({ action: z.literal("gts_bank_remove"), sessionId: id, spotId: id }),
   z.object({
     action: z.literal("ride_save"),
     id: id.optional(),
@@ -116,6 +130,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     points: z.number().int().min(1).max(10_000),
     heightReq: text(80),
     photoRule: text(300),
+    about: text(200),
     slotsPerGroup: z.number().int().min(1).max(10),
     active: z.boolean(),
     reserve: z.boolean(),
@@ -129,6 +144,8 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     category: z.enum(["Rides", "Arcade", "Landmark", "Chill"]),
     title: name(80),
     description: text(300),
+    placeName: text(80),
+    about: text(200),
     points: z.number().int().min(1).max(10_000),
   }),
   z.object({ action: z.literal("bingo_cell_clear"), row: z.number().int().min(0).max(BINGO_SIZE - 1), col: z.number().int().min(0).max(BINGO_SIZE - 1) }),
@@ -158,9 +175,13 @@ export function sampleGameAdminData(): GameAdminData {
   const groups = SAMPLE_GROUPS_V2.map((group, index) => ({ id: `g-${index + 1}`, number: index + 1, name: group.name }));
   const groupId = (label: string) => groups.find(group => group.name === label)?.id ?? null;
   return {
-    spots: SAMPLE_GTS_SPOTS.map(spot => ({ ...spot, distractors: [...spot.distractors] })),
+    spots: SAMPLE_GTS_SPOTS.map(spot => ({ ...spot, distractors: [...spot.distractors], clues: spot.category === "teman" ? SAMPLE_CLUES.map(text => ({ text, imageUrl: null })) : [] })),
+    bank: true,
     gtsSessions: SAMPLE_GTS_SESSIONS.map(session => ({
       id: session.id,
+      extras: [],
+      note: "",
+      autoOpenAt: null,
       title: session.title,
       status: session.status === "open" ? "dibuka" : "belum",
       window: session.exampleWindow,
@@ -173,11 +194,11 @@ export function sampleGameAdminData(): GameAdminData {
     rides: SAMPLE_WAHANA_RIDES.map((ride, idx) => ({
       id: ride.id, name: ride.name, tier: ride.tier as RideTier, points: ride.points, heightReq: ride.heightReq,
       photoRule: "Foto kelompok terlihat papan nama wahana.", slotsPerGroup: 3, active: ride.active, reserve: Boolean(ride.reserve),
-      imageUrl: `/wam/demo/foto-${String((idx % 8) + 1).padStart(2, "0")}.svg`,
+      about: "", imageUrl: `/wam/demo/foto-${String((idx % 8) + 1).padStart(2, "0")}.svg`,
     })),
     bingo: SAMPLE_BINGO_CELLS.map(cell => ({
       id: cell.id, row: cell.row, col: cell.col, category: cell.category as BingoCategory, title: cell.title,
-      description: `Bukti foto kategori ${cell.category} di area Batu Night Spectacular.`, points: cell.points,
+      description: `Bukti foto kategori ${cell.category} di area Batu Night Spectacular.`, points: cell.points, placeName: "", about: "", imageUrl: null,
     })),
     bingoSettings: BINGO_DEFAULTS,
     groups,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, interactionEarns, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema } from "./poin";
+import { carbonFilled, DEFAULT_POINT_RULES, gratitudePoints, instanEarns, interactionEarns, momenEarns, momenNextAt, pointRulesFromRow, pointRulesSchema } from "./poin";
 
 const rules = DEFAULT_POINT_RULES;
 const now = new Date("2027-01-05T10:00:00+07:00");
@@ -35,10 +35,19 @@ describe("points for reactions and comments", () => {
   });
 });
 
+describe("points for an Instan", () => {
+  it("are fewer than a Timeline post's, stop at the day's cap, and a cap of 0 turns them off", () => {
+    expect(instanEarns(rules)).toBe(5);
+    expect(instanEarns(rules)).toBeLessThan(rules.momenPoints);
+    expect([25, 28, 30, 40].map(earned => instanEarns(rules, earned))).toEqual([5, 2, 0, 0]);
+    expect(instanEarns({ ...rules, instanDailyMax: 0 })).toBe(0);
+  });
+});
+
 describe("the rules Admin sets", () => {
   it("fall back to the defaults and refuse a minimum above the maximum", () => {
     expect(pointRulesFromRow(null)).toEqual(DEFAULT_POINT_RULES);
-    expect(pointRulesFromRow({ momen_points: 25, momen_cooldown_min: 30, gratitude_min: 5, gratitude_max: 40, karbon_points: 15, reaction_points: 1, comment_points: 3, interaction_daily_max: 20 })).toEqual({ momenPoints: 25, momenCooldownMin: 30, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15, reactionPoints: 1, commentPoints: 3, interactionDailyMax: 20 });
+    expect(pointRulesFromRow({ momen_points: 25, momen_cooldown_min: 30, gratitude_min: 5, gratitude_max: 40, karbon_points: 15, reaction_points: 1, comment_points: 3, interaction_daily_max: 20, instan_points: 4, instan_daily_max: 12 })).toEqual({ momenPoints: 25, momenCooldownMin: 30, gratitudeMin: 5, gratitudeMax: 40, karbonPoints: 15, reactionPoints: 1, commentPoints: 3, interactionDailyMax: 20, instanPoints: 4, instanDailyMax: 12 });
     expect(pointRulesSchema.safeParse({ ...DEFAULT_POINT_RULES, gratitudeMin: 60 }).success).toBe(false);
   });
 });

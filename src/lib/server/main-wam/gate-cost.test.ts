@@ -44,9 +44,12 @@ vi.mock("../pra-wam/events", async () => {
 const ME = "11111111-1111-4111-8111-111111111111";
 const has = (q: Query, name: string, ...args: unknown[]) => q.calls.some(call => call[0] === name && args.every((arg, i) => call[i + 1] === arg));
 
+/** The room numbers are shared (Admin → Kamar), unless a test closes them. */
+let moduleConfig: Record<string, unknown> = { nomorKamar: true };
+
 function answer(q: Query) {
   switch (q.table) {
-    case "mw_settings": return { data: [{ mode: "semua", modules: {}, groups_published_at: "2026-11-01T00:00:00Z" }] };
+    case "mw_settings": return { data: [{ mode: "semua", modules: {}, module_config: moduleConfig, groups_published_at: "2026-11-01T00:00:00Z" }] };
     case "mw_testers": return { data: [] };
     case "mw_group_members":
       if (q.calls.some(call => call[0] === "select" && typeof call[1] === "string" && call[1].includes("mw_groups"))) {
@@ -56,7 +59,7 @@ function answer(q: Query) {
     case "cq_forms": return { data: [{ id: "form-1", rooms_published_at: "2026-11-01T00:00:00Z" }] };
     case "cq_stay_members": return has(q, "eq", "employee_id", ME) ? { data: [{ room_id: "r1" }] } : { data: [{ employee_id: ME }] };
     case "cq_stay_rooms": return { data: [{ id: "r1", name: "208", kind: "kamar" }] };
-    case "mw_stay_room_details": return { data: [{ floor: "2", note: "" }] };
+    case "mw_stay_room_details": return { data: [{ floor: "2", note: "Kamar 208, dekat lift" }] };
     default: return { data: [] };
   }
 }
@@ -71,6 +74,7 @@ const cost = () => ({ queries: fake.queries.length, rounds: fake.deepest, tables
 beforeEach(() => {
   newRequest();
   fake.answer = answer;
+  moduleConfig = { nomorKamar: true };
   fake.member = { id: ME, name: "Rani Contoh", nickname: "Rani", department: "CoE", position: "Staf", mustChangePassword: false, roles: [], photo: null };
 });
 
@@ -105,6 +109,13 @@ describe("the gate's cost per request (S5)", () => {
     await gate.requireMainWamPage("/wam2026/saya/kamar");
     expect(fake.queries.length).toBe(before);
     expect(fake.queries.filter(q => q.table === "cq_stay_members").length).toBe(2);
+  });
+
+  it("before the numbers are shared at check-in: who shares the room, never the number, floor or note", async () => {
+    moduleConfig = {};
+    const { room } = (await gate.requireMainWamPage("/wam2026/saya/kamar")).viewer;
+    expect(room).toEqual({ id: "r1", name: null, kind: "kamar", floor: "", note: "", people: [expect.objectContaining({ name: "Rani", me: true })] });
+    expect(JSON.stringify(room)).not.toContain("208");
   });
 
   it("the layout and the page share one read (cache per request)", async () => {

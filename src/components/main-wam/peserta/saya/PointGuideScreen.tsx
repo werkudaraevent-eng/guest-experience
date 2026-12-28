@@ -3,7 +3,7 @@
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { number } from "@/lib/main-wam/i18n";
-import { interactionEarns, type PointRules } from "@/lib/main-wam/poin";
+import { instanEarns, interactionEarns, type PointRules } from "@/lib/main-wam/poin";
 import css from "./poin.module.css";
 
 type Source = { name: string; note?: string; mine: string; team: string };
@@ -32,6 +32,7 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
     { name: t("poin.guide.misiKelompok"), mine: t("poin.guide.split"), team: t("poin.guide.whole") },
     { name: t("poin.guide.misiMandiri"), ...alone(t("poin.guide.whole")) },
     ...(rules.momenPoints > 0 ? [{ name: t("poin.how.momen"), note: rules.momenCooldownMin > 0 ? t("poin.guide.pause", { min: number(lang, rules.momenCooldownMin) }) : undefined, ...alone(plus(rules.momenPoints)) }] : []),
+    ...(instanEarns(rules) > 0 ? [{ name: t("poin.kind.instan"), note: t("poin.guide.daily", { max: number(lang, rules.instanDailyMax) }), ...alone(plus(instanEarns(rules))) }] : []),
     ...(rules.gratitudeMax > 0 ? [{ name: t("poin.guide.gratitude"), ...alone(gratitude) }] : []),
     ...(reaction > 0 ? [{ name: t("poin.guide.reaction"), note: perDay, ...alone(plus(reaction)) }] : []),
     ...(comment > 0 ? [{ name: t("poin.guide.comment"), note: reaction > 0 ? t("poin.guide.perPhoto") : `${t("poin.guide.perPhoto")}. ${perDay}`, ...alone(plus(comment)) }] : []),

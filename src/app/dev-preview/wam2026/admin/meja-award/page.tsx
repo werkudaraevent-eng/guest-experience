@@ -5,7 +5,7 @@ import { AdminPreviewFrame, previewFlags } from "../Frame";
 
 export const dynamic = "force-dynamic";
 
-/** Admin WAM 2026 → Meja Award Night with 60 invented guests (404 in production): ?isi=kosong, ?migrasi=belum. */
+/** Admin WAM 2026 → Meja Award Night with 59 invented guests (404 in production): ?isi=kosong, ?migrasi=belum. */
 export default async function DevAdminMejaAward({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const { waiting, empty } = previewFlags(await searchParams);

@@ -9,21 +9,27 @@ import { z } from "zod";
  *   Karbon     30 points once, when anything in the Jejak karbon calculator is filled (it need not be complete).
  *   Interaksi  small points for a reaction (2) and for the first comment on each photo (5), someone else's photos only,
  *              together at most 30 a day in WIB (owner, 27 Dec 2026; migration 202612270020, which works them out).
+ *   Instan     5 points per Instan, at most 30 a day in WIB: less than a Timeline post, since one may be sent every five
+ *              minutes (owner, 28 Dec 2026; migration 202612280030). It leaves the pause of the Timeline's posts alone.
  * They are the person's own points and also count for their team (Klasemen WAM), as Misi mandiri does.
  * Pure: shared by the server, the admin page and the participant screens.
  */
 
-export type PointRules = { momenPoints: number; momenCooldownMin: number; gratitudeMin: number; gratitudeMax: number; karbonPoints: number; reactionPoints: number; commentPoints: number; interactionDailyMax: number };
-export const DEFAULT_POINT_RULES: PointRules = { momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30, reactionPoints: 2, commentPoints: 5, interactionDailyMax: 30 };
+export type PointRules = { momenPoints: number; momenCooldownMin: number; gratitudeMin: number; gratitudeMax: number; karbonPoints: number; reactionPoints: number; commentPoints: number; interactionDailyMax: number; instanPoints: number; instanDailyMax: number };
+export const DEFAULT_POINT_RULES: PointRules = { momenPoints: 20, momenCooldownMin: 60, gratitudeMin: 10, gratitudeMax: 50, karbonPoints: 30, reactionPoints: 2, commentPoints: 5, interactionDailyMax: 30, instanPoints: 5, instanDailyMax: 30 };
 export const POINT_RULES_MIGRATION = "202612230002_main_wam_poin_aktivitas.sql";
 export const INTERACTION_POINTS_MIGRATION = "202612270020_main_wam_poin_interaksi.sql";
 /** Before that migration reactions and comments earn nothing, so no screen promises points for them. */
 export const NO_INTERACTION_POINTS = { reactionPoints: 0, commentPoints: 0, interactionDailyMax: 0 } as const;
 
+export const INSTAN_POINTS_MIGRATION = "202612280030_main_wam_poin_instan.sql";
+/** Before that migration an Instan earns nothing. */
+export const NO_INSTAN_POINTS = { instanPoints: 0, instanDailyMax: 0 } as const;
+
 /** The ledger's kinds a person can see in Riwayat poin. */
-export const POINT_KINDS = ["misi", "manual", "momen", "gratitude", "karbon", "interaksi"] as const;
+export const POINT_KINDS = ["misi", "manual", "momen", "gratitude", "karbon", "interaksi", "instan"] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
-export const ACTIVITY_KINDS = ["momen", "gratitude", "karbon", "interaksi"] as const satisfies readonly PointKind[];
+export const ACTIVITY_KINDS = ["momen", "gratitude", "karbon", "interaksi", "instan"] as const satisfies readonly PointKind[];
 export const isActivityKind = (kind: string): kind is (typeof ACTIVITY_KINDS)[number] => (ACTIVITY_KINDS as readonly string[]).includes(kind);
 
 const whole = (low: number, high: number) => z.number().int().min(low).max(high);
@@ -36,6 +42,8 @@ export const pointRulesSchema = z.object({
   reactionPoints: whole(0, 100),
   commentPoints: whole(0, 100),
   interactionDailyMax: whole(0, 1000),
+  instanPoints: whole(0, 100),
+  instanDailyMax: whole(0, 1000),
 }).refine(rules => rules.gratitudeMin <= rules.gratitudeMax, { message: "Minimum gratitude tidak boleh lebih besar dari maksimum.", path: ["gratitudeMin"] });
 
 export function pointRulesFromRow(row: Record<string, unknown> | null | undefined): PointRules {
@@ -50,6 +58,8 @@ export function pointRulesFromRow(row: Record<string, unknown> | null | undefine
     reactionPoints: pick(row.reaction_points, DEFAULT_POINT_RULES.reactionPoints, 100),
     commentPoints: pick(row.comment_points, DEFAULT_POINT_RULES.commentPoints, 100),
     interactionDailyMax: pick(row.interaction_daily_max, DEFAULT_POINT_RULES.interactionDailyMax, 1000),
+    instanPoints: pick(row.instan_points, DEFAULT_POINT_RULES.instanPoints, 100),
+    instanDailyMax: pick(row.instan_daily_max, DEFAULT_POINT_RULES.instanDailyMax, 1000),
   };
   if (rules.gratitudeMin > rules.gratitudeMax) rules.gratitudeMin = rules.gratitudeMax;
   return rules;
@@ -58,6 +68,11 @@ export const pointRulesToRow = (rules: PointRules) => ({
   momen_points: rules.momenPoints, momen_cooldown_min: rules.momenCooldownMin, gratitude_min: rules.gratitudeMin, gratitude_max: rules.gratitudeMax, karbon_points: rules.karbonPoints,
 });
 export const interactionRulesToRow = (rules: PointRules) => ({ reaction_points: rules.reactionPoints, comment_points: rules.commentPoints, interaction_daily_max: rules.interactionDailyMax });
+
+export const instanRulesToRow = (rules: PointRules) => ({ instan_points: rules.instanPoints, instan_daily_max: rules.instanDailyMax });
+
+/** What the next Instan earns, with `earned` points from Instan already today: never past the day's cap. */
+export const instanEarns = (rules: PointRules, earned = 0): number => Math.max(0, Math.min(rules.instanPoints, rules.instanDailyMax - earned));
 
 /** What a reaction and a comment earn now: nothing for either while the day's cap is 0. */
 export function interactionEarns(rules: PointRules): { reaction: number; comment: number; dailyMax: number } {

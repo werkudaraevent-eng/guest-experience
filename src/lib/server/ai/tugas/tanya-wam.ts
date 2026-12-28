@@ -123,7 +123,7 @@ export function appHelp(role: TanyaRole): { menu: string; cara: string }[] {
     { menu: "Klasemen", cara: "Urutan poin keenam kelompok, dibuka panitia. Ketuk satu kelompok untuk melihat anggotanya.", navigator: false },
     { menu: "Kelompokku", cara: "Di Saya, Kelompokku: nama kelompok, tagline, motto, dan anggotanya beserta perannya.", navigator: false },
     { menu: "Saya", cara: "Profil, Kamar, Perjalanan, Dresscode, Panduan dan bantuan, dan Pengaturan." },
-    { menu: "Kamar", cara: `Di Saya, Kamar: kamarmu dan teman sekamar, setelah pembagian kamar diterbitkan. Ada ${CONTACTS_VISIBLE ? "jam check-in, check-out, dan kontak bantuan kamar" : "jam check-in dan check-out"}.` },
+    { menu: "Kamar", cara: `Di Saya, Kamar: teman sekamarmu, dan nomor kamar yang dibagikan saat check-in. Ada ${CONTACTS_VISIBLE ? "jam check-in, check-out, dan kontak bantuan kamar" : "jam check-in dan check-out"}.` },
     { menu: "Perjalanan", cara: `Di Saya, Perjalanan: langkah berangkat dan pulang, jam kumpul, tiket kereta, dan kursimu lewat Detail kursi${CONTACTS_VISIBLE ? ", serta koordinatornya" : ""}.` },
     { menu: "Dresscode", cara: "Menu Dresscode: pakaian untuk setiap kegiatan beserta contoh foto, dan daftar barang yang perlu dibawa." },
     { menu: "Award Night", cara: "Undangan Award Night datang lewat kartu di Beranda. Meja dan kursimu ada di Detail sesi Award Night di Agenda.", navigator: false },
@@ -228,7 +228,7 @@ function specsFor(context: MainWamContext, role: TanyaRole, now: Date, sources: 
       bawa: DRESSCODE_PACK.map(item => item.text.id),
     }) },
     kontak_bantuan: { name: "kontak_bantuan", description: "Nama panitia yang bisa dihubungi untuk bantuan umum, kamar, dan perjalanan (tanpa nomor; tombol Hubungi ada di aplikasi).", run: () => sources.helpContacts(context) },
-    kamarku: { name: "kamarku", description: "Kamar penanya dan teman sekamarnya (nama panggilan dan departemen), setelah pembagian kamar diterbitkan.", run: () => sources.room(viewer) },
+    kamarku: { name: "kamarku", description: "Teman sekamar penanya (nama panggilan dan departemen) dan nomor kamarnya, yang baru dibagikan saat check-in.", run: () => sources.room(viewer) },
     perjalananku: { name: "perjalananku", description: `Langkah perjalanan berangkat dan pulang penanya: jam kumpul, kereta, kursi, bus${CONTACTS_VISIBLE ? ", koordinator" : ""}.`, run: () => sources.travel(context) },
     catatanku: { name: "catatanku", description: "Catatan pribadi Navigator WAM untuk satu sesi. Tanpa id sesi: catatan untuk sesi yang berjalan dan dua sesi berikutnya.", input: { sesi: { type: "string", maxLength: 40, description: "id sesi dari alat agenda." } }, run: async args => {
       const id = text(args, "sesi", 40);
@@ -300,6 +300,7 @@ const realSources: TanyaSources = {
   room: async viewer => {
     const room = await viewerRoom(viewer.id);
     if (!room) return { kamar: null, catatan: "Pembagian kamar belum diterbitkan untuk penanya." };
+    if (room.name === null) return { kamar: null, catatan: "Nomor kamar belum dibagikan. Nomor kamar dibagikan saat check-in.", penghuni: room.people.map(person => ({ nama: person.name, departemen: person.department, saya: person.me || undefined })) };
     return { kamar: room.name, jenis: room.kind || null, lantai: room.floor || null, catatan: room.note || null, penghuni: room.people.map(person => ({ nama: person.name, departemen: person.department, saya: person.me || undefined })) };
   },
   travel: async context => {

@@ -1,5 +1,5 @@
 import "server-only";
-import { ALBUM_UMUM, albumChoices, albumKindOf, albumTitleFor, daySortAt, parseAlbumKey, sessionKey, sessionSortAt } from "@/lib/main-wam/fotografer/album";
+import { ALBUM_UMUM, albumChoices, albumKindOf, albumTitleFor, AUTO_ALBUM, autoAlbumKey, daySortAt, parseAlbumKey, sessionKey, sessionSortAt } from "@/lib/main-wam/fotografer/album";
 import { MISSES_PER_10_MINUTES, PHOTO_PAGE, PHOTOS_PER_LINK, REQUEST_WINDOW_SECONDS, REQUESTS_PER_WINDOW, STARTS_PER_10_MINUTES } from "@/lib/main-wam/fotografer/limits";
 import { decodePhotoCursor, encodePhotoCursor, keptCaptureTime, photographerStatus, type UploadConfirm, type UploadStart } from "@/lib/main-wam/fotografer/schema";
 import type { AlbumChoice, AlbumKind, PhotographerPhotoItem, PhotoPage } from "@/lib/main-wam/fotografer/types";
@@ -124,8 +124,9 @@ export type PortalUploadStart =
   | { kind: "selesai"; id: string };
 export type PortalUploadDone = { id: string };
 
-/** The album a key means: its kept title, day and sort time. A session must be a published one (else 422). */
-async function albumDraft(photographerId: string, key: string) {
+/** The album a key means: its kept title, day and sort time. A session must be a published one (else 422); AUTO_ALBUM is the day of `takenAt`. */
+async function albumDraft(photographerId: string, given: string, takenAt: string) {
+  const key = given === AUTO_ALBUM ? autoAlbumKey(takenAt, (await readMainWamSettings()).event) : given;
   const parsed = parseAlbumKey(key);
   const unknown = () => new ServiceError(422, "Album tidak dikenali. Pilih albumnya lagi.");
   if (!parsed) throw unknown();
@@ -149,7 +150,7 @@ export async function startPortalUpload(photographer: PhotographerRow, input: Up
   const id = photoIdFor(photographer.id, input.clientId);
   // Sent before (also one an admin deleted: it stays deleted, and the sender sees it as done).
   if (await photoById(id)) return { kind: "selesai", id };
-  await albumDraft(photographer.id, input.albumKey);
+  await albumDraft(photographer.id, input.albumKey, keptCaptureTime(input.takenAt, now));
   await linkLimit("fotografer-mulai", limitBy, STARTS_PER_10_MINUTES);
   if ((await countPhotos(photographer.id)) >= PHOTOS_PER_LINK) throw new ServiceError(409, "Batas jumlah foto untuk tautan ini sudah tercapai. Hubungi admin WAM.");
   const uploads = await uploadAddresses(id, input);
@@ -164,7 +165,8 @@ export async function confirmPortalUpload(photographer: PhotographerRow, input: 
   const kept = async () => (await photoById(id)) ? { id } : null;
   const already = await kept();
   if (already) return already;
-  const draft = await albumDraft(photographer.id, input.albumKey);
+  const takenAt = keptCaptureTime(input.takenAt, now);
+  const draft = await albumDraft(photographer.id, input.albumKey, takenAt);
   // A repeat that lost the race found its uploads gone: its answer is the photo the first one kept.
   try { await checkUploaded(id, input); } catch (error) { const again = await kept(); if (again) return again; throw error; }
   let keys;
@@ -173,7 +175,7 @@ export async function confirmPortalUpload(photographer: PhotographerRow, input: 
     const album = await ensureAlbum({ ...draft, kind: albumKindOf(draft.key) });
     await insertPhoto({
       id, photographerId: photographer.id, albumId: album.id, clientId: input.clientId.toLowerCase(), bigKey: keys.besar, mediumKey: keys.sedang, thumbKey: keys.kecil,
-      size: input.size, width: input.width, height: input.height, takenAt: keptCaptureTime(input.takenAt, now),
+      size: input.size, width: input.width, height: input.height, takenAt,
     });
   } catch (error) {
     await removePhotoFiles(id, Object.values(keys));

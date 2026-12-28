@@ -32,13 +32,14 @@ describe("what is on", () => {
 describe("Game di kereta", () => {
   const first = sampleGtsControlView().sessions[0];
   const view = (patch: Partial<GtsControlSession>, photo = true): GtsControlView =>
-    ({ sample: false, migrated: true, sessions: [{ ...first, id: "g1", title: "Sesi 1", open: false, closesAt: null, status: "belum", levels: first.levels.map(level => ({ ...level, hasPhoto: photo })), ...patch }] });
+    ({ sample: false, migrated: true, closing: { at: at("17:02").toISOString(), arrival: true }, sessions: [{ ...first, id: "g1", title: "Sesi 1", open: false, closesAt: null, status: "belum", levels: first.levels.map(level => ({ ...level, hasPhoto: photo })), ...patch }] });
 
   it("is opened with one button that says what it does to the participants", () => {
     const [item] = gtsItems(view({}), true);
     expect(item).toMatchObject({ key: "guess-the-spot:g1", state: "belum", front: true, joined: [] });
     expect(main(item)).toMatchObject({ label: "Buka game", call: { game: "guess-the-spot", json: { id: "g1", action: "buka" } } });
-    expect(main(item)!.confirm!.body).toMatch(/notifikasi/);
+    expect(main(item)!.confirm!.body).toBe("Semua peserta mendapat notifikasi dan bisa main sampai kereta tiba.");
+    expect(gtsItems(view({ autoOpenAt: at("13:00").toISOString() }), false)[0].status).toBe("Terbuka sendiri jam 13.00.");
     expect(gtsItems(view({}), false)[0].front).toBe(false);
   });
 
@@ -110,6 +111,14 @@ describe("Karaoke Battle", () => {
     expect(main(done)!.call.json).toEqual({ action: "next" });
     expect(main(done)!.label).toBe(`Panggil ${turns[1].group}`);
     expect(done.front).toBe(true);
+  });
+
+  it("does not ask for scores in a second round that is for fun", () => {
+    const again = [...turns.map(turn => ({ ...turn, status: "selesai" as const })), { ...turns[0], id: "ulang", status: "menunggu" as const }];
+    const free = karaokeItem(view({ turns: again, live: { ...base.live, activeId: "ulang", voting: false } }), true);
+    expect(main(free)!.call.json).toEqual({ action: "finish" });
+    expect(main(free)!.confirm).toBeNull();
+    expect(main(karaokeItem(view({ turns: again, live: { ...base.live, activeId: "ulang", voting: false, secondScored: true } }), true))!.call.json).toEqual({ action: "vote_open" });
   });
 
   it("ends after the last performance, and has a row before any order is made", () => {

@@ -44,7 +44,7 @@ export default async function PreviewTravel({ searchParams }: { searchParams: Pr
   return <Frame path={mainWamPath.travel()} now={now} lang={lang}>
     <TravelScreen initial={travelDirection(params.arah, now, sampleSettings().event)}
       labels={{ berangkat: directionLabel("berangkat", sampleTrips, lang), pulang: directionLabel("pulang", sampleTrips, lang) }}
-      steps={{ berangkat: travelSteps(trips, seats, "berangkat", viewer.room?.name ?? null, lang), pulang: travelSteps(trips, seats, "pulang", viewer.room?.name ?? null, lang) }}
+      steps={{ berangkat: travelSteps(trips, seats, "berangkat", viewer.room, lang), pulang: travelSteps(trips, seats, "pulang", viewer.room, lang) }}
       coordinators={{ berangkat: bima, pulang: bima }} changed={params.status === "berubah" ? { berangkat: t(lang, "peserta.travel.gatherChanged", { time: lang === "en" ? "05:45" : "05.45" }) } : {}} migrated seatMaps={previewSeatMaps(viewer.id)} />
   </Frame>;
 }

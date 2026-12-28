@@ -1,0 +1,24 @@
+/* Admin WAM 2026 → Menu makan: the switch and closing time, the numbers per meal, and the table by name. */
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ok, .bad { margin: 0; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; }
+.ok { background: var(--cs-good-bg, #E7F4EC); color: var(--cs-good-fg, #1F6B3A); }
+.bad { background: var(--cs-bad-bg, #FCE8E6); color: var(--cs-bad-fg, #A1261B); }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; padding: 20px; border: 1px solid var(--cs-line); border-radius: 16px; background: var(--cs-surface); }
+.card h2 { margin: 0; font-size: 18px; font-weight: 800; color: var(--cs-text); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.closing { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.closing > div { flex: 0 1 18rem; max-width: 100%; grid-template-columns: minmax(0, 1fr); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.meals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 16px; }
+.group { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--cs-text); }
+.counts { margin: 0; padding: 0; list-style: none; }
+.counts li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--cs-line); font-size: 14px; color: var(--cs-text); overflow-wrap: anywhere; }
+.counts b { font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+.scroll:focus-visible { outline: 2px solid var(--cs-primary); outline-offset: 2px; }
+.table { width: 100%; min-width: 44rem; border-collapse: collapse; font-size: 14px; text-align: left; color: var(--cs-text); }
+.table th, .table td { padding: 10px 12px 10px 0; border-top: 1px solid var(--cs-line); vertical-align: top; font-weight: 400; }
+.table thead th { border-top: 0; font-weight: 700; }
+.table tbody th { font-weight: 700; }
+.table tbody th span { display: block; font-size: 13px; font-weight: 400; color: var(--cs-muted); }
+.none { color: var(--cs-muted); }

@@ -565,7 +565,7 @@ const mwQuery = (values: Record<string, string | number | undefined | null | fal
   return search ? `?${search}` : "";
 };
 export type MainWamMomentsFilter = { sesi?: string; foto?: string };
-export type MainWamPhotosFilter = { lihat?: "semua" | "saya"; sesi?: string };
+export type MainWamPhotosFilter = { lihat?: "semua" | "saya" | "instan"; sesi?: string };
 export const mainWamPath = {
   /* A · peserta */
   /** Beranda (P01/P02; BOD B01 and panitia K01 add their card). */
@@ -588,6 +588,8 @@ export const mainWamPath = {
   room: `${MAIN_WAM_PATH}/saya/kamar`,
   /** Rincian poin (owner, 25 Dec 2026): what the person's points and the kelompok's are made of, and every row that earned them. */
   pointHistory: `${MAIN_WAM_PATH}/saya/poin`,
+  /** Kartu selamat datang di kamar (Kiriman spesial, 28 Dec 2026). */
+  roomWelcome: `${MAIN_WAM_PATH}/selamat-datang`,
   /** Undangan Award Night (Kiriman spesial, 23 Dec 2026): the envelope, then the invitation. */
   awardNight: `${MAIN_WAM_PATH}/award-night`,
   /** WAM 2026 Wrapped (Kiriman spesial): the story, then the 9:16 share card. */
@@ -616,14 +618,16 @@ export const mainWamPath = {
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
   choices: `${MAIN_WAM_PATH}/pilihan`,
   choice: (id: string) => `${MAIN_WAM_PATH}/pilihan/${enc(id)}`,
+  /** Vote menu makan (28 Dec 2026): what to eat at the three meals, one page. */
+  meals: `${MAIN_WAM_PATH}/makan`,
 
   /* B · momen */
   /** M01–M03 Momen, the stack: Semua or Kelompokku, one session, opening at one photo. */
   moments: (filter: MainWamMomentsFilter = {}) => `${MAIN_WAM_PATH}/momen${mwQuery(filter)}`,
   /** M01 Instan (tumpukan foto swipe penuh layar, tanpa bar bawah). */
   instan: (filter: MainWamMomentsFilter = {}) => `${MAIN_WAM_PATH}/momen/instan${mwQuery(filter)}`,
-  /** U01–U05 Kamera: `sesi` overrides the automatic tag ("umum" = no tag). */
-  camera: (filter: { sesi?: string } = {}) => `${MAIN_WAM_PATH}/momen/kamera${mwQuery(filter)}`,
+  /** U01–U05 Kamera: `sesi` overrides the automatic tag ("umum" = no tag); `ke: "instan"` (from the Instan screen) sends an Instan, otherwise a Timeline post. */
+  camera: (filter: { sesi?: string; ke?: "instan" } = {}) => `${MAIN_WAM_PATH}/momen/kamera${mwQuery(filter)}`,
   /** M05 Galeri (the icon in Momen's bar): the tabs Fotoku (default), Ditandai (the photos others tagged me in) and Fotografer (the photographers' albums); `album` opens one album of Fotografer. */
   gallery: (tab?: "ditandai" | "fotografer", album?: string) => `${MAIN_WAM_PATH}/momen/galeri${mwQuery({ tab: tab === "ditandai" || tab === "fotografer" ? tab : undefined, album: tab === "fotografer" ? album : undefined })}`,
   /** M06 Mozaik; `mark` turns "Tandai fotoku" on. */
@@ -701,6 +705,8 @@ export const mainWamApi = {
   choices: `${MAIN_WAM_API}/pilihan`,
   /** GET {choice}: one choice as I see it; POST {optionIds} → {choice}: my answer, replacing an earlier one (21c). */
   choice: (id: string) => `${MAIN_WAM_API}/pilihan/${enc(id)}`,
+  /** GET {meals}: the meal vote with my picks (null: not shown to me); POST {meal, picks} → {meals}: one meal saved. */
+  meals: `${MAIN_WAM_API}/makan`,
   /** GET: one game's live view (counts and progress, never points), the phone's copy of its big screen. */
   layar: (game: string) => `${MAIN_WAM_API}/layar/${enc(game)}`,
   /** GET {games}: the games whose Lihat live is on for participants. */
@@ -719,7 +725,7 @@ export const mainWamApi = {
   session: (id: string) => `${MAIN_WAM_API}/agenda/${enc(id)}`,
   /** GET: one word that changes when a published session or travel step changes (an open app reloads its screen then). */
   scheduleVersion: `${MAIN_WAM_API}/agenda/versi`,
-  /** POST {kind}: the person opened a Kiriman spesial (undangan, wrapped); its Beranda card goes. */
+  /** POST {kind}: the person opened a Kiriman spesial (kamar, undangan, wrapped); its Beranda card goes. */
   specialOpened: `${MAIN_WAM_API}/kiriman/buka`,
   /** POST {itemId, checked} or {all: true}: tick an item of an agenda's checklist, or all of them (module ceklis). */
   checklist: (sessionId: string) => `${MAIN_WAM_API}/ceklis/${enc(sessionId)}`,
@@ -970,6 +976,8 @@ export const mainWamAdminPath = {
   specials: `${MAIN_WAM_ADMIN}/kiriman`,
   /** Meja Award Night (24 Dec 2026): round tables, who sits where, moves, and Bagikan otomatis. */
   awardTables: `${MAIN_WAM_ADMIN}/meja-award-night`,
+  /** Menu makan (28 Dec 2026): show or hide the meal vote, until when, and who picked what. */
+  meals: `${MAIN_WAM_ADMIN}/makan`,
   /** Jejak karbon: total acara, tiap perjalanan, partisipasi peserta (jumlah saja), dan faktor emisi. */
   carbon: `${MAIN_WAM_ADMIN}/jejak-karbon`,
 };
@@ -1018,6 +1026,8 @@ export const mainWamAdminApi = {
   groupPhotoStart: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok/${enc(id)}/foto/unggah`,
   activityGroups: `${MAIN_WAM_ADMIN_API}/kelompok-kegiatan`,
   activityGroup: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok-kegiatan/${enc(id)}`,
+  /** PUT {shared}: gives participants their room numbers at check-in, or takes them back (Admin → Kamar). */
+  roomNumbers: `${MAIN_WAM_ADMIN_API}/kamar/nomor`,
   /** PUT {floor, note}: a room of HR's pairing (Kuesioner → Kamar). */
   roomDetail: (roomId: string) => `${MAIN_WAM_ADMIN_API}/kamar/${enc(roomId)}`,
   trips: `${MAIN_WAM_ADMIN_API}/perjalanan`,
@@ -1102,6 +1112,8 @@ export const mainWamAdminApi = {
   mapCenter: `${MAIN_WAM_ADMIN_API}/peta/pusat`,
   /* Game CRUD, Peserta & MBTI, Verifikasi AI, Moderasi & Acara */
   game: `${MAIN_WAM_ADMIN_API}/game`,
+  /** POST (multipart: id, clue, file): the photo of one clue in Guess the Person. */
+  gameClue: `${MAIN_WAM_ADMIN_API}/game/clue`,
   participants: `${MAIN_WAM_ADMIN_API}/peserta`,
   ai: `${MAIN_WAM_ADMIN_API}/ai`,
   aiTest: `${MAIN_WAM_ADMIN_API}/ai/uji`,
@@ -1112,6 +1124,10 @@ export const mainWamAdminApi = {
   specials: `${MAIN_WAM_ADMIN_API}/kiriman`,
   /** GET: Meja Award Night; POST {action tambah-meja|ubah-meja|hapus-meja|pindah|lepas|bagikan}. */
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
+  /** PATCH {active?, closesAt?} → the board: show or hide the meal vote, or change until when it is open. */
+  meals: `${MAIN_WAM_ADMIN_API}/makan`,
+  /** GET: one row per peserta with their meals, as a .csv. */
+  mealsExport: `${MAIN_WAM_ADMIN_API}/makan/unduh`,
   /** POST {part: video|poster, mime, size, name}: an upload address for Wrapped's closing BOD video or its cover. */
   wrappedVideoStart: `${MAIN_WAM_ADMIN_API}/kiriman/video/unggah`,
   /** POST {part, mime, size, name, key, token}: the file is uploaded; check it and use it. */
@@ -1136,6 +1152,8 @@ export const layarPath = (key: string, game: string) => `/layar/${enc(key)}/${en
 export const layarApi = (key: string, game: string) => `/api/layar/${enc(key)}/${enc(game)}`;
 /** GET: a kelompok's photo for a big screen (the same key), a redirect to storage; `v` changes with the photo. */
 export const layarTeamPhotoApi = (key: string, number: number, version: string) => `/api/layar/${enc(key)}/tim/${number}${mwQuery({ v: version })}`;
+/** GET: the profile photo of someone who voted, for the Karaoke stage screen (the same key), a redirect to storage. */
+export const layarVoterPhotoApi = (key: string, employeeId: string, version?: string) => `/api/layar/${enc(key)}/orang/${enc(employeeId)}${mwQuery({ v: version })}`;
 
 /**
  * The photographer portal (keputusan 43): /wam2026/fotografer/{link}, no sign-in, for photographers from outside. The link

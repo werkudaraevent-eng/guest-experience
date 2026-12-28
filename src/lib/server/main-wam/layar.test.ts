@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BingoLayar, GtsLayar, VoteLayar, WahanaLayar } from "@/lib/main-wam/layar";
+import type { BingoLayar, GtsLayar, KaraokeLayar, VoteLayar, WahanaLayar } from "@/lib/main-wam/layar";
 import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Answer, type Query } from "./fake-db.test-helper";
 
@@ -15,8 +15,10 @@ vi.mock("./demo", () => ({ demoOn: async () => false }));
 vi.mock("../config", async original => ({ ...(await original<typeof import("../config")>()), isSupabaseConfigured: () => true }));
 vi.mock("../r2", async original => ({ ...(await original<typeof import("../r2")>()), isR2Configured: () => true, presignDownload: async (key: string) => `https://foto.test/${key}` }));
 vi.mock("../pra-wam/events", () => ({ listEvents: async () => ({ events: [] }) }));
+const { P1, P2 } = vi.hoisted(() => ({ P1: "00000000-0000-4000-a000-000000000601", P2: "00000000-0000-4000-a000-000000000602" }));
 const store = vi.hoisted(() => ({ groups: [] as { id: string; number: number; name: string; sort: number; members: { employeeId: string }[] }[], sessions: [] as Record<string, unknown>[] }));
 vi.mock("./read", () => ({ listGroupsReal: async () => ({ data: store.groups, migrated: true }), shownSessions: async () => ({ data: store.sessions, migrated: true }) }));
+vi.mock("./people", async original => ({ ...(await original<typeof import("./people")>()), mainWamPeople: async () => new Map([[P1, { id: P1, name: "Sari Rahma", photo: `/api/wam/photo/${P1}?v=7` }], [P2, { id: P2, name: "Bu Tati", photo: null }]]) }));
 vi.stubEnv("WAM_SESSION_SECRET", "x".repeat(40));
 
 const server = await import("./layar");
@@ -168,6 +170,42 @@ describe("what a screen counts", () => {
     expect(view.riding).toEqual([{ id: "r2", name: "Kereta", people: 2 }, { id: "r1", name: "Kincir", people: 1 }]);
     expect(view).toMatchObject({ done: 1, waiting: 0, rides: 2 });
     expect(JSON.stringify(view)).not.toMatch(/p\d\d/);
+  });
+});
+
+describe("Karaoke", () => {
+  beforeEach(() => {
+    store.groups[0].members = [{ employeeId: P1 }, { employeeId: "p12" }];
+    tables = {
+      mw_karaoke_battles: [{ id: "b1", sort: 1, group_a_id: "g1", group_b_id: null, scheduled_time: "20.00", status: "berlangsung" }],
+      mw_karaoke_state: [{ id: 1, screen_mode: "vote", active_battle_id: "b1", voting_team: "a", bod_weight_pct: 60, shuffled_at: null }],
+      pw_roles: [{ employee_id: P2, role: "bod" }],
+      mw_karaoke_votes: [P1, P2].map((voter_id, i) => ({ id: `v${i}`, battle_id: "b1", team_group_id: "g1", voter_id, is_bod: voter_id === P2, vocal: 91, stage: 92, creativity: 93, teamwork: 94 })),
+      pw_accounts: [{ employee_id: P1, photo_key: "pra-wam/foto/a.webp", active: true }, { employee_id: P2, photo_key: null, active: true }],
+    };
+  });
+
+  it("shows who voted by photo or initials, participants and BOD in one count, without a name or a score", async () => {
+    const view = await server.layarView("karaoke", NOW) as KaraokeLayar;
+    expect(view.voters).toEqual([{ id: P1, initials: "SR", photo: `/api/wam/photo/${P1}?v=7` }, { id: P2, initials: "T", photo: null }]);
+    // The kelompok on stage does not score itself, so its two members are not in the count.
+    expect(view.total).toBe(4);
+    expect(JSON.stringify(view)).not.toMatch(/Sari|Tati|bod|9[1-4]/);
+  });
+
+  it("the stage screen opens the photos with its own key, and only with that", async () => {
+    const [{ path }] = await server.layarLinks();
+    const key = keyOf(path);
+    const view = await server.layarScreen(key, "karaoke") as KaraokeLayar;
+    expect(view.voters.map(voter => voter.photo)).toEqual([`/api/layar/${key}/orang/${P1}?v=7`, null]);
+    expect(await server.layarVoterPhoto(key, P1)).toBe("https://foto.test/pra-wam/foto/a.webp");
+    await expect(server.layarVoterPhoto(key, P2)).rejects.toMatchObject({ status: 404 });
+    expect(await server.layarVoterPhoto(`layar_${"A".repeat(43)}`, P1)).toBeNull();
+  });
+
+  it("nobody is on screen once the vote is closed", async () => {
+    tables.mw_karaoke_state[0].voting_team = null;
+    expect((await server.layarView("karaoke", NOW) as KaraokeLayar).voters).toEqual([]);
   });
 });
 

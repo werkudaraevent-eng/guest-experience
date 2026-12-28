@@ -41,7 +41,7 @@ async function readCore(now: Date): Promise<Core> {
   };
   const [rundown, gts, vote, karaoke, bingo, wahana, wahanaHours] = await Promise.all([
     read("Rundown", shownSessions()), read("Game di kereta", loadGtsControl(now)), read("Vote", voteBoard(now)), read("Karaoke Battle", karaokeControlView()),
-    read("Night Bingo", layarView("night-bingo", now) as Promise<BingoLayar>), read("Wahana", layarView("wahana", now) as Promise<WahanaLayar>), gameHours("wahana"),
+    read("BNS DOSE Experience", layarView("night-bingo", now) as Promise<BingoLayar>), read("The Time Bank Race", layarView("wahana", now) as Promise<WahanaLayar>), gameHours("wahana"),
   ]);
   const sessions: MwSession[] = rundown?.data ?? [];
   const on = (game: FieldItem["game"]) => gameIsOn(sessions, game, now);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestScores, closeName, exampleTells, listNames, namesShare, peopleIn, peopleText, plainName, sureName } from "./gts-nama";
+import { closeName, plainName, sureName } from "./gts-nama";
 
 /* Guess the Person: what the names alone decide. Names are invented. */
 const person = { fullName: "Muhammad Wahyudi Soesanto", nickname: "Yudi" };
@@ -36,31 +36,6 @@ describe("closeName", () => {
     expect(closeName("Yudi Bagas", person)).toBe(0);
     expect(closeName("Muhammad", person)).toBe(0);
     expect(closeName("a", person)).toBe(0);
-  });
-});
-
-describe("more than one colleague in a photo", () => {
-  it("matches the names in any order, each colleague once", () => {
-    expect(bestScores([[0, 100], [70, 0]])).toEqual([100, 70]);
-    // The first name fits both, the second only the first colleague.
-    expect(bestScores([[70, 70], [70, 0]])).toEqual([70, 70]);
-    expect(bestScores([[70, 0], [100, 0]])).toEqual([0, 100]);
-    expect(bestScores([])).toEqual([]);
-  });
-  it("shares the bonus over everyone in the photo", () => {
-    expect(namesShare([100, 70], 2)).toBe(0.85);
-    expect(namesShare([100], 2)).toBe(0.5);
-  });
-  it("keeps the names as one text", () => {
-    expect(peopleIn(peopleText([" Raka Wiratama", "", "Sekar Contoh"]))).toEqual(["Raka Wiratama", "Sekar Contoh"]);
-    expect([listNames(["A"]), listNames(["A", "B"]), listNames(["A", "B", "C"])]).toEqual(["A", "A dan B", "A, B, dan C"]);
-  });
-});
-
-describe("the example answer", () => {
-  it("notices an example that names someone in the photo", () => {
-    expect(exampleTells("Tulis: raka", ["Raka Wiratama"])).toBe(true);
-    expect(exampleTells("Mohammad Hatta", ["Muhammad Raka", "Mohammad Contoh"])).toBe(false);
   });
 });
 

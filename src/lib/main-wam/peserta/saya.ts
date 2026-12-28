@@ -25,11 +25,18 @@ export function roomWith(room: Pick<ViewerRoom, "people">, lang: Lang = "id"): s
   return t(lang, "peserta.room.withMore", { names: others.slice(0, 2).join(", "), n: others.length - 2 });
 }
 
-/** Saya's room row: "Kamar 208" · "3 orang · bersama Sari, Dewi" (alone: "Sendiri"). */
+/** The number of a room as the admin named it: "Kamar 208" and "208" both give "208" (the app writes "Kamar" itself). */
+export const roomNumber = (name: string) => name.trim().replace(/^kamar\s+(?=\S)/i, "");
+
+/** Saya's room row: "Kamar 208" · "3 orang · bersama Sari, Dewi" (alone: "Sendiri"); before the numbers are shared "Kamar" · "Menunggu pembagian · bersama Sari, Dewi". */
 export function roomRow(room: ViewerRoom, lang: Lang = "id"): { title: string; sub: string } {
   const count = room.people.length;
   const others = roomWith(room, lang);
   const alone = t(lang, "peserta.room.alone");
+  if (room.name === null) {
+    const waiting = t(lang, "peserta.room.numberWaiting");
+    return { title: t(lang, "screen.room"), sub: others === alone ? waiting : `${waiting} · ${others}` };
+  }
   return { title: t(lang, "peserta.room.room", { name: room.name }), sub: others === alone || count <= 1 ? alone : t(lang, "peserta.room.roomRowSub", { count, others }) };
 }
 

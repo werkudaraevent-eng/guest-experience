@@ -76,6 +76,14 @@ describe("sendPush", () => {
     expect(updated).toEqual([["s1", "s3"]]);
   });
 
+  it("says a person's own text on their phones where the send has one", async () => {
+    sendNotification.mockResolvedValue({ statusCode: 201 });
+    await sendPush(["a", "b"], { title: "Selamat datang", body: "Isi", url: "/wam" }, "forum", day, { ttl: 60, textFor: id => ({ title: `${id}, selamat datang`, body: "Isi" }) });
+    expect(sendNotification.mock.calls.map(call => JSON.parse(call[1]).title)).toEqual(["a, selamat datang", "a, selamat datang", "b, selamat datang"]);
+    expect(JSON.parse(sendNotification.mock.calls[2][1])).toEqual({ title: "b, selamat datang", body: "Isi", url: "/wam" });
+    expect(sendNotification.mock.calls[0][2]).toMatchObject({ TTL: 60 });
+  });
+
   it("drops a phone on 404 as well as 410, and the push service's other answers keep it", async () => {
     sendNotification.mockImplementation(async (subscription: { endpoint: string }) => {
       if (subscription.endpoint.endsWith("/1")) throw Object.assign(new Error("not found"), { statusCode: 404 });

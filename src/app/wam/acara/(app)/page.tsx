@@ -7,6 +7,7 @@ import { BerandaPeta } from "@/components/main-wam/peta/BerandaPeta";
 import { BerandaKlasemen } from "@/components/main-wam/peserta/klasemen/BerandaKlasemen";
 import { BerandaCarbon } from "@/components/main-wam/peserta/karbon/BerandaCarbon";
 import { BerandaUndanganCard } from "@/components/main-wam/peserta/award-night/BerandaUndanganCard";
+import { BerandaWelcomeCard } from "@/components/main-wam/peserta/selamat-datang/BerandaWelcomeCard";
 import { BerandaWrappedCard } from "@/components/main-wam/peserta/wrapped/BerandaWrappedCard";
 import { moduleOn } from "@/lib/main-wam/modules";
 import { isNavigator } from "@/lib/main-wam/navigator";
@@ -17,6 +18,7 @@ import { requireMainWamPage } from "@/lib/server/main-wam/gate";
 import { readLang } from "@/lib/server/main-wam/lang";
 import { missionSettings } from "@/lib/server/main-wam/misi/read";
 import { loadHome } from "@/lib/server/main-wam/peserta/home";
+import { openDueGames } from "@/lib/server/main-wam/gts";
 import { mySpecialCards } from "@/lib/server/main-wam/kiriman";
 import { TanyaAiAction } from "@/components/main-wam/peserta/tanya/TanyaAi";
 import { KeepScreen } from "@/components/main-wam/shell";
@@ -41,10 +43,12 @@ export default async function HomePage() {
     loadHome(context, now),
     readLang(),
     missionSettings().catch(() => null),
-    // Kiriman spesial (23 Dec 2026): the Undangan Award Night or Wrapped card until opened (a due scheduled one goes out first).
+    // Kiriman spesial (23 Dec 2026): the room's welcome card, the Undangan Award Night or Wrapped until opened (a due scheduled one goes out first).
     mySpecialCards(context.viewer.id, now).catch(() => []),
     // Tanya AI (24 Dec 2026): its top-bar button shows only while an AI provider is ready and Admin WAM has it on.
     tanyaWamReady(),
+    // A game in the train set to open by itself opens for the first one who looks after its time (28 Dec 2026).
+    openDueGames(now).catch(() => undefined),
   ]);
   // Navigator WAM: no misi, klasemen, mozaik or voting card; their two shortcuts stand there instead.
   const navigator = isNavigator(context.viewer);
@@ -57,8 +61,9 @@ export default async function HomePage() {
     klasemen: navigator ? null : <BerandaKlasemen open={misiCfg?.leaderboardOpen ?? false} groups={klasemen} myGroupId={context.viewer.group?.id ?? null} />,
     carbon: <BerandaCarbon context={context} now={now} />,
     peta: <BerandaPeta context={context} />,
-    special: specials.length ? <>{specials.map(card => card.kind === "undangan"
-      ? <BerandaUndanganCard key={card.kind} href={card.href} />
+    special: specials.length ? <>{specials.map(card => card.kind === "kamar"
+      ? <BerandaWelcomeCard key={card.kind} name={context.viewer.name} href={card.href} />
+      : card.kind === "undangan" ? <BerandaUndanganCard key={card.kind} href={card.href} />
       : <BerandaWrappedCard key={card.kind} href={card.href} />)}</> : null,
   }} /></></KeepScreen>;
 }

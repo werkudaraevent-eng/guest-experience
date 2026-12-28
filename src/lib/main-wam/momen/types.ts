@@ -7,8 +7,8 @@ import type { ReactionCount } from "./reactions";
  * (MwPhoto, PhotoAudience, ReportReason) stay in ../types.ts.
  */
 
-/** The views of Momen: Semua and (gallery only) Fotoku. (Kelompokku is gone: every photo is for everyone.) */
-export const FEED_VIEWS = ["semua", "saya"] as const;
+/** The views of Momen: Semua (the Timeline), Instan (its own photos, never in the Timeline) and Fotoku (gallery only: the person's own, both kinds). */
+export const FEED_VIEWS = ["semua", "saya", "instan"] as const;
 export type FeedView = (typeof FEED_VIEWS)[number];
 
 /** One session's id, "umum" (photos without a session), or null (every session). */
@@ -62,6 +62,9 @@ export type PhotoComment = {
   replyTo?: string | null;
   mine: boolean;
 };
+
+/** The corner of the Timeline that opens Instan: up to three small photos, and how many of others the person has not seen. */
+export type InstanPeek = { unseen: number; thumbs: FeedPhoto[] };
 
 /** One page of a view; `next` continues it (null at the end); `total` on the first page. */
 export type FeedPage = { items: FeedPhoto[]; next: string | null; total: number | null };
