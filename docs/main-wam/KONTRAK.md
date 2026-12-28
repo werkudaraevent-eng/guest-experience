@@ -1047,6 +1047,17 @@ Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_
 - **Admin WAM 2026:** isian PIC sesi, Koordinator, dan kartu Kontak panitia disembunyikan; "PIC tiap sesi" tidak dihitung lagi di "Yang belum beres". Nilai yang sudah tersimpan tidak diubah.
 - **Mengembalikan:** ubah saklar menjadi `true`, lalu rilis. Tidak ada kode yang dihapus, tanpa migrasi.
 
+## Vote menu makan (28 Des 2026, permintaan pemilik)
+
+Setiap peserta memilih makan untuk Makan Malam Day 1, Makan Siang Day 2, dan Makan Siang Day 4 di satu halaman (`mainWamPath.meals`, `/wam2026/makan`). Migrasi `202612280070_main_wam_vote_makan.sql`; sebelum dijalankan vote tidak tampil di mana pun.
+
+- **Isi menu** ada di kode, `src/lib/main-wam/makan.ts` (`MEALS`): daftar tetap dari pemilik. Mengubahnya perlu rilis. `id` menu adalah yang tersimpan di database, jadi jangan diganti setelah ada yang memilih; pilihan yang `id`-nya sudah tidak ada dihitung belum memilih.
+- **Siapa**: anggota kelompok, sama dengan pilihan `peserta`. Selama mode uji, penguji di luar kelompok juga bisa mencoba, dan pilihannya tidak dihitung di Admin.
+- **Simpan per hari**: `POST mainWamApi.meals` menerima satu waktu makan dengan semua pertanyaannya sekaligus. Server menolak yang tidak lengkap atau tidak ada di menu (422) dan yang masuk sesudah batas (409).
+- **Beranda**: `MealsHomeCard`, selama vote tampil dan dibuka. Sesudah ditutup kartunya hanya untuk yang sudah memilih, sampai makan terakhir selesai, supaya mereka bisa melihat pesanannya.
+- **Admin** (`/admin/wam2026/makan`): tampilkan atau sembunyikan, batas memilih (paling lama 14 hari ke depan), jumlah tiap menu (minuman dihitung bersama panas atau dinginnya), siapa memilih apa, dan unduhan .csv satu baris per peserta. Bawaannya tampil, jadi peserta langsung melihatnya saat aplikasi dibuka untuk semua.
+- Tidak memakai mesin Pilihan (`mw_choices`): delapan pertanyaan akan menjadi delapan pilihan terpisah di Beranda dan di Hasil pilihan.
+
 ## Spill Gelar Karya (27 Des 2026)
 
 Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca peserta sebelum diumumkan di malam sebelumnya, lalu dibuka langsung.
@@ -1068,14 +1079,3 @@ Pilihan (21c) semula menumpang pengumuman dan tidak bisa diubah sesudah dikirim.
 - **Atur kuota** (`/kelola/pilihan/[id]/atur`, `PUT /api/wam/acara/kelola/pilihan/[id]`): total, kuota dan nama tiap pilihan, tambah atau hapus pilihan, dan jam tutup (paling lama 14 hari ke depan), disimpan sekaligus oleh `mw_choice_edit` di bawah kunci yang sama dengan jawaban. Kuota tidak bisa di bawah jumlah yang sudah memilih, dan pilihan yang sudah dipilih tidak bisa dihapus.
 - **Kosongkan semua jawaban** menghapus jawaban percobaan sebelum dibuka ke semua peserta. Tidak bisa dikembalikan, jadi bertanya dulu.
 - Belum ada layar untuk membuat pilihan `peserta` yang baru: dibuat lewat SQL. Yang dibuat dari Pengumuman tetap `penerima`, dan bisa diatur dengan cara yang sama.
-
-## Vote menu makan (28 Des 2026, permintaan pemilik)
-
-Setiap peserta memilih makan untuk Makan Malam Day 1, Makan Siang Day 2, dan Makan Siang Day 4 di satu halaman (`mainWamPath.meals`, `/wam2026/makan`). Migrasi `202612280070_main_wam_vote_makan.sql`; sebelum dijalankan vote tidak tampil di mana pun.
-
-- **Isi menu** ada di kode, `src/lib/main-wam/makan.ts` (`MEALS`): daftar tetap dari pemilik. Mengubahnya perlu rilis. `id` menu adalah yang tersimpan di database, jadi jangan diganti setelah ada yang memilih; pilihan yang `id`-nya sudah tidak ada dihitung belum memilih.
-- **Siapa**: anggota kelompok, sama dengan pilihan `peserta`. Selama mode uji, penguji di luar kelompok juga bisa mencoba, dan pilihannya tidak dihitung di Admin.
-- **Simpan per hari**: `POST mainWamApi.meals` menerima satu waktu makan dengan semua pertanyaannya sekaligus. Server menolak yang tidak lengkap atau tidak ada di menu (422) dan yang masuk sesudah batas (409).
-- **Beranda**: `MealsHomeCard`, selama vote tampil dan dibuka. Sesudah ditutup kartunya hanya untuk yang sudah memilih, sampai makan terakhir selesai, supaya mereka bisa melihat pesanannya.
-- **Admin** (`/admin/wam2026/makan`): tampilkan atau sembunyikan, batas memilih (paling lama 14 hari ke depan), jumlah tiap menu (minuman dihitung bersama panas atau dinginnya), siapa memilih apa, dan unduhan .csv satu baris per peserta. Bawaannya tampil, jadi peserta langsung melihatnya saat aplikasi dibuka untuk semua.
-- Tidak memakai mesin Pilihan (`mw_choices`): delapan pertanyaan akan menjadi delapan pilihan terpisah di Beranda dan di Hasil pilihan.
