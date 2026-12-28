@@ -13,7 +13,7 @@ import { previewTime } from "../sample";
 
 export const dynamic = "force-dynamic";
 
-/** L01 Kamar with sample data (dev-preview): ?kamar=3|5, ?status=memuat|kamar-belum. */
+/** L01 Kamar with sample data (dev-preview): ?kamar=3|5, ?status=memuat|kamar-belum|nomor-belum (published, the number comes at check-in). */
 export default async function PreviewRoom({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
@@ -21,7 +21,8 @@ export default async function PreviewRoom({ searchParams }: { searchParams: Prom
   const now = previewTime({ waktu: "pemaparan" });
   if (params.status === "memuat") return <Frame path={mainWamPath.room} now={now} lang={lang}><RoomSkeleton /></Frame>;
   const settings = sampleSettings();
-  const room = params.kamar === "5" ? sampleRoom5 : sampleRoom3;
+  const shared = params.kamar === "5" ? sampleRoom5 : sampleRoom3;
+  const room = params.status === "nomor-belum" ? { ...shared, name: null, floor: "", note: "" } : shared;
   const roomHelp = { id: samplePeople.putri.id, name: "Putri", role: t(lang, "peserta.contact.roomCommittee"), photo: null, ...contactLinks("0800-0000-0002") };
   return <Frame path={mainWamPath.room} now={now} lang={lang}>
     <RoomScreen room={params.status === "kamar-belum" ? null : { name: room.name, sub: roomSub(room, lang), note: room.note, people: room.people }}

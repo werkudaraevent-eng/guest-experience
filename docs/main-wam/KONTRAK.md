@@ -1038,6 +1038,16 @@ Panitia WAM 2026 di lapangan adalah para intern (rata-rata SMA dan kuliah) ditam
 - Papan dibaca ulang tiap 15 detik selama terlihat, dan satu pembacaan dipakai bersama selama 5 detik per server.
 - Mode uji tetap berlaku: intern yang bukan penguji mendapat 404 sampai ditambahkan sebagai Penguji atau mode dibuka ke semua.
 
+## Nomor kamar dibagikan saat check-in (28 Des 2026, permintaan pemilik)
+
+Pembagian kamar yang sudah terbit hanya menampilkan teman sekamar. Nomor kamar, lantai, dan catatan baru tampil sesudah admin membagikannya.
+
+- **Aplikasi**: layar Kamar menulis "Menunggu pembagian, dibagikan saat check-in" di tempat nomor; baris Kamar di Saya menulis "Menunggu pembagian · bersama ..."; Perjalanan hanya menulis jam check-in; Ema menjawab nomornya belum dibagikan.
+- **Admin WAM 2026 → Kamar**: tombol **Bagikan nomor kamar** (meminta konfirmasi) dan **Sembunyikan nomor kamar**. Yang tampil adalah nama kamar di halaman itu, jadi nama urut (Kamar 01) diganti dulu dengan nomor kamar hotel. Awalan "Kamar" tidak ditulis dua kali.
+- **Data**: `mw_settings.module_config.nomorKamar = true`. Tidak ada = tertutup (bawaan). Tanpa migrasi.
+- Selama tertutup, `viewerRoom` memberi `name: null`, `floor` dan `note` kosong, jadi nomornya tidak pernah sampai ke HP. Kode baru yang butuh nomor membacanya dari sana, bukan langsung dari `cq_stay_rooms`.
+- **HP yang sedang terbuka** memuat ulang sendiri dalam setengah menit (kata versi jadwal). Tidak ada notifikasi otomatis.
+
 ## Kontak panitia dan PIC disembunyikan dulu (27 Des 2026, permintaan pemilik)
 
 Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_VISIBLE` (`src/lib/main-wam/contacts-switch.ts`), sekarang `false`.

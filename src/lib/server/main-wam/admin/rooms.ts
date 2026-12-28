@@ -3,6 +3,7 @@ import { ServiceError, isSupabaseConfigured } from "../../config";
 import { currentForm } from "../../pra-wam/questionnaire";
 import { mwMissing } from "../errors";
 import { mainWamPeople } from "../people";
+import { mainWamSettingsState, writeSettingsColumns } from "../settings";
 import { adminFail, adminWaiting, db } from "./common";
 
 /*
@@ -81,4 +82,15 @@ export async function saveRoomDetail(roomId: string, input: { floor: string; not
   const { error } = await db().from("mw_stay_room_details").upsert({ room_id: roomId, floor: input.floor, note: input.note, updated_at: new Date().toISOString() }, { onConflict: "room_id" });
   if (error) adminFail(error, { invalid: "Lantai paling panjang 40 karakter, catatan 200." });
   return { id: roomId, floor: input.floor, note: input.note };
+}
+
+/**
+ * Gives participants their room numbers (with floor and note) at check-in, or takes them back. Until then the
+ * published pairing shows only who shares a room (owner, 28 Dec 2026). Kept in mw_settings.module_config.nomorKamar.
+ */
+export async function shareRoomNumbers(shared: boolean): Promise<boolean> {
+  const { nomorKamar: _old, ...rest } = (await mainWamSettingsState()).moduleConfig;
+  void _old;
+  await writeSettingsColumns({ module_config: shared ? { ...rest, nomorKamar: true } : rest });
+  return shared;
 }

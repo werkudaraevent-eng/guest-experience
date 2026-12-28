@@ -48,7 +48,7 @@ export const sampleAdminPlainSessions = sampleSessions;
 export function sampleAdminRooms() {
   const full = (id: string) => sampleAdminPeople.find(person => person.id === id)!;
   const room = (base: typeof sampleRoom3, capacity: number) => ({
-    id: base.id, name: base.name, kind: base.kind, capacity, floor: base.floor, note: base.note,
+    id: base.id, name: base.name ?? "", kind: base.kind, capacity, floor: base.floor, note: base.note,
     people: base.people.map(person => ({ id: person.id, fullName: full(person.id).fullName, department: person.department })),
   });
   return [

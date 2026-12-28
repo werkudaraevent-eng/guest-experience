@@ -10,7 +10,7 @@ import { dateLabel, dayTime, durationLabel, untilLabel } from "./format";
 import { denahFor, fileShown, guideLine, paragraphs, shownGuides } from "./guides";
 import { firstSentence, groupNotifications, noteHash, noteLine, noteTarget } from "./notifications";
 import { afterSignIn } from "./onboarding";
-import { profileLine, roomRow, roomSub, roomWith, stayTime } from "./saya";
+import { profileLine, roomNumber, roomRow, roomSub, roomWith, stayTime } from "./saya";
 import { coordinatorOf, directionLabel, ticketOf, travelDirection, travelSteps } from "./travel";
 
 /* Saya (P05/P05B), Kamar (L01), Perjalanan (L03), Panduan (L04), Notifikasi (N01), Masuk (O02). */
@@ -28,6 +28,10 @@ describe("Saya", () => {
     expect(roomRow(sampleRoom5).sub).toBe("5 orang · bersama Gilang, Raka, dan 2 lainnya");
     expect(roomRow(sampleRoomBod)).toEqual({ title: "Kamar 101", sub: "Sendiri" });
     expect(roomWith({ people: [] })).toBe("Sendiri");
+    // Before the numbers are shared (check-in): who, but no number.
+    expect(roomRow({ ...sampleRoom3, name: null })).toEqual({ title: "Kamar", sub: "Menunggu pembagian · bersama Sari, Dewi" });
+    expect(roomRow({ ...sampleRoomBod, name: null })).toEqual({ title: "Kamar", sub: "Menunggu pembagian" });
+    expect([roomNumber("Kamar 01"), roomNumber(" 208 "), roomNumber("Kamar")]).toEqual(["01", "208", "Kamar"]);
     expect(roomSub(sampleRoom3)).toBe("Lantai 2 · 3 orang");
     expect(roomSub({ ...sampleRoom3, floor: "" })).toBe("3 orang");
   });
@@ -52,7 +56,7 @@ describe("Perjalanan", () => {
   });
 
   it("the steps: kumpul, the ticket with coach and seat, the shuttle with the bus, arriving to the room", () => {
-    const steps = travelSteps(sampleTrips, seats, "berangkat", "208");
+    const steps = travelSteps(sampleTrips, seats, "berangkat", { name: "208" });
     expect(steps.map(step => step.kind)).toEqual(["kumpul", "kereta", "bus", "tiba"]);
     expect(steps[0]).toMatchObject({ title: "Kumpul", line: "Stasiun Tugu Yogyakarta · Pintu Timur", sub: "05.30", ticket: null });
     expect(steps[1].ticket).toEqual({
@@ -62,6 +66,7 @@ describe("Perjalanan", () => {
     expect(steps[2]).toMatchObject({ title: "Shuttle", line: "Bus 2 · St. Malang ke hotel", sub: "14.30" });
     expect(steps[3]).toMatchObject({ title: "Tiba di hotel", sub: "Check-in 15.30 · Kamar 208", toRoom: true });
     expect(travelSteps(sampleTrips, [], "berangkat", null)[3]).toMatchObject({ toRoom: false, sub: "Check-in 15.30" });
+    expect(travelSteps(sampleTrips, [], "berangkat", { name: null })[3]).toMatchObject({ toRoom: true, sub: "Check-in 15.30" });
     expect(coordinatorOf(sampleTrips, "pulang")).toBe(sampleTrips[4].coordinatorId);
   });
 

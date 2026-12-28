@@ -27,7 +27,7 @@ export default async function KamarAdminPage() {
   const [details, settings, unlock] = await Promise.all([adminRooms(), readMainWamSettings(), hrUnlocked()]);
   const board = unlock ? await stayBoard(unlock) : null;
   return <WamAcaraFrame current="kamar">
-    <RoomsEditor board={board} details={details} eventEnd={settings.event.endDate} stay={stayLine(settings.event)} infoHref={mainWamAdminPath.eventInfo}
+    <RoomsEditor board={board} details={details} numbersShared={settings.moduleConfig.nomorKamar === true} eventEnd={settings.event.endDate} stay={stayLine(settings.event)} infoHref={mainWamAdminPath.eventInfo}
       crumbs={wamAcaraCrumbs("kamar")} title="Kamar" />
   </WamAcaraFrame>;
 }

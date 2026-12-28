@@ -67,6 +67,8 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     replacePraWam: raw.replacePraWam === true,
     // Klasemen di Beranda: only `true` turns it on; left out when off.
     ...(raw.klasemenTampil === true ? { klasemenTampil: true } : {}),
+    // Nomor kamar: only `true` shares it; left out until check-in.
+    ...(raw.nomorKamar === true ? { nomorKamar: true } : {}),
     ...parseLayar(raw.layar),
     ...parseSpill(raw.spill),
     ...parseTripGuests(raw.kursiTamu),
@@ -219,6 +221,8 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     ...(current.moduleConfig.layar ? { layar: current.moduleConfig.layar } : {}),
     // Saved from Admin → Moderasi & Acara.
     ...(current.moduleConfig.spill ? { spill: current.moduleConfig.spill } : {}),
+    // Saved from Admin → Kamar.
+    ...(current.moduleConfig.nomorKamar ? { nomorKamar: true } : {}),
     // Saved from Perjalanan → Atur kursi.
     ...(current.moduleConfig.kursiTamu ? { kursiTamu: current.moduleConfig.kursiTamu } : {}),
   };

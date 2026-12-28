@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { isTester, mainWamRolesOf } from "@/lib/main-wam/access";
 import { demoViewer } from "@/lib/main-wam/demo";
+import { roomNumber } from "@/lib/main-wam/peserta/saya";
 import type { MainWamSettings, MainWamViewer, ViewerGroup, ViewerRoom } from "@/lib/main-wam/types";
 import { callName } from "@/lib/pra-wam/call-name";
 import { createPrivilegedClient } from "../supabase/admin";
@@ -49,7 +50,8 @@ export async function groupOf(employeeId: string, settings: Promise<MainWamSetti
 
 /**
  * The person's room from HR's pairing (cq_stay_rooms of the current questionnaire), once HR has
- * published it, with everyone in it (any number) and the floor Main WAM adds.
+ * published it, with everyone in it (any number) and the floor Main WAM adds. The number, floor and note
+ * stay out until the admin shares the numbers at check-in (moduleConfig.nomorKamar, Admin → Kamar).
  */
 async function roomOf(employeeId: string): Promise<ViewerRoom | null> {
   try {
@@ -63,11 +65,12 @@ async function roomOf(employeeId: string): Promise<ViewerRoom | null> {
     if (published.error || !(published.data as { rooms_published_at: string | null } | null)?.rooms_published_at) return null;
     const roomId = (mine.data as { room_id: string } | null)?.room_id;
     if (mine.error || !roomId) return null;
-    const [room, members, details, people] = await Promise.all([
+    const [room, members, details, people, settings] = await Promise.all([
       client.from("cq_stay_rooms").select("id,name,kind").eq("id", roomId).maybeSingle(),
       client.from("cq_stay_members").select("employee_id").eq("form_id", form.id).eq("room_id", roomId),
       client.from("mw_stay_room_details").select("floor,note").eq("room_id", roomId).maybeSingle(),
       mainWamPeople(),
+      readMainWamSettings(),
     ]);
     if (room.error || members.error || !room.data) return null;
     const detail = details.error ? null : (details.data as { floor: string; note: string } | null);
@@ -77,7 +80,8 @@ async function roomOf(employeeId: string): Promise<ViewerRoom | null> {
       // The person first ("Rani (kamu)"), then by name.
       .sort((a, b) => Number(b.me) - Number(a.me) || a.name.localeCompare(b.name, "id"));
     const { id, name, kind } = room.data as { id: string; name: string; kind: string };
-    return { id, name, kind, floor: detail?.floor ?? "", note: detail?.note ?? "", people: roomPeople };
+    if (!settings.moduleConfig.nomorKamar) return { id, name: null, kind, floor: "", note: "", people: roomPeople };
+    return { id, name: roomNumber(name), kind, floor: detail?.floor ?? "", note: detail?.note ?? "", people: roomPeople };
   } catch { return null; }
 }
 

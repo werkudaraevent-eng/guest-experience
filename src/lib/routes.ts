@@ -1020,6 +1020,8 @@ export const mainWamAdminApi = {
   groupPhotoStart: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok/${enc(id)}/foto/unggah`,
   activityGroups: `${MAIN_WAM_ADMIN_API}/kelompok-kegiatan`,
   activityGroup: (id: string) => `${MAIN_WAM_ADMIN_API}/kelompok-kegiatan/${enc(id)}`,
+  /** PUT {shared}: gives participants their room numbers at check-in, or takes them back (Admin → Kamar). */
+  roomNumbers: `${MAIN_WAM_ADMIN_API}/kamar/nomor`,
   /** PUT {floor, note}: a room of HR's pairing (Kuesioner → Kamar). */
   roomDetail: (roomId: string) => `${MAIN_WAM_ADMIN_API}/kamar/${enc(roomId)}`,
   trips: `${MAIN_WAM_ADMIN_API}/perjalanan`,

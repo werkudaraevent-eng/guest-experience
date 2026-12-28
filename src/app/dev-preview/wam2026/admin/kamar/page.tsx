@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Admin WAM 2026 → Kamar without signing in (404 in production): ?isi=kosong, ?migrasi=belum,
- * ?hapus=awal (HR's delete date before the event ends), ?terbit=0, ?hr=tutup (the pairing cannot be opened).
+ * ?hapus=awal (HR's delete date before the event ends), ?terbit=0, ?nomor=terbuka (the numbers are shared), ?hr=tutup (the pairing cannot be opened).
  * Changes go to the real routes, so they are refused here.
  */
 export default async function DevAdminKamar({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -31,7 +31,7 @@ export default async function DevAdminKamar({ searchParams }: { searchParams: Pr
     })),
   };
   return <AdminPreviewFrame current="kamar">
-    <RoomsEditor key={JSON.stringify(params)} board={board} details={details} eventEnd={settings.event.endDate} stay={stayLine(settings.event)} infoHref="#"
+    <RoomsEditor key={JSON.stringify(params)} board={board} details={details} numbersShared={params.nomor === "terbuka"} eventEnd={settings.event.endDate} stay={stayLine(settings.event)} infoHref="#"
       crumbs={wamAcaraCrumbs("kamar")} title="Kamar" />
   </AdminPreviewFrame>;
 }

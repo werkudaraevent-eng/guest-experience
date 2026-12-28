@@ -17,8 +17,8 @@ import css from "../peserta.module.css";
 import tap from "./roommate.module.css";
 
 export type RoomProps = {
-  /** HR's room, everyone in it (any number); null before HR publishes the rooms. */
-  room: { name: string; sub: string; note: string; people: RoomPerson[] } | null;
+  /** HR's room, everyone in it (any number); null before HR publishes the rooms. `name` null: the number is not shared yet (check-in). */
+  room: { name: string | null; sub: string; note: string; people: RoomPerson[] } | null;
   stay: { checkIn: string; checkOut: string };
   roomHelp: Contact | null;
   /** Dev-preview only: roommates open with sample profiles (no sign-in there). */
@@ -27,7 +27,8 @@ export type RoomProps = {
 
 /**
  * Kamar (L01; the kelompok are gone from the app, revisi 18 Nov): the room card (everyone in it,
- * you marked; check-in and check-out; Bantuan kamar). Not published yet: says so in place of the card.
+ * you marked; check-in and check-out; Bantuan kamar). Not published yet: says so in place of the card. Published but
+ * not checked in (owner, 28 Dec 2026): the same card, with "Menunggu pembagian" where the number comes.
  */
 export function RoomScreen({ room, stay, roomHelp, sample }: RoomProps) {
   const t = useT();
@@ -45,15 +46,21 @@ export function RoomScreen({ room, stay, roomHelp, sample }: RoomProps) {
   }, [sample, room]);
   return <ScreenContent>
     {room
-      ? <BracketCard as="section" motif="konstelasi" className={css.room} aria-label={t("peserta.room.room", { name: room.name })}>
-        <div className={css.roomTop}>
-          <div className={css.groupHeadBlock}>
-            <h2 className={css.roomTitle}>{t("peserta.room.room", { name: room.name })}</h2>
-            <span className={css.roomSub}>{room.sub}</span>
-          </div>
-          <span className={css.roomKey} aria-hidden><KeyRound /></span>
+      ? <BracketCard as="section" motif="konstelasi" className={css.room} aria-label={room.name === null ? t("screen.room") : t("peserta.room.room", { name: room.name })}>
+        <div className={room.name === null ? `${css.roomTop} ${css.roomTopWaiting}` : css.roomTop}>
+          {room.name === null
+            ? <div className={css.groupHeadBlock}>
+              <span className={css.roomDateLabel}>{t("peserta.room.number")}</span>
+              <h2 className={css.roomWaiting}>{t("peserta.room.numberWaiting")}</h2>
+              <span className={css.roomSub}>{t("peserta.room.numberWaitingSub")}</span>
+            </div>
+            : <div className={css.groupHeadBlock}>
+              <h2 className={css.roomTitle}>{t("peserta.room.room", { name: room.name })}</h2>
+              <span className={css.roomSub}>{room.sub}</span>
+            </div>}
+          <span className={room.name === null ? `${css.roomKey} ${css.roomKeyWaiting}` : css.roomKey} aria-hidden><KeyRound /></span>
         </div>
-        <ul className={css.members} aria-label={t("peserta.room.residents", { name: room.name, n: room.people.length })}>
+        <ul className={css.members} aria-label={room.name === null ? t("peserta.room.residentsWaiting", { n: room.people.length }) : t("peserta.room.residents", { name: room.name, n: room.people.length })}>
           {room.people.map(person => {
             const body = <>
               <Avatar name={person.name} photo={person.photo} size={32} />
