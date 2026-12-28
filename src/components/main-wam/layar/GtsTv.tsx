@@ -42,7 +42,7 @@ export function GtsTv({ view, left, stale }: { view: GtsLayar; left: number | nu
       tag={running ? { text: "Langsung", live: true } : { text: view.phase === "belum" ? "Belum dibuka" : "Selesai" }}>
       <div className={cx(css.main, css.mainPuzzle)}>
         {view.person ? <ol className={css.worth} aria-label="Nilai tiap clue">
-          {CLUE_WORTH.map((worth, i) => <li key={worth}><span>Clue {i + 1}</span><b>{worth}</b><span>poin</span></li>)}
+          {CLUE_WORTH.map((worth, i) => <li key={worth} className={css.panel}><span>Clue {i + 1}</span><b>{worth}</b><span>poin</span></li>)}
         </ol> : <div className={css.puzzle} role="img" aria-label={`Papan foto bersama, ${placed} dari 16 keping sudah pas`}>
           {boardAt(placed).map((piece, place) => (
             <i key={place} className={cx(css.piece, piece !== place && css.pieceLoose)}

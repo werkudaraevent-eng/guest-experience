@@ -131,7 +131,7 @@
 .pieceLoose { opacity: 0.42; }
 /* Guess the Person: nilai tiap clue di tempat yang sama */
 .worth { display: grid; grid-template-rows: repeat(5, 1fr); gap: calc(16 * var(--px)); width: calc(792 * var(--px)); height: calc(792 * var(--px)); margin: 0; padding: 0; list-style: none; }
-.worth li { display: grid; grid-template-columns: minmax(0, 1fr) auto calc(92 * var(--px)); align-items: center; gap: calc(16 * var(--px)); padding: 0 calc(44 * var(--px)); border-radius: calc(32 * var(--px)); background: var(--mw-surface); color: var(--tv-soft); font-size: calc(36 * var(--px)); font-weight: 600; }
+.worth .panel { display: grid; grid-template-columns: minmax(0, 1fr) auto calc(92 * var(--px)); align-items: center; gap: calc(16 * var(--px)); padding: 0 calc(44 * var(--px)); color: var(--tv-soft); font-size: calc(36 * var(--px)); font-weight: 600; }
 .worth b { font: 800 calc(84 * var(--px)) / 1 var(--mw-display-font); color: var(--tv-strong); font-variant-numeric: tabular-nums; }
 
 /* Night Bingo dan Wahana: angka di kiri, foto terbaru di kanan */

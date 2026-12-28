@@ -45,6 +45,8 @@ function pieceStyle(url: string, grid: number, piece: number): CSSProperties {
 }
 
 function sessionPill(session: GtsSessionView): { tone: "success" | "neutral"; text: string } {
+  // Open without anyone to guess yet: there is nothing to play.
+  if (session.open && !session.levels.length) return { tone: "neutral", text: "Belum dibuka" };
   if (session.open) return { tone: "success", text: "Dibuka" };
   if (session.status === "belum") return { tone: "neutral", text: "Belum dibuka" };
   return { tone: "neutral", text: "Ditutup" };
@@ -299,8 +301,8 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
               const allDone = s.levels.length > 0 && s.levels.every(l => l.attempt?.done);
               const begun = s.levels.some(l => l.attempt);
               const canStart = s.open && view.canPlay && s.levels.length > 0;
-              const label = !s.open
-                ? (s.status === "belum" ? "Menunggu panitia" : "Sudah ditutup")
+              const label = !s.open || !s.levels.length
+                ? (s.open || s.status === "belum" ? "Menunggu panitia" : "Sudah ditutup")
                 : !view.canPlay ? "Khusus anggota kelompok"
                   : allDone ? "Lihat hasil" : begun ? "Lanjutkan main" : "Mulai main";
               return (
