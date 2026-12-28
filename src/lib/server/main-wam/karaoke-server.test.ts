@@ -213,10 +213,10 @@ describe("Karaoke panitia steps", () => {
     pairedWith = G_BIRU;
     battleStatus = "menunggu";
     state = { screen_mode: "jadwal", active_battle_id: null, voting_team: null, bod_weight_pct: 60 };
-    expect((await server.karaokeControlView()).turns.map(t => [t.id, t.group, t.time])).toEqual([[BATTLE, "MERAH", "20.40"], [`${BATTLE}-b`, "BIRU", "20.48"]]);
+    expect((await server.karaokeControlView()).turns.map(t => [t.id, t.group, t.time])).toEqual([[BATTLE, "MERAH", "20.40"], [`${BATTLE}-b`, "BIRU", "20.44"]]);
     expect(added).toEqual([]);
     await server.controlKaraoke({ action: "turn_save", id: `${BATTLE}-b`, groupId: G_HIJAU, time: "21.00" });
-    expect(added).toEqual([{ id: SECOND, group_a_id: G_BIRU, group_b_id: null, scheduled_time: "20.48", status: "menunggu", sort: 2 }]);
+    expect(added).toEqual([{ id: SECOND, group_a_id: G_BIRU, group_b_id: null, scheduled_time: "20.44", status: "menunggu", sort: 2 }]);
     const saved = fake.queries.filter(q => q.table === "mw_karaoke_battles" && has(q, "update")).at(-1)!;
     expect(callsOf(saved, "update")[0][0]).toMatchObject({ group_a_id: G_HIJAU, scheduled_time: "21.00" });
     expect(callsOf(saved, "eq")).toContainEqual(["id", SECOND]);
@@ -250,7 +250,7 @@ describe("Karaoke's second round", () => {
 
   it("is added once, in the same order, and is not judged: from waiting straight to done", () => {
     let s = step({ turns: first, live }, { action: "second_add" });
-    expect(s.turns.map(t => `${t.time} ${t.groupId}`)).toEqual(["20.40 g1", "20.48 g2", "20.56 g1", "21.04 g2"]);
+    expect(s.turns.map(t => `${t.time} ${t.groupId}`)).toEqual(["20.40 g1", "20.48 g2", "21.06 g1", "21.14 g2"]);
     expect(() => step(s, { action: "second_add" })).toThrow("Putaran kedua sudah ada.");
     s = step(s, { action: "next" });
     expect(placeText(withRounds(s.turns), s.live.activeId!)).toBe("Putaran kedua, penampilan 1 dari 2");

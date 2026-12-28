@@ -4,12 +4,14 @@
 --   mw_wahana_rides.about                         what the ride is, in one sentence.
 --   mw_karaoke_state.second_scored                the second Karaoke round is judged too; off, that round is for fun (owner, 28 Dec 2026).
 -- Content: three missions and one ride are replaced (same square or ride, points and kind), the places are filled in,
--- and the two sessions in the rundown and the rules page take the new names. Every change looks for the old text first,
+-- the two sessions in the rundown and the rules page take the new names, and the six Karaoke turns move from 20.40 every
+-- 8 minutes to 20.20 every 4, as in the owner's rundown (the session is now 20.00 to 22.00). Every change looks for the old text first,
 -- so running it again, or after an edit in Admin, overwrites nothing. A mission or ride that already has photos is not replaced.
 -- Photos are not in here: Admin, Game, or the panitia's upload.
 -- Order against the deploy: run it right before the release. The version running until then opens the BNS game from its old
 -- session title only, so between this and the release that session has no "Buka game". The new version also works without it.
 -- ROLLBACK (by hand): give the four titles, the two sessions and the rules page their old text back in Admin;
+--   the Karaoke times are set in Admin, Game, or in the control room;
 --   alter table public.mw_bingo_cells drop column place_name, drop column about, drop column image_key;
 --   alter table public.mw_karaoke_state drop column second_scored;
 --   alter table public.mw_wahana_rides drop column about;
@@ -74,6 +76,13 @@ where r.name = v.name and r.about is null;
 
 update public.mw_sessions set title = 'BNS DOSE Experience' where title = 'Night Bingo di BNS';
 update public.mw_sessions set title = 'Team Building: The Time Bank Race' where title = 'Team Building: The Time-Bank Race';
+
+-- Only while all six turns still have the old times and nobody has voted.
+update public.mw_karaoke_battles b set scheduled_time = v.new_time
+from (values ('20.40', '20.20'), ('20.48', '20.24'), ('20.56', '20.28'), ('21.04', '20.32'), ('21.12', '20.36'), ('21.20', '20.40')) as v(old_time, new_time)
+where b.scheduled_time = v.old_time
+  and not exists (select 1 from public.mw_karaoke_votes)
+  and (select string_agg(x.scheduled_time, ' ' order by x.scheduled_time) from public.mw_karaoke_battles x) = '20.40 20.48 20.56 21.04 21.12 21.20';
 
 update public.mw_guides
 set body = replace(replace(replace(body,

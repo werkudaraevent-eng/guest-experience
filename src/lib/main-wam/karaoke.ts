@@ -146,8 +146,10 @@ export class KaraokeRefusal extends Error {
 const minutes = (value: string) => { const [h, m] = value.split(/[.:]/).map(Number); return h * 60 + m; };
 const clock = (total: number) => `${String(Math.floor(total / 60) % 24).padStart(2, "0")}.${String(total % 60).padStart(2, "0")}`;
 /** Minutes from one kelompok to the next while the schedule does not say it. */
-const TURN_MINUTES = 8;
-const FIRST_TIME = "20.40";
+const TURN_MINUTES = 4;
+const FIRST_TIME = "20.20";
+/** Minutes of rest before the second round, as in the rundown: the first round ends 20.44, the second starts 20.54. */
+const ROUND_BREAK = 10;
 
 /** The time a new performance starts with: as long after the last one as the last came after the one before. */
 export function nextTurnTime(turns: readonly { time: string }[]): string {
@@ -305,8 +307,9 @@ export function applyKaraokeStep(state: State, input: KaraokeControlInput, conte
       const rounds = withRounds(turns).filter(t => t.groupId);
       if (!rounds.length) throw new KaraokeRefusal("Isi urutan tampil putaran pertama dulu.");
       if (rounds.some(t => t.round > 1)) throw new KaraokeRefusal("Putaran kedua sudah ada.");
-      const all = [...turns];
-      for (const { groupId, group } of rounds) all.push({ id: context.newId?.() ?? "", order: 0, time: nextTurnTime(all), status: "menunggu", groupId, group });
+      const next = minutes(nextTurnTime(turns));
+      const gap = next - Math.max(...turns.map(turn => minutes(turn.time)));
+      const all = [...turns, ...rounds.map(({ groupId, group }, i): KaraokeTurn => ({ id: context.newId?.() ?? "", order: 0, time: clock(next + ROUND_BREAK + i * gap), status: "menunggu", groupId, group }))];
       return { turns: inOrder(all), live };
     }
     case "second_scored": {
@@ -365,8 +368,8 @@ export function karaokeMarksOf(row: Partial<Record<KaraokeScoreKey | "is_bod", u
 export const KARAOKE_EQUAL_MIGRATION = "202612270030_main_wam_karaoke_setara.sql";
 /** Migration 202612280060 adds the fourth score and saves 60% BOD, 40% participants with the owner's four criteria. */
 export const KARAOKE_JURY_MIGRATION = "202612280060_main_wam_karaoke_juri.sql";
-/** Migration 202612280080 adds the switch of the second round. */
-export const KARAOKE_SECOND_MIGRATION = "202612280080_main_wam_dose_karaoke.sql";
+/** Migration 202612280090 adds the switch of the second round. */
+export const KARAOKE_SECOND_MIGRATION = "202612280090_main_wam_dose_karaoke.sql";
 /** The saved share of the BOD jury; empty: every vote counts the same; no settings yet: 60% (owner, 28 Dec 2026). */
 export const karaokeBodWeight = (value: unknown): number | null =>
   (value === undefined ? DEFAULT_BOD_WEIGHT : typeof value === "number" && Number.isFinite(value) ? value : null);
