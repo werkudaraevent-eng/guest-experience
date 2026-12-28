@@ -3,7 +3,7 @@
 import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { isScoredRound, justShuffled, placeText, SECOND_ROUND_FREE } from "@/lib/main-wam/karaoke";
+import { isScoredRound, justShuffled, placeText } from "@/lib/main-wam/karaoke";
 import { countdownText, LAYAR_TITLES, layarTurn, listedTurns, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
 import css from "../game/game.module.css";
@@ -47,7 +47,7 @@ function headOf(view: LayarView): Head {
       }
       if (turn.status === "selesai") return { pill: "Selesai", on: false, title: `${name} sudah tampil`, text: next ? `Berikutnya pukul ${next.time}: ${next.team.name}.` : "Semua kelompok sudah tampil." };
       const on = turn.status === "berlangsung" || (view.mode === "tampil" && turn.id === view.activeId);
-      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `${placeText(view.turns, turn.id)}, pukul ${turn.time}.${isScoredRound(turn.round, view.secondScored) ? "" : ` ${SECOND_ROUND_FREE}`}` };
+      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `${placeText(view.turns, turn.id)}, pukul ${turn.time}.${isScoredRound(turn.round, view.secondScored) ? "" : " Tanpa penilaian."}` };
     }
   }
 }
