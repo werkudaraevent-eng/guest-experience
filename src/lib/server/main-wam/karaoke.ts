@@ -160,7 +160,7 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
   const refusal = karaokeVoteRefusal({ turn, live: base.live, voter: { groupId: voterGroup?.id ?? null, isBod } });
   if (refusal) throw new ServiceError(409, refusal);
   const scores = karaokeVoteScores(input, isBod, base.criteria.list);
-  if (!scores) throw new ServiceError(422, isBod ? "Isi nilai setiap kriteria." : "Pilih nilai 1 sampai 5.");
+  if (!scores) throw new ServiceError(422, isBod ? "Isi nilai setiap kriteria." : "Pilih nilai 1 sampai 100.");
   const { error } = await db().from("mw_karaoke_votes").upsert({
     battle_id: turn!.id,
     team_group_id: turn!.groupId,

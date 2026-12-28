@@ -70,8 +70,8 @@ function answer(q: Query) {
 }
 
 const as = (id: string, roles: string[] = []) => ({ viewer: { id, name: "Contoh", roles, group: null }, settings: {} }) as unknown as MainWamContext;
-const jurorScores = { vocal: 8, stage: 7, creativity: 6, teamwork: 9 };
-const four = { score: 4 };
+const jurorScores = { vocal: 80, stage: 70, creativity: 60, teamwork: 90 };
+const four = { score: 80 };
 
 beforeEach(() => {
   newRequest(false);
@@ -94,10 +94,10 @@ describe("Karaoke vote rules", () => {
 
   it("keeps one row per person per performance: sending again replaces it", async () => {
     await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...four });
-    const view = await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, score: 2 });
+    const view = await server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, score: 40 });
     expect(votes).toHaveLength(1);
     expect(votes[0]).toMatchObject({ battle_id: BATTLE, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 40, stage: 40, creativity: 40, teamwork: 40 });
-    expect(view.me?.mine).toEqual({ score: 2 });
+    expect(view.me?.mine).toEqual({ score: 40 });
     expect(view.counts).toEqual({ audience: 1, audienceTotal: 4, bod: 0, bodTotal: 2 });
   });
 
@@ -115,8 +115,8 @@ describe("Karaoke vote rules", () => {
   });
 
   it("asks each side for its own scale: a BOD for every criterion, a participant for the one score", async () => {
-    await expect(server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, score: 5 })).rejects.toMatchObject({ status: 422 });
-    await expect(server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, vocal: 8, stage: 7, teamwork: 9 })).rejects.toMatchObject({ status: 422 });
+    await expect(server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, score: 50 })).rejects.toMatchObject({ status: 422 });
+    await expect(server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, vocal: 80, stage: 70, teamwork: 90 })).rejects.toMatchObject({ status: 422 });
     await expect(server.voteKaraoke(as("e-biru-1"), { turnId: BATTLE, ...jurorScores })).rejects.toMatchObject({ status: 422 });
     expect(votes).toEqual([]);
     const view = await server.voteKaraoke(as("e-bod-1", ["bod"]), { turnId: BATTLE, ...jurorScores });

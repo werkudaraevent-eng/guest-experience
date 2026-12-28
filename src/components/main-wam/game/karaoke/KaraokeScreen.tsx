@@ -5,28 +5,16 @@ import { Mic, ShieldCheck } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
-import { activeTurn, KARAOKE_AUDIENCE_MAX, KARAOKE_JURY_MAX, karaokeHint, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { activeTurn, KARAOKE_SCORE_MAX, karaokeHint, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
 import { mainWamApi } from "@/lib/routes";
+import { ScoreSlider } from "./ScoreSlider";
 import { useKaraokeView } from "./useKaraokeView";
 import css from "../game.module.css";
 
-const upTo = (max: number) => Array.from({ length: max }, (_, i) => i + 1);
-
-/** One row of numbers to tap, 1 up to `max`. */
-function Scale({ label, max, value, onPick }: { label: string; max: number; value: number | undefined; onPick: (value: number) => void }) {
-  return (
-    <div className={css.scale5} role="group" aria-label={label}>
-      {upTo(max).map(n => (
-        <button key={n} type="button" className={`${css.scaleBtn} ${value === n ? css.scaleBtnActive : ""}`} aria-pressed={value === n} onClick={() => onPick(n)}>{n}</button>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Karaoke Battle HP peserta & BOD, dari data tersimpan (src/lib/server/main-wam/karaoke.ts). Kelompok
- * tampil bergiliran dan langsung dinilai, tanpa lawan (pemilik, 26 Des 2026). Peserta memberi satu nilai 1 sampai 5,
- * juri BOD menilai tiap kriteria 1 sampai 10 (pemilik, 28 Des 2026). Nilai TIDAK PERNAH tampil di HP maupun layar besar; hanya
+ * tampil bergiliran dan langsung dinilai, tanpa lawan (pemilik, 26 Des 2026). Peserta memberi satu nilai,
+ * juri BOD menilai tiap kriteria, semuanya slider 1 sampai 100 (pemilik, 28 Des 2026). Nilai TIDAK PERNAH tampil di HP maupun layar besar; hanya
  * jumlah suara masuk. Mode demo tanpa jadwal tersimpan: data contoh, nilai tidak dikirim.
  */
 export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
@@ -105,7 +93,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
               <h2 className={css.heading}>{me.isBod ? "Yang dinilai" : "Cara menilai"}</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>{me.isBod ? `${names}. ${view.criteria.length > 1 ? "Masing-masing dinilai" : "Dinilai"} 1 sampai ${KARAOKE_JURY_MAX}.` : `Kelompok tampil bergiliran. Beri satu nilai, 1 sampai ${KARAOKE_AUDIENCE_MAX}, untuk tiap kelompok, termasuk kelompokmu sendiri.`}</p>
+            <p className={css.body}>{me.isBod ? `${names}. ${view.criteria.length > 1 ? "Masing-masing dinilai" : "Dinilai"} 1 sampai ${KARAOKE_SCORE_MAX}.` : `Kelompok tampil bergiliran. Beri satu nilai, 1 sampai ${KARAOKE_SCORE_MAX}, untuk tiap kelompok, termasuk kelompokmu sendiri.`}</p>
           </section>
         ) : showForm ? (
           <section className={css.card}>
@@ -113,7 +101,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
               <h2 className={css.heading}>Nilai {scoring.group}</h2>
               <Mic size={20} aria-hidden />
             </div>
-            <p className={css.body}>{me.isBod ? `Nilai tiap kriteria 1 sampai ${KARAOKE_JURY_MAX}, lalu kirim.` : `1 paling rendah, ${KARAOKE_AUDIENCE_MAX} paling bagus.`} Bisa diubah selama penilaian dibuka.</p>
+            <p className={css.body}>{me.isBod ? "Geser nilai tiap kriteria, lalu kirim." : `Geser nilainya. 1 paling rendah, ${KARAOKE_SCORE_MAX} paling bagus.`} Bisa diubah selama penilaian dibuka.</p>
 
             {me.isBod ? view.criteria.map(item => {
               const hint = karaokeHint(item);
@@ -124,10 +112,10 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
                     {item.weight !== null && <span className={css.body}>{item.weight}%</span>}
                   </div>
                   {hint && <p className={css.body}>{hint}</p>}
-                  <Scale label={item.label} max={KARAOKE_JURY_MAX} value={scores[item.id]} onPick={value => setScores(prev => ({ ...prev, [item.id]: value }))} />
+                  <ScoreSlider label={item.label} value={scores[item.id]} onChange={value => setScores(prev => ({ ...prev, [item.id]: value }))} />
                 </div>
               );
-            }) : <Scale label={`Nilai ${scoring.group}`} max={KARAOKE_AUDIENCE_MAX} value={scores.score} onPick={score => setScores({ score })} />}
+            }) : <ScoreSlider label={`Nilai ${scoring.group}`} value={scores.score} onChange={score => setScores({ score })} />}
 
             <Button block disabled={!ready || sending} onClick={submit}>
               {sent ? "Simpan perubahan nilai" : "Kirim nilai"}

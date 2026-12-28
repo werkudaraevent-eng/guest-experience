@@ -36,10 +36,10 @@ export type KaraokeGroup = { id: string; name: string };
 /** The scores a vote holds; Admin names them, says which are used, and their share (owner, 26 Dec 2026). */
 export const KARAOKE_SCORES = ["vocal", "stage", "creativity", "teamwork"] as const;
 export type KaraokeScoreKey = (typeof KARAOKE_SCORES)[number];
-/** A BOD gives each criterion 1 to 10, a participant the whole performance 1 to 5. */
-export const KARAOKE_JURY_MAX = 10;
-export const KARAOKE_AUDIENCE_MAX = 5;
-/** What one person gives, on their own scale: `score` from a participant, the criteria from a BOD. */
+/** Every score is 1 to 100 (owner, 28 Dec 2026): a BOD's for each criterion, a participant's for the whole performance. */
+export const KARAOKE_SCORE_MIN = 1;
+export const KARAOKE_SCORE_MAX = 100;
+/** What one person gives: `score` from a participant, the criteria from a BOD. */
 export type KaraokeMarks = Partial<Record<KaraokeScoreKey | "score", number>>;
 export type KaraokeCriteria = Omit<Criteria, "list"> & { list: { id: KaraokeScoreKey; label: string; weight: number }[] };
 export const KARAOKE_CRITERIA: KaraokeCriteria = {
@@ -100,17 +100,17 @@ export type KaraokeView = {
 export const UNSET_GROUP = "Belum diatur";
 export const EMPTY_COUNTS: KaraokeCounts = { audience: 0, audienceTotal: 0, bod: 0, bodTotal: 0 };
 
-const juryScore = z.number().int().min(1).max(KARAOKE_JURY_MAX).optional();
+const mark = z.number().int().min(KARAOKE_SCORE_MIN).max(KARAOKE_SCORE_MAX).optional();
 /** POST /karaoke: my score for the kelompok on stage (replacing mine while the vote is open). */
 export const karaokeVoteSchema = z.object({
   turnId: z.string().min(1).max(64),
   /** A participant's one score. */
-  score: z.number().int().min(1).max(KARAOKE_AUDIENCE_MAX).optional(),
+  score: mark,
   /** A BOD's criteria, only the ones in use; the server refuses a vote that misses one. */
-  vocal: juryScore,
-  stage: juryScore,
-  creativity: juryScore,
-  teamwork: juryScore,
+  vocal: mark,
+  stage: mark,
+  creativity: mark,
+  teamwork: mark,
 }).strict();
 export type KaraokeVoteInput = z.infer<typeof karaokeVoteSchema>;
 
@@ -290,23 +290,21 @@ export function karaokeVoteRefusal(input: { turn: KaraokeTurn | null; live: Kara
 export type KaraokeVoteScores = Record<KaraokeScoreKey, number>;
 /** `creativity` is empty in a vote from before migration 202612280060. */
 export type KaraokeVoteRow = { battle_id: string; team_group_id: string; is_bod: boolean | null; vocal: number | null; stage: number | null; creativity?: number | null; teamwork: number | null };
-const JURY_STEP = 100 / KARAOKE_JURY_MAX;
-const AUDIENCE_STEP = 100 / KARAOKE_AUDIENCE_MAX;
 
-/** What one person gave as the saved scores 0 to 100; a participant's one score fills every criterion. Null while something is missing. */
+/** What one person gave as the saved scores; a participant's one score fills every criterion. Null while something is missing. */
 export function karaokeVoteScores(marks: KaraokeMarks, isBod: boolean, criteria: readonly { id: KaraokeScoreKey }[]): KaraokeVoteScores | null {
   const { score } = marks;
-  if (!isBod) return score === undefined ? null : { vocal: score * AUDIENCE_STEP, stage: score * AUDIENCE_STEP, creativity: score * AUDIENCE_STEP, teamwork: score * AUDIENCE_STEP };
+  if (!isBod) return score === undefined ? null : { vocal: score, stage: score, creativity: score, teamwork: score };
   if (criteria.some(({ id }) => marks[id] === undefined)) return null;
-  const of = (id: KaraokeScoreKey) => (criteria.some(item => item.id === id) ? (marks[id] ?? 0) * JURY_STEP : 0);
+  const of = (id: KaraokeScoreKey) => (criteria.some(item => item.id === id) ? marks[id] ?? 0 : 0);
   return { vocal: of("vocal"), stage: of("stage"), creativity: of("creativity"), teamwork: of("teamwork") };
 }
 
-/** A saved vote back on its own scale, for the form. A vote given in the other role is not mine any more. */
+/** A saved vote back as what was given, for the form. A vote given in the other role is not mine any more. */
 export function karaokeMarksOf(row: Partial<Record<KaraokeScoreKey | "is_bod", unknown>>, isBod: boolean, criteria: readonly { id: KaraokeScoreKey }[]): KaraokeMarks | null {
   if ((row.is_bod === true) !== isBod) return null;
-  if (!isBod) return { score: Math.round(Number(row.vocal) / AUDIENCE_STEP) };
-  return Object.fromEntries(criteria.flatMap(({ id }) => (typeof row[id] === "number" ? [[id, Math.round(row[id] / JURY_STEP)]] : [])));
+  if (!isBod) return { score: Number(row.vocal) };
+  return Object.fromEntries(criteria.flatMap(({ id }) => (typeof row[id] === "number" ? [[id, row[id]]] : [])));
 }
 /** Migration 202612270030 lets `bod_weight_pct` be empty. */
 export const KARAOKE_EQUAL_MIGRATION = "202612270030_main_wam_karaoke_setara.sql";

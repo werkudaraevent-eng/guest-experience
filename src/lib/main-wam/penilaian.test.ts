@@ -63,19 +63,19 @@ describe("Karaoke", () => {
   it("counts 60% BOD and 40% participants, the BOD by the owner's four criteria", () => {
     const criteria = parseKaraokeCriteria(null);
     const cast = (marks: KaraokeMarks, is_bod: boolean): KaraokeVoteRow => ({ battle_id: "b1", team_group_id: "g1", is_bod, ...karaokeVoteScores(marks, is_bod, criteria.list)! });
-    // BOD 9 x 40% + 8 x 25% + 7 x 20% + 10 x 15% = 8.5 of 10; participants 4 and 5 of 5 = 90. 85 x 60% + 90 x 40% = 87.
-    const all = [cast({ vocal: 9, stage: 8, creativity: 7, teamwork: 10 }, true), cast({ score: 4 }, false), cast({ score: 5 }, false)];
+    // BOD 90 x 40% + 80 x 25% + 70 x 20% + 100 x 15% = 85; participants 85 and 95 = 90. 85 x 60% + 90 x 40% = 87.
+    const all = [cast({ vocal: 90, stage: 80, creativity: 70, teamwork: 100 }, true), cast({ score: 85 }, false), cast({ score: 95 }, false)];
     expect(karaokePoints(all, { includeStandings: true, bodWeight: karaokeBodWeight(undefined), criteria }).get("g1")).toBe(870);
   });
 
-  it("gives everyone their own score back, on their own scale", () => {
+  it("gives everyone their own score back", () => {
     const list = KARAOKE_CRITERIA.list;
     const back = (marks: KaraokeMarks, isBod: boolean) => karaokeMarksOf({ ...karaokeVoteScores(marks, isBod, list), is_bod: isBod }, isBod, list);
-    for (let score = 1; score <= 5; score++) expect(back({ score }, false)).toEqual({ score });
-    for (let n = 1; n <= 10; n++) expect(back({ vocal: n, stage: n, creativity: n, teamwork: n }, true)).toEqual({ vocal: n, stage: n, creativity: n, teamwork: n });
+    for (const score of [1, 37, 100]) expect(back({ score }, false)).toEqual({ score });
+    for (const n of [1, 37, 100]) expect(back({ vocal: n, stage: n, creativity: n, teamwork: n }, true)).toEqual({ vocal: n, stage: n, creativity: n, teamwork: n });
     expect(karaokeMarksOf({ ...karaokeVoteScores({ score: 3 }, false, list), is_bod: false }, true, list)).toBeNull();
     expect(karaokeVoteScores({ vocal: 8 }, true, list)).toBeNull();
-    for (const body of [{ score: 0 }, { score: 6 }, { score: 2.5 }, { vocal: 11 }]) expect(karaokeVoteSchema.safeParse({ turnId: "t", ...body }).success).toBe(false);
+    for (const body of [{ score: 0 }, { score: 101 }, { score: 2.5 }, { vocal: 101 }]) expect(karaokeVoteSchema.safeParse({ turnId: "t", ...body }).success).toBe(false);
   });
 
   it("counts every vote the same without a BOD weight, however many BOD judged", () => {
