@@ -24,7 +24,7 @@ export default async function FieldPage() {
     monitoring ? missionSettings().catch(() => null) : null,
   ]);
   return <KeepScreen>
-    <FieldHub view={monitoring ? "monitoring" : "lapangan"} initial={board} missions={context.settings.modules.misi}
+    <FieldHub view={monitoring ? "monitoring" : "lapangan"} initial={board} missions={context.settings.modules.misi} attendance={context.settings.modules.absen}
       // The reports are already counted under Perlu dicek.
       attention={home?.attention.filter(item => item.key !== "laporan")} rankingOpen={monitoring ? missions?.leaderboardOpen ?? false : undefined} />
   </KeepScreen>;

@@ -12,7 +12,6 @@ import type { AttendanceData } from "@/lib/server/main-wam/panitia/attendance";
 import { errorText, useLiveRefresh, useOnline, usePanitiaApi, useServerState } from "./api";
 import { Bar, EmptyBlock } from "./parts";
 import css from "./panitia.module.css";
-import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 
 type Tab = "belum" | "hadir";
 
@@ -70,7 +69,8 @@ export function AbsenManual(props: AttendanceData & { initialTab?: Tab; qr?: boo
   }
 
   if (!props.migrated && !session) return <ScreenContent><Banner tone="info" title="Menunggu pembaruan sistem">Absen sesi aktif setelah pembaruan sistem dijalankan.</Banner></ScreenContent>;
-  if (!session) return <ScreenContent><EmptyState icon={<UserCheck />} title="Belum ada sesi yang memakai absen.">Tandai sesi &ldquo;pakai absen&rdquo; di {WAM_EVENT_ADMIN_LABEL}.</EmptyState></ScreenContent>;
+  if (!session) return <ScreenContent><EmptyState icon={<UserCheck />} title="Belum ada yang diabsen.">Daftar hadir muncul di sini setelah absen pertama.</EmptyState>
+    <Button icon={ScanFace} block href={mainWamPath.attendanceTablet()}>Mulai absen</Button></ScreenContent>;
 
   const percent = total ? Math.round((present.length / total) * 100) : 0;
   return <ScreenContent>

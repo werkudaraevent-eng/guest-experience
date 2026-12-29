@@ -100,10 +100,10 @@ export function tabletSample(clock: "buka" | "belum" | "tutup" = "buka", none = 
   const pemaparan = sampleSession("pemaparan");
   const rows = attendanceRows().map((row, index) => (index > 54 ? { ...row, checkedInAt: null, method: null } : row)).map(row => (row.name === "Bima" ? { ...row, checkedInAt: null, method: null } : row));
   return {
-    migrated: true, enrolled: 96, now: at(D2, clock === "belum" ? "07:00" : clock === "tutup" ? "13:30" : "10:15"),
+    migrated: true, enrolled: 96, expected: 120, adhocReady: true, now: at(D2, clock === "belum" ? "07:00" : clock === "tutup" ? "13:30" : "10:15"),
     sessions: none ? [] : sessions.map(session => ({
       id: session.id, title: session.title, time: timeRange(session), day: ["Sen, 4 Jan", "Sel, 5 Jan", "Rab, 6 Jan", "Kam, 7 Jan"][["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"].indexOf(wibDate(session.startsAt))],
-      required: session.required, ...checkInWindow(session),
+      required: session.required, adhoc: false, ...checkInWindow(session),
     })),
     sessionId: none ? null : pemaparan.id, rows: none ? [] : rows,
   };

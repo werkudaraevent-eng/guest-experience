@@ -259,7 +259,7 @@ fondasi (atau PM), sebut di laporan. Pemetaan layar ke kerangka ada di `screen.t
 | --- | --- |
 | A | `home` / (P01/P02, B01, K01) · `login(next)` /masuk (O02) · `onboarding` /mulai (O03) · `notifications` /notifikasi (N01) · `agenda(hari?)` /agenda (P03) · `session(id)` /agenda/{id} (P04) · `me` /saya (P05/P05B) · `room` /saya/kamar (L01; kelompok dihapus dari aplikasi 18 Nov) · `carbon(dari?)` /jejak-karbon, `/jejak-karbon/saya` bila dibuka dari Saya (E01, modul `karbon`; semua peran) · `travel(arah?)` /saya/perjalanan (L03) · `guides` /saya/panduan, `guide(slug)` (L04) · `settings` /saya/pengaturan (S02) · `help` /saya/bantuan (halaman, bukan sheet) |
 | B | `moments({lihat, sesi, foto})` /momen (M01–M03) · `camera({sesi, untuk})` /momen/kamera (U01–U05, O04) · `mosaic(tandai)` /momen/mozaik (M06) |
-| C | `committee` /kelola (K01, hub tab Panitia) · `rundownLive(hari?)` /kelola/rundown (K02, K03 sheet) · `attendanceManual(sesi?)` /kelola/absen (K05), `attendanceTablet(sesi?)` /kelola/absen/tablet (K05b, Absen mode tablet, keputusan 39) · `announce` /kelola/pengumuman (K06) · `moderation(lihat?)` /kelola/moderasi (K08) |
+| C | `committee` /kelola (K01, hub tab Panitia) · `rundownLive(hari?)` /kelola/rundown (K02, K03 sheet) · `attendanceManual(sesi?)` /kelola/absen (K05), `attendanceTablet(sesi?)` /kelola/absen/tablet (K05b, Absen mode tablet, keputusan 39 dan "Absen dadakan") · `announce` /kelola/pengumuman (K06) · `moderation(lihat?)` /kelola/moderasi (K08) |
 | D | `scan` /absen (A01, A05) · `checkIn(token)` /absen/{token} (A02–A04; isi QR cetak) · `silentMeeting(sesi?)` /silent-meeting (T01–T03) · `awards` /awarding (V01) · `awardCategory(id)` /awarding/{id} (V02) |
 
 **API `mainWamApi`** (`/api/wam/acara…`)
@@ -1210,3 +1210,15 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - Satu foto per wahana per kelompok; huruf besar, spasi, dan tanda baca tidak membedakan nama. Nama yang ada di daftar aplikasi ditolak dan diarahkan ke daftar. Foto yang ditolak membuka tempatnya lagi.
 - Terbuka sejak sesi mulai sampai 60 menit sesudah selesai; mode `uji` selalu terbuka. Sebelum migrasi `202612290040` bagiannya tidak tampil dan layar tetap seperti semula.
 - **Papan BNS 3x3**: ukuran papan mengikuti misi yang tersimpan (`bingoSize`). Tidak ada kotak di luar tiga baris dan tiga kolom pertama: 3x3 dengan 8 garis; selain itu 4x4 dengan 10 garis. Bonus garis (+100) dan papan penuh (+500) tetap. Di Admin, kosongkan baris 4 dan kolom 4 untuk beralih.
+
+## Absen dadakan (29 Des 2026, permintaan pemilik)
+
+Pemilik: "kita sediakan absen di admin atau panitia nanti. Nanti kita pakai tab. Jadi nti bisa buat absen dadakan dengan pilih sesi nya agar bisa cepat." Melengkapi keputusan 39; mesin wajah, ambang cocok, antre offline, dan tabel absen tidak berubah.
+
+- **Jalan masuk**: Monitoring, kotak "Absen wajah" (Panitia WAM, hanya saat modul Absen menyala). Intern belum mendapatkannya.
+- **Layar "Mulai absen"** (`StartAbsen.tsx`): sesi hari ini sekali ketuk langsung membuka kamera; "Pilih sesi lain" untuk sisanya; di sampingnya formulir Absen dadakan (nama, tutup sendiri setelah 1, 2, atau 4 jam). Mesin wajah mulai diunduh saat layar dibuka. Ganti sesi saat kamera menyala memakai daftar yang sama.
+- **Sesi rundown**: semua sesi terbit bisa dipilih kecuali makan (dilarang CHECK database). `uses_attendance` baru dinyalakan oleh absen pertama yang tercatat (`markUsesAttendance`), jadi salah pilih tidak meninggalkan bekas. Jam absen tetap 30 menit sebelum sampai 30 menit sesudah.
+- **Absen dadakan** = baris `mw_sessions` dengan `attendance_only = true`, selalu `draf`, jadi tidak ada di Agenda, Beranda, TV, Rundown live, maupun Rundown Admin. Hanya `absen-dadakan.ts` yang membacanya. Jangan masukkan kolom itu ke `SESSION_COLUMNS`. Nama yang sama dan masih terbuka dipakai bersama (dua tablet di dua pintu). Yang tutup tanpa absen hilang dari daftar. Untuk makan: buat dadakan "Makan malam".
+- **Belum punya data wajah**: layar menulis jumlahnya saja, tanpa nama, dihitung dari peserta (BOD tidak dihitung). Mereka dicatat lewat Catat manual.
+- **Wrapped**: dadakan yang ada absennya ikut dihitung di Kehadiran.
+- **Migrasi** `202612290060_main_wam_absen_dadakan.sql`. Sebelum dijalankan, absen sesi rundown tetap berfungsi dan formulir dadakan menulis bahwa ia menunggu pembaruan sistem.

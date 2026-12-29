@@ -5,6 +5,8 @@ import { useToast, type ToastInput } from "@/components/main-wam/ui";
 import { PanitiaApiContext, PanitiaError, type PanitiaApi } from "@/components/main-wam/panitia/api";
 import { applyMoves } from "@/lib/main-wam/admin/group-moves";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
+import { adhocTimes } from "@/lib/main-wam/panitia/face-tablet";
+import { checkInWindow } from "@/lib/main-wam/rundown";
 import type { MwGroup } from "@/lib/main-wam/types";
 import { announcePeople } from "./sample";
 
@@ -30,6 +32,12 @@ export function PreviewApi({ rows = [], groups = [], failGroups, toast, children
       await wait();
       store.current = store.current.map(row => row.id !== input.employeeId ? row : input.present ? { ...row, checkedInAt: new Date().toISOString(), method: "manual" } : { ...row, checkedInAt: null, method: null });
       return { rows: store.current };
+    },
+    startAdhoc: async ({ title, hours }) => {
+      await wait();
+      const now = new Date();
+      const { starts_at, ends_at } = adhocTimes(hours, now);
+      return { id: "00000000-0000-4000-8060-000000000001", title, time: "", day: "", required: false, adhoc: true, ...checkInWindow({ startsAt: starts_at, endsAt: ends_at }) };
     },
     announce: async input => {
       await wait();

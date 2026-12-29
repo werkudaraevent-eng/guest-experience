@@ -14,8 +14,8 @@ describe("Absen mode tablet layout rules", () => {
     expect(css).toMatch(/grid-template-columns: minmax\(0, 1fr\) 320px/);
     expect(css).toMatch(/@media not all and \(min-width: 900px\) and \(min-height: 480px\) and \(orientation: landscape\)/);
   });
-  it("the Buka di tablet hint is a phone-width thing only", () => {
-    expect(css).toMatch(/@media \(max-width: 699px\) \{ \.phone \{ display: block; \} \}/);
+  it("the start screen is one column on a phone", () => {
+    expect(css).toMatch(/@media \(max-width: 699px\) \{ \.startGrid \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
   });
   it("is calm for reduced motion", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*transition: none/);

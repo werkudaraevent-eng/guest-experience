@@ -49,6 +49,8 @@ const row = (session = pemaparan) => ({
 beforeEach(() => {
   db.calls = []; settings.written = []; settings.guests = null; notes.sent = []; notes.recipients = 122;
   db.answer = call => {
+    // The question "which sessions are absen dadakan?" (KONTRAK, Absen dadakan): none here.
+    if (call.filters.some(([name]) => name === "eq:attendance_only")) return { data: [], error: null };
     if (call.table === "mw_sessions" && call.op === "select") return { data: [row()], error: null };
     if (call.table === "mw_sessions" && call.op === "update") return { data: [{ id: pemaparan.id }], error: null };
     if (call.table === "mw_rundown_log" && call.op === "insert") return { data: [{ id: "log-1" }], error: null };
@@ -162,6 +164,7 @@ describe("Geser jam by version (audit S7)", () => {
 
 describe("Hapus sesi (audit M4)", () => {
   const inUse = (usage: Record<string, unknown>) => (call: Call) => {
+    if (call.filters.some(([name]) => name === "eq:attendance_only")) return { data: [], error: null };
     if (call.table === "rpc:mw_admin_delete_session") return { data: null, error: { code: "P0001", message: "MW_SESSION_IN_USE" } };
     if (call.table === "rpc:mw_admin_session_usage") return { data: [{ session_id: pemaparan.id, attendance: 0, photos: 0, silent: false, awards: 0, activity_groups: 0, ...usage }], error: null };
     return { data: [row()], error: null };
@@ -198,7 +201,7 @@ describe("Hapus sesi (audit M4)", () => {
     db.answer = inUse({ attendance: 5 });
     const { data } = await adminSessions();
     expect(data[0]).toMatchObject({ id: pemaparan.id, version: "2026-12-01T00:00:00+00:00", usage: { attendance: 5, photos: 0, silent: false, awards: 0, activityGroups: 0 } });
-    db.answer = call => (call.table.startsWith("rpc:") ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } : { data: [row()], error: null });
+    db.answer = call => (call.table.startsWith("rpc:") ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } : inUse({})(call));
     expect((await adminSessions()).data[0].usage).toBeNull();
   });
 });

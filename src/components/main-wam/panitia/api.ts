@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type Dispatch,
 import { useRouter } from "next/navigation";
 import type { Move } from "@/lib/main-wam/admin/group-moves";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
+import type { AdhocInput, TabletSession } from "@/lib/main-wam/panitia/face-tablet";
 import type { DeliveryResult } from "@/lib/main-wam/panitia/recipients";
 import type { ChoiceInput } from "@/lib/main-wam/pilihan";
 import type { AnnounceInput, ModerateCommentRequest, ModerateRequest, PresentInput, RundownChangeInput } from "@/lib/main-wam/panitia/schemas";
@@ -59,6 +60,8 @@ export type PanitiaApi = {
   silent: (questionId: string, action: "buka" | "tutup") => Promise<void>;
   attendance: (sessionId: string) => Promise<{ rows: AttendeeRow[] }>;
   setPresent: (sessionId: string, input: PresentInput) => Promise<{ rows: AttendeeRow[] }>;
+  /** An absen dadakan, open from now. */
+  startAdhoc: (input: AdhocInput) => Promise<TabletSession>;
   /** With `choice` (21c) when the announcement asks people to pick. */
   announce: (input: AnnounceInput & { choice?: ChoiceInput }) => Promise<AnnounceAnswer>;
   announceTest: (input: { title: string; body: string }) => Promise<AnnounceTestAnswer>;
@@ -80,6 +83,7 @@ export function httpApi(router: { refresh: () => void; push: (href: string) => v
     silent: async (questionId, action) => { await panitiaRequest(mainWamApi.silentControl(questionId), { method: "POST", json: { action } }); },
     attendance: sessionId => panitiaRequest(mainWamApi.attendance(sessionId)),
     setPresent: (sessionId, input) => panitiaRequest(mainWamApi.attendance(sessionId), { method: "POST", json: input }),
+    startAdhoc: input => panitiaRequest(mainWamApi.attendanceAdhoc, { method: "POST", json: input }),
     announce: input => panitiaRequest(mainWamApi.announcements, { method: "POST", json: input }),
     announceTest: input => panitiaRequest(mainWamApi.announcementTest, { method: "POST", json: input }),
     unpin: async id => { await panitiaRequest(mainWamApi.announcement(id), { method: "PATCH", json: { pinnedUntil: null } }); },

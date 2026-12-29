@@ -78,6 +78,7 @@ it("nothing new reads the rundown past the spill: a file that needs session text
   const files = execFileSync("grep", ["-rlE", "from\\(\"mw_sessions\"\\)", "src", "--include=*.ts", "--include=*.tsx"], { encoding: "utf8" })
     .trim().split("\n").filter(file => !file.includes(".test.")).map(file => file.replace("src/lib/server/main-wam/", "")).sort();
   expect(files).toEqual([
+    "absen-dadakan.ts", // only absen dadakan: its names, typed by the committee, are not in the rundown
     "admin/ceklis.ts", "admin/readiness.ts", "admin/sessions.ts", "admin/trips.ts", // Admin
     "kiriman.ts", // only the Award Night session
     "kuis/agenda.ts", // Admin

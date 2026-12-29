@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ToastProvider } from "@/components/main-wam/ui";
 import { EMBEDDING_SIZE } from "@/lib/hr/face-match";
-import { FACE_QUEUE_KEY, type TabletAnswer, type TabletData, type TabletFaceAnswer, type TabletRequest } from "@/lib/main-wam/panitia/face-tablet";
+import { FACE_QUEUE_KEY, type AdhocInput, type TabletAnswer, type TabletData, type TabletFaceAnswer, type TabletRequest } from "@/lib/main-wam/panitia/face-tablet";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import { PanitiaApiContext, PanitiaError, type PanitiaApi } from "./api";
 import { FaceTablet, type FaceTabletClient, type TabletEngine } from "./FaceTablet";
@@ -33,11 +33,12 @@ beforeEach(() => { window.localStorage.clear(); window.history.replaceState(null
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const SESSION = "00000000-0000-4000-8000-0000000000a1";
+const ADHOC = "00000000-0000-4000-8000-0000000000b1";
 const unit = (i: number) => Array.from({ length: EMBEDDING_SIZE }, (_, j) => (j === i ? 1 : 0));
 const row = (id: string, name: string, checkedInAt: string | null = null): AttendeeRow => ({ id, name, department: "CoE", photo: null, checkedInAt, method: checkedInAt ? "manual" : null });
 const ROWS = [row("a", "Sari"), row("b", "Budi"), row("c", "Nina")];
-const session = { id: SESSION, title: "Pemaparan departemen", time: "08.00–12.00", day: "Sel, 5 Jan", required: true, opens: "2027-01-05T00:30:00.000Z", closes: "2027-01-05T05:30:00.000Z" };
-const data = (over: Partial<TabletData> = {}): TabletData => ({ migrated: true, sessions: [session], sessionId: SESSION, rows: ROWS, enrolled: 2, now: "2027-01-05T02:00:00.000Z", ...over });
+const session = { id: SESSION, title: "Pemaparan departemen", time: "08.00–12.00", day: "Sel, 5 Jan", required: true, adhoc: false, opens: "2027-01-05T00:30:00.000Z", closes: "2027-01-05T05:30:00.000Z" };
+const data = (over: Partial<TabletData> = {}): TabletData => ({ migrated: true, sessions: [session], sessionId: SESSION, rows: ROWS, enrolled: 2, expected: 3, adhocReady: true, now: "2027-01-05T02:00:00.000Z", ...over });
 
 /** A face in the picture: where it is (0…1), its numbers, and how it looks to the engine. */
 type Scene = { box: { x: number; y: number }; numbers: number[]; yaw?: number; closeness?: number };
@@ -62,6 +63,7 @@ function fakeApi(over: Partial<PanitiaApi> = {}): PanitiaApi {
   return {
     changeSession: vi.fn(), silent: vi.fn(), announce: vi.fn(), announceTest: vi.fn(), unpin: vi.fn(), removeAnnouncement: vi.fn(), moderateComment: vi.fn(async () => undefined), moderate: vi.fn(), setGroupCoordinator: vi.fn(), moveGroupMembers: vi.fn(), refresh: vi.fn(), navigate: vi.fn(),
     attendance: vi.fn(async () => ({ rows: ROWS })),
+    startAdhoc: vi.fn(async (input: AdhocInput) => ({ id: ADHOC, title: input.title, time: "09.00–09.30", day: "Sel, 5 Jan", required: false, adhoc: true, opens: "2027-01-05T01:30:00.000Z", closes: "2027-01-05T03:00:00.000Z" })),
     setPresent: vi.fn(async () => ({ rows: [row("a", "Sari", "2027-01-05T02:01:00.000Z"), ROWS[1], ROWS[2]] })),
     ...over,
   };
@@ -74,34 +76,74 @@ function setup(options: Setup = {}) {
   const client: FaceTabletClient = options.client ?? { identify: vi.fn(async (input: TabletRequest) => answerOf(input.faces.map(() => ({ kind: "tidak-dikenali" as const })), 0)) };
   const api = options.api ?? fakeApi();
   const view = render(<ToastProvider><PanitiaApiContext.Provider value={api}>
-    <FaceTablet data={options.data ?? data()} backHref="/wam2026/kelola/absen" client={client} loadEngine={async () => engine} getStream={options.getStream ?? (async () => fakeStream())} />
+    <FaceTablet data={options.data ?? data()} backHref="/wam2026/kelola" client={client} loadEngine={async () => engine} getStream={options.getStream ?? (async () => fakeStream())} />
   </PanitiaApiContext.Provider></ToastProvider>);
   return { ...view, scene, readAll, embed, client, api };
 }
-const start = async () => { fireEvent.click(screen.getByRole("button", { name: "Mulai" })); await waitFor(() => expect(screen.queryByRole("button", { name: "Mulai" })).toBeNull()); };
+/** One tap on the session opens the camera (from "Pilih sesi lain" when it is not one of today's open ones). */
+const tapSession = async () => {
+  if (!screen.queryByRole("button", { name: /Pemaparan departemen/ })) { fireEvent.click(screen.getByRole("button", { name: "Pilih sesi lain" })); await screen.findByRole("dialog", { name: "Pilih sesi" }); }
+  fireEvent.click(screen.getByRole("button", { name: /Pemaparan departemen/ }));
+};
+const start = async () => { await tapSession(); await waitFor(() => expect(screen.queryByRole("heading", { name: "Absen dadakan" })).toBeNull()); await screen.findByRole("link", { name: "Selesai" }); };
 const SLOW = { timeout: 6000 };
 
 describe("Absen mode tablet: before the camera", () => {
-  it("says what it does and what it cannot do (no liveness, only numbers leave, manual for the rest)", () => {
+  it("offers today's sessions and an absen dadakan, and says how many have no enrolled face (a number, no names)", () => {
     setup();
-    expect(screen.getByRole("heading", { name: "Absen mode tablet" })).toBeTruthy();
-    const limits = screen.getByRole("list", { name: "Yang perlu diketahui" });
+    expect(screen.getByRole("heading", { name: "Mulai absen" })).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Sesi hari ini" })).getByRole("button", { name: /Pemaparan departemen.*absen sampai 12\.30/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Absen dadakan" })).toBeTruthy();
+    expect(screen.getByText("Wajah terdaftar: 2 dari 3 peserta")).toBeTruthy();
+    expect(screen.getByText("1 orang belum punya data wajah, pakai Catat manual.")).toBeTruthy();
+    for (const person of ROWS) expect(screen.queryByText(person.name)).toBeNull();
+    const limits = screen.getByRole("list", { name: "Yang perlu diketahui", hidden: true });
     expect(within(limits).getByText(/Tidak ada pemeriksaan gerakan/)).toBeTruthy();
     expect(within(limits).getByText(/Gambar kamera tidak pernah keluar dari tablet/)).toBeTruthy();
-    expect(within(limits).getByText(/Catat manual/)).toBeTruthy();
-    expect(screen.getByText("2 dari 3 peserta")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Kembali ke Absen sesi" }).getAttribute("href")).toBe("/wam2026/kelola/absen");
+    expect(screen.getByRole("link", { name: "Kembali ke Monitoring" }).getAttribute("href")).toBe("/wam2026/kelola");
   });
 
-  it("with no session that takes attendance, there is nothing to start", () => {
+  it("with no session today, an absen dadakan can still be started", () => {
     setup({ data: data({ sessions: [], sessionId: null, rows: [] }) });
-    expect(screen.getByText("Belum ada sesi yang memakai absen.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Mulai" })).toBeNull();
+    expect(screen.getByText(/Tidak ada sesi yang bisa diabsen hari ini/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Buka absen" })).toBeTruthy();
+  });
+
+  it("an absen dadakan: a name, one tap, and the camera runs for it; its faces go to the new session", async () => {
+    const { api, client } = setup({ scene: { faces: [{ box: { x: 0.3, y: 0.3 }, numbers: unit(0) }] } });
+    fireEvent.click(screen.getByRole("button", { name: "Buka absen" }));
+    expect(screen.getByText("Isi nama absennya, minimal 2 huruf.")).toBeTruthy();
+    expect(api.startAdhoc).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Nama absen" }), { target: { value: " Kumpul di lobi " } });
+    fireEvent.click(screen.getByRole("radio", { name: "2 jam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Buka absen" }));
+    await waitFor(() => expect(client.identify).toHaveBeenCalled(), SLOW);
+    expect(api.startAdhoc).toHaveBeenCalledWith({ title: "Kumpul di lobi", hours: 2 });
+    expect(vi.mocked(client.identify).mock.calls[0][0].sessionId).toBe(ADHOC);
+    expect(screen.getByRole("link", { name: "Selesai" }).getAttribute("href")).toMatch(new RegExp(`sesi=${ADHOC}$`));
+  });
+
+  it("an absen dadakan the server refuses says why and keeps the name typed", async () => {
+    const { readAll } = setup({ api: fakeApi({ startAdhoc: vi.fn(async () => { throw new PanitiaError("Tidak ada koneksi. Coba lagi saat sinyal kembali."); }) }) });
+    const name = screen.getByRole("textbox", { name: "Nama absen" }) as HTMLInputElement;
+    fireEvent.change(name, { target: { value: "Kumpul di lobi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Buka absen" }));
+    expect(await screen.findByText(/Tidak ada koneksi/)).toBeTruthy();
+    expect(name.value).toBe("Kumpul di lobi");
+    expect(readAll).not.toHaveBeenCalled();
+  });
+
+  it("before its migration the absen dadakan says it waits, the sessions still work", () => {
+    setup({ data: data({ adhocReady: false }) });
+    expect(screen.getByText(/Absen dadakan menunggu pembaruan sistem/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Buka absen" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Pemaparan departemen/ })).toBeTruthy();
   });
 
   it("camera permission denied: says so, offers Coba lagi and Catat manual, and the camera never ran", async () => {
     const { readAll } = setup({ getStream: () => Promise.reject(new DOMException("no", "NotAllowedError")) });
-    fireEvent.click(screen.getByRole("button", { name: "Mulai" }));
+    await tapSession();
     expect((await screen.findByText("Izin kamera ditolak")).closest("[role=alert]")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Catat manual" })).toBeTruthy();
@@ -111,18 +153,20 @@ describe("Absen mode tablet: before the camera", () => {
   it("no camera, a busy camera and an old browser each get their own words", async () => {
     for (const [error, title] of [[new DOMException("x", "NotFoundError"), "Kamera tidak ditemukan"], [new DOMException("x", "NotReadableError"), "Kamera sedang dipakai"], [new Error("x"), "Kamera atau pembaca wajah belum bisa dibuka"]] as const) {
       const view = setup({ getStream: () => Promise.reject(error) });
-      fireEvent.click(screen.getByRole("button", { name: "Mulai" }));
+      await tapSession();
       expect((await screen.findByText(title)).closest("[role=alert]")).toBeTruthy();
       view.unmount();
     }
   });
 
-  it("a session that has not opened yet says when, and a closed one says when it closed", () => {
+  it("a session that has not opened yet says when, and a closed one is under Pilih sesi lain", async () => {
     setup({ data: data({ now: "2027-01-05T00:00:00.000Z" }) });
-    expect(screen.getByText(/Dibuka 07\.30/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /absen dibuka 07\.30/ })).toBeTruthy();
     cleanup();
     setup({ data: data({ now: "2027-01-05T06:00:00.000Z" }) });
-    expect(screen.getByText(/Ditutup 12\.30/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Pemaparan departemen/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pilih sesi lain" }));
+    expect(within(await screen.findByRole("dialog", { name: "Pilih sesi" })).getByRole("button", { name: /absen ditutup 12\.30/ })).toBeTruthy();
   });
 });
 
@@ -310,7 +354,7 @@ describe("Absen mode tablet: the screen", () => {
   it("the panel has the way out, and full screen is offered only where the browser has it", async () => {
     setup();
     await start();
-    expect(screen.getByRole("link", { name: "Selesai" }).getAttribute("href")).toBe("/wam2026/kelola/absen");
+    expect(screen.getByRole("link", { name: "Selesai" }).getAttribute("href")).toMatch(new RegExp(`/kelola/absen\\?sesi=${SESSION}$`));
     const root = document.documentElement as unknown as { requestFullscreen?: () => Promise<void> };
     expect(screen.queryByRole("button", { name: "Layar penuh" }) !== null).toBe(typeof root.requestFullscreen === "function");
   });
