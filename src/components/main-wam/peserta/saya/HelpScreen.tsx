@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ClipboardList, FileText, GraduationCap, Hotel, Map as MapIcon, MessageCircle, Shirt } from "lucide-react";
+import { Calculator, ChevronDown, ClipboardList, FileText, GraduationCap, Hotel, Map as MapIcon, MessageCircle, Shirt } from "lucide-react";
 import type { MessageKey } from "@/lib/main-wam/i18n";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
 import { useT } from "@/components/main-wam/i18n";
@@ -57,12 +57,13 @@ export function HelpScreen({ help, karbon = false, guides = [], tanya = null, wh
   const t = useT();
   const [calling, setCalling] = useState(false);
   const [asking, setAsking] = useState(false);
-  const hasGuides = karbon || guides.length > 0;
+  const hasGuides = !navigator || karbon || guides.length > 0;
   return <ScreenContent>
     {hasGuides && <ScreenSection>
       <EyebrowLabel as="h2">{t("screen.guides")}</EyebrowLabel>
       <RowGroup>
-        {/* How points count is in Panduan misi, under Misi only (owner, 24 Dec 2026). */}
+        {/* Poin kelompok, the illustrated guide (owner, 29 Dec 2026). A Navigator has no kelompok. */}
+        {!navigator && <Row icon={<Calculator />} title={t("poin.tim.link")} sub={t("poin.tim.linkSub")} href={mainWamPath.teamPoints} />}
         {karbon && <Row icon={<GraduationCap />} title={t("karbonGuide.list.title")} sub={t("karbonGuide.list.sub")} href={mainWamPath.guide(CARBON_GUIDE_SLUG)} />}
         {guides.map(guide => {
           const Icon = ICONS[guideIcon[guide.kind]];

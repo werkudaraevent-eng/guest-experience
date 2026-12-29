@@ -29,7 +29,10 @@ describe("Panduan misi", () => {
     expect(row("Reaksi di Momen")).toEqual(["Reaksi di MomenPaling banyak 30 sehari, digabung dengan komentar", "+2", "Rata-rata anggota"]);
     expect(row("Komentar di Momen")).toEqual(["Komentar di MomenSekali tiap foto rekan", "+5", "Rata-rata anggota"]);
     expect(row("Jejak karbon")).toEqual(["Jejak karbonSekali", "+30", "Rata-rata anggota"]);
-    expect(row("Game")).toEqual(["Game", "Tidak ada", "Utuh"]);
+    // Played alone on the train: the team gets the average (klasemen.ts); the other games count in full.
+    expect(row("Game di kereta")).toEqual(["Game di kereta", "Tidak ada", "Rata-rata anggota"]);
+    expect(row("Game lain")).toEqual(["Game lain", "Tidak ada", "Utuh"]);
+    expect(screen.getByRole("link", { name: "Cara poin tim dihitung" }).getAttribute("href")).toBe(mainWamPath.teamPoints);
     expect(document.body.textContent).toContain("Tim dapat 100, kamu dapat 10.");
     expect(document.body.textContent).not.toMatch(/—|!/);
     const result = await axe.run(document.body, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
@@ -38,7 +41,7 @@ describe("Panduan misi", () => {
 
   it("hides a rule Admin set to 0", () => {
     render(<PointGuideScreen rules={{ ...DEFAULT_POINT_RULES, karbonPoints: 0, momenPoints: 0, gratitudeMin: 0, gratitudeMax: 0, interactionDailyMax: 0, instanDailyMax: 0 }} />);
-    expect(screen.getAllByRole("rowheader").map(cell => cell.textContent)).toEqual(["Misi kelompok", "Misi mandiri", "Game"]);
+    expect(screen.getAllByRole("rowheader").map(cell => cell.textContent)).toEqual(["Misi kelompok", "Misi mandiri", "Game di kereta", "Game lain"]);
   });
 
   it("keeps the daily cap in view when only comments earn", () => {

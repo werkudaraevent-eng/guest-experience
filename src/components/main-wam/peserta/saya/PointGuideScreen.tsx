@@ -2,8 +2,10 @@
 
 import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
+import { TextLink } from "@/components/main-wam/ui";
 import { number } from "@/lib/main-wam/i18n";
 import { instanEarns, interactionEarns, type PointRules } from "@/lib/main-wam/poin";
+import { mainWamPath } from "@/lib/routes";
 import css from "./poin.module.css";
 
 type Source = { name: string; note?: string; mine: string; team: string };
@@ -37,6 +39,8 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
     ...(reaction > 0 ? [{ name: t("poin.guide.reaction"), note: perDay, ...alone(plus(reaction)) }] : []),
     ...(comment > 0 ? [{ name: t("poin.guide.comment"), note: reaction > 0 ? t("poin.guide.perPhoto") : `${t("poin.guide.perPhoto")}. ${perDay}`, ...alone(plus(comment)) }] : []),
     ...(rules.karbonPoints > 0 ? [{ name: t("poin.kind.karbon"), note: t("poin.guide.once"), ...alone(plus(rules.karbonPoints)) }] : []),
+    // The games on the train are played alone (the average); the others are the kelompok's own.
+    { name: t("poin.guide.gameTrain"), ...alone(t("poin.guide.none")) },
     { name: t("poin.guide.game"), mine: t("poin.guide.none"), team: t("poin.guide.whole") },
   ];
 
@@ -55,6 +59,7 @@ export function PointGuideScreen({ rules }: { rules: PointRules }) {
         </tr>)}</tbody>
       </table>
       <p className={css.example}><b>{t("poin.guide.example")}</b> {t("poin.guide.exampleText")}</p>
+      <TextLink href={mainWamPath.teamPoints} chevron>{t("poin.tim.link")}</TextLink>
     </section>
   </ScreenContent>;
 }
