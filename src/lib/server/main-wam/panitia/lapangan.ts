@@ -17,6 +17,7 @@ import { layarView } from "../layar";
 import { shownSessions } from "../read";
 import { voteBoard } from "../vote";
 import { db } from "./common";
+import { freeWaiting } from "../foto-bebas";
 import { waitingCounts } from "./moderation";
 import { openingsOf, type Opening, type OpenedGame } from "./pembuka";
 
@@ -39,9 +40,10 @@ async function readCore(now: Date): Promise<Core> {
   const read = async <T>(name: string, promise: Promise<T>): Promise<T | null> => {
     try { return await promise; } catch { missing.push(name); return null; }
   };
-  const [rundown, gts, vote, karaoke, bingo, wahana, wahanaHours] = await Promise.all([
+  const [rundown, gts, vote, karaoke, bingo, wahana, wahanaHours, free] = await Promise.all([
     read("Rundown", shownSessions()), read("Game di kereta", loadGtsControl(now)), read("Vote", voteBoard(now)), read("Karaoke Night", karaokeControlView()),
     read("BNS DOSE Experience", layarView("night-bingo", now) as Promise<BingoLayar>), read("The Time Bank Race", layarView("wahana", now) as Promise<WahanaLayar>), gameHours("wahana"),
+    read("Foto wahana di luar daftar", freeWaiting()),
   ]);
   const sessions: MwSession[] = rundown?.data ?? [];
   const on = (game: FieldItem["game"]) => gameIsOn(sessions, game, now);
@@ -63,7 +65,7 @@ async function readCore(now: Date): Promise<Core> {
   return {
     now: now.toISOString(), ...fieldSessions(sessions, now), items, missing, openings,
     sample: Boolean(gts?.sample || vote?.demo || karaoke?.demo),
-    waiting: { bingo: bingo?.waiting ?? 0, wahana: wahana?.waiting ?? 0 },
+    waiting: { bingo: (bingo?.waiting ?? 0) + (free?.bns ?? 0), wahana: (wahana?.waiting ?? 0) + (free?.jtp1 ?? 0) },
   };
 }
 

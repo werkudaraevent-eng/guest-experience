@@ -24,6 +24,7 @@ vi.mock("../people", () => ({ mainWamPeople: async () => new Map([["p-dimas", { 
 vi.mock("../read", () => ({ shownSessions: async () => { state.reads += 1; return { data: [], migrated: true }; } }));
 vi.mock("../bingo-jam", () => ({ gameHours: async () => null }));
 vi.mock("./moderation", () => ({ waitingCounts: async () => ({ photos: 1, comments: 2 }) }));
+vi.mock("../foto-bebas", () => ({ freeWaiting: async () => ({ bns: 0, jtp1: 2 }) }));
 vi.mock("../layar", () => ({ layarView: async () => ({ startsAt: "2027-01-06T19:00:00+07:00", endsAt: "2027-01-06T21:00:00+07:00", waiting: 0, done: 0, total: 0, riding: [] }) }));
 vi.mock("../vote", () => ({ voteBoard: async () => { if (state.voteFails) throw new Error("vote"); return { sessions: [], totalVoters: 0, totalBod: 0, demo: false }; } }));
 vi.mock("../karaoke", () => ({ karaokeControlView: async () => ({ ...sampleKaraokeView(), demo: false, turns: [] }) }));
@@ -60,8 +61,8 @@ describe("the board", () => {
     expect((await game(context(["panitia"]))).opener).toEqual({ name: null, at: null });
   });
 
-  it("adds up the reports of Momen and the mission photos", async () => {
-    expect((await fieldBoard(context([]), NOW)).reviews.map(item => [item.key, item.count])).toEqual([["momen", 3], ["misi", 2]]);
+  it("adds up the reports of Momen, the mission photos and the rides outside the list", async () => {
+    expect((await fieldBoard(context([]), NOW)).reviews.map(item => [item.key, item.count])).toEqual([["momen", 3], ["misi", 2], ["wahana", 2]]);
   });
 
   it("names a part that cannot be read and keeps the rest", async () => {

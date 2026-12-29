@@ -102,6 +102,8 @@ export const enPoin = {
   "poin.tim.range": "{min} to {max}",
   "poin.tim.bingo": "{cell} per photo mission, {line} per line, {full} for a full board",
   "poin.tim.rides": "Each ride, counted once",
+  "poin.tim.free": "Rides outside the list",
+  "poin.tim.freeSub": "Each other ride at BNS and Jatim Park 1, up to {max} at each place",
   "poin.tim.karaoke": "From the average of all scores",
   "poin.tim.karaokeSides": "BOD score {bod}%, participant score {rest}%",
   "poin.tim.vote": "From the vote result",

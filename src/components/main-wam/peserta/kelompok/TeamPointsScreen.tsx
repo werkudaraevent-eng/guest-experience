@@ -24,15 +24,17 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
   const plus = (value: number) => `+${n(value)}`;
   const upTo = (max: number) => t("poin.tim.upTo", { max: n(max) });
   const range = ({ min, max }: PointRange) => (min === max ? n(max) : t("poin.tim.range", { min: n(min), max: n(max) }));
-  const { bingo, rides, karaoke, votes, olympics, missionTeam, missionOwn, train, momen, karbon } = sources;
+  const { bingo, rides, free, karaoke, votes, olympics, missionTeam, missionOwn, train, momen, karbon } = sources;
   const { members, played, points } = AVERAGE_EXAMPLE;
   const total = played * points;
   const average = total / members;
-  const photos = BINGO_EXAMPLE.photos * BINGO_EXAMPLE.points;
+  const side = bingo?.size ?? 4;
+  const photos = side * BINGO_EXAMPLE.points;
 
   const together: Item[] = [
     ...(bingo ? [{ icon: Camera, name: "BNS DOSE Experience", note: t("poin.tim.bingo", { cell: range(bingo.cell), line: n(bingo.line), full: n(bingo.full) }), value: upTo(bingo.max) }] : []),
     ...(rides ? [{ icon: RollerCoaster, name: "The Time Bank Race", note: t("poin.tim.rides"), value: range(rides) }] : []),
+    ...(free ? [{ icon: Images, name: t("poin.tim.free"), note: t("poin.tim.freeSub", { max: n(free.max) }), value: n(free.points) }] : []),
     ...(karaoke ? [{
       icon: MicVocal, name: "Werkudara Got Talent: Karaoke Night", value: upTo(karaoke.max),
       note: karaoke.bodWeight === null ? t("poin.tim.karaoke") : t("poin.tim.karaokeSides", { bod: karaoke.bodWeight, rest: 100 - karaoke.bodWeight }),
@@ -79,9 +81,9 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
     {together.length > 0 && <section className={css.way} aria-labelledby="poin-bersama">
       <WayHead id="poin-bersama" title={t("poin.tim.together")} rule={t("poin.tim.whole")} text={t("poin.tim.togetherRule")} />
       {bingo && <div className={css.example}><p className={css.exampleName}>{t("poin.tim.bingoExample")}</p><div className={css.board}>
-        <span className={css.cells} aria-hidden>{Array.from({ length: 16 }, (_, i) => <i key={i} data-on={i >= 4 && i < 8 ? "" : undefined} />)}</span>
+        <span className={css.cells} data-size={side} aria-hidden>{Array.from({ length: side * side }, (_, i) => <i key={i} data-on={i >= side && i < side * 2 ? "" : undefined} />)}</span>
         <dl className={css.sum}>
-          <div><dt>{t("poin.tim.bingoPhotos", { count: BINGO_EXAMPLE.photos })}</dt><dd>{plus(photos)}</dd></div>
+          <div><dt>{t("poin.tim.bingoPhotos", { count: side })}</dt><dd>{plus(photos)}</dd></div>
           <div><dt>{t("poin.tim.bingoLine")}</dt><dd>{plus(BINGO_LINE_POINTS)}</dd></div>
           <div><dt>{t("poin.tim.bingoSum")}</dt><dd>{plus(photos + BINGO_LINE_POINTS)}</dd></div>
         </dl>

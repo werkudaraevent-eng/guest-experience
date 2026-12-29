@@ -32,6 +32,7 @@
 .example, .own { border-radius: var(--mw-radius-20); background: var(--mw-surface-2); }
 .board { display: flex; align-items: center; gap: var(--mw-space-16); }
 .cells { flex: none; display: grid; grid-template-columns: repeat(4, 22px); gap: var(--mw-space-4); }
+.cells[data-size="3"] { grid-template-columns: repeat(3, 22px); }
 .cells i { height: 22px; border: 1px solid var(--mw-outline-2); border-radius: var(--mw-radius-4); background: var(--mw-surface); }
 .cells [data-on] { border-color: var(--mw-primary); background: var(--mw-primary); }
 .sum { flex: 1; min-width: 0; margin: 0; }

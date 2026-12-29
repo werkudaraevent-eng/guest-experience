@@ -41,6 +41,14 @@ describe("Night Bingo points in the Klasemen", () => {
     expect(await bingo()).toEqual({ penuh: 1600 + 10 * 100 + 500, garis: 400 + 100, kotak: 300, kosong: 0 });
   });
 
+  it("adds rides outside the list to their own game: 50 each, once a ride, at most five a place", async () => {
+    const boardOnly = fake.answer;
+    const ride = (group_id: string, venue: string, ride_key: string) => ({ group_id, venue, ride_key });
+    fake.answer = q => (q.table === "mw_free_photos" ? { data: [ride("kotak", "bns", "a"), ride("kotak", "bns", "a"), ride("kotak", "bns", "b"), ..."abcdef".split("").map(key => ride("garis", "jtp1", key))] } : boardOnly(q));
+    const scores = Object.fromEntries((await groupStandings()).map(item => [item.id, item.scores]));
+    expect([scores.kotak.bingo, scores.kotak.wahana, scores.garis.bingo, scores.garis.wahana]).toEqual([300 + 100, 0, 500, 250]);
+  });
+
   it("adds the panitia's adjustment on top", async () => {
     adjustments = [{ group_id: "garis", source: "bingo", points: -50 }];
     expect(await bingo()).toMatchObject({ garis: 450 });

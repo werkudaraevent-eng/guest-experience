@@ -91,4 +91,13 @@ describe("the count shared by everyone (shared-read.ts)", () => {
     soon();
     expect((await gts()).kosong).toBe(50);
   });
+
+  it("still counts once while a table waits for its migration", async () => {
+    const answer = fake.answer;
+    fake.answer = q => q.table === "mw_free_photos" ? { data: null, error: { code: "42P01", message: "relation does not exist" } } : answer(q);
+    await gts();
+    soon();
+    await gts();
+    expect(fake.queries.filter(q => q.table === "mw_free_photos")).toEqual([]);
+  });
 });

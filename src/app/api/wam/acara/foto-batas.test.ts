@@ -18,6 +18,7 @@ vi.mock("@/lib/server/supabase/admin", () => ({
 }));
 vi.mock("@/lib/server/main-wam/bingo", () => ({ startBingoPhoto: async () => ({}), confirmBingoPhoto: async () => ({ status: "sah" }) }));
 vi.mock("@/lib/server/main-wam/wahana", () => ({ startWahanaPhoto: async () => ({}) }));
+vi.mock("@/lib/server/main-wam/foto-bebas", () => ({ startFreePhoto: async () => ({}) }));
 vi.mock("@/lib/server/main-wam/kelompok-foto", () => ({ startTeamPhoto: async () => ({}) }));
 
 const ORIGIN = "https://journey.test";
@@ -30,6 +31,7 @@ const routes: [string, number, () => Promise<Response>][] = [
   ["bingo unggah", 60, async () => (await import("./bingo/foto/unggah/route")).POST(request({ cellId: ID, size }))],
   ["bingo kirim", 60, async () => (await import("./bingo/foto/kirim/route")).POST(request({ cellId: ID, size, key, token: TOKEN }))],
   ["wahana unggah", 60, async () => (await import("./wahana/[id]/foto/unggah/route")).POST(request({ size }), { params: Promise.resolve({ id: ID }) })],
+  ["wahana lain unggah", 60, async () => (await import("./foto-bebas/[tempat]/unggah/route")).POST(request({ name: "Kora Kora", size }), { params: Promise.resolve({ tempat: "bns" }) })],
   ["kelompok unggah", 30, async () => (await import("./kelompok/foto/unggah/route")).POST(request({ size }))],
 ];
 

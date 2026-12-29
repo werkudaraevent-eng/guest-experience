@@ -124,7 +124,7 @@
   color: var(--mw-on-success-container);
 }
 
-/* Night Bingo: kepala papan, tiga angka tim, papan 4 x 4 */
+/* Night Bingo: kepala papan, tiga angka tim, papan 4 x 4 atau 3 x 3 */
 .bingoHead { display: flex; align-items: center; gap: var(--mw-space-12); }
 .bingoStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--mw-outline); }
 .bingoStats > div { display: flex; flex-direction: column-reverse; padding: var(--mw-space-12) 0; }
@@ -132,6 +132,10 @@
 .bingoStats dt { font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .bingoStats dd { margin: 0; font: var(--mw-type-stat-m); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
 .bingoGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--mw-space-4); }
+.bingoGrid[data-size="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mw-space-8); }
+.bingoGrid[data-size="3"] .bingoCell { min-height: 124px; padding: var(--mw-space-12) var(--mw-space-8); }
+.bingoGrid[data-size="3"] .bingoTitle { font: var(--mw-type-label); }
+.bingoGrid[data-size="3"] .bingoPts { font-size: 12px; }
 .bingoCell {
   display: flex; flex-direction: column; justify-content: space-between; gap: var(--mw-space-4); min-width: 0; min-height: 100px; padding: var(--mw-space-8) 6px;
   border-radius: var(--mw-radius-12); border: 1.5px solid var(--mw-outline); background: var(--mw-surface); color: var(--mw-text-1); text-align: left; cursor: pointer;

@@ -1202,3 +1202,11 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
   langsung (`readMainWamSettingsNow`, `liveStandings`). Penulis memanggil `clear()`; server lain menyusul paling lama 5 detik.
 - Daftar panjang dan tab hari memakai `prefetch={false}` di `Pressable` atau `Link`: isinya diminta saat diketuk. Menu bawah tetap
   prefetch. Jadwal yang berubah membuat semua HP memuat ulang, jadi prefetch per kartu dikalikan jumlah HP.
+
+## Wahana di luar daftar dan papan BNS 3x3 (29 Des 2026, permintaan pemilik)
+
+- **Foto wahana di luar daftar** (`lib/main-wam/foto-bebas.ts`, tabel `mw_free_photos`): di BNS dan Jatim Park 1 anggota kelompok menulis nama wahana atau game yang tidak ada di aplikasi dan mengirim satu foto. Panitia yang memeriksa, tanpa AI, di antrean yang sama dengan misi BNS atau wahana. Menggantikan kalimat "poin hanya dari misi/wahana di daftar" (28 Des).
+- **50 poin tiap wahana yang disetujui, paling banyak 5 per kelompok di tiap tempat** (pilihan pemilik). Masuk utuh ke `bingo` (BNS) atau `wahana` (Jatim Park 1) di Klasemen, dan ke Poin tim di layar gamenya.
+- Satu foto per wahana per kelompok; huruf besar, spasi, dan tanda baca tidak membedakan nama. Nama yang ada di daftar aplikasi ditolak dan diarahkan ke daftar. Foto yang ditolak membuka tempatnya lagi.
+- Terbuka sejak sesi mulai sampai 60 menit sesudah selesai; mode `uji` selalu terbuka. Sebelum migrasi `202612290040` bagiannya tidak tampil dan layar tetap seperti semula.
+- **Papan BNS 3x3**: ukuran papan mengikuti misi yang tersimpan (`bingoSize`). Tidak ada kotak di luar tiga baris dan tiga kolom pertama: 3x3 dengan 8 garis; selain itu 4x4 dengan 10 garis. Bonus garis (+100) dan papan penuh (+500) tetap. Di Admin, kosongkan baris 4 dan kolom 4 untuk beralih.

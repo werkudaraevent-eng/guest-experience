@@ -1,5 +1,5 @@
 import "server-only";
-import { BINGO_LINES } from "@/lib/main-wam/bingo";
+import { FREE_MAX, FREE_POINTS } from "@/lib/main-wam/foto-bebas";
 import { gtsGameName, gtsShownLevels } from "@/lib/main-wam/gts";
 import { KARAOKE_POINTS_PER_SCORE, karaokeBodWeight } from "@/lib/main-wam/karaoke";
 import { moduleOn } from "@/lib/main-wam/modules";
@@ -44,8 +44,8 @@ async function trainGames(): Promise<TeamPointSources["train"]> {
 /** `spill`: while it is closed, the Workshop's vote is left out here as it is in Vote (spill.ts). */
 export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSettings): Promise<TeamPointSources> {
   const now = new Date();
-  const [cells, rides, karaoke, votes, missions, { rules }, train, olympics] = await Promise.all([
-    rows(db().from("mw_bingo_cells").select("points").limit(16)),
+  const [cells, rides, karaoke, votes, missions, { rules }, train, olympics, free] = await Promise.all([
+    rows(db().from("mw_bingo_cells").select("row_idx,col_idx,points").limit(16)),
     rows(db().from("mw_wahana_rides").select("points").eq("active", true).limit(500)),
     readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
     readSessions().then(({ sessions }) => sessions, () => []),
@@ -53,11 +53,13 @@ export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSet
     readPointRules(),
     trainGames(),
     readOlympics().catch(() => null),
+    Promise.resolve(db().from("mw_free_photos").select("id").limit(1)).then(({ error }) => !error, () => false),
   ]);
   const missionPoints = (team: boolean) => rangeOf(missions.filter(mission => mission.active && (mission.scope === "kelompok") === team).map(mission => mission.points));
   return {
-    bingo: bingoSource(cells.map(row => num(row.points)), BINGO_LINES.length),
+    bingo: bingoSource(cells.map(row => ({ row: Number(row.row_idx), col: Number(row.col_idx), points: num(row.points) }))),
     rides: rangeOf(rides.map(row => num(row.points))),
+    free: free ? { points: FREE_POINTS, max: FREE_MAX } : null,
     karaoke: karaoke?.include_standings === false ? null : { max: 100 * KARAOKE_POINTS_PER_SCORE, bodWeight: karaokeBodWeight(karaoke?.bod_weight_pct) },
     votes: votes.filter(session => session.settings.standings && !spillHidesVote({ title: session.title, status: effectiveStatus(session, now) }, spill)).map(session => ({ title: session.title, max: VOTE_POINTS_MAX })),
     olympics: olympics?.points[0] ? olympics.points : null,

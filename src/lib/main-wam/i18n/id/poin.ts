@@ -109,6 +109,8 @@ export const idPoin = {
   "poin.tim.range": "{min} sampai {max}",
   "poin.tim.bingo": "{cell} tiap misi foto, {line} tiap garis, {full} papan penuh",
   "poin.tim.rides": "Tiap wahana, dihitung satu kali",
+  "poin.tim.free": "Wahana di luar daftar",
+  "poin.tim.freeSub": "Tiap wahana lain di BNS dan Jatim Park 1, sampai {max} di tiap tempat",
   "poin.tim.karaoke": "Dari rata-rata semua nilai",
   "poin.tim.karaokeSides": "Nilai BOD {bod}%, nilai peserta {rest}%",
   "poin.tim.vote": "Dari hasil vote",

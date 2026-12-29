@@ -10,13 +10,16 @@ import { Banner, ConfirmDialog, EmptyState, List, Segmented, SwitchRow, useToast
 import { clock } from "@/lib/main-wam/panitia/format";
 import { WAHANA_REJECT_REASONS, type WahanaControlInput, type WahanaControlView, type WahanaQueueItem } from "@/lib/main-wam/wahana";
 import { mainWamApi } from "@/lib/routes";
+import { FreeReviewCards, useFreeQueue } from "../foto-bebas/FreeReview";
+import type { FreeQueue } from "@/lib/main-wam/foto-bebas";
 import css from "../game.module.css";
 
 type Tab = "foto" | "wahana";
 type Ride = WahanaControlView["rides"][number];
 
 /** Kendali The Time Bank Race: foto yang perlu dicek, dan di tab lain wahana mana yang bisa dipilih peserta. */
-export function WahanaControlScreen({ initial }: { initial: WahanaControlView }) {
+export function WahanaControlScreen({ initial, free: initialFree = null }: { initial: WahanaControlView; free?: FreeQueue | null }) {
+  const free = useFreeQueue(initialFree);
   const [view, setView] = useState(initial);
   const [tab, setTab] = useState<Tab>("foto");
   const [busy, setBusy] = useState<string | null>(null);
@@ -65,15 +68,16 @@ export function WahanaControlScreen({ initial }: { initial: WahanaControlView })
     <ScreenContent>
       {view.sample && <Banner tone="warning">Mode demo, data contoh. Perubahan tidak disimpan.</Banner>}
       <Segmented<Tab> label="The Time Bank Race" value={tab} onChange={setTab}
-        options={[{ value: "foto", label: `Perlu dicek (${view.queue.length})` }, { value: "wahana", label: "Buka tutup wahana" }]} />
+        options={[{ value: "foto", label: `Perlu dicek (${view.queue.length + free.items.length})` }, { value: "wahana", label: "Buka tutup wahana" }]} />
 
       {tab === "foto" ? <div className={cards.list}>
-        {!view.queue.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Tidak ada foto yang menunggu">Foto baru muncul di sini sendiri.</EmptyState></section>}
+        {!view.queue.length && !free.items.length && <section className={css.card}><EmptyState icon={CircleCheck} size="s" headingLevel={3} title="Tidak ada foto yang menunggu">Foto baru muncul di sini sendiri.</EmptyState></section>}
         {view.queue.map(item => <ReviewCard key={item.id} photo={item.photoUrl} alt={`Foto ${item.riderName} di ${item.rideName}`} title={item.rideName} team={item.groupLabel}
           busy={!!busy} approving={busy === `sah-${item.id}`} onReject={() => setRejecting(item)}
           onApprove={() => void send({ action: "tinjau", submissionId: item.id, status: "sah" }, `sah-${item.id}`)}>
           <p className={cards.line}>{[item.riderName, item.photographerName && item.photographerName !== item.riderName ? `difoto ${item.photographerName}` : "", `jam ${clock(item.at)}`].filter(Boolean).join(", ")}</p>
         </ReviewCard>)}
+        <FreeReviewCards {...free} />
       </div> : <>
         <p className={css.body}>Tutup wahana yang antre panjang atau sedang berhenti. Peserta tidak bisa memilihnya sampai dibuka lagi.</p>
         {view.rides.length ? <List>

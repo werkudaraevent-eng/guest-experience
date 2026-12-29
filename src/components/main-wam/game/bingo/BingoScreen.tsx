@@ -6,7 +6,7 @@ import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, cx, GroupBadge, Sheet, useToast } from "@/components/main-wam/ui";
 import { failText, mwRequest, MwRequestError } from "@/components/main-wam/peserta/request";
 import { acceptPhotos } from "@/lib/pra-wam/photo";
-import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks, bingoNews, bingoSquare, bingoSubmitBlock, bingoTotal, type BingoBoard, type BingoBoardCell, type BingoCellStatus } from "@/lib/main-wam/bingo";
+import { BINGO_FULL_POINTS, BINGO_LINE_POINTS, bingoFull, bingoLines, bingoMarks, bingoNews, bingoSize, bingoSquare, bingoSubmitBlock, bingoTotal, type BingoBoard, type BingoBoardCell, type BingoCellStatus } from "@/lib/main-wam/bingo";
 import { dayTime, hhmm } from "@/lib/main-wam/peserta/format";
 import { mainWamApi } from "@/lib/routes";
 import { prepareBingoPhoto, sendBingoPhoto } from "./fotoBingo";
@@ -15,6 +15,8 @@ import { PlacePhoto } from "../dose/PlacePhoto";
 import { doseOfCategory } from "@/lib/main-wam/dose";
 import { BingoMoment } from "./BingoMoment";
 import { useBingoSeen } from "./useBingoSeen";
+import { FreePhotos, useFreePhotos } from "../foto-bebas/FreePhotos";
+import type { FreeView } from "@/lib/main-wam/foto-bebas";
 import css from "../game.module.css";
 
 /** While this screen is open: how often it asks for the panitia's decisions, so a finished line shows on every member's phone. */
@@ -26,8 +28,9 @@ const STATUS: Partial<Record<BingoCellStatus, { text: string; icon: typeof Check
   ulangi: { text: "Ulangi", icon: RotateCcw, css: css.bingoUlangi },
 };
 
-/** BNS DOSE Experience (FigCraft halaman 22): papan 4x4, 16 misi foto, tanpa peringkat antar kelompok. */
-export function BingoScreen({ initial }: { initial: BingoBoard }) {
+/** BNS DOSE Experience (FigCraft halaman 22): papan misi foto 4x4 atau 3x3, tanpa peringkat antar kelompok. `free`: foto wahana di luar papan, null sebelum migrasinya. */
+export function BingoScreen({ initial, free: initialFree = null }: { initial: BingoBoard; free?: FreeView | null }) {
+  const free = useFreePhotos(initialFree);
   const [board, setBoard] = useState<BingoBoard>(initial);
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -40,7 +43,9 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
   const sahCells = cells.filter(c => c.status === "sah");
   const lines = bingoLines(cells);
   const inLine = new Set(lines.flatMap(line => line.squares.map(([row, col]) => bingoSquare(row, col))));
-  const totalPoints = bingoTotal(cells);
+  const size = bingoSize(cells);
+  // The same total as the Klasemen: the board and the photos outside it.
+  const totalPoints = bingoTotal(cells) + (free.view?.points ?? 0);
 
   // A new line or the full board is celebrated once per phone, after the square's sheet is closed.
   const [seen, markSeen] = useBingoSeen(board.group?.id ?? null);
@@ -121,15 +126,16 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
           <dl className={css.bingoStats}>
             <div><dt>Poin tim</dt><dd>{totalPoints.toLocaleString("id-ID")}</dd></div>
             <div><dt>Garis</dt><dd>{lines.length}</dd></div>
-            <div><dt>Kotak sah</dt><dd>{sahCells.length}/16</dd></div>
+            <div><dt>Kotak sah</dt><dd>{sahCells.length}/{size * size}</dd></div>
           </dl>
-          <p className={css.body}>Pilih misi mana saja. <b>Lebih bagus kalau 4 kotak membentuk satu garis lurus: bonus +{BINGO_LINE_POINTS} tiap garis</b>, papan penuh +{BINGO_FULL_POINTS}.</p>
+          <p className={css.body}>Pilih misi mana saja. <b>Lebih bagus kalau {size} kotak membentuk satu garis lurus: bonus +{BINGO_LINE_POINTS} tiap garis</b>, papan penuh +{BINGO_FULL_POINTS}.</p>
           <DoseLegend />
-          <p className={css.body}><b>Kamu juga bebas main yang lain di BNS</b>, tanpa aplikasi. Poin hanya dari 16 misi di papan ini.</p>
+          {free.view ? <p className={css.body}><b>Main yang lain di BNS juga dapat poin.</b> Kirim fotonya di bawah papan.</p>
+            : <p className={css.body}><b>Kamu juga bebas main yang lain di BNS</b>, tanpa aplikasi. Poin hanya dari {size * size} misi di papan ini.</p>}
           {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
         </section>
 
-        <div className={css.bingoGrid} role="group" aria-label="Papan BNS DOSE Experience 4 kali 4">
+        <div className={css.bingoGrid} data-size={size} role="group" aria-label={`Papan BNS DOSE Experience ${size} kali ${size}`}>
           {cells.map(cell => {
             const status = STATUS[cell.status];
             const line = inLine.has(bingoSquare(cell.row, cell.col));
@@ -144,6 +150,8 @@ export function BingoScreen({ initial }: { initial: BingoBoard }) {
             );
           })}
         </div>
+
+        {free.view && <FreePhotos {...free} view={free.view} />}
 
         <Sheet
           open={!!openCell}

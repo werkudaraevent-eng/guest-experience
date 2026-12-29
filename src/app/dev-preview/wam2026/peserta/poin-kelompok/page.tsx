@@ -10,7 +10,8 @@ import { previewTime } from "../sample";
 export const dynamic = "force-dynamic";
 
 const SAMPLE: TeamPointSources = {
-  bingo: { cell: { min: 75, max: 150 }, line: 100, full: 500, max: 3300 },
+  bingo: { size: 4, cell: { min: 75, max: 150 }, line: 100, full: 500, max: 3300 },
+  free: { points: 50, max: 5 },
   rides: { min: 100, max: 300 },
   karaoke: { max: 1000, bodWeight: 60 },
   votes: [{ title: "AI Workshop", max: 1000 }],

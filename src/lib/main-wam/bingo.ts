@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 /*
- * Night Bingo (BNS, Malam Hari 2): a 4x4 board of photo missions per kelompok. Pure rules here, shared by the
+ * Night Bingo (BNS, Malam Hari 2): a board of photo missions per kelompok, 4x4 or 3x3 by the squares saved (bingoSize). Pure rules here, shared by the
  * server (src/lib/server/main-wam/bingo.ts), the screens and the tests. Tables from migration 202612190003:
- * mw_bingo_cells (16 squares), mw_bingo_submissions (one row per photo sent, status ditinjau, sah or ulangi,
+ * mw_bingo_cells (16 or 9 squares), mw_bingo_submissions (one row per photo sent, status ditinjau, sah or ulangi,
  * `attempt` counted per kelompok and square) and mw_bingo_settings (id 1: AI thresholds, max_retries, quick
  * reject reasons). The Klasemen counts a square's points once per kelompok when one of its photos is "sah".
  */
@@ -105,30 +105,38 @@ export function bingoTimeLeft(hours: BingoHours, now: number = Date.now()): { ki
   return { kind: "jalan", minutes: Math.max(1, Math.ceil((end - now) / 60_000)) };
 }
 
-/** Bonus points, on the board and in the Klasemen: every straight line, and all 16 squares (owner, 26 Dec 2026). */
+/** Bonus points, on the board and in the Klasemen: every straight line, and all squares (owner, 26 Dec 2026). */
 export const BINGO_LINE_POINTS = 100;
 export const BINGO_FULL_POINTS = 500;
 
 export type BingoLine = { id: string; name: string; squares: readonly (readonly [row: number, col: number])[] };
-const FOUR = [0, 1, 2, 3] as const;
-/** The ten straight lines of the board: 4 rows, 4 columns, 2 diagonals. */
-export const BINGO_LINES: readonly BingoLine[] = [
-  ...FOUR.map(row => ({ id: `baris-${row + 1}`, name: `Baris ${row + 1}`, squares: FOUR.map(col => [row, col] as const) })),
-  ...FOUR.map(col => ({ id: `kolom-${col + 1}`, name: `Kolom ${col + 1}`, squares: FOUR.map(row => [row, col] as const) })),
-  { id: "diagonal-1", name: "Diagonal", squares: FOUR.map(i => [i, i] as const) },
-  { id: "diagonal-2", name: "Diagonal", squares: FOUR.map(i => [i, 3 - i] as const) },
-];
+export type BingoSize = 3 | 4;
+/** The board's side, from where its squares are: 3 when none lies outside the first three rows and columns (owner, 29 Dec 2026), else 4. */
+export const bingoSize = (cells: readonly { row: number; col: number }[]): BingoSize =>
+  cells.length > 0 && cells.every(cell => cell.row < 3 && cell.col < 3) ? 3 : 4;
+
+const linesOf = (size: BingoSize): readonly BingoLine[] => {
+  const side = Array.from({ length: size }, (_, i) => i);
+  return [
+    ...side.map(row => ({ id: `baris-${row + 1}`, name: `Baris ${row + 1}`, squares: side.map(col => [row, col] as const) })),
+    ...side.map(col => ({ id: `kolom-${col + 1}`, name: `Kolom ${col + 1}`, squares: side.map(row => [row, col] as const) })),
+    { id: "diagonal-1", name: "Diagonal", squares: side.map(i => [i, i] as const) },
+    { id: "diagonal-2", name: "Diagonal", squares: side.map(i => [i, size - 1 - i] as const) },
+  ];
+};
+/** Every straight line of a board: its rows, its columns and 2 diagonals. */
+export const BINGO_LINES: Record<BingoSize, readonly BingoLine[]> = { 3: linesOf(3), 4: linesOf(4) };
 
 type Square = Pick<BingoBoardCell, "row" | "col" | "status">;
 export const bingoSquare = (row: number, col: number) => `${row}-${col}`;
 
-/** The lines whose 4 squares are all sah. */
+/** The lines whose squares are all sah. */
 export function bingoLines(cells: readonly Square[]): BingoLine[] {
   const sah = new Set(cells.filter(cell => cell.status === "sah").map(cell => bingoSquare(cell.row, cell.col)));
-  return BINGO_LINES.filter(line => line.squares.every(([row, col]) => sah.has(bingoSquare(row, col))));
+  return BINGO_LINES[bingoSize(cells)].filter(line => line.squares.every(([row, col]) => sah.has(bingoSquare(row, col))));
 }
 export const countBingoLines = (cells: readonly Square[]): number => bingoLines(cells).length;
-export const bingoFull = (cells: readonly Square[]): boolean => cells.length === 16 && cells.every(cell => cell.status === "sah");
+export const bingoFull = (cells: readonly Square[]): boolean => cells.length === bingoSize(cells) ** 2 && cells.every(cell => cell.status === "sah");
 
 /** The kelompok's Night Bingo points, on its board and in the Klasemen: sah squares, lines and the full board. */
 export function bingoTotal(cells: readonly (Square & Pick<BingoBoardCell, "points">)[]): number {

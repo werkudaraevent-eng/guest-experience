@@ -13,6 +13,8 @@ import { DoseLegend, DoseTag } from "../dose/Dose";
 import { PlacePhoto } from "../dose/PlacePhoto";
 import { SessionTime, useSessionClock } from "../dose/SessionTime";
 import { DOSE, doseOfTier, type DoseKey } from "@/lib/main-wam/dose";
+import { FreePhotos, useFreePhotos } from "../foto-bebas/FreePhotos";
+import type { FreeView } from "@/lib/main-wam/foto-bebas";
 import css from "../game.module.css";
 import wcss from "./wahana.module.css";
 
@@ -25,7 +27,8 @@ const WIB = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "
 const clock = (iso: string | null) => (iso ? WIB.format(new Date(iso)).replace(":", ".") : "");
 
 /** The Time Bank Race di Jatim Park 1 (FigCraft halaman 23): satu halaman tanpa tab. Mode demo: data contoh, tidak ada yang dikirim. */
-export function WahanaScreen({ initial }: { initial: WahanaView }) {
+export function WahanaScreen({ initial, free: initialFree = null }: { initial: WahanaView; free?: FreeView | null }) {
+  const free = useFreePhotos(initialFree);
   const [view, setView] = useState(initial);
   const [dose, setDose] = useState<DoseKey | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -90,7 +93,7 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
                 <h2 className={css.heading}>The Time Bank Race</h2>
               </div>
             </div>
-            <Pill tone="primary">{view.points} poin</Pill>
+            <Pill tone="primary">{view.points + (free.view?.points ?? 0)} poin</Pill>
           </div>
           {view.hours && <SessionTime hours={view.hours} clock={time} />}
           {view.sample && (
@@ -101,7 +104,8 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
           )}
           <p className={css.body}>Maksimal {WAHANA_RIDES_PER_PERSON} wahana berbeda per orang, 1 slot dipegang sekaligus. Pemotret berdiri di luar pagar wahana.</p>
           <DoseLegend />
-          <p className={css.body}><b>Kamu juga bebas naik wahana lain</b>, tanpa aplikasi. Poin hanya dari wahana di daftar ini.</p>
+          {free.view ? <p className={css.body}><b>Naik wahana lain juga dapat poin.</b> Kirim fotonya di bawah daftar wahana.</p>
+            : <p className={css.body}><b>Kamu juga bebas naik wahana lain</b>, tanpa aplikasi. Poin hanya dari wahana di daftar ini.</p>}
           {view.trial && time && time.phase !== "jalan" && <Banner tone="info">Mode uji: slot bisa diambil di luar jam sesi. Setelah aplikasi dibuka untuk semua, slot hanya terbuka selama sesi.</Banner>}
           {view.sample && <Banner tone="warning">Mode demo · data contoh sebelum migrasi 202612190003.</Banner>}
           {!view.sample && !view.group && <Banner tone="info">Kamu belum masuk kelompok. Slot dan foto wahana terbuka setelah kelompok diumumkan.</Banner>}
@@ -139,6 +143,8 @@ export function WahanaScreen({ initial }: { initial: WahanaView }) {
             </button>
           ))}
         </div>
+
+        {free.view && <FreePhotos {...free} view={free.view} />}
 
         {view.submissions.length > 0 && (
           <section className={css.stack} aria-label="Foto wahana kelompok">
