@@ -6,6 +6,7 @@ import { useLang, useT } from "@/components/main-wam/i18n";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { BINGO_LINE_POINTS } from "@/lib/main-wam/bingo";
 import { number } from "@/lib/main-wam/i18n";
+import { EVENT_NAME } from "@/lib/main-wam/olympics-session";
 import { AVERAGE_EXAMPLE, BINGO_EXAMPLE, RIDE_EXAMPLE, type PointRange, type TeamPointSources } from "@/lib/main-wam/poin-kelompok";
 import css from "./poin-kelompok.module.css";
 
@@ -41,7 +42,7 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
       extra: karaoke.bodWeight === null ? undefined : <span className={css.share} aria-hidden><i style={{ flexGrow: karaoke.bodWeight }} /><i style={{ flexGrow: 100 - karaoke.bodWeight }} /></span>,
     }] : []),
     ...votes.map(vote => ({ icon: Vote, name: vote.title, note: t("poin.tim.vote"), value: upTo(vote.max) })),
-    ...(olympics ? [{ icon: Medal, name: "WAM Olympics", note: t("poin.tim.olympics", { one: n(olympics[0]), two: n(olympics[1]), three: n(olympics[2]) }), value: upTo(olympics[0]) }] : []),
+    ...(olympics ? [{ icon: Medal, name: EVENT_NAME, note: t("poin.tim.olympics", { one: n(olympics[0]), two: n(olympics[1]), three: n(olympics[2]) }), value: upTo(olympics[0]) }] : []),
     ...(missionTeam ? [{ icon: Target, name: t("poin.guide.misiKelompok"), note: t("poin.tim.missionTeam"), value: range(missionTeam) }] : []),
   ];
   const alone: Item[] = [

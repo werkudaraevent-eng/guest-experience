@@ -1,4 +1,4 @@
-/* Hasil WAM Olympics (peserta). Tokens only, but for the three metals. */
+/* Gelanggang Nusantara (peserta). Tokens only, but for the three metals. */
 .section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
 .note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
 
@@ -37,3 +37,25 @@
 .place { display: flex; align-items: center; gap: var(--mw-space-8); font: var(--mw-type-body-small); color: var(--mw-text-2); }
 .team { min-width: 0; overflow-wrap: anywhere; }
 .waiting { margin: 0; font: var(--mw-type-body); color: var(--mw-text-2); }
+
+/* A match being played. */
+.live { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.liveHead { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-8); font: var(--mw-type-label); color: var(--mw-text-2); font-variant-numeric: tabular-nums; }
+.liveHead > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.duel { display: grid; gap: var(--mw-space-4); }
+.duelSide { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.big { flex: none; font: var(--mw-type-stat-l); font-variant-numeric: tabular-nums; color: var(--mw-text-1); }
+.swim, .list { display: grid; margin: 0; padding: 0; list-style: none; }
+.swim { gap: var(--mw-space-8); }
+.swim > li { display: flex; align-items: center; justify-content: space-between; gap: var(--mw-space-12); min-height: 32px; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.result { flex: none; font: var(--mw-type-body-strong); font-variant-numeric: tabular-nums; color: var(--mw-text-1); white-space: nowrap; }
+
+/* The scores of one sport: the round above, both kelompok around the score. */
+.matches { display: grid; gap: var(--mw-space-4); padding-top: var(--mw-space-8); }
+.sub { margin: 0; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.match { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 0 var(--mw-space-12); padding-block: var(--mw-space-8); font: var(--mw-type-body); color: var(--mw-text-2); }
+.match + .match { border-top: 1px solid var(--mw-outline); }
+.round { grid-column: 1 / -1; font: var(--mw-type-caption); color: var(--mw-text-2); text-align: center; }
+.home { text-align: end; }
+.home, .away { min-width: 0; overflow-wrap: anywhere; }
+.match [data-won] { font: var(--mw-type-body-strong); color: var(--mw-text-1); }

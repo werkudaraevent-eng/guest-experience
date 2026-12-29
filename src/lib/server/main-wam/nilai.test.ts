@@ -64,7 +64,8 @@ describe("WAM Olympics in the Klasemen", () => {
 
   it("shows everyone each sport as soon as it is saved, with its medals and no Klasemen points", async () => {
     await fill([A, B, C]);
-    const results = await olympicsForAll();
+    const { now, ...results } = await olympicsForAll();
+    expect(now).toBeGreaterThan(0);
     expect(results.table.map(row => [row.name, row.won, row.total])).toEqual([["Tim 1", [1, 0, 0], 3], ["Tim 2", [0, 1, 0], 2], ["Tim 3", [0, 0, 1], 1]]);
     expect(JSON.stringify(results)).not.toMatch(/points|300/);
     expect(results.sports.map(sport => [sport.id, sport.winners.map(won => won?.name ?? null)])).toEqual([
@@ -103,7 +104,7 @@ describe("the Workshop's points", () => {
   });
 
   it("is named as in the rundown", async () => {
-    expect((await manualBoard()).items.map(item => item.title)).toEqual(["WAM Olympics", "Contoh Workshop"]);
+    expect((await manualBoard()).items.map(item => item.title)).toEqual(["Gelanggang Nusantara", "Contoh Workshop"]);
   });
 });
 

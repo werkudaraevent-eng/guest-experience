@@ -7,7 +7,7 @@ import { mainWamApi } from "@/lib/routes";
 import { ManualScreen } from "./ManualScreen";
 import { OlympicsScreen } from "./OlympicsScreen";
 
-/* WAM Olympics and Nilai manual on the panitia's phone. */
+/* Gelanggang Nusantara and Nilai manual on the panitia's phone. */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026" }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));
@@ -22,7 +22,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const groups = Array.from({ length: 6 }, (_, i) => ({ id: `g${i + 1}`, number: i + 1, name: `Tim ${i + 1}` }));
 const olympics: OlympicsBoard = { groups, points: DEFAULT_SETUP.points, sports: DEFAULT_SETUP.sports.map(sport => ({ ...sport, winners: NO_WINNERS })), manual: false, locked: false };
 const done: OlympicsBoard = { ...olympics, sports: olympics.sports.map(sport => ({ ...sport, winners: ["g2", "g1", "g3"] })) };
-const manual: ManualBoard = { groups, locked: false, items: [{ key: "olympics", title: "WAM Olympics", values: {} }, { key: "workshop", title: "Contoh Workshop", values: {} }] };
+const manual: ManualBoard = { groups, locked: false, items: [{ key: "olympics", title: "Gelanggang Nusantara", values: {} }, { key: "workshop", title: "Contoh Workshop", values: {} }] };
 function stub(data: unknown, ok = true) {
   const mock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => ({ ok, status: ok ? 200 : 409, json: async () => (ok ? { ok, data } : { ok, message: "Skor sudah dikunci." }) }) as unknown as Response);
   vi.stubGlobal("fetch", mock);
@@ -31,7 +31,7 @@ function stub(data: unknown, ok = true) {
 const sent = (mock: ReturnType<typeof stub>) => ({ url: mock.mock.calls[0][0], body: JSON.parse(String(mock.mock.calls[0][1].body)) });
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
-describe("WAM Olympics", () => {
+describe("Gelanggang Nusantara", () => {
   it("fills in a sport: a kelompok picked again moves to its new place, and the board follows the server", async () => {
     const fetchMock = stub(done);
     render(<OlympicsScreen initial={olympics} manages={false} />);
@@ -103,7 +103,7 @@ describe("Nilai manual", () => {
     const values = Object.fromEntries(groups.map(group => [group.id, 5]));
     const fetchMock = stub(manual);
     render(<ManualScreen initial={{ ...manual, items: [{ ...manual.items[0], values }, manual.items[1]] }} />);
-    fireEvent.click(button("Ubah nilai WAM Olympics"));
+    fireEvent.click(button("Ubah nilai Gelanggang Nusantara"));
     fireEvent.click(button("Hapus nilai manual"));
     expect(fetchMock).not.toHaveBeenCalled();
     fireEvent.click(button("Hapus nilai"));

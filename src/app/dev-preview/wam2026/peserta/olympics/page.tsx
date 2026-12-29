@@ -5,17 +5,17 @@ import { Frame } from "../Frame";
 import { OlympicsResultsScreen } from "@/components/main-wam/peserta/olympics/OlympicsResultsScreen";
 import { olympicsResults } from "@/lib/main-wam/nilai";
 import { mainWamPath } from "@/lib/routes";
-import { olympicsSample } from "../../panitia/sample";
+import { matchesSample, olympicsSample } from "../../panitia/sample";
 import { previewTime } from "../sample";
 
 export const dynamic = "force-dynamic";
 
-/** Hasil WAM Olympics with sample data (dev-preview): two of three sports recorded; ?varian=kosong none, ?lang=en. */
+/** Gelanggang Nusantara with sample data (dev-preview): badminton over, basket being played; ?varian=kosong none, ?lang=en. */
 export default async function PreviewOlympicsResults({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const params = await searchParams;
-  const { groups, sports } = olympicsSample(params.varian === "kosong" ? 0 : 2);
+  const { groups, sports, now } = params.varian === "kosong" ? olympicsSample(0) : matchesSample(new Date().getTime());
   return <Frame path={mainWamPath.olympicsResults} now={previewTime({ waktu: "pemaparan" })} lang={previewLang(params)}>
-    <OlympicsResultsScreen initial={olympicsResults(groups, sports)} />
+    <OlympicsResultsScreen initial={{ ...olympicsResults(groups, sports), now }} />
   </Frame>;
 }

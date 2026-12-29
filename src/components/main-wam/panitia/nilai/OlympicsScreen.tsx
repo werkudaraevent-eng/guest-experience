@@ -5,6 +5,7 @@ import { Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, GroupBadge, IconButton, List, ListRow, Pill, SectionHeader, Sheet, TextField, useToast } from "@/components/main-wam/ui";
+import { canPlay } from "@/lib/main-wam/lomba";
 import { MEDALS, NO_WINNERS, olympicsDone, olympicsRows, SPORT_NAME_MAX, SPORTS_MAX, setupSchema, type OlympicsBoard, type Sport, type Winners } from "@/lib/main-wam/nilai";
 import { mainWamApi, mainWamPath } from "@/lib/routes";
 import { useServerState } from "../api";
@@ -14,7 +15,7 @@ const POLL_MS = 15_000;
 const number = (value: number) => value.toLocaleString("id-ID");
 
 /**
- * WAM Olympics (owner, 29 Dec 2026): whoever is at a court fills in juara 1, 2 and 3 of that sport; the app adds the
+ * Gelanggang Nusantara (owner, 29 Dec 2026): whoever is at a court keeps the score there (SportScreen), or fills in juara 1, 2 and 3 of that sport by hand; the app adds the
  * sports up to three juara umum, who get the points. `manages` (Panitia WAM): may change the points and the sports.
  * Several phones fill it in at once, so it reads itself again while no sheet is open.
  */
@@ -49,13 +50,14 @@ export function OlympicsScreen({ initial, manages }: { initial: OlympicsBoard; m
     <ScreenContent>
       {stale && <Banner tone="offline" title="Sambungan terputus">Isi layar ini mungkin belum yang terbaru.</Banner>}
       {locked && <Banner tone="warning" title="Skor sudah dikunci">Buka kuncinya di Admin untuk mengubah juara.</Banner>}
-      {manual && <Banner tone="warning" title="Klasemen memakai nilai manual">Juara di layar ini tidak dihitung selama nilai manual WAM Olympics terisi.</Banner>}
+      {manual && <Banner tone="warning" title="Klasemen memakai nilai manual">Juara di layar ini tidak dihitung selama nilai manual Gelanggang Nusantara terisi.</Banner>}
 
       <section className={css.section} aria-labelledby="mw-cabang">
         <SectionHeader title={<span id="mw-cabang">Juara tiap cabang</span>} sub={`${ready} dari ${sports.length} cabang sudah lengkap`} />
-        <p className={css.note}>Juara yang disimpan langsung terlihat peserta di Hasil WAM Olympics, bersama tabel medalinya.</p>
-        {sports.map(({ id, name, winners }) => {
-          const empty = !winners.some(Boolean);
+        <p className={css.note}>Catat skor di lapangan, lalu juaranya terisi sendiri. Peserta langsung melihat skor, juara, dan tabel medalinya.</p>
+        {sports.map(sport => {
+          const { id, name, winners, typed } = sport;
+          const empty = !winners.some(Boolean), plays = canPlay(sport, groups);
           return <Card key={id} as="section" aria-label={name} className={css.card}>
             <h3 className={css.name}>{name}</h3>
             {!empty && <ol className={css.rows}>
@@ -64,7 +66,9 @@ export function OlympicsScreen({ initial, manages }: { initial: OlympicsBoard; m
                 return <li key={index} className={css.row}><span className={css.place}>Juara {index + 1}</span>{group ? <><GroupBadge number={group.number} size="s" /><span>{group.name}</span></> : <span className={css.empty}>Belum diisi</span>}</li>;
               })}
             </ol>}
-            {!locked && <Button block size="m" variant={empty ? "primary" : "secondary"} onClick={() => { setSportId(id); setFilling(true); }} aria-label={`${empty ? "Isi" : "Ubah"} juara ${name}`}>{empty ? "Isi juara" : "Ubah juara"}</Button>}
+            {!empty && plays && <p className={css.note}>{typed ? "Diisi manual, jadi skor tidak mengubahnya." : "Dihitung dari skor."}</p>}
+            {plays && <Button block size="m" href={mainWamPath.sportControl(id)} aria-label={`${locked ? "Lihat" : "Catat"} skor ${name}`}>{locked ? "Lihat skor" : "Catat skor"}</Button>}
+            {!locked && <Button block size="m" variant={plays ? "text" : empty ? "primary" : "secondary"} onClick={() => { setSportId(id); setFilling(true); }} aria-label={`${empty ? "Isi" : "Ubah"} juara ${name}`}>{empty ? (plays ? "Isi juara tanpa skor" : "Isi juara") : "Ubah juara"}</Button>}
           </Card>;
         })}
       </section>
@@ -107,7 +111,7 @@ function ResultSheet({ open, sport, groups, onClose, onSaved }: { open: boolean;
     } catch (problem) { setError(failText(problem)); setBusy(false); }
   }
 
-  return <Sheet open={open} onClose={onClose} locked={busy} title={sport?.name ?? ""} subtitle="Ketuk kelompok yang menang. Ketuk lagi untuk mengosongkan."
+  return <Sheet open={open} onClose={onClose} locked={busy} title={sport?.name ?? ""} subtitle={`Ketuk kelompok yang menang. Ketuk lagi untuk mengosongkan.${sport && canPlay(sport, groups) ? " Kalau semua kosong, juaranya mengikuti skor." : ""}`}
     footer={<Button block loading={busy} loadingLabel="Menyimpan" onClick={save}>Simpan juara</Button>}>
     {winners.map((winner, index) => <fieldset key={index} className={css.pick}>
       <legend>Juara {index + 1}</legend>

@@ -31,7 +31,7 @@ describe("Poin kelompok", () => {
       ["Wahana di luar daftar", "Tiap wahana lain di BNS dan Jatim Park 1, sampai 5 di tiap tempat", "50"],
       ["Werkudara Got Talent: Karaoke Night", "Nilai BOD 60%, nilai peserta 40%", "Sampai 1.000"],
       ["Vote contoh", "Dari hasil vote", "Sampai 1.000"],
-      ["WAM Olympics", "Juara umum 1, 2, 3 dari semua cabang: 300, 200, 100", "Sampai 300"],
+      ["Gelanggang Nusantara", "Juara umum 1, 2, 3 dari semua cabang: 300, 200, 100", "Sampai 300"],
       ["Misi kelompok", "Tiap misi, cukup satu orang mengirim", "40 sampai 200"],
     ]);
     expect(list("Dikerjakan sendiri")).toEqual([
