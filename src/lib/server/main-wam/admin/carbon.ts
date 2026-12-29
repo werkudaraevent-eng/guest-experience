@@ -60,7 +60,7 @@ export async function carbonParticipation(): Promise<CarbonAdminParticipation> {
 
 /** Everything the page shows. Never throws. */
 export async function loadCarbonAdmin(): Promise<CarbonAdminData> {
-  const empty: CarbonAdminData = { moduleOn: false, demo: false, total: null, basis: null, bills: EMPTY_BILLS, trips: [], otherSteps: 0, participation: null, partial: true };
+  const empty: CarbonAdminData = { moduleOn: false, demo: false, total: null, extras: [], basis: null, bills: EMPTY_BILLS, trips: [], otherSteps: 0, participation: null, partial: true };
   let settings: MainWamSettings;
   try { settings = await mainWamSettingsState(); } catch { return empty; }
   const { listrikKwh, airM3, lpgKg, sampahKg } = settings.carbon ?? EMPTY_BILLS;
@@ -68,7 +68,8 @@ export async function loadCarbonAdmin(): Promise<CarbonAdminData> {
 
   const [counted, participation] = await Promise.allSettled([gatherCarbon(settings), carbonParticipation()]);
   if (counted.status === "fulfilled") {
-    const { people, trips, seats, result } = counted.value;
+    const { people, trips, seats, extras, result } = counted.value;
+    data.extras = extras.map(({ id, input }) => ({ id, input }));
     data.trips = carbonTripRows(trips, seatsPerTrip(seats), people);
     data.otherSteps = trips.length - data.trips.length;
     data.basis = result.basis;

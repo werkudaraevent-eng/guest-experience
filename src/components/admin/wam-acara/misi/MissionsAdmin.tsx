@@ -15,6 +15,8 @@ import { MISSION_TEMPLATES, templateByKey } from "@/lib/main-wam/misi/templates"
 import { AUTO_DETECT_MODES, MISSION_KINDS, type AutoDetectMode, type CompletionStatus, type MissionKind, type MissionScope } from "@/lib/main-wam/misi/types";
 import { draftToRules, RulesEditor, rulesToDraft, type RulesDraft } from "./RulesEditor";
 import { ReviewTab } from "./ReviewTab";
+import { INSTAN_GAP_MINUTES } from "@/lib/main-wam/momen/filters";
+import { InstanGapCard } from "./InstanGapCard";
 import { PointRulesCard, type PointRulesState } from "./PointRulesCard";
 import { statusTone, statusWords } from "./status-words";
 import { wibDate, wibTime } from "@/lib/main-wam/rundown";
@@ -45,7 +47,8 @@ const sourceWords = { foto: "Foto", lokasi: "Lokasi", absen: "Absen otomatis", p
  * by hand, and the settings (the default radius, the worst location accuracy, whether the Peringkat
  * is open). Full names (aturan-wam §4). The numbers are example values until the owner decides.
  */
-export function MissionsAdmin({ initial, initialTab = "misi", pointRules }: { initial: AdminMisi; /** Dev preview only: the part shown first. */ initialTab?: Tab; /** Aturan poin (Pengaturan); without it the card asks the API. */ pointRules?: PointRulesState }) {
+export function MissionsAdmin({ initial, initialTab = "misi", pointRules, instanGap = INSTAN_GAP_MINUTES }: { initial: AdminMisi; /** Dev preview only: the part shown first. */ initialTab?: Tab; /** Aturan poin (Pengaturan); without it the card asks the API. */ pointRules?: PointRulesState; /** Jeda Instan in minutes (Pengaturan). */ instanGap?: number }) {
+  const [gap, setGap] = useState(instanGap);
   const [data, setData] = useState(initial);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [message, setMessage] = useState<Message>(null);
@@ -76,7 +79,7 @@ export function MissionsAdmin({ initial, initialTab = "misi", pointRules }: { in
     {tab === "tinjauan" && <ReviewTab items={data.reviewQueue} migrated={data.migrated} busy={busy} run={run} call={call} />}
     {tab === "bukti" && <ProofsTab data={data} busy={busy} run={run} call={call} />}
     {tab === "peringkat" && <RankTab data={data} busy={busy} run={run} call={call} />}
-    {tab === "pengaturan" && <><SettingsTab data={data} busy={busy} run={run} call={call} /><PointRulesCard initial={pointRules} /></>}
+    {tab === "pengaturan" && <><SettingsTab data={data} busy={busy} run={run} call={call} /><InstanGapCard initial={gap} onSaved={setGap} /><PointRulesCard initial={pointRules} /></>}
   </div>;
 }
 

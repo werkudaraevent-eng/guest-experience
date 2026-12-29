@@ -136,7 +136,7 @@ const g4 = { id: "00000000-0000-4000-8000-000000000004", number: 4, name: "Arjun
 function context(over: Partial<MainWamContext["viewer"]> = {}): MainWamContext {
   return {
     viewer: { id: "11111111-1111-4111-8111-111111111111", name: "Rani", fullName: "Rani Contoh", department: "CoE", photo: null, roles: [], tester: false, group: g4, room: null, ...over },
-    settings: { groupsPublished: true, modules: { mozaik: true } } as MainWamContext["settings"],
+    settings: { groupsPublished: true, modules: { mozaik: true }, moduleConfig: {} } as MainWamContext["settings"],
   };
 }
 const HEART = "\u2764\uFE0F";
@@ -215,6 +215,11 @@ describe("sending a photo", () => {
     expect((await upload.startUpload(context(), start)).kind).toBe("unggah");
     tileRows = [{ created_at: new Date(Date.now() - 5 * 60_000 - 1000).toISOString() }] as never;
     expect((await upload.startUpload(context(), instan)).kind).toBe("unggah");
+    // Admin set another pause: ten minutes, then none.
+    const set = (instanJeda: number) => { const own = context(); return { ...own, settings: { ...own.settings, moduleConfig: { ...own.settings.moduleConfig, instanJeda } } }; };
+    expect(await statusOf(upload.startUpload(set(10), instan))).toBe(429);
+    tileRows = [{ created_at: new Date(Date.now() - 1000).toISOString() }] as never;
+    expect((await upload.startUpload(set(0), instan)).kind).toBe("unggah");
   });
 
   it("an Instan before its migration is refused and leaves no files, never kept as a Timeline post", async () => {

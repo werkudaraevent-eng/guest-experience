@@ -106,6 +106,7 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
       const titles: Record<string, string> = { kamar: say("screen.room"), perjalanan: say("screen.travel"), panduan: say("screen.guides"), pengaturan: say("screen.settings"), bantuan: say("screen.help"), kelompok: "Kelompokku", poin: say("screen.points") };
       // Panduan Jejak karbon is a topic of the app itself, opened from Jejak karbon too, so the bar names it.
       if (second === "panduan" && third) return { tab: "saya", level: "detail", title: third === "jejak-karbon" ? say("karbonGuide.title") : say("screen.guides"), back: { href: href(mainWamPath.help), title: say("screen.help") } };
+      if (second === "kelompok" && third === "poin") return { tab: "saya", level: "detail", title: say("poin.tim.title"), back: { href: href(mainWamPath.help), title: say("screen.help") } };
       return { tab: "saya", level: "detail", title: titles[second] ?? say("screen.me"), back: saya };
     }
     case "kondisi-batu": return { tab: "saya", level: "detail", title: "Kondisi Batu", back: saya };

@@ -77,8 +77,10 @@ export const MAX_TILE_BYTES = 60 * 1024;
 /** How many photos one person may send: per 10 minutes and per day (RISET §11). */
 export const PHOTOS_PER_10_MINUTES = 30;
 export const PHOTOS_PER_DAY = 200;
-/** Owner, 28 Dec 2026: anyone may send an Instan, one every five minutes. */
+/** Owner, 28 Dec 2026: anyone may send an Instan, one every five minutes; Admin sets other minutes (Misi → Pengaturan, 29 Dec). 0 = no pause. */
 export const INSTAN_GAP_MINUTES = 5;
+export const INSTAN_GAP_MAX = 240;
+export const instanGapMinutes = (config: { instanJeda?: number }): number => config.instanJeda ?? INSTAN_GAP_MINUTES;
 /** Max characters for a Timeline post's status and a text card (owner, 23 Dec 2026). */
 export const CAPTION_MAX = 120;
 /** How many reports one person may send per 10 minutes (RISET §8: an attack is not a report). */

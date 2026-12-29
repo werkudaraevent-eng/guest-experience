@@ -1,4 +1,5 @@
 import "server-only";
+import { extraTotals } from "@/lib/main-wam/panitia/carbon-extra";
 import { carbonDataFrom, carbonEstimate, nightsBetween, type CarbonResult } from "@/lib/main-wam/panitia/carbon";
 import { wibDate } from "@/lib/main-wam/rundown";
 import type { MainWamSettings } from "@/lib/main-wam/types";
@@ -6,13 +7,14 @@ import { currentForm } from "../../pra-wam/questionnaire";
 import { allSessions, listTrips } from "../read";
 import { samplePeople } from "@/lib/main-wam/sample";
 import { mainWamEventPeople } from "../people";
+import { carbonExtras } from "./carbon-extra";
 import { db } from "./common";
 
 /*
  * Jejak karbon from what Admin WAM already holds (no form for anyone): the event's people, the
  * rooms of HR's pairing (Kuesioner → Kamar) that have someone in them × the nights between check-in
  * and check-out (or the event's first and last day), the trips' km and buses, the rundown's meals,
- * and the hotel's bills once filled in (Info acara). Never throws: null when it cannot be counted.
+ * the hotel's bills once filled in (Info acara), and what the panitia added (carbon-extra.ts). Never throws: null when it cannot be counted.
  */
 
 /** Rooms of HR's pairing with at least one person (0 before the pairing exists). */
@@ -42,13 +44,13 @@ export function seatsPerTrip(rows: readonly { tripId: string }[]): Map<string, n
 
 /** What the estimate needs from Admin WAM, read once: the event's total and a person's own share both count from it. */
 export async function gatherCarbon(settings: MainWamSettings) {
-  const [people, rooms, trips, seats, sessions] = await Promise.all([mainWamEventPeople(), roomsInUse(), listTrips(), seatRows(), allSessions()]);
+  const [people, rooms, trips, seats, sessions, extras] = await Promise.all([mainWamEventPeople(), roomsInUse(), listTrips(), seatRows(), allSessions(), carbonExtras()]);
   const first = settings.event.checkInAt ? wibDate(settings.event.checkInAt) : settings.event.startDate;
   const last = settings.event.checkOutAt ? wibDate(settings.event.checkOutAt) : settings.event.endDate;
   const count = settings.sampleRundown ? Object.keys(samplePeople).length : people.accounts.length;
   const nights = nightsBetween(first, last);
-  const data = carbonDataFrom({ people: count, rooms, nights, trips: trips.data, seats: seatsPerTrip(seats), sessions: sessions.data, bills: settings.carbon });
-  return { people: count, nights, trips: trips.data, seats, sessions: sessions.data, result: carbonEstimate(data) };
+  const data = carbonDataFrom({ people: count, rooms, nights, trips: trips.data, seats: seatsPerTrip(seats), sessions: sessions.data, bills: settings.carbon, extra: extraTotals(extras.list.map(entry => entry.input)) });
+  return { people: count, nights, trips: trips.data, seats, sessions: sessions.data, extras: extras.list, result: carbonEstimate(data) };
 }
 
 export async function carbonForEvent(settings: MainWamSettings): Promise<CarbonResult | null> {

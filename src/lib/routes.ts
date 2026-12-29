@@ -613,6 +613,8 @@ export const mainWamPath = {
   help: `${MAIN_WAM_PATH}/saya/bantuan`,
   /** Panduan misi (owner, 25 Dec 2026): how to do a mission and how points count, opened from Misi. */
   pointGuide: `${MAIN_WAM_PATH}/misi/poin`,
+  /** Poin kelompok (owner, 29 Dec 2026): which points count in full for the team and which as the members' average, opened from Panduan dan bantuan and Panduan misi only. */
+  teamPoints: `${MAIN_WAM_PATH}/saya/kelompok/poin`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
@@ -818,6 +820,8 @@ export const mainWamApi = {
   choiceRemind: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/ingatkan`,
   /** GET: who picked what as a CSV file (panitia). */
   choiceExport: (id: string) => `${MAIN_WAM_API}/kelola/pilihan/${enc(id)}/unduh`,
+  /** POST {input}, PUT {id, input}, DELETE {id}: the panitia's extra meals, trips and waste for Jejak karbon; each answers with the list. */
+  carbonExtras: `${MAIN_WAM_API}/kelola/karbon`,
   /** GET: reported and hidden photos and comments (K08). */
   moderation: `${MAIN_WAM_API}/kelola/moderasi`,
   /** GET ?sebelum=<cursor>: photos the team sent to Galeri (a Navigator's own; Panitia WAM: everyone's). */
@@ -1126,6 +1130,10 @@ export const mainWamAdminApi = {
   awardTables: `${MAIN_WAM_ADMIN_API}/meja-award-night`,
   /** PATCH {active?, closesAt?} → the board: show or hide the meal vote, or change until when it is open. */
   meals: `${MAIN_WAM_ADMIN_API}/makan`,
+  /** PUT {meal, version, accept?} → {saved, board} or {saved: false, affected}: one meal's place, hours, questions and dishes. */
+  mealsMenu: `${MAIN_WAM_ADMIN_API}/makan/menu`,
+  /** POST form {file} → {image}: a photo for a dish. */
+  mealsPhoto: `${MAIN_WAM_ADMIN_API}/makan/foto`,
   /** GET: one row per peserta with their meals, as a .csv. */
   mealsExport: `${MAIN_WAM_ADMIN_API}/makan/unduh`,
   /** POST {part: video|poster, mime, size, name}: an upload address for Wrapped's closing BOD video or its cover. */

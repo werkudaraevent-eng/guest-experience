@@ -1,4 +1,5 @@
 import { CARBON_FACTORS, type CarbonBasis, type CarbonResult } from "@/lib/main-wam/panitia/carbon";
+import type { CarbonExtra } from "@/lib/main-wam/panitia/carbon-extra";
 import type { CarbonInputs, MwTrip, TripDirection } from "@/lib/main-wam/types";
 
 /*
@@ -41,6 +42,8 @@ export type CarbonAdminData = {
   /** Mode demo: the rundown and trips are the sample ones. */
   demo: boolean;
   total: Pick<CarbonResult, "kg" | "tonnes" | "parts" | "hotelFrom"> | null;
+  /** What the panitia added in the app (Monitoring → Jejak karbon), newest first; no names. */
+  extras: Pick<CarbonExtra, "id" | "input">[];
   basis: CarbonBasis | null;
   bills: Pick<CarbonInputs, "listrikKwh" | "airM3" | "lpgKg" | "sampahKg">;
   trips: CarbonAdminTrip[];
@@ -78,5 +81,5 @@ export const CARBON_ADMIN_FACTORS = [
   { label: "Listrik hotel", unit: "per kWh", value: CARBON_FACTORS.listrikPerKwh },
   { label: "Air hotel", unit: "per m³", value: CARBON_FACTORS.airPerM3 },
   { label: "LPG hotel", unit: "per kg", value: CARBON_FACTORS.lpgPerKg },
-  { label: "Sampah hotel", unit: "per kg", value: CARBON_FACTORS.sampahPerKg },
+  { label: "Sampah", unit: "per kg, tagihan hotel dan catatan panitia", value: CARBON_FACTORS.sampahPerKg },
 ] as const;

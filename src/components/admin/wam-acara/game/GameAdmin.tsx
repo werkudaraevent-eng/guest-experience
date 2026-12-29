@@ -14,27 +14,25 @@ import {
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
-import { cluesReady, playNote, type ClueView } from "@/lib/main-wam/gts-clue";
-import { plainName } from "@/lib/main-wam/gts-nama";
+import { playNote } from "@/lib/main-wam/gts-clue";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
 import { KARAOKE_SCORE_MAX, KARAOKE_SCORES, nextTurnTime } from "@/lib/main-wam/karaoke";
 import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { GtsBank } from "./GtsBank";
+import { GtsPeople, missingOf } from "./GtsPeople";
 import { GtsPlay } from "./GtsPlay";
-import { cluesText, fiveClues, SpotClues } from "./SpotClues";
 import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
 import { Choice, CriteriaFields, SidesFields } from "./PenilaianEditor";
-import { squarePhoto } from "./square-photo";
 import { VoteTab } from "./VoteTab";
 
 // Kuis live has its own page tab (tabs.ts, mainWamModuleTabs); it is not repeated here (24 Dec 2026).
 type Tab = "gts" | "karaoke" | "bingo" | "wahana" | "vote" | "wlm";
 
-/** `clues`: always five rows, for the kategori Foto teman (Guess the Person). */
-type SpotDraft = { id?: string; name: string; clues: ClueView[]; category: GtsSpotCategory; distractors: string[]; active: boolean; imageUrl: string | null };
+/** A photo of Guess the Spot; the colleagues of Guess the Person have their own form (GtsPeople.tsx). */
+type SpotDraft = { id?: string; name: string; category: GtsSpotCategory; distractors: string[]; active: boolean; imageUrl: string | null };
 type RideDraft = {
   id?: string; name: string; tier: RideTier; points: number; heightReq: string; photoRule: string;
   slotsPerGroup: number; active: boolean; reserve: boolean; imageUrl: string | null; about: string;
@@ -72,7 +70,7 @@ function Photo({ url, alt, large = false }: { url: string | null; alt: string; l
 }
 
 function spotDraft(spot: GameAdminData["spots"][number]): SpotDraft {
-  return { ...spot, clues: fiveClues(spot.clues), distractors: [...spot.distractors, "", "", ""].slice(0, 3) };
+  return { id: spot.id, name: spot.name, category: spot.category, active: spot.active, imageUrl: spot.imageUrl, distractors: [...spot.distractors, "", "", ""].slice(0, 3) };
 }
 
 /**
@@ -98,6 +96,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
   const groupName = (id: string | null) => data.groups.find(group => group.id === id)?.name ?? "-";
   const spotsById = new Map(data.spots.map(spot => [spot.id, spot]));
+  const places = data.spots.filter(spot => spot.category !== "teman");
 
   function apply(next: GameAdminData) {
     setData(next);
@@ -132,11 +131,10 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     }
   }
 
-  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>, kind: PhotoKind, id: string | undefined, onUrl: (url: string | null) => void, square: boolean) {
-    const picked = event.target.files?.[0];
+  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>, kind: PhotoKind, id: string | undefined, onUrl: (url: string | null) => void) {
+    const file = event.target.files?.[0];
     event.target.value = "";
-    if (!picked) return;
-    const file = square ? await squarePhoto(picked) : picked;
+    if (!file) return;
     if (preview) { onUrl(URL.createObjectURL(file)); return; }
     if (!id) return;
     setBusy(true);
@@ -162,23 +160,19 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
     }
   }
 
-  function photoPicker(kind: PhotoKind, id: string | undefined, onUrl: (url: string | null) => void, square = false) {
+  function photoPicker(kind: PhotoKind, id: string | undefined, onUrl: (url: string | null) => void) {
     if (!preview && !id) return <span className={css.subText}>Simpan dulu, lalu tambahkan foto.</span>;
     return (
       <label className={css.secondaryBtn} aria-disabled={busy}>
         <ImagePlus size={16} aria-hidden /> Ganti foto
-        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => void uploadPhoto(e, kind, id, onUrl, square)} />
+        <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={e => void uploadPhoto(e, kind, id, onUrl)} />
       </label>
     );
   }
 
   async function saveSpot(draft: SpotDraft) {
-    const person = draft.category === "teman";
     const ok = await send(
-      {
-        action: "spot_save", id: draft.id, name: draft.name.trim(), category: draft.category, active: draft.active,
-        distractors: person ? [] : draft.distractors.map(d => d.trim()).filter(Boolean), ...(person && data.bank ? { clues: draft.clues.map(clue => clue.text.trim()) } : {}),
-      },
+      { action: "spot_save", id: draft.id, name: draft.name.trim(), category: draft.category, active: draft.active, distractors: draft.distractors.map(d => d.trim()).filter(Boolean) },
       draft.id ? `Spot "${draft.name}" diperbarui.` : `Spot "${draft.name}" ditambahkan. Sekarang tambahkan fotonya.`,
     );
     if (ok) setEditingSpot(null);
@@ -251,13 +245,17 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
       {tab === "gts" && (
         <section className={css.wrap}>
+          <GtsPeople
+            data={data} preview={preview} busy={busy} send={send} onSaved={next => { setNotice(null); apply(next); }}
+            onDelete={spot => void remove(`Hapus ${spot.name}?`, "Nama, foto, dan kelima cluenya hilang dari Guess the Person.", "Hapus orang", { action: "spot_delete", id: spot.id }, `${spot.name} dihapus dari Guess the Person.`)}
+          />
           <div className={css.card}>
             <div className={css.cardHead}>
               <div>
-                <h2 className={css.cardTitle}>Bank foto ({data.spots.length})</h2>
-                <p className={css.cardSub}>Guess the Person memakai kategori Foto teman: satu orang per foto, dengan lima clue. Guess the Spot memakai kategori lain, dengan nama jawaban dan pengecoh.</p>
+                <h2 className={css.cardTitle}>Foto di Guess the Spot ({places.length})</h2>
+                <p className={css.cardSub}>Tiap foto punya nama jawaban dan tiga pengecoh.</p>
               </div>
-              <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => setEditingSpot({ name: "", clues: fiveClues(), category: "lokasi", distractors: ["", "", ""], active: true, imageUrl: null })}>
+              <button type="button" className={css.primaryBtn} disabled={busy} onClick={() => setEditingSpot({ name: "", category: "lokasi", distractors: ["", "", ""], active: true, imageUrl: null })}>
                 <Plus size={16} aria-hidden /> Tambah spot
               </button>
             </div>
@@ -267,30 +265,20 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                 <h3 className={css.cardTitle}>{editingSpot.id ? "Ubah spot" : "Spot baru"}</h3>
                 <div className={css.actionRow}>
                   <Photo url={editingSpot.imageUrl} alt={editingSpot.name || "Pratinjau spot"} large />
-                  {photoPicker("spot", editingSpot.id, url => setEditingSpot(current => (current ? { ...current, imageUrl: url } : current)), editingSpot.category === "teman")}
-                  {editingSpot.category === "teman" && (preview || editingSpot.id) && <span className={css.subText}>Foto wajah, tampil sesudah peserta menebak. Dipotong persegi, jadi pastikan wajahnya di tengah.</span>}
+                  {photoPicker("spot", editingSpot.id, url => setEditingSpot(current => (current ? { ...current, imageUrl: url } : current)))}
                 </div>
                 <div className={css.formGrid}>
-                  {editingSpot.category !== "teman" && (
-                    <label className={css.field}>
-                      Nama jawaban
-                      <input className={css.input} value={editingSpot.name} maxLength={80} onChange={e => setEditingSpot({ ...editingSpot, name: e.target.value })} placeholder="Contoh: Alun-Alun Kota Batu" />
-                    </label>
-                  )}
-                  {editingSpot.category === "teman" && (
-                    <label className={css.field}>
-                      Nama lengkap
-                      <input className={css.input} value={editingSpot.name} maxLength={80} list="gts-nama-peserta" onChange={e => setEditingSpot({ ...editingSpot, name: e.target.value })} placeholder="Ketik, lalu pilih dari daftar peserta" />
-                    </label>
-                  )}
-                  <datalist id="gts-nama-peserta">{data.wlm.map(person => <option key={person.employeeId} value={person.name}>{person.group}</option>)}</datalist>
+                  <label className={css.field}>
+                    Nama jawaban
+                    <input className={css.input} value={editingSpot.name} maxLength={80} onChange={e => setEditingSpot({ ...editingSpot, name: e.target.value })} placeholder="Contoh: Alun-Alun Kota Batu" />
+                  </label>
                   <label className={css.field}>
                     Kategori
                     <select className={css.select} value={editingSpot.category} onChange={e => setEditingSpot({ ...editingSpot, category: e.target.value as GtsSpotCategory })}>
-                      {Object.entries(CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      {Object.entries(CATEGORY_LABELS).filter(([value]) => value !== "teman").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </label>
-                  {editingSpot.category !== "teman" && [0, 1, 2].map(i => (
+                  {[0, 1, 2].map(i => (
                     <label key={i} className={css.field}>
                       Pengecoh {i + 1}
                       <input
@@ -306,31 +294,27 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                     </label>
                   ))}
                 </div>
-                {editingSpot.category === "teman" && (
-                  <SpotClues id={editingSpot.id} clues={editingSpot.clues} ready={data.bank} preview={preview} busy={busy} send={send} onSaved={apply} onNotice={setNotice}
-                    onChange={(index, patch) => setEditingSpot(current => (current ? { ...current, clues: current.clues.map((clue, at) => (at === index ? { ...clue, ...patch } : clue)) } : current))} />
-                )}
                 <label className={css.checkRow}>
                   <input type="checkbox" checked={editingSpot.active} onChange={e => setEditingSpot({ ...editingSpot, active: e.target.checked })} />
                   Spot aktif dipakai di sesi
                 </label>
                 <div className={css.actionRow}>
-                  <button type="button" className={css.primaryBtn} disabled={busy || !(editingSpot.category === "teman" ? plainName(editingSpot.name) : editingSpot.name.trim())} onClick={() => void saveSpot(editingSpot)}>Simpan spot</button>
+                  <button type="button" className={css.primaryBtn} disabled={busy || !editingSpot.name.trim()} onClick={() => void saveSpot(editingSpot)}>Simpan spot</button>
                   <button type="button" className={css.secondaryBtn} onClick={() => setEditingSpot(null)}>Batal</button>
                 </div>
               </div>
             )}
 
-            {data.spots.length === 0 ? (
+            {places.length === 0 ? (
               <Empty icon={<MapPin size={28} aria-hidden />} title="Belum ada spot">Tambah spot pertama: foto, nama jawaban, dan tiga pengecoh.</Empty>
             ) : (
               <div className={css.tableWrap}>
                 <table className={css.table}>
                   <thead>
-                    <tr><th>Foto &amp; Jawaban</th><th>Kategori</th><th>Pengecoh atau clue</th><th>Status</th><th>Aksi</th></tr>
+                    <tr><th>Foto &amp; Jawaban</th><th>Kategori</th><th>Pengecoh</th><th>Status</th><th>Aksi</th></tr>
                   </thead>
                   <tbody>
-                    {data.spots.map(spot => (
+                    {places.map(spot => (
                       <tr key={spot.id}>
                         <td>
                           <div className={css.thumbCell}>
@@ -339,7 +323,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                           </div>
                         </td>
                         <td><span className={css.pillNeutral}>{CATEGORY_LABELS[spot.category] ?? spot.category}</span></td>
-                        <td className={css.subText}>{spot.category === "teman" ? cluesText(spot.clues) : spot.distractors.filter(Boolean).join(", ") || "-"}</td>
+                        <td className={css.subText}>{spot.distractors.filter(Boolean).join(", ") || "-"}</td>
                         <td><span className={spot.active ? css.pillOk : css.pillNeutral}>{spot.active ? "Aktif" : "Nonaktif"}</span></td>
                         <td>
                           <div className={css.actionRow}>
@@ -380,31 +364,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
 
           {data.gtsSessions.map(s => {
             const person = s.levels.some(l => l.spotId && spotsById.get(l.spotId)?.category === "teman");
-            return (
-            <div key={s.id} className={css.card}>
-              <div className={css.cardHead}>
-                <div className={css.actionRow}>
-                  <h3 className={css.cardTitle}>{s.title}</h3>
-                  <label className={css.field}>Ubah nama<input
-                    key={`${s.id}-${s.title}`} className={css.input} defaultValue={s.title} maxLength={80} disabled={busy} aria-label={`Ubah nama ${s.title}`}
-                    onBlur={e => { const title = e.target.value.trim(); if (title && title !== s.title) void send({ action: "gts_session_rename", id: s.id, title }, `Nama game menjadi "${title}".`); }}
-                  /></label>
-                  {s.window && <span className={css.cardSub}>{s.window}</span>}
-                </div>
-                <div className={css.actionRow}>
-                  <select
-                    className={css.select}
-                    aria-label={`Status ${s.title}`}
-                    value={s.status}
-                    disabled={busy}
-                    onChange={e => void send({ action: "gts_session_status", id: s.id, status: e.target.value as GameStatus }, `Status ${s.title}: ${STATUS_LABELS[e.target.value as GameStatus]}.`)}
-                  >
-                    {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                  <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus game ${s.title}?`, "Game dan kelima slotnya ikut terhapus.", "Hapus game", { action: "gts_session_delete", id: s.id }, `Game "${s.title}" dihapus.`)} aria-label={`Hapus ${s.title}`}><Trash2 size={14} aria-hidden /></button>
-                </div>
-              </div>
-              <GtsPlay key={`${s.note}-${s.autoOpenAt}`} session={s} person={person} fallback={playNote("", person)} ready={data.bank} busy={busy} send={send} />
+            const lineup = <>
               {person && <p className={css.cardSub}>Jumlah slot yang terisi menentukan berapa orang yang ditebak tiap peserta. Yang fotonya atau lima cluenya belum lengkap tidak dimainkan.</p>}
               <div className={css.tableWrap}>
                 <table className={css.table}>
@@ -427,10 +387,10 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                           <td>
                             <select className={css.select} aria-label={`Spot ${s.title} ${l.label}`} value={l.spotId ?? ""} disabled={busy} onChange={e => slot({ spotId: e.target.value || null })}>
                               <option value="">Belum dipilih</option>
-                              {data.spots.map(sp => <option key={sp.id} value={sp.id}>{sp.name} ({CATEGORY_LABELS[sp.category] ?? sp.category}){sp.active ? "" : " · nonaktif"}</option>)}
+                              {(person ? data.spots.filter(sp => sp.category === "teman") : data.spots).map(sp => <option key={sp.id} value={sp.id}>{sp.name}{person ? "" : ` (${CATEGORY_LABELS[sp.category] ?? sp.category})`}{sp.active ? "" : " · nonaktif"}</option>)}
                             </select>
-                            {chosen && !chosen.imageUrl && <div className={css.subText}>Spot ini belum punya foto.</div>}
-                            {chosen?.category === "teman" && !cluesReady(chosen.clues) && <div className={css.subText}>{cluesText(chosen.clues)}.</div>}
+                            {chosen && chosen.category !== "teman" && !chosen.imageUrl && <div className={css.subText}>Spot ini belum punya foto.</div>}
+                            {chosen?.category === "teman" && missingOf(chosen) && <div className={css.subText}>Masih kurang {missingOf(chosen)}.</div>}
                           </td>
                           {!person && <td>
                             <input
@@ -454,6 +414,33 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                 </table>
               </div>
               <GtsBank session={s} spots={data.spots} ready={data.bank} busy={busy} send={send} />
+            </>;
+            return (
+            <div key={s.id} className={css.card}>
+              <div className={css.cardHead}>
+                <div className={css.wrapRow}>
+                  <h3 className={css.cardTitle}>{s.title}</h3>
+                  <label className={css.field}>Ubah nama<input
+                    key={`${s.id}-${s.title}`} className={css.input} defaultValue={s.title} maxLength={80} disabled={busy} aria-label={`Ubah nama ${s.title}`}
+                    onBlur={e => { const title = e.target.value.trim(); if (title && title !== s.title) void send({ action: "gts_session_rename", id: s.id, title }, `Nama game menjadi "${title}".`); }}
+                  /></label>
+                  {s.window && <span className={css.cardSub}>{s.window}</span>}
+                </div>
+                <div className={css.actionRow}>
+                  <select
+                    className={css.select}
+                    aria-label={`Status ${s.title}`}
+                    value={s.status}
+                    disabled={busy}
+                    onChange={e => void send({ action: "gts_session_status", id: s.id, status: e.target.value as GameStatus }, `Status ${s.title}: ${STATUS_LABELS[e.target.value as GameStatus]}.`)}
+                  >
+                    {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                  <button type="button" className={css.dangerBtn} disabled={busy} onClick={() => void remove(`Hapus game ${s.title}?`, "Game dan kelima slotnya ikut terhapus.", "Hapus game", { action: "gts_session_delete", id: s.id }, `Game "${s.title}" dihapus.`)} aria-label={`Hapus ${s.title}`}><Trash2 size={14} aria-hidden /></button>
+                </div>
+              </div>
+              <GtsPlay key={`${s.note}-${s.autoOpenAt}`} session={s} person={person} fallback={playNote("", person)} ready={data.bank} busy={busy} send={send} />
+              {person ? <details className={css.more}><summary>Berapa orang yang ditebak, dan siapa saja di game ini</summary><div className={css.wrap}>{lineup}</div></details> : lineup}
             </div>
             );
           })}

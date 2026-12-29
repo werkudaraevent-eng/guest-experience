@@ -45,38 +45,53 @@
 .main { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; outline: none; padding-bottom: var(--mw-safe-bottom); }
 /* A kept screen's place (KeptScreens.tsx): one line at the top, taking no room. */
 .keptPlace { flex: none; height: 1px; margin-bottom: -1px; }
-.app[data-mw-nav] .main { padding-bottom: calc(var(--mw-nav-h) + var(--mw-safe-bottom) + var(--mw-space-8)); }
+.app[data-mw-nav] .main { padding-bottom: calc(var(--mw-nav-clear) + var(--mw-space-16)); }
 .app:has([data-mw-hide-nav]) .main { padding-bottom: 0; }
 
-/* Bottom bar: white surface, 1 px top border, red top indicator bar (24x3) on active tab. */
+/* Menu bawah melayang (pemilik, 29 Des 2026): pil putih di atas krem, tab aktif di atas alas persik yang bergeser. Bayangan hanya di sini, karena hanya pil ini yang mengambang. */
 .nav {
-  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 30; width: min(100%, var(--mw-column));
-  display: flex; padding: 0 var(--mw-space-8) var(--mw-safe-bottom);
-  background: var(--mw-surface); border-top: 1px solid var(--mw-outline);
+  --mw-nav-pad: 6px;
+  position: fixed; bottom: var(--mw-nav-gap); left: 50%; transform: translateX(-50%); z-index: 30;
+  width: calc(min(100%, var(--mw-column)) - 2 * var(--mw-space-12)); height: var(--mw-nav-h);
+  display: flex; padding: var(--mw-nav-pad);
+  background: var(--mw-surface); border-radius: var(--mw-radius-full);
+  box-shadow: 0 0 0 1px var(--mw-outline), var(--mw-elev-2);
 }
-.app:has([data-mw-hide-nav]) .nav { display: none; }
+/* The active tab's bed: one tab wide, moved by the tab's place (BottomNav sets --nav-tab and --nav-tabs). */
+.nav[data-lit]::before {
+  content: ""; position: absolute; top: var(--mw-nav-pad); bottom: var(--mw-nav-pad); left: var(--mw-nav-pad);
+  width: calc((100% - 2 * var(--mw-nav-pad)) / var(--nav-tabs)); transform: translateX(calc(100% * var(--nav-tab)));
+  border-radius: var(--mw-radius-full); background: var(--mw-primary-container);
+  transition: transform var(--mw-motion-base);
+}
+/* Five or six tabs (panitia, Navigator WAM): the names are wider than a bed, so the bed sits behind the icon only and the corners are squarer. */
+.nav[data-many] { border-radius: var(--mw-radius-24); }
+.nav[data-many]::before { bottom: auto; height: 30px; }
+.nav[data-many] .item { border-radius: var(--mw-radius-16); }
+@media (max-width: 359.98px) { .nav[data-many] { width: calc(100% - 2 * var(--mw-space-8)); } .nav[data-many] .label { letter-spacing: -0.02em; } }
+/* What scrolls behind the pill fades into the page, so half a line of text never shows under it. */
+.app[data-mw-nav] .column::after {
+  content: ""; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 24; pointer-events: none;
+  width: min(100%, var(--mw-column)); height: calc(var(--mw-nav-clear) + var(--mw-space-16));
+  background: linear-gradient(to top, var(--mw-bg) var(--mw-nav-gap), transparent);
+}
+.app:has([data-mw-hide-nav]) .nav, .app:has([data-mw-hide-nav]) .column::after { display: none; }
 .item {
-  position: relative; flex: 1 1 0; min-width: 0; height: var(--mw-nav-h); display: flex; flex-direction: column; align-items: center; padding-top: 1px; gap: var(--mw-space-4);
-  color: var(--mw-text-2); text-decoration: none; -webkit-tap-highlight-color: transparent;
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: var(--mw-radius-full); color: var(--mw-text-2); text-decoration: none; -webkit-tap-highlight-color: transparent;
+  transition: color var(--mw-motion-fast);
 }
-.item::before {
-  content: ""; width: 24px; height: 3px; border-radius: 2px; background: transparent;
-  transition: background-color var(--mw-motion-fast);
-}
-.item:focus-visible { outline-offset: -4px; border-radius: var(--mw-radius-12); }
-.ind { position: relative; width: 48px; height: 28px; display: flex; align-items: center; justify-content: center; margin-top: 4px; }
+.item:focus-visible { outline-offset: -3px; }
+.ind { position: relative; width: 48px; height: 26px; display: flex; align-items: center; justify-content: center; transition: transform var(--mw-motion-press); }
 .ind > svg { width: 24px; height: 24px; stroke-width: 1.75; }
-.label { position: relative; font: var(--mw-type-caption-strong); letter-spacing: 0.02em; white-space: nowrap; }
+.label { position: relative; font: var(--mw-type-caption-strong); white-space: nowrap; }
 .item[aria-current="page"] { color: var(--mw-primary-strong); }
-.item[aria-current="page"]::before { background: var(--mw-primary); }
-.item[aria-current="page"] .label { color: var(--mw-primary-strong); }
-.item:active .ind { opacity: 0.72; }
-.badge { position: absolute; left: 36px; top: 2px; transform: translate(-50%, -50%); }
+.item:active .ind { transform: scale(0.92); }
+.badge { position: absolute; left: 36px; top: 4px; transform: translate(-50%, -50%); }
 @media (max-width: 239.98px) {
-  .item { justify-content: center; padding-top: 0; }
-  .ind { width: 100%; max-width: 56px; margin-top: 0; }
+  .ind { width: 100%; max-width: 56px; }
   .label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .badge { top: 10px; left: min(36px, 80%); }
+  .badge { left: min(36px, 80%); }
 }
 
 .content { display: flex; flex-direction: column; gap: var(--mw-space-16); padding: var(--mw-space-12) var(--mw-space-16) var(--mw-space-24); }
@@ -86,5 +101,5 @@
 .failedActions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--mw-space-8); }
 
 @media (prefers-reduced-motion: reduce) {
-  .topSticky, .compact, .item::before { transition: none; }
+  .topSticky, .compact, .nav[data-lit]::before, .item, .ind { transition: none; }
 }

@@ -1,0 +1,10 @@
+/* The small table of who has played, on the panitia's phone. Tokens only. */
+.table { width: 100%; border-collapse: collapse; font: var(--mw-type-body-small); color: var(--mw-text-1); }
+.table th, .table td { padding: var(--mw-space-8) 0; text-align: left; vertical-align: top; }
+.table th + th, .table th + td, .table td + td { padding-left: var(--mw-space-12); }
+.table thead th { font: var(--mw-type-label); color: var(--mw-text-2); }
+.table tbody tr { border-top: 1px solid var(--mw-outline); }
+.table tbody th { width: 100%; font: var(--mw-type-body-small); overflow-wrap: anywhere; }
+.table tbody th > span, .table tbody th > small { display: block; }
+.table small { font: inherit; color: var(--mw-text-2); }
+.table td { white-space: nowrap; font-variant-numeric: tabular-nums; }

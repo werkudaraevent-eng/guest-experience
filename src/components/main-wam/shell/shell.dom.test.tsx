@@ -45,6 +45,14 @@ describe("BottomNav", () => {
     expect(screen.getByRole("link", { name: "Saya, ada yang baru" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Agenda" })).toBeTruthy();
     expect(document.querySelector("[aria-current]")).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Navigasi utama" }).hasAttribute("data-lit")).toBe(false);
+  });
+
+  it("puts the moving bed under the current tab, one tab wide", () => {
+    render(<BottomNav current="momen" field="monitoring" />);
+    const bar = screen.getByRole("navigation", { name: "Navigasi utama" });
+    expect(bar.hasAttribute("data-lit")).toBe(true);
+    expect([bar.style.getPropertyValue("--nav-tab"), bar.style.getPropertyValue("--nav-tabs")]).toEqual(["2", "5"]);
   });
 });
 

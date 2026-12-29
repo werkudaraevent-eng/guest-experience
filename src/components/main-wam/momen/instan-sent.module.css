@@ -1,0 +1,18 @@
+/* The popup after an Instan is sent, on the kit's dialog card (ui/sheet.module.css). Tokens only. */
+.inner { display: flex; flex-direction: column; align-items: center; gap: var(--mw-space-8); text-align: center; }
+.photo { position: relative; flex: none; display: block; width: 112px; aspect-ratio: 4 / 5; margin-bottom: var(--mw-space-12); border-radius: var(--mw-radius-24); background: var(--mw-surface-2); }
+.photo > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.photo > i {
+  position: absolute; right: -10px; bottom: -10px; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--mw-success); color: var(--mw-surface); box-shadow: 0 0 0 3px var(--mw-surface);
+}
+.photo[data-waiting] > i { background: var(--mw-warning); }
+.photo > i > svg { width: 20px; height: 20px; }
+.title { margin: 0; font: var(--mw-type-headline); letter-spacing: var(--mw-ls-headline); outline: none; overflow-wrap: anywhere; }
+.body { margin: 0; display: flex; flex-direction: column; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.actions { align-self: stretch; display: flex; flex-direction: column; gap: var(--mw-space-4); margin-top: var(--mw-space-12); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] { animation: pop 220ms var(--mw-ease-decelerate); }
+}
+@keyframes pop { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }

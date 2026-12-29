@@ -44,14 +44,16 @@ export type PersonalCarbonData = {
   hotelAverageKg: number;
   /** The hotel's four bills are in: the hotel part is the bills', split evenly. */
   hotelFromBills: boolean;
+  /** The person's even share of what the panitia added (carbon-extra.ts), kg; left out: nothing added. */
+  extra?: { makan: number; perjalanan: number; sampah: number };
 };
 
-/** The parts of one person's footprint: WAM 2026's three, and "perangkat" (laptop and phone charges) as in Pra WAM. */
-export const PERSONAL_SOURCES = ["hotel", "perjalanan", "makan", "perangkat"] as const;
+/** The parts of one person's footprint: WAM 2026's three, "perangkat" (laptop and phone charges) as in Pra WAM, and their share of the waste the panitia weighed. */
+export const PERSONAL_SOURCES = ["hotel", "perjalanan", "makan", "perangkat", "sampah"] as const;
 export type PersonalSource = (typeof PERSONAL_SOURCES)[number];
 
-/** The calculator's tiles in kg (Pra WAM's calculatorTiles, the room being WAM 2026's hotel part). */
-export type PersonalTiles = { perjalanan: number; kamar: number; makan: number; botol: number; laptop: number; hp: number };
+/** The page's rows in kg (Pra WAM's calculatorTiles, the room being WAM 2026's hotel part); `tambahan`: the share of everything the panitia added. */
+export type PersonalTiles = { perjalanan: number; kamar: number; makan: number; botol: number; laptop: number; hp: number; tambahan: number };
 
 export type PersonalCarbonResult = {
   kg: number;
@@ -98,10 +100,12 @@ export function personalCarbonEstimate(data: PersonalCarbonData, answer?: Pick<C
   const hotel = hotelFrom === "kamar" ? (positive(data.nights) * f.hotelPerKamarMalam) / positive(data.roomOccupants) : positive(data.hotelAverageKg);
   const tiles = calculatorTiles(input);
   const kmOf = (mode: CarbonLeg["mode"]) => legs.filter(leg => leg.mode === mode).reduce((sum, leg) => sum + leg.km, 0);
-  const kg = base.perjalanan + hotel + base.makan + base.perangkat;
+  const extra = { makan: positive(data.extra?.makan), perjalanan: positive(data.extra?.perjalanan), sampah: positive(data.extra?.sampah) };
+  const tambahan = extra.makan + extra.perjalanan + extra.sampah;
+  const kg = base.perjalanan + hotel + base.makan + base.perangkat + tambahan;
   return {
-    kg, parts: { hotel, perjalanan: base.perjalanan, makan: base.makan, perangkat: base.perangkat },
-    tiles: { perjalanan: tiles.perjalanan, kamar: hotel, makan: tiles.makan, botol: tiles.botol, laptop: tiles.laptop, hp: tiles.hp },
+    kg, parts: { hotel, perjalanan: base.perjalanan + extra.perjalanan, makan: base.makan + extra.makan, perangkat: base.perangkat, sampah: extra.sampah },
+    tiles: { perjalanan: tiles.perjalanan, kamar: hotel, makan: tiles.makan, botol: tiles.botol, laptop: tiles.laptop, hp: tiles.hp, tambahan },
     assumed: { perjalanan: !own && data.legs.some(leg => !leg.listed), hotel: hotelFrom === "rata" },
     hotelFrom,
     basis: {
@@ -129,8 +133,8 @@ export function personalCarbonDataFrom(input: {
   /** Trip ids the person has a seat on. */
   mySeats: ReadonlySet<string>;
   sessions: Pick<MwSession, "kind" | "status">[];
-  /** The event's total, for the hotel part shared evenly (bills, or a room that is not known). */
-  overall: Pick<CarbonResult, "parts" | "hotelFrom"> | null;
+  /** The event's total, for the parts shared evenly: the hotel (bills, or a room that is not known) and what the panitia added. */
+  overall: Pick<CarbonResult, "parts" | "hotelFrom" | "extra"> | null;
 }): PersonalCarbonData {
   const legs: PersonalLeg[] = [];
   for (const trip of input.trips) {
@@ -143,11 +147,13 @@ export function personalCarbonDataFrom(input: {
     legs.push({ mode: trip.kind, km, sharedBy: trip.kind === "bus" ? Math.max(1, riders / (positive(trip.vehicles) || 1)) : 1, listed: seats > 0 });
   }
   const people = positive(input.people);
+  const extra = people > 0 ? input.overall?.extra?.kg : undefined;
   return {
     legs, nights: positive(input.nights), roomOccupants: positive(input.roomOccupants),
     meals: input.sessions.filter(session => session.kind === "makan" && session.status === "terbit").length,
     hotelAverageKg: people > 0 && input.overall ? input.overall.parts.hotel / people : 0,
     hotelFromBills: input.overall?.hotelFrom === "tagihan",
+    ...(extra ? { extra: { makan: extra.makan / people, perjalanan: extra.perjalanan / people, sampah: extra.sampah / people } } : {}),
   };
 }
 
@@ -223,6 +229,7 @@ function personalNote(key: PersonalSource, result: PersonalCarbonResult, lang: L
       basis.laptopHours > 0 ? t(lang, "peserta.carbon.me.note.laptop", { n: number(lang, basis.laptopHours) }) : "",
       basis.phoneCharges > 0 ? t(lang, "peserta.carbon.me.note.phone", { n: number(lang, basis.phoneCharges) }) : "",
     ].filter(Boolean).join(" · ");
+    case "sampah": return t(lang, "peserta.carbon.me.note.shared");
   }
 }
 

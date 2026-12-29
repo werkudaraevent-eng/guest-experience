@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LAYAR_GAMES } from "./layar";
+import { INSTAN_GAP_MAX, INSTAN_GAP_MINUTES } from "./momen/filters";
 import {
   MAIN_WAM_MODES, MAIN_WAM_MODULES, MAX_TRIP_GUESTS, THEME_COLOR_KEYS, THEME_IMAGE_SLOTS,
   type CarbonInputs, type MainWamContacts, type MainWamEventInfo, type MainWamMode, type MainWamModule, type MainWamSettings, type MainWamThemeSettings,
@@ -69,6 +70,8 @@ export function parseModuleConfig(value: unknown): ModuleConfig {
     ...(raw.klasemenTampil === true ? { klasemenTampil: true } : {}),
     // Nomor kamar: only `true` shares it; left out until check-in.
     ...(raw.nomorKamar === true ? { nomorKamar: true } : {}),
+    // Jeda unggah Instan: whole minutes; left out when it is the default or cannot be read.
+    ...(Number.isInteger(raw.instanJeda) && (raw.instanJeda as number) >= 0 && (raw.instanJeda as number) <= INSTAN_GAP_MAX && raw.instanJeda !== INSTAN_GAP_MINUTES ? { instanJeda: raw.instanJeda as number } : {}),
     ...parseLayar(raw.layar),
     ...parseSpill(raw.spill),
     ...parseTripGuests(raw.kursiTamu),
@@ -223,6 +226,8 @@ export function settingsPatch(current: MainWamSettings, input: SettingsInput): R
     ...(current.moduleConfig.spill ? { spill: current.moduleConfig.spill } : {}),
     // Saved from Admin → Kamar.
     ...(current.moduleConfig.nomorKamar ? { nomorKamar: true } : {}),
+    // Saved from Admin → Misi → Pengaturan.
+    ...(current.moduleConfig.instanJeda !== undefined ? { instanJeda: current.moduleConfig.instanJeda } : {}),
     // Saved from Perjalanan → Atur kursi.
     ...(current.moduleConfig.kursiTamu ? { kursiTamu: current.moduleConfig.kursiTamu } : {}),
   };

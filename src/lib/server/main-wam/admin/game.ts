@@ -28,7 +28,7 @@ import { noteGtsOpened, openDueGames } from "../gts";
 import { layarLinks, replaceLayarLinks } from "../layar";
 import { controlVote, readBallots, readOptions, readSessions, saveVote, VOTE_SETTINGS_MIGRATION } from "../vote";
 import { adminFail, db } from "./common";
-import { clueColumn, openGame, readBank, readGames, readSpots, saveCluePhoto, saveWhen, spotFiles } from "./kereta";
+import { clueColumn, handOn, heldSlots, joinGame, openGame, readBank, readGames, readSpots, saveCluePhoto, saveWhen, spotFiles } from "./kereta";
 
 /*
  * Admin WAM 2026 → Game dan WLM, from the game tables of migrations 202612190003 and 0005. Every
@@ -239,12 +239,18 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
         const result = await client.from("mw_gts_spots").update(values).eq("id", input.id).select("id");
         check(result);
         if (!result.data?.length) throw new ServiceError(404, "Spot tidak ditemukan. Muat ulang halaman.");
+        if (person && input.gameId) await joinGame(input.gameId, input.id);
+      } else if (person && input.gameId) {
+        const created = await client.from("mw_gts_spots").insert(values).select("id").single();
+        check(created);
+        await joinGame(input.gameId, str((created.data as Row).id));
       } else check(await client.from("mw_gts_spots").insert(values));
       break;
     }
     case "spot_delete": {
-      const files = await spotFiles(input.id);
+      const [files, held] = [await spotFiles(input.id), await heldSlots(input.id)];
       check(await client.from("mw_gts_spots").delete().eq("id", input.id), { inUse: IN_USE });
+      await handOn(held);
       await removeStored(files);
       break;
     }

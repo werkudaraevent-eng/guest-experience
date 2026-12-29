@@ -22,7 +22,7 @@ import css from "./navigator-karbon.module.css";
  * and "Simpan untuk <nama>"; once saved the person leaves the list. Someone who filled it meanwhile (409) leaves the
  * list too, with their answer untouched. Built from the kit and the calculator's own chips (karbon.module.css).
  */
-export function NavigatorCarbonScreen({ initial }: { initial: NavigatorCarbonList | null }) {
+export function NavigatorCarbonScreen({ initial, top }: { initial: NavigatorCarbonList | null; /** Kelola: what stands above the list (the panitia's Tambahan acara). */ top?: ReactNode }) {
   const t = useT();
   const { lang } = useLang();
   const toast = useToast();
@@ -41,7 +41,7 @@ export function NavigatorCarbonScreen({ initial }: { initial: NavigatorCarbonLis
     return people.filter(person => `${person.name} ${person.department}`.toLocaleLowerCase("id").includes(words));
   }, [people, query]);
 
-  if (!initial) return <ScreenContent><Banner tone="error">{t("navigator.karbon.loadError")}</Banner></ScreenContent>;
+  if (!initial) return <ScreenContent>{top}<Banner tone="error">{t("navigator.karbon.loadError")}</Banner></ScreenContent>;
 
   const total = initial.total;
   const left = people.length;
@@ -73,6 +73,7 @@ export function NavigatorCarbonScreen({ initial }: { initial: NavigatorCarbonLis
   }
 
   return <ScreenContent>
+    {top}
     <Card as="section" aria-label={t("navigator.karbon.summary.eyebrow")}>
       <div className={css.summary}>
         <EyebrowLabel>{t("navigator.karbon.summary.eyebrow")}</EyebrowLabel>

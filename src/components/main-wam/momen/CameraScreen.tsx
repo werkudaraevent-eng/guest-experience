@@ -13,7 +13,7 @@ import { originalName } from "@/lib/main-wam/momen/editor";
 import { demoPicture } from "@/lib/main-wam/momen/viewer";
 import { ensureDisplayableFile, isHeicFile } from "@/lib/main-wam/momen/heic";
 import { acceptPhotos, sourceProblem } from "@/lib/pra-wam/photo";
-import { CAPTION_MAX, GALLERY_PICK_MAX, INSTAN_GAP_MINUTES } from "@/lib/main-wam/momen/filters";
+import { CAPTION_MAX, GALLERY_PICK_MAX } from "@/lib/main-wam/momen/filters";
 import { DEFAULT_TEXT_CARD_FONT, DEFAULT_TEXT_CARD_PRESET, renderTextCardFile, TEXT_CARD_FONTS, TEXT_CARD_PRESETS, textCardFont, textCardPreset, type TextCardFontId, type TextCardPresetId } from "@/lib/main-wam/momen/text-card";
 import { UMUM } from "@/lib/main-wam/momen/types";
 import type { QueueItem } from "@/lib/main-wam/momen/queue";
@@ -29,6 +29,7 @@ import { applyLook, decodeFile, frameFile, PhotoProblem, prepareInTurn, prepareM
 import { MomenPointHint, NavigatorPhotoHint } from "@/components/main-wam/poin/PointHint";
 import type { PointRules } from "@/lib/main-wam/poin";
 import { PhotoEditor, type EditorPhoto, type EditorResult } from "./PhotoEditor";
+import { instanSent } from "./instanSent";
 import { saveOriginal } from "./saveFile";
 import { useShareLocation, type ShareMode, type SharedFix } from "./useShareLocation";
 import { MomenQueueRunner, useMomenQueue } from "./upload/QueueRunner";
@@ -50,7 +51,8 @@ import css from "./camera.module.css";
  *
  * The camera sends to the page it was opened from (owner, 28 Dec 2026): from Momen a Timeline post (all of the above), from
  * Instan an Instan (`instan`): the shot or the one picture picked goes at once, with no editor, sign, status, tags or text
- * card, and the next one waits five minutes (counted down here, kept by the server).
+ * card, then the screen goes back to Instan, where a popup says so (InstanSentDialog). The next one waits for the pause Admin set
+ * (counted down here, kept by the server).
  *
  * A photo is made ready on the phone (4:5 JPEG, three sizes), saved in the queue and sent; the toast
  * "Terkirim ke semua peserta · Batalkan" runs 5 seconds, the server shows the photo to others after
@@ -108,7 +110,7 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   /** Navigator WAM (23 Des 2026): their photos earn no points; the editor says so instead of the points note. */
   asNavigator?: boolean;
   /** Opened from Instan: what is taken here is an Instan. `nextAt`: when this person may send the next one (null: now). */
-  instan?: { nextAt: string | null } | null;
+  instan?: { nextAt: string | null; /** The pause between two, set by Admin. */ gapMinutes: number } | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -146,12 +148,13 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
   useEffect(() => { if (!demo) { if (store("local", TAG_KEY) === "tidak") setTagAsk(false); if (store("local", KEEP_KEY) === "tidak") setKeep(false); } }, [demo]);
   // Leaving the screen while the editor is open drops what it shows (the pictures are only here, nothing was sent).
   useEffect(() => () => { editRef.current?.photos.forEach(shot => { if (!demo) URL.revokeObjectURL(shot.url); }); }, [demo]);
-  // Instan: the five minutes since the last one, from the server, this visit, or one still waiting in the phone's queue.
-  const [instanNext, setInstanNext] = useState<string | null>(instan?.nextAt ?? null);
+  // Instan: the pause since the last one, from the server, or one still waiting in the phone's queue.
+  const instanNext = instan?.nextAt ?? null;
+  const instanGap = (instan?.gapMinutes ?? 0) * 60_000;
   const [clockNow, setClockNow] = useState(() => Date.parse(nowIso));
   const [sendingInstan, setSendingInstan] = useState(false);
   const queuedInstan = instan ? Math.max(0, ...queue.items.filter(item => item.instan).map(item => item.createdAt)) : 0;
-  const instanUntil = Math.max(instanNext ? Date.parse(instanNext) : 0, queuedInstan ? queuedInstan + INSTAN_GAP_MINUTES * 60_000 : 0);
+  const instanUntil = Math.max(instanNext ? Date.parse(instanNext) : 0, queuedInstan ? queuedInstan + instanGap : 0);
   const instanLeft = instan ? Math.max(0, instanUntil - clockNow) : 0;
   const counting = instanLeft > 0;
   useEffect(() => {
@@ -319,30 +322,32 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     startPointsPause();
   }
 
-  /** Instan: the picture goes as it is, at once; Batalkan (5 seconds) takes it back and gives the turn back too. */
+  /** Instan: the picture goes as it is, at once, and the screen goes back to Instan; the popup there has Batalkan (5 seconds). */
   async function sendInstan(source: File, fromGallery: boolean) {
     if (sendingInstan || counting) return;
     setSendingInstan(true);
     try {
       const problem = sourceProblem(source);
-      if (problem) { toast.show({ text: problem, tone: "error" }); return; }
+      if (problem) { toast.show({ text: problem, tone: "error" }); setSendingInstan(false); return; }
       const file = isHeicFile(source) ? await ensureDisplayableFile(source) : source;
       const prepared = await prepareInTurn(async () => prepareMomenPhoto(await decodeFile(file)));
       const [besar, kecil, ubin] = await Promise.all([prepared.besar.arrayBuffer(), prepared.kecil.arrayBuffer(), prepared.ubin.arrayBuffer()]);
-      const thumb = URL.createObjectURL(prepared.kecil);
       const at = nowMs();
       const server = at + clockOffset.current;
-      setLast(previous => { if (previous) URL.revokeObjectURL(previous); return thumb; });
-      setClockNow(server);
-      setInstanNext(new Date(server + INSTAN_GAP_MINUTES * 60_000).toISOString());
-      await deliver([{
-        clientId: newId(), batch: newId(), sessionId: null, takenAt: new Date(server).toISOString(), createdAt: at,
+      const clientId = newId(), deferred = navigator.onLine === false;
+      await momenQueue().add([{
+        clientId, batch: newId(), sessionId: null, takenAt: new Date(server).toISOString(), createdAt: at,
         width: prepared.width, height: prepared.height, besar, kecil, ubin, state: "antre", attempts: 0, nextAt: 0, error: null, offline: false, photoId: null,
-        deferred: navigator.onLine === false, tags: [], geo: null, gallery: fromGallery, instan: true, caption: null, cardText: null,
-      }], thumb, null);
+        deferred, tags: [], geo: null, gallery: fromGallery, instan: true, caption: null, cardText: null,
+      }]);
+      instanSent.tell({ clientId, thumb: URL.createObjectURL(prepared.kecil), at, next: at + instanGap, deferred });
+      stop();
+      // Opened straight at the camera (a saved link): there is no Instan screen behind it to go back to.
+      if (instanSent.visited()) router.back(); else router.replace(mainWamPath.instan());
     } catch (error) {
       toast.show({ text: error instanceof PhotoProblem ? error.message : t("momen.cam.unreadableShort"), tone: "error" });
-    } finally { setSendingInstan(false); }
+      setSendingInstan(false);
+    }
   }
 
   /** A post was sent while it would earn points: the note shows when they come back (the server decides the points themselves). */
@@ -372,7 +377,6 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     const ids = ready.map(item => item.clientId);
     const cancel = () => {
       ids.forEach(id => { void momenQueue().cancel(id); });
-      if (instan) setInstanNext(null);
       toast.show({ text: ready.length > 1 ? t("momen.cam.cancelledMany", { n: ready.length }) : t("momen.cam.cancelledOne"), tone: "info", duration: 3000 });
     };
     // eslint-disable-next-line @next/next/no-img-element -- the photo just made on this phone (object URL)
@@ -381,12 +385,11 @@ export function CameraScreen({ sessions, nowIso, absen, migrated, initialSession
     const see = async () => {
       const id = await momenQueue().sentId(ids[0], 3000);
       stop();
-      const open = instan ? mainWamPath.instan : mainWamPath.moments;
-      router.push(id ? open({ foto: id }) : open());
+      router.push(id ? mainWamPath.moments({ foto: id }) : mainWamPath.moments());
     };
     if (ready[0].deferred) toast.show({ text: t("momen.cam.sendsOnline"), thumb: picture, action: { label: t("momen.cam.undo"), onAction: cancel } });
     else toast.show({
-      text: instan ? t("momen.instan.sent") : sentText(ready.length, lang), sub: instan ? t("momen.instan.sentTo") : t("momen.cam.sentSession", { title: tagSession?.title ?? t("momen.general") }), thumb: picture, timer: true, duration: 5000,
+      text: sentText(ready.length, lang), sub: t("momen.cam.sentSession", { title: tagSession?.title ?? t("momen.general") }), thumb: picture, timer: true, duration: 5000,
       action: { label: t("momen.cam.undo"), onAction: cancel }, secondary: { label: t("ui.see"), onAction: () => { void see(); } },
     });
     if (problem) toast.show({ text: problem, tone: "error" });

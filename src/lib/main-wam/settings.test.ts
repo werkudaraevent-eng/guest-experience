@@ -96,6 +96,14 @@ describe("what Admin WAM saves", () => {
     });
   });
 
+  it("keeps the pause of Instan when Pengaturan saves, 0 included; what cannot be read is the default", () => {
+    for (const minutes of [0, 10]) {
+      const saved = settingsFromRow({ module_config: { instanJeda: minutes } });
+      expect(settingsPatch(saved, { moduleConfig: { demo: true } }).module_config).toMatchObject({ demo: true, instanJeda: minutes });
+    }
+    for (const odd of ["10", -1, 2.5, 999, 5]) expect(settingsFromRow({ module_config: { instanJeda: odd } }).moduleConfig).not.toHaveProperty("instanJeda");
+  });
+
   it("keeps the shared room numbers when Pengaturan saves; only `true` shares them", () => {
     const shared = settingsFromRow({ module_config: { nomorKamar: true } });
     expect(settingsPatch(shared, { moduleConfig: { demo: true } }).module_config).toMatchObject({ demo: true, nomorKamar: true });

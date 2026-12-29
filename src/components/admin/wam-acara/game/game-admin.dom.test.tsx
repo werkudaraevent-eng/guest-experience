@@ -77,9 +77,9 @@ describe("Game dan WLM with real data", () => {
     expect(screen.getByText(/Siap dimainkan: 2 orang\./).textContent).toContain("minimal 4 orang");
     expect(screen.queryByText("Kisi")).toBeNull();
     expect(screen.queryByLabelText("Tingkat soal baru Guess the Person")).toBeNull();
-    expect(screen.getByText("3 dari 5 clue, belum dimainkan")).toBeTruthy();
+    expect(screen.getByText("Kurang 2 clue")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Soal baru Guess the Person"), { target: { value: uuid(13) } });
-    fireEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+    fireEvent.click(screen.getByRole("button", { name: "Masukkan orang" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(sentBody(fetch)).toEqual({ action: "gts_bank_save", sessionId: uuid(20), spotId: uuid(13), hard: false });
   });
@@ -106,7 +106,7 @@ describe("Game dan WLM with real data", () => {
     expect(sentBody(fetch)).toEqual({ action: "gts_bank_remove", sessionId: uuid(20), spotId: uuid(12) });
     unmount();
     render(<GameAdmin initial={person({ bank: false })} />);
-    expect(screen.queryByRole("button", { name: "Tambah orang" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Masukkan orang" })).toBeNull();
     expect(screen.getAllByText(/menunggu pembaruan database/)).toHaveLength(2);
   });
 
@@ -199,20 +199,83 @@ describe("Game dan WLM with real data", () => {
     expect(screen.getAllByRole("button", { name: /Isi/ })).toHaveLength(16);
   });
 
-  it("asks a colleague for the name and five clues, without pengecoh", async () => {
-    const fetch = answer({ ok: true, data: empty() });
-    render(<GameAdmin initial={empty({ wlm: [{ employeeId: uuid(30), name: "Raka Wiratama", group: "BINTANG", personal: 0 }] })} />);
-    fireEvent.click(screen.getByRole("button", { name: /Tambah spot/ }));
-    fireEvent.change(screen.getByLabelText("Pengecoh 1"), { target: { value: "Bukan orang" } });
-    fireEvent.change(screen.getByLabelText("Kategori"), { target: { value: "teman" } });
-    expect(screen.queryByLabelText("Pengecoh 1")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Nama lengkap"), { target: { value: "Raka Wiratama" } });
-    [1, 2, 3, 4, 5].forEach(n => fireEvent.change(screen.getByLabelText(`Clue ${n}`), { target: { value: `Kebiasaan ${n}` } }));
-    fireEvent.click(screen.getByRole("button", { name: "Simpan spot" }));
+  const photo = (name: string) => new File(["x"], name, { type: "image/jpeg" });
+  const fill = (name: string) => {
+    fireEvent.change(screen.getByLabelText("Nama lengkap"), { target: { value: name } });
+    [1, 2, 3, 4, 5].forEach(n => fireEvent.change(screen.getByLabelText(new RegExp(`^Clue ${n} `)), { target: { value: `Kebiasaan ${n}` } }));
+  };
+  const bodies = (fetch: ReturnType<typeof answer>) => (fetch.mock.calls as [string, RequestInit][]).map(([url, init]) => [url, init.body instanceof FormData ? Object.fromEntries([...init.body.entries()].filter(([key]) => key !== "file")) : JSON.parse(String(init.body))]);
+  /** Answers each request in turn. */
+  const answers = (...pages: ({ data: GameAdminData } | { message: string })[]) => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    for (const page of pages) fetch.mockResolvedValueOnce(new Response(JSON.stringify("data" in page ? { ok: true, ...page } : { ok: false, ...page }), { status: "data" in page ? 200 : 422 }));
+    return fetch;
+  };
+  const withNew = (over: Partial<GameAdminData["spots"][number]> = {}) => { const data = person(); return { ...data, spots: [...data.spots, spot(40, "Budi Contoh", over)], gtsSessions: data.gtsSessions.map(game => ({ ...game, extras: [...game.extras, { spotId: uuid(40), hard: false }] })) }; };
+
+  it("adds a colleague from one form: the name, the face and the clues go with one button, straight into Guess the Person", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:foto" }));
+    const fetch = answers({ data: withNew({ imageUrl: null }) }, { data: withNew() }, { data: withNew() });
+    render(<GameAdmin initial={person()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+    expect((screen.getByRole("button", { name: "Simpan orang" }) as HTMLButtonElement).disabled).toBe(true);
+    fill("Budi Contoh");
+    fireEvent.change(screen.getByLabelText("Pilih foto wajah"), { target: { files: [photo("wajah.jpg")] } });
+    await screen.findByAltText("Foto Budi Contoh");
+    fireEvent.change(screen.getByLabelText("Foto clue 2"), { target: { files: [photo("meja.jpg")] } });
+    await screen.findByAltText("Foto clue 2");
+    fireEvent.click(screen.getByRole("button", { name: "Simpan orang" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Budi Contoh disimpan dan siap dimainkan."));
+    expect(bodies(fetch)).toEqual([
+      [mainWamAdminApi.game, { action: "spot_save", name: "Budi Contoh", category: "teman", active: true, distractors: [], clues: [1, 2, 3, 4, 5].map(n => `Kebiasaan ${n}`), gameId: uuid(20) }],
+      [mainWamAdminApi.game, { id: uuid(40), kind: "spot" }],
+      [mainWamAdminApi.gameClue, { id: uuid(40), clue: "2" }],
+    ]);
+    expect(screen.queryByRole("button", { name: "Simpan orang" })).toBeNull();
+  });
+
+  it("waits with saving until a picked photo is ready", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:foto" }));
+    let ready: (cause: Error) => void = () => undefined;
+    vi.stubGlobal("createImageBitmap", () => new Promise((_, reject) => { ready = reject; }));
+    render(<GameAdmin initial={person()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+    fill("Budi Contoh");
+    fireEvent.change(screen.getByLabelText("Pilih foto wajah"), { target: { files: [photo("wajah.jpg")] } });
+    expect((screen.getByRole("button", { name: "Menyiapkan foto..." }) as HTMLButtonElement).disabled).toBe(true);
+    ready(new Error("x"));
+    expect((await screen.findByRole("button", { name: "Simpan orang" }) as HTMLButtonElement).disabled).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the form when a photo is refused, and sends only the rest the second time", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:foto" }));
+    const fetch = answers({ data: withNew({ imageUrl: null }) }, { message: "Penyimpanan foto belum disiapkan." }, { data: withNew({ imageUrl: null }) }, { data: withNew() });
+    render(<GameAdmin initial={person()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+    fill("Budi Contoh");
+    fireEvent.change(screen.getByLabelText("Pilih foto wajah"), { target: { files: [photo("wajah.jpg")] } });
+    await screen.findByAltText("Foto Budi Contoh");
+    fireEvent.click(screen.getByRole("button", { name: "Simpan orang" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Penyimpanan foto belum disiapkan.");
+    fireEvent.click(await screen.findByRole("button", { name: "Simpan orang" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("siap dimainkan"));
+    expect(bodies(fetch)[2][1]).toMatchObject({ action: "spot_save", id: uuid(40) });
+    expect(bodies(fetch)[2][1]).not.toHaveProperty("gameId");
+  });
+
+  it("says per colleague what is missing and who is not in the game yet, and keeps them out of the photos of Guess the Spot", async () => {
+    const data = person();
+    const fetch = answer({ ok: true, data, message: "ok" });
+    render(<GameAdmin initial={{ ...data, spots: data.spots.map(item => (item.id === uuid(10) ? { ...item, imageUrl: null, clues: [] } : item)) }} />);
+    const row = (name: string) => within(screen.getByRole("button", { name: `Ubah ${name}` }).closest("tr")!);
+    expect(row("Raka Wiratama").getByText("Kurang foto wajah dan 5 clue")).toBeTruthy();
+    expect(row("Rina Contoh").getByText("Siap dimainkan")).toBeTruthy();
+    expect(screen.getByText(/^2 orang siap dimainkan/).textContent).toContain("Isi minimal 4 orang");
+    expect(screen.getByText("Foto di Guess the Spot (1)")).toBeTruthy();
+    fireEvent.click(row("Seno Contoh").getByRole("button", { name: "Masukkan Seno Contoh ke game" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(JSON.parse(String((fetch.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({
-      action: "spot_save", name: "Raka Wiratama", category: "teman", distractors: [], active: true, clues: [1, 2, 3, 4, 5].map(n => `Kebiasaan ${n}`),
-    });
+    expect(sentBody(fetch)).toEqual({ action: "spot_save", id: uuid(13), name: "Seno Contoh", category: "teman", active: true, distractors: [], gameId: uuid(20) });
   });
 
   it("saves a new spot and shows the server's page", async () => {

@@ -24,6 +24,7 @@ import { enPoin } from "./en/poin";
 import { enNavigator } from "./en/navigator";
 import { enNavigatorCatatan } from "./en/navigator-catatan";
 import { enNavigatorKarbon } from "./en/navigator-karbon";
+import { enPanitiaKarbon } from "./en/panitia-karbon";
 import { enDresscode } from "./en/dresscode";
 import { enMejaAward } from "./en/meja-award";
 import { enKelompokFoto } from "./en/kelompok-foto";
@@ -35,4 +36,4 @@ import { enTanya } from "./en/tanya";
  * Group; Check in; Mosaic; Silent Meeting; Awarding. Texts that admins write (session titles,
  * announcements, guides) are never in here.
  */
-export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan, ...enMakan, ...enPoin, ...enNavigator, ...enNavigatorCatatan, ...enNavigatorKarbon, ...enDresscode, ...enKelompokFoto, ...enMejaAward, ...enTanya };
+export const en: Record<MessageKey, string> = { ...enCommon, ...enPeserta, ...enMomen, ...enMomenViewer, ...enModul, ...enDemo, ...enKuis, ...enCeklis, ...enMisi, ...enMisiAturan, ...enMisiDeteksi, ...enMomenEditor, ...enTablet, ...enPanitiaKirim, ...enNotifikasiHp, ...enKarbonPanduan, ...enFotografer, ...enUnduh, ...enPeta, ...enPilihan, ...enMakan, ...enPoin, ...enNavigator, ...enNavigatorCatatan, ...enNavigatorKarbon, ...enPanitiaKarbon, ...enDresscode, ...enKelompokFoto, ...enMejaAward, ...enTanya };

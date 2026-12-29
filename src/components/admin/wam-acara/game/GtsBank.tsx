@@ -67,7 +67,7 @@ export function GtsBank({ session, spots, ready, busy, send }: {
                       </td>}
                       <td>
                         <button type="button" className={css.secondaryBtn} disabled={busy} aria-label={`Lepas ${name} dari ${session.title}`}
-                          onClick={() => void send({ action: "gts_bank_remove", sessionId: session.id, spotId: item.spotId }, `${name} dilepas dari ${session.title}. Fotonya tetap ada di bank spot.`)}>
+                          onClick={() => void send({ action: "gts_bank_remove", sessionId: session.id, spotId: item.spotId }, `${name} dilepas dari ${session.title}. ${person ? "Datanya tetap ada di daftar orang." : "Fotonya tetap ada di daftar foto."}`)}>
                           <Trash2 size={14} aria-hidden /> Lepas
                         </button>
                       </td>
@@ -78,7 +78,7 @@ export function GtsBank({ session, spots, ready, busy, send }: {
             </table>
           </div>
         )}
-        {free.length === 0 ? <p className={css.subText}>Semua foto yang cocok sudah dipakai di game ini. Tambah foto baru di bank spot di atas.</p> : (
+        {free.length === 0 ? <p className={css.subText}>{person ? "Semua orang sudah ada di game ini. Tambah orang baru di daftar paling atas." : "Semua foto yang cocok sudah dipakai di game ini. Tambah foto baru di daftar Guess the Spot di atas."}</p> : (
           <div className={css.actionRow}>
             <label className={css.field}>{person ? "Orang baru" : "Soal baru"}
               <select className={css.select} aria-label={`Soal baru ${session.title}`} value={picked} disabled={busy} onChange={e => setPicked(e.target.value)}>
@@ -94,7 +94,7 @@ export function GtsBank({ session, spots, ready, busy, send }: {
             </label>}
             <button type="button" className={css.primaryBtn} disabled={busy || !free.some(spot => spot.id === picked)}
               onClick={async () => { if (await send({ action: "gts_bank_save", sessionId: session.id, spotId: picked, hard: !person && hard }, `${byId.get(picked)!.name} ditambahkan ke ${session.title}.`)) setPicked(""); }}>
-              <Plus size={14} aria-hidden /> {person ? "Tambah orang" : "Tambah soal"}
+              <Plus size={14} aria-hidden /> {person ? "Masukkan orang" : "Tambah soal"}
             </button>
           </div>
         )}

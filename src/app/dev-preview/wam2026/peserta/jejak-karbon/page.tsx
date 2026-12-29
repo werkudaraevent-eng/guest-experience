@@ -5,7 +5,7 @@ import { previewLang } from "@/components/main-wam/dev/lang";
 import { Frame } from "../Frame";
 import { CarbonScreen } from "@/components/main-wam/peserta/karbon/CarbonScreen";
 import { CarbonSkeleton } from "@/components/main-wam/peserta/Skeletons";
-import { sampleCarbon, sampleCarbonAnswer, sampleCarbonModel, sampleCarbonOwnAnswer } from "@/lib/main-wam/peserta/sample";
+import { sampleCarbon, sampleCarbonAnswer, sampleCarbonModel, sampleCarbonOwnAnswer, sampleExtras } from "@/lib/main-wam/peserta/sample";
 import { mainWamPath } from "@/lib/routes";
 import { previewTime } from "../sample";
 
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  * average), ?sendiri=1 (the "Berangkat sendiri" sheet open), ?tutup=1 (answers closed), ?simpan=menunggu (no storage yet),
  * ?kecil=1 (a small event, kilograms), ?tagihan=1 (the hotel's bills are in), ?detail=1 (the sheet "Seluruh
  * acara" open), ?saya=belum (nothing to count for the person yet, the
- * event's numbers there), ?tiket=belum (the person's ticket and room not listed: counted as assumed), ?tanpa=1 (a person
+ * event's numbers there), ?tiket=belum (the person's ticket and room not listed: counted as assumed), ?tambahan=1 (the panitia added meals, trips and waste), ?tanpa=1 (a person
  * with no room, as the average), ?tur=1..3 (the tour at that stop, KONTRAK 44; it normally starts from the guide). Always marked "Contoh"; nothing is saved.
  */
 export default async function PreviewCarbon({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -29,12 +29,13 @@ export default async function PreviewCarbon({ searchParams }: { searchParams: Pr
   if (params.status === "memuat") return <Frame path={path} now={now} lang={lang}><CarbonSkeleton /></Frame>;
   const overall = params.status === "belum" ? null
     : params.kecil === "1" ? sampleCarbon({ people: 6, roomNights: 6, rooms: 3, nights: 2, trainLegs: [], busLegs: [], portions: 12 })
-      : params.tagihan === "1" ? sampleCarbon({ bills: { listrikKwh: 4000, airM3: 600, lpgKg: 200, sampahKg: 900 } }) : sampleCarbon();
+      : params.tagihan === "1" ? sampleCarbon({ bills: { listrikKwh: 4000, airM3: 600, lpgKg: 200, sampahKg: 900 } }) : params.tambahan === "1" ? sampleCarbon({ extra: sampleExtras }) : sampleCarbon();
   const data = params.status === "belum" || params.saya === "belum" ? null
     : params.kecil === "1" ? { legs: [], nights: 2, roomOccupants: 2, meals: 12, hotelAverageKg: 94 }
       : params.tiket === "belum" ? { legs: [{ mode: "kereta" as const, km: 520, sharedBy: 1, listed: false }, { mode: "kereta" as const, km: 520, sharedBy: 1, listed: false }], roomOccupants: 0 }
         : params.tagihan === "1" ? { hotelFromBills: true, hotelAverageKg: 140 }
-          : params.tanpa === "1" ? { roomOccupants: 0 } : {};
+          : params.tanpa === "1" ? { roomOccupants: 0 }
+            : params.tambahan === "1" ? { extra: { makan: sampleExtras.kg.makan / 120, perjalanan: sampleExtras.kg.perjalanan / 120, sampah: sampleExtras.kg.sampah / 120 } } : {};
   const answer = params.isi === "sendiri" ? sampleCarbonOwnAnswer : params.isi === "1" ? sampleCarbonAnswer : null;
   const model = sampleCarbonModel({ data, overall, answer, open: params.tutup !== "1", storage: params.simpan === "menunggu" ? "waiting" : "ok", now: now.toISOString() });
   return <Frame path={path} now={now} lang={lang}>
