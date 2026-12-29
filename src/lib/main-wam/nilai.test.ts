@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETUP, manualSchema, olympicsDone, olympicsRows, parseOlympics, resultKey, resultSchema, SETUP_KEY, setupSchema, type Winners } from "./nilai";
+import { DEFAULT_SETUP, manualSchema, olympicsDone, olympicsResults, olympicsRows, parseOlympics, resultKey, resultSchema, SETUP_KEY, setupSchema, type Winners } from "./nilai";
+import { isOlympicsSession } from "./olympics-session";
 
 /* WAM Olympics: the juara of each sport add up to three juara umum, the only ones with points. */
 
@@ -33,11 +34,30 @@ describe("juara umum", () => {
   });
 });
 
+describe("Hasil WAM Olympics, for everyone", () => {
+  it("counts gold, silver and bronze per kelompok, names who won each sport, and carries no Klasemen points", () => {
+    const results = olympicsResults(groups, board([A, B, null], [null, null, null]).sports);
+    expect(results.table.slice(0, 3)).toEqual([
+      { ...groups[0], won: [1, 0, 0], total: 3, place: 1 }, { ...groups[1], won: [0, 1, 0], total: 2, place: 2 }, { ...groups[2], won: [0, 0, 0], total: 0, place: null },
+    ]);
+    expect(results.table).toHaveLength(6);
+    expect(results.sports).toEqual([
+      { id: "s0", name: "Cabang 0", winners: [groups[0], groups[1], null] },
+      { id: "s1", name: "Cabang 1", winners: [null, null, null] },
+    ]);
+  });
+
+  it("is opened from the session the sports are played in", () => {
+    for (const title of ["Werkudara Got Talent: Sport", "Sport Pagi: WAM Olympics"]) expect(isOlympicsSession(title), title).toBe(true);
+    for (const title of ["Team Building: The Time Bank Race", "Transportasi ke hotel", "Karaoke Night"]) expect(isOlympicsSession(title), title).toBe(false);
+  });
+});
+
 describe("what is saved and sent", () => {
   it("starts with the sports of the Agenda and 300, 200, 100", () => {
     const { points, sports } = parseOlympics([]);
     expect(points).toEqual([300, 200, 100]);
-    expect(sports.map(sport => sport.name)).toEqual(["Estafet renang", "Basket 3 lawan 3", "Badminton"]);
+    expect(sports.map(sport => sport.name)).toEqual(["Badminton", "Basket 3 lawan 3", "Estafet renang"]);
     expect(sports.every(sport => !sport.winners.some(Boolean))).toBe(true);
   });
 
@@ -54,7 +74,7 @@ describe("what is saved and sent", () => {
     expect(resultSchema.safeParse({ sportId: "renang", winners: [A, null, null] }).success).toBe(true);
     const sports = DEFAULT_SETUP.sports;
     expect(setupSchema.safeParse({ points: [100, 200, 300], sports }).success).toBe(false);
-    expect(setupSchema.safeParse({ points: [300, 200, 100], sports: [sports[0], { id: "x", name: "estafet RENANG" }] }).success).toBe(false);
+    expect(setupSchema.safeParse({ points: [300, 200, 100], sports: [sports[2], { id: "x", name: "estafet RENANG" }] }).success).toBe(false);
     expect(manualSchema.safeParse({ key: "workshop", values: { [A]: 1001 } }).success).toBe(false);
     expect(manualSchema.safeParse({ key: "workshop", values: { [A]: 1000 } }).success).toBe(true);
   });

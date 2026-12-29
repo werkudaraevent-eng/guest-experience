@@ -53,6 +53,7 @@ export function OlympicsScreen({ initial, manages }: { initial: OlympicsBoard; m
 
       <section className={css.section} aria-labelledby="mw-cabang">
         <SectionHeader title={<span id="mw-cabang">Juara tiap cabang</span>} sub={`${ready} dari ${sports.length} cabang sudah lengkap`} />
+        <p className={css.note}>Juara yang disimpan langsung terlihat peserta di Hasil WAM Olympics, bersama tabel medalinya.</p>
         {sports.map(({ id, name, winners }) => {
           const empty = !winners.some(Boolean);
           return <Card key={id} as="section" aria-label={name} className={css.card}>

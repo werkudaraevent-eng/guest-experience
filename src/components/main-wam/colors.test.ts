@@ -25,6 +25,7 @@ const EXCEPTIONS: Record<string, string> = {
   "peserta/award-night/award-night.module.css": "Undangan Award Night keeps a fixed dark KV screen (locked design, 23 Dec 2026): night, ember and glow of Shaping Tomorrow and the parang motif, the same in light and dark mode",
   "peserta/selamat-datang/selamat-datang.module.css": "Kartu selamat datang di kamar is paper: cotton white, brown ink and the pegasus blue of the team's real card (approved design, 28 Dec 2026), the same in light and dark mode",
   "momen/reactions.module.css": "the reaction buttons over Instan's fixed dark screen: see-through white and the photo shadow",
+  "peserta/olympics/olympics.module.css": "gold, silver and bronze of the medals: metals, fixed by definition, next to the number or word that says the same",
   "i18n/Flag.tsx": "national flags: their colours are fixed by definition",
   "ui/sheet.module.css": "::backdrop does not inherit the theme root's custom properties in every browser: a fallback behind var(--mw-overlay-scrim)",
   "../../app/wam/acara/opengraph-image.tsx": "server-rendered OpenGraph PNG preview (ImageResponse runs outside CSS custom properties)",

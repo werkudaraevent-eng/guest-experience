@@ -1,0 +1,59 @@
+import axe from "axe-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { LangProvider } from "@/components/main-wam/i18n";
+import { olympicsResults, type OlympicsResults } from "@/lib/main-wam/nilai";
+import { closedToNavigator } from "@/lib/main-wam/navigator-pages";
+import { mainWamScreen } from "@/lib/main-wam/screen";
+import { mainWamApi, mainWamPath } from "@/lib/routes";
+import { OlympicsResultsScreen } from "./OlympicsResultsScreen";
+
+/* Hasil WAM Olympics on a participant's phone. */
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn() }), usePathname: () => "/wam2026/olympics" }));
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const team = (number: number) => ({ id: `g${number}`, number, name: `Tim ${number}` });
+const results = (basket: [string | null, string | null, string | null]): OlympicsResults => olympicsResults([1, 2, 3, 4, 5, 6].map(team), [{ id: "badminton", name: "Badminton", winners: ["g2", "g5", "g1"] }, { id: "basket", name: "Basket", winners: basket }]);
+const start = results([null, null, null]);
+const medals = () => within(screen.getByRole("table")).getAllByRole("row").slice(1).map(row => [...row.children].map(cell => cell.textContent).join(" "));
+const rows = (sport: string) => within(screen.getByRole("region", { name: sport })).queryAllByRole("listitem").map(item => item.textContent);
+
+describe("Hasil WAM Olympics", () => {
+  it("shows the juara of each sport, says which has none yet, and the medal table so far", async () => {
+    vi.useRealTimers();
+    const { container } = render(<main><OlympicsResultsScreen initial={start} /></main>);
+    expect(rows("Badminton")).toEqual(["Juara 1Tim 2", "Juara 2Tim 5", "Juara 3Tim 1"]);
+    expect(within(screen.getByRole("region", { name: "Basket" })).getByText("Belum ada hasil")).toBeTruthy();
+    expect(within(screen.getByRole("table", { name: "Tabel medali" })).getAllByRole("columnheader").map(head => head.textContent || head.querySelector("[aria-label]")?.getAttribute("aria-label"))).toEqual(["Pos", "Kelompok", "Emas", "Perak", "Perunggu", "Nilai"]);
+    expect(medals()).toEqual(["1 Tim 2 1 0 0 3", "2 Tim 5 0 1 0 2", "3 Tim 1 0 0 1 1", " Tim 3 0 0 0 0", " Tim 4 0 0 0 0", " Tim 6 0 0 0 0"]);
+    expect(screen.getByText("Sementara, 1 dari 2 cabang selesai")).toBeTruthy();
+    expect(screen.getByText(/Nilai medali ini bukan poin Klasemen/)).toBeTruthy();
+    const { violations } = await axe.run(container, { rules: { "color-contrast": { enabled: false }, region: { enabled: false }, "page-has-heading-one": { enabled: false } } });
+    expect(violations.map(item => item.id)).toEqual([]);
+  });
+
+  it("shows the next sport by itself, and keeps what it has when a read fails", async () => {
+    const next = results(["g5", "g3", "g2"]);
+    const mock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, data: next }) }) as unknown as Response);
+    vi.stubGlobal("fetch", mock);
+    render(<OlympicsResultsScreen initial={start} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(41_000); });
+    expect(mock).toHaveBeenCalledWith(mainWamApi.olympicsResults, expect.anything());
+    expect(rows("Basket")[0]).toBe("Juara 1Tim 5");
+    expect(medals().slice(0, 3)).toEqual(["1 Tim 5 1 1 0 5", "2 Tim 2 1 0 1 4", "3 Tim 3 0 1 0 2"]);
+    expect(screen.getByText("Semua cabang selesai. Juara umum: Tim 5")).toBeTruthy();
+    mock.mockRejectedValue(new Error("offline"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(41_000); });
+    expect(screen.getByText("Belum bisa memuat hasil terbaru. Dicoba lagi otomatis.")).toBeTruthy();
+    expect(rows("Basket")[0]).toBe("Juara 1Tim 5");
+  });
+
+  it("is a detail screen of Agenda, open to a Navigator, in both languages", () => {
+    expect(mainWamScreen(mainWamPath.olympicsResults)).toMatchObject({ tab: "agenda", level: "detail", title: "Hasil WAM Olympics", back: { title: "Agenda" } });
+    expect(closedToNavigator(mainWamPath.olympicsResults)).toBe(false);
+    render(<LangProvider lang="en"><OlympicsResultsScreen initial={start} /></LangProvider>);
+    expect(rows("Badminton")[0]).toBe("Place 1Tim 2");
+  });
+});

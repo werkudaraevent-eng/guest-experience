@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MEDALS } from "./olympics-session";
 
 /*
  * Points the panitia give by hand (owner, 29 Dec 2026). WAM Olympics: juara 1, 2 and 3 of each sport, added up to
@@ -7,8 +8,7 @@ import { z } from "zod";
  * klasemen.ts. Pure.
  */
 
-/** What juara 1, 2 and 3 of a sport are worth in the count towards juara umum (never Klasemen points). */
-export const MEDALS = [3, 2, 1] as const;
+export { MEDALS };
 /** The most a kelompok gets here: as much as Karaoke or a judged vote, so one slip of the finger never decides the Klasemen. */
 export const MANUAL_MAX = 1000;
 export const SPORTS_MAX = 6;
@@ -18,10 +18,10 @@ type Three<T> = [T, T, T];
 export type Sport = { id: string; name: string };
 /** `points`: Klasemen points of juara umum 1, 2 and 3. */
 export type OlympicsSetup = { points: Three<number>; sports: Sport[] };
-/** The three sports of the Agenda; the points as the owner chose them (29 Dec 2026). */
+/** The three sports of the Agenda, in the order they are played; the points as the owner chose them (29 Dec 2026). */
 export const DEFAULT_SETUP: OlympicsSetup = {
   points: [300, 200, 100],
-  sports: [{ id: "renang", name: "Estafet renang" }, { id: "basket", name: "Basket 3 lawan 3" }, { id: "badminton", name: "Badminton" }],
+  sports: [{ id: "badminton", name: "Badminton" }, { id: "basket", name: "Basket 3 lawan 3" }, { id: "renang", name: "Estafet renang" }],
 };
 
 export type ScoreGroup = { id: string; number: number; name: string };
@@ -37,6 +37,17 @@ export type OlympicsBoard = {
   /** The scores are locked in Admin: nothing can be changed. */
   locked: boolean;
 };
+
+/** A line of the medal table: how many gold, silver and bronze, what they add up to (MEDALS) and the place that gives. */
+export type MedalRow = ScoreGroup & { won: Three<number>; total: number; place: number | null };
+/** What everyone may see (owner, 29 Dec 2026): the medal table and who won each sport. No Klasemen points, which are another number. */
+export type OlympicsResults = { table: MedalRow[]; sports: (Sport & { winners: Three<ScoreGroup | null> })[] };
+export const olympicsResults = (groups: ScoreGroup[], sports: OlympicsBoard["sports"]): OlympicsResults => ({
+  table: olympicsRows({ groups, sports, points: [0, 0, 0] }).map(({ id, number, name, medals, place }) => ({
+    id, number, name, place, total: medals, won: [0, 1, 2].map(at => sports.filter(({ winners }) => winners[at] === id).length) as Three<number>,
+  })),
+  sports: sports.map(({ id, name, winners }) => ({ id, name, winners: winners.map(won => groups.find(group => group.id === won) ?? null) as Three<ScoreGroup | null> })),
+});
 
 export const MANUAL_KEYS = ["olympics", "workshop"] as const;
 export type ManualKey = (typeof MANUAL_KEYS)[number];
