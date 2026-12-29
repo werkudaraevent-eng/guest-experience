@@ -10,16 +10,11 @@ import { failText, mwRequest } from "../../peserta/request";
 import css from "../game.module.css";
 import { ClueGame } from "./ClueGame";
 import { GtsTips } from "./GtsTips";
+import { shuffleBoard } from "./board";
 import { peeksFor, peeksUsed, savePeeks } from "./peeks";
 
 /** The list of sessions asks again this often: the panitia opens a session while everyone waits on this screen. */
 const HUB_POLL_MS = 15_000;
-
-function shuffleBoard(n: number): number[] {
-  const arr = Array.from({ length: n }, (_, i) => i);
-  // Acak deterministik ringan supaya tidak hydration mismatch
-  return arr.map((_, i) => (i + 3) % n);
-}
 
 /** The level's photo in the phone's cache before the clock starts; false when it cannot be loaded. */
 function photoLoaded(url: string): Promise<boolean> {
@@ -65,7 +60,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   const [playing, setPlaying] = useState(false);
   /** The game whose Cara main is on the screen, before its first level. */
   const [tipsFor, setTipsFor] = useState<number | null>(null);
-  const [board, setBoard] = useState<number[]>(() => shuffleBoard(16));
+  const [board, setBoard] = useState<number[]>(() => shuffleBoard(2));
   const [selected, setSelected] = useState<number | null>(null);
   const [peeksLeft, setPeeksLeft] = useState(1);
   const [peeking, setPeeking] = useState(false);
@@ -79,7 +74,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
 
   const session: GtsSessionView | undefined = view.sessions[sessionIdx];
   const level: GtsLevelView | undefined = session?.levels[levelIdx];
-  const grid = level?.grid ?? 4;
+  const grid = level?.grid ?? 2;
   const tileCount = grid * grid;
   const points = view.sample ? samplePoints : view.points;
   const photo = level?.imageUrl ?? null;
@@ -120,7 +115,7 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   }, [waiting]);
 
   function resetBoard(target: GtsLevelView, sessionId: string) {
-    setBoard(shuffleBoard(target.grid * target.grid));
+    setBoard(shuffleBoard(target.grid));
     setSelected(null);
     setPeeksLeft(Math.max(0, peeksFor(target.grid) - (view.sample ? 0 : peeksUsed(sessionId, target.level))));
     setPeeking(false);

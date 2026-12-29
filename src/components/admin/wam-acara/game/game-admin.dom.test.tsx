@@ -46,7 +46,7 @@ describe("Game dan WLM with real data", () => {
 
   const clues = [1, 2, 3, 4, 5].map(n => ({ text: `Clue ${n}`, imageUrl: null }));
   const spot = (n: number, name: string, over: Partial<GameAdminData["spots"][number]> = {}) => ({ id: uuid(n), name, category: "teman" as const, imageUrl: "/foto.jpg", distractors: [], clues, active: true, ...over });
-  const slots = (ids: number[]) => ids.map((n, i) => ({ level: i + 1, label: `Tingkat ${i + 1}`, grid: 4 + i, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, spotId: uuid(n) }));
+  const slots = (ids: number[]) => ids.map((n, i) => ({ level: i + 1, label: `Tingkat ${i + 1}`, grid: 2 + i, targetSec: 60, pointsFast: 45, pointsSlow: 27, guessBonus: 50, spotId: uuid(n) }));
   const person = (over: Partial<GameAdminData> = {}) => empty({
     spots: [spot(10, "Raka Wiratama"), spot(11, "Rina Contoh"), spot(12, "Dewi Contoh"), spot(13, "Seno Contoh"), spot(14, "Alun-Alun", { category: "lokasi" })],
     gtsSessions: [{ id: uuid(20), title: "Guess the Person", status: "belum", window: "", note: "", autoOpenAt: null, levels: slots([10, 11]), extras: [{ spotId: uuid(12), hard: false }] }], ...over,

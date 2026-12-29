@@ -75,7 +75,7 @@ describe("loadGameAdmin", () => {
     expect(page.spots[0].imageUrl).toBe("signed:main-wam/game/spot/a.jpg");
     expect(page.gtsSessions[0].window).toBe("10.30 sampai 11.30");
     expect(page.gtsSessions[0].levels).toHaveLength(5);
-    expect(page.gtsSessions[0].levels[0]).toMatchObject({ level: 1, grid: 4, targetSec: 60, spotId: null });
+    expect(page.gtsSessions[0].levels[0]).toMatchObject({ level: 1, grid: 2, targetSec: 60, spotId: null });
     expect(page.gtsSessions[0].levels[1]).toMatchObject({ level: 2, grid: 6, targetSec: 90, spotId: uuid(10) });
     expect(page.gtsSessions[0].levels[4].label).toBe("Bonus");
     // A question that has a slot is not an extra one.
@@ -101,7 +101,7 @@ describe("saveGameAction", () => {
     await saveGameAction({ action: "gts_session_add", title: "Guess the Spot" });
     expect(writes("mw_gts_sessions")[0].args[0]).toEqual({ title: "Guess the Spot", sort: 1 });
     const slots = writes("mw_gts_slots")[0].args[0] as { session_id: string; level: number; grid_size: number }[];
-    expect(slots.map(slot => [slot.level, slot.grid_size])).toEqual([[1, 4], [2, 5], [3, 6], [4, 7], [5, 8]]);
+    expect(slots.map(slot => [slot.level, slot.grid_size])).toEqual([[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]);
     expect(slots.every(slot => slot.session_id === uuid(20))).toBe(true);
   });
 

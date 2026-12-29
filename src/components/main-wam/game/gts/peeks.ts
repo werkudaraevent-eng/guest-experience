@@ -1,5 +1,7 @@
-/** How often a photo may be looked at whole: once on the easy boards, twice from 6 × 6 (pemilik, 26 Des 2026). */
-export const peeksFor = (grid: number): number => (grid >= 6 ? 2 : 1);
+import { isHard } from "@/lib/main-wam/gts-soal";
+
+/** How often a photo may be looked at whole: once on the easy boards, twice on the hard ones (pemilik, 26 Des 2026). */
+export const peeksFor = (grid: number): number => (isHard(grid) ? 2 : 1);
 
 const memory = new Map<string, number>();
 const keyOf = (sessionId: string, level: number) => `mw-gts-intip:${sessionId}:${level}`;

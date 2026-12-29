@@ -1,14 +1,14 @@
 /*
  * Which question (a spot with its photo) each person gets in Guess the Spot and Guess the Person (pemilik,
  * 28 Des 2026: "tiap orang soalnya di acak jadi tiap kursi nanti beda agar tidak ada yang nyontek"). A game has
- * a bank of easy and of hard questions; the boards up to 5 × 5 draw from the easy ones and the bigger boards
+ * a bank of easy and of hard questions; the boards up to 3 × 3 draw from the easy ones and the bigger boards
  * from the hard ones, so everyone plays the same mix for the same points. The seat in the train there decides
  * which ones, so the people around someone have others. Nothing here is random: the same person gets the same
  * questions every time, until the bank changes. A started level keeps its question (mw_gts_attempts.spot_id).
  */
 
-/** The boards that count as hard: the ones with two peeks (peeks.ts). */
-export const isHard = (grid: number): boolean => grid >= 6;
+/** The boards that count as hard: the ones with two peeks (peeks.ts). The levels run from 2 × 2 to 6 × 6 (pemilik, 29 Des 2026), so two are easy and three are hard. */
+export const isHard = (grid: number): boolean => grid >= 4;
 
 export type GtsPool = { easy: string[]; hard: string[] };
 

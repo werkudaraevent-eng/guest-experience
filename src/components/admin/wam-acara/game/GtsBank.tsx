@@ -35,7 +35,7 @@ export function GtsBank({ session, spots, ready, busy, send }: {
     <div className={css.wrap}>
       <div>
         <h4 className={css.cardTitle}>{person ? "Orang tambahan" : "Soal tambahan"} ({session.extras.length})</h4>
-        {!person && <p className={css.cardSub}>Soal mudah dipakai di papan 4×4 dan 5×5, soal sulit mulai 6×6. Tiap peserta mendapat jumlah mudah dan sulit yang sama.</p>}
+        {!person && <p className={css.cardSub}>Soal mudah dipakai di papan 2×2 dan 3×3, soal sulit mulai 4×4. Tiap peserta mendapat jumlah mudah dan sulit yang sama.</p>}
         <p className={css.cardSub}>
           Siap dimainkan: {kinds.map(kind => `${count(kind.hard)} ${kind.text}`).join(", ")}.
           {short.length > 0 && ` Isi minimal ${short.map(kind => `${need(kind.hard)} ${kind.text}`).join(" dan ")} supaya soal teman sebangku tidak ada yang sama.`}

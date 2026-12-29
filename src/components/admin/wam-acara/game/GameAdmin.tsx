@@ -381,7 +381,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                           <td className={css.bold}>{person ? `Orang ${l.level}` : l.label}</td>
                           {!person && <td>
                             <select className={css.select} aria-label={`Kisi ${s.title} ${l.label}`} value={l.grid} disabled={busy} onChange={e => slot({ grid: Number(e.target.value) })}>
-                              {[4, 5, 6, 7, 8].map(n => <option key={n} value={n}>{n}×{n}</option>)}
+                              {[2, 3, 4, 5, 6, 7, 8].map(n => <option key={n} value={n}>{n}×{n}</option>)}
                             </select>
                           </td>}
                           <td>

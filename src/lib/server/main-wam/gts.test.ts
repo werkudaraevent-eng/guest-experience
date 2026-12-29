@@ -326,7 +326,7 @@ describe("soal acak per peserta", () => {
     tries = [];
     migrated = true;
     fake.answer = q => {
-      if (q.table === "mw_gts_slots") return { data: [[1, 4], [2, 5], [3, 6], [4, 7], [5, 8]].map(([level, grid]) => slotRow(level, grid, `spot-${level}`)) };
+      if (q.table === "mw_gts_slots") return { data: [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]].map(([level, grid]) => slotRow(level, grid, `spot-${level}`)) };
       if (q.table === "mw_gts_bank") return migrated ? { data: bank } : missing;
       if (q.table === "mw_gts_spots") return { data: spots.filter(row => ((callsOf(q, "in")[0]?.[1] as string[]) ?? []).includes(row.id as string)) };
       if (q.table === "mw_gts_attempts" && first(q) === "select") {

@@ -173,7 +173,7 @@ describe("screens that wait for the panitia", () => {
   it("says how to play once, before the clock runs, and counts the peeks: one on an easy board, two on a hard one", async () => {
     window.localStorage.clear();
     const view = gts(true);
-    view.sessions[0].levels.push({ ...view.sessions[0].levels[0], level: 3, label: "Tingkat 3", grid: 6 });
+    view.sessions[0].levels.push({ ...view.sessions[0].levels[0], level: 3, label: "Tingkat 3", grid: 4 });
     show(<GtsScreen initial={view} />);
     const sent: unknown[] = [];
     net.answer = async (_url, init) => { sent.push(init?.method ?? "GET"); return { data: { attempt: { started: true, done: false, guessed: null, correct: false, points: 0, answer: null }, durationSec: null }, message: "" }; };
