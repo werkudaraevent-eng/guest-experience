@@ -12,7 +12,8 @@ import css from "./instan-sent.module.css";
 
 /**
  * After an Instan is sent (owner, 29 Dec 2026): back on the Instan screen, a small popup says it went and when the next one may
- * go. Under "Lihat Instan" stands Batalkan for its five seconds, then "Ambil lagi", which waits for the pause (Admin sets it).
+ * go, when Admin set a pause (without one nothing is said about waiting). Under "Lihat Instan" stands Batalkan for its five
+ * seconds, then "Ambil lagi", which waits for that pause.
  */
 export function InstanSentDialog({ sent, onClose, onUndo, onAgain, demoNow }: {
   sent: InstanSent;
@@ -26,16 +27,19 @@ export function InstanSentDialog({ sent, onClose, onUndo, onAgain, demoNow }: {
   const id = useId();
   const [clock, setClock] = useState(() => Date.now());
   const now = demoNow ?? clock;
+  const paused = sent.next > sent.at;
   const left = Math.max(0, sent.next - now);
   const waiting = left > 0;
+  const canUndo = now - sent.at < UNDO_MS;
+  // The clock runs for Batalkan's five seconds too, also when there is no pause to count.
+  const ticking = waiting || canUndo;
   useEffect(() => {
-    if (!waiting || demoNow !== undefined) return;
+    if (!ticking || demoNow !== undefined) return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [waiting, demoNow]);
+  }, [ticking, demoNow]);
   const see = useRef<HTMLButtonElement>(null);
   const { dialogRef, titleRef, onKeyDown, onCancel, onBackdropPointerDown, onBackdropClick } = useModal({ open: true, onClose, initialFocus: see });
-  const canUndo = now - sent.at < UNDO_MS;
   const Mark = sent.deferred ? CloudOff : Check;
   return <dialog ref={dialogRef} className={`${card.dialog} ${css.dialog}`} aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`}
     onKeyDown={onKeyDown} onCancel={onCancel} onPointerDown={onBackdropPointerDown} onClick={onBackdropClick}>
@@ -48,7 +52,7 @@ export function InstanSentDialog({ sent, onClose, onUndo, onAgain, demoNow }: {
       <h2 ref={titleRef} id={`${id}-title`} tabIndex={-1} className={css.title}>{t(sent.deferred ? "momen.instan.kept" : "momen.instan.sent")}</h2>
       <p id={`${id}-body`} className={css.body}>
         {t(sent.deferred ? "momen.cam.sendsOnline" : "momen.instan.sentTo")}
-        <span>{waiting ? t("momen.instan.againIn", { time: instanWait(left) }) : t("momen.instan.againNow")}</span>
+        {paused && <span>{waiting ? t("momen.instan.againIn", { time: instanWait(left) }) : t("momen.instan.againNow")}</span>}
       </p>
       <div className={css.actions}>
         <Button ref={see} block onClick={onClose}>{t("momen.instan.see")}</Button>
