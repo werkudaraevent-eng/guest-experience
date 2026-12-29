@@ -86,7 +86,7 @@ export const idPoin = {
   "poin.guide.dailyTogether": "Paling banyak {max} sehari, digabung dengan komentar",
   "poin.guide.example": "Contoh.",
   "poin.guide.exampleText": "Tim 10 orang menyelesaikan misi kelompok 100 poin. Tim dapat 100, kamu dapat 10.",
-  // Poin kelompok (opened from Kelompokku, Panduan misi and Klasemen): what counts in full, what counts as an average
+  // Poin kelompok (opened from Panduan dan bantuan and Panduan misi): what counts in full, what counts as an average
   "poin.tim.title": "Poin kelompok",
   "poin.tim.link": "Cara poin tim dihitung",
   "poin.tim.linkSub": "Panduan bergambar, dari kegiatan sampai jadi poin tim",

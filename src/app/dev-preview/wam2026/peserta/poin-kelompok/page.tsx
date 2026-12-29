@@ -21,7 +21,7 @@ const SAMPLE: TeamPointSources = {
   karbon: 30,
 };
 
-/** Poin kelompok (under Kelompokku) with sample numbers (dev-preview): ?lang=en. */
+/** Poin kelompok with sample numbers (dev-preview): ?lang=en. */
 export default async function PreviewTeamPoints({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const lang = previewLang(await searchParams);

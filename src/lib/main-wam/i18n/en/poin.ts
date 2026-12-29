@@ -79,7 +79,7 @@ export const enPoin = {
   "poin.guide.dailyTogether": "At most {max} a day, together with comments",
   "poin.guide.example": "Example.",
   "poin.guide.exampleText": "A team of 10 finishes a 100-point team mission. The team gets 100, you get 10.",
-  // Team points (opened from Kelompokku, Missions guide and Klasemen): what counts in full, what counts as an average
+  // Team points (opened from Guides and help and Missions guide): what counts in full, what counts as an average
   "poin.tim.title": "Team points",
   "poin.tim.link": "How team points count",
   "poin.tim.linkSub": "An illustrated guide, from activity to team points",

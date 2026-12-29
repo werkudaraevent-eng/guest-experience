@@ -53,8 +53,8 @@ describe("Poin kelompok", () => {
     expect(screen.getByRole("heading", { name: "Dari kegiatan jadi poin tim" })).toBeTruthy();
   });
 
-  it("is a detail screen under Kelompokku, closed to a Navigator, in both languages", () => {
-    expect(mainWamScreen(mainWamPath.teamPoints)).toMatchObject({ tab: "saya", level: "detail", title: "Poin kelompok", back: { title: "Kelompokku" } });
+  it("is a detail screen that goes back to Panduan dan bantuan, closed to a Navigator, in both languages", () => {
+    expect(mainWamScreen(mainWamPath.teamPoints)).toMatchObject({ tab: "saya", level: "detail", title: "Poin kelompok", back: { title: "Panduan dan bantuan" } });
     expect(closedToNavigator(mainWamPath.teamPoints)).toBe(true);
     render(<LangProvider lang="en"><TeamPointsScreen sources={ALL} /></LangProvider>);
     expect(list("Done together")[4]).toEqual(["Team mission", "Each mission, one person sends it", "40 to 200"]);
