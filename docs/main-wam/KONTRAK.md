@@ -1075,7 +1075,7 @@ Panitia WAM 2026 di lapangan adalah para intern (rata-rata SMA dan kuliah) ditam
 
 Pembagian kamar yang sudah terbit hanya menampilkan teman sekamar. Nomor kamar, lantai, dan catatan baru tampil sesudah admin membagikannya.
 
-- **Aplikasi**: layar Kamar menulis "Menunggu pembagian, dibagikan saat check-in" di tempat nomor; baris Kamar di Saya menulis "Menunggu pembagian · bersama ..."; Perjalanan hanya menulis jam check-in; Ema menjawab nomornya belum dibagikan.
+- **Aplikasi**: layar Kamar menulis "Menunggu pembagian, dibagikan saat check-in" di tempat nomor; baris Kamar di Saya menulis "Menunggu pembagian · bersama ..."; Perjalanan hanya menulis jam check-in; Moxy menjawab nomornya belum dibagikan.
 - **Admin WAM 2026 → Kamar**: tombol **Bagikan nomor kamar** (meminta konfirmasi) dan **Sembunyikan nomor kamar**. Yang tampil adalah nama kamar di halaman itu, jadi nama urut (Kamar 01) diganti dulu dengan nomor kamar hotel. Awalan "Kamar" tidak ditulis dua kali.
 - **Data**: `mw_settings.module_config.nomorKamar = true`. Tidak ada = tertutup (bawaan). Tanpa migrasi.
 - Selama tertutup, `viewerRoom` memberi `name: null`, `floor` dan `note` kosong, jadi nomornya tidak pernah sampai ke HP. Kode baru yang butuh nomor membacanya dari sana, bukan langsung dari `cq_stay_rooms`.
@@ -1086,7 +1086,7 @@ Pembagian kamar yang sudah terbit hanya menampilkan teman sekamar. Nomor kamar, 
 Pemilik: "Kontak pic nya dihilangkan saja dulu". Satu saklar di kode, `CONTACTS_VISIBLE` (`src/lib/main-wam/contacts-switch.ts`), sekarang `false`.
 
 - **Aplikasi (semua peran):** tombol Hubungi, nama, dan nomor PIC sesi, koordinator perjalanan, serta kontak panitia (umum, kamar, perjalanan) tidak dibaca dari database dan tidak tampil, walau datanya terisi. Pintunya `contactsOf`/`contactOf` dan `panitiaContact`.
-- **Ema:** tidak menyebut PIC, koordinator, atau tombol Hubungi; alat `kontak_bantuan` tidak ditawarkan; pertanyaan awal "Siapa PIC sesi berikutnya?" hilang.
+- **Moxy:** tidak menyebut PIC, koordinator, atau tombol Hubungi; alat `kontak_bantuan` tidak ditawarkan; pertanyaan awal "Siapa PIC sesi berikutnya?" hilang.
 - **Admin WAM 2026:** isian PIC sesi, Koordinator, dan kartu Kontak panitia disembunyikan; "PIC tiap sesi" tidak dihitung lagi di "Yang belum beres". Nilai yang sudah tersimpan tidak diubah.
 - **Mengembalikan:** ubah saklar menjadi `true`, lalu rilis. Tidak ada kode yang dihapus, tanpa migrasi.
 
@@ -1109,7 +1109,7 @@ Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca pesert
 
 - **Tempat**: Admin WAM 2026 → Moderasi & Acara → tab **Spill Workshop** (sampai 28 Des bernama Spill Gelar Karya; sesi, vote, dan paragraf Panduan dikenali dari kedua nama). Kartunya menampilkan yang dibaca peserta sekarang. Membuka meminta satu konfirmasi; merahasiakan tidak.
 - **Data**: `mw_settings.module_config.spill = { texts: { <id sesi>: { title, description } } }`. Ada = tertutup, tidak ada = terbuka (bawaan). Tanpa migrasi. Teks pengganti dibuat saat ditutup (`src/lib/main-wam/spill.ts`): sesi berjudul Gelar Karya, dan "Waktu Bebas" di hari yang sama. Baris `mw_sessions` dan `mw_guides` tidak pernah diubah.
-- **Yang tertutup**: semua pembaca lewat `allSessions` (Agenda, Detail sesi, Beranda, Ema, Momen, Misi, layar panitia lain), paragraf Panduan yang menyebut Gelar Karya, vote Gelar Karya selama masih menunggu (HP dan TV), dan notifikasi perubahan jadwal. Vote yang sudah dibuka selalu sampai ke jurinya.
+- **Yang tertutup**: semua pembaca lewat `allSessions` (Agenda, Detail sesi, Beranda, Moxy, Momen, Misi, layar panitia lain), paragraf Panduan yang menyebut Gelar Karya, vote Gelar Karya selama masih menunggu (HP dan TV), dan notifikasi perubahan jadwal. Vote yang sudah dibuka selalu sampai ke jurinya.
 - **Yang tetap lengkap**: Rundown di Admin, Rundown live panitia, portal fotografer. Panitia dan Navigator bisa membacanya di sana.
 - **HP yang sedang terbuka** memuat ulang sendiri dalam setengah menit: kata versi jadwal memuat keadaan saklar.
 - Kode baru yang butuh judul atau keterangan sesi untuk peserta membacanya lewat `read.ts`, bukan langsung dari `mw_sessions` (dijaga `spill-server.test.ts`).
@@ -1169,3 +1169,7 @@ Pemilik: "tidak di samakan dengan yang timeline, instant bebas upload foto denga
 - **Hitung mundur The Time Bank Race** berjalan hanya selama sesinya di rundown, di HP dan layar TV. Slot baru ditolak server sebelum mulai dan sesudah selesai (`wahanaClosed`); slot yang sudah dipegang tetap bisa mengirim fotonya. Tanpa sesi di rundown tidak ada yang ditutup. Mode `uji` membiarkan slot terbuka supaya panitia bisa mencoba, dan layarnya mengatakan itu.
 - **Tempat misi BNS** (nama, keterangan, foto) dan **keterangan wahana** diisi di Admin, Game. Foto misi disimpan di `main-wam/game/bingo/`. Kosong berarti tidak ditampilkan.
 - **Migrasi** `202612280090_main_wam_dose_karaoke.sql`: kolom di atas, saklar putaran kedua Karaoke, tiga misi dan satu wahana pengganti, nama sesi di rundown, dan halaman aturan. Dijalankan tepat sebelum rilis; tanpa migrasi kode tetap jalan dengan isi lama.
+
+## Asisten Tanya AI bernama Moxy (29 Des 2026, permintaan pemilik)
+
+- Nama asisten berganti dari Ema menjadi **Moxy** di semua layar, di Admin (AI dan prompt), dan dalam jawabannya sendiri, untuk bahasa Indonesia dan Inggris. Sumbernya satu: `MOXY_NAME` di `lib/main-wam/tanya.ts`. Alamat, kunci prompt `tanya_wam`, gambar asisten, dan aturan menjawab tidak berubah.

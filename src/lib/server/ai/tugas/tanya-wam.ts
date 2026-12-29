@@ -8,7 +8,7 @@ import { DRESSCODE_ACTIVITIES, DRESSCODE_PACK } from "@/lib/main-wam/dresscode";
 import { t } from "@/lib/main-wam/i18n";
 import { sortStandings, standingTotal } from "@/lib/main-wam/klasemen";
 import { QR_ABSEN_VISIBLE } from "@/lib/main-wam/modules";
-import { EMA_NAME, tanyaRoleOf, type TanyaInput, type TanyaRole } from "@/lib/main-wam/tanya";
+import { MOXY_NAME, tanyaRoleOf, type TanyaInput, type TanyaRole } from "@/lib/main-wam/tanya";
 import type { MainWamViewer, MwSession } from "@/lib/main-wam/types";
 import { ServiceError } from "../../config";
 import type { MainWamContext } from "../../main-wam/gate";
@@ -46,14 +46,14 @@ export type TanyaWamResult = { ok: true; answer: string; tools: string[] } | { o
 /** What one tool answers is capped, so one broad question cannot fill the model's window. */
 const TOOL_OUTPUT_CHARS = 20_000;
 export const ANSWER_WORDS = 80;
-export const OFF_MESSAGE = "Tanya Ema sedang dimatikan panitia.";
-export const NOT_READY_MESSAGE = "Tanya Ema belum bisa dipakai karena layanan AI belum disiapkan panitia.";
+export const OFF_MESSAGE = "Tanya Moxy sedang dimatikan panitia.";
+export const NOT_READY_MESSAGE = "Tanya Moxy belum bisa dipakai karena layanan AI belum disiapkan panitia.";
 
 /** The rules that hold whatever Admin WAM writes in its prompt: where answers come from, what is never said. */
 export function guardrails(role: TanyaRole, today: string, name: string, profile = ""): string {
   const bod = role === "bod";
   return [
-    `Kamu adalah ${EMA_NAME}, asisten AI aplikasi WAM 2026 (Werkudara Annual Meeting) milik Werkudara. Kalau ditanya siapa kamu, jawab bahwa kamu ${EMA_NAME}, asisten AI WAM 2026. Yang bertanya: ${name}, sebagai ${ROLE_LABEL[role]}. Kamu hanya membaca, tidak bisa mengubah apa pun.`,
+    `Kamu adalah ${MOXY_NAME}, asisten AI aplikasi WAM 2026 (Werkudara Annual Meeting) milik Werkudara. Kalau ditanya siapa kamu, jawab bahwa kamu ${MOXY_NAME}, asisten AI WAM 2026. Yang bertanya: ${name}, sebagai ${ROLE_LABEL[role]}. Kamu hanya membaca, tidak bisa mengubah apa pun.`,
     `PROFIL PENANYA: ${profile || name}. Sapa dengan nama panggilannya bila wajar dan sesuaikan jawaban dengan profilnya (departemen, jabatan, kelompok, peran). Data dirinya yang lain (MBTI, kamar, meja, perjalanan, poin) ambil dari alat profilku dan alat lain.`,
     `Hari ini ${today} (WIB). Semua jam dalam WIB.`,
     bod ? "HANYA WAM: jawab hanya soal WAM 2026, Pra WAM (kehadiran, sesi, kuesioner, MBTI, dokumen, permintaan), dan cara memakai aplikasi. Pertanyaan di luar itu (berita, pelajaran, kode, resep, pendapat umum, pekerjaan kantor di luar WAM) tolak dalam satu kalimat, lalu sarankan hal yang bisa ditanyakan." :
@@ -404,6 +404,6 @@ export async function tanyaWam(context: MainWamContext, input: TanyaInput, deps:
     history: input.history,
     tools, maxSteps: 5, maxOutputTokens: 1200, timeoutMs: 45_000,
   });
-  if (!result.ok) return { ok: false, reason: result.attempts.length ? "Ema belum bisa menjawab sekarang. Coba lagi sebentar lagi." : NOT_READY_MESSAGE };
+  if (!result.ok) return { ok: false, reason: result.attempts.length ? "Moxy belum bisa menjawab sekarang. Coba lagi sebentar lagi." : NOT_READY_MESSAGE };
   return { ok: true, answer: plainAnswer(result.text), tools: [...used] };
 }

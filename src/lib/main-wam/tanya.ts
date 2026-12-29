@@ -12,10 +12,10 @@ import type { MainWamViewer } from "./types";
  */
 
 /**
- * The assistant's name (owner, 24 Dec 2026): Ema, chosen by the owner. A name, so it is
- * the same in every language and never goes through the dictionaries.
+ * The assistant's name (owner, 29 Dec 2026): Moxy, chosen by the owner (Ema before that). A name,
+ * so it is the same in every language and never goes through the dictionaries.
  */
-export const EMA_NAME = "Ema";
+export const MOXY_NAME = "Moxy";
 
 export const TANYA_QUESTION_MIN = 2;
 export const TANYA_QUESTION_MAX = 500;

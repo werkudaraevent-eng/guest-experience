@@ -11,7 +11,7 @@ import { previewHome, previewTime, previewViewer } from "../sample";
 import { AbsenStandIn } from "../standins";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Pratinjau Tanya Ema · WAM", robots: { index: false } };
+export const metadata = { title: "Pratinjau Tanya Moxy · WAM", robots: { index: false } };
 
 /** Sample answers, short and plain as the instructions ask; the names are the sample people of the prototype. */
 const SAMPLE: Record<TanyaRole, { question: string; answer: string }> = {
@@ -34,7 +34,7 @@ const SAMPLE: Record<TanyaRole, { question: string; answer: string }> = {
 };
 
 /**
- * Tanya Ema on Beranda with sample data, no sign-in, 404 in production: Ema's avatar in the top bar and the sheet open (?buka=0 shows the bar only).
+ * Tanya Moxy on Beranda with sample data, no sign-in, 404 in production: Moxy's avatar in the top bar and the sheet open (?buka=0 shows the bar only).
  * ?keadaan=kosong (starters only, the default) | jawab (one question and a short answer) | memuat | galat,
  * ?peran=peserta|panitia|bod|navigator (the starters and the sample answer), ?lang=en.
  * A question typed here gets a sample reply after a moment (no server, no AI).
