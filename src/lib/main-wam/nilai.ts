@@ -1,0 +1,107 @@
+import { z } from "zod";
+
+/*
+ * Points the panitia give by hand (owner, 29 Dec 2026). WAM Olympics: juara 1, 2 and 3 of each sport, added up to
+ * three juara umum, the only ones who get points. Nilai manual: points typed per kelompok, in place of that count or
+ * of the Workshop's jury, so nothing is counted twice. Saved by src/lib/server/main-wam/nilai.ts, counted by
+ * klasemen.ts. Pure.
+ */
+
+/** What juara 1, 2 and 3 of a sport are worth in the count towards juara umum (never Klasemen points). */
+export const MEDALS = [3, 2, 1] as const;
+/** The most a kelompok gets here: as much as Karaoke or a judged vote, so one slip of the finger never decides the Klasemen. */
+export const MANUAL_MAX = 1000;
+export const SPORTS_MAX = 6;
+export const SPORT_NAME_MAX = 40;
+
+type Three<T> = [T, T, T];
+export type Sport = { id: string; name: string };
+/** `points`: Klasemen points of juara umum 1, 2 and 3. */
+export type OlympicsSetup = { points: Three<number>; sports: Sport[] };
+/** The three sports of the Agenda; the points as the owner chose them (29 Dec 2026). */
+export const DEFAULT_SETUP: OlympicsSetup = {
+  points: [300, 200, 100],
+  sports: [{ id: "renang", name: "Estafet renang" }, { id: "basket", name: "Basket 3 lawan 3" }, { id: "badminton", name: "Badminton" }],
+};
+
+export type ScoreGroup = { id: string; number: number; name: string };
+/** Who won, by kelompok id; null for a place still empty. */
+export type Winners = Three<string | null>;
+export const NO_WINNERS: Winners = [null, null, null];
+export type OlympicsBoard = {
+  groups: ScoreGroup[];
+  points: OlympicsSetup["points"];
+  sports: (Sport & { winners: Winners })[];
+  /** Nilai manual is filled in, so the count here does not reach the Klasemen. */
+  manual: boolean;
+  /** The scores are locked in Admin: nothing can be changed. */
+  locked: boolean;
+};
+
+export const MANUAL_KEYS = ["olympics", "workshop"] as const;
+export type ManualKey = (typeof MANUAL_KEYS)[number];
+/** `values`: by kelompok id; empty while nothing was typed. */
+export type ManualItem = { key: ManualKey; title: string; values: Record<string, number> };
+export type ManualBoard = { groups: ScoreGroup[]; items: ManualItem[]; locked: boolean };
+
+const SPORT_ID = /^[a-z0-9]{1,24}$/;
+const point = z.number({ error: "Isi dengan angka." }).int("Isi dengan angka bulat.").min(0, "Paling sedikit 0.").max(MANUAL_MAX, `Paling banyak ${MANUAL_MAX.toLocaleString("id-ID")}.`);
+const place = z.uuid().nullable();
+export const winnersSchema = z.tuple([place, place, place])
+  .refine(winners => { const won = winners.filter(Boolean); return new Set(won).size === won.length; }, "Satu kelompok hanya bisa jadi satu juara di tiap cabang.");
+export const resultSchema = z.object({ sportId: z.string().regex(SPORT_ID), winners: winnersSchema }).strict();
+export const setupSchema = z.object({
+  points: z.tuple([point, point, point]).refine(([one, two, three]) => one >= two && two >= three, "Poin juara 1 paling besar, lalu juara 2, lalu juara 3."),
+  sports: z.array(z.object({ id: z.string().regex(SPORT_ID), name: z.string().trim().min(2, "Isi nama cabang.").max(SPORT_NAME_MAX) }).strict()).min(1, "Sisakan satu cabang.").max(SPORTS_MAX)
+    .refine(sports => new Set(sports.map(sport => sport.id)).size === sports.length && new Set(sports.map(sport => sport.name.toLowerCase())).size === sports.length, "Nama cabang tidak boleh sama."),
+}).strict();
+export const manualSchema = z.object({ key: z.enum(MANUAL_KEYS), values: z.record(z.uuid(), point) }).strict();
+export type ResultInput = z.infer<typeof resultSchema>;
+export type SetupInput = z.infer<typeof setupSchema>;
+export type ManualInput = z.infer<typeof manualSchema>;
+
+/* ── Juara umum ───────────────────────────────────────────────────────────────────────────────── */
+
+export type OlympicsRow = ScoreGroup & {
+  /** The sum of its MEDALS, and how many sports it won. */
+  medals: number;
+  firsts: number;
+  /** Its place overall; null while it has no juara. Equal kelompok share a place. */
+  place: number | null;
+  /** Klasemen points: 0 until every sport has its three juara. */
+  points: number;
+};
+/** Every sport has juara 1, 2 and 3: only then is there a juara umum, so the Klasemen never shows a lead halfway. */
+export const olympicsDone = (sports: OlympicsBoard["sports"]): boolean => sports.length > 0 && sports.every(sport => sport.winners.every(Boolean));
+
+/** Every kelompok by its medals, highest first; equal medals: more juara 1; still equal: they share the place and its points. */
+export function olympicsRows({ groups, sports, points }: Pick<OlympicsBoard, "groups" | "sports" | "points">): OlympicsRow[] {
+  const done = olympicsDone(sports);
+  const counted = groups.map(group => ({
+    ...group,
+    medals: sports.reduce((sum, { winners }) => { const at = winners.indexOf(group.id); return sum + (at < 0 ? 0 : MEDALS[at]); }, 0),
+    firsts: sports.filter(({ winners }) => winners[0] === group.id).length,
+  }));
+  return counted.map(group => {
+    const place = group.medals ? 1 + counted.filter(other => other.medals > group.medals || (other.medals === group.medals && other.firsts > group.firsts)).length : null;
+    return { ...group, place, points: done && place ? points[place - 1] ?? 0 : 0 };
+  }).sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || a.number - b.number);
+}
+
+/* ── What is saved ────────────────────────────────────────────────────────────────────────────── */
+
+/** Keys of pw_settings: the setup, and one row per sport for its juara. */
+export const SETUP_KEY = "mwo_atur";
+export const resultKey = (sportId: string) => `mwo_hasil_${sportId}`;
+const object = (value: unknown) => (value && typeof value === "object" ? value as Record<string, unknown> : {});
+
+/** The rows as a setup and the juara of each sport. What does not read as one counts as not filled in; a removed sport's row is ignored. */
+export function parseOlympics(rows: readonly { key: string; value: unknown }[]): Pick<OlympicsBoard, "points" | "sports"> {
+  const saved = new Map(rows.map(row => [row.key, row.value]));
+  const setup = setupSchema.safeParse(saved.get(SETUP_KEY));
+  const { points, sports } = setup.success ? setup.data : DEFAULT_SETUP;
+  return { points, sports: sports.map(sport => { const winners = winnersSchema.safeParse(object(saved.get(resultKey(sport.id))).winners); return { ...sport, winners: winners.success ? winners.data : NO_WINNERS }; }) };
+}
+
+/** What a typed row of mw_group_point_adjustments says it is for (`reason`). */
+export const MANUAL_REASON: Record<ManualKey, string> = { olympics: "WAM Olympics: nilai manual", workshop: "Workshop: nilai manual" };

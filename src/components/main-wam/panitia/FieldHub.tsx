@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Leaf, ListChecks, Lock, Megaphone, Mic, MonitorPlay, UserRound, UsersRound, Vote } from "lucide-react";
+import { CalendarClock, Camera, ChevronRight, Compass, FerrisWheel, Flag, Gamepad2, ImageUp, Leaf, ListChecks, ListPlus, Lock, Medal, Megaphone, Mic, MonitorPlay, UserRound, UsersRound, Vote } from "lucide-react";
 import { failText, mwRequest } from "@/components/main-wam/peserta/request";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Card, ConfirmDialog, IconBox, type IconProp, List, ListRow, Pill, SectionHeader, ShortcutGrid, ShortcutTile, useToast } from "@/components/main-wam/ui";
@@ -23,6 +23,7 @@ const MENU: { key: string; label: string; icon: IconProp; href: string; review?:
   { key: "bingo", label: "BNS DOSE", icon: <Gamepad2 />, href: mainWamPath.gameControl("bingo"), review: "bingo" },
   { key: "wahana", label: "Time Bank Race", icon: <FerrisWheel />, href: mainWamPath.gameControl("wahana"), review: "wahana" },
   { key: "misi", label: "Foto misi", icon: <Camera />, href: mainWamPath.gameControl("misi"), review: "misi" },
+  { key: "olympics", label: "WAM Olympics", icon: <Medal />, href: mainWamPath.gameControl("olympics") },
   { key: "galeri", label: "Unggah ke Galeri", icon: <ImageUp />, href: mainWamPath.teamGallery },
   { key: "moderasi", label: "Moderasi", icon: <Flag />, href: mainWamPath.moderation(), review: "momen" },
 ];
@@ -32,6 +33,7 @@ const COMMITTEE_MENU: { label: string; icon: IconProp; href: string }[] = [
   { label: "Rundown live", icon: <CalendarClock />, href: mainWamPath.rundownLive() },
   { label: "Kelompok", icon: <UsersRound />, href: mainWamPath.groupsManage },
   { label: "Hasil pilihan", icon: <ListChecks />, href: mainWamPath.choicesManage },
+  { label: "Nilai manual", icon: <ListPlus />, href: mainWamPath.manualPoints },
   { label: "Jejak karbon", icon: <Leaf />, href: mainWamPath.carbonManage },
   { label: "Lihat live", icon: <MonitorPlay />, href: mainWamPath.liveManage },
 ];

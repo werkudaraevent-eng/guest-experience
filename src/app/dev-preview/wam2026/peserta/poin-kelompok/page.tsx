@@ -19,6 +19,7 @@ const SAMPLE: TeamPointSources = {
   train: [{ title: "Guess the Spot", person: false, max: 550 }, { title: "Guess the Person", person: true, max: 500 }],
   momen: true,
   karbon: 30,
+  olympics: [300, 200, 100],
 };
 
 /** Poin kelompok with sample numbers (dev-preview): ?lang=en. */

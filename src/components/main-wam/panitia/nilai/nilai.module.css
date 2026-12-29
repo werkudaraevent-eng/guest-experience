@@ -1,0 +1,27 @@
+/* WAM Olympics and Nilai manual (panitia). Tokens only. */
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mw-space-12); }
+.name { margin: 0; font: var(--mw-type-subtitle); color: var(--mw-text-1); overflow-wrap: anywhere; }
+.note { margin: 0; font: var(--mw-type-body-small); color: var(--mw-text-2); overflow-wrap: anywhere; }
+.rows { display: grid; gap: var(--mw-space-8); margin: 0; padding: 0; list-style: none; }
+.row { display: flex; align-items: center; gap: var(--mw-space-12); min-height: 40px; font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.place { flex: none; width: 64px; font: var(--mw-type-body-small); color: var(--mw-text-2); }
+.empty { font: var(--mw-type-body); color: var(--mw-text-2); }
+.value { margin-inline-start: auto; flex: none; font: var(--mw-type-body-strong); font-variant-numeric: tabular-nums; }
+
+/* The sheet of one sport: three places, six kelompok each. */
+.pick { display: grid; gap: var(--mw-space-8); min-width: 0; margin: 0 0 var(--mw-space-20); padding: 0; border: 0; }
+.pick > legend { padding: 0; margin-bottom: var(--mw-space-8); font: var(--mw-type-body-strong); color: var(--mw-text-1); }
+.teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--mw-space-8); }
+.team { display: flex; align-items: center; gap: var(--mw-space-8); min-width: 0; min-height: 48px; padding: var(--mw-space-8); border: 1px solid var(--mw-outline-2); border-radius: var(--mw-radius-12); background: var(--mw-surface); font: var(--mw-type-label); color: var(--mw-text-1); text-align: start; cursor: pointer; }
+.team > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.team[aria-pressed="true"] { border-color: var(--mw-primary); box-shadow: inset 0 0 0 1px var(--mw-primary); background: var(--mw-select-bg); color: var(--mw-select-fg); }
+.team:focus-visible { outline: 2px solid var(--mw-focus); outline-offset: 2px; }
+.team[data-taken] { color: var(--mw-text-2); background: var(--mw-surface-2); }
+
+.form { display: grid; gap: var(--mw-space-16); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mw-space-8); align-items: start; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: var(--mw-space-12); align-items: start; }
+.sport { display: flex; align-items: end; gap: var(--mw-space-8); }
+.sport > :first-child { flex: 1; min-width: 0; }
+.error { margin: 0; padding: var(--mw-space-12); border-radius: var(--mw-radius-16); background: var(--mw-error-container); color: var(--mw-on-error-container); font: var(--mw-type-body-small); overflow-wrap: anywhere; }

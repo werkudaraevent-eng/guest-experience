@@ -684,6 +684,8 @@ export const mainWamPath = {
   liveManage: `${MAIN_WAM_PATH}/kelola/game`,
   /** Who has filled Jejak karbon, and filling it for someone (panitia). */
   carbonManage: `${MAIN_WAM_PATH}/kelola/karbon`,
+  /** Points typed per kelompok (Panitia WAM). */
+  manualPoints: `${MAIN_WAM_PATH}/kelola/nilai`,
   /** What the game's big screen shows, on a phone ("Lihat live"). */
   gameLive: (game: string) => `${MAIN_WAM_PATH}/game/${enc(game)}/live`,
 
@@ -853,6 +855,14 @@ export const mainWamApi = {
   wahanaPhotoConfirm: (rideId: string) => `${MAIN_WAM_API}/wahana/${enc(rideId)}/foto/simpan`,
   /** GET: rides and photos waiting; POST {action: "tinjau" | "aktif", …}: review a photo or switch a ride (panitia). */
   wahanaControl: `${MAIN_WAM_API}/kelola/wahana`,
+
+  /* WAM Olympics and Nilai manual */
+  /** GET: the juara of each sport; PUT {sportId, winners}: those of one sport (Navigator WAM and Panitia WAM). */
+  olympics: `${MAIN_WAM_API}/kelola/olympics`,
+  /** PUT {points, sports}: the points of juara umum 1 to 3 and the sports (Panitia WAM). */
+  olympicsSetup: `${MAIN_WAM_API}/kelola/olympics/atur`,
+  /** PUT {key, values}: points typed per kelompok, {} takes them away (Panitia WAM). */
+  manualPoints: `${MAIN_WAM_API}/kelola/nilai`,
 
   /* D · modul */
   /** POST: check in with a session's QR token (A01 → A02/A03/A04). */

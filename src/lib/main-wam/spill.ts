@@ -10,6 +10,8 @@ import type { MwGuide, MwSession, SpillSettings, SpillText } from "./types";
 
 /** The session's names: its first one, and "… Workshop" since 28 Des 2026. */
 const NAME = /gelar karya|workshop/i;
+/** Whether a session or a vote is the Workshop, by its title. */
+export const isWorkshop = (title: string): boolean => NAME.test(title);
 /** What participants read while it is closed, by the session's title. A null title keeps the session's own. */
 const TEASERS: readonly { title: RegExp; shown: { title: string | null; description: string } }[] = [
   { title: NAME, shown: { title: "Sesi Kelompok", description: "Kegiatan bersama kelompok. Detailnya menyusul." } },

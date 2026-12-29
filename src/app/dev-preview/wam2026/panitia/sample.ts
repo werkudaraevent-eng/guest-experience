@@ -3,6 +3,7 @@ import type { NavigatorCarbonList } from "@/lib/main-wam/navigator-karbon";
 import type { AttendeeRow } from "@/lib/main-wam/panitia/attendance";
 import type { Recipient } from "@/lib/main-wam/panitia/recipients";
 import type { TabletData } from "@/lib/main-wam/panitia/face-tablet";
+import { DEFAULT_SETUP, NO_WINNERS, type ManualBoard, type OlympicsBoard, type Winners } from "@/lib/main-wam/nilai";
 import { sampleGtsControlView } from "@/lib/main-wam/gts";
 import { sampleKaraokeView } from "@/lib/main-wam/karaoke";
 import { fieldReviews, fieldSessions, gtsItems, karaokeItem, type FieldBoard } from "@/lib/main-wam/lapangan";
@@ -203,3 +204,11 @@ export const carbonListSample: NavigatorCarbonList = {
   people: [{ id: "p1", name: "Sari Contoh", department: "Finance", photo: null }, { id: "p2", name: "Bagas Contoh", department: "Creative", photo: null }],
   filled: 118, total: 120, open: true, storage: "ok",
 };
+
+const scoreGroups = sampleKelompok().map(({ id, number, name }) => ({ id, number, name }));
+/** WAM Olympics with the first `filled` sports done. */
+export function olympicsSample(filled: number): OlympicsBoard {
+  const winners = [[1, 0, 2], [1, 3, 0], [4, 1, 0]].map(places => places.map(place => scoreGroups[place].id) as Winners);
+  return { groups: scoreGroups, points: DEFAULT_SETUP.points, sports: DEFAULT_SETUP.sports.map((sport, index) => ({ ...sport, winners: index < filled ? winners[index] : NO_WINNERS })), manual: false, locked: false };
+}
+export const manualSample: ManualBoard = { groups: scoreGroups, locked: false, items: [{ key: "olympics", title: "WAM Olympics", values: {} }, { key: "workshop", title: "Sesi Kelompok", values: Object.fromEntries(scoreGroups.map((group, index) => [group.id, 900 - index * 100])) }] };

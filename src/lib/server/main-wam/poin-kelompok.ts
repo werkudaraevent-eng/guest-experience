@@ -10,6 +10,7 @@ import { effectiveStatus, VOTE_POINTS_MAX } from "@/lib/main-wam/vote";
 import { createPrivilegedClient } from "../supabase/admin";
 import { readKaraokeState } from "./karaoke";
 import { allMissions } from "./misi/read";
+import { readOlympics } from "./nilai";
 import { readPointRules } from "./poin";
 import { readSessions } from "./vote";
 
@@ -43,7 +44,7 @@ async function trainGames(): Promise<TeamPointSources["train"]> {
 /** `spill`: while it is closed, the Workshop's vote is left out here as it is in Vote (spill.ts). */
 export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSettings): Promise<TeamPointSources> {
   const now = new Date();
-  const [cells, rides, karaoke, votes, missions, { rules }, train] = await Promise.all([
+  const [cells, rides, karaoke, votes, missions, { rules }, train, olympics] = await Promise.all([
     rows(db().from("mw_bingo_cells").select("points").limit(16)),
     rows(db().from("mw_wahana_rides").select("points").eq("active", true).limit(500)),
     readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
@@ -51,6 +52,7 @@ export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSet
     moduleOn(modules, "misi") ? allMissions().then(({ data }) => data, () => []) : [],
     readPointRules(),
     trainGames(),
+    readOlympics().catch(() => null),
   ]);
   const missionPoints = (team: boolean) => rangeOf(missions.filter(mission => mission.active && (mission.scope === "kelompok") === team).map(mission => mission.points));
   return {
@@ -58,6 +60,7 @@ export async function teamPointSources(modules: ModuleSwitches, spill?: SpillSet
     rides: rangeOf(rides.map(row => num(row.points))),
     karaoke: karaoke?.include_standings === false ? null : { max: 100 * KARAOKE_POINTS_PER_SCORE, bodWeight: karaokeBodWeight(karaoke?.bod_weight_pct) },
     votes: votes.filter(session => session.settings.standings && !spillHidesVote({ title: session.title, status: effectiveStatus(session, now) }, spill)).map(session => ({ title: session.title, max: VOTE_POINTS_MAX })),
+    olympics: olympics?.points[0] ? olympics.points : null,
     missionTeam: missionPoints(true),
     missionOwn: missionPoints(false),
     train,

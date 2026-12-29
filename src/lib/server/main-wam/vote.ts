@@ -321,10 +321,10 @@ export async function voteBoard(now: Date, shownNow?: string | null): Promise<Vo
   return { sessions: board, totalVoters: members.error ? 0 : Math.max(0, (members.count ?? 0) - jurors), totalBod: jury.size, totalCoe: [...coe].filter(id => !jury.has(id)).length, teams: groups.map(group => group.name), flexible, migrated: true, demo: false };
 }
 
-/** Points per kelompok (id) from the closed votes that count in the Klasemen; an option that is no kelompok gives none. */
-export async function voteStandings(groups: readonly { id: string; number: number; name: string }[], now: Date): Promise<Map<string, number>> {
+/** Points per kelompok (id) from the closed votes that count in the Klasemen; an option that is no kelompok gives none. `skip`: a vote whose points are typed by hand instead, by its title. */
+export async function voteStandings(groups: readonly { id: string; number: number; name: string }[], now: Date, skip?: (title: string) => boolean): Promise<Map<string, number>> {
   const { sessions } = await readSessions();
-  const counted = sessions.filter(session => session.settings.standings && effectiveStatus(session, now) === "selesai");
+  const counted = sessions.filter(session => session.settings.standings && effectiveStatus(session, now) === "selesai" && !skip?.(session.title));
   const ids = counted.map(session => session.id);
   const [options, ballots] = await Promise.all([readOptions(ids), readBallots(ids)]);
   const total = new Map<string, number>();

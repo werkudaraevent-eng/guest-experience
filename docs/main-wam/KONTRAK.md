@@ -889,6 +889,16 @@ Kelompok berisi 9 atau 10 orang, jadi tidak ada lagi poin perorangan yang dijuml
 - `mw_point_entries`, `mw_gts_attempts` (Klasemen dan kendali Guess the Spot), dan `mw_karaoke_votes` dibaca per halaman (`readAllPages`): `.limit(20_000)` tetap dipotong server di 1.000 baris, sehingga poin sebagian kelompok hilang tanpa galat.
 - Anggota yang batal ikut acara harus dikeluarkan dari kelompoknya di admin, karena ia tetap dihitung sebagai pembagi.
 
+## Nilai WAM Olympics dan nilai manual (29 Des 2026, permintaan pemilik)
+
+- **WAM Olympics** (`/kelola/game/olympics`, hak `lapangan`): cabang dijalankan satu per satu, jadi juara 1, 2, 3 diisi dan disimpan per cabang. Mengoreksi satu cabang tidak menyentuh cabang lain. Layar membaca ulang tiap 15 detik selama tidak ada sheet yang terbuka.
+- Hasil semua cabang diakumulasi jadi **juara umum** (`olympicsRows`): juara cabang 1, 2, 3 bernilai 3, 2, 1. Jumlah sama: lebih banyak juara 1 menang; masih sama: berbagi juara dan poin, dan juara berikutnya dilewati.
+- Poin Klasemen hanya untuk juara umum 1, 2, 3: 300, 200, 100 (dipilih pemilik). Baru masuk setelah SEMUA cabang punya tiga juara, supaya peringkat tidak naik turun di tengah lomba. Sebelum itu juara umum tampil "Sementara". Poin dan daftar cabang diubah lewat "Atur poin dan cabang" (hak `kelola`); cabang yang batal harus dihapus di sana.
+- **Nilai manual** (`/kelola/nilai`, hak `kelola`): cadangan untuk WAM Olympics dan Workshop, 0 sampai 1.000 tiap kelompok, semua kelompok harus diisi. Selama terisi, nilai ini MENGGANTIKAN hitungan juara atau penilaian juri, tidak pernah dijumlah. Dihapus: hitungan otomatis dipakai lagi.
+- Simpanan, tanpa migrasi: `pw_settings` `mwo_atur` dan `mwo_hasil_<cabang>`; nilai manual di `mw_group_point_adjustments` dengan `reason` tetap (`MANUAL_REASON`). Juara umum selalu dihitung saat dibaca, tidak disimpan.
+- Skor terkunci (Kunci skor): semua simpanan ditolak 409.
+- Kode: `src/lib/main-wam/nilai.ts`, `src/lib/server/main-wam/nilai.ts`, `src/components/main-wam/panitia/nilai/`. Pratinjau: `/dev-preview/wam2026/panitia?layar=olympics|nilai`.
+
 ## Karaoke Battle: tampil bergiliran, tanpa lawan
 
 Diminta pemilik 26 Des 2026: "tidak beneran battle tapi tetap menyanyi bergiliran dan langsung dinilai". Nama acara di layar tetap Karaoke Battle.
