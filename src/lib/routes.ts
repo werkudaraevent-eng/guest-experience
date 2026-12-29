@@ -1022,6 +1022,8 @@ export const mainWamAdminApi = {
   testers: `${MAIN_WAM_ADMIN_API}/penguji`,
   /** DELETE: remove one penguji. */
   tester: (employeeId: string) => `${MAIN_WAM_ADMIN_API}/penguji/${enc(employeeId)}`,
+  /** GET: what Reset hasil uji would clear; POST: clear it (mode uji only). */
+  testReset: `${MAIN_WAM_ADMIN_API}/reset-uji`,
   /** POST {slot, mime, size}: an upload address for one KV image. */
   themeImageStart: `${MAIN_WAM_ADMIN_API}/tema/unggah`,
   /** POST {slot, key, token, mime, size}: the image is uploaded; check it and use it. */

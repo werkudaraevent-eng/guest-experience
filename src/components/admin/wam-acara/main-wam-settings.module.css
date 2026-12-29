@@ -19,6 +19,9 @@
 .rowText > span:first-child { font-size: 14px; font-weight: 700; }
 .rowText > span + span { color: var(--cs-muted); font-size: 12px; }
 
+.listTitle { margin: 16px 0 4px; font-size: 14px; font-weight: 700; }
+.kept { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 18px; color: var(--cs-muted); font-size: 13px; }
+
 .switch { position: relative; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; cursor: pointer; }
 .switch input { position: absolute; width: 44px; height: 26px; margin: 0; opacity: 0; cursor: inherit; }
 .track { position: relative; flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--cs-line); transition: background-color 160ms ease; }

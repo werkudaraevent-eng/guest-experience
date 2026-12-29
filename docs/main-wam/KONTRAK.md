@@ -1223,3 +1223,15 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - Satu foto per wahana per kelompok; huruf besar, spasi, dan tanda baca tidak membedakan nama. Nama yang ada di daftar aplikasi ditolak dan diarahkan ke daftar. Foto yang ditolak membuka tempatnya lagi.
 - Terbuka sejak sesi mulai sampai 60 menit sesudah selesai; mode `uji` selalu terbuka. Sebelum migrasi `202612290040` bagiannya tidak tampil dan layar tetap seperti semula.
 - **Papan BNS 3x3**: ukuran papan mengikuti misi yang tersimpan (`bingoSize`). Tidak ada kotak di luar tiga baris dan tiga kolom pertama: 3x3 dengan 8 garis; selain itu 4x4 dengan 10 garis. Bonus garis (+100) dan papan penuh (+500) tetap. Di Admin, kosongkan baris 4 dan kolom 4 untuk beralih.
+
+## Reset hasil uji (29 Des 2026, permintaan pemilik)
+
+Pemilik: "dimana tombol reset semuanya untuk selama penguji ini ... tapi hati-hati untuk data lama atau lainnya".
+
+- **Tempat**: Admin WAM 2026, Pengaturan, kartu **Reset hasil uji**. Menampilkan yang dibersihkan dengan jumlahnya dan yang tidak disentuh, menghitung ulang saat ditekan, lalu bertanya sekali lagi.
+- **Satu daftar**: `mw_uji_targets()` (migrasi `202612290050`). Tabel yang tidak ada di sana tidak pernah disentuh. Fitur baru yang menyimpan hasil peserta menambah barisnya di sana dan di `UJI_CLEARED` (`lib/main-wam/reset-uji.ts`); `reset-uji.test.ts` menjaga keduanya sama.
+- **Dijaga database**: ditolak di luar mode uji (`MW_UJI_ONLY`) dan bila ada hasil milik orang yang bukan penguji atau Panitia WAM (`MW_UJI_OUTSIDERS`). Semua atau tidak sama sekali.
+- **Salinan**: tiap baris yang dihapus atau dikembalikan disimpan utuh di `mw_uji_resets.saved`. Mengembalikannya dikerjakan dengan tangan lewat SQL; belum ada tombolnya. Berkas foto tetap di penyimpanan.
+- **Tidak ikut dihapus** karena bisa asli: vote menu makan, pilihan olahraga pagi, ceklis, kelompok, kamar, kursi, meja, rundown, soal, cabang dan pool olahraga (`mwo_atur`, `mwo_pool_`), tambahan karbon panitia (`mwx_`), album fotografer, Silent Meeting. `pw_settings`, `pw_announcements`, dan tanda terimanya dipakai bersama Pra WAM: hanya kunci `mwo_hasil_`, `mwo_laga_`, `mwk_`, `mwc_`, `mwp_` dan kabar yang punya baris `mw_notes` tanpa pilihan.
+- Kiriman spesial yang sudah dicoba menjadi draf lagi; jadwal yang sudah lewat dikosongkan supaya tidak terkirim sendiri.
+- Sesudahnya Reset Karaoke dijalankan (putaran kedua dan urutan). Di HP, intipan Guess the Spot dan layar Bingo ikut mulai dari awal.

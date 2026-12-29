@@ -118,6 +118,8 @@ export function GtsScreen({ initial }: { initial: GtsView }) {
   function resetBoard(target: GtsLevelView, sessionId: string) {
     setBoard(shuffleBoard(target.grid));
     setSelected(null);
+    // A level not started yet has no peeks behind it: what this phone still remembers is from before a Reset hasil uji.
+    if (!view.sample && !target.attempt) savePeeks(sessionId, target.level, 0);
     setPeeksLeft(Math.max(0, peeksFor(target.grid) - (view.sample ? 0 : peeksUsed(sessionId, target.level))));
     setPeeking(false);
     setSolved(false);
