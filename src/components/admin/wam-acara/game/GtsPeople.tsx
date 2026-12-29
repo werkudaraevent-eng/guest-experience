@@ -20,10 +20,10 @@ const draftOf = (spot?: GameSpot): Draft => ({
   clues: Array.from({ length: CLUE_COUNT }, (_, index) => ({ text: spot?.clues[index]?.text ?? "", url: spot?.clues[index]?.imageUrl ?? null })),
 });
 
-/** What a colleague still lacks before anyone can guess them; empty: ready. */
-export function missingOf(spot: Pick<GameSpot, "imageUrl" | "clues">): string {
+/** What a colleague still lacks before anyone can guess them; empty: ready. The face is optional. */
+export function missingOf(spot: Pick<GameSpot, "clues">): string {
   const clues = CLUE_COUNT - spot.clues.filter(clue => clue.text.trim()).length;
-  return [spot.imageUrl ? "" : "foto wajah", clues ? `${clues} clue` : ""].filter(Boolean).join(" dan ");
+  return clues ? `${clues} clue` : "";
 }
 
 /** The game new colleagues join: the one that asks for colleagues, else one that is still empty. */
@@ -154,7 +154,7 @@ export function GtsPeople({ data, preview, busy, send, onSaved, onDelete }: {
               </label>
               <datalist id="gts-nama-peserta">{data.wlm.map(person => <option key={person.employeeId} value={person.name}>{person.group}</option>)}</datalist>
               {picker(draft.face.url ? "Ganti foto wajah" : "Pilih foto wajah", squarePhoto, face => patch({ face }))}
-              <span className={css.subText}>Tampil sesudah peserta selesai menebak. Dipotong persegi.</span>
+              <span className={css.subText}>Boleh kosong. Tampil sesudah peserta selesai menebak, dipotong persegi.</span>
             </div>
           </div>
           <fieldset className={css.clues}>
@@ -186,7 +186,7 @@ export function GtsPeople({ data, preview, busy, send, onSaved, onDelete }: {
       )}
 
       {people.length === 0 ? !draft && (
-        <div className={css.empty}><UserRound size={28} aria-hidden /><strong>Belum ada orang</strong><span>Tekan Tambah orang, lalu isi nama, foto wajah, dan lima clue.</span></div>
+        <div className={css.empty}><UserRound size={28} aria-hidden /><strong>Belum ada orang</strong><span>Tekan Tambah orang, lalu isi nama dan lima clue. Foto boleh kosong.</span></div>
       ) : (
         <div className={css.tableWrap}>
           <table className={css.table}>

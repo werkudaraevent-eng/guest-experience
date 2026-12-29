@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ChevronRight, Play } from "lucide-react";
-import { Button, TextField, useToast } from "@/components/main-wam/ui";
+import { Button, initials, TextField, useToast } from "@/components/main-wam/ui";
 import type { GtsAttemptView, GtsLevelView, GtsQuestion, GtsSessionView } from "@/lib/main-wam/gts";
 import { CLUE_COUNT, cluePoints, CLUE_WORTH, type ClueView } from "@/lib/main-wam/gts-clue";
 import { closeName, GUESS_NAME_MAX, plainName, sureName } from "@/lib/main-wam/gts-nama";
@@ -61,13 +61,16 @@ function Face({ level, alt }: { level: GtsLevelView; alt: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- a signed storage address
   return level.imageUrl ? <img src={level.imageUrl} alt={alt} /> : null;
 }
+/** Small, beside the name: the face, or the initials of a colleague without one. */
+const SmallFace = ({ level, alt }: { level: GtsLevelView; alt: string }) => level.imageUrl ? <Face level={level} alt={alt} />
+  : <b role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={!alt || undefined}>{initials(level.attempt?.answer ?? "")}</b>;
 
-/** Everyone in this game: a face appears as soon as its turn is over. */
+/** Everyone in this game: a face (or the initials) appears as soon as its turn is over. */
 function Faces({ levels, step }: { levels: GtsLevelView[]; step: number }) {
   const sum = useRunning(total(levels));
   return <div className={css.faces}>
     <ol aria-label={`Orang ${step + 1} dari ${levels.length}`}>
-      {levels.map((level, i) => <li key={level.level} aria-current={i === step ? "step" : undefined}>{level.attempt?.done && level.imageUrl ? <Face level={level} alt={level.attempt.answer ?? ""} /> : i + 1}</li>)}
+      {levels.map((level, i) => <li key={level.level} aria-current={i === step ? "step" : undefined}>{level.attempt?.done ? <SmallFace level={level} alt={level.attempt.answer ?? ""} /> : i + 1}</li>)}
     </ol>
     <p>Total <b>{sum}</b> poin</p>
   </div>;
@@ -123,7 +126,7 @@ function Start({ count, begun, busy, onStart, onExit }: { count: number; begun: 
   return <section className={css.start}>
     <div className={css.panel}><div className={css.clue}><p>Kenali rekanmu dari kebiasaannya.</p></div></div>
     <ul>
-      <li><b>{count} orang, lima clue per orang</b><span>Makin lama clue-nya makin mudah. Ada yang berupa foto.</span></li>
+      <li><b>{count} orang, lima clue per orang</b><span>Makin lama clue-nya makin mudah. Kadang ada fotonya.</span></li>
       <li><b>Clue pertama bernilai {CLUE_WORTH[0]} poin</b><span>Setiap clue baru mengurangi 20 poin. Salah tebak juga membuka clue berikutnya.</span></li>
       <li><b>Nama lengkap nilainya penuh</b><span>Nama panggilan tetap benar, tetapi dapat 70%.</span></li>
     </ul>
@@ -141,7 +144,7 @@ function Result({ levels, onExit }: { levels: GtsLevelView[]; onExit: () => void
       <h2>{verdict(total(levels) / most)}</h2>
     </div>
     <ul>{levels.map(level => <li key={level.level}>
-      <span className={css.small}><Face level={level} alt="" /></span>
+      <span className={css.small}><SmallFace level={level} alt="" /></span>
       <p><b>{level.attempt?.answer}</b><span>{level.attempt?.points ? `Clue ke-${level.attempt.clue}${level.attempt.score === 100 ? "" : ", nama panggilan"}` : "Belum tertebak"}</span></p>
       <strong>{level.attempt?.points ?? 0}</strong>
     </li>)}</ul>

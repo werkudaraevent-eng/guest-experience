@@ -23,7 +23,7 @@ export function GtsBank({ session, spots, ready, busy, send }: {
   const levels = person ? filled : session.levels;
   const has = (id: string | null) => {
     const spot = id ? byId.get(id) : undefined;
-    return Boolean(spot?.imageUrl && (spot.category !== "teman" || cluesReady(spot.clues)));
+    return Boolean(spot && (spot.category === "teman" ? cluesReady(spot.clues) : spot.imageUrl));
   };
   // Everyone in Guess the Person counts the same: easy to hard is in the clues.
   const count = (want: boolean) => filled.filter(level => (person ? !want : isHard(level.grid) === want) && has(level.spotId)).length + session.extras.filter(item => (person ? !want : item.hard === want) && has(item.spotId) && byId.get(item.spotId)?.active).length;
@@ -54,7 +54,7 @@ export function GtsBank({ session, spots, ready, busy, send }: {
                     <tr key={item.spotId}>
                       <td>
                         <span className={css.bold}>{name}</span>
-                        {spot && !spot.imageUrl && <div className={css.subText}>Belum punya foto, jadi belum dimainkan.</div>}
+                        {spot && !person && !spot.imageUrl && <div className={css.subText}>Belum punya foto, jadi belum dimainkan.</div>}
                         {spot && !spot.active && <div className={css.subText}>Nonaktif, jadi tidak dimainkan.</div>}
                         {spot && person && !cluesReady(spot.clues) && <div className={css.subText}>Lima cluenya belum lengkap, jadi belum dimainkan.</div>}
                       </td>
@@ -82,8 +82,8 @@ export function GtsBank({ session, spots, ready, busy, send }: {
           <div className={css.actionRow}>
             <label className={css.field}>{person ? "Orang baru" : "Soal baru"}
               <select className={css.select} aria-label={`Soal baru ${session.title}`} value={picked} disabled={busy} onChange={e => setPicked(e.target.value)}>
-                <option value="">Pilih foto</option>
-                {free.map(spot => <option key={spot.id} value={spot.id}>{spot.name}{spot.imageUrl ? "" : " · belum ada foto"}</option>)}
+                <option value="">{person ? "Pilih orang" : "Pilih foto"}</option>
+                {free.map(spot => <option key={spot.id} value={spot.id}>{spot.name}{person || spot.imageUrl ? "" : " · belum ada foto"}</option>)}
               </select>
             </label>
             {!person && <label className={css.field}>Tingkat soal

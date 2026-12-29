@@ -110,7 +110,7 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
             </Fold>}
             {s.questions.length > 0 && <Fold title={people(s) ? "Lihat siapa saja yang ditebak" : "Lihat jawaban foto"}>
               <p className={css.body}>Jangan dibacakan ke peserta sebelum game ditutup.{people(s) ? " Orangnya" : " Fotonya"} diacak, jadi urutan tiap peserta berbeda.</p>
-              <Pairs rows={[...s.questions].sort((a, b) => Number(a.hard) - Number(b.hard)).map(q => ({ key: q.id, name: q.name, value: people(s) ? (q.hasPhoto ? "Siap" : "Foto atau clue belum lengkap") : q.hasPhoto ? (q.hard ? "Sulit" : "Mudah") : "Fotonya belum ada" }))} />
+              <Pairs rows={[...s.questions].sort((a, b) => Number(a.hard) - Number(b.hard)).map(q => ({ key: q.id, name: q.name, value: people(s) ? (q.hasPhoto ? "Siap" : "Clue belum lengkap") : q.hasPhoto ? (q.hard ? "Sulit" : "Mudah") : "Fotonya belum ada" }))} />
             </Fold>}
           </section>
         );

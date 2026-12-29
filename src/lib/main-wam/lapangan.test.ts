@@ -32,7 +32,7 @@ describe("what is on", () => {
 describe("Game di kereta", () => {
   const first = sampleGtsControlView().sessions[0];
   const view = (patch: Partial<GtsControlSession>, photo = true): GtsControlView =>
-    ({ sample: false, migrated: true, closing: { at: at("17:02").toISOString(), arrival: true }, sessions: [{ ...first, id: "g1", title: "Sesi 1", open: false, closesAt: null, status: "belum", levels: first.levels.map(level => ({ ...level, hasPhoto: photo })), ...patch }] });
+    ({ sample: false, migrated: true, closing: { at: at("17:02").toISOString(), arrival: true }, sessions: [{ ...first, id: "g1", title: "Sesi 1", open: false, closesAt: null, status: "belum", levels: first.levels.map(level => ({ ...level, hasPhoto: photo })), questions: first.questions.map(question => ({ ...question, hasPhoto: photo })), ...patch }] });
 
   it("is opened with one button that says what it does to the participants", () => {
     const [item] = gtsItems(view({}), true);
@@ -47,6 +47,12 @@ describe("Game di kereta", () => {
     const [item] = gtsItems(view({}, false), true);
     expect(item.actions).toEqual([]);
     expect(item.status).toMatch(/Fotonya belum diisi/);
+  });
+
+  it("can be opened when only questions outside the five slots are ready (Tambah orang)", () => {
+    const [item] = gtsItems(view({ questions: [{ id: "baru", name: "Raka Contoh", hard: false, hasPhoto: true }] }, false), true);
+    expect(main(item)?.label).toBe("Buka game");
+    expect(item.status).not.toMatch(/belum bisa dibuka/);
   });
 
   it("while open: stays in front, says when it closes, gives more time at once and asks before closing", () => {

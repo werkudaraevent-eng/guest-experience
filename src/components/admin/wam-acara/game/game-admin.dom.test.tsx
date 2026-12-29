@@ -70,14 +70,15 @@ describe("Game dan WLM with real data", () => {
     expect(sentBody(fetch)).toEqual({ action: "gts_bank_save", sessionId: uuid(20), spotId: uuid(13), hard: true });
   });
 
-  it("shows Guess the Person as people without boards or kinds, and counts only the ones with a face and five clues", async () => {
+  it("shows Guess the Person as people without boards or kinds, and counts only the ones with five clues, with or without a face", async () => {
     const data = person();
     const fetch = answer({ ok: true, data, message: "ok" });
-    render(<GameAdmin initial={{ ...data, spots: data.spots.map(item => (item.id === uuid(12) ? { ...item, clues: clues.slice(0, 3) } : item)) }} />);
+    render(<GameAdmin initial={{ ...data, spots: data.spots.map(item => (item.id === uuid(12) ? { ...item, imageUrl: null, clues: clues.slice(0, 3) } : item.id === uuid(10) ? { ...item, imageUrl: null } : item)) }} />);
     expect(screen.getByText(/Siap dimainkan: 2 orang\./).textContent).toContain("minimal 4 orang");
     expect(screen.queryByText("Kisi")).toBeNull();
     expect(screen.queryByLabelText("Tingkat soal baru Guess the Person")).toBeNull();
     expect(screen.getByText("Kurang 2 clue")).toBeTruthy();
+    expect(screen.queryByText(/Belum punya foto|belum ada foto/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Soal baru Guess the Person"), { target: { value: uuid(13) } });
     fireEvent.click(screen.getByRole("button", { name: "Masukkan orang" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
@@ -269,7 +270,7 @@ describe("Game dan WLM with real data", () => {
     const fetch = answer({ ok: true, data, message: "ok" });
     render(<GameAdmin initial={{ ...data, spots: data.spots.map(item => (item.id === uuid(10) ? { ...item, imageUrl: null, clues: [] } : item)) }} />);
     const row = (name: string) => within(screen.getByRole("button", { name: `Ubah ${name}` }).closest("tr")!);
-    expect(row("Raka Wiratama").getByText("Kurang foto wajah dan 5 clue")).toBeTruthy();
+    expect(row("Raka Wiratama").getByText("Kurang 5 clue")).toBeTruthy();
     expect(row("Rina Contoh").getByText("Siap dimainkan")).toBeTruthy();
     expect(screen.getByText(/^2 orang siap dimainkan/).textContent).toContain("Isi minimal 4 orang");
     expect(screen.getByText("Foto di Guess the Spot (1)")).toBeTruthy();
