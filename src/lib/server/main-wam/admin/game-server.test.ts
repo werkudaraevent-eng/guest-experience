@@ -141,6 +141,35 @@ describe("saveGameAction", () => {
     expect(writes("mw_gts_spots")[1].args[0]).not.toHaveProperty("clues");
   });
 
+  it("puts a new colleague in the first empty slot of the game, or with the extra people once the slots are full", async () => {
+    let slots = [{ level: 1, spot_id: uuid(11) }, { level: 2, spot_id: null }];
+    db.answer = call => ({ data: call.table === "mw_gts_slots" && call.op === "select" ? slots : call.op === "insert" ? { id: uuid(10) } : call.op === "update" ? [{ id: uuid(10) }] : [], error: null });
+    const add = gameActionSchema.parse({ action: "spot_save", name: "Raka Wiratama", category: "teman", active: true, distractors: [], gameId: uuid(20) });
+    await saveGameAction(add);
+    expect(writes("mw_gts_slots")[0]).toMatchObject({ op: "update", args: [{ spot_id: uuid(10) }], filters: [["eq:session_id", uuid(20)], ["eq:level", 2]] });
+    expect(writes("mw_gts_bank")).toEqual([]);
+    slots = [{ level: 1, spot_id: uuid(11) }, { level: 2, spot_id: uuid(12) }];
+    await saveGameAction(add);
+    expect(writes("mw_gts_bank")[0].args[0]).toEqual({ session_id: uuid(20), spot_id: uuid(10), hard: false });
+    slots = [{ level: 1, spot_id: uuid(10) }];
+    await saveGameAction({ ...add, id: uuid(10) } as typeof add);
+    expect(writes("mw_gts_bank")).toHaveLength(1);
+  });
+
+  it("hands the slot of a deleted colleague to the next one who plays, so everyone still guesses as many", async () => {
+    db.answer = call => {
+      if (call.op !== "select") return { data: [{ id: uuid(10) }], error: null };
+      if (call.table === "mw_gts_spots" && call.args[0] === "category") return { data: [{ category: "teman" }], error: null };
+      if (call.table === "mw_gts_slots" && call.args[0] === "session_id,level") return { data: [{ session_id: uuid(20), level: 3 }], error: null };
+      if (call.table === "mw_gts_bank") return { data: [{ session_id: uuid(21), spot_id: uuid(14) }, { session_id: uuid(20), spot_id: uuid(12) }, { session_id: uuid(20), spot_id: uuid(13) }], error: null };
+      if (call.table === "mw_gts_spots" && call.args[0] === "id") return { data: [{ id: uuid(13) }], error: null };
+      return { data: [], error: null };
+    };
+    await saveGameAction({ action: "spot_delete", id: uuid(10) });
+    expect(writes("mw_gts_slots")[0]).toMatchObject({ op: "update", args: [{ spot_id: uuid(13) }], filters: [["eq:session_id", uuid(20)], ["eq:level", 3]] });
+    expect(writes("mw_gts_bank")[0]).toMatchObject({ op: "delete", filters: [["eq:session_id", uuid(20)], ["eq:spot_id", uuid(13)]] });
+  });
+
   it("puts a photo on one clue and takes it off again, without touching the others", async () => {
     const saved = [1, 2, 3, 4, 5].map(n => ({ text: `Clue ${n}`, image_key: n === 2 ? "main-wam/game/clue/dua.jpg" : null }));
     db.answer = call => (call.table === "mw_gts_spots" && call.args[0] === "clues" ? { data: [{ clues: saved }], error: null } : { data: [], error: null });

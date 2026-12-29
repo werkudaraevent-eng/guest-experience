@@ -72,6 +72,35 @@ export async function spotFiles(id: string): Promise<unknown[]> {
   return [found[0]?.image_key, ...cluesIn(found[0]?.clues).map(clue => clue.key)];
 }
 
+/** Puts a colleague in a game: in its first empty slot, else with the extra people. Everyone in a game is drawn alike. */
+export async function joinGame(sessionId: string, spotId: string): Promise<void> {
+  const slots = (ok(await db().from("mw_gts_slots").select("level,spot_id").eq("session_id", sessionId).order("level").limit(20)).data ?? []) as Row[];
+  if (slots.some(slot => slot.spot_id === spotId)) return;
+  const free = slots.find(slot => !slot.spot_id);
+  if (free) ok(await db().from("mw_gts_slots").update({ spot_id: spotId }).eq("session_id", sessionId).eq("level", free.level as number));
+  else ok(await db().from("mw_gts_bank").upsert({ session_id: sessionId, spot_id: spotId, hard: false }, { onConflict: "session_id,spot_id" }));
+}
+
+/** The slots a colleague holds; the filled ones say how many people everyone guesses, so they are handed on before a delete. */
+export async function heldSlots(spotId: string): Promise<Row[]> {
+  const spot = ((ok(await db().from("mw_gts_spots").select("category").eq("id", spotId)).data ?? []) as Row[])[0];
+  if (spot?.category !== "teman") return [];
+  return (ok(await db().from("mw_gts_slots").select("session_id,level").eq("spot_id", spotId)).data ?? []) as Row[];
+}
+
+/** Gives each of these slots, now empty, to the first extra colleague of that game who still plays. */
+export async function handOn(slots: Row[]): Promise<void> {
+  for (const slot of slots) {
+    const extras = (await readBank()).extras.filter(item => item.session_id === slot.session_id).map(item => str(item.spot_id));
+    if (!extras.length) continue;
+    const playing = new Set(((ok(await db().from("mw_gts_spots").select("id").in("id", extras).eq("active", true).eq("category", "teman")).data ?? []) as Row[]).map(row => str(row.id)));
+    const next = extras.find(id => playing.has(id));
+    if (!next) continue;
+    ok(await db().from("mw_gts_slots").update({ spot_id: next }).eq("session_id", str(slot.session_id)).eq("level", slot.level as number));
+    ok(await db().from("mw_gts_bank").delete().eq("session_id", str(slot.session_id)).eq("spot_id", next));
+  }
+}
+
 async function forget(key: string | null | undefined): Promise<void> {
   if (!key || key.startsWith("/") || /^https:/.test(key) || !isR2Configured()) return;
   try { await removeObjects([key]); } catch { /* a stray file is harmless */ }

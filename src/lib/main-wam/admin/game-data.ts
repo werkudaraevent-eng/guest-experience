@@ -103,6 +103,8 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     distractors: z.array(text(80)).max(5),
     /** "teman": the five clues, from hard to easy; their photos are sent on their own (POST, kind "clue"). */
     clues: z.array(text(CLUE_TEXT_MAX)).max(CLUE_COUNT).optional(),
+    /** "teman": the game this colleague joins, when not in it yet. */
+    gameId: id.optional(),
     active: z.boolean(),
   }),
   z.object({ action: z.literal("spot_delete"), id }),
