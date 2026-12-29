@@ -1,5 +1,11 @@
 /* Theme Natal (3 Des 2026): the falling snow. */
 .snow { position: fixed; inset: 0; z-index: 25; overflow: hidden; pointer-events: none; transition: opacity 1.5s ease; contain: layout paint style; }
+/*
+ * WAM 2026, Pengaturan, Kurangi gerak (29 Des 2026): the snow stops with every other motion. It is drawn beside the
+ * app's theme root (the /wam layout), out of reach of that root's own rule, so it looks for the mark from here.
+ * Pra WAM has no such root and keeps its own switch, Salju turun.
+ */
+:global(body):has(:global([data-main-wam][data-mw-reduce])) .snow { display: none; }
 .snowLight { opacity: .8; animation: snowIn 1.2s ease both; }
 @keyframes snowIn { from { opacity: 0; } }
 .snow i {
