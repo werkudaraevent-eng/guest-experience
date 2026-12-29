@@ -75,8 +75,8 @@ export const DRESSCODE_ACTIVITIES: DresscodeActivity[] = [
   {
     id: "karaoke",
     chip: { id: "Karaoke", en: "Karaoke" },
-    when: { id: "Sel, 5 Jan · 20.30 · Karaoke Battle", en: "Tue, 5 Jan · 20.30 · Karaoke Battle" },
-    title: { id: "Karaoke Battle", en: "Karaoke Battle" },
+    when: { id: "Sel, 5 Jan · 20.30 · Karaoke Night", en: "Tue, 5 Jan · 20.30 · Karaoke Night" },
+    title: { id: "Werkudara Got Talent: Karaoke Night", en: "Werkudara Got Talent: Karaoke Night" },
     theme: { id: "Retro 90an, makin norak makin seru", en: "90s retro, the louder the better" },
     description: { id: "Jaket parasut warna neon, jaket jeans kebesaran, kemeja motif ramai, topi bucket, dan kacamata retro. Kompak satu kelompok lebih seru.", en: "A neon windbreaker, an oversized denim jacket, a loud patterned shirt, a bucket hat and retro glasses. Matching as a group is even more fun." },
     photos: [portrait("karaoke1", { id: "Contoh gaya retro 90an", en: "An example of a 90s retro look" }), portrait("karaoke2", { id: "Contoh gaya retro 90an", en: "An example of a 90s retro look" })],

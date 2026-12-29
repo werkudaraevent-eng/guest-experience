@@ -149,7 +149,7 @@
 .photoEmpty { display: grid; place-items: center; border-radius: calc(32 * var(--px)); background: var(--mw-scrim-hero); }
 .photoEmpty p { max-width: calc(640 * var(--px)); text-align: center; text-wrap: balance; font: 800 calc(48 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--tv-strong); }
 
-/* Karaoke Battle: satu kelompok di panggung, namanya langsung di atas KV */
+/* Karaoke Night: satu kelompok di panggung, namanya langsung di atas KV */
 .stagePlate { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 0 0 calc(12 * var(--px)); color: var(--tv-strong); }
 .plateLabel, .plateSub { font-size: calc(44 * var(--px)); line-height: calc(52 * var(--px)); font-weight: 700; }
 .plateWho { display: flex; flex-direction: column; align-items: flex-start; gap: calc(28 * var(--px)); }
@@ -165,7 +165,7 @@
 .votingCount { font-size: calc(44 * var(--px)); line-height: calc(52 * var(--px)); font-weight: 600; font-variant-numeric: tabular-nums; }
 .votingCount b { font-weight: 800; }
 .schedule { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(14 * var(--px)); margin: 0; padding: 0; list-style: none; }
-.schedule li { flex: 1; min-height: 0; max-height: calc(216 * var(--px)); display: grid; grid-template-columns: calc(220 * var(--px)) minmax(0, 1fr) auto; align-items: center; gap: calc(32 * var(--px)); padding: calc(10 * var(--px)) calc(40 * var(--px)); border-radius: calc(24 * var(--px)); background: var(--mw-surface); font-size: calc(32 * var(--px)); font-weight: 600; color: var(--tv-soft); }
+.schedule li { flex: 1; min-height: 0; max-height: calc(216 * var(--px)); display: grid; grid-template-columns: calc(100 * var(--px)) minmax(0, 1fr) auto; align-items: center; gap: calc(32 * var(--px)); padding: calc(10 * var(--px)) calc(40 * var(--px)); border-radius: calc(24 * var(--px)); background: var(--mw-surface); font-size: calc(32 * var(--px)); font-weight: 600; color: var(--tv-soft); }
 .schedule b { font: 800 calc(64 * var(--px)) / 1 var(--mw-display-font); color: var(--tv-strong); font-variant-numeric: tabular-nums; }
 .scheduleTeam { display: flex; flex-wrap: wrap; align-items: center; gap: calc(12 * var(--px)) calc(20 * var(--px)); font: 800 calc(52 * var(--px)) / calc(56 * var(--px)) var(--mw-display-font); color: var(--tv-strong); }
 .scheduleNow { box-shadow: inset 0 0 0 calc(6 * var(--px)) var(--mw-brand-dark); }
@@ -176,10 +176,32 @@
 .wheelTitle { margin-top: calc(6 * var(--px)); font: 800 calc(120 * var(--px)) / calc(124 * var(--px)) var(--mw-display-font); letter-spacing: var(--mw-ls-display); overflow-wrap: anywhere; }
 .wheelTitleLong { font-size: calc(88 * var(--px)); }
 .wheelList { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(12 * var(--px)); margin: 0; padding: 0; list-style: none; }
-.wheelRow { flex: 1; min-height: 0; max-height: calc(84 * var(--px)); display: grid; grid-template-columns: calc(170 * var(--px)) minmax(0, 1fr); align-items: center; padding: 0 calc(32 * var(--px)); border-radius: calc(20 * var(--px)); box-shadow: inset 0 0 0 calc(2 * var(--px)) var(--tv-line); }
+.wheelRow { flex: 1; min-height: 0; max-height: calc(84 * var(--px)); display: grid; grid-template-columns: calc(84 * var(--px)) minmax(0, 1fr); align-items: center; padding: 0 calc(32 * var(--px)); border-radius: calc(20 * var(--px)); box-shadow: inset 0 0 0 calc(2 * var(--px)) var(--tv-line); }
 .wheelRow b { font: 800 calc(44 * var(--px)) / 1 var(--mw-display-font); color: var(--tv-strong); font-variant-numeric: tabular-nums; }
 .wheelTold { background: var(--mw-surface); box-shadow: none; }
 .wheelTeam { display: flex; align-items: center; gap: calc(20 * var(--px)); min-width: 0; font: 800 calc(44 * var(--px)) / calc(48 * var(--px)) var(--mw-display-font); color: var(--tv-strong); animation: rise 400ms var(--mw-ease-decelerate) both; }
+/* Yang dinilai, dengan persennya, di samping nama yang sedang dinilai */
+.votingCriteria { flex: none; max-width: calc(620 * var(--px)); display: grid; gap: calc(12 * var(--px)); margin: 0 0 0 auto; padding: 0; list-style: none; }
+.votingCriteria li { display: grid; grid-template-columns: calc(150 * var(--px)) minmax(0, 1fr); align-items: baseline; gap: calc(20 * var(--px)); font-size: calc(36 * var(--px)); line-height: calc(42 * var(--px)); font-weight: 600; overflow-wrap: anywhere; }
+.votingCriteria b { font: 800 calc(60 * var(--px)) / 1 var(--mw-display-font); text-align: right; font-variant-numeric: tabular-nums; }
+.votingCriteriaMany li { font-size: calc(30 * var(--px)); line-height: calc(34 * var(--px)); }
+.votingCriteriaMany b { font-size: calc(46 * var(--px)); }
+/* Podium: tiga undakan, juara 1 di tengah paling tinggi; nilai yang sama berdiri sama tinggi */
+.podiumBoard { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(600 * var(--px)); gap: calc(56 * var(--px)); align-items: end; margin-top: calc(28 * var(--px)); }
+.podium { height: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(20 * var(--px)); align-items: end; margin: 0; padding: 0; list-style: none; }
+.podiumStep { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: calc(20 * var(--px)); text-align: center; }
+.podiumStep[data-place="1"] { order: 2; }
+.podiumStep[data-place="2"] { order: 1; }
+.podiumStep[data-place="3"] { order: 3; }
+.podiumName { max-width: 100%; font: 800 calc(64 * var(--px)) / calc(68 * var(--px)) var(--mw-display-font); letter-spacing: var(--mw-ls-display); color: var(--tv-strong); overflow-wrap: anywhere; }
+.podiumNameLong { font-size: calc(46 * var(--px)); line-height: calc(50 * var(--px)); }
+.podiumBlock { width: 100%; padding-top: calc(28 * var(--px)); border-radius: calc(24 * var(--px)) calc(24 * var(--px)) 0 0; background: var(--mw-surface); color: var(--mw-text-1); font: 800 calc(52 * var(--px)) / 1 var(--mw-display-font); }
+.podiumBlock[data-rank="1"] { height: calc(400 * var(--px)); background: var(--mw-brand-dark); color: var(--mw-media-on); }
+.podiumBlock[data-rank="2"] { height: calc(270 * var(--px)); }
+.podiumBlock[data-rank="3"] { height: calc(170 * var(--px)); }
+.podiumPercent { display: block; margin-top: calc(18 * var(--px)); font: inherit; font-size: calc(44 * var(--px)); font-variant-numeric: tabular-nums; }
+.podiumOthers { margin: 0; list-style: none; }
+.podiumOthers .placeRow { flex: none; min-height: calc(110 * var(--px)); }
 .resultOne { grid-template-columns: minmax(0, 1fr); }
 
 /* Award Night: Top 3 yang tampil lagi, dan klasemen yang dibuka dari bawah; tempat yang belum dibuka tetap kosong */
@@ -192,6 +214,8 @@
 .placeNo { font: 800 calc(52 * var(--px)) / 1 var(--mw-display-font); color: var(--tv-soft); font-variant-numeric: tabular-nums; }
 .placeName { min-width: 0; font: 800 calc(38 * var(--px)) / calc(44 * var(--px)) var(--mw-display-font); color: var(--tv-strong); overflow-wrap: anywhere; }
 .placePoints, .finalPoints { font-size: calc(32 * var(--px)); font-weight: 700; color: var(--tv-strong); font-variant-numeric: tabular-nums; }
+.plateScore { display: flex; align-items: baseline; gap: calc(24 * var(--px)); }
+.plateScore b { font: 800 calc(76 * var(--px)) / 1 var(--mw-display-font); font-variant-numeric: tabular-nums; }
 .placeNow .placeNo { color: var(--tv-live); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -324,16 +324,16 @@ describe("Game dan WLM with real data", () => {
   it("keeps a refusal on screen and changes nothing", async () => {
     answer({ ok: false, message: "Kelompok tidak ditemukan." }, 422);
     render(<GameAdmin initial={empty()} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Karaoke Battle" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Werkudara Got Talent: Karaoke Night" }));
     fireEvent.click(screen.getByRole("button", { name: /Tambah penampilan/ }));
     fireEvent.click(screen.getByRole("button", { name: "Simpan penampilan" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Kelompok tidak ditemukan."));
-    expect(screen.getByText("Belum ada jadwal tampil")).toBeTruthy();
+    expect(screen.getByText("Belum ada urutan tampil")).toBeTruthy();
   });
 
   it("reaches Kuis live only through the page tab, not a second pill inside Game", () => {
     render(<GameAdmin initial={empty()} />);
-    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Game di kereta", "Karaoke Battle", "BNS DOSE Experience", "The Time Bank Race", "Vote", "Poin WLM"]);
+    expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Game di kereta", "Werkudara Got Talent: Karaoke Night", "BNS DOSE Experience", "The Time Bank Race", "Vote", "Poin WLM"]);
     expect(screen.queryByText(/Kuis live/)).toBeNull();
   });
 

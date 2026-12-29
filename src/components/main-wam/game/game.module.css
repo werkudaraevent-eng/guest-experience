@@ -1,4 +1,4 @@
-/* Gaya bersama Game WAM 2026 (Guess the Spot, Night Bingo, Karaoke Battle 9aj, Wahana JTP1, Vote). Tokens only. */
+/* Gaya bersama Game WAM 2026 (Guess the Spot, Night Bingo, Karaoke Night 9aj, Wahana JTP1, Vote). Tokens only. */
 .stack {
   display: flex;
   flex-direction: column;
@@ -151,7 +151,7 @@
 .bingoLine .bingoPts { color: var(--mw-on-primary); }
 .bingoLineTag { background: var(--mw-overlay-scrim); }
 
-/* Karaoke Battle (9aj): 16:9 dark TV stage & quick score buttons */
+/* Karaoke Night (9aj): 16:9 dark TV stage & quick score buttons */
 .stage16x9 {
   aspect-ratio: 16 / 9;
   width: 100%;
@@ -270,6 +270,7 @@
   font: var(--mw-type-label);
   color: var(--mw-text-1);
 }
+.criterionShare { color: var(--mw-text-2); font-variant-numeric: tabular-nums; }
 /* Pesan singkat berhenti di atas ActionBar, supaya tombol berikutnya tetap bisa ditekan. */
 :global(:root):has(.bar) { --mw-toast-bottom: 88px; }
 :global(:root):has(.barTall) { --mw-toast-bottom: 148px; }
@@ -302,6 +303,9 @@
   font: var(--mw-type-body-strong);
   overflow-wrap: anywhere;
 }
+.turnGrow { flex: 1; }
+.turnPlace { flex: none; min-width: 24px; font: var(--mw-type-title); font-variant-numeric: tabular-nums; color: var(--mw-text-2); }
+.turnTools { flex: none; display: flex; gap: var(--mw-space-4); }
 .turnTime {
   display: block;
   font: var(--mw-type-body-small);

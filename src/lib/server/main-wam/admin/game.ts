@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { dayAt } from "@/lib/main-wam/panitia/format";
 import { wibDate } from "@/lib/main-wam/rundown";
 import {
@@ -23,7 +24,7 @@ import { gtsGameName } from "@/lib/main-wam/gts";
 import { cluesIn, type Closing } from "@/lib/main-wam/gts-clue";
 import { plainName } from "@/lib/main-wam/gts-nama";
 import { groupShares } from "@/lib/main-wam/misi/missions";
-import { criteriaOf, inOrder, KARAOKE_CRITERIA, KARAOKE_EQUAL_MIGRATION, karaokeBodWeight, parseKaraokeCriteria, turnsOf, type KaraokeCriteria } from "@/lib/main-wam/karaoke";
+import { criteriaOf, inOrder, KARAOKE_CRITERIA, KARAOKE_EQUAL_MIGRATION, karaokeBodWeight, movedTimes, nextTurnTime, parseKaraokeCriteria, turnsOf, type KaraokeCriteria } from "@/lib/main-wam/karaoke";
 import { effectiveStatus } from "@/lib/main-wam/vote";
 import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
 import { noteGtsOpened, openDueGames } from "../gts";
@@ -347,9 +348,16 @@ export async function saveGameAction(input: GameAction): Promise<GameAdminData> 
       break;
     case "karaoke_save": {
       const split = await splitKaraokePairs();
-      const values = { scheduled_time: input.time.replace(":", "."), group_a_id: input.groupId, group_b_id: null, status: input.status };
-      if (input.id) check(await client.from("mw_karaoke_battles").update(values).eq("id", split.get(input.id) ?? input.id));
-      else check(await client.from("mw_karaoke_battles").insert({ ...values, sort: await nextSort("mw_karaoke_battles") }));
+      const values = { group_a_id: input.groupId, group_b_id: null, status: input.status };
+      const saved = rows(await client.from("mw_karaoke_battles").select("id,sort,group_a_id,group_b_id,scheduled_time,status").order("sort").limit(200));
+      const turns = inOrder(turnsOf(saved.map(karaokeRowOf)));
+      const id = input.id ? split.get(input.id) ?? input.id : randomUUID();
+      const all = input.id ? turns : [...turns, { id, time: nextTurnTime(turns) }];
+      // The place is kept as the time of its row (never shown): the rows in between take over each other's.
+      const times = movedTimes(all, id, input.place);
+      if (input.id) check(await client.from("mw_karaoke_battles").update({ ...values, scheduled_time: times.get(id) }).eq("id", id));
+      else check(await client.from("mw_karaoke_battles").insert({ ...values, id, scheduled_time: times.get(id), sort: await nextSort("mw_karaoke_battles") }));
+      for (const turn of turns) if (turn.id !== id && times.get(turn.id) !== turn.time) check(await client.from("mw_karaoke_battles").update({ scheduled_time: times.get(turn.id) }).eq("id", turn.id));
       break;
     }
     case "karaoke_delete": {

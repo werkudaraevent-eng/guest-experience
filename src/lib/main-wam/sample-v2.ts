@@ -225,7 +225,7 @@ export const SAMPLE_BINGO_CELLS: BingoCellSample[] = [
 export type KaraokeScreenMode = "tim" | "jadwal" | "tampil" | "vote" | "selesai" | "jeda";
 export type KaraokeTurnSample = { id: string; group: string; time: string; status: "menunggu" | "berlangsung" | "selesai" };
 
-/** Karaoke Battle: Malam Hari 1 (Selasa 5 Jan 2027). One kelompok at a time, each scored after singing. */
+/** Karaoke Night: Malam Hari 1 (Selasa 5 Jan 2027). One kelompok at a time, each scored after singing. */
 export const SAMPLE_KARAOKE_TURNS: KaraokeTurnSample[] = [
   { id: "krk-1", group: "CARBON", time: "20.40", status: "selesai" },
   { id: "krk-2", group: "ASTRA", time: "20.48", status: "selesai" },

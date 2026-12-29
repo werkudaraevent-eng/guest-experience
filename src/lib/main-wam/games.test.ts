@@ -7,6 +7,9 @@ describe("the game a rundown session holds", () => {
   it("reads the title", () => {
     expect(key("Night Bingo di BNS")).toBe("night-bingo");
     expect(key("Karaoke Battle 6 Kelompok")).toBe("karaoke");
+    expect(key("Werkudara Got Talent: Karaoke Night")).toBe("karaoke");
+    expect(key("Malam pertama", "Makan malam, lalu Karaoke Night.")).toBe("karaoke");
+    expect(key("Werkudara Got Talent: Sport")).toBeNull();
     expect(key("Wahana Jatim Park 1")).toBe("wahana");
     expect(key("Vote kostum")).toBe("vote");
   });

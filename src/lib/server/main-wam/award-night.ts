@@ -3,14 +3,12 @@ import {
   awardRows, karaokeTop, sceneText, screenScene, snapshotOf, tellsRanking, parseScene,
   type AwardAction, type AwardAdminData, type AwardScene,
 } from "@/lib/main-wam/award-night";
-import { karaokeBodWeight, karaokePoints, parseKaraokeCriteria } from "@/lib/main-wam/karaoke";
 import { noScoresYet, standingTotal } from "@/lib/main-wam/klasemen";
 import type { AwardLayar } from "@/lib/main-wam/layar";
 import { REVIEW_STATUSES } from "@/lib/main-wam/misi/verify";
 import { ServiceError } from "../config";
 import { adminActor, adminFail, adminWaiting, db } from "./admin/common";
-import type { DbError } from "./errors";
-import { karaokeControlView, readKaraokeState, readKaraokeVotes } from "./karaoke";
+import { karaokeControlView, karaokeResultPoints } from "./karaoke";
 import { liveStandings } from "./klasemen";
 import { awardState, type AwardState } from "./kunci-skor";
 import { listGroupsReal } from "./read";
@@ -22,13 +20,9 @@ import { listGroupsReal } from "./read";
 
 /** The Karaoke result, whether or not it counts in the Klasemen. */
 async function karaokeResult(groups: readonly { id: string; number: number; name: string }[]) {
-  const [votes, state] = await Promise.all([
-    readKaraokeVotes(),
-    readKaraokeState("bod_weight_pct"),
-  ]);
-  const error = votes.error ?? state.error;
-  if (error) adminFail(error as DbError);
-  return karaokeTop(groups, karaokePoints(votes.data ?? [], { includeStandings: true, bodWeight: karaokeBodWeight(state.data?.bod_weight_pct), criteria: parseKaraokeCriteria(state.data?.criteria) }));
+  const { error, points } = await karaokeResultPoints();
+  if (error) adminFail(error);
+  return karaokeTop(groups, points);
 }
 
 /** Photos nobody decided on yet. */
@@ -85,8 +79,8 @@ async function setScene(state: AwardState, scene: AwardScene): Promise<void> {
   if (scene.kind === "peringkat" && scene.position > (state.lock?.snapshot.groups.length ?? 0)) throw new ServiceError(422, "Tampilan layar tidak dikenali.");
   if (scene.kind === "karaoke" || scene.kind === "tampil") {
     const top = await topIds(state);
-    if (!top.length) throw new ServiceError(409, "Belum ada nilai Karaoke Battle, jadi Top 3 belum bisa ditampilkan.");
-    if (scene.kind === "tampil" && !top.includes(scene.groupId)) throw new ServiceError(409, "Kelompok ini tidak ada di Top 3 Karaoke Battle. Muat ulang halaman.");
+    if (!top.length) throw new ServiceError(409, "Belum ada nilai Karaoke Night, jadi Top 3 belum bisa ditampilkan.");
+    if (scene.kind === "tampil" && !top.includes(scene.groupId)) throw new ServiceError(409, "Kelompok ini tidak ada di Top 3 Karaoke Night. Muat ulang halaman.");
   }
   const { error } = await db().from("mw_award_night_state").upsert({ id: 1, screen: sceneText(scene) }, { onConflict: "id" });
   if (error) adminFail(error);

@@ -11,7 +11,7 @@ import { readAllPages } from "../postgrest";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { allMissions } from "./misi/read";
-import { readKaraokeState, readKaraokeVotes } from "./karaoke";
+import { karaokeAnnounced, readKaraokeState, readKaraokeVotes } from "./karaoke";
 import { awardState } from "./kunci-skor";
 import { readOlympics } from "./nilai";
 import { mainWamPeople } from "./people";
@@ -29,7 +29,8 @@ import { voteStandings } from "./vote";
  *   momen    the average of its members' Momen posts, Instan, gratitude bonuses, reactions and comments; karbon: of their Jejak karbon
  *   karaoke  per performance: the average of every vote (its scores by the criteria's share), a BOD's counting the same,
  *            or the audience's and the BOD's average mixed by the BOD weight of mw_karaoke_state when Admin set one,
- *            x 10; nothing with "Ikut klasemen" off (karaokePoints)
+ *            x 10; nothing with "Ikut klasemen" off (karaokePoints). groupStandings, which the app shows, leaves it out until
+ *            the podium was told on the stage screen, so no phone knows the ranking first (owner, 29 Dec 2026)
  *   vote     every closed vote set to count ("Masuk Klasemen"): its result out of 5, at most 1,000 (voteStandings)
  *   olympics WAM Olympics: the points of juara umum 1 to 3, once every sport has its juara (olympicsRows)
  *   Nilai manual (nilai.ts) stands in for that count, or for the vote of the Workshop, as long as it is filled in
@@ -47,7 +48,7 @@ const rows = async <T,>(query: PromiseLike<{ data: unknown; error: unknown }>): 
 
 type EntryRow = { employee_id: string; points: number | null; kind: string; mission_id: string | null };
 
-async function standingsUncached(): Promise<GroupStanding[]> {
+async function standingsUncached(room: boolean): Promise<GroupStanding[]> {
   const groups = (await listGroupsReal().catch(() => ({ data: [] }))).data;
   if (!groups.length) {
     if (!(await demoOn())) return [];
@@ -59,7 +60,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   type Adjustment = { group_id: string; source: string; points: number | null; reason?: string | null };
   const adjusting = rows<Adjustment>(db().from("mw_group_point_adjustments").select("group_id,source,points,reason").limit(20_000));
   const typed = (list: Adjustment[], key: keyof typeof MANUAL_REASON) => list.some(row => row.reason === MANUAL_REASON[key]);
-  const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState, votes, olympics] = await Promise.all([
+  const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState, votes, olympics, announced] = await Promise.all([
     mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
     rows<{ group_id: string | null; points: number | null }>(readAllPages<{ group_id: string | null; points: number | null }>((from, to) => db().from("mw_gts_attempts").select("group_id,points").order("id").range(from, to))),
     rows<{ id: string; row_idx: number; col_idx: number; points: number | null }>(db().from("mw_bingo_cells").select("id,row_idx,col_idx,points").order("row_idx").order("col_idx").limit(16)),
@@ -72,6 +73,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
     readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
     adjusting.then(list => voteStandings(groups, new Date(), typed(list, "workshop") ? isWorkshop : undefined)).catch(() => new Map<string, number>()),
     readOlympics().catch(() => null),
+    room ? karaokeAnnounced().catch(() => false) : true,
   ]);
 
   const groupOf = new Map<string, string>();
@@ -107,9 +109,9 @@ async function standingsUncached(): Promise<GroupStanding[]> {
   for (const [key, points] of best) add(key.split("|")[0], "misi", points);
   for (const group of groups) for (const key of ["misi", "momen", "karbon"] as const) add(group.id, key, teamAverage(own[key].get(group.id) ?? 0, group.members.length));
 
-  // Karaoke Battle: the scores saved per performance (src/lib/main-wam/karaoke.ts, karaokePoints).
+  // Karaoke Night: the scores saved per performance (src/lib/main-wam/karaoke.ts, karaokePoints).
   const karaokeSettings = { includeStandings: karaokeState?.include_standings !== false, bodWeight: karaokeBodWeight(karaokeState?.bod_weight_pct), criteria: parseKaraokeCriteria(karaokeState?.criteria) };
-  for (const [group, points] of karaokePoints(karaokeVotes, karaokeSettings)) add(group, "karaoke", points);
+  if (announced) for (const [group, points] of karaokePoints(karaokeVotes, karaokeSettings)) add(group, "karaoke", points);
   for (const [group, points] of votes) add(group, "vote", points);
 
   if (olympics && !typed(adjustments, "olympics")) for (const row of olympicsRows({ groups, ...olympics })) add(row.id, "olympics", row.points);
@@ -128,7 +130,7 @@ async function standingsUncached(): Promise<GroupStanding[]> {
 }
 
 /** The points as they are counted right now, also while the scores are locked (Admin compares the two). */
-export const liveStandings = cache(standingsUncached);
+export const liveStandings = cache(() => standingsUncached(false));
 
 /** The locked scores with the members as they are now. */
 async function lockedStandings(locked: readonly LockedGroup[]): Promise<GroupStanding[]> {
@@ -145,5 +147,5 @@ async function lockedStandings(locked: readonly LockedGroup[]): Promise<GroupSta
 /** Every kelompok with its points, in kelompok order (sort with sortStandings): the locked scores once Admin locked them. Once per request. */
 export const groupStandings = cache(async (): Promise<GroupStanding[]> => {
   const { lock } = await awardState();
-  return lock ? lockedStandings(lock.snapshot.groups) : liveStandings();
+  return lock ? lockedStandings(lock.snapshot.groups) : standingsUncached(true);
 });

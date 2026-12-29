@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { LAYAR_GAMES, type KaraokeLayar, type LayarView, type VoteLayar } from "@/lib/main-wam/layar";
 import { WHEEL_MS, wheelMs } from "@/lib/main-wam/karaoke";
 import { sampleLayar } from "@/lib/main-wam/layar-sample";
+import { SAMPLE_KARAOKE_TURNS } from "@/lib/main-wam/sample-v2";
 import { LayarTv } from "./LayarTv";
 import { LiveScreen } from "./LiveScreen";
 import { TV_POLL_MS } from "./useLayar";
@@ -52,43 +53,66 @@ describe("Layar TV", () => {
       expect(faces).toHaveLength(58);
       expect(faces.map(face => face.textContent).filter(Boolean)).toEqual(["AN", "BT"]);
       expect(faces.map(face => face.querySelector("img")?.getAttribute("src")).filter(Boolean)).toEqual(["/foto/a"]);
-      expect(container.textContent).not.toMatch(/vokal|lagu|tema|BOD|penonton/i);
+      expect(container.textContent).not.toMatch(/lagu|tema|BOD|penonton/i);
       unmount();
     }
     const { container } = tv(view);
     expect(container.textContent).not.toMatch(/pukul|\d\d\.\d\d/i);
+    expect(within(container).getByRole("list", { name: "Yang dinilai" }).textContent).toBe("40%Teknik Vokal25%Penampilan Panggung20%Kreativitas & Konsep15%Kekompakan Tim");
   });
 
-  it("Karaoke, urutan: roda memberi tahu satu per satu sesudah diacak, dan HP tidak mendahului layar", () => {
+  const names = SAMPLE_KARAOKE_TURNS.map(turn => turn.group);
+  /** Before the first performance; `ago`: ms since the wheel started (null: it has not). Without `team` the server leaves out who it is. */
+  const before = (ago: number | null, order: KaraokeLayar["order"], known = true): KaraokeLayar => {
     const base = sampleLayar("karaoke", NOW) as KaraokeLayar;
-    const order = { ...base, mode: "jadwal" as const, voting: false, turns: base.turns.map(turn => ({ ...turn, status: "menunggu" as const })) };
-    const names = order.turns.map(turn => turn.team.name);
-    const at = (ago: number): KaraokeLayar => ({ ...order, shuffledAt: new Date(NOW.getTime() - ago).toISOString() });
-    const listed = (view: LayarView) => { const { container, unmount } = tv(view); const text = container.querySelector("ol, ul")!.textContent!; const wheel = !!container.querySelector("[data-roda]"); unmount(); return { wheel, told: names.filter(name => text.includes(name)) }; };
-    expect(listed(order)).toEqual({ wheel: false, told: names });
-    expect(listed(at(0))).toEqual({ wheel: true, told: [] });
-    const stopped = WHEEL_MS.lead + WHEEL_MS.spin + 10;
-    expect(listed(at(stopped))).toEqual({ wheel: true, told: names.slice(0, 1) });
-    expect(listed(at(wheelMs(names.length)))).toEqual({ wheel: false, told: names });
-    const phone = render(<LiveScreen initial={at(stopped)} feedUrl={null} />);
-    expect(phone.container.textContent).toContain("Urutan sedang diacak");
-    expect(phone.container.textContent).not.toContain("Urutan tampil");
-  });
+    return { ...base, mode: "jadwal", voting: false, voters: [], activeId: null, order, turns: base.turns.map(turn => ({ ...turn, status: "menunggu" as const, team: known ? turn.team : null })), shuffledAt: ago === null ? null : new Date(NOW.getTime() - ago).toISOString() };
+  };
+  const named = (text: string) => names.filter(name => text.includes(name));
 
-  it("Karaoke, roda: berjalan sendiri sampai urutannya lengkap", async () => {
+  it("Karaoke, roda: satu rangkaian di awal mengisi urutan 1 sampai 6, lalu urutan lengkap", async () => {
     vi.useFakeTimers();
-    const base = sampleLayar("karaoke", NOW) as KaraokeLayar;
-    const { container } = tv({ ...base, mode: "jadwal", voting: false, shuffledAt: NOW.toISOString() });
+    const { container } = tv({ ...before(0, "roda"), now: NOW.toISOString() });
+    const board = () => named(container.querySelector("ol")!.textContent!);
     const wheel = () => container.querySelector("[data-roda]")?.getAttribute("data-roda");
-    expect(wheel()).toBe("siap");
+    expect([wheel(), board().length]).toEqual(["siap", 0]);
     await act(async () => { await vi.advanceTimersByTimeAsync(WHEEL_MS.lead + 20); });
-    expect(wheel()).toBe("putar");
+    expect([wheel(), board().length]).toEqual(["putar", 0]);
     await act(async () => { await vi.advanceTimersByTimeAsync(WHEEL_MS.spin); });
-    expect(wheel()).toBe("henti");
-    expect(screen.getByRole("heading", { name: base.turns[0].team.name })).toBeTruthy();
-    for (let i = 0; i < 12; i++) await act(async () => { await vi.advanceTimersByTimeAsync(WHEEL_MS.spin); });
+    expect([wheel(), board()]).toEqual(["henti", names.slice(0, 1)]);
+    for (let left = wheelMs(6); left > 0; left -= 500) await act(async () => { await vi.advanceTimersByTimeAsync(500); });
     expect(wheel()).toBeUndefined();
-    expect(screen.getByRole("heading", { name: "Urutan tampil" })).toBeTruthy();
+    expect(named(container.textContent!)).toEqual(names);
+    expect(container.textContent).not.toMatch(/roda/i);
+  });
+
+  it("Karaoke, sebelum roda: TV hanya menampilkan nomor, dan HP menunggu roda selesai", () => {
+    const list = tv(before(null, "tertutup", false)).container;
+    expect(list.querySelectorAll("ul li")).toHaveLength(6);
+    expect(named(list.querySelector("ul")!.textContent!)).toEqual([]);
+    for (const order of ["tertutup", "roda"] as const) {
+      const phone = render(<LiveScreen initial={before(order === "roda" ? 0 : null, order, false)} feedUrl={null} />).container.textContent!;
+      expect(phone).toMatch(/roda.*di layar panggung/i);
+      expect(phone).not.toContain("Urutan tampil");
+    }
+  });
+
+  it("Karaoke, podium: dari peringkat 6 ke juara 1, yang belum dibuka kosong, dengan persen hasilnya", () => {
+    const base = sampleLayar("karaoke", NOW) as KaraokeLayar;
+    const all = base.teams.map((team, i) => ({ position: i + 1, rank: i + 1, ...team, percent: 90 - i * 2.5 }));
+    const show = (opened: number) => { cleanup(); return tv({ ...base, voting: false, mode: "selesai", podium: { count: 6, opened, rows: all.slice(Math.max(0, 6 - opened)) } }).container; };
+    expect(show(0).querySelectorAll("img[src*='/wam/tim/']")).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "Siapa juaranya?" })).toBeTruthy();
+    show(1);
+    expect(screen.getByRole("heading", { name: all[5].name })).toBeTruthy();
+    expect(screen.getByText("Peringkat 6")).toBeTruthy();
+    expect(show(1).textContent!.match(/\d+,\d%/g)).toEqual(["77,5%", "77,5%"]);
+    const whole = show(7);
+    expect([...screen.getByRole("list", { name: "Podium" }).children].map(step => step.textContent)).toEqual(["90,0%", "87,5%", "85,0%"].map((percent, i) => `${all[i].name}Juara ${i + 1}${percent}`));
+    expect(screen.getByRole("list", { name: "Peringkat berikutnya" }).children).toHaveLength(3);
+    expect(whole.textContent).not.toMatch(/poin|BOD/i);
+    const phone = render(<LiveScreen initial={{ ...base, voting: false, podium: { count: 6, opened: 2, rows: all.slice(4) } }} feedUrl={null} />).container.textContent!;
+    expect(phone).toContain("Peringkat 5");
+    expect(phone).not.toContain(all[0].name);
   });
 
   it("Karaoke, putaran kedua: hanya urutan putaran itu, dan tidak mengajak menilai", () => {

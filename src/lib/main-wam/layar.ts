@@ -1,6 +1,7 @@
 import { AWARD_SCREEN, type AwardScreenScene } from "./award-night";
 import type { TeamPhotoUrls } from "./kelompok-gambar";
-import { sameRound, upcomingTurn, type KaraokeScreenMode, type KaraokeStatus } from "./karaoke";
+import { KARAOKE_NAME } from "./games";
+import { sameRound, upcomingTurn, type KaraokeScreenMode, type KaraokeStatus, type OrderState, type Podium } from "./karaoke";
 
 /*
  * Layar TV dan tampilan live lima game (26 Des 2026): what a big screen (/layar/{key}/{game}, no sign-in) and the
@@ -15,7 +16,7 @@ export const isLayarGame = (value: unknown): value is LayarGame => (LAYAR_GAMES 
 
 export const LAYAR_TITLES: Record<LayarGame, string> = {
   "guess-the-spot": "Game di kereta",
-  karaoke: "Karaoke Battle",
+  karaoke: KARAOKE_NAME,
   "night-bingo": "BNS DOSE Experience",
   wahana: "The Time Bank Race",
   vote: "Vote",
@@ -57,7 +58,9 @@ export type GtsLayar = Base & {
   levelsTotal: number;
 };
 
-export type LayarTurn = { id: string; order: number; /** 2: the second round. */ round: number; time: string; status: KaraokeStatus; team: { number: number | null; name: string } };
+export type LayarTurn = { id: string; order: number; /** 2: the second round. */ round: number; status: KaraokeStatus; /** Null while the room does not know who this is. */ team: { number: number | null; name: string } | null };
+/** What a kelompok is judged on, with its percentage. */
+export type LayarCriterion = { label: string; weight: number };
 /** Someone who has sent a score: the photo they use in the app, else their initials. Never a name, and nobody who has yet to vote. */
 export type LayarVoter = { id: string; initials: string; photo: string | null };
 export type KaraokeLayar = Base & {
@@ -74,8 +77,14 @@ export type KaraokeLayar = Base & {
   voters: LayarVoter[];
   /** Everyone who may score. */
   total: number;
-  /** When the order was last shuffled: the wheel tells it once. */
+  /** Whether the room knows who sings when. */
+  order: OrderState;
+  /** When the wheel was started, while it turns. */
   shuffledAt: string | null;
+  /** By round. */
+  criteria: LayarCriterion[][];
+  /** Only the places already told; null while the panitia keeps it closed. */
+  podium: Podium | null;
 };
 
 export type BingoLayar = Base & {
@@ -124,8 +133,8 @@ export type VoteLayar = Base & {
   /** Judged in turns: `voters`, `teams` and `bod` are about the option open now. */
   turns: boolean;
   activeId: string | null;
-  /** Names of what each option is judged on; empty = one score. */
-  criteria: string[];
+  /** What each option is judged on; empty = one score. */
+  criteria: LayarCriterion[];
   /** Who judges: a share of 0 or 100 leaves one side out; "juri" = COE and BOD, counted together in `bod`, no criteria named. */
   judges: "semua" | "bod" | "peserta" | "juri";
 };
@@ -161,20 +170,22 @@ export function layarSession<T extends { phase: LayarPhase }>(sessions: readonly
   return sessions.find(s => s.phase === "jalan") ?? [...sessions].reverse().find(s => s.phase === "selesai") ?? sessions[0] ?? null;
 }
 
-/** The performance the Karaoke screen is about: the active one, else the first not finished, else the last. */
-export const layarTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
-  view.turns.find(t => t.id === view.activeId) ?? view.turns.find(t => t.status !== "selesai") ?? view.turns[view.turns.length - 1] ?? null;
-/** The one after it. */
-export const nextTurn = (view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn | null =>
-  upcomingTurn(view.turns, layarTurn(view)?.id ?? null);
-
-/** The performances the wheel tells the order of: the first round. */
-export const firstRoundOf = (view: Pick<KaraokeLayar, "turns">): LayarTurn[] => view.turns.filter(turn => turn.round === 1);
-
-/** The order a screen lists: the round now running, or the second one once the first is done. */
-export function listedTurns(view: Pick<KaraokeLayar, "turns" | "activeId">): LayarTurn[] {
+type Order = Pick<KaraokeLayar, "turns" | "activeId">;
+/** What a screen says while the order is not told yet. */
+export const ORDER_CLOSED = "Urutannya diumumkan lewat roda di layar panggung.";
+/** The performance the Karaoke screen is about; null before the first is called. */
+export const layarTurn = (view: Order): LayarTurn | null => view.turns.find(t => t.id === view.activeId) ?? null;
+/** What follows it. */
+export const nextOnStage = (view: Order): LayarTurn | null => upcomingTurn(view.turns, view.activeId);
+/** How a screen says that. */
+export function nextText(view: Order): string {
+  const next = nextOnStage(view);
+  return next?.team ? `Berikutnya ${next.team.name}.` : next ? ORDER_CLOSED : "Semua kelompok sudah tampil. Terima kasih.";
+}
+/** The order a screen lists: the round now running, or the second one once the first is done, numbered from 1. */
+export function listedTurns(view: Order): (LayarTurn & { place: number })[] {
   const now = layarTurn(view);
-  return sameRound(view.turns, (now?.status === "selesai" ? nextTurn(view) ?? now : now)?.id);
+  return sameRound(view.turns, (now?.status === "selesai" ? upcomingTurn(view.turns, now.id) ?? now : now)?.id).map((turn, i) => ({ ...turn, place: i + 1 }));
 }
 
 /** Photo addresses are signed anew on every read: keep the one already on screen, so an unchanged photo is not fetched again. */

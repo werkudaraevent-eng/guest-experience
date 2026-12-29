@@ -5,7 +5,7 @@ import { liveGames } from "@/lib/server/main-wam/layar";
 import { karaokeView } from "@/lib/server/main-wam/karaoke";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Karaoke Battle · WAM", robots: { index: false } };
+export const metadata = { title: "Werkudara Got Talent: Karaoke Night · WAM", robots: { index: false } };
 
 export default async function KaraokePage() {
   const context = await requireMainWamPage("/wam2026/game/karaoke");

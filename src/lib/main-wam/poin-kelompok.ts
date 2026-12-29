@@ -16,7 +16,7 @@ export type TeamPointSources = {
   bingo: { cell: PointRange; line: number; full: number; max: number } | null;
   /** The Time Bank Race: one ride. */
   rides: PointRange | null;
-  /** Karaoke Battle; `bodWeight` in percent, null while every vote counts the same. Null with "Ikut klasemen" off. */
+  /** Karaoke Night; `bodWeight` in percent, null while every vote counts the same. Null with "Ikut klasemen" off. */
   karaoke: { max: number; bodWeight: number | null } | null;
   /** The votes that count in the Klasemen, by their title. */
   votes: { title: string; max: number }[];

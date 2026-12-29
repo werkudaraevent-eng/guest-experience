@@ -3,20 +3,18 @@
 import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { isScoredRound, justShuffled, placeText } from "@/lib/main-wam/karaoke";
-import { countdownText, firstRoundOf, LAYAR_TITLES, layarTurn, listedTurns, nextTurn, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
+import { isScoredRound, isWholePodium, placeText } from "@/lib/main-wam/karaoke";
+import { countdownText, LAYAR_TITLES, layarTurn, listedTurns, nextText, ORDER_CLOSED, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
 import { GTS_COUNTDOWN_SEC } from "@/lib/main-wam/gts-clue";
 import css from "../game/game.module.css";
+import { PodiumCard } from "../game/karaoke/PodiumCard";
 import { endOf } from "./LayarTv";
 import live from "./live.module.css";
 import { KARAOKE_PHONE_POLL_MS, PHONE_POLL_MS, useLayar, useSecondsLeft } from "./useLayar";
 import { VoterFaces } from "./VoterFaces";
 
 type Head = { pill: string; on: boolean; title: string; text: string; count?: { value: number; of: string; total: number } };
-
-/** The order is still turning on the stage screen: a phone does not tell it first. */
-const turning = (view: LayarView) => view.game === "karaoke" && !view.voting && justShuffled(view.shuffledAt, Date.parse(view.now), firstRoundOf(view).length);
 
 function headOf(view: LayarView): Head {
   switch (view.game) {
@@ -37,18 +35,18 @@ function headOf(view: LayarView): Head {
       return { pill, on: view.stage === "buka", title: view.title, text, count: view.stage === "siap" || (view.stage === "buka" && view.turns && !active) ? undefined : count };
     }
     case "karaoke": {
+      if (view.podium) return { pill: "Podium", on: true, title: isWholePodium(view.podium) ? `Selamat, ${view.podium.rows.filter(row => row.rank === 1).map(row => row.name).join(" dan ")}` : "Siapa juaranya?", text: "" };
+      if (view.order === "roda") return { pill: "Memutar roda", on: true, title: "Siapa tampil dulu?", text: "Roda sedang mengumumkan urutan di layar panggung." };
       const turn = layarTurn(view);
-      const next = nextTurn(view);
-      if (!turn) return { pill: "Menunggu", on: false, title: "Karaoke Battle", text: "Jadwal tampil belum diatur panitia." };
-      if (turning(view)) return { pill: "Diacak", on: true, title: "Urutan sedang diacak", text: "Lihat putarannya di layar panggung." };
+      if (!turn?.team) return { pill: "Menunggu", on: false, title: LAYAR_TITLES.karaoke, text: !view.turns.length ? "Urutan tampil belum diatur panitia." : view.order === "tertutup" ? ORDER_CLOSED : nextText(view).replace("Berikutnya", "Tampil pertama") };
       const { name } = turn.team;
       if (view.mode === "vote" && view.voting) {
         const voted = view.voters.length, total = Math.max(view.total, voted);
         return { pill: "Penilaian dibuka", on: true, title: `Nilai ${name}`, text: "", count: { value: voted, of: `dari ${total} sudah menilai`, total } };
       }
-      if (turn.status === "selesai") return { pill: "Selesai", on: false, title: `${name} sudah tampil`, text: next ? `Berikutnya pukul ${next.time}: ${next.team.name}.` : "Semua kelompok sudah tampil." };
+      if (turn.status === "selesai") return { pill: "Selesai", on: false, title: `${name} sudah tampil`, text: nextText(view) };
       const on = turn.status === "berlangsung" || (view.mode === "tampil" && turn.id === view.activeId);
-      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `${placeText(view.turns, turn.id)}, pukul ${turn.time}.${isScoredRound(turn.round, view.secondScored) ? "" : " Tanpa penilaian."}` };
+      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `${placeText(view.turns, turn.id)}.${isScoredRound(turn.round, view.secondScored) ? "" : " Tanpa penilaian."}` };
     }
   }
 }
@@ -132,12 +130,13 @@ export function LiveScreen({ initial, feedUrl }: { initial: LayarView; feedUrl: 
             <VoterFaces className={live.voters} voters={view.voters} total={view.total} />
           </section>
         )}
-        {view.game === "karaoke" && view.turns.length > 0 && !turning(view) && (
+        {view.game === "karaoke" && view.podium && <PodiumCard podium={view.podium} />}
+        {view.game === "karaoke" && !view.podium && view.order === "terbuka" && view.turns.length > 0 && (
           <section className={css.card}>
             <h2 className={css.heading}>Urutan tampil{(listedTurns(view)[0]?.round ?? 1) > 1 ? " putaran kedua" : ""}</h2>
             {listedTurns(view).map(turn => (
               <div key={turn.id} className={css.row}>
-                <p className={css.body}><b>{turn.time}</b> {turn.team.name}</p>
+                <p className={css.body}><b>{turn.place}</b> · {turn.team?.name}</p>
                 <Pill tone={turn.status === "berlangsung" ? "active" : turn.status === "selesai" ? "success" : "neutral"}>{turn.status === "berlangsung" ? "Sedang tampil" : turn.status === "selesai" ? "Selesai" : "Menunggu"}</Pill>
               </div>
             ))}

@@ -7,7 +7,7 @@ import css from "./spin-wheel.module.css";
 
 export type WheelTeam = { name: string; number: number | null };
 
-/** Where the wheel for `count` kelompok stands, from `ago` ms after the shuffle on: moves along by itself. */
+/** Where the wheel for `count` kelompok stands, from `ago` ms after it was started on: moves along by itself. */
 export function useWheel(ago: number, count: number): WheelState {
   const [start] = useState(() => Date.now() - ago);
   const [state, setState] = useState(() => wheelAt(ago, count));
@@ -35,7 +35,7 @@ const point = (degrees: number, radius: number) => {
 
 /**
  * The wheel itself: the kelompok still without a place, one slice each in the order of their numbers, so it tells nothing
- * about the new order. The slice under the pointer turns red when it stops. Sized by its box.
+ * about the order. The slice under the pointer turns red when it stops. Sized by its box.
  */
 export function SpinWheel({ order, state, seed }: { order: readonly WheelTeam[]; state: WheelState; seed: number }) {
   const place = state.phase === "henti" ? state.told - 1 : state.told;

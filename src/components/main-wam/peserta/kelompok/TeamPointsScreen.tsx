@@ -34,7 +34,7 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
     ...(bingo ? [{ icon: Camera, name: "BNS DOSE Experience", note: t("poin.tim.bingo", { cell: range(bingo.cell), line: n(bingo.line), full: n(bingo.full) }), value: upTo(bingo.max) }] : []),
     ...(rides ? [{ icon: RollerCoaster, name: "The Time Bank Race", note: t("poin.tim.rides"), value: range(rides) }] : []),
     ...(karaoke ? [{
-      icon: MicVocal, name: "Karaoke Battle", value: upTo(karaoke.max),
+      icon: MicVocal, name: "Werkudara Got Talent: Karaoke Night", value: upTo(karaoke.max),
       note: karaoke.bodWeight === null ? t("poin.tim.karaoke") : t("poin.tim.karaokeSides", { bod: karaoke.bodWeight, rest: 100 - karaoke.bodWeight }),
       extra: karaoke.bodWeight === null ? undefined : <span className={css.share} aria-hidden><i style={{ flexGrow: karaoke.bodWeight }} /><i style={{ flexGrow: 100 - karaoke.bodWeight }} /></span>,
     }] : []),

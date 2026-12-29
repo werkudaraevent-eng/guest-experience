@@ -101,7 +101,7 @@ describe("Vote", () => {
   });
 });
 
-describe("Karaoke Battle", () => {
+describe("Karaoke Night", () => {
   const base = sampleKaraokeView();
   const turns = base.turns.map((turn, index) => ({ ...turn, status: index ? ("menunggu" as const) : ("berlangsung" as const) }));
   const view = (patch: Partial<KaraokeView>): KaraokeView => ({ ...base, demo: false, turns, live: { ...base.live, activeId: turns[0].id, voting: false }, ...patch });
@@ -114,8 +114,9 @@ describe("Karaoke Battle", () => {
     expect(main(voting)!.call.json).toEqual({ action: "finish" });
     expect(main(voting)!.confirm!.body).toMatch(/Juri BOD baru 1 dari 4/);
     const done = karaokeItem(view({ turns: turns.map((turn, index) => (index ? turn : { ...turn, status: "selesai" as const })) }), false);
-    expect(main(done)!.call.json).toEqual({ action: "next" });
-    expect(main(done)!.label).toBe(`Panggil ${turns[1].group}`);
+    expect(main(done)).toMatchObject({ label: `Panggil ${turns[1].group}`, call: { json: { action: "next" } } });
+    const start = (order: KaraokeView["order"]) => main(karaokeItem(view({ order, turns: turns.map(turn => ({ ...turn, status: "menunggu" as const })), live: { ...base.live, activeId: null, voting: false } }), true))?.label;
+    expect([start("tertutup"), start("roda"), start("terbuka")]).toEqual(["Putar roda", undefined, `Panggil ${turns[0].group}`]);
     expect(done.front).toBe(true);
   });
 

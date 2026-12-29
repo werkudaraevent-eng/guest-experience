@@ -114,7 +114,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
   }
 
   const open = vote.status === "dibuka";
-  const rows = vote.criteria.length ? vote.criteria : [{ id: SINGLE, label: "" }];
+  const rows = vote.criteria.length ? vote.criteria : [{ id: SINGLE, label: "", weight: 100 }];
   const filled = vote.options.filter(opt => rows.every(row => marks[opt.id]?.[row.id] !== undefined)).length;
   const allFilled = vote.options.length > 0 && filled === vote.options.length;
   // The panitia added an option or a criterion after I sent mine: the form comes back with what I gave, to complete it.
@@ -139,7 +139,7 @@ export function VoteScreen({ isBod = false, initial }: { isBod?: boolean; initia
           </div>
           {rows.map(row => (
             <div key={row.id} className={css.criterion}>
-              {row.label && <p className={css.criterionName}>{row.label}</p>}
+              {row.label && <p className={css.criterionName}>{row.label} <span className={css.criterionShare}>{row.weight}%</span></p>}
               <div className={css.scale5} role="group" aria-label={row.label ? `${row.label}, nilai untuk ${opt.label}` : `Nilai untuk ${opt.label}`}>
                 {[1, 2, 3, 4, 5].map(n => (
                   <button

@@ -28,7 +28,7 @@ describe("Poin kelompok", () => {
     expect(list("Dikerjakan bersama")).toEqual([
       ["BNS DOSE Experience", "75 sampai 150 tiap misi foto, 100 tiap garis, 500 papan penuh", "Sampai 3.300"],
       ["The Time Bank Race", "Tiap wahana, dihitung satu kali", "100 sampai 300"],
-      ["Karaoke Battle", "Nilai BOD 60%, nilai peserta 40%", "Sampai 1.000"],
+      ["Werkudara Got Talent: Karaoke Night", "Nilai BOD 60%, nilai peserta 40%", "Sampai 1.000"],
       ["Vote contoh", "Dari hasil vote", "Sampai 1.000"],
       ["WAM Olympics", "Juara umum 1, 2, 3 dari semua cabang: 300, 200, 100", "Sampai 300"],
       ["Misi kelompok", "Tiap misi, cukup satu orang mengirim", "40 sampai 200"],

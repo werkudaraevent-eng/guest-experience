@@ -34,10 +34,10 @@ function Options({ view }: { view: VoteLayar }) {
   );
 }
 
-const Criteria = ({ names }: { names: string[] }) => (
+const Criteria = ({ list }: { list: VoteLayar["criteria"] }) => (
   <>
     <p className={css.panelLabel}>Yang dinilai, masing-masing 1 sampai 5</p>
-    <ul className={css.riding}>{names.map(name => <li key={name}><b>{name}</b></li>)}</ul>
+    <ul className={css.riding}>{list.map(({ label, weight }) => <li key={label}><b>{label}</b><span>{weight}%</span></li>)}</ul>
   </>
 );
 
@@ -68,7 +68,7 @@ function Panel({ view }: { view: VoteLayar }) {
           <p className={css.countH}>Dinilai bergiliran</p>
           <p className={css.countP}>Penilaian dibuka panitia sesudah penampilan selesai.</p>
         </div>
-        {view.criteria.length > 0 && <><hr className={css.rule} /><Criteria names={view.criteria} /></>}
+        {view.criteria.length > 0 && <><hr className={css.rule} /><Criteria list={view.criteria} /></>}
       </aside>
     );
   }
@@ -76,7 +76,7 @@ function Panel({ view }: { view: VoteLayar }) {
     return (
       <aside className={css.panel}>
         <Count label={open ? `${jury(view)} sudah menilai` : `Penilaian ${lower(jury(view)!)}`} value={view.bod.done} of={`dari ${view.bod.total} juri`} total={view.bod.total} left="sudah menilai" right={open ? `${Math.max(0, view.bod.total - view.bod.done)} belum` : undefined} live={open} />
-        {view.criteria.length > 0 && <><hr className={css.rule} /><Criteria names={view.criteria} /></>}
+        {view.criteria.length > 0 && <><hr className={css.rule} /><Criteria list={view.criteria} /></>}
       </aside>
     );
   }
@@ -84,7 +84,7 @@ function Panel({ view }: { view: VoteLayar }) {
     <aside className={css.panel}>
       <Count label={open ? "Suara masuk" : "Suara akhir"} value={view.voters} of={`dari ${view.total} pemilih`} total={view.total} left="sudah memilih" right={open ? `${Math.max(0, view.total - view.voters)} belum` : undefined} live={open} />
       <hr className={css.rule} />
-      {open && view.turns && view.criteria.length > 0 ? <Criteria names={view.criteria} /> : open ? <TeamBars label="Sudah memilih per tim" teams={view.teams} /> : (
+      {open && view.turns && view.criteria.length > 0 ? <Criteria list={view.criteria} /> : open ? <TeamBars label="Sudah memilih per tim" teams={view.teams} /> : (
         <div className={css.counting}>
           <p className={css.countH}>Vote ditutup</p>
           <p className={css.countP}>Tiga juara tampil di layar ini saat diumumkan pembawa acara.</p>

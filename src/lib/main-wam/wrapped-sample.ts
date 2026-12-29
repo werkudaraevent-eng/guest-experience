@@ -3,8 +3,8 @@ import type { WrappedData } from "./wrapped";
 /** Wrapped v2 with sample numbers (the prototype's), for dev-preview and the screen's tests only. Never shown in the app. */
 export const SAMPLE_WRAPPED: WrappedData = {
   name: "Rani",
-  attendance: { attended: 14, total: 16, first: "Kereta ke Malang", lively: "Karaoke Battle", last: "Award Night" },
-  momen: { uploaded: 38, tagged: 12, top: { src: null, reactions: 25, session: "Karaoke Battle" } },
+  attendance: { attended: 14, total: 16, first: "Kereta ke Malang", lively: "Karaoke Night", last: "Award Night" },
+  momen: { uploaded: 38, tagged: 12, top: { src: null, reactions: 25, session: "Karaoke Night" } },
   team: { name: "OPUS", rank: 3, mates: 9, points: 3400, missions: 11, carbonKg: 12.4, carbonAverageKg: 15.1 },
   video: null,
 };

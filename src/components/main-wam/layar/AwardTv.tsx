@@ -3,6 +3,7 @@
 import { cx } from "@/components/main-wam/ui";
 import { placeLabel, type AwardRow, type AwardScreenScene } from "@/lib/main-wam/award-night";
 import type { AwardLayar } from "@/lib/main-wam/layar";
+import { Places } from "./Places";
 import { Badge, TvFrame } from "./TvFrame";
 import css from "./tv.module.css";
 
@@ -17,23 +18,6 @@ const EVENING = { lead: "Award Night", text: "Malam apresiasi untuk semua tim." 
 const SCORES = { lead: "Klasemen WAM 2026", text: "Poin dari game, misi, Momen, dan jejak karbon." };
 const Name = ({ name }: { name: string }) => <h1 className={cx(css.plateName, name.length > 9 && css.plateNameLong)}>{name}</h1>;
 
-/** Every place, the ones not revealed yet empty. */
-function Places({ rows, count, latest }: { rows: Row[]; count: number; latest: number }) {
-  return (
-    <ol className={css.places} aria-label="Klasemen">
-      {Array.from({ length: count }, (_, i) => {
-        const row = rows.find(item => item.position === i + 1);
-        return (
-          <li key={i} className={cx(css.placeRow, i + 1 === latest && css.placeNow)}>
-            <b className={css.placeNo}>{row ? row.rank : i + 1}</b>
-            {row && <><Badge group={row.number} size="s" /><span className={css.placeName}>{row.name}</span><span className={css.placePoints}>{points(row.total)}</span></>}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 function Reveal({ scene }: { scene: Extract<AwardScreenScene, { kind: "peringkat" }> }) {
   const [now] = scene.rows;
   if (!now) return null;
@@ -44,7 +28,7 @@ function Reveal({ scene }: { scene: Extract<AwardScreenScene, { kind: "peringkat
         <div className={css.plateWho}><Badge group={now.number} size="xl" /><Name name={now.name} /></div>
         <p className={css.plateSub}>{points(now.total)} poin</p>
       </div>
-      <aside className={css.panel}><Places rows={scene.rows} count={scene.count} latest={now.position} /></aside>
+      <aside className={css.panel}><Places rows={scene.rows.map(row => ({ ...row, note: points(row.total) }))} count={scene.count} latest={now.position} label="Klasemen" /></aside>
     </div>
   );
 }
@@ -71,7 +55,7 @@ export function AwardTv({ view, stale }: { view: AwardLayar; stale?: boolean }) 
   switch (scene.kind) {
     case "karaoke":
       return (
-        <TvFrame game="Award Night" sub="Karaoke Battle" band={{ lead: "Karaoke Battle", text: "Tiga kelompok dengan nilai tertinggi tampil lagi malam ini." }} stale={stale}>
+        <TvFrame game="Award Night" sub="Werkudara Got Talent: Karaoke Night" band={{ lead: "Karaoke Night", text: "Tiga kelompok dengan nilai tertinggi tampil lagi malam ini." }} stale={stale}>
           <div className={css.board}>
             <h1 className={css.title}>Top {scene.teams.length} tampil lagi</h1>
             <ul className={css.encore}>
@@ -82,12 +66,12 @@ export function AwardTv({ view, stale }: { view: AwardLayar; stale?: boolean }) 
       );
     case "tampil":
       return (
-        <TvFrame game="Award Night" sub="Karaoke Battle" tag={{ text: "Giliran tampil", live: true }} band={{ lead: "Karaoke Battle", text: `${scene.team.name} tampil lagi. Beri semangat dari mejamu.` }} stale={stale}>
+        <TvFrame game="Award Night" sub="Werkudara Got Talent: Karaoke Night" tag={{ text: "Giliran tampil", live: true }} band={{ lead: "Karaoke Night", text: `${scene.team.name} tampil lagi. Beri semangat dari mejamu.` }} stale={stale}>
           <div key={scene.team.number} className={cx(css.main, css.mainWide, css.reveal)}>
             <div className={css.stagePlate}>
               <p className={css.plateLabel}>Di panggung</p>
               <div className={css.plateWho}><Badge group={scene.team.number} size="xl" /><Name name={scene.team.name} /></div>
-              <p className={css.plateSub}>Top 3 Karaoke Battle</p>
+              <p className={css.plateSub}>Top 3 Karaoke Night</p>
             </div>
           </div>
         </TvFrame>
