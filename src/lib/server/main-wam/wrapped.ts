@@ -20,7 +20,6 @@ import { groupStandings } from "./klasemen";
 import { pointTotals } from "./misi/read";
 import { viewAddress } from "./momen/storage";
 import { loadCarbonModel } from "./peserta/carbon";
-import { adhocSessions } from "./absen-dadakan";
 import { attendanceOf, shownSessions } from "./read";
 
 /*
@@ -45,15 +44,13 @@ async function soft<T>(work: () => Promise<T | null>): Promise<T | null> {
 }
 
 async function attendancePart(employeeId: string): Promise<WrappedAttendance | null> {
-  const [sessions, attended, adhoc] = await Promise.all([shownSessions(), attendanceOf({ employeeId }), adhocSessions()]);
+  const [sessions, attended] = await Promise.all([shownSessions(), attendanceOf({ employeeId })]);
   if (!sessions.migrated || !attended.migrated) return null;
   const ids = [...new Set(attended.data.map(row => row.sessionId))];
   // Photos per attended session, for "paling seru" (a failed read leaves it out, the rest still shows).
   const reads = await Promise.all(chunks(ids).map(part => rows<{ session_id: string | null }>(db().from("mw_photos").select("session_id").eq("status", "tampil").in("session_id", part).limit(20_000))));
   const photoSessions = reads.flatMap(read => (read ?? []).map(row => row.session_id));
-  // An absen dadakan nobody checked in to was a mistake or a try: it is not a session someone missed.
-  const extra = adhoc.data.filter(item => item.checkIns > 0).map(({ session }) => ({ ...session, status: "terbit" }));
-  return summarizeAttendance([...sessions.data, ...extra], ids, photoSessions);
+  return summarizeAttendance(sessions.data, ids, photoSessions);
 }
 
 async function momenPart(employeeId: string): Promise<WrappedMomen | null> {

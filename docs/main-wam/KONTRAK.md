@@ -1233,5 +1233,5 @@ Pemilik: "kita sediakan absen di admin atau panitia nanti. Nanti kita pakai tab.
 - **Sesi rundown**: semua sesi terbit bisa dipilih kecuali makan (dilarang CHECK database). `uses_attendance` baru dinyalakan oleh absen pertama yang tercatat (`markUsesAttendance`), jadi salah pilih tidak meninggalkan bekas. Jam absen tetap 30 menit sebelum sampai 30 menit sesudah.
 - **Absen dadakan** = baris `mw_sessions` dengan `attendance_only = true`, selalu `draf`, jadi tidak ada di Agenda, Beranda, TV, Rundown live, maupun Rundown Admin. Hanya `absen-dadakan.ts` yang membacanya. Jangan masukkan kolom itu ke `SESSION_COLUMNS`. Nama yang sama dan masih terbuka dipakai bersama (dua tablet di dua pintu). Yang tutup tanpa absen hilang dari daftar. Untuk makan: buat dadakan "Makan malam".
 - **Belum punya data wajah**: layar menulis jumlahnya saja, tanpa nama, dihitung dari peserta (BOD tidak dihitung). Mereka dicatat lewat Catat manual.
-- **Wrapped**: dadakan yang ada absennya ikut dihitung di Kehadiran.
+- **Wrapped**: absen tidak masuk Wrapped (pemilik, 29 Des: "Absen ini tidak semuanya di pake mungkin beberapa kali saja jadi jangan masuk wrap").
 - **Migrasi** `202612290060_main_wam_absen_dadakan.sql`. Sebelum dijalankan, absen sesi rundown tetap berfungsi dan formulir dadakan menulis bahwa ia menunggu pembaruan sistem.
