@@ -56,7 +56,7 @@ export function GtsBank({ session, spots, ready, busy, send }: {
                         <span className={css.bold}>{name}</span>
                         {spot && !person && !spot.imageUrl && <div className={css.subText}>Belum punya foto, jadi belum dimainkan.</div>}
                         {spot && !spot.active && <div className={css.subText}>Nonaktif, jadi tidak dimainkan.</div>}
-                        {spot && person && !cluesReady(spot.clues) && <div className={css.subText}>Lima cluenya belum lengkap, jadi belum dimainkan.</div>}
+                        {spot && person && !cluesReady(spot.clues) && <div className={css.subText}>Belum punya clue, jadi belum dimainkan.</div>}
                       </td>
                       {!person && <td>
                         <select className={css.select} aria-label={`Tingkat soal ${name}`} value={item.hard ? "sulit" : "mudah"} disabled={busy}

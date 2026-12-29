@@ -1,6 +1,6 @@
 import "server-only";
 import { levelLabel, type GameStatus } from "@/lib/main-wam/admin/game-data";
-import { closingOf, CLUE_COUNT, cluePoints, cluesIn, cluesReady, playNote, type Closing, type StoredClue } from "@/lib/main-wam/gts-clue";
+import { closingOf, CLUE_COUNT, cluePoints, cluesIn, cluesReady, playNote, writtenClues, type Closing, type StoredClue } from "@/lib/main-wam/gts-clue";
 import { GUESS_NAME_MAX, plainName, type NameScore, type PersonName } from "@/lib/main-wam/gts-nama";
 import {
   GTS_EXTRA_MINUTES,
@@ -43,7 +43,7 @@ import { listGroupsReal, listTrips, seatsOf } from "./read";
  * whether the guess is right and the points from the slot (points_fast within target_sec, points_slow
  * after, guess_bonus for a right guess), and writes group_id with them, the two columns the Klasemen
  * sums (klasemen.ts). The unique (session_id, level, employee_id) keeps it one try per level.
- * A colleague (spot kategori "teman") is guessed from five clues instead (migration 202612280050): the server keeps
+ * A colleague (spot kategori "teman") is guessed from one to five clues instead (migration 202612280050): the server keeps
  * how many a person has opened (mw_gts_attempts.clues), scores the typed name (nilai-nama.ts) and saves the last one in
  * guessed_spot with its score as JSON. The face and the name go out only once the turn is over.
  * Photos and choices of a session go out only while it is open. Panitia open and close a session (status, opens_at,
@@ -89,7 +89,7 @@ const slotOf = (row: Row): Slot => ({
 type Spot = { active: boolean; name: string; person: boolean; clues: StoredClue[]; imageKey: string | null; distractors: string[] };
 const spotOf = (row: Row): Spot => ({
   active: row.active !== false,
-  name: str(row.name), person: row.category === "teman", clues: cluesIn(row.clues), imageKey: strOrNull(row.image_key),
+  name: str(row.name), person: row.category === "teman", clues: writtenClues(cluesIn(row.clues)), imageKey: strOrNull(row.image_key),
   distractors: Array.isArray(row.distractors) ? (row.distractors as unknown[]).map(str).filter(Boolean) : [],
 });
 const sessionOpen = (row: Row, now: Date) => gtsSessionOpen({ status: str(row.status), opensAt: strOrNull(row.opens_at), closesAt: strOrNull(row.closes_at) }, now);
@@ -97,7 +97,7 @@ const sessionOpen = (row: Row, now: Date) => gtsSessionOpen({ status: str(row.st
 /* ── Bank soal ────────────────────────────────────────────────────────────────────────────────── */
 
 type Bank = { slots: Map<string, Slot[]>; extras: Map<string, { spotId: string; hard: boolean }[]>; spots: Map<string, Spot> };
-/** A place needs its photo, a colleague only the five clues (pemilik, 29 Des 2026: "sudah cukup walaupun tanpa foto"). */
+/** A place needs its photo, a colleague only a written clue (pemilik, 29 Des 2026: "sudah cukup walaupun tanpa foto", "fleksibel bisa 2 saja"). */
 const usable = (spot: Spot | undefined): spot is Spot => Boolean(spot?.name && (spot.person ? cluesReady(spot.clues) : spot.imageKey));
 
 /**
@@ -164,11 +164,13 @@ function questionsFor(sessionId: string, player: Player, seat: string, game: Ret
 
 /** Clues opened in this try; 1 before the migration. */
 const openIn = (row: Row | undefined) => Math.min(CLUE_COUNT, Math.max(1, num(row?.clues, 1)));
+/** How many clues this colleague has; a turn that is on when the panitia take them all away still has one. */
+const clueCount = (spot: Spot) => Math.max(1, spot.clues.length);
 
 /** What the phone gets of a question: never the answer. A colleague: the open clues, and the face once the turn is over. */
 async function questionView(id: string, spot: Spot, row: Row | undefined): Promise<GtsQuestion> {
   if (!spot.person) return { id, imageUrl: await imageUrl(spot.imageKey), person: false, options: gtsOptions(spot.name, spot.distractors) };
-  const base = { id, imageUrl: null, person: true, options: [] };
+  const base = { id, imageUrl: null, person: true, options: [], clueCount: clueCount(spot) };
   if (!row) return base;
   if (row.guessed_spot != null) return { ...base, imageUrl: await imageUrl(spot.imageKey) };
   return { ...base, clues: await Promise.all(spot.clues.slice(0, openIn(row)).map(async clue => ({ text: clue.text, imageUrl: await imageUrl(clue.key) }))) };
@@ -264,6 +266,7 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
         ready: usable(spot) || (game.person && attempt !== null),
         person: spot ? spot.person : game.person,
         ...(shown?.clues ? { clues: shown.clues } : {}),
+        ...(spot?.person ? { clueCount: clueCount(spot) } : {}),
         options: shown?.options ?? [],
         attempt,
       };
@@ -272,7 +275,7 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
       id, title: gtsGameName(str(row.title), game.person), status: (str(row.status) || "belum") as GameStatus, open, person: game.person,
       note: playNote(str(row.play_note), game.person),
       untilArrival: open && closing.arrival && Date.parse(str(row.closes_at)) >= Date.parse(closing.at),
-      // A colleague without all five clues is left out, not shown as an empty turn.
+      // A colleague without a clue is left out, not shown as an empty turn.
       levels: game.person ? levels.filter(level => level.ready) : levels,
     };
   }));
@@ -381,20 +384,21 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
     return finish({ guessed: guess, correct, points }, correct ? `Benar, +${points} poin` : `Kurang tepat, +${points} poin susun`);
   }
 
-  const open = openIn(row);
+  // The panitia may have taken clues away since: the turn goes on at the last one there is.
+  const all = clueCount(spot), open = Math.min(all, openIn(row));
   const last = (typed: string, score: NameScore) => JSON.stringify([{ typed, score }]);
   const still = async (current: Row, message: string): Promise<GtsPlayResult> => ({ attempt: attemptOf(current, spot)!, durationSec: null, message, question: await questionView(spotId, spot, current) });
   /** One more clue, counted from the last one on the phone: the same request sent twice opens only one. */
   const next = async (message: (clue: number) => string): Promise<GtsPlayResult> => {
     const seen = "clue" in input && input.clue ? input.clue : open;
-    if (seen === open && open < CLUE_COUNT) {
+    if (seen === open && open < all) {
       const update = await db().from("mw_gts_attempts").update({ clues: open + 1 }).eq("id", str(row.id)).eq("clues", open).is("guessed_spot", null).select("id");
       if (update.error) mwFail(update.error);
     }
     const again = await mine();
     if (again.error) mwFail(again.error);
     const current = (again.data as Row | null) ?? row;
-    return current.guessed_spot != null ? answered(current, spotId, spot) : still(current, message(openIn(current)));
+    return current.guessed_spot != null ? answered(current, spotId, spot) : still(current, message(Math.min(all, openIn(current))));
   };
 
   if (input.action === "menyerah") return finish({ guessed: last("", 0), correct: false, points: 0 }, "Belum tertebak");
@@ -404,7 +408,7 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
   const points = cluePoints(open, score);
   if (points) return finish({ guessed: last(guess, score), correct: true, points }, `Benar, +${points} poin`);
   if (score > 0) return still(row, "Hampir tepat. Cek lagi ejaannya.");
-  if (open === CLUE_COUNT && (input.clue ?? open) === open) return finish({ guessed: last(guess, 0), correct: false, points: 0 }, "Belum tertebak");
+  if (open === all && (input.clue ?? open) === open) return finish({ guessed: last(guess, 0), correct: false, points: 0 }, "Belum tertebak");
   return next(clue => `Bukan ${guess}. Clue ${clue} terbuka.`);
 }
 

@@ -14,14 +14,14 @@ import {
   type RideTier,
 } from "@/lib/main-wam/admin/game-data";
 import { useConfirm } from "@/components/pra-wam/ConfirmDialog";
-import { playNote } from "@/lib/main-wam/gts-clue";
+import { cluesReady, playNote } from "@/lib/main-wam/gts-clue";
 import type { GtsSpotCategory } from "@/lib/main-wam/admin/sample-admin-v2";
 import { mainWamAdminApi, mainWamAdminPath, mainWamPath } from "@/lib/routes";
 import { criteriaOf, KARAOKE_SCORE_MAX, KARAOKE_SCORES, nextTurnTime, type KaraokeCriteriaSet } from "@/lib/main-wam/karaoke";
 import { criteriaProblem, DEFAULT_BOD_WEIGHT } from "@/lib/main-wam/penilaian";
 import type { LayarGame } from "@/lib/main-wam/layar";
 import { GtsBank } from "./GtsBank";
-import { GtsPeople, missingOf } from "./GtsPeople";
+import { GtsPeople } from "./GtsPeople";
 import { GtsPlay } from "./GtsPlay";
 import { LayarCard } from "./LayarCard";
 import css from "./game-admin.module.css";
@@ -247,7 +247,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
         <section className={css.wrap}>
           <GtsPeople
             data={data} preview={preview} busy={busy} send={send} onSaved={next => { setNotice(null); apply(next); }}
-            onDelete={spot => void remove(`Hapus ${spot.name}?`, "Nama, foto, dan kelima cluenya hilang dari Guess the Person.", "Hapus orang", { action: "spot_delete", id: spot.id }, `${spot.name} dihapus dari Guess the Person.`)}
+            onDelete={spot => void remove(`Hapus ${spot.name}?`, "Nama, foto, dan cluenya hilang dari Guess the Person.", "Hapus orang", { action: "spot_delete", id: spot.id }, `${spot.name} dihapus dari Guess the Person.`)}
           />
           <div className={css.card}>
             <div className={css.cardHead}>
@@ -365,7 +365,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
           {data.gtsSessions.map(s => {
             const person = s.levels.some(l => l.spotId && spotsById.get(l.spotId)?.category === "teman");
             const lineup = <>
-              {person && <p className={css.cardSub}>Jumlah slot yang terisi menentukan berapa orang yang ditebak tiap peserta. Yang lima cluenya belum lengkap tidak dimainkan.</p>}
+              {person && <p className={css.cardSub}>Jumlah slot yang terisi menentukan berapa orang yang ditebak tiap peserta. Yang belum punya clue tidak dimainkan.</p>}
               <div className={css.tableWrap}>
                 <table className={css.table}>
                   <thead>
@@ -390,7 +390,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
                               {(person ? data.spots.filter(sp => sp.category === "teman") : data.spots).map(sp => <option key={sp.id} value={sp.id}>{sp.name}{person ? "" : ` (${CATEGORY_LABELS[sp.category] ?? sp.category})`}{sp.active ? "" : " · nonaktif"}</option>)}
                             </select>
                             {chosen && chosen.category !== "teman" && !chosen.imageUrl && <div className={css.subText}>Spot ini belum punya foto.</div>}
-                            {chosen?.category === "teman" && missingOf(chosen) && <div className={css.subText}>Masih kurang {missingOf(chosen)}.</div>}
+                            {chosen?.category === "teman" && !cluesReady(chosen.clues) && <div className={css.subText}>Belum punya clue.</div>}
                           </td>
                           {!person && <td>
                             <input

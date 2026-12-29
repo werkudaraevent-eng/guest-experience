@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closingOf, cluePoints, cluesIn, cluesReady, playNote } from "./gts-clue";
+import { closingOf, cluePoints, cluesIn, cluesPerPerson, cluesReady, playNote, writtenClues } from "./gts-clue";
 
 /* Guess the Person from clues, and until when the games in the train are open. Names are invented. */
 
@@ -8,13 +8,22 @@ describe("clues of a colleague", () => {
   it("reads what is saved, in order, and is ready only with five texts", () => {
     expect(cluesIn(five)[1]).toEqual({ text: "Clue 2", key: "main-wam/game/clue/a.jpg" });
     expect(cluesReady(cluesIn(five))).toBe(true);
-    expect(cluesReady(cluesIn(five.slice(0, 4)))).toBe(false);
-    expect(cluesReady(cluesIn(five.map((clue, i) => (i === 3 ? { ...clue, text: " " } : clue))))).toBe(false);
+    expect(cluesReady(cluesIn(five.slice(0, 1)))).toBe(true);
+    expect(cluesReady(cluesIn([{ text: " ", image_key: "a.jpg" }]))).toBe(false);
+    expect(cluesReady([])).toBe(false);
   });
   it("answers nothing for a column that is not there or holds something else", () => {
     expect(cluesIn(undefined)).toEqual([]);
     expect(cluesIn("x")).toEqual([]);
     expect(cluesIn([null, { text: 4 }])).toEqual([{ text: "", key: null }, { text: "", key: null }]);
+  });
+  it("plays the written clues in order and skips an empty one between them", () => {
+    expect(writtenClues(cluesIn(five.map((clue, i) => (i === 0 || i === 3 ? { ...clue, text: " " } : clue)))).map(clue => clue.text)).toEqual(["Clue 2", "Clue 3", "Clue 5"]);
+  });
+  it("says how many clues people have, as one number or from the fewest to the most", () => {
+    expect(cluesPerPerson([3, 3])).toBe("3 clue");
+    expect(cluesPerPerson([5, 1, 2])).toBe("1 sampai 5 clue");
+    expect(cluesPerPerson([])).toBe("");
   });
   it("pays 100 on the first clue and 20 less for each one after, 70% of it for a nama panggilan", () => {
     expect([1, 2, 3, 4, 5].map(open => cluePoints(open, 100))).toEqual([100, 80, 60, 40, 20]);

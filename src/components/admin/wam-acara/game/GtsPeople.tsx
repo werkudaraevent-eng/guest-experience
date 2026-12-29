@@ -3,7 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { ImageOff, ImagePlus, Pencil, Plus, Trash2, UserRound } from "lucide-react";
 import type { GameAction, GameAdminData, GameSpot } from "@/lib/main-wam/admin/game-data";
-import { CLUE_COUNT, CLUE_TEXT_MAX, CLUE_WORTH } from "@/lib/main-wam/gts-clue";
+import { CLUE_COUNT, CLUE_TEXT_MAX, CLUE_WORTH, cluesReady, writtenClues } from "@/lib/main-wam/gts-clue";
 import { plainName } from "@/lib/main-wam/gts-nama";
 import { mainWamAdminApi } from "@/lib/routes";
 import css from "./game-admin.module.css";
@@ -14,16 +14,16 @@ import { shrinkPhoto, squarePhoto } from "./square-photo";
 type Picture = { url: string | null; file?: File; off?: boolean };
 type Draft = { id?: string; name: string; active: boolean; face: Picture; clues: (Picture & { text: string })[] };
 
-const HINTS = ["Contoh: selalu datang paling pagi", "", "", "", "Yang hampir pasti langsung dikenali"];
+const HINT = "Contoh: selalu datang paling pagi";
 const draftOf = (spot?: GameSpot): Draft => ({
   id: spot?.id, name: spot?.name ?? "", active: spot?.active ?? true, face: { url: spot?.imageUrl ?? null },
   clues: Array.from({ length: CLUE_COUNT }, (_, index) => ({ text: spot?.clues[index]?.text ?? "", url: spot?.clues[index]?.imageUrl ?? null })),
 });
 
-/** What a colleague still lacks before anyone can guess them; empty: ready. The face is optional. */
-export function missingOf(spot: Pick<GameSpot, "clues">): string {
-  const clues = CLUE_COUNT - spot.clues.filter(clue => clue.text.trim()).length;
-  return clues ? `${clues} clue` : "";
+/** What a line of the form is worth: the written clues count in order, and an empty line is skipped. */
+function worthOf(clues: Draft["clues"], index: number): string {
+  const before = writtenClues(clues.slice(0, index)).length;
+  return clues[index].text.trim() || index === 0 ? `${CLUE_WORTH[before]} poin` : "boleh kosong";
 }
 
 /** The game new colleagues join: the one that asks for colleagues, else one that is still empty. */
@@ -36,7 +36,7 @@ export function personGame(data: Pick<GameAdminData, "spots" | "gtsSessions">) {
 
 /**
  * The questions of Guess the Person (pemilik, 29 Des 2026: "di admin tidak ada buat tambah soalnya seperti item clue
- * dan foto nya"): one form per colleague with the name, the face and the five clues, saved with one button.
+ * dan foto nya"): one form per colleague with the name, the face and one to five clues, saved with one button.
  */
 export function GtsPeople({ data, preview, busy, send, onSaved, onDelete }: {
   data: GameAdminData; preview: boolean; busy: boolean;
@@ -53,7 +53,7 @@ export function GtsPeople({ data, preview, busy, send, onSaved, onDelete }: {
   const card = useRef<HTMLDivElement>(null);
   const people = data.spots.filter(spot => spot.category === "teman");
   const game = personGame(data);
-  const ready = people.filter(spot => spot.active && !missingOf(spot) && game?.members.has(spot.id)).length;
+  const ready = people.filter(spot => spot.active && cluesReady(spot.clues) && game?.members.has(spot.id)).length;
   const need = 2 * (game?.turns ?? CLUE_COUNT);
   const off = busy || saving;
 
@@ -78,6 +78,8 @@ export function GtsPeople({ data, preview, busy, send, onSaved, onDelete }: {
   /** Name and clues first, then each photo; what is saved stays saved, so pressing Simpan again sends only the rest. */
   async function save(current: Draft) {
     const name = current.name.trim();
+    const wordless = current.clues.findIndex(clue => clue.url && !clue.text.trim());
+    if (wordless >= 0) { setProblem(`Clue ${wordless + 1} punya foto tetapi belum ada tulisannya. Isi cluenya atau lepas fotonya.`); return; }
     if (preview) { close("Pratinjau: perubahan tidak disimpan."); return; }
     setSaving(true);
     setProblem("");
@@ -110,8 +112,8 @@ export function GtsPeople({ data, preview, busy, send, onSaved, onDelete }: {
         if (clue.off && !await step(what, mainWamAdminApi.game, { action: "clue_photo_remove", id, clue: index + 1 }, () => patchClue(index, { off: false }))) return;
       }
       const saved = page.spots.find(spot => spot.id === id);
-      const missing = saved ? missingOf(saved) : "";
-      close(!current.active ? `${name} disimpan, tetapi tidak dimainkan.` : missing ? `${name} disimpan. Belum dimainkan, masih kurang ${missing}.` : `${name} disimpan dan siap dimainkan.`);
+      const missing = saved && !cluesReady(saved.clues);
+      close(!current.active ? `${name} disimpan, tetapi tidak dimainkan.` : missing ? `${name} disimpan. Belum dimainkan karena belum punya clue.` : `${name} disimpan dan siap dimainkan.`);
     } finally {
       setSaving(false);
     }
@@ -158,20 +160,20 @@ export function GtsPeople({ data, preview, busy, send, onSaved, onDelete }: {
             </div>
           </div>
           <fieldset className={css.clues}>
-            <legend>Lima clue, dari yang paling sulit</legend>
+            <legend>Clue, 1 sampai 5, dari yang paling sulit</legend>
             {!data.bank && <p className={css.subText}>Clue menunggu pembaruan database.</p>}
             {draft.clues.map((clue, index) => (
               <div key={index} className={css.clueRow}>
                 <label className={css.field}>
-                  Clue {index + 1} ({CLUE_WORTH[index]} poin)
-                  <input className={css.input} value={clue.text} maxLength={CLUE_TEXT_MAX} disabled={off || !data.bank} onChange={event => patchClue(index, { text: event.target.value })} placeholder={HINTS[index]} />
+                  Clue {index + 1} ({worthOf(draft.clues, index)})
+                  <input className={css.input} value={clue.text} maxLength={CLUE_TEXT_MAX} disabled={off || !data.bank} onChange={event => patchClue(index, { text: event.target.value })} placeholder={index === 0 ? HINT : undefined} />
                 </label>
                 {clue.url && <img src={clue.url} alt={`Foto clue ${index + 1}`} className={css.thumb} />}
                 {data.bank && picker(`${clue.url ? "Ganti foto" : "Foto"} clue ${index + 1}`, shrinkPhoto, picture => patchClue(index, picture))}
                 {clue.url && <button type="button" className={css.dangerBtn} disabled={off} aria-label={`Lepas foto clue ${index + 1}`} onClick={() => patchClue(index, { url: null, file: undefined, off: Boolean(draft.id) })}><Trash2 size={14} aria-hidden /></button>}
               </div>
             ))}
-            <p className={css.subText}>Foto clue boleh kosong. Jangan pakai foto yang memperlihatkan wajah atau nama.</p>
+            <p className={css.subText}>Isi seperlunya, yang kosong dilewati. Foto clue boleh kosong. Jangan pakai foto yang memperlihatkan wajah atau nama.</p>
           </fieldset>
           <label className={css.checkRow}>
             <input type="checkbox" checked={draft.active} disabled={off} onChange={event => patch({ active: event.target.checked })} />
@@ -186,23 +188,23 @@ export function GtsPeople({ data, preview, busy, send, onSaved, onDelete }: {
       )}
 
       {people.length === 0 ? !draft && (
-        <div className={css.empty}><UserRound size={28} aria-hidden /><strong>Belum ada orang</strong><span>Tekan Tambah orang, lalu isi nama dan lima clue. Foto boleh kosong.</span></div>
+        <div className={css.empty}><UserRound size={28} aria-hidden /><strong>Belum ada orang</strong><span>Tekan Tambah orang, lalu isi nama dan minimal satu clue. Foto boleh kosong.</span></div>
       ) : (
         <div className={css.tableWrap}>
           <table className={css.table}>
             <thead><tr><th>Orang</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
               {people.map(spot => {
-                const missing = missingOf(spot);
+                const count = writtenClues(spot.clues).length;
                 const outside = game && !game.members.has(spot.id);
                 return (
                   <tr key={spot.id}>
                     <td><div className={css.thumbCell}>{face(spot.imageUrl, spot.name)}<span className={css.bold}>{spot.name}</span></div></td>
                     <td>
                       {!spot.active ? <span className={css.pillNeutral}>Tidak dimainkan</span>
-                        : missing ? <><span className={css.pillWarn}>Belum lengkap</span><div className={css.subText}>Kurang {missing}</div></>
+                        : !count ? <><span className={css.pillWarn}>Belum lengkap</span><div className={css.subText}>Belum punya clue</div></>
                           : outside ? <span className={css.pillWarn}>Belum masuk game</span>
-                            : <span className={css.pillOk}>Siap dimainkan</span>}
+                            : <><span className={css.pillOk}>Siap dimainkan</span><div className={css.subText}>{count} clue</div></>}
                     </td>
                     <td>
                       <div className={css.actionRow}>

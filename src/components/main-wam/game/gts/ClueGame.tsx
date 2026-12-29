@@ -4,14 +4,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ChevronRight, Play } from "lucide-react";
 import { Button, initials, TextField, useToast } from "@/components/main-wam/ui";
 import type { GtsAttemptView, GtsLevelView, GtsQuestion, GtsSessionView } from "@/lib/main-wam/gts";
-import { CLUE_COUNT, cluePoints, CLUE_WORTH, type ClueView } from "@/lib/main-wam/gts-clue";
+import { CLUE_COUNT, cluePoints, cluesPerPerson, CLUE_WORTH, type ClueView } from "@/lib/main-wam/gts-clue";
 import { closeName, GUESS_NAME_MAX, plainName, sureName } from "@/lib/main-wam/gts-nama";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
 import css from "./clue.module.css";
 
 /*
- * Guess the Person (pemilik, 28 Des 2026, versi yang dipilih dari prototipe): lima clue per orang, dibuka satu per satu,
+ * Guess the Person (pemilik, 28 Des 2026, versi yang dipilih dari prototipe): satu sampai lima clue per orang, dibuka satu per satu,
  * nama diketik. The server keeps the turn: which clues are open, what a name is worth and when it is over.
  */
 
@@ -20,6 +20,9 @@ type Move = { action: "mulai" } | { action: "tebak"; guess: string; clue: number
 
 const still = () => typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const toTop = () => window.scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
+/** How many clues this colleague has. */
+const countOf = (level: GtsLevelView) => level.clueCount ?? CLUE_COUNT;
+export const clueCounts = (levels: readonly GtsLevelView[]) => levels.map(countOf);
 const total = (levels: readonly GtsLevelView[]) => levels.reduce((sum, level) => sum + (level.attempt?.points ?? 0), 0);
 
 /** Mode demo: the same rules on the phone, from the sample's answer; nothing is saved. */
@@ -27,18 +30,18 @@ function sampleStep(level: GtsLevelView, move: Move): Step {
   const all = level.sampleClues ?? [], answer = level.sampleAnswer ?? "", open = level.clues?.length ?? 1;
   const turn = (clues: number, message = ""): Step => ({
     attempt: { started: true, done: false, guessed: null, correct: false, points: 0, answer: null }, durationSec: 0, message,
-    question: { id: answer, imageUrl: null, person: true, options: [], clues: all.slice(0, clues) },
+    question: { id: answer, imageUrl: null, person: true, options: [], clueCount: all.length, clues: all.slice(0, clues) },
   });
   const over = (guessed: string, score: 0 | 40 | 70 | 100): Step => ({
     ...turn(open), attempt: { started: true, done: true, guessed, correct: score >= 70, points: cluePoints(open, score), answer, clue: open, score },
   });
   if (move.action === "mulai") return turn(1);
   if (move.action === "menyerah") return over("", 0);
-  if (move.action === "clue") return turn(Math.min(CLUE_COUNT, open + 1));
+  if (move.action === "clue") return turn(Math.min(all.length, open + 1));
   const score = sureName(move.guess, { fullName: answer }) ?? closeName(move.guess, { fullName: answer });
   if (score >= 70) return over(move.guess, score);
   if (score > 0) return turn(open, "Hampir tepat. Cek lagi ejaannya.");
-  return open === CLUE_COUNT ? over(move.guess, 0) : turn(open + 1, `Bukan ${move.guess}. Clue ${open + 1} terbuka.`);
+  return open >= all.length ? over(move.guess, 0) : turn(open + 1, `Bukan ${move.guess}. Clue ${open + 1} terbuka.`);
 }
 
 /** A number that runs to its new value; `from` is where it starts the first time. */
@@ -76,10 +79,10 @@ function Faces({ levels, step }: { levels: GtsLevelView[]; step: number }) {
   </div>;
 }
 
-function ClueCard({ clue, open }: { clue: ClueView; open: number }) {
+function ClueCard({ clue, open, count }: { clue: ClueView; open: number; count: number }) {
   const worth = useRunning(CLUE_WORTH[open - 1]);
   return <section className={css.panel}>
-    <div className={css.line}><span>Clue {open} dari {CLUE_COUNT}</span><p aria-live="polite" aria-label={`Bernilai ${CLUE_WORTH[open - 1]} poin`}>Bernilai <b>{worth}</b> poin</p></div>
+    <div className={css.line}><span>Clue {open} dari {count}</span><p aria-live="polite" aria-label={`Bernilai ${CLUE_WORTH[open - 1]} poin`}>Bernilai <b>{worth}</b> poin</p></div>
     <div key={open} className={css.clue}>
       {clue.imageUrl && <div className={css.detail}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage address */}
@@ -110,7 +113,7 @@ function Earlier({ clues }: { clues: ClueView[] }) {
 function Answer({ level, last, busy, onNext }: { level: GtsLevelView; last: boolean; busy: boolean; onNext: () => void }) {
   const attempt = level.attempt!;
   const points = useRunning(attempt.points, 0, 1100);
-  const hit = attempt.points > 0, clue = attempt.clue ?? CLUE_COUNT;
+  const hit = attempt.points > 0, clue = attempt.clue ?? countOf(level);
   return <section className={css.answer}>
     <div className={css.panel}>
       <div className={css.face} data-photo={Boolean(level.imageUrl) || undefined}><Face level={level} alt={attempt.answer ?? ""} /><h2>{attempt.answer}</h2></div>
@@ -122,12 +125,12 @@ function Answer({ level, last, busy, onNext }: { level: GtsLevelView; last: bool
 }
 
 /** Cara main, once before the first person; what is said here is not said again while playing. */
-function Start({ count, begun, busy, onStart, onExit }: { count: number; begun: boolean; busy: boolean; onStart: () => void; onExit: () => void }) {
+function Start({ levels, begun, busy, onStart, onExit }: { levels: GtsLevelView[]; begun: boolean; busy: boolean; onStart: () => void; onExit: () => void }) {
   return <section className={css.start}>
     <div className={css.panel}><div className={css.clue}><p>Kenali rekanmu dari kebiasaannya.</p></div></div>
     <ul>
-      <li><b>{count} orang, lima clue per orang</b><span>Makin lama clue-nya makin mudah. Kadang ada fotonya.</span></li>
-      <li><b>Clue pertama bernilai {CLUE_WORTH[0]} poin</b><span>Setiap clue baru mengurangi 20 poin. Salah tebak juga membuka clue berikutnya.</span></li>
+      <li><b>{levels.length} orang, {cluesPerPerson(clueCounts(levels))} per orang</b><span>Makin lama clue-nya makin mudah. Kadang ada fotonya.</span></li>
+      <li><b>Clue pertama bernilai {CLUE_WORTH[0]} poin</b><span>Setiap clue baru mengurangi 20 poin. Salah tebak juga membuka clue berikutnya. Salah di clue terakhir nilainya 0.</span></li>
       <li><b>Nama lengkap nilainya penuh</b><span>Nama panggilan tetap benar, tetapi dapat 70%.</span></li>
     </ul>
     <Button block icon={<Play />} loading={busy} onClick={onStart}>{begun ? "Lanjut ke orang berikutnya" : "Mulai main"}</Button>
@@ -203,19 +206,19 @@ export function ClueGame({ session, sample, onStep, onExit }: {
     if (done.attempt.done || opened) { setTyped(""); toTop(); }
   }
 
-  if (step < 0) return <div className={css.game}><Start count={levels.length} begun={levels.some(item => item.attempt)} busy={busy !== null} onStart={() => { void go(nextOf()); }} onExit={onExit} /></div>;
+  if (step < 0) return <div className={css.game}><Start levels={levels} begun={levels.some(item => item.attempt)} busy={busy !== null} onStart={() => { void go(nextOf()); }} onExit={onExit} /></div>;
   if (!level) return <div className={css.game}><Result levels={levels} onExit={onExit} /></div>;
   const clues = level.clues ?? [], open = Math.max(1, clues.length), ready = Boolean(plainName(typed));
   const send = (event: FormEvent) => { event.preventDefault(); if (ready && !busy) void play({ action: "tebak", guess: typed.trim(), clue: open }); };
   return <div className={css.game}>
     <Faces levels={levels} step={step} />
     {level.attempt?.done ? <Answer key={step} level={level} last={nextOf() === levels.length} busy={busy !== null} onNext={() => { void go(nextOf()); }} /> : <>
-      {clues.length > 0 && <ClueCard key={step} clue={clues[open - 1]} open={open} />}
+      {clues.length > 0 && <ClueCard key={step} clue={clues[open - 1]} open={open} count={countOf(level)} />}
       <form className={css.guess} onSubmit={send}>
         <TextField label="Siapa dia?" value={typed} error={error || undefined} maxLength={GUESS_NAME_MAX} onChange={event => setTyped(event.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="words" enterKeyHint="send" placeholder="Ketik namanya" />
         <Button type="submit" disabled={!ready || busy !== null} loading={busy === "tebak"}>Tebak</Button>
       </form>
-      {open < CLUE_COUNT ? <Button block variant="secondary" loading={busy === "clue"} disabled={busy !== null} onClick={() => { void play({ action: "clue", clue: open }); }}>Buka clue {open + 1}, nilainya jadi {CLUE_WORTH[open]}</Button>
+      {open < countOf(level) ? <Button block variant="secondary" loading={busy === "clue"} disabled={busy !== null} onClick={() => { void play({ action: "clue", clue: open }); }}>Buka clue {open + 1}, nilainya jadi {CLUE_WORTH[open]}</Button>
         : <Button block variant="text" loading={busy === "menyerah"} disabled={busy !== null} onClick={() => { void play({ action: "menyerah" }); }}>Menyerah, lihat jawabannya</Button>}
       <Earlier key={`e${step}`} clues={clues.slice(0, open - 1)} />
     </>}

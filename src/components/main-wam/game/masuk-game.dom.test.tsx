@@ -130,6 +130,27 @@ describe("Guess the Person", () => {
     expect(screen.getByText("Clue 1 dari 5")).toBeTruthy();
   });
 
+  it("a colleague with two clues: says so, and the second is the last", async () => {
+    const view = person(2);
+    view.sessions[0].levels = view.sessions[0].levels.map((level, i) => ({ ...level, clueCount: i ? 3 : 2 }));
+    show(<GtsScreen initial={view} />);
+    expect(screen.getByText(/2 orang, 2 sampai 3 clue per orang\./)).toBeTruthy();
+    const two = (open: number) => { const step = turn(open); return { ...step, data: { ...step.data, question: { ...step.data.question, clueCount: 2 } } }; };
+    let next: unknown = two(1);
+    net.answer = async () => next as never;
+    fireEvent.click(screen.getByRole("button", { name: "Mulai main" }));
+    expect(screen.getByText("2 orang, 2 sampai 3 clue per orang")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mulai main" }));
+    await wait(10);
+    expect(screen.getByText("Clue 1 dari 2")).toBeTruthy();
+    next = two(2);
+    fireEvent.click(screen.getByRole("button", { name: "Buka clue 2, nilainya jadi 80" }));
+    await wait(10);
+    expect(screen.getByText("Clue 2 dari 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Buka clue/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Menyerah, lihat jawabannya" })).toBeTruthy();
+  });
+
   it("offers to give up only at the last clue, and goes on to the next person", async () => {
     const view = person(2);
     view.sessions[0].levels[0] = { ...view.sessions[0].levels[0], attempt: on, clues: texts.map(text => ({ text, imageUrl: null })) };

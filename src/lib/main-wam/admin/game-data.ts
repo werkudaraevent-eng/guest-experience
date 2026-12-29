@@ -28,7 +28,7 @@ export type RideTier = "Ekstrem" | "Adrenalin" | "Seru" | "Santai";
 export type BingoCategory = "Rides" | "Arcade" | "Landmark" | "Chill";
 export type BattleStatus = "menunggu" | "berlangsung" | "selesai";
 
-export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; /** Kategori teman: the clues, five once they are all written. */ clues: ClueView[]; active: boolean };
+export type GameSpot = { id: string; name: string; category: GtsSpotCategory; imageUrl: string | null; distractors: string[]; /** Kategori teman: the lines of the form in order, up to five; only the written ones are played. */ clues: ClueView[]; active: boolean };
 export type GameSlot = { level: number; label: string; grid: number; targetSec: number; pointsFast: number; pointsSlow: number; guessBonus: number; spotId: string | null };
 /** A question of a game besides the ones in its slots: the hard boards (from 4 × 4) draw it, or the easy ones. */
 export type GameExtra = { spotId: string; hard: boolean };
@@ -101,7 +101,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
     name: name(80),
     category: z.enum(["lokasi", "meme", "teman", "lainnya"]),
     distractors: z.array(text(80)).max(5),
-    /** "teman": the five clues, from hard to easy; their photos are sent on their own (POST, kind "clue"). */
+    /** "teman": one to five clues, from hard to easy; their photos are sent on their own (POST, kind "clue"). */
     clues: z.array(text(CLUE_TEXT_MAX)).max(CLUE_COUNT).optional(),
     /** "teman": the game this colleague joins, when not in it yet. */
     gameId: id.optional(),

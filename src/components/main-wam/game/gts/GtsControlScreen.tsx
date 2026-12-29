@@ -23,7 +23,7 @@ const PILL = { belum: { tone: "warning", text: "Belum dibuka" }, dibuka: { tone:
 /** What to do now, in one line. */
 function hint(s: GtsControlSession, st: Shown, ready: boolean, closing: Closing): string {
   if (st === "dibuka") return s.closesAt ? `Tutup sendiri jam ${clock(s.closesAt)}. Tutup lebih awal hanya kalau perlu.` : "Tutup setelah semua peserta selesai main.";
-  if (!ready) return `${people(s) ? "Belum ada orang dengan foto dan lima clue" : "Fotonya belum diisi"}, jadi belum bisa dibuka. Isi di Admin WAM 2026, Game dan WLM.`;
+  if (!ready) return `${people(s) ? "Belum ada orang yang punya clue" : "Fotonya belum diisi"}, jadi belum bisa dibuka. Isi di Admin WAM 2026, Game dan WLM.`;
   if (st === "belum" && s.autoOpenAt) return `Terbuka sendiri jam ${clock(s.autoOpenAt)}, atau buka sekarang kalau peserta sudah siap.`;
   return st === "belum" ? `${people(s) ? "Buka di tengah perjalanan" : "Buka setelah peserta duduk"}. Game terbuka ${until(closing)}.` : "Jawaban sudah tersimpan. Buka lagi hanya kalau masih ada yang perlu main.";
 }

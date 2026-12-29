@@ -13,11 +13,11 @@ import { SAMPLE_CLUES, SAMPLE_GROUPS_V2, SAMPLE_GTS_SESSIONS } from "./sample-v2
  * what both sides share: the shapes, the bodies the APIs take, and the scoring, which runs on the
  * server only (the client never sends points). Mode demo with no session saved: the sample.
  * The sessions are games of their own on the screen (gtsGameName): a session whose spots have the kategori "teman"
- * is Guess the Person: no puzzle and no choices, but five clues about a colleague (gts-clue.ts) and a typed name.
+ * is Guess the Person: no puzzle and no choices, but one to five clues about a colleague (gts-clue.ts) and a typed name.
  */
 
 /** What a level shows this person and asks for; the level's points and board are everyone's. */
-export type GtsQuestion = Pick<GtsLevelView, "imageUrl" | "person" | "clues" | "options"> & { id: string };
+export type GtsQuestion = Pick<GtsLevelView, "imageUrl" | "person" | "clues" | "clueCount" | "options"> & { id: string };
 
 export type GtsAttemptView = {
   /** The level was started (the server's clock runs from then). */
@@ -52,6 +52,8 @@ export type GtsLevelView = {
   person?: boolean;
   /** The clues this person has opened so far, while the turn is on. */
   clues?: ClueView[];
+  /** How many clues this colleague has in all, 1 to 5. */
+  clueCount?: number;
   /** The answer and the distractors, in an order that does not give the answer away. */
   options: string[];
   /** Mode demo's sample only: the answer and all clues, checked on the phone (nothing is saved). */
@@ -192,7 +194,7 @@ export function sampleGtsView(group: GtsView["group"]): GtsView {
       levels: session.levels.map(level => ({
         level: level.level, label: level.label, grid: level.grid, targetSec: level.targetSec,
         pointsFast: level.pointsFast, pointsSlow: level.pointsSlow, guessBonus: level.guessBonus,
-        imageUrl: null, ready: true, person: session.person, ...(session.person ? { sampleClues: SAMPLE_CLUES.map(text => ({ text, imageUrl: null })) } : {}),
+        imageUrl: null, ready: true, person: session.person, ...(session.person ? { clueCount: SAMPLE_CLUES.length, sampleClues: SAMPLE_CLUES.map(text => ({ text, imageUrl: null })) } : {}),
         options: session.person ? [] : [...level.options], sampleAnswer: level.answer, attempt: null,
       })),
     })),

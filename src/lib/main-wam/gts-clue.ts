@@ -1,11 +1,12 @@
 /*
- * Guess the Person from clues (pemilik, 28 Des 2026): five clues about a colleague, from hard to easy, some with a
- * detail photo. The first is worth 100 points and every next one 20 less; a wrong guess opens the next one too, a
+ * Guess the Person from clues (pemilik, 28 Des 2026): one to five clues about a colleague (29 Des 2026:
+ * "fleksibel bisa 2 saja bisa 3 bisa 1 juga"), from hard to easy, some with a detail photo. The first is worth 100 points and every next one 20 less; a wrong guess opens the next one too, a
  * nearly right one only asks to check the spelling. And until when both games in the train are open. Pure.
  */
 
 /** What a person is worth at the first, second, ... clue. */
 export const CLUE_WORTH = [100, 80, 60, 40, 20] as const;
+/** The most clues a colleague can have. */
 export const CLUE_COUNT = CLUE_WORTH.length;
 export const CLUE_TEXT_MAX = 140;
 export const NOTE_MAX = 120;
@@ -23,8 +24,17 @@ export function cluesIn(value: unknown): StoredClue[] {
     return { text: typeof row.text === "string" ? row.text.trim() : "", key: typeof row.image_key === "string" && row.image_key ? row.image_key : null };
   });
 }
-/** A colleague can be guessed only with all five clues in words; the photos are extra. */
-export const cluesReady = (clues: readonly { text: string }[]): boolean => clues.length === CLUE_COUNT && clues.every(clue => clue.text.trim());
+/** The clues that are played: the ones with words, in order. An empty line in Admin is skipped. */
+export const writtenClues = <T extends { text: string }>(clues: readonly T[]): T[] => clues.filter(clue => clue.text.trim());
+/** A colleague can be guessed from one written clue on; the photos are extra. */
+export const cluesReady = (clues: readonly { text: string }[]): boolean => writtenClues(clues).length > 0;
+
+/** "3 clue", or "2 sampai 5 clue" when people differ. */
+export function cluesPerPerson(counts: readonly number[]): string {
+  if (!counts.length) return "";
+  const least = Math.min(...counts), most = Math.max(...counts);
+  return least === most ? `${most} clue` : `${least} sampai ${most} clue`;
+}
 
 /** Points for the right name with `open` clues on the screen: all of it for the full name, `score` percent for a nama panggilan. */
 export const cluePoints = (open: number, score: number): number =>

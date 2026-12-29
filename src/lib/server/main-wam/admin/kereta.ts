@@ -11,7 +11,7 @@ import { adminFail, db } from "./common";
 
 /*
  * Admin → Game dan WLM, the part of the two games in the train that migration 202612280050 added: the extra
- * questions, the five clues of a colleague with their photos, and when a game opens. Everything here also
+ * questions, the one to five clues of a colleague with their photos, and when a game opens. Everything here also
  * answers before that migration ran (game.ts holds the rest of the page).
  */
 
@@ -60,7 +60,7 @@ async function savedClues(id: string): Promise<StoredClue[]> {
   return cluesIn(found[0].clues);
 }
 
-/** The column for five clue texts; the photo of each clue stays with its number. */
+/** The column for up to five clue texts, an empty line kept in its place; the photo of each clue stays with its number. */
 export async function clueColumn(id: string | undefined, texts: readonly string[]) {
   const saved = id ? await savedClues(id) : [];
   return toColumn(Array.from({ length: CLUE_COUNT }, (_, index) => ({ text: texts[index] ?? "", key: saved[index]?.key ?? null })));

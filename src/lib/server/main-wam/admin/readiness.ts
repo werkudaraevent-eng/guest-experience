@@ -17,7 +17,7 @@ async function count(query: PromiseLike<{ count: number | null; error: unknown }
   return error ? null : n ?? 0;
 }
 
-/** Colleagues of Guess the Person that can be guessed: the ones with five clues. Null before the clues' migration. */
+/** Colleagues of Guess the Person that can be guessed: the ones with a written clue. Null before the clues' migration. */
 async function guessable(): Promise<{ all: number; ready: number } | null> {
   const { data, error } = await db().from("mw_gts_spots").select("clues").eq("category", "teman").eq("active", true).limit(500);
   if (error) return null;
@@ -48,7 +48,7 @@ export async function readinessItems(): Promise<ReadinessItem[]> {
   if (people) items.push({
     key: "clue", title: "Orang dan clue Guess the Person", href: mainWamAdminPath.game, done: people.ready > 0 && people.ready === people.all,
     note: people.ready > 0 && people.ready === people.all ? `${people.ready} orang siap ditebak.`
-      : people.ready > 0 ? `${people.ready} dari ${people.all} orang siap. Yang lain belum punya lima clue.` : "Belum ada orang dengan lima clue. Game belum bisa dimainkan.",
+      : people.ready > 0 ? `${people.ready} dari ${people.all} orang siap. Yang lain belum punya clue.` : "Belum ada orang yang punya clue. Game belum bisa dimainkan.",
   });
   if (rides !== null && ridesNoPhoto !== null && rides > 0) items.push({
     key: "wahana", title: "Foto wahana", href: mainWamAdminPath.game, done: ridesNoPhoto === 0,
