@@ -1210,7 +1210,8 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - **Kiriman sendiri selalu terlihat**: tiap permintaan selain GET memanggil `noteChange` (`src/lib/main-wam/changes.ts`), dan layar
   yang salinannya lebih tua ditanya ulang. Penolong permintaan baru wajib memanggilnya (`changes.test.ts`).
 - **Perubahan panitia dan Admin** datang lewat kata versi (`peserta/version.ts`): selain jadwal kini juga modul, info acara, kontak,
-  kelompok dan anggotanya, nomor kamar, dan saklar peringkat. Bacaan yang gagal melempar galat, bukan mengubah kata: database
+  kelompok dan anggotanya, saklar nomor kamar, dan saklar peringkat. **Tidak ikut**: penghuni kamar, kursi
+  kereta, foto dan moto tim, isi panduan; itu terlambat paling lama 5 menit (muat ulang aplikasi langsung terbaru). Bacaan yang gagal melempar galat, bukan mengubah kata: database
   yang sibuk tidak boleh membuat semua HP memuat ulang.
 - Jangan dipakai di Momen, Misi, game, Vote, Notifikasi: isinya berubah oleh orang lain setiap saat.
 - Foto profil tidak ikut `sharedRead` (`people.ts`): nama dibaca bersama, foto dibaca setiap kali.
