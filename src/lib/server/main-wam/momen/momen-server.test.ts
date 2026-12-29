@@ -194,7 +194,7 @@ describe("sending a photo", () => {
     expect(await statusOf(upload.startUpload(context(), start))).toBe(429);
   });
 
-  it("an Instan: one every five minutes, kept with no status, session, tags or missions and with its own small points (an intern: none); a Timeline post is not held up by it", async () => {
+  it("an Instan: no pause unless Admin set one, kept with no status, session, tags or missions and with its own small points (an intern: none); a Timeline post is not held up by it", async () => {
     const instan = { ...start, instan: true, caption: "status", sessionId: "00000000-0000-4000-8000-0000000000aa", tags: ["55555555-5555-4555-8555-555555555555"] };
     detection.calls.length = 0; pointsFor.instan.length = 0; pointsFor.timeline.length = 0;
     const begun = await upload.startUpload(context(), instan);
@@ -209,17 +209,16 @@ describe("sending a photo", () => {
     if (second.kind !== "unggah") throw new Error("expected an upload");
     await upload.confirmUpload(intern, { ...instan, token: second.token });
     expect(pointsFor.instan).toEqual([begun.id]);
-    tileRows = [{ created_at: new Date(Date.now() - 4 * 60_000).toISOString() }] as never;
-    await expect(upload.startUpload(context(), instan)).rejects.toMatchObject({ status: 429, message: "Instan berikutnya bisa dikirim 1 menit lagi." });
-    expect(await statusOf(upload.confirmUpload(context(), { ...instan, token: begun.token }))).toBe(429);
-    expect((await upload.startUpload(context(), start)).kind).toBe("unggah");
-    tileRows = [{ created_at: new Date(Date.now() - 5 * 60_000 - 1000).toISOString() }] as never;
-    expect((await upload.startUpload(context(), instan)).kind).toBe("unggah");
-    // Admin set another pause: ten minutes, then none.
-    const set = (instanJeda: number) => { const own = context(); return { ...own, settings: { ...own.settings, moduleConfig: { ...own.settings.moduleConfig, instanJeda } } }; };
-    expect(await statusOf(upload.startUpload(set(10), instan))).toBe(429);
+    // Right after another one: taken (owner, 29 Dec 2026), unless Admin set a pause.
     tileRows = [{ created_at: new Date(Date.now() - 1000).toISOString() }] as never;
-    expect((await upload.startUpload(set(0), instan)).kind).toBe("unggah");
+    expect((await upload.startUpload(context(), instan)).kind).toBe("unggah");
+    const paused = (instanJeda: number) => { const own = context(); return { ...own, settings: { ...own.settings, moduleConfig: { ...own.settings.moduleConfig, instanJeda } } }; };
+    tileRows = [{ created_at: new Date(Date.now() - 4 * 60_000).toISOString() }] as never;
+    await expect(upload.startUpload(paused(5), instan)).rejects.toMatchObject({ status: 429, message: "Instan berikutnya bisa dikirim 1 menit lagi." });
+    expect(await statusOf(upload.confirmUpload(paused(5), { ...instan, token: begun.token }))).toBe(429);
+    expect((await upload.startUpload(paused(5), start)).kind).toBe("unggah");
+    tileRows = [{ created_at: new Date(Date.now() - 5 * 60_000 - 1000).toISOString() }] as never;
+    expect((await upload.startUpload(paused(5), instan)).kind).toBe("unggah");
   });
 
   it("an Instan before its migration is refused and leaves no files, never kept as a Timeline post", async () => {

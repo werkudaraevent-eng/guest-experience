@@ -16,10 +16,10 @@ const open = (instanGap?: number) => render(<MissionsAdmin initial={data} initia
 const field = () => screen.getByLabelText<HTMLInputElement>("Jeda antar unggahan Instan (menit)");
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Simpan jeda" }));
 
-it("Misi, Pengaturan: shows the pause (five minutes by default) and saves another", async () => {
+it("Misi, Pengaturan: shows the pause (none by default) and saves another", async () => {
   request.mockResolvedValue({ ok: true, message: "Jeda Instan tersimpan.", data: { minutes: 10 } });
   open();
-  expect(field().value).toBe("5");
+  expect(field().value).toBe("0");
   fireEvent.change(field(), { target: { value: "10" } });
   save();
   await waitFor(() => expect(request).toHaveBeenCalledWith(INSTAN_GAP_API, { method: "POST", body: JSON.stringify({ minutes: 10 }) }));
@@ -27,8 +27,8 @@ it("Misi, Pengaturan: shows the pause (five minutes by default) and saves anothe
 });
 
 it("says what is wrong next to the field and sends nothing", () => {
-  open(0);
-  expect(field().value).toBe("0");
+  open(5);
+  expect(field().value).toBe("5");
   for (const [value, message] of [["", "Isi angka bulat, 0 atau lebih."], ["241", "Paling banyak 240."]]) {
     fireEvent.change(field(), { target: { value } });
     save();

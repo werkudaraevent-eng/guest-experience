@@ -10,7 +10,7 @@ import { listFeed } from "./feed";
 
 /*
  * Instan has photos of its own (owner, 28 Dec 2026): mw_photos.instan, never in the Timeline and never the other way.
- * Anyone may send one every few minutes (instanGapMinutes, set by Admin); it carries no sign, status, tags or comments, only reactions. Until the
+ * Anyone may send one, with a pause only when Admin set one (instanGapMinutes); it carries no sign, status, tags or comments, only reactions. Until the
  * migration below has run nothing is an Instan: the screen says it waits and an Instan is not taken (503).
  */
 
@@ -29,7 +29,9 @@ export async function nextInstanAt(ownerId: string, gapMinutes: number, now = ne
 
 /** 429 while the pause since the person's last Instan run (the phone's queue tries again by itself). */
 export async function requireInstanGap(context: MainWamContext, now = new Date()): Promise<void> {
-  const next = await nextInstanAt(context.viewer.id, instanGapMinutes(context.settings.moduleConfig), now);
+  const gapMinutes = instanGapMinutes(context.settings.moduleConfig);
+  if (!gapMinutes) return;
+  const next = await nextInstanAt(context.viewer.id, gapMinutes, now);
   if (!next) return;
   const minutes = Math.max(1, Math.ceil((Date.parse(next) - now.getTime()) / 60_000));
   throw new ServiceError(429, `Instan berikutnya bisa dikirim ${minutes} menit lagi.`);

@@ -17,13 +17,13 @@ const post = (body: unknown, origin = "https://journey.example") => route.POST(n
 beforeEach(() => { state.actor = true; state.config = { demo: false, nomorKamar: true, instanJeda: 3 }; state.written = []; });
 
 describe("POST /api/admin/wam2026/misi/jeda-instan", () => {
-  it("keeps the minutes beside the other settings; the default takes the number out", async () => {
+  it("keeps the minutes beside the other settings; none (the default) takes the number out", async () => {
     expect(await (await post({ minutes: 10 })).json()).toMatchObject({ ok: true, data: { minutes: 10 } });
-    await post({ minutes: 0 });
     await post({ minutes: 5 });
+    await post({ minutes: 0 });
     expect(state.written).toEqual([
       { module_config: { demo: false, nomorKamar: true, instanJeda: 10 } },
-      { module_config: { demo: false, nomorKamar: true, instanJeda: 0 } },
+      { module_config: { demo: false, nomorKamar: true, instanJeda: 5 } },
       { module_config: { demo: false, nomorKamar: true } },
     ]);
   });

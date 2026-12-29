@@ -41,7 +41,7 @@ export function InstanGapCard({ initial, onSaved }: { initial: number; onSaved?:
           <label htmlFor={id}>Jeda antar unggahan Instan (menit)</label>
           <input id={id} className="input" type="number" inputMode="numeric" min={0} max={INSTAN_GAP_MAX} step={1} value={text}
             aria-invalid={wrong ? true : undefined} aria-describedby={`${id}-hint${wrong ? ` ${id}-error` : ""}`} onChange={event => setText(event.target.value)} />
-          <span id={`${id}-hint`} className={css.small}>Bawaan {INSTAN_GAP_MINUTES}, per orang. Isi 0 supaya tanpa jeda. Langsung berlaku setelah disimpan.</span>
+          <span id={`${id}-hint`} className={css.small}>Bawaan {INSTAN_GAP_MINUTES}, artinya tanpa jeda. Isi menit kalau perlu jeda per orang. Langsung berlaku setelah disimpan.</span>
           {wrong && <span id={`${id}-error`} className={css.fieldError}>{wrong}</span>}
         </div>
       </div>

@@ -76,7 +76,7 @@ export async function stackScreen(
   // Opened at one photo (a toast, a note about one's own photo, Foto sesi).
   const photo = foto ? await photoRecord(foto).catch(() => null) : null;
   if (photo && canSee(viewer, photo, now)) {
-    const own = { instan: photo.instan, mozaik: base.mozaik && !photo.instan };
+    const own = { instan: photo.instan };
     if (photo.ownerId === viewer.id && photo.status !== "tampil") {
       const [item] = await feedPhotos([{
         id: photo.id, owner_id: photo.ownerId, audience: photo.audience, group_id: photo.groupId, session_id: photo.sessionId, width: photo.width, height: photo.height,
@@ -100,7 +100,7 @@ export async function stackScreen(
   }
 
   if (options.instan) {
-    const screen = { ...base, instan: true, mozaik: false, session: null, sessionTitle: null, startIndex: 0, offset: 0 };
+    const screen = { ...base, instan: true, session: null, sessionTitle: null, startIndex: 0, offset: 0 };
     const fresh = await listFeed(context, { view: "instan", session: null, mode: "baru", limit: STACK_PAGE });
     const migrated = settings.migrated && fresh.migrated;
     if (fresh.items.length || !fresh.migrated) return { ...screen, mode: "baru", items: fresh.items, next: fresh.next, total: fresh.total, anyPhotos: fresh.items.length > 0, migrated };

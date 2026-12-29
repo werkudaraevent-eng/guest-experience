@@ -24,7 +24,7 @@ const others = sampleFeedSemua.filter(photo => !photo.mine).slice(0, 2).map(phot
 const mine = { ...others[0], id: "99999999-9999-4999-8999-999999999999", mine: true };
 const page = () => <ToastProvider><MomenStack instan mode="baru" session={null} sessionTitle={null} items={others} next={null} total={2} startIndex={0} offset={0}
   mozaik migrated anyPhotos own={null} eventName="WAM 2026" nowIso={new Date().toISOString()} /></ToastProvider>;
-const tell = (ago = 0, deferred = false) => { const at = Date.now() - ago; act(() => instanSent.tell({ clientId: "c1", thumb: "blob:foto", at, next: at + 300_000, deferred })); };
+const tell = (ago = 0, deferred = false, gap = 300_000) => { const at = Date.now() - ago; act(() => instanSent.tell({ clientId: "c1", thumb: "blob:foto", at, next: at + gap, deferred })); };
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -36,7 +36,7 @@ beforeEach(() => { queue.cancelled = []; queue.sent = null; push.mockClear(); re
 afterEach(() => { cleanup(); act(() => instanSent.clear()); });
 
 describe("after an Instan is sent", () => {
-  it("says so in a popup on Instan, with the time until the next one; \"Lihat Instan\" closes it for good", () => {
+  it("says so in a popup on Instan, with the time until the next one when Admin set a pause; \"Lihat Instan\" closes it for good", () => {
     tell();
     const first = render(page());
     expect(screen.getByRole("dialog", { name: "Instan terkirim" })).toBeTruthy();
@@ -66,6 +66,20 @@ describe("after an Instan is sent", () => {
     cleanup();
     render(page());
     expect(screen.getByText("Kamu sudah bisa kirim lagi")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ambil lagi" }));
+    expect(push).toHaveBeenCalledWith(mainWamPath.camera({ ke: "instan" }));
+  });
+
+  it("without a pause it says nothing about waiting, and \"Ambil lagi\" works at once after Batalkan", () => {
+    tell(0, false, 0);
+    render(page());
+    expect(screen.getByRole("dialog", { name: "Instan terkirim" })).toBeTruthy();
+    expect(screen.queryByText(/kirim lagi/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Batalkan" })).toBeTruthy();
+    cleanup();
+    tell(6_000, false, 0);
+    render(page());
+    expect(screen.queryByText(/kirim lagi/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ambil lagi" }));
     expect(push).toHaveBeenCalledWith(mainWamPath.camera({ ke: "instan" }));
   });

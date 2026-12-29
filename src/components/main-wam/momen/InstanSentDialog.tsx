@@ -12,7 +12,8 @@ import css from "./instan-sent.module.css";
 
 /**
  * After an Instan is sent (owner, 29 Dec 2026): back on the Instan screen, a small popup says it went and when the next one may
- * go. Under "Lihat Instan" stands Batalkan for its five seconds, then "Ambil lagi", which waits for the pause (Admin sets it).
+ * go, when Admin set a pause (without one nothing is said about waiting). Under "Lihat Instan" stands Batalkan for its five
+ * seconds, then "Ambil lagi", which waits for that pause.
  */
 export function InstanSentDialog({ sent, onClose, onUndo, onAgain, demoNow }: {
   sent: InstanSent;
@@ -26,6 +27,7 @@ export function InstanSentDialog({ sent, onClose, onUndo, onAgain, demoNow }: {
   const id = useId();
   const [clock, setClock] = useState(() => Date.now());
   const now = demoNow ?? clock;
+  const paused = sent.next > sent.at;
   const left = Math.max(0, sent.next - now);
   const waiting = left > 0;
   useEffect(() => {
@@ -48,7 +50,7 @@ export function InstanSentDialog({ sent, onClose, onUndo, onAgain, demoNow }: {
       <h2 ref={titleRef} id={`${id}-title`} tabIndex={-1} className={css.title}>{t(sent.deferred ? "momen.instan.kept" : "momen.instan.sent")}</h2>
       <p id={`${id}-body`} className={css.body}>
         {t(sent.deferred ? "momen.cam.sendsOnline" : "momen.instan.sentTo")}
-        <span>{waiting ? t("momen.instan.againIn", { time: instanWait(left) }) : t("momen.instan.againNow")}</span>
+        {paused && <span>{waiting ? t("momen.instan.againIn", { time: instanWait(left) }) : t("momen.instan.againNow")}</span>}
       </p>
       <div className={css.actions}>
         <Button ref={see} block onClick={onClose}>{t("momen.instan.see")}</Button>
