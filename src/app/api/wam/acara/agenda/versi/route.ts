@@ -1,6 +1,6 @@
 import { handle, success } from "@/lib/server/http";
 import { requireMainWamApi } from "@/lib/server/main-wam/gate";
-import { scheduleVersion } from "@/lib/server/main-wam/peserta/version";
+import { sharedScheduleVersion } from "@/lib/server/main-wam/peserta/version";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return handle(async () => {
     await requireMainWamApi();
-    return success({ version: await scheduleVersion() }, "Versi jadwal dimuat.");
+    return success({ version: await sharedScheduleVersion() }, "Versi jadwal dimuat.");
   });
 }

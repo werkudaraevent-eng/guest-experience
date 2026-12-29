@@ -68,3 +68,27 @@ describe("Guess the Spot points in the Klasemen", () => {
     expect(teamAverage(100, 0)).toBe(0);
   });
 });
+
+describe("the count shared by everyone (shared-read.ts)", () => {
+  const soon = () => newRequest(undefined, { soon: true });
+
+  it("counts once for the phones that open within a few seconds, and Admin always counts again", async () => {
+    await gts();
+    extra = attempts("kosong", 9);
+    soon();
+    expect((await gts()).kosong).toBe(0);
+    expect((await liveStandings()).find(item => item.id === "kosong")?.scores.gts).toBe(200);
+    newRequest();
+    expect((await gts()).kosong).toBe(200);
+  });
+
+  it("does not hand a failed read, counted as 0, to the next phone", async () => {
+    const answer = fake.answer;
+    fake.answer = q => q.table === "mw_group_point_adjustments" ? { data: null, error: { message: "timeout" } } : answer(q);
+    adjustments = [{ group_id: "kosong", source: "gts", points: 50 }];
+    expect((await gts()).kosong).toBe(0);
+    fake.answer = answer;
+    soon();
+    expect((await gts()).kosong).toBe(50);
+  });
+});

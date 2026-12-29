@@ -7,7 +7,7 @@ import { wamAcaraCrumbs } from "@/components/admin/wam-acara/sections";
 import { isSupabaseConfigured } from "@/lib/server/config";
 import { requireAdminPage } from "@/lib/server/admin-session";
 import { adminRooms } from "@/lib/server/main-wam/admin/rooms";
-import { readMainWamSettings } from "@/lib/server/main-wam/settings";
+import { readMainWamSettingsNow } from "@/lib/server/main-wam/settings";
 import { hrUnlocked } from "@/lib/server/pra-wam/hr-lock";
 import { stayBoard } from "@/lib/server/pra-wam/stay";
 import { mainWamAdminPath } from "@/lib/routes";
@@ -24,7 +24,7 @@ export const metadata = { title: `Kamar · ${WAM_EVENT_ADMIN_LABEL}` };
 export default async function KamarAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
-  const [details, settings, unlock] = await Promise.all([adminRooms(), readMainWamSettings(), hrUnlocked()]);
+  const [details, settings, unlock] = await Promise.all([adminRooms(), readMainWamSettingsNow(), hrUnlocked()]);
   const board = unlock ? await stayBoard(unlock) : null;
   return <WamAcaraFrame current="kamar">
     <RoomsEditor board={board} details={details} numbersShared={settings.moduleConfig.nomorKamar === true} eventEnd={settings.event.endDate} stay={stayLine(settings.event)} infoHref={mainWamAdminPath.eventInfo}

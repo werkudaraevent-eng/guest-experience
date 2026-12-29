@@ -9,7 +9,8 @@ import { fake, newRequest, type Query } from "./fake-db.test-helper";
  *
  * Before (fba047f, viewer.ts with the room in every viewer): requireMainWamApi = 15 queries in 6
  * rounds (this stand-in), the same for every page and prefetch. After: 6 queries in 3 rounds; the
- * room's 8 more only on Saya and below.
+ * room's 8 more only on Saya and below. Since 29 Des 2026 only the account is asked on every request: the
+ * rest is the same for everyone and kept for a few seconds (shared-read.ts).
  */
 
 vi.mock("server-only", () => ({}));
@@ -21,9 +22,8 @@ vi.mock("../pra-wam/session", async () => {
   const helper = await import("./fake-db.test-helper");
   return {
     currentMember: helper.fakeCache(async () => {
-      // As in Pra WAM: the account (with its employee), then the roles.
+      // As in Pra WAM: the account with its employee and roles.
       await helper.query("pw_accounts");
-      await helper.query("pw_roles");
       return helper.fake.member;
     }),
   };
@@ -51,11 +51,7 @@ function answer(q: Query) {
   switch (q.table) {
     case "mw_settings": return { data: [{ mode: "semua", modules: {}, module_config: moduleConfig, groups_published_at: "2026-11-01T00:00:00Z" }] };
     case "mw_testers": return { data: [] };
-    case "mw_group_members":
-      if (q.calls.some(call => call[0] === "select" && typeof call[1] === "string" && call[1].includes("mw_groups"))) {
-        return { data: [{ group_id: "g4", coordinator: false, mw_groups: { id: "g4", number: 4, name: "Arjuno", mw_group_members: [{ count: 10 }] } }] };
-      }
-      return { data: [], count: 10 };
+    case "mw_groups": return { data: [{ id: "g4", number: 4, name: "Arjuno", mw_group_members: [ME, ...Array.from({ length: 9 }, (_, i) => `p${i}`)].map(employee_id => ({ employee_id, coordinator: false })) }] };
     case "cq_forms": return { data: [{ id: "form-1", rooms_published_at: "2026-11-01T00:00:00Z" }] };
     case "cq_stay_members": return has(q, "eq", "employee_id", ME) ? { data: [{ room_id: "r1" }] } : { data: [{ employee_id: ME }] };
     case "cq_stay_rooms": return { data: [{ id: "r1", name: "208", kind: "kamar" }] };
@@ -87,11 +83,30 @@ describe("the gate's cost per request (S5)", () => {
     const { queries, rounds, tables } = cost();
     expect(tables).not.toContain("cq_stay_members");
     expect(tables).not.toContain("employees");
-    // Before: 15 queries in 6 rounds (the room, every name and photo). Now: settings + the WAM dates,
-    // the session (account, roles) with the penguji list and Panitia WAM (20 Nov 2026) beside it, then the kelompok with its size.
-    expect(tables.sort()).toEqual(["mw_group_members", "mw_settings", "mw_testers", "pw_accounts", "pw_event_staff", "pw_events", "pw_roles"]);
-    expect(queries).toBe(7);
-    expect(rounds).toBe(3);
+    // Before: 15 queries in 6 rounds (the room, every name and photo). Now: settings + the WAM dates, the session
+    // (account with its roles) with the penguji list and Panitia WAM (20 Nov 2026) beside it, then the kelompok.
+    expect(tables.sort()).toEqual(["mw_groups", "mw_settings", "mw_testers", "pw_accounts", "pw_event_staff", "pw_events"]);
+    expect(queries).toBe(6);
+    expect(rounds).toBeLessThanOrEqual(3);
+  });
+
+  it("the next requests on this server within a few seconds: only who is asking", async () => {
+    newRequest(false);
+    await gate.requireMainWamApi();
+    newRequest(false, { soon: true });
+    const [context] = await Promise.all([gate.requireMainWamApi(), gate.requireMainWamApi(), gate.requireMainWamPage("/wam2026/agenda")]);
+    expect(context.viewer.group).toMatchObject({ number: 4, name: "Arjuno", size: 10 });
+    expect(cost().tables).toEqual(["pw_accounts", "pw_accounts", "pw_accounts"]);
+  });
+
+  it("a switch saved in Admin shows on this server at once, elsewhere within the few seconds", async () => {
+    newRequest(false);
+    expect((await gate.requireMainWamApi()).settings.moduleConfig.nomorKamar).toBe(true);
+    moduleConfig = {};
+    newRequest(false, { soon: true });
+    expect((await gate.requireMainWamApi()).settings.moduleConfig.nomorKamar).toBe(true);
+    await (await import("./settings")).writeSettingsColumns({ module_config: {} });
+    expect((await gate.requireMainWamApi()).settings.moduleConfig.nomorKamar).toBeFalsy();
   });
 
   it("a page outside Saya: the same, no room", async () => {

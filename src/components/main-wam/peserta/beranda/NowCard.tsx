@@ -48,7 +48,7 @@ export function NowCard({ view, absen, serverNow, ceklis }: { view: NowView; abs
     <div className={css.top}>
       <span className={css.state}>{eyebrow}{when && <><span aria-hidden>·</span><span className={css.when}>{when}</span></>}</span>
     </div>
-    <Link href={mainWamPath.session(view.sessionId)} className={css.link}>
+    <Link href={mainWamPath.session(view.sessionId)} prefetch={false} className={css.link}>
       <h2 className={css.title}>{view.title}</h2>
       <SrOnly>{`, ${t("peserta.now.spokenDetail")}`}</SrOnly>
       <span className={css.meta}>

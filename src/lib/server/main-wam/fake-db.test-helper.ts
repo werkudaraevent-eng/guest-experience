@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { clearSharedReads } from "../shared-read";
 
 /*
  * A stand-in for the Supabase client in fondasi's server tests: every query is recorded (table,
@@ -28,8 +29,9 @@ export const query = (table: string) => fakeClient().from(table) as unknown as P
 /** Every query's call with this name (eq, order, …), as [table, ...args]. */
 export const callsOf = (query: Query, name: string) => query.calls.filter(call => call[0] === name).map(call => call.slice(1));
 
-/** A new request: nothing counted, nothing memoized; `pageRender: false` for a route handler. */
-export function newRequest(pageRender = true) {
+/** A new request: nothing counted, nothing memoized; `pageRender: false` for a route handler. Long after the last one, unless `soon`: then what the server shares for a few seconds (shared-read.ts) is still kept. */
+export function newRequest(pageRender = true, { soon = false } = {}) {
+  if (!soon) clearSharedReads();
   fake.memo = pageRender;
   fake.queries = [];
   fake.deepest = 0;

@@ -72,9 +72,9 @@ describe("who tests Main WAM (mode uji): the listed penguji and Panitia WAM", ()
     expect(mainWamGate("uji", { tester: true })).toEqual({ kind: "masuk" });
   });
 
-  it("reads Panitia WAM of the WAM event only (pw_events.kind = wam), once per request", async () => {
+  it("reads Panitia WAM of the WAM event only (pw_events.kind = wam), once for the gate however many ask", async () => {
     staff = [{ employee_id: RANI, seksi: "Acara" }];
-    await Promise.all([staffModule.wamStaffIds(), staffModule.wamStaffIds(), staffModule.wamStaff()]);
+    await Promise.all([staffModule.wamStaffIds(), staffModule.wamStaffIds()]);
     const queries = fake.queries.filter(q => q.table === "pw_event_staff");
     expect(queries).toHaveLength(1);
     expect(callsOf(queries[0], "select")[0][0]).toContain("pw_events!inner(kind)");

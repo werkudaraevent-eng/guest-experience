@@ -1,8 +1,11 @@
 import "server-only";
+import type { MainWamSettings } from "@/lib/main-wam/types";
 import { isSupabaseConfigured } from "../../config";
 import { databaseError } from "../../http";
 import { createPrivilegedClient } from "../../supabase/admin";
+import { sharedRead } from "../../shared-read";
 import { mwMissing } from "../errors";
+import { readMainWamSettings } from "../settings";
 
 /*
  * What an open app asks every half minute (GET mainWamApi.scheduleVersion): one short word that changes
@@ -30,11 +33,12 @@ const voteWord = (read: { data: { id: string; closes_at: string | null }[] | nul
   return open ? `|v${open.id}@${open.closes_at ?? ""}` : "";
 };
 
-/** Switches that change what is shown, not rows (the spill of Gelar Karya while closed, the room numbers once shared): the open apps must reload for them. */
-const switchWord = (read: { data: unknown; error: unknown }): string => {
-  const config = read.error ? null : (read.data as { module_config?: { spill?: unknown; nomorKamar?: unknown } | null } | null)?.module_config;
-  return `${config?.spill ? "|g" : ""}${config?.nomorKamar === true ? "|k" : ""}`;
-};
+/**
+ * Switches that change what is shown, not rows (the spill of Gelar Karya while closed, the room numbers once shared): the open
+ * apps must reload for them. From the same settings the page is drawn with (they are kept a few seconds): a word newer than the
+ * page beside it would tell the phone it already has what it does not show.
+ */
+const switchWord = ({ moduleConfig }: MainWamSettings): string => `${moduleConfig.spill ? "|g" : ""}${moduleConfig.nomorKamar ? "|k" : ""}`;
 
 export async function scheduleVersion(now = new Date()): Promise<string> {
   if (!isSupabaseConfigured()) return "-";
@@ -42,7 +46,10 @@ export async function scheduleVersion(now = new Date()): Promise<string> {
     db().from("mw_sessions").select("updated_at", { count: "exact" }).neq("status", "draf").order("updated_at", { ascending: false }).limit(1),
     db().from("mw_trips").select("updated_at", { count: "exact" }).order("updated_at", { ascending: false }).limit(1),
     db().from("mw_vote_sessions").select("id,closes_at").eq("status", "dibuka").or(`closes_at.is.null,closes_at.gt.${now.toISOString()}`).limit(1),
-    db().from("mw_settings").select("module_config").eq("id", true).maybeSingle(),
+    readMainWamSettings(),
   ]);
   return `${word(sessions as Latest, "s")}|${word(trips as Latest, "t")}${voteWord(vote)}${switchWord(settings)}`;
 }
+
+/** The same word for every phone that asks within a few seconds (shared-read.ts); the frame, which a phone compares it with, reads it now. */
+export const sharedScheduleVersion = sharedRead(() => scheduleVersion());

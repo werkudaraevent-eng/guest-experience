@@ -10,7 +10,7 @@ import { adminPeople } from "@/lib/server/main-wam/admin/common";
 import { adminSessions } from "@/lib/server/main-wam/admin/sessions";
 import { adminTrips } from "@/lib/server/main-wam/admin/trips";
 import { mainWamEventPeople } from "@/lib/server/main-wam/people";
-import { mainWamSettingsState, readMainWamSettings } from "@/lib/server/main-wam/settings";
+import { mainWamSettingsState, readMainWamSettingsNow } from "@/lib/server/main-wam/settings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Perjalanan · ${WAM_EVENT_ADMIN_LABEL}` };
@@ -19,7 +19,7 @@ export const metadata = { title: `Perjalanan · ${WAM_EVENT_ADMIN_LABEL}` };
 export default async function PerjalananAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
-  const [settings, board, sessions, people] = await Promise.all([mainWamSettingsState().catch(() => readMainWamSettings()), adminTrips(), adminSessions({ usage: false }), adminPeople()]);
+  const [settings, board, sessions, people] = await Promise.all([mainWamSettingsState().catch(() => readMainWamSettingsNow()), adminTrips(), adminSessions({ usage: false }), adminPeople()]);
   // Seats list only the event's people (an active WAM account), not every employee (owner, 24 Dec 2026).
   const accounts = await mainWamEventPeople().then(event => new Set(event.accounts)).catch(() => null);
   const travellers = accounts?.size ? people.filter(person => accounts.has(person.id)) : people;

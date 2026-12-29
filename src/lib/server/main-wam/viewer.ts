@@ -8,9 +8,10 @@ import { callName } from "@/lib/pra-wam/call-name";
 import { createPrivilegedClient } from "../supabase/admin";
 import { currentMember, type Member } from "../pra-wam/session";
 import { currentForm } from "../pra-wam/questionnaire";
+import { sharedRead } from "../shared-read";
 import { demoPlaceFor, readDemoRole } from "./demo";
 import { mainWamPeople } from "./people";
-import { readMainWamSettings, testerIds } from "./settings";
+import { gateTesterIds, readMainWamSettings } from "./settings";
 import { wamStaffIds } from "./staff";
 
 /*
@@ -22,30 +23,30 @@ import { wamStaffIds } from "./staff";
  * fails soft: a missing migration or a hiccup leaves that part null, never the page.
  */
 
-type GroupRow = { coordinator: boolean | null; mw_groups: { id: string; number: number; name: string; mw_group_members?: { count: number }[] } | null };
+type GroupRow = { id: string; number: number; name: string; mw_group_members: { employee_id: string; coordinator: boolean | null }[] | null };
+
+/** Everyone's kelompok by person, one read for all who ask within a few seconds (shared-read.ts). Throws on a failure. */
+const groupsByPerson = sharedRead(async (): Promise<Map<string, ViewerGroup>> => {
+  const { data, error } = await createPrivilegedClient().from("mw_groups").select("id,number,name,mw_group_members(employee_id,coordinator)").limit(200);
+  if (error) throw error;
+  const out = new Map<string, ViewerGroup>();
+  for (const { id, number, name, mw_group_members } of (data ?? []) as unknown as GroupRow[]) {
+    const members = mw_group_members ?? [];
+    for (const member of members) out.set(member.employee_id, { id, number, name, coordinator: member.coordinator === true, size: members.length });
+  }
+  return out;
+});
+/** Admin changed the kelompok or who is in them: this server shows it at once. */
+export const viewerGroupsChanged = () => groupsByPerson.clear();
 
 /**
- * The person's kelompok, once the kelompok are published: one query (the kelompok and its size
- * together). `settings`: the gate's own read, so a route handler (where cache() does not memoize)
- * does not read the settings twice.
+ * The person's kelompok, once the kelompok are published. `settings`: the gate's own read, so a route handler
+ * (where cache() does not memoize) does not read the settings twice.
  */
 export async function groupOf(employeeId: string, settings: Promise<MainWamSettings> = readMainWamSettings()): Promise<ViewerGroup | null> {
-  const client = createPrivilegedClient();
-  const [{ groupsPublished }, mine] = await Promise.all([
-    settings,
-    client.from("mw_group_members").select("coordinator,mw_groups(id,number,name,mw_group_members(count))").eq("employee_id", employeeId).maybeSingle(),
-  ]);
-  if (!groupsPublished || mine.error || !mine.data) return null;
-  const row = mine.data as unknown as GroupRow;
-  const group = Array.isArray(row.mw_groups) ? row.mw_groups[0] ?? null : row.mw_groups;
-  if (!group) return null;
-  let size = group.mw_group_members?.[0]?.count;
-  if (typeof size !== "number") {
-    // Without the embedded count (an older PostgREST): count apart.
-    const { count } = await client.from("mw_group_members").select("employee_id", { count: "exact", head: true }).eq("group_id", group.id);
-    size = count ?? 0;
-  }
-  return { id: group.id, number: group.number, name: group.name, coordinator: row.coordinator === true, size };
+  if (!(await settings).groupsPublished) return null;
+  const group = (await groupsByPerson()).get(employeeId);
+  return group ? { ...group } : null;
 }
 
 /**
@@ -89,7 +90,7 @@ async function roomOf(employeeId: string): Promise<ViewerRoom | null> {
 export const viewerRoom = cache(roomOf);
 
 /** Main WAM's view of a WAM member (the session is WAM's: same cookie, same checks); `room` is left null. */
-export async function viewerOf(member: Member, listed: Promise<Set<string>> = testerIds(), settings: Promise<MainWamSettings> = readMainWamSettings(), staff: Promise<Set<string>> = wamStaffIds()): Promise<MainWamViewer> {
+export async function viewerOf(member: Member, listed: Promise<Set<string>> = gateTesterIds(), settings: Promise<MainWamSettings> = readMainWamSettings(), staff: Promise<Set<string>> = wamStaffIds()): Promise<MainWamViewer> {
   const [onList, onStaff, group, read] = await Promise.all([
     listed.then(ids => ids.has(member.id)).catch(() => false),
     staff.then(ids => ids.has(member.id)).catch(() => false),
@@ -123,7 +124,7 @@ export async function viewerOf(member: Member, listed: Promise<Set<string>> = te
  */
 export const mainWamViewer = cache(async (settings?: Promise<MainWamSettings>): Promise<MainWamViewer | null> => {
   // The penguji list and Panitia WAM do not depend on who it is: read them alongside the session.
-  const listed = testerIds().catch(() => new Set<string>());
+  const listed = gateTesterIds().catch(() => new Set<string>());
   const staff = wamStaffIds();
   const member = await currentMember();
   return member ? viewerOf(member, listed, settings, staff) : null;
@@ -131,6 +132,6 @@ export const mainWamViewer = cache(async (settings?: Promise<MainWamSettings>): 
 
 /** Whether this member tests Main WAM (Panitia WAM, or on the list); light, without kelompok or room. */
 export async function testsMainWam(member: Member): Promise<boolean> {
-  const [listed, staff] = await Promise.all([testerIds(), wamStaffIds()]);
+  const [listed, staff] = await Promise.all([gateTesterIds(), wamStaffIds()]);
   return isTester({ roles: mainWamRolesOf(member.roles, staff.has(member.id)) }, listed.has(member.id));
 }

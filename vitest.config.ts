@@ -9,11 +9,11 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'node', environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'], exclude: ['**/*.dom.test.tsx'], testTimeout: 15000 },
+        test: { name: 'node', environment: 'node', setupFiles: ['./vitest.shared-read.ts'], include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'], exclude: ['**/*.dom.test.tsx'], testTimeout: 15000 },
       },
       {
         extends: true,
-        test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.dom.test.tsx'], testTimeout: 20000, hookTimeout: 20000 },
+        test: { name: 'dom', environment: 'jsdom', setupFiles: ['./vitest.shared-read.ts'], include: ['src/**/*.dom.test.tsx'], testTimeout: 20000, hookTimeout: 20000 },
       },
     ],
   },

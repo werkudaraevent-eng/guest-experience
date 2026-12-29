@@ -143,6 +143,15 @@ describe("Karaoke vote rules", () => {
   });
 });
 
+describe("Karaoke's phones", () => {
+  it("are read once for all that ask in the same second; my own score is read for me", async () => {
+    await server.karaokeView(as("e-biru-1"));
+    newRequest(false, { soon: true });
+    await Promise.all([server.karaokeView(as("e-biru-1")), server.karaokeView(as("e-bod", ["bod"]))]);
+    expect(fake.queries.map(q => q.table)).toEqual(["mw_karaoke_votes", "mw_karaoke_votes"]);
+  });
+});
+
 describe("Karaoke panitia steps", () => {
   const groups = [{ id: "g1", name: "MERAH" }, { id: "g2", name: "BIRU" }, { id: "g3", name: "HIJAU" }];
   const turn = (id: string, groupId: string, time: string, status: KaraokeTurn["status"] = "menunggu"): KaraokeTurn => ({ id, order: Number(id.slice(1)), time, status, groupId, group: groups.find(g => g.id === groupId)!.name });

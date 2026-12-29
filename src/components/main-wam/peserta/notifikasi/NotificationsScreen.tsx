@@ -84,7 +84,7 @@ export function NotificationsScreen({ migrated, today, earlier, unread, preview 
             {row.unread && <span className={own.dot} role="img" aria-label={t("peserta.notes.unread")} />}
           </>;
           return row.href
-            ? <Link key={row.id} href={row.href} className={own.row}>{inner}</Link>
+            ? <Link key={row.id} href={row.href} prefetch={false} className={own.row}>{inner}</Link>
             : <button key={row.id} type="button" className={own.row} onClick={() => show(row.id)} aria-haspopup="dialog">{inner}</button>;
         })}
       </div>

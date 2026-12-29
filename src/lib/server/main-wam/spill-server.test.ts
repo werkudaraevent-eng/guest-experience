@@ -67,6 +67,13 @@ it("opening it shows the full text and moves the word of open phones", async () 
   expect((await voteForMe(context, new Date())).vote?.title).toBe("Gelar Karya");
 });
 
+it("never tells a phone it has the new screen while the page beside it is still drawn with the kept settings", async () => {
+  const before = await scheduleVersion();
+  newRequest(undefined, { soon: true }); closed = false;
+  expect(await scheduleVersion()).toBe(before);
+  expect((await read.sessionById(KARYA))?.description).not.toBe("Tiap kelompok memaparkan karya.");
+});
+
 it("nothing new reads the rundown past the spill: a file that needs session texts goes through read.ts", () => {
   const files = execFileSync("grep", ["-rlE", "from\\(\"mw_sessions\"\\)", "src", "--include=*.ts", "--include=*.tsx"], { encoding: "utf8" })
     .trim().split("\n").filter(file => !file.includes(".test.")).map(file => file.replace("src/lib/server/main-wam/", "")).sort();

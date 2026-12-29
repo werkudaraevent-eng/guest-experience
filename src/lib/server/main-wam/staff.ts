@@ -6,6 +6,7 @@ import { isSupabaseConfigured, ServiceError } from "../config";
 import { databaseError } from "../http";
 import { createPrivilegedClient } from "../supabase/admin";
 import { listEvents } from "../pra-wam/events";
+import { sharedRead } from "../shared-read";
 import { mwMissing, mwWaiting, type DbError } from "./errors";
 
 /*
@@ -31,9 +32,10 @@ async function staffUncached(): Promise<Map<string, string>> {
 /** Panitia WAM (id → seksi), once per request. Throws on a database failure (counts and audiences decide). */
 export const wamStaff = cache(staffUncached);
 
-/** Panitia WAM's ids for the gate: on a database failure nobody is panitia (Pra WAM never breaks for Main WAM). */
+const sharedStaff = sharedRead(staffUncached);
+/** Panitia WAM's ids for the gate, at most a few seconds old (shared-read.ts): on a database failure nobody is panitia (Pra WAM never breaks for Main WAM). */
 export const wamStaffIds = cache(async (): Promise<Set<string>> => {
-  try { return new Set((await wamStaff()).keys()); } catch { return new Set(); }
+  try { return new Set((await sharedStaff()).keys()); } catch { return new Set(); }
 });
 
 /* ── Admin WAM 2026 → Panitia WAM ─────────────────────────────────────────────────────────────────── */
@@ -93,11 +95,13 @@ export async function saveWamStaff(employeeId: string, seksi: string, by: string
   if (found.data) {
     const { error } = await client.from("pw_event_staff").update({ seksi: label }).eq("event_id", event.id).eq("employee_id", employeeId);
     if (error) { if (missing(error)) throw mwWaiting(ADMIN_WAM_ACARA_MIGRATION); databaseError(error); }
+    sharedStaff.clear();
     return "changed";
   }
   if (onlyChange) throw new ServiceError(404, "Panitia tidak ditemukan.");
   const { error } = await client.from("pw_event_staff").insert({ event_id: event.id, employee_id: employeeId, seksi: label, granted_by: by.slice(0, 150) });
   if (error) { if (missing(error)) throw mwWaiting(ADMIN_WAM_ACARA_MIGRATION); databaseError(error); }
+  sharedStaff.clear();
   return "added";
 }
 
@@ -107,6 +111,7 @@ export async function removeWamStaff(employeeId: string): Promise<void> {
   if (!event) return;
   const { error } = await createPrivilegedClient().from("pw_event_staff").delete().eq("event_id", event.id).eq("employee_id", employeeId);
   if (error) { if (missing(error)) throw mwWaiting(ADMIN_WAM_ACARA_MIGRATION); databaseError(error); }
+  sharedStaff.clear();
 }
 
 // Once there it stays so; "not yet" is asked again after a minute (Akses admin reads it on every visit).
