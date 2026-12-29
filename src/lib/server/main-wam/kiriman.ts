@@ -32,7 +32,7 @@ type RecipientRow = { kind: SpecialKind; employee_id: string; seq: number; test:
 const FIRST_COLUMNS = "kind,title,body,audience,send_at,card_until,sent_at,sent_count,test_sent_at";
 const SEND_COLUMNS = `${FIRST_COLUMNS},card,interns`;
 export const SPECIAL_HREF: Record<SpecialKind, string> = { kamar: mainWamPath.roomWelcome, undangan: mainWamPath.awardNight, wrapped: mainWamPath.wrapped };
-/** "lain" is the bell only (notePushTopic); the welcome card rings the phone too, except 21.00 to 06.00 WIB. */
+/** All three ring the phone (`special` for the two of kind "lain", which is otherwise the bell only), except 21.00 to 06.00 WIB. */
 const NOTE_KIND: Record<SpecialKind, NoteKind> = { kamar: "kamar", undangan: "lain", wrapped: "lain" };
 
 function fail(error: DbError): never {
@@ -142,7 +142,7 @@ async function deliver(row: SendRow, ids: string[], test: boolean, by: string | 
     if (updateError) fail(updateError);
   }
   const sent = await sendMainWamNoteDetailed({
-    kind: NOTE_KIND[row.kind], ...(await noteText(row)), to: { people: ids, label: test ? "Penguji" : row.audience === "semua" ? "Semua peserta" : "Penguji" },
+    kind: NOTE_KIND[row.kind], special: true, ...(await noteText(row)), to: { people: ids, label: test ? "Penguji" : row.audience === "semua" ? "Semua peserta" : "Penguji" },
     link: SPECIAL_HREF[row.kind], by, tag: `kiriman-${row.kind}`,
   });
   return sent.count;
@@ -215,7 +215,7 @@ export async function saveKiriman(input: KirimanInput, by: string | null): Promi
       if (error) fail(error);
       const ids = ((data ?? []) as { employee_id: string }[]).map(item => item.employee_id);
       if (!ids.length) throw new ServiceError(422, "Semua penerima sudah membukanya.");
-      await sendMainWamNoteDetailed({ kind: NOTE_KIND[row.kind], ...(await noteText(row)), to: { people: ids, label: "Belum membuka" }, link: SPECIAL_HREF[row.kind], by, tag: `kiriman-${row.kind}` });
+      await sendMainWamNoteDetailed({ kind: NOTE_KIND[row.kind], special: true, ...(await noteText(row)), to: { people: ids, label: "Belum membuka" }, link: SPECIAL_HREF[row.kind], by, tag: `kiriman-${row.kind}` });
       return `Pengingat terkirim ke ${ids.length} orang.`;
     }
   }

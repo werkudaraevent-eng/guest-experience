@@ -18,7 +18,7 @@ import { BottomNav, type TabBadges } from "./BottomNav";
 import { KeptScreens } from "./KeptScreens";
 import { ActionsSlotContext, IndicatorSlotContext } from "./ShellSlots";
 import { setTrailDepth } from "./trail";
-import { useAppBadge, useNotificationOpen } from "./useNativeBridge";
+import { useAppBadge, useNotificationBuzz, useNotificationOpen } from "./useNativeBridge";
 import css from "./shell.module.css";
 
 /** Back in the app after this long away (another app, a locked phone): fetch the frame's counts again. */
@@ -86,6 +86,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, field = n
   // Notifications as a native app does them: the icon's badge, and a tapped one opens its screen without a reload.
   useAppBadge(unread);
   useNotificationOpen();
+  useNotificationBuzz();
 
   useEffect(() => {
     const here = pathname ?? "";

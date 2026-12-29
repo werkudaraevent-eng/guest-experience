@@ -91,7 +91,7 @@ function ClosedTest({ push, initial }: { push: ReturnType<typeof usePushDevice>;
  * ("iPhone · iOS 17.2 · Safari"); ONE message only when it cannot take notifications (iOS below 16.4,
  * an in-app browser, a browser too old, a Safari tab not yet on the Home Screen); Aktifkan notifikasi
  * (the permission is only asked from this tap) or, when on, the switch that turns them off; how to add the
- * app and turn them on; the tests. A device that can gets no warning: only "Aktif di HP ini".
+ * app and turn them on; the tests; what to set on the phone so they ring and vibrate. A device that can gets no warning: only "Aktif di HP ini".
  */
 export function NotificationPanel({ push, onHow, closed }: { push: ReturnType<typeof usePushDevice>; onHow: () => void; closed?: ClosedPhase }) {
   const { state, busy, message, diagnosis } = push;
@@ -119,6 +119,12 @@ export function NotificationPanel({ push, onHow, closed }: { push: ReturnType<ty
       <Button variant="secondary" icon={<Send />} loading={busy} loadingLabel={t("peserta.login.sending")} onClick={() => push.test()}>{t("peserta.settings.sendTest")}</Button>
       <ClosedTest push={push} initial={closed} />
       <p className={own.hint}>{t("peserta.settings.testHint")}</p>
+    </div>}
+    {state === "on" && <div className={own.group}>
+      <h3 className={own.groupTitle}>{t("peserta.loud.title")}</h3>
+      <ul className={own.causes}>
+        {[1, 2, 3].map(n => <li key={n}>{t(`peserta.loud.${causeGroup(diagnosis)}.${n}` as MessageKey)}</li>)}
+      </ul>
     </div>}
     {state === "denied" && <>
       <Banner tone="warning" title={t("peserta.settings.blocked")} />

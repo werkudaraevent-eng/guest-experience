@@ -240,6 +240,9 @@ Rancangan lengkapnya ada di `docs/rancangan-mom-telegram.md`. Migrasi: `20261112
     jam, Kuis dimulai 15 menit (urgensi tinggi); jenis lain 12 jam. Lencana angka di ikon aplikasi mengikuti
     jumlah belum dibaca (aplikasi yang dipasang). Jam tenang tetap: pengumuman panitia dan perubahan jadwal
     selalu keluar.
+  - Sejak 29 Des 2026 semua notifikasi HP dari WAM 2026 meminta bunyi dan getar serta berurgensi tinggi, dan
+    Undangan Award Night serta Wrapped ikut berbunyi. HP yang menentukan hasil akhirnya; langkah menyetelnya ada
+    di Pengaturan → Notifikasi → "Supaya bunyi dan getar". Rincian di bagian akhir KONTRAK.
   - **Tetap Web Push (VAPID), bukan FCM/Firebase.** Web Push adalah jalur yang sama yang dipakai FCM di web.
     iPhone: hanya iOS/iPadOS 16.4 ke atas dan hanya WAM yang dipasang ke Layar Utama (bukan tab Safari; di bawah
     iOS 17 hanya Safari yang bisa memasang); browser di dalam aplikasi lain tidak bisa. Pengaturan → Notifikasi

@@ -90,6 +90,8 @@ export type NoteInput = {
   awaitPush?: boolean;
   /** For kind momen: a photo hidden by panitia (pushed; likes are not). */
   photoHidden?: boolean;
+  /** A kiriman spesial of kind lain (Undangan Award Night, Wrapped): rings the phone too. */
+  special?: boolean;
   /** Seconds the push service keeps trying; none = the kind's own (notePushDelivery). */
   pushTtl?: number;
   /** The phone's text for one person (their name in it); `title` and `body` stay what the bell shows everyone. */
@@ -143,7 +145,7 @@ export async function sendMainWamNoteDetailed(input: NoteInput): Promise<{ id: s
   const takeover = isTakeoverActive({ shown: !hidden, mode: settings.mode, replacePraWam: settings.moduleConfig.replacePraWam });
   const pushUrl = toActiveMainWamHref(link || `${mainWamPath.notifications}#${noteHash(data.id)}`, takeover);
   const payload = { title: input.title, body: input.body, url: pushUrl, tag: input.tag ?? data.id, kind: input.kind };
-  const topic = notePushTopic(input.kind, { photoHidden: input.photoHidden });
+  const topic = notePushTopic(input.kind, { photoHidden: input.photoHidden, special: input.special });
   const how = { ...notePushDelivery(input.kind), ...(input.pushTtl ? { ttl: input.pushTtl } : {}), ...(input.pushTextFor ? { textFor: input.pushTextFor } : {}) };
   if (!input.awaitPush) {
     await schedulePush(ids, payload, topic, how).catch(() => undefined);

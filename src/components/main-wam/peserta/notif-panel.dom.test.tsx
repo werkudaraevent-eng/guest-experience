@@ -95,6 +95,19 @@ describe("turning them on", () => {
   });
 });
 
+describe("Supaya bunyi dan getar", () => {
+  it("says what to set on this kind of phone, only once notifications are on", () => {
+    for (const [ua, standalone, expected] of [[ANDROID, false, /tekan lama notifikasi WAM/], [IPHONE_ICON("17_4"), true, /Selalu Putar/]] as const) {
+      const view = panel(push("on", ua, standalone));
+      expect(within(view.container).getByText("Supaya bunyi dan getar")).toBeTruthy();
+      expect(within(view.container).getByText(expected)).toBeTruthy();
+      view.unmount();
+    }
+    panel(push("off", ANDROID));
+    expect(screen.queryByText("Supaya bunyi dan getar")).toBeNull();
+  });
+});
+
 describe("Tes dengan aplikasi ditutup", () => {
   it("counts down 'Tutup aplikasi sekarang dan kunci layar', then asks 'Sudah muncul?' after the push had its time", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -134,7 +147,7 @@ describe("Tes dengan aplikasi ditutup", () => {
       ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36", "on", false, /Browser harus sedang berjalan/],
     ] as const) {
       const view = render(<NotificationPanel push={push(state, ua, standalone)} onHow={vi.fn()} closed={{ step: "no" }} />);
-      const causes = within(view.container).getAllByRole("listitem");
+      const causes = within(within(view.container).getByText("Kemungkinan penyebabnya").parentElement!).getAllByRole("listitem");
       expect(causes).toHaveLength(4);
       expect(within(view.container).getByText(expected)).toBeTruthy();
       expect(within(view.container).getByText(/Masih belum\? Matikan notifikasi di sini/)).toBeTruthy();

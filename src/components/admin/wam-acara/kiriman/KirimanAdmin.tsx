@@ -171,7 +171,7 @@ function EditSheet({ send, data, busy, onClose, onSave }: {
       </div>
       {scheduled && <input id={`${id}-at`} aria-label="Waktu kirim (WIB)" className="input" type="datetime-local" value={sendAt} onChange={event => setSendAt(event.target.value)} />}
       <p className={isi.hint}>{scheduled ? "Waktu WIB. Berangkat saat ada yang membuka aplikasi atau halaman ini setelah waktunya." : "Kirim dengan tombol Kirim sekarang di kartu."}</p>
-      {card && <p className={isi.hint}>Antara 21.00 dan 06.00 HP tidak berbunyi. Kartunya tetap menunggu di Beranda.</p>}
+      <p className={isi.hint}>Antara 21.00 dan 06.00 HP tidak berbunyi. Kartunya tetap menunggu di Beranda.</p>
     </fieldset>}
     <div className={isi.field}>
       <label htmlFor={`${id}-title`}>Judul notifikasi</label>

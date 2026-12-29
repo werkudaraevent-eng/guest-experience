@@ -1098,7 +1098,7 @@ Kiriman spesial ketiga, di samping Undangan Award Night dan Wrapped: kartu ucapa
 - **Admin WAM 2026 → Kiriman spesial**: kalimat notifikasi dan kartu (dengan pratinjau langsung), penerima, jadwal atau kirim manual, batas kartu Beranda, uji ke penguji, dan pengingat. Bagian kartu yang kosong di database memakai `WELCOME_TEXT`.
 - **Nama**: `{nama}` di notifikasi diisi nama panggilan tiap orang di HP-nya (`textFor` di `sendPush`). Lonceng memakai satu baris bersama, jadi teksnya tanpa nama (`withoutName`).
 - **Intern**: hanya kiriman ini yang bisa sampai ke Navigator WAM, lewat centang di Admin. Bawaannya mati.
-- **Bunyi**: jenis notifikasinya `kamar` (topik "Sesi dari panitia"), jadi tidak berbunyi antara 21.00 dan 06.00 WIB. Undangan dan Wrapped berjenis `lain`, yang hanya masuk lonceng.
+- **Bunyi**: jenis notifikasinya `kamar` (topik "Sesi dari panitia"), jadi tidak berbunyi antara 21.00 dan 06.00 WIB. Undangan dan Wrapped tetap berjenis `lain`, tetapi sejak 29 Des 2026 ikut berbunyi di HP dengan aturan jam yang sama (`special`).
 - **Uji coba**: penguji yang sudah membuka kartu uji menerima kartu yang terlipat lagi pada uji berikutnya dan kiriman aslinya.
 - **Data**: migrasi `202612280040_main_wam_kartu_kamar.sql` (kolom `card`, `interns`, baris `kamar`). Sebelum dijalankan dua kiriman lama berjalan seperti semula dan kartunya tertulis "Menunggu pembaruan sistem".
 - Aplikasi tidak tahu kapan seseorang masuk kamar: panitia yang menekan Kirim sekarang, atau dijadwalkan.
@@ -1169,3 +1169,15 @@ Pemilik: "tidak di samakan dengan yang timeline, instant bebas upload foto denga
 - **Hitung mundur The Time Bank Race** berjalan hanya selama sesinya di rundown, di HP dan layar TV. Slot baru ditolak server sebelum mulai dan sesudah selesai (`wahanaClosed`); slot yang sudah dipegang tetap bisa mengirim fotonya. Tanpa sesi di rundown tidak ada yang ditutup. Mode `uji` membiarkan slot terbuka supaya panitia bisa mencoba, dan layarnya mengatakan itu.
 - **Tempat misi BNS** (nama, keterangan, foto) dan **keterangan wahana** diisi di Admin, Game. Foto misi disimpan di `main-wam/game/bingo/`. Kosong berarti tidak ditampilkan.
 - **Migrasi** `202612280090_main_wam_dose_karaoke.sql`: kolom di atas, saklar putaran kedua Karaoke, tiga misi dan satu wahana pengganti, nama sesi di rundown, dan halaman aturan. Dijalankan tepat sebelum rilis; tanpa migrasi kode tetap jalan dengan isi lama.
+
+## Notifikasi berbunyi dan bergetar seperti pesan prioritas (29 Des 2026, permintaan pemilik)
+
+Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". Melengkapi §9 #45.
+
+- **Semua notifikasi HP** meminta bunyi dan getar (`public/wam/sw.js`: `silent: false`, `vibrate`). Pengumuman, jadwal, dan Kuis punya pola sendiri; jenis lain dan tes memakai `PRIORITY`.
+- **Semua yang dikirim ke HP berurgensi `high`** (`notePushDelivery`), jadi HP yang tidur dibangunkan. Dulu absen, silent meeting, voting, survei, dan kamar `normal` dan bisa tertunda. TTL tidak berubah.
+- **Undangan Award Night dan Wrapped ikut berbunyi** (`NoteInput.special`). Kabar kecil lain berjenis `lain` (misi) dan suka di Momen tetap hanya di lonceng.
+- **Saat WAM terbuka di layar**, service worker meminta halaman bergetar sendiri (`wam-buzz`, `useNotificationBuzz`): hanya Android, setelah layar pernah disentuh.
+- **Jam tenang 21.00–06.00 tidak berubah.**
+- **Batas web**: aplikasi tidak bisa memilih nada, menembus mode senyap atau Jangan Ganggu, atau memaksa HP. Sejak Android 8 kuat getar dan bunyi ditentukan kategori notifikasi di setelan HP; Chrome hanya meminta. iPhone mengabaikan pola getar. Karena itu Pengaturan → Notifikasi menampilkan **Supaya bunyi dan getar**, tiga langkah sesuai perangkatnya (`peserta.loud.*`), hanya saat notifikasi aktif.
+- **Belum diuji di HP asli**: bunyi dan getar nyata; tes otomatis memakai service worker tiruan.

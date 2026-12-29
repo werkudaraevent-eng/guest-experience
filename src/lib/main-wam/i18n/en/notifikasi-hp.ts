@@ -39,4 +39,15 @@ export const enNotifikasiHp = {
   "peserta.closed.cause.desktop.3": "Permission for this site was withdrawn: the icon left of the address > Site settings > Notifications > Allow.",
   "peserta.closed.cause.desktop.4": "Browser notifications are off in the system (System settings > Notifications).",
   "peserta.closed.cause.last": "Still nothing? Turn notifications off here, turn them on again, then run the test again. If it still fails, contact the committee.",
+
+  "peserta.loud.title": "Make it ring and vibrate",
+  "peserta.loud.android.1": "Tap Send a test, then press and hold the WAM notification and open its settings.",
+  "peserta.loud.android.2": "Choose the one that makes sound (Default or Alerting, not Silent), then turn on Vibration and Pop on screen if offered.",
+  "peserta.loud.android.3": "Check that the notification volume is not zero and Do Not Disturb is off. Menu names differ between phone brands.",
+  "peserta.loud.ios.1": "Settings > Notifications > WAM: turn on Lock Screen, Banners, and Sounds if offered.",
+  "peserta.loud.ios.2": "Settings > Sounds & Haptics > Haptics: choose Always Play so it still vibrates.",
+  "peserta.loud.ios.3": "Turn off silent mode, and allow WAM in Settings > Focus if you use a Focus.",
+  "peserta.loud.desktop.1": "Turn on notification sounds for this browser in the system settings.",
+  "peserta.loud.desktop.2": "Turn off Do Not Disturb or Focus Assist, and check that the volume is not zero.",
+  "peserta.loud.desktop.3": "A computer does not vibrate. Turn notifications on for your phone too, so you feel them on site.",
 } as const;

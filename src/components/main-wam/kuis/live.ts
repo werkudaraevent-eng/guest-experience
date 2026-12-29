@@ -164,13 +164,7 @@ const subscribeMotion = (change: () => void) => {
 /** "Kurangi gerak": the device's, or the app's own switch (Pengaturan, data-mw-reduce on the theme root). */
 export const useReducedMotion = (): boolean => useSyncExternalStore(subscribeMotion, () => window.matchMedia(REDUCE).matches || !!document.querySelector("[data-mw-reduce]"), () => false);
 
-/** A short buzz (Android; iPhone's web has none). Only after the person touched the page. */
-export function vibrate(pattern: number | number[]) {
-  try {
-    const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
-    if (navigator.vibrate && (!activation || activation.hasBeenActive)) navigator.vibrate(pattern);
-  } catch { /* not supported */ }
-}
+export { vibrate } from "../vibrate";
 
 /** "+437", "−100", "0": a score with its sign (the real minus). */
 export const signed = (value: number, format: (n: number) => string) => (value > 0 ? `+${format(value)}` : value < 0 ? `−${format(-value)}` : format(0));
