@@ -4,7 +4,8 @@
  */
 export const idDresscode = {
   "dresscode.screen": "Dresscode",
-  "dresscode.lead": "Apa yang dipakai di tiap kegiatan, dan apa yang dibawa dari rumah.",
+  "dresscode.lead": "Apa yang dipakai tiap hari dan di tiap kegiatan, dan apa yang dibawa dari rumah.",
+  "dresscode.days": "Outfit tiap hari",
   "dresscode.pack": "Yang dibawa",
   "dresscode.packNote": "Bawa seperlunya dan pastikan tidak ada yang ketinggalan.",
   "dresscode.jump": "Kegiatan",

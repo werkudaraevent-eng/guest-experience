@@ -53,13 +53,13 @@ export function AwardNightScreen(props: AwardNightProps) {
   }
 
   return <ScreenContent>
-    <section className={`${css.stage} ${phase === "buka" ? css.opening : ""}`} aria-label="Undangan Award Night">
+    <section className={`${css.stage} ${phase === "buka" ? css.opening : ""}`} aria-label="Undangan Awarding Night">
       {phase !== "amplop" && <article className={`${css.card} ${played ? css.rising : ""}`}>
         <div className={`${css.band} ${css.bandTop}`} aria-hidden />
         <img className={css.wordmark} src="/wam/kv/wordmark-shaping-tomorrow.webp" width={1200} height={373} alt="Werkudara Annual Meeting 2026, Shaping Tomorrow" />
         <div className={css.door} aria-hidden><span className={css.light} /><img src="/wam/kv/pintu-runway.webp" width={1014} height={716} alt="" /></div>
         <p className={`${css.kick} ${css.center} ${css.kickLine}`}>KHUSUS UNTUKMU</p>
-        <h1 className={css.title}>Undangan Award Night</h1>
+        <h1 className={css.title}>Undangan Awarding Night</h1>
         <p className={css.to}>Dengan hormat, kami mengundang</p>
         <p className={css.name}>{fullName}</p>
         <p className={css.msg}>Setahun penuh kamu bekerja keras.<br />Malam ini panggungnya milikmu.</p>
@@ -89,7 +89,7 @@ export function AwardNightScreen(props: AwardNightProps) {
           <img src="/wam/kv/pegasus-putih.webp" width={419} height={477} alt="" />
         </button>
         <div className={css.envText}>
-          <span className={css.kick}>UNDANGAN AWARD NIGHT</span>
+          <span className={css.kick}>UNDANGAN AWARDING NIGHT</span>
           <h1 className={css.envTo}>Kepada {fullName}</h1>
           <p className={css.envLead}>Ada yang menunggumu malam ini.</p>
           <button type="button" className={css.openBtn} onClick={open} disabled={phase === "buka"}>Buka undangan</button>

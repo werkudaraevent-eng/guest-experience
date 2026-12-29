@@ -6,7 +6,7 @@ import { liveGames } from "@/lib/server/main-wam/layar";
 import { wahanaView } from "@/lib/server/main-wam/wahana";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "The Time Bank Race · WAM", robots: { index: false } };
+export const metadata = { title: "Jatim Park Time Bank Race · WAM", robots: { index: false } };
 
 export default async function WahanaPage() {
   const context = await requireMainWamPage("/wam2026/game/wahana");

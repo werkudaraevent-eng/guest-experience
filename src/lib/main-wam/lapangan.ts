@@ -118,7 +118,7 @@ function gtsItem(session: GtsControlSession, on: boolean, closing: GtsControlVie
     { label: "Buka game", kind: "maju", call: call("buka"), done: `${title} dibuka`, confirm: { title: `Buka ${title} sekarang?`, body: `Semua peserta mendapat notifikasi dan bisa main ${closing.arrival ? "sampai kereta tiba" : `selama ${GTS_OPEN_MINUTES} menit`}.`, confirmLabel: "Buka game" } },
   ] : [];
   return {
-    key: `guess-the-spot:${id}`, game: "guess-the-spot", title: `Game di kereta: ${title}`, href: mainWamPath.gameControl("gts"), state,
+    key: `guess-the-spot:${id}`, game: "guess-the-spot", title: `Games on Board: ${title}`, href: mainWamPath.gameControl("gts"), state,
     status: state === "terbuka" ? (session.closesAt ? `Dibuka. Tutup sendiri ${dayAt(session.closesAt)}.` : "Dibuka.")
       : state === "selesai" ? "Sudah ditutup." : !photos ? `${session.levels.some(level => level.person) ? "Clue orangnya belum lengkap" : "Fotonya belum diisi"}, jadi belum bisa dibuka.` : session.autoOpenAt ? `Terbuka sendiri jam ${clock(session.autoOpenAt)}.` : on ? READY : "Belum dibuka.",
     front: state === "terbuka" || (on && state === "belum"),
@@ -253,7 +253,7 @@ export function fieldReviews(counts: Record<FieldReview["key"], number>): FieldR
   const all: FieldReview[] = [
     { key: "momen", title: "Laporan di Momen", count: counts.momen, href: mainWamPath.moderation() },
     { key: "misi", title: "Foto misi", count: counts.misi, href: mainWamPath.gameControl("misi") },
-    { key: "bingo", title: "Foto BNS DOSE Experience", count: counts.bingo, href: mainWamPath.gameControl("bingo") },
+    { key: "bingo", title: "Foto BNS Bingo Thriller", count: counts.bingo, href: mainWamPath.gameControl("bingo") },
     { key: "wahana", title: "Foto wahana", count: counts.wahana, href: mainWamPath.gameControl("wahana") },
   ];
   return all.filter(item => item.count > 0);

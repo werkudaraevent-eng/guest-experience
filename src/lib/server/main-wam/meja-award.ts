@@ -102,7 +102,7 @@ async function planOrWait() {
 /** Bagikan otomatis: deals every guest again (dealAwardSeats) and replaces the whole plan in one transaction. */
 async function dealAgain(by: string | null): Promise<string> {
   const [guests, people, groups] = await Promise.all([awardGuests(), mainWamPeople(), listGroupsReal().then(read => read.data)]);
-  if (!guests.ids.length) throw new ServiceError(422, "Belum ada tamu Award Night untuk dibagikan.");
+  if (!guests.ids.length) throw new ServiceError(422, "Belum ada tamu Awarding Night untuk dibagikan.");
   const ordered = [...groups].sort((a, b) => a.sort - b.sort || a.number - b.number);
   const groupOf = new Map<string, string>();
   for (const group of ordered) for (const member of group.members) groupOf.set(member.employeeId, group.id);

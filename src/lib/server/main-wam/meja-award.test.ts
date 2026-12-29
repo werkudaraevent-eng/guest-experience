@@ -67,7 +67,7 @@ describe("myAwardPlan (Detail sesi)", () => {
   });
 });
 
-describe("Admin WAM 2026: Meja Award Night", () => {
+describe("Admin WAM 2026: Meja Awarding Night", () => {
   it("lists tables with full names by seat, and the guests without a table, without Navigator WAM", async () => {
     const data = await loadAwardAdmin();
     expect(data.migrated).toBe(true);

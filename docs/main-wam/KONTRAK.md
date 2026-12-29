@@ -1210,3 +1210,10 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - Satu foto per wahana per kelompok; huruf besar, spasi, dan tanda baca tidak membedakan nama. Nama yang ada di daftar aplikasi ditolak dan diarahkan ke daftar. Foto yang ditolak membuka tempatnya lagi.
 - Terbuka sejak sesi mulai sampai 60 menit sesudah selesai; mode `uji` selalu terbuka. Sebelum migrasi `202612290040` bagiannya tidak tampil dan layar tetap seperti semula.
 - **Papan BNS 3x3**: ukuran papan mengikuti misi yang tersimpan (`bingoSize`). Tidak ada kotak di luar tiga baris dan tiga kolom pertama: 3x3 dengan 8 garis; selain itu 4x4 dengan 10 garis. Bonus garis (+100) dan papan penuh (+500) tetap. Di Admin, kosongkan baris 4 dan kolom 4 untuk beralih.
+
+## Nama kegiatan dan outfit (29 Des 2026, permintaan pemilik)
+
+- **Nama yang dilihat orang:** Games on Board (Guess the Spot dan Guess the Person), Werkudara Got Talent: Karaoke Night, The Pasar Loop, BNS Bingo Thriller, Werkudara Got Talent: Gelanggang Nusantara (dulu WAM Olympics), Jatim Park Time Bank Race, Wastra Couture Awarding Night (singkatnya Awarding Night), Journaling Therapy Intention Settings. Alamat, kunci, tabel, dan `MANUAL_REASON` (tersimpan di data) tidak ikut berubah.
+- **Sesi dikenali dari judulnya**, nama lama dan baru sama-sama berlaku: `gameOfSession` (`games.ts`), `isOlympicsSession` (`olympics-session.ts`), `isAwardNight` (`award-session.ts`), `isWorkshop` (`spill.ts`), `dresscodeActivityFor` (`dresscode.ts`). Mengganti judul di Rundown ke nama yang tidak dikenali mematikan tombol dan kartunya.
+- "Waktu bebas dan persiapan ..." bukan malam penghargaannya: undangan, meja, dan kursi hanya mengikuti sesi malamnya.
+- **Dresscode:** kartu "Outfit tiap hari" (`DRESSCODE_DAYS`) di atas "Yang dibawa". Bawaan bertambah identitas diri, tumbler, dan payung atau topi.

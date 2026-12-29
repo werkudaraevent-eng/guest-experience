@@ -23,7 +23,7 @@ function openWork(data: AwardAdminData): string[] {
   if (!data.waiting) return ["Antrean foto belum bisa dibaca. Periksa sendiri sebelum mengunci."];
   const { misi, bingo, wahana } = data.waiting;
   return [
-    ...([[misi, "foto misi"], [bingo, "foto BNS DOSE Experience"], [wahana, "foto The Time Bank Race"]] as const).flatMap(([count, what]) => (count ? [`${count} ${what} menunggu keputusan.`] : [])),
+    ...([[misi, "foto misi"], [bingo, "foto BNS Bingo Thriller"], [wahana, "foto Jatim Park Time Bank Race"]] as const).flatMap(([count, what]) => (count ? [`${count} ${what} menunggu keputusan.`] : [])),
     ...(data.karaokeOpen ? ["Penilaian Karaoke Night masih dibuka."] : []),
   ];
 }
@@ -63,7 +63,7 @@ export function AwardNight({ initial, preview = false }: { initial: AwardAdminDa
   if (!data) {
     return (
       <div className={css.card}>
-        <h2 className={css.cardTitle}>Skor dan layar Award Night</h2>
+        <h2 className={css.cardTitle}>Skor dan layar Awarding Night</h2>
         <p className={css.cardSub} role="alert">{said?.text ?? NOT_READ}</p>
         <div className={css.tvActions}><button type="button" className={css.secondaryBtn} disabled={busy} onClick={() => void send(null)}><RefreshCw size={16} aria-hidden /> Coba lagi</button></div>
       </div>
@@ -135,9 +135,9 @@ export function AwardNight({ initial, preview = false }: { initial: AwardAdminDa
 
       {data.path && <LayarCard link={{ game: AWARD_SCREEN, title: TV_TITLES[AWARD_SCREEN], path: data.path }} />}
 
-      <section className={css.card} aria-label="Kendali layar Award Night">
+      <section className={css.card} aria-label="Kendali layar Awarding Night">
         <div className={css.cardHead}>
-          <h2 className={css.cardTitle}>Kendali layar Award Night</h2>
+          <h2 className={css.cardTitle}>Kendali layar Awarding Night</h2>
           <button type="button" className={css.secondaryBtn} disabled={busy || scene.kind === "kosong"} onClick={() => show({ kind: "kosong" })}><MonitorOff size={16} aria-hidden /> Kosongkan layar</button>
         </div>
         <p className={css.cardSub} role="status">Tampil sekarang: <strong>{sceneName(scene, data)}</strong></p>
@@ -154,7 +154,7 @@ function sceneName(scene: AwardScene, data: AwardAdminData): string {
   if (scene.kind === "karaoke") return "Top 3 Karaoke Night";
   if (scene.kind === "tampil") return `${data.karaoke.find(row => row.id === scene.groupId)?.name ?? "Kelompok"} di panggung`;
   if (scene.kind === "final") return "Klasemen akhir";
-  if (scene.kind === "kosong") return "judul Award Night saja";
+  if (scene.kind === "kosong") return "judul Awarding Night saja";
   const row = data.rows.find(item => item.position === scene.position);
   return row ? `${placeLabel(row.rank)}, ${row.name}` : "Klasemen";
 }

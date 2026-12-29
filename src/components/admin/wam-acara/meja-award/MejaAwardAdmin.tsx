@@ -47,8 +47,8 @@ export function MejaAwardAdmin({ initial, preview = false }: { initial: AwardAdm
     } finally { setBusy(false); }
   }
 
-  if (!data) return <p className={isi.note} role="alert">Meja Award Night belum dapat dimuat. Muat ulang halaman ini.</p>;
-  if (!data.migrated) return <div className={isi.empty}><h2>Menunggu pembaruan sistem</h2><p>Meja Award Night aktif setelah pembaruan database dijalankan. Hubungi tim CoE.</p></div>;
+  if (!data) return <p className={isi.note} role="alert">Meja Awarding Night belum dapat dimuat. Muat ulang halaman ini.</p>;
+  if (!data.migrated) return <div className={isi.empty}><h2>Menunggu pembaruan sistem</h2><p>Meja Awarding Night aktif setelah pembaruan database dijalankan. Hubungi tim CoE.</p></div>;
 
   const seatedCount = data.tables.reduce((sum, table) => sum + table.seats.length, 0);
   const deal = () => {
@@ -64,7 +64,7 @@ export function MejaAwardAdmin({ initial, preview = false }: { initial: AwardAdm
         <ConsoleButton variant="primary" icon={<Shuffle size={16} />} disabled={busy || !data.guests} onClick={deal}>Bagikan otomatis</ConsoleButton>
       </div>
     </div>
-    <p className={isi.note}>Tamu Award Night: semua akun WAM aktif kecuali Navigator WAM. Kursi 1 menghadap panggung, lalu searah jarum jam.</p>
+    <p className={isi.note}>Tamu Awarding Night: semua akun WAM aktif kecuali Navigator WAM. Kursi 1 menghadap panggung, lalu searah jarum jam.</p>
     {message && <p className={message.bad ? css.bad : css.ok} role={message.bad ? "alert" : "status"}>{message.text}</p>}
 
     {data.tables.length === 0

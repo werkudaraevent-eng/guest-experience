@@ -15,13 +15,17 @@ describe("the game a rundown session holds", () => {
   });
 
   it("knows the games by their new names", () => {
+    expect(gameOfSession({ title: "BNS Bingo Thriller" })).toMatchObject({ key: "night-bingo", label: "BNS Bingo Thriller" });
+    expect(gameOfSession({ title: "Jatim Park Time Bank Race" })).toMatchObject({ key: "wahana", label: "Jatim Park Time Bank Race" });
+    expect(key("Perjalanan ke BNS")).toBeNull();
+    expect(key("Werkudara Got Talent: Gelanggang Nusantara")).toBeNull();
     expect(key("BNS DOSE Experience")).toBe("night-bingo");
     expect(key("Team Building: The Time Bank Race", "Game: Wahana Jatim Park 1")).toBe("wahana");
     expect(key("Team Building: The Time-Bank Race")).toBe("wahana");
   });
 
   it("reads a game's full name in the description when the title names none", () => {
-    expect(gameOfSession({ title: "Kereta ke Malang", description: "Games on board: Guess the Spot di awal perjalanan." })).toEqual({ key: "guess-the-spot", label: "game di kereta", href: "/wam2026/game/guess-the-spot" });
+    expect(gameOfSession({ title: "Kereta ke Malang", description: "Games on board: Guess the Spot di awal perjalanan." })).toEqual({ key: "guess-the-spot", label: "Games on Board", href: "/wam2026/game/guess-the-spot" });
     expect(key("Team Building", "Dimainkan: Wahana Jatim Park 1.")).toBe("wahana");
   });
 

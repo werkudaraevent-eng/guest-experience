@@ -32,10 +32,10 @@ export const membersByName = (members: readonly Member[]): Member[] =>
 
 /** The rapor's rows, in the order the games are played. */
 const SOURCES = [
-  ["gts", "Game di kereta"],
+  ["gts", "Games on Board"],
   ["karaoke", "Werkudara Got Talent: Karaoke Night"],
-  ["bingo", "BNS DOSE Experience"],
-  ["wahana", "The Time Bank Race"],
+  ["bingo", "BNS Bingo Thriller"],
+  ["wahana", "Jatim Park Time Bank Race"],
   ["misi", "Misi"],
   ["momen", "Momen"],
   ["karbon", "Jejak karbon"],
@@ -169,7 +169,7 @@ export function KlasemenScreen({ canPeek, revealed, groups, myGroupId, photos = 
             {/* Only once its juara umum are known. */}
             {myGroup.scores.olympics !== 0 && (
               <div className={own.raporRow}>
-                <dt>WAM Olympics</dt>
+                <dt>Gelanggang Nusantara</dt>
                 <dd>{myGroup.scores.olympics.toLocaleString("id-ID")}</dd>
               </div>
             )}

@@ -78,7 +78,7 @@ export function GtsControlScreen({ initial }: { initial: GtsControlView }) {
   return <>
     <ScreenContent>
       {view.sample && <Banner tone="warning">Mode demo, data contoh. Perubahan tidak disimpan.</Banner>}
-      {!view.migrated && <Banner tone="warning">Game di kereta menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
+      {!view.migrated && <Banner tone="warning">Games on Board menunggu pembaruan sistem. Hubungi tim CoE.</Banner>}
       {view.migrated && view.sessions.length === 0 && (
         <section className={css.card}>
           <EmptyState icon={Compass} size="s" headingLevel={3} title="Belum ada game">Tambahkan game dan fotonya di Admin WAM 2026, Game dan WLM.</EmptyState>

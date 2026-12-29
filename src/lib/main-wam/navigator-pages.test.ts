@@ -5,7 +5,7 @@ import { closedToNavigator } from "./navigator-pages";
 /* Navigator WAM (23 Dec 2026): which /wam2026 pages are closed to them. */
 
 describe("closedToNavigator", () => {
-  it("closes misi, klasemen, kelompok, Riwayat poin, the games, the quiz, Awarding, Award Night, Wrapped and the old intern page", () => {
+  it("closes misi, klasemen, kelompok, Riwayat poin, the games, the quiz, Awarding, Awarding Night, Wrapped and the old intern page", () => {
     for (const here of [mainWamPath.missions, `${mainWamPath.missions}/`, mainWamPath.missionRank, mainWamPath.missionDo("abc"), "/wam2026/klasemen", "/wam2026/saya/kelompok",
       `${mainWamPath.pointHistory}?dari=saya`, "/wam2026/game/night-bingo", mainWamPath.quiz("q1"), mainWamPath.awards, mainWamPath.awardCategory("c1"), "/wam2026/award-night",
       "/wam2026/wrapped#akhir", "/wam2026/intern"]) expect(closedToNavigator(here), here).toBe(true);
