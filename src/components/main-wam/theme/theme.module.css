@@ -281,7 +281,10 @@
   --mw-touch: 44px;
   --mw-topbar-h: 56px;
   --mw-topbar-large-h: 64px;
-  --mw-nav-h: 66px;
+  /* Menu bawah melayang: tinggi pil, jarak dari dasar layar, dan ruang yang dipakai keduanya. */
+  --mw-nav-h: 64px;
+  --mw-nav-gap: max(12px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+  --mw-nav-clear: calc(var(--mw-nav-h) + var(--mw-nav-gap));
   --mw-safe-top: env(safe-area-inset-top, 0px);
   --mw-safe-bottom: env(safe-area-inset-bottom, 0px);
   --mw-safe-left: env(safe-area-inset-left, 0px);

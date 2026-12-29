@@ -22,7 +22,7 @@ function badgeWords(badge: number | "dot" | undefined, t: ReturnType<typeof useT
 }
 
 /**
- * The bottom bar (DS #4, revisi 16 Nov): Beranda · Agenda · Momen · Saya, and for whoever runs the event a fifth at the right end: Monitoring (panitia) or Lapangan (Navigator WAM, with Unggah before it).
+ * The floating bottom menu (DS #4, revisi 16 Nov; melayang 29 Des): Beranda · Agenda · Momen · Saya, and for whoever runs the event a fifth at the right end: Monitoring (panitia) or Lapangan (Navigator WAM, with Unggah before it).
  * Addresses from mainWamTabs (src/lib/main-wam/screen.ts, built on mainWamPath); the lit tab comes
  * from the address (the shell passes `current`), aria-current="page". Links are next/link: no full
  * reload, prefetched.
@@ -36,8 +36,11 @@ export function BottomNav({ current, badges = {}, field = null, className }: {
 }) {
   const pathname = usePathname();
   const t = useT();
-  return <nav aria-label={t("shell.nav")} className={cx(css.nav, className)}>
-    {mainWamTabsFor(field).map(tab => {
+  const tabs = mainWamTabsFor(field);
+  const lit = tabs.findIndex(tab => tab.key === current);
+  return <nav aria-label={t("shell.nav")} className={cx(css.nav, className)} data-lit={lit >= 0 ? "" : undefined} data-many={tabs.length > 4 ? "" : undefined}
+    style={{ ["--nav-tabs" as string]: tabs.length, ["--nav-tab" as string]: Math.max(lit, 0) }}>
+    {tabs.map(tab => {
       const Icon = ICONS[tab.icon];
       const badge = badges[tab.key];
       const words = badgeWords(badge, t);

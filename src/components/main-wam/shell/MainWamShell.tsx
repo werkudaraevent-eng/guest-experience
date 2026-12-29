@@ -158,7 +158,7 @@ export function MainWamShell({ children, greeting, unread = 0, badges, field = n
   }
 
   return <div className={css.app} onClickCapture={onClickCapture} data-mw-nav={nav ? "" : undefined} data-mw-demo={demo && !camera ? "" : undefined}
-    style={nav ? { ["--mw-toast-bottom" as string]: "calc(var(--mw-nav-h) + var(--mw-space-16))" } : undefined}>
+    style={nav ? { ["--mw-toast-bottom" as string]: "calc(var(--mw-nav-clear) - var(--mw-safe-bottom) + var(--mw-space-12))" } : undefined}>
     <TeamPhotosProvider photos={teamPhotos}>
     <ToastProvider>
       <ActionsSlotContext.Provider value={slot}>

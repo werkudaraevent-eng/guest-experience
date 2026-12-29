@@ -310,7 +310,7 @@
 .instanStack {
   position: fixed;
   right: max(var(--mw-space-16), calc((100vw - var(--mw-column)) / 2 + var(--mw-space-16)));
-  bottom: calc(var(--mw-nav-h) + var(--mw-safe-bottom) + var(--mw-space-16));
+  bottom: calc(var(--mw-nav-clear) + var(--mw-space-12));
   z-index: 25;
   width: 88px;
   height: 104px;
