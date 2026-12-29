@@ -268,10 +268,22 @@ describe("Guess the Person: a colleague from five clues", () => {
     await expect(playGts(context(), { ...input, action: "clue", clue: 1 }, NOW)).rejects.toMatchObject({ status: 422 });
   });
 
-  it("leaves out a colleague without all five clues, without a face or taken out of the game, and never asks for one", async () => {
+  it("needs no face: five clues are enough, and at the end there is only the name", async () => {
+    const { loadGts, playGts } = await import("./gts");
+    spot = { ...spot, image_key: null };
+    attempt = null;
+    expect((await loadGts(context(), NOW)).sessions[0].levels).toMatchObject([{ ready: true, person: true }]);
+    newRequest(false);
+    await playGts(context(), { ...input, action: "mulai" }, NOW);
+    attempt = { id: ATTEMPT, session_id: SESSION, level: 2, created_at: ago(30), duration_sec: 30, guessed_spot: "[]", guess_correct: false, points: 0, spot_id: SPOT, clues: 5 };
+    newRequest(false);
+    expect((await loadGts(context(), NOW)).sessions[0].levels[0]).toMatchObject({ imageUrl: null, attempt: { done: true, answer: "Raka Wiratama" } });
+  });
+
+  it("leaves out a colleague without all five clues or taken out of the game, and never asks for one", async () => {
     const { loadGts, playGts } = await import("./gts");
     attempt = null;
-    for (const broken of [{ clues: clues.slice(0, 4) }, { clues: undefined }, { image_key: null }, { active: false }]) {
+    for (const broken of [{ clues: clues.slice(0, 4) }, { clues: undefined }, { active: false }]) {
       newRequest(false);
       const before = spot;
       spot = { ...spot, ...broken };

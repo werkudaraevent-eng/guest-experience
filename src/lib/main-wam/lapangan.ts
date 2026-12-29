@@ -108,7 +108,7 @@ const emptyItem = (game: FieldGame, title: string, href: string, status: string)
 
 function gtsItem(session: GtsControlSession, on: boolean, closing: GtsControlView["closing"]): FieldItem {
   const { id, title } = session;
-  const photos = session.levels.filter(level => level.hasPhoto).length;
+  const photos = session.questions.some(question => question.hasPhoto);
   const state: FieldState = session.open ? "terbuka" : session.status === "belum" ? "belum" : "selesai";
   const call = (action: "buka" | "tambah" | "tutup"): FieldCall => ({ game: "guess-the-spot", json: { id, action } });
   const actions: FieldAction[] = state === "terbuka" ? [
@@ -120,7 +120,7 @@ function gtsItem(session: GtsControlSession, on: boolean, closing: GtsControlVie
   return {
     key: `guess-the-spot:${id}`, game: "guess-the-spot", title: `Game di kereta: ${title}`, href: mainWamPath.gameControl("gts"), state,
     status: state === "terbuka" ? (session.closesAt ? `Dibuka. Tutup sendiri jam ${clock(session.closesAt)}.` : "Dibuka.")
-      : state === "selesai" ? "Sudah ditutup." : !photos ? `${session.levels.some(level => level.person) ? "Foto atau clue-nya belum lengkap" : "Fotonya belum diisi"}, jadi belum bisa dibuka.` : session.autoOpenAt ? `Terbuka sendiri jam ${clock(session.autoOpenAt)}.` : on ? READY : "Belum dibuka.",
+      : state === "selesai" ? "Sudah ditutup." : !photos ? `${session.levels.some(level => level.person) ? "Clue orangnya belum lengkap" : "Fotonya belum diisi"}, jadi belum bisa dibuka.` : session.autoOpenAt ? `Terbuka sendiri jam ${clock(session.autoOpenAt)}.` : on ? READY : "Belum dibuka.",
     front: state === "terbuka" || (on && state === "belum"),
     joined: state === "belum" ? [] : [{ label: "Sudah main", done: session.groups.reduce((sum, group) => sum + group.players, 0), total: session.groups.reduce((sum, group) => sum + group.members, 0) }],
     actions, link: "Lihat detail",

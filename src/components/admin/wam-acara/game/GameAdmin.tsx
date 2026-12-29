@@ -365,7 +365,7 @@ export function GameAdmin({ preview: previewProp = false, initial }: { preview?:
           {data.gtsSessions.map(s => {
             const person = s.levels.some(l => l.spotId && spotsById.get(l.spotId)?.category === "teman");
             const lineup = <>
-              {person && <p className={css.cardSub}>Jumlah slot yang terisi menentukan berapa orang yang ditebak tiap peserta. Yang fotonya atau lima cluenya belum lengkap tidak dimainkan.</p>}
+              {person && <p className={css.cardSub}>Jumlah slot yang terisi menentukan berapa orang yang ditebak tiap peserta. Yang lima cluenya belum lengkap tidak dimainkan.</p>}
               <div className={css.tableWrap}>
                 <table className={css.table}>
                   <thead>

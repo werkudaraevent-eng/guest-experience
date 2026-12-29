@@ -17,20 +17,20 @@ async function count(query: PromiseLike<{ count: number | null; error: unknown }
   return error ? null : n ?? 0;
 }
 
-/** Colleagues of Guess the Person that can be guessed: a face and five clues. Null before the clues' migration. */
+/** Colleagues of Guess the Person that can be guessed: the ones with five clues. Null before the clues' migration. */
 async function guessable(): Promise<{ all: number; ready: number } | null> {
-  const { data, error } = await db().from("mw_gts_spots").select("image_key,clues").eq("category", "teman").eq("active", true).limit(500);
+  const { data, error } = await db().from("mw_gts_spots").select("clues").eq("category", "teman").eq("active", true).limit(500);
   if (error) return null;
-  const people = (data ?? []) as { image_key: string | null; clues: unknown }[];
-  return { all: people.length, ready: people.filter(person => person.image_key && cluesReady(cluesIn(person.clues))).length };
+  const people = (data ?? []) as { clues: unknown }[];
+  return { all: people.length, ready: people.filter(person => cluesReady(cluesIn(person.clues))).length };
 }
 
 export async function readinessItems(): Promise<ReadinessItem[]> {
   const [sessions, noPic, spots, spotsNoPhoto, rides, ridesNoPhoto, roomsPublished, people] = await Promise.all([
     count(db().from("mw_sessions").select("id", { count: "exact", head: true }).eq("status", "terbit")),
     count(db().from("mw_sessions").select("id", { count: "exact", head: true }).eq("status", "terbit").is("contact_id", null)),
-    count(db().from("mw_gts_spots").select("id", { count: "exact", head: true })),
-    count(db().from("mw_gts_spots").select("id", { count: "exact", head: true }).or("image_key.is.null,image_key.eq.")),
+    count(db().from("mw_gts_spots").select("id", { count: "exact", head: true }).neq("category", "teman")),
+    count(db().from("mw_gts_spots").select("id", { count: "exact", head: true }).neq("category", "teman").or("image_key.is.null,image_key.eq.")),
     count(db().from("mw_wahana_rides").select("id", { count: "exact", head: true })),
     count(db().from("mw_wahana_rides").select("id", { count: "exact", head: true }).or("image_key.is.null,image_key.eq.")),
     count(db().from("cq_forms").select("id", { count: "exact", head: true }).not("rooms_published_at", "is", null)),
@@ -48,7 +48,7 @@ export async function readinessItems(): Promise<ReadinessItem[]> {
   if (people) items.push({
     key: "clue", title: "Orang dan clue Guess the Person", href: mainWamAdminPath.game, done: people.ready > 0 && people.ready === people.all,
     note: people.ready > 0 && people.ready === people.all ? `${people.ready} orang siap ditebak.`
-      : people.ready > 0 ? `${people.ready} dari ${people.all} orang siap. Yang lain belum punya foto wajah atau lima clue.` : "Belum ada orang dengan foto wajah dan lima clue. Game belum bisa dimainkan.",
+      : people.ready > 0 ? `${people.ready} dari ${people.all} orang siap. Yang lain belum punya lima clue.` : "Belum ada orang dengan lima clue. Game belum bisa dimainkan.",
   });
   if (rides !== null && ridesNoPhoto !== null && rides > 0) items.push({
     key: "wahana", title: "Foto wahana", href: mainWamAdminPath.game, done: ridesNoPhoto === 0,

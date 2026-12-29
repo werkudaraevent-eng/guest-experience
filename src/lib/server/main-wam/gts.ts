@@ -97,7 +97,8 @@ const sessionOpen = (row: Row, now: Date) => gtsSessionOpen({ status: str(row.st
 /* ── Bank soal ────────────────────────────────────────────────────────────────────────────────── */
 
 type Bank = { slots: Map<string, Slot[]>; extras: Map<string, { spotId: string; hard: boolean }[]>; spots: Map<string, Spot> };
-const usable = (spot: Spot | undefined): spot is Spot => Boolean(spot?.name && spot.imageKey && (!spot.person || cluesReady(spot.clues)));
+/** A place needs its photo, a colleague only the five clues (pemilik, 29 Des 2026: "sudah cukup walaupun tanpa foto"). */
+const usable = (spot: Spot | undefined): spot is Spot => Boolean(spot?.name && (spot.person ? cluesReady(spot.clues) : spot.imageKey));
 
 /**
  * The questions of these sessions: the photo of each slot, the extra ones of the bank (mw_gts_bank; none
@@ -271,7 +272,7 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
       id, title: gtsGameName(str(row.title), game.person), status: (str(row.status) || "belum") as GameStatus, open, person: game.person,
       note: playNote(str(row.play_note), game.person),
       untilArrival: open && closing.arrival && Date.parse(str(row.closes_at)) >= Date.parse(closing.at),
-      // A colleague without a face or all five clues is left out, not shown as an empty turn.
+      // A colleague without all five clues is left out, not shown as an empty turn.
       levels: game.person ? levels.filter(level => level.ready) : levels,
     };
   }));

@@ -8,9 +8,10 @@
 .faces ol { display: flex; flex-wrap: wrap; gap: 6px; }
 .faces li { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 12px; background: var(--mw-surface-2); color: var(--mw-text-2); font: 700 16px/1 var(--mw-font-sans); }
 .faces li[aria-current] { background: var(--mw-surface); color: var(--mw-primary-strong); box-shadow: inset 0 0 0 2px var(--mw-primary); }
+.faces li b { color: var(--mw-text-1); }
 .faces li img { animation: pop 320ms var(--mw-ease-decelerate) both; }
 .faces p { flex: none; color: var(--mw-text-2); }
-.faces b { color: var(--mw-text-1); font: 800 18px/1 var(--mw-display-font); font-variant-numeric: tabular-nums; }
+.faces p b { color: var(--mw-text-1); font: 800 18px/1 var(--mw-display-font); font-variant-numeric: tabular-nums; }
 
 /* One panel carries the turn: one line with the clue number and its worth, then the clue. */
 .panel { overflow: hidden; border-radius: var(--mw-radius-24); background: linear-gradient(160deg, var(--mw-hero-from), var(--mw-hero-to)); color: var(--mw-media-on); }
@@ -53,7 +54,7 @@
 .sum strong { font: 800 44px/1 var(--mw-display-font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .sum span { font: 600 17px/1.2 var(--mw-font-sans); }
 .end li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; }
-.small { width: 56px; height: 56px; overflow: hidden; border-radius: 14px; background: var(--mw-surface-2); }
+.small { display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; color: var(--mw-text-2); font: 700 18px/1 var(--mw-font-sans); border-radius: 14px; background: var(--mw-surface-2); }
 .end li p { display: grid; }
 .end li p b { font-size: 17px; }
 .end li p span { color: var(--mw-text-2); font-size: 15px; }
