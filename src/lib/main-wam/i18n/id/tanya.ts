@@ -28,7 +28,7 @@ export const idTanya = {
   // Pertanyaan pembuka
   "tanya.start.gather": "Jam berapa kumpul untuk berangkat?",
   "tanya.start.group": "Siapa saja anggota kelompokku?",
-  "tanya.start.table": "Aku duduk di meja berapa saat Award Night?",
+  "tanya.start.table": "Aku duduk di meja berapa saat Awarding Night?",
   "tanya.start.points": "Bagaimana cara dapat poin?",
   "tanya.start.me": "Apa saja yang perlu aku siapkan?",
   "tanya.start.running": "Sesi apa yang sedang berjalan?",

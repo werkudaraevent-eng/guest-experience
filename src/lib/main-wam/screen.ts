@@ -115,15 +115,15 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
     case "dresscode": return { tab: "saya", level: "detail", title: say("dresscode.screen"), back: saya };
     case "olympics": return { tab: "agenda", level: "detail", title: say("olympics.title"), back: agenda };
     case "selamat-datang": return { tab: "beranda", level: "detail", title: "Kartu untukmu", back: home };
-    case "award-night": return { tab: "beranda", level: "detail", title: "Undangan Award Night", back: home };
+    case "award-night": return { tab: "beranda", level: "detail", title: "Undangan Awarding Night", back: home };
     case "klasemen": return { tab: "saya", level: "detail", title: "Klasemen WAM", back: saya };
     case "wrapped": return { tab: "beranda", level: "tugas", title: "WAM Wrapped", back: home };
     case "game": {
       const gameTitles: Record<string, string> = {
-        "guess-the-spot": "Game di kereta",
-        "night-bingo": "BNS DOSE Experience",
+        "guess-the-spot": "Games on Board",
+        "night-bingo": "BNS Bingo Thriller",
         karaoke: "Werkudara Got Talent: Karaoke Night",
-        wahana: "The Time Bank Race",
+        wahana: "Jatim Park Time Bank Race",
         vote: "Vote",
       };
       const gameTitle = gameTitles[second ?? ""] ?? "Game";
@@ -156,14 +156,14 @@ export function mainWamScreen(pathname: string, lang: Lang = "id", base: string 
         if (third === "olympics" && fourth) return { tab: "panitia", level: "detail", title: "Catat skor", back: { href: href(mainWamPath.gameControl("olympics")), title: EVENT_NAME } };
         // The same names the game has everywhere else in the app, so nobody has to match two names on the spot.
         const ctrlTitles: Record<string, string> = {
-          gts: "Game di kereta",
-          bingo: "BNS DOSE Experience",
+          gts: "Games on Board",
+          bingo: "BNS Bingo Thriller",
           karaoke: "Werkudara Got Talent: Karaoke Night",
-          wahana: "The Time Bank Race",
+          wahana: "Jatim Park Time Bank Race",
           vote: "Vote",
           misi: "Foto misi",
           olympics: EVENT_NAME,
-          "award-night": "Kendali Award Night",
+          "award-night": "Kendali Awarding Night",
         };
         return { tab: "panitia", level: "detail", title: ctrlTitles[third] ?? say("screen.committee"), back: hub };
       }

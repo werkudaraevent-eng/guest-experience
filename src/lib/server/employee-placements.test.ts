@@ -20,7 +20,7 @@ beforeEach(() => { fake.queries = []; fake.answer = query => ({ data: tables[que
 it("names the room, table, seats and group, each with the page that lets it go", async () => {
   expect(await employeePlacements("p", before)).toEqual([
     { label: "Kamar 90", href: "/admin/wam/kuesioner/kamar" },
-    { label: "Meja 9 Award Night, kursi 2", href: "/admin/wam2026/meja-award-night" },
+    { label: "Meja 9 Awarding Night, kursi 2", href: "/admin/wam2026/meja-award-night" },
     { label: "Kereta contoh, Gerbong X · Kursi 1A", href: "/admin/wam2026/perjalanan" },
     { label: "Kelompok Contoh", href: "/admin/wam2026/kelompok" },
   ]);
@@ -33,7 +33,7 @@ it("is empty for someone placed nowhere, and once the event is over", async () =
 });
 it("leaves out a table that waits for its migration, but never hides another failure", async () => {
   fake.answer = query => query.table === "mw_award_seats" ? { error: { code: "42P01", message: "relation mw_award_seats does not exist" } } : { data: tables[query.table] ?? [] };
-  expect((await employeePlacements("p", before)).map(place => place.label)).not.toContain("Meja 9 Award Night, kursi 2");
+  expect((await employeePlacements("p", before)).map(place => place.label)).not.toContain("Meja 9 Awarding Night, kursi 2");
   fake.answer = query => query.table === "mw_award_seats" ? { error: { code: "08006", message: "connection failure" } } : { data: tables[query.table] ?? [] };
   await expect(employeePlacements("p", before)).rejects.toThrow();
 });

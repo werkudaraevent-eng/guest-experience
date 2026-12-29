@@ -35,7 +35,7 @@ describe("juara umum", () => {
   });
 });
 
-describe("Hasil WAM Olympics, for everyone", () => {
+describe("Hasil Gelanggang Nusantara, for everyone", () => {
   it("counts gold, silver and bronze per kelompok, names who won each sport, and carries no Klasemen points", () => {
     const results = olympicsResults(groups, board([A, B, null], [null, null, null]).sports);
     expect(results.table.slice(0, 3)).toEqual([
@@ -50,7 +50,7 @@ describe("Hasil WAM Olympics, for everyone", () => {
 
   it("is opened from the session the sports are played in", () => {
     for (const title of ["Werkudara Got Talent: Gelanggang Nusantara", "Werkudara Got Talent: Sport", "Sport Pagi: WAM Olympics"]) expect(isOlympicsSession(title), title).toBe(true);
-    for (const title of ["Team Building: The Time Bank Race", "Transportasi ke hotel", "Karaoke Night"]) expect(isOlympicsSession(title), title).toBe(false);
+    for (const title of ["Team Building: Jatim Park Time Bank Race", "Transportasi ke hotel", "Karaoke Night"]) expect(isOlympicsSession(title), title).toBe(false);
   });
 });
 

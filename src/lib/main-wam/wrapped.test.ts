@@ -8,13 +8,13 @@ const session = (id: string, title: string, day: number, extra: Partial<WrappedS
 
 describe("Wrapped: Kehadiran", () => {
   const sessions = [
-    session("c", "Award Night", 7), session("a", "Kereta ke Malang", 5), session("b", "Karaoke Battle", 6),
+    session("c", "Awarding Night", 7), session("a", "Kereta ke Malang", 5), session("b", "Karaoke Battle", 6),
     session("d", "Makan siang", 6, { usesAttendance: false }), session("e", "Draf", 6, { status: "draf" }), session("f", "Batal", 6, { status: "batal" }),
   ];
 
   it("counts published sessions with Absen only, first and last by time, the most photos as the most lively", () => {
     expect(summarizeAttendance(sessions, ["c", "a", "b", "d", "e"], ["b", "b", "c", null, "x"])).toEqual({
-      attended: 3, total: 3, first: "Kereta ke Malang", lively: "Karaoke Battle", last: "Award Night",
+      attended: 3, total: 3, first: "Kereta ke Malang", lively: "Karaoke Battle", last: "Awarding Night",
     });
   });
 

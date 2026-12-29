@@ -38,7 +38,7 @@ function option(id: string, label: string, detail: string, stock: number | null,
 
 function menuChoice(over: Partial<ChoiceView> = {}): ChoiceView {
   return {
-    id: MENU, title: "Menu makan malam Award Night", body: "Pilih satu menu untuk Rabu, 7 Januari.", mode: "satu", maxPicks: 1,
+    id: MENU, title: "Menu makan malam Awarding Night", body: "Pilih satu menu untuk Rabu, 7 Januari.", mode: "satu", maxPicks: 1,
     closesAt: "2027-01-05T18:00:00+07:00", closed: false, answeredAt: null, answered: 41, reached: 57, allTaken: false,
     options: [option(opt(1), "Ayam bakar madu", "Nasi, tumis sayur, sambal matah", null, 19), option(opt(2), "Sapi lada hitam", "Nasi, tumis sayur, kentang panggang", null, 22)],
     ...over,
@@ -79,7 +79,7 @@ describe("Beranda's choice card (P01)", () => {
     render(<ChoiceHomeCard choice={menuChoice()} />);
     expect(screen.getByText("Pilihan dibuka")).toBeTruthy();
     expect(screen.getByText("Tutup Selasa 18.00")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Menu makan malam Award Night" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Menu makan malam Awarding Night" })).toBeTruthy();
     expect(screen.getByText("41 dari 57 peserta sudah memilih")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Pilih sekarang" }).getAttribute("href")).toBe(mainWamPath.choice(MENU));
     cleanup();
@@ -194,7 +194,7 @@ describe("a choice whose total is used up", () => {
 
 describe("Hasil pilihan (panitia)", () => {
   const result = (over: Partial<ChoiceResult> = {}): ChoiceResult => ({
-    id: MENU, title: "Menu Award Night", mode: "satu", maxPicks: 1, closesAt: "2027-01-05T18:00:00+07:00", closed: false,
+    id: MENU, title: "Menu Awarding Night", mode: "satu", maxPicks: 1, closesAt: "2027-01-05T18:00:00+07:00", closed: false,
     createdAt: "2027-01-04T02:00:00Z", by: "Dimas", audience: "Semua peserta", answered: 42, reached: 57, total: null, active: true, forAll: false, testing: false, editable: false,
     options: [
       { ...option(opt(1), "Ayam", "", null, 19), mine: false, people: [{ id: "p1", name: "Rani Larasati", department: "CoE" }] },

@@ -33,8 +33,8 @@ export function TeamPointsScreen({ sources }: { sources: TeamPointSources }) {
   const photos = side * BINGO_EXAMPLE.points;
 
   const together: Item[] = [
-    ...(bingo ? [{ icon: Camera, name: "BNS DOSE Experience", note: t("poin.tim.bingo", { cell: range(bingo.cell), line: n(bingo.line), full: n(bingo.full) }), value: upTo(bingo.max) }] : []),
-    ...(rides ? [{ icon: RollerCoaster, name: "The Time Bank Race", note: t("poin.tim.rides"), value: range(rides) }] : []),
+    ...(bingo ? [{ icon: Camera, name: "BNS Bingo Thriller", note: t("poin.tim.bingo", { cell: range(bingo.cell), line: n(bingo.line), full: n(bingo.full) }), value: upTo(bingo.max) }] : []),
+    ...(rides ? [{ icon: RollerCoaster, name: "Jatim Park Time Bank Race", note: t("poin.tim.rides"), value: range(rides) }] : []),
     ...(free ? [{ icon: Images, name: t("poin.tim.free"), note: t("poin.tim.freeSub", { max: n(free.max) }), value: n(free.points) }] : []),
     ...(karaoke ? [{
       icon: MicVocal, name: "Werkudara Got Talent: Karaoke Night", value: upTo(karaoke.max),

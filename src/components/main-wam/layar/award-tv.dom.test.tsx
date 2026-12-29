@@ -8,10 +8,10 @@ import { LayarTv } from "./LayarTv";
 afterEach(cleanup);
 const tv = (scene: string) => render(<LayarTv initial={sampleAwardLayar(scene, new Date("2027-01-07T13:00:00Z"))} feedUrl={null} />).container.textContent ?? "";
 
-describe("Award Night TV", () => {
+describe("Awarding Night TV", () => {
   it("between scenes only names the evening", () => {
     expect(tv("kosong")).not.toMatch(/klasemen|peringkat|juara|poin|segera|nanti/i);
-    expect(screen.getByRole("heading", { name: "Award Night" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Wastra Couture Awarding Night" })).toBeTruthy();
   });
   it("brings the three back without rank or points", () => {
     const text = tv("karaoke");

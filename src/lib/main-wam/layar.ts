@@ -15,17 +15,17 @@ export type LayarGame = (typeof LAYAR_GAMES)[number];
 export const isLayarGame = (value: unknown): value is LayarGame => (LAYAR_GAMES as readonly unknown[]).includes(value);
 
 export const LAYAR_TITLES: Record<LayarGame, string> = {
-  "guess-the-spot": "Game di kereta",
+  "guess-the-spot": "Games on Board",
   karaoke: KARAOKE_NAME,
-  "night-bingo": "BNS DOSE Experience",
-  wahana: "The Time Bank Race",
+  "night-bingo": "BNS Bingo Thriller",
+  wahana: "Jatim Park Time Bank Race",
   vote: "Vote",
 };
 
 /** Every big screen: the five games and Award Night, which only the TV has (no Lihat live). */
 export type TvScreen = LayarGame | typeof AWARD_SCREEN;
 export const isTvScreen = (value: unknown): value is TvScreen => value === AWARD_SCREEN || isLayarGame(value);
-export const TV_TITLES: Record<TvScreen, string> = { ...LAYAR_TITLES, [AWARD_SCREEN]: "Award Night" };
+export const TV_TITLES: Record<TvScreen, string> = { ...LAYAR_TITLES, [AWARD_SCREEN]: "Awarding Night" };
 
 /** A big screen as Admin links to it. */
 export type LayarLink = { game: TvScreen; title: string; path: string };

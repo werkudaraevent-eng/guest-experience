@@ -3,6 +3,7 @@ import {
   SPECIAL_KINDS, fillName, hasNameSlot, specialStatus, welcomeTextOf, withoutName,
   type KirimanData, type KirimanInput, type SpecialAudience, type SpecialCard, type SpecialKind, type SpecialSend, type WelcomeText,
 } from "@/lib/main-wam/kiriman";
+import { isAwardNight } from "@/lib/main-wam/award-session";
 import { isNavigatorPosition } from "@/lib/main-wam/navigator";
 import type { NoteKind } from "@/lib/main-wam/types";
 import { mainWamPath } from "@/lib/routes";
@@ -263,7 +264,9 @@ export type AwardNightInfo = { sessionId: string | null; startsAt: string | null
 /** The published Award Night session (by its title, as Detail sesi tells it apart), for the invitation. */
 export async function awardNightInfo(): Promise<AwardNightInfo> {
   const { data, error } = await db().from("mw_sessions").select("id,title,starts_at,ends_at,place,dresscode")
-    .eq("status", "terbit").or("title.ilike.%award night%,title.ilike.%gala%").order("starts_at").limit(1);
-  const row = !error ? (data ?? [])[0] as { id: string; starts_at: string | null; ends_at: string | null; place: string | null; dresscode: string | null } | undefined : undefined;
+    .eq("status", "terbit").or("title.ilike.%award night%,title.ilike.%awarding night%,title.ilike.%gala%").order("starts_at");
+  type Row = { id: string; title: string; starts_at: string | null; ends_at: string | null; place: string | null; dresscode: string | null };
+  // The free time before it names the evening too and starts earlier: the title tells them apart.
+  const row = error ? undefined : ((data ?? []) as Row[]).find(item => isAwardNight(item.title));
   return { sessionId: row?.id ?? null, startsAt: row?.starts_at ?? null, endsAt: row?.ends_at ?? null, place: row?.place ?? "", dresscode: row?.dresscode ?? "" };
 }

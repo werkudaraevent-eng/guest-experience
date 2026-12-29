@@ -5,7 +5,7 @@ import { freeQueue } from "@/lib/server/main-wam/foto-bebas";
 import { requireActionPage } from "@/lib/server/main-wam/gate";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Tinjauan BNS DOSE Experience · WAM", robots: { index: false } };
+export const metadata = { title: "Tinjauan BNS Bingo Thriller · WAM", robots: { index: false } };
 
 export default async function BingoControlPage() {
   await requireActionPage("lapangan", "/wam2026/kelola/game/bingo");

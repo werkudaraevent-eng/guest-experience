@@ -26,8 +26,8 @@ describe("Poin kelompok", () => {
   it("lists what counts in full and what is averaged, with Admin's numbers", async () => {
     render(<TeamPointsScreen sources={ALL} />);
     expect(list("Dikerjakan bersama")).toEqual([
-      ["BNS DOSE Experience", "75 sampai 150 tiap misi foto, 100 tiap garis, 500 papan penuh", "Sampai 3.300"],
-      ["The Time Bank Race", "Tiap wahana, dihitung satu kali", "100 sampai 300"],
+      ["BNS Bingo Thriller", "75 sampai 150 tiap misi foto, 100 tiap garis, 500 papan penuh", "Sampai 3.300"],
+      ["Jatim Park Time Bank Race", "Tiap wahana, dihitung satu kali", "100 sampai 300"],
       ["Wahana di luar daftar", "Tiap wahana lain di BNS dan Jatim Park 1, sampai 5 di tiap tempat", "50"],
       ["Werkudara Got Talent: Karaoke Night", "Nilai BOD 60%, nilai peserta 40%", "Sampai 1.000"],
       ["Vote contoh", "Dari hasil vote", "Sampai 1.000"],

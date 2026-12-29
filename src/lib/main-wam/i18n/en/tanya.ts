@@ -24,7 +24,7 @@ export const enTanya = {
 
   "tanya.start.gather": "What time do we gather to leave?",
   "tanya.start.group": "Who is in my group?",
-  "tanya.start.table": "Which table am I at for Award Night?",
+  "tanya.start.table": "Which table am I at for Awarding Night?",
   "tanya.start.points": "How do I earn points?",
   "tanya.start.me": "What do I need to prepare?",
   "tanya.start.running": "Which session is running now?",

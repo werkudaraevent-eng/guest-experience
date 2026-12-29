@@ -42,7 +42,7 @@ const noRide = () => new ServiceError(404, "Wahana tidak ditemukan. Muat ulang h
 const rideOff = () => new ServiceError(409, "Wahana ini sedang dinonaktifkan panitia.");
 const noStorage = () => new ServiceError(503, "Penyimpanan foto belum disiapkan. Hubungi tim CoE.");
 const unknownUpload = () => new ServiceError(403, "Unggahan tidak dikenali. Ulangi dari awal.");
-const closed = { belum: "Slot baru bisa diambil setelah sesi dimulai.", selesai: "Waktu The Time Bank Race sudah habis. Slot tidak bisa diambil lagi." };
+const closed = { belum: "Slot baru bisa diambil setelah sesi dimulai.", selesai: "Waktu Jatim Park Time Bank Race sudah habis. Slot tidak bisa diambil lagi." };
 const trialOf = (context: MainWamContext) => context.settings.mode === "uji";
 const slotGone = () => new ServiceError(409, "Slot wahana ini sudah lepas. Ambil slot lagi lalu kirim foto.");
 

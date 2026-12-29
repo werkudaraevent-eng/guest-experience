@@ -51,7 +51,7 @@ const NOW = new Date("2027-01-07T07:00:00+07:00");
 const points = async (key: "olympics" | "vote" | "adjustment") => (await liveStandings()).map(group => group.scores[key]);
 const fill = async (...winners: [string | null, string | null, string | null][]) => { for (const [i, sportId] of ["renang", "basket", "badminton"].entries()) if (winners[i]) await saveOlympicsResult(me, { sportId, winners: winners[i] }, NOW); };
 
-describe("WAM Olympics in the Klasemen", () => {
+describe("Gelanggang Nusantara in the Klasemen", () => {
   it("counts once every sport is filled in, and follows a corrected juara", async () => {
     await fill([A, B, C], [A, B, C]);
     expect(await points("olympics")).toEqual([0, 0, 0]);
