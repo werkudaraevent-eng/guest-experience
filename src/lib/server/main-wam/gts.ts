@@ -151,10 +151,14 @@ async function trainSeat(employeeId: string): Promise<string> {
   return seats.data.find(seat => trains.has(seat.tripId) && seatPlace(seat.seat))?.seat ?? "";
 }
 
-/** The question of each level for one person: the started ones as saved, the others by seat. */
-function questionsFor(sessionId: string, employeeId: string, seat: string, game: ReturnType<typeof gameOf>, attempts: Row[], spots: Bank["spots"]): Map<number, string> {
+type Player = { id: string; name: string; fullName: string };
+
+/** The question of each level for one person: the started ones as saved, the others by seat. Nobody is asked to guess themselves. */
+function questionsFor(sessionId: string, player: Player, seat: string, game: ReturnType<typeof gameOf>, attempts: Row[], spots: Bank["spots"]): Map<number, string> {
   const taken = new Map(attempts.filter(row => row.session_id === sessionId && spots.has(str(row.spot_id))).map(row => [num(row.level), str(row.spot_id)]));
-  return assignQuestions({ sessionId, employeeId, seat, levels: game.person ? game.levels.map(({ level }) => ({ level, grid: 0 })) : game.levels, pool: game.pool, taken });
+  const own = new Set([player.fullName, player.name].map(plainName).filter(Boolean));
+  const skip = game.person ? game.pool.easy.filter(id => own.has(plainName(spots.get(id)?.name ?? ""))) : [];
+  return assignQuestions({ sessionId, employeeId: player.id, seat, skip, levels: game.person ? game.levels.map(({ level }) => ({ level, grid: 0 })) : game.levels, pool: game.pool, taken });
 }
 
 /** Clues opened in this try; 1 before the migration. */
@@ -243,7 +247,7 @@ export async function loadGts(context: MainWamContext, now = new Date()): Promis
     const id = str(row.id);
     const open = sessionOpen(row, now);
     const game = gameOf(bank, id);
-    const questions = questionsFor(id, viewer.id, seat, game, attempts, bank.spots);
+    const questions = questionsFor(id, viewer, seat, game, attempts, bank.spots);
     const levels = await Promise.all(game.levels.map(async slot => {
       const question = questions.get(slot.level) ?? null;
       const spot = question ? bank.spots.get(question) : undefined;
@@ -315,7 +319,7 @@ export async function playGts(context: MainWamContext, input: GtsPlayInput, now 
   const bank = await readBank([input.sessionId], attempts.map(row => str(row.spot_id)));
   const game = gameOf(bank, input.sessionId);
   const slot = game.levels.find(item => item.level === input.level);
-  const spotId = questionsFor(input.sessionId, viewer.id, seat, game, attempts, bank.spots).get(input.level);
+  const spotId = questionsFor(input.sessionId, viewer, seat, game, attempts, bank.spots).get(input.level);
   const spot = spotId ? bank.spots.get(spotId) : undefined;
   // A turn that was started goes on with the clues it has, also when the panitia are changing them.
   const begun = attempts.some(row => num(row.level) === input.level);
@@ -500,12 +504,12 @@ export async function loadGtsControl(now = new Date()): Promise<GtsControlView> 
         ...(bank.extras.get(id) ?? []).filter(item => spots.get(item.spotId)?.active).map(item => ({ id: item.spotId, hard: item.hard })),
       ];
       const game = gameOf(bank, id);
-      // A bank with fewer photos than levels ends earlier.
-      const playable = questionsFor(id, "", "", game, [], spots).size;
       const players = groups.flatMap(group => group.members.map(({ employeeId }): GtsPlayer => {
         const theirs = own.filter(item => str(item.employee_id) === employeeId);
         const done = theirs.filter(item => item.guessed_spot != null).length;
         const person = people.get(employeeId);
+        // A bank with fewer photos than levels ends earlier, and one sooner for the colleague who is in it.
+        const playable = questionsFor(id, { id: employeeId, name: person?.name ?? "", fullName: person?.fullName ?? "" }, "", game, [], spots).size;
         return {
           id: employeeId, name: person?.fullName || person?.name || "Tanpa nama", group: group.name, seat: seats && shortSeat(seats.get(employeeId) ?? ""),
           state: !theirs.length ? "belum" : done > 0 && done >= playable ? "selesai" : "main", done, of: Math.max(playable, done),
