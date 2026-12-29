@@ -54,6 +54,7 @@ import { demoOn } from "./demo";
 import { mwFail, mwMissing, type DbError } from "./errors";
 import { readNewColumns } from "./kolom-baru";
 import { readAllPages } from "../postgrest";
+import { sharedRead } from "../shared-read";
 import { listGroupsReal } from "./read";
 
 /*
@@ -193,19 +194,26 @@ async function countsFor(base: Base): Promise<KaraokeCounts> {
   return { audience: votes.length - bod, audienceTotal, bod, bodTotal: [...jury].filter(id => !performers.has(id)).length };
 }
 
-/** The participant's view: the performances, the live state, the counts and what I gave the kelompok on stage. */
-export async function karaokeView(context: MainWamContext): Promise<KaraokeView> {
+/** What every phone asks for each few seconds while Karaoke runs, one read for all of them on this server (shared-read.ts), as the stage screen's (layar.ts). */
+const PHONE_SHARE_MS = 1_000;
+const sharedForPhones = sharedRead(readForPhones, PHONE_SHARE_MS);
+async function readForPhones(): Promise<{ saved: Base; counts: KaraokeCounts }> {
+  const saved = await readBase();
+  return { saved, counts: saved.migrated ? await countsFor(roomOf(saved, true)) : EMPTY_COUNTS };
+}
+
+/** The participant's view: the performances, the live state, the counts and what I gave the kelompok on stage. `now`: read for me alone, right after I scored. */
+export async function karaokeView(context: MainWamContext, { now = false } = {}): Promise<KaraokeView> {
   const { viewer } = context;
   const isBod = viewer.roles.includes("bod");
-  const saved = await readBase();
+  const { saved, counts } = await (now ? readForPhones() : sharedForPhones());
   const base = roomOf(saved, true);
   if (!base.turns.length && (await demoOn())) return sampleKaraokeView({ groupName: viewer.group?.name ?? "OPUS", isBod });
   const mineGroup = groupOfPerson(base.groups, viewer.id);
   const turn = base.live.voting ? activeTurn(base.turns, base.live) : null;
-  const [counts, mineR] = await Promise.all([
-    base.migrated ? countsFor(base) : Promise.resolve(EMPTY_COUNTS),
-    turn?.groupId ? readNewColumns(all => db().from("mw_karaoke_votes").select(all).eq("battle_id", turn.id).eq("team_group_id", turn.groupId!).eq("voter_id", viewer.id).maybeSingle(), "is_bod,vocal,stage,teamwork", "creativity") : Promise.resolve({ data: null, error: null }),
-  ]);
+  const mineR = await (
+    turn?.groupId ? readNewColumns(all => db().from("mw_karaoke_votes").select(all).eq("battle_id", turn.id).eq("team_group_id", turn.groupId!).eq("voter_id", viewer.id).maybeSingle(), "is_bod,vocal,stage,teamwork", "creativity") : Promise.resolve({ data: null, error: null })
+  );
   const row = mineR.error ? null : (mineR.data as unknown as Row | null);
   const mine = row ? karaokeMarksOf(row, isBod, criteriaNow(base).list) : null;
   return {
@@ -239,7 +247,7 @@ export async function voteKaraoke(context: MainWamContext, input: KaraokeVoteInp
     updated_at: new Date().toISOString(),
   }, { onConflict: "battle_id,team_group_id,voter_id" });
   if (error) mwFail(error as DbError, KARAOKE_JURY_MIGRATION);
-  return karaokeView(context);
+  return karaokeView(context, { now: true });
 }
 
 /** What the stage screen (or `phone`: the participants' live page) reads. */

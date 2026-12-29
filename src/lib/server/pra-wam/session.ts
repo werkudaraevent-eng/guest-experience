@@ -34,8 +34,9 @@ export type Member = { id: string; name: string; nickname: string; department: s
 async function rolesOfUncached(employeeId: string): Promise<PraWamRole[]> {
   const { data, error } = await createPrivilegedClient().from("pw_roles").select("role").eq("employee_id", employeeId);
   if (error) { if (notMigrated(error)) return []; databaseError(error); }
-  return praWamRoles.filter(role => (data ?? []).some(row => row.role === role));
+  return rolesFrom(data ?? []);
 }
+const rolesFrom = (rows: { role: string }[]): PraWamRole[] => praWamRoles.filter(role => rows.some(row => row.role === role));
 /** Read once per request, however many parts of the page ask. */
 export const rolesOf = cache(rolesOfUncached);
 
@@ -47,15 +48,17 @@ async function currentMemberUncached(): Promise<Member | null> {
   if (!session) return null;
   const columns = "session_version,active,must_change_password,employees(id,full_name,nickname,department,position,active,category)";
   const account = (select: string) => createPrivilegedClient().from("pw_accounts").select(select).eq("employee_id", session.employeeId).maybeSingle();
-  let { data: found, error } = await account(`${columns},photo_key,photo_updated_at`);
+  // The roles come along in the same answer (every page, API and prefetch asks this: one request less each time).
+  let { data: found, error } = await account(`${columns.slice(0, -1)},pw_roles(role)),photo_key,photo_updated_at`);
+  if (error && (notMigrated(error) || photoColumnMissing(error))) ({ data: found, error } = await account(`${columns},photo_key,photo_updated_at`));
   // Before migration 202611040010 there are no photo columns: read the rest, and show initials.
   if (error && photoColumnMissing(error)) ({ data: found, error } = await account(columns));
   if (error) { if (notMigrated(error)) return null; databaseError(error); }
   const data = found as unknown as { session_version: number; active: boolean; must_change_password: boolean; photo_key?: string | null; photo_updated_at?: string | null; employees: unknown } | null;
-  const person = data?.employees as { id: string; full_name: string; nickname: string; department: string; position: string; active: boolean; category?: string } | null;
+  const person = data?.employees as { id: string; full_name: string; nickname: string; department: string; position: string; active: boolean; category?: string; pw_roles?: { role: string }[] | null } | null;
   if (!data || !person || !data.active || !person.active || data.session_version !== session.version) return null;
   return {
-    id: person.id, name: person.full_name, nickname: person.nickname, department: person.department, position: person.position, mustChangePassword: data.must_change_password, roles: await rolesOf(person.id),
+    id: person.id, name: person.full_name, nickname: person.nickname, department: person.department, position: person.position, mustChangePassword: data.must_change_password, roles: person.pw_roles ? rolesFrom(person.pw_roles) : await rolesOf(person.id),
     category: asCategory(person.category),
     photo: photoPath({ id: person.id, photoKey: data.photo_key ?? null, photoUpdatedAt: data.photo_updated_at ?? null }),
   };

@@ -69,6 +69,7 @@
 .dtab[aria-current] .dtabSmall { color: var(--mw-on-primary); }
 .dtabToday::after { content: ""; position: absolute; top: 6px; right: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--mw-primary); }
 .dtabToday[aria-current]::after { background: var(--mw-on-primary); }
+.dtab:has([data-wait]) { border-color: var(--mw-primary); background: var(--mw-surface-2); }
 @media (hover: hover) { .dtab:hover:not([aria-current]) { background: var(--mw-surface-2); } }
 
 /* ── Weather summary card ── */

@@ -8,6 +8,7 @@ import { isWorkshop } from "@/lib/main-wam/spill";
 import { EMPTY_SCORES, teamAverage, type GroupScores, type GroupStanding } from "@/lib/main-wam/klasemen";
 import { SAMPLE_GROUPS_V2 } from "@/lib/main-wam/sample-v2";
 import { readAllPages } from "../postgrest";
+import { sharedRead } from "../shared-read";
 import { createPrivilegedClient } from "../supabase/admin";
 import { demoOn } from "./demo";
 import { allMissions } from "./misi/read";
@@ -41,27 +42,27 @@ import { voteStandings } from "./vote";
  */
 
 const db = () => createPrivilegedClient();
-type Rows<T> = Promise<T[]>;
-const rows = async <T,>(query: PromiseLike<{ data: unknown; error: unknown }>): Rows<T> => {
-  try { const { data, error } = await query; return error ? [] : ((data ?? []) as T[]); } catch { return []; }
-};
-
 type EntryRow = { employee_id: string; points: number | null; kind: string; mission_id: string | null };
 
-async function standingsUncached(room: boolean): Promise<GroupStanding[]> {
-  const groups = (await listGroupsReal().catch(() => ({ data: [] }))).data;
+/** `missed` is called when a read failed and counted as 0. */
+async function standingsUncached(room: boolean, missed: () => void = () => {}): Promise<GroupStanding[]> {
+  const or = <T,>(value: T) => () => { missed(); return value; };
+  const rows = async <T,>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
+    try { const { data, error } = await query; if (error) missed(); return error ? [] : ((data ?? []) as T[]); } catch { missed(); return []; }
+  };
+  const groups = (await listGroupsReal().catch(or({ data: [] }))).data;
   if (!groups.length) {
     if (!(await demoOn())) return [];
     return SAMPLE_GROUPS_V2.map(group => ({ id: group.id, number: group.number, name: group.name, members: group.members.map(m => ({ id: m.id, name: m.name, department: m.department })), scores: { ...group.scores, vote: 0, momen: 0, karbon: 0, olympics: 0 } }));
   }
 
-  const missions = await allMissions().catch(() => ({ data: [] as { id: string; scope?: string }[] }));
+  const missions = await allMissions().catch(or({ data: [] as { id: string; scope?: string }[] }));
   const shared = new Set(missions.data.filter(mission => mission.scope === "kelompok").map(mission => mission.id));
   type Adjustment = { group_id: string; source: string; points: number | null; reason?: string | null };
   const adjusting = rows<Adjustment>(db().from("mw_group_point_adjustments").select("group_id,source,points,reason").limit(20_000));
   const typed = (list: Adjustment[], key: keyof typeof MANUAL_REASON) => list.some(row => row.reason === MANUAL_REASON[key]);
   const [people, gts, bingoCells, bingo, rides, wahana, entries, adjustments, karaokeVotes, karaokeState, votes, olympics, announced] = await Promise.all([
-    mainWamPeople().catch(() => new Map<string, { name: string; department: string }>()),
+    mainWamPeople().catch(or(new Map<string, { name: string; department: string }>())),
     rows<{ group_id: string | null; points: number | null }>(readAllPages<{ group_id: string | null; points: number | null }>((from, to) => db().from("mw_gts_attempts").select("group_id,points").order("id").range(from, to))),
     rows<{ id: string; row_idx: number; col_idx: number; points: number | null }>(db().from("mw_bingo_cells").select("id,row_idx,col_idx,points").order("row_idx").order("col_idx").limit(16)),
     rows<{ group_id: string | null; cell_id: string }>(db().from("mw_bingo_submissions").select("group_id,cell_id").eq("status", "sah").limit(20_000)),
@@ -70,10 +71,10 @@ async function standingsUncached(room: boolean): Promise<GroupStanding[]> {
     rows<EntryRow>(readAllPages<EntryRow>((from, to) => db().from("mw_point_entries").select("employee_id,points,kind,mission_id").order("id").range(from, to))),
     adjusting,
     rows<KaraokeVoteRow>(readKaraokeVotes()),
-    readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, () => null),
-    adjusting.then(list => voteStandings(groups, new Date(), typed(list, "workshop") ? isWorkshop : undefined)).catch(() => new Map<string, number>()),
-    readOlympics().catch(() => null),
-    room ? karaokeAnnounced().catch(() => false) : true,
+    readKaraokeState("include_standings,bod_weight_pct").then(({ data }) => data, or(null)),
+    adjusting.then(list => voteStandings(groups, new Date(), typed(list, "workshop") ? isWorkshop : undefined)).catch(or(new Map<string, number>())),
+    readOlympics().catch(or(null)),
+    room ? karaokeAnnounced().catch(or(false)) : true,
   ]);
 
   const groupOf = new Map<string, string>();
@@ -144,8 +145,11 @@ async function lockedStandings(locked: readonly LockedGroup[]): Promise<GroupSta
   }));
 }
 
+/** The count the app shows, the same for everyone: about 20 reads, shared for a few seconds (shared-read.ts). One with a failed read in it is not kept. */
+const sharedStandings = sharedRead(() => standingsUncached(true, () => sharedStandings.clear()));
+
 /** Every kelompok with its points, in kelompok order (sort with sortStandings): the locked scores once Admin locked them. Once per request. */
 export const groupStandings = cache(async (): Promise<GroupStanding[]> => {
   const { lock } = await awardState();
-  return lock ? lockedStandings(lock.snapshot.groups) : standingsUncached(true);
+  return lock ? lockedStandings(lock.snapshot.groups) : sharedStandings();
 });

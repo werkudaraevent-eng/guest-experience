@@ -359,7 +359,15 @@ describe("Karaoke's second round has its own criteria", () => {
     expect((await server.voteKaraoke(as("e-biru-1"), { turnId: SECOND, creativity: 90, teamwork: 70 })).me?.mine).toEqual({ creativity: 90, teamwork: 70 });
     battleStatus = "berlangsung";
     state = { ...state!, active_battle_id: BATTLE };
+    newRequest(false);
     expect((await server.karaokeView(as("e-biru-1"))).criteria.map(item => item.id)).toEqual(["vocal", "stage"]);
+  });
+
+  it("is read once for all phones that ask in the same second; my own score is read for me", async () => {
+    await server.karaokeView(as("e-biru-1"));
+    newRequest(false, { soon: true });
+    await Promise.all([server.karaokeView(as("e-biru-1")), server.karaokeView(as("e-bod", ["bod"]))]);
+    expect(fake.queries.map(q => q.table)).toEqual(["mw_karaoke_votes", "mw_karaoke_votes"]);
   });
 
   it("mixes each vote by its own round, then averages the two rounds", async () => {

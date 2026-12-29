@@ -23,6 +23,7 @@ const router = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), back: vi.fn(
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/wam2026" }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 

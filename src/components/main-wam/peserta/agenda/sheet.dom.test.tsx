@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: nav.back, replace: nav.replace, push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };

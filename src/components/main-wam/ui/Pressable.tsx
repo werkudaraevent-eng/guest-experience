@@ -31,6 +31,8 @@ export type ActionProps = {
   href?: string;
   /** Opens in a new tab with rel="noopener noreferrer". */
   external?: boolean;
+  /** false: the address is asked for when it is tapped, not as soon as the link is on screen. For a list of links to pages that answer the tap by themselves. */
+  prefetch?: false;
   onClick?: MouseEventHandler<HTMLElement>;
 };
 
@@ -56,12 +58,12 @@ type Props = ActionProps & AriaAttributes & {
  * a <div> when the thing only shows. A disabled link is rendered as a span with aria-disabled, as
  * links cannot be disabled.
  */
-export function Pressable({ href, external, onClick, className, children, disabled, type = "button", staticAs = "div", asButton, ref, ...rest }: Props) {
+export function Pressable({ href, external, prefetch, onClick, className, children, disabled, type = "button", staticAs = "div", asButton, ref, ...rest }: Props) {
   if (href && !disabled) {
     if (external) {
       return <a ref={ref as Ref<HTMLAnchorElement>} href={href} target="_blank" rel="noopener noreferrer" className={className} onClick={onClick} {...rest}>{children}</a>;
     }
-    return <Link ref={ref as Ref<HTMLAnchorElement>} href={href} className={className} onClick={onClick} {...rest}>{children}</Link>;
+    return <Link ref={ref as Ref<HTMLAnchorElement>} href={href} prefetch={prefetch} className={className} onClick={onClick} {...rest}>{children}</Link>;
   }
   if (href && disabled) {
     return <span ref={ref as Ref<HTMLSpanElement>} className={className} aria-disabled="true" {...rest}>{children}</span>;

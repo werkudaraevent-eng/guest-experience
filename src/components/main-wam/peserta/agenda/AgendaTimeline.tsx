@@ -64,7 +64,8 @@ export function AgendaTimeline({ rows, label, dayNumber = 2 }: { rows: AgendaRow
           )}
         </div>
         <div className={css.card}>
-          <Pressable href={cancelled ? undefined : mainWamPath.session(row.id)} className={css.cardLink}>
+          {/* Not prefetched: a day has up to 24 sessions, each asked the server again after every change of the schedule. SessionSheetPending answers the tap at once. */}
+          <Pressable href={cancelled ? undefined : mainWamPath.session(row.id)} prefetch={false} className={css.cardLink}>
             <span className={css.cardHead}>
               <span className={css.title}>{row.title}</span>
               {!cancelled && <ChevronRight className={css.chev} aria-hidden />}

@@ -19,7 +19,7 @@ import { mainWamHidden } from "../main-wam-visibility";
 import { demoOn } from "./demo";
 import { mwFail, mwMissing } from "./errors";
 import { mainWamEventPeople } from "./people";
-import { readMainWamSettings, testerIds } from "./settings";
+import { readMainWamSettingsNow, testerIds } from "./settings";
 
 /*
  * Main WAM's notes on WAM's one inbox (docs/main-wam/KONTRAK.md §4): a note is a pw_announcements
@@ -44,7 +44,7 @@ async function wamEventId(): Promise<string> {
  * never Pra WAM's committee or admins by their role).
  */
 export async function mainWamAudience(settings?: MainWamSettings): Promise<string[]> {
-  const [{ mode }, people, hidden] = await Promise.all([settings ?? readMainWamSettings(), mainWamEventPeople(), mainWamHidden()]);
+  const [{ mode }, people, hidden] = await Promise.all([settings ?? readMainWamSettingsNow(), mainWamEventPeople(), mainWamHidden()]);
   if (mode === "semua" && !hidden) return [...people.accounts];
   const listed = await testerIds();
   return people.accounts.filter(id => listed.has(id) || people.panitia.has(id));
@@ -110,7 +110,7 @@ export async function sendMainWamNote(input: NoteInput): Promise<number> {
  * goes after the response). `delivery.sent` and friends count phones, `withoutPhone` the people with none.
  */
 export async function sendMainWamNoteDetailed(input: NoteInput): Promise<{ id: string; audience: string; count: number; delivery: DeliveryResult | null }> {
-  const settings = await readMainWamSettings();
+  const settings = await readMainWamSettingsNow();
   const [resolved, within, eventId, hidden] = await Promise.all([
     "audience" in input.to ? resolveAudience(input.to.audience, settings) : { ids: input.to.people, label: input.to.label, dropped: 0 },
     "audience" in input.to ? null : mainWamAudience(settings).then(ids => new Set(ids)),

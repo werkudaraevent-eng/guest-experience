@@ -7,7 +7,7 @@ import { WAM_EVENT_ADMIN_LABEL } from "@/lib/admin-access";
 import { requireAdminPage } from "@/lib/server/admin-session";
 import { isSupabaseConfigured } from "@/lib/server/config";
 import { mealsBoard } from "@/lib/server/main-wam/makan";
-import { readMainWamSettings } from "@/lib/server/main-wam/settings";
+import { readMainWamSettingsNow } from "@/lib/server/main-wam/settings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Menu makan · ${WAM_EVENT_ADMIN_LABEL}` };
@@ -16,7 +16,7 @@ export const metadata = { title: `Menu makan · ${WAM_EVENT_ADMIN_LABEL}` };
 export default async function MealsAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
-  const initial = await readMainWamSettings().then(settings => mealsBoard(settings, new Date())).catch(() => null);
+  const initial = await readMainWamSettingsNow().then(settings => mealsBoard(settings, new Date())).catch(() => null);
   return <WamAcaraFrame current="makan">
     <PageHeader crumbs={wamAcaraCrumbs("makan")} title="Menu makan" subtitle="Vote menu makan Day 1, Day 2, dan Day 4." />
     <MealsAdmin initial={initial} />

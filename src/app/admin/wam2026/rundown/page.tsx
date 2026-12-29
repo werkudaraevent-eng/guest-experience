@@ -10,7 +10,7 @@ import { adminPeople } from "@/lib/server/main-wam/admin/common";
 import { adminChecklists } from "@/lib/server/main-wam/admin/ceklis";
 import { adminSessions } from "@/lib/server/main-wam/admin/sessions";
 import { listGuides, rundownLogReal as rundownLog } from "@/lib/server/main-wam/read";
-import { mainWamSettingsState, readMainWamSettings } from "@/lib/server/main-wam/settings";
+import { mainWamSettingsState, readMainWamSettingsNow } from "@/lib/server/main-wam/settings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Rundown · ${WAM_EVENT_ADMIN_LABEL}` };
@@ -23,7 +23,7 @@ export default async function RundownAdminPage() {
   await requireAdminPage();
   if (!isSupabaseConfigured()) return <AdminShell><SetupNotice /></AdminShell>;
   const [settings, sessions, guides, log, people, checklists] = await Promise.all([
-    mainWamSettingsState().catch(() => readMainWamSettings()),
+    mainWamSettingsState().catch(() => readMainWamSettingsNow()),
     adminSessions(),
     listGuides(true).catch(() => ({ data: [], migrated: false })),
     rundownLog(undefined, 300).catch(() => ({ data: [], migrated: false })),

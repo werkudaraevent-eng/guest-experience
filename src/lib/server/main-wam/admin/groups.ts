@@ -5,6 +5,7 @@ import { ACTIVITY_GROUP_COLUMNS, activityGroupFromRow, GROUP_COLUMNS, GROUP_COLU
 import type { MwActivityGroup, MwGroup } from "@/lib/main-wam/types";
 import { isSupabaseConfigured, ServiceError } from "../../config";
 import { mwMissing, type Read } from "../errors";
+import { viewerGroupsChanged } from "../viewer";
 import { adminFail, adminWaiting, assertPeople, db, rpcFail } from "./common";
 
 /*
@@ -23,7 +24,9 @@ export async function adminGroups(): Promise<Read<MwGroup[]>> {
   if (error) { if (mwMissing(error)) return { data: [], migrated: false }; adminFail(error); }
   return { data: ((data ?? []) as unknown as Record<string, unknown>[]).map(row => groupFromRow(row)), migrated: true };
 }
+/** After a write: the kelompok as they are now, and the app's own shared copy let go. */
 async function groupsOrWait(): Promise<MwGroup[]> {
+  viewerGroupsChanged();
   const { data, migrated } = await adminGroups();
   if (!migrated) throw adminWaiting();
   return data;

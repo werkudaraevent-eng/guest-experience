@@ -1189,3 +1189,13 @@ Pemilik: "apakah notifikasi bisa kita kasi getar atau bunyi seperti prioritas". 
 - **Jam tenang 21.00–06.00 tidak berubah.**
 - **Batas web**: aplikasi tidak bisa memilih nada, menembus mode senyap atau Jangan Ganggu, atau memaksa HP. Sejak Android 8 kuat getar dan bunyi ditentukan kategori notifikasi di setelan HP; Chrome hanya meminta. iPhone mengabaikan pola getar. Karena itu Pengaturan → Notifikasi menampilkan **Supaya bunyi dan getar**, tiga langkah sesuai perangkatnya (`peserta.loud.*`), hanya saat notifikasi aktif.
 - **Belum diuji di HP asli**: bunyi dan getar nyata; tes otomatis memakai service worker tiruan.
+
+## Pembacaan bersama dan prefetch (29 Des 2026, aplikasi lemot)
+- Penyebab: 29 Des sore, sekitar 2.900 permintaan per menit ke API Supabase dan jawabannya mengantre. Lebih dari setengahnya
+  gerbang yang membaca ulang fakta yang sama, dan yang paling sering memanggilnya adalah prefetch tiap kartu sesi Agenda.
+- `sharedRead` (`src/lib/server/shared-read.ts`): satu jawaban untuk semua orang selama 5 detik per server. Dipakai pengaturan,
+  penguji, Panitia WAM, kelompok, tema, kata versi jadwal, hitungan Klasemen di aplikasi, dan (1 detik) Karaoke di HP.
+- Hanya untuk yang sama bagi semua orang dan hanya untuk ditampilkan. Yang menyimpan, layar Admin, dan kunci skor membaca
+  langsung (`readMainWamSettingsNow`, `liveStandings`). Penulis memanggil `clear()`; server lain menyusul paling lama 5 detik.
+- Daftar panjang dan tab hari memakai `prefetch={false}` di `Pressable` atau `Link`: isinya diminta saat diketuk. Menu bawah tetap
+  prefetch. Jadwal yang berubah membuat semua HP memuat ulang, jadi prefetch per kartu dikalikan jumlah HP.
