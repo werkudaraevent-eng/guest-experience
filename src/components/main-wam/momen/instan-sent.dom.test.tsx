@@ -84,6 +84,18 @@ describe("after an Instan is sent", () => {
     expect(push).toHaveBeenCalledWith(mainWamPath.camera({ ke: "instan" }));
   });
 
+  it("without a pause Batalkan still gives way to \"Ambil lagi\" while the popup stays open", () => {
+    vi.useFakeTimers();
+    try {
+      tell(0, false, 0);
+      render(page());
+      expect(screen.getByRole("button", { name: "Batalkan" })).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(6_000); });
+      expect(screen.queryByRole("button", { name: "Batalkan" })).toBeNull();
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "Ambil lagi" }).disabled).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("without a signal it says the photo is kept and goes later", () => {
     tell(0, true);
     render(page());

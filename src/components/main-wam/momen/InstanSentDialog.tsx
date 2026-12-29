@@ -30,14 +30,16 @@ export function InstanSentDialog({ sent, onClose, onUndo, onAgain, demoNow }: {
   const paused = sent.next > sent.at;
   const left = Math.max(0, sent.next - now);
   const waiting = left > 0;
+  const canUndo = now - sent.at < UNDO_MS;
+  // The clock runs for Batalkan's five seconds too, also when there is no pause to count.
+  const ticking = waiting || canUndo;
   useEffect(() => {
-    if (!waiting || demoNow !== undefined) return;
+    if (!ticking || demoNow !== undefined) return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [waiting, demoNow]);
+  }, [ticking, demoNow]);
   const see = useRef<HTMLButtonElement>(null);
   const { dialogRef, titleRef, onKeyDown, onCancel, onBackdropPointerDown, onBackdropClick } = useModal({ open: true, onClose, initialFocus: see });
-  const canUndo = now - sent.at < UNDO_MS;
   const Mark = sent.deferred ? CloudOff : Check;
   return <dialog ref={dialogRef} className={`${card.dialog} ${css.dialog}`} aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`}
     onKeyDown={onKeyDown} onCancel={onCancel} onPointerDown={onBackdropPointerDown} onClick={onBackdropClick}>
