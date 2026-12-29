@@ -20,9 +20,12 @@ import { SAMPLE_MOMEN_COMMENTS } from "@/lib/main-wam/sample-v2";
 import { CommentsSheet } from "./CommentsSheet";
 import { DeletePhotoDialog, PhotoOptionsSheet, refusedForGood, ReportSheet } from "./MomenSheets";
 import { ReactionCluster, ReactionPickerSheet, ReactorsSheet } from "./Reactions";
+import { InstanSentDialog } from "./InstanSentDialog";
+import { instanSent, type InstanSent } from "./instanSent";
 import { openSeenQueue } from "./seenSender";
 import { StackDeck } from "./StackDeck";
 import { MomenQueueRunner } from "./upload/QueueRunner";
+import { momenQueue } from "./upload/sender";
 import css from "./momen.module.css";
 
 /** The line under the owner's name: the known place (never an exact position) and the time it was taken, HH.MM WIB. */
@@ -63,7 +66,7 @@ export type MomenStackProps = {
   /** Dev preview only: a fixed state to look at (a sheet open, offline, loading, …), no network. */
   demo?: StackDemo;
 };
-export type StackDemo = { sheet?: "pilihan" | "lapor" | "hapus" | "daftar"; hiddenForMe?: boolean; offline?: boolean; loading?: boolean; hint?: boolean; /** The list "who reacted" the sheet shows (no network). */ reactors?: Reactor[] | "memuat" | "gagal" };
+export type StackDemo = { sheet?: "pilihan" | "lapor" | "hapus" | "daftar"; hiddenForMe?: boolean; offline?: boolean; loading?: boolean; hint?: boolean; /** The list "who reacted" the sheet shows (no network). */ reactors?: Reactor[] | "memuat" | "gagal"; /** The popup after an Instan was sent, on a clock that stands still. */ sent?: { sent: InstanSent; now: number } };
 
 const HINT_KEY = "mw-momen-geser";
 /** How often the "seen all" panel looks for new photos (ms). */
@@ -84,6 +87,7 @@ function readFlag(key: string): boolean {
  * yet: a photo that was in front counts as seen. At the end "Kamu sudah lihat semua" with Buka Timeline, and a photo that
  * comes in later appears there as new (a light poll).
  * The same screen shows a Timeline post opened by itself (a toast, a note, ?foto=): then with its status and comments.
+ * Back from the camera with an Instan just sent, a popup says so and, once the server has it, it leads the stack.
  * One reaction per person, a tap on the same emoji takes it back, a double tap on the photo is the red heart. "…" on the
  * photo: Laporkan foto (M04) or Hapus foto (one's own). The server gave the first page; more pages come five cards
  * ahead; seen photos are told to the server in small batches.
@@ -196,6 +200,48 @@ export function MomenStack(props: MomenStackProps) {
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", visible); window.removeEventListener("online", back); };
   }, [waitingForNew, lihat]);
 
+  /*
+   * An Instan just sent from the camera (instanSent): the popup, and the photo itself in front once the server has it. The list
+   * is read again then, so what was seen before the camera does not come back; a person already swiping keeps their place.
+   */
+  const told = useSyncExternalStore(instanSent.subscribe, instanSent.get, () => null);
+  const sent = instan && !demo ? told : null;
+  const [arriving, setArriving] = useState<string | null>(null);
+  if (sent && sent.clientId !== arriving) setArriving(sent.clientId);
+  useEffect(() => { if (instan && !demo) instanSent.visit(); }, [instan, demo]);
+  const swiped = useRef(false);
+  const arrived = useRef<string | null>(null);
+  useEffect(() => {
+    if (!arriving) return;
+    let alive = true;
+    // Refused after all: the popup makes way for the message that says so, with Coba lagi (MomenQueueRunner).
+    const off = momenQueue().onEvent(event => { if (event.type !== "sent" && event.item.clientId === arriving) instanSent.clear(); });
+    void (async () => {
+      const id = await momenQueue().sentId(arriving, 60_000);
+      if (!id || !alive) return;
+      try {
+        const { data } = await praWamRequest<FeedAnswer>(mainWamApi.photos({ lihat: "instan", sebelum: "b~" }));
+        if (!alive || swiped.current) return;
+        const fresh = data.items.filter(item => item.id === id || (!item.seen && !seenQueue.current?.has(item.id)));
+        if (!fresh.length) return;
+        arrived.current = id;
+        setItems(fresh);
+        setIndex(0);
+        setNext(data.next);
+        setTotal(data.total ?? fresh.length);
+      } catch { /* the photo is sent; it shows at the next visit */ }
+    })();
+    return () => { alive = false; off(); };
+  }, [arriving]);
+  function undoSent(clientId: string) {
+    void momenQueue().cancel(clientId);
+    instanSent.clear();
+    setArriving(null);
+    const id = arrived.current;
+    if (id) setItems(list => list.filter(item => item.id !== id));
+    toast.show({ text: t("momen.cam.cancelledOne"), tone: "info", duration: 3000 });
+  }
+
   /* More photos, five cards ahead (keyset cursor from the server). */
   const loadMore = useCallback(async () => {
     if (!next || loading) return;
@@ -213,6 +259,7 @@ export function MomenStack(props: MomenStackProps) {
   useEffect(() => { if (!demo && next && !loading && !loadError && items.length - index <= 5) void loadMore(); }, [items.length, index, next, loading, loadError, loadMore, demo]);
 
   function move(to: number, how: "swipe" | "key") {
+    swiped.current = true;
     setIndex(to);
     if (how !== "swipe") setSpoken(to >= items.length ? t("momen.stack.seenAll") : stackCountSpoken(mode, props.offset + to, total, lang));
     if (!hintSeen) { setHintSeen(true); try { window.localStorage.setItem(HINT_KEY, "1"); } catch { /* not kept */ } }
@@ -372,6 +419,8 @@ export function MomenStack(props: MomenStackProps) {
     {current && <PhotoOptionsSheet open={sheet === "pilihan"} onClose={() => setSheet(null)} owner={current.owner.name} mine={current.mine} save={saveOf(current)}
       onReport={() => setSheet("lapor")} onDelete={() => setSheet("hapus")} />}
     {current && !current.mine && <ReactionPickerSheet open={sheet === "reaksi"} onClose={() => setSheet(null)} chosen={chosen} onPick={emoji => void react(current, emoji)} />}
+    {(sent ?? demo?.sent) && <InstanSentDialog key={(sent ?? demo!.sent!.sent).clientId} sent={sent ?? demo!.sent!.sent} demoNow={demo?.sent?.now} onClose={instanSent.clear}
+      onUndo={() => undoSent((sent ?? demo!.sent!.sent).clientId)} onAgain={() => { instanSent.clear(); router.push(cameraHref); }} />}
     <ReportSheet open={sheet === "lapor"} onClose={() => setSheet(null)} onSubmit={report} />
     <DeletePhotoDialog open={sheet === "hapus"} busy={deleting} mozaik={mozaik} onCancel={() => setSheet(null)} onConfirm={removeMine} />
   </>;

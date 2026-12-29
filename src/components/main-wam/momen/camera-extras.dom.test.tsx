@@ -17,8 +17,8 @@ import { ToastProvider } from "@/components/main-wam/ui";
  * detection found after Kirim: "Fotomu otomatis diajukan ..." with Tarik, or a suggestion with Ajukan. The editor itself: photo-editor.dom.test.tsx.
  */
 
-const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push, back: vi.fn(), refresh: vi.fn() }), usePathname: () => "/wam2026/momen/kamera" }));
+const push = vi.fn(), replace = vi.fn(), back = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push, back, refresh: vi.fn() }), usePathname: () => "/wam2026/momen/kamera" }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/components/main-wam/theme/font", () => ({ mainWamFontVars: "" }));
 // A phone's camera is not in jsdom: a shot is three small blobs.
@@ -46,6 +46,7 @@ const request = vi.hoisted(() => vi.fn());
 vi.mock("@/components/main-wam/misi/request", () => ({ misiRequest: request, errorText: () => "Gagal." }));
 
 const { CameraScreen } = await import("./CameraScreen");
+const { instanSent } = await import("./instanSent");
 
 const SARI: TagCandidate = { id: "22222222-2222-4222-8222-222222222222", name: "Sari", department: "HRGA", bod: false, seatmate: false, roommate: true };
 const BIMA: TagCandidate = { id: "33333333-3333-4333-8333-333333333333", name: "Bima", department: "Finance", bod: false, seatmate: false, roommate: false };
@@ -69,7 +70,7 @@ function geolocation(permission: PermissionState) {
   Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async ({ name }: { name: string }) => ({ state: name === "geolocation" ? permission : "prompt" }) } });
 }
 const fix = (at = 0) => act(async () => { watchers.forEach(watcher => watcher.ok({ coords: { latitude: GEO.latitude, longitude: GEO.longitude, accuracy: GEO.accuracy }, timestamp: at } as GeolocationPosition)); });
-beforeEach(() => { queue.added = []; queue.cancelled = []; queue.sent = "photo-1"; push.mockClear(); request.mockReset(); cleared.mockClear(); window.localStorage.clear(); window.localStorage.setItem("mw-momen-kamera", "izin"); window.localStorage.setItem("mw-momen-tag", "tidak"); geolocation("prompt"); });
+beforeEach(() => { queue.added = []; queue.cancelled = []; queue.sent = "photo-1"; push.mockClear(); replace.mockClear(); back.mockClear(); instanSent.clear(); request.mockReset(); cleared.mockClear(); window.localStorage.clear(); window.localStorage.setItem("mw-momen-kamera", "izin"); window.localStorage.setItem("mw-momen-tag", "tidak"); geolocation("prompt"); });
 afterEach(() => { cleanup(); setActiveLang("id"); vi.useRealTimers(); });
 
 const camera = (props: { candidates?: TagCandidate[]; detect?: boolean; demo?: Parameters<typeof CameraScreen>[0]["demo"] }) => <LangProvider lang="id"><ToastProvider>
@@ -262,11 +263,11 @@ describe("what detection found, told after the photo is sent", () => {
 });
 
 describe("the camera opened from Instan", () => {
-  const instan = (nextAt: string | null = null) => <LangProvider lang="id"><ToastProvider>
-    <CameraScreen sessions={sampleSessions} nowIso={new Date().toISOString()} absen migrated initialSession={null} candidates={[SARI]} detect instan={{ nextAt }} /></ToastProvider></LangProvider>;
+  const instan = (nextAt: string | null = null, gapMinutes = 5) => <LangProvider lang="id"><ToastProvider>
+    <CameraScreen sessions={sampleSessions} nowIso={new Date().toISOString()} absen migrated initialSession={null} candidates={[SARI]} detect instan={{ nextAt, gapMinutes }} /></ToastProvider></LangProvider>;
   const shutter = () => screen.getByRole<HTMLButtonElement>("button", { name: "Ambil Instan, langsung terkirim ke semua peserta" });
 
-  it("sends the shot at once: no editor, no text card, nothing written on it; then five minutes until the next, and Batalkan gives the turn back", async () => {
+  it("sends the shot at once: no editor, no text card, nothing written on it; then back to Instan", async () => {
     render(instan());
     expect(screen.queryByRole("radiogroup", { name: "Jenis posting" })).toBeNull();
     expect(document.querySelector<HTMLInputElement>("input[type=file]:not([capture])")!.multiple).toBe(false);
@@ -275,17 +276,28 @@ describe("the camera opened from Instan", () => {
     await waitFor(() => expect(queue.added).toHaveLength(1));
     expect(screen.queryByRole("dialog", { name: "Posting baru" })).toBeNull();
     expect(queue.added[0]).toEqual([expect.objectContaining({ instan: true, caption: null, tags: [], geo: null, sessionId: null })]);
-    expect(await screen.findByText("Instan terkirim")).toBeTruthy();
-    expect(screen.getByText(/^Instan berikutnya [45]\.\d\d lagi$/)).toBeTruthy();
-    expect(shutter().disabled).toBe(true);
+    // Back to Instan, which says the rest (instan-sent.dom.test.tsx); nothing is left to do on the camera.
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(mainWamPath.instan()));
+    expect(back).not.toHaveBeenCalled();
+    expect(screen.queryByText("Instan terkirim")).toBeNull();
+    expect(instanSent.get()).toMatchObject({ clientId: (queue.added[0][0] as QueueItem).clientId, thumb: "blob:foto", deferred: false });
+    expect(instanSent.get()!.next - instanSent.get()!.at).toBe(5 * 60_000);
     await shoot();
     expect(queue.added).toHaveLength(1);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Batalkan" })); });
-    expect(queue.cancelled).toHaveLength(1);
-    await waitFor(() => expect(shutter().disabled).toBe(false));
   });
 
-  it("waits for what is left of the five minutes the server says", async () => {
+  it("goes back one step when Instan is the screen it was opened from, so Back never meets Instan twice", async () => {
+    instanSent.visit();
+    render(instan(null, 10));
+    await waitFor(() => expect(shutter().disabled).toBe(false));
+    await shoot();
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(replace).not.toHaveBeenCalled();
+    // The popup counts the pause Admin set.
+    expect(instanSent.get()!.next - instanSent.get()!.at).toBe(10 * 60_000);
+  });
+
+  it("waits for what is left of the pause the server says", async () => {
     render(instan(new Date(Date.now() + 120_000).toISOString()));
     expect(await screen.findByText(/^Instan berikutnya (2\.00|1\.5\d) lagi$/)).toBeTruthy();
     expect(shutter().disabled).toBe(true);

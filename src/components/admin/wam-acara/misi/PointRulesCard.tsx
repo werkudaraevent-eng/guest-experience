@@ -22,7 +22,7 @@ type Draft = Record<Key, string>;
 const FIELDS: { key: Key; label: string; hint: string; max: number }[] = [
   { key: "momenPoints", label: "Poin tiap posting Momen", hint: `Bawaan ${DEFAULT_POINT_RULES.momenPoints}.`, max: 1000 },
   { key: "momenCooldownMin", label: "Jeda antar posting yang dapat poin (menit)", hint: `Bawaan ${DEFAULT_POINT_RULES.momenCooldownMin}. Posting di dalam jeda tetap tampil, tanpa poin.`, max: 1440 },
-  { key: "instanPoints", label: "Poin tiap Instan", hint: `Bawaan ${DEFAULT_POINT_RULES.instanPoints}. Instan bisa dikirim tiap 5 menit, jadi biasanya lebih kecil dari posting.`, max: 100 },
+  { key: "instanPoints", label: "Poin tiap Instan", hint: `Bawaan ${DEFAULT_POINT_RULES.instanPoints}. Instan bisa dikirim lebih sering, jadi biasanya lebih kecil dari posting.`, max: 100 },
   { key: "instanDailyMax", label: "Batas poin Instan per hari", hint: `Bawaan ${DEFAULT_POINT_RULES.instanDailyMax} per orang. Isi 0 untuk mematikan.`, max: 1000 },
   { key: "gratitudeMin", label: "Bonus gratitude minimum", hint: `Bawaan ${DEFAULT_POINT_RULES.gratitudeMin}.`, max: 1000 },
   { key: "gratitudeMax", label: "Bonus gratitude maksimum", hint: `Bawaan ${DEFAULT_POINT_RULES.gratitudeMax}.`, max: 1000 },
