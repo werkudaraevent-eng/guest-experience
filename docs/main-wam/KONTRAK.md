@@ -1120,6 +1120,16 @@ Permintaan pemilik: satu saklar di Admin supaya Gelar Karya tidak terbaca pesert
 - **HP yang sedang terbuka** memuat ulang sendiri dalam setengah menit: kata versi jadwal memuat keadaan saklar.
 - Kode baru yang butuh judul atau keterangan sesi untuk peserta membacanya lewat `read.ts`, bukan langsung dari `mw_sessions` (dijaga `spill-server.test.ts`).
 
+## The Pasar Loop + AI Lab: panduan dan worksheet (29 Des 2026, permintaan pemilik)
+
+- **Tempat**: `/wam2026/pasar` (`mainWamPath.pasar`), dibuka dari Detail sesi pasar dan sesi presentasinya. Sesinya dikenali dari judul (`isPasarSession`, `src/lib/main-wam/pasar.ts`): nama baru dan nama lama.
+- **Isi**: Panduan (tugas, yang dianalisis, di pasar, mengolah dengan AI) dan Worksheet 12 pertanyaan dalam tiga bagian. Kata-katanya di `i18n/id/pasar.ts` dan `i18n/en/pasar.ts`. Halaman ini tidak membahas cara karyanya dinilai; dijaga `pasar.test.ts`.
+- **Satu worksheet per kelompok**, diisi semua anggotanya. CoE dan orang tanpa kelompok hanya membaca Panduan.
+- **Simpanan, tanpa migrasi**: `pw_settings` `mwp_<id kelompok tanpa tanda hubung>_<nomor pertanyaan>`, satu baris per jawaban. Nomor pertanyaan tidak boleh ditukar; hanya boleh ditambah.
+- **Dua anggota bersamaan**: simpanan menyebut jawaban yang dilihatnya (`seen`). Kalau sudah diganti orang lain, server menjawab 409, layar menampilkan jawaban terbaru, dan ketikan tidak hilang. Layar membaca ulang tiap 45 sampai 60 detik selama Worksheet terlihat.
+- **Saklar spill tertutup**: tombolnya tidak ada, halaman dan API tidak ditemukan. Panitia WAM (hak `kelola`) tetap bisa membukanya, dengan keterangan bahwa peserta belum melihatnya.
+- Pratinjau: `/dev-preview/wam2026/peserta/pasar?lihat=worksheet&varian=kosong|juri|tutup`.
+
 ## Vote menu makan (28 Des 2026, permintaan pemilik)
 
 Setiap peserta memilih makan untuk Makan Malam Day 1, Makan Siang Day 2, dan Makan Siang Day 4 di satu halaman (`mainWamPath.meals`, `/wam2026/makan`). Migrasi `202612280080_main_wam_vote_makan.sql`; sebelum dijalankan vote tidak tampil di mana pun.

@@ -617,6 +617,8 @@ export const mainWamPath = {
   teamPoints: `${MAIN_WAM_PATH}/saya/kelompok/poin`,
   /** Hasil WAM Olympics (owner, 29 Dec 2026): the medal table and who won each sport, opened from Detail sesi. */
   olympicsResults: `${MAIN_WAM_PATH}/olympics`,
+  /** The Pasar Loop + AI Lab (owner, 29 Dec 2026): the guide and the kelompok's worksheet, opened from Detail sesi. */
+  pasar: `${MAIN_WAM_PATH}/pasar`,
   /** Dresscode dan bawaan (23 Dec 2026): what to wear at each activity and what to bring; `activity` jumps to its section (#award). */
   dresscode: (activity?: string) => `${MAIN_WAM_PATH}/dresscode${activity ? `#${enc(activity)}` : ""}`,
   /** Pilihan peserta (21c): the choices that reached me (open first), and one choice to answer. */
@@ -867,6 +869,9 @@ export const mainWamApi = {
   freePhotoConfirm: (venue: string) => `${MAIN_WAM_API}/foto-bebas/${enc(venue)}/kirim`,
   /** GET: the ones waiting; POST {id, status, note?}: decide on one (panitia). */
   freeReview: (venue: string) => `${MAIN_WAM_API}/kelola/foto-bebas/${enc(venue)}`,
+
+  /** GET: my kelompok's worksheet of The Pasar Loop + AI Lab; PUT {question, text, seen}: one answer. */
+  pasar: `${MAIN_WAM_API}/pasar`,
 
   /* WAM Olympics and Nilai manual */
   /** GET: the medal table and who won each sport, for everyone signed in. */
