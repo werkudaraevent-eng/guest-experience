@@ -1,5 +1,5 @@
 /*
- * Tanya AI, asisten Ema (24 Des 2026): tombol di Beranda, baris di Panduan dan bantuan, dan lembar percakapannya. Keys `tanya.*`;
+ * Tanya AI, asisten Moxy (24 Des 2026, bernama Ema sampai 29 Des): tombol di Beranda, baris di Panduan dan bantuan, dan lembar percakapannya. Keys `tanya.*`;
  * en/tanya.ts memuat kunci yang sama dalam bahasa Inggris. Pertanyaan pembuka per peran ada di src/lib/main-wam/tanya.ts.
  */
 export const idTanya = {

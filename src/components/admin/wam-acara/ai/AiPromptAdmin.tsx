@@ -20,7 +20,7 @@ const DEFAULT_PROMPTS: AiPromptConfig[] = AI_PROMPT_TASKS.map(key => DEFAULT_AI_
 const TEXT_TASKS: readonly AiPromptTask[] = ["momen_gratitude", "tanya_wam"];
 const THRESHOLD_HINT: Partial<Record<AiPromptTask, string>> = {
   momen_gratitude: "Skor dari ambang tinjauan ke atas memberi bonus gratitude. Ambang lolos otomatis tidak dipakai. Besar bonus diatur di Misi, Pengaturan, Aturan poin.",
-  tanya_wam: "Kedua ambang tidak dipakai. Matikan centang untuk menyembunyikan Tanya Ema di aplikasi. Prompt ini hanya mengatur gaya menjawab.",
+  tanya_wam: "Kedua ambang tidak dipakai. Matikan centang untuk menyembunyikan Tanya Moxy di aplikasi. Prompt ini hanya mengatur gaya menjawab.",
 };
 
 export function AiPromptAdmin({ initial = DEFAULT_PROMPTS, status, preview = false }: {

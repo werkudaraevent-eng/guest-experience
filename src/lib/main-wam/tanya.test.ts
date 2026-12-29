@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { t } from "./i18n";
-import { EMA_NAME, TANYA_ROLES, TANYA_STARTERS, historyFor, tanyaRoleOf, tanyaSchema } from "./tanya";
+import { MOXY_NAME, TANYA_ROLES, TANYA_STARTERS, historyFor, tanyaRoleOf, tanyaSchema } from "./tanya";
 
-/* The shared parts of Tanya Ema: the body the server accepts, who counts as which role, the last 2 turns, the starters. */
+/* The shared parts of Tanya Moxy: the body the server accepts, who counts as which role, the last 2 turns, the starters. */
 
-describe("Tanya Ema: shared rules", () => {
+describe("Tanya Moxy: shared rules", () => {
   it("accepts a question of 2 to 500 characters with at most 2 turns before it, nothing else", () => {
     expect(tanyaSchema.safeParse({ question: "Halo" }).success).toBe(true);
     expect(tanyaSchema.safeParse({ question: " a " }).success).toBe(false);
@@ -32,6 +32,6 @@ describe("Tanya Ema: shared rules", () => {
       expect(TANYA_STARTERS[role].length).toBeLessThanOrEqual(4);
       for (const key of TANYA_STARTERS[role]) expect(t("en", key)).not.toBe(t("id", key));
     }
-    expect(EMA_NAME).toBe("Ema");
+    expect(MOXY_NAME).toBe("Moxy");
   });
 });

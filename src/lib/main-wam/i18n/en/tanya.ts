@@ -1,4 +1,4 @@
-/* Ask Ema (Tanya AI) in English: the same keys as id/tanya.ts. */
+/* Ask Moxy (Tanya AI) in English: the same keys as id/tanya.ts. */
 export const enTanya = {
   "tanya.button": "Ask {name}",
   "tanya.subtitle": "WAM 2026 AI assistant",

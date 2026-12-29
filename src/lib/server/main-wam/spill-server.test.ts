@@ -5,7 +5,7 @@ import type { MainWamContext } from "./gate";
 import { fake, newRequest, type Query } from "./fake-db.test-helper";
 
 /*
- * Spill Gelar Karya on the server: while it is closed, the readers behind Agenda, Detail sesi, Beranda, Ema, Panduan and
+ * Spill Gelar Karya on the server: while it is closed, the readers behind Agenda, Detail sesi, Beranda, Moxy, Panduan and
  * Vote give the short text, Admin's reader gives the full one, and opening it moves the word open phones ask for.
  */
 

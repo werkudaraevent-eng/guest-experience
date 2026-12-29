@@ -7,7 +7,7 @@ import { TANYA_STARTERS, type TanyaRole, type TanyaTurn } from "@/lib/main-wam/t
 import { mainWamApi } from "@/lib/routes";
 import { TanyaSheet, type AnswerWith } from "./TanyaAi";
 
-/* Tanya Ema's sheet: Ema greets, the role's starters, an answer next to Ema's avatar, the last 2 turns, and nothing kept after closing. Fake data. */
+/* Tanya Moxy's sheet: Moxy greets, the role's starters, an answer next to Moxy's avatar, the last 2 turns, and nothing kept after closing. Fake data. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
@@ -29,11 +29,11 @@ const starter = (role: TanyaRole, index = 0) => t("id", TANYA_STARTERS[role][ind
 const field = () => screen.getByLabelText(t("id", "tanya.field"));
 const send = () => screen.getByRole("button", { name: t("id", "tanya.send") }) as HTMLButtonElement;
 
-describe("Tanya Ema", () => {
-  it("greets as Ema and offers the starters of each role", () => {
+describe("Tanya Moxy", () => {
+  it("greets as Moxy and offers the starters of each role", () => {
     for (const role of ["peserta", "panitia", "bod", "navigator"] as const) {
       render(<Harness role={role} answerWith={async () => ({ answer: "x" })} />);
-      expect(screen.getByText(/Halo, aku Ema/)).toBeTruthy();
+      expect(screen.getByText(/Halo, aku Moxy/)).toBeTruthy();
       for (const key of TANYA_STARTERS[role]) expect(screen.getByRole("button", { name: t("id", key) })).toBeTruthy();
       cleanup();
     }
@@ -42,7 +42,7 @@ describe("Tanya Ema", () => {
     expect(TANYA_STARTERS.peserta).not.toContain("tanya.start.attendance");
   });
 
-  it("asks with a starter, shows Ema's answer, then sends the last turns with a follow-up", async () => {
+  it("asks with a starter, shows Moxy's answer, then sends the last turns with a follow-up", async () => {
     const calls: { question: string; history: TanyaTurn[] }[] = [];
     const answerWith: AnswerWith = async (question, history) => { calls.push({ question, history }); return { answer: calls.length === 1 ? "Kumpul 05.30 di stasiun contoh." : "Pintu selatan." }; };
     render(<Harness answerWith={answerWith} />);
@@ -74,7 +74,7 @@ describe("Tanya Ema", () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       expect(url).toBe(mainWamApi.ask);
       return fail
-        ? new Response(JSON.stringify({ ok: false, message: "Tanya Ema sedang dimatikan panitia." }), { status: 503, headers: { "Content-Type": "application/json" } })
+        ? new Response(JSON.stringify({ ok: false, message: "Tanya Moxy sedang dimatikan panitia." }), { status: 503, headers: { "Content-Type": "application/json" } })
         : new Response(JSON.stringify({ ok: true, data: { answer: "Sudah bisa." }, message: "Jawaban siap." }), { status: 200, headers: { "Content-Type": "application/json" } });
     }));
     render(<Harness />);
@@ -82,10 +82,10 @@ describe("Tanya Ema", () => {
     expect(send().disabled).toBe(true);
     fireEvent.change(field(), { target: { value: "Kapan Award Night?" } });
     fireEvent.click(send());
-    expect(await screen.findByText("Tanya Ema sedang dimatikan panitia.")).toBeTruthy();
+    expect(await screen.findByText("Tanya Moxy sedang dimatikan panitia.")).toBeTruthy();
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: t("id", "tanya.retry") }));
     await waitFor(() => expect(screen.getByText("Sudah bisa.")).toBeTruthy());
-    expect(screen.queryByText("Tanya Ema sedang dimatikan panitia.")).toBeNull();
+    expect(screen.queryByText("Tanya Moxy sedang dimatikan panitia.")).toBeNull();
   });
 });

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * POST /api/wam/acara/tanya (Tanya Ema): signed in to Main WAM or refused, read-only (Mode demo may ask), each
+ * POST /api/wam/acara/tanya (Tanya Moxy): signed in to Main WAM or refused, read-only (Mode demo may ask), each
  * question counted for the network and the person, a bad body refused before any model call, and a 503 with the
- * reason when Ema cannot answer. Fake people only.
+ * reason when Moxy cannot answer. Fake people only.
  */
 const state = vi.hoisted(() => ({
   signedIn: true,
@@ -62,10 +62,10 @@ describe("POST /api/wam/acara/tanya", () => {
     expect(state.asked).toEqual([]);
   });
 
-  it("is a 503 with Ema's sentence when AI is off or not set up", async () => {
-    state.answer = { ok: false, reason: "Tanya Ema sedang dimatikan panitia." };
+  it("is a 503 with Moxy's sentence when AI is off or not set up", async () => {
+    state.answer = { ok: false, reason: "Tanya Moxy sedang dimatikan panitia." };
     const response = await post(valid);
     expect(response.status).toBe(503);
-    expect((await json(response)).message).toBe("Tanya Ema sedang dimatikan panitia.");
+    expect((await json(response)).message).toBe("Tanya Moxy sedang dimatikan panitia.");
   });
 });

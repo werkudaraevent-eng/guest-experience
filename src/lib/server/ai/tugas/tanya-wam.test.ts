@@ -6,7 +6,7 @@ import type { MainWamSettings, MainWamViewer, ModuleSwitches, MwSession } from "
 import type { AssistantRequest, AssistantResult } from "../assistant";
 
 /*
- * Tanya Ema di Main WAM: which read-only tools each role gets (the screens' rules), the fixed rules in the
+ * Tanya Moxy di Main WAM: which read-only tools each role gets (the screens' rules), the fixed rules in the
  * instructions, and the task's answers. All data is fake; the reads are replaced (TanyaSources).
  */
 
@@ -67,7 +67,7 @@ const execute = (tools: Record<string, unknown>, name: string, args: Record<stri
   (tools[name] as { execute: (args: Record<string, unknown>, options: unknown) => Promise<unknown> }).execute(args, {});
 const ok = (text: string): AssistantResult => ({ ok: true, text, provider: "anthropic", model: "m", ms: 1, attempts: [] });
 
-describe("Tanya Ema: tools per role", () => {
+describe("Tanya Moxy: tools per role", () => {
   it("a peserta reads their own data and the event, never the BOD or panitia tools", async () => {
     const names = await toolsOf(PEOPLE.peserta);
     expect(names).toEqual(expect.arrayContaining(["agenda", "cara_pakai", "info_acara", "kamarku", "kelompokku", "meja_award_night", "misi_dan_poin", "perjalananku"]));
@@ -150,10 +150,10 @@ describe("Tanya Ema: tools per role", () => {
   });
 });
 
-describe("Tanya Ema: instructions", () => {
+describe("Tanya Moxy: instructions", () => {
   const text = guardrails("peserta", "Selasa, 5 Januari 2027", "Rani");
-  it("names Ema and keeps to WAM, to the tools' data, short and plain", () => {
-    expect(text).toContain("Kamu adalah Ema");
+  it("names Moxy and keeps to WAM, to the tools' data, short and plain", () => {
+    expect(text).toContain("Kamu adalah Moxy");
     expect(text).toContain("HANYA WAM");
     expect(text).toMatch(/tolak dalam satu kalimat/);
     expect(text).toMatch(/paling banyak sekitar 80 kata/);
@@ -169,7 +169,7 @@ describe("Tanya Ema: instructions", () => {
   });
 });
 
-describe("Tanya Ema: the task", () => {
+describe("Tanya Moxy: the task", () => {
   const prompt = async () => DEFAULT_AI_PROMPTS.tanya_wam;
 
   it("sends the question with at most the last 2 turns, the role's tools and the admin's style after the fixed rules", async () => {
@@ -185,7 +185,7 @@ describe("Tanya Ema: the task", () => {
     expect(Object.keys(sent!.tools!)).toContain("agenda");
   });
 
-  it("does not call the model while Admin WAM has Tanya Ema off", async () => {
+  it("does not call the model while Admin WAM has Tanya Moxy off", async () => {
     const ask = vi.fn();
     const result = await tanyaWam({ viewer: PEOPLE.peserta, settings }, { question: "Halo?", history: [] }, { ask, prompt: async () => ({ ...DEFAULT_AI_PROMPTS.tanya_wam, enabled: false }), sources: sources(), now: () => now });
     expect(result).toEqual({ ok: false, reason: OFF_MESSAGE });

@@ -36,7 +36,7 @@ export const AI_PROMPT_META: Record<AiPromptTask, { label: string; description: 
     description: "Menilai rasa syukur atau terima kasih di status posting Momen, termasuk tulisan di kartu teks. Skor di atas batas tinjau memberi bonus poin gratitude.",
   },
   tanya_wam: {
-    label: "Tanya Ema (asisten di aplikasi)",
+    label: "Tanya Moxy (asisten di aplikasi)",
     description: "Menjawab pertanyaan peserta, panitia, BOD, dan Navigator WAM tentang acara dan cara pakai aplikasi, hanya dari data yang boleh dilihat penanya. Aturan sumber, privasi, dan batas WAM selalu berlaku dan tidak bisa diubah di sini.",
   },
 };
