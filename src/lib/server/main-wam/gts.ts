@@ -438,10 +438,12 @@ async function openDue(sessions: Row[], now: Date): Promise<boolean> {
   return opened;
 }
 
+/** A phone that was off longer than this does not get the note any more. */
+const NOTE_MINUTES = 24 * 60;
 /** The note to everyone that a game in the train opened. */
 export const noteGtsOpened = (id: string, title: string, closing: Closing, now: Date) => noteGameOpened({
   game: "guess-the-spot", id, title, body: `${closing.arrival ? "Terbuka sampai kereta tiba" : "Terbuka 1 jam"}. Ketuk untuk main.`,
-  minutes: Math.max(1, Math.round((Date.parse(closing.at) - now.getTime()) / 60_000)),
+  minutes: Math.min(NOTE_MINUTES, Math.max(1, Math.round((Date.parse(closing.at) - now.getTime()) / 60_000))),
 });
 
 /** For screens that do not show the games themselves (Beranda): a game whose time has come opens. */

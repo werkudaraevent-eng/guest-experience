@@ -499,13 +499,23 @@ describe("controlGts", () => {
     expect(q.calls[0][1]).toEqual({ status: "selesai", closes_at: NOW.toISOString() });
   });
 
-  it("opens for an hour on a day without the train", async () => {
+  it("opens days before the train until it arrives, and tells phones for a day", async () => {
     const { controlGts } = await import("./gts");
     const before = new Date("2026-12-28T04:00:00.000Z");
     session = { ...session, status: "belum", opens_at: null, closes_at: null };
     const { message } = await controlGts({ id: SESSION, action: "buka" }, before);
     const q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
-    expect(q.calls[0][1]).toMatchObject({ closes_at: "2026-12-28T05:00:00.000Z" });
+    expect(q.calls[0][1]).toMatchObject({ closes_at: "2027-01-05T10:02:00.000Z" });
+    expect(message).toBe("Sesi Uji dibuka sampai kereta tiba");
+    expect(notes.sent[0]).toMatchObject({ body: "Terbuka sampai kereta tiba. Ketuk untuk main.", pushTtl: 86_400 });
+  });
+
+  it("opens for an hour once the train has arrived", async () => {
+    const { controlGts } = await import("./gts");
+    session = { ...session, status: "belum", opens_at: null, closes_at: null };
+    const { message } = await controlGts({ id: SESSION, action: "buka" }, new Date("2027-01-05T11:00:00.000Z"));
+    const q = fake.queries.find(item => item.table === "mw_gts_sessions" && first(item) === "update")!;
+    expect(q.calls[0][1]).toMatchObject({ closes_at: "2027-01-05T12:00:00.000Z" });
     expect(message).toBe("Sesi Uji dibuka selama 60 menit");
     expect(notes.sent[0]).toMatchObject({ body: "Terbuka 1 jam. Ketuk untuk main.", pushTtl: 3600 });
   });

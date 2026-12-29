@@ -1,4 +1,6 @@
 import "server-only";
+import { dayAt } from "@/lib/main-wam/panitia/format";
+import { wibDate } from "@/lib/main-wam/rundown";
 import {
   BINGO_DEFAULTS,
   GTS_LEVEL_DEFAULTS,
@@ -63,7 +65,7 @@ const clock = (iso: unknown) => (str(iso) ? WIB.format(new Date(str(iso))).repla
 function windowOf(opens: unknown, closes: unknown): string {
   const from = clock(opens);
   const to = clock(closes);
-  if (from && to) return `${from} sampai ${to}`;
+  if (from && to) return wibDate(str(opens)) === wibDate(str(closes)) ? `${from} sampai ${to}` : `${dayAt(str(opens))} sampai ${dayAt(str(closes))}`;
   return from ? `Mulai ${from}` : "";
 }
 

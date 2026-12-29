@@ -58,7 +58,7 @@ describe("loadGameAdmin", () => {
     const tables: Record<string, unknown> = {
       mw_groups: [{ id: uuid(1), number: 1, name: "OPUS" }, { id: uuid(2), number: 2, name: "HAIKU" }],
       mw_gts_spots: [{ id: uuid(10), name: "Alun-Alun", category: "lokasi", image_key: "main-wam/game/spot/a.jpg", distractors: ["X", "Y"], active: true }],
-      mw_gts_sessions: [{ id: uuid(20), title: "Sesi 1", sort: 1, status: "dibuka", opens_at: "2027-01-05T03:30:00Z", closes_at: "2027-01-05T04:30:00Z" }],
+      mw_gts_sessions: [{ id: uuid(20), title: "Sesi 1", sort: 1, status: "dibuka", opens_at: "2027-01-05T03:30:00Z", closes_at: "2027-01-05T04:30:00Z" }, { id: uuid(21), title: "Sesi 2", sort: 2, status: "dibuka", opens_at: "2026-12-29T10:00:00Z", closes_at: "2027-01-05T10:02:00Z" }],
       mw_gts_slots: [{ session_id: uuid(20), level: 2, spot_id: uuid(10), grid_size: 6, target_sec: 90, points_fast: 60, points_slow: 36, guess_bonus: 50 }],
       mw_gts_bank: [{ session_id: uuid(20), spot_id: uuid(10), hard: true }, { session_id: uuid(20), spot_id: uuid(11), hard: false }],
       mw_vote_sessions: [{ id: uuid(30), title: "Tim favorit", duration_min: 5, status: "menunggu", opens_at: null }],
@@ -74,12 +74,14 @@ describe("loadGameAdmin", () => {
 
     expect(page.spots[0].imageUrl).toBe("signed:main-wam/game/spot/a.jpg");
     expect(page.gtsSessions[0].window).toBe("10.30 sampai 11.30");
+    expect(page.gtsSessions[1].window).toBe("Sel, 29 Des jam 17.00 sampai Sel, 5 Jan jam 17.02");
     expect(page.gtsSessions[0].levels).toHaveLength(5);
     expect(page.gtsSessions[0].levels[0]).toMatchObject({ level: 1, grid: 2, targetSec: 60, spotId: null });
     expect(page.gtsSessions[0].levels[1]).toMatchObject({ level: 2, grid: 6, targetSec: 90, spotId: uuid(10) });
     expect(page.gtsSessions[0].levels[4].label).toBe("Bonus");
     // A question that has a slot is not an extra one.
-    expect(page).toMatchObject({ bank: true, gtsSessions: [{ extras: [{ spotId: uuid(11), hard: false }] }] });
+    expect(page.bank).toBe(true);
+    expect(page.gtsSessions[0].extras).toEqual([{ spotId: uuid(11), hard: false }]);
     expect(page.votes[0]).toMatchObject({ status: "belum", options: [{ id: uuid(31), label: "OPUS" }], voters: 2, settings: PLAIN_VOTE });
     expect(page.bingoSettings).toEqual({ aiPass: 85, aiReview: 50, maxRetries: 5 });
     expect(page.totalVoters).toBe(2);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { closingOf, GTS_OPEN_MINUTES, playNote, type ClueView, type Closing } from "./gts-clue";
+import { GTS_OPEN_MINUTES, playNote, type ClueView, type Closing } from "./gts-clue";
 import type { NameScore } from "./gts-nama";
 import { isHard } from "./gts-soal";
 import type { GameStatus } from "./admin/game-data";
@@ -206,7 +206,7 @@ export function sampleGtsControlView(): GtsControlView {
   return {
     sample: true,
     migrated: true,
-    closing: closingOf([], new Date(0)),
+    closing: { at: "2027-01-05T10:02:00.000Z", arrival: true },
     sessions: SAMPLE_GTS_SESSIONS.map(session => ({
       id: session.id,
       title: session.title,

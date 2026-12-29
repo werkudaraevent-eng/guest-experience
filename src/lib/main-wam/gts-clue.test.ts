@@ -43,11 +43,12 @@ describe("closing time", () => {
     expect(closingOf(trips, new Date("2027-01-05T04:00:00Z"))).toEqual({ at: "2027-01-05T10:02:00.000Z", arrival: true });
     expect(closingOf(trips, new Date("2027-01-05T01:30:00Z")).arrival).toBe(true);
   });
-  it("is an hour from now for a try on another day, after the arrival, or without a train", () => {
-    expect(closingOf(trips, new Date("2026-12-28T04:00:00Z"))).toEqual({ at: "2026-12-28T05:00:00.000Z", arrival: false });
+  it("is the arrival too when it opens days before the train leaves", () =>
+    expect(closingOf(trips, new Date("2026-12-28T04:00:00Z"))).toEqual({ at: "2027-01-05T10:02:00.000Z", arrival: true }));
+  it("is an hour from now after the arrival, or without a train", () => {
     expect(closingOf(trips, new Date("2027-01-05T10:10:00Z"))).toEqual({ at: "2027-01-05T11:10:00.000Z", arrival: false });
     expect(closingOf([], new Date("2027-01-05T04:00:00Z")).arrival).toBe(false);
-    expect(closingOf([{ kind: "kereta", startsAt: "2027-01-05T03:35:00Z", endsAt: null }], new Date("2027-01-05T04:00:00Z")).arrival).toBe(false);
+    expect(closingOf([{ kind: "kereta", endsAt: null }], new Date("2027-01-05T04:00:00Z")).arrival).toBe(false);
   });
 });
 

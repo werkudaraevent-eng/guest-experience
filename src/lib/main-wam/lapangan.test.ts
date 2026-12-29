@@ -57,7 +57,7 @@ describe("Game di kereta", () => {
 
   it("while open: stays in front, says when it closes, gives more time at once and asks before closing", () => {
     const [item] = gtsItems(view({ open: true, status: "dibuka", closesAt: at("10:40").toISOString() }), false);
-    expect(item).toMatchObject({ state: "terbuka", front: true, status: "Dibuka. Tutup sendiri jam 10.40." });
+    expect(item).toMatchObject({ state: "terbuka", front: true, status: "Dibuka. Tutup sendiri Rab, 6 Jan jam 10.40." });
     expect(item.actions.map(action => [action.kind, !!action.confirm])).toEqual([["lain", false], ["lain", true]]);
   });
 

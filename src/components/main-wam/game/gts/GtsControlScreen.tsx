@@ -7,7 +7,7 @@ import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, ConfirmDialog, EmptyState, Pill, ProgressBar, useToast } from "@/components/main-wam/ui";
 import { GTS_EXTRA_MINUTES, openFor, type GtsControlInput, type GtsControlSession, type GtsControlView } from "@/lib/main-wam/gts";
 import type { Closing } from "@/lib/main-wam/gts-clue";
-import { clock } from "@/lib/main-wam/panitia/format";
+import { clock, dayAt } from "@/lib/main-wam/panitia/format";
 import { mainWamApi } from "@/lib/routes";
 import { failText, mwRequest } from "../../peserta/request";
 import css from "../game.module.css";
@@ -15,14 +15,14 @@ import { GtsPlayers } from "./GtsPlayers";
 
 type Shown = "belum" | "dibuka" | "selesai";
 const people = (s: GtsControlSession) => s.levels.some(l => l.person);
-/** "sampai kereta tiba jam 17.02", for the panitia only. */
-const until = (closing: Closing) => (closing.arrival ? `${openFor(closing)} jam ${clock(closing.at)}` : openFor(closing));
+/** "sampai kereta tiba, Sel, 5 Jan jam 17.02", for the panitia only. */
+const until = (closing: Closing) => (closing.arrival ? `${openFor(closing)}, ${dayAt(closing.at)}` : openFor(closing));
 const shownStatus = (s: GtsControlSession): Shown => (s.open ? "dibuka" : s.status === "belum" ? "belum" : "selesai");
 const PILL = { belum: { tone: "warning", text: "Belum dibuka" }, dibuka: { tone: "success", text: "Dibuka" }, selesai: { tone: "neutral", text: "Selesai" } } as const;
 
 /** What to do now, in one line. */
 function hint(s: GtsControlSession, st: Shown, ready: boolean, closing: Closing): string {
-  if (st === "dibuka") return s.closesAt ? `Tutup sendiri jam ${clock(s.closesAt)}. Tutup lebih awal hanya kalau perlu.` : "Tutup setelah semua peserta selesai main.";
+  if (st === "dibuka") return s.closesAt ? `Tutup sendiri ${dayAt(s.closesAt)}. Tutup lebih awal hanya kalau perlu.` : "Tutup setelah semua peserta selesai main.";
   if (!ready) return `${people(s) ? "Belum ada orang yang punya clue" : "Fotonya belum diisi"}, jadi belum bisa dibuka. Isi di Admin WAM 2026, Game dan WLM.`;
   if (st === "belum" && s.autoOpenAt) return `Terbuka sendiri jam ${clock(s.autoOpenAt)}, atau buka sekarang kalau peserta sudah siap.`;
   return st === "belum" ? `${people(s) ? "Buka di tengah perjalanan" : "Buka setelah peserta duduk"}. Game terbuka ${until(closing)}.` : "Jawaban sudah tersimpan. Buka lagi hanya kalau masih ada yang perlu main.";

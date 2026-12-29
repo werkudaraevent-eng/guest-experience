@@ -44,18 +44,16 @@ export const cluePoints = (open: number, score: number): number =>
 export const playNote = (note: string, person: boolean): string =>
   note.trim() || (person ? "Dimainkan di tengah perjalanan." : "Dimainkan di awal perjalanan.");
 
-/** Without a train on the way (a try before the day) a game stays open this long. */
+/** Once the train has arrived, or without a train in Perjalanan, a game stays open this long. */
 export const GTS_OPEN_MINUTES = 60;
 /** Open until the train arrives, a game counts down only its last hour (Layar TV, Lihat live). */
 export const GTS_COUNTDOWN_SEC = 3600;
-const BEFORE_TRAIN_MS = 3 * 3600_000;
 export type Closing = { at: string; /** At the arrival of the train, by the ticket. */ arrival: boolean };
 
-/** When a game opened now closes by itself: when the train arrives, from three hours before it leaves; otherwise in an hour. */
-export function closingOf(trips: readonly { kind: string; startsAt: string | null; endsAt: string | null }[], now: Date): Closing {
+/** When a game opened now closes by itself: when the train arrives, however early it opens (pemilik, 29 Des 2026: "waktunya selama di kereta"); after that, in an hour. */
+export function closingOf(trips: readonly { kind: string; endsAt: string | null }[], now: Date): Closing {
   const at = now.getTime();
-  const arrivals = trips.filter(trip => trip.kind === "kereta" && trip.startsAt && trip.endsAt && Date.parse(trip.startsAt) - BEFORE_TRAIN_MS <= at && at < Date.parse(trip.endsAt))
-    .map(trip => Date.parse(trip.endsAt!));
+  const arrivals = trips.filter(trip => trip.kind === "kereta" && trip.endsAt).map(trip => Date.parse(trip.endsAt!)).filter(end => at < end);
   return arrivals.length
     ? { at: new Date(Math.max(...arrivals)).toISOString(), arrival: true }
     : { at: new Date(at + GTS_OPEN_MINUTES * 60_000).toISOString(), arrival: false };

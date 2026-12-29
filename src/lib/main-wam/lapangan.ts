@@ -5,7 +5,7 @@ import { gameOfSession, type SessionGame } from "./games";
 import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
 import { activeTurn, isScored, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
-import { clock, dayClock } from "./panitia/format";
+import { clock, dayAt, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
 import type { MwSession } from "./types";
 
@@ -119,7 +119,7 @@ function gtsItem(session: GtsControlSession, on: boolean, closing: GtsControlVie
   ] : [];
   return {
     key: `guess-the-spot:${id}`, game: "guess-the-spot", title: `Game di kereta: ${title}`, href: mainWamPath.gameControl("gts"), state,
-    status: state === "terbuka" ? (session.closesAt ? `Dibuka. Tutup sendiri jam ${clock(session.closesAt)}.` : "Dibuka.")
+    status: state === "terbuka" ? (session.closesAt ? `Dibuka. Tutup sendiri ${dayAt(session.closesAt)}.` : "Dibuka.")
       : state === "selesai" ? "Sudah ditutup." : !photos ? `${session.levels.some(level => level.person) ? "Clue orangnya belum lengkap" : "Fotonya belum diisi"}, jadi belum bisa dibuka.` : session.autoOpenAt ? `Terbuka sendiri jam ${clock(session.autoOpenAt)}.` : on ? READY : "Belum dibuka.",
     front: state === "terbuka" || (on && state === "belum"),
     joined: state === "belum" ? [] : [{ label: "Sudah main", done: session.groups.reduce((sum, group) => sum + group.players, 0), total: session.groups.reduce((sum, group) => sum + group.members, 0) }],
