@@ -216,6 +216,7 @@
 .placePoints, .finalPoints { font-size: calc(32 * var(--px)); font-weight: 700; color: var(--tv-strong); font-variant-numeric: tabular-nums; }
 .plateScore { display: flex; align-items: baseline; gap: calc(24 * var(--px)); }
 .plateScore b { font: 800 calc(76 * var(--px)) / 1 var(--mw-display-font); font-variant-numeric: tabular-nums; }
+.favoritBadges { display: flex; gap: calc(24 * var(--px)); }
 .placeNow .placeNo { color: var(--tv-live); }
 
 @media (prefers-reduced-motion: reduce) {

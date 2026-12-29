@@ -1,7 +1,7 @@
 import { AWARD_SCREEN, type AwardScreenScene } from "./award-night";
 import type { TeamPhotoUrls } from "./kelompok-gambar";
 import { KARAOKE_NAME } from "./games";
-import { sameRound, upcomingTurn, type KaraokeScreenMode, type KaraokeStatus, type OrderState, type Podium } from "./karaoke";
+import { sameRound, upcomingTurn, type KaraokeScreenMode, type KaraokeStatus, type Favorit, type OrderState, type Podium } from "./karaoke";
 
 /*
  * Layar TV dan tampilan live lima game (26 Des 2026): what a big screen (/layar/{key}/{game}, no sign-in) and the
@@ -69,8 +69,6 @@ export type KaraokeLayar = Base & {
   teams: { number: number; name: string }[];
   turns: LayarTurn[];
   activeId: string | null;
-  /** The second round is judged too; else it is for fun. */
-  secondScored: boolean;
   /** The kelompok on stage is being scored now. */
   voting: boolean;
   /** Who sent a score for the kelompok being scored, the first in front; participants and BOD together (owner, 28 Dec 2026). */
@@ -81,10 +79,11 @@ export type KaraokeLayar = Base & {
   order: OrderState;
   /** When the wheel was started, while it turns. */
   shuffledAt: string | null;
-  /** By round. */
-  criteria: LayarCriterion[][];
+  criteria: LayarCriterion[];
   /** Only the places already told; null while the panitia keeps it closed. */
   podium: Podium | null;
+  /** The vote for the favourite of the second round; while it is open `voters` and `total` are about it. */
+  favorit: Favorit | null;
 };
 
 export type BingoLayar = Base & {

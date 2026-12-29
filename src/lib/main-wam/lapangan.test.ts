@@ -125,7 +125,17 @@ describe("Karaoke Night", () => {
     const free = karaokeItem(view({ turns: again, live: { ...base.live, activeId: "ulang", voting: false } }), true);
     expect(main(free)!.call.json).toEqual({ action: "finish" });
     expect(main(free)!.confirm).toBeNull();
-    expect(main(karaokeItem(view({ turns: again, live: { ...base.live, activeId: "ulang", voting: false, secondScored: true } }), true))!.call.json).toEqual({ action: "vote_open" });
+  });
+
+  it("holds the vote for the favourite after the second round, until it is announced", () => {
+    const over = [...turns, ...turns.map(turn => ({ ...turn, id: `ulang-${turn.id}` }))].map(turn => ({ ...turn, status: "selesai" as const }));
+    const favorit = { phase: "buka" as const, onScreen: true, teams: [], voted: 12, total: 40, winners: [] };
+    const item = (patch: Partial<KaraokeView>) => karaokeItem(view({ turns: over, live: { ...base.live, activeId: over.at(-1)!.id, voting: false }, ...patch }), false);
+    expect(main(item({}))!.call.json).toEqual({ action: "favorit", step: "buka" });
+    expect(item({ favorit })).toMatchObject({ state: "terbuka", front: true, joined: [{ done: 12, total: 40 }] });
+    expect(main(item({ favorit }))!.confirm!.body).toContain("12 dari 40");
+    expect(main(item({ favorit: { ...favorit, phase: "tutup" } }))!.call.json).toEqual({ action: "favorit", step: "umumkan" });
+    expect(item({ favorit: { ...favorit, phase: "umum" } })).toMatchObject({ state: "selesai", actions: [] });
   });
 
   it("ends after the last performance, and has a row before any order is made", () => {

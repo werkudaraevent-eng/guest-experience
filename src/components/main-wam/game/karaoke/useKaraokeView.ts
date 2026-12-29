@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { praWamRequest } from "@/components/pra-wam/api";
 import { isWholePodium, type KaraokeView } from "@/lib/main-wam/karaoke";
 
-const isBusy = (view: KaraokeView) => view.live.voting || view.order === "roda" || (!!view.podium && !isWholePodium(view.podium));
+const isBusy = (view: KaraokeView) => view.live.voting || view.order === "roda" || (!!view.podium && !isWholePodium(view.podium)) || (!!view.favorit && (view.favorit.phase !== "umum" || view.favorit.onScreen));
 
 /**
- * The Karaoke view from the server, kept fresh: every 4 seconds while a kelompok is being scored, the wheel turns
- * or the podium is being told, every 12 seconds otherwise, never while the tab is hidden. Mode demo's sample and a database before its migration
+ * The Karaoke view from the server, kept fresh: every 4 seconds while a kelompok is being scored, the wheel turns,
+ * the podium is being told or the vote for the favourite runs or is on the stage screen, every 12 seconds otherwise, never while the tab is hidden. Mode demo's sample and a database before its migration
  * are not polled (nothing changes there).
  */
 export function useKaraokeView(url: string, initial: KaraokeView) {

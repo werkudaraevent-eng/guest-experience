@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { applyKaraokeStep, hideOrder, karaokePoints, karaokeVoteRefusal, movedTimes, placeText, PODIUM_PHONE_MS, podiumRanking, turnsOf, WHEEL_MS, wheelAt, wheelTurn, withRounds, type KaraokeLive, type KaraokeTurn, orderState, wheelMs } from "@/lib/main-wam/karaoke";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { applyKaraokeStep, favoritNames, favoritTally, favoritWinners, hideOrder, karaokePoints, karaokeVoteRefusal, movedTimes, placeText, PODIUM_PHONE_MS, podiumRanking, turnsOf, WHEEL_MS, wheelAt, wheelTurn, withRounds, type KaraokeLive, type KaraokeTurn, orderState, wheelMs } from "@/lib/main-wam/karaoke";
 import type { MainWamContext } from "./gate";
 import { callsOf, fake, newRequest, type Query } from "./fake-db.test-helper";
 
@@ -32,7 +32,7 @@ const { groupStandings, liveStandings } = await import("./klasemen");
 const BATTLE = "00000000-0000-4000-a000-0000000000b1";
 const SECOND = "00000000-0000-4000-a000-0000000000b2";
 let pairedWith: string | null = null;
-let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean; shuffled_at?: string; criteria?: unknown; second_scored?: boolean } | null;
+let state: { screen_mode: string; active_battle_id: string | null; voting_team: string | null; bod_weight_pct: number | null; include_standings?: boolean; shuffled_at?: string; criteria?: unknown } | null;
 let battleStatus = "berlangsung";
 let votes: { battle_id: string; team_group_id: string; voter_id: string; is_bod: boolean; vocal: number; stage: number; creativity?: number; teamwork: number }[] = [];
 let added: Record<string, unknown>[] = [];
@@ -293,12 +293,11 @@ describe("Karaoke's second round", () => {
   let n = 0;
   const step = (s: { turns: KaraokeTurn[]; live: KaraokeLive }, input: Parameters<typeof applyKaraokeStep>[1]) => applyKaraokeStep(s, input, { groups, newId: () => `baru-${++n}`, random: () => 0 });
 
-  it("is added once, in the same order, and with its switch off goes from waiting straight to done", () => {
+  it("is added once, in the same order, and goes from waiting straight to done, never with scores", () => {
     let s = step({ turns: first, live }, { action: "second_add" });
     expect(s.turns.map(t => `${t.time} ${t.groupId}`)).toEqual(["20.40 g1", "20.48 g2", "21.06 g1", "21.14 g2"]);
     expect(() => step(s, { action: "second_add" })).toThrow("Putaran kedua sudah ada.");
-    expect(s.live.secondScored).toBe(true);
-    s = step(step(s, { action: "second_scored", on: false }), { action: "next" });
+    s = step(s, { action: "next" });
     expect(placeText(withRounds(s.turns), s.live.activeId!)).toBe("Putaran kedua, penampilan 1 dari 2");
     expect(() => step(s, { action: "vote_open" })).toThrow("Putaran kedua tidak dinilai.");
     s = step(s, { action: "finish" });
@@ -306,67 +305,17 @@ describe("Karaoke's second round", () => {
     expect(s.live).toMatchObject({ screenMode: "selesai", voting: false });
   });
 
-  it("is judged like the first while the switch is on, and the switch stays through the steps", () => {
-    let s = step(step({ turns: first, live }, { action: "second_add" }), { action: "next" });
-    expect(() => step(s, { action: "finish" })).toThrow("Belum ada kelompok yang sedang dinilai.");
-    s = step(s, { action: "vote_open" });
-    expect(s.live).toMatchObject({ voting: true, secondScored: true });
-    expect(() => step(s, { action: "second_scored", on: false })).toThrow("Tutup penilaian dulu");
-    expect(step(s, { action: "finish" }).live.secondScored).toBe(true);
-  });
-
   it("follows the order the wheel gives the first round", () => {
     const waiting = [turn("k1", "g1", "20.40"), turn("k2", "g2", "20.48"), turn("k3", "g1", "20.56"), turn("k4", "g2", "21.04")];
     expect(step({ turns: waiting, live: { ...live, activeId: null } }, { action: "next", id: "k2" }).turns.map(t => t.groupId)).toEqual(["g2", "g1", "g2", "g1"]);
   });
 
-  it("saves the switch, and says so when its migration has not run", async () => {
-    state = { ...state!, voting_team: null };
-    await server.controlKaraoke({ action: "second_scored", on: true });
-    const saved = fake.queries.find(q => q.table === "mw_karaoke_state" && has(q, "upsert"))!;
-    expect(callsOf(saved, "upsert")[0][0]).toMatchObject({ second_scored: true });
-    const missing = { data: null, error: { code: "42703", message: "column does not exist" } };
-    fake.answer = q => (q.table === "mw_karaoke_state" && (has(q, "upsert") || callsOf(q, "select").some(([columns]) => String(columns).includes("second_scored"))) ? missing : answer(q));
-    expect((await server.karaokeControlView()).live.secondScored).toBe(false);
-    await expect(server.controlKaraoke({ action: "second_scored", on: true })).rejects.toMatchObject({ status: 503 });
-  });
-
-  it("counts in the points only while the switch is on", async () => {
+  it("is left out of the points, whatever is saved for it", async () => {
     const row = (battle_id: string, value: number) => ({ battle_id, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: value, stage: value, creativity: value, teamwork: value });
     votes = [row(BATTLE, 80), row(SECOND, 40)];
     added = [{ id: SECOND, sort: 2, group_a_id: G_MERAH, group_b_id: null, scheduled_time: "21.30", status: "selesai" }];
-    state = { screen_mode: "selesai", active_battle_id: SECOND, voting_team: null, bod_weight_pct: 60, include_standings: true, second_scored: false };
-    const points = async () => (await liveStandings()).find(g => g.id === G_MERAH)?.scores.karaoke;
-    expect(await points()).toBe(800);
-    newRequest(false);
-    state = { ...state, second_scored: true };
-    expect(await points()).toBe(600);
-  });
-});
-
-describe("Karaoke's second round has its own criteria", () => {
-  beforeEach(() => {
-    battleStatus = "selesai";
-    added = [{ id: SECOND, sort: 2, group_a_id: G_MERAH, group_b_id: null, scheduled_time: "21.30", status: "berlangsung" }];
-    state = { screen_mode: "vote", active_battle_id: SECOND, voting_team: "a", bod_weight_pct: 60, include_standings: true, second_scored: true,
-      criteria: { even: false, list: [{ id: "vocal", label: "Teknik Vokal", weight: 70 }, { id: "stage", label: "Penampilan Panggung", weight: 30 }] } };
-  });
-
-  it("asks for those two while it is scored, and for the first round's two in the first", async () => {
-    const view = await server.karaokeView(as("e-biru-1"));
-    expect(view.criteria).toEqual([{ id: "creativity", label: "Kreativitas & Konsep", weight: 50 }, { id: "teamwork", label: "Kekompakan Tim", weight: 50 }]);
-    await expect(server.voteKaraoke(as("e-biru-1"), { turnId: SECOND, vocal: 80, stage: 80 })).rejects.toMatchObject({ status: 422 });
-    expect((await server.voteKaraoke(as("e-biru-1"), { turnId: SECOND, creativity: 90, teamwork: 70 })).me?.mine).toEqual({ creativity: 90, teamwork: 70 });
-    battleStatus = "berlangsung";
-    state = { ...state!, active_battle_id: BATTLE };
-    expect((await server.karaokeView(as("e-biru-1"))).criteria.map(item => item.id)).toEqual(["vocal", "stage"]);
-  });
-
-  it("mixes each vote by its own round, then averages the two rounds", async () => {
-    const row = (battle_id: string, marks: object) => ({ battle_id, team_group_id: G_MERAH, voter_id: "e-biru-1", is_bod: false, vocal: 0, stage: 0, creativity: 0, teamwork: 0, ...marks });
-    votes = [row(BATTLE, { vocal: 100, stage: 50 }), row(SECOND, { creativity: 60, teamwork: 40 })];
-    // First 100 x 0.7 + 50 x 0.3 = 85, second (60 + 40) / 2 = 50.
-    expect((await liveStandings()).find(g => g.id === G_MERAH)?.scores.karaoke).toBe(675);
+    state = { screen_mode: "selesai", active_battle_id: SECOND, voting_team: null, bod_weight_pct: 60, include_standings: true };
+    expect((await liveStandings()).find(g => g.id === G_MERAH)?.scores.karaoke).toBe(800);
   });
 });
 
@@ -376,9 +325,9 @@ describe("Karaoke back to the start", () => {
 
   it("puts everyone of the first round back in the same order, without the second round", () => {
     const turns = [turn("k1", "g2", "20.20", "selesai"), turn("k2", "g1", "20.24", "berlangsung"), turn("k3", "g2", "20.54", "menunggu")];
-    const s = applyKaraokeStep({ turns, live: { screenMode: "vote", activeId: "k2", voting: true, secondScored: true } }, { action: "reset" }, { groups });
+    const s = applyKaraokeStep({ turns, live: { screenMode: "vote", activeId: "k2", voting: true } }, { action: "reset" }, { groups });
     expect(s.turns.map(t => `${t.id} ${t.time} ${t.groupId} ${t.status}`)).toEqual(["k1 20.20 g2 menunggu", "k2 20.24 g1 menunggu"]);
-    expect(s.live).toEqual({ screenMode: "tim", activeId: null, voting: false, secondScored: false });
+    expect(s.live).toEqual({ screenMode: "tim", activeId: null, voting: false });
     expect(applyKaraokeStep(s, { action: "spin" }, { groups }).live.screenMode).toBe("jadwal");
   });
 
@@ -505,6 +454,116 @@ describe("Karaoke's podium", () => {
   it("gives the same result the same rank", () => {
     const groups = [{ id: "a", number: 1 }, { id: "b", number: 2 }, { id: "c", number: 3 }, { id: "d", number: 4 }];
     expect(podiumRanking(groups, new Map([["a", 700], ["b", 900], ["c", 900]])).map(row => `${row.rank}${row.id} ${row.percent}`)).toEqual(["1b 90", "1c 90", "3a 70", "4d null"]);
+  });
+});
+
+describe("Karaoke's Penampilan Favorit", () => {
+  const AGAIN: Record<string, string> = { [G_MERAH]: "00000000-0000-4000-a000-0000000000c1", [G_BIRU]: "00000000-0000-4000-a000-0000000000c2", [G_HIJAU]: "00000000-0000-4000-a000-0000000000c3" };
+  type Pick = { battle_id: string; team_group_id: string; voter_id: string; updated_at: string };
+  let saved: Map<string, unknown>;
+  let picks: Pick[];
+  let secondStatus: string;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    saved = new Map();
+    picks = [];
+    secondStatus = "selesai";
+    battleStatus = "selesai";
+    added = [G_BIRU, G_HIJAU].map((group, i) => ({ id: `00000000-0000-4000-a000-0000000000d${i}`, sort: 2 + i, group_a_id: group, group_b_id: null, scheduled_time: `20.4${4 + i}`, status: "selesai" }));
+    state = { screen_mode: "selesai", active_battle_id: null, voting_team: null, bod_weight_pct: 60, include_standings: true, shuffled_at: "2026-01-05T13:00:00Z" };
+    fake.answer = q => {
+      if (q.table === "mw_karaoke_battles" && has(q, "select")) return { data: [...(answer(q).data as object[]), ...[G_MERAH, G_BIRU, G_HIJAU].map((group, i) => ({ id: AGAIN[group], sort: 10 + i, group_a_id: group, group_b_id: null, scheduled_time: `21.0${i}`, status: secondStatus }))] };
+      if (q.table === "mw_karaoke_votes") {
+        if (has(q, "upsert")) { const row = callsOf(q, "upsert")[0][0] as Pick; picks = [...picks.filter(p => p.voter_id !== row.voter_id || p.battle_id !== row.battle_id), row]; return { data: [] }; }
+        const match = (p: object) => callsOf(q, "eq").every(([column, value]) => (p as Record<string, unknown>)[column as string] === value) && callsOf(q, "in").every(([column, values]) => (values as unknown[]).includes((p as Record<string, unknown>)[column as string]));
+        if (has(q, "delete")) { picks = picks.filter(p => !match(p)); return { data: [] }; }
+        return { data: [...votes, ...picks].filter(match) };
+      }
+      if (q.table !== "pw_settings") return answer(q);
+      if (has(q, "upsert")) { const row = callsOf(q, "upsert")[0][0] as { key: string; value: unknown }; saved.set(row.key, row.value); }
+      const keys = [...callsOf(q, "in"), ...callsOf(q, "eq")].flatMap(([, wanted]) => wanted as string | string[]);
+      if (has(q, "delete")) for (const key of keys) saved.delete(key);
+      return { data: keys.filter(key => saved.has(key)).map(key => ({ key, value: saved.get(key) })) };
+    };
+  });
+  afterEach(() => { vi.useRealTimers(); });
+  const later = (ms = PODIUM_PHONE_MS + 1) => { newRequest(false); vi.setSystemTime(Date.now() + ms); };
+  const step = async (to: "buka" | "tutup" | "umumkan" | "sembunyi") => { later(10); return (await server.controlKaraoke({ action: "favorit", step: to })).favorit; };
+  const pick = async (who: string, group: string, roles: string[] = []) => { later(10); return (await server.voteFavorit(as(who, roles), group)).favorit; };
+  const phone = async () => { newRequest(false); return (await server.karaokeView(as("e-biru-1"))).favorit!; };
+  const stage = async () => { newRequest(false); return (await server.karaokeStage(false)).favorit!; };
+
+  it("opens only after everyone sang twice, and takes votes only while open", async () => {
+    secondStatus = "menunggu";
+    await expect(step("buka")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("semua kelompok tampil di putaran kedua") });
+    secondStatus = "selesai";
+    await expect(pick("e-biru-1", G_MERAH)).rejects.toMatchObject({ status: 409 });
+    await expect(step("tutup")).rejects.toMatchObject({ status: 409 });
+    await step("buka");
+    await expect(step("umumkan")).rejects.toMatchObject({ status: 409, message: "Tutup vote Favorit dulu." });
+    await step("tutup");
+    await expect(pick("e-biru-1", G_MERAH)).rejects.toMatchObject({ status: 409 });
+    await expect(step("umumkan")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("Belum ada yang memilih") });
+  });
+
+  it("counts one pick per person, never for the own kelompok, a BOD's like any other", async () => {
+    await step("buka");
+    for (const roles of [[], ["bod"]]) await expect(pick("e-merah-1", G_MERAH, roles)).rejects.toMatchObject({ status: 409, message: "Kelompokmu sendiri tidak bisa dipilih." });
+    await expect(pick("e-tamu-1", G_MERAH)).rejects.toMatchObject({ status: 409, message: "Vote ini hanya untuk peserta kelompok dan BOD." });
+    await pick("e-biru-1", G_HIJAU);
+    expect(await pick("e-biru-1", G_MERAH)).toMatchObject({ mine: G_MERAH, voted: 1, total: 6 });
+    expect(picks.map(p => p.team_group_id)).toEqual([G_MERAH]);
+    await pick("e-merah-1", G_HIJAU);
+    expect(await pick("e-bod-1", G_MERAH, ["bod"])).toMatchObject({ voted: 3, winners: [] });
+    expect((await stage()).tally).toBeUndefined();
+    expect((await server.karaokeControlView()).favorit?.tally).toBeUndefined();
+    expect((await step("tutup"))?.tally?.map(row => `${row.name} ${row.votes} ${row.percent}`)).toEqual(["MERAH 2 66.7", "HIJAU 1 33.3", "BIRU 0 0"]);
+  });
+
+  it("changes nothing in the points, the counts or the podium", async () => {
+    votes = [BATTLE, "00000000-0000-4000-a000-0000000000d0"].map((battle_id, i) => ({ battle_id, team_group_id: [G_MERAH, G_BIRU][i], voter_id: "e-hijau-1", is_bod: false, vocal: 70 + i * 20, stage: 70 + i * 20, creativity: 70 + i * 20, teamwork: 70 + i * 20 }));
+    const points = async () => { newRequest(false); return (await liveStandings()).map(g => `${g.name} ${g.scores.karaoke}`); };
+    const before = await points();
+    await step("buka");
+    for (const who of ["e-biru-1", "e-hijau-1"]) await pick(who, G_MERAH);
+    expect(await points()).toEqual(before);
+    await expect(server.controlKaraoke({ action: "podium", opened: 0 })).rejects.toMatchObject({ status: 409, message: expect.stringContaining("Tutup vote Favorit") });
+    await step("tutup");
+    newRequest(false);
+    const { podium, favorit } = await server.controlKaraoke({ action: "podium", opened: 9 });
+    expect(podium?.rows.slice(0, 2).map(row => `${row.rank} ${row.name}`)).toEqual(["1 BIRU", "2 MERAH"]);
+    expect(favorit).toMatchObject({ phase: "tutup", onScreen: false });
+    await expect(step("umumkan")).rejects.toMatchObject({ status: 409, message: "Tutup podium dulu." });
+  });
+
+  it("tells a phone the winner only a moment after a stage screen has read it, and keeps it", async () => {
+    await step("buka");
+    await pick("e-biru-1", G_MERAH);
+    await step("tutup");
+    await step("umumkan");
+    for (let i = 0; i < 3; i++) { later(); expect(await phone()).toMatchObject({ phase: "tutup", winners: [] }); }
+    expect((await server.karaokeControlView()).favorit?.screenLate).toBe(true);
+    const shown = await stage();
+    expect(shown.winners).toEqual([{ id: G_MERAH, number: 1, name: "MERAH", votes: 1, percent: 100 }]);
+    await server.noteStageFavorit(shown);
+    expect((await phone()).winners).toEqual([]);
+    later();
+    expect((await phone()).winners.map(row => row.name)).toEqual(["MERAH"]);
+    await expect(step("buka")).rejects.toMatchObject({ status: 409 });
+    await server.controlKaraoke({ action: "screen", mode: "jeda" });
+    expect(await stage()).toMatchObject({ onScreen: false });
+    expect((await phone()).winners.map(row => row.name)).toEqual(["MERAH"]);
+    newRequest(false);
+    await server.controlKaraoke({ action: "reset" }, { testing: true });
+    expect(saved.size).toBe(0);
+  });
+
+  it("shares the award between the same number of votes", () => {
+    const teams = [{ id: "a", number: 1, name: "SATU" }, { id: "b", number: 2, name: "DUA" }, { id: "c", number: 3, name: "TIGA" }];
+    const vote = (voter: string, group: string, minute: number) => ({ voter, group, at: `2026-01-05T14:0${minute}:00Z` });
+    const { voted, tally } = favoritTally([vote("x", "c", 1), vote("x", "b", 2), vote("y", "a", 1)], teams);
+    expect([voted, favoritNames(favoritWinners(tally))]).toEqual([2, "SATU dan DUA"]);
+    expect(favoritWinners(favoritTally([], teams).tally)).toEqual([]);
   });
 });
 

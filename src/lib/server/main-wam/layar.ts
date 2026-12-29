@@ -29,7 +29,7 @@ import { bingoHours, gameHours } from "./bingo-jam";
 import { demoOn } from "./demo";
 import type { MainWamContext } from "./gate";
 import { mwFail, mwMissing, type DbError } from "./errors";
-import { karaokeStage, noteStagePodium } from "./karaoke";
+import { favoritVoters, karaokeStage, noteStageFavorit, noteStagePodium } from "./karaoke";
 import { teamPhotoAddressOf, teamPhotoUrls } from "./kelompok-foto";
 import { mainWamPeople } from "./people";
 import { listGroupsReal } from "./read";
@@ -132,14 +132,16 @@ async function karaokeLayar(now: Date, phone = false): Promise<KaraokeLayar> {
   const turn = view.live.voting ? activeTurn(view.turns, view.live) : null;
   // Read by the last write: a changed score moves to the end, and a screen keeps the places it already showed.
   const votes = turn?.groupId ? first(await db().from("mw_karaoke_votes").select("voter_id").eq("battle_id", turn.id).eq("team_group_id", turn.groupId).order("updated_at").order("voter_id").limit(1000)) ?? [] : [];
-  const people = votes.length ? await mainWamPeople() : null;
+  const picking = view.favorit?.phase === "buka" ? view.favorit : null;
+  const voters = picking ? await favoritVoters() : votes.map(({ voter_id }) => String(voter_id));
+  const people = voters.length ? await mainWamPeople() : null;
   return {
     game: "karaoke", now: now.toISOString(), sample: false, mode: view.live.screenMode,
     teams: groups.map(({ number, name }) => ({ number, name })),
     turns: view.turns.map(t => ({ id: t.id, order: t.order, round: t.round, status: t.status, team: t.hidden ? null : { number: groups.find(group => group.id === t.groupId)?.number ?? null, name: t.group } })),
-    activeId: view.live.activeId, secondScored: view.live.secondScored === true, voting: view.live.voting, total: view.counts.audienceTotal + view.counts.bodTotal,
-    voters: votes.map(({ voter_id }) => ({ id: String(voter_id), initials: initialsOf(people?.get(String(voter_id))?.name ?? ""), photo: people?.get(String(voter_id))?.photo ?? null })), shuffledAt: view.shuffledAt,
-    order: view.order, criteria: view.criteria.map(list => list.map(({ label, weight }) => ({ label, weight }))), podium: view.podium,
+    activeId: view.live.activeId, voting: view.live.voting, total: picking ? picking.total : view.counts.audienceTotal + view.counts.bodTotal,
+    voters: voters.map(id => ({ id, initials: initialsOf(people?.get(id)?.name ?? ""), photo: people?.get(id)?.photo ?? null })), shuffledAt: view.shuffledAt,
+    order: view.order, criteria: view.criteria.map(({ label, weight }) => ({ label, weight })), podium: view.podium, favorit: view.favorit,
   };
 }
 
@@ -283,6 +285,7 @@ export async function layarScreen(key: string, game: string): Promise<TvView | n
   const [view, teamPhotos] = await Promise.all([isLayarGame(game) ? layarView(game) : awardLayar(), teamPhotoUrls((group, version) => layarTeamPhotoApi(key, group.number, version))]);
   // The phones follow the podium only once a screen has it.
   if (view.game === "karaoke" && view.podium) await noteStagePodium(view.podium).catch(() => undefined);
+  else if (view.game === "karaoke" && view.favorit) await noteStageFavorit(view.favorit).catch(() => undefined);
   return { ...withVoterPhotos(view, key), teamPhotos };
 }
 

@@ -3,15 +3,17 @@
 import { useState, type CSSProperties } from "react";
 import { cx } from "@/components/main-wam/ui";
 import { SpinWheel, useWheel, wheelLine } from "@/components/main-wam/game/karaoke/SpinWheel";
-import { isScoredRound, isWholePodium, placeText } from "@/lib/main-wam/karaoke";
+import { FAVORIT_NAME, isScoredRound, isWholePodium, placeText } from "@/lib/main-wam/karaoke";
 import { LAYAR_TITLES, layarTurn, listedTurns, nextOnStage, nextText, type KaraokeLayar } from "@/lib/main-wam/layar";
+import { FavoritBody } from "./FavoritTv";
 import { PodiumBody } from "./PodiumTv";
 import { Badge, TvFrame } from "./TvFrame";
 import { VoterFaces } from "./VoterFaces";
 import css from "./tv.module.css";
 
 const HOW = { lead: "Cara menilai", text: "Buka Agenda di aplikasi WAM, tekan Buka game, lalu nilai kelompok yang sedang tampil.", end: "Nilai tidak ditayangkan" };
-const FREE = { lead: "Putaran kedua", text: "Bernyanyi untuk seru-seruan, tanpa penilaian." };
+const FREE = { lead: "Putaran kedua", text: "Untuk seru-seruan, tanpa nilai. Sesudah ini pilih Penampilan Favorit." };
+const PICK = { lead: "Pilih satu", text: "Buka game Karaoke di aplikasi WAM, lalu pilih yang paling menghibur." };
 
 /** About 15 a row for a room of 60, so the grid keeps its shape for a smaller or larger one. */
 function gridOf(people: number): CSSProperties {
@@ -67,7 +69,7 @@ function Wheel({ view, stale, after }: { view: KaraokeLayar; stale?: boolean; af
   );
 }
 
-/** Layar TV Karaoke Night: follows "Tampilkan di layar" of the panitia (tim, jadwal, tampil, vote, selesai, jeda), or the podium while that is open. One kelompok at a time; votes show a face, their scores are never shown. */
+/** Layar TV Karaoke Night: follows "Tampilkan di layar" of the panitia (tim, jadwal, tampil, vote, selesai, jeda), or the podium or the vote for the favourite while that is open. One kelompok at a time; votes show a face, their scores are never shown. */
 export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean }) {
   const active = layarTurn(view);
   const turn = active?.team ? { ...active, team: active.team } : null;
@@ -77,10 +79,16 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
       <PodiumBody podium={view.podium} />
     </TvFrame>
   );
+  if (view.favorit?.onScreen) return (
+    <TvFrame game={LAYAR_TITLES.karaoke} sub={FAVORIT_NAME} tag={view.favorit.phase === "buka" ? { text: "Vote dibuka", live: true } : undefined} stale={stale}
+      band={view.favorit.phase === "buka" ? PICK : view.favorit.phase === "tutup" ? { lead: "Terima kasih", text: "Semua pilihan sudah tersimpan." } : { lead: "Selamat", text: "Paling menghibur dan paling diingat malam ini." }}>
+      <FavoritBody favorit={view.favorit} voters={view.voters} total={view.total} grid={gridOf} />
+    </TvFrame>
+  );
   const sub = turn && view.mode !== "tim" && view.mode !== "jadwal" ? placeText(view.turns, turn.id) : undefined;
   const listed = listedTurns(view)[0]?.round ?? 1;
-  const scored = isScoredRound(turn?.round ?? 1, view.secondScored);
-  const how = (round: number) => (isScoredRound(round, view.secondScored) ? HOW : FREE);
+  const scored = isScoredRound(turn?.round ?? 1);
+  const how = (round: number) => (isScoredRound(round) ? HOW : FREE);
   const frame = (tag: { text: string; live?: boolean }, band: { lead: string; text: string; end?: string }, body: React.ReactNode) => (
     <TvFrame game={LAYAR_TITLES.karaoke} sub={sub} tag={tag} band={band} stale={stale}>{body}</TvFrame>
   );
@@ -96,7 +104,7 @@ export function KaraokeTv({ view, stale }: { view: KaraokeLayar; stale?: boolean
   );
 
   if (view.mode === "vote" && turn && view.voting) {
-    const criteria = view.criteria[Math.min(turn.round, view.criteria.length) - 1] ?? [];
+    const { criteria } = view;
     const voted = view.voters.length, people = Math.max(view.total, voted);
     return frame({ text: "Penilaian dibuka", live: true }, { lead: "Beri nilaimu", text: "Buka game Karaoke di aplikasi WAM." }, (
       <div className={css.voting}>

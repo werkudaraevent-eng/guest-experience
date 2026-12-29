@@ -3,7 +3,7 @@ import type { VoteBoard, VoteBoardSession } from "./vote";
 import { otherSide, VOTE_EXTRA_MINUTES } from "./vote";
 import { gameOfSession, type SessionGame } from "./games";
 import { GTS_EXTRA_MINUTES, GTS_OPEN_MINUTES, type GtsControlSession, type GtsControlView } from "./gts";
-import { activeTurn, isScored, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
+import { activeTurn, favoritProblem, isScored, stepOf, upcomingTurn, type KaraokeView } from "./karaoke";
 import { LAYAR_TITLES, type BingoLayar, type WahanaLayar } from "./layar";
 import { clock, dayAt, dayClock } from "./panitia/format";
 import { sessionEnd } from "./rundown";
@@ -24,7 +24,7 @@ export type FieldState = "terbuka" | "belum" | "selesai";
 export type FieldCall =
   | { game: "guess-the-spot"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
   | { game: "vote"; json: { id: string; action: "buka" | "tambah" | "tutup" } }
-  | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } };
+  | { game: "karaoke"; json: { action: "vote_open" | "finish" | "next" | "spin" } | { action: "favorit"; step: "buka" | "tutup" | "umumkan" } };
 export type FieldAction = {
   label: string;
   /** `maju`: the next step of the event, the one big button. `lain`: while it runs by itself (more time, close early). */
@@ -180,6 +180,18 @@ export function karaokeItem(view: KaraokeView, on: boolean): FieldItem {
       key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state: "belum",
       status: view.order === "roda" ? "Roda sedang mengumumkan urutan tampil." : view.order === "tertutup" ? "Belum mulai. Putar roda untuk mengumumkan urutan tampil." : `Urutan sudah diumumkan. Tampil pertama: ${first?.group}.`,
       front: on, joined: [], actions: view.order === "roda" ? [] : view.order === "tertutup" ? [spin] : first ? [call(first)] : [], link: "Lihat detail",
+    };
+  }
+  const favorit = view.favorit ?? null;
+  if (!view.podium && !favoritProblem(view) && favorit?.phase !== "umum") {
+    const act = (step: "buka" | "tutup" | "umumkan", label: string, done: string, confirm: FieldAction["confirm"]): FieldAction => ({ label, kind: "maju", call: { game: "karaoke", json: { action: "favorit", step } }, done, confirm });
+    return {
+      key: "karaoke", game: "karaoke", title: LAYAR_TITLES.karaoke, href: mainWamPath.gameControl("karaoke"), state: favorit?.phase === "buka" ? "terbuka" : "belum", front: true, link: "Lihat detail",
+      status: !favorit ? "Semua kelompok sudah tampil dua kali. Vote Favorit belum dibuka." : favorit.phase === "buka" ? "Peserta sedang memilih Penampilan Favorit." : "Vote Favorit ditutup. Pemenangnya belum diumumkan.",
+      joined: favorit ? [{ label: "Sudah memilih", done: favorit.voted, total: Math.max(favorit.voted, favorit.total) }] : [],
+      actions: [!favorit ? act("buka", "Buka vote Favorit", "Vote Favorit dibuka", null) : favorit.phase === "buka"
+        ? act("tutup", "Tutup vote Favorit", "Vote Favorit ditutup", { title: "Tutup vote Favorit?", body: `${favorit.voted} dari ${favorit.total} orang sudah memilih. Bisa dibuka lagi sebelum diumumkan.`, confirmLabel: "Tutup vote" })
+        : act("umumkan", "Umumkan Favorit", "Favorit tampil di layar panggung", { title: "Umumkan Favorit?", body: "Pemenangnya langsung tampil di layar panggung.", confirmLabel: "Umumkan" })],
     };
   }
   const step = stepOf(active, view.live);

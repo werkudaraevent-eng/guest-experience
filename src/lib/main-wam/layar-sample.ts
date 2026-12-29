@@ -1,5 +1,5 @@
 import { BINGO_SCHEDULE } from "./bingo";
-import { KARAOKE_CRITERIA, KARAOKE_SECOND_CRITERIA } from "./karaoke";
+import { KARAOKE_CRITERIA } from "./karaoke";
 import { shares } from "./penilaian";
 import type { BingoLayar, GtsLayar, KaraokeLayar, LayarGame, LayarPhoto, LayarView, VoteLayar, WahanaLayar } from "./layar";
 import { SAMPLE_GROUPS_V2, SAMPLE_KARAOKE_TURNS, SAMPLE_VOTE_SESSIONS } from "./sample-v2";
@@ -24,8 +24,8 @@ export function sampleKaraokeLayar(now: Date): KaraokeLayar {
   return {
     game: "karaoke", now: now.toISOString(), sample: true, mode: "vote", teams: TEAMS.map(({ number, name }) => ({ number, name })),
     turns: SAMPLE_KARAOKE_TURNS.map((t, i) => ({ id: t.id, order: i + 1, round: 1, status: t.status, team: side(t.group) })),
-    activeId: SAMPLE_KARAOKE_TURNS[2].id, secondScored: false, voting: true, voters: VOTERS.map((initials, i) => ({ id: `contoh-${i}`, initials, photo: null })), total: 52, shuffledAt: null,
-    order: "terbuka", criteria: [KARAOKE_CRITERIA, KARAOKE_SECOND_CRITERIA].map(set => shares(set).map(({ label, weight }) => ({ label, weight }))), podium: null,
+    activeId: SAMPLE_KARAOKE_TURNS[2].id, voting: true, voters: VOTERS.map((initials, i) => ({ id: `contoh-${i}`, initials, photo: null })), total: 52, shuffledAt: null,
+    order: "terbuka", criteria: shares(KARAOKE_CRITERIA).map(({ label, weight }) => ({ label, weight })), podium: null, favorit: null,
   };
 }
 export function sampleBingoLayar(now: Date, photos: LayarPhoto[] = []): BingoLayar {

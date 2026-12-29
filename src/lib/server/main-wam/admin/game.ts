@@ -24,7 +24,7 @@ import { gtsGameName } from "@/lib/main-wam/gts";
 import { cluesIn, type Closing } from "@/lib/main-wam/gts-clue";
 import { plainName } from "@/lib/main-wam/gts-nama";
 import { groupShares } from "@/lib/main-wam/misi/missions";
-import { criteriaOf, inOrder, KARAOKE_CRITERIA, KARAOKE_EQUAL_MIGRATION, karaokeBodWeight, movedTimes, nextTurnTime, parseKaraokeCriteria, turnsOf, type KaraokeCriteria } from "@/lib/main-wam/karaoke";
+import { inOrder, KARAOKE_CRITERIA, KARAOKE_EQUAL_MIGRATION, karaokeBodWeight, movedTimes, nextTurnTime, parseKaraokeCriteria, turnsOf, type KaraokeCriteria } from "@/lib/main-wam/karaoke";
 import { effectiveStatus } from "@/lib/main-wam/vote";
 import { karaokeRowOf, readKaraokeState, splitKaraokePairs } from "../karaoke";
 import { noteGtsOpened, openDueGames } from "../gts";
@@ -391,14 +391,12 @@ async function saveKaraokeState(input: Extract<GameAction, { action: "karaoke_st
   const before = await readKaraokeState("id");
   if (before.error) adminFail(before.error);
   const saved = parseKaraokeCriteria(before.data?.criteria);
-  // An Admin page from before the second round had its own criteria does not send them: the saved ones stay.
-  const criteria: KaraokeCriteria = { ...input.criteria, second: input.criteria.second ?? saved.second };
   if (before.fresh) {
-    const used = (criteria: KaraokeCriteria) => [1, 2].map(round => criteriaOf(criteria, round).list.map(item => item.id).sort().join()).join("|");
-    if (used(saved) !== used(criteria) && rows(await client.from("mw_karaoke_votes").select("id").limit(1)).length) {
+    const used = ({ list }: KaraokeCriteria) => list.map(item => item.id).sort().join();
+    if (used(saved) !== used(input.criteria) && rows(await client.from("mw_karaoke_votes").select("id").limit(1)).length) {
       throw new ServiceError(409, "Sudah ada nilai Karaoke, jadi kriteria tidak bisa ditambah atau dikurangi. Nama dan persennya masih bisa diubah.");
     }
-    values.criteria = criteria;
+    values.criteria = input.criteria;
   } else if (JSON.stringify(input.criteria.list) !== JSON.stringify(KARAOKE_CRITERIA.list) || input.criteria.even !== KARAOKE_CRITERIA.even) throw mwWaiting(VOTE_SETTINGS_MIGRATION);
   const { error } = await client.from("mw_karaoke_state").upsert(values, { onConflict: "id" });
   // 23502: the column still refuses an empty share, so the migration for equal votes has not run.

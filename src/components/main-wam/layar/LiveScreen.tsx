@@ -3,7 +3,7 @@
 import { Tv } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, EmptyState, GroupBadge, Pill, ProgressBar } from "@/components/main-wam/ui";
-import { isScoredRound, isWholePodium, placeText } from "@/lib/main-wam/karaoke";
+import { FAVORIT_NAME, favoritNames, isScoredRound, isWholePodium, placeText } from "@/lib/main-wam/karaoke";
 import { countdownText, LAYAR_TITLES, layarTurn, listedTurns, nextText, ORDER_CLOSED, wibClock, type LayarGame, type LayarPhoto, type LayarTeam, type LayarView } from "@/lib/main-wam/layar";
 import { mainWamPath } from "@/lib/routes";
 import { GTS_COUNTDOWN_SEC } from "@/lib/main-wam/gts-clue";
@@ -36,6 +36,8 @@ function headOf(view: LayarView): Head {
     }
     case "karaoke": {
       if (view.podium) return { pill: "Podium", on: true, title: isWholePodium(view.podium) ? `Selamat, ${view.podium.rows.filter(row => row.rank === 1).map(row => row.name).join(" dan ")}` : "Siapa juaranya?", text: "" };
+      if (view.favorit?.phase === "buka") return { pill: "Vote dibuka", on: true, title: "Siapa favoritmu?", text: "Pilih di layar game Karaoke.", count: { value: view.voters.length, of: `dari ${Math.max(view.total, view.voters.length)} sudah memilih`, total: Math.max(view.total, view.voters.length) } };
+      if (view.favorit) return { pill: view.favorit.winners.length ? "Diumumkan" : "Ditutup", on: false, title: view.favorit.winners.length ? `${FAVORIT_NAME}: ${favoritNames(view.favorit.winners)}` : "Siapa favoritnya?", text: view.favorit.winners.length ? "" : "Pemenangnya diumumkan di layar panggung." };
       if (view.order === "roda") return { pill: "Memutar roda", on: true, title: "Siapa tampil dulu?", text: "Roda sedang mengumumkan urutan di layar panggung." };
       const turn = layarTurn(view);
       if (!turn?.team) return { pill: "Menunggu", on: false, title: LAYAR_TITLES.karaoke, text: !view.turns.length ? "Urutan tampil belum diatur panitia." : view.order === "tertutup" ? ORDER_CLOSED : nextText(view).replace("Berikutnya", "Tampil pertama") };
@@ -46,7 +48,7 @@ function headOf(view: LayarView): Head {
       }
       if (turn.status === "selesai") return { pill: "Selesai", on: false, title: `${name} sudah tampil`, text: nextText(view) };
       const on = turn.status === "berlangsung" || (view.mode === "tampil" && turn.id === view.activeId);
-      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `${placeText(view.turns, turn.id)}.${isScoredRound(turn.round, view.secondScored) ? "" : " Tanpa penilaian."}` };
+      return { pill: on ? "Giliran tampil" : "Menunggu", on, title: name, text: `${placeText(view.turns, turn.id)}.${isScoredRound(turn.round) ? "" : " Tanpa penilaian."}` };
     }
   }
 }

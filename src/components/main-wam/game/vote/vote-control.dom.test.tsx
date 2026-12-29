@@ -203,20 +203,29 @@ describe("Ruang kontrol Karaoke", () => {
     expect(screen.getByRole("button", { name: "Putar roda" })).toHaveProperty("disabled", false);
   });
 
-  it("adds a second round judged on its own criteria, and only for fun once its switch is off", async () => {
+  it("adds a second round without scores, then has the favourite voted for and told before the podium", async () => {
     const sample = sampleKaraokeView();
     const over: KaraokeView = { ...sample, turns: sample.turns.map(turn => ({ ...turn, status: "selesai" as const })), live: { screenMode: "selesai", activeId: sample.turns.at(-1)!.id, voting: false } };
     render(<ToastProvider><KaraokeControlScreen initial={over} /></ToastProvider>);
-    expect(screen.getByText(/Yang dinilai Kreativitas & Konsep dan Kekompakan Tim/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Penampilan Favorit" })).toBeNull();
     await tap("Tambah putaran kedua");
     const first = over.turns[0].group;
     await tap(`Panggil ${first}`);
     expect(screen.getAllByText(/^Putaran kedua, penampilan 1 dari 6/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: `Buka penilaian ${first}` })).toBeTruthy();
-    fireEvent.click(screen.getByRole("switch", { name: /Dinilai/ }));
-    await wait();
-    await tap(`${first} selesai tampil`);
-    expect(screen.getByRole("button", { name: `Panggil ${over.turns[1].group}` })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: `Buka penilaian ${first}` })).toBeNull();
+    for (const [i, { group }] of over.turns.entries()) {
+      if (i) await tap(`Panggil ${group}`);
+      await tap(`${group} selesai tampil`);
+    }
+    const card = () => screen.getByRole("region", { name: "Penampilan Favorit" });
+    expect(within(card()).getByRole("button", { name: "Buka podium dulu" })).toBeTruthy();
+    await tap("Buka vote Favorit");
+    expect(within(card()).queryAllByRole("listitem")).toHaveLength(0);
+    await tap("Tutup vote Favorit");
+    expect(within(card()).getAllByRole("listitem")).toHaveLength(6);
+    await tap("Umumkan Favorit");
+    expect(within(card()).getByText("Sudah diumumkan")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Buka podium" })).toBeTruthy();
   });
 });
 
@@ -273,9 +282,28 @@ describe("Karaoke di HP peserta", () => {
     let n = 0;
     const context = { groups: sample.groups, newId: () => `ulang-${++n}` };
     const again = { ...over, ...applyKaraokeStep(over, { action: "second_add" }, context) };
-    const free = { ...again, ...applyKaraokeStep(again, { action: "second_scored", on: false }, context) };
-    show({ ...free, ...applyKaraokeStep(free, { action: "next" }, context) }, other);
+    show({ ...again, ...applyKaraokeStep(again, { action: "next" }, context) }, other);
     expect(screen.queryAllByRole("slider")).toHaveLength(0);
-    expect(screen.getByText(/Putaran kedua untuk seru-seruan, tanpa penilaian/)).toBeTruthy();
+    expect(screen.getByText(/Putaran kedua untuk seru-seruan, tanpa nilai/)).toBeTruthy();
+  });
+
+  it("lets everyone pick one favourite, never the own kelompok, and tells the winner later", async () => {
+    const teams = sample.groups.map(({ id, name }, i) => ({ id, number: i + 1, name }));
+    const favorit = { phase: "buka" as const, onScreen: true, teams, voted: 3, total: 40, winners: [], mine: null };
+    const view = { ...sample, demo: true, live: { ...sample.live, voting: false }, favorit };
+    show(view, teams[0]);
+    expect(screen.queryByRole("radio", { name: new RegExp(teams[0].name) })).toBeNull();
+    expect(screen.getAllByRole("radio")).toHaveLength(teams.length - 1);
+    expect((screen.getByRole("button", { name: "Kirim pilihan" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(teams[1].name) }));
+    await tap("Kirim pilihan");
+    expect(screen.getByText(new RegExp(`Pilihanmu ${teams[1].name}, sudah terkirim`))).toBeTruthy();
+    cleanup();
+    show({ ...view, favorit: { ...favorit, phase: "tutup" } }, teams[0]);
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    cleanup();
+    show({ ...view, favorit: { ...favorit, phase: "umum", winners: [{ ...teams[2], votes: 5, percent: 41.7 }] } }, teams[0]);
+    expect(screen.getByRole("heading", { name: `Penampilan Favorit: ${teams[2].name}` })).toBeTruthy();
+    expect(screen.getByText(/Dipilih 41,7% suara/)).toBeTruthy();
   });
 });

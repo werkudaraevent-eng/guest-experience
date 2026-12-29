@@ -119,12 +119,26 @@ describe("Layar TV", () => {
     const base = sampleLayar("karaoke", NOW) as KaraokeLayar;
     const again = base.turns.slice(0, 2).map((turn, i) => ({ ...turn, id: `ulang-${i}`, order: 7 + i, round: 2, status: "menunggu" as const }));
     const view: KaraokeLayar = { ...base, mode: "jadwal", voting: false, voters: [], turns: [...base.turns.map(turn => ({ ...turn, status: "selesai" as const })), ...again], activeId: "ulang-0" };
-    const { container, rerender } = render(<LayarTv initial={view} feedUrl={null} />);
+    const { container } = render(<LayarTv initial={view} feedUrl={null} />);
     expect(container.querySelectorAll("[class*=listRow], li").length).toBeLessThanOrEqual(2);
-    expect(container.textContent).toContain("tanpa penilaian");
+    expect(container.textContent).toContain("tanpa nilai");
     expect(container.textContent).not.toContain("Cara menilai");
-    rerender(<LayarTv key="nyala" initial={{ ...view, secondScored: true }} feedUrl={null} />);
-    expect(container.textContent).toContain("Cara menilai");
+  });
+
+  it("Karaoke, vote Favorit: who voted but never for whom, then the winner with its share", () => {
+    const base = sampleLayar("karaoke", NOW) as KaraokeLayar;
+    const teams = base.teams.map(({ number, name }) => ({ id: `k${number}`, number, name }));
+    const favorit = { phase: "buka" as const, onScreen: true, teams, voted: 2, total: 40, winners: [] };
+    const both = (patch: object) => { cleanup(); const initial = { ...base, voting: false, mode: "selesai" as const, total: 40, voters: base.voters.slice(0, 2), favorit: { ...favorit, ...patch } }; const phone = render(<LiveScreen initial={initial} feedUrl={null} />).container.textContent!; cleanup(); return [tv(initial).container.textContent!, phone]; };
+    for (const text of both({})) { expect(text).toContain("Siapa favoritmu?"); expect(text).toContain("2 dari 40 sudah memilih"); }
+    for (const team of teams) expect(both({})[0]).not.toContain(team.name);
+    for (const text of both({ phase: "tutup" })) expect(text).toContain("Siapa favoritnya?");
+    const winners = teams.slice(0, 2).map(team => ({ ...team, votes: 10, percent: 38.5 }));
+    const [screenText, phoneText] = both({ phase: "umum", winners });
+    expect(screenText).toContain(`${teams[0].name} dan ${teams[1].name}`);
+    expect(screenText).toContain("38,5%");
+    expect(phoneText).toContain(teams[1].name);
+    expect(both({ onScreen: false })[0]).not.toContain("Siapa favoritmu?");
   });
 
   it("shows each kelompok's own photo once it has one, else its standard picture, never its number", () => {

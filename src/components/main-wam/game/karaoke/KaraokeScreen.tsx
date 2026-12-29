@@ -5,11 +5,12 @@ import { Lock, Mic } from "lucide-react";
 import { ScreenContent } from "@/components/main-wam/shell";
 import { Banner, Button, Pill, useToast } from "@/components/main-wam/ui";
 import { errorText, praWamRequest } from "@/components/pra-wam/api";
-import { activeTurn, isScored, isWholePodium, KARAOKE_SCORE_MAX, karaokeHint, placeText, sameRound, SECOND_ROUND_FREE, withRounds, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
+import { activeTurn, FAVORIT_NAME, isScored, isWholePodium, KARAOKE_SCORE_MAX, karaokeHint, placeText, sameRound, SECOND_ROUND_FREE, withRounds, type KaraokeMarks, type KaraokeView } from "@/lib/main-wam/karaoke";
 import { ORDER_CLOSED } from "@/lib/main-wam/layar";
 import { KARAOKE_NAME } from "@/lib/main-wam/games";
 import { mainWamApi } from "@/lib/routes";
 import { shareText } from "@/lib/main-wam/penilaian";
+import { FavoritCard } from "./FavoritCard";
 import { PodiumCard } from "./PodiumCard";
 import { ScoreSlider } from "./ScoreSlider";
 import { useKaraokeView } from "./useKaraokeView";
@@ -46,7 +47,7 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
   const { audience, audienceTotal, bod, bodTotal } = view.counts;
   const rounds = withRounds(turns);
   const listed = sameRound(rounds, turn?.id);
-  const judged = !turn || isScored({ turns, live: view.live }, turn);
+  const judged = !turn || isScored({ turns }, turn);
 
   const [formFor, setFormFor] = useState<string | null>(null);
   if (performance !== formFor) {
@@ -75,7 +76,23 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
     }
   }
 
-  const statusPill = scoring ? "Penilaian dibuka" : turn?.status === "selesai" ? "Selesai" : turn?.status === "berlangsung" ? "Sedang tampil"
+  async function pick(groupId: string) {
+    if (sending || !view.favorit) return;
+    setSending(true);
+    try {
+      if (view.demo) setView({ ...view, favorit: { ...view.favorit, mine: groupId } });
+      else setView((await praWamRequest<KaraokeView>(mainWamApi.karaoke, { method: "POST", json: { favorit: groupId } })).data);
+      toast.show({ text: "Pilihanmu terkirim", tone: "success" });
+    } catch (error) {
+      toast.show({ text: errorText(error), tone: "error" });
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const favorit = view.favorit ?? null;
+  const picking = !podium && favorit?.phase === "buka";
+  const statusPill = picking ? "Vote dibuka" : scoring ? "Penilaian dibuka" : turn?.status === "selesai" ? "Selesai" : turn?.status === "berlangsung" ? "Sedang tampil"
     : turn && view.live.screenMode === "tampil" ? "Giliran tampil" : "Menunggu";
 
   return (
@@ -83,18 +100,20 @@ export function KaraokeScreen({ initial }: { initial: KaraokeView }) {
       <div className={css.stack}>
         <section className={`${css.card} ${css.cardDark}`}>
           <div className={css.row}>
-            <span className={css.kickerDark}>{turn && !podium ? placeText(rounds, turn.id).toUpperCase() : "MALAM HARI 1 · SEL 5 JAN"}</span>
+            <span className={css.kickerDark}>{turn && !podium && !favorit ? placeText(rounds, turn.id).toUpperCase() : "MALAM HARI 1 · SEL 5 JAN"}</span>
             <Pill tone="onmedia">{podium ? "Podium" : turning ? "Memutar roda" : statusPill}</Pill>
           </div>
-          <h2 className={css.heading}>{podium ? (isWholePodium(podium) ? `Selamat, ${podium.rows.filter(row => row.rank === 1).map(row => row.name).join(" dan ")}` : "Siapa juaranya?") : turning ? "Siapa tampil dulu?" : turn?.group ?? KARAOKE_NAME}</h2>
-          {podium ? null : scoring ? (
+          <h2 className={css.heading}>{podium ? (isWholePodium(podium) ? `Selamat, ${podium.rows.filter(row => row.rank === 1).map(row => row.name).join(" dan ")}` : "Siapa juaranya?") : turning ? "Siapa tampil dulu?" : picking ? "Siapa favoritmu?" : favorit ? FAVORIT_NAME : turn?.group ?? KARAOKE_NAME}</h2>
+          {podium ? null : favorit ? <p className={css.bodyDark}>{favorit.voted} dari {favorit.total} sudah memilih</p> : scoring ? (
             <p className={css.bodyDark}>{audience + bod} dari {audienceTotal + bodTotal} sudah menilai</p>
           ) : (
             <p className={css.bodyDark}>{turning ? "Roda sedang mengumumkan urutan di layar panggung." : !turn ? (!turns.length ? "Urutan tampil belum diatur panitia." : view.order === "tertutup" ? ORDER_CLOSED : `Tampil pertama: ${turns[0].group}.`) : !judged ? SECOND_ROUND_FREE : turn.status === "selesai" ? "Penilaian untuk kelompok ini sudah ditutup." : "Penilaian dibuka panitia saat kelompok ini tampil."}</p>
           )}
         </section>
 
-        {podium ? <PodiumCard podium={podium} /> : !judged ? null : !scoring ? (
+        {podium && <PodiumCard podium={podium} />}
+        {favorit && (!podium || favorit.winners.length > 0) && <FavoritCard favorit={favorit} ownGroupId={me.groupId} sending={sending} onSend={groupId => void pick(groupId)} />}
+        {podium || favorit ? null : !judged ? null : !scoring ? (
           <section className={css.card}>
             <div className={css.row}>
               <h2 className={css.heading}>Cara menilai</h2>
